@@ -136,8 +136,8 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_Surface.PreviousObject = nullptr;
     m_Image = nullptr;
 
-    m_DrawFrame = 0;
-    m_SkipUpload = 0;
+    m_DrawFrame = false;
+    m_SkipUpload = false;
     m_FrameColor = {0x00, 0xff, 0x00, 0xff};
     m_ScrollY = 0;
     m_ScrollX = 0;
@@ -145,19 +145,19 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_Trc.SetOriginH(0);
     m_ScrollBarH = nullptr;
     m_ScrollBarV = nullptr;
-    m_AutoScrollbar = 0;
+    m_AutoScrollbar = false;
     m_ScrollBarWidth = 0.02f;
     m_ScrollBarGap = 0.002f;
     m_LayoutHeight = 0;
     m_Pitch = 0;
     m_AlignMode = RICH_ALIGN_SCROLL;
-    m_NeverHit = 0;
-    m_ToolTipEnabled = 0;
+    m_NeverHit = false;
+    m_ToolTipEnabled = false;
 
     // The hover record is keyed by this control.
     m_HoverInfo.IDs = (int)reinterpret_cast<intptr_t>(this);
 
-    m_KeepScrolledToEnd = 0;
+    m_KeepScrolledToEnd = false;
     m_NormHeight = 0.0f;
     m_NormWidth = 0.0f;
     m_WorldRect[3] = 0.0f;
@@ -174,8 +174,8 @@ CBaseRichTextWin::CBaseRichTextWin()
     m_AttachOffset.z = 0.0f;
     m_AttachOffset.y = 0.0f;
     m_AttachOffset.x = 0.0f;
-    m_LayoutDirty = 1;
-    m_SurfaceDirty = 1;
+    m_LayoutDirty = true;
+    m_SurfaceDirty = true;
 }
 
 // Retail: 0x00579620
@@ -200,7 +200,7 @@ bool CBaseRichTextWin::HitTest(Vector const* ray)
 {
     // The y of the ray's point is rounded to float; the x difference
     // stays double.
-    if (m_NeverHit != 0)
+    if (m_NeverHit)
         return false;
     double const t = (double)Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
@@ -246,8 +246,8 @@ bool CBaseRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
     m_AttachOffset.z = 0.0f;
     m_AttachOffset.y = 0.0f;
     m_AttachOffset.x = 0.0f;
-    m_LayoutDirty = 1;
-    m_SurfaceDirty = 1;
+    m_LayoutDirty = true;
+    m_SurfaceDirty = true;
     m_NormWidth = DEFAULT_NORM_WIDTH;
     m_NormHeight = DEFAULT_NORM_HEIGHT;
     EnsureSurface();
@@ -256,7 +256,7 @@ bool CBaseRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
 
 void CBaseRichTextWin::FeedToolTipIfHovered()
 {
-    if (m_ToolTipEnabled == 0)
+    if (!m_ToolTipEnabled)
         return;
     ToolTipHoverInfo* const info = GetToolTipHoverInfo();
     if (info == nullptr)
@@ -299,7 +299,7 @@ void CBaseRichTextWin::Draw()
 
     EnsureSurface();
 
-    if ((m_SurfaceDirty != 0 || m_LayoutDirty != 0) && m_PixelWidth > 0 && m_PixelHeight > 0)
+    if ((m_SurfaceDirty || m_LayoutDirty) && m_PixelWidth > 0 && m_PixelHeight > 0)
     {
         SelectClipRgn(m_Surface.Dc, nullptr);
         RECT fill;
@@ -381,7 +381,7 @@ void CBaseRichTextWin::Draw()
             }
         }
 
-        if (m_SkipUpload == 0 && m_Image != nullptr)
+        if (!m_SkipUpload && m_Image != nullptr)
         {
             // A1R5G5B5; the lookup's result is not tested.
             unsigned long format = (unsigned long)PixelFormatFromD3D(0);
@@ -390,7 +390,7 @@ void CBaseRichTextWin::Draw()
                 buffer, &format, (unsigned long)m_Surface.Width,
                 (unsigned long)m_Surface.Height, (unsigned long)m_Pitch);
             if (result == 0)
-                m_SurfaceDirty = 0;
+                m_SurfaceDirty = false;
             else
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
                       "Failed to set BigImage from a buffer.\n");
@@ -417,7 +417,7 @@ void CBaseRichTextWin::Draw()
         dest.bottom = m_ScreenRect[3] + 1;
         m_Image->Draw(&src, &dest);
 
-        if (m_DrawFrame != 0)
+        if (m_DrawFrame)
         {
             Win3DDisable(WIN3D_DEPTH_TEST);
             Win3DDisable(WIN3D_CULL_FACE);
@@ -434,7 +434,7 @@ void CBaseRichTextWin::Draw()
             Win3DVertex3f(0.0f, -m_NormHeight, 0.0f);
             Win3DEnd();
             Win3DEnable(WIN3D_DEPTH_TEST);
-            Win3DSetDepthWrite(1);
+            Win3DSetDepthWrite(true);
         }
     }
 
@@ -510,7 +510,7 @@ ToolTipHoverInfo* CBaseRichTextWin::GetToolTipHoverInfo()
 // Retail: 0x00579860
 void CBaseRichTextWin::SetDrawFrame(bool draw)
 {
-    m_DrawFrame = draw ? 1 : 0;
+    m_DrawFrame = draw;
 }
 
 // Retail: 0x00579870
@@ -522,13 +522,13 @@ void CBaseRichTextWin::SetFrameColor(ColorRGBA8 const& colour)
 // Retail: 0x00579880
 void CBaseRichTextWin::SetNeverHit(bool never)
 {
-    m_NeverHit = never ? 1 : 0;
+    m_NeverHit = never;
 }
 
 // Retail: 0x00579890
 void CBaseRichTextWin::SetToolTipEnabled(bool enabled)
 {
-    m_ToolTipEnabled = enabled ? 1 : 0;
+    m_ToolTipEnabled = enabled;
 }
 
 // Accept non-negative pixel offsets independently and update the drawing origin and both
@@ -550,7 +550,7 @@ void CBaseRichTextWin::SetScrollOrigin(int newScrollX, int newScrollY)
 
     m_Trc.SetOriginV(-m_ScrollY);
     m_Trc.SetOriginH(-m_ScrollX);
-    m_SurfaceDirty = 1;
+    m_SurfaceDirty = true;
     if (m_ScrollBarV != nullptr)
         m_ScrollBarV->SetValue((float)m_ScrollY);
     if (m_ScrollBarH != nullptr)
@@ -584,9 +584,9 @@ void CBaseRichTextWin::GetScrollOrigin(int* outScrollX, int* outScrollY)
 // Retail: 0x005799f0
 void CBaseRichTextWin::SetAutoScrollbar(bool autoFlag)
 {
-    m_AutoScrollbar = autoFlag ? 1 : 0;
-    m_LayoutDirty = 1;
-    m_SurfaceDirty = 1;
+    m_AutoScrollbar = autoFlag;
+    m_LayoutDirty = true;
+    m_SurfaceDirty = true;
 }
 
 // Retail: 0x00579a10
@@ -607,7 +607,7 @@ void CBaseRichTextWin::ScrollToTop()
 // Retail: 0x00579a50
 void CBaseRichTextWin::SetKeepScrolledToEnd(bool keep)
 {
-    m_KeepScrolledToEnd = keep ? 1 : 0;
+    m_KeepScrolledToEnd = keep;
 }
 
 // Retail: 0x00579a60
@@ -615,13 +615,13 @@ void CBaseRichTextWin::SetAlignMode(int mode)
 {
     // Only the surface flag is raised.
     m_AlignMode = mode;
-    m_SurfaceDirty = 1;
+    m_SurfaceDirty = true;
 }
 
 // Retail: 0x00579a90
 void CBaseRichTextWin::SetSkipUpload(bool skip)
 {
-    m_SkipUpload = skip ? 1 : 0;
+    m_SkipUpload = skip;
 }
 
 // Place a vertical scrollbar beside the text. Its range and page size are in pixels.
@@ -638,7 +638,7 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     payload.RangeMax = (float)range;
     payload.Page = (float)m_PixelHeight;
     payload.Step = (float)(m_PixelHeight / SCROLL_STEPS_PER_PAGE);
-    payload.Horizontal = 0;
+    payload.Horizontal = false;
 
     char name[0x2000];
     int const serial = s_ScrollVSerial;
@@ -838,7 +838,7 @@ void CBaseRichTextWin::EnsureSurface()
         ReleaseDC(nullptr, screenDc);
 
         m_Pitch = m_Surface.Width * SURFACE_BYTES_PER_PIXEL;
-        m_SurfaceDirty = 1;
+        m_SurfaceDirty = true;
         if ((m_Pitch & (DIB_ROW_ALIGNMENT - 1)) != 0)
             m_Pitch = m_Pitch - (m_Pitch & (DIB_ROW_ALIGNMENT - 1)) + DIB_ROW_ALIGNMENT;
 
@@ -893,8 +893,8 @@ void CBaseRichTextWin::EnsureSurface()
 
     if (oldPixelWidth != m_PixelWidth || oldPixelHeight != m_PixelHeight)
     {
-        m_LayoutDirty = 1;
-        m_SurfaceDirty = 1;
+        m_LayoutDirty = true;
+        m_SurfaceDirty = true;
     }
     m_Trc.BindToDc(m_Surface.Dc);
 }
@@ -909,13 +909,13 @@ CDeviceTRC* CBaseRichTextWin::GetDeviceTRC()
 void CBaseRichTextWin::MarkDirty(bool surface, bool layout)
 {
     // A dirty layout always dirties the surface.
-    m_LayoutDirty = (m_LayoutDirty != 0 || layout) ? 1 : 0;
-    if (m_LayoutDirty != 0)
+    m_LayoutDirty = m_LayoutDirty || layout;
+    if (m_LayoutDirty)
     {
-        m_SurfaceDirty = 1;
+        m_SurfaceDirty = true;
         return;
     }
-    m_SurfaceDirty = (m_SurfaceDirty != 0 || surface) ? 1 : 0;
+    m_SurfaceDirty = m_SurfaceDirty || surface;
 }
 
 // Rebuild the display list before adjusting the scrollbar range and deciding whether to follow
@@ -923,7 +923,7 @@ void CBaseRichTextWin::MarkDirty(bool surface, bool layout)
 // Retail: 0x0057a680
 void CBaseRichTextWin::RebuildLayoutIfDirty()
 {
-    if (m_Surface.Dc == nullptr || m_LayoutDirty == 0)
+    if (m_Surface.Dc == nullptr || !m_LayoutDirty)
         return;
 
     m_Trc.ResetToDefault();
@@ -933,7 +933,7 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
     m_LayoutHeight = m_PixelHeight;
     Relayout();
 
-    if (m_AutoScrollbar != 0)
+    if (m_AutoScrollbar)
     {
         if (m_ScrollBarV != nullptr)
         {
@@ -957,7 +957,7 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
         m_ScrollBarV->SetRange(0.0f, (float)range);
     }
 
-    if (m_KeepScrolledToEnd != 0)
+    if (m_KeepScrolledToEnd)
     {
         // Follow the end while the view is within KEEP_AT_END_SLACK_PIXELS of it.
         int const overflow = m_LayoutHeight - m_PixelHeight;
@@ -970,7 +970,7 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
         }
     }
 
-    m_LayoutDirty = 0;
+    m_LayoutDirty = false;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -980,9 +980,9 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
 // Retail: 0x0057b1b0
 CRichTextWin::CRichTextWin()
 {
-    m_SurfaceDirty = 0;
-    m_LayoutDirty = 0;
-    m_WordWrap = 1;
+    m_SurfaceDirty = false;
+    m_LayoutDirty = false;
+    m_WordWrap = true;
 }
 
 // Retail: 0x0057b260
@@ -1009,8 +1009,8 @@ bool CRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
     m_AttachOffset.z = 0.0f;
     m_AttachOffset.y = 0.0f;
     m_AttachOffset.x = 0.0f;
-    m_LayoutDirty = 1;
-    m_SurfaceDirty = 1;
+    m_LayoutDirty = true;
+    m_SurfaceDirty = true;
     m_NormWidth = DEFAULT_NORM_WIDTH;
     m_NormHeight = DEFAULT_NORM_HEIGHT;
     EnsureSurface();
@@ -1034,7 +1034,7 @@ bool CRichTextWin::Relayout()
 {
     LayoutRichText(m_Trc, m_Content, m_PixelWidth - 2 * TEXT_MARGIN_PIXELS, m_LayoutList,
                    TEXT_MARGIN_PIXELS, 0, false, &m_LayoutHeight,
-                   m_WordWrap != 0);
+                   m_WordWrap);
     return true;
 }
 
@@ -1060,8 +1060,8 @@ void CRichTextWin::ClearContent()
     if (m_Content.GetCount() == 0)
         return;
     RdlClear(m_Content);
-    m_LayoutDirty = 1;
-    m_SurfaceDirty = 1;
+    m_LayoutDirty = true;
+    m_SurfaceDirty = true;
 }
 
 // Clone the source nodes so the caller can release its display list independently.
@@ -1075,8 +1075,8 @@ void CRichTextWin::AppendContent(RenderDisplayList const& source)
     {
         RdlAppendNode(m_Content, cell->Node->Clone());
     }
-    m_LayoutDirty = 1;
-    m_SurfaceDirty = 1;
+    m_LayoutDirty = true;
+    m_SurfaceDirty = true;
 }
 
 // Retail: 0x0057b470
@@ -1085,15 +1085,15 @@ void CRichTextWin::AppendNode(CRDLNode const& node)
     // The clone is cloned again into the new element, the first clone
     // deleted.
     RdlAppendClone(m_Content, node);
-    m_LayoutDirty = 1;
-    m_SurfaceDirty = 1;
+    m_LayoutDirty = true;
+    m_SurfaceDirty = true;
 }
 
 // Set word wrapping for the next layout without invalidating the current one.
 // Retail: 0x0057b520
 void CRichTextWin::SetLayoutFlag(bool wordWrap)
 {
-    m_WordWrap = wordWrap ? 1 : 0;
+    m_WordWrap = wordWrap;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1112,20 +1112,20 @@ CRichTextEditWin::CRichTextEditWin()
     : m_Caret(0)
     , m_SelectionStart(0)
     , m_SelectionEnd(0)
-    , m_CaretVisible(1)
+    , m_CaretVisible(true)
     , m_CaretTimer(CARET_BLINK_SECONDS)
     , m_CaretPeriod(CARET_BLINK_SECONDS)
     , m_CaretHeightScale(1.0f)
-    , m_Editable(1)
+    , m_Editable(true)
     , m_CurrentAttr(RICH_EDIT_DEFAULT_ATTR)
     , m_FormatMask(-1)
-    , m_FixedStyleFlag(0)
-    , m_PasswordMode(0)
+    , m_FixedStyleFlag(false)
+    , m_PasswordMode(false)
     , m_CaseMode(RICH_CASE_KEEP)
     , m_MaxLength(0)
     , m_ReplacementChar(L'_')
-    , m_FilterIsAllowList(0)
-    , m_IMEEnabled(1)
+    , m_FilterIsAllowList(false)
+    , m_IMEEnabled(true)
     , m_IMEBox(nullptr)
 {
     m_CaretColor = {0xff, 0xff, 0xff, 0xff};
@@ -1156,7 +1156,7 @@ void CRichTextEditWin::Update()
     m_CaretTimer = (float)remaining;
     if (!(remaining <= 0.0))
         return;
-    m_CaretVisible = (m_CaretVisible == 0) ? 1 : 0;
+    m_CaretVisible = !m_CaretVisible;
     if (!(remaining < 0.0))
         return;
     double const period = (double)m_CaretPeriod;
@@ -1194,10 +1194,10 @@ void CRichTextEditWin::Draw()
         return;
     if (HUDGetInputFocus() != this)
         return;
-    if (m_CaretVisible == 0)
+    if (!m_CaretVisible)
         return;
 
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DDisable(WIN3D_BLEND);
@@ -1271,7 +1271,7 @@ void CRichTextEditWin::Draw()
 
     Win3DPopProjection();
     Win3DEnable(WIN3D_DEPTH_TEST);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
 }
 
 // Retail: 0x0057d1d0
@@ -1384,28 +1384,28 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
             break;
         case 'B':
             // Ctrl+B: bit 0 of the attributes toggled when allowed.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_BOLD) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+            if (!m_FixedStyleFlag && (m_FormatMask & TEXT_ATTR_BOLD) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
                 m_CurrentAttr.Packed ^= TEXT_ATTR_BOLD;
             else
                 result = false;
             break;
         case 'I':
             // Ctrl+I: bit 1.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_ITALIC) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+            if (!m_FixedStyleFlag && (m_FormatMask & TEXT_ATTR_ITALIC) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
                 m_CurrentAttr.Packed ^= TEXT_ATTR_ITALIC;
             else
                 result = false;
             break;
         case 'U':
             // Ctrl+U: bit 2.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_UNDERLINE) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+            if (!m_FixedStyleFlag && (m_FormatMask & TEXT_ATTR_UNDERLINE) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
                 m_CurrentAttr.Packed ^= TEXT_ATTR_UNDERLINE;
             else
                 result = false;
             break;
         case VK_ADD:
             // Ctrl+numpad plus: the size field (bits 3..7) up one, capped at 0xf8.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+            if (!m_FixedStyleFlag && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
             {
                 unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
                 if ((low & TEXT_ATTR_FONT_MASK) < TEXT_ATTR_FONT_MASK)
@@ -1423,7 +1423,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
         case VK_SUBTRACT:
             // Ctrl+numpad minus: the size field down, stopping at 0. The arithmetic is minus 1,
             // then an xor with the inverted low bits.
-            if (m_FixedStyleFlag == 0 && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
+            if (!m_FixedStyleFlag && (m_FormatMask & TEXT_ATTR_FONT_MASK) != 0 && (record->Modifiers & CONTROL_MODIFIER_MASK) != 0)
             {
                 unsigned char const low = (unsigned char)(m_CurrentAttr.Packed & 0xff);
                 if ((low & TEXT_ATTR_FONT_MASK) != 0)
@@ -1549,7 +1549,7 @@ void CRichTextEditWin::InsertTypedChar(unsigned ch)
     // is replaced.
     wchar_t const lookup = (wchar_t)(ch & 0xffff);
     bool const inSet = m_FilterChars.find(lookup) != m_FilterChars.end();
-    if (m_FilterIsAllowList != 0 ? !inSet : inSet)
+    if (m_FilterIsAllowList ? !inSet : inSet)
         ch = (ch & 0xffff0000) | (unsigned short)m_ReplacementChar;
 
     // Inserted at the caret with the current attributes, unless m_SelectionStart !=
@@ -1591,7 +1591,7 @@ void CRichTextEditWin::PasteFromClipboard()
 
 void CRichTextEditWin::CopyToClipboard() const
 {
-    if (m_PasswordMode != 0 || m_Cells.empty() || !OpenClipboard(nullptr))
+    if (m_PasswordMode || m_Cells.empty() || !OpenClipboard(nullptr))
         return;
     size_t const length = m_Cells.size();
     HGLOBAL const data = EmptyClipboard() ? GlobalAlloc(GMEM_MOVEABLE, (length + 1) * sizeof(wchar_t)) : nullptr;
@@ -1654,9 +1654,8 @@ void CRichTextEditWin::SetMaxLength(int maxChars)
 // Retail: 0x0057bdd0
 void CRichTextEditWin::SetFixedStyle(bool fixed)
 {
-    unsigned char const value = fixed ? 1 : 0;
-    bool const changed = value != m_FixedStyleFlag;
-    m_FixedStyleFlag = value;
+    bool const changed = fixed != m_FixedStyleFlag;
+    m_FixedStyleFlag = fixed;
     if (changed)
         RebuildDisplay();
 }
@@ -1664,9 +1663,8 @@ void CRichTextEditWin::SetFixedStyle(bool fixed)
 // Retail: 0x0057be00
 void CRichTextEditWin::SetPasswordMode(bool password)
 {
-    unsigned char const value = password ? 1 : 0;
-    bool const changed = value != m_PasswordMode;
-    m_PasswordMode = value;
+    bool const changed = password != m_PasswordMode;
+    m_PasswordMode = password;
     if (changed)
         RebuildDisplay();
 }
@@ -1675,7 +1673,7 @@ void CRichTextEditWin::SetPasswordMode(bool password)
 // Retail: 0x0057be30
 void CRichTextEditWin::SetIMEEnabled(bool enabled)
 {
-    m_IMEEnabled = enabled ? 1 : 0;
+    m_IMEEnabled = enabled;
     if (enabled)
     {
         // A box only when there is none and an IMEFocus singleton exists; then ClearText's body
@@ -1699,13 +1697,12 @@ void CRichTextEditWin::SetIMEEnabled(bool enabled)
 // Retail: 0x0057bfa0
 void CRichTextEditWin::SetEditable(bool newEditable)
 {
-    unsigned char const value = newEditable ? 1 : 0;
-    if (m_Editable == value)
+    if (m_Editable == newEditable)
         return;
-    m_Editable = value;
+    m_Editable = newEditable;
     if (HUDGetInputFocus() != this)
         return;
-    if (m_Editable != 0)
+    if (m_Editable)
         UnregisterEvent(USER_CANCEL);
     else
         RegisterEvent(USER_CANCEL);
@@ -1749,7 +1746,7 @@ void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* 
         else
             ch = (wchar_t)towlower((wint_t)(*p));
         bool const inSet = m_FilterChars.find(ch) != m_FilterChars.end();
-        if (m_FilterIsAllowList != 0 ? !inSet : inSet)
+        if (m_FilterIsAllowList ? !inSet : inSet)
             ch = m_ReplacementChar;
         RichEditCell cell;
         cell.Ch = ch;
@@ -1795,7 +1792,7 @@ void CRichTextEditWin::Activate()
     HUDPushInputFocus(this);
     RegisterEvent(USER_KEY);
     RegisterEvent(USER_CHAR);
-    if (m_Editable != 0)
+    if (m_Editable)
         UnregisterEvent(USER_CANCEL);
     else
         RegisterEvent(USER_CANCEL);
@@ -1820,7 +1817,7 @@ void CRichTextEditWin::Deactivate(bool hide)
     HUDPopInputFocus(this);
     if (hide)
         HideAndDeactivate();
-    if (m_IMEEnabled != 0)
+    if (m_IMEEnabled)
     {
         IMEFocus* const focus = IMEFocus::GetSingleton();
         if (focus != nullptr)
@@ -1837,7 +1834,7 @@ void CRichTextEditWin::SetCaseMode(int mode)
 // Retail: 0x0057c850
 void CRichTextEditWin::SetFilterIsAllowList(bool allowList)
 {
-    m_FilterIsAllowList = allowList ? 1 : 0;
+    m_FilterIsAllowList = allowList;
 }
 
 // Retail: 0x0057c860
@@ -1891,7 +1888,7 @@ void CRichTextEditWin::RebuildDisplay()
     // The first cell's attributes open the run, as a reference to the fixed-style list or as a
     // CTRANode.
     TextRenderAttributes runAttr = m_Cells[0].Attr;
-    if (m_FixedStyleFlag != 0)
+    if (m_FixedStyleFlag)
     {
         CRDLRefNode const ref(m_FixedStyle);
         RdlAppendClone(m_TextDisplay, ref);
@@ -1905,7 +1902,7 @@ void CRichTextEditWin::RebuildDisplay()
     // Without a fixed style, every change of attributes closes the run before it and opens a
     // new CTRANode. The count is re-read every pass.
     int start = 0;
-    if (m_FixedStyleFlag == 0)
+    if (!m_FixedStyleFlag)
     {
         int index = 0;
         while ((unsigned)index < (unsigned)m_Cells.size())
@@ -1959,7 +1956,7 @@ void CRichTextEditWin::AppendTextRun(int start, int count)
     if (count <= 0)
         return;
     std::vector<wchar_t> buffer((size_t)count + 1);
-    if (m_PasswordMode != 0)
+    if (m_PasswordMode)
     {
         int index = 0;
         while (index < count)

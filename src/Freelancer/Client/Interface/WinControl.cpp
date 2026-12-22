@@ -53,16 +53,16 @@ CWinControl::CWinControl()
     Offset = {0.0f, 0.0f, 0.0f};
     HalfExtents = {0.0f, 0.0f, 0.0f};
 
-    m_Captured = 0;
-    m_NoZEnable = 0;
+    m_Captured = false;
+    m_NoZEnable = false;
     m_ToolTipIDs = 0;
     m_UserData = 0;
     m_OwnerData = nullptr;
     m_PositionFlags = (unsigned char)(m_PositionFlags | WIN_POSITION_ADD_OFFSET);
-    m_IdentityHitOrientation = 1;
+    m_IdentityHitOrientation = true;
     m_HitOffset = {0.0f, 0.0f, 0.0f};
     m_RequestedPosition = {0.0f, 0.0f, 10000.0f};
-    m_Attached = 0;
+    m_Attached = false;
     m_MeshPath[0] = '\0';
     m_HardpointName[0] = '\0';
 }
@@ -70,9 +70,9 @@ CWinControl::CWinControl()
 // Retail: 0x0059fa50
 CWinControl::~CWinControl()
 {
-    if (m_Captured != 0)
+    if (m_Captured)
     {
-        m_Captured = 0;
+        m_Captured = false;
         CWin3D::RemoveCapture(this);
     }
     m_MeshHolder.ReleaseWithAnim();
@@ -117,7 +117,7 @@ bool CWinControl::HitTest(Vector const* ray)
     xform.translation.x = xform.translation.x + m_HitOffset.x;
     xform.translation.y = xform.translation.y + m_HitOffset.y;
     xform.translation.z = xform.translation.z + m_HitOffset.z;
-    if (m_IdentityHitOrientation != 0)
+    if (m_IdentityHitOrientation)
         MatrixSetIdentity(xform.rotation);
 
     bool const hit = Win3DRayHitsAABBHalfExtents(&HalfExtents, &xform, ray);
@@ -246,7 +246,7 @@ bool CWinControl::MouseEvent(Win3DMouseEvent const* event)
 {
     // A capturing control takes every left-button event; otherwise the event is taken when the
     // cached mouse ray hits this control.
-    if (m_Captured != 0 && event->Button == WIN3D_MOUSE_LEFT)
+    if (m_Captured && event->Button == WIN3D_MOUSE_LEFT)
         return true;
     Vector ray;
     return HitTest(Win3DGetMouseRay(&ray));
@@ -324,7 +324,7 @@ void CWinControl::LoadINI(char const* path)
         }
         if (ini.IsValue("no_z_enable"))
         {
-            m_NoZEnable = (ini.GetValueFloat(0) != 0.0) ? 1 : 0;
+            m_NoZEnable = ini.GetValueFloat(0) != 0.0;
             continue;
         }
         if (ini.IsValue("z_order"))
@@ -388,18 +388,18 @@ void CWinControl::SetOffset(float x, float y, float z)
 // Retail: 0x005a0300
 void CWinControl::CaptureMouse()
 {
-    if (m_Captured != 0)
+    if (m_Captured)
         return;
-    m_Captured = 1;
+    m_Captured = true;
     CWin3D::PushCapture(this);
 }
 
 // Retail: 0x005a0320
 void CWinControl::ReleaseMouse()
 {
-    if (m_Captured == 0)
+    if (!m_Captured)
         return;
-    m_Captured = 0;
+    m_Captured = false;
     CWin3D::RemoveCapture(this);
 }
 
@@ -410,7 +410,7 @@ void CWinControl::ShowToolTip()
     // control. The world position and half extents stay zero.
     ToolTipHoverInfo info;
     info.AuxField = 0;
-    info.Live = 0;
+    info.Live = false;
     info.IDs = (int)reinterpret_cast<intptr_t>(this);
     info.IDsAlt = m_ToolTipIDs;
     NNToolTipFeedHover(&info);
@@ -434,9 +434,7 @@ void CWinControl::RefreshAttachment()
         m_AttachXform.translation.x = 0.0f;
         CWinControl* const parentControl = m_Parent->AsWinControl();
         if (parentControl != nullptr)
-            m_Attached = parentControl->GetHardpointTransform(m_HardpointName, &m_AttachXform)
-                            ? 1
-                            : 0;
+            m_Attached = parentControl->GetHardpointTransform(m_HardpointName, &m_AttachXform);
     }
     if (m_Parent != nullptr)
         m_Parent->SetPosition(&m_Parent->Placement.translation);
@@ -519,7 +517,7 @@ void CWinControl::PostDraw()
 // Retail: 0x005a1670
 void CWinControl::GetAttachOrientation(Matrix* outOrientation)
 {
-    if (m_Parent != nullptr && m_Attached != 0 && m_Parent->AsWinControl() != nullptr)
+    if (m_Parent != nullptr && m_Attached && m_Parent->AsWinControl() != nullptr)
     {
         *outOrientation = m_AttachXform.rotation;
         return;
@@ -532,7 +530,7 @@ void CWinControl::GetAttachOrientation(Matrix* outOrientation)
 // Retail: 0x005a1750
 void CWinControl::GetAttachPosition(Vector* outPosition)
 {
-    if (m_Parent != nullptr && m_Attached != 0 && m_Parent->AsWinControl() != nullptr)
+    if (m_Parent != nullptr && m_Attached && m_Parent->AsWinControl() != nullptr)
     {
         *outPosition = m_AttachXform.translation;
         return;

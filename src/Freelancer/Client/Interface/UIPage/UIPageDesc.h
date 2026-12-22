@@ -77,7 +77,7 @@ struct UIPayloadScrollCycle
     float RangeMax;          // 6th float
     float Page;              // 7th float
     float Step;              // 8th float
-    unsigned char Horizontal;      // trailing %d != 0 (0 when absent)
+    bool Horizontal;      // trailing %d != 0 (false when absent)
 };
 
 // What GetPageData returns and UIPage::CMasterWin keeps in m_PageData.

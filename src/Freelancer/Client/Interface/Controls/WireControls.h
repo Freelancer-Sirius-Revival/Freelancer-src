@@ -73,8 +73,8 @@ public:
     void ShowToolTip() override;
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
-    void Init(Vector const* newOffset, Vector const* newHalfExtents, unsigned char alwaysWhite,
-              unsigned char newNoZEnable, int newToolTipIDs, unsigned newEdgeMask);
+    void Init(Vector const* newOffset, Vector const* newHalfExtents, bool alwaysWhite,
+              bool newNoZEnable, int newToolTipIDs, unsigned newEdgeMask);
 
     // Joins a column of wire controls: recomputes each one's m_EdgeMask from its own m_WireState,
     // its neighbours' and whether the next one is visible and active, so a hovered or focused
@@ -89,7 +89,7 @@ public:
     // Sets the given WireFlushFlags bits.
     void SetFlushFlags(unsigned char flags) { m_FlushFlags = (unsigned char)(m_FlushFlags | flags); }
     void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }
-    void SetUseColour(unsigned char value) { m_UseColour = value; }
+    void SetUseColour(bool value) { m_UseColour = value; }
     void SetSoundSlot(int value) { m_SoundSlot = value; }
     void SetEdgeMask(unsigned value) { m_EdgeMask = value; }
 
@@ -101,13 +101,13 @@ protected:
     Vector m_WireCenter;
     unsigned char m_WireState;
     unsigned char m_FlushFlags;      // WireFlushFlags bits
-    unsigned char m_Blink;
-    unsigned char m_BlinkPhase;
+    bool m_Blink;
+    bool m_BlinkPhase;
     float m_BlinkTimer;
     int m_ToolTipAux;                // the tool tip's key command id; 0, none
     std::string m_SoundName;
     ColorRGBA8 m_Colour;
-    unsigned char m_UseColour;
+    bool m_UseColour;
     int m_SoundSlot;
     unsigned m_EdgeMask;
 
@@ -139,7 +139,7 @@ public:
     virtual void Activate();
 
     void Init(char const* newSoundName, Vector const* newOffset, Vector const* newHalfExtents,
-              unsigned char alwaysWhite, unsigned char newNoZEnable, int newToolTipIDs,
+              bool alwaysWhite, bool newNoZEnable, int newToolTipIDs,
               int newCommandID, unsigned newEdgeMask);
 
     // Set / clear the given WireButtonState bits; AssignButtonState sets flag when on, clears it
@@ -170,7 +170,7 @@ public:
     ~CRichTextWireButtonControl() override;
 
     void Init(char const* newSoundName, Vector const* newOffset, Vector const* newHalfExtents,
-              unsigned char alwaysWhite, unsigned char newNoZEnable, int newToolTipIDs,
+              bool alwaysWhite, bool newNoZEnable, int newToolTipIDs,
               unsigned captionIDs, int newCommandID, unsigned newEdgeMask);
 
     CRichTextWin** GetTextWinRef() const { return m_TextWinRef; }

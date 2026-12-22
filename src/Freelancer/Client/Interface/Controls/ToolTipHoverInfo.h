@@ -19,7 +19,7 @@ struct ToolTipHoverInfo
 {
     ToolTipHoverInfo()
         : IDs(0), IDsAlt(0), Caption{}, AuxField(0),
-          WorldPos{0.0f, 0.0f, 0.0f}, HalfExtents{0.0f, 0.0f, 0.0f}, Live(0)
+          WorldPos{0.0f, 0.0f, 0.0f}, HalfExtents{0.0f, 0.0f, 0.0f}, Live(false)
     {
     }
     // The FontString member destructor that follows finds it already empty.
@@ -34,9 +34,9 @@ struct ToolTipHoverInfo
     int AuxField;                // key command nickname id
     float WorldPos[3];
     float HalfExtents[3];
-    unsigned char Live;
+    bool Live;
 
-    // IDs -1, IDsAlt 0, AuxField 0, the caption emptied when it has a non-empty buffer, Live 0.
+    // IDs -1, IDsAlt 0, AuxField 0, the caption emptied when it has a non-empty buffer, Live false.
     // WorldPos / HalfExtents / Text are untouched.
     void Reset();
 

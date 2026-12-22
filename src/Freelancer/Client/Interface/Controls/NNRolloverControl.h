@@ -57,7 +57,7 @@ private:
     std::map<int, int> m_Table;
     float m_HoldSeconds;
     Vector m_Anchor;
-    unsigned char m_WasVisible;
+    bool m_WasVisible;
     float m_HiddenGrace;
     float m_CursorStillSeconds;
     float m_AnchorXSpace;           // outside the intro menu, -0.51f

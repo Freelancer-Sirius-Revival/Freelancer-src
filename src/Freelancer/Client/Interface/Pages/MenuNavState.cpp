@@ -268,8 +268,9 @@ void CPageCharacterSelectSingle::BuildStatics()
         StaticSlot(index) = created;
         if (index < BUTTON_IMAGE_COUNT && created == nullptr)
             continue;
-        static_cast<CNNStaticControl*>(created)->Init(slot.Mesh, &slot.Offset, nullptr, &zero, 0, 0,
-                                                     0, 1, 1, 0, 1, 0, 0, 0, &zero);
+        static_cast<CNNStaticControl*>(created)->Init(slot.Mesh, &slot.Offset, nullptr, &zero, false,
+                                                      false, false, true, true, false, true, 0, 0,
+                                                      false, &zero);
     }
 }
 
@@ -526,8 +527,8 @@ void MenuNavState::EnterMainMenu()
         Vector const offset = {MAIN_COLUMN_POS_X, posY, MAIN_COLUMN_POS_Z};
         Vector const zeroVector = {0.0f, 0.0f, 0.0f};
         static_cast<CNNStaticControl*>(created)->Init(FRONT_BUTTON_MESH, &offset, nullptr,
-                                                     &zeroVector, 0, 0, 0, 1, 1, 0, 1, 0, 0,
-                                                     0, &zeroVector);
+                                                      &zeroVector, false, false, false, true, true,
+                                                      false, true, 0, 0, false, &zeroVector);
         if (!MainColumnSlotShown(MAIN_COLUMN_SLOTS[index].Command))
             created->HideAndDeactivate();
     }

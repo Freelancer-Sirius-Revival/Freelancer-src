@@ -301,10 +301,10 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     m_DeleteCharacter->ShowAndActivate();
     m_MainMenu->ShowAndActivate();
 
-    m_CharSelDesc->DrawFrame = 0;
-    m_CharSelDesc->DrawRowRules = 1;
-    m_CharSelTime->DrawFrame = 0;
-    m_CharSelTime->DrawRowRules = 1;
+    m_CharSelDesc->DrawFrame = false;
+    m_CharSelDesc->DrawRowRules = true;
+    m_CharSelTime->DrawFrame = false;
+    m_CharSelTime->DrawRowRules = true;
 
     ShowDetails(nullptr);
 
@@ -383,8 +383,8 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         m_CharacterLocation->AppendContent(dash);
         m_LoadCharacter->Flags &= ~WIN3D_ACTIVE;
         m_DeleteCharacter->Flags &= ~WIN3D_ACTIVE;
-        m_LoadCharacter->SetInteractive(0);
-        m_DeleteCharacter->SetInteractive(0);
+        m_LoadCharacter->SetInteractive(false);
+        m_DeleteCharacter->SetInteractive(false);
         return;
     }
 
@@ -443,8 +443,8 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
 
     m_LoadCharacter->Flags |= WIN3D_ACTIVE;
     m_DeleteCharacter->Flags |= WIN3D_ACTIVE;
-    m_LoadCharacter->SetInteractive(1);
-    m_DeleteCharacter->SetInteractive(1);
+    m_LoadCharacter->SetInteractive(true);
+    m_DeleteCharacter->SetInteractive(true);
 }
 
 // Switch from interactive buttons to their static images for the exit slide.
@@ -468,11 +468,11 @@ void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction
     m_ButtonImages[0]->ShowAndActivate();
     m_ButtonImages[1]->ShowAndActivate();
     m_ButtonImages[2]->ShowAndActivate();
-    m_CharSelDesc->Selectable = 0;
-    m_CharSelTime->Selectable = 0;
-    m_LoadCharacter->SetInteractive(0);
-    m_DeleteCharacter->SetInteractive(0);
-    m_MainMenu->SetInteractive(0);
+    m_CharSelDesc->Selectable = false;
+    m_CharSelTime->Selectable = false;
+    m_LoadCharacter->SetInteractive(false);
+    m_DeleteCharacter->SetInteractive(false);
+    m_MainMenu->SetInteractive(false);
     m_LeaveDirection = direction;
     m_Leaving = 1;
     m_SlideT = 0.0;
@@ -512,9 +512,9 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
                 m_MainMenu->Flags |= WIN3D_ACTIVE;
                 m_LoadCharacter->Flags |= WIN3D_ACTIVE;
                 m_DeleteCharacter->Flags |= WIN3D_ACTIVE;
-                m_MainMenu->SetInteractive(1);
-                m_LoadCharacter->SetInteractive(1);
-                m_DeleteCharacter->SetInteractive(1);
+                m_MainMenu->SetInteractive(true);
+                m_LoadCharacter->SetInteractive(true);
+                m_DeleteCharacter->SetInteractive(true);
                 if (m_CharSelDesc->SelectedIndex == -1)
                     return true;
 
@@ -571,9 +571,9 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
             m_MainMenu->Flags &= ~WIN3D_ACTIVE;
             m_LoadCharacter->Flags &= ~WIN3D_ACTIVE;
             m_DeleteCharacter->Flags &= ~WIN3D_ACTIVE;
-            m_MainMenu->SetInteractive(0);
-            m_LoadCharacter->SetInteractive(0);
-            m_DeleteCharacter->SetInteractive(0);
+            m_MainMenu->SetInteractive(false);
+            m_LoadCharacter->SetInteractive(false);
+            m_DeleteCharacter->SetInteractive(false);
             if (m_CharSelDesc->SelectedIndex == -1)
                 return true;
             CharacterSet::CharacterInfo const* const selected =
@@ -595,9 +595,9 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
         m_MainMenu->Flags |= WIN3D_ACTIVE;
         m_LoadCharacter->Flags |= WIN3D_ACTIVE;
         m_DeleteCharacter->Flags |= WIN3D_ACTIVE;
-        m_MainMenu->SetInteractive(1);
-        m_LoadCharacter->SetInteractive(1);
-        m_DeleteCharacter->SetInteractive(1);
+        m_MainMenu->SetInteractive(true);
+        m_LoadCharacter->SetInteractive(true);
+        m_DeleteCharacter->SetInteractive(true);
         return false;
     }
 

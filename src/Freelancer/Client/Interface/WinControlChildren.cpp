@@ -23,8 +23,8 @@ CNNButtonControl* CWinControl::CreateButtonControl(char const* name, char const*
                                                  char const* mesh2, char const* soundName,
                                                  char const* keyCommandName, Vector const* position,
                                                  char const* hardpoint, Vector const* halfExtents,
-                                                 unsigned char noMeshRender, unsigned char actionButton,
-                                                 unsigned char noColorChange, unsigned char noZEnable,
+                                                 bool noMeshRender, bool actionButton,
+                                                 bool noColorChange, bool noZEnable,
                                                  int toolTipIDs, int toolTip2IDs, int commandID)
 {
     CWin3D* const created = WinFactoryCreate(name, "ButtonControl", this, nullptr);
@@ -41,7 +41,7 @@ CNNButtonControl* CWinControl::CreateButtonControl(char const* name, char const*
 // Retail: 0x005a0d00
 CWireButtonControl* CWinControl::CreateWireButtonControl(char const* name, char const* soundName,
                                                        Vector const* position, Vector const* halfExtents,
-                                                       unsigned char alwaysWhite, unsigned char noZEnable,
+                                                       bool alwaysWhite, bool noZEnable,
                                                        int toolTipIDs, int commandID, int edgeMask)
 {
     CWin3D* const created = WinFactoryCreate(name, "WireButtonControl", this, nullptr);
@@ -56,8 +56,8 @@ CWireButtonControl* CWinControl::CreateWireButtonControl(char const* name, char 
 
 // Retail: 0x005a0d60
 CWireStaticControl* CWinControl::CreateWireStaticControl(char const* name, Vector const* position,
-                                                       Vector const* halfExtents, unsigned char alwaysWhite,
-                                                       unsigned char noZEnable, int toolTipIDs,
+                                                       Vector const* halfExtents, bool alwaysWhite,
+                                                       bool noZEnable, int toolTipIDs,
                                                        int edgeMask)
 {
     CWin3D* const created = WinFactoryCreate(name, "WireStaticControl", this, nullptr);
@@ -73,11 +73,11 @@ CWireStaticControl* CWinControl::CreateWireStaticControl(char const* name, Vecto
 // Retail: 0x005a0db0
 CNNStaticControl* CWinControl::CreateStaticControl(char const* name, char const* meshPath,
                                                  Vector const* position, char const* hardpoint,
-                                                 Vector const* halfExtents, unsigned char noZEnable,
-                                                 unsigned char zClear, unsigned char noMeshRender,
-                                                 unsigned char noWireRender, unsigned char noColoring,
-                                                 unsigned char renderToWindow, unsigned char noClearRender,
-                                                 int forceRadius, int rotationSpeed, unsigned char enableRotation,
+                                                 Vector const* halfExtents, bool noZEnable,
+                                                 bool zClear, bool noMeshRender,
+                                                 bool noWireRender, bool noColoring,
+                                                 bool renderToWindow, bool noClearRender,
+                                                 int forceRadius, int rotationSpeed, bool enableRotation,
                                                  Vector const* startYpr)
 {
     CNNStaticControl* const nnStaticControl =
@@ -94,7 +94,7 @@ CNNStaticControl* CWinControl::CreateStaticControl(char const* name, char const*
 CNNTextControl* CWinControl::CreateTextControl(char const* name, char const* styleName,
                                              Vector const* position, char const* hardpoint,
                                              float width, float height, float fontScale, unsigned ids,
-                                             int justification, int textToolTipIDs, unsigned char topLeftAnchor)
+                                             int justification, int textToolTipIDs, bool topLeftAnchor)
 {
     CNNTextControl* const text =
         static_cast<CNNTextControl*>(WinFactoryCreate(name, "TextControl", this, nullptr));
@@ -109,7 +109,7 @@ CNNTextControl* CWinControl::CreateTextControl(char const* name, char const* sty
 // Retail: 0x005a17e0
 CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position, float width,
                                      float height, int minimum, int maximum, int page,
-                                     unsigned char horizontal)
+                                     bool horizontal)
 {
     UIPayloadScrollCycle payload;
     payload.Right = width;
@@ -125,7 +125,7 @@ CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position,
     {
         scroll->SetScrollOffset(position);
         scroll->SetValue(0.0f);
-        scroll->SetHorizontal(horizontal != 0);
+        scroll->SetHorizontal(horizontal);
     }
     return scroll;
 }
@@ -133,7 +133,7 @@ CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position,
 // Retail: 0x005a1870
 CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, float width,
                                     float height, int minimum, int maximum, int page,
-                                    unsigned char horizontal)
+                                    bool horizontal)
 {
     // CreateUIScroll with the factory name "UICycle".
     UIPayloadScrollCycle payload;
@@ -150,7 +150,7 @@ CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, 
     {
         cycle->SetScrollOffset(position);
         cycle->SetValue(0.0f);
-        cycle->SetHorizontal(horizontal != 0);
+        cycle->SetHorizontal(horizontal);
     }
     return cycle;
 }
@@ -187,8 +187,8 @@ CRichTextEditWin* CWinControl::CreateUITextEdit(char const* name, Vector const* 
 CRichTextWireButtonControl* CWinControl::CreateRichTextWireButtonControl(char const* name, char const* soundName,
                                                                        Vector const* position,
                                                                        Vector const* halfExtents,
-                                                                       unsigned char alwaysWhite,
-                                                                       unsigned char noZEnable, int toolTipIDs,
+                                                                       bool alwaysWhite,
+                                                                       bool noZEnable, int toolTipIDs,
                                                                        unsigned captionIDs, int commandID,
                                                                        int edgeMask)
 {
@@ -208,13 +208,13 @@ CNNEditControl* CWinControl::CreateEditControl(char const* name, char const* sty
                                              float width, float height, float fontScale, unsigned ids,
                                              int justification, int textToolTipIDs)
 {
-    // CNNTextControl::Init with a trailing 0 on success.
+    // CNNTextControl::Init on success.
     CWin3D* const created = WinFactoryCreate(name, "EditControl", this, nullptr);
     if (created != nullptr)
     {
         CNNEditControl* const edit = static_cast<CNNEditControl*>(created);
         edit->Init(styleName, position, hardpoint, width, height, fontScale, ids, justification, textToolTipIDs,
-                   0);
+                   TEXT_ANCHOR_CENTER);
     }
     return static_cast<CNNEditControl*>(created);
 }
@@ -225,10 +225,10 @@ CNNToggleButtonControl* CWinControl::CreateToggleButtonControl(char const* name,
                                                              char const* keyCommandName,
                                                              Vector const* position, char const* hardpoint,
                                                              Vector const* halfExtents,
-                                                             unsigned char noMeshRender,
-                                                             unsigned char actionButton,
-                                                             unsigned char noColorChange,
-                                                             unsigned char noZEnable, int toolTipIDs,
+                                                             bool noMeshRender,
+                                                             bool actionButton,
+                                                             bool noColorChange,
+                                                             bool noZEnable, int toolTipIDs,
                                                              int toolTip2IDs)
 {
     CWin3D* const created = WinFactoryCreate(name, "ToggleButtonControl", this, nullptr);

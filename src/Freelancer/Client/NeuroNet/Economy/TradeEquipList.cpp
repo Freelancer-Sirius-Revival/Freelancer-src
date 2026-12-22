@@ -222,7 +222,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
                                             nullptr, nullptr, &at, nullptr, &zero, NO_TOOL_TIP,
                                             NO_TOOL_TIP, NO_COMMAND);
     IconFrame->SetOwnerData(this);
-    IconFrame->SetGlow(1);
+    IconFrame->SetGlow(true);
     IconFrame->HalfExtentsFromMesh();
 
     // The icon at the same place, a StaticControl.
@@ -262,7 +262,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     HealthBar = static_cast<CCargoBarControl*>(
         WinFactoryCreate(g_TradeWidgetName, "CargoBarControl", parent, nullptr));
     HealthBar->HalfExtents = {0.0264f, 0.0032f, 0.0f};
-    HealthBar->SetHorizontal(1);
+    HealthBar->SetHorizontal(true);
     HealthBar->Offset = {base.x - 0.176f, base.y - 0.0272f, base.z};
     HealthBar->SetCapacity((float)FULL_HEALTH_PERCENT);
     HealthBar->SetUsed((float)FULL_HEALTH_PERCENT);

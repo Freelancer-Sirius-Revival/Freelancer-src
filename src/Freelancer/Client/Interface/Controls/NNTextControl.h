@@ -23,7 +23,7 @@ public:
     // fontScale is never read.
     void Init(char const* styleName, Vector const* position, char const* hardpoint,
               float width, float height, float fontScale, unsigned ids, int justification,
-              int textToolTipIDs, unsigned char topLeftAnchor);
+              int textToolTipIDs, bool topLeftAnchor);
 
     // The ids' string ("IDS?" when it is missing; an empty string for ids 0) into the
     // FontString, after setting its scale.
@@ -40,9 +40,9 @@ public:
     // same body.
     void SetFont(IFont* font);
 
-    // m_UseCachedPlacement = cached; a non-zero invalidate clears m_CachedPlacementValid (the
-    // "cached placement valid" byte Draw tests and sets).
-    void SetCachedDraw(unsigned char cached, unsigned char invalidate);
+    // m_UseCachedPlacement = cached; invalidate clears m_CachedPlacementValid (the "cached
+    // placement valid" flag Draw tests and sets).
+    void SetCachedDraw(bool cached, bool invalidate);
 
     // The menu font of that style; a non-null font goes through SetFont.
     void SetFontByName(char const* styleName);
@@ -93,8 +93,8 @@ public:
     FontString* GetFontString() const { return m_FontString; }
     void SetFontString(FontString* value) { m_FontString = value; }
     void SetTextColour(ColorRGBA8 const& colour) { m_TextColour = colour; }
-    bool IsTypewriter() const { return m_Typewriter != 0; }
-    void SetHoverPulse(unsigned char value) { m_HoverPulse = value; }
+    bool IsTypewriter() const { return m_Typewriter; }
+    void SetHoverPulse(bool value) { m_HoverPulse = value; }
     // The blink colour of the on / off phase.
     void SetBlinkColourOn(ColorRGBA8 const& colour) { m_BlinkColourOn = colour; }
     void SetBlinkColourOff(ColorRGBA8 const& colour) { m_BlinkColourOff = colour; }
@@ -124,35 +124,35 @@ private:
     // TEXT_PROP_TRIM b (the float's bits): right trim of the text box; Draw passes it to the
     // glyph paint.
     float m_TrimRight;
-    unsigned char m_Highlighted;     // WIN_PROP_LIT (param2 != 0); Draw uses the amber colour
+    bool m_Highlighted;     // WIN_PROP_LIT (param2 != 0); Draw uses the amber colour
     int m_Justification;              // Init's 8th argument, INI "justification"; HorizontalAlign
     // TEXT_PROP_CLICKABLE (param2 != 0); hit test, WIN_NOTIFY_CLICK / WIN_NOTIFY_DOUBLE_CLICK
-    unsigned char m_Clickable;
-    unsigned char m_ColourOverride;  // WIN_PROP_COLOUR (param3 == 1); WIN_PROP_BLINK sets it
+    bool m_Clickable;
+    bool m_ColourOverride;           // WIN_PROP_COLOUR (param3 == 1); WIN_PROP_BLINK sets it
     ColorRGBA8 m_OverrideColour;     // WIN_PROP_COLOUR: the colour param2 points at
-    unsigned char m_Typewriter;      // TEXT_PROP_TYPEWRITER (param2 == 1)
+    bool m_Typewriter;               // TEXT_PROP_TYPEWRITER (param2 == 1)
     // ctor 1; TEXT_PROP_TYPEWRITER resets it to 1; Update adds one per m_TypeInterval
     int m_TypedCount;
     float m_TypeElapsed;              // ctor 0; TEXT_PROP_TYPEWRITER resets it to 0
     float m_TypeInterval;             // ctor 0.05f; TEXT_PROP_TYPEWRITER: b * 0.001f
     wchar_t* m_PendingText;           // the typewriter's full text (free()d)
     unsigned m_PendingCapacity;
-    unsigned char m_TopLeftAnchor;   // Init's last argument; 0 = WIN_PROP_OFFSET re-centres
-    unsigned char m_Blink;           // WIN_PROP_BLINK; Update's colour blink runs
-    unsigned char m_BlinkPhase;       // toggled once per whole second of blink time
+    bool m_TopLeftAnchor;   // Init's last argument; when clear, WIN_PROP_OFFSET re-centres
+    bool m_Blink;                    // WIN_PROP_BLINK; Update's colour blink runs
+    bool m_BlinkPhase;                // toggled once per whole second of blink time
     float m_BlinkElapsed;             // ctor 0
-    unsigned char m_HoverPulse;      // ctor 1; a hovered clickable text pulses
-    // ctor 0; copied to m_OverrideColour while m_BlinkPhase != 0
+    bool m_HoverPulse;      // ctor true; a hovered clickable text pulses
+    // ctor 0; copied to m_OverrideColour while m_BlinkPhase is set
     ColorRGBA8 m_BlinkColourOn;
-    // ctor 0; copied to m_OverrideColour while m_BlinkPhase == 0
+    // ctor 0; copied to m_OverrideColour while m_BlinkPhase is clear
     ColorRGBA8 m_BlinkColourOff;
-    unsigned char m_Typing;          // a typewriter run, counted in the file's typing count
+    bool m_Typing;          // a typewriter run, counted in the file's typing count
     float m_CachedX;                  // Draw's cached screen x
     float m_CachedY;                  // Draw's cached screen y
-    unsigned char m_CachedPlacementValid; // ctor 0
-    unsigned char m_UseCachedPlacement;   // ctor 0; Draw uses m_CachedX / m_CachedY
+    bool m_CachedPlacementValid; // ctor false
+    bool m_UseCachedPlacement;   // ctor false; Draw uses m_CachedX / m_CachedY
     unsigned m_CachedSurfaceWidth;    // g_RenderSurfaceWidth when the cache was filled
-    unsigned char m_InCaptureList;   // the dtor leaves the capture stack when set
+    bool m_InCaptureList;   // the dtor leaves the capture stack when set
 };
 
 // "TextControl" is the WinFactory g_TextControlFactory in NNTextControl.cpp.
@@ -188,10 +188,10 @@ public:
 
 private:
     float m_CursorTimer;          // ctor 0; reset by every key that edits
-    unsigned char m_CursorShown; // the text currently ends in '|'
+    bool m_CursorShown; // the text currently ends in '|'
     int m_MaxLength;              // ctor -1; > 0 caps wcslen(text) + 1 (EDIT_PROP_EDITABLE b)
-    unsigned char m_Editable;    // ctor 1; EDIT_PROP_EDITABLE a
-    unsigned char m_DigitsOnly;  // ctor 0; EDIT_PROP_DIGITS_ONLY a & 1
+    bool m_Editable;    // ctor true; EDIT_PROP_EDITABLE a
+    bool m_DigitsOnly;  // ctor false; EDIT_PROP_DIGITS_ONLY a & 1
 
 private:
     CNNEditControl(CNNEditControl const&) = delete;

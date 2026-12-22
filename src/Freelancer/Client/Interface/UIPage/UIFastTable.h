@@ -82,13 +82,13 @@ struct UIFastTableCell
 {
     // Create's prototype cell.
     UIFastTableCell()
-        : SpanToEnd(0)
+        : SpanToEnd(false)
     {
     }
 
     RenderDisplayList Source;   // what the owner puts in the cell (GetCell / ClearCell)
     RenderDisplayList Laid;     // Relayout's output: a CClipNode, then the laid text
-    unsigned char SpanToEnd;   // SetCellSpanToEnd; Relayout clips to the last column edge
+    bool SpanToEnd;   // SetCellSpanToEnd; Relayout clips to the last column edge
 };
 
 // One element of CUIFastTable::m_Rows, one per row.
@@ -96,14 +96,14 @@ struct UIFastTableRow
 {
     // Create's prototype row.
     UIFastTableRow()
-        : Hoverable(1)
-        , Selectable(1)
-        , RowLine(1)
+        : Hoverable(true)
+        , Selectable(true)
+        , RowLine(true)
         , GroupID(0)
     {
     }
 
-    // The three bytes and the handle are copied; GroupID is set to 0. So every row a resize
+    // The three flags and the handle are copied; GroupID is set to 0. So every row a resize
     // adds, and every row a reallocation moves, starts with GroupID 0.
     UIFastTableRow(UIFastTableRow const& other)
         : Hoverable(other.Hoverable)
@@ -114,9 +114,9 @@ struct UIFastTableRow
     {
     }
 
-    unsigned char Hoverable;  // Update hovers only rows with this set
-    unsigned char Selectable; // selection needs this and Hoverable
-    unsigned char RowLine;    // Draw's row separator above this row (with m_DrawRowLines)
+    bool Hoverable;  // Update hovers only rows with this set
+    bool Selectable; // selection needs this and Hoverable
+    bool RowLine;    // Draw's row separator above this row (with m_DrawRowLines)
     unsigned GroupID;          // Draw outlines the hovered row's run of equal ids
     UIFastTableRefPtr Payload;
 };
@@ -251,33 +251,33 @@ protected:
 private:
     std::vector<float> m_ColEdges;
     std::vector<UIFastTableRow> m_Rows;
-    unsigned char m_Selected;
+    bool m_Selected;
     unsigned m_SelectedRow;
     unsigned m_HoverColumn;
     unsigned m_HoverRow;
-    unsigned char m_Hovered;
+    bool m_Hovered;
     unsigned m_HoveredRow;
     ColorRGBA8 m_FrameRGBA;
     ColorRGBA8 m_SelectedRGBA;
     ColorRGBA8 m_HoveredRGBA;
     float m_GrabDistance;
-    unsigned char m_ColumnsResizable;
-    unsigned char m_RowsResizable;
+    bool m_ColumnsResizable;
+    bool m_RowsResizable;
     Transform m_InverseTransform;
-    unsigned char m_DragArmed;
-    unsigned char m_Dragging;
-    unsigned char m_DragColumn;
+    bool m_DragArmed;
+    bool m_Dragging;
+    bool m_DragColumn;
     unsigned m_DragEdge;
     float m_DragOffset;
-    unsigned char m_LayoutFlag;
-    unsigned char m_DrawRowLines;
-    unsigned char m_DrawColumnLines;
-    unsigned char m_DrawBorder;
-    unsigned char m_BorderTop;
-    unsigned char m_BorderBottom;
-    unsigned char m_BorderLeft;
-    unsigned char m_BorderRight;
-    unsigned char m_RowHighlights;
+    bool m_LayoutFlag;
+    bool m_DrawRowLines;
+    bool m_DrawColumnLines;
+    bool m_DrawBorder;
+    bool m_BorderTop;
+    bool m_BorderBottom;
+    bool m_BorderLeft;
+    bool m_BorderRight;
+    bool m_RowHighlights;
     unsigned m_HeaderRows;
     int m_TipMode;
     std::vector<UIFastTableTip> m_Tips;

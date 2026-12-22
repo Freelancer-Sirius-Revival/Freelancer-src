@@ -29,7 +29,7 @@ struct ScrollControlPart
     Vector Offset;              // "<part>_offset"
     Transform Xform;            // the instance transform: HP moved by Offset + position
     Vector MouseSize;           // "<part>_mouse" -- the half extents the ray is tested on
-    unsigned char NoMeshRender; // "<part>_no_mesh_render" -- skip the untinted pass
+    bool NoMeshRender;          // "<part>_no_mesh_render" -- skip the untinted pass
     Transform HP;               // "<part>_hp" -- the parent's hardpoint (identity if none)
 };
 
@@ -109,7 +109,7 @@ private:
     Vector m_ThumbOffset1;            // "thumb_offset1"
     Transform m_ThumbXform;           // the thumb now
     Vector m_ThumbMouse;              // "thumb_mouse"
-    unsigned char m_ThumbNoMeshRender; // "thumb_no_mesh_render"
+    bool m_ThumbNoMeshRender; // "thumb_no_mesh_render"
     Transform m_ThumbHP0;             // "thumb_hp0"
     Transform m_ThumbHP1;             // "thumb_hp1"
 public:
@@ -119,17 +119,17 @@ private:
     int m_PageSize;                    // "page_size" (ctor 1)
     int m_Value;
     int m_Step;                        // the button step (ctor 1; SCROLL_PROP_SET_PAGE)
-    unsigned char m_SliderBehavior;   // "slider_behavior": a back click drags the thumb
-    unsigned char m_ThumbValid;       // set by UpdateThumb
+    bool m_SliderBehavior;   // "slider_behavior": a back click drags the thumb
+    bool m_ThumbValid;       // set by UpdateThumb
     float m_RepeatTime;                // the last auto-repeat; not set by the ctor
-    unsigned char m_Dragging;         // the thumb follows the cursor
-    unsigned char m_Paging;           // the back plate is held: page every 0.3 s
-    unsigned char m_NextPressed;      // the next button is held: step every 0.3 s
-    unsigned char m_PrevPressed;      // the prev button is held
-    unsigned char m_ThumbHover;
-    unsigned char m_NextHover;
-    unsigned char m_PrevHover;
-    unsigned char m_PageTowardMin;    // ChoosePageDirection; not set by the ctor
+    bool m_Dragging;         // the thumb follows the cursor
+    bool m_Paging;           // the back plate is held: page every 0.3 s
+    bool m_NextPressed;      // the next button is held: step every 0.3 s
+    bool m_PrevPressed;      // the prev button is held
+    bool m_ThumbHover;
+    bool m_NextHover;
+    bool m_PrevHover;
+    bool m_PageTowardMin;    // ChoosePageDirection; not set by the ctor
 
     CScrollControl(CScrollControl const&) = delete;
     CScrollControl& operator=(CScrollControl const&) = delete;

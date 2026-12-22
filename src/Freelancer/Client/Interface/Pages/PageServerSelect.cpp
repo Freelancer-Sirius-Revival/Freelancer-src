@@ -589,7 +589,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     {
         for (unsigned column = 0; column < SERVER_COLUMN_COUNT; ++column)
             SetCell(0, column, &m_ColumnHeaders[column], false, false);
-        m_ServerTable->GetRow(0)->Hoverable = 0;
+        m_ServerTable->GetRow(0)->Hoverable = false;
     }
 
     m_Title->ClearContent();
@@ -615,7 +615,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         m_SubTitle->AppendNode(paragraph);
     }
     m_SubTitle->AppendContent(g_InternetServerList ? m_SubTitleInternet : m_SubTitleLan);
-    m_Refresh->SetInteractive(1);
+    m_Refresh->SetInteractive(true);
 
     int const rowCount = (int)m_ServerTable->GetRowEdges().size();
     for (int row = 1; row < rowCount; ++row)
@@ -625,8 +625,8 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         UIFastTableRow* const rowRecord = m_ServerTable->GetRow((unsigned)row);
         if (rowRecord != nullptr)
             rowRecord->Payload.Assign(nullptr);
-        m_ServerTable->GetRow((unsigned)row)->Selectable = 0;
-        m_ServerTable->GetRow((unsigned)row)->Hoverable = 0;
+        m_ServerTable->GetRow((unsigned)row)->Selectable = false;
+        m_ServerTable->GetRow((unsigned)row)->Hoverable = false;
     }
 
     RefreshDetailsText();
@@ -754,7 +754,7 @@ void CPageServerSelect::RefreshDetailsText()
 // Retail: 0x0056fc90
 void CPageServerSelect::RefreshListStatus()
 {
-    m_Refresh->SetInteractive(1);
+    m_Refresh->SetInteractive(true);
     m_ListServerStatus->ClearContent();
     {
         CJustifyNode const justify(TEXT_JUSTIFY_RIGHT);
@@ -821,8 +821,8 @@ void CPageServerSelect::RebuildTable()
         UIFastTableRow* const rowRecord = m_ServerTable->GetRow((unsigned)row);
         if (rowRecord != nullptr && rowRecord->Payload.Object != nullptr)
             rowRecord->Payload.Reset();
-        m_ServerTable->GetRow((unsigned)row)->Selectable = 0;
-        m_ServerTable->GetRow((unsigned)row)->Hoverable = 0;
+        m_ServerTable->GetRow((unsigned)row)->Selectable = false;
+        m_ServerTable->GetRow((unsigned)row)->Hoverable = false;
     }
 }
 
@@ -924,8 +924,8 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
 
     // Assign takes a reference; the creation reference is dropped.
     UIFastTableRow* const rowRecord = m_ServerTable->GetRow(row);
-    rowRecord->Selectable = 1;
-    rowRecord->Hoverable = 1;
+    rowRecord->Selectable = true;
+    rowRecord->Hoverable = true;
     CServerRowData* const data = new CServerRowData(*server);
     rowRecord->Payload.Assign(data);
     data->Release();
@@ -969,8 +969,8 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
             for (int row = 1; row < rowCount; ++row)
             {
                 ClearRow((unsigned)row);
-                m_ServerTable->GetRow((unsigned)row)->Selectable = 0;
-                m_ServerTable->GetRow((unsigned)row)->Hoverable = 0;
+                m_ServerTable->GetRow((unsigned)row)->Selectable = false;
+                m_ServerTable->GetRow((unsigned)row)->Hoverable = false;
             }
             RefreshDetailsText();
             m_ServerDetails->SetScrollOrigin(0, 0);
@@ -1006,7 +1006,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
             m_SortColumn = column;
         for (unsigned index = 0; index < SERVER_COLUMN_COUNT; ++index)
             SetCell(0, index, &m_ColumnHeaders[index], false, false);
-        m_ServerTable->GetRow(0)->Hoverable = 0;
+        m_ServerTable->GetRow(0)->Hoverable = false;
         RebuildTable();
         return true;
     }
@@ -1210,10 +1210,10 @@ void CPageServerSelect::BeginLeave()
     m_SubTitle->HideAndDeactivate();
     m_ListServerStatus->HideAndDeactivate();
     m_Version->HideAndDeactivate();
-    m_Connect->SetInteractive(0);
-    m_MainMenu->SetInteractive(0);
-    m_SetFilter->SetInteractive(0);
-    m_Refresh->SetInteractive(0);
+    m_Connect->SetInteractive(false);
+    m_MainMenu->SetInteractive(false);
+    m_SetFilter->SetInteractive(false);
+    m_Refresh->SetInteractive(false);
     m_Connect->SetSkipUpload(true);
     m_MainMenu->SetSkipUpload(true);
     m_SetFilter->SetSkipUpload(true);
@@ -1285,12 +1285,12 @@ void CPageServerSelect::Update()
             otherVersion)
         {
             m_Connect->Flags &= ~WIN3D_ACTIVE;
-            m_Connect->SetInteractive(0);
+            m_Connect->SetInteractive(false);
         }
         else
         {
             m_Connect->Flags |= WIN3D_ACTIVE;
-            m_Connect->SetInteractive(1);
+            m_Connect->SetInteractive(true);
         }
     }
 

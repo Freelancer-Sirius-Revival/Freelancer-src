@@ -615,7 +615,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
                 UIFastTableRow* const tableRow = m_BroadcastList->GetRow(row);
                 tableRow->Hoverable = enabled;
                 tableRow->Selectable = enabled;
-                tableRow->RowLine = 1;
+                tableRow->RowLine = true;
                 static_cast<CRowData*>(tableRow->Payload.Object)->ChatChannel = ChatID(entry.Key);
                 if (entry.Key == current.ID)
                     m_BroadcastList->SelectRow(row);
@@ -630,9 +630,9 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     {
         m_BroadcastList->ClearCell(row, 0);
         UIFastTableRow* const tableRow = m_BroadcastList->GetRow(row);
-        tableRow->Hoverable = 0;
-        tableRow->Selectable = 0;
-        tableRow->RowLine = 0;
+        tableRow->Hoverable = false;
+        tableRow->Selectable = false;
+        tableRow->RowLine = false;
     }
 }
 
@@ -675,7 +675,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         UIFastTableRow* const tableRow = m_PrivateList->GetRow(row);
         tableRow->Hoverable = enabled;
         tableRow->Selectable = enabled;
-        tableRow->RowLine = 1;
+        tableRow->RowLine = true;
         tableRow->GroupID = row;
         static_cast<CRowData*>(tableRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
         if (entry->Key == current.ID)
@@ -765,7 +765,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
 
     detailRow->Hoverable = enabled;
     detailRow->Selectable = enabled;
-    detailRow->RowLine = 0;
+    detailRow->RowLine = false;
     detailRow->GroupID = row;
     static_cast<CRowData*>(detailRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
 }
@@ -855,8 +855,8 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
 
     {
         UIFastTableRow* const headerRow = m_PrivateList->GetRow(0);
-        headerRow->Hoverable = 0;
-        headerRow->Selectable = 0;
+        headerRow->Hoverable = false;
+        headerRow->Selectable = false;
     }
     m_PrivateList->ClearSelection();
 
@@ -880,8 +880,8 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
             m_PrivateList->ClearCell(row, column);
         UIFastTableRow* const tableRow = m_PrivateList->GetRow(row);
-        tableRow->Hoverable = 0;
-        tableRow->Selectable = 0;
+        tableRow->Hoverable = false;
+        tableRow->Selectable = false;
         tableRow->RowLine = first;
         first = false;
     }

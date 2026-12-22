@@ -49,10 +49,6 @@ namespace
 
     // The phase of a blinking wire box flips once per this many seconds.
     float const WIRE_BLINK_SECONDS = 1.0f;
-    // The bit numbers of WIRE_ALWAYS_WHITE and WIRE_LIT in m_WireState, for a 0 / 1 value
-    // shifted into place.
-    int const WIRE_ALWAYS_WHITE_BIT = 3;
-    int const WIRE_LIT_BIT = 4;
 
     // The width of each edge of a wire box ([Interface] wire_line_width).
     float s_WireLineWidth = 0.003f;
@@ -104,7 +100,7 @@ namespace
         info.HalfExtents[0] = self->HalfExtents.x;
         info.HalfExtents[1] = self->HalfExtents.y;
         info.HalfExtents[2] = self->HalfExtents.z;
-        info.Live = 1;
+        info.Live = true;
         NNToolTipFeedHover(&info);
     }
 } // namespace
@@ -130,12 +126,12 @@ CWireStaticControl::CWireStaticControl()
     m_WireCenter = {0.0f, 0.0f, 0.0f};
     m_Colour = {0, 0, 0, 0};
     m_SoundSlot = 0;
-    m_UseColour = 0;
+    m_UseColour = false;
     // Only bit 0 of m_FlushFlags is cleared; the other bits keep whatever the allocation held.
     // Only bit 0 is ever read.
     m_FlushFlags = (unsigned char)(m_FlushFlags & ~WIRE2_FLUSH_BATCHERS);
-    m_Blink = 0;
-    m_BlinkPhase = 0;
+    m_Blink = false;
+    m_BlinkPhase = false;
     m_BlinkTimer = 0.0f;
     m_WireState = WIRE_LIT_WHILE_PRESSED | WIRE_PULSE_WHILE_HOVERED;
     // No key command in the tool tip.
@@ -159,7 +155,7 @@ bool CWireStaticControl::HitTest(Vector const* ray)
 void CWireStaticControl::SetPosition(Vector const* newPosition)
 {
     m_RequestedPosition = *newPosition;
-    m_Attached = 1;
+    m_Attached = true;
 
     Vector placed;
     if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
@@ -192,7 +188,7 @@ void CWireStaticControl::SetPosition(Vector const* newPosition)
 void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
 {
     // Unlike CWinControl's it neither moves an engine instance nor recurses into children.
-    m_Attached = 1;
+    m_Attached = true;
     Matrix attach;
     GetAttachOrientation(&attach);
     Matrix result;
@@ -217,17 +213,17 @@ void CWireStaticControl::UpdateBlink()
 {
     // Every whole WIRE_BLINK_SECONDS flips the phase. The compares are on the double sum; an
     // unordered result stops.
-    if (m_Blink == 0)
+    if (!m_Blink)
         return;
     double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
     m_BlinkTimer = (float)timer;
     if (!(timer > WIRE_BLINK_SECONDS))
         return;
-    unsigned char phase = m_BlinkPhase;
+    bool phase = m_BlinkPhase;
     do
     {
         timer = timer - WIRE_BLINK_SECONDS;
-        phase = (phase == 0) ? 1 : 0;
+        phase = !phase;
     } while (timer > WIRE_BLINK_SECONDS);
     m_BlinkTimer = (float)timer;
     m_BlinkPhase = phase;
@@ -253,19 +249,19 @@ void CWireStaticControl::Draw()
         return;
     if ((m_WireState & WIRE_DRAW_INACTIVE) == 0 && !HasFlag(WIN3D_ACTIVE))
         return;
-    if (m_Blink != 0 && m_BlinkPhase != 0)
+    if (m_Blink && m_BlinkPhase)
         return;
 
     DrawChildren();
 
-    unsigned char const savedLit = (unsigned char)((m_WireState & WIRE_LIT) != 0);
+    bool const savedLit = (m_WireState & WIRE_LIT) != 0;
     ColorRGBA8 colour;
     if (!HasFlag(WIN3D_ACTIVE))
     {
         m_WireState = (unsigned char)(m_WireState & ~(WIRE_PRESSED | WIRE_LIT));
         colour = {0x80, 0x80, 0x80, 0xff};
     }
-    else if (savedLit != 0 || ((m_WireState & WIRE_LIT_WHILE_PRESSED) != 0 && (m_WireState & WIRE_PRESSED) != 0))
+    else if (savedLit || ((m_WireState & WIRE_LIT_WHILE_PRESSED) != 0 && (m_WireState & WIRE_PRESSED) != 0))
     {
         colour = {0xff, 0xff, 0x00, 0xff};
     }
@@ -283,7 +279,7 @@ void CWireStaticControl::Draw()
     }
     if ((m_WireState & WIRE_ALWAYS_WHITE) != 0)
         colour = {0xff, 0xff, 0xff, 0xff};
-    if (m_UseColour != 0)
+    if (m_UseColour)
         colour = m_Colour;
 
     float const center[3] = {Placement.translation.x + Offset.x, Placement.translation.y + Offset.y,
@@ -344,7 +340,7 @@ void CWireStaticControl::Draw()
     }
 
     // WIRE_LIT goes back to what it was before the inactive branch could clear it.
-    m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | (savedLit << WIRE_LIT_BIT));
+    m_WireState = (unsigned char)((m_WireState & ~WIRE_LIT) | (savedLit ? WIRE_LIT : 0));
     PostDraw();
 
     // Flush both line batchers.
@@ -378,7 +374,7 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t pa
         return 0;
     case WIN_PROP_COLOUR:
         m_Colour = *reinterpret_cast<ColorRGBA8 const*>(param2);
-        m_UseColour = (param3 == 1) ? 1 : 0;
+        m_UseColour = param3 == 1;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
         m_WireState = (unsigned char)(m_WireState & ~WIRE_DRAW_INACTIVE);
@@ -386,9 +382,9 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t pa
             m_WireState = (unsigned char)(m_WireState | WIRE_DRAW_INACTIVE);
         return 0;
     case WIN_PROP_BLINK:
-        m_Blink = 0;
+        m_Blink = false;
         if (param2 != 0)
-            m_Blink = 1;
+            m_Blink = true;
         return 0;
     default:
         return CWinControl::SetProperty(msg, param2, param3);
@@ -398,7 +394,7 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t pa
 // A zero edge mask requests all four edges when creating a wire box.
 // Retail: 0x005a3360
 void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExtents,
-                             unsigned char alwaysWhite, unsigned char newNoZEnable,
+                             bool alwaysWhite, bool newNoZEnable,
                              int newToolTipIDs, unsigned newEdgeMask)
 {
     m_EdgeMask = (newEdgeMask != 0) ? newEdgeMask : WIRE_EDGE_ALL;
@@ -407,7 +403,7 @@ void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExte
     m_WireCenter.y = Offset.y + Placement.translation.y;
     m_WireCenter.z = Offset.z + Placement.translation.z;
     HalfExtents = *newHalfExtents;
-    m_WireState = (unsigned char)((m_WireState & ~WIRE_ALWAYS_WHITE) | ((alwaysWhite << WIRE_ALWAYS_WHITE_BIT) & WIRE_ALWAYS_WHITE));
+    m_WireState = (unsigned char)((m_WireState & ~WIRE_ALWAYS_WHITE) | (alwaysWhite ? WIRE_ALWAYS_WHITE : 0));
     m_NoZEnable = newNoZEnable;
     m_ToolTipIDs = newToolTipIDs;
 }
@@ -613,8 +609,8 @@ void CWireButtonControl::Activate()
 
 // Retail: 0x005a3ee0
 void CWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
-                             Vector const* newHalfExtents, unsigned char alwaysWhite,
-                             unsigned char newNoZEnable, int newToolTipIDs, int newCommandID,
+                             Vector const* newHalfExtents, bool alwaysWhite,
+                             bool newNoZEnable, int newToolTipIDs, int newCommandID,
                              unsigned newEdgeMask)
 {
     CWireStaticControl::Init(newOffset, newHalfExtents, alwaysWhite, newNoZEnable,
@@ -640,8 +636,8 @@ CRichTextWireButtonControl::~CRichTextWireButtonControl()
 // Create a centred caption as a child window and leave hit testing to the wire button.
 // Retail: 0x005a4810
 void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
-                                     Vector const* newHalfExtents, unsigned char alwaysWhite,
-                                     unsigned char newNoZEnable, int newToolTipIDs,
+                                     Vector const* newHalfExtents, bool alwaysWhite,
+                                     bool newNoZEnable, int newToolTipIDs,
                                      unsigned captionIDs, int newCommandID,
                                      unsigned newEdgeMask)
 {
@@ -697,25 +693,25 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
 
         // Highlighted (hovered or focused) with no lit neighbour on either side.
         unsigned char const state = cur->m_WireState;
-        unsigned char const focused = (unsigned char)((state & WIRE_FOCUSED) != 0);
-        unsigned char alone = 0;
-        if (focused != 0 || (state & WIRE_HOVERED) != 0)
+        bool const focused = (state & WIRE_FOCUSED) != 0;
+        bool alone = false;
+        if (focused || (state & WIRE_HOVERED) != 0)
         {
-            alone = 1;
+            alone = true;
             if (next != nullptr && (next->m_WireState & WIRE_LIT) != 0)
-                alone = 0;
+                alone = false;
             else if (prev != nullptr && (prev->m_WireState & WIRE_LIT) != 0)
-                alone = 0;
+                alone = false;
         }
 
         // The full box unless the next control is shown, this one is not lit and not
         // highlighted alone.
         if (next == nullptr || !next->HasFlag(WIN3D_VISIBLE) || !next->HasFlag(WIN3D_ACTIVE)
-            || (cur->m_WireState & WIRE_LIT) != 0 || alone != 0)
+            || (cur->m_WireState & WIRE_LIT) != 0 || alone)
         {
             cur->m_EdgeMask = WIRE_EDGE_ALL;
         }
-        else if (focused == 0 && (cur->m_WireState & WIRE_HOVERED) == 0)
+        else if (!focused && (cur->m_WireState & WIRE_HOVERED) == 0)
         {
             if (prev != nullptr && (prev->m_WireState & (WIRE_HOVERED | WIRE_FOCUSED | WIRE_LIT)) != 0)
                 cur->m_EdgeMask = WIRE_EDGE_RIGHT | WIRE_EDGE_LEFT;
@@ -733,7 +729,7 @@ void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
 
         // When only the lower row has a custom colour, the upper row draws their shared edge.
         if (prev != nullptr && (prev->m_EdgeMask & WIRE_EDGE_BOTTOM) == 0 &&
-            (cur->m_EdgeMask & WIRE_EDGE_TOP) != 0 && prev->m_UseColour == 0 && cur->m_UseColour != 0)
+            (cur->m_EdgeMask & WIRE_EDGE_TOP) != 0 && !prev->m_UseColour && cur->m_UseColour)
         {
             prev->m_EdgeMask |= WIRE_EDGE_BOTTOM;
             cur->m_EdgeMask &= ~(unsigned)WIRE_EDGE_TOP;

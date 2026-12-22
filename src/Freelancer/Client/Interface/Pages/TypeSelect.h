@@ -85,7 +85,7 @@ private:
     int m_Phase;                        // frames spent hidden after the slide-out
 
     // The "is the network there" probe of Create and Update.
-    unsigned char ProbeMultiplayerAvailable();
+    bool ProbeMultiplayerAvailable();
     // Button index and its mesh at their slide position for the current m_AnimTime.
     void PlaceColumnButton(unsigned index);
 };

@@ -554,7 +554,7 @@ void CNNPreferences::MarkKeyMapDirtyAndReload()
 {
     m_Dirty = true;
     m_CancelText->SetTextColour(g_NNPaletteCyan);
-    m_CancelButton->SetUseColour(0);
+    m_CancelButton->SetUseColour(false);
     m_CancelButton->SetButtonState(WIRE_BUTTON_ENABLED);
     LoadKeyList(KEY_LIST_PATH);
     FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
@@ -591,7 +591,7 @@ void CNNPreferences::ClearDirty()
 {
     m_Dirty = false;
     m_CancelText->SetTextColour(g_NNPaletteGrey);
-    m_CancelButton->SetUseColour(1);
+    m_CancelButton->SetUseColour(true);
     m_CancelButton->ClearButtonState(WIRE_BUTTON_ENABLED);
 }
 
@@ -2418,7 +2418,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
 
     m_Dirty = found;
     m_CancelText->SetTextColour(found ? g_NNPaletteCyan : g_NNPaletteGrey);
-    m_CancelButton->SetUseColour((unsigned char)(!found));
+    m_CancelButton->SetUseColour(!found);
     m_CancelButton->AssignButtonState(WIRE_BUTTON_ENABLED, found);
 }
 
@@ -2604,24 +2604,24 @@ void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
     CWireButtonControl* const smallObject = m_SmallButton[index];
     if (greyed)
     {
-        smallObject->SetUseColour(1);
+        smallObject->SetUseColour(true);
         smallObject->ClearButtonState(WIRE_BUTTON_ENABLED);
     }
     else
     {
-        smallObject->SetUseColour(0);
+        smallObject->SetUseColour(false);
         smallObject->SetButtonState(WIRE_BUTTON_ENABLED);
     }
     m_OptToggleText[index]->SetTextColour(colour);
     CNNButtonControl* const toggle = m_OptToggle[index];
     if (greyed)
     {
-        toggle->SetUseColour(1);
+        toggle->SetUseColour(true);
         toggle->SetButtonOptionBits((unsigned char)(toggle->GetButtonOptionBits() & ~BUTTON_ENABLED));
     }
     else
     {
-        toggle->SetUseColour(0);
+        toggle->SetUseColour(false);
         toggle->SetButtonOptionBits((unsigned char)(toggle->GetButtonOptionBits() | BUTTON_ENABLED));
     }
     m_ScrollTextLeft[index]->SetTextColour(colour);
@@ -2698,13 +2698,13 @@ void CNNPreferences::ShowApplyResolutionButton(int index)
     if (m_SelWidth == m_CurWidth && m_SelHeight == m_CurHeight && m_SelColor32 == m_CurColor32)
     {
         m_SmallButtonText[index]->SetTextColour(g_NNPaletteGrey);
-        m_SmallButton[index]->SetUseColour(1);
+        m_SmallButton[index]->SetUseColour(true);
         m_SmallButton[index]->ClearButtonState(WIRE_BUTTON_ENABLED);
     }
     else
     {
         m_SmallButtonText[index]->SetTextColour(g_NNPaletteCyan);
-        m_SmallButton[index]->SetUseColour(0);
+        m_SmallButton[index]->SetUseColour(false);
         m_SmallButton[index]->SetButtonState(WIRE_BUTTON_ENABLED);
     }
 }
@@ -2961,7 +2961,7 @@ void CNNPreferences::CreatePageColumn()
             BUTTON_FLAGS_NONE, entry.Button, BUTTON_MESH, nullptr, "ui_select_item", nullptr,
             &position, nullptr, extents, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
         if (entry.Page != PREF_PAGE_CREDITS)
-            m_PageButtons[entry.Page]->SetMontageMode(1);
+            m_PageButtons[entry.Page]->SetMontageMode(true);
     }
 
     double const textBase = (double)columnY + 0.015;
@@ -3004,7 +3004,7 @@ void CNNPreferences::CreateOptionRows()
                                              1.0f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                              TEXT_ANCHOR_CENTER);
         m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
-        m_OptText[index]->SetHoverPulse(0);
+        m_OptText[index]->SetHoverPulse(false);
 
         sprintf(name, "opt_toggle %d", index);
         Vector const togglePosition = {0.415f, rowTextY, 0.0f};
@@ -3192,7 +3192,7 @@ void CNNPreferences::CreateKeyMapControls()
                                                0.03f, 1.1f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                                TEXT_ANCHOR_CENTER);
         m_CommandRows[row]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
-        m_CommandRows[row]->SetHoverPulse(0);
+        m_CommandRows[row]->SetHoverPulse(false);
 
         float const keyY = (float)((double)0.133f - captionOffset);
         sprintf(name, "IKey_Row%d", row);

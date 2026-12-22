@@ -40,7 +40,7 @@ CI3DMathEngine* UIWidgetMathEngine()
     return MathEngineCached(s_UIWidgetMathEngine);
 }
 
-unsigned char g_UIPageLayoutFrames = 0;
+bool g_UIPageLayoutFrames = false;
 
 // Draw a red outline in widget coordinates for the menu layout display.
 void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1, float y1)

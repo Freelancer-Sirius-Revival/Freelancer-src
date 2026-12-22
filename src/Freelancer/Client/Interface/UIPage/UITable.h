@@ -18,18 +18,18 @@ class CBaseRichTextWin;
 
 // One element of CUITable::m_Rows. The copy constructor copies all three members, so an element
 // built by copy (every element vector::resize adds, and every element moved by a reallocation)
-// has the Hoverable byte of its source.
+// has the Hoverable flag of its source.
 struct UITableRow
 {
     // Create's prototype row: {1, 1, null}.
-    UITableRow(unsigned char hoverable, unsigned char selectable)
+    UITableRow(bool hoverable, bool selectable)
         : Hoverable(hoverable)
         , Selectable(selectable)
     {
     }
 
-    unsigned char Hoverable;  // Update only hovers rows with this set
-    unsigned char Selectable; // MouseEvent selects only rows with this set
+    bool Hoverable;  // Update only hovers rows with this set
+    bool Selectable; // MouseEvent selects only rows with this set
     UIFastTableRefPtr Payload;
 };
 
@@ -66,23 +66,23 @@ private:
     std::vector<float> m_ColumnEdges;
     std::vector<UITableRow> m_Rows;
     // The original has a byte here that the constructor sets to 1; nothing reads it.
-    unsigned char m_Selected;
+    bool m_Selected;
     unsigned m_SelectedRow;
-    unsigned char m_Hovered;
+    bool m_Hovered;
     unsigned m_HoveredRow;
     ColorRGBA8 m_FrameRGBA;
     ColorRGBA8 m_SelectedRGBA;
     ColorRGBA8 m_HoveredRGBA;
     float m_GrabDistance;
-    unsigned char m_ColumnsResizable;      // ctor 1, nothing clears it
-    unsigned char m_RowsResizable;         // ctor 1, nothing clears it
+    bool m_ColumnsResizable;      // ctor true, nothing clears it
+    bool m_RowsResizable;         // ctor true, nothing clears it
     Transform m_InverseTransform;           // inverse of Placement
     HCURSOR m_RowResizeCursor;              // IDC_SIZENS
     HCURSOR m_ColumnResizeCursor;           // IDC_SIZEWE
     HCURSOR m_DefaultCursor;                // the cursor at construction
-    unsigned char m_DragArmed;
-    unsigned char m_Dragging;
-    unsigned char m_DragColumn;
+    bool m_DragArmed;
+    bool m_Dragging;
+    bool m_DragColumn;
     unsigned m_DragEdge;
     float m_DragOffset;
 

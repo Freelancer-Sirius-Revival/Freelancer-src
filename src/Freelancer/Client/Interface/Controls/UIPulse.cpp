@@ -50,7 +50,7 @@ namespace
 
     // Each completed period reverses the direction.
     float s_PulsePhase = 0.0f;
-    unsigned char s_PulseDir = 0;
+    bool s_PulseDir = false;
     // Zero until the first NNUIPulseBlend() call stores B9,B9,B9,FF.
     bool s_PulseMidInited = false;
     ColorRGBA8 s_PulseMid = {0, 0, 0, 0};
@@ -82,7 +82,7 @@ namespace
 // Retail: 0x0059d580
 void NNUIPulseReset()
 {
-    s_PulseDir = 0;
+    s_PulseDir = false;
     s_PulsePhase = (float)((double)PULSE_PERIOD_SECONDS * (double)0.5f);
 }
 
@@ -95,11 +95,11 @@ void NNUIPulseAdvance(double deltaSeconds)
     s_PulsePhase = (float)phase;
     if (!(phase > (double)PULSE_PERIOD_SECONDS))
         return;
-    unsigned char dir = s_PulseDir;
+    bool dir = s_PulseDir;
     do
     {
         phase -= (double)PULSE_PERIOD_SECONDS;
-        dir = (dir == 0) ? 1 : 0;
+        dir = !dir;
     } while (phase > (double)PULSE_PERIOD_SECONDS);
     s_PulsePhase = (float)phase;
     s_PulseDir = dir;
@@ -117,7 +117,7 @@ float NNUIPulsePhaseNorm()
 }
 
 // Retail: 0x0059d560
-unsigned char NNUIPulseDirection()
+bool NNUIPulseDirection()
 {
     return s_PulseDir;
 }
@@ -138,7 +138,7 @@ void NNUIPulseBlend(ColorRGBA8* outColour)
     ColorRGBA8 to = {0, 0, 0, 0};
     float t = 0.0f;
 
-    if (s_PulseDir == 0)
+    if (!s_PulseDir)
     {
         if (norm < 0.5f)
         {
@@ -178,7 +178,7 @@ void NNUIPulseBlend(ColorRGBA8* outColour)
 void NNUIPulseBlendFrom(ColorRGBA8* outColour, ColorRGBA8 baseColour)
 {
     float const norm = s_PulsePhase / PULSE_PERIOD_SECONDS;
-    unsigned char const dir = s_PulseDir;
+    bool const dir = s_PulseDir;
 
     // Per channel, byte arithmetic with a double -0.5; dim is the grey of their mean at full
     // alpha.
@@ -191,7 +191,7 @@ void NNUIPulseBlendFrom(ColorRGBA8* outColour, ColorRGBA8 baseColour)
     ColorRGBA8 from = {0, 0, 0, 0};
     ColorRGBA8 to = {0, 0, 0, 0};
     float t = 0.0f;
-    if (dir == 0)
+    if (!dir)
     {
         if (norm < 0.5f)
         {

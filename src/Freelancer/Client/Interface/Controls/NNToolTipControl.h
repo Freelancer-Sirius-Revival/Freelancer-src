@@ -53,7 +53,7 @@ public:
     // byte into out; nothing else of out is written.
     void ReadHover(ToolTipHoverInfo* out) const;
 
-    unsigned char BFedThisFrame() const { return m_FedThisFrame; }
+    bool BFedThisFrame() const { return m_FedThisFrame; }
 
 private:
     // Anchor at the cursor or live control and adjust for the viewport edges.
@@ -63,11 +63,11 @@ private:
     // Live into it; its caption, Text string and AuxField are never written after
     // construction.
     ToolTipHoverInfo m_Hover;
-    unsigned char m_WasVisible;  // TickToolTip: WIN3D_VISIBLE of the last tick
-    // Set to 1 only by TickToolTip while a mouse button is down; UpdateFromHover then hides a
+    bool m_WasVisible;  // TickToolTip: WIN3D_VISIBLE of the last tick
+    // Set only by TickToolTip while a mouse button is down; UpdateFromHover then hides a
     // repeated hover and clears it on a new one.
-    unsigned char m_SuppressSameHover;
-    unsigned char m_FedThisFrame;
+    bool m_SuppressSameHover;
+    bool m_FedThisFrame;
     float m_GraceSeconds;
     float m_CursorStillSeconds;
     float m_DelayThreshold;       // 0.25f

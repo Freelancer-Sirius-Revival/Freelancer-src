@@ -169,7 +169,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
         &resumePosition, nullptr, &buttonHalf, IDS_TIP_RETURN_TO_GAME, NO_TOOL_TIP, NO_COMMAND);
 
     for (int index = 0; index < BUTTON_COUNT; ++index)
-        m_Buttons[index]->SetMontageMode(1);
+        m_Buttons[index]->SetMontageMode(true);
 
     Vector const saveTextPosition = {buttonX, buttonY + 0.0018f, zFar};
     m_ButtonTexts[BUTTON_SAVE] = CreateTextControl(
@@ -278,8 +278,8 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_NameList.Create(this, nullptr);
     m_NameList.Height = listHeight;
     m_NameList.VisibleRows = m_VisibleRows;
-    m_NameList.DrawFrame = 0;
-    m_NameList.DrawRowRules = 1;
+    m_NameList.DrawFrame = false;
+    m_NameList.DrawRowRules = true;
     m_NameList.Width = 0.4f;
     m_NameList.TextScale = listTextScale;
     m_NameListOffset[0] = -0.142f;
@@ -289,8 +289,8 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     // Width 0.14, offset {0.258, Y, -1.05}.
     m_TimeList.Create(this, nullptr);
     m_TimeList.Height = listHeight;
-    m_TimeList.DrawFrame = 0;
-    m_TimeList.DrawRowRules = 1;
+    m_TimeList.DrawFrame = false;
+    m_TimeList.DrawRowRules = true;
     m_TimeList.Width = 0.14000002f;
     m_TimeList.VisibleRows = m_VisibleRows;
     m_TimeList.TextScale = listTextScale;
@@ -316,7 +316,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
             BUTTON_FLAG_NO_COLOR_CHANGE, "LoadSave_DescripButton", DESCRIP_BUTTON_MESH, nullptr,
             nullptr, nullptr, &descripPosition, nullptr, &descripHalf,
             IDS_TIP_SPECIFIES_DESCRIPTION_SAVEGAME, NO_TOOL_TIP, NO_COMMAND);
-        m_DescripButton->SetMontageMode(1);
+        m_DescripButton->SetMontageMode(true);
         m_DescripButton->SetProperty(BUTTON_PROP_NO_MESH_RENDER, 1, 0);
 
         Vector const descripTextPosition = {-0.009f, 0.204f,
@@ -350,7 +350,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     m_CloseButton = CreateButtonControl(BUTTON_FLAG_ACTION, "LoadSave_Close", CLOSE_MESH, nullptr,
                                         nullptr, nullptr, &closePosition, nullptr, &closeHalf,
                                         IDS_TIP_CLOSE, NO_TOOL_TIP, NO_COMMAND);
-    m_CloseButton->SetMontageMode(1);
+    m_CloseButton->SetMontageMode(true);
 
     // The buffer is used even after a failed lookup.
     wchar_t prefixText[0x100];
@@ -591,8 +591,8 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         m_ConfirmMode = LOAD_SAVE_CONFIRM_NONE;
         if (m_DescripEdit != nullptr)
             m_DescripEdit->Activate();
-        m_NameList.Selectable = 1;
-        m_TimeList.Selectable = 1;
+        m_NameList.Selectable = true;
+        m_TimeList.Selectable = true;
         return 0;
     }
 
@@ -656,8 +656,8 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             m_ConfirmMode = LOAD_SAVE_CONFIRM_MAIN_MENU;
             if (m_DescripEdit != nullptr)
                 m_DescripEdit->Deactivate(false);
-            m_NameList.Selectable = 0;
-            m_TimeList.Selectable = 0;
+            m_NameList.Selectable = false;
+            m_TimeList.Selectable = false;
             NNConfirmOpen(this, text, nullptr);
             return 0;
         }
@@ -751,8 +751,8 @@ void CNNLoadSave::SaveGame()
         m_ConfirmMode = LOAD_SAVE_CONFIRM_OVERWRITE;
         if (m_DescripEdit != nullptr)
             m_DescripEdit->Deactivate(false);
-        m_NameList.Selectable = 0;
-        m_TimeList.Selectable = 0;
+        m_NameList.Selectable = false;
+        m_TimeList.Selectable = false;
         NNConfirmOpen(this, text, "ConfirmText");
         return;
     }

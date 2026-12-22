@@ -104,10 +104,10 @@ namespace
         DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, 0.0f);
     }
 
-    // The "boolean" INI keys: only a value equal to 0.0 gives 0.
-    unsigned char INIFlag(INIReader* ini)
+    // The "boolean" INI keys: only a value equal to 0.0 gives false.
+    bool INIFlag(INIReader* ini)
     {
-        return (ini->GetValueFloat(0) != 0.0) ? 1 : 0;
+        return ini->GetValueFloat(0) != 0.0;
     }
 } // namespace
 
@@ -116,13 +116,13 @@ CNNStaticControl::CNNStaticControl()
     : m_CurRoll(0.0f)
     , m_CurPitch(0.0f)
     , m_CurYaw(0.0f)
-    , m_NoMeshRender(0)
-    , m_NoWireRender(0)
-    , m_NoColoring(0)
-    , m_UseColours(0)
-    , m_EnableRotation(0)
-    , m_RenderToWindow(0)
-    , m_ZClear(0)
+    , m_NoMeshRender(false)
+    , m_NoWireRender(false)
+    , m_NoColoring(false)
+    , m_UseColours(false)
+    , m_EnableRotation(false)
+    , m_RenderToWindow(false)
+    , m_ZClear(false)
     , m_ForceRadius(0.0f)
     , m_RotationSpeed(0.0f)
 {
@@ -253,9 +253,7 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
                 if (parentControl == nullptr)
                     continue;
                 m_Attached = parentControl->GetHardpointTransform(ini->GetValueString(),
-                                                                 &m_AttachXform)
-                                ? 1
-                                : 0;
+                                                                 &m_AttachXform);
                 continue;
             }
             if (ini->IsValue("no_z_enable"))
@@ -340,7 +338,7 @@ void CNNStaticControl::Update()
     }
 
     Matrix const identity = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
-    if (m_EnableRotation != 0)
+    if (m_EnableRotation)
     {
         m_CurYaw = (float)(GetClientFrameTimeCapped() *
                                         (double)m_RotationSpeed +
@@ -394,7 +392,7 @@ void CNNStaticControl::Draw()
     // inactive control's wire goes grey, "no_coloring" whitens the mesh.
     ColorRGBA8 mesh;
     ColorRGBA8 wire;
-    if (m_UseColours != 0)
+    if (m_UseColours)
     {
         mesh = m_MeshColour;
         wire = m_WireColour;
@@ -406,7 +404,7 @@ void CNNStaticControl::Draw()
     }
     if (!HasFlag(WIN3D_ACTIVE))
         wire = g_NNPaletteGrey;
-    if (m_NoColoring != 0)
+    if (m_NoColoring)
         mesh = {0xff, 0xff, 0xff, 0xff};
 
     // The draw scale: "force_radius" over the instance's radius; 0 keeps 1.0.
@@ -420,7 +418,7 @@ void CNNStaticControl::Draw()
     CSpaceCamera* viewCamera = Win3DGetCamera();
     int savedViewport[4];
     Vector placed;
-    if (m_RenderToWindow != 0)
+    if (m_RenderToWindow)
     {
         // The instance's box projected by the Win3D camera, truncated, shrunk by two pixels and
         // flipped in y; off-screen or clipped boxes draw nothing.
@@ -480,13 +478,13 @@ void CNNStaticControl::Draw()
     }
 
     // The mesh pass.
-    if (m_NoMeshRender == 0)
+    if (!m_NoMeshRender)
     {
         m_MeshHolder.SetColor(mesh);
-        if (m_NoZEnable != 0)
+        if (m_NoZEnable)
         {
             Win3DEnable(WIN3D_DEPTH_TEST);
-            if (m_ZClear != 0)
+            if (m_ZClear)
             {
                 // Drawn straight through the renderer with a scaled identity.
                 IRenderPipeline* const pipe = DALib::g_Pipeline;
@@ -512,9 +510,9 @@ void CNNStaticControl::Draw()
 
     // The wire pass.
     Win3DDisable(WIN3D_DEPTH_TEST);
-    if (m_NoWireRender == 0)
+    if (!m_NoWireRender)
     {
-        if (m_NoZEnable != 0)
+        if (m_NoZEnable)
         {
             SubmitWin3DTintedEngineInstanceWrapped(viewCamera, m_MeshHolder.EngineInstance, 1, wire,
                                                    0, scale, 0);
@@ -527,7 +525,7 @@ void CNNStaticControl::Draw()
     }
 
     // The Win3D camera, the saved viewport and the instance's place restored.
-    if (m_RenderToWindow != 0)
+    if (m_RenderToWindow)
     {
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
         Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2],
@@ -579,7 +577,7 @@ void CNNStaticControl::ShowToolTip()
     info.HalfExtents[0] = HalfExtents.x;
     info.HalfExtents[1] = HalfExtents.y;
     info.HalfExtents[2] = HalfExtents.z;
-    info.Live = 1;
+    info.Live = true;
     NNToolTipFeedHover(&info);
 }
 
@@ -635,22 +633,22 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
         return 0;
     }
     case STATIC_PROP_COLOURS:
-        m_UseColours = 1;
+        m_UseColours = true;
         m_MeshColour = *reinterpret_cast<ColorRGBA8 const*>(param2);
         m_WireColour = *reinterpret_cast<ColorRGBA8 const*>(param3);
         return 0;
     case WIN_PROP_RENDER_FLAGS:
         // Two flags per word: param2 = (no_mesh_render, no_wire_render), param3 = (no_z_enable,
         // no_coloring), low word first.
-        m_NoMeshRender = ((param2 & RENDER_FLAGS_LOW_WORD) != 0) ? 1 : 0;
-        m_NoWireRender = ((param2 >> RENDER_FLAGS_HIGH_WORD_SHIFT) != 0) ? 1 : 0;
-        m_NoZEnable = ((param3 & RENDER_FLAGS_LOW_WORD) != 0) ? 1 : 0;
-        m_NoColoring = ((param3 >> RENDER_FLAGS_HIGH_WORD_SHIFT) != 0) ? 1 : 0;
+        m_NoMeshRender = (param2 & RENDER_FLAGS_LOW_WORD) != 0;
+        m_NoWireRender = (param2 >> RENDER_FLAGS_HIGH_WORD_SHIFT) != 0;
+        m_NoZEnable = (param3 & RENDER_FLAGS_LOW_WORD) != 0;
+        m_NoColoring = (param3 >> RENDER_FLAGS_HIGH_WORD_SHIFT) != 0;
         return 0;
     case STATIC_PROP_ENABLE_ROTATION:
     {
-        m_EnableRotation = (param2 == 1) ? 1 : 0;
-        if (m_EnableRotation != 0)
+        m_EnableRotation = param2 == 1;
+        if (m_EnableRotation)
             return 0;
         Matrix const identity = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
         SetOrientation(&identity);
@@ -669,12 +667,12 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
 // and roll.
 // Retail: 0x00588540
 void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
-                           Vector const* newHalfExtents, unsigned char newNoZEnable,
-                           unsigned char newZClear, unsigned char newNoMeshRender,
-                           unsigned char newNoWireRender, unsigned char newNoColoring,
-                           unsigned char newRenderToWindow, unsigned char /*newNoClearRender*/,
+                           Vector const* newHalfExtents, bool newNoZEnable,
+                           bool newZClear, bool newNoMeshRender,
+                           bool newNoWireRender, bool newNoColoring,
+                           bool newRenderToWindow, bool /*newNoClearRender*/,
                            int newForceRadius, int newRotationSpeed,
-                           unsigned char newEnableRotation, Vector const* newStartYpr)
+                           bool newEnableRotation, Vector const* newStartYpr)
 {
     if (newMeshPath != nullptr)
         SetMesh(newMeshPath, 0);
@@ -693,8 +691,7 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
         {
             CWinControl* const parentControl = m_Parent->AsWinControl();
             if (parentControl != nullptr)
-                m_Attached = parentControl->GetHardpointTransform(hardpoint, &m_AttachXform) ? 1
-                                                                                               : 0;
+                m_Attached = parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
         }
     }
 

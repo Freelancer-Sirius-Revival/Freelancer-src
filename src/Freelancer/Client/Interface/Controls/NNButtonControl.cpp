@@ -80,11 +80,6 @@ namespace
     // degrees.
     float const SPIN_REST_LOW_DEGREES = 1.0f;
     double const SPIN_REST_HIGH_DEGREES = 359.0;
-    // The bit numbers of BUTTON_ACTION, BUTTON_NO_COLOR_CHANGE and BUTTON_SELECTED in
-    // m_ButtonBits, for a 0 / 1 value shifted into place.
-    int const BUTTON_ACTION_BIT = 3;
-    int const BUTTON_NO_COLOR_CHANGE_BIT = 5;
-    int const BUTTON_SELECTED_BIT = 6;
     // The body draw's icon size without a montage tile
     float const DEFAULT_ICON_SIZE = 0.022f;
     float const SQRT2 = 1.41421354f;
@@ -210,12 +205,12 @@ CNNButtonControl::CNNButtonControl()
     : m_ToolTip2IDs(0)
     , m_ButtonBits(0)
     , m_ButtonOptionBits(0)
-    , m_Spin(0)
-    , m_Blink(0)
-    , m_BlinkPhase(0)
-    , m_MontageMode(0)
-    , m_UseColour(0)
-    , m_Glow(0)
+    , m_Spin(false)
+    , m_Blink(false)
+    , m_BlinkPhase(false)
+    , m_MontageMode(false)
+    , m_UseColour(false)
+    , m_Glow(false)
     , MontageTile(nullptr)
     , m_SpinAngle(0.0f)
     , m_SpinSpeed(180.0f)
@@ -247,7 +242,7 @@ CNNButtonControl::~CNNButtonControl()
 void CNNButtonControl::SetPosition(Vector const* newPosition)
 {
     m_RequestedPosition = *newPosition;
-    m_Attached = 1;
+    m_Attached = true;
 
     Vector placed;
     if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
@@ -289,7 +284,7 @@ void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
     // The new orientation times the attach orientation through the 3DMathEngine's MulMatrix
     // into Placement.rotation, then onto the instance. Unlike CWinControl's it does not recurse
     // into children.
-    m_Attached = 1;
+    m_Attached = true;
     Matrix attach;
     GetAttachOrientation(&attach);
     Matrix result;
@@ -408,7 +403,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
             }
             if (ini->IsValue("no_z_enable"))
             {
-                m_NoZEnable = (ini->GetValueFloat(0) != 0.0f) ? 1 : 0;
+                m_NoZEnable = ini->GetValueFloat(0) != 0.0f;
                 continue;
             }
             if (ini->IsValue("tooltip"))
@@ -467,17 +462,17 @@ void CNNButtonControl::Update()
 
     // The blink. The timer gains the frame time; every whole BUTTON_BLINK_SECONDS flips
     // m_BlinkPhase (x87: "not above", unordered included, stops).
-    if (m_Blink == 0)
+    if (!m_Blink)
         return;
     double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
     m_BlinkTimer = (float)timer;
     if (!(timer > BUTTON_BLINK_SECONDS))
         return;
-    unsigned char phase = m_BlinkPhase;
+    bool phase = m_BlinkPhase;
     do
     {
         timer = timer - BUTTON_BLINK_SECONDS;
-        phase = (phase == 0) ? 1 : 0;
+        phase = !phase;
     } while (timer > BUTTON_BLINK_SECONDS);
     m_BlinkTimer = (float)timer;
     m_BlinkPhase = phase;
@@ -502,13 +497,13 @@ void CNNButtonControl::Draw()
         return;
     if ((m_ButtonOptionBits & BUTTON_DRAW_WHILE_INACTIVE) == 0 && !HasFlag(WIN3D_ACTIVE))
         return;
-    if (m_Blink != 0 && m_BlinkPhase != 0)
+    if (m_Blink && m_BlinkPhase)
         return;
 
     DrawChildren();
-    unsigned char const savedSelected = (unsigned char)((m_ButtonBits & BUTTON_SELECTED) != 0);
+    bool const savedSelected = (m_ButtonBits & BUTTON_SELECTED) != 0;
 
-    if (m_Spin != 0)
+    if (m_Spin)
     {
         // The spin. With a positive speed the angle runs forward while BUTTON_HOVERED is
         // set, otherwise it winds back to 0 the short way (up through 359, down through 1).
@@ -582,7 +577,7 @@ void CNNButtonControl::Draw()
     }
     if ((m_ButtonBits & BUTTON_NO_COLOR_CHANGE) != 0)
         body = {0xff, 0xff, 0xff, 0xff}; // no_color_change
-    if (m_UseColour != 0)
+    if (m_UseColour)
     {
         body = m_Colour;
         glow = m_Colour;
@@ -591,7 +586,7 @@ void CNNButtonControl::Draw()
     // The body, unless no_mesh_render.
     if ((m_ButtonOptionBits & BUTTON_NO_MESH_RENDER) == 0)
     {
-        if (m_Spin != 0 && (m_ButtonBits & BUTTON_HOVERED) != 0)
+        if (m_Spin && (m_ButtonBits & BUTTON_HOVERED) != 0)
         {
             if (HasInstance(this))
             {
@@ -606,7 +601,7 @@ void CNNButtonControl::Draw()
     }
 
     Win3DDisable(WIN3D_DEPTH_TEST);
-    if (((m_ButtonOptionBits & BUTTON_NO_MESH_RENDER) != 0 || m_Glow != 0) && HasInstance(this))
+    if (((m_ButtonOptionBits & BUTTON_NO_MESH_RENDER) != 0 || m_Glow) && HasInstance(this))
     {
         m_GlowARGB = ((unsigned long)glow.a << 24) |
                    ((unsigned long)glow.r << 16) |
@@ -618,7 +613,7 @@ void CNNButtonControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);
 
     // BUTTON_SELECTED goes back to what it was before the inactive arm could clear it.
-    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) | (savedSelected << BUTTON_SELECTED_BIT));
+    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) | (savedSelected ? BUTTON_SELECTED : 0));
     PostDraw();
 }
 
@@ -732,7 +727,7 @@ void CNNButtonControl::ShowToolTip()
 {
     // Key -1 and no alt id first, then both ids from m_ToolTipIDs, m_CommandID as the aux
     // value, the instance's position or Placement.translation + Offset, the half extents and
-    // the live byte; then NNToolTipFeedHover. The record's constructor and destructor set up
+    // the live flag; then NNToolTipFeedHover. The record's constructor and destructor set up
     // and free the caption.
     ToolTipHoverInfo info;
     info.IDs = m_ToolTipIDs;
@@ -754,7 +749,7 @@ void CNNButtonControl::ShowToolTip()
     info.HalfExtents[0] = HalfExtents.x;
     info.HalfExtents[1] = HalfExtents.y;
     info.HalfExtents[2] = HalfExtents.z;
-    info.Live = 1;
+    info.Live = true;
     NNToolTipFeedHover(&info);
 }
 
@@ -783,20 +778,20 @@ intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
         return 0;
     case WIN_PROP_COLOUR:
         m_Colour = *reinterpret_cast<ColorRGBA8 const*>(param2);
-        m_UseColour = (param3 == 1) ? 1 : 0;
+        m_UseColour = param3 == 1;
         return 0;
     case WIN_PROP_DRAW_INACTIVE:
         m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_DRAW_WHILE_INACTIVE) |
                                              (param2 != 0 ? BUTTON_DRAW_WHILE_INACTIVE : 0));
         return 0;
     case BUTTON_PROP_GLOW:
-        m_Glow = (param2 != 0) ? 1 : 0;
+        m_Glow = param2 != 0;
         return 0;
     case BUTTON_PROP_SPIN:
-        m_Spin = (param2 == 1) ? 1 : 0;
+        m_Spin = param2 == 1;
         return 0;
     case WIN_PROP_BLINK:
-        m_Blink = (param2 != 0) ? 1 : 0;
+        m_Blink = param2 != 0;
         return 0;
     default:
         return CWinControl::SetProperty(msg, param2, param3);
@@ -819,9 +814,9 @@ void CNNButtonControl::Activate()
 void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                            char const* newSoundName, char const* keyCommandName,
                            Vector const* newOffset, char const* hardpoint,
-                           Vector const* newHalfExtents, unsigned char noMeshRender,
-                           unsigned char actionButton, unsigned char noColorChange,
-                           unsigned char newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
+                           Vector const* newHalfExtents, bool noMeshRender,
+                           bool actionButton, bool noColorChange,
+                           bool newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
                            int newCommandID)
 {
     if (newMeshPath != nullptr)
@@ -874,9 +869,9 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     }
 
     HalfExtents = *newHalfExtents;
-    m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) | (noMeshRender & BUTTON_NO_MESH_RENDER));
-    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_ACTION) | ((actionButton << BUTTON_ACTION_BIT) & BUTTON_ACTION));
-    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_NO_COLOR_CHANGE) | ((noColorChange << BUTTON_NO_COLOR_CHANGE_BIT) & BUTTON_NO_COLOR_CHANGE));
+    m_ButtonOptionBits = (unsigned char)((m_ButtonOptionBits & ~BUTTON_NO_MESH_RENDER) | (noMeshRender ? BUTTON_NO_MESH_RENDER : 0));
+    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_ACTION) | (actionButton ? BUTTON_ACTION : 0));
+    m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_NO_COLOR_CHANGE) | (noColorChange ? BUTTON_NO_COLOR_CHANGE : 0));
     m_NoZEnable = newNoZEnable;
     m_ToolTipIDs = newToolTipIDs;
     m_ToolTip2IDs = newToolTip2IDs;
@@ -915,7 +910,7 @@ namespace
 
     // The hover record CNNToggleButtonControl::Update feeds: the ids twice, no aux value
     // (unlike CNNButtonControl::ShowToolTip it leaves AuxField at 0), the main instance's
-    // position (no instance test), the half extents and the live byte; then
+    // position (no instance test), the half extents and the live flag; then
     // NNToolTipFeedHover.
     void FeedToggleToolTip(CNNToggleButtonControl* control, int ids)
     {
@@ -931,7 +926,7 @@ namespace
         info.HalfExtents[0] = control->HalfExtents.x;
         info.HalfExtents[1] = control->HalfExtents.y;
         info.HalfExtents[2] = control->HalfExtents.z;
-        info.Live = 1;
+        info.Live = true;
         NNToolTipFeedHover(&info);
     }
 } // namespace
@@ -977,7 +972,7 @@ void CNNToggleButtonControl::PlaceToggleMesh()
 bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
 {
     // Montage mode first, then CNNButtonControl's INI parser.
-    m_MontageMode = 1;
+    m_MontageMode = true;
     bool const result = CNNButtonControl::Create(newParent, data);
 
     // A non-empty "mesh2" goes into m_ToggleMesh, whose instance takes the main holder's user
@@ -1003,12 +998,12 @@ bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
 void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                                  char const* newSoundName, char const* keyCommandName,
                                  Vector const* newOffset, char const* hardpoint,
-                                 Vector const* newHalfExtents, unsigned char noMeshRender,
-                                 unsigned char actionButton, unsigned char noColorChange,
-                                 unsigned char newNoZEnable, int newToolTipIDs,
+                                 Vector const* newHalfExtents, bool noMeshRender,
+                                 bool actionButton, bool noColorChange,
+                                 bool newNoZEnable, int newToolTipIDs,
                                  int newToolTip2IDs)
 {
-    m_MontageMode = 1;
+    m_MontageMode = true;
     CNNButtonControl::Init(newMeshPath, newMesh2, newSoundName, keyCommandName, newOffset,
                           hardpoint, newHalfExtents, noMeshRender, actionButton,
                           noColorChange, newNoZEnable, newToolTipIDs, newToolTip2IDs,
@@ -1050,7 +1045,7 @@ void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
 {
     // The new orientation times the attach orientation into Placement.rotation, onto the main
     // instance, then the main instance's orientation onto m_ToggleMesh's.
-    m_Attached = 1;
+    m_Attached = true;
     Matrix attach;
     GetAttachOrientation(&attach);
     Matrix result;
@@ -1131,17 +1126,17 @@ void CNNToggleButtonControl::Update()
     }
 
     // The blink, as CNNButtonControl's.
-    if (m_Blink == 0)
+    if (!m_Blink)
         return;
     double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
     m_BlinkTimer = (float)timer;
     if (!(timer > BUTTON_BLINK_SECONDS))
         return;
-    unsigned char phase = m_BlinkPhase;
+    bool phase = m_BlinkPhase;
     do
     {
         timer = timer - BUTTON_BLINK_SECONDS;
-        phase = (phase == 0) ? 1 : 0;
+        phase = !phase;
     } while (timer > BUTTON_BLINK_SECONDS);
     m_BlinkTimer = (float)timer;
     m_BlinkPhase = phase;

@@ -30,12 +30,12 @@ public:
     // Rebuild the content from the caption and text lists.
     void ApplyCaptionLayout();
 
-    void SetInteractive(unsigned char value) { m_Interactive = value; }
+    void SetInteractive(bool value) { m_Interactive = value; }
     RenderDisplayList const& GetTextBodyList() const { return m_TextBodyList; }
     RenderDisplayList& GetTextBodyList() { return m_TextBodyList; }
 
 private:
-    unsigned char m_Interactive;            // Create writes 1
+    bool m_Interactive;            // Create sets it
     float m_LocalWidth;
     float m_LocalHeight;
     int m_MessageArg;

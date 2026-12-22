@@ -52,9 +52,9 @@ public:
 
     float Width;                            // world units
     float Height;
-    unsigned char DrawFrame;
-    unsigned char DrawRowRules;
-    unsigned char Selectable;
+    bool DrawFrame;
+    bool DrawRowRules;
+    bool Selectable;
     int ItemCount;
     int VisibleRows;
     int SelectedIndex;

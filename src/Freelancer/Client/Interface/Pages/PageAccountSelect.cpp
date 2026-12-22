@@ -311,8 +311,8 @@ void CPageAccountSelect::BeginLeave(AccountSelectLeave direction)
 {
     m_Leaving = 1;
     m_SlideT = 0.0;
-    m_Back->SetInteractive(0);
-    m_SelectServer->SetInteractive(0);
+    m_Back->SetInteractive(false);
+    m_SelectServer->SetInteractive(false);
     m_Back->SetSkipUpload(true);
     m_SelectServer->SetSkipUpload(true);
     m_AccountID->HideAndDeactivate();

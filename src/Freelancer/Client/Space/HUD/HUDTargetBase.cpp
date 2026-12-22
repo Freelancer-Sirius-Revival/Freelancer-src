@@ -566,11 +566,11 @@ ColorRGBA8* HUDDamageColor(ColorRGBA8* outColour, float damage)
         return outColour;
     }
 
-    // The pulse phase is rounded to float, then flipped by the direction byte; R = ftol(255 * t)
+    // The pulse phase is rounded to float, then flipped by the direction flag; R = ftol(255 * t)
     // and G = ftol(R * t) are computed in double.
     float const phase = NNUIPulsePhaseNorm();
-    double const level = (NNUIPulseDirection() != 0) ? 1.0 - (double)phase
-                                                      : (double)phase;
+    double const level = NNUIPulseDirection() ? 1.0 - (double)phase
+                                               : (double)phase;
     unsigned char const red = (unsigned char)(int)(255.0 * level);
     unsigned char const green =
         (unsigned char)(int)((double)red * level);

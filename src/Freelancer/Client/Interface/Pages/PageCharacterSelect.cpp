@@ -196,12 +196,12 @@ namespace
         if (live)
         {
             button->Flags |= WIN3D_ACTIVE;
-            button->SetInteractive(1);
+            button->SetInteractive(true);
         }
         else
         {
             button->Flags &= ~WIN3D_ACTIVE;
-            button->SetInteractive(0);
+            button->SetInteractive(false);
         }
     }
 } // namespace
@@ -419,7 +419,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     {
         for (unsigned column = 0; column < CHARACTER_COLUMN_COUNT; ++column)
             SetCell(0, column, &m_ColumnHeaders[column], false, false);
-        m_CharacterTable->GetRow(0)->Hoverable = 0;
+        m_CharacterTable->GetRow(0)->Hoverable = false;
     }
 
     // The server's details, from a copy of the current server that lives to the end of the
@@ -608,8 +608,8 @@ void CPageCharacterSelect::RebuildTable()
     for (; row < rowCount; ++row)
     {
         ClearRow(row);
-        m_CharacterTable->GetRow(row)->Selectable = 0;
-        m_CharacterTable->GetRow(row)->Hoverable = 0;
+        m_CharacterTable->GetRow(row)->Selectable = false;
+        m_CharacterTable->GetRow(row)->Hoverable = false;
     }
 }
 
@@ -652,8 +652,8 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
 
     // Assign takes a reference; the construction reference is dropped.
     UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(row);
-    rowRecord->Selectable = 1;
-    rowRecord->Hoverable = 1;
+    rowRecord->Selectable = true;
+    rowRecord->Hoverable = true;
     CCharacterRowData* const data = new CCharacterRowData(character->ID);
     rowRecord->Payload.Assign(data);
     data->Release();
@@ -708,11 +708,11 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
         // tips, then the direction.
         m_Leaving = 1;
         m_SlideT = 0.0;
-        m_LoadCharacter->SetInteractive(0);
-        m_NewCharacter->SetInteractive(0);
-        m_DeleteCharacter->SetInteractive(0);
-        m_Back->SetInteractive(0);
-        m_MainMenu->SetInteractive(0);
+        m_LoadCharacter->SetInteractive(false);
+        m_NewCharacter->SetInteractive(false);
+        m_DeleteCharacter->SetInteractive(false);
+        m_Back->SetInteractive(false);
+        m_MainMenu->SetInteractive(false);
         m_LoadCharacter->SetSkipUpload(true);
         m_NewCharacter->SetSkipUpload(true);
         m_DeleteCharacter->SetSkipUpload(true);
@@ -839,7 +839,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
             m_SortColumn = column;
         for (unsigned header = 0; header < CHARACTER_COLUMN_COUNT; ++header)
             SetCell(0, header, &m_ColumnHeaders[header], false, false);
-        m_CharacterTable->GetRow(0)->Hoverable = 0;
+        m_CharacterTable->GetRow(0)->Hoverable = false;
         RebuildTable();
         return true;
     }
@@ -1122,11 +1122,11 @@ void CPageCharacterSelect::BeginLeave()
     // The caller sets the direction.
     m_Leaving = 1;
     m_SlideT = 0.0;
-    m_LoadCharacter->SetInteractive(0);
-    m_NewCharacter->SetInteractive(0);
-    m_DeleteCharacter->SetInteractive(0);
-    m_Back->SetInteractive(0);
-    m_MainMenu->SetInteractive(0);
+    m_LoadCharacter->SetInteractive(false);
+    m_NewCharacter->SetInteractive(false);
+    m_DeleteCharacter->SetInteractive(false);
+    m_Back->SetInteractive(false);
+    m_MainMenu->SetInteractive(false);
     m_LoadCharacter->SetSkipUpload(true);
     m_NewCharacter->SetSkipUpload(true);
     m_DeleteCharacter->SetSkipUpload(true);

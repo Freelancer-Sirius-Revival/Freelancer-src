@@ -224,32 +224,32 @@ UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
 CUIFastTable::CUIFastTable()
     : m_Width(0.0f)
     , m_Height(0.0f)
-    , m_Selected(0)
+    , m_Selected(false)
     , m_SelectedRow(0)
     , m_HoverColumn(NO_HOVER_INDEX)
     , m_HoverRow(NO_HOVER_INDEX)
-    , m_Hovered(0)
+    , m_Hovered(false)
     , m_HoveredRow(0)
     , m_FrameRGBA(UI_FAST_TABLE_FRAME_RGBA)
     , m_SelectedRGBA(UI_FAST_TABLE_SELECTED_RGBA)
     , m_HoveredRGBA(UI_FAST_TABLE_HOVERED_RGBA)
     , m_GrabDistance(0.004f)
-    , m_ColumnsResizable(1)
-    , m_RowsResizable(1)
-    , m_DragArmed(0)
-    , m_Dragging(0)
-    , m_DragColumn(0)
+    , m_ColumnsResizable(true)
+    , m_RowsResizable(true)
+    , m_DragArmed(false)
+    , m_Dragging(false)
+    , m_DragColumn(false)
     , m_DragEdge(0)
     , m_DragOffset(0.0f)
-    , m_LayoutFlag(0)
-    , m_DrawRowLines(1)
-    , m_DrawColumnLines(1)
-    , m_DrawBorder(1)
-    , m_BorderTop(1)
-    , m_BorderBottom(1)
-    , m_BorderLeft(1)
-    , m_BorderRight(1)
-    , m_RowHighlights(1)
+    , m_LayoutFlag(false)
+    , m_DrawRowLines(true)
+    , m_DrawColumnLines(true)
+    , m_DrawBorder(true)
+    , m_BorderTop(true)
+    , m_BorderBottom(true)
+    , m_BorderLeft(true)
+    , m_BorderRight(true)
+    , m_RowHighlights(true)
     , m_HeaderRows(0)
     , m_TipMode(TABLE_TIP_SINGLE)
     , m_CellMarginX(2)
@@ -282,16 +282,16 @@ Vector CUIFastTable::RayToLocal(Vector const* ray) const
 // Retail: 0x0058cb70
 void CUIFastTable::SetDrawColumnLines(bool draw)
 {
-    m_DrawColumnLines = draw ? 1 : 0;
+    m_DrawColumnLines = draw;
 }
 
 // Retail: 0x0058cb80
 void CUIFastTable::SetBorders(bool left, bool right, bool top, bool bottom)
 {
-    m_BorderTop = top ? 1 : 0;
-    m_BorderBottom = bottom ? 1 : 0;
-    m_BorderLeft = left ? 1 : 0;
-    m_BorderRight = right ? 1 : 0;
+    m_BorderTop = top;
+    m_BorderBottom = bottom;
+    m_BorderLeft = left;
+    m_BorderRight = right;
 }
 
 // Retail: 0x0058cbb0
@@ -304,7 +304,7 @@ void CUIFastTable::SetHeaderRows(unsigned rows)
 // Retail: 0x0058cbe0
 void CUIFastTable::SetRowHighlights(bool quads)
 {
-    m_RowHighlights = quads ? 1 : 0;
+    m_RowHighlights = quads;
 }
 
 // Retail: 0x0058cbf0
@@ -357,7 +357,7 @@ void CUIFastTable::SetCellSpanToEnd(unsigned row, unsigned column, bool span)
     unsigned const index = (unsigned)m_ColEdges.size() * row + column;
     if (index >= m_Cells.size())
         return;
-    m_Cells[index].SpanToEnd = span ? 1 : 0;
+    m_Cells[index].SpanToEnd = span;
 }
 
 // Retail: 0x0058ceb0
@@ -516,7 +516,7 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
 // Retail: 0x0058d4a0
 void CUIFastTable::ClearSelection()
 {
-    m_Selected = 0;
+    m_Selected = false;
 }
 
 // Require a hoverable, selectable row and notify the parent only when the selection changes.
@@ -526,11 +526,11 @@ bool CUIFastTable::SelectRow(unsigned row)
     if (row >= m_RowEdges.size())
         return false;
     UIFastTableRow const& state = m_Rows[row];
-    if (state.Selectable == 0 || state.Hoverable == 0)
+    if (!state.Selectable || !state.Hoverable)
         return false;
-    bool const changed = !(m_Selected != 0 && m_SelectedRow == row);
+    bool const changed = !(m_Selected && m_SelectedRow == row);
     m_SelectedRow = row;
-    m_Selected = 1;
+    m_Selected = true;
     if (m_Parent != nullptr && changed)
         m_Parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, (unsigned)reinterpret_cast<uintptr_t>(this), row);
     return true;
@@ -539,7 +539,7 @@ bool CUIFastTable::SelectRow(unsigned row)
 // Retail: 0x0058d540
 bool CUIFastTable::GetSelectedRow(unsigned* outRow)
 {
-    if (m_Selected == 0)
+    if (!m_Selected)
         return false;
     *outRow = m_SelectedRow;
     return true;
@@ -562,8 +562,8 @@ void CUIFastTable::SetGrabDistance(float distance)
 // Retail: 0x0058d590
 void CUIFastTable::SetResizable(bool rows, bool columns)
 {
-    m_RowsResizable = rows ? 1 : 0;
-    m_ColumnsResizable = columns ? 1 : 0;
+    m_RowsResizable = rows;
+    m_ColumnsResizable = columns;
 }
 
 // Retail: 0x0058d5b0
@@ -576,7 +576,7 @@ void CUIFastTable::SetCellMargins(int x, int y)
 // Retail: 0x0058d5d0
 void CUIFastTable::SetLayoutFlag(bool flag)
 {
-    m_LayoutFlag = flag ? 1 : 0;
+    m_LayoutFlag = flag;
 }
 
 // Changing modes discards the old tips and assigns each new entry a distinct hover key.
@@ -745,7 +745,7 @@ bool CUIFastTable::Relayout()
             rect.top = pixRows[(unsigned)row] + m_CellMarginY;
             rect.bottom = pixRows[(unsigned)(row + 1)] - m_CellMarginY;
             rect.left = pixCols[(unsigned)column] + m_CellMarginX;
-            if (cell.SpanToEnd != 0)
+            if (cell.SpanToEnd)
                 rect.right = pixCols[(unsigned)colCount] - m_CellMarginX;
             else
                 rect.right = pixCols[(unsigned)(column + 1)] - m_CellMarginX;
@@ -755,7 +755,7 @@ bool CUIFastTable::Relayout()
                 RdlAppendNode(cell.Laid, clip.Clone());
             }
             LayoutRichText(m_Trc, cell.Source, rect.right - rect.left, cell.Laid, rect.left,
-                           rect.top, m_LayoutFlag != 0, nullptr, true);
+                           rect.top, m_LayoutFlag, nullptr, true);
             {
                 CRDLRefNode ref(cell.Laid);
                 RdlAppendNode(m_LayoutList, ref.Clone());
@@ -831,13 +831,13 @@ void CUIFastTable::Update()
 {
     CBaseRichTextWin::Update();
 
-    if (Win3DGetCapture() == this && m_Dragging != 0)
+    if (Win3DGetCapture() == this && m_Dragging)
     {
         // Dragging an edge: follow the mouse with the grab offset kept.
         Vector ray;
         Win3DGetMouseRay(&ray);
         Vector const local = RayToLocal(&ray);
-        if (m_DragColumn != 0)
+        if (m_DragColumn)
         {
             SetColumnEdge(m_DragEdge, (float)((double)local.x + m_DragOffset));
             MouseSetCursor("Stretch", false);
@@ -857,9 +857,9 @@ void CUIFastTable::Update()
     Vector const local = RayToLocal(&ray);
     m_HoverColumn = NO_HOVER_INDEX;
     m_HoverRow = NO_HOVER_INDEX;
-    m_Hovered = 0;
-    m_DragArmed = 0;
-    m_Dragging = 0;
+    m_Hovered = false;
+    m_DragArmed = false;
+    m_Dragging = false;
     if (!(local.x >= 0.0f))
         return;
     if (!(local.x < m_Width))
@@ -904,7 +904,7 @@ void CUIFastTable::Update()
     }
 
     // The ToolTip record for what is under the mouse.
-    if (m_ToolTipEnabled != 0)
+    if (m_ToolTipEnabled)
     {
         ToolTipHoverInfo* info = nullptr;
         unsigned index = 0;
@@ -939,7 +939,7 @@ void CUIFastTable::Update()
     }
 
     // Column edges: only in rows at or below the header rows.
-    if (m_ColumnsResizable != 0 && m_HoverRow >= m_HeaderRows)
+    if (m_ColumnsResizable && m_HoverRow >= m_HeaderRows)
     {
         unsigned const column = m_HoverColumn;
         if (column > 0 && (double)local.x - colPrev < m_GrabDistance)
@@ -947,12 +947,12 @@ void CUIFastTable::Update()
             // The column's left edge.
             MouseSetCursor("Stretch", false);
             m_DragOffset = (float)((double)colPrev - local.x);
-            m_DragArmed = 1;
+            m_DragArmed = true;
             m_DragEdge = column;
-            m_DragColumn = 1;
+            m_DragColumn = true;
             return;
         }
-        if (m_DragArmed == 0)
+        if (!m_DragArmed)
         {
             unsigned const count = (unsigned)m_ColEdges.size();
             if (column < count - 2)
@@ -962,17 +962,17 @@ void CUIFastTable::Update()
                 if (distance < m_GrabDistance)
                 {
                     MouseSetCursor("Stretch", false);
-                    m_DragArmed = 1;
+                    m_DragArmed = true;
                     m_DragEdge = column + 1;
                     m_DragOffset = (float)distance;
-                    m_DragColumn = 1;
+                    m_DragColumn = true;
                     return;
                 }
             }
         }
     }
 
-    if (m_RowsResizable != 0)
+    if (m_RowsResizable)
     {
         unsigned const row = m_HoverRow;
         if (row > 0)
@@ -982,14 +982,14 @@ void CUIFastTable::Update()
             if (distance < m_GrabDistance)
             {
                 MouseSetCursor("Stretch", false);
-                m_DragColumn = 0;
-                m_DragArmed = 1;
+                m_DragColumn = false;
+                m_DragArmed = true;
                 m_DragEdge = row;
                 m_DragOffset = (float)distance;
                 return;
             }
         }
-        if (m_DragArmed == 0)
+        if (!m_DragArmed)
         {
             unsigned const count = (unsigned)m_RowEdges.size();
             if (row < count - 2)
@@ -1001,8 +1001,8 @@ void CUIFastTable::Update()
                 if (distance < m_GrabDistance)
                 {
                     MouseSetCursor("Stretch", false);
-                    m_DragColumn = 0;
-                    m_DragArmed = 1;
+                    m_DragColumn = false;
+                    m_DragArmed = true;
                     m_DragEdge = row + 1;
                     m_DragOffset = (float)distance;
                     return;
@@ -1012,10 +1012,10 @@ void CUIFastTable::Update()
     }
 
     unsigned const row = m_HoverRow;
-    if (row < m_RowEdges.size() && m_Rows[row].Hoverable != 0)
+    if (row < m_RowEdges.size() && m_Rows[row].Hoverable)
     {
         m_HoveredRow = row;
-        m_Hovered = 1;
+        m_Hovered = true;
     }
     MouseSetCursor("Arrow", false);
 }
@@ -1048,11 +1048,11 @@ void CUIFastTable::Draw()
 {
     Win3DBindModelview(nullptr, &Placement);
     UIFastTableSetDrawStates();
-    if (m_RowHighlights != 0)
+    if (m_RowHighlights)
     {
-        if (m_Selected != 0)
+        if (m_Selected)
             DrawRowQuad(m_SelectedRGBA, m_SelectedRow);
-        if (m_Hovered != 0)
+        if (m_Hovered)
             DrawRowQuad(m_HoveredRGBA, m_HoveredRow);
     }
 
@@ -1061,25 +1061,25 @@ void CUIFastTable::Draw()
     Win3DBindModelview(nullptr, &Placement);
     UIFastTableSetDrawStates();
     Win3DColor4Ubv(m_FrameRGBA);
-    if (m_DrawBorder != 0)
+    if (m_DrawBorder)
     {
         Win3DBegin(WIN3D_LINES);
-        if (m_BorderTop != 0)
+        if (m_BorderTop)
         {
             Win3DVertex3f(0.0f, 0.0f, 0.0f);
             Win3DVertex3f(m_Width, 0.0f, 0.0f);
         }
-        if (m_BorderBottom != 0)
+        if (m_BorderBottom)
         {
             Win3DVertex3f(0.0f, -m_Height, 0.0f);
             Win3DVertex3f(m_Width, -m_Height, 0.0f);
         }
-        if (m_BorderLeft != 0)
+        if (m_BorderLeft)
         {
             Win3DVertex3f(0.0f, 0.0f, 0.0f);
             Win3DVertex3f(0.0f, -m_Height, 0.0f);
         }
-        if (m_BorderRight != 0)
+        if (m_BorderRight)
         {
             Win3DVertex3f(m_Width, 0.0f, 0.0f);
             Win3DVertex3f(m_Width, -m_Height, 0.0f);
@@ -1088,17 +1088,17 @@ void CUIFastTable::Draw()
     }
 
     Win3DBegin(WIN3D_LINES);
-    if (m_DrawRowLines != 0)
+    if (m_DrawRowLines)
     {
         for (unsigned index = 1; index < m_RowEdges.size(); ++index)
         {
-            if (m_Rows[index].RowLine == 0)
+            if (!m_Rows[index].RowLine)
                 continue;
             Win3DVertex3f(0.0f, m_RowEdges[index], 0.0f);
             Win3DVertex3f(m_Width, m_RowEdges[index], 0.0f);
         }
     }
-    if (m_DrawColumnLines != 0)
+    if (m_DrawColumnLines)
     {
         // Column lines start below the header rows (no range test).
         float top = 0.0f;
@@ -1112,7 +1112,7 @@ void CUIFastTable::Draw()
     }
     Win3DEnd();
 
-    if (m_RowHighlights != 0 || m_Hovered == 0)
+    if (m_RowHighlights || !m_Hovered)
         return;
     // A table without columns has no row to outline.
     if (m_ColEdges.empty())
@@ -1168,16 +1168,16 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
         // Double click on a selectable, hoverable hovered row: select it
         // (WIN_MSG_SELECTION_CHANGED to the parent on a change) and always send
         // WIN_MSG_DOUBLE_CLICK. Consumed either way.
-        if (m_Hovered == 0)
+        if (!m_Hovered)
             return true;
 
         unsigned const row = m_HoveredRow;
-        if (row >= m_RowEdges.size() || m_Rows[row].Selectable == 0 || m_Rows[row].Hoverable == 0)
+        if (row >= m_RowEdges.size() || !m_Rows[row].Selectable || !m_Rows[row].Hoverable)
             return true;
 
-        bool const changed = !(m_Selected != 0 && m_SelectedRow == row);
+        bool const changed = !(m_Selected && m_SelectedRow == row);
         m_SelectedRow = row;
-        m_Selected = 1;
+        m_Selected = true;
         unsigned const self = (unsigned)reinterpret_cast<uintptr_t>(this);
         if (m_Parent != nullptr && changed)
             m_Parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, self, row);
@@ -1189,23 +1189,23 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
     if (event->Action == WIN3D_MOUSE_PRESS)
     {
         unsigned const self = (unsigned)reinterpret_cast<uintptr_t>(this);
-        if (m_Hovered != 0)
+        if (m_Hovered)
         {
             unsigned const row = m_HoveredRow;
-            if (row < m_RowEdges.size() && m_Rows[row].Selectable != 0 && m_Rows[row].Hoverable != 0)
+            if (row < m_RowEdges.size() && m_Rows[row].Selectable && m_Rows[row].Hoverable)
             {
-                bool const changed = !(m_Selected != 0 && m_SelectedRow == row);
+                bool const changed = !(m_Selected && m_SelectedRow == row);
                 m_SelectedRow = row;
-                m_Selected = 1;
+                m_Selected = true;
                 if (m_Parent != nullptr && changed)
                     m_Parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, self, row);
                 return true;
             }
         }
-        else if (m_DragArmed != 0)
+        else if (m_DragArmed)
         {
             CWin3D::PushCapture(this);
-            m_Dragging = 1;
+            m_Dragging = true;
             return true;
         }
         // The press lands on a cell that is not selected: (row << PRESS_ROW_SHIFT) | column to
@@ -1217,9 +1217,9 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
         return true;
     }
 
-    if (Win3DGetCapture() == this && m_Dragging != 0)
+    if (Win3DGetCapture() == this && m_Dragging)
     {
-        m_Dragging = 0;
+        m_Dragging = false;
         CWin3D::RemoveCapture(this);
         return true;
     }

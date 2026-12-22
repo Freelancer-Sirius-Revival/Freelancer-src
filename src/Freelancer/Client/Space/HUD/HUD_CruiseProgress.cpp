@@ -172,7 +172,7 @@ void CHUD_CruiseProgress::Draw()
     {
         // The countdown before the charge starts.
         m_Charging = false;
-        text->SetCachedDraw(0, 0);
+        text->SetCachedDraw(false, false);
         text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), 1);
         int const seconds = (int)ceil(-(double)elapsed);
         // No trailing '%': the current CRT rejects an unterminated conversion through the
@@ -188,7 +188,7 @@ void CHUD_CruiseProgress::Draw()
         return;
 
     // The charge percentage.
-    text->SetCachedDraw(1, m_Charging ? 0 : 1);
+    text->SetCachedDraw(true, !m_Charging);
     m_Charging = true;
     text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteCyan), 1);
     // Rounded to the nearest percent: x100, +0.5, truncated.

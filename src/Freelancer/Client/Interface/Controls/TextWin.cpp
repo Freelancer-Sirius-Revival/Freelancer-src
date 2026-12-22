@@ -100,7 +100,7 @@ void CTextWin::Draw()
     ColorRGBA8 pulsed = {0, 0, 0, 0};
     NNUIPulseBlendFrom(&pulsed, m_ColorPulse);
     ColorRGBA8 color = m_ColorInactive;
-    if (m_Enabled != 0)
+    if (m_Enabled)
         color = hover ? pulsed : m_ColorIdle;
     FontAtlasSetDrawColor((unsigned)PackRGBA(color));
 
@@ -130,8 +130,8 @@ void CTextWin::SetText(wchar_t const* newText)
 // Retail: 0x005a1c50
 void CTextWin::InitTextDefaults()
 {
-    m_DrawBackground = 0;
-    m_Enabled = 1;
+    m_DrawBackground = false;
+    m_Enabled = true;
     m_HorizontalAlign = FONT_ALIGN_START;
     m_TextScale = 0.002f;
     m_ColorIdle = g_NNPaletteCyan;

@@ -233,7 +233,7 @@ bool CUIScroll::Create(CWin3D* newParent, void* payload)
         m_RangeMax = desc->RangeMax;
         m_Page = desc->Page;
         m_Step = desc->Step;
-        m_Horizontal = desc->Horizontal != 0;
+        m_Horizontal = desc->Horizontal;
         m_DefaultPage = desc->Page;
     }
 

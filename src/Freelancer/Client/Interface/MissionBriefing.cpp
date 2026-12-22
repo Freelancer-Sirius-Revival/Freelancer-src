@@ -186,8 +186,8 @@ namespace
         Vector const halfExtents = {0.0f, 0.0f, 0.0f};
         Vector const startYpr = {0.0f, 0.0f, 0.0f};
         static_cast<CNNStaticControl*>(state->m_ParentWindow)
-            ->Init(BRIEFING_WINDOW_MESH, &offset, nullptr, &halfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
-                   &startYpr);
+            ->Init(BRIEFING_WINDOW_MESH, &offset, nullptr, &halfExtents, false, false, false, true,
+                   false, false, true, 0, 0, false, &startYpr);
         Vector const position = {-0.62f, 0.3f, -1.25f};
         state->m_ParentWindow->SetPosition(&position);
         // Hidden until the first frame.

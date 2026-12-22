@@ -62,7 +62,7 @@ CRolloverFactory g_RolloverFactory("Rollover");
 
 CNNRolloverControl::CNNRolloverControl()
     : m_HoldSeconds(0.0f)
-    , m_WasVisible(0)
+    , m_WasVisible(false)
     , m_HiddenGrace(0.0f)
     , m_CursorStillSeconds(0.0f)
     , m_AnchorXSpace(0.0f)
@@ -90,7 +90,7 @@ void CNNRolloverControl::InitRolloverDefaults()
     m_CursorStillSeconds = 0.0f;
     m_AnchorXSpace = -0.51f;
     m_AnchorXIntro = 0.2f;
-    m_WasVisible = 0;
+    m_WasVisible = false;
 
     // CTextWin::SetFont's body without the scale store.
     m_Text.SetFont(FindMenuFontImp("Rollover"));
@@ -117,7 +117,7 @@ bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
     Flags &= ~WIN3D_VISIBLE;
     DrawSubLayer = 7;
     m_TextScale = 0.0011f;
-    m_DrawBackground = 1;
+    m_DrawBackground = true;
     m_BackgroundColor = {0x43, 0x43, 0x43, 0xff};
     m_ColorIdle = {0x87, 0xc3, 0xe0, 0xff};
 
@@ -199,7 +199,7 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
         m_HiddenGrace = ROLLOVER_GRACE_SECONDS;
     }
 
-    m_WasVisible = (unsigned char)HasFlag(WIN3D_VISIBLE);
+    m_WasVisible = HasFlag(WIN3D_VISIBLE);
 
     // The software cursor against the last one seen.
     int cursorX = 0;
@@ -248,7 +248,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
         return;
     // The same record while it was visible goes straight on; otherwise, once the grace time is
     // over, the cursor must have rested for ROLLOVER_CURSOR_REST_SECONDS.
-    if (m_Entry.IDs != info->IDs || m_WasVisible == 0)
+    if (m_Entry.IDs != info->IDs || !m_WasVisible)
     {
         if (!(m_HiddenGrace > 0.0f) && m_CursorStillSeconds < ROLLOVER_CURSOR_REST_SECONDS)
             return;
@@ -385,7 +385,7 @@ void CNNRolloverControl::Draw()
     if (IsLetterboxVisible())
         return;
 
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_CULL_FACE);
 
@@ -402,7 +402,7 @@ void CNNRolloverControl::Draw()
     float screenY = 0.0f;
     TextWinProjectPoint(&Placement.translation, &screenX, &screenY);
 
-    if (m_DrawBackground != 0)
+    if (m_DrawBackground)
     {
         // Projected bounds use a floored origin, extent + {3, 2}, in the 2D projection.
         float const x0 = (float)floor((double)screenX);
@@ -443,7 +443,7 @@ void CNNRolloverControl::Draw()
     origin.DrawChildren(&m_Text, 0.0f, 0.0f);
 
     Win3DEnable(WIN3D_DEPTH_TEST);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
 }
 
 void CNNRolloverControl::HideRollover()

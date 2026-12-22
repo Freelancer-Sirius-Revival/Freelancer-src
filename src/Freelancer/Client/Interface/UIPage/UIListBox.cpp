@@ -31,9 +31,9 @@ bool CUIListBox::Create(CWin3D* newParent, void* payload)
     ItemCount = 0;
     VisibleRows = 16;
     FirstVisible = 0;
-    DrawFrame = 1;
-    DrawRowRules = 0;
-    Selectable = 1;
+    DrawFrame = true;
+    DrawRowRules = false;
+    Selectable = true;
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
@@ -65,7 +65,7 @@ void CUIListBox::Draw()
 {
     // The layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
     // g_UIPageLayoutFrames is set, then CUIListBoxBase's Draw.
-    if (g_UIPageLayoutFrames != 0)
+    if (g_UIPageLayoutFrames)
         UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
     CUIListBoxBase::Draw();
 }

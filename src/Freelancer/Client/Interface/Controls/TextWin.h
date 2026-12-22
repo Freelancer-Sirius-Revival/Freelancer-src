@@ -33,7 +33,7 @@ public:
     // layout generation; m_TextScale = scale on both paths.
     void SetFont(char const* fontName, float scale);
 
-    void SetEnabled(unsigned char value) { m_Enabled = value; }
+    void SetEnabled(bool value) { m_Enabled = value; }
     void SetHorizontalAlign(unsigned value) { m_HorizontalAlign = value; }
 
 protected:
@@ -53,12 +53,12 @@ protected:
     // The original has a byte here that InitTextDefaults() and the rollover's Create() zero and
     // the tool tip's ApplyHover() sets to 1; nothing reads it.
     // Rollover / tool tip Draw: the filled, outlined box.
-    unsigned char m_DrawBackground;
+    bool m_DrawBackground;
     // The original has a byte here that InitTextDefaults() sets to 1; nothing reads it.
     // The original has a byte here that InitTextDefaults() zeroes and the main menu buttons set
     // to 1; nothing reads it.
     // The original has two bytes here that the main menu buttons set to 1; nothing reads them.
-    unsigned char m_Enabled;         // Draw: idle / pulse colour, else m_ColorInactive
+    bool m_Enabled;         // Draw: idle / pulse colour, else m_ColorInactive
     unsigned m_HorizontalAlign;       // FontAlign of the FontString draw origin
 
 private:

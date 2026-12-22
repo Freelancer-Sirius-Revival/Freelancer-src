@@ -38,7 +38,7 @@ public:
 
     // The argument list of CWinControl::CreateCargoBarControl after the name.
     void Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
-              Vector const* newHalfExtents, unsigned char newHorizontal, int newToolTip2IDs,
+              Vector const* newHalfExtents, bool newHorizontal, int newToolTip2IDs,
               ColorRGBA8 const& newColor, ColorRGBA8 const& newHighlightColor);
 
     // --- Win3D / WinControl overrides ---
@@ -58,7 +58,7 @@ public:
 
     void SetCapacity(float value) { m_Capacity = value; }
     void SetUsed(float value) { m_Used = value; }
-    void SetHorizontal(unsigned char value) { m_Horizontal = value; }
+    void SetHorizontal(bool value) { m_Horizontal = value; }
     // The bar colour bytes, RGBA in order.
     void SetColor(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
     {
@@ -73,13 +73,13 @@ private:
     float m_HeadSegment;
     ColorRGBA8 m_Color;
     ColorRGBA8 m_HighlightColor;
-    unsigned char m_Horizontal;
-    unsigned char m_Hovered;
-    unsigned char m_ToolTip;
+    bool m_Horizontal;
+    bool m_Hovered;
+    bool m_ToolTip;
     // The original has a byte here that WIN_NOTIFY_HIGHLIGHT sets and WIN_NOTIFY_UNHIGHLIGHT
     // clears; nothing reads it.
-    unsigned char m_Border;
-    unsigned char m_Show;
+    bool m_Border;
+    bool m_Show;
 
 private:
     CCargoBarControl(CCargoBarControl const&) = delete;

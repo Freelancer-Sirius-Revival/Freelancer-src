@@ -59,7 +59,7 @@ namespace
 } // namespace
 
 CUITextMsgButton::CUITextMsgButton()
-    : m_Interactive(0)
+    : m_Interactive(false)
     , m_LocalWidth(0.0f)
     , m_LocalHeight(0.0f)
     , m_MessageArg(0)
@@ -135,7 +135,7 @@ void CUITextMsgButton::ApplyCaptionLayout()
 bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 {
     bool const result = CRichTextWin::Create(newParent, nullptr);
-    m_Interactive = 1;
+    m_Interactive = true;
     m_CaptionAttrs = s_TextMsgButtonIdleAttrs;
 
     UIPayloadTextMsgButton const* const payload =
@@ -189,7 +189,7 @@ void CUITextMsgButton::Draw()
     NNUIPulseBlendFrom(&pulse, g_NNPaletteAmber);
 
     bool relayout = false;
-    if (m_Interactive != 0)
+    if (m_Interactive)
     {
         if (hovered)
         {
@@ -218,7 +218,7 @@ void CUITextMsgButton::Draw()
 
     // The layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
     // g_UIPageLayoutFrames is set.
-    if (g_UIPageLayoutFrames != 0)
+    if (g_UIPageLayoutFrames)
         UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
 
     CBaseRichTextWin::Draw();
@@ -227,7 +227,7 @@ void CUITextMsgButton::Draw()
 // Retail: 0x0059a240
 void CUITextMsgButton::MouseEnter(Vector const* /*ray*/)
 {
-    if (m_Interactive != 0)
+    if (m_Interactive)
         PlayUIRolloverSound();
 }
 
@@ -240,7 +240,7 @@ bool CUITextMsgButton::MouseEvent(Win3DMouseEvent const* event)
         return false;
     if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
-    if (m_Interactive == 0)
+    if (!m_Interactive)
         return false;
     if (m_Parent != nullptr)
         m_Parent->ProcessMessage(WIN_MSG_COMMAND, (unsigned)m_MessageArg, 0);

@@ -115,18 +115,18 @@ protected:
     CUIScroll* m_ScrollBarH;
     float m_ScrollBarWidth;
     float m_ScrollBarGap;
-    unsigned char m_LayoutDirty;
-    unsigned char m_SurfaceDirty;
-    unsigned char m_DrawFrame;
+    bool m_LayoutDirty;
+    bool m_SurfaceDirty;
+    bool m_DrawFrame;
     ColorRGBA8 m_FrameColor;
-    unsigned char m_AutoScrollbar;
+    bool m_AutoScrollbar;
     int m_AlignMode;
     ToolTipHoverInfo m_HoverInfo;
-    unsigned char m_ToolTipEnabled;
-    unsigned char m_NeverHit;
-    unsigned char m_SkipUpload;
+    bool m_ToolTipEnabled;
+    bool m_NeverHit;
+    bool m_SkipUpload;
     float m_Alpha;
-    unsigned char m_KeepScrolledToEnd;
+    bool m_KeepScrolledToEnd;
     Vector m_AttachOffset;
 
     // The ToolTip half of Update / UpdateInactive.
@@ -163,7 +163,7 @@ protected:
     RenderDisplayList m_Content;
 
 private:
-    unsigned char m_WordWrap;
+    bool m_WordWrap;
 
 private:
     CRichTextWin(CRichTextWin const&) = delete;
@@ -268,26 +268,26 @@ protected:
     int m_SelectionStart;
     int m_SelectionEnd;
     // The original has an int here that the constructor sets to 4; nothing reads it.
-    unsigned char m_CaretVisible;
+    bool m_CaretVisible;
     float m_CaretTimer;
     float m_CaretPeriod;
     ColorRGBA8 m_CaretColor;
     float m_CaretHeightScale;
-    unsigned char m_Editable;
+    bool m_Editable;
     std::vector<RichEditCell> m_Cells;
     TextRenderAttributes m_CurrentAttr;
     RenderDisplayList m_Prefix;
     RenderDisplayList m_TextDisplay;
     int m_FormatMask;                     // bit 0 bold, 1 italic, 2 underline, 0xf8 size
-    unsigned char m_FixedStyleFlag;
+    bool m_FixedStyleFlag;
     RenderDisplayList m_FixedStyle;
-    unsigned char m_PasswordMode;
+    bool m_PasswordMode;
     int m_CaseMode;
     int m_MaxLength;                      // 0 = no limit
     std::set<wchar_t> m_FilterChars;
     wchar_t m_ReplacementChar;
-    unsigned char m_FilterIsAllowList;
-    unsigned char m_IMEEnabled;
+    bool m_FilterIsAllowList;
+    bool m_IMEEnabled;
     CFLIMEInputBox* m_IMEBox;
 
     // A CTextNode of count cells from start ('*' each in password mode)

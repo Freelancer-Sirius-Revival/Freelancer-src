@@ -94,9 +94,9 @@ namespace
     }
 
     // A flag key: GetValueFloat(0) != 0.0.
-    unsigned char ReadFlag(INIReader* reader)
+    bool ReadFlag(INIReader* reader)
     {
-        return ((double)reader->GetValueFloat(0) != 0.0) ? 1 : 0;
+        return (double)reader->GetValueFloat(0) != 0.0;
     }
 
     // The bit-trick reciprocal square root with one Newton step; the result is returned
@@ -231,10 +231,10 @@ CScrollControl::CScrollControl()
     m_ThumbOffset1 = {0.0f, 0.0f, 0.0f};
     m_ThumbMouse = {0.0f, 0.0f, 0.0f};
 
-    m_Back.NoMeshRender = 0;
-    m_Next.NoMeshRender = 0;
-    m_Prev.NoMeshRender = 0;
-    m_ThumbNoMeshRender = 0;
+    m_Back.NoMeshRender = false;
+    m_Next.NoMeshRender = false;
+    m_Prev.NoMeshRender = false;
+    m_ThumbNoMeshRender = false;
 
     // m_RepeatTime and m_PageTowardMin are not written.
     m_PageSize = 1;
@@ -242,16 +242,16 @@ CScrollControl::CScrollControl()
     MinRange = 0;
     MaxRange = 0;
     m_Value = 0;
-    m_SliderBehavior = 0;
-    m_NoZEnable = 0;
-    m_ThumbValid = 0;
-    m_Dragging = 0;
-    m_Paging = 0;
-    m_NextPressed = 0;
-    m_PrevPressed = 0;
-    m_ThumbHover = 0;
-    m_NextHover = 0;
-    m_PrevHover = 0;
+    m_SliderBehavior = false;
+    m_NoZEnable = false;
+    m_ThumbValid = false;
+    m_Dragging = false;
+    m_Paging = false;
+    m_NextPressed = false;
+    m_PrevPressed = false;
+    m_ThumbHover = false;
+    m_NextHover = false;
+    m_PrevHover = false;
 }
 
 // Retail: 0x00580190
@@ -264,7 +264,7 @@ CScrollControl::~CScrollControl()
     m_ThumbHolder.ReleaseWithAnim();
 
     // A held thumb, back plate or button drops the capture.
-    if (m_Dragging != 0 || m_Paging != 0 || m_NextPressed != 0 || m_PrevPressed != 0)
+    if (m_Dragging || m_Paging || m_NextPressed || m_PrevPressed)
     {
         CWin3D::RemoveCapture(this);
     }
@@ -279,13 +279,13 @@ void CScrollControl::UpdateThumb()
     int const maximum = MaxRange;
     if (minimum >= maximum || minimum > m_Value || maximum < m_Value)
     {
-        m_ThumbValid = 0;
+        m_ThumbValid = false;
         return;
     }
 
     // Kept double.
     double const t = (double)(m_Value - minimum) / (double)(maximum - minimum);
-    m_ThumbValid = 1;
+    m_ThumbValid = true;
     m_ThumbXform = m_ThumbStart;
 
     // dz is rounded to float before its product, dx * t is rounded to float, dy * t stays double.
@@ -336,9 +336,9 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
 {
     // At either end of the range the answer is fixed first.
     if (m_Value == MinRange)
-        m_PageTowardMin = 0;
+        m_PageTowardMin = false;
     else if (m_Value == MaxRange)
-        m_PageTowardMin = 1;
+        m_PageTowardMin = true;
 
     // The pixel converts as unsigned.
     Vector const mouse = {(float)screenX, (float)screenY, 0.0f};
@@ -358,7 +358,7 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
         Vector startScreen;
         if (!ProjectToScreen(current, &currentScreen) || !ProjectToScreen(start, &startScreen))
         {
-            m_PageTowardMin = 1;
+            m_PageTowardMin = true;
             return;
         }
         Vector const track = Subtract(currentScreen, startScreen);
@@ -367,7 +367,7 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
         float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
         if (trackLength == 0.0f || mouseLength == 0.0f)
         {
-            m_PageTowardMin = 1;
+            m_PageTowardMin = true;
             return;
         }
         Vector trackDir;
@@ -378,7 +378,7 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
                             (double)mouseDir.y * trackDir.y) +
                            (double)mouseDir.x * trackDir.x;
         // Unordered gives 0.
-        m_PageTowardMin = (dot * mouseLength < trackLength) ? 1 : 0;
+        m_PageTowardMin = dot * mouseLength < trackLength;
         return;
     }
 
@@ -392,7 +392,7 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
     Vector endScreen;
     if (!ProjectToScreen(current, &currentScreen) || !ProjectToScreen(end, &endScreen))
     {
-        m_PageTowardMin = 1;
+        m_PageTowardMin = true;
         return;
     }
     Vector const track = Subtract(currentScreen, endScreen);
@@ -405,7 +405,7 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
     float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
     if (trackLength == 0.0f || mouseLength == 0.0f)
     {
-        m_PageTowardMin = 1;
+        m_PageTowardMin = true;
         return;
     }
     Vector trackDir;
@@ -419,7 +419,7 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
                         (double)mouseDir[1] * trackDir.y) +
                        (double)mouseDir[2] * trackDir.z;
     // Unordered gives 1.
-    m_PageTowardMin = (dot * mouseLength < trackLength) ? 0 : 1;
+    m_PageTowardMin = !(dot * mouseLength < trackLength);
 }
 
 // Advance one page only while the cursor is still ahead of the thumb in the chosen direction.
@@ -431,7 +431,7 @@ void CScrollControl::PageStep()
     Vector const mouse = {(float)CursorPixelX(), (float)CursorPixelY(),
                            0.0f};
 
-    if (m_PageTowardMin != 0)
+    if (m_PageTowardMin)
     {
         // Towards the start while the cursor lies short of the thumb.
         Vector current;
@@ -556,7 +556,7 @@ void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
 
 bool CScrollControl::ScrollByWheel(int lines)
 {
-    if (m_SliderBehavior != 0)
+    if (m_SliderBehavior)
         return false;
 
     int value = m_Value + lines * m_Step;
@@ -765,7 +765,7 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
             AskHardpoint(m_Parent, backHP, &m_Back.HP);
     }
     m_Back.MouseSize = {backMouse->x, backMouse->y, backMouse->z};
-    m_Back.NoMeshRender = backNoMeshRender ? 1 : 0;
+    m_Back.NoMeshRender = backNoMeshRender;
 
     if (nextMesh != nullptr)
         LoadPartMesh(this, &m_Next.Holder, nextMesh, &m_Next.Xform);
@@ -779,7 +779,7 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
             AskHardpoint(m_Parent, nextHP, &m_Next.HP);
     }
     m_Next.MouseSize = {nextMouse->x, nextMouse->y, nextMouse->z};
-    m_Next.NoMeshRender = nextNoMeshRender ? 1 : 0;
+    m_Next.NoMeshRender = nextNoMeshRender;
 
     // Prev: all of it only with a mesh name.
     if (prevMesh != nullptr)
@@ -795,7 +795,7 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
                 AskHardpoint(m_Parent, prevHP, &m_Prev.HP);
         }
         m_Prev.MouseSize = {prevMouse->x, prevMouse->y, prevMouse->z};
-        m_Prev.NoMeshRender = prevNoMeshRender ? 1 : 0;
+        m_Prev.NoMeshRender = prevNoMeshRender;
     }
 
     if (thumbMesh != nullptr)
@@ -820,12 +820,12 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
     }
 
     m_ThumbMouse = {newThumbMouse->x, newThumbMouse->y, newThumbMouse->z};
-    m_ThumbNoMeshRender = newThumbNoMeshRender ? 1 : 0;
+    m_ThumbNoMeshRender = newThumbNoMeshRender;
     MinRange = newMinRange;
     MaxRange = newMaxRange;
     m_PageSize = newPageSize;
-    m_SliderBehavior = newSliderBehavior ? 1 : 0;
-    m_NoZEnable = newNoZEnable ? 1 : 0;
+    m_SliderBehavior = newSliderBehavior;
+    m_NoZEnable = newNoZEnable;
 }
 
 // Retail: 0x00583130
@@ -838,7 +838,7 @@ bool CScrollControl::HitTest(Vector const* ray)
         return true;
     if (RayHits(m_Prev.MouseSize, m_Prev.Xform, ray))
         return true;
-    if (m_ThumbValid != 0 && RayHits(m_ThumbMouse, m_ThumbXform, ray))
+    if (m_ThumbValid && RayHits(m_ThumbMouse, m_ThumbXform, ray))
         return true;
     return false;
 }
@@ -866,24 +866,24 @@ void CScrollControl::Update()
     // The children first.
     CWinControl::Update();
 
-    if (m_ThumbValid == 0)
+    if (!m_ThumbValid)
     {
         CWin3D::RemoveCapture(this);
-        m_Dragging = 0;
-        m_Paging = 0;
-        m_NextPressed = 0;
-        m_PrevPressed = 0;
+        m_Dragging = false;
+        m_Paging = false;
+        m_NextPressed = false;
+        m_PrevPressed = false;
         return;
     }
 
-    if (m_Dragging != 0)
+    if (m_Dragging)
     {
         DragThumb((unsigned)CursorPixelX(), (unsigned)CursorPixelY());
         return;
     }
 
     // Auto-repeat every SCROLL_REPEAT_SECONDS; only strictly later goes on.
-    if (m_Paging != 0)
+    if (m_Paging)
     {
         if (GetClientElapsedTime() - (double)m_RepeatTime > SCROLL_REPEAT_SECONDS)
         {
@@ -893,7 +893,7 @@ void CScrollControl::Update()
         return;
     }
 
-    if (m_NextPressed != 0)
+    if (m_NextPressed)
     {
         if (!(GetClientElapsedTime() - (double)m_RepeatTime > SCROLL_REPEAT_SECONDS))
             return;
@@ -909,7 +909,7 @@ void CScrollControl::Update()
         return;
     }
 
-    if (m_PrevPressed == 0)
+    if (!m_PrevPressed)
         return;
 
     if (!(GetClientElapsedTime() - (double)m_RepeatTime > SCROLL_REPEAT_SECONDS))
@@ -934,7 +934,7 @@ void CScrollControl::Draw()
     if (GetGameOption(GAME_OPT_NEURONET) == 0)
         return;
     DrawChildren();
-    if (m_ThumbValid == 0)
+    if (!m_ThumbValid)
         return;
 
     // The idle colour and the hot (amber) colour.
@@ -946,7 +946,7 @@ void CScrollControl::Draw()
     // always the idle-tinted pass.
     if (m_Back.Holder.HasInstance())
     {
-        if (m_Back.NoMeshRender == 0)
+        if (!m_Back.NoMeshRender)
             DrawPartMesh(&m_Back.Holder, idle);
         Win3DDisable(WIN3D_DEPTH_TEST);
         SubmitWin3DTintedEngineInstanceWrapped(camera, m_Back.Holder.EngineInstance, 1, idle, 1,
@@ -956,16 +956,16 @@ void CScrollControl::Draw()
     // Next: hot while pressed or hovered; no tinted pass.
     if (m_Next.Holder.HasInstance())
     {
-        ColorRGBA8 const& color = (m_NextPressed != 0 || m_NextHover != 0) ? hot : idle;
-        if (m_Next.NoMeshRender == 0)
+        ColorRGBA8 const& color = (m_NextPressed || m_NextHover) ? hot : idle;
+        if (!m_Next.NoMeshRender)
             DrawPartMesh(&m_Next.Holder, color);
         Win3DDisable(WIN3D_DEPTH_TEST);
     }
 
     if (m_Prev.Holder.HasInstance())
     {
-        ColorRGBA8 const& color = (m_PrevPressed != 0 || m_PrevHover != 0) ? hot : idle;
-        if (m_Prev.NoMeshRender == 0)
+        ColorRGBA8 const& color = (m_PrevPressed || m_PrevHover) ? hot : idle;
+        if (!m_Prev.NoMeshRender)
             DrawPartMesh(&m_Prev.Holder, color);
         Win3DDisable(WIN3D_DEPTH_TEST);
     }
@@ -974,9 +974,9 @@ void CScrollControl::Draw()
     // dragged or hovered, then depth test off.
     if (!m_ThumbHolder.HasInstance())
         return;
-    if (m_ThumbNoMeshRender == 0)
+    if (!m_ThumbNoMeshRender)
         DrawPartMesh(&m_ThumbHolder, idle);
-    ColorRGBA8 const& tint = (m_Dragging != 0 || m_ThumbHover != 0) ? hot : idle;
+    ColorRGBA8 const& tint = (m_Dragging || m_ThumbHover) ? hot : idle;
     SubmitWin3DTintedEngineInstanceWrapped(camera, m_ThumbHolder.EngineInstance, 1, tint, 1, 1.0f,
                                            0);
     Win3DDisable(WIN3D_DEPTH_TEST);
@@ -993,16 +993,16 @@ void CScrollControl::MouseOver(Vector const* ray)
 void CScrollControl::MouseEnter(Vector const* ray)
 {
     // The hover bytes; a hovered valid thumb masks both buttons.
-    m_NextHover = RayHits(m_Next.MouseSize, m_Next.Xform, ray) ? 1 : 0;
-    m_PrevHover = RayHits(m_Prev.MouseSize, m_Prev.Xform, ray) ? 1 : 0;
-    m_ThumbHover = 0;
-    if (m_ThumbValid == 0)
+    m_NextHover = RayHits(m_Next.MouseSize, m_Next.Xform, ray);
+    m_PrevHover = RayHits(m_Prev.MouseSize, m_Prev.Xform, ray);
+    m_ThumbHover = false;
+    if (!m_ThumbValid)
         return;
-    m_ThumbHover = RayHits(m_ThumbMouse, m_ThumbXform, ray) ? 1 : 0;
-    if (m_ThumbHover != 0)
+    m_ThumbHover = RayHits(m_ThumbMouse, m_ThumbXform, ray);
+    if (m_ThumbHover)
     {
-        m_NextHover = 0;
-        m_PrevHover = 0;
+        m_NextHover = false;
+        m_PrevHover = false;
     }
 }
 
@@ -1017,45 +1017,45 @@ void CScrollControl::MouseLeave(Vector const* ray)
 bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
 {
     // Without a valid thumb nothing is taken; with one every event is.
-    if (m_ThumbValid == 0)
+    if (!m_ThumbValid)
         return false;
 
     // A held part lets go on the left-button release.
     bool const release =
         event->Button == WIN3D_MOUSE_LEFT && event->Action == WIN3D_MOUSE_RELEASE;
-    if (m_Dragging != 0)
+    if (m_Dragging)
     {
         if (release)
         {
             CWin3D::RemoveCapture(this);
-            m_Dragging = 0;
+            m_Dragging = false;
         }
         return true;
     }
-    if (m_NextPressed != 0)
+    if (m_NextPressed)
     {
         if (release)
         {
             CWin3D::RemoveCapture(this);
-            m_NextPressed = 0;
+            m_NextPressed = false;
         }
         return true;
     }
-    if (m_PrevPressed != 0)
+    if (m_PrevPressed)
     {
         if (release)
         {
             CWin3D::RemoveCapture(this);
-            m_PrevPressed = 0;
+            m_PrevPressed = false;
         }
         return true;
     }
-    if (m_Paging != 0)
+    if (m_Paging)
     {
         if (release)
         {
             CWin3D::RemoveCapture(this);
-            m_Paging = 0;
+            m_Paging = false;
         }
         return true;
     }
@@ -1104,7 +1104,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
             UpdateThumb();
             NotifyValue();
         }
-        m_NextPressed = 1;
+        m_NextPressed = true;
         m_RepeatTime = (float)GetClientElapsedTime();
         return true;
     }
@@ -1119,7 +1119,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
             UpdateThumb();
             NotifyValue();
         }
-        m_PrevPressed = 1;
+        m_PrevPressed = true;
         m_RepeatTime = (float)GetClientElapsedTime();
         return true;
     }
@@ -1129,10 +1129,10 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
         if (!RayHits(m_Back.MouseSize, m_Back.Xform, &ray))
             return true;
         CWin3D::PushCapture(this);
-        if (m_SliderBehavior == 0)
+        if (!m_SliderBehavior)
         {
             // Page, and keep paging from Update.
-            m_Paging = 1;
+            m_Paging = true;
             m_RepeatTime = (float)GetClientElapsedTime();
             ChoosePageDirection((unsigned)CursorPixelX(),
                                 (unsigned)CursorPixelY());
@@ -1144,7 +1144,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
 
     if (startDrag)
     {
-        m_Dragging = 1;
+        m_Dragging = true;
         DragThumb((unsigned)CursorPixelX(), (unsigned)CursorPixelY());
     }
     return true;

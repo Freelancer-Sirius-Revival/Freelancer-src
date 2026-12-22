@@ -147,7 +147,7 @@ namespace
         record->HalfExtents[0] = 0.0f;
         record->HalfExtents[1] = 0.0f;
         record->HalfExtents[2] = 0.0f;
-        record->Live = 1;
+        record->Live = true;
     }
 
     void NavMapSubmitHover(ToolTipHoverInfo* record)

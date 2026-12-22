@@ -174,7 +174,7 @@ UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char* type, ch
     payload->RangeMax = rangeMax;
     payload->Page = page;
     payload->Step = step;
-    payload->Horizontal = horizontal != 0 ? 1 : 0;
+    payload->Horizontal = horizontal != 0;
     return entry;
 }
 

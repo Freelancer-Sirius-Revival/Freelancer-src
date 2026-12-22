@@ -314,7 +314,7 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
 {
     bool const result = CRichTextWin::Create(newParent, nullptr);
 
-    m_DrawFrame = 1;
+    m_DrawFrame = true;
     m_DrawBackground = true;
     m_CloseAfterSend = false;
     m_Background.TileWidth = 0.08f;

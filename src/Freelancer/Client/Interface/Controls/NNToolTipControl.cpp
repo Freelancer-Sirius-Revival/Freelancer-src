@@ -86,9 +86,9 @@ namespace
 } // namespace
 
 CNNToolTipControl::CNNToolTipControl()
-    : m_WasVisible(0)
-    , m_SuppressSameHover(0)
-    , m_FedThisFrame(0)
+    : m_WasVisible(false)
+    , m_SuppressSameHover(false)
+    , m_FedThisFrame(false)
     , m_GraceSeconds(0.0f)
     , m_CursorStillSeconds(0.0f)
     , m_DelayThreshold(0.25f)
@@ -114,9 +114,9 @@ void CNNToolTipControl::InitToolTipDefaults()
     DrawLayer = 10;
     m_GraceSeconds = 0.0f;
     m_CursorStillSeconds = 0.0f;
-    m_WasVisible = 0;
-    m_SuppressSameHover = 0;
-    m_FedThisFrame = 0;
+    m_WasVisible = false;
+    m_SuppressSameHover = false;
+    m_FedThisFrame = false;
     m_DelayThreshold = 0.25f;
     m_OffsetY = -42.0f;
 
@@ -196,7 +196,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
 
     // A live hover anchors at its world box's corner instead. The reciprocal rounded to a float
     // scales Y and Z; X uses the unrounded one.
-    if (info->Live != 0)
+    if (info->Live)
     {
         double const scale = -1.0 / info->WorldPos[2];
         float const storedScale = (float)scale;
@@ -253,7 +253,7 @@ void CNNToolTipControl::Draw()
 
     Win3DFlushBeforeOverlayDraw();
 
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_CULL_FACE);
 
@@ -264,7 +264,7 @@ void CNNToolTipControl::Draw()
     m_Height = (float)(unsigned)extent[1];
 
     ProjectedPoint const screen = ProjectUIPoint(&Placement.translation);
-    if (m_DrawBackground != 0)
+    if (m_DrawBackground)
     {
         float const padW = m_Width + 3.0f;
         float const padH = m_Height + 2.0f;
@@ -309,7 +309,7 @@ void CNNToolTipControl::Draw()
     origin.DrawChildren(&m_Text, 0.0f, 0.0f);
 
     Win3DEnable(WIN3D_DEPTH_TEST);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
 }
 
 // Resolve the caption and append any active key binding before measuring the text.
@@ -332,7 +332,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     m_BackgroundColor = s_TooltipBackgroundColour;
     m_ColorIdle = s_TooltipTextColour;
     m_TextScale = 0.0011f;
-    m_DrawBackground = 1;
+    m_DrawBackground = true;
 
     wchar_t scratch[0x100];
     wchar_t resolved[0x800];
@@ -354,7 +354,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     // A single space clears visibility here. UpdateFromHover still calls ShowAndActivate.
     if (_wcsicmp(resolved, L" ") == 0)
     {
-        m_SuppressSameHover = 0;
+        m_SuppressSameHover = false;
         Flags &= ~WIN3D_VISIBLE;
         return;
     }
@@ -384,10 +384,10 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
 void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
 {
     // info must not be null.
-    m_FedThisFrame = 1;
+    m_FedThisFrame = true;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        m_SuppressSameHover = 0;
+        m_SuppressSameHover = false;
         Flags &= ~WIN3D_VISIBLE;
         return;
     }
@@ -400,12 +400,12 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
     if ((double)opt->Applied < 0.999)
         return;
 
-    if (m_SuppressSameHover != 0)
+    if (m_SuppressSameHover)
     {
         bool const sameIDs = (m_Hover.IDs == info->IDs);
         bool const sameLive = (m_Hover.Live == info->Live);
         bool samePos = true;
-        if (m_Hover.Live != 0)
+        if (m_Hover.Live)
             samePos = (m_Hover.WorldPos[0] == info->WorldPos[0]
                         && m_Hover.WorldPos[1] == info->WorldPos[1]);
         if (sameIDs && sameLive && samePos)
@@ -413,17 +413,17 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
             Flags &= ~WIN3D_VISIBLE;
             return;
         }
-        m_SuppressSameHover = 0;
+        m_SuppressSameHover = false;
         m_GraceSeconds = 0.0f;
         m_CursorStillSeconds = 0.0f;
     }
 
     bool const needRebuild =
         (m_Hover.IDs != info->IDs) || (m_Hover.Live != info->Live)
-        || (m_Hover.Live != 0
+        || (m_Hover.Live
             && (m_Hover.WorldPos[0] != info->WorldPos[0]
                 || m_Hover.WorldPos[1] != info->WorldPos[1]))
-        || (m_WasVisible == 0);
+        || !m_WasVisible;
     if (needRebuild)
     {
         if (m_GraceSeconds <= 0.0f && m_CursorStillSeconds < m_DelayThreshold)
@@ -438,16 +438,16 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
 // Retail: 0x004bdda0
 void CNNToolTipControl::TickToolTip(double deltaSeconds)
 {
-    if (m_FedThisFrame == 0)
+    if (!m_FedThisFrame)
     {
         Flags &= ~WIN3D_VISIBLE;
-        m_SuppressSameHover = 0;
+        m_SuppressSameHover = false;
     }
-    m_FedThisFrame = 0;
+    m_FedThisFrame = false;
 
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        m_SuppressSameHover = 0;
+        m_SuppressSameHover = false;
         Flags &= ~WIN3D_VISIBLE;
         return;
     }
@@ -468,7 +468,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
         m_GraceSeconds = m_DelayThreshold;
     }
 
-    m_WasVisible = (unsigned char)HasFlag(WIN3D_VISIBLE);
+    m_WasVisible = HasFlag(WIN3D_VISIBLE);
     Flags &= ~WIN3D_VISIBLE;
 
     int cursorX = 0;
@@ -487,14 +487,14 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     // A mouse press tells UpdateFromHover to keep the tip
     // hidden for the hover it was clicked on.
     if ((GetClientMouseButtons() & 3) != 0)
-        m_SuppressSameHover = 1;
+        m_SuppressSameHover = true;
 }
 
 // NNToolTipHideGlobal's body.
 void CNNToolTipControl::HideNow()
 {
     Flags &= ~WIN3D_VISIBLE;
-    m_SuppressSameHover = 0;
+    m_SuppressSameHover = false;
 }
 
 // Retail: 0x004be370
@@ -537,7 +537,7 @@ void ToolTipHoverInfo::Reset()
     IDs = -1;
     AuxField = 0;
     Caption.Clear();
-    Live = 0;
+    Live = false;
 }
 
 // Retail: 0x004be2b0
@@ -562,7 +562,7 @@ bool NNToolTipWasFedThisFrame()
     // The singleton's m_FedThisFrame, false without one.
     if (s_ToolTipSingleton == nullptr)
         return false;
-    return s_ToolTipSingleton->BFedThisFrame() != 0;
+    return s_ToolTipSingleton->BFedThisFrame();
 }
 
 CNNToolTipControl* GetNNToolTipSingleton()

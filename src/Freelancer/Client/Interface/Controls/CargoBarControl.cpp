@@ -44,7 +44,7 @@ void ToolTipHoverInit(ToolTipHoverInfo* info)
     info->IDs = -1;
     info->IDsAlt = 0;
     info->AuxField = 0;
-    info->Live = 0;
+    info->Live = false;
 }
 
 // Grows the caption buffer to length + 1, then wcsncpy and a terminating NUL.
@@ -87,12 +87,12 @@ CCargoBarControl::CCargoBarControl()
     m_Used = 0.0f;
     m_TailSegment = 0.0f;
     m_HeadSegment = 0.0f;
-    m_Horizontal = 0;
-    m_Hovered = 0;
-    m_ToolTip = 0;
+    m_Horizontal = false;
+    m_Hovered = false;
+    m_ToolTip = false;
     m_ToolTip2IDs = 0;
-    m_Border = 1;
-    m_Show = 1;
+    m_Border = true;
+    m_Show = true;
     // The segment colour is yellow.
     m_HighlightColor = {0xff, 0xff, 0, 0xff};
 }
@@ -181,18 +181,18 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
         }
         if (ini->IsValue("horizontal"))
         {
-            m_Horizontal = (ini->GetValueFloat(0) != 0.0) ? 1 : 0;
+            m_Horizontal = ini->GetValueFloat(0) != 0.0;
             continue;
         }
         if (ini->IsValue("tooltip"))
         {
-            m_ToolTip = (ini->GetValueFloat(0) != 0.0) ? 1 : 0;
+            m_ToolTip = ini->GetValueFloat(0) != 0.0;
             continue;
         }
         if (ini->IsValue("tooltip2"))
         {
             m_ToolTip2IDs = (int)ini->GetValueFloat(0);
-            m_ToolTip = 1;
+            m_ToolTip = true;
             continue;
         }
         if (ini->IsValue("color"))
@@ -224,7 +224,7 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
 // Set up a bar created directly by its parent.
 // Retail: 0x0055ee80
 void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
-                           Vector const* newHalfExtents, unsigned char newHorizontal,
+                           Vector const* newHalfExtents, bool newHorizontal,
                            int newToolTip2IDs, ColorRGBA8 const& newColor,
                            ColorRGBA8 const& newHighlightColor)
 {
@@ -246,7 +246,7 @@ void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char 
     HalfExtents = *newHalfExtents;
     m_Horizontal = newHorizontal;
     m_ToolTip2IDs = newToolTip2IDs;
-    m_ToolTip = (newToolTip2IDs != 0) ? 1 : 0;
+    m_ToolTip = newToolTip2IDs != 0;
     m_Color = newColor;
     m_HighlightColor = newHighlightColor;
 }
@@ -255,7 +255,7 @@ void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char 
 // Retail: 0x0055ef60
 void CCargoBarControl::Draw()
 {
-    if (m_Show == 0)
+    if (!m_Show)
         return;
 
     CWinControl::Draw();
@@ -278,7 +278,7 @@ void CCargoBarControl::Draw()
         float const width = HalfExtents.x + HalfExtents.x;
         float const height = HalfExtents.y + HalfExtents.y;
 
-        if (m_Horizontal != 0)
+        if (m_Horizontal)
         {
             if (width != 0.0f)
             {
@@ -337,7 +337,7 @@ void CCargoBarControl::Draw()
         }
     }
 
-    if (m_Border != 0)
+    if (m_Border)
     {
         Win3DColor4Ub(chrome.r, chrome.g, chrome.b, chrome.a);
         Win3DBegin(WIN3D_LINE_LOOP);
@@ -380,7 +380,7 @@ void CCargoBarControl::SetOrientation(Matrix const* newOrientation)
 // Retail: 0x0055f660
 void CCargoBarControl::Update()
 {
-    if (m_ToolTip != 0 && m_Hovered != 0)
+    if (m_ToolTip && m_Hovered)
     {
         if (m_ToolTip2IDs != 0)
         {
@@ -426,7 +426,7 @@ void CCargoBarControl::MouseEnter(Vector const* ray)
 {
     // The parent WinControl hears WIN_NOTIFY_HIGHLIGHT with this.
     (void)ray;
-    m_Hovered = 1;
+    m_Hovered = true;
     if (m_Parent == nullptr)
         return;
     CWinControl* const parentControl = m_Parent->AsWinControl();
@@ -439,7 +439,7 @@ void CCargoBarControl::MouseEnter(Vector const* ray)
 void CCargoBarControl::MouseLeave(Vector const* ray)
 {
     (void)ray;
-    m_Hovered = 0;
+    m_Hovered = false;
     if (m_Parent == nullptr)
         return;
     CWinControl* const parentControl = m_Parent->AsWinControl();
@@ -474,14 +474,14 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
             ShowAndActivate();
         break;
     case WIN_PROP_DISABLE:
-        m_Show = (param2 == 0) ? 1 : 0;
+        m_Show = param2 == 0;
         break;
     case WIN_PROP_TOOL_TIP:
         m_ToolTipIDs = (int)param2;
-        m_ToolTip = (param2 != 0) ? 1 : 0;
+        m_ToolTip = param2 != 0;
         break;
     case WIN_PROP_RENDER_FLAGS:
-        m_Border = ((param2 & RENDER_FLAGS_HIGH_WORD) != 0) ? 0 : 1;
+        m_Border = (param2 & RENDER_FLAGS_HIGH_WORD) == 0;
         break;
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
@@ -509,7 +509,7 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t param2, uintptr_t para
 CCargoBarControl* CWinControl::CreateCargoBarControl(char const* name, char const* meshPath,
                                                    Vector const* newOffset, char const* hardpoint,
                                                    Vector const* newHalfExtents,
-                                                   unsigned char horizontal, int toolTip2IDs,
+                                                   bool horizontal, int toolTip2IDs,
                                                    ColorRGBA8 const& color,
                                                    ColorRGBA8 const& highlightColor)
 {

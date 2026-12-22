@@ -694,7 +694,7 @@ void CNNTrade::Draw()
         {
             ratio = 0.0;
         }
-        m_PlayerCargoFull->SetUseColours(1);
+        m_PlayerCargoFull->SetUseColours(true);
         // The quad and the mesh are both the (hidden) full bar's.
         DrawCargoFill(m_PlayerCargoFull, CargoFillX(m_PlayerCargoFull, ratio));
     }
@@ -714,7 +714,7 @@ void CNNTrade::Draw()
     {
         ratio = 0.0;
     }
-    m_TargetCargoFull->SetUseColours(1);
+    m_TargetCargoFull->SetUseColours(true);
     DrawCargoFill(m_TargetCargoFull, CargoFillX(m_TargetCargoFull, ratio));
 }
 

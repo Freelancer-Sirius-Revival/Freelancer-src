@@ -114,7 +114,7 @@ void CUIWinObject::Draw()
     // While g_UIPageLayoutFrames is set, the layout frame from the page corners SetTransform
     // keeps, through a model of identity rotation and translation (0, 0, m_Origin[2]); then
     // CWinObject's Draw.
-    if (g_UIPageLayoutFrames != 0)
+    if (g_UIPageLayoutFrames)
     {
         Transform model;
         MatrixSetIdentity(model.rotation);

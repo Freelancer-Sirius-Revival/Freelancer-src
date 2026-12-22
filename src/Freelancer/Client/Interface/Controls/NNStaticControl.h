@@ -33,13 +33,13 @@ public:
 
     // m_ForceRadius / m_RotationSpeed arrive as ints and are stored as floats.
     void Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
-              Vector const* newHalfExtents, unsigned char newNoZEnable, unsigned char newZClear,
-              unsigned char newNoMeshRender, unsigned char newNoWireRender,
-              unsigned char newNoColoring, unsigned char newRenderToWindow,
-              unsigned char newNoClearRender, int newForceRadius, int newRotationSpeed,
-              unsigned char newEnableRotation, Vector const* newStartYpr);
+              Vector const* newHalfExtents, bool newNoZEnable, bool newZClear,
+              bool newNoMeshRender, bool newNoWireRender,
+              bool newNoColoring, bool newRenderToWindow,
+              bool newNoClearRender, int newForceRadius, int newRotationSpeed,
+              bool newEnableRotation, Vector const* newStartYpr);
 
-    void SetUseColours(unsigned char value) { m_UseColours = value; }
+    void SetUseColours(bool value) { m_UseColours = value; }
     // The mesh / wire colour bytes, RGBA in order.
     void SetMeshColour(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
     {
@@ -59,17 +59,17 @@ private:
     // "starting_yaw_pitch_roll" as x yaw, y pitch, z roll; Update snaps the current angles
     // back to these while rotation is off.
     Vector m_StartYpr;
-    unsigned char m_NoMeshRender;
-    unsigned char m_NoWireRender;
-    unsigned char m_NoColoring;
+    bool m_NoMeshRender;
+    bool m_NoWireRender;
+    bool m_NoColoring;
     // The original has a byte here that the constructor zeroes and WIN_PROP_LIT sets to param2 !=
     // 0; nothing reads it.
-    unsigned char m_UseColours;    // draw in m_MeshColour / m_WireColour (STATIC_PROP_COLOURS)
-    unsigned char m_EnableRotation;
+    bool m_UseColours;    // draw in m_MeshColour / m_WireColour (STATIC_PROP_COLOURS)
+    bool m_EnableRotation;
     // The original has a byte here that the constructor sets to 1 and Init and the INI key
     // no_clear_render set; nothing reads it.
-    unsigned char m_RenderToWindow;
-    unsigned char m_ZClear;
+    bool m_RenderToWindow;
+    bool m_ZClear;
     CSpaceCamera m_Camera;         // the render-to-window camera
     ColorRGBA8 m_MeshColour;
     ColorRGBA8 m_WireColour;

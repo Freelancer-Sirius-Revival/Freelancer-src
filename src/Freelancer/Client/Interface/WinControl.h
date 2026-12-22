@@ -208,7 +208,7 @@ enum WinPositionFlag
 };
 
 // The switches of CreateStaticControl's short form, in the order of CNNStaticControl::Init's
-// unsigned char arguments; each is the ini key of the same name.
+// bool arguments; each is the ini key of the same name.
 enum StaticControlFlags
 {
     STATIC_FLAGS_NONE = 0x00,
@@ -225,7 +225,7 @@ enum StaticControlFlags
 };
 
 // The switches of the short forms of CreateButtonControl and CreateToggleButtonControl, in the
-// order of CNNButtonControl::Init's unsigned char arguments; each is the ini key of the same name.
+// order of CNNButtonControl::Init's bool arguments; each is the ini key of the same name.
 enum ButtonControlFlags
 {
     BUTTON_FLAGS_NONE = 0x00,
@@ -238,7 +238,7 @@ enum ButtonControlFlags
 };
 
 // The switches of the short forms of the wire factories, in the order of
-// CWireStaticControl::Init's unsigned char arguments.
+// CWireStaticControl::Init's bool arguments.
 enum WireControlFlags
 {
     WIRE_FLAGS_NONE = 0x00,
@@ -360,17 +360,17 @@ public:
     // Each asks the factory for name with its class name and this as the parent, then -- when
     // the factory returned an object -- calls that control's Init with the remaining arguments
     // in order. The return value is the factory's result (null when the factory failed).
-    // A factory with several unsigned char switches has a short form that takes them first, as
-    // one value of its flags enum, and passes each on as 1 or 0 in the long form's order:
+    // A factory with several bool switches has a short form that takes them first, as one value
+    // of its flags enum, and passes each on as a bool in the long form's order:
     // CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER, ...).
     //
     // "ButtonControl" + CNNButtonControl::Init.
     CNNButtonControl* CreateButtonControl(char const* name, char const* meshPath, char const* mesh2,
                                          char const* soundName, char const* keyCommandName,
                                          Vector const* position, char const* hardpoint,
-                                         Vector const* halfExtents, unsigned char noMeshRender,
-                                         unsigned char actionButton, unsigned char noColorChange,
-                                         unsigned char noZEnable, int toolTipIDs, int toolTip2IDs,
+                                         Vector const* halfExtents, bool noMeshRender,
+                                         bool actionButton, bool noColorChange,
+                                         bool noZEnable, int toolTipIDs, int toolTip2IDs,
                                          int commandID);
     CNNButtonControl* CreateButtonControl(
         ButtonControlFlags flags, char const* name, char const* meshPath, char const* mesh2,
@@ -389,7 +389,7 @@ public:
     // "WireButtonControl" + CWireButtonControl::Init.
     CWireButtonControl* CreateWireButtonControl(char const* name, char const* soundName,
                                                Vector const* position, Vector const* halfExtents,
-                                               unsigned char alwaysWhite, unsigned char noZEnable,
+                                               bool alwaysWhite, bool noZEnable,
                                                int toolTipIDs, int commandID, int edgeMask);
     CWireButtonControl* CreateWireButtonControl(
         WireControlFlags flags, char const* name, char const* soundName, Vector const* position,
@@ -402,8 +402,8 @@ public:
     }
     // "WireStaticControl" + CWireStaticControl::Init.
     CWireStaticControl* CreateWireStaticControl(char const* name, Vector const* position,
-                                               Vector const* halfExtents, unsigned char alwaysWhite,
-                                               unsigned char noZEnable, int toolTipIDs, int edgeMask);
+                                               Vector const* halfExtents, bool alwaysWhite,
+                                               bool noZEnable, int toolTipIDs, int edgeMask);
     CWireStaticControl* CreateWireStaticControl(
         WireControlFlags flags, char const* name, Vector const* position, Vector const* halfExtents,
         int toolTipIDs, int edgeMask)
@@ -417,10 +417,10 @@ public:
     // float(page), 1.0f, horizontal}; on a non-null result SetScrollOffset(position), SetValue(0)
     // and SetHorizontal.
     CUIScroll* CreateUIScroll(char const* name, Vector const* position, float width, float height,
-                             int minimum, int maximum, int page, unsigned char horizontal);
+                             int minimum, int maximum, int page, bool horizontal);
     // CreateUIScroll with the class name "UICycle".
     CUIScroll* CreateUICycle(char const* name, Vector const* position, float width, float height,
-                            int minimum, int maximum, int page, unsigned char horizontal);
+                            int minimum, int maximum, int page, bool horizontal);
     // "RichTextWin", then SetNormSize, SetAttachOffset and SetAutoScrollbar. Unlike the others it
     // does not test the factory's result before configuring it.
     CRichTextWin* CreateRichTextWin(char const* name, float width, float height,
@@ -432,7 +432,7 @@ public:
     // "RichTextWireButtonControl" + CRichTextWireButtonControl::Init.
     CRichTextWireButtonControl* CreateRichTextWireButtonControl(char const* name, char const* soundName,
                                                                Vector const* position, Vector const* halfExtents,
-                                                               unsigned char alwaysWhite, unsigned char noZEnable,
+                                                               bool alwaysWhite, bool noZEnable,
                                                                int toolTipIDs, unsigned captionIDs,
                                                                int commandID, int edgeMask);
     CRichTextWireButtonControl* CreateRichTextWireButtonControl(
@@ -447,11 +447,11 @@ public:
     // "StaticControl" + CNNStaticControl::Init.
     CNNStaticControl* CreateStaticControl(char const* name, char const* meshPath, Vector const* position,
                                          char const* hardpoint, Vector const* halfExtents,
-                                         unsigned char noZEnable, unsigned char zClear,
-                                         unsigned char noMeshRender, unsigned char noWireRender,
-                                         unsigned char noColoring, unsigned char renderToWindow,
-                                         unsigned char noClearRender, int forceRadius,
-                                         int rotationSpeed, unsigned char enableRotation,
+                                         bool noZEnable, bool zClear,
+                                         bool noMeshRender, bool noWireRender,
+                                         bool noColoring, bool renderToWindow,
+                                         bool noClearRender, int forceRadius,
+                                         int rotationSpeed, bool enableRotation,
                                          Vector const* startYpr);
     // forceRadius 0 draws the mesh at its own size; rotationSpeed is in radians per second.
     CNNStaticControl* CreateStaticControl(
@@ -477,11 +477,11 @@ public:
     CNNTextControl* CreateTextControl(char const* name, char const* styleName, Vector const* position,
                                      char const* hardpoint, float width, float height,
                                      float fontScale, unsigned ids, int justification,
-                                     int textToolTipIDs, unsigned char topLeftAnchor);
+                                     int textToolTipIDs, bool topLeftAnchor);
     // "CargoBarControl" + CCargoBarControl::Init (CargoBarControl.cpp).
     CCargoBarControl* CreateCargoBarControl(char const* name, char const* meshPath,
                                            Vector const* newOffset, char const* hardpoint,
-                                           Vector const* newHalfExtents, unsigned char horizontal,
+                                           Vector const* newHalfExtents, bool horizontal,
                                            int toolTip2IDs, ColorRGBA8 const& color,
                                            ColorRGBA8 const& highlightColor);
     // "ShipViewControl" + CShipViewControl::Init (ShipViewControl.cpp).
@@ -491,8 +491,8 @@ public:
                                            bool showRect, bool showWire,
                                            ColorRGBA8 const& rectColor,
                                            ColorRGBA8 const& wireColor);
-    // "EditControl" + CNNTextControl::Init with the helper's arguments 2..10 and a trailing 0
-    // for Init's last (topLeftAnchor) argument.
+    // "EditControl" + CNNTextControl::Init with the helper's arguments 2..10 and
+    // TEXT_ANCHOR_CENTER for Init's last (topLeftAnchor) argument.
     CNNEditControl* CreateEditControl(char const* name, char const* styleName, Vector const* position,
                                      char const* hardpoint, float width, float height,
                                      float fontScale, unsigned ids, int justification,
@@ -506,8 +506,8 @@ public:
                                                      char const* altMeshPath, char const* soundName,
                                                      char const* keyCommandName, Vector const* position,
                                                      char const* hardpoint, Vector const* halfExtents,
-                                                     unsigned char noMeshRender, unsigned char actionButton,
-                                                     unsigned char noColorChange, unsigned char noZEnable,
+                                                     bool noMeshRender, bool actionButton,
+                                                     bool noColorChange, bool noZEnable,
                                                      int toolTipIDs, int toolTip2IDs);
     CNNToggleButtonControl* CreateToggleButtonControl(
         ButtonControlFlags flags, char const* name, char const* meshPath, char const* altMeshPath,
@@ -545,7 +545,7 @@ public:
     void SetToolTipIDs(int value) { m_ToolTipIDs = value; }
     // Copies path into the mesh path without loading it.
     void SetMeshPath(char const* path) { strcpy(m_MeshPath, path); }
-    bool IsCaptured() const { return m_Captured != 0; }
+    bool IsCaptured() const { return m_Captured; }
     Vector const& GetHomeOffset() const { return m_HomeOffset; }
     void SetHomeOffset(Vector const& value) { m_HomeOffset = value; }
     int GetUserData() const { return m_UserData; }
@@ -567,11 +567,11 @@ protected:
     int m_ToolTipIDs;
     char m_MeshPath[0x100];
     char m_HardpointName[0x100];
-    unsigned char m_Captured;
-    unsigned char m_NoZEnable;
+    bool m_Captured;
+    bool m_NoZEnable;
     // A byte the constructor zeroed and WIN_PROP_FLAG2D2 and several subclasses set is left
     // out here; nothing reads it.
-    unsigned char m_IdentityHitOrientation;
+    bool m_IdentityHitOrientation;
     // Not written by the ctor and never read by CWinControl itself: the HUD panels
     // park a child's rest Offset here (CHUDTarget, CHUD_ContactList) and hand it to
     // CButtonMover as the slide start.
@@ -587,7 +587,7 @@ protected:
     // The orientation and position of the hardpoint this control is attached to, as
     // GetHardpointTransform fills them.
     Transform m_AttachXform;
-    unsigned char m_Attached;
+    bool m_Attached;
 
 private:
     CWinControl(CWinControl const&) = delete;

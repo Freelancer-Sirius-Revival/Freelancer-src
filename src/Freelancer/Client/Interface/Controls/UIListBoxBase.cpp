@@ -38,9 +38,9 @@ CUIListBoxBase::CUIListBoxBase()
     ItemCount = 0;
     VisibleRows = DEFAULT_VISIBLE_ROWS;
     FirstVisible = 0;
-    DrawFrame = 1;
-    DrawRowRules = 0;
-    Selectable = 1;
+    DrawFrame = true;
+    DrawRowRules = false;
+    Selectable = true;
     Font = FindMenuFontImp("ListText");
     TextScale = 0.002f;
 }
@@ -89,10 +89,10 @@ bool CUIListBoxBase::Create(CWin3D* newParent, void* /*Data*/)
     HighlightIndex = NO_ITEM;
     ItemCount = 0;
     FirstVisible = 0;
-    DrawRowRules = 0;
+    DrawRowRules = false;
     VisibleRows = DEFAULT_VISIBLE_ROWS;
-    DrawFrame = 1;
-    Selectable = 1;
+    DrawFrame = true;
+    Selectable = true;
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
@@ -215,7 +215,7 @@ void CUIListBoxBase::Draw()
     float const right = (float)((double)frameWidth + left);
     float bottom = (float)((double)frameHeight + top);
 
-    if (DrawFrame != 0)
+    if (DrawFrame)
     {
         // Top and left edges in the dark shade, right and bottom in the light one; alpha is
         // forced to 0xff (glColor3ubv).
@@ -233,7 +233,7 @@ void CUIListBoxBase::Draw()
         Win3DEnd();
     }
 
-    if (DrawRowRules != 0)
+    if (DrawRowRules)
     {
         // VisibleRows + 1 rules, one line height apart from the top.
         int const lineHeight = Font->GetLineHeight();
@@ -270,7 +270,7 @@ void CUIListBoxBase::MouseOver(Vector const* /*Ray*/)
 // Retail: 0x005a2710
 bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
 {
-    if (Selectable == 0)
+    if (!Selectable)
         return false;
     if (event->Action == WIN3D_MOUSE_RELEASE)
         return false;

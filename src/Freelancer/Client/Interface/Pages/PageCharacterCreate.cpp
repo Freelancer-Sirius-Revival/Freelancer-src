@@ -498,8 +498,8 @@ void CPageCharacterCreate::BeginLeave()
     m_StartingDesc->HideAndDeactivate();
     m_Title->HideAndDeactivate();
 
-    m_Back->SetInteractive(0);
-    m_SelectShip->SetInteractive(0);
+    m_Back->SetInteractive(false);
+    m_SelectShip->SetInteractive(false);
 
     m_Back->SetSkipUpload(true);
     m_SelectShip->SetSkipUpload(true);
@@ -517,7 +517,7 @@ void CPageCharacterCreate::Update()
     // m_SelectShip is enabled only while the name box holds text.
     unsigned char const hasName = (m_CharacterName->GetTextDisplay().GetElementCount() != 0) ? 1 : 0;
     m_SelectShip->AssignFlag(WIN3D_ACTIVE, hasName != 0);
-    m_SelectShip->SetInteractive((unsigned char)m_SelectShip->HasFlag(WIN3D_ACTIVE));
+    m_SelectShip->SetInteractive(m_SelectShip->HasFlag(WIN3D_ACTIVE));
 
     // In the compares below an unordered m_SlideT skips the slide-in, counts as arrived and
     // plays no sound.

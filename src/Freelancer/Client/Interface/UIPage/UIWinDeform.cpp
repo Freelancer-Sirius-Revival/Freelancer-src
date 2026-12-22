@@ -175,7 +175,7 @@ void CUIWinDeform::Draw()
 {
     // While g_UIPageLayoutFrames is set, the layout frame centred on the placement,
     // (-Width / 2, Height / 2)..(Width / 2, -Height / 2).
-    if (g_UIPageLayoutFrames != 0)
+    if (g_UIPageLayoutFrames)
         UIPageDrawLayoutFrame(&Placement, Width * -0.5f, Height * 0.5f, Width * 0.5f,
                               Height * -0.5f);
 

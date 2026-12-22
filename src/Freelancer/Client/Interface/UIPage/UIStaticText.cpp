@@ -33,7 +33,7 @@ bool CUIStaticText::Create(CWin3D* newParent, void* payload)
     Flags &= ~WIN3D_ACTIVE;
     m_Width = 0.1f;
     m_Height = 0.1f;
-    m_DrawBackground = 0;
+    m_DrawBackground = false;
     SetText(L"StaticText");
 
     if (payload == nullptr)
@@ -65,7 +65,7 @@ void CUIStaticText::Draw()
 {
     // The layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
     // g_UIPageLayoutFrames is set, then CTextWin's Draw.
-    if (g_UIPageLayoutFrames != 0)
+    if (g_UIPageLayoutFrames)
         UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
     CTextWin::Draw();
 }

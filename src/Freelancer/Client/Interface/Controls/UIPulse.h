@@ -12,7 +12,7 @@
 // wrap flips the direction. The blend runs between the idle cyan (87,C3,E0,FF), a mid grey
 // (B9,B9,B9,FF) and the pulse amber (F5,EA,52,FF).
 
-// Resets the pulse when a control gains hover or focus: direction 0, phase 0.3 * 0.5 = 0.15 s.
+// Resets the pulse when a control gains hover or focus: direction false, phase 0.3 * 0.5 = 0.15 s.
 void NNUIPulseReset();
 
 // Advances the pulse phase by the frame delta.
@@ -35,8 +35,8 @@ ColorRGBA8 NNUIPulseIdleColor();
 // The pulse phase over its period (phase / 0.3).
 float NNUIPulsePhaseNorm();
 
-// The pulse direction flag.
-unsigned char NNUIPulseDirection();
+// The pulse direction flag: false from the idle cyan to the amber, true back.
+bool NNUIPulseDirection();
 
 // HUD chrome defaults to 87,C3,E0,C0. The hud_colour setting overrides it.
 extern ColorRGBA8 g_HUDChromeColorRGBA;

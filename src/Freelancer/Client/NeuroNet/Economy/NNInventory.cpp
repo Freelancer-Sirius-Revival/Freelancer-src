@@ -1838,7 +1838,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             info.HalfExtents[0] = m_FullCargoBar->HalfExtents.x;
             info.HalfExtents[1] = m_FullCargoBar->HalfExtents.y;
             info.HalfExtents[2] = m_FullCargoBar->HalfExtents.z;
-            info.Live = 1;
+            info.Live = true;
             NNToolTipFeedHover(&info);
             return 1; // ~ToolTipHoverInfo
         }
@@ -1879,7 +1879,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         info.HalfExtents[0] = m_ItemButton[row]->HalfExtents.x;
         info.HalfExtents[1] = m_ItemButton[row]->HalfExtents.y;
         info.HalfExtents[2] = m_ItemButton[row]->HalfExtents.z;
-        info.Live = 1;
+        info.Live = true;
         NNToolTipFeedHover(&info);
         return 1; // ~ToolTipHoverInfo
     }

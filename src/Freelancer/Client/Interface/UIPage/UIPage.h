@@ -31,7 +31,7 @@ void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height
 // While set, the Draw overrides of CUIStaticText, CUITextMsgButton, CUIListBox, CUIWinObject
 // and CUIWinDeform frame their widget in red. freelancer.ini [Developer] menu_layout_frames sets
 // it.
-extern unsigned char g_UIPageLayoutFrames;
+extern bool g_UIPageLayoutFrames;
 
 // The frame block those Draw overrides share: the model view from the Win3D scene camera and
 // model, texture / cull / depth test / blend off, colour (0xff, 0, 0), then a line loop

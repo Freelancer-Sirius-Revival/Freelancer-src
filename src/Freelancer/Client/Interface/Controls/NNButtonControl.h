@@ -67,12 +67,12 @@ public:
 
     void Init(char const* newMeshPath, char const* newMesh2, char const* newSoundName,
               char const* keyCommandName, Vector const* newOffset, char const* hardpoint,
-              Vector const* newHalfExtents, unsigned char noMeshRender,
-              unsigned char actionButton, unsigned char noColorChange,
-              unsigned char newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
+              Vector const* newHalfExtents, bool noMeshRender,
+              bool actionButton, bool noColorChange,
+              bool newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
               int newCommandID);
 
-    void SetMontageMode(unsigned char mode) { m_MontageMode = mode; }
+    void SetMontageMode(bool mode) { m_MontageMode = mode; }
 
     // For owners that write a button's state directly rather than through SetProperty
     // (CTradeEquipListLine, CNNTrade).
@@ -80,20 +80,20 @@ public:
     void SetButtonBits(unsigned char value) { m_ButtonBits = value; }
     unsigned char GetButtonOptionBits() const { return m_ButtonOptionBits; }
     void SetButtonOptionBits(unsigned char value) { m_ButtonOptionBits = value; }
-    void SetGlow(unsigned char value) { m_Glow = value; }
-    void SetUseColour(unsigned char value) { m_UseColour = value; }
+    void SetGlow(bool value) { m_Glow = value; }
+    void SetUseColour(bool value) { m_UseColour = value; }
     void SetColour(ColorRGBA8 const& colour) { m_Colour = colour; }
 
 protected:
     int m_ToolTip2IDs;               // "tooltip2"; only CNNToggleButtonControl's Update reads it
     unsigned char m_ButtonBits;      // ButtonBits
     unsigned char m_ButtonOptionBits; // ButtonOptionBits
-    unsigned char m_Spin;            // BUTTON_PROP_SPIN
-    unsigned char m_Blink;           // WIN_PROP_BLINK
-    unsigned char m_BlinkPhase;
-    unsigned char m_MontageMode;     // handed to the body draw, which does not read it
-    unsigned char m_UseColour;       // draw in m_Colour (WIN_PROP_COLOUR)
-    unsigned char m_Glow;            // draw the glow pass (BUTTON_PROP_GLOW)
+    bool m_Spin;            // BUTTON_PROP_SPIN
+    bool m_Blink;           // WIN_PROP_BLINK
+    bool m_BlinkPhase;
+    bool m_MontageMode;     // handed to the body draw, which does not read it
+    bool m_UseColour;       // draw in m_Colour (WIN_PROP_COLOUR)
+    bool m_Glow;            // draw the glow pass (BUTTON_PROP_GLOW)
 public:
     ButtonMontageTile* MontageTile;  // looked up by the mesh path in Init / Create
 protected:
@@ -136,9 +136,9 @@ public:
     // not null) into m_ToggleMesh.
     void Init(char const* newMeshPath, char const* newMesh2, char const* newSoundName,
               char const* keyCommandName, Vector const* newOffset, char const* hardpoint,
-              Vector const* newHalfExtents, unsigned char noMeshRender,
-              unsigned char actionButton, unsigned char noColorChange,
-              unsigned char newNoZEnable, int newToolTipIDs, int newToolTip2IDs);
+              Vector const* newHalfExtents, bool noMeshRender,
+              bool actionButton, bool noColorChange,
+              bool newNoZEnable, int newToolTipIDs, int newToolTip2IDs);
 
     CClientMeshHolder const& GetToggleMesh() const { return m_ToggleMesh; }
     CClientMeshHolder& GetToggleMesh() { return m_ToggleMesh; }

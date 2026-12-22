@@ -692,7 +692,7 @@ void CCharacterObject::Update(double deltaSeconds)
     info.HalfExtents[0] = 0.0f;
     info.HalfExtents[1] = 0.0f;
     info.HalfExtents[2] = 0.0f;
-    info.Live = 1;
+    info.Live = true;
     NNToolTipFeedHover(&info);
 }
 

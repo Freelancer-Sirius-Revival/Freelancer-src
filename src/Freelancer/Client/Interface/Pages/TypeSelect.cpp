@@ -140,7 +140,7 @@ void CTypeSelect::PlaceColumnButton(unsigned index)
 CTextMsgButton::CTextMsgButton()
     : m_Command(0)
 {
-    m_Enabled = 1;
+    m_Enabled = true;
 }
 
 // Retail: 0x0059cda0
@@ -151,7 +151,7 @@ CTextMsgButton::~CTextMsgButton()
 // Retail: 0x005664e0
 void CTextMsgButton::MouseEnter(Vector const* /*Ray*/)
 {
-    if (m_Enabled != 0)
+    if (m_Enabled)
         PlayUIRolloverSound();
 }
 
@@ -161,7 +161,7 @@ bool CTextMsgButton::MouseEvent(Win3DMouseEvent const* event)
 {
     if (event->Action != WIN3D_MOUSE_PRESS)
         return false;
-    if (m_Enabled == 0)
+    if (!m_Enabled)
         return false;
     if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
@@ -175,7 +175,7 @@ void CTextMsgButton::Init(CWin3D* newParent, wchar_t const* caption, float boxWi
                          float boxHeight, int newCommand)
 {
     m_Command = newCommand;
-    m_Enabled = 1;
+    m_Enabled = true;
     Create(newParent, nullptr); // result not checked
     m_Width = boxWidth;
     m_Height = boxHeight;
@@ -218,10 +218,10 @@ CTypeSelect::~CTypeSelect()
 }
 
 // Only the presence of the multiplayer client matters.
-unsigned char CTypeSelect::ProbeMultiplayerAvailable()
+bool CTypeSelect::ProbeMultiplayerAvailable()
 {
     // CDPClient::GetClient on g_LoginMgr's CDPClient base.
-    return g_LoginMgr.GetClient() != nullptr ? 1 : 0;
+    return g_LoginMgr.GetClient() != nullptr;
 }
 
 // Register the column and start polling for multiplayer availability once per second.
