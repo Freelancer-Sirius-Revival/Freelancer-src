@@ -31,6 +31,15 @@ private:
     // The original has a dword here that nothing reads or writes.
     // The original has a started flag here that Startup sets and Shutdown clears; nothing reads it.
 
+    // Sends a PacketType filled by its Set function.
+    template<typename PacketType, typename... ArgType>
+    void SendPacket(unsigned int clientID, const ArgType&... args)
+    {
+        PacketType* packet = new PacketType;
+        packet->Set(args...);
+        PushToClient(clientID, packet);
+    }
+
 public:
     CDPClientProxy* FindProxy(unsigned int clientID) const;
 

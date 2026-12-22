@@ -17,6 +17,18 @@ unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text)
     return size;
 }
 
+bool RPCFlattenFmtStr(const FmtStr& text, unsigned int& size, unsigned char*& data)
+{
+    size = RPCGetFlattenedFmtStrSize(text);
+    data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
+    if (data == nullptr)
+    {
+        return false;
+    }
+    text.Flatten(data, size);
+    return true;
+}
+
 bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size)
 {
     return data == nullptr || FmtStrFlatSize(data, size) != 0;

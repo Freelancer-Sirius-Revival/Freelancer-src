@@ -92,8 +92,8 @@ struct RPCServerCreateObjectFields
 // SendServerCreateShip). Called by RemoteClient only.
 void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     RPCServerCreateObjectFields* fields);
-// The receivers' copy of the block into the static create info of the CREATESHIP and
-// CREATESOLAR cases. Called by RemoteServer only.
+// The receivers' copy of the block into the create info of the CREATESHIP and CREATESOLAR
+// cases. Called by RemoteServer only.
 void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     CEqObjCreateInfo* info);
 // Fills the hardpoint dictionary the create-object codec uses (names -> codes 1..42). The

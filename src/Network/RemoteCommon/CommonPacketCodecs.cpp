@@ -260,24 +260,6 @@ void CCommonBufferPacketBase::CopyData(const void* data, unsigned int size)
     OwnsData = true;
 }
 
-// Always copy the bytes. Allocate only when the caller has supplied no destination.
-void CCommonBufferPacketBase::CopyDataIfNull(const void* data, unsigned int size)
-{
-    if (Data == nullptr)
-    {
-        Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
-        OwnsData = true;
-    }
-    // With the address space exhausted the packet keeps no data.
-    if (Data == nullptr)
-    {
-        DataSize = 0;
-        return;
-    }
-    std::memcpy(Data, data, size);
-    DataSize = size;
-}
-
 // Retail: 0x06bfd2d0
 unsigned int CCommonBufferPacketBase::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)

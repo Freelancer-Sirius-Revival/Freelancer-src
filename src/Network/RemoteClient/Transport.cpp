@@ -494,15 +494,9 @@ void CRemoteClientProxy::OnConnect(long result)
         }
     }
     g_Client.CountClient();
-    CConnectResponsePacket* packet = nullptr;
-    // The factory is null when its first allocation failed (address space exhausted); then
-    // no response is sent.
-    CPacketFactory* const factory = g_Client.GetPacketFactory();
-    if (factory != nullptr && factory->AllocateAs(FLPACKET_SERVER_CONNECTRESPONSE, &packet) == 0)
-    {
-        packet->Value = m_ClientID;
-        g_Client.PushToClient(m_ClientID, packet);
-    }
+    CConnectResponsePacket* packet = new CConnectResponsePacket;
+    packet->Value = m_ClientID;
+    g_Client.PushToClient(m_ClientID, packet);
     RemoteClientGetServer()->OnConnect(m_ClientID);
 }
 

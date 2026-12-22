@@ -28,9 +28,8 @@ public:
     // BorrowData leaves ownership unchanged. AdoptData transfers it to the packet.
     void BorrowData(unsigned char* data, unsigned int size);
     void AdoptData(unsigned char* data, unsigned int size);
-    // Both copy the bytes. CopyDataIfNull reuses an existing buffer without resizing it.
+    // Copies the bytes into a new buffer the packet owns.
     void CopyData(const void* data, unsigned int size);
-    void CopyDataIfNull(const void* data, unsigned int size);
 
     unsigned char* Data;
     unsigned int DataSize; // The constructor leaves this unset.
@@ -139,7 +138,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // The sender's fields from the call's argument.
-    void SetInfo(const FireWeaponInfo& info)
+    void Set(const FireWeaponInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_TargetPos = info.TargetPos;
@@ -168,7 +167,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // The sender's fields from the call's argument.
-    void SetInfo(const TractorObjectsInfo& info)
+    void Set(const TractorObjectsInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_TractorEquipID = info.TractorEquipID;
@@ -197,7 +196,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // The sender's fields from the call's argument.
-    void SetInfo(const GoTradelaneInfo& info)
+    void Set(const GoTradelaneInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_TradelaneRing1 = info.TradelaneRing1;
@@ -229,7 +228,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // The sender's fields from the call's argument.
-    void SetInfo(const JettisonCargoInfo& info)
+    void Set(const JettisonCargoInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_ItemID = info.ItemID;
@@ -274,7 +273,7 @@ public:
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
-    void SetInfo(const ActivateEquipInfo& info)
+    void Set(const ActivateEquipInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_EquipID = info.EquipID;
@@ -319,7 +318,7 @@ public:
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
-    void SetInfo(const ActivateCruiseInfo& info)
+    void Set(const ActivateCruiseInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_Active = info.Activate;
@@ -364,7 +363,7 @@ public:
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
-    void SetInfo(const ActivateThrustersInfo& info)
+    void Set(const ActivateThrustersInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_Active = info.Activate;
@@ -408,7 +407,7 @@ public:
         return stream.Finish(outLength, false);
     }
     // The sender's fields from the call's argument.
-    void SetInfo(const SetTargetInfo& info)
+    void Set(const SetTargetInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_TargetID = info.TargetObjectID;

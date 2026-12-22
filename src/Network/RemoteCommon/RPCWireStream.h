@@ -218,6 +218,9 @@ unsigned int RPCWireDecodeHardpoint(CDAPacket& packet, RPCWireStream& stream,
 unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
     unsigned int& blockSize, unsigned char*& data);
 unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text);
+// Puts the flattened text into a new block that the packet owns. False when the block cannot be
+// allocated (memory exhausted); data is then null.
+bool RPCFlattenFmtStr(const FmtStr& text, unsigned int& size, unsigned char*& data);
 // True when FmtStr::Unflatten reads only inside size bytes at data (FmtStrFlatSize); a null
 // data is true (Unflatten reads nothing then).
 bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size);
@@ -255,6 +258,11 @@ public:
     {
         if (zeroInitialValue) Value = T();
     }
+    // The sender's value.
+    void Set(T value)
+    {
+        Value = value;
+    }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
@@ -284,6 +292,12 @@ public:
     {
         if (zeroFields) { First = 0; Second = 0; }
     }
+    // The sender's values.
+    void Set(unsigned int first, unsigned int second)
+    {
+        First = first;
+        Second = second;
+    }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
@@ -309,6 +323,13 @@ public:
     {
         if (zeroFields) { First = 0; Second = 0; Third = 0; }
     }
+    // The sender's values.
+    void Set(unsigned int first, unsigned int second, unsigned int third)
+    {
+        First = first;
+        Second = second;
+        Third = third;
+    }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
@@ -332,6 +353,14 @@ class CDwordQuadPacket : public CDAPacket
 {
 public:
     CDwordQuadPacket() : CDAPacket(id) {}
+    // The sender's values.
+    void Set(unsigned int first, unsigned int second, unsigned int third, unsigned int fourth)
+    {
+        First = first;
+        Second = second;
+        Third = third;
+        Fourth = fourth;
+    }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
