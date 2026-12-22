@@ -189,6 +189,8 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
     ON_WM_CREATE()
     ON_WM_TIMER()
     ON_WM_CLOSE()
+    ON_WM_QUERYENDSESSION()
+    ON_WM_ENDSESSION()
     ON_WM_GETMINMAXINFO()
     ON_UPDATE_COMMAND_UI(INDICATOR_UPTIME, &CMainFrame::OnUpdateUptime)
     // Reached only with server_traffic_panes on.
@@ -520,4 +522,28 @@ void CMainFrame::OnClose()
     g_App->BeginShutdown();
     m_Closing = false;
     CFrameWnd::OnClose();
+}
+
+// Windows shows the reason when the server needs more than a few seconds. While the server is
+// closing already, the session waits until the process has ended.
+BOOL CMainFrame::OnQueryEndSession()
+{
+    ::ShutdownBlockReasonCreate(m_hWnd, L"The server is saving the characters.");
+    return !m_Closing;
+}
+
+// Windows ends the process after this message, so the server stops here as on a normal close. MFC
+// would delete the document while the server thread still uses it. During the start-up there is
+// nothing to save.
+void CMainFrame::OnEndSession(BOOL ending)
+{
+    if (!ending)
+    {
+        ::ShutdownBlockReasonDestroy(m_hWnd);
+        return;
+    }
+    if (!g_App->IsStartupPending())
+    {
+        OnClose();
+    }
 }

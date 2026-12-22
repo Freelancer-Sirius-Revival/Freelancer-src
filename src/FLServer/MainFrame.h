@@ -35,6 +35,9 @@ protected:
     afx_msg void OnUpdateUptime(CCmdUI* cmdUI);
     afx_msg void OnTimer(UINT_PTR idEvent);
     afx_msg void OnClose();
+    // The end of the Windows session: shutdown, restart or sign-out.
+    afx_msg BOOL OnQueryEndSession();
+    afx_msg void OnEndSession(BOOL ending);
     afx_msg void OnGetMinMaxInfo(MINMAXINFO* info);
 
     DECLARE_MESSAGE_MAP()
