@@ -62,12 +62,14 @@ struct BaseNpcKnow
 // "rumor" or "rumor_type2 = from stage, to stage, level, ids..." of a [GF_NPC].
 struct BaseNpcRumor
 {
+    static constexpr int MAX_IDS = 8;
+
     int FromStage;              // a StoryChapter value
     int ToStage;                // a StoryChapter value
     int RepLevel;               // index into g_BaseNpcRepThresholds
-    int IDs[8];                 // 0 after the last one
+    int IDs[MAX_IDS];           // 0 after the last one, when there are fewer than MAX_IDS
 
-    // Always true.
+    // False when the first stage name or the reputation level does not exist.
     bool Parse(INIReader* reader);
     // The chance of the rumor against others; 0 when the player's story stage or feeling does
     // not fit or the player has heard it. A rumor bound to a part of the story weighs most.

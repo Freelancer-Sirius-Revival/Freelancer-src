@@ -520,8 +520,8 @@ namespace
             // Up to eight ids, ended by a 0.
             BaseNpcRumor const* rumor = character->Offer.Rumor;
             behavior->DescFmtStr.BeginMadLib((unsigned int)rumor->IDs[0]);
-            for (int const* id = &rumor->IDs[1]; *id != 0; ++id)
-                behavior->DescFmtStr.AppendString((unsigned int)(*id));
+            for (int index = 1; index < BaseNpcRumor::MAX_IDS && rumor->IDs[index] != 0; ++index)
+                behavior->DescFmtStr.AppendString((unsigned int)rumor->IDs[index]);
             behavior->DialogType = DIALOG_RUMOR;
             return;
         }

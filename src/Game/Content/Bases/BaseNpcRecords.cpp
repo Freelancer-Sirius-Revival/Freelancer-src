@@ -12,7 +12,6 @@
 #include "Server/Pub.h"
 #include "Common/DecompExtended.h"
 
-#include <cstdint>
 #include <cstring>
 
 float g_BaseNpcRepThresholds[BASE_NPC_REP_LEVEL_COUNT] = { 0.0f, 0.2f, 0.4f, 0.6f };
@@ -99,24 +98,21 @@ bool BaseNpcKnow::Parse(INIReader* reader)
 // Retail: 0x06ed4010
 bool BaseNpcRumor::Parse(INIReader* reader)
 {
-    // An unknown first stage name leaves a number that is no stage. An unknown second name
-    // repeats the first stage.
-    int stage = (int)reinterpret_cast<intptr_t>(reader);
-    stage = FindContentStageValue(reader->GetValueString(0), stage);
-    FromStage = stage;
-    stage = FindContentStageValue(reader->GetValueString(1), stage);
-    ToStage = stage;
+    // An unknown second stage name repeats the first stage.
+    constexpr int UNKNOWN_STAGE = -1;
+    FromStage = FindContentStageValue(reader->GetValueString(0), UNKNOWN_STAGE);
+    ToStage = FindContentStageValue(reader->GetValueString(1), FromStage);
     RepLevel = reader->GetValueInt(2);
 
     // Ids after the eighth are ignored.
     constexpr unsigned int FIRST_ID_VALUE = 3;
     unsigned int index = FIRST_ID_VALUE;
-    while (index < FIRST_ID_VALUE + sizeof(IDs) / sizeof(IDs[0]) && !reader->IsValueEmpty(index))
+    while (index < FIRST_ID_VALUE + MAX_IDS && !reader->IsValueEmpty(index))
     {
         IDs[index - FIRST_ID_VALUE] = reader->GetValueInt(index);
         ++index;
     }
-    return true;
+    return FromStage != UNKNOWN_STAGE && (unsigned int)RepLevel < BASE_NPC_REP_LEVEL_COUNT;
 }
 
 // Retail: 0x06ed4100

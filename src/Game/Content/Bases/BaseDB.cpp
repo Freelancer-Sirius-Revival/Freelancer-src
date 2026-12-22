@@ -69,7 +69,17 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
             BaseNpcRumor rumor;
             memset(&rumor, 0, sizeof(rumor));
             if (rumor.Parse(reader))
+            {
                 npc->Rumors.push_back(rumor);
+            }
+            else
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s line %d: %s names a story stage or a reputation "
+                        "level that does not exist; the line is left out\n",
+                        __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
+                        reader->GetNamePtr());
+            }
         }
         else if (reader->IsValue("room"))
         {
