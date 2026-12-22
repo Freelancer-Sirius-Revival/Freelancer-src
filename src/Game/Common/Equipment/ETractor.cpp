@@ -98,10 +98,10 @@ bool CETractor::Update(float dt, unsigned flags)
     if (IsFunctioning())
     {
         int activeCount = 0;
-        for (std::vector<TractorArm>::iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
+        for (TractorArm& arm : m_Arms)
         {
-            it->Update(dt);
-            if (it->GetMode() != TractorArm::MODE_OFF)
+            arm.Update(dt);
+            if (arm.GetMode() != TractorArm::MODE_OFF)
                 ++activeCount;
         }
         if (activeCount == 0)
@@ -120,8 +120,8 @@ float CETractor::GetRange() const
 int CETractor::CountActiveArms() const
 {
     int count = 0;
-    for (std::vector<TractorArm>::const_iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
-        if (it->GetMode() != TractorArm::MODE_OFF)
+    for (TractorArm const& arm : m_Arms)
+        if (arm.GetMode() != TractorArm::MODE_OFF)
             ++count;
     return count;
 }
@@ -140,11 +140,11 @@ TractorFailureCode CETractor::AddTarget(CLoot* target)
     }
 
     TractorArm* slot = nullptr;
-    for (std::vector<TractorArm>::iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
+    for (TractorArm& arm : m_Arms)
     {
-        if (it->GetMode() == TractorArm::MODE_OFF)
+        if (arm.GetMode() == TractorArm::MODE_OFF)
         {
-            slot = &*it;
+            slot = &arm;
             break;
         }
     }
@@ -168,18 +168,18 @@ TractorFailureCode CETractor::AddTarget(CLoot* target)
 void CETractor::RemoveTarget(unsigned targetID)
 {
     int remainingActive = 0;
-    for (std::vector<TractorArm>::iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
+    for (TractorArm& arm : m_Arms)
     {
-        if (it->GetMode() == TractorArm::MODE_OFF)
+        if (arm.GetMode() == TractorArm::MODE_OFF)
             continue;
-        CLoot* target = it->GetTarget();
+        CLoot* target = arm.GetTarget();
         if (target == nullptr || target->GetID() != targetID)
         {
             ++remainingActive;
         }
         else
         {
-            it->TurnOff();
+            arm.TurnOff();
         }
     }
     if (remainingActive == 0)
@@ -262,11 +262,11 @@ bool CETractor::CanSeeTarget(CLoot const* target) const
 // Retail: 0x0629e7a0
 TractorArm const* CETractor::GetTractorArm(unsigned targetID) const
 {
-    for (std::vector<TractorArm>::const_iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
+    for (TractorArm const& arm : m_Arms)
     {
-        CLoot* target = it->GetTarget();
+        CLoot* target = arm.GetTarget();
         if (target != nullptr && target->GetID() == targetID)
-            return &*it;
+            return &arm;
     }
     return nullptr;
 }

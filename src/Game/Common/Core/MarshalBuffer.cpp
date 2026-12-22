@@ -471,9 +471,8 @@ FmtStr MarshalBuffer::GetFmtStr()
 void MarshalBuffer::PutEquipDescList(const EquipDescList& list)
 {
     PutInt((int)list.Count());
-    for (std::list<EquipDesc>::const_iterator it = list.begin(); it != list.end(); ++it)
+    for (EquipDesc const& item : list)
     {
-        EquipDesc const& item = *it;
         PutU32(item.ArchID);
         PutString(item.Hardpoint.Value);
         PutInt(item.Count);

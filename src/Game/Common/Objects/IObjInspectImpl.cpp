@@ -1140,10 +1140,9 @@ bool IObjInspectImpl::HasDockHardpoints() const
     std::vector<Archetype::CEqObjArchetype::DockingSphere> const& spheres =
         static_cast<Archetype::CEqObjArchetype const*>(m_Object->GetArchetype())->DockingSpheres;
 
-    for (std::vector<Archetype::CEqObjArchetype::DockingSphere>::const_iterator it = spheres.begin();
-         it != spheres.end(); ++it)
+    for (Archetype::CEqObjArchetype::DockingSphere const& sphere : spheres)
     {
-        unsigned const type = it->Type;
+        unsigned const type = sphere.Type;
         if (type == TERM_BERTH || type == TERM_RING || type == TERM_JUMP)
             return true;
     }

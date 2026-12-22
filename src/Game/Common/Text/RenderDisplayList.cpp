@@ -106,18 +106,18 @@ namespace
     VisualSize MeasureLine(std::list<LayoutLineEntry> const& line)
     {
         VisualSize total = { 0, 0, 0, 0 };
-        for (std::list<LayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
+        for (LayoutLineEntry const& entry : line)
         {
-            const int descent = it->Size.Height - it->Size.Ascent;
+            const int descent = entry.Size.Height - entry.Size.Ascent;
             if (descent > total.Descent)
             {
                 total.Descent = descent;
             }
-            if (it->Size.Ascent > total.Ascent)
+            if (entry.Size.Ascent > total.Ascent)
             {
-                total.Ascent = it->Size.Ascent;
+                total.Ascent = entry.Size.Ascent;
             }
-            total.Width += it->Size.Width;
+            total.Width += entry.Size.Width;
         }
         total.Height = total.Descent + total.Ascent;
         return total;
@@ -129,23 +129,23 @@ namespace
                     int baseline)
     {
         RdlListNode* const outSentinel = outRdl.GetNodeList();
-        for (std::list<LayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
+        for (LayoutLineEntry const& entry : line)
         {
-            if (!it->ParagraphEnd)
+            if (!entry.ParagraphEnd)
             {
-                if (it->Size.Width > 0)
+                if (entry.Size.Width > 0)
                 {
                     CPositionNode pos;
-                    pos.SetPos((float)hCursor, (float)(baseline - it->Size.Ascent));
+                    pos.SetPos((float)hCursor, (float)(baseline - entry.Size.Ascent));
                     CRDLNode* const posClone = pos.Clone();
                     InsertRdlCloneBefore(outRdl, outSentinel, posClone);
                     delete posClone;
                 }
-                CRDLNode* const contentClone = it->Content->Clone();
+                CRDLNode* const contentClone = entry.Content->Clone();
                 InsertRdlCloneBefore(outRdl, outSentinel, contentClone);
                 delete contentClone;
             }
-            hCursor += it->Size.Width;
+            hCursor += entry.Size.Width;
         }
     }
 
@@ -370,9 +370,9 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         }
     }
 
-    for (std::list<CRDLNode*>::iterator it = fragments.begin(); it != fragments.end(); ++it)
+    for (CRDLNode* fragment : fragments)
     {
-        delete *it;
+        delete fragment;
     }
 
     ctx.PopState();

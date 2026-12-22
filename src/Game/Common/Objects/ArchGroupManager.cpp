@@ -396,13 +396,12 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     }
 
     // Grow to cover every child sphere.
-    std::vector<Geometry::Sphere>::const_iterator it = childSpheres.begin();
-    for (; it != childSpheres.end(); ++it)
+    for (Geometry::Sphere const& sphere : childSpheres)
     {
-        double const dx = (double)it->center.x - outCenter.x;
-        double const dy = (double)it->center.y - outCenter.y;
-        double const dz = (double)it->center.z - outCenter.z;
-        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + it->radius;
+        double const dx = (double)sphere.center.x - outCenter.x;
+        double const dy = (double)sphere.center.y - outCenter.y;
+        double const dz = (double)sphere.center.z - outCenter.z;
+        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + sphere.radius;
         if (reach > outRadius)
             outRadius = (float)reach;
     }
@@ -629,9 +628,8 @@ bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
 int ArchGroupManager::Clear()
 {
     int const oldCount = Size();
-    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin(); it != m_Groups.end(); ++it)
+    for (auto const& [groupID, group] : m_Groups)
     {
-        ArchGroup* const group = it->second;
         delete group;
     }
     m_Groups.clear();
@@ -677,10 +675,10 @@ bool ArchGroupManager::DestroyDeadGroups()
 {
     for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin(); it != m_Groups.end(); ++it)
     {
-        if (it->second->m_State != ArchGroup::STATE_KILLED)
+        ArchGroup* const group = it->second;
+        if (group->m_State != ArchGroup::STATE_KILLED)
             continue;
         m_Owner->FlushAnimations();
-        ArchGroup* const group = it->second;
         DestroyLowerGroups(*group);
         group->Destroy();
     }
@@ -691,28 +689,28 @@ bool ArchGroupManager::DestroyDeadGroups()
 // Retail: 0x062a1960
 bool ArchGroupManager::DestroyGroups(DamageList const& list)
 {
-    for (std::list<DamageEntry>::const_iterator entryIt = list.Entries.begin(); entryIt != list.Entries.end(); ++entryIt)
+    for (DamageEntry const& entry : list.Entries)
     {
-        if (!SubObjectID::IsArchGroupID(entryIt->SubObjID))
+        if (!SubObjectID::IsArchGroupID(entry.SubObjID))
             continue;
-        if (entryIt->Fate == DamageEntry::SubObjFate::NONE)
+        if (entry.Fate == DamageEntry::SubObjFate::NONE)
             continue;
-        std::map<unsigned short, ArchGroup*>::iterator found = m_Groups.find(entryIt->SubObjID);
+        std::map<unsigned short, ArchGroup*>::iterator found = m_Groups.find(entry.SubObjID);
         if (found == m_Groups.end())
             continue;
         ArchGroup* const group = found->second;
         if (group == nullptr || group->m_State == ArchGroup::STATE_KILLED || group->m_State == ArchGroup::STATE_DESTROYED)
             continue;
-        group->Kill(entryIt->Fate);
+        group->Kill(entry.Fate);
     }
 
     // The same sweep as DestroyDeadGroups.
     for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin(); it != m_Groups.end(); ++it)
     {
-        if (it->second->m_State != ArchGroup::STATE_KILLED)
+        ArchGroup* const group = it->second;
+        if (group->m_State != ArchGroup::STATE_KILLED)
             continue;
         m_Owner->FlushAnimations();
-        ArchGroup* const group = it->second;
         DestroyLowerGroups(*group);
         group->Destroy();
     }

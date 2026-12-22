@@ -432,8 +432,8 @@ void CStateMachineGroup::Process(const CSMEventData* event)
     if (event->GetEventType() == SMET_MESSAGE)
         return;
 
-    for (MachineList::iterator it = m_Machines.begin(); it != m_Machines.end(); ++it)
-        (*it)->Process(event);
+    for (CStateMachineMessageHandler* machine : m_Machines)
+        machine->Process(event);
 
     RemoveDyingMachines();
 }

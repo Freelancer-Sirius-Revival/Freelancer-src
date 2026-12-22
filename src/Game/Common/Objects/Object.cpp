@@ -343,9 +343,8 @@ CObject* __cdecl CObject::Find(long engineInstanceID, Class objectClass)
     std::list<CObject*>* const list = ListForClass(objectClass);
     if (list == nullptr)
         return nullptr;
-    for (std::list<CObject*>::iterator it = list->begin(); it != list->end(); ++it)
+    for (CObject* obj : *list)
     {
-        CObject* const obj = *it;
         if (obj->m_EngineInstanceID == engineInstanceID)
         {
             obj->AddRef();
@@ -365,9 +364,8 @@ CObject* __cdecl CObject::Find(unsigned const& id, Class objectClass)
     std::list<CObject*>* list = ListForClass(objectClass);
     if (list == nullptr)
         return nullptr;
-    for (std::list<CObject*>::iterator it = list->begin(); it != list->end(); ++it)
+    for (CObject* obj : *list)
     {
-        CObject* const obj = *it;
         if (!ClassHasSimpleID(obj->ObjectClass))
             continue;
         CSimple* const simple = static_cast<CSimple*>(obj);
@@ -497,9 +495,8 @@ void CObject::GetIntruderSetR(CheapSet<CObject*, std::less<CObject*>>& out)
     CheapSet<CObject*, std::less<CObject*>> hierarchy;
     hierarchy.Insert(this);
     CollectHierarchyObjects(this, m_EngineInstanceID, hierarchy);
-    for (std::vector<CObject*>::iterator it = hierarchy.Items.begin(); it != hierarchy.Items.end(); ++it)
+    for (CObject* obj : hierarchy.Items)
     {
-        CObject* const obj = *it;
         if (PhySys::GetCollisionState(obj))
             obj->CollisionStateMgr->GetIntrudingCobjs(true, out);
     }
@@ -578,10 +575,10 @@ long CObject::PartToInst(unsigned partID) const
     // Without a SurfaceManager, the object's own instance.
     if (SurfaceManager == nullptr)
         return m_EngineInstanceID;
-    for (std::vector<PartMapEntry>::const_iterator it = PartMap.begin(); it != PartMap.end(); ++it)
+    for (PartMapEntry const& part : PartMap)
     {
-        if (it->PartID == partID)
-            return it->EngineInstanceID;
+        if (part.PartID == partID)
+            return part.EngineInstanceID;
     }
     return INVALID_INSTANCE_INDEX;
 }
@@ -619,10 +616,10 @@ void CObject::AddImpulse(Vector const& impulse, Vector const& point)
 unsigned CObject::InstToPart(long engineInst) const
 {
     // No SurfaceManager test, unlike PartToInst.
-    for (std::vector<PartMapEntry>::const_iterator it = PartMap.begin(); it != PartMap.end(); ++it)
+    for (PartMapEntry const& part : PartMap)
     {
-        if (it->EngineInstanceID == engineInst)
-            return it->PartID;
+        if (part.EngineInstanceID == engineInst)
+            return part.PartID;
     }
     return 0;
 }
@@ -630,10 +627,10 @@ unsigned CObject::InstToPart(long engineInst) const
 // Retail: 0x0627d250
 bool CObject::IsShieldPart(unsigned partID) const
 {
-    for (std::vector<PartMapEntry>::const_iterator it = PartMap.begin(); it != PartMap.end(); ++it)
+    for (PartMapEntry const& part : PartMap)
     {
-        if (it->PartID == partID)
-            return it->ShieldPart != 0;
+        if (part.PartID == partID)
+            return part.ShieldPart != 0;
     }
     return false;
 }
@@ -641,11 +638,11 @@ bool CObject::IsShieldPart(unsigned partID) const
 // Retail: 0x062ad4c0
 bool CObject::FlagPartAsShield(unsigned partID)
 {
-    for (std::vector<PartMapEntry>::iterator it = PartMap.begin(); it != PartMap.end(); ++it)
+    for (PartMapEntry& part : PartMap)
     {
-        if (it->PartID == partID)
+        if (part.PartID == partID)
         {
-            it->ShieldPart = 1;
+            part.ShieldPart = 1;
             return true;
         }
     }
@@ -703,9 +700,8 @@ void CObject::EnableCollisionsR(bool enable)
     CheapSet<CObject*, std::less<CObject*>> hierarchy;
     hierarchy.Insert(this);
     CollectHierarchyObjects(this, m_EngineInstanceID, hierarchy);
-    for (std::vector<CObject*>::iterator it = hierarchy.Items.begin(); it != hierarchy.Items.end(); ++it)
+    for (CObject* obj : hierarchy.Items)
     {
-        CObject* const obj = *it;
         if (obj->BodyPtr != nullptr)
             PhySys::SetCollisionState(obj, enable);
     }

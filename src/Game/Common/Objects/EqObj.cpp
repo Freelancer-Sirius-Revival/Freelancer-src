@@ -225,9 +225,8 @@ bool CEqObj::SyncCargo(EquipDescList const& list)
 
     // Second pass: a new CECargo for every non-equipped entry without an equip, as
     // AddCargoItem builds one.
-    for (std::list<EquipDesc>::const_iterator it = list.begin(); it != list.end(); ++it)
+    for (EquipDesc const& desc : list)
     {
-        EquipDesc const& desc = *it;
         if (desc.Equipped)
             continue;
         if (m_EquipManager.FindByID(desc.ID) != nullptr)
@@ -312,14 +311,12 @@ void CEqObj::LinkShields()
 {
     Archetype::CEqObjArchetype const* const eq = Eqobjarch();
     std::vector<Archetype::ShieldLink> const& links = eq->ShieldLinks;
-    for (std::vector<Archetype::ShieldLink>::const_iterator linkIt = links.begin(); linkIt != links.end(); ++linkIt)
+    for (Archetype::ShieldLink const& link : links)
     {
-        Archetype::ShieldLink const& link = *linkIt;
         CEShield* shield = nullptr;
-        for (std::vector<CacheString>::const_iterator hpIt = link.GeneratorHps.begin();
-             hpIt != link.GeneratorHps.end(); ++hpIt)
+        for (CacheString const& generatorHp : link.GeneratorHps)
         {
-            CEShieldGenerator* const gen = CEShieldGenerator::Cast(m_EquipManager.FindByHardpoint(*hpIt));
+            CEShieldGenerator* const gen = CEShieldGenerator::Cast(m_EquipManager.FindByHardpoint(generatorHp));
             if (gen == nullptr || gen->GetLinkedShield() != nullptr)
                 continue;
             if (shield == nullptr)
@@ -349,9 +346,9 @@ void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
 {
     // Only an exact 0.0 health kills the group.
     Archetype::CEqObjArchetype* const eq = Eqobjarch();
-    for (std::list<CollisionGroupDesc>::const_iterator it = descs.begin(); it != descs.end(); ++it)
+    for (CollisionGroupDesc const& desc : descs)
     {
-        Archetype::CollisionGroup const* const groupArch = eq->GetGroupByID(it->ID);
+        Archetype::CollisionGroup const* const groupArch = eq->GetGroupByID(desc.ID);
         // A description from another set of data (a server whose ship has other collision
         // groups) names a group the archetype does not have; it is left out.
         if (groupArch == nullptr)
@@ -360,12 +357,12 @@ void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
                   "%s(%d) : *** ERROR: Object %s: archetype %s has no collision group %u; "
                   "the group is left out\n",
                   __FILE__, __LINE__, FormatLogID(GetID(), true), eq->Nickname.GetLogString(),
-                  (unsigned int)it->ID);
+                  (unsigned int)desc.ID);
             continue;
         }
         ArchGroup* const group = new ArchGroup(*groupArch, this);
-        group->SetRelativeHealth(it->Health);
-        if (it->Health == 0.0f)
+        group->SetRelativeHealth(desc.Health);
+        if (desc.Health == 0.0f)
             group->Kill(DamageEntry::SubObjFate::DISAPPEAR);
         m_ArchGroups.AddNewArchGroup(group);
     }
@@ -422,10 +419,8 @@ void CEqObj::InitDockingPoints(unsigned int baseID)
 
     // A non-empty animation name is started with PlayScript; an empty one gives channel
     // NO_ANIM_SCRIPT.
-    for (std::vector<Archetype::CEqObjArchetype::DockingSphere>::const_iterator it = arch->DockingSpheres.begin();
-         it != arch->DockingSpheres.end(); ++it)
+    for (Archetype::CEqObjArchetype::DockingSphere const& sphere : arch->DockingSpheres)
     {
-        Archetype::CEqObjArchetype::DockingSphere const& sphere = *it;
         int animChannel = NO_ANIM_SCRIPT;
         if (sphere.AnimName.c_str()[0] != '\0')
         {
@@ -1010,12 +1005,12 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
             outRadius = (float)reach;
     }
 
-    for (std::vector<Geometry::Sphere>::const_iterator it = children.begin(); it != children.end(); ++it)
+    for (Geometry::Sphere const& child : children)
     {
-        double const dx = (double)it->center.x - outCenter.x;
-        double const dy = (double)it->center.y - outCenter.y;
-        double const dz = (double)it->center.z - outCenter.z;
-        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + it->radius;
+        double const dx = (double)child.center.x - outCenter.x;
+        double const dy = (double)child.center.y - outCenter.y;
+        double const dz = (double)child.center.z - outCenter.z;
+        double const reach = std::sqrt((dz * dz + dy * dy) + dx * dx) + child.radius;
         if (reach > outRadius)
             outRadius = (float)reach;
     }
@@ -1254,12 +1249,12 @@ void CEqObj::FlushAnimations()
 {
     // DestroyScript here, where CShip::FlushAnimations uses StopPlayback. The vector keeps its
     // capacity.
-    for (std::vector<DockAnimInfo>::iterator it = m_DockingPoints.begin(); it != m_DockingPoints.end(); ++it)
+    for (DockAnimInfo& dockingPoint : m_DockingPoints)
     {
-        if (it->AnimChannel != NO_ANIM_SCRIPT)
+        if (dockingPoint.AnimChannel != NO_ANIM_SCRIPT)
         {
-            AnimDB::Rem(it->AnimChannel);
-            DALib::g_Anim->DestroyScript(it->AnimChannel);
+            AnimDB::Rem(dockingPoint.AnimChannel);
+            DALib::g_Anim->DestroyScript(dockingPoint.AnimChannel);
         }
     }
     m_DockingPoints.clear();

@@ -706,11 +706,10 @@ void EquipManager::Clear()
 void __cdecl EquipManager::Clear(std::list<CEquip*>& list)
 {
     // Null each slot and delete its equipment, then unlink every node.
-    std::list<CEquip*>::iterator it = list.begin();
-    for (; it != list.end(); ++it)
+    for (CEquip*& entry : list)
     {
-        CEquip* equip = *it;
-        *it = nullptr;
+        CEquip* equip = entry;
+        entry = nullptr;
         delete equip;
     }
     list.clear();

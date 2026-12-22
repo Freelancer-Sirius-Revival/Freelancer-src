@@ -342,9 +342,8 @@ GoodInfoList::~GoodInfoList()
 // Retail: 0x062704a0
 void GoodInfoList::Destroy()
 {
-    std::list<CGoodInfo*>::iterator it = m_Goods.begin();
-    for (; it != m_Goods.end(); ++it)
-        delete *it;
+    for (CGoodInfo* good : m_Goods)
+        delete good;
     m_Goods.clear();
     m_ByID.clear();
     m_ByArch.clear();
@@ -378,11 +377,10 @@ CGoodInfo const* GoodInfoList::FindByArchetype(unsigned archID) const
 CGoodInfo const* GoodInfoList::FindByShipArch(unsigned archID) const
 {
     // The first match in insertion order.
-    std::list<CGoodInfo*>::const_iterator it = m_Goods.begin();
-    for (; it != m_Goods.end(); ++it)
+    for (CGoodInfo* good : m_Goods)
     {
-        if ((*it)->ShipArchID == archID)
-            return *it;
+        if (good->ShipArchID == archID)
+            return good;
     }
     return nullptr;
 }

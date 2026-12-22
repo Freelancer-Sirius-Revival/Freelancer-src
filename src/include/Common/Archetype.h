@@ -586,11 +586,10 @@ namespace Archetype
             if (index >= Size())
                 return 0;
             unsigned count = 0;
-            typename std::map<unsigned, T*>::const_iterator it = m_Records.begin();
-            for (; it != m_Records.end(); ++it)
+            for (auto const& [id, record] : m_Records)
             {
                 if (count == index)
-                    return it->first;
+                    return id;
                 count += 1;
             }
             return 0;
@@ -601,19 +600,17 @@ namespace Archetype
         {
             if (fn == nullptr)
                 return;
-            typename std::map<unsigned, T*>::const_iterator it = m_Records.begin();
-            for (; it != m_Records.end(); ++it)
-                fn(it->second);
+            for (auto const& [id, record] : m_Records)
+                fn(record);
         }
 
         // The Enum* walk: in key order, enumerator->Enumerate on each record, stopping at the
         // first false. enumerator must not be null when the map is non-empty.
         void Enumerate(CArchEnumeratorArchetype* enumerator) const
         {
-            typename std::map<unsigned, T*>::const_iterator it = m_Records.begin();
-            for (; it != m_Records.end(); ++it)
+            for (auto const& [id, record] : m_Records)
             {
-                if (!enumerator->Enumerate(it->second))
+                if (!enumerator->Enumerate(record))
                     return;
             }
         }

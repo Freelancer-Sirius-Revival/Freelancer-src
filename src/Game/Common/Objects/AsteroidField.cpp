@@ -517,9 +517,8 @@ void AsteroidField::Update(float dt)
 {
     // CUBE_STATE_FAR only when StateTimer is strictly above CUBE_FAR_SECONDS; unordered is
     // CUBE_STATE_NEAR.
-    for (std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.begin(); it != m_Cubes.end(); ++it)
+    for (auto& [cubeID, cube] : m_Cubes)
     {
-        AsteroidCube& cube = it->second;
         if (cube.State == CUBE_STATE_UNKNOWN)
         {
             cube.StateTimer += dt;
@@ -651,9 +650,9 @@ AsteroidMarker* AsteroidField::GetChanges()
         return m_Changes;
 
     AsteroidMarker* tail = nullptr;
-    for (std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.begin(); it != m_Cubes.end(); ++it)
+    for (auto& [cubeID, cube] : m_Cubes)
     {
-        AsteroidMarker* cubeChanges = it->second.GetChanges();
+        AsteroidMarker* cubeChanges = cube.GetChanges();
         if (cubeChanges == nullptr)
             continue;
         if (m_Changes == nullptr)
@@ -836,11 +835,10 @@ Exclusion::CAsteroidExclusionZoneMgr* AsteroidField::GetExclusionMgr()
 Universe::IZone const* AsteroidField::GetLootableZone(Vector const& pos) const
 {
     // The first m_LootZones entry with nonzero immersion at pos.
-    for (std::list<Universe::IZone*>::const_iterator it = m_LootZones.begin();
-         it != m_LootZones.end(); ++it)
+    for (Universe::IZone* zone : m_LootZones)
     {
-        if ((*it)->GetImmersion(pos) != 0.0f)
-            return *it;
+        if (zone->GetImmersion(pos) != 0.0f)
+            return zone;
     }
 
     // GetLootableInfo returns the entry SetLootableInfo installed. A field with no zone has

@@ -531,10 +531,10 @@ namespace
         if (!object->Phantoms.empty())
         {
             Matrix const invRotation = PhySys_Transpose(object->GetOrientation());
-            for (std::list<void*>::const_iterator it = object->Phantoms.begin(); it != object->Phantoms.end(); ++it)
+            for (void* phantom : object->Phantoms)
             {
                 Vector phantomPosition;
-                PhySys_GetPhantomPosition(*it, &phantomPosition);
+                PhySys_GetPhantomPosition(phantom, &phantomPosition);
                 Vector offset;
                 offset.x = (float)((double)phantomPosition.x - object->GetPosition().x);
                 offset.y = (float)((double)phantomPosition.y - object->GetPosition().y);
@@ -547,7 +547,7 @@ namespace
                 target.x = newPosition.x;
                 target.y = newPosition.y;
                 target.z = newPosition.z;
-                PhySys_SetPhantomPosition(*it, &target);
+                PhySys_SetPhantomPosition(phantom, &target);
             }
         }
 

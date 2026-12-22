@@ -231,9 +231,9 @@ NewCharFaction const* NewChar::CDatabase::FindFaction(unsigned nicknameID) const
 bool NewChar::CDatabase::ForEachFaction(bool(__cdecl* callback)(unsigned, NewCharFaction const*, void*), void* context) const
 {
     // In ascending key order.
-    for (std::map<unsigned, NewCharFaction>::const_iterator it = m_Factions.begin(); it != m_Factions.end(); ++it)
+    for (auto const& [factionID, faction] : m_Factions)
     {
-        if (!callback(it->first, &it->second, context))
+        if (!callback(factionID, &faction, context))
             return false;
     }
     return true;

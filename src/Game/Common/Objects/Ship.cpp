@@ -715,9 +715,9 @@ unsigned CShip::GetGroupName() const
 int CShip::GetTargetedEnemyCount()
 {
     int count = 0;
-    for (std::vector<SimpleWatcher>::const_iterator it = m_Targeters.begin(); it != m_Targeters.end(); ++it)
+    for (SimpleWatcher const& watcher : m_Targeters)
     {
-        if (it->Get() != nullptr)
+        if (watcher.Get() != nullptr)
             ++count;
     }
     return count;
@@ -733,10 +733,9 @@ IObjRW* CShip::GetFollowLeader()
 int CShip::GetFormationFollowerCount()
 {
     int count = 0;
-    for (std::vector<ObjRWWatcher>::const_iterator it = m_FormationFollowers.begin();
-         it != m_FormationFollowers.end(); ++it)
+    for (ObjRWWatcher const& watcher : m_FormationFollowers)
     {
-        if (it->Get() != nullptr)
+        if (watcher.Get() != nullptr)
             ++count;
     }
     return count;
@@ -747,10 +746,9 @@ int CShip::GetFormationFollowerCount()
 int CShip::GetFormationFollowers(IObjRW** const outFollowers, unsigned int maxCount)
 {
     unsigned count = 0;
-    for (std::vector<ObjRWWatcher>::const_iterator it = m_FormationFollowers.begin();
-         it != m_FormationFollowers.end(); ++it)
+    for (ObjRWWatcher const& watcher : m_FormationFollowers)
     {
-        IObjRW* const follower = it->Get();
+        IObjRW* const follower = watcher.Get();
         if (follower != nullptr)
         {
             if (count < maxCount)
@@ -781,13 +779,12 @@ FormationRtype CShip::AddFormationFollower(IObjRW* follower)
     bool placed = false;
     if (follower != nullptr)
     {
-        for (std::vector<ObjRWWatcher>::iterator it = m_FormationFollowers.begin();
-             it != m_FormationFollowers.end(); ++it)
+        for (ObjRWWatcher& watcher : m_FormationFollowers)
         {
-            IObjRW* const existing = it->Get();
+            IObjRW* const existing = watcher.Get();
             if (existing == nullptr)
             {
-                it->Watch(follower);
+                watcher.Watch(follower);
                 placed = true;
                 break;
             }
@@ -817,13 +814,12 @@ FormationRtype CShip::AddFollowFollower(IObjRW* follower)
     if (follower->GetID() == GetID())
         return FORMATION_RTYPE_SELF;
 
-    for (std::vector<ObjRWWatcher>::iterator it = m_FollowFollowers.begin();
-         it != m_FollowFollowers.end(); ++it)
+    for (ObjRWWatcher& watcher : m_FollowFollowers)
     {
-        IObjRW* const existing = it->Get();
+        IObjRW* const existing = watcher.Get();
         if (existing == nullptr)
         {
-            it->Watch(follower);
+            watcher.Watch(follower);
             return FORMATION_RTYPE_OK;
         }
         if (existing->GetID() == follower->GetID())
@@ -1589,10 +1585,9 @@ bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) 
 // Retail: 0x062b4bf0
 bool CShip::CheckFormationFollowerStatus(float maxDistance)
 {
-    for (std::vector<ObjRWWatcher>::const_iterator it = m_FormationFollowers.begin();
-         it != m_FormationFollowers.end(); ++it)
+    for (ObjRWWatcher const& watcher : m_FormationFollowers)
     {
-        IObjRW* const follower = it->Get();
+        IObjRW* const follower = watcher.Get();
         if (follower == nullptr)
             continue;
 
@@ -1852,11 +1847,11 @@ void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
     if (isTarget)
     {
         // The first cleared slot takes the targeter. No duplicate check.
-        for (std::vector<SimpleWatcher>::iterator it = m_Targeters.begin(); it != m_Targeters.end(); ++it)
+        for (SimpleWatcher& watcher : m_Targeters)
         {
-            if (it->Get() == nullptr)
+            if (watcher.Get() == nullptr)
             {
-                it->Watch(targetShip);
+                watcher.Watch(targetShip);
                 return;
             }
         }
@@ -1866,11 +1861,11 @@ void CShip::NotifySetTarget(CShip* targetShip, bool isTarget)
     }
 
     // Every slot with the targeter's id is cleared.
-    for (std::vector<SimpleWatcher>::iterator it = m_Targeters.begin(); it != m_Targeters.end(); ++it)
+    for (SimpleWatcher& watcher : m_Targeters)
     {
-        CSimple* const existing = it->Get();
+        CSimple* const existing = watcher.Get();
         if (existing != nullptr && existing->GetID() == targeterID)
-            it->Set(nullptr);
+            watcher.Set(nullptr);
     }
 }
 
@@ -1960,9 +1955,9 @@ void CShip::RequestExitTradelane()
         return;
     static_cast<CLaneAction*>(lane)->RequestExit();
 
-    for (std::vector<ObjRWWatcher>::const_iterator it = m_FollowFollowers.begin(); it != m_FollowFollowers.end(); ++it)
+    for (ObjRWWatcher const& watcher : m_FollowFollowers)
     {
-        IObjRW* const followerRW = it->Get();
+        IObjRW* const followerRW = watcher.Get();
         if (followerRW == nullptr)
             continue;
         IBehaviorManager* const behMgr = GetBehaviorManager(followerRW);
@@ -2025,13 +2020,12 @@ FormationRtype CShip::RemoveFollowFollower(IObjRW* follower)
     if (follower == nullptr)
         return FORMATION_RTYPE_NOT_FOUND;
 
-    for (std::vector<ObjRWWatcher>::iterator it = m_FollowFollowers.begin();
-         it != m_FollowFollowers.end(); ++it)
+    for (ObjRWWatcher& watcher : m_FollowFollowers)
     {
-        IObjRW* const existing = it->Get();
+        IObjRW* const existing = watcher.Get();
         if (existing != nullptr && existing->GetID() == follower->GetID())
         {
-            it->Set(nullptr);
+            watcher.Set(nullptr);
             return FORMATION_RTYPE_OK;
         }
     }
@@ -2045,13 +2039,12 @@ FormationRtype CShip::RemoveFormationFollower(IObjRW* follower)
     if (follower == nullptr)
         return FORMATION_RTYPE_NOT_FOUND;
 
-    for (std::vector<ObjRWWatcher>::iterator it = m_FormationFollowers.begin();
-         it != m_FormationFollowers.end(); ++it)
+    for (ObjRWWatcher& watcher : m_FormationFollowers)
     {
-        IObjRW* const existing = it->Get();
+        IObjRW* const existing = watcher.Get();
         if (existing != nullptr && existing->GetID() == follower->GetID())
         {
-            it->Set(nullptr);
+            watcher.Set(nullptr);
             RecalculateFormationSpeed();
             return FORMATION_RTYPE_OK;
         }
@@ -2065,10 +2058,9 @@ void CShip::RecalculateFormationSpeed()
 {
     // The slowest follower's GetSpeed (any class); an unordered speed replaces the minimum.
     float minSpeed = NO_FOLLOWER_FORMATION_SPEED;
-    for (std::vector<ObjRWWatcher>::const_iterator it = m_FormationFollowers.begin();
-         it != m_FormationFollowers.end(); ++it)
+    for (ObjRWWatcher const& watcher : m_FormationFollowers)
     {
-        IObjRW* const follower = it->Get();
+        IObjRW* const follower = watcher.Get();
         if (follower != nullptr)
         {
             float const speed = follower->GetSpeed(1.0f, IObject::THRUST_EQUIP_ENGINE);
@@ -2294,35 +2286,33 @@ bool CShip::LeavingSystemUpdate(unsigned& leavingObjID)
 
     bool found = false;
 
-    for (std::vector<ObjRWWatcher>::iterator it = m_FormationFollowers.begin();
-         it != m_FormationFollowers.end(); ++it)
+    for (ObjRWWatcher& watcher : m_FormationFollowers)
     {
-        IObjRW* const follower = it->Get();
+        IObjRW* const follower = watcher.Get();
         if (follower != nullptr && follower->GetID() == leavingObjID)
         {
             found = true;
-            it->Set(nullptr);
+            watcher.Set(nullptr);
         }
     }
 
-    for (std::vector<ObjRWWatcher>::iterator it = m_FollowFollowers.begin();
-         it != m_FollowFollowers.end(); ++it)
+    for (ObjRWWatcher& watcher : m_FollowFollowers)
     {
-        IObjRW* const follower = it->Get();
+        IObjRW* const follower = watcher.Get();
         if (follower != nullptr && follower->GetID() == leavingObjID)
         {
-            it->Set(nullptr);
+            watcher.Set(nullptr);
             found = true;
         }
     }
 
     // Targeters by CSimple id.
-    for (std::vector<SimpleWatcher>::iterator it = m_Targeters.begin(); it != m_Targeters.end(); ++it)
+    for (SimpleWatcher& watcher : m_Targeters)
     {
-        CSimple* const targeter = it->Get();
+        CSimple* const targeter = watcher.Get();
         if (targeter != nullptr && targeter->GetID() == leavingObjID)
         {
-            it->Set(nullptr);
+            watcher.Set(nullptr);
             found = true;
         }
     }

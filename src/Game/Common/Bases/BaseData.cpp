@@ -80,8 +80,8 @@ BaseData::BaseData()
 // Retail: 0x06264a40
 BaseData::~BaseData()
 {
-    for (std::list<RoomData*>::iterator it = Rooms.begin(); it != Rooms.end(); ++it)
-        delete *it;
+    for (RoomData* room : Rooms)
+        delete room;
 }
 
 // Retail: 0x06261d90
@@ -286,8 +286,8 @@ BaseDataList::BaseDataList()
 // Retail: 0x06265560
 BaseDataList::~BaseDataList()
 {
-    for (std::list<BaseData*>::iterator it = m_Bases.begin(); it != m_Bases.end(); ++it)
-        delete *it;
+    for (BaseData* base : m_Bases)
+        delete base;
 }
 
 // Retail: 0x06265f80
@@ -363,14 +363,12 @@ void BaseDataList::Load()
         base = Universe::GetNextBase();
     }
 
-    for (std::list<BaseData*>::iterator baseIt = m_Bases.begin(); baseIt != m_Bases.end(); ++baseIt)
+    for (BaseData* data : m_Bases)
     {
-        BaseData* data = *baseIt;
         m_ByID.insert(std::pair<unsigned const, BaseData*>(data->BaseID, data));
-        for (std::list<RoomData*>::iterator roomIt = data->Rooms.begin();
-             roomIt != data->Rooms.end(); ++roomIt)
+        for (RoomData* room : data->Rooms)
         {
-            m_RoomByID.insert(std::pair<unsigned const, RoomData*>((*roomIt)->RoomID, *roomIt));
+            m_RoomByID.insert(std::pair<unsigned const, RoomData*>(room->RoomID, room));
         }
     }
 }

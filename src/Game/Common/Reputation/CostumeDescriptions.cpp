@@ -63,10 +63,9 @@ namespace
     // Appends name unless the list has it already, compared without case.
     void AddUniqueName(std::list<std::string>& list, char const* name)
     {
-        std::list<std::string>::const_iterator it = list.begin();
-        for (; it != list.end(); ++it)
+        for (std::string const& listed : list)
         {
-            if (CallDacomStricmp(name, it->c_str()) == 0)
+            if (CallDacomStricmp(name, listed.c_str()) == 0)
                 return;
         }
         list.push_back(std::string(name));

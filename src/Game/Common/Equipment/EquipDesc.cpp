@@ -323,8 +323,8 @@ int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 // Retail: 0x0630a460
 void EquipDescList::Append(EquipDescList const& other)
 {
-    for (std::list<EquipDesc>::const_iterator it = other.m_Items.begin(); it != other.m_Items.end(); ++it)
-        m_Items.push_back(*it);
+    for (EquipDesc const& item : other.m_Items)
+        m_Items.push_back(item);
 }
 
 // Retail: 0x0630a380
@@ -366,10 +366,10 @@ int EquipDescList::RemoveEquipmentItem(unsigned short id, int countToRemove)
 
 EquipDesc* EquipDescList::FindEquipmentItem(unsigned short id)
 {
-    for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+    for (EquipDesc& item : m_Items)
     {
-        if (it->ID == id)
-            return &*it;
+        if (item.ID == id)
+            return &item;
     }
     return nullptr;
 }
@@ -383,10 +383,10 @@ EquipDesc const* EquipDescList::FindEquipmentItem(unsigned short id) const
 // Retail: 0x0630a6e0
 EquipDesc* EquipDescList::FindEquipmentItem(CacheString const& hp)
 {
-    for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+    for (EquipDesc& item : m_Items)
     {
-        if (it->Hardpoint.Value == hp.Value)
-            return &*it;
+        if (item.Hardpoint.Value == hp.Value)
+            return &item;
     }
     return nullptr;
 }
@@ -401,15 +401,14 @@ EquipDesc const* EquipDescList::FindEquipmentItem(CacheString const& hp) const
 // Retail: 0x0630a710
 EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
 {
-    for (std::list<EquipDesc>::iterator node = m_Items.begin(); node != m_Items.end(); ++node)
+    for (EquipDesc& item : m_Items)
     {
-        EquipDesc* it = &*node;
-        if (it->ArchID != type)
+        if (item.ArchID != type)
             continue;
 
         if (prev == nullptr)
-            return it;
-        if (prev == it)
+            return &item;
+        if (prev == &item)
             prev = nullptr;
     }
     return nullptr;
@@ -428,9 +427,8 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
 {
     if (ArchIsCombinable(type))
     {
-        for (std::list<EquipDesc>::const_iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+        for (EquipDesc const& item : m_Items)
         {
-            EquipDesc const& item = *it;
             if (item.ArchID == type && !item.Mission && item.Count >= needCount)
                 return &item;
         }
@@ -439,9 +437,8 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
 
     EquipDesc const* best = nullptr;
     float bestDiff = NO_MATCH_HEALTH_DIFF;
-    for (std::list<EquipDesc>::const_iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+    for (EquipDesc const& item : m_Items)
     {
-        EquipDesc const& item = *it;
         if (item.ArchID != type || item.Mission || item.Equipped)
             continue;
 
@@ -462,8 +459,8 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
 float EquipDescList::GetCargoSpaceOccupied() const
 {
     float total = 0.0f;
-    for (std::list<EquipDesc>::const_iterator it = m_Items.begin(); it != m_Items.end(); ++it)
-        total = (float)(it->GetCargoSpaceOccupied() + total);
+    for (EquipDesc const& item : m_Items)
+        total = (float)(item.GetCargoSpaceOccupied() + total);
     return total;
 }
 

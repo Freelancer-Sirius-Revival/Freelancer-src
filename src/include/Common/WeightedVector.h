@@ -29,8 +29,8 @@ public:
     explicit WeightedVector(std::vector<T> const& ids)
     {
         Items.reserve(ids.size());
-        for (unsigned index = 0; index < ids.size(); ++index)
-            Items.push_back(std::pair<T, float>(ids[index], 1.0f));
+        for (T const& id : ids)
+            Items.push_back(std::pair<T, float>(id, 1.0f));
     }
 
     // Erase everything, reserve(ids.size()), append every id with weight 1.0.
@@ -38,8 +38,8 @@ public:
     {
         Items.clear();
         Items.reserve(ids.size());
-        for (unsigned index = 0; index < ids.size(); ++index)
-            Items.push_back(std::pair<T, float>(ids[index], 1.0f));
+        for (T const& id : ids)
+            Items.push_back(std::pair<T, float>(id, 1.0f));
         return *this;
     }
 
@@ -47,8 +47,8 @@ public:
     double GetSumOfWeights() const
     {
         double sum = 0.0;
-        for (unsigned index = 0; index < Items.size(); ++index)
-            sum += Items[index].second;
+        for (std::pair<T, float> const& item : Items)
+            sum += item.second;
         return sum;
     }
 
@@ -69,18 +69,18 @@ public:
         if (Items.empty())
             return end;
         double sum = 0.0;
-        for (unsigned index = 0; index < Items.size(); ++index)
-            sum += Items[index].second;
+        for (std::pair<T, float> const& item : Items)
+            sum += item.second;
         float const total = (float)sum;
         if (sum == 0.0)
             return end;
         float const target = (float)((double)rand() * (1.0f / 32768.0f) * total);
         double acc = 0.0;
-        for (unsigned index = 0; index < Items.size(); ++index)
+        for (std::pair<T, float> const& item : Items)
         {
-            acc += Items[index].second;
+            acc += item.second;
             if (target <= acc)
-                return &Items[index];
+                return &item;
         }
         return end;
     }

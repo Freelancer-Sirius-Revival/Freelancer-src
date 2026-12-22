@@ -293,9 +293,8 @@ void RoomData::ReadSetScript(char const* relPath)
     ThornScriptDestroy(&engine);
 
     // Every setpoint whose name follows the zs/zg convention gets a placement.
-    for (size_t setpointIndex = 0; setpointIndex < Setpoints.size(); ++setpointIndex)
+    for (SetpointInfo const* setpoint : Setpoints)
     {
-        SetpointInfo const* const setpoint = Setpoints[setpointIndex];
         if (!setpoint->Props.Valid)
             continue;
         CharPlaceInfo* const place = AppendRoomRecord(CharacterPlacements);
@@ -490,9 +489,8 @@ void RoomData::SetupCamera()
     }
 
     // RoomCameraInfo::operator= inlined.
-    for (size_t index = 0; index < Cameras.size(); ++index)
+    for (RoomCameraInfo const* candidate : Cameras)
     {
-        RoomCameraInfo const* const candidate = Cameras[index];
         if (CallDacomStricmp(CameraName, candidate->Name) == 0)
         {
             Camera = *candidate;
@@ -602,15 +600,15 @@ void RoomData::Unfixup()
 // Retail: 0x06277000
 void RoomData::FixupFlashLightList(CHardpointSummary const* hpSum)
 {
-    for (size_t setIndex = 0; setIndex < FlashLightSets.size(); ++setIndex)
-        FlashLightSets[setIndex]->Fixup(hpSum, this);
+    for (FlashLightSetInfo* lightSet : FlashLightSets)
+        lightSet->Fixup(hpSum, this);
 }
 
 // Retail: 0x06277050
 void RoomData::UnfixupFlashLightList()
 {
-    for (size_t setIndex = 0; setIndex < FlashLightSets.size(); ++setIndex)
-        FlashLightSets[setIndex]->Unfixup();
+    for (FlashLightSetInfo* lightSet : FlashLightSets)
+        lightSet->Unfixup();
 }
 
 // Re-opens the room ini; the index counts only [CharacterPlacement] blocks.
@@ -898,10 +896,10 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
 
     // The last match wins.
     CharPlaceInfo* found = nullptr;
-    for (size_t index = 0; index < CharacterPlacements.size(); ++index)
+    for (CharPlaceInfo* placement : CharacterPlacements)
     {
-        if (CallDacomStricmp(name, CharacterPlacements[index]->Name) == 0)
-            found = CharacterPlacements[index];
+        if (CallDacomStricmp(name, placement->Name) == 0)
+            found = placement;
     }
 
     // The previous start script is not freed.
@@ -1122,10 +1120,10 @@ void RoomData::UnsetupCamera()
 RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptName) const
 {
     RoomCameraInfo const* found = nullptr;
-    for (size_t index = 0; index < Cameras.size(); ++index)
+    for (RoomCameraInfo* camera : Cameras)
     {
-        if (CallDacomStricmp(name, Cameras[index]->Name) == 0)
-            found = Cameras[index];
+        if (CallDacomStricmp(name, camera->Name) == 0)
+            found = camera;
     }
     if (found == nullptr)
         g_Fdump(FDUMP_WARNING,
@@ -1144,12 +1142,12 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
     MakeSetpointNameGeneric(pattern, generic);
 
     RoomCameraInfo const* found = nullptr;
-    for (size_t index = 0; index < Cameras.size(); ++index)
+    for (RoomCameraInfo* camera : Cameras)
     {
         char candidate[0x400];
-        MakeSetpointNameGeneric(Cameras[index]->Name, candidate);
+        MakeSetpointNameGeneric(camera->Name, candidate);
         if (CallDacomStricmp(generic, candidate) == 0)
-            found = Cameras[index];
+            found = camera;
     }
     if (found == nullptr)
         g_Fdump(FDUMP_ERROR,
@@ -1164,10 +1162,10 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
 SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptName) const
 {
     SetpointInfo const* found = nullptr;
-    for (size_t index = 0; index < Setpoints.size(); ++index)
+    for (SetpointInfo* setpoint : Setpoints)
     {
-        if (CallDacomStricmp(name, Setpoints[index]->Name) == 0)
-            found = Setpoints[index];
+        if (CallDacomStricmp(name, setpoint->Name) == 0)
+            found = setpoint;
     }
     if (found == nullptr)
         g_Fdump(FDUMP_ERROR,
@@ -1186,12 +1184,12 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
     MakeSetpointNameGeneric(pattern, generic);
 
     SetpointInfo const* found = nullptr;
-    for (size_t index = 0; index < Setpoints.size(); ++index)
+    for (SetpointInfo* setpoint : Setpoints)
     {
         char candidate[0x400];
-        MakeSetpointNameGeneric(Setpoints[index]->Name, candidate);
+        MakeSetpointNameGeneric(setpoint->Name, candidate);
         if (CallDacomStricmp(generic, candidate) == 0)
-            found = Setpoints[index];
+            found = setpoint;
     }
     if (found == nullptr)
         g_Fdump(FDUMP_ERROR,
@@ -1206,10 +1204,10 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
 CharPlaceInfo* RoomData::FindCharacterPlacement(char const* name)
 {
     CharPlaceInfo* found = nullptr;
-    for (size_t index = 0; index < CharacterPlacements.size(); ++index)
+    for (CharPlaceInfo* placement : CharacterPlacements)
     {
-        if (CallDacomStricmp(name, CharacterPlacements[index]->Name) == 0)
-            found = CharacterPlacements[index];
+        if (CallDacomStricmp(name, placement->Name) == 0)
+            found = placement;
     }
     return found;
 }

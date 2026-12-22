@@ -340,8 +340,8 @@ void CPhysicalSystem::Update(float dt)
             {
                 SimulateStep((float)MAX_SIM_STEP);
                 s_PhySysSimAccumulator -= MAX_SIM_STEP;
-                for (std::set<CObject*>::iterator it = MovingObjects.begin(); it != MovingObjects.end(); ++it)
-                    PhySys_SyncObjectFromBody(*it);
+                for (CObject* object : MovingObjects)
+                    PhySys_SyncObjectFromBody(object);
             }
             // The remainder, when above MIN_REMAINDER_STEP.
             if (s_PhySysSimAccumulator > (double)MIN_REMAINDER_STEP)
@@ -352,8 +352,8 @@ void CPhysicalSystem::Update(float dt)
         }
     }
 
-    for (std::set<CObject*>::iterator it = MovingObjects.begin(); it != MovingObjects.end(); ++it)
-        PhySys_SyncObjectFromBody(*it);
+    for (CObject* object : MovingObjects)
+        PhySys_SyncObjectFromBody(object);
 }
 
 void CPhysicalSystem::SimulateStep(float dt)

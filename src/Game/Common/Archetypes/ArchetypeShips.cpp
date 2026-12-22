@@ -903,10 +903,10 @@ namespace Archetype
     // Retail: 0x062f29a0
     std::vector<CacheString> const* CShipArchetype::GetLegalHps(HPAttachmentType type) const
     {
-        for (unsigned int index = 0; index < LegalHps.size(); ++index)
+        for (LegalHPTypes const& legal : LegalHps)
         {
-            if (LegalHps[index].Type == type)
-                return &LegalHps[index].Hardpoints;
+            if (legal.Type == type)
+                return &legal.Hardpoints;
         }
         return nullptr;
     }

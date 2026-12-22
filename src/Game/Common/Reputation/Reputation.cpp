@@ -186,23 +186,20 @@ void __cdecl Reputation::Shutdown()
 // Retail: 0x0631eef0
 void __cdecl Reputation::Save(ISave* writer)
 {
-    std::map<unsigned, Group>::const_iterator it = s_Groups.begin();
-    for (; it != s_Groups.end(); ++it)
+    for (auto const& [id, group] : s_Groups)
     {
-        Group const& group = it->second;
         writer->WriteSection("Group");
         writer->WriteString("nickname", group.Nickname.Data);
 
-        std::map<unsigned, float>::const_iterator feelIt = group.Feelings.begin();
-        for (; feelIt != group.Feelings.end(); ++feelIt)
+        for (auto const& [otherID, feeling] : group.Feelings)
         {
             // For a stale relation (the id no longer names a group) the nickname is an empty
             // string and the line is still written.
-            Group const* other = FindGroupConst(feelIt->first);
+            Group const* other = FindGroupConst(otherID);
             char const* otherNick = (other != nullptr) ? other->Nickname.Data : "";
             char buffer[260];
             _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "%g, %s",
-                        (double)feelIt->second, otherNick);
+                        (double)feeling, otherNick);
             writer->WriteString("rep", buffer);
         }
     }
@@ -257,9 +254,8 @@ void __cdecl Reputation::LoadFeelings(INIReader& reader)
 // Retail: 0x0631f160
 void __cdecl Reputation::FreeFeelings()
 {
-    std::map<unsigned, Group>::iterator it = s_Groups.begin();
-    for (; it != s_Groups.end(); ++it)
-        it->second.Feelings.clear();
+    for (auto& [id, group] : s_Groups)
+        group.Feelings.clear();
 }
 
 // Retail: 0x0631f3f0
@@ -320,10 +316,8 @@ unsigned __cdecl Reputation::GroupCount()
 // Retail: 0x0631f600
 void __cdecl Reputation::Enumerate(CRepGroupCB* callback)
 {
-    std::map<unsigned, Group>::const_iterator it = s_Groups.begin();
-    for (; it != s_Groups.end(); ++it)
+    for (auto const& [id, group] : s_Groups)
     {
-        unsigned const& id = it->first;
         if (callback->Execute(&id) == 0)
             return;
     }

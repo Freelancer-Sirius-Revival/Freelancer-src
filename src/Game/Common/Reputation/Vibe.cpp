@@ -212,12 +212,11 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
 
     float bestFeeling = s_AffiliationJoinFeeling;
     unsigned newAffiliation = NO_AFFILIATION;
-    std::vector<Reputation::Relation>::const_iterator it = GroupFeelings.begin();
-    for (; it != GroupFeelings.end(); ++it)
+    for (Reputation::Relation const& relation : GroupFeelings)
     {
-        if (it->GroupID == Affiliation && it->Feeling > AFFILIATION_KEEP_FEELING)
+        if (relation.GroupID == Affiliation && relation.Feeling > AFFILIATION_KEEP_FEELING)
             return;
-        if (!(it->Feeling > bestFeeling))
+        if (!(relation.Feeling > bestFeeling))
             continue;
 
         EnsureStoryFactionIDs();
@@ -225,7 +224,7 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
         std::size_t index = 0;
         for (; index < g_StoryFactionIDs.size(); ++index)
         {
-            if (g_StoryFactionIDs[index] == it->GroupID)
+            if (g_StoryFactionIDs[index] == relation.GroupID)
             {
                 storyFaction = true;
                 break;
@@ -234,8 +233,8 @@ void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
         if (storyFaction)
             continue;
 
-        newAffiliation = it->GroupID;
-        bestFeeling = it->Feeling;
+        newAffiliation = relation.GroupID;
+        bestFeeling = relation.Feeling;
     }
 
     unsigned const oldAffiliation = Affiliation;
@@ -426,9 +425,8 @@ VibeResult __cdecl Reputation::Vibe::Free(int const& groupID)
     if (erased == 0)
         return VIBE_RESULT_NOT_FOUND;
 
-    DynamicVibeMap::iterator it = s_DynamicVibes.begin();
-    for (; it != s_DynamicVibes.end(); ++it)
-        PurgeVibeDeltas(it->second, groupID);
+    for (auto& [vibeID, vibe] : s_DynamicVibes)
+        PurgeVibeDeltas(vibe, groupID);
 
     std::size_t index = 0;
     for (; index < s_StaticVibes.size(); ++index)
@@ -440,12 +438,11 @@ VibeResult __cdecl Reputation::Vibe::Free(int const& groupID)
 // Retail: 0x06320590
 void __cdecl Reputation::Vibe::FreeDynamic()
 {
-    DynamicVibeMap::iterator it = s_DynamicVibes.begin();
-    for (; it != s_DynamicVibes.end(); ++it)
+    for (auto& [vibeID, vibe] : s_DynamicVibes)
     {
         std::size_t index = 0;
         for (; index < s_StaticVibes.size(); ++index)
-            PurgeVibeDeltas(s_StaticVibes[index].Value, it->first);
+            PurgeVibeDeltas(s_StaticVibes[index].Value, vibeID);
     }
     s_DynamicVibes.clear();
     s_DynamicVibeHit = s_DynamicVibes.end();
@@ -714,10 +711,10 @@ VibeResult __cdecl Reputation::Vibe::Get(int const& groupID, unsigned& affiliati
 
     // Single-byte counter: wraps at 256 (see the declaration in Reputation.h).
     countOut = 0;
-    for (std::size_t i = 0; i < v->GroupFeelings.size(); ++i)
+    for (Reputation::Relation const& relation : v->GroupFeelings)
     {
-        relations[countOut].GroupID = v->GroupFeelings[i].GroupID;
-        relations[countOut].Feeling = v->GroupFeelings[i].Feeling;
+        relations[countOut].GroupID = relation.GroupID;
+        relations[countOut].Feeling = relation.Feeling;
         ++countOut;
     }
 
@@ -809,11 +806,11 @@ namespace
         float override = 0.0f;
         if (from.Affiliation != NO_AFFILIATION)
         {
-            for (std::size_t i = 0; i < to.GroupFeelings.size(); ++i)
+            for (Reputation::Relation const& relation : to.GroupFeelings)
             {
-                if (to.GroupFeelings[i].GroupID == from.Affiliation)
+                if (relation.GroupID == from.Affiliation)
                 {
-                    override = to.GroupFeelings[i].Feeling;
+                    override = relation.Feeling;
                     break;
                 }
             }
@@ -870,10 +867,10 @@ float Reputation::Vibe::VibeValue::FindGroupFeelingOverride(unsigned sourceAffil
     if (sourceAffiliation == NO_AFFILIATION)
         return 0.0f;
 
-    for (std::size_t i = 0; i < GroupFeelings.size(); ++i)
+    for (Reputation::Relation const& relation : GroupFeelings)
     {
-        if (GroupFeelings[i].GroupID == sourceAffiliation)
-            return GroupFeelings[i].Feeling;
+        if (relation.GroupID == sourceAffiliation)
+            return relation.Feeling;
     }
     return 0.0f;
 }

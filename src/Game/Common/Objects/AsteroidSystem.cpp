@@ -241,8 +241,8 @@ AsteroidCube::AsteroidCube(AsteroidField* ownerField)
 // Retail: 0x062a6190
 AsteroidCube::~AsteroidCube()
 {
-    for (std::list<CObject*>::iterator it = Asteroids.begin(); it != Asteroids.end(); ++it)
-        (*it)->Release();
+    for (CObject* asteroid : Asteroids)
+        asteroid->Release();
     Asteroids.clear();
 }
 
@@ -310,10 +310,8 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
     FLIDMaker* maker = FLIDMaker::GetInstance();
 
     std::list<AsteroidCubeArchEntry> const& archList = cubeArch->ArchList;
-    for (std::list<AsteroidCubeArchEntry>::const_iterator it = archList.begin(); it != archList.end(); ++it)
+    for (AsteroidCubeArchEntry const& entry : archList)
     {
-        AsteroidCubeArchEntry const& entry = *it;
-
         // The record is reset every iteration through CreateParms' default member
         // initialisers; the CAsteroid-specific fields are set below.
         CAsteroid::CreateParms parms;
@@ -371,9 +369,9 @@ AsteroidMarker* AsteroidCube::GetChanges()
         return head;
 
     AsteroidMarker* prev = nullptr;
-    for (std::list<CObject*>::iterator it = Asteroids.begin(); it != Asteroids.end(); ++it)
+    for (CObject* asteroid : Asteroids)
     {
-        CAsteroid* const rock = static_cast<CAsteroid*>(*it);
+        CAsteroid* const rock = static_cast<CAsteroid*>(asteroid);
         AsteroidMarker* marker = new AsteroidMarker();
         marker->CubeID = CubeID;
         marker->AsteroidID = rock->GetAsteroidID();
@@ -434,8 +432,8 @@ AsteroidSystem::AsteroidSystem()
 // Retail: 0x062a42b0
 AsteroidSystem::~AsteroidSystem()
 {
-    for (std::list<AsteroidField*>::iterator it = Fields.begin(); it != Fields.end(); ++it)
-        (*it)->Release();
+    for (AsteroidField* field : Fields)
+        field->Release();
 }
 
 // The system holds the initial reference to the new field.
@@ -453,8 +451,8 @@ AsteroidField* AsteroidSystem::CreateField()
 // Retail: 0x062a44c0
 void AsteroidSystem::Update(IObjDB* objDB, float dt)
 {
-    for (std::list<AsteroidField*>::iterator it = Fields.begin(); it != Fields.end(); ++it)
-        (*it)->FlushChanges();
+    for (AsteroidField* field : Fields)
+        field->FlushChanges();
 
     // Observer scan.
     {
@@ -483,20 +481,20 @@ void AsteroidSystem::Update(IObjDB* objDB, float dt)
 
             // At most two nearby fields are populated per observer.
             int populatedCount = 0;
-            for (std::list<AsteroidField*>::iterator it = Fields.begin(); it != Fields.end(); ++it)
+            for (AsteroidField* field : Fields)
             {
-                if (!(*it)->NearField(pos))
+                if (!field->NearField(pos))
                     continue;
                 ++populatedCount;
-                (*it)->PopulateAsteroids(pos, dir);
+                field->PopulateAsteroids(pos, dir);
                 if (populatedCount >= MAX_FIELDS_PER_OBSERVER)
                     break;
             }
         }
     }
 
-    for (std::list<AsteroidField*>::iterator it = Fields.begin(); it != Fields.end(); ++it)
-        (*it)->Update(dt);
+    for (AsteroidField* field : Fields)
+        field->Update(dt);
 }
 
 // Retail: 0x062a4600

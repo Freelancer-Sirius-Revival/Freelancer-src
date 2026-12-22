@@ -190,21 +190,19 @@ CFuse::CFuse(CFuse const& other)
 {
     // Burns are never copied. Every action is cloned and inserted under
     // other's key rather than the clone's trigger time.
-    for (std::multimap<float, CFuseAction*>::const_iterator it = other.m_Actions.begin();
-         it != other.m_Actions.end(); ++it)
+    for (auto const& [time, action] : other.m_Actions)
     {
-        CFuseAction* clone = it->second->Clone();
-        m_Actions.insert(std::pair<float const, CFuseAction*>(it->first, clone));
+        CFuseAction* clone = action->Clone();
+        m_Actions.insert(std::pair<float const, CFuseAction*>(time, clone));
     }
 }
 
 // Retail: 0x062bd7e0
 CFuse::~CFuse()
 {
-    for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end();
-         ++it)
+    for (auto const& [time, action] : m_Actions)
     {
-        delete it->second;
+        delete action;
     }
 }
 
@@ -226,10 +224,9 @@ CFuse& CFuse::operator=(CFuse const& other)
 // Retail: 0x062bdb80
 void CFuse::FreeActions()
 {
-    for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end();
-         ++it)
+    for (auto const& [time, action] : m_Actions)
     {
-        delete it->second;
+        delete action;
     }
     m_Actions.clear();
 }
@@ -265,9 +262,9 @@ bool CFuse::IsBurning() const
 bool CFuse::IsSpent() const
 {
     // True for the first burn whose window is fully open (NaN fails).
-    for (std::list<FuseBurn>::const_iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
+    for (FuseBurn const& burn : m_Burns)
     {
-        if (it->Lower <= 0.0f && it->Upper >= 1.0f)
+        if (burn.Lower <= 0.0f && burn.Upper >= 1.0f)
             return true;
     }
     return false;
@@ -281,9 +278,9 @@ bool CFuse::IsSpentAt(float t) const
         return false;
     if (!(t <= 1.0f))
         return false;
-    for (std::list<FuseBurn>::const_iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
+    for (FuseBurn const& burn : m_Burns)
     {
-        if (it->Lower <= t && t <= it->Upper)
+        if (burn.Lower <= t && t <= burn.Upper)
             return true;
     }
     return false;
@@ -294,9 +291,9 @@ bool CFuse::IsSpentAt(float t) const
 bool CFuse::IgniteAt(unsigned sourceID, unsigned short subObjID, float atTIn)
 {
     // An existing burn with the same sub-object and ignition time refuses.
-    for (std::list<FuseBurn>::const_iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
+    for (FuseBurn const& burn : m_Burns)
     {
-        if (it->SubObjID == subObjID && it->IgniteT == atTIn)
+        if (burn.SubObjID == subObjID && burn.IgniteT == atTIn)
             return false;
     }
     FuseBurn newBurn;
@@ -320,24 +317,25 @@ void CFuse::Burn(float dt)
         return;
     float const step = (float)((double)dt / m_LifetimeSec);
 
-    for (std::list<FuseBurn>::iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
+    for (FuseBurn& burn : m_Burns)
     {
-        double const lowerX = (double)it->Lower - step;
-        it->Lower = (lowerX < 0.0) ? 0.0f : (float)lowerX;
-        double const upperX = (double)step + it->Upper;
-        it->Upper = (upperX > 1.0) ? 1.0f : (float)upperX;
+        double const lowerX = (double)burn.Lower - step;
+        burn.Lower = (lowerX < 0.0) ? 0.0f : (float)lowerX;
+        double const upperX = (double)step + burn.Upper;
+        burn.Upper = (upperX > 1.0) ? 1.0f : (float)upperX;
     }
 
     for (std::list<FuseBurn>::iterator it = m_Burns.begin(); it != m_Burns.end(); ++it)
     {
-        std::multimap<float, CFuseAction*>::iterator first = m_Actions.lower_bound(it->Lower);
-        std::multimap<float, CFuseAction*>::iterator last = m_Actions.upper_bound(it->Upper);
+        FuseBurn const& burn = *it;
+        std::multimap<float, CFuseAction*>::iterator first = m_Actions.lower_bound(burn.Lower);
+        std::multimap<float, CFuseAction*>::iterator last = m_Actions.upper_bound(burn.Upper);
         for (std::multimap<float, CFuseAction*>::iterator actionIt = first; actionIt != last;
              ++actionIt)
         {
             CFuseAction* action = actionIt->second;
-            if (!action->IsTriggered(it->SubObjID))
-                action->Trigger(it->SourceID, it->SubObjID);
+            if (!action->IsTriggered(burn.SubObjID))
+                action->Trigger(burn.SourceID, burn.SubObjID);
         }
     }
 }
@@ -375,17 +373,15 @@ bool CFuse::UnBurn(unsigned short subObjID, float atTIn)
 // Retail: 0x062be040
 void CFuse::Load() const
 {
-    for (std::multimap<float, CFuseAction*>::const_iterator it = m_Actions.begin();
-         it != m_Actions.end(); ++it)
-        it->second->Load();
+    for (auto const& [time, action] : m_Actions)
+        action->Load();
 }
 
 // Retail: 0x062be070
 void CFuse::UnLoad() const
 {
-    for (std::multimap<float, CFuseAction*>::const_iterator it = m_Actions.begin();
-         it != m_Actions.end(); ++it)
-        it->second->UnLoad();
+    for (auto const& [time, action] : m_Actions)
+        action->UnLoad();
 }
 
 // Retail: 0x062be0a0

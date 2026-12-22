@@ -284,9 +284,9 @@ namespace
             Counts[BSP_BEHIND] = 0;
             Counts[BSP_BEYOND] = 0;
             Counts[BSP_TOUCHING] = 0;
-            for (size_t index = 0; index < entries.size(); ++index)
+            for (SpatialEntry const& entry : entries)
             {
-                ++Counts[Plane.Classify(entries[index].Position, entries[index].Radius)];
+                ++Counts[Plane.Classify(entry.Position, entry.Radius)];
             }
         }
     };
@@ -589,9 +589,8 @@ public:
     // Retail: 0x0632ed50
     virtual int QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result) override
     {
-        for (size_t index = 0; index < m_Entries.size(); ++index)
+        for (SpatialEntry const& entry : m_Entries)
         {
-            SpatialEntry const& entry = m_Entries[index];
             double const dx = (double)entry.Position.x - sphere->center.x;
             double const dy = (double)entry.Position.y - sphere->center.y;
             double const dz = (double)entry.Position.z - sphere->center.z;
@@ -993,9 +992,9 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
         candidate.Distance = (float)(DotZyx(candidate.Normal, centroid));
 
         unsigned counts[BSP_SIDE_COUNT] = { 0, 0, 0 };
-        for (size_t other = 0; other < entries.size(); ++other)
+        for (SpatialEntry const& entry : entries)
         {
-            ++counts[candidate.Classify(entries[other].Position, entries[other].Radius)];
+            ++counts[candidate.Classify(entry.Position, entry.Radius)];
         }
         int const score = (int)ScoreCounts(counts);
         if (score < bestScore) // signed comparison
@@ -1050,9 +1049,9 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
     m_Root = std::make_unique<SpatialNode>();
     if (all.size() <= BSP_LEAF_CAPACITY)
     {
-        for (size_t index = 0; index < all.size(); ++index)
+        for (SpatialEntry const& entry : all)
         {
-            m_Root->AddEntry(all[index]);
+            m_Root->AddEntry(entry);
         }
         return;
     }
@@ -1061,9 +1060,9 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
     std::vector<SpatialEntry> beyond;
     std::vector<SpatialEntry> behind;
     m_Root->Plane = SplitEntries(all, touching, beyond, behind);
-    for (size_t index = 0; index < touching.size(); ++index)
+    for (SpatialEntry& entry : touching)
     {
-        InsertWalk(m_Root.get(), &touching[index]);
+        InsertWalk(m_Root.get(), &entry);
     }
     if (!beyond.empty())
     {
@@ -1081,9 +1080,9 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
 {
     if (entries.size() <= BSP_LEAF_CAPACITY)
     {
-        for (size_t index = 0; index < entries.size(); ++index)
+        for (SpatialEntry const& entry : entries)
         {
-            node->AddEntry(entries[index]);
+            node->AddEntry(entry);
         }
         return;
     }
@@ -1146,9 +1145,8 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     }
     node->Plane = best;
 
-    for (size_t index = 0; index < touching.size(); ++index)
+    for (SpatialEntry const& entry : touching)
     {
-        SpatialEntry const& entry = touching[index];
         int const side = node->Plane.Classify(entry.Position, entry.Radius);
         SpatialNode* child = node->Children[side].get();
         if (child != nullptr)

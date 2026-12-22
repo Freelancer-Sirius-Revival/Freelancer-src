@@ -90,11 +90,10 @@ CSolar::CSolar(Class objectClass)
 // Retail: 0x062b7420
 CSolar::~CSolar()
 {
-    for (std::list<AnimScriptRef>::const_iterator it = m_ContinualAnims.begin();
-         it != m_ContinualAnims.end(); ++it)
+    for (AnimScriptRef const& anim : m_ContinualAnims)
     {
-        if (it->Index != NO_ANIM_SCRIPT)
-            AnimDB::Rem(it->Index);
+        if (anim.Index != NO_ANIM_SCRIPT)
+            AnimDB::Rem(anim.Index);
     }
     AnimDB::Rem(m_GateAnim.Index);
     CEqObj::FlushAnimations();
@@ -175,9 +174,8 @@ void CSolar::Init(CreateParms const& parms)
 
     InitDockingPoints(dockWithBaseID);
 
-    for (std::list<char const*>::const_iterator it = parms.ContinualAnims.begin();
-         it != parms.ContinualAnims.end(); ++it)
-        InitContinualAnim(*it);
+    for (char const* animName : parms.ContinualAnims)
+        InitContinualAnim(animName);
 
     CSimple::UpdateZones();
 }
@@ -217,11 +215,10 @@ void CSolar::InitContinualAnim(char const* animName)
 void CSolar::FlushAnimations()
 {
     // m_GateAnim is removed even when -1; the list keeps its nodes.
-    for (std::list<AnimScriptRef>::const_iterator it = m_ContinualAnims.begin();
-         it != m_ContinualAnims.end(); ++it)
+    for (AnimScriptRef const& anim : m_ContinualAnims)
     {
-        if (it->Index != NO_ANIM_SCRIPT)
-            AnimDB::Rem(it->Index);
+        if (anim.Index != NO_ANIM_SCRIPT)
+            AnimDB::Rem(anim.Index);
     }
 
     AnimDB::Rem(m_GateAnim.Index);
