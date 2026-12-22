@@ -1,5 +1,4 @@
-// The "patrol_path" guide (type 3), its route along the encounter's zone path and its cargo
-// scanner (GuidesInternal.h).
+// The patrol_path guide with its route and its cargo scanner declared in GuidesInternal.h.
 //
 // Retail: Content.dll.
 
@@ -33,12 +32,12 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The cargo scanner's range: a scanner whose cargo scan range is above it scans, at this
-    // range.
+    // The range at which NPCs scan cargo. A ship whose scanner reaches no farther does not
+    // scan.
     int s_CargoScanRange = 500;
-    // The radius around the scanner in which it picks a ship to scan.
+    // The scanner looks for ships within this distance.
     float s_CargoScanSearchRange = 2500.0f;
-    // The time a scanned ship has to jettison the demanded cargo.
+    // The seconds a player has to jettison the demanded cargo.
     float s_CargoScanAnswerTime = 20.0f;
 
     const DecompExtended::Key CARGO_SCAN_KEYS[] = {
@@ -61,27 +60,23 @@ namespace
 
     DecompExtended::Registration s_CargoScanKeysRegistration(CARGO_SCAN_KEYS);
 
-    // The arrival range of the patrol route's GotoVec directives to a path point.
     constexpr float PATROL_POINT_RANGE = 500.0f;
-    // The largest squared difference per axis at which the active GotoVec's destination is the
-    // path point.
+    // A directive leads to the path point when no axis differs by more than this, squared.
     constexpr double PATROL_POINT_MATCH_SQUARED = 1.0;
-    // The highest attitude towards a scanned player when the scanner's faction is unlawful.
+    // Patrols of unlawful factions leave players they like better than this alone.
     constexpr float UNLAWFUL_SCAN_MAX_PLAYER_ATTITUDE = 0.2f;
-    // The range of the GotoShip directive at the loot.
     constexpr float LOOT_GOTO_RANGE = 50.0f;
-    // A hold filled above this ratio stops the tractoring.
+    // A hold filled above this takes no more loot.
     constexpr float FULL_HOLD_RATIO = 0.7f;
-    // The seconds before the scanner goes for the jettisoned loot.
     constexpr float LOOT_COLLECT_DELAY_SECONDS = 3.1f;
 
-    // The ship of id in ship's system, as a CContentShipBase.
+    // Null when the ship is not in the system.
     CContentShipBase* FindSystemShip(CContentShipBase* ship, unsigned int id)
     {
         return static_cast<CContentShipBase*>(ship->GetSystem()->FindShip(id));
     }
 
-    // Every member's id not yet in ids appended.
+    // Adds each id once.
     void AddMemberIDs(std::vector<unsigned int>* ids, std::vector<CContentShipBase*> const& members)
     {
         for (CContentShipBase* member : members)
@@ -91,10 +86,6 @@ namespace
         }
     }
 } // namespace
-
-// ---------------------------------------------------------------------------------------
-// Patrol route
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06f0bbb0
 CGuideRoute* CPatrolRoute::Clone()
@@ -123,9 +114,6 @@ GuideRouteStatus CPatrolRoute::GetStatus()
     }
 }
 
-// GotoVec range 500. PATROL_ROUTE_GOTO counts a point as reached
-// when the active GotoVec's destination is within 1 of it on every axis
-// (squared per axis; NaN is not reached).
 // Retail: 0x06f0bfe0
 GuideRouteStatus CPatrolRoute::Update(std::list<CObjListDirective*>* out)
 {
@@ -183,11 +171,7 @@ GuideRouteStatus CPatrolRoute::Update(std::list<CObjListDirective*>* out)
     return GetStatus();
 }
 
-// outFloat = 500 first (also when refusing).
-// PATROL_ROUTE_START..PATROL_ROUTE_FLEE: m_State = PATROL_ROUTE_FLEE, FLEE_DEST_POINT towards
-// Points[m_NextPoint]: the point itself when within 10000 of the ship
-// (g_GuideLaneEntryRangeSquared; NaN counts as within), else 10000 from the ship in its
-// direction (each product rounded to float).
+// The flee point is the next path point, or a point in its direction when it is far away.
 // Retail: 0x06f0bc40
 bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                           Vector& outPosition, unsigned int& outParam,
@@ -230,7 +214,7 @@ bool CPatrolRoute::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     return true;
 }
 
-// Turn back on an open path. On a loop skip the opposite endpoint when wrapping.
+// A loop has the same first and last point, so one of them is skipped.
 // Retail: 0x06f0bf10
 void CPatrolRoute::AdvancePoint()
 {
@@ -262,8 +246,7 @@ void CPatrolRoute::AdvancePoint()
     m_NextPoint = m_Direction + m_NextPoint;
 }
 
-// Going up (Direction > 0): End - Next, or across the end
-// (Next beyond End) End - Next + Count + 1; going down the same with Next - End.
+// Also counts across the end of the path.
 // Retail: 0x06f0be60
 int CPatrolRoute::GetPointsToGo() const
 {
@@ -281,22 +264,13 @@ int CPatrolRoute::GetPointsToGo() const
     return (m_NextPoint - m_EndPoint) + count + 1;
 }
 
-// ---------------------------------------------------------------------------------------
-// Cargo scanner
-// ---------------------------------------------------------------------------------------
-
-// Built by the patrol guide's constructor: m_Ship and the member initializers, then
-// SetShip(ship) called directly. m_ScanChance starts at 0 (SetShip sets it before any reader
-// when scanning is possible).
 CCargoScanRoute::CCargoScanRoute(CContentNpcShip* ship)
 {
     m_Ship = ship;
     SetShip(ship);
 }
 
-// m_Ship; the directives copied and each AddRef'ed; m_State through m_Cargo; the two vectors
-// are not copied (empty); m_AnswerTimer, m_ScanChance, m_ScanEnabled, m_ScanAnnounce.
-// m_LootTimer starts at -1.0f (off).
+// The scanned ships and the loot are not copied, and the loot timer is off.
 // Retail: 0x06f0c2c0
 CCargoScanRoute::CCargoScanRoute(CCargoScanRoute const& other)
     : CGuideRoute(other)
@@ -315,8 +289,7 @@ CCargoScanRoute::CCargoScanRoute(CCargoScanRoute const& other)
 {
 }
 
-// The scanned ship's scan mark cleared (when it is still known), then m_LootIDs, m_ScannedIDs
-// and the directives (each Released) freed by the members' destructors in that order.
+// The scanned ship can be scanned by others again.
 // Retail: 0x06f0c560
 CCargoScanRoute::~CCargoScanRoute()
 {
@@ -341,7 +314,6 @@ GuideRouteType CCargoScanRoute::GetType()
     return GUIDE_ROUTE_CARGO_SCAN;
 }
 
-// Anything but off / idle is GUIDE_ROUTE_BUSY.
 // Retail: 0x06f0abe0
 GuideRouteStatus CCargoScanRoute::GetStatus()
 {
@@ -358,7 +330,7 @@ void CCargoScanRoute::SetScanEnabled(bool enabled)
     m_ScanEnabled = enabled;
 }
 
-// Clear the current scan and the target's mark. Keep the list of previously scanned ships.
+// The ships scanned before are remembered.
 // Retail: 0x06f0ac10
 void CCargoScanRoute::Reset()
 {
@@ -370,19 +342,15 @@ void CCargoScanRoute::Reset()
         m_TargetID = 0;
     }
     m_LootIDs.clear();
-    m_Directives.Clear();                                                 // Release + erase each
+    m_Directives.Clear();
     m_LootTimer = -1.0f;
     if (m_State != SCAN_OFF)
         m_State = SCAN_IDLE;
 }
 
-// A null ship resets first and switches the scanner off.
-// Scanning needs a faction (the ship's reputation affiliation) with scan_for_cargo goods and a
-// working scanner whose cargo scan range (pub::SpaceObj::GetScannerRange, second value) is
-// above s_CargoScanRange; the range is then set to s_CargoScanRange, scan_announce taken from
-// the faction and the scan chance from the pilot's job (Personality::JobParams.ScanChance)
-// unless that is SCAN_CHANCE_DEFAULT, else from the faction. A scanner that cannot scan is
-// reset (when on) and switched off.
+// Null switches the scanner off. A ship scans when its faction looks for goods
+// ("scan_for_cargo") and its scanner reaches farther than s_CargoScanRange. The scan chance of
+// the pilot's job comes before that of the faction.
 // Retail: 0x06f0c3f0
 void CCargoScanRoute::SetShip(CContentNpcShip* ship)
 {
@@ -438,7 +406,6 @@ void CCargoScanRoute::AddTractorBeamDirective(unsigned int targetID,
     directive->AddRef();
 }
 
-// The holder is released after SubmitForcedTarget.
 // Retail: 0x06f0cad0
 void CCargoScanRoute::AddGotoShipDirective(unsigned int targetID,
                                            std::list<CObjListDirective*>* list)
@@ -453,8 +420,6 @@ void CCargoScanRoute::AddGotoShipDirective(unsigned int targetID,
     pub::AI::SubmitForcedTarget(m_Ship->SpaceObjID, targetID);
 }
 
-// Replace the directives in out with the pending scan orders. Acquire out's references before
-// releasing the scanner's copies.
 // Retail: 0x06f0dbd0
 GuideRouteStatus CCargoScanRoute::Update(std::list<CObjListDirective*>* out)
 {
@@ -471,16 +436,9 @@ GuideRouteStatus CCargoScanRoute::Update(std::list<CObjListDirective*>* out)
     return GetStatus();
 }
 
-// Off while the mission clamps scans (g_MissionScanClamp). The candidates are the ships
-// within s_CargoScanSearchRange of the scanner (pub::System::ScanObjects, 16 at most,
-// OBJ_SHIP_MASK) in scan order: one already in m_ScannedIDs, the scanner itself or an unknown
-// one is skipped. A candidate's formation (the ship alone outside one) is judged by its first
-// member: skipped when that one is being scanned (IsScanTarget) or in a trade lane; else every
-// member goes into m_ScannedIDs. The first member is taken when its reputation is known, the scanner's
-// attitude towards it lies in [-0.6, Max] (Max 0.2 for a player when the scanner's faction is
-// unlawful, 1.0 for another player, 0.6 for an NPC) and rand() / 32768 is below m_ScanChance:
-// it is marked (MarkScanTarget) and becomes m_TargetID.
-// Returns m_TargetID != 0 (a target kept from before counts).
+// Picks a ship nearby that was not scanned before. A formation is judged by its first member
+// and counts as scanned as a whole. The attitude towards the ship must be in range: at most 0.6
+// for an NPC and 1.0 for a player, or 0.2 for a player when the patrol's faction is unlawful.
 // Retail: 0x06f0c6b0
 bool CCargoScanRoute::FindScanTarget()
 {
@@ -523,7 +481,6 @@ bool CCargoScanRoute::FindScanTarget()
         if (pub::SpaceObj::GetRep(firstID, reputation) != 0)
             continue;
         int const ownReputation = m_Ship->ReputationHandle->GetReputation();
-        // A failed GetAttitude gives 0.
         float attitude = 0.0f;
         pub::Reputation::GetAttitude(ownReputation, reputation, attitude);
         float const minAttitude = g_PatrolScanMinAttitude;
@@ -535,7 +492,6 @@ bool CCargoScanRoute::FindScanTarget()
             maxAttitude = props->Legality == FACTION_LEGALITY_UNLAWFUL ? UNLAWFUL_SCAN_MAX_PLAYER_ATTITUDE
                                                                          : 1.0f;
         }
-        // NaN fails both tests.
         if (!(attitude >= minAttitude))
             continue;
         if (!(attitude <= maxAttitude))
@@ -563,25 +519,10 @@ void CCargoScanRoute::QueueScanEvent(GcsEventType type, unsigned int lootTakerID
     g_GcsConversations.QueueConversation(&event);
 }
 
-// Messages:
-//   COMM_COMPLETE (a line was spoken): SCAN_WAIT_STAND_BY -> SCAN_CLOSING_IN_AGAIN,
-//        SCAN_WAIT_DEMAND -> SCAN_WAIT_ANSWER (after pub::AI::GetScanResponse, result unused)
-//        when it is this scan's line.
-//   LOOT_ACQUIRED in SCAN_TRACTORING / SCAN_COLLECTING for known loot: taken by the scanner
-//        itself in SCAN_TRACTORING -> SCAN_COLLECTING once the hold is full (occupied / hold,
-//        integer division, above 0.7); taken by a ship outside the scanner's formation ->
-//        GCS_EVENT_SCAN_LOOT_TAKEN and hostility.
-//   HEARTBEAT: HandleTimer.
-//   CARGO_JETTISONED: the scanned player's answer: jettisoned the demanded cargo
-//        -> SCAN_JETTISONED, then the timer step once with null parms.
-//   LOOT_SPAWNED in SCAN_TRACTORING / SCAN_COLLECTING: the scanned ship's jettisoned cargo is
-//        recorded; the loot timer (3.1 s) starts.
-//   OBJECT_DESTROYED: loot gone: the target itself -> Reset; a recorded loot
-//        is dropped (none left -> Reset), then a taker outside the formation ->
-//        GCS_EVENT_SCAN_LOOT_TAKEN (reason 0..2) and hostility.
-//   SYSTEM_EXIT: the player's ship is the target -> Reset.
-//   COMBAT_STATE (CSN_ENGAGE): the scanner's combat state in SCAN_CLOSING_IN..SCAN_WAIT_DEMAND
-//        -> Reset.
+// The messages that move the scan on: the end of the scanner's own line, cargo that a player
+// jettisons, and loot that appears, is collected or is destroyed. A ship outside the formation
+// that takes the loot becomes hostile. The scan ends when the target is gone or the scanner is
+// attacked.
 // Retail: 0x06f0cbc0
 GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
@@ -621,13 +562,13 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
                 break;
             unsigned int const occupied = m_Ship->GetCargoSpaceOccupied();
             unsigned int const hold = m_Ship->GetCargoHoldSize();
-            // A ship without a hold (hold_size 0) takes nothing more and counts as full.
+            // A ship without a hold counts as full.
             if (hold == 0)
             {
                 m_State = SCAN_COLLECTING;
                 break;
             }
-            // An integer division, so only a full hold passes 0.7f.
+            // An integer division: only a full hold ends the tractoring.
             unsigned int const ratio = occupied / hold;
             if ((double)ratio > FULL_HOLD_RATIO)
                 m_State = SCAN_COLLECTING;
@@ -685,8 +626,7 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
         AppendUnique(&m_LootIDs, spawned->LootID);
         if (m_State != SCAN_TRACTORING)
             break;
-        // Here the occupied space is rounded to float first and divided in floating point,
-        // unlike LOOT_ACQUIRED.
+        // Not an integer division, unlike LOOT_ACQUIRED.
         float const occupied = (float)m_Ship->GetCargoSpaceOccupied();
         double const fill = (double)occupied / (double)m_Ship->GetCargoHoldSize();
         if (fill > FULL_HOLD_RATIO)
@@ -781,8 +721,8 @@ GuideRouteStatus CCargoScanRoute::HandleEvent(pub::Controller::Message msgID, vo
     return GetStatus();
 }
 
-// The wanted good of the highest level found in cargo; on equal levels the one
-// taking more cargo space (a tie keeps the old one).
+// Of the wanted goods in the cargo, the one with the highest level; of equal levels the one
+// that takes more space.
 void CCargoScanRoute::SelectScanCargo(EquipDescVector* cargo)
 {
     unsigned int affiliation = m_Ship->ReputationHandle->GetAffiliation();
@@ -806,26 +746,7 @@ void CCargoScanRoute::SelectScanCargo(EquipDescVector* cargo)
     }
 }
 
-// The HEARTBEAT loop. stop starts set; a state that moves on clears it and the loop runs the
-// new state at once; the loop ends at the first state that leaves stop set, or when a state
-// returns directly.
-//   SCAN_IDLE  (scanning on) m_ScannedIDs empty -> the scanner's own formation first; a
-//      target found (FindScanTarget) -> Trail directive at it (distance m_ScanRange) queued;
-//      -> SCAN_CLOSING_IN.
-//   SCAN_CLOSING_IN / SCAN_CLOSING_IN_AGAIN  within m_ScanRange (unrounded distance against
-//      the int range) -> SCAN_IN_RANGE / SCAN_SCANNING.
-//   SCAN_IN_RANGE  scan_announce -> GCS_EVENT_SCAN_ANNOUNCE, -> SCAN_WAIT_STAND_BY (the
-//      line's end, COMM_COMPLETE, gives SCAN_CLOSING_IN_AGAIN); else -> SCAN_CLOSING_IN_AGAIN.
-//   SCAN_SCANNING  scan (see there).
-//   SCAN_WAIT_ANSWER  m_AnswerTimer += dt; its integer part at s_CargoScanAnswerTime or more
-//                     -> SCAN_HOSTILE.
-//   SCAN_JETTISONED  target still there -> GCS_EVENT_SCAN_JETTISONED, -> SCAN_TRACTORING.
-//   SCAN_TRACTORING / SCAN_COLLECTING  the loot timer runs out -> a TractorBeam / GotoShip
-//      directive at the first loot.
-//   SCAN_HOSTILE  target still there -> GCS_EVENT_SCAN_HOSTILE, hostility
-//      (SetFormationAttitudes), Reset.
-// A target that vanished or is in a trade lane in SCAN_SCANNING / SCAN_JETTISONED /
-// SCAN_HOSTILE -> Reset.
+// One step of the scan. A state that sets stop to false goes on with the next state at once.
 void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
 {
     bool stop = true;
@@ -859,7 +780,6 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
         case SCAN_CLOSING_IN:
         case SCAN_CLOSING_IN_AGAIN:
         {
-            // Summed (x*x + z*z) + y*y.
             Vector targetPosition;
             Matrix orientation;
             pub::SpaceObj::GetLocation(m_TargetID, targetPosition, orientation);
@@ -914,7 +834,7 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             m_CargoCount = m_Cargo->Count;
             if (FindContentPlayerStateByShip(&m_TargetID) == nullptr)
             {
-                // An NPC answers through its AI. Mission cargo gets a neutral response.
+                // An NPC with mission cargo gives a neutral answer.
                 pub::AI::ScanResponse response = pub::AI::SCAN_RESP_NEUTRAL;
                 if (!m_Cargo->Mission)
                 {
@@ -936,20 +856,17 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
                 }
                 else
                 {
-                    // Mission cargo or a neutral answer leaves nothing to demand. The scan
-                    // ends as when nothing is found, and the target stays scanned.
+                    // The scan ends as if nothing was found.
                     Reset();
                     stop = true;
                 }
             }
             else if (m_Cargo->Mission)
             {
-                // A player's mission cargo -> hostile (stop unchanged).
                 m_State = SCAN_HOSTILE;
             }
             else
             {
-                // A player is asked to jettison it.
                 m_AnswerTimer = 0.0f;
                 QueueScanEvent(GCS_EVENT_SCAN_CONTRABAND, 0);
                 m_State = SCAN_WAIT_DEMAND;
@@ -959,7 +876,6 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
         }
         case SCAN_WAIT_ANSWER:
         {
-            // The unrounded sum is truncated before the compare.
             double const sum = (double)m_AnswerTimer + *deltaSeconds;
             m_AnswerTimer = (float)sum;
             int const whole = (int)sum;
@@ -984,7 +900,6 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
         case SCAN_TRACTORING:
         case SCAN_COLLECTING:
         {
-            // The expiry test uses the unrounded difference.
             if (!(m_LootTimer > 0.0f))
                 break;
             double const left = (double)m_LootTimer - *deltaSeconds;
@@ -1015,7 +930,6 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
             return;
         }
         default:
-            // SCAN_OFF, SCAN_WAIT_STAND_BY, SCAN_WAIT_DEMAND, 9 and above SCAN_HOSTILE.
             break;
         }
         if (stop)
@@ -1023,13 +937,6 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Type 3: patrol_path
-// ---------------------------------------------------------------------------------------
-
-// The target guide part, m_Undocked / m_ScanState true, m_State 0; the route (m_Ship,
-// Plan.Path, Plan.PathDirection, Plan.PathTargetPoint, Plan.PathPoint, PATROL_ROUTE_START)
-// and the scanner; then RegisterGuidedShip(m_Ship).
 // Retail: 0x06f0aa40
 CPatrolGuide::CPatrolGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
@@ -1046,8 +953,7 @@ CPatrolGuide::CPatrolGuide(CGuideDesc const* desc)
     RegisterGuidedShip(m_Ship);
 }
 
-// The base and target fields, m_Undocked, m_ScanState, m_State, then m_Route->Clone() /
-// m_Scanner->Clone() when set. No registration.
+// The copy is not registered for the messages of the ship.
 CPatrolGuide::CPatrolGuide(CPatrolGuide const& other)
     : CTargetGuide(other)
     , m_Undocked(other.m_Undocked)
@@ -1059,8 +965,6 @@ CPatrolGuide::CPatrolGuide(CPatrolGuide const& other)
                                        : nullptr;
 }
 
-// UnregisterGuidedShip when m_Ship is set, the route freed with delete (no virtual
-// destructor), the scanner through its virtual destructor when set.
 // Retail: 0x06f0acf0
 CPatrolGuide::~CPatrolGuide()
 {
@@ -1076,21 +980,8 @@ CContentGuide* CPatrolGuide::Clone()
     return new CPatrolGuide(*this);
 }
 
-// The state loop (an m_State above PATROL_GUIDE_SCAN spins):
-//   PATROL_GUIDE_BEGIN -> PATROL_GUIDE_ROUTE.
-//   PATROL_GUIDE_ROUTE  the route's next directives (local list, released afterwards): route
-//      finished -> PATROL_GUIDE_DOCK; else the ship takes them (SetDirectives, priority 0).
-//   PATROL_GUIDE_DOCK  docking: m_Undocked false, scanning off, dock at m_DestinationID
-//      (IssueDockDirective); -> PATROL_GUIDE_DOCKED.
-//   PATROL_GUIDE_DOCKED  docked (GetShipDockingTarget) -> 20..30 s delay
-//      (IssueDelayDirective), -> PATROL_GUIDE_LAUNCH; else swap the targets ->
-//      PATROL_GUIDE_ROUTE.
-//   PATROL_GUIDE_LAUNCH  launch, swap the targets; the route's end point = a random path point
-//      of the new m_DestinationID (PatrolPath::GetObjectPointIndices, RandomIndex; kept when
-//      the destination has no path point), route PATROL_ROUTE_START, direction reversed on
-//      an open path; -> PATROL_GUIDE_ROUTE, m_Undocked true, scanning = m_ScanState.
-//   PATROL_GUIDE_SCAN  the scanner's directives: busy -> the ship takes them when there are
-//      any; else -> PATROL_GUIDE_ROUTE.
+// Flies along the path, docks, waits and flies back. Without a dock the ship turns back at
+// once. While the scanner is busy its directives come first.
 // Retail: 0x06f0af40
 void CPatrolGuide::Start()
 {
@@ -1140,8 +1031,7 @@ void CPatrolGuide::Start()
             std::vector<int> points;
             m_Route->m_Path->GetObjectPointIndices(&m_DestinationID, &points);
             int const count = (int)points.size();
-            // A destination that is no object of the path (none, or one far from it) has no
-            // point; the route keeps its end point.
+            // A destination far from the path has no point.
             if (count != 0)
                 m_Route->m_EndPoint = points[RandomIndex(count)];
             m_Route->m_State = PATROL_ROUTE_START;
@@ -1182,11 +1072,8 @@ void CPatrolGuide::OnDirectivesDone()
     Start();
 }
 
-// Both calls go to the scanner: its status before the message (GetStatus), then its answer
-// (HandleEvent). Busy -> PATROL_GUIDE_SCAN and Start; else a changed status ->
-// PATROL_GUIDE_ROUTE and Start. The route's status would restart the patrol on every message,
-// and DockBehavior::Disengage's dock cancel message would then re-issue the dock directive
-// recursively without end.
+// Only a change of the scanner restarts the patrol. A restart on every message would give the
+// dock directive again while docking is being cancelled, without end.
 // Retail: 0x06f0aee0
 void CPatrolGuide::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
@@ -1205,7 +1092,6 @@ void CPatrolGuide::HandleEvent(pub::Controller::Message msgID, void const* parms
     }
 }
 
-// Move message registration with the ship and update both the patrol and scan routes.
 // Retail: 0x06f0ad60
 void CPatrolGuide::SetShip(CContentNpcShip* ship)
 {
@@ -1218,7 +1104,7 @@ void CPatrolGuide::SetShip(CContentNpcShip* ship)
         RegisterGuidedShip(m_Ship);
 }
 
-// Remember the requested setting while docked and apply it on launch.
+// While the ship is docked the scanner stays off until the launch.
 // Retail: 0x06f0aeb0
 void CPatrolGuide::OnScanStateChange(bool scanning)
 {
@@ -1226,8 +1112,7 @@ void CPatrolGuide::OnScanStateChange(bool scanning)
     m_Scanner->SetScanEnabled(scanning && m_Undocked);
 }
 
-// The ship's position and m_DestinationID's location are fetched first and never read. The route's RequestFleeDestination answers; when it refuses: FLEE_DEST_DOCK
-// at m_DestinationID. Always true.
+// Follows the route, or docks at the destination when the route has ended.
 // Retail: 0x06f0b1e0
 bool CPatrolGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                           Vector& outPosition, unsigned int& outParam,

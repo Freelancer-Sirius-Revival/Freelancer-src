@@ -1,11 +1,6 @@
-// The NPC guides: the long-running behaviour of an NPC ship, the guide descriptions that
-// create them, and the [MetaBehavior] objects.
-//
-// A guide (held by CContentNpcShip) issues [ObjList] directives (MissionObjList.h) to the ship
-// and reacts to its events. CreateGuide builds one from a guide description: CGuideDesc (types
-// 1-4, built by the encounter / mission / random mission code) or a [MetaBehavior] object
-// (types 5 / 6, loaded by LoadMetaBehavior). The type numbers follow the behavior names of
-// ParseGuideBehavior (GuideType).
+// The NPC guides: the long-running behaviour of an NPC ship. A guide gives its ship [ObjList]
+// directives and reacts to the ship's events. CreateGuide builds it from a CGuideDesc or from a
+// [MetaBehavior] of a mission.
 //
 // Retail: Content.dll.
 
@@ -22,41 +17,34 @@
 
 class CContentGuide;
 class INIReader;
-class CContentNpcShip;    // ContentNpcShip.h
-struct CContentBase;      // BaseDB.h
-struct NNPathLeg;        // MissionNNPath.h (built by the path builder, SpacePaths.h)
-struct PatrolPath;       // PatrolPath.h (the zone path of a SPAWN_PLAN_CRUISE plan)
+class CContentNpcShip;
+struct CContentBase;
+struct NNPathLeg;
+struct PatrolPath;
 
-// The guide types (CGuideDescBase::Type, CContentGuide::GetType), named after the behavior
-// names of ParseGuideBehavior. CreateGuide builds GUIDE_TYPE_NOTHING..GUIDE_TYPE_DOCK;
-// GUIDE_TYPE_PATROL_GUIDE gets no guide.
+// The guide types, named after the behavior names of the encounter files. CreateGuide has no
+// guide for GUIDE_TYPE_PATROL_GUIDE.
 enum GuideType
 {
     GUIDE_TYPE_NONE = 0,           // the empty name
-    GUIDE_TYPE_NOTHING = 1,        // "nothing", and any unknown name
-    GUIDE_TYPE_TRADE = 2,          // "trade"
-    GUIDE_TYPE_PATROL_PATH = 3,    // "patrol_path"
-    GUIDE_TYPE_WANDER = 4,         // "wander"
-    GUIDE_TYPE_GOTO = 5,           // "goto_guide" (MB_GOTOGUIDE)
-    GUIDE_TYPE_DOCK = 6,           // "dock_guide" (MB_DOCKGUIDE)
-    GUIDE_TYPE_PATROL_GUIDE = 7,   // "patrol_guide"
+    GUIDE_TYPE_NOTHING = 1,        // also any unknown name
+    GUIDE_TYPE_TRADE = 2,
+    GUIDE_TYPE_PATROL_PATH = 3,
+    GUIDE_TYPE_WANDER = 4,
+    GUIDE_TYPE_GOTO = 5,           // MB_GOTOGUIDE
+    GUIDE_TYPE_DOCK = 6,           // MB_DOCKGUIDE
+    GUIDE_TYPE_PATROL_GUIDE = 7,
 };
 
-// "behavior = name" -> the GuideType. Case-sensitive exact compares; the empty string gives
-// GUIDE_TYPE_NONE, any other unknown name GUIDE_TYPE_NOTHING.
+// Case-sensitive.
 GuideType __cdecl ParseGuideBehavior(char const* name);
 
-// ---------------------------------------------------------------------------------------
-// Guide descriptions
-// ---------------------------------------------------------------------------------------
-
-// The head shared by both kinds of guide description: the ref-counted base, then Type and
-// Ship. CreateGuide reads only Type; the guide constructors read Ship and the derived members.
+// What a guide is built from.
 class CGuideDescBase : public CContentRefObject
 {
 public:
     GuideType Type;
-    CContentNpcShip* Ship;                       // the NPC ship's constructor stores itself
+    CContentNpcShip* Ship;                       // set by the constructor of the ship
 
     CGuideDescBase(GuideType type, CContentNpcShip* ship)
         : Type(type)
@@ -65,24 +53,18 @@ public:
     }
 };
 
-// The member handle that holds one reference on a guide description (CContentNpcShipParams,
-// ContentNpcShip.h). The encounter and mission spawns do their own AddRef / Release around raw
-// assignments.
+// Holds one reference.
 using GuideDescHandle = RefHandle<CGuideDescBase>;
-// The same holder for a guide (e.g. the mission ship's guide).
 using ContentGuideHandle = RefHandle<CContentGuide>;
 
-// The placement plan of one encounter spawn (CGuideDesc::Plan): the encounter spawner builds
-// it with the defaults below, PlaceSpawnFormation fills it, the spawner copies it into the
-// leader's guide description and the leader's trade target code reads it.
-// SpawnPlan::Kind: the encounter's arrival method that placed the formation (the trade lane,
-// cruise and buzz kinds equal their ArrivalMethod index; every object arrival gives
-// SPAWN_PLAN_DOCK).
+// Where and how the ships of an encounter arrive. PlaceSpawnFormation fills it. The trade lane,
+// cruise and buzz values equal the ArrivalMethod; every arrival from an object is
+// SPAWN_PLAN_DOCK.
 enum SpawnPlanKind
 {
     SPAWN_PLAN_NONE = 0,         // not placed
     SPAWN_PLAN_TRADELANE = 1,
-    SPAWN_PLAN_DOCK = 2,         // CreateNpcShips launches from DockTarget
+    SPAWN_PLAN_DOCK = 2,         // launch from DockTarget
     SPAWN_PLAN_CRUISE = 7,
     SPAWN_PLAN_BUZZ = 8,
 };
@@ -90,38 +72,30 @@ enum SpawnPlanKind
 struct SpawnPlan
 {
     SpawnPlanKind Kind = SPAWN_PLAN_NONE;
-    unsigned int RingID = 0;            // SPAWN_PLAN_TRADELANE: the ring the ships leave the lane at
-    unsigned int NextRingID = 0;        // SPAWN_PLAN_TRADELANE: the ring they were heading for
-    unsigned int DockTarget = 0;        // SPAWN_PLAN_DOCK: the launching object
-    Vector Position;                    // CRUISE / BUZZ: the leader's position (unset before)
-    Vector Destination;                 // CRUISE / BUZZ: its first goto point (unset before)
-    // SPAWN_PLAN_CRUISE along a zone path (GUIDE_TYPE_PATROL_PATH): the path; PathTargetPoint
-    // the point index the ships head for, PathDirection the direction along the path (+1 / -1).
+    unsigned int RingID = 0;            // SPAWN_PLAN_TRADELANE: where the ships leave the lane
+    unsigned int NextRingID = 0;        // SPAWN_PLAN_TRADELANE: where they were heading
+    unsigned int DockTarget = 0;        // SPAWN_PLAN_DOCK
+    Vector Position;                    // SPAWN_PLAN_CRUISE and SPAWN_PLAN_BUZZ: of the leader
+    Vector Destination;                 // SPAWN_PLAN_CRUISE and SPAWN_PLAN_BUZZ: its first goal
+    // SPAWN_PLAN_CRUISE of a patrol: the path, the point the ships fly to first, and the
+    // direction along the path (1 or -1).
     PatrolPath* Path = nullptr;
-    int PathPoint = -1;                 // the path point of the trade target
+    int PathPoint = -1;                 // the point where the patrol ends
     int PathTargetPoint = -1;
     int PathDirection = 0;
 };
 
-// Guide description of the types nothing, trade, patrol_path and wander. Built by the
-// encounter, mission and random mission code and handed to the NPC ship through its
-// parameters; CreateGuide builds the guide from it.
+// The description of a nothing, trade, patrol_path or wander guide.
 struct CGuideDesc : public CGuideDescBase
 {
-    // The placement plan of the encounter spawn (the spawner copies its plan here whole). The
-    // constructors set the same defaults as the spawner's local.
     SpawnPlan Plan;
-    // The wander guide's zone (CWanderGuide copies the pointer; the guide reads the zone id
-    // through it). Written by the encounter spawner.
+    // Points to the id of the zone in which the ship wanders; null for no limit.
     unsigned int const* WanderZone = nullptr;
-    // The goods the ship trades from the first target and back (set by the cargo generation).
-    // The trade guide copies them to m_TradeGood / m_ReturnGood and swaps them together with
-    // the two targets.
+    // The good the ship brings to its destination and the good it takes back. They change
+    // places on the way back.
     unsigned int TradeGood = 0;
     unsigned int ReturnGood = 0;
-    // Where the ship comes from and where it goes (the GCS "home" lines read the origin,
-    // "going to" the destination), and the bases reached from them (SetTargets through
-    // FindTargetBase). CTargetGuide copies them.
+    // Where the ship comes from and where it goes, and the bases there. The bases can be null.
     unsigned int OriginID = 0;
     unsigned int DestinationID = 0;
     CContentBase* OriginBase = nullptr;
@@ -132,14 +106,13 @@ struct CGuideDesc : public CGuideDescBase
     {
     }
 
-    // The default values with Type and Ship.
     CGuideDesc(GuideType type, CContentNpcShip* ship)
         : CGuideDescBase(type, ship)
     {
     }
 
-    // *outOriginID = OriginID, *outDestinationID = DestinationID; the bases only when their
-    // out-pointer is given (DestinationBase only after a given OriginBase one).
+    // The base pointers can be null; outDestinationBase is filled only together with
+    // outOriginBase.
     void GetTargets(unsigned int* outOriginID, unsigned int* outDestinationID,
                     CContentBase** outOriginBase, CContentBase** outDestinationBase) const
     {
@@ -153,22 +126,20 @@ struct CGuideDesc : public CGuideDescBase
         *outDestinationBase = DestinationBase;
     }
 
-    // The two target ids and their bases (FindTargetBase).
+    // Also finds the bases.
     void SetTargets(unsigned int const* originID, unsigned int const* destinationID,
                     int const* rep);
-    // The base of target *objectID: through a jump object (OBJ_JUMP_GATE) a random base of
-    // the destination system accepting *rep's affiliation (IsBaseOfAffiliation), else the
-    // object's docking target; FindContentBaseInfo of it.
+    // The base an object docks to. For a jump gate a random base of the next system that
+    // accepts the affiliation of *rep. Null for none.
     CContentBase* FindTargetBase(unsigned int const* objectID, int const* rep);
 };
 
-// [MetaBehavior] object. The [MetaBehavior] section loader LoadMetaBehavior builds one per
-// MB_GOTOGUIDE / MB_DOCKGUIDE value; the mission hands it to CreateGuide as the description of
-// a goto or dock guide.
+// One MB_GOTOGUIDE or MB_DOCKGUIDE line of a [MetaBehavior], the description of a goto or dock
+// guide.
 class CMetaBehavior : public CGuideDescBase
 {
 public:
-    FixedString<0x100> Line;                         // the whole value line
+    FixedString<0x100> Line;                         // the line as in the ini; the save writes it
 
     CMetaBehavior(GuideType type, CContentNpcShip* ship)
         : CGuideDescBase(type, ship)
@@ -176,43 +147,36 @@ public:
         Line.Clear();
     }
 
-    // Nothing in the base.
     virtual void Parse(INIReader* reader)
     {
         (void)reader;
     }
 };
 
-// MB_GOTOGUIDE. Values: name, x1 y1 z1, x2 y2 z2, int, [bool], [NORMAL | ALWAYS_EXECUTE].
+// "MB_GOTOGUIDE = name, x1, y1, z1, x2, y2, z2, range, start following, NORMAL or
+// ALWAYS_EXECUTE". The last two values are optional.
 class CMbGotoGuide : public CMetaBehavior
 {
 public:
-    // Head (GUIDE_TYPE_GOTO, no ship), Priority 0, Legs empty, TargetName empty, the three
-    // flags 0 / 0 / 1.
     CMbGotoGuide();
-    // Frees Legs.
     ~CMbGotoGuide() override;
 
     void Parse(INIReader* reader) override;
 
-    // The priority the goto guide gives its Guide directives (their Op.Priority):
-    // "NORMAL" 1, "ALWAYS_EXECUTE" 0, else 0 from the constructor.
+    // The priority of the guide's directives; the last value.
     ScriptPriority Priority = SCRIPT_PRIORITY_ALWAYS_EXECUTE;
-    std::list<NNPathLeg> Legs;                  // copied into the guide's path
-    // FirstPosition and Destination start at 0 (the dock description never sets Destination;
-    // the dock guide replaces the copied value with its target's position).
-    Vector FirstPosition = {};                   // values 1-3; guide m_FirstPosition
-    Vector Destination = {};                     // values 4-6 (goto only)
-    float Range = 0.0f;                          // value 7 (int); dock guide: value 5
+    std::list<NNPathLeg> Legs;                  // path of the guide
+    Vector FirstPosition = {};                   // values 1 to 3, where the target follows
+    Vector Destination = {};                     // values 4 to 6, not used by a dock guide
+    float Range = 0.0f;                          // value 7, of a dock guide value 5
     FixedString<0x30> TargetName;                    // value 0
-    // Only the constructor writes Cruise and NoCruise; no value of the line sets them, so the
-    // guide's cruise flags are always 0.
-    bool Cruise = false;                   // guide m_Cruise
-    bool NoCruise = false;                 // guide m_NoCruise
-    bool StartFollowing = true;               // value 8 (bool); guide m_StartFollowing
+    // No value of the line sets these two.
+    bool Cruise = false;
+    bool NoCruise = false;
+    bool StartFollowing = true;               // value 8
 };
 
-// MB_DOCKGUIDE. Values: name, x y z, dock target nickname, float.
+// "MB_DOCKGUIDE = name, x, y, z, dock target, range".
 class CMbDockGuide : public CMbGotoGuide
 {
 public:
@@ -220,57 +184,43 @@ public:
 
     void Parse(INIReader* reader) override;
 
-    unsigned int DockTargetID = 0;               // value 4 (GetNicknameID)
+    unsigned int DockTargetID = 0;               // value 4
 };
 
-// One [MetaBehavior] section. Per value: "nickname" -> *outNickname = CreateID(value);
-// "system" -> ignored; MB_GOTOGUIDE / MB_DOCKGUIDE (stricmp on the value name) -> a new object
-// (GUIDE_TYPE_GOTO / GUIDE_TYPE_DOCK, Line = the whole line, then Parse) appended to list,
-// which holds its one reference. Other values are skipped. Unlike LoadObjList, *outNickname
-// is not reset first.
+// Appends one object per MB_GOTOGUIDE or MB_DOCKGUIDE line; the list holds the only reference.
+// *outNickname keeps its value without a "nickname".
 void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list,
                               unsigned int* outNickname);
 
-// ---------------------------------------------------------------------------------------
-// Guide base
-// ---------------------------------------------------------------------------------------
-
-// Guide base. The NPC ship owns one (refcounted) and forwards its AI events to it.
+// The NPC ship owns its guide and sends it its events.
 class CContentGuide : public CContentRefObject
 {
 protected:
-    CContentNpcShip* m_Ship;                       // desc Ship; SetShip
+    CContentNpcShip* m_Ship;
 
 private:
     GuideType m_Type;
 
 protected:
-    bool m_Done = false;                          // IsDone
+    bool m_Done = false;
 
 public:
-    // Refcounted base (count 1), m_Ship / m_Type from the description, m_Done false.
     explicit CContentGuide(CGuideDescBase const* desc)
         : m_Ship(desc->Ship)
         , m_Type(desc->Type)
     {
     }
-    // The Clone overrides start from a member-wise copy of the base, reference count
-    // included, so the copy starts with the source's count.
+    // The copy starts with the reference count of the source.
     CContentGuide(CContentGuide const& other) = default;
 
     ~CContentGuide() override = default;
-    // A heap copy: every override is new of its own class plus a member-wise copy of this.
     virtual CContentGuide* Clone() = 0;
-    // Hands directives to the ship (IssueOnlyDirective or SetDirectives); the NPC ship calls
-    // it when it has no directives.
+    // Gives the ship its next directives. Called when the ship has none.
     virtual void Start() = 0;
-    // Sets the guide's state back to its start; the overrides only reset their state members.
     virtual void Reset() = 0;
-    // The ship's CDirectiveCallback forwards here when its own directive list is empty; most
-    // overrides restart (Start).
+    // The ship has finished its directives.
     virtual void OnDirectivesDone() = 0;
-    // SpaceSupport's message id and parms, forwarded by the NPC ship; the goto guide switches
-    // on the message id.
+    // A message of SpaceSupport.
     virtual void HandleEvent(pub::Controller::Message msgID, void const* parms)
     {
         (void)msgID;
@@ -288,12 +238,10 @@ public:
     {
         return m_Type;
     }
-    // The ship's ScanStateChange.
     virtual void OnScanStateChange(bool scanning)
     {
         (void)scanning;
     }
-    // The ship's RequestFleeDestination.
     virtual bool RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                         Vector& outPosition, unsigned int& outParam,
                                         float& outFloat)
@@ -304,7 +252,6 @@ public:
         (void)outFloat;
         return false;
     }
-    // Each out-base is tested on its own, unlike the overrides.
     virtual void GetTargets(unsigned int* outOriginID, unsigned int* outDestinationID,
                             CContentBase** outOriginBase, CContentBase** outDestinationBase)
     {
@@ -315,13 +262,11 @@ public:
         if (outDestinationBase != nullptr)
             *outDestinationBase = nullptr;
     }
-    // The goto and dock guides recompute their target id from its name here
-    // (FindObjectIDByName).
+    // The goto and dock guides look the target up again by its name.
     virtual void RefreshTarget()
     {
     }
 };
 
-// Builds the guide of desc->Type and stores it in *outGuide; the previous guide is released
-// (a type without a guide leaves *outGuide null). Returns *outGuide != null.
+// Replaces the guide in *outGuide. False, with *outGuide null, for a type without a guide.
 bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** outGuide);
