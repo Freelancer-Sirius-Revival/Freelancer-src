@@ -31,7 +31,7 @@ namespace
 // If the DFM tables fail to load, try the engine's VMesh interface.
 // Retail: 0x065f26f0
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
-                            unsigned char skinned)
+                            bool skinned)
 {
     const unsigned long key = DACOM_CRC::GetCRC32(name);
     std::map<unsigned long, CDeformMesh*>::iterator found = s_MeshCache.find(key);

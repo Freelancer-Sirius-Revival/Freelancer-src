@@ -18,7 +18,7 @@ struct MaterialTextureRow
     unsigned long WrapMode;    // "Texture Wrap Mode", default 4
     unsigned long AddressU;     // "Texture U Address Mode"
     unsigned long AddressV;     // "Texture V Address Mode"
-    unsigned char SingleFrame; // Setup: GetFrameCount == 1
+    bool SingleFrame; // Setup: GetFrameCount == 1
 
     MaterialTextureRow();
     // Rows release their owned name buffers in reverse array order.
@@ -92,7 +92,7 @@ protected:
     MaterialTextureRow* m_TextureRows;     // new[] block
     unsigned long m_TextureRowCount;
     D3DMATERIAL8 m_Material;
-    unsigned char m_Translucent;           // GetRenderFlags: 0xA : 8
+    bool m_Translucent;           // GetRenderFlags: 0xA : 8
     // The original also stored the one-bit alpha test here. Only UpdateTranslucency uses it.
 
     // Setup and opacity changes return the result of this alpha test.

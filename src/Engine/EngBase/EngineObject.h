@@ -155,7 +155,7 @@ public:
     void SetExtentAndInvalidate(float extent, const Vector* center, bool selfOnly);
     void UnlinkChild(EngineInstance* node);
     EngineInstance* Root();
-    unsigned char ComposeWorld();
+    bool ComposeWorld();
     void ComputeInstanceExtent(bool recursive, float* outExtent, Vector* outVec);
     // The subtree sphere's radius and its centre in world space (EngineInstance.cpp).
     void WorldSphere(float* radius, Vector& world);

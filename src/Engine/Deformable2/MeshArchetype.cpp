@@ -438,8 +438,8 @@ CMeshArchetype::CMeshArchetype(const char* name)
     m_UVIndices = nullptr;
     m_UVDeformCount = 0;
     m_UVDeform = nullptr;
-    m_Skinned = 0;
-    m_SphereReady = 0;
+    m_Skinned = false;
+    m_SphereReady = false;
     m_SphereCenter = {0.0f, 0.0f, 0.0f};
     m_SphereRadius = 0.0f;
 }
@@ -494,7 +494,7 @@ CMeshArchetype::~CMeshArchetype()
 // Retail: 0x065f8d00
 bool CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
 {
-    if (m_SphereReady == 0)
+    if (!m_SphereReady)
     {
         const unsigned int count = (unsigned int)m_VertexCount;
         // The first two passes read the records as flat floats with a stride of three (see
@@ -602,7 +602,7 @@ bool CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
                 m_SphereRadius = needed;
             }
         }
-        m_SphereReady = nonEmpty;
+        m_SphereReady = nonEmpty != 0;
     }
     *outCenter = m_SphereCenter;
     *outRadius = m_SphereRadius;
@@ -872,7 +872,7 @@ void CMeshArchetype::MarkChangedBones(FLODHolder* holder, const Transform& inver
             if (!list.empty())
             {
                 m_SkinnedBoneCount += 1;
-                if (m_Skinned == 0)
+                if (!m_Skinned)
                 {
                     bone->ResetWorldMatrix();
                 }

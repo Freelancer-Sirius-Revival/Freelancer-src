@@ -133,7 +133,7 @@ MaterialTextureRow::MaterialTextureRow()
     , WrapMode(TEXTURE_WRAP_FIRST_COORD_SET)
     , AddressU(0)
     , AddressV(0)
-    , SingleFrame(0)
+    , SingleFrame(false)
 {
 }
 
@@ -154,7 +154,7 @@ CEyeMaterialImpl::CEyeMaterialImpl()
     , m_Name(nullptr)
     , m_TextureRows(nullptr)
     , m_TextureRowCount(0)
-    , m_Translucent(0)
+    , m_Translucent(false)
 {
     const D3DCOLORVALUE white = {1.0f, 1.0f, 1.0f, 1.0f};
     m_Material = {};
@@ -395,7 +395,7 @@ Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
         MaterialTextureRow* const row = &m_TextureRows[index];
         if (row->Handle == NO_PLAYBACK_GROUP)
             row->Frame.Handle = nullptr;
-        else if (row->SingleFrame == 0)
+        else if (!row->SingleFrame)
             m_TextureLib->GetFrame(row->Handle, TEXTURE_FRAME_CURRENT, &row->Frame);
         index += 1;
     }
@@ -633,8 +633,8 @@ Genresult __thiscall CEyeMaterialImpl::ApplyInitialRenderStates(void* /*param1*/
 // Diffuse opacity takes precedence. At full opacity a one-bit alpha texture stays opaque.
 Genresult CEyeMaterialImpl::UpdateTranslucency()
 {
-    m_Translucent = m_Material.Diffuse.a < 1.0f ? 1 : 0;
-    if (m_Translucent != 0)
+    m_Translucent = m_Material.Diffuse.a < 1.0f;
+    if (m_Translucent)
         return 1;
     // PixelFormatFromD3D(D3DFMT_UNKNOWN) is the result when the frame is null.
     Genresult result = PixelFormatFromD3D(D3DFMT_UNKNOWN);
@@ -648,15 +648,15 @@ Genresult CEyeMaterialImpl::UpdateTranslucency()
     if ((format < TEXTURE_FORMAT_DXT1 || format > TEXTURE_FORMAT_DXT5) &&
         (unsigned char)(PixelFormatGetDesc(format)->HasAlpha) == 0)
     {
-        m_Translucent = 0;
+        m_Translucent = false;
         return 0;
     }
     if (oneBitAlpha)
     {
-        m_Translucent = 0;
+        m_Translucent = false;
         return 0;
     }
-    m_Translucent = 1;
+    m_Translucent = true;
     return 1;
 }
 
@@ -674,7 +674,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
         row->Frame.Handle = nullptr;
         bool verified = true;
         row->Handle = NO_PLAYBACK_GROUP;
-        row->SingleFrame = 1;
+        row->SingleFrame = true;
         if (row->Name != nullptr)
         {
             NameKey query;
@@ -689,9 +689,9 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
             {
                 int frameCount;
                 library->GetFrameCount(texture, &frameCount);
-                row->SingleFrame = frameCount == 1 ? 1 : 0;
+                row->SingleFrame = frameCount == 1;
                 if (library->CreatePlaybackGroup(texture, &row->Handle) >= 0 &&
-                    row->SingleFrame != 0)
+                    row->SingleFrame)
                     library->GetFrame(row->Handle, 0, &row->Frame);
                 library->ReleaseTextureRecord(texture);
             }
@@ -973,7 +973,7 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
     for (const StateValue* state = EYE_STAGE1_STATES; state->State != 0; ++state)
         listPipeline->SetTextureStageState(1, state->State, state->Value);
     listPipeline = m_Pipeline;
-    const StateValue* const renderStates = m_Translucent != 0 ? EYE_BLEND_STATES : EYE_OPAQUE_STATES;
+    const StateValue* const renderStates = m_Translucent ? EYE_BLEND_STATES : EYE_OPAQUE_STATES;
     for (const StateValue* state = renderStates; state->State != 0; ++state)
         listPipeline->SetRenderState((D3DRENDERSTATETYPE)state->State, state->Value);
 
@@ -1024,7 +1024,7 @@ Genresult DACOM_API CEyeMaterial::Teardown(MaterialSubmitContext* context)
 // Retail: 0x065ffef0
 Genresult DACOM_API CEyeMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_Translucent != 0 ? (EYE_BASE_RENDER_FLAGS | MATERIAL_RENDER_TRANSLUCENT) : EYE_BASE_RENDER_FLAGS;
+    *out = m_Translucent ? (EYE_BASE_RENDER_FLAGS | MATERIAL_RENDER_TRANSLUCENT) : EYE_BASE_RENDER_FLAGS;
     return GR_OK;
 }
 

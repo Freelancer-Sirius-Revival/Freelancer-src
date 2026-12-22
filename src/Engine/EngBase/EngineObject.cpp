@@ -65,7 +65,7 @@ namespace
     {
         char* name = nullptr;
         const char* value = nullptr;
-        unsigned char sawEquals = 0;
+        bool sawEquals = false;
         char* token = std::strtok(line, " \t");
         while (token != nullptr)
         {
@@ -73,10 +73,10 @@ namespace
                 break;
             if (name == nullptr)
                 name = token;
-            else if (sawEquals != 0)
+            else if (sawEquals)
                 value = token;
             else if (token[0] == '=')
-                sawEquals = 1;
+                sawEquals = true;
             token = std::strtok(nullptr, " \t");
         }
         *nameOut = name;

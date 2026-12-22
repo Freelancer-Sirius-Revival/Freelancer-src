@@ -313,8 +313,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
                                                        (void**)(&meshFs)) >= 0 && meshFs != nullptr)
                             {
                                 baseName[stemLength] = (char)('0' + lodIndex);
-                                const unsigned char skinned =
-                                    (lodIndex < entry->LODLimit) ? 1 : 0;
+                                const bool skinned = lodIndex < entry->LODLimit;
                                 CDeformMesh* mesh = LoadDeformMesh(holder, meshFs, baseName, skinned);
                                 if (mesh != nullptr)
                                 {
@@ -1127,7 +1126,7 @@ void CDeformInstance::SetPosePosition(const Vector& pos)
 {
     SweepExpiredList();
     Vector vec = pos;
-    unsigned char foundAnimation = 0;
+    bool foundAnimation = false;
     IkListNode* node = m_ListHead;
     while (node != nullptr)
     {
@@ -1154,11 +1153,11 @@ void CDeformInstance::SetPosePosition(const Vector& pos)
             overlayPos.y = y;
             overlayPos.z = pos.z;
             g_Animation->SetOverlayPos(handle, &overlayPos);
-            foundAnimation = 1;
+            foundAnimation = true;
         }
         node = node->Next;
     }
-    if (foundAnimation == 0)
+    if (!foundAnimation)
         vec.y = m_RootHeightOffset + m_BaseHeight;
     g_Engine->SetInstancePosition(RootBoneInstance(), &vec);
 }

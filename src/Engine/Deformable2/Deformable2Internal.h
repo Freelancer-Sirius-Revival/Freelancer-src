@@ -207,8 +207,8 @@ private:
     std::vector<std::vector<unsigned int>> m_Remap;
     // The loading LOD index < DeformPartDesc::LODLimit: bones are skinned; else they stay
     // identity.
-    unsigned char m_Skinned;
-    unsigned char m_SphereReady;  // GetBoundSphere cache
+    bool m_Skinned;
+    bool m_SphereReady;  // GetBoundSphere cache
     Vector m_SphereCenter;
     float m_SphereRadius;
 
@@ -216,7 +216,7 @@ private:
     friend class CDeformInstance;
 
 public:
-    void SetSkinned(unsigned char value) { m_Skinned = value; }
+    void SetSkinned(bool value) { m_Skinned = value; }
 
     void BuildVertexRemap();
 
@@ -728,5 +728,5 @@ extern const char* const PARENT_NODE;
 
 // DeformMesh.cpp
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
-                            unsigned char skinned);
+                            bool skinned);
 

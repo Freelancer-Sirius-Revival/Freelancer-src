@@ -249,9 +249,9 @@ void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
 namespace
 {
     // The transform's JointChanged; its result decides whether EngineWalkDirtyChildren recurses.
-    unsigned char MarkInstanceWorldDirty(EngineInstance* instance)
+    bool MarkInstanceWorldDirty(EngineInstance* instance)
     {
-        return (unsigned char)instance->Callbacks->JointChanged(ToIndex(instance));
+        return instance->Callbacks->JointChanged(ToIndex(instance)) != 0;
     }
 
     // Recurse only into branches whose callback requests propagation.
@@ -260,7 +260,7 @@ namespace
     {
         for (EngineInstance* child = instance->FirstChild; child != nullptr; child = child->NextSibling)
         {
-            if (MarkInstanceWorldDirty(child) != 0)
+            if (MarkInstanceWorldDirty(child))
                 EngineWalkDirtyChildren(child);
         }
     }
@@ -269,10 +269,10 @@ namespace
 
 // Compose the local joint transform with the parent before notifying descendants.
 // Retail: 0x0661f250
-unsigned char EngineInstance::ComposeWorld()
+bool EngineInstance::ComposeWorld()
 {
     if (Parent == nullptr)
-        return 0;
+        return false;
     const bool applied = ApplyJointToLocal();
     const Transform& parentWorld = Parent->Callbacks->GetTransform(ToIndex(Parent));
     Transform composed;
@@ -282,10 +282,10 @@ unsigned char EngineInstance::ComposeWorld()
     if (applied)
     {
         InvalidateExtentChain(true);
-        if (MarkInstanceWorldDirty(this) != 0)
+        if (MarkInstanceWorldDirty(this))
             EngineWalkDirtyChildren(this);
     }
-    return 0;
+    return false;
 }
 
 // CreateArchetypeHandle, CreateInstance, ReleaseHandle.

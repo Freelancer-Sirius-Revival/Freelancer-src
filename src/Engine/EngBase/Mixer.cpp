@@ -26,7 +26,7 @@ constexpr int MIXER_EASE_LAST = MIXER_EASE_COUNT - 1;
 
 // The ease table and its ready byte.
 float s_MixerEaseTable[MIXER_EASE_COUNT];
-unsigned char s_MixerEaseReady = 0;
+bool s_MixerEaseReady = false;
 
 // Truncation to a 64-bit integer; returns the low 32 bits.
 long MixerFtol(double value)
@@ -39,7 +39,7 @@ long MixerFtol(double value)
 // Retail: 0x0661d050
 float MixerEase(long index)
 {
-    if (s_MixerEaseReady != 0)
+    if (s_MixerEaseReady)
         return s_MixerEaseTable[index];
 
     long step = 0;
@@ -48,7 +48,7 @@ float MixerEase(long index)
         s_MixerEaseTable[step] = (float)((1.0 - std::cos((double)step * MIXER_EASE_STEP)) * 0.5);
         step += 1;
     }
-    s_MixerEaseReady = 1;
+    s_MixerEaseReady = true;
     return s_MixerEaseTable[index];
 }
 
@@ -465,7 +465,7 @@ void MixerList::FreeList()
 // Drop the blend, what it was fading from and, with OuterFlag, what it was fading
 // to. A blend two back is unwound the same way, recursively.
 // Retail: 0x066156f0
-void MixerList::UnlinkParentBlend(CMixerNode* node, unsigned char outerFlag)
+void MixerList::UnlinkParentBlend(CMixerNode* node, bool outerFlag)
 {
     CMixerNode* inner = node->Prev;
     DropOutgoing(inner->Prev);
@@ -491,7 +491,7 @@ void MixerList::DropOutgoing(CMixerNode* outer)
 {
     if (outer->Type == CMixerNode::BLEND_NODE)
     {
-        UnlinkParentBlend(outer, 1);
+        UnlinkParentBlend(outer, true);
         return;
     }
     MixerMarkDropped(outer);
