@@ -1,5 +1,4 @@
-// HardpointInfo, the hardpoint record that EngBase fills and Common's hardpoint
-// functions export, on its own so that Common/Hardpoint.h does not need all of EngBase.h.
+// The hardpoint record of EngBase and Common.
 //
 // Retail: EngBase.dll and Common.dll, the hardpoint record.
 
@@ -9,18 +8,15 @@
 
 #include <cstddef>
 
-// The record of one hardpoint (IHardpoint::GetHardpoint / AddHardpoint; GetHardpoint copies it
-// out whole). EngBase's CreateArchetype fills it from the archetype's Hardpoints folder: the
-// joint type from the folder name, then the files "Position" and "Orientation", and for a
-// non-fixed joint "Axis", "Min" and "Max"; ConnectHardpoints builds an EngineJointBlock from two
-// of them. Common's hardpoint functions (Common/Hardpoint.h) export it under this name.
+// A hardpoint of an archetype, relative to its part. Type, Axis and the limits describe the joint
+// that ConnectHardpoints makes from it.
 struct HardpointInfo
 {
-    // EngineJointType (only JOINT_TYPE_FIX, JOINT_TYPE_PRIS and JOINT_TYPE_REV are read)
+    // EngineJointType. Only fixed, prismatic and revolute hardpoints are used.
     unsigned long Type;
     Vector Position;
     Matrix Orient;
-    Vector Axis;          // non-fixed joints only
+    Vector Axis;          // not used by a fixed hardpoint
     float Minimum;
     float Maximum;
 };
