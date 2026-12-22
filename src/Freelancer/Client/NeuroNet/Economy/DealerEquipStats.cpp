@@ -1,5 +1,4 @@
-// The dealer's item-stat and tip text builder: one branch per archetype kind, each appending its
-// lines to the output list. Declared in DealerEquipStats.h, which names the branch table.
+// The statistics of equipment that the dealers show.
 //
 // Retail: freelancer.exe.
 
@@ -22,31 +21,27 @@
 #include <cstdio>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
-    // The characters this builder writes into the line and unit-suffix scratch, terminator
-    // included.
+    // Including the terminator.
     constexpr int DEALER_STAT_TEXT_LENGTH = 0xff;
-    // The length of a value buffer, terminator included.
     constexpr int VALUE_BUFFER_LENGTH = 256;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // The line and unit-suffix scratch are the shared NeuroNet text buffers (TextScratch.h).
+    // Both are the shared text buffers of TextScratch.h.
     wchar_t* const DEALER_STAT_LINE = g_NNTextScratchB;
     wchar_t* const DEALER_STAT_UNIT = g_NNTextScratchA;
 
-    // Thruster speed estimate: (max thrust + bias) * scale.
+    // The top speed that is shown for a thruster is (thrust + bias) * scale.
     const float THRUSTER_SPEED_BIAS = 48000.0f;
     const float THRUSTER_SPEED_SCALE = 0.0016666667f; // 1/600
 
-    // BuildDealerEquipmentStatText writes its lines ([Inventory] equipment_stats).
+    // [Inventory] equipment_stats.
     bool s_EquipmentStats = true;
-    // It also writes lines for power plants, engines, scanners, tractor beams and armour
-    // ([Inventory] extra_equipment_stats).
+    // [Inventory] extra_equipment_stats: also lines for power plants, engines, scanners, tractor
+    // beams and armour.
     bool s_ExtraEquipmentStats = true;
 
     const DecompExtended::Key EQUIPMENT_STAT_KEYS[] = {
@@ -69,7 +64,6 @@ namespace
 
     int FtolTrunc(float value)
     {
-        // MSVCRT _ftol: convert toward zero.
         return (int)value;
     }
 
@@ -128,7 +122,7 @@ namespace
         wcscat(dest, L"\n");
     }
 
-    // HPAttachmentType band → class IDS; returns 0 if outside the five special bands.
+    // 0 for a mount type without classes.
     unsigned ClassIDsForHPType(HPAttachmentType hp)
     {
         const int value = (int)hp;
@@ -145,7 +139,7 @@ namespace
         return 0;
     }
 
-    // Tech level 1..10 inside a special band; 0 outside the bands.
+    // 1 to 10, 0 for a mount type without classes.
     int TechLevelForHPType(HPAttachmentType hp)
     {
         const int value = (int)hp;
@@ -265,8 +259,8 @@ namespace
         const HPAttachmentType hp = gen->GetHPType();
         EmitClassAndLevel(outRdl, hp, emitLabels, emitValues);
 
-        // Show the capacity the shield can lose before it goes offline: max_capacity less its
-        // offline_threshold part cut to whole points (CB-173).
+        // The shield is offline at offline_threshold, so only the capacity above it counts
+        // (CB-173).
         float capacity = gen->MaxCapacity - (float)(long)(gen->OfflineThreshold * gen->MaxCapacity);
         if (capacity < 0.0f)
             capacity = 0.0f;
@@ -328,7 +322,6 @@ namespace
         float explEnergy = 0.0f;
         LoadExplosionDamage(mun->ExplosionArch, explHull, explEnergy);
 
-        // The munition's hull damage is added to the explosion's before the energy total uses it.
         const float hullTotal = explHull + mun->HullDamage;
         const float energyTotal =
             EnergyFromHullAndEnergy(hullTotal, explEnergy + mun->EnergyDamage);
@@ -336,8 +329,7 @@ namespace
         EmitIntStat(outRdl, IDS_HULL_DAMAGE_PER_SHOT, hullTotal, emitLabels, emitValues);
         EmitIntStat(outRdl, IDS_SHIELD_DAMAGE_PER_SHOT, energyTotal, emitLabels, emitValues);
 
-        // For a motor with positive lifetime, the seeker range is shown and added to the
-        // displayed projectile speed.
+        // A guided projectile shows the range of its seeker and the speed at the end of its motor.
         const float muzzleVelocity = gun->MuzzleVelocity;
         const float simpleRange = mun->Lifetime * muzzleVelocity;
 
@@ -423,7 +415,7 @@ namespace
         EmitIntStat(outRdl, labelIDs, equip->HitPts, emitLabels, emitValues);
     }
 
-    // A projectile card lists only the explosion damage, even for a direct hit.
+    // Only the damage of the explosion is shown.
     void BuildExplosionProjectile(RenderDisplayList& outRdl, Archetype::CEquipmentArchetype* equip,
                                   bool emitLabels, bool emitValues)
     {
@@ -446,16 +438,15 @@ namespace
         FlushLine(outRdl);
     }
 
-    // One line of the extra stats: the label (a string id, or labelText when that is set) and
-    // the value with its unit, or n/a when hidden.
+    // A line of the extra statistics.
     struct ExtraStatLine
     {
         unsigned LabelIDs;
         wchar_t const* LabelText;
         float Value;
         int Decimals;               // 0 or 2
-        unsigned UnitIDs;           // 0: UnitText
-        wchar_t const* UnitText;    // may be null
+        unsigned UnitIDs;           // 0 to use UnitText
+        wchar_t const* UnitText;    // can be null
     };
 
     void EmitExtraStat(RenderDisplayList& outRdl, ExtraStatLine const& line, bool hidden,
@@ -501,7 +492,7 @@ namespace
         FlushLine(outRdl);
     }
 
-    // Whether an item's name holds a non-breaking space, which hides its extra stats.
+    // A non-breaking space in the name of an item hides its extra statistics.
     bool HidesExtraStats(Archetype::CEquipmentArchetype const* equip)
     {
         wchar_t name[0x100];
@@ -510,7 +501,7 @@ namespace
         return wcschr(name, L'\u00a0') != nullptr;
     }
 
-    // The engine's top speed: max_force over the drag of the engine and of the player's ship.
+    // The force of the engine divided by the drag of engine and ship.
     float EngineTopSpeed(Archetype::CEngineArchetype const* engine)
     {
         float drag = engine->LinearDrag;
@@ -522,7 +513,7 @@ namespace
         return engine->ThrustMultiplier / drag;
     }
 
-    // The extra stats of the five classes; false for any other class.
+    // False for a class without extra statistics.
     bool BuildExtraStats(RenderDisplayList& outRdl, Archetype::CEquipmentArchetype* equip,
                          bool emitLabels, bool emitValues)
     {
@@ -587,7 +578,7 @@ namespace
         {
             Archetype::CArmorArchetype const* const armor =
                 static_cast<Archetype::CArmorArchetype*>(equip);
-            // hit_pts_scale 1.5 is a bonus of 50 %.
+            // A hit_pts_scale of 1.5 is a bonus of 50 %.
             EmitExtraStat(outRdl, {0, Get(STAT_HULL_BONUS), (armor->HitPtsScale - 1.0f) * 100.0f,
                                    0, 0, L"%"},
                           hidden, emitLabels, emitValues);
@@ -599,7 +590,7 @@ namespace
     }
 } // namespace
 
-// Preserve line breaks when the dealer requests labels and values in separate passes.
+// A line without label or value still ends with a line break, so that two columns stay aligned.
 // Retail: 0x00484090
 void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bool emitLabels,
                                   bool emitValues)
@@ -648,7 +639,6 @@ void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bo
                                  emitLabels, emitValues);
         break;
     default:
-        // extra_equipment_stats: the lines of the five extra classes.
         if (s_ExtraEquipmentStats && BuildExtraStats(outRdl, equip, emitLabels, emitValues))
             break;
         BuildDefaultNewline(outRdl);

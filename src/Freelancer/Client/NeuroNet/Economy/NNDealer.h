@@ -1,9 +1,6 @@
-// The equipment, commodity and ship dealer window: an NN_Inventory that lists what the base sells
-// and buys. CNNDealer derives from CNNInventory and overrides Update, SetProperty and
-// CreateControls; it adds no destructor of its own.
-//
-// It is opened next to a CNNInventory (its Inventory), which points back at it through its own
-// Dealer.
+// The window of the dealers for equipment, commodities and ships. It lists what the base sells; the
+// CNNInventory next to it shows the player's items. The two windows point at each other (Inventory
+// and Dealer).
 //
 // Retail: freelancer.exe, class NN_Dealer.
 
@@ -19,35 +16,31 @@ class CWireButtonControl;
 struct ClientMarketGood;
 namespace Reputation { struct Relation; }   // Common/Reputation.h
 
-// Why the buy limit of GetMaxBuyCount / CNNDealer::Update is 0 (the *outReason value).
+// Why nothing can be bought.
 enum BuyLimitReason
 {
     BUY_REASON_NONE = 0,
-    BUY_REASON_HOLD_FULL = 1,           // no cargo room
+    BUY_REASON_HOLD_FULL = 1,
     BUY_REASON_NO_CREDITS = 2,
     BUY_REASON_NO_SHIP = 3,
-    BUY_REASON_SHIP_HOLD_FULL = 4,       // the ship dealer: the selected item does not fit the hold
-    BUY_REASON_RANK_TOO_LOW = 5,         // the player's rank is below the good's
-    BUY_REASON_FEELING_TOO_LOW = 6,      // the base's feeling is below the good's required feeling
-    BUY_REASON_NO_HARDPOINT = 7,        // the partner's ship has no hardpoint for the good
+    BUY_REASON_SHIP_HOLD_FULL = 4,       // the item does not fit into the new ship
+    BUY_REASON_RANK_TOO_LOW = 5,
+    BUY_REASON_FEELING_TOO_LOW = 6,
+    BUY_REASON_NO_HARDPOINT = 7,
     BUY_REASON_NO_FREE_HARDPOINT = 8,
-    BUY_REASON_NANOBOT_LIMIT = 9,       // the ship's nanobot cap
-    BUY_REASON_SHIELD_BATTERY_LIMIT = 10, // the ship's shield battery cap
-    BUY_REASON_AMMO_LIMIT = 11          // g_MaxPlayerAmmo
+    BUY_REASON_NANOBOT_LIMIT = 9,
+    BUY_REASON_SHIELD_BATTERY_LIMIT = 10,
+    BUY_REASON_AMMO_LIMIT = 11          // the player has MAX_PLAYER_AMMO already
 };
 
-// [Dealer] rank_requirement and rank_requirement_in_multiplayer of decomp_extended.ini (defined in
-// NNDealer.cpp): the dealers refuse goods and ships above the player's rank, in single player and,
-// with the second, in multiplayer.
+// [Dealer] rank_requirement and rank_requirement_in_multiplayer: the dealers refuse goods and ships
+// above the player's rank.
 extern bool g_DealerRankRequirement;
 extern bool g_DealerRankRequirementInMultiplayer;
 
-// Whether the dealers test the player's rank in this game.
 bool DealerRankRequirementApplies();
 
-// The equipment classes of the class lists of decomp_extended.ini ([Dealer] unsellable_classes,
-// untransferable_classes, [ShipDealer] classes_left_on_old_ship), one bit each from
-// A_CLASS_COMMODITY on.
+// The classes in the class lists of [Dealer] and [ShipDealer], one bit each.
 enum DealerClassBit : unsigned int
 {
     DEALER_CLASS_COMMODITY = 1u << (Archetype::A_CLASS_COMMODITY - Archetype::A_CLASS_COMMODITY),
@@ -83,139 +76,96 @@ enum DealerClassBit : unsigned int
     DEALER_CLASS_ARMOR = 1u << (Archetype::A_CLASS_ARMOR - Archetype::A_CLASS_COMMODITY),
 };
 
-// The bit of classType in DealerClassBit; 0 for a class outside A_CLASS_COMMODITY .. A_CLASS_ARMOR.
+// 0 for a class without a bit.
 unsigned int DealerClassBitOf(int classType);
 
-// [ShipDealer] classes_left_on_old_ship of decomp_extended.ini (defined in NNDealer.cpp): the
-// DealerClassBit classes CNNInventory::TransferEquipmentFromDealer leaves on the old ship.
+// [ShipDealer] classes_left_on_old_ship: DealerClassBit values.
 extern unsigned int g_ClassesLeftOnOldShip;
 
-// [Dealer] reputation_too_low_ids of decomp_extended.ini (defined in NNDealer.cpp): the message of
-// the equipment and ship dealers for a good or ship whose required reputation the base does not
-// meet.
+// [Dealer] reputation_too_low_ids.
 extern int g_ReputationTooLowIDs;
 
-// [Dealer] show_reputation_requirement of decomp_extended.ini (defined in NNDealer.cpp): the
-// reputation message names the required reputation (SetReputationRequirementText) in place of
+// [Dealer] show_reputation_requirement: the message names the required reputation and replaces
 // g_ReputationTooLowIDs.
 extern bool g_DealerShowsReputationRequirement;
 
-// Sets text to the reputation message that names feelingRequired (-1 to 1) as -100 to 100.
+// feelingRequired from -1 to 1 is shown as -100 to 100.
 void SetReputationRequirementText(CWinControl* text, float feelingRequired);
 
 class CNNDealer : public CNNInventory
 {
 public:
-    // CNNInventory's constructor, ResetFields again, the dealer fields, then the player-stats
-    // request to the server.
+    // Asks the server for the rank and reputation of the player.
     CNNDealer();
 
-    // Build the dealer's controls: the five item rows, the three-pane
-    // info card, the welcome block, the buy / sell arrows, the partner's transfer panel
-    // (CNNInventory's transfer controls), the quantity panel and, for the ship dealer, the
-    // continue / back / price controls.
     void CreateControls() override;
 
-    // Follow the partner's visibility and info card panes, update the
-    // children, and while active refresh the list and lay out the buy / sell / quantity / ship
-    // purchase controls from the two windows' selections.
     void Update() override;
 
-    // A switch over the notifications: hardpoint picks and drops, the sliders, the quantity
-    // edit and the clicks; WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT go to
-    // CNNInventory::SetProperty, every other message returns 0 (CWinControl::SetProperty is never
-    // called).
+    // Returns 0 for a message that it does not handle.
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
-    // Set Quantity and show it on the quantity slider and in the edit box.
     void SetQuantity(int count);
 
-    // Show m_ErrorHelp and hide the buy / sell and
-    // quantity controls; the text is the ids itself when formatValue is 0, otherwise the ids'
-    // string used as a swprintf format with formatValue.
+    // Hides the controls for buying and selling. With a formatValue the string is a format with one
+    // %d.
     void ShowErrorText(unsigned ids, int formatValue);
 
-    // Select a row of the dealer's list: quantity back to 1,
-    // the row's item on the ship model, the partner inventory's filter / hardpoint hint, and
-    // the partner's own selection cleared.
+    // Resets the quantity and the selection of the partner.
     void SelectDealerRow(int row, int param2);
 
-    // Adjust the hull price for the trade-in and both loadouts, then send the purchase
-    // and the new ship state to the server.
+    // The client computes the new credits and sends the loadout and state of the new ship.
     void BuyShip();
 
-    // Rebuild the commodity / equipment dealer's rows from the base
-    // market, then the row count bookkeeping (scroll range, first row, selection) and the
-    // selected good on the partner's ship view.
     void RefreshMarketList();
 
-    // Whether the equipment dealer (TRADE_MODE_EQUIPMENT) offers goodID to this
-    // player: the base's reputation and rank requirements and a compatible hardpoint / launcher for
-    // it. Always true in the other trade modes; false when not docked or without a market.
+    // Tests rank, reputation and hardpoint or launcher for the equipment dealer; the other dealers
+    // accept all. False without a market.
     bool CanBuyGood(unsigned goodID);
 
-    // The market list order of every trade mode but TRADE_MODE_EQUIPMENT: each entry's
-    // CanBuyGood result (CanBuy) refreshed, then goods this player can buy first, each group
-    // by the equipment's name (_wcsicmp); the list is relinked in that order.
+    // What the player can buy comes first. Also updates CanBuy of the entries.
     void SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods);
 
-    // The equipment dealer's (TRADE_MODE_EQUIPMENT) order: CanBuyGood result (CanBuy) first,
-    // then the archetype class, then the "special" flag (auto turret / guided ammo /
-    // HP_TYPE_TORPEDO or HP_TYPE_TORPEDO_SPECIAL2 munition), then the package price; relinked in
-    // that order.
+    // By CanBuy, class, special equipment and price. Also updates CanBuy of the entries.
     void SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goods);
 
-    // How many of goodID the player can buy now; *outReason gets the BuyLimitReason when it is
-    // 0, otherwise BUY_REASON_NONE.
+    // outReason is BUY_REASON_NONE unless nothing can be bought.
     int GetMaxBuyCount(unsigned goodID, BuyLimitReason* outReason);
 
-    // Give the partner inventory the ship this dealer shows and reset the
-    // continue / buy labels (the "back to your own ship" step of the ship dealer).
+    // Ends the preview: the partner gets the ship that this window shows.
     void RestorePlayerShipView();
 
-    // Ship dealer (TRADE_MODE_SHIP): show the ship package goodID -- its
-    // hull and its first addon list -- in this window's ship view, remember the package
-    // (m_ShipPackageGoodID) and its hull price (m_ShipHullPrice).
+    // Shows the hull of the package with its first list of addons.
     void ShowShipPackage(unsigned goodID);
 
-    // The good id of the selected row of a commodity or equipment
-    // dealer, read from the market of the base the player is docked at; 0 when nothing is
-    // selected, in the other trade modes, or when no market is loaded.
+    // 0 without a selection, in the ship dealer or without a loaded room.
     unsigned GetSelectedMarketGood();
 
-    // The feeling of the player's group towards the faction that runs
-    // the base the player is docked at; 1.0 when it cannot be found.
+    // The reputation of the player with the faction of the base, 1.0 when it is unknown.
     static float GetBaseFactionFeeling();
 
-    // The server's player-stats reply reached a client with no
-    // NN_PlayerInfo open: when an NN_Dealer window is open and the
-    // player's base has a docking object in the current system, the reputation entry of that
-    // object's group is copied into m_BaseFeeling. table is the player-stats block's reputation
-    // table (IServerTypes.h, PlayerStatsHeader) and holds count entries.
+    // Takes the reputation with the faction of the base from the answer of the server. table has
+    // count entries.
     static void ApplyPlayerStatsFeeling(int count, Reputation::Relation const* table);
 
-    // The refreshes of the list after a sell-out that keep the info card.
     static constexpr int SOLD_OUT_CARD_REFRESHES = 2;
-    // A purchase from this dealer's market. After one that empties the good's stock the next two
-    // refreshes of the list keep the info card: their selection still points at the sold-out
-    // good's row, whose place the next good takes.
+    // After the last unit is sold, two refreshes keep the info card, because the next good has
+    // moved into the selected row.
     void NoteBought(bool soldOut) { m_SoldOutCardRefreshes = soldOut ? SOLD_OUT_CARD_REFRESHES : 0; }
 
     bool IsPreviewingShip() const { return m_PreviewingShip; }
     CUIScroll* GetQuantitySlider() const { return m_QuantitySlider; }
 
     CNNInventory* Inventory;         // the inventory this dealer sits next to
-    // Initially TRADE_MODE_COMMODITY. ProcessMessage WIN_MSG_HIDE resets it to TRADE_MODE_NONE.
     NNTradeMode TradeMode;
 private:
     int m_ShipPackageGoodID;
 public:
     int Quantity;
 private:
-    bool m_PreviewingShip;                   // false at construction; RestorePlayerShipView clears it
-    float m_BaseFeeling;               // GetBaseFactionFeeling() at construction
-    // The controls CreateControls creates. Each control is named after its member
-    // ("WelcomeText").
+    bool m_PreviewingShip;
+    float m_BaseFeeling;
+    // Each control has the name of its member without "m_".
     CWinControl* m_WelcomeText;
     CWinControl* m_WelcomeLine;
     CWinControl* m_WelcomeHelp;
@@ -230,24 +180,21 @@ private:
     CWinControl* m_QuantityPrice;
     CWinControl* m_QuantityTotal;
     CWinControl* m_QuantityTotalText;
-    CWinControl* m_QuantityEdit;        // an edit control
+    CWinControl* m_QuantityEdit;
     CWinControl* m_TransferItemQuantity;
     CWinControl* m_ErrorHelp;
     CWinControl* m_PlusMinus;
     CWinControl* m_ContinueButton;      // ship dealer only
     CWinControl* m_ContinueText;        // ship dealer only
-    CWinControl* m_ShipBuyProblem;      // ship dealer with a ship
-    CWinControl* m_BackToShipDealer;    // ship dealer with a ship
-    CWinControl* m_ShipDealerShipPrice; // ship dealer with a ship
+    CWinControl* m_ShipBuyProblem;      // ship dealer only, with a ship
+    CWinControl* m_BackToShipDealer;    // ship dealer only, with a ship
+    CWinControl* m_ShipDealerShipPrice; // ship dealer only, with a ship
     bool m_TransferPanelHidden;
     int m_ShipHullPrice;
-    int m_PlayerShipTradeInValue;                    // the partner ship's value (RestorePlayerShipView)
-    // Outermost refreshes of the market list left that keep the info card as it is
-    // (NoteBought), and the nesting depth of RefreshMarketList.
+    int m_PlayerShipTradeInValue;
     int m_SoldOutCardRefreshes = 0;
     int m_MarketRefreshDepth = 0;
 
-    // The steps of CreateControls, Update, SetProperty, RefreshMarketList and GetMaxBuyCount.
     void CreateItemRow(int row, float priceX);
     void ShowWelcomeText(wchar_t const* title);
     void CreateTransferPanel(float priceColumn, Vector const& zeroVector);

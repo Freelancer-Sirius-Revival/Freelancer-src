@@ -1,5 +1,4 @@
-// The repair window: building the repair list, Create, update, drawing and the OK handling. See
-// NNRepair.h.
+// The repair window: the list of the damage, its price and the request to the server.
 //
 // Retail: freelancer.exe, Client\nn\NN_Repair.cpp, class NN_Repair.
 
@@ -42,18 +41,14 @@
 
 CWinfactory<CNNRepair> g_NNRepairFactory("NN_Repair");
 
-// Constants local to this file.
 namespace
 {
-    // m_EquipRevision, m_CollisionRevision and m_HealthScale before the first Update: they differ
-    // from every revision and health, so the first Update builds the list.
+    // Differ from every revision and health, so that the first Update builds the list.
     constexpr unsigned UNKNOWN_REVISION = 0xffffffff;
     constexpr float UNKNOWN_HEALTH_SCALE = -1.0f;
-    // The bits of the health 1.0f: an undamaged collision group.
     constexpr uint32_t FULL_HEALTH_BITS = 0x3f800000;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     char const BACKGROUND_MESH[] = "Interface\\NeuroNet\\Inventory\\repair_bakgrnd.cmp";
@@ -64,16 +59,14 @@ namespace
     char const SELECT_SOUND[] = "ui_select_item";
     wchar_t const COUNT_FORMAT[] = L"%d";
 
-    // The voice line the OK button plays.
     unsigned const NN_VOICE_REPAIR_COMPLETE_ID = CreateID("repair_complete");
 
-    // The part of the market price a fully damaged item costs to repair ([Repair]
-    // equipment_cost_fraction).
+    // [Repair] equipment_cost_fraction: the part of the price that the repair of a destroyed item
+    // costs.
     float s_EquipmentRepairFraction = 0.3f;
-    // Equipment whose archetype has no name is listed ([Repair] list_unnamed_equipment).
+    // [Repair] list_unnamed_equipment.
     bool s_ListUnnamedEquipment = false;
-    // The hull repair cost is based on the price of the ship's hull good instead of the hull's
-    // hit points ([Repair] hull_cost_from_ship_price).
+    // [Repair] hull_cost_from_ship_price: the price of the hull replaces its hit points.
     bool s_HullCostFromShipPrice = false;
 
     const DecompExtended::Key REPAIR_KEYS[] = {
@@ -104,7 +97,7 @@ namespace
         return reinterpret_cast<uintptr_t>(pointer);
     }
 
-    // The first material path of an equipment archetype's companion, null when it has none.
+    // Null when the archetype has no material path.
     char const* FirstMaterialPath(Archetype::CEquipmentArchetype const* equipment)
     {
         Archetype::ICliObj* const companion = equipment->Companion;
@@ -117,7 +110,6 @@ namespace
         return paths->front().Path;
     }
 
-    // A list entry without id and icon, marked for repair.
     RepairItem MakeRepairItem(RepairItemKind kind, int nameIDs, int cost, float health)
     {
         RepairItem item = {};
@@ -139,7 +131,6 @@ CNNRepair::CNNRepair()
     , m_CollisionRevision(UNKNOWN_REVISION)
     , m_HealthScale(UNKNOWN_HEALTH_SCALE)
 {
-    // The control arrays are not written.
 }
 
 // Retail: 0x004b2c10
@@ -201,8 +192,6 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
                                              &half, IDS_DIALOG_CANCEL, NO_TOOL_TIP, NO_COMMAND);
     }
 
-    // Nine rows, 0.0282 apart, all in float (the item-name row's 0.141 is a double holding
-    // 0.141f widened, so it is the same value).
     char name[0x100];
     for (int index = 0; index < REPAIR_ROWS; ++index)
     {
@@ -242,7 +231,6 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
                 STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_RENDER_TO_WINDOW |
                 STATIC_FLAG_NO_CLEAR_RENDER,
                 name, BLACK_BOX_MESH, &position, nullptr, &smallObject, &zero, 0x6e);
-            // Not pickable.
             m_SmallIcons[index]->Flags &= ~WIN3D_PICKABLE;
         }
         sprintf(name, "RepairTextArea%d", index);
@@ -325,11 +313,10 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// A click on the icon or text toggles the same selection as a click on the check box.
+// A click on the icon or the text of a row toggles its check box.
 // Retail: 0x004b3530
 intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
-    // Every path returns 0.
     switch (msg)
     {
     case WIN_NOTIFY_HIGHLIGHT:
@@ -349,7 +336,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             m_Hovered = row;
         else if (m_Hovered == row)
             m_Hovered = NO_ROW;
-        // The row's other controls get the same message.
+        // The controls of a row are highlighted together.
         if (param2 != PointerArg(m_CheckBoxFrames[row]))
             m_CheckBoxFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         if (param2 != PointerArg(m_CheckBoxes[row]))
@@ -362,7 +349,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
     {
-        // Closed from outside: no NavBar.
+        // The NavBar closes the service itself.
         HideAndDeactivate();
         CWin3D::Reparent(this, nullptr);
         CWin3D::DeleteTree(this);
@@ -370,8 +357,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     case WIN_NOTIFY_TOGGLED:
     {
-        // A check box changed; param3 == 0 checks its item. Every row is tested (no break); an item
-        // index past the list is ignored (unsigned compare).
+        // param3 is 0 for a checked box.
         for (int row = 0; row < REPAIR_ROWS; ++row)
         {
             if (param2 != PointerArg(m_CheckBoxes[row]))
@@ -393,7 +379,6 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
     case WIN_NOTIFY_CLICK:
     {
-        // An icon frame or a text area toggles its row's check box.
         for (int row = 0; row < REPAIR_ROWS; ++row)
         {
             if (param2 != PointerArg(m_IconFrames[row]) && param2 != PointerArg(m_TextAreas[row]))
@@ -446,8 +431,7 @@ void CNNRepair::AddHullItem(Archetype::CShipArchetype const* ship, float health,
         hullCost = (int)((1.0 - health) * hullValue * repairScale);
     }
 
-    // A damaged hull is listed with at least 1 (a negative cost is dropped); an undamaged one
-    // only for a positive cost.
+    // The repair of a damaged hull costs at least one credit.
     if (health != 1.0f && hullCost == 0)
         hullCost = 1;
     if (hullCost > 0)
@@ -456,12 +440,9 @@ void CNNRepair::AddHullItem(Archetype::CShipArchetype const* ship, float health,
 
 void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, float repairScale)
 {
-    // Every collision group whose health is not exactly 1.0, cost at least 1. A group the ship
-    // archetype does not have is left out.
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     for (CollisionGroupDesc const& desc : groups)
     {
-        // The bits of the health are compared with those of 1.0f, not the value.
         if (BitCast<uint32_t>(desc.Health) == FULL_HEALTH_BITS)
             continue;
         int nameIDs = IDS_SHIP_COMPONENT;
@@ -469,8 +450,6 @@ void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, fl
         if (ship != nullptr)
         {
             Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.ID);
-            // When the ship archetype has no group with this id, the entry is left out of the
-            // list, as GFShipApplyCollisionDamage leaves such a group out.
             if (group == nullptr)
                 continue;
             nameIDs = (int)HUDCollisionGroupTypeIDs(group->Type);
@@ -488,19 +467,16 @@ void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, fl
 
 void CNNRepair::AddEquipmentItems()
 {
-    // A copy of the player's equipment, priced at the market of the base the player is in.
     EquipDescList const equipment(GetPlayerEquipDescList());
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     for (EquipDesc const& desc : equipment)
     {
-        // Items without a hp type (HP_TYPE_COMMODITY) are never repaired.
+        // Items without a hardpoint type need no repair.
         Archetype::CEquipmentArchetype const* weapon = nullptr;
         Archetype::CEquipmentArchetype const* shield = nullptr;
         if (ShipViewEquipmentHPClass(desc.ArchID, &weapon, &shield) == HP_TYPE_COMMODITY)
             continue;
 
-        // A fraction of the market price, scaled by the damage and the count. Both prices are
-        // widened as unsigned values; the cost is stored as float.
         unsigned const goodID = Arch2Good(desc.ArchID);
         int const marketPrice = (int)ClientMarketGetPrice(market, goodID);
         int const unitRepairCost =
@@ -508,7 +484,6 @@ void CNNRepair::AddEquipmentItems()
         float const stackRepairCost =
             (float)((uint32_t)unitRepairCost * (1.0 - desc.Health) * desc.Count);
 
-        // Only list damaged equipment. Unnamed items are optional.
         Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(desc.ArchID);
         if (arch == nullptr)
             continue;
@@ -518,8 +493,6 @@ void CNNRepair::AddEquipmentItems()
         if (desc.Health == 1.0f)
             continue;
 
-        // Prefer the good's item icon, then its shop model with the companion's first
-        // material; without a good the archetype's model with that material.
         char const* mesh = nullptr;
         char const* material = nullptr;
         CGoodInfo const* const good = GoodList::FindByID(goodID);
@@ -549,13 +522,12 @@ void CNNRepair::AddEquipmentItems()
     }
 }
 
-// Rebuild the list in hull, collision group and equipment order, with every repair selected.
+// Everything is selected for repair at first.
 // Retail: 0x004b39b0
 void CNNRepair::PopulateList()
 {
     m_Items.clear();
 
-    // The base's repair scale (BaseData::ShipRepairCost).
     float const repairScale = GetClientCurrentLocationBaseData()->ShipRepairCost;
     float const health = GetPlayerHealthScale();
     unsigned const shipArchID = GetPlayerShipArchetypeID();
@@ -566,7 +538,6 @@ void CNNRepair::PopulateList()
     AddCollisionGroupItems(ship, repairScale);
     AddEquipmentItems();
 
-    // -1 for an empty list.
     m_Scroll->SetScrollRange(0, (int)m_Items.size() - 1);
 }
 
@@ -607,7 +578,6 @@ void CNNRepair::RefreshRows()
             return;
     }
 
-    // The rows past the list.
     for (; row < REPAIR_ROWS; ++row)
     {
         m_ItemNames[row]->SetTextIDs(NO_TEXT);
@@ -624,11 +594,9 @@ void CNNRepair::RefreshRows()
     }
 }
 
-// Charge once, request hull repairs immediately and send each changed list as a whole.
 // Retail: 0x004b40d0
 void CNNRepair::DoRepair()
 {
-    // The credits are compared signed.
     int const total = SelectedTotal();
     if ((int)GetPlayerCredits() < total)
         return;
@@ -637,8 +605,6 @@ void CNNRepair::DoRepair()
     std::list<CollisionGroupDesc> groups(GetPlayerCollisionGroupList());
     EquipDescList equipment(GetPlayerEquipDescList());
 
-    // The hull goes through the server at once; every group / item of the item's id is set to
-    // 1.0 in the copies (no break).
     bool groupsChanged = false;
     bool equipmentChanged = false;
     for (RepairItem const& item : m_Items)
@@ -688,8 +654,6 @@ void CNNRepair::Draw()
     if (HUDIsMousePickBlocked())
         return;
 
-    // With something checked, "not enough cash" shows exactly when the total is over the
-    // credits (signed), and the OK button and caption when it is not.
     int const total = SelectedTotal();
     if (total == 0)
     {
@@ -705,7 +669,7 @@ void CNNRepair::Draw()
         m_RepairText->SetVisible(!over);
     }
 
-    // Draw the hovered frames above the other rows.
+    // The row under the cursor is drawn above the others.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         child->DrawLayer = NN_LAYER_PANEL;
@@ -723,7 +687,7 @@ void CNNRepair::Draw()
     CWinControl::Draw();
 }
 
-// The NavBar checks for damage even on unnamed equipment that the repair list may omit.
+// Also true for damaged equipment without a name, which the list can leave out.
 // Retail: 0x004b4510
 bool CNNRepair::PlayerNeedsRepair()
 {
@@ -733,12 +697,10 @@ bool CNNRepair::PlayerNeedsRepair()
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     for (CollisionGroupDesc const& group : groups)
     {
-        // The bits of the health are compared with those of 1.0f, not the value.
         if (BitCast<uint32_t>(group.Health) != FULL_HEALTH_BITS)
             return true;
     }
 
-    // In a copy of the equipment, a damaged item with a hp type (not HP_TYPE_COMMODITY).
     EquipDescList const equipment(GetPlayerEquipDescList());
     for (EquipDesc const& equip : equipment)
     {
@@ -752,18 +714,15 @@ bool CNNRepair::PlayerNeedsRepair()
     return false;
 }
 
-// Rebuild on a change in hull health or either revision. Leaving the base destroys the window.
 // Retail: 0x004b4670
 void CNNRepair::Update()
 {
-    // Out of the base the window takes itself apart (no NavBar).
     if (GetClientLocationCurrentBase() == 0)
     {
         CWin3D::DeleteTree(this);
         return;
     }
 
-    // Rebuild only when the equipment / collision revisions or the hull health changed.
     CWin3D::Update();
     if (m_EquipRevision == GetPlayerEquipRevision() &&
         m_CollisionRevision == GetPlayerCollisionRevision() &&
@@ -782,7 +741,6 @@ void CNNRepair::Update()
 // Retail: 0x004b47c0
 bool CNNRepair::OnEvent(unsigned msgID)
 {
-    // USER_STACKABLE_CANCEL closes the window like the cancel button.
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
     HideAndDeactivate();

@@ -1,4 +1,4 @@
-// Loading, creating, destroying and querying the InfocardMap table. Declared in InfocardMap.h.
+// Loads and searches InfocardMap.ini.
 //
 // Retail: freelancer.exe.
 
@@ -49,7 +49,7 @@ void InfocardMap::Load()
             {
                 entry.ShowShips = (int)reader.GetValueFloat(4) != 0;
             }
-            // A key already in the map keeps its first line.
+            // The first line of a key counts.
             Entries.insert(std::pair<unsigned const, InfocardMapEntry>(key, entry));
         } while (reader.ReadValue());
     } while (reader.ReadHeader());
@@ -79,7 +79,6 @@ void InfocardMapDestroy()
     g_InfocardMap = nullptr;
 }
 
-// On success the caller borrows an entry until InfocardMapDestroy. A miss leaves outEntry alone.
 // Retail: 0x00458890
 bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry)
 {

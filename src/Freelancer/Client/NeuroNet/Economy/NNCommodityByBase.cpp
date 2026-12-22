@@ -1,6 +1,4 @@
-// The commodity-by-base window and its data: building and sorting the base rows for a commodity,
-// the info card's trade report, and the window's creation, update and events. Declared in
-// NNCommodityByBase.h.
+// The window with the bases that trade a commodity.
 //
 // Retail: freelancer.exe, class NN_CommodityByBase.
 
@@ -48,24 +46,19 @@ std::vector<CommodityByBaseRow> g_CommodityByBaseRows;
 std::map<unsigned, std::wstring> g_CommodityByBaseBaseNames;
 std::map<unsigned, std::wstring> g_CommodityByBaseSystemNames;
 
-// The window factory that makes "NN_CommodityByBase".
 CWinfactory<CNNCommodityByBase> g_NNCommodityByBaseFactory("NN_CommodityByBase");
 
-// Constants local to this file.
 namespace
 {
-    // The column titles indexed by column; index COMMODITY_COLUMN_NONE stays empty.
     constexpr int COLUMN_TITLE_COUNT = COMMODITY_COLUMN_BUY_SELL + 1;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     char const COMMODITY_BY_BASE_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
     char const COMMODITY_BY_BASE_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
-    // The column layout in Create: each column's x (shared by its title and
-    // its 13 line texts), the title row's y, and the texts' widths, height and font scale.
+    // The columns: a title and 13 lines of text each.
     float const CBB_PRICE_X = -0.39f;
     float const CBB_BUY_SELL_X = -0.272f;
     float const CBB_BASE_X = -0.099f;
@@ -77,11 +70,10 @@ namespace
     float const CBB_TEXT_HEIGHT = 0.03f;
     float const CBB_FONT_SCALE = 1.9f;
 
-    // BuildCommodityByBaseRows lists the visited bases ([Market] base_price_list).
+    // [Market] base_price_list.
     bool s_BasePriceList = true;
 
-    // The ids_name of the bases the lists leave out besides nameless ones ([Market]
-    // hidden_base_name_ids), and how many the list holds.
+    // [Market] hidden_base_name_ids: bases that are not listed.
     constexpr unsigned int MAX_HIDDEN_BASE_NAMES = 64;
     int s_HiddenBaseNameIDs[MAX_HIDDEN_BASE_NAMES] = {261159, 261166, 261160, 60225,  60223,
                                                        196842, 196690, 196764, 196765, 196799};
@@ -106,10 +98,8 @@ namespace
 
     DecompExtended::Registration s_CommodityByBaseKeysRegistration(COMMODITY_BY_BASE_KEYS);
 
-    // True when the window may not stay open: docked with a base-service window
-    // or a moving NavBar, in space without a player ship, a "NeuroNetMissionMessage",
-    // "NN_Trade" or "NN_Scanner" window, an NN_MainButton panel, a NeuroNet screen, a held
-    // server tick, the letterbox, or the software cursor hidden.
+    // At a base: a service window is open or the NavBar moves. In space: no ship, another window, a
+    // story screen or a hidden cursor.
     // Retail: 0x0046fc90
     bool CommodityByBaseMustClose()
     {
@@ -143,10 +133,8 @@ namespace
         return false;
     }
 
-    // What every name lookup below falls back to on a miss.
     wchar_t const COMMODITY_UNKNOWN_NAME[] = L"???";
 
-    // The name of spaceObjectID in names, L"???" without one.
     wchar_t const* CommodityByBaseName(std::map<unsigned, std::wstring> const& names,
                                        unsigned spaceObjectID)
     {
@@ -177,7 +165,6 @@ bool IsCommodityByBaseListedName(int ids)
     return true;
 }
 
-// Rebuild the shared list for the report and the trade route window, keyed by space object ID.
 // Retail: 0x0046f6d0
 void BuildCommodityByBaseRows(unsigned archID)
 {
@@ -224,8 +211,7 @@ void BuildCommodityByBaseRows(unsigned archID)
             continue;
         std::map<unsigned, MarketGoodInfo> const* market = &data->Market;
 
-        // Without a market entry the good list's price is used and "sells" is false -- unless
-        // the archetype has no good at all, which leaves price 0 and "sells" true.
+        // A base without an entry buys the good at its normal price but does not sell it.
         unsigned const goodID = Arch2Good(archID);
         int price = 0;
         bool baseSells = true;
@@ -257,7 +243,6 @@ void BuildCommodityByBaseRows(unsigned archID)
 // Retail: 0x00470040
 void SortCommodityByBaseRows(CommodityByBaseColumn column)
 {
-    // A bubble sort until a pass swaps nothing.
     int const count = (int)g_CommodityByBaseRows.size();
     int const last = count - 1;
     if (column != COMMODITY_COLUMN_PRICE && column != COMMODITY_COLUMN_BASE && column != COMMODITY_COLUMN_SYSTEM &&
@@ -352,13 +337,11 @@ void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
     BuildCommodityByBaseRows(archID);
     SortCommodityByBaseRows(COMMODITY_COLUMN_PRICE);
 
-    // One line per row, built in g_NNTextScratchB with g_NNTextScratchA as scratch.
     int const count = (int)g_CommodityByBaseRows.size();
     for (int index = 0; index < count; ++index)
     {
         CommodityByBaseRow const& row = g_CommodityByBaseRows[index];
 
-        // The info card builder that calls this prefixes ids 0x2140.
         wcscpy(g_NNTextScratchB, L"\n");
         FormatGroupedNumber(g_NNTextScratchA, row.Price, -1);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
@@ -377,7 +360,6 @@ void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
         }
 
-        // " (Best Known Price)" on the first row.
         if (index == 0)
         {
             GetIDsStringWWithRawFallback(IDS_BEST_KNOWN_PRICE_SUFFIX, g_NNTextScratchA, g_NNTextScratchCapacity);
@@ -418,8 +400,6 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
         "CommodityByBaseTitle", "PageHeader", &titlePosition, nullptr, 0.837f, 0.06f, 1.5f, NO_TEXT,
         FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
-    // IDS_TRADE_ROUTE_INFORMATION, then " - " and the equipment's name when the archetype is
-    // equipment.
     GetIDsStringWWithRawFallback(IDS_TRADE_ROUTE_INFORMATION, g_NNTextScratchB, g_NNTextScratchCapacity);
     if (m_ArchID != 0)
     {
@@ -433,7 +413,6 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
         }
     }
 
-    // The title is not null-tested.
     CharUpperW(g_NNTextScratchB);
     title->SetText(g_NNTextScratchB);
 
@@ -446,7 +425,6 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
                                             NO_TOOL_TIP, NO_COMMAND);
     }
 
-    // The four column titles.
     {
         Vector const position = {CBB_PRICE_X, CBB_TITLE_Y, 0.0f};
         m_PriceTitle = CreateTextControl("CommodityByBasePriceTitle", "SubHeader", &position,
@@ -480,7 +458,6 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
         m_BuySellTitle->SetClickable(true);
     }
 
-    // 13 lines.
     float const lineTop = 0.153f;
     float const lineStep = 0.03f;
     for (int line = 0; line < VISIBLE_ROWS; ++line)
@@ -537,7 +514,6 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
     SetOffset(0.0f, 0.076f, -1.288f);
     SetPosition(&Placement.translation);
 
-    // CWin3D::Create with the window's current parent and no data, not Create's arguments.
     return CWin3D::Create(m_Parent, nullptr);
 }
 
@@ -546,7 +522,6 @@ void CNNCommodityByBase::RefreshRows()
 {
     int const count = (int)g_CommodityByBaseRows.size();
 
-    // Line i shows row m_FirstRow + i (signed compare with the count).
     int row = m_FirstRow;
     for (int line = 0; line < VISIBLE_ROWS; ++line, ++row)
     {
@@ -578,7 +553,6 @@ void CNNCommodityByBase::RefreshRows()
         controls.System->SetText(CommodityByBaseName(g_CommodityByBaseSystemNames, data.SpaceObjectID));
     }
 
-    // The scroll bar is hidden while the rows fit.
     int const extra = count - VISIBLE_ROWS;
     if (extra <= 0)
     {
@@ -591,12 +565,10 @@ void CNNCommodityByBase::RefreshRows()
     m_Scroll->SetScrollRange(0, extra + 2);
 }
 
-// A row click opens the base on the nav map. The close button returns to inventory instead.
+// A click on a row shows the base on the nav map.
 // Retail: 0x0046f550
 intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t param3)
 {
-    // WIN_NOTIFY_SCROLL_VALUE from the scroll bar moves the first row; WIN_NOTIFY_SCROLL_VALUE
-    // from anything else and WIN_NOTIFY_CLICK are clicks.
     if (msg != WIN_NOTIFY_CLICK)
     {
         if (msg != WIN_NOTIFY_SCROLL_VALUE)
@@ -616,7 +588,6 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t p
         return 1;
     }
 
-    // A column title click returns 0.
     CommodityByBaseColumn column = COMMODITY_COLUMN_NONE;
     if (control == reinterpret_cast<uintptr_t>(m_PriceTitle))
         column = COMMODITY_COLUMN_PRICE;
@@ -646,7 +617,7 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t p
             control != reinterpret_cast<uintptr_t>(controls.BuySell))
             continue;
 
-        // Read before the close.
+        // Close deletes this window, so the id is read first.
         unsigned const id = g_CommodityByBaseRows[m_FirstRow + line].SpaceObjectID;
         Close();
         NavMapRequestFocus(id, false);
@@ -655,7 +626,6 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t p
     return 0;
 }
 
-// Close when another screen takes over. Otherwise highlight the sort column and pulse hovered rows.
 // Retail: 0x0046fd20
 void CNNCommodityByBase::Update()
 {
@@ -667,11 +637,9 @@ void CNNCommodityByBase::Update()
 
     CWin3D::Update();
 
-    // The cursor ray through the Win3D camera.
     Vector ray;
     Win3DCursorRay(&ray);
 
-    // Column titles: the sorted column is amber, one under the mouse pulses.
     CWinControl* const titles[COLUMN_TITLE_COUNT] = {nullptr, m_PriceTitle, m_BaseTitle,
                                                      m_SystemTitle, m_BuySellTitle};
     for (int column = COMMODITY_COLUMN_PRICE; column < COLUMN_TITLE_COUNT; ++column)
@@ -693,8 +661,6 @@ void CNNCommodityByBase::Update()
         title->SetColourOverride(color, true);
     }
 
-    // A visible line (tested on its base name) pulses when the mouse is over any of its four
-    // controls.
     for (int line = 0; line < VISIBLE_ROWS; ++line)
     {
         CommodityByBaseRowControls const& controls = m_Rows[line];

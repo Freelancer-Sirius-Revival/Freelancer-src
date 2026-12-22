@@ -1,6 +1,4 @@
-// InventoryShipModel, the inventory window's ship model (a member of CNNInventory): the ship view
-// with its labels, the ship archetype and the loadout shown; and the base market's resale values
-// of a loadout and of a hull.
+// The ship of an inventory window with its loadout, and the resale values of loadouts and hulls.
 //
 // Retail: freelancer.exe (the source file name is not known).
 
@@ -12,42 +10,30 @@ class CShipViewControl;
 class CWinControl;
 enum NNItemFilter : int;
 
-// Pairs the CShipViewControl that shows the ship with the ship archetype and the loadout being
-// shown (the player's, copied in by LoadShip), and the five ship-view labels BindControls looks
-// up.
 struct InventoryShipModel
 {
     InventoryShipModel();
-    // Frees the list; the view is left alone.
+    // ShipView is not deleted.
     ~InventoryShipModel();
 
-    // Empty the loadout and clear the view's selection.
     void Clear();
-    // Show the ship ShipArchID with source's loadout: reset the view,
-    // load the hull and source into the view, rebuild the loadout sorted, stamp
-    // each good's owner, refresh the name label and the damage bar.
+    // Shows ShipArchID with a sorted copy of source. Every item gets this object as its owner.
     void LoadShip(EquipDescList const* source, bool newDPConnect);
-    // The ship's hold size and the space the loadout occupies.
     void GetCargoCapacityAndUsed(float* outCapacity, float* outUsed) const;
-    // Take count (0: all) of the loadout item desc points at; false
-    // when desc is not an item of the loadout.
+    // 0 takes the whole stack. False when desc is not an item of the loadout.
     bool RemoveItem(EquipDesc const* desc, int count);
-    // Add count (0: desc's) of desc to the loadout, unequipped.
+    // A count of 0 adds the count of desc. The item is added unmounted.
     bool AddItem(EquipDesc* desc, int count, bool playSound);
-    // Mount count (0: desc's) of desc on hardpoint (the cargo bay or
-    // one of the ship's hardpoints); false when it does not fit or the hardpoint is unknown.
+    // A count of 0 mounts the count of desc. False when it does not fit or the hardpoint is
+    // unknown.
     bool MountItem(EquipDesc* desc, CacheString const* hardpoint, int count, bool playSound);
-    // The UI sound of an equipment class.
     static void PlayMountSound(unsigned archID);
-    // Move the loadout item desc to the hardpoint named hardpoint.
+    // desc must be an item of the loadout.
     void SetItemHardpoint(EquipDesc* desc, char const* hardpoint);
-    // Point the view at item (null clears it). An internal item is shown by its hardpoint class
-    // when mode is NN_FILTER_WEAPONS or NN_FILTER_EQUIPMENT, otherwise by good; a mounted one by
-    // its archetype and the instance on its hardpoint. flag goes to the view's select calls.
+    // Null clears the selection. In the weapon and equipment filters an unmounted item marks the
+    // hardpoints of its class. flag is passed to the select functions of the view.
     bool ShowItem(EquipDesc const* item, bool flag, NNItemFilter mode);
-    // Replace the loadout with source's items in display order.
     void SortFrom(EquipDescList const* source);
-    // Hand the loadout to the view again.
     void RefreshView();
 
     CShipViewControl* ShipView;
@@ -62,22 +48,18 @@ private:
     InventoryShipModel& operator=(InventoryShipModel const&) = delete;
 };
 
-// Added to the used-equipment price of a good before it is cut to whole credits: the price
-// rounds to the nearest credit, a half credit down.
+// Added to the price of used equipment before it is cut: rounds to the nearest credit, a half
+// credit down.
 constexpr double USED_PRICE_ROUNDING = 0.4999989867210388;
 
-// An item's or the ship's health in percent at full health: the capacity of the health bars.
 constexpr int FULL_HEALTH_PERCENT = 100;
 
-// CreateID("insufficient_cargo_space"). Defined in NNInventory.cpp.
 extern unsigned g_NNInsufficientCargoSpaceID;
 
-// What the base market pays for the items of list (only those whose
-// Owner is owner, when owner is set); 0 when the player is not docked or the base has
-// no market. saved is the loadout that decides the used-goods discount.
+// What the base pays for the items of list, with owner only for those that it owns. 0 when the
+// player is not at a base with a market. saved decides which items count as used.
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,
                          EquipDescList* saved);
-// Without applyCondition, return the market price in whole credits. Otherwise apply hull
-// and collision group health, then Resale::g_ShipFraction. Return zero without a ship,
-// a current base or a hull good.
+// In whole credits. applyCondition includes the damage of the player's ship and
+// Resale::g_ShipFraction. 0 without a ship, a base or a good for the hull.
 int NNShipResaleValue(unsigned shipArchID, bool applyCondition);

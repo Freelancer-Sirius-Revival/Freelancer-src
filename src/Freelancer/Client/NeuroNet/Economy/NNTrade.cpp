@@ -1,5 +1,4 @@
-// The trade window: Create, the item lists and quantity panel, drawing, key input and the trade
-// messages from the server. See NNTrade.h.
+// The trade window of two players in multiplayer.
 //
 // Retail: freelancer.exe, Client\NeuroNet\NN_Trade.cpp, class NN_Trade.
 
@@ -56,42 +55,31 @@ CNNTrade* g_NNTrade = nullptr;
 
 CWinfactory<CNNTrade> g_NNTradeFactory("NN_Trade");
 
-// Constants local to this file.
 namespace
 {
-    // m_TargetObjectID before SetTarget: no object has this id.
     constexpr unsigned NO_TARGET_OBJECT_ID = 0xffffffff;
-    // The seconds between two changes of the quantity caret.
     constexpr float CARET_BLINK_SECONDS = 0.5f;
-    // Cargo volumes up to this count as an empty hold on the cargo bars.
     constexpr double EMPTY_HOLD_VOLUME = 1e-5;
-    // The rows of each of the three lists.
+    // Of each list.
     constexpr int TRADE_LIST_ROWS = 5;
-    // The window's draw layer, above the other windows.
     constexpr unsigned TRADE_WINDOW_DRAW_LAYER = 1;
-    // SetQuantity's buffer: the plain digits in the first half, the grouped text in the second.
+    // SetQuantity needs the digits and the grouped text.
     constexpr int QUANTITY_DIGITS_LENGTH = 32;
     constexpr int DIGITS_PER_GROUP = 3;
-    // The other hold's free space while the other ship's hold size is unknown.
+    // Used while the hold size of the other ship is unknown.
     constexpr double UNKNOWN_HOLD_FREE_SPACE = 1000.0;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // Read by SetMode.
     unsigned const INSUFFICIENT_CARGO_SPACE_VOICE_ID = CreateID("insufficient_cargo_space");
 
-    // The x of the window's offset; only Create reads it.
     float s_NNTradeOffsetX = 0.0f;
-    // The y of the window's offset.
     float s_NNTradeOffsetY = -0.257f;
-    // The quantity caret's blink timer.
+    // In seconds.
     float s_NNTradeCaretTimer = 0.0f;
-    // The caret is shown.
     bool s_NNTradeCaretShown = true;
 
-    // The window's meshes.
     char const BACKGROUND_MESH[] = "interface\\multiplayer\\trade\\TRADE_background.cmp";
     char const TITLE_BOX_MESH[] = "Interface\\multiplayer\\trade\\TRADE_tradetitlebox.3db";
     char const TITLE_ARROW_MESH[] = "Interface\\multiplayer\\trade\\TRADE_transactiondirection.3db";
@@ -110,10 +98,9 @@ namespace
     wchar_t const QUANTITY_FORMAT[] = L"%d";
     wchar_t const TARGET_NAME_PLACEHOLDER[] = L"Target Name";
 
-    // What an unlimited (Archetype::CARGO_LIMIT_UNLIMITED) nanobot / battery limit becomes.
+    // Stands for an unlimited number of nanobots or shield batteries.
     int const UNLIMITED_CONSUMABLES = 50000000;
 
-    // The trade window passes the result to SetTextColour.
     // Retail: 0x004a1ad0
     ColorRGBA8 TradeColour(unsigned char red, unsigned char green, unsigned char blue,
                            unsigned char alpha)
@@ -121,14 +108,12 @@ namespace
         return {red, green, blue, alpha};
     }
 
-    // The colours Create gives both full cargo bars.
     void SetCargoBarColours(CNNStaticControl* bar)
     {
         bar->SetMeshColour(0xff, 0, 0, 0xc0);
         bar->SetWireColour(0xff, 0, 0, 0xc0);
     }
 
-    // The scroll range and Refresh() after a list changed.
     void RefreshTradeListRange(CTradeEquipList* list)
     {
         int range = (int)list->Items.Count() - list->VisibleRows;
@@ -138,7 +123,6 @@ namespace
         list->Refresh();
     }
 
-    // Blink a '|' caret at the end of text every half second.
     // Retail: 0x004bff30
     void BlinkQuantityCaret(CNNTextControl* text)
     {
@@ -149,7 +133,6 @@ namespace
             s_NNTradeCaretTimer = 0.0f;
         }
 
-        // Nothing to do when the text is empty or already agrees.
         wchar_t const* const current = text->GetFontString()->GetText();
         int const last = (int)wcslen(current) - 1;
         if (last < 0)
@@ -158,7 +141,6 @@ namespace
         if (hasCaret == s_NNTradeCaretShown)
             return;
 
-        // A copy with the '|' appended or its last character cut.
         std::wstring copy(current);
         if (s_NNTradeCaretShown)
             copy.append(L"|");
@@ -167,8 +149,7 @@ namespace
         text->SetText(copy.c_str());
     }
 
-    // Draw's two bars: the dark quad over the part of a cargo bar right of x in the bar's frame,
-    // then the bar's own mesh.
+    // Darkens the bar right of x, which is in the frame of the bar.
     void DrawCargoFill(CWinControl* bar, float x)
     {
         IRenderPipeline* const pipe = DALib::g_Pipeline;
@@ -196,15 +177,13 @@ namespace
         Win3DDisable(WIN3D_BLEND);
     }
 
-    // The x of the used share ratio (0..1) of bar.
+    // ratio is the used part, 0 to 1.
     float CargoFillX(CWinControl const* bar, float ratio)
     {
         return bar->HalfExtents.x * (2.0f * ratio - 1.0f);
     }
 
-    // The mouse enters or leaves button of a row: the row's frames follow the button's
-    // BUTTON_LIT_WHILE_PRESSED bit, get BUTTON_HOVERED set or cleared and the row is lifted: to the
-    // selected row's layer when selected (BUTTON_SELECTED), else the hovered row's while hovered.
+    // The frames of a row are highlighted together. The row moves to the draw layer of its state.
     void HighlightRow(CTradeEquipListLine* line, CNNButtonControl* button, bool hovered)
     {
         unsigned char const litWhilePressed =
@@ -239,7 +218,7 @@ namespace
             line->InfoCard->DrawLayer = layer;
     }
 
-    // The other player's object, or null.
+    // Null when the ship is gone.
     CClientGameobj* FindTradeObject(unsigned objectID)
     {
         return ClientObjDB_FindObject(objectID, ClientGameobjKind::SHIP);
@@ -250,10 +229,6 @@ bool NNTradeIsOpen()
 {
     return g_NNTrade != nullptr;
 }
-
-// ---------------------------------------------------------------------------------------------
-// Construction
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x004bfb60
 CNNTrade::CNNTrade()
@@ -341,7 +316,7 @@ bool CNNTrade::OnEvent(unsigned)
     return true;
 }
 
-// Apply the window offset in the panel plane. A missing hardpoint returns the identity transform.
+// Adds the offset of the window. A missing hardpoint gives the identity.
 // Retail: 0x004bfe00
 bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
 {
@@ -355,7 +330,6 @@ bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
         HardpointInfo hardpoint;
         if (DALib::g_Hardpoint->GetHardpoint(archetype, &key, &hardpoint))
         {
-            // This window's Offset is added, then the z translation is overwritten with 0.
             Transform local;
             local.rotation = hardpoint.Orient;
             local.translation = hardpoint.Position;
@@ -367,19 +341,17 @@ bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
         }
     }
 
-    // Identity, no translation, no offset.
     TransformSetIdentity(*outXform);
     return false;
 }
 
-// Build the offer and cargo lists and remember which HUD panels to restore on close.
+// Hides the expanded HUD panels until the window closes.
 // Retail: 0x004c04f0
 bool CNNTrade::Create(CWin3D* newParent, void* data)
 {
     if (!CWin3D::Create(newParent, data))
         return false;
 
-    // The player's ship and its limits.
     CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
     if (ship != nullptr)
     {
@@ -428,7 +400,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_PlayerName->SetText(GetPlayerCharacterName());
     m_TargetName->SetText(TARGET_NAME_PLACEHOLDER);
 
-    // The two "accepted" texts start as red "not accepted".
     FormatTradeWidgetName("PlayerAcceptedText");
     m_PlayerAcceptedText = CreateTextControl(g_TradeWidgetName, "SubHeader", &zero,
                                              "hp_player_accepted", 0.415f, 0.029f, 1.5f, NO_TEXT,
@@ -442,7 +413,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_TargetAcceptedText->SetTextIDs(IDS_TRADE_NOT_ACCEPTED);
     m_TargetAcceptedText->SetTextColour(TradeColour(0xff, 0, 0, 0xc0));
 
-    // The player's full cargo bar, its half extents from the mesh.
     FormatTradeWidgetName("PlayerCargoBarFull");
     m_PlayerCargoFull = CreateStaticControl(
         STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
@@ -451,14 +421,12 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_PlayerCargoFull->HalfExtentsFromMesh();
     SetCargoBarColours(m_PlayerCargoFull);
 
-    // Its caption, as wide as the bar.
     FormatTradeWidgetName("PlayerCargoText");
     CreateTextControl(
         g_TradeWidgetName, "SubHeader", &zero, "hp_player_cargo_text",
         m_PlayerCargoFull->HalfExtents.x + m_PlayerCargoFull->HalfExtents.x, 0.051f, 1.25f,
         IDS_TRADE_CARGO, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    // The empty bar under the same name and hardpoint; the full one is hidden.
     FormatTradeWidgetName("PlayerCargoBarFull");
     CreateStaticControl(
         STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
@@ -466,7 +434,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         g_TradeWidgetName, CARGO_EMPTY_MESH, &zero, "hp_player_cargo_capacity", &zero, &zero);
     m_PlayerCargoFull->Hide();
 
-    // The other player's full bar with the same colours, hidden.
     FormatTradeWidgetName("TargetCargoBarFull");
     m_TargetCargoFull = CreateStaticControl(
         STATIC_FLAG_NO_Z_ENABLE | STATIC_FLAG_Z_CLEAR | STATIC_FLAG_NO_WIRE_RENDER |
@@ -476,7 +443,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     SetCargoBarColours(m_TargetCargoFull);
     m_TargetCargoFull->Hide();
 
-    // Its caption (the hardpoint name is spelt "traget").
     FormatTradeWidgetName("TargetCargoText");
     CreateTextControl(
         g_TradeWidgetName, "SubHeader", &zero, "hp_traget_cargo_text",
@@ -489,7 +455,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         STATIC_FLAG_NO_CLEAR_RENDER,
         g_TradeWidgetName, CARGO_EMPTY_MESH, &zero, "hp_target_cargo_capacity", &zero, &zero);
 
-    // The quantity panel's item row, 0.015 right and 0.032 down of the centre list's hardpoint.
     Transform centre;
     TransformSetIdentity(centre);
     GetHardpointTransform("hp_center_inventory_list", &centre);
@@ -512,7 +477,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         g_TradeWidgetName, QUANTITY_BOX_MESH, &zero, "hp_quantity_number_frame", &zero, &zero);
     m_QuantityFrame->HalfExtentsFromMesh();
 
-    // The number, 0.01 up, as wide as the box and as high as its half height.
     Vector const numberAt = {zero.x, zero.y + 0.01f, zero.z};
     FormatTradeWidgetName("QuantText");
     m_QuantityText = CreateTextControl(
@@ -533,7 +497,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         "hp_center_add_cancel", &zero, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     m_QuantityReject->HalfExtentsFromMesh();
 
-    // The quantity bar [0, 100], page 1.
     FormatTradeWidgetName("QuantScrollBar");
     m_QuantityBar = CreateScrollControl(
         g_TradeWidgetName, QUANTITY_BAR_MESH, &zero, "hp_center_quantity_bar", &zero, true,
@@ -543,7 +506,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         false, false);
     m_QuantityBar->PartHalfExtentsFromMeshes();
 
-    // The "accept trade" box and its caption filling it.
     FormatTradeWidgetName("AcceptTradeFrame");
     m_AcceptTradeFrame = CreateButtonControl(
         BUTTON_FLAG_NO_MESH_RENDER | BUTTON_FLAG_NO_Z_ENABLE, g_TradeWidgetName, ACCEPT_TRADE_MESH,
@@ -557,8 +519,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         m_AcceptTradeFrame->HalfExtents.y + m_AcceptTradeFrame->HalfExtents.y, 2.0f,
         IDS_ACCEPT_TRADE, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
 
-    // The player's info card, hidden: frame, close button, a turning ship view, the item's name
-    // and a RichTextWin for the info text.
     Vector const cardFrameAt = {0.002f, -0.007f, 0.0f};
     FormatTradeWidgetName("PICFrame");
     m_PlayerCardFrame = CreateStaticControl(
@@ -599,7 +559,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_PlayerCardInfo->SetAttachOffset(&playerInfoAt);
     m_PlayerCardInfo->HideAndDeactivate();
 
-    // The other player's info card, the same, a little further right.
     Vector const targetFrameAt = {0.01f, -0.007f, 0.0f};
     FormatTradeWidgetName("TICFrame");
     m_TargetCardFrame = CreateStaticControl(
@@ -644,7 +603,6 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
                                        NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     m_TradeClose->HalfExtentsFromMesh();
 
-    // The three lists; the player's is filled at once.
     m_TargetList = new CTradeEquipList(this, "hp_target_inventory_list", "hp_target_scroll_bar",
                                      "hp_target_scroll_up", "hp_target_scroll_down",
                                      "hp_target_thumb_top", "hp_target_thumb_bottom",
@@ -659,13 +617,10 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
                                      "hp_center_thumb_top", "hp_center_thumb_down",
                                      TRADE_LIST_ROWS, false, true);
 
-    // Closed, then browsing; drawn above the other windows.
     SetMode(TRADE_PANEL_LISTS_ONLY);
     SetMode(TRADE_PANEL_OFFERS);
     DrawLayer = TRADE_WINDOW_DRAW_LAYER;
 
-    // The status and target panels are collapsed while trading; what they were is kept for the
-    // close (WIN_MSG_HIDE).
     CHUD_Status* const status = GetHUDStatus();
     if (status != nullptr)
     {
@@ -685,11 +640,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     return true;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Per frame
-// ---------------------------------------------------------------------------------------------
-
-// Overlay both cargo bars using the projected load in each hold after the exchange.
+// The bars show the holds as they are after the trade.
 // Retail: 0x004c0120
 void CNNTrade::Draw()
 {
@@ -697,7 +648,6 @@ void CNNTrade::Draw()
     BlinkQuantityCaret(m_QuantityText);
     CWinControl::Draw();
 
-    // The player's bar, shaded right of the used share of the hold.
     if (m_PlayerCargoFull != nullptr)
     {
         double const hold = GetPlayerShipHoldSize();
@@ -713,11 +663,9 @@ void CNNTrade::Draw()
             ratio = 0.0;
         }
         m_PlayerCargoFull->SetUseColours(true);
-        // The quad and the mesh are both the (hidden) full bar's.
         DrawCargoFill(m_PlayerCargoFull, CargoFillX(m_PlayerCargoFull, (float)ratio));
     }
 
-    // The other player's bar.
     if (m_TargetCargoFull == nullptr)
         return;
 
@@ -736,12 +684,10 @@ void CNNTrade::Draw()
     DrawCargoFill(m_TargetCargoFull, CargoFillX(m_TargetCargoFull, (float)ratio));
 }
 
-// Only key releases change the quantity, but even an unhandled key can set m_QuantityTyped.
+// The quantity changes when a key is released.
 // Retail: 0x004c2c70
 bool CNNTrade::KeyEvent(unsigned key, unsigned char* modifiers)
 {
-    // Only the quantity panel takes keys, and only with WIN3D_KEY_RELEASED (a key-up event) or
-    // WIN3D_KEY_PRESSED. The value changes on the release event only.
     bool handled = false;
     if (m_Mode != TRADE_PANEL_QUANTITY)
         return false;
@@ -753,14 +699,13 @@ bool CNNTrade::KeyEvent(unsigned key, unsigned char* modifiers)
     int const code = (int)key;
     if (code == VK_BACK)
     {
-        // Backspace drops the last digit.
         if (released != 0)
             m_Quantity = m_Quantity / 10;
         handled = true;
     }
     else if (code >= '0' && code <= '9')
     {
-        // Replace the quantity only if no earlier key event set m_QuantityTyped.
+        // The first digit replaces the quantity. Any key before it also counts as typed.
         handled = true;
         if (released != 0)
         {
@@ -781,10 +726,6 @@ bool CNNTrade::KeyEvent(unsigned key, unsigned char* modifiers)
     return handled;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Quantity panel and modes
-// ---------------------------------------------------------------------------------------------
-
 // Retail: 0x004c1a10
 void CNNTrade::SetQuantity(int newQuantity)
 {
@@ -796,8 +737,7 @@ void CNNTrade::SetQuantity(int newQuantity)
             newQuantity = m_QuantityBar->MinRange;
     }
 
-    // "%d" into the first half of the buffer, then copied backwards into the second half with a
-    // ',' after every DIGITS_PER_GROUP digits from the right.
+    // Writes the digits from the right into the second half, with a comma after every three.
     wchar_t buffer[2 * QUANTITY_DIGITS_LENGTH];
     swprintf(buffer, QUANTITY_DIGITS_LENGTH, QUANTITY_FORMAT, newQuantity);
     int remaining = (int)wcslen(buffer);
@@ -847,12 +787,9 @@ void CNNTrade::HideQuantityPanel()
     m_QuantityBar->Hide();
 }
 
-// The most units of the selected item the quantity panel takes: what the other ship has room for
-// of the player's item, all of an item that is offered already.
+// The player can offer what fits into the other ship, and take back all that is offered.
 int CNNTrade::FindQuantityLimit()
 {
-    // The other hold's free space is UNKNOWN_HOLD_FREE_SPACE when the other ship's hold size is
-    // unknown.
     EquipDesc unit = *m_SelectedItem;
     unit.SetCount(1);
     bool const fromPlayer = m_SelectedLine->Owner == m_PlayerList;
@@ -863,10 +800,7 @@ int CNNTrade::FindQuantityLimit()
     else
         free = UNKNOWN_HOLD_FREE_SPACE;
 
-    // The other ship limits additions. Adjusting an existing offer cannot increase it. Both
-    // ships are looked up again, and the most is 0 when one of them is missing: the player's
-    // ship is null while docked, SetTarget can find no ship, and either object can be deleted
-    // while the window is open.
+    // Both ships can be missing, for example after an explosion; nothing can be offered then.
     int most;
     if (unit.ArchID == g_ShieldBatteryArchID)
     {
@@ -885,7 +819,6 @@ int CNNTrade::FindQuantityLimit()
         }
         else if (m_PlayerShip->GetAmmoCapacityRemaining(unit.ArchID) > -1)
         {
-            // Ammo: the other ship's room less what is already offered.
             int held = 0;
             if (fromPlayer)
             {
@@ -915,8 +848,7 @@ int CNNTrade::FindQuantityLimit()
     return most;
 }
 
-// Drop the selected item and show the offers again. unmark is the entry that loses the selection
-// mark, null when the item's entry is gone.
+// unmark loses its selection mark. It is null when the entry is gone.
 void CNNTrade::CloseQuantityPanel(EquipDesc* unmark)
 {
     CTradeEquipList* const owner = m_SelectedLine->Owner;
@@ -928,7 +860,6 @@ void CNNTrade::CloseQuantityPanel(EquipDesc* unmark)
     SetMode(TRADE_PANEL_OFFERS);
 }
 
-// The quantity panel replaces the local offer. A changed remote offer can force it closed.
 // Retail: 0x004c1ae0
 void CNNTrade::SetMode(NNTradePanel newMode)
 {
@@ -942,7 +873,6 @@ void CNNTrade::SetMode(NNTradePanel newMode)
 
     if (newMode == TRADE_PANEL_LISTS_ONLY)
     {
-        // Everything but the lists hidden.
         m_TitleFrame->Hide();
         m_TitleArrow->Hide();
         m_TitleText->Hide();
@@ -953,7 +883,6 @@ void CNNTrade::SetMode(NNTradePanel newMode)
 
     if (newMode == TRADE_PANEL_OFFERS)
     {
-        // The arrow, the title, the offer list and "accept trade".
         m_TitleFrame->Hide();
         m_TitleArrow->Show();
         m_TitleText->Show();
@@ -970,7 +899,6 @@ void CNNTrade::SetMode(NNTradePanel newMode)
     if (newMode != TRADE_PANEL_QUANTITY)
         return;
 
-    // The quantity panel replaces the offer list.
     HideOfferList();
     m_TitleFrame->Hide();
     m_TitleArrow->Show();
@@ -986,15 +914,12 @@ void CNNTrade::SetMode(NNTradePanel newMode)
 
     int const most = FindQuantityLimit();
 
-    // A single unit of the player's has no bar.
     bool const fromPlayer = m_SelectedLine->Owner == m_PlayerList;
     m_QuantityBar->MinRange = 0;
     m_QuantityBar->MaxRange = (m_SelectedItem->Count < most) ? m_SelectedItem->Count : most;
     if (fromPlayer && m_SelectedItem->Count == 1)
         m_QuantityBar->Hide();
 
-    // Re-entered (TRADE_PANEL_QUANTITY_RECHECK) with a value that no longer fits: the voice line; a fresh panel forgets
-    // the typed digits.
     if (previous == TRADE_PANEL_QUANTITY_RECHECK)
     {
         if (m_QuantityBar->GetValue() > most)
@@ -1005,24 +930,17 @@ void CNNTrade::SetMode(NNTradePanel newMode)
         m_QuantityTyped = false;
     }
 
-    // Start at the most; the title says which way it goes.
     m_QuantityBar->SetScrollValue(most);
     SetQuantity(most);
     unsigned const title = fromPlayer ? IDS_ADD_TO_OFFER : IDS_ADJUST_OFFER;
     m_QuantityTitle->SetTextIDs(title);
 
-    // Nothing fits: the voice line and back to browsing.
     if (most >= 1)
         return;
     NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, false);
     CloseQuantityPanel(m_SelectedItem);
 }
 
-// ---------------------------------------------------------------------------------------------
-// The other player's side (IClient calls)
-// ---------------------------------------------------------------------------------------------
-
-// Both holds as they will be after the trade.
 void CNNTrade::UpdateCargoUsed()
 {
     CShip* const ship = HUDShipOfObjRw(FindTradeObject(m_TargetObjectID));
@@ -1040,13 +958,11 @@ void CNNTrade::UpdateCargoUsed()
                       targetOffer;
 }
 
-// Merge the incoming offer, recompute both cargo bars and recheck any open quantity panel.
 // Retail: 0x004c2220
 void CNNTrade::AddTargetItem(EquipDesc const* item)
 {
-    // An item whose equipment archetype the client lacks is left out of the window, since the
-    // sum of the list's cargo volume reads that archetype. The trade ends as the close button
-    // ends it, so that the trade cannot be accepted with an item the window does not show.
+    // An item that the client does not know cannot be shown. The trade is cancelled, so that the
+    // player does not accept it unseen.
     if (item->ArchID != 0 && Archetype::GetEquipment(item->ArchID) == nullptr)
     {
         g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
@@ -1056,7 +972,6 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
 
     if (m_TargetList != nullptr)
     {
-        // A copy without the selection mark, merged when combinable.
         EquipDesc copy = *item;
         SetTradeMark(&copy, false);
         m_TargetList->Items.AddEquipmentItem(copy, ArchIsCombinable(copy.ArchID));
@@ -1066,12 +981,10 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
         UpdateCargoUsed();
     }
 
-    // An open quantity panel re-checks its limits.
     if (m_Mode == TRADE_PANEL_QUANTITY)
         SetMode(TRADE_PANEL_QUANTITY_RECHECK);
 }
 
-// An offer change can erase the list node used by the info card and change both cargo limits.
 // Retail: 0x004c2380
 void CNNTrade::RemoveTargetItem(EquipDesc const* item)
 {
@@ -1087,12 +1000,8 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
 
         UpdateCargoUsed();
 
-        // The entry shown on the other player's card changed: close the card and drop the
-        // selection. (A removed entry leaves kept null, which matches a list with nothing
-        // selected.) The card also closes when its entry was erased (before is the selected
-        // entry, after is not), and the mark is cleared only on an entry that is still in the
-        // list, so no freed node is written. In the stock game the card is never open: the rows'
-        // "?" buttons are created hidden and never shown, so the selection stays null.
+        // The entry of the info card has changed or is gone, so the card closes. An erased entry
+        // must not be written.
         EquipDesc* const selected = m_TargetList->SelectedItem;
         if (kept == selected || before == selected)
         {
@@ -1111,7 +1020,7 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
         SetMode(TRADE_PANEL_QUANTITY_RECHECK);
 }
 
-// Remember the object ID even when the ship is unavailable. Its capacity limits offers.
+// The id is stored even when the ship is missing.
 // Retail: 0x004c2510
 void CNNTrade::SetTarget(unsigned objectID)
 {
@@ -1141,7 +1050,6 @@ void CNNTrade::SetTarget(unsigned objectID)
 // Retail: 0x004c2620
 void CNNTrade::SetTargetAccepted(bool accepted)
 {
-    // Green for accepted, red otherwise. Both use alpha 0xc0.
     if (accepted)
     {
         m_TargetAcceptedText->SetTextIDs(IDS_TRADE_ACCEPTED);
@@ -1157,7 +1065,6 @@ void CNNTrade::SetTargetAccepted(bool accepted)
 // Retail: 0x004c2690
 void CNNTrade::SetPlayerAccepted(bool accepted)
 {
-    // SetTargetAccepted's body on m_PlayerAcceptedText.
     if (accepted)
     {
         m_PlayerAcceptedText->SetTextIDs(IDS_TRADE_ACCEPTED);
@@ -1176,7 +1083,6 @@ void CNNTrade::SetTargetMoney(int money)
     m_TargetList->SetMoney(money);
 }
 
-// Switch the list into icon selection while its card is visible. The offer list has no card.
 // Retail: 0x004c2800
 void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
 {
@@ -1184,8 +1090,6 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
     CacheString material;
     mesh.Clear();
     material.Clear();
-    // The name id starts as 1 for a shown card and the info id as 0; GetTradeItemVisuals leaves
-    // both untouched only for an entry with no archetype at all.
     int idsName = show ? 1 : 0;
     int idsInfo = 0;
     if (show)
@@ -1224,8 +1128,6 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
     }
     else if (list == m_TargetList)
     {
-        // The same for the other player's card, except that the ship view is loaded without
-        // testing the mesh.
         list->SelectMode = show;
         list->Refresh();
         m_TargetCardFrame->SetVisible(show);
@@ -1254,17 +1156,12 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, bool show)
         }
     }
 
-    // The quantity panel's item follows the card of its list.
     if (m_SelectedLine != nullptr && m_SelectedLine->Owner == list)
         SetTradeMark(m_SelectedItem, show);
 }
 
-// ---------------------------------------------------------------------------------------------
-// Messages
-// ---------------------------------------------------------------------------------------------
-
-// Move credits between the offer and the player's list; the bar's value is what stays offered, or
-// what the player adds. Returns the selected entry, null when its list has no credits left.
+// The value of the bar is what stays in the offer, or what is added to it. Returns the selected
+// entry, null when it is gone.
 EquipDesc* CNNTrade::MoveCredits()
 {
     EquipDesc* const item = m_SelectedItem;
@@ -1290,9 +1187,8 @@ EquipDesc* CNNTrade::MoveCredits()
     return left == 0 ? nullptr : item;
 }
 
-// Reduce the selected offered item to the bar's value; the rest goes back to the player's list.
-// Returns the first entry with its id left in the offer, null for none: the removal can free the
-// selected entry when another one has the same id.
+// The value of the bar stays in the offer, the rest goes back. Returns the entry that is left in
+// the offer, null when there is none.
 EquipDesc* CNNTrade::TakeBackItem()
 {
     EquipDesc* const item = m_SelectedItem;
@@ -1327,8 +1223,7 @@ EquipDesc* CNNTrade::TakeBackItem()
     return after;
 }
 
-// Add the bar's value of the selected item of the player to the offer. Returns the entry left in
-// the player's list as TakeBackItem does.
+// Returns the entry that is left in the player's list, null when there is none.
 EquipDesc* CNNTrade::OfferItem()
 {
     EquipDesc* const item = m_SelectedItem;
@@ -1361,7 +1256,6 @@ EquipDesc* CNNTrade::OfferItem()
     return after;
 }
 
-// The quantity panel's accept: move the chosen quantity and close the panel.
 void CNNTrade::AcceptQuantity()
 {
     EquipDesc* unmark;
@@ -1374,7 +1268,6 @@ void CNNTrade::AcceptQuantity()
     CloseQuantityPanel(unmark);
 }
 
-// A click on control, a button of the used row line: the quantity panel or the info card opens.
 void CNNTrade::ClickRow(CTradeEquipListLine* line, CWinControl const* control)
 {
     CTradeEquipList* const list = line->Owner;
@@ -1387,7 +1280,6 @@ void CNNTrade::ClickRow(CTradeEquipListLine* line, CWinControl const* control)
             if (list == m_TargetList)
                 return;
 
-            // Open the quantity panel on the row's item.
             if (line->Item == m_SelectedItem)
                 return;
             if (m_SelectedItem != nullptr)
@@ -1401,8 +1293,7 @@ void CNNTrade::ClickRow(CTradeEquipListLine* line, CWinControl const* control)
         }
     }
 
-    // The "?" button, or any button of a list in select mode: the row's item goes onto the
-    // list's info card.
+    // The item is shown on the info card.
     if (list->SelectedItem != nullptr)
     {
         SetTradeMark(list->SelectedItem, false);
@@ -1418,7 +1309,7 @@ void CNNTrade::ClickRow(CTradeEquipListLine* line, CWinControl const* control)
     list->Refresh();
 }
 
-// The close button requests cancellation. WIN_MSG_HIDE restores the HUD and destroys the window.
+// The server answers the close button with the end of the trade, which sends WIN_MSG_HIDE.
 // Retail: 0x004c2d50
 intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
@@ -1426,8 +1317,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
     if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
     {
-        // Mouse over / out. Only ButtonControls send these; the rows' buttons carry the row as
-        // owner data.
+        // The owner data of a button is its row.
         CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->GetOwnerData());
         if (line != nullptr && control != line->InfoCard)
             HighlightRow(line, static_cast<CNNButtonControl*>(control), msg == WIN_NOTIFY_HIGHLIGHT);
@@ -1436,7 +1326,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
     if (msg == WIN_NOTIFY_SCROLL_VALUE)
     {
-        // The quantity bar moved, or a list's bar (its owner data is the list) scrolled.
+        // The owner data of a scroll bar is its list.
         if (control == m_QuantityBar)
         {
             if (m_Quantity != (int)param3)
@@ -1454,8 +1344,6 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 
     if (msg == WIN_MSG_HIDE)
     {
-        // Close: the HUD panels the window collapsed come back, then the window takes itself
-        // apart.
         if (m_HUDStatusWasExpanded)
         {
             CHUD_Status* const status = GetHUDStatus();
@@ -1477,10 +1365,8 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
 
-    // --- A click ---
     if (control == m_TradeClose)
     {
-        // IServer::TerminateTrade, then the button is disabled.
         g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
         m_TradeClose->Disable();
         return 0;
@@ -1518,7 +1404,6 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         return 0;
     }
 
-    // A row's button.
     CTradeEquipListLine* const line = static_cast<CTradeEquipListLine*>(control->GetOwnerData());
     if (line != nullptr && line->IsInUse())
         ClickRow(line, control);

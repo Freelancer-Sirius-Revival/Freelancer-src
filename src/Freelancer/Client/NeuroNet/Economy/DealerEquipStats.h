@@ -1,5 +1,4 @@
-// Builds the item-stat text of the equipment and ship dealer (the tip lines of an archetype), as
-// label and value columns in a RenderDisplayList.
+// The statistics of an item for the dealers.
 //
 // The branch table per equipment kind is in docs/re/dealer_equip_stats.md.
 //
@@ -9,7 +8,6 @@
 
 #include "Common/RenderDisplayList.h"
 
-// outRdl receives one AppendTextMaybeXMLRdl per finished line.
-// emitLabels / emitValues select the label and the value column, so the two can be built apart.
+// Labels and values can be built separately for two columns.
 void BuildDealerEquipmentStatText(RenderDisplayList& outRdl, unsigned archID, bool emitLabels,
                                   bool emitValues);

@@ -1,5 +1,5 @@
-// The client market's fill from the base data, its price and trade-rule lookups and the buy and
-// sell requests to the server. Declared in BaseMarket.h.
+// The market of a base as the client keeps it: stock, prices, trade rules and the requests to buy
+// and sell.
 //
 // Retail: freelancer.exe, Client\Gf\LocationController.cpp.
 
@@ -15,22 +15,18 @@
 
 #include <stdlib.h>
 
-// Constants local to this file.
 namespace
 {
-    // The default of [Market] default_stock.
     constexpr int MARKET_DEFAULT_STOCK = 0x7f000000;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // The highest price ClientMarketGetPrice gives ([Market] max_good_price).
+    // [Market] max_good_price.
     float s_MaxGoodPrice = 9999999.0f;
-    // The client stock of a good the base's market limits ([Market] default_stock).
+    // [Market] default_stock: the stock of every good that the base sells.
     int s_DefaultStock = MARKET_DEFAULT_STOCK;
-    // Such a good's client stock is the market file's maximum stock ([Market]
-    // stock_from_market_file).
+    // [Market] stock_from_market_file: use the maximum stock of the market file instead.
     bool s_StockFromMarketFile = false;
 
     const DecompExtended::Key MARKET_KEYS[] = {
@@ -58,7 +54,7 @@ namespace
     DecompExtended::Registration s_MarketKeysRegistration(MARKET_KEYS);
 } // namespace
 
-// Draw a price scale for every good in list order, including goods the base never stocks.
+// A price scale is drawn for every good, also for goods that the base does not have.
 // Retail: 0x00437de0
 void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const* base)
 {
@@ -105,16 +101,14 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
     }
 }
 
-// Append pointers into the market in good ID order. Existing entries in out do not count.
 // Retail: 0x00437f70
 int ClientMarketCollectCategory(ClientMarket const* market,
                                 std::list<ClientMarketGood const*>* out, unsigned category)
 {
-    // The map in key order.
     int count = 0;
     for (auto const& [goodID, entry] : *market)
     {
-        if (entry.Stock <= 0)                        // signed
+        if (entry.Stock <= 0)
             continue;
         CGoodInfo const* const good = GoodList::FindByID(entry.Info.GoodID);
         if (good == nullptr)
@@ -134,14 +128,13 @@ float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
     if (it == market->end())
         return 0.0f;
 
-    // Truncate to whole credits before applying the price limits.
+    // The price is cut to whole credits before the limits apply.
     ClientMarketGood const& entry = it->second;
     int const truncated = (int)((double)entry.Info.Price * entry.PriceScale);
     float price = (float)truncated;
 
     if ((double)truncated > s_MaxGoodPrice)
         price = s_MaxGoodPrice;
-    // Below 0 becomes 1.0.
     if (price < 0.0f)
         price = 1.0f;
     return price;

@@ -1,5 +1,4 @@
-// The trade window's item rows and lists: creating the rows, scrolling and selecting, and filling
-// them from an EquipDescList. Declared in TradeEquipList.h.
+// The item lists of the trade window.
 //
 // Retail: freelancer.exe, classes CTradeEquipListLine and CTradeEquipList (NN_Trade).
 
@@ -25,16 +24,13 @@
 char g_TradeWidgetName[0x400];
 int g_TradeWidgetNameCounter = 0;
 
-// Constants local to this file.
 namespace
 {
-    // The "?" button's hit priority: above every other widget of the window.
     constexpr int INFO_CARD_HIT_PRIORITY = 1000;
-    // A list of this many rows gets the transfer list's scroll bar mesh.
+    // A list with this number of rows has another scroll bar.
     constexpr int TRANSFER_LIST_ROWS = 4;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     wchar_t const* const COUNT_FORMAT = L"%d";
@@ -51,8 +47,7 @@ namespace
     char const* const TRANSFER_SCROLL_BAR_MESH =
         "interface\\multiplayer\\trade\\TRADE_transscrollbar.3db";
 
-    // The bits of bits under mask merged into old (the ButtonControl flag bytes):
-    // ((bits ^ old) & mask) ^ old.
+    // Replaces the bits of mask in old.
     unsigned char MergeBits(unsigned char old, unsigned char bits, unsigned char mask)
     {
         return (unsigned char)(((bits ^ old) & mask) ^ old);
@@ -63,8 +58,7 @@ namespace
         return (int)reinterpret_cast<intptr_t>(pointer);
     }
 
-    // Count steps from the first node around the circular list. The
-    // head sentinel sits after the last item and before the first. Position size is the head.
+    // The list is treated as a ring with one empty place after the last entry.
     size_t CircularListPosition(size_t size, int steps)
     {
         if (steps <= 0)
@@ -72,8 +66,6 @@ namespace
         return (size_t)steps % (size + 1);
     }
 
-    // The node at a CircularListPosition result: position forward steps from the first node.
-    // Position size is the head sentinel, end() here.
     std::list<EquipDesc>::iterator ListNodeAt(EquipDescList& list, size_t position)
     {
         std::list<EquipDesc>::iterator it = list.begin();
@@ -89,7 +81,7 @@ void FormatTradeWidgetName(char const* base)
     ++g_TradeWidgetNameCounter;
 }
 
-// Rows prefer the icon, cards the shop model. A missing archetype and good leave both IDs alone.
+// Without a good and an archetype the ids stay unchanged.
 // Retail: 0x004be6c0
 void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheString* outMaterial,
                          int* outIDsName, int* outIDsInfo, bool shopArchetype)
@@ -148,27 +140,20 @@ void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheStrin
     *outIDsInfo = good->IDsInfo;
 }
 
-// ---------------------------------------------------------------------------------------------
-// CTradeEquipListLine
-// ---------------------------------------------------------------------------------------------
-
 CTradeEquipListLine::CTradeEquipListLine(CTradeEquipList* newOwner)
     : Owner(newOwner)
     , Item(nullptr)
 {
-    // The widget pointers are set by Init; InUse is left unset.
 }
 
 // Retail: 0x004be7c0
 CTradeEquipListLine::~CTradeEquipListLine()
 {
-    // The widgets are children of the parent control and are not touched.
 }
 
 // Retail: 0x004be7e0
 void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
 {
-    // Base is the position moved 0.029 right.
     Vector base;
     base.x = position->x + 0.029f;
     base.y = position->y;
@@ -178,7 +163,6 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
 
     if (Owner != nullptr && Owner->HasInfoCard())
     {
-        // The "?" button, created hidden and above everything else.
         at.x = base.x + 0.119f;
         at.y = base.y + 0.021f;
         at.z = position->z;
@@ -206,7 +190,6 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     InfoFrame->SetOwnerData(this);
     InfoFrame->HalfExtentsFromMesh();
 
-    // The item frame, always drawn tinted (SetGlow).
     at.x = base.x - 0.175f;
     at.y = base.y;
     at.z = base.z;
@@ -220,7 +203,6 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     IconFrame->SetGlow(true);
     IconFrame->HalfExtentsFromMesh();
 
-    // The icon at the same place, a StaticControl.
     Vector iconAt;
     iconAt.x = base.x - 0.175f;
     iconAt.y = base.y;
@@ -252,7 +234,6 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
                                           0.025f, 1.5f, NO_TEXT, FONT_ALIGN_END, NO_TOOL_TIP,
                                           TEXT_ANCHOR_CENTER);
 
-    // The health bar straight from the factory (no Init).
     FormatTradeWidgetName("CargoBar");
     HealthBar = static_cast<CCargoBarControl*>(
         WinFactoryCreate(g_TradeWidgetName, "CargoBarControl", parent, nullptr));
@@ -281,7 +262,6 @@ void CTradeEquipListLine::Hide()
 // Retail: 0x004bedc0
 void CTradeEquipListLine::Show()
 {
-    // The info card is hidden, not shown.
     IconFrame->Show();
     IconFrame->Enable();
     IconMesh->Show();
@@ -309,7 +289,6 @@ void CTradeEquipListLine::SetHighlight(bool on)
         MergeBits(InfoFrame->GetButtonOptionBits(), pulseWhenHovered, BUTTON_PULSE_WHEN_HOVERED));
 }
 
-// Borrow the list entry and use its trade mark to select both frames. Archetype zero means credits.
 // Retail: 0x004bef00
 void CTradeEquipListLine::SetItem(EquipDesc* newItem)
 {
@@ -317,7 +296,6 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
 
     if (newItem->ArchID == CREDITS_ARCH_ID)
     {
-        // Credits.
         IconMesh->SetMesh(CREDITS_ICON_MESH, nullptr);
         ItemName->SetTextIDs(IDS_CREDITS_DOLLAR);
         if (InfoCard != nullptr)
@@ -336,7 +314,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
         if (mesh.Value != nullptr)
             IconMesh->SetMesh(mesh.Value, material.Value);
         ItemName->SetTextIDs(idsName);
-        // Truncated to an int percentage.
+        // In whole percent.
         HealthBar->SetUsed((float)(int)(newItem->Health * 100.0));
     }
 
@@ -344,9 +322,6 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     swprintf(countText, _countof(countText), COUNT_FORMAT, newItem->Count);
     ItemCount->SetText(countText);
 
-    // A marked entry sets BUTTON_SELECTED of both frames' button bits and lifts the row to the
-    // selected row's layer, else a hovered item frame (BUTTON_HOVERED) to the hovered row's. The
-    // name text keeps its layer.
     Item = newItem;
     bool const selected = HasTradeMark(newItem);
     unsigned char const selectedBit = selected ? BUTTON_SELECTED : 0;
@@ -370,10 +345,6 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     InUse = true;
 }
 
-// ---------------------------------------------------------------------------------------------
-// CTradeEquipList
-// ---------------------------------------------------------------------------------------------
-
 // Retail: 0x004bf120
 CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
                                  char const* scrollBackHP, char const* scrollUpHP,
@@ -392,8 +363,6 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
 {
     CreditsTemplate.SetCount(0);
 
-    // The first row at the translation of the parent's rowsHP hardpoint (an identity transform
-    // when it has none).
     Transform xform;
     TransformSetIdentity(xform);
     Parent->GetHardpointTransform(rowsHP, &xform);
@@ -403,7 +372,6 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
     line->Init(Parent, &rowAt);
     Lines.insert(Lines.end(), line);
 
-    // The row pitch is the first info frame's full height.
     float rowHeight;
     if (line->InfoFrame != nullptr)
         rowHeight = line->InfoFrame->HalfExtents.y + line->InfoFrame->HalfExtents.y;
@@ -421,7 +389,6 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
         }
     }
 
-    // TRANSFER_LIST_ROWS rows is the transfer list's bar, anything else the inventory's.
     char const* const backMesh = (VisibleRows == TRANSFER_LIST_ROWS) ? TRANSFER_SCROLL_BAR_MESH : INVENTORY_SCROLL_BAR_MESH;
     Vector thumbMouse = {0.01f, 0.018f, 0.0f};
     Vector thumbOffset1 = {0.0f, 0.0f, 0.0f};
@@ -451,7 +418,6 @@ CTradeEquipList::~CTradeEquipList()
     Lines.clear();
 }
 
-// Setting credits to zero removes all entries with that ID. Return the new amount.
 // Retail: 0x004bf620
 int CTradeEquipList::SetMoney(int count)
 {
@@ -460,8 +426,7 @@ int CTradeEquipList::SetMoney(int count)
     {
         if (count == 0)
         {
-            // Every entry with the credits entry's id goes. The id is read once, before the
-            // credits entry is freed.
+            // The id is read before its entry is erased.
             unsigned short const creditsID = credits->ID;
             std::list<EquipDesc>::iterator it = Items.begin();
             while (it != Items.end())
@@ -502,7 +467,7 @@ void CTradeEquipList::Rebuild()
         Items.Add(CreditsTemplate);
     }
 
-    // Cargo only -- nothing mounted, nothing from a mission.
+    // Only cargo that is not mounted and not part of a mission.
     for (EquipDesc const& desc : playerList)
     {
         if (desc.Equipped || desc.Mission)
@@ -518,7 +483,6 @@ void CTradeEquipList::Rebuild()
     ScrollBar->SetScrollRange(0, range);
 }
 
-// Updates the whole page. An open card leaves only icons, frames and health bars.
 // Retail: 0x004bf850
 void CTradeEquipList::Refresh()
 {
@@ -535,7 +499,7 @@ void CTradeEquipList::Refresh()
         line->SetItem(&*node);
         if (SelectMode)
         {
-            // Only the frame, icon and bar; credits greyed out.
+            // Credits have no info card.
             line->Hide();
             line->IconFrame->Show();
             line->IconMesh->Show();
@@ -557,7 +521,6 @@ void CTradeEquipList::Refresh()
             break;
     }
 
-    // The rows past the end of the list are blanked and hidden.
     for (; row < Lines.size(); ++row)
     {
         CTradeEquipListLine* const line = Lines[row];

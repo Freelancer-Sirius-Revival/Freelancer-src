@@ -1,5 +1,4 @@
-// The inventory window's ship model (InventoryShipModel, a member of CNNInventory) and the base
-// market's resale values of a loadout and of a hull. See InventoryShipModel.h.
+// The ship of an inventory window with its loadout, and the resale values of ships and loadouts.
 //
 // Retail: freelancer.exe (the source file name is not known).
 
@@ -26,10 +25,6 @@
 
 #include <vector>
 
-// ---------------------------------------------------------------------------------------------
-// InventoryShipModel
-// ---------------------------------------------------------------------------------------------
-
 // Retail: 0x004c6140
 InventoryShipModel::InventoryShipModel()
     : ShipView(nullptr)
@@ -38,14 +33,12 @@ InventoryShipModel::InventoryShipModel()
 {
     InfoText = nullptr;
 
-    // The list is still empty and the view null.
     Clear();
 }
 
 // Retail: 0x004c6200
 InventoryShipModel::~InventoryShipModel()
 {
-    // The EquipDescList member's own destructor frees the list.
 }
 
 // Retail: 0x004c6250
@@ -90,7 +83,6 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, bool newDPConnect
 // Retail: 0x004c63e0
 void InventoryShipModel::GetCargoCapacityAndUsed(float* outCapacity, float* outUsed) const
 {
-    // The ship lookup is not null-tested.
     *outCapacity = 0.0f;
     *outUsed = 0.0f;
     if (ShipArchID == 0)
@@ -102,7 +94,7 @@ void InventoryShipModel::GetCargoCapacityAndUsed(float* outCapacity, float* outU
 // Retail: 0x004c6430
 bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
 {
-    // count 0 takes desc's own count (read before the search).
+    // 0 takes the whole stack.
     unsigned take = (unsigned)count;
     if (take == 0)
         take = (unsigned)desc->Count;
@@ -116,7 +108,6 @@ bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
     if (found == Loadout.end())
         return false;
 
-    // Unsigned compare.
     EquipDesc& item = *found;
     unsigned const have = (unsigned)item.Count;
     if (take >= have)
@@ -129,11 +120,10 @@ bool InventoryShipModel::RemoveItem(EquipDesc const* desc, int count)
     return true;
 }
 
-// Restore the original count after copying. The source item stays unequipped.
+// desc gets its count back, but is no longer mounted.
 // Retail: 0x004c64b0
 bool InventoryShipModel::AddItem(EquipDesc* desc, int count, bool playSound)
 {
-    // desc's count is swapped for count while the copy is added.
     if (desc == nullptr)
         return false;
     int add = count;
@@ -149,8 +139,7 @@ bool InventoryShipModel::AddItem(EquipDesc* desc, int count, bool playSound)
     return true;
 }
 
-// Whether the hold has room for count units of desc, at least one; both volumes are truncated and
-// compared unsigned.
+// A count of 0 counts as one. Both volumes are cut to whole units.
 bool InventoryShipModel::HasRoomFor(EquipDesc const& desc, int count) const
 {
     float volume = 0.0f;
@@ -166,17 +155,16 @@ bool InventoryShipModel::HasRoomFor(EquipDesc const& desc, int count) const
     double used = 0.0;
     if (ShipArchID != 0)
     {
-        capacity = Archetype::GetShip(ShipArchID)->HoldSize; // not null-tested
+        capacity = Archetype::GetShip(ShipArchID)->HoldSize;
         used = Loadout.GetCargoSpaceOccupied();
     }
     unsigned const free = (unsigned)(int)(capacity - used);
     return need <= free;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // MountItem gives up: desc gets its count back, with the "insufficient_cargo_space" voice line.
+    // desc gets its count back.
     void RefuseMount(EquipDesc* desc, int savedCount, bool playSound)
     {
         desc->SetCount(savedCount);
@@ -185,7 +173,7 @@ namespace
     }
 } // namespace
 
-// Only cargo must fit in the hold. A successful mount also changes the source descriptor.
+// Only cargo must fit in the hold. On success desc also keeps the new hardpoint.
 // Retail: 0x004c6530
 bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint, int count,
                                     bool playSound)
@@ -203,7 +191,6 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
 
     if (desc->IsInternal() && hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
     {
-        // Cargo into the cargo bay.
         if (!hasRoom)
         {
             RefuseMount(desc, saved, playSound);
@@ -221,7 +208,6 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
 
         if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
         {
-            // Equipment into the cargo bay.
             if (!hasRoom)
             {
                 RefuseMount(desc, saved, playSound);
@@ -232,7 +218,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
         }
         else
         {
-            // Onto a hardpoint; a missing hardpoint also plays the cargo-space line.
+            // A missing hardpoint has the same voice message as a full hold.
             if (summary.FindName(hardpoint->Value) == -1)
             {
                 RefuseMount(desc, saved, playSound);
@@ -305,12 +291,12 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint
 {
     if (desc == nullptr || ShipView == nullptr)
         return;
-    if (_stricmp(desc->Hardpoint.Value, hardpoint) == 0) // DACOM stricmp
+    if (_stricmp(desc->Hardpoint.Value, hardpoint) == 0)
         return;
     CacheString newHardpoint;
     newHardpoint.Value = StringAlloc(hardpoint, false);
     desc->SetHardpoint(newHardpoint);
-    // The caller's pointer is compared, not the allocated one.
+    // Compares the pointers: only EquipDesc's own cargo bay name does not set the item as mounted.
     if (hardpoint != EquipDesc::CARGO_BAY_HP_NAME.Value)
         desc->SetEquipped(true);
     ShipView->LoadEquipment(&Loadout);
@@ -356,10 +342,8 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, NNItemFilter
     return true;
 }
 
-// Types and helpers local to this file.
 namespace
 {
-    // SortFrom's sort record.
     struct InventorySortRecord
     {
         EquipDesc const* Desc;
@@ -369,8 +353,8 @@ namespace
         wchar_t Name[0x40];
     };
 
-    // Whether a is listed after b. Named items follow the others, by name; the others go usable
-    // before unusable, mission items before the rest, then by class and by archetype id.
+    // Whether a is listed after b. Named items come last, sorted by name. The others are sorted by
+    // usable, mission item, class and archetype id.
     bool IsListedAfter(InventorySortRecord const& a, InventorySortRecord const& b)
     {
         if (a.HasName != b.HasName)
@@ -390,7 +374,6 @@ namespace
     }
 } // namespace
 
-// Sort named commodities last, alphabetically. Other items sort by usability first.
 // Retail: 0x004c6b80
 void InventoryShipModel::SortFrom(EquipDescList const* source)
 {
@@ -410,7 +393,6 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         record.HasName = false;
         NNItemFilter const filter = NNItemFilterMode(item.ArchID);
 
-        // Weapons and equipment need a compatible hardpoint, ammo a launcher in source.
         if (good != nullptr && ShipView != nullptr)
         {
             if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
@@ -424,7 +406,6 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
             }
         }
 
-        // Commodities sort by their name.
         if (ShipView != nullptr && filter == NN_FILTER_COMMODITY && record.Arch != nullptr && !item.Mission)
         {
             record.HasName = true;
@@ -433,7 +414,6 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         }
     }
 
-    // Bubble sort, swapping the whole record.
     bool sorted = true;
     do
     {
@@ -465,7 +445,7 @@ void InventoryShipModel::RefreshView()
         ShipView->LoadEquipment(&Loadout);
 }
 
-// With a saved loadout, only items already present by equipment ID can earn the used price.
+// With a saved loadout, only items that are also in it get the price of used equipment.
 // Retail: 0x004c6f70
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,
                          EquipDescList* saved)
@@ -474,7 +454,6 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
     if (baseID == 0)
         return 0;
 
-    // The null test never fails (the market is a member of the base's runtime).
     ClientMarket const* const market = GetClientLocationBaseMarket(baseID);
     if (market == nullptr)
         return 0;
@@ -495,8 +474,6 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
 
         if (NNItemFilterMode(item.ArchID) != NN_FILTER_COMMODITY && !good->Combinable && held)
         {
-            // Used goods: the used-equipment resale fraction of the market price, rounded,
-            // times the count and the health.
             int const unit = (int)((double)ClientMarketGetPrice(market, good->ID) *
                                        Resale::g_UsedEquipmentFraction +
                                    USED_PRICE_ROUNDING);
@@ -510,7 +487,6 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
     return total;
 }
 
-// Truncate the value after applying hull and collision group health, then apply the resale fraction.
 // Retail: 0x004c6e90
 int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
 {
@@ -530,7 +506,6 @@ int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
     if (!applyCondition)
         return price;
 
-    // Hull scale and the mean collision-group health, 1.0 without any group.
     double const hullScale = GetPlayerHealthScale();
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
     double mean = 0.0;
@@ -545,7 +520,7 @@ int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
     else
         mean = 1.0;
 
-    // Two truncations.
+    // Cut to whole credits twice.
     int const conditioned = (int)(price * mean * hullScale);
     return (int)((double)conditioned * Resale::g_ShipFraction);
 }
