@@ -260,8 +260,9 @@ depend on the behaviour. Commit each fix separately from cleanup.
 Record a change in behaviour in one of these pages, but not a change that affects only the source or
 the compiled code.
 
-- [retail_bugs_fixed.md](retail_bugs_fixed.md): a fixed bug, with the original behaviour, the fix and
-  how a player can see the difference
+- [retail_bugs_fixed.md](retail_bugs_fixed.md): a fixed bug that a player, server operator or modder can
+  see: what goes wrong, what happens now, and when it occurs. For any other fix, a comment at the
+  function is enough.
 - [retail_bugs_kept.md](retail_bugs_kept.md): a bug that the decomp keeps, with the reason
 - [deviations.md](deviations.md): any other difference, also a different default or an omitted part
 

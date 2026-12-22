@@ -1,17 +1,25 @@
 # Retail bugs fixed in the decomp
 
-This page lists the bugs of the original game that the decomp fixes, one row per bug ID, sorted by module, for contributors and modders who look up a fix by ID, module or symptom. Each row gives the original behaviour with its addresses, the fix, the conditions under which the bug occurs and its visible effect. The [screenshots](#before-and-after-screenshots) compare the original and the decomp for rendering and interface fixes.
+This page lists the bugs of the original game that the decomp fixes, for players, server operators and modders who want to know whether a bug is fixed and what changes. [Pictures](#before-and-after-screenshots) compare the original and the decomp for some of them.
+
+Fixes without a visible effect, such as memory leaks and wrong log lines, are not listed. The bugs that the decomp keeps are in [retained bugs](retail_bugs_kept.md), all other differences in [deviations](deviations.md).
 
 ## Fix settings
 
-A dash in the Key column means the fix is always active. The six fixes with a key are the [optional fixes](retail_bugs_kept.md#optional-gameplay-and-visual-fixes). Five are off by default and `ammo_per_barrel` is on. Each is switched by setting its key to `true` or `false` under [`[Fixes]`](ini/decomp_extended.md#fixes) in `decomp_extended.ini` and restarting the game or server. A key read by the server also applies to the local server in single player.
-
-Routine null checks, bounds checks and initial values are listed in the [error handling reference](deviations.md#all-modules-guards-against-faults-the-original-also-has), and bugs the decomp keeps for compatibility in [retained bugs](retail_bugs_kept.md).
+All fixes are always active except the six [optional fixes](deviations.md#optional-fixes). Their rows name the key in [`[Fixes]`](ini/decomp_extended.md#fixes) of `decomp_extended.ini` and its default. A change of a key takes effect after a restart of the game or server. A key that the server reads also applies to single player.
 
 ## Fixes by module
 
-| ID | Key (default) | Module, function | Original | Decomp | When it happens | Visible difference |
-|---|---|---|---|---|---|---|
+The third column says when the bug occurs:
+
+- `Stock game`: with the unchanged game data.
+- `Mods`: only with data that the stock game does not have.
+- `Damaged files`: only with files that are cut or changed by an error.
+- `Multiplayer`: only on a server.
+- `Edited saves`: only with saved games that were changed by hand.
+
+| ID | Bug in the original and what changes | When | Where |
+|---|---|---|---|
 | <span id="en-021">EN-021</span> | The engine glow of Kusari battleships has the same pale orange tint from 1% to 80% throttle. It now has the colour of the current throttle, which shows close to the engines at 5% to 25%. | Stock game | alchemy.dll, `CRampColorRamp::EvalPacked` |
 | <span id="en-022">EN-022</span> | The engine smoke of Rheinland gunboats, cruisers and battleships stays at the nozzle at every throttle. It now moves back with the throttle, up to about 10 m. | Stock game | alchemy.dll, `CFXAnimatedTransform::UpdateChannelFlags` |
 | <span id="en-024">EN-024</span> | An effect whose `.ale` file names a missing node reads invalid memory and can crash the game. The effect is now shown without that node, with an error line in the log. | Mods | alchemy.dll, `CFXEffectObject::AttachAlchemyTree` |
@@ -218,34 +226,32 @@ Routine null checks, bounds checks and initial values are listed in the [error h
 
 ## Before and after screenshots
 
-Each picture shows the original behaviour on the left and the fix on the right. CB-177 is an optional fix, so its labels name its key; the other fixes are always active.
+The original is on the left, the fix on the right. CB-177 is an optional fix, so its labels name the key.
 
 ![Inside the jump tunnel from Li01 to Li03 behind the player's ship: the walls are grey-cyan on the left and a deeper blue on the right](media/retail_bugs_fixed/cb016_jump_tunnel_pair.png)
 
-CB-016: The jump tunnel from Li01 to Li03 with the blue channel sampled from the red offset curve (left) and from the blue curve (right).
+CB-016: The jump tunnel from Li01 to Li03 with wrong and with correct blue.
 
 ![The sun of Li01 one second after an asteroid field came between the camera and the sun: on the left the glare's spines are still bright, on the right only the soft glow is left](media/retail_bugs_fixed/cb025_sun_glare_pair.png)
 
-CB-025: The sun of Li01 one second after an asteroid field covers it: the glare fades out over 2 s in the original and over 1 s with the fix.
+CB-025: The sun of Li01 one second after an asteroid field covers it. The glare fades out in 2 seconds in the original and in 1 second with the fix.
 
 ![The stern of a Rheinland battleship from the side at full throttle: on the right the green engine smoke reaches farther behind the nozzle](media/retail_bugs_fixed/en022_engine_smoke_pair.png)
 
-EN-022: At full throttle, the Rheinland battleship's green engine smoke reaches farther behind the nozzle with the fix.
+EN-022: The green engine smoke of a Rheinland battleship at full throttle.
 
 ![A two-barrel turret of a weapons platform firing, as a loop: on the left a flash appears at one barrel, on the right at both barrels](media/retail_bugs_fixed/cb142_muzzle_flash_loop.webp)
 
-CB-142: Both barrels of the stock weapons platform's turret show a muzzle flash. The clip shows two bursts at one-third speed.
+CB-142: A turret of a stock weapons platform, two bursts at one third of the speed.
 
 ![The target view with a mission waypoint as the target: on the left it reads Unknown Object, on the right Mission Waypoint with the system and sector below](media/retail_bugs_fixed/cb141_waypoint_name_pair.png)
 
-CB-141: The target panel identifies the mission waypoint and shows its system and sector.
-
-CB-175 has no picture because no stock ship loadout includes a light with `intensity` above 0.
+CB-141: The target panel for a mission waypoint.
 
 ![Inside a nebula exclusion zone of Ku02: the left view is a plain purple haze, the middle one has whitish shell wisps over the whole view, and the third panel shows the wisps alone in grey](media/retail_bugs_fixed/cb177_nebula_shell_pair.png)
 
-CB-177: Inside `ZONE_Ku02_Keiun_exclusion_1` with `[Fixes] nebula_shell_untinted` off (left) and on (middle). The right panel shows the difference at four times the brightness.
+CB-177: Inside `ZONE_Ku02_Keiun_exclusion_1` with `[Fixes] nebula_shell_untinted` off (left) and on (middle). The right panel shows the difference, four times as bright.
 
 ![A weapons platform spawned while a multiplayer client is in Li01, framed in yellow: on the left a bare platform without turrets or lights, on the right the platform with its turrets and red running lights and a bolt flying from it](media/retail_bugs_fixed/ga073_platform_turrets_pair.png)
 
-GA-073: A weapons platform spawned near a multiplayer client fires at the player's ship: with the original server the client shows it without equipment or shots, with the decomp server with its turrets, lights and fire.
+GA-073: A weapons platform that appears near a multiplayer client and fires at the player's ship, with the original server and with the decomp's server.
