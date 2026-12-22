@@ -19,7 +19,6 @@
     <ProjectGuid>{C7397326-6E81-433E-A851-2E8CC901A2D2}</ProjectGuid>
     <Keyword>Win32Proj</Keyword>
     <RootNamespace>ListServer</RootNamespace>
-    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
@@ -33,7 +32,6 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <WholeProgramOptimization>true</WholeProgramOptimization>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <!-- The list server: a console program of this project (docs/listserver.md), built into the
@@ -41,8 +39,6 @@
        itself; without that file it runs on its defaults. -->
   <PropertyGroup>
     <TargetName>listserver</TargetName>
-    <OutDir>$(ProjectDir)..\..\$(FlBinDirName)\</OutDir>
-    <IntDir>$(ProjectDir)..\obj\listserver\$(Configuration)\</IntDir>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>

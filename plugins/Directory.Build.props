@@ -2,4 +2,7 @@
   <!-- The plugins outside src build with the decomp's settings (toolset, x87 floating point,
        runtime library, src/include on the include path) and land in the same bin\ folder. -->
   <Import Project="..\src\Directory.Build.props" />
+  <PropertyGroup>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+  </PropertyGroup>
 </Project>

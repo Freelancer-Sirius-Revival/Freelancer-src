@@ -1,10 +1,9 @@
 <Project>
-  <!-- Release keeps iterator debugging on (level 1, checked iterators): with any level above 0
-       a modern std container carries a proxy pointer in the dword where VC6 STL kept its
-       allocator, so std::string / vector / list / map are retail-sized and the retail field
-       offsets asserted across src/include hold. Level 0 drops that dword and shifts every
-       field after a container by 4. Debug and DebugASan keep the _DEBUG default (2), which
-       has the same layout. -->
+  <!-- Release keeps the iterator checks of the standard containers on (level 1): an access
+       outside a container or through a stale iterator ends the program. Debug and DebugASan keep
+       the default, level 2. The level is part of the size of every container, and the modules
+       pass containers to each other: all of them, and the plugins, are built with the same
+       value (Decomp/PluginBuild.h checks it). -->
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
     <ClCompile>
       <PreprocessorDefinitions>_ITERATOR_DEBUG_LEVEL=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>

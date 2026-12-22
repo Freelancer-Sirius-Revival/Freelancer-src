@@ -19,7 +19,6 @@
     <ProjectGuid>{78F8BE56-0C29-44D5-9697-50AB56F17003}</ProjectGuid>
     <Keyword>Win32Proj</Keyword>
     <RootNamespace>gundll</RootNamespace>
-    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
@@ -33,15 +32,12 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <WholeProgramOptimization>true</WholeProgramOptimization>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <PropertyGroup>
     <TargetName>gundll</TargetName>
     <!-- The original's resources are the version and the message table only (gundll.rc). -->
     <GenerateManifest>false</GenerateManifest>
-    <OutDir>$(ProjectDir)..\..\..\$(FlBinDirName)\</OutDir>
-    <IntDir>$(ProjectDir)..\..\obj\gundll\$(Configuration)\</IntDir>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
