@@ -1,6 +1,5 @@
-// The equipment wire record: one item of an equipment list as the packet layers hold it between
-// an EquipDesc and the wire, and the helpers that make and apply it. Shared by
-// rpclocal.dll and the two remote DLLs (RemoteCommon).
+// One item of an equipment list between an EquipDesc and the packet, and the helpers that make
+// and apply it. Shared by rpclocal.dll and the two remote DLLs.
 //
 // Retail: rpclocal.dll, RemoteClient.dll and remoteserver.dll.
 
@@ -12,31 +11,29 @@
 #include <cstring>
 #include <memory>
 
-// One equipment wire record. The member order is the record's, not the wire's.
+// The member order is not the order in the packets.
 struct RPCEquipWireRecord
 {
-    unsigned int ArchID = 0;      // EquipDesc::ArchID
-    int Count = 0;                // EquipDesc::Count
-    float Health = 0.0f;          // EquipDesc::Health (SetStatus / GetStatus)
-    unsigned short ID = 0;        // EquipDesc::ID
-    unsigned char Equipped = 0;   // EquipDesc::Equipped, raw byte
-    // EquipDesc::Mission, carried only by the channel 2 CHARACTERINFO packet; every other user
-    // leaves it zero or copies it.
+    unsigned int ArchID = 0;
+    int Count = 0;
+    float Health = 0.0f;
+    unsigned short ID = 0;
+    unsigned char Equipped = 0;
+    // Sent only in CHARACTERINFO; 0 everywhere else.
     unsigned char Mission = 0;
-    unsigned short HardpointSize = 0;  // strlen + 1; 0 for internal equipment
+    unsigned short HardpointSize = 0;  // with the terminator; 0 for internal equipment
     std::unique_ptr<char[]> Hardpoint; // null for internal equipment
 };
 
-// Which items carry their hardpoint name in a record.
 enum class HardpointRule
 {
-    // Internal equipment carries no name (HardpointSize 0) and is made internal again.
+    // Internal equipment gets no name and is made internal again.
     SKIP_INTERNAL,
-    // Every item carries its name, internal equipment the cargo bay's.
+    // Every item has its name, internal equipment that of the cargo bay.
     ALWAYS,
 };
 
-// A record of item. Mission is copied only with withMission and stays zero otherwise.
+// Mission stays 0 without withMission.
 inline RPCEquipWireRecord RPCMakeEquipWireRecord(const EquipDesc& item, HardpointRule rule,
                                                  bool withMission)
 {
@@ -60,10 +57,9 @@ inline RPCEquipWireRecord RPCMakeEquipWireRecord(const EquipDesc& item, Hardpoin
     return record;
 }
 
-// Fills item from record through EquipDesc's setters. The hardpoint name is interned
-// (StringAlloc), because SetHardpoint keeps only the pointer and the record's name is freed with
-// the packet. A record without a name makes the item internal. Mission is set only with
-// withMission.
+// The hardpoint name is copied with StringAlloc, because SetHardpoint keeps only the pointer and
+// the record is freed with the packet. A record without a name makes the item internal. Mission
+// is set only with withMission.
 inline void RPCApplyEquipWireRecord(const RPCEquipWireRecord& record, EquipDesc& item,
                                     bool withMission)
 {

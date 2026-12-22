@@ -1,9 +1,8 @@
-// rpclocal.dll's public interface: IServerImpl, the g_Client and g_Server data exports and the
-// four Get*Interface factories.
+// The public interface of rpclocal.dll: IServerImpl, the data exports g_Client and g_Server and
+// the four Get*Interface functions. RemoteServer uses it too.
 //
-// Server.dll exports a different IServerImpl (Server/IServerImpl.h), which RemoteClient also uses.
-// This one is used by rpclocal and RemoteServer. The two declarations must never meet in one
-// translation unit.
+// Server.dll exports a different IServerImpl (Server/IServerImpl.h), which RemoteClient uses. A
+// file must not include both.
 //
 // Retail: rpclocal.dll, class IServerImpl.
 
@@ -13,26 +12,20 @@
 #include "Server/IServer.h"
 #include "IClient.h"
 
-// The packet classes of the two HandleX exports, under the original's names; rpclocal and
-// RemoteCommon define them.
 class CDAPCharacterInfo;
 class CDAPDamageSpaceObj;
-// The packet-type registry (src/include/RPC/Packet.h); only a pointer to it is part of
-// IServerImpl's layout, so a forward declaration is enough here.
 class CPacketFactory;
 
-// C4275: IServer / IChatServer are interfaces from IServer.h and are not exported
-// themselves.
+// C4275: IServer and IChatServer are not exported.
 #pragma warning(push)
 #pragma warning(disable : 4275)
 
-// IServerImpl -- rpclocal's IServer and IChatServer: each call is serialized into a packet
-// through the packet factory, and HandlePacket dispatches the client-bound packets.
+// Each call of IServer and IChatServer becomes a packet; HandlePacket handles the packets for the
+// client.
 struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
 {
     IServerImpl();
 
-    // --- IServer, slot order (IServer.h) ---
     void FireWeapon(unsigned int playerID, const FireWeaponInfo& info) override;
     void ActivateEquip(unsigned int playerID, const ActivateEquipInfo& info) override;
     void ActivateCruise(unsigned int playerID, const ActivateCruiseInfo& info) override;
@@ -125,50 +118,34 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
     void DumpPacketStats(const char* name) override;
     void Dock(const unsigned int& baseID, const unsigned int& sessionID) override;
 
-    // --- IServerImpl's own virtual ---
-    // The first virtual IServerImpl adds; it follows IServer's methods in the table.
     virtual void PushToServer(CDAPacket* packet);
 
-    // --- IChatServer ---
     void SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID) override;
 
-    // --- non-virtual exports ---
-    // The FLPACKET_SERVER_CHARACTERINFO receiver; HandlePacket calls it with (packet, real
-    // client, 1).
+    // Receives CHARACTERINFO.
     bool HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, unsigned int clientID);
-    // The FLPACKET_SERVER_DAMAGEOBJECT receiver as a member. HandlePacket inlines the same
-    // logic instead of calling it.
+    // Receives DAMAGEOBJECT.
     bool HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID);
-    // Dispatches a client-bound packet and releases it even when the opcode is unknown.
+    // Releases the packet, also when the opcode is unknown.
     void HandlePacket(CDAPacket* packet);
 
     CPacketFactory* GetPacketFactory() const { return m_PacketFactory; }
 
 protected:
-    // The packet-type registry. Zeroed by the default constructor, filled by Startup, read
-    // by every serializing method and released by Shutdown. The copy constructor
-    // and operator= copy the pointer as it is, with no AddRef.
+    // Null before Startup and after Shutdown. A copy of IServerImpl gets the pointer without a
+    // reference.
     CPacketFactory* m_PacketFactory;
 };
 
 #pragma warning(pop)
 
-// Data exports, both extern "C".
-//   g_Server -- the IServerImpl above; GetServerInterface returns its address,
-//          GetChatServerInterface its IChatServer subobject (g_Server + 4).
-//   g_Client -- rpclocal's IClient proxy (src/Network/RPCLocal/LocalClientProxy.cpp);
-//          its concrete class is private to that file, so it is declared there, not here.
-//
-// RemoteServer defines its concrete network subclass in its owning translation unit.
-// Other consumers need only the IServerImpl prefix of this C data export.
+// The proxies of this DLL. rpclocal defines g_Client in LocalClientProxy.cpp. RemoteServer
+// defines g_Server itself, as a class derived from IServerImpl.
 #if !defined(REMOTESERVER_INSTANCE_DEFINITION)
-extern "C" RPCLOCAL_API IServerImpl g_Server;  // retail: Server
+extern "C" RPCLOCAL_API IServerImpl g_Server;
 #endif
 
-// Factories, undecorated. IServer.h already declares GetServerInterface /
-// GetChatServerInterface as SERVER_API (Server.dll exports the same two names), which is
-// dllimport inside rpclocal; redeclaring them dllexport here raises C4273 and the
-// dllexport wins -- that is the intent, rpclocal defines its own.
+// C4273: IServer.h declares the first two as dllimport; here they are exported.
 #pragma warning(push)
 #pragma warning(disable : 4273)
 extern "C" {

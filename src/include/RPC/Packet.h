@@ -1,11 +1,9 @@
 // The RPC packet base and the packet-type registry, shared by rpclocal.dll, RemoteClient.dll and
 // RemoteServer.dll.
 //
-// Each of them links its own copy, and nothing here is exported. The member bodies that are the
-// same in all three are in src/Network/RemoteCommon/PacketBase.cpp, which each DLL compiles;
-// the factory constructor, Encode, Decode and DumpStats are per DLL
-// (src/Network/RPCLocal/Transport.cpp; src/Network/RemoteCommon/PacketFactory.cpp in each
-// remote DLL).
+// Each of them compiles its own copy: PacketBase.cpp (RemoteCommon) for the common part, and
+// RPCLocal/Transport.cpp or RemoteCommon/PacketFactory.cpp for the factory constructor, Encode,
+// Decode and DumpStats.
 //
 // Retail: rpclocal.dll, RemoteClient.dll and RemoteServer.dll.
 
@@ -16,19 +14,14 @@
 #include <string>
 
 class CDAPacket;
-class RPCWireStream;                // RemoteCommon (RPCWireStream.h)
-struct RPCServerCreateObjectFields; // RemoteCommon (ServerChannelCodecs.h)
+class RPCWireStream;
+struct RPCServerCreateObjectFields;
 
-// The 162 registered packet IDs. CYCLOPSMESSAGE_COMMON_UPDATEOBJECT and
-// FLPACKET_COMMON_UPDATEOBJECT name the same ID.
-//
-// Channels:
-//   Channel 1: Common (bidirectional) — 0x10000 | id  (21 opcodes)
-//   Channel 2: Server -> Client       — 0x20000 | id  (81 opcodes)
-//   Channel 3: Client -> Server       — 0x30000 | id  (60 opcodes)
+// The registered packet ids: channel << 16 | opcode. The two names with the id 0x10001 are the
+// same packet.
 enum FLPacket : unsigned int
 {
-    // Common (bidirectional) 0x10000 | id (21 packets)
+    // Channel 1: both directions.
     CYCLOPSMESSAGE_COMMON_UPDATEOBJECT      = 0x10001,
     FLPACKET_COMMON_UPDATEOBJECT            = 0x10001,
     FLPACKET_COMMON_FIREWEAPON              = 0x10002,
@@ -52,7 +45,7 @@ enum FLPacket : unsigned int
     FLPACKET_COMMON_SET_INTERFACE_STATE     = 0x1001c,
     FLPACKET_COMMON_TRACTOROBJECTS          = 0x1001d,
 
-    // Server -> Client 0x20000 | id (81 packets)
+    // Channel 2: server to client.
     FLPACKET_SERVER_CONNECTRESPONSE              = 0x20001,
     FLPACKET_SERVER_LOGINRESPONSE                = 0x20002,
     FLPACKET_SERVER_CHARACTERINFO                = 0x20003,
@@ -135,7 +128,7 @@ enum FLPacket : unsigned int
     FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY      = 0x2005a,
     FLPACKET_SERVER_MISSIONSAVEA                 = 0x2005b,
 
-    // Client -> Server 0x30000 | id (60 packets)
+    // Channel 3: client to server.
     FLPACKET_CLIENT_LOGIN                        = 0x30001,
     FLPACKET_CLIENT_MUNCOLLISION                 = 0x30003,
     FLPACKET_CLIENT_REQUESTLAUNCH                = 0x30004,
@@ -198,8 +191,7 @@ enum FLPacket : unsigned int
     FLPACKET_CLIENT_RTCDONE                      = 0x30047,
 };
 
-// The three channels of the packet id (id >> 16): FLPACKET_COMMON_*, FLPACKET_SERVER_* and
-// FLPACKET_CLIENT_*, the prefixes of the registration strings.
+// The high word of an FLPacket id.
 enum FLPacketChannel : unsigned int
 {
     PACKET_CHANNEL_COMMON = 1,
@@ -207,36 +199,29 @@ enum FLPacketChannel : unsigned int
     PACKET_CHANNEL_CLIENT = 3,
 };
 
-// Registry packet ID bit layout: (channel & RPC_PACKET_WORD_MASK) << RPC_PACKET_CHANNEL_SHIFT |
-// (opcode & RPC_PACKET_WORD_MASK). Wire headers carry the low 12 bits of the opcode
-// (RPC_HEADER_OPCODE_MASK) and an 8-bit shifted channel (RPCWireStream.h).
+// A packet header carries only the low 12 bits of the opcode and 8 bits of the channel
+// (RPCWireStream.h).
 constexpr unsigned int RPC_PACKET_WORD_MASK = 0xffff;
 constexpr int RPC_PACKET_CHANNEL_SHIFT = 16;
 constexpr unsigned int RPC_HEADER_OPCODE_MASK = 0xfff;
 
-// The per-channel opcode half of an FLPacket id (the low 16 bits; the high half is the
-// channel): the registry key is (channel << 16 | opcode), used by CPacketFactory::Allocate
-// and the packet dispatchers.
+// The low word of an id.
 constexpr unsigned int FLPacketOpcode(FLPacket id) { return (unsigned int)id & RPC_PACKET_WORD_MASK; }
 
-// The per-equipment-record flag byte of the CREATESHIP / CREATESOLAR equipment lists (built and
-// taken apart by rpclocal and RemoteCommon). Every bit is a wire-width or presence switch.
+// The flag byte in front of each item in the equipment lists of CREATESHIP and CREATESOLAR.
 enum EquipRecordFlag : unsigned char
 {
     EQUIP_RECORD_EQUIPPED = 0x01,
     EQUIP_RECORD_MISSION = 0x02,
     EQUIP_RECORD_WIDE_COUNT = 0x04,      // the count is a dword (else a byte)
     EQUIP_RECORD_WIDE_ID = 0x08,         // the id is a word (else a byte)
-    EQUIP_RECORD_HARDPOINT_TEXT = 0x10,  // the hardpoint is a literal string (else a dictionary code)
+    EQUIP_RECORD_HARDPOINT_TEXT = 0x10,  // the hardpoint is a text (else a dictionary code)
     EQUIP_RECORD_NO_HARDPOINT = 0x20,
-    EQUIP_RECORD_FULL_HEALTH = 0x40,     // health == 1.0: no status byte follows
-    EQUIP_RECORD_UNIT_COUNT = 0x80,      // the count is 1: no count follows
+    EQUIP_RECORD_FULL_HEALTH = 0x40,     // the health is 1.0 and is left out
+    EQUIP_RECORD_UNIT_COUNT = 0x80,      // the count is 1 and is left out
 };
 
-// The eight messages carried by FLPACKET_COMMON_PLAYER_TRADE, one bit each in the packet's first
-// word (PayloadCommonPlayerTrade::SubType / CPlayerTradePacket::Action; the wire sends its low
-// byte). Each is named after the IClient::SendCommonPlayerTrade* / IServer method that sends or
-// receives it.
+// The first field of PLAYER_TRADE; sent as a byte.
 enum PlayerTradeAction : unsigned int
 {
     PLAYER_TRADE_INITIATE_TRADE = 0x01,
@@ -249,10 +234,9 @@ enum PlayerTradeAction : unsigned int
     PLAYER_TRADE_STOP_TRADE_REQUEST = 0x80,
 };
 
-// Flag byte of FLPACKET_COMMON_FIREWEAPON in a multiplayer encode: one width bit per target
-// component (small tier = byte, medium tier = word, else the raw float; z has no medium tier,
-// and FIRE_WEAPON_Z_MEDIUM is read by both codecs but written nowhere) and the one-hardpoint
-// shortcut that leaves the hardpoint count out (rpclocal's encoder and the matching decoder).
+// The flag byte of FIREWEAPON in multiplayer: one width per target component (small: a byte,
+// medium: a word, neither: the raw float), and the bit that leaves out a hardpoint count of one.
+// Encode never sets FIRE_WEAPON_Z_MEDIUM.
 enum FireWeaponFlag : unsigned char
 {
     FIRE_WEAPON_X_SMALL = 0x01,
@@ -264,18 +248,16 @@ enum FireWeaponFlag : unsigned char
     FIRE_WEAPON_ONE_HARDPOINT = 0x40,
 };
 
-// The CREATESHIP tail's one flag byte.
-// Bit 0x04 is a presence switch as well as a value bit: it decides between the wide display
-// name and the two flattened FmtStrs.
+// The flag byte of CREATESHIP. OWNER_PLAYER also decides whether the display name follows or the
+// two flattened FmtStrs.
 enum CreateShipFlag : unsigned char
 {
-    CREATE_SHIP_FLAG_USING_TRADELANE = 0x01,   // packet m_UsingTradelane
-    CREATE_SHIP_FLAG_MARKED_BY = 0x02,         // packet markedBy
-    CREATE_SHIP_FLAG_OWNER_PLAYER = 0x04,      // packet m_OwnerPlayer != 0
+    CREATE_SHIP_FLAG_USING_TRADELANE = 0x01,
+    CREATE_SHIP_FLAG_MARKED_BY = 0x02,
+    CREATE_SHIP_FLAG_OWNER_PLAYER = 0x04,
 };
 
-// Presence word of FLPACKET_SERVER_MISCOBJUPDATE: one bit per field group, named after the
-// packet's Set* method that raises it.
+// The flag word of MISCOBJUPDATE: one bit per field that follows.
 enum MiscObjUpdateFlag : unsigned short
 {
     MISC_OBJ_UPDATE_FLAG_GROUP_ID = 0x0001,
@@ -289,65 +271,45 @@ enum MiscObjUpdateFlag : unsigned short
     MISC_OBJ_UPDATE_FLAG_IDS = 0x0100,
 };
 
-// The five presence-flag constants the SETREPUTATION constructors seed into the packet
-// (m_Mask* members); the codecs test the low byte of each against the packet's m_Flags byte.
+// The flag byte of SETREPUTATION: one bit per part that follows.
 enum SetReputationMask : unsigned int
 {
     SET_REPUTATION_MASK_AFFILIATION = 0x01,
     SET_REPUTATION_MASK_NAMES = 0x02,
     SET_REPUTATION_MASK_DISPLAY_NAME = 0x04,
-    SET_REPUTATION_MASK_RELATIONS_BYTE = 0x08,     // relation count is a byte
-    SET_REPUTATION_MASK_RELATIONS_WORD = 0x10,     // relation count is a word
+    SET_REPUTATION_MASK_RELATIONS_BYTE = 0x08,     // the relation count is a byte
+    SET_REPUTATION_MASK_RELATIONS_WORD = 0x10,     // the relation count is a word
 };
 
-// CRPCRefObject -- the refcounted root every packet (and the packet factory) derives from.
-//
-// Its only virtual is the destructor, which does nothing. Every constructor that reaches this
-// base sets the use count to 1.
+// The refcounted root of the packets and of the packet factory. A new object has one reference.
 class CRPCRefObject
 {
 public:
     CRPCRefObject() : UsageCount(1) {}
     virtual ~CRPCRefObject();
 
-    // A zero count is returned untouched; otherwise decrement, and at zero delete the object
-    // and return 0, else re-read the count.
+    // Deletes the object when the last reference goes and returns the new count.
     unsigned int Release();
 
     unsigned int UsageCount;
 };
 
-// CDAPacket -- the packet base class.
-//
-// Every packet constructor makes the same five base stores:
-//     UsageCount = 1 ; Field_0x08 = 0 ; MarshalCursor = 0 ; MarshalError = 0 ;
-//     PacketID = packetID
-// and leaves MarshalLimit / MarshalPtr alone.
-//
-// The 162 concrete classes derive from this one -- see src/Network/RPCLocal/PacketRegistry.cpp. The
-// payload is theirs and follows the base members.
-//
-// src/include/Server/IServerTypes.h declares the class without its body for the users of the
-// IServer / IClient interfaces, which only pass CDAPacket pointers.
+// The base of every packet. The packet classes are in RemoteCommon and RPCLocal.
 class CDAPacket : public CRPCRefObject
 {
 public:
     explicit CDAPacket(unsigned int packetID);
 
-    // --- the packet virtuals ---
     ~CDAPacket() override;
-    // Marshal the payload out for the network transport. The first argument is a pointer to
-    // the buffer pointer, which is never written back (the moving cursor is
-    // MarshalPtr). outLength includes the two header bytes. CDAPacket's own body writes the
-    // header and nothing else.
+    // Writes the header and the payload into *bufferHolder. outLength includes the two header
+    // bytes. Returns 0 or an error (PACKET_*).
     virtual unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                                 unsigned int* outLength);
-    // The inverse. Takes the buffer pointer directly, and outLength excludes the header, which
-    // the dispatcher has already consumed.
+    // Reads the payload; the header must have been read already, and outLength does not include
+    // it. buffer may come from the network: a wrong size or count gives an error.
     virtual unsigned int Decode(const unsigned char* buffer, unsigned int size,
                                 unsigned int* outLength);
-    // Twelve types write to the stream. SELECTCHARACTER and DESTROYCHAR share a dump. The other 150
-    // types share one no-op body; see src/Network/RPCLocal/PacketDump.cpp.
+    // Most packet types write nothing.
     virtual void Dump(std::ostream& out) const;
 
     unsigned int GetChannel() const { return PacketID >> RPC_PACKET_CHANNEL_SHIFT; }
@@ -357,95 +319,69 @@ public:
     void SetMarshalBuffer(unsigned char* buffer) { MarshalPtr = buffer; }
 
 protected:
-    // The object block that CREATESHIP's and CREATESOLAR's Encode / Decode write right after
-    // their header (RemoteCommon's ServerChannelCodecs.cpp). RemoteClient's and RemoteServer's
-    // encoders are the same; RemoteClient's decoder checks the id array and a hardpoint text
-    // run before it allocates them, and returns 5 when that allocation fails, and the decomp
-    // follows RemoteClient. Run on the packet's own marshal scratch. Encode returns 0 or 0x16,
-    // Decode 0 or the stream error (5 on an allocation failure).
+    // The block of CREATESHIP and CREATESOLAR after the header (ServerChannelCodecs.cpp). Both
+    // return 0 or an error (PACKET_*).
     unsigned int EncodeCreateObject(RPCWireStream& stream,
                                     const RPCServerCreateObjectFields& fields);
     unsigned int DecodeCreateObject(RPCWireStream& stream, RPCServerCreateObjectFields& fields);
 
 public:
-    // --- the members of CDAPacket (the use count is CRPCRefObject's) ---
-    // Every packet constructor zeroes it, but the connection queues
-    // (std::deque<CDAPacket*>, RPCConnection in src/Network/RPCLocal/TransportInternal.h) do not use it.
-    // Nothing in rpclocal, RemoteClient or RemoteServer reads it; its purpose is not known.
+    // Always null.
     CDAPacket* Field_0x08;
-    unsigned int PacketID;      // channel << 16 | opcode
-    // The marshalling scratch the codecs run on. Encode's entry sets {0, capacity, *buffer
-    // pointer, 0}, then the payload is walked per field:
-    //     MarshalCursor += width; if (MarshalCursor > MarshalLimit) MarshalError = code;
-    //     if (MarshalError) return code; *MarshalPtr = value; MarshalPtr += width;
-    // The decoder is the same with reads and writes swapped and error 0x17 instead of 0x16.
-    // The constructor zeroes MarshalCursor and MarshalError and leaves MarshalLimit /
-    // MarshalPtr alone.
-    unsigned int MarshalCursor;   // bytes emitted/consumed so far
-    unsigned int MarshalLimit;    // capacity of the caller's buffer
-    unsigned char* MarshalPtr;    // moving read/write pointer into that buffer
-    unsigned int MarshalError;    // 0 = ok, 0x16 = encode overflow, 0x17 = decode overrun
+    unsigned int PacketID;
+    // The state of a running Encode or Decode. The constructor leaves MarshalLimit and MarshalPtr
+    // uninitialised.
+    unsigned int MarshalCursor;   // bytes written or read so far
+    unsigned int MarshalLimit;    // size of the buffer
+    unsigned char* MarshalPtr;    // next byte in the buffer
+    unsigned int MarshalError;    // 0, or the first PACKET_* error; it stays set
 };
 
-// Each registered packet class supplies a factory. A failed allocation throws.
+// A failed allocation throws.
 typedef int (*PacketFactoryFn)(CDAPacket** outPacket);
 
 const int PACKET_FACTORY_OK = 0;
 
-// The factory every packet class registers, one instantiation per class: rpclocal's
-// registrators (src/Network/RPCLocal/PacketRegistry.cpp) and RemoteCommon's take its address.
+// The factory of the packet class T.
 template<typename T>
 inline int RPCPacketFactory(CDAPacket** outPacket)
 {
     *outPacket = new T;
     return PACKET_FACTORY_OK;
 }
-// CPacketFactory::RegisterType's duplicate-id answer.
+// RegisterType: the id is registered already.
 const int PACKET_REGISTER_DUPLICATE = 0x42;
-// CPacketFactory::Allocate's two failures: a null out pointer, and an id not in the map.
+// Allocate: outPacket is null, or the id is not registered.
 const int PACKET_ALLOCATE_NULL_OUT = 4;
 const int PACKET_ALLOCATE_UNKNOWN_TYPE = 0x19;
 
-// CDAPacket::MarshalError values, and what Encode / Decode return on failure (the codecs run
-// on a sticky error: the first overflowing / overrunning field decides).
+// Encode: the buffer is too small. Decode: the packet is too short, or a size or count in it is
+// not allowed.
 const unsigned int PACKET_ENCODE_OVERFLOW = 0x16;
 const unsigned int PACKET_DECODE_OVERRUN = 0x17;
-// Decode could not allocate a field the packet owns.
+// Decode: no memory for a field of the packet.
 const unsigned int PACKET_NO_MEMORY = 5;
 
-// PacketTypeInfo / CPacketFactory -- the packet-type registry.
-//
-// 162 registrations through RegisterType(channel << 16 | opcode, "FLPACKET_...", factory),
-// spread over three registrators, one per channel. The packet factory itself belongs to
-// IServerImpl and to IClient.
-//
-// The table is a std::map keyed on the packet id. The mapped value is a pointer to a record
-// of the factory and the std::string name. No size and no counter: RemoteCommon keeps the
-// counters in its own map; rpclocal has none, because it never encodes a packet.
 struct PacketTypeInfo
 {
     PacketFactoryFn Factory;
     std::string Name;
 };
 
-// A CRPCRefObject with use count 1 and the map; it is deleted only through
-// CRPCRefObject::Release from IServerImpl::Shutdown.
+// Deleted only through CRPCRefObject::Release.
 class CPacketFactory : public CRPCRefObject
 {
 public:
     CPacketFactory();
     ~CPacketFactory() override;
 
-    // 0x42 for an id already in the map, otherwise a fresh record inserted and 0.
+    // Returns 0 or PACKET_REGISTER_DUPLICATE.
     int RegisterType(unsigned int packetID, const char* name, PacketFactoryFn factory);
 
-    // 4 for a null out pointer, 0x19 for an id not in the map, otherwise whatever the factory
-    // returns.
+    // Returns 0, PACKET_ALLOCATE_NULL_OUT or PACKET_ALLOCATE_UNKNOWN_TYPE.
     int Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket);
 
-    // Allocate() for the packet type registered under id: channel id >> 16, opcode
-    // FLPacketOpcode(id). *out receives the packet as PacketType* (null when Allocate
-    // fails); returns Allocate's result.
+    // Allocates the packet type with this id. *out is null when that fails.
     template<class PacketType>
     int AllocateAs(FLPacket id, PacketType** out)
     {
@@ -455,12 +391,12 @@ public:
         return result;
     }
 
-    // Reached from IServerImpl::DumpPacketStats and IClient::DumpPacketStats.
+    // Writes the statistics to a CSV file.
     void DumpStats(const char* name) const;
 
 private:
     std::map<unsigned int, PacketTypeInfo*> m_Types;
 };
 
-// Compiled into each Remote DLL: raw lazy cache, no registration or AddRef.
+// The factory of a remote DLL, created on the first call. The caller gets no reference.
 CPacketFactory* RPCGetRemotePacketFactory();
