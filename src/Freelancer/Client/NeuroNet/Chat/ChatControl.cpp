@@ -705,48 +705,34 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         return;
 
     unsigned const ownKey = ChatIDForPlayer(GetPlayerConnectionID()).ID;
-    unsigned const groupSize = (unsigned)g_ChatGroupControl->GetGroupMembers().size();
-
-    // The others start behind the places for the whole group. A member can be missing in Names, so
-    // there can be more places than names.
-    std::vector<ChatControlEntry> entries(m_Table->Names.size() + groupSize + 1);
-
-    int ownCount = 0;
-    int groupCount = 0;
-    int otherCount = 0;
+    std::vector<ChatControlEntry> entries;
+    std::vector<ChatControlEntry> groupEntries;
+    std::vector<ChatControlEntry> otherEntries;
     for (auto const& [key, name] : m_Table->Names)
     {
         if (ChatKeyIsChannel(key) || key == CHAT_ID_NONE.ID)
             continue;
-        ChatControlEntry* entry = nullptr;
+        ChatControlEntry entry;
+        entry.Key = key;
+        entry.Name = name;
+        entry.Info = ChatControlInfoFor(m_Table, key);
         if (key == ownKey)
-        {
-            entry = &entries[0];
-            ++ownCount;
-        }
+            entries.push_back(entry);
         else if (g_ChatGroupControl->GetGroupMembers().find(key) != g_ChatGroupControl->GetGroupMembers().end())
-        {
-            entry = &entries[1 + (size_t)groupCount];
-            ++groupCount;
-        }
+            groupEntries.push_back(entry);
         else
-        {
-            entry = &entries[(size_t)groupSize + (size_t)otherCount + 1];
-            ++otherCount;
-        }
-        entry->Key = key;
-        entry->Name = name;
-        entry->Info = ChatControlInfoFor(m_Table, key);
+            otherEntries.push_back(entry);
     }
-    int const total = ownCount + groupCount + otherCount;
 
     ChatCompareFn const compare =
         m_SortAscending[m_SortColumn] ? CHAT_COMPARE_ASC[m_SortColumn] : CHAT_COMPARE_DESC[m_SortColumn];
-    if (groupCount != 0)
-        qsort(&entries[1], (size_t)groupCount, sizeof(ChatControlEntry), compare);
-    if (otherCount != 0)
-        qsort(&entries[(size_t)groupCount + 1], (size_t)otherCount,
-              sizeof(ChatControlEntry), compare);
+    if (!groupEntries.empty())
+        qsort(groupEntries.data(), groupEntries.size(), sizeof(ChatControlEntry), compare);
+    if (!otherEntries.empty())
+        qsort(otherEntries.data(), otherEntries.size(), sizeof(ChatControlEntry), compare);
+    entries.insert(entries.end(), groupEntries.begin(), groupEntries.end());
+    entries.insert(entries.end(), otherEntries.begin(), otherEntries.end());
+    int const total = (int)entries.size();
 
     RenderPrivateHeader();
     m_PrivateList->ClearSelection();
