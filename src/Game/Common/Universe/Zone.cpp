@@ -312,7 +312,7 @@ namespace
                                          segment.End.z - box.xform.translation.z);
         Vector const localEnd = InverseRotateVector(box.xform.rotation, endRel);
 
-        // For a start inside the box out is the start in the space of the box, not in world space.
+        // For a start inside the box out is the start.
         double const halfX = (double)(box.dim[0]) * 0.5;
         float const halfXF = (float)halfX;
         float const halfYF = (float)((double)(box.dim[1]) * 0.5);
@@ -320,7 +320,7 @@ namespace
         if (halfX > fabs((double)localStart.x) && halfYF > fabs(localStart.y) &&
             halfZF > fabs(localStart.z))
         {
-            out = localStart;
+            out = segment.Start;
             return true;
         }
 
@@ -1022,7 +1022,8 @@ double CZone::ClassifyBox(Vector const& point) const
     return (valueF + radiusSq) / radiusSq;
 }
 
-// For a start inside a box outHit is in the space of the box.
+// outHit is in world space. For a start inside a box it is the start, for one inside another shape
+// the point of exit.
 // Retail: 0x0633aa40
 bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) const
 {
