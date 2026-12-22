@@ -8,12 +8,9 @@
 #include "AlDrawContext.h"
 
 #include "Shared.h"
-#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
-#include "Shading/Shading.h"
 
-#include <cstdint>
-#include <cstring>
+#include <cmath>
 #include <new>
 
 namespace AlchemyImpl
@@ -21,22 +18,6 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // The compare raises INVALID for quiet NaNs and still treats unordered as
-        // unequal. Plain != compiles to a quiet compare, so keep ordered relational
-        // comparisons. Release /O2 reverses constant/field operands and x87 condition flags
-        // without this scope.
-#pragma optimize("", off)
-#pragma float_control(except, on, push)
-        // Basic's unrounded scale uses a signalling compare before the zero-only return.
-        __declspec(noinline) bool IsZeroBasicScale(const double& value)
-        {
-            return value <= 0.0 ? value >= 0.0 : false;
-        }
-#pragma float_control(pop)
-#pragma optimize("", on)
-
-        // ---- CFXBasicAppearance fill helpers ----
-
         // ~1/30: the streak's backward shift per unit of camera-space speed along the
         // screen axis.
         const float STREAK_SHIFT_SCALE = 0.0333333f;
@@ -44,55 +25,21 @@ namespace AlchemyImpl
         // A particle with a lower alpha is not drawn.
         const float MIN_ALPHA = 0.01f;
 
-        // FillTriangleGeometry's per-corner UV table: APP_FLAG_TRI_TEXTURE selects (U 0,0,1  V 1,0,1),
-        // otherwise (U 0.5,0,1  V 0,1,1).
-        void LoadTriangleUVTable(unsigned long flags, float* triU, float* triV)
+        // The texture positions of a triangle's three corners in the current frame.
+        // APP_FLAG_TRI_TEXTURE: the frame's lower left half, otherwise a triangle that
+        // stands on the frame's lower edge.
+        void LoadTriangleUVs(unsigned long flags, const TextureFrame& frame, float (&u)[3], float (&v)[3])
         {
-            if ((flags & APP_FLAG_TRI_TEXTURE) != 0)
-            {
-                triU[0] = 0.0f;
-                triU[1] = 0.0f;
-                triU[2] = 1.0f;
-                triV[0] = 1.0f;
-                triV[1] = 0.0f;
-                triV[2] = 1.0f;
-            }
-            else
-            {
-                triU[0] = 0.5f;
-                triU[1] = 0.0f;
-                triU[2] = 1.0f;
-                triV[0] = 0.0f;
-                triV[1] = 1.0f;
-                triV[2] = 1.0f;
-            }
-        }
-
-        // Map the three UV pairs into the texture frame. The first pass rounds the V span to float.
-        void MapTriangleUVTable(const TextureFrame& frameBlock, float* triU, float* triV,
-                                bool initial)
-        {
-            const volatile double spanU = (double)frameBlock.U1 - frameBlock.U0;
-            const double spanVUnrounded = (double)frameBlock.V1 - frameBlock.V0;
-            // The initial pass stores the V span as float; the per-frame pass keeps it wide.
-            const volatile float initialSpanV = initial ? (float)spanVUnrounded : 0.0f;
-            const double spanV = initial ?
-                (double)initialSpanV : spanVUnrounded;
-            for (int corner = 0; corner < 3; ++corner)
-                triU[corner] = (float)(triU[corner] * spanU + frameBlock.U0);
+            const float TRI_TEXTURE_U[] = {0.0f, 0.0f, 1.0f};
+            const float TRI_TEXTURE_V[] = {1.0f, 0.0f, 1.0f};
+            const float CENTERED_U[] = {0.5f, 0.0f, 1.0f};
+            const float CENTERED_V[] = {0.0f, 1.0f, 1.0f};
+            const bool triTexture = (flags & APP_FLAG_TRI_TEXTURE) != 0;
             for (int corner = 0; corner < 3; ++corner)
             {
-                triV[corner] = (float)(
-                    (double)triV[corner] * spanV + frameBlock.V0);
+                u[corner] = frame.U0 + (triTexture ? TRI_TEXTURE_U : CENTERED_U)[corner] * (frame.U1 - frame.U0);
+                v[corner] = frame.V0 + (triTexture ? TRI_TEXTURE_V : CENTERED_V)[corner] * (frame.V1 - frame.V0);
             }
-        }
-
-        // Triangle indices (i2, i1, i0), skipped when IndexCount + 2 > requested:
-        // SubmitTriangleIndices with the order reversed.
-        void StoreTriangleIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
-                                  unsigned short i2)
-        {
-            context.SubmitTriangleIndices(i2, i1, i0);
         }
     } // namespace
 
@@ -149,56 +96,13 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The list tail (with its own t) is merged right after the first particle, then the
-    // rest in order; the merge uses an rsqrt length. The centre is finally transformed by
-    // m_NodeWorldXform.
     // Retail: 0x06216090
     Genresult DACOM_API CFXBasicAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
-        const PooledParticle* const head = m_InstanceListHead;
-        if (head == nullptr)
-            return GR_GENERIC;
-        const float scale = (float)ForwardAppearanceSingleEval(
-            m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
-        const float firstInnerTime = (float)((double)head->InvDuration * head->Age);
-        const double firstRadius = ForwardAppearanceSingleEval(
-            m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime) * scale;
-        outSphere->Center.x = head->Pos.x;
-        outSphere->Center.y = head->Pos.y;
-        outSphere->Radius = (float)firstRadius;
-        outSphere->Center.z = head->Pos.z;
-        const PooledParticle* const tail = m_InstanceListTail;
-        if (head != tail)
-        {
-            const float tailInnerTime = (float)((double)tail->InvDuration * tail->Age);
-            const double tailRadius = ForwardAppearanceSingleEval(
-                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale;
-            BoundingSphere tailSphere;
-            tailSphere.Center.x = tail->Pos.x;
-            tailSphere.Center.y = tail->Pos.y;
-            tailSphere.Radius = (float)tailRadius;
-            tailSphere.Center.z = tail->Pos.z;
-            MergePerpRectBoundsSphere(outSphere, tailSphere.Center, tailSphere.Radius,
-                PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
-            const PooledParticle* particle = head->Next;
-            for (; particle != tail; particle = particle->Next)
-            {
-                const float innerTime = (float)((double)particle->InvDuration * particle->Age);
-                const double radius = ForwardAppearanceSingleEval(
-                    m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale;
-                BoundingSphere sphere;
-                sphere.Center.x = particle->Pos.x;
-                sphere.Center.y = particle->Pos.y;
-                sphere.Radius = (float)radius;
-                sphere.Center.z = particle->Pos.z;
-                MergePerpRectBoundsSphere(outSphere, sphere.Center, sphere.Radius,
-                    PerpRectBoundsDistance::PERP_UNROUNDED_XYZ);
-            }
-        }
-        Vector worldCenter;
-        TransformPerpBoundsCenter(m_NodeWorldXform, worldCenter, outSphere->Center);
-        outSphere->Center = worldCenter;
-        return GR_OK;
+        const float scale = GetLODScale();
+        return GetParticleBounds(outSphere, [&](float lifeShare) {
+            return EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale;
+        });
     }
 
     // SpawnListParticle unchanged.
@@ -291,243 +195,108 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // A scale of exactly 0 returns (NaN does not). Particles with c.z > 0 (strictly) or an
-    // ordered alpha < 0.01 are skipped.
-    //   Streak (APP_FLAG_MOTION_BLUR): V = the velocity in camera space; U = (C x V) x C
-    //     normalized with one Newton step; the base point is shifted back by
-    //     (V . U) * STREAK_SHIFT_SCALE; corners (B-U-P, C+U-P, B-U+P, C+U+P), UVs (U1,V0)
-    //     (U1,V1) (U0,V0) (U0,V1).
-    //   Plain: corners C+W+H, C+W-H, C-W+H, C-W-H, UVs (U1,V0) (U0,V0) (U1,V1) (U0,V1).
+    // One quad per particle in front of the camera. With APP_FLAG_MOTION_BLUR the quad lies along
+    // the particle's velocity as the camera sees it and its tail lags behind by STREAK_SHIFT_SCALE;
+    // otherwise it is turned by the rotation ramp.
     // Retail: 0x06216550
     void CFXBasicAppearance::FillQuadGeometry()
     {
-        const PooledParticle* particle = m_InstanceListHead;
-        const double scaleValue = ForwardAppearanceSingleEval(
-            m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
-        const float scale = (float)scaleValue;
-        if (IsZeroBasicScale(scaleValue))
+        const float scale = GetLODScale();
+        if (scale == 0.0f)
             return;
+
         const bool frameLookup = UsesParticleFrames();
         const bool streak = (m_Descriptor->Flags & APP_FLAG_MOTION_BLUR) != 0;
-        ICamera* const camera = g_DrawCookie;
         Transform viewWorld;
-        ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
-        TextureFrame frameBlock;
-        LoadSpriteFrame(&frameBlock);
+        ComposeTransform(&viewWorld, g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
+        TextureFrame frame;
+        LoadSpriteFrame(&frame);
         int lastFrame = -1;
-        for (; particle != nullptr; particle = particle->Next)
+        for (const PooledParticle* particle = m_InstanceListHead; particle != nullptr; particle = particle->Next)
         {
-            Vector c;
-            Shared3DMath()->TransformXform(c,
-                viewWorld,
-                particle->Pos);
-            if (c.z > 0.0f)
+            Vector center;
+            Shared3DMath()->TransformXform(center, viewWorld, particle->Pos);
+            if (center.z > 0.0f)
                 continue;
-            float outerTime;
-            outerTime = m_AppearanceOuterTime;
-            const float innerTime = static_cast<float>((double)particle->InvDuration * particle->Age);
-            const float alpha = static_cast<float>(ForwardAppearanceSingleEval(
-                m_Descriptor->AlphaRamp, outerTime, innerTime));
-            const float size = static_cast<float>(ForwardAppearanceSingleEval(
-                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
+            const float lifeShare = LifeShare(*particle);
+            const float alpha = (float)EvalRamp(m_Descriptor->AlphaRamp, lifeShare);
             if (alpha < MIN_ALPHA)
                 continue;
-            const unsigned long diffuse = ParticleDiffuse(innerTime, alpha);
-            const float angle = static_cast<float>(ForwardAppearanceSingleEval(
-                m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime));
-            const float aspect = static_cast<float>(ForwardAppearanceSingleEval(
-                m_Descriptor->CommonTexFrameRamp, m_AppearanceOuterTime, innerTime));
-            float trig[2];
-            ForwardAppearanceSinCos(angle, trig);
+            const float size = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale);
+            const unsigned long diffuse = ParticleDiffuse(lifeShare, alpha);
+            const float angle = (float)EvalRamp(m_Descriptor->TexFrameRamp, lifeShare);
+            const float aspect = (float)EvalRamp(m_Descriptor->CommonTexFrameRamp, lifeShare);
             if (frameLookup)
-                UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, innerTime, lastFrame, &frameBlock);
-            float bx = 0.0f;
-            float by = 0.0f;
-            float ux;
-            float uy;
-            float px;
-            float py;
+                UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, lifeShare, lastFrame, &frame);
+
             if (streak)
             {
-                Vector v;
-                Shared3DMath()->TransformMatrix(v,
-                    viewWorld.rotation,
-                    particle->Vel);
-                const double n0 = (double)c.y * v.z - (double)v.y * c.z;
-                const double n1 = (double)v.x * c.z - (double)c.x * v.z;
-                const double n2 = (double)c.x * v.y - (double)v.x * c.y;
-                const float ua = static_cast<float>((double)c.z * n1 - (double)c.y * n2);
-                const float ub = static_cast<float>((double)c.x * n2 - (double)c.z * n0);
-                const double uc = n0 * c.y - (double)c.x * n1;
-                const double squareB = (double)ub * ub;
-                const double squareA = (double)ua * ua;
-                const double sumBa = squareB + squareA;
-                const float lengthSquared = static_cast<float>(sumBa + uc * uc);
-                const double inverseLength = AppearanceInverseLength(lengthSquared);
-                const float normalX = static_cast<float>((double)ua * inverseLength);
-                const float normalY = static_cast<float>((double)ub * inverseLength);
-                const double normalZ = uc * inverseLength;
-                const double dotY = (double)v.y * normalY;
-                const double dotX = (double)v.x * normalX;
-                const double sumYx = dotY + dotX;
-                const double shift = (sumYx + (double)v.z * normalZ) * STREAK_SHIFT_SCALE;
-                const double shiftX = (double)normalX * shift;
-                const float shiftY = static_cast<float>(shift * normalY);
-                bx = static_cast<float>((double)c.x - shiftX);
-                by = static_cast<float>((double)c.y - shiftY);
-                ux = static_cast<float>((double)normalX * size);
-                const double unroundedUy = (double)normalY * size;
-                uy = (float)unroundedUy;
-                px = static_cast<float>(-unroundedUy * aspect);
-                py = static_cast<float>((double)ux * aspect);
+                Vector velocity;
+                Shared3DMath()->TransformMatrix(velocity, viewWorld.rotation, particle->Vel);
+                const Vector direction = Normalize(Cross(Cross(center, velocity), center));
+                const float shift = Dot(velocity, direction) * STREAK_SHIFT_SCALE;
+                const Vector tail = {center.x - direction.x * shift, center.y - direction.y * shift, center.z};
+                const Vector along = {direction.x * size, direction.y * size, 0.0f};
+                const Vector across = {-along.y * aspect, along.x * aspect, 0.0f};
+                const Vector corners[] = {tail - along - across, center + along - across, tail - along + across,
+                                          center + along + across};
+                SubmitQuad(g_BasicDrawContext, corners, diffuse, frame, QuadTextureOrder::V_CHANGES_FIRST);
             }
             else
             {
-                const double aspectSize = (double)aspect * size;
-                px = static_cast<float>((double)trig[0] * aspectSize);
-                py = static_cast<float>((double)trig[1] * aspectSize);
-                ux = static_cast<float>((double)trig[0] * size);
-                uy = static_cast<float>((double)trig[1] * size);
+                const float cosine = std::cos(angle) * size;
+                const float sine = std::sin(angle) * size;
+                const Vector up = {sine, cosine, 0.0f};
+                const Vector right = {cosine * aspect, -sine * aspect, 0.0f};
+                const Vector corners[] = {center + up + right, center + up - right, center - up + right,
+                                          center - up - right};
+                SubmitQuad(g_BasicDrawContext, corners, diffuse, frame, QuadTextureOrder::U_CHANGES_FIRST);
             }
-            unsigned short indices[4];
-            for (unsigned long corner = 0; corner < 4; ++corner)
-            {
-                const bool highU = streak ? corner < 2 : (corner == 0 || corner == 2);
-                const bool lowV = streak ? (corner == 0 || corner == 2) : corner < 2;
-                const float& frameU = highU ? frameBlock.U1 : frameBlock.U0;
-                const float& frameV = lowV ? frameBlock.V0 : frameBlock.V1;
-                double v = 0.0;
-                if (corner == 0)
-                    v = LoadAppearanceScalar(frameV);
-                const double u = LoadAppearanceScalar(frameU);
-                const long count = g_BasicDrawContext.VertCount;
-                indices[corner] = (unsigned short)g_BasicDrawContext.GetRequestedVerts();
-                if (count > (long)g_BasicDrawContext.GetRequestedVerts())
-                    continue;
-                AlchemyVertex* const vertex = g_BasicDrawContext.LockedVerts;
-                double x;
-                if (streak)
-                    x = corner == 0 ? ((double)bx - ux) - px :
-                        corner == 1 ? ((double)c.x + ux) - px :
-                        corner == 2 ? ((double)bx - ux) + px :
-                                      ((double)c.x + px) + ux;
-                else
-                    x = corner == 0 ? ((double)c.x + uy) + px :
-                        corner == 1 ? ((double)c.x - px) + uy :
-                        corner == 2 ? ((double)c.x + px) - uy :
-                                      ((double)c.x - px) - uy;
-                vertex->Diffuse = diffuse;
-                if (corner != 0)
-                    BitCopy(vertex->v, frameV);
-                vertex->x = (float)x;
-                double y;
-                if (streak)
-                    y = corner == 0 ? ((double)by - uy) - py :
-                        corner == 1 ? ((double)c.y + uy) - py :
-                        corner == 2 ? ((double)by - uy) + py :
-                                      ((double)c.y + py) + uy;
-                else
-                    y = corner == 0 ? ((double)c.y - py) + ux :
-                        corner == 1 ? ((double)c.y + ux) + py :
-                        corner == 2 ? ((double)c.y - py) - ux :
-                                      ((double)c.y + py) - ux;
-                vertex->y = (float)y;
-                vertex->z = (float)LoadAppearanceScalar(c.z);
-                vertex->u = (float)u;
-                if (corner == 0)
-                    vertex->v = (float)v;
-                indices[corner] = (unsigned short)count;
-                g_BasicDrawContext.LockedVerts = vertex + 1;
-                ++g_BasicDrawContext.VertCount;
-            }
-            StoreQuadIndices(g_BasicDrawContext, indices[0], indices[1], indices[2], indices[3]);
         }
     }
-    // Unlike the quad: no scale zero test and no depth test. The third corner is offset by
-    // (sin, cos) * alpha, not by the size, and the stored size2 * sqrt(3)/2 is overwritten
-    // by the trig output before it is used.
+
+    // One triangle per particle, also for a scale of 0 and behind the camera. The third corner is
+    // offset by the alpha, not by the size.
     // Retail: 0x06216f20
     void CFXBasicAppearance::FillTriangleGeometry()
     {
-        const PooledParticle* particle = m_InstanceListHead;
         const bool frameLookup = UsesParticleFrames();
-        ICamera* const camera = g_DrawCookie;
-        const Transform* const view = camera->GetViewTransform();
-        Transform viewTemporary;
-        Shared3DMath()->MulTransform(viewTemporary,
-            *view,
-            m_NodeWorldXform);
-        Transform viewWorld = viewTemporary;
-        TextureFrame frameBlock;
-        LoadSpriteFrame(&frameBlock);
-        float triU[3];
-        float triV[3];
-        LoadTriangleUVTable(m_Descriptor->Flags, triU, triV);
-        if (!frameLookup)
-            MapTriangleUVTable(frameBlock, triU, triV, true);
-        const float scale = (float)ForwardAppearanceSingleEval(
-            m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
+        Transform viewWorld;
+        ComposeTransform(&viewWorld, g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
+        TextureFrame frame;
+        LoadSpriteFrame(&frame);
+        float u[3];
+        float v[3];
+        LoadTriangleUVs(m_Descriptor->Flags, frame, u, v);
+        const float scale = GetLODScale();
         int lastFrame = -1;
-        for (; particle != nullptr; particle = particle->Next)
+        for (const PooledParticle* particle = m_InstanceListHead; particle != nullptr; particle = particle->Next)
         {
-            const float innerTime = (float)((double)particle->InvDuration * particle->Age);
-            const float alpha = (float)ForwardAppearanceSingleEval(
-                m_Descriptor->AlphaRamp, m_AppearanceOuterTime, innerTime);
-            const float size = (float)(ForwardAppearanceSingleEval(
-                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
+            const float lifeShare = LifeShare(*particle);
+            const float alpha = (float)EvalRamp(m_Descriptor->AlphaRamp, lifeShare);
             if (alpha < MIN_ALPHA)
                 continue;
-            Vector c;
-            Shared3DMath()->TransformXform(c,
-                viewWorld,
-                particle->Pos);
-            const unsigned long diffuse = ParticleDiffuse(innerTime, alpha);
-            const double doubledSize = (double)size + size;
-            const volatile float size2 = (float)doubledSize;
-            const float angle = (float)ForwardAppearanceSingleEval(
-                m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime);
-            float trig[2];
-            ForwardAppearanceSinCos(angle, trig);
-            const float xa = (float)((double)trig[0] * size2);
-            const float ya = (float)((double)trig[1] * size2);
-            const float xb = (float)((double)trig[0] * size);
-            const float yb = (float)((double)trig[1] * size);
-            if (frameLookup && UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, innerTime, lastFrame, &frameBlock))
-            {
-                LoadTriangleUVTable(m_Descriptor->Flags, triU, triV);
-                MapTriangleUVTable(frameBlock, triU, triV, false);
-            }
+            const float size = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale);
+            Vector center;
+            Shared3DMath()->TransformXform(center, viewWorld, particle->Pos);
+            const unsigned long diffuse = ParticleDiffuse(lifeShare, alpha);
+            const float angle = (float)EvalRamp(m_Descriptor->TexFrameRamp, lifeShare);
+            const float cosine = std::cos(angle);
+            const float sine = std::sin(angle);
+            if (frameLookup && UpdateParticleFrame(m_Descriptor->AxisOverrideRamp, lifeShare, lastFrame, &frame))
+                LoadTriangleUVs(m_Descriptor->Flags, frame, u, v);
+
+            const Vector right = Vector{cosine, -sine, 0.0f} * (size * 2.0f);
+            const Vector up = {sine, cosine, 0.0f};
+            const Vector corners[] = {center + right - up * size, center - right - up * size, center + up * alpha};
             unsigned short indices[3];
-            for (unsigned long corner = 0; corner < 3; ++corner)
+            for (int corner = 0; corner < 3; ++corner)
             {
-                double thirdY = 0.0;
-                if (corner == 2)
-                    thirdY = (double)trig[0] * alpha + c.y;
-                const long count = g_BasicDrawContext.VertCount;
-                indices[corner] = (unsigned short)g_BasicDrawContext.GetRequestedVerts();
-                if (count > (long)g_BasicDrawContext.GetRequestedVerts())
-                    continue;
-                AlchemyVertex* const vertex = g_BasicDrawContext.LockedVerts;
-                const double x = corner == 0 ? ((double)c.x + xa) - yb :
-                    corner == 1 ? ((double)c.x - xa) - yb :
-                                  (double)trig[1] * alpha + c.x;
-                const unsigned long uvIndex = 2 - corner;
-                vertex->Diffuse = diffuse;
-                vertex->u = triU[uvIndex];
-                vertex->v = triV[uvIndex];
-                vertex->x = (float)x;
-                if (corner == 2)
-                    vertex->y = (float)thirdY;
-                else
-                    vertex->y = (float)(corner == 0 ?
-                        ((double)c.y - ya) - xb :
-                        ((double)c.y + ya) - xb);
-                vertex->z = (float)LoadAppearanceScalar(c.z);
-                indices[corner] = (unsigned short)count;
-                g_BasicDrawContext.LockedVerts = vertex + 1;
-                ++g_BasicDrawContext.VertCount;
+                const Vector& pos = corners[corner];
+                indices[corner] = g_BasicDrawContext.SubmitVertex(pos.x, pos.y, pos.z, diffuse, u[2 - corner],
+                                                                  v[2 - corner]);
             }
-            StoreTriangleIndices(g_BasicDrawContext, indices[0], indices[1], indices[2]);
+            g_BasicDrawContext.SubmitTriangleIndices(indices[2], indices[1], indices[0]);
         }
     }
 
