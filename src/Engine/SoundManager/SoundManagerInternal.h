@@ -320,6 +320,15 @@ public:
     bool SetupInstanceNotify(SoundInstanceNode* node);
 
 private:
+    void ReadDeviceID(ICOManager* dacom);
+    void ReadSoftware3DAlgorithm(ICOManager* dacom);
+    void ApplyConeSettings(SoundInstanceNode* node, unsigned long apply);
+    void ApplyBuffer3D(SoundInstanceNode* node, bool was3d, unsigned long apply);
+    bool ApplySoftware3DPan(SoundInstanceNode* node, float dist);
+    bool StopDetachedInstances();
+    bool StopSkippedSource(ISoundSource* playKey, bool channelLimitReached);
+    void StartInstance(SoundInstanceNode* node);
+
     bool m_ParserBound;
     char m_DeviceIDString[0x28];
     GUID m_DeviceGUID;
