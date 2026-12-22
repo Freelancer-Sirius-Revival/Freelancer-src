@@ -181,7 +181,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     Vector zero;
     Vector at;
 
-    if (Owner != nullptr && Owner->HasInfoCard() != 0)
+    if (Owner != nullptr && Owner->HasInfoCard())
     {
         // The "?" button, created hidden and above everything else.
         at.x = base.x + 0.119f;
@@ -300,11 +300,10 @@ void CTradeEquipListLine::Show()
 }
 
 // Retail: 0x004bee70
-void CTradeEquipListLine::SetHighlight(unsigned char on)
+void CTradeEquipListLine::SetHighlight(bool on)
 {
-    // on shifted into BUTTON_LIGHT_WHILE_PRESSED (bit 2) and BUTTON_PULSE_WHEN_HOVERED (bit 3).
-    unsigned char const lightWhilePressed = (unsigned char)(on << 2);
-    unsigned char const pulseWhenHovered = (unsigned char)(on << 3);
+    unsigned char const lightWhilePressed = (unsigned char)(on ? BUTTON_LIGHT_WHILE_PRESSED : 0);
+    unsigned char const pulseWhenHovered = (unsigned char)(on ? BUTTON_PULSE_WHEN_HOVERED : 0);
     IconFrame->SetButtonOptionBits(
         MergeBits(IconFrame->GetButtonOptionBits(), lightWhilePressed, BUTTON_LIGHT_WHILE_PRESSED));
     IconFrame->SetButtonOptionBits(
@@ -374,7 +373,7 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
     ItemCount->DrawLayer = layer;
     if (InfoCard != nullptr)
         InfoCard->DrawLayer = layer;
-    InUse = 1;
+    InUse = true;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -386,14 +385,14 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
                                  char const* scrollBackHP, char const* scrollUpHP,
                                  char const* scrollDownHP, char const* thumbTopHP,
                                  char const* thumbBottomHP, int newVisibleRows,
-                                 unsigned char newInfoCard, unsigned char newHighlight)
+                                 bool newInfoCard, bool newHighlight)
     : ScrollBar(nullptr)
     , Parent(newParent)
     , TopIndex(0)
     , VisibleRows(newVisibleRows)
     , SelectedItem(nullptr)
     , InfoCard(newInfoCard)
-    , SelectMode(0)
+    , SelectMode(false)
     , Highlight(newHighlight)
     , CargoVolume(0.0)
 {
@@ -545,7 +544,7 @@ void CTradeEquipList::Refresh()
     {
         CTradeEquipListLine* const line = Lines[row];
         line->SetItem(&*node);
-        if (SelectMode != 0)
+        if (SelectMode)
         {
             // Only the frame, icon and bar; credits greyed out.
             line->Hide();
@@ -557,7 +556,7 @@ void CTradeEquipList::Refresh()
                 line->IconFrame->Disable();
                 line->IconMesh->Disable();
             }
-            line->SetHighlight(1);
+            line->SetHighlight(true);
         }
         else
         {
@@ -576,7 +575,7 @@ void CTradeEquipList::Refresh()
         line->IconMesh->SetProperty(WIN_PROP_MESH, PointerArg(ITEM_VIEW_MESH), 0);
         line->ItemName->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
         line->ItemCount->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-        line->InUse = 0;
+        line->InUse = false;
         line->Hide();
     }
 }

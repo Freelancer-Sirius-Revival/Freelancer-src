@@ -144,7 +144,7 @@ int CNNRepair::SelectedTotal() const
     int total = 0;
     for (size_t index = 0; index < m_Items.size(); ++index)
     {
-        if (m_Items[index].Selected != 0)
+        if (m_Items[index].Selected)
             total += m_Items[index].Cost;
     }
     return total;
@@ -370,7 +370,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
                 continue;
             unsigned const index = (unsigned)(m_ScrollOffset + row);
             if (index < m_Items.size())
-                m_Items[index].Selected = (param3 == 0) ? 1 : 0;
+                m_Items[index].Selected = param3 == 0;
         }
         ShowTotalCost();
         return 0;
@@ -423,7 +423,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             return 0;
 
         for (size_t index = 0; index < m_Items.size(); ++index)
-            m_Items[index].Selected = (m_Items[index].Selected == 0) ? 1 : 0;
+            m_Items[index].Selected = !m_Items[index].Selected;
         RefreshRows();
         ShowTotalCost();
         return 0;
@@ -493,7 +493,7 @@ void CNNRepair::PopulateList()
         item.HealthPercent = (int)((double)health * 100.0);
         item.IconMesh = nullptr;
         item.IconMaterial = nullptr;
-        item.Selected = 1;
+        item.Selected = true;
         m_Items.push_back(item);
     }
 
@@ -532,7 +532,7 @@ void CNNRepair::PopulateList()
         item.HealthPercent = (int)((double)desc.Health * 100.0);
         item.IconMesh = nullptr;
         item.IconMaterial = nullptr;
-        item.Selected = 1;
+        item.Selected = true;
         m_Items.push_back(item);
     }
 
@@ -602,7 +602,7 @@ void CNNRepair::PopulateList()
         item.HealthPercent = (int)((double)desc.Health * 100.0);
         item.IconMesh = mesh;
         item.IconMaterial = material;
-        item.Selected = 1;
+        item.Selected = true;
         m_Items.insert(m_Items.end(), 1, item);
     }
 
@@ -684,7 +684,7 @@ void CNNRepair::DoRepair()
     for (size_t index = 0; index < m_Items.size(); ++index)
     {
         RepairItem const& item = m_Items[index];
-        if (item.Selected == 0)
+        if (!item.Selected)
             continue;
         switch (item.Kind)
         {

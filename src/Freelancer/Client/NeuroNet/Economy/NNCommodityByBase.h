@@ -46,8 +46,9 @@ void BuildCommodityByBaseRows(unsigned archID);
 
 // The sort columns of the commodity-by-base list (CNNCommodityByBase::m_SortColumn, the column
 // title buttons m_PriceTitle / m_BaseTitle / m_SystemTitle / m_BuySellTitle).
-enum CommodityByBaseColumn
+enum CommodityByBaseColumn : int
 {
+    COMMODITY_COLUMN_NONE = 0,      // before the first sort, and a click on no column title
     COMMODITY_COLUMN_PRICE = 1,
     COMMODITY_COLUMN_BASE = 2,
     COMMODITY_COLUMN_SYSTEM = 3,
@@ -58,7 +59,7 @@ enum CommodityByBaseColumn
 // COMMODITY_COLUMN_BASE base name, COMMODITY_COLUMN_SYSTEM system name then price then base
 // name, COMMODITY_COLUMN_BUY_SELL base-sells first then price; any other value leaves the rows
 // as they are.
-void SortCommodityByBaseRows(int column);
+void SortCommodityByBaseRows(CommodityByBaseColumn column);
 
 // The info card's trade report for archID: rebuild the rows, sort
 // them by price, and append one "\n<price> <base>, <system>[ sells][ best]" line per row.
@@ -104,7 +105,7 @@ private:
     CWinControl* m_SystemTitle;              // "CommodityByBaseSystemTitle"  (COMMODITY_COLUMN_SYSTEM)
     CWinControl* m_BuySellTitle;             // "CommodityByBaseBuySellTitle" (COMMODITY_COLUMN_BUY_SELL)
     CUIScroll* m_Scroll;                     // "CommodityByBaseScroll"
-    int m_SortColumn;
+    CommodityByBaseColumn m_SortColumn;
     int m_FirstRow;
     static int const VISIBLE_ROWS = 13;
     CommodityByBaseRowControls m_Rows[VISIBLE_ROWS];

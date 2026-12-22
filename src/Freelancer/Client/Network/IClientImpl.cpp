@@ -538,11 +538,11 @@ void IClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int /*clientID*/, un
     }
     if (shipID != GetPlayerCharacterID())
     {
-        g_NNTrade->SetTargetAccepted((unsigned char)accepted);
+        g_NNTrade->SetTargetAccepted(accepted);
     }
     else
     {
-        g_NNTrade->SetPlayerAccepted((unsigned char)accepted);
+        g_NNTrade->SetPlayerAccepted(accepted);
     }
 }
 
@@ -559,8 +559,8 @@ void IClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int /*clientID*/, 
     {
         g_NNTrade->SetTargetMoney((int)money);
     }
-    g_NNTrade->SetTargetAccepted(0);
-    g_NNTrade->SetPlayerAccepted(0);
+    g_NNTrade->SetTargetAccepted(false);
+    g_NNTrade->SetPlayerAccepted(false);
 }
 
 // As SendCommonPlayerTradeSetTradeMoney, with the item the other player offered.
@@ -576,8 +576,8 @@ void IClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int /*clientID*/, 
     {
         g_NNTrade->AddTargetItem(&item);
     }
-    g_NNTrade->SetTargetAccepted(0);
-    g_NNTrade->SetPlayerAccepted(0);
+    g_NNTrade->SetTargetAccepted(false);
+    g_NNTrade->SetPlayerAccepted(false);
 }
 
 // As SendCommonPlayerTradeSetTradeMoney, with the item the other player took back.
@@ -593,8 +593,8 @@ void IClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int /*clientID*/, 
     {
         g_NNTrade->RemoveTargetItem(&item);
     }
-    g_NNTrade->SetTargetAccepted(0);
-    g_NNTrade->SetPlayerAccepted(0);
+    g_NNTrade->SetTargetAccepted(false);
+    g_NNTrade->SetPlayerAccepted(false);
 }
 
 // SHIP_FLAG_TRADE_REQUEST marks a ship with a pending trade request, queued on NN_GroupControl.

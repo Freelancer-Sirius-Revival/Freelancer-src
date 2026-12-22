@@ -19,10 +19,19 @@ class CShipViewControl;
 class CNNDealer;
 class CRichTextWin;
 
+// CNNDealer::TradeMode, NNInventoryOpenDealer's first argument: what the dealer trades.
+enum NNTradeMode : int
+{
+    TRADE_MODE_NONE = 0,       // the dealer window closed (ProcessMessage WIN_MSG_HIDE)
+    TRADE_MODE_COMMODITY = 1,
+    TRADE_MODE_SHIP = 2,
+    TRADE_MODE_EQUIPMENT = 3,
+};
+
 // The inventory filter (CNNInventory::m_Mode, NNItemFilterMode): one per filter button
 // (UpdateFilterButtons highlights the button of the current one), and NN_FILTER_NONE for an
 // item none shows.
-enum NNItemFilter
+enum NNItemFilter : int
 {
     NN_FILTER_ALL = -1,       // The ship dealer shows all items together.
     NN_FILTER_WEAPONS = 0,   // "Weapons" filter button
@@ -34,7 +43,7 @@ enum NNItemFilter
 };
 
 // The result callback (m_ResultFn): Close calls it with (m_NoTransaction, m_ResultArg).
-typedef void (*NNInventoryResultFn)(unsigned char result, void* resultArg);
+typedef void (*NNInventoryResultFn)(bool result, void* resultArg);
 
 // Number of item rows the window shows at once (every per-row array below is [5]).
 enum
@@ -97,8 +106,8 @@ public:
     void ClearSelection();
     // Check the filter button of the current mode.
     void UpdateFilterButtons();
-    // Switch the list filter (an NNItemFilter).
-    void SetMode(int newMode, bool propagate);
+    // Switch the list filter.
+    void SetMode(NNItemFilter newMode, bool propagate);
     // The dealer keeps its preview loadout. The player inventory can resync before listing items.
     void RefreshItemList(bool resync);
     // While previewing a purchase, load the player's list into the dealer's model,
@@ -135,12 +144,12 @@ public:
     // single one, otherwise open the quantity controls.
     void JettisonSelected();
     // An equip toggle clicked on item. state is the toggle's state
-    // (BUTTON_TOGGLE_PROP_GET_STATE): for items on hardpoints (weapons / equipment) nonzero
-    // moves the item into the cargo bay, zero mounts it on a free hardpoint; for the rest
-    // nonzero unequips it and zero equips it, unequipping every other item of its class.
-    void ToggleEquip(EquipDesc* item, int state);
+    // (BUTTON_TOGGLE_PROP_GET_STATE): for items on hardpoints (weapons / equipment) true
+    // moves the item into the cargo bay, false mounts it on a free hardpoint; for the rest
+    // true unequips it and false equips it, unequipping every other item of its class.
+    void ToggleEquip(EquipDesc* item, bool state);
     // NNItemFilterMode of desc's archetype, NN_FILTER_NONE for no desc.
-    static int GetItemFilterMode(EquipDesc const* desc);
+    static NNItemFilter GetItemFilterMode(EquipDesc const* desc);
     // Empty the info card: this window's m_InfoCardInfo (only on a dealer), the partner
     // dealer's m_InfoCardInfo and the three dealer panes go back to the top and lose their
     // text; m_ShownInfoArchID here and on the partner dealer = 0.
@@ -154,15 +163,14 @@ public:
     void UpdateRowVisibility(int count);
     // Count matching entries, draw visible rows and return whether this entry is selected.
     // emptyIDs supplies the caption for an empty hardpoint (archID 0).
-    bool FillItemRow(int* counter, unsigned archID, int filterMode, int count, int price,
-                     int health, unsigned char showToggle, unsigned char equipped,
-                     unsigned char mission, unsigned char usable, int emptyIDs,
-                     unsigned char alwaysShowCount);
+    bool FillItemRow(int* counter, unsigned archID, NNItemFilter filterMode, int count,
+                     int price, int health, bool showToggle, bool equipped, bool mission,
+                     bool usable, int emptyIDs, bool alwaysShowCount);
 
-    int GetMode() const { return m_Mode; }
+    NNItemFilter GetMode() const { return m_Mode; }
     InventoryShipModel const& GetShip() const { return m_Ship; }
     InventoryShipModel& GetShip() { return m_Ship; }
-    unsigned char GetDealerMode() const { return m_DealerMode; }
+    bool GetDealerMode() const { return m_DealerMode; }
     CacheString const& GetPendingMountHardpoint() const { return m_PendingMountHardpoint; }
     void ClearPendingMountHardpoint() { m_PendingMountHardpoint.Clear(); }
     void SetPendingMountHardpointValue(char const* value) { m_PendingMountHardpoint.Value = value; }
@@ -172,19 +180,19 @@ public:
     int GetSelectedIndex() const { return m_SelectedIndex; }
     EquipDescList const& GetSavedLoadout() const { return m_SavedLoadout; }
     EquipDescList& GetSavedLoadout() { return m_SavedLoadout; }
-    unsigned char GetTradePending() const { return m_TradePending; }
-    unsigned char GetCheckHardpointAfterBuy() const { return m_CheckHardpointAfterBuy; }
+    bool GetTradePending() const { return m_TradePending; }
+    bool GetCheckHardpointAfterBuy() const { return m_CheckHardpointAfterBuy; }
     unsigned GetPendingBuyGoodID() const { return m_PendingBuyGoodID; }
-    unsigned char GetCheckStockAfterBuy() const { return m_CheckStockAfterBuy; }
-    unsigned char GetDeselectBoughtGoodIfEmpty() const { return m_DeselectBoughtGoodIfEmpty; }
-    void SetDeselectBoughtGoodIfEmpty(unsigned char value) { m_DeselectBoughtGoodIfEmpty = value; }
+    bool GetCheckStockAfterBuy() const { return m_CheckStockAfterBuy; }
+    bool GetDeselectBoughtGoodIfEmpty() const { return m_DeselectBoughtGoodIfEmpty; }
+    void SetDeselectBoughtGoodIfEmpty(bool value) { m_DeselectBoughtGoodIfEmpty = value; }
     void ClearSelectedItem() { m_SelectedItem = nullptr; }
 
 protected:
     // The original's members in order; the unused ones are left out as noted below.
-    int m_Mode;                        // the NNItemFilter shown
+    NNItemFilter m_Mode;               // the filter shown
     InventoryShipModel m_Ship;
-    unsigned char m_DealerMode;        // CNNDealer's ctor sets 1
+    bool m_DealerMode;                 // CNNDealer's ctor sets it
 
 public:
     CNNDealer* Dealer;                 // the dealer window this inventory sits next to
@@ -217,13 +225,13 @@ protected:
     int m_SelectedIndex;                // NO_ROW = none
     EquipDescList m_SavedLoadout;       // SetProperty INV_PROP_OPEN assigns the player's list
     CWinControl* m_PlayerCash;           // "PlayerCash"
-    unsigned char m_TradePending;
-    unsigned char m_CheckHardpointAfterBuy;
+    bool m_TradePending;
+    bool m_CheckHardpointAfterBuy;
     // A good id: written by BuyFromDealer, not by the ctor; RefreshItemList reads it when
     // m_CheckHardpointAfterBuy is set.
     unsigned m_PendingBuyGoodID;
-    unsigned char m_CheckStockAfterBuy;
-    unsigned char m_DeselectBoughtGoodIfEmpty;
+    bool m_CheckStockAfterBuy;
+    bool m_DeselectBoughtGoodIfEmpty;
     int m_FirstRow;                     // list index shown in row 0
     int m_LastRowCount;
     int m_HoverIndex;                   // NO_ROW = none
@@ -253,7 +261,7 @@ protected:
     CWinControl* m_SelectedCargoBar;     // "SelectedCargobar"
     CWinControl* m_CloseButton;          // "Inventory_Close" (CreateControls)
     CWinControl* m_CargoLabel;           // "CargoLabel" (CreateControls stores it)
-    unsigned char m_ShowShipInfoCard;
+    bool m_ShowShipInfoCard;
     // The original has a byte here that ResetFields() and ShowInfoCard() zero; nothing reads
     // it.
     // The original has a byte here that ResetFields() and the dealer's refreshes zero; nothing
@@ -262,10 +270,11 @@ protected:
     // jettison paths refuse while it is set, which never happens.
     // The original has a byte here that ResetFields() zeroes and opening the window with a
     // dealer sets to 1; nothing reads it.
-    // 1 on open (INV_PROP_OPEN), 0 after a buy or sale; the result callback's first argument.
-    unsigned char m_NoTransaction;
+    // Set on open (INV_PROP_OPEN), cleared after a buy or sale; the result callback's first
+    // argument.
+    bool m_NoTransaction;
     // The original has a byte here: the selected item is sellable at this base.
-    unsigned char m_NeedBind;          // Create sets it; BindControls clears it
+    bool m_NeedBind;                   // Create sets it; BindControls clears it
     unsigned m_ShownInfoArchID;
     unsigned m_ShownInfoIDs;
     // The original has an int here that ResetFields() zeroes; nothing reads it.
@@ -309,8 +318,9 @@ private:
     void CreateItemRow(int row, float const base[3], float priceX);
     void CreateJettisonControls(float const base[3]);
     struct ItemListState;
-    void ResyncWithPlayerLoadout(int dealerTradeMode);
-    int ItemSalePrice(ItemListState const& rows, EquipDesc const& item, CGoodInfo const* good, int filter);
+    void ResyncWithPlayerLoadout(NNTradeMode dealerTradeMode);
+    int ItemSalePrice(ItemListState const& rows, EquipDesc const& item, CGoodInfo const* good,
+                      NNItemFilter filter);
     void AddHardpointRows(ItemListState& rows);
     void AddLoadoutRows(ItemListState& rows);
     void AddMissingAmmoRows(ItemListState& rows);
@@ -330,7 +340,7 @@ private:
 };
 
 // The filter mode the player's own inventory last used (SetMode / BindControls).
-extern int g_NNInventoryLastMode;
+extern NNItemFilter g_NNInventoryLastMode;
 
 // CreateID("ge_s_repair_01"), the nanobot archetype, and CreateID("ge_s_battery_01"), the
 // shield battery. The readers are the dealer / trade code and the HUD status bars.
@@ -346,28 +356,20 @@ extern unsigned g_NNVoiceNoPlaceToMountID;         // "no_place_to_mount"
 extern unsigned g_NNVoiceCargoJettisonedID;        // "cargo_jettisoned"
 extern unsigned g_NNVoiceShipPurchaseCompleteID;   // "ship_purchase_complete"
 
-// The inventory filter (NNItemFilter) an equipment archetype belongs to.
-int NNItemFilterMode(unsigned archID);
+// The inventory filter an equipment archetype belongs to.
+NNItemFilter NNItemFilterMode(unsigned archID);
 
 // Whether list holds a gun / mine dropper / countermeasure dropper
 // whose projectile archetype is ammoArchID.
 bool NNListHasLauncherFor(EquipDescList const* list, unsigned ammoArchID);
 
-// CNNDealer::TradeMode, NNInventoryOpenDealer's first argument: what the dealer trades.
-enum NNTradeMode : int
-{
-    TRADE_MODE_NONE = 0,       // the dealer window closed (ProcessMessage WIN_MSG_HIDE)
-    TRADE_MODE_COMMODITY = 1,
-    TRADE_MODE_SHIP = 2,
-    TRADE_MODE_EQUIPMENT = 3,
-};
 
 // Open the dealer: nothing while an "NN_Dealer" window exists; else the "NN_Inventory" window
 // (made under the USER_INVENTORY panel button when missing or WIN3D_UNREGISTERED) and an
 // "NN_Dealer" beside it, then the inventory's SetProperty with INV_PROP_SET_TRADE_MODE
 // (tradeMode), INV_PROP_OPEN (resultArg, resultFn) and INV_PROP_SHOW_SHIP_PACKAGE
 // (shipPackage).
-void NNInventoryOpenDealer(int tradeMode, NNInventoryResultFn resultFn, void* resultArg,
+void NNInventoryOpenDealer(NNTradeMode tradeMode, NNInventoryResultFn resultFn, void* resultArg,
                            unsigned shipPackage);
 
 // Open the ship dealer on the index-th ship package the current base's market sells (market

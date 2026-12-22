@@ -21,8 +21,9 @@ class CScrollControl;
 class CShipViewControl;
 
 // CNNTrade::m_Mode / SetMode's argument: which panel the middle of the window shows.
-enum NNTradePanel
+enum NNTradePanel : int
 {
+    TRADE_PANEL_NONE = 0,             // before Create
     TRADE_PANEL_LISTS_ONLY = 1,       // everything but the two lists hidden
     TRADE_PANEL_OFFERS = 2,          // the arrow, the title, the offer list and "accept trade"
     TRADE_PANEL_QUANTITY = 3,        // the quantity panel replaces the offer list
@@ -63,10 +64,10 @@ public:
     // Clamp to the quantity bar's range, format with thousands commas
     // into the quantity text, store in m_Quantity.
     void SetQuantity(int newQuantity);
-    // An NNTradePanel; TRADE_PANEL_QUANTITY_RECHECK is the quantity panel re-entered after the
-    // other side changed its offer (the "insufficient cargo space" line when the chosen quantity
-    // no longer fits).
-    void SetMode(int newMode);
+    // TRADE_PANEL_QUANTITY_RECHECK is the quantity panel re-entered after the other side
+    // changed its offer (the "insufficient cargo space" line when the chosen quantity no longer
+    // fits).
+    void SetMode(NNTradePanel newMode);
     // The other player offered item.
     void AddTargetItem(EquipDesc const* item);
     // The other player took item back.
@@ -74,14 +75,14 @@ public:
     // The other player's ship.
     void SetTarget(unsigned objectID);
     // The other player's trade status, green for accepted and red otherwise.
-    void SetTargetAccepted(unsigned char accepted);
+    void SetTargetAccepted(bool accepted);
     // The same for the local player's text (m_PlayerAcceptedText).
-    void SetPlayerAccepted(unsigned char accepted);
+    void SetPlayerAccepted(bool accepted);
     // CTradeEquipList::SetMoney on the other player's list, without its return value.
     void SetTargetMoney(int money);
     // Open or close list's info card (m_PlayerList or m_TargetList); list's select mode follows
     // show.
-    void ShowInfoCard(CTradeEquipList* list, unsigned char show);
+    void ShowInfoCard(CTradeEquipList* list, bool show);
 
 private:
     CTradeEquipList* m_TargetList;      // "hp_target_inventory_list" (5 rows, card, no hl)
@@ -96,7 +97,7 @@ private:
     CWinControl* m_QuantityAccept;        // "QuantAccept"
     CWinControl* m_QuantityReject;        // "QuantReject"
     CNNTextControl* m_QuantityText;       // "QuantText"
-    unsigned char m_QuantityTyped;      // a key press or release reached the quantity panel
+    bool m_QuantityTyped;               // a key press or release reached the quantity panel
     int m_Quantity;
     CWinControl* m_PlayerCardFrame;       // "PICFrame"
     CWinControl* m_PlayerCardClose;       // "PICClose"
@@ -108,7 +109,7 @@ private:
     CShipViewControl* m_TargetCardModel;  // "TICModel"
     CWinControl* m_TargetCardTitle;       // "TICTitle"
     CRichTextWin* m_TargetCardInfo;       // "TICInfo"
-    int m_Mode;
+    NNTradePanel m_Mode;
     // The original has a dword here that nothing writes or reads.
     CWinControl* m_PlayerName;            // "PlayerName"
     CWinControl* m_TargetName;            // "TargetName"
@@ -146,8 +147,8 @@ private:
     EquipDesc* m_SelectedItem;           // its item (a node of that row's list)
     unsigned m_TargetObjectID;           // -1 until SetTarget
     // The original has an unsigned here: the other ship's GetOwnerPlayer().
-    unsigned char m_HUDTargetWasExpanded; // the HUD target panel was expanded when the window opened
-    unsigned char m_HUDStatusWasExpanded; // the HUD status panel was expanded when the window opened
+    bool m_HUDTargetWasExpanded;        // the HUD target panel was expanded when the window opened
+    bool m_HUDStatusWasExpanded;        // the HUD status panel was expanded when the window opened
     CShip* m_PlayerShip;                 // set by Create; SetMode looks it up again
     CShip* m_TargetShip;                 // set by SetTarget; SetMode looks it up again
 

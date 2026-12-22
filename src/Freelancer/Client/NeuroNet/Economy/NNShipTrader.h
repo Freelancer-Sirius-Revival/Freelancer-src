@@ -87,11 +87,11 @@ private:
     CWinControl* m_CurrentShipButton;   // "ShipTraderCurrentShip" (null without a ship)
     CWinControl* m_CurrentShipFrame;    // "ShipTraderCurrentShipFrame"
     CWinControl* m_CurrentShipMesh;     // "ShipTraderCurrentShipMesh"
-    unsigned char m_DragStart;          // the next drag starts a rotation
+    bool m_DragStart;                   // the next drag starts a rotation
     int m_CurrentShipClass;             // Archetype::CShipArchetype::ShipClass, 0..3
     int m_RowShipClasses[MAX_SHIP_ROWS];
     float m_BaseFeeling;                // CNNDealer::GetBaseFactionFeeling
-    int m_RowStatus[MAX_SHIP_ROWS];               // a ShipTraderRowStatus
+    ShipTraderRowStatus m_RowStatus[MAX_SHIP_ROWS];
     int m_RowRequiredLevels[MAX_SHIP_ROWS];       // the market's minimum level, as int
     int m_RowIndices[MAX_SHIP_ROWS];              // index before the latest sort
     int m_RankLevel;                    // the rank level RefreshRows used

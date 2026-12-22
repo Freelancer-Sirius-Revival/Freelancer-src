@@ -10,6 +10,7 @@
 
 class CShipViewControl;
 class CWinControl;
+enum NNItemFilter : int;
 
 // Pairs the CShipViewControl that shows the ship with the ship archetype and the loadout being
 // shown (the player's, copied in by LoadShip), and the five ship-view labels BindControls looks
@@ -20,12 +21,12 @@ struct InventoryShipModel
     // Frees the list; DPConnect and the view are left alone.
     ~InventoryShipModel();
 
-    // Empty the loadout, DPConnect = 0, and clear the view's selection.
+    // Empty the loadout, DPConnect = false, and clear the view's selection.
     void Clear();
     // Show the ship ShipArchID with source's loadout: reset the view,
     // store DPConnect, load the hull and source into the view, rebuild the loadout sorted, stamp
     // each good's owner, refresh the name label and the damage bar.
-    void LoadShip(EquipDescList const* source, unsigned char newDPConnect);
+    void LoadShip(EquipDescList const* source, bool newDPConnect);
     // The ship's hold size and the space the loadout occupies.
     void GetCargoCapacityAndUsed(float* outCapacity, float* outUsed) const;
     // Take count (0: all) of the loadout item desc points at; false
@@ -43,7 +44,7 @@ struct InventoryShipModel
     // Point the view at item (null clears it). An internal item is shown by its hardpoint class
     // when mode is NN_FILTER_WEAPONS or NN_FILTER_EQUIPMENT, otherwise by good; a mounted one by
     // its archetype and the instance on its hardpoint. flag goes to the view's select calls.
-    bool ShowItem(EquipDesc const* item, bool flag, int mode);
+    bool ShowItem(EquipDesc const* item, bool flag, NNItemFilter mode);
     // Replace the loadout with source's items in display order.
     void SortFrom(EquipDescList const* source);
     // Hand the loadout to the view again.
@@ -55,7 +56,7 @@ struct InventoryShipModel
     CWinControl* InfoText;
     unsigned ShipArchID;
     EquipDescList Loadout;
-    unsigned char DPConnect;   // LoadShip's flag for the view's LoadShip
+    bool DPConnect;            // LoadShip's flag for the view's LoadShip
 
 private:
     InventoryShipModel(InventoryShipModel const&) = delete;

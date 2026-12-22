@@ -155,7 +155,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 
     m_Hovered = NO_ROW;
     m_Selected = NO_ROW;
-    m_DragStart = 1;
+    m_DragStart = true;
     SetMesh(SHIP_TRADER_MESH, 0);
     HalfExtents = {0.66f, 0.64f, 0.0f};
     m_HitOffset = {0.64f, -0.27f, 0.0f};
@@ -579,7 +579,7 @@ void CNNShipTrader::RefreshRows()
         {
             if (m_RowStatus[row] <= m_RowStatus[row + 1])
                 continue;
-            int const statusTemp = m_RowStatus[row];
+            ShipTraderRowStatus const statusTemp = m_RowStatus[row];
             m_RowStatus[row] = m_RowStatus[row + 1];
             m_RowStatus[row + 1] = statusTemp;
             int const levelTemp = m_RowRequiredLevels[row];
@@ -676,12 +676,12 @@ void CNNShipTrader::Draw()
 
     if ((GetClientMouseButtons() & 3) != 0)
     {
-        m_ShipView->DragRotate(m_DragStart != 0);
-        m_DragStart = 0;
+        m_ShipView->DragRotate(m_DragStart);
+        m_DragStart = false;
     }
     else
     {
-        m_DragStart = 1;
+        m_DragStart = true;
     }
 }
 
@@ -926,7 +926,7 @@ void CNNShipTrader::SelectRow(int row)
     }
 
     // Why the row cannot be bought, or the buy controls.
-    int const status = m_RowStatus[m_Selected];
+    ShipTraderRowStatus const status = m_RowStatus[m_Selected];
     if (status == SHIP_ROW_RANK_TOO_LOW)
     {
         // IDS_ERR_LEVEL_TOO_LOW_TO_BUY with the required rank level.

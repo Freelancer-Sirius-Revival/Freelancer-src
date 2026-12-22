@@ -152,11 +152,11 @@ public:
     bool CanBuyGood(unsigned goodID);
 
     // The market list order of every trade mode but TRADE_MODE_EQUIPMENT: each entry's
-    // CanBuyGood byte (CanBuyFlags) refreshed, then goods this player can buy first, each group
+    // CanBuyGood result (CanBuy) refreshed, then goods this player can buy first, each group
     // by the equipment's name (_wcsicmp); the list is relinked in that order.
     void SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods);
 
-    // The equipment dealer's (TRADE_MODE_EQUIPMENT) order: CanBuyGood byte (CanBuyFlags) first,
+    // The equipment dealer's (TRADE_MODE_EQUIPMENT) order: CanBuyGood result (CanBuy) first,
     // then the archetype class, then the "special" flag (auto turret / guided ammo /
     // HP_TYPE_TORPEDO or HP_TYPE_TORPEDO_SPECIAL2 munition), then the package price; relinked in
     // that order.
@@ -164,7 +164,7 @@ public:
 
     // How many of goodID the player can buy now; *outReason gets the BuyLimitReason when it is
     // 0, otherwise BUY_REASON_NONE.
-    int GetMaxBuyCount(unsigned goodID, int* outReason);
+    int GetMaxBuyCount(unsigned goodID, BuyLimitReason* outReason);
 
     // Give the partner inventory the ship this dealer shows and reset the
     // continue / buy labels (the "back to your own ship" step of the ship dealer).
@@ -198,15 +198,14 @@ public:
     // good's row, whose place the next good takes.
     void NoteBought(bool soldOut) { m_SoldOutCardRefreshes = soldOut ? SOLD_OUT_CARD_REFRESHES : 0; }
 
-    bool IsPreviewingShip() const { return m_PreviewingShip != 0; }
+    bool IsPreviewingShip() const { return m_PreviewingShip; }
     CUIScroll* GetQuantitySlider() const { return m_QuantitySlider; }
     CWinControl* GetQuantityEdit() const { return m_QuantityEdit; }
 
     // The original's members that nothing uses are left out; notes mark where they sat.
     CNNInventory* Inventory;         // the inventory this dealer sits next to
-    // NNTradeMode. Initially TRADE_MODE_COMMODITY. ProcessMessage WIN_MSG_HIDE resets it to
-    // TRADE_MODE_NONE.
-    int TradeMode;
+    // Initially TRADE_MODE_COMMODITY. ProcessMessage WIN_MSG_HIDE resets it to TRADE_MODE_NONE.
+    NNTradeMode TradeMode;
 private:
     int m_ShipPackageGoodID;
     // The original has an int here that the constructor and the inventory's trade mode
@@ -216,7 +215,7 @@ private:
 public:
     int Quantity;
 private:
-    unsigned char m_PreviewingShip;          // 0 at construction; RestorePlayerShipView clears it
+    bool m_PreviewingShip;                   // false at construction; RestorePlayerShipView clears it
     float m_BaseFeeling;               // GetBaseFactionFeeling() at construction
     // The controls CreateControls creates. Each control is named after its member
     // ("WelcomeText").
@@ -244,7 +243,7 @@ private:
     CWinControl* m_ShipBuyProblem;      // ship dealer with a ship
     CWinControl* m_BackToShipDealer;    // ship dealer with a ship
     CWinControl* m_ShipDealerShipPrice; // ship dealer with a ship
-    unsigned char m_TransferPanelHidden;
+    bool m_TransferPanelHidden;
     int m_ShipHullPrice;
     int m_PlayerShipTradeInValue;                    // the partner ship's value (RestorePlayerShipView)
     // Outermost refreshes of the market list left that keep the info card as it is
@@ -256,8 +255,8 @@ private:
     void CreateItemRow(int row, float priceX);
     void ShowWelcomeText(wchar_t const* title);
     void CreateTransferPanel(float priceColumn, Vector const& zeroVector);
-    int CapToPartnerShip(int maxCount, int* outReason);
-    void ShowBuyRefusal(int reason, float rankRequired, float feelingRequired);
+    int CapToPartnerShip(int maxCount, BuyLimitReason* outReason);
+    void ShowBuyRefusal(BuyLimitReason reason, float rankRequired, float feelingRequired);
     void UpdateShipDealerPrice();
     void RefreshPartnerMountHardpoint();
 

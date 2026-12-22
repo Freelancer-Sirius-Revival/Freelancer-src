@@ -116,14 +116,14 @@ void CNNScanner::Update()
     {
         EquipDesc const& desc = *it;
         bool const isSelected = FillItemRow(&rowCount, desc.ArchID, GetItemFilterMode(&desc),
-                                             desc.Count, 0, 0, 0, 0, 0, 1, 0, 0);
+                                             desc.Count, 0, 0, false, false, false, true, 0, false);
         if (selected == nullptr && isSelected)
             selected = &desc;
     }
 
     // The info card: the scanned ship, else the selected item's archetype, or 0.
     unsigned infoArchID = 0;
-    if (m_ShowShipInfoCard != 0)
+    if (m_ShowShipInfoCard)
         infoArchID = m_Ship.ShipArchID;
     else if (selected != nullptr)
         infoArchID = selected->ArchID;
@@ -158,7 +158,7 @@ void CNNScanner::Update()
         m_ItemDamage[row]->HideAndDeactivate();
 
     if (m_SelectedIndex == NO_ROW)
-        m_ShowShipInfoCard = 1;
+        m_ShowShipInfoCard = true;
 }
 
 // Retail: 0x004b7180

@@ -26,14 +26,14 @@ enum RepairItemKind
 // One entry of the repair list; PopulateList builds it on the stack.
 struct RepairItem
 {
-    int Kind;                   // a RepairItemKind
+    RepairItemKind Kind;
     unsigned short ID;          // CollisionGroupDesc::ID / EquipDesc::ID (0 for the hull)
     int NameIDs;
     int Cost;                   // credits
     int HealthPercent;          // (int)(health * 100)
     char const* IconMesh;       // equipment only
     char const* IconMaterial;   // equipment only
-    unsigned char Selected;
+    bool Selected;
 };
 
 int const REPAIR_ROWS = 9;

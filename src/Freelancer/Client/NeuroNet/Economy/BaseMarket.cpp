@@ -79,7 +79,7 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
         ClientMarketGood entry;
         entry.Stock = 0;
         entry.PriceScale = 0.0f;
-        entry.CanBuyFlags = 0;
+        entry.CanBuy = false;
         unsigned const key = good->ID;
 
         std::map<unsigned, MarketGoodInfo> const* const source =

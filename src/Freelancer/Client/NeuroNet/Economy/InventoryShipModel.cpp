@@ -35,7 +35,7 @@ InventoryShipModel::InventoryShipModel()
     : ShipView(nullptr)
     , ShipArchID(0)
     , Loadout()
-    , DPConnect(0)
+    , DPConnect(false)
 {
     InfoText = nullptr;
 
@@ -53,7 +53,7 @@ InventoryShipModel::~InventoryShipModel()
 void InventoryShipModel::Clear()
 {
     Loadout.Clear();
-    DPConnect = 0;
+    DPConnect = false;
     if (ShipView != nullptr)
     {
         ShipView->SelectGood(0, false);
@@ -62,7 +62,7 @@ void InventoryShipModel::Clear()
 }
 
 // Retail: 0x004c62b0
-void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char newDPConnect)
+void InventoryShipModel::LoadShip(EquipDescList const* source, bool newDPConnect)
 {
     if (ShipView != nullptr)
         ShipView->Reset();
@@ -77,7 +77,7 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
     DPConnect = newDPConnect;
     if (ShipView != nullptr)
     {
-        ShipView->LoadShip(&shipArch->Nickname, true, newDPConnect != 0);
+        ShipView->LoadShip(&shipArch->Nickname, true, newDPConnect);
         ShipView->LoadEquipment(source);
     }
 
@@ -326,7 +326,7 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint
 }
 
 // Retail: 0x004c6a50
-bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
+bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, NNItemFilter mode)
 {
     if (ShipView == nullptr)
         return false;
@@ -368,8 +368,8 @@ namespace
         EquipDesc const* Desc;
         CGoodInfo const* Good;
         Archetype::CEquipmentArchetype* Arch;
-        unsigned char Usable;
-        unsigned char HasName;
+        bool Usable;
+        bool HasName;
         wchar_t Name[0x40];
     };
 } // namespace
@@ -391,9 +391,9 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         record.Desc = &item;
         record.Good = good;
         record.Arch = Archetype::GetEquipment(item.ArchID);
-        record.Usable = 1;
-        record.HasName = 0;
-        int const filter = NNItemFilterMode(item.ArchID);
+        record.Usable = true;
+        record.HasName = false;
+        NNItemFilter const filter = NNItemFilterMode(item.ArchID);
 
         // Weapons and equipment need a compatible hardpoint, ammo a launcher in source.
         if (good != nullptr && ShipView != nullptr)
@@ -401,18 +401,18 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
             if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
             {
                 if (ShipView->FindHardpointForGood(good->ID, true) == nullptr)
-                    record.Usable = 0;
+                    record.Usable = false;
             }
             else if (filter == NN_FILTER_AMMO)
             {
-                record.Usable = NNListHasLauncherFor(source, item.ArchID) ? 1 : 0;
+                record.Usable = NNListHasLauncherFor(source, item.ArchID);
             }
         }
 
         // Commodities sort by their name.
         if (ShipView != nullptr && filter == NN_FILTER_COMMODITY && record.Arch != nullptr && !item.Mission)
         {
-            record.HasName = 1;
+            record.HasName = true;
             GetIDsStringWWithRawFallback((unsigned)record.Arch->IDsName, record.Name,
                                          (int)_countof(record.Name));
         }
@@ -430,24 +430,24 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
             InventorySortRecord& a = records[(size_t)index];
             InventorySortRecord& b = records[(size_t)index + 1];
             bool swap = false;
-            if (a.HasName != 0)
+            if (a.HasName)
             {
-                if (b.HasName == 0)
+                if (!b.HasName)
                     swap = true;
                 else if (_wcsicmp(a.Name, b.Name) > 0)
                     swap = true;
             }
-            else if (b.HasName == 0)
+            else if (!b.HasName)
             {
                 // Unusable ones last, then mission ones, then by class, then by archetype id
                 // (unsigned).
-                if (a.Usable == 0 && b.Usable != 0)
+                if (!a.Usable && b.Usable)
                     swap = true;
                 else if (a.Usable == b.Usable)
                 {
-                    unsigned char const missionA = a.Desc->Mission ? 1 : 0;
-                    unsigned char const missionB = b.Desc->Mission ? 1 : 0;
-                    if (missionA == 0 && missionB != 0)
+                    bool const missionA = a.Desc->Mission;
+                    bool const missionB = b.Desc->Mission;
+                    if (!missionA && missionB)
                         swap = true;
                     else if (missionA == missionB)
                     {

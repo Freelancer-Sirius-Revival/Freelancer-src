@@ -64,12 +64,12 @@ public:
     // Show and enable the frame and icon, show the other widgets, hide the card.
     void Show();
     // BUTTON_LIGHT_WHILE_PRESSED and BUTTON_PULSE_WHEN_HOVERED of both frames' button option
-    // bits = on.
-    void SetHighlight(unsigned char on);
+    // bits set or cleared.
+    void SetHighlight(bool on);
     // Show newItem in this row. CREDITS_ARCH_ID is the credits entry.
     void SetItem(EquipDesc* newItem);
 
-    bool IsInUse() const { return InUse != 0; }
+    bool IsInUse() const { return InUse; }
 
     CTradeEquipList* Owner;
     CNNButtonControl* IconFrame;   // "IconFrame" -- TRADE_item_view
@@ -80,7 +80,7 @@ public:
     CWinControl* ItemCount;        // "ItemCount" -- TextControl
     CCargoBarControl* HealthBar;   // "CargoBar" -- CargoBarControl, factory-built, no Init
     EquipDesc* Item;
-    unsigned char InUse;         // SetItem sets it, Refresh clears it; not set by the constructor
+    bool InUse;                  // SetItem sets it, Refresh clears it; not set by the constructor
 
 private:
     CTradeEquipListLine(CTradeEquipListLine const&) = delete;
@@ -100,8 +100,8 @@ public:
     // as the back plate, the up (prev) and down (next) arrows and the thumb's two ends.
     CTradeEquipList(CWinControl* newParent, char const* rowsHP, char const* scrollBackHP,
                     char const* scrollUpHP, char const* scrollDownHP, char const* thumbTopHP,
-                    char const* thumbBottomHP, int newVisibleRows, unsigned char newInfoCard,
-                    unsigned char newHighlight);
+                    char const* thumbBottomHP, int newVisibleRows, bool newInfoCard,
+                    bool newHighlight);
     virtual ~CTradeEquipList();
 
     // The credits entry (the item with CREDITS_ARCH_ID) takes count; with
@@ -114,7 +114,7 @@ public:
     // Every row from TopIndex on; unused rows blanked.
     void Refresh();
 
-    bool HasInfoCard() const { return InfoCard != 0; }
+    bool HasInfoCard() const { return InfoCard; }
 
     // The original has a dword here that nothing writes or reads.
     CWinControl* ScrollBar;       // "ScrollBar" -- scroll control in the parent window tree
@@ -126,9 +126,9 @@ public:
     // The original has a dword here that nothing writes or reads.
     EquipDesc CreditsTemplate;    // the credits entry SetMoney adds (count = credits)
     EquipDesc* SelectedItem;      // CNNTrade's selection (it clears the item's selection byte)
-    unsigned char InfoCard;      // rows get an InfoCard button
-    unsigned char SelectMode;    // CNNTrade sets it; Refresh shows only frame/icon/bar
-    unsigned char Highlight;     // SetHighlight value for every row outside select mode
+    bool InfoCard;               // rows get an InfoCard button
+    bool SelectMode;             // CNNTrade sets it; Refresh shows only frame/icon/bar
+    bool Highlight;              // SetHighlight value for every row outside select mode
     double CargoVolume;           // CNNTrade (GetCargoSpaceOccupied)
 
 private:

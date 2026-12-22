@@ -54,9 +54,7 @@ CWinfactory<CNNCommodityByBase> g_NNCommodityByBaseFactory("NN_CommodityByBase")
 // Constants local to this file.
 namespace
 {
-    // No sort column: m_SortColumn before the first sort, and a click on no column title.
-    constexpr int NO_COMMODITY_COLUMN = 0;
-    // The column titles indexed by column; index NO_COMMODITY_COLUMN stays empty.
+    // The column titles indexed by column; index COMMODITY_COLUMN_NONE stays empty.
     constexpr int COLUMN_TITLE_COUNT = COMMODITY_COLUMN_BUY_SELL + 1;
 } // namespace
 
@@ -260,7 +258,7 @@ void BuildCommodityByBaseRows(unsigned archID)
 }
 
 // Retail: 0x00470040
-void SortCommodityByBaseRows(int column)
+void SortCommodityByBaseRows(CommodityByBaseColumn column)
 {
     // A bubble sort until a pass swaps nothing.
     int const count = (int)g_CommodityByBaseRows.size();
@@ -413,7 +411,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*newParent*/, void* data)
 {
     m_ArchID = (unsigned)reinterpret_cast<uintptr_t>(data);
     m_FirstRow = 0;
-    m_SortColumn = NO_COMMODITY_COLUMN;
+    m_SortColumn = COMMODITY_COLUMN_NONE;
 
     SetMesh(COMMODITY_BY_BASE_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
@@ -632,7 +630,7 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t p
     }
 
     // A column title click returns 0.
-    int column = NO_COMMODITY_COLUMN;
+    CommodityByBaseColumn column = COMMODITY_COLUMN_NONE;
     if (control == reinterpret_cast<uintptr_t>(m_PriceTitle))
         column = COMMODITY_COLUMN_PRICE;
     else if (control == reinterpret_cast<uintptr_t>(m_BaseTitle))
@@ -641,7 +639,7 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t p
         column = COMMODITY_COLUMN_SYSTEM;
     else if (control == reinterpret_cast<uintptr_t>(m_BuySellTitle))
         column = COMMODITY_COLUMN_BUY_SELL;
-    if (column != NO_COMMODITY_COLUMN)
+    if (column != COMMODITY_COLUMN_NONE)
     {
         if (m_SortColumn != column)
         {
