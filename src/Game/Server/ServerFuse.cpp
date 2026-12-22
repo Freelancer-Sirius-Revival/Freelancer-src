@@ -740,11 +740,7 @@ bool CImpulseAction::Read(INIReader& reader)
         }
         else if (reader.IsValue("pos_offset"))
         {
-            // All three read before any is stored.
-            float const x = (float)reader.GetValueFloat(0);
-            float const y = (float)reader.GetValueFloat(1);
-            float const z = (float)reader.GetValueFloat(2);
-            m_PosOffset = {x, y, z};
+            m_PosOffset = reader.GetVector();
         }
     }
     return true;

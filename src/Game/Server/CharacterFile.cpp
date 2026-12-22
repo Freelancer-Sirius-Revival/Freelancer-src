@@ -624,14 +624,11 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
             }
             else if (reader.IsValue("pos"))
             {
-                record.Position = {(float)reader.GetValueFloat(0), (float)reader.GetValueFloat(1),
-                                   (float)reader.GetValueFloat(2)};
+                record.Position = reader.GetVector();
             }
             else if (reader.IsValue("rotate"))
             {
-                Vector angles;
-                angles = {(float)reader.GetValueFloat(0), (float)reader.GetValueFloat(1),
-                          (float)reader.GetValueFloat(2)};
+                Vector const angles = reader.GetVector();
                 Matrix const rotation = EulerMatrix(angles);
                 record.Orientation = rotation;
             }
