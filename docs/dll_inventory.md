@@ -60,7 +60,7 @@ The solution builds every module with a source folder into `bin\`. The programs 
 
 The page on [resource DLLs](re/resources.md) describes these files and how to add a text or a translation.
 
-## Not rebuilt
+## Not rebuilt by the decomp
 
 | DLL | Purpose | In the decomp |
 |-----|------|-------------|
