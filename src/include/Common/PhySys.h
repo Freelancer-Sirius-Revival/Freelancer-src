@@ -145,7 +145,7 @@ namespace PhySys
         unsigned char PhysicalUnmoveable = 0;
         unsigned char EnableCollisions = 1; // only for BuildIVPReal
         char Name[8] = {};           // the collision group
-        unsigned char HasInertia = 0;
+        unsigned char InertiaSet = 0;
         Vector Inertia{0.0f, 0.0f, 0.0f};
     };
 
@@ -156,7 +156,7 @@ namespace PhySys
         Vector AngularDamping = g_DefaultAngularDamping;
         char Name[8] = {};           // the collision group
         float Mass = 1.0f;
-        unsigned char HasInertia = 0;
+        unsigned char InertiaSet = 0;
         Vector Inertia{0.0f, 0.0f, 0.0f};
     };
 

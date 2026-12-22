@@ -102,13 +102,13 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     Vector const labelOffset = *dialogOffset + Vector{desc.LabelX, middleY, desc.z};
     Label->SetAttachOffset(&labelOffset);
 
-    Label->SetNormSize(desc.HasData ? 0.280000001f : 0.379999995f, FILTER_ROW_HEIGHT);
+    Label->SetNormSize(desc.Editable ? 0.280000001f : 0.379999995f, FILTER_ROW_HEIGHT);
 
     Label->GetToolTipHoverInfo()->IDsAlt = desc.ToolTipIDs;
     Label->SetToolTipEnabled(true);
     Label->SetAlignMode(RICH_ALIGN_MIDDLE);
 
-    if (!desc.HasData)
+    if (!desc.Editable)
     {
         Edit = nullptr;
     }

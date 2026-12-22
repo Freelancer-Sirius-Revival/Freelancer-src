@@ -1508,7 +1508,7 @@ bool CRmRuntimeMachine::SpawnSolar(RmSolarSpawn* solar)
         op.ContentCallbackObject = nullptr;
         if (solar->Pilot)
         {
-            op.SetPersonality = 1;
+            op.ValueSet = 1;
             op.Value = solar->PilotPersonality;
         }
         pub::AI::SubmitState(record.ObjectID, &op);
@@ -1749,7 +1749,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
         pub::AI::Personality tuned = *npc->GetPersonality();
         RmTuneShipJob(&tuned.JobParams);
         pub::AI::CSetPersonalityParams op;
-        op.SetPersonality = 1;
+        op.ValueSet = 1;
         op.Value = tuned;
         op.StateGraphID = pub::AI::GetStateGraphID(npc->SpaceObjID);
         pub::AI::SubmitState(npc->SpaceObjID, &op);

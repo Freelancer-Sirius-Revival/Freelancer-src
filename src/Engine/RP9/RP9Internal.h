@@ -43,7 +43,7 @@ typedef std::map<int, Rp9Property> Rp9PropertyMap;
 struct Rp9PipelineStateSlot
 {
     unsigned long Value;
-    unsigned long HasDefault;
+    unsigned long FromProfile;
     unsigned long Overridden;
 };
 
@@ -449,7 +449,7 @@ public:
     Genresult NeedBuffers(const char* message, const char* file, int line);
     Genresult NeedDeviceLifetime(const char* message, const char* file, int line);
     // False for an id without a slot.
-    bool PipelineStateWords(int id, unsigned long** outValue, unsigned long** outHasDefault,
+    bool PipelineStateWords(int id, unsigned long** outValue, unsigned long** outFromProfile,
                             unsigned long** outOverridden);
     Rp9IB* ResolveIBHandle(void* handle);
     // Direct3D 8 functions that Direct3D 9 does not have in this form.

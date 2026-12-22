@@ -44,7 +44,7 @@ struct HostEntry
     unsigned long long Serial;  // registration order; first column of its row
     std::string Address;        // IPv4 address of the registering connection
     std::vector<HostProperty> Properties;   // of item 0, the session
-    bool HasIdentity;
+    bool Identified;
     ServerIdentity Identity;
     bool Listed;                // false while another address holds the identity
 };

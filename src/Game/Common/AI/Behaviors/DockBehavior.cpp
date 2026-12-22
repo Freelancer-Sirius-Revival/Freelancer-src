@@ -1361,9 +1361,9 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     m_TargetType = GetObjectTypeOrZero(
         WatchedObject(m_TargetWatcher));
     m_LaneNextRing = objDB->FindVerifiedObject(&m_DockOp.NextRingID);
-    m_HasAssignedPort = m_DockOp.HasDockPortIndex;
+    m_HasAssignedPort = m_DockOp.DockPortSet;
     m_DockPointRadius = NO_DOCK_POINT_RADIUS;
-    if (m_DockOp.HasDockPortIndex != 0)
+    if (m_DockOp.DockPortSet != 0)
     {
         m_DockPortIndex = m_DockOp.DockPortIndex;
         RefreshApproachState();

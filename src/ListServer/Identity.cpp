@@ -130,7 +130,7 @@ void IdentityTable::Pass(RecordIterator record)
 void IdentityTable::Attach(HostEntry& entry, unsigned long connectionNumber)
 {
     entry.Listed = true;
-    if (m_Settings.IdentityHoldSeconds == 0 || !entry.HasIdentity)
+    if (m_Settings.IdentityHoldSeconds == 0 || !entry.Identified)
         return;
     RecordIterator record = m_Records.find(entry.Identity);
     if (record != m_Records.end() && record->second.Held && HoldRanOut(record->second, GetTickCount()))
@@ -164,7 +164,7 @@ void IdentityTable::Detach(const HostEntry& entry)
 {
     if (!entry.Listed)
         --m_Withheld;
-    if (m_Settings.IdentityHoldSeconds == 0 || !entry.HasIdentity)
+    if (m_Settings.IdentityHoldSeconds == 0 || !entry.Identified)
         return;
     const RecordIterator record = m_Records.find(entry.Identity);
     if (record == m_Records.end() || record->second.Entries.erase(entry.Serial) == 0)

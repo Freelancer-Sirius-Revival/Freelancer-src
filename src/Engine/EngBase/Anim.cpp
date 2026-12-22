@@ -124,7 +124,7 @@ void AnimNameEntry::ReadRootHeight(IFileSystem* fileSystem, int findHandle, cons
     unsigned long bytesRead = 0;
     fileSystem->Read((unsigned long)handle, &RootHeight, sizeof(RootHeight), &bytesRead, 0);
     fileSystem->CloseFile((unsigned long)handle);
-    HasRootHeight = true;
+    RootHeightValid = true;
 }
 
 // Adds a track. Only a Joint map or Object map directory gives it a channel. The channel becomes

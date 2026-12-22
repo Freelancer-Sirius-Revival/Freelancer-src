@@ -115,7 +115,7 @@ CContentPlayerShip::CContentPlayerShip(ContentPlayerShipParams const* params)
     SpaceObjID = params->ShipID;
 
     pub::AI::CSetPersonalityParams op;
-    op.SetPersonality = 0;
+    op.ValueSet = 0;
     op.StateGraphID = pub::StateGraph::GetStateGraph("PLAYER", pub::StateGraph::LEADER);
     op.ContentCallbackObject = nullptr;
     op.DirectiveCallbackObject = nullptr;

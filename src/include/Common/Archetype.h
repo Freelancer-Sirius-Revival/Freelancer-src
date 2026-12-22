@@ -327,7 +327,7 @@ namespace Archetype
         float RotationInertiaX;
         float RotationInertiaY;
         float RotationInertiaZ;
-        bool HasRotationInertia;
+        bool RotationInertiaSet;
         bool PhantomPhysics;
         int LoadCount;                      // the number of Load and AddRef calls
         long EngineIndex;                   // -1 while it is not loaded
@@ -427,7 +427,7 @@ namespace Archetype
         float ParentImpulse;
         float ChildImpulse;
         float Mass;
-        bool HasRotationInertia;
+        bool RotationInertiaSet;
         float RotationInertiaX;
         float RotationInertiaY;
         float RotationInertiaZ;

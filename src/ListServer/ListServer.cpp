@@ -427,10 +427,10 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
         const std::string* const gameOpts = FindProperty(result, "GameOpts");
         ServerIdentity identity;
         const bool hasIdentity = gameOpts != nullptr && ServerIdentityOf(*gameOpts, &identity);
-        if (hasIdentity != entry.HasIdentity || (hasIdentity && !(identity == entry.Identity)))
+        if (hasIdentity != entry.Identified || (hasIdentity && !(identity == entry.Identity)))
         {
             m_Identities.Detach(entry);
-            entry.HasIdentity = hasIdentity;
+            entry.Identified = hasIdentity;
             entry.Identity = identity;
             m_Identities.Attach(entry, connection.Number);
         }
@@ -461,7 +461,7 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
             entry.Serial = m_NextSerial++;
             entry.Address = connection.Address;
             entry.Properties = result;
-            entry.HasIdentity = gameOpts != nullptr && ServerIdentityOf(*gameOpts, &entry.Identity);
+            entry.Identified = gameOpts != nullptr && ServerIdentityOf(*gameOpts, &entry.Identity);
             connection.Entry = entry.Serial;
             ++addressEntries;
             ++m_Registered;

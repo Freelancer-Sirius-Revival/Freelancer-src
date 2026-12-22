@@ -133,8 +133,8 @@ struct COMMON_API ShipPlaceInfo
 
     char const* Nickname;        // the name of the setpoint that "name" gives
     Csys Frame;                  // the position of that setpoint
-    bool IsPlayerShip;
-    bool IsForSale;
+    bool ForPlayerShip;
+    bool ForSaleShip;
     char const* LandingScript;   // "landing_script" of a [PlayerShipPlacement]
     char const* LaunchingScript; // "launching_script" of a [PlayerShipPlacement]
 };
@@ -170,7 +170,7 @@ struct COMMON_API RoomButtonInfo
     char const* Name;
     char const* RoomSwitch;         // "room_switch="
     char const* VirtualRoom;        // "virtual_room="
-    char const* SetVirtualRoom;     // "set_virtual_room="
+    char const* TargetVirtualRoom;     // "set_virtual_room="
     int Behavior;                   // "behavior=", HotspotBehavior, -1 for an unknown text
     unsigned int StateRead;         // "state_read=" bitmask
     char const* StateTransition[4]; // "state_transition=", up to 4 entries

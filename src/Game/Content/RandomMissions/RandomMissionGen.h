@@ -240,7 +240,7 @@ struct RmShipBlock
 {
     bool Required;                             // must spawn before the mission can succeed
     // The first ship is the target and gets the target's name.
-    bool HasTargetShip;
+    bool FirstShipIsTarget;
     // Every ship is a target.
     bool KillAllShips;
     bool ClearPriorTargets;                    // the targets before it need not be killed any more

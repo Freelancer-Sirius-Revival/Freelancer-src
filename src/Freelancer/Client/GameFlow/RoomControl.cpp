@@ -1284,7 +1284,7 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
     for (index = 0; index < Count; ++index)
     {
         RoomShipPad const& pad = Pads[index];
-        if (pad.Ship == nullptr && pad.ForSale == nullptr && pad.Place->IsPlayerShip)
+        if (pad.Ship == nullptr && pad.ForSale == nullptr && pad.Place->ForPlayerShip)
         {
             found = index;
             break;
@@ -1309,7 +1309,7 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
         for (index = 0; index < Count; ++index)
         {
             RoomShipPad const& pad = Pads[index];
-            if (pad.Ship == nullptr && pad.ForSale == nullptr && pad.Place->IsForSale)
+            if (pad.Ship == nullptr && pad.ForSale == nullptr && pad.Place->ForSaleShip)
             {
                 freePad = index;
                 break;

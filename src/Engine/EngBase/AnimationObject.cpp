@@ -379,7 +379,7 @@ bool DACOM_API CAnimationObject::GetNamedRootHeight(void* scriptHandle, const ch
     AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
     if (entry == nullptr)
         return false;
-    if (!entry->HasRootHeight)
+    if (!entry->RootHeightValid)
         return false;
     *out = entry->RootHeight;
     return true;
@@ -457,7 +457,7 @@ bool DACOM_API CAnimationObject::GetPlaybackRootHeight(unsigned long playbackID,
         return false;
     if (playback->Name == nullptr)
         return false;
-    if (!playback->Name->HasRootHeight)
+    if (!playback->Name->RootHeightValid)
         return false;
     *out = playback->Name->RootHeight;
     return true;

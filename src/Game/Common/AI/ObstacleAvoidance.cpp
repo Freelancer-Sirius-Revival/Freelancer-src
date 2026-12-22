@@ -142,7 +142,7 @@ ObstacleAvoidance::ObstacleAvoidance()
 void ObstacleAvoidance::ResetContact()
 {
     Active = 0;
-    HasContact = 0;
+    ContactFound = 0;
     ContactObjectID = 0;
     ContactTimeEstimate = 0.0f;
     ContactTimer = 0.0f;
@@ -298,7 +298,7 @@ namespace
                               Vector const& target, bool haveTarget)
     {
         bool blocked = false;
-        avoidance.HasContact = 0;
+        avoidance.ContactFound = 0;
         for (int hitIndex = 0; hitIndex < hitCount; ++hitIndex)
         {
             PhySys::RayHit const& hit = hits[hitIndex];
@@ -334,7 +334,7 @@ namespace
                     return PROBE_TARGET_FIRST;
             }
 
-            avoidance.HasContact = 1;
+            avoidance.ContactFound = 1;
             avoidance.ContactObjectID = hitSimple->GetID();
             if (hitDistance < frame.LookAhead)
             {

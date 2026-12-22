@@ -49,7 +49,7 @@ struct ObstacleAvoidance
     unsigned ContactObjectID;
     Vector AvoidDirection;
     Vector AvoidPoint;
-    unsigned char HasContact;
+    unsigned char ContactFound;
     float ContactTimer;
     float ContactTimeEstimate;  // seconds until the contact, 0 at a speed of up to 1
 

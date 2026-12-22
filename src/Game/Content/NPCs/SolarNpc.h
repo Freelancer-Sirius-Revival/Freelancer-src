@@ -17,7 +17,7 @@ struct CSolarNpcDesc : public CCommReferrable, public ContentSpaceObjParams
 {
     int StateGraph = -1;                     // behavior
     pub::AI::Personality PilotPersonality;        // pilot
-    bool HasPersonality = false;            // pilot is known
+    bool PilotKnown = false;            // pilot is known
     unsigned int ReputationGroup = NO_AFFILIATION; // reputation
 };
 

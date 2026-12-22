@@ -349,7 +349,7 @@ namespace
         EquipDesc const* Desc;
         Archetype::CEquipmentArchetype* Arch;
         bool Usable;
-        bool HasName;
+        bool Named;
         wchar_t Name[0x40];
     };
 
@@ -357,9 +357,9 @@ namespace
     // usable, mission item, class and archetype id.
     bool IsListedAfter(InventorySortRecord const& a, InventorySortRecord const& b)
     {
-        if (a.HasName != b.HasName)
-            return a.HasName;
-        if (a.HasName)
+        if (a.Named != b.Named)
+            return a.Named;
+        if (a.Named)
             return _wcsicmp(a.Name, b.Name) > 0;
         if (a.Usable != b.Usable)
             return b.Usable;
@@ -390,7 +390,7 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         record.Desc = &item;
         record.Arch = Archetype::GetEquipment(item.ArchID);
         record.Usable = true;
-        record.HasName = false;
+        record.Named = false;
         NNItemFilter const filter = NNItemFilterMode(item.ArchID);
 
         if (good != nullptr && ShipView != nullptr)
@@ -408,7 +408,7 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
 
         if (ShipView != nullptr && filter == NN_FILTER_COMMODITY && record.Arch != nullptr && !item.Mission)
         {
-            record.HasName = true;
+            record.Named = true;
             GetIDsStringWWithRawFallback((unsigned)record.Arch->IDsName, record.Name,
                                          (int)_countof(record.Name));
         }

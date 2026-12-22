@@ -200,7 +200,7 @@ public:
     // The ring that follows a trade lane ring, 0 for none.
     Uint     NextRingID;
     // Without it the ship chooses a dock itself.
-    uint8_t  HasDockPortIndex;
+    uint8_t  DockPortSet;
     int32_t  DockPortIndex;        // NO_DOCK_PORT
     int32_t  TetherObjectID;
     float    TetherNearRange;      // 200
@@ -333,7 +333,7 @@ struct COMMON_API CSetPersonalityParams : public CBaseOp  // retail: SetPersonal
     int32_t            StateGraphID;             // not NO_STATE_GRAPH_ID
     CContentCallback*   ContentCallbackObject;    // KEEP_CALLBACK
     CDirectiveCallback* DirectiveCallbackObject;  // KEEP_CALLBACK
-    uint8_t            SetPersonality;          // whether Value counts
+    uint8_t            ValueSet;          // whether Value counts
     Personality Value;
 
     CSetPersonalityParams();

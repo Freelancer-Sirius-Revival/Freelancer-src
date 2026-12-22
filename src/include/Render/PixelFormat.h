@@ -42,7 +42,7 @@ struct PixelFormatDesc
     PixelFormatChannel Green;
     PixelFormatChannel Blue;
     PixelFormatChannel Alpha;
-    unsigned long HasAlpha;
+    unsigned long AlphaPresent;
 };
 
 // Indexed by TextureFormatIndex.
@@ -108,7 +108,7 @@ inline bool PixelFormatFind(unsigned long* outID, unsigned long bpp, unsigned lo
     {
         if (desc->Bpp != bpp)
             continue;
-        const unsigned long hasAlpha = (unsigned char)desc->HasAlpha;
+        const unsigned long hasAlpha = (unsigned char)desc->AlphaPresent;
         if ((alphaBits != 0 ? 1u : 0u) != hasAlpha)
             continue;
         if (desc->Red.Bits != redBits)

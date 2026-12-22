@@ -193,7 +193,7 @@ CContentNpcShip::CContentNpcShip(ContentNpcShipParams const* params)
     pub::SpaceObj::Create(SpaceObjID, info);
 
     pub::AI::CSetPersonalityParams personalize;
-    personalize.SetPersonality = 1;
+    personalize.ValueSet = 1;
     personalize.Value = params->PilotPersonality;
 
     // These values are overwritten below by the personality of params.

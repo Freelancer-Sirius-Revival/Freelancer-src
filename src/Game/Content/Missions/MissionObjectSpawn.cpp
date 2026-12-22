@@ -360,7 +360,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     op.ContentCallbackObject = nullptr;
     if (solar->Pilot)
     {
-        op.SetPersonality = 1;
+        op.ValueSet = 1;
         op.Value = solar->PilotPersonality;
     }
     pub::AI::SubmitState(solar->SpaceObjID, &op);

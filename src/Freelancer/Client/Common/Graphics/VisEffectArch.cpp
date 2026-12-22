@@ -232,7 +232,7 @@ namespace
                 }
                 else if (reader->IsValue("has_alpha"))
                 {
-                    entry->HasAlpha = reader->GetValueBool(0);
+                    entry->Translucent = reader->GetValueBool(0);
                 }
                 else if (reader->IsValue("alchemy"))
                 {

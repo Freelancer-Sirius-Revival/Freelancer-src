@@ -881,8 +881,8 @@ void RoomData::ReadCharacterPlacementBlock(INIReader* reader)
 void RoomData::ReadPlayerShipPlacementBlock(INIReader* reader)
 {
     ShipPlaceInfo* const place = AppendRoomRecord(ShipPlacements);
-    place->IsPlayerShip = true;
-    place->IsForSale = false;
+    place->ForPlayerShip = true;
+    place->ForSaleShip = false;
 
     while (reader->ReadValue())
     {
@@ -914,8 +914,8 @@ void RoomData::ReadPlayerShipPlacementBlock(INIReader* reader)
 void RoomData::ReadForSaleShipPlacementBlock(INIReader* reader)
 {
     ShipPlaceInfo* const place = AppendRoomRecord(ShipPlacements);
-    place->IsPlayerShip = false;
-    place->IsForSale = true;
+    place->ForPlayerShip = false;
+    place->ForSaleShip = true;
 
     while (reader->ReadValue())
     {
@@ -972,7 +972,7 @@ void RoomData::ReadHotspotBlock(INIReader* reader)
         else if (reader->IsValue("virtual_room"))
             button.VirtualRoom = MallocCopy(reader->GetValueString());
         else if (reader->IsValue("set_virtual_room"))
-            button.SetVirtualRoom = MallocCopy(reader->GetValueString());
+            button.TargetVirtualRoom = MallocCopy(reader->GetValueString());
         // Through 64 bits, so that a value with the highest bit is kept.
         else if (reader->IsValue("state_read"))
             button.StateRead |= (unsigned int)(__int64)reader->ValueNum(0);

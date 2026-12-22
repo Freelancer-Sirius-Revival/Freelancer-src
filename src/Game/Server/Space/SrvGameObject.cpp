@@ -111,7 +111,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
     if (outParms != nullptr)
     {
         outParms->Mass = raw->GetMass();
-        outParms->HasInertia = 1;
+        outParms->InertiaSet = 1;
         Vector inertia;
         if (raw->BodyPtr != nullptr)
             inertia = PhySys::GetMomentOfInertia(raw);

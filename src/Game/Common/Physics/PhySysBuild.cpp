@@ -163,7 +163,7 @@ namespace
             bodyTemplate.OptionalComOverride = &comOverride;
         }
 
-        if (parms.HasInertia != 0)
+        if (parms.InertiaSet != 0)
             PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
 
         std::map<unsigned, CPhysicalSystem>::iterator systemIt = g_PhysicalSystems.find(parms.SystemID);
@@ -349,7 +349,7 @@ namespace
                 bodyTemplate.set_short_name(parms.Name);
 
             bodyTemplate.MassInput = parms.Mass;
-            if (parms.HasInertia != 0)
+            if (parms.InertiaSet != 0)
                 PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
 
             bodyTemplate.SpeedDampInput = parms.LinearDamping;
@@ -629,7 +629,7 @@ namespace
         IVP_RealObjectConstructionTemplate bodyTemplate;
         bodyTemplate.set_short_name(parms.Name);
         PhySys_FillTemplateDamping(bodyTemplate, parms);
-        if (parms.HasInertia != 0)
+        if (parms.InertiaSet != 0)
             PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
 
         // The system must exist, see PhySys_FindSystem.
@@ -774,7 +774,7 @@ namespace
         bodyTemplate.RotSpeedDampInputY = parms.AngularDamping.y;
         bodyTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;
         bodyTemplate.set_short_name(parms.Name);
-        if (parms.HasInertia != 0)
+        if (parms.InertiaSet != 0)
             PhySys_FillTemplateInertia(bodyTemplate, parms.Inertia);
 
         // The system must exist, see PhySys_FindSystem.

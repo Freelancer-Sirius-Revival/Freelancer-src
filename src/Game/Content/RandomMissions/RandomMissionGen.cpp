@@ -1896,7 +1896,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
         firstTargetFlags = RM_RECORD_FLAG_TARGET;
         otherTargetFlags = RM_RECORD_FLAG_TARGET;
     }
-    if (block->HasTargetShip)
+    if (block->FirstShipIsTarget)
     {
         firstTargetFlags = RM_RECORD_FLAG_TARGET;
         otherTargetFlags = 0;
@@ -1965,7 +1965,7 @@ bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* compo
             (double)MIN_LOOT_HIT_POINTS_SCALE);
     }
 
-    RmShipKind const firstShipKind = block->HasTargetShip ? RM_SHIP_KIND_BIG : RM_SHIP_KIND_DEFENSIVE;
+    RmShipKind const firstShipKind = block->FirstShipIsTarget ? RM_SHIP_KIND_BIG : RM_SHIP_KIND_DEFENSIVE;
     return BuildRmShips(group, groupID, block->Size, firstTargetFlags, otherTargetFlags,
                         firstShipKind, RM_SHIP_KIND_DEFENSIVE, hasLoot ? &loot : nullptr,
                         targetName, !friendly);
@@ -2373,7 +2373,7 @@ namespace
                           RmSpawnTriggerMode spawnTriggerMode, int spawnTriggerParam)
     {
         block->Required = required;
-        block->HasTargetShip = hasTargetShip;
+        block->FirstShipIsTarget = hasTargetShip;
         block->KillAllShips = killAllShips;
         block->ClearPriorTargets = clearPriorTargets;
         block->DropsCriticalLoot = dropsCriticalLoot;

@@ -381,8 +381,8 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     CWin3D::SetName("Targetable_Objects");
     ClassName = "Targetable_Objects";
 
-    m_WaypointRecord.IsWaypoint = true;
-    m_BestPathRecord.IsBestPath = true;
+    m_WaypointRecord.AtWaypoint = true;
+    m_BestPathRecord.OnBestPath = true;
     m_Scanner = nullptr;
     m_ScanEntries = nullptr;
     m_RayObject = nullptr;
@@ -830,9 +830,9 @@ void CHUDTargetableObjects::RebuildContacts()
             continue;
 
         record.World = object->GetPosition();
-        record.IsBestPath =
+        record.OnBestPath =
             m_BestPathRecord.Valid && object->GetID() == m_BestPathRecord.ObjectID;
-        record.IsWaypoint =
+        record.AtWaypoint =
             m_WaypointRecord.Valid && object->GetID() == m_WaypointRecord.ObjectID;
         record.ObjectID = object->GetID();
 
@@ -1389,7 +1389,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
             continue;
         if (contact->GetID() == targetID)
             continue;
-        if (record.IsBestPath)
+        if (record.OnBestPath)
             continue;
 
         // Cyan while the player has no ship.
@@ -1434,7 +1434,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
             color.a = (unsigned char)(color.a * std::clamp(fade, 0.0f, 1.0f));
         }
 
-        if ((typeFlags & (OBJ_SHIP_MASK | OBJ_LOOT)) != 0 || record.IsBestPath || record.WatchListed)
+        if ((typeFlags & (OBJ_SHIP_MASK | OBJ_LOOT)) != 0 || record.OnBestPath || record.WatchListed)
             DrawContactBracket(&record, color, hostile, record.WatchListed);
 
         if (!record.OnScreen || !TakesLeadMark(contact, player, typeFlags, hostile))
@@ -1706,10 +1706,10 @@ void CHUDTargetableObjects::DrawUnscannedTarget(IObjRW* shipTarget)
         targetRecord.ScreenRadius = projectedRadius;
     }
     targetRecord.Distance = distance;
-    targetRecord.IsBestPath =
+    targetRecord.OnBestPath =
         m_BestPathRecord.Valid &&
         SameWorldPosition(shipTarget->GetPosition(), m_BestPathRecord.World);
-    targetRecord.IsWaypoint =
+    targetRecord.AtWaypoint =
         m_WaypointRecord.Valid &&
         SameWorldPosition(shipTarget->GetPosition(), m_WaypointRecord.World);
     if (onScreen)
@@ -1835,7 +1835,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     }
     IObjRW* const player = GetPlayerObjRW();
     bool const watched = HUDCommIsWatchedObjectID(object->GetID());
-    bool const hat = record->WatchListed || record->IsBestPath;
+    bool const hat = record->WatchListed || record->OnBestPath;
 
     float scale = 1.0f - (1.0f - record->ScreenRadius / PROJECT_RADIUS_MAX) * RETICLE_SHRINK;
     Vector corner = {RETICLE_CORNER_X, RETICLE_CORNER_Y, 0.0f};
@@ -1867,7 +1867,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     // An object that speaks in the comm window is amber.
     bool const waypoint = (typeBits & OBJ_WAYPOINT) != 0;
     ColorRGBA8 color;
-    if (waypoint || record->IsBestPath)
+    if (waypoint || record->OnBestPath)
     {
         color = g_NNPaletteViolet;
     }
@@ -1937,7 +1937,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         DrawRangeLabel(0.0f, (int)record->Distance, &rangePoint);
         Vector const captionPoint = WithY(p, p.y + reticleHeight * 0.8f * scale);
         DrawReticleLabel(m_ReticleRangeText,
-                         record->IsWaypoint ? &m_WaypointLabel : &m_BestPathLabel, captionPoint);
+                         record->AtWaypoint ? &m_WaypointLabel : &m_BestPathLabel, captionPoint);
         return;
     }
 
@@ -2137,7 +2137,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
         captionY += 0.03f;
     DrawReticleLabel(m_ReticleRangeText, captionText, WithY(p, captionY));
 
-    if (record->IsBestPath)
+    if (record->OnBestPath)
     {
         float const heightFraction = waypointObject ? 1.0f : 0.2f + 0.5f;
         DrawReticleLabel(m_ReticleRangeText, &m_BestPathLabel,

@@ -46,8 +46,8 @@ struct HUDContactRecord
     bool OnScreen;             // False when it lies outside of the screen.
     bool PlayerShip;
     bool Valid;                // False in the record of an object that is gone.
-    bool IsBestPath;           // It lies at the first waypoint of the route.
-    bool IsWaypoint;           // It lies at the waypoint of the player.
+    bool OnBestPath;           // It lies at the first waypoint of the route.
+    bool AtWaypoint;           // It lies at the waypoint of the player.
 };
 
 // Where to shoot to hit a moving object.

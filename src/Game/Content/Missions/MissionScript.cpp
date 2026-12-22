@@ -1753,7 +1753,7 @@ void CMissionScript::SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mo
         }
     }
     pub::AI::CSetPersonalityParams params;
-    params.SetPersonality = 1;
+    params.ValueSet = 1;
     params.Value = localPersonality;
     params.StateGraphID = pub::AI::GetStateGraphID(shipID);
     params.ContentCallbackObject = static_cast<pub::AI::CContentCallback*>(npc);

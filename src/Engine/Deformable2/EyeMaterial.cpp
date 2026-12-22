@@ -627,7 +627,7 @@ Genresult CEyeMaterialImpl::UpdateTranslucency()
         return result;
     const bool oneBitAlpha = PixelFormatGetDesc(format)->Alpha.Bits == 1;
     if ((format < TEXTURE_FORMAT_DXT1 || format > TEXTURE_FORMAT_DXT5) &&
-        (unsigned char)(PixelFormatGetDesc(format)->HasAlpha) == 0)
+        (unsigned char)(PixelFormatGetDesc(format)->AlphaPresent) == 0)
     {
         m_Translucent = false;
         return 0;

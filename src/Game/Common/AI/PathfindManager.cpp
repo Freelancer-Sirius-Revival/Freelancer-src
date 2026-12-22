@@ -235,7 +235,7 @@ void PathfindManager::Update(float dt)
         m_AvoidanceTickTimer = (float)std::fmod((double)avoidClockStored,
                                                 (double)m_AvoidanceTickPeriod);
         m_Avoidance.Update(m_AvoidanceTickPeriod);
-        if (m_Avoidance.Active != 0 || m_Avoidance.HasContact != 0)
+        if (m_Avoidance.Active != 0 || m_Avoidance.ContactFound != 0)
         {
             m_AvoidanceTickPeriod = AVOIDANCE_TICK_PERIOD_ACTIVE;
         }

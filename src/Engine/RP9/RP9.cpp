@@ -783,12 +783,12 @@ namespace
 void CDirectX9::ForcePipelineState(int id, unsigned long value)
 {
     Rp9PipelineStateSlot& slot = m_PipelineStates[id];
-    if (slot.HasDefault != 0)
+    if (slot.FromProfile != 0)
     {
         slot.Overridden = 1;
         slot.Value = value;
     }
-    slot.HasDefault = 0;
+    slot.FromProfile = 0;
 }
 
 void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
@@ -940,7 +940,7 @@ void CDirectX9::ApplyDeviceCaps(const Rp9Caps8* caps)
     if (stages >= Rp9DeviceStateCaches::STAGE_COUNT)
         stages = Rp9DeviceStateCaches::STAGE_COUNT - 1;
     Rp9PipelineStateSlot& stageSlot = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MULTITEXTURE];
-    if (stageSlot.HasDefault != 0)
+    if (stageSlot.FromProfile != 0)
     {
         stageSlot.Overridden = 1;
         stageSlot.Value = stages;
@@ -1377,12 +1377,12 @@ unsigned int CDirectX9::PrimCountFromVerts(unsigned long prim, unsigned int coun
 // The id 0xE gives the first three words of m_Ability.
 // RP9-GAP: other ids have no slot. In RP8 they reached unrelated memory.
 bool CDirectX9::PipelineStateWords(int id, unsigned long** outValue,
-                                   unsigned long** outHasDefault, unsigned long** outOverridden)
+                                   unsigned long** outFromProfile, unsigned long** outOverridden)
 {
     if (id >= 0 && id < (int)RP9_PIPELINE_STATE_COUNT)
     {
         *outValue = &m_PipelineStates[id].Value;
-        *outHasDefault = &m_PipelineStates[id].HasDefault;
+        *outFromProfile = &m_PipelineStates[id].FromProfile;
         *outOverridden = &m_PipelineStates[id].Overridden;
         return true;
     }
@@ -1390,7 +1390,7 @@ bool CDirectX9::PipelineStateWords(int id, unsigned long** outValue,
         return false;
 
     *outValue = &m_Ability[0];
-    *outHasDefault = &m_Ability[1];
+    *outFromProfile = &m_Ability[1];
     *outOverridden = &m_Ability[2];
     return true;
 }
@@ -1679,7 +1679,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
             continue;
         property.Value = ReadProfileUnsigned(sectionName, property.Name, property.DefaultValue);
         Rp9PipelineStateSlot& slot = m_PipelineStates[property.ID];
-        slot.HasDefault = 1;
+        slot.FromProfile = 1;
         slot.Overridden = 1;
         slot.Value = property.Value;
     }

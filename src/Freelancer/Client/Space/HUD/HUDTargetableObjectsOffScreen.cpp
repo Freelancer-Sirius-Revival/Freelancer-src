@@ -180,7 +180,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     bool const playerShip = record->PlayerShip;
     bool const planet = (typeFlags & OBJ_PLANET) != 0;
     bool const watched = HUDCommIsWatchedObjectID(object->GetID());
-    bool const hat = record->WatchListed || record->IsBestPath;
+    bool const hat = record->WatchListed || record->OnBestPath;
     bool waypoint = (typeFlags & OBJ_WAYPOINT) != 0;
 
     float attitude = 0.0f;
@@ -193,8 +193,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         if (!hat && !playerShip && !(attitude <= REP_HOSTILE_THRESHOLD))
             return;
         // These never have an arrow.
-        if (planet || dockingRing || jumpGate || record->IsBestPath ||
-            record->IsWaypoint)
+        if (planet || dockingRing || jumpGate || record->OnBestPath ||
+            record->AtWaypoint)
         {
             return;
         }

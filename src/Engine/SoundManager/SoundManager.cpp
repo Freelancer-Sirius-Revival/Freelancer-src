@@ -1660,9 +1660,9 @@ bool CSoundManager::MixerApplyInstance(SoundInstance* instance)
     float clientAtten = 0.0f;
     playKey->GetAttenuation(&clientAtten);
 
-    const bool was3d = instance->Is3DCache;
+    const bool was3d = instance->Positional;
     const bool is3d = playKey->Is3d();
-    instance->Is3DCache = is3d;
+    instance->Positional = is3d;
 
     // 3D: set when the sound just became 3D; 2D: set when it just stopped being 3D. Any
     // SetPan / SetVolume below sets it too.
@@ -1897,7 +1897,7 @@ SoundInstance* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
         if (instance->Buffer3d != nullptr)
         {
             instance->StatusFlags |= INSTANCE_3D_BUFFER;
-            instance->Is3DCache = true;
+            instance->Positional = true;
         }
         else
             instance->StatusFlags &= ~INSTANCE_3D_BUFFER;

@@ -1492,7 +1492,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
         if ((request->TargetType & (OBJ_DOCKING_RING | OBJ_STATION)) == 0)
             return;
         formation->SetLeaderDockTargetID(request->TargetID,
-                        request->HasPort);
+                        request->PortSet);
         return;
     }
 

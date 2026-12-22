@@ -33,8 +33,8 @@ struct AnimNameEntry
 {
     // The channel archetype with the longest duration, with a reference.
     struct CChannelArchetypeObject* LongestChannel = nullptr;
-    bool HasRootHeight = false;
-    // In the "Root height" file; valid when HasRootHeight is set.
+    bool RootHeightValid = false;
+    // In the "Root height" file; valid when RootHeightValid is set.
     float RootHeight = 0.0f;
     char* Name = nullptr;                    // allocated with _strdup
     std::vector<AnimTrack> Tracks;          // in file order

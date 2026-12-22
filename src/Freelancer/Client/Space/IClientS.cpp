@@ -1590,7 +1590,7 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*clientID*/, const
         pub::AI::CDirectiveDockOp op;
         op.DockObjectID = info.DockObjectID;
         op.NextRingID = info.DockSecondaryObjectID;
-        op.HasDockPortIndex = info.DockApproachCleared;
+        op.DockPortSet = info.DockApproachCleared;
         op.DockPortIndex = info.DockPortIndex;
         op.TetherObjectID = (int32_t)info.ProxTargetID;
         op.TetherNearRange = info.ProxNearDist;

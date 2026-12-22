@@ -1011,7 +1011,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
                 if (entry != g_DockingShips.end())
                 {
                     op.DockObjectID = entry->DockTargetID;
-                    op.HasDockPortIndex = 1;
+                    op.DockPortSet = 1;
                     op.DockPortIndex = entry->DockIndex;
                 }
                 pub::AI::SubmitDirective(player->SpaceObjID, &op);
@@ -1022,7 +1022,7 @@ void __cdecl BreakFormationAtDock(unsigned int const* systemID, unsigned int con
             pub::AI::CDirectiveDockOp op;
             op.Priority = pub::AI::DIR_PRI_LOW;
             op.DockObjectID = entry->DockTargetID;
-            op.HasDockPortIndex = 1;
+            op.DockPortSet = 1;
             op.DockPortIndex = entry->DockIndex;
             pub::AI::SubmitDirective(player->SpaceObjID, &op);
         }

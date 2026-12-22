@@ -241,7 +241,7 @@ namespace
             if (format >= TEXTURE_FORMAT_DXT1 && format <= TEXTURE_FORMAT_DXT5)
                 hasAlpha = true;
             else
-                hasAlpha = (PixelFormatGetDesc(format)->HasAlpha & 0xff) != 0;
+                hasAlpha = (PixelFormatGetDesc(format)->AlphaPresent & 0xff) != 0;
         }
         return hasAlpha;
     }

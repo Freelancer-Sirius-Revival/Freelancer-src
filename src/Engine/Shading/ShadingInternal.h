@@ -66,8 +66,8 @@ inline unsigned long PixelFormatAlphaBits(int formatIndex)
 inline bool PixelFormatHasAlpha(int formatIndex)
 {
     if (formatIndex < 0 || formatIndex > TEXTURE_FORMAT_DXT5)
-        return PixelFormatGetDesc(0)->HasAlpha != 0;
-    return PixelFormatGetDesc(formatIndex)->HasAlpha != 0;
+        return PixelFormatGetDesc(0)->AlphaPresent != 0;
+    return PixelFormatGetDesc(formatIndex)->AlphaPresent != 0;
 }
 
 inline bool ReadNamedBytes(IFileSystem* fileSystem, const char* name, void* buffer, unsigned long size)
@@ -136,26 +136,26 @@ struct TextureEntry
     int RefCount;
     RpTextureHandle* GPUHandle;
     unsigned long CRC;
-    bool HasName;
+    bool Named;
     std::string FullName;
     char Name[128]; // a cut copy of FullName
     std::vector<StoredTextureFrame> Frames;
     std::vector<TextureEntry*> Children;
     float TileRate;
 
-    TextureEntry() : RefCount(0), GPUHandle(nullptr), CRC(0), HasName(false), TileRate(0.0f)
+    TextureEntry() : RefCount(0), GPUHandle(nullptr), CRC(0), Named(false), TileRate(0.0f)
     {
         Name[0] = '\0';
     }
 
     const char* GetName() const
     {
-        return HasName ? FullName.c_str() : nullptr;
+        return Named ? FullName.c_str() : nullptr;
     }
 
     void SetName(const char* newName)
     {
-        HasName = newName != nullptr;
+        Named = newName != nullptr;
         if (newName == nullptr)
         {
             FullName.clear();
@@ -181,7 +181,7 @@ struct MaterialGroup
 {
     unsigned long ID;
     std::string Name;
-    bool HasName = false;
+    bool Named = false;
     std::vector<unsigned long> Members;
 };
 

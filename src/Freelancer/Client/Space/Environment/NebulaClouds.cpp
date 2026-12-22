@@ -766,7 +766,7 @@ namespace
     {
         if (formatID >= TEXTURE_FORMAT_DXT1 && formatID <= TEXTURE_FORMAT_DXT5)
             return true;
-        return (PixelFormatGetDesc(formatID)->HasAlpha & 0xff) != 0;
+        return (PixelFormatGetDesc(formatID)->AlphaPresent & 0xff) != 0;
     }
 } // namespace
 

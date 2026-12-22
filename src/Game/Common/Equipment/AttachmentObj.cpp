@@ -295,9 +295,9 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         parms.AngularDamping = {0.0f, 0.0f, 0.0f};
         parms.SystemID = parentObj->PhysicsSystemID;
         _itoa((int)equip->GetOwner()->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
-        if (equip->EquipArch()->HasRotationInertia)
+        if (equip->EquipArch()->RotationInertiaSet)
         {
-            parms.HasInertia = 1;
+            parms.InertiaSet = 1;
             parms.Inertia.x = equip->EquipArch()->RotationInertiaX;
             parms.Inertia.y = equip->EquipArch()->RotationInertiaY;
             parms.Inertia.z = equip->EquipArch()->RotationInertiaZ;
@@ -424,9 +424,9 @@ CObject* CPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         Archetype::CEquipmentArchetype* arch = equip->GetArch();
         PhySys::DetachParms parms;
         parms.Mass = arch->Mass;
-        if (arch->HasRotationInertia)
+        if (arch->RotationInertiaSet)
         {
-            parms.HasInertia = 1;
+            parms.InertiaSet = 1;
             parms.Inertia.x = arch->RotationInertiaX;
             parms.Inertia.y = arch->RotationInertiaY;
             parms.Inertia.z = arch->RotationInertiaZ;

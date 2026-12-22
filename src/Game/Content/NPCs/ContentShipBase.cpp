@@ -330,7 +330,7 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
         int dockIndex = 0;
         if (GetShipDockingTarget(&ownID, &dock->Op.DockObjectID, &dockIndex, nullptr))
         {
-            dock->Op.HasDockPortIndex = 1;
+            dock->Op.DockPortSet = 1;
             dock->Op.DockPortIndex = dockIndex;
         }
     }

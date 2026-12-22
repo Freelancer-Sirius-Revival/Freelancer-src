@@ -167,7 +167,7 @@ struct SoundInstance
     float MinDistSq = 0.0f;
     Vector Position = {};
     Vector Direction = {};             // listener -> source
-    bool Is3DCache = false;
+    bool Positional = false;
     unsigned long LastStartTick = 0;
     long ForegroundVolume = 0; // before the window focus adjustment
 };

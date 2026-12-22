@@ -86,7 +86,7 @@ public:
     // Cruise is only possible while this is true.
     bool IsCruiseUnobstructed() const
     {
-        bool obstructed = (m_Avoidance.HasContact == 1);
+        bool obstructed = (m_Avoidance.ContactFound == 1);
         if (m_Reaction.State != REACTION_IDLE && m_Reaction.InReaction)
             obstructed = true;
         return !obstructed;

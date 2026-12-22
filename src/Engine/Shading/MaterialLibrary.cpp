@@ -400,7 +400,7 @@ Genresult DACOM_API CMaterialLibrary::SetGroupName(int groupID, const char* name
     MaterialGroup* group = FindGroup((unsigned long)groupID);
     if (group == nullptr)
         return GR_GENERIC;
-    group->HasName = name != nullptr;
+    group->Named = name != nullptr;
     if (name != nullptr)
         group->Name = name;
     else
@@ -416,7 +416,7 @@ Genresult DACOM_API CMaterialLibrary::GetGroupName(int groupID, char* buffer, un
     MaterialGroup* group = FindGroup((unsigned long)groupID);
     if (group == nullptr)
         return GR_GENERIC;
-    if (group->HasName)
+    if (group->Named)
     {
         std::strncpy(buffer, group->Name.c_str(), size);
         buffer[size - 1] = '\0';

@@ -159,7 +159,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 
     // The mouse is over the arrow of a waypoint.
     HUDContactRecord const* const hover = g_HUDHoverRecord;
-    if (hover == &m_WaypointRecord || (hover != nullptr && hover->IsWaypoint))
+    if (hover == &m_WaypointRecord || (hover != nullptr && hover->AtWaypoint))
     {
         m_PickID = 0;
         m_PickSubObjID = SUBOBJ_ID_NONE;
@@ -168,7 +168,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         CHUD_Waypoint::SelectPlayerWaypoint(0);
         return true;
     }
-    if (hover == &m_BestPathRecord || (hover != nullptr && hover->IsBestPath))
+    if (hover == &m_BestPathRecord || (hover != nullptr && hover->OnBestPath))
     {
         m_PickID = 0;
         m_PickSubObjID = SUBOBJ_ID_NONE;

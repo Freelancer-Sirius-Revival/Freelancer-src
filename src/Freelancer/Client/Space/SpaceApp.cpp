@@ -579,7 +579,7 @@ namespace
 
             PhySys::CreateParms parms;
             parms.Mass = object->GetMass();
-            parms.HasInertia = 1;
+            parms.InertiaSet = 1;
 
             Vector inertia;
             if (object->BodyPtr != nullptr)

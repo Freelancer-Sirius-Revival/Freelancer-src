@@ -351,8 +351,8 @@ bool CharPlaceInfo::IsNamed(char const* testName) const
 // Retail: 0x06273990
 ShipPlaceInfo::ShipPlaceInfo()
     : Nickname(nullptr)
-    , IsPlayerShip(false)
-    , IsForSale(false)
+    , ForPlayerShip(false)
+    , ForSaleShip(false)
     , LandingScript(nullptr)
     , LaunchingScript(nullptr)
 {
@@ -369,8 +369,8 @@ void ShipPlaceInfo::Clear()
 {
     Nickname = nullptr;
     Frame.SetIdentity();
-    IsPlayerShip = false;
-    IsForSale = false;
+    ForPlayerShip = false;
+    ForSaleShip = false;
     LandingScript = nullptr;
     LaunchingScript = nullptr;
 }
@@ -389,7 +389,7 @@ RoomButtonInfo::RoomButtonInfo()
     : Name(nullptr)
     , RoomSwitch(nullptr)
     , VirtualRoom(nullptr)
-    , SetVirtualRoom(nullptr)
+    , TargetVirtualRoom(nullptr)
     , Behavior(-1)
     , StateRead(0)
     , StateTransition{nullptr, nullptr, nullptr, nullptr}
@@ -407,7 +407,7 @@ void RoomButtonInfo::Clear()
     Name = nullptr;
     RoomSwitch = nullptr;
     VirtualRoom = nullptr;
-    SetVirtualRoom = nullptr;
+    TargetVirtualRoom = nullptr;
     Behavior = -1;
     StateRead = 0;
     StateTransition[0] = nullptr;
@@ -422,7 +422,7 @@ void RoomButtonInfo::Destroy()
     MallocStrfree(const_cast<char**>(&Name));
     MallocStrfree(const_cast<char**>(&RoomSwitch));
     MallocStrfree(const_cast<char**>(&VirtualRoom));
-    MallocStrfree(const_cast<char**>(&SetVirtualRoom));
+    MallocStrfree(const_cast<char**>(&TargetVirtualRoom));
     for (int transitionIndex = 0; transitionIndex < (int)_countof(StateTransition); ++transitionIndex)
         MallocStrfree(const_cast<char**>(&StateTransition[transitionIndex]));
     Clear();

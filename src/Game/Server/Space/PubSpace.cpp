@@ -1285,7 +1285,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
                 block.ShipID = shipID;
                 block.TargetID = targetID;
                 target->GetType(block.TargetType);
-                block.HasPort = (dockPort != pub::AI::NO_DOCK_PORT) ? 1 : 0;
+                block.PortSet = (dockPort != pub::AI::NO_DOCK_PORT) ? 1 : 0;
                 BehaviorManagerEvent event;
                 event.EventType = BehaviorManagerEvent::EVENT_DOCK_REQUEST;
                 event.Data = &block;

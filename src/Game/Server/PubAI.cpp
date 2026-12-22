@@ -87,7 +87,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
         {
             behavior->SetContentCallback(params->ContentCallbackObject);
         }
-        if (params->SetPersonality != 0)
+        if (params->ValueSet != 0)
         {
             behavior->SetPersonality(params->Value);
         }
@@ -223,7 +223,7 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
             CDirectiveDockOp* dock = static_cast<CDirectiveDockOp*>(op);
             info.DockObjectID = dock->DockObjectID;
             info.DockSecondaryObjectID = dock->NextRingID;
-            info.DockApproachCleared = dock->HasDockPortIndex;
+            info.DockApproachCleared = dock->DockPortSet;
             info.DockPortIndex = dock->DockPortIndex;
             info.ProxTargetID = (unsigned int)dock->TetherObjectID;
             info.ProxNearDist = dock->TetherNearRange;

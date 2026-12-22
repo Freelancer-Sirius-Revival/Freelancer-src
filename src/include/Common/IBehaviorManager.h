@@ -117,7 +117,7 @@ struct BehaviorDockRequestEvent
     unsigned int TargetID;
     unsigned int TargetType;  // the OBJ_ type
     unsigned int ShipID;
-    unsigned char HasPort;   // whether the request names a dock
+    unsigned char PortSet;   // whether the request names a dock
 };
 
 // A guided missile was fired at this ship.

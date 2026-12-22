@@ -278,7 +278,7 @@ namespace Archetype
         , ParentImpulse(0.0f)
         , ChildImpulse(0.0f)
         , Mass(1.0f)
-        , HasRotationInertia(false)
+        , RotationInertiaSet(false)
         , RotationInertiaX(0.0f)
         , RotationInertiaY(0.0f)
         , RotationInertiaZ(0.0f)
@@ -344,7 +344,7 @@ namespace Archetype
             {
                 if (ReadRotationInertia(reader, owner->Nickname.GetLogString(), group->RotationInertiaX,
                                         group->RotationInertiaY, group->RotationInertiaZ))
-                    group->HasRotationInertia = true;
+                    group->RotationInertiaSet = true;
             }
             else if (reader.IsValue("separation_explosion"))
             {

@@ -380,7 +380,7 @@ namespace Archetype
         , RotationInertiaX(0.0f)
         , RotationInertiaY(0.0f)
         , RotationInertiaZ(0.0f)
-        , HasRotationInertia(false)
+        , RotationInertiaSet(false)
         , PhantomPhysics(false)
         , LoadCount(0)
         , EngineIndex(INVALID_ARCHETYPE_INDEX)
@@ -465,7 +465,7 @@ namespace Archetype
         {
             if (ReadRotationInertia(reader, Nickname.GetLogString(), RotationInertiaX, RotationInertiaY,
                                     RotationInertiaZ))
-                HasRotationInertia = true;
+                RotationInertiaSet = true;
             return true;
         }
 
@@ -518,7 +518,7 @@ namespace Archetype
         RotationInertiaX = other.RotationInertiaX;
         RotationInertiaY = other.RotationInertiaY;
         RotationInertiaZ = other.RotationInertiaZ;
-        HasRotationInertia = other.HasRotationInertia;
+        RotationInertiaSet = other.RotationInertiaSet;
         PhantomPhysics = other.PhantomPhysics;
         LoadCount = other.LoadCount;
         EngineIndex = other.EngineIndex;

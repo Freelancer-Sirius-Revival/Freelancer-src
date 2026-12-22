@@ -190,12 +190,12 @@ void ArchGroup::Destroy()
             parms.LinearDamping = 0.0f;
             parms.AngularDamping = {0.0f, 0.0f, 0.0f};
             parms.Mass = m_Arch->Mass;
-            if (m_Arch->HasRotationInertia)
+            if (m_Arch->RotationInertiaSet)
             {
                 parms.Inertia.x = m_Arch->RotationInertiaX;
                 parms.Inertia.y = m_Arch->RotationInertiaY;
                 parms.Inertia.z = m_Arch->RotationInertiaZ;
-                parms.HasInertia = 1;
+                parms.InertiaSet = 1;
             }
             _itoa((int)m_Owner->GetID(), parms.Name, PhySys::COLLISION_GROUP_NAME_RADIX);
 

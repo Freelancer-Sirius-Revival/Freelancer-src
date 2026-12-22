@@ -189,9 +189,9 @@ void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     phy.EnableCollisions = 0;
-    if (GetArchetype()->HasRotationInertia)
+    if (GetArchetype()->RotationInertiaSet)
     {
-        phy.HasInertia = 1;
+        phy.InertiaSet = 1;
         phy.Inertia.x = GetArchetype()->RotationInertiaX;
         phy.Inertia.y = GetArchetype()->RotationInertiaY;
         phy.Inertia.z = GetArchetype()->RotationInertiaZ;

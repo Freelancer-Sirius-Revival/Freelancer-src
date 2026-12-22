@@ -873,7 +873,7 @@ void MissileTick() {
 // the nickname solar_spawn_nickname, solar_spawn_distance metres ahead of the ship along its
 // flight (along its nose when it is at rest) and solar_spawn_side metres along its x axis;
 // pub::AI::SubmitState with a
-// CSetPersonalityParams (state graph NOTHING as LEADER, SetPersonality with the default
+// CSetPersonalityParams (state graph NOTHING as LEADER, ValueSet with the default
 // Personality of Common.dll's constructor). Logged as `solar_spawn` with every result and the
 // object id. solar_spawn_seconds later `solar_test_done` has the server's beams of the solar,
 // the FIREWEAPON packets for it, the size of its CREATESOLAR packets and the player's hull and

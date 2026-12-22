@@ -29,7 +29,7 @@ struct VisEffectArch
     char AlchemyPath[MAX_PATH];      // alchemy
     unsigned long EffectCRC = 0;     // effect_crc
     std::vector<std::string> Textures; // textures, one per value
-    bool HasAlpha = false;          // has_alpha
+    bool Translucent = false;          // has_alpha
     int RefCount = 0;
     int ALEHandle = ALE_NO_HANDLE;
     // One per loaded texture file.

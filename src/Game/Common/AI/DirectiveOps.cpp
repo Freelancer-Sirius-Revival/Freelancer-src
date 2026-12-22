@@ -207,7 +207,8 @@ CDirectiveDockOp::CDirectiveDockOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_DOCK_OP)
     , DockObjectID(0)
     , NextRingID(0)
-    , HasDockPortIndex(0)    , DockPortIndex(NO_DOCK_PORT)
+    , DockPortSet(0)
+    , DockPortIndex(NO_DOCK_PORT)
     , TetherObjectID(0)
     , TetherNearRange(200.0f)
     , TetherFarRange(500.0f)
@@ -220,7 +221,7 @@ bool CDirectiveDockOp::Validate()
 {
     if (DockObjectID == 0)
         return false;
-    if (HasDockPortIndex != 0 && DockPortIndex == NO_DOCK_PORT)
+    if (DockPortSet != 0 && DockPortIndex == NO_DOCK_PORT)
         return false;
     if (TetherFarRange < TetherNearRange)
         return false;
@@ -358,7 +359,7 @@ CSetPersonalityParams::CSetPersonalityParams()
     , StateGraphID(NO_STATE_GRAPH_ID)
     , ContentCallbackObject((CContentCallback*)KEEP_CALLBACK)
     , DirectiveCallbackObject((CDirectiveCallback*)KEEP_CALLBACK)
-    , SetPersonality(0)
+    , ValueSet(0)
     , Value()
 {
 }

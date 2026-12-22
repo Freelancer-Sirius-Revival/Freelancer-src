@@ -916,10 +916,10 @@ void CNavBar::Rebuild()
 
         // A hotspot with room_switch becomes a room button, any other one a tab.
         NavBarButton* button = nullptr;
-        if (hotspot->SetVirtualRoom != nullptr && hotspot->RoomSwitch != nullptr)
+        if (hotspot->TargetVirtualRoom != nullptr && hotspot->RoomSwitch != nullptr)
         {
             unsigned const location = MakeLocationID(CurrentBaseID(), hotspot->RoomSwitch);
-            button = AddButton(location, false, true, hotspot->SetVirtualRoom, hotspot->Name);
+            button = AddButton(location, false, true, hotspot->TargetVirtualRoom, hotspot->Name);
         }
         else if (hotspot->RoomSwitch != nullptr)
         {
@@ -1331,7 +1331,7 @@ void CNavBar::OpenRepairAtEquipmentDealer(NavBarButton* repair)
     {
         if (!button.RoomSwitch)
             continue;
-        char const* const target = button.Hotspot->SetVirtualRoom;
+        char const* const target = button.Hotspot->TargetVirtualRoom;
         if (target == nullptr || strcmp(target, "Equipment") != 0)
             continue;
 
@@ -1371,9 +1371,9 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     if (button->RoomSwitch && type != 0 && hotspot != nullptr)
     {
         m_VirtualRoom.erase();
-        if (hotspot->SetVirtualRoom != nullptr)
+        if (hotspot->TargetVirtualRoom != nullptr)
         {
-            m_VirtualRoom.assign(hotspot->SetVirtualRoom);
+            m_VirtualRoom.assign(hotspot->TargetVirtualRoom);
             m_VirtualRoomPending = true;
             m_VirtualRoomLocation = GetClientLocationCurrentRoom();
         }

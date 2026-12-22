@@ -44,7 +44,7 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
     {
         unsigned int pilotID = CreateID(reader->GetValueString());
         if (GetPilotPersonality(&pilotID, &desc->PilotPersonality))
-            desc->HasPersonality = true;
+            desc->PilotKnown = true;
         return result;
     }
     if (reader->IsValue("behavior"))
@@ -68,7 +68,7 @@ CSolarNpcReputation::CSolarNpcReputation(char const* nickname, unsigned int cons
 CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
     : CContentSpaceObj(desc)
     , m_StateGraph(desc->StateGraph)
-    , m_HasPersonality(desc->HasPersonality)
+    , m_HasPersonality(desc->PilotKnown)
 {
     if (m_HasPersonality)
         m_Personality = desc->PilotPersonality;
@@ -124,7 +124,7 @@ void CSolarNpc::SubmitPersonalityState(bool submit)
     params.StateGraphID = m_StateGraph;
     params.ContentCallbackObject = static_cast<pub::AI::CContentCallback*>(this);
     params.DirectiveCallbackObject = nullptr;
-    params.SetPersonality = m_HasPersonality ? 1 : 0;
+    params.ValueSet = m_HasPersonality ? 1 : 0;
     if (m_HasPersonality)
         params.Value = m_Personality;
     pub::AI::SubmitState(SpaceObjID, &params);

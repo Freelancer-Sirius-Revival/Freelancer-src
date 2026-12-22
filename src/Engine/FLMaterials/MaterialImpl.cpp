@@ -916,7 +916,7 @@ void CMaterialImpl::RecomputeOpacityFlags()
     const PixelFormatDesc* actualDescriptor = PixelFormatGetDesc(actualFormat);
     m_OneBitAlpha = actualDescriptor->Alpha.Bits == 1;
     if ((actualFormat >= TEXTURE_FORMAT_DXT1 && actualFormat <= TEXTURE_FORMAT_DXT5) ||
-        (actualDescriptor->HasAlpha & 0xff) != 0)
+        (actualDescriptor->AlphaPresent & 0xff) != 0)
         m_AlphaBlend = !m_OneBitAlpha;
     else
         m_AlphaBlend = false;

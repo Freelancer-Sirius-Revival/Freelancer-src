@@ -20,7 +20,7 @@ struct ServerFilterRowDesc
     float x;
     float LabelX;
     float DataX;
-    bool HasData;   // with an edit box
+    bool Editable;   // with an edit box
     unsigned LabelIDs;
     int ToolTipIDs;
 };
