@@ -1,6 +1,4 @@
-// CHUDTargetableObjects' cursor picking: the camera-ray pick, the object under the cursor,
-// the ray target and the pickable / hostile contact nearest the cursor. The class is declared
-// in HUDTargetableObjects.h.
+// Which object is under the mouse.
 //
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp, class HUD_Targetable_Objects.
 
@@ -38,20 +36,18 @@
 // Constants local to this file.
 namespace
 {
-    // FindPickableNearCursor's best distance before the first ring, and the distance a ring
-    // must be under to be picked.
+    // Meters. A ring farther away cannot be picked.
     constexpr float NO_PICKABLE_DISTANCE = 1.0e20f;
     constexpr float PICKABLE_RING_RANGE = 11000.0f;
 
-    // A hostile fighter's bracket circle is widened by this squared screen fraction for the
-    // hostile pick.
+    // As a square of a fraction of the screen.
     constexpr float HOSTILE_PICK_SLACK_SQ = 0.003f;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // The length of CameraRayPick's ray ([Targeting] mouse_pick_distance).
+    // Meters.
     float s_PickRayLength = 1.0e7f;
 
     const DecompExtended::Key PICK_KEYS[] = {
@@ -71,7 +67,7 @@ bool CursorInBracket(Vector const& screen, float radius, int cursorX, int cursor
            cursorY >= (double)screen.y - radius && cursorY <= (double)screen.y + radius;
 }
 
-// Keep the first eligible hit's root object together with the struck part's instance.
+// The object of the hit is the whole ship or station, the instance is the part.
 // Retail: 0x0051ddd0
 CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* to,
                                CObject const* ignore, bool skipCloaked)
@@ -88,9 +84,6 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
     PhySys::RayHit hits[MAX_RAY_HITS];
     int const hitCount = PhySys::FindRayCollisions(systemID, *from, *to, hits, MAX_RAY_HITS);
 
-    // The first hit that is not ignore (itself or through its root), not a shield part, and --
-    // with skipCloaked -- not on a ship whose cloak percentage is at least 1.0 (NaN keeps the
-    // hit).
     for (int index = 0; index < hitCount; ++index)
     {
         PhySys::RayHit const& hit = hits[index];
@@ -108,12 +101,11 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
             continue;
         }
 
-        // INVALID_INSTANCE_INDEX (an unmapped part) falls back to the object's own instance.
+        // A part without an instance counts as the whole object.
         long instance = hit.Object->PartToInst(hit.PartID);
         if (instance == INVALID_INSTANCE_INDEX)
             instance = hit.Object->GetIndex();
 
-        // The camera position is fetched again; the distance is summed z, y, x.
         result.Object = GetRoot(hit.Object);
         result.Instance = instance;
         Vector const* const cameraPos = camera->GetPosition();
@@ -136,7 +128,6 @@ CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, f
     Vector direction;
     camera->Unproject(&direction, screenX, screenY);
 
-    // Stretched to s_PickRayLength; the length sums y, z, x.
     double const length = std::sqrt((double)direction.y * direction.y +
                                     (double)direction.z * direction.z +
                                     (double)direction.x * direction.x);
@@ -150,8 +141,8 @@ CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, f
     return out;
 }
 
-// Resolve edge arrows before screen brackets and ray hits. A quiet pick leaves
-// waypoint selection to the button release.
+// The arrows at the border come first, then the brackets, then the ray. A quiet pick selects no
+// waypoint; that happens when the button is released.
 // Retail: 0x004ed9f0
 bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 {
@@ -174,7 +165,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         return true;
     }
 
-    // The cursor on a waypoint marker -- the record itself, or a contact standing for it.
+    // The mouse is over the arrow of a waypoint.
     HUDContactRecord const* const hover = g_HUDHoverRecord;
     if (hover == &m_WaypointRecord || (hover != nullptr && hover->IsWaypoint))
     {
@@ -195,8 +186,6 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         return true;
     }
 
-    // Rebuild the contacts, then the nav waypoint's bracket, else the best-path waypoint's, under
-    // the cursor.
     RebuildContacts();
     int cursorX = 0;
     int cursorY = 0;
@@ -215,9 +204,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         record = &m_BestPathRecord;
     }
 
-    // The waypoint wins unless a bracketed contact is there too whose bracket is not larger (only
-    // an ordered m_HotScreenRadius > record->ScreenRadius keeps the waypoint). The result is "not
-    // quiet".
+    // A contact with a smaller bracket wins over the waypoint.
     if (record != nullptr && (m_HotIndex < 0 || m_HotScreenRadius > record->ScreenRadius))
     {
         if (record == &m_WaypointRecord)
@@ -237,17 +224,14 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     if (m_HotIndex >= 0 && PickHotContact())
         return m_PickID != 0;
 
-    // The camera ray from the cursor, past the player's ship and over fully cloaked ships.
     ICamera* const camera = GetClientSoundListenerObject();
     CameraRayHit hit;
     CameraRayPick(&hit, camera, (float)cursorX, (float)cursorY,
                   playerShip, true);
     PickRayTarget(&hit, &m_PickID, &m_PickSubObjID);
 
-    // The squared distance a hostile contact has to beat. With a ray pick it is FLT_MAX squared,
-    // which overflows to +inf as a float. With the nearest pickable object it is that object's
-    // squared distance from the camera, summed z, x, y. With neither it is quiet's value (1 or 0)
-    // read as float bits: the smallest denormal or +0.
+    // The square of the distance that a hostile fighter must beat. It always wins over an object
+    // that the ray has hit. When there is neither such an object nor a ring, it never wins.
     float hostileLimitSq = 0.0f;
     if (m_PickID != 0)
     {
@@ -271,8 +255,6 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         }
     }
 
-    // A hostile contact under the cursor takes over when it is nearer the camera (summed z, y, x;
-    // only an ordered <).
     IObjRW* const hostile = FindHostileContactNearCursor();
     if (hostile == nullptr)
         return m_PickID != 0;
@@ -292,8 +274,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     return m_PickID != 0;
 }
 
-// Pick the bracketed contact; a solar with a known parent picks the parent's id. False when the
-// contact is gone.
+// A part of a station counts as the station. False when the object is gone.
 bool CHUDTargetableObjects::PickHotContact()
 {
     IObjRW* const hot = WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
@@ -311,7 +292,7 @@ bool CHUDTargetableObjects::PickHotContact()
     return true;
 }
 
-// The parent solar can supply the object ID while the struck object supplies the sub-target.
+// A part of a station gives the id of the station and the part that was hit.
 // Retail: 0x004edeb0
 void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* outID,
                                          unsigned short* outSubObjID)
@@ -335,9 +316,6 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         return;
     CSimple const* const simple = static_cast<CSimple const*>(object);
 
-    // With a radar range under g_DefaultRadarRange (ordered <), the object's surface -- its
-    // centre's distance from the ship (the offset rounded to floats first; summed y, z, x) less
-    // its radius, taken absolute -- must lie within it (only an ordered > is out of range).
     float range = g_DefaultRadarRange;
     if (m_Scanner != nullptr)
         range = m_Scanner->GetRadarRange();
@@ -354,9 +332,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
             outOfRange = true;
     }
 
-    // In range, the object's id -- at once for a moon, planet or sun, otherwise only within 45
-    // of its radii (summed z, y, x; ordered <). Non-targetable objects and asteroids are never
-    // picked.
+    // Moons, planets and suns can be picked at any distance.
     if (!outOfRange)
     {
         unsigned const type = simple->GetType();
@@ -381,7 +357,6 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         }
     }
 
-    // The sub-object only for an equipped object (CLASS_EQ_OBJ) in range.
     CObject* const equipped = hit->Object;
     if (equipped == nullptr)
         return;
@@ -390,7 +365,6 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     if (outOfRange)
         return;
 
-    // A solar with a known parent picks the parent, whole.
     if (IsObjectClass(equipped, CObject::CLASS_SOLAR))
     {
         CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar const*>(equipped));
@@ -401,25 +375,22 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         }
     }
 
-    // Then the hit instance's sub-object, with the root reported as none. This overwrites the
-    // parent's SUBOBJ_ID_NONE above too.
+    // Hits on the hull have no part.
     *outSubObjID = static_cast<CEqObj const*>(equipped)->InstToSubobjID(hit->Instance);
     if (*outSubObjID == SUBOBJ_ID_ROOT)
         *outSubObjID = SUBOBJ_ID_NONE;
 }
 
-// Allow a double-sized bracket for trade lane rings and choose the closest to the player.
+// The brackets count twice as large. The ring closest to the player wins.
 // Retail: 0x004ee100
 CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
 {
-    // Bucket 2 of the client ObjDB.
     CClientGameobj* best = nullptr;
     float bestDistance = NO_PICKABLE_DISTANCE;
     ClientGameobjKind const kind = ClientGameobjKind::SOLAR;
     for (CClientGameobj* gameobj = ClientObjDB_GetKindHead(&kind); gameobj != nullptr;
          gameobj = gameobj->GetListNext())
     {
-        // A simple that is a trade lane ring.
         IObjRW* const object = gameobj;
         CObject const* const target = object->Cobject();
         if (target == nullptr)
@@ -438,7 +409,6 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
         if (!ProjectContact(&center, radius, &screen, &screenRadius, &distance))
             continue;
 
-        // The doubled bracket (rounded to float) holds the cursor.
         screenRadius = screenRadius + screenRadius;
         int cursorX = 0;
         int cursorY = 0;
@@ -447,7 +417,6 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
         if (!CursorInBracket(screen, screenRadius, cursorX, cursorY))
             continue;
 
-        // The nearest (ordered <).
         if (distance < bestDistance)
         {
             bestDistance = distance;
@@ -455,13 +424,12 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
         }
     }
 
-    // Only under PICKABLE_RING_RANGE (ordered <).
     if (bestDistance < PICKABLE_RING_RANGE)
         return best;
     return nullptr;
 }
 
-// Choose the hostile fighter closest to the player among the enlarged cursor hits.
+// The closest hostile fighter near the mouse.
 // Retail: 0x004f1c20
 IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
 {
@@ -469,9 +437,6 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
     if (player == nullptr)
         return nullptr;
 
-    // The cursor as a fraction of the
-    // surface from its centre: (mouse - size * 0.5) / size, the half size and the fraction
-    // rounded to float.
     IObjRW* best = nullptr;
     float bestDistance = FLT_MAX;
     int cursorX = 0;
@@ -485,7 +450,6 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
     float const halfHeight = (float)(height * 0.5);
     float const cursorFracY = (float)((cursorY - halfHeight) / height);
 
-    // The scan list and the contact vector walked by one index.
     for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
     {
         IObjRW* const object =
@@ -497,19 +461,15 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
             continue;
         if ((record.TypeFlags & OBJ_FIGHTER) == 0)
             continue;
-        // Hostile only.
         if (GetAttitudeClass(player, object) != ATTITUDE_HOSTILE)
             continue;
 
-        // The contact's circle, in the same units and widened by 0.003, holds the cursor (NaN
-        // fails).
         double const dx = cursorFracX - ((double)record.Screen.x - halfWidth) / width;
         double const dy = cursorFracY - ((double)record.Screen.y - halfHeight) / height;
         double const r = record.ScreenRadius / width;
         if (!(r * r + HOSTILE_PICK_SLACK_SQ > dy * dy + dx * dx))
             continue;
 
-        // The nearest (ordered <).
         if (record.Distance < bestDistance)
         {
             best = object;

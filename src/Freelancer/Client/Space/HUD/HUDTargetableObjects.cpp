@@ -1,7 +1,5 @@
-// The in-space target overlay: brackets for scanned objects, waypoints, lead-fire markers,
-// reticle, alert icons, and the "select target" pick under the cursor.
-//
-// The class is declared in HUDTargetableObjects.h.
+// The marks on objects in space: brackets, waypoints, lead marks, the reticle of the target, the
+// alert icons, and the pick with the mouse.
 //
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp.
 
@@ -43,7 +41,7 @@
 #include "Common/Fonts/FontImp.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
-#include "Core/Widescreen.h"   // decomp-only (widescreen)
+#include "Core/Widescreen.h"
 #include "HUDComm.h"
 #include "Interface/EventHandler.h"
 #include "HUD_Core.h"
@@ -84,84 +82,66 @@
 // Constants local to this file.
 namespace
 {
-    // The capacity in characters of a label caption fetched from the string table.
     constexpr int LABEL_CAPACITY = 0x80;
 
-    // A waypoint without an object is projected with this radius; a waypoint's bracket is at
-    // least WAYPOINT_MIN_SCREEN_RADIUS pixels.
+    // Meters for a waypoint without an object, and pixels.
     constexpr float WAYPOINT_RADIUS = 40.0f;
     constexpr float WAYPOINT_MIN_SCREEN_RADIUS = 30.0f;
 
-    // m_HotIndex and m_HotScreenRadius before a contact is under the cursor.
     constexpr int NO_HOT_CONTACT = -1;
     constexpr float NO_HOT_SCREEN_RADIUS = 1.0e8f;
 
-    // The radiation alert blinks once per this many seconds.
     constexpr float RADIATION_BLINK_SECONDS = 0.7f;
 
-    // Every bracket line's width.
     constexpr float BRACKET_LINE_WIDTH = 2.0f;
 
-    // A bracket's arm as a fraction of its radius: BRACKET_ARM_FRACTION at the smallest radius,
-    // falling by BRACKET_ARM_FRACTION_DROP up to PROJECT_RADIUS_MAX.
+    // The length of the lines of a bracket, as a fraction of its size. It gets smaller up to
+    // PROJECT_RADIUS_MAX.
     constexpr float BRACKET_ARM_FRACTION = 0.2f;
     constexpr float BRACKET_ARM_FRACTION_DROP = 0.15f;
 
-    // The blue of a watch-listed player ship's side marks, as A:R:G:B without the alpha.
+    // 0xRRGGBB for players that are marked.
     constexpr unsigned long WATCH_LISTED_BLUE = 0x000000ff;
 
-    // The width of a name, range or toughness label.
     constexpr float LABEL_WIDTH = 0.171f;
 
-    // A waypoint's label sits this many bracket radii above the bracket's centre; a player
-    // ship's name this many pixels above its bracket.
+    // The label of a waypoint, in sizes of the bracket. The gap of a player's name, in pixels.
     constexpr float WAYPOINT_LABEL_RADII = 1.1f;
     constexpr float PLAYER_NAME_GAP = 2.0f;
 
-    // The waypoint arrow sits at this fraction of the screen edge.
+    // As a fraction of the way from the centre to the border of the screen.
     constexpr float WAYPOINT_ARROW_EDGE_FRACTION = 0.945f;
-    // The waypoint arrow's tile size.
     constexpr float WAYPOINT_ARROW_TILE_SIZE = 0.06f;
 
-    // The range read-out's units: metres per kilometre and per tenth of a kilometre.
     constexpr int METRES_PER_KILOMETRE = 1000;
     constexpr int METRES_PER_TENTH_KILOMETRE = 100;
 
-    // A target bracket of radius 0 shrinks the reticle by this fraction, one of
-    // PROJECT_RADIUS_MAX keeps it whole; the select pulse grows the reticle from
-    // SELECT_PULSE_START_SCALE.
     constexpr float RETICLE_SHRINK = 0.25f;
     constexpr float SELECT_PULSE_START_SCALE = 0.25f;
 
-    // The reticle's corner and hat tile offsets from its centre at rest.
     constexpr float RETICLE_CORNER_X = 0.08f;
     constexpr float RETICLE_CORNER_Y = 0.05f;
     constexpr float RETICLE_HAT_X = 0.091f;
 
-    // The reticle tile sizes before the reticle scale.
     constexpr float RETICLE_CORNER_TILE_SIZE = 0.04f;
     constexpr float RETICLE_HAT_TILE_SIZE = 0.04f;
     constexpr float WAYPOINT_TILE_SIZE = 0.25f;
 
-    // The waypoint tile's fade with the centre distance d: (d * d * FACTOR - START) * RATE
-    // clamped to [0, 1], from WAYPOINT_TILE_CENTRE_ALPHA to opaque.
+    // The tile of a waypoint is transparent in the centre of the screen. d is the distance from
+    // the centre: alpha grows with d * d * FACTOR - START.
     constexpr float WAYPOINT_FADE_FACTOR = 4.0f;
     constexpr float WAYPOINT_FADE_START = 0.01f;
     constexpr float WAYPOINT_FADE_RATE = 3.44828f;
     constexpr float WAYPOINT_TILE_CENTRE_ALPHA = 150.0f;
 
-    // A waypoint's bars sit this much right of and below the reticle centre.
+    // To the right and down.
     constexpr float WAYPOINT_BARS_OFFSET_X = 0.003f;
     constexpr float WAYPOINT_BARS_OFFSET_Y = 0.04f;
 
-    // A trade lane ring's cached caption expires after this many seconds.
     constexpr float TRADELANE_CAPTION_SECONDS = 10.0f;
 
-    // m_NameCacheLootUnits and m_NameCacheVisited while no caption is cached.
     constexpr int NAME_CACHE_NONE = -1;
 
-    // m_CachedToughness before a toughness was formatted; only toughness below
-    // TOUGHNESS_DISPLAY_LIMIT is shown.
     constexpr int TOUGHNESS_NONE = -1;
     constexpr int TOUGHNESS_DISPLAY_LIMIT = 10000;
 } // namespace
@@ -169,38 +149,33 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // ProjectContact's constants.
+    // The size of a bracket comes from the distance in radii of the object.
     constexpr float PROJECT_SCALE_MUL = 10.0f;
     constexpr float PROJECT_SCALE_GATE = 100.0f;
     constexpr double PROJECT_NUMER_NEAR_MUL = 10.0;
     constexpr double PROJECT_NUMER_NEAR_ADD = 2000.0;
     constexpr float PROJECT_RADIUS_MAX = 100.0f;
 
-    // ProjectContact's numerator for a contact beyond ten of its radii ([ContactMarkers]
-    // far_size_factor).
+    // Size of the bracket of a distant object.
     float s_ProjectNumerFar = 3000.0f;
 
-    // The smallest screen radius of a contact bracket, also where the bracket arms start to
-    // shorten ([ContactMarkers] min_screen_radius).
+    // Pixels.
     float s_BracketRadiusMin = 10.0f;
 
-    // The alpha fade of an idle contact marker: alpha = intercept - distance * slope
-    // ([ContactMarkers] alpha_at_zero_distance, alpha_loss_per_metre).
+    // The marks fade with the distance: alpha = intercept - meters * slope.
     float s_MarkerFadeIntercept = 1.25f;
     float s_MarkerFadeSlope = 0.0004f;
 
-    // The switches of DrawContactMarkers and RebuildContacts ([ContactMarkers]
-    // show_unhovered, draw_markers, mark_objects).
+    // Marks without the mouse over them, all marks, and marks at all.
     bool s_ShowUnhoveredMarkers = true;
     bool s_DrawContactMarkers = true;
     bool s_MarkObjects = true;
 
-    // The distance within which a player ship's name label is drawn ([ContactMarkers]
-    // player_name_distance).
+    // Meters.
     float s_PlayerNameDistance = 3000.0f;
 
-    // The target bracket: the select pulse's length, the reticle's metres-to-kilometres limit and
-    // the four corners ([TargetBracket]).
+    // Seconds for the brackets to close on a new target, meters up to which the range is not in
+    // km, and the corners that are drawn.
     float s_SelectPulseSeconds = 0.3f;
     int s_RangeMetresLimit = 2000;
     bool s_ShowTopRightCorner = true;
@@ -208,7 +183,7 @@ namespace
     bool s_ShowTopLeftCorner = true;
     bool s_ShowBottomRightCorner = true;
 
-    // Which selected targets get a lead mark ([LeadMarks] selected_target).
+    // Which targets get a lead mark.
     const int TARGET_LEAD_MARK_ALWAYS = 0;
     const int TARGET_LEAD_MARK_NOT_SOLARS = 1;
     const int TARGET_LEAD_MARK_NEVER = 2;
@@ -220,8 +195,7 @@ namespace
         {"never", TARGET_LEAD_MARK_NEVER},
     };
 
-    // Which on-screen contacts besides the target get a lead mark ([LeadMarks] other_contacts).
-    // Every setting marks a missile that homes in on the player.
+    // Which other objects get a lead mark. A missile that follows the player always gets one.
     const int CONTACT_LEAD_MARKS_ALL = 0;
     const int CONTACT_LEAD_MARKS_HOSTILE = 1;
     const int CONTACT_LEAD_MARKS_MISSILES_ONLY = 2;
@@ -310,8 +284,8 @@ namespace
 
     DecompExtended::Registration s_TargetableObjectsKeysRegistration(TARGETABLE_OBJECTS_KEYS);
 
-    // The targeting cursor turns purple over a player ship that has asked to trade and pink
-    // over one of the player's group.
+    // The cursor is purple over a player who asks for a trade and pink over a member of the
+    // group.
     void ApplyPlayerCursorColour(IObjRW* player, IObjInspect const* object)
     {
         if (object == nullptr)
@@ -328,16 +302,13 @@ namespace
             MouseUseTargetCursorVariant(TARGET_CURSOR_GROUP_MEMBER, g_NNPalettePink);
     }
 
-    // The constructor's IDS fetch into a LABEL_CAPACITY buffer; a zero result leaves the
-    // buffer as the empty string.
     void LoadLabelIDs(unsigned ids, wchar_t* buffer)
     {
         if (GetIDsStringWWithRawFallback(ids, buffer, LABEL_CAPACITY) == 0)
             buffer[0] = L'\0';
     }
 
-    // The constructor's alert block: a static control with a 0.018 square mouse box; the lag
-    // alert has no IDS (ids 0).
+    // Without an id the icon has no tool tip.
     CWinControl* CreateAlert(CWinControl* parent, char const* name, char const* meshPath,
                             Vector const* position, unsigned ids)
     {
@@ -392,7 +363,6 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_RayHit.Point = {0.0f, 0.0f, 0.0f};
     m_RayHit.Distance = 0.0f;
 
-    // The 19 holders.
     CClientMeshHolder* const holders[] = {
         &m_TargetArrow, &m_TargetArrowHat, &m_TargetArrowPlayer, &m_TargetHealth, &m_TargetShields,
         &m_TargetArrowQuotes, &m_NonselectedArrow, &m_NonselectedArrowHat, &m_NonselectedArrowQuotes,
@@ -403,7 +373,6 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     for (int index = 0; index < (int)_countof(holders); ++index)
         holders[index]->Construct();
 
-    // Create's body; CWin3D::Create(0, 0) is called directly, not through the virtual.
     g_HUDTargetableObjects = this;
     SetPosition(&Placement.translation);
     if (CWin3D::Create(nullptr, nullptr))
@@ -431,7 +400,6 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_PickSubObjID = SUBOBJ_ID_NONE;
     m_PickID = 0;
 
-    // The range read-out under the reticle.
     Vector const rangePos = {0.003f, 0.0f, 0.0f};
     m_ReticleRangeText = CreateTextControl("ReticleRangeText", "HudSmall", &rangePos, nullptr,
                                            LABEL_WIDTH, 0.03f, 1.0f, IDS_TARGET_RANGE,
@@ -440,7 +408,6 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     ColorRGBA8 const white = {0xff, 0xff, 0xff, 0xff};
     m_ReticleRangeText->SetColourOverride(white, true);
 
-    // The four alert icons.
     Vector const missilePos = {0.126f, 0.213f, -0.6f};
     m_MissileAlert = CreateAlert(this, "MissileAlert", "Interface\\hud\\HUD_missilealert.3db",
                                &missilePos, IDS_INCOMING_MISSILE);
@@ -453,7 +420,6 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     Vector const lagPos = {-0.126f, 0.177f, -0.6f};
     m_LagAlert = CreateAlert(this, "LagAlert", "Interface\\multiplayer\\MULTI_lag.3db", &lagPos, 0);
 
-    // The meshes.
     m_TargetArrow.LoadFromPath("interface\\hud\\hud_targetarrow.3db", nullptr, true);
     m_TargetArrowHat.LoadFromPath("interface\\hud\\hud_targetarrowhat.3db", nullptr, true);
     m_TargetArrowPlayer.LoadFromPath("interface\\hud\\hud_targetarrowplayer.3db", nullptr,
@@ -469,9 +435,8 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_LootArrow.LoadFromPath("interface\\hud\\hud_lootarrow.3db", nullptr, true);
     m_NonselectedArrowQuotes.LoadFromPath("interface\\hud\\hud_nonselectedarrowquotes.3db", nullptr, true);
 
-    // The bar extents. QueryAABB fills {maxX, minX, maxY, minY,
-    // maxZ, minZ} into one buffer that every query below reuses; a query on a holder with
-    // no instance leaves it as the previous query left it.
+    // The measures of the bars come from their meshes, in the order maxX, minX, maxY, minY, maxZ,
+    // minZ. A mesh that is missing leaves the values of the one before.
     ClientMeshAABB extents;
     m_TargetHealth.QueryAABB(&extents);
     m_HealthBarRect.Left = extents.Values[1];
@@ -512,7 +477,6 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_ReticleShieldsRect.Bottom = extents.Values[3];
     m_ReticleShieldsRect.Top = extents.Values[2];
 
-    // The ButtonMontage tiles.
     m_MissileWarned = false;
     m_CurrentTargetCorner = FindButtonMontageTile(std::string("CurrentTargetCorner"));
     m_CurrentTargetHat = FindButtonMontageTile(std::string("CurrentTargetHat"));
@@ -533,7 +497,6 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_SmallFont = FindMenuFontImp("HudSmall");
     m_PlayerNameFont = FindMenuFontImp("PlayerName");
 
-    // The two waypoint captions, scaled to twice the reticle width.
     wchar_t caption[LABEL_CAPACITY];
     LoadLabelIDs(IDS_WAYPOINT, caption);
     m_WaypointLabel.SetFont(m_SmallFont);
@@ -568,14 +531,12 @@ CHUDTargetableObjects::~CHUDTargetableObjects()
     m_TargetInfoText.ClearContents();
     m_ToughnessText.ClearContents();
 
-    // Every name label emptied, then the whole map erased.
     for (std::pair<unsigned const, HUDNameLabel>& label : m_NameLabels)
     {
         label.second.Text.ClearContents();
     }
     m_NameLabels.clear();
 
-    // ReleaseWithAnim on each holder.
     m_TargetArrow.ReleaseWithAnim();
     m_TargetArrowHat.ReleaseWithAnim();
     m_TargetArrowPlayer.ReleaseWithAnim();
@@ -598,13 +559,9 @@ CHUDTargetableObjects::~CHUDTargetableObjects()
 
     g_HUDTargetableObjects = nullptr;
     m_LeadMarkers.clear();
-
-    // The rest is the member and base destructors: the five strings' ~FontString, last
-    // declared first, ahead of the holders' destructors, which repeat the release above and
-    // find nothing bound. The strings were already cleared above.
 }
 
-// The watched ship supplies the scan list. Clear the old scanner even if lookup fails.
+// A target that is not a ship has no scanner.
 // Retail: 0x004ead20
 void CHUDTargetableObjects::SetTarget(IObjRW* target)
 {
@@ -616,11 +573,9 @@ void CHUDTargetableObjects::SetTarget(IObjRW* target)
     if (objRW == nullptr)
         return;
 
-    // A miss anywhere in the CBase -> CObject -> CShip chain leaves ship null.
     CBase const* const base = static_cast<IObjInspectImpl*>(objRW);
     CShip* const ship =
         (base != nullptr) ? ObjectCast<CShip>(base->Cobject(), CObject::CLASS_SHIP) : nullptr;
-    // A watched object that is not a ship has no scanner.
     if (ship == nullptr)
         return;
     CEquip const* const equip = ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER);
@@ -637,7 +592,7 @@ bool CHUDTargetableObjects::Create(CWin3D* newParent, void* data)
     return true;
 }
 
-// Probe on button down and send the target on release, ignoring double clicks.
+// A press looks for the object, the release makes it the target. A double click does nothing.
 // Retail: 0x004ed910
 bool CHUDTargetableObjects::OnEvent(unsigned msgID)
 {
@@ -650,7 +605,7 @@ bool CHUDTargetableObjects::OnEvent(unsigned msgID)
     if (IsMouseFlightHoldThresholdReached() && !IsMouseFlightLocked())
         return false;
 
-    // A key-down record re-picks quietly and remembers the result.
+    // Without a message of a waypoint that was hit.
     if (HUDCommandRecord()->KeyDown)
     {
         m_PickPending = PickUnderCursor(true);
@@ -662,7 +617,6 @@ bool CHUDTargetableObjects::OnEvent(unsigned msgID)
     if (m_PickID == 0 && !m_PickPending)
         PickUnderCursor(false);
 
-    // "Select target" for the picked object.
     m_PickPending = false;
     if (m_PickID == 0)
         return false;
@@ -679,7 +633,6 @@ Vector* CHUDTargetableObjects::GetAimPoint(Vector* out) const
 
 void CHUDTargetableObjects::HideAlerts()
 {
-    // The body of HUDTargetableObjectsHideAlertsInLetterbox.
     m_MissileAlert->HideAndDeactivate();
     m_TrailAlert->HideAndDeactivate();
     m_RadiationAlert->HideAndDeactivate();
@@ -696,24 +649,23 @@ void HUDTargetableObjectsHideAlertsInLetterbox()
     g_HUDTargetableObjects->HideAlerts();
 }
 
-// Always measure distance to the player. Only an on-screen projection sets the bracket radius.
+// outDistance is always set, the others only when the point is on the screen.
 // Retail: 0x004ecfd0
 bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Vector* outScreen,
                                           float* outScreenRadius, float* outDistance)
 {
-    // The listener camera.
+    // The camera of the game.
     ICamera* const camera = GetClientSoundListenerObject();
     const Transform* const view = camera->GetViewTransform();
     Vector const worldPoint = {world->x, world->y, world->z};
     Vector const viewLocal = TransformPoint(*view, worldPoint);
 
-    // Projection is tried only for an ordered ZNear <= -viewZ; NaN skips it.
+    // Not in front of the near plane.
     float const negViewZ = -viewLocal.z;
     float const zNear = camera->GetZNear();
     bool onScreen = false;
     if (zNear <= negViewZ && camera->ProjectVec(outScreen, world))
     {
-        // Any clamp into the surface means "off screen". z is zeroed either way.
         int const maxX = (int)g_RenderSurfaceWidth - 1;
         int const maxY = (int)g_RenderSurfaceHeight - 1;
         bool clamped = false;
@@ -741,7 +693,6 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
         outScreen->z = 0.0f;
     }
 
-    // The distance to the player, summed as x*x + z*z + y*y in double and stored every time.
     IObjRW* const player = GetPlayerObjRW();
     Vector const& playerPos = player->GetPosition();
     double const dx = (double)playerPos.x - world->x;
@@ -752,14 +703,13 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
     if (!onScreen)
         return false;
 
-    // A NaN scale takes the far branch; the radius is stored rounded.
+    // An object that fills much of the screen gets a bracket that grows more slowly.
     double const scale = distance / radius * PROJECT_SCALE_MUL;
     double numer = s_ProjectNumerFar;
     if (scale < PROJECT_SCALE_GATE)
         numer = PROJECT_NUMER_NEAR_MUL * scale + PROJECT_NUMER_NEAR_ADD;
     double const screenRadius = numer / scale;
     *outScreenRadius = (float)screenRadius;
-    // The unrounded double is what gets compared for the [s_BracketRadiusMin, 100] clamp.
     if (screenRadius < s_BracketRadiusMin)
         *outScreenRadius = s_BracketRadiusMin;
     else if (screenRadius > PROJECT_RADIUS_MAX)
@@ -767,8 +717,8 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
     return true;
 }
 
-// m_WaypointRecord: the nav waypoint -- the player's first waypoint, when it lies in the current
-// system. A waypoint on an object takes that object's position and radius.
+// The first waypoint of the player, when it lies in this system. A waypoint on an object has its
+// position and size.
 void CHUDTargetableObjects::UpdateNavWaypointRecord()
 {
     m_WaypointRecord.OnScreen = false;
@@ -798,13 +748,11 @@ void CHUDTargetableObjects::UpdateNavWaypointRecord()
     m_WaypointRecord.OnScreen =
         ProjectContact(&pos, radius, &m_WaypointRecord.Screen, &m_WaypointRecord.ScreenRadius,
                        &m_WaypointRecord.Distance);
-    // Only an ordered < WAYPOINT_MIN_SCREEN_RADIUS is raised; NaN stays.
     if (m_WaypointRecord.ScreenRadius < WAYPOINT_MIN_SCREEN_RADIUS)
         m_WaypointRecord.ScreenRadius = WAYPOINT_MIN_SCREEN_RADIUS;
 }
 
-// m_BestPathRecord: the best-path waypoint -- the first waypoint of the first route, when it
-// resolves to a position in the current system.
+// The first waypoint of the route, when it lies in this system.
 void CHUDTargetableObjects::UpdateBestPathRecord()
 {
     m_BestPathRecord.OnScreen = false;
@@ -831,12 +779,12 @@ void CHUDTargetableObjects::UpdateBestPathRecord()
         m_BestPathRecord.ScreenRadius = WAYPOINT_MIN_SCREEN_RADIUS;
 }
 
-// Keep contact indices aligned with the scan list. Use the camera ray only when no
-// bracket contains the cursor.
+// Makes the list of contacts and finds the one under the mouse. A bracket under the mouse comes
+// before the object that the ray hits.
 // Retail: 0x004ed180
 void CHUDTargetableObjects::RebuildContacts()
 {
-    // A player ship with no scanner scans nothing: its contacts come from an empty list.
+    // A ship without a scanner has no contacts.
     static ScanList s_NoScans;
     m_ScanEntries = m_Scanner != nullptr ? &m_Scanner->Scans : &s_NoScans;
     m_Contacts.clear();
@@ -858,11 +806,8 @@ void CHUDTargetableObjects::RebuildContacts()
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
 
-    // One record per scan entry: m_Contacts[i] belongs to m_ScanEntries->Entries[i] here and in every
-    // reader, which all index m_Contacts by the scan index. An entry whose watcher is empty gets
-    // an empty record (no type bits, off screen), and every reader skips the entry before it
-    // reads the record. The original appends nothing for such an entry, so later records sit one
-    // slot early and the last readers read past the end.
+    // m_Contacts and the scan list have the same indices. An entry whose object is gone gets an
+    // empty record. Freelancer 1.1 leaves it out, so the indices no longer match.
     for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
     {
         CWatchable const* const watched = m_ScanEntries->GetEntries()[index].Target();
@@ -906,8 +851,7 @@ void CHUDTargetableObjects::RebuildContacts()
         if (!s_MarkObjects || (type & (OBJ_NON_TARGETABLE | OBJ_ASTEROID)) != 0)
             continue;
 
-        // Whether the client gameobj is watch-listed, looked up in the bucket of the type (ships,
-        // solars, loot).
+        // Marked objects.
         ClientGameobjKind kind = ClientGameobjKind::NONE;
         if ((type & OBJ_SHIP_MASK) != 0)
             kind = ClientGameobjKind::SHIP;
@@ -945,9 +889,7 @@ void CHUDTargetableObjects::RebuildContacts()
         if (!CursorInBracket(screen, screenRadius, cursorX, cursorY))
             continue;
 
-        // With a candidate, a larger (or unordered) radius takes it; then any radius but an equal
-        // one takes it; an equal radius goes to the one not farther away (only an ordered > is
-        // skipped).
+        // The larger bracket wins, and with the same size the closer object.
         bool take = false;
         if (hotObject != nullptr && !(screenRadius < m_HotScreenRadius) &&
             !(screenRadius == m_HotScreenRadius))
@@ -971,7 +913,6 @@ void CHUDTargetableObjects::RebuildContacts()
         m_HotScreenRadius = screenRadius;
     }
 
-    // The scan index is also the record index (see the loop above).
     if (m_HotIndex >= 0)
     {
         m_Contacts.data()[m_HotIndex].Hot = true;
@@ -982,8 +923,7 @@ void CHUDTargetableObjects::RebuildContacts()
         PickRayContact(player);
 }
 
-// With nothing bracketed under the cursor, take the object the camera ray hit when it is a simple,
-// neither non-targetable nor an asteroid, and closer than RAY_PICK_MAX_RADII of its radii.
+// Takes the object that the ray hits when it is close enough for its size.
 void CHUDTargetableObjects::PickRayContact(IObjRW* player)
 {
     CObject* const rayTarget = m_RayHit.Object;
@@ -1001,12 +941,10 @@ void CHUDTargetableObjects::PickRayContact(IObjRW* player)
     double const dy = (double)rayCenter.y - playerPos.y;
     double const dz = (double)rayCenter.z - playerPos.z;
     double const ratio = std::sqrt(dx * dx + dz * dz + dy * dy) / rayRadius;
-    // Only an ordered ratio < RAY_PICK_MAX_RADII goes on; NaN stops.
     if (!(ratio < RAY_PICK_MAX_RADII))
         return;
 
-    // A solar with a parent picks the parent, when the parent's client object is known; a known
-    // parent that is not a solar ends the pick.
+    // A part of a station counts as the station.
     if (IsObjectClass(rayTarget, CObject::CLASS_SOLAR))
     {
         CClientGameobj* const parent = ParentSolarObject(static_cast<CSolar*>(rayTarget));
@@ -1021,7 +959,6 @@ void CHUDTargetableObjects::PickRayContact(IObjRW* player)
         }
     }
 
-    // Remember it, and mark its record hot when it is also scanned.
     m_RayObject = pick;
     unsigned const pickObjectID = pick->GetID();
     for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
@@ -1041,23 +978,17 @@ void CHUDTargetableObjects::PickRayContact(IObjRW* player)
     }
 }
 
-// An object id the Render tree forces as the pick (written by DrawOffScreenContact; cleared
-// by DrawTargetReticle, DrawWaypointArrow and DrawOffScreenContact). Read by PickUnderCursor
-// only.
+// The object of the arrow at the border of the screen that is under the mouse. PickUnderCursor
+// takes it first. 0 for none.
 unsigned g_HUDPickOverrideID = 0;
 
-// The waypoint record the Render tree found under the cursor (written by DrawWaypointArrow
-// and DrawOffScreenContact; cleared by Render and DrawOffScreenContact). Read by
-// PickUnderCursor only.
+// The waypoint whose arrow is under the mouse. PickUnderCursor uses it. Null for none.
 HUDContactRecord const* g_HUDHoverRecord = nullptr;
 
 // Helpers local to this file.
 namespace
 {
-    // Render's tooltip feed for one object: an unvisited solar shows its type caption
-    // (HUDObjectTypeIDs) under unvisitedIDs; anything else its caption (HUDBuildObjectCaption,
-    // CAPTION_NAME_AND_LOCATION without an owner player, else CAPTION_LOCATION, with the
-    // faction short name) under its id, with its ids_name (GetObjectIDsName).
+    // An unvisited solar only shows its type. unvisitedIDs is the key of its tool tip.
     void FeedObjectToolTip(ToolTipHoverInfo* info, CSimple const* object, int unvisitedIDs)
     {
         if (HUDIsUnvisitedSolar(object))
@@ -1079,14 +1010,12 @@ namespace
         NNToolTipFeedHover(info);
     }
 
-    // An equipped object with a cloak percentage of at least 1.0 (ordered).
     bool IsFullyCloaked(CObject const* object)
     {
         return IsObjectClass(object, CObject::CLASS_EQ_OBJ) &&
                static_cast<CEqObj const*>(object)->GetCloakPercentage() >= FULLY_CLOAKED_PERCENTAGE;
     }
 
-    // Set the cursor named for the attitude.
     void SetAttitudeCursor(AttitudeClass attitude, char const* hostile, char const* neutral,
                            char const* friendly)
     {
@@ -1099,20 +1028,16 @@ namespace
     }
 } // namespace
 
-// The test every alert timer uses: only an ordered "below" stops; above, equal or unordered
-// goes on.
 bool NotBelow(double value, float limit)
 {
     return !(value < limit);
 }
 
-// Rebuild contacts from the cursor ray and scanner before drawing the overlay.
-// The same pick drives the cursor and tooltip.
+// Finds the contacts and draws all marks. Sets the cursor and the tool tip for the object under
+// the mouse.
 // Retail: 0x004ec450
 void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSeconds*/)
 {
-    // With the interface group or the HUD option off, the cursor not drawn or no player, the
-    // four alerts are hidden and nothing else happens.
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0 || GetGameOption(GAME_OPT_HUD) == 0 ||
         !GetClientMouseCursorDrawFlag() || GetPlayerObjRW() == nullptr)
     {
@@ -1120,8 +1045,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
         return;
     }
 
-    // The camera ray under the cursor, past the player's object (any class with bit 0), with
-    // fully cloaked ships passed over.
+    // The ray leaves out the player's ship and cloaked ships.
     g_HUDHoverRecord = nullptr;
     IObjRW* const player = GetPlayerObjRW();
     CObject* const ignoreObject = ObjectCast<CObject>(CObjectOfObjRW(player), CObject::CLASS_OBJECT);
@@ -1140,7 +1064,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
     DrawTargetReticle();
     CollectLeadMarkers();
 
-    // The lead markers only for a player ship neither in a trade lane nor in cruise.
+    // No lead marks in a trade lane or in cruise.
     CShip* const playerShip = HUDShipOfObjRw(player);
     if (playerShip != nullptr && !playerShip->IsUsingTradelane() &&
         !playerShip->IsCruiseActive())
@@ -1154,15 +1078,13 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
     UpdateRadiationAlert();
     UpdateLagAlert();
 
-    // Over a Win3D control the cursor is the arrow.
     bool const overControl = Win3DGetHover() != nullptr;
     if (overControl)
         MouseSetCursor("Arrow", false);
     else
         UpdateCursor(player);
 
-    // The object tooltip -- not over a fed tooltip or a control, not while picking is blocked,
-    // only with mouse-flight unlocked and before its hold engages.
+    // No tool tip of an object during mouse flight or when another one is shown.
     if (NNToolTipWasFedThisFrame())
         return;
     if (overControl)
@@ -1176,8 +1098,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
     FeedToolTipUnderCursor(player);
 }
 
-// The radiation alert blinks every 0.7 s while the zone warning is on
-// (IsHUDRadiationZoneWarningOn): shown when the warning is on and the phase is off.
+// Blinks while the ship is in a zone with radiation.
 void CHUDTargetableObjects::UpdateRadiationAlert()
 {
     double const radiationTimer = GetClientFrameTimeCapped() + m_RadiationBlinkTimer;
@@ -1190,8 +1111,8 @@ void CHUDTargetableObjects::UpdateRadiationAlert()
     }
 }
 
-// Over the ray object or the bracketed contact the cursor shows the attitude towards it, otherwise
-// the cross. With the fire attitude latched it is the fire cursor of m_FireAttitude instead.
+// The cursor shows the attitude of the object. While the player aims at something it is the
+// cursor for that target.
 void CHUDTargetableObjects::UpdateCursor(IObjRW* player)
 {
     AttitudeClass attitude = ATTITUDE_NEUTRAL;
@@ -1212,13 +1133,9 @@ void CHUDTargetableObjects::UpdateCursor(IObjRW* player)
     }
 }
 
-// The object under the cursor whose attitude the cursor shows, and that attitude: the bracketed
-// contact (a solar's known parent stands in), else the ray object within radar range. Null
-// without one and for a fully cloaked object.
+// Null for a cloaked ship. A part of a station counts as the station.
 IObjInspect const* CHUDTargetableObjects::FindCursorObject(IObjRW* player, AttitudeClass& outAttitude)
 {
-    // GetAttitudeClass: the object's attitude towards the player, the player passed only when
-    // its gameobj sits in ObjDB bucket 1.
     IObjRW* const playerOrNull =
         (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP) ? player : nullptr;
     if (m_HotIndex < 0)
@@ -1252,7 +1169,7 @@ IObjInspect const* CHUDTargetableObjects::FindCursorObject(IObjRW* player, Attit
     return contact;
 }
 
-// The surface of m_RayObject lies beyond the radar range, when that is under g_DefaultRadarRange.
+// Only a scanner with less range than g_DefaultRadarRange has a limit.
 bool CHUDTargetableObjects::IsRayObjectOutOfRange(IObjRW* player)
 {
     if (m_Scanner == nullptr)
@@ -1265,22 +1182,20 @@ bool CHUDTargetableObjects::IsRayObjectOutOfRange(IObjRW* player)
     return std::fabs(LengthX87(center - player->GetPosition()) - radius) > rangeLimit;
 }
 
-// The tooltip of the bracketed contact, else of the ray object within radar range. None for a
-// fully cloaked object.
+// No tool tip for a cloaked ship.
 void CHUDTargetableObjects::FeedToolTipUnderCursor(IObjRW* player)
 {
     ToolTipHoverInfo info;
     ToolTipHoverInit(&info);
     if (m_HotIndex < 0)
     {
-        // Unvisited solars under ~id.
+        // The key of the tool tip differs from that of the same object as a contact.
         if (m_RayObject != nullptr && !IsRayObjectOutOfRange(player) && !IsFullyCloaked(m_RayObject))
             FeedObjectToolTip(&info, m_RayObject, (int)(~m_RayObject->GetID()));
         return;
     }
 
-    // A solar's known parent stands in, and must itself be a solar; unvisited solars under their
-    // id.
+    // A part of a station counts as the station.
     IObjRW* const contact =
         WatchedObject(m_ScanEntries->GetEntries()[m_HotIndex]);
     CObject const* target = (contact != nullptr) ? contact->Cobject() : nullptr;
@@ -1306,7 +1221,6 @@ void CHUDTargetableObjects::FeedToolTipUnderCursor(IObjRW* player)
 // Helpers local to this file.
 namespace
 {
-    // DrawContactBracket's corner cut.
     Vector BracketCutPoint(Vector const& corner, Vector const& toward, float scale)
     {
         return corner + (toward - corner) * scale;
@@ -1318,15 +1232,13 @@ namespace
         return out;
     }
 
-    // Every bracket line is BRACKET_LINE_WIDTH wide.
     void DrawBracketLine(Vector const& a, Vector const& b, unsigned long color,
                          unsigned long edgeColor)
     {
         Win3DImmedDrawLine(&a, &b, color, edgeColor, BRACKET_LINE_WIDTH);
     }
 
-    // The two side marks of a bracket: a bar of half height arm on each side and a slant from each
-    // bar end, two arms across and inset towards the middle.
+    // A line at the left and the right with a short slant at each end.
     void DrawBracketSideMarks(Vector const& screen, float radius, float arm, float inset,
                               unsigned long color, unsigned long edgeColor)
     {
@@ -1341,9 +1253,7 @@ namespace
         }
     }
 
-    // Whether a contact may get a lead mark: a ship only when hostile, a guided munition only when
-    // its own target is the player, a mine always. CONTACT_LEAD_MARKS_ALL also takes the other
-    // ships and every other object, CONTACT_LEAD_MARKS_MISSILES_ONLY no ship and no mine.
+    // By default hostile ships, mines, and missiles that follow the player.
     bool TakesLeadMark(IObjRW* contact, IObjRW* player, unsigned typeFlags, bool hostile)
     {
         if ((typeFlags & OBJ_SHIP_MASK) != 0)
@@ -1364,7 +1274,7 @@ namespace
     }
 } // namespace
 
-// Cut the corners on hostile brackets and add side marks for players and watched objects.
+// Hostile objects have cut corners. Players and marked objects have marks at the sides.
 // Retail: 0x004eada0
 void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
                                               ColorRGBA8 const& colour, bool hostile,
@@ -1374,18 +1284,16 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
     if (radius == 0.0f)
         return;
 
-    // The four corners, Screen + (+-R, +-R, 0), named by the signs of their x and y offsets.
     Vector const& screen = record->Screen;
     Vector const cornerNP = screen + Vector{-radius, radius, 0.0f};
     Vector const cornerPP = screen + Vector{radius, radius, 0.0f};
     Vector const cornerPN = screen + Vector{radius, -radius, 0.0f};
     Vector const cornerNN = screen + Vector{-radius, -radius, 0.0f};
 
-    // The arm fraction, 0.2 at the smallest radius falling by 0.15 up to 100.
     float const scale = BRACKET_ARM_FRACTION - (radius - s_BracketRadiusMin) * BRACKET_ARM_FRACTION_DROP /
                                                    (PROJECT_RADIUS_MAX - s_BracketRadiusMin);
 
-    // The colour as A:R:G:B and the same with alpha 0.
+    // 0xAARRGGBB, and the same without alpha for the edges of the lines.
     unsigned long edgeColor = ((unsigned long)colour.r << 16) |
                               ((unsigned long)colour.g << 8) |
                               (unsigned long)colour.b;
@@ -1393,7 +1301,6 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
 
     if (hostile)
     {
-        // The four corners cut off diagonally.
         Vector const cutA = BracketCutPoint(cornerNN, cornerPN, scale);
         Vector const cutB = BracketCutPoint(cornerNN, cornerNP, scale);
         DrawBracketLine(cutA, cutB, lineColor, edgeColor);
@@ -1414,7 +1321,6 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
         Vector const leftHigh = MakeVector(cutG.x, cutG.y + 1.0f, cutG.z);
         DrawBracketLine(cutG, cutH, lineColor, edgeColor);
 
-        // A watch-listed hostile also gets the two side bars between the cuts.
         if (watchListed)
         {
             DrawBracketLine(leftLow, leftHigh, lineColor, edgeColor);
@@ -1423,8 +1329,6 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
     }
     else
     {
-        // An angle at each corner -- the arms run from the cut into the
-        // corner or from the corner out to the cut.
         DrawBracketLine(BracketCutPoint(cornerNN, cornerPN, scale), cornerNN, lineColor, edgeColor);
         DrawBracketLine(cornerNN, BracketCutPoint(cornerNN, cornerNP, scale), lineColor, edgeColor);
         DrawBracketLine(BracketCutPoint(cornerPP, cornerNP, scale), cornerPP, lineColor, edgeColor);
@@ -1435,29 +1339,25 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
         DrawBracketLine(cornerNP, BracketCutPoint(cornerNP, cornerPP, scale), lineColor, edgeColor);
     }
 
-    // The side marks.
     if (record->PlayerShip)
     {
-        // Watch-listed, they are blue.
         if (watchListed)
         {
             lineColor = ((unsigned long)colour.a << 24) | WATCH_LISTED_BLUE;
             edgeColor = WATCH_LISTED_BLUE;
         }
 
-        // The slants close in by half an arm.
         float const arm = scale * radius;
         DrawBracketSideMarks(screen, radius, arm, arm * 0.5f, lineColor, edgeColor);
     }
     else if (watchListed)
     {
-        // A watch-listed object's marks close to a point.
         float const arm = scale * radius;
         DrawBracketSideMarks(screen, radius, arm, arm, lineColor, edgeColor);
     }
 }
 
-// Draw brackets and collect lead markers for contacts other than the target and best-path object.
+// The target and the object of the route are drawn by DrawTargetReticle.
 // Retail: 0x004ebf70
 void CHUDTargetableObjects::DrawContactMarkers()
 {
@@ -1473,24 +1373,19 @@ void CHUDTargetableObjects::DrawContactMarkers()
     if (shipTarget != nullptr)
         targetID = shipTarget->GetID();
 
-    // Flat, unlit, blended 2D state.
     Win3DDisable(WIN3D_LIGHTING_CAP);
     Win3DDisable(WIN3D_TEXTURE2D);
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_FOG);
     CEngineLight::ClearRegisteredList();
-    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);   // white
-    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);    // none
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
 
-    // Every scanner entry with a record (the count re-read each pass), unless contact markers
-    // are switched off.
     for (int index = 0; s_DrawContactMarkers && index < m_ScanEntries->GetCount(); ++index)
     {
-        // A watched object, a record with type bits, not the ship's target and not the best-path
-        // waypoint's object.
         CWatchable const* const watched = m_ScanEntries->GetEntries()[index].Target();
         if (watched == nullptr)
             continue;
@@ -1505,8 +1400,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
         if (record.IsBestPath)
             continue;
 
-        // The idle cyan; with the player in ObjDB bucket 1 its reputation colour
-        // (HUDReputationColor) and whether the contact is hostile.
+        // Cyan while the player has no ship.
         ColorRGBA8 color = g_NNPaletteCyan;
         bool hostile = false;
         if (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP)
@@ -1518,7 +1412,6 @@ void CHUDTargetableObjects::DrawContactMarkers()
                 hostile = true;
         }
 
-        // Loot is white.
         unsigned const typeFlags = record.TypeFlags;
         unsigned const lootFlag = typeFlags & OBJ_LOOT;
         if (lootFlag != 0)
@@ -1526,7 +1419,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
 
         if (record.Hot)
         {
-            // The contact under the mouse pulses, unless picking is blocked.
+            // The object under the mouse pulses.
             if (!HUDIsMousePickBlocked())
             {
                 ColorRGBA8 pulsed = {0, 0, 0, 0};
@@ -1536,12 +1429,11 @@ void CHUDTargetableObjects::DrawContactMarkers()
         }
         else
         {
-            // An object the comm watches (HUDCommIsWatchedObjectID) is amber.
+            // An object that speaks in the comm window is amber.
             if (HUDCommIsWatchedObjectID(contact->GetID()))
                 color = g_NNPaletteAmber;
 
-            // The alpha fades with distance (1.25 - 0.0004 * distance), halved for loot, clamped
-            // to [0, 1]. Without s_ShowUnhoveredMarkers it is 0.
+            // Loot fades to half.
             float fade = s_MarkerFadeIntercept - record.Distance * s_MarkerFadeSlope;
             if (lootFlag != 0)
                 fade *= 0.5f;
@@ -1550,7 +1442,6 @@ void CHUDTargetableObjects::DrawContactMarkers()
             color.a = (unsigned char)(color.a * std::clamp(fade, 0.0f, 1.0f));
         }
 
-        // The bracket for ships and loot, the best-path object and watch-listed objects.
         if ((typeFlags & (OBJ_SHIP_MASK | OBJ_LOOT)) != 0 || record.IsBestPath || record.WatchListed)
             DrawContactBracket(&record, color, hostile, record.WatchListed);
 
@@ -1560,8 +1451,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
         if (!playerShip->GetTgtLeadFirePos(contact, lead))
             continue;
 
-        // The marker: a watcher on the contact, the lead position and its projection through the
-        // listener camera. The vector starts at zero, and a failed projection writes nothing.
+        // A point that cannot be projected lies at 0, 0.
         Vector leadScreen = {0.0f, 0.0f, 0.0f};
         ICamera* const camera = GetClientSoundListenerObject();
         camera->ProjectVec(&leadScreen, &lead);
@@ -1576,7 +1466,6 @@ void CHUDTargetableObjects::DrawContactMarkers()
 // Helpers local to this file.
 namespace
 {
-    // The reticle label point: a screen point on the HUD plane of the Win3D camera.
     Vector ReticleLabelPoint(float screenX, float screenY)
     {
         CSpaceCamera const* const ui = Win3DGetCamera();
@@ -1584,8 +1473,7 @@ namespace
                 (screenY - ui->ScreenCenterY) / ui->YScale, HUD_PLANE_DEPTH};
     }
 
-    // The reticle label draw: the range text control's FontString is swapped for label for one
-    // draw, then put back.
+    // Draws label with the text control of the range.
     void DrawReticleLabel(CWinControl* textControl, FontString* label, Vector const& point)
     {
         CNNTextControl* const text = static_cast<CNNTextControl*>(textControl);
@@ -1596,15 +1484,12 @@ namespace
         text->SetFontString(saved);
     }
 
-    // All three components equal (ordered; NaN is never equal).
     bool SameWorldPosition(Vector const& a, Vector const& b)
     {
         return a.x == b.x && a.y == b.y && a.z == b.z;
     }
 
-    // Append "<faction short name> - " of the ship's vibe to text. Nothing when the affiliation
-    // query fails, the ids is 0, -1, IDS_SHORT_NAME_BLANK or IDS_SHORT_NAME_BLANK_2, or the name
-    // is a lone space.
+    // "Faction - ". Nothing for a ship without a faction or with an empty short name.
     void AppendFactionPrefix(CShip const* ship, wchar_t* text)
     {
         int const vibe = (int)static_cast<CEqObj const*>(ship)->GetVibe();
@@ -1632,7 +1517,6 @@ namespace
 void CHUDTargetableObjects::DrawWaypointMarker(HUDContactRecord const* record,
                                               ColorRGBA8 const& colour)
 {
-    // The midpoints of the four edges.
     float const radius = record->ScreenRadius;
     Vector const& screen = record->Screen;
     float const negRadius = -radius;
@@ -1641,7 +1525,6 @@ void CHUDTargetableObjects::DrawWaypointMarker(HUDContactRecord const* record,
     Vector const bottom = MakeVector(screen.x, negRadius + screen.y, screen.z);
     Vector const left = MakeVector(negRadius + screen.x, screen.y, screen.z);
 
-    // The colour as A:R:G:B and R:G:B.
     unsigned long const edgeColor = ((unsigned long)colour.r << 16) |
                                     ((unsigned long)colour.g << 8) |
                                     (unsigned long)colour.b;
@@ -1652,15 +1535,13 @@ void CHUDTargetableObjects::DrawWaypointMarker(HUDContactRecord const* record,
     DrawBracketLine(left, top, lineColor, edgeColor);
 }
 
-// The name label of player ship ship at point, from a cache keyed by the ship's id. A new
-// entry gets "<faction short name> <pilot name>" in the PlayerName font at 0.171.
+// The label of a player is made once for each ship.
 void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const& point)
 {
     unsigned const key = ship->GetID();
     std::map<unsigned, HUDNameLabel>::iterator it = m_NameLabels.find(key);
     if (it == m_NameLabels.end())
     {
-        // The node's FontString is constructed in place.
         it = m_NameLabels.emplace(std::piecewise_construct, std::forward_as_tuple(key),
                                   std::forward_as_tuple()).first;
         FontString* const label = &it->second.Text;
@@ -1678,22 +1559,19 @@ void CHUDTargetableObjects::DrawPlayerNameLabel(CShip const* ship, Vector const&
     DrawReticleLabel(m_ReticleRangeText, &it->second.Text, point);
 }
 
-// Draw waypoints and scanned contacts, then handle targets absent from the scan or
-// coincident with a waypoint.
+// Draws the waypoints, the contacts and the target. A target that is not on the scanner is drawn
+// from its own data.
 // Retail: 0x004ee260
 void CHUDTargetableObjects::DrawTargetReticle()
 {
-    // The range text shown for the draws below, the forced pick cleared, the Win3D camera
-    // applied.
     m_ReticleRangeText->Show();
     g_HUDPickOverrideID = 0;
     Win3DApplyCamera(AsCamera(Win3DGetCamera()));
     bool targetIsBestPath = false;
     bool targetSeen = false;
-    bool targetIsWaypoint = false;   // either waypoint
+    bool targetIsWaypoint = false;
 
-    // Without a scanner or a player the text is hidden again; without a player ship nothing
-    // else happens -- not even that.
+    // Without a ship of the player the text stays as it is.
     IObjRW* const player = GetPlayerObjRW();
     if (m_Scanner == nullptr || player == nullptr)
     {
@@ -1704,8 +1582,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     if (playerShip == nullptr)
         return;
 
-    // The ship's target (its id restarts the select pulse when it changes), and whether it sits
-    // exactly on the nav waypoint or the best-path waypoint.
+    // A new target starts the closing brackets again.
     unsigned targetID = 0;
     bool waypointDone = false;
     IObjRW* const target = playerShip->GetTarget();
@@ -1737,13 +1614,11 @@ void CHUDTargetableObjects::DrawTargetReticle()
         m_LastTargetID = 0;
     }
 
-    // The nav waypoint and the best-path waypoint, unless they are the target.
     if (!waypointDone && m_WaypointRecord.Valid)
         DrawWaypoint(&m_WaypointRecord, &m_WaypointLabel);
     if (!targetIsBestPath && m_BestPathRecord.Valid)
         DrawWaypoint(&m_BestPathRecord, &m_BestPathLabel);
 
-    // Every scanner entry (the count re-read each pass).
     for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
     {
         CWatchable const* const watched = m_ScanEntries->GetEntries()[index].Target();
@@ -1756,13 +1631,12 @@ void CHUDTargetableObjects::DrawTargetReticle()
         if (isTarget)
             targetSeen = true;
 
-        // Off screen, its edge arrow (the id is compared again).
         if (!record.OnScreen)
         {
             DrawOffScreenContact(contact, &record, contact->GetID() == targetID);
             continue;
         }
-        // The target on screen gets its reticle, unless it is a waypoint (drawn after the loop).
+        // A target at a waypoint is drawn after the others.
         if (isTarget)
         {
             if (!targetIsWaypoint)
@@ -1770,8 +1644,6 @@ void CHUDTargetableObjects::DrawTargetReticle()
             continue;
         }
 
-        // A player ship nearer than s_PlayerNameDistance (ordered "below" only) gets its name
-        // label 2 pixels above its bracket.
         if (!record.PlayerShip)
             continue;
         if (!(record.Distance < s_PlayerNameDistance))
@@ -1786,7 +1658,6 @@ void CHUDTargetableObjects::DrawTargetReticle()
         DrawPlayerNameLabel(ship, point);
     }
 
-    // The target is drawn here unless the scan already drew it (seen and not a waypoint).
     IObjRW* const shipTarget = playerShip->GetTarget();
     if ((!targetSeen || targetIsWaypoint) && shipTarget != nullptr)
         DrawUnscannedTarget(shipTarget);
@@ -1794,8 +1665,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     m_ReticleRangeText->Hide();
 }
 
-// A waypoint on screen: its violet diamond and the label 1.1 radii above. Off screen: its edge
-// arrow.
+// Outside of the screen an arrow at the border shows the direction.
 void CHUDTargetableObjects::DrawWaypoint(HUDContactRecord const* record, FontString* label)
 {
     if (!record->OnScreen)
@@ -1809,8 +1679,6 @@ void CHUDTargetableObjects::DrawWaypoint(HUDContactRecord const* record, FontStr
     DrawReticleLabel(m_ReticleRangeText, label, point);
 }
 
-// Draw the ship's target from a record built here instead of one of the scan's. WatchListed is
-// set only for solars, ships and loot.
 void CHUDTargetableObjects::DrawUnscannedTarget(IObjRW* shipTarget)
 {
     HUDContactRecord targetRecord;
@@ -1832,8 +1700,6 @@ void CHUDTargetableObjects::DrawUnscannedTarget(IObjRW* shipTarget)
         targetRecord.PlayerShip = true;
     }
 
-    // The screen radius and distance land in locals that are copied into the record only on the
-    // paths below (the screen radius overwrites the radius's own local).
     Vector const center = shipTarget->GetCenterOfMass();
     Vector partCenter;
     float projectedRadius = shipTarget->Cobject()->GetPhysicalRadiusR(partCenter);
@@ -1842,8 +1708,6 @@ void CHUDTargetableObjects::DrawUnscannedTarget(IObjRW* shipTarget)
     bool const onScreen =
         ProjectContact(&center, projectedRadius, &screen, &projectedRadius, &distance);
 
-    // On screen the record takes the projection, radius and distance, off screen only the
-    // distance.
     if (onScreen)
     {
         targetRecord.Screen = screen;
@@ -1862,11 +1726,10 @@ void CHUDTargetableObjects::DrawUnscannedTarget(IObjRW* shipTarget)
         DrawOffScreenContact(shipTarget, &targetRecord, true);
 }
 
-// Place an off-screen waypoint at the view edge and test the cursor against its projected arrow.
+// At the border of the screen. With the mouse over the arrow a click selects the waypoint.
 // Retail: 0x004f0620
 void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
 {
-    // The waypoint in the listener camera's frame: its transform inverted onto World.
     ICamera* const listener = GetClientSoundListenerObject();
     const Transform frame = listener->GetTransform();
     Vector const local = InverseTransformPoint(frame, record->World);
@@ -1874,7 +1737,6 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     Vector const arrowPos =
         EdgeArrowPoint(local, WAYPOINT_ARROW_EDGE_FRACTION, WAYPOINT_ARROW_EDGE_FRACTION);
 
-    // With both waypoint tiles, the background and the arrow.
     if (m_WaypointArrow != nullptr && m_WaypointArrowBackground != nullptr)
     {
         ColorRGBA8 const background = {0x0c, 0x3e, 0x7a, 0xff};
@@ -1882,7 +1744,6 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
         NNMontageDrawTileAt(m_WaypointArrow, &arrowPos, g_NNPaletteViolet, WAYPOINT_ARROW_TILE_SIZE, MONTAGE_MIRROR_NONE, 0.0f);
     }
 
-    // The cursor over the arrow makes the record the hover pick and clears the forced pick.
     if (!IsCursorOverEdgeArrow(arrowPos, WAYPOINT_ARROW_PICK_SCALE))
         return;
     g_HUDHoverRecord = record;
@@ -1892,9 +1753,6 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
 // Helpers local to this file.
 namespace
 {
-    // One reticle bar: four vertices in the reticle's x / y plane at z = 0 -- Left/Bottom,
-    // right/Bottom, right/Top, Left/Top, right being fraction * Width + Left for a fill, else
-    // Left + Width.
     void EmitReticleBarQuad(HUDMeshRect const& rect, float fraction, bool fill)
     {
         float const right = rect.Left + (fill ? fraction * rect.Width : rect.Width);
@@ -1904,8 +1762,6 @@ namespace
         Win3DVertex3f(rect.Left, rect.Top, 0.0f);
     }
 
-    // The current colour from a palette colour's R, G, B bytes (whole, or each * 3 / 4 as a
-    // signed division) and alpha 0xff.
     void SetReticleBarColor(ColorRGBA8 const& colour, bool dimmed)
     {
         if (dimmed)
@@ -1920,19 +1776,16 @@ namespace
         }
     }
 
-    // A copy of p with its y replaced -- DrawOnScreenTarget's label points all keep x / z.
     Vector WithY(Vector const& p, float y)
     {
         return MakeVector(p.x, y, p.z);
     }
 } // namespace
 
-// Subtract the physical radius from the whole-metre distance before formatting the range.
+// Meters to the hull, or km with one digit. A radius of 0 gives the distance to the centre.
 // Retail: 0x004eef50
 void CHUDTargetableObjects::DrawRangeLabel(float radius, int distance, Vector const* point)
 {
-    // With radius > 0 (ordered) the distance to the surface, truncated, a negative
-    // one read as 0.
     int range = distance;
     if (radius > 0.0f)
     {
@@ -1941,7 +1794,6 @@ void CHUDTargetableObjects::DrawRangeLabel(float radius, int distance, Vector co
             range = 0;
     }
 
-    // Metres up to s_RangeMetresLimit, else kilometres with one decimal (signed divisions).
     char text[0x100];
     if (range <= s_RangeMetresLimit)
         sprintf(text, "%d M", range);
@@ -1949,7 +1801,6 @@ void CHUDTargetableObjects::DrawRangeLabel(float radius, int distance, Vector co
         sprintf(text, "%d.%d K", range / METRES_PER_KILOMETRE,
                 (range % METRES_PER_KILOMETRE) / METRES_PER_TENTH_KILOMETRE);
 
-    // SetNumberText: the text goes through a number string as a printf format.
     m_ReticleRangeText->SetNumberText(text);
 
     m_ReticleRangeText->SetPosition(point);
@@ -1959,8 +1810,7 @@ void CHUDTargetableObjects::DrawRangeLabel(float radius, int distance, Vector co
 // Helpers local to this file.
 namespace
 {
-    // Whether a target shows a health bar: a CSimple unless it is a solar with a
-    // non-destructible archetype, a moon or a planet.
+    // No bar for solars that cannot be destroyed, and for moons and planets.
     bool ShowsHealthBar(CObject const* barObject)
     {
         if (barObject == nullptr || !IsObjectClass(barObject, CObject::CLASS_SIMPLE))
@@ -1977,17 +1827,14 @@ namespace
     }
 } // namespace
 
-// Advance the selection pulse while drawing the target. An object at the waypoint
-// can use the waypoint tile and still keep its own caption.
+// The brackets, bars and labels of a target on the screen.
 // Retail: 0x004ef030
 void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord const* record)
 {
-    // A ship-typed record (OBJ_SHIP_MASK) needs a ship CObject whose vibe has an affiliation.
     unsigned typeBits = record->TypeFlags;
     if ((typeBits & OBJ_SHIP_MASK) != 0 && !IsShipWithAffiliation(object))
         return;
 
-    // The HUD waypoint's object counts as a waypoint (OBJ_WAYPOINT).
     bool waypointObject = false;
     if (HUDIsWaypointObjectID(object->GetID()))
     {
@@ -1998,14 +1845,11 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     bool const watched = HUDCommIsWatchedObjectID(object->GetID());
     bool const hat = record->WatchListed || record->IsBestPath;
 
-    // The reticle scale from the bracket size; the corner and hat offsets at rest.
     float scale = 1.0f - (1.0f - record->ScreenRadius / PROJECT_RADIUS_MAX) * RETICLE_SHRINK;
     Vector corner = {RETICLE_CORNER_X, RETICLE_CORNER_Y, 0.0f};
     Vector hatOffset = {RETICLE_HAT_X, 0.0f, 0.0f};
 
-    // For s_SelectPulseSeconds after a target change the select pulse: the lock sound on its first
-    // frame, the pulse advanced by the frame time; while the fraction is below 1 the scale eases in
-    // from 0.25 (only when above it) and both offsets grow with the fraction.
+    // The brackets close in from the centre with a sound.
     if (m_SelectPulse < s_SelectPulseSeconds)
     {
         if (m_SelectPulse == 0.0f)
@@ -2021,17 +1865,14 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         }
     }
 
-    // The bracket centre on the HUD plane.
     Vector const p = ReticleLabelPoint(record->Screen.x, record->Screen.y);
 
-    // The reticle transform -- the identity scaled by scale at p.
     Transform reticle;
     MatrixSetIdentity(reticle.rotation);
     reticle.rotation = ScaleMatrix(reticle.rotation, scale);
     reticle.translation = p;
 
-    // Violet for a waypoint or the best-path object, else the marker colour; an object the comm
-    // watches is amber over either.
+    // An object that speaks in the comm window is amber.
     bool const waypoint = (typeBits & OBJ_WAYPOINT) != 0;
     ColorRGBA8 color;
     if (waypoint || record->IsBestPath)
@@ -2056,8 +1897,6 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         DrawWaypointTile(p, scale, color);
     }
 
-    // The hat for a watch-listed / best-path non-waypoint: p - hat plain, hat + p mirrored. A
-    // null tile draws nothing (NNMontageDrawTileAt answers false).
     if (hat && !waypoint)
     {
         Vector const hatLeft = p - hatOffset;
@@ -2068,8 +1907,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
 
     bool const healthBar = ShowsHealthBar(object->Cobject());
 
-    // Relative health, and for a CEqObj the shield (HUDSampleShieldHitPoints) with its fraction only above a
-    // positive maximum (ordered).
+    // The shield counts only when it has hit points at all.
     bool shieldActive = false;
     CSimple const* simple = static_cast<CSimple const*>(object->Cobject());
     if (simple != nullptr && !IsObjectClass(simple, CObject::CLASS_SIMPLE))
@@ -2090,7 +1928,6 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         }
     }
 
-    // A waypoint's bars sit 0.003 right and 0.04 down.
     if (waypoint)
     {
         reticle.translation += Vector{WAYPOINT_BARS_OFFSET_X, -WAYPOINT_BARS_OFFSET_Y, 0.0f};
@@ -2098,9 +1935,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
 
     DrawReticleBars(reticle, healthBar, shieldActive, health, shieldFraction);
 
-    // A waypoint record (the record's own type has OBJ_WAYPOINT) gets the range at 0.4 of the
-    // reticle height and the waypoint / best-path caption at 0.8, both scaled, above p -- and
-    // nothing else.
+    // A waypoint has only the range and its name.
     unsigned const recordType = record->TypeFlags;
     float const reticleHeight = m_ReticleRect.Top;
     float const reticleWidth = m_ReticleRect.Width;
@@ -2114,8 +1949,6 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         return;
     }
 
-    // The range at (0.5 - 0.1) of the height, measured to the surface (radius 0 without a
-    // CObject).
     Vector const rangePoint = WithY(p, p.y + reticleHeight * (0.5f - 0.1f) * scale);
     float radius = 0.0f;
     if (object->Cobject() != nullptr)
@@ -2125,10 +1958,9 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     }
     DrawRangeLabel(radius, (int)record->Distance, &rangePoint);
 
-    // The ship behind the object and whether a player owns it.
     CObject const* const shipObject = object->Cobject();
     CShip const* const ship = ObjectCast<CShip>(shipObject, CObject::CLASS_SHIP);
-    HUDWideText caption;   // freed at the end
+    HUDWideText caption;
     caption.Text = nullptr;
     caption.Capacity = 0;
     bool const playerOwned =
@@ -2139,16 +1971,12 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         DrawTargetCaption(record, simple, ship, playerOwned, caption, p, scale, reticleHeight, waypointObject);
     }
 
-    // A ship's toughness at the reticle's lower left ((0.5 - 0.13) of the width, (0.5 - 0.16)
-    // of the height). The string is rebuilt when the value changes: "%d" for 0..9999, otherwise
-    // empty and the key left as it was.
     if (ship != nullptr)
     {
         DrawShipToughness(object, p, scale, reticleHeight, reticleWidth);
     }
 
-    // The lead-fire marker: by default with none of the OBJ_SOLAR_NO_WAYPOINT_MASK bits
-    // ([LeadMarks] selected_target).
+    // By default not for solars.
     bool const leadMark = s_TargetLeadMark == TARGET_LEAD_MARK_ALWAYS ||
                           (s_TargetLeadMark == TARGET_LEAD_MARK_NOT_SOLARS &&
                            (recordType & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0);
@@ -2161,8 +1989,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         free(caption.Text);
 }
 
-// The four corners at scale * 0.04, unturned: +x+y mirrored horizontally, -x-y vertically, -x+y
-// plain, +x-y both. corner is their offset from the reticle's centre p.
+// One tile, mirrored for each corner.
 void CHUDTargetableObjects::DrawReticleCorners(Vector const& p, Vector const& corner, float scale,
                                                ColorRGBA8 const& color)
 {
@@ -2181,7 +2008,7 @@ void CHUDTargetableObjects::DrawReticleCorners(Vector const& p, Vector const& co
         NNMontageDrawTileAt(m_CurrentTargetCorner, &bottomRight, color, size, MONTAGE_MIRROR_BOTH, 0.0f);
 }
 
-// The waypoint tile at scale * 0.25, its alpha from the centre distance.
+// More transparent near the centre of the screen.
 void CHUDTargetableObjects::DrawWaypointTile(Vector const& p, float scale, ColorRGBA8 const& color)
 {
     float const size = scale * WAYPOINT_TILE_SIZE;
@@ -2196,20 +2023,17 @@ void CHUDTargetableObjects::DrawWaypointTile(Vector const& p, float scale, Color
 void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healthBar, bool shieldActive, float health,
                                             float shieldFraction)
 {
-    // The reticle transform times the Win3D camera's, copied and bound as the model-view;
-    // quads, opaque black.
+    // The bars are drawn with the transform of the reticle: background, fill and frame.
     Transform const modelView = MultiplyTransforms(reticle, Win3DGetCamera()->WorldXform);
     Win3DBindModelview(nullptr, &modelView);
     Win3DBegin(WIN3D_QUADS);
     Win3DColor4Ub(0, 0, 0, 0xff);
 
-    // The black backs.
     if (healthBar)
         EmitReticleBarQuad(m_ReticleHealthRect, 0.0f, false);
     if (shieldActive)
         EmitReticleBarQuad(m_ReticleShieldsRect, 0.0f, false);
 
-    // The fills, health red and shield blue, each only above 0 (ordered).
     if (healthBar && health > 0.0f)
     {
         SetReticleBarColor(g_NNPaletteRed, false);
@@ -2222,7 +2046,6 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
     }
     Win3DEnd();
 
-    // Each bar's frame, a line loop at 3/4 of its colour.
     if (healthBar)
     {
         Win3DBegin(WIN3D_LINE_LOOP);
@@ -2239,16 +2062,14 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
     }
 }
 
-// Cache the label by object, loot count and visit state. Trade lane names also expire
-// as the player can cross the ring plane and reverse the displayed direction.
+// The label is kept while the object, the amount of loot and the visit state are the same. The
+// name of a trade lane can change its direction, so it is made again after some time.
 void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CSimple const* simple, CShip const* ship,
                                               bool playerOwned, HUDWideText& caption, Vector const& p, float scale,
                                               float reticleHeight, bool waypointObject)
 {
-    // The name caption (caption is the buffer passed in), its cache, and the best-path caption.
     FontString* const captionText = playerOwned ? &m_TargetInfoText : &m_TargetNameText;
 
-    // The cache keys -- loot units (1 unless CLoot), visited (0 for an unvisited solar).
     int lootUnits = 1;
     if (IsObjectClass(simple, CObject::CLASS_LOOT))
         lootUnits = (int)(static_cast<CLoot const*>(simple)->GetUnits());
@@ -2258,21 +2079,18 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
     bool const tradeLaneRing = (simple->GetType() & OBJ_TRADELANE_RING) != 0;
     bool const jumpGate = (simple->GetType() & OBJ_JUMP_GATE) != 0;
 
-    // Rebuild the caption unless the cache matches.
     if (m_NameCacheSimpleID != simple->GetID() || m_NameCacheLootUnits != lootUnits ||
         m_NameCacheVisited != visited)
     {
-        // CAPTION_LOCATION (with the location line) for a ship, a docked CEqObj, a trade lane
-        // ring or a jump gate; HUDBuildObjectCaption without the short name.
+        // Ships, objects that belong to a base, trade lanes and jump gates show the second line
+        // of the caption.
         bool const docked = IsObjectClass(simple, CObject::CLASS_EQ_OBJ) &&
                              static_cast<CEqObj const*>(simple)->GetBase() != 0;
         HUDCaptionMode const mode =
             (ship != nullptr || docked || tradeLaneRing || jumpGate) ? CAPTION_LOCATION : CAPTION_NAME;
         if (HUDBuildObjectCaption(simple, &caption, mode, false))
         {
-            // An unvisited non-ship shows its type caption (HUDObjectTypeIDs); a visited one its
-            // caption; a ship "<faction short name> - " (as DrawTargetReticle's labels) and
-            // its caption.
+            // An unvisited object shows its type, a ship its faction first.
             wchar_t text[0xf8];
             text[0] = 0;
             if (ship == nullptr)
@@ -2296,7 +2114,6 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
                 wcscat(text, caption.Text);
             }
 
-            // The PlayerName font for a player-owned ship, else HudSmall; scale 0.171.
             m_NameCacheVisited = visited;
             m_NameCacheSimpleID = simple->GetID();
             m_NameCacheLootUnits = lootUnits;
@@ -2307,7 +2124,6 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
         }
         else
         {
-            // No caption -- the keys invalidated, the string emptied.
             m_NameCacheLootUnits = NAME_CACHE_NONE;
             m_NameCacheVisited = NAME_CACHE_NONE;
             m_NameCacheSimpleID = 0;
@@ -2316,8 +2132,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
         }
     }
 
-    // A trade lane ring's cache expires after 10 s (NaN keeps it) -- the timer advances twice
-    // per frame.
+    // The timer runs twice as fast.
     if (tradeLaneRing)
     {
         for (int pass = 0; pass < 2; ++pass)
@@ -2329,14 +2144,11 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
         }
     }
 
-    // The caption at (0.05 + 0.5) of the height, 0.03 higher for the waypoint's object.
     float captionY = p.y + reticleHeight * (0.05f + 0.5f) * scale;
     if (waypointObject)
         captionY += 0.03f;
     DrawReticleLabel(m_ReticleRangeText, captionText, WithY(p, captionY));
 
-    // The best-path object also gets the best-path caption, at (0.2 + 0.5) of the height or,
-    // for the waypoint's object, at the height.
     if (record->IsBestPath)
     {
         float const heightFraction = waypointObject ? 1.0f : 0.2f + 0.5f;
@@ -2345,7 +2157,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
     }
 }
 
-// An out-of-range value clears the text but leaves the previous cache key in place.
+// No number for a value outside of the range.
 void CHUDTargetableObjects::DrawShipToughness(IObjRW* object, Vector const& p, float scale, float reticleHeight,
                                               float reticleWidth)
 {
@@ -2368,7 +2180,6 @@ void CHUDTargetableObjects::DrawShipToughness(IObjRW* object, Vector const& p, f
     DrawReticleLabel(m_ReticleRangeText, &m_ToughnessText, p + offset);
 }
 
-// Keep the target and both world and screen positions for the aim and draw passes.
 void CHUDTargetableObjects::AddLeadMarker(IObjRW* object, IObjRW* player)
 {
     CShip* const playerShip = HUDShipOfObjRw(player);
@@ -2391,7 +2202,7 @@ ColorRGBA8* HUDTargetMarkerColor(ColorRGBA8* outColour, IObjRW* object)
 {
     ColorRGBA8 color = g_NNPaletteCyan;
     unsigned type = 0;
-    if (object->GetType(type) == 0)   // a failure keeps the cyan
+    if (object->GetType(type) == 0)
     {
         if ((type & OBJ_WAYPOINT) != 0)
         {
@@ -2407,7 +2218,6 @@ ColorRGBA8* HUDTargetMarkerColor(ColorRGBA8* outColour, IObjRW* object)
         }
         else
         {
-            // With the player in ObjDB bucket 1, its reputation colour of object.
             IObjRW* const player = GetPlayerObjRW();
             if (player != nullptr && static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP)
             {
@@ -2421,7 +2231,7 @@ ColorRGBA8* HUDTargetMarkerColor(ColorRGBA8* outColour, IObjRW* object)
     return outColour;
 }
 
-// A position match with the live waypoint suffices even when the object IDs differ.
+// Also true when the waypoint lies at the same position as the object.
 // Retail: 0x004d4220
 bool HUDIsWaypointObjectID(unsigned objectID)
 {
@@ -2434,8 +2244,6 @@ bool HUDIsWaypointObjectID(unsigned objectID)
             return true;
     }
 
-    // The first best-path point: its resolved position is the live waypoint, or its resolved
-    // object has id objectID.
     if (BestPathGetWaypointCount() <= 0)
         return false;
     BestPathWaypoint* const point = BestPathGetWaypoint(0);
@@ -2455,11 +2263,9 @@ bool HUDIsWaypointObjectID(unsigned objectID)
 // Variables local to this file.
 namespace
 {
-    // The factory that builds the element for the "Targetable_Objects" section.
     CHudfactory<CHUDTargetableObjects> s_TargetableFactory("Targetable_Objects");
 } // namespace
 
-// Queues a hazard voice line.
 void QueueHazardVoiceLine(unsigned voiceID)
 {
     NNVoiceEnqueue(voiceID, false);
