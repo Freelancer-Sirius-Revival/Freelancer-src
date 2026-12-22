@@ -1,7 +1,5 @@
-// Server-side proxy for one connected DirectPlay client: queues outgoing messages and sends
-// them coalesced, and keeps per-client activity and send history.
-//
-// Class CDPClientProxy is declared in Net.h; CDPServer creates and owns the proxies.
+// CDPClientProxy (Net.h), the server's side of one client connection: queues outgoing messages,
+// sends them packed into blocks, and measures the bytes that wait. CDPServer owns the proxies.
 //
 // Retail: DALib.dll, class CDPClientProxy.
 
@@ -11,13 +9,9 @@
 // Constants local to this file.
 namespace
 {
-    // SendMsgs packs queued messages into one block of at most this many bytes.
     const unsigned long BATCH_SIZE = 0x400;
-    // Deflate output buffer for one batch.
     const unsigned long COMPRESSED_BATCH_SIZE = 0x800;
-    // UpdateQueueHistory samples the queues at most once in this many milliseconds.
     constexpr DWORD QUEUE_HISTORY_INTERVAL_MS = 1000;
-    // The link saturation of one queued byte.
     constexpr double LINK_SATURATION_PER_BYTE = 0.0005;
 } // namespace
 
@@ -31,8 +25,7 @@ CDPClientProxy::CDPClientProxy()
 // Retail: 0x065c3710
 CDPClientProxy::~CDPClientProxy()
 {
-    // Frees the queued copies, which are never sent after a failed SendTo. CDPMsgList's
-    // destructor frees only the list nodes.
+    // The messages that were never sent.
     while (CDPMessage* const msg = m_SendQueue.GetNextMsg())
     {
         free(msg->Data);
@@ -40,9 +33,6 @@ CDPClientProxy::~CDPClientProxy()
     }
 }
 
-// The copy constructor and operator= are the compiler's memberwise ones (implicit).
-
-// Queues a copy of data for later coalesced transmission by SendMsgs.
 // Retail: 0x065c3a00
 bool CDPClientProxy::Send(void* data, unsigned long size)
 {
@@ -59,7 +49,6 @@ bool CDPClientProxy::Send(void* data, unsigned long size)
     m_SendQueue.Add(message);
     m_SendQueue.Unlock();
 
-    // SendMsgs' result is dropped; Send always returns true.
     SendMsgs();
     return true;
 }
@@ -73,7 +62,7 @@ namespace
         unsigned long Size;
     };
 
-    // Points block at its deflated form in output when that is not larger.
+    // Uses the deflated form in output when that is not larger.
     void DeflateBlock(DPNetCodec& codec, SendBlock& block, unsigned char* output, unsigned long capacity)
     {
         if (codec.Compress(block.Data, block.Size, output, capacity) &&
@@ -85,24 +74,19 @@ namespace
     }
 } // namespace
 
-// Sends the queue in blocks. Messages are packed whole into a batch of up to 0x400 bytes; a
-// message that does not fit sends the batch first, a message larger than a whole batch goes out
-// on its own. A block goes out deflated when that is not larger, raw otherwise; nothing on the
-// wire tells them apart, the client tries to inflate every block (CDPClient::DispatchMsgs).
-// The last SendTo result for a block becomes m_Connected. After a failed block,
-// later calls to Send keep queueing messages but SendMsgs returns false.
+// Packs whole messages into blocks of up to BATCH_SIZE bytes; a longer message is a block of its
+// own. Nothing marks a deflated block: the client tries to inflate every one
+// (CDPClient::DispatchMsgs). After a failed send nothing more is sent; later messages stay in the
+// queue.
 // Retail: 0x065c3730
 bool CDPClientProxy::SendMsgs()
 {
-    // A function-level static, built before the connection test and destroyed at exit.
     static DPNetCodec codec;
 
-    // Not connected: false, without taking the lock.
     if (!m_Connected)
         return false;
 
     m_SendQueue.Lock();
-    // An empty queue sends nothing and keeps m_LastActivityTime.
     if (m_SendQueue.PeekNextMsg() == nullptr)
     {
         m_SendQueue.Unlock();
@@ -114,7 +98,6 @@ bool CDPClientProxy::SendMsgs()
     unsigned char batch[BATCH_SIZE];
     unsigned char compressedBatch[COMPRESSED_BATCH_SIZE];
 
-    // The connection is tested before every peek.
     while (m_Connected)
     {
         CDPMessage* const msg = m_SendQueue.PeekNextMsg();
@@ -123,7 +106,6 @@ bool CDPClientProxy::SendMsgs()
 
         if (msg->Size + batchSize <= BATCH_SIZE)
         {
-            // It fits: append it to the batch.
             memcpy(batch + batchSize, msg->Data, msg->Size);
             batchSize += msg->Size;
             m_QueuedBytes -= (int)msg->Size;
@@ -131,8 +113,7 @@ bool CDPClientProxy::SendMsgs()
         }
         else if (batchSize != 0)
         {
-            // It does not fit: send the batch. The message stays queued and is
-            // taken again against the empty batch.
+            // The message stays in the queue for the next round, when the batch is empty.
             SendBlock block = {batch, batchSize};
             DeflateBlock(codec, block, compressedBatch, sizeof(compressedBatch));
             m_Connected = m_Owner->SendTo(this, block.Data, block.Size);
@@ -141,23 +122,19 @@ bool CDPClientProxy::SendMsgs()
         }
         else
         {
-            // Larger than a whole batch: the message goes out on its own. Its
-            // counters drop before anything is sent.
             m_QueuedBytes -= (int)msg->Size;
             m_QueuedCount--;
 
             SendBlock block = {msg->Data, msg->Size};
             unsigned char* compressedMsg = nullptr;
-            // MAX_DECOMPRESSED_SIZE bytes or more: raw, without the empty batch.
+            // A longer message would not fit into the client's buffer after inflating.
             if (msg->Size < DPNetCodec::MAX_DECOMPRESSED_SIZE)
             {
-                // zlib asks for 0.1% + 12 bytes more than the input; 1% + 13 are allowed.
+                // zlib needs up to 0.1% + 12 bytes more than the input.
                 const unsigned long compressedMsgCapacity = msg->Size * 101 / 100 + 13;
                 compressedMsg = (unsigned char*)(malloc(compressedMsgCapacity));
 
-                // The empty batch is sent here (batchSize is 0 on this path): a zero-length
-                // send, made even when the malloc failed, whose result the next send
-                // overwrites.
+                // An empty send before the message; the next send sets m_Connected again.
                 m_Connected = m_Owner->SendTo(this, batch, 0);
 
                 if (compressedMsg != nullptr)
@@ -167,13 +144,12 @@ bool CDPClientProxy::SendMsgs()
             free(compressedMsg);
         }
 
-        // The message leaves the queue whether or not its send succeeded.
+        // Removed also when the send failed.
         m_SendQueue.GetNextMsg();
         free(msg->Data);
         delete msg;
     }
 
-    // The rest of the batch, if the proxy is still connected.
     if (m_Connected && batchSize != 0)
     {
         SendBlock block = {batch, batchSize};
@@ -181,7 +157,6 @@ bool CDPClientProxy::SendMsgs()
         m_Connected = m_Owner->SendTo(this, block.Data, block.Size);
     }
     m_SendQueue.Unlock();
-    // True on every path past the connection test, whatever the sends returned.
     return true;
 }
 
@@ -206,8 +181,6 @@ double CDPClientProxy::GetLinkSaturation()
     return m_LinkSaturation;
 }
 
-// A 3-slot rolling history of queued bytes (own + CDPServer-side, via GetSendQBytes), refreshed
-// at most once a second; m_LinkSaturation is the integer average of the history times 0.0005.
 // Retail: 0x065c3b10
 void CDPClientProxy::UpdateQueueHistory()
 {
@@ -227,7 +200,6 @@ void CDPClientProxy::UpdateQueueHistory()
     m_LinkSaturation = (double)(sum / _countof(m_QueueHistory)) * LINK_SATURATION_PER_BYTE;
 }
 
-// Count messages still in this proxy and those already queued in DirectPlay.
 // Retail: 0x065c3b80
 unsigned int CDPClientProxy::GetSendQSize()
 {

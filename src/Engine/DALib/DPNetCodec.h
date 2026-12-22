@@ -1,5 +1,4 @@
-// Compression codec for network messages: independent reusable zlib deflate and inflate
-// streams, one single-shot call per message. Messages under 0x20 bytes are not compressed.
+// Compression of network messages with zlib, one complete stream per message.
 //
 // Retail: DALib.dll, class DPNetCodec.
 
@@ -7,23 +6,21 @@
 
 #include "zlib.h"
 
-// Independent reusable deflate/inflate streams; each operation resets its stream.
 class DPNetCodec
 {
 public:
-    // Compress refuses a message shorter than this; it is sent raw.
+    // A shorter message is sent uncompressed.
     static const unsigned int MIN_COMPRESS_SIZE = 0x20;
-    // The client inflates every received block into a buffer of this many bytes
-    // (CDPClient::DispatchMsgs), so a larger message is sent raw.
+    // The size of the client's buffer for one decompressed block (CDPClient::DispatchMsgs). A
+    // larger message is sent uncompressed.
     static const unsigned int MAX_DECOMPRESSED_SIZE = 0x7fff;
 
     DPNetCodec();
     ~DPNetCodec();
 
-    // Single-shot deflate. Returns false for inputSize < 0x20 (too small to
-    // bother compressing).
+    // False when the message is too short or does not fit into output.
     bool Compress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity);
-    // Single-shot inflate.
+    // False when the input is not one complete stream or does not fit into output.
     bool Decompress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity);
 
     unsigned long GetLastCompressedSize() const { return m_LastCompressedSize; }

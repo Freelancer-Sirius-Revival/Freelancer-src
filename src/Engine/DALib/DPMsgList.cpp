@@ -1,7 +1,5 @@
-// Thread-safe queue of network messages: a critical section around a list, plus an event that
-// is signalled while the list holds messages.
-//
-// Class CDPMsgList is declared in Net.h; CDPClient, CDPServer and CDPClientProxy use it.
+// CDPMsgList (Net.h): a queue of network messages with a lock, and an event that is set while the
+// queue holds messages.
 //
 // Retail: DALib.dll, class CDPMsgList.
 
@@ -14,10 +12,9 @@ CDPMsgList::CDPMsgList()
     m_EmptyEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
 }
 
-// The copy constructor and operator= are the compiler's memberwise ones (implicit): they copy the
-// list, then the CRITICAL_SECTION bitwise, then the event handle.
+// A copy would share the lock and the event with the original.
 
-// The list frees its nodes only. The caller must drain and dispose of the messages.
+// The messages still in the list are not freed.
 // Retail: 0x065c4240
 CDPMsgList::~CDPMsgList()
 {
@@ -43,7 +40,6 @@ void CDPMsgList::WaitForMsg(unsigned long timeoutMs)
     WaitForSingleObject(m_EmptyEvent, timeoutMs);
 }
 
-// Wake waiters even with no messages, as CDPServer does during shutdown.
 // Retail: 0x065c45c0
 void CDPMsgList::SetEmptyEvent()
 {
@@ -87,8 +83,7 @@ CDPMessage* CDPMsgList::PeekNextMsg()
     return result;
 }
 
-// Lock the destination first and move this sender's messages in order.
-// Extraction leaves the source event unchanged even if the list becomes empty.
+// The event of this list stays set even when the list is empty afterwards.
 // Retail: 0x065c4420
 void CDPMsgList::ExtractMsgs(unsigned long id, CDPMsgList& dest)
 {
@@ -112,8 +107,6 @@ void CDPMsgList::ExtractMsgs(unsigned long id, CDPMsgList& dest)
     LeaveCriticalSection(&dest.m_Cs);
 }
 
-// Moves every message from other into this list, then clears other and resets its event. other
-// is locked first, then this.
 // retail: CopyList
 // Retail: 0x065c44e0
 void CDPMsgList::MoveList(CDPMsgList& other)

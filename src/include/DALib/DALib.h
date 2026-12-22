@@ -1,9 +1,6 @@
-// Public ABI of DALib.dll: the global interface pointers (DALib::g_Dacom, g_Engine, g_Renderer,
-// g_Pipeline, g_Sound, g_Alchemy, ...) through which the game modules reach the engine, the
-// renderer, the sound system and the effect runtime.
-//
-// The pointers are set up by Startup / OpenData (Core.h, included here). The DirectPlay 8
-// network classes are in Net.h.
+// The global interface pointers (DALib::g_Dacom, g_Engine, g_Renderer, g_Pipeline, g_Sound,
+// g_Alchemy, ...) through which the game modules reach the engine, the renderer, the sound system
+// and the effect runtime. Startup and OpenData (Core.h) set them. The network classes are in Net.h.
 //
 // Retail: DALib.dll.
 
@@ -11,8 +8,6 @@
 
 #include "DACOM/DACOM.h"
 
-// The interfaces of the pointers below; EngBase/EngBase.h, Deformable2/IDeformable.h and
-// Render/IRenderPipeline.h define them.
 struct IEngine;
 struct IAnimation2;
 struct IHardpoint;
@@ -20,8 +15,6 @@ struct IDeformable;
 struct IChannel;
 struct IRenderPipeline;
 
-// DALIB_API, g_FatalErrorFn / g_CriticalWarningFn and Startup / OpenData /
-// CloseData / Shutdown (the part MFC translation units can include).
 #include "Core.h"
 
 struct IRPDraw;
@@ -43,13 +36,9 @@ struct IVMeshLibrary;
 
 namespace DALib
 {
-    // The DirectPlay8 network classes (CDPClient, CDPServer, CDPMsgList, CGunWrapper, ...) are
-    // published in Net.h; freelancer.exe calls CDPServer::CrashCleanup() and
-    // CDPClient::SetSourcePort() directly.
-
     DALIB_API extern ICOManager* g_Dacom;  // retail: Dacom
     DALIB_API extern IEngine* g_Engine;  // retail: Engine
-    DALIB_API extern IEngine* g_Engine2;  // Separate reference for IID_IEngine2.
+    DALIB_API extern IEngine* g_Engine2;  // the same engine as IID_IEngine2, with its own reference
     DALIB_API extern IRenderer2* g_Renderer;  // retail: Renderer
     DALIB_API extern IAnimation2* g_Anim;  // retail: Anim
     DALIB_API extern IHardpoint* g_Hardpoint;  // retail: Hardpoint

@@ -1,15 +1,8 @@
-// The bookkeeping behind the limits on connections that have not logged in yet
-// (CConnectionSettings): which connections are pending, from which address and since when, and
-// which addresses are blocked. The table is told of every connect, player creation, login,
-// close and of the time; it answers whether a connect is accepted and names the connections to
-// close. It has no knowledge of DirectPlay or of a clock: the caller names each connection by a
-// handle that is unique while the connection is open, and gives every time in milliseconds of
-// one 32-bit clock that wraps (timeGetTime).
-//
-// CLogBudget keeps the log of these events to 20 lines a second. ConnectionAddressKey gives the
-// address a connect counts under.
-//
-// CDPServer drives both (DPServer.cpp). Decomp-only: no retail counterpart.
+// The limits on connections that have not logged in yet (CConnectionSettings): which connections
+// are pending, from which address and since when, and which addresses are blocked. The table
+// answers whether a connect is accepted and names the connections to close. A connection is named
+// by a handle that is unique while it is open. Every time is in milliseconds of one 32-bit clock
+// that wraps (timeGetTime). Decomp-only: no retail counterpart.
 
 #pragma once
 
@@ -28,7 +21,6 @@ std::string ConnectionAddressKey(const std::string& address);
 class CConnectionTable
 {
 public:
-    // The answer to a connect.
     enum Verdict
     {
         ACCEPT,
@@ -66,14 +58,12 @@ public:
     // A connect from address; an accepted connection is pending from now on. At the limit of
     // pending connections the connection that makes room is named by an event.
     Verdict Connect(void* connection, const std::string& address, unsigned long now);
-    // DirectPlay has created the connection's player: its login time starts. Only a created
-    // connection can be closed.
+    // The connection's player exists: its login time starts, and it can be closed from now on.
     void Created(void* connection, unsigned long now);
-    // The server has accepted the connection's login: it is no longer pending.
     void LoggedIn(void* connection);
     // The connection is gone; an event that names it is dropped.
     void Closed(void* connection);
-    // Queue close requests for expired login deadlines and lift expired blocks.
+    // Queues an event for each connection over its login time and ends the blocks that are over.
     void Tick(unsigned long now);
     // Appends the events since the last call to events.
     void TakeEvents(std::vector<CEvent>& events);
@@ -87,7 +77,7 @@ private:
         unsigned long m_CreateTime = 0;
         bool m_Created = false;
         bool m_LoggedIn = false;
-        // Named by a close event; the connection is waiting for Closed.
+        // A close event names it; Closed follows.
         bool m_Closing = false;
 
         bool IsPending() const
@@ -110,7 +100,7 @@ private:
 
     void MakeRoom(unsigned long now);
     void CountTimeout(const std::string& address, unsigned long now);
-    // Ends the block of the address when it is over; true when the address is still blocked.
+    // Ends the block of the address when it is over; true while it is still blocked.
     bool CheckBlock(AddressMap::iterator address, unsigned long now);
     void ForgetOldTimeouts(CAddress& address, unsigned long now) const;
 

@@ -1,21 +1,17 @@
-// DirectPlay8 client used by the game client: connects to a server, enumerates hosts, sends
-// messages and tracks ping and link quality.
-//
-// Class CDPClient is declared in Net.h. Incoming DirectPlay messages arrive in
-// HandleClientMsg and are queued; the game calls DispatchMsgs to pull them out (decompressing
-// each) and to send the periodic ping.
+// CDPClient (Net.h), the game's DirectPlay 8 client: connects to a server, searches hosts, sends
+// messages and measures ping and link quality.
+// DirectPlay calls HandleClientMsg on its own threads, which queues the messages; the game calls
+// DispatchMsgs to handle them and to send the ping.
 //
 // Retail: DALib.dll, class CDPClient.
 
-// One TU must provide storage for the well-known DirectPlay8 GUIDs pulled in via dplay8.h's
-// DEFINE_GUID macros.
+// This file defines the DirectPlay 8 GUIDs of dplay8.h.
 #define INITGUID
 
 #include "DALib/Net.h"
 #include "DPNetCodec.h"
 #include "Decomp/TextOrEmpty.h"
 
-// Seeded with timeGetTime() at DLL load.
 unsigned long CDPClient::s_LastMsgReceivedTime = timeGetTime();
 unsigned long CDPClient::s_PingSendTime = 0;
 unsigned long CDPClient::s_PingReceiveTime = 0;
@@ -28,7 +24,7 @@ unsigned long CDPClient::s_LinkQuality = LINK_QUALITY_FULL;
 // Types and helpers local to this file.
 namespace
 {
-    // CDPMessage::Type values (arbitrary, DALib-internal).
+    // CDPMessage::Type values.
     enum MsgType : unsigned long
     {
         MSG_RECEIVE = 0,
@@ -37,14 +33,12 @@ namespace
         MSG_ENUM_HOSTS_RESPONSE = 4,
     };
 
-    // The live CDPClient (set by the constructor, read by GetSendQueueSize).
     CDPClient* s_ActiveClient = nullptr;
 
-    // Zero bytes appended to the copy of a host enumeration answer (see HandleClientMsg).
+    // Zero bytes after the copy of a host enumeration answer (see CopyHostResponse).
     constexpr unsigned long RESPONSE_TERMINATOR_BYTES = 3;
-    // A ping goes out once more than this many milliseconds have passed since the last one.
+    // A ping goes out when more than this many milliseconds have passed since the last one.
     constexpr DWORD PING_WAIT_MS = 999;
-    // The single byte of the ping the client sends.
     constexpr unsigned char PING_REQUEST_BYTE = 1;
 } // namespace
 
@@ -60,9 +54,8 @@ CDPClient::CDPClient()
                                          IID_IDirectPlay8Client, (void**)(&m_Client));
     if (FAILED(hr))
     {
-        // The client's CDPClient is a global object, constructed before WinMain installs the
-        // warning function. Without one the game starts with no DirectPlay client, and
-        // ConnectToServer and the host enumerations fail.
+        // A global CDPClient is constructed before WinMain sets the warning function. The game then
+        // starts without a DirectPlay client; connecting and the host searches fail.
         if (g_CriticalWarningFn != nullptr)
         {
             g_CriticalWarningFn(CRITICAL_WARNING_DIRECTPLAY_INIT_FAILED, nullptr);
@@ -72,7 +65,7 @@ CDPClient::CDPClient()
 
     m_Client->Initialize(this, &HandleClientMsg, 0);
 
-    // Connect timeout 3000 ms, one retry, keep-alive after 5000 ms.
+    // Milliseconds: 3 seconds for a connection attempt, one retry, keep-alive after 5 seconds.
     DPN_CAPS caps{};
     caps.dwSize = sizeof(caps);
     caps.dwConnectTimeout = 3000;
@@ -81,9 +74,8 @@ CDPClient::CDPClient()
     m_Client->SetCaps(&caps, 0);
 }
 
-// The destructor, Cleanup and Close cancel what is outstanding and close the connection at once
-// (DPNCLOSE_IMMEDIATE): DirectPlay sends the server hard-disconnect frames and returns without
-// waiting for a graceful disconnect.
+// Closes the connection at once: DirectPlay tells the server and does not wait for the messages
+// still to be sent.
 // Retail: 0x065c21c0
 CDPClient::~CDPClient()
 {
@@ -101,16 +93,13 @@ CDPClient::~CDPClient()
         CoUninitialize();
 }
 
-// The copy constructor and operator= are the compiler's memberwise ones (implicit).
-
 // Retail: 0x065c22e0
 IDirectPlay8Client* CDPClient::GetClient()
 {
     return m_Client;
 }
 
-// The destructor's teardown without draining m_PendingConnectAttempts or clearing
-// s_ActiveClient; those are left to ~CDPClient.
+// Keeps the queued connection attempts.
 // Retail: 0x065c22f0
 void CDPClient::Cleanup()
 {
@@ -128,8 +117,6 @@ void CDPClient::Cleanup()
     }
 }
 
-// host and password are stored verbatim (DirectPlay consumes wchar_t URLs); a null password is
-// stored as the empty string.
 // Retail: 0x065c2340
 bool CDPClient::AddConnectAttempt(const wchar_t* host, const wchar_t* password)
 {
@@ -139,22 +126,20 @@ bool CDPClient::AddConnectAttempt(const wchar_t* host, const wchar_t* password)
     return true;
 }
 
-// Consume the first queued attempt even if DirectPlay fails to start it.
 // Retail: 0x065c2580
 bool CDPClient::ProcessConnectAttempt()
 {
     if (m_PendingConnectAttempts.empty())
         return false;
     const std::pair<std::wstring, std::wstring> attempt = m_PendingConnectAttempts.front();
-    // The stored password goes on as null when it is empty. The attempt is removed after the
-    // call, as in the message handler.
+    // The attempt is removed only after the call, which uses its text.
     const bool started = ConnectToServer(attempt.first.c_str(),
                                           attempt.second.empty() ? nullptr : attempt.second.c_str());
     m_PendingConnectAttempts.pop_front();
     return started;
 }
 
-// host is a full DirectPlay URL; password is null or the session password (see below).
+// host is a DirectPlay URL.
 // Retail: 0x065c2610
 bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
 {
@@ -185,16 +170,13 @@ bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
     hostAddr->BuildFromURLW((WCHAR*)(host));
     hostAddr->SetSP(&CLSID_DP8SP_TCPIP);
     deviceAddr->SetSP(&CLSID_DP8SP_TCPIP);
-    // The "port" component goes on the second (device) address, i.e. the
-    // local port the client binds to (command line -p), not on the host address, where it
-    // would replace the server's port.
+    // The local port of the client (command line -p), so it goes into the device address.
     if (s_SourcePort != 0)
         deviceAddr->AddComponent(L"port", &s_SourcePort, sizeof(s_SourcePort), DPNA_DATATYPE_DWORD);
 
     DPN_APPLICATION_DESC appDesc{};
     appDesc.dwSize = sizeof(appDesc);
     appDesc.guidApplication = m_ApplicationGUID;
-    // A given password is sent and marked required.
     if (password != nullptr)
     {
         appDesc.dwFlags |= DPNSESSION_REQUIREPASSWORD;
@@ -202,12 +184,10 @@ bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
     }
 
     m_ConnectResult = DPNSUCCESS_PENDING;
-    // The operation handle is a stack local; m_EnumHostsHandle is the handle of the host
-    // enumeration.
+    // Not m_EnumHostsHandle, which belongs to the host enumeration.
     DPNHANDLE connectHandle = 0;
     const HRESULT hr = m_Client->Connect(&appDesc, hostAddr, deviceAddr, nullptr, nullptr, nullptr, 0,
                                         nullptr, &connectHandle, 0);
-    // Both addresses are released on every path.
     hostAddr->Release();
     deviceAddr->Release();
     return hr == S_OK || hr == DPNSUCCESS_PENDING;
@@ -248,15 +228,13 @@ void CDPClient::SetGUID(GUID& guid)
     m_ApplicationGUID = guid;
 }
 
-// Bare TCP/IP addresses use provider-default broadcast and retry timing.
+// Asks the whole local network, until CancelEnums.
 // Retail: 0x065c2870
 bool CDPClient::EnumerateHosts()
 {
     if (m_Client == nullptr)
         return false;
 
-    // The broadcast enumeration creates its addresses with three class contexts;
-    // ConnectToServer and EnumerateHost use CLSCTX_INPROC_SERVER alone.
     constexpr DWORD ENUM_HOSTS_CLS_CTX = CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER;
 
     IDirectPlay8Address* hostAddr = nullptr;
@@ -289,9 +267,8 @@ bool CDPClient::EnumerateHosts()
     appDesc.dwSize = sizeof(appDesc);
     appDesc.guidApplication = m_ApplicationGUID;
 
-    // The user context of the broadcast enumeration is 0; the directed EnumerateHost passes the
-    // CDPClient. DALib copies the context into the queued answer, and CLoginMgr::OnAddHost marks
-    // an answer as a LAN server only when it is 0.
+    // The user context 0 marks the answers as LAN servers for CLoginMgr::OnAddHost; EnumerateHost
+    // passes the CDPClient instead.
     const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, INFINITE, 0, 0,
                                           nullptr, &m_EnumHostsHandle, 0);
     deviceAddr->Release();
@@ -363,7 +340,8 @@ unsigned long CDPClient::GetLinkQuality()
     return s_LinkQuality;
 }
 
-// While waiting for a reply, report at least the last recorded delay in milliseconds.
+// The last measured round trip in milliseconds; while an answer is due, the time waited so far when
+// that is longer.
 // Retail: 0x065c2bd0
 unsigned long CDPClient::GetPingDelay()
 {
@@ -381,7 +359,7 @@ unsigned long CDPClient::GetPingDelay()
     return elapsed;
 }
 
-// Returns the GetSendQueueInfo message count.
+// The number of messages waiting in DirectPlay.
 // Retail: 0x065c2c10
 unsigned long CDPClient::GetSendQueueSize()
 {
@@ -395,14 +373,12 @@ unsigned long CDPClient::GetSendQueueSize()
 // Helpers local to this file.
 namespace
 {
-    // False for a host enumeration answer that is not queued.
     bool IsUsableHostResponse(const DPNMSG_ENUM_HOSTS_RESPONSE* msg)
     {
-        // DEVIATION (deviations.md "DALib: IPv6 host enumeration answers dropped"): the 2003
-        // DirectPlay 8.1 TCP/IP provider was IPv4-only. The current dpnet.dll also answers over
-        // IPv6, and a link-local fe80:: sender (no scope id) in the server list can be neither
-        // parsed (inet_addr) nor connected to. Such answers are not queued; the IPv4 answer of
-        // the same host arrives on the next enumeration retry.
+        // DEVIATION (deviations.md "DALib: IPv6 host enumeration answers dropped"): the current
+        // dpnet.dll also answers over IPv6. The game can neither read such an address (inet_addr)
+        // nor connect to a link-local one without its zone. The same host answers over IPv4 as
+        // well.
         wchar_t senderHost[0x400];
         DWORD senderHostSize = sizeof(senderHost);
         DWORD senderHostType = DPNA_DATATYPE_STRING;
@@ -412,14 +388,12 @@ namespace
             wcschr(senderHost, L':') != nullptr)
             return false;
 
-        // Like the IPv6 answers above, an answer without a descriptor or session name is not
-        // queued (the original runs wcslen on a null session name).
         return msg->pApplicationDescription != nullptr &&
                msg->pApplicationDescription->pwszSessionName != nullptr;
     }
 
-    // A copy with its own response data and application description, and a reference to the sender's
-    // address.
+    // A copy with its own data and description, and a reference to the sender's address.
+    // DispatchMsgs frees it.
     DPNMSG_ENUM_HOSTS_RESPONSE* CopyHostResponse(const DPNMSG_ENUM_HOSTS_RESPONSE* msg)
     {
         msg->pAddressSender->AddRef();
@@ -431,9 +405,8 @@ namespace
         copy->pAddressDevice = nullptr;
         if (msg->pvResponseData != nullptr)
         {
-            // CLoginMgr::OnAddHost parses the copy with strchr and as a wide string. Three zero
-            // bytes follow it, enough to end both parses inside it at any alignment; the size
-            // stays the same.
+            // CLoginMgr::OnAddHost reads the data with strchr and as a wide string; the three zero
+            // bytes after it end both at any alignment.
             copy->pvResponseData = malloc(msg->dwResponseDataSize + RESPONSE_TERMINATOR_BYTES);
             copy->dwResponseDataSize = msg->dwResponseDataSize;
             memcpy(copy->pvResponseData, msg->pvResponseData, copy->dwResponseDataSize);
@@ -468,8 +441,7 @@ namespace
     }
 } // namespace
 
-// DirectPlay8 IO-thread callback. Only queues into m_IncomingMsgs and updates the ping globals;
-// all higher-level dispatch happens on the game thread in DispatchMsgs.
+// Called on DirectPlay's threads: queues the messages and updates the ping values.
 // Retail: 0x065c19d0
 long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messageID, void* msgData)
 {
@@ -502,7 +474,6 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
     }
     case DPN_MSGID_ENUM_HOSTS_RESPONSE:
     {
-        // Queue owns the response/descriptor copies and references released by DispatchMsgs.
         if (self == nullptr)
             break;
 
@@ -541,7 +512,6 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         else
         {
             s_PingReceiveTime = now;
-            // An empty message keeps the previous link quality.
             if (msg->dwReceiveDataSize != 0)
                 s_LinkQuality = msg->pReceiveData[0];
             s_PingReceiveCount++;
@@ -567,8 +537,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
     return result;
 }
 
-// Send a ping only after the previous reply. Drain the current batch without waiting
-// and return each DirectPlay receive buffer after OnReceive.
+// Sends a ping only when the previous one was answered.
 // Retail: 0x065c1d90
 void CDPClient::DispatchMsgs(unsigned long timeoutMs)
 {
@@ -579,7 +548,6 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
         const DWORD now = timeGetTime();
         if (now - s_PingSendTime > PING_WAIT_MS)
         {
-            // The time is read again for the stored send time.
             s_PingSendTime = timeGetTime();
             s_PingSendCount++;
             unsigned char pingByte = PING_REQUEST_BYTE;
@@ -616,7 +584,6 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
             if (!m_PendingConnectAttempts.empty())
             {
                 const std::pair<std::wstring, std::wstring> attempt = m_PendingConnectAttempts.front();
-                // The same null-for-empty password as ProcessConnectAttempt.
                 const bool started = ConnectToServer(
                     attempt.first.c_str(),
                     attempt.second.empty() ? nullptr : attempt.second.c_str());
@@ -642,7 +609,6 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
             DPNMSG_ENUM_HOSTS_RESPONSE* const response = msg->HostResponse;
             OnAddHost(response);
             response->pAddressSender->Release();
-            // SDK exposes a const descriptor; this queue owns its malloc allocation.
             free(response->pApplicationDescription->pwszSessionName);
             free((DPN_APPLICATION_DESC*)(response->pApplicationDescription));
             free(response->pvResponseData);

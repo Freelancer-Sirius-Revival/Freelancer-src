@@ -1,15 +1,9 @@
-// DirectPlay8 server used by the game server: hosts a session on a port, accepts players,
-// sends to them and reports connection statistics.
-//
-// Class CDPServer is declared in Net.h. HandleDPServerMsg receives the DirectPlay
-// callbacks (player created or destroyed, data received) and queues them; DispatchMsgs hands
-// them to the server. The per-client state is a CDPClientProxy (DPClientProxy.cpp).
-//
+// CDPServer (Net.h), the DirectPlay 8 server of the game server: hosts a session on a port,
+// accepts players, sends to them and reports connection statistics.
+// DirectPlay calls HandleDPServerMsg on its own threads, which queues the messages; DispatchMsgs
+// handles them on the server's thread. Each client has a CDPClientProxy.
 // Added by the decomp: the limits on connections that have not logged in yet
-// (CConnectionSettings, CConnectionTable). The connect handler refuses a connect the limits do
-// not allow; DispatchMsgs closes the connections that run out of login time or make room, and
-// logs these events.
-//
+// (CConnectionSettings, CConnectionTable).
 // Retail: DALib.dll, class CDPServer.
 
 #include "DALib/Net.h"
@@ -24,7 +18,6 @@
 #include <vector>
 
 CDPServer* CDPServer::s_Server = nullptr;
-// Seeded with timeGetTime() at DLL load.
 unsigned long CDPServer::s_LastMsgReceivedTime = timeGetTime();
 
 // Types and helpers local to this file.
@@ -38,7 +31,7 @@ namespace
         MSG_PLAYER_DESTROYED = 3,
     };
 
-    // Module-wide registry; critical section is destroyed before the list.
+    // Every proxy that exists.
     std::list<CDPClientProxy*> s_ClientProxies;
     CRITICAL_SECTION s_ClientProxiesCs;
     struct ClientProxyRegistryInit
@@ -47,10 +40,8 @@ namespace
         ~ClientProxyRegistryInit() { DeleteCriticalSection(&s_ClientProxiesCs); }
     } s_ClientProxyRegistryInit;
 
-    // The address the limits count a connect under (ConnectionAddressKey: an IPv6 address by
-    // its /64 prefix), from the remote address of the connect (the "hostname" component, an IP
-    // address as text), or "(unknown)" when DirectPlay gives none that reads as one. DirectPlay
-    // fills the component from the source address of the connecting link; the port is left out.
+    // The address the limits count a connect under: the remote IP address without the port, or
+    // "(unknown)" when DirectPlay gives none that reads as one.
     std::string ConnectAddress(IDirectPlay8Address* address)
     {
         wchar_t buffer[64] = {};
@@ -89,11 +80,9 @@ namespace
         }
     }
 
-    // The limits on connections that have not logged in yet and their log lines. DirectPlay
-    // calls the connect handler on its own threads; everything else runs on the thread of
-    // DispatchMsgs. Every call takes the lock and reads the clock inside it, so the table sees
-    // the times in order. The log lines wait for DispatchMsgs, which writes them through FDUMP
-    // outside the lock.
+    // The limits on connections that have not logged in yet, and their log lines. DirectPlay calls
+    // Admit on its own threads. The clock is read inside the lock, so the table sees the times in
+    // order. The log lines wait until DispatchMsgs writes them outside the lock.
     class CConnectionGate
     {
     public:
@@ -116,7 +105,6 @@ namespace
             LeaveCriticalSection(&m_Lock);
         }
 
-        // Forgets every connection, block and waiting log line.
         void Clear()
         {
             EnterCriticalSection(&m_Lock);
@@ -126,7 +114,6 @@ namespace
             LeaveCriticalSection(&m_Lock);
         }
 
-        // A connect from address; false when it is refused.
         bool Admit(CDPClientProxy* proxy, const std::string& address)
         {
             EnterCriticalSection(&m_Lock);
@@ -159,8 +146,8 @@ namespace
             LeaveCriticalSection(&m_Lock);
         }
 
-        // Collect pending disconnects and log lines so DispatchMsgs can process them
-        // after releasing the lock.
+        // Returns the connections to close and the log lines; both are handled after the lock is
+        // released.
         void Tick(std::vector<CDPClientProxy*>& closes, std::vector<std::string>& lines)
         {
             EnterCriticalSection(&m_Lock);
@@ -205,7 +192,7 @@ namespace
         }
 
     private:
-        // Keeps a log line within the budget; the caller holds the lock.
+        // The caller holds the lock.
         void AddLine(unsigned long now, const char* format, ...)
         {
             if (!m_Budget.Take(now))
@@ -248,14 +235,12 @@ CDPServer::CDPServer()
     m_AppDesc.pwszSessionName = m_SessionName;
     wcscpy(m_SessionName, L"DPServer Generic");
     m_Server->SetApplicationDesc(&m_AppDesc, 0);
-    // The description is set a second time.
     m_Server->SetApplicationDesc(&m_AppDesc, 0);
 
-    // The default guidApplication.
     m_AppDesc.guidApplication = {0xA690F026, 0x26F0, 0x4E57,
                                 {0xAC, 0xA0, 0xEC, 0xF8, 0x68, 0xE4, 0x8D, 0x21}};
 
-    // Connect timeout 1000 ms, five retries, keep-alive after 1000 ms.
+    // Milliseconds: 1 second for a connection attempt, five retries, keep-alive after 1 second.
     DPN_CAPS caps{};
     caps.dwSize = sizeof(caps);
     caps.dwConnectTimeout = 1000;
@@ -276,12 +261,9 @@ CDPServer::~CDPServer()
         m_Server->Close(0);
         m_Server->Release();
     }
-    // The connections of the closed session are forgotten.
     s_ConnectionGate.Clear();
     s_Server = nullptr;
 }
-
-// The copy constructor and operator= are the compiler's memberwise ones (implicit).
 
 // Retail: 0x065c4e30
 void CDPServer::UpdateDescription()
@@ -296,7 +278,7 @@ void CDPServer::SetGUID(GUID& guid)
     m_AppDesc.guidApplication = guid;
 }
 
-// Unbounded wcscpy into m_SessionName.
+// name: at most 259 characters.
 // Retail: 0x065c4e70
 void CDPServer::SetSessionName(const wchar_t* name)
 {
@@ -304,7 +286,7 @@ void CDPServer::SetSessionName(const wchar_t* name)
     UpdateDescription();
 }
 
-// Stores maxPlayers + 1, reserving one slot for the server's own local player.
+// The server's own player takes one place.
 // Retail: 0x065c4ea0
 void CDPServer::SetMaxPlayers(int maxPlayers)
 {
@@ -312,7 +294,7 @@ void CDPServer::SetMaxPlayers(int maxPlayers)
     UpdateDescription();
 }
 
-// Unbounded wcscpy into m_Password.
+// newPassword: at most 259 characters; empty for none.
 // Retail: 0x065c4ec0
 void CDPServer::SetPassword(const wchar_t* newPassword)
 {
@@ -330,8 +312,6 @@ void CDPServer::SetPassword(const wchar_t* newPassword)
     UpdateDescription();
 }
 
-// The signing flag goes into the description that BeginHosting hosts with; every later
-// SetApplicationDesc carries it unchanged.
 void CDPServer::SetConnectionSettings(const CConnectionSettings& settings)
 {
     s_ConnectionGate.SetSettings(settings);
@@ -346,7 +326,6 @@ void CDPServer::NoteLoginAccepted(CDPClientProxy* proxy)
     s_ConnectionGate.LoggedIn(proxy);
 }
 
-// Caches the GetLocalHostAddresses results and logs each URL to the debugger.
 // Retail: 0x065c4f20
 void CDPServer::GetHostAddresses()
 {
@@ -388,15 +367,13 @@ void CDPServer::ReleaseHostAddresses()
     m_NumHostAddresses = 0;
 }
 
-// A virtual factory hook.
 // Retail: 0x065c5020
 CDPClientProxy* CDPServer::CreateClientProxy()
 {
     return new CDPClientProxy();
 }
 
-// Builds a bare TCP/IP device address (with an optional "port" component) and calls
-// IDirectPlay8Server::Host once.
+// port 0 lets DirectPlay choose one.
 // Retail: 0x065c5080
 bool CDPServer::BeginHosting(unsigned int port)
 {
@@ -425,7 +402,7 @@ bool CDPServer::BeginHosting(unsigned int port)
     return true;
 }
 
-// Close DirectPlay but leave m_Hosting and the cached addresses intact.
+// m_Hosting stays set, so BeginHosting does not start a new session.
 // Retail: 0x065c5140
 void CDPServer::StopHosting()
 {
@@ -433,7 +410,6 @@ void CDPServer::StopHosting()
         m_Server->Close(0);
 }
 
-// A failed port lookup still appends its seeded zero value.
 // Retail: 0x065c5150
 void CDPServer::GetPort(std::vector<unsigned long>& ports)
 {
@@ -465,7 +441,6 @@ void CDPServer::DisconnectClient(unsigned long playerID)
         m_Server->DestroyClient(playerID, nullptr, 0, 0);
 }
 
-// True only for exactly S_OK, not for any SUCCEEDED code.
 // Retail: 0x065c53f0
 bool CDPServer::GetConnectionStats(CDPClientProxy* proxy, DPN_CONNECTION_INFO* info)
 {
@@ -475,7 +450,7 @@ bool CDPServer::GetConnectionStats(CDPClientProxy* proxy, DPN_CONNECTION_INFO* i
     return m_Server->GetConnectionInfo(proxy->m_PlayerID, info, 0) == S_OK;
 }
 
-// Server-local stats via m_OwnPlayerID; same `== S_OK` result.
+// The statistics of the server's own player.
 // Retail: 0x065c5440
 bool CDPServer::GetConnectionStats(DPN_CONNECTION_INFO* info)
 {
@@ -495,7 +470,7 @@ unsigned int CDPServer::GetSendQSize(CDPClientProxy* proxy)
     return numMsgs;
 }
 
-// Returns the GetSendQueueInfo byte count (GetSendQSize: the message count).
+// The bytes waiting in DirectPlay for this client; GetSendQSize gives the messages.
 // Retail: 0x065c54c0
 unsigned int CDPServer::GetSendQBytes(CDPClientProxy* proxy)
 {
@@ -506,7 +481,6 @@ unsigned int CDPServer::GetSendQBytes(CDPClientProxy* proxy)
     return numBytes;
 }
 
-// Copy the payload for future host queries. A null pointer clears the response size.
 // Retail: 0x065c5500
 bool CDPServer::SetEnumResponse(void* data, unsigned long size)
 {
@@ -530,7 +504,7 @@ unsigned long CDPServer::GetLastMsgTimestamp()
     return s_LastMsgReceivedTime;
 }
 
-// Static emergency shutdown through the single global server instance.
+// Closes the session of the running server after a crash.
 // Retail: 0x065c5570
 void CDPServer::CrashCleanup()
 {
@@ -538,7 +512,7 @@ void CDPServer::CrashCleanup()
         s_Server->m_Server->Close(0);
 }
 
-// DirectPlay8 IO-thread callback.
+// Called on DirectPlay's threads.
 // Retail: 0x065c4670
 long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long messageID, void* msgData)
 {
@@ -552,7 +526,7 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
         const DPNMSG_CREATE_PLAYER* const msg = static_cast<DPNMSG_CREATE_PLAYER*>(msgData);
         if (msg->pvPlayerContext == nullptr)
         {
-            // Server's own local player being created.
+            // The server's own player.
             self->m_OwnPlayerID = msg->dpnidPlayer;
             return 0;
         }
@@ -589,7 +563,7 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
     {
         DPNMSG_INDICATE_CONNECT* const msg = static_cast<DPNMSG_INDICATE_CONNECT*>(msgData);
         CDPClientProxy* proxy = self->CreateClientProxy();
-        // Reject the connection before DirectPlay creates a player.
+        // Refused before DirectPlay creates a player.
         if (proxy == nullptr || !s_ConnectionGate.Admit(proxy, ConnectAddress(msg->pAddressPlayer)))
         {
             delete proxy;
@@ -643,8 +617,7 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
 // Helpers local to this file.
 namespace
 {
-    // The answer to a ping: LINK_QUALITY_FULL minus the saturation, clamped to 1.0 and scaled to
-    // 0..255.
+    // The answer to a ping: LINK_QUALITY_FULL for an empty queue, 0 for a saturation of 1 or more.
     unsigned char LinkQualityByte(double saturation)
     {
         if (saturation > 1.0)
@@ -652,7 +625,6 @@ namespace
         return (unsigned char)(LINK_QUALITY_FULL - (long)(saturation * 255.0));
     }
 
-    // Removes a closed connection's proxy from the gate and the list and deletes it.
     void DeleteProxy(CDPClientProxy* proxy)
     {
         s_ConnectionGate.Closed(proxy);
@@ -663,8 +635,6 @@ namespace
     }
 } // namespace
 
-// Dispatch queued messages before applying login deadlines so pending logins count.
-// Update the surviving proxies' send histories last.
 // Retail: 0x065c4940
 void CDPServer::DispatchMsgs()
 {
@@ -699,7 +669,6 @@ void CDPServer::DispatchMsgs()
         }
         case MSG_PLAYER_CREATED:
             proxy->OnConnect(0);
-            // The connection's login time starts.
             s_ConnectionGate.Created(proxy);
             break;
         case MSG_CONNECT_ABORTED:
@@ -716,9 +685,7 @@ void CDPServer::DispatchMsgs()
     }
     working.Unlock();
 
-    // The limits on connections that have not logged in: the connections that ran out of login
-    // time or make room are closed through the usual disconnect path, after the messages above,
-    // so that a login that has arrived counts first.
+    // After the messages above, so that a login that has arrived still counts.
     std::vector<CDPClientProxy*> closes;
     std::vector<std::string> lines;
     s_ConnectionGate.Tick(closes, lines);

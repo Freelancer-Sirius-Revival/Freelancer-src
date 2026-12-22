@@ -216,8 +216,8 @@ void CConnectionTable::Clear()
     m_Events.clear();
 }
 
-// Per-address limits turn away the newcomer. At the global pending limit, make room for it among
-// the existing connections.
+// A limit of one address refuses the new connection; the limit of all addresses closes an older
+// one.
 CConnectionTable::Verdict CConnectionTable::Connect(void* connection, const std::string& address,
                                                     unsigned long now)
 {
@@ -254,10 +254,9 @@ CConnectionTable::Verdict CConnectionTable::Connect(void* connection, const std:
     return ACCEPT;
 }
 
-// The address with the most pending connections gives up its oldest one. Only a created
-// connection can be closed, so the addresses that have one are compared; among addresses with
-// equally many, the oldest connection goes. Without a created pending connection nothing is
-// closed.
+// Closes the oldest pending connection of the address with the most pending ones. Only connections
+// with a player can be closed, so only addresses that have one count. With equal numbers the oldest
+// connection goes.
 void CConnectionTable::MakeRoom(unsigned long now)
 {
     std::map<std::string, int> pendingByAddress;
@@ -321,8 +320,7 @@ void CConnectionTable::Closed(void* connection)
     }
 }
 
-// Measure the login deadline from creation. Queue close requests here so the caller can process
-// them after the scan.
+// The login time runs from the creation of the player.
 void CConnectionTable::Tick(unsigned long now)
 {
     if (m_Settings.m_LoginSeconds > 0)
@@ -359,7 +357,7 @@ void CConnectionTable::TakeEvents(std::vector<CEvent>& events)
     m_Events.clear();
 }
 
-// Count login timeouts within the last minute. Skip addresses already blocked.
+// Blocks the address when too many of its connections timed out within the last minute.
 void CConnectionTable::CountTimeout(const std::string& address, unsigned long now)
 {
     if (m_Settings.m_BlockAfterTimeouts <= 0)
@@ -380,7 +378,6 @@ void CConnectionTable::CountTimeout(const std::string& address, unsigned long no
     record.m_Timeouts.clear();
 }
 
-// Expire the block and queue its notification on the first check after the deadline.
 bool CConnectionTable::CheckBlock(AddressMap::iterator address, unsigned long now)
 {
     CAddress& record = address->second;
@@ -432,7 +429,6 @@ void CLogBudget::Clear()
     *this = CLogBudget();
 }
 
-// Starts a new second when the current one has ended.
 void CLogBudget::Advance(unsigned long now)
 {
     if (!m_Started)

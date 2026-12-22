@@ -1,9 +1,5 @@
-// Startup and shutdown of the DALib module: creates the DACOM system container from the INI
-// file, queries the engine interfaces (sound, streamer, renderer, libraries) and keeps them in
-// DALib's globals.
-//
-// DALib::Startup, OpenData, CloseData and Shutdown are the entry points; DllMain only records
-// the module handle.
+// Startup and shutdown of DALib: creates the DACOM system container from the INI file and keeps
+// the engine interfaces in DALib's globals.
 //
 // Retail: DALib.dll, DALib\DALib.cpp, class DALib.
 
@@ -27,7 +23,7 @@
 // Helpers local to this file.
 namespace
 {
-    // Debug print: vsprintf into a 0x100-byte stack buffer (unbounded) and OutputDebugStringA.
+    // Writes to the debugger; the text must be shorter than 0x100 characters.
     // Retail: 0x065c15d0
     void DebugPrint(const char* format, ...)
     {
@@ -39,18 +35,15 @@ namespace
         OutputDebugStringA(buffer);
     }
 
-    // Kept across calls for Shutdown's trailing-reference checks.
+    // The reference count that the last Release of a global returned; Shutdown reports it.
     unsigned long s_LastReleaseCount = 0;
 
-    // DALib's own module handle, stored by DllMain and passed to GetModuleFileNameA by Startup.
     HMODULE s_Module = nullptr;
 
-    // The _access mode that tests for read permission.
     constexpr int ACCESS_READ = 4;
 } // namespace
 
-// Both start null; the host installs its handlers before DALib::Startup (freelancer.exe does
-// it in WinMain).
+// The host sets both before DALib::Startup.
 FatalErrorFnType g_FatalErrorFn = nullptr;
 CriticalWarningFnType g_CriticalWarningFn = nullptr;
 
@@ -82,7 +75,6 @@ IVMeshLibrary* DALib::g_VMeshLibrary = nullptr;
 // Helpers local to this file.
 namespace
 {
-    // One release block of DALib's teardown. The count is stored even when 0.
     template <typename T>
     void ReleaseGlobal(T*& global)
     {
@@ -97,7 +89,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // Reads iniPath, else DACOM.INI in the cwd if readable, else DACOM.INI next to DALib.dll.
+    // Reads iniPath; without one, DACOM.INI in the current folder, else the one next to DALib.dll.
     Genresult LoadINIConfig(const char* iniPath)
     {
         if (iniPath != nullptr)
@@ -115,8 +107,7 @@ namespace
         return DALib::g_Dacom->SetINIConfig(iniFile, 0);
     }
 
-    // Null when a step fails. The SystemContainer instance is released only once ISystemContainer
-    // was obtained from it; it leaks on every earlier failure.
+    // Null when a step fails.
     ISystemContainer* CreateSystemContainer()
     {
         AggregatedComponentDesc desc = {sizeof(AggregatedComponentDesc), "SystemContainer", nullptr, nullptr,
@@ -136,10 +127,10 @@ namespace
         return container;
     }
 
-    // Starts the sound manager and the streamer. False when one of them fails to start.
+    // Starts the sound manager and the streamer; releases one that fails to start and returns
+    // false.
     bool StartSoundDevices(HWND hwnd)
     {
-        // A sound device that fails to start is shut down and dropped.
         bool started = true;
         if (DALib::g_Sound != nullptr && DALib::g_Sound->StartupDevice(hwnd, SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT) != GR_OK)
         {
@@ -148,8 +139,6 @@ namespace
             ReleaseGlobal(DALib::g_Sound);
         }
 
-        // The DirectSound reference is released last, and its count too lands in
-        // s_LastReleaseCount.
         if (DALib::g_Streamer != nullptr)
         {
             IDirectSound* directSound = nullptr;
@@ -172,8 +161,7 @@ namespace
     }
 } // namespace
 
-// Load the system interfaces before the engine. A missing container still allows
-// engine creation, and the host decides whether to continue after an audio failure.
+// The engine is created even without the system container.
 // Retail: 0x065c1160
 bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
 {
@@ -218,7 +206,6 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
             result = g_CriticalWarningFn(CRITICAL_WARNING_SOUND_INIT_FAILED, nullptr);
     }
 
-    // container is NULL here when the SystemContainer failed.
     {
         AggregatedComponentDesc desc = {sizeof(ComponentDesc), "Engine", nullptr, nullptr, nullptr};
         if (g_Dacom->CreateInstance(&desc, (void**)(&g_Engine)) ==
@@ -234,7 +221,6 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
         }
     }
 
-    // No g_Alchemy check -- a NULL g_Alchemy is passed through.
     {
         AggregatedComponentDesc desc = {sizeof(ComponentDesc), "FxEffectLibrary", nullptr, nullptr, nullptr};
         if (g_Dacom->CreateInstance(&desc,
@@ -250,8 +236,6 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     return result;
 }
 
-// A "FileSystem" descriptor with the "DOS" implementation; the result is written straight into
-// DALib::g_DataFileSystem; neither g_Dacom nor the result is checked.
 // Retail: 0x065c1610
 void __cdecl DALib::OpenData(const char* dataPath)
 {
@@ -267,8 +251,7 @@ void __cdecl DALib::CloseData()
     ReleaseGlobal(g_DataFileSystem);
 }
 
-// DALib::g_DataFileSystem is not touched (CloseData is the host's job); g_MatAnimLibrary and
-// g_VMeshLibrary are neither released nor cleared.
+// g_DataFileSystem stays open until the host calls CloseData.
 // Retail: 0x065c16b0
 void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 {
@@ -328,7 +311,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
         ReleaseGlobal(g_Pipeline);
     }
 
-    // The pipeline pointer saved before teardown is released until a Release returns 0.
+    // References that a module still holds keep the pipeline alive; they are released here.
     while (s_LastReleaseCount != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "******* DA SYSTEM: trailing references *******");

@@ -1,11 +1,9 @@
-// zlib deflate/inflate of single network messages for DPNetCodec; the class is declared in
-// DPNetCodec.h.
+// DPNetCodec (DPNetCodec.h): zlib deflate and inflate of single network messages.
 //
 // Retail: DALib.dll, class DPNetCodec.
 
 #include "DPNetCodec.h"
 
-// Deflate level 6, zlib 1.1.4.
 // Retail: 0x065c1000
 DPNetCodec::DPNetCodec()
 {
@@ -20,7 +18,6 @@ DPNetCodec::~DPNetCodec()
     inflateEnd(&m_InflateStream);
 }
 
-// Skip small messages without updating the previous compressed size.
 // Retail: 0x065c10b0
 bool DPNetCodec::Compress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity)
 {
@@ -37,7 +34,7 @@ bool DPNetCodec::Compress(const void* input, unsigned int inputSize, void* outpu
     return result == Z_STREAM_END;
 }
 
-// Only a complete stream succeeds. The client delivers the original bytes on failure.
+// False for data that is not one complete deflate stream; the client then uses the data as it is.
 // Retail: 0x065c1110
 bool DPNetCodec::Decompress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity)
 {

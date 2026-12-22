@@ -1,5 +1,4 @@
-// MD5 message digest (class CMD5Hash): feed data with AddData, finish with CalcValue, read the
-// result as a string of four dash-separated hex words, and compare two digests.
+// CMD5Hash, the MD5 message digest.
 //
 // Retail: DALib.dll, class MD5Hash.
 
@@ -11,7 +10,7 @@
 // Constants and helpers local to this file.
 namespace
 {
-    // MD5 works on blocks of 64 bytes; the last block ends in the 8-byte bit count.
+    // The last block of 64 bytes ends in the 8-byte bit count.
     constexpr unsigned long MD5_BLOCK_SIZE = 64;
     constexpr unsigned long MD5_LENGTH_FIELD_SIZE = 8;
 
@@ -52,12 +51,9 @@ CMD5Hash::CMD5Hash()
     m_StringValue[0] = '\0';
 }
 
-// Header-defined copy members and GetStatePtr are emitted by the exported class.
-
 CMD5Hash::~CMD5Hash() = default;
 
-// length is a byte count. A length that is not a multiple of 4 still writes the
-// whole last word.
+// Little-endian; writes whole words, so length must be a multiple of 4.
 // Retail: 0x065c67d0
 void CMD5Hash::Encode(unsigned char* output, unsigned long* input, unsigned long length)
 {
@@ -71,7 +67,7 @@ void CMD5Hash::Encode(unsigned char* output, unsigned long* input, unsigned long
     }
 }
 
-// length is a byte count, same loop shape as Encode.
+// Little-endian; reads whole words, so length must be a multiple of 4.
 // Retail: 0x065c6820
 void CMD5Hash::Decode(unsigned long* output, unsigned char* input, unsigned long length)
 {
@@ -84,7 +80,7 @@ void CMD5Hash::Decode(unsigned long* output, unsigned char* input, unsigned long
     }
 }
 
-// Decode one 64-byte block, mix all MD5 rounds and accumulate the four state words.
+// Adds one 64-byte block to the digest.
 // Retail: 0x065c5da0
 void CMD5Hash::Transform(unsigned char* block)
 {
@@ -175,8 +171,6 @@ void CMD5Hash::Transform(unsigned char* block)
     m_State[3] += d;
 }
 
-// No null or zero-length early-out: length 0 runs the counter update and a zero-byte copy, and
-// a null data faults.
 // Retail: 0x065c6870
 bool CMD5Hash::AddData(void* const data, unsigned long length)
 {
@@ -189,7 +183,6 @@ bool CMD5Hash::AddData(void* const data, unsigned long length)
 
     unsigned long bufferIndex = (previousBitCountLow >> 3) & (MD5_BLOCK_SIZE - 1);
     const unsigned long partLength = MD5_BLOCK_SIZE - bufferIndex;
-    // Bytes already consumed from input.
     unsigned long index = 0;
     if (length >= partLength)
     {
@@ -200,7 +193,7 @@ bool CMD5Hash::AddData(void* const data, unsigned long length)
         bufferIndex = 0;
     }
 
-    // The tail starts at input + index (after the whole 64-byte blocks), not at input + partLength.
+    // The rest that does not fill a block waits in m_Buffer.
     memcpy(m_Buffer + bufferIndex, input + index, length - index);
     return true;
 }
@@ -208,18 +201,15 @@ bool CMD5Hash::AddData(void* const data, unsigned long length)
 // Variables local to this file.
 namespace
 {
-    // 0x80 then zeros (the only reader is CalcValue).
     unsigned char s_Md5Padding[MD5_BLOCK_SIZE] = {0x80};
 } // namespace
 
-// Append padding and the original 64-bit bit count.
 // Retail: 0x065c6930
 bool CMD5Hash::CalcValue()
 {
     unsigned char bits[MD5_LENGTH_FIELD_SIZE];
     Encode(bits, &m_BitCountLow, sizeof(bits));
 
-    // The padding ends the data MD5_LENGTH_FIELD_SIZE bytes before a block boundary.
     constexpr unsigned long PAD_END = MD5_BLOCK_SIZE - MD5_LENGTH_FIELD_SIZE;
     const unsigned long bufferIndex = (m_BitCountLow >> 3) & (MD5_BLOCK_SIZE - 1);
     const unsigned long padLength =
@@ -229,7 +219,6 @@ bool CMD5Hash::CalcValue()
     return true;
 }
 
-// Format the four state words in the object's own buffer.
 // Retail: 0x065c69b0
 const char* CMD5Hash::AsString()
 {
@@ -237,7 +226,6 @@ const char* CMD5Hash::AsString()
     return m_StringValue;
 }
 
-// Read only the state words. A partial conversion leaves the remaining words intact.
 // Retail: 0x065c69e0
 void CMD5Hash::FromString(const char* text)
 {

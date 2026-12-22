@@ -1,34 +1,24 @@
 // The DirectPlay 8 network classes of DALib.dll (CDPClient, CDPServer, CDPMsgList, CGunWrapper,
-// ...), the transport that RemoteClient.dll and remoteserver.dll are built on.
-//
-// Members defined in the header are exported from DALib and from each module that exports its
-// own copies (freelancer.exe, RemoteClient.dll, remoteserver.dll); static accessors are
-// kept out of line. Only DALIB_API is needed from Core.h, so FLServer.exe's MFC code can
-// include this header without the DirectX 8 render headers.
+// ...), the transport of RemoteClient.dll and remoteserver.dll.
 //
 // Retail: DALib.dll.
 
 #pragma once
 
-// Only DALIB_API (and g_CriticalWarningFn for the DALib bodies) is needed here; DALib.h would
-// drag the DirectX 8 render headers into FLServer.exe's MFC code (see Core.h).
+// Not DALib.h: FLServer.exe's MFC code includes this header (see Core.h).
 #include "Core.h"
 
 #include <windows.h>
 
-// Self-contained minimal DirectPlay8 COM definitions (no legacy DX8 SDK required).
 #include "SDK/DPlay8Min.h"
 
-// gundll.dll's interfaces, used by CGunWrapper.
 #include "GunDll/GunDll.h"
 
-// The limits on connections that have not logged in yet (CDPServer::SetConnectionSettings).
 #include "ConnectionSettings.h"
 
-// A message of this size is a ping: the client's request, and the server's answer that carries
-// the link quality byte.
+// A message of this size is a ping, or the answer with the link quality byte.
 constexpr unsigned long PING_MESSAGE_SIZE = 1;
-// The link quality byte of a link without saturation.
+// The link quality of a connection without queued data.
 constexpr unsigned char LINK_QUALITY_FULL = 0xFF;
 
 #include <list>
@@ -37,13 +27,9 @@ constexpr unsigned char LINK_QUALITY_FULL = 0xFF;
 #include <utility>
 #include <vector>
 
-// Each module that subclasses these classes gets module-local copies of the header-defined
-// members (implicit copy ctor/operator=, inline virtuals, vftable) and exports them:
-// freelancer.exe IDPMsgHandler, CDPMsgList, CDPClient, CDPServer,
-// CGunWrapper; RemoteClient.dll IDPMsgHandler, CDPMsgList, CDPClientProxy, CDPServer;
-// remoteserver.dll IDPMsgHandler, CDPMsgList, CDPClient. Out-of-line members are still DALib's,
-// reached through DALib.lib's import thunks -- so a module that exports one of these classes must
-// not touch its static data members directly (an import library has no thunk for data).
+// Each module that derives from these classes gets its own copies of the members defined in this
+// header and exports them. The other members are DALib's. Such a module cannot use the static data
+// members directly: DALib.lib has no import for them.
 #if defined(DALIB_EXPORTS) || defined(FREELANCER_EXPORTS)
 #define DALIB_NET_API __declspec(dllexport)
 #else
@@ -75,9 +61,8 @@ constexpr unsigned char LINK_QUALITY_FULL = 0xFF;
 #define DALIB_NET_PROXY_API __declspec(dllimport)
 #endif
 
-// C4251: the std:: members of the exported classes below need no dll-interface -- every module
-// that touches them compiles them from this header with the same STL.
-// C4275: CGunWrapper's base Gun2::IGUNQueueRead is not exported (no export names it).
+// C4251: every module compiles the std:: members from this header with the same STL.
+// C4275: Gun2::IGUNQueueRead, the base of CGunWrapper, is not exported.
 #pragma warning(push)
 #pragma warning(disable : 4251 4275)
 
@@ -85,12 +70,10 @@ class CDPMessage;
 class CDPClientProxy;
 class CDPServer;
 
-// Four callbacks; this base has no virtual destructor.
 class DALIB_NET_BASE_API IDPMsgHandler
 {
 public:
-    // User-declared so that no implicit move members are generated and exported: the exports are
-    // exactly the default ctor, copy ctor and this.
+    // Declared so that the class has no move members, which would be exported too.
     IDPMsgHandler& operator=(IDPMsgHandler const&) = default;
 
     virtual void OnReceive(unsigned char* data, unsigned long size)
@@ -111,7 +94,7 @@ public:
     }
 };
 
-// Queue payload; copying preserves borrowed/owned pointers and event-specific words.
+// A queue entry. A copy shares the pointers.
 class DALIB_API CDPMessage
 {
 public:
@@ -130,17 +113,17 @@ public:
     unsigned long Type = 0;         // 0 receive, 1 connect complete, 3 terminated, 4 enum response
     unsigned char* Data = nullptr;
     unsigned long Size = 0;
-    // Type 4: the queued copy of the enumeration answer, freed by CDPClient::DispatchMsgs.
+    // Type 4: the copy of the enumeration answer, freed by CDPClient::DispatchMsgs.
     _DPNMSG_ENUM_HOSTS_RESPONSE* HostResponse = nullptr;
-    DPNHANDLE ReceiveBufferHandle = 0; // returned to DirectPlay after dispatch
-    unsigned long SenderID = 0;     // DPNID of the sender; ExtractMsgs filters on this
-    void* Owner = nullptr;          // owning CDPClient / CDPClientProxy
-    HRESULT ConnectResult = 0;      // connect-complete result
+    DPNHANDLE ReceiveBufferHandle = 0; // goes back to DirectPlay after the dispatch
+    unsigned long SenderID = 0;     // DPNID of the sender
+    void* Owner = nullptr;          // the CDPClient or CDPClientProxy
+    HRESULT ConnectResult = 0;      // type 1: the result
 };
 
 static_assert(sizeof(DPNHANDLE) == 4 && sizeof(HRESULT) == 4, "DirectPlay message words");
 
-// Synchronized message queue with a manual-reset nonempty event.
+// A locked message queue with an event that is set while the queue is not empty.
 class DALIB_NET_BASE_API CDPMsgList
 {
 public:
@@ -150,15 +133,15 @@ public:
     void Lock();
     void Unlock();
     void Add(CDPMessage* message);
-    // Remove the first message and reset the event if that empties the queue.
+    // Null when the queue is empty.
     CDPMessage* GetNextMsg();
     CDPMessage* PeekNextMsg();
-    // Moves every queued message whose senderID == id from this list into dest.
+    // Moves the messages of one sender into dest.
     void ExtractMsgs(unsigned long id, CDPMsgList& dest);
-    // Moves every message from other into this list, then clears other and resets its event.
+    // Moves every message of other into this list.
     void MoveList(CDPMsgList& other);  // retail: CopyList
     void WaitForMsg(unsigned long timeoutMs);
-    // Wake waiters even when no message is queued during shutdown.
+    // Wakes WaitForMsg without a message.
     void SetEmptyEvent();
 
 private:
@@ -167,7 +150,7 @@ private:
     HANDLE m_EmptyEvent = nullptr;
 };
 
-// Callback base plus virtual destructor; game subclasses provide event handlers.
+// A client connection; a derived class handles the events.
 class DALIB_NET_CLIENT_API CDPClient : public IDPMsgHandler
 {
 public:
@@ -177,30 +160,28 @@ public:
     IDirectPlay8Client* GetClient();
 
     void Cleanup();
-    // password: the session password (null or empty for none), kept with the host until the
-    // attempt is made.
+    // password: the session password, null or empty for none.
     bool AddConnectAttempt(const wchar_t* host, const wchar_t* password);
-    // Consume the first attempt even if DirectPlay fails to start it.
+    // Starts the oldest queued attempt and removes it, also when it cannot be started.
     bool ProcessConnectAttempt();
     void Close();
     void CancelEnums();
-    // A pending DirectPlay send also counts as success.
+    // Also true while DirectPlay still sends the message.
     bool Send(unsigned char* data, unsigned long size);
     void SetGUID(GUID& applicationGUID);
     bool EnumerateHosts();
-    // enumCount, retryInterval and timeOut go to IDirectPlay8Client::EnumHosts as dwEnumCount,
-    // dwRetryInterval and dwTimeOut; freelancer.exe passes (host, port, 2, 0, 0).
+    // The last three go to IDirectPlay8Client::EnumHosts as dwEnumCount, dwRetryInterval and
+    // dwTimeOut.
     bool EnumerateHost(const wchar_t* hostAddress, unsigned long port, unsigned long enumCount,
                        unsigned long retryInterval, unsigned long timeOut);
 
-    // Inline: freelancer.exe exports its own copy.
     long GetConnectResult()
     {
         return m_ConnectResult;
     }
 
-    // Process queued messages. Must be called on the game thread; HandleClientMsg (DirectPlay8
-    // IO thread callback) only queues into m_IncomingMsgs.
+    // Handles the queued messages and sends the ping. Call it on the game thread: DirectPlay's own
+    // threads only fill the queue.
     void DispatchMsgs(unsigned long timeoutMs);
 
     static unsigned long GetLastMsgTimestamp();
@@ -211,7 +192,7 @@ public:
     static unsigned long GetLinkQuality();
 
 protected:
-    // password null: none; otherwise it is sent and DPNSESSION_REQUIREPASSWORD is set.
+    // password: null for none.
     bool ConnectToServer(const wchar_t* host, const wchar_t* password);
 
     static long __stdcall HandleClientMsg(void* userContext, unsigned long messageID, void* msgData);
@@ -230,14 +211,13 @@ private:
     IDirectPlay8Client* m_Client = nullptr;
     bool m_Connected = false;
 
-    CDPMsgList m_IncomingMsgs;                 // fed by HandleClientMsg (IO thread)
-    CDPMsgList m_WorkingMsgs;                  // DispatchMsgs's own working copy
+    CDPMsgList m_IncomingMsgs;                 // filled by HandleClientMsg on DirectPlay's threads
+    CDPMsgList m_WorkingMsgs;                  // the messages DispatchMsgs works on
 
     GUID m_ApplicationGUID{};
 
 protected:
-    // The handle of the host enumeration (EnumerateHosts); read by client subclasses
-    // (CLoginMgr::PingServers), cleared when the operation completes. Keep declaration order.
+    // The running host enumeration; 0 when there is none.
     DPNHANDLE m_EnumHostsHandle = 0;
 
 private:
@@ -247,22 +227,22 @@ private:
     bool m_CoInitialized = false;
 };
 
-// Server-side client proxy; game subclasses provide event handlers.
+// The server's side of one client connection; a derived class handles the events.
 class DALIB_NET_PROXY_API CDPClientProxy : public IDPMsgHandler
 {
 public:
     CDPClientProxy();
     virtual ~CDPClientProxy();
 
-    // Send queued messages in blocks. The last block's result becomes the connection state.
+    // Sends the queued messages in blocks. False when the connection is closed.
     bool SendMsgs();
-    // Queue a copy of the payload for SendMsgs.
+    // Queues a copy of the data and calls SendMsgs; always true.
     bool Send(void* data, unsigned long size);
     bool Disconnect();
     bool GetConnectionStats(_DPN_CONNECTION_INFO* info);
     double GetLinkSaturation();
-    // Sample the combined local and server byte queues at most once per second.
-    // Link saturation is the three-sample integer mean times 0.0005.
+    // Takes a sample of the bytes waiting here and in DirectPlay, at most once a second. The link
+    // saturation is the mean of the last three samples times 0.0005.
     void UpdateQueueHistory();
     unsigned int GetSendQSize();
     unsigned int GetSendQBytes();
@@ -283,20 +263,19 @@ private:
     double m_LinkSaturation = 0.0;
 };
 
-// Server owns a proxy-creation hook and has no IDPMsgHandler base.
 class DALIB_NET_SERVER_API CDPServer
 {
 public:
     CDPServer();
     virtual ~CDPServer();
-    // Factory hook: a derived server supplies its own CDPClientProxy subclass.
+    // A derived server returns its own CDPClientProxy class.
     virtual CDPClientProxy* CreateClientProxy();
 
     void SetGUID(GUID& guid);
     void SetSessionName(const wchar_t* name);
     void SetMaxPlayers(int maxPlayers);
     void SetPassword(const wchar_t* password);
-    // Copy the response for later host queries. A null payload clears its size.
+    // Copies the answer to host queries, at most 0x400 bytes. Null data removes it.
     bool SetEnumResponse(void* data, unsigned long size);
 
     bool BeginHosting(unsigned int port);
@@ -308,17 +287,15 @@ public:
     bool GetConnectionStats(_DPN_CONNECTION_INFO* info);
     unsigned int GetSendQSize(CDPClientProxy* proxy);
     unsigned int GetSendQBytes(CDPClientProxy* proxy);
-    // Append one port per host address, including zero on a failed lookup.
+    // Appends one port for each host address; 0 when it has none.
     void GetPort(std::vector<unsigned long>& ports);
 
-    // Dispatch queued logins before enforcing their deadlines, then update send histories.
+    // Handles the queued messages, then closes the connections that are over a limit.
     void DispatchMsgs();
 
-    // Decomp-only. The limits on connections that have not logged in yet and the session's
-    // signing; called before BeginHosting.
+    // Decomp-only. Call it before BeginHosting: the session is signed or not from its start.
     void SetConnectionSettings(const CConnectionSettings& settings);
-    // Decomp-only. The server has accepted the login of proxy's connection, which ends its login
-    // time.
+    // Decomp-only. The login of proxy's connection was accepted; its login time ends.
     void NoteLoginAccepted(CDPClientProxy* proxy);
 
     static unsigned long GetLastMsgTimestamp();
@@ -336,7 +313,7 @@ protected:
 
 private:
     IDirectPlay8Server* m_Server = nullptr;
-    DPN_APPLICATION_DESC m_AppDesc{};       // pwszSessionName / pwszPassword point below
+    DPN_APPLICATION_DESC m_AppDesc{};
     wchar_t m_SessionName[260]{};
     wchar_t m_Password[260]{};
 
@@ -352,7 +329,7 @@ private:
     unsigned long m_EnumResponseSize = 0;
 };
 
-// GUN queue reader and COM-reference lifetime owner.
+// The connection to the matchmaking service in gundll.dll, and the reader of its messages.
 class DALIB_NET_API CGunWrapper : public Gun2::IGUNQueueRead
 {
 public:
@@ -362,11 +339,10 @@ public:
     virtual ~CGunWrapper();
 
     IGunConnection::ConnectStatus GetStatus();
-    // Acquire the host and browser on connection and retry failed connections after a delay.
+    // Gets the host and browser interfaces once connected; connects again after a failure.
     void Update();
     static void Shutdown();
 
-    // Inline: freelancer.exe exports its own copies of these four.
     IGunConnection* GetConnection()
     {
         return m_Connection;
@@ -379,7 +355,6 @@ public:
     {
         return m_Browser;
     }
-    // Hand this object to the connection as the reader.
     void DispatchQueue()
     {
         if (m_Connection != nullptr)
@@ -389,14 +364,14 @@ public:
     }
 
 private:
-    HMODULE m_Module;                         // LoadLibraryA(dllPath)
+    HMODULE m_Module;
     IGunConnection* m_Connection;
     IGunHost* m_Host;
     IGunBrowser* m_Browser;
     IGunConnection::ConnectStatus m_Status;
-    char* m_ServerName;                       // _strdup(serverName)
+    char* m_ServerName;                       // allocated with _strdup
     unsigned long m_Port;
-    unsigned long m_RetryTime;                // timeGetTime() deadline for the next reconnect
+    unsigned long m_RetryTime;                // timeGetTime() value of the next connection attempt
 };
 
 #pragma warning(pop)
