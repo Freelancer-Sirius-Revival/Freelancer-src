@@ -22,8 +22,9 @@ For a calculation, the use of the result decides:
 
 - **Gameplay (also decisions on the server), physics, packets, files:** keep the order of operations
   and the intermediate types. Compare the compiled functions before and after the change and explain
-  each difference. If a result still differs from the original, record the largest measured
-  difference in [deviations.md](deviations.md).
+  each difference. If a result still differs from the original, give the largest measured
+  difference in a comment at the function, and in [deviations.md](deviations.md) only if a player
+  can see it.
 - **Only drawn or heard:** use plain vector and matrix operations, without `(double)` casts or split
   intermediate values. Rounding differences are accepted.
 
