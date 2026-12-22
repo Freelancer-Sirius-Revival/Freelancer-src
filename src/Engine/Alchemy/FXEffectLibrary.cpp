@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
-#include <new>
 
 namespace AlchemyImpl
 {
@@ -157,13 +156,12 @@ namespace AlchemyImpl
 
         for (long index = 0; index < count; ++index)
         {
-            CFXEffectArchetype* const archetype = new (std::nothrow) CFXEffectArchetype();
+            ComReference<CFXEffectArchetype> created;
+            created.Pointer = new CFXEffectArchetype();
+            CFXEffectArchetype* const archetype = created.Pointer;
             char name[ALE_NAME_MAX];
             if (chunk.ReadString(name, ALE_NAME_MAX) < 0)
-            {
-                archetype->Release();
                 continue;
-            }
             archetype->SetName(name);
 
             // Version 1.0 has no header; it stays zero.
@@ -199,7 +197,6 @@ namespace AlchemyImpl
                 archetype->AddRec8(&rec);
             }
             InsertArchetype(archetype, nullptr);
-            archetype->Release();
         }
 
         filesys->OpenNode(ALE_LEAVE_NODE);
