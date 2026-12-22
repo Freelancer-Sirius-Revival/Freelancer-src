@@ -1281,14 +1281,12 @@ namespace
 bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline)
 {
     // The first equip-FX wrapper (the EquipFX list) whose equipment is a CETradeLaneEquip.
-    EquipFXListNode* const head =
-        static_cast<EquipFXListNode*>(static_cast<CClientEquippedObj*>(solarGo)->EquipFX.Head);
     CClientEquip* wrapper = nullptr;
-    for (EquipFXListNode* node = head->Next; node != head; node = node->Next)
+    for (CClientEquip* const candidate : static_cast<CClientEquippedObj*>(solarGo)->EquipFX)
     {
-        if (CETradeLaneEquip::Cast(node->Wrapper->GetEquip()) != nullptr)
+        if (CETradeLaneEquip::Cast(candidate->GetEquip()) != nullptr)
         {
-            wrapper = node->Wrapper;
+            wrapper = candidate;
             break;
         }
     }

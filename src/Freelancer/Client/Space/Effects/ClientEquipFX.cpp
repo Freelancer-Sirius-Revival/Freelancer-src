@@ -114,32 +114,6 @@ namespace
         CCliEquipLight* m_Owner;
     };
 
-    // The equipped object's EquipFX list node.
-    using CliEquipFXListNode = EquipFXListNode;
-
-    // The equipped object's EquipFX list head and count.
-    CliEquipFXListNode*& EquipFXSentinelRef(CClientGameobj* host)
-    {
-        return static_cast<CClientEquippedObj*>(host)->EquipFX.Head;
-    }
-
-    int& EquipFXCountRef(CClientGameobj* host)
-    {
-        return static_cast<CClientEquippedObj*>(host)->EquipFX.Count;
-    }
-
-    // The equipped object's Fuses list of FuseBurnNode (LightFuse ignites, the equipped
-    // object's update burns). The sentinel is allocated in the CClientEquippedObj constructor.
-    FuseBurnNode*& HostFuseSentinelRef(CClientGameobj* host)
-    {
-        return static_cast<CClientEquippedObj*>(host)->Fuses.Head;
-    }
-
-    int& HostFuseCountRef(CClientGameobj* host)
-    {
-        return static_cast<CClientEquippedObj*>(host)->Fuses.Count;
-    }
-
 } // namespace
 
 // Reuse a burning fuse by nickname. Only new copies randomize actions and apply a lifetime override.
@@ -149,13 +123,11 @@ bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* fuseNickna
 {
     IDString const& fuseID = *fuseNickname;
 
-    // The first burn-list node whose fuse nickname matches is ignited and the walk stops.
-    FuseBurnNode* sentinel = HostFuseSentinelRef(this);
-    for (FuseBurnNode* node = sentinel->Next; node != sentinel; node = node->Next)
+    for (CClientFuse& fuse : Fuses)
     {
-        if (node->Live.Name().ID == fuseID.ID)
+        if (fuse.Name().ID == fuseID.ID)
         {
-            node->Live.IgniteAt(sourceID, subObjID, atT);
+            fuse.IgniteAt(sourceID, subObjID, atT);
             return true;
         }
     }
@@ -169,18 +141,8 @@ bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* fuseNickna
         return false;
     }
 
-    // A temporary copy of the prototype (the CFuse copy constructor clones the actions), pushed
-    // back as a copy of it, then destroyed.
-    {
-        CClientFuse temp(*proto);
-        FuseBurnNode* newNode = new FuseBurnNode{sentinel, sentinel->Prev, temp};
-        sentinel->Prev->Next = newNode;
-        sentinel->Prev = newNode;
-        HostFuseCountRef(this) = HostFuseCountRef(this) + 1;
-    }
-
-    // All on the new last node.
-    CClientFuse& live = sentinel->Prev->Live;
+    // A copy of the prototype with actions of its own.
+    CClientFuse& live = Fuses.emplace_back(*proto);
     live.BindHost(this);
     live.RandomizeActions();
     // Unless exactly FUSE_KEEP_LIFETIME.
@@ -681,24 +643,6 @@ namespace
     CCliLightEquipFX* CliLightEquipFXConstruct(CEquip* equip, CClientGameobj* host)
     {
         return new CCliLightEquipFX(equip, host);
-    }
-
-    void EquipFXListInsert(CClientGameobj* host, CClientEquip* wrapper)
-    {
-        if (host == nullptr || wrapper == nullptr)
-            return;
-        CliEquipFXListNode* sentinel = EquipFXSentinelRef(host);
-        if (sentinel == nullptr)
-            return;
-        CliEquipFXListNode* node =
-            static_cast<CliEquipFXListNode*>(::operator new(sizeof(CliEquipFXListNode)));
-        node->Next = sentinel;
-        node->Prev = sentinel->Prev;
-        node->Wrapper = wrapper;
-        sentinel->Prev = node;
-        if (node->Prev != nullptr)
-            node->Prev->Next = node;
-        EquipFXCountRef(host) = EquipFXCountRef(host) + 1;
     }
 
     void EquippedObjResolveExplosion(CClientGameobj* host)
@@ -2882,12 +2826,6 @@ namespace
         Archetype::CliTradeLaneReleaseEffectRef(m_Equip->EquipArch()->Companion);
     }
 
-    // The virtual delete ClearEquipFX runs on each wrapper.
-    void DeleteEquipFXWrapper(CClientEquip* wrapper)
-    {
-        delete wrapper;
-    }
-
     void EquippedObjScanFuseIgnitions(CClientGameobj* host)
     {
         // The fuse block of RebuildEquipFX: the hit-point threshold walks that ignite fuses, and
@@ -2946,36 +2884,17 @@ namespace
 
 } // namespace
 
-// Delete every wrapper before unlinking any nodes. Keep the sentinel for reuse.
+// Delete every wrapper, then empty the list.
 // Retail: 0x00533080
 void CClientGameobj::ClearEquipFX()
 {
-    CliEquipFXListNode* sentinel = EquipFXSentinelRef(this);
-    if (sentinel == nullptr)
-        return;
-    for (CliEquipFXListNode* node = sentinel->Next; node != nullptr && node != sentinel;
-         node = node->Next)
+    std::list<CClientEquip*>& wrappers = static_cast<CClientEquippedObj*>(this)->EquipFX;
+    for (CClientEquip*& wrapper : wrappers)
     {
-        if (node->Wrapper != nullptr)
-        {
-            DeleteEquipFXWrapper(node->Wrapper);
-            node->Wrapper = nullptr;
-        }
+        delete wrapper;
+        wrapper = nullptr;
     }
-    CliEquipFXListNode* cur = sentinel->Next;
-    while (cur != nullptr && cur != sentinel)
-    {
-        CliEquipFXListNode* next = cur->Next;
-        if (cur->Prev != nullptr)
-            cur->Prev->Next = cur->Next;
-        if (cur->Next != nullptr)
-            cur->Next->Prev = cur->Prev;
-        ::operator delete(cur);
-        EquipFXCountRef(this) = EquipFXCountRef(this) - 1;
-        cur = next;
-    }
-    sentinel->Next = sentinel;
-    sentinel->Prev = sentinel;
+    wrappers.clear();
 }
 
 // Retail: 0x00533160
@@ -3025,7 +2944,7 @@ void CClientGameobj::CreateEquipFX(unsigned short equipID)
     }
     if (wrapper == nullptr)
         return;
-    EquipFXListInsert(this, wrapper);
+    static_cast<CClientEquippedObj*>(this)->EquipFX.push_back(wrapper);
 }
 
 // Recreate wrappers in equipment order, then check damage thresholds and load the explosion.
@@ -3157,11 +3076,10 @@ CClientEquip* CClientGameobj::FindEquipFX(unsigned short equipID)
         return nullptr;
     CEquip const* const equip = eq->GetEquipManager().FindByID(equipID);
     // The first wrapper on the EquipFX list whose m_Equip is that equipment.
-    CliEquipFXListNode* const sentinel = EquipFXSentinelRef(this);
-    for (CliEquipFXListNode* node = sentinel->Next; node != sentinel; node = node->Next)
+    for (CClientEquip* const wrapper : static_cast<CClientEquippedObj*>(this)->EquipFX)
     {
-        if (node->Wrapper->GetEquip() == equip)
-            return node->Wrapper;
+        if (wrapper->GetEquip() == equip)
+            return wrapper;
     }
     return nullptr;
 }

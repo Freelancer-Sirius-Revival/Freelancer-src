@@ -2223,16 +2223,14 @@ void CThrusterSoundSource::Tick()
 
     // Every functioning thruster that could thrust (the ship's equip-FX wrapper list, equipment
     // type exactly EQUIP_TYPE_THRUSTER) adds its thrust and its connection position.
-    EquipFXListNode* const head =
-        static_cast<EquipFXListNode*>(m_Ship->EquipFX.Head);
     float sumX = 0.0f;
     float sumY = 0.0f;
     float sumZ = 0.0f;
     float sumThrust = 0.0f;
     int count = 0;
-    for (EquipFXListNode* node = head->Next; node != head; node = node->Next)
+    for (CClientEquip* const wrapper : m_Ship->EquipFX)
     {
-        CEquip* const equip = node->Wrapper->GetEquip();
+        CEquip* const equip = wrapper->GetEquip();
         if (equip->GetType() != EQUIP_TYPE_THRUSTER)
             continue;
         if (!equip->IsFunctioning())

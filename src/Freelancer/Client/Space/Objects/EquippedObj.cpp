@@ -120,74 +120,10 @@ namespace
 // CClientEquippedObj
 // ===========================================================================
 
-EquippedFuseList::EquippedFuseList(unsigned char allocatorByte)
-{
-    // Only the head's links are written; its fuse payload stays raw memory.
-    AllocatorByte = allocatorByte;
-    FuseBurnNode* const newHead = static_cast<FuseBurnNode*>(::operator new(sizeof(FuseBurnNode)));
-    newHead->Next = newHead;
-    newHead->Prev = newHead;
-    Head = newHead;
-    Count = 0;
-}
-
-// Retail: 0x005359c0
-EquippedFuseList::~EquippedFuseList()
-{
-    // `delete node` runs the fuse's destructor and frees the node.
-    FuseBurnNode* const listHead = Head;
-    FuseBurnNode* node = listHead->Next;
-    while (node != listHead)
-    {
-        FuseBurnNode* const next = node->Next;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        delete node;
-        --Count;
-        node = next;
-    }
-    ::operator delete(Head);
-    Head = nullptr;
-    Count = 0;
-}
-
-EquipFXList::EquipFXList(unsigned char allocatorByte)
-{
-    AllocatorByte = allocatorByte;
-    EquipFXListNode* const newHead = static_cast<EquipFXListNode*>(::operator new(sizeof(EquipFXListNode)));
-    newHead->Next = newHead;
-    newHead->Prev = newHead;
-    Head = newHead;
-    Count = 0;
-}
-
-// Retail: 0x004a2d30
-EquipFXList::~EquipFXList()
-{
-    // The wrappers are not touched.
-    EquipFXListNode* const listHead = Head;
-    EquipFXListNode* node = listHead->Next;
-    while (node != listHead)
-    {
-        EquipFXListNode* const next = node->Next;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        ::operator delete(node);
-        --Count;
-        node = next;
-    }
-    ::operator delete(Head);
-    Head = nullptr;
-    Count = 0;
-}
-
 // Retail: 0x00532bc0
 CClientEquippedObj::CClientEquippedObj(ClientGameobjKind kind)
     : CClientSimpleGameobj(kind)
-    , EquipFX((unsigned char)(int)kind)
-    , Fuses((unsigned char)(int)kind)
 {
-    // m_SubTargets is built by its own constructor.
     m_CloakOverrideActive = false;
 }
 
@@ -211,10 +147,9 @@ CClientEquippedObj::~CClientEquippedObj()
     Archetype::CEqObjArchetype const* const eqArch = static_cast<Archetype::CEqObjArchetype const*>(eqObj->GetArchetype());
     if (eqArch->Fuses != nullptr)
     {
-        std::vector<Archetype::GroupFuse> const& archFuses = *eqArch->Fuses;
-        for (size_t fuseIndex = 0; fuseIndex < archFuses.size(); ++fuseIndex)
+        for (Archetype::GroupFuse const& archFuse : *eqArch->Fuses)
         {
-            CClientFuse* const proto = ClientFuseDB::Find(archFuses[fuseIndex].Fuse.ID);
+            CClientFuse* const proto = ClientFuseDB::Find(archFuse.Fuse.ID);
             if (proto != nullptr)
                 proto->UnLoad();
         }
@@ -227,10 +162,9 @@ CClientEquippedObj::~CClientEquippedObj()
         Archetype::FuseIgnitionList const& ignitions = group->FuseIgnitions();
         if (ignitions.Items != nullptr)
         {
-            std::vector<Archetype::GroupFuse> const& groupFuses = *ignitions.Items;
-            for (size_t groupFuseIndex = 0; groupFuseIndex < groupFuses.size(); ++groupFuseIndex)
+            for (Archetype::GroupFuse const& groupFuse : *ignitions.Items)
             {
-                CClientFuse* const proto = ClientFuseDB::Find(groupFuses[groupFuseIndex].Fuse.ID);
+                CClientFuse* const proto = ClientFuseDB::Find(groupFuse.Fuse.ID);
                 if (proto != nullptr)
                     proto->UnLoad();
             }
@@ -238,11 +172,7 @@ CClientEquippedObj::~CClientEquippedObj()
         group = eqObj->GetArchGroups().Traverse(groupCursor);
     }
 
-    // Emptied here; m_SubTargets' own destructor frees the rest after the body.
     m_SubTargets.clear();
-
-    // ~EquippedFuseList and ~EquipFXList then run as members after m_SubTargets' destructor,
-    // in that order, then CClientGameobj's destructor.
 }
 
 // Transfer effects to separated debris or stop them when a part detaches in place.
@@ -348,29 +278,22 @@ void CClientEquippedObj::Update(float dt)
     // Also called directly by the ship and solar updates.
     CClientGameobj::Update(dt);
 
-    // The equip-FX list (EquipFXListNode, ClientEquipFX.h), the head re-read at every loop
-    // test. A wrapper whose Update answers false is deleted and its node freed; the walk goes
-    // on from the old next.
-    EquipFXListNode* node = EquipFX.Head->Next;
-    while (node != EquipFX.Head)
+    // A wrapper whose Update answers false is deleted.
+    std::list<CClientEquip*>::iterator it = EquipFX.begin();
+    while (it != EquipFX.end())
     {
-        if (node->Wrapper->Update(dt))
+        if ((*it)->Update(dt))
         {
-            node = node->Next;
+            ++it;
             continue;
         }
-        delete node->Wrapper;
-        EquipFXListNode* const next = node->Next;
-        node->Prev->Next = next;
-        next->Prev = node->Prev;
-        ::operator delete(node);
-        --EquipFX.Count;
-        node = next;
+        delete *it;
+        it = EquipFX.erase(it);
     }
 
-    FuseBurnNode* const fuseListHead = Fuses.Head;
-    for (FuseBurnNode* node = fuseListHead->Next; node != fuseListHead; node = node->Next)
-        node->Live.Burn(dt);
+    // A fuse that burns may light another one, which then burns in the same pass.
+    for (CClientFuse& fuse : Fuses)
+        fuse.Burn(dt);
 }
 
 // Full cloak suppresses even a cached visible LOD.
@@ -453,10 +376,8 @@ void CClientEquippedObj::ApplyDamageList(DamageList const& damage)
     // Multiplayer only. Each arm narrows the object by 0x103 again.
     if (!SinglePlayer())
     {
-        for (std::list<DamageEntry>::const_iterator it = damage.Entries.begin();
-             it != damage.Entries.end(); ++it)
+        for (DamageEntry const& entry : damage.Entries)
         {
-            DamageEntry const& entry = *it;
             if (entry.SubObjID == SUBOBJ_ID_ROOT)
             {
                 ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->SetHitPts(entry.HitPts);
@@ -651,26 +572,23 @@ void CClientEquippedObj::Explode(Vector const* pos)
 // Retail: 0x005343d0
 bool CClientEquippedObj::UnLightFuse(IDString const* fuseID, unsigned short subObjID, float atT)
 {
-    FuseBurnNode* const sentinel = Fuses.Head;
-    bool found = false;
-    for (FuseBurnNode* node = sentinel->Next; node != sentinel && !found; node = node->Next)
+    for (CClientFuse& fuse : Fuses)
     {
-        if (node->Live.Name().ID == fuseID->ID)
+        if (fuse.Name().ID == fuseID->ID)
         {
-            found = true;
-            node->Live.UnBurn(subObjID, atT);
+            fuse.UnBurn(subObjID, atT);
+            return true;
         }
     }
-    return found;
+    return false;
 }
 
 // Retail: 0x00534420
 bool CClientEquippedObj::IsDeathFuseBurning()
 {
-    FuseBurnNode* const sentinel = Fuses.Head;
-    for (FuseBurnNode* node = sentinel->Next; node != sentinel; node = node->Next)
+    for (CClientFuse& fuse : Fuses)
     {
-        if (node->Live.IsDeathFuse() && !node->Live.IsSpent())
+        if (fuse.IsDeathFuse() && !fuse.IsSpent())
             return true;
     }
     return false;
@@ -856,16 +774,15 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         else
         {
             // No ids: every wrapper whose equipment is an active launcher.
-            EquipFXListNode* const listHead = static_cast<EquipFXListNode*>(EquipFX.Head);
-            for (EquipFXListNode* node = listHead->Next; node != listHead; node = node->Next)
+            for (CClientEquip* const wrapper : EquipFX)
             {
-                CELauncher* const launch = CELauncher::Cast(node->Wrapper->GetEquip());
+                CELauncher* const launch = CELauncher::Cast(wrapper->GetEquip());
                 if (launch == nullptr || !launch->IsActive())
                     continue;
                 if (!s_FireCountermeasuresWithWeapons &&
                     launch->GetType() == (unsigned)EQUIP_TYPE_CM_DROPPER)
                     continue;
-                CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->Wrapper);
+                CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(wrapper);
                 bool const firedFlag = FireLauncher(launcher, targetPos, info);
                 if (firedFlag && firedCount < MAX_SOUND_LAUNCHERS)
                 {
@@ -952,11 +869,10 @@ CCliLauncherFX* CClientEquippedObj::FindLauncherFX(unsigned short equipID)
     CEquip* const equip = static_cast<CEqObj*>(m_Object)->GetEquipManager().FindByID(equipID);
     if (CELauncher::Cast(equip) == nullptr)
         return nullptr;
-    EquipFXListNode* const listHead = static_cast<EquipFXListNode*>(EquipFX.Head);
-    for (EquipFXListNode* node = listHead->Next; node != listHead; node = node->Next)
+    for (CClientEquip* const wrapper : EquipFX)
     {
-        if (node->Wrapper->GetEquip() == equip)
-            return static_cast<CCliLauncherFX*>(node->Wrapper);
+        if (wrapper->GetEquip() == equip)
+            return static_cast<CCliLauncherFX*>(wrapper);
     }
     return nullptr;
 }

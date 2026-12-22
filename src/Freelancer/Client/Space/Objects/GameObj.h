@@ -34,8 +34,6 @@ struct CParticleEffect;
 struct JumpGateEffect;     // Effects/JumpEffect.h
 struct JumpShipEffect;     // Effects/JumpEffect.h
 struct TradeLaneRingRuntime; // Effects/TradeLaneRingRuntime.h
-struct EquipFXListNode;    // Effects/ClientEquipFX.h
-struct FuseBurnNode;       // Effects/ClientFuse.h
 struct CStarSphere;         // StarSphere.h
 struct CNebulaEffect;       // NebulaEffect.h
 struct CSpaceCamera;        // Cameras/SpaceCamera.h

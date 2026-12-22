@@ -42,15 +42,6 @@ public:
     void BaseFill(CEquip* equip, CClientGameobj* host);
 };
 
-// One node of the equipped object's EquipFX list, whose sentinel is EquipFX.Head and whose size
-// is EquipFX.Count.
-struct EquipFXListNode
-{
-    EquipFXListNode* Next;
-    EquipFXListNode* Prev;
-    CClientEquip* Wrapper;
-};
-
 // IFLAppearance from DALib::g_Engine, RemoveInstanceValue(key) when the query succeeded,
 // released either way; answers whether the removal succeeded.
 bool RemoveAppearanceInstanceValue(int key);

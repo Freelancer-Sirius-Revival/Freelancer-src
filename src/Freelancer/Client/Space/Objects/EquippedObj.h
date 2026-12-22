@@ -1,5 +1,5 @@
 // Declarations of the equipped game object (CClientEquippedObj: the equipment-effect and fuse
-// lists, the gun sub-targets, the fire and equipment messages) and the list types it embeds.
+// lists, the gun sub-targets, the fire and equipment messages).
 // The base classes are in GameObj.h.
 //
 // Retail: freelancer.exe, Client\Space\EquippedObj.cpp.
@@ -10,38 +10,12 @@
 #include "Common/CmnMisc.h"
 #include "Common/Equip.h"
 
+#include <list>
 #include <map>
 
+class CClientFuse;     // Space/Effects/ClientFuse.h
 struct CCliLauncherFX;  // Space/Effects/CliLauncher.h
 struct SetTargetInfo;  // Server/IServerTypes.h
-
-// The list of equipment-effect wrappers (a list of CClientEquip pointers). Its destructor frees
-// the nodes but does not delete the wrappers (the owner's destructor deletes them first,
-// through ClearEquipFX).
-struct EquipFXList
-{
-    explicit EquipFXList(unsigned char allocatorByte);
-    ~EquipFXList();
-    EquipFXList(EquipFXList const&) = delete;
-    EquipFXList& operator=(EquipFXList const&) = delete;
-
-    unsigned char AllocatorByte; // the kind's low byte
-    EquipFXListNode* Head;      // sentinel; next and prev point at itself
-    int Count;
-};
-
-// The list of burning fuses (FuseBurnNode {next, prev, fuse}).
-struct EquippedFuseList
-{
-    explicit EquippedFuseList(unsigned char allocatorByte);
-    ~EquippedFuseList();
-    EquippedFuseList(EquippedFuseList const&) = delete;
-    EquippedFuseList& operator=(EquippedFuseList const&) = delete;
-
-    unsigned char AllocatorByte; // the kind's low byte
-    FuseBurnNode* Head;         // sentinel; only its links are written
-    int Count;
-};
 
 // The value of CClientEquippedObj::m_SubTargets: the target object id and its sub-object. A
 // new entry is {0, SUBOBJ_ID_NONE}.
@@ -130,10 +104,10 @@ private:
 
     // ---- data -------------------------------------------------------------------------
 public:
-    // Equipment-effect wrappers (ClientEquipFX.cpp owns them).
-    EquipFXList EquipFX;
-    // Burning fuses (FuseBurnNode, ClientFuse.h).
-    EquippedFuseList Fuses;
+    // The equipment-effect wrappers. ClearEquipFX deletes them.
+    std::list<CClientEquip*> EquipFX;
+    // The burning fuses.
+    std::list<CClientFuse> Fuses;
 private:
     // The target each gun hardpoint was last told to track, written by SetSubTarget and
     // applied by ApplySubTarget.

@@ -267,11 +267,3 @@ private:
 
     static std::map<unsigned, CClientFuse*> s_Fuses;
 };
-
-// One node of the host game object's burning-fuse list (CClientEquippedObj::Fuses).
-struct FuseBurnNode
-{
-    FuseBurnNode* Next;
-    FuseBurnNode* Prev;
-    CClientFuse Live;
-};

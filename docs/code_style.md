@@ -445,9 +445,9 @@ order; a floating-point `a >= b` is not the same as `!(a < b)` for NaN. The rewr
 where an object of the block would be destroyed later than before.
 
 ```cpp
-    for (EquipFXListNode* node = head->Next; node != head; node = node->Next)
+    for (CClientEquip* const wrapper : m_Ship->EquipFX)
     {
-        CEquip* const equip = node->Wrapper->GetEquip();
+        CEquip* const equip = wrapper->GetEquip();
         if (equip->GetType() != EQUIP_TYPE_THRUSTER)
             continue;
         if (!equip->IsFunctioning())
