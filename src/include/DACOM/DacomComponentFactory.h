@@ -70,7 +70,7 @@ struct HasInitializeFromDescriptor<ComponentType, std::void_t<decltype(&Componen
 // Genresult InitializeFromDescriptor(DescriptorType*), which runs next. When it fails, the component is deleted and
 // both results of the call, the instance and the inner unknown, are null.
 template <class ComponentType, class InterfaceType, class DescriptorType = AggregatedComponentDesc>
-class CComponentFactoryOf final : public CDacomComponentFactory
+class CComponentFactoryOf : public CDacomComponentFactory
 {
 public:
     using CDacomComponentFactory::CDacomComponentFactory;

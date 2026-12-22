@@ -35,15 +35,8 @@ public:
         *innerOut = &m_Inner;
     }
 
-protected:
-    IDAComponent* GetInnerUnknown() { return &m_Inner; }
-
-    // For a component that is a member of another one: every reference is one to the component that holds it.
-    void SetController(IDAComponent* controller) { m_Controller = controller; }
-
-private:
-    friend class CDacomInnerUnknown<CAggregatedComponent>;
-
+    // The inner unknown's QueryInterface. A component that answers for more than its own interfaces has a function
+    // of the same name, which is called instead.
     Genresult NonDelegatingQueryInterface(const char* iid, void** out)
     {
         IDAComponent* const found = static_cast<ComponentType*>(this)->FindInterface(iid);
@@ -54,8 +47,18 @@ private:
         return GR_OK;
     }
 
+    // The last release of the inner unknown.
     void DestroyFromInner() { delete static_cast<ComponentType*>(this); }
 
-    CDacomInnerUnknown<CAggregatedComponent> m_Inner{this};
+protected:
+    bool HasOuter() const { return m_Controller != &m_Inner; }
+
+    IDAComponent* GetInnerUnknown() { return &m_Inner; }
+
+    // For a component that is a member of another one: every reference is one to the component that holds it.
+    void SetController(IDAComponent* controller) { m_Controller = controller; }
+
+private:
+    CDacomInnerUnknown<ComponentType> m_Inner{static_cast<ComponentType*>(this)};
     IDAComponent* m_Controller = &m_Inner;
 };
