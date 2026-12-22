@@ -242,6 +242,20 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
 
 namespace
 {
+    // The keys of a single ship. After a formation or ship line there is no single ship.
+    bool IsSingleShipKey(INIReader* reader)
+    {
+        constexpr char const* KEYS[] = {"npc", "random_name", "label", "init_objectives",
+                                        "init_metabehavior", "jumper", "cargo", "hit_points",
+                                        "radius"};
+        for (char const* key : KEYS)
+        {
+            if (reader->IsValue(key))
+                return true;
+        }
+        return false;
+    }
+
     // Retail: 0x06f18eb0
     void LoadMissionShipValues(INIReader* reader, MissionShipGroup* group,
                                std::list<MissionShipGroup>* groups)
@@ -250,9 +264,20 @@ namespace
         CMissionShip* current = &group->Ships.back();
         while (reader->ReadValue())
         {
+            if (current == nullptr && IsSingleShipKey(reader))
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s line %d: [MsnFormation] %s has the ship key %s "
+                        "after a formation or ship line; the line is left out\n",
+                        __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
+                        group->Nickname.Data, reader->GetNamePtr());
+                continue;
+            }
             if (reader->IsValue("nickname"))
             {
                 group->Nickname = reader->GetValueString();
+                if (current == nullptr)
+                    continue;
                 current->Nickname = group->Nickname.Data;
                 unsigned int const nicknameID = CreateID(reader->GetValueString());
                 current->LabelIDs.push_back(nicknameID);
@@ -367,7 +392,7 @@ namespace
                     if (std::strcmp(shipName.Data, it->Nickname.Data) == 0)
                         break;
                 }
-                if (it == groups->end())
+                if (it == groups->end() || &*it == group)
                     continue;
                 {
                     CMissionShip const copy(it->Ships.front());
@@ -530,6 +555,15 @@ void CMissionObject::LoadMission(INIReader* reader)
         {
             MissionShips.push_back(MissionShipGroup());
             LoadMissionShipValues(reader, &MissionShips.back(), &MissionShips);
+            if (MissionShips.back().Ships.empty())
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [MsnFormation] %s names no known ship; the "
+                        "formation is left out\n",
+                        __FILE__, __LINE__, reader->GetFileName(),
+                        MissionShips.back().Nickname.Data);
+                MissionShips.pop_back();
+            }
         }
         else if (reader->IsHeader("MsnRandEnc"))
         {
@@ -573,11 +607,21 @@ void CMissionObject::LoadMission(INIReader* reader)
                         CreateRandEncPopulator(populatorName, &record.Populator.Pointer);
                         record.Populator->Parse(reader, record.Params);
                     }
+                    if (record.Params == nullptr)
+                        continue;
                     record.Params->Labels.push_back(record.NicknameID.ID);
                     record.Params->Labels.push_back(ID_MISSION_RANDOM_ENCOUNTER);
                     record.Params->ControllerID = ControllerID;
                     record.Params->Player = PlayerState;
                 }
+            }
+            if (record.Params == nullptr)
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [MsnRandEnc] %s has no encounter_type TL_Attack "
+                        "or SP_Attack; the encounter is left out\n",
+                        __FILE__, __LINE__, reader->GetFileName(), record.Nickname.Data);
+                continue;
             }
             RandEncs.push_back(record);
         }
@@ -598,6 +642,14 @@ void CMissionObject::LoadMission(INIReader* reader)
             IDString nickname;
             nickname.Clear();
             LoadMetaBehavior(reader, &objects.Items, &nickname.ID);
+            if (objects.Items.empty())
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [MetaBehavior] 0x%08x has no MB_GOTOGUIDE or "
+                        "MB_DOCKGUIDE; it is left out\n",
+                        __FILE__, __LINE__, reader->GetFileName(), nickname.ID);
+                continue;
+            }
             MetaBehaviors.insert(
                 std::map<unsigned int, MissionMetaBehaviorList>::value_type(nickname.ID, objects));
         }
