@@ -608,15 +608,11 @@ bool CHUD_Maneuvers::CancelManeuver()
         HUDPostCommand(USER_AUTO_TURRET, false);
         return true;
     }
-    IObjRW* const player = GetPlayerObjRW();
-    if (player == nullptr)
-        return true;
-    // A non-ship player object gives a null CShip, which goes to IsLaunching() as it is.
-    CShip* const playerShipNow = PlayerShip(player);
-    if (playerShipNow->IsLaunching())
+    CShip* const ship = PlayerShip(GetPlayerObjRW());
+    if (ship == nullptr || ship->IsLaunching())
         return true;
     bool cancelled = false;
-    int const now = playerShipNow->GetBehaviorInterface()->GetCurrentBehaviorIndex();
+    int const now = ship->GetBehaviorInterface()->GetCurrentBehaviorIndex();
     if (now != BEHAVIOR_NONE && now != BEHAVIOR_FREE_FLIGHT)
     {
         if (!RequestManeuver(BEHAVIOR_FREE_FLIGHT, false))
@@ -766,10 +762,10 @@ intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t control, uintptr_t param
 // Retail: 0x004d88f0
 void CHUD_Maneuvers::UpdateButtons()
 {
-    IObjRW* const player = GetPlayerObjRW();
-    if (player == nullptr)
+    CShip* const ship = PlayerShip(GetPlayerObjRW());
+    if (ship == nullptr)
         return;
-    IBehaviorManager* const behavior = PlayerShip(player)->GetBehaviorInterface();
+    IBehaviorManager* const behavior = ship->GetBehaviorInterface();
     int const current = behavior->GetCurrentBehaviorIndex();
     int const maneuverCount = (int)m_Maneuvers.size();
 
@@ -908,12 +904,9 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
 // Retail: 0x004d8e20
 bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool formationAccepted)
 {
-    IObjRW* const player = GetPlayerObjRW();
-    if (player == nullptr)
+    CShip* const ship = PlayerShip(GetPlayerObjRW());
+    if (ship == nullptr)
         return false;
-    // A non-ship player object gives a null CShip, which goes to GetBehaviorInterface() as it
-    // is.
-    CShip* const ship = PlayerShip(player);
     IBehaviorManager* const behavior = ship->GetBehaviorInterface();
 
     IDirectiveInfo const info = MakeDirectiveInfo(DIRECTIVE_INFO_BEHAVIOR, behaviorID);
@@ -1090,8 +1083,8 @@ void CHUD_Maneuvers::RequestFormation(CShip* ship, IBehaviorManager* behavior)
 // Retail: 0x004d9470
 void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
 {
-    IObjRW* const player = GetPlayerObjRW();
-    if (player == nullptr)
+    CShip* const ship = PlayerShip(GetPlayerObjRW());
+    if (ship == nullptr)
         return;
     if (HUDIsMousePickBlocked())
         return;
@@ -1103,7 +1096,7 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
         return;
     }
 
-    IBehaviorManager* const behavior = PlayerShip(player)->GetBehaviorInterface();
+    IBehaviorManager* const behavior = ship->GetBehaviorInterface();
     int const current = behavior->GetCurrentBehaviorIndex();
     int const id = maneuver->BehaviorID;
     if (current == id)
@@ -1139,10 +1132,10 @@ void CHUD_Maneuvers::SetFrameButtonCount(int count)
     {
         // Count the maneuvers the manager does not refuse.
         count = 0;
-        IObjRW* const player = GetPlayerObjRW();
-        if (player == nullptr)
+        CShip* const ship = PlayerShip(GetPlayerObjRW());
+        if (ship == nullptr)
             return;
-        IBehaviorManager* const behavior = PlayerShip(player)->GetBehaviorInterface();
+        IBehaviorManager* const behavior = ship->GetBehaviorInterface();
         int const maneuverCount = (int)m_Maneuvers.size();
         for (int i = 0; i < maneuverCount; ++i)
         {

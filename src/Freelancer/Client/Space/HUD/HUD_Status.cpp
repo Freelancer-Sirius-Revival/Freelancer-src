@@ -1175,16 +1175,9 @@ void CHUD_Status::UpdateDockingCaption()
         {
             return;
         }
-        CObject const* object = shipTarget->Cobject();
-        if (object != nullptr &&
-            !IsObjectClass(object, CObject::CLASS_SIMPLE))
-        {
-            object = nullptr;
-        }
-        // A target without a CSimple faults here.
-        CSimple const* const simple = static_cast<CSimple const*>(object);
+        CSimple const* const simple = ObjectCast<CSimple>(shipTarget->Cobject(), CObject::CLASS_SIMPLE);
         // At a trade lane ring the second line shows the ring's caption.
-        if ((simple->GetType() & OBJ_TRADELANE_RING) != 0 &&
+        if (simple != nullptr && (simple->GetType() & OBJ_TRADELANE_RING) != 0 &&
             HUDBuildObjectCaption(simple, &m_Caption, CAPTION_LOCATION, false))
         {
             m_SpecialModeTextCancel->SetProperty(
