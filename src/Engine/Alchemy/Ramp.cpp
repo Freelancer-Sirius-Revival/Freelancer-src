@@ -1289,8 +1289,8 @@ namespace AlchemyImpl
     // Retail: 0x062434c0
     CFXAnimatedTransform::CFXAnimatedTransform() : m_RefCount(1), m_PackedModes(DEFAULT_PACKED_MODES), m_ChannelFlags(0)
     {
-        for (unsigned long index = 0; index < CHANNEL_COUNT; ++index)
-            m_Children[index] = new CAnimatedSingleRamp();
+        for (CAnimatedSingleRamp*& channel : m_Children)
+            channel = new CAnimatedSingleRamp();
         Reset();
     }
 

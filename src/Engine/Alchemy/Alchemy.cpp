@@ -609,8 +609,8 @@ namespace AlchemyImpl
         g_RenderPipeline->GetRenderState(D3DRS_SRCBLEND, &m_SavedRsSrcBlend);
         g_RenderPipeline->GetRenderState(D3DRS_DESTBLEND, &m_SavedRsDestBlend);
         ApplyParticleDrawRenderState();
-        for (unsigned long index = 0; index < DRAW_COUNTER_COUNT; ++index)
-            g_DrawCounters[index] = 0;
+        for (unsigned long& counter : g_DrawCounters)
+            counter = 0;
         return GR_OK;
     }
 
