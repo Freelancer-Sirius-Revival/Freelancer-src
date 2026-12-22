@@ -1,7 +1,5 @@
 // The packet classes of the COMMON channel (channel 1: the packets both sides send), shared by
-// RemoteClient.dll and remoteserver.dll and defined in CommonPacketCodecs.cpp.
-//
-// The packet classes keep each sender's ownership contract, with native C++ containers.
+// RemoteClient.dll and remoteserver.dll.
 //
 // Retail: RemoteClient.dll and remoteserver.dll.
 
@@ -13,8 +11,7 @@
 #include "Server/IServerTypes.h"
 #include <vector>
 
-// Eight packet types carry a length followed by raw bytes. Only packets with OwnsData set
-// release the buffer on destruction.
+// A length followed by raw bytes. The destructor frees the buffer only when OwnsData is set.
 class CCommonBufferPacketBase : public CDAPacket
 {
 public:
@@ -25,14 +22,14 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
 
-    // BorrowData leaves ownership unchanged. AdoptData transfers it to the packet.
+    // The caller keeps the ownership after BorrowData and gives it up with AdoptData.
     void BorrowData(unsigned char* data, unsigned int size);
     void AdoptData(unsigned char* data, unsigned int size);
-    // Copies the bytes into a new buffer the packet owns.
+    // The packet owns the copy.
     void CopyData(const void* data, unsigned int size);
 
     unsigned char* Data;
-    unsigned int DataSize; // The constructor leaves this unset.
+    unsigned int DataSize; // not set by the constructor
     bool OwnsData;
 private:
     const bool m_NullTerminate;
@@ -69,7 +66,6 @@ public:
     Vector Position;
     Quaternion Orientation;
     float UpdateTime;
-    // The client passes the ship's throttle to CShip::SetThrottle.
     float Throttle;
 };
 
@@ -81,7 +77,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // Fields coexist; a variant would discard untouched decode state.
+    // Decode writes only the fields of the received action.
     unsigned int Action;
     int Reason;
     unsigned int TargetPlayer;
@@ -102,9 +98,8 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int TargetID; // the receiving player's chat id on the way to a client
-    // IChatClient::SendCommonChatMsg's 2nd chat id: the other end of the message (the sending
-    // player, the target on the copy echoed back to the sender, a channel or a source id such
-    // as the console's).
+    // The other end of the message: the sending player, the target on the copy sent back to the
+    // sender, a channel, or a source id such as the console's.
     unsigned int SenderID;
     unsigned int DataSize;
     std::unique_ptr<unsigned char[]> Data;
@@ -122,8 +117,8 @@ public:
     std::unique_ptr<unsigned char[]> TitleData;
     unsigned int TextSize;
     std::unique_ptr<unsigned char[]> TextData;
-    // PopUpButton bits (Server/Pub.h): the buttons the client shows, and on the way back to
-    // the server the button the player pressed.
+    // PopUpButton bits (Server/Pub.h): the buttons to show, and on the way back to the server the
+    // button the player pressed.
     unsigned int Buttons;
 };
 
@@ -135,14 +130,12 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // The sender's fields from the call's argument.
     void Set(const FireWeaponInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_TargetPos = info.TargetPos;
         m_Hardpoints = info.Hardpoints;
     }
-    // The receiver's call argument from the fields.
     void GetInfo(FireWeaponInfo& info) const
     {
         info.ObjectID = m_ObjectID;
@@ -164,14 +157,12 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // The sender's fields from the call's argument.
     void Set(const TractorObjectsInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_TractorEquipID = info.TractorEquipID;
         m_TargetIDs = info.TargetIDs;
     }
-    // The receiver's call argument from the fields.
     void GetInfo(TractorObjectsInfo& info) const
     {
         info.ObjectID = m_ObjectID;
@@ -193,7 +184,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // The sender's fields from the call's argument.
     void Set(const GoTradelaneInfo& info)
     {
         m_ObjectID = info.ObjectID;
@@ -201,7 +191,6 @@ public:
         m_TradelaneRing2 = info.TradelaneRing2;
         m_MidLane = info.MidLane;
     }
-    // The receiver's call argument from the fields.
     void GetInfo(GoTradelaneInfo& info) const
     {
         info.ObjectID = m_ObjectID;
@@ -214,7 +203,7 @@ private:
     unsigned int m_ObjectID;
     unsigned int m_TradelaneRing1;
     unsigned int m_TradelaneRing2;
-    unsigned char m_MidLane; // instant entry skips the approach
+    unsigned char m_MidLane; // instant entry without the approach
 };
 
 class CJettisonCargoPacket : public CDAPacket
@@ -225,14 +214,12 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // The sender's fields from the call's argument.
     void Set(const JettisonCargoInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_ItemID = info.ItemID;
         m_Count = info.Count;
     }
-    // The receiver's call argument from the fields.
     void GetInfo(JettisonCargoInfo& info) const
     {
         info.ObjectID = m_ObjectID;
@@ -253,7 +240,6 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        // Every failed write returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&m_ObjectID, sizeof(m_ObjectID))) return PACKET_ENCODE_OVERFLOW;
@@ -270,14 +256,12 @@ public:
         if (!stream.Get(&m_Active, sizeof(m_Active))) return MarshalError;
         return stream.Finish(outLength, false);
     }
-    // The sender's fields from the call's argument.
     void Set(const ActivateEquipInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_EquipID = info.EquipID;
         m_Active = info.Activate;
     }
-    // The receiver's call argument from the fields.
     void GetInfo(ActivateEquipInfo& info) const
     {
         info.ObjectID = m_ObjectID;
@@ -298,7 +282,6 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        // Every failed write returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&m_ObjectID, sizeof(m_ObjectID))) return PACKET_ENCODE_OVERFLOW;
@@ -315,14 +298,12 @@ public:
         if (!stream.Get(&m_DisruptCruise, sizeof(m_DisruptCruise))) return MarshalError;
         return stream.Finish(outLength, false);
     }
-    // The sender's fields from the call's argument.
     void Set(const ActivateCruiseInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_Active = info.Activate;
         m_DisruptCruise = info.DisruptCruise;
     }
-    // The receiver's call argument from the fields.
     void GetInfo(ActivateCruiseInfo& info) const
     {
         info.ObjectID = m_ObjectID;
@@ -333,8 +314,7 @@ public:
 private:
     unsigned int m_ObjectID;
     unsigned char m_Active;
-    // ActivateCruiseInfo::DisruptCruise, the instant flag of ToggleCruise and
-    // CEEngine::EngageCruise.
+    // The instant flag of ToggleCruise and CEEngine::EngageCruise.
     unsigned char m_DisruptCruise;
 };
 
@@ -345,7 +325,6 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        // Every failed write returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&m_ObjectID, sizeof(m_ObjectID))) return PACKET_ENCODE_OVERFLOW;
@@ -360,13 +339,11 @@ public:
         if (!stream.Get(&m_Active, sizeof(m_Active))) return MarshalError;
         return stream.Finish(outLength, false);
     }
-    // The sender's fields from the call's argument.
     void Set(const ActivateThrustersInfo& info)
     {
         m_ObjectID = info.ObjectID;
         m_Active = info.Activate;
     }
-    // The receiver's call argument from the fields.
     void GetInfo(ActivateThrustersInfo& info) const
     {
         info.ObjectID = m_ObjectID;
@@ -385,7 +362,6 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        // Every failure returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&m_ObjectID, sizeof(m_ObjectID))) return PACKET_ENCODE_OVERFLOW;
@@ -404,7 +380,6 @@ public:
         if (!stream.Get(&m_TargetSubObjID, sizeof(m_TargetSubObjID))) return MarshalError;
         return stream.Finish(outLength, false);
     }
-    // The sender's fields from the call's argument.
     void Set(const SetTargetInfo& info)
     {
         m_ObjectID = info.ObjectID;
@@ -412,7 +387,6 @@ public:
         m_SubObjID = info.SubObjID;
         m_TargetSubObjID = info.TargetSubObjID;
     }
-    // The receiver's call argument from the fields.
     void GetInfo(SetTargetInfo& info) const
     {
         info.ObjectID = m_ObjectID;
@@ -435,7 +409,6 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        // Every failed write returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&ShipID, sizeof(ShipID))) return PACKET_ENCODE_OVERFLOW;

@@ -1,10 +1,10 @@
-// The wire codecs of the COMMON channel's packet types (channel 1). Compiled into both
-// RemoteClient.dll and RemoteServer.dll.
+// The wire codecs of the COMMON channel's packet types (channel 1), compiled into both remote
+// DLLs.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
 #include "CommonPacketCodecs.h"
-#include "Common/CmnMisc.h" // SinglePlayer selects one of the two FIREWEAPON formats.
+#include "Common/CmnMisc.h" // SinglePlayer selects one of the two FIREWEAPON formats
 
 #include <cfloat>
 #include <cmath>
@@ -22,7 +22,7 @@ CPlayerTradePacket::CPlayerTradePacket()
     : CDAPacket(FLPACKET_COMMON_PLAYER_TRADE), Action(0), Reason(0), TargetPlayer(0), Money(0),
       Accepted(0), EquipArchID(0xffffffff), EquipCount(0), EquipHealth(0.0f) {}
 
-// The action and direction determine whether the target contributes to the reported length.
+// Action and direction decide whether the target counts in the reported length.
 // Retail: 0x06bfff80
 unsigned int CPlayerTradePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -34,7 +34,7 @@ unsigned int CPlayerTradePacket::Encode(unsigned char** bufferHolder,
     const bool isMPServer = IsMPServer();
     bool countTarget = isMPServer;
     bool needTarget = true;
-    // The selector is the full dword, though only its low byte is sent.
+    // Action is tested as a whole, but only its low byte is sent.
     switch (Action)
     {
     case PLAYER_TRADE_INITIATE_TRADE:
@@ -72,8 +72,6 @@ unsigned int CPlayerTradePacket::Encode(unsigned char** bufferHolder,
     }
     if (needTarget)
     {
-        // The target DWORD is counted only in this direction, but the sticky MarshalError is
-        // tested on every path before it is written.
         if (countTarget) stream.Reserve(sizeof(TargetPlayer), PACKET_ENCODE_OVERFLOW);
         if (MarshalError != 0) return PACKET_ENCODE_OVERFLOW;
         stream.PutUncounted(&TargetPlayer, sizeof(TargetPlayer));
@@ -81,7 +79,7 @@ unsigned int CPlayerTradePacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// An acceptance updates the flag but leaves the target field unchanged.
+// An acceptance sets Accepted but leaves TargetPlayer unchanged.
 unsigned int CPlayerTradePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
@@ -128,9 +126,8 @@ unsigned int CPlayerTradePacket::Decode(const unsigned char* buffer,
         Accepted = (unsigned char)(acceptedFlag != 0);
         if (countDirectedTarget && !stream.Reserve(sizeof(TargetPlayer), PACKET_ENCODE_OVERFLOW))
             return MarshalError;
-        // The decoder writes TargetPlayer into the input instead of reading it: the target stays
-        // unchanged and the input advances. On the server (IsMPServer) nothing reserves the
-        // dword, and the input only advances there (the original writes past the counted end).
+        // The target is skipped, not read. On the server it is not counted in the length, so the
+        // input can move past the counted end here.
         if (countDirectedTarget)
             stream.PutUncounted(&TargetPlayer, sizeof(TargetPlayer));
         else
@@ -146,9 +143,9 @@ unsigned int CPlayerTradePacket::Decode(const unsigned char* buffer,
     {
         if (countTarget && !stream.Reserve(sizeof(TargetPlayer), PACKET_DECODE_OVERRUN))
             return MarshalError;
-        // Uncounted (PLAYER_TRADE_SET_TRADE_MONEY, PLAYER_TRADE_ADD_TRADE_EQUIP and
-        // PLAYER_TRADE_DEL_TRADE_EQUIP on the server), the dword after the counted end is read
-        // only when it lies inside the received bytes, else the target keeps its value.
+        // On the server the target of SET_TRADE_MONEY, ADD_TRADE_EQUIP and DEL_TRADE_EQUIP is not
+        // counted. It is read only when it lies inside the received bytes; otherwise TargetPlayer
+        // keeps its value.
         if (countTarget || MarshalCursor + sizeof(TargetPlayer) <= MarshalLimit)
             stream.GetUncounted(&TargetPlayer, sizeof(TargetPlayer));
         else
@@ -197,8 +194,8 @@ unsigned int CPopUpDialogPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&TitleSize, sizeof(TitleSize))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(TitleData.get(), TitleSize)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&TextSize, sizeof(TextSize))) return PACKET_ENCODE_OVERFLOW;
-    // TextSize is announced but TitleSize bytes are reserved and taken from the second block.
-    // A text shorter than the title is followed by zeros instead of the bytes after the block.
+    // TextSize goes out, but then only TitleSize bytes of the text. A text shorter than the title
+    // is filled up with zeros.
     if (!stream.Reserve(TitleSize, PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
     const unsigned int textBytes = TextSize < TitleSize ? TextSize : TitleSize;
     stream.PutUncounted(TextData.get(), textBytes);
@@ -237,7 +234,6 @@ void CCommonBufferPacketBase::AdoptData(unsigned char* data, unsigned int size)
 void CCommonBufferPacketBase::CopyData(const void* data, unsigned int size)
 {
     Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
-    // With the address space exhausted the packet keeps no data.
     if (Data == nullptr)
     {
         DataSize = 0;
@@ -252,9 +248,6 @@ void CCommonBufferPacketBase::CopyData(const void* data, unsigned int size)
 unsigned int CCommonBufferPacketBase::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
 {
-    // The same body for the eight COMMON buffer packets: the size is reread after the prefix
-    // store and reserved unconditionally; failure returns PACKET_ENCODE_OVERFLOW without
-    // rewriting the sticky MarshalError.
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&DataSize, sizeof(DataSize))) return PACKET_ENCODE_OVERFLOW;
@@ -267,7 +260,7 @@ unsigned int CCommonBufferPacketBase::Decode(const unsigned char* buffer,
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&DataSize, sizeof(DataSize))) return MarshalError;
-    // The room is tested without moving the cursor before the allocation.
+    // Tested before the allocation.
     if (!RPCWireFits(*this, DataSize))
     {
         MarshalError = PACKET_DECODE_OVERRUN;
@@ -275,11 +268,9 @@ unsigned int CCommonBufferPacketBase::Decode(const unsigned char* buffer,
     }
     if (Data == nullptr)
     {
-        // Only SET_WEAPON_GROUP reserves a terminator. The allocation follows the
-        // payload bounds check above; an existing pointer is never resized.
+        // Only SET_WEAPON_GROUP adds a terminator. An existing buffer is not enlarged.
         const unsigned int allocationSize = DataSize + (m_NullTerminate ? 1u : 0u);
         Data = static_cast<unsigned char*>(::operator new(allocationSize, std::nothrow));
-        // PACKET_NO_MEMORY with MarshalError still zero and without changing ownership.
         if (Data == nullptr) return PACKET_NO_MEMORY;
         OwnsData = true;
     }
@@ -301,8 +292,9 @@ const double FIRE_SMALL_INVERSE = 64.0 / 127.0;
 const double FIRE_MEDIUM_INVERSE = 8192.0 / 32767.0;
 const double UPDATE_INVERSE_SCALE = 1.0 / 127.0;
 
-// RPCFirePickTier's answer: the component's width bits at the x position (FIRE_WEAPON_X_SMALL,
-// FIRE_WEAPON_X_MEDIUM, or FIRE_TIER_RAW for the raw float), shifted up to the y and z bits.
+// RPCFirePickTier gives the width bits of the x component (FIRE_WEAPON_X_SMALL,
+// FIRE_WEAPON_X_MEDIUM, or FIRE_TIER_RAW for the raw float); the shifts move them to the y and z
+// bits.
 const unsigned char FIRE_TIER_RAW = 0;
 const unsigned int FIRE_WEAPON_Y_SHIFT = 2;
 const unsigned int FIRE_WEAPON_Z_SHIFT = 4;
@@ -318,8 +310,8 @@ void RPCUpdateExpand(signed char encoded, float& value)
     value = (float)(quantized * UPDATE_INVERSE_SCALE);
 }
 
-// The test sends equal, greater and unordered (NaN) on to the next tier; only strictly-less
-// selects a tier. Z has only the small comparison.
+// A value equal to a limit, or NaN, goes on to the next width. The z component has no medium
+// width.
 unsigned char RPCFirePickTier(const float& value, bool hasMediumTier)
 {
     const float magnitude = std::fabs(value);
@@ -328,7 +320,7 @@ unsigned char RPCFirePickTier(const float& value, bool hasMediumTier)
     return FIRE_TIER_RAW;
 }
 
-// A float multiply followed by a double multiply, truncated. Tier selection bounds the finite result to +/-32767.
+// The order of the two multiplications decides the bytes in the packet.
 unsigned int RPCFireQuantize(const float& value, bool medium)
 {
     const float preScale = medium ? FIRE_MEDIUM_PRE_SCALE : FIRE_SMALL_PRE_SCALE;
@@ -373,7 +365,7 @@ bool RPCFireGetComponent(RPCWireStream& stream, float& value,
 }
 } // namespace
 
-// Position keeps its float bits. Orientation and throttle each use one signed byte per component.
+// Position is sent as floats, orientation and throttle as one signed byte per component.
 // Retail: 0x06bfc0f0
 unsigned int CUpdateObjectPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -408,7 +400,6 @@ unsigned int CUpdateObjectPacket::Decode(const unsigned char* buffer,
     signed char y;
     signed char z;
     signed char w;
-    // All four bytes are read before the quaternion changes.
     if (!stream.Get(&x, sizeof(x))) return MarshalError;
     if (!stream.Get(&y, sizeof(y))) return MarshalError;
     if (!stream.Get(&z, sizeof(z))) return MarshalError;
@@ -424,13 +415,14 @@ unsigned int CUpdateObjectPacket::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// Read the title and text by their separate lengths, even though the encoder uses the title length twice.
+// Reads the title and the text by their own lengths, although Encode sends the text with the
+// length of the title.
 unsigned int CPopUpDialogPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    // Both helper results are ignored, including PACKET_NO_MEMORY.
-    // A sticky marshal error still advances each later checked field's cursor.
+    // A failed block sets the sticky MarshalError, so the next read reports it. PACKET_NO_MEMORY
+    // is lost.
     RPCWireDecodeOwnedBlock(*this, stream, TitleSize, TitleData);
     RPCWireDecodeOwnedBlock(*this, stream, TextSize, TextData);
     if (!stream.Get(&Buttons, sizeof(Buttons))) return MarshalError;
@@ -442,7 +434,7 @@ CFireWeaponPacket::CFireWeaponPacket() : CDAPacket(FLPACKET_COMMON_FIREWEAPON), 
     m_TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
 }
 
-// Single player sends the target as three floats. Multiplayer chooses a width per component.
+// Single player sends the target as three floats, multiplayer chooses a width per component.
 // Retail: 0x06bfc670
 unsigned int CFireWeaponPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -467,7 +459,8 @@ unsigned int CFireWeaponPacket::Encode(unsigned char** bufferHolder,
         if (!RPCFirePutComponent(stream, m_TargetPos.y, flags, FIRE_WEAPON_Y_SMALL, FIRE_WEAPON_Y_MEDIUM)) return PACKET_ENCODE_OVERFLOW;
         if (!RPCFirePutComponent(stream, m_TargetPos.z, flags, FIRE_WEAPON_Z_SMALL, FIRE_WEAPON_Z_MEDIUM)) return PACKET_ENCODE_OVERFLOW;
         const unsigned char count = (unsigned char)m_Hardpoints.size();
-        // The full-size one-element flag and this low-byte test differ at 257.
+        // No count is sent for exactly one hardpoint. With 257 the count is left out too, but the
+        // flag for one hardpoint is not set.
         if (count != 1 && !stream.Put(&count, sizeof(count))) return PACKET_ENCODE_OVERFLOW;
     }
     for (unsigned short hardpoint : m_Hardpoints)
@@ -520,7 +513,7 @@ unsigned int CTractorObjectsPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&m_TractorEquipID, sizeof(m_TractorEquipID))) return PACKET_ENCODE_OVERFLOW;
     const unsigned short count = (unsigned short)m_TargetIDs.size();
     if (!stream.Put(&count, sizeof(count))) return PACKET_ENCODE_OVERFLOW;
-    // The count is truncated to a WORD but every element goes out.
+    // The count is cut to 16 bits, but every id goes out.
     for (unsigned int targetID : m_TargetIDs)
     {
         if (!stream.Put(&targetID, sizeof(targetID))) return PACKET_ENCODE_OVERFLOW;
@@ -540,7 +533,7 @@ unsigned int CTractorObjectsPacket::Decode(const unsigned char* buffer,
     {
         unsigned int targetID;
         if (!stream.Get(&targetID, sizeof(targetID))) return MarshalError;
-        m_TargetIDs.push_back(targetID); // Decode appends to existing contents.
+        m_TargetIDs.push_back(targetID); // existing ids stay
     }
     return stream.Finish(outLength, false);
 }

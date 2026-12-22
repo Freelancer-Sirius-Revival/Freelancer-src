@@ -1,5 +1,5 @@
-// The wire codecs of the CLIENT channel's packet types (channel 3). Compiled into both
-// RemoteClient.dll and RemoteServer.dll.
+// The wire codecs of the CLIENT channel's packet types (channel 3), compiled into both remote
+// DLLs.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
@@ -13,11 +13,11 @@
 // Constants local to this file.
 namespace
 {
-// TRADE_RESPONSE's second field: the 32-bit value of the sender's data pointer.
+// The second field of TRADE_RESPONSE is the 32-bit value of the sender's data pointer.
 constexpr unsigned int TRADE_RESPONSE_POINTER_FIELD_SIZE = 4;
-// The wide strings of CREATE_NEW_CHARACTER: a character count before the characters.
+// A character count goes before the characters of a wide string.
 constexpr unsigned int WIDE_STRING_LENGTH_SIZE = sizeof(unsigned short);
-// The characters CreateCharacterInfo::Name holds, its terminator included.
+// With the terminator.
 constexpr unsigned int CHARACTER_NAME_CAPACITY =
     sizeof(CreateCharacterInfo::Name) / sizeof(CreateCharacterInfo::Name[0]);
 } // namespace
@@ -25,18 +25,16 @@ constexpr unsigned int CHARACTER_NAME_CAPACITY =
 CSaveGamePacket::CSaveGamePacket()
     : CDAPacket(FLPACKET_CLIENT_SAVEGAME), DescriptionCount(0)
 {
-    // CharacterID also initializes its unused tail.
 }
 
 void CSaveGamePacket::CopyDescription(const wchar_t* source, unsigned int count)
 {
     if (count == 0 || source == nullptr) return;
-    // With the address space exhausted the packet keeps no description.
     if (!RPCWireCopyBlock(Description, source, count)) return;
     DescriptionCount = count;
 }
 
-// The save request carries only the description. Its count includes the terminating wide zero.
+// DescriptionCount includes the terminator.
 // Retail: 0x06be3920
 unsigned int CSaveGamePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -69,7 +67,6 @@ CTradeResponsePacket::CTradeResponsePacket()
 
 void CTradeResponsePacket::CopyData(const unsigned char* source, unsigned int size)
 {
-    // With the address space exhausted the packet keeps no data.
     DataSize = RPCWireCopyBlock(Data, source, size) ? size : 0;
 }
 
@@ -80,7 +77,7 @@ unsigned int CTradeResponsePacket::Encode(unsigned char** bufferHolder,
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&DataSize, sizeof(DataSize))) return PACKET_ENCODE_OVERFLOW;
-    // The pointer value itself goes out, not the bytes it points to.
+    // The pointer value goes out, not the bytes it points to.
     const unsigned char* const address = Data.get();
     if (!stream.Put(&address, TRADE_RESPONSE_POINTER_FIELD_SIZE)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
@@ -90,7 +87,7 @@ unsigned int CTradeResponsePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    // DataSize bytes are read into a fresh block, although Encode sends only the pointer.
+    // DataSize bytes are read, although Encode sends only the pointer.
     if (!stream.Get(&DataSize, sizeof(DataSize))) return MarshalError;
     const unsigned int result = RPCWireDecodeBlock(*this, stream, DataSize, Data);
     if (result != 0) return result;
@@ -123,7 +120,6 @@ unsigned int CMissionResponsePacket::Decode(const unsigned char* buffer,
 unsigned int CRequestCollisionGroupsPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
 {
-    // A nonzero helper result is returned unchanged.
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     const unsigned int result = RPCWireEncodeCollisionGroups(stream, Groups);
@@ -284,7 +280,6 @@ unsigned int CDebugDestroyObjectPacket::Decode(const unsigned char* buffer,
 unsigned int CDebugConsolePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
 {
-    // The command is a fixed 128-byte block.
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&Field_0x00, sizeof(Field_0x00))) return PACKET_ENCODE_OVERFLOW;
@@ -578,7 +573,6 @@ unsigned int CRequestRemoveItemPacket::Decode(const unsigned char* buffer,
 unsigned int CRequestRemoveItemPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
 {
-    // Failure returns PACKET_ENCODE_OVERFLOW without rewriting the sticky MarshalError.
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&EquipID, sizeof(EquipID))) return PACKET_ENCODE_OVERFLOW;
@@ -603,12 +597,11 @@ void CItemChangePacketBase::CopyHardpoint(const char* data, unsigned int size)
 {
     if (size == 0 || data == nullptr)
         return;
-    // With the address space exhausted the packet keeps no hardpoint.
     HardpointSize = RPCWireCopyBlock(Hardpoint, data, size) ? size : 0;
 }
 
-// The encoder of REQADDITEM; REQMODIFYITEM's has the same body.
-// The first field selects an archetype when adding an item and an equipment ID when modifying one.
+// Wire: selector (the archetype for REQADDITEM, the equipment id for REQMODIFYITEM), count,
+// health, mounted, then the hardpoint with its size.
 // Retail: 0x06be2d50
 unsigned int CItemChangePacketBase::EncodeFields(const unsigned int& selector,
     unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength)
@@ -644,7 +637,6 @@ unsigned int CItemChangePacketBase::DecodeFields(unsigned int& selector,
 CClientInfoRequestPacketBase::CClientInfoRequestPacketBase(unsigned int packetTypeID)
     : CDAPacket(packetTypeID) {}
 
-// The encoder of REQUESTBASEINFO; REQUESTLOCATIONINFO's has the same body.
 // Retail: 0x06c03190
 unsigned int CClientInfoRequestPacketBase::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -673,20 +665,16 @@ void CRequestLaunchPacket::Dump(std::ostream& out) const
 CCreateNewCharacterPacket::CCreateNewCharacterPacket()
     : CDAPacket(FLPACKET_CLIENT_CREATENEWCHAR)
 {
-    // The name starts empty: a name of length 0 on the wire never writes it before the
-    // dispatcher copies it with wcscpy.
+    // Decode leaves a name of length 0 unwritten.
     Name[0] = L'\0';
 }
 
 CCharacterIDPacketBase::CCharacterIDPacketBase(unsigned int id)
     : CDAPacket(id)
 {
-    // CharacterID also initializes the unused tail, which the strlen-based wire body never
-    // reaches.
     CharID.Buffer[0] = '\0';
 }
 
-// The encoder of SELECTCHARACTER; DESTROYCHAR's has the same body.
 // Retail: 0x06c03f80
 unsigned int CCharacterIDPacketBase::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -706,8 +694,7 @@ unsigned int CCharacterIDPacketBase::Decode(const unsigned char* buffer,
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     unsigned short length;
     if (!stream.Get(&length, sizeof(length))) return MarshalError;
-    // An explicit error; the prefix pointer has moved already, MarshalError remains zero and
-    // the body length is not reserved.
+    // The name must fit CharID with its terminator.
     if (length >= sizeof(CharID.Buffer)) return PACKET_DECODE_NAME_TOO_LONG;
     if (!stream.Get(CharID.Buffer, length)) return MarshalError;
     CharID.Buffer[length] = '\0';
@@ -717,8 +704,8 @@ unsigned int CCharacterIDPacketBase::Decode(const unsigned char* buffer,
 // Helpers local to this file.
 namespace
 {
-    // These string helpers return an error without writing MarshalError. Their
-    // strict capacity comparison and delayed pointer commit differ from scalar IO.
+    // The string helpers return an error without setting MarshalError. The cursor must stay below
+    // MarshalLimit, not only reach it as in RPCWireStream.
     unsigned int RPCEncodeWideString(CDAPacket& packet, const wchar_t* value)
     {
         unsigned char* destination = packet.MarshalBuffer();
@@ -735,7 +722,6 @@ namespace
         return 0;
     }
 
-    // An empty string advances the count alone.
     unsigned int RPCDecodeWideString(CDAPacket& packet, std::wstring& value)
     {
         unsigned char* source = packet.MarshalBuffer();
@@ -748,7 +734,7 @@ namespace
         packet.MarshalCursor += byteCount;
         if (packet.MarshalCursor >= packet.MarshalLimit) return PACKET_DECODE_OVERRUN;
         value.resize(length);
-        // A zero-length value leaves the marshal pointer untouched.
+        // Without characters MarshalPtr stays before the count.
         if (length == 0)
             return 0;
         std::memcpy(&value[0], source, byteCount);
@@ -779,7 +765,7 @@ unsigned int CCreateNewCharacterPacket::Decode(const unsigned char* buffer,
     if (RPCDecodeWideString(*this, decodedName) != 0) return PACKET_DECODE_OVERRUN;
     if (!decodedName.empty())
     {
-        // At most CreateCharacterInfo::Name's characters, the last one 0.
+        // A longer name is cut.
         std::wcsncpy(Name, decodedName.c_str(), CHARACTER_NAME_CAPACITY);
         Name[CHARACTER_NAME_CAPACITY - 1] = L'\0';
     }
@@ -797,13 +783,13 @@ void CCharacterIDPacketBase::Dump(std::ostream& out) const
 
 void CCreateNewCharacterPacket::Dump(std::ostream& out) const
 {
-    // The name's address goes out via operator<<(const void*), not its text.
+    // Prints the address of the name, not its text.
     out << "   Name: " << static_cast<const void*>(Name)
         << "   Fac: " << FactionID << "   Base: " << BaseID
         << "   Pkg: " << PackageID << "   Pilot: " << PilotID << "\n";
 }
 
-// The constructor leaves both string buffers and the creation byte uninitialized.
+// AccountName, Password and CreateFlag stay uninitialised.
 CClientLoginPacket::CClientLoginPacket() : CDAPacket(FLPACKET_CLIENT_LOGIN) {}
 
 // Retail: 0x06c04260
@@ -819,7 +805,6 @@ unsigned int CClientLoginPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&passwordLength, sizeof(passwordLength))) return PACKET_ENCODE_OVERFLOW;
     if (accountLength != 0)
     {
-        // The lowercasing precedes the account-buffer capacity check.
         _wcslwr(AccountName);
         if (!stream.Put(AccountName, (unsigned int)accountLength * sizeof(wchar_t)))
             return PACKET_ENCODE_OVERFLOW;
@@ -836,7 +821,6 @@ unsigned int CClientLoginPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    // Clears the two strings and CreateFlag.
     std::memset(AccountName, 0, sizeof(AccountName));
     std::memset(Password, 0, sizeof(Password));
     CreateFlag = 0;

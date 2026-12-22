@@ -1,7 +1,6 @@
-// The equipment wire records: their conversions from and to EquipDescVector, and the members of
-// CServerEquipListPacketBase (0x24 SETEQUIPMENT, 0x25 SETCARGO and the channel-3 REQEQUIPMENT /
-// REQCARGO). Compiled into both RemoteClient.dll and RemoteServer.dll. Declared in
-// EquipmentCodecs.h and ServerChannelCodecs.h.
+// The equipment wire records: conversions from and to EquipDescVector, and the codec of the
+// packets with an equipment list (SETEQUIPMENT, SETCARGO, REQEQUIPMENT, REQCARGO). Compiled into
+// both remote DLLs.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
@@ -9,8 +8,6 @@
 #include "ServerChannelCodecs.h"
 #include "Common/EquipDesc.h"
 #include <new>
-
-// --- equipment list (0x24 SETEQUIPMENT, 0x25 SETCARGO) ---
 
 // Only the remote cargo update skips equipped items. Mission stays zero in every record.
 // Retail: 0x06b38210
@@ -24,7 +21,7 @@ void RPCServerEquipRecordsFromVector(const EquipDescVector* source,
     }
 }
 
-// Appends one item per record, in the order of the records.
+// Appends to dest.
 // Retail: 0x06bd5130
 void RPCServerEquipVectorFromRecords(const std::list<RPCEquipWireRecord>& records,
     EquipDescVector* dest)
@@ -42,7 +39,6 @@ void RPCServerEquipVectorFromRecords(const std::list<RPCEquipWireRecord>& record
 unsigned int CServerEquipListPacketBase::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
 {
-    // A nonzero helper result is returned unchanged without touching MarshalError.
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     const unsigned int result = EncodeEquipment(stream);
@@ -60,10 +56,9 @@ unsigned int CServerEquipListPacketBase::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// Wire: u16 count (list size truncated), then per record in list order: Count, Health,
-// ArchID, u16 ID, byte Equipped, byte Mission, u16 HardpointSize, HardpointSize raw bytes. The
-// walk covers the whole list, not the truncated count. A failed write returns
-// PACKET_ENCODE_OVERFLOW without rewriting the sticky MarshalError.
+// Wire: u16 count, then per record Count, Health, ArchID, u16 ID, byte Equipped, byte Mission,
+// u16 HardpointSize and HardpointSize bytes. The count is cut to 16 bits, but every record goes
+// out.
 // Retail: 0x06becfb0
 unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream)
 {
@@ -84,7 +79,7 @@ unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream)
     return 0;
 }
 
-// The decoded records are appended to those the packet already has.
+// Appends to Equipment.
 // Retail: 0x06bed1f0 (RemoteServer), 0x06b4fb10 (RemoteClient)
 unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream)
 {

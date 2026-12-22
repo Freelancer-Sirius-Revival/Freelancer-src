@@ -1,5 +1,4 @@
-// The server packet classes of ids 0x01..0x1f, with CHARACTERINFO's wire records (defined in
-// ServerChannelCodecs01To1F.cpp).
+// The server packet classes with the ids 0x01..0x1f, and the character record of CHARACTERINFO.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
@@ -9,8 +8,7 @@
 #include "Server/CharacterSet.h"
 #include <optional>
 
-// 0x01 FLPACKET_SERVER_CONNECTRESPONSE and 0x02 FLPACKET_SERVER_LOGINRESPONSE: one scalar each,
-// the types OnConnect and CClientImpl::SendServerLoginResponse take.
+// 0x01 and 0x02: one scalar each.
 class CConnectResponsePacket : public CScalarPacket<FLPACKET_SERVER_CONNECTRESPONSE, unsigned int>
 {
 public:
@@ -22,15 +20,11 @@ public:
     void Dump(std::ostream& out) const override;
 };
 
-// ===== SERVER 0x01..0x1f =====
-// SERVER classes shared by both remote DLLs, with the same bodies in both. Field names are
-// payload-relative where the meaning is not known.
+// Fields whose meaning is not known are named after their offset.
 
-// 0x05 FLPACKET_SERVER_DAMAGEOBJECT. The constructor leaves ObjectID unset and builds Common's
-// DamageList in place (DamageList()); the destructor tears that list down (~DamageList()). The
-// codecs are the same as rpclocal's. Wire: dword ObjectID, byte destroyed flag, dword cause,
-// dword inflictor id, word entry count, then per entry word SubObjID, byte Fate, float HitPts.
-// The inflictor's owner never travels.
+// 0x05. ObjectID starts uninitialised. Wire: dword ObjectID, byte Destroyed, dword Cause, dword
+// InflictorID, word entry count, then per entry word SubObjID, byte Fate, float HitPts. The
+// inflictor's owner is not sent.
 class CDAPDamageSpaceObj : public CDAPacket
 {
 public:
@@ -39,14 +33,11 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // The sender's copy into Damage and the receiver's copy out of it are both
-    // DamageList::operator= (list overwrite/insert/erase, then the byte and three dwords of
-    // the tail).
-    unsigned int ObjectID; // IClient::SendServerDamageObject's objectID
+    unsigned int ObjectID;
     DamageList Damage;
 };
 
-// 0x06 FLPACKET_SERVER_DESTROYOBJECT. The constructor zeroes the two fields. Wire: dword, byte.
+// 0x06. Wire: dword, byte.
 class CServerDestroyObjectPacket : public CDAPacket
 {
 public:
@@ -56,14 +47,11 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int ObjectID;
-    // A DestroyType value (DESTROY_VANISH, DESTROY_FUSE, DESTROY_TRACTORED), sent as a byte:
-    // the kind CObserver::OnObjectDestroyed gets.
+    // DESTROY_VANISH, DESTROY_FUSE or DESTROY_TRACTORED: what CObserver::OnObjectDestroyed gets.
     unsigned char DestroyType;
 };
 
-// 0x07 FLPACKET_SERVER_LAUNCH. The constructor leaves the three leading dwords unset, zeroes
-// the position and seeds the identity quaternion {w=1,0,0,0}. Wire: three dwords, position,
-// orientation.
+// 0x07. The three ids start uninitialised. Wire: three dwords, position, orientation.
 class CServerLaunchPacket : public CDAPacket
 {
 public:
@@ -80,8 +68,7 @@ public:
     Quaternion Orientation;
 };
 
-// 0x08 FLPACKET_SERVER_CHARSELECTVERIFIED. The constructor writes no payload field. Wire:
-// dword, then the double.
+// 0x08. Both fields start uninitialised. Wire: dword, double.
 class CServerCharSelectVerifiedPacket : public CDAPacket
 {
 public:
@@ -91,12 +78,11 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    unsigned int RepInstance; // Dump label "RepInstance"
-    double Time;              // Dump label "time"
+    unsigned int RepInstance;
+    double Time;
 };
 
-// 0x0a FLPACKET_SERVER_ACTIVATEOBJECT. The constructor writes no payload field. Wire: dword,
-// raw byte, dword (9 bytes).
+// 0x0a. The fields start uninitialised. Wire: dword, byte, dword.
 class CServerActivateObjectPacket : public CDAPacket
 {
 public:
@@ -106,117 +92,104 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int ObjectID;
-    unsigned char Activate; // Raw native byte, never normalized.
-    unsigned int ActivateParam; // Activate-state index (IClientArgs.h).
+    unsigned char Activate;
+    unsigned int ActivateParam; // index of the activate state (IClientArgs.h)
 };
 
-// 0x0b FLPACKET_SERVER_LAND carries the ship, dock and base IDs in that order.
+// 0x0b: the ship, dock and base ids in that order.
 using CServerLandPacket = CDwordTriplePacket<FLPACKET_SERVER_LAND>;
-// 0x0d FLPACKET_SERVER_SETSTARTROOM carries the base ID followed by the room ID.
+// 0x0d: the base id, then the room id.
 using CServerSetStartRoomPacket = CDwordPairPacket<FLPACKET_SERVER_SETSTARTROOM>;
 
-// Single-dword lists: the constructor writes no payload field; the wire is one dword.
+// One dword each; Value starts uninitialised.
 using CServerGFCompleteNewsBroadcastListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST, unsigned int, false>;
 using CServerGFCompleteCharListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETECHARLIST, unsigned int, false>;
 using CServerGFCompleteMissionComputerListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEMISSIONCOMPUTERLIST, unsigned int, false>;
 using CServerGFCompleteScriptBehaviorListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETESCRIPTBEHAVIORLIST, unsigned int, false>;
 using CServerGFCompleteAmbientScriptListPacket = CScalarPacket<FLPACKET_SERVER_GFCOMPLETEAMBIENTSCRIPTLIST, unsigned int, false>;
 
-// Each pair gives the base or room ID followed by the key of the entry to remove.
+// The base or room id, then the key of the entry to remove.
 using CServerGFDestroyNewsBroadcastPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYNEWSBROADCAST>;
 using CServerGFDestroyCharacterPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYCHARACTER>;
 using CServerGFDestroyMissionComputerPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYMISSIONCOMPUTER>;
 using CServerGFDestroyScriptBehaviorPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYSCRIPTBEHAVIOR>;
 using CServerGFDestroyAmbientScriptPacket = CDwordPairPacket<FLPACKET_SERVER_GFDESTROYAMBIENTSCRIPT>;
 
-// Owned byte blocks (CServerBlobPacket).
 using CServerGFScriptBehaviorPacket = CServerBlobPacket<FLPACKET_SERVER_GFSCRIPTBEHAVIOR>;
 using CServerGFUpdateMissionComputerPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER>;
 using CServerGFUpdateNewsBroadcastPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATENEWSBROADCAST>;
 using CServerGFUpdateAmbientScriptPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT>;
 
-// 0x04 FLPACKET_SERVER_CREATESHIP: the create-object block followed by CShipCreateInfo's own
-// tail. The bodies are the same in both DLLs, except that RemoteClient's decoder checks the
-// display-name run before it allocates it and returns PACKET_NO_MEMORY when that fails. Dump
-// is the base no-op.
+// 0x04: the create-object block, then the fields of CShipCreateInfo.
 class CServerCreateShipPacket : public CDAPacket
 {
 public:
-    // The block, then every tail field zeroed.
     CServerCreateShipPacket();
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     RPCServerCreateObjectFields Object;
-    unsigned char UsingTradelane;       // <- CShipCreateInfo::UsingTradelane
-    Vector Velocity;                     // <- Velocity
-    Vector AngularVelocity;              // <- AngularVelocity; never on the wire
-    float Throttle;                      // <- Throttle, 127-scale byte
-    unsigned int OwnerPlayer;            // <- OwnerPlayer; the low byte travels
-    unsigned short GroupNameID;           // <- GroupNameID, low word
-    unsigned char ReputationRank;        // <- ReputationRank, low byte
-    unsigned short GroupID;           // <- GroupID, low word
-    unsigned int NameASize;              // flattened FmtStr (Vibe::GetName name 1)
+    unsigned char UsingTradelane;
+    Vector Velocity;
+    Vector AngularVelocity;              // not sent
+    float Throttle;                      // sent as a 127-scale byte
+    unsigned int OwnerPlayer;            // only the low byte is sent
+    unsigned short GroupNameID;           // low word
+    unsigned char ReputationRank;        // low byte
+    unsigned short GroupID;           // low word
+    unsigned int NameASize;              // flattened FmtStr, the first name of Vibe::GetName
     std::unique_ptr<unsigned char[]> NameA;
-    unsigned int NameBSize;              // flattened FmtStr (name 2)
+    unsigned int NameBSize;              // flattened FmtStr, the second name
     std::unique_ptr<unsigned char[]> NameB;
-    int DisplayNameLength;               // wide characters, without the terminator
+    int DisplayNameLength;               // without the terminator
     std::unique_ptr<wchar_t[]> DisplayName; // null without a display name
     unsigned int Affiliation;            // Vibe::GetAffiliation
-    float Attitude;                      // Vibe::AttitudeTowards, 127-scale byte
-    unsigned char MarkedBy;             // <- MarkedBy
+    float Attitude;                      // Vibe::AttitudeTowards, sent as a 127-scale byte
+    unsigned char MarkedBy;
 
     // Defined in ClientImplServerChannel.cpp.
     void SetDisplayName(const wchar_t* name);
 };
 
-// ===== end SERVER 0x01..0x1f =====
-
-// ===== SERVER 0x01..0x1f part 2 =====
-
-// The wire record. Member order is the record's. The two strings are std::wstring.
+// One character of CHARACTERINFO, as in CharacterSet::CharacterInfo.
 struct RPCServerCharacterRecord
 {
     RPCServerCharacterRecord();
-    // The sender's fill from one CharacterInfo.
+    // For the sender.
     void FillFromInfo(const CharacterSet::CharacterInfo* source);
-    // The receiver's fill of one CharacterInfo (HandleCharacterInfo).
+    // For the receiver.
     void FillInfo(CharacterSet::CharacterInfo* dest) const;
 
     CharacterID Name;
-    unsigned char IsRestart;       // CharacterInfo::IsRestart, raw on the wire
-    unsigned char IsAutoSave;       // CharacterInfo::IsAutoSave, raw on the wire
+    unsigned char IsRestart;
+    unsigned char IsAutoSave;
     std::wstring CharacterName;              // CharacterInfo::Name
-    std::wstring Description;              // CharacterInfo::Description
-    unsigned int DescripStrID;        // <- CharacterInfo::DescripStrID
-    unsigned int TimestampLow;        // <- TimestampLow
-    unsigned int TimestampHigh;        // <- TimestampHigh
-    unsigned int ShipArchetype;        // <- ShipArchetype
-    unsigned int Money;        // <- Money
-    unsigned int SystemID;        // <- SystemID
-    unsigned int BaseID;        // <- BaseID
-    unsigned int LocationID;        // <- LocationID
-    unsigned int VoiceID;        // <- VoiceID
-    unsigned int Rank;        // <- Rank
-    // Zeroed by the record constructors, never filled by the sender nor read by the receiver;
-    // the codecs carry it.
+    std::wstring Description;
+    unsigned int DescripStrID;
+    unsigned int TimestampLow;
+    unsigned int TimestampHigh;
+    unsigned int ShipArchetype;
+    unsigned int Money;
+    unsigned int SystemID;
+    unsigned int BaseID;
+    unsigned int LocationID;
+    unsigned int VoiceID;
+    unsigned int Rank;
+    // Always 0 from the sender and ignored by the receiver, but part of the wire format.
     unsigned int Field_0x24c;
     float HullStatus;
-    unsigned int NumKills;        // <- NumKills
-    unsigned int NumMissionFailures;        // <- NumMissionFailures
-    unsigned int NumMissionSuccesses;        // <- NumMissionSuccesses
+    unsigned int NumKills;
+    unsigned int NumMissionFailures;
+    unsigned int NumMissionSuccesses;
     std::list<RPCEquipWireRecord> Equipment;
     std::list<CollisionGroupDesc> CollisionGroups;
     // A received record can lack either costume.
-    std::optional<RPCServerCostume> ComCostume;  // <- CharacterInfo::ComCostume
-    std::optional<RPCServerCostume> BaseCostume; // <- CharacterInfo::BaseCostume
+    std::optional<RPCServerCostume> ComCostume;
+    std::optional<RPCServerCostume> BaseCostume;
 };
 
-// 0x03 FLPACKET_SERVER_CHARACTERINFO (CDAPCharacterInfo). The constructor builds only the
-// record list; SaveFailureCount is left unset. The encoders and RemoteServer's decoder are the
-// same as rpclocal's; RemoteClient's decoder bounds the name and checks byte runs before it
-// allocates them.
+// 0x03. SaveFailureCount starts uninitialised.
 class CDAPCharacterInfo : public CDAPacket
 {
 public:
@@ -226,8 +199,6 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    unsigned int SaveFailureCount;                   // CharacterSet::SaveFailureCount
+    unsigned int SaveFailureCount;
     std::list<RPCServerCharacterRecord> Records;
 };
-
-// ===== end SERVER 0x01..0x1f part 2 =====

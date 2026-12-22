@@ -1,5 +1,4 @@
-// Register the packet types of each channel by ID and FLPACKET_ name.
-// Compiled into both RemoteClient.dll and RemoteServer.dll.
+// The packet types of each channel by id and FLPACKET_ name. Compiled into both remote DLLs.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
@@ -14,11 +13,10 @@
 // Types and helpers local to this file.
 namespace
 {
-// The answers of the three register functions.
 constexpr int REGISTER_OK = 0;
 constexpr int REGISTER_NULL_FACTORY = 4;
 
-// One packet type: its id, the name DumpStats prints (the enumerator's spelling) and its factory.
+// Name is what DumpStats prints.
 struct PacketRegistration
 {
     unsigned int ID;
@@ -28,7 +26,7 @@ struct PacketRegistration
 
 #define RPC_PACKET(id, PacketType) { id, #id, &RPCPacketFactory<PacketType> }
 
-// Channel 1, FLPACKET_COMMON_*.
+// Channel 1.
 const PacketRegistration COMMON_PACKETS[] = {
     RPC_PACKET(FLPACKET_COMMON_FIREWEAPON, CFireWeaponPacket),
     RPC_PACKET(FLPACKET_COMMON_UPDATEOBJECT, CUpdateObjectPacket),
@@ -53,7 +51,7 @@ const PacketRegistration COMMON_PACKETS[] = {
     RPC_PACKET(FLPACKET_COMMON_TRACTOROBJECTS, CTractorObjectsPacket),
 };
 
-// Channel 2, FLPACKET_SERVER_*.
+// Channel 2.
 const PacketRegistration SERVER_PACKETS[] = {
     RPC_PACKET(FLPACKET_SERVER_CONNECTRESPONSE, CConnectResponsePacket),
     RPC_PACKET(FLPACKET_SERVER_LOGINRESPONSE, CLoginResponsePacket),
@@ -138,7 +136,7 @@ const PacketRegistration SERVER_PACKETS[] = {
     RPC_PACKET(FLPACKET_SERVER_PLAY_SOUND_EFFECT, CServerPlaySoundEffectPacket),
 };
 
-// Channel 3, FLPACKET_CLIENT_*. The debug types are registered in release builds too.
+// Channel 3. The debug types are registered in release builds too.
 const PacketRegistration CLIENT_PACKETS[] = {
     RPC_PACKET(FLPACKET_CLIENT_REQCHANGECASH, CRequestChangeCashPacket),
     RPC_PACKET(FLPACKET_CLIENT_REQSETCASH, CRequestSetCashPacket),
@@ -204,7 +202,7 @@ const PacketRegistration CLIENT_PACKETS[] = {
 
 #undef RPC_PACKET
 
-// A null packet factory returns REGISTER_NULL_FACTORY; otherwise every RegisterType result is ignored.
+// The results of RegisterType are ignored.
 template<unsigned int COUNT>
 int RegisterPackets(CPacketFactory* packetFactory, const PacketRegistration (&packets)[COUNT])
 {

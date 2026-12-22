@@ -1,6 +1,5 @@
-// The server packets' part of the wire codec: the helpers the id ranges share (the 127-scale
-// quantizer, the hardpoint dictionary, the create-object block of CREATESHIP and CREATESOLAR).
-// Compiled into both RemoteClient.dll and RemoteServer.dll. Declared in ServerChannelCodecs.h.
+// The helpers shared by the server packets: the quantizers, the hardpoint dictionary and the
+// create-object block of CREATESHIP and CREATESOLAR. Compiled into both remote DLLs.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
@@ -18,13 +17,10 @@
 // Constants local to this file.
 namespace
 {
-    // ===== shared SERVER helpers =====
-    // The 127-scale quantizer and its inverse (e.g. CREATEGUIDED).
     const double RPC_SERVER_SCALE_127 = 127.0;
     const double RPC_SERVER_INVERSE_127 = 1.0 / 127.0;
 } // namespace
 
-// float * double 127.0, truncated to 64 bits, low byte.
 unsigned char RPCServerQuantize127(const float* value)
 {
     return (unsigned char)(__int64)(*value * RPC_SERVER_SCALE_127);
@@ -36,32 +32,26 @@ void RPCServerExpand127(unsigned char encoded, float* value)
     *value = (float)(quantized * RPC_SERVER_INVERSE_127);
 }
 
-// --- create-object block: 0x04 CREATESHIP and 0x42 CREATESOLAR ---
-// The RemoteClient encoder is the same as RemoteServer's.
-
 // Helpers local to this file.
 namespace
 {
-    // The two doubles behind the 255-scale health bytes.
     const double RPC_SERVER_SCALE_255 = 255.0;
     const double RPC_SERVER_INVERSE_255 = 1.0 / 255.0;
 
-    // float * double 255.0, truncated to 64 bits, low byte (equipment and collision health).
+    // Truncated; for the health of equipment and collision groups.
     unsigned char RPCServerQuantize255(const float* value)
     {
         return (unsigned char)(__int64)(*value * RPC_SERVER_SCALE_255);
     }
 
-    // The byte zero-extended, times double 1/255, stored as float.
     void RPCServerExpand255(unsigned char encoded, float* value)
     {
         const int widened = (int)encoded;
         *value = static_cast<float>(widened * RPC_SERVER_INVERSE_255);
     }
 
-    // The hull byte: the int hit points are rounded to a float before the divide by
-    // GetArchMaxHitPts (widened to double, exact), then * 255.0, truncated, low byte. A zero maximum
-    // divides to an infinity whose truncated result (0x8000000000000000) has a low byte of 0.
+    // The hit points become a float before the division; the bytes in the packet depend on it. An
+    // archetype without hit points gives 0.
     unsigned char RPCServerQuantizeHull(int hitPts, unsigned int archetypeID)
     {
         const float points = (float)hitPts;
@@ -70,7 +60,7 @@ namespace
             (__int64)(points / (double)maxHitPts * RPC_SERVER_SCALE_255));
     }
 
-    // The inverse: max * (zero-extended byte * 1/255), truncated; the low dword is stored.
+    // Truncated.
     int RPCServerExpandHull(unsigned char encoded, unsigned int archetypeID)
     {
         const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
@@ -78,8 +68,8 @@ namespace
         return (int)(__int64)(maxHitPts * (widened * RPC_SERVER_INVERSE_255));
     }
 
-    // The hardpoint dictionary: 42 null-terminated names, the same in both DLLs, the
-    // name-to-code map and the count.
+    // The position in this list is the hardpoint's code on the wire, so client and server need
+    // the same list.
     const char* const RPC_SERVER_HARDPOINT_NAMES[] = {
         "HpCM01", "HpCargo01", "HpCargo02", "HpContrail01", "HpContrail02",
         "HpDockLight01", "HpDockLight02", "HpDockLight03", "HpHeadlight", "HpMine01",
@@ -95,7 +85,7 @@ namespace
     std::map<std::string, int> s_RPCServerHardpointMap;
     unsigned int s_RPCServerHardpointCount = 0;
 
-    // A hardpoint code: 0 for a name outside the dictionary, else the name's position plus 1.
+    // A name outside the list has the code 0, the first name has the code 1.
     const int HARDPOINT_CODE_NONE = 0;
     const int FIRST_HARDPOINT_CODE = 1;
 } // namespace
@@ -116,7 +106,6 @@ void RPCServerBuildHardpointDictionary()
 // Helpers local to this file.
 namespace
 {
-    // The caller keeps the low byte.
     // Retail: 0x06bed6f0 (RemoteServer), 0x06b50040 (RemoteClient)
     int RPCServerHardpointNameToCode(const char* name)
     {
@@ -149,15 +138,16 @@ RPCServerCreateObjectFields::RPCServerCreateObjectFields()
 // Helpers local to this file.
 namespace
 {
-    // The flags select count and ID widths, omit default values and identify dictionary names.
+    // The flags give the widths of count and id, leave out default values and say whether the
+    // hardpoint is a code or a text.
     bool RPCServerEncodeCreateObjectEquip(RPCWireStream& stream,
         const RPCEquipWireRecord& record)
     {
         unsigned char flags = 0;
         if (record.Equipped != 0) flags = EQUIP_RECORD_EQUIPPED;
         if (record.Mission != 0) flags |= EQUIP_RECORD_MISSION;
-        if (record.Count > UCHAR_MAX) flags |= EQUIP_RECORD_WIDE_COUNT;                  // signed
-        if (record.ID > (unsigned int)UCHAR_MAX) flags |= EQUIP_RECORD_WIDE_ID;          // unsigned
+        if (record.Count > UCHAR_MAX) flags |= EQUIP_RECORD_WIDE_COUNT;
+        if (record.ID > (unsigned int)UCHAR_MAX) flags |= EQUIP_RECORD_WIDE_ID;
         unsigned char code = HARDPOINT_CODE_NONE;
         if (record.Hardpoint == nullptr)
         {
@@ -169,7 +159,6 @@ namespace
             if (code == HARDPOINT_CODE_NONE) flags |= EQUIP_RECORD_HARDPOINT_TEXT;
         }
         if (record.Count == 1) flags |= EQUIP_RECORD_UNIT_COUNT;
-        // float vs double 1.0: only an ordered equal sets the bit.
         if ((double)record.Health == 1.0) flags |= EQUIP_RECORD_FULL_HEALTH;
         if (!stream.Put(&flags, sizeof(flags))) return false;
         if ((flags & EQUIP_RECORD_UNIT_COUNT) == 0)
@@ -186,7 +175,7 @@ namespace
         }
         if ((flags & EQUIP_RECORD_FULL_HEALTH) == 0)
         {
-            const unsigned char health = RPCServerQuantize255(&record.Health);   // before the check
+            const unsigned char health = RPCServerQuantize255(&record.Health);
             if (!stream.Put(&health, sizeof(health))) return false;
         }
         const unsigned short smallArch = Archetype::LargeIDToSmallID(record.ArchID);
@@ -203,7 +192,7 @@ namespace
         if ((flags & EQUIP_RECORD_NO_HARDPOINT) != 0) return true;
         if ((flags & EQUIP_RECORD_HARDPOINT_TEXT) != 0)
         {
-            // The low byte of the size goes out, then the whole size's worth of bytes.
+            // The length byte is the low byte of the size, but every byte goes out.
             const unsigned char length = (unsigned char)record.HardpointSize;
             if (!stream.Put(&length, sizeof(length))) return false;
             return stream.Put(record.Hardpoint.get(), record.HardpointSize);
@@ -212,30 +201,26 @@ namespace
     }
 } // namespace
 
-// Ships and solars share this block. Only single player includes the loadout ID and damage list.
+// Ships and solars share this block. Only single player sends the loadout id and the damage list.
 // Retail: 0x06c08640 (RemoteServer), 0x06b50e50 (RemoteClient)
 unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
     const RPCServerCreateObjectFields& fields)
 {
     if (!stream.Put(&fields.ObjID, sizeof(fields.ObjID))) return PACKET_ENCODE_OVERFLOW;
-    // The archetype is narrowed before its two bytes are checked.
     const unsigned short smallArch = Archetype::LargeIDToSmallID(fields.ArchetypeID);
     if (!stream.Put(&smallArch, sizeof(smallArch))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&fields.DockingBaseID, sizeof(fields.DockingBaseID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&fields.VibeGroupID, sizeof(fields.VibeGroupID))) return PACKET_ENCODE_OVERFLOW;
-    // Body goes out before Head; LeftHand and RightHand never travel.
+    // LeftHand and RightHand are not sent.
     if (!stream.Put(&fields.Costume.Body, sizeof(fields.Costume.Body))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&fields.Costume.Head, sizeof(fields.Costume.Head))) return PACKET_ENCODE_OVERFLOW;
     const unsigned char idCount = (unsigned char)fields.Costume.Count;
     if (!stream.Put(&idCount, sizeof(idCount))) return PACKET_ENCODE_OVERFLOW;
-    // Count dwords as one block.
     if (!stream.Put(fields.Costume.IDs,
             (unsigned int)fields.Costume.Count * sizeof(*fields.Costume.IDs)))
         return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&fields.VoiceID, sizeof(fields.VoiceID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&fields.Position, sizeof(fields.Position))) return PACKET_ENCODE_OVERFLOW;
-    // All four bytes are computed first, x, y, z, w (memory order is w first), and only then
-    // checked and written one by one.
     const unsigned char quatX = RPCServerQuantize127(&fields.Orientation.x);
     const unsigned char quatY = RPCServerQuantize127(&fields.Orientation.y);
     const unsigned char quatZ = RPCServerQuantize127(&fields.Orientation.z);
@@ -256,8 +241,7 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
     {
         if (!RPCServerEncodeCreateObjectEquip(stream, record)) return PACKET_ENCODE_OVERFLOW;
     }
-    // Collision groups: low byte of the count, then per node the Id's low byte and a 255-scale
-    // health byte.
+    // Per group the low byte of the id and a health byte.
     const unsigned char groupCount = (unsigned char)fields.CollisionGroups.size();
     if (!stream.Put(&groupCount, sizeof(groupCount))) return PACKET_ENCODE_OVERFLOW;
     for (const CollisionGroupDesc& group : fields.CollisionGroups)
@@ -268,7 +252,7 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
         if (!stream.Put(&health, sizeof(health))) return PACKET_ENCODE_OVERFLOW;
     }
     if (!SinglePlayer()) return 0;
-    // The damage list only travels in single player.
+    // Only single player sends the damage list.
     const unsigned int damageCount = (unsigned int)fields.Damage.Entries.size();
     if (!stream.Put(&damageCount, sizeof(damageCount))) return PACKET_ENCODE_OVERFLOW;
     for (const DamageEntry& entry : fields.Damage.Entries)
@@ -283,8 +267,7 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
 // Helpers local to this file.
 namespace
 {
-    // One record into the zeroed record. Returns 0, the stream error, or PACKET_NO_MEMORY
-    // when the hardpoint text allocation fails.
+    // Returns 0, the stream error or PACKET_NO_MEMORY. record must be zeroed.
     unsigned int RPCServerDecodeCreateObjectEquip(CDAPacket& packet,
         RPCWireStream& stream, RPCEquipWireRecord& record)
     {
@@ -349,7 +332,6 @@ namespace
         const char* name = RPCServerHardpointCodeToName((unsigned int)code);
         if (name == nullptr) return 0;
         record.HardpointSize = (unsigned short)(std::strlen(name) + 1);
-        // As in the text path: a failed allocation returns PACKET_NO_MEMORY.
         if (!RPCWireCopyBlock(record.Hardpoint, name, record.HardpointSize))
         {
             record.HardpointSize = 0;
@@ -359,7 +341,6 @@ namespace
     }
 } // namespace
 
-// A failed read returns at once.
 // Retail: 0x06c08f40 (RemoteServer), 0x06b51750 (RemoteClient)
 unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     RPCServerCreateObjectFields& fields)
@@ -376,9 +357,7 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     fields.Costume.RightHand = 0;
     unsigned char idCount = 0;
     if (!stream.Get(&idCount, sizeof(idCount))) return MarshalError;
-    // RPCServerCreateObjectRead copies Count ids into CEqObjCreateInfo::CostumeAccessory[8]
-    // with no bound. Here a count above the eight slots fails; the sticky error stops the
-    // caller's next field.
+    // CEqObjCreateInfo::CostumeAccessory has eight slots; a larger count is refused.
     if (idCount > COSTUME_ACCESSORY_CAPACITY)
     {
         MarshalError = PACKET_DECODE_OVERRUN;
@@ -388,7 +367,6 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     if (!stream.Get(fields.Costume.IDs, idCount * sizeof(fields.Costume.IDs[0]))) return MarshalError;
     if (!stream.Get(&fields.VoiceID, sizeof(fields.VoiceID))) return MarshalError;
     if (!stream.Get(&fields.Position, sizeof(fields.Position))) return MarshalError;
-    // The four bytes are read first, then sign-extended and stored x, y, z, w.
     unsigned char quatX = 0;
     unsigned char quatY = 0;
     unsigned char quatZ = 0;
@@ -410,7 +388,6 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     }
     unsigned short equipCount = 0;
     if (!stream.Get(&equipCount, sizeof(equipCount))) return MarshalError;
-    // The collision loop below seeds its nodes from this counter.
     unsigned int equipIndex = 0;
     for (; (unsigned short)equipIndex < equipCount; ++equipIndex)
     {
@@ -423,9 +400,8 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     if (!stream.Get(&groupCount, sizeof(groupCount))) return MarshalError;
     for (unsigned int group = 0; group < (unsigned int)groupCount; ++group)
     {
-        // The node is linked first; its value is {equipment counter, leftover}. ID is
-        // overwritten below and the counter's high word is 0; the leftover is
-        // overwritten by the health read or the packet fails, so 0 here is exact.
+        // The start value of a group is not visible: the reads below replace ID and Health or the
+        // packet fails.
         CollisionGroupDesc value;
         value.ID = (unsigned short)equipIndex;
         value.Pad02 = (unsigned short)(equipIndex >> 16);
@@ -444,7 +420,6 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     if (!stream.Get(&damageCount, sizeof(damageCount))) return MarshalError;
     for (unsigned int index = 0; index < damageCount; ++index)
     {
-        // The seeded entry is linked and counted before the reads fill it in place.
         DamageEntry value;
         fields.Damage.Entries.push_back(value);
         ++fields.Damage.Count;
@@ -471,8 +446,7 @@ void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     fields->Costume.Body = info->CostumeBody;
     fields->Costume.LeftHand = info->CostumeLeftHand;
     fields->Costume.RightHand = info->CostumeRightHand;
-    // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY, a negative count
-    // gives none.
+    // A count outside the eight slots is limited, a negative one to 0.
     fields->Costume.Count = info->CostumeAccessoryCount;
     if (fields->Costume.Count < 0)
         fields->Costume.Count = 0;
@@ -485,13 +459,13 @@ void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     }
     BitCopy(fields->Position, info->Position);
     BitCopy(fields->Orientation, info->Orientation);
-    // Ship and solar creation include both mounted equipment and cargo.
+    // Mounted equipment and cargo.
     RPCServerEquipRecordsFromVector(&info->Equipment, fields->Equipment, true);
     fields->CollisionGroups = info->CollisionGroups;
     fields->Damage = info->Damage;
 }
 
-// Append the equipment to the receiver's list and replace its collision groups and damage.
+// Adds to info->Equipment, but replaces the collision groups and the damage.
 // Retail: 0x06bd52a0
 void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     CEqObjCreateInfo* info)
@@ -504,8 +478,7 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->CostumeRightHand = fields->Costume.RightHand;
     info->CostumeLeftHand = fields->Costume.LeftHand;
     info->CostumeAccessoryCount = fields->Costume.Count;
-    // A signed count > 0, then an unsigned loop that re-reads the packet's count; not bounded
-    // by the eight slots; the decoder admits at most eight.
+    // The decoder admits at most eight.
     if (fields->Costume.Count > 0)
     {
         unsigned int* accessories = &info->CostumeAccessory[0];
@@ -522,7 +495,6 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->Position.x = fields->Position.x;
     info->Position.y = fields->Position.y;
     info->Position.z = fields->Position.z;
-    // An identity quaternion is built in place, then overwritten.
     info->Orientation.w = 1.0f;
     info->Orientation.z = 0.0f;
     info->Orientation.y = 0.0f;
@@ -537,4 +509,3 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->CollisionGroups = fields->CollisionGroups;
     info->Damage = fields->Damage;
 }
-// ===== end shared SERVER helpers =====

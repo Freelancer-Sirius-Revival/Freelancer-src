@@ -1,7 +1,5 @@
 // The packet classes of the CLIENT channel (channel 3: what a client sends to the server), shared
-// by RemoteClient.dll and remoteserver.dll and defined in ClientPacketCodecs.cpp.
-//
-// The packet classes keep each sender's ownership contract, with native C++ containers.
+// by RemoteClient.dll and remoteserver.dll.
 //
 // Retail: RemoteClient.dll and remoteserver.dll.
 
@@ -54,8 +52,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // IServer::MissionResponse's arguments: OfferKind (MissionOfferKind) says what OfferID
-    // identifies.
+    // OfferKind (MissionOfferKind) says what OfferID identifies.
     unsigned int OfferID;
     unsigned long OfferKind;
     unsigned char Accepted;
@@ -85,7 +82,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // The fields of SPMunitionCollisionInfo.
+    // As in SPMunitionCollisionInfo.
     unsigned int ProjectileArchID;
     unsigned int AttackerID;
     unsigned int ObjectID;
@@ -101,7 +98,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // The fields of SPObjCollisionInfo; the wire sends the target's pair first.
+    // As in SPObjCollisionInfo; the wire sends the target's pair first.
     unsigned int SourceID;
     unsigned short SourceSubObjID;
     unsigned int TargetID;
@@ -117,7 +114,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // The fields of SPBadLandsObjCollisionInfo.
+    // As in SPBadLandsObjCollisionInfo.
     unsigned int BadLandsObjID;
     unsigned short SubObjID;
     unsigned int ObjectID;
@@ -146,7 +143,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // The fields of SetManeuverInfo.
+    // As in SetManeuverInfo.
     unsigned int ShipFrom;
     unsigned int ObjectID;
     unsigned int ManeuverID;
@@ -160,12 +157,12 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // IServer::RequestEvent's arguments: event type, object, target, second id and flag.
+    // The arguments of IServer::RequestEvent.
     unsigned char EventType;
     unsigned int ShipID;
     unsigned int TargetID;
     unsigned int SecondID;
-    unsigned char Flag;    // IServer::RequestEvent's flag
+    unsigned char Flag;
 };
 
 class CRequestCancelPacket : public CDAPacket
@@ -176,12 +173,11 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // IServer::RequestCancel's arguments: event type, object and target.
+    // The arguments of IServer::RequestCancel.
     unsigned char EventType;
     unsigned int ShipID;
     unsigned int TargetID;
-    // The dispatcher sign-extends this byte for RequestCancel. It reaches DOCK_CANCEL msg[2], which
-    // Content never reads.
+    // Sign-extended by the dispatcher. It reaches DOCK_CANCEL msg[2], which Content never reads.
     unsigned char Field_0x0c;
 };
 
@@ -205,7 +201,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // Partial nodes are value-initialized.
     std::list<CollisionGroupDesc> Groups;
 };
 
@@ -256,8 +251,8 @@ public:
     unsigned char Invincible;
 };
 
-// Own the exact byte block the native request carries, including a terminator
-// only when its producer supplies one. It is not an implicit C++ string codec.
+// The hardpoint is a block of HardpointSize bytes. It has a terminator only when the sender
+// supplies one.
 class CItemChangePacketBase : public CDAPacket
 {
 public:
@@ -330,7 +325,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int ID;
-    unsigned char Full; // Native wire byte is retained without normalization.
+    unsigned char Full;
 };
 template<unsigned int packetTypeID>
 class CClientInfoRequestPacket : public CClientInfoRequestPacketBase
@@ -356,8 +351,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
 
-    // The meaning of the numbered fields is not known. The packet is never copied to the
-    // wire as a whole.
+    // The meaning of the numbered fields is not known.
     unsigned int Field_0x00;
     unsigned int Field_0x04;
     unsigned int Field_0x08;
@@ -401,8 +395,8 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int Field_0x00; // codec-only: DBGDESTROYOBJECT has no sender in release and its receiver FDUMPs
-    unsigned short Field_0x04; // codec-only: DBGDESTROYOBJECT has no sender in release and its receiver FDUMPs
+    unsigned int Field_0x00; // no release build sends DBGDESTROYOBJECT; the receiver only logs it
+    unsigned short Field_0x04;
 };
 
 class CDebugConsolePacket : public CDAPacket
@@ -413,7 +407,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int Field_0x00; // codec-only: DBGCONSOLE has no sender in release and its receiver FDUMPs
+    unsigned int Field_0x00; // no release build sends DBGCONSOLE; the receiver only logs it
     unsigned char Command[128];
 };
 
@@ -426,7 +420,7 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned int Field_0x00; // codec-only: DBGRELOCATE_SHIP has no sender in release and its receiver FDUMPs
+    unsigned int Field_0x00; // no release build sends DBGRELOCATE_SHIP; the receiver only logs it
     Vector Position;
 };
 
@@ -469,7 +463,7 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    // The sender's buffer of 64 wchar_t. The decoder copies at most 24.
+    // Decode copies at most 24 characters.
     wchar_t Name[64];
     unsigned int FactionID;
     unsigned int BaseID;
@@ -487,6 +481,6 @@ public:
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
     wchar_t AccountName[256];
-    wchar_t Password[256]; // LoginInfo::Password
+    wchar_t Password[256];
     unsigned char CreateFlag;
 };

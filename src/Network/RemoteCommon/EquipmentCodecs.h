@@ -1,5 +1,5 @@
-// The packet base shared by the RPC packets that carry an equipment list, one
-// RPCEquipWireRecord (RPC/EquipWireRecord.h) per item.
+// The base of the RPC packets that carry an equipment list, one RPCEquipWireRecord
+// (RPC/EquipWireRecord.h) per item.
 //
 // Retail: RemoteClient.dll and remoteserver.dll.
 
@@ -11,7 +11,6 @@
 
 class RPCWireStream;
 
-// Common base of the equipment-list packets.
 class CServerEquipListPacketBase : public CDAPacket
 {
 public:
@@ -23,7 +22,6 @@ public:
         unsigned int* outLength) override;
     std::list<RPCEquipWireRecord> Equipment;
 protected:
-    // Run on the packet's marshal state.
     unsigned int EncodeEquipment(RPCWireStream& stream);
     unsigned int DecodeEquipment(RPCWireStream& stream);
 };

@@ -1,5 +1,5 @@
-// Packet registration for the three channels, compiled into both RemoteClient.dll and
-// RemoteServer.dll (the counterpart of rpclocal's PacketRegistry.cpp).
+// Packet registration for the three channels in the remote DLLs (rpclocal has its own
+// PacketRegistry.cpp).
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
@@ -7,8 +7,7 @@
 
 class CPacketFactory;
 
-// Each registers its channel's packet types with packetFactory in the native order, ignores
-// every RegisterType result and returns 0; a null packetFactory returns 4.
+// Each returns 0, or 4 for a null packetFactory.
 int RPCRegisterCommonPackets(CPacketFactory* packetFactory);
 int RPCRegisterServerPackets(CPacketFactory* packetFactory);
 int RPCRegisterClientPackets(CPacketFactory* packetFactory);

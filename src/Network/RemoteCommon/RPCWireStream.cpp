@@ -1,5 +1,4 @@
-// The wire stream's out-of-line helpers shared by the packets of the three channels.
-// Compiled into both RemoteClient.dll and RemoteServer.dll.
+// The larger helpers of the wire stream. Compiled into both remote DLLs.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
@@ -34,7 +33,7 @@ bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size)
     return data == nullptr || FmtStrFlatSize(data, size) != 0;
 }
 
-// A zero count ends the list. Any other 16-bit count sends every entry in the source list.
+// The count is cut to 16 bits, but every group goes out, unless the cut count is 0.
 // Retail: 0x06bda4e0 (RemoteServer), 0x06b3a180 (RemoteClient)
 unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups)
@@ -51,7 +50,6 @@ unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     return 0;
 }
 
-// Clears the list before it reads the count.
 // Retail: 0x06bda590 (RemoteServer), 0x06b3a230 (RemoteClient)
 unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stream,
     std::list<CollisionGroupDesc>& groups)
@@ -61,7 +59,6 @@ unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stre
     if (!stream.Get(&count, sizeof(count))) return packet.MarshalError;
     for (unsigned int index = 0; index < count; ++index)
     {
-        // The node is appended value-initialized before the bounds check.
         groups.emplace_back();
         CollisionGroupDesc& group = groups.back();
         if (!stream.Get(&group.ID, sizeof(group.ID))) return packet.MarshalError;
@@ -74,7 +71,6 @@ unsigned int RPCWireEncodeDwords(CDAPacket& packet, const unsigned int* const* f
     unsigned int fieldCount, unsigned char** bufferHolder, unsigned int capacity,
     unsigned int* outLength)
 {
-    // Shared by the encoders of the packets made of DWORD fields.
     RPCWireStream stream(packet, bufferHolder, capacity);
     stream.PutHeader();
     for (unsigned int index = 0; index < fieldCount; ++index)
@@ -96,7 +92,7 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
     return stream.Finish(outLength, false);
 }
 
-// Allocation failure leaves the body unread.
+// Without memory the block stays unread and blockSize becomes 0.
 // Retail: 0x06bec240 (RemoteServer), 0x06b4eb30 (RemoteClient)
 unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
     unsigned int& blockSize, std::unique_ptr<unsigned char[]>& data)

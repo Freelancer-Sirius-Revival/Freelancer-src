@@ -124,8 +124,7 @@ void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 }
 
 // Called inside IServerImpl::SubmitChat, on the server thread or on the UI thread.
-// The hook is installed only while the
-// window exists.
+// The hook is installed only while the window exists.
 // Retail: 0x00418270
 void __cdecl CUniverseChatDlg::OnUniverseChat(wchar_t* text, int playerID)
 {

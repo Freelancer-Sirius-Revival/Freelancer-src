@@ -1,9 +1,6 @@
-// The wire stream of the two remote DLLs: RPCWireStream, which reads and writes the fields of a
-// packet in its marshal buffer, the per-packet statistics it records, the stream helpers shared
-// by the packets of the three channels (RPCWire*), and the packet templates of fixed scalar fields
-// that every channel instantiates.
-//
-// Only scalar wire fields are copied; STL object representations never enter the stream.
+// The wire stream of the two remote DLLs: RPCWireStream reads and writes the fields of a packet
+// in its marshal buffer and records the packet statistics. Also here are the helpers for the
+// packets of the three channels (RPCWire*) and the packet templates of fixed scalar fields.
 //
 // Retail: RemoteClient.dll and remoteserver.dll.
 
@@ -20,8 +17,7 @@
 
 struct FmtStr;
 
-// The per-packet statistics of the encoded and decoded packets, written to the factory's
-// statistics file.
+// Written to the factory's statistics file.
 struct RPCWireStats
 {
     unsigned int EncodedCount = 0;
@@ -32,25 +28,25 @@ struct RPCWireStats
     unsigned int DecodedMaximum = 0;
     unsigned int EncodedBytes = 0;
     unsigned int DecodedBytes = 0;
-    // Both doubles start at zero; nothing writes them.
+    // Never written.
     double ExecTimeTotal = 0.0;
     double ExecTimeAvg = 0.0;
 };
 
 RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID);
 
-// The packet header in front of every body: one word, the opcode's low twelve bits
-// (RPC_HEADER_OPCODE_MASK, RPC/Packet.h) plus the channel's low byte shifted up by eight.
+// One word is in front of every body: the opcode's low twelve bits (RPC_HEADER_OPCODE_MASK,
+// RPC/Packet.h) plus the channel's low byte shifted up by eight.
 const unsigned int RPC_HEADER_SIZE = sizeof(unsigned short);
 const unsigned int RPC_HEADER_CHANNEL_MASK = 0xff;
 const unsigned int RPC_HEADER_CHANNEL_SHIFT = 8;
 // The receivers read the opcode from the low byte of the header word.
 const unsigned int RPC_HEADER_RECEIVED_OPCODE_MASK = 0xff;
 
-// The Decode answer for a character name too long for its CharacterID buffer.
+// A character name is too long for its CharacterID buffer.
 const unsigned int PACKET_DECODE_NAME_TOO_LONG = 0x4a;
 
-// Encoded lengths include the header. Decoded lengths count only the body.
+// Encoded lengths include the header, decoded lengths do not.
 inline void RPCWireRecord(unsigned int packetID, unsigned int length, bool encode)
 {
     RPCWireStats& stats = *RPCFindRemoteWireStats(packetID);
@@ -65,7 +61,6 @@ inline void RPCWireRecord(unsigned int packetID, unsigned int length, bool encod
     {
         ++stats.DecodedCount;
         stats.DecodedBytes += length + RPC_HEADER_SIZE;
-        // The body length is compared with the maximum plus the header size.
         if (length > stats.DecodedMaximum + RPC_HEADER_SIZE)
             stats.DecodedMaximum = length + RPC_HEADER_SIZE;
         stats.DecodedAverage = stats.DecodedBytes / stats.DecodedCount;
@@ -84,9 +79,7 @@ public:
         m_Packet.MarshalError = 0;
     }
 
-    // The encode entry, the same in every Encode: MarshalLimit is stored before *bufferHolder
-    // is read, then the marshal buffer, MarshalCursor = 0 and MarshalError = 0. Decode uses the
-    // constructor above.
+    // For Encode.
     RPCWireStream(CDAPacket& packet, unsigned char** bufferHolder, unsigned int capacity)
         : m_Packet(packet)
     {
@@ -96,10 +89,7 @@ public:
         m_Packet.MarshalError = 0;
     }
 
-    // Writes the header with no capacity check: reads PacketID, takes the destination once,
-    // writes the word, sets MarshalCursor to the header size and moves MarshalPtr past the word,
-    // then clears MarshalError last. The transport supplies room for this fixed header before
-    // it calls a codec.
+    // The caller must have room for the header; it is not tested.
     void PutHeader()
     {
         const unsigned short header = (unsigned short)(
@@ -112,8 +102,7 @@ public:
         m_Packet.MarshalError = 0;
     }
 
-    // A field write: Advance, then take the destination once, copy, and move MarshalPtr past the
-    // field. The cursor is never restored.
+    // The cursor is not moved back after a failure.
     bool Put(const void* value, unsigned int width)
     {
         if (!Advance(width, PACKET_ENCODE_OVERFLOW)) return false;
@@ -123,8 +112,8 @@ public:
         return true;
     }
 
-    // PLAYER_TRADE and POP_UP_DIALOG count bytes apart from the copy: Reserve counts, the uncounted
-    // operations copy and move MarshalPtr.
+    // PLAYER_TRADE and POP_UP_DIALOG count bytes apart from the copy: Reserve counts, the other
+    // three move the data.
     bool Reserve(unsigned int width, unsigned int error) { return Advance(width, error); }
     void PutUncounted(const void* value, unsigned int width)
     {
@@ -147,7 +136,7 @@ public:
 
     void CommitReadPointer(unsigned int width) { m_Packet.MarshalPtr += width; }
 
-    // Only successful packets publish their length and contribute to statistics.
+    // Only a successful packet sets *outLength and counts in the statistics.
     unsigned int Finish(unsigned int* outLength, bool encode)
     {
         if (m_Packet.MarshalError != 0) return m_Packet.MarshalError;
@@ -156,9 +145,7 @@ public:
         return 0;
     }
 
-    // The encode success tail: MarshalError = 0 unconditionally, then
-    // *outLength = MarshalCursor, the statistics, and 0. Finish reads MarshalError only before
-    // the outLength store, so an outLength that aliases MarshalError still records and returns 0.
+    // Clears MarshalError first.
     unsigned int FinishEncodeSuccess(unsigned int* outLength)
     {
         m_Packet.MarshalError = 0;
@@ -166,8 +153,7 @@ public:
     }
 
 private:
-    // Adds the width to the cursor and compares the sum with the limit; a sum that wraps past
-    // 2^32 also fails. The cursor advances also on a failure.
+    // A sum that wraps past 2^32 also fails. The cursor moves even on a failure.
     bool Advance(unsigned int width, unsigned int error)
     {
         const unsigned int cursor = m_Packet.MarshalCursor + width;
@@ -179,22 +165,20 @@ private:
     CDAPacket& m_Packet;
 };
 
-// The body test the RemoteClient decoders make before they allocate a block, without moving the
-// cursor. The size is compared with the room left, so a size near 2^32 cannot wrap past the
-// test. Callers have just read a field successfully, so the cursor is inside the block.
+// True when size more bytes are in the received block, without moving the cursor. The comparison
+// with the room left cannot wrap for a size near 2^32.
 inline bool RPCWireFits(const CDAPacket& packet, unsigned int size)
 {
     return packet.MarshalCursor <= packet.MarshalLimit &&
         size <= packet.MarshalLimit - packet.MarshalCursor;
 }
 
-// Stock hardpoint names are at most 30 characters (measured over every loadout, shiparch and
-// equipment string of the stock DATA); the receivers intern each wire hardpoint for the life
-// of the process (StringAlloc). The decoders fail a hardpoint block above this size.
+// The decoders refuse a longer hardpoint name. Stock names have at most 30 characters; the
+// receivers keep each name for the life of the process (StringAlloc).
 const unsigned int RPC_HARDPOINT_MAX_SIZE = 0x100;
 
-// Reads count elements into a new block. The room is tested before the allocation; a block that does not fit
-// leaves data as it was. A failed allocation returns PACKET_NO_MEMORY with MarshalError at zero.
+// Reads count elements into a new block. The room is tested before the allocation; without room
+// data stays as it was. PACKET_NO_MEMORY leaves MarshalError at zero.
 template<typename T>
 inline unsigned int RPCWireDecodeBlock(CDAPacket& packet, RPCWireStream& stream,
     unsigned int count, std::unique_ptr<T[]>& data)
@@ -210,7 +194,7 @@ inline unsigned int RPCWireDecodeBlock(CDAPacket& packet, RPCWireStream& stream,
     return 0;
 }
 
-// The same for a short array whose size the caller has bounded.
+// As RPCWireDecodeBlock. The caller must bound count.
 template<typename T>
 inline unsigned int RPCWireDecodeArray(CDAPacket& packet, RPCWireStream& stream,
     unsigned int count, std::vector<T>& values)
@@ -225,8 +209,7 @@ inline unsigned int RPCWireDecodeArray(CDAPacket& packet, RPCWireStream& stream,
     return 0;
 }
 
-// Puts a copy of count elements into a new block. False when the block cannot be allocated
-// (memory exhausted); data is then null.
+// False without memory; data is then null.
 template<typename T>
 inline bool RPCWireCopyBlock(std::unique_ptr<T[]>& data, const void* source, unsigned int count)
 {
@@ -236,21 +219,18 @@ inline bool RPCWireCopyBlock(std::unique_ptr<T[]>& data, const void* source, uns
     return true;
 }
 
-// Reads a hardpoint name of size bytes, its terminator included. The receivers read the name as a C string, so a name
-// whose last byte is not 0 fails.
+// size includes the terminator. The receivers read the name as a C string, so a name whose last
+// byte is not 0 fails.
 unsigned int RPCWireDecodeHardpoint(CDAPacket& packet, RPCWireStream& stream,
     unsigned int size, std::unique_ptr<char[]>& hardpoint);
 
-// The caller has already initialized stream for packet. These helpers never
-// reset marshal state; error handling remains with each caller.
 unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
     unsigned int& blockSize, std::unique_ptr<unsigned char[]>& data);
 unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text);
-// Puts the flattened text into a new block. False when the block cannot be allocated (memory
-// exhausted); data is then null.
+// False without memory; data is then null.
 bool RPCFlattenFmtStr(const FmtStr& text, unsigned int& size, std::unique_ptr<unsigned char[]>& data);
-// True when FmtStr::Unflatten reads only inside size bytes at data (FmtStrFlatSize); a null
-// data is true (Unflatten reads nothing then).
+// True when FmtStr::Unflatten reads only inside size bytes at data. A null data is true: nothing
+// is read then.
 bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size);
 unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups);
@@ -276,8 +256,6 @@ inline unsigned int RPCWireDecodeScalar(CDAPacket& packet, T& value,
     return stream.Finish(outLength, false);
 }
 
-// The two remote DLLs instantiate these same native classes. Scalar payloads
-// deliberately have no STL layout or packet-relative container representation.
 template<unsigned int id, typename T, bool zeroInitialValue = true>
 class CScalarPacket : public CDAPacket
 {
@@ -286,7 +264,6 @@ public:
     {
         if (zeroInitialValue) Value = T();
     }
-    // The sender's value.
     void Set(T value)
     {
         Value = value;
@@ -304,7 +281,6 @@ public:
     T Value;
 };
 
-// A field is counted and copied before the next one is tested. The pointer lists name scalar fields.
 unsigned int RPCWireEncodeDwords(CDAPacket& packet, const unsigned int* const* fields,
     unsigned int fieldCount, unsigned char** bufferHolder, unsigned int capacity,
     unsigned int* outLength);
@@ -320,7 +296,6 @@ public:
     {
         if (zeroFields) { First = 0; Second = 0; }
     }
-    // The sender's values.
     void Set(unsigned int first, unsigned int second)
     {
         First = first;
@@ -338,7 +313,7 @@ public:
         unsigned int* fields[2] = { &First, &Second };
         return RPCWireDecodeDwords(*this, fields, 2u, buffer, size, outLength);
     }
-    // Fields appear in wire order. Their meaning depends on the packet ID.
+    // In wire order. The meaning depends on the packet id.
     unsigned int First;
     unsigned int Second;
 };
@@ -351,7 +326,6 @@ public:
     {
         if (zeroFields) { First = 0; Second = 0; Third = 0; }
     }
-    // The sender's values.
     void Set(unsigned int first, unsigned int second, unsigned int third)
     {
         First = first;
@@ -370,7 +344,7 @@ public:
         unsigned int* fields[3] = { &First, &Second, &Third };
         return RPCWireDecodeDwords(*this, fields, 3u, buffer, size, outLength);
     }
-    // Fields appear in wire order. Their meaning depends on the packet ID.
+    // In wire order. The meaning depends on the packet id.
     unsigned int First;
     unsigned int Second;
     unsigned int Third;
@@ -381,7 +355,6 @@ class CDwordQuadPacket : public CDAPacket
 {
 public:
     CDwordQuadPacket() : CDAPacket(id) {}
-    // The sender's values.
     void Set(unsigned int first, unsigned int second, unsigned int third, unsigned int fourth)
     {
         First = first;
@@ -401,7 +374,7 @@ public:
         unsigned int* fields[4] = { &First, &Second, &Third, &Fourth };
         return RPCWireDecodeDwords(*this, fields, 4u, buffer, size, outLength);
     }
-    // Fields appear in wire order. Their meaning depends on the packet ID.
+    // In wire order. The meaning depends on the packet id.
     unsigned int First;
     unsigned int Second;
     unsigned int Third;

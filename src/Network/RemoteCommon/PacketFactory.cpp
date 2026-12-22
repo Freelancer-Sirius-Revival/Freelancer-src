@@ -1,7 +1,6 @@
-// The per-DLL part of the packet base for the remote DLLs: Encode and Decode of the header-only
-// packets, the factory instance and constructor, and the per-packet statistics with the
-// factory's statistics file. Compiled into both RemoteClient.dll and RemoteServer.dll, each
-// with its own instance and statistics. The shared part is PacketBase.cpp.
+// The packet base of the remote DLLs: Encode and Decode of the header-only packets, the factory
+// instance and constructor, and the packet statistics. Compiled into both remote DLLs, each with
+// its own instance and statistics. The shared part is PacketBase.cpp.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
@@ -16,13 +15,12 @@
 // Variables local to this file.
 namespace
 {
-// Raw lazy cache: Shutdown does not clear it or add another owning reference.
+// Shutdown does not clear the pointer. It holds no reference.
 CPacketFactory* s_RemotePacketFactory = nullptr;
-// A distinct private global in each Remote DLL.
 std::map<unsigned int, RPCWireStats> s_RemoteWireStats;
 } // namespace
 
-// The default implementation sends just the header for packets with no body.
+// The default codec sends only the header.
 // Retail: 0x06bebec0 (RemoteServer), 0x06b4e7b0 (RemoteClient)
 unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength)
 {
@@ -37,7 +35,7 @@ unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size, u
     return stream.Finish(outLength, false);
 }
 
-// Access alone does not register any packet types or add a reference.
+// The first call creates the factory, without packet types. No reference is added for the caller.
 // Retail: 0x06be12a0
 CPacketFactory* RPCGetRemotePacketFactory()
 {
@@ -50,18 +48,16 @@ CPacketFactory* RPCGetRemotePacketFactory()
 
 CPacketFactory::CPacketFactory()
 {
-    // Inside construction: a throw unwinds the constructed m_Types map,
-    // the refcounted base, then the new-expression's storage.
     RPCServerBuildHardpointDictionary();
 }
 
-// The first lookup of a packet ID creates its statistics record in this DLL.
+// Creates the record on the first use of a packet id.
 RPCWireStats* RPCFindRemoteWireStats(unsigned int packetID)
 {
     return &s_RemoteWireStats[packetID];
 }
 
-// Write one CSV row per packet type used in either direction, in packet ID order.
+// Writes one CSV row per packet type that was used, in packet id order.
 void CPacketFactory::DumpStats(const char* name) const
 {
     FILE* file = std::fopen(name, "w");
