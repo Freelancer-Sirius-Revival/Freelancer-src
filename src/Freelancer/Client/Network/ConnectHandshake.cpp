@@ -33,6 +33,58 @@ extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
     g_ConnectResult = result;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Wait on behind the NN_NetworkOperation dialog, which the player can dismiss. The timeout
+    // counts from startTime.
+    ServerWaitResult WaitWithNetworkDialog(bool const* response, float startTime, float timeout)
+    {
+        ServerWaitResult result = SERVER_WAIT_ANSWERED;
+        NNNetworkOperationOpen(IDS_MP_PLEASE_WAIT);
+        int exitCode = 0;              // PumpMessages' exit code
+        while (!*response)
+        {
+            // A drop or a DirectPlay error ends the wait as it is.
+            if (g_ServerDisconnected || g_ConnectResult != 0)
+            {
+                break;
+            }
+            // The dialog was dismissed, or WM_QUIT.
+            if (!NNNetworkOperationIsOpen() || !PumpMessages(&exitCode))
+            {
+                result = SERVER_WAIT_CANCELLED;
+                break;
+            }
+            if (g_Server == nullptr)
+            {
+                result = SERVER_WAIT_FAILED;
+                break;
+            }
+            g_Server->Update();
+            // x87, against the float start: equal or unordered goes on.
+            double const elapsed = Timing::Read() - (double)startTime;
+            if ((double)timeout < elapsed)
+            {
+                result = SERVER_WAIT_FAILED;
+                break;
+            }
+            Win3DUpdateAll(GetClientFrameTimeCapped());
+            if (BeginClientRenderFrame())
+            {
+                Win3DDrawAll();
+                EndClientRenderFrame();
+            }
+        }
+        NNNetworkOperationClose();
+        if (g_ServerDisconnected)
+        {
+            result = SERVER_WAIT_FAILED;
+        }
+        return result;
+    }
+} // namespace
+
 // After the first multiplayer wait, the player can cancel. Both waits use the same start time.
 // Retail: 0x005a89b0
 ServerWaitResult WaitForServerResponse(bool* response, float mpTimeout, float spTimeout)
@@ -71,47 +123,7 @@ ServerWaitResult WaitForServerResponse(bool* response, float mpTimeout, float sp
         }
         else if (g_ConnectResult == 0)
         {
-            // The NN_NetworkOperation wait.
-            NNNetworkOperationOpen(IDS_MP_PLEASE_WAIT);
-            int exitCode = 0;              // PumpMessages' exit code
-            while (!*response)
-            {
-                // A drop or a DirectPlay error ends the wait as it is.
-                if (g_ServerDisconnected || g_ConnectResult != 0)
-                {
-                    break;
-                }
-                // The dialog was dismissed, or WM_QUIT.
-                if (!NNNetworkOperationIsOpen() || !PumpMessages(&exitCode))
-                {
-                    result = SERVER_WAIT_CANCELLED;
-                    break;
-                }
-                if (g_Server == nullptr)
-                {
-                    result = SERVER_WAIT_FAILED;
-                    break;
-                }
-                g_Server->Update();
-                // x87, against the float start: equal or unordered goes on.
-                double const elapsed = Timing::Read() - (double)startTime;
-                if ((double)spTimeout < elapsed)
-                {
-                    result = SERVER_WAIT_FAILED;
-                    break;
-                }
-                Win3DUpdateAll(GetClientFrameTimeCapped());
-                if (BeginClientRenderFrame())
-                {
-                    Win3DDrawAll();
-                    EndClientRenderFrame();
-                }
-            }
-            NNNetworkOperationClose();
-            if (g_ServerDisconnected)
-            {
-                result = SERVER_WAIT_FAILED;
-            }
+            result = WaitWithNetworkDialog(response, startTime, spTimeout);
         }
     }
     else if (g_ServerDisconnected)

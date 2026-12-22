@@ -249,6 +249,13 @@ public:
     unsigned int GetServerListPage() const { return m_ServerListPage; }
 
 private:
+    // The steps of PingServers; now is its timeGetTime.
+    void AgeLanServers(unsigned long now);
+    void ExpireDirectEnums(unsigned long now);
+    void RequeueRetryDirects();
+    void StartDirectEnums();
+    void SetListServerPing(ServerInfo const& entry, ServerPing ping);
+
     ServerInfo m_CurrentServer;
     std::wstring m_ServerPassword;                    // handed to IServer::Connect
     std::vector<ServerInfo> m_Servers;               // searched by FindServer

@@ -213,6 +213,90 @@ namespace
         info->ID = (unsigned int)MsvcrtAtoi(next);
         return info->ID != INVALID_SERVER_ID;
     }
+
+    // Read the "hostname" and "port" components of an enum reply's sender.
+    void ReadSenderAddress(IDirectPlay8Address* sender, ServerInfo& info)
+    {
+        // The data type goes in and out through the same dword for both lookups.
+        wchar_t hostName[0x400] = {};
+        DWORD size = sizeof(hostName);
+        DWORD dataType = DPNA_DATATYPE_STRING;
+        if (FAILED(sender->GetComponentByName(L"hostname", hostName, &size, &dataType)))
+            hostName[0] = L'\0';
+        hostName[_countof(hostName) - 1] = L'\0';
+        info.Address = hostName;
+
+        char addressText[0x80];
+        // A long host name is still usable by name. Never parse a shortened address.
+        if (_snprintf_s(addressText, sizeof(addressText), _TRUNCATE, "%S", info.Address.c_str()) < 0)
+            info.IpAddress = (int)INADDR_NONE;
+        else
+            info.IpAddress = (int)ntohl(inet_addr(addressText));
+
+        DWORD portValue = 0;
+        size = sizeof(portValue);
+        sender->GetComponentByName(L"port", &portValue, &size, &dataType);
+        info.Port = portValue;
+    }
+
+    // Read the data of an enum reply, "AllowPvp:AllowNewPlayers:Version:ID:ServerSig:" followed
+    // by a wide string that becomes Description; false when a ':' is missing.
+    bool ParseHostReply(char* data, ServerInfo& info)
+    {
+        char* field = CutAtColon(data);
+        if (field == nullptr)
+            return false;
+        info.AllowPvp = MsvcrtAtoi(data) != 0;
+
+        char* next = CutAtColon(field);
+        if (next == nullptr)
+            return false;
+        info.AllowNewPlayers = MsvcrtAtoi(field) != 0;
+
+        field = next;
+        next = CutAtColon(field);
+        if (next == nullptr)
+            return false;
+        info.Version = (unsigned int)MsvcrtAtoi(field);
+
+        field = next;
+        next = CutAtColon(field);
+        if (next == nullptr)
+            return false;
+        info.ID = (unsigned int)MsvcrtAtoi(field);
+
+        field = next;
+        next = CutAtColon(field);
+        if (next == nullptr)
+            return false;
+        info.ServerSig = field;
+        info.Description = reinterpret_cast<wchar_t const*>(next);
+        return true;
+    }
+
+    // Take the reply of a known server into its entry. Address, Port, IpAddress, ServerSig and ID
+    // are left as they are.
+    void RefreshServer(ServerInfo& server, ServerInfo const& info)
+    {
+        server.AllowPvp = info.AllowPvp;
+        server.AllowNewPlayers = info.AllowNewPlayers;
+        server.Password = info.Password;
+        server.Description = info.Description;
+        server.Name = info.Name;
+        server.PlayerCount = info.PlayerCount;
+        server.MaxPlayers = info.MaxPlayers;
+        ++server.ResponseCount;
+        // Unsigned minimum.
+        if ((unsigned int)info.Ping < (unsigned int)server.Ping)
+        {
+            server.Ping = info.Ping;
+        }
+        server.MissedPingCount = 0;
+        server.LastResponseTime = info.LastResponseTime;
+        server.Version = info.Version;
+        server.Lan = info.Lan;
+        server.EnumInFlight = false;
+    }
 } // namespace
 
 ServerInfo::ServerInfo()
@@ -549,8 +633,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
     return 0;
 }
 
-// The reply data, when present, is "AllowPvp:AllowNewPlayers:Version:ID:ServerSig:" followed
-// by a wide string that becomes Description; a missing ':' or an ID of -1 drops the reply.
+// A reply whose data is incomplete or whose ID is -1 is dropped.
 // Retail: 0x005accd0
 void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
 {
@@ -572,61 +655,13 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
     }
     info.Name = desc->pwszSessionName;
 
-    // The data type goes in and out through the same dword for both lookups.
-    wchar_t hostName[0x400] = {};
-    DWORD size = sizeof(hostName);
-    DWORD dataType = DPNA_DATATYPE_STRING;
-    if (FAILED(response->pAddressSender->GetComponentByName(L"hostname", hostName, &size, &dataType)))
-        hostName[0] = L'\0';
-    hostName[_countof(hostName) - 1] = L'\0';
-    info.Address = hostName;
-
-    char addressText[0x80];
-    // A long host name is still usable by name. Never parse a shortened address.
-    if (_snprintf_s(addressText, sizeof(addressText), _TRUNCATE, "%S", info.Address.c_str()) < 0)
-        info.IpAddress = (int)INADDR_NONE;
-    else
-        info.IpAddress = (int)ntohl(inet_addr(addressText));
-
-    DWORD portValue = 0;
-    size = sizeof(portValue);
-    response->pAddressSender->GetComponentByName(L"port", &portValue, &size, &dataType);
-    info.Port = portValue;
+    ReadSenderAddress(response->pAddressSender, info);
 
     info.Password = (desc->dwFlags & DPNSESSION_REQUIREPASSWORD) != 0;
 
     char* data = static_cast<char*>(response->pvResponseData);
-    if (data != nullptr)
-    {
-        char* field = CutAtColon(data);
-        if (field == nullptr)
-            return;
-        info.AllowPvp = MsvcrtAtoi(data) != 0;
-
-        char* next = CutAtColon(field);
-        if (next == nullptr)
-            return;
-        info.AllowNewPlayers = MsvcrtAtoi(field) != 0;
-
-        field = next;
-        next = CutAtColon(field);
-        if (next == nullptr)
-            return;
-        info.Version = (unsigned int)MsvcrtAtoi(field);
-
-        field = next;
-        next = CutAtColon(field);
-        if (next == nullptr)
-            return;
-        info.ID = (unsigned int)MsvcrtAtoi(field);
-
-        field = next;
-        next = CutAtColon(field);
-        if (next == nullptr)
-            return;
-        info.ServerSig = field;
-        info.Description = reinterpret_cast<wchar_t const*>(next);
-    }
+    if (data != nullptr && !ParseHostReply(data, info))
+        return;
 
     if (info.ID == INVALID_SERVER_ID)
     {
@@ -642,27 +677,8 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
         if (server.ServerSig != info.ServerSig || server.ID != info.ID)
             continue;
 
-        // Refresh the known entry. Address, Port, IpAddress, ServerSig and ID are left as they
-        // are.
-        server.AllowPvp = info.AllowPvp;
-        server.AllowNewPlayers = info.AllowNewPlayers;
-        server.Password = info.Password;
-        server.Description = info.Description;
-        server.Name = info.Name;
-        server.PlayerCount = info.PlayerCount;
-        server.MaxPlayers = info.MaxPlayers;
-        ++server.ResponseCount;
-        // Unsigned minimum.
-        if ((unsigned int)info.Ping < (unsigned int)server.Ping)
-        {
-            server.Ping = info.Ping;
-        }
-        server.MissedPingCount = 0;
-        server.LastResponseTime = info.LastResponseTime;
-        server.Version = info.Version;
-        server.Lan = info.Lan;
+        RefreshServer(server, info);
         m_ServerListChanged = true;
-        server.EnumInFlight = false;
         return;
     }
 
@@ -1069,8 +1085,8 @@ bool CLoginMgr::RequestServerList()
 // Helpers local to this file.
 namespace
 {
-    // The two lookups PingServers spells inline: the list-server entry with entry's ServerSig
-    // and ID, or null. Only asked when that ServerSig is not empty.
+    // The entry with entry's ServerSig and ID, or null. Only asked when that ServerSig is not
+    // empty.
     ServerInfo* FindServerByKey(std::vector<ServerInfo>& servers, ServerInfo const& entry)
     {
         for (size_t index = 0; index < servers.size(); ++index)
@@ -1093,16 +1109,9 @@ namespace
     }
 } // namespace
 
-// Age LAN entries on every pass. Direct queries wait until the last list page arrives.
-// Retail: 0x005ac2b0
-void CLoginMgr::PingServers()
+// Show no ping for a LAN entry silent for more than 5 s and drop it past 30 s.
+void CLoginMgr::AgeLanServers(unsigned long now)
 {
-    // CDPClient::m_EnumHostsHandle read directly.
-    if (g_EnumerateLanHosts && m_EnumHostsHandle == 0)
-        EnumerateHosts();
-
-    DWORD const now = timeGetTime();
-    // A LAN entry silent for more than 5 s shows no ping; past 30 s it is dropped.
     size_t index = 0;
     while (index < m_Servers.size())
     {
@@ -1122,14 +1131,25 @@ void CLoginMgr::PingServers()
         }
         ++index;
     }
+}
 
-    if (m_ServerListPage != 0)
-        return;
+// Show ping at the list-server entry of a direct server, if there is one.
+void CLoginMgr::SetListServerPing(ServerInfo const& entry, ServerPing ping)
+{
+    ServerInfo* const twin =
+        entry.ServerSig.empty() ? nullptr : FindServerByKey(m_Servers, entry);
+    if (twin != nullptr)
+    {
+        twin->Ping = ping;
+        m_ServerListChanged = true;
+    }
+}
 
-    // Direct servers whose enumeration has run for a second. Under five tries they go to
-    // m_RetryDirectServers; after that their list-server twin (if any) shows no ping. Either way
-    // they leave m_PendingDirectServers and the in-flight count drops.
-    index = 0;
+// Take the direct servers whose enumeration has run for a second out of m_PendingDirectServers.
+// Under five tries they go to m_RetryDirectServers; after that they show no ping.
+void CLoginMgr::ExpireDirectEnums(unsigned long now)
+{
+    size_t index = 0;
     while (index < m_PendingDirectServers.size())
     {
         ServerInfo& entry = m_PendingDirectServers[index];
@@ -1146,44 +1166,31 @@ void CLoginMgr::PingServers()
         }
         else
         {
-            ServerInfo* const twin =
-                entry.ServerSig.empty() ? nullptr : FindServerByKey(m_Servers, entry);
-            if (twin != nullptr)
-            {
-                twin->Ping = SERVER_PING_NO_ANSWER;
-                m_ServerListChanged = true;
-            }
+            SetListServerPing(entry, SERVER_PING_NO_ANSWER);
         }
         m_PendingDirectServers.erase(m_PendingDirectServers.begin() + index);
         --m_InFlightDirectEnums;
     }
+}
 
-    if (m_InFlightDirectEnums >= MAX_DIRECT_ENUMS_IN_FLIGHT)
-        return;
-
-    // m_PendingDirectServers drained -> every retry goes back into it, its list-server twin
-    // showing "????".
-    if (m_PendingDirectServers.empty() && !m_RetryDirectServers.empty())
+// Move every retry back into m_PendingDirectServers, its ping shown as "????".
+void CLoginMgr::RequeueRetryDirects()
+{
+    for (size_t retry = 0; retry < m_RetryDirectServers.size(); ++retry)
     {
-        for (size_t retry = 0; retry < m_RetryDirectServers.size(); ++retry)
-        {
-            ServerInfo& entry = m_RetryDirectServers[retry];
-            entry.EnumInFlight = false;
-            m_PendingDirectServers.push_back(entry);
-            ServerInfo* const twin =
-                entry.ServerSig.empty() ? nullptr : FindServerByKey(m_Servers, entry);
-            if (twin != nullptr)
-            {
-                twin->Ping = SERVER_PING_PENDING;
-                m_ServerListChanged = true;
-            }
-        }
-        m_RetryDirectServers.clear();
+        ServerInfo& entry = m_RetryDirectServers[retry];
+        entry.EnumInFlight = false;
+        m_PendingDirectServers.push_back(entry);
+        SetListServerPing(entry, SERVER_PING_PENDING);
     }
+    m_RetryDirectServers.clear();
+}
 
-    // Start an enumeration on every port of each idle entry until five are in flight.
+// Start an enumeration on every port of each idle direct server until five are in flight.
+void CLoginMgr::StartDirectEnums()
+{
     size_t const end = m_PendingDirectServers.size();
-    for (index = 0; index < end; ++index)
+    for (size_t index = 0; index < end; ++index)
     {
         ServerInfo& entry = m_PendingDirectServers[index];
         if (entry.EnumInFlight)
@@ -1206,6 +1213,30 @@ void CLoginMgr::PingServers()
         if (m_InFlightDirectEnums >= MAX_DIRECT_ENUMS_IN_FLIGHT)
             return;
     }
+}
+
+// Age LAN entries on every pass. Direct queries wait until the last list page arrives.
+// Retail: 0x005ac2b0
+void CLoginMgr::PingServers()
+{
+    // CDPClient::m_EnumHostsHandle read directly.
+    if (g_EnumerateLanHosts && m_EnumHostsHandle == 0)
+        EnumerateHosts();
+
+    DWORD const now = timeGetTime();
+    AgeLanServers(now);
+
+    if (m_ServerListPage != 0)
+        return;
+
+    ExpireDirectEnums(now);
+
+    if (m_InFlightDirectEnums >= MAX_DIRECT_ENUMS_IN_FLIGHT)
+        return;
+
+    if (m_PendingDirectServers.empty() && !m_RetryDirectServers.empty())
+        RequeueRetryDirects();
+    StartDirectEnums();
 }
 
 // Process replies every pass but ask the server page to refresh at most once per second.
