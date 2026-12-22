@@ -27,7 +27,7 @@ double SpaceEffectPerfOneMinus();
 // The StarSys per-object lighting: ambient (with the containing nebula's lerp and fog), then
 // the nearby lights. Set includeDynamicLights to admit dynamic sources.
 void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
-                              float fogFactor, unsigned char includeDynamicLights);
+                              float fogFactor, bool includeDynamicLights);
 
 // The instance value can hold an environment map name or the bits of a cloak opacity.
 // DALib::g_Engine queried for IFLAppearance, then SetInstanceValue(instID, value) /
@@ -52,7 +52,7 @@ enum SceneLayer
 // Collect up to maxSlots lights by descending range. Set includeDynamicLights to admit
 // dynamic sources.
 int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                             unsigned char includeDynamicLights);
+                             bool includeDynamicLights);
 
 // The far plane of the passes that draw distant solars, the star sphere and asteroid bands, and
 // of the LOD pick of distant solars ([Space] distant_far_plane of decomp_extended.ini, 250000).
@@ -66,19 +66,19 @@ void SpaceResetFarClip();
 // 1000.
 void SpaceSetFarClip(float farClip);
 
-// The field controller (a nebula) CGameCamera::SelectFieldControllers picked for the current
-// camera, how far the camera is inside it (0 none, 1 partial, 2 fully) and its radius squared.
-// Read by the particle visibility test.
-CNebulaEffect* GetSpaceFieldController();
-int GetSpaceFieldEnclosure();
-
-// The values GetSpaceFieldEnclosure answers.
+// How far the camera is inside the field controller (GetSpaceFieldEnclosure).
 enum FieldEnclosure
 {
     FIELD_ENCLOSURE_NONE = 0,    // the camera is in no nebula
     FIELD_ENCLOSURE_PARTIAL = 1, // the controller's zone is only partly around the camera
     FIELD_ENCLOSURE_INSIDE = 2   // fully inside it
 };
+
+// The field controller (a nebula) CGameCamera::SelectFieldControllers picked for the current
+// camera, how far the camera is inside it and its radius squared. Read by the particle
+// visibility test.
+CNebulaEffect* GetSpaceFieldController();
+FieldEnclosure GetSpaceFieldEnclosure();
 float GetSpaceFieldRadiusSq();
 
 // The draw queue's teardown: Heap::Shrink on the two node heaps, free() every queued node and

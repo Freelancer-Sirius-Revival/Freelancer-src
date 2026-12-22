@@ -59,7 +59,7 @@ float GetPlayerShipHoldSize();    // 0 if no ship archetype yet
 unsigned GetPlayerCharacterID();
 // IClientImpl::SendServerRequestCreateShipResp (REQUESTCREATESHIPRESP): marks the answer
 // arrived and stores result and characterID. The waiter on the answer is CSpaceApp::Init.
-void SetPlayerCreateShipResponse(unsigned char result, unsigned characterID);
+void SetPlayerCreateShipResponse(bool result, unsigned characterID);
 // id has a value bit set (FLIDMaker::ID_VALUE_MASK) and equals the ship id the spawn stores.
 bool IsPlayerShipID(unsigned id);
 // The ship id itself -- read directly by the system-switch step, which hands it to

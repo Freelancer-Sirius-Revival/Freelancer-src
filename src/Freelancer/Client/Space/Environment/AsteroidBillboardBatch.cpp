@@ -482,7 +482,7 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
 {
     CEngineLight* slots[NEARBY_LIGHT_SLOTS];
     int const lightCount =
-        SpaceCollectNearbyLights(slots, NEARBY_LIGHT_SLOTS, &pos->x, NEARBY_LIGHT_RADIUS, 0);
+        SpaceCollectNearbyLights(slots, NEARBY_LIGHT_SLOTS, &pos->x, NEARBY_LIGHT_RADIUS, false);
 
     // D3DRS_AMBIENT bytes as floats into outCorner0.
     unsigned char ambient[3];

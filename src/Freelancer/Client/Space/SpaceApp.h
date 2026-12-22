@@ -62,15 +62,14 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     // The camera SwitchCameraMode last selected, or null before the first successful switch.
     static CGameCamera* GetActiveCamera();
 
-    // The camera for one of SwitchCameraMode's names (a SpaceCameraMode), null for any other
-    // value.
-    static CGameCamera* CameraForSlot(int slot);
+    // The camera for one of SwitchCameraMode's names, null for any other value.
+    static CGameCamera* CameraForSlot(SpaceCameraMode slot);
 
     // Raises the active camera's cut, when there is an active camera -- the same flag a hard cut
     // raises (InstallCamera).
     static void RaiseActiveCameraCut();
 
-    // m_CameraReady, the "controller exists" byte SpaceSendCommand tests first. Set by the space
+    // m_CameraReady, the "controller exists" flag SpaceSendCommand tests first. Set by the space
     // init, cleared by the space teardown.
     static bool IsCameraControllerReady();
 
@@ -99,7 +98,7 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     // one), switches to "script" when the controller exists, and raises the latch below.
     static void SetupScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName);
 
-    // m_ScriptCameraLatch: set to 1 by SetupScriptCamera, cleared by the space frame, the
+    // m_ScriptCameraLatch: set by SetupScriptCamera, cleared by the space frame, the
     // teardown and the ctor.
     static bool GetScriptCameraLatch();
 
@@ -126,10 +125,10 @@ private:
     // The two-way tail of OnEvent after the rear view closes.
     void RestoreViewAfterRear();
 
-    unsigned char      m_CameraReady;        // set by Init, cleared by Destroy
-    unsigned char      m_PlayerLostHandled;  // the ship-lost message already posted
-    unsigned char      m_LeaveRequested;     // the frame returns CLIENT_STATE_MENU
-    unsigned char      m_InitInProgress;     // read by IsInitInProgress
+    bool               m_CameraReady;        // set by Init, cleared by Destroy
+    bool               m_PlayerLostHandled;  // the ship-lost message already posted
+    bool               m_LeaveRequested;     // the frame returns CLIENT_STATE_MENU
+    bool               m_InitInProgress;     // read by IsInitInProgress
     CFirstPersonCamera m_FirstPerson;
     CThirdPersonCamera m_ThirdPerson;
     CTurretCamera      m_Turret;
@@ -141,14 +140,14 @@ private:
     CGameCamera*       m_ActiveCamera;
     // SPACE_CAMERA_FIRST_PERSON or SPACE_CAMERA_THIRD_PERSON, the camera "player" selects
     // (ctor third person).
-    int                m_PlayerPreference;
+    SpaceCameraMode    m_PlayerPreference;
     // Raised by SetupScriptCamera (a script camera was set up) and read by
     // GetScriptCameraLatch; the frame drops it when the view returns to "player", and
     // UpdateSpaceDocking keeps the camera where it is while it is up.
-    unsigned char      m_ScriptCameraLatch;
-    unsigned char      m_SpaceReady;         // set by Init, dropped once the launch ends
-    unsigned char      m_DockingPending;
-    unsigned char      m_DockingActive;
+    bool               m_ScriptCameraLatch;
+    bool               m_SpaceReady;         // set by Init, dropped once the launch ends
+    bool               m_DockingPending;
+    bool               m_DockingActive;
 
 private:
     // Reads cameras.ini and hands every entry of [WinCamera] (the Win3D camera),

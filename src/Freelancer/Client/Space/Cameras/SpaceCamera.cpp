@@ -84,7 +84,7 @@ namespace
 } // namespace
 
 // The camera for one of SwitchCameraMode()'s names.
-CGameCamera* CSpaceApp::CameraForSlot(int slot)
+CGameCamera* CSpaceApp::CameraForSlot(SpaceCameraMode slot)
 {
     switch (slot)
     {
@@ -494,14 +494,14 @@ void CSpaceApp::RaiseActiveCameraCut()
 bool CSpaceApp::IsCameraControllerReady()
 {
     // m_CameraReady is written only by the space init and teardown, both in SpaceApp.cpp.
-    return g_SpaceApp.m_CameraReady != 0;
+    return g_SpaceApp.m_CameraReady;
 }
 
 // A filter consumes a command by clearing its id. A handler consumes it by returning true.
 // Retail: 0x0054bcb0
 bool SpaceSendCommand(SpaceCommand* command)
 {
-    // m_CameraReady is the "controller exists" byte.
+    // m_CameraReady is the "controller exists" flag.
     if (!CSpaceApp::IsCameraControllerReady())
         return false;
 
@@ -566,7 +566,7 @@ bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp)
 bool CSpaceApp::IsInitInProgress()
 {
     // m_InitInProgress is written only by the space init.
-    return g_SpaceApp.m_InitInProgress != 0;
+    return g_SpaceApp.m_InitInProgress;
 }
 
 // Retail: 0x0054bc30
@@ -625,7 +625,7 @@ void CSpaceApp::SetDockingCameraTransform(const Transform* csys)
     docking->WorldXform.translation = csys->translation;
     docking->MarkViewDirty();
 
-    // m_CameraReady, the "controller exists" byte.
+    // m_CameraReady, the "controller exists" flag.
     if (g_SpaceApp.m_CameraReady)
         SwitchCameraMode("docking", nullptr);
 }
@@ -656,13 +656,13 @@ void CSpaceApp::SetupScriptCamera(IObjRW* object, const Transform* transform, co
         SwitchCameraMode("script", nullptr);
 
     // Raised on both paths. The frame and the teardown drop it.
-    g_SpaceApp.m_ScriptCameraLatch = 1;
+    g_SpaceApp.m_ScriptCameraLatch = true;
 }
 
 // Retail: 0x0054bc90
 bool CSpaceApp::GetScriptCameraLatch()
 {
-    return g_SpaceApp.m_ScriptCameraLatch != 0;
+    return g_SpaceApp.m_ScriptCameraLatch;
 }
 
 // Retail: 0x0054bc10

@@ -134,18 +134,18 @@ namespace
 // Retail: 0x0054b230
 void CSpaceApp::UpdateSpaceDocking()
 {
-    if (m_SpaceReady != 0)
+    if (m_SpaceReady)
     {
         // A script can retain the camera after the launch cinematic ends.
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
         if (eqObj != nullptr && !eqObj->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC))
         {
-            m_SpaceReady = 0;
-            if (m_ScriptCameraLatch == 0)
+            m_SpaceReady = false;
+            if (!m_ScriptCameraLatch)
                 SwitchCameraMode("player", nullptr);
         }
     }
-    else if (m_DockingPending == 0)
+    else if (!m_DockingPending)
     {
         // The object the active camera watches; null when nothing is watched.
         CGameCamera* const cam = GetActiveCamera();
@@ -156,9 +156,8 @@ void CSpaceApp::UpdateSpaceDocking()
         {
             IObjRW const* port = nullptr;
             int portIndex = 0;
-            m_DockingPending = (char)(
-                eqObj->GetBehaviorInterface()->GetDockingPort(port, portIndex) ? 1 : 0);
-            if (m_DockingPending != 0)
+            m_DockingPending = eqObj->GetBehaviorInterface()->GetDockingPort(port, portIndex);
+            if (m_DockingPending)
             {
                 // With the server connection shut down there is no one to tell.
                 IServer* const server = GetLocalServerInterface();
@@ -198,24 +197,24 @@ void CSpaceApp::UpdateSpaceDocking()
 
     // While docking with a player object, the ship Gameobj's jump state steers m_DockingActive:
     // raised once the state leaves JUMP_STATE_NONE, and when it is back at JUMP_STATE_NONE with
-    // m_DockingActive raised both bytes drop.
+    // m_DockingActive raised both flags drop.
     IObjRW* const playerObjRW = GetPlayerObjRW();
-    if (m_DockingPending == 0 || playerObjRW == nullptr)
+    if (!m_DockingPending || playerObjRW == nullptr)
         return;
 
     CClientShipGameobj const* const ship = static_cast<CClientShipGameobj const*>(playerObjRW);
     JumpState const dockState = ship->GetJumpState();
-    if (m_DockingActive != 0)
+    if (m_DockingActive)
     {
         if (dockState == JUMP_STATE_NONE)
         {
-            m_DockingActive = 0;
-            m_DockingPending = 0;
+            m_DockingActive = false;
+            m_DockingPending = false;
         }
     }
     else if (dockState != JUMP_STATE_NONE)
     {
-        m_DockingActive = 1;
+        m_DockingActive = true;
     }
 }
 
@@ -237,19 +236,19 @@ CSpaceApp::CSpaceApp()
     StaticCameraConstruct(&m_Static);
     m_Docking.Construct();
 
-    m_CameraReady = 0;
+    m_CameraReady = false;
     m_ActiveCamera = nullptr;
-    m_PlayerLostHandled = 0;
-    m_LeaveRequested = 0;
+    m_PlayerLostHandled = false;
+    m_LeaveRequested = false;
 
     // The player ship watcher unhooked when it holds something.
     ClearPlayerShipWatcher();
 
-    m_DockingPending = 0;
-    m_DockingActive = 0;
-    m_SpaceReady = 0;
-    m_ScriptCameraLatch = 0;
-    m_InitInProgress = 0;
+    m_DockingPending = false;
+    m_DockingActive = false;
+    m_SpaceReady = false;
+    m_ScriptCameraLatch = false;
+    m_InitInProgress = false;
     m_PlayerPreference = SPACE_CAMERA_THIRD_PERSON;
 }
 
@@ -376,10 +375,10 @@ void CSpaceApp::RestoreViewAfterRear()
     CHUD_Status* const status = GetHUDStatus();
     if (status->TurretView)
     {
-        if (m_CameraReady != 0)
+        if (m_CameraReady)
             SwitchCameraMode("turret", nullptr);
     }
-    else if (m_CameraReady != 0)
+    else if (m_CameraReady)
     {
         SwitchCameraMode("player", nullptr);
     }
@@ -402,7 +401,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         if (m_PlayerPreference == SPACE_CAMERA_FIRST_PERSON)
         {
             m_PlayerPreference = SPACE_CAMERA_THIRD_PERSON;
-            if (m_CameraReady != 0)
+            if (m_CameraReady)
                 SwitchCameraMode("third_person", nullptr);
             SetGameSessionFlags(SESSION_FIRST_PERSON, false);
             return true;
@@ -410,7 +409,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         if (m_PlayerPreference == SPACE_CAMERA_THIRD_PERSON)
         {
             m_PlayerPreference = SPACE_CAMERA_FIRST_PERSON;
-            if (m_CameraReady != 0)
+            if (m_CameraReady)
                 SwitchCameraMode("first_person", nullptr);
             SetGameSessionFlags(SESSION_FIRST_PERSON, true);
             return true;
@@ -433,7 +432,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
                 manager->ResetCurrentBehaviorDirection();
             if (s_TurretViewSuspendsAutoLevel)
                 SetPlayerAutoLevel(false);
-            if (m_CameraReady != 0)
+            if (m_CameraReady)
                 SwitchCameraMode("turret", nullptr);
         }
         else
@@ -442,7 +441,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
                 SetPlayerAutoLevel(PlayerStart::g_AutoLevel);
             // The look-rotate camera reset, then "player".
             HUDPostCommand(USER_LOOK_ROTATE_CAMERA_RESET, 0);
-            if (m_CameraReady != 0)
+            if (m_CameraReady)
                 SwitchCameraMode("player", nullptr);
         }
         GetHUDStatus()->UpdateSpecialModeCaptions();
@@ -456,7 +455,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         GetHUDStatus()->RearView = HUDCommandRecord()->KeyDown != 0;
         if (GetHUDStatus()->RearView)
         {
-            if (m_CameraReady != 0)
+            if (m_CameraReady)
                 SwitchCameraMode("rearview", nullptr);
             GetHUDStatus()->UpdateSpecialModeCaptions();
             return true;
@@ -488,7 +487,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         // GetDockingPort unread), that port's dock target, and when it names one IServer::Dock.
         if (!SinglePlayer())
             return false;
-        if (m_DockingPending == 0)
+        if (!m_DockingPending)
             return false;
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
         if (eqObj == nullptr)
@@ -551,7 +550,7 @@ void CSpaceApp::LoadCamerasINI()
         {
             const char* const name = reader.GetNamePtr();
             const char* const value = reader.GetValueString();
-            if ((unsigned char)AsCamera(camera)->SetProperty(name, value) == 0)
+            if (AsCamera(camera)->SetProperty(name, value) == 0)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: [%s] unknown property '%s = %s'",
                       __FILE__, __LINE__,
@@ -638,7 +637,7 @@ void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
     staticObject->WorldXform.rotation = csys->rotation;
     staticObject->WorldXform.translation = csys->translation;
 
-    if (g_SpaceApp.m_CameraReady != 0)
+    if (g_SpaceApp.m_CameraReady)
         SwitchCameraMode("static", nullptr);
 }
 
@@ -775,26 +774,26 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // A local of CSpaceApp::Init: a pointer to a byte that is raised on construction and
+    // A local of CSpaceApp::Init: a pointer to a flag that is raised on construction and
     // dropped on scope exit.
-    struct ScopedFlagByte
+    struct ScopedFlag
     {
-        explicit ScopedFlagByte(unsigned char* flag)
+        explicit ScopedFlag(bool* flag)
             : Flag(flag)
         {
-            *Flag = 1;
+            *Flag = true;
         }
 
         // Retail: 0x0054aeb0
-        ~ScopedFlagByte()
+        ~ScopedFlag()
         {
-            *Flag = 0;
+            *Flag = false;
         }
 
-        ScopedFlagByte(ScopedFlagByte const&) = delete;
-        ScopedFlagByte& operator=(ScopedFlagByte const&) = delete;
+        ScopedFlag(ScopedFlag const&) = delete;
+        ScopedFlag& operator=(ScopedFlag const&) = delete;
 
-        unsigned char* Flag;
+        bool* Flag;
     };
 } // namespace
 
@@ -807,14 +806,14 @@ bool CSpaceApp::Init(int param)
 
     // m_InitInProgress raised for the whole init (IsInitInProgress reads it) and dropped by the
     // guard's destructor on every exit, the exception path included.
-    ScopedFlagByte initInProgress(&m_InitInProgress);
+    ScopedFlag initInProgress(&m_InitInProgress);
 
     // The loading screen, the NN system.
     LoadingScreenStart();
     NNSystemInit(true);
     RefreshLoadingProgress();
 
-    m_CameraReady = 1;
+    m_CameraReady = true;
     RegisterAcceleratorGroup("IDR_SPACE");
 
     GetLocalServerInterface()->RequestCreateShip(GetPlayerConnectionID());
@@ -882,7 +881,7 @@ bool CSpaceApp::Init(int param)
     InitPlayerCockpitSlice();
 
     // No camera installed, then the cockpit shake amount reset to 0.
-    m_DockingPending = 0;
+    m_DockingPending = false;
     RefreshLoadingProgress();
     InstallCamera(nullptr, false);
     ResetCameraShakeAmount();
@@ -894,8 +893,8 @@ bool CSpaceApp::Init(int param)
     // Fade in from a covered screen.
     FadeIn(true);
 
-    m_PlayerLostHandled = 0;
-    m_LeaveRequested = 0;
+    m_PlayerLostHandled = false;
+    m_LeaveRequested = false;
 
     // Registered on the event handler, in this order.
     {
@@ -912,7 +911,7 @@ bool CSpaceApp::Init(int param)
 
     // SESSION_FIRST_PERSON -> first person; otherwise the preference stays (the
     // ctor's third person, or the last choice).
-    m_SpaceReady = 1;
+    m_SpaceReady = true;
     if (TestGameSessionFlags(SESSION_FIRST_PERSON))
         m_PlayerPreference = SPACE_CAMERA_FIRST_PERSON;
 
@@ -1005,12 +1004,12 @@ void CSpaceApp::HandleFinishedCamera()
     if (player != nullptr)
     {
         SwitchCameraMode("player", player);
-        m_ScriptCameraLatch = 0;
+        m_ScriptCameraLatch = false;
     }
-    else if (m_PlayerLostHandled == 0)
+    else if (!m_PlayerLostHandled)
     {
         NNExitPostShipLostMessage();
-        m_PlayerLostHandled = 1;
+        m_PlayerLostHandled = true;
     }
 }
 
@@ -1049,7 +1048,7 @@ int CSpaceApp::Update(float deltaSeconds)
     }
 
     HandleFinishedCamera();
-    if (m_LeaveRequested != 0)
+    if (m_LeaveRequested)
         s_SpaceNextState = CLIENT_STATE_MENU;
 
     if (sceneBegun)
@@ -1083,17 +1082,17 @@ void CSpaceApp::Destroy()
 
     HUDElementListShutdown();
 
-    m_SpaceReady = 0;
-    m_ScriptCameraLatch = 0;
-    m_DockingPending = 0;
+    m_SpaceReady = false;
+    m_ScriptCameraLatch = false;
+    m_DockingPending = false;
     g_NNScreenUp = false;
-    m_DockingActive = 0;
+    m_DockingActive = false;
 
     CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
     if (eqObj != nullptr && eqObj->IsControlExcluded(CONTROL_EXCLUSION_ALL))
         eqObj->SetControlExclusion(CONTROL_EXCLUSION_NONE);
 
-    m_CameraReady = 0;
+    m_CameraReady = false;
 
     StarSysLeave(nullptr);
 

@@ -1264,7 +1264,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*clientID*/, const ServerLaunch
 // Retail: 0x0053d920
 void IClientImpl::SendServerRequestCreateShipResp(unsigned int /*clientID*/, bool success, unsigned int shipID)
 {
-    SetPlayerCreateShipResponse((unsigned char)success, shipID);
+    SetPlayerCreateShipResponse(success, shipID);
 }
 
 // ch2 REQUEST_SPACE_SCRIPT. Keep the current script camera transform or reset it at the given point.

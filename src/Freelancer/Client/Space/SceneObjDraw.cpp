@@ -276,9 +276,8 @@ namespace
             return s_DrawNodeHeap.Malloc();
         return malloc(size);
     }
-    // The field enclosure: 0 none, 1 partial, 2 fully inside; the selected field object; its
-    // radius squared; the best score.
-    int s_FieldEnclosure = FIELD_ENCLOSURE_NONE;
+    // The field enclosure; the selected field object; its radius squared; the best score.
+    FieldEnclosure s_FieldEnclosure = FIELD_ENCLOSURE_NONE;
     CNebulaEffect* s_FieldController = nullptr;
     float s_FieldRadiusSq = 0.0f;
     // Seeded at load to the default draw range squared.
@@ -559,7 +558,7 @@ namespace
     // Gather distinct lights by descending range. Apply the slot limit before the 3D test.
     // Retail: 0x00537f40
     int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                            unsigned char includeDynamicLights)
+                            bool includeDynamicLights)
     {
         // The query's first two dwords are never written or read.
         int const ix = (int)pos3[0];
@@ -648,7 +647,7 @@ namespace
             if (filterCount >= maxSlots)
                 break;
             FLightGridPayload* const pay = sorted[i];
-            if (includeDynamicLights == 0 && (pay->Light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
+            if (!includeDynamicLights && (pay->Light->GetFlags() & LIGHT_FLAG_DYNAMIC) != 0)
                 continue;
             double const dx = (double)pos3[0] - (double)pay->Ix;
             double const dz = (double)pos3[2] - (double)pay->Iz;
@@ -733,7 +732,7 @@ namespace
     // Retail: 0x005554d0
     void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera,
                                     CNebulaEffect* nebula, float fogFactor,
-                                    unsigned char includeDynamicLights)
+                                    bool includeDynamicLights)
     {
         Win3DDisable(WIN3D_FOG);
 
@@ -1306,7 +1305,7 @@ namespace
         if (clampedDt > EFFECT_MAX_STEP_SECONDS)
             clampedDt = EFFECT_MAX_STEP_SECONDS;
 
-        unsigned char didBeamBatch = 0;
+        bool didBeamBatch = false;
 
         if (typeIndex < EFT_CUSTOM_EFFECTS && GetGameOption(GAME_OPT_PARTICLES) != 0 && alchemy != nullptr)
         {
@@ -1334,14 +1333,14 @@ namespace
         {
             if (g_BeamEffectLiveCount != 0 && g_BeamEffectTexture != nullptr)
             {
-                didBeamBatch = 1;
+                didBeamBatch = true;
                 g_EffectVertexBatch.ClearCounts();
                 g_EffectVertexBatch.GrowVertices();
                 g_EffectVertexBatch.EnsureIndices(1);
             }
             for (int t = EFT_CODE_PROJ_EFFECT; t < EFFECT_TYPE_COUNT; ++t)
                 EffectTypeBucketWalk(cam, clampedDt, t);
-            if (didBeamBatch != 0)
+            if (didBeamBatch)
             {
                 EffectVertexBatch::Flush(AsCamera(cam));
             }
@@ -1787,10 +1786,10 @@ void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
 
     unsigned type;
     GetType(type);
-    unsigned char includeDynamicLights =
-        (unsigned char)(((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_JUMP_HOLE)) == 0) ? 1 : 0);
+    bool includeDynamicLights =
+        (type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_JUMP_HOLE)) == 0;
     if (EffectPerfOneMinus() < FULL_EFFECT_PERF)
-        includeDynamicLights = 0;
+        includeDynamicLights = false;
 
     Vector const& pos = GetPosition();
     StarSysApplyObjectLighting(&pos, radius, camera, m_CurrentNebula, m_NebulaFogFactor,
@@ -1804,7 +1803,7 @@ double SpaceEffectPerfOneMinus()
 }
 
 void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
-                              float fogFactor, unsigned char includeDynamicLights)
+                              float fogFactor, bool includeDynamicLights)
 {
     // The body is StarSysApplyObjectLighting above.
     StarSysApplyObjectLighting(pos3, radius, camera, nebula, fogFactor, includeDynamicLights);
@@ -2136,7 +2135,7 @@ void CSpaceCamera::EnvFXEndCockpitPass()
 }
 
 int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
-                             unsigned char includeDynamicLights)
+                             bool includeDynamicLights)
 {
     return CollectNearbyLights(outSlots, maxSlots, pos3, radius, includeDynamicLights);
 }
@@ -2165,7 +2164,7 @@ CNebulaEffect* GetSpaceFieldController()
     return s_FieldController;
 }
 
-int GetSpaceFieldEnclosure()
+FieldEnclosure GetSpaceFieldEnclosure()
 {
     return s_FieldEnclosure;
 }

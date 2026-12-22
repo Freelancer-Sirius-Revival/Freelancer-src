@@ -226,11 +226,11 @@ namespace
     // The server's answer to IServer::RequestCreateShip and "an answer arrived". Written by
     // IClientImpl::SendServerRequestCreateShipResp; the space init clears both after the
     // request and waits on the second.
-    unsigned char s_PlayerCreateShipResult = 0;
+    bool s_PlayerCreateShipResult = false;
     bool s_PlayerCreateShipAnswered = false;
 } // namespace
 
-void SetPlayerCreateShipResponse(unsigned char result, unsigned characterID)
+void SetPlayerCreateShipResponse(bool result, unsigned characterID)
 {
     // The only writer of s_PlayerCharacterID.
     s_PlayerCreateShipAnswered = true;
@@ -241,7 +241,7 @@ void SetPlayerCreateShipResponse(unsigned char result, unsigned characterID)
 void ClearPlayerCreateShipResponse()
 {
     s_PlayerCreateShipAnswered = false;
-    s_PlayerCreateShipResult = 0;
+    s_PlayerCreateShipResult = false;
 }
 
 bool* GetPlayerCreateShipAnsweredByte()
