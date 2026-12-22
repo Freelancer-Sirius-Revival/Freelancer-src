@@ -245,7 +245,6 @@ CObjectShip::CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc)
       m_Instance(ROOM_OBJECT_NO_INSTANCE),
       m_ScriptState(SHIP_SCRIPT_NONE)
 {
-    m_Visuals.ResetFields();
     Load(desc);
 }
 
@@ -721,7 +720,6 @@ DealerShipDesc::DealerShipDesc()
 CDealerShipObject::CDealerShipObject(CRoomRuntime* owner, DealerShipDesc const& desc)
     : CRoomObject(owner), m_Instance(ROOM_OBJECT_NO_INSTANCE), m_Shadow(false)
 {
-    m_Visuals.ResetFields();
     Load(desc);
 }
 

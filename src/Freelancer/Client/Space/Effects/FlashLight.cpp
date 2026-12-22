@@ -288,69 +288,27 @@ void FlashLight::DrawBulb(ICamera* camera)
     EmitFlareQuad(&center, &r, &u);
 }
 
-// Retail: 0x00558180
-FlashLightSet::FlashLightSet()
-{
-}
-
-// Retail: 0x005581b0
-FlashLightSet::~FlashLightSet()
-{
-    std::list<FlashLightEntry*>::iterator it = m_Entries.begin();
-    for (; it != m_Entries.end(); ++it)
-    {
-        FlashLightEntry* entry = *it;
-        if (entry == nullptr)
-            continue;
-        if (entry->Light != nullptr)
-            delete entry->Light;
-        delete entry;
-    }
-}
-
-// Retail: 0x005582a0
-void FlashLightSet::Clear()
-{
-    std::list<FlashLightEntry*>::iterator it = m_Entries.begin();
-    for (; it != m_Entries.end(); ++it)
-    {
-        FlashLightEntry* entry = *it;
-        if (entry == nullptr)
-            continue;
-        if (entry->Light != nullptr)
-            delete entry->Light;
-        delete entry;
-    }
-    m_Entries.clear();
-}
-
 // Retail: 0x00558310
 void FlashLightSet::Add(Archetype::ICliObj* companion, int hardpointIndex)
 {
-    FlashLightEntry* entry = new FlashLightEntry;
     // The constructor leaves the light on an identity frame.
-    FlashLight* light = new FlashLight(companion);
-    entry->Light = light;
-    entry->HardpointIndex = hardpointIndex;
-    m_Entries.push_back(entry);
+    m_Lights.push_back({FlashLight(companion), hardpointIndex});
 }
 
 // Retail: 0x00558470
 void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
 {
-    std::list<FlashLightEntry*>::iterator it = m_Entries.begin();
-    for (; it != m_Entries.end(); ++it)
+    for (PlacedLight& placedLight : m_Lights)
     {
-        FlashLightEntry* entry = *it;
-        Csys const world = DALibEngineGetCsys(hardpoints->GetInstance(entry->HardpointIndex));
-        HardpointInfo const& info = hardpoints->GetInfo(entry->HardpointIndex);
+        Csys const world = DALibEngineGetCsys(hardpoints->GetInstance(placedLight.HardpointIndex));
+        HardpointInfo const& info = hardpoints->GetInfo(placedLight.HardpointIndex);
         Csys local;
         local.Pos = info.Position;
         local.Orient = info.Orient;
         Csys const placed = world.TransFromFrame(local);
-        entry->Light->SetOrient(placed.Orient);
-        entry->Light->SetPos(placed.Pos);
-        entry->Light->Update(delta);
+        placedLight.Light.SetOrient(placed.Orient);
+        placedLight.Light.SetPos(placed.Pos);
+        placedLight.Light.Update(delta);
     }
 }
 
@@ -360,12 +318,11 @@ void FlashLightSet::Draw(ICamera* camera)
     // At most FLASHLIGHT_DRAW_MAX lights in a local array; the rest are not drawn.
     FlashLight* batch[FLASHLIGHT_DRAW_MAX];
     int count = 0;
-    std::list<FlashLightEntry*>::iterator it = m_Entries.begin();
-    for (; it != m_Entries.end(); ++it)
+    for (PlacedLight& placedLight : m_Lights)
     {
         if (count >= FLASHLIGHT_DRAW_MAX)
             break;
-        batch[count] = (*it)->Light;
+        batch[count] = &placedLight.Light;
         ++count;
     }
     if (count > 0)

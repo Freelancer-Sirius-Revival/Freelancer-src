@@ -63,22 +63,10 @@ public:
     void SetPos(Vector const& pos) { m_Pos = pos; }
 };
 
-// The heap pair each list node of FlashLightSet holds.
-struct FlashLightEntry
-{
-    FlashLight* Light;
-    int HardpointIndex;        // index into the owner's CHardpointSummary
-};
-
 // The flash lights of one owner, each bound to a hardpoint.
 struct FlashLightSet
 {
-    FlashLightSet();
-    // Delete every light and entry, then the list.
-    ~FlashLightSet();
-
-    // Delete every light and entry and empty the list.
-    void Clear();
+    void Clear() { m_Lights.clear(); }
     // A new light for companion bound to hardpointIndex.
     void Add(Archetype::ICliObj* companion, int hardpointIndex);
     // Place every light on its hardpoint's current world
@@ -88,7 +76,13 @@ struct FlashLightSet
     void Draw(ICamera* camera);
 
 private:
-    std::list<FlashLightEntry*> m_Entries;
+    struct PlacedLight
+    {
+        FlashLight Light;
+        int HardpointIndex;        // index into the owner's CHardpointSummary
+    };
+
+    std::list<PlacedLight> m_Lights;
 };
 
 // The flashlight flares: the GAME_OPT_EFFECTS_GROUP and GAME_OPT_FLASHLIGHTS options and a

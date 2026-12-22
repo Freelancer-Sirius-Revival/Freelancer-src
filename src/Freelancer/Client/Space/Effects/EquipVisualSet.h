@@ -24,19 +24,16 @@ namespace Archetype
 
 struct EquipVisualSet
 {
-    // The three head fields zeroed, the vector and the flashlight set empty.
     EquipVisualSet();
-    // Clear(), then the flashlight set and the vector buffer.
+    // Clear().
     ~EquipVisualSet();
 
-    // Zero the three head fields and nothing else (no release).
-    void ResetFields();
     // Release every material entry and empty the vector, destroy every item
-    // instance, empty the flashlight set, free the instance array and delete the summary.
+    // instance, empty the flashlight set and the instance list and delete the summary.
     void Clear();
     // m_Instances[index], no range check.
     long GetInstance(int index) const;
-    // A new CHardpointSummary analysed on rootInstance, and the instance array sized to its
+    // A new CHardpointSummary analysed on rootInstance, and the instance list sized to its
     // count (INVALID_INSTANCE_INDEX each).
     void Populate(long rootInstance);
     // The equipment archetype of archID; null, logged once per id, when there is none.
@@ -61,13 +58,12 @@ struct EquipVisualSet
     void UpdateFlashLights(float delta);
 
     CHardpointSummary* GetSummary() const { return m_Summary; }
-    int GetCount() const { return m_Count; }
+    int GetCount() const { return (int)m_Instances.size(); }
 
 private:
     CHardpointSummary* m_Summary;
-    int m_Count;                 // hardpoint count
     // The engine instance of the item on each hardpoint, INVALID_INSTANCE_INDEX when empty.
-    long* m_Instances;
+    std::vector<long> m_Instances;
 
     // The material-library entries loaded for the attached meshes.
     std::vector<Archetype::CliMaterialEntry*> m_MaterialEntries;

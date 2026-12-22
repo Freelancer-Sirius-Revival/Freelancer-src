@@ -29,50 +29,34 @@ namespace
 
 // Retail: 0x00457d60
 EquipVisualSet::EquipVisualSet()
-    : m_Summary(nullptr), m_Count(0), m_Instances(nullptr)
+    : m_Summary(nullptr)
 {
 }
 
 // Retail: 0x00457dc0
 EquipVisualSet::~EquipVisualSet()
 {
-    // Clear, then the flashlight set's destructor and the vector buffer's release: the member
-    // destructors in reverse declaration order.
     Clear();
-}
-
-// Retail: 0x00457e20
-void EquipVisualSet::ResetFields()
-{
-    m_Summary = nullptr;
-    m_Count = 0;
-    m_Instances = nullptr;
 }
 
 // Retail: 0x00457e30
 void EquipVisualSet::Clear()
 {
-    for (size_t index = 0; index < m_MaterialEntries.size(); ++index)
-        Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntries[index]);
+    for (Archetype::CliMaterialEntry*& entry : m_MaterialEntries)
+        Archetype::ReleaseMaterialEntrySlot(&entry);
     m_MaterialEntries.clear();
 
-    for (int index = 0; index < m_Count; ++index)
+    for (long const instance : m_Instances)
     {
-        if (m_Instances[index] != INVALID_INSTANCE_INDEX)
-        {
-            DALib::g_Engine->DestroyInstance(m_Instances[index]);
-            m_Instances[index] = INVALID_INSTANCE_INDEX;
-        }
+        if (instance != INVALID_INSTANCE_INDEX)
+            DALib::g_Engine->DestroyInstance(instance);
     }
+    m_Instances.clear();
 
     m_FlashLights.Clear();
 
-    operator delete(m_Instances);
     delete m_Summary;
-
     m_Summary = nullptr;
-    m_Count = 0;
-    m_Instances = nullptr;
 }
 
 // Retail: 0x00457f00
@@ -86,10 +70,7 @@ void EquipVisualSet::Populate(long rootInstance)
 {
     m_Summary = new CHardpointSummary();
     m_Summary->AnalyzeInstance(rootInstance);
-    m_Count = m_Summary->GetCount();
-    m_Instances = static_cast<long*>(operator new((size_t)m_Count * sizeof(long)));
-    for (int index = 0; index < m_Count; ++index)
-        m_Instances[index] = INVALID_INSTANCE_INDEX;
+    m_Instances.assign((size_t)m_Summary->GetCount(), INVALID_INSTANCE_INDEX);
 }
 
 Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
@@ -175,10 +156,8 @@ void EquipVisualSet::Detach(int hpIndex)
 // Retail: 0x004581b0
 void EquipVisualSet::AttachAll(EquipDescList const* list)
 {
-    // The list in its own order.
-    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
+    for (EquipDesc const& desc : *list)
     {
-        EquipDesc const& desc = *it;
         if (desc.IsInternal())
             continue;
         int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
@@ -191,9 +170,8 @@ void EquipVisualSet::AttachAll(EquipDescList const* list)
 // Retail: 0x00458220
 void EquipVisualSet::AddFlashLights(EquipDescList const* list)
 {
-    for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
+    for (EquipDesc const& desc : *list)
     {
-        EquipDesc const& desc = *it;
         Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(desc.ArchID);
         if (desc.IsInternal())
             continue;
