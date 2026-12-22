@@ -57,12 +57,11 @@ void CRoomRuntime::BuildButtons()
     m_ControllerCount = 0;
 
     RoomData* const room = this->m_Room;
-    for (size_t index = 0; index < room->Hotspots.size(); ++index)
+    for (RoomButtonInfo const* const info : room->Hotspots)
     {
         // A room with more buttons than the 0x80 slots (modded room data) keeps the first ones.
         if (m_ControllerCount >= (int)(sizeof(m_Controllers) / sizeof(m_Controllers[0])))
             break;
-        RoomButtonInfo const* const info = room->Hotspots[index];
         int const behavior = info->Behavior;
 
         CRoomButton* button = nullptr;

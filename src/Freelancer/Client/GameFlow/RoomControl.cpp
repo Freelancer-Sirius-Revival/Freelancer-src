@@ -132,9 +132,8 @@ CRoomObject::CRoomObject(CRoomRuntime* owner)
 // Retail: 0x005594b0
 CRoomObject::~CRoomObject()
 {
-    // The size is re-read each pass.
-    for (size_t index = 0; index < MaterialEntries.size(); ++index)
-        Archetype::ReleaseMaterialEntrySlot(&MaterialEntries[index]);
+    for (Archetype::CliMaterialEntry*& entry : MaterialEntries)
+        Archetype::ReleaseMaterialEntrySlot(&entry);
     MaterialEntries.clear();
 
     std::list<CRoomObject*>::iterator it = s_RoomObjects.begin();
@@ -216,17 +215,16 @@ namespace
                                   std::vector<CharPlaceInfo*> const& source)
     {
         int wanted = 0;
-        for (int index = 0; index < (int)source.size(); ++index)
+        for (CharPlaceInfo const* const info : source)
         {
-            if (source[index]->Posture != SETPOINT_POSTURE_SPECIAL)
+            if (info->Posture != SETPOINT_POSTURE_SPECIAL)
                 ++wanted;
         }
         // Reserves exactly that many.
         if (placements.capacity() < (size_t)wanted)
             placements.reserve((size_t)wanted);
-        for (int index = 0; index < (int)source.size(); ++index)
+        for (CharPlaceInfo* const info : source)
         {
-            CharPlaceInfo* const info = source[index];
             if (info->Posture == SETPOINT_POSTURE_SPECIAL)
                 continue;
             RoomCharPlacement placement;
@@ -468,9 +466,8 @@ CRoomRuntime::~CRoomRuntime()
 void CRoomRuntime::LoadProps()
 {
     m_PropCount = 0;
-    for (unsigned index = 0; index < m_Room->Props.size(); ++index)
+    for (RoomPropInfo const* record : m_Room->Props)
     {
-        RoomPropInfo const* record = m_Room->Props[index];
         if (!RtcSlider::IsEnabled((unsigned long)record->PriorityID))
             continue;
         // A room with more props than the table holds (modded room data) keeps the first 0x80.
@@ -1415,8 +1412,8 @@ RoomShipPadTable::~RoomShipPadTable()
 {
     // Each pad cleared. The pads have no destructor of their own (the only resize, in Build,
     // runs on an empty table), so the clear runs here; std::vector frees the storage.
-    for (size_t index = 0; index < Pads.size(); ++index)
-        Pads[index].Clear();
+    for (RoomShipPad& pad : Pads)
+        pad.Clear();
 }
 
 // Place the player first, then assign sale ships to free pads in market order.
@@ -1725,10 +1722,8 @@ namespace
     template <typename FVisitType>
     void ForEachRoomObjectInLayer(CRoomRuntime* room, unsigned char layer, FVisitType visit)
     {
-        std::list<CRoomObject*>::iterator it = s_RoomObjects.begin();
-        for (; it != s_RoomObjects.end(); ++it)
+        for (CRoomObject* object : s_RoomObjects)
         {
-            CRoomObject* object = *it;
             if (object->Owner != room)
                 continue;
             if (object->Layer != layer)
@@ -1944,18 +1939,16 @@ void CRoomRuntime::Draw()
     // The layer set's compare is signed, so negative background layers precede
     // layer 0 in all three draw passes.
     std::set<signed char> layers;
-    std::list<CRoomObject*>::iterator it = s_RoomObjects.begin();
-    for (; it != s_RoomObjects.end(); ++it)
+    for (CRoomObject* const object : s_RoomObjects)
     {
-        if ((*it)->Owner == this)
-            layers.insert((signed char)(*it)->Layer);
+        if (object->Owner == this)
+            layers.insert((signed char)object->Layer);
     }
 
     // DrawOpaque, each object tagged into the batcher records.
-    std::set<signed char>::iterator layerIt = layers.begin();
-    for (; layerIt != layers.end(); ++layerIt)
+    for (signed char const layer : layers)
     {
-        ForEachRoomObjectInLayer(this, (unsigned char)(*layerIt), [this](CRoomObject* object) {
+        ForEachRoomObjectInLayer(this, (unsigned char)layer, [this](CRoomObject* object) {
             RoomBatcherTagObject(this, object);
             object->DrawOpaque(m_Camera);
             RoomBatcherUntagObject();
@@ -1963,9 +1956,9 @@ void CRoomRuntime::Draw()
     }
     RoomBatcherEnd();
 
-    for (layerIt = layers.begin(); layerIt != layers.end(); ++layerIt)
+    for (signed char const layer : layers)
     {
-        ForEachRoomObjectInLayer(this, (unsigned char)(*layerIt), [this](CRoomObject* object) {
+        ForEachRoomObjectInLayer(this, (unsigned char)layer, [this](CRoomObject* object) {
             object->DrawTranslucent(m_Camera);
         });
     }
@@ -1991,9 +1984,9 @@ void CRoomRuntime::Draw()
     // DrawEffects per layer inside Alchemy BeginDraw / EndDraw.
     if (DALib::g_Alchemy->BeginDraw() >= 0)
     {
-        for (layerIt = layers.begin(); layerIt != layers.end(); ++layerIt)
+        for (signed char const layer : layers)
         {
-            ForEachRoomObjectInLayer(this, (unsigned char)(*layerIt), [this](CRoomObject* object) {
+            ForEachRoomObjectInLayer(this, (unsigned char)layer, [this](CRoomObject* object) {
                 object->DrawEffects(m_Camera);
             });
         }

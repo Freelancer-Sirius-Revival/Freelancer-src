@@ -214,21 +214,18 @@ void BuildClientLocationMaps()
     // The maps are not cleared first (ClearClientLocationMaps does that). No entry is skipped.
     BaseDataList* const baseList = BaseDataListGet();
     std::list<BaseData*>* const baseDataItems = baseList->GetBaseDataList();
-    for (std::list<BaseData*>::iterator baseIt = baseDataItems->begin();
-         baseIt != baseDataItems->end(); ++baseIt)
+    for (BaseData* const base : *baseDataItems)
     {
-        BaseData* const base = *baseIt;
         s_LocationBases.push_back(LocationBaseEntry());
         LocationBaseEntry& entry = s_LocationBases.back();
         entry.Base = base;
         entry.Runtime = nullptr;
         entry.RefCount = 0;
 
-        for (std::list<RoomData*>::iterator roomIt = base->Rooms.begin();
-             roomIt != base->Rooms.end(); ++roomIt)
+        for (RoomData* const room : base->Rooms)
         {
             LocationRoomEntry roomEntry;
-            roomEntry.Room = *roomIt;
+            roomEntry.Room = room;
             roomEntry.State = nullptr;
             roomEntry.Runtime = nullptr;
             roomEntry.RefCount = 0;
@@ -237,16 +234,14 @@ void BuildClientLocationMaps()
     }
 
     // Unique-key inserts: an existing key is kept.
-    for (std::list<LocationBaseEntry>::iterator it = s_LocationBases.begin();
-         it != s_LocationBases.end(); ++it)
+    for (LocationBaseEntry& base : s_LocationBases)
     {
         s_LocationBaseByID.insert(
-            std::map<unsigned, LocationBaseEntry*>::value_type(it->Base->BaseID, &(*it)));
-        for (std::list<LocationRoomEntry>::iterator roomIt = it->Rooms.begin();
-             roomIt != it->Rooms.end(); ++roomIt)
+            std::map<unsigned, LocationBaseEntry*>::value_type(base.Base->BaseID, &base));
+        for (LocationRoomEntry& room : base.Rooms)
         {
             s_LocationRooms.insert(std::map<unsigned, LocationRoomEntry*>::value_type(
-                roomIt->Room->RoomID, &(*roomIt)));
+                room.Room->RoomID, &room));
         }
     }
 }
@@ -255,13 +250,11 @@ void BuildClientLocationMaps()
 void ClearClientLocationMaps()
 {
     // Each base's still-referenced rooms are unloaded, then the base itself.
-    for (std::list<LocationBaseEntry>::iterator baseIt = s_LocationBases.begin();
-         baseIt != s_LocationBases.end(); ++baseIt)
+    for (LocationBaseEntry& base : s_LocationBases)
     {
-        for (std::list<LocationRoomEntry>::iterator roomIt = baseIt->Rooms.begin();
-             roomIt != baseIt->Rooms.end(); ++roomIt)
+        for (LocationRoomEntry& room : base.Rooms)
         {
-            unsigned const locationID = roomIt->Room->RoomID;
+            unsigned const locationID = room.Room->RoomID;
             LocationRoomEntry* const roomEntry = FindLocationRoomEntry(locationID);
             if (roomEntry->RefCount > 0)
             {
@@ -270,7 +263,7 @@ void ClearClientLocationMaps()
             }
         }
 
-        unsigned const baseID = baseIt->Base->BaseID;
+        unsigned const baseID = base.Base->BaseID;
         LocationBaseEntry* const baseEntry = FindLocationBaseEntry(baseID);
         if (baseEntry->RefCount > 0)
         {
@@ -421,10 +414,9 @@ namespace
         entry->Runtime = new LocationBaseRuntime(); // the buckets' ctors clear Complete
         entry->Runtime->StartLocationID = 0;
 
-        for (std::list<LocationRoomEntry>::iterator it = entry->Rooms.begin();
-             it != entry->Rooms.end(); ++it)
+        for (LocationRoomEntry& room : entry->Rooms)
         {
-            it->Room->Load();
+            room.Room->Load();
         }
 
         if (s_LocationNoServerNotify)

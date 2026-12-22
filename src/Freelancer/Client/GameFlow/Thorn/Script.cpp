@@ -191,10 +191,8 @@ void GFScript::CollectSoundEvents()
 // Retail: 0x0044f410
 void GFScript::StartScriptSounds()
 {
-    std::list<GFScriptSoundEvent>::iterator it = m_SoundEvents.begin();
-    for (; it != m_SoundEvents.end(); ++it)
+    for (GFScriptSoundEvent& node : m_SoundEvents)
     {
-        GFScriptSoundEvent& node = *it;
         if (node.Started)
             continue;
         Archetype::ISound* const arch = node.Arch;
@@ -223,14 +221,13 @@ int GFScript::GetSoundTailMs()
 {
     int tail = 0;
     int const clock = m_Engine->GetClockMs();
-    std::list<GFScriptSoundEvent>::iterator it = m_SoundEvents.begin();
-    for (; it != m_SoundEvents.end(); ++it)
+    for (GFScriptSoundEvent& event : m_SoundEvents)
     {
-        if (it->Sound == nullptr)
+        if (event.Sound == nullptr)
             continue;
-        if (!it->Sound->IsHoldingScript())
+        if (!event.Sound->IsHoldingScript())
             continue;
-        int const remaining = it->EndMs - clock;
+        int const remaining = event.EndMs - clock;
         if (remaining > tail)
             tail = remaining;
     }
@@ -241,10 +238,8 @@ int GFScript::GetSoundTailMs()
 // Retail: 0x0044f550
 void GFScript::StopScriptSounds()
 {
-    std::list<GFScriptSoundEvent>::iterator it = m_SoundEvents.begin();
-    for (; it != m_SoundEvents.end(); ++it)
+    for (GFScriptSoundEvent& node : m_SoundEvents)
     {
-        GFScriptSoundEvent& node = *it;
         if (!node.Started)
             continue;
         Archetype::ISound* const arch = node.Arch;
@@ -290,17 +285,16 @@ void GFScript::RemoveSoundEvent(ISoundSource* handle)
 ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
 {
     ISoundSource* result = nullptr;
-    std::list<GFScriptSoundEvent>::iterator it = m_SoundEvents.begin();
-    for (; it != m_SoundEvents.end(); ++it)
+    for (GFScriptSoundEvent& event : m_SoundEvents)
     {
-        if (it->EventID != eventID)
+        if (event.EventID != eventID)
             continue;
-        if (it->Handle == nullptr)
+        if (event.Handle == nullptr)
             break;
 
-        ISoundSource* const handle = it->Handle;
-        RestartClientStreamedSound(handle, it->Arch, offset);
-        it->Started = false;
+        ISoundSource* const handle = event.Handle;
+        RestartClientStreamedSound(handle, event.Arch, offset);
+        event.Started = false;
         return handle;
     }
 
@@ -560,11 +554,10 @@ CCharacterObject* GFMirrorDatabase::First() const
 // Retail: 0x00453b60
 CCharacterObject* GFMirrorDatabase::Find(char const* objName) const
 {
-    std::list<Entry>::const_iterator it = Entries.begin();
-    for (; it != Entries.end(); ++it)
+    for (Entry const& entry : Entries)
     {
-        if (_stricmp(it->Name.c_str(), objName) == 0)
-            return it->Object;
+        if (_stricmp(entry.Name.c_str(), objName) == 0)
+            return entry.Object;
     }
     return nullptr;
 }

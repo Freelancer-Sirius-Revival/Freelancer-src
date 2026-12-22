@@ -948,10 +948,8 @@ void CNavBar::Rebuild()
 
     // One button per hotspot of the current room.
     RoomData* const data = CurrentRoomRuntime()->GetRoom();
-    for (size_t hotspotIndex = 0; hotspotIndex < data->Hotspots.size(); ++hotspotIndex)
+    for (RoomButtonInfo const* const hotspot : data->Hotspots)
     {
-        RoomButtonInfo const* const hotspot = data->Hotspots[hotspotIndex];
-
         if (!IsHotspotShown(hotspot))
             continue;
 
@@ -1901,11 +1899,11 @@ bool CNavBar::LaunchFromBar()
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr || bar->IsAnimating())
         return false;
-    for (std::list<NavBarButton>::iterator it = bar->Buttons.begin(); it != bar->Buttons.end(); ++it)
+    for (NavBarButton& button : bar->Buttons)
     {
-        if (it->Type == HOTSPOT_LAUNCH)
+        if (button.Type == HOTSPOT_LAUNCH)
         {
-            bar->OnButtonClicked(&*it);
+            bar->OnButtonClicked(&button);
             return true;
         }
     }

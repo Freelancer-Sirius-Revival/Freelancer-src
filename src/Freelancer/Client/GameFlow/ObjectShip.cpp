@@ -532,10 +532,9 @@ void CObjectShip::StartEngineSound()
     // Unlike StartEngineEffects, every engine of the player's list is walked; a later engine
     // takes over the sources of an earlier one.
     EquipDescList& list = GetPlayerEquipDescList();
-    std::list<EquipDesc>::iterator it = list.begin();
-    for (; it != list.end(); ++it)
+    for (EquipDesc& item : list)
     {
-        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(it->GetArchID());
+        Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(item.GetArchID());
         if (equip == nullptr)
             continue;
         if (equip->GetClassType() != Archetype::A_CLASS_ENGINE)
@@ -839,10 +838,9 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
 
     // A destroyed group (health exactly 0; a NaN does not count) removes every part whose
     // engine name is the group's obj.
-    std::list<CollisionGroupDesc>::iterator it = groups.begin();
-    for (; it != groups.end(); ++it)
+    for (CollisionGroupDesc const& desc : groups)
     {
-        if (!(it->Health == 0.0f))
+        if (!(desc.Health == 0.0f))
             continue;
         for (int partIndex = 0; partIndex < partCount; ++partIndex)
         {
@@ -851,7 +849,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
             char const* name = DALib::g_Engine->GetInstanceName(&nameOut, part)->Name;
             if (name == nullptr)
                 name = "";
-            Archetype::CollisionGroup const* const group = ship->GetGroupByID(it->ID);
+            Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.ID);
             // The name is tested again after being forced to "".
             if (name == nullptr || group == nullptr)
                 continue;
@@ -865,19 +863,18 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
     CHardpointSummary summary;
     summary.AnalyzeInstance(instance);
     // Each destroyed group's dmg_obj meshes hang by "DpConnect" on the dmg_hp hardpoint.
-    for (it = groups.begin(); it != groups.end(); ++it)
+    for (CollisionGroupDesc const& desc : groups)
     {
-        if (!(it->Health == 0.0f))
+        if (!(desc.Health == 0.0f))
             continue;
         // A group id the ship archetype does not have is skipped, as the loop above does.
-        Archetype::CollisionGroup const* const group = ship->GetGroupByID(it->ID);
+        Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.ID);
         if (group == nullptr)
             continue;
-        std::vector<Archetype::DamageObjInfo>::const_iterator dmg = group->DmgObjs.Items->begin();
-        for (; dmg != group->DmgObjs.Items->end(); ++dmg)
+        for (Archetype::DamageObjInfo const& damageObj : *group->DmgObjs.Items)
         {
-            char const* const hpName = dmg->Hardpoint.Value;
-            Archetype::CRootArchetype* const arch = Archetype::GetSimple(dmg->Arch.ID);
+            char const* const hpName = damageObj.Hardpoint.Value;
+            Archetype::CRootArchetype* const arch = Archetype::GetSimple(damageObj.Arch.ID);
             const InstanceIndex child = MiscUtilLoadEngineInstance(
                 arch->DAArchetype.Value, nullptr, Archetype::CliObjMaterialPaths(arch->Companion),
                 nullptr, nullptr);

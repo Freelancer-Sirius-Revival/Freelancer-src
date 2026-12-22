@@ -76,9 +76,8 @@ CObjectProp::~CObjectProp()
     // A detached prop leaves its instances alone.
     if (!m_Detached && m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
-        std::list<InstanceIndex>::iterator it = m_Attached.begin();
-        for (; it != m_Attached.end(); ++it)
-            DALib::g_Engine->DestroyInstance(*it);
+        for (InstanceIndex const instance : m_Attached)
+            DALib::g_Engine->DestroyInstance(instance);
         DALib::g_Engine->DestroyInstance(m_Instance);
     }
     delete m_Hardpoints;
@@ -274,18 +273,17 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
     m_Hardpoints->AnalyzeInstance(reinterpret_cast<long>(m_Instance));
 
     // An item that names no equipment archetype is left out of the prop.
-    std::vector<EquipDesc>::const_iterator it = loadoutMap->Items.begin();
-    for (; it != loadoutMap->Items.end(); ++it)
+    for (EquipDesc const& item : loadoutMap->Items)
     {
-        if (Archetype::GetEquipment(it->GetArchID()) == nullptr)
+        if (Archetype::GetEquipment(item.GetArchID()) == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Loadout %s names equipment 0x%08x, which is not an equipment "
                   "archetype; the item is left out\n",
-                  __FILE__, __LINE__, loadoutName, it->GetArchID());
+                  __FILE__, __LINE__, loadoutName, item.GetArchID());
             continue;
         }
-        AttachEquipment(&*it, m_Hardpoints);
+        AttachEquipment(&item, m_Hardpoints);
     }
 }
 

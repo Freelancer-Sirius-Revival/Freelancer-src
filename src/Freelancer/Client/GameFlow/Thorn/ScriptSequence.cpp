@@ -219,18 +219,16 @@ GFScriptSequence::~GFScriptSequence()
     delete m_OfferDialog;
     m_OfferDialog = nullptr;
     MallocStrfree(&m_Name);
-    std::list<Prop>::iterator propIt = m_Props.begin();
-    for (; propIt != m_Props.end(); ++propIt)
+    for (Prop& prop : m_Props)
     {
-        delete propIt->Prop;
-        propIt->Prop = nullptr;
+        delete prop.Prop;
+        prop.Prop = nullptr;
     }
     m_Props.clear();
-    std::list<Character>::iterator charIt = m_Characters.begin();
-    for (; charIt != m_Characters.end(); ++charIt)
+    for (Character& character : m_Characters)
     {
-        delete charIt->Character;
-        charIt->Character = nullptr;
+        delete character.Character;
+        character.Character = nullptr;
     }
     m_Characters.clear();
 }
@@ -370,9 +368,9 @@ void GFScriptSequence::Setup()
 
     m_HasAmbient = false;
     m_HasMusic = false;
-    for (int index = 0; index < (int)m_Entries.size(); ++index)
+    for (GFScriptEntry const& entry : m_Entries)
     {
-        IScriptEngine* const engine = m_Entries[index].Engine;
+        IScriptEngine* const engine = entry.Engine;
         bool ambient = false;
         bool music = false;
         GFScriptCharacterAnimations(engine, true);
@@ -638,11 +636,10 @@ void GFScriptSequence::AddProp(CObjectProp* prop, char const* propName)
 // Retail: 0x00455ca0
 void GFScriptSequence::ClearProps()
 {
-    std::list<Prop>::iterator it = m_Props.begin();
-    for (; it != m_Props.end(); ++it)
+    for (Prop& prop : m_Props)
     {
-        delete it->Prop;
-        it->Prop = nullptr;
+        delete prop.Prop;
+        prop.Prop = nullptr;
     }
     m_Props.clear();
 }
@@ -651,12 +648,11 @@ void GFScriptSequence::ClearProps()
 // Retail: 0x00455d20
 void GFScriptSequence::SetPropDetached(InstanceIndex instance, bool detached)
 {
-    std::list<Prop>::iterator it = m_Props.begin();
-    for (; it != m_Props.end(); ++it)
+    for (Prop& prop : m_Props)
     {
-        if (it->Prop->GetEngineInstance() == instance)
+        if (prop.Prop->GetEngineInstance() == instance)
         {
-            it->Prop->SetDetached(detached);
+            prop.Prop->SetDetached(detached);
             return;
         }
     }
@@ -678,11 +674,10 @@ CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
 {
     if (charName == nullptr)
         return nullptr;
-    std::list<Character>::const_iterator it = m_Characters.begin();
-    for (; it != m_Characters.end(); ++it)
+    for (Character const& character : m_Characters)
     {
-        if (_stricmp(it->Name.c_str(), charName) == 0)
-            return it->Character;
+        if (_stricmp(character.Name.c_str(), charName) == 0)
+            return character.Character;
     }
     return nullptr;
 }
@@ -867,10 +862,8 @@ void CGFScriptManager::Update(int ms)
 // Retail: 0x00456740
 void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
 {
-    std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
-    for (; it != m_Sequences.end(); ++it)
+    for (GFScriptSequence* const sequence : m_Sequences)
     {
-        GFScriptSequence* const sequence = *it;
         if (sequence->m_Room != room)
             continue;
         if (!sequence->m_Playing)
@@ -883,10 +876,8 @@ void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
 // Retail: 0x00456790
 CThornComponent* CGFScriptManager::FindCreatedEntity(ThornEntityType type, char const* entityName)
 {
-    std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
-    for (; it != m_Sequences.end(); ++it)
+    for (GFScriptSequence* const sequence : m_Sequences)
     {
-        GFScriptSequence* const sequence = *it;
         if (!sequence->m_Findable)
             continue;
         if (sequence->m_Current == NO_CURRENT_ENTRY)
@@ -912,10 +903,8 @@ bool CGFScriptManager::OnEvent(unsigned msgID)
     if (msgID != USER_CANCEL)
         return false;
     bool any = false;
-    std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
-    for (; it != m_Sequences.end(); ++it)
+    for (GFScriptSequence* const sequence : m_Sequences)
     {
-        GFScriptSequence* const sequence = *it;
         if (!sequence->m_Letterbox)
             continue;
         if (sequence->m_Playing && (sequence->m_Skippable || s_EscapeSkipsAll))
@@ -932,10 +921,9 @@ bool CGFScriptManager::OnEvent(unsigned msgID)
 // Retail: 0x004568a0
 bool CGFScriptManager::CanSkipAll() const
 {
-    std::list<GFScriptSequence*>::const_iterator it = m_Sequences.begin();
-    for (; it != m_Sequences.end(); ++it)
+    for (GFScriptSequence* const sequence : m_Sequences)
     {
-        if ((*it)->m_Letterbox && !(*it)->m_Skippable)
+        if (sequence->m_Letterbox && !sequence->m_Skippable)
             return false;
     }
     return true;

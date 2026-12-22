@@ -150,17 +150,15 @@ void CharacterInfoDB::Load(CostumeDescriptions const* descs)
     m_AnimScript = DALib::g_Anim->CreateEmptyScript();
 
     // Every "anim =" file of the costume descriptions.
-    for (std::list<std::string>::const_iterator fileIt = descs->AnimationNames.begin();
-         fileIt != descs->AnimationNames.end(); ++fileIt)
+    for (std::string const& animationName : descs->AnimationNames)
     {
-        char const* const fileName = fileIt->c_str();
+        char const* const fileName = animationName.c_str();
 
         // A file already in m_ScriptFiles is skipped.
         bool known = false;
-        for (std::list<std::string>::const_iterator knownIt = m_ScriptFiles.begin();
-             knownIt != m_ScriptFiles.end(); ++knownIt)
+        for (std::string const& scriptFile : m_ScriptFiles)
         {
-            if (strcmp(fileName, knownIt->c_str()) == 0)
+            if (strcmp(fileName, scriptFile.c_str()) == 0)
             {
                 known = true;
                 break;
@@ -297,10 +295,9 @@ void CharacterInfoDB::Shutdown()
 void PreloadCharacterScripts()
 {
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
-    for (std::list<std::string>::const_iterator it = descs->PreloadNames.begin();
-         it != descs->PreloadNames.end(); ++it)
+    for (std::string const& preloadName : descs->PreloadNames)
     {
-        s_CharacterInfoDB.AcquireScript(CreateID(it->c_str()));
+        s_CharacterInfoDB.AcquireScript(CreateID(preloadName.c_str()));
     }
 }
 
@@ -308,10 +305,9 @@ void PreloadCharacterScripts()
 // Retail: 0x00435630
 void CharacterInfoDB::ResetScripts()
 {
-    for (std::map<unsigned, CharacterScript>::iterator it = s_CharacterInfoDB.m_Scripts.begin();
-         it != s_CharacterInfoDB.m_Scripts.end(); ++it)
+    for (auto& [id, script] : s_CharacterInfoDB.m_Scripts)
     {
-        it->second.RefCount = 0;
+        script.RefCount = 0;
     }
     if (DALib::g_Anim == nullptr)
     {

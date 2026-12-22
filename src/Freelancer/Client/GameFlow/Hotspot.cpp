@@ -68,9 +68,8 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
     CHotspot* best = nullptr;
     float bestScore = 0.0f;
 
-    for (std::list<CHotspot*>::iterator it = s_Hotspots.begin(); it != s_Hotspots.end(); ++it)
+    for (CHotspot* const hotspot : s_Hotspots)
     {
-        CHotspot* const hotspot = *it;
         if (!hotspot->Enabled)
             continue;
         if (!hotspot->ScreenRect.PointIsInside(point[0], point[1]))
@@ -114,9 +113,8 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
 // Retail: 0x00556200
 bool ReportLeakedHotspots()
 {
-    for (std::list<CHotspot*>::iterator it = s_Hotspots.begin(); it != s_Hotspots.end(); ++it)
+    for (CHotspot* const hotspot : s_Hotspots)
     {
-        CHotspot* const hotspot = *it;
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: hotspot = %p id = %d not freed\n", __FILE__, __LINE__, hotspot, hotspot->Cookie);
     }
     return s_Hotspots.size() == 0;

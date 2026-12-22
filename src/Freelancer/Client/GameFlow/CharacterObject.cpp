@@ -1311,11 +1311,9 @@ void PlacePlayerAtSetpoint(char const* setpointName)
     CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
     RoomData* const room = LookupClientLocationRoom(GetClientLocationCurrentRoom());
 
-    // The setpoint vector's size is re-read every pass.
     SetpointInfo const* found = nullptr;
-    for (size_t index = 0; index < room->Setpoints.size(); ++index)
+    for (SetpointInfo const* const setpoint : room->Setpoints)
     {
-        SetpointInfo const* const setpoint = room->Setpoints[index];
         if (_stricmp(setpoint->Name, setpointName) == 0) // DACOM stricmp
         {
             found = setpoint;
