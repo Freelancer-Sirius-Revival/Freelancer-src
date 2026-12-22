@@ -457,13 +457,6 @@ CNothingGuide::CNothingGuide(CGuideDesc const* desc)
     static_cast<CObjListDelay*>(m_DelayDirective.Pointer)->Op.Priority = pub::AI::DIR_PRI_LOW;
 }
 
-// The source's directive copied with AddRef (the holder's copy).
-CNothingGuide::CNothingGuide(CNothingGuide const& other)
-    : CTargetGuide(other)
-    , m_DelayDirective(other.m_DelayDirective)
-{
-}
-
 // m_DelayDirective released when set (the member's destructor).
 // Retail: 0x06f06e00
 CNothingGuide::~CNothingGuide() = default;
@@ -829,17 +822,6 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
 CWanderGuide::CWanderGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
     , m_Zone(desc->WanderZone)
-{
-}
-
-// m_Directive copied and AddRef'ed when set (the holder's copy).
-CWanderGuide::CWanderGuide(CWanderGuide const& other)
-    : CTargetGuide(other)
-    , m_Directive(other.m_Directive)
-    , m_Zone(other.m_Zone)
-    , m_MinRange(other.m_MinRange)
-    , m_MaxRange(other.m_MaxRange)
-    , m_Height(other.m_Height)
 {
 }
 

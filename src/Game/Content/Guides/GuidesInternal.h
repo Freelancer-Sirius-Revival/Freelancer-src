@@ -85,7 +85,7 @@ public:
     // CreateGuide case 1.
     explicit CNothingGuide(CGuideDesc const* desc);
     // The copy that Clone makes.
-    CNothingGuide(CNothingGuide const& other);
+    CNothingGuide(CNothingGuide const& other) = default;
     // Releases the directive.
     ~CNothingGuide() override;
 
@@ -413,7 +413,7 @@ public:
     // CreateGuide case 4.
     explicit CWanderGuide(CGuideDesc const* desc);
     // The copy that Clone makes.
-    CWanderGuide(CWanderGuide const& other);
+    CWanderGuide(CWanderGuide const& other) = default;
     // Releases the directive.
     ~CWanderGuide() override;
 
@@ -473,7 +473,7 @@ class CGotoGuide : public CFLineGuide
 public:
     explicit CGotoGuide(CMbGotoGuide const* desc);
     // The copy that Clone makes.
-    CGotoGuide(CGotoGuide const& other);
+    CGotoGuide(CGotoGuide const& other) = default;
     ~CGotoGuide() override;
 
     CContentGuide* Clone() override;

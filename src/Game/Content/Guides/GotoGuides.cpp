@@ -138,31 +138,6 @@ CGotoGuide::CGotoGuide(CMbGotoGuide const* desc)
     RegisterGuidedShip(m_Ship);
 }
 
-// Member-wise, the directive AddRef'ed, the lists copied.
-CGotoGuide::CGotoGuide(CGotoGuide const& other)
-    : CFLineGuide(other)
-    , m_FirstPosition(other.m_FirstPosition)
-    , m_Destination(other.m_Destination)
-    , m_Range(other.m_Range)
-    , m_TargetName(other.m_TargetName)
-    , m_TargetID(other.m_TargetID)
-    , m_Cruise(other.m_Cruise)
-    , m_NoCruise(other.m_NoCruise)
-    , m_StartFollowing(other.m_StartFollowing)
-    , m_Directive(other.m_Directive)
-    , m_State(other.m_State)
-    , m_PrevState(other.m_PrevState)
-    , m_Priority(other.m_Priority)
-    , m_Path(other.m_Path)
-    , m_Waypoint(other.m_Waypoint)
-    , m_Timer(other.m_Timer)
-    , m_NagCount(other.m_NagCount)
-    , m_CombatIDs(other.m_CombatIDs)
-    , m_Restart(other.m_Restart)
-    , m_NodeEndSent(other.m_NodeEndSent)
-{
-}
-
 // LockManeuvers(m_TargetID, false), the ship leaves the guided ships (UnregisterGuidedShip);
 // then the members: m_CombatIDs, m_Path, m_Directive, the base.
 // Retail: 0x06f08390

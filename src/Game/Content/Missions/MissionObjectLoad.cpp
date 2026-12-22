@@ -483,24 +483,7 @@ CMissionShip::CMissionShip()
 }
 
 // Retail: 0x06ed2a60
-CMissionShip::CMissionShip(CMissionShip const& other)
-    : Nickname(other.Nickname)
-    , NpcID(other.NpcID)
-    , LabelIDs(other.LabelIDs)
-    , Jumper(other.Jumper)
-    , OriginalJumpFlag(other.OriginalJumpFlag)
-    , Priority(other.Priority)
-    , RandomName(other.RandomName)
-    , InitObjectives(other.InitObjectives)
-    , Directives(other.Directives)
-    , InitMetaBehavior(other.InitMetaBehavior)
-    , Guide(other.Guide)
-    , Cargo(other.Cargo)
-    , HitPoints(other.HitPoints)
-    , OriginalHitPoints(other.OriginalHitPoints)
-    , Radius(other.Radius)
-{
-}
+CMissionShip::CMissionShip(CMissionShip const& other) = default;
 
 // Release the previous guide before taking a reference to the source guide.
 // Retail: 0x06ed34e0

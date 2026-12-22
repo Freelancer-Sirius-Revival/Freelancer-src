@@ -60,18 +60,6 @@ CMissionObjective::CMissionObjective(CMissionObject* mission)
         PlayerState = Mission->PlayerState;
 }
 
-// Base part of the Clone copies.
-CMissionObjective::CMissionObjective(CMissionObjective const& other)
-    : Hidden(other.Hidden)
-    , Nickname(other.Nickname)
-    , IDs(other.IDs)
-    , Index(other.Index)
-    , Mission(other.Mission)
-    , PlayerState(other.PlayerState)
-    , Objective(other.Objective)
-{
-}
-
 // Retail: 0x06f1a5c0
 CMissionObjective::~CMissionObjective()
 {

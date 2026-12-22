@@ -47,7 +47,7 @@ public:
     // Type is 4; PlayerState = the mission's PlayerState when the mission is non-null.
     explicit CMissionObjective(CMissionObject* mission);
     // The base part of every Clone.
-    CMissionObjective(CMissionObjective const& other);
+    CMissionObjective(CMissionObjective const& other) = default;
     virtual ~CMissionObjective();
     // Read the rest of the "type" key (values 1..).
     virtual void Parse(INIReader* reader) = 0;
