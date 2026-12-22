@@ -1,6 +1,5 @@
-// The message classes of the connection: 0x1100 Connect, 0x1103 ConInfo, 0x1200 ConnectRes,
-// 0x1203 ConInfoRes and the events 0x1300 ConnectEv, 0x1301 DisconnectEv, 0x1302
-// ConnectFailedEv.
+// The messages of the connection: Connect, ConInfo, ConnectRes, ConInfoRes and the events
+// ConnectEv, DisconnectEv and ConnectFailedEv.
 //
 // Retail: gundll.dll, the connection's message classes.
 
@@ -15,13 +14,12 @@
 // Constants local to this file.
 namespace
 {
-    // Formats of the leaf serialisers.
+    // %hs is the name of an attribute.
     const wchar_t FORMAT_STR_EMPTY[] = L"%hs=\"%ls\" />";
     const wchar_t FORMAT_INT_OPEN[] = L"%hs=\"%d\" >";
     const wchar_t FORMAT_INT_STR_OPEN[] = L"%hs=\"%d\" %hs=\"%ls\" >";
     const wchar_t FORMAT_INT_EMPTY[] = L"%hs=\"%d\" />";
 
-    // Element names.
     const char ELEMENT_CONNECT[] = "Connect";
     const char ELEMENT_CONNECT_RES[] = "ConnectRes";
     const char ELEMENT_CON_INFO[] = "ConInfo";
@@ -31,7 +29,7 @@ namespace
     const char ELEMENT_CONNECT_FAILED_EV[] = "ConnectFailedEv";
 } // namespace
 
-// 0x1100 Connect
+// Connect
 
 // Retail: 0x1000cba0
 CGunConnectMsg::CGunConnectMsg()
@@ -70,7 +68,7 @@ HRESULT __stdcall CGunConnectMsg::Init(unsigned long cxIn, const wchar_t* protoV
     return S_OK;
 }
 
-// A missing ProtoVer leaves the version null. Otherwise the document owns the text.
+// Without ProtoVer the version is null. The text belongs to the document.
 // Retail: 0x1000cc70
 HRESULT __stdcall CGunConnectMsg::Parse()
 {
@@ -119,7 +117,7 @@ HRESULT __stdcall CGunConnectMsg::Serialize(wchar_t* buffer, int maxChars, int* 
     return result;
 }
 
-// 0x1103 ConInfo
+// ConInfo
 
 // Retail: 0x1000d110
 CGunConInfoMsg::CGunConInfoMsg()
@@ -191,7 +189,7 @@ Failed:
     return result;
 }
 
-// AppGUID points into the document. The blobs are copies the message owns.
+// AppGUID points into the document; the blobs belong to the message.
 // Retail: 0x1000d280
 HRESULT __stdcall CGunConInfoMsg::Parse()
 {
@@ -276,7 +274,7 @@ Done:
     return result;
 }
 
-// 0x1200 ConnectRes
+// ConnectRes
 
 // Retail: 0x1000ce10
 CGunConnectResMsg::CGunConnectResMsg()
@@ -351,8 +349,8 @@ Failed:
     return result;
 }
 
-// GunWriteBlob reports a text that does not fit as Length -1 with S_OK. Serialize goes on with
-// it (the buffer pointer then moves back one character).
+// A key that does not fit is reported by GunWriteBlob as length -1 with S_OK, and Serialize goes
+// on.
 // Retail: 0x1000d050
 HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
@@ -382,7 +380,7 @@ HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* buffer, int maxChars, in
     return result;
 }
 
-// 0x1203 ConInfoRes
+// ConInfoRes
 
 // Retail: 0x1000d5c0
 CGunConInfoResMsg::CGunConInfoResMsg()
@@ -417,7 +415,7 @@ HRESULT __stdcall CGunConInfoResMsg::Init(unsigned long cxIn, HRESULT hrIn, int 
     return result;
 }
 
-// A missing Time gives the connection event a time of zero.
+// Without Time the time is 0.
 // Retail: 0x1000d670
 HRESULT __stdcall CGunConInfoResMsg::Parse()
 {
@@ -454,7 +452,7 @@ HRESULT __stdcall CGunConInfoResMsg::Serialize(wchar_t* buffer, int maxChars, in
     return result;
 }
 
-// 0x1300 ConnectEv, 0x1301 DisconnectEv, 0x1302 ConnectFailedEv
+// ConnectEv, DisconnectEv and ConnectFailedEv
 
 // Retail: 0x1000d760
 CGunConnectEvMsg::CGunConnectEvMsg()

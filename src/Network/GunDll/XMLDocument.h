@@ -1,10 +1,8 @@
-// The document of the XML reader of gundll.dll: the element tree through which messages read
-// their fields.
+// The document of the XML reader: the tree of elements that the messages read.
 //
-// One received message is one element. Names are stored as ANSI text converted in place in the
-// received UTF-16 buffer, values and text decoded in place (&quot; &amp; &lt; &gt;); every string
-// of the tree points into that buffer, which the document owns. A document call takes a node,
-// or null for the root element.
+// A received message is one element. Names (converted to ANSI) and values (with their entities
+// replaced) stay in the received text, which the document owns; every text of the tree points
+// into it. The functions take a node or null for the root element.
 //
 // Retail: gundll.dll, the XML document.
 
@@ -12,22 +10,21 @@
 
 #include <windows.h>
 
-// An element. Name, Names and Values point into the document's text; the two arrays are
-// allocated, with a null entry at the end.
+// Name, Names and Values point into the text of the document. The two arrays end with a null
+// entry.
 struct FXMLNode
 {
-    // Every member zero, Magic 'TLMX', Parent set.
     explicit FXMLNode(FXMLNode* parentIn);
-    // Magic 'LMXD'; frees the two arrays.
+    // Frees the two arrays, not the node itself.
     void Free();
 
-    unsigned long Magic;        // GUN_XML_NODE_MAGIC while alive
+    unsigned long Magic;        // GUN_XML_NODE_MAGIC, GUN_XML_NODE_FREED after Free
     char* Name;
-    wchar_t* Text;              // the last text of the element; no message reads it
+    wchar_t* Text;              // the last text of the element
     unsigned long AttrCount;
-    char** Names;               // null when AttrCount is 0
-    wchar_t** Values;           // null when AttrCount is 0
-    FXMLNode* Next;             // next sibling
+    char** Names;               // null without attributes
+    wchar_t** Values;           // null without attributes
+    FXMLNode* Next;             // the next sibling
     FXMLNode* FirstChild;
     FXMLNode* Parent;
 };
@@ -35,71 +32,66 @@ struct FXMLNode
 constexpr unsigned long GUN_XML_NODE_MAGIC = 0x584d4c54;     // 'TLMX'
 constexpr unsigned long GUN_XML_NODE_FREED = 0x44584d4c;     // 'LMXD'
 
-// The document. Every accessor takes the node first (null = the root element).
 class CXmlDocument
 {
 public:
     CXmlDocument();
-    // Frees the text, the tree and the root; not virtual (GunXMLRelease calls it).
+    // Not virtual; use GunXMLRelease.
     ~CXmlDocument();
 
-    // The element's name.
     virtual HRESULT __stdcall GetName(FXMLNode* node, char** name);
     virtual HRESULT __stdcall GetAttrCount(FXMLNode* node, unsigned long* count);
-    // GUN_E_XML_BADINDEX when index is not below the count.
+    // GUN_E_XML_BADINDEX when index is too large.
     virtual HRESULT __stdcall GetAttrAt(FXMLNode* node, unsigned long index, char** name, wchar_t** value);
     // The same as GetAttr.
     virtual HRESULT __stdcall GetAttrStr(FXMLNode* node, const char* name, wchar_t** value);
-    // The first attribute whose name matches case-insensitively; GUN_E_ATTRIBUTENOTFOUND when
-    // there is none. value points into the document.
+    // Compares without regard to case. GUN_E_ATTRIBUTENOTFOUND without the attribute.
     virtual HRESULT __stdcall GetAttr(FXMLNode* node, const char* name, wchar_t** value);
-    // GetAttr, then the decimal number (GunParseDecimalW).
+    // Reads a decimal number.
     virtual HRESULT __stdcall GetAttrInt(FXMLNode* node, const char* name, int* value);
-    // GetAttr, then CLSIDFromString into a local GUID; the result is not written to guid.
+    // Only tests the text; guid is not written.
     virtual HRESULT __stdcall GetAttrGUID(FXMLNode* node, const char* name, GUID* guid);
-    // GetAttrStr, then the hexadecimal number (GunParseHexW).
+    // Reads a hexadecimal number.
     virtual HRESULT __stdcall GetAttrHex(FXMLNode* node, const char* name, unsigned long* value);
-    // Read the hexadecimal HR field as an HRESULT.
+    // Reads a hexadecimal number.
     virtual HRESULT __stdcall GetAttrHex2(FXMLNode* node, const char* name, HRESULT* value);
     virtual HRESULT __stdcall GetText(FXMLNode* node, wchar_t** text);
     virtual HRESULT __stdcall GetChildCount(FXMLNode* node, unsigned long* count);
-    // GUN_E_XML_BADINDEX when there is no child index. With no child at all and index above 0
-    // it reads through a null pointer, so index must be below GetChildCount.
+    // index must be below GetChildCount. GUN_E_XML_BADINDEX when it is not, but a node without
+    // children is then read through a null pointer.
     virtual HRESULT __stdcall GetChild(FXMLNode* node, unsigned long index, FXMLNode** child);
-    // The first child whose name matches case-insensitively; GUN_E_XML_NOTFOUND when there is
-    // none.
+    // The first child with this name, without regard to case. GUN_E_XML_NOTFOUND without one.
     virtual HRESULT __stdcall GetChildByName(FXMLNode* node, const char* name, FXMLNode** child);
-    // Writes the tree as text (buffer null: length receives the size needed).
+    // With a null buffer only *length is computed.
     virtual HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length);
 
-    // The document takes the text buffer.
+    // The document owns text from now on.
     static HRESULT __stdcall SetText(CXmlDocument* document, wchar_t* text);
-    // Adds an element under the current one and makes it current.
+    // Adds an element below the current one and makes it the current one.
     static HRESULT __stdcall OpenElement(CXmlDocument* document, char* name, unsigned long attrCount,
                                          char** names, wchar_t** values);
-    // The parent of the current element becomes current.
+    // Makes the parent the current element.
     static HRESULT __stdcall CloseElement(CXmlDocument* document);
-    // text becomes the current element's text.
+    // Sets the text of the current element.
     static HRESULT __stdcall SetNodeText(CXmlDocument* document, wchar_t* text);
 
 private:
     FXMLNode* m_Root;
     FXMLNode* m_Current;   // the open element while parsing
-    wchar_t* m_TextBuffer; // the received text, owned
+    wchar_t* m_TextBuffer; // the received text; owned
 
-    // Frees node, its siblings and their subtrees.
+    // Frees node, its siblings and everything below them.
     static void __stdcall FreeTree(CXmlDocument* document, FXMLNode* node);
-    // A new node with parent; it becomes the root when there is none (parent must be
-    // null then), else the last child of parent (parent must not be null). E_INVALIDARG frees
-    // the node and its two arrays.
+    // Adds a node as the root (parent null) or as the last child of parent. On E_INVALIDARG the
+    // two arrays are freed.
     static HRESULT __stdcall AddNode(CXmlDocument* document, FXMLNode** node, FXMLNode* parent, char* name,
                                      unsigned long attrCount, char** names, wchar_t** values);
-    // The characters WriteNode writes for node and its following siblings.
+    // In characters, for node and its following siblings.
     static int __stdcall MeasureNode(CXmlDocument* document, FXMLNode* node);
     // Writes node and its following siblings.
     static HRESULT __stdcall WriteNode(CXmlDocument* document, FXMLNode* node, wchar_t* buffer, int maxChars,
                                        int* length);
 };
 
-// Destroys and frees the document; null is allowed. Always S_OK.
+// document can be null. Always S_OK.
 HRESULT __stdcall GunXMLRelease(CXmlDocument* document);

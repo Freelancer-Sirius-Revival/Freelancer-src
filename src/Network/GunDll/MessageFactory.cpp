@@ -1,11 +1,6 @@
-// Received text to message objects, message objects to text.
-//
-// The eight rebuilt classes are allocated and constructed with the document. Every other of the
-// 174 type codes of GUN_MESSAGE_CLASSES becomes a generic message, so the reader receives an
-// object of the right type code for every element of the table.
+// Turns received text into message objects and message objects into text.
 //
 // Retail: gundll.dll, the message factory, its name lookup, the parse and the serialisation of a
-// message.
 
 #include "MessageFactory.h"
 
@@ -22,7 +17,7 @@
 // Constants local to this file.
 namespace
 {
-    // The first size of the block GunSerializeMessage copies the text into.
+    // In bytes.
     constexpr unsigned long SERIALIZE_FIRST_SIZE = 500;
 } // namespace
 
@@ -37,7 +32,7 @@ unsigned long __stdcall GunMessageCodeFromName(const char* name)
     return 0;
 }
 
-// The new message takes ownership of the document. On failure it stays with the caller.
+// The message owns the document. On a failure it stays with the caller.
 // Retail: 0x10008f80
 CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* document)
 {
@@ -62,7 +57,7 @@ CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* docume
     default:
         break;
     }
-    // The other 166 type codes: classes not rebuilt (GunMessages.h).
+    // A type that Freelancer does not use.
     const GunMessageClass* const gunMessageClass = GunFindMessageClass(type);
     if (gunMessageClass == nullptr || gunMessageClass->Size == 0)
         return nullptr;
@@ -77,10 +72,8 @@ CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* docume
     }
 }
 
-// The text is converted into size characters and parsed as size characters long. When the
-// converted text is shorter - a NUL byte inside the data, or characters of several bytes - a
-// value or text running to its end would make the lexer read the uninitialised rest of that
-// block, so the rest is cleared first.
+// data can be shorter than size characters after the conversion, so the rest of the block is
+// cleared before it is parsed.
 // Retail: 0x10008e60
 HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMessage** message)
 {
@@ -137,7 +130,7 @@ HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMess
     return result;
 }
 
-// Returns a GunAlloc copy of the cached UTF-8 text. The byte count includes the NUL.
+// Doubles the block until the text fits.
 // Retail: 0x10008de0
 HRESULT __stdcall GunSerializeMessage(CGunMessage* message, char** bytes, unsigned long* length)
 {

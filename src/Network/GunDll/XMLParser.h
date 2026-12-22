@@ -1,6 +1,4 @@
-// The XML reader of gundll.dll: GunXMLParse, which builds a document (XMLDocument.h) from
-// received text, and the entity decoding. The lexer and the handler are internal to the
-// parser source.
+// The XML reader of gundll.dll. It builds a document (XMLDocument.h) from received text.
 //
 // Retail: gundll.dll, the XML reader: driver, handler and lexer.
 
@@ -10,13 +8,11 @@
 
 class CXmlDocument;
 
-// Replaces the four entities in text (length characters) in place and writes the NUL;
-// GUN_E_XML_AMPERSAND for any other '&'. A length of 0 and a text without '&' are left alone
-// (outLength is then not written).
+// Replaces the four entities in place and writes the terminator. GUN_E_XML_AMPERSAND for any
+// other '&'. For a text without '&' or of length 0 nothing is written, not even *outLength.
 HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsigned long* outLength);
 
-// Parses length characters of text into a new document. With takeText the document takes text
-// on success (the caller keeps it on failure); without it text is copied first.
-// errorLine / errorColumn receive the position of a syntax error when not null.
+// length is in characters. With takeText the document owns text after a success; without it text
+// is copied. errorLine and errorColumn get the position of a syntax error and can be null.
 HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, CXmlDocument** document,
                               int* errorLine, int* errorColumn);

@@ -1,15 +1,9 @@
-// The event queue of gundll.dll: a COM-style object that takes items from any thread and hands
-// them, one at a time, to a handler on the thread that pops them. The connection keeps one for
-// the events of its reader; the DirectPlay transport keeps one between DirectPlay's threads and
-// the dispatching thread.
+// The event queue of gundll.dll: takes items from any thread and hands them one at a time to a
+// handler on the thread that calls Pop. The connection has one for the events of its reader, the
+// transport one for DirectPlay's messages. A spin lock protects the list.
 //
-// Items are Gun2::GUNQueueMessage (GunDll.h): {flags, kind, word, size, body}. Post copies the
-// item (CopyItem), so it may live on the caller's stack: with GUN_QUEUE_FLAG_KEEP_BODY the body
-// pointer is passed to the handler for disposal. With flags 0 the Size
-// bytes at Body are copied (a transport event) or, for Size 0, there is no body (the HostData
-// flush). GUN_QUEUE_FLAG_COM_BODY makes the body a COM object the queue AddRefs and Releases;
-// GUN_QUEUE_FLAG_FRONT puts the item at the front. A spin lock (InterlockedExchange, 50 spins,
-// then Sleep(0)) guards the list; the item and byte counts are interlocked.
+// Post copies the item (Gun2::GUNQueueMessage, GunDll.h), so it can be on the caller's stack. The
+// flags say what happens to the body; without a flag its Size bytes are copied.
 //
 // Retail: gundll.dll, class CEventQueue.
 
@@ -23,21 +17,19 @@
 
 class CGunAllocator;
 
-// Flags of a queue item, tested by Post, CopyItem and FreeItem.
-constexpr unsigned long GUN_QUEUE_FLAG_FRONT = 1;     // queued at the front
-constexpr unsigned long GUN_QUEUE_FLAG_COM_BODY = 2;   // the body is AddRef'ed, then Released
-constexpr unsigned long GUN_QUEUE_FLAG_KEEP_BODY = 4;  // the body pointer is kept, never freed
+constexpr unsigned long GUN_QUEUE_FLAG_FRONT = 1;     // put in front of the other items
+constexpr unsigned long GUN_QUEUE_FLAG_COM_BODY = 2;   // a COM object; the queue holds a reference
+constexpr unsigned long GUN_QUEUE_FLAG_KEEP_BODY = 4;  // only the pointer is kept; the handler frees the
+                                                       // body
 
-// Kinds of the items of a connection's event queue (Gun2::GUNQueueMessage::Kind). The items of the
-// transport queue have the kinds GUN_TRANSPORT_RECEIVE and GUN_TRANSPORT_MESSAGE (GunDP8Client.h).
+// The kinds in the connection's event queue. For the transport queue see GunDP8Client.h.
 enum GunQueueItemKind : unsigned long
 {
-    GUN_QUEUE_ITEM_TRANSPORT_EVENT = 0, // a GunTransportEvent, copied by the queue
-    GUN_QUEUE_ITEM_MESSAGE = 1,         // a message deleted by OnMessage
+    GUN_QUEUE_ITEM_TRANSPORT_EVENT = 0, // a GunTransportEvent
+    GUN_QUEUE_ITEM_MESSAGE = 1,         // a message, deleted by OnMessage
     GUN_QUEUE_ITEM_HOST_DATA_FLUSH = 2, // no body
 };
 
-// The queue item {Flags, Kind, MessageID, Size, Body}.
 inline Gun2::GUNQueueMessage GunQueueItem(unsigned long flags, unsigned long kind, unsigned long messageID,
                                           unsigned long size, void* body)
 {
@@ -50,39 +42,35 @@ inline Gun2::GUNQueueMessage GunQueueItem(unsigned long flags, unsigned long kin
     return item;
 }
 
-// The handler a queue's Pop calls with each item. The connection's internal sink and the
-// transport glue implement it.
 class CGunQueueHandler
 {
 public:
     virtual HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) = 0;
 };
 
-// The queue's interface.
 class CGunEventQueue
 {
 public:
     virtual HRESULT __stdcall QueryInterface(REFIID iid, void** object) = 0;
     virtual ULONG __stdcall AddRef() = 0;
     virtual ULONG __stdcall Release() = 0;
-    // Queues a copy of item. E_OUTOFMEMORY when no link can be taken.
+    // E_OUTOFMEMORY without memory; a body with GUN_QUEUE_FLAG_KEEP_BODY then stays with the
+    // caller.
     virtual HRESULT __stdcall Post(const Gun2::GUNQueueMessage* item) = 0;
-    // Takes the first item and calls handler with it. E_PENDING when the queue is empty, else
-    // S_FALSE when the handler failed and S_OK when it did not.
+    // E_PENDING for an empty queue, S_FALSE when the handler failed.
     virtual HRESULT __stdcall Pop(CGunQueueHandler* handler) = 0;
     // Whether the event is set while items wait.
     virtual HRESULT __stdcall SetSignalMode(bool signal) = 0;
-    // The manual-reset event.
+    // A manual-reset event.
     virtual HANDLE __stdcall GetEvent() = 0;
-    // Item and byte counts, including items still being handled.
+    // stats[0] is the number of items, stats[1] the sum of their sizes.
     virtual HRESULT __stdcall GetStats(unsigned long* stats) = 0;
 };
 
-// The queue.
 class CGunQueue : public CGunEventQueue
 {
 public:
-    // A link of the list: {next, prev, item}, from the shared pool GunQueueLinkPool.
+    // From the shared pool GunQueueLinkPool.
     struct FLink
     {
         FLink* Next;
@@ -90,15 +78,11 @@ public:
         Gun2::GUNQueueMessage* Item;
     };
 
-    // A new queue that allocates its item copies with allocator. E_OUTOFMEMORY, or the
-    // result of Init (the queue is released then).
     static HRESULT __stdcall Create(CGunQueue** queue, CGunAllocator* allocator);
 
-    // Takes the link pool (GunQueueLinkPool::Acquire); reference count 1.
     CGunQueue();
-    // Closes the event and frees every item still queued.
     ~CGunQueue();
-    // The event (manual reset, not signalled) and a reference to allocator.
+    // Creates the event and takes a reference to allocator.
     HRESULT Init(CGunAllocator* allocator);
 
     HRESULT __stdcall QueryInterface(REFIID iid, void** object) override;
@@ -110,20 +94,19 @@ public:
     HANDLE __stdcall GetEvent() override;
     HRESULT __stdcall GetStats(unsigned long* stats) override;
 
-    // A copy of item from the allocator; null when memory runs out.
+    // null without memory.
     Gun2::GUNQueueMessage* CopyItem(const Gun2::GUNQueueMessage* item);
-    // Frees a copy and, by its flags, its body.
+    // Frees the copy and, depending on its flags, the body.
     void FreeItem(Gun2::GUNQueueMessage* item);
 
 private:
-    volatile long m_SpinLock;            // 1 while a thread holds the list
+    volatile long m_SpinLock;            // 1 while a thread uses the list
     CGunAllocator* m_Allocator;
     volatile long m_RefCount;
-    bool m_Signal;                      // set the event while items wait (0 from the ctor)
+    bool m_Signal;                      // the event is set while items wait
     HANDLE m_Event;                      // manual reset
-    FLink m_Head;                        // the list's sentinel; m_Head.Item is unused
-    // The original's two pointers at m_Head and a word cleared to 0 are removed: only written.
-    unsigned long m_Count;               // items in the list (under the lock)
-    volatile long m_Bytes;               // sum of the items' Size (interlocked)
-    volatile long m_Items;               // items posted and not yet handled (interlocked)
+    FLink m_Head;                        // its Item is not used
+    unsigned long m_Count;               // items in the list
+    volatile long m_Bytes;               // the sum of the sizes of the items
+    volatile long m_Items;               // items that are not handled yet
 };

@@ -1,11 +1,8 @@
-// The CryptoAPI wrappers of gundll.dll: a key container context (provider handle and one key
-// exchange key) and a symmetric key derived in that context.
+// The CryptoAPI wrappers of the handshake with the list server: import its RSA public key, derive
+// the RC4 session key from two random values and wrap it with the server's key.
 //
-// The connection handshake uses them to import the list server's RSA public key, derive the RC4
-// session key from two random values and wrap it under the server's key. Results are the
-// library's codes or HRESULT_FROM_WIN32(GetLastError()) of the failing call, which is 0 - a
-// success - when the last error is 0; the first CryptAcquireContextA failure of Acquire is
-// returned as the raw last error.
+// The functions return a GUN_E_* code or HRESULT_FROM_WIN32(GetLastError()). The latter is a
+// success when the last error is 0.
 //
 // Retail: gundll.dll, CryptContext and CryptKey.
 
@@ -17,76 +14,61 @@
 struct GunBlob;
 class CryptKey;
 
-// Provider names and the handshake's container ("Gun2Key").
-extern const char GUN_CRYPT_PROVIDER_BASE[];    // "Microsoft Base Cryptographic Provider v1.0"
-extern const char GUN_CRYPT_PROVIDER_STRONG[];  // "Microsoft Strong Cryptographic Provider"
+extern const char GUN_CRYPT_PROVIDER_BASE[];
+extern const char GUN_CRYPT_PROVIDER_STRONG[];
 extern const char* const GUN_CRYPT_CONTAINER_NAME;
 
-// The bits of the session key.
 constexpr DWORD GUN_SESSION_KEY_BITS = 40;
-// Flags of the session key: its length in the upper word, exportable.
+// The length is in the upper word.
 constexpr DWORD GUN_SESSION_KEY_FLAGS = (GUN_SESSION_KEY_BITS << 16) | CRYPT_EXPORTABLE;
 
-// A key container context. The provider is acquired on first use, of type PROV_RSA_FULL; the
-// Base provider when m_BaseProvider is set (the only case in the library), else the Strong
-// provider.
+// A key container. The provider (PROV_RSA_FULL) is opened on first use: the Base provider with
+// m_BaseProvider, which the library always uses, otherwise the Strong provider.
 class CryptContext
 {
 public:
-    // No container, the Base provider chosen.
     CryptContext();
-    // Destroys the exchange key, releases the provider, frees the name.
     ~CryptContext();
 
-    // Names the container (a copy) and chooses the provider. GUN_E_ALREADYINITIALIZED when a
-    // name is already set; E_OUTOFMEMORY when the copy fails (m_BaseProvider is set all the same).
+    // name is copied. GUN_E_ALREADYINITIALIZED when there is a name already.
     HRESULT __stdcall SetContainer(const char* name, bool base);
-    // Acquires the provider for the container unless already done. GUN_E_NOTINITIALIZED without
-    // a container. With create, NTE_BAD_KEYSET is answered by a second call with
-    // CRYPT_NEWKEYSET; every other first failure is returned as the raw last error (a positive
-    // Win32 code then passes as success with no provider).
+    // Opens the provider if that has not happened. GUN_E_NOTINITIALIZED without a container name.
+    // With create a missing container is created. Any other error of the first try is returned as
+    // the raw Win32 code, which counts as a success.
     HRESULT __stdcall Acquire(bool create);
-    // When no exchange key is held, the container's own key exchange key
-    // (CryptGetUserKey AT_KEYEXCHANGE).
+    // Fetches the container's own exchange key if there is none yet.
     HRESULT __stdcall GetExchangeKey();
-    // Imports blob (any CryptoAPI key blob, no import key, no flags) as the exchange
-    // key, destroying the previous one.
+    // Imports a CryptoAPI key blob as the exchange key and destroys the old one.
     HRESULT __stdcall ImportPublicKey(const GunBlob* blob);
-    // length random bytes from the provider.
     HRESULT __stdcall GenRandom(DWORD length, BYTE* buffer);
-    // DeriveKeyFromData of the eight bytes clientRandom, serverRandom (each as it
-    // lies in memory, little-endian).
+    // Derives the key from the four bytes of clientRandom and the four of serverRandom, both
+    // little-endian. The caller deletes *key.
     HRESULT __stdcall DeriveSessionKey(CryptKey** key, DWORD clientRandom, DWORD serverRandom);
-    // A new key of this context derived from data; *key is written on success only.
+    // *key is set only on success. The caller deletes it.
     HRESULT __stdcall DeriveKeyFromData(CryptKey** key, DWORD length, const BYTE* data);
 
     HCRYPTPROV GetProvider() const { return m_Provider; }
-    // GetExchangeKey is the operation that fetches the container's key.
     HCRYPTKEY GetExchangeKeyHandle() const { return m_ExchangeKey; }
 
 private:
-    // The original's flag of a named container is removed: it equalled m_ContainerName != null.
-    unsigned char m_BaseProvider;   // 1 from the constructor
-    char* m_ContainerName;           // GunAlloc copy
+    unsigned char m_BaseProvider;
+    char* m_ContainerName;           // made with GunAlloc
     HCRYPTPROV m_Provider;
-    HCRYPTKEY m_ExchangeKey;         // the imported key, or the container's own
+    HCRYPTKEY m_ExchangeKey;         // the imported key or the container's own
 };
 
-// A symmetric key of a context.
+// A symmetric key. It must not outlive its context.
 class CryptKey
 {
 public:
     explicit CryptKey(CryptContext* contextIn);
-    // Destroys the key.
     ~CryptKey();
 
-    // MD5 of data (CALG_MD5), then CryptDeriveKey(CALG_RC4, GUN_SESSION_KEY_FLAGS).
+    // The RC4 key of the MD5 hash of data.
     HRESULT __stdcall DeriveFromData(const BYTE* data, DWORD length);
-    // The key as a SIMPLEBLOB under the context's exchange key, at most 0x400 bytes, in a new
-    // blob.
+    // The key as a SIMPLEBLOB, encrypted with the exchange key of the context, in a new blob.
     HRESULT __stdcall ExportSimpleBlob(GunBlob** blob);
-    // Encrypts length bytes of data in place as the final block (no hash); written
-    // receives the length. bufferSize is the size of data's buffer.
+    // Encrypts data in place. bufferSize is the size of its buffer.
     HRESULT __stdcall Encrypt(BYTE* data, DWORD length, DWORD bufferSize, DWORD* written);
 
 private:

@@ -1,10 +1,7 @@
-// The transport's allocator: a small COM-style object over the process heap that the event
-// queues, the DirectPlay client and the send buffers allocate from. One instance serves the whole
-// library, created by the first Initialize of a connection.
+// The allocator of the event queues, the DirectPlay client and the send buffers, on the process
+// heap. The whole library uses one object.
 //
-// The methods have the shape of IMalloc's first ones (Alloc, Realloc, Free, GetSize), but
-// QueryInterface answers only IUnknown and the library's own interface id
-// {AD27F0E2-CCB6-4A1D-B0C3-879DF73F8C0F}, never IID_IMalloc.
+// The methods are the first ones of IMalloc, but QueryInterface does not answer IID_IMalloc.
 //
 // Retail: gundll.dll, class CAllocator.
 
@@ -17,32 +14,26 @@
 class CGunAllocator
 {
 public:
-    // A new allocator over GetProcessHeap(), reference count 1. E_INVALIDARG for a
-    // null allocator, E_OUTOFMEMORY (and *allocator = null) when the object cannot be allocated.
+    // E_INVALIDARG for a null allocator, E_OUTOFMEMORY without memory.
     static HRESULT __stdcall Create(CGunAllocator** allocator);
 
-    // IUnknown and {AD27F0E2-...}.
     virtual HRESULT __stdcall QueryInterface(REFIID iid, void** object);
     virtual ULONG __stdcall AddRef();
-    // Deletes the object (no destructor) at zero.
     virtual ULONG __stdcall Release();
-    // HeapAlloc(heap, 0, size).
     virtual void* __stdcall Alloc(SIZE_T size);
-    // A new block of size, the old block's HeapSize bytes copied into it, the old block freed;
-    // null (old block kept) when the new one cannot be allocated.
+    // Moves the block to a new one, which must not be smaller. null, with the old block kept,
+    // without memory.
     virtual void* __stdcall Realloc(void* block, SIZE_T size);
-    // HeapFree(heap, 0, block).
     virtual void __stdcall Free(void* block);
-    // HeapSize(heap, 0, block).
     virtual SIZE_T __stdcall GetSize(void* block);
 
 private:
-    HANDLE m_Heap;               // GetProcessHeap()
+    HANDLE m_Heap;               // the process heap
     volatile long m_RefCount;
 };
 
-// The library's allocator, created once and never released.
+// Created once and never released.
 extern CGunAllocator* g_GunAllocator;
 
-// g_GunAllocator, created on the first call (the creation's result is not checked).
+// Creates g_GunAllocator on the first call. null without memory.
 CGunAllocator* GunCreateGlobalAllocator();

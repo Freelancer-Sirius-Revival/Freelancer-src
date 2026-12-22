@@ -1,9 +1,7 @@
-// Entry point and exported functions of gundll.dll, the list-server client library.
+// The entry point and the exports of gundll.dll, the client library of the list server.
 //
-// DllMain keeps the module handle. DllRegisterServer registers nothing (E_FAIL);
-// DllUnregisterServer deletes HKCR\CLSID\{class id}\InprocServer32 and HKCR\CLSID\{class id} of
-// every class of the table; DllCanUnloadNow always answers S_FALSE; DllGetClassObject hands out
-// the class factory.
+// The decomp does not register the class: DllRegisterServer fails, DllUnregisterServer removes an
+// existing registration. DllCanUnloadNow always answers S_FALSE.
 //
 // Retail: gundll.dll, DllMain, the exports and the registry removal.
 
@@ -16,7 +14,6 @@
 #include <new>
 #include <string.h>
 
-// The module handle, written on DLL_PROCESS_ATTACH.
 HINSTANCE g_GunModule = nullptr;
 
 // Retail: 0x10001000
@@ -37,9 +34,7 @@ STDAPI DllRegisterServer()
 // Helpers local to this file.
 namespace
 {
-    // Under HKEY_CLASSES_ROOT\CLSID (opened with RegCreateKeyExA, KEY_WRITE), deletes
-    // classText\InprocServer32 (its result is not tested) and then classText. S_OK when the second
-    // deletion succeeds, otherwise E_FAIL.
+    // Deletes the registry key of the class.
     // Retail: 0x10001450
     HRESULT __stdcall GunUnregisterInprocServer(const char* classText)
     {
@@ -64,8 +59,6 @@ namespace
     }
 } // namespace
 
-// Every class of the table in turn; E_OUTOFMEMORY when the class id's text cannot be made
-// (whatever the reason), the first failure of the removal otherwise.
 // Retail: 0x10001030
 STDAPI DllUnregisterServer()
 {
@@ -89,9 +82,7 @@ STDAPI DllCanUnloadNow()
     return S_FALSE;
 }
 
-// A new class factory for a class of the table, asked for interfaceID
-// (IClassFactory or IUnknown), then its creation reference released. object is not written on a
-// failure.
+// object is not written on a failure.
 // Retail: 0x100010b0
 STDAPI DllGetClassObject(REFCLSID classID, REFIID interfaceID, LPVOID* object)
 {

@@ -1,7 +1,5 @@
-// The connection object: creation, lifetime and QueryInterface, the IGunConnection methods
-// (Initialize, Connect, Disconnect, status, DispatchQueue), the internal sink that handles the
-// items of the event queue, sending a message, the field encryption and the handshake with the
-// list server (transport events, ConnectRes, ConInfoRes).
+// The connection object: its lifetime, the methods of IGunConnection, the handling of the event
+// queue and the handshake with the list server.
 //
 // Retail: gundll.dll, CGunConnection and the COM init object.
 
@@ -39,8 +37,8 @@ GunComInit::~GunComInit()
         CoUninitialize();
 }
 
-// A failing CoInitializeEx (e.g. the thread is in a single-threaded apartment) is
-// not an error; the flag stays clear and the destructor does not uninitialise.
+// A failed CoInitializeEx, for example in a single-threaded apartment, is not an error; COM is
+// then not uninitialised either.
 // Retail: 0x10008090
 HRESULT GunComInit::Start()
 {
@@ -55,12 +53,10 @@ HRESULT GunComInit::Start()
 // Types, constants and helpers local to this file.
 namespace
 {
-    // The UTF-8 bytes EncryptString reserves per character, and the bytes it adds to them.
     constexpr int ENCRYPT_BYTES_PER_CHARACTER = 4;
     constexpr int ENCRYPT_BUFFER_SLACK = 0xc;
 
-    // Empties the event queue in the destructor. The sink of each release event is deleted;
-    // every other item is only freed by the queue, as its destructor would free it.
+    // Deletes the sinks of the release events that are still in the queue.
     class CSinkReleaseDrain : public CGunQueueHandler
     {
     public:
@@ -89,7 +85,7 @@ HRESULT __stdcall CGunConnection::CreateInstance(IUnknown** object)
     return S_OK;
 }
 
-// m_AppGUID is not initialised.
+// m_AppGUID stays uninitialised.
 // Retail: 0x100015c0
 CGunConnection::CGunConnection()
 {
@@ -116,16 +112,14 @@ CGunConnection::CGunConnection()
     m_LastSentItems = nullptr;
 }
 
-// Disconnect is called directly. The context is released before the session key is destroyed:
-// that last CryptDestroyKey then fails without harm.
+// Destroying the session key after its context fails without harm.
 // Retail: 0x100016c0
 CGunConnection::~CGunConnection()
 {
     Disconnect();
     if (m_EventQueue != nullptr)
     {
-        // The queue is released without dispatching; the sinks of its release events are deleted
-        // first.
+        // The queue is freed without handling its items, so their sinks are deleted first.
         CSinkReleaseDrain drain;
         while (m_EventQueue->Pop(&drain) != E_PENDING)
         {
@@ -141,14 +135,11 @@ CGunConnection::~CGunConnection()
     GunFree(m_KeyName);
     delete m_CryptContext;
     delete m_SessionKey;
-    // The host tables.
     delete m_SessionItems;
     delete m_ConnectionAttributes;
     DeleteCriticalSection(&m_Lock);
 }
 
-// The ids are compared in this order; the secondary interfaces are the object's
-// base subobjects.
 // Retail: 0x10001810
 HRESULT __stdcall CGunConnection::QueryInterface(REFIID iid, void** object)
 {
@@ -186,7 +177,6 @@ ULONG __stdcall CGunConnection::Release()
     return count;
 }
 
-// The event queue gets its own allocator, separate from the transport allocator.
 // Retail: 0x100019e0
 HRESULT __stdcall CGunConnection::CreateQueue()
 {
@@ -224,8 +214,7 @@ HRESULT __stdcall CGunConnection::InitCom()
     return result;
 }
 
-// appGUIDIn is not checked. A failure after the queue or the COM init object was
-// made leaves them in place (a further call makes new ones).
+// appGUIDIn must not be null. After a failure the queue and the COM object stay.
 // Retail: 0x10002880
 long __stdcall CGunConnection::Initialize(GUID* appGUIDIn, const wchar_t* gameVersionIn, unsigned long localeIn,
                                           const wchar_t* keyNameIn)
@@ -261,11 +250,10 @@ long __stdcall CGunConnection::Initialize(GUID* appGUIDIn, const wchar_t* gameVe
     return result;
 }
 
-// A live sink is disconnected first, before host is checked; the end of that old connection is
-// handled by the next DispatchQueue and sets STATUS_DISCONNECTED with a DisconnectEv while the
-// new connection is under way (OnTransportEvent uses the sink only to decide whether to delete
-// it). The new sink is kept in m_Sink also when the transport could not be created; a connect
-// that fails later is reported by the transport as an event.
+// A running connection is closed first, even when host is null. Its end arrives with the next
+// DispatchQueue and then sets STATUS_DISCONNECTED while the new connection is already under way.
+// The new sink is kept even when its transport cannot be created. A connect that fails later is
+// reported as an event.
 // Retail: 0x10002980
 long __stdcall CGunConnection::Connect(const char* host, unsigned short port)
 {
@@ -301,13 +289,10 @@ long __stdcall CGunConnection::Connect(const char* host, unsigned short port)
     return result;
 }
 
-// The transport is closed at once (DirectPlay's Close, then the drain): every message still
-// kept and then its end ({GUN_TRANSPORT_DISCONNECTED, sink, GUN_E_DROPPED_0D}) are posted to the
-// event queue and reach the next DispatchQueue, where the end sets STATUS_DISCONNECTED again and
-// posts a DisconnectEv. Those items carry the sink's address, and the transport events are
-// matched to the current sink by address, so the sink is not deleted here.
-// The host session (m_SessionItems) stays; the copy last sent (m_LastSentItems) is freed, so the
-// next HostData reports every item as new. The crypto context and the session key stay.
+// Closes the connection at once. Its last messages and its end are still in the event queue and
+// refer to the sink by its address, so the sink is deleted later, by the release event posted
+// here. Handling the end sets STATUS_DISCONNECTED again and posts a DisconnectEv.
+// The host session stays. The next HostData reports every item as new.
 // Retail: 0x10002aa0
 long __stdcall CGunConnection::Disconnect()
 {
@@ -316,11 +301,8 @@ long __stdcall CGunConnection::Disconnect()
     if (m_Sink == nullptr)
         return GUN_E_CLOSED;
     m_Sink->Close();
-    // Close has freed the glue and the client. Their end event normally clears these pointers;
-    // when it could not be queued the sink would keep them, and its destructor frees m_Glue.
+    // Usually cleared by the end event, which can be missing without memory.
     m_Sink->ClearTransport();
-    // The closed sink gets a release event behind its last event; OnTransportEvent deletes it
-    // there.
     GunPostTransportEvent(m_EventQueue, GUN_TRANSPORT_SINK_RELEASED, m_Sink, S_OK);
     m_Sink = nullptr;
     FreeLastSentHostData();
@@ -347,9 +329,7 @@ long __stdcall CGunConnection::GetLastError()
     return m_Status == IGunConnection::STATUS_FAILED ? m_LastError : S_OK;
 }
 
-// The sink's Pump result is not used. Pop returns S_OK after each item handled,
-// S_FALSE when the handler failed and E_PENDING when the queue is empty; the loop stops at the
-// first result other than S_OK.
+// Stops at the first item that fails or when the queue is empty.
 // Retail: 0x10002b50
 long __stdcall CGunConnection::DispatchQueue(Gun2::IGUNQueueRead* readerIn)
 {
@@ -388,9 +368,8 @@ HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage* item)
     }
 }
 
-// ConnectRes and ConInfoRes are acted on in any status, also when no handshake runs
-// (a repeated ConnectRes repeats the key exchange and sends ConInfo again; a ConInfoRes without
-// a ConnectRes gives STATUS_CONNECTED). HostDataRes is dropped whatever its HR.
+// ConnectRes and ConInfoRes are handled in any status: a repeated ConnectRes exchanges the keys
+// again, and a ConInfoRes alone gives STATUS_CONNECTED.
 // Retail: 0x100073d0
 HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage* item)
 {
@@ -415,7 +394,6 @@ HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage* item)
     return result;
 }
 
-// Clears the pending flag before sending. A send failure does not stop dispatch.
 // Retail: 0x10007450
 HRESULT __stdcall CGunConnection::OnHostDataFlush()
 {
@@ -438,9 +416,8 @@ HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* message)
     return result;
 }
 
-// The buffer is on the stack, 4 bytes per character and 12 more (_alloca):
-// always enough for the UTF-8 text, which RC4 does not lengthen. An encryption that fails with
-// last error 0 counts as a success and sends the plain text.
+// The buffer is on the stack; four bytes per character are always enough for UTF-8. If the
+// encryption fails with the last error 0, the plain text is sent.
 // Retail: 0x10001b10
 HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* text)
 {
@@ -482,7 +459,7 @@ HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* t
     return result;
 }
 
-// The Cx of Connect is the object's own address. The result of the event's Init is not used.
+// The Cx of Connect is the address of this object.
 // Retail: 0x10006ee0
 HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* event)
 {
@@ -502,8 +479,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
     }
     case GUN_TRANSPORT_CONNECT_FAILED:
     {
-        // The event message is null when memory is exhausted; the status alone then records the
-        // failure. A message the queue cannot take is freed.
+        // Without memory only the status records the failure.
         CGunConnectFailedEvMsg* const failed = new (std::nothrow) CGunConnectFailedEvMsg;
         if (failed != nullptr)
             failed->Init(0);
@@ -524,7 +500,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
     }
     case GUN_TRANSPORT_DISCONNECTED:
     {
-        // As for a failed connect: without the message the status alone records the disconnect.
+        // Without memory only the status records the end.
         CGunDisconnectEvMsg* const disconnected = new (std::nothrow) CGunDisconnectEvMsg;
         if (disconnected != nullptr)
             disconnected->Init(0);
@@ -543,8 +519,7 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
         break;
     }
     case GUN_TRANSPORT_SINK_RELEASED:
-        // A sink closed by Disconnect: every event it posted has been handled, nothing refers to
-        // it any more.
+        // The sink of a connection closed by Disconnect. Nothing refers to it any more.
         delete eventSink;
         break;
     default:
@@ -553,18 +528,11 @@ HRESULT __stdcall CGunConnection::OnTransportEvent(const GunTransportEvent* even
     return S_OK;
 }
 
-// The steps, each ending the handshake when it fails (status unchanged):
-//   1. the crypto context, created with the container "Gun2Key" and the Base provider on the
-//      first ConnectRes and kept for the object's life (also when SetContainer fails);
-//   2. the server's key blob imported as the context's exchange key;
-//   3. four random bytes (CryptGenRandom);
-//   4. the session key: RC4, 40 bits, exportable, from MD5 of the four random bytes followed by
-//      the server's Random as four little-endian bytes;
-//   5. the session key as a SIMPLEBLOB under the server's key;
-//   6. the session key kept in m_SessionKey, the key name encrypted with it (EncryptString);
-//   7. ConInfo {Cx of the ConnectRes, Locale, CdKey = the encrypted name, m_AppGUID text,
-//      Random = the SIMPLEBLOB} sent.
-// On a failure after step 4 the new session key is destroyed and m_SessionKey cleared.
+// The key exchange. The client adds four random bytes to the server's Random (both
+// little-endian), derives the RC4 session key from the MD5 hash of the eight bytes and answers
+// with ConInfo: the Cx of ConnectRes, the locale, the key name encrypted with the session key
+// (CdKey), the application's GUID and the session key wrapped with the server's RSA key (Random).
+// A failing step ends the handshake and leaves the status as it is.
 // Retail: 0x100070b0
 HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg* message)
 {
@@ -611,8 +579,7 @@ HRESULT __stdcall CGunConnection::OnConnectRes(CGunConnectResMsg* message)
         result = m_CryptContext->DeriveSessionKey(&newKey, clientRandom, serverRandom);
         if (result < 0)
             goto failed;
-        // The session key of an earlier ConnectRes is destroyed here, so a further key exchange
-        // of the object (a reconnect, or a server repeating ConnectRes) does not leak it.
+        // The key of an earlier ConnectRes.
         if (m_SessionKey != nullptr)
         {
             delete m_SessionKey;
@@ -646,7 +613,6 @@ Done:
     return result;
 }
 
-// Only a successful ConnectEv post marks the connection ready to publish host data.
 // Retail: 0x100072b0
 HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg* message)
 {
@@ -661,8 +627,7 @@ HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg* message)
         return result;
     }
     CGunConnectEvMsg* const connected = new (std::nothrow) CGunConnectEvMsg;
-    // The event message is null when memory is exhausted; the handshake then fails as it does
-    // when the queue cannot take the message, which is freed.
+    // Out of memory: the handshake fails.
     if (connected == nullptr)
     {
         m_Status = IGunConnection::STATUS_FAILED;

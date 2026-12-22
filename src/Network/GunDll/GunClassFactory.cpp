@@ -1,4 +1,4 @@
-// The class object of gundll.dll and its class table.
+// The class factory and the class table.
 //
 // Retail: gundll.dll, CGunClassFactory and the class table.
 
@@ -45,7 +45,6 @@ ULONG __stdcall CGunClassFactory::Release()
     return count;
 }
 
-// object is not written on a failure.
 // Retail: 0x10001240
 HRESULT __stdcall CGunClassFactory::CreateInstance(IUnknown* outer, REFIID iid, void** object)
 {
@@ -60,7 +59,7 @@ HRESULT __stdcall CGunClassFactory::CreateInstance(IUnknown* outer, REFIID iid, 
     return result;
 }
 
-// An unlock can free the factory.
+// Unlocking can delete the factory.
 // Retail: 0x100012a0
 HRESULT __stdcall CGunClassFactory::LockServer(BOOL lock)
 {

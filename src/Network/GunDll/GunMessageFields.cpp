@@ -1,4 +1,4 @@
-// Field encodings of the message classes: binary values, rows, number lists and host data.
+// The encodings of blobs, rows, number lists and the host data.
 //
 // Retail: gundll.dll, rows, the host data object and the field helpers.
 
@@ -21,7 +21,6 @@ namespace
 {
     const wchar_t FORMAT_BLOB[] = L"<%hs %hs=\"%hs\"/>";
 
-    // The coded text's buffer of a blob: characters per byte, and the characters added.
     constexpr unsigned long BLOB_TEXT_CHARS_PER_BYTE = 2;
     constexpr unsigned long BLOB_TEXT_SLACK = 4;
     const wchar_t FORMAT_LIST_OPEN[] = L"<%hs >";
@@ -29,15 +28,15 @@ namespace
     const wchar_t FORMAT_NUM[] = L"<%hs %hs=\"%d\" />";
     const char EMPTY_CODED[] = "";
 
-    // The writer state the host data visitors share (a local of GunWriteHostItemTable).
+    // Shared by the visitors that write the host data.
     struct WriteContext
     {
-        int MaxChars;       // characters left
-        int Written;        // characters written
+        int MaxChars;       // still free
+        int Written;
         wchar_t* Buffer;    // null after a failure
     };
 
-    // Name="value" for one property.
+    // Name="value"
     // Retail: 0x1002d890
     bool __stdcall WriteHostProperty(GunAttribute* attribute, GunAttributeTable::Node* node, void* contextIn)
     {
@@ -95,7 +94,7 @@ namespace
     }
 } // namespace
 
-// Binary values
+// Blobs
 
 // Retail: 0x1002e090
 HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const char* childName,
@@ -107,7 +106,6 @@ HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const
     {
         const unsigned long byteCount = blob->Length;
         const int size = (int)(byteCount * BLOB_TEXT_CHARS_PER_BYTE + BLOB_TEXT_SLACK);
-        // The stack block rounded up to whole 4-byte words.
         char* const text = static_cast<char*>(_alloca((size + 3) & ~3));
         result = GunEncodeText(text, size, blob->Bytes, byteCount);
         if (result < 0)
@@ -118,8 +116,7 @@ HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const
     return result;
 }
 
-// The value is decoded into a heap buffer of the value's length. The original's stack buffer
-// (_alloca) overflows for a value of about a million characters from a server.
+// Decoded on the heap, because a server can send a value that is too large for the stack.
 // Retail: 0x1002e100
 HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode* node, const char* childName, GunBlob** blob)
 {
@@ -180,7 +177,7 @@ HRESULT __stdcall GunFreeBlob(bool fromDocument, GunBlob* blob)
 
 // Rows
 
-// The column pointers refer to copies of the strings in the same allocation as the row.
+// The texts are copied into the block of the row.
 // Retail: 0x1001c190
 HRESULT __stdcall GunCreateRow(unsigned long count, wchar_t* const* columns, GunRow** row)
 {
@@ -251,7 +248,6 @@ HRESULT __stdcall GunCopyRow(const GunRow* row, GunRow** copy)
     return result;
 }
 
-// The result of GetAttrCount is not tested.
 // Retail: 0x1002d980
 HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode* node, GunRow** row)
 {
@@ -290,7 +286,7 @@ HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode* node, GunRow** ro
     return result;
 }
 
-// A child without attributes gives a null row that is counted.
+// A child without attributes becomes a null row, which counts.
 // Retail: 0x1002da70
 HRESULT __stdcall GunReadRowList(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                  GunRow*** rows, unsigned long* count)
@@ -365,7 +361,7 @@ HRESULT __stdcall GunFreeRowList(bool fromDocument, GunRow** rows, unsigned long
     return S_OK;
 }
 
-// A null row cannot be copied (E_INVALIDARG from GunCopyRow).
+// A null row gives E_INVALIDARG.
 // Retail: 0x1002dbe0
 HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned long count)
 {
@@ -394,7 +390,7 @@ HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned l
     return result;
 }
 
-// All columns use the same attribute name. Their order identifies them to the reader.
+// All columns have the same attribute name; the reader goes by their order.
 // Retail: 0x1002dcf0
 HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const char* childName,
                               const GunRow* row)
@@ -529,7 +525,7 @@ Failed:
     return result;
 }
 
-// An allocation failure leaves *copy untouched and still returns S_OK.
+// Without memory *copy is not written and the result is still S_OK.
 // Retail: 0x1002b670
 HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long count)
 {
@@ -558,7 +554,7 @@ HRESULT __stdcall GunFreeNumList(bool fromDocument, int* numbers, unsigned long 
 
 // Host data
 
-// Initialises an empty record without releasing any lists.
+// Does not free anything.
 // Retail: 0x1001b790
 void GunHostData::Clear()
 {
@@ -568,7 +564,7 @@ void GunHostData::Clear()
     DelCount = 0;
 }
 
-// Takes ownership of both lists and the array of deleted IDs.
+// Takes over the lists and the ids.
 // Retail: 0x1001b7a0
 void GunHostData::Init(GunItemList* newIn, GunItemList* modIn, int* delIn, unsigned long delCountIn)
 {
@@ -607,7 +603,7 @@ HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* leng
     return S_OK;
 }
 
-// Always emits New, Mod and Del in that order, even for empty lists.
+// New, Mod and Del are always written, also when they are empty.
 // Retail: 0x1002d0b0
 HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                    const GunHostData* hostData)
@@ -655,13 +651,12 @@ HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, c
     return result;
 }
 
-// ItemId selects the key. All other attributes become properties of the item.
+// ItemId is the id of the item; all other attributes are its properties.
 // Retail: 0x1002c970
 HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, GunItemList** items)
 {
     GunItemList* list = GunItemList::Create();
-    // The list and its items are null when memory is exhausted; the read then fails with
-    // E_OUTOFMEMORY, as a full list does.
+    // Out of memory.
     if (list == nullptr)
         return E_OUTOFMEMORY;
     GunAttributeTable* item = nullptr;
@@ -730,7 +725,6 @@ FreeList:
     return result;
 }
 
-// The HostData child is looked up from parent, the three lists from it.
 // Retail: 0x1002d200
 HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                   GunHostData** hostData)
@@ -786,9 +780,7 @@ Failed:
     return result;
 }
 
-// ForEach with GunItemList::CopyItem: each item is copied (the table, then its attributes with
-// GunAttributeTable::CopyAttribute), an item of the same id is replaced. When an item cannot
-// be copied the walk stops and the list holds the items copied before it.
+// Without memory the list holds the items that were copied before.
 // Retail: 0x1002ce10
 HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items)
 {

@@ -1,10 +1,8 @@
-// The network sink between a connection and its transport: the connection sends through it, and
-// the transport reports to it (connect result, received data, disconnect), which turns each
-// report into an item of the connection's event queue. The client glue joins the sink to one
-// DirectPlay client and its transport queue, which the connection pumps.
+// The network sink and the glue. The connection sends through the sink; the transport reports to
+// it, and the sink puts each report into the event queue of the connection. The glue connects a
+// sink with a DirectPlay client and its queue.
 //
-// The connection keeps the sink of its current DirectPlay connection and deletes it through
-// this base class, whose destructor is not virtual. The four callbacks are pure in the base.
+// The connection deletes a sink through CNetSinkBase, whose destructor is not virtual.
 //
 // Retail: gundll.dll, the client glue, the sink base and the derived sink.
 
@@ -22,65 +20,53 @@ class CGunEndpoint;
 class CGunEventQueue;
 class CNetSinkBase;
 
-// The kind of a transport event as the derived sink posts it (copied by the queue): the
-// connection is up, it could not be made (a connect result below zero), or it ended. The
-// original's sink also posted kinds 3 and 4, which the connection ignored.
 enum GunTransportEventType : unsigned long
 {
     GUN_TRANSPORT_CONNECTED = 0,
     GUN_TRANSPORT_CONNECT_FAILED = 1,
     GUN_TRANSPORT_DISCONNECTED = 2,
-    // Decomp-only: posted by the connection's Disconnect for the sink it closed, behind every event
-    // of that sink; the sink is deleted when it is handled.
+    // Decomp-only: posted by Disconnect behind the last event of its sink; the sink is deleted
+    // when it is handled.
     GUN_TRANSPORT_SINK_RELEASED = 5,
 };
 
 struct GunTransportEvent
 {
     unsigned long Kind;     // GunTransportEventType
-    CNetSinkBase* Sink;     // the sink that reported it
-    HRESULT Result;         // connect result, or the reason of the end
+    CNetSinkBase* Sink;
+    HRESULT Result;         // the result of the connect or the reason of the end
 };
 
-// The transport event {kind, sink, result} posted to queue as a GUN_QUEUE_ITEM_TRANSPORT_EVENT,
-// copied by the queue (the derived sink's reports and the connection's decomp-only
-// GUN_TRANSPORT_SINK_RELEASED). Returns the post's result.
+// Posts a GUN_QUEUE_ITEM_TRANSPORT_EVENT.
 HRESULT GunPostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSinkBase* sink, HRESULT result);
 
 class CNetSinkBase
 {
 public:
-    // Every field zero.
     CNetSinkBase();
-    // Frees m_Glue (operator delete, no destructor).
+    // Frees m_Glue without its destructor.
     ~CNetSinkBase();
 
-    // A new sink for the same queue.
     virtual CNetSinkBase* Clone() = 0;
-    // The connect result.
     virtual HRESULT __stdcall OnConnectResult(HRESULT result) = 0;
-    // Received bytes, a 16-bit length.
+    // Only the low 16 bits of length are used.
     virtual HRESULT __stdcall OnReceive(const char* data, unsigned long length) = 0;
-    // The connection ended.
     virtual HRESULT __stdcall OnDisconnected(HRESULT reason) = 0;
 
-    // m_Endpoint->Append, then m_Endpoint->Flush. GUN_E_NOTCONNECTED without an endpoint or when
-    // the flush fails; the append's result when it fails.
+    // Sends bytes as one transport message. GUN_E_NOTCONNECTED without an endpoint or when the
+    // send fails.
     HRESULT __stdcall Send(const char* bytes, unsigned long length);
-    // The glue's Close (from the caller); without a glue, the client's Close after
-    // the three pointers are cleared; S_OK without either.
+    // S_OK without a connection.
     HRESULT __stdcall Close();
-    // The glue's Pump. GUN_E_NOTINITIALIZED without a glue, else S_OK.
+    // Handles the messages of the transport. GUN_E_NOTINITIALIZED without a glue.
     HRESULT __stdcall Pump();
 
     void SetGlue(void* glue) { m_Glue = glue; }
-    // The server endpoint and the transport used when closing without a glue object.
     void AttachTransport(CGunEndpoint* endpoint, void* client)
     {
         m_Endpoint = endpoint;
         m_Transport = client;
     }
-    // Clears the glue, the endpoint and the client.
     void ClearTransport()
     {
         m_Glue = nullptr;
@@ -89,46 +75,38 @@ public:
     }
 
 private:
-    void* m_Glue;                    // CNetClientGlue, freed by the destructor if still attached
-    CGunEndpoint* m_Endpoint;        // null once the transport is closed
-    void* m_Transport;               // CGunDP8Transport interface of the DirectPlay client
+    void* m_Glue;                    // CNetClientGlue; freed by the destructor
+    CGunEndpoint* m_Endpoint;        // null when the transport is closed
+    void* m_Transport;               // CGunDP8Transport
 };
 
-// The sink posts transport events to the connection's queue. Received data
-// becomes a message posted as a GUN_QUEUE_ITEM_MESSAGE with GUN_QUEUE_FLAG_KEEP_BODY.
+// Posts every report into the event queue of the connection.
 class CNetSink : public CNetSinkBase
 {
 public:
     explicit CNetSink(CGunEventQueue* queue);
 
-    // A new sink for the same queue; null when memory runs out.
+    // null without memory.
     CNetSinkBase* Clone() override;
-    // Event GUN_TRANSPORT_CONNECT_FAILED when result < 0, else GUN_TRANSPORT_CONNECTED, with this
-    // sink and result. Returns the post's result.
+    // A negative result gives GUN_TRANSPORT_CONNECT_FAILED.
     HRESULT __stdcall OnConnectResult(HRESULT result) override;
-    // Data parsed into a message (GunParseMessage) and posted; the message is deleted
-    // when the post fails. Returns the parse's or the post's result.
+    // Parses the text and posts the message.
     HRESULT __stdcall OnReceive(const char* data, unsigned long length) override;
-    // Event GUN_TRANSPORT_DISCONNECTED with this sink and reason.
     HRESULT __stdcall OnDisconnected(HRESULT reason) override;
 
 private:
-    CGunEventQueue* m_Queue;         // the connection's event queue
+    CGunEventQueue* m_Queue;         // of the connection
 };
 
-// The connection's COM initialisation object: its first byte says that the
-// library's allocator exists, the second that CoInitializeEx succeeded. The connection creates
-// it in InitCom and deletes it in its destructor; the members are defined with the connection
-// (GunConnection.cpp).
+// Initialises COM and the library's allocator for a connection.
 struct GunComInit
 {
-    // Both flags clear.
     GunComInit();
-    // CoUninitialize when CoInitializeEx succeeded.
+    // Uninitialises COM if Start has initialised it.
     ~GunComInit();
 
-    // CoInitializeEx(0, COINIT_MULTITHREADED) on the calling thread, then the library's allocator
-    // (E_OUTOFMEMORY when it cannot be created).
+    // COM is initialised for the calling thread; a failure of that is not an error. E_OUTOFMEMORY
+    // without the allocator.
     HRESULT Start();
 
     bool IsAllocatorReady() const { return m_AllocatorReady; }
@@ -136,24 +114,18 @@ struct GunComInit
 private:
     bool m_AllocatorReady;
     bool m_ComInitialized;
-    // The original's third byte is removed: it was only cleared.
 };
 
-// The instance GUID of every connect; always GUID_NULL (any instance): nothing writes it (the
-// hosting path only compares with it).
+// The session instance of every connect: GUID_NULL, which means any.
 extern GUID g_GunInstanceGUID;
 
-// The glue between a sink and its DirectPlay client, with three interfaces for the transport.
-// It exists from Connect until its own Close or Pump deletes it.
+// The glue between a sink and its DirectPlay client. Its own Close or Pump deletes it.
 //
-// The transport queue is popped only by Pump (from the connection's DispatchQueue) and by Close.
-// A Close that comes while Pump runs (a connect failure or the end of the session reported from
-// the queue) only marks the glue; Pump then drains the queue, deletes the client (which closes
-// DirectPlay) and frees the glue.
+// Only Pump and Close empty the transport queue. A Close while Pump runs only marks the glue;
+// Pump then deletes the client and the glue at its end.
 class CNetClientGlue
 {
 public:
-    // The transport's callbacks.
     class CCallbacks : public CGunNetCallbacks
     {
     public:
@@ -177,55 +149,47 @@ public:
         void __stdcall OnLatency(unsigned long value) override;
 
     private:
-        CNetClientGlue* m_Glue; // the glue that holds this face
+        CNetClientGlue* m_Glue;
     };
 
-    // The transport queue's handler.
     class CQueueHandler : public CGunQueueHandler
     {
     public:
         explicit CQueueHandler(CNetClientGlue* glue) : m_Glue(glue) {}
-        // Items of kind GUN_TRANSPORT_RECEIVE / GUN_TRANSPORT_MESSAGE to the client's HandleEvent
-        // (context 0). S_OK.
+        // Always S_OK.
         HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override;
 
     private:
-        CNetClientGlue* m_Glue; // the glue that holds this face
+        CNetClientGlue* m_Glue;
     };
 
-    // The receiver of records in reply data.
     class CReplySink : public CGunRecordSink
     {
     public:
         explicit CReplySink(CNetClientGlue* glue) : m_Glue(glue) {}
-        // The record to the sink's OnReceive with the 16-bit length; the length is
-        // returned.
         unsigned long __stdcall OnRecord(const unsigned char* record, CGunDP8Client* client,
                                          GunRecordContext* context, unsigned long length,
                                          unsigned long time) override;
 
     private:
-        CNetClientGlue* m_Glue; // the glue that holds this face
+        CNetClientGlue* m_Glue;
     };
 
-    // The faces point back at this glue; every other member is set by Create.
+    // Create sets the other members.
     CNetClientGlue() : m_Callbacks(this), m_QueueHandler(this), m_ReplySink(this) {}
 
-    // A glue, a transport queue and a DirectPlay client connecting to host:port for
-    // application, with sink attached (its m_Glue the glue, its m_Endpoint the server's
-    // endpoint, its m_Transport the client). The endpoint sends guaranteed and flushes when
-    // full. S_OK, or GUN_E_CONNECTFAILED for any failure (also without the allocator).
+    // Starts to connect to host:port and attaches the sink. The endpoint sends guaranteed and
+    // sends its buffer when it is full. GUN_E_CONNECTFAILED for any failure.
     static HRESULT __stdcall Create(const GunComInit* comInit, const char* host, unsigned long port, GUID application,
                                     CNetSinkBase* sink);
 
     virtual HRESULT Close(bool fromTransport);
-    // Pops the transport queue until it is empty. GUN_E_NOTINITIALIZED without a queue, else
-    // S_OK.
+    // Handles all items of the transport queue. GUN_E_NOTINITIALIZED without a queue.
     virtual HRESULT Pump();
 
 private:
     CNetSinkBase* m_Sink;
-    CGunQueue* m_Queue;              // the transport queue
+    CGunQueue* m_Queue;
     bool m_Pumping;
     bool m_CloseRequested;
     bool m_Closed;
@@ -233,6 +197,4 @@ private:
     CQueueHandler m_QueueHandler;
     CReplySink m_ReplySink;
     CGunDP8Client* m_Client;
-    // The original's async connect handle is removed: the client connects synchronously, so it
-    // stayed 0.
 };

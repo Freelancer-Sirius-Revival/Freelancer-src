@@ -1,6 +1,5 @@
-// The message base classes, the serialisation into the shared buffer and the generic message
-// for every received type without a class of its own. The message classes on Freelancer's
-// paths are in GunConnectMessages.cpp and GunHostMessages.cpp.
+// The base classes of the messages, the conversion to text and the generic messages. The other
+// classes are in GunConnectMessages.cpp and GunHostMessages.cpp.
 //
 // Retail: gundll.dll, the message base classes.
 
@@ -19,17 +18,17 @@
 // Helpers local to this file.
 namespace
 {
-    // The characters a message is serialised into, and the UTF-8 bytes first reserved per
-    // character of the text.
+    // The size of the shared buffer in characters, and the bytes per character that are reserved
+    // first for the UTF-8 text.
     const int SERIAL_CHARS = 0xffff;
     constexpr int SERIAL_UTF8_BYTES_PER_CHAR = 2;
 
-    // The spin lock, its owner and the buffer every message is serialised into (and a NUL).
+    // All messages are written into one buffer, protected by a spin lock.
     volatile LONG s_SerialLock = 0;
     DWORD s_SerialOwner = 0;
     wchar_t s_SerialBuffer[SERIAL_CHARS + 1];
 
-    // Formats of the header attributes in the base classes' open tags.
+    // %hs is the name of an attribute.
     const wchar_t FORMAT_CX[] = L"%hs=\"0x%x\" ";
     const wchar_t FORMAT_CX_HR[] = L"%hs=\"0x%x\" %hs=\"0x%x\" ";
 
@@ -75,7 +74,7 @@ CGunMessage::~CGunMessage()
         GunFree(m_Text);
 }
 
-// Marks the message ready before derived classes read their fields.
+// The derived classes read their fields afterwards.
 // Retail: 0x1001c460
 HRESULT __stdcall CGunMessage::Parse()
 {
@@ -83,9 +82,7 @@ HRESULT __stdcall CGunMessage::Parse()
     return S_OK;
 }
 
-// The spin waits with Sleep(0) (its counter starts and stays at 0). A serialiser
-// failing with anything but GUN_E_BUFFERTOOSMALL is not noticed; the text is then converted as
-// it stands.
+// Only GUN_E_BUFFERTOOSMALL stops the function; after any other error the text is used as it is.
 // Retail: 0x1001c490
 HRESULT __stdcall CGunMessage::Render()
 {
@@ -143,7 +140,7 @@ HRESULT __stdcall CGunMessage::Render()
     return result;
 }
 
-// The first call caches the UTF-8 bytes, including the NUL, even if the buffer is too small.
+// The text is kept, also when the buffer is too small.
 // Retail: 0x1001c600
 HRESULT __stdcall CGunMessage::GetBytes(char* buffer, unsigned long size, unsigned long* length)
 {
@@ -311,8 +308,8 @@ HRESULT __stdcall CGunMessageCxHr::WriteCxHrOpenTag(wchar_t* buffer, const char*
     return result;
 }
 
-// Generic messages (decomp-only). Parse and Serialize handle only the header.
-// Render uses the received document to include the other attributes and child elements.
+// Generic messages. Parse and Serialize know only the header; Render writes the whole received
+// document.
 
 CGunGenericEventMsg::CGunGenericEventMsg(unsigned long typeIn, CXmlDocument* documentIn)
     : CGunMessageEvent(typeIn, documentIn)

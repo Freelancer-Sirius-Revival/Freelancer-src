@@ -1,5 +1,4 @@
-// The endpoint: its send buffer in an allocator block, the append and the flush that hands the
-// block to DirectPlay, and the setters and getters of its send interface.
+// The endpoint and its send buffer.
 //
 // Retail: gundll.dll, class CEndpoint.
 
@@ -15,7 +14,7 @@
 // Constants local to this file.
 namespace
 {
-    // The smallest buffer.
+    // In bytes.
     constexpr unsigned short GUN_BUFFER_MINIMUM = 0x578;
 } // namespace
 
@@ -62,7 +61,7 @@ HRESULT CGunEndpointBuffer::AllocBuffer(unsigned long size, unsigned char** newD
     return block != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
-// The allocator's Realloc copies the old block whole into the new one.
+// The new block must not be smaller than the old one.
 // Retail: 0x10033a40
 HRESULT CGunEndpointBuffer::GrowBuffer(unsigned long size, unsigned char** newData)
 {
@@ -108,7 +107,7 @@ void CGunEndpointBuffer::FreeBuffer()
     ResetBuffer();
 }
 
-// A buffer is allocated for the first bytes (its size from the 16-bit length).
+// Only the low 16 bits of length count.
 // Retail: 0x10033c10
 HRESULT CGunEndpointBuffer::AppendBytes(unsigned char** written, const void* bytes, unsigned long length)
 {
@@ -184,9 +183,7 @@ CGunClientEndpoint::~CGunClientEndpoint()
 {
 }
 
-// The buffer descriptor is {used, data}; the send also gets the capacity (for the
-// glue's pre-send hook), the time-out, the flags and m_HeaderWord. The buffer is forgotten
-// whatever the result: DirectPlay owns it on success, the client freed it on failure.
+// The buffer is forgotten in any case: DirectPlay owns it, or the client has freed it.
 // Retail: 0x10033fd0
 HRESULT CGunClientEndpoint::SendBuffer()
 {
@@ -208,7 +205,7 @@ HRESULT CGunClientEndpoint::SendBuffer()
     return result;
 }
 
-// Requests the larger of the space needed for this append and 150% of the current capacity.
+// At least one and a half times the old capacity.
 // Retail: 0x10034060
 HRESULT CGunClientEndpoint::GrowFor(unsigned long length, unsigned char** newData)
 {
@@ -220,8 +217,7 @@ HRESULT CGunClientEndpoint::GrowFor(unsigned long length, unsigned char** newDat
 }
 
 
-// When the bytes do not fit, the buffer is flushed (auto flush) or grown, then the
-// append is tried once more.
+// When the bytes do not fit, the buffer is sent or made larger and the append is tried once more.
 // Retail: 0x10033ed0
 HRESULT __stdcall CGunClientEndpoint::Append(void* out, const void* bytes, unsigned long length)
 {
@@ -311,7 +307,6 @@ unsigned long __stdcall CGunClientEndpoint::GetHeaderWord()
     return m_HeaderWord;
 }
 
-// The flush only when bytes wait (16-bit test).
 // Retail: 0x10033f60
 HRESULT __stdcall CGunClientEndpoint::Flush()
 {

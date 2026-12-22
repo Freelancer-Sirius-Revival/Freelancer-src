@@ -1,9 +1,5 @@
-// The hash table of gundll.dll: buckets of circular node lists, nodes from the shared 16-byte
-// pool, removal deferred while the table is being walked.
-//
-// The table is a template over the value and key types; the library has two instantiations,
-// attribute tables (GunAttributeTable, GunAttributes.h) and item lists (GunItemList). The hash
-// and compare functions are function pointers held by the table.
+// The hash table of gundll.dll, used for attributes and for items. During a walk over the table
+// removed nodes are only marked.
 //
 // Retail: gundll.dll, hash tables.
 
@@ -17,51 +13,42 @@ template <class ValueType, class KeyType>
 class GunHashTable
 {
 public:
-    // A node from GunHashNodePool. Each bucket is a circular list whose head is a
-    // node of the bucket array itself.
+    // A bucket is a circular list. Its head is in the array of buckets.
     struct Node
     {
         Node* Next;
         Node* Prev;
         ValueType* Value;
-        unsigned long Bucket; // bucket index; bit 31 marks a bucket head and a removed node
+        unsigned long Bucket; // REMOVED_BIT marks the head of a bucket and a removed node
     };
 
     static constexpr unsigned long REMOVED_BIT = 0x80000000;
 
-    // The low 16 bits of the result, masked, select the bucket.
+    // Only the low 16 bits count.
     typedef unsigned long(__stdcall* HashFn)(KeyType key);
     typedef bool(__stdcall* CompareFn)(ValueType* value, KeyType key);
-    // Called with a value found by the lookups of GunAttributeTable; null in every table the
-    // library creates.
+    // Called for a value that a lookup finds; null in every table.
     typedef void(__stdcall* TouchFn)(ValueType* value);
-    // ForEach stops at the first false.
+    // false ends the walk.
     typedef bool(__stdcall* VisitFn)(ValueType* value, Node* node, void* context);
     typedef void(__stdcall* DisposeFn)(ValueType* value, void* context);
 
-    // m_BucketCount is size rounded up to a power of two (one bucket is kept inside the table).
-    // A size of 0 never ends; a size above 0x8000 that is not a power of two gives no buckets
-    // and a mask of 0xffff.
+    // size is rounded up to a power of two. It must be neither 0 nor above 0x8000.
     GunHashTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size);
-    // Returns every node to the pool; values are left alone.
+    // The values are not deleted.
     ~GunHashTable();
 
-    // visit for every value not removed, bucket by bucket. Removals during the walk only mark
-    // the node (m_IterationDepth).
+    // Values that are removed during the walk are only marked.
     bool ForEach(VisitFn visit, void* context);
-    // dispose for every value (when both are not null), then every node is unlinked and
-    // returned, also during a walk.
+    // Calls dispose for every value and frees the nodes, also during a walk.
     void RemoveAll(DisposeFn dispose, void* context);
-    // Marks node removed and disposes of its value.
     void MarkRemoved(Node* node, DisposeFn dispose, void* context);
-    // Takes the value of key out of the table and returns it, null when there is none; item
-    // lists use it. Removed nodes met on the way are unlinked.
+    // Takes the value out of the table without deleting it; null without one.
     ValueType* Remove(KeyType key);
 
 protected:
-    // Links a new node for value at the front of bucket index. False when the pool has no node.
+    // false without memory for a node.
     bool LinkFront(ValueType* value, unsigned long index);
-    // Unlinks node and returns it to the pool.
     static void UnlinkAndFree(Node* node);
 
 public:
@@ -69,30 +56,27 @@ public:
 
 protected:
     unsigned short m_BucketCount;
-    unsigned short m_Mask;          // m_BucketCount - 1
-    Node* m_Buckets;               // m_InlineBucket when m_BucketCount < 2
+    unsigned short m_Mask;
+    Node* m_Buckets;               // m_InlineBucket for a single bucket
     CompareFn m_Compare;
     HashFn m_Hash;
     TouchFn m_Touch;
     Node m_InlineBucket;
-    long m_Count;                   // values in the table
-    long m_IterationDepth;          // ForEach calls in progress
+    long m_Count;
+    long m_IterationDepth;          // running ForEach calls
 };
 
-// The table object the library allocates: the hash table and the id of the item the table
-// describes.
+// A table with the id of the item that it describes.
 template <class ValueType, class KeyType>
 class GunTable : public GunHashTable<ValueType, KeyType>
 {
 public:
-    // ID is left for the caller.
+    // ID stays uninitialised.
     GunTable(typename GunHashTable<ValueType, KeyType>::HashFn hashIn,
               typename GunHashTable<ValueType, KeyType>::CompareFn compareIn,
               typename GunHashTable<ValueType, KeyType>::TouchFn touchIn, unsigned short size);
 
-    // The original's copies of the hash and compare functions are removed: they were only written.
-    unsigned long ID;                                           // item id (0 for a list)
-    // The original's word behind the id is removed: it was only written.
+    unsigned long ID;                                           // 0 for a list
 };
 
 template <class ValueType, class KeyType>
@@ -121,8 +105,7 @@ GunHashTable<ValueType, KeyType>::GunHashTable(HashFn hashIn, CompareFn compareI
         m_Buckets = &m_InlineBucket;
     else
         m_Buckets = static_cast<Node*>(GunAlloc(m_BucketCount * sizeof(Node)));
-    // The bucket array can be missing when memory is exhausted; the table then works with its
-    // one inline bucket.
+    // Out of memory: the table works with one bucket.
     if (m_Buckets == nullptr)
     {
         m_BucketCount = 1;

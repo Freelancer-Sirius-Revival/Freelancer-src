@@ -1,4 +1,4 @@
-// Attribute records, attribute tables and item lists.
+// Attributes, attribute tables and item lists.
 //
 // Retail: gundll.dll, attribute records, attribute tables, name hash and compare functions.
 
@@ -13,7 +13,6 @@
 // Constants local to this file.
 namespace
 {
-    // The characters of a name the hash reads, and the factor of each step.
     constexpr int HASH_NAME_CHARS = 16;
     constexpr unsigned long HASH_MULTIPLIER = 17;
 } // namespace
@@ -66,8 +65,7 @@ HRESULT GunAttribute::GetValue(wchar_t* buffer, unsigned long size) const
     return S_OK;
 }
 
-// The name is folded as tolower does in the "C" locale, which changes A-Z only. Characters
-// above 0x7f enter as negative numbers.
+// Only A-Z are folded to lower case. Characters above 0x7f count as negative numbers.
 // Retail: 0x1001b030
 unsigned long __stdcall GunHashName(const char* name)
 {
@@ -142,9 +140,7 @@ HRESULT GunAttributeTable::SetAttribute(const char* name, const wchar_t* value)
     HRESULT result;
     if (attribute != nullptr)
     {
-        // When the new value is too long, the attribute keeps its old value. The original frees
-        // it and leaves it in the table, so a received HostData item that repeats a property
-        // with a long value (GunReadHostItemTable) frees it a second time.
+        // A value that is too long leaves the old value.
         return attribute->SetValue(value);
     }
 
@@ -195,8 +191,7 @@ HRESULT GunAttributeTable::HasAttribute(const char* name)
     return S_OK;
 }
 
-// Removed nodes met on the way are unlinked; during a ForEach the attribute's node
-// is only marked.
+// During a ForEach the node is only marked, otherwise it is removed.
 // Retail: 0x1001b5e0
 HRESULT GunAttributeTable::RemoveAttribute(const char* name)
 {
@@ -246,9 +241,6 @@ HRESULT GunAttributeTable::SetAttributeInt(const char* name, int value)
     return SetAttribute(name, text);
 }
 
-// The copy is made first. When it or its node cannot be allocated (memory exhausted) the
-// result is false, which ends the walk; the table's lookups read every value, so no null value
-// is linked.
 // Retail: 0x10006570
 bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* node, void* destinationIn)
 {
@@ -297,7 +289,7 @@ bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* n
     return true;
 }
 
-// Merges by name. A failed copy leaves earlier changes in place.
+// After a failure the attributes that were copied before stay.
 // Retail: 0x1001bef0
 HRESULT GunAttributeTable::CopyFrom(GunAttributeTable* source)
 {
@@ -367,7 +359,6 @@ bool GunItemList::Insert(GunAttributeTable* item)
     return LinkFront(item, m_Hash(item->ID) & m_Mask);
 }
 
-// Replaces the whole item, including its set of attributes.
 // Retail: 0x10006730
 bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* destinationIn)
 {
@@ -375,11 +366,9 @@ bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* 
     GunItemList* const destination = static_cast<GunItemList*>(destinationIn);
     GunAttributeTable* const copy =
         new (std::nothrow) GunAttributeTable(GunHashName, GunCompareName, nullptr, GUN_TABLE_BUCKETS);
-    // The copy is null when memory is exhausted, and the walk stops there.
+    // Out of memory: ends the walk.
     if (copy == nullptr)
         return false;
-    // An attribute or a node that cannot be allocated ends the walk the same way; the copy is
-    // freed.
     if (!item->ForEach(GunAttributeTable::CopyAttribute, copy))
     {
         delete copy;

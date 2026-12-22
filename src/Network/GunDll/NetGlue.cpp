@@ -1,6 +1,4 @@
-// The network sink (its base: construction, destruction, the send of one message, close and
-// pump; the derived sink's reports to the connection's queue) and the client glue between a sink
-// and its DirectPlay client.
+// The network sink and the glue between it and the DirectPlay client.
 //
 // Retail: gundll.dll, the client glue, the sink base and the derived sink.
 
@@ -41,7 +39,6 @@ CNetSinkBase::~CNetSinkBase()
     GunFree(m_Glue);
 }
 
-// The append's out argument starts as the sink itself.
 // Retail: 0x10008940
 HRESULT __stdcall CNetSinkBase::Send(const char* bytes, unsigned long length)
 {
@@ -103,7 +100,7 @@ HRESULT __stdcall CNetSink::OnConnectResult(HRESULT result)
 }
 
 
-// On a successful post, OnMessage deletes the message after dispatch.
+// OnMessage deletes the message later.
 // Retail: 0x1000cb20
 HRESULT __stdcall CNetSink::OnReceive(const char* data, unsigned long length)
 {
@@ -127,9 +124,6 @@ HRESULT __stdcall CNetSink::OnDisconnected(HRESULT reason)
 }
 
 
-// The client's Connect gets the host, {0, port}, the application and g_GunInstanceGUID, no
-// handle. On a failure the glue block is freed (no destructor), the client
-// closed and deleted, the queue released.
 // Retail: 0x100080d0
 HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* host, unsigned long port,
                                          GUID application, CNetSinkBase* sink)
@@ -195,12 +189,9 @@ HRESULT __stdcall CNetClientGlue::Create(const GunComInit* comInit, const char* 
     return GUN_E_CONNECTFAILED;
 }
 
-// From the caller (fromTransport false) the client is closed with DPNCLOSE_IMMEDIATE, which
-// cancels a pending connect. Close posts a TERMINATE_SESSION to
-// the transport queue. Inside Pump only the request is noted. Otherwise the glue drains the
-// transport queue (the posted TERMINATE_SESSION reports the end to the sink; kept RECEIVE buffers
-// are returned to the closed DirectPlay object), releases it, deletes the client and frees
-// itself (no destructor). Returns the client's Close result.
+// Closes the client at once; a running connect is cancelled. While Pump runs the rest waits until
+// it is done. Otherwise the transport queue is emptied, which reports the end to the sink and
+// returns the received buffers, and the glue deletes itself.
 // Retail: 0x10008340
 HRESULT CNetClientGlue::Close(bool fromTransport)
 {
@@ -232,7 +223,7 @@ HRESULT CNetClientGlue::Close(bool fromTransport)
     return result;
 }
 
-// A Close requested meanwhile is carried out after the queue ran empty.
+// A Close during the loop is done afterwards.
 // Retail: 0x100083f0
 HRESULT CNetClientGlue::Pump()
 {
@@ -264,7 +255,7 @@ HRESULT CNetClientGlue::Pump()
     return S_OK;
 }
 
-// Only the low 16 bits of the result count for the caller.
+// The low 16 bits of the result count.
 // Retail: 0x10008d10
 unsigned long __stdcall CNetClientGlue::CCallbacks::OnReceive(const unsigned char* data, CGunDP8Client* client,
                                                               GunRecordContext* recordContext, unsigned long length,
@@ -281,10 +272,8 @@ unsigned long __stdcall CNetClientGlue::CCallbacks::OnReceive(const unsigned cha
     return count;
 }
 
-// The reply data's records are dispatched first.
-// Unless the glue is closed, the sink gets S_OK, GUN_E_CONNECTFAILED (failed) or E_ACCESSDENIED
-// (refused);
-// on a failure the sink's pointers are cleared before and the glue closes itself after.
+// Handles the reply data first, then tells the sink the result: S_OK, GUN_E_CONNECTFAILED or
+// E_ACCESSDENIED (refused by the host). After a failure the glue closes itself.
 // Retail: 0x10008c00
 void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(unsigned long asyncHandle, unsigned long result,
                                                              CGunRecordReader* replyData, unsigned long context)
@@ -357,8 +346,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnSendComplete(unsigned long result, 
     (void)context;
 }
 
-// The terminate data is not looked at. The sink's pointers are cleared, the sink gets
-// an error for the reason and is forgotten; then the glue closes itself.
+// Tells the sink why the session ended and closes the glue.
 // Retail: 0x10008c90
 void __stdcall CNetClientGlue::CCallbacks::OnTerminateSession(unsigned long reason, CGunRecordReader* terminateData,
                                                               unsigned long context)
@@ -409,7 +397,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnLatency(unsigned long value)
     (void)value;
 }
 
-// Errors from the transport handler do not interrupt the queue drain.
+// An error does not stop the queue.
 // Retail: 0x10008d90
 HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(Gun2::GUNQueueMessage* item)
 {
@@ -422,7 +410,7 @@ HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(Gun2::GUNQueueMessa
     return S_OK;
 }
 
-// Passes the remaining reply bytes to the sink as one message and ignores its result.
+// Hands the rest of the reply data to the sink as one message.
 // Retail: 0x10008d50
 unsigned long __stdcall CNetClientGlue::CReplySink::OnRecord(const unsigned char* record, CGunDP8Client* client,
                                                              GunRecordContext* context, unsigned long length,

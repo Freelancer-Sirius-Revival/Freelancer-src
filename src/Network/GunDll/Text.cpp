@@ -1,5 +1,5 @@
-// String copies, code page conversions, GUID strings, number parsing, the 64-character coding
-// and the case-insensitive compare of names.
+// Text helpers: copies, conversions, GUIDs, numbers, the 64-character coding and the comparison
+// of names.
 //
 // Retail: gundll.dll, the string helpers and GunStrICmp.
 
@@ -14,13 +14,12 @@
 // Constants local to this file.
 namespace
 {
-    // The characters of a GUID string with braces and its NUL (StringFromGUID2 needs 39).
+    // With braces and terminator.
     constexpr int GUID_TEXT_CHARS = 40;
-    // The bytes of the ANSI copy of an element name, its NUL included.
+    // With the terminator.
     constexpr unsigned long NARROW_NAME_BYTES = 0x80;
 
-    // The 64-character coding: six bits per character, the positions of its alphabet
-    // (GUN_TEXT_ALPHABET: a-z, A-Z, 0-9, '!', '.').
+    // The coding of blobs: six bits per character. The alphabet is a-z, A-Z, 0-9, '!', '.'.
     constexpr unsigned long TEXT_BITS_PER_CHARACTER = 6;
     constexpr unsigned long TEXT_CHARACTER_MASK = (1 << TEXT_BITS_PER_CHARACTER) - 1;
     constexpr unsigned long TEXT_FIRST_UPPER = 26;
@@ -59,7 +58,7 @@ wchar_t* GunStrDupW(const wchar_t* text)
     return copy;
 }
 
-// Characters without an ANSI form are replaced by 'X' and reported.
+// A character without an ANSI form gives GUN_E_UNCONVERTIBLE.
 // Retail: 0x10001e10
 HRESULT GunWideToAnsi(const wchar_t* text, char* buffer, int size, int* length)
 {
@@ -75,7 +74,6 @@ HRESULT GunWideToAnsi(const wchar_t* text, char* buffer, int size, int* length)
     return S_OK;
 }
 
-// The XML reader uses it to compare element names as ANSI.
 // Retail: 0x10001f90
 HRESULT GunNarrowInPlace(wchar_t* text, unsigned long length, unsigned long* narrowLength)
 {
@@ -103,7 +101,6 @@ HRESULT GunWideToUTF8(const wchar_t* text, char* buffer, int size, int* length)
         DWORD const error = GetLastError();
         if (error == ERROR_INSUFFICIENT_BUFFER)
             return GUN_E_BUFFERTOOSMALL;
-        // A failure without a last error is still a failure.
         if (error == 0)
             return E_FAIL;
         return HRESULT_FROM_WIN32(error);
@@ -134,7 +131,6 @@ HRESULT GunWideToUTF8Alloc(const wchar_t* text, char** utf8, int* length)
     return result;
 }
 
-// The receive path (GunParseMessage) passes the byte count of the text as capacity.
 // Retail: 0x100021d0
 HRESULT GunUTF8ToWide(const char* text, int capacity, wchar_t** wide)
 {
@@ -153,7 +149,6 @@ HRESULT GunUTF8ToWide(const char* text, int capacity, wchar_t** wide)
     return result;
 }
 
-// Used only by DllUnregisterServer.
 // Retail: 0x10002260
 HRESULT GunGUIDToAnsiAlloc(const GUID* guid, char** text)
 {
@@ -179,9 +174,8 @@ HRESULT GunGUIDToWideAlloc(const GUID* guid, wchar_t** text)
     return copy != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
-// A '-' may stand anywhere, once; it makes the result negative and, like every
-// character, multiplies the value by ten and adds the last digit again ("1-2" is -112). The value
-// wraps around on overflow.
+// The '-' can stand anywhere, but only once. Like every character it multiplies the value by ten
+// and adds the last digit again: "1-2" is -112. Large values wrap.
 // Retail: 0x10002480
 HRESULT GunParseDecimalW(const wchar_t* text, int* value)
 {
@@ -219,9 +213,8 @@ HRESULT GunParseDecimalW(const wchar_t* text, int* value)
     return S_OK;
 }
 
-// A-F and a-f both count as c - 'a' + 10, which is right for a-f only (A is -22); 'x' multiplies by
-// sixteen and adds the last digit again ("0x1f" is 0x1f, "1x" is 0x11). The value wraps around on
-// overflow. Writers of the protocol use lower case "0x%x".
+// Wrong for A-F: 'A' counts as -22. The protocol uses lower case. An 'x' multiplies by sixteen
+// and adds the last digit again: "1x" is 0x11. Large values wrap.
 // Retail: 0x100025a0
 HRESULT GunParseHexW(const wchar_t* text, int* value)
 {
@@ -244,8 +237,8 @@ HRESULT GunParseHexW(const wchar_t* text, int* value)
     return S_OK;
 }
 
-// The six bits of each character are appended above the bits not yet written; every
-// full byte is written, lowest first.
+// The bits of each character are put above the bits that are still waiting; full bytes are
+// written from the low end.
 // Retail: 0x10002660
 HRESULT GunDecodeText(const wchar_t* text, unsigned char* buffer, int size, int* length)
 {
@@ -292,8 +285,7 @@ HRESULT GunDecodeText(const wchar_t* text, unsigned char* buffer, int size, int*
     return S_OK;
 }
 
-// Three bytes give four characters, a last group of one or two bytes two or three;
-// each group must leave room for the NUL. The NUL is written also for length 0, whatever size is.
+// Three bytes give four characters. The terminator is written for length 0 too, whatever size is.
 // Retail: 0x10002790
 HRESULT GunEncodeText(char* buffer, int size, const unsigned char* data, unsigned long length)
 {

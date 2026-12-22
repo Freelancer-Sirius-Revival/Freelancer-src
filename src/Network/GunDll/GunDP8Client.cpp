@@ -1,9 +1,9 @@
-// The DirectPlay 8 client transport: creation and teardown, the connect, the send of an
-// endpoint's buffer, DirectPlay's message handler and the processing of its messages.
+// The DirectPlay 8 client: connect, send, DirectPlay's message handler and the handling of its
+// messages.
 //
 // Retail: gundll.dll, class CDP8Client.
 
-// winsock2.h before windows.h (which would bring winsock.h).
+// winsock2.h must come before windows.h.
 #include <winsock2.h>
 
 #include "GunDP8Client.h"
@@ -24,7 +24,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The DirectPlay identifiers.
     const GUID GUN_CLSID_DIRECT_PLAY8_CLIENT =
         {0x743f1dc6, 0x5aba, 0x429f, {0x8b, 0xdf, 0xc5, 0x4d, 0x03, 0x25, 0x3d, 0xc2}};
     const GUID GUN_IID_DIRECT_PLAY8_CLIENT =
@@ -36,7 +35,7 @@ namespace
     const GUID GUN_CLSID_TCP_IP_PROVIDER =
         {0xebfe7ba0, 0x628d, 0x11d2, {0xae, 0x0f, 0x00, 0x60, 0x97, 0xb0, 0x14, 0x11}};
 
-    // DPN_MSGID_RETURN_BUFFER's message (dplay8.h).
+    // From dplay8.h.
     struct DPNMSG_RETURN_BUFFER
     {
         DWORD dwSize;
@@ -45,16 +44,14 @@ namespace
         PVOID pvUserContext;
     };
 
-    // The dotted form of an IPv4 host.
     const wchar_t GUN_DOTTED_FORMAT[] = L"%d.%d.%d.%d";
-    // The characters of the host name, its NUL included.
+    // With the terminator.
     constexpr int HOST_NAME_CHARS = 64;
 
-    // The event-log entry of a failed CoCreateInstance: source "GunService", event id 0xC0000008.
     const char GUN_EVENT_SOURCE[] = "GunService";
     constexpr DWORD GUN_EVENT_CREATE_FAILED = 0xc0000008;
 
-    // The 16-bit offset of the record loops must move forward.
+    // The offsets in a received buffer have 16 bits and can wrap.
     bool IsProgress(unsigned long offset, unsigned long next)
     {
         return (unsigned short)next > (unsigned short)offset;
@@ -93,8 +90,7 @@ HRESULT __stdcall CGunDP8Client::Create(CGunDP8Client** client, CGunAllocator* n
     return result;
 }
 
-// The list's allocator byte is initialised from the low byte of the allocator argument; the
-// list's sentinel is a 12-byte block of operator new. m_Glue is not set.
+// m_Glue stays uninitialised.
 // Retail: 0x1002f850
 CGunDP8Client::CGunDP8Client(CGunAllocator* newAllocator, CGunNetCallbacks* newCallbacks, CGunQueue* newQueue)
 {
@@ -115,8 +111,7 @@ CGunDP8Client::CGunDP8Client(CGunAllocator* newAllocator, CGunNetCallbacks* newC
     AddEndpoint(nullptr);
 }
 
-// Close posts a TERMINATE_SESSION into the queue, which the queue frees when this
-// releases its last reference.
+// Close posts an item that the queue frees with its last reference.
 // Retail: 0x1002f920
 CGunDP8Client::~CGunDP8Client()
 {
@@ -141,12 +136,10 @@ CGunDP8Client::~CGunDP8Client()
     m_Endpoints.Destroy();
 }
 
-// The client is DirectPlay's context for every message.
 // Retail: 0x1002fa40
 HRESULT __stdcall CGunDP8Client::Init()
 {
-    // The constructor's server endpoint is missing when it or the list could not be allocated
-    // (memory exhausted); the client is then not created.
+    // Out of memory in the constructor.
     if (m_Endpoints.IsEmpty())
         return E_OUTOFMEMORY;
     HRESULT result = CoCreateInstance(GUN_CLSID_DIRECT_PLAY8_CLIENT, nullptr, CLSCTX_ALL, GUN_IID_DIRECT_PLAY8_CLIENT,
@@ -163,11 +156,8 @@ HRESULT __stdcall CGunDP8Client::Init()
     return result;
 }
 
-// On the send interface. The glue's hook may replace the data; the size handed to DirectPlay is
-// the descriptor's in 16 bits. The buffer's header receives headerWord and the endpoint's
-// completion flag and is DirectPlay's context for the send. A failed send frees the buffer. The
-// async handle goes to the pointer the hook set (none does); before the send its variable holds
-// the endpoint.
+// Only the low 16 bits of the size count. The buffer is DirectPlay's context of the send and
+// belongs to DirectPlay afterwards; a failed send frees it.
 // Retail: 0x1002fab0
 HRESULT __stdcall CGunDP8Client::SendBuffer(CGunClientEndpoint* endpoint, const DPN_BUFFER_DESC* buffer,
                                             unsigned long capacity, unsigned long timeout, unsigned long flags,
@@ -218,10 +208,8 @@ void CGunDP8Client::HandleReceive(const void* body, unsigned long context)
             else
                 taken = m_Callbacks->OnReceive(record, this, &m_RecordContext, size - offset, context,
                                                receive->dpnidSender);
-            // A transport record of a type from 2 to 999 takes 0 bytes, and a clock
-            // record whose two lengths add up to 0xfff8 takes 0x10000. When the 16-bit
-            // offset does not move forward, the loop ends and the rest of the buffer is
-            // dropped (the original loops forever or handles the buffer again).
+            // A record can have the length 0, or a length that wraps the 16-bit offset. The rest
+            // of the buffer is then dropped.
             if (!IsProgress(offset, offset + taken))
                 break;
             offset += taken;
@@ -282,18 +270,14 @@ void CGunDP8Client::HandleTerminateSession(const void* body, unsigned long conte
     delete reader;
 }
 
-// One item of the transport queue, on the dispatching thread.
+// Handles one item of the transport queue on the thread that dispatches it.
 //
-// A RECEIVE: the glue's filter may replace the data; the records are handled one after the other
-// at a 16-bit offset until it reaches the 16-bit size: transport records here, application data
-// (the rest of the buffer) to the glue. The DirectPlay buffer is returned with ReturnBuffer at
-// the end (at once when the filter replaced the data, whose copy is freed at the end).
+// A received buffer holds transport records, handled here, and application data, which goes to
+// the glue together with everything behind it. Offset and size have 16 bits. The buffer is
+// returned to DirectPlay at the end.
 //
-// Another message: CONNECT_COMPLETE (result GUN_CONNECT_OK, GUN_CONNECT_REJECTED when refused by
-// the host, GUN_CONNECT_FAILED for any other failure; the transport records at the start of the
-// reply data handled, the rest handed to the glue in a record reader), SEND_COMPLETE (the buffer
-// freed) and TERMINATE_SESSION (a GunTerminateReason) go to the glue. A
-// message body the queue kept (flags exactly GUN_QUEUE_FLAG_KEEP_BODY) is freed at the end.
+// The other messages go to the glue with a GunConnectResult, GunSendResult or GunTerminateReason.
+// A body with exactly GUN_QUEUE_FLAG_KEEP_BODY is freed at the end.
 // Retail: 0x1002fc00
 HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsigned long context)
 {
@@ -347,7 +331,7 @@ HRESULT __stdcall CGunDP8Client::CancelEnum(DWORD handle)
     return m_DirectPlay->CancelAsyncOperation(handle, DPNCANCEL_ENUM);
 }
 
-// Every enumeration is cancelled first (handle 0); the connect runs at once.
+// Cancels every enumeration first.
 // Retail: 0x10030180
 HRESULT __stdcall CGunDP8Client::Connect(const char* host, GunHostPort hostPort, const GUID* application,
                                          const GUID* instance, DWORD* handleOut)
@@ -362,10 +346,8 @@ HRESULT __stdcall CGunDP8Client::Connect(const char* host, GunHostPort hostPort,
     return DoConnect(&request);
 }
 
-// Cancels DirectPlay's outstanding operations (a pending connect among them) and closes it at
-// once (DPNCLOSE_IMMEDIATE: hard-disconnect frames to the list server, no wait for a graceful
-// disconnect), then posts the synthetic TERMINATE_SESSION to the queue (also when there is no
-// DirectPlay object).
+// Cancels all operations and closes DirectPlay without waiting for the server. Then posts a
+// TERMINATE_SESSION, also without a DirectPlay object.
 // Retail: 0x100302e0
 HRESULT __stdcall CGunDP8Client::Close(unsigned long param1)
 {
@@ -399,7 +381,6 @@ HRESULT __stdcall CGunDP8Client::CancelConnect(DWORD handle)
 }
 
 
-// The first node's endpoint, read without a test for an empty list.
 // Retail: 0x100303c0
 CGunEndpoint* __stdcall CGunDP8Client::GetServerEndpoint()
 {
@@ -428,18 +409,10 @@ CGunQueue* CGunDP8Client::GetQueue()
     return m_Queue;
 }
 
-// The steps, each ending the connect when it fails (the transport is then closed
-// with Close, which posts a TERMINATE_SESSION):
-//   1. the device address and the host address (CoCreateInstance, the TCP/IP provider);
-//   2. the host name (from the ANSI text, at most 64 characters, or the dotted IPv4 bytes) and
-//      the port as the host address's components;
-//   3. a free local UDP port, found with socket / bind(port 0) / getsockname / closesocket, as
-//      the device address's port (skipped when the socket cannot be made or the port stays 0);
-//   4. IDirectPlay8Client::Initialize again with the same arguments (its result unused), then
-//      Connect(application description {0x48, DPNSESSION_CLIENT_SERVER, Instance, Application},
-//      host, device, no security, no credentials, no user data, no context, the handle,
-//      flags 0). DPNSUCCESS_PENDING counts as S_OK.
-// The library sets no DirectPlay caps.
+// The host is a name of at most 64 characters or an IPv4 address. The local port is a free one
+// that is found by binding a socket for a moment. DirectPlay is initialised a second time here;
+// the result does not matter.
+// A failure closes the transport, which posts a TERMINATE_SESSION.
 // Retail: 0x10030610
 HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
 {
@@ -524,8 +497,7 @@ HRESULT CGunDP8Client::DoConnect(GunConnectRequest* request)
     return result;
 }
 
-// The averaged round trip: (old + DirectPlay's round trip) / 2; the glue gets half
-// of it plus value.
+// The glue gets half of the averaged round trip plus value.
 // Retail: 0x100308f0
 void CGunDP8Client::OnLatencyProbe(unsigned long value)
 {
@@ -538,8 +510,7 @@ void CGunDP8Client::OnLatencyProbe(unsigned long value)
     }
 }
 
-// A priority asks DirectPlay for the queue of that priority, any other value for no queue
-// (flags 0).
+// Any other priority asks for the whole queue.
 // Retail: 0x10030940
 HRESULT __stdcall CGunDP8Client::GetSendQueueInfo(DWORD* messages, DWORD* bytes, unsigned long priority)
 {
@@ -571,9 +542,8 @@ void CGunDP8Client::OnCreatePlayer(const void* message)
     m_LocalPlayerID = static_cast<const DPNMSG_CREATE_PLAYER*>(message)->dpnidPlayer;
 }
 
-// The first half notes the clock; the second half takes the time since then out of
-// the clock offset. Then the record's data (Offset bytes past the head, Length bytes) goes to the
-// glue in a record reader, with the record's phase and the address behind the head.
+// The first half stores the time; the second takes the time since then out of the clock offset.
+// The data of the record goes to the glue.
 // Retail: 0x100309b0
 void CGunDP8Client::OnClockRecord(const GunClockRecord* record)
 {
@@ -599,20 +569,15 @@ void CGunDP8Client::OnClockRecord(const GunClockRecord* record)
 }
 
 
-// On DirectPlay's threads. The message becomes an item {flags, kind, message id,
-// size, message} of the transport queue:
-//   RECEIVE: the time (timeGetTime) written over the sender id, the 0x18-byte structure copied
-//     by the queue, DPNSUCCESS_PENDING returned: DirectPlay's buffer stays with the library until
-//     HandleEvent returns it;
-//   CONNECT_COMPLETE (the time written over dwSize) and TERMINATE_SESSION: the structure and its
-//     data copied into one allocator block (GUN_QUEUE_FLAG_KEEP_BODY), E_OUTOFMEMORY when that
-//     fails;
+// Runs on DirectPlay's threads, so it only queues the message:
+//   RECEIVE: the structure is copied, with the time in place of the sender id; DirectPlay's
+// buffer stays with the library until HandleEvent returns it (DPNSUCCESS_PENDING).
+//   CONNECT_COMPLETE, TERMINATE_SESSION: the structure and its data are copied into one block.
 
-//   SEND_COMPLETE: the buffer freed here unless its completion flag asks for the item (0x14
-//     bytes copied); RETURN_BUFFER: the buffer freed here, no item;
-//   CREATE_PLAYER: the player id kept, the 0xc-byte structure queued;
-//   ASYNC_OP_COMPLETE and every other message: nothing.
-// The post's result is not looked at.
+//   SEND_COMPLETE: the buffer is freed here unless its completion flag asks for the item.
+//   RETURN_BUFFER: the buffer is freed here, without an item.
+//   CREATE_PLAYER: the player id is stored and the structure queued.
+// Every other message is ignored.
 // Retail: 0x10030d50
 HRESULT WINAPI CGunDP8Client::MessageHandler(void* context, DWORD messageID, void* message)
 {

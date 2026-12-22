@@ -1,4 +1,4 @@
-// Tagged process-heap blocks, the library's operator new / delete, fixed-size pools and blobs.
+// Heap blocks with tags, the library's operator new and delete, pools and blobs.
 //
 // Retail: gundll.dll, operator new / delete, heap blocks and pools.
 
@@ -9,23 +9,22 @@
 // Types and constants local to this file.
 namespace
 {
-    // The header of a heap block in front of its data; GUN_HEAP_TAG_END follows the data.
+    // In front of the data; GUN_HEAP_TAG_END follows it.
     struct GunHeapHeader
     {
-        unsigned long Tag;      // GUN_HEAP_TAG_MEM, GUN_HEAP_TAG_FREE when freed
-        unsigned long Size;     // bytes of data
+        unsigned long Tag;      // GUN_HEAP_TAG_*
+        unsigned long Size;     // of the data, in bytes
     };
 
-    // The header of operator new in front of its data.
+    // In front of the data of operator new.
     struct GunAllocHeader
     {
         long Tag;               // GUN_ALLOC_TAG_*
         long Unused;            // keeps the data 8-byte aligned
     };
 
-    // The word that links a free pool element or a pool block into its list.
     constexpr unsigned long POOL_LINK_SIZE = sizeof(void*);
-    // The bytes of a pool block besides its elements: the link word and 12 bytes of slack.
+    // The link word and 12 bytes that stay unused.
     constexpr unsigned long POOL_BLOCK_OVERHEAD = 0x10;
 } // namespace
 
@@ -38,7 +37,6 @@ void* GunHeapAlloc(unsigned long size)
         return nullptr;
     header->Size = size;
     header->Tag = GUN_HEAP_TAG_MEM;
-    // The end tag behind the data.
     *reinterpret_cast<unsigned long*>(reinterpret_cast<unsigned char*>(header) + size + sizeof(GunHeapHeader)) =
         GUN_HEAP_TAG_END;
     return header + 1;
@@ -73,7 +71,7 @@ void* GunAlloc(size_t size)
     return GunAllocBlock((unsigned long)size);
 }
 
-// Unknown tags leave the block alone.
+// A block with an unknown tag is left alone.
 // Retail: 0x10001d60
 void GunFree(void* data)
 {
@@ -87,9 +85,7 @@ void GunFree(void* data)
     }
 }
 
-// The library's operator new is GunAlloc and its operator delete GunFree; the library's own
-// objects are created with the nothrow form, which returns null. The other forms forward to the
-// same two functions; the throwing form throws when the allocation fails.
+// operator new and delete for the whole library. The library's own objects use the nothrow form.
 void* __cdecl operator new(size_t size)
 {
     void* const data = GunAlloc(size);
@@ -156,8 +152,7 @@ HRESULT GunCreateBlob(GunBlob** blob, unsigned long length, const void* data)
     return S_OK;
 }
 
-// A block holds a link word, the elements and 12 bytes of slack: as many elements as
-// fit into the smallest number of whole pages that holds m_ElementsPerBlock of them.
+// A block fills whole memory pages and holds as many elements as fit.
 // Retail: 0x1000c2e0
 GunPool::GunPool(unsigned long elementSize, unsigned long elementsPerBlockIn, bool useGuardsIn)
 {
@@ -250,8 +245,7 @@ void* GunPool::Alloc()
     return element;
 }
 
-// The freed element goes into the cache; the element it displaces goes onto the free
-// list.
+// The element goes into the cache; the one that was there goes onto the free list.
 // Retail: 0x1000c4c0
 void GunPool::Free(void* elementIn)
 {
@@ -275,8 +269,6 @@ void GunPool::Free(void* elementIn)
     }
 }
 
-// The block's first word links it into m_Blocks, the elements follow and are pushed onto the
-// free list in address order (so the last one is taken first).
 // Retail: 0x1000c590
 bool GunPool::AddBlock()
 {

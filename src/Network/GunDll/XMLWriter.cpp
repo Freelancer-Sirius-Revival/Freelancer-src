@@ -1,4 +1,4 @@
-// Bounded formatting and the escaping of attribute values.
+// Formatting with a size limit, and the entities.
 //
 // Retail: gundll.dll, the XML writer primitives.
 
@@ -16,10 +16,9 @@ namespace
 {
     // Constants local to this file.
 
-    // The characters the longest entity ("&quot;") adds to the one it replaces.
+    // The longest entity has six characters.
     constexpr unsigned long ENTITY_EXTRA_CHARS = 5;
 
-    // The entity texts.
     const wchar_t ENTITY_QUOT[] = L"&quot;";
     const wchar_t ENTITY_AMP[] = L"&amp;";
     const wchar_t ENTITY_LT[] = L"&lt;";
@@ -56,9 +55,7 @@ HRESULT __cdecl GunXMLPrintf(wchar_t* buffer, int maxChars, int* length, const w
     return S_OK;
 }
 
-// The new block has room for every replacement: (length + 5 * count) characters and
-// the NUL.
-// Returns the original pointer when no escaping is needed. The caller frees only a new copy.
+// Returns text itself when there is nothing to replace.
 // Retail: 0x1002af80
 HRESULT __stdcall GunXMLEscape(const wchar_t* text, wchar_t** escaped)
 {
@@ -101,7 +98,7 @@ HRESULT __stdcall GunXMLEscape(const wchar_t* text, wchar_t** escaped)
     return S_OK;
 }
 
-// A null text writes null through escaped without testing it; the tree writer never passes one.
+// escaped must not be null when text is.
 // Retail: 0x1001dae0
 HRESULT __stdcall GunXMLEscapeTree(CXmlDocument* document, const wchar_t* text, wchar_t** escaped,
                                    unsigned long* lengthOut)

@@ -1,9 +1,6 @@
-// The way between message objects and the bytes on the wire: a message's UTF-8 text for
-// sending, and the parse of a received text into a message object of the type its element
-// names.
+// Turns received text into message objects and message objects into text.
 //
 // Retail: gundll.dll, the message factory, its name lookup, the parse and the serialisation of a
-// message.
 
 #pragma once
 
@@ -12,21 +9,16 @@
 class CGunMessage;
 class CXmlDocument;
 
-// The type code of the first entry of GUN_MESSAGE_NAMES whose element name equals name
-// case-insensitively; 0 when there is none.
+// Compares without regard to case. 0 for an unknown name.
 unsigned long __stdcall GunMessageCodeFromName(const char* name);
 
-// A new message of type built on document, which it then owns; null for a type
-// without a class (and when memory runs out). The classes of Freelancer's paths are built as
-// themselves, every other type of GUN_MESSAGE_CLASSES as a generic message.
+// The message owns the document. null for an unknown type or without memory.
 CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* document);
 
-// data (size bytes, the last one NUL) parsed into a message. E_INVALIDARG for a null or empty
-// buffer or a missing NUL, the parser's result for bad XML, GUN_E_MISSINGOBJECT for an unknown
-// element, E_OUTOFMEMORY for a known element without a class, else the message's Parse result
-// (a message whose Parse fails is deleted).
+// size is in bytes; the last byte must be 0. E_INVALIDARG for an empty text or without that byte,
+// GUN_E_MISSINGOBJECT for an unknown element, E_OUTOFMEMORY for a type that is never received;
+// otherwise the error of the XML reader or of Parse. The caller deletes *message.
 HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMessage** message);
 
-// The message's UTF-8 text (its NUL included) in a new block; the block starts at 500
-// bytes and is doubled while it is too small.
+// The UTF-8 text with its terminator. The caller frees *bytes with GunFree.
 HRESULT __stdcall GunSerializeMessage(CGunMessage* message, char** bytes, unsigned long* length);

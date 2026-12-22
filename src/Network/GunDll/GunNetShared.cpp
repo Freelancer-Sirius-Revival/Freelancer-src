@@ -1,6 +1,5 @@
-// The transport's shared pieces: transport records and the record reader, the transport clock,
-// the copy of a DirectPlay message, the synthetic end of session, the endpoint list, the event
-// log writer and the address reader.
+// Shared parts of the transport: the records, the clock, the copy of a DirectPlay message, the
+// list of endpoints and the event log.
 //
 // Retail: gundll.dll.
 
@@ -26,7 +25,7 @@ GunTransportClock g_GunTransportClock;
 // Types and helpers local to this file.
 namespace
 {
-    // The CRT static initialiser that runs GunClockInit when the library loads.
+    // Starts the clock when the library is loaded.
     // Retail: 0x10033290
     struct GunClockInitializer
     {
@@ -40,19 +39,17 @@ namespace
 
     // Constants local to this file.
 
-    // The event-log types by the severity in the top two bits of an event id: success,
-    // informational, warning, error.
+    // Indexed with the severity, the top two bits of an event id.
     const WORD GUN_EVENT_TYPES[4] = {EVENTLOG_SUCCESS, EVENTLOG_INFORMATION_TYPE, EVENTLOG_WARNING_TYPE,
                                    EVENTLOG_ERROR_TYPE};
-    // The position of the severity bits in an event id.
     constexpr int EVENT_SEVERITY_SHIFT = 30;
 
-    // Seconds of the transport clock between two drift checks.
+    // In seconds.
     constexpr double CLOCK_CHECK_INTERVAL = 1.0;
-    // Seconds of drift against timeGetTime() beyond which the clock is corrected.
+    // In seconds, against timeGetTime.
     constexpr double CLOCK_MAX_DRIFT = 0.5;
 
-    // The 16-bit offset of a record loop must move forward.
+    // The offsets in a received buffer have 16 bits and can wrap.
     bool IsProgress(unsigned long offset, unsigned long next)
     {
         return (unsigned short)next > (unsigned short)offset;
@@ -89,7 +86,7 @@ void GunClockInit()
     QueryPerformanceCounter(&g_GunTransportClock.Base);
 }
 
-// Returns seconds. After more than a second, checks for drift against timeGetTime.
+// In seconds. Once per second it is compared with timeGetTime.
 double GunClockNow()
 {
     LARGE_INTEGER counter;
@@ -116,8 +113,7 @@ double GunClockNow()
 }
 
 
-// The source pointers are read before any field is changed; a field whose pointer is
-// null keeps it and takes no room.
+// A null pointer in a field stays null.
 // Retail: 0x10033480
 void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMessagePiece* pieces, int count,
                                   CGunAllocator* allocator)
@@ -150,7 +146,6 @@ void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMe
     return block;
 }
 
-// Reports a local close through the same queue as a DirectPlay termination.
 // Retail: 0x10033620
 void __stdcall GunPostTerminateSession(CGunEventQueue* queue)
 {
@@ -190,7 +185,7 @@ void GunEndpointList::DeleteAll()
     }
 }
 
-// Frees the nodes and sentinel. DeleteAll handles the endpoints separately.
+// Does not delete the endpoints.
 void GunEndpointList::Destroy()
 {
     if (m_Head == nullptr)
@@ -265,8 +260,7 @@ void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list)
         delete static_cast<CGunClientEndpoint*>(endpoint);
 }
 
-// The loop stops at the first record of a type of 1000 or above, or when the 16-bit
-// offset reaches *size.
+// Stops at the first record of the application.
 // Retail: 0x100337b0
 void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size, CGunDP8Client* client,
                                         GunRecordContext* context, unsigned long time)
@@ -282,9 +276,8 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
             if (*reinterpret_cast<const unsigned short*>(record) > GUN_LAST_TRANSPORT_RECORD)
                 break;
             const unsigned long next = offset + GunHandleTransportRecord(record, client, context, time);
-            // When the 16-bit offset does not move forward (a record of a type from 2 to 999, or
-            // a clock record whose lengths add up to 0xfff8), the rest of the data is taken as
-            // consumed. The original loops forever there.
+            // A record can have the length 0, or a length that wraps the 16-bit offset. The rest
+            // of the data is then skipped.
             if (!IsProgress(offset, next))
             {
                 all = true;
@@ -295,16 +288,14 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
         } while (low < *size);
     }
     unsigned long taken = (unsigned short)offset;
-    // When the last record claims more than the data holds, the data is taken as consumed.
-    // Subtracting the 16-bit offset from *size would wrap the size, and the glue's reader would
-    // read past the data.
+    // The last record can claim to be longer than the data.
     if (all || taken > *size)
         taken = *size;
     *data += taken;
     *size -= taken;
 }
 
-// For received packets, adds the queue delay in milliseconds to the probe value.
+// Adds the time that the packet waited in the queue, in ms.
 // Retail: 0x10033810
 void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunRecordContext* context,
                         unsigned long time)
@@ -314,7 +305,6 @@ void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunR
     const unsigned long value = reinterpret_cast<const GunLatencyRecord*>(record)->Probe - time + now;
     if (context->Kind == GUN_RECORD_CONTEXT_CLIENT)
         context->Client->OnLatencyProbe(value);
-    // The peer transport (GUN_RECORD_CONTEXT_PEER) is not rebuilt (R1).
 }
 
 // Retail: 0x10033860
@@ -325,7 +315,6 @@ void GunOnClockRecord(const GunClockRecord* record, CGunDP8Client* client, GunRe
     (void)time;
     if (context->Kind == GUN_RECORD_CONTEXT_CLIENT)
         context->Client->OnClockRecord(record);
-    // The peer transport (GUN_RECORD_CONTEXT_PEER) is not rebuilt (R1).
 }
 
 // Retail: 0x10033890
@@ -367,7 +356,7 @@ void __stdcall CGunRecordReader::Dispatch(CGunRecordSink* sink, unsigned long ti
             taken = sink->OnRecord(record, m_Client, m_Context,
                                    (unsigned short)((unsigned short)m_Size - (unsigned short)offset),
                                    time);
-        // The loop stops when the 16-bit offset does not move forward.
+        // Stops at a record without a length or with one that wraps the offset.
         if (!IsProgress(offset, offset + taken))
             break;
         offset += taken;

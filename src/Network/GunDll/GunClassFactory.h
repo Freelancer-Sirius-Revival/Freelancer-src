@@ -1,5 +1,4 @@
-// The class object of gundll.dll and its class table: DllGetClassObject hands out one factory per
-// call, whose CreateInstance makes a connection object.
+// The class factory of gundll.dll, which DllGetClassObject creates, and the table of its classes.
 //
 // Retail: gundll.dll, CGunClassFactory and the class table.
 
@@ -8,38 +7,29 @@
 #include <windows.h>
 #include <unknwn.h>
 
-// One entry of the class table.
 struct GunClassEntry
 {
     const GUID* ClassID;
-    HRESULT(__stdcall* Create)(IUnknown** object);    // called by CreateInstance
-    // The original's registration texts (description and threading model) are removed: the
-    // decomp does not register the class, and nothing read them.
+    HRESULT(__stdcall* Create)(IUnknown** object);
 };
 
-// Register only CLSID_GunConnection.
 extern const GunClassEntry GUN_CLASSES[1];
 
-// The class factory of one entry of GUN_CLASSES.
 class CGunClassFactory : public IClassFactory
 {
 public:
-    // Reference count 1.
     explicit CGunClassFactory(unsigned long classIndexIn);
 
-    // IUnknown and IClassFactory; E_NOINTERFACE (object not written) for any other.
+    // IUnknown and IClassFactory. object is not written on a failure.
     HRESULT __stdcall QueryInterface(REFIID iid, void** object) override;
-    // The count read back after the increment.
     ULONG __stdcall AddRef() override;
-    // The block is freed at zero (no destructor).
     ULONG __stdcall Release() override;
-    // CLASS_E_NOAGGREGATION with an outer object; otherwise the class's object is
-    // made and asked for iid, then its creation reference released.
+    // CLASS_E_NOAGGREGATION with an outer object.
     HRESULT __stdcall CreateInstance(IUnknown* outer, REFIID iid, void** object) override;
-    // AddRef for a lock, Release for an unlock, on the factory itself. S_OK.
+    // Counts as a reference to the factory.
     HRESULT __stdcall LockServer(BOOL lock) override;
 
 private:
     volatile long m_RefCount;
-    unsigned long m_ClassIndex;    // entry of GUN_CLASSES
+    unsigned long m_ClassIndex;    // index into GUN_CLASSES
 };

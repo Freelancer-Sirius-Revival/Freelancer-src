@@ -1,5 +1,5 @@
-// The XML reader: lexer and grammar, and the handler that builds the element tree of a
-// document (XMLDocument.cpp).
+// The XML reader: the lexer, the grammar and the handler that builds the document
+// (XMLDocument.cpp).
 //
 // Retail: gundll.dll, the XML reader: driver, handler and lexer.
 
@@ -19,22 +19,19 @@ namespace
 {
     // Constants local to this file.
 
-    // The highest character the class table is looked up for; any above is no XML syntax
-    // character.
     constexpr wchar_t XML_LAST_ASCII = 0x7f;
-    // The elements open at the same time.
+    // Elements that can be open at the same time.
     constexpr unsigned long XML_MAX_DEPTH = 0x80;
-    // The attributes of one element.
+    // Attributes of one element.
     constexpr unsigned long XML_MAX_ATTRIBUTES = 63;
 
-    // The entries of the class table.
     constexpr int XML_CHAR_CLASS_COUNT = 0x101;
 
-    // The classes, filled once by GunXMLInitCharClasses (s_XMLCharClassReady).
+    // The class of each character, set by GunXMLInitCharClasses.
     int s_XMLCharClass[XML_CHAR_CLASS_COUNT];
     bool s_XMLCharClassReady = false;
 
-    // The character the cursor points at once the text is used up.
+    // The cursor points here at the end of the text.
     wchar_t s_XMLEndOfText = 0;
 
     enum XMLCharClass
@@ -49,8 +46,7 @@ namespace
         XML_CLASS_NUL = 7,
     };
 
-    // One entity the reader decodes: the characters after '&' (';' included) and what they stand
-    // for.
+    // Name is the text behind '&'.
     struct FXMLEntity
     {
         wchar_t Name[8];
@@ -66,120 +62,117 @@ namespace
     };
 } // namespace
 
-// The handler of parse events. Holds the stack of open element names (XML_MAX_DEPTH) and the
-// document being built.
+// Gets the events of the parser and builds the document.
 class CXmlSaxHandler
 {
 public:
     CXmlSaxHandler();
 
-    // Converts the names to ANSI and decodes the values in place, pushes the element and adds it
-    // to the document. count is the number of name and value entries (two per attribute);
-    // starts and lengths come from the lexer.
+    // Converts the names to ANSI and replaces the entities in the values, both in place. count is
+    // two per attribute.
     virtual HRESULT __stdcall StartElement(wchar_t* name, unsigned long nameLength, unsigned long count,
                                            wchar_t** starts, unsigned long* lengths);
-    // Pops the element; for an end tag (nameLength not 0) its name must equal the open one,
-    // compared case-sensitively (GUN_E_XML_TAGMISMATCH).
+    // For an end tag (nameLength not 0) the name must be exactly that of the open element
+    // (GUN_E_XML_TAGMISMATCH).
     virtual HRESULT __stdcall EndElement(wchar_t* name, unsigned long nameLength);
-    // Decodes the text in place and stores it in the current element.
+    // Replaces the entities in place.
     virtual HRESULT __stdcall Text(wchar_t* start, unsigned long length);
 
     static HRESULT __stdcall SetDocument(CXmlSaxHandler* handler, CXmlDocument* document);
-    // GUN_E_XML_TAGMISMATCH while an element is still open.
+    // GUN_E_XML_TAGMISMATCH while an element is open.
     static HRESULT __stdcall Finish(CXmlSaxHandler* handler);
 
 private:
     CXmlDocument* m_Document;
-    char* m_Stack[XML_MAX_DEPTH];    // names of the open elements
+    char* m_Stack[XML_MAX_DEPTH];    // the names of the open elements
     unsigned long m_Depth;
 
     // GUN_E_XML_NESTING when XML_MAX_DEPTH elements are open.
     HRESULT Push(char* name);
-    // GUN_E_XML_TAGMISMATCH when no element is open.
+    // GUN_E_XML_TAGMISMATCH without an open element.
     HRESULT Pop(char** name);
 };
 
-// Token codes of XMLLexer::NextToken.
+// The tokens.
 enum XMLToken
 {
-    XML_TOKEN_SPACE = 0,      // whitespace run
-    XML_TOKEN_OPEN = 1,       // "<"
-    XML_TOKEN_CLOSE = 2,      // ">"
-    XML_TOKEN_END_OPEN = 3,    // "</"
-    XML_TOKEN_EMPTY_CLOSE = 4, // "/>"
-    XML_TOKEN_EQUALS = 5,     // "="
+    XML_TOKEN_SPACE = 0,
+    XML_TOKEN_OPEN = 1,       // <
+    XML_TOKEN_CLOSE = 2,      // >
+    XML_TOKEN_END_OPEN = 3,    // </
+    XML_TOKEN_EMPTY_CLOSE = 4, // />
+    XML_TOKEN_EQUALS = 5,     // '='
     XML_TOKEN_QUOTE = 6,      // '"'
     XML_TOKEN_NAME = 7,
     XML_TOKEN_VALUE = 8,
     XML_TOKEN_TEXT = 9,
     XML_TOKEN_END = 10,
-    XML_TOKEN_MORE = 11,      // internal: keep scanning
+    XML_TOKEN_MORE = 11,      // the scanner goes on
     XML_TOKEN_ERROR = 12,
 };
 
-// XMLLexer::m_State: the scanner NextToken runs on the next character.
+// What the scanner expects next.
 enum XMLLexState : unsigned long
 {
-    XML_STATE_CONTENT_SPACE = 0, // whitespace between elements, then XML_STATE_CONTENT
-    XML_STATE_TAG_SPACE = 1,     // whitespace inside a tag, then XML_STATE_TAG
-    XML_STATE_CONTENT = 2,       // between elements
-    XML_STATE_TEXT = 3,          // a text run, up to '<'
-    XML_STATE_TAG = 4,           // inside a tag
-    XML_STATE_VALUE = 5,         // a quoted attribute value
-    XML_STATE_CLOSE_QUOTE = 6,   // the quote that ends a value
-    XML_STATE_AFTER_OPEN = 7,    // after '<'
-    XML_STATE_AFTER_SLASH = 8,   // after '/' inside a tag
-    XML_STATE_NAME = 9,          // a name inside a tag
+    XML_STATE_CONTENT_SPACE = 0, // space between elements
+    XML_STATE_TAG_SPACE = 1,     // space inside a tag
+    XML_STATE_CONTENT = 2,       // anything between elements
+    XML_STATE_TEXT = 3,          // text up to '<'
+    XML_STATE_TAG = 4,           // anything inside a tag
+    XML_STATE_VALUE = 5,         // the value of an attribute
+    XML_STATE_CLOSE_QUOTE = 6,   // the quote behind a value
+    XML_STATE_AFTER_OPEN = 7,    // anything behind '<'
+    XML_STATE_AFTER_SLASH = 8,   // anything behind '/' in a tag
+    XML_STATE_NAME = 9,          // the rest of a name
 };
 
-// The lexer and grammar, built on the stack of GunXMLParse.
+// The lexer and the grammar.
 class XMLLexer
 {
 public:
     XMLLexer();
-    // E_INVALIDARG for a null handler; fills the character classes once.
+    // E_INVALIDARG for null.
     HRESULT Init(CXmlSaxHandler* handlerIn);
-    // Parses length characters of text (length 0: nothing, S_OK).
+    // length is in characters.
     HRESULT Parse(wchar_t* text, int length);
-    // Line and column of the last failure.
+    // The position of the last error.
     HRESULT GetErrorPos(int* line, int* column);
 
 private:
     XMLLexState m_State;
     wchar_t* m_Base;
-    wchar_t* m_Cursor;              // the end sentinel once the text is used up
+    wchar_t* m_Cursor;              // points to s_XMLEndOfText at the end
     int m_Length;
     int m_Index;
     int m_Line;
     int m_LineStart;
     int m_ErrorLine;
     int m_ErrorColumn;
-    XMLToken m_Token;               // the token the grammar looks at
+    XMLToken m_Token;               // the token that the grammar looks at
     CXmlSaxHandler* m_Handler;
     wchar_t* m_TokenStart;
     int m_TokenLength;
-    wchar_t* m_Starts[0x80];        // attribute names and values of the element
+    wchar_t* m_Starts[0x80];        // names and values of the attributes
     unsigned long m_Lengths[0x80];
-    unsigned long m_Count;          // entries in m_Starts / m_Lengths
+    unsigned long m_Count;          // entries of m_Starts
     wchar_t* m_ElementName;
     unsigned long m_ElementLength;
 
-    // Records the position; returns result.
+    // Stores the position of the error and returns result.
     HRESULT Fail(HRESULT result);
-    // Steps back one character.
+    // Goes back one character.
     void Unget();
 
-    XMLToken ScanPunct();              // XML_STATE_TAG, punctuation
+    XMLToken ScanPunct();              // XML_STATE_TAG
     XMLToken ScanAfterOpen();
     XMLToken ScanAfterSlash();
     XMLToken ScanValue();
     XMLToken ScanCloseQuote();
-    XMLToken ScanSpace(XMLLexState nextState); // both whitespace states
+    XMLToken ScanSpace(XMLLexState nextState); // both states for space
     XMLToken ScanName();
     XMLToken ScanContent();
     XMLToken ScanText();
     XMLToken ScanTag();
-    // The next token.
     XMLToken NextToken();
 
     HRESULT Document();
@@ -199,7 +192,6 @@ private:
     HRESULT EndTagClose(XMLToken tokenIn);
 };
 
-// Fills the character classes of the lexer (XMLCharClass).
 void GunXMLInitCharClasses();
 
 // Handler
@@ -244,10 +236,9 @@ HRESULT CXmlSaxHandler::Pop(char** name)
     return S_OK;
 }
 
-// The NUL written behind each name and value replaces a character the lexer has already passed.
-// Every attribute name is checked with the element name's length, so only the element name is
-// held to 0x7e characters; a longer attribute name fails in the ANSI conversion instead (its
-// 0x80-byte buffer).
+// The terminators are written over characters that the lexer has already passed. Only the element
+// name is limited to 0x7e characters here; a longer attribute name fails in the conversion to
+// ANSI.
 // Retail: 0x1001cd10
 HRESULT __stdcall CXmlSaxHandler::StartElement(wchar_t* name, unsigned long nameLength, unsigned long count,
                                                wchar_t** starts, unsigned long* lengths)
@@ -307,7 +298,7 @@ Cleanup:
     return result;
 }
 
-// An empty element closes immediately. An explicit end tag must match the opening name exactly.
+// nameLength is 0 for an element without an end tag.
 // Retail: 0x1001cec0
 HRESULT __stdcall CXmlSaxHandler::EndElement(wchar_t* name, unsigned long nameLength)
 {
@@ -344,8 +335,7 @@ HRESULT __stdcall CXmlSaxHandler::Text(wchar_t* start, unsigned long length)
     return CXmlDocument::SetNodeText(m_Document, start);
 }
 
-// text[length] is NUL (the handler writes it first), so the comparisons never read
-// past it.
+// text[length] must be 0.
 // Retail: 0x1001cfb0
 HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsigned long* outLength)
 {
@@ -532,7 +522,7 @@ XMLToken XMLLexer::ScanAfterSlash()
     return XML_TOKEN_ERROR;
 }
 
-// Leaves the closing quote for the next token, even when the value is empty.
+// The closing quote stays for the next token.
 // Retail: 0x1002e4e0
 XMLToken XMLLexer::ScanValue()
 {
@@ -606,7 +596,7 @@ XMLToken XMLLexer::ScanContent()
     return XML_TOKEN_MORE;
 }
 
-// Consumes '<' here so the handler can overwrite it with the text terminator.
+// Passes '<', so that the terminator of the text can be written there.
 // Retail: 0x1002e6a0
 XMLToken XMLLexer::ScanText()
 {
@@ -647,8 +637,8 @@ XMLToken XMLLexer::ScanTag()
     }
 }
 
-// Running out of text sets the cursor to the end sentinel, a NUL outside the
-// buffer; a step back from there returns to the last character, which is then read again.
+// At the end the cursor points to s_XMLEndOfText. A step back from there leads to the last
+// character, which is then read again.
 // Retail: 0x1002e750
 XMLToken XMLLexer::NextToken()
 {
@@ -719,7 +709,7 @@ XMLToken XMLLexer::NextToken()
     return XML_TOKEN_ERROR;
 }
 
-// Accepts one element after optional whitespace. The lookahead token after it is ignored.
+// One element, with optional space in front. Anything behind it is ignored.
 // Retail: 0x1002e900
 HRESULT XMLLexer::Document()
 {
@@ -742,7 +732,6 @@ HRESULT XMLLexer::Element(XMLToken tokenIn)
     return ElementTail(m_Token);
 }
 
-// Saves the element name before the next token can overwrite it.
 // Retail: 0x1002e980
 HRESULT XMLLexer::ElementHead(XMLToken tokenIn)
 {
@@ -758,7 +747,8 @@ HRESULT XMLLexer::ElementHead(XMLToken tokenIn)
     return AttrList(m_Token);
 }
 
-// The token after '>' or "/>" is read before the handler sees the element.
+// The token behind the tag is read before the handler gets the element, because the handler
+// writes into the text.
 // Retail: 0x1002e9f0
 HRESULT XMLLexer::ElementTail(XMLToken tokenIn)
 {
@@ -786,7 +776,7 @@ HRESULT XMLLexer::ElementTail(XMLToken tokenIn)
     return m_Handler->EndElement(nullptr, 0);
 }
 
-// Skips leading whitespace before text, a child element or the closing tag.
+// Skips the space in front of a text, a child or the end tag.
 // Retail: 0x1002eae0
 HRESULT XMLLexer::Content(XMLToken tokenIn)
 {
@@ -806,7 +796,7 @@ HRESULT XMLLexer::Content(XMLToken tokenIn)
     }
 }
 
-// The handler's result for text is not used.
+// An error of the handler for a text is ignored.
 // Retail: 0x1002eb50
 HRESULT XMLLexer::TextContent(XMLToken tokenIn)
 {
@@ -839,9 +829,7 @@ HRESULT XMLLexer::Children(XMLToken tokenIn)
     return Fail(GUN_E_XML_SYNTAX);
 }
 
-// The siblings are taken in a loop that does what Children does. The original calls Children
-// for the next sibling, which calls this function again: two calls deeper per sibling, so some
-// 40,000 siblings from a server exhaust a 1 MB stack.
+// A loop, because a server can send so many siblings that a recursion would use up the stack.
 // Retail: 0x1002ec10
 HRESULT XMLLexer::ChildElement(XMLToken tokenIn)
 {
@@ -867,7 +855,7 @@ HRESULT XMLLexer::ChildElement(XMLToken tokenIn)
     }
 }
 
-// Whitespace must separate successive attributes. Trailing whitespace is optional.
+// Attributes must be separated by space.
 // Retail: 0x1002ec50
 HRESULT XMLLexer::AttrList(XMLToken tokenIn)
 {
@@ -894,7 +882,7 @@ HRESULT XMLLexer::AttrNext(XMLToken tokenIn)
     return AttrList(m_Token);
 }
 
-// Name and value take one entry each; 2 * XML_MAX_ATTRIBUTES entries.
+// The name and the value of an attribute take one entry each.
 // Retail: 0x1002ece0
 HRESULT XMLLexer::AttrName(XMLToken tokenIn)
 {
@@ -952,8 +940,8 @@ HRESULT XMLLexer::AttrValue(XMLToken tokenIn)
     return S_OK;
 }
 
-// "</" not followed by a name is recorded as an error but returns S_OK without closing the
-// element; the open element then fails Finish.
+// "</" without a name is stored as an error but returns S_OK. The element stays open, so Finish
+// fails.
 // Retail: 0x1002ee70
 HRESULT XMLLexer::EndTag(XMLToken tokenIn)
 {
@@ -967,12 +955,9 @@ HRESULT XMLLexer::EndTag(XMLToken tokenIn)
     }
     const XMLToken after = NextToken();
     m_Token = after;
-    // The name is taken after the next token: when that token is '"' or "/>" its start has
-    // replaced the name's while the length is still the name's, and the handler writes its NUL
-    // at that start plus the length. At index m_Length or m_Length + 1 the write lands in the
-    // 'ZEnd' word that follows the text in the same block, and parsing goes on. An end tag whose
-    // write would leave the block is refused with GUN_E_XML_TAGMISMATCH (the original damages
-    // the heap there).
+    // The token behind the name has been read already. When it is '"' or "/>", m_TokenStart is
+    // that of the new token, and the handler would write its terminator behind the text. An end
+    // tag for which this would be outside the block is refused.
     if (m_TokenStart - m_Base + m_TokenLength >= m_Length + 2)
         return GUN_E_XML_TAGMISMATCH;
     const HRESULT result = m_Handler->EndElement(m_TokenStart, m_TokenLength);
@@ -997,7 +982,6 @@ HRESULT XMLLexer::EndTagClose(XMLToken tokenIn)
 
 // Driver
 
-// source starts at null, so a failed allocation of the document frees nothing.
 // Retail: 0x1001cb50
 HRESULT __stdcall GunXMLParse(wchar_t* text, int length, bool takeText, CXmlDocument** documentOut,
                               int* errorLine, int* errorColumn)

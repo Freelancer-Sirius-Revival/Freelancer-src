@@ -1,5 +1,5 @@
-// The message classes of the host table and the server list: 0x7100 HostData, 0x7200
-// HostDataRes, 0x7104 Page and 0x7204 PageRes.
+// The messages of the host session and of the server list: HostData, HostDataRes, Page and
+// PageRes.
 //
 // Retail: gundll.dll, the host table and server list message classes.
 
@@ -14,18 +14,17 @@
 // Constants local to this file.
 namespace
 {
-    // Formats of the leaf serialisers.
+    // %hs is the name of an attribute.
     const wchar_t FORMAT_PAGE[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%ls\" />";
     const wchar_t FORMAT_PAGE_RES[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%d\" >";
 
-    // Element names.
     const char ELEMENT_HOST_DATA[] = "HostData";
     const char ELEMENT_HOST_DATA_RES[] = "HostDataRes";
     const char ELEMENT_PAGE[] = "Page";
     const char ELEMENT_PAGE_RES[] = "PageRes";
 } // namespace
 
-// 0x7100 HostData, 0x7200 HostDataRes
+// HostData and HostDataRes
 
 // Retail: 0x10019250
 CGunHostDataMsg::CGunHostDataMsg()
@@ -176,7 +175,7 @@ HRESULT __stdcall CGunHostDataResMsg::Serialize(wchar_t* buffer, int maxChars, i
     return result;
 }
 
-// 0x7104 Page, 0x7204 PageRes
+// Page and PageRes
 
 // Retail: 0x10019900
 CGunPageMsg::CGunPageMsg()
@@ -224,7 +223,7 @@ HRESULT __stdcall CGunPageMsg::Init(unsigned long cxIn, int vidIn, int pageNoIn,
     return S_OK;
 }
 
-// Missing numeric attributes default to zero. Str points into the document when present.
+// Numbers that are missing are 0. Str points into the document.
 // Retail: 0x100199f0
 HRESULT __stdcall CGunPageMsg::Parse()
 {
@@ -338,7 +337,7 @@ HRESULT __stdcall CGunPageResMsg::Init(unsigned long cxIn, HRESULT hrIn, unsigne
     return result;
 }
 
-// Counts Row children in document order and ignores the Cnt attribute.
+// The rows are counted; the attribute Cnt is ignored.
 // Retail: 0x1001a640
 HRESULT __stdcall CGunPageResMsg::Parse()
 {

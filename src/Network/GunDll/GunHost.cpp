@@ -1,11 +1,9 @@
-// The host side of the connection object: the IGunHost methods, the host tables, the HostData
-// difference and its sending, and the scheduling of the flush.
+// The host side: the session, its properties and the HostData message.
 //
-// Item 0 of the session is the session itself, items 1..n are players. A change posts one flush
-// item; the next DispatchQueue sends one HostData with the difference between a fresh copy of
-// the tables and the copy last sent: New (items not sent before, with every property), Mod (per
-// changed item the properties added or changed, with their values, and those removed, with an
-// empty value) and Del (the ids of items gone). Items and properties come in hash-table order.
+// Item 0 is the session, the others are the players. A change posts one flush item; the next
+// DispatchQueue sends a HostData with the difference to the last one: New (new items with every
+// property), Mod (changed items with their added and changed properties; a removed one has an
+// empty value) and Del (the ids of removed items). Their order is that of the hash table.
 //
 // Retail: gundll.dll, CGunConnection host methods and the HostData difference.
 
@@ -22,23 +20,21 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The argument of the two matching visitors GunMatchAttribute and GunMatchItem: the table to
-    // look in, the pass, and the callback with its context.
+    // The argument of GunMatchAttribute and GunMatchItem.
     template <class ValueType>
     struct GunDiffPass
     {
         typedef bool(__stdcall* Callback)(ValueType* old, ValueType* current, void* context);
 
-        void* Other;           // the other table; null: nothing matches
-        // False: only values without a match are reported, as (null, value); true: every value,
-        // as (value, match or null).
+        void* Other;           // the other table; null: no value has a match
+        // false: only values without a match are reported, as (null, value). true: all values, as
+        // (value, match or null).
         bool Second;
         Callback DiffCallback;
         void* Context;
     };
 
-    // _wcsicmp in the "C" locale, which the library never changes: A-Z are folded to a-z,
-    // nothing else.
+    // Compares without regard to the case of A-Z.
     int GunWideICmp(const wchar_t* left, const wchar_t* right)
     {
         unsigned int leftChar;
@@ -55,7 +51,7 @@ namespace
         return (int)leftChar - (int)rightChar;
     }
 
-    // A visitor of the old items when there is no new list: the item's id to Del.
+    // For a session that is gone: puts the id into Del.
     // Retail: 0x1001bc00
     bool __stdcall GunCollectDeletedID(GunAttributeTable* item, GunItemList::Node* node, void* dataIn)
     {
@@ -66,9 +62,8 @@ namespace
         return true;
     }
 
-    // One property of a changed item. Added (no old): set with its value; removed (no new): set
-    // with an empty value; both: set with the new value unless the two values are equal apart
-    // from the case of A-Z. False when the set fails.
+    // Puts an added, changed or removed property into the Mod table. A removed one gets an empty
+    // value.
     // Retail: 0x1001be80
     bool __stdcall GunDiffAttribute(GunAttribute* old, GunAttribute* current, void* modIn)
     {
@@ -85,8 +80,6 @@ namespace
         return result >= 0;
     }
 
-    // The matching visitor of attribute tables: attribute is looked up by name in
-    // the pass's other table and reported to the callback. Always true.
     // Retail: 0x1001c000
     bool __stdcall GunMatchAttribute(GunAttribute* attribute, GunAttributeTable::Node* node, void* passIn)
     {
@@ -101,10 +94,8 @@ namespace
         return true;
     }
 
-    // One item. New (no old): a copy of all its properties into data->NewItems. Gone (no
-    // new): its id to data->Del. Both: a table of the properties added, changed or removed
-    // (GunDiffAttribute over the new, then over the old properties) into data->Mod when it is not
-    // empty. False when a table cannot be allocated or linked.
+    // Puts a new item into NewItems, a removed one into Del and the changed properties of an item
+    // into Mod. false without memory.
     // Retail: 0x1001bc20
     bool __stdcall GunDiffItem(GunAttributeTable* old, GunAttributeTable* current, void* dataIn)
     {
@@ -154,8 +145,6 @@ namespace
         return false;
     }
 
-    // The matching visitor of item lists: item is looked up by id in the pass's
-    // other list and reported to the callback. Always true.
     // Retail: 0x1001c0c0
     bool __stdcall GunMatchItem(GunAttributeTable* item, GunItemList::Node* node, void* passIn)
     {
@@ -171,7 +160,7 @@ namespace
     }
 } // namespace
 
-// Reserves room for every old item ID plus one. The caller initialises DelCount.
+// delCapacity must cover every old item. DelCount is not set.
 // Retail: 0x1001b800
 HRESULT GunHostData::Allocate(unsigned long delCapacity)
 {
@@ -195,10 +184,7 @@ HRESULT GunHostData::Allocate(unsigned long delCapacity)
     return E_OUTOFMEMORY;
 }
 
-// Without an old list every new item is copied into NewItems (CopyItem); without a new list
-// every old id goes to Del; with both, GunMatchItem runs over the new items (new ones) and then
-// over the old ones (changed and gone). Lists left empty are freed and cleared, and so is Del
-// without ids.
+// Lists that stay empty are freed and set to null.
 // Retail: 0x1001ba60
 HRESULT GunHostData::Compute(GunItemList* old, GunItemList* current)
 {
@@ -249,8 +235,7 @@ HRESULT GunHostData::Compute(GunItemList* old, GunItemList* current)
     return result;
 }
 
-// The connection's table (GameV, Locale) is not freed when a later step fails (only the list
-// and item 0 are).
+// When a later step fails, m_ConnectionAttributes stays set.
 // Retail: 0x10004790
 long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
 {
@@ -295,8 +280,8 @@ long __stdcall CGunConnection::CreateSession(const wchar_t* sessionName)
     return result;
 }
 
-// Item 0's keys GameV and Locale belong to the connection's table and are read-only. A value
-// equal to the stored one apart from the case of A-Z changes nothing and posts no flush.
+// The connection's GameV and Locale are read-only. A value that differs only in the case of A-Z
+// changes nothing.
 // Retail: 0x100053a0
 long __stdcall CGunConnection::SetProperty(unsigned long itemID, const char* key, const wchar_t* value)
 {
@@ -330,8 +315,7 @@ void CGunConnection::FreeLastSentHostData()
     }
 }
 
-// The HostData message has Cx 0. A failure leaves the changed flag set; the flush is
-// not posted again until the next change.
+// After a failure the data stays marked as changed, but it is sent only after the next change.
 // Retail: 0x10005ac0
 HRESULT __stdcall CGunConnection::SendHostData()
 {
@@ -381,8 +365,7 @@ HRESULT __stdcall CGunConnection::SendHostData()
     return result;
 }
 
-// Item 0 of the copy gets the connection's properties (CopyAttribute over the
-// connection's table) and NumP = items - 1. GUN_E_INTERNAL when the copy has no item 0.
+// GUN_E_INTERNAL when the session has no item 0.
 // Retail: 0x10005d90
 HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
 {
@@ -419,8 +402,7 @@ HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
     return result;
 }
 
-// Changes share one pending flush. Even if Post fails, the pending flag stays set.
-// The item's MessageID is 0.
+// Several changes share one flush. If the post fails, no other flush is posted any more.
 // Retail: 0x10005a40
 HRESULT __stdcall CGunConnection::ScheduleHostDataFlush()
 {

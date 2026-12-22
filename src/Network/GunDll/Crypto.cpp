@@ -1,4 +1,4 @@
-// The CryptoAPI wrappers: key container context and derived symmetric key.
+// The CryptoAPI wrappers of the handshake.
 //
 // Retail: gundll.dll, CryptContext and CryptKey.
 
@@ -13,8 +13,6 @@
 const char GUN_CRYPT_PROVIDER_BASE[] = "Microsoft Base Cryptographic Provider v1.0";
 const char GUN_CRYPT_PROVIDER_STRONG[] = "Microsoft Strong Cryptographic Provider";
 const char* const GUN_CRYPT_CONTAINER_NAME = "Gun2Key";
-
-// CryptContext
 
 // Retail: 0x10007470
 CryptContext::CryptContext()
@@ -47,7 +45,7 @@ HRESULT __stdcall CryptContext::SetContainer(const char* name, bool base)
     return S_OK;
 }
 
-// Both calls ask for a PROV_RSA_FULL provider; flags 0, then CRYPT_NEWKEYSET.
+// Opens the key container; with create a missing one is made.
 // Retail: 0x10007ac0
 HRESULT __stdcall CryptContext::Acquire(bool create)
 {
@@ -89,8 +87,7 @@ HRESULT __stdcall CryptContext::GetExchangeKey()
     return result;
 }
 
-// Blob must not be null; a received ConnectRes always carries one (a missing RSAKey
-// child fails its Parse with GUN_E_XML_NOTFOUND).
+// blob must not be null; ConnectRes always has one.
 // Retail: 0x10007730
 HRESULT __stdcall CryptContext::ImportPublicKey(const GunBlob* blob)
 {
@@ -143,8 +140,6 @@ HRESULT __stdcall CryptContext::DeriveKeyFromData(CryptKey** key, DWORD length, 
     return result;
 }
 
-// CryptKey
-
 // Retail: 0x10007d70
 CryptKey::CryptKey(CryptContext* contextIn)
 {
@@ -159,7 +154,7 @@ CryptKey::~CryptKey()
         CryptDestroyKey(m_Key);
 }
 
-// No salt flag: the Base provider gives a 40-bit RC4 key 11 zero salt bytes.
+// No salt flag: the Base provider then adds 11 zero bytes to the 40-bit key.
 // Retail: 0x10007da0
 HRESULT __stdcall CryptKey::DeriveFromData(const BYTE* data, DWORD length)
 {
@@ -183,7 +178,6 @@ HRESULT __stdcall CryptKey::DeriveFromData(const BYTE* data, DWORD length)
     return result;
 }
 
-// GetExchangeKey's result is not used; the exchange key is read after it.
 // Retail: 0x10007ef0
 HRESULT __stdcall CryptKey::ExportSimpleBlob(GunBlob** blob)
 {

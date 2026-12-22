@@ -1,6 +1,5 @@
-// Resources of gundll.dll: the version information and the message table (compiled by mc from
-// gundll_messages.mc into the intermediate folder: gundll_messages.rc and MSG00409.bin). Both in
-// language 0x409, as the original's; every version field and text is the original's.
+// Resources of gundll.dll: the version information and the message table, which mc compiles from
+// gundll_messages.mc into the intermediate folder.
 //
 // Retail: gundll.dll, RT_VERSION 1 (.rsrc 0x100770a0, 768 bytes), RT_MESSAGETABLE 1.
 

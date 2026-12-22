@@ -1,13 +1,10 @@
-// The messages of gundll.dll: the base class with its three header kinds, the classes on
-// Freelancer's paths (connection handshake, host data, page browsing, the local events), and the
-// generic message the factory builds for every other type a server can send.
+// The messages of gundll.dll: the base classes for the three kinds of header, the classes that
+// Freelancer uses and generic messages for all other types.
 //
-// A message is built either locally (constructor, then its Init function, then sent) or from a
-// received document (constructor with the document, then Parse). Strings of a parsed message
-// point into the document; a locally built message owns copies.
+// A message is made locally (constructor, then Init) or from a received document (constructor,
+// then Parse). The texts of a received message point into its document; a local one has copies.
 //
 // Retail: gundll.dll, the message base classes and the message classes 0x1100..0x1302, 0x7100,
-// 0x7200, 0x7104 and 0x7204.
 
 #pragma once
 
@@ -22,35 +19,29 @@
 class CXmlDocument;
 struct FXMLNode;
 
-// The node every document call gets: null, the root element.
+// Stands for the root element.
 inline FXMLNode* const ROOT_NODE = nullptr;
 
-// The base of every message: its type, the ready flag, the received document and the cached
-// UTF-8 text.
 class CGunMessage
 {
 public:
-    // A message built locally.
+    // For a local message.
     explicit CGunMessage(unsigned long typeIn);
-    // A received message; it owns the document.
+    // For a received message. The message owns the document.
     CGunMessage(unsigned long typeIn, CXmlDocument* documentIn);
 
-    // Writes the element into buffer (maxChars characters); length receives the characters
-    // written. GUN_E_BUFFERTOOSMALL when it does not fit.
+    // Writes the element. GUN_E_BUFFERTOOSMALL when it does not fit.
     virtual HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) = 0;
-    // Frees the document and the cached text.
     virtual ~CGunMessage();
-    // Marks the message ready.
     virtual HRESULT __stdcall Parse();
 
-    // Serialises the message (from its document when it has one) into the shared
-    // buffer under the spin lock and keeps the text as UTF-8 with its NUL.
+    // Writes the message into the shared buffer and keeps the text as UTF-8. A received message
+    // is written from its document.
     HRESULT __stdcall Render();
-    // The UTF-8 text into buffer (size bytes); length receives the bytes, the NUL included.
-    // GUN_E_NOTINITIALIZED before the message is ready, GUN_E_BUFFERTOOSMALL when buffer is too
-    // small.
+    // Copies the UTF-8 text with its terminator; size and *length are in bytes.
+    // GUN_E_NOTINITIALIZED before the message is ready.
     HRESULT __stdcall GetBytes(char* buffer, unsigned long size, unsigned long* length);
-    // "<Name ".
+    // "<Name "
     HRESULT __stdcall WriteOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 
     bool IsReady() const { return m_Ready != 0; }
@@ -64,13 +55,13 @@ protected:
 
 private:
     unsigned long m_Type;
-    CXmlDocument* m_Document;        // received messages only
-    char* m_Text;                    // UTF-8 text cached by Render
-    unsigned long m_TextCapacity;    // bytes allocated for Text
-    unsigned long m_TextLength;      // bytes of Text, the NUL included
+    CXmlDocument* m_Document;        // null for a local message
+    char* m_Text;                    // UTF-8, made by Render
+    unsigned long m_TextCapacity;    // in bytes
+    unsigned long m_TextLength;      // in bytes, with the terminator
 };
 
-// A message without header attributes.
+// A message without a header.
 class CGunMessageEvent : public CGunMessage
 {
 public:
@@ -78,38 +69,38 @@ public:
     CGunMessageEvent(unsigned long typeIn, CXmlDocument* documentIn);
     ~CGunMessageEvent() override;
     HRESULT __stdcall Parse() override;
-    // "<Name ".
+    // "<Name "
     HRESULT __stdcall WriteEventOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 };
 
-// A message with the Cx header attribute.
+// A message with the header attribute Cx.
 class CGunMessageCx : public CGunMessage
 {
 public:
     explicit CGunMessageCx(unsigned long typeIn);
     CGunMessageCx(unsigned long typeIn, CXmlDocument* documentIn);
     ~CGunMessageCx() override;
-    // Ready, then Cx (hexadecimal, required).
+    // Cx is required.
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall SetCx(unsigned long cxIn);
-    // "<Name Cx="0x%x" ".
+    // "<Name Cx="0x%x" "
     HRESULT __stdcall WriteCxOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 
 private:
     unsigned long m_Cx;
 };
 
-// A message with the Cx and HR header attributes.
+// A message with the header attributes Cx and HR.
 class CGunMessageCxHr : public CGunMessage
 {
 public:
     explicit CGunMessageCxHr(unsigned long typeIn);
     CGunMessageCxHr(unsigned long typeIn, CXmlDocument* documentIn);
     ~CGunMessageCxHr() override;
-    // Ready, then Cx and HR (hexadecimal, both required).
+    // Cx and HR are required.
     HRESULT __stdcall Parse() override;
     HRESULT __stdcall SetCxHr(unsigned long cxIn, HRESULT hrIn);
-    // "<Name Cx="0x%x" HR="0x%x" ".
+    // "<Name Cx="0x%x" HR="0x%x" "
     HRESULT __stdcall WriteCxHrOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 
     unsigned long GetCx() const { return m_Cx; }
@@ -122,7 +113,7 @@ private:
     HRESULT m_HR;
 };
 
-// 0x1100 Connect: <Connect Cx="0x%x" ProtoVer="%ls" />
+// <Connect Cx="0x%x" ProtoVer="%ls" />
 class CGunConnectMsg : public CGunMessageCx
 {
 public:
@@ -131,14 +122,13 @@ public:
     ~CGunConnectMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
-    // Copies m_ProtoVer.
+    // Copies the text.
     HRESULT __stdcall Init(unsigned long cxIn, const wchar_t* protoVerIn);
 
 private:
     wchar_t* m_ProtoVer;
 };
 
-// 0x1103 ConInfo:
 // <ConInfo Cx="0x%x" Locale="%d" AppGuid="%ls" ><CdKey Val=""/><Random Val=""/></ConInfo>
 class CGunConInfoMsg : public CGunMessageCx
 {
@@ -148,7 +138,7 @@ public:
     ~CGunConInfoMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
-    // Copies the two blobs and m_AppGUID.
+    // Copies the blobs and the text.
     HRESULT __stdcall Init(unsigned long cxIn, int localeIn, const GunBlob* cdKeyIn, const wchar_t* appGUIDIn,
                            const GunBlob* randomIn);
 
@@ -159,7 +149,6 @@ private:
     GunBlob* m_Random;
 };
 
-// 0x1200 ConnectRes:
 // <ConnectRes Cx="0x%x" HR="0x%x" Random="%d" ><RSAKey Val=""/></ConnectRes>
 class CGunConnectResMsg : public CGunMessageCxHr
 {
@@ -169,7 +158,7 @@ public:
     ~CGunConnectResMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
-    // Copies the key blob.
+    // Copies the key.
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn, int randomIn, const GunBlob* rsaKeyIn);
 
     int GetRandom() const { return m_Random; }
@@ -180,7 +169,7 @@ private:
     GunBlob* m_RsaKey;
 };
 
-// 0x1203 ConInfoRes: <ConInfoRes Cx="0x%x" HR="0x%x" Time="%d" />
+// <ConInfoRes Cx="0x%x" HR="0x%x" Time="%d" />
 class CGunConInfoResMsg : public CGunMessageCxHr
 {
 public:
@@ -197,7 +186,7 @@ private:
     int m_Time;
 };
 
-// 0x1300 ConnectEv: <ConnectEv Time="%d" />
+// <ConnectEv Time="%d" />
 class CGunConnectEvMsg : public CGunMessageEvent
 {
 public:
@@ -212,7 +201,7 @@ private:
     int m_Time;
 };
 
-// 0x1301 DisconnectEv: <DisconnectEv />
+// <DisconnectEv />
 class CGunDisconnectEvMsg : public CGunMessageEvent
 {
 public:
@@ -224,7 +213,7 @@ public:
     HRESULT __stdcall Init(unsigned long param1);
 };
 
-// 0x1302 ConnectFailedEv: <ConnectFailedEv />
+// <ConnectFailedEv />
 class CGunConnectFailedEvMsg : public CGunMessageEvent
 {
 public:
@@ -236,7 +225,6 @@ public:
     HRESULT __stdcall Init(unsigned long param1);
 };
 
-// 0x7100 HostData:
 // <HostData Cx="0x%x" ><HostData >...</HostData> </HostData>
 class CGunHostDataMsg : public CGunMessageCx
 {
@@ -246,14 +234,14 @@ public:
     ~CGunHostDataMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
-    // Keeps a deep copy of data.
+    // Copies data.
     HRESULT __stdcall Init(unsigned long cxIn, const GunHostData* data);
 
 private:
     GunHostData* m_HostData;
 };
 
-// 0x7200 HostDataRes: <HostDataRes Cx="0x%x" HR="0x%x" />
+// <HostDataRes Cx="0x%x" HR="0x%x" />
 class CGunHostDataResMsg : public CGunMessageCxHr
 {
 public:
@@ -265,7 +253,6 @@ public:
     HRESULT __stdcall Init(unsigned long cxIn, HRESULT hrIn);
 };
 
-// 0x7104 Page:
 // <Page Cx="0x%x" Vid="%d" PageNo="%d" Num="%d" Str="%ls" />
 class CGunPageMsg : public CGunMessageCx
 {
@@ -275,7 +262,7 @@ public:
     ~CGunPageMsg() override;
     HRESULT __stdcall Serialize(wchar_t* buffer, int maxChars, int* length) override;
     HRESULT __stdcall Parse() override;
-    // Copies strIn.
+    // Copies the text.
     HRESULT __stdcall Init(unsigned long cxIn, int vidIn, int pageNoIn, int numIn, const wchar_t* strIn);
 
 private:
@@ -285,8 +272,8 @@ private:
     wchar_t* m_Str;
 };
 
-// 0x7204 PageRes:
-// <PageRes Cx="0x%x" HR="0x%x" Cnt="%d" Vid="%d" VIdx="%d" VTotal="%d" ><Row A=""... />...</PageRes>
+// <PageRes Cx="0x%x" HR="0x%x" Cnt="%d" Vid="%d" VIdx="%d" VTotal="%d" ><Row A=""...
+// />...</PageRes>
 class CGunPageResMsg : public CGunMessageCxHr
 {
 public:
@@ -309,8 +296,7 @@ private:
     int m_VTotal;
 };
 
-// The game reads a delivered message and the rows of a PageRes directly through the views of
-// GunDll.h (ready flag, type, row count, rows, row columns 1..5).
+// The game reads the messages through the structures of GunDll.h, so the offsets must agree.
 struct CGunMessage::LayoutCheck
 {
     static_assert(offsetof(CGunMessage, m_Ready) == offsetof(Gun2::GUNMessage, Ready), "message ready flag");
@@ -336,11 +322,8 @@ static_assert(offsetof(GunRow, ColumnCount) == offsetof(Gun2::GUNServerRow, Colu
                   offsetof(GunRow, Columns) == offsetof(Gun2::GUNServerRow, RowID),
               "row block");
 
-// Decomp-only: a received message of a type whose class the decomp does not rebuild (every type of
-// GUN_MESSAGE_CLASSES except the eight above). It has its type's code and header (Cx, Cx and
-// HR, or none, read as that type's base class reads them) and is as large as the largest class
-// of the table; everything behind the header is zero.
-// Serialize writes the header only: "<Element header... />".
+// Decomp-only: a received message of a type that Freelancer does not use. It has the type and the
+// header; everything behind the header is 0. Serialize writes only the header.
 class CGunGenericEventMsg : public CGunMessageEvent
 {
 public:
@@ -349,7 +332,7 @@ public:
     HRESULT __stdcall Parse() override;
 
 private:
-    unsigned long m_Fields[8];       // zero
+    unsigned long m_Fields[8];       // 0
 };
 
 class CGunGenericCxMsg : public CGunMessageCx
@@ -360,7 +343,7 @@ public:
     HRESULT __stdcall Parse() override;
 
 private:
-    unsigned long m_Fields[7];       // zero
+    unsigned long m_Fields[7];       // 0
 };
 
 class CGunGenericCxHrMsg : public CGunMessageCxHr
@@ -371,6 +354,6 @@ public:
     HRESULT __stdcall Parse() override;
 
 private:
-    unsigned long m_Fields[6];       // zero
+    unsigned long m_Fields[6];       // 0
 };
 

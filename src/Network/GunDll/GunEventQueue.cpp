@@ -1,5 +1,4 @@
-// The event queue: creation, the item copies, Post and Pop under the spin lock, and the
-// remaining COM-style slots.
+// The event queue.
 //
 // Retail: gundll.dll, class CEventQueue.
 
@@ -16,13 +15,11 @@ namespace
 {
     // Constants local to this file.
 
-    // {A12E0C77-D9BB-46C1-9A94-6D78811632FF}, the queue's interface id.
     const GUID GUN_QUEUE_IID = {0xa12e0c77, 0xd9bb, 0x46c1, {0x9a, 0x94, 0x6d, 0x78, 0x81, 0x16, 0x32, 0xff}};
-    // The empty loop turns of the spin lock after its first failed exchange.
     constexpr int SPIN_TURNS = 50;
 
-    // The spin lock Post and Pop take: one exchange, then SPIN_TURNS empty loop turns before the
-    // next, then Sleep(0) before every further one.
+    // Waits for a moment before the second try and gives up the time slice before every further
+    // one.
     void AcquireSpinLock(volatile long* lock)
     {
         int spins = SPIN_TURNS;
@@ -48,7 +45,6 @@ namespace
     }
 } // namespace
 
-// When Init fails the queue is released.
 // Retail: 0x1002ef30
 HRESULT __stdcall CGunQueue::Create(CGunQueue** queue, CGunAllocator* allocator)
 {
@@ -79,7 +75,7 @@ CGunQueue::CGunQueue()
     m_RefCount = 1;
 }
 
-// Frees the queued items, then releases the allocator. The spin lock is not taken.
+// Does not take the lock: no other thread may use the queue any more.
 // Retail: 0x1002f020
 CGunQueue::~CGunQueue()
 {
@@ -103,8 +99,8 @@ CGunQueue::~CGunQueue()
     GunQueueLinkPool::Release();
 }
 
-// A failed CreateEventA returns HRESULT_FROM_WIN32 of a positive last error, else the
-// last error itself (0 counts as success, with no event and no allocator stored).
+// A failure with the last error 0 counts as a success; the queue then has no event and no
+// allocator.
 // Retail: 0x1002f0e0
 HRESULT CGunQueue::Init(CGunAllocator* newAllocator)
 {
@@ -119,7 +115,6 @@ HRESULT CGunQueue::Init(CGunAllocator* newAllocator)
     return S_OK;
 }
 
-// On a match the object is AddRef'ed and stored; otherwise *object is cleared.
 // Retail: 0x1002f1b0
 HRESULT __stdcall CGunQueue::QueryInterface(REFIID iid, void** object)
 {
@@ -139,7 +134,6 @@ ULONG __stdcall CGunQueue::AddRef()
     return (ULONG)InterlockedIncrement(&m_RefCount);
 }
 
-// The destructor and operator delete at zero.
 // Retail: 0x1002f170
 ULONG __stdcall CGunQueue::Release()
 {
@@ -149,9 +143,8 @@ ULONG __stdcall CGunQueue::Release()
     return (ULONG)count;
 }
 
-// The copy is made before the lock is taken. When no link can be taken the copy is
-// freed with FreeItem, which leaves a GUN_QUEUE_FLAG_KEEP_BODY body alone: the caller's message
-// is then neither queued nor freed. In signal mode the first item sets the event.
+// The item is copied before the lock is taken. Without memory for a link a
+// GUN_QUEUE_FLAG_KEEP_BODY body is neither queued nor freed.
 // Retail: 0x1002f210
 HRESULT __stdcall CGunQueue::Post(const Gun2::GUNQueueMessage* item)
 {
@@ -198,8 +191,7 @@ HRESULT __stdcall CGunQueue::Post(const Gun2::GUNQueueMessage* item)
     return result;
 }
 
-// The lock is released before the handler runs; the counters are updated and the
-// copy freed after it returns. The event is reset when the list becomes empty in signal mode.
+// The handler runs without the lock.
 // Retail: 0x1002f370
 HRESULT __stdcall CGunQueue::Pop(CGunQueueHandler* handler)
 {
@@ -230,8 +222,7 @@ HRESULT __stdcall CGunQueue::Pop(CGunQueueHandler* handler)
     return result;
 }
 
-// Switching the mode off while items wait resets the event; switching it on while
-// items wait sets it.
+// Sets or resets the event for the items that are already waiting.
 // Retail: 0x1002f4a0
 HRESULT __stdcall CGunQueue::SetSignalMode(bool newSignal)
 {
@@ -249,7 +240,7 @@ HANDLE __stdcall CGunQueue::GetEvent()
     return m_Event;
 }
 
-// Counts include an item while its handler runs. The byte count uses each posted Size.
+// An item counts until its handler returns.
 // Retail: 0x1002f510
 HRESULT __stdcall CGunQueue::GetStats(unsigned long* stats)
 {
@@ -259,9 +250,8 @@ HRESULT __stdcall CGunQueue::GetStats(unsigned long* stats)
 }
 
 
-// GUN_QUEUE_FLAG_COM_BODY: the body is AddRef'ed and shared; GUN_QUEUE_FLAG_KEEP_BODY: the body
-// pointer is kept; flags 0: Size bytes are copied into a block of the allocator, or no body for
-// Size 0. The item itself is a 0x14-byte block of the allocator.
+// Copies the item. The body is shared (COM_BODY), kept as a pointer (KEEP_BODY) or copied, Size
+// bytes.
 // Retail: 0x1002f530
 Gun2::GUNQueueMessage* CGunQueue::CopyItem(const Gun2::GUNQueueMessage* item)
 {
@@ -301,8 +291,7 @@ Gun2::GUNQueueMessage* CGunQueue::CopyItem(const Gun2::GUNQueueMessage* item)
     return copy;
 }
 
-// GUN_QUEUE_FLAG_COM_BODY takes precedence. With GUN_QUEUE_FLAG_KEEP_BODY alone,
-// the handler disposes of the body.
+// A KEEP_BODY body belongs to the handler.
 // Retail: 0x1002f5d0
 void CGunQueue::FreeItem(Gun2::GUNQueueMessage* item)
 {

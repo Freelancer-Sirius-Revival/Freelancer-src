@@ -1,6 +1,5 @@
-// The document of the XML reader: the element nodes, the field accessors messages read
-// through, the tree writer, and the element building the parse handler calls.
-// Declared in XMLDocument.h.
+// The document of the XML reader: the element tree, the functions that read it and the tree
+// writer.
 //
 // Retail: gundll.dll, the XML document.
 
@@ -18,10 +17,7 @@
 // Constants local to this file.
 namespace
 {
-    // The format and length table of the tree writer: each entry a format and
-    // the characters it adds besides its strings. The formats of the first four entries are
-    // XMLWriter.h's XML_FORMAT_OPEN, XML_FORMAT_STRING_ATTR, XML_FORMAT_EMPTY_END and
-    // XML_FORMAT_TAG_END.
+    // The tree writer's characters per format, without the inserted texts.
     const wchar_t XML_TREE_END[] = L"</%hs>";
     const int XML_TREE_OPEN_LENGTH = 2;
     const int XML_TREE_ATTR_LENGTH = 4;
@@ -179,7 +175,7 @@ HRESULT __stdcall CXmlDocument::GetAttrInt(FXMLNode* node, const char* name, int
     return result;
 }
 
-// Returns the conversion status and leaves the caller's GUID untouched.
+// guid is never written; only the result tells whether the text is a GUID.
 // Retail: 0x1001d380
 HRESULT __stdcall CXmlDocument::GetAttrGUID(FXMLNode* node, const char* name, GUID* guid)
 {
@@ -206,7 +202,6 @@ HRESULT __stdcall CXmlDocument::GetAttrHex(FXMLNode* node, const char* name, uns
     return result;
 }
 
-// Reads the hexadecimal HR field the same way GetAttrHex reads Cx.
 // Retail: 0x1001d400
 HRESULT __stdcall CXmlDocument::GetAttrHex2(FXMLNode* node, const char* name, HRESULT* value)
 {
@@ -284,7 +279,7 @@ HRESULT __stdcall CXmlDocument::GetChildByName(FXMLNode* node, const char* name,
     return GUN_E_XML_NOTFOUND;
 }
 
-// A null buffer requests the length. Both passes omit element text and keep attributes.
+// A null buffer asks for the length. Texts of elements are left out, attributes are kept.
 // Retail: 0x1001d620
 HRESULT __stdcall CXmlDocument::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
@@ -325,8 +320,6 @@ int __stdcall CXmlDocument::MeasureNode(CXmlDocument* document, FXMLNode* node)
     return size;
 }
 
-// The space left for children and siblings is computed from maxChars and what this call has
-// written.
 // Retail: 0x1001d740
 HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node, wchar_t* buffer, int maxChars,
                                           int* length)
@@ -397,7 +390,7 @@ HRESULT __stdcall CXmlDocument::SetText(CXmlDocument* document, wchar_t* text)
     return S_OK;
 }
 
-// Appends children in document order so that row lists retain their order.
+// Children keep their order in the document.
 // Retail: 0x1001d980
 HRESULT __stdcall CXmlDocument::AddNode(CXmlDocument* document, FXMLNode** nodeOut, FXMLNode* parent, char* name,
                                         unsigned long attrCount, char** names, wchar_t** values)
@@ -434,8 +427,8 @@ HRESULT __stdcall CXmlDocument::AddNode(CXmlDocument* document, FXMLNode** nodeO
         *nodeOut = node;
         return S_OK;
     }
-    // A second root, or a parent without a root. The arrays are freed here and again by
-    // StartElement; the lexer reads one element only, so no input reaches this.
+    // A second root element or a parent without a root. The reader accepts only one element, so
+    // this does not happen.
     node->Free();
     GunFree(node);
     return E_INVALIDARG;

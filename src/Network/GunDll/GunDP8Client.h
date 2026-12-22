@@ -1,15 +1,9 @@
-// The DirectPlay 8 client transport: one IDirectPlay8Client, its message handler that runs on
-// DirectPlay's threads, and the processing of the handler's messages on the dispatching thread.
+// The DirectPlay 8 client.
 //
-// Threads. DirectPlay calls MessageHandler on its own threads; the handler only
-// copies the message (RECEIVE: the 0x18-byte structure, the buffer itself kept with
-// DPNSUCCESS_PENDING; CONNECT_COMPLETE and TERMINATE_SESSION: the structure and its data in one
-// allocator block) and posts it to the transport queue. SEND_COMPLETE frees the sent buffer there
-// at once. Everything else happens when the queue is popped on the thread that pumps the glue
-// (IGunConnection::DispatchQueue, or the glue's Close): HandleEvent parses the
-// received records and returns the buffer with ReturnBuffer, reports connect results and the end
-// of the session. No critical section of its own: the queue's spin lock guards the list, and
-// inside it the shared link pool's lock is taken for a link.
+// DirectPlay calls MessageHandler on its own threads. It copies the message into the transport
+// queue and frees buffers that were sent. Everything else happens on the thread that empties the
+// queue (IGunConnection::DispatchQueue or the glue's Close). The only locks are the queue's spin
+// lock and, inside it, that of the link pool.
 //
 // Retail: gundll.dll, class CDP8Client.
 
@@ -34,12 +28,10 @@ class CGunRecordReader;
 struct IDirectPlay8Client;
 struct _BUFFERDESC;
 
-// The kinds of the transport queue's items: a RECEIVE, any other DirectPlay message.
+// The kinds of the items in the transport queue: a RECEIVE or any other message.
 constexpr unsigned long GUN_TRANSPORT_RECEIVE = 50000;
 constexpr unsigned long GUN_TRANSPORT_MESSAGE = 50001;
 
-// The send priority of an endpoint (CGunClientEndpoint::m_Priority) and of
-// CGunDP8Transport::GetSendQueueInfo.
 enum GunSendPriority : unsigned long
 {
     GUN_PRIORITY_LOW = 0,
@@ -47,7 +39,7 @@ enum GunSendPriority : unsigned long
     GUN_PRIORITY_HIGH = 2,
 };
 
-// The result CGunNetCallbacks::OnConnectComplete gets.
+// For CGunNetCallbacks::OnConnectComplete.
 enum GunConnectResult : unsigned long
 {
     GUN_CONNECT_OK = 0,
@@ -55,7 +47,7 @@ enum GunConnectResult : unsigned long
     GUN_CONNECT_REJECTED = 2, // refused by the host
 };
 
-// The result CGunNetCallbacks::OnSendComplete gets.
+// For CGunNetCallbacks::OnSendComplete.
 enum GunSendResult : unsigned long
 {
     GUN_SEND_OK = 0,
@@ -64,18 +56,17 @@ enum GunSendResult : unsigned long
     GUN_SEND_CANCELLED = 3,
 };
 
-// The reason CGunNetCallbacks::OnTerminateSession gets.
+// For CGunNetCallbacks::OnTerminateSession.
 enum GunTerminateReason : unsigned long
 {
-    GUN_TERMINATE_NO_CONNECTION = 0,   // DPNERR_NOCONNECTION
-    GUN_TERMINATE_HOST = 1,            // the host ended the session (DPNERR_HOSTTERMINATEDSESSION)
+    GUN_TERMINATE_NO_CONNECTION = 0,
+    GUN_TERMINATE_HOST = 1,            // the host ended the session
     GUN_TERMINATE_CANCELLED = 2,       // closed by the library
     GUN_TERMINATE_OTHER = 3,
 };
 
 
-// Host and port of a connect, passed by value: the IPv4 bytes used when no host name is given,
-// then the port.
+// Address is the IPv4 address that is used without a host name.
 struct GunHostPort
 {
     unsigned char Address[4];
@@ -83,12 +74,12 @@ struct GunHostPort
     unsigned short Pad;
 };
 
-// The transport's callbacks (the glue's interface), called on the dispatching thread except
-// where noted. context is HandleEvent's context (0 from the glue).
+// The transport calls the glue through this interface, on the thread that empties the queue.
+// context is the argument of HandleEvent.
 class CGunNetCallbacks
 {
 public:
-    // Application data; returns the bytes taken in its low 16 bits.
+    // Application data. The low 16 bits of the result are the number of bytes taken.
     virtual unsigned long __stdcall OnReceive(const unsigned char* data, CGunDP8Client* client,
                                               GunRecordContext* recordContext, unsigned long length,
                                               unsigned long context, unsigned long time) = 0;
@@ -96,37 +87,34 @@ public:
     virtual void __stdcall OnConnectComplete(unsigned long asyncHandle, unsigned long result,
                                              CGunRecordReader* replyData, unsigned long context) = 0;
 
-    // Before a send, may replace the data; nothing.
+    // May replace the data that is about to be sent. The glue does not.
     virtual void __stdcall OnBeforeSend(CGunEndpoint* endpoint, DWORD** handleOut, unsigned char** data,
                                         unsigned long* size, unsigned long capacity, CGunDP8Client* client) = 0;
-    // Before the records of a RECEIVE, may replace the data; true.
+    // May replace the data that was received. The glue does not.
     virtual bool __stdcall OnReceiveFilter(unsigned char** data, unsigned long* size, unsigned long context) = 0;
-    // Nothing; never called by the client.
+    // Never called.
     virtual void __stdcall Slot5(unsigned long param1, unsigned long param2,
                                      unsigned long param3, unsigned long param4) = 0;
-    // A queued SEND_COMPLETE (result a GunSendResult); nothing.
+    // result is a GunSendResult.
     virtual void __stdcall OnSendComplete(unsigned long result, unsigned long asyncHandle, unsigned long sendTime,
                                           unsigned long headerWord, unsigned long context) = 0;
-    // The session ended; reason is a GunTerminateReason.
+    // reason is a GunTerminateReason.
     virtual void __stdcall OnTerminateSession(unsigned long reason, CGunRecordReader* terminateData,
                                               unsigned long context) = 0;
-    // A clock record; nothing.
     virtual void __stdcall OnClockRecord(unsigned long state, const unsigned char* record,
                                          CGunRecordReader* data) = 0;
-    // A latency measurement; nothing.
     virtual void __stdcall OnLatency(unsigned long value) = 0;
 };
 
-// The transport's main interface.
 class CGunDP8Transport
 {
 public:
-    // The send interface of the first endpoint, null without one.
+    // null without an endpoint.
     virtual CGunEndpoint* __stdcall GetServerEndpoint() = 0;
     virtual HRESULT __stdcall AddEndpoint(CGunEndpoint** endpoint) = 0;
     virtual void __stdcall RemoveEndpoint(CGunEndpoint* endpoint) = 0;
     virtual void* __stdcall GetGlue() = 0;
-    // 2.
+    // Always 2.
     virtual unsigned long __stdcall GetKind() = 0;
     virtual unsigned long __stdcall GetLocalPlayerID() = 0;
     virtual HRESULT __stdcall Close(unsigned long param1) = 0;
@@ -142,7 +130,6 @@ public:
     virtual HRESULT __stdcall Init() = 0;
 };
 
-// The send interface of the client.
 class CGunDP8Sender
 {
 public:
@@ -150,42 +137,36 @@ public:
                                          unsigned long timeout, unsigned long flags, unsigned long headerWord) = 0;
 };
 
-// A connect request (a local of Connect).
 struct GunConnectRequest
 {
     const char* Host;
     GUID Application;
     GUID Instance;
-    DWORD* HandleOut;              // receives the connect's async handle when not null
+    DWORD* HandleOut;              // gets the handle of the connect; may be null
     GunHostPort HostPort;
 };
 
 class CGunDP8Client : public CGunDP8Transport, public CGunDP8Sender
 {
 public:
-    // A new client and its DirectPlay object (Init). The caller supplies a valid queue.
-    // A null allocator, callbacks or output pointer gives E_INVALIDARG. A failed Init deletes
-    // the client. On failure a supplied output pointer receives null.
+    // queue must not be null. A null allocator, callbacks or client gives E_INVALIDARG. *client
+    // is null after a failure.
     static HRESULT __stdcall Create(CGunDP8Client** client, CGunAllocator* allocator, CGunNetCallbacks* callbacks,
                                     CGunQueue* queue);
 
-    // AddRefs allocator and queue and adds the server's endpoint.
+    // Takes a reference to allocator and queue.
     CGunDP8Client(CGunAllocator* allocator, CGunNetCallbacks* callbacks, CGunQueue* queue);
-    // Deletes the endpoints, closes DirectPlay (Close), releases DirectPlay, the
-    // allocator and the queue, and calls timeEndPeriod(1).
+    // Closes DirectPlay too.
     ~CGunDP8Client();
 
-    // The addresses, the local port probe, the DirectPlay connect.
     HRESULT DoConnect(GunConnectRequest* request);
-    // A latency probe answered: the round trip averaged in.
     void OnLatencyProbe(unsigned long value);
-    // DPN_MSGID_CREATE_PLAYER's player id kept.
+    // Stores the id of the local player.
     void OnCreatePlayer(const void* message);
-    // A clock record.
     void OnClockRecord(const GunClockRecord* record);
     CGunQueue* GetQueue();
 
-    // DirectPlay's message handler (PFNDPNMESSAGEHANDLER), on DirectPlay's threads.
+    // Called on DirectPlay's threads.
     static HRESULT WINAPI MessageHandler(void* context, DWORD messageID, void* message);
 
     CGunEndpoint* __stdcall GetServerEndpoint() override;
@@ -216,15 +197,14 @@ private:
 
     IDirectPlay8Client* m_DirectPlay;
     CGunAllocator* m_Allocator;
-    CGunNetCallbacks* m_Callbacks;           // the glue's interface
-    CGunQueue* m_Queue;                      // the transport queue
-    GunEndpointList m_Endpoints;            // the server's endpoint
-    unsigned long m_RoundTrip;               // averaged round trip in ms
-    // The original's word behind the round trip is removed: nothing wrote or read it.
-    double m_ClockOffset;                    // changed by the second half of a measurement
+    CGunNetCallbacks* m_Callbacks;
+    CGunQueue* m_Queue;
+    GunEndpointList m_Endpoints;
+    unsigned long m_RoundTrip;               // averaged, in ms
+    double m_ClockOffset;
     void* m_Glue;
-    GunRecordContext m_RecordContext;       // {GUN_RECORD_CONTEXT_CLIENT, this}
+    GunRecordContext m_RecordContext;
     unsigned long m_LocalPlayerID;
     bool m_ClockPending;                    // between the two halves of a measurement
-    double m_ClockStart;                     // the clock at the first half
+    double m_ClockStart;                     // the time of the first half
 };

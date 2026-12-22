@@ -1,15 +1,11 @@
-// One row per message class of gundll.dll: type code, element name, direction, header kind,
-// the size the factory allocates, the class's vtable in the original, and the fields its Parse
-// reads. The factory (MessageFactory.cpp) builds the classes on Freelancer's paths from their
-// own code and every other type of this table as a generic message; a later work package can
-// generate the remaining classes from the same rows.
+// One row for every message class of the protocol. The factory (MessageFactory.cpp) builds the
+// classes that Freelancer uses and a generic message for every other type of this table.
 //
-// Fields: "<name>:<kind>[!]@<offset>" separated by spaces, in the order Parse reads them; "!"
-// marks a field whose absence fails Parse (others are optional). Kinds: int (decimal), hex, str
-// (text in the document), guid; "<Child>:blob" / "<Child>:guid" a child element <Child Val=""/>;
-// "<Child>:hostdata" the host data object; "<Child>:row" one row; "<Child>:list.<Kind>@a,c" a list
-// of every child named Child (array at a, count at c; Kind Str, Num, Room, UserItemId,
-// UserModeLocation, ViewDesc or Row). The header fields Cx and HR are given by the header kind.
+// Fields lists what Parse reads, in this order, as "<name>:<kind>[!]@<offset>"; "!" marks a
+// required field. Kinds: int (decimal), hex, str (text in the document), guid. "<Child>:blob" and
+// "<Child>:guid" are a child element <Child Val=""/>, "<Child>:hostdata" is the host data,
+// "<Child>:row" one row and "<Child>:list.<Kind>@a,c" the list of all children of that name
+// (array at a, count at c). Cx and HR follow from the base.
 //
 // Retail: gundll.dll, the message factory and the message classes.
 
@@ -19,16 +15,16 @@ enum GunMessageDirection : unsigned char
 {
     GUN_DIR_REQUEST,    // client to server
     GUN_DIR_RESPONSE,   // server to client
-    GUN_DIR_EVENT,      // server to client, unrequested
-    GUN_DIR_LOCAL,      // built by the library itself
+    GUN_DIR_EVENT,      // server to client, not requested
+    GUN_DIR_LOCAL,      // made by the library itself
 };
 
-// The base class a message derives from, which decides its header attributes.
+// The header attributes of a message.
 enum GunMessageBase : unsigned char
 {
-    GUN_BASE_NONE,      // CGunMessageEvent: no header attribute
-    GUN_BASE_CX,        // CGunMessageCx: Cx
-    GUN_BASE_CX_HR,      // CGunMessageCxHr: Cx and HR
+    GUN_BASE_NONE,      // none (CGunMessageEvent)
+    GUN_BASE_CX,        // Cx (CGunMessageCx)
+    GUN_BASE_CX_HR,      // Cx and HR (CGunMessageCxHr)
 };
 
 struct GunMessageClass
@@ -37,8 +33,8 @@ struct GunMessageClass
     const char* Element;
     GunMessageDirection Direction;
     GunMessageBase Base;
-    unsigned char Size;          // bytes the factory allocates; 0: not built from received text
-    unsigned long VTable;        // the class's vtable in the original
+    unsigned char Size;          // in bytes; 0: never built from a received text
+    unsigned long VTable;        // the address of the vtable in the original
     const char* Fields;
 };
 
@@ -224,7 +220,7 @@ inline constexpr GunMessageClass GUN_MESSAGE_CLASSES[179] = {
     {0xc206, "MPageWFrdsRes", GUN_DIR_RESPONSE, GUN_BASE_CX_HR, 0x38, 0x1004aa2c, "<Row>:list.Row@28,24 Vid:int!@2c VIdx:int!@30 VTotal:int!@34"},
 };
 
-// The row of Type, null when the table has none.
+// null for an unknown type.
 inline const GunMessageClass* GunFindMessageClass(unsigned long type)
 {
     for (const GunMessageClass& gunMessageClass : GUN_MESSAGE_CLASSES)

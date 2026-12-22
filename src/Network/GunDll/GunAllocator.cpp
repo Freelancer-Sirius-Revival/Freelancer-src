@@ -1,4 +1,4 @@
-// The transport's process-heap allocator and the library's single instance of it.
+// The process-heap allocator of the transport.
 //
 // Retail: gundll.dll, class CAllocator.
 
@@ -12,13 +12,11 @@
 // Constants local to this file.
 namespace
 {
-    // The allocator's own interface id.
     const GUID GUN_ALLOCATOR_IID = {0xad27f0e2, 0xccb6, 0x4a1d, {0xb0, 0xc3, 0x87, 0x9d, 0xf7, 0x3f, 0x8c, 0x0f}};
 } // namespace
 
 CGunAllocator* g_GunAllocator = nullptr;
 
-// The object is built in place in a GunAlloc block.
 // Retail: 0x1002f650
 HRESULT __stdcall CGunAllocator::Create(CGunAllocator** allocator)
 {
@@ -36,7 +34,6 @@ HRESULT __stdcall CGunAllocator::Create(CGunAllocator** allocator)
     return newAllocator != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
-// On a match the object is AddRef'ed and stored; otherwise *object is cleared.
 // Retail: 0x1002f6c0
 HRESULT __stdcall CGunAllocator::QueryInterface(REFIID iid, void** object)
 {
@@ -56,7 +53,6 @@ ULONG __stdcall CGunAllocator::AddRef()
     return (ULONG)InterlockedIncrement(&m_RefCount);
 }
 
-// Operator delete of the block, no destructor.
 // Retail: 0x1002f740
 ULONG __stdcall CGunAllocator::Release()
 {
@@ -72,8 +68,7 @@ void* __stdcall CGunAllocator::Alloc(SIZE_T size)
     return HeapAlloc(m_Heap, 0, size);
 }
 
-// The copy takes the old block's size, also when the new block is smaller, so a block must not
-// be shrunk.
+// Copies as many bytes as the old block has, so a block must not be made smaller.
 // Retail: 0x1002f7a0
 void* __stdcall CGunAllocator::Realloc(void* block, SIZE_T size)
 {
