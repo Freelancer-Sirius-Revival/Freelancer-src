@@ -215,7 +215,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Stops at the first result other than 0.
+    // Stops at the first result other than 0. The callback must not change the library.
     // Retail: 0x062206d0
     Genresult DACOM_API CFXEffectLibrary::EnumerateArchetypes(EffectLibraryEnumCallback callback,
                                                             void* context)

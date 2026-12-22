@@ -63,7 +63,7 @@ namespace AlchemyImpl
         Genresult DACOM_API InsertNode(const char* name, IDAComponent* node,
                                        unsigned long* outHash) override;
         Genresult DACOM_API RemoveNodeByHash(unsigned long hash) override;
-        // Stops at the first result other than 0.
+        // Stops at the first result other than 0. The callback must not change the library.
         Genresult DACOM_API EnumerateNodes(NodeLibraryEnumCallback callback, void* context) override;
         Genresult DACOM_API ClearNodeLibrary() override;
         // *out points to a static buffer.

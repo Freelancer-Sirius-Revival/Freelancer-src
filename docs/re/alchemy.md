@@ -37,7 +37,7 @@ The effect library maps a key to an archetype. `CreateEffect` receives a ready 3
 
 The node loader, the node library and the effect library each have their own static buffer of resolved names. A returned borrowed string stays valid until the next name is generated in the same buffer. The other two generators use separate buffers.
 
-Both libraries keep an owning map by hash and a separate chain in insertion order. Traversal and saving walk the chain. After a callback, the current Next link is read again. Cleanup first breaks the chain, then frees the map in reverse key order.
+Both libraries keep an owning map by hash and a separate vector in insertion order. Enumeration and saving use the vector. An enumeration callback must not insert or remove entries.
 
 An archetype stores node records and association pairs. An effect instance creates or clones the nodes and links parents and sibling lists. Then it links the emitter with its appearance, and the appearance with its fields. Each link owns its reference.
 
@@ -58,7 +58,7 @@ In the UTF container, the catalogs `ALEffectLib` and `AlchemyNodeLibrary` contai
 - a count and an array of 16-byte node records,
 - a count and an array of 8-byte associations.
 
-The public `ALERec16` and `ALERec8` describe the record values: IDs, links and prototype keys. `ALERec16` has the file order Kind, NameHash, ParentID, ID; `CFXEffectArchetype` stores a node as ParentID, ID, Kind, NameHash, and `AddRec16` and `GetRec16` convert between the two orders.
+The public `ALERec16` and `ALERec8` describe the record values: IDs, links and prototype keys. `ALERec16` has the file order Kind, NameHash, ParentID, ID.
 
 Each string starts with a uint16 byte count that includes the terminating NUL. The string bytes follow. An odd length is padded with one byte. Numeric fields are little-endian.
 
@@ -83,7 +83,7 @@ The loader reads directly from the chunk. Reset, setters and key additions are i
 
 Basic, Particle, Rect, Perp, Mesh, Oriented, Dust and Beam have separate pools. A pool owns the item storage, the free and used lists, and the counters. Spawn, reclaim, unlink, re-creation and teardown keep the owner of the record. A Mesh item holds the `IFxMesh` that `IFxMeshFactory::CreateMesh` returned, with its own reference; the factory itself stays the borrowed binding `g_FXMeshFactory`. `ReleaseAppearancePoolItem` calls `Destroy` on a Mesh item's mesh and `DestroyNodes` on a Particle item's life and death effects, then releases them.
 
-Issuing and returning pool memory does not release the COM references of the record. The eraser first breaks the list and cleans up the objects of the record, then returns the memory to the pool. Temporary owners of these references keep the cleanup order when a callback throws an exception. The memory of the COM object itself is freed after a successful destructor.
+Issuing and returning pool memory does not release the COM references of the record. The eraser first breaks the list and cleans up the objects of the record, then returns the memory to the pool.
 
 The emitter computes the frequency and the number of new items. The appearance applies fields, integration and its own transform and rotation rules. Begin, Apply and End of fields, and the order of ramp evaluation, are part of the graph.
 
