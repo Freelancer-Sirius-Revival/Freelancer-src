@@ -84,7 +84,7 @@
     },
     "x86math": {
       "group": "engine_core",
-      "summary": "3D math engine component (I3DMathEngine): matrix, quaternion, vector, and transform operations."
+      "summary": "Exported 3D maths functions: matrix, quaternion, vector, and transform operations."
     },
     "EngBase": {
       "group": "engine_core",

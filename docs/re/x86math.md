@@ -1,46 +1,55 @@
-# x86math.dll: 3DMathEngine
+# x86math.dll: 3D maths
 
-`x86math.dll` is a small DACOM module with fast 3D operations (matrices, transforms, quaternions, `InvSqrt`). EngBase, Common, RP9, RendComp, Shading, Thorn, alchemy, Deformable2, flmaterials, Content and Server use it. This page documents how modules obtain the object, its types and the numeric behaviour that the decomp reproduces.
+`x86math.dll` exports the functions for matrices, transforms, quaternions and vectors that the other modules use. This page documents their names, their numeric behaviour and the differences from the original component.
 
-The implementation is in `src/Engine/X86Math/`. The public ABI is [src/include/X86Math/X86Math.h](../../src/include/X86Math/X86Math.h) (`CI3DMathEngine`, `MathDesc`, and the inlines `Create3DMathEngine` and `MathEngineCached` that the other modules call). The types `Vector`, `Matrix`, `Transform` and `Quaternion` are in [src/include/Math/Math3D.h](../../src/include/Math/Math3D.h). The slots are described in the comments at the functions in `src/Engine/X86Math/X86Math.cpp`. The rules for calling interfaces of other modules are in [cross_dll_protocol.md](../cross_dll_protocol.md).
-
-## Object acquisition
-
-The DLL has no PE exports (only `DllMain`). Other modules do not link against x86math. They create the object through `ICOManager::CreateInstance` with the descriptor `{size = 0xC, interface_name = "3DMathEngine", implementation = NULL}`. Field `+8` is NULL or `"x86"`. The factory is registered with priority `0x40000000`. The original has its own copy of this creation function in every module that uses the engine; in the decomp they all call `Create3DMathEngine` from `X86Math.h`.
-
-The result codes are:
-
-- Success: `GR_OK`, and `*out` is the object with AddRef.
-- `desc == 0` or no name: `0xFFFFFFFE`.
-- Wrong size, name or implementation: `0xFFFFFFFD`.
-
-The name is compared bytewise with `"3DMathEngine"` (13 bytes). `QueryInterface` on the object always returns `*out = 0` and `GR_GENERIC`. The original does not use the IID `"1.11_I3DMathEngine"`, and `CreateInstance` is the only way to get the object. `AddRef` and `Release` always return 1 (singleton). When `CreateInstance` fails, EngBase holds null math pointers and crashes on the first call.
-
-`DllMain` (attach) creates the object with two vfptrs (math interface and factory, 8 bytes), builds the `InvSqrt` table and registers the component. If `new` fails, it returns TRUE without building the table.
+The functions are declared in [X86Math.h](../../src/include/X86Math/X86Math.h) and defined in `src/Engine/X86Math/X86Math.cpp`. The types are in [Math3D.h](../../src/include/Math/Math3D.h). Each module links `x86math.lib`.
 
 ## Types
 
-- `Vector`: 12 bytes `{X,Y,Z}`.
-- `Matrix`: 36 bytes, row-major `d[row][col]`. `out = M * v` gives `out.x = row0·v`.
-- `Transform`: 48 bytes, a `Matrix` and the translation at `+0x24`.
-- `Quaternion`: 16 bytes `{W,X,Y,Z}` (scalar first).
+- `Vector`: 12 bytes, x, y, z.
+- `Matrix`: 36 bytes, 3x3, row by row. `RotateVector(m, v)` is `m * v`, so the x of the result is row 0 times `v`.
+- `Transform`: 48 bytes, a `Matrix` and the translation.
+- `Quaternion`: 16 bytes, w, x, y, z.
 
-`CI3DMathEngine` preserves the 26 slots in the original vtable. Liberty's `3dMath.h` lists them in a different order. `QuatSlerp` (`+0x58`) takes the weight by value and reads it from its own stack slot.
+## Functions
 
-## Numeric behaviour that must not be simplified
+In the original, the DLL exports nothing. It registers the DACOM component `3DMathEngine`, and each module creates the component by name and calls its interface. The decomp has functions in place of the methods:
 
-- Most methods use x87 with intermediate values in 80-bit precision. The order of additions, the early rounding to `float`, and reading the source after writing the destination (input and output that overlap) change the result, so the decomp reproduces them literally. An "equivalent" `float` expression rounds differently, so a change is checked by comparison with the original.
-- `G_MinDet = 1e-8f`. When `|det| <= MIN_DET`, `Inverse` and `GeneralInverse` write the adjugate without dividing and return `GR_INVALID_PARMS`.
-- **`InvSqrt` and `Sqrt`** use a table with 10 mantissa bits (`0x400` bytes) and two Newton iterations `(3 - y²x) * y * 0.5`. `Sqrt` is the same result times x. In the PE the table is zeros (BSS). `DllMain` builds it with an x87 generator (`FLD (i|0xFC00)<<14`, `FSQRT`, `FDIVR 1.0`, `(bits+0x2000)>>15`) and then sets `table[0x200] = 0xFF` (the mantissa slot of 1.0, where the computed byte overflows). Compare against the live table after `DllMain` runs. A different x87 control word can cause isolated differences.
-- **The list functions** (`TransformListXform`, `TransformListMatrix`, `TransposeTransformList`, `InverseTransformList`) apply the function for one vector to each entry. No module calls them.
-- **`QuatSlerp`** is a normalised lerp (nlerp) and not Shoemake slerp. For `dot >= 0` it computes the lerp `A + T*(B-A)`. Otherwise it computes `A - T*(A+B)` (lerp towards `-B`). The normalisation uses `FSQRT` and `FDIVR 1.0`, and does not use the table-based `InvSqrt`. A zero length is not checked.
-- `MatrixToQuaternion` and `QuaternionToMatrix` use the standard formulas (trace, or the largest diagonal). `MatrixToQuaternion` chooses the branch with an x87 comparison, including unordered values. Rounding to `float` happens only when the results are written.
-- The decomp has no inline assembly: C++ with `double` temporaries gives the same bits at 24 and 53 bit precision. The one exception is an operation where a signalling NaN meets another NaN; the compiler's order of the operands decides which NaN comes out.
+| Function | Method in the original's vtable |
+|---|---|
+| `InvertMatrix` | `+0x0C` |
+| `ScaleMatrix` | `+0x10` |
+| `Determinant` | `+0x14` |
+| `MultiplyQuaternions` | `+0x18` |
+| `MultiplyTransforms` | `+0x1C` |
+| `MultiplyMatrices` | `+0x20` |
+| `RotateVectorByQuaternion` | `+0x24` |
+| `TransformPoint` | `+0x28` |
+| `RotateVector` | `+0x2C`, `+0x30` (takes a transform) |
+| `InverseRotateVector` | `+0x38`, `+0x34` (takes a transform) |
+| `InverseTransformPoint` | `+0x3C` |
+| `TransformPoints` | `+0x40` |
+| `RotateVectors` | `+0x44` |
+| `InverseRotateVectors` | `+0x48` |
+| `InverseTransformPoints` | `+0x4C` |
+| `MatrixToQuaternion` | `+0x50` |
+| `QuaternionToMatrix` | `+0x54` |
+| `BlendQuaternions` | `+0x58` |
+| `InvertAffineTransform` | `+0x5C` |
+| `FastInverseSqrt` | `+0x60` |
+| `FastSqrt` | `+0x64` |
 
-## Differences in the decomp
+## Numeric behaviour
 
-1. There is no CRT `_initterm` or onexit. `DllMain` builds the table explicitly after a successful `new`.
-2. The original's `TransformListMatrix` and `TransformListXform` choose one of 27 kernels per matrix row ("FastDot"), by which elements are 0 or 1. The decomp has no kernels, and the last bit of a result can differ.
-3. The object is created with `::operator new(8, nothrow)` and placement new. MSVC writes the vfptr itself, and the original does it by hand. `sizeof == 8`.
-4. `QueryInterface` and `CreateInstance` of the decomp check the output pointer for NULL. The original writes without a check.
-5. For some methods, the order in which the caller loads arguments onto the floating-point stack is not verified against the original.
+- The results reach physics and packets. The order of the additions and the places where a value is rounded to `float` are part of the result. The module is compiled for the x87 unit, and the functions are not inlined into the callers. After a change, compare the results bit by bit at 24 and 53 bit precision.
+- When the determinant is at most `1e-8` in magnitude, `InvertMatrix` and `InvertAffineTransform` return false and write the adjugate, not divided by the determinant.
+- `FastInverseSqrt` takes its first guess from a table of 1024 bytes and does two Newton steps `(3 - y²x) * y * 0.5`. `FastSqrt` is that result times x. The table is filled when the DLL loads. The entry of mantissa 1.0 is set to `0xFF`, because the computed byte wraps to 0.
+- `BlendQuaternions` is a normalized linear blend. With a negative dot product it blends towards `-b`. A zero length is not tested.
+- `MatrixToQuaternion` starts with w for a positive trace and with the largest diagonal element otherwise.
+- When a signalling NaN meets another NaN, the compiler's order of the operands decides which NaN comes out.
+
+## Differences from the original
+
+- The component `3DMathEngine` does not exist.
+- The functions return a new value. In the original methods, a result that is also an input is overwritten while it is read.
+- The original's list methods for matrices and transforms choose one of 27 kernels per matrix row, by which elements are 0 or 1. The decomp calls the function for one vector, and the last bit can differ.

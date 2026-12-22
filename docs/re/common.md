@@ -177,7 +177,7 @@ Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and oth
 
 - **`ParseGUID`** (`0631b9c3..0631bb64`, `src/Game/Common/Core/CmnMisc.cpp`) parses the text form of a GUID. It returns NULL when the text starts with the text form of the null GUID (`NULL_GUID_TEXT`) or when the parsed GUID equals the null GUID. At `0631b9c3` and `0631bb4d` the original compares the result with 16 zero bytes (`DAT_06401750`, `CMPSD.REPE`, then `SETZ`/`DEC`/`AND`). Data1 is kept at `[S+0x18]`, Data2 at `[S+0x14]`, Data4 at `[S+0xc..0x13]` and the pair buffer at `[S+8]`. The `strcpy` of the rest of the string into the stack buffer at `[S+0x1c]` (`0631b9e7`) is not rebuilt; it belongs to the [guards against faults the original also has](../deviations.md#all-modules-guards-against-faults-the-original-also-has).
 - **`ValueNum`** (`0631bee0`) converts with `MsvcrtAtof` (`src/Game/Common/Core/MsvcrtAtof.cpp`), a decimal emulation of MSVCRT `atof`. `"0x10"` gives 0, as in the original.
-- **`RotateMatrix`** (`src/Game/Common/Physics/Csys.cpp`, `06303fe0`) goes through the math engine.
+- **`RotateMatrix`** (`src/Game/Common/Physics/Csys.cpp`, `06303fe0`) multiplies the axis rotations with `MultiplyMatrices` of [x86math.dll](x86math.md).
 
 ## Objects and equipment
 

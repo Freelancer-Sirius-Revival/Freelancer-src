@@ -542,16 +542,7 @@ python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/crash_
 
 `suite` runs the crash scenarios only when `--only` names them.
 
-## Original client components
-
-`compare --retail-client` runs a single-player scenario twice in the decomp client. Run A loads selected original DLLs from the installation's `EXE` folder. Run B uses the decomp versions. Both runs use the same executable, local data, save and server, so a difference between them is caused by the selected DLLs. The comparison does not cover code inside the original `Freelancer.exe`.
-
-```powershell
-$probe = "tools/harnesses/fl_probe"
-python -I $probe compare "$probe/scenarios/client_channels.ini" --retail-client "C:\Games\Freelancer"
-```
-
-`--module` accepts `x86math` only. The original EngBase and Deformable2 DLLs use different `IEngine` and `IDeformable` method tables. Use `--bin` once to select a decomp build. The runner stages copies, prints the DLL hashes, checks which components loaded and reports the first trace difference. No files change in the original installation. Equal gameplay events do not show that individual poses are equal.
+## Animation channels and joint blocks
 
 `client_channels.ini` creates a private mixer and samples an owner-driven channel. Check `channel_sample` for the playhead, callback time and count, binding and mixer membership. At twice normal speed, a 0.125 s tick advances the playhead to 0.25 s. Stopping leaves the channel in the mixer. Destruction removes it.
 

@@ -1353,20 +1353,14 @@ def _bin_state(path: Path) -> tuple[int, int] | None:
     return st.st_size, st.st_mtime_ns
 
 
-def copy_bin_once(repo_bin: Path, staging_bin: Path, same_source: bool,
-                  client_dlls: dict[str, Path] | None = None) -> None:
-    """Copies the runtime files of `repo_bin` (and the replacement `client_dlls`) to
-    `staging_bin`; raises BinChanging when a source file is young, unreadable or changes."""
+def copy_bin_once(repo_bin: Path, staging_bin: Path, same_source: bool) -> None:
+    """Copies the runtime files of `repo_bin` to `staging_bin`; raises BinChanging when a source file is young, unreadable or changes."""
     copies: list[tuple[Path, Path, bool]] = []
     for entry in sorted(repo_bin.iterdir()):
         if not entry.is_file():
             continue
         low = entry.name.lower()
-        if client_dlls and low in client_dlls:
-            copies.append((client_dlls[low], staging_bin / entry.name, False))
-        elif client_dlls and low.endswith(".pdb") and low[:-4] + ".dll" in client_dlls:
-            continue
-        elif entry.suffix.lower() in BIN_RUNTIME_SUFFIXES or low in BIN_RUNTIME_EXACT:
+        if entry.suffix.lower() in BIN_RUNTIME_SUFFIXES or low in BIN_RUNTIME_EXACT:
             copies.append((entry, staging_bin / entry.name, same_source))
     before = {src: _bin_state(src) for src, _, _ in copies}
     now = time.time_ns()
@@ -1395,7 +1389,6 @@ def copy_bin_once(repo_bin: Path, staging_bin: Path, same_source: bool,
 
 
 def stage_bin_files(repo_bin: Path, staging_bin: Path, same_source: bool,
-                    client_dlls: dict[str, Path] | None = None,
                     retry_seconds: float | None = None, pause: float | None = None) -> None:
     """copy_bin_once, tried again while the folder is being written (one line says so), up to
     `retry_seconds` (default BIN_RETRY_SECONDS); then a RuntimeError names the file."""
@@ -1405,7 +1398,7 @@ def stage_bin_files(repo_bin: Path, staging_bin: Path, same_source: bool,
     announced = False
     while True:
         try:
-            copy_bin_once(repo_bin, staging_bin, same_source, client_dlls)
+            copy_bin_once(repo_bin, staging_bin, same_source)
             return
         except BinChanging as exc:
             if time.monotonic() - t0 >= retry_seconds:
@@ -1421,7 +1414,7 @@ def stage_bin_files(repo_bin: Path, staging_bin: Path, same_source: bool,
 
 
 def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, intro_movies: bool | str = False,
-                    lockable: bool = True, client_dlls: dict[str, Path] | None = None) -> Path:
+                    lockable: bool = True) -> Path:
     if not (repo_bin / "freelancer.exe").is_file():
         raise FileNotFoundError(f"Game binaries folder has no freelancer.exe: {repo_bin}")
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
@@ -1440,16 +1433,12 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path, int
     # and time stamp cannot mix.
     source_marker = staging_bin / ".bin_source"
     source_text = str(repo_bin.resolve())
-    if client_dlls:
-        source_text += "\n" + "\n".join(str(path.resolve()) for path in client_dlls.values())
     same_source = source_marker.is_file() and source_marker.read_text(encoding="utf-8") == source_text
 
-    # An interrupted mixed run must not let the next normal run reuse a retail DLL.
+    # An interrupted copy must not let the next run reuse the files of another folder.
     if not same_source:
         source_marker.unlink(missing_ok=True)
-    for name in client_dlls or {}:
-        (staging_bin / name).with_suffix(".pdb").unlink(missing_ok=True)
-    stage_bin_files(repo_bin, staging_bin, same_source, client_dlls)
+    stage_bin_files(repo_bin, staging_bin, same_source)
     source_marker.write_text(source_text, encoding="utf-8")
 
     shutil.copy2(probe_dll, staging_bin / "fl_probe.dll")
@@ -2512,7 +2501,6 @@ def _run_scenario(
     disturb: bool = False,
     settings: list[str] | None = None,
     window_flag: bool = True,
-    client_dlls: dict[str, Path] | None = None,
     lock_what: str | None = None,
 ) -> dict[str, Any]:
     scenario_path = scenario_path.resolve()
@@ -2545,8 +2533,6 @@ def _run_scenario(
     idle_checks = [(k[len("idle."):], v) for k, v in checks if k.startswith("idle.")]
     checks = [(k, v) for k, v in checks if not k.startswith(("server.", "idle."))]
     multiplayer = probe_meta.get("multiplayer", "").strip().lower() == "true"
-    if multiplayer and client_dlls:
-        raise ValueError("Retail client component comparisons require a single-player scenario")
     mp_port = int(probe_meta.get("mp_port", str(MP_DEFAULT_PORT)))
     if multiplayer and probe_meta.get("save_file", "").strip():
         raise ValueError("A multiplayer scenario has no save_file; the server holds the character.")
@@ -2653,7 +2639,7 @@ def _run_scenario(
     lockable = probe_meta.get("lockable_backbuffer", "true").strip().lower() != "false"
     # mute: the game's sessions in the Windows volume mixer are muted for the run.
     mute = probe_meta.get("mute", "").strip().lower() == "true"
-    staging_bin = prepare_staging(probe_dll, char_name, repo_bin, intro_movies, lockable, client_dlls)
+    staging_bin = prepare_staging(probe_dll, char_name, repo_bin, intro_movies, lockable)
     # freelancer_ini lines: the staged freelancer.ini (the client's, in multiplayer also the
     # server's) and, with lines for one side only, the server's own file.
     server_ini: Path | None = None
@@ -3482,46 +3468,9 @@ def parse_packet_ids(values: list[str] | None) -> set[int]:
     return ids
 
 
-# Restrict substitution to client components with compatible DACOM interfaces. Both runs
-# use the same executable, data, server, clock and scenario. Never edit the installed game.
-RETAIL_CLIENT_MODULES = ("x86math",)
-
-
-def compare_client_modules(args: argparse.Namespace) -> int:
-    build = (args.bin[0] if args.bin else REPO_ROOT / "bin").resolve()
-    modules = list(dict.fromkeys(args.module or RETAIL_CLIENT_MODULES))
-    replacements = {name.lower() + ".dll": args.retail_client / "EXE" / (name + ".dll")
-                    for name in modules}
-    for name, original in replacements.items():
-        if not original.is_file() or not (build / name).is_file():
-            raise FileNotFoundError(f"Need {name} in both {original.parent} and {build}")
-        if file_digest(original) == file_digest(build / name):
-            raise ValueError(f"{name} is identical in both folders")
-        print(f"{name}: retail {file_digest(original)}, decomp {file_digest(build / name)}")
-    runs = []
-    for label, dlls in [("retail", replacements), ("decomp", {})]:
-        run = run_for_trace(args.scenario, build, label, args.expect, args.force_build, args.set, dlls)
-        loaded = {ev["name"].lower() for ev in read_probe_events(Path(run["log"]))
-                  if ev.get("event") == "game_module"}
-        for name in replacements:
-            expected = dlls.get(name, build / name)
-            if name not in loaded or file_digest(STAGING_DIR / "bin" / name) != file_digest(expected):
-                raise RuntimeError(f"{label}: cannot verify that the game loaded the requested {name}")
-        runs.append(run)
-        print(f"{label}: passed {run['passed']}, trace {run['trace']['path']}")
-        if not run["passed"]:
-            print(describe_failed_checks(run))
-    same, report = compare_runs(*runs, parse_tolerance(args.tolerance), set(args.ignore_event),
-                                parse_packet_ids(args.packet_vary))
-    print(report)
-    return 0 if same and all(run["passed"] for run in runs) else 1
-
-
 def run_for_trace(scenario: Path, bin_dir: Path | None, label: str, expect_set: str | None,
-                  force_build: bool = False, overrides: list[str] | None = None,
-                  client_dlls: dict[str, Path] | None = None) -> dict[str, Any]:
+                  force_build: bool = False, overrides: list[str] | None = None) -> dict[str, Any]:
     summary = run_scenario(
-        client_dlls=client_dlls,
         scenario_path=scenario,
         force_build=force_build,
         bin_dir=bin_dir,
@@ -3842,11 +3791,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_cmp.add_argument("scenario", type=Path, help="Path to scenario .ini file (with trace = true).")
     p_cmp.add_argument("--bin", type=Path, action="append", default=[],
-                       help="Two binary folders (A, B), or one decomp build with --retail-client.")
-    p_cmp.add_argument("--retail-client", type=Path, metavar="INSTALL",
-                       help="Compare selected original client DLLs in the decomp host with the same build alone.")
-    p_cmp.add_argument("--module", choices=RETAIL_CLIENT_MODULES, action="append",
-                       help="Original component for run A (default x86math).")
+                       help="The two binary folders, A and B.")
     p_cmp.add_argument("--expect", default=None, help="[expect.<name>] set applied to both runs.")
     p_cmp.add_argument("--tolerance", default=None, help=tolerance_help)
     p_cmp.add_argument("--ignore-event", action="append", default=[],
@@ -4007,12 +3952,6 @@ def _main(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
                          set(args.ignore_event), overrides, args.force_build, args.exact)
 
     if args.command == "compare":
-        if args.retail_client:
-            if len(args.bin) > 1:
-                parser.error("--retail-client takes at most one --bin")
-            return compare_client_modules(args)
-        if args.module:
-            parser.error("--module requires --retail-client")
         if len(args.bin) != 2:
             parser.error("compare needs --bin twice (A and B)")
         tolerance = parse_tolerance(args.tolerance)

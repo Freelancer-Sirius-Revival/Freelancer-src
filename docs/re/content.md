@@ -8,7 +8,7 @@ Mission script formats: [content_mission_script.md](content_mission_script.md) (
 
 ## Module loading
 
-- The module has no `RegisterComponent`, no `"1.11_..."` IID strings and no `FDUMP`. It imports only `stricmp` and `DACOM_Acquire` (creation of `"3DMathEngine"`) from DACOM. Its exports are the same as in the original: `CreateInstance`, `DestroyInstance`, and the class `IDLL` (constructors, destructor, `operator=`, vftable).
+- The module has no `RegisterComponent`, no `"1.11_..."` IID strings and no `FDUMP`. It imports only `stricmp` from DACOM. Its exports are the same as in the original: `CreateInstance`, `DestroyInstance`, and the class `IDLL` (constructors, destructor, `operator=`, vftable).
 - **Server.dll** loads it. `IServerImpl::Startup` reads `[Initial SP DLLs]` and `[Initial MP DLLs]` of `freelancer.ini` (lines `DLL = <file>, <name>, <priority>`). For each line it calls `pub::Controller::Create(file, name, nullptr, priority)`, which calls `LoadLibrary`, then `GetProcAddress("CreateInstance")`, then `CreateInstance(controllerID, name, parms)`. Content itself calls `Create("Content.dll", ...)` for `Story` and the missions. The module path comes from `GetModuleFileNameA`.
 - `CreateInstance` is a `stricmp` chain over 23 names. An unknown name returns `0`, and Server calls `DestroyInstance(0)` and `FreeLibrary`. The stock `freelancer.ini` lists `AISandbox` and `TestAutomation`, which no module of the original implements, so both take this path.
 - A controller object inherits `IDLL`, which `src/include/Content/Content.h` declares with the module's other shared types. Slot 0 is `HandleMessage(msg, payload)` (pure virtual in the base). Slot 1 is the destructor (`DestroyInstance` calls it with `1`). `controllerID` is a 30-bit counter.

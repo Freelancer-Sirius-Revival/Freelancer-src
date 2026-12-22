@@ -40,21 +40,14 @@
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
-      <AdditionalDependencies>dacom.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\..\include\X86Math\X86Math.h" />
-    <ClInclude Include="..\..\include\DACOM\DACOM.h" />
+    <ClInclude Include="..\..\include\Math\Math3D.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="X86Math.cpp" />
-    <ClCompile Include="CallDacomStricmp.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\DACOM\dacom.vcxproj">
-      <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
-    </ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="x86math.rc" />

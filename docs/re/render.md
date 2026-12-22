@@ -89,7 +89,7 @@ For a new archetype the engine asks the plugins in turn (slot 3 of each is a "cl
 
 `IRenderer2::RenderInstance` draws the mesh through `IRenderComponent::BindMeshInstance` and `RenderInstance`. The material handles binding, primitive submission and teardown.
 
-Before submit, the plugin sets the matrices. If pipeline state 7 (`VIEWSPACE_LIGHTS`) is zero, it calls `SetWorld(world)`. Otherwise it computes `view × world` through `3DMathEngine` (`x86math.dll`) and calls `SetModelview`.
+Before submit, the plugin sets the matrices. If pipeline state 7 (`VIEWSPACE_LIGHTS`) is zero, it calls `SetWorld(world)`. Otherwise it computes `view × world` and calls `SetModelview`.
 
 The material is found by the CRC of its name in `IMaterialLibrary` (`FindMaterialByCRC`, which does not create one). When the plugin claims an archetype, it loads `Texture library` and `Material library` from the same UTF.
 

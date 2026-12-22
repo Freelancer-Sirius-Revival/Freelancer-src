@@ -14,7 +14,7 @@ Function comments in `src/Engine/EngBase/` document original addresses and inter
 
 The public interfaces are in `src/include/EngBase/EngBase.h`.
 
-`DALib::Startup` creates `Engine`. `LoadEngineComponents` then reads the `[Engine]` section through the built-in INI parser of dacom (`luaprofile` is not involved), aggregates the listed components and builds the list of `IEngineComponent`. EngBase calls into other DLLs through `CI3DMathEngine` (x86math) and `IFileSystem` (ReadFile).
+`DALib::Startup` creates `Engine`. `LoadEngineComponents` then reads the `[Engine]` section through the built-in INI parser of dacom (`luaprofile` is not involved), aggregates the listed components and builds the list of `IEngineComponent`. EngBase calls the functions of x86math.dll and ReadFile's `IFileSystem`.
 
 ## Components and their registration
 
@@ -68,7 +68,7 @@ The components in `[Engine]` are set in `bin/DACOM.INI` (Animation, Hardpoint, D
 
 ## Hardpoint
 
-Hardpoint holds a `std::map<int handle, std::list<record>>` with an iterator cache. The original also counts lookups and cache hits (+0x08 / +0x0C); nothing reads the counts, and the decomp has none. A record has Crc, a name made with `_strdup` and `_strlwr`, and a `0x48` block (position, orientation, axis, min and max). The point type is read from the `Hardpoints/Fixed|Revolute|Prismatic` directory. Enumeration uses `"*"` outside and `"*.*"` inside, with no `.` and `..` filter. Connecting (`IHardpoint` slot 6) computes the transform through `CI3DMathEngine` (orientation B is transposed) and creates a joint with `IEngine::CreateJoint`. The destructor reports "dangling hardpoints" through `FDUMP`.
+Hardpoint holds a `std::map<int handle, std::list<record>>` with an iterator cache. The original also counts lookups and cache hits (+0x08 / +0x0C); nothing reads the counts, and the decomp has none. A record has Crc, a name made with `_strdup` and `_strlwr`, and a `0x48` block (position, orientation, axis, min and max). The point type is read from the `Hardpoints/Fixed|Revolute|Prismatic` directory. Enumeration uses `"*"` outside and `"*.*"` inside, with no `.` and `..` filter. Connecting (`IHardpoint` slot 6) computes the transform (orientation B is transposed) and creates a joint with `IEngine::CreateJoint`. The destructor reports "dangling hardpoints" through `FDUMP`.
 
 ## ChannelArchetype (format)
 
@@ -105,7 +105,7 @@ Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The script lo
 
 In the original Win32 interface, `Play`, `StopGraph`, `SetTime` and `InMixer` return a single byte. Only `AL` holds the result. `IChannelOwner::Apply` receives the owner in `ECX` and four arguments on the stack. The sink callbacks use DACOM's `__stdcall` convention. `MixerWalk` has no defined return value.
 
-[Compare playback with the original DLL](../../tools/harnesses/README.md#original-client-components) to check callback times, mixer membership and the binding after a seek or stop.
+[Sample a channel](../../tools/harnesses/README.md#animation-channels-and-joint-blocks) to check callback times, mixer membership and the binding after a seek or stop.
 
 See [Mixer.cpp](../../src/Engine/EngBase/Mixer.cpp) for the list operations and [TypedChannel.cpp](../../src/Engine/EngBase/TypedChannel.cpp) for sampling.
 
@@ -114,6 +114,5 @@ See [Mixer.cpp](../../src/Engine/EngBase/Mixer.cpp) for the list operations and 
 - The decomp uses the current standard library containers. The original archetype handle occupies `0x38` bytes, with its name at `+0x04`, CRC at `+0x10`, reference count at `+0x14` and children at `+0x1C`. The original instance and transform occupy `0xEC` and `0x48` bytes.
 - For forward playback with a finite playhead and a NaN clip duration, `CTypedChannel::Collect` takes the end-of-clip path. The original comparison at `0x0661b228` continues collecting keys instead. No stock clip is known to trigger this difference.
 - These functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
-- `IEngine` slot 34 (bounding volume): without `CI3DMathEngine`, the vectors are copied without transformation.
 - ReadFile handles `CreateInstance` for nested UTF archives. The nested file system's `IEngineComponent` handles meshes. The client handles Thorn menu setup after spawning.
 - The decomp omits the original `IEngine` methods at slots 41, 43 and 57. All three return a fixed failure.

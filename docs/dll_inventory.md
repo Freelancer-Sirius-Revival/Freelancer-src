@@ -19,7 +19,7 @@ their own folder. The original DLL is not used.
 | `dacom.dll` | core: `COManager`, the built-in INI parser (`IProfileParser`), CRC registry, `FDUMP`, `LogStream` | `src/Engine/DACOM` | built from source |
 | `DALib.dll` | `DALib::Startup/Shutdown`, starts the rest of the engine; in the original imports zlib by ordinal | `src/Engine/DALib` | built from source |
 | `ReadFile.dll` | `FileSystem` (DOS/UTF/MEM), `SearchPath` | `src/Engine/ReadFile` | built from source |
-| `x86math.dll` | `3DMathEngine` | `src/Engine/X86Math` | built from source |
+| `x86math.dll` | functions for vectors, matrices and quaternions; the component `3DMathEngine` in the original | `src/Engine/X86Math` | built from source |
 | `EngBase.dll` | `Animation`, `Hardpoint`, `Engine`, `ChannelArchetype` | `src/Engine/EngBase` | built from source |
 | `system.dll` | `SystemContainer`, loading of `[System]` components | `src/Engine/System` | built from source |
 | `rp8.dll` (decomp: `RP9.dll`) | render pipeline; the decomp is a Direct3D 9 pipeline (`DirectX9`), see [rp9.md](re/rp9.md) | `src/Engine/RP9` | built from source |

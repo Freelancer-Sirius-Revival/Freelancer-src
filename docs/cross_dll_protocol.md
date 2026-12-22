@@ -23,6 +23,8 @@ identify which original DLL contains a function.
   together so that any remaining raw callers agree with the declaration.
 - Export only the interfaces, descriptor structures and IIDs that other modules need. Keep
   private types in the module's source directory.
+- Functions without state need no component. Export them and link the import library, as
+  `src/include/X86Math/X86Math.h` does.
 - DACOM interface methods use `DACOM_API` (`__stdcall`). Do not add a virtual destructor.
   Use current types such as `std::string` and `wchar_t`, so the [exported names](dll_inventory.md#plugins-and-mods-built-for-the-original)
   can differ from VC6's.
