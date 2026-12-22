@@ -298,36 +298,44 @@ void CNNNavMap::BeginViewFade(NavMapView view)
 // Positions
 // ----------------------------------------------------------------------------------------
 
-// Find the solar that docks with the base, falling back to mission-created solars and then zero.
-// Retail: 0x0048d780
-Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID)
+// Helpers local to this file.
+namespace
 {
-    // CachedBasePosition without the cache.
-    Universe::ISystem const* const system = Universe::GetSystem(systemID);
-    if (system != nullptr)
+    // The position of the first object of system that docks with the base; false without one.
+    bool FindDockingObjectPosition(Universe::ISystem const& system, unsigned baseID, Vector* outPos)
     {
         Universe::SystemObject object;
-        unsigned const count = (unsigned)system->GetObjectCount();
+        unsigned const count = (unsigned)system.GetObjectCount();
         for (unsigned index = 0; index < count; ++index)
         {
-            if (!system->GetSystemObject(index, &object))
-                continue;
-            if (object.DockWith != baseID)
-                continue;
-            *out = object.Pos;
-            return out;
+            if (system.GetSystemObject(index, &object) && object.DockWith == baseID)
+            {
+                *outPos = object.Pos;
+                return true;
+            }
         }
+        return false;
+    }
 
-        // A base a mission created.
+    // The position of a base a mission created, zero without one.
+    Vector MissionBasePosition(unsigned baseID)
+    {
         Vector pos;
         int idsInfo;
         if (FindMissionCreatedSolar(baseID, &pos, &idsInfo))
-        {
-            *out = pos;
-            return out;
-        }
+            return pos;
+        return {0.0f, 0.0f, 0.0f};
     }
-    *out = {0.0f, 0.0f, 0.0f};
+} // namespace
+
+// Retail: 0x0048d780
+Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID)
+{
+    Universe::ISystem const* const system = Universe::GetSystem(systemID);
+    if (system == nullptr)
+        *out = {0.0f, 0.0f, 0.0f};
+    else if (!FindDockingObjectPosition(*system, baseID, out))
+        *out = MissionBasePosition(baseID);
     return out;
 }
 
@@ -339,35 +347,20 @@ Vector* CNNNavMap::CachedBasePosition(Vector* out, unsigned baseID,
     if (m_CachedBaseID == baseID)
     {
         *out = m_CachedBasePosition;
-        return out;
     }
-
-    if (system != nullptr)
+    else if (system == nullptr)
     {
-        Universe::SystemObject object;
-        unsigned const count = (unsigned)system->GetObjectCount();
-        for (unsigned index = 0; index < count; ++index)
-        {
-            if (!system->GetSystemObject(index, &object))
-                continue;
-            if (object.DockWith != baseID)
-                continue;
-            m_CachedBasePosition = object.Pos;
-            m_CachedBaseID = baseID;
-            *out = object.Pos;
-            return out;
-        }
-
-        // A base a mission created -- not cached.
-        Vector pos;
-        int idsInfo;
-        if (FindMissionCreatedSolar(baseID, &pos, &idsInfo))
-        {
-            *out = pos;
-            return out;
-        }
+        *out = {0.0f, 0.0f, 0.0f};
     }
-    *out = {0.0f, 0.0f, 0.0f};
+    else if (FindDockingObjectPosition(*system, baseID, out))
+    {
+        m_CachedBasePosition = *out;
+        m_CachedBaseID = baseID;
+    }
+    else
+    {
+        *out = MissionBasePosition(baseID);
+    }
     return out;
 }
 
