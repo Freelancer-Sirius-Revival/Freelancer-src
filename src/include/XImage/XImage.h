@@ -1,5 +1,5 @@
-// The tiled-image interface of ximage.dll: IBigImage2 (a large image drawn as textured tiles),
-// IBigImageSource and the creation descriptor.
+// ximage.dll: IBigImage2, a large image drawn as textured tiles, its pixel source and its creation
+// descriptor.
 //
 // Retail: ximage.dll.
 
@@ -10,12 +10,10 @@
 #include <windows.h>
 #include <cstddef>
 
-// Tiled image interface and creation descriptor.
-
 struct IRenderPipeline;
 struct RpTextureHandle;
 
-// The three operations BigImage uses.
+// Where a BigImage can read its pixels from.
 struct IBigImageSource : IDAComponent
 {
     // The meaning of param4 is not known; BigImage passes 0.
@@ -25,19 +23,18 @@ struct IBigImageSource : IDAComponent
     virtual Genresult DACOM_API GetFormat(unsigned long* format) = 0;
 };
 
-// destXy gives left, bottom, right and top with a half-pixel offset. uvQuad holds four UV pairs.
-// The image owns the texture handle. destXy is valid only during the call.
+// Draws one tile. destXy is left, bottom, right and top, moved by half a pixel; uvQuad has four UV
+// pairs. The image owns the texture. The arrays are valid only during the call.
 typedef void(__cdecl* BigImageDrawTileFn)(RpTextureHandle* textureHandle, unsigned long packedColor,
                                          float* destXy, float* uvQuad);
 
-// Creation descriptor size 0x2C — not the generic 0x14 DACOM descriptor.
-// Size must be 0x2C; InterfaceName is "BigImage".
+// InterfaceName is "BigImage".
 struct BigImageDesc : ComponentDesc
 {
     IRenderPipeline* Pipeline;
-    IBigImageSource* ImageSource; // optional external image provider
-    unsigned long* SrcFormat;     // requested texture format
-    unsigned long* DstFormat;     // input pixel format
+    IBigImageSource* ImageSource; // where the pixels come from, or null
+    unsigned long* SrcFormat;     // the texture format to use
+    unsigned long* DstFormat;     // the format of Pixels
     const void* Pixels;
     unsigned long Width;
     unsigned long Height;
@@ -47,17 +44,17 @@ struct BigImageDesc : ComponentDesc
 
 struct IBigImage2 : IDAComponent
 {
-    // A null or empty source selects the whole image. Draw visits tiles by column.
+    // A null or empty src means the whole image. Returns the number of tile columns, or 0 when
+    // there is nothing to draw.
     virtual Genresult DACOM_API Draw(const RECT* src, const RECT* dest) = 0;
     virtual Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) = 0;
-    // Store the low byte of alpha times 255. The return value precedes the byte mask.
+    // Returns alpha * 255.
     virtual Genresult DACOM_API SetAlpha(float alpha) = 0;
-    // Pack RGB with the high byte set to 0xff, so Draw's OR with alpha leaves it opaque.
-    virtual Genresult DACOM_API SetColor(const float* rgb) = 0;              // three floats
+    virtual Genresult DACOM_API SetColor(const float* rgb) = 0;              // three floats from 0 to 1
     virtual unsigned long DACOM_API GetTileCount() = 0;
-    // Return a borrowed texture handle and the bounds of the whole image.
+    // The caller gets no reference to the texture. outRect is the size of the whole image.
     virtual Genresult DACOM_API GetTile(int index, RpTextureHandle** outHandle, RECT* outRect) = 0;
-    // Replace pixels in the existing tiles. Dimensions must match and pitch counts bytes per row.
+    // Replaces the pixels. The size must be that of the image; pitch is in bytes.
     virtual Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long* format,
                                               unsigned long width, unsigned long height,
                                               unsigned long pitch) = 0; // -2 on bad parameters

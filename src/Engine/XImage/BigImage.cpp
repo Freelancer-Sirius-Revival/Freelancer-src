@@ -1,6 +1,5 @@
-// The BigImage component (IBigImage2): cuts a large raster into texture tiles within the device
-// limits and submits each tile to the caller's draw callback. The drawing itself is done by the
-// caller.
+// The BigImage component (IBigImage2): cuts a large image into texture tiles of a size that the
+// device allows. The caller draws them.
 //
 // Retail: ximage.dll, Src\ximage\bigimage.cpp.
 
@@ -28,28 +27,23 @@ namespace
     const char NOTICE_FORMAT[] = "%s(%d) : NOTICE:General:%s";
     const char SET_LEVEL_FAILED[] = " failed to set texture level data ";
     const char ALLOCATE_FAILED[] = "Failed to allocate %d by %d, %d bpp texture.";
-    // The bit depth the allocation-failure warning prints, whatever the tile format.
+    // The bit depth in the warning, whatever the format is.
     const int ALLOCATE_FAILED_REPORTED_BPP = 16;
-    // White, the tint of a new image.
     const unsigned long PACKED_RGB_WHITE = 0x00FFFFFF;
-    // The bits above the red byte. After the two shifts of SetColor they are the 0xFF high
-    // byte of the packed colour.
+    // The bits above the red byte; they become the 0xFF top byte of the packed colour.
     const unsigned long PACKED_RGB_HIGH_BITS = 0xFFFFFF00;
-    // Four UV pairs per tile, in the order of BigImageDrawTileFn's uvQuad.
+    // In the order of BigImageDrawTileFn's uvQuad.
     const int UV_CORNERS_PER_TILE = 4;
     const int UV_FLOATS_PER_TILE = UV_CORNERS_PER_TILE * 2;
-    // Moves the destination by half a pixel so that texel centres meet pixel centres.
+    // Moves the tiles by half a pixel, so that texels and pixels have the same centres.
     const double HALF_PIXEL_OFFSET = 0.5;
 
-    // Turns the bit count into bytes: (bits + 7) >> 3.
-    // The bit count is the Bpp of the format's descriptor.
     unsigned long FormatBytes(const unsigned long* format)
     {
         return (PixelFormatGetDesc((int)*format)->Bpp + 7) >> 3;
     }
 
-    // The allocation-failure warning of CreateTiles: the message carries the whole image size
-    // and a fixed 16 bpp, not the tile that failed.
+    // The warning names the size of the whole image, not of the tile.
     void DumpAllocateFail(int line, unsigned long width, unsigned long height)
     {
         char message[FORMAT_SCRATCH_SIZE];
@@ -68,7 +62,7 @@ namespace
         g_Fdump(FDUMP_NOTICE, NOTICE_FORMAT, __FILE__, line, SET_LEVEL_FAILED);
     }
 
-    // Rounds up to a power of two; a power of two stays, 0 gives 0. The shifts are signed.
+    // 0 gives 0.
     // Retail: 0x06f81a10
     long RoundUpPot(unsigned long value)
     {
@@ -83,7 +77,7 @@ namespace
         return powerOfTwo ? out >> 1 : out;
     }
 
-    // 0 for an empty rect; otherwise swap inverted edges and return 1.
+    // Swaps inverted edges. False for an empty rect.
     // Retail: 0x06f822d0
     bool NormalizeRect(RECT* rect)
     {
@@ -108,7 +102,6 @@ namespace
         return true;
     }
 
-    // Smart-pointer reset (Release + null) of an interface slot.
     // Retail: 0x06f82740
     template <typename InterfaceType>
     void ReleaseInterface(InterfaceType** slot)
@@ -123,7 +116,6 @@ namespace
     Genresult CreateTexture(IRenderPipeline* pipeline, long width, long height, unsigned long* format,
                             RpTextureHandle** outHandle)
     {
-        // The pipeline only reads the format.
         unsigned int pipelineFormat = (unsigned int)*format;
         return pipeline->CreateTexture((int)width, (int)height, &pipelineFormat, 1, 0, outHandle);
     }
@@ -137,8 +129,6 @@ namespace
                                   unsigned long srcH, unsigned long pitch, unsigned long* format,
                                   const void* pixels)
     {
-        // Every call uploads level 0 and passes null for the last two arguments. The pipeline
-        // only reads the format.
         unsigned int pipelineFormat = (unsigned int)*format;
         return pipeline->SetTextureLevelData(
             handle, 0, (int)srcW, (int)srcH,
@@ -148,7 +138,6 @@ namespace
 
     long FtolLow(double value)
     {
-        // Truncates toward zero as the CRT's _ftol does and keeps the low 32 bits.
         return (long)((long long)value);
     }
 
@@ -204,8 +193,6 @@ namespace
             return nullptr;
         }
 
-        // A null or empty source selects the whole image. Visit tiles by column and return
-        // the column count, or zero if the resulting source has no area.
         // Retail: 0x06f82060
         Genresult DACOM_API Draw(const RECT* src, const RECT* dest) override
         {
@@ -238,7 +225,6 @@ namespace
             if (srcH == 0)
                 return 0;
 
-            // Divide the integer extents in floating point, then round each scale to float.
             float destX = (float)dest->left;
             const float scaleX = (float)((double)(dest->right - dest->left) / (double)srcW);
             const float scaleY = (float)((double)(dest->bottom - dest->top) / (double)srcH);
@@ -247,7 +233,6 @@ namespace
             while (col < (long)m_TilesX)
             {
                 float destY = (float)dest->top;
-                // Column U span is read from the row-0 tile of this column.
                 const float* colUV = m_Uvs + col * UV_FLOATS_PER_TILE;
                 const float uSpan = colUV[2] - colUV[0];
                 unsigned long pixW = m_AbilityMaxWidth;
@@ -264,7 +249,6 @@ namespace
                 {
                     const unsigned long index = m_TilesX * (unsigned long)row + (unsigned long)col;
                     float* uv = m_Uvs + index * UV_FLOATS_PER_TILE;
-                    // V span stays on the FPU stack.
                     const double vSpan = (double)(uv[5]) - (double)(uv[1]);
                     unsigned long pixH = m_AbilityMaxHeight;
                     if (row == (long)m_TilesY - 1)
@@ -275,12 +259,10 @@ namespace
                     }
                     const float rowH = (float)((double)pixH * (double)scaleY * vSpan);
 
-                    // Skips only when uSpan == 0; a NaN span still draws.
                     if (!(uSpan == 0.0f))
                     {
                         if (m_DrawTile != nullptr)
                         {
-                            // The callback's Y endpoints reverse the destination RECT.
                             float destXy[4];
                             destXy[0] = (float)((double)destX - HALF_PIXEL_OFFSET);
                             destXy[1] = (float)((double)rowH + (double)destY - HALF_PIXEL_OFFSET);
@@ -300,7 +282,6 @@ namespace
             return (Genresult)(m_TilesX);
         }
 
-        // Returns m_Height.
         // Retail: 0x06f82650
         Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) override
         {
@@ -309,7 +290,6 @@ namespace
             return (Genresult)(m_Height);
         }
 
-        // Returns the converted value.
         // Retail: 0x06f82670
         Genresult DACOM_API SetAlpha(float alpha) override
         {
@@ -318,7 +298,6 @@ namespace
             return (Genresult)(value);
         }
 
-        // Converts in G, R, B order and packs 0xFFRRGGBB. Returns the interface pointer.
         // Retail: 0x06f82690
         Genresult DACOM_API SetColor(const float* rgb) override
         {
@@ -340,8 +319,6 @@ namespace
             return m_TileCount;
         }
 
-        // Signed range check against m_TileCount, then the handle and
-        // SetRect(0, 0, m_Width, m_Height).
         // Retail: 0x06f82700
         Genresult DACOM_API GetTile(int index, RpTextureHandle** outHandle, RECT* outRect) override
         {
@@ -352,7 +329,6 @@ namespace
             return GR_OK;
         }
 
-        // Re-uploads pixels into the existing tiles, in the same order as CreateTiles.
         // Retail: 0x06f81a80
         Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long* format,
                                           unsigned long width, unsigned long height,
@@ -469,7 +445,8 @@ namespace
         }
 
     private:
-        // Try the requested format first. If conversion fails, retry in the source's own format.
+        // Reads the pixels in the requested format or, when the source cannot give that, in its
+        // own.
         int LoadFromImageSource(IBigImageSource* imageSource, unsigned long* srcFormat)
         {
             unsigned long sourceFormat = (unsigned long)(PixelFormatFromD3D(D3DFMT_UNKNOWN));
@@ -484,7 +461,6 @@ namespace
             const unsigned long requestedBytesPerPixel = FormatBytes(srcFormat);
             const unsigned long nativeBytesPerPixel = FormatBytes(&sourceFormat);
 
-            // Preserve wrapped byte sizing and the existing C-runtime allocation pair.
             void* buffer = std::malloc(requestedBytesPerPixel * width * height);
             unsigned long copiedFormat = *srcFormat;
             int result = 0;
@@ -508,9 +484,9 @@ namespace
             return result;
         }
 
-        // The texture size for a tile of width x height pixels. A partial edge is padded to a power of
-        // two. On a square-only device every tile gets the full tile size, except a tile partial in
-        // both directions: its side is the larger of the two powers of two.
+        // The texture size for a tile. A partial edge is padded to a power of two. A device that
+        // needs square textures gets the full tile size, or the larger power of two for a tile
+        // that is partial in both directions.
         void PickTextureSize(unsigned long width, unsigned long height, long& outWidth, long& outHeight) const
         {
             const bool fullWidth = width == m_AbilityMaxWidth;
@@ -530,8 +506,8 @@ namespace
                 outHeight = outWidth;
         }
 
-        // Choose a texture from srcFormat and read pixels in dstFormat. Allocate tiles in row
-        // order, padding partial edges to powers of two or to squares as the device requires.
+        // Creates the tiles in row order: textures in the format srcFormat, from pixels in
+        // dstFormat.
         // Retail: 0x06f81180
         int CreateTiles(unsigned long* srcFormat, unsigned long* dstFormat, const void* pixels,
                         unsigned long width, unsigned long height, unsigned long pitch)
@@ -554,7 +530,6 @@ namespace
             if (m_TileCount == 0)
                 return 1;
 
-            // Only the handles are zeroed.
             m_Uvs = new float[m_TileCount * UV_FLOATS_PER_TILE];
             m_Handles = new RpTextureHandle*[m_TileCount]();
 
@@ -593,8 +568,8 @@ namespace
             return 1;
         }
 
-        // Clip each tile to the source rectangle. Excluded rows keep their U coordinates
-        // because Draw reads each column's width from its first row.
+        // Limits the UVs of each tile to the source rectangle. Rows outside it keep their U
+        // values, since Draw takes the width of a column from its first row.
         void RebuildUV(const RECT* src)
         {
             unsigned long col = 0;
@@ -630,7 +605,6 @@ namespace
                     if (rem != 0)
                         spanW = rem;
                 }
-                // Unsigned remainder / signed span, kept on the FPU stack.
                 const double u0 = (leftTile == col)
                                       ? (double)leftRem / (double)((long)spanW)
                                       : 0.0;
@@ -690,7 +664,7 @@ namespace
         IRenderPipeline* m_Pipeline;
         ITextureLibrary2* m_TextureLibrary;
         RpTextureHandle** m_Handles;
-        float* m_Uvs;                      // UV_FLOATS_PER_TILE floats per tile
+        float* m_Uvs;
         unsigned long m_TileCount;
         unsigned long m_TilesX;
         unsigned long m_TilesY;
@@ -706,7 +680,6 @@ namespace
     };
 } // namespace
 
-// Always returns 1; attach registers the factory.
 // Retail: 0x06f828d0
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID Reserved)
 {
