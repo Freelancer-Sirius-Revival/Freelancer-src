@@ -631,153 +631,6 @@ namespace
             rollScale = 1.0f;
         return rollScale;
     }
-
-    void ApplyBankedRollFrame(AITarget* elem, Vector const& targetDir, float rollScale,
-                              float bankAngle, float cosAbsBank, Matrix& newFrame, Vector& bankLocal)
-    {
-        // rollDirSign is seeded with bankLocal.y; it survives into the blend when the angle
-        // test below sets the sign flag.
-        float rollDirSign = bankLocal.y;
-        bool rollSignSet = false;
-
-        // Right = cross(F, T).
-        Vector const f5 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-        Vector right;
-        right.x = (float)((double)f5.z * targetDir.y - (double)f5.y * targetDir.z);
-        right.y = (float)((double)f5.x * targetDir.z - (double)f5.z * targetDir.x);
-        right.z = (float)((double)f5.y * targetDir.x - (double)f5.x * targetDir.y);
-
-        BankNormalizeOrZero(right);
-
-        // right is normalized a second time into a separate local.
-        Vector const ifaceRight = MatrixColumn0(elem->Iface->GetTransform().rotation);
-        Vector rightAgain = right;
-        BankNormalizeOrZero(rightAgain);
-
-        // Unrounded dot tested against 1.0f, the stored float against -1.0f.
-        double const angleDot = BankDot(rightAgain, ifaceRight);
-        float angleCos = (float)angleDot;
-        if (angleDot > 1.0)
-            angleCos = 1.0f;
-        else if (angleCos < -1.0f)
-            angleCos = -1.0f;
-
-        newFrame.e[0][0] = right.x;
-        newFrame.e[1][0] = right.y;
-        newFrame.e[2][0] = right.z;
-
-        // Up = cross(Right, F).
-        Vector const f6 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-        Vector up;
-        up.x = (float)((double)right.z * f6.y - (double)right.y * f6.z);
-        up.y = (float)((double)right.x * f6.z - (double)right.z * f6.x);
-        up.z = (float)((double)right.y * f6.x - (double)right.x * f6.y);
-        BankNormalizeOrZero(up);
-
-        newFrame.e[0][1] = up.x;
-        newFrame.e[1][1] = up.y;
-        newFrame.e[2][1] = up.z;
-        Vector const f7 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-        newFrame.e[0][2] = f7.x;
-        newFrame.e[1][2] = f7.y;
-        newFrame.e[2][2] = f7.z;
-
-        // cos / sin of bankAngle stay on the FPU; old1 is read before column 1 is stored.
-        double const cosBank = X87Cos((double)bankAngle);
-        double const sinBank = X87Sin((double)bankAngle);
-        for (int row = 0; row < 3; ++row)
-        {
-            double const old0 = newFrame.e[row][0];
-            double const old1 = newFrame.e[row][1];
-            newFrame.e[row][0] = (float)(old0 * cosBank + sinBank * old1);
-            newFrame.e[row][1] = (float)(cosBank * old1 - old0 * sinBank);
-        }
-
-        // Clamped as angleCos above.
-        Vector const ifaceRight2 = MatrixColumn0(elem->Iface->GetTransform().rotation);
-        Vector const newRight = MatrixColumn0(newFrame);
-        double const rotDot = BankDot(newRight, ifaceRight2);
-        float rotCos = (float)rotDot;
-        if (rotDot > 1.0)
-            rotCos = 1.0f;
-        else if (rotCos < -1.0f)
-            rotCos = -1.0f;
-        float const rotatedAngle = X87AcosF(rotCos);
-
-        // Not-less (including unordered) goes straight to the angle test.
-        float signProbe = 0.0f;
-        bool angleTest = true;
-        Vector const ifaceUp2 = MatrixColumn1(elem->Iface->GetTransform().rotation);
-        double const absUpDot = std::fabs(
-            ((double)ifaceUp2.z * targetDir.z + (double)ifaceUp2.y * targetDir.y) +
-            (double)ifaceUp2.x * targetDir.x);
-        if (absUpDot < (double)NEARLY_PARALLEL_COSINE)
-        {
-            Vector const u3 = MatrixColumn1(elem->Iface->GetTransform().rotation);
-            Vector upCross;
-            upCross.x = (float)((double)u3.y * targetDir.z - (double)u3.z * targetDir.y);
-            upCross.y = (float)((double)u3.z * targetDir.x - (double)u3.x * targetDir.z);
-            upCross.z = (float)((double)u3.x * targetDir.y - (double)u3.y * targetDir.x);
-
-            Vector const f8 = MatrixColumn2(elem->Iface->GetTransform().rotation);
-            double const signDot = ((double)f8.z * upCross.z + (double)f8.y * upCross.y) +
-                                   (double)f8.x * upCross.x;
-            signProbe = (float)signDot;
-
-            // The positive test uses the unrounded signDot, the negative test the stored
-            // signProbe. Anything else falls to the angle test.
-            if (signDot > 0.0 && rollScale > 0.0f)
-            {
-                rollSignSet = true;
-                rollDirSign = 1.0f;
-                angleTest = false;
-            }
-            else if (signProbe < 0.0f && rollScale < 0.0f)
-            {
-                rollSignSet = true;
-                rollDirSign = -1.0f;
-                angleTest = false;
-            }
-        }
-
-        if (angleTest)
-        {
-            // Greater sets the flag and keeps the seeded rollDirSign; otherwise the flag
-            // stays clear.
-            if (angleCos > cosAbsBank)
-            {
-                rollSignSet = true;
-            }
-            else
-            {
-                rollDirSign = -1.0f;
-                if (!(signProbe > 0.0f))
-                    rollDirSign = 1.0f;
-            }
-        }
-
-        // The 3-argument GetAngularDistanceTravelled.
-        float const angularSpeed = elem->Iface->GetAngularSpeedZ(1.0f);
-        double const denom =
-            (double)(elem->Iface->GetAngularDistanceTravelled(0.0f, angularSpeed, COAST_TIME)) +
-            ROLL_BLEND_ANGLE_PAD;
-
-        // Unordered gives 1.0.
-        double blend;
-        if (!((double)rotatedAngle < denom))
-        {
-            blend = 1.0;
-        }
-        else
-        {
-            blend = (double)rotatedAngle / denom;
-            blend = blend * blend;
-            if (blend < (double)MIN_ROLL_BLEND)
-                blend = 0.0;
-        }
-        double const signedValue = blend * rollDirSign;
-        bankLocal.z = rollSignSet ? (float)signedValue : (float)(-signedValue);
-    }
 } // namespace
 
 // The return value reports steering. Even a false result can update the frame and bank vector.
@@ -833,11 +686,15 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 
     if (steer)
     {
+        // rollDirSign is seeded with bankLocal.y; it survives into the blend when the angle
+        // test below sets the sign flag.
         steered = true;
+        float rollDirSign = bankLocal.y;
         float const rollScale = ComputeBankRollScale(elem, bankLocal, targetDir);
 
         // When |rollScale| > MIN_ROLL_SCALE: |GetThrottle| floored to MIN_BANK_THROTTLE, times
         // GetMaxBankAngle and |rollScale| on the FPU.
+        bool rollSignSet = false;
         float bankAngle = 0.0f;
         double const absRollScale = std::fabs((double)rollScale);
         if (absRollScale > (double)MIN_ROLL_SCALE)
@@ -861,7 +718,143 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
             (double)ifaceForward4.x * targetDir.x);
         if (absForwardDot < (double)NEARLY_PARALLEL_COSINE && absRollScale > (double)MIN_ROLL_SCALE)
         {
-            ApplyBankedRollFrame(elem, targetDir, rollScale, bankAngle, cosAbsBank, newFrame, bankLocal);
+            // Right = cross(F, T).
+            Vector const f5 = MatrixColumn2(elem->Iface->GetTransform().rotation);
+            Vector right;
+            right.x = (float)((double)f5.z * targetDir.y - (double)f5.y * targetDir.z);
+            right.y = (float)((double)f5.x * targetDir.z - (double)f5.z * targetDir.x);
+            right.z = (float)((double)f5.y * targetDir.x - (double)f5.x * targetDir.y);
+
+            BankNormalizeOrZero(right);
+
+            // right is normalized a second time into a separate local.
+            Vector const ifaceRight = MatrixColumn0(elem->Iface->GetTransform().rotation);
+            Vector rightAgain = right;
+            BankNormalizeOrZero(rightAgain);
+
+            // Unrounded dot tested against 1.0f, the stored float against -1.0f.
+            double const angleDot = BankDot(rightAgain, ifaceRight);
+            float angleCos = (float)angleDot;
+            if (angleDot > 1.0)
+                angleCos = 1.0f;
+            else if (angleCos < -1.0f)
+                angleCos = -1.0f;
+
+            newFrame.e[0][0] = right.x;
+            newFrame.e[1][0] = right.y;
+            newFrame.e[2][0] = right.z;
+
+            // Up = cross(Right, F).
+            Vector const f6 = MatrixColumn2(elem->Iface->GetTransform().rotation);
+            Vector up;
+            up.x = (float)((double)right.z * f6.y - (double)right.y * f6.z);
+            up.y = (float)((double)right.x * f6.z - (double)right.z * f6.x);
+            up.z = (float)((double)right.y * f6.x - (double)right.x * f6.y);
+            BankNormalizeOrZero(up);
+
+            newFrame.e[0][1] = up.x;
+            newFrame.e[1][1] = up.y;
+            newFrame.e[2][1] = up.z;
+            Vector const f7 = MatrixColumn2(elem->Iface->GetTransform().rotation);
+            newFrame.e[0][2] = f7.x;
+            newFrame.e[1][2] = f7.y;
+            newFrame.e[2][2] = f7.z;
+
+            // cos / sin of bankAngle stay on the FPU; old1 is read before column 1 is stored.
+            double const cosBank = X87Cos((double)bankAngle);
+            double const sinBank = X87Sin((double)bankAngle);
+            for (int row = 0; row < 3; ++row)
+            {
+                double const old0 = newFrame.e[row][0];
+                double const old1 = newFrame.e[row][1];
+                newFrame.e[row][0] = (float)(old0 * cosBank + sinBank * old1);
+                newFrame.e[row][1] = (float)(cosBank * old1 - old0 * sinBank);
+            }
+
+            // Clamped as angleCos above.
+            Vector const ifaceRight2 = MatrixColumn0(elem->Iface->GetTransform().rotation);
+            Vector const newRight = MatrixColumn0(newFrame);
+            double const rotDot = BankDot(newRight, ifaceRight2);
+            float rotCos = (float)rotDot;
+            if (rotDot > 1.0)
+                rotCos = 1.0f;
+            else if (rotCos < -1.0f)
+                rotCos = -1.0f;
+            float const rotatedAngle = X87AcosF(rotCos);
+
+            // Not-less (including unordered) goes straight to the angle test.
+            float signProbe = 0.0f;
+            bool angleTest = true;
+            Vector const ifaceUp2 = MatrixColumn1(elem->Iface->GetTransform().rotation);
+            double const absUpDot = std::fabs(
+                ((double)ifaceUp2.z * targetDir.z + (double)ifaceUp2.y * targetDir.y) +
+                (double)ifaceUp2.x * targetDir.x);
+            if (absUpDot < (double)NEARLY_PARALLEL_COSINE)
+            {
+                Vector const u3 = MatrixColumn1(elem->Iface->GetTransform().rotation);
+                Vector upCross;
+                upCross.x = (float)((double)u3.y * targetDir.z - (double)u3.z * targetDir.y);
+                upCross.y = (float)((double)u3.z * targetDir.x - (double)u3.x * targetDir.z);
+                upCross.z = (float)((double)u3.x * targetDir.y - (double)u3.y * targetDir.x);
+
+                Vector const f8 = MatrixColumn2(elem->Iface->GetTransform().rotation);
+                double const signDot = ((double)f8.z * upCross.z + (double)f8.y * upCross.y) +
+                                       (double)f8.x * upCross.x;
+                signProbe = (float)signDot;
+
+                // The positive test uses the unrounded signDot, the negative test the stored
+                // signProbe. Anything else falls to the angle test.
+                if (signDot > 0.0 && rollScale > 0.0f)
+                {
+                    rollSignSet = true;
+                    rollDirSign = 1.0f;
+                    angleTest = false;
+                }
+                else if (signProbe < 0.0f && rollScale < 0.0f)
+                {
+                    rollSignSet = true;
+                    rollDirSign = -1.0f;
+                    angleTest = false;
+                }
+            }
+
+            if (angleTest)
+            {
+                // Greater sets the flag and keeps the seeded rollDirSign; otherwise the flag
+                // stays clear.
+                if (angleCos > cosAbsBank)
+                {
+                    rollSignSet = true;
+                }
+                else
+                {
+                    rollDirSign = -1.0f;
+                    if (!(signProbe > 0.0f))
+                        rollDirSign = 1.0f;
+                }
+            }
+
+            // The 3-argument GetAngularDistanceTravelled.
+            float const angularSpeed = elem->Iface->GetAngularSpeedZ(1.0f);
+            double const denom =
+                (double)(elem->Iface->GetAngularDistanceTravelled(0.0f, angularSpeed, COAST_TIME)) +
+                ROLL_BLEND_ANGLE_PAD;
+
+            // Unordered gives 1.0.
+            double blend;
+            if (!((double)rotatedAngle < denom))
+            {
+                blend = 1.0;
+            }
+            else
+            {
+                blend = (double)rotatedAngle / denom;
+                blend = blend * blend;
+                if (blend < (double)MIN_ROLL_BLEND)
+                    blend = 0.0;
+            }
+            double const signedValue = blend * rollDirSign;
+            bankLocal.z = rollSignSet ? (float)signedValue : (float)(-signedValue);
         }
         else
         {
