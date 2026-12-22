@@ -142,9 +142,8 @@ bool CUITable::SetRowEdge(unsigned index, float y)
         count = (unsigned)m_RowEdges.size() - prev;
     float const minGap = m_GrabDistance + m_GrabDistance;
     float const maxY = m_RowEdges[prev] - minGap;
-    // The last edge uses positive m_Height, so the lower limit can exceed the upper one. Keep the
-    // tests mutually exclusive.
-    float const next = index + 1 == m_RowEdges.size() ? m_Height : m_RowEdges[index + 1];
+    // The last row ends at the bottom of the table (CB-222).
+    float const next = index + 1 == m_RowEdges.size() ? -m_Height : m_RowEdges[index + 1];
     float const minY = next + minGap;
     if (y < minY)
         y = minY;
