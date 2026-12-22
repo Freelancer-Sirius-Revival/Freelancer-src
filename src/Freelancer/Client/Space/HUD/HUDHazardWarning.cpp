@@ -1,5 +1,5 @@
-// HUDHazardWarning: the zone hazard voice warnings the HUD camera updates, and the
-// radiation-zone warning flag. Declared in HUDTargetableObjects.h.
+// Voice warnings when the player's ship enters a dangerous zone, and the radiation warning of the
+// HUD.
 //
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp.
 
@@ -34,12 +34,10 @@
 namespace
 {
     // Constants local to this file.
-    // The time between two zone samples, and the radius of the sampled sphere about the ship.
+    // Seconds between two tests, and the radius around the ship in meters.
     float const HAZARD_SAMPLE_SECONDS = 2.0f;
     float const HAZARD_SAMPLE_RADIUS = 25.0f;
 
-    // Whether the ship's computer announces a jump hole that the player discovers ([Hud]
-    // jump_hole_voice of decomp_extended.ini).
     bool s_JumpHoleVoice = true;
 
     const DecompExtended::Key HAZARD_WARNING_KEYS[] = {
@@ -51,8 +49,7 @@ namespace
 
     DecompExtended::Registration s_HazardWarningKeysRegistration(HAZARD_WARNING_KEYS);
 
-    // The voice-line ids of the hazard announcements. The original asks for "anomaly_detected",
-    // which the stock voice files do not have.
+    // Freelancer 1.1 asks for "anomaly_detected", which the voice files do not have.
     unsigned const VOICE_ANOMALY_DETECTED = CreateID("nnv_anomaly_detected");
 
     unsigned const VOICE_DANGER = CreateID("danger");
@@ -74,12 +71,11 @@ namespace
     bool s_HUDRadiationZoneWarning = false;
 } // namespace
 
-// Outside trade lanes, sample zone hazards every two seconds and announce at most one new hazard.
+// Not in a trade lane. A dead ship starts again without warnings.
 // Retail: 0x004f4f50
 void HUDHazardWarning::Update(float deltaSeconds)
 {
     CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
-    // A missing CSimple resets warnings just like a dead player.
     bool reset = player == nullptr || player->IsDead();
     if (!reset)
     {
@@ -97,23 +93,18 @@ void HUDHazardWarning::Update(float deltaSeconds)
     Vector const& shipPos = player->GetPosition();
 
     CShip* const ship = HUDShipOfObjRw(player);
-    // A player object that is no ship ends the update with the hazard state unchanged.
     if (ship == nullptr)
         return;
 
-    // Nothing more while the ship rides a trade lane (no reset either).
     if (ship->IsUsingTradelane())
         return;
 
-    // The zone sample runs every HAZARD_SAMPLE_SECONDS. The rounded sum is stored, the
-    // unrounded one compared; only an ordered >= goes on.
     double const elapsed = (double)deltaSeconds + Timer;
     Timer = (float)elapsed;
     if (!(elapsed >= HAZARD_SAMPLE_SECONDS))
         return;
 
-    // The zone mask of a HAZARD_SAMPLE_RADIUS sphere about the ship, from the client ObjDB's
-    // zone database.
+    // All zones that this sphere touches.
     Universe::ISystem const* const zones =
         static_cast<Universe::ISystem const*>(GetClientObjDB()->GetZoneDB());
     Geometry::Sphere query;
@@ -133,11 +124,9 @@ void AnnounceJumpHoleDiscovery()
         QueueHazardVoiceLine(VOICE_ANOMALY_DETECTED);
 }
 
-// Announce one hazard that newFlags has and ZoneFlags has not, the first match, and switch the
-// radiation warning.
+// Announces one new danger only. Radiation counts only outside of an atmosphere.
 void HUDHazardWarning::AnnounceZoneHazards(CShip const* ship, unsigned newFlags)
 {
-    // Radiation is only reported outside an atmosphere.
     bool const outsideAtmosphere = ship->GetAtmosphereSolar() == nullptr;
     unsigned const radiation = newFlags & Universe::ZONE_PROP_DAMAGE;
     if (radiation != 0)
@@ -150,7 +139,6 @@ void HUDHazardWarning::AnnounceZoneHazards(CShip const* ship, unsigned newFlags)
         s_HUDRadiationZoneWarning = false;
     }
 
-    // One announcement per newly entered hazard, first match wins.
     if (radiation != 0 && (ZoneFlags & Universe::ZONE_PROP_DAMAGE) == 0)
     {
         if (outsideAtmosphere)

@@ -1,7 +1,4 @@
-// The HUD button: CWinButton (spinning mesh with a projected-rectangle hit test) and the
-// CHUD_Button element built on it, with its factory.
-//
-// The classes are declared in HUDButton.h.
+// Buttons of the HUD that spin while the mouse is over them.
 //
 // Retail: freelancer.exe, classes WinButton and HUD_Button.
 
@@ -30,12 +27,11 @@
 namespace
 {
     // Constants local to this file.
-    // CWinButton's spin speed in degrees per second while hovered (twice that back to rest),
-    // and how close to a full turn or to 0 the angle snaps to 0.
+    // The button returns at twice this speed. Within the snap distance of 0 or a full turn the
+    // angle becomes 0.
     float const SPIN_DEGREES_PER_SECOND = 180.0f;
     double const SPIN_REST_SNAP_DEGREES = 1.0;
 
-    // IEngine::SetInstanceMatrix on the holder's instance, then the holder's update.
     void HolderSetMatrixAndUpdate(CClientMeshHolder* holder, Transform const* transform)
     {
         DALib::g_Engine->SetInstanceMatrix(holder->EngineInstance, transform);
@@ -43,13 +39,8 @@ namespace
     }
 } // namespace
 
-// ============================================================================================
-// CWinButton
-// ============================================================================================
-
 CWinButton::CWinButton()
 {
-    // The rest pose starts at identity.
     TransformSetIdentity(m_RestPose);
     m_Hover = false;
     m_SpinAngle = 0.0f;
@@ -95,7 +86,6 @@ bool CWinButton::HitTest(Vector const*)
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
     float const y = (float)cursorY;
     float const x = (float)cursorX;
-    // Edges included; NaN rejects.
     if (!(x >= rect[0]))
         return false;
     if (!(x <= rect[2]))
@@ -119,7 +109,6 @@ void CWinButton::SetPosition(Vector const* newPosition)
 // Retail: 0x004c92e0
 void CWinButton::SetOrientation(Matrix const* newOrientation)
 {
-    // The orientation, then the live orientation and position into the rest pose.
     Placement.rotation = *newOrientation;
     m_RestPose.rotation = Placement.rotation;
     m_RestPose.translation = Placement.translation;
@@ -134,7 +123,7 @@ void CWinButton::SetTransform(Transform const& newTransform)
     HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 }
 
-// Spin the hovered mesh about its rest pose and return at double speed on mouse leave.
+// Spins the mesh about its Y axis and turns it back at double speed when the mouse has left.
 // Retail: 0x0059f360
 void CWinButton::Update()
 {
@@ -147,9 +136,7 @@ void CWinButton::Update()
     }
     else
     {
-        // Off the button the angle runs on at twice the speed to the nearer rest: past 180 it
-        // continues to 360 - SPIN_REST_SNAP_DEGREES and snaps to 0, otherwise it winds back
-        // below SPIN_REST_SNAP_DEGREES and snaps.
+        // The angle returns to 0 the shorter way.
         double const delta2 = delta + delta;
         if (m_SpinAngle > 180.0f)
         {
@@ -167,17 +154,13 @@ void CWinButton::Update()
         }
     }
 
-    // Wrap into (-360, 360); NaN is left alone.
     if (m_SpinAngle >= 360.0f)
         m_SpinAngle -= 360.0f;
     else if (m_SpinAngle <= -360.0f)
         m_SpinAngle += 360.0f;
 
-    // The rest orientation times RotateMatrix((0, angle, 0)), with the rest translation, into
-    // the live transform and the instance.
     Vector angles = {0.0f, m_SpinAngle, 0.0f};
     Matrix const spin = RotateMatrix(angles);
-    // g_Win3DObjectMath, acquired while still null.
     Transform live;
     live.rotation = MultiplyMatrices(m_RestPose.rotation, spin);
     live.translation = m_RestPose.translation;
@@ -185,7 +168,6 @@ void CWinButton::Update()
     Placement.translation = live.translation;
     HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 
-    // The CWin3D child walk.
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
@@ -198,11 +180,10 @@ void CWinButton::Update()
     }
 }
 
-// The interface options gate the whole subtree. Visibility gates only this button's mesh.
+// The game options hide the button with its children, the visible flag hides only the button.
 // Retail: 0x0059f510
 void CWinButton::Draw()
 {
-    // GAME_OPT_INTERFACE_GROUP and GAME_OPT_NEURONET must both be on.
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_NEURONET) == 0)
@@ -211,7 +192,6 @@ void CWinButton::Draw()
     if (HasFlag(WIN3D_VISIBLE))
     {
         m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), false, 1.0f, 0);
-        // With bit 0 of m_DrawFlags the tinted pass.
         if ((m_DrawFlags & 1) != 0)
         {
             SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.EngineInstance, true,
@@ -235,14 +215,8 @@ void CWinButton::MouseLeave(Vector const*)
     m_Hover = false;
 }
 
-// ============================================================================================
-// CHUD_Button
-// ============================================================================================
-
 CHUD_Button::CHUD_Button(INIReader& reader)
 {
-    // After the CWinButton part: the action string emptied, CHUDItem's name "Button", the
-    // position (0, 0, -5) straight into Placement, m_CommandID = 0, then the ini keys.
     m_Action.Length = 0;
     m_Action.Data[0] = '\0';
     Placement.translation = {0.0f, 0.0f, -5.0f};
@@ -288,18 +262,13 @@ CHUD_Button::CHUD_Button(INIReader& reader)
 // Retail: 0x004c94b0
 CHUD_Button::~CHUD_Button()
 {
-    // CWinObject::Destroy (release a bound instance, clear the two low flag bits, tear down
-    // every child); then ~CHUDItem, the holder's destructor and ~CWin3D run as the bases
-    // unwind.
     CWinObject::Destroy();
 }
 
-// Update hover feedback and the spin even when the cockpit hides the button.
+// The button spins on while it is hidden.
 // Retail: 0x004c93d0
 void CHUD_Button::Update()
 {
-    // Visible only while IsCockpitResourceStringLoading() holds and GAME_OPT_INTERFACE_GROUP
-    // and GAME_OPT_HUD are on.
     bool const visible = IsCockpitResourceStringLoading() &&
                           GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0 &&
                           GetGameOption(GAME_OPT_HUD) != 0;
@@ -312,12 +281,11 @@ void CHUD_Button::Update()
 // Retail: 0x004c93b0
 void CHUD_Button::Draw()
 {
-    // Depth test off, then CWinButton::Draw.
     Win3DDisable(WIN3D_DEPTH_TEST);
     CWinButton::Draw();
 }
 
-// Send the configured space command on the left button press.
+// Sends the space command of the button.
 // Retail: 0x004c9430
 bool CHUD_Button::MouseEvent(Win3DMouseEvent const* event)
 {

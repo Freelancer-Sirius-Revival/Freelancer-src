@@ -1,5 +1,5 @@
-// The HUD element registry, the CHUDItem base class every HUD panel derives from, the
-// CHudfactory<T> self-registering factories, and CHUD_Steer (the mouse-flight steering arrow).
+// The list of the HUD elements, their base class, their factories and the steering arrows of
+// mouse flight.
 //
 // Retail: freelancer.exe, Client\space\HUD.cpp.
 
@@ -16,30 +16,20 @@ struct CSpaceCamera;
 struct SpaceCommand;
 struct TextureRef;
 
-// The radar range of a player ship without a scanner, which the game camera's ship scan then
-// uses. A scanner range below it limits the contact list, the cursor and tooltip and the pick; at
-// or above it they are not limited. [Hud] default_radar_range of decomp_extended.ini; defined in
-// HUD_ContactList.cpp.
+// Meters. The radar range of a ship without a scanner ([Hud] default_radar_range). A scanner with
+// a shorter range limits the contact list, the cursor and the tool tip; a longer range has no
+// limit. Defined in HUD_ContactList.cpp.
 extern float g_DefaultRadarRange;
 
-// How far a player's name text sits lower than other names (subtracted from the y offset in
-// double): the contact list rows and the target window's name lines. [Hud] player_name_drop of
-// decomp_extended.ini; defined in HUD_ContactList.cpp.
+// Names of players are drawn this much lower than other names ([Hud] player_name_drop). Defined
+// in HUD_ContactList.cpp.
 extern double g_PlayerNameDrop;
 
-// -------------------------------------------------------------------------------------------
-// CHUDItem: the base of every HUD element. The registry keeps the live elements in a list
-// linked through Next and broadcasts the virtuals below to them: SetViewport() with the view
-// rectangle the HUD camera just applied, Init() once (false deletes the element), Shutdown()
-// before the elements are deleted.
-//
-// FilterCommand() and HandleCommand() receive the command record the space command dispatch
-// hands the active camera (SpaceCommand, whose first dword is the command id; CHUD_Button::
-// MouseEvent() builds one) through the HUD camera's FilterCommand() and HandleCommand(). No HUD
-// element overrides FilterCommand() or HandleCommand().
-// -------------------------------------------------------------------------------------------
+// An element of the HUD. SetViewport gets the view rectangle of the HUD camera. An element whose
+// Init returns false is deleted. Shutdown is called before all elements are deleted.
+// FilterCommand and HandleCommand return true for a command that needs no more work.
 
-class CHUDItem  // retail: HUDItem
+class CHUDItem
 {
 public:
     CHUDItem();
@@ -48,51 +38,44 @@ public:
     virtual void SetViewport(int const* viewRect4);
     virtual bool Init();
     virtual void Shutdown();
-    // Watch the target's Watchable, or nothing.
     virtual void SetTarget(IObjRW* target);
     virtual void Render(CSpaceCamera* camera, float deltaSeconds);
     virtual bool FilterCommand(SpaceCommand* command);
     virtual bool HandleCommand(SpaceCommand* command);
 
-    // With a tool-tip id set, feed the tool-tip window with a rich-text copy of that string.
-    // CHUD_Button::Update() calls it while the button is hovered.
+    // Shows the string m_ToolTipIDs in the tool tip window. Call it in each frame while the mouse
+    // is over the element.
     void ShowToolTip();
 
 
 protected:
     BaseWatcher m_Target;
-    int m_ToolTipIDs;            // "tool_tip_id" in the CHUD_Button ini section
+    int m_ToolTipIDs;            // tool_tip_id
 
 public:
-    CHUDItem* Next;             // active-list link
+    CHUDItem* Next;             // next element in the list
 
 private:
     CHUDItem(CHUDItem const&) = delete;
     CHUDItem& operator=(CHUDItem const&) = delete;
 };
 
-// -------------------------------------------------------------------------------------------
-// CHUDItemFactory: one link of the factory chain LoadHUDElementsFromINI() offers each hud.ini
-// section to; CHudfactory<T> builds a T. The constructor appends to the chain, the destructor
-// (not virtual) unlinks.
-// -------------------------------------------------------------------------------------------
+// Makes the element of one section of hud.ini. The constructor puts the factory into the list,
+// the destructor takes it out.
 
-class CHUDItemFactory  // retail: HUDItem_Factory
+class CHUDItemFactory
 {
 public:
     explicit CHUDItemFactory(char const* sectionName);
     ~CHUDItemFactory();
 
-    // Build the element for the [m_SectionName] section the reader sits on.
     virtual CHUDItem* Create(INIReader& reader);
 
     CHUDItemFactory* GetNext() const { return m_Next; }
     FixedString<32> const& GetSectionName() const { return m_SectionName; }
 
 private:
-    // Append to the factory chain's tail.
     void AddToFactoryList();
-    // Unlink from the factory chain (no-op if not present).
     void RemoveFromFactoryList();
 
     CHUDItemFactory* m_Next;
@@ -103,8 +86,8 @@ private:
     CHUDItemFactory& operator=(CHUDItemFactory const&) = delete;
 };
 
-// Create() builds a T from the reader and returns its CHUDItem base, which is not the object's
-// address when CHUDItem is not T's first base (CHUD_Receiver).
+// Returns the CHUDItem of the new T. That is not the address of T when CHUDItem is not its first
+// base (CHUD_Receiver).
 template <class T>
 class CHudfactory : public CHUDItemFactory
 {
@@ -118,12 +101,7 @@ public:
     }
 };
 
-// -------------------------------------------------------------------------------------------
-// CHUD_Steer / [Steer]: the mouse-flight steering arrow, a row of arrow segments from the
-// screen centre towards the cursor.
-// -------------------------------------------------------------------------------------------
-
-struct CHUD_Steer : public CHUDItem  // retail: HUD_Steer
+struct CHUD_Steer : public CHUDItem
 {
     explicit CHUD_Steer(INIReader& reader);
     ~CHUD_Steer() override;
@@ -131,12 +109,11 @@ struct CHUD_Steer : public CHUDItem  // retail: HUD_Steer
     void Render(CSpaceCamera* camera, float deltaSeconds) override;
 
 private:
-    float m_Radius;                  // "radius", 40.0f
-    float m_Range;                   // "range", 200.0f
-    CClientMeshHolder m_MeshHolder;  // interface\hud\HUD_steeringarrow.3db
+    float m_Radius;                  // radius: size of the dead zone in the units of range
+    float m_Range;                   // range: distance of the cursor from the centre at full steering
+    CClientMeshHolder m_MeshHolder;
 };
 
-// The factory whose Create() builds a CHUD_Steer.
 class CHUD_SteerFactory : public CHUDItemFactory
 {
 public:
@@ -144,41 +121,28 @@ public:
     CHUDItem* Create(INIReader& reader) override;
 };
 
-// -------------------------------------------------------------------------------------------
-// Registry functions.
-// -------------------------------------------------------------------------------------------
-
-// Zero the factory-chain head/tail.
 void HUDElementFactoryListInit();
 
-// Zero the active-element list head/tail.
 void HUDElementListInit();
-// CHUDItem::SetTarget() on every active element.
 void HUDElementListSetTarget(IObjRW* target);
-// CHUDItem::SetViewport() on every active element.
 void HUDElementListSetViewport(int const* viewRect4);
-// CHUDItem::Render() on every active element, bracketed by the material batcher's bin order
-// (1, -1) / (1, 1).
+// Draws the elements in the order of hud.ini.
 void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds);
-// True at the first active element whose FilterCommand(command) is true.
+// True when an element has used up the command.
 bool HUDElementListFilterCommand(SpaceCommand* command);
-// The same over HandleCommand().
 bool HUDElementListHandleCommand(SpaceCommand* command);
-// Release the static_txm texture, Shutdown() on every element, delete every element, empty
-// the list, then clear the HUD ShapeDB. Called by the space teardown.
+// Deletes all elements and the shapes of the HUD.
 void HUDElementListShutdown();
 
-// CProgressCB's `HUD = ...` key stores the resolved path (at most 0x103 characters).
+// The path of hud.ini, at most 259 characters.
 void SetHUDINIPath(char const* path);
 
-// Open the stored hud.ini; [HUD] loads shapes / static_txm / static_blend,
-// every other section is offered to each factory in chain order until one builds an element;
-// an element whose Init() is false is deleted, a section nobody builds is FDUMPed. Then the
-// mouse-flight state is reset. Called by the space init.
+// Reads hud.ini: [HUD] with shapes, static_txm and static_blend, and one element for each other
+// section.
 void LoadHUDElementsFromINI();
 
-// [HUD] static_blend: how the comm window's static noise is blended, named by the source and
-// destination factors the draw selects. Other values draw no static.
+// Blend factors of the noise in the comm window, source first ([HUD] static_blend). Other values
+// draw no noise.
 enum HUDStaticBlend : int
 {
     HUD_STATIC_BLEND_SRCALPHA_INVSRCALPHA = 1,
@@ -187,24 +151,19 @@ enum HUDStaticBlend : int
     HUD_STATIC_BLEND_SRCCOLOR_ONE = 4,
     HUD_STATIC_BLEND_ONE_INVSRCALPHA = 5,
     HUD_STATIC_BLEND_ONE_ONE = 6,       // at half brightness
-    HUD_STATIC_BLEND_OPAQUE = 7,        // blending off
+    HUD_STATIC_BLEND_OPAQUE = 7,        // no blending
 };
 
-// The [HUD] static_txm texture and static_blend, read by the comm window's static-noise draw.
 TextureRef* GetHUDStaticTexture();
 HUDStaticBlend GetHUDStaticBlend();
 
-// out = in * (1 / length).
 void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length);
 
-// The three rotation helpers on a row-major 3x3 matrix.
-// Rotation about Y: [ cos 0 sin ; 0 1 0 ; -sin 0 cos ].
+// Rotation about Y in a row-major matrix, radians.
 void HUDMatrixRotationY(Matrix* m, float angle);
-// Rows 1 and 2 turned column by column:
-//   row1 = row1 * cos - sin * row2;  row2 = row1 * sin + cos * row2.
+// Rotates m about X, radians.
 void HUDMatrixRotateRows12(Matrix* m, float angle);
-// Rows 0 and 1 turned the same way.
 void HUDMatrixRotateRows01(Matrix* m, float angle);
 
-// Radians from positive Y towards negative X, with zero for the zero vector.
+// Radians from positive Y towards negative X. The zero vector gives 0.
 float HUDVectorAngle(float x, float y);

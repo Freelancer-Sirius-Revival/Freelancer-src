@@ -1,12 +1,8 @@
-// The HUD button: CWinButton, a CWinObject whose mesh spins while the cursor is over it, and
-// CHUD_Button, the HUD element built on it.
+// Buttons of the HUD that spin while the mouse is over them.
 //
 // Retail: freelancer.exe, classes WinButton and HUD_Button.
 
 #pragma once
-
-// CWinButton is a CWinObject whose mesh spins about its Y axis while the cursor is over it and
-// eases back to rest afterwards; its hit test is the mesh's projected screen rectangle.
 
 #include "HUD.h"
 #include "Interface/Controls/WinObject.h"
@@ -14,28 +10,22 @@
 
 #include <stddef.h>
 
-struct CWinButton : public CWinObject  // retail: WinButton
+struct CWinButton : public CWinObject
 {
     CWinButton();
 
-    // The cursor inside the mesh's projected screen rectangle, edges included. The ray is not
-    // read.
+    // The mouse is over the screen rectangle of the mesh. The ray is not used.
     bool HitTest(Vector const* ray) override;
-    // Position into Placement and the rest pose, then the live transform
-    // rebuilt from the rest pose
+    // Sets the position of the rest pose.
     void SetPosition(Vector const* newPosition) override;
-    // Orientation into Placement, then the live transform becomes the rest
-    // pose
+    // Sets the orientation of the rest pose.
     void SetOrientation(Matrix const* newOrientation) override;
     void Update() override;
     void Draw() override;
-    // m_Hover = HitTest(ray)
     void MouseOver(Vector const* ray) override;
-    // Clears m_Hover.
     void MouseLeave(Vector const* ray) override;
 
-    // The transform into Placement, then the holder's instance matrix and update. The rest
-    // pose is left alone.
+    // Moves the button without a change of the rest pose.
     void SetTransform(Transform const& newTransform);
 
 protected:
@@ -46,13 +36,11 @@ private:
     float m_SpinAngle;
 };
 
-// The instance's projected screen rectangle as four floats (left, top, right, bottom):
-// IEngine::GetInstanceExtent gives the bounding sphere centre and radius, GetInstancePosition
-// moves the centre, and GetProjectedBoundingBox through the Win3D camera projects it. False
-// without an instance or when the projection fails.
+// Left, top, right and bottom in pixels. False without a mesh or when it lies outside of the
+// camera.
 bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4);
 
-struct CHUD_Button : public CWinButton, public CHUDItem  // retail: HUD_Button
+struct CHUD_Button : public CWinButton, public CHUDItem
 {
     explicit CHUD_Button(INIReader& reader);
     ~CHUD_Button() override;
@@ -62,11 +50,10 @@ struct CHUD_Button : public CWinButton, public CHUDItem  // retail: HUD_Button
     bool MouseEvent(Win3DMouseEvent const* event) override;
 
 private:
-    FixedString<32> m_Action;          // "action"
-    int m_CommandID;               // the command the action maps to
+    FixedString<32> m_Action;          // action: radio, status, zoom, navmap or toggle_manuevers
+    int m_CommandID;
 };
 
-// The factory of the [Button] section.
 class CHUD_ButtonFactory : public CHUDItemFactory
 {
 public:

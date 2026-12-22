@@ -1,7 +1,4 @@
-// The HUD element registry and the CHUDItem base class, the CHudfactory registration chain, and
-// CHUD_Steer (the mouse-flight steering arrow).
-//
-// The classes are declared in HUD.h.
+// The list of the HUD elements, their factories and the steering arrows of mouse flight.
 //
 // Retail: freelancer.exe, Client\space\HUD.cpp.
 
@@ -17,7 +14,7 @@
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
-#include "Core/Widescreen.h"   // decomp-only (widescreen)
+#include "Core/Widescreen.h"
 #include "HUD_Status.h"
 #include "Common/Mouse.h"
 #include "Interface/Controls/UIPulse.h"
@@ -41,10 +38,9 @@
 namespace
 {
     // Constants local to this file.
-    // CHUD_Steer::Render(): the steering range in pixels is range x surface width x this.
+    // Turns the range of [Steer] into pixels: range x surface width x this.
     double const STEER_RANGE_PIXELS_PER_WIDTH = 0.0012499999720603228;
-    // CHUD_Steer::Render()'s arrow row: interface units between the centre and an arrow per
-    // steering range of distance, the arrows' depth, and the size of an arrow at the centre.
+    // The arrows: distance from the centre per steering range, depth, and size at the centre.
     float const ARROW_OFFSET_PER_RANGE = 0.265f;
     float const ARROW_DEPTH = -1.0f;
     float const ARROW_BASE_SIZE = 0.1f;
@@ -55,18 +51,14 @@ namespace
     CHUDItem* s_HUDItemHead = nullptr;
     CHUDItem* s_HUDItemTail = nullptr;
 
-    // SetHUDINIPath()'s copy of the hud.ini path (at most 0x103 characters).
     unsigned s_HUDINIPathLength = 0;
     char s_HUDINIPath[MAX_PATH] = {};
 
-    // The [HUD] static_txm texture.
     TextureRef s_HUDStaticTexture;
 
-    // [HUD] static_blend.
     HUDStaticBlend s_HUDStaticBlend = HUD_STATIC_BLEND_SRCALPHA_ONE;
 
-    // CHUD_Steer::Render()'s arrow row: whether and where its length is clamped, the arrow
-    // spacing and the growth of the arrow scale with the length ([SteeringArrows]).
+    // The length counts in steering ranges.
     bool s_ClampArrowLength = true;
     float s_MaxArrowLength = 1.0f;
     float s_ArrowSpacing = 0.15000000596046448f;
@@ -96,8 +88,6 @@ namespace
 
     DecompExtended::Registration s_SteeringArrowKeysRegistration(STEERING_ARROW_KEYS);
 
-    // The player's ship: the player's IObjRW, its CBase sub-object tested against null, the
-    // CEqObj that CBase holds, and the ship class test.
     CEqObj* HUDPlayerShip()
     {
         IObjRW* const objRW = GetPlayerObjRW();
@@ -112,8 +102,7 @@ namespace
         return eqObj;
     }
 
-    // Render()'s cursor Y: with the mouse-flight lock on or the hold
-    // timer past 0.25 s, "INVERSE MOUSE" flips the cursor against the surface height.
+    // With the option INVERSE MOUSE the arrows point the other way while mouse flight is on.
     int HUDSteerCursorY(int cursorY)
     {
         bool const flightView = IsMouseFlightLocked() || IsMouseFlightHoldThresholdReached();
@@ -122,8 +111,8 @@ namespace
         return cursorY;
     }
 
-    // Whether the steering arrows may show: not while the player ship's behaviour interface
-    // blocks user steering, in a trade lane or under the letterbox. True without a ship.
+    // The arrows are hidden in a trade lane, under the letterbox and while the behavior of the
+    // ship allows no steering by the player.
     bool IsSteeringArrowAllowed()
     {
         CEqObj* const ship = HUDPlayerShip();
@@ -137,7 +126,6 @@ namespace
         return steeringAllowed;
     }
 
-    // The values of a [HUD] section.
     void ReadHUDSection(INIReader& reader)
     {
         while (reader.ReadValue())
@@ -152,14 +140,13 @@ namespace
             }
             else if (reader.IsValue("static_blend"))
             {
-                // Read as a float, then truncated.
                 s_HUDStaticBlend = (HUDStaticBlend)(int)reader.GetValueFloat(0);
             }
         }
     }
 
-    // The element of the reader's current section. Every factory whose name matches the header
-    // is asked in chain order; the first one that returns an element wins. Null without one.
+    // The first factory of that name that returns an element wins. Null for a section without a
+    // factory.
     CHUDItem* CreateHUDItem(INIReader& reader)
     {
         for (CHUDItemFactory* factory = s_HUDFactoryHead; factory != nullptr;
@@ -212,10 +199,6 @@ void HUDMatrixRotateRows01(Matrix* m, float angle)
     *m = MultiplyMatrices(RotationZ(angle), *m);
 }
 
-// ============================================================================================
-// CHUDItem
-// ============================================================================================
-
 CHUDItem::CHUDItem()
 {
     Next = nullptr;
@@ -225,7 +208,6 @@ CHUDItem::CHUDItem()
 // Retail: 0x004c8630
 CHUDItem::~CHUDItem()
 {
-    // m_Target's own destructor stops the watch.
 }
 
 // Retail: 0x0053e4a0
@@ -247,7 +229,6 @@ void CHUDItem::Shutdown()
 // Retail: 0x004c81a0
 void CHUDItem::SetTarget(IObjRW* newTarget)
 {
-    // Watches the object's Watchable (null stays null).
     m_Target.Set(newTarget);
 }
 
@@ -274,20 +255,15 @@ void CHUDItem::ShowToolTip()
     if (m_ToolTipIDs == 0)
         return;
 
-    // IDsAlt = the id and IDs = this + id (the tool-tip's "same source" key).
+    // The id of the source keeps the tool tip open while it stays the same.
     ToolTipHoverInfo info;
     info.IDsAlt = m_ToolTipIDs;
     info.IDs = (int)(reinterpret_cast<intptr_t>(this) + m_ToolTipIDs);
     NNToolTipFeedHover(&info);
 }
 
-// ============================================================================================
-// CHUDItemFactory
-// ============================================================================================
-
 CHUDItemFactory::CHUDItemFactory(char const* name)
 {
-    // A null name leaves it empty.
     m_Next = nullptr;
     m_SectionName = name;
     AddToFactoryList();
@@ -304,10 +280,6 @@ CHUDItem* CHUDItemFactory::Create(INIReader&)
 {
     return nullptr;
 }
-
-// ============================================================================================
-// Registry
-// ============================================================================================
 
 // Retail: 0x004c72a0
 void HUDElementFactoryListInit()
@@ -404,7 +376,7 @@ bool HUDElementListHandleCommand(SpaceCommand* command)
     return false;
 }
 
-// All elements finish Shutdown while the entire list is still alive.
+// All elements are shut down before the first one is deleted.
 // Retail: 0x004c77a0
 void HUDElementListShutdown()
 {
@@ -454,8 +426,7 @@ HUDStaticBlend GetHUDStaticBlend()
     return s_HUDStaticBlend;
 }
 
-// Build the active list in file order. A failed Init discards the element without
-// trying another factory for that section.
+// The elements are drawn in the order of the file. An element whose Init fails is left out.
 // Retail: 0x004c73d0
 void LoadHUDElementsFromINI()
 {
@@ -496,16 +467,12 @@ void LoadHUDElementsFromINI()
     ResetMouseFlightState();
 }
 
-// Measure radians from positive Y, turning towards negative X. The zero vector gives zero.
+// Radians from positive Y towards negative X. The zero vector gives 0.
 // Retail: 0x0053eb10
 float HUDVectorAngle(float x, float y)
 {
     return atan2f(-x, y);
 }
-
-// ============================================================================================
-// CHUD_Steer
-// ============================================================================================
 
 CHUD_Steer::CHUD_Steer(INIReader& reader)
 {
@@ -525,20 +492,19 @@ CHUD_Steer::CHUD_Steer(INIReader& reader)
 // Retail: 0x004c8c20
 CHUD_Steer::~CHUD_Steer()
 {
-    // The holder's own destructor then runs the same release again and finds nothing.
     if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
         m_MeshHolder.ReleaseWithAnim();
 }
 
-// Once the cursor leaves the dead zone, space the arrows in units of steering range.
+// One arrow for each s_ArrowSpacing between the centre and the cursor, larger towards the cursor.
+// No arrows inside the dead zone.
 // Retail: 0x004c8680
 void CHUD_Steer::Render(CSpaceCamera*, float)
 {
-    // Neither argument is read.
-
     bool const allowed = IsSteeringArrowAllowed();
 
-    // Under the 0.25s hold, only a locked mouse-flight draws.
+    // While the mouse button was held for less than 0.25 s, only the locked mouse flight shows
+    // arrows.
     if (!IsMouseFlightHoldThresholdReached() && !IsMouseFlightLocked())
         return;
     if (HUDStatusIsTurretView() || HUDStatusIsRearView())
@@ -555,39 +521,31 @@ void CHUD_Steer::Render(CSpaceCamera*, float)
     int const surfaceW = (int)g_RenderSurfaceWidth;
     int const surfaceH = (int)g_RenderSurfaceHeight;
 
-    // The cursor's offset from the surface centre, the range in pixels, and radius / range as the
-    // dead zone.
     float const cursorYf = (float)HUDSteerCursorY(cursorY);
     float const halfW = (float)(surfaceW / 2);
     float const halfH = (float)(surfaceH / 2);
-    // Decomp-only Hor+: the steering circle is interface, scaled by height like the rest of it
-    // (the original uses the surface width).
+    // The steering circle is scaled by the height on a wide screen, as the rest of the interface.
+    // Freelancer 1.1 uses the width.
     float const rangePixels = (float)(
         m_Range * WidescreenEquivalentSurfaceWidth() * STEER_RANGE_PIXELS_PER_WIDTH);
     int const cursorYi = (int)cursorYf;
     Vector const offset = {cursorX - halfW, cursorYi - halfH, 0.0f};
     float const deadZone = m_Radius / m_Range;
 
-    // The length clamped to s_MaxArrowLength (unless the clamp is off), and zero inside the
-    // dead zone.
     float length = Length(offset * (1.0f / rangePixels));
     if (s_ClampArrowLength && length > s_MaxArrowLength)
         length = s_MaxArrowLength;
     if (length <= deadZone)
         length = 0.0f;
 
-    // The arrow's roll.
     float const angle = HUDVectorAngle(offset.x, -offset.y);
 
     Win3DBeginDraw();
 
-    // The HUD chrome colour into the holder's user floats.
     m_MeshHolder.SetColor(g_HUDChromeColorRGBA);
 
     Matrix const rotation = RotationZ(angle);
 
-    // One arrow segment every s_ArrowSpacing while below the length: placed at
-    // rotation * (0, t * 0.265, 0) with z = -1, scaled by t * s_ArrowSizePerLength + 0.1.
     for (float t = s_ArrowSpacing; t < length; t += s_ArrowSpacing)
     {
         Transform xform;
