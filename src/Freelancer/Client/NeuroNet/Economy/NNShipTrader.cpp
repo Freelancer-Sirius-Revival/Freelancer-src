@@ -729,10 +729,9 @@ int CNNShipTrader::FindRow(CWinControl const* sender) const
 }
 
 // Retail: 0x004b85f0
-intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t param2, uintptr_t)
 {
     // param3 is not read; nothing goes to CWinControl's SetProperty.
-    (void)param3;
     CWinControl* const sender = reinterpret_cast<CWinControl*>(param2);
     switch (msg)
     {

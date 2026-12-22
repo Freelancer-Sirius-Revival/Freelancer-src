@@ -59,10 +59,9 @@ CNNOfferDialog::~CNNOfferDialog()
 
 // Build both sets of buttons. Open chooses which set the offer shows.
 // Retail: 0x004a61b0
-bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
+bool CNNOfferDialog::Create(CWin3D*, void* data)
 {
     // newParent is not read: CWin3D::Create gets the window's own m_Parent.
-    (void)newParent;
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     CreateStaticControl(STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER,
@@ -127,10 +126,9 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
 
 // Both close buttons report the same answer as Decline to the owner.
 // Retail: 0x004a6590
-intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t control, uintptr_t param3)
+intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t control, uintptr_t)
 {
     // Nothing reaches WinControl's switch.
-    (void)param3;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
     if (control == reinterpret_cast<uintptr_t>(m_CornerCloseButton) ||

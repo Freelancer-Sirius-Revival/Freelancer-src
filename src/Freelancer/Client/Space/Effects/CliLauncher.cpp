@@ -189,10 +189,9 @@ bool CCliGunFX::TryFire(Vector const* target)
 }
 
 // Retail: 0x0052d510
-void CCliLauncherFX::FireDirect(Vector const* target)
+void CCliLauncherFX::FireDirect(Vector const*)
 {
     // target is not read.
-    (void)target;
     if (m_Equip == nullptr)
         return;
     // Resources are consumed only outside single player.

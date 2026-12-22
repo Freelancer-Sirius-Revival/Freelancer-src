@@ -82,9 +82,8 @@ bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4)
 }
 
 // Retail: 0x0059f2e0
-bool CWinButton::HitTest(Vector const* ray)
+bool CWinButton::HitTest(Vector const*)
 {
-    (void)ray;
     float rect[4];
     if (!WinButtonProjectedRect(&m_MeshHolder, rect))
         return false;
@@ -230,9 +229,8 @@ void CWinButton::MouseOver(Vector const* ray)
 }
 
 // Retail: 0x004c93a0
-void CWinButton::MouseLeave(Vector const* ray)
+void CWinButton::MouseLeave(Vector const*)
 {
-    (void)ray;
     m_Hover = false;
 }
 

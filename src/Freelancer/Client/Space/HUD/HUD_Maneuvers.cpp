@@ -634,9 +634,8 @@ bool CHUD_Maneuvers::CancelManeuver()
 // Apply an accepted formation request without sending another request. Returning false
 // lets the ship clear the pending callback.
 // Retail: 0x004d9410
-bool CHUD_Maneuvers::OnResult(RequestEventType requestType, int response, int extra)
+bool CHUD_Maneuvers::OnResult(RequestEventType requestType, int response, int)
 {
-    (void)extra;
     if (requestType != REQUEST_EVENT_FORMATION)
         return false;
     if (response == 0)
@@ -736,10 +735,9 @@ bool CHUD_Maneuvers::HitTest(Vector const* ray)
 }
 
 // Retail: 0x004d8da0
-intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t control, uintptr_t param3)
+intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t control, uintptr_t)
 {
     // Only WIN_NOTIFY_CLICK is handled; nothing is forwarded to CWinControl.
-    (void)param3;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
     IObjRW* const player = GetPlayerObjRW();

@@ -132,10 +132,9 @@ bool CNNError::KeyEvent(unsigned key, unsigned char* modifiers)
 }
 
 // Retail: 0x00472880
-intptr_t CNNError::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNError::SetProperty(int msg, uintptr_t param2, uintptr_t)
 {
     // Every message returns 0 without reaching WinControl's switch.
-    (void)param3;
     if (msg == WIN_NOTIFY_CLICK)
     {
         if (param2 == reinterpret_cast<uintptr_t>(m_OkayButton))

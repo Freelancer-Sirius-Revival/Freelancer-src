@@ -816,9 +816,8 @@ void CUIScroll::MouseOver(Vector const* ray)
 }
 
 // Retail: 0x00596d20
-void CUIScroll::MouseLeave(Vector const* ray)
+void CUIScroll::MouseLeave(Vector const*)
 {
-    (void)ray;
     m_DragPart = SCROLL_PART_NONE;
 }
 

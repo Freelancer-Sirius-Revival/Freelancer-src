@@ -207,10 +207,9 @@ EquipDesc* FindPlayerNonMissionEquip(unsigned archID)
 }
 
 // Retail: 0x004c4170
-void AddPlayerEquip(unsigned char param1, EquipDesc const* desc)
+void AddPlayerEquip(unsigned char, EquipDesc const* desc)
 {
     // The first argument is never read.
-    (void)param1;
     // Bumped before anything else.
     ++s_EquipListGeneration;
     int const added = s_PlayerEquipDescList.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
@@ -225,10 +224,9 @@ void AddPlayerEquip(unsigned char param1, EquipDesc const* desc)
 }
 
 // Retail: 0x004c4320
-bool RemovePlayerEquip(unsigned char param1, unsigned short id, int count)
+bool RemovePlayerEquip(unsigned char, unsigned short id, int count)
 {
     // The first argument is never read.
-    (void)param1;
     EquipDesc* const item = s_PlayerEquipDescList.FindEquipmentItem(id);
     if (item == nullptr)
         return false;

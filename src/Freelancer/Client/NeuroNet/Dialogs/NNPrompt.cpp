@@ -238,10 +238,9 @@ bool CNNPrompt::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 
 // The choice buttons return distinct answers so the caller can tell either from Cancel.
 // Retail: 0x00473420
-intptr_t CNNPrompt::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNPrompt::SetProperty(int msg, uintptr_t param2, uintptr_t)
 {
     // Every path returns 0 and none reaches WinControl's switch.
-    (void)param3;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
 

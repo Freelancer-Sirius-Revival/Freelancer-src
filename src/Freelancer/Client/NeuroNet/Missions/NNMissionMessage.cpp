@@ -211,10 +211,8 @@ void CNNMissionMessage::ShowScannerName()
 
 // Only a mission pop-up can pause flight. Its destructor resumes a game paused here.
 // Retail: 0x0048a4c0
-bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
+bool CNNMissionMessage::Create(CWin3D*, void* data)
 {
-    (void)newParent;
-
     m_Kind = s_NNMissionMessageKind;
     SetMesh(FRAME_MESH, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
@@ -424,10 +422,9 @@ void CNNMissionMessage::Draw()
 
 // Send the chosen pop-up reply or handle the scan request before deleting the window.
 // Retail: 0x0048af30
-intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t control, uintptr_t param3)
+intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t control, uintptr_t)
 {
     // Nothing reaches CWinControl::SetProperty.
-    (void)param3;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
 

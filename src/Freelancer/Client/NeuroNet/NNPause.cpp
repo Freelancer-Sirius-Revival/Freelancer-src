@@ -285,10 +285,9 @@ bool CNNPause::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 
 // A confirmed exit releases the mouse immediately but leaves deletion to Update.
 // Retail: 0x004a7130
-intptr_t CNNPause::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNPause::SetProperty(int msg, uintptr_t param2, uintptr_t)
 {
     // Nothing reaches CWinControl's SetProperty: every path returns 0 here.
-    (void)param3;
     if (msg == WIN_NOTIFY_CLICK)
     {
         int index = 0;

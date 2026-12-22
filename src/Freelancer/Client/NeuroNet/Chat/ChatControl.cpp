@@ -334,10 +334,9 @@ CRichTextWin* CChatControl::CreatePaneTitle(char const* name, float x, float pan
 
 // Both lists keep a chat target on each row for selection changes.
 // Retail: 0x004670c0
-bool CChatControl::Create(CWin3D* newParent, void* data)
+bool CChatControl::Create(CWin3D* newParent, void*)
 {
     // data is not passed on to the base.
-    (void)data;
     if (!CWin3D::Create(newParent, nullptr))
         return false;
 

@@ -1477,9 +1477,8 @@ wchar_t const* CNumberStringChild::GetText() const
 }
 
 // Retail: 0x0053e4a0
-void CNumberStringChild::SetText(wchar_t const* text)
+void CNumberStringChild::SetText(wchar_t const*)
 {
-    (void)text;
 }
 
 // The glyph string of the font's number face, both created when missing; null when the face has
@@ -1619,11 +1618,9 @@ void CNumberStringChild::Printf(char const* format, ...)
 
 // Draw whole glyphs inside the horizontal clip, ignoring the text trim arguments.
 // Retail: 0x004137a0
-void CNumberStringChild::Paint(void* origin, float trimLeft, float trimRight)
+void CNumberStringChild::Paint(void* origin, float, float)
 {
     // Only the origin is read; the two trailing arguments are not.
-    (void)trimLeft;
-    (void)trimRight;
     if (m_GlyphFirst == nullptr || m_GlyphLast == m_GlyphFirst)
     {
         return;

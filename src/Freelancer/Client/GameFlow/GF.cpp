@@ -356,10 +356,8 @@ namespace
 
     // ResetGameflowRoomLetterbox, which takes neither size.
     // Retail: 0x00437400
-    void CGF::Resize(int width, int height)
+    void CGF::Resize(int, int)
     {
-        (void)width;
-        (void)height;
         ResetGameflowRoomLetterbox();
     }
 
@@ -382,9 +380,8 @@ namespace
 
     // The first update enters the base. Frame timing comes from the client clock.
     // Retail: 0x004372e0
-    ClientState CGF::Update(float deltaSeconds)
+    ClientState CGF::Update(float)
     {
-        (void)deltaSeconds;
         CGF* const state = this;
         if (state->m_FirstFramePending)
         {

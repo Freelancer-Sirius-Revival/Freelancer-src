@@ -2854,18 +2854,16 @@ namespace
 } // namespace
 
 // Retail: 0x00428c50
-void FadeClientBackgroundMusic(int param1, float targetDB, float rate)
+void FadeClientBackgroundMusic(int, float targetDB, float rate)
 {
     // param1 is never read.
-    (void)param1;
     FadeBackgroundSource(s_BackgroundMusic, targetDB, rate);
 }
 
 // Retail: 0x00428d00
-void FadeClientBackgroundAmbient(int param1, float targetDB, float rate)
+void FadeClientBackgroundAmbient(int, float targetDB, float rate)
 {
     // param1 is never read.
-    (void)param1;
     FadeBackgroundSource(s_BackgroundAmbient, targetDB, rate);
 }
 

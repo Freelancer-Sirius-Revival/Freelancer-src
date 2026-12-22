@@ -157,14 +157,10 @@ void CClientProjectileGameobj::Update(float dt)
 }
 
 // Retail: 0x0053d4f0
-void CClientProjectileGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                                     void const* subObjID, CClientGameobj* other,
-                                                     void const* otherSubObjID)
+void CClientProjectileGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const*,
+                                                     void const*, CClientGameobj*,
+                                                     void const*)
 {
-    (void)contact;
-    (void)subObjID;
-    (void)other;
-    (void)otherSubObjID;
 }
 
 // Retail: 0x00542870
@@ -239,9 +235,8 @@ void CClientBeamGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x0053f330
-bool CClientBeamGameobj::Find(unsigned const& id)
+bool CClientBeamGameobj::Find(unsigned const&)
 {
-    (void)id;
     return false;
 }
 
@@ -282,21 +277,17 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* contact, void 
 }
 
 // Retail: 0x0053f780
-void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
-                                       CClientGameobj* munition)
+void CClientBeamGameobj::OnMunitionHit(ClientCollisionRecord const*, void const*,
+                                       CClientGameobj*)
 {
-    (void)contact;
-    (void)subObjID;
-    (void)munition;
 }
 
 // In multiplayer the beam's owner reports the hit, using the character ID.
 // Retail: 0x0053f790
 void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
-                                                 void const* subObjID, CClientGameobj* other,
+                                                 void const*, CClientGameobj* other,
                                                  void const* otherSubObjID)
 {
-    (void)subObjID;
     // A multiplayer shot requires a valid projectile object.
     if (!SinglePlayer())
     {
@@ -565,9 +556,8 @@ void CClientMineGameobj::OnMunitionHit(ClientCollisionRecord const* contact, voi
 }
 
 // Retail: 0x0053ea60
-void CClientMineGameobj::UpdateNebula(float dt)
+void CClientMineGameobj::UpdateNebula(float)
 {
-    (void)dt;
     ProjectileLazyNebula();
 }
 
@@ -605,19 +595,15 @@ void CClientCounterMeasureGameobj::Update(float dt)
 }
 
 // Retail: 0x0053f780
-void CClientCounterMeasureGameobj::OnMunitionHit(ClientCollisionRecord const* contact,
-                                                 void const* subObjID, CClientGameobj* munition)
+void CClientCounterMeasureGameobj::OnMunitionHit(ClientCollisionRecord const*,
+                                                 void const*, CClientGameobj*)
 {
     // Empty.
-    (void)contact;
-    (void)subObjID;
-    (void)munition;
 }
 
 // Retail: 0x0053ea60
-void CClientCounterMeasureGameobj::UpdateNebula(float dt)
+void CClientCounterMeasureGameobj::UpdateNebula(float)
 {
-    (void)dt;
     ProjectileLazyNebula();
 }
 
@@ -668,11 +654,10 @@ void CClientGuidedGameobj::OnMunitionHit(ClientCollisionRecord const* contact, v
 // In multiplayer the hit object's owner reports a guided impact.
 // Retail: 0x0053ee00
 void CClientGuidedGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
-                                                   void const* subObjID, CClientGameobj* other,
+                                                   void const*, CClientGameobj* other,
                                                    void const* otherSubObjID)
 {
     // subObjID is not read.
-    (void)subObjID;
     if (!SinglePlayer())
     {
         CObject* const otherObj = ObjectCast<CObject>(other->GetObject(), CObject::CLASS_SIMPLE);
@@ -708,9 +693,8 @@ void CClientGuidedGameobj::Explode(Vector const* pos)
 }
 
 // Retail: 0x0053ea60
-void CClientGuidedGameobj::UpdateNebula(float dt)
+void CClientGuidedGameobj::UpdateNebula(float)
 {
-    (void)dt;
     ProjectileLazyNebula();
 }
 

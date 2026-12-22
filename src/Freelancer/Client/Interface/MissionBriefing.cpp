@@ -124,17 +124,14 @@ namespace
     }
 
     // Retail: 0x0053aaa0
-    void CMissionBriefing::Resize(int width, int height)
+    void CMissionBriefing::Resize(int, int)
     {
-        (void)width;
-        (void)height;
     }
 
     // The argument is not read.
     // Retail: 0x0043d2f0
-    bool CMissionBriefing::Init(int param)
+    bool CMissionBriefing::Init(int)
     {
-        (void)param;
         m_Idle = false;
         return true;
     }

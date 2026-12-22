@@ -976,19 +976,16 @@ namespace
         // The same body as the gameflow state's: ResetGameflowRoomLetterbox, which needs
         // neither argument.
         // Retail: 0x00437400
-        void Resize(int width, int height) override
+        void Resize(int, int) override
         {
-            (void)width;
-            (void)height;
             ResetGameflowRoomLetterbox();
         }
 
         // Consume the requested entry mode before deciding whether to start a local session.
         // Retail: 0x00573860
-        bool Init(int param) override
+        bool Init(int) override
         {
             // Param is not read.
-            (void)param;
             ShutdownServerConnection();
             ResetMissionOfferAnswer();
             g_LoginMgr.Reset();

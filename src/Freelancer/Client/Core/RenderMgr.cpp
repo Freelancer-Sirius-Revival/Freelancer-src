@@ -472,10 +472,9 @@ void ApplyDitherControlOption(float value)
 }
 
 // Retail: 0x004246d0
-void ApplyMipFilterControlOption(float value)
+void ApplyMipFilterControlOption(float)
 {
     // The mip filter stays the one [Graphics] texture_mip_filter sets, whatever the value.
-    (void)value;
 }
 
 bool ReadDisplayMode(unsigned int index, PipelineDisplayMode& mode)

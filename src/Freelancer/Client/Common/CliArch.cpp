@@ -117,10 +117,7 @@ namespace Archetype
             {
                 DALib::g_Engine->EnumerateArchetypeChildren(
                     handle,
-                    [](ArchetypeIndex parent, ArchetypeIndex childHandle, int zero, void* ctx) -> int {
-                        (void)parent;
-                        (void)zero;
-                        (void)ctx;
+                    [](ArchetypeIndex, ArchetypeIndex childHandle, int, void*) -> int {
                         HookUpMeshMaterials(childHandle);
                         return 1;
                     },
@@ -995,10 +992,9 @@ namespace Archetype
 
     // Load missing materials and hit effects. Mark the LOD pick done even if the root is unloaded.
     // Retail: 0x00407380
-    unsigned long CCliObjArchetype::Load(int loadMode)
+    unsigned long CCliObjArchetype::Load(int)
     {
         // The base does not read loadMode (CCliMunitionArchetype's override does).
-        (void)loadMode;
 
         if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) == 0)
         {

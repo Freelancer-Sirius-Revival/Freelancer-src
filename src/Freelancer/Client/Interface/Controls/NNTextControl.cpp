@@ -166,12 +166,11 @@ CNNTextControl::~CNNTextControl()
 // Resolve the parent hardpoint and set the label dimensions before loading its text.
 // Retail: 0x0058a110
 void CNNTextControl::Init(char const* styleName, Vector const* position, char const* hardpoint,
-                         float width, float height, float fontScale, unsigned ids,
+                         float width, float height, float, unsigned ids,
                          int justification,
                          int textToolTipIDs, bool topLeftAnchor)
 {
     // fontScale has no read in the body.
-    (void)fontScale;
     m_TopLeftAnchor = topLeftAnchor;
 
     if (styleName != nullptr)

@@ -546,10 +546,9 @@ void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
 
 // Prefer the nearest watch-listed enemy over all other eligible scanner contacts.
 // Retail: 0x005449f0
-IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
+IObjRW* CClientShipGameobj::PickNextTarget(int)
 {
     // connectionID is never read.
-    (void)connectionID;
     // Two bests: all candidates and the watch-listed ones.
     IObjRW* nearest = nullptr;
     IObjRW* nearestListed = nullptr;
@@ -1753,9 +1752,8 @@ int CClientShipGameobj::StopTradelane()
 
 // Queue supported flight notices only for the player's ship.
 // Retail: 0x00547250
-int CClientShipGameobj::PlayShipVoice(int notice, int param2)
+int CClientShipGameobj::PlayShipVoice(int notice, int)
 {
-    (void)param2;
     if (GetPlayerObjRW() != this)
         return 0;
     unsigned voiceID = 0;

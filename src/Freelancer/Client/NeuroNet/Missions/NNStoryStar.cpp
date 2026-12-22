@@ -1273,11 +1273,9 @@ void CNNStoryStar::SetMissionMode(bool mission)
 }
 
 // Retail: 0x004bc090
-bool CNNStoryStar::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
+bool CNNStoryStar::ProcessMessage(unsigned msg, unsigned, unsigned)
 {
     // Neither message reaches CWinControl::ProcessMessage.
-    (void)param2;
-    (void)param3;
     if (msg == WIN_MSG_SHOW)
     {
         // Onto the parent's position, shown.
@@ -1298,11 +1296,10 @@ bool CNNStoryStar::ProcessMessage(unsigned msg, unsigned param2, unsigned param3
 
 // Switch pages or handle the recovery buttons. Respawning preserves pending objectives.
 // Retail: 0x004bc110
-intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t control, uintptr_t param3)
+intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t control, uintptr_t)
 {
     // Only WIN_NOTIFY_CLICK (control = the control) is handled; everything else, an unknown control
     // included, returns 0 without reaching CWinControl::SetProperty.
-    (void)param3;
     if (msg != WIN_NOTIFY_CLICK)
         return 0;
     CWinControl* const clicked = reinterpret_cast<CWinControl*>(control);

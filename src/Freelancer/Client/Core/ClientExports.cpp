@@ -16,10 +16,9 @@
 // IClient special members — same trivial bodies Server/rpclocal define for their
 // own link of this abstract base (exe does not import Server's copies).
 IClient::IClient() {}
-IClient::IClient(const IClient& other) { (void)other; }
-IClient& IClient::operator=(const IClient& other)
+IClient::IClient(const IClient&) {}
+IClient& IClient::operator=(const IClient&)
 {
-    (void)other;
     return *this;
 }
 

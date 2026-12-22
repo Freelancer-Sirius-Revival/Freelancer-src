@@ -612,11 +612,9 @@ void Win3DSetDepthWrite(bool enabled)
 }
 
 // Retail: 0x00422610
-void Win3DSetViewport(ICamera* cam, const char* sourceFile, int sourceLine)
+void Win3DSetViewport(ICamera* cam, const char*, int)
 {
     // Nothing reads the file and line.
-    (void)sourceFile;
-    (void)sourceLine;
 
     IRenderPipeline* const pipe = GetPipeline();
 
@@ -659,12 +657,10 @@ void Win3DGetViewport(int query, int* out4)
 }
 
 // Retail: 0x00421620
-void Win3DSetViewportRect(int x, int y, int width, int height, const char* sourceFile,
-                          int sourceLine)
+void Win3DSetViewportRect(int x, int y, int width, int height, const char*,
+                          int)
 {
     // The stores come first, then the pipeline with the flipped Y.
-    (void)sourceFile;
-    (void)sourceLine;
     s_ViewportLeft = x;
     s_ViewportFlippedTop = y;
     s_ViewportWidth = width;

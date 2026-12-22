@@ -210,10 +210,9 @@ void CNNGroupControl::ShowControl(CWin3D* control)
 }
 
 // Retail: 0x00460550
-bool CNNGroupControl::Create(CWin3D* newParent, void* data)
+bool CNNGroupControl::Create(CWin3D* newParent, void*)
 {
     // data is not passed on to CWin3D::Create.
-    (void)data;
     if (!CWin3D::Create(newParent, nullptr))
         return false;
 

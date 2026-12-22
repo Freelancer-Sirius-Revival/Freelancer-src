@@ -119,10 +119,9 @@ bool CAction_Land::Update(float dt)
 
 // Follow the reversed launch direction while keeping the ship's own orientation.
 // Retail: 0x00542e10
-void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
+void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>*)
 {
     // coreList is never read.
-    (void)coreList;
     if (m_Gameobj == nullptr)
         return;
 
@@ -210,11 +209,10 @@ char const* CAction_JumpOut::GetID() const
 
 // Keep the controller awake until a physics step runs past the jump duration.
 // Retail: 0x00543190
-bool CAction_JumpOut::Update(float dt)
+bool CAction_JumpOut::Update(float)
 {
     // The action stays until the controller has marked it done (re-read after
     // the wakeup).
-    (void)dt;
     if (!m_Done)
         PhySys::CController::Wakeup();
     return !m_Done;
@@ -223,10 +221,9 @@ bool CAction_JumpOut::Update(float dt)
 // Ease the ship toward the gate hardpoint. Jump holes preserve the initial heading.
 // Retail: 0x005431c0
 void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
-                                              IVP_U_Vector<IVP_Core>* coreList)
+                                              IVP_U_Vector<IVP_Core>*)
 {
     // coreList is never read.
-    (void)coreList;
 
     // Past the duration (compared unrounded) the action is done and nothing moves.
     double const clock = (double)eventSim->delta_time + (double)m_Elapsed;

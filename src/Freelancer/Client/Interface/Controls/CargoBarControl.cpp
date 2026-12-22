@@ -416,18 +416,16 @@ void CCargoBarControl::Update()
 }
 
 // Retail: 0x0055fa00
-void CCargoBarControl::MouseEnter(Vector const* ray)
+void CCargoBarControl::MouseEnter(Vector const*)
 {
     // The parent WinControl hears WIN_NOTIFY_HIGHLIGHT with this.
-    (void)ray;
     m_Hovered = true;
     TellParent(WIN_NOTIFY_HIGHLIGHT);
 }
 
 // Retail: 0x0055fa40
-void CCargoBarControl::MouseLeave(Vector const* ray)
+void CCargoBarControl::MouseLeave(Vector const*)
 {
-    (void)ray;
     m_Hovered = false;
     TellParent(WIN_NOTIFY_UNHIGHLIGHT);
 }

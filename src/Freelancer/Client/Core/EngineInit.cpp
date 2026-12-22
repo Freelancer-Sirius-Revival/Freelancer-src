@@ -139,9 +139,8 @@ namespace
         // The value string is not read. The same loop as
         // PumpInitMessages; WM_QUIT returns 1, an empty queue 0.
         // Retail: 0x005b1fe0
-        int OnProgress(char const* valueString) override
+        int OnProgress(char const*) override
         {
-            (void)valueString;
             return PumpInitMessages() ? DATA_CONFIG_PROGRESS_CONTINUE : DATA_CONFIG_PROGRESS_ABORT;
         }
     };

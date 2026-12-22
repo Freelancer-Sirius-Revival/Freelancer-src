@@ -140,11 +140,8 @@ void NNSystemShutdown()
 
 // Forward unclaimed input to mouse flight in space or give a hint while docked.
 // Retail: 0x0045a270
-void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam)
+void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned, unsigned)
 {
-    (void)wParam;
-    (void)lParam;
-
     if (!GetClientMouseCursorDrawFlag())
         return;
     if (g_NNScreenUp)

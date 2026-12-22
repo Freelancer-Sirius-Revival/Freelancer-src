@@ -736,10 +736,9 @@ namespace
 
 // Wait for ship creation before loading the system and for launch after camera setup.
 // Retail: 0x0054ab40
-bool CSpaceApp::Init(int param)
+bool CSpaceApp::Init(int)
 {
     // The argument is never read.
-    (void)param;
 
     // m_InitInProgress raised for the whole init (IsInitInProgress reads it) and dropped by the
     // guard's destructor on every exit, the exception path included.

@@ -401,13 +401,11 @@ bool CommInbox::Pop(CommMessage* out)
 
 // Queue incoming and outgoing player calls separately from overheard chatter.
 // Retail: 0x0053bfb0
-void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsigned voiceID,
+void ClientSendComm(unsigned, unsigned sender, unsigned receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
-                    int textCount, unsigned permutationIDs, float linger, bool receiverIsOwnShip)
+                    int textCount, unsigned permutationIDs, float linger, bool)
 {
     // The record is built locally first.
-    (void)playerID;
-    (void)receiverIsOwnShip;
     CommMessage record;
     record.Sender = sender;
     record.Receiver = receiver;
@@ -968,11 +966,10 @@ void CommChannel::PlayNoPortrait(CommMessage const* msg, bool positionalArg)
 // Open the speaker window and build its caption. With animated portraits enabled,
 // run the voice scripts once to settle the pose and restart them for display.
 // Retail: 0x004cb250
-void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
+void CommChannel::Appearance(CObject* speakerObject, CObject*,
                               Costume speakerCostume, unsigned nameIDs,
                               CVoiceProfile* profile, CWin3D* parent)
 {
-    (void)receiverUnused;
     Reset();
     CWatchable const* const watch = WatchableOf(speakerObject);
     if (watch != GetSpeaker().Target())

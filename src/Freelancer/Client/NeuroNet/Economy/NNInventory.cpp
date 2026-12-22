@@ -398,10 +398,9 @@ void CNNInventory::SetPosition(Vector const* newPosition)
 
 // Register the hidden window now and defer building its controls until the first update.
 // Retail: 0x0047b3e0
-bool CNNInventory::Create(CWin3D* newParent, void* data)
+bool CNNInventory::Create(CWin3D* newParent, void*)
 {
     // data is not read.
-    (void)data;
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE | WIN3D_UNREGISTERED);

@@ -1212,11 +1212,9 @@ void ClientInputOnFocusLost()
 
 // A window needs focus to enable input. Fullscreen also confines the software cursor.
 // Retail: 0x00420350
-void MouseSetEnabled(bool enable, int width, int height, bool fullscreen)
+void MouseSetEnabled(bool enable, int, int, bool fullscreen)
 {
     // width and height are never read.
-    (void)width;
-    (void)height;
 
     if (!enable)
     {

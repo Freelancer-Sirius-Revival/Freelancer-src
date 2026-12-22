@@ -356,10 +356,8 @@ CNNArrivalText::~CNNArrivalText()
 }
 
 // Retail: 0x0045abd0
-bool CNNArrivalText::Create(CWin3D* newParent, void* data)
+bool CNNArrivalText::Create(CWin3D*, void* data)
 {
-    (void)newParent;
-
     Vector const captionPosition = {-0.45f, 0.24f, 0.0f};
     m_Caption = CreateTextControl("ArrivalText", "PageHeader", &captionPosition, nullptr, 0.95f,
                                   0.06f, 1.4f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,

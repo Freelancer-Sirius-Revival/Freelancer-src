@@ -131,10 +131,9 @@ bool CNNConfirm::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 
 // Clicks answer directly. Escape goes through the Cancel command.
 // Retail: 0x00488800
-intptr_t CNNConfirm::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNConfirm::SetProperty(int msg, uintptr_t param2, uintptr_t)
 {
     // Every path returns 0; nothing reaches WinControl's switch.
-    (void)param3;
     if (msg == WIN_NOTIFY_CLICK)
     {
         if (param2 == reinterpret_cast<uintptr_t>(m_YesBox))

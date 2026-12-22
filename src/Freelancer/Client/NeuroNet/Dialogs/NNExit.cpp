@@ -147,10 +147,9 @@ void CNNExit::Draw()
 }
 
 // Retail: 0x00471cb0
-intptr_t CNNExit::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
+intptr_t CNNExit::SetProperty(int msg, uintptr_t param2, uintptr_t)
 {
     // Nothing reaches WinControl's switch: every path returns 0 here.
-    (void)param3;
     if (msg == WIN_NOTIFY_CLICK)
     {
         int index = 0;

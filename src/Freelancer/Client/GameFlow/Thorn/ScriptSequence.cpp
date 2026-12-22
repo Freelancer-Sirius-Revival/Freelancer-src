@@ -627,9 +627,8 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, OfferAnswer answer)
 }
 
 // Retail: 0x00455b10
-void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, OfferAnswer answer)
+void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, OfferAnswer)
 {
-    (void)answer;
     GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
     seq->m_InfoClosed = true;
     seq->CloseDialog(seq->m_InfoDialog, seq->m_InfoShown);

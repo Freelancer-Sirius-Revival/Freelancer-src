@@ -134,20 +134,18 @@ void CCliDynamicAsteroidGameobj::Create(Archetype::CRootArchetype* arch)
 }
 
 // Retail: 0x0053f330
-bool CCliDynamicAsteroidGameobj::Find(unsigned const& id)
+bool CCliDynamicAsteroidGameobj::Find(unsigned const&)
 {
-    (void)id;
     return false;
 }
 
 // Notify the other object first. Only projectiles owned by the player can trigger a loot roll.
 // Retail: 0x00525480
 void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contact,
-                                             void const* subObjID, CClientGameobj* other,
+                                             void const*, CClientGameobj* other,
                                              void const* otherSubObjID)
 {
     // subObjID is not read.
-    (void)subObjID;
     // SUBOBJ_ID_NONE's word zero-extended. Unlike CClientGameobj::OnCollision there is no
     // ReportCollisionToServer afterwards.
     other->OnSurfaceCollisionHit(contact, otherSubObjID, this,
@@ -642,11 +640,10 @@ void CliDynamicAsteroid::PlaceInSlot(int index, Vector const& centre)
 
 // Fade rocks by distance from the spawn centre. Reuse outlying rocks while spawning is allowed.
 // Retail: 0x00525c80
-void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
+void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
                                  Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr)
 {
     // dt is not read.
-    (void)dt;
 
     if (GetGameOption(GAME_OPT_DYN_ASTEROIDS) == 0)
     {

@@ -264,9 +264,8 @@ CHUDItem::~CHUDItem()
 }
 
 // Retail: 0x0053e4a0
-void CHUDItem::SetViewport(int const* viewRect4)
+void CHUDItem::SetViewport(int const*)
 {
-    (void)viewRect4;
 }
 
 // Retail: 0x004b6c50
@@ -288,23 +287,19 @@ void CHUDItem::SetTarget(IObjRW* newTarget)
 }
 
 // Retail: 0x0053aaa0
-void CHUDItem::Render(CSpaceCamera* camera, float deltaSeconds)
+void CHUDItem::Render(CSpaceCamera*, float)
 {
-    (void)camera;
-    (void)deltaSeconds;
 }
 
 // Retail: 0x0053f330
-bool CHUDItem::FilterCommand(SpaceCommand* command)
+bool CHUDItem::FilterCommand(SpaceCommand*)
 {
-    (void)command;
     return false;
 }
 
 // Retail: 0x0053f330
-bool CHUDItem::HandleCommand(SpaceCommand* command)
+bool CHUDItem::HandleCommand(SpaceCommand*)
 {
-    (void)command;
     return false;
 }
 
@@ -340,9 +335,8 @@ CHUDItemFactory::~CHUDItemFactory()
 }
 
 // Retail: 0x0053e180
-CHUDItem* CHUDItemFactory::Create(INIReader& reader)
+CHUDItem* CHUDItemFactory::Create(INIReader&)
 {
-    (void)reader;
     return nullptr;
 }
 
@@ -595,11 +589,9 @@ CHUD_Steer::~CHUD_Steer()
 
 // Once the cursor leaves the dead zone, space the arrows in units of steering range.
 // Retail: 0x004c8680
-void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
+void CHUD_Steer::Render(CSpaceCamera*, float)
 {
     // Neither argument is read.
-    (void)camera;
-    (void)deltaSeconds;
 
     bool const allowed = IsSteeringArrowAllowed();
 

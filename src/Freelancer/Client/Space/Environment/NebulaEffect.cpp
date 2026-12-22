@@ -1200,9 +1200,8 @@ float CNebulaEffect::GetFogEnd()
 
 // Allow FOG_FAR_MARGIN units beyond the fog end and any active exclusion diameter, subject to the floor.
 // Retail: 0x00509710
-float CNebulaEffect::FogFarClamp(float drawFar)
+float CNebulaEffect::FogFarClamp(float)
 {
-    (void)drawFar;
     // The compare below uses the unrounded sum.
     const double sum = (double)GetFogEnd() + FOG_FAR_MARGIN;
     float v = (float)sum;

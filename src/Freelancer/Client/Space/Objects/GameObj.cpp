@@ -529,9 +529,8 @@ void CClientGameobj::OnCollision(ClientCollisionRecord const* contact, void cons
 }
 
 // Retail: 0x0053e4a0
-void CClientGameobj::ApplyDamageList(DamageList const& damage)
+void CClientGameobj::ApplyDamageList(DamageList const&)
 {
-    (void)damage;
 }
 
 // Retail: 0x0053a820
@@ -554,12 +553,10 @@ void CClientGameobj::Destroy(DestroyType destroyType)
 // The length of the hit position is used as the speed for this effect.
 // Retail: 0x00539cd0
 void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
-                                           void const* subObjID, CClientGameobj* other,
-                                           void const* otherSubObjID)
+                                           void const*, CClientGameobj* other,
+                                           void const*)
 {
     // subObjID and otherSubObjID are not read.
-    (void)subObjID;
-    (void)otherSubObjID;
     Vector const* const hit = &contact->Point;
     float const speed = sqrtf(hit->x * hit->x + hit->y * hit->y + hit->z * hit->z);
     // other's mass is read first.
@@ -574,11 +571,10 @@ void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
 
 // Pick the surface effect by hull damage and the splash from the munition's live effects.
 // Retail: 0x00539d80
-void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
+void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const*,
                                    CClientGameobj* munition)
 {
     // contact holds the hit point and the surface normal; subObjID is not read.
-    (void)subObjID;
     Vector const* const hit = &contact->Point;
     Archetype::CMunitionArchetype const* const munArch =
         static_cast<Archetype::CMunitionArchetype const*>(ObjectCast<CObject>(munition->m_Object, CObject::CLASS_PROJECTILE)->GetArchetype());
@@ -596,21 +592,17 @@ void CClientGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void co
 }
 
 // Retail: 0x0053f780
-void CClientGameobj::SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj)
+void CClientGameobj::SetSubTarget(unsigned short, unsigned, unsigned short)
 {
-    (void)subObj;
-    (void)targetID;
-    (void)targetSubObj;
 }
 
 // Compute damage from relative velocity. In multiplayer only the target's owner reports it.
 // Retail: 0x00539e70
-void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
+void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const*,
                                              void const* subObjID, CClientGameobj* other,
                                              void const* otherSubObjID)
 {
     // contact is not read; subObjID and otherSubObjID are sub-object ids (low words).
-    (void)contact;
     if (other->GetID() == 0)
         return;
     // In multiplayer only collisions of objects the local player owns report; a failed narrow
@@ -755,10 +747,9 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
 // Retail: 0x00539f90
 void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effectArch,
                                            Vector const* pos, Vector const* normal,
-                                           EffectCompanion* companionOut)
+                                           EffectCompanion*)
 {
     // companionOut is never read.
-    (void)companionOut;
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW() &&
         GetGameOption(GAME_OPT_SURFACE_HIT_EFFECTS) == 0)
         return;
@@ -868,9 +859,8 @@ void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* 
 }
 
 // Retail: 0x0053e4a0
-void CClientGameobj::UpdateNebula(float dt)
+void CClientGameobj::UpdateNebula(float)
 {
-    (void)dt;
 }
 
 // Reuse the first result once, then reuse each fresh result for eight calls.
@@ -1049,10 +1039,9 @@ unsigned CClientSimpleGameobj::GetTypeBits() const
 }
 
 // Retail: 0x00547550
-void CClientSimpleGameobj::SetWatchListed(int connectionID, bool watch)
+void CClientSimpleGameobj::SetWatchListed(int, bool watch)
 {
     // The first argument is never read.
-    (void)connectionID;
     m_WatchListed = watch ? 1 : 0;
     if (watch)
         GameobjWatchListAdd(this);

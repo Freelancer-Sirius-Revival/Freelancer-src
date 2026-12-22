@@ -341,9 +341,8 @@ CNNTrade::~CNNTrade()
 }
 
 // Retail: 0x0043d8e0
-bool CNNTrade::OnEvent(unsigned msgID)
+bool CNNTrade::OnEvent(unsigned)
 {
-    (void)msgID;
     return true;
 }
 
