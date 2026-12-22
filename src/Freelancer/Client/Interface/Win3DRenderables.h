@@ -4,19 +4,22 @@
 
 #pragma once
 
+#include "Common/Fuse.h" // std::vector<unsigned short>, which Common.dll exports
+
+#include <vector>
+
 class Vector;
 struct IRPVertexBuffer;
 struct IRPIndexBuffer;
 struct IRPDraw;
 
-// One vertex of the immediate batchers: position and diffuse (D3DFVF_XYZ | D3DFVF_DIFFUSE),
-// 0x10 bytes.
+// One vertex of the immediate batchers: position and diffuse (D3DFVF_XYZ | D3DFVF_DIFFUSE).
 struct ImmedVertex
 {
-    float x;             // +0x00
-    float y;             // +0x04
-    float z;             // +0x08
-    unsigned long Color; // +0x0c
+    float x;
+    float y;
+    float z;
+    unsigned long Color;
 };
 
 // The immediate line batchers g_ImmedBatchA (the wire controls' lines, drawn through the
@@ -25,30 +28,18 @@ struct ImmedVertex
 struct ImmedBatcher
 {
 private:
-    IRPVertexBuffer* m_VB;
-    IRPIndexBuffer* m_IB;
-    IRPDraw* m_Draw;
-    ImmedVertex* m_VertBase;      // 3072 vertices
-    unsigned short* m_IndexBase;   // 6144 indices
-    ImmedVertex* m_VertCursor;
-    unsigned short* m_IndexCursor;
-    int m_VertCount;
-    int m_IndexCount;
-    bool m_Dirty;         // set by every flush; Win3DImmedBatchReset rewinds on it
-    bool m_Ortho;        // flush through the ortho box instead of the perspective
+    IRPVertexBuffer* m_VB = nullptr;
+    IRPIndexBuffer* m_IB = nullptr;
+    IRPDraw* m_Draw = nullptr;
+    std::vector<ImmedVertex> m_Vertices;
+    std::vector<unsigned short> m_Indices;
+    bool m_Dirty = true;   // set by every flush; Win3DImmedBatchReset empties the lists on it
+    bool m_Ortho = false;  // flush through the ortho box instead of the perspective
 
 public:
-    // The static initial state: everything null or zero, m_Dirty raised.
-    constexpr ImmedBatcher()
-        : m_VB(nullptr), m_IB(nullptr), m_Draw(nullptr), m_VertBase(nullptr), m_IndexBase(nullptr),
-          m_VertCursor(nullptr), m_IndexCursor(nullptr), m_VertCount(0), m_IndexCount(0), m_Dirty(true),
-          m_Ortho(false)
-    {
-    }
-
     bool IsDirty() const { return m_Dirty; }
     void SetOrtho(bool value) { m_Ortho = value; }
-    // m_Dirty cleared, both counts zeroed and both cursors back at the array starts.
+    // m_Dirty cleared, both lists emptied.
     void Rewind();
 
     // One thick line a -> b: both batchers are flushed and rewound first when 12 more indices
@@ -60,10 +51,9 @@ public:
     // m_Dirty raised, then the queued lines drawn through the Win3D
     // camera (or its ortho box when m_Ortho is set).
     void Flush();
-    // The vertex and index arrays allocated, the counts zeroed and
-    // the missing pipeline interfaces queried.
+    // Both lists emptied and the missing pipeline interfaces queried.
     void Create();
-    // The arrays freed and the interfaces released.
+    // Both lists emptied and the interfaces released.
     void Destroy();
 };
 

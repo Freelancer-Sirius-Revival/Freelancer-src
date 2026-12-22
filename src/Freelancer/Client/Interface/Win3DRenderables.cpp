@@ -21,18 +21,14 @@
 #include <string.h>
 #include <windows.h>
 
-static_assert(sizeof(ImmedVertex) == 0x10, "FImmedVertex is 0x10 bytes");
-
 ImmedBatcher g_ImmedBatchA;
 ImmedBatcher g_ImmedBatchB;
 
 void ImmedBatcher::Rewind()
 {
     m_Dirty = false;
-    m_VertCount = 0;
-    m_IndexCount = 0;
-    m_VertCursor = m_VertBase;
-    m_IndexCursor = m_IndexBase;
+    m_Vertices.clear();
+    m_Indices.clear();
 }
 
 // Types and helpers local to this file.
@@ -91,12 +87,12 @@ namespace
     };
 } // namespace
 
-// Mark even an empty batch dirty. Reset rewinds the cursors separately.
+// Mark even an empty batch dirty. Reset empties the lists separately.
 // Retail: 0x005a2ee0
 void ImmedBatcher::Flush()
 {
     m_Dirty = true;
-    if (m_VertCount == 0)
+    if (m_Vertices.empty())
         return;
 
     CSpaceCamera* const winCamera = Win3DGetCamera();
@@ -127,14 +123,14 @@ void ImmedBatcher::Flush()
     RpVertexSrcDesc desc;
     memset(&desc, 0, sizeof(desc));
     desc.Flags = RP_VERTEX_SRC_INTERLEAVED;
-    desc.Position.Base = reinterpret_cast<unsigned char const*>(m_VertBase);
+    desc.Position.Base = reinterpret_cast<unsigned char const*>(m_Vertices.data());
     desc.Position.ByteSize = 3 * sizeof(float);
     desc.Position.Stride = sizeof(ImmedVertex);
-    desc.Diffuse.Base = reinterpret_cast<unsigned char const*>(&m_VertBase->Color);
+    desc.Diffuse.Base = reinterpret_cast<unsigned char const*>(&m_Vertices.data()->Color);
     desc.Diffuse.ByteSize = sizeof(ImmedVertex::Color);
     desc.Diffuse.Stride = sizeof(ImmedVertex);
     desc.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
-    desc.SrcCount = (unsigned int)m_VertCount;
+    desc.SrcCount = (unsigned int)m_Vertices.size();
 
     for (ImmedStatePair const* pair = IMMED_RS_ON; pair->State != 0; ++pair)
         DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
@@ -149,16 +145,16 @@ void ImmedBatcher::Flush()
         unsigned int vbOffset = 0;
         unsigned int ibOffset = 0;
         if (m_VB->CopyVertices(IMMED_CURRENT_BUFFER, &vbOffset, &desc, 0,
-                               (unsigned int)m_VertCount) == 0 &&
-            m_IB->CopyIndices(IMMED_CURRENT_BUFFER, &ibOffset, m_IndexBase,
-                              (unsigned int)m_IndexCount) == 0 &&
+                               (unsigned int)m_Vertices.size()) == 0 &&
+            m_IB->CopyIndices(IMMED_CURRENT_BUFFER, &ibOffset, m_Indices.data(),
+                              (unsigned int)m_Indices.size()) == 0 &&
             m_VB->SelectVB(IMMED_CURRENT_BUFFER) == 0 &&
             m_IB->SelectIB(IMMED_CURRENT_BUFFER, vbOffset, 0, 0) == 0)
         {
             m_Draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0,
-                                         (unsigned int)m_VertCount,
+                                         (unsigned int)m_Vertices.size(),
                                          ibOffset,
-                                         (unsigned int)m_IndexCount);
+                                         (unsigned int)m_Indices.size());
         }
 
         // The perspective again after an ortho flush; the saver restores D3DRS_LIGHTING last.
@@ -169,15 +165,11 @@ void ImmedBatcher::Flush()
     }
 }
 
-// The cursors are left to the reset; the query results are not
-// read.
 // Retail: 0x005a2df0
 void ImmedBatcher::Create()
 {
-    m_VertBase = static_cast<ImmedVertex*>(operator new(IMMED_VERTEX_CAPACITY * sizeof(ImmedVertex)));
-    m_IndexBase = static_cast<unsigned short*>(operator new(IMMED_INDEX_CAPACITY * sizeof(unsigned short)));
-    m_VertCount = 0;
-    m_IndexCount = 0;
+    m_Vertices.clear();
+    m_Indices.clear();
     if (m_VB == nullptr)
         DALib::g_Pipeline->QueryInterface(IID_IRPVertexBuffer,
                                         reinterpret_cast<void**>(&m_VB));
@@ -191,16 +183,8 @@ void ImmedBatcher::Create()
 // Retail: 0x005a2e80
 void ImmedBatcher::Destroy()
 {
-    if (m_VertBase != nullptr)
-    {
-        operator delete(m_VertBase);
-        m_VertBase = nullptr;
-    }
-    if (m_IndexBase != nullptr)
-    {
-        operator delete(m_IndexBase);
-        m_IndexBase = nullptr;
-    }
+    m_Vertices.clear();
+    m_Indices.clear();
     if (m_VB != nullptr)
     {
         m_VB->Release();
@@ -241,25 +225,16 @@ void Win3DImmedBatchFlushAll()
 void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color,
                             unsigned long edgeColor, float width)
 {
-    if (m_IndexCount + LINE_INDEX_COUNT >= IMMED_INDEX_CAPACITY ||
-        m_VertCount + LINE_VERTEX_COUNT >= IMMED_VERTEX_CAPACITY)
+    if ((int)m_Indices.size() + LINE_INDEX_COUNT >= IMMED_INDEX_CAPACITY ||
+        (int)m_Vertices.size() + LINE_VERTEX_COUNT >= IMMED_VERTEX_CAPACITY)
     {
         Win3DImmedBatchFlushAll();
         Win3DImmedBatchReset();
     }
 
-    // The index count first, then twelve indices on the current vertex count (16-bit adds),
-    // then the vertex count.
-    m_IndexCount += LINE_INDEX_COUNT;
-    static unsigned short const LINE_INDEX_OFFSETS[LINE_INDEX_COUNT] = {
-        0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5};
-    for (int index = 0; index < LINE_INDEX_COUNT; ++index)
-    {
-        *m_IndexCursor = (unsigned short)(
-            (unsigned short)m_VertCount + LINE_INDEX_OFFSETS[index]);
-        ++m_IndexCursor;
-    }
-    m_VertCount += LINE_VERTEX_COUNT;
+    int const base = (int)m_Vertices.size();
+    for (int const point : {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5})
+        m_Indices.push_back((unsigned short)(base + point));
 
     // atan2(dx, dy) -- the arguments in that order -- plus pi/2. x87: the cosine is rounded to
     // float before the multiply; the sine * width stays double.
@@ -284,11 +259,7 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
     vertices[6] = {b->x, b->y, b->z, color};
     vertices[7] = {(float)((double)b->x - sinW),
                    (float)((double)b->y - cosW), b->z, edgeColor};
-    for (int index = 0; index < LINE_VERTEX_COUNT; ++index)
-    {
-        *m_VertCursor = vertices[index];
-        ++m_VertCursor;
-    }
+    m_Vertices.insert(m_Vertices.end(), std::begin(vertices), std::end(vertices));
 }
 
 // Retail: 0x005a2970
