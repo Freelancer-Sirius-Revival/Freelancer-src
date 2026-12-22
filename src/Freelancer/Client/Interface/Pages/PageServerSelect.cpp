@@ -291,36 +291,6 @@ namespace
     ServerCompareFn const DESCENDING_COMPARE[SERVER_COLUMN_COUNT] = {
         CompareNameDesc,    CompareAddressDesc, CompareKnownDesc,  ComparePingDesc,
         ComparePlayersDesc, CompareVersionDesc, CompareLanDesc, CompareLockDesc};
-
-    void AppendStyle(CUIRichTextWin* win, unsigned short style)
-    {
-        CStyleNode const node(style);
-        win->AppendNode(node);
-    }
-
-    void AppendJustify(CUIRichTextWin* win, TextJustify justify)
-    {
-        CJustifyNode const node(justify);
-        win->AppendNode(node);
-    }
-
-    void AppendRef(CUIRichTextWin* win, RenderDisplayList& rdl)
-    {
-        CRDLRefNode const node(rdl);
-        win->AppendNode(node);
-    }
-
-    void AppendImage(CUIRichTextWin* win, CTextRenderContext::CTextImage* image)
-    {
-        CImageNode const node(image);
-        win->AppendNode(node);
-    }
-
-    void AppendParagraph(CUIRichTextWin* win)
-    {
-        CParagraphNode const node;
-        win->AppendNode(node);
-    }
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -577,12 +547,12 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         FillHeaderRow();
 
     m_Title->ClearContent();
-    AppendJustify(m_Title, TEXT_JUSTIFY_CENTER);
-    AppendRef(m_Title, m_TitleText);
+    m_Title->AppendJustify(TEXT_JUSTIFY_CENTER);
+    m_Title->AppendReference(m_TitleText);
     m_SubTitle->ClearContent();
-    AppendJustify(m_SubTitle, TEXT_JUSTIFY_LEFT);
-    AppendRef(m_SubTitle, m_SubTitleText);
-    AppendParagraph(m_SubTitle);
+    m_SubTitle->AppendJustify(TEXT_JUSTIFY_LEFT);
+    m_SubTitle->AppendReference(m_SubTitleText);
+    m_SubTitle->AppendParagraph();
     m_SubTitle->AppendContent(g_InternetServerList ? m_SubTitleInternet : m_SubTitleLan);
     m_Refresh->SetInteractive(true);
 
@@ -593,16 +563,16 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     RefreshListStatus();
 
     m_Legend->ClearContent();
-    AppendStyle(m_Legend, TEXT_STYLE_PAGE_BODY);
-    AppendJustify(m_Legend, TEXT_JUSTIFY_CENTER);
-    AppendImage(m_Legend, m_BlueLock);
-    AppendRef(m_Legend, m_LegendLockText);
+    m_Legend->AppendStyle(TEXT_STYLE_PAGE_BODY);
+    m_Legend->AppendJustify(TEXT_JUSTIFY_CENTER);
+    m_Legend->AppendImage(m_BlueLock);
+    m_Legend->AppendReference(m_LegendLockText);
     {
         CTextNode const space(L" ", -1);
         m_Legend->AppendNode(space);
     }
-    AppendImage(m_Legend, m_BlueSkull);
-    AppendRef(m_Legend, m_LegendSkullText);
+    m_Legend->AppendImage(m_BlueSkull);
+    m_Legend->AppendReference(m_LegendSkullText);
 
     m_SlideT = SLIDE_IN_START;
     m_Leaving = false;
@@ -736,9 +706,9 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList
 void CPageServerSelect::RefreshDetailsText()
 {
     m_ServerDetails->ClearContent();
-    AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
-    AppendRef(m_ServerDetails, m_DetailsHeader);
-    AppendParagraph(m_ServerDetails);
+    m_ServerDetails->AppendStyle(TEXT_STYLE_LIST);
+    m_ServerDetails->AppendReference(m_DetailsHeader);
+    m_ServerDetails->AppendParagraph();
 }
 
 // The connecting message shows even when the connection has failed.
@@ -747,18 +717,18 @@ void CPageServerSelect::RefreshListStatus()
 {
     m_Refresh->SetInteractive(true);
     m_ListServerStatus->ClearContent();
-    AppendJustify(m_ListServerStatus, TEXT_JUSTIFY_RIGHT);
+    m_ListServerStatus->AppendJustify(TEXT_JUSTIFY_RIGHT);
     if (m_ListStatus == IGunConnection::STATUS_CONNECTING || m_ListStatus == IGunConnection::STATUS_FAILED)
     {
-        AppendRef(m_ListServerStatus, m_StatusConnecting);
+        m_ListServerStatus->AppendReference(m_StatusConnecting);
     }
     else if (m_ListStatus == IGunConnection::STATUS_CONNECTED)
     {
-        AppendRef(m_ListServerStatus, m_StatusConnected);
+        m_ListServerStatus->AppendReference(m_StatusConnected);
     }
     else
     {
-        AppendRef(m_ListServerStatus, m_StatusDisconnected);
+        m_ListServerStatus->AppendReference(m_StatusDisconnected);
     }
 }
 
@@ -1102,33 +1072,33 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
         m_ServerDetails->SetScrollOrigin(scrollX, 0);
     }
 
-    AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
-    AppendRef(m_ServerDetails, m_DetailsHeader);
-    AppendParagraph(m_ServerDetails);
-    AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
+    m_ServerDetails->AppendStyle(TEXT_STYLE_LIST);
+    m_ServerDetails->AppendReference(m_DetailsHeader);
+    m_ServerDetails->AppendParagraph();
+    m_ServerDetails->AppendStyle(TEXT_STYLE_PAGE_BODY);
     RenderDisplayList description;
     AppendTextAsRdl(server->Description.c_str(), (unsigned)server->Description.size(),
                     description, false);
     m_ServerDetails->AppendContent(description);
-    AppendParagraph(m_ServerDetails);
+    m_ServerDetails->AppendParagraph();
 
     // The restrictions.
     if (server->AllowNewPlayers && !server->Password)
         return;
-    AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
-    AppendRef(m_ServerDetails, m_DetailsRestricted);
-    AppendParagraph(m_ServerDetails);
-    AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
+    m_ServerDetails->AppendStyle(TEXT_STYLE_LIST);
+    m_ServerDetails->AppendReference(m_DetailsRestricted);
+    m_ServerDetails->AppendParagraph();
+    m_ServerDetails->AppendStyle(TEXT_STYLE_PAGE_BODY);
     if (!server->AllowNewPlayers)
     {
-        AppendRef(m_ServerDetails, m_DetailsNoNewPlayers);
-        AppendParagraph(m_ServerDetails);
+        m_ServerDetails->AppendReference(m_DetailsNoNewPlayers);
+        m_ServerDetails->AppendParagraph();
     }
     if (!server->Password)
         return;
 
-    AppendRef(m_ServerDetails, m_DetailsPassword);
-    AppendParagraph(m_ServerDetails);
+    m_ServerDetails->AppendReference(m_DetailsPassword);
+    m_ServerDetails->AppendParagraph();
 }
 
 // Retail: 0x00571f50

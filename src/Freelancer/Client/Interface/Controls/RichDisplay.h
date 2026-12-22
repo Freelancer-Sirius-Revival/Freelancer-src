@@ -163,6 +163,14 @@ public:
     void AppendContent(RenderDisplayList const& source);
     // Append a clone of node.
     void AppendNode(CRDLNode const& node);
+    // Append one node: the style id of the text that follows, its justification, an image or a
+    // paragraph end.
+    void AppendStyle(unsigned short style);
+    void AppendJustify(TextJustify justify);
+    void AppendImage(CTextRenderContext::CTextImage* image);
+    void AppendParagraph();
+    // Append a node that refers to list; list must live as long as the content.
+    void AppendReference(RenderDisplayList& list);
     // Applies on the next layout without forcing one.
     void SetLayoutFlag(bool wordWrap);
 

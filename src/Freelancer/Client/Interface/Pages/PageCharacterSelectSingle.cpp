@@ -77,18 +77,6 @@ namespace
         return reinterpret_cast<CharacterSet::CharacterInfo*>((intptr_t)data);
     }
 
-    void AppendStyle(CUIRichTextWin* win, unsigned short style)
-    {
-        CStyleNode const node(style);
-        win->AppendNode(node);
-    }
-
-    void AppendRef(CUIRichTextWin* win, RenderDisplayList& rdl)
-    {
-        CRDLRefNode const node(rdl);
-        win->AppendNode(node);
-    }
-
     // The {Text, Capacity} local of ShowDetails: freed on every way out.
     struct ScopedWideText : HUDWideText
     {
@@ -277,20 +265,20 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     LoadIDs(m_TitleText, IDS_LOAD_GAME);
 
     m_MoneyLabel->ClearContent();
-    AppendStyle(m_MoneyLabel, TEXT_STYLE_PAGE_LABEL);
-    AppendRef(m_MoneyLabel, m_MoneyLabelText);
+    m_MoneyLabel->AppendStyle(TEXT_STYLE_PAGE_LABEL);
+    m_MoneyLabel->AppendReference(m_MoneyLabelText);
     m_RankLabel->ClearContent();
-    AppendStyle(m_RankLabel, TEXT_STYLE_PAGE_LABEL);
-    AppendRef(m_RankLabel, m_RankLabelText);
+    m_RankLabel->AppendStyle(TEXT_STYLE_PAGE_LABEL);
+    m_RankLabel->AppendReference(m_RankLabelText);
     m_LocationLabel->ClearContent();
-    AppendStyle(m_LocationLabel, TEXT_STYLE_PAGE_LABEL);
-    AppendRef(m_LocationLabel, m_LocationLabelText);
+    m_LocationLabel->AppendStyle(TEXT_STYLE_PAGE_LABEL);
+    m_LocationLabel->AppendReference(m_LocationLabelText);
     m_ShipLabel->ClearContent();
-    AppendStyle(m_ShipLabel, TEXT_STYLE_PAGE_LABEL);
-    AppendRef(m_ShipLabel, m_ShipLabelText);
+    m_ShipLabel->AppendStyle(TEXT_STYLE_PAGE_LABEL);
+    m_ShipLabel->AppendReference(m_ShipLabelText);
     m_ScreenTitle->ClearContent();
-    AppendStyle(m_ScreenTitle, TEXT_STYLE_SCREEN_TITLE);
-    AppendRef(m_ScreenTitle, m_TitleText);
+    m_ScreenTitle->AppendStyle(TEXT_STYLE_SCREEN_TITLE);
+    m_ScreenTitle->AppendReference(m_TitleText);
 
     m_CharSelDesc->VisibleRows = VISIBLE_SAVE_ROWS;
     m_CharSelTime->VisibleRows = VISIBLE_SAVE_ROWS;
@@ -315,16 +303,16 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
         RenderDisplayList dash;
         AppendTextMaybeXMLRdl(DASH_TEXT, (unsigned)wcslen(DASH_TEXT), dash, false);
         m_CharacterShip->ClearContent();
-        AppendStyle(m_CharacterShip, TEXT_STYLE_PAGE_LABEL);
+        m_CharacterShip->AppendStyle(TEXT_STYLE_PAGE_LABEL);
         m_CharacterShip->AppendContent(dash);
         m_CharacterMoney->ClearContent();
-        AppendStyle(m_CharacterMoney, TEXT_STYLE_PAGE_LABEL);
+        m_CharacterMoney->AppendStyle(TEXT_STYLE_PAGE_LABEL);
         m_CharacterMoney->AppendContent(dash);
         m_CharacterRank->ClearContent();
-        AppendStyle(m_CharacterRank, TEXT_STYLE_PAGE_LABEL);
+        m_CharacterRank->AppendStyle(TEXT_STYLE_PAGE_LABEL);
         m_CharacterRank->AppendContent(dash);
         m_CharacterLocation->ClearContent();
-        AppendStyle(m_CharacterLocation, TEXT_STYLE_PAGE_LABEL);
+        m_CharacterLocation->AppendStyle(TEXT_STYLE_PAGE_LABEL);
         m_CharacterLocation->AppendContent(dash);
         m_LoadCharacter->Flags &= ~WIN3D_ACTIVE;
         m_DeleteCharacter->Flags &= ~WIN3D_ACTIVE;
@@ -336,14 +324,14 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
     wchar_t number[0x80];
     swprintf(number, _countof(number), L"%d", info->Money);
     m_CharacterMoney->ClearContent();
-    AppendStyle(m_CharacterMoney, TEXT_STYLE_PAGE_LABEL);
+    m_CharacterMoney->AppendStyle(TEXT_STYLE_PAGE_LABEL);
     RenderDisplayList moneyText;
     AppendTextAsRdl(number, (unsigned)wcslen(number), moneyText, false);
     m_CharacterMoney->AppendContent(moneyText);
 
     swprintf(number, _countof(number), L"%d", info->Rank);
     m_CharacterRank->ClearContent();
-    AppendStyle(m_CharacterRank, TEXT_STYLE_PAGE_LABEL);
+    m_CharacterRank->AppendStyle(TEXT_STYLE_PAGE_LABEL);
     RenderDisplayList rankText;
     AppendTextAsRdl(number, (unsigned)wcslen(number), rankText, false);
     m_CharacterRank->AppendContent(rankText);
@@ -359,7 +347,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
             if (GetIDsStringWWithRawFallback((unsigned)ship->IDsName, shipName,
                                              _countof(shipName)) == 0)
                 shipName[0] = L'\0';
-            AppendStyle(m_CharacterShip, TEXT_STYLE_PAGE_LABEL);
+            m_CharacterShip->AppendStyle(TEXT_STYLE_PAGE_LABEL);
             RenderDisplayList shipText;
             AppendTextAsRdl(shipName, (unsigned)wcslen(shipName), shipText, false);
             m_CharacterShip->AppendContent(shipText);
@@ -379,7 +367,7 @@ void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* 
             systemName.Assign(L"IDS?", 0xffffffff);
         else
             systemName.Assign(buffer, length);
-        AppendStyle(m_CharacterLocation, TEXT_STYLE_PAGE_LABEL);
+        m_CharacterLocation->AppendStyle(TEXT_STYLE_PAGE_LABEL);
         RenderDisplayList locationText;
         AppendTextAsRdl(systemName.Text, (unsigned)wcslen(systemName.Text),
                         locationText, false);

@@ -84,30 +84,6 @@ namespace
         RdlRemoveLastParagraph(rdl);
     }
 
-    void AppendStyle(CUIRichTextWin* win, unsigned short style)
-    {
-        CStyleNode const node(style);
-        win->AppendNode(node);
-    }
-
-    void AppendJustify(CUIRichTextWin* win, TextJustify mode)
-    {
-        CJustifyNode const node(mode);
-        win->AppendNode(node);
-    }
-
-    void AppendRef(CUIRichTextWin* win, RenderDisplayList& rdl)
-    {
-        CRDLRefNode const node(rdl);
-        win->AppendNode(node);
-    }
-
-    void AppendParagraph(CUIRichTextWin* win)
-    {
-        CParagraphNode const node;
-        win->AppendNode(node);
-    }
-
     void SetButtonOffset(CUITextMsgButton* button, Vector const* offset)
     {
         button->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(offset), 0);
@@ -205,13 +181,13 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     LoadIDsAlwaysCut(m_TitleText, IDS_CREATE_A_NEW_CHARACTER);
 
     // m_NameLabel is not emptied first.
-    AppendJustify(m_NameLabel, TEXT_JUSTIFY_CENTER);
-    AppendStyle(m_NameLabel, TEXT_STYLE_BODY);
-    AppendRef(m_NameLabel, m_NameLabelText);
+    m_NameLabel->AppendJustify(TEXT_JUSTIFY_CENTER);
+    m_NameLabel->AppendStyle(TEXT_STYLE_BODY);
+    m_NameLabel->AppendReference(m_NameLabelText);
 
     m_Title->ClearContent();
-    AppendStyle(m_Title, TEXT_STYLE_SCREEN_TITLE);
-    AppendRef(m_Title, m_TitleText);
+    m_Title->AppendStyle(TEXT_STYLE_SCREEN_TITLE);
+    m_Title->AppendReference(m_TitleText);
 
     m_BaseCostume->PoseZ = -6.0f;
     m_BaseCostume->PoseHeight = -0.9f;
@@ -290,23 +266,23 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
     m_CharacterName->SetText(m_Selection->Name, nullptr);
 
     m_StartingDesc->ClearContent();
-    AppendStyle(m_StartingDesc, TEXT_STYLE_LIST);
-    AppendRef(m_StartingDesc, m_BaseLabelText);
-    AppendParagraph(m_StartingDesc);
-    AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
-    AppendJustify(m_StartingDesc, TEXT_JUSTIFY_CENTER);
-    AppendRef(m_StartingDesc, *ChatGetBaseName(m_Selection->BaseID));
-    AppendParagraph(m_StartingDesc);
-    AppendParagraph(m_StartingDesc);
+    m_StartingDesc->AppendStyle(TEXT_STYLE_LIST);
+    m_StartingDesc->AppendReference(m_BaseLabelText);
+    m_StartingDesc->AppendParagraph();
+    m_StartingDesc->AppendStyle(TEXT_STYLE_BODY);
+    m_StartingDesc->AppendJustify(TEXT_JUSTIFY_CENTER);
+    m_StartingDesc->AppendReference(*ChatGetBaseName(m_Selection->BaseID));
+    m_StartingDesc->AppendParagraph();
+    m_StartingDesc->AppendParagraph();
 
     NewCharPackage const* const package = NewChar::g_TheDB->FindPackage(m_Selection->PackageID);
     if (package != nullptr)
     {
-        AppendStyle(m_StartingDesc, TEXT_STYLE_LIST);
-        AppendRef(m_StartingDesc, m_MoneyLabelText);
-        AppendParagraph(m_StartingDesc);
-        AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
-        AppendJustify(m_StartingDesc, TEXT_JUSTIFY_CENTER);
+        m_StartingDesc->AppendStyle(TEXT_STYLE_LIST);
+        m_StartingDesc->AppendReference(m_MoneyLabelText);
+        m_StartingDesc->AppendParagraph();
+        m_StartingDesc->AppendStyle(TEXT_STYLE_BODY);
+        m_StartingDesc->AppendJustify(TEXT_JUSTIFY_CENTER);
         {
             std::wstringstream money;
             money << package->Money << std::ends;
@@ -315,28 +291,28 @@ void CPageCharacterCreate::ShowSelection(bool withCostume)
                 CTextNode const node(text.c_str(), -1);
                 m_StartingDesc->AppendNode(node);
             }
-            AppendParagraph(m_StartingDesc);
-            AppendParagraph(m_StartingDesc);
+            m_StartingDesc->AppendParagraph();
+            m_StartingDesc->AppendParagraph();
         }
 
-        AppendStyle(m_StartingDesc, TEXT_STYLE_LIST);
-        AppendRef(m_StartingDesc, m_ShipLabelText);
-        AppendParagraph(m_StartingDesc);
-        AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
-        AppendJustify(m_StartingDesc, TEXT_JUSTIFY_CENTER);
+        m_StartingDesc->AppendStyle(TEXT_STYLE_LIST);
+        m_StartingDesc->AppendReference(m_ShipLabelText);
+        m_StartingDesc->AppendParagraph();
+        m_StartingDesc->AppendStyle(TEXT_STYLE_BODY);
+        m_StartingDesc->AppendJustify(TEXT_JUSTIFY_CENTER);
         IDString shipNickname;
         shipNickname.ID = CreateID(package->Ship.c_str());
-        AppendRef(m_StartingDesc, *ChatGetShipArchName(Archetype::GetShipID(shipNickname)));
-        AppendParagraph(m_StartingDesc);
-        AppendParagraph(m_StartingDesc);
+        m_StartingDesc->AppendReference(*ChatGetShipArchName(Archetype::GetShipID(shipNickname)));
+        m_StartingDesc->AppendParagraph();
+        m_StartingDesc->AppendParagraph();
 
         // A failed load ends the text here.
         RdlClear(m_PackageDescText);
         if (LoadIDsIntoRdl((unsigned)package->StridDesc, m_PackageDescText))
         {
-            AppendStyle(m_StartingDesc, TEXT_STYLE_BODY);
-            AppendJustify(m_StartingDesc, TEXT_JUSTIFY_LEFT);
-            AppendRef(m_StartingDesc, m_PackageDescText);
+            m_StartingDesc->AppendStyle(TEXT_STYLE_BODY);
+            m_StartingDesc->AppendJustify(TEXT_JUSTIFY_LEFT);
+            m_StartingDesc->AppendReference(m_PackageDescText);
         }
     }
 

@@ -167,30 +167,6 @@ namespace
                                                      CompareMoneyDown, CompareShipDown,
                                                      CompareSystemDown};
 
-    void AppendStyle(CUIRichTextWin* win, unsigned short style)
-    {
-        CStyleNode const node(style);
-        win->AppendNode(node);
-    }
-
-    void AppendJustify(CUIRichTextWin* win, TextJustify justify)
-    {
-        CJustifyNode const node(justify);
-        win->AppendNode(node);
-    }
-
-    void AppendRef(CUIRichTextWin* win, RenderDisplayList& rdl)
-    {
-        CRDLRefNode const node(rdl);
-        win->AppendNode(node);
-    }
-
-    void AppendParagraph(CUIRichTextWin* win)
-    {
-        CParagraphNode const node;
-        win->AppendNode(node);
-    }
-
     void SetButtonActiveAndInteractive(CUITextMsgButton* button, bool live)
     {
         if (live)
@@ -401,8 +377,8 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     RestoreTableEdges();
 
     m_Title->ClearContent();
-    AppendStyle(m_Title, TEXT_STYLE_SCREEN_TITLE);
-    AppendRef(m_Title, m_TitleText);
+    m_Title->AppendStyle(TEXT_STYLE_SCREEN_TITLE);
+    m_Title->AppendReference(m_TitleText);
 
     m_SelectedCharacter = g_NoCharacterID;
 
@@ -480,47 +456,47 @@ void CPageCharacterSelect::ShowServerDetails()
 {
     ServerInfo const server = g_LoginMgr.GetCurrentServer();
     m_ServerDetails->ClearContent();
-    AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
-    AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
-    AppendRef(m_ServerDetails, m_ServerNameText);
-    AppendParagraph(m_ServerDetails);
-    AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
-    AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
+    m_ServerDetails->AppendJustify(TEXT_JUSTIFY_CENTER);
+    m_ServerDetails->AppendStyle(TEXT_STYLE_LIST);
+    m_ServerDetails->AppendReference(m_ServerNameText);
+    m_ServerDetails->AppendParagraph();
+    m_ServerDetails->AppendJustify(TEXT_JUSTIFY_LEFT);
+    m_ServerDetails->AppendStyle(TEXT_STYLE_PAGE_BODY);
     {
         CTextNode const name(server.Name.c_str(), -1);
         m_ServerDetails->AppendNode(name);
     }
-    AppendParagraph(m_ServerDetails);
-    AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
-    AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
-    AppendRef(m_ServerDetails, m_DetailsHeader);
-    AppendParagraph(m_ServerDetails);
-    AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
-    AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
+    m_ServerDetails->AppendParagraph();
+    m_ServerDetails->AppendJustify(TEXT_JUSTIFY_CENTER);
+    m_ServerDetails->AppendStyle(TEXT_STYLE_LIST);
+    m_ServerDetails->AppendReference(m_DetailsHeader);
+    m_ServerDetails->AppendParagraph();
+    m_ServerDetails->AppendJustify(TEXT_JUSTIFY_LEFT);
+    m_ServerDetails->AppendStyle(TEXT_STYLE_PAGE_BODY);
     RenderDisplayList description;
     AppendTextAsRdl(server.Description.c_str(), (unsigned)server.Description.size(),
                     description, false);
     m_ServerDetails->AppendContent(description);
-    AppendParagraph(m_ServerDetails);
+    m_ServerDetails->AppendParagraph();
 
     // The restrictions. The style comes before the left justification.
     if (!server.AllowNewPlayers || server.Password)
     {
-        AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
-        AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
-        AppendRef(m_ServerDetails, m_DetailsRestricted);
-        AppendParagraph(m_ServerDetails);
-        AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
-        AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
+        m_ServerDetails->AppendJustify(TEXT_JUSTIFY_CENTER);
+        m_ServerDetails->AppendStyle(TEXT_STYLE_LIST);
+        m_ServerDetails->AppendReference(m_DetailsRestricted);
+        m_ServerDetails->AppendParagraph();
+        m_ServerDetails->AppendStyle(TEXT_STYLE_PAGE_BODY);
+        m_ServerDetails->AppendJustify(TEXT_JUSTIFY_LEFT);
         if (!server.AllowNewPlayers)
         {
-            AppendRef(m_ServerDetails, m_DetailsNoNewPlayers);
-            AppendParagraph(m_ServerDetails);
+            m_ServerDetails->AppendReference(m_DetailsNoNewPlayers);
+            m_ServerDetails->AppendParagraph();
         }
         if (server.Password)
         {
-            AppendRef(m_ServerDetails, m_DetailsPassword);
-            AppendParagraph(m_ServerDetails);
+            m_ServerDetails->AppendReference(m_DetailsPassword);
+            m_ServerDetails->AppendParagraph();
         }
     }
 }
@@ -1119,12 +1095,12 @@ void CPageCharacterSelect::RefreshMotd()
         return;
     m_MotdVersion = version;
     m_Motd->ClearContent();
-    AppendJustify(m_Motd, TEXT_JUSTIFY_CENTER);
-    AppendStyle(m_Motd, TEXT_STYLE_LIST);
-    AppendRef(m_Motd, m_MotdHeader);
-    AppendParagraph(m_Motd);
-    AppendJustify(m_Motd, TEXT_JUSTIFY_LEFT);
-    AppendStyle(m_Motd, TEXT_STYLE_PAGE_BODY);
+    m_Motd->AppendJustify(TEXT_JUSTIFY_CENTER);
+    m_Motd->AppendStyle(TEXT_STYLE_LIST);
+    m_Motd->AppendReference(m_MotdHeader);
+    m_Motd->AppendParagraph();
+    m_Motd->AppendJustify(TEXT_JUSTIFY_LEFT);
+    m_Motd->AppendStyle(TEXT_STYLE_PAGE_BODY);
     m_Motd->AppendContent(*ChatGetServerMotdRdl());
 }
 

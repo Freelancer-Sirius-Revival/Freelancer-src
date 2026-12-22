@@ -1100,6 +1100,36 @@ void CRichTextWin::AppendNode(CRDLNode const& node)
     m_SurfaceDirty = true;
 }
 
+void CRichTextWin::AppendStyle(unsigned short style)
+{
+    CStyleNode const node(style);
+    AppendNode(node);
+}
+
+void CRichTextWin::AppendJustify(TextJustify justify)
+{
+    CJustifyNode const node(justify);
+    AppendNode(node);
+}
+
+void CRichTextWin::AppendImage(CTextRenderContext::CTextImage* image)
+{
+    CImageNode const node(image);
+    AppendNode(node);
+}
+
+void CRichTextWin::AppendParagraph()
+{
+    CParagraphNode const node;
+    AppendNode(node);
+}
+
+void CRichTextWin::AppendReference(RenderDisplayList& list)
+{
+    CRDLRefNode const node(list);
+    AppendNode(node);
+}
+
 // Set word wrapping for the next layout without invalidating the current one.
 // Retail: 0x0057b520
 void CRichTextWin::SetLayoutFlag(bool wordWrap)

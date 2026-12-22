@@ -108,10 +108,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         RenderDisplayList text;
         LoadIDsIntoRdl(desc.LabelIDs, text); // result ignored
         Label->ClearContent();
-        {
-            CStyleNode const style(TEXT_STYLE_PAGE_LABEL);
-            Label->AppendNode(style);
-        }
+        Label->AppendStyle(TEXT_STYLE_PAGE_LABEL);
         Label->AppendContent(text);
     }
 
@@ -258,14 +255,8 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
         RenderDisplayList text;
         LoadIDsIntoRdl(IDS_SELECT_FILTER_OPTIONS, text); // result ignored
         m_Title->ClearContent();
-        {
-            CStyleNode const style(TEXT_STYLE_BODY);
-            m_Title->AppendNode(style);
-        }
-        {
-            CStyleNode const style(TEXT_STYLE_SCREEN_TITLE);
-            m_Title->AppendNode(style);
-        }
+        m_Title->AppendStyle(TEXT_STYLE_BODY);
+        m_Title->AppendStyle(TEXT_STYLE_SCREEN_TITLE);
         m_Title->AppendContent(text);
     }
 

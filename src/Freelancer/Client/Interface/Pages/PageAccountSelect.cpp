@@ -125,10 +125,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
 
     // The explanation shows m_ExplainText by reference.
     m_Explain->ClearContent();
-    {
-        CRDLRefNode ref(m_ExplainText);
-        m_Explain->AppendNode(ref);
-    }
+    m_Explain->AppendReference(m_ExplainText);
     m_Explain->SetAutoScrollbar(true);
 
     // A key of ACCOUNT_KEY_LENGTH characters fits with its terminator (the original's buffer
