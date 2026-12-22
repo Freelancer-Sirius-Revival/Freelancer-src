@@ -128,8 +128,9 @@ bool CSrvEqObj::DestroyGroupByName(char const* groupName, DamageEntry::SubObjFat
     return true;
 }
 
-// false when there is no such group. Without canKill, the damage is what would remain of the hit
-// points, as in Freelancer 1.1.
+// false when there is no such group. Without canKill (damage_type = absolute) the group loses all
+// hit points above `damage`, as in Freelancer 1.1. For the hull, InflictHullDamage subtracts
+// `damage` in both cases.
 // Retail: 0x06ce8d40
 bool CSrvEqObj::InflictGroupDamage(char const* groupName, float damage, bool canKill, DamageList& out)
 {
@@ -165,8 +166,8 @@ bool CSrvEqObj::DestroyEquipByHardpoint(char const* hardpoint, DamageEntry::SubO
     return true;
 }
 
-// false when nothing is mounted there. Without canKill, the damage is what would remain of the
-// hit points, as in Freelancer 1.1.
+// false when nothing is mounted there. Without canKill (damage_type = absolute) the equipment loses
+// all hit points above `damage`, as in Freelancer 1.1.
 // Retail: 0x06ce8e90
 bool CSrvEqObj::InflictEquipDamage(char const* hardpoint, float damage, bool canKill, DamageList& out)
 {
