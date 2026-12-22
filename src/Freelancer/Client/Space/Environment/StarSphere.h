@@ -149,6 +149,11 @@ public:
     void UpdateOcclusion(ICamera* cam, CStarSphere* sphere, float dt);
     // The corona / glow in Win3D.
     void DrawCorona(CStarSphere* sphere, float intensityMul);
+
+private:
+    // UpdateOcclusion's phases.
+    void ChooseLOD(float pixelScale);
+    void FillSkippedSamples(int rimStride, int interiorStride);
 };
 
 // SpinesLoadFromINI reads the size, colours and alpha of a "spine" line. The index
@@ -213,6 +218,8 @@ public:
 
     StarSpine* GetSpineBegin() const { return m_SpineBegin; }
     StarSpine* GetSpineEnd() const { return m_SpineEnd; }
+    // The length of the longest spine, 0 without spines.
+    double GetMaxSpineLength() const;
 
     // The lens-flare / spines child. The inline name past its first byte is not written.
     static StarFXChild40* Create(float minRadius, float maxRadius);
@@ -285,6 +292,8 @@ public:
 private:
     // The zone occlusion factor Draw approaches, 0 or 1.
     float ZoneOcclusionFactor(void* cam);
+    // Move m_ZoneOcclusion towards that factor by the frame's step.
+    void UpdateZoneOcclusion(CSpaceCamera* cam);
 };
 
 // SunEffect perf quality. Draw/DrawFlare gate on > 0.

@@ -278,6 +278,100 @@ namespace
         return (unsigned char)(int)value;
     }
 
+    // Load and keep the archetypes, sounds and voice lines the [Archetype] section names.
+    void LoadPreloadSection(INIReader& reader)
+    {
+        while (reader.ReadValue())
+        {
+            char const* const value = reader.GetValueString();
+            if (reader.IsValue("snd"))
+            {
+                IDString snd;
+                snd.ID = CreateID(value);
+                PreloadClientSoundArch(&snd);
+                s_PreloadSounds.push_back(CreateID(value));
+                continue;
+            }
+            if (reader.IsValue("voice"))
+            {
+                unsigned const voiceID = CreateNicknameID(reader.GetValueString(0));
+                PreloadVoiceLine(voiceID, CreateNicknameID(reader.GetValueString(1)));
+                continue;
+            }
+
+            IDString nick;
+            nick.ID = CreateID(value);
+            Archetype::CRootArchetype* arch = nullptr;
+            if (reader.IsValue("ship"))
+                arch = Archetype::GetShipByName(nick);
+            else if (reader.IsValue("equipment"))
+                arch = Archetype::GetEquipmentByName(nick);
+            else if (reader.IsValue("simple"))
+                arch = Archetype::GetSimpleByName(nick);
+            else if (reader.IsValue("solar"))
+                arch = Archetype::GetSolarByName(nick);
+            else if (reader.IsValue("asteroid"))
+                arch = Archetype::GetAsteroidByName(nick);
+            else
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: unknown (or old-style) preload archetype\n"
+                      "  (%s)",
+                      __FILE__, __LINE__, reader.GetLinePtr());
+
+            if (arch != nullptr)
+            {
+                arch->Load();
+                if (arch->Companion != nullptr)
+                    arch->Companion->Load(1);
+                s_PreloadArchetypes.push_back(arch);
+            }
+            else
+            {
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to preload archetype\n  %s",
+                      __FILE__, __LINE__, reader.GetLinePtr());
+            }
+        }
+    }
+
+    // Create and load the nebula of a [Nebula] section. path is the system file, for the log.
+    void LoadNebulaSection(INIReader& reader, char const* path)
+    {
+        char file[0x100];  // TString<256>
+        char zone[0x40];   // TString<64>
+        file[0] = '\0';
+        zone[0] = '\0';
+        CNebulaEffect* nebula = nullptr;
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("file"))
+            {
+                // One nebula per block; the last file= names its file.
+                CopyTruncated(file, sizeof(file), reader.GetValueString());
+                if (nebula == nullptr)
+                    nebula = NebulaCreate();
+            }
+            else if (reader.IsValue("zone"))
+            {
+                CopyTruncated(zone, sizeof(zone), reader.GetValueString());
+            }
+        }
+        if (nebula == nullptr)
+            return;
+        // A nebula lives in its zone; one whose zone the system does not have is left
+        // out.
+        if (Universe::GetZone(StarSysGetActiveSystemID(), zone) == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [Nebula] file %s names zone %s, which the "
+                    "system does not have; the nebula is left out\n",
+                    __FILE__, __LINE__, path, file, zone);
+            NebulaDestroy(nebula);
+            return;
+        }
+        nebula->Load(file, zone);
+        s_Nebulae.push_back(nebula);
+    }
+
     // Load the system INI in one pass, section by section.
     // Retail: 0x00553740
     void StarSysLoadINI(char const* path)
@@ -333,56 +427,7 @@ namespace
             }
             else if (reader.IsHeader("Archetype"))
             {
-                while (reader.ReadValue())
-                {
-                    char const* const value = reader.GetValueString();
-                    if (reader.IsValue("snd"))
-                    {
-                        IDString snd;
-                        snd.ID = CreateID(value);
-                        PreloadClientSoundArch(&snd);
-                        s_PreloadSounds.push_back(CreateID(value));
-                        continue;
-                    }
-                    if (reader.IsValue("voice"))
-                    {
-                        unsigned const voiceID = CreateNicknameID(reader.GetValueString(0));
-                        PreloadVoiceLine(voiceID, CreateNicknameID(reader.GetValueString(1)));
-                        continue;
-                    }
-
-                    IDString nick;
-                    nick.ID = CreateID(value);
-                    Archetype::CRootArchetype* arch = nullptr;
-                    if (reader.IsValue("ship"))
-                        arch = Archetype::GetShipByName(nick);
-                    else if (reader.IsValue("equipment"))
-                        arch = Archetype::GetEquipmentByName(nick);
-                    else if (reader.IsValue("simple"))
-                        arch = Archetype::GetSimpleByName(nick);
-                    else if (reader.IsValue("solar"))
-                        arch = Archetype::GetSolarByName(nick);
-                    else if (reader.IsValue("asteroid"))
-                        arch = Archetype::GetAsteroidByName(nick);
-                    else
-                        g_Fdump(FDUMP_WARNING,
-                              "%s(%d) : *** WARNING: unknown (or old-style) preload archetype\n"
-                              "  (%s)",
-                              __FILE__, __LINE__, reader.GetLinePtr());
-
-                    if (arch != nullptr)
-                    {
-                        arch->Load();
-                        if (arch->Companion != nullptr)
-                            arch->Companion->Load(1);
-                        s_PreloadArchetypes.push_back(arch);
-                    }
-                    else
-                    {
-                        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to preload archetype\n  %s",
-                              __FILE__, __LINE__, reader.GetLinePtr());
-                    }
-                }
+                LoadPreloadSection(reader);
             }
             else if (reader.IsHeader("Ambient"))
             {
@@ -473,40 +518,7 @@ namespace
             }
             else if (reader.IsHeader("Nebula"))
             {
-                char file[0x100];  // TString<256>
-                char zone[0x40];   // TString<64>
-                file[0] = '\0';
-                zone[0] = '\0';
-                CNebulaEffect* nebula = nullptr;
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("file"))
-                    {
-                        // One nebula per block; the last file= names its file.
-                        CopyTruncated(file, sizeof(file), reader.GetValueString());
-                        if (nebula == nullptr)
-                            nebula = NebulaCreate();
-                    }
-                    else if (reader.IsValue("zone"))
-                    {
-                        CopyTruncated(zone, sizeof(zone), reader.GetValueString());
-                    }
-                }
-                if (nebula == nullptr)
-                    continue;
-                // A nebula lives in its zone; one whose zone the system does not have is left
-                // out.
-                if (Universe::GetZone(StarSysGetActiveSystemID(), zone) == nullptr)
-                {
-                    g_Fdump(FDUMP_ERROR,
-                            "%s(%d) : *** ERROR: %s: [Nebula] file %s names zone %s, which the "
-                            "system does not have; the nebula is left out\n",
-                            __FILE__, __LINE__, path, file, zone);
-                    NebulaDestroy(nebula);
-                    continue;
-                }
-                nebula->Load(file, zone);
-                s_Nebulae.push_back(nebula);
+                LoadNebulaSection(reader, path);
             }
         }
         reader.Close();
@@ -988,6 +1000,147 @@ void StarSysLeaveWithoutPlayer()
     StarSysLeave(nullptr);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The space track: the scripted override, else the music of the smallest music zone the player is
+    // in, else the system's track.
+    unsigned SpaceMusicTrack()
+    {
+        if (s_MusicOverrideSpace != 0)
+            return s_MusicOverrideSpace;
+
+        IObjRW* const player = PlayerObjRW();
+        if (s_System != nullptr && player != nullptr)
+        {
+            Universe::IZone const* const zone =
+                s_System->GetSmallestZoneWithPropertiesAt(&player->GetPosition(), Universe::ZONE_PROP_MUSIC);
+            if (zone != nullptr)
+            {
+                IDString const zoneMusic = zone->GetMusic();
+                if (!zoneMusic.IsEmpty())
+                    return zoneMusic.ID;
+            }
+        }
+        return s_MusicSystemSpace;
+    }
+
+    // Choose the track from the battle, danger, jump and override state and cross-fade to it.
+    void UpdateMusic(float dt)
+    {
+        ISoundSource* source = nullptr;
+        if (BindClientBackgroundMusic(&source)) // AddRef'd
+        {
+            if (source->IsFinished())
+                StarSysClearMusicOverride();
+            source->Release();
+        }
+
+        unsigned const spaceTrack = SpaceMusicTrack();
+        unsigned const dangerTrack =
+            s_MusicOverrideDanger != 0 ? s_MusicOverrideDanger : s_MusicSystemDanger;
+        unsigned const battleTrack =
+            s_MusicOverrideBattle != 0 ? s_MusicOverrideBattle : s_MusicSystemBattle;
+        unsigned const overrideTrack = s_MusicOverrideTrack;
+
+        bool const wasBattle = s_MusicState == MUSIC_STATE_BATTLE;
+        bool const battleHit = s_MusicBattleHit;
+        s_MusicBattleHit = false;
+
+        bool playerJumping = false;
+        {
+            IObjRW* const player = GetPlayerObjRW();
+            // The player ship Gameobj's jump state, read with no class test.
+            if (player != nullptr)
+                playerJumping = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != JUMP_STATE_NONE;
+        }
+
+        // x87: the sum is stored as a float but the unrounded value is compared with
+        // g_MusicCrossFadeDelay; below, or unordered, keeps fading.
+        bool timeCrossFade = false;
+        double crossFade = 0.0;
+        if (wasBattle && battleHit)
+        {
+            s_MusicCrossFading = true;
+            crossFade = (double)dt;
+            timeCrossFade = true;
+        }
+        else if (s_MusicCrossFading)
+        {
+            crossFade = (double)s_MusicCrossFadeTime + (double)dt;
+            timeCrossFade = true;
+        }
+        if (timeCrossFade)
+        {
+            s_MusicCrossFadeTime = (float)crossFade;
+            if (crossFade >= (double)g_MusicCrossFadeDelay)
+            {
+                s_MusicCrossFading = false;
+                s_MusicCrossFadeTime = 0.0f;
+                s_MusicDangerScanTime = MUSIC_DANGER_SCAN_NOW;
+            }
+        }
+
+        if (overrideTrack != 0)
+            s_MusicCrossFading = false;
+        else if (s_MusicCrossFading)
+            return;
+
+        // The unrounded sum is compared.
+        double const scanTime = (double)s_MusicDangerScanTime + (double)dt;
+        s_MusicDangerScanTime = (float)scanTime;
+        if (scanTime >= MUSIC_DANGER_SCAN_SECONDS)
+        {
+            s_MusicDanger = ScannerSeesHostile();
+            s_MusicDangerScanTime = 0.0f;
+        }
+
+        MusicState state = MUSIC_STATE_SPACE;
+        if (battleHit)
+            state = MUSIC_STATE_BATTLE;
+        else if (s_MusicDanger)
+            state = MUSIC_STATE_DANGER;
+        else
+            state = playerJumping ? MUSIC_STATE_SILENT : MUSIC_STATE_SPACE;
+        if (overrideTrack != 0)
+            state = MUSIC_STATE_OVERRIDE;
+
+        if (state != s_MusicState)
+        {
+            s_MusicState = state;
+            s_MusicCrossFading = true;
+            s_MusicCrossFadeTime = 0.0f;
+        }
+
+        unsigned track = 0;
+        switch (s_MusicState)
+        {
+        case MUSIC_STATE_SPACE:
+            track = spaceTrack;
+            break;
+        case MUSIC_STATE_DANGER:
+            track = dangerTrack;
+            break;
+        case MUSIC_STATE_BATTLE:
+            track = battleTrack;
+            break;
+        case MUSIC_STATE_OVERRIDE:
+            track = overrideTrack;
+            break;
+        default:
+            track = 0; // MUSIC_STATE_SILENT and anything else
+            break;
+        }
+
+        if (s_MusicTrack != track)
+        {
+            SetClientBackgroundMusic(track, s_MusicOverrideNoFade ? SOUND_KEY_LOOP : 0u,
+                                     s_MusicOverrideFade);
+            s_MusicTrack = track;
+        }
+    }
+} // namespace
+
 // Update the environment from the listener camera before choosing music from the player state.
 // Retail: 0x00554eb0
 void StarSysUpdate(float dt)
@@ -1022,135 +1175,7 @@ void StarSysUpdate(float dt)
         CliAsteroidUpdateFields(camera, dt);
     }
 
-    // ---- music ----
-    ISoundSource* source = nullptr;
-    if (BindClientBackgroundMusic(&source)) // AddRef'd
-    {
-        if (source->IsFinished())
-            StarSysClearMusicOverride();
-        source->Release();
-    }
-
-    unsigned spaceTrack = s_MusicOverrideSpace != 0 ? s_MusicOverrideSpace : s_MusicSystemSpace;
-    unsigned const dangerTrack =
-        s_MusicOverrideDanger != 0 ? s_MusicOverrideDanger : s_MusicSystemDanger;
-    unsigned const battleTrack =
-        s_MusicOverrideBattle != 0 ? s_MusicOverrideBattle : s_MusicSystemBattle;
-    unsigned const overrideTrack = s_MusicOverrideTrack;
-
-    if (s_MusicOverrideSpace == 0)
-    {
-        IObjRW* const player = PlayerObjRW();
-        if (s_System != nullptr && player != nullptr)
-        {
-            // The smallest music zone at the player's position; its music replaces the
-            // system's space track.
-            Universe::IZone const* const zone =
-                s_System->GetSmallestZoneWithPropertiesAt(&player->GetPosition(), Universe::ZONE_PROP_MUSIC);
-            if (zone != nullptr)
-            {
-                IDString const zoneMusic = zone->GetMusic();
-                if (!zoneMusic.IsEmpty())
-                    spaceTrack = zoneMusic.ID;
-            }
-        }
-    }
-
-    bool const wasBattle = s_MusicState == MUSIC_STATE_BATTLE;
-    bool const battleHit = s_MusicBattleHit;
-    s_MusicBattleHit = false;
-
-    bool playerJumping = false;
-    {
-        IObjRW* const player = GetPlayerObjRW();
-        // The player ship Gameobj's jump state, read with no class test.
-        if (player != nullptr)
-            playerJumping = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != JUMP_STATE_NONE;
-    }
-
-    // x87: the sum is stored as a float but the unrounded value is compared with
-    // g_MusicCrossFadeDelay; below, or unordered, keeps fading.
-    bool timeCrossFade = false;
-    double crossFade = 0.0;
-    if (wasBattle && battleHit)
-    {
-        s_MusicCrossFading = true;
-        crossFade = (double)dt;
-        timeCrossFade = true;
-    }
-    else if (s_MusicCrossFading)
-    {
-        crossFade = (double)s_MusicCrossFadeTime + (double)dt;
-        timeCrossFade = true;
-    }
-    if (timeCrossFade)
-    {
-        s_MusicCrossFadeTime = (float)crossFade;
-        if (crossFade >= (double)g_MusicCrossFadeDelay)
-        {
-            s_MusicCrossFading = false;
-            s_MusicCrossFadeTime = 0.0f;
-            s_MusicDangerScanTime = MUSIC_DANGER_SCAN_NOW;
-        }
-    }
-
-    if (overrideTrack != 0)
-        s_MusicCrossFading = false;
-    else if (s_MusicCrossFading)
-        return;
-
-    // The unrounded sum is compared.
-    double const scanTime = (double)s_MusicDangerScanTime + (double)dt;
-    s_MusicDangerScanTime = (float)scanTime;
-    if (scanTime >= MUSIC_DANGER_SCAN_SECONDS)
-    {
-        s_MusicDanger = ScannerSeesHostile();
-        s_MusicDangerScanTime = 0.0f;
-    }
-
-    MusicState state = MUSIC_STATE_SPACE;
-    if (battleHit)
-        state = MUSIC_STATE_BATTLE;
-    else if (s_MusicDanger)
-        state = MUSIC_STATE_DANGER;
-    else
-        state = playerJumping ? MUSIC_STATE_SILENT : MUSIC_STATE_SPACE;
-    if (overrideTrack != 0)
-        state = MUSIC_STATE_OVERRIDE;
-
-    if (state != s_MusicState)
-    {
-        s_MusicState = state;
-        s_MusicCrossFading = true;
-        s_MusicCrossFadeTime = 0.0f;
-    }
-
-    unsigned track = 0;
-    switch (s_MusicState)
-    {
-    case MUSIC_STATE_SPACE:
-        track = spaceTrack;
-        break;
-    case MUSIC_STATE_DANGER:
-        track = dangerTrack;
-        break;
-    case MUSIC_STATE_BATTLE:
-        track = battleTrack;
-        break;
-    case MUSIC_STATE_OVERRIDE:
-        track = overrideTrack;
-        break;
-    default:
-        track = 0; // MUSIC_STATE_SILENT and anything else
-        break;
-    }
-
-    if (s_MusicTrack != track)
-    {
-        SetClientBackgroundMusic(track, s_MusicOverrideNoFade ? SOUND_KEY_LOOP : 0u,
-                                 s_MusicOverrideFade);
-        s_MusicTrack = track;
-    }
+    UpdateMusic(dt);
 }
 
 // Retail: 0x00553660

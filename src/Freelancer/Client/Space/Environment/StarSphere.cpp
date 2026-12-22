@@ -161,6 +161,58 @@ namespace
         }
         return false;
     }
+
+    // Move the reader to the first section with the header whose nickname key matches (without case);
+    // the next ReadValue reads the line after the nickname. False when there is none.
+    bool FindStarSection(INIReader& reader, char const* header, char const* nickname)
+    {
+        while (reader.ReadHeader())
+        {
+            if (!reader.IsHeader(header))
+                continue;
+            while (reader.ReadValue())
+            {
+                if (!reader.IsValue("nickname"))
+                    continue;
+                char const* nick = reader.GetValueString();
+                if (nick != nullptr && _stricmp(nick, nickname) == 0)
+                    return true;
+                break;
+            }
+        }
+        return false;
+    }
+
+    // How many slots apart the corona samples of the rim and of the interior ring are at a LOD; 14
+    // samples only the first slot.
+    void GetCoronaStrides(int lod, int& outRimStride, int& outInteriorStride)
+    {
+        outRimStride = 14;
+        outInteriorStride = 14;
+        switch (lod)
+        {
+        case 1:
+            outRimStride = 4;
+            break;
+        case 2:
+            outRimStride = 2;
+            break;
+        case 3:
+            outRimStride = 2;
+            outInteriorStride = 2;
+            break;
+        case 4:
+            outRimStride = 1;
+            outInteriorStride = 2;
+            break;
+        case 5:
+            outRimStride = 1;
+            outInteriorStride = 1;
+            break;
+        default:
+            break;
+        }
+    }
 } // namespace
 
 // The star_glow / star_center record's inline constructor, as the StarSphere ctor and Load's
@@ -557,6 +609,103 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         return (float)(neighbour * 0.7 + own * 0.3);
     }
 
+    // The corona LOD from the sun's size on screen.
+    void SunEffectBody::ChooseLOD(float pixelScale)
+    {
+        // LOD = the first k whose int threshold m_LODPixelThresholds[k] is an ordered "greater"
+        // than the pixel scale, else CORONA_MAX_LOD.
+        int const* const thresholds = m_LODPixelThresholds;
+        int lod = CORONA_MAX_LOD;
+        if ((double)thresholds[0] > pixelScale)
+            lod = 0;
+        else if ((double)thresholds[1] > pixelScale)
+            lod = 1;
+        else if ((double)thresholds[2] > pixelScale)
+            lod = 2;
+        else if ((double)thresholds[3] > pixelScale)
+            lod = 3;
+        else if ((double)thresholds[4] > pixelScale)
+            lod = 4;
+        // Minus m_LODReduction (0 when below it, signed), capped at m_MaxLOD.
+        int const lodMin = m_LODReduction;
+        m_LOD = (lod >= lodMin) ? lod - lodMin : 0;
+        int const lodCap = m_MaxLOD;
+        if (m_LOD > lodCap)
+            m_LOD = lodCap;
+    }
+
+    // Give the slots that were not sampled this frame values from their sampled neighbours.
+    void SunEffectBody::FillSkippedSamples(int rimStride, int interiorStride)
+    {
+        // LOD 0 copies the main alpha into all 12 rim slots; a LOD outside 1..4 leaves the slots.
+        int const lodPost = m_LOD;
+        if (lodPost == 0)
+        {
+            float const mainValue = m_Slots[0].Alpha;
+            for (int i = 1; i < CORONA_SLOT_COUNT; ++i)
+                m_Slots[i].Alpha = mainValue;
+            return;
+        }
+        if (lodPost < 0 || lodPost > 4)
+            return;
+
+        // While the rim stride > 1, the skipped rim samples are filled halfway: dst slot i + half
+        // (half = int(stride * 0.5)), src slot i, the neighbour slot i + stride wrapped past 12;
+        // the stride then halves.
+        if (rimStride > 1)
+        {
+            int stride = rimStride;
+            do
+            {
+                int const half = (int)((double)stride * 0.5);
+                for (int i = 1; i < CORONA_SLOT_COUNT;)
+                {
+                    int const next = i + stride;
+                    int const neighbourSlot =
+                        next > CORONA_SAMPLES_PER_RING ? next - CORONA_SAMPLES_PER_RING : next;
+                    float const neighbour = m_Slots[neighbourSlot].Alpha;
+                    m_Slots[i + half].Alpha = CoronaBlendPair(m_Slots[i].Alpha, neighbour);
+                    i = next;
+                }
+                stride = half;
+            } while (stride > 1);
+        }
+
+        // LOD 2 -- interior[2j] = float((rim[2j+1] + main) * 0.5) for j = 0..5.
+        if (m_LOD == 2)
+        {
+            for (int j = 0; j < CORONA_SAMPLES_PER_RING; j += 2)
+            {
+                float const rim = m_Slots[j + 1].Alpha;
+                m_InteriorSlots[j].Alpha =
+                    (float)(((double)rim + m_Slots[0].Alpha) * 0.5);
+            }
+        }
+
+        // Only LOD 3/4 with an interior stride > 1 go on; the interior ring's skipped samples are
+        // filled like the rim ones, from slot 0, wrap past 11.
+        if (m_LOD <= CORONA_RIM_ONLY_MAX_LOD)
+            return;
+        if (interiorStride <= 1)
+            return;
+        int stride = interiorStride;
+        do
+        {
+            int const half = (int)((double)stride * 0.5);
+            for (int i = 0; i < CORONA_SAMPLES_PER_RING;)
+            {
+                int const next = i + stride;
+                int const neighbourSlot =
+                    next > CORONA_LAST_INTERIOR_SLOT ? next - CORONA_SAMPLES_PER_RING : next;
+                float const neighbour = m_InteriorSlots[neighbourSlot].Alpha;
+                m_InteriorSlots[i + half].Alpha =
+                    CoronaBlendPair(m_InteriorSlots[i].Alpha, neighbour);
+                i = next;
+            }
+            stride = half;
+        } while (stride > 1);
+    }
+
     // Per-frame occlusion of the corona samples. The centre slot 0 and the rim ring 1..12 are
     // m_Slots, the interior ring 0..11 m_InteriorSlots.
     // Retail: 0x0050da20
@@ -584,27 +733,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
         m_Slots[CORONA_SAMPLES_PER_RING].Touched = false;
 
-        // LOD = the first k whose int threshold m_LODPixelThresholds[k] is an ordered "greater"
-        // than the pixel scale, else CORONA_MAX_LOD.
-        int const* const thresholds = m_LODPixelThresholds;
-        int lod = CORONA_MAX_LOD;
-        if ((double)thresholds[0] > pixelScale)
-            lod = 0;
-        else if ((double)thresholds[1] > pixelScale)
-            lod = 1;
-        else if ((double)thresholds[2] > pixelScale)
-            lod = 2;
-        else if ((double)thresholds[3] > pixelScale)
-            lod = 3;
-        else if ((double)thresholds[4] > pixelScale)
-            lod = 4;
-        // Minus m_LODReduction (0 when below it, signed), capped at m_MaxLOD.
-        int* const lodSlot = &m_LOD;
-        int const lodMin = m_LODReduction;
-        *lodSlot = (lod >= lodMin) ? lod - lodMin : 0;
-        int const lodCap = m_MaxLOD;
-        if (*lodSlot > lodCap)
-            *lodSlot = lodCap;
+        ChooseLOD(pixelScale);
 
         // Margin R stored as float; the unrounded value against the minimum, only an ordered
         // R < CORONA_MIN_SCREEN_MARGIN is raised to it.
@@ -648,33 +777,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             }
         }
 
-        // Sample strides by LOD; both default to 14.
-        int const lodNow = *lodSlot;
-        int rimStride = 14;
-        int interiorStride = 14;
-        switch (lodNow)
-        {
-        case 1:
-            rimStride = 4;
-            break;
-        case 2:
-            rimStride = 2;
-            break;
-        case 3:
-            rimStride = 2;
-            interiorStride = 2;
-            break;
-        case 4:
-            rimStride = 1;
-            interiorStride = 2;
-            break;
-        case 5:
-            rimStride = 1;
-            interiorStride = 1;
-            break;
-        default:
-            break;
-        }
+        int const lodNow = m_LOD;
+        int rimStride = 0;
+        int interiorStride = 0;
+        GetCoronaStrides(lodNow, rimStride, interiorStride);
 
         // From CORONA_INTERIOR_LOD the interior ring is sampled from slot 0 in steps of
         // interiorStride, at
@@ -712,7 +818,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // (pixelScale * slot x + screenX, ...). The factor starts as float((main + 1) * 0.5); at
         // LOD > 2 each sample replaces it with float((interior[i-1] alpha + 1) * 0.5), and the
         // replacement persists.
-        if (*lodSlot > 0)
+        if (m_LOD > 0)
         {
             float mul = (float)(((double)(*mainAlpha) + 1.0) * 0.5);
             for (int i = 1; i < CORONA_SLOT_COUNT; i += rimStride)
@@ -720,7 +826,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 SunCoronaSlot* const slot = &m_Slots[i];
                 float const sx =
                     (float)((double)pixelScale * slot->x + screenX);
-                if (*lodSlot > CORONA_RIM_ONLY_MAX_LOD)
+                if (m_LOD > CORONA_RIM_ONLY_MAX_LOD)
                     mul = (float)(
                         ((double)m_InteriorSlots[i - 1].Alpha + 1.0) * 0.5);
                 float const sy =
@@ -740,75 +846,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             }
         }
 
-        // LOD 0 copies the main alpha into all 12 rim
-        // slots and returns; a LOD outside 1..4 returns.
-        int const lodPost = *lodSlot;
-        if (lodPost == 0)
-        {
-            float const mainValue = *mainAlpha;
-            for (int i = 1; i < CORONA_SLOT_COUNT; ++i)
-                m_Slots[i].Alpha = mainValue;
-            return;
-        }
-        if (lodPost < 0 || lodPost > 4)
-            return;
-
-        // While the rim stride > 1, the skipped rim samples are
-        // filled halfway: dst slot i + half (half = int(stride * 0.5)), src slot i, the
-        // neighbour slot i + stride wrapped past 12; the stride then halves.
-        if (rimStride > 1)
-        {
-            int stride = rimStride;
-            do
-            {
-                int const half = (int)((double)stride * 0.5);
-                for (int i = 1; i < CORONA_SLOT_COUNT;)
-                {
-                    int const next = i + stride;
-                    int const neighbourSlot =
-                        next > CORONA_SAMPLES_PER_RING ? next - CORONA_SAMPLES_PER_RING : next;
-                    float const neighbour = m_Slots[neighbourSlot].Alpha;
-                    m_Slots[i + half].Alpha = CoronaBlendPair(m_Slots[i].Alpha, neighbour);
-                    i = next;
-                }
-                stride = half;
-            } while (stride > 1);
-        }
-
-        // LOD 2 -- interior[2j] = float((rim[2j+1] + main) * 0.5) for
-        // j = 0..5.
-        if (*lodSlot == 2)
-        {
-            for (int j = 0; j < CORONA_SAMPLES_PER_RING; j += 2)
-            {
-                float const rim = m_Slots[j + 1].Alpha;
-                m_InteriorSlots[j].Alpha =
-                    (float)(((double)rim + *mainAlpha) * 0.5);
-            }
-        }
-
-        // Only LOD 3/4 with an interior stride > 1 go on; the interior ring's
-        // skipped samples are filled like the rim ones, from slot 0, wrap past 11.
-        if (*lodSlot <= CORONA_RIM_ONLY_MAX_LOD)
-            return;
-        if (interiorStride <= 1)
-            return;
-        int stride = interiorStride;
-        do
-        {
-            int const half = (int)((double)stride * 0.5);
-            for (int i = 0; i < CORONA_SAMPLES_PER_RING;)
-            {
-                int const next = i + stride;
-                int const neighbourSlot =
-                    next > CORONA_LAST_INTERIOR_SLOT ? next - CORONA_SAMPLES_PER_RING : next;
-                float const neighbour = m_InteriorSlots[neighbourSlot].Alpha;
-                m_InteriorSlots[i + half].Alpha =
-                    CoronaBlendPair(m_InteriorSlots[i].Alpha, neighbour);
-                i = next;
-            }
-            stride = half;
-        } while (stride > 1);
+        FillSkippedSamples(rimStride, interiorStride);
     }
 
     // The range a corona sample's alpha is in.
@@ -1490,24 +1528,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
         else
         {
-            // Headers until a "star" whose values hold a
-            // "nickname" equal (DACOM stricmp) to ours; a different nickname goes back to the
-            // headers, and so does running out of values.
-            bool found = false;
-            while (!found && reader.ReadHeader())
-            {
-                if (!reader.IsHeader("star"))
-                    continue;
-                while (reader.ReadValue())
-                {
-                    if (!reader.IsValue("nickname"))
-                        continue;
-                    found = (_stricmp(nickname, reader.GetValueString()) == 0);
-                    break;
-                }
-            }
-
-            if (found)
+            if (FindStarSection(reader, "star", nickname))
             {
                 // STAR_LOADED, then every value of that section.
                 result = STAR_LOADED;
@@ -1702,23 +1723,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         DrawBillboard(cam, 1.0f, 1.0f);
     }
 
-    // The step it uses is the m_Dt UpdateIntensity stores; its own dt argument is never read.
-    // Retail: 0x00511ca0
-    void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/)
+    void CStarSphere::UpdateZoneOcclusion(CSpaceCamera* cam)
     {
-        ICamera* const camera = cam;
-
-        // [EFFECTS], SUN and SUN_EFFECTS, in that order; any zero returns.
-        if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
-            return;
-        if (GetGameOption(GAME_OPT_SUN) == 0)
-            return;
-        if (GetGameOption(GAME_OPT_SUN_EFFECTS) == 0)
-            return;
-        // g_SunEffectQuality less than or equal to 0 returns; greater or unordered go on.
-        if (g_SunEffectQuality <= 0.0f)
-            return;
-
         // m_ZoneOcclusion approaches ZoneOcclusionFactor's result. Up (target > current) steps
         // m_Dt / m_ZoneOcclusionFadeOut and clamps when the sum > target; down (only an ordered
         // target < current) steps m_Dt / m_ZoneOcclusionFadeIn and clamps when the difference
@@ -1740,6 +1746,47 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             if (next < zoneTarget)
                 m_ZoneOcclusion = (float)zoneTarget;
         }
+    }
+
+    double StarFXChild40::GetMaxSpineLength() const
+    {
+        // A new value replaces the running maximum unless the maximum is strictly greater, so NaN
+        // replaces it.
+        double spinesMax = 0.0;
+        for (unsigned index = 0;; ++index)
+        {
+            StarSpine* const begin = GetSpineBegin();
+            if (begin == nullptr)
+                break;
+            StarSpine* const end = GetSpineEnd();
+            int const count = (int)(end - begin);
+            if (index >= (unsigned)count)
+                break;
+            double const value = begin[index].Length;
+            if (!(spinesMax > value))
+                spinesMax = value;
+        }
+        return spinesMax;
+    }
+
+    // The step it uses is the m_Dt UpdateIntensity stores; its own dt argument is never read.
+    // Retail: 0x00511ca0
+    void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/)
+    {
+        ICamera* const camera = cam;
+
+        // [EFFECTS], SUN and SUN_EFFECTS, in that order; any zero returns.
+        if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
+            return;
+        if (GetGameOption(GAME_OPT_SUN) == 0)
+            return;
+        if (GetGameOption(GAME_OPT_SUN_EFFECTS) == 0)
+            return;
+        // g_SunEffectQuality less than or equal to 0 returns; greater or unordered go on.
+        if (g_SunEffectQuality <= 0.0f)
+            return;
+
+        UpdateZoneOcclusion(cam);
         // Only an ordered m_ZoneOcclusion < 1 goes on.
         if (!(m_ZoneOcclusion < 1.0f))
             return;
@@ -1815,25 +1862,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                                    screenY > bodyNegR &&
                                    (double)height + bodyR > screenY;
 
-        // The largest Length over the m_Spines element array
-        // (begin to end), walked while begin is non-null and the index
-        // is below the element count. A new value replaces the running maximum unless the
-        // maximum is strictly greater, so NaN replaces it.
-        double spinesMax
- = 0.0;
-        for (unsigned index = 0;; ++index)
-        {
-            StarSpine* const begin = m_Spines->GetSpineBegin();
-            if (begin == nullptr)
-                break;
-            StarSpine* const end = m_Spines->GetSpineEnd();
-            int const count = (int)(end - begin);
-            if (index >= (unsigned)count)
-                break;
-            double const value = begin[index].Length;
-            if (!(spinesMax > value))
-                spinesMax = value;
-        }
+        double const spinesMax = m_Spines->GetMaxSpineLength();
 
         // The same four tests with R2 = float(max * m_PixelScale).
         float const spinesR = (float)(spinesMax * m_PixelScale);
@@ -1996,24 +2025,9 @@ StarSectionLoadResult StarGlowDesc::LoadFromINI(char const* iniPath, char const*
     if (!reader.Open(iniPath, false))
         return STAR_SECTION_NOT_LOADED;
 
-    bool found = false;
-    while (reader.ReadHeader())
+    bool const found = FindStarSection(reader, "star_glow", nickname);
+    if (found)
     {
-        if (!reader.IsHeader("star_glow"))
-            continue;
-        bool nickFlag = false;
-        while (reader.ReadValue())
-        {
-            if (!reader.IsValue("nickname"))
-                continue;
-            char const* nick = reader.GetValueString();
-            if (nick != nullptr && _stricmp(nick, nickname) == 0)
-                nickFlag = true;
-            break;
-        }
-        if (!nickFlag)
-            continue;
-        found = true;
         while (reader.ReadValue())
         {
             if (reader.IsValue("shape"))
@@ -2056,7 +2070,6 @@ StarSectionLoadResult StarGlowDesc::LoadFromINI(char const* iniPath, char const*
                 Alpha = reader.GetValueFloat(0);
             }
         }
-        break;
     }
     reader.Close();
     return found ? STAR_SECTION_LOADED : STAR_SECTION_NOT_LOADED;
@@ -2074,24 +2087,9 @@ StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, ch
     if (!reader.Open(iniPath, false))
         return STAR_SECTION_NOT_LOADED;
 
-    bool found = false;
-    while (reader.ReadHeader())
+    bool const found = FindStarSection(reader, "lens_glow", nickname);
+    if (found)
     {
-        if (!reader.IsHeader("lens_glow"))
-            continue;
-        bool nickFlag = false;
-        while (reader.ReadValue())
-        {
-            if (!reader.IsValue("nickname"))
-                continue;
-            char const* nick = reader.GetValueString();
-            if (nick != nullptr && _stricmp(nick, nickname) == 0)
-                nickFlag = true;
-            break;
-        }
-        if (!nickFlag)
-            continue;
-        found = true;
         while (reader.ReadValue())
         {
             if (reader.IsValue("shape"))
@@ -2153,7 +2151,6 @@ StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, ch
                     (unsigned)reader.GetValueFloat(0);
             }
         }
-        break;
     }
     reader.Close();
 
@@ -2287,24 +2284,9 @@ StarSectionLoadResult StarFXChild40::LensFlareLoadFromINI(char const* iniPath, c
     if (!reader.Open(iniPath, false))
         return STAR_SECTION_NOT_LOADED;
 
-    bool found = false;
-    while (reader.ReadHeader())
+    bool const found = FindStarSection(reader, "lens_flare", nickname);
+    if (found)
     {
-        if (!reader.IsHeader("lens_flare"))
-            continue;
-        bool nickFlag = false;
-        while (reader.ReadValue())
-        {
-            if (!reader.IsValue("nickname"))
-                continue;
-            char const* nick = reader.GetValueString();
-            if (nick != nullptr && _stricmp(nick, nickname) == 0)
-                nickFlag = true;
-            break;
-        }
-        if (!nickFlag)
-            continue;
-        found = true;
         while (reader.ReadValue())
         {
             if (reader.IsValue("bead"))
@@ -2338,7 +2320,6 @@ StarSectionLoadResult StarFXChild40::LensFlareLoadFromINI(char const* iniPath, c
                 }
             }
         }
-        break;
     }
     reader.Close();
     // Sort the bead pointer vector by pointer address.
@@ -2374,24 +2355,9 @@ StarSectionLoadResult StarFXChild40::SpinesLoadFromINI(char const* iniPath, char
     if (!reader.Open(iniPath, false))
         return STAR_SECTION_NOT_LOADED;
 
-    bool found = false;
-    while (reader.ReadHeader())
+    bool const found = FindStarSection(reader, "spines", nickname);
+    if (found)
     {
-        if (!reader.IsHeader("spines"))
-            continue;
-        bool nickFlag = false;
-        while (reader.ReadValue())
-        {
-            if (!reader.IsValue("nickname"))
-                continue;
-            char const* nick = reader.GetValueString();
-            if (nick != nullptr && _stricmp(nick, nickname) == 0)
-                nickFlag = true;
-            break;
-        }
-        if (!nickFlag)
-            continue;
-        found = true;
         while (reader.ReadValue())
         {
             if (reader.IsValue("radius_scale"))
@@ -2436,7 +2402,6 @@ StarSectionLoadResult StarFXChild40::SpinesLoadFromINI(char const* iniPath, char
                 PushSpine(spine);
             }
         }
-        break;
     }
     reader.Close();
 

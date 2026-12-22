@@ -836,128 +836,57 @@ void CTexturePanels::DrawPanels(CSpaceCamera* camera)
 }
 
 
-// Load cloud layers and textures, split the ring into eight pieces and check texture support.
-// Retail: 0x0050a240
-void CTexturePanels::Load(char const* iniPath,
-                                       char const* nickname)
+// The [Exterior] section: colour, shapes, edges and segments of the ring.
+void CTexturePanels::ParseExteriorSection(INIReader& reader)
 {
-    if (m_Loaded)
-        Clear();
-
-    // A missing zone is reported after the parse. The original faults here first, calling
-    // GetShape on the null zone and dropping the result.
-    m_Zone = Universe::GetZone(QueryActiveSystemIDStarSys(), nickname);
-
-    // Colour and detail_tile keep whatever they held.
-    m_OuterEdge = DEFAULT_RING_EDGE;
-    m_InnerEdge = DEFAULT_RING_EDGE;
-    m_ThicknessEdge = DEFAULT_RING_EDGE;
-    m_Opacity = 1.0f;
-    m_Shape = nullptr;
-    m_DetailShape = nullptr;
-    m_NumSegments = DEFAULT_RING_SEGMENTS;
-    m_TransitionDist = DEFAULT_RING_TRANSITION_DIST;
-
-    // A failed open or an empty file skips the parse but NOT the rest.
-    INIReader reader;
-    char fullPath[MAX_PATH];
-    GetFileSysPath(fullPath, iniPath, DALib::g_DataFileSystem);
-    if (reader.Open(fullPath, false) && reader.ReadHeader())
+    while (reader.ReadValue())
     {
-        do
+        if (reader.IsValue("color"))
         {
-            if (reader.IsHeader("TexturePanels"))
-            {
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("file"))
-                    {
-                        // The full filename with no base filesystem.
-                        char const* full = GetFullFilename(reader.GetValueString());
-                        m_Shapes.Load(full, nullptr);
-                    }
-                }
-            }
-            else if (reader.IsHeader("Exterior"))
-            {
-                while (reader.ReadValue())
-                {
-                    if (reader.IsValue("color"))
-                    {
-                        m_ColorR = reader.GetValueFloat(0) * COLOR_SCALE;
-                        m_ColorG = reader.GetValueFloat(1) * COLOR_SCALE;
-                        m_ColorB = reader.GetValueFloat(2) * COLOR_SCALE;
-                    }
-                    else if (reader.IsValue("shape"))
-                    {
-                        // The inlined ShapeDB.h find warns on a miss too.
-                        m_Shape = m_Shapes.Find(reader.GetValueString());
-                        if (m_Shape == nullptr)
-                            g_Fdump(FDUMP_ERROR, SHAPE_NOT_FOUND_FOR_RINGS, __FILE__, __LINE__,
-                                  reader.GetValueString());
-                    }
-                    else if (reader.IsValue("detail_shape"))
-                    {
-                        m_DetailShape =
-                            m_Shapes.Find(reader.GetValueString());
-                        if (m_DetailShape == nullptr)
-                            g_Fdump(FDUMP_ERROR, SHAPE_NOT_FOUND_FOR_RINGS, __FILE__, __LINE__,
-                                  reader.GetValueString());
-                    }
-                    else if (reader.IsValue("detail_tile"))
-                    {
-                        m_DetailTileU = reader.GetValueFloat(0);
-                        m_DetailTileV = (int)reader.GetValueFloat(1); // ftol
-                    }
-                    else if (reader.IsValue("opacity"))
-                        m_Opacity = reader.GetValueFloat(0);
-                    else if (reader.IsValue("thickness_edge"))
-                        m_ThicknessEdge = reader.GetValueFloat(0);
-                    else if (reader.IsValue("inner_edge"))
-                        m_InnerEdge = reader.GetValueFloat(0);
-                    else if (reader.IsValue("outer_edge"))
-                        m_OuterEdge = reader.GetValueFloat(0);
-                    else if (reader.IsValue("num_segments"))
-                        m_NumSegments = (int)reader.GetValueFloat(0); // ftol
-                    else if (reader.IsValue("transition_dist"))
-                        m_TransitionDist = reader.GetValueFloat(0);
-                }
-            }
-            else if (reader.IsHeader("Clouds"))
-            {
-                // Construct and ParseINI against the ring's own ShapeDB; the ring is the owner.
-                NebulaClouds* const clouds =
-                    static_cast<NebulaClouds*>(operator new(sizeof(NebulaClouds)));
-                clouds->Construct();
-                clouds->ParseINI(reader, &m_Shapes);
-                clouds->SetOwner(this);
-                clouds->SetFullVisibility(0.5f);
-                clouds->SetBudgetVisibility(0.9f);
-                clouds->SetAcceptVisibility(1.1f);
-                PushCloudsNode(clouds);
-            }
-        } while (reader.ReadHeader());
+            m_ColorR = reader.GetValueFloat(0) * COLOR_SCALE;
+            m_ColorG = reader.GetValueFloat(1) * COLOR_SCALE;
+            m_ColorB = reader.GetValueFloat(2) * COLOR_SCALE;
+        }
+        else if (reader.IsValue("shape"))
+        {
+            // The inlined ShapeDB.h find warns on a miss too.
+            m_Shape = m_Shapes.Find(reader.GetValueString());
+            if (m_Shape == nullptr)
+                g_Fdump(FDUMP_ERROR, SHAPE_NOT_FOUND_FOR_RINGS, __FILE__, __LINE__,
+                      reader.GetValueString());
+        }
+        else if (reader.IsValue("detail_shape"))
+        {
+            m_DetailShape =
+                m_Shapes.Find(reader.GetValueString());
+            if (m_DetailShape == nullptr)
+                g_Fdump(FDUMP_ERROR, SHAPE_NOT_FOUND_FOR_RINGS, __FILE__, __LINE__,
+                      reader.GetValueString());
+        }
+        else if (reader.IsValue("detail_tile"))
+        {
+            m_DetailTileU = reader.GetValueFloat(0);
+            m_DetailTileV = (int)reader.GetValueFloat(1); // ftol
+        }
+        else if (reader.IsValue("opacity"))
+            m_Opacity = reader.GetValueFloat(0);
+        else if (reader.IsValue("thickness_edge"))
+            m_ThicknessEdge = reader.GetValueFloat(0);
+        else if (reader.IsValue("inner_edge"))
+            m_InnerEdge = reader.GetValueFloat(0);
+        else if (reader.IsValue("outer_edge"))
+            m_OuterEdge = reader.GetValueFloat(0);
+        else if (reader.IsValue("num_segments"))
+            m_NumSegments = (int)reader.GetValueFloat(0); // ftol
+        else if (reader.IsValue("transition_dist"))
+            m_TransitionDist = reader.GetValueFloat(0);
     }
+}
 
-    // The ring counts as loaded from here on, zone or not.
-    m_Loaded = true;
-    if (m_Zone == nullptr)
-    {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
-              "planet ring must have zone");
-        return;
-    }
-
-    float const outerRadius = m_Zone->GetSize().x;
-    float const innerRadius = m_Zone->GetSize().y;
-
-    // Neither buffer is cleared.
+// The two edges of the ring around the zone, in world space.
+void CTexturePanels::BuildMesh(float outerRadius, float innerRadius)
+{
     float const angleStep = (float)((double)TWO_PI_FLOAT / (double)m_NumSegments);
-    m_MeshVertexCount = m_NumSegments * 2;
-    m_MeshBuffer = static_cast<Vector*>(operator new((size_t)(m_NumSegments * 2) * sizeof(Vector)));
-    m_PieceCount = RING_PIECE_COUNT;
-    m_Pieces = static_cast<TexturePanelPiece*>(
-        operator new(RING_PIECE_COUNT * sizeof(TexturePanelPiece)));
 
     Transform zoneXf;
     ZoneToTransform(*m_Zone, zoneXf);
@@ -1001,11 +930,16 @@ void CTexturePanels::Load(char const* iniPath,
         angle = (float)((double)angle + angleStep);
         twice += 2;
     }
+}
 
+// Divide the segments between the pieces and give each piece its centre and radius.
+void CTexturePanels::BuildPieces()
+{
     // Keep the running end offset in double precision. Each piece gets the bounding box of mesh
     // vertices 2*FirstSegment .. 2*LastSegment+1.
     float const span = (float)((double)m_NumSegments /
                                           (double)m_PieceCount);
+    Vector const* const mesh = m_MeshBuffer;
     double end = 0.0;
     int prevLast = 0;
     // The box lives across pieces: a piece with FirstSegment > LastSegment reuses the previous
@@ -1066,13 +1000,11 @@ void CTexturePanels::Load(char const* iniPath,
         double const dz = (double)maxZ - piece->Center.z;
         piece->Radius = (float)sqrt(dx * dx + dy * dy + dz * dz);
     }
+}
 
-    // The perf option with IDS 0x658 (high_detail_textures) drops the detail shape when its
-    // applied value is below MIN_DETAIL_TEXTURE_OPTION or unordered.
-    PerfOption const* const highDetail = FindPerfOptionByIDs(IDS_TEXTURE_DETAIL);
-    if (highDetail != nullptr && !(highDetail->Applied >= MIN_DETAIL_TEXTURE_OPTION))
-        m_DetailShape = nullptr;
-
+// Drop the shapes the device cannot draw; without a detail shape the ring is half as opaque.
+void CTexturePanels::DropUnsupportedShapes()
+{
     // A shape whose frame-0 handle the pipeline rejects is dropped.
     if (m_Shape != nullptr &&
         DALib::g_Pipeline->IsTexture(m_Shape->GetGPUHandle(0)) != 0)
@@ -1096,4 +1028,97 @@ void CTexturePanels::Load(char const* iniPath,
     }
     if (m_DetailShape == nullptr)
         m_Opacity = (float)((double)m_Opacity * 0.5);
+}
+
+// Load cloud layers and textures, split the ring into eight pieces and check texture support.
+// Retail: 0x0050a240
+void CTexturePanels::Load(char const* iniPath,
+                                       char const* nickname)
+{
+    if (m_Loaded)
+        Clear();
+
+    // A missing zone is reported after the parse. The original faults here first, calling
+    // GetShape on the null zone and dropping the result.
+    m_Zone = Universe::GetZone(QueryActiveSystemIDStarSys(), nickname);
+
+    // Colour and detail_tile keep whatever they held.
+    m_OuterEdge = DEFAULT_RING_EDGE;
+    m_InnerEdge = DEFAULT_RING_EDGE;
+    m_ThicknessEdge = DEFAULT_RING_EDGE;
+    m_Opacity = 1.0f;
+    m_Shape = nullptr;
+    m_DetailShape = nullptr;
+    m_NumSegments = DEFAULT_RING_SEGMENTS;
+    m_TransitionDist = DEFAULT_RING_TRANSITION_DIST;
+
+    // A failed open or an empty file skips the parse but NOT the rest.
+    INIReader reader;
+    char fullPath[MAX_PATH];
+    GetFileSysPath(fullPath, iniPath, DALib::g_DataFileSystem);
+    if (reader.Open(fullPath, false) && reader.ReadHeader())
+    {
+        do
+        {
+            if (reader.IsHeader("TexturePanels"))
+            {
+                while (reader.ReadValue())
+                {
+                    if (reader.IsValue("file"))
+                    {
+                        // The full filename with no base filesystem.
+                        char const* full = GetFullFilename(reader.GetValueString());
+                        m_Shapes.Load(full, nullptr);
+                    }
+                }
+            }
+            else if (reader.IsHeader("Exterior"))
+            {
+                ParseExteriorSection(reader);
+            }
+            else if (reader.IsHeader("Clouds"))
+            {
+                // Construct and ParseINI against the ring's own ShapeDB; the ring is the owner.
+                NebulaClouds* const clouds =
+                    static_cast<NebulaClouds*>(operator new(sizeof(NebulaClouds)));
+                clouds->Construct();
+                clouds->ParseINI(reader, &m_Shapes);
+                clouds->SetOwner(this);
+                clouds->SetFullVisibility(0.5f);
+                clouds->SetBudgetVisibility(0.9f);
+                clouds->SetAcceptVisibility(1.1f);
+                PushCloudsNode(clouds);
+            }
+        } while (reader.ReadHeader());
+    }
+
+    // The ring counts as loaded from here on, zone or not.
+    m_Loaded = true;
+    if (m_Zone == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
+              "planet ring must have zone");
+        return;
+    }
+
+    float const outerRadius = m_Zone->GetSize().x;
+    float const innerRadius = m_Zone->GetSize().y;
+
+    // Neither buffer is cleared.
+    m_MeshVertexCount = m_NumSegments * 2;
+    m_MeshBuffer = static_cast<Vector*>(operator new((size_t)(m_NumSegments * 2) * sizeof(Vector)));
+    m_PieceCount = RING_PIECE_COUNT;
+    m_Pieces = static_cast<TexturePanelPiece*>(
+        operator new(RING_PIECE_COUNT * sizeof(TexturePanelPiece)));
+
+    BuildMesh(outerRadius, innerRadius);
+    BuildPieces();
+
+    // The perf option with IDS 0x658 (high_detail_textures) drops the detail shape when its
+    // applied value is below MIN_DETAIL_TEXTURE_OPTION or unordered.
+    PerfOption const* const highDetail = FindPerfOptionByIDs(IDS_TEXTURE_DETAIL);
+    if (highDetail != nullptr && !(highDetail->Applied >= MIN_DETAIL_TEXTURE_OPTION))
+        m_DetailShape = nullptr;
+
+    DropUnsupportedShapes();
 }

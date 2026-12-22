@@ -14,6 +14,8 @@
 
 #include <cstddef>
 
+class INIReader;
+
 // Piece record, eight per ring, built by Load: a run of ring segments plus the bounding sphere
 // of their vertices.
 struct TexturePanelPiece
@@ -97,6 +99,11 @@ private:
     bool m_Loaded;
 
 private:
+    // Load's phases.
+    void ParseExteriorSection(INIReader& reader);
+    void BuildMesh(float outerRadius, float innerRadius);
+    void BuildPieces();
+    void DropUnsupportedShapes();
     // Bind the ring's textures and states; 0 without a shape.
     bool SetupPipeline();
     // A clouds node at the tail of the clouds list (inlined in Load).
