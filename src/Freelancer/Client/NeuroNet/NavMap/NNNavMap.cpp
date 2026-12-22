@@ -313,7 +313,7 @@ namespace
         DecompExtended::Float("NavMap", "universe_star_pulse_rate", &g_NavMapStarPulseRate, 0.01f,
                             DecompExtended::SIDE_CLIENT, "cycles per second",
                             "Pulse speed per step of a star's random rate (1 to 100 steps).")
-            .AtLeast(0.0),
+            .Range(0.0, 10.0),
         DecompExtended::Bool("NavMap", "universe_star_highlight_moves", &g_NavMapStarHighlightMoves,
                            true, DecompExtended::SIDE_CLIENT,
                            "The flickering highlight moves to another random star of the "
