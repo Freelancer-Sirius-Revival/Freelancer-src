@@ -47,6 +47,10 @@ public:
     void FlashTowards(Vector const* point);
 
 private:
+    // Flash the arrow of the quadrant around the ship's nose axis that local, a point in the
+    // ship's frame, lies in.
+    void FlashQuadrant(Vector const& local);
+
     HUDDamageIndicatorPart m_PartDeg180;
     HUDDamageIndicatorPart m_PartDeg0;
     HUDDamageIndicatorPart m_PartDegMinus90;

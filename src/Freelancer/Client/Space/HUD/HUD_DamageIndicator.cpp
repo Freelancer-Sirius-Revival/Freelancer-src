@@ -230,32 +230,16 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
     {
         return;
     }
-    Transform const& shipXform = player->GetTransform();
-    Vector const source = InverseTransformPoint(shipXform, *worldPos);
-    Vector const turned = InverseRotateVector(RotationZ(QUADRANT_TURN), source);
+    FlashQuadrant(InverseTransformPoint(player->GetTransform(), *worldPos));
+}
 
+void CHUD_DamageIndicator::FlashQuadrant(Vector const& local)
+{
+    Vector const turned = InverseRotateVector(RotationZ(QUADRANT_TURN), local);
     if (turned.y > 0.0f)
-    {
-        if (turned.x > 0.0f)
-        {
-            AddFlash(m_PartDeg180.Flash, s_FlashSeconds);
-        }
-        else
-        {
-            AddFlash(m_PartDegMinus90.Flash, s_FlashSeconds);
-        }
-    }
+        AddFlash(turned.x > 0.0f ? m_PartDeg180.Flash : m_PartDegMinus90.Flash, s_FlashSeconds);
     else
-    {
-        if (turned.x > 0.0f)
-        {
-            AddFlash(m_PartDeg90.Flash, s_FlashSeconds);
-        }
-        else
-        {
-            AddFlash(m_PartDeg0.Flash, s_FlashSeconds);
-        }
-    }
+        AddFlash(turned.x > 0.0f ? m_PartDeg90.Flash : m_PartDeg0.Flash, s_FlashSeconds);
 }
 
 // The source of the hit lies somewhere back along the direction.
@@ -310,29 +294,7 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
         AddFlash(m_PartDeg90.Flash, FLASH_AHEAD);
     }
 
-    Vector const turned = InverseRotateVector(RotationZ(QUADRANT_TURN), local);
-    if (turned.y > 0.0f)
-    {
-        if (turned.x > 0.0f)
-        {
-            AddFlash(m_PartDeg180.Flash, s_FlashSeconds);
-        }
-        else
-        {
-            AddFlash(m_PartDegMinus90.Flash, s_FlashSeconds);
-        }
-    }
-    else
-    {
-        if (turned.x > 0.0f)
-        {
-            AddFlash(m_PartDeg90.Flash, s_FlashSeconds);
-        }
-        else
-        {
-            AddFlash(m_PartDeg0.Flash, s_FlashSeconds);
-        }
-    }
+    FlashQuadrant(local);
 }
 
 // Variables local to this file.
