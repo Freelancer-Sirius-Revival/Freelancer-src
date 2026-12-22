@@ -7,6 +7,7 @@
 #include "RPC/Packet.h"
 #include "../RemoteCommon/ClientPacketCodecs.h"
 #include "../RemoteCommon/CommonPacketCodecs.h"
+#include "../RemoteCommon/PacketHandlerTable.h"
 #include "DACOM/DACOM.h"
 #include "Server/IServerTypes.h"
 #include "Server/Pub.h"
@@ -27,637 +28,485 @@ namespace
         }
     }
 
-    void DispatchPlayerTradePacket(IServer* server, unsigned int clientID,
-                                   const CPlayerTradePacket* wire)
+    void HandlePlayerTrade(const CPlayerTradePacket& packet, IServer* server, unsigned int clientID)
     {
-        switch (wire->Action)
+        switch (packet.Action)
         {
         case PLAYER_TRADE_INITIATE_TRADE:
-            server->InitiateTrade(clientID, wire->TargetPlayer);
+            server->InitiateTrade(clientID, packet.TargetPlayer);
             break;
         case PLAYER_TRADE_TERMINATE_TRADE:
-            server->TerminateTrade(clientID, (TradeEndReason)wire->Reason);
+            server->TerminateTrade(clientID, (TradeEndReason)packet.Reason);
             break;
         case PLAYER_TRADE_SET_TRADE_MONEY:
-            server->SetTradeMoney(clientID, (unsigned long)wire->Money);
+            server->SetTradeMoney(clientID, (unsigned long)packet.Money);
             break;
         case PLAYER_TRADE_ADD_TRADE_EQUIP:
         {
             EquipDesc equip;
-            equip.SetArchID(wire->EquipArchID);
-            equip.SetCount(wire->EquipCount);
-            equip.SetStatus(wire->EquipHealth);
-            equip.SetID(wire->EquipID);
+            equip.SetArchID(packet.EquipArchID);
+            equip.SetCount(packet.EquipCount);
+            equip.SetStatus(packet.EquipHealth);
+            equip.SetID(packet.EquipID);
             server->AddTradeEquip(clientID, equip);
             break;
         }
         case PLAYER_TRADE_DEL_TRADE_EQUIP:
         {
             EquipDesc equip;
-            equip.SetArchID(wire->EquipArchID);
-            equip.SetCount(wire->EquipCount);
-            equip.SetID(wire->EquipID);
+            equip.SetArchID(packet.EquipArchID);
+            equip.SetCount(packet.EquipCount);
+            equip.SetID(packet.EquipID);
             server->DelTradeEquip(clientID, equip);
             break;
         }
         case PLAYER_TRADE_REQUEST_TRADE:
-            server->RequestTrade(clientID, wire->TargetPlayer);
+            server->RequestTrade(clientID, packet.TargetPlayer);
             break;
         case PLAYER_TRADE_ACCEPT_TRADE:
-            server->AcceptTrade(clientID, wire->Accepted != 0);
+            server->AcceptTrade(clientID, packet.Accepted != 0);
             break;
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
             // The packet names the session to end the request for, and the sender's own id is not
             // looked at: the client sends its own id to withdraw a request and the other player's
             // id to refuse one.
-            server->StopTradeRequest(wire->TargetPlayer);
+            server->StopTradeRequest(packet.TargetPlayer);
             break;
         default:
             break;
         }
     }
 
-    void DispatchCommonPacket(IServer* server, unsigned int clientID, unsigned int opcode,
-                              const CDAPacket* packet)
+    void HandleSPObjUpdate(const CUpdateObjectPacket& packet, IServer* server, unsigned int clientID)
     {
-        switch (opcode)
-        {
-        case FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT):
-        {
-            const CUpdateObjectPacket* wire = static_cast<const CUpdateObjectPacket*>(packet);
-            SPObjUpdateInfo info;
-            info.ObjectID = wire->ObjectID;
-            info.Orientation = wire->Orientation;
-            info.Position = wire->Position;
-            info.State = wire->State;
-            info.Timestamp = wire->UpdateTime;
-            BitCopy(info.Throttle, wire->Throttle);
-            server->SPObjUpdate(info, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON):
-        {
-            const CFireWeaponPacket* wire = static_cast<const CFireWeaponPacket*>(packet);
-            FireWeaponInfo info;
-            wire->GetInfo(info);
-            server->FireWeapon(clientID, info);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_SETTARGET):
-        {
-            const CSetTargetPacket* wire = static_cast<const CSetTargetPacket*>(packet);
-            SetTargetInfo info;
-            wire->GetInfo(info);
-            server->SetTarget(clientID, info);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_CHATMSG):
-        {
-            const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
-            RemoteClientGetChatServer()->SubmitChat(
-                ChatID((unsigned short)clientID), wire->DataSize,
-                wire->Data.get(), ChatID(wire->TargetID), NO_CHAT_SYSTEM_ID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP):
-        {
-            const CActivateEquipPacket* wire = static_cast<const CActivateEquipPacket*>(packet);
-            ActivateEquipInfo info;
-            wire->GetInfo(info);
-            server->ActivateEquip(clientID, info);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE):
-        {
-            const CActivateCruisePacket* wire = static_cast<const CActivateCruisePacket*>(packet);
-            ActivateCruiseInfo info;
-            wire->GetInfo(info);
-            server->ActivateCruise(clientID, info);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE):
-        {
-            const CGoTradeLanePacket* wire = static_cast<const CGoTradeLanePacket*>(packet);
-            GoTradelaneInfo info;
-            wire->GetInfo(info);
-            server->GoTradelane(clientID, info);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE):
-        {
-            const CStopTradeLanePacket* wire = static_cast<const CStopTradeLanePacket*>(packet);
-            server->StopTradelane(clientID, wire->ShipID, wire->TradeLaneRing1, wire->TradeLaneRing2);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP):
-        {
-            const CSetWeaponGroupPacket* wire = static_cast<const CSetWeaponGroupPacket*>(packet);
-            server->SetWeaponGroup(clientID, wire->Data, (int)wire->DataSize);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE):
-            DispatchPlayerTradePacket(server, clientID, static_cast<const CPlayerTradePacket*>(packet));
-            break;
-        case FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE):
-        {
-            const CSetVisitedStatePacket* wire = static_cast<const CSetVisitedStatePacket*>(packet);
-            server->SetVisitedState(clientID, wire->Data, (int)wire->DataSize);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO):
-        {
-            const CJettisonCargoPacket* wire = static_cast<const CJettisonCargoPacket*>(packet);
-            JettisonCargoInfo info;
-            wire->GetInfo(info);
-            server->JettisonCargo(clientID, info);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS):
-        {
-            const CActivateThrustersPacket* wire = static_cast<const CActivateThrustersPacket*>(packet);
-            ActivateThrustersInfo info;
-            wire->GetInfo(info);
-            server->ActivateThrusters(clientID, info);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH):
-        {
-            const CRequestBestPathPacket* wire = static_cast<const CRequestBestPathPacket*>(packet);
-            server->RequestBestPath(clientID, wire->Data, (int)wire->DataSize);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS):
-        {
-            const CRequestGroupPositionsPacket* wire = static_cast<const CRequestGroupPositionsPacket*>(packet);
-            server->RequestGroupPositions(clientID, wire->Data, (int)wire->DataSize);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS):
-        {
-            const CRequestPlayerStatsPacket* wire = static_cast<const CRequestPlayerStatsPacket*>(packet);
-            server->RequestPlayerStats(clientID, wire->Data, (int)wire->DataSize);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG):
-        {
-            const CSetMissionLogPacket* wire = static_cast<const CSetMissionLogPacket*>(packet);
-            server->SetMissionLog(clientID, wire->Data, (int)wire->DataSize);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL):
-        {
-            const CRequestRankLevelPacket* wire = static_cast<const CRequestRankLevelPacket*>(packet);
-            server->RequestRankLevel(clientID, wire->Data, (int)wire->DataSize);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
-        {
-            const CPopUpDialogPacket* wire = static_cast<const CPopUpDialogPacket*>(packet);
-            server->PopUpDialog(clientID, (PopUpButton)wire->Buttons);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE):
-        {
-            const CSetInterfaceStatePacket* wire = static_cast<const CSetInterfaceStatePacket*>(packet);
-            server->SetInterfaceState(clientID, wire->Data, (int)wire->DataSize);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS):
-        {
-            const CTractorObjectsPacket* wire = static_cast<const CTractorObjectsPacket*>(packet);
-            TractorObjectsInfo info;
-            wire->GetInfo(info);
-            server->TractorObjects(clientID, info);
-            break;
-        }
-        default:
-            break;
-        }
+        SPObjUpdateInfo info;
+        info.ObjectID = packet.ObjectID;
+        info.Orientation = packet.Orientation;
+        info.Position = packet.Position;
+        info.State = packet.State;
+        info.Timestamp = packet.UpdateTime;
+        BitCopy(info.Throttle, packet.Throttle);
+        server->SPObjUpdate(info, clientID);
     }
 
-    void DispatchClientChannelPacket(IServer* server, unsigned int clientID, unsigned int opcode,
-                                     const CDAPacket* packet)
+    void HandleChatMsg(const CChatMsgPacket& packet, IServer*, unsigned int clientID)
     {
-        switch (opcode)
-        {
-        case FLPacketOpcode(FLPACKET_CLIENT_LOGIN):
-        {
-            const CClientLoginPacket* wire = static_cast<const CClientLoginPacket*>(packet);
-            LoginInfo info = {};
-            wcsncpy(info.AccountName, wire->AccountName, _countof(info.AccountName));
-            wcsncpy(info.Password, wire->Password, _countof(info.Password));
-            info.CreateFlag = wire->CreateFlag != 0;
-            info.AccountName[_countof(info.AccountName) - 1] = L'\0';
-            info.Password[_countof(info.Password) - 1] = L'\0';
-            server->Login(info, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION):
-        {
-            const CMunitionCollisionPacket* wire = static_cast<const CMunitionCollisionPacket*>(packet);
-            SPMunitionCollisionInfo info;
-            info.ProjectileArchID = wire->ProjectileArchID;
-            info.AttackerID = wire->AttackerID;
-            info.ObjectID = wire->ObjectID;
-            info.SubObjID = wire->SubObjID;
-            BitCopy(info.HitPos, wire->HitPosition);
-            server->SPMunitionCollision(info, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTLAUNCH):
-        {
-            const CRequestLaunchPacket* wire = static_cast<const CRequestLaunchPacket*>(packet);
-            server->PlayerLaunch(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTCHARINFO):
-            server->CharacterInfoReq(clientID, false);
-            break;
-        case FLPacketOpcode(FLPACKET_CLIENT_SELECTCHARACTER):
-        {
-            const CSelectCharacterPacket* wire = static_cast<const CSelectCharacterPacket*>(packet);
-            server->CharacterSelect(wire->CharID, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_ENTERBASE):
-        {
-            const CEnterBasePacket* wire = static_cast<const CEnterBasePacket*>(packet);
-            server->BaseEnter(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTBASEINFO):
-        {
-            const CRequestBaseInfoPacket* wire = static_cast<const CRequestBaseInfoPacket*>(packet);
-            server->BaseInfoRequest(wire->ID, clientID, wire->Full != 0);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTLOCATIONINFO):
-        {
-            const CRequestLocationInfoPacket* wire = static_cast<const CRequestLocationInfoPacket*>(packet);
-            server->LocationInfoRequest(wire->ID, clientID, wire->Full != 0);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_GFREQUESTSHIPINFO):
-            break;
-        case FLPacketOpcode(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE):
-        {
-            const CSystemSwitchOutCompletePacket* wire = static_cast<const CSystemSwitchOutCompletePacket*>(packet);
-            server->SystemSwitchOutComplete(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_OBJCOLLISION):
-        {
-            const CObjectCollisionPacket* wire = static_cast<const CObjectCollisionPacket*>(packet);
-            SPObjCollisionInfo info;
-            info.SourceID = wire->SourceID;
-            info.SourceSubObjID = wire->SourceSubObjID;
-            info.TargetID = wire->TargetID;
-            info.TargetSubObjID = wire->TargetSubObjID;
-            BitCopy(info.Damage, wire->Damage);
-            server->SPObjCollision(info, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_EXITBASE):
-        {
-            const CExitBasePacket* wire = static_cast<const CExitBasePacket*>(packet);
-            server->BaseExit(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_ENTERLOCATION):
-        {
-            const CEnterLocationPacket* wire = static_cast<const CEnterLocationPacket*>(packet);
-            server->LocationEnter(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_EXITLOCATION):
-        {
-            const CExitLocationPacket* wire = static_cast<const CExitLocationPacket*>(packet);
-            server->LocationExit(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTCREATESHIP):
-            server->RequestCreateShip(clientID);
-            break;
-        case FLPacketOpcode(FLPACKET_CLIENT_GFGOODSELL):
-        {
-            const CGFGoodSellPacket* wire = static_cast<const CGFGoodSellPacket*>(packet);
-            GFGoodSellInfo info;
-            info.BaseID = wire->First;
-            info.GoodID = wire->Second;
-            info.Count = wire->Third;
-            server->GFGoodSell(info, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_GFGOODBUY):
-        {
-            const CGFGoodBuyPacket* wire = static_cast<const CGFGoodBuyPacket*>(packet);
-            GFGoodBuyInfo info;
-            info.BaseID = wire->First;
-            info.Field_0x04 = wire->Second;
-            info.GoodID = wire->Third;
-            info.Count = wire->Fourth;
-            server->GFGoodBuy(info, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_GFSELECTOBJECT):
-        {
-            const CGFSelectObjectPacket* wire = static_cast<const CGFSelectObjectPacket*>(packet);
-            server->GFObjSelect(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_MISSIONRESPONSE):
-        {
-            const CMissionResponsePacket* wire = static_cast<const CMissionResponsePacket*>(packet);
-            server->MissionResponse(wire->OfferID, (pub::Controller::MissionOfferKind)wire->OfferKind,
-                                    wire->Accepted != 0, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQSHIPARCH):
-        {
-            const CRequestShipArchPacket* wire = static_cast<const CRequestShipArchPacket*>(packet);
-            server->ReqShipArch(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQEQUIPMENT):
-        {
-            EquipDescList list;
-            BuildEquipDescList(static_cast<const CRequestEquipmentPacket*>(packet)->Equipment, list);
-            server->ReqEquipment(list, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQCARGO):
-        {
-            EquipDescList list;
-            BuildEquipDescList(static_cast<const CRequestCargoPacket*>(packet)->Equipment, list);
-            server->ReqCargo(list, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQADDITEM):
-        {
-            const CRequestAddItemPacket* wire = static_cast<const CRequestAddItemPacket*>(packet);
-            server->ReqAddItem(wire->ArchID, wire->Hardpoint.get(), wire->Count, wire->Health,
-                               wire->Mounted != 0, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQREMOVEITEM):
-        {
-            const CRequestRemoveItemPacket* wire = static_cast<const CRequestRemoveItemPacket*>(packet);
-            server->ReqRemoveItem((unsigned short)wire->EquipID, wire->Count, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM):
-        {
-            const CRequestModifyItemPacket* wire = static_cast<const CRequestModifyItemPacket*>(packet);
-            server->ReqModifyItem((unsigned short)wire->EquipID, wire->Hardpoint.get(), wire->Count,
-                                  wire->Health, wire->Mounted != 0, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQSETCASH):
-        {
-            const CRequestSetCashPacket* wire = static_cast<const CRequestSetCashPacket*>(packet);
-            server->ReqSetCash(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQCHANGECASH):
-        {
-            const CRequestChangeCashPacket* wire = static_cast<const CRequestChangeCashPacket*>(packet);
-            server->ReqChangeCash(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_SAVEGAME):
-        {
-            const CSaveGamePacket* wire = static_cast<const CSaveGamePacket*>(packet);
-            server->SaveGame(wire->CharID, wire->Description.get(), clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_MINEASTEROID):
-        {
-            const CMineAsteroidPacket* wire = static_cast<const CMineAsteroidPacket*>(packet);
-            Vector position;
-            BitCopy(position, wire->Position);
-            server->MineAsteroid(wire->SystemID, position, wire->LootID, wire->SecondaryLoot,
-                                 wire->Quantity, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_DBGCREATESHIP):
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                  __FILE__, __LINE__,
-                  "FLPACKET_CLIENT_DBGCREATESHIP encountered in release mode");
-            break;
-        case FLPacketOpcode(FLPACKET_CLIENT_DBGLOADSYSTEM):
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                  __FILE__, __LINE__,
-                  "FLPACKET_CLIENT_DBGLOADSYSTEM encountered in release mode");
-            break;
-        case FLPacketOpcode(FLPACKET_CLIENT_DOCK):
-        {
-            const CDockPacket* wire = static_cast<const CDockPacket*>(packet);
-            server->Dock(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_DBGDESTROYOBJECT):
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                  __FILE__, __LINE__,
-                  "FLPACKET_CLIENT_DBGDESTROYOBJECT encountered in Final Release mode");
-            break;
-        case FLPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE):
-        {
-            const CTradeResponsePacket* wire = static_cast<const CTradeResponsePacket*>(packet);
-            server->TradeResponse(wire->Data.get(), (int)wire->DataSize, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_CARGOSCAN):
-        {
-            const CCargoScanPacket* wire = static_cast<const CCargoScanPacket*>(packet);
-            server->SPScanCargo(wire->First, wire->Second, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_DBGCONSOLE):
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                  __FILE__, __LINE__,
-                  "FLPACKET_CLIENT_DBGCONSOLE encountered in release mode");
-            break;
-        case FLPacketOpcode(FLPACKET_CLIENT_DBGFREESYSTEM):
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                  __FILE__, __LINE__,
-                  "FLPACKET_CLIENT_DBGFREESYSTEM encountered in release mode");
-            break;
-        case FLPacketOpcode(FLPACKET_CLIENT_SETMANEUVER):
-        {
-            const CSetManeuverPacket* wire = static_cast<const CSetManeuverPacket*>(packet);
-            SetManeuverInfo info;
-            info.ShipFrom = wire->ShipFrom;
-            info.ObjectID = wire->ObjectID;
-            info.ManeuverID = wire->ManeuverID;
-            server->SetManeuver(clientID, info);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_DBGRELOCATE_SHIP):
-            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-                  __FILE__, __LINE__,
-                  "FLPACKET_CLIENT_DBGRELOCATE_SHIP encountered in Final Release mode");
-            break;
-        case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT):
-        {
-            const CRequestEventPacket* wire = static_cast<const CRequestEventPacket*>(packet);
-            server->RequestEvent((RequestEventType)wire->EventType, wire->ShipID, wire->TargetID,
-                                 wire->SecondID, wire->Flag == 1, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_CANCEL):
-        {
-            const CRequestCancelPacket* wire = static_cast<const CRequestCancelPacket*>(packet);
-            const int signExtendedArg3 = (signed char)wire->Field_0x0c;
-            server->RequestCancel((RequestEventType)wire->EventType, wire->ShipID, wire->TargetID,
-                                  (unsigned long)signExtendedArg3, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_INTERFACEITEMUSED):
-        {
-            const CInterfaceItemUsedPacket* wire = static_cast<const CInterfaceItemUsedPacket*>(packet);
-            server->InterfaceItemUsed(clientID, wire->Value);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQCOLLISIONGROUPS):
-        {
-            const CRequestCollisionGroupsPacket* wire = static_cast<const CRequestCollisionGroupsPacket*>(packet);
-            server->ReqCollisionGroups(wire->Groups, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_COMMCOMPLETE):
-        {
-            const CCommCompletePacket* wire = static_cast<const CCommCompletePacket*>(packet);
-            server->CommComplete(wire->First, wire->Second, wire->Third,
-                                 (CommResult)wire->Fourth);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTNEWCHARINFO):
-            server->NewCharacterInfoReq(clientID);
-            break;
-        case FLPacketOpcode(FLPACKET_CLIENT_CREATENEWCHAR):
-        {
-            const CCreateNewCharacterPacket* wire = static_cast<const CCreateNewCharacterPacket*>(packet);
-            CreateCharacterInfo info;
-            wcscpy(info.Name, wire->Name);
-            info.FactionID = wire->FactionID;
-            info.BaseID = wire->BaseID;
-            info.PackageID = wire->PackageID;
-            info.PilotID = wire->PilotID;
-            server->CreateNewCharacter(info, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_DESTROYCHAR):
-        {
-            const CDestroyCharacterPacket* wire = static_cast<const CDestroyCharacterPacket*>(packet);
-            server->DestroyCharacter(wire->CharID, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQHULLSTATUS):
-        {
-            const CRequestHullStatusPacket* wire = static_cast<const CRequestHullStatusPacket*>(packet);
-            server->ReqHullStatus(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_GFGOODVAPORIZED):
-        {
-            const CGFGoodVaporizedPacket* wire = static_cast<const CGFGoodVaporizedPacket*>(packet);
-            GFGoodVaporizedInfo info;
-            info.Field_0x00 = wire->First;
-            info.Field_0x04 = wire->Second;
-            info.Field_0x08 = wire->Third;
-            server->GFGoodVaporized(info, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_BADLANDSOBJCOLLISION):
-        {
-            const CBadlandsObjectCollisionPacket* wire = static_cast<const CBadlandsObjectCollisionPacket*>(packet);
-            SPBadLandsObjCollisionInfo info;
-            info.BadLandsObjID = wire->BadLandsObjID;
-            info.ObjectID = wire->ObjectID;
-            info.SubObjID = wire->SubObjID;
-            server->SPBadLandsObjCollision(info, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_LAUNCHCOMPLETE):
-        {
-            const CLaunchCompletePacket* wire = static_cast<const CLaunchCompletePacket*>(packet);
-            server->LaunchComplete(wire->First, wire->Second);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_HAIL):
-        {
-            const CHailPacket* wire = static_cast<const CHailPacket*>(packet);
-            server->Hail(wire->First, wire->Second, wire->Third);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_USE_ITEM):
-        {
-            const CRequestUseItemPacket* wire = static_cast<const CRequestUseItemPacket*>(packet);
-            SPUseItem info;
-            info.ObjectID = wire->ObjectID;
-            info.ItemID = wire->ItemID;
-            info.Count = wire->Count;
-            server->SPRequestUseItem(info, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_ABORT_MISSION):
-        {
-            const CAbortMissionPacket* wire = static_cast<const CAbortMissionPacket*>(packet);
-            server->AbortMission(clientID, wire->Value);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_SKIP_AUTOSAVE):
-            server->CharacterSkipAutosave(clientID);
-            break;
-        case FLPacketOpcode(FLPACKET_CLIENT_JUMPINCOMPLETE):
-        {
-            const CJumpInCompletePacket* wire = static_cast<const CJumpInCompletePacket*>(packet);
-            server->JumpInComplete(wire->First, wire->Second);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQINVINCIBILITY):
-        {
-            const CRequestInvincibilityPacket* wire = static_cast<const CRequestInvincibilityPacket*>(packet);
-            server->SPRequestInvincibility(wire->ShipID, wire->Invincible != 0,
-                                           (InvincibilityReason)wire->Reason, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_MISSIONSAVEB):
-        {
-            const CMissionSaveBPacket* wire = static_cast<const CMissionSaveBPacket*>(packet);
-            server->MissionSaveB(clientID, wire->Value);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_REQDIFFICULTYSCALE):
-        {
-            const CRequestDifficultyScalePacket* wire = static_cast<const CRequestDifficultyScalePacket*>(packet);
-            server->ReqDifficultyScale(wire->Value, clientID);
-            break;
-        }
-        case FLPacketOpcode(FLPACKET_CLIENT_RTCDONE):
-        {
-            const CRTCDonePacket* wire = static_cast<const CRTCDonePacket*>(packet);
-            server->RTCDone(clientID, wire->Value);
-            break;
-        }
-        default:
-            break;
-        }
+        RemoteClientGetChatServer()->SubmitChat(
+            ChatID((unsigned short)clientID), packet.DataSize,
+            packet.Data.get(), ChatID(packet.TargetID), NO_CHAT_SYSTEM_ID);
     }
+
+    void HandleStopTradelane(const CStopTradeLanePacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->StopTradelane(clientID, packet.ShipID, packet.TradeLaneRing1, packet.TradeLaneRing2);
+    }
+
+    void HandlePopUpDialog(const CPopUpDialogPacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->PopUpDialog(clientID, (PopUpButton)packet.Buttons);
+    }
+
+    void HandleLogin(const CClientLoginPacket& packet, IServer* server, unsigned int clientID)
+    {
+        LoginInfo info = {};
+        wcsncpy(info.AccountName, packet.AccountName, _countof(info.AccountName));
+        wcsncpy(info.Password, packet.Password, _countof(info.Password));
+        info.CreateFlag = packet.CreateFlag != 0;
+        info.AccountName[_countof(info.AccountName) - 1] = L'\0';
+        info.Password[_countof(info.Password) - 1] = L'\0';
+        server->Login(info, clientID);
+    }
+
+    void HandleSPMunitionCollision(const CMunitionCollisionPacket& packet,
+                                   IServer* server, unsigned int clientID)
+    {
+        SPMunitionCollisionInfo info;
+        info.ProjectileArchID = packet.ProjectileArchID;
+        info.AttackerID = packet.AttackerID;
+        info.ObjectID = packet.ObjectID;
+        info.SubObjID = packet.SubObjID;
+        BitCopy(info.HitPos, packet.HitPosition);
+        server->SPMunitionCollision(info, clientID);
+    }
+
+    void HandleCharacterInfoReq(const CDAPacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->CharacterInfoReq(clientID, false);
+    }
+
+    void HandleCharacterSelect(const CSelectCharacterPacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->CharacterSelect(packet.CharID, clientID);
+    }
+
+    void HandleBaseInfoRequest(const CRequestBaseInfoPacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->BaseInfoRequest(packet.ID, clientID, packet.Full != 0);
+    }
+
+    void HandleLocationInfoRequest(const CRequestLocationInfoPacket& packet,
+                                   IServer* server, unsigned int clientID)
+    {
+        server->LocationInfoRequest(packet.ID, clientID, packet.Full != 0);
+    }
+
+    void HandleSPObjCollision(const CObjectCollisionPacket& packet, IServer* server, unsigned int clientID)
+    {
+        SPObjCollisionInfo info;
+        info.SourceID = packet.SourceID;
+        info.SourceSubObjID = packet.SourceSubObjID;
+        info.TargetID = packet.TargetID;
+        info.TargetSubObjID = packet.TargetSubObjID;
+        BitCopy(info.Damage, packet.Damage);
+        server->SPObjCollision(info, clientID);
+    }
+
+    void HandleGFGoodSell(const CGFGoodSellPacket& packet, IServer* server, unsigned int clientID)
+    {
+        GFGoodSellInfo info;
+        info.BaseID = packet.First;
+        info.GoodID = packet.Second;
+        info.Count = packet.Third;
+        server->GFGoodSell(info, clientID);
+    }
+
+    void HandleGFGoodBuy(const CGFGoodBuyPacket& packet, IServer* server, unsigned int clientID)
+    {
+        GFGoodBuyInfo info;
+        info.BaseID = packet.First;
+        info.Field_0x04 = packet.Second;
+        info.GoodID = packet.Third;
+        info.Count = packet.Fourth;
+        server->GFGoodBuy(info, clientID);
+    }
+
+    void HandleMissionResponse(const CMissionResponsePacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->MissionResponse(packet.OfferID, (pub::Controller::MissionOfferKind)packet.OfferKind,
+                                packet.Accepted != 0, clientID);
+    }
+
+    void HandleReqEquipment(const CRequestEquipmentPacket& packet, IServer* server, unsigned int clientID)
+    {
+        EquipDescList list;
+        BuildEquipDescList(packet.Equipment, list);
+        server->ReqEquipment(list, clientID);
+    }
+
+    void HandleReqCargo(const CRequestCargoPacket& packet, IServer* server, unsigned int clientID)
+    {
+        EquipDescList list;
+        BuildEquipDescList(packet.Equipment, list);
+        server->ReqCargo(list, clientID);
+    }
+
+    void HandleReqAddItem(const CRequestAddItemPacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->ReqAddItem(packet.ArchID, packet.Hardpoint.get(), packet.Count, packet.Health,
+                           packet.Mounted != 0, clientID);
+    }
+
+    void HandleReqRemoveItem(const CRequestRemoveItemPacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->ReqRemoveItem((unsigned short)packet.EquipID, packet.Count, clientID);
+    }
+
+    void HandleReqModifyItem(const CRequestModifyItemPacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->ReqModifyItem((unsigned short)packet.EquipID, packet.Hardpoint.get(), packet.Count,
+                              packet.Health, packet.Mounted != 0, clientID);
+    }
+
+    void HandleSaveGame(const CSaveGamePacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->SaveGame(packet.CharID, packet.Description.get(), clientID);
+    }
+
+    void HandleMineAsteroid(const CMineAsteroidPacket& packet, IServer* server, unsigned int clientID)
+    {
+        Vector position;
+        BitCopy(position, packet.Position);
+        server->MineAsteroid(packet.SystemID, position, packet.LootID, packet.SecondaryLoot,
+                             packet.Quantity, clientID);
+    }
+
+    void HandleTradeResponse(const CTradeResponsePacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->TradeResponse(packet.Data.get(), (int)packet.DataSize, clientID);
+    }
+
+    void HandleSPScanCargo(const CCargoScanPacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->SPScanCargo(packet.First, packet.Second, clientID);
+    }
+
+    void HandleSetManeuver(const CSetManeuverPacket& packet, IServer* server, unsigned int clientID)
+    {
+        SetManeuverInfo info;
+        info.ShipFrom = packet.ShipFrom;
+        info.ObjectID = packet.ObjectID;
+        info.ManeuverID = packet.ManeuverID;
+        server->SetManeuver(clientID, info);
+    }
+
+    void HandleRequestEvent(const CRequestEventPacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->RequestEvent((RequestEventType)packet.EventType, packet.ShipID, packet.TargetID,
+                             packet.SecondID, packet.Flag == 1, clientID);
+    }
+
+    void HandleRequestCancel(const CRequestCancelPacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->RequestCancel((RequestEventType)packet.EventType, packet.ShipID, packet.TargetID,
+                              (unsigned long)packet.Field_0x0c, clientID);
+    }
+
+    void HandleReqCollisionGroups(const CRequestCollisionGroupsPacket& packet,
+                                  IServer* server, unsigned int clientID)
+    {
+        server->ReqCollisionGroups(packet.Groups, clientID);
+    }
+
+    void HandleCommComplete(const CCommCompletePacket& packet, IServer* server, unsigned int)
+    {
+        server->CommComplete(packet.First, packet.Second, packet.Third,
+                             (CommResult)packet.Fourth);
+    }
+
+    void HandleCreateNewCharacter(const CCreateNewCharacterPacket& packet,
+                                  IServer* server, unsigned int clientID)
+    {
+        CreateCharacterInfo info;
+        wcscpy(info.Name, packet.Name);
+        info.FactionID = packet.FactionID;
+        info.BaseID = packet.BaseID;
+        info.PackageID = packet.PackageID;
+        info.PilotID = packet.PilotID;
+        server->CreateNewCharacter(info, clientID);
+    }
+
+    void HandleDestroyCharacter(const CDestroyCharacterPacket& packet, IServer* server, unsigned int clientID)
+    {
+        server->DestroyCharacter(packet.CharID, clientID);
+    }
+
+    void HandleGFGoodVaporized(const CGFGoodVaporizedPacket& packet, IServer* server, unsigned int clientID)
+    {
+        GFGoodVaporizedInfo info;
+        info.Field_0x00 = packet.First;
+        info.Field_0x04 = packet.Second;
+        info.Field_0x08 = packet.Third;
+        server->GFGoodVaporized(info, clientID);
+    }
+
+    void HandleSPBadLandsObjCollision(const CBadlandsObjectCollisionPacket& packet,
+                                      IServer* server, unsigned int clientID)
+    {
+        SPBadLandsObjCollisionInfo info;
+        info.BadLandsObjID = packet.BadLandsObjID;
+        info.ObjectID = packet.ObjectID;
+        info.SubObjID = packet.SubObjID;
+        server->SPBadLandsObjCollision(info, clientID);
+    }
+
+    void HandleLaunchComplete(const CLaunchCompletePacket& packet, IServer* server, unsigned int)
+    {
+        server->LaunchComplete(packet.First, packet.Second);
+    }
+
+    void HandleHail(const CHailPacket& packet, IServer* server, unsigned int)
+    {
+        server->Hail(packet.First, packet.Second, packet.Third);
+    }
+
+    void HandleSPRequestUseItem(const CRequestUseItemPacket& packet, IServer* server, unsigned int clientID)
+    {
+        SPUseItem info;
+        info.ObjectID = packet.ObjectID;
+        info.ItemID = packet.ItemID;
+        info.Count = packet.Count;
+        server->SPRequestUseItem(info, clientID);
+    }
+
+    void HandleJumpInComplete(const CJumpInCompletePacket& packet, IServer* server, unsigned int)
+    {
+        server->JumpInComplete(packet.First, packet.Second);
+    }
+
+    void HandleSPRequestInvincibility(const CRequestInvincibilityPacket& packet,
+                                      IServer* server, unsigned int clientID)
+    {
+        server->SPRequestInvincibility(packet.ShipID, packet.Invincible != 0,
+                                       (InvincibilityReason)packet.Reason, clientID);
+    }
+
+    // Handlers for packets whose content goes to the server as it is.
+    template<auto method>
+    void ForwardClient(const CDAPacket&, IServer* server, unsigned int clientID)
+    {
+        (server->*method)(clientID);
+    }
+
+    template<typename PacketType, auto method>
+    void ForwardValue(const PacketType& packet, IServer* server, unsigned int clientID)
+    {
+        (server->*method)(packet.Value, clientID);
+    }
+
+    template<typename PacketType, auto method>
+    void ForwardClientAndValue(const PacketType& packet, IServer* server, unsigned int clientID)
+    {
+        (server->*method)(clientID, packet.Value);
+    }
+
+    template<typename PacketType, auto method>
+    void ForwardData(const PacketType& packet, IServer* server, unsigned int clientID)
+    {
+        (server->*method)(clientID, packet.Data, (int)packet.DataSize);
+    }
+
+    template<typename PacketType, typename InfoType, auto method>
+    void ForwardInfo(const PacketType& packet, IServer* server, unsigned int clientID)
+    {
+        InfoType info;
+        packet.GetInfo(info);
+        (server->*method)(clientID, info);
+    }
+
+    // No client sends a debug packet.
+    void LogDebugPacket(const CDAPacket& packet, IServer*, unsigned int clientID)
+    {
+        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: debug packet 0x%x of client %u ignored",
+              __FILE__, __LINE__, packet.GetOpcode(), clientID);
+    }
+
+    // In the order of the opcodes.
+    const PacketHandler<IServer*, unsigned int> COMMON_PACKET_HANDLERS[] = {
+        { FLPACKET_COMMON_UPDATEOBJECT, HandlePacketAs<HandleSPObjUpdate> },
+        { FLPACKET_COMMON_FIREWEAPON,
+          HandlePacketAs<ForwardInfo<CFireWeaponPacket, FireWeaponInfo, &IServer::FireWeapon>> },
+        { FLPACKET_COMMON_SETTARGET,
+          HandlePacketAs<ForwardInfo<CSetTargetPacket, SetTargetInfo, &IServer::SetTarget>> },
+        { FLPACKET_COMMON_CHATMSG, HandlePacketAs<HandleChatMsg> },
+        { FLPACKET_COMMON_ACTIVATEEQUIP,
+          HandlePacketAs<ForwardInfo<CActivateEquipPacket, ActivateEquipInfo, &IServer::ActivateEquip>> },
+        { FLPACKET_COMMON_ACTIVATECRUISE,
+          HandlePacketAs<ForwardInfo<CActivateCruisePacket, ActivateCruiseInfo, &IServer::ActivateCruise>> },
+        { FLPACKET_COMMON_GOTRADELANE,
+          HandlePacketAs<ForwardInfo<CGoTradeLanePacket, GoTradelaneInfo, &IServer::GoTradelane>> },
+        { FLPACKET_COMMON_STOPTRADELANE, HandlePacketAs<HandleStopTradelane> },
+        { FLPACKET_COMMON_SET_WEAPON_GROUP,
+          HandlePacketAs<ForwardData<CSetWeaponGroupPacket, &IServer::SetWeaponGroup>> },
+        { FLPACKET_COMMON_PLAYER_TRADE, HandlePacketAs<HandlePlayerTrade> },
+        { FLPACKET_COMMON_SET_VISITED_STATE,
+          HandlePacketAs<ForwardData<CSetVisitedStatePacket, &IServer::SetVisitedState>> },
+        { FLPACKET_COMMON_JETTISONCARGO,
+          HandlePacketAs<ForwardInfo<CJettisonCargoPacket, JettisonCargoInfo, &IServer::JettisonCargo>> },
+        { FLPACKET_COMMON_ACTIVATETHRUSTERS,
+          HandlePacketAs<ForwardInfo<CActivateThrustersPacket, ActivateThrustersInfo, &IServer::ActivateThrusters>> },
+        { FLPACKET_COMMON_REQUEST_BEST_PATH,
+          HandlePacketAs<ForwardData<CRequestBestPathPacket, &IServer::RequestBestPath>> },
+        { FLPACKET_COMMON_REQUEST_GROUP_POSITIONS,
+          HandlePacketAs<ForwardData<CRequestGroupPositionsPacket, &IServer::RequestGroupPositions>> },
+        { FLPACKET_COMMON_REQUEST_PLAYER_STATS,
+          HandlePacketAs<ForwardData<CRequestPlayerStatsPacket, &IServer::RequestPlayerStats>> },
+        { FLPACKET_COMMON_SET_MISSION_LOG,
+          HandlePacketAs<ForwardData<CSetMissionLogPacket, &IServer::SetMissionLog>> },
+        { FLPACKET_COMMON_REQUEST_RANK_LEVEL,
+          HandlePacketAs<ForwardData<CRequestRankLevelPacket, &IServer::RequestRankLevel>> },
+        { FLPACKET_COMMON_POP_UP_DIALOG, HandlePacketAs<HandlePopUpDialog> },
+        { FLPACKET_COMMON_SET_INTERFACE_STATE,
+          HandlePacketAs<ForwardData<CSetInterfaceStatePacket, &IServer::SetInterfaceState>> },
+        { FLPACKET_COMMON_TRACTOROBJECTS,
+          HandlePacketAs<ForwardInfo<CTractorObjectsPacket, TractorObjectsInfo, &IServer::TractorObjects>> },
+    };
+
+    const PacketHandler<IServer*, unsigned int> CLIENT_PACKET_HANDLERS[] = {
+        { FLPACKET_CLIENT_LOGIN, HandlePacketAs<HandleLogin> },
+        { FLPACKET_CLIENT_MUNCOLLISION, HandlePacketAs<HandleSPMunitionCollision> },
+        { FLPACKET_CLIENT_REQUESTLAUNCH,
+          HandlePacketAs<ForwardValue<CRequestLaunchPacket, &IServer::PlayerLaunch>> },
+        { FLPACKET_CLIENT_REQUESTCHARINFO, HandlePacketAs<HandleCharacterInfoReq> },
+        { FLPACKET_CLIENT_SELECTCHARACTER, HandlePacketAs<HandleCharacterSelect> },
+        { FLPACKET_CLIENT_ENTERBASE, HandlePacketAs<ForwardValue<CEnterBasePacket, &IServer::BaseEnter>> },
+        { FLPACKET_CLIENT_REQUESTBASEINFO, HandlePacketAs<HandleBaseInfoRequest> },
+        { FLPACKET_CLIENT_REQUESTLOCATIONINFO, HandlePacketAs<HandleLocationInfoRequest> },
+        { FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE,
+          HandlePacketAs<ForwardValue<CSystemSwitchOutCompletePacket, &IServer::SystemSwitchOutComplete>> },
+        { FLPACKET_CLIENT_OBJCOLLISION, HandlePacketAs<HandleSPObjCollision> },
+        { FLPACKET_CLIENT_EXITBASE, HandlePacketAs<ForwardValue<CExitBasePacket, &IServer::BaseExit>> },
+        { FLPACKET_CLIENT_ENTERLOCATION,
+          HandlePacketAs<ForwardValue<CEnterLocationPacket, &IServer::LocationEnter>> },
+        { FLPACKET_CLIENT_EXITLOCATION,
+          HandlePacketAs<ForwardValue<CExitLocationPacket, &IServer::LocationExit>> },
+        { FLPACKET_CLIENT_REQUESTCREATESHIP, HandlePacketAs<ForwardClient<&IServer::RequestCreateShip>> },
+        { FLPACKET_CLIENT_GFGOODSELL, HandlePacketAs<HandleGFGoodSell> },
+        { FLPACKET_CLIENT_GFGOODBUY, HandlePacketAs<HandleGFGoodBuy> },
+        { FLPACKET_CLIENT_GFSELECTOBJECT,
+          HandlePacketAs<ForwardValue<CGFSelectObjectPacket, &IServer::GFObjSelect>> },
+        { FLPACKET_CLIENT_MISSIONRESPONSE, HandlePacketAs<HandleMissionResponse> },
+        { FLPACKET_CLIENT_REQSHIPARCH,
+          HandlePacketAs<ForwardValue<CRequestShipArchPacket, &IServer::ReqShipArch>> },
+        { FLPACKET_CLIENT_REQEQUIPMENT, HandlePacketAs<HandleReqEquipment> },
+        { FLPACKET_CLIENT_REQCARGO, HandlePacketAs<HandleReqCargo> },
+        { FLPACKET_CLIENT_REQADDITEM, HandlePacketAs<HandleReqAddItem> },
+        { FLPACKET_CLIENT_REQREMOVEITEM, HandlePacketAs<HandleReqRemoveItem> },
+        { FLPACKET_CLIENT_REQMODIFYITEM, HandlePacketAs<HandleReqModifyItem> },
+        { FLPACKET_CLIENT_REQSETCASH,
+          HandlePacketAs<ForwardValue<CRequestSetCashPacket, &IServer::ReqSetCash>> },
+        { FLPACKET_CLIENT_REQCHANGECASH,
+          HandlePacketAs<ForwardValue<CRequestChangeCashPacket, &IServer::ReqChangeCash>> },
+        { FLPACKET_CLIENT_SAVEGAME, HandlePacketAs<HandleSaveGame> },
+        { FLPACKET_CLIENT_MINEASTEROID, HandlePacketAs<HandleMineAsteroid> },
+        { FLPACKET_CLIENT_DBGCREATESHIP, HandlePacketAs<LogDebugPacket> },
+        { FLPACKET_CLIENT_DBGLOADSYSTEM, HandlePacketAs<LogDebugPacket> },
+        { FLPACKET_CLIENT_DOCK, HandlePacketAs<ForwardValue<CDockPacket, &IServer::Dock>> },
+        { FLPACKET_CLIENT_DBGDESTROYOBJECT, HandlePacketAs<LogDebugPacket> },
+        { FLPACKET_CLIENT_TRADERESPONSE, HandlePacketAs<HandleTradeResponse> },
+        { FLPACKET_CLIENT_CARGOSCAN, HandlePacketAs<HandleSPScanCargo> },
+        { FLPACKET_CLIENT_DBGCONSOLE, HandlePacketAs<LogDebugPacket> },
+        { FLPACKET_CLIENT_DBGFREESYSTEM, HandlePacketAs<LogDebugPacket> },
+        { FLPACKET_CLIENT_SETMANEUVER, HandlePacketAs<HandleSetManeuver> },
+        { FLPACKET_CLIENT_DBGRELOCATE_SHIP, HandlePacketAs<LogDebugPacket> },
+        { FLPACKET_CLIENT_REQUEST_EVENT, HandlePacketAs<HandleRequestEvent> },
+        { FLPACKET_CLIENT_REQUEST_CANCEL, HandlePacketAs<HandleRequestCancel> },
+        { FLPACKET_CLIENT_INTERFACEITEMUSED,
+          HandlePacketAs<ForwardClientAndValue<CInterfaceItemUsedPacket, &IServer::InterfaceItemUsed>> },
+        { FLPACKET_CLIENT_REQCOLLISIONGROUPS, HandlePacketAs<HandleReqCollisionGroups> },
+        { FLPACKET_CLIENT_COMMCOMPLETE, HandlePacketAs<HandleCommComplete> },
+        { FLPACKET_CLIENT_REQUESTNEWCHARINFO, HandlePacketAs<ForwardClient<&IServer::NewCharacterInfoReq>> },
+        { FLPACKET_CLIENT_CREATENEWCHAR, HandlePacketAs<HandleCreateNewCharacter> },
+        { FLPACKET_CLIENT_DESTROYCHAR, HandlePacketAs<HandleDestroyCharacter> },
+        { FLPACKET_CLIENT_REQHULLSTATUS,
+          HandlePacketAs<ForwardValue<CRequestHullStatusPacket, &IServer::ReqHullStatus>> },
+        { FLPACKET_CLIENT_GFGOODVAPORIZED, HandlePacketAs<HandleGFGoodVaporized> },
+        { FLPACKET_CLIENT_BADLANDSOBJCOLLISION, HandlePacketAs<HandleSPBadLandsObjCollision> },
+        { FLPACKET_CLIENT_LAUNCHCOMPLETE, HandlePacketAs<HandleLaunchComplete> },
+        { FLPACKET_CLIENT_HAIL, HandlePacketAs<HandleHail> },
+        { FLPACKET_CLIENT_REQUEST_USE_ITEM, HandlePacketAs<HandleSPRequestUseItem> },
+        { FLPACKET_CLIENT_ABORT_MISSION,
+          HandlePacketAs<ForwardClientAndValue<CAbortMissionPacket, &IServer::AbortMission>> },
+        { FLPACKET_CLIENT_SKIP_AUTOSAVE, HandlePacketAs<ForwardClient<&IServer::CharacterSkipAutosave>> },
+        { FLPACKET_CLIENT_JUMPINCOMPLETE, HandlePacketAs<HandleJumpInComplete> },
+        { FLPACKET_CLIENT_REQINVINCIBILITY, HandlePacketAs<HandleSPRequestInvincibility> },
+        { FLPACKET_CLIENT_MISSIONSAVEB,
+          HandlePacketAs<ForwardClientAndValue<CMissionSaveBPacket, &IServer::MissionSaveB>> },
+        { FLPACKET_CLIENT_REQDIFFICULTYSCALE,
+          HandlePacketAs<ForwardValue<CRequestDifficultyScalePacket, &IServer::ReqDifficultyScale>> },
+        { FLPACKET_CLIENT_RTCDONE, HandlePacketAs<ForwardClientAndValue<CRTCDonePacket, &IServer::RTCDone>> },
+    };
 
     void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
     {
         IServer* server = RemoteClientGetServer();
-        unsigned int channel = packet->GetChannel();
-        unsigned int opcode = packet->GetOpcode();
-
+        const unsigned int channel = packet->GetChannel();
         if (channel == PACKET_CHANNEL_COMMON)
         {
-            DispatchCommonPacket(server, clientID, opcode, packet);
+            DispatchPacket(COMMON_PACKET_HANDLERS, packet, server, clientID);
         }
         else if (channel == PACKET_CHANNEL_CLIENT)
         {
-            DispatchClientChannelPacket(server, clientID, opcode, packet);
+            DispatchPacket(CLIENT_PACKET_HANDLERS, packet, server, clientID);
         }
     }
 } // namespace
