@@ -673,57 +673,8 @@ Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsign
     return GR_OK;
 }
 
-// Retail: 0x0661e800
-Genresult DACOM_API CChannelArchetypeFactory::CreateInstance(ComponentDesc* desc, void** out)
-{
-    if (desc->Size != AGG_DESC_SIZE_CHANNEL_ARCHETYPE ||
-        std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    CChannelArchetypeObject* object = new (std::nothrow) CChannelArchetypeObject;
-    if (object == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    *out = object;
-    return GR_OK;
-}
-
-// Answers IChannelArchetype only.
 // Retail: 0x0661e8e0
-Genresult DACOM_API CChannelArchetypeObject::QueryInterface(const char* iid, void** out)
+IDAComponent* CChannelArchetypeObject::FindInterface(const char* iid)
 {
-    if (std::strcmp(IID_ChannelArchetype, iid) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    AddRef();
-    *out = this;
-    return GR_OK;
-}
-
-// Retail: 0x0661e990
-unsigned long DACOM_API CChannelArchetypeObject::AddRef()
-{
-    m_RefCount += 1;
-    return m_RefCount;
-}
-
-// At zero the count is reset to 1 before the object is deleted.
-// Retail: 0x0661e9a0
-unsigned long DACOM_API CChannelArchetypeObject::Release()
-{
-    if (m_RefCount != 0)
-        m_RefCount -= 1;
-    if (m_RefCount != 0)
-        return m_RefCount;
-
-    m_RefCount = 1;
-    delete this;
-    return 0;
+    return std::strcmp(iid, IID_ChannelArchetype) == 0 ? this : nullptr;
 }

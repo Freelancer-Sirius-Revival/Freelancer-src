@@ -1,7 +1,7 @@
 // The typed channels: CTypedChannel and its scalar, vector, quaternion and
 // position-quaternion forms.
 //
-// Not standalone: it relies on the factories, inners and constants of EngBaseInternal.h having
+// Not standalone: it relies on the types and constants of EngBaseInternal.h having
 // been seen, and is included from there and from AnimationObject.h.
 //
 // Retail: EngBase.dll, class TypedChannel.

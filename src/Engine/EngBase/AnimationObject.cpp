@@ -779,18 +779,6 @@ unsigned long DACOM_API CAnimationObject::HasScriptName(void* scriptHandle, cons
     return ANIM_FAILED;
 }
 
-// Retail: 0x0661a990
-unsigned long DACOM_API CAnimationObject::AddRef()
-{
-    return m_Controller->AddRef();
-}
-
-// Retail: 0x0661a9a0
-unsigned long DACOM_API CAnimationObject::Release()
-{
-    return m_Controller->Release();
-}
-
 // The aggregating engine, without a reference.
 IEngine* g_AnimEngine = nullptr;
 
@@ -844,13 +832,6 @@ unsigned long DACOM_API CAnimationObject::UnregisterHandle(unsigned long key)
     return 0;
 }
 
-// Without an outer, the inner unknown controls the object.
-CAnimationObject::CAnimationObject(IDAComponent* outer)
-    : m_Controller(outer != nullptr ? outer : &m_Inner)
-    , m_Inner(this)
-{
-}
-
 // Retail: 0x06616d90
 CAnimationObject::~CAnimationObject()
 {
@@ -858,30 +839,9 @@ CAnimationObject::~CAnimationObject()
     MixerDestroyAll();
 }
 
-// Retail: 0x0661a750
-Genresult DACOM_API CAnimationFactory::CreateInstance(ComponentDesc* desc, void** out)
-{
-    if (desc->Size != AGG_DESC_SIZE_ANIMATION || std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    EngineComponentDesc* agg = static_cast<EngineComponentDesc*>(desc);
-    CAnimationObject* object = new (std::nothrow) CAnimationObject(agg->Outer);
-    if (object == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    if (agg->Outer != nullptr)
-        *agg->InnerOut = object->GetInnerUnknown();
-    *out = object;
-    return GR_OK;
-}
-
-// The facet that answers iid, or null. IAnimation gets the IAnimation2 facet.
-IDAComponent* CAnimationObject::FindFacet(const char* iid)
+// IAnimation gets the IAnimation2 facet.
+// Retail: 0x0661a880
+IDAComponent* CAnimationObject::FindInterface(const char* iid)
 {
     if (std::strcmp(iid, IID_IAnimation2) == 0 || std::strcmp(iid, IID_IAnimation) == 0)
         return static_cast<IAnimation2*>(this);
@@ -893,11 +853,3 @@ IDAComponent* CAnimationObject::FindFacet(const char* iid)
         return static_cast<IAggregateComponent*>(this);
     return nullptr;
 }
-
-// Forward to the controller; the other three facets reach it too. No checks.
-// Retail: 0x0661a980
-Genresult DACOM_API CAnimationObject::QueryInterface(const char* iid, void** out)
-{
-    return m_Controller->QueryInterface(iid, out);
-}
-

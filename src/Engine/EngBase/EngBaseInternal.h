@@ -10,7 +10,8 @@
 #pragma once
 
 #include "DACOM/DACOM.h"
-#include "DACOM/DacomComponentFactory.h"
+#include "DACOM/AggregatedComponent.h"
+#include "DACOM/CountedComponent.h"
 #include "LuaProfile/LuaProfile.h"
 #include "EngBase/EngBase.h"
 #include "ChannelArch.h"
@@ -163,90 +164,8 @@ constexpr int FREE_BLOCK_LIMIT = 64;
 constexpr float INVALID_EXTENT = -1.0f;
 constexpr float NO_ANIMATION_TIME = -1.0f;
 
-static const unsigned long AGG_DESC_SIZE_ENGINE = sizeof(ComponentDesc);
-static const unsigned long AGG_DESC_SIZE_SEARCH_PATH = sizeof(ComponentDesc);
-static const unsigned long AGG_DESC_SIZE_CHANNEL_ARCHETYPE = sizeof(ComponentDesc);
-static const unsigned long AGG_DESC_SIZE_ANIMATION = sizeof(EngineComponentDesc);
-static const unsigned long AGG_DESC_SIZE_HARDPOINT = sizeof(EngineComponentDesc);
-
-// One factory per component: CDacomComponentFactory's methods plus the component's
-// CreateInstance (defined beside the component it creates).
-struct CEngineFactory : CDacomComponentFactory
-{
-    using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // EngineObject.cpp
-};
-
-struct CAnimationFactory : CDacomComponentFactory
-{
-    using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // AnimationObject.cpp
-};
-
-struct CHardpointFactory : CDacomComponentFactory
-{
-    using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // HardpointObject.cpp
-};
-
-struct CChannelArchetypeFactory : CDacomComponentFactory
-{
-    using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // ChannelArch.cpp
-};
-
-// Nondelegating inner unknowns own the aggregate lifetime.
 struct CAnimationObject;
-struct CHardpointObject;
 struct CEngineObject;
-
-// The nondelegating inner unknown of an aggregatable component (Animation, Hardpoint). It starts
-// with one reference and deletes its object at the last release. T::FindFacet names the
-// interfaces it answers.
-template<typename T>
-struct InnerUnknown : IDAComponent
-{
-private:
-    unsigned long m_RefCount = 1;
-    T* m_Object;
-
-public:
-    explicit InnerUnknown(T* object) : m_Object(object) {}
-
-    // Retail: 0x0661a880 (Animation), 0x06627e30 (Hardpoint)
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-    {
-        IDAComponent* facet = m_Object->FindFacet(iid);
-        if (facet == nullptr)
-        {
-            *out = nullptr;
-            return GR_INTERFACE_UNSUPPORTED;
-        }
-        facet->AddRef();
-        *out = facet;
-        return GR_OK;
-    }
-
-    // Retail: 0x06627ef0
-    unsigned long DACOM_API AddRef() override
-    {
-        m_RefCount += 1;
-        return m_RefCount;
-    }
-
-    // At zero the count is pinned to 1 before the object, which holds this inner, is deleted.
-    // Retail: 0x0661a940 (Animation), 0x06627f00 (Hardpoint)
-    unsigned long DACOM_API Release() override
-    {
-        if (m_RefCount > 0)
-            m_RefCount -= 1;
-        if (m_RefCount != 0)
-            return m_RefCount;
-        m_RefCount = 1;
-        delete m_Object;
-        return 0;
-    }
-};
 
 // An entry of the engine's component lists.
 struct EngineComponentEntry

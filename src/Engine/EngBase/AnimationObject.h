@@ -2,7 +2,7 @@
 // records, the mixer nodes and stacks, the playbacks, the animation facets and
 // CAnimationObject.
 //
-// Not standalone: it relies on the factories, inners and constants of EngBaseInternal.h having
+// Not standalone: it relies on the types and constants of EngBaseInternal.h having
 // been seen, and is included from there.
 //
 // Retail: EngBase.dll, class AnimationObject.
@@ -337,7 +337,7 @@ struct AnimPlayback
 // Playback id -> record. The key compares signed.
 using AnimPlaybackMap = std::map<long, AnimPlayback>;
 
-// Animation exposes four facets sharing the aggregate's controlling unknown.
+// The IAnimation2 facet of CAnimationObject.
 struct CAnimation2Facet : IAnimation2
 {
     unsigned long DACOM_API SetOverlayPos(unsigned long playbackID, const Vector* pos) override;
@@ -367,7 +367,8 @@ struct CAnimationChannelFacet : IChannel
     Genresult DACOM_API GetMapped(unsigned long key, bool* out) override;
 };
 
-struct CAnimationObject : CAnimation2Facet, IAggregateComponent, CAnimationChannelFacet, IRootData
+struct CAnimationObject : CAggregatedComponent<CAnimationObject, CAnimation2Facet, IAggregateComponent,
+                                               CAnimationChannelFacet, IRootData>
 {
 private:
     // The next playback id, starting at ANIM_FIRST_PLAYBACK_ID.
@@ -376,22 +377,15 @@ private:
     AnimPlaybackMap m_Playbacks;
     TypedChannelSet m_Channels;
     MixerKeyMap m_Mixers;
-    IDAComponent* m_Controller;    // the aggregating outer (EngineComponentDesc::Outer) or &m_Inner
-    InnerUnknown<CAnimationObject> m_Inner;
 
 public:
-    // The facet the inner unknown answers for iid, or null.
-    IDAComponent* FindFacet(const char* iid);
+    // IAnimation2, IAnimation, IChannel, IRootData and IAggregateComponent.
+    IDAComponent* FindInterface(const char* iid);
 
-    explicit CAnimationObject(IDAComponent* outer);
     // Frees the handle list and the mixer nodes; the members go after.
     ~CAnimationObject();
-    IDAComponent* GetInnerUnknown() { return &m_Inner; }
     TypedChannelSet* GetChannels() { return &m_Channels; }
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
     void* DACOM_API OpenScript(IFileSystem* fileSystem) override;
     Genresult DACOM_API CloseScript(void* script) override;
     float DACOM_API GetScriptDuration(unsigned long playbackID) override;

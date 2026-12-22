@@ -1,6 +1,6 @@
 // CChannelArchetypeObject, the ChannelArchetype component.
 //
-// Not standalone: it relies on the factories, inners and constants of EngBaseInternal.h having
+// Not standalone: it relies on the types and constants of EngBaseInternal.h having
 // been seen, and is included from there.
 //
 // Retail: EngBase.dll, class ChannelArchetypeObject.
@@ -10,7 +10,7 @@
 #include "EngBase/EngBase.h"
 
 // One animation channel: Load reads a 0xC-byte Header plus a Frames blob.
-struct CChannelArchetypeObject : IChannelArchetype
+struct CChannelArchetypeObject : CCountedComponent<CChannelArchetypeObject, IChannelArchetype>
 {
 private:
     unsigned long m_FrameCount = 0;
@@ -19,15 +19,14 @@ private:
     unsigned char* m_Frames = nullptr;
     unsigned long m_Stride = 0;  // Bytes per frame, including any timestamp.
     float m_Duration = 0.0f;
-    unsigned long m_RefCount = 1;
 
 public:
     CChannelArchetypeObject();
     ~CChannelArchetypeObject();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    // IChannelArchetype only.
+    IDAComponent* FindInterface(const char* iid);
+
     Genresult DACOM_API Load(IFileSystem* fileSystem) override;
     Genresult DACOM_API GetDuration(float* out) override;
     Genresult DACOM_API GetFlags(unsigned long* out) override;

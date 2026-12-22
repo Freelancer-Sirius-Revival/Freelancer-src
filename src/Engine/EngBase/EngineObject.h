@@ -2,7 +2,7 @@
 // constraints, handles, the free list, hardpoint records, instance transforms,
 // EngineInstance and CEngineObject.
 //
-// Not standalone: it relies on the factories, inners and constants of EngBaseInternal.h having
+// Not standalone: it relies on the types and constants of EngBaseInternal.h having
 // been seen, and is included from there.
 //
 // Retail: EngBase.dll, class EngineObject.
@@ -219,7 +219,7 @@ inline void InitIdentity3X4(Transform* dest)
 }
 
 // Engine component lists, archetype map and root-instance cache.
-struct CEngineObject : IEngine
+struct CEngineObject : CCountedComponent<CEngineObject, IEngine>
 {
 private:
     IDAComponent* m_SearchPath = nullptr;
@@ -230,7 +230,6 @@ private:
     std::list<EngineComponentEntry> m_Components;
     // Their IEngineComponent facets, borrowed.
     std::list<EngineComponentEntry> m_EngineComponents;
-    unsigned long m_RefCount = 1;
 
     // Call Function on every engine component, in list order.
     template<typename FunctionType>
@@ -250,9 +249,11 @@ public:
     CEngineObject();
     ~CEngineObject();
 
+    // The engine's own interface, IEngine.
+    IDAComponent* FindInterface(const char* iid);
+
+    // The engine's own interface, then those of the aggregated components.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
     Genresult DACOM_API LoadEngineComponents(IDAComponent* systemContainer) override;
     unsigned long DACOM_API EnumerateEngineComponents(
         int(__cdecl* callback)(const char*, void*)) override;

@@ -1,6 +1,6 @@
 // CHardpointObject, the Hardpoint component.
 //
-// Not standalone: it relies on the factories, inners and constants of EngBaseInternal.h having
+// Not standalone: it relies on the types and constants of EngBaseInternal.h having
 // been seen, and is included from there.
 //
 // Retail: EngBase.dll, class HardpointObject.
@@ -9,26 +9,18 @@
 
 #include "EngineObject.h"
 
-// The IHardpoint and IEngineComponent facets share a cache and nondelegating inner unknown.
-struct CHardpointObject : IHardpoint, IEngineComponent
+struct CHardpointObject : CAggregatedComponent<CHardpointObject, IHardpoint, IEngineComponent>
 {
 private:
     HardpointMap m_Archetypes;
     IEngine* m_Engine = nullptr;
-    IDAComponent* m_Controller;    // the aggregating outer, or &m_Inner
-    InnerUnknown<CHardpointObject> m_Inner;
 
 public:
-    // The facet the inner unknown answers for iid, or null.
-    IDAComponent* FindFacet(const char* iid);
+    // IHardpoint, IEngineComponent and IAggregateComponent.
+    IDAComponent* FindInterface(const char* iid);
 
-    explicit CHardpointObject(IDAComponent* outer);
     ~CHardpointObject();
-    IDAComponent* GetInnerUnknown() { return &m_Inner; }
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
     bool DACOM_API GetHardpoint(ArchetypeIndex handle, NameKey const* key,
                                 HardpointInfo* out) override;
     bool DACOM_API AddHardpoint(ArchetypeIndex handle, NameKey const* key,

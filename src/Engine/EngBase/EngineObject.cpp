@@ -1,6 +1,6 @@
 // The Engine component (CEngineObject, IEngine): construction and teardown, engine component
-// loading from [Engine] and the component lists, the search path, the IEngine methods that
-// read and set the values of single instances, and the factory.
+// loading from [Engine] and the component lists, the search path, and the IEngine methods that
+// read and set the values of single instances.
 //
 // Archetypes are in EngineArchetype.cpp, the instance tree and joints in EngineInstance.cpp,
 // the engine-owned transforms and the free list in InstanceTransform.cpp.
@@ -102,7 +102,7 @@ void CEngineObject::AggregateEngineSection(ICOManager* dacom, IProfileParser* pa
         IDAComponent* componentInner = nullptr;
         void* created = nullptr;
         EngineComponentDesc desc;
-        desc.Size = AGG_DESC_SIZE_ANIMATION;
+        desc.Size = sizeof(desc);
         desc.InterfaceName = name;
         desc.Outer = this;
         desc.InnerOut = &componentInner;
@@ -236,7 +236,7 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
     else
     {
         ComponentDesc desc;
-        desc.Size = AGG_DESC_SIZE_SEARCH_PATH;
+        desc.Size = sizeof(desc);
         desc.InterfaceName = NAME_SEARCH_PATH;
         if (DACOM_Acquire()->CreateInstance(&desc,
                                             (void**)(&created)) >= 0)
@@ -561,18 +561,19 @@ unsigned long DACOM_API CEngineObject::GetTransformUser(InstanceIndex instanceIn
     return instance->Callbacks->GetInstanceFlags(ToIndex(instance));
 }
 
-// IEngine and IEngine2 first, then each aggregated component.
+IDAComponent* CEngineObject::FindInterface(const char* iid)
+{
+    if (std::strcmp(iid, IID_IEngine) == 0 || std::strcmp(iid, IID_IEngine2) == 0)
+        return this;
+    return nullptr;
+}
+
 // Retail: 0x06621ca0
 Genresult DACOM_API CEngineObject::QueryInterface(const char* iid, void** out)
 {
-    if (std::strcmp(IID_IEngine, iid) == 0 || std::strcmp(IID_IEngine2, iid) == 0)
-    {
-        AddRef();
-        *out = this;
+    if (CCountedComponent::QueryInterface(iid, out) == GR_OK)
         return GR_OK;
-    }
 
-    *out = nullptr;
     for (EngineComponentEntry& entry : m_Components)
     {
         if (entry.Object->QueryInterface(iid, out) >= 0)
@@ -654,43 +655,4 @@ EngineJointBlock* DACOM_API CEngineObject::GetInstanceRelative(InstanceIndex ins
     if (instance == nullptr || instance->Parent == nullptr)
         return nullptr;
     return &instance->Relative;
-}
-
-// Retail: 0x06625380
-Genresult DACOM_API CEngineFactory::CreateInstance(ComponentDesc* desc, void** out)
-{
-    if (desc->Size != AGG_DESC_SIZE_ENGINE || std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    CEngineObject* object = new (std::nothrow) CEngineObject;
-    if (object == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    *out = object;
-    return GR_OK;
-}
-
-// Retail: 0x06625460
-unsigned long DACOM_API CEngineObject::AddRef()
-{
-    m_RefCount += 1;
-    return m_RefCount;
-}
-
-// At zero the count is pinned to 1 before the dtor runs.
-// Retail: 0x06625470
-unsigned long DACOM_API CEngineObject::Release()
-{
-    if (m_RefCount > 0)
-        m_RefCount -= 1;
-    if (m_RefCount != 0)
-        return m_RefCount;
-    m_RefCount = 1;
-    delete this;
-    return 0;
 }

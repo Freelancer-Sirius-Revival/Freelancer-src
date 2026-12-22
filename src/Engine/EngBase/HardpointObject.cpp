@@ -34,14 +34,6 @@ namespace
     Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 } // namespace
 
-// Without an outer, the inner unknown controls the object.
-// Retail: 0x06625c70
-CHardpointObject::CHardpointObject(IDAComponent* outer)
-    : m_Controller(outer != nullptr ? outer : &m_Inner)
-    , m_Inner(this)
-{
-}
-
 // Reports each archetype still in the map, in ascending key order.
 // Retail: 0x06625d00
 CHardpointObject::~CHardpointObject()
@@ -453,31 +445,9 @@ namespace
     }
 } // namespace
 
-// No checks of Desc / Out.
-// Retail: 0x06627c40
-Genresult DACOM_API CHardpointFactory::CreateInstance(ComponentDesc* desc, void** out)
-{
-    if (desc->Size != AGG_DESC_SIZE_HARDPOINT || std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    EngineComponentDesc* agg = static_cast<EngineComponentDesc*>(desc);
-    CHardpointObject* object = new (std::nothrow) CHardpointObject(agg->Outer);
-    if (object == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    if (agg->Outer != nullptr)
-        *agg->InnerOut = object->GetInnerUnknown();
-    *out = object;
-    return GR_OK;
-}
-
-// The facet that answers iid, or null. IAggregateComponent gets the IEngineComponent facet.
-IDAComponent* CHardpointObject::FindFacet(const char* iid)
+// IAggregateComponent gets the IEngineComponent facet.
+// Retail: 0x06627e30
+IDAComponent* CHardpointObject::FindInterface(const char* iid)
 {
     if (std::strcmp(iid, IID_IHardpoint) == 0)
         return static_cast<IHardpoint*>(this);
@@ -485,26 +455,6 @@ IDAComponent* CHardpointObject::FindFacet(const char* iid)
         std::strcmp(iid, IID_IAggregateComponent) == 0)
         return static_cast<IEngineComponent*>(this);
     return nullptr;
-}
-
-// QueryInterface, AddRef and Release forward to m_Controller. No checks. The IEngineComponent
-// facet reaches them too.
-// Retail: 0x06627f40
-Genresult DACOM_API CHardpointObject::QueryInterface(const char* iid, void** out)
-{
-    return m_Controller->QueryInterface(iid, out);
-}
-
-// Retail: 0x06627f50
-unsigned long DACOM_API CHardpointObject::AddRef()
-{
-    return m_Controller->AddRef();
-}
-
-// Retail: 0x06627f60
-unsigned long DACOM_API CHardpointObject::Release()
-{
-    return m_Controller->Release();
 }
 
 // CRC and Data copied, the name duplicated and lowercased only when the source has one.
