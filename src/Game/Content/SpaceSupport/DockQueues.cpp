@@ -221,12 +221,10 @@ bool __cdecl GetShipDockingTarget(unsigned int const* shipID, unsigned int* dock
     return false;
 }
 
-// EQInfo is zero-filled apart from Type and EquipID.
 // Retail: 0x06f6dff0
 void __cdecl SetDockEquipment(unsigned int shipID, bool on, bool formation, CSystemInfo* system)
 {
     pub::SpaceObj::EQInfo info;
-    std::memset(&info, 0, sizeof(info));
     info.Type = pub::SpaceObj::EQINFO_TYPE_DOCKING_LIGHTS;
     info.On = on;
 

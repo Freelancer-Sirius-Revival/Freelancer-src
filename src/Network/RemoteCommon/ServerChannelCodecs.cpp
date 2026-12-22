@@ -533,43 +533,6 @@ void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     fields->Damage = info->Damage;
 }
 
-// Helpers local to this file.
-namespace
-{
-    // Common's vector<EquipDesc>::insert(end, 1, value) as RPCServerCreateObjectRead calls it:
-    // without room, a block of size + max(size, 1) elements, the old elements and the
-    // new one copy-constructed into it, the old block freed; otherwise one copy at end.
-    // Returns false when the vector cannot grow (address space exhausted): nothing is
-    // inserted and the vector is kept.
-    bool RPCServerEquipDescVectorInsertEnd(EquipDescVector* vector, const EquipDesc& value)
-    {
-        if ((unsigned int)(vector->Cap - vector->End) < 1)
-        {
-            const unsigned int size = (vector->begin() == nullptr)
-                ? 0 : (unsigned int)(vector->End - vector->begin());
-            const unsigned int capacity = size + ((1 < size) ? size : 1);
-            EquipDesc* block = static_cast<EquipDesc*>(
-                ::operator new(sizeof(EquipDesc) * capacity, std::nothrow));
-            if (block == nullptr)
-                return false;
-            EquipDesc* out = block;
-            for (EquipDesc* in = vector->begin(); in != vector->End; ++in, ++out)
-            {
-                new (out) EquipDesc(*in);
-            }
-            new (out) EquipDesc(value);
-            ::operator delete(vector->begin());
-            vector->Cap = block + capacity;
-            vector->End = block + size + 1;
-            vector->Begin = block;
-            return true;
-        }
-        new (vector->End) EquipDesc(value);
-        ++vector->End;
-        return true;
-    }
-} // namespace
-
 // Append the equipment to the receiver's list and replace its collision groups and damage.
 // Retail: 0x06bd52a0
 void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
@@ -607,20 +570,14 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->Orientation.y = 0.0f;
     info->Orientation.x = 0.0f;
     BitCopy(info->Orientation, fields->Orientation);
-    // Per record a default EquipDesc is appended and filled from the record.
     const std::list<RPCEquipWireRecord*>* records = fields->Equipment.Records;
     if (records != nullptr)
     {
-        for (std::list<RPCEquipWireRecord*>::const_iterator it = records->begin();
-             it != records->end(); ++it)
+        for (const RPCEquipWireRecord* record : *records)
         {
-            const RPCEquipWireRecord* record = *it;
-            const EquipDesc blank;
-            // An item the vector has no room for (address space exhausted) is left out.
-            if (!RPCServerEquipDescVectorInsertEnd(&info->Equipment, blank))
-                continue;
-            RPCApplyEquipWireRecord(*record, *(info->Equipment.End - 1),
-                                    HardpointRule::SKIP_INTERNAL, false);
+            EquipDesc item;
+            RPCApplyEquipWireRecord(*record, item, HardpointRule::SKIP_INTERNAL, false);
+            info->Equipment.Add(item);
         }
     }
     info->CollisionGroups = fields->CollisionGroups;

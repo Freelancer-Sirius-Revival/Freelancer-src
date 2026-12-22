@@ -756,8 +756,7 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
         if (eqInfo->TargetObjID == 0) return EQUIPMENT_RTYPE_INVALID;
         CSrvGameObject* const other = Server_LookupLiveObject(eqInfo->TargetObjID);
         if (other == nullptr) return EQUIPMENT_RTYPE_BAD_TYPE;
-        EquipDescVector& cargo = *reinterpret_cast<EquipDescVector*>(eqInfo->CargoOut);
-        return obj->ScanCargo(other, cargo) != 0 ? EQUIPMENT_RTYPE_BAD_TYPE
+        return obj->ScanCargo(other, eqInfo->CargoOut) != 0 ? EQUIPMENT_RTYPE_BAD_TYPE
                                                    : EQUIPMENT_RTYPE_OK;
     }
     case EQINFO_TYPE_CLOAK:
@@ -1309,8 +1308,7 @@ SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int
 // skips the request answer. For a CShip, every follower watcher with a behaviour manager
 // gets EVENT_DOCK_REQUEST while the target resolves. A host that is no CSrvEqObj (loot,
 // a munition, an asteroid) has no dock queue: the request is refused with -3.
-// DequeueDockRequest's bool is ignored. EQInfo's fields other than Type and On are
-// zero.
+// DequeueDockRequest's bool is ignored.
 // Retail: 0x06cfa6e0
 SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targetID,
                              int dockPort, DockHostResponse dockHostResponse)
@@ -1328,7 +1326,6 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
         }
 
         EQInfo dockEquip;
-        memset(&dockEquip, 0, sizeof(dockEquip));
         dockEquip.Type = EQINFO_TYPE_DOCKING_LIGHTS;
         dockEquip.On = dockHostResponse == DOCK_HOST_RESPONSE_PROCEED || dockHostResponse == DOCK_HOST_RESPONSE_BUSY;
         ActivateEquipment(shipID, &dockEquip);                          // result ignored

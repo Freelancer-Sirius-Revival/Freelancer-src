@@ -111,9 +111,7 @@ public:
     virtual void LoadEquipAndCargo(EquipDescVector const& items, bool clear);
     virtual void ClearEquipAndCargo();  // retail: clear_equip_and_cargo
     virtual bool AddItem(EquipDesc const& desc);  // retail: add_item
-    // Reserves outList for the manager's external plus internal equip count more elements,
-    // then appends one EquipDesc per equip whose GetEquipDesc returns true, with VC6's
-    // reserve and insert(end(), 1, x) and their growth written out.
+    // Appends one EquipDesc per equip whose GetEquipDesc returns true.
     virtual void GetEquipDescList(EquipDescVector& outList) const;  // retail: get_equip_desc_list
 
 protected:

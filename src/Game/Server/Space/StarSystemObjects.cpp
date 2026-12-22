@@ -449,10 +449,8 @@ SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(unsigned int const&
 // Helpers local to this file.
 namespace
 {
-    // The loadout's items into the still-empty Equipment of CreateSolar's and CreateShip's
-    // parms: VC6's vector operator=, of which only the reallocating branch for a non-empty
-    // source can run (an exactly-sized new block, End = Cap). A zero id leaves Equipment empty;
-    // so does a loadout that does not exist, which is logged with the object's id.
+    // Sets the equipment to the loadout's items. A zero id leaves it as it is; so does a loadout
+    // that does not exist, which is logged with the object's id.
     void CopyLoadout(EquipDescVector& equipment, unsigned int loadoutID, unsigned int objID)
     {
         if (loadoutID == 0)
@@ -466,20 +464,7 @@ namespace
                   __FILE__, __LINE__, loadoutID, objID);
             return;
         }
-        int const count = (int)map->Items.size();
-        if (count <= 0)
-            return;
-        EquipDesc* const block =
-            static_cast<EquipDesc*>(::operator new((size_t)count * sizeof(EquipDesc)));
-        EquipDesc* dest = block;
-        for (int index = 0; index < count; ++index)
-        {
-            new (dest) EquipDesc(map->Items[(size_t)index]);
-            ++dest;
-        }
-        equipment.Begin = block;
-        equipment.End = dest;
-        equipment.Cap = dest;
+        equipment = map->Items;
     }
 } // namespace
 

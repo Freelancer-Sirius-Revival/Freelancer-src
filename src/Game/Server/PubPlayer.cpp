@@ -293,9 +293,9 @@ SERVER_API int __cdecl SetShipAndLoadout(const unsigned int& playerID, unsigned 
     player->SetShipArch(shipArch);
 
     EquipDescList fresh;
-    for (EquipDesc const* it = equipDescVector.begin(); it != equipDescVector.End; ++it)
+    for (EquipDesc const& item : equipDescVector)
     {
-        EquipDesc copy(*it);
+        EquipDesc copy(item);
         copy.SetID(SUBOBJ_ID_NONE);
         fresh.AddEquipmentItem(copy, false);
     }

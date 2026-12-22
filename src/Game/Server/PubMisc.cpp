@@ -394,8 +394,6 @@ SERVER_API int __cdecl GetLoadoutID(unsigned int& outID, const char* nickname)
     return 0;
 }
 
-// An inlined vector<EquipDesc> assign, with no self-assignment test: Map::Items is a
-// std::vector owned by Common, so it cannot alias outLoadout.
 // Retail: 0x06d5e560
 SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned int& loadoutID)
 {
@@ -408,56 +406,7 @@ SERVER_API int __cdecl GetLoadout(EquipDescVector& outLoadout, const unsigned in
     {
         return PUB_RESULT_NOT_FOUND;
     }
-    EquipDesc* srcBegin = const_cast<EquipDesc*>(loadoutMap->Items.data());
-    unsigned int srcCount = (unsigned int)loadoutMap->Items.size();
-    EquipDesc* dstBegin = outLoadout.begin();
-    unsigned int dstSize = 0;
-    unsigned int dstCap = 0;
-    if (dstBegin != nullptr)
-    {
-        dstSize = (unsigned int)(outLoadout.End - dstBegin);
-        dstCap = (unsigned int)(outLoadout.Cap - dstBegin);
-    }
-    if (srcCount <= dstSize)
-    {
-        for (unsigned int i = 0; i < srcCount; i++)
-        {
-            dstBegin[i] = srcBegin[i];
-        }
-        if (srcCount > 0)
-        {
-            outLoadout.End = dstBegin + srcCount;
-        }
-        else
-        {
-            outLoadout.End = dstBegin;
-        }
-        return 0;
-    }
-    if (srcCount <= dstCap)
-    {
-        for (unsigned int i = 0; i < dstSize; i++)
-        {
-            dstBegin[i] = srcBegin[i];
-        }
-        for (unsigned int i = dstSize; i < srcCount; i++)
-        {
-            new (&dstBegin[i]) EquipDesc(srcBegin[i]);
-        }
-        outLoadout.End = dstBegin + srcCount;
-        return 0;
-    }
-    // Reallocate: operator delete on the old Begin, then a fresh block
-    // with End = Cap. ::operator new/delete pair with ~EquipDescVector.
-    ::operator delete(dstBegin);
-    EquipDesc* newBuf = static_cast<EquipDesc*>(::operator new(srcCount * sizeof(EquipDesc)));
-    outLoadout.Begin = newBuf;
-    for (unsigned int i = 0; i < srcCount; i++)
-    {
-        new (&newBuf[i]) EquipDesc(srcBegin[i]);
-    }
-    outLoadout.End = newBuf + srcCount;
-    outLoadout.Cap = newBuf + srcCount;
+    outLoadout = loadoutMap->Items;
     return 0;
 }
 

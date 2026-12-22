@@ -2506,14 +2506,14 @@ namespace Archetype
     // Retail: 0x004252d0
     void LoadMountedEquipmentCompanions(EquipDescVector const* items, int loadMode)
     {
-        for (EquipDesc const* desc = items->begin(); desc != items->End; ++desc)
+        for (EquipDesc const& item : *items)
         {
-            CEquipmentArchetype* const arch = GetEquipment(desc->ArchID);
+            CEquipmentArchetype* const arch = GetEquipment(item.ArchID);
             if (arch == nullptr)
                 continue;
-            if (desc->IsInternal())
+            if (item.IsInternal())
                 continue;
-            if (!desc->Equipped)
+            if (!item.Equipped)
                 continue;
             arch->Companion->Load(loadMode);
         }

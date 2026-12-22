@@ -11,10 +11,8 @@
 #include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, UCRT saturates
 #include "Core/MsvcrtAtof.h"
 #include "DACOM/DACOM.h"
-#include "DACOM/CallDacomStricmp.h"
 
 #include <map>
-#include <vector>
 
 // Helpers local to this file.
 namespace
@@ -27,29 +25,6 @@ namespace
         if (asInt != 0)
             return asInt;
         return CreateNicknameID(text);
-    }
-
-    // EquipDescVector::AddEquipmentItem over the vector Loadout::Map keeps. With combinable:
-    // find an element with the same arch, mission byte, owner and hardpoint (DACOM stricmp).
-    // The scan moves on to the next element with the same arch and appends when none matches
-    // all fields (the original restarted the scan and never ended). On a full match the
-    // health-aware merge (EquipDesc::AddToStack) runs and 1 is returned. Otherwise the item is
-    // appended and 0 returned.
-    bool AddEquipmentItem(std::vector<EquipDesc>& items, EquipDesc const& desc, bool combinable)
-    {
-        if (combinable)
-        {
-            for (size_t index = 0; index < items.size(); ++index)
-            {
-                if (!items[index].IsSameStack(desc))
-                    continue;
-                items[index].AddToStack(desc);
-                return true;
-            }
-        }
-
-        items.push_back(desc);
-        return false;
     }
 } // namespace
 
@@ -163,7 +138,7 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                 current->NicknameID = nicknameID;
                 if (!inserted.second)
                 {
-                    current->Items.clear();
+                    current->Items.Clear();
                     current->IDMaker.Reset();
                     // Decomp-only: a block read again drops its archetype too.
                     current->ShipArchetypeID = 0;
@@ -183,9 +158,9 @@ int __cdecl Loadout::Load(char const* path, bool reload)
             }
             else if (reader.IsValue("equip"))
             {
-                current->Items.push_back(EquipDesc());
-                ReadEquipLine(reader, current->Items.back());
-                current->Items.back().SetID(current->IDMaker.CreateEquipID());
+                current->Items.Add(EquipDesc());
+                ReadEquipLine(reader, current->Items.Back());
+                current->Items.Back().SetID(current->IDMaker.CreateEquipID());
             }
             else if (reader.IsValue("cargo"))
             {
@@ -193,8 +168,8 @@ int __cdecl Loadout::Load(char const* path, bool reload)
                 EquipDesc desc;
                 ReadCargoLine(reader, desc);
                 bool const combinable = ArchIsCombinable(desc.ArchID) && desc.IsInternal();
-                if (AddEquipmentItem(current->Items, desc, combinable) == 0)
-                    current->Items.back().SetID(current->IDMaker.CreateEquipID());
+                if (current->Items.AddEquipmentItem(desc, combinable) == 0)
+                    current->Items.Back().SetID(current->IDMaker.CreateEquipID());
             }
             else if (reader.IsValue("archetype"))
             {

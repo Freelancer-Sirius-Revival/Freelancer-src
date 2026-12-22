@@ -1295,16 +1295,7 @@ int IObjInspectImpl::ScanCargo(IObjRW* target, EquipDescVector& outCargo) const
     if (res != CEScanner::SCAN_COMPLETE)
         return -3;
 
-    // A non-owning view of the scanner's buffer, so operator= makes the deep copy.
-    // The view drops the pointers before ~EquipDescVector (which frees Begin) runs.
-    EquipDescVector scannerCargoView;
-    scannerCargoView.Begin = scanner->CargoVecBegin;
-    scannerCargoView.End = scanner->CargoVecEnd;
-    scannerCargoView.Cap = scanner->CargoVecCapacityEnd;
-    outCargo = scannerCargoView;
-    scannerCargoView.Begin = nullptr;
-    scannerCargoView.End = nullptr;
-    scannerCargoView.Cap = nullptr;
+    outCargo = scanner->ScannedCargo;
     return 0;
 }
 

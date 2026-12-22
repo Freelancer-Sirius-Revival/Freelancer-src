@@ -19,7 +19,6 @@
 
 #include <cstddef>
 #include <list>
-#include <new>
 #include <set>
 #include <vector>
 
@@ -44,7 +43,6 @@ namespace
 // Allocated by a dynamic initialiser.
 CacheString const EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
 
-// Field offsets are asserted below.
 // Retail: 0x06309ae0
 EquipDesc::EquipDesc()
     : Cached(0)
@@ -57,20 +55,6 @@ EquipDesc::EquipDesc()
     , Mission(false)
     , Owner(0)
 {
-}
-
-// Retail: 0x06263c60
-EquipDesc::EquipDesc(EquipDesc const& other)
-{
-    Cached = other.Cached;
-    ID = other.ID;
-    ArchID = other.ArchID;
-    Hardpoint = other.Hardpoint;
-    Equipped = other.Equipped;
-    Health = other.Health;
-    Count = other.Count;
-    Mission = other.Mission;
-    Owner = other.Owner;
 }
 
 // Retail: 0x06263b70
@@ -241,147 +225,16 @@ void EquipDesc::AddToStack(EquipDesc const& added)
     }
 }
 
-// Retail: 0x06266310
-EquipDescVector::EquipDescVector()
-    : AllocPad(0)
-    , Begin(nullptr)
-    , End(nullptr)
-    , Cap(nullptr)
-{
-}
-
-// Allocates exactly other.size() elements, also when that is 0 (operator new(0)).
-// Retail: 0x06263cf0
-EquipDescVector::EquipDescVector(EquipDescVector const& other)
-    : AllocPad(other.AllocPad)
-    , Begin(nullptr)
-    , End(nullptr)
-    , Cap(nullptr)
-{
-    int count = (other.Begin != nullptr) ? (int)(other.End - other.Begin) : 0;
-    if (count < 0) // the allocator's clamp
-        count = 0;
-    Begin = static_cast<EquipDesc*>(::operator new(count * sizeof(EquipDesc)));
-    EquipDesc* dst = Begin;
-    for (EquipDesc const* src = other.Begin; src != other.End; ++src, ++dst)
-        new (dst) EquipDesc(*src);
-    End = dst;
-    Cap = dst;
-}
-
-// EquipDesc is trivially destructible; no element destructor runs.
-// Retail: 0x06269110
-EquipDescVector::~EquipDescVector()
-{
-    ::operator delete(Begin);
-    Begin = nullptr;
-    End = nullptr;
-    Cap = nullptr;
-}
-
-// A vector assignment (unsigned size compares). AllocPad is never touched.
-// Shrinking or equal assigns in place; within capacity assigns then copy-constructs the rest
-// after End; otherwise reallocates to exactly other.size().
-// Retail: 0x06263d90
-EquipDescVector& EquipDescVector::operator=(EquipDescVector const& other)
-{
-    if (this == &other)
-        return *this;
-
-    unsigned otherCount = (other.Begin != nullptr) ? (unsigned)(other.End - other.Begin) : 0;
-    unsigned ownCount = (Begin != nullptr) ? (unsigned)(End - Begin) : 0;
-    if (otherCount <= ownCount)
-    {
-        EquipDesc* dst = Begin;
-        for (EquipDesc const* src = other.Begin; src != other.End; ++src, ++dst)
-            *dst = *src;
-        End = Begin + ((other.Begin != nullptr) ? (other.End - other.Begin) : 0);
-        return *this;
-    }
-
-    unsigned ownCapacity = (Begin != nullptr) ? (unsigned)(Cap - Begin) : 0;
-    if (otherCount <= ownCapacity)
-    {
-        EquipDesc const* mid = other.Begin + ((Begin != nullptr) ? (End - Begin) : 0);
-        EquipDesc* dst = Begin;
-        for (EquipDesc const* src = other.Begin; src != mid; ++src, ++dst)
-            *dst = *src;
-        dst = End;
-        for (EquipDesc const* src = mid; src != other.End; ++src, ++dst)
-            new (dst) EquipDesc(*src);
-        End = Begin + ((other.Begin != nullptr) ? (other.End - other.Begin) : 0);
-        return *this;
-    }
-
-    ::operator delete(Begin);
-    int newCount = (other.Begin != nullptr) ? (int)(other.End - other.Begin) : 0;
-    if (newCount < 0) // the allocator's clamp
-        newCount = 0;
-    Begin = static_cast<EquipDesc*>(::operator new(newCount * sizeof(EquipDesc)));
-    EquipDesc* dst = Begin;
-    for (EquipDesc const* src = other.Begin; src != other.End; ++src, ++dst)
-        new (dst) EquipDesc(*src);
-    Cap = dst;
-    End = dst;
-    return *this;
-}
-
-// Growth helper; grows to exactly the size needed.
-void EquipDescVector::EnsureCapacity(unsigned extraCount)
-{
-    const unsigned oldCount = (unsigned)(End - Begin);
-    const unsigned oldCap = (unsigned)(Cap - Begin);
-    const unsigned newCount = oldCount + extraCount;
-    if (oldCap >= newCount)
-        return;
-
-    EquipDesc* newBuf = static_cast<EquipDesc*>(::operator new(newCount * sizeof(EquipDesc)));
-    for (unsigned index = 0; index < oldCount; ++index)
-        new (&newBuf[index]) EquipDesc(Begin[index]);
-    ::operator delete(Begin);
-    Begin = newBuf;
-    End = newBuf + oldCount;
-    Cap = newBuf + newCount;
-}
-
-void EquipDescVector::PushBack(EquipDesc const& item)
-{
-    EnsureCapacity(1);
-    new (End) EquipDesc(item);
-    ++End;
-}
-
 // Retail: 0x06309e40
 EquipDescVector::EquipDescVector(EquipDescList const& other)
-    : AllocPad(0)
-    , Begin(nullptr)
-    , End(nullptr)
-    , Cap(nullptr)
+    : m_Items(other.begin(), other.end())
 {
-    const unsigned count = (unsigned)other.Count();
-    if (count == 0)
-        return;
-
-    Begin = static_cast<EquipDesc*>(::operator new(count * sizeof(EquipDesc)));
-    unsigned index = 0;
-    for (std::list<EquipDesc>::const_iterator it = other.begin(); it != other.end();
-         ++it, ++index)
-        new (&Begin[index]) EquipDesc(*it);
-    End = Begin + count;
-    Cap = Begin + count;
 }
 
 // Retail: 0x06309be0
 void EquipDescVector::Append(EquipDescVector const& other)
 {
-    const unsigned addCount = (unsigned)(other.End - other.Begin);
-    if (addCount == 0)
-        return;
-
-    EnsureCapacity(addCount);
-    for (unsigned index = 0; index < addCount; ++index)
-        new (End + index) EquipDesc(other.Begin[index]);
-    End += addCount;
+    m_Items.insert(m_Items.end(), other.m_Items.begin(), other.m_Items.end());
 }
 
 // Return one for a merge into an existing stack and zero for an append.
@@ -393,16 +246,16 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
         // An entry with the archetype matches when mission flag, owner and hardpoint (DACOM
         // stricmp) are equal; the scan goes on to the next entry with the archetype and appends
         // when none matches all three (the original restarted the scan and never ended).
-        for (EquipDesc* it = Begin; it != End; ++it)
+        for (EquipDesc& item : m_Items)
         {
-            if (!it->IsSameStack(desc))
+            if (!item.IsSameStack(desc))
                 continue;
-            it->AddToStack(desc);
+            item.AddToStack(desc);
             return 1;
         }
     }
 
-    PushBack(desc);
+    m_Items.push_back(desc);
     return 0;
 }
 
@@ -410,14 +263,14 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 // Retail: 0x0630a350
 EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
 {
-    for (EquipDesc* it = Begin; it != End; ++it)
+    for (EquipDesc& item : m_Items)
     {
-        if (it->ArchID != type)
+        if (item.ArchID != type)
             continue;
 
         if (prev == nullptr)
-            return it;
-        if (prev == it)
+            return &item;
+        if (prev == &item)
             prev = nullptr;
     }
     return nullptr;
@@ -454,11 +307,11 @@ int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
         // An entry with the archetype matches when mission flag, owner and hardpoint (DACOM
         // stricmp) are equal; the scan goes on to the next entry with the archetype and appends
         // when none matches all three (the original restarted the scan and never ended).
-        for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+        for (EquipDesc& item : m_Items)
         {
-            if (!it->IsSameStack(desc))
+            if (!item.IsSameStack(desc))
                 continue;
-            it->AddToStack(desc);
+            item.AddToStack(desc);
             return 1;
         }
     }
@@ -476,13 +329,8 @@ void EquipDescList::Append(EquipDescList const& other)
 
 // Retail: 0x0630a380
 EquipDescList::EquipDescList(EquipDescVector const& other)
-    : m_Items()
+    : m_Items(other.begin(), other.end())
 {
-    const unsigned count = (other.begin() != nullptr)
-        ? (unsigned)(other.End - other.begin())
-        : 0;
-    for (unsigned index = 0; index < count; ++index)
-        m_Items.push_back(other.begin()[index]);
 }
 
 // countToRemove REMOVE_WHOLE_STACK removes the whole stack; a partial removal resets Health to

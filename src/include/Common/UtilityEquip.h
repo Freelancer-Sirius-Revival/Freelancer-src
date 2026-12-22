@@ -190,7 +190,6 @@ class COMMON_API CEScanner : public CInternalEquip, public ScanList::CFilter
 public:
     CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScannerArchetype const* arch,
               bool missionFlag);
-    CEScanner(CEScanner const& other);
     virtual ~CEScanner();
 
     virtual bool Update(float dt, unsigned flags) override;
@@ -221,19 +220,15 @@ protected:
     virtual bool AddObj(IObjRW* obj) override;  // retail: add_obj
 
 public:
-    // Empties the scan list and the cargo scan results (the cargo storage is kept).
+    // Empties the scan list and the cargo scan results.
     void EmptyResults()
     {
         Scans.Reset();
-        CargoVecEnd = CargoVecBegin;
+        ScannedCargo.Clear();
     }
 
     ScanList Scans;
-    // The cargo scan results as a [begin, end, capacity) array, the same shape as
-    // EquipDescVector.
-    EquipDesc* CargoVecBegin;
-    EquipDesc* CargoVecEnd;
-    EquipDesc* CargoVecCapacityEnd;
+    EquipDescVector ScannedCargo;   // the equipment and cargo found by the last ScanCargo
     unsigned CachedTypeMask;
 };
 

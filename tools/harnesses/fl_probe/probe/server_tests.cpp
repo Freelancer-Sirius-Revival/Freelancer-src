@@ -77,6 +77,14 @@ struct MtLootInfo {
     unsigned int markForPlayer;
 };
 
+// The first word of a std::vector: an allocator word in the original, which never reads it, and the
+// container proxy in the decomp (_ITERATOR_DEBUG_LEVEL=1). A checked iterator of a vector without
+// a proxy ends the process when it is dereferenced, so a vector built here gets one.
+struct MtVectorProxy {
+    const void* container;
+    const void* firstIterator;
+};
+
 // EquipDesc and EquipDescVector (src/include/Common/EquipDesc.h).
 struct MtEquipDesc {
     unsigned char cached;
@@ -92,7 +100,7 @@ struct MtEquipDesc {
 static_assert(sizeof(MtEquipDesc) == 0x20, "EquipDesc is 0x20 bytes");
 
 struct MtEquipDescVector {
-    unsigned int allocPad;
+    const MtVectorProxy* proxy;
     MtEquipDesc* begin;
     MtEquipDesc* end;
     MtEquipDesc* cap;
@@ -565,6 +573,8 @@ bool EquipMissileTestShip(unsigned int playerId) {
     changed.begin = items.data();
     changed.end = items.data() + items.size();
     changed.cap = changed.end;
+    const MtVectorProxy changedProxy = {&changed, nullptr};
+    changed.proxy = &changedProxy;
     const bool ready = loadoutResult == 0 && launcherResult == 0 && ammoResult == 0 && shipResult == 0 &&
                        getResult == 0 && mounted;
     const int setResult = ready ? setShipAndLoadout(playerId, shipArch, changed) : -1;

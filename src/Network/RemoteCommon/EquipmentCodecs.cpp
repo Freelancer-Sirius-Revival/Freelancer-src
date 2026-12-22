@@ -72,13 +72,12 @@ bool RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source)
 void RPCServerEquipHandleFromVector(const EquipDescVector* source,
     RPCServerEquipHandle* handle, bool includeEquipped)
 {
-    const EquipDesc* end = source->End;
-    for (const EquipDesc* desc = source->begin(); desc != end; ++desc)
+    for (const EquipDesc& desc : *source)
     {
-        if (!includeEquipped && desc->Equipped != 0) continue;
+        if (!includeEquipped && desc.Equipped != 0) continue;
         // A record that cannot be made or linked (address space exhausted) is left out.
         RPCEquipWireRecord* record =
-            RPCMakeEquipWireRecord(*desc, HardpointRule::SKIP_INTERNAL, false);
+            RPCMakeEquipWireRecord(desc, HardpointRule::SKIP_INTERNAL, false);
         if (record != nullptr && !handle->PushBack(record))
         {
             RPCFreeEquipWireRecord(record);
@@ -86,40 +85,20 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
     }
 }
 
-// Reserves the list size first (Common's vector<EquipDesc> reserve), then appends one default
-// EquipDesc per non-null record, filled through Common's setters. The vector must be fresh, so
-// the insert never grows it here.
+// Appends one item per non-null record, in the order of the records.
 // Retail: 0x06bd5130
 void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
     EquipDescVector* dest)
 {
     const std::list<RPCEquipWireRecord*>* list = handle->Records;
     if (list == nullptr) return;
-    const unsigned int wanted = (unsigned int)list->size();
-    const unsigned int capacity = (dest->begin() == nullptr)
-        ? 0 : (unsigned int)(dest->Cap - dest->begin());
-    if (capacity < wanted)
+    dest->Reserve(dest->Count() + list->size());
+    for (const RPCEquipWireRecord* record : *list)
     {
-        EquipDesc* block = static_cast<EquipDesc*>(::operator new(sizeof(EquipDesc) * wanted));
-        EquipDesc* out = block;
-        for (EquipDesc* in = dest->begin(); in != dest->End; ++in, ++out)
-        {
-            new (out) EquipDesc(*in);
-        }
-        const unsigned int oldSize = (unsigned int)(dest->End - dest->begin());
-        ::operator delete(dest->begin());
-        dest->Cap = block + wanted;
-        dest->End = block + oldSize;
-        dest->Begin = block;
-    }
-    for (std::list<RPCEquipWireRecord*>::const_iterator it = list->begin();
-        it != list->end(); ++it)
-    {
-        const RPCEquipWireRecord* record = *it;
         if (record == nullptr) continue;
-        EquipDesc* slot = new (dest->End) EquipDesc();
-        ++dest->End;
-        RPCApplyEquipWireRecord(*record, *slot, HardpointRule::SKIP_INTERNAL, false);
+        EquipDesc item;
+        RPCApplyEquipWireRecord(*record, item, HardpointRule::SKIP_INTERNAL, false);
+        dest->Add(item);
     }
 }
 

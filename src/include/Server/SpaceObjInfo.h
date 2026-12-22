@@ -9,6 +9,7 @@
 #include "Math/Math3D.h"
 #include "Common/MetaList.h"
 #include "Common/Costume.h"
+#include "Common/EquipDesc.h"
 #include "Common/PubTypes.h"
 #include "Exports.h"
 
@@ -159,7 +160,7 @@ struct LootInfo
 
 // EQInfo: equipment activation descriptor passed to ActivateEquipment.
 // pub::SpaceObj::ActivateEquipment reads Type, On (cloak and docking lights), Count,
-// TargetObjID and CargoOut. CargoOut is an EquipDescVector-sized block.
+// TargetObjID and CargoOut.
 // Type values, from ActivateEquipment's switch; the names are the decomp's.
 enum EQInfoType : unsigned int
 {
@@ -170,21 +171,16 @@ enum EQInfoType : unsigned int
 };
 struct EQInfo
 {
-    EQInfoType Type;
-    bool On;                        // cloak and docking lights: switch on, else off
-    unsigned int Count;             // EQINFO_TYPE_CRUISE requires this to be exactly 1
+    EQInfoType Type = EQINFO_TYPE_CRUISE;
+    bool On = false;                // cloak and docking lights: switch on, else off
+    unsigned int Count = 0;         // EQINFO_TYPE_CRUISE requires this to be exactly 1
     // EQINFO_TYPE_SCAN_CARGO only: the object whose cargo is scanned. 0 skips the
     // case; otherwise the object is looked up (missing -> EQUIPMENT_RTYPE_BAD_TYPE) and
     // IObjInspect::ScanCargo gets it.
-    unsigned int TargetObjID;
-    // EQINFO_TYPE_SCAN_CARGO hands &CargoOut to the object's IObjInspect::ScanCargo
-    // as its EquipDescVector& out-parameter, so the member is 0x10 bytes
-    // (sizeof(EquipDescVector)). It is raw storage rather than an EquipDescVector member
-    // because EQInfo is trivial: pub::SpaceObj::Dock builds one on its stack
-    // with no constructor or destructor call.
-    unsigned int CargoOut[4];
+    unsigned int TargetObjID = 0;
+    // EQINFO_TYPE_SCAN_CARGO only: receives the cargo of the scanned object.
+    EquipDescVector CargoOut;
 };
-static_assert(sizeof(EQInfo) == 0x20, "EQInfo: +0x10 carries a 0x10-byte EquipDescVector");
 
 SERVER_API EquipmentRtype __cdecl ActivateEquipment(unsigned int const& objID, EQInfo* info);
 

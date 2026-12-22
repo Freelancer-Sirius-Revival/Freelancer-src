@@ -1778,23 +1778,22 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
                                           __FILE__, __LINE__, package->Loadout.c_str());
                                     continue;
                                 }
-                                for (std::vector<EquipDesc>::const_iterator it = map->Items.begin();
-                                     it != map->Items.end(); ++it)
+                                for (EquipDesc const& item : map->Items)
                                 {
                                     // An unknown archetype is skipped.
                                     Archetype::CEquipmentArchetype const* equipment =
-                                        Archetype::GetEquipment(it->ArchID);
+                                        Archetype::GetEquipment(item.ArchID);
                                     if (equipment == nullptr)
                                         continue;
                                     char line[0x100];
-                                    if (it->Equipped)
+                                    if (item.Equipped)
                                     {
-                                        sprintf(line, "%u, %s", equipment->Nickname.ID, it->Hardpoint.Value);
+                                        sprintf(line, "%u, %s", equipment->Nickname.ID, item.Hardpoint.Value);
                                         fprintf(out, "%s = %s\n", "equip", line);
                                     }
                                     else
                                     {
-                                        sprintf(line, "%u, %d", equipment->Nickname.ID, it->Count);
+                                        sprintf(line, "%u, %d", equipment->Nickname.ID, item.Count);
                                         fprintf(out, "%s = %s\n", "cargo", line);
                                     }
                                 }

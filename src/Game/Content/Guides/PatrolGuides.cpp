@@ -90,30 +90,6 @@ namespace
             AppendUnique(ids, memberID);
         }
     }
-
-    // The scan request of SCAN_SCANNING: an EQInfo of EQINFO_TYPE_SCAN_CARGO for the scanned
-    // ship whose CargoOut holds a local EquipDescVector the server fills with the scanned
-    // cargo. Every field of the EQInfo starts at zero. The vector's buffer is freed at the end
-    // of the state.
-    struct CargoScanRequest
-    {
-        pub::SpaceObj::EQInfo Info = {};
-        EquipDescVector* Result = nullptr;
-
-        explicit CargoScanRequest(unsigned int targetID)
-        {
-            Info.Type = pub::SpaceObj::EQINFO_TYPE_SCAN_CARGO;
-            Info.On = true;
-            Info.TargetObjID = targetID;
-            Result = new (Info.CargoOut) EquipDescVector();
-        }
-        CargoScanRequest(CargoScanRequest const&) = delete;
-        CargoScanRequest& operator=(CargoScanRequest const&) = delete;
-        ~CargoScanRequest()
-        {
-            Result->~EquipDescVector();
-        }
-    };
 } // namespace
 
 // ---------------------------------------------------------------------------------------
@@ -916,10 +892,13 @@ void CCargoScanRoute::HandleTimer(float const* deltaSeconds)
                 Reset();
                 return;
             }
-            CargoScanRequest scan(m_TargetID);
+            pub::SpaceObj::EQInfo scan;
+            scan.Type = pub::SpaceObj::EQINFO_TYPE_SCAN_CARGO;
+            scan.On = true;
+            scan.TargetObjID = m_TargetID;
             unsigned int const shipID = m_Ship->SpaceObjID;
-            pub::SpaceObj::ActivateEquipment(shipID, &scan.Info);
-            SelectScanCargo(scan.Result);
+            pub::SpaceObj::ActivateEquipment(shipID, &scan);
+            SelectScanCargo(&scan.CargoOut);
 
             if (m_Cargo == nullptr)
             {

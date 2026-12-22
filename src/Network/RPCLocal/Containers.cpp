@@ -38,13 +38,13 @@ void RPCEquipWireList::Add(const EquipDesc& item, HardpointRule rule, bool withM
 // Retail: 0x06d8c750
 void RPCEquipWireList::AddItems(const EquipDescVector& source, bool includeEquipped)
 {
-    for (const EquipDesc* item = source.begin(); item != source.End; ++item)
+    for (const EquipDesc& item : source)
     {
-        if (!includeEquipped && item->Equipped)
+        if (!includeEquipped && item.Equipped)
         {
             continue;
         }
-        Add(*item, HardpointRule::SKIP_INTERNAL, false);
+        Add(item, HardpointRule::SKIP_INTERNAL, false);
     }
 }
 

@@ -71,62 +71,11 @@ struct CEqObjCreateInfo
         Orientation = {0.0f, 0.0f, 0.0f, 0.0f};
     }
 
-    // Not virtual: Clear() is the only virtual member. The lists, the DamageList
-    // and the EquipDescVector members destroy themselves here.
-    ~CEqObjCreateInfo()
-    {
-    }
-
-    // Copy constructor. In the equipment vector copy a negative count is clamped
-    // to zero, the block is allocated even for zero elements, and each
-    // destination is null-tested before EquipDesc's copy constructor runs.
-    // The two lists and the DamageList are those members' own copies.
-    CEqObjCreateInfo(CEqObjCreateInfo const& other)
-        : ObjID(other.ObjID)
-        , ArchetypeNickname(other.ArchetypeNickname)
-        , DockingBaseID(other.DockingBaseID)
-        , VibeGroupID(other.VibeGroupID)
-        , CostumeHead(other.CostumeHead)
-        , CostumeBody(other.CostumeBody)
-        , CostumeLeftHand(other.CostumeLeftHand)
-        , CostumeRightHand(other.CostumeRightHand)
-        , CostumeAccessoryCount(other.CostumeAccessoryCount)
-        , VoiceID(other.VoiceID)
-        , Position(other.Position)
-        , Orientation(other.Orientation)
-        , HitPts(other.HitPts)
-        , LoadoutID(other.LoadoutID)
-        , CollisionGroups(other.CollisionGroups)
-        , Damage(other.Damage)
-        , MarkedBy(other.MarkedBy)
-    {
-        for (int index = 0; index < (int)COSTUME_ACCESSORY_CAPACITY; ++index)
-            CostumeAccessory[index] = other.CostumeAccessory[index];
-
-        Equipment.AllocPad = other.Equipment.AllocPad;
-        int count = (other.Equipment.begin() != nullptr)
-            ? (int)(other.Equipment.End - other.Equipment.begin())
-            : 0;
-        if (count < 0)
-            count = 0;
-        EquipDesc* const block =
-            static_cast<EquipDesc*>(::operator new((size_t)count * sizeof(EquipDesc)));
-        EquipDesc* dest = block;
-        for (EquipDesc const* source = other.Equipment.begin(); source != other.Equipment.End; ++source)
-        {
-            if (dest != nullptr)
-                new (dest) EquipDesc(*source);
-            ++dest;
-        }
-        Equipment.Begin = block;
-        Equipment.End = dest;
-        Equipment.Cap = dest;
-    }
+    CEqObjCreateInfo(CEqObjCreateInfo const& other) = default;
     CEqObjCreateInfo& operator=(CEqObjCreateInfo const&) = delete;
 
     // The only virtual member. Zeroes the ids, VoiceID, LoadoutID and MarkedBy,
-    // sets VibeGroupID to -1, empties the equipment vector (its buffer is kept)
-    // and both lists. It does not touch HitPts, the costume, position,
+    // sets VibeGroupID to -1 and empties the equipment vector and both lists. It does not touch HitPts, the costume, position,
     // orientation, or the DamageList's four tail members.
     virtual void Clear()
     {
@@ -137,7 +86,7 @@ struct CEqObjCreateInfo
         LoadoutID = 0;
         MarkedBy = false;
         VibeGroupID = NO_VIBE_ID;
-        Equipment.End = Equipment.begin();
+        Equipment.Clear();
         CollisionGroups.clear();
         // DamageList keeps the list's size a second time in Count, so both go to
         // zero together. The tail members are left alone.

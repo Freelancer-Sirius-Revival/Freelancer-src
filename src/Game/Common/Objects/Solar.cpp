@@ -620,53 +620,6 @@ CEquip* CSolar::AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetyp
     return CEqObj::AllocEquip(equipID, arch, missionFlag);
 }
 
-// Helpers local to this file.
-namespace
-{
-    // The vector<EquipDesc> assignment ReadObj makes (parms.Equipment = the loadout's Items);
-    // same three branches as EquipDescVector::operator=. Its self-assignment test never fires
-    // here.
-    void AssignEquipDescsFromLoadout(EquipDescVector& dst, std::vector<EquipDesc> const& src)
-    {
-        EquipDesc const* const srcBegin = src.data();
-        EquipDesc const* const srcEnd = srcBegin + src.size();
-        unsigned const srcCount = (unsigned)src.size();
-        unsigned const dstSize = (dst.begin() != nullptr) ? (unsigned)(dst.End - dst.begin()) : 0;
-
-        if (srcCount <= dstSize)
-        {
-            EquipDesc* out = dst.begin();
-            for (EquipDesc const* in = srcBegin; in != srcEnd; ++in, ++out)
-                *out = *in;
-            dst.End = dst.begin() + srcCount;
-            return;
-        }
-
-        unsigned const dstCapacity = (dst.begin() != nullptr) ? (unsigned)(dst.Cap - dst.begin()) : 0;
-        if (srcCount <= dstCapacity)
-        {
-            EquipDesc const* const srcMid = srcBegin + dstSize;
-            EquipDesc* out = dst.begin();
-            for (EquipDesc const* in = srcBegin; in != srcMid; ++in, ++out)
-                *out = *in;
-            out = dst.End;
-            for (EquipDesc const* in = srcMid; in != srcEnd; ++in, ++out)
-                new (out) EquipDesc(*in);
-            dst.End = dst.begin() + srcCount;
-            return;
-        }
-
-        ::operator delete(dst.begin());
-        EquipDesc* const newBuf = static_cast<EquipDesc*>(::operator new(srcCount * sizeof(EquipDesc)));
-        dst.Begin = newBuf;
-        EquipDesc* out = newBuf;
-        for (EquipDesc const* in = srcBegin; in != srcEnd; ++in, ++out)
-            new (out) EquipDesc(*in);
-        dst.End = out;
-        dst.Cap = out;
-    }
-} // namespace
-
 // Read one system [Object] section, then apply loadout and destructibility defaults.
 // Retail: 0x062b7ff0
 bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, CreateParms& parms)
@@ -901,7 +854,7 @@ bool CSolar::ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, Cr
         Loadout::Map const* const loadoutMap = Loadout::Get(loadoutID.ID);
         if (loadoutMap != nullptr)
         {
-            AssignEquipDescsFromLoadout(parms.Equipment, loadoutMap->Items);
+            parms.Equipment = loadoutMap->Items;
         }
         else
         {

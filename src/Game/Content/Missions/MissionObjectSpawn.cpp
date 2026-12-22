@@ -393,7 +393,6 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
         if (std::strcmp(solar->Nickname.Data, decloakedName.Data) != 0)
             continue;
         pub::SpaceObj::EQInfo equipInfo;
-        std::memset(&equipInfo, 0, sizeof(equipInfo));
         equipInfo.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
         pub::SpaceObj::ActivateEquipment(solar->SpaceObjID, &equipInfo);
     }
@@ -516,7 +515,6 @@ void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
         if (std::strcmp(npc->Nickname.Data, decloakedName.Data) != 0)
             continue;
         pub::SpaceObj::EQInfo equipInfo;
-        std::memset(&equipInfo, 0, sizeof(equipInfo));
         equipInfo.Type = pub::SpaceObj::EQINFO_TYPE_CLOAK;
         pub::SpaceObj::ActivateEquipment(npcID, &equipInfo);
     }

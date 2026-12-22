@@ -10,8 +10,6 @@
 #include "Archetype.h"
 #include "EquipDesc.h"
 
-#include <vector>
-
 class INIReader;
 
 // ---------------------------------------------------------------------------
@@ -21,14 +19,11 @@ namespace Loadout
 {
     struct COMMON_API Map
     {
-        // User-declared so that no implicit move members are generated and exported.
-        Map& operator=(Map const&) = default;
-
         unsigned NicknameID;
         // Decomp-only: the ship archetype the block's archetype line names, 0 without one. The
         // game reads no such line; the single player console's setship takes it.
         unsigned ShipArchetypeID;
-        std::vector<EquipDesc> Items;
+        EquipDescVector Items;
         // Loadout::Load constructs it, resets it when a loadout is read again and draws every
         // item's id from CreateEquipID.
         SubObjectID::EquipIDMaker IDMaker;

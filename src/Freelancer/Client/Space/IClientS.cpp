@@ -98,7 +98,7 @@ namespace
     }
 
     // The local equipment vector CREATESOLAR / CREATESHIP build: the loadout's items, then
-    // every item of the create info. AddEquipmentItem(_, false) is the plain append.
+    // every item of the create info.
     void BuildCreateEquipment(CEqObjCreateInfo const* info, EquipDescVector& out)
     {
         if (info->LoadoutID != 0)
@@ -106,17 +106,9 @@ namespace
             // A loadout the client does not have counts as an empty one.
             Loadout::Map const* const map = Loadout::Get(info->LoadoutID);
             if (map != nullptr)
-            {
-                for (EquipDesc const& item : map->Items)
-                {
-                    out.AddEquipmentItem(item, false);
-                }
-            }
+                out.Append(map->Items);
         }
-        for (EquipDesc const* it = info->Equipment.begin(); it != info->Equipment.End; ++it)
-        {
-            out.AddEquipmentItem(*it, false);
-        }
+        out.Append(info->Equipment);
     }
 } // namespace
 

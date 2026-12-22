@@ -29,14 +29,6 @@ namespace pub
 namespace SpaceObj
 {
 
-// Appends a default EquipDesc; the caller then sets the new last element.
-// AddEquipmentItem(.., false) never folds.
-static void SpaceObj_AppendDefaultEquip(EquipDescVector& out)
-{
-    EquipDesc const blank;
-    out.AddEquipmentItem(blank, false);
-}
-
 // With cargo-pod hardpoints only the first two cargo nodes are used: per node, each hardpoint
 // gets a mounted pod plus an unmounted cargo item of Count / hardpoint-count, and the last
 // element takes the remainder. A missing pod_appearance stops further additions.
@@ -47,29 +39,6 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                                            COwnerList<CargoDesc> const* cargo,
                                            EquipDescVector* out)
 {
-    // Reserve size + cargo node count.
-    unsigned int const oldSize = (out->begin() == nullptr) ? 0
-        : (unsigned int)(out->End - out->begin());
-    unsigned int requiredCapacity = oldSize;
-    for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->Next)
-        ++requiredCapacity;
-    unsigned int const capacity = (out->begin() == nullptr) ? 0
-        : (unsigned int)(out->Cap - out->begin());
-    if (capacity < requiredCapacity) // unsigned compare
-    {
-        int const allocCount = (int)requiredCapacity >= 0 ? (int)requiredCapacity : 0;
-        EquipDesc* const newBuf = static_cast<EquipDesc*>(
-            ::operator new((size_t)allocCount * sizeof(EquipDesc)));
-        EquipDesc* dst = newBuf;
-        for (EquipDesc* src = out->begin(); src != out->End; ++src, ++dst)
-            new (dst) EquipDesc(*src);
-        // _Destroy is a no-op: EquipDesc's destructor is trivial.
-        ::operator delete(out->begin());
-        out->Cap = newBuf + requiredCapacity;
-        out->End = newBuf + oldSize;
-        out->Begin = newBuf;
-    }
-
     std::vector<CacheString> const* const podHardpoints = arch->GetLegalHps(HP_TYPE_CARGO_POD);
     if (podHardpoints != nullptr && !podHardpoints->empty())
     {
@@ -99,22 +68,22 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
             for (std::vector<CacheString>::const_iterator hardpoint = podHardpoints->begin();
                  hardpoint != podHardpoints->end(); ++hardpoint)
             {
-                SpaceObj_AppendDefaultEquip(*out);
-                EquipDesc* last = out->End - 1;
-                last->SetID(idMaker->CreateEquipID());
-                last->SetArchID(pod->Nickname.ID);
-                last->SetHardpoint(*hardpoint);
-                last->SetEquipped(true);
+                EquipDesc podItem;
+                podItem.SetID(idMaker->CreateEquipID());
+                podItem.SetArchID(pod->Nickname.ID);
+                podItem.SetHardpoint(*hardpoint);
+                podItem.SetEquipped(true);
+                out->Add(podItem);
 
-                SpaceObj_AppendDefaultEquip(*out);
-                last = out->End - 1;
-                last->SetID(idMaker->CreateEquipID());
-                last->SetArchID(archID);
-                last->SetHardpoint(*hardpoint);
-                last->SetCount(unitsPerHardpoint);
+                EquipDesc cargoItem;
+                cargoItem.SetID(idMaker->CreateEquipID());
+                cargoItem.SetArchID(archID);
+                cargoItem.SetHardpoint(*hardpoint);
+                cargoItem.SetCount(unitsPerHardpoint);
+                out->Add(cargoItem);
                 remainingUnits -= unitsPerHardpoint;
             }
-            (out->End - 1)->SetCount(remainingUnits + unitsPerHardpoint);
+            out->Back().SetCount(remainingUnits + unitsPerHardpoint);
             if (++cargoIndex > MAX_POD_CARGO_TYPES - 1)
                 return;
         }
@@ -125,11 +94,11 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
     for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->Next)
     {
         CargoDesc const* const desc = node->Data;
-        SpaceObj_AppendDefaultEquip(*out);
-        EquipDesc* const last = out->End - 1;
-        last->SetID(idMaker->CreateEquipID());
-        last->SetArchID(Good2Arch(desc->GoodID));
-        last->SetCount((int)desc->Count);
+        EquipDesc cargoItem;
+        cargoItem.SetID(idMaker->CreateEquipID());
+        cargoItem.SetArchID(Good2Arch(desc->GoodID));
+        cargoItem.SetCount((int)desc->Count);
+        out->Add(cargoItem);
     }
 }
 

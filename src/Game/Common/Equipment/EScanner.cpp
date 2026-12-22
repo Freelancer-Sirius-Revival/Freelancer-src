@@ -244,42 +244,14 @@ CEScanner::CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScann
                      bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_SCANNER, ownerObj, equipID, archObj, missionFlag)
 {
-    CargoVecBegin = nullptr;
-    CargoVecEnd = nullptr;
-    CargoVecCapacityEnd = nullptr;
     CachedTypeMask = 0;
     CEquip::Activate(true);
-}
-
-// Retail: 0x06294be0
-CEScanner::CEScanner(CEScanner const& other)
-    : CInternalEquip(other)
-    , ScanList::CFilter(other)
-    , Scans(other.Scans)
-{
-    // The vector<EquipDesc> copy: exact fit, allocated even for an empty source.
-    int srcSize = (other.CargoVecBegin == nullptr) ? 0 : (int)(other.CargoVecEnd - other.CargoVecBegin);
-    if (srcSize < 0)
-        srcSize = 0;
-    CargoVecBegin = new EquipDesc[(unsigned)srcSize];
-    EquipDesc* dest = CargoVecBegin;
-    for (EquipDesc const* src = other.CargoVecBegin; src != other.CargoVecEnd; ++src, ++dest)
-        *dest = *src;
-    CargoVecEnd = dest;
-    CargoVecCapacityEnd = dest;
-
-    CachedTypeMask = other.CachedTypeMask;
 }
 
 // Retail: 0x0629f590
 CEScanner::~CEScanner()
 {
     CEquip::Destroy();
-
-    delete[] CargoVecBegin;
-    CargoVecBegin = nullptr;
-    CargoVecEnd = nullptr;
-    CargoVecCapacityEnd = nullptr;
 }
 
 // Append contacts for types outside the cache and mark those types scanned even on an empty result.
@@ -400,8 +372,7 @@ float CEScanner::GetCargoScanRange() const
 // Retail: 0x0629f8c0
 CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
 {
-    // The previous result is cleared first; capacity is kept even on failure.
-    CargoVecEnd = CargoVecBegin;
+    ScannedCargo.Clear();
     if (target == nullptr)
         return SCAN_NO_TARGET;
 
@@ -434,33 +405,8 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
     while (equip != nullptr)
     {
         EquipDesc desc;
-        if (!equip->GetEquipDesc(desc))
-        {
-            equip = target->GetEquipManager().Traverse(walk);
-            continue;
-        }
-
-        // A vector insert at CargoVecEnd; growth is size + max(size, 1).
-        if (CargoVecEnd == CargoVecCapacityEnd)
-        {
-            unsigned const curSize = CargoVecBegin == nullptr ? 0 :
-                (unsigned)(CargoVecEnd - CargoVecBegin);
-            unsigned const newCapacity = curSize + (curSize > 1 ? curSize : 1);
-            EquipDesc* const newBuf = new EquipDesc[newCapacity];
-            for (unsigned index = 0; index < curSize; ++index)
-                newBuf[index] = CargoVecBegin[index];
-            newBuf[curSize] = desc;
-            delete[] CargoVecBegin;
-            CargoVecBegin = newBuf;
-            CargoVecEnd = newBuf + curSize + 1;
-            CargoVecCapacityEnd = newBuf + newCapacity;
-        }
-        else
-        {
-            *CargoVecEnd = desc;
-            ++CargoVecEnd;
-        }
-
+        if (equip->GetEquipDesc(desc))
+            ScannedCargo.Add(desc);
         equip = target->GetEquipManager().Traverse(walk);
     }
 

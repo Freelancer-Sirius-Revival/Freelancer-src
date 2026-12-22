@@ -29,11 +29,6 @@ constexpr int REMOVE_WHOLE_STACK = -1;
 struct COMMON_API EquipDesc
 {
     EquipDesc();
-    // A plain member-by-member copy, exported.
-    EquipDesc(EquipDesc const& other);
-    // The same plain member-by-member copy as the copy ctor (there are no owned resources).
-    EquipDesc& operator=(EquipDesc const& other) = default;
-
     // The hardpoint name of the internal cargo bay, "BAY", allocated by a dynamic initialiser.
     // Read by the ctor, MakeInternal, IsInternal, GetCargoSpaceOccupied and CECargo::Init.
     static CacheString const CARGO_BAY_HP_NAME;
@@ -100,31 +95,17 @@ extern template class COMMON_API std::list<EquipDesc>;
 extern template class COMMON_API std::vector<EquipDesc>;
 #endif
 
-// A vector of EquipDesc as an allocator byte and three pointers. Not
-// std::vector. The default ctor zeroes all four fields.
+// ---------------------------------------------------------------------------
+// EquipDescVector: the equipment and cargo of an object in a fixed order, the order in which
+// it is created, sent and saved. Adding an item can move the others in memory.
+// ---------------------------------------------------------------------------
 struct COMMON_API EquipDescVector
 {
-    EquipDescVector();
-    // Deep copy: allocates a buffer sized to other's element count and copies each EquipDesc
-    // by value.
-    EquipDescVector(EquipDescVector const& other);
-
-    // operator delete(Begin), then Begin/End/Cap = 0. The buffer always comes from
-    // ::operator new (this struct's own members, Server's pub::GetLoadout, RemoteCommon's
-    // RPCServerEquipVectorFromHandle and push-back).
-    ~EquipDescVector();
-
-    // Reuses the buffer when other fits in size() or capacity() (element copy, End = Begin +
-    // n), otherwise frees it and copies into an exactly-sized new buffer. AllocPad is not
-    // copied.
-    EquipDescVector& operator=(EquipDescVector const& other);
-
-    // Builds a vector holding a copy of every item in a list, in the list's own (insertion)
-    // order.
+    EquipDescVector() = default;
+    // Holds a copy of every item of a list, in the list's order.
     explicit EquipDescVector(EquipDescList const& other);
 
-    // Appends a copy of every element of other after this vector's existing elements
-    // (reallocating if needed).
+    // Appends a copy of every element of other after this vector's existing elements.
     void Append(EquipDescVector const& other);  // retail: append
 
     // When combinable and an existing element matches desc's ArchID, Mission, Owner and
@@ -138,17 +119,18 @@ struct COMMON_API EquipDescVector
     // retail: traverse_equipment_type
     EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
 
-    EquipDesc* begin() const { return Begin; }
+    std::vector<EquipDesc>::iterator begin() { return m_Items.begin(); }
+    std::vector<EquipDesc>::const_iterator begin() const { return m_Items.begin(); }
+    std::vector<EquipDesc>::iterator end() { return m_Items.end(); }
+    std::vector<EquipDesc>::const_iterator end() const { return m_Items.end(); }
+    std::size_t Count() const { return m_Items.size(); }
+    EquipDesc& Back() { return m_Items.back(); }
+    void Add(EquipDesc const& desc) { m_Items.push_back(desc); }
+    void Reserve(std::size_t count) { m_Items.reserve(count); }
+    void Clear() { m_Items.clear(); }
 
 private:
-    void EnsureCapacity(unsigned extraCount);
-    void PushBack(EquipDesc const& item);
-
-public:
-    unsigned AllocPad;
-    EquipDesc* Begin;
-    EquipDesc* End;
-    EquipDesc* Cap;
+    std::vector<EquipDesc> m_Items;
 };
 
 // ---------------------------------------------------------------------------
