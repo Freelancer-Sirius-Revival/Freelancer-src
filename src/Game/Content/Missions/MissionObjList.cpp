@@ -95,10 +95,9 @@ namespace
         CSystemInfo* system = ship->GetSystem();
         if (system == nullptr)
             return;
-        for (std::list<CContentSpaceObj*>::const_iterator it = system->GetSpaceObjs().begin();
-             it != system->GetSpaceObjs().end(); ++it)
+        for (CContentSpaceObj* object : system->GetSpaceObjs())
         {
-            CContentNpcShip* other = AsNpcShip(*it);
+            CContentNpcShip* other = AsNpcShip(object);
             if (other->SpaceObjID == ship->SpaceObjID)
                 continue;
             if (ship->GetFormationID() == NO_FORMATION_ID)
@@ -852,10 +851,9 @@ bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
     CSystemInfo* system = ship->GetSystem();
     if (system != nullptr)
     {
-        for (std::list<CContentSpaceObj*>::const_iterator it = system->GetSpaceObjs().begin();
-             it != system->GetSpaceObjs().end(); ++it)
+        for (CContentSpaceObj* object : system->GetSpaceObjs())
         {
-            CContentNpcShip* other = AsNpcShip(*it);
+            CContentNpcShip* other = AsNpcShip(object);
             if (ship->SpaceObjID == other->SpaceObjID)
                 continue;
             if (ship->GetFormationID() == NO_FORMATION_ID)
@@ -1044,10 +1042,9 @@ bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
     if (system != nullptr)
     {
         members.push_back(ship);
-        for (std::vector<FixedString<0x30>>::iterator it = m_MemberNames.begin();
-             it != m_MemberNames.end(); ++it)
+        for (FixedString<0x30> const& memberName : m_MemberNames)
         {
-            CContentSpaceObj* object = system->FindSpaceObjByNickname(it->Data);
+            CContentSpaceObj* object = system->FindSpaceObjByNickname(memberName.Data);
             if (object == nullptr)
                 continue;
             if (object->SpaceObjID == ship->SpaceObjID)
@@ -1112,10 +1109,9 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
         leaderSlot = slotCount - 1;
 
     unsigned int memberSlot = 0;
-    for (std::vector<FixedString<0x30>>::iterator it = m_MemberNames.begin(); it != m_MemberNames.end();
-         ++it)
+    for (FixedString<0x30> const& memberName : m_MemberNames)
     {
-        CContentSpaceObj* object = system->FindSpaceObjByNickname(it->Data);
+        CContentSpaceObj* object = system->FindSpaceObjByNickname(memberName.Data);
         if (object == nullptr)
             continue;
         if (object->SpaceObjID == ship->SpaceObjID)

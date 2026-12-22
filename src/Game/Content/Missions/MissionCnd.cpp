@@ -1076,10 +1076,9 @@ bool CCndEncLaunched::Matches(pub::Controller::Message /*eventID*/, void const* 
     if (eventParms == nullptr)
         return false;
     std::list<unsigned int> const* launched = static_cast<std::list<unsigned int> const*>(eventParms);
-    std::list<unsigned int>::const_iterator it = launched->begin();
-    for (; it != launched->end(); ++it)
+    for (unsigned int encounterID : *launched)
     {
-        if (*it == m_EncounterID)
+        if (encounterID == m_EncounterID)
             return true;
     }
     return false;
@@ -1771,9 +1770,8 @@ void CCndNpcSystemEnter::OnActivate()
 void CCndNpcSystemEnter::Save(FILE* file)
 {
     fprintf(file, "Cnd_NPCSystemEnter = ");
-    std::list<NpcSystemEntry>::iterator it = m_Pending.begin();
-    for (; it != m_Pending.end(); ++it)
-        fprintf(file, "%s,%u, ", it->Label.Data, it->SystemID);
+    for (NpcSystemEntry const& entry : m_Pending)
+        fprintf(file, "%s,%u, ", entry.Label.Data, entry.SystemID);
 }
 
 // At most NPC_SYSTEM_VALUE_LIMIT slots.
@@ -1899,9 +1897,8 @@ void CCndNpcSystemExit::OnActivate()
 void CCndNpcSystemExit::Save(FILE* file)
 {
     fprintf(file, "Cnd_NPCSystemExit = ");
-    std::list<NpcSystemEntry>::iterator it = m_Pending.begin();
-    for (; it != m_Pending.end(); ++it)
-        fprintf(file, "%s,%u, ", it->Label.Data, it->SystemID);
+    for (NpcSystemEntry const& entry : m_Pending)
+        fprintf(file, "%s,%u, ", entry.Label.Data, entry.SystemID);
 }
 
 // Unlike Cnd_NPCSystemEnter's, it stops at an empty label and reads the system

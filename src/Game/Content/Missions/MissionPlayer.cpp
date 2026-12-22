@@ -63,12 +63,11 @@ void CMissionPlayer::SendObjectives()
 
     // Visible objectives whose BuildDescription succeeds.
     unsigned int count = 0;
-    std::list<CMissionObjective*>::const_iterator it = m_Objectives.GetObjectives().begin();
-    for (; it != m_Objectives.GetObjectives().end(); ++it)
+    for (CMissionObjective* objective : m_Objectives.GetObjectives())
     {
-        if ((*it)->Hidden)
+        if (objective->Hidden)
             continue;
-        if ((*it)->BuildDescription())
+        if (objective->BuildDescription())
             ++count;
     }
 
@@ -87,10 +86,8 @@ void CMissionPlayer::SendObjectives()
     for (unsigned int slot = 0; slot < count; ++slot)
         sent[slot].Type = NN_OBJECTIVE_ACTIVE;
     unsigned int index = 0;
-    it = m_Objectives.GetObjectives().begin();
-    for (; it != m_Objectives.GetObjectives().end(); ++it)
+    for (CMissionObjective* objective : m_Objectives.GetObjectives())
     {
-        CMissionObjective* objective = *it;
         if (objective->Hidden)
         {
             objective->Index = -1;
@@ -100,10 +97,9 @@ void CMissionPlayer::SendObjectives()
         {
             // Already sent (IsSame on a kept clone)?
             bool known = false;
-            std::list<CMissionObjective*>::const_iterator keptIt = m_SentObjectives.GetObjectives().begin();
-            for (; keptIt != m_SentObjectives.GetObjectives().end(); ++keptIt)
+            for (CMissionObjective* keptObjective : m_SentObjectives.GetObjectives())
             {
-                if ((*keptIt)->IsSame(objective))
+                if (keptObjective->IsSame(objective))
                 {
                     known = true;
                     break;

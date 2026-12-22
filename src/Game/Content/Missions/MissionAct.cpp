@@ -641,11 +641,10 @@ void CActDisableEnc::Parse(INIReader& reader)
 // Retail: 0x06ec8440
 void CActDisableEnc::Execute()
 {
-    std::list<MissionRandEnc>::iterator it = m_Mission->RandEncs.begin();
-    for (; it != m_Mission->RandEncs.end(); ++it)
+    for (MissionRandEnc& encounter : m_Mission->RandEncs)
     {
-        if (strcmp(it->Nickname.Data, m_Encounter.Data) == 0)
-            it->Enabled = false;
+        if (strcmp(encounter.Nickname.Data, m_Encounter.Data) == 0)
+            encounter.Enabled = false;
     }
 }
 
@@ -666,13 +665,12 @@ void CActEnableEnc::Parse(INIReader& reader)
 // Retail: 0x06ec8620
 void CActEnableEnc::Execute()
 {
-    std::list<MissionRandEnc>::iterator it = m_Mission->RandEncs.begin();
-    for (; it != m_Mission->RandEncs.end(); ++it)
+    for (MissionRandEnc& encounter : m_Mission->RandEncs)
     {
-        if (strcmp(it->Nickname.Data, m_Encounter.Data) == 0)
+        if (strcmp(encounter.Nickname.Data, m_Encounter.Data) == 0)
         {
-            it->Populator->Reset(it->Params);
-            it->Enabled = true;
+            encounter.Populator->Reset(encounter.Params);
+            encounter.Enabled = true;
         }
     }
 }
@@ -818,9 +816,8 @@ void CActNagClamp::Parse(INIReader& reader)
 // Retail: 0x06ecb420
 void CActNagClamp::Execute()
 {
-    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
-    for (; it != m_Mission->NpcObjects.end(); ++it)
-        it->second->SetCommMuted(m_Clamp);
+    for (auto const& [npcID, npc] : m_Mission->NpcObjects)
+        npc->SetCommMuted(m_Clamp);
     m_Mission->SetNagClamp(m_Clamp);
 }
 
@@ -1170,21 +1167,19 @@ void CActDisableFriendlyFire::Parse(INIReader& reader)
 // Retail: 0x06ec8270
 void CActDisableFriendlyFire::Execute()
 {
-    std::list<FixedString<0x30>>::iterator it = m_Labels.begin();
-    for (; it != m_Labels.end(); ++it)
+    for (FixedString<0x30> const& label : m_Labels)
     {
         bool listed = false;
-        std::list<FixedString<0x30>>::const_iterator known = m_Mission->GetFriendlyFireOffLabels().begin();
-        for (; known != m_Mission->GetFriendlyFireOffLabels().end(); ++known)
+        for (FixedString<0x30> const& knownLabel : m_Mission->GetFriendlyFireOffLabels())
         {
-            if (strcmp(known->Data, it->Data) == 0)
+            if (strcmp(knownLabel.Data, label.Data) == 0)
             {
                 listed = true;
                 break;
             }
         }
         if (!listed)
-            m_Mission->AddFriendlyFireOffLabel(*it);
+            m_Mission->AddFriendlyFireOffLabel(label);
     }
 }
 
@@ -1261,9 +1256,8 @@ void CActAdjHealth::Execute()
         healthByObject.insert(std::map<unsigned int, float>::value_type(member->second, health));
         ++member;
     }
-    std::map<unsigned int, float>::iterator it = healthByObject.begin();
-    for (; it != healthByObject.end(); ++it)
-        pub::SpaceObj::SetRelativeHealth(it->first, it->second);
+    for (auto const& [objectID, health] : healthByObject)
+        pub::SpaceObj::SetRelativeHealth(objectID, health);
 }
 
 // Act_CallThorn
@@ -1316,9 +1310,8 @@ void CActCallThorn::Execute()
     if (IsSetID(shipID))
         pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
     m_Mission->SetNagClamp(true);
-    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
-    for (; it != m_Mission->NpcObjects.end(); ++it)
-        it->second->SetCommMuted(true);
+    for (auto const& [npcID, npc] : m_Mission->NpcObjects)
+        npc->SetCommMuted(true);
     SpacePopSetGcsClampEnabled(true);
 }
 
@@ -1851,10 +1844,8 @@ void CActSetLifeTime::Execute()
         return;
     }
     unsigned int const labelID = CreateID(m_Label.Data);
-    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
-    for (; it != m_Mission->NpcObjects.end(); ++it)
+    for (auto const& [npcID, ship] : m_Mission->NpcObjects)
     {
-        CContentNpcShip* const ship = it->second;
         if (ship->HasLabel(labelID))
         {
             ship->Longevity = m_LifeTime;
@@ -2128,10 +2119,8 @@ void CActJumper::Parse(INIReader& reader)
 // Retail: 0x06ec5b40
 void CActJumper::Execute()
 {
-    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
-    for (; it != m_Mission->NpcObjects.end(); ++it)
+    for (auto const& [npcID, npc] : m_Mission->NpcObjects)
     {
-        CContentNpcShip* const npc = it->second;
         if (!npc->HasLabel(m_LabelID))
             continue;
         CMissionShip* const ship = m_Mission->FindMissionShip(&npc->Nickname);
@@ -2440,10 +2429,8 @@ void CActRelocateForm::Execute()
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, npc->GetFormationID());
     Formation const* const formation = npc->GetFormation();
-    std::vector<CContentShipBase*>::iterator it = members.begin();
-    for (; it != members.end(); ++it)
+    for (CContentShipBase* member : members)
     {
-        CContentShipBase* const member = *it;
         Vector slotPosition = {0.0f, 0.0f, 0.0f};
         Matrix slotOrientation;
         memset(&slotOrientation, 0, sizeof(slotOrientation));
@@ -2641,9 +2628,8 @@ void CActStaticCam::Execute()
     if (IsSetID(shipID))
         pub::SpaceObj::SetInvincible(shipID, true, false, 0.0f);
     m_Mission->SetNagClamp(true);
-    std::map<unsigned int, CContentNpcShip*>::const_iterator it = m_Mission->NpcObjects.begin();
-    for (; it != m_Mission->NpcObjects.end(); ++it)
-        it->second->SetCommMuted(true);
+    for (auto const& [npcID, npc] : m_Mission->NpcObjects)
+        npc->SetCommMuted(true);
     SpacePopSetGcsClampEnabled(true);
 }
 
@@ -2941,9 +2927,8 @@ float CMissionScript::SetObjectVibe(unsigned int objA, unsigned int objB, float 
     {
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, npc->GetFormationID());
-        std::vector<CContentShipBase*>::iterator it = members.begin();
-        for (; it != members.end(); ++it)
-            SetObjectAttitude((*it)->SpaceObjID, objB, result, result);
+        for (CContentShipBase* member : members)
+            SetObjectAttitude(member->SpaceObjID, objB, result, result);
     }
     RecordVibeSolar(this, objA);
     RecordVibeSolar(this, objB);
@@ -3002,43 +2987,35 @@ void CActSetVibeLbl::Parse(INIReader& reader)
 // Retail: 0x06eca2b0
 void CActSetVibeLbl::Execute()
 {
-    std::map<unsigned int, CContentNpcShip*>::const_iterator aIt = m_Mission->NpcObjects.begin();
-    for (; aIt != m_Mission->NpcObjects.end(); ++aIt)
+    for (auto const& [idA, npcA] : m_Mission->NpcObjects)
     {
-        CContentNpcShip* const npcA = aIt->second;
         if (!npcA->HasLabel(m_LabelA))
             continue;
-        std::map<unsigned int, CContentNpcShip*>::const_iterator bIt = m_Mission->NpcObjects.begin();
-        for (; bIt != m_Mission->NpcObjects.end(); ++bIt)
+        for (auto const& [idB, npcB] : m_Mission->NpcObjects)
         {
-            CContentNpcShip* const npcB = bIt->second;
             if (npcB == nullptr || !npcB->HasLabel(m_LabelB))
                 continue;
             if (IsSetID(npcA->SpaceObjID) && IsSetID(npcB->SpaceObjID))
                 m_Mission->SetObjectVibe(npcA->SpaceObjID, npcB->SpaceObjID, m_Lo, m_Hi);
         }
-        std::list<MissionSolar>::iterator solarIt = m_Mission->MissionSolars.begin();
-        for (; solarIt != m_Mission->MissionSolars.end(); ++solarIt)
+        for (MissionSolar const& solar : m_Mission->MissionSolars)
         {
-            if (!solarIt->HasLabel(&m_LabelB))
+            if (!solar.HasLabel(&m_LabelB))
                 continue;
-            if (IsSetID(npcA->SpaceObjID) && IsSetID(solarIt->SpaceObjID))
-                m_Mission->SetObjectVibe(npcA->SpaceObjID, solarIt->SpaceObjID, m_Lo, m_Hi);
+            if (IsSetID(npcA->SpaceObjID) && IsSetID(solar.SpaceObjID))
+                m_Mission->SetObjectVibe(npcA->SpaceObjID, solar.SpaceObjID, m_Lo, m_Hi);
         }
     }
-    std::list<MissionSolar>::iterator solarIt = m_Mission->MissionSolars.begin();
-    for (; solarIt != m_Mission->MissionSolars.end(); ++solarIt)
+    for (MissionSolar const& solar : m_Mission->MissionSolars)
     {
-        if (!solarIt->HasLabel(&m_LabelA))
+        if (!solar.HasLabel(&m_LabelA))
             continue;
-        std::map<unsigned int, CContentNpcShip*>::const_iterator bIt = m_Mission->NpcObjects.begin();
-        for (; bIt != m_Mission->NpcObjects.end(); ++bIt)
+        for (auto const& [idB, npcB] : m_Mission->NpcObjects)
         {
-            CContentNpcShip* const npcB = bIt->second;
             if (!npcB->HasLabel(m_LabelB))
                 continue;
-            if (IsSetID(solarIt->SpaceObjID) && IsSetID(npcB->SpaceObjID))
-                m_Mission->SetObjectVibe(solarIt->SpaceObjID, npcB->SpaceObjID, m_Lo, m_Hi);
+            if (IsSetID(solar.SpaceObjID) && IsSetID(npcB->SpaceObjID))
+                m_Mission->SetObjectVibe(solar.SpaceObjID, npcB->SpaceObjID, m_Lo, m_Hi);
         }
     }
 }
@@ -3256,9 +3233,8 @@ void CActSpawnShip::Execute()
     if (it == m_Mission->MissionShips.end())
         return;
     MissionShipGroup group = *it;
-    std::vector<CMissionShip>::iterator slot = group.Ships.begin();
-    for (; slot != group.Ships.end(); ++slot)
-        slot->HitPoints = slot->OriginalHitPoints;
+    for (CMissionShip& ship : group.Ships)
+        ship.HitPoints = ship.OriginalHitPoints;
     if (m_ObjList != 0)
     {
         if (m_ObjList != CreateID("no_ol"))
@@ -3316,20 +3292,19 @@ void CActSpawnShipRel::Parse(INIReader& reader)
 // Retail: 0x06ec6c40
 void CActSpawnShipRel::Execute()
 {
-    std::list<MissionShipGroup>::iterator it = m_Mission->MissionShips.begin();
-    for (; it != m_Mission->MissionShips.end(); ++it)
+    for (MissionShipGroup& shipGroup : m_Mission->MissionShips)
     {
-        std::vector<CMissionShip>::iterator slot = it->Ships.begin();
-        for (; slot != it->Ships.end(); ++slot)
+        std::vector<CMissionShip>::iterator slot = shipGroup.Ships.begin();
+        for (; slot != shipGroup.Ships.end(); ++slot)
         {
             if (strcmp(m_Name.Data, slot->Nickname.Data) == 0)
                 break;
-            if (strcmp(m_Name.Data, it->Nickname.Data) == 0)
+            if (strcmp(m_Name.Data, shipGroup.Nickname.Data) == 0)
                 break;
         }
-        if (slot == it->Ships.end())
+        if (slot == shipGroup.Ships.end())
             continue;
-        MissionShipGroup group = *it;
+        MissionShipGroup group = shipGroup;
         group.Ships.clear();
         group.Ships.push_back(*slot);
         if (m_ObjList != 0)
@@ -3427,9 +3402,8 @@ void CActSpawnFormation::Execute()
     std::list<MissionShipGroup>::iterator it = FindShipGroup(m_Mission, &m_Name);
     if (it == m_Mission->MissionShips.end())
         return;
-    std::vector<CMissionShip>::iterator slot = it->Ships.begin();
-    for (; slot != it->Ships.end(); ++slot)
-        slot->HitPoints = slot->OriginalHitPoints;
+    for (CMissionShip& ship : it->Ships)
+        ship.HitPoints = ship.OriginalHitPoints;
     if (!m_Position)
     {
         m_Mission->SpawnMissionShipGroup(&*it);

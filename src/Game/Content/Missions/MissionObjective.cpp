@@ -587,10 +587,8 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
 // Retail: 0x06f1a8e0
 void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list)
 {
-    std::list<CMissionObjective*>::const_iterator it = list->GetObjectives().begin();
-    for (; it != list->GetObjectives().end(); ++it)
+    for (CMissionObjective* objective : list->GetObjectives())
     {
-        CMissionObjective* objective = *it;
         fprintf(file, "[NNObjective]\n");
         fprintf(file, "nickname = %u\n", objective->Nickname.ID);
         fprintf(file, "type = %d, ", objective->GetType());
@@ -638,9 +636,8 @@ void MissionObjectiveList::Clear()
 MissionObjectiveList& MissionObjectiveList::operator=(MissionObjectiveList const& other)
 {
     Clear();
-    std::list<CMissionObjective*>::const_iterator it = other.m_Objectives.begin();
-    for (; it != other.m_Objectives.end(); ++it)
-        m_Objectives.push_back((*it)->Clone());
+    for (CMissionObjective* objective : other.m_Objectives)
+        m_Objectives.push_back(objective->Clone());
     return *this;
 }
 
@@ -662,10 +659,9 @@ void MissionObjectiveList::InsertClones(std::list<CMissionObjective*>::iterator 
                                          MissionObjectiveList const* source,
                                          CMissionObject* mission)
 {
-    std::list<CMissionObjective*>::const_iterator it = source->m_Objectives.begin();
-    for (; it != source->m_Objectives.end(); ++it)
+    for (CMissionObjective* objective : source->m_Objectives)
     {
-        CMissionObjective* copy = (*it)->Clone();
+        CMissionObjective* copy = objective->Clone();
         copy->Mission = mission;
         m_Objectives.insert(where, copy);
     }

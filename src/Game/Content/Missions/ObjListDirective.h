@@ -122,9 +122,8 @@ public:
 inline MissionDirectiveList::MissionDirectiveList(MissionDirectiveList const& other)
     : Items(other.Items)
 {
-    std::list<CObjListDirective*>::iterator it = Items.begin();
-    for (; it != Items.end(); ++it)
-        (*it)->AddRef();
+    for (CObjListDirective* directive : Items)
+        directive->AddRef();
 }
 
 // Only the list copy skips a self-assignment; Clear runs first, so a = a releases and drops
@@ -133,9 +132,8 @@ inline MissionDirectiveList& MissionDirectiveList::operator=(MissionDirectiveLis
 {
     Clear();
     Items = other.Items;
-    std::list<CObjListDirective*>::iterator it = Items.begin();
-    for (; it != Items.end(); ++it)
-        (*it)->AddRef();
+    for (CObjListDirective* directive : Items)
+        directive->AddRef();
     return *this;
 }
 
@@ -146,8 +144,7 @@ inline MissionDirectiveList::~MissionDirectiveList()
 
 inline void MissionDirectiveList::Clear()
 {
-    std::list<CObjListDirective*>::iterator it = Items.begin();
-    for (; it != Items.end(); ++it)
-        (*it)->Release();
+    for (CObjListDirective* directive : Items)
+        directive->Release();
     Items.clear();
 }

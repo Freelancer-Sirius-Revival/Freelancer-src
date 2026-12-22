@@ -375,24 +375,22 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     pub::AI::SubmitState(solar->SpaceObjID, &op);
     solar->SpawnState = MISSION_OBJECT_SPAWNED;
 
-    std::list<unsigned int>::iterator label = solar->LabelIDs.begin();
-    for (; label != solar->LabelIDs.end(); ++label)
-        LabelObjects.insert(std::make_pair(*label, solar->SpaceObjID));
+    for (unsigned int labelID : solar->LabelIDs)
+        LabelObjects.insert(std::make_pair(labelID, solar->SpaceObjID));
 
     // [Invulnerables] rows of this nickname (strcmp).
-    std::list<MissionInvulnerable>::iterator invIt = Invulnerables.begin();
-    for (; invIt != Invulnerables.end(); ++invIt)
+    for (MissionInvulnerable const& invulnerable : Invulnerables)
     {
-        if (std::strcmp(solar->Nickname.Data, invIt->Nickname.Data) != 0)
+        if (std::strcmp(solar->Nickname.Data, invulnerable.Nickname.Data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(solar->SpaceObjID, true, invIt->PlayerCanDamage, invIt->MaxHPLoss);
+        pub::SpaceObj::SetInvincible(solar->SpaceObjID, true, invulnerable.PlayerCanDamage,
+                                     invulnerable.MaxHPLoss);
     }
 
     // [Decloaked] rows of this nickname.
-    std::list<FixedString<0x30>>::iterator decIt = DecloakedNames.begin();
-    for (; decIt != DecloakedNames.end(); ++decIt)
+    for (FixedString<0x30> const& decloakedName : DecloakedNames)
     {
-        if (std::strcmp(solar->Nickname.Data, decIt->Data) != 0)
+        if (std::strcmp(solar->Nickname.Data, decloakedName.Data) != 0)
             continue;
         pub::SpaceObj::EQInfo equipInfo;
         std::memset(&equipInfo, 0, sizeof(equipInfo));
@@ -450,16 +448,15 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     if (result != 0)
         return;
 
-    std::list<unsigned int>::iterator label = loot->LabelIDs.begin();
-    for (; label != loot->LabelIDs.end(); ++label)
-        LabelObjects.insert(std::make_pair(*label, loot->SpaceObjID));
+    for (unsigned int labelID : loot->LabelIDs)
+        LabelObjects.insert(std::make_pair(labelID, loot->SpaceObjID));
 
-    std::list<MissionInvulnerable>::iterator invIt = Invulnerables.begin();
-    for (; invIt != Invulnerables.end(); ++invIt)
+    for (MissionInvulnerable const& invulnerable : Invulnerables)
     {
-        if (std::strcmp(loot->Nickname.Data, invIt->Nickname.Data) != 0)
+        if (std::strcmp(loot->Nickname.Data, invulnerable.Nickname.Data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(loot->SpaceObjID, true, invIt->PlayerCanDamage, invIt->MaxHPLoss);
+        pub::SpaceObj::SetInvincible(loot->SpaceObjID, true, invulnerable.PlayerCanDamage,
+                                     invulnerable.MaxHPLoss);
     }
 }
 
@@ -468,23 +465,22 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform const* placement)
 {
     bool result = false;
-    std::list<MissionSolar>::iterator solar = MissionSolars.begin();
-    for (; solar != MissionSolars.end(); ++solar)
+    for (MissionSolar& solar : MissionSolars)
     {
         // Every record of that nickname, not only the first.
-        if (_stricmp(solar->Nickname.Data, name->Data) != 0)
+        if (_stricmp(solar.Nickname.Data, name->Data) != 0)
             continue;
         // A given placement replaces the record's transform for the spawn only.
-        Vector const savedPosition = solar->Position;
-        Matrix const savedOrientation = solar->Orientation;
+        Vector const savedPosition = solar.Position;
+        Matrix const savedOrientation = solar.Orientation;
         if (placement != nullptr)
         {
-            solar->Position = placement->translation;
-            solar->Orientation = placement->rotation;
+            solar.Position = placement->translation;
+            solar.Orientation = placement->rotation;
         }
-        result = SpawnMissionSolarRecord(&*solar);
-        solar->Position = savedPosition;
-        solar->Orientation = savedOrientation;
+        result = SpawnMissionSolarRecord(&solar);
+        solar.Position = savedPosition;
+        solar.Orientation = savedOrientation;
     }
     return result;
 }
@@ -493,9 +489,8 @@ bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform 
 // Retail: 0x06f171a0
 void CMissionObject::DestroyMissionObjects()
 {
-    std::list<MissionSolar>::iterator it = MissionSolars.begin();
-    for (; it != MissionSolars.end(); ++it)
-        it->SpawnState = MISSION_OBJECT_UNSPAWNED;
+    for (MissionSolar& solar : MissionSolars)
+        solar.SpawnState = MISSION_OBJECT_UNSPAWNED;
     CSystemInfo* system = PlayerState->GetSystemRecord();
     if (system != nullptr)
         system->DestroyMissionObjects();
@@ -508,18 +503,17 @@ void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
     unsigned int npcID = npc->SpaceObjID;
     NpcObjects.emplace(npcID, npc);
 
-    std::list<MissionInvulnerable>::iterator invIt = Invulnerables.begin();
-    for (; invIt != Invulnerables.end(); ++invIt)
+    for (MissionInvulnerable const& invulnerable : Invulnerables)
     {
-        if (std::strcmp(npc->Nickname.Data, invIt->Nickname.Data) != 0)
+        if (std::strcmp(npc->Nickname.Data, invulnerable.Nickname.Data) != 0)
             continue;
-        pub::SpaceObj::SetInvincible(npcID, true, invIt->PlayerCanDamage, invIt->MaxHPLoss);
+        pub::SpaceObj::SetInvincible(npcID, true, invulnerable.PlayerCanDamage,
+                                     invulnerable.MaxHPLoss);
     }
 
-    std::list<FixedString<0x30>>::iterator decIt = DecloakedNames.begin();
-    for (; decIt != DecloakedNames.end(); ++decIt)
+    for (FixedString<0x30> const& decloakedName : DecloakedNames)
     {
-        if (std::strcmp(npc->Nickname.Data, decIt->Data) != 0)
+        if (std::strcmp(npc->Nickname.Data, decloakedName.Data) != 0)
             continue;
         pub::SpaceObj::EQInfo equipInfo;
         std::memset(&equipInfo, 0, sizeof(equipInfo));

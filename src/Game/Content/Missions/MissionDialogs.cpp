@@ -76,15 +76,11 @@ bool MissionDialog::Start(unsigned int const* playerID)
     CContentSpaceObj* speaker = nullptr;
     unsigned int targetID = 0;
     unsigned int textID = 0;
-    std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess>::iterator
-        it = Speakers.begin();
-    for (; it != Speakers.end(); ++it)
+    for (auto& [speakerName, lines] : Speakers)
     {
         std::vector<SpaceObjPendingComm> comms;
-        std::vector<MissionDialogLine>::iterator lineIt = it->second.begin();
-        for (; lineIt != it->second.end(); ++lineIt)
+        for (MissionDialogLine& line : lines)
         {
-            MissionDialogLine& line = *lineIt;
             // The target. "Player" is the ship of the player whose ship has the resolved id,
             // else of the mission's player; any other name must be a ship or solar of the
             // system. A miss clears result; the line keeps its old target id and its
@@ -150,9 +146,9 @@ bool MissionDialog::Start(unsigned int const* playerID)
 
         // The speaker object of this map entry (same resolution as the target) gets the
         // comms as its PendingComms; a miss clears result.
-        unsigned int ownerID = System->FindObjectIDByName(&it->first, ControllerID);
+        unsigned int ownerID = System->FindObjectIDByName(&speakerName, ControllerID);
         CContentSpaceObj* owner = nullptr;
-        if (it->first == "Player")
+        if (speakerName == "Player")
         {
             CContentPlayerState* ownerPlayer = FindContentPlayerStateByShip(&ownerID);
             if (ownerPlayer == nullptr)
@@ -176,10 +172,9 @@ bool MissionDialog::Start(unsigned int const* playerID)
         return result;
     float duration = 0.5f;
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players = GetContentPlayerStates();
-    std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator playerIt = players.begin();
-    for (; playerIt != players.end(); ++playerIt)
+    for (auto const& [otherPlayerID, otherPlayer] : players)
     {
-        if (targetID == playerIt->second->GetShipID())
+        if (targetID == otherPlayer->GetShipID())
         {
             duration = PLAYER_TARGET_COMM_DURATION;
             break;

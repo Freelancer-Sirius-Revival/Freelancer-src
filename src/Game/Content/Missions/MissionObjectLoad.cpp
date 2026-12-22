@@ -362,9 +362,8 @@ namespace
             else if (reader->IsValue("arrival_obj"))
             {
                 // Every slot's radius is zeroed.
-                std::vector<CMissionShip>::iterator shipIt = group->Ships.begin();
-                for (; shipIt != group->Ships.end(); ++shipIt)
-                    shipIt->Radius = 0.0f;
+                for (CMissionShip& ship : group->Ships)
+                    ship.Radius = 0.0f;
                 group->ArrivalObj = reader->GetValueString(0);
                 if (!reader->IsValueEmpty(1))
                     group->ArrivalDockIndex = reader->GetValueInt(1);
@@ -457,16 +456,14 @@ MissionSolar::MissionSolar()
 MissionMetaBehaviorList::MissionMetaBehaviorList(MissionMetaBehaviorList const& other)
     : Items(other.Items)
 {
-    std::list<CMetaBehavior*>::iterator it = Items.begin();
-    for (; it != Items.end(); ++it)
-        (*it)->AddRef();
+    for (CMetaBehavior* behavior : Items)
+        behavior->AddRef();
 }
 
 MissionMetaBehaviorList::~MissionMetaBehaviorList()
 {
-    std::list<CMetaBehavior*>::iterator it = Items.begin();
-    for (; it != Items.end(); ++it)
-        (*it)->Release();
+    for (CMetaBehavior* behavior : Items)
+        behavior->Release();
 }
 
 // The template LoadMissionShipValues appends.

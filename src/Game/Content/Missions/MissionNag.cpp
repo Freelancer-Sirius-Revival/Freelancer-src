@@ -469,11 +469,10 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
     {
         pub::Controller::SystemEnterMessage const* const systemEnter =
             static_cast<pub::Controller::SystemEnterMessage const*>(messageParms);
-        std::map<unsigned int, CMissionNag*>::iterator it = nags.begin();
-        for (; it != nags.end(); ++it)
+        for (auto const& [nagID, nag] : nags)
         {
-            if (it->second->PlayerID == systemEnter->PlayerID)
-                it->second->SystemID = systemEnter->SystemID;
+            if (nag->PlayerID == systemEnter->PlayerID)
+                nag->SystemID = systemEnter->SystemID;
         }
     }
     if (m_NagClamp)
@@ -483,10 +482,9 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
     {
         CMissionNag* const nag = it->second;
         bool listens = false;
-        std::vector<pub::Controller::Message>::const_iterator idIt = nag->MessageIDs.begin();
-        for (; idIt != nag->MessageIDs.end(); ++idIt)
+        for (pub::Controller::Message listedID : nag->MessageIDs)
         {
-            if (*idIt == messageID)
+            if (listedID == messageID)
             {
                 listens = true;
                 break;
