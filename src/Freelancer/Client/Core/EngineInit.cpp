@@ -1,12 +1,9 @@
-// Engine start-up: InitializeEngine, which brings up the DACOM subsystems, the render device
-// (through the render manager, Core/RenderMgr.cpp), fonts, input and the UI roots.
-//
-// WinMain (Core/Main.cpp) calls InitializeEngine once.
+// The start of the engine: DACOM, the renderer, the data files, the fonts and the interface.
 //
 // Retail: freelancer.exe, Client\main.cpp InitializeEngine.
 
 #include "Globals.h"
-#include "RenderMgr.h"   // the device, the first render mode and the frame bracket
+#include "RenderMgr.h"
 #include "FrameTimer.h"
 #include "Interface/WinFactory.h"
 #include "GameFlow/CharacterInfoDB.h"
@@ -64,39 +61,31 @@
 
 #pragma comment(lib, "winmm.lib")
 
-// Declared in Globals.h.
 CWin3D* g_WinDebugRoot = nullptr;
 
-// Constants local to this file.
 namespace
 {
-    // The low-machine warning: less physical memory than this warns that the machine is below
-    // the minimum, less free virtual memory than this that virtual memory is low.
     constexpr int MIN_PHYSICAL_MEMORY_MB = 120;
     constexpr int LOW_VIRTUAL_MEMORY_MB = 400;
 
-    // The low-machine warning dialog of resources.dll and its controls.
+    // In resources.dll.
     constexpr WORD LOW_MACHINE_WARNING_DIALOG = 0x82;
     constexpr int LOW_MACHINE_WARNING_TEXT = 0x83;
     constexpr int LOW_MACHINE_WARNING_CHECK_BOX = 0x84;
     constexpr int LOW_MACHINE_WARNING_QUESTION = 0x85;
 
-    // The answers of the low-machine warning dialog.
     constexpr INT_PTR LOW_MACHINE_WARNING_ACCEPTED = IDOK;
     constexpr INT_PTR LOW_MACHINE_WARNING_DECLINED = IDCANCEL;
 
-    // DataConfig::Startup's answers (ABORTED: the progress callback asked to stop), and the
-    // progress callback's.
+    // ABORTED: the progress callback asked to stop.
     constexpr int DATA_CONFIG_STARTUP_OK = 0;
     constexpr int DATA_CONFIG_STARTUP_ABORTED = 1;
     constexpr int DATA_CONFIG_PROGRESS_CONTINUE = 0;
     constexpr int DATA_CONFIG_PROGRESS_ABORT = 1;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
-    // Whether the [Startup] movies of freelancer.ini play ([Startup] play_movies).
     bool s_PlayStartupMovies = false;
 
     const DecompExtended::Key STARTUP_KEYS[] = {
@@ -108,11 +97,9 @@ namespace
 
     DecompExtended::Registration s_StartupKeysRegistration(STARTUP_KEYS);
 
-    // The message loop InitializeEngine inlines after every stage: the body of PumpMessages
-    // except that WM_QUIT only makes InitializeEngine return 0 -- the exit code is not stored.
+    // Like PumpMessages, but false for WM_QUIT.
     bool PumpInitMessages()
     {
-        // The DirectInput mouse queue is drained first.
         MouseDispatchEvents();
         MSG msg;
         while (PeekMessageA(&msg, nullptr, 0, 0, PM_NOREMOVE))
@@ -131,12 +118,9 @@ namespace
         return true;
     }
 
-    // The progress callback of DataConfig::Startup. No data members; InitializeEngine keeps one
-    // on the stack.
-    struct CDataConfigPump : public DataConfig::CProgressCB  // retail: DataConfigPump
+    // Handles window messages while the data files load.
+    struct CDataConfigPump : public DataConfig::CProgressCB
     {
-        // The value string is not read. The same loop as
-        // PumpInitMessages; WM_QUIT returns 1, an empty queue 0.
         // Retail: 0x005b1fe0
         int OnProgress(char const*) override
         {
@@ -144,9 +128,7 @@ namespace
         }
     };
 
-    // Inlined twice in InitializeEngine: IDS_ERR_DIRECTX_INIT_FAILED (pipeline startup) or
-    // IDS_ERR_NO_3D_VIDEO_CARD (no display mode), with built-in fallbacks; drop the render device, force the cursor visible, show
-    // the box and exit.
+    // Shows the message and ends the program.
     __declspec(noreturn) void ShowEngineFatalError(unsigned int messageIDs)
     {
         wchar_t caption[0x100];
@@ -163,8 +145,6 @@ namespace
         exit(1);
     }
 
-    // InitializeEngine's three [Startup] movies: movie.dll's MediaPlayer, linked through its
-    // import library.
     bool PlayStartupMovies()
     {
         for (unsigned index = 0; index < _countof(g_Display.MovieFiles); ++index)
@@ -173,7 +153,6 @@ namespace
             if (movie.Length == 0 || !s_PlayStartupMovies)
                 continue;
 
-            // _vsnprintf into a 0x2000-byte buffer, "%s\%s" (data path, movie).
             char path[0x2000];
             _snprintf(path, sizeof(path), "%s\\%s", g_Display.DataPath.Text, movie.Text);
             MediaPlayer::PlayMovie(g_ClientGlobals.Window, g_Display.Fullscreen != 0, path);
@@ -192,12 +171,8 @@ namespace
     }
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // The inlined "append a wide string" block BuildLowMachineWarning repeats after every string
-    // it fetches: nothing for an empty source, else grow the text to old + len + 1
-    // (HUDWideText::Reserve), wcsncpy len chars after the old text, terminate.
     void LowMachineWarningAppend(HUDWideText* text, wchar_t const* source)
     {
         int const length = (int)wcslen(source);
@@ -210,7 +185,7 @@ namespace
         text->Text[total] = 0;
     }
 
-    // One warning line: the ids string (L"" when the lookup returns 0), then L"\n\n".
+    // The string and an empty line.
     void LowMachineWarningAppendIDs(HUDWideText* text, unsigned ids)
     {
         wchar_t line[0x100];
@@ -220,12 +195,10 @@ namespace
         LowMachineWarningAppend(text, L"\n\n");
     }
 
-    // The low-machine warning text for InitializeEngine. True when the
-    // text is non-empty.
+    // False when there is no reason for a warning.
     // Retail: 0x005b0220
     bool BuildLowMachineWarning(HUDWideText* text)
     {
-        // dwLength is never set before GlobalMemoryStatus.
         MEMORYSTATUS status;
         GlobalMemoryStatus(&status);
         int const totalPhysMb = (int)(status.dwTotalPhys >> BYTES_TO_MB_SHIFT);
@@ -233,7 +206,6 @@ namespace
 
         if (totalPhysMb < MIN_PHYSICAL_MEMORY_MB)
         {
-            // Under the minimum memory. The skip flag ends it here.
             if (GetSkipMachineWarnings())
                 goto Done;
             LowMachineWarningAppendIDs(text, IDS_WARN_BELOW_MINIMUM_MEMORY);
@@ -243,8 +215,8 @@ namespace
             LowMachineWarningAppendIDs(text, IDS_WARN_LOW_VIRTUAL_MEMORY);
         }
 
-        // The pipeline's support level selects {none, 0xcd, 0xce, 0xcf}. A level above 3 (an
-        // ability override in the renderer's settings) gives no warning.
+        // The levels 1 to 3 are too low. An override in the renderer's settings can give a level
+        // above 3.
         if (GetSkipMachineWarnings())
             goto Done;
         {
@@ -261,15 +233,13 @@ namespace
         return text->Text != nullptr && wcslen(text->Text) != 0;
     }
 
-    // The DLGPROC of dialog LOW_MACHINE_WARNING_DIALOG.
     // Retail: 0x005b05a0
     INT_PTR CALLBACK LowMachineWarningDialogProc(HWND dialog, UINT message, WPARAM wParam,
                                                  LPARAM lParam)
     {
         if (message == WM_INITDIALOG)
         {
-            // The check box is checked and enabled while warnings are not skipped. Each missing
-            // string becomes L"".
+            // The box is checked while the warning is shown at every start.
             wchar_t buffer[0x100];
             if (GetIDsStringWWithRawFallback(IDS_FREELANCER_CRITICAL_WARNING, buffer, _countof(buffer)) == 0)
                 wcscpy(buffer, L"");
@@ -302,7 +272,6 @@ namespace
         if (message != WM_COMMAND)
             return FALSE;
 
-        // BM_GETCHECK first, then the whole wParam is switched on.
         LRESULT const checked =
             SendMessageA(GetDlgItem(dialog, LOW_MACHINE_WARNING_CHECK_BOX), BM_GETCHECK, 0, 0);
         switch (wParam)
@@ -322,9 +291,6 @@ namespace
         return FALSE;
     }
 
-    // The ToolTip and Rollover objects the client pre-init creates. Both use the nickname as the
-    // class name; the return values are ignored. WINFACTORY<ToolTip> is in NNToolTipControl.cpp,
-    // WINFACTORY<Rollover> in NNRolloverControl.cpp.
     void MenuUIInitToolTipAndRollover()
     {
         WinFactoryCreate("ToolTip", "ToolTip", nullptr, nullptr);
@@ -337,8 +303,7 @@ namespace
               name);
     }
 
-    // Report the missing engine components; false when one is missing that the game cannot run
-    // without.
+    // False when a component is missing that the game needs.
     bool HasEngineComponents()
     {
         if (DALib::g_DataFileSystem == nullptr)
@@ -373,7 +338,7 @@ namespace
         }
         if (DALib::g_Alchemy == nullptr)
         {
-            // Reported, not fatal.
+            // The game runs without it.
             ReportMissingComponent("IAlchemy");
         }
         if (DALib::g_MaterialBatcher == nullptr)
@@ -384,7 +349,7 @@ namespace
         return true;
     }
 
-    // Show the low-machine warning when there is one; false when the player declines to go on.
+    // False when the player does not want to go on.
     bool ConfirmLowMachineWarning()
     {
         HUDWideText warningText;
@@ -396,7 +361,7 @@ namespace
             return true;
         }
 
-        // Show the cursor until it is visible, and undo every one of these calls afterwards.
+        // ShowCursor counts its calls, so each one is undone below.
         int shows = 1;
         while (ShowCursor(TRUE) < 0)
         {
@@ -415,8 +380,6 @@ namespace
         return result == LOW_MACHINE_WARNING_ACCEPTED;
     }
 
-    // The startup picture for the surface: width (unsigned compare) and colour bits pick one of
-    // four.
     char const* StartupPicturePath()
     {
         bool const trueColor = g_Display.ColorBpp == 32;
@@ -429,7 +392,6 @@ namespace
                          : "../Data/Interface/Intro/images/startupscreen_16.bmp";
     }
 
-    // Draw the startup picture as one whole frame.
     void PresentSplashFrame(CUIImage& splash)
     {
         if (!BeginClientRenderFrame())
@@ -441,13 +403,13 @@ namespace
     }
 } // namespace
 
-// Pump messages between startup stages so a quit request can abort loading.
+// Handles window messages between the steps, so the player can quit.
 // Retail: 0x005b1300
 bool InitializeEngine(const ClientCommandLine* commandLine)
 {
     if (!DALib::Startup(g_ClientGlobals.Window, nullptr))
         return false;
-    // Decomp-only: the engine DLLs are loaded now; decomp_extended.ini was read before them.
+    // decomp_extended.ini was read before the engine DLLs were loaded.
     SendEngineSettings();
     DALib::OpenData(g_Display.DataPath.CStr());
     if (!PumpInitMessages())
@@ -462,7 +424,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     if (!StartupRenderPipeline())
         ShowEngineFatalError(IDS_ERR_DIRECTX_INIT_FAILED);
 
-    // The local render mode PerfOptions.ini's [Display] may overwrite.
+    // PerfOptions.ini can change these values.
     DisplaySettings mode;
     mode.ModeIndex = RENDER_MODE_SELECT_INDEX;
     mode.RefreshRate = 60;
@@ -480,8 +442,8 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     if (!ConfirmLowMachineWarning())
         return false;
 
-    // A window or full-screen letter on the command line sets Fullscreen; without one,
-    // [Display] mode decides.
+    // Without a word for it on the command line, PerfOptions.ini decides between window and full
+    // screen.
     mode.Fullscreen = FULLSCREEN_FROM_DISPLAY_MODE_KEY;
     mode.ApplyCmdlineOverrides(commandLine);
     if (!SelectStartRenderMode(g_ClientGlobals.Window, &mode))
@@ -489,10 +451,10 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 
     if (!perfOptionsCurrent)
     {
-        CNNPreferences::SeedGraphicsDefaults(); // result not read
+        CNNPreferences::SeedGraphicsDefaults();
         ApplyChangedPerfOptions();
     }
-    // SavePerfOptions writes [Display] from the options object.
+    // This also writes the display mode.
     SavePerfOptions("PerfOptions.ini");
     DALib::g_Alchemy->CreateVertexBuffer();
 
@@ -501,14 +463,10 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 
     char const* const splashPath = StartupPicturePath();
 
-    // The loading screen is registered with Common.dll, gets the same picture as its Image,
-    // and runs once.
     LoadingScreenRegister();
     CLoadingScreen::SetImage(splashPath);
     LoadingScreenStart();
 
-    // A stack Image shows the picture for two frames, then drops its BigImage. The object
-    // itself lives to the end of the function.
     CUIImage splash;
     Win3DSetViewport(nullptr, __FILE__, __LINE__);
     Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -532,7 +490,6 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     }
 
     RefreshLoadingProgress();
-    // A stack CDataConfigPump pumps messages for every [Data] value DataConfig::Startup reads.
     CDataConfigPump pump;
     const int configResult = DataConfig::Startup(g_Display.INIPath.CStr(),
                                                  &Archetype::g_CliObjFactory, &pump);
@@ -544,18 +501,14 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
               "Config::startup() failed.\n");
         return false;
     }
-    // The frame-rate cap starts at RtcSlider's default, which [Graphics] max_fps of
-    // decomp_extended.ini may have set during the startup.
+    // [Graphics] max_fps of decomp_extended.ini may have changed the default.
     SetClientFpsCap(RtcSlider::GetDefaultFpsCap());
 
     RefreshLoadingProgress();
     if (!PumpInitMessages())
         return false;
 
-    // The compiled-in chat text styles.
     ChatRegisterTextStyles();
-    // freelancer.ini's client [Data] keys, its [Resources] DLLs and
-    // audio\SoundCFG.ini; the result is not read.
     LoadClientINIData(g_Display.INIPath.CStr());
     if (!PumpInitMessages())
         return false;
@@ -563,21 +516,17 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     RefreshLoadingProgress();
     Win3DStartupManager(g_Display.Width, g_Display.Height);
     InitUISoundTable();
-    // No factory answers to "WinDebug", so this stores null (see Globals.h).
+    // Always null: there is no window class "WinDebug".
     g_WinDebugRoot = WinFactoryCreate("WinDebug", "WinDebug", nullptr, nullptr);
     if (!PumpInitMessages())
         return false;
 
-    // PreInit of the four client state singletons, a message pump after the first two.
-    // CIntroFocus's and CSpaceApp's are empty.
     GetIntroFocusState()->PreInit();
     if (!PumpInitMessages())
         return false;
     GetSpaceState()->PreInit();
     if (!PumpInitMessages())
         return false;
-    // CGF's PreInit: the location maps, the gf\CharacterInfo.cpp script
-    // database, the "preload =" scripts.
     GetGameflowState()->PreInit();
     GetMissionBriefingState()->PreInit();
 
@@ -591,8 +540,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     WarmUpEffectShapes();
     RefreshLoadingProgress();
 
-    // Its Delta is a CRT-constructed static that the first stop() starts by itself, and its
-    // time base was seeded at CRT init -- nothing to start here.
+    // The first tick starts the timer.
     TickClientFrameTimer();
     CLoadingScreen::Reset();
 

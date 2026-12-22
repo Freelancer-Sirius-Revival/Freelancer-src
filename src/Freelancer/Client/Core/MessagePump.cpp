@@ -1,5 +1,4 @@
-// The window message pump: drains the DirectInput mouse queue and the Windows queue, routing
-// each message through the IME hot-key check and the menu accelerator router before dispatch.
+// The window message loop. The IME and the key map see a message before Windows does.
 //
 // Retail: freelancer.exe, Client\main.cpp.
 
@@ -11,17 +10,13 @@
 
 #include <windows.h>
 
-// Drains the queue with PeekMessage(PM_NOREMOVE) + GetMessage. A hot key IMEFocus claims, or a
-// message the menu accelerator router (KeyMapRouteInputMessage) consumes, skips
-// Translate/Dispatch. WM_QUIT stores its wParam through exitCode and returns
-// false. Windows hands out WM_QUIT once, and the loop that receives it may be a modal one (the
-// disconnect dialog), so every call after it returns false too and the main loop ends as well.
+// False for WM_QUIT, with its exit code in exitCode. Windows sends WM_QUIT only once, and a modal
+// loop can receive it, so every later call returns false too.
 // Retail: 0x005b0b60
 bool PumpMessages(int* exitCode)
 {
     static bool s_QuitRetrieved = false;
 
-    // The DirectInput mouse queue is drained first.
     MouseDispatchEvents();
     MSG msg;
     while (PeekMessageA(&msg, nullptr, 0, 0, PM_NOREMOVE))

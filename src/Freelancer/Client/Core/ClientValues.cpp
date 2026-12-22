@@ -1,4 +1,4 @@
-// The runtime values of the client by name (ClientValues.h).
+// The values of the client that a plugin reads and writes by name.
 //
 // Decomp-only: no retail counterpart.
 
@@ -15,7 +15,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Helpers local to this file.
 namespace
 {
     enum ValueKind
@@ -24,8 +23,7 @@ namespace
         VALUE_FLOAT,
     };
 
-    // One value: a switch reads and writes Switch (or the game option Option when Switch is
-    // null), a number Number.
+    // A switch with a null Switch is the game option Option.
     struct ClientValue
     {
         char const* Name;
@@ -37,10 +35,8 @@ namespace
 
     const int NO_OPTION = -1;
 
-    // The ship's collisions are off (the developer option DISABLE_COLLIDE).
-    // The difficulty scale of the next login is 0, so the player takes no damage (as "+G").
-    // The cruise speed and the time to reach it; the anomaly limit of the physics.
-    // The nav map counts everything as seen; shows house labels; filters zones by reputation.
+    // no_damage takes effect at the next login. patrol_path_filter filters the zones of the nav map
+    // by reputation.
     ClientValue const VALUES[] = {
         {"collisions_off", VALUE_SWITCH, nullptr, nullptr, GAME_OPT_DISABLE_COLLIDE},
         {"no_damage", VALUE_SWITCH, &g_CommandLineG, nullptr, NO_OPTION},

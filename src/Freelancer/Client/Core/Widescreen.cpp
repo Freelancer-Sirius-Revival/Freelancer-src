@@ -1,7 +1,4 @@
-// Decomp-only: the options page's resolution list, built from the device's modes and the
-// desktop's shape. Declared in Widescreen.h.
-//
-// Decomp-only: the original writes five fixed 4:3 resolutions.
+// Decomp-only: the resolutions of the options page. The original always lists five.
 
 #include "Widescreen.h"
 #include "Globals.h"
@@ -18,25 +15,20 @@
 #include <vector>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
-    // The smallest device mode the list takes.
     constexpr int MIN_MODE_WIDTH = 800;
     constexpr int MIN_MODE_HEIGHT = 600;
 
-    // The width and height of an entry without a resolution.
     constexpr int NO_RESOLUTION = -1;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // Decomp-only: how far a resolution's aspect ratio may be from the desktop's and still count as
-    // the desktop's shape. 1366x768 and 1360x768 are within 0.4 % of 16:9; 1280x800 is 10 % away.
+    // 1366x768 and 1360x768 are within 0.4 % of 16:9; 1280x800 is 10 % away.
     constexpr double PREF_DESKTOP_ASPECT_TOLERANCE = 0.01;
 
-    // The five classic 4:3 resolutions.
+    // The resolutions that the original lists.
     int const PREF_CLASSIC_RESOLUTIONS[][2] = {
         {800, 600}, {1024, 768}, {1152, 864}, {1280, 960}, {1600, 1200}};
 
@@ -59,8 +51,7 @@ namespace
         list.push_back(entry);
     }
 
-    // In a window the resolution is the client area; true when the window with the frame of
-    // the windowed style ApplyGameWindowLayout sets fits the desktop's work area.
+    // A window with its frame must fit; the resolution is the size inside the frame.
     bool FitsWorkArea(int width, int height)
     {
         RECT workArea;
@@ -72,8 +63,7 @@ namespace
                frame.bottom - frame.top <= workArea.bottom - workArea.top;
     }
 
-    // The display modes of the desktop's shape, smallest first; none for a desktop narrower than
-    // 4:3. In a window only those that fit the work area.
+    // Smallest first.
     std::vector<PrefVideoMode> FindDesktopShapedModes(bool windowed)
     {
         std::vector<PrefVideoMode> modes;
@@ -107,8 +97,7 @@ namespace
         return modes;
     }
 
-    // The desktop-shaped modes followed by the extra ones they do not hold. The smallest
-    // desktop-shaped modes are dropped until the list fits PREF_VIDEO_RESOLUTION_COUNT.
+    // Drops the smallest modes of desktopShape until the list fits.
     std::vector<PrefVideoMode> MergeModes(std::vector<PrefVideoMode> const& desktopShape,
                                           std::vector<PrefVideoMode> const& extra)
     {
@@ -131,19 +120,15 @@ namespace
     }
 } // namespace
 
-// Reserve space for the running resolution and keep the 16-bit and 32-bit lists aligned.
 void BuildWidescreenModeTable(PrefVideoMode* modes)
 {
     bool const windowed = g_Display.Fullscreen == 0;
-    // The borderless window runs at its monitor's size: the list holds that size alone.
     bool const borderless = RenderMgrIsBorderless();
 
     std::vector<PrefVideoMode> desktopShape;
     if (!borderless)
         desktopShape = FindDesktopShapedModes(windowed);
 
-    // The candidates of groups 2 and 3: the five classic ones (those that fit), then the running
-    // mode when it is not one of them.
     std::vector<PrefVideoMode> extra;
     for (int index = 0; index < (int)_countof(PREF_CLASSIC_RESOLUTIONS) && !borderless; ++index)
     {
@@ -159,7 +144,6 @@ void BuildWidescreenModeTable(PrefVideoMode* modes)
 
     std::vector<PrefVideoMode> const list = MergeModes(desktopShape, extra);
 
-    // The test ProbeModes uses for m_BigVram: 32-bit modes need MIN_32_BIT_VIDEO_MEMORY_MB.
     unsigned long videoMemory = 0;
     DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
     bool const has32 = (videoMemory >> BYTES_TO_MB_SHIFT) >= MIN_32_BIT_VIDEO_MEMORY_MB;

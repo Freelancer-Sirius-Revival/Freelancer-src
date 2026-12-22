@@ -1,18 +1,11 @@
-// The render manager: the game window's creation and layout for a windowed or full-screen
-// surface, the device buffers and the fallback ladders of render modes, the device shutdown,
-// the gamma, dither and mip-filter options, and the render frame bracket (begin scene, end
-// scene, present).
-//
-// Declared in Core/RenderMgr.h. InitializeEngine (Core/EngineInit.cpp) starts the pipeline and
-// selects the first mode; the window procedure (Core/Window.cpp) keeps the activation state
-// read here through ClientAppIsActive and ClientAppDrawsFrames.
+// The game window, the display modes and the start and end of a frame.
 //
 // Retail: freelancer.exe, Client\cmn\RenderMgr.cpp.
 
 #include "RenderMgr.h"
 #include "Globals.h"
-#include "IEnvironment.h"   // the current state's Resize
-#include "Widescreen.h"   // decomp-only (widescreen)
+#include "IEnvironment.h"
+#include "Widescreen.h"
 #include "Common/Fonts/FontAtlas.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Common/Mouse.h"
@@ -34,38 +27,32 @@
 #include <string.h>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
-    // The window size used when no surface size is known.
     constexpr unsigned FALLBACK_SURFACE_WIDTH = 640;
     constexpr unsigned FALLBACK_SURFACE_HEIGHT = 480;
 
-    // The size the window shrinks to when the render device is shut down.
     constexpr unsigned SHUTDOWN_WINDOW_SIZE = 10;
 
-    // The wait before a failed frame start rebuilds the buffers.
+    // The wait before the buffers are created again.
     constexpr DWORD DEVICE_RECOVERY_WAIT_MILLISECONDS = 1000;
 
-    // A "DitherControl" option value at or above this turns dithering on.
     constexpr double DITHER_OPTION_ON = 0.3;
 
-    // SelectInitialRenderMode: the first mode without a saved size, and a larger one on an
-    // adapter with hardware geometry.
+    // The first mode when no resolution is saved.
     constexpr unsigned START_MODE_WIDTH = 800;
     constexpr unsigned START_MODE_HEIGHT = 600;
     constexpr unsigned HARDWARE_GEOMETRY_MODE_WIDTH = 1024;
     constexpr unsigned HARDWARE_GEOMETRY_MODE_HEIGHT = 768;
 } // namespace
 
-// RenderMgr.cpp globals (declared in RenderMgr.h).
 int g_FpuPrecisionWanted = 53;
 int g_FpuPrecisionFound = 24;
-HWND g_RenderMgrWindow = nullptr;          // written by CreateGameWindow
+HWND g_RenderMgrWindow = nullptr;
 unsigned g_RenderSurfaceWidth = FALLBACK_SURFACE_WIDTH;
 unsigned g_RenderSurfaceHeight = FALLBACK_SURFACE_HEIGHT;
 bool g_RenderSurfaceFullscreen = false;
-bool g_RenderMgrShuttingDown = false;     // ShutdownRenderMgr's re-entry latch
+bool g_RenderMgrShuttingDown = false;
 bool g_RenderPostCreate = true;
 bool g_RenderFrameBegun = false;
 float g_RenderGamma = 1.3f;
@@ -73,13 +60,11 @@ bool g_RenderDither = true;
 int g_RenderMipFilter = D3DTEXF_LINEAR;
 int g_GameWindowedStyle = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
 
-// Helpers local to this file.
 namespace
 {
-    // The gamma with the gamma option at 0; the option adds 0 to 1 ([Graphics] gamma_min).
+    // The slider of the options adds 0 to 1.
     double s_GammaMin = 0.75;
 
-    // The window styles [Display] window_frame names.
     const int WINDOW_FRAME_TITLE_BAR = WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
     const int WINDOW_FRAME_NONE = 0;
     const int WINDOW_FRAME_NONE_WITH_MENU = WS_SYSMENU | WS_MINIMIZEBOX;
@@ -108,7 +93,6 @@ namespace
 
     DecompExtended::Registration s_RenderMgrKeysRegistration(RENDER_MGR_KEYS);
 
-    // The display modes [Display] mode names.
     const int DISPLAY_MODE_FULLSCREEN = 0;
     const int DISPLAY_MODE_WINDOW = 1;
     const int DISPLAY_MODE_BORDERLESS = 2;
@@ -119,7 +103,6 @@ namespace
         {"borderless", DISPLAY_MODE_BORDERLESS},
     };
 
-    // The display mode the game starts in when the command line names none ([Display] mode).
     int s_DisplayMode = DISPLAY_MODE_BORDERLESS;
 
     const DecompExtended::Key DISPLAY_MODE_KEYS[] = {
@@ -139,32 +122,22 @@ namespace
 
     DecompExtended::Registration s_DisplayModeKeysRegistration(DISPLAY_MODE_KEYS);
 
-    // The style of the borderless window: no frame; the window menu and the minimize style let
-    // the taskbar and Windows minimize it.
+    // The window menu and the minimize style let the taskbar and Windows minimize it.
     const DWORD BORDERLESS_WINDOW_STYLE = WS_POPUP | WS_CLIPCHILDREN | WS_SYSMENU | WS_MINIMIZEBOX;
 
-    // A windowed surface is shown in the borderless window; false: in the framed window. Set
-    // at start and by Alt+Enter.
+    // False: a window has a frame.
     bool s_BorderlessWindow = false;
-    // The window is laid out as the borderless window (LayOutBorderlessWindow); every
-    // ApplyGameWindowLayout clears it.
+    // The window is laid out without a frame now.
     bool s_BorderlessLaidOut = false;
-    // Alt+Enter in the framed window goes to exclusive full screen; false: to the borderless
-    // window.
+    // False: to the borderless window.
     bool s_AltEnterToFullscreen = false;
-    // The resolution of the options while the borderless window runs at its monitor's size: the
-    // size of the last framed window or full-screen surface, before that PerfOptions.ini's; 0
-    // when neither is known.
+    // The resolution of the options while the borderless window has the size of its monitor. 0 when
+    // it is not known.
     int s_ResolutionWidth = 0;
     int s_ResolutionHeight = 0;
-    // ClipCursor holds the cursor in s_ClipRect, the borderless window's rectangle
-    // (RenderMgrUpdateCursorClip).
     bool s_CursorClipped = false;
     RECT s_ClipRect = {0, 0, 0, 0};
-    // The period of the borderless window's timer that checks the confinement again
-    // (CURSOR_CLIP_TIMER_ID).
     const UINT CURSOR_CLIP_CHECK_MS = 250;
-    // The display settings changed while the borderless window was laid out (WM_DISPLAYCHANGE).
     bool s_DisplayChanged = false;
 
     void LogDisplayFallback(const char* text)
@@ -172,8 +145,7 @@ namespace
         g_Fdump(FDUMP_WARNING, "RenderMgr: %s\n", text);
     }
 
-    // The monitor of the adapter the render pipeline started on ([Graphics] adapter), else the
-    // window's.
+    // Falls back to the monitor of the window.
     HMONITOR AdapterMonitor(HWND hwnd)
     {
         HMODULE const rp9 = GetModuleHandleA("RP9.dll");
@@ -189,7 +161,6 @@ namespace
         return MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
     }
 
-    // False when the monitor's rectangles cannot be read or its rectangle is empty.
     bool GetAdapterMonitorInfo(HWND hwnd, MONITORINFO* info)
     {
         info->cbSize = sizeof(*info);
@@ -199,8 +170,7 @@ namespace
                info->rcMonitor.bottom > info->rcMonitor.top;
     }
 
-    // Records a width x height surface in the borderless window and lays the window out over
-    // the monitor rectangle, below other programs' topmost windows.
+    // Below the topmost windows of other programs.
     void LayOutBorderlessWindow(HWND hwnd, const RECT& monitor, int width, int height)
     {
         g_RenderSurfaceWidth = (unsigned)width;
@@ -216,10 +186,8 @@ namespace
         SetTimer(hwnd, CURSOR_CLIP_TIMER_ID, CURSOR_CLIP_CHECK_MS, nullptr);
     }
 
-    // The size of the framed window the borderless one gives way to: the resolution of the
-    // options when the window with its frame fits the monitor's work area, else three quarters
-    // of the monitor in each direction, made smaller to fit. Without the monitor's rectangles
-    // the size stays as given.
+    // The resolution of the options when it fits on the monitor, else three quarters of the
+    // monitor. width and height stay as they are when the monitor is unknown.
     void FramedWindowSize(HWND hwnd, int* width, int* height)
     {
         MONITORINFO info;
@@ -251,12 +219,11 @@ namespace
             framedWidth = framedWidth * fitHeight / framedHeight;
             framedHeight = fitHeight;
         }
-        // Even sizes keep the interface's half-size positions on whole pixels.
+        // Even sizes keep the interface on whole pixels.
         *width = framedWidth & ~1;
         *height = framedHeight & ~1;
     }
 
-    // Moves the window to the middle of its monitor's work area.
     void CentreOnWorkArea(HWND hwnd)
     {
         MONITORINFO info;
@@ -276,9 +243,6 @@ namespace
         SetWindowPos(hwnd, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
-    // After a change of the display settings the borderless window is laid out again over its
-    // monitor, with buffers of the monitor's new size, when it no longer covers the monitor
-    // exactly.
     void RefreshBorderlessLayout()
     {
         if (!s_DisplayChanged)
@@ -296,19 +260,13 @@ namespace
 
     IRenderPipeline* FramePipeline()
     {
-        // Every pipeline call in TryBeginFrame / EndSceneHalf / PresentHalf re-reads the DALib
-        // global.
         return DALib::g_Pipeline;
     }
 
-    // A failed scene start or swap forces a buffer rebuild before the next attempt.
     // Retail: 0x00424f30
     bool TryBeginFrame()
     {
         g_RenderFrameBegun = false;
-        // No frame is drawn while the application is inactive. ClientAppDrawsFrames also lets an
-        // inactive windowed single-player game with [Developer] run_when_inactive draw; without
-        // that switch it is ClientAppIsActive.
         if (!ClientAppDrawsFrames())
             return false;
 
@@ -318,8 +276,7 @@ namespace
         if (g_FpExceptionTrap)
             SetFpuExceptionTrap(false);
 
-        // When the device changed the precision (g_FpuPrecisionFound differs from
-        // g_FpuPrecisionWanted), the frame runs with the one the device left.
+        // Draw with the precision that Direct3D uses.
         if (g_FpuPrecisionFound != g_FpuPrecisionWanted)
         {
             if (g_FpuPrecisionFound == 24)
@@ -335,8 +292,7 @@ namespace
 
         if (!g_RenderFrameBegun)
         {
-            // Device recovery: RenderMgrCreateBuffers recreates the buffers; only a non-negative swap is
-            // followed by BeginScene.
+            // The device was lost or the last frame failed: create the buffers again.
             Sleep(DEVICE_RECOVERY_WAIT_MILLISECONDS);
             if (RenderMgrCreateBuffers(g_RenderMgrWindow, &g_Display, &g_Display))
             {
@@ -355,17 +311,15 @@ namespace
         return g_RenderFrameBegun;
     }
 
-    // Flush the material batcher, EndScene, put the render states the next frame starts from
-    // back, re-arm the FP trap, restore the FPU precision. Unconditional: TryBeginFrame must have
-    // returned true.
+    // Only after TryBeginFrame returned true.
     // Retail: 0x00425080
     void EndSceneHalf()
     {
         DALib::g_MaterialBatcher->FlushAll(true);
 
-        FramePipeline()->EndScene(); // result not read
+        FramePipeline()->EndScene();
 
-        // The state the next frame starts from, through the OpenGL.cpp layer.
+        // The state that the next frame starts with.
         Win3DDisable(WIN3D_FOG);
         Win3DSetDepthWrite(true);
         Win3DDisable(WIN3D_BLEND);
@@ -376,8 +330,7 @@ namespace
         if (g_FpExceptionTrap)
             SetFpuExceptionTrap(true);
 
-        // When the precision RenderMgrCreateBuffers found differs from the one the renderer
-        // wants, put the wanted one back: 24-bit, 53-bit, or the (0, 0) query for anything else.
+        // Back to the precision of the rest of the game.
         if (g_FpuPrecisionFound == g_FpuPrecisionWanted)
             return;
 
@@ -389,16 +342,14 @@ namespace
             _control87(0, 0);
     }
 
-    // Only an exact success code lets the next frame start without device recovery.
     // Retail: 0x00425140
     void PresentHalf()
     {
         Win3DOnPresentFrame();
-        // g_RenderPostCreate = (result == 0), not (result >= 0).
+        // Even a success code other than 0 makes the next frame create the buffers again.
         g_RenderPostCreate = FramePipeline()->SwapBuffers() == 0;
     }
 
-    // A mode larger than the desktop becomes the desktop's width at 4:3.
     void ShrinkToDesktop(RenderMode& mode)
     {
         RECT desktop;
@@ -412,7 +363,6 @@ namespace
         }
     }
 
-    // Restore the FPU precision the renderer wants if the device changed it.
     void RestoreFpuPrecision()
     {
         const unsigned int control = _control87(0, 0);
@@ -432,17 +382,14 @@ namespace
 // Retail: 0x00424510
 bool RenderMgrApplyGamma()
 {
-    // A null pipeline returns false.
     bool ok = false;
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     if (pipe == nullptr)
         return ok;
 
-    // A failed QueryInterface skips straight to the release test.
     IGammaControl* gamma = nullptr;
     if (pipe->QueryInterface(IID_IGammaControl, reinterpret_cast<void**>(&gamma)) == 0)
     {
-        // Result unread.
         gamma->SetGammaEnable((unsigned char)g_Display.Fullscreen);
         ok = gamma->SetGammaFunction(RP_GAMMA_RED | RP_GAMMA_GREEN | RP_GAMMA_BLUE, g_RenderGamma,
                                       0.0f, 1.0f, 0.0f) >= 0;
@@ -455,7 +402,6 @@ bool RenderMgrApplyGamma()
 // Retail: 0x004244e0
 void ApplyGammaRampOption(float value)
 {
-    // A value below 0 does nothing.
     if (value < 0.0f)
         return;
     g_RenderGamma = (float)(value + s_GammaMin);
@@ -471,7 +417,7 @@ void ApplyDitherControlOption(float value)
 // Retail: 0x004246d0
 void ApplyMipFilterControlOption(float)
 {
-    // The mip filter stays the one [Graphics] texture_mip_filter sets, whatever the value.
+    // [Graphics] texture_mip_filter sets the mip filter instead.
 }
 
 bool ReadDisplayMode(unsigned int index, PipelineDisplayMode& mode)
@@ -480,7 +426,6 @@ bool ReadDisplayMode(unsigned int index, PipelineDisplayMode& mode)
            mode.Format != TEXTURE_FORMAT_P8;
 }
 
-// The requested and actual modes may share storage. Resize the UI after the buffers exist.
 // Retail: 0x004249c0
 bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
 {
@@ -493,8 +438,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
     RenderMode local = *mode;
     g_RenderPostCreate = false;
 
-    // Decomp-only: the borderless window's surface is its whole monitor, whatever size the
-    // mode names.
+    // Decomp-only: the borderless window has the size of its monitor.
     const bool borderless = local.Fullscreen == 0 && s_BorderlessWindow;
     MONITORINFO monitor = {};
     if (borderless && !GetAdapterMonitorInfo(hwnd, &monitor))
@@ -502,7 +446,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
 
     if (local.Fullscreen == 0)
     {
-        // Windowed -- adapter format and depth, and never larger than the desktop.
+        // A window has the colour depth of the desktop and is not larger than it.
         local.ColorBpp = RENDER_MODE_DISPLAY_COLOR_BPP;
         local.DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
         if (borderless)
@@ -534,7 +478,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         return false;
     }
 
-    RenderMgrApplyGamma(); // result unread
+    RenderMgrApplyGamma();
 
     if (borderless)
         LayOutBorderlessWindow(hwnd, monitor.rcMonitor, out->Width, out->Height);
@@ -549,18 +493,13 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
 
     RestoreFpuPrecision();
 
-    // The full-surface viewport.
     Win3DSetViewportRect(0, 0, (int)g_RenderSurfaceWidth,
                          (int)g_RenderSurfaceHeight,
                          __FILE__, __LINE__);
     InitializeRichText((int)g_RenderSurfaceHeight);
     ReinitializeRichTextFonts();
-    // Render-state defaults.
     Win3DResetState();
-    // Font device reset (layout generation bump, number-face glyphs dropped, GDI scratch
-    // rebuilt).
     FontDeviceReset();
-    // The UI scene camera viewport {0, 0, w - 1, h - 1}.
     {
         int viewRect[VIEW_RECT_EDGE_COUNT];
         viewRect[VIEW_RECT_LEFT] = 0;
@@ -569,8 +508,6 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         viewRect[VIEW_RECT_BOTTOM] = (int)g_RenderSurfaceHeight - 1;
         Win3DGetCamera()->SetViewportEx(viewRect, 1);
     }
-    // The current client state's Resize: CSpaceApp, CGF / CIntroFocus (a shared body),
-    // CMissionBriefing.
     if (g_ClientGlobals.CurrentState != nullptr)
     {
         g_ClientGlobals.CurrentState->Resize((int)g_RenderSurfaceWidth,
@@ -583,13 +520,11 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
     return true;
 }
 
-// Only the restore path explicitly tears down GPU resources.
 // Retail: 0x004247c0
 void ShutdownRenderMgr(bool restoreWindowedMode)
 {
     if (g_RenderMgrShuttingDown)
     {
-        // A nested call only clears the latch.
         g_RenderMgrShuttingDown = false;
         return;
     }
@@ -612,8 +547,6 @@ void ShutdownRenderMgr(bool restoreWindowedMode)
     g_RenderMgrShuttingDown = false;
 }
 
-// A zero width or height in the options object is replaced by FALLBACK_SURFACE_WIDTH /
-// FALLBACK_SURFACE_HEIGHT locally only -- it is never written back. The window handle is also stored in g_RenderMgrWindow.
 // Retail: 0x004246e0
 HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title)
 {
@@ -634,7 +567,6 @@ HWND CreateGameWindow(const char* className, DisplaySettings* display, const cha
         y = CW_USEDEFAULT;
         if (AdjustWindowRect(&rc, (DWORD)g_GameWindowedStyle, FALSE))
             width = rc.right - rc.left;
-        // The height is taken from the rect whether or not the call succeeded.
         height = rc.bottom - rc.top;
     }
 
@@ -643,7 +575,6 @@ HWND CreateGameWindow(const char* className, DisplaySettings* display, const cha
     return g_RenderMgrWindow;
 }
 
-// Records the surface size and mode, then restyles and resizes the window for it.
 // Retail: 0x00424870
 void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned height)
 {
@@ -655,7 +586,7 @@ void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned 
 
     if (fullscreen)
     {
-        // Never smaller than the desktop (unsigned compares).
+        // The window covers at least the desktop.
         RECT desktop;
         GetWindowRect(GetDesktopWindow(), &desktop);
         if (width < (unsigned)desktop.right)
@@ -706,7 +637,6 @@ bool RenderMgrFrameReady()
 
 bool RenderMgrFrameReadyToDraw()
 {
-    // Decomp-only: RenderMgrFrameReady with ClientAppDrawsFrames in place of ClientAppIsActive.
     return ClientAppDrawsFrames() && g_RenderPostCreate && g_RenderFrameBegun;
 }
 
@@ -717,8 +647,6 @@ bool ToggleRenderFullscreen()
     HWND const hwnd = g_ClientGlobals.Window;
     RenderMode mode = g_Display;
 
-    // Full screen or the borderless window: to the framed window. The borderless window's
-    // monitor-sized surface gives way to the resolution of the options when it fits.
     if (mode.Fullscreen != 0 || s_BorderlessWindow)
     {
         const bool fromBorderless = mode.Fullscreen == 0;
@@ -734,18 +662,15 @@ bool ToggleRenderFullscreen()
         return switched;
     }
 
-    // The framed window: to exclusive full screen when the game started in it or [Display]
-    // mode says fullscreen.
     if (s_AltEnterToFullscreen)
     {
         mode.Fullscreen = 1;
-        // A window runs at the desktop's colour depth; full screen needs one of its own.
+        // A window has the colour depth of the desktop; full screen needs one of its own.
         if (mode.ColorBpp <= 0)
             mode.ColorBpp = 32;
         return SetRenderModeWithFallback(hwnd, &mode);
     }
 
-    // Otherwise to the borderless window; one the device refuses gives the framed window back.
     s_BorderlessWindow = true;
     if (SetRenderModeWithFallback(hwnd, &mode))
         return true;
@@ -756,9 +681,7 @@ bool ToggleRenderFullscreen()
     return false;
 }
 
-// Retry a windowed request at each colour depth, then try the current mode if sized.
-// A missing current size falls back to a FALLBACK_SURFACE_WIDTH x FALLBACK_SURFACE_HEIGHT layout
-// without creating buffers.
+// Without a current size only the window is laid out, without buffers.
 // Retail: 0x00424ce0
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 {
@@ -794,8 +717,6 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
     return ok;
 }
 
-// Choose a starting size and colour depth from the settings or the adapter capabilities.
-// Retry at START_MODE_WIDTH x START_MODE_HEIGHT in the same colour depth, then at 16 bits.
 // Retail: 0x00424dd0
 bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
 {
@@ -819,7 +740,6 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
     }
     else
     {
-        // local.Width/Height/ColorBpp stay unset: every rung below writes them.
         local.Fullscreen = fullscreen;
         unsigned long videoMemory = 0;
         DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_VIDEO_MEMORY, &videoMemory);
@@ -838,10 +758,8 @@ bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
                 height = HARDWARE_GEOMETRY_MODE_HEIGHT;
             }
         }
-        // Decomp-only: full screen with no saved [Display] size on a 32-bit capable adapter,
-        // the first rung is the desktop's own size when it is at least START_MODE_WIDTH x
-        // START_MODE_HEIGHT and at least as wide as 4:3 -- a widescreen monitor starts native
-        // instead of stretching HARDWARE_GEOMETRY_MODE_WIDTH x HARDWARE_GEOMETRY_MODE_HEIGHT.
+        // Decomp-only: a widescreen monitor starts at its own resolution instead of a stretched 4:3
+        // one.
         int desktopWidth = 0;
         int desktopHeight = 0;
         if (fullscreen != 0 && format == 32 && WidescreenGetDesktopSize(&desktopWidth, &desktopHeight) &&
@@ -879,13 +797,11 @@ void EndClientRenderScene()
 
 void PresentClientRenderFrame()
 {
-    // BeginClientRenderFrame must have succeeded.
     PresentHalf();
 }
 
 bool BeginClientRenderFrame()
 {
-    // The result is g_RenderFrameBegun.
     return TryBeginFrame();
 }
 
@@ -895,10 +811,8 @@ void EndClientRenderFrame()
     PresentHalf();
 }
 
-// Apply command-line overrides before trying borderless, framed and exclusive modes in order.
 bool SelectStartRenderMode(HWND hwnd, RenderMode* mode)
 {
-    // The command line's -w / +f or -f, else [Display] mode.
     int displayMode = s_DisplayMode;
     if (mode->Fullscreen == 0)
         displayMode = DISPLAY_MODE_WINDOW;
@@ -909,7 +823,6 @@ bool SelectStartRenderMode(HWND hwnd, RenderMode* mode)
     s_ResolutionWidth = mode->Width;
     s_ResolutionHeight = mode->Height;
 
-    // Borderless falls back to the framed window, the framed window to full screen.
     const char* fallback = nullptr;
     if (displayMode == DISPLAY_MODE_BORDERLESS)
     {
@@ -958,9 +871,8 @@ void RenderMgrGetResolutionSetting(int* width, int* height)
 
 void RenderMgrUpdateCursorClip()
 {
-    // Decided from the window's real state, not from the activation messages: a window that is
-    // activated without becoming the foreground window, or loses the clip to Windows, is put
-    // right at the next check.
+    // This looks at the window itself, not at the activation messages: Windows can activate a
+    // window without bringing it to the front, and it can drop the limit at any time.
     HWND const window = g_RenderMgrWindow;
     RECT rect;
     const bool hold = s_BorderlessLaidOut && !g_RenderMgrShuttingDown && window != nullptr &&
@@ -984,7 +896,7 @@ void RenderMgrReleaseCursorClip()
     if (!s_CursorClipped)
         return;
     s_CursorClipped = false;
-    // A confinement another program set after Windows dropped this one stays.
+    // Another program may have set its own limit by now.
     RECT current;
     if (GetClipCursor(&current) && EqualRect(&current, &s_ClipRect))
         ClipCursor(nullptr);

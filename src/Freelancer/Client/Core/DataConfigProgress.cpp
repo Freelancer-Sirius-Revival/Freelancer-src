@@ -1,8 +1,4 @@
-// The client's pass over freelancer.ini: the [Data] keys the client loads itself (fonts, sounds,
-// voices, effects, shapes, debris, intro screens, HUD, curves), the [Resources] DLLs, the audio
-// config, and the intro.ini [Images] reader.
-//
-// The entry points and the intro state are declared in DataConfigProgress.h.
+// The keys of freelancer.ini that the client reads itself, and the settings of intro.ini.
 //
 // Retail: freelancer.exe, Client\main.cpp.
 
@@ -28,20 +24,16 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
-    // The stock intro bases Intro1_Base to Intro3_Base the start-up pick chooses from.
+    // Intro1_Base to Intro3_Base.
     constexpr int STOCK_INTRO_BASE_COUNT = 3;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     IntroConfigState s_IntroConfigState = {"", "", 0, true};
 
-    // LoadIntroConfigFromINI's per-key store: a null value clears the field, otherwise
-    // CopyBoundedString copies at most PATH_CAPACITY - 1 chars.
     void ReadIntroPathValue(INIReader& reader, char (&field)[IntroConfigState::PATH_CAPACITY])
     {
         char const* const value = reader.GetValueString();
@@ -53,15 +45,12 @@ namespace
         CopyBoundedString(field, sizeof(field), value);
     }
 
-    // Called from LoadClientINIData. No reset on entry: a key the file does
-    // not carry keeps its previous value. An open failure only runs the reader's cleanup: no
-    // logo, no pick.
+    // A setting whose key is missing keeps its value.
     // Retail: 0x00564b30
     void LoadIntroConfigFromINI(char const* introINIPath)
     {
         INIReader reader;
-        // The argument -- already resolved by the caller -- goes through GetFileSysPath against
-        // DALib::g_DataFileSystem a second time.
+        // The path has been resolved by the caller; this resolves it a second time.
         char resolvedPath[MAX_PATH];
         GetFileSysPath(resolvedPath, introINIPath, DALib::g_DataFileSystem);
         if (!reader.Open(resolvedPath, false))
@@ -81,7 +70,7 @@ namespace
                          reader.IsValue("Screen2") || reader.IsValue("Screen3") ||
                          reader.IsValue("Screen4"))
                 {
-                    // Known keys whose values nothing uses.
+                    // Known keys without an effect.
                 }
                 else if (reader.IsValue("bDrawScripts"))
                     s_IntroConfigState.DrawScripts = reader.GetValueBool(0);
@@ -90,13 +79,9 @@ namespace
 
         CopyBoundedString(s_IntroConfigState.Logo, sizeof(s_IntroConfigState.Logo),
                           "FRONT_freelancerlogo.tga");
-        // 0, 1 or 2.
         s_IntroConfigState.IntroBasePick = (rand() * STOCK_INTRO_BASE_COUNT) / (RAND_MAX + 1);
     }
 
-    // One [Data] value of LoadClientINIData: an IsValue chain. Every key but fonts / rich_fonts /
-    // intro resolves the value with GetFileSysPath(path, value, 0) first; intro resolves against
-    // DALib::g_DataFileSystem into a second buffer. Loader results are dropped.
     void LoadClientDataValue(INIReader& reader)
     {
         char path[MAX_PATH];
@@ -125,7 +110,7 @@ namespace
         }
         else if (reader.IsValue("effect_shapes"))
         {
-            // Queued; WarmUpEffectShapes drains it at the end of InitializeEngine.
+            // WarmUpEffectShapes loads the file later.
             GetFileSysPath(path, reader.GetValueString(), nullptr);
             AddEffectShapesFile(path);
         }
@@ -142,8 +127,7 @@ namespace
         }
         else if (reader.IsValue("HUD"))
         {
-            // SetHUDINIPath stores the path only; LoadHUDElementsFromINI instantiates the elements
-            // later.
+            // LoadHUDElementsFromINI reads the file later.
             GetFileSysPath(path, reader.GetValueString(), nullptr);
             SetHUDINIPath(path);
         }
@@ -160,7 +144,7 @@ IntroConfigState const* GetIntroConfigState()
     return &s_IntroConfigState;
 }
 
-// A failed open still reports success but skips the separate audio configuration.
+// Without the file, SoundCFG.ini is not read either.
 // Retail: 0x005b0c30
 bool LoadClientINIData(char const* iniPath)
 {
@@ -179,8 +163,8 @@ bool LoadClientINIData(char const* iniPath)
         }
         else if (reader.IsHeader("Resources"))
         {
-            // A failed DLL is reported and the null handle is still pushed onto the ids
-            // module list, so the ids of the DLLs after it keep their index.
+            // A DLL that fails to load keeps its place in the list, so the ids of the DLLs after it
+            // stay right.
             while (reader.ReadValue())
             {
                 if (!reader.IsValue("DLL"))
@@ -200,7 +184,6 @@ bool LoadClientINIData(char const* iniPath)
         }
     }
 
-    // Only after a successful open.
     char soundCfgPath[MAX_PATH];
     GetFileSysPath(soundCfgPath, "audio\\SoundCFG.ini", nullptr);
     LoadClientSoundCfgINI(soundCfgPath);

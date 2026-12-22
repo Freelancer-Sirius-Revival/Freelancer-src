@@ -1,149 +1,118 @@
-// The global display and debug option table of the client: about 138 call sites in the
-// in-flight game read it as a guard ("[EFFECTS] and PARTICLES are on, so draw them").
-//
-// The table is filled once at start-up. The accessor is GetGameOption; GameOption names the
-// indices, and the defaults are in GameOptions.cpp. Two keys of decomp_extended.ini change
-// entries at runtime through SetGameOption: [Hud] hide_key (HUD, DRAW MOUSE, [INTERFACE]) and
-// [TargetPanel] switch_to_target_toggles_top_down (TARGET WINDOW LOCK).
+// The options of the debug menu. Freelancer 1.1 does not contain the menu, so an option keeps its
+// default unless `option = <name>, <value>` in [Developer] of freelancer.ini (DeveloperSwitches.h)
+// or a key of decomp_extended.ini ([Hud] hide_key, [TargetPanel] switch_to_target_toggles_top_down)
+// changes it. See docs/re/freelancer.md.
 //
 // Retail: freelancer.exe, the option table.
 
 #pragma once
 
-//   * `GetGameOption(index)` is `if (index < GAME_OPT_COUNT) return Options[index]; return 0;`
-//     over the 70-entry int array DisplaySettings::Options.
-//
-//   * The writer is the first loop of DisplaySettings::LoadStartupConfig (the options-object
-//     init WinMain calls before RegisterClassA). It scatters the 71 descriptors into the 70
-//     slots.
-//
-//   * Each descriptor is {int Index; char const* Name; int DefaultValue; int Selectable}.
-//     The names are the in-game debug options menu: category headers in brackets and the
-//     toggles under them.
-//
-// Nothing else ever writes these values: the menu that would have edited them was
-// stripped from the shipped build, so every option keeps its default for the life of the
-// process. See docs/re/freelancer.md. The decomp's `option = <name>, <value>` lines of
-// freelancer.ini [Developer] overwrite values right after the scatter (DeveloperSwitches.h).
-
-// The option indices, in the numeric order the array is indexed by. The bracketed entries are
-// the menu's category headers; the code queries those exactly like the toggles under them, and
-// several guards test a header AND a toggle together (`[EFFECTS] && SUN && SUN_EFFECTS`).
+// The _GROUP entries are the headings of the menu. The code tests them like the options, often
+// together with an option below them.
 enum GameOption
 {
-    GAME_OPT_OUTLINES_GROUP           = 0x00,     // "[OUTLINES]"
-    GAME_OPT_PHYS_WIRES               = 0x01,     // "PHYS WIRES"
-    GAME_OPT_PHYS_SPHERES             = 0x02,     // "PHYS SPHERES"
-    GAME_OPT_SHIELDS                 = 0x03,     // "SHIELDS"
-    GAME_OPT_PHANTOMS                = 0x04,     // "PHANTOMS"
-    GAME_OPT_HOTSPOTS                = 0x05,     // "HOTSPOTS"
+    GAME_OPT_OUTLINES_GROUP           = 0x00,
+    GAME_OPT_PHYS_WIRES               = 0x01,
+    GAME_OPT_PHYS_SPHERES             = 0x02,
+    GAME_OPT_SHIELDS                 = 0x03,
+    GAME_OPT_PHANTOMS                = 0x04,
+    GAME_OPT_HOTSPOTS                = 0x05,
 
-    GAME_OPT_INTERFACE_GROUP          = 0x06,     // "[INTERFACE]"
-    GAME_OPT_BUTTONS                 = 0x07,     // "BUTTONS"
-    GAME_OPT_TEXT                    = 0x08,     // "TEXT"
-    GAME_OPT_NEURONET                = 0x09,     // "NEURONET"
-    GAME_OPT_HUD                     = 0x0a,     // "HUD"
-    GAME_OPT_SHIP_WIRES               = 0x0b,     // "SHIP WIRES"
-    GAME_OPT_TARGET_WINDOW_LOCK        = 0x0c,     // "TARGET WINDOW LOCK"
-    GAME_OPT_AUTO_OPEN_TARGET_WINDOW    = 0x0d,     // "AUTO OPEN TARGET WINDOW"
-    GAME_OPT_DRAW_MOUSE               = 0x0e,     // "DRAW MOUSE"
-    GAME_OPT_DISPLAY_SHIP_IDS          = 0x0f,     // "DISPLAY SHIP IDS"
-    GAME_OPT_DISPLAY_INTERFACE_TIMING  = 0x10,     // "DISPLAY INTERFACE TIMING"
-    GAME_OPT_DISPLAY_PLAYER_STATS      = 0x11,     // "DISPLAY PLAYER STATS"
-    GAME_OPT_SWITCH_TARGET_CLEARS_MAN   = 0x12,     // "SWITCHING TARGETS CLEARS MANEUVER"
-    GAME_OPT_DRAW_TEXT_CONTROLS        = 0x13,     // "DRAW TEXT CONTROLS"
-    GAME_OPT_DRAW_BUTTON_CONTROLS      = 0x14,     // "DRAW BUTTON CONTROLS"
-    GAME_OPT_DRAW_STATIC_CONTROLS      = 0x15,     // "DRAW STATIC CONTROLS"
-    GAME_OPT_DRAW_SCROLL_BAR_CONTROLS   = 0x16,     // "DRAW SCROLL BAR CONTROLS"
-    GAME_OPT_INVERSE_MOUSE            = 0x17,     // "INVERSE MOUSE"
-    GAME_OPT_LIGHTING                = 0x18,     // "LIGHTING"
+    GAME_OPT_INTERFACE_GROUP          = 0x06,
+    GAME_OPT_BUTTONS                 = 0x07,
+    GAME_OPT_TEXT                    = 0x08,
+    GAME_OPT_NEURONET                = 0x09,
+    GAME_OPT_HUD                     = 0x0a,
+    GAME_OPT_SHIP_WIRES               = 0x0b,
+    GAME_OPT_TARGET_WINDOW_LOCK        = 0x0c,
+    GAME_OPT_AUTO_OPEN_TARGET_WINDOW    = 0x0d,
+    GAME_OPT_DRAW_MOUSE               = 0x0e,
+    GAME_OPT_DISPLAY_SHIP_IDS          = 0x0f,
+    GAME_OPT_DISPLAY_INTERFACE_TIMING  = 0x10,
+    GAME_OPT_DISPLAY_PLAYER_STATS      = 0x11,
+    GAME_OPT_SWITCH_TARGET_CLEARS_MAN   = 0x12,
+    GAME_OPT_DRAW_TEXT_CONTROLS        = 0x13,
+    GAME_OPT_DRAW_BUTTON_CONTROLS      = 0x14,
+    GAME_OPT_DRAW_STATIC_CONTROLS      = 0x15,
+    GAME_OPT_DRAW_SCROLL_BAR_CONTROLS   = 0x16,
+    GAME_OPT_INVERSE_MOUSE            = 0x17,
+    GAME_OPT_LIGHTING                = 0x18,
 
-    GAME_OPT_BACKGROUND_GROUP         = 0x19,     // "[BACKGROUND]"
-    GAME_OPT_STARS                   = 0x1a,     // "STARS"
+    GAME_OPT_BACKGROUND_GROUP         = 0x19,
+    GAME_OPT_STARS                   = 0x1a,
 
-    GAME_OPT_OBJECTS_GROUP            = 0x1b,     // "[OBJECTS]"
-    GAME_OPT_CHARACTERS              = 0x1c,     // "CHARACTERS"
-    GAME_OPT_SHIPS                   = 0x1d,     // "SHIPS"
-    GAME_OPT_PROJECTILES             = 0x1e,     // "PROJECTILES"
-    GAME_OPT_DEBRIS                  = 0x1f,     // "DEBRIS"
-    GAME_OPT_SOLAR                   = 0x20,     // "SOLAR"
-    GAME_OPT_ASTEROIDS               = 0x21,     // "ASTEROIDS"
-    GAME_OPT_DYN_ASTEROIDS            = 0x22,     // "DYN_ASTEROIDS"
-    GAME_OPT_PLANETS                 = 0x23,     // "PLANETS"
-    GAME_OPT_SUN                     = 0x24,     // "SUN"
+    GAME_OPT_OBJECTS_GROUP            = 0x1b,
+    GAME_OPT_CHARACTERS              = 0x1c,
+    GAME_OPT_SHIPS                   = 0x1d,
+    GAME_OPT_PROJECTILES             = 0x1e,
+    GAME_OPT_DEBRIS                  = 0x1f,
+    GAME_OPT_SOLAR                   = 0x20,
+    GAME_OPT_ASTEROIDS               = 0x21,
+    GAME_OPT_DYN_ASTEROIDS            = 0x22,
+    GAME_OPT_PLANETS                 = 0x23,
+    GAME_OPT_SUN                     = 0x24,
 
-    GAME_OPT_EFFECTS_GROUP            = 0x25,     // "[EFFECTS]"
-    GAME_OPT_PARTICLES               = 0x26,     // "PARTICLES"
-    GAME_OPT_NEBULA                  = 0x27,     // "NEBULA"
-    GAME_OPT_SUN_EFFECTS              = 0x28,     // "SUN_EFFECTS"
-    GAME_OPT_FLASHLIGHTS             = 0x29,     // "FLASHLIGHTS"
-    GAME_OPT_TRADE_LANES              = 0x2a,     // "TRADE_LANES"
-    GAME_OPT_SHADOWS                 = 0x2b,     // "SHADOWS"
-    GAME_OPT_ASTEROID_EXT             = 0x2c,     // "ASTEROID_EXT"
+    GAME_OPT_EFFECTS_GROUP            = 0x25,
+    GAME_OPT_PARTICLES               = 0x26,
+    GAME_OPT_NEBULA                  = 0x27,
+    GAME_OPT_SUN_EFFECTS              = 0x28,
+    GAME_OPT_FLASHLIGHTS             = 0x29,
+    GAME_OPT_TRADE_LANES              = 0x2a,
+    GAME_OPT_SHADOWS                 = 0x2b,
+    GAME_OPT_ASTEROID_EXT             = 0x2c,
 
-    GAME_OPT_AUDIO_GROUP              = 0x2d,     // "[AUDIO]"
-    GAME_OPT_VOL_MUSIC                = 0x2e,     // "VOL_MUSIC"
-    GAME_OPT_VOL_VOICE                = 0x2f,     // "VOL_VOICE"
-    GAME_OPT_VOL_SFX                  = 0x30,     // "VOL_SFX"
-    GAME_OPT_VOL_INTERFACE            = 0x31,     // "VOL_INTERFACE"
-    GAME_OPT_VOL_AMBIENCE             = 0x32,     // "VOL_AMBIENCE"
-    GAME_OPT_VOICE_PROFILE_OFFSET      = 0x33,     // "VOICE PROFILE OFFSET"
-    GAME_OPT_PITCH_BEND_SOUNDS         = 0x34,     // "PITCH_BEND_SOUNDS"
+    GAME_OPT_AUDIO_GROUP              = 0x2d,
+    GAME_OPT_VOL_MUSIC                = 0x2e,
+    GAME_OPT_VOL_VOICE                = 0x2f,
+    GAME_OPT_VOL_SFX                  = 0x30,
+    GAME_OPT_VOL_INTERFACE            = 0x31,
+    GAME_OPT_VOL_AMBIENCE             = 0x32,
+    GAME_OPT_VOICE_PROFILE_OFFSET      = 0x33,
+    GAME_OPT_PITCH_BEND_SOUNDS         = 0x34,
 
-    GAME_OPT_PLAYER_GROUP             = 0x35,     // "[PLAYER]"
-    GAME_OPT_AUTO_AIM                 = 0x36,     // "AUTO_AIM"
-    GAME_OPT_DISABLE_COLLIDE          = 0x37,     // "DISABLE_COLLIDE"
-    GAME_OPT_SURFACE_HIT_EFFECTS       = 0x38,     // "SURFACE_HIT_EFFECTS"
-    GAME_OPT_SPLASH_HIT_EFFECTS        = 0x39,     // "SPLASH_HIT_EFFECTS"
+    GAME_OPT_PLAYER_GROUP             = 0x35,
+    GAME_OPT_AUTO_AIM                 = 0x36,
+    GAME_OPT_DISABLE_COLLIDE          = 0x37,
+    GAME_OPT_SURFACE_HIT_EFFECTS       = 0x38,
+    GAME_OPT_SPLASH_HIT_EFFECTS        = 0x39,
 
-    GAME_OPT_MISC_GROUP               = 0x3a,     // "[MISC]"
-    GAME_OPT_AMBIENT                 = 0x3b,     // "AMBIENT"
-    GAME_OPT_DETAIL_LEVELS            = 0x3c,     // "DETAIL_LEVELS"
-    GAME_OPT_CHAR_PLACES              = 0x3d,     // "CHAR_PLACES"
-    GAME_OPT_LIKE_PETAL               = 0x3e,     // "LIKE_PETAL"
-    GAME_OPT_LIGHTS_DEBUG             = 0x3f,     // "LIGHTS_DEBUG"
-    GAME_OPT_ALCHEMY_LOD              = 0x40,     // "ALCHEMY_LOD"
-    GAME_OPT_COMM_LOG                 = 0x41,     // "COMM_LOG"
+    GAME_OPT_MISC_GROUP               = 0x3a,
+    GAME_OPT_AMBIENT                 = 0x3b,
+    GAME_OPT_DETAIL_LEVELS            = 0x3c,
+    GAME_OPT_CHAR_PLACES              = 0x3d,
+    GAME_OPT_LIKE_PETAL               = 0x3e,
+    GAME_OPT_LIGHTS_DEBUG             = 0x3f,
+    GAME_OPT_ALCHEMY_LOD              = 0x40,
+    GAME_OPT_COMM_LOG                 = 0x41,
 
-    GAME_OPT_ALCHEMY_DEBUG_GROUP       = 0x42,     // "[ALCHEMY_DEBUG]"
-    GAME_OPT_BATCH_PARTICLES          = 0x43,     // "BATCH_PARTICLES"
-    GAME_OPT_USE_DYN_VB                = 0x44,     // "USE_DYN_VB"
-    GAME_OPT_COPY_TO_DYN_VB             = 0x45,     // "COPY_TO_DYN_VB"
+    GAME_OPT_ALCHEMY_DEBUG_GROUP       = 0x42,
+    GAME_OPT_BATCH_PARTICLES          = 0x43,
+    GAME_OPT_USE_DYN_VB                = 0x44,
+    GAME_OPT_COPY_TO_DYN_VB             = 0x45,
 
     GAME_OPT_COUNT                   = 0x46
 };
 
-// One row of the descriptor table. The rows are in menu order, not index order: "SHIP WIRES"
-// is row 18 but index 0x0b, and index 0x2f appears twice.
+// The rows are in the order of the menu.
 struct GameOptionDesc
 {
     int         Index;
     char const* Name;
     int         DefaultValue;
-    int         Selectable;    // 0 for the bracketed category headers, 1 for the toggles
+    int         Selectable;    // 0 for a heading
 };
 
-// The 71 descriptors, in menu order.
 extern const GameOptionDesc GAME_OPTION_DESCS[];
 extern const int GAME_OPTION_DESC_COUNT;
 
-// The scatter of the descriptor defaults into the value array is the first loop of
-// DisplaySettings::LoadStartupConfig (Config.cpp); WinMain runs it before the window class is
-// registered, so it is in effect before anything queries an option.
-
-// Indices from GAME_OPT_COUNT give 0. The compare is signed: a negative index reads the
-// options-object fields in front of the array.
+// index must not be negative. 0 for an index of GAME_OPT_COUNT or more.
 int GetGameOption(int index);
 
-// Writes an option; indices outside 0 to GAME_OPT_COUNT - 1 are ignored.
+// Ignores an index outside the table.
 void SetGameOption(int index, int value);
 
-// -------------------------------------------------------------------------------------------
-// Session/game-mode flags word. A separate global from the debug option table above (mutated at
-// runtime, no descriptor table).
+// The state of the player's interface. The server saves it with the character.
 
-// The bits of the session flags word. The word starts as 3 and is sent to the server (and
-// restored from the save by AssignGameSessionFlags) as the player's interface state.
 enum SessionFlag
 {
     SESSION_TARGET_PANEL_EXPANDED = 0x1,   // the HUD target panel is expanded
@@ -152,11 +121,10 @@ enum SessionFlag
     SESSION_FIRST_PERSON = 0x8,           // the player prefers the first person camera
 };
 
-// Sets or clears the bits in mask, then sends the new word to the server through
-// IServer::SetInterfaceState(player connection, &word, 4) when there is a server.
+// Also sends the new state to the server.
 void SetGameSessionFlags(unsigned mask, bool set);
 
-// Raw overwrite, no broadcast.
+// Sends nothing to the server.
 void AssignGameSessionFlags(unsigned value);
 
 bool TestGameSessionFlags(unsigned mask);

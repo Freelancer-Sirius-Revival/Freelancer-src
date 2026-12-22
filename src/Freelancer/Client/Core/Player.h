@@ -1,11 +1,8 @@
-// The client's player state: equipment list, ship archetype, health, credits, rank, base, star
-// system and location ids, costume, voice, visit map and last position, with their getters and
-// setters, the rank refresh request, and the extractors CharacterSelect calls when it completes.
+// The state of the player: ship, equipment, money, place, costume and the visited objects of the
+// map; and the requests to the server that change it.
 //
-// SpawnPlayerShip reads the same globals when building CShip::CreateParms.
-//
-// Retail: freelancer.exe, Client\nn\Player.cpp, with the CharacterSelect hand-off of the login
-// manager.
+// Retail: freelancer.exe, Client
+// n\Player.cpp.
 
 #pragma once
 
@@ -14,29 +11,22 @@
 
 #include <list>
 
-// --- Getters ---
 unsigned GetPlayerShipArchetypeID();
 EquipDescList& GetPlayerEquipDescList();
 unsigned GetPlayerEquipRevision();
 unsigned GetPlayerCollisionRevision();
-// Set the hardpoint / count / health / equipped state of the player's item id in the equipment
-// list (moving it to another hardpoint re-adds it); false when there is no such item. Bumps the
-// equipment revision.
+// Changes an item of the equipment list. False when there is no item with this id.
 bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                              float health, unsigned char equipped);
-// The first entry of the equipment list with this archetype id whose Mission flag is clear;
-// null when there is none.
+// The first item of this archetype that does not belong to a mission; null for none.
 EquipDesc* FindPlayerNonMissionEquip(unsigned archID);
-// Remove count of the player's item id from the equipment list
-// (EquipDescList::RemoveEquipmentItem), bumping the equipment revision, then the GF ObjectShip
-// unmount notify; false when there is no such item.
+// Also takes the item off the ship model shown on a base. False when there is no item with this id.
 bool RemovePlayerEquip(unsigned short id, int count);
-// Bump the equipment revision, add desc to the equipment list (combined when ArchIsCombinable),
-// then the GF ObjectShip mount notify.
+// Adds to an item of the same kind when the archetype allows it, and puts the item on the ship
+// model shown on a base.
 void AddPlayerEquip(EquipDesc const* desc);
 std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList();
-// The comm costume (GetPlayerComCostumeParts hands out its address): the four part ids, the
-// accessory count and the accessory ids.
+// The costume of the comm window: four body parts and the accessories.
 unsigned const* GetPlayerComCostumeParts();
 int GetPlayerComCostumeAccessoryCount();
 unsigned const* GetPlayerComCostumeAccessories();
@@ -45,15 +35,13 @@ int GetPlayerRepVibe();
 float GetPlayerHealthScale();
 int GetPlayerRankLevel();
 void SetPlayerRankLevel(int level);
-// The rank level = -1, then IServer::RequestRankLevel. Called by the CNNDealer constructor and
-// CNNShipTrader::Create.
+// The rank level is -1 until the server answers.
 void HUDMessageQueueRequestRankRefresh();
 unsigned GetPlayerCredits();
 unsigned GetPlayerStarSystemID();
 unsigned GetPlayerBaseID();
 unsigned GetPlayerLocationID();
 
-// --- Setters / sync (CharacterSelect field extractors) ---
 void SetPlayerShipArchetypeID(unsigned shipArchID);
 void SyncPlayerEquipDescList(EquipDescList const& source);
 void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source);
@@ -67,85 +55,56 @@ void SetPlayerStarSystemID(unsigned systemID);
 void SetPlayerBaseID(unsigned baseID);
 void SetPlayerLocationID(unsigned locationID);
 
-// The player ship's last position (3 floats) and orientation (9 floats), refreshed every space
-// frame from the watched ship.
+// Three floats and nine floats, from every frame in space.
 float const* GetPlayerLastPosition();
 void SetPlayerLastPosition(float const* position);
 float const* GetPlayerLastOrientation();
 void SetPlayerLastOrientation(float const* orientation);
 
-// Apply CharacterSelect response fields (the extract tail of the login manager's character
-// select) from one record of the character list (src/include/Server/CharacterSet.h). Returns
-// false if charInfo is null. Does NOT call IServer::CharacterSelect / wait.
+// Takes the state of a character over. False for null.
 bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo);
 
-// Decomp-only: true when the record's base (or, without one, its system) and its ship archetype
-// (0 = none) are in the client's universe and archetype data.
+// Decomp-only: true when the client knows the base, the system and the ship of the character.
 bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo);
 
-// The IClient handler of FLPACKET_SERVER_CHARACTERINFO on the login manager: mark the list as
-// arrived, append a deep copy of every record to the login manager's list and keep the set's
-// SaveFailureCount.
+// Adds the characters of the server's answer to the list of the login manager.
 void CharacterSelectReceiveCharacterInfo(CharacterSet const& set);
 
-// CLoginMgr::OnCharacterSelectResponse after the completion flag: the player's reputation vibe,
-// Reputation::Vibe::SetClientID (multiplayer only), the client clock.
+// Takes over the reputation and the clock from the server's answer.
 struct ServerCharSelectVerifiedInfo;
 void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response);
 
-// The name of the selected character (wcscpy'd by ApplyCharacterSelectEquipFields; read by
-// EnterState case 19 and directly by three other readers).
 wchar_t* GetPlayerCharacterName();
 
-// Decomp-only, a runtime value of the plugin interface (ClientValues.cpp): every system, object,
-// zone and faction counts as seen (VISIT_SHOWN) for GetPlayerVisitFlags.
+// Decomp-only: every system, object, zone and faction counts as seen.
 extern bool g_PlayerVisitAll;
 
-// Return the player's discoveries for a system, object, zone or faction, or zero on a miss.
+// VISIT_ flags; 0 for an object that the player does not know.
 unsigned char GetPlayerVisitFlags(unsigned id);
-// A write replaces the local flags. Pass the combined flags to preserve earlier discoveries.
-// An entry that already contains every requested flag needs no write or notification.
+// Replaces the flags, so pass the old ones too. Does nothing when all flags are set already.
 void SetPlayerVisitFlags(unsigned id, unsigned char flags, bool notifyServer);
 void MarkFactionMet(unsigned factionID);
 void ClearPlayerVisitMap();
-// PreConnectReset's two stores: ship archetype id = 0 and health scale = 0 -- plain stores,
-// not SetPlayerShipArchetypeID / SetPlayerHealthScale.
+// Sets only these two values; the model and the collision groups stay.
 void ClearPlayerShipArchAndHealth();
-// The health of the player's collision group id, then the collision revision bumped (also when
-// there is no such group).
 void SetPlayerCollisionGroupHealth(unsigned short id, float health);
 
-// --- The player's loadout requests -----------------------------------------------------------
+// Requests to the server. The Modify and Remove functions change the client's own copy too.
 
-// The player is docked: the base id is set (IsSetID).
 bool IsPlayerDocked();
-// g_Server->ReqEquipment(*list, player connection).
 void ReqPlayerEquipment(EquipDescList const* list);
-// g_Server->ReqModifyItem with the same arguments, then ModifyPlayerEquip, whose result it
-// returns.
 bool ReqModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int count,
                                 float health, unsigned char equipped);
-// g_Server->ReqShipArch(archID, player connection).
 void ReqPlayerShipArch(unsigned archID);
-// g_Server->ReqHullStatus(health, player connection).
 void ReqPlayerHullStatus(float health);
-// g_Server->ReqCollisionGroups(*groups, player connection).
 void ReqPlayerCollisionGroups(std::list<CollisionGroupDesc> const* groups);
-// g_Server->ReqSetCash(cash, player connection).
 void ReqPlayerCash(int cash);
-// g_Server->ReqChangeCash(-amount, player connection).
 void ReqPlayerSpendCash(int amount);
-// g_Server->ReqChangeCash(amount, player connection).
 void ReqPlayerGainCash(int amount);
-// g_Server->ReqAddItem(archID, hardpoint->Value, 1, health, true, player connection): one item
-// mounted on hardpoint.
+// Adds one item, mounted on hardpoint.
 void ReqAddPlayerItemOnHardpoint(unsigned archID, CacheString const* hardpoint, float health);
-// ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME, 1, health, true, player connection): one
-// item into the cargo bay, mounted.
+// Adds one item to the cargo hold, mounted.
 void ReqAddPlayerMountedCargo(unsigned archID, float health);
-// ReqAddItem(archID, EquipDesc::CARGO_BAY_HP_NAME, count, health, false, player connection):
-// count into the cargo bay, not mounted.
+// Adds count items to the cargo hold, not mounted.
 void ReqAddPlayerCargo(unsigned archID, int count, float health);
-// g_Server->ReqRemoveItem(id, count, player connection), then the local removal
-// (RemovePlayerEquip).
 bool ReqRemovePlayerEquip(unsigned short id, int count);

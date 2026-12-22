@@ -1,11 +1,6 @@
-// The render manager's state and calls: the game window and its layout, the surface size and
-// mode, the device buffers and their shutdown, the gamma, dither and mip-filter options, the window
-// procedure, the activation and frame-ready tests WinMain and the render frame share, and the
-// render frame bracket.
-//
-// The definitions are in RenderMgr.cpp; the window procedure, ClientPresentAllowed,
-// ClientAppIsActive, ClientAppDrawsFrames, ClientNoteEngineReady and RequestClientQuitDialog are
-// in Window.cpp.
+// The game window, the display modes and the start and end of a frame. ClientPresentAllowed,
+// ClientAppIsActive, ClientAppDrawsFrames, ClientNoteEngineReady, RequestClientQuitDialog and the
+// window procedure are in Window.cpp, the rest is in RenderMgr.cpp.
 //
 // Retail: freelancer.exe, Client\cmn\RenderMgr.cpp and the WinMain window flags beside it.
 
@@ -13,139 +8,102 @@
 
 #include <windows.h>
 
-struct DisplaySettings; // Core/Globals.h
-struct RenderMode;      // Render/RenderMode.h
+struct DisplaySettings;
+struct RenderMode;
 struct PipelineDisplayMode;
 
-// The game window's style when it runs in a window ([Display] window_frame of
-// decomp_extended.ini): by default a title bar with the system menu and the minimize box, children
-// clipped.
+// The style of the framed window ([Display] window_frame of decomp_extended.ini).
 extern int g_GameWindowedStyle;
 
 HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title);
-// Record the surface size/mode and restyle + resize the window for it.
 void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned height);
 
-// RenderMgr.cpp state.
-extern HWND g_RenderMgrWindow;          // the game window (CreateGameWindow)
-extern unsigned g_RenderSurfaceWidth;   // surface size last laid out (starts 640x480)
+extern HWND g_RenderMgrWindow;
+extern unsigned g_RenderSurfaceWidth;   // the size that the interface is laid out for
 extern unsigned g_RenderSurfaceHeight;
 extern bool g_RenderSurfaceFullscreen;
-extern bool g_RenderMgrShuttingDown;   // ShutdownRenderMgr's re-entry latch
-extern float g_RenderGamma;             // starts 1.3f; "gamma_ramp" option + [Graphics] gamma_min
-extern bool g_RenderDither;            // starts true; "DitherControl" option >= 0.3
-// The mip filter of the first texture stage, set at each frame start; a D3DTEXTUREFILTERTYPE
-// ([Graphics] texture_mip_filter, which also sets the other stages' default).
+extern bool g_RenderMgrShuttingDown;
+extern float g_RenderGamma;             // the gamma option plus [Graphics] gamma_min
+extern bool g_RenderDither;
+// The mip filter of the first texture stage, a D3DTEXTUREFILTERTYPE ([Graphics]
+// texture_mip_filter).
 extern int g_RenderMipFilter;
-// Starts true. Cleared by RenderMgrCreateBuffers on entry and by the activation latch when a
-// fullscreen surface is re-activated; set at the end of a successful RenderMgrCreateBuffers;
-// PresentClientRenderFrame stores (SwapBuffers == 0) into it.
+// The buffers are usable. False makes the next frame create them again.
 extern bool g_RenderPostCreate;
-// This frame's BeginScene succeeded. Written only by BeginClientRenderFrame (which returns it);
-// RenderMgrFrameReady reads it.
+// The current frame could be started.
 extern bool g_RenderFrameBegun;
-// BeginClientRenderFrame uses the precision found after CreateBuffers (initially 24 bits).
-// EndClientRenderScene restores the requested precision of 53 bits.
+// The x87 precision in bits: frames are drawn with the one that Direct3D leaves behind, everything
+// else runs with the wanted one.
 extern int g_FpuPrecisionWanted;
 extern int g_FpuPrecisionFound;
 
-// QI the pipeline for IGammaControl; with it, SetGammaEnable(fullscreen) and
-// SetGammaFunction(7, g_RenderGamma, 0, 1.0f, 0). True when the function call succeeded.
+// False when the device has no gamma control.
 bool RenderMgrApplyGamma();
-// The apply functions of the three RenderMgr.cpp perf options.
 void ApplyGammaRampOption(float value);
 void ApplyDitherControlOption(float value);
 void ApplyMipFilterControlOption(float value);
 
-// The resolution list and mode selection both exclude palettized modes.
+// False for a palette mode.
 bool ReadDisplayMode(unsigned int index, PipelineDisplayMode& mode);
 
-// Start the DALib pipeline (Startup(nullptr) >= 0); false without one.
 bool StartupRenderPipeline();
-// Release the render device. With restoreWindowedMode (the fatal-error and
-// crash paths) a fullscreen session is first switched back to a windowed surface.
+// restoreWindowedMode also leaves full screen first; it is for errors and crashes.
 void ShutdownRenderMgr(bool restoreWindowedMode);
-// Create the device buffers for the requested mode.
-// The pipeline writes the actual mode to out.
+// out gets the mode that the device really uses. mode and out can be the same object.
 bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out);
-// Retry failed windowed requests at 32, 24 and 16 bits, then try the current mode if sized.
-// With no current size, fall back to a 640x480 window layout.
+// Tries a window at 32, 24 and 16 bits, then the current mode.
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode);
-// Alt+Enter (USER_FULLSCREEN), through SetRenderModeWithFallback: exclusive full screen or the
-// borderless window go to the framed window (from borderless at the resolution of the options
-// when it fits the monitor's work area, centred there); the framed window goes to exclusive full
-// screen when the game started in it or [Display] mode says fullscreen, else to the borderless
-// window. A mode the device refuses leaves the game in the framed window it was in. False
-// without a pipeline or a mode.
+// Alt+Enter: from full screen or the borderless window to the framed window, and back. The way back
+// leads to full screen when the game started there or [Display] mode says so, else to the
+// borderless window. False when the framed window has to stay.
 bool ToggleRenderFullscreen();
-// InitializeEngine's first mode: a ladder of three sizes and formats
-// from mode (or, without a size, from the adapter's video memory), each tried until one
-// creates the buffers.
+// Tries up to three modes. Without a size in mode, they depend on the adapter.
 bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen);
 
-// The shift from bytes to megabytes, and the video memory in megabytes from which an adapter
-// runs 32-bit modes.
+// From this amount of video memory on, an adapter uses 32-bit modes.
 constexpr int BYTES_TO_MB_SHIFT = 20;
 constexpr unsigned long MIN_32_BIT_VIDEO_MEMORY_MB = 17;
 
-// Decomp-only, the display modes.
-//
-// mode->Fullscreen as InitializeEngine passes it to SelectStartRenderMode: the command line
-// named neither a window nor full screen.
+// Decomp-only: a value for Fullscreen of SelectStartRenderMode when the command line does not name
+// a mode.
 const unsigned char FULLSCREEN_FROM_DISPLAY_MODE_KEY = 0xff;
-// InitializeEngine's display mode: mode->Fullscreen 0 (-w, +f) starts the framed window, 1 (-f)
-// exclusive full screen, FULLSCREEN_FROM_DISPLAY_MODE_KEY what [Display] mode says (borderless
-// by default). The borderless window falls back to the framed window and that to full screen,
-// each with one log line. Writes the mode it tried last to mode->Fullscreen. False when no mode
-// could be created.
+// The first display mode. mode->Fullscreen is 0 for the framed window, 1 for full screen or
+// FULLSCREEN_FROM_DISPLAY_MODE_KEY for [Display] mode. When a mode fails, the borderless window
+// falls back to the framed window and that to full screen. mode->Fullscreen gets the last mode
+// tried. False when none works.
 bool SelectStartRenderMode(HWND hwnd, RenderMode* mode);
-// The surface is the borderless window: a frameless window over the whole monitor of
-// [Graphics] adapter, at the monitor's size.
+// A window without a frame covers the whole monitor of [Graphics] adapter.
 bool RenderMgrIsBorderless();
-// The resolution of the options (PerfOptions.ini [Display] size): the surface size, or while
-// the borderless window runs the size of the last framed window or full-screen surface.
+// The resolution that the options show. It differs from the surface size only in the borderless
+// window.
 void RenderMgrGetResolutionSetting(int* width, int* height);
-// In borderless mode, match the Windows clip to the software cursor's confinement.
-// Recheck on focus and layout changes, each frame and on the timer while drawing stops.
+// Keeps the Windows cursor inside the borderless window as long as the game's cursor is. Call it
+// whenever the focus, the layout or the frame changes.
 void RenderMgrUpdateCursorClip();
-// The id of the borderless window's WM_TIMER that calls RenderMgrUpdateCursorClip, so that a
-// missed message cannot leave the confinement wrong while no frame is drawn.
-const UINT_PTR CURSOR_CLIP_TIMER_ID = 0x4442; // decomp-only
-// Releases a cursor confinement RenderMgrUpdateCursorClip set (shutdown, WM_DESTROY).
+// The timer checks the cursor again while no frame is drawn.
+const UINT_PTR CURSOR_CLIP_TIMER_ID = 0x4442;
 void RenderMgrReleaseCursorClip();
-// WM_DISPLAYCHANGE: the next frame lays the borderless window out again when it no longer
-// covers its monitor exactly.
+// The next frame lays the borderless window out again when the size of its monitor has changed.
 void RenderMgrNoteDisplayChange();
 LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
-// WinMain only presents a frame while this is set. WM_ACTIVATEAPP
-// clears it when a single-player session loses focus, unless run_when_inactive is on in a
-// window.
+// False while a single-player game waits because its window is not active.
 bool ClientPresentAllowed();
-// The application is active; latched on WM_ACTIVATEAPP.
 bool ClientAppIsActive();
-// Decomp-only: ClientAppIsActive, or true while an inactive windowed single-player game draws its
-// frames for [Developer] run_when_inactive. The test of BeginClientRenderFrame.
+// Also true for a game that draws in an inactive window ([Developer] run_when_inactive, [Display]
+// draw_when_inactive).
 bool ClientAppDrawsFrames();
-// ClientAppIsActive() && g_RenderPostCreate && g_RenderFrameBegun.
 bool RenderMgrFrameReady();
-// Decomp-only: RenderMgrFrameReady with ClientAppDrawsFrames for ClientAppIsActive.
 bool RenderMgrFrameReadyToDraw();
-// WinMain arms the quit screen once InitializeEngine returns and replays a close that arrived
-// earlier.
+// A close that came during the start raises the quit dialog now.
 void ClientNoteEngineReady();
-// Raise NN_Exit (NNExit.h NNExitOpen).
 void RequestClientQuitDialog();
 
-// The render-frame bracket for the modal loops outside TickClientFrame (the NN dialogs' modal
-// loops and WaitForServerResponse's multiplayer wait):
-// BeginScene (with the device-recovery path); true when the frame began.
+// Starts a frame. False when nothing can be drawn; then do not end it.
 bool BeginClientRenderFrame();
-// EndScene and present, back to back, as the modal loops and the menu frame issue them (only
-// when BeginClientRenderFrame returned true).
+// Ends the frame and shows it.
 void EndClientRenderFrame();
 
-// The two halves on their own, for the space frame, which runs its own drawing and the
-// camera-mode checks between them.
+// The two halves of EndClientRenderFrame.
 void EndClientRenderScene();
 void PresentClientRenderFrame();

@@ -1,13 +1,10 @@
-// The client entry point: WinMain, with the command-line split, the spew log, the developer
-// FPU-exception trap, and the main loop that pumps messages and ticks the frame until quit.
-//
-// The engine start-up is InitializeEngine (Core/EngineInit.cpp); the frame is
-// TickClientFrame (FrameTick.cpp).
+// The client's entry point: WinMain with the command line, the logs, the crash report and the main
+// loop.
 //
 // Retail: freelancer.exe, Client\main.cpp.
 
 #include "Common/CliArch.h"
-#include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Decomp/MsvcrtCompat.h"
 #include "FrameTick.h"
 #include "Interface/ClientIMEFocus.h"
 #include "ClientState.h"
@@ -68,53 +65,38 @@
 #include <wchar.h>
 #include <windows.h>
 
-// "+G"/"-G" (ApplyClientCommandLineFlags); read by CLoginMgr::Login, hence outside the
-// anonymous namespace (declared in LoginMgr.h).
+// "+G" or "-G" of the command line.
 bool g_CommandLineG = false;
 
-// Constants local to this file.
 namespace
 {
-    // How long the crash filter waits for one ping of dw15 and for its mutex.
     constexpr DWORD CRASH_REPORTER_WAIT_MILLISECONDS = 20000;
 
-    // PROCESS_ALL_ACCESS as the SDKs before Windows Vista define it.
     constexpr DWORD PROCESS_ALL_ACCESS_XP = STANDARD_RIGHTS_REQUIRED | SYNCHRONIZE | 0xfff;
 
-    // The registry's LangID is a primary language; the crash report takes the language with its
-    // default sublanguage (MAKELANGID).
+    // The registry has only the primary language.
     constexpr DWORD LANG_ID_DEFAULT_SUBLANGUAGE = SUBLANG_DEFAULT << 10;
 
-    // The spew log channels take every FDUMP severity up to this nibble.
     constexpr int SPEW_LOG_SEVERITY_LIMIT = 7;
 
-    // The icon of the game window in freelancer.exe's resources.
     constexpr WORD GAME_WINDOW_ICON = 0x67;
 
-    // The version WinMain packs when the executable's version cannot be read: 1.0, build 11.
+    // For an executable whose version cannot be read.
     constexpr unsigned int FALLBACK_VERSION_MAJOR = 1;
     constexpr unsigned int FALLBACK_VERSION_MINOR = 0;
     constexpr unsigned int FALLBACK_VERSION_BUILD = 0xb;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
-    // The application name InstallClientCrashFilter hands Dr. Watson (0x80 wchar, the last one
-    // forced to zero).
     wchar_t s_CrashAppName[0x80];
 
-    // The '|'-separated list of files Dr. Watson attaches: OpenSpewLog puts the spew log path
-    // here, AppendDxDiagReport appends the dxdiag report. 0x410 wchar.
+    // The files for the crash report, separated by '|'.
     wchar_t s_CrashReportFiles[0x410];
 
-    // Whether OpenSpewLog opens the spew log ([Log] spew_log), and its file name in the user's
-    // local data folder ([Log] spew_file).
     bool s_WriteSpewLog = true;
     char s_SpewFileName[0x40] = "FLSpew.txt";
 
-    // Whether OpenSpewLog opens a console window that shows the log as well ([Log]
-    // spew_to_console).
     bool s_SpewToConsole = false;
     bool s_SpewTimestamps = true;
     bool s_SpewCollapseRepeats = true;
@@ -144,8 +126,6 @@ namespace
 
     DecompExtended::Registration s_SpewLogKeysRegistration(SPEW_LOG_KEYS);
 
-    // The servers the multiplayer server list shows at every start, host:port separated by
-    // commas ([ServerList] direct_servers).
     char s_DirectServers[0x200] = "127.0.0.1:2302";
 
     const DecompExtended::Key DIRECT_SERVER_KEYS[] = {
@@ -159,8 +139,6 @@ namespace
 
     DecompExtended::Registration s_DirectServerKeysRegistration(DIRECT_SERVER_KEYS);
 
-    // Hands every server of [ServerList] direct_servers to the login manager, as the -s switch
-    // does.
     void AddConfiguredDirectServers()
     {
         char hostPort[0x80];
@@ -169,7 +147,6 @@ namespace
             g_LoginMgr.AddDirectServer(hostPort);
     }
 
-    // The language of the crash report: the one the game was installed in.
     void SetCrashReportLanguage(DwSharedMem* block)
     {
         HKEY key;
@@ -187,8 +164,6 @@ namespace
         }
     }
 
-    // Fill the part of the shared block that describes the game and the crash. dxdiag.exe is
-    // not run here, so a crash exits without hanging on dxdiag (up to 60 s).
     void FillCrashReport(DwSharedMem* block, EXCEPTION_POINTERS* info)
     {
         block->ProcessID = GetCurrentProcessId();
@@ -217,7 +192,7 @@ namespace
                wcslen(s_CrashReportFiles) * sizeof(wchar_t) + sizeof(wchar_t));
     }
 
-    // Start Dr. Watson on the shared block, whose handle it inherits.
+    // The reporter inherits the handle of the shared block.
     bool StartCrashReporter(HANDLE mapping)
     {
         STARTUPINFOA startupInfo;
@@ -236,7 +211,7 @@ namespace
                               &startupInfo, &processInfo) != 0;
     }
 
-    // Wait until Dr. Watson signals eventDone or no longer answers; returns the filter result.
+    // Until the reporter is done or no longer answers. Returns the result of the exception filter.
     LONG WaitForCrashReporter(DwSharedMem const* block, HANDLE eventAlive, HANDLE eventDone,
                               HANDLE mutex)
     {
@@ -254,7 +229,7 @@ namespace
             if (mutexWait == WAIT_TIMEOUT)
                 return EXCEPTION_EXECUTE_HANDLER;
 
-            // Under the mutex: a report without a new sign of life is given up.
+            // A reporter without a new sign of life is given up.
             bool finished = true;
             if (mutexWait != WAIT_ABANDONED)
             {
@@ -269,7 +244,7 @@ namespace
         }
     }
 
-    // Hand the crash to Dr. Watson through the zeroed shared block; returns the filter result.
+    // Returns the result of the exception filter.
     LONG ReportCrash(SECURITY_ATTRIBUTES& security, HANDLE mapping, DwSharedMem* block,
                      EXCEPTION_POINTERS* info)
     {
@@ -303,11 +278,8 @@ namespace
         return result;
     }
 
-    // The unhandled-exception filter InstallClientCrashFilter installs. Breakpoint and
-    // single-step are left to the next handler. Everything else: close a hosted DirectPlay
-    // session, then hand the crash to Dr. Watson (dw15.exe, shipped next to freelancer.exe)
-    // through a 0x1c50-byte shared block and wait for it. Returns EXCEPTION_EXECUTE_HANDLER
-    // unless dw15 says the process may continue.
+    // Hands a crash to Dr. Watson (dw15.exe beside freelancer.exe) through a shared block of memory
+    // and waits for it.
     // Retail: 0x005a54e0
     LONG WINAPI ClientCrashFilter(EXCEPTION_POINTERS* info)
     {
@@ -316,7 +288,6 @@ namespace
         if (code == EXCEPTION_BREAKPOINT || code == EXCEPTION_SINGLE_STEP)
             return EXCEPTION_CONTINUE_SEARCH;
 
-        // Guarded by its own __try with a filter that returns 1.
         __try
         {
             CDPServer::CrashCleanup();
@@ -355,9 +326,7 @@ namespace
         SetUnhandledExceptionFilter(ClientCrashFilter);
     }
 
-    // Installed into DALib::g_FatalErrorFn by WinMain. Loads caption IDS_FREELANCER_FATAL_ERROR
-    // and the message id from the resources, appends text, drops the render device
-    // (ShutdownRenderMgr(true)), forces the cursor visible, shows the message box and exits.
+    // DALib::g_FatalErrorFn: shows the message and ends the program.
     // Retail: 0x005b08a0
     void __cdecl ClientFatalError(unsigned int id, const char* text)
     {
@@ -385,9 +354,7 @@ namespace
         exit(1);
     }
 
-    // Decomp-only. Installed with DACOM_SetFatalErrorDisplay by WinMain: drops the render device,
-    // forces the cursor visible and shows the text under caption IDS_FREELANCER_FATAL_ERROR.
-    // DACOM_FatalError ends the process after it.
+    // For DACOM_FatalError, which ends the program afterwards.
     void __cdecl ClientShowFatalError(const char* text)
     {
         wchar_t caption[0x100];
@@ -405,9 +372,7 @@ namespace
         MessageBoxW(g_ClientGlobals.Window, message, caption, MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
     }
 
-    // Installed into DALib::g_CriticalWarningFn. Same text assembly
-    // with caption IDS_FREELANCER_CRITICAL_WARNING; a Yes/No box. "No" drops the render device and exits; "Yes" puts the
-    // cursor count back and returns true.
+    // DALib::g_CriticalWarningFn. "No" ends the program.
     // Retail: 0x005b09b0
     bool __cdecl ClientCriticalWarning(unsigned int id, const char* text)
     {
@@ -450,20 +415,15 @@ namespace
         return continueFlag;
     }
 
-    // Writable char arrays (only RunEulaGate reads them), handed to EBUEula as-is.
+    // EBUEula takes them as char*.
     char s_EulaFile[] = "..\\EULA.rtf";
     char s_WarrantyFile[] = "..\\Warranty.rtf";
 
-    // EBUEula.dll's "EBUEula" export as RunEulaGate calls it: four arguments, an int result
-    // tested for non-zero. EBUEula.dll is the third-party binary shipped in bin\ (not Digital
-    // Anvil code, not ported).
+    // The licence dialog of EBUEula.dll, a third-party DLL. An answer of 0 means that the player
+    // did not accept.
     typedef int(__cdecl* EBUEulaFn)(const char* regKey, char* eulaFile, char* warrantyFile,
                                      int param4);
 
-    // The failure tail RunEulaGate carries twice (after both LoadLibraryA calls fail, and after
-    // GetProcAddress fails): caption IDS_FREELANCER_FATAL_ERROR and message IDS_ERR_EULA_MISSING
-    // with the built-in fallbacks, the render device dropped, the cursor forced visible, the
-    // message box, exit(1). No text is appended.
     __declspec(noreturn) void EulaLoadFailureExit()
     {
         wchar_t caption[0x100];
@@ -482,8 +442,7 @@ namespace
         exit(1);
     }
 
-    // The EULA gate WinMain runs after the ..\DATA probe. False (EBUEula returned
-    // 0) makes WinMain return 1.
+    // False when the player does not accept the licence.
     // Retail: 0x005b2d60
     bool RunEulaGate()
     {
@@ -505,7 +464,6 @@ namespace
         char* const warranty =
             (GetFileAttributesA(s_WarrantyFile) != INVALID_FILE_ATTRIBUTES) ? s_WarrantyFile : nullptr;
 
-        // The registry key is the string g_FreelancerRegKey points to.
         int const result =
             eulaFn("Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0", s_EulaFile, warranty, 1);
 
@@ -513,9 +471,7 @@ namespace
         return result != 0;
     }
 
-    // The assert callback WinMain hands ErrorHandler::Activate. In a fullscreen session with a
-    // registered Win3D the message goes to the NN_Error modal (CNNError::RunModalMessage) and the
-    // result is IDIGNORE when it answers true, IDRETRY otherwise; else MessageBoxA.
+    // The answer of ErrorHandler's asserts. In full screen the message is shown in the game.
     // Retail: 0x005b0b00
     int __cdecl ClientAssertHandler(const char* message, const char* caption, bool okCancel)
     {
@@ -525,8 +481,7 @@ namespace
         return MessageBoxA(nullptr, message, caption, flags);
     }
 
-    // "+G"/"-G", "+P<port>" and "+S<host:port>" in either case, the sign ignored. A token
-    // without a sign matches nothing.
+    // The words +G, +P<port> and +S<host:port>; - works like +.
     // Retail: 0x005b2cb0
     void ApplyClientCommandLineFlags(const ClientCommandLine* commandLine)
     {
@@ -552,14 +507,11 @@ namespace
             }
             else if (letter == 'S' || letter == 's')
             {
-                // Its answer is not read.
                 g_LoginMgr.AddDirectServer(token);
             }
         }
     }
 
-    // WinMain's exception filter: ShutdownRenderMgr(true), ShowCursor(TRUE),
-    // EXCEPTION_CONTINUE_SEARCH.
     int ClientWinMainFilter()
     {
         ShutdownRenderMgr(true);
@@ -567,12 +519,10 @@ namespace
         return EXCEPTION_CONTINUE_SEARCH;
     }
 
-    // Registered with atexit right after CoInitialize, so it runs after WinMain
-    // has returned.
+    // Runs after WinMain has returned.
     // Retail: 0x005b2190
     void __cdecl ClientAtExitTeardown()
     {
-        // Delete the loading screen's Image and its progress bar tree, set its shut-down flag.
         CLoadingScreen::Shutdown();
         if (g_ClientGlobals.CurrentState != nullptr)
         {
@@ -581,16 +531,14 @@ namespace
         }
         ShutdownServerConnection();
         g_LoginMgr.Reset();
-        // Releases the list-server objects and frees gundll.dll here, on the main thread.
+        // Frees gundll.dll here, on the main thread.
         g_LoginMgr.DestroyGun();
-        // Shutdown of each singleton; CIntroFocus's is empty.
         GetIntroFocusState()->Shutdown();
         GetGameflowState()->Shutdown();
         GetSpaceState()->Shutdown();
         GetMissionBriefingState()->Shutdown();
         CharacterInfoDB::Shutdown();
-        // The ToolTip singleton -- Destroy, then, re-read and still set, the deleting destructor
-        // (which clears the singleton when it is this tooltip).
+        // Destroy does not free the object.
         if (GetNNToolTipSingleton() != nullptr)
         {
             GetNNToolTipSingleton()->Destroy();
@@ -601,7 +549,7 @@ namespace
         ChatShutdown();
         NNSystemShutdown();
         ClearButtonMontage();
-        // The g_WinDebugRoot tree. The root is always null (Globals.h).
+        // Always null (Globals.h).
         CWin3D::DeleteTree(g_WinDebugRoot);
         CWin3D::ShutdownManager();
         ShutdownUISoundTable();
@@ -618,18 +566,16 @@ namespace
         ClearClientVoices();
         ShutdownClientSoundArch();
         ShutdownRenderMgr(false);
-        // The PerfOptions registry is the static s_Options table (PerfOptions.cpp), so there is
-        // nothing to free.
         if (Reputation::Vibe::Count() != 0)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %d REP_INSTANCE(s) orphaned\n",
                   __FILE__, __LINE__, Reputation::Vibe::Count());
         }
-        Archetype::FlushMaterialCache(); // result discarded
+        Archetype::FlushMaterialCache();
         ALELibShutdown();
         DALib::CloseData();
         DALib::Shutdown(g_ClientGlobals.Window);
-        g_LoginMgr.Cleanup(); // CDPClient::Cleanup on the login manager's client
+        g_LoginMgr.Cleanup();
         FreeLibrary(g_ClientGlobals.Resources);
         g_ClientGlobals.Resources = nullptr;
         ErrorHandler::Deactivate();
@@ -640,15 +586,13 @@ namespace
     }
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // The characters that separate the words of the command line.
     const char DELIMITERS[] = " \t";
 
-    // Cut the next word out of the command line in place and step cursor past it. Quoted parts
-    // are copied without their quotes; one without a closing quote runs to the end of the command
-    // line. There the word is empty.
+    // Cuts the next word out of the command line in place and moves cursor past it. Quotes are
+    // removed; a part without a closing quote goes on to the end. The word is empty at the end of
+    // the line.
     char* CutToken(char*& cursor)
     {
         cursor += strspn(cursor, DELIMITERS);
@@ -684,12 +628,11 @@ ClientCommandLine::ClientCommandLine()
     Count = 0;
 }
 
-// Argv points into Buffer. An empty token ends the scan, even inside a longer command line.
+// An empty word "" also ends the scan.
 // Retail: 0x005b3400
 void ClientCommandLine::Parse(const char* commandLine)
 {
     Count = 0;
-    // A command line longer than the buffer is cut at its end.
     strncpy(Buffer, commandLine, sizeof(Buffer) - 1);
     Buffer[sizeof(Buffer) - 1] = '\0';
 
@@ -699,7 +642,6 @@ void ClientCommandLine::Parse(const char* commandLine)
         char* const token = CutToken(cursor);
         if (token[0] == '\0')
             return;
-        // Words past the sixteenth are ignored.
         if (Count >= _countof(Argv))
             return;
         Argv[Count] = token;
@@ -707,7 +649,7 @@ void ClientCommandLine::Parse(const char* commandLine)
     }
 }
 
-// Enabling unmasks FP exceptions (crash on NaN/overflow/etc.).
+// With the trap, an invalid operation, a division by zero or an overflow ends the program.
 // Retail: 0x005b27c0
 void SetFpuExceptionTrap(bool enable)
 {
@@ -723,12 +665,10 @@ void SetFpuExceptionTrap(bool enable)
     }
 }
 
-// Helpers local to this file.
 namespace
 {
-    // Decomp-only: [Developer] allow_multiple_instances of freelancer.ini, false when the file, the
-    // section or the key is absent. The test runs right after WinMain's change of directory.
-    // The other [Developer] keys of the client are read by LoadDeveloperSwitches.
+    // allow_multiple_instances of [Developer] in freelancer.ini. The other keys are read by
+    // LoadDeveloperSwitches.
     bool ClientAllowsMultipleInstances(const char* iniPath)
     {
         bool allowed = false;
@@ -793,11 +733,10 @@ namespace
     }
 } // namespace
 
-// The console can run independently. Only a log file opened successfully joins the crash report.
+// Only a file that could be opened joins the crash report.
 // Retail: 0x005b2800
 void OpenSpewLog()
 {
-    // spew_to_console: a log channel on the console's output.
     if (s_SpewToConsole && AllocConsole() != FALSE)
         ErrorHandler::NewLog("CONOUT$", ALL_LOG_IDS, SPEW_LOG_SEVERITY_LIMIT, false,
                              false, s_SpewTimestamps, s_SpewCollapseRepeats);
@@ -805,7 +744,6 @@ void OpenSpewLog()
     char path[MAX_PATH];
     if (!GetUserLocalDataPath(path) || !s_WriteSpewLog)
         return;
-    // A path that does not fit gets no log.
     if (strlen(path) + 1 + strlen(s_SpewFileName) >= sizeof(path))
         return;
     strcat(path, "\\");
@@ -815,19 +753,16 @@ void OpenSpewLog()
         MultiByteToWideChar(CP_UTF8, 0, path, -1, s_CrashReportFiles, MAX_PATH);
 }
 
-// Client/main.cpp WinMain.
 // Retail: 0x005b2f50
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show*/)
 {
     int exitCode = 1;
 
-    // The whole body runs under a frame handler whose filter drops the render device and shows
-    // the cursor, then lets the exception go on.
+    // The filter releases the render device and shows the cursor, then lets the exception go on.
     __try
     {
-        // The single-instance guard: the mutex is created here. An existing one is only noted; the
-        // decision comes after the change of directory below, where freelancer.ini can be read
-        // (ClientAllowsMultipleInstances, deviations.md "Client: single-instance guard can be
+        // Another client is only noted here. The decision comes after the change of the folder,
+        // when freelancer.ini can be read (deviations.md, "Client: single-instance guard can be
         // switched off in freelancer.ini").
         HANDLE mutex = CreateMutexA(nullptr, FALSE, "FreelancerClient");
         const bool otherClient = mutex == nullptr || GetLastError() == ERROR_ALREADY_EXISTS;
@@ -836,10 +771,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
         SetCurrentDirectoryToFolderOf(modulePath);
 
-        // Decomp-only: the guard's verdict. "Freelancer.ini" in the exe folder is the file
-        // LoadStartupConfig names below (INIPath); nothing in between can change
-        // it. Between the mutex and this point only the folder path is built and the directory
-        // changed, so a refused second client does nothing else.
+        // Decomp-only: a second client ends here unless freelancer.ini allows it.
         if (otherClient && !ClientAllowsMultipleInstances("Freelancer.ini"))
         {
             if (mutex != nullptr)
@@ -847,17 +779,15 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
             return 1;
         }
 
-        // ..\DATA is probed after the chdir above (DebugASan runs from binasan\, a sibling of
-        // bin\).
+        // Without this file the game's own server is started instead.
         if (_access("..\\DATA\\CHARACTERS\\ANIMATIONS\\FACIALMALE.ANM", ACCESS_EXISTS) != 0)
         {
             StartFLServer();
             return 1;
         }
 
-        // Decomp-only: the decomp's own texts, then the test for the original's resources.dll,
-        // which is taken from the game installation. Without it the interface texts are empty, so
-        // the start ends here with a message that names the file.
+        // Decomp-only: the decomp's own texts and a check for resources.dll of the game
+        // installation, without which every text would be empty.
         DecompStrings::LoadAtStart();
         if (!DecompStrings::RequireResourceDll(L"resources.dll"))
             return 1;
@@ -865,10 +795,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         if (!RunEulaGate())
             return 1;
 
-        // Global DALib data exports (not in namespace DALib).
         g_FatalErrorFn = ClientFatalError;
         g_CriticalWarningFn = ClientCriticalWarning;
-        // Decomp-only: the message box of DACOM_FatalError.
         DACOM_SetFatalErrorDisplay(ClientShowFatalError);
         CoInitialize(nullptr);
         atexit(ClientAtExitTeardown);
@@ -895,22 +823,16 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         commandLine.Parse(cmd);
         ApplyClientCommandLineFlags(&commandLine);
         g_Display.LoadStartupConfig(&commandLine);
-        // Decomp-only: decomp_extended.ini in the data path just read and beside the EXE, or the
-        // file [Data] decomp_extended names; its keys hold their values from here on. Its log
-        // lines are kept until the ReportCollected below.
+        // Decomp-only: decomp_extended.ini. It is in the data folder read above, in the folder of
+        // the EXE or in the file that [Data] decomp_extended names.
         DecompExtended::LoadAtStart(g_Display.INIPath.CStr(), g_Display.DataPath.CStr());
         ErrorHandler::Activate(g_Display.INIPath.CStr(), ClientAssertHandler);
         OpenSpewLog();
-        // Decomp-only: the decomp_extended error lines kept so far go to the [Error] logs and the
-        // spew log, which OpenSpewLog has just created; later ones go out at once.
+        // The messages about decomp_extended.ini that were kept until the logs were open.
         DecompExtended::ReportCollected();
-        // Decomp-only: freelancer.ini [Developer] (DeveloperSwitches.h). After the option scatter
-        // of LoadStartupConfig and with the spew log open; before the first option reader and
-        // before the window (its WM_ACTIVATEAPP reads PresentWhenInactive).
+        // After LoadStartupConfig, which sets the defaults, and before the window, whose
+        // WM_ACTIVATEAPP reads run_when_inactive.
         LoadDeveloperSwitches(g_Display.INIPath.CStr());
-        // [Freelancer] local_server / AppGUID, [ListServer]
-        // hostname / port and [Login] name / pwd / char into the connect context. The command
-        // line argument is not read.
         g_LoginMgr.LoadConfig(g_Display.INIPath.CStr());
         AddConfiguredDirectServers();
         if (g_FpExceptionTrap)
@@ -924,8 +846,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
 
         if (InitializeEngine(&commandLine))
         {
-            ClientNoteEngineReady(); // a close that came early raises the quit dialog now
-            // Decomp-only: the plugins of [Plugins] game (ClientPlugins.h).
+            ClientNoteEngineReady(); // asks now about a close that came during the start
             ClientPluginsAttach();
 
             g_ClientGlobals.CurrentState = EnterClientState(ComputeInitialEnvironment(), nullptr);
@@ -946,10 +867,9 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
     }
     __except (ClientWinMainFilter())
     {
-        // Unreachable: the filter never accepts.
+        // Never reached: the filter lets every exception go on.
     }
 
-    // WinMain returns straight away; the mutex is left to process exit and the teardown
-    // runs from atexit (ClientAtExitTeardown).
+    // The process end frees the mutex; ClientAtExitTeardown does the rest.
     return exitCode;
 }

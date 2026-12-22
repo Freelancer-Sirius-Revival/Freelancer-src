@@ -1,9 +1,6 @@
-// The decomp_extended.ini keys of values the engine DLLs keep (RP9, RendComp, SoundManager,
-// SoundStreamer). The engine DLLs do not link Common.dll, so their keys are
-// declared here; when the file changes one, the value goes to the DLL through the setter the DLL
-// exports (Decomp/EngineSettings.h). The file is read at process start, before DACOM loads the
-// engine DLLs ([Libraries] in dacom.ini); InitializeEngine hands the values over once they are
-// loaded.
+// The keys of decomp_extended.ini for values that the engine DLLs hold. The engine DLLs do not link
+// Common.dll, so their keys are here, and each value goes to its DLL through an exported function
+// (Decomp/EngineSettings.h).
 //
 // Decomp-only: no retail counterpart.
 
@@ -15,10 +12,9 @@
 #include <cmath>
 #include <windows.h>
 
-// Types and helpers local to this file.
 namespace
 {
-    // D3D8 texture stage state numbers (d3d8types.h) the RP9 setter takes.
+    // D3DTEXTURESTAGESTATETYPE of Direct3D 8, which Rp9SetTextureStageDefault takes.
     const unsigned long D3D8_TSS_MAG_FILTER = 16;
     const unsigned long D3D8_TSS_MIN_FILTER = 17;
     const unsigned long D3D8_TSS_MIP_FILTER = 18;
@@ -30,11 +26,10 @@ namespace
     const int TEXTURE_FILTER_LINEAR = 2;
     const int TEXTURE_FILTER_ANISOTROPIC = 3;
 
-    // RP9's own degree of anisotropy, and the key's default.
     const int RP9_MAX_ANISOTROPY = 1;
     const int DEFAULT_MAX_ANISOTROPY = 16;
 
-    // The setter an engine DLL exports, null when the DLL is not loaded.
+    // Null when the DLL is not loaded.
     template <typename SetterType>
     SetterType FindSetter(char const* module, char const* name)
     {
@@ -44,12 +39,11 @@ namespace
         return reinterpret_cast<SetterType>(GetProcAddress(handle, name));
     }
 
-    // The values; each starts at the one the engine DLL holds.
     bool s_MuteWhenInactive = true;
     float s_InactiveVolume = 0.0f;
     bool s_HasInactiveVolume = false;
 
-    // An explicit zero also overrides an older mute_when_inactive = false.
+    // inactive_volume = 0 also overrides mute_when_inactive = false.
     float InactiveVolume()
     {
         if (s_HasInactiveVolume)
@@ -77,8 +71,7 @@ namespace
     float s_SingleLodDrawDistance = 1000000.0f;
     int s_TextureMagFilter = TEXTURE_FILTER_ANISOTROPIC;
     int s_TextureMinFilter = TEXTURE_FILTER_ANISOTROPIC;
-    // The mip filter is g_RenderMipFilter (RenderMgr.cpp), which the frame start also sets on
-    // the first texture stage.
+    // The mip filter is g_RenderMipFilter (RenderMgr.cpp).
     int s_MaxAnisotropy = DEFAULT_MAX_ANISOTROPY;
     bool s_LogStreamSourceErrors = true;
     int s_AdapterIndex = 0;
@@ -98,7 +91,7 @@ namespace
         {"linear", TEXTURE_FILTER_LINEAR},
     };
 
-    // A texture stage default that differs from RP9's own goes to RP9.
+    // RP9 already uses the original value.
     void ApplyTextureStageDefault(unsigned long d3d8Type, int value, int original)
     {
         if (value == original)
@@ -175,8 +168,8 @@ namespace
     DecompExtended::Registration s_EngineKeysRegistration(ENGINE_KEYS, SendEngineSettings);
 } // namespace
 
-// DirectSound uses hundredths of a decibel. Keep the original mixer levels intact
-// so repeated switches between windows never compound the reduction.
+// In hundredths of a decibel. The mixer levels stay as they are, so switching between windows many
+// times does not add up.
 void UpdateAudioFocus(bool active)
 {
     float const volume = InactiveVolume();
@@ -192,7 +185,6 @@ void UpdateAudioFocus(bool active)
         music(offset);
 }
 
-// Hands every value to its engine DLL; a DLL that is not loaded yet is skipped.
 void SendEngineSettings()
 {
     decltype(&SoundManagerSetGlobalFocus) const soundFocus =

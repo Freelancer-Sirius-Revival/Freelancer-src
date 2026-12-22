@@ -1,7 +1,4 @@
-// Implementation of the registry key stack: the stack's constructor and destructor, opening or
-// creating one path component on top of the previous key, and closing the chain.
-//
-// The class is described in RegKeyStack.h.
+// A stack of open registry keys.
 //
 // Retail: freelancer.exe, the inline registry key stack of its callers.
 
@@ -9,7 +6,6 @@
 
 #include <string.h>
 
-// The key path every user passes first (RegKeyStack.h).
 char const* g_FreelancerRegKey = "Software\\Microsoft\\Microsoft Games\\Freelancer\\1.0";
 
 RegKeyStack::RegKeyStack()
@@ -25,7 +21,7 @@ RegKeyStack::~RegKeyStack()
     CloseAll();
 }
 
-// The caller takes responsibility for closing the returned key.
+// The caller must close the key.
 // Retail: 0x005687c0
 HKEY RegKeyStack::Pop()
 {
@@ -70,7 +66,6 @@ HKEY RegKeyStack::Open(char const* subKey, REGSAM access)
     return key;
 }
 
-// Inline in the character and server tables of the select pages.
 HKEY RegKeyStack::Create(char const* subKey, REGSAM access)
 {
     if (m_Depth <= 0 || m_Keys[m_Depth - 1] == nullptr || m_Depth >= (int)_countof(m_Keys))

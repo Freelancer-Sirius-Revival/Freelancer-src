@@ -1,11 +1,6 @@
-// The main window procedure with the activation and quit-dialog state it keeps, and the
-// definitions of the display and client global objects.
+// The window procedure and what depends on the active window.
 //
-// The globals are declared in Core/Globals.h, the window procedure and the activation tests in
-// Core/RenderMgr.h; the window itself is created and laid out by Core/RenderMgr.cpp.
-//
-// Retail: freelancer.exe, Client\main.cpp (the window procedure), with the activation latch of
-// Client\cmn\RenderMgr.cpp.
+// Retail: freelancer.exe, Client\main.cpp.
 
 #include "Globals.h"
 #include "EngineSettings.h"
@@ -26,30 +21,19 @@
 DisplaySettings g_Display = {};
 ClientGlobals g_ClientGlobals = {};
 
-// Helpers local to this file.
 namespace
 {
     void ReleaseRenderDeviceForDeactivate()
     {
-        // What the window procedure calls before handing the deactivation on to DefWindowProc.
         if (DALib::g_Pipeline == nullptr)
             return;
         DALib::g_Pipeline->DestroyGPUResources();
     }
 
-    // Window procedure state.
-    //
-    // The WinMain loop's present gate: `if (s_PresentAllowed) TickClientFrame(dt);`.
-    // WM_ACTIVATEAPP is its only writer.
+    // WinMain runs a frame only while this is true.
     bool s_PresentAllowed = true;
-    // "Application is active", latched by OnActivateApp.
     bool s_AppActive = true;
-    // Decomp-only, for [Developer] run_when_inactive: frames are drawn while the application is
-    // inactive. Set by OnActivateApp for a windowed single-player game with the switch on and
-    // for every windowed game with [Display] draw_when_inactive; false otherwise.
     bool s_DrawsFramesWhileInactive = false;
-    // [Display] draw_when_inactive of decomp_extended.ini: run_when_inactive for every windowed
-    // game, single player and multiplayer.
     bool s_DrawWhenInactive = false;
 
     const DecompExtended::Key WINDOW_KEYS[] = {
@@ -63,18 +47,16 @@ namespace
     };
 
     DecompExtended::Registration s_WindowKeysRegistration(WINDOW_KEYS);
-    // WinMain sets the first once InitializeEngine returns, and SC_CLOSE sets the second when it
-    // arrives before that.
+    // A close that comes during the start waits until the engine is ready.
     bool s_QuitDialogReady = false;
     bool s_QuitDialogPending = false;
 
     bool IsSinglePlayerSession()
     {
-        // COMMON.DLL's SinglePlayer — true by default.
         return SinglePlayer();
     }
 
-    // Multiplayer keeps ticking without focus. Windowed single player can opt in too.
+    // A single-player game waits while its window is not active, unless a setting says otherwise.
     void OnActivateApp(bool active)
     {
         const bool fullscreen = g_Display.Fullscreen != 0;
@@ -84,12 +66,9 @@ namespace
             s_PresentAllowed = true;
         else
             s_PresentAllowed = active;
-        // Decomp-only: under the same single-player condition the frames are drawn as well
-        // (ClientAppDrawsFrames); with draw_when_inactive in multiplayer too.
         s_DrawsFramesWhileInactive = keepRunning && (s_DrawWhenInactive || IsSinglePlayerSession());
 
-        // Only exclusive full screen clamps unconditionally. Windowed modes check
-        // mouse flight as it changes, even when the window keeps focus.
+        // Only full screen locks the cursor in the window at all times.
         if (g_RenderSurfaceFullscreen && !s_AppActive && active)
             g_RenderPostCreate = false;
         s_AppActive = active;
@@ -101,8 +80,7 @@ namespace
 
     bool OnSysCommandClose()
     {
-        // An open NN_Error or NN_NetworkOperation swallows the close; otherwise
-        // RequestClientQuitDialog raises NN_Exit.
+        // Ignored while an error or a network message is open.
         if (!RenderMgrFrameReady())
             return false;
         if (CNNError::Find() != nullptr)
@@ -131,13 +109,11 @@ bool ClientAppIsActive()
 
 bool ClientAppDrawsFrames()
 {
-    // Decomp-only: s_AppActive, or the run_when_inactive drawing (s_DrawsFramesWhileInactive).
     return s_AppActive || s_DrawsFramesWhileInactive;
 }
 
 void ClientNoteEngineReady()
 {
-    // Inlined in WinMain: the ready flag set, then a pending quit dialog raised.
     s_QuitDialogReady = true;
     if (s_QuitDialogPending)
     {
@@ -148,18 +124,14 @@ void ClientNoteEngineReady()
 
 void RequestClientQuitDialog()
 {
-    // Raise the NN_Exit confirmation. Its confirm paths call DestroyWindow on the game window
-    // themselves.
+    // The dialog destroys the window when the player confirms.
     NNExitOpen(false);
 }
 
-// A system close requests confirmation. WM_CLOSE destroys the window directly.
 // Retail: 0x005b2570
 LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
-    // The IME gets first refusal on every message; a true return means it consumed it, and the
-    // LRESULT comes back through the out parameter. The IME's WndProc gets the global window
-    // handle (g_ClientGlobals.Window) rather than the hwnd this was called with.
+    // The IME sees every message first.
     IMEFocus* const ime = IMEFocus::GetSingleton();
     if (ime != nullptr)
     {
@@ -178,8 +150,6 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         ClientInputOnFocusLost();
         RenderMgrUpdateCursorClip();
         break;
-    // The borderless window's cursor confinement follows the foreground and minimised state
-    // (RenderMgrUpdateCursorClip); the timer checks it again while no frame is drawn.
     case WM_ACTIVATE:
     case WM_SIZE:
     case WM_MOVE:
@@ -191,26 +161,23 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         RenderMgrUpdateCursorClip();
         return 0;
     case WM_ERASEBKGND:
-        // g_RenderPostCreate set means "the engine owns the surface, do not let GDI erase it".
+        // The renderer draws the whole surface.
         if (g_RenderPostCreate)
             return TRUE;
         break;
-    // WM_PAINT has no case: it goes to DefWindowProcA.
     case WM_ACTIVATEAPP:
         OnActivateApp(wparam == TRUE);
         if (!s_AppActive && g_Display.Fullscreen != 0)
         {
-            // Release the device while minimised.
             ReleaseRenderDeviceForDeactivate();
         }
         break;
     case WM_NCHITTEST:
-        // A fullscreen window claims every pixel as client area.
         if (g_Display.Fullscreen != 0)
             return HTCLIENT;
         break;
     case WM_SYSKEYUP:
-        // Swallowed so Alt releases never reach DefWindowProc's menu handling.
+        // Keeps Alt from opening the window menu.
         return 0;
     case WM_SYSCOMMAND:
         if (wparam == SC_CLOSE)
@@ -222,21 +189,18 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
             return 0;
         break;
     case WM_MOUSEWHEEL:
-        // Taken by the mouse with [Mouse] touchpad_scrolling; otherwise DefWindowProcA.
+        // With [Mouse] touchpad_scrolling.
         if (MouseOnWindowWheel(GET_WHEEL_DELTA_WPARAM(wparam)))
             return 0;
         break;
     case WM_MOUSEMOVE:
-        // ClientInputOnMouseMove, then DefWindowProcA. There is no WM_LBUTTONDOWN /
-        // WM_LBUTTONUP case: buttons arrive through the DirectInput queue (MouseDispatchEvents)
-        // and the Win3D handler.
+        // Mouse buttons arrive through DirectInput.
         ClientInputOnMouseMove();
         break;
     case WM_CLOSE:
         DestroyWindow(hwnd);
         return 0;
     case WM_DISPLAYCHANGE:
-        // The borderless window follows a changed desktop resolution.
         RenderMgrNoteDisplayChange();
         break;
     case WM_DESTROY:

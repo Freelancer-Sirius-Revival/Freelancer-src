@@ -1,5 +1,4 @@
-// The ship animations a plugin plays on the player's ship (ShipAnimation of
-// Decomp/PluginClient.h, ClientPlugins.h).
+// The animations that plugins play on the player's ship.
 //
 // Decomp-only: no retail counterpart.
 
@@ -16,27 +15,23 @@
 #include <map>
 #include <string>
 
-// Constants local to this file.
 namespace
 {
-    // ShipAnimation's answers (Decomp/PluginClient.h): nothing played, played forward, played
-    // backward.
+    // The answers of ShipAnimation (Decomp/PluginClient.h).
     constexpr int SHIP_ANIMATION_NOT_PLAYED = 0;
     constexpr int SHIP_ANIMATION_FORWARD = 1;
     constexpr int SHIP_ANIMATION_BACKWARD = 2;
 
-    // IAnimation2::PlayScript's answer when the script cannot be played.
+    // The answer of IAnimation2::PlayScript.
     constexpr unsigned long PLAYBACK_FAILED = 0xffffffff;
 
-    // A run ends this long after the script's length, so the last frame is evaluated.
+    // So that the last frame is played too.
     constexpr float SCRIPT_END_MARGIN_SECONDS = 0.5f;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
-    // A script played on the player's ship: the direction it last played, and the seconds until
-    // that run ends (the animation list evaluates it until then).
+    // Forward is the direction of the last run, Remaining the seconds until it ends.
     struct ScriptPlayback
     {
         unsigned long ID;
@@ -98,7 +93,7 @@ void ClientShipAnimationsUpdate(float deltaSeconds)
 {
     if (s_Playbacks.empty())
         return;
-    // The ship is gone (docked, destroyed, another system): its playbacks go too.
+    // Docked, destroyed or in another system.
     if (GetPlayerShipID() != s_AnimationShipID)
     {
         ReleasePlaybacks();
@@ -111,7 +106,7 @@ void ClientShipAnimationsUpdate(float deltaSeconds)
         playback.Remaining -= deltaSeconds;
         if (playback.Remaining > 0.0f)
             continue;
-        // The run is over; the pose stays.
+        // The ship keeps the last pose.
         AnimDB::Rem(playback.ID);
         playback.Running = false;
     }

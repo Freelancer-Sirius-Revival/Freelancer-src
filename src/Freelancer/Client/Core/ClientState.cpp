@@ -1,8 +1,4 @@
-// The client state machine: entering a state (quit, space, base, menu, load game, mission
-// briefing) and the queued load-game request.
-//
-// The state ids and the entry points are declared in ClientState.h; the CIntroFocus state object
-// (the main menu) is in Interface/Pages/MenuNavState.cpp.
+// The client states: how each one is entered, and the queued load of a game.
 //
 // Retail: freelancer.exe, Client\main.cpp.
 
@@ -52,19 +48,14 @@
 #include <string.h>
 #include <windows.h>
 
-// Helpers local to this file.
 namespace
 {
-    // Leave the current environment before entering its replacement.
     void DestroyPreviousState(IEnvironment* previousState)
     {
         if (previousState != nullptr)
             previousState->Destroy();
     }
 
-    // The space state's Init(0). CLIENT_STATE_SPACE comes here after the loading screen and the
-    // previous state's Destroy; CLIENT_STATE_LOAD_GAME comes straight here -- no second loading
-    // screen, the previous state already destroyed.
     IEnvironment* InitSpaceStateTail()
     {
         IEnvironment* const space = GetSpaceState();
@@ -75,7 +66,6 @@ namespace
 
     IEnvironment* EnterInGameState(IEnvironment* previousState)
     {
-        // The loading screen.
         CLoadingScreen::SetClear(true);
         LoadingScreenStart();
         DestroyPreviousState(previousState);
@@ -84,26 +74,21 @@ namespace
 
     IEnvironment* EnterMenuState(IEnvironment* previousState)
     {
-        // CIntroFocus's Init answer is not tested; CIntroFocus is returned either way.
         DestroyPreviousState(previousState);
         IEnvironment* const intro = GetIntroFocusState();
         intro->Init(0);
         return intro;
     }
 
-    // Into CGF, the base (ENVIRONMENT_GAMEFLOW). CLIENT_STATE_BASE is what
-    // ComputeInitialEnvironment and the menu driver return when the player's base is set; it is
-    // not a preferences screen.
     IEnvironment* EnterBaseState(IEnvironment* previousState)
     {
-        // The loading screen.
         CLoadingScreen::SetClear(true);
         LoadingScreenStart();
 
         if (Win3DFindByName("NN_Preferences") == nullptr)
             g_NNScreenUp = false;
 
-        // The flag drops to 0 when there is a previous state other than CIntroFocus.
+        // Also true without a previous state.
         bool fromIntro = true;
         if (previousState != nullptr)
         {
@@ -111,21 +96,17 @@ namespace
                 fromIntro = false;
             previousState->Destroy();
         }
-        // CGF's Init always answers true.
         IEnvironment* const gameflow = GetGameflowState();
         if (!gameflow->Init(fromIntro ? 1 : 0))
             return nullptr;
         return gameflow;
     }
 
-    // Into CMissionBriefing (MissionBriefing.cpp). CLIENT_STATE_MISSION_BRIEFING is what the CGF
-    // base frame answers after RequestGameflowMissionBriefing.
     IEnvironment* EnterMissionBriefingState(IEnvironment* previousState)
     {
         CLoadingScreen::SetClear(true);
         LoadingScreenStart();
         DestroyPreviousState(previousState);
-        // The briefing's Update draws and presents its own frame, as CGF's does.
 
         IEnvironment* const briefing = GetMissionBriefingState();
         if (!briefing->Init(0))
@@ -133,14 +114,12 @@ namespace
         return briefing;
     }
 
-    // Restarts the single-player session on g_LoadGameCharacterID. QueueLoadGameCharacter stores
-    // that character and queues CLIENT_STATE_LOAD_GAME from the load-game paths.
+    // Logs in g_LoadGameCharacterID through a new server connection.
     IEnvironment* EnterLoadGameState(IEnvironment* previousState)
     {
         CLoadingScreen::SetClear(true);
         LoadingScreenStart();
-        // The failure exits below go to the main menu without a server connection, since the
-        // previous state is already destroyed.
+        // The previous state is gone, so a failure below leads to the main menu.
         DestroyPreviousState(previousState);
 
         ShutdownServerConnection();
@@ -165,7 +144,6 @@ namespace
             return EnterMenuState(nullptr);
         }
 
-        // The player's base is set.
         if (IsSetID(GetPlayerBaseID()))
         {
             IEnvironment* const gameflow = GetGameflowState();
@@ -174,27 +152,18 @@ namespace
             return gameflow;
         }
 
-        // In space: the tail CLIENT_STATE_SPACE shares. The previous state is already gone and the loading
-        // screen already up.
         return InitSpaceStateTail();
     }
 } // namespace
 
-// The character CLIENT_STATE_LOAD_GAME selects. The CharacterID constructor zeroes its first
-// byte; QueueLoadGameCharacter copies a character in.
 CharacterID g_LoadGameCharacterID;
 
-// Set to CLIENT_STATE_LOAD_GAME by QueueLoadGameCharacter only; the frame takes it over the
-// state's own answer and clears it.
 ClientState g_PendingClientStateID = CLIENT_STATE_STAY;
 
-// Queue the character for the next state transition. Send any skip-autosave request now.
+// The server gets the request about the autosave at once, before the state changes.
 // Retail: 0x005b2c70
 void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave)
 {
-    // An empty id does nothing; otherwise queue CLIENT_STATE_LOAD_GAME, copy the id
-    // (CharacterID::operator=, COMMON.DLL) and, for the autosave, call
-    // IServer::CharacterSkipAutosave -- no server test.
     if (charID->Buffer[0] == 0)
         return;
     g_PendingClientStateID = CLIENT_STATE_LOAD_GAME;
@@ -213,11 +182,9 @@ ClientState ConsumePendingClientState(ClientState stateID)
     return stateID;
 }
 
-// Docking and launching keep the current environment.
 // Retail: 0x005b2a30
 IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState)
 {
-    // RefreshLoadingProgress on entry, and again on every way out.
     RefreshLoadingProgress();
 
     IEnvironment* result = previousState;
@@ -244,7 +211,7 @@ IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState)
         result = EnterMissionBriefingState(previousState);
         break;
     default:
-        // CLIENT_STATE_DOCKED, CLIENT_STATE_LAUNCHING and any other id return the previous state.
+        // The other ids keep the state.
         break;
     }
     RefreshLoadingProgress();
@@ -254,14 +221,12 @@ IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState)
 // Retail: 0x005b0880
 bool IsClientIntroEnvironment()
 {
-    // Only CIntroFocus answers ENVIRONMENT_INTRO.
     IEnvironment* const current = g_ClientGlobals.CurrentState;
     if (current == nullptr)
         return false;
     return current->GetEnvironmentType() == ENVIRONMENT_INTRO;
 }
 
-// Modal loops run a frame but discard its state transition request.
 void CallClientStateUpdateSlot(float deltaSeconds)
 {
     IEnvironment* const current = g_ClientGlobals.CurrentState;

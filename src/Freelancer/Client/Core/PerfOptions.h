@@ -1,37 +1,29 @@
-// The perf options: named float knobs that the client registers, saves to PerfOptions.ini in the
-// user data folder and applies through per-option callbacks.
-//
-// They are kept in a process-wide registry. The shared slots (PerfSlot) are the values other
-// code reads, such as the sound distance scale.
+// The graphics, sound and comfort options that PerfOptions.ini in the user's folder keeps. Every
+// option has a function that applies its value.
 //
 // Retail: freelancer.exe, Client\PerfOptions.cpp.
 
 #pragma once
 
-// Call order in InitializeEngine:
-//   LoadPerfOptions("PerfOptions.ini", &display)
-//   if (!ok) { CNNPreferences::SeedGraphicsDefaults(); ApplyChangedPerfOptions(); }
-//   SavePerfOptions("PerfOptions.ini")
+// LoadPerfOptions returns false for a missing or old file. The start then sets the defaults with
+// CNNPreferences::SeedGraphicsDefaults.
 
 struct RenderMode;
 
-// An option record: name, IDS name, IDS info, value, applied value and the apply callback.
 struct PerfOption
 {
     char const* Name;
     int         IDsName;
     int         IDsInfo;
-    float       Value;          // last parsed / assigned
-    float       Applied;        // last applied; -1 means "never"
+    float       Value;
+    float       Applied;        // the value of the last Apply; -1 for never
     void        (*Apply)(float);
 };
 
-// Exact name match (byte compare, not _stricmp).
 PerfOption* FindPerfOption(char const* name);
 PerfOption* FindPerfOptionByIDs(int idsName);
 
-// The indices of the shared floats GetPerfOptionSlot answers; each is written by the apply
-// function of the option it is named after.
+// Values that other code reads through GetPerfOptionSlot.
 enum PerfSlot
 {
     PERF_SLOT_USE_ENVIRONMENT_MAPS = 0,
@@ -44,36 +36,24 @@ enum PerfSlot
     PERF_SLOT_COUNT = 7
 };
 
-// The seven shared floats that some applies write into.
 float GetPerfOptionSlot(int index);
 
-// Apply every option whose Value drifted from Applied.
+// Applies the options whose Value differs from Applied.
 void ApplyChangedPerfOptions();
 
-// fileName is a bare name; both prepend GetUserDataPath().
-// Load reads [Display] size, color_bpp and depth_bpp into the mode. Save takes only the name and
-// always writes [Display] from the options object g_Display.
+// fileName has no folder. Loading reads the display mode of [Display] into display; saving takes it
+// from g_Display.
 bool LoadPerfOptions(char const* fileName, RenderMode* display);
 void SavePerfOptions(char const* fileName);
 
-// The first-run seed is CNNPreferences::SeedGraphicsDefaults (NNPreferences.h): optlist walk
-// on a bare CNNPreferences, this probe, then CNNPreferences::ApplyPercent's row cascade. The
-// optlist walk stores Default * 0.01 as each matching option's value (PrefOption::ParseLine);
-// the cascade overwrites that in the same call through the Options screen's own setters (toggle
-// default > 0.999 is on, the difficulty row is Default * 0.5, a slider is Default * 0.01), so
-// nothing reads the seed (rows 0x534 and 0x657 on a device without the matching ability keep
-// it, which is right for the stock data). First-run values: cockpit 1.0,
-// skip_transition_scripts 1.0, DIFFICULTY_SCALE 1.0.
-// The machine's graphics score in {0.25, 0.5, 0.6, 0.75, 1.0}.
+// 0.25 to 1, from the abilities of the graphics card.
 float ProbeMachineGraphicsLevel();
 
 bool GetSkipMachineWarnings();
 void SetSkipMachineWarnings(bool skip);
 
-// The mixer's voice budget; 32 until a value is applied (the first
-// run applies the probe level times 100 through the graphics preset).
+// How many sounds can play at the same time.
 int GetMaxSubmittedSounds();
 
-// Simple globals the option callbacks write.
 float GetPerfSpaceDustDetail();
 float GetPerfGenericEffectPerf();

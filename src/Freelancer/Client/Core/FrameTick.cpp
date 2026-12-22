@@ -1,4 +1,4 @@
-// Client frame order and state changes. Each state draws and presents its own frame.
+// One frame of the client. Each state draws and presents its own picture.
 //
 // Retail: freelancer.exe, Client\main.cpp (the frame function).
 
@@ -47,10 +47,8 @@
 #include <stdio.h>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
-    // IMaterialAnimLibrary::TickAnimationInstances' filter that ticks every linked instance.
     constexpr int ALL_ANIMATION_INSTANCES = -1;
 } // namespace
 
@@ -58,7 +56,7 @@ namespace
 {
     IServer* s_FrameLastServer = nullptr;
 
-    // A failed connection attempt returns to server selection without a connection-lost dialog.
+    // A failed connection attempt shows no message.
     void HandleServerDisconnect()
     {
         if (ClientQuitRequested() || SinglePlayer() || !g_ServerDisconnected)
@@ -76,8 +74,7 @@ namespace
         }
     }
 
-    // A quit requested before or during Update returns to the menu. A queued load wins
-    // even when the previous state or its server connection has just gone away.
+    // A request to quit leads to the main menu, but a queued load comes first.
     void UpdateClientState(double deltaSeconds, bool serverChanged)
     {
         IEnvironment* currentState = g_ClientGlobals.CurrentState;
@@ -97,7 +94,7 @@ namespace
                 if (!returnToMenu)
                 {
                     nextState = currentState->Update((float)deltaSeconds);
-                    // Update can replace the active state itself.
+                    // Update can replace the active state.
                     currentState = g_ClientGlobals.CurrentState;
                 }
             }
@@ -129,7 +126,7 @@ void TickClientFrame(double deltaSeconds)
     if (!ShouldSkipLocalServerTick())
         Timing::UpdateGlobalTime(deltaSeconds);
 
-    // Compare at frame entry. Disconnect handling and server callbacks can change g_Server.
+    // The code below can change g_Server.
     bool const serverChanged = s_FrameLastServer != g_Server;
     if (serverChanged)
         s_FrameLastServer = g_Server;
@@ -138,14 +135,12 @@ void TickClientFrame(double deltaSeconds)
     Win3DUpdateAll(deltaSeconds);
     TickLocalServer((float)deltaSeconds);
     UpdateClientState(deltaSeconds, serverChanged);
-    // Decomp-only: the plugins' FRAME hooks (ClientPlugins.h).
     ClientPluginsFrame((float)deltaSeconds);
 }
 
 // Retail: 0x0041b2e0
 void TickMaterialAnimationPlayback(float deltaSeconds)
 {
-    // Both DALib globals are live from engine init on.
     DALib::g_TextureLib->TickAllPlayback(0, deltaSeconds);
     DALib::g_MatAnimLibrary->TickAnimationInstances(ALL_ANIMATION_INSTANCES, deltaSeconds);
 }

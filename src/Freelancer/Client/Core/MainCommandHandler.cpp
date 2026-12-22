@@ -1,7 +1,4 @@
-// The global key-command handler of the client and the flags it keeps: quit, pause, reset,
-// full screen and screen shot, plus the screen shot writer.
-//
-// The handler is described in MainCommandHandler.h.
+// The key commands for the whole game, and the screen shots.
 //
 // Retail: freelancer.exe, Client\main.cpp.
 
@@ -28,27 +25,22 @@
 #include <string.h>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
-    // The separator AppendPlaceName puts before each name, without its terminator.
+    // The length of " - ".
     constexpr size_t PLACE_SEPARATOR_LENGTH = 3;
 
-    // Characters below this are control characters, which a file name cannot hold.
     constexpr unsigned char FIRST_PRINTABLE_CHARACTER = 0x20;
 
-    // The characters of a screen shot path kept free of place names: the separator, "screen",
-    // the number and the extension.
+    // For the separator, "screen", the number and the extension.
     constexpr size_t SCREEN_SHOT_NAME_RESERVE = 0x20;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
     bool s_ClientQuitRequested = false;
     int s_ScreenShotCounter = 0;
 
-    // The file formats of a screen shot ([Screenshots] format) and their file extensions.
     enum ScreenShotFormat
     {
         SCREEN_SHOT_FORMAT_BMP = 0,
@@ -66,8 +58,6 @@ namespace
 
     int s_ScreenShotFormat = SCREEN_SHOT_FORMAT_PNG;
 
-    // Whether a screen shot's file name carries the player's ship, base and system
-    // ([Screenshots] name_with_place).
     bool s_ScreenShotNameWithPlace = false;
 
     const DecompExtended::Key SCREEN_SHOT_KEYS[] = {
@@ -83,8 +73,8 @@ namespace
 
     DecompExtended::Registration s_ScreenShotKeysRegistration(SCREEN_SHOT_KEYS);
 
-    // Appends " - " and the text of a string id to name, without the characters a file name
-    // cannot hold; nothing for id 0 or a missing string. name holds size bytes.
+    // Leaves out the characters that a file name cannot hold. Appends nothing for id 0 or a missing
+    // string. size is the size of name.
     void AppendPlaceName(char* name, size_t size, int ids)
     {
         if (ids == 0)
@@ -111,7 +101,7 @@ namespace
         name[length] = '\0';
     }
 
-    // " - ship - base - system" of the player, as far as each is known.
+    // " - ship - base - system", as far as each is known.
     void BuildPlaceSuffix(char* suffix, size_t size)
     {
         suffix[0] = '\0';
@@ -127,8 +117,6 @@ namespace
             AppendPlaceName(suffix, size, system->GetStridName());
     }
 
-    // The global key-command handler: a CEventHandler whose only function is OnEvent, which
-    // DispatchKeyCommand calls through.
     class CMainCommandHandler : public CEventHandler
     {
     public:
@@ -142,7 +130,6 @@ namespace
     // Retail: 0x005b23c0
     CMainCommandHandler::CMainCommandHandler()
     {
-        // The ids are registered in this order.
         static unsigned const IDS[] = {USER_EXIT_GAME, USER_PAUSE, USER_RESET, USER_FULLSCREEN,
                                          USER_SCREEN_SHOT};
         for (unsigned index = 0; index < _countof(IDS); ++index)
@@ -151,7 +138,7 @@ namespace
 
     CMainCommandHandler::~CMainCommandHandler()
     {
-        // The CEventHandler base destructor unregisters the ids.
+        // The base class unregisters the ids.
     }
 
     // Retail: 0x005b2440
@@ -163,7 +150,7 @@ namespace
             NNPauseOpen();
             return true;
         case USER_RESET:
-            // Consumed, nothing else.
+            // Has no effect.
             return true;
         case USER_EXIT_GAME:
             s_ClientQuitRequested = true;
@@ -172,7 +159,6 @@ namespace
             TakeClientScreenShot();
             return true;
         case USER_FULLSCREEN:
-            // Full screen and window swap places.
             ToggleRenderFullscreen();
             return true;
         default:
@@ -180,7 +166,6 @@ namespace
         }
     }
 
-    // Constructed by a static initializer and destroyed at exit.
     CMainCommandHandler s_MainCommandHandler;
 } // namespace
 
@@ -194,7 +179,6 @@ void SetClientQuitRequested(bool quit)
     s_ClientQuitRequested = quit;
 }
 
-// Return the chosen file number even if the renderer fails to capture the frame.
 // Retail: 0x00425170
 int TakeClientScreenShot()
 {
@@ -202,9 +186,7 @@ int TakeClientScreenShot()
     if (!GetScreenShotPath(shotDir))
         return -1;
 
-    // With name_with_place the place names are cut so that the path fits;
-    // SCREEN_SHOT_NAME_RESERVE characters stay for the separator, "screen", the number and the
-    // extension.
+    // The place names are cut so that the path fits.
     char placeSuffix[0x80];
     placeSuffix[0] = '\0';
     if (s_ScreenShotNameWithPlace)
@@ -227,7 +209,6 @@ int TakeClientScreenShot()
         _makepath(fullPath, nullptr, shotDir, fileName, SCREEN_SHOT_EXTENSIONS[s_ScreenShotFormat]);
     } while (_access(fullPath, ACCESS_EXISTS) != -1);
 
-    // Released whenever the out pointer is non-null, whatever QueryInterface answered.
     IRPTexture* texture = nullptr;
     IRenderPipeline* pipe = DALib::g_Pipeline;
     if (pipe->QueryInterface(IID_IRPTexture, reinterpret_cast<void**>(&texture)) == GR_OK)

@@ -1,8 +1,4 @@
-// The global display and debug option table: the descriptor rows with their defaults and menu
-// names, the scatter of them into the options object, the option accessor, and the interface
-// state hand-off to the server.
-//
-// The indices and the mechanism are described in GameOptions.h.
+// The option table and the state of the player's interface.
 //
 // Retail: freelancer.exe, the option table.
 
@@ -16,12 +12,7 @@
 
 #include <cstring>
 
-// The values themselves live in the options object: DisplaySettings::Options (Globals.h).
-// DisplaySettings::LoadStartupConfig scatters the table below into it before anything reads an
-// option.
-
-// The descriptor table, row for row. Rows are in menu order, not index order; the quirks noted
-// below are kept on purpose.
+// In the order of the menu.
 const GameOptionDesc GAME_OPTION_DESCS[] =
 {
     {0x00, "[OUTLINES]",                        0, 0},
@@ -44,8 +35,6 @@ const GameOptionDesc GAME_OPTION_DESCS[] =
     {0x11, "DISPLAY PLAYER STATS",              0, 1},
     {0x12, "SWITCHING TARGETS CLEARS MANEUVER", 1, 1},
 
-    // Out of sequence: index 0x0b sits here, after 0x12, not up with the other interface
-    // toggles. Row order is menu order.
     {0x0b, "SHIP WIRES",                        1, 1},
 
     {0x13, "DRAW TEXT CONTROLS",                1, 1},
@@ -54,8 +43,7 @@ const GameOptionDesc GAME_OPTION_DESCS[] =
     {0x16, "DRAW SCROLL BAR CONTROLS",          1, 1},
     {0x17, "INVERSE MOUSE",                     0, 1},
 
-    // Not bracketed, yet flagged like a category header rather than a toggle. Nothing reads the
-    // flag, so it changes nothing.
+    // Not a heading, although Selectable is 0.
     {0x18, "LIGHTING",                          2, 0},
 
     {0x19, "[BACKGROUND]",                      1, 0},
@@ -83,8 +71,7 @@ const GameOptionDesc GAME_OPTION_DESCS[] =
 
     {0x2d, "[AUDIO]",                           1, 0},
 
-    // Index 0x2f is listed twice, with 0x2e between them. Both copies write the same 0, so
-    // the duplicate is invisible at runtime; it is why the table has 71 rows for 70 options.
+    // VOL_VOICE has two rows.
     {0x2f, "VOL_VOICE",                         0, 1},
     {0x2e, "VOL_MUSIC",                         0, 1},
     {0x2f, "VOL_VOICE",                         0, 1},
@@ -118,11 +105,9 @@ const GameOptionDesc GAME_OPTION_DESCS[] =
 
 const int GAME_OPTION_DESC_COUNT = (int)(sizeof(GAME_OPTION_DESCS) / sizeof(GAME_OPTION_DESCS[0]));
 
-// The table has exactly 71 rows (0x470 bytes of 0x10-byte records).
 static_assert(sizeof(GAME_OPTION_DESCS) / sizeof(GAME_OPTION_DESCS[0]) == 0x470 / 0x10,
               "the option descriptor table must have 71 rows, as retail's 0x470 byte span does");
 
-// Signed compare, see the header.
 // Retail: 0x005792b0
 int GetGameOption(int index)
 {
@@ -140,14 +125,12 @@ void SetGameOption(int index, int value)
     g_Display.Options[index] = value;
 }
 
-// Variables local to this file.
 namespace
 {
-    // Starts as 3; the writers are SetGameSessionFlags / AssignGameSessionFlags only.
     unsigned s_SessionFlags = SESSION_TARGET_PANEL_EXPANDED | SESSION_STATUS_PANEL_EXPANDED;
 } // namespace
 
-// Send the complete interface state to the server even when the masked bits already match.
+// Sends the state even when nothing has changed.
 // Retail: 0x004c8120
 void SetGameSessionFlags(unsigned mask, bool set)
 {
@@ -156,7 +139,6 @@ void SetGameSessionFlags(unsigned mask, bool set)
     else
         s_SessionFlags |= mask;
 
-    // A copy of the new word goes to the server.
     unsigned flags = s_SessionFlags;
     if (g_Server != nullptr)
         g_Server->SetInterfaceState(GetPlayerConnectionID(), reinterpret_cast<unsigned char*>(&flags),

@@ -1,20 +1,14 @@
-// The exported client facades of freelancer.exe: the IClientImpl object `Client` and its two
-// getters.
-//
-// The IClient slot bodies live in Network/IClientImpl.cpp and IClientS.cpp (see
-// IClientImpl.h); Server, rpclocal and remoteserver reach them through these exports.
+// The exported client objects of freelancer.exe. Their functions are in IClientImpl.cpp and
+// IClientS.cpp.
 //
 // Retail: freelancer.exe, the exports of Client.
 
 #include "Freelancer/IClientImpl.h"
-// CMD5Hash: nothing in this file calls it. The exe exports the class's own copy constructor,
-// operator=, GetStatePtr and vtable; including the header here emits them (MD5HASH_API =
-// dllexport under FREELANCER_EXPORTS). Every other member resolves to DALib.lib's import
-// thunks.
+// This include exports the copy constructor, operator=, GetStatePtr and the vtable of CMD5Hash from
+// freelancer.exe.
 #include "DALib/MD5Hash.h"
 
-// The client object, exported under the data name `Client`; remoteserver.dll imports it. Its
-// static initializer is IClientImpl's constructor (IClientImpl.cpp).
+// remoteserver.dll imports it by the name `Client`.
 IClientImpl g_Client;
 
 // Retail: 0x005b0860
@@ -23,7 +17,6 @@ extern "C" __declspec(dllexport) IClient* GetClientInterface()
     return static_cast<IClient*>(&g_Client);
 }
 
-// The IChatClient sub-object of the client object.
 // Retail: 0x005b0870
 extern "C" __declspec(dllexport) IChatClient* GetChatClientInterface()
 {

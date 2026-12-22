@@ -1,12 +1,9 @@
-// The perf option registry: the table of named float options, lookup by name and by IDS id, the
-// loading and saving of PerfOptions.ini, and the application of changed values.
-//
-// The registry is described in PerfOptions.h.
+// The options of PerfOptions.ini: the table, loading, saving and applying.
 //
 // Retail: freelancer.exe, Client\PerfOptions.cpp.
 
 #include "PerfOptions.h"
-#include "GameFlow/Thorn/Script.h" // the skip_transition_scripts option's apply callback
+#include "GameFlow/Thorn/Script.h"
 
 #include "Space/Environment/CliAsteroid.h"
 #include "Space/Environment/NebulaEffect.h"
@@ -44,51 +41,42 @@
 #include <string.h>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
-    // An on/off option is on above this value.
     constexpr float PERF_TOGGLE_ON = 0.5f;
-    // A material record option is on above this value.
+    // For the options of the material library.
     constexpr double PERF_OPTION_ON = 0.999;
 
-    // ResolveTexturesGroup's group id for every material.
     constexpr int ALL_MATERIAL_GROUPS = 0;
 
-    // Video memory below 17 MB counts as low; the mask keeps whole megabytes.
+    // The mask keeps whole megabytes.
     constexpr unsigned long WHOLE_MEGABYTES_MASK = 0xfff00000;
     constexpr unsigned long LOW_VIDEO_MEMORY_BYTES = 17ul << 20;
 
-    // high_detail_textures: above these values the full-size textures (not on low video
-    // memory), 32-bit textures, the detail textures and the emissive textures are on.
+    // The options that high_detail_textures switches on above these values. Full-size textures also
+    // need enough video memory.
     constexpr double FULL_SIZE_TEXTURES_ON = 0.6;
     constexpr double TEXTURES_32_BIT_ON = 0.5;
     constexpr double DETAIL_TEXTURES_ON = 0.4;
     constexpr double EMISSIVE_TEXTURES_ON = 0.3;
 
-    // The largest texture width and height loaded without full-size textures; 0: no limit.
+    // In pixels; 0 stands for no limit.
     constexpr unsigned long LOW_DETAIL_TEXTURE_SIZE_LIMIT = 0x80;
     constexpr unsigned long NO_TEXTURE_SIZE_LIMIT = 0;
 
-    // level_of_detail below this value is the low detail range.
     constexpr double LOW_LEVEL_OF_DETAIL = 0.75;
 
-    // The applied value of an option that was never applied.
     constexpr float PERF_OPTION_NOT_APPLIED = -1.f;
 
-    // ProbeMachineGraphicsLevel's score without hardware geometry, and with low video memory
-    // as well.
     constexpr float GRAPHICS_SCORE_NO_HARDWARE_GEOMETRY = 0.75f;
     constexpr float GRAPHICS_SCORE_LOW_VIDEO_MEMORY = 0.5f;
 
-    // The PerfOptions.ini version this code writes; an older file is not read.
+    // An older file is not read.
     constexpr float PERF_OPTIONS_VERSION = 5.f;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
-    // Seven floats read back through GetPerfOptionSlot(index).
     float s_Slots[PERF_SLOT_COUNT] = {};
 
     bool s_SkipMachineWarnings = false;
@@ -104,15 +92,10 @@ namespace
     float s_SpaceDustDetail = 1.0f;
     float s_GenericEffectPerf = 1.0f;
 
-    // ftol() truncates toward zero; everything below relies on that.
     int Ftol(float value)
     {
         return (int)value;
     }
-
-    // ------------------------------------------------------------------
-    // Apply callbacks.
-    // ------------------------------------------------------------------
 
     // Retail: 0x00428e00
     void ApplyAudioMusic(float value) { SetClientAudioMusicVolume(value); }
@@ -128,7 +111,6 @@ namespace
     // Retail: 0x005b6230
     void ApplySoundMaxDistScale(float value)
     {
-        // Readers go through GetPerfOptionSlot(PERF_SLOT_SOUND_MAX_DIST_SCALE).
         s_Slots[PERF_SLOT_SOUND_MAX_DIST_SCALE] = value;
     }
 
@@ -195,8 +177,7 @@ namespace
     {
         g_SunEffectQuality = std::min<float>(value * 1.33333f, 1.0f);
 
-        // Every star of GetStarSphereList: its sun body drops the share of its LODs that the
-        // quality leaves out, rounded.
+        // Every star loses the share of its detail levels that the quality leaves out.
         float const dropped = 1.0f - g_SunEffectQuality;
         for (CStarSphere* const star : GetStarSphereList())
         {
@@ -205,8 +186,6 @@ namespace
         }
     }
 
-    // The apply shared by AtmosphereMaterialConfig (MATERIAL_RECORD_ATMOSPHERE) and
-    // HUDAnimConfig (MATERIAL_RECORD_HUD_ANIMATION).
     // Retail: 0x005b42a0
     void ApplyMaterialRecordOption(unsigned long recordIndex, float value)
     {
@@ -217,9 +196,7 @@ namespace
         DALib::g_MaterialLib->ResolveTexturesGroup(ALL_MATERIAL_GROUPS, 0.0f);
     }
 
-    // TurnSensitivity: the player's ship (HUDShipOfObjRw on GetPlayerObjRW, each step
-    // null-tested), CEqObj::GetBehaviorInterface; a manager gets
-    // IBehaviorManager::SetTurnSensitivity(value).
+    // Applies to the ship that the player has at this moment.
     // Retail: 0x004c70b0
     void ApplyTurnSensitivity(float value)
     {
@@ -244,9 +221,7 @@ namespace
     // Retail: 0x005b4700
     void ApplyUseEnvironmentMaps(float value)
     {
-        // Cube map support keeps the raw value in PERF_SLOT_USE_ENVIRONMENT_MAPS,
-        // every other path stores 0.
-        // The HRESULT is not examined.
+        // Needs a card with cube maps.
         unsigned long cubeMaps = 0;
         IRenderPipeline* pipe = DALib::g_Pipeline;
         if (value > 0.f && pipe != nullptr)
@@ -261,7 +236,6 @@ namespace
         s_Slots[PERF_SLOT_USE_ENVIRONMENT_MAPS] = 0.f;
     }
 
-    // Low video memory limits texture size independently of the 32-bit texture switch.
     // Retail: 0x005b4870
     void ApplyHighDetailTextures(float value)
     {
@@ -294,11 +268,7 @@ namespace
             pipe->SetPipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, allow32BitTextures);
     }
 
-    // level_of_detail: the option's three tail members, an archetype enumerator, a byte and a
-    // float (the last two written by the apply below), are file statics.
-    //
-    // The enumerator: a record with a companion gets CliObjRecomputeLODPick(companion, 0); every
-    // record returns true, so the walk never stops early.
+    // Chooses the detail level of every loaded model again.
     struct CFLevelOfDetailEnumerator : Archetype::CArchEnumeratorArchetype
     {
         // Retail: 0x005b4540
@@ -314,7 +284,7 @@ namespace
     bool s_LevelOfDetailLow = false;
     float s_LevelOfDetailScale = 0.f;
 
-    // Set the global scale before recalculating the detail levels of loaded archetypes.
+    // The global scale comes first: the models below use it.
     // Retail: 0x005b4560
     void ApplyLevelOfDetail(float value)
     {
@@ -333,19 +303,12 @@ namespace
         SolarSpheresApplyDetail(s_LevelOfDetailScale);
     }
 
-    // ------------------------------------------------------------------
-    // The registry: a fixed table in the static-initializer order of the registrars. That
-    // order drives ApplyChangedPerfOptions and SavePerfOptions. The saved count is 36.
-    // LoadPerfOptions compares the declared count with the known entries it reads.
-    // ------------------------------------------------------------------
+    // The order is the order in which the options are applied and saved.
     PerfOption s_Options[] = {
         { "mouse_speed",              IDS_MOUSE_SENSITIVITY,      0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyMouseSpeedOption },
         { "gamma_ramp",               IDS_GAMMA,                  0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyGammaRampOption },
         { "DitherControl",            IDS_16_BIT_DITHER,          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyDitherControlOption },
         { "MipFilterControlCallback", 0,                          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyMipFilterControlOption },
-        // TurnSensitivity / Nebula / SunEffect / Asteroids / star_sphere: the constructor leaves
-        // the IDS name at 0 and passes the IDS to the registration, which stores it when
-        // non-zero.
         { "TurnSensitivity",          IDS_TURN_SENSITIVITY,       0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyTurnSensitivity },
         { "generic_effect_perf",      IDS_EFFECT_DETAIL,          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyGenericEffectPerf },
         { "Nebula",                   IDS_NEBULA_DETAIL,          0, 0.f, PERF_OPTION_NOT_APPLIED, NebulaApplyGlobalDetail },
@@ -366,15 +329,11 @@ namespace
         { "audio_sfx",                IDS_SOUND_EFFECTS_VOLUME,   0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAudioSfx },
         { "audio_interface",          IDS_INTERFACE_VOLUME,       0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAudioInterface },
         { "audio_voice",              IDS_DIALOGUE_VOLUME,        0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAudioVoice },
-        // The callback is COMMON.DLL's RtcSlider::SetSlider on the generic option class, whose
-        // apply calls it with the value.
         { "rtc_performance",          IDS_CUT_SCENE_DETAIL,       0, 0.f, PERF_OPTION_NOT_APPLIED, RtcSlider::SetSlider },
         { "general_graphics",         0,                          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyGeneralGraphics },
         { "advanced_graphics",        0,                          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyAdvancedGraphics },
         { "default_graphics",         0,                          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyDefaultGraphics },
-        // 1.0 = transition scripts enabled (the skip latch is set below 0.5), 1.0 on a first run;
-        // cockpit (1.0) and DIFFICULTY_SCALE (step * 0.5, 1.0) get their first-run values from
-        // CNNPreferences::ApplyPercent, which overwrites the Default * 0.01 seed of PrefOption::ParseLine.
+        // Above 0.5 the transition scripts are played.
         { "skip_transition_scripts",  IDS_TRANSITION_SCRIPTS,     0, 0.f, PERF_OPTION_NOT_APPLIED, GFScriptSequenceSetSkipOption },
         { "enable_tooltips",          IDS_TOOL_TIPS,              0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyEnableTooltips },
         { "enable_rollover",          IDS_ROLLOVER_HELP,          0, 0.f, PERF_OPTION_NOT_APPLIED, ApplyEnableRollover },
@@ -388,12 +347,6 @@ namespace
     unsigned const OPTION_COUNT = sizeof(s_Options) / sizeof(s_Options[0]);
 } // namespace
 
-    // Hardware graphics score in [0.25, 1.0], through
-    // IRenderPipeline::QueryDeviceAbility.
-    //
-    // Ability index 4 = HW T&L flag (DevCaps HWTRANSFORMANDLIGHT && DRAWPRIMITIVES2EX).
-    // Ability index 3 = video memory bytes.
-    // Timing::GetMachineSpeed thresholds are 1000 / 800 / 700.
     // Retail: 0x004a92a0
     float ProbeMachineGraphicsLevel()
     {
@@ -404,15 +357,11 @@ namespace
         IRenderPipeline* pipe = DALib::g_Pipeline;
         if (pipe != nullptr)
         {
-            // The first Query is always reached with gfxScore already 1.0. Failure or a
-            // non-zero HW-T&L flag jumps to the CPU-speed half with that 1.0 intact.
             abilityHwTnL = 0;
             Genresult const geometryResult =
                 pipe->QueryDeviceAbility(Render::DEVICE_ABILITY_GEOMETRY, &abilityHwTnL);
             if (geometryResult >= 0 && abilityHwTnL == 0)
             {
-                // No HW T&L: drop to GRAPHICS_SCORE_NO_HARDWARE_GEOMETRY, then maybe further
-                // from VRAM.
                 gfxScore = GRAPHICS_SCORE_NO_HARDWARE_GEOMETRY;
                 abilityVidMem = 0;
                 Genresult const memoryResult =
@@ -425,8 +374,6 @@ namespace
             }
         }
 
-        // No CPU speed test (0.1 to 3 s, lowered graphics for <= 1000 MHz): every CPU is rated
-        // fast (cpuScore = 1.0f).
         float const cpuScore = 1.0f;
 
         if (gfxScore < cpuScore)
@@ -437,7 +384,6 @@ namespace
 // Retail: 0x005b36b0
 PerfOption* FindPerfOption(char const* name)
 {
-    // The first option whose name matches; name is not null-tested.
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
         if (strcmp(s_Options[index].Name, name) == 0)
@@ -449,8 +395,7 @@ PerfOption* FindPerfOption(char const* name)
 // Retail: 0x005b3770
 PerfOption* FindPerfOptionByIDs(int idsName)
 {
-    // The first option whose IDS name equals idsName. Zero is not special-cased: it finds the
-    // first option registered without an IDS name.
+    // idsName 0 finds the first option without a name.
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
         if (s_Options[index].IDsName == idsName)
@@ -462,11 +407,9 @@ PerfOption* FindPerfOptionByIDs(int idsName)
 // Retail: 0x005b3510
 float GetPerfOptionSlot(int index)
 {
-    // No bounds check.
     return s_Slots[index];
 }
 
-// Record each change before invoking its callback, in registration order.
 // Retail: 0x005b40f0
 void ApplyChangedPerfOptions()
 {
@@ -500,7 +443,8 @@ int GetMaxSubmittedSounds()
 float GetPerfSpaceDustDetail() { return s_SpaceDustDetail; }
 float GetPerfGenericEffectPerf() { return s_GenericEffectPerf; }
 
-// Apply callbacks only after validation. A failed check leaves values already read in place.
+// Rejects a file of an older version, with a negative value or with another number of known options
+// than its count says. The options read until then keep their new values, but none is applied.
 // Retail: 0x005b38d0
 bool LoadPerfOptions(char const* fileName, RenderMode* display)
 {
@@ -537,8 +481,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
                     else if (ini.IsValue("SkipMachineWarnings"))
                         s_SkipMachineWarnings = ini.GetValueBool(0);
                 } while (ini.ReadValue());
-                // The version verdict is stashed here and restored after every accepted
-                // [PerfOptions] entry, so the last entry cannot decide the whole file.
+                // A later value must not hide a rejected one.
                 versionOk = ok;
             }
             else if (ini.IsHeader("PerfCount"))
@@ -566,7 +509,7 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
                         continue;
                     float const value = ini.GetValueFloat(0);
                     parsed += 1;
-                    // A value below zero or NaN is rejected.
+                    // Also rejects NaN.
                     if (!(value >= 0.f))
                     {
                         ok = false;
@@ -594,7 +537,6 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
             }
         } while (ini.ReadHeader());
 
-        // The file is trusted only when it lists exactly as many known options as it claims.
         if (parsed != expected)
             ok = false;
     }
@@ -607,7 +549,6 @@ bool LoadPerfOptions(char const* fileName, RenderMode* display)
     return ok;
 }
 
-// Report the full registry count but write only options applied at least once.
 // Retail: 0x005b3ec0
 void SavePerfOptions(char const* fileName)
 {
@@ -627,12 +568,11 @@ void SavePerfOptions(char const* fileName)
     fprintf(file, "[PerfOptions]\n");
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
-        // Only options applied at least once (not PERF_OPTION_NOT_APPLIED) are written.
+        // The others were never applied.
         if (s_Options[index].Applied >= 0.f)
             fprintf(file, "%s = %.2f\n", s_Options[index].Name, s_Options[index].Applied);
     }
-    // Always written, from the options object; the size is the resolution of the options, which
-    // the borderless window keeps while it runs at its monitor's size.
+    // The resolution of the options, not the size of the borderless window.
     int width = 0;
     int height = 0;
     RenderMgrGetResolutionSetting(&width, &height);

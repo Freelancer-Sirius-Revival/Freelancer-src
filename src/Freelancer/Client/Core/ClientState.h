@@ -1,8 +1,4 @@
-// The client state machine: the state ids, the function that enters a state, and the access to
-// the state objects.
-//
-// Update returns a state id. TickClientFrame stores the environment returned by
-// EnterClientState in g_ClientGlobals.CurrentState.
+// The client state machine. The Update of the current state returns the id of the next one.
 //
 // Retail: freelancer.exe, Client\main.cpp.
 
@@ -10,44 +6,36 @@
 
 #include "IEnvironment.h"
 
-// The state objects: CSpaceApp, CGF (the base), CIntroFocus (Interface/Pages/MenuNavState.h) and
-// CMissionBriefing (MissionBriefing.cpp). EnterClientState per id: QUIT quits, SPACE space
-// Init(0), BASE CGF Init(from intro), DOCKED and LAUNCHING keep the state, MENU CIntroFocus
-// Init(0), LOAD_GAME reconnect on
-// g_LoadGameCharacterID then CGF Init(1) or space Init(0), MISSION_BRIEFING CMissionBriefing
-// Init(0). The callers store the answer in g_ClientGlobals.CurrentState.
+// SPACE is CSpaceApp, BASE is CGF, MENU is CIntroFocus and MISSION_BRIEFING is CMissionBriefing.
 
 enum ClientState : int
 {
-    CLIENT_STATE_STAY = 0,             // an Update answer: keep the current state
+    CLIENT_STATE_STAY = 0,             // keep the current state
     CLIENT_STATE_QUIT = 1,
     CLIENT_STATE_SPACE = 2,
     CLIENT_STATE_BASE = 3,
-    // Space's answer when the player's ship docks; the state is kept.
+    // The player's ship has docked. Keeps the state.
     CLIENT_STATE_DOCKED = 4,
-    // The base frame's answer once a launch script starts; the state is kept.
+    // A launch script has started. Keeps the state.
     CLIENT_STATE_LAUNCHING = 5,
-    CLIENT_STATE_MENU = 6,             // CIntroFocus
+    CLIENT_STATE_MENU = 6,
     CLIENT_STATE_LOAD_GAME = 7,
     CLIENT_STATE_MISSION_BRIEFING = 8,
 };
 IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState = nullptr);
 
-// The character CLIENT_STATE_LOAD_GAME reconnects with (written by QueueLoadGameCharacter).
+// The character that LOAD_GAME logs in.
 struct CharacterID;
 extern CharacterID g_LoadGameCharacterID;
-// A state id the frame enters instead of the current state's answer.
+// Entered instead of the state that Update returns.
 extern ClientState g_PendingClientStateID;
-// A non-empty charID: g_PendingClientStateID = CLIENT_STATE_LOAD_GAME, g_LoadGameCharacterID =
-// *charID, and with skipAutosave IServer::CharacterSkipAutosave. Called from the load-game paths
-// (NN_LoadSave).
+// Queues LOAD_GAME. Does nothing for an empty charID.
 void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave);
-// Inlined in the frame: a queued state (g_PendingClientStateID) replaces stateID and is cleared.
+// The queued state, which is cleared, or else stateID.
 ClientState ConsumePendingClientState(ClientState stateID);
 
-// The call NN_Prompt's modal loops and ServerFilterDialog's inline: g_ClientGlobals.CurrentState->Update
-// with the frame time when there is a state, the answer dropped.
+// Updates the current state and ignores the state that it returns.
 void CallClientStateUpdateSlot(float deltaSeconds);
 
-// The current state is the intro menu (GetEnvironmentType() == ENVIRONMENT_INTRO).
+// True in the main menu.
 bool IsClientIntroEnvironment();

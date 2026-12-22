@@ -1,5 +1,4 @@
-// The client's reader of the [Developer] section of freelancer.ini, and the two nav map
-// switches it fills. The keys are described in DeveloperSwitches.h.
+// The [Developer] section of freelancer.ini.
 //
 // Decomp-only: no retail counterpart.
 
@@ -17,13 +16,9 @@
 bool g_DevNavMapTeleport = false;
 bool g_DevNavMapZoneOutlines = false;
 
-// Helpers local to this file.
 namespace
 {
-    // The value into every descriptor row called Name (index 0x2f has two rows). The descriptor
-    // table is read only by LoadStartupConfig's scatter, so setting the value right after the
-    // scatter is setting the row's default. Names compare without case, as INIReader compares
-    // section and key names. False when no row has the name.
+    // Two rows can have the same name. False when no row has it.
     bool SetGameOptionByName(const char* name, int value)
     {
         bool found = false;
@@ -43,7 +38,6 @@ namespace
         return reader.GetValueBool(0);
     }
 
-    // One notice per switch that is on.
     void LogSwitchOn(bool on, const char* key)
     {
         if (on)
@@ -77,7 +71,6 @@ void LoadDeveloperSwitches(const char* iniPath)
             }
             else if (reader.IsValue("run_when_inactive"))
             {
-                // Without the key, LoadStartupConfig's false stays.
                 g_Display.PresentWhenInactive = ReadSwitch(reader);
             }
             else if (reader.IsValue("menu_layout_frames"))
@@ -86,11 +79,11 @@ void LoadDeveloperSwitches(const char* iniPath)
             }
             else if (reader.IsValue("option"))
             {
-                // Field 0 lives in the reader's scratch buffer until the next GetValue* call.
+                // The string is valid only until the next GetValue call.
                 char name[0x40];
                 name[0] = '\0';
                 CopyBoundedString(name, sizeof(name), reader.GetValueString(0));
-                // A missing or empty value ("option = HUD" or "option = HUD,") is not applied.
+                // A line without a value is ignored.
                 bool applied = false;
                 int value = 0;
                 if (reader.GetNumParameters() >= 2 && reader.GetValueString(1)[0] != '\0')
@@ -111,7 +104,6 @@ void LoadDeveloperSwitches(const char* iniPath)
                           __FILE__, __LINE__, name);
                 }
             }
-            // allow_multiple_instances and missions_cannot_fail have their own readers.
         }
     } while (reader.ReadHeader());
 

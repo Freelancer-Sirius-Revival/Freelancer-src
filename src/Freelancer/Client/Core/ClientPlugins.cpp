@@ -1,5 +1,4 @@
-// The game's host of the plugin interface (ClientPlugins.h): the table of client functions and
-// the calls of the shared loader (Common/PluginHost.h).
+// The game's side of the plugin interface: the functions that plugins call.
 //
 // Decomp-only: no retail counterpart.
 
@@ -33,14 +32,12 @@
 #include <string>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
-    // CTextNode's length that takes the whole text.
+    // For the length of a CTextNode.
     constexpr int WHOLE_TEXT = -1;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     void __cdecl SetChatInSinglePlayer(int enabled)
@@ -105,7 +102,8 @@ namespace
         return 1;
     }
 
-    // The first value of every runtime value a plugin changed in single player, by name.
+    // The values that plugins changed in single player, each with its value before the first
+    // change.
     std::map<std::string, std::string> s_ValueJournal;
 
     int __cdecl GetValue(char const* name, char* buffer, unsigned int capacity)
@@ -126,7 +124,6 @@ namespace
         return 1;
     }
 
-    // The values of the journal back, before a multiplayer session.
     void RestoreValues()
     {
         for (auto const& [name, value] : s_ValueJournal)
@@ -138,7 +135,7 @@ namespace
         s_ValueJournal.clear();
     }
 
-    // The single player autosave of the character list, or an empty id.
+    // Empty when there is no autosave.
     CharacterID FindAutosave()
     {
         CharacterID found;
@@ -171,7 +168,7 @@ namespace
         }
         else
         {
-            // A file of the single player save folder.
+            // A file name without a folder.
             char path[MAX_PATH];
             if (strchr(fileName, '\\') != nullptr || strchr(fileName, '/') != nullptr ||
                 strlen(fileName) >= sizeof(charID.Buffer) || !GetUserDataPath(path))

@@ -1,27 +1,18 @@
-// The [Developer] section of freelancer.ini as the client reads it: switches for features the
-// original contains complete and never switches on (nav map teleport and zone outlines, a game
-// that keeps running in an inactive window, layout frames on the PAGE_* screens, the values of
-// the developer option table). Without the section every value is the original's. Drawing
-// while the window is inactive is the decomp's addition to run_when_inactive (Window.cpp).
-// allow_multiple_instances of the same section is read by ClientAllowsMultipleInstances
-// (Main.cpp), missions_cannot_fail by Content.dll.
+// The [Developer] section of freelancer.ini: switches for features that Freelancer 1.1 contains but
+// never switches on. allow_multiple_instances is read in Main.cpp, missions_cannot_fail in
+// Content.dll.
 //
 // Decomp-only: no retail counterpart.
 
 #pragma once
 
-// nav_map_teleport -- the nav map shows its teleport button (CNNNavMap::RefreshTeleportButton),
-// which arms the teleport click the original has and never arms.
+// The nav map shows its teleport button.
 extern bool g_DevNavMapTeleport;
 
-// nav_map_zone_outlines -- what the CNNNavMap constructor stores to m_DrawZoneOutlines, where
-// the original stores 0.
+// The nav map draws the outlines of the zones.
 extern bool g_DevNavMapZoneOutlines;
 
-// Reads [Developer] of iniPath: nav_map_teleport and nav_map_zone_outlines into the two switches
-// above, run_when_inactive into g_Display.PresentWhenInactive, menu_layout_frames into
-// g_UIPageLayoutFrames, and every `option = <name>, <value>` into the value of the option table
-// rows of that name (g_Display.Options). WinMain calls it once, after
-// LoadStartupConfig has scattered the option defaults and the spew log is open, before anything
-// reads an option and before the window exists.
+// Reads the two switches above, run_when_inactive, menu_layout_frames and the lines `option =
+// <name>, <value>`, which set the options of GameOptions.h. Call it after LoadStartupConfig, which
+// sets the options to their defaults.
 void LoadDeveloperSwitches(const char* iniPath);
