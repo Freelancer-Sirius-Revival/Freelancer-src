@@ -624,7 +624,12 @@ namespace
                 range = SOLAR_VISIT_SHORT_RANGE;
 
             if (gap < range)
+            {
+                bool const isNew = (GetPlayerVisitFlags(solar->GetID()) & VISIT_SHOWN) == 0;
                 SetPlayerVisitFlags(solar->GetID(), (unsigned char)(visit | VISIT_SHOWN), true);
+                if (isNew && solar->GetType() == OBJ_JUMP_HOLE)
+                    AnnounceJumpHoleDiscovery();
+            }
         }
     }
 

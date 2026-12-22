@@ -365,19 +365,21 @@ bool HUDIsWaypointObjectID(unsigned objectID);
 // UpdateHUDHazardWarning.
 struct HUDHazardWarning
 {
-    std::vector<unsigned> JumpHolesInRange; // the ids of the scanned jump holes within 2000 m
-    unsigned ZoneFlags;                     // the zone mask of the last zone sample
-    float Timer;                            // seconds since the last zone sample
+    unsigned ZoneFlags; // the zone mask of the last zone sample
+    float Timer;        // seconds since the last zone sample
 
     void Update(float deltaSeconds);
 
 private:
-    void AnnounceJumpHoles(CShip* ship, Vector const& shipPos);
     void AnnounceZoneHazards(CShip const* ship, unsigned newFlags);
 };
 
 // Runs the hazard-warning state's Update(deltaSeconds).
 void UpdateHUDHazardWarning(float deltaSeconds);
+
+// Decomp-only: the ship's computer says "Anomaly detected" ([Hud] jump_hole_voice). Called when the
+// player discovers a jump hole.
+void AnnounceJumpHoleDiscovery();
 
 // Set by HUDHazardWarning::Update while the ship, outside an atmosphere, sits in a zone with
 // Universe::ZONE_PROP_DAMAGE (the "radiation_damage_detected" zone).

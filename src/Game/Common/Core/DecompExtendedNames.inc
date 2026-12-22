@@ -205,6 +205,7 @@
 {"Group", "block_invites_on_mission"},
 {"Hud", "hide_key"},
 {"Hud", "other_buttons_through_windows"},
+{"Hud", "jump_hole_voice"},
 {"Hud", "offscreen_arrow_fade_distance"},
 {"Hud", "default_radar_range"},
 {"Hud", "player_name_drop"},

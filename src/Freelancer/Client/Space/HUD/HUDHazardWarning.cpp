@@ -9,6 +9,7 @@
 #include "Common/Archetype.h"
 #include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"
+#include "Common/DecompExtended.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Universe.h"
 #include "Common/Equip.h"
@@ -33,14 +34,26 @@
 namespace
 {
     // Constants local to this file.
-    // The distance within which a scanned jump hole is announced.
-    double const JUMP_HOLE_WARNING_RANGE = 2000.0;
     // The time between two zone samples, and the radius of the sampled sphere about the ship.
     float const HAZARD_SAMPLE_SECONDS = 2.0f;
     float const HAZARD_SAMPLE_RADIUS = 25.0f;
 
-    // The voice-line ids of the hazard announcements.
-    unsigned const VOICE_ANOMALY_DETECTED = CreateID("anomaly_detected");
+    // Whether the ship's computer announces a jump hole that the player discovers ([Hud]
+    // jump_hole_voice of decomp_extended.ini).
+    bool s_JumpHoleVoice = true;
+
+    const DecompExtended::Key HAZARD_WARNING_KEYS[] = {
+        DecompExtended::Bool("Hud", "jump_hole_voice", &s_JumpHoleVoice, true,
+                           DecompExtended::SIDE_CLIENT,
+                           "The ship's computer says \"Anomaly detected\" when the player discovers "
+                           "a jump hole; false is silent, as in the original."),
+    };
+
+    DecompExtended::Registration s_HazardWarningKeysRegistration(HAZARD_WARNING_KEYS);
+
+    // The voice-line ids of the hazard announcements. The original asks for "anomaly_detected",
+    // which the stock voice files do not have.
+    unsigned const VOICE_ANOMALY_DETECTED = CreateID("nnv_anomaly_detected");
 
     unsigned const VOICE_DANGER = CreateID("danger");
 
@@ -56,13 +69,12 @@ namespace
 
     unsigned const VOICE_INCREASED_DRAG = CreateID("increased_drag_detected");
 
-    HUDHazardWarning s_HUDHazardWarning = {{}, 0, HAZARD_SAMPLE_SECONDS};
+    HUDHazardWarning s_HUDHazardWarning = {0, HAZARD_SAMPLE_SECONDS};
 
     bool s_HUDRadiationZoneWarning = false;
 } // namespace
 
-// Check jump holes on every update, including trade lane travel. Outside trade lanes,
-// sample zone hazards every two seconds and announce at most one new hazard.
+// Outside trade lanes, sample zone hazards every two seconds and announce at most one new hazard.
 // Retail: 0x004f4f50
 void HUDHazardWarning::Update(float deltaSeconds)
 {
@@ -76,7 +88,6 @@ void HUDHazardWarning::Update(float deltaSeconds)
     }
     if (reset)
     {
-        JumpHolesInRange.clear();
         ZoneFlags = 0;
         Timer = HAZARD_SAMPLE_SECONDS;
         s_HUDRadiationZoneWarning = false;
@@ -89,7 +100,6 @@ void HUDHazardWarning::Update(float deltaSeconds)
     // A player object that is no ship ends the update with the hazard state unchanged.
     if (ship == nullptr)
         return;
-    AnnounceJumpHoles(ship, shipPos);
 
     // Nothing more while the ship rides a trade lane (no reset either).
     if (ship->IsUsingTradelane())
@@ -117,42 +127,10 @@ void HUDHazardWarning::Update(float deltaSeconds)
     Timer = 0.0f;
 }
 
-// Announce every scanned jump hole that comes within JUMP_HOLE_WARNING_RANGE.
-void HUDHazardWarning::AnnounceJumpHoles(CShip* ship, Vector const& shipPos)
+void AnnounceJumpHoleDiscovery()
 {
-    std::vector<unsigned> inRange;
-    CEScanner const* const scanner = static_cast<CEScanner const*>(
-        ship->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
-    if (scanner != nullptr)
-    {
-        for (int index = 0; index < scanner->Scans.GetCount(); ++index)
-        {
-            CWatchable const* const watched = scanner->Scans.GetEntries()[index].Target();
-            if (watched == nullptr)
-                continue;
-            IObjRW* const candidate =
-                ObjRwFromWatchable(watched);
-            if (candidate == nullptr)
-                continue;
-            unsigned type = 0;
-            if (candidate->GetType(type) != 0 || type != OBJ_JUMP_HOLE)
-                continue;
-            Vector const& pos = candidate->GetPosition();
-            // The differences are rounded to float; the squares are summed z, y, x in double.
-            float const dx = pos.x - shipPos.x;
-            float const dy = pos.y - shipPos.y;
-            float const dz = pos.z - shipPos.z;
-            double const lengthSq = (double)dz * dz + (double)dy * dy +
-                                    (double)dx * dx;
-            if (!(lengthSq < JUMP_HOLE_WARNING_RANGE * JUMP_HOLE_WARNING_RANGE))
-                continue;
-            unsigned const id = candidate->GetID();
-            inRange.push_back(id);
-            if (std::find(JumpHolesInRange.begin(), JumpHolesInRange.end(), id) == JumpHolesInRange.end())
-                QueueHazardVoiceLine(VOICE_ANOMALY_DETECTED);
-        }
-    }
-    JumpHolesInRange.swap(inRange);
+    if (s_JumpHoleVoice)
+        QueueHazardVoiceLine(VOICE_ANOMALY_DETECTED);
 }
 
 // Announce one hazard that newFlags has and ZoneFlags has not, the first match, and switch the

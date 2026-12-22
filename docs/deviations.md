@@ -118,6 +118,7 @@ The last column gives the [decomp_extended.ini](ini/decomp_extended.md) key and 
 | Dock request | Fails with the "dock too far" voice beyond 10,000 m from the dock object. | Accepted from any distance. The autopilot flies to the object. | `[Docking] max_request_distance = 10000` |
 | [Weapon groups](#weapon-group-controls) | Toggling a weapon also edits the active group. | Only Assign Weapon Group saves a selection in flight. | `[WeaponGroups] explicit_assignment = false` |
 | Weapon numbers | Each number identifies a weapon slot. There is no group indicator. | A smaller digit beside the slot identifies one group. | `[StatusPanel] show_weapon_groups = false` |
+| Voice line for a new jump hole | Silent: the game asks for a voice line that the stock files do not have. | Says "Anomaly detected" when the player discovers a jump hole. | `[Hud] jump_hole_voice = false` |
 | Contact list | Rebuilds every 3 seconds. | Rebuilds every 1.5 seconds. | `[ContactList] rebuild_interval = 3` |
 | Contact distance | Replaces the distance with "Far" from 99,999 m. | Shows a number until 999,999 m. | `[ContactList] range_far_limit = 99999` |
 | Speed display | Shows dashes above 999 m/s. | Shows numbers up to 99,999 m/s. | `[Gauges] speed_text_max = 999` |
