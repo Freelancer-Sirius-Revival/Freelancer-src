@@ -104,13 +104,11 @@ struct EffectArch
     unsigned char FlagsHigh[3];          // the flags dword's upper bytes, always 0
     int RefCount;
 
-    // EffectArch's constructor: only the fields below are written; LgtEffect past its first
-    // byte stays as it was.
-    void Construct();
-
-    // EffectArch's destructor: with references still out, a warning, then every one of them
-    // dropped.
-    void Destruct();
+    EffectArch();
+    // With references still out, a warning, then every one of them dropped.
+    ~EffectArch();
+    EffectArch(EffectArch const&) = delete;
+    EffectArch& operator=(EffectArch const&) = delete;
 
     // The argument is never read. VisEffect through VisEffectArch::AddRef, SndEffect through
     // AcquireClientSoundArch, then ++RefCount.

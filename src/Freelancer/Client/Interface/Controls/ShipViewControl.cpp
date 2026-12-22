@@ -391,8 +391,7 @@ CShipViewControl::CShipViewControl()
     m_LightCount = 3;
     for (int index = 0; index < m_LightCount; ++index)
     {
-        CEngineLight* const light = static_cast<CEngineLight*>(operator new(sizeof(CEngineLight)));
-        EngineLightInit(light, LIGHT_NONE);
+        CEngineLight* const light = new CEngineLight(LIGHT_NONE);
         m_Lights[index] = light;
         light->SetType(LIGHT_DIRECTIONAL, false);
 
@@ -422,7 +421,7 @@ CShipViewControl::~CShipViewControl()
     for (int index = 0; index < m_LightCount; ++index)
     {
         if (m_Lights[index] != nullptr)
-            EngineLightDelete(m_Lights[index]);
+            delete m_Lights[index];
     }
 
     if (m_Visuals != nullptr)

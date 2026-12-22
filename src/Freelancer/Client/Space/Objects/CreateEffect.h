@@ -10,26 +10,6 @@
 class CClientGameobj;
 class Transform;
 
-// EffectArch's construct / destruct, used for the stack archetypes the notify handlers build,
-// live with the registry in VisEffectArch.cpp. The stack archetype's destructor also runs when
-// an exception leaves those handlers: hence a scoped object.
-struct ScopedEffectArch
-{
-    ScopedEffectArch()
-    {
-        Arch.Construct();
-    }
-    ~ScopedEffectArch()
-    {
-        Arch.Destruct();
-    }
-    EffectArch Arch;
-
-private:
-    ScopedEffectArch(ScopedEffectArch const&) = delete;
-    ScopedEffectArch& operator=(ScopedEffectArch const&) = delete;
-};
-
 // The createeffect.h sequence the notify handlers share (the ship's Notify once, the solar's
 // three times). Only with EFFECTS on. The archetype is not AddRef'd; on success the companion
 // is copied into go's effect list -- its arch entry keeps the address of the stack archetype

@@ -184,11 +184,6 @@ void CEngineLight::DestructLightBody()
 }
 
 // Retail: 0x00410ca0
-void EngineLightInit(CEngineLight* light, int lightType)
-{
-    ::new (light) CEngineLight(lightType);
-}
-
 CEngineLight::CEngineLight(int lightType)
 {
     // Only the fields below are written: the list links are left as they are.
@@ -328,9 +323,8 @@ bool CEngineLight::Enable()
 CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
                                 Vector const* direction)
 {
-    // The ctor always gets LIGHT_NONE, never the source type.
-    CEngineLight* light = static_cast<CEngineLight*>(::operator new(sizeof(CEngineLight)));
-    EngineLightInit(light, LIGHT_NONE);
+    // SetLight sets the type.
+    CEngineLight* const light = new CEngineLight(LIGHT_NONE);
 
     // A local copy; a point light has theta and phi forced to pi before SetLight sees them.
     D3DLight8 local = *source;
@@ -371,13 +365,6 @@ Vector const* ThornLightPropsTarget(ThornLightProps const* props)
 
 // Retail: 0x00557130
 void EngineLightDestroy(CEngineLight* light)
-{
-    // The deleting destructor.
-    EngineLightDelete(light);
-}
-
-// Retail: 0x00410ba0
-void EngineLightDelete(CEngineLight* light)
 {
     delete light;
 }

@@ -314,8 +314,7 @@ namespace
         }
 
         // The sound id is the ship companion's bay door open or close sound.
-        ScopedEffectArch scoped;
-        EffectArch& arch = scoped.Arch;
+        EffectArch arch;
         IDString const* const soundID = Archetype::CliShipBayDoorSound(shipArch->Companion, open);
         arch.SndEffect = LookupClientSoundArch(soundID);
 
@@ -390,8 +389,7 @@ void CClientShipGameobj::PlayCargoJettisonSound()
         MatrixSetIdentity(hp.Orient);
     }
 
-    ScopedEffectArch scoped;
-    EffectArch& arch = scoped.Arch;
+    EffectArch arch;
     arch.SndEffect = LookupClientSoundArch(&g_SndCargoJettisoned);
 
     Transform pose;

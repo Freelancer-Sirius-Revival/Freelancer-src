@@ -380,8 +380,7 @@ namespace
         // The archetype is read through the 0x303 narrowing.
         CObject* const obj = go->GetObject();
         CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
-        ScopedEffectArch scoped;
-        EffectArch& arch = scoped.Arch;
+        EffectArch arch;
         IDString const* const soundID =
             Archetype::CliSolarDoorSound(solar->GetArchetype()->Companion, open);
         arch.SndEffect = LookupClientSoundArch(soundID);

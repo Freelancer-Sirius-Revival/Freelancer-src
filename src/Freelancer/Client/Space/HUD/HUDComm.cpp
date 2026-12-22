@@ -273,8 +273,7 @@ namespace
     // The key light of the portrait, or null when it cannot be enabled.
     CEngineLight* CreatePortraitLight()
     {
-        CEngineLight* const newLight = static_cast<CEngineLight*>(operator new(sizeof(CEngineLight)));
-        EngineLightInit(newLight, LIGHT_NONE);
+        CEngineLight* const newLight = new CEngineLight(LIGHT_NONE);
         newLight->SetType(LIGHT_POINT, false);
         Vector const lightPos = {0.23f, 0.31f, -0.92f};
         newLight->SetPosition(&lightPos);
@@ -283,7 +282,7 @@ namespace
         newLight->SetRadius(RECEIVER_LIGHT_RADIUS);
         if (!newLight->Enable())
         {
-            EngineLightDelete(newLight);
+            delete newLight;
             return nullptr;
         }
         return newLight;
@@ -1594,7 +1593,7 @@ CHUD_Receiver::~CHUD_Receiver()
     }
     if (m_Light != nullptr)
     {
-        EngineLightDelete(m_Light);
+        delete m_Light;
     }
     g_EngineCharacterCache.DeleteAll();
     SetHUDCommInstance(nullptr);

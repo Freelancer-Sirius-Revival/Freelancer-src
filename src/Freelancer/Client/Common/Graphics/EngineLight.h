@@ -48,6 +48,7 @@ enum EngineLightFlags
 
 struct CEngineLight
 {
+    // lightType 1/2/3 and -2 are kept, anything else is -1.
     explicit CEngineLight(int lightType = LIGHT_NONE);
     virtual ~CEngineLight();
     virtual bool Enable();
@@ -105,7 +106,7 @@ public:
     void PushUpdate();
 
     // Set LIGHT_FLAG_DYNAMIC to dynamic and the light type via the same switch as
-    // EngineLightInit/CEngineLight::SetLight (StoreType, always touching m_D3d.Type).
+    // the constructor and SetLight (StoreType, always touching m_D3d.Type).
     void SetType(int lightType, bool dynamic);
 
     // Raw m_D3d.Range write, no attenuation recompute and no pipeline push (unlike
@@ -190,9 +191,6 @@ private:
     void DestructLightBody();
 };
 
-// Construct in place. lightType 1/2/3 and -2 are kept, anything else is -1.
-void EngineLightInit(CEngineLight* light, int lightType);
-
 // Truncate each of rgb3 (0..255 scale), clamp to [0, 0xFF], store in the same
 // order (out4[i] from rgb3[i]) and set out4[3] = 0xFF. Returns out4.
 unsigned char* EngineLightPackColorBytes(unsigned char* out4, ColorRGB const* rgb3);
@@ -224,9 +222,6 @@ D3DLight8 const* ThornLightPropsD3d(ThornLightProps const* props);
 Vector const* ThornLightPropsTarget(ThornLightProps const* props);
 // Destroys and frees the light.
 void EngineLightDestroy(CEngineLight* light);
-// The deleting destructor: the destructor body and operator delete. For a light from
-// operator new + EngineLightInit, e.g. ShipViewControl's three.
-void EngineLightDelete(CEngineLight* light);
 
 // D3DRS_AMBIENT read back into outRGB: [0] = bits 16..23,
 // [1] = bits 8..15, [2] = bits 0..7. Nothing when outRGB is null.

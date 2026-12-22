@@ -182,11 +182,7 @@ namespace
     // EffectArchLoadINI's [Effect] branch.
     void LoadEffectSection(INIReader* reader, bool reload)
     {
-        // A failed new leaves a null arch, which the value loop then writes through.
-        EffectArch* const arch = static_cast<EffectArch*>(operator new(sizeof(EffectArch)));
-        if (arch != nullptr)
-            arch->Construct();
-
+        EffectArch* const arch = new EffectArch;
         while (reader->ReadValue())
             arch->ParseValue(reader);
 
@@ -207,11 +203,7 @@ namespace
                   __FILE__, __LINE__, EffectArchNickname(arch));
         }
 
-        if (arch != nullptr)
-        {
-            arch->Destruct();
-            operator delete(arch);
-        }
+        delete arch;
     }
 
     // Once (s_FXRuntimeBound), with an FX runtime: BindUnknown and BindAlchemy get
@@ -346,7 +338,7 @@ int EffectArchLoadINI(char const* path, bool reload)
 }
 
 // Retail: 0x0040e250
-void EffectArch::Construct()
+EffectArch::EffectArch()
 {
     EffectType = 0;
     NicknameID = 0;
@@ -372,7 +364,7 @@ void EffectArch::Construct()
 }
 
 // Retail: 0x0040e2a0
-void EffectArch::Destruct()
+EffectArch::~EffectArch()
 {
     int dangling = RefCount;
     if (dangling <= 0)
@@ -613,17 +605,8 @@ void EffectArch::Merge(EffectArch const* incoming)
 // Retail: 0x0040ef30
 void EffectArchShutdown()
 {
-    // The nodes stay until the clear below.
-    for (std::map<unsigned, EffectArch*>::iterator it = s_EffectArchs.begin();
-         it != s_EffectArchs.end(); ++it)
-    {
-        EffectArch* const arch = it->second;
-        if (arch == nullptr)
-            continue;
-        arch->Destruct();
-        operator delete(arch);
-    }
-
+    for (std::pair<unsigned const, EffectArch*> const& entry : s_EffectArchs)
+        delete entry.second;
     s_EffectArchs.clear();
 
     // Then the FX runtime is unbound.
