@@ -416,8 +416,7 @@ void CAction_Explode::SpawnInnardsDebris()
     if (m_Arch->InnardsDebrisRadius > 0.0f)
         spawnRadius = m_Arch->InnardsDebrisRadius;
 
-    // No innards_debris_object entries is an error. The count goes to FDUMP as a double
-    // although the format says %d.
+    // No innards_debris_object entries is an error.
     std::vector<unsigned> const& objects = m_Arch->InnardsDebrisObjects;
     int const objectCount = (int)objects.size();
     if (objectCount <= 0)
@@ -426,7 +425,7 @@ void CAction_Explode::SpawnInnardsDebris()
               "%s(%d) : *** ERROR: [Explosion] %s has innards_debris_num = %d, but has no "
               "'innards_debris_object =' entries",
               __FILE__, __LINE__, m_Arch->Nickname.GetLogString(),
-              (double)m_Arch->InnardsDebrisNum);
+              (int)m_Arch->InnardsDebrisNum);
         return;
     }
 
