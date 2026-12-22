@@ -1,7 +1,7 @@
-// CClientImpl, RemoteClient's implementation of IClient and IChatClient: the object Server.dll
-// calls to send to remote players over the network. It holds the packet factory, the DirectPlay
-// host and the proxies of up to 128 connected clients. RemoteClient.dll runs in the server
-// process; the game client talks to a remote server through RemoteServer.dll.
+// CClientImpl, the IClient and IChatClient that Server.dll calls to send to remote players. It
+// holds the packet factory, the DirectPlay host and the proxies of the connected clients.
+//
+// RemoteClient.dll runs in the server process; the game client uses RemoteServer.dll.
 //
 // Retail: RemoteClient.dll, class CClientImpl.
 
@@ -29,7 +29,7 @@ private:
     class CDPClientProxy* m_ClientProxies[MAX_REMOTE_CLIENTS];
     int m_NumClients;
 
-    // Sends a PacketType filled by its Set function.
+    // Fills a new packet with its Set function and pushes it.
     template<typename PacketType, typename... ArgType>
     void SendPacket(unsigned int clientID, const ArgType&... args)
     {
@@ -51,7 +51,7 @@ public:
     virtual void SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
                                          unsigned int tradelaneRing1, unsigned int tradelaneRing2) override;
     virtual void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoInfo& info) override;
-    // Releases the packet after sending or dropping it. A null packet disconnects a known client.
+    // Releases the packet in any case. A null packet disconnects the client.
     virtual void PushToClient(unsigned int clientID, CDAPacket* packet) override;
     virtual bool Startup(unsigned int maxPlayers, unsigned int port) override;
     virtual void OnConnect(unsigned int clientID) override;
@@ -188,18 +188,18 @@ public:
     virtual void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) override;
 };
 
-extern "C" __declspec(dllexport) CClientImpl g_Client;  // retail: Client
+extern "C" __declspec(dllexport) CClientImpl g_Client;
 
 CDPServer* CreateRemoteClientHost();
 
 struct IServer;
 class IChatServer;
 
-// Transport.cpp: the server the received calls are handed to.
+// The server that gets the received calls (Transport.cpp).
 IServer* RemoteClientGetServer();
 IChatServer* RemoteClientGetChatServer();
-// Transport.cpp: Server.dll accepted the login of clientID's connection; from now
-// on its proxy lets every client packet type through, not only FLPACKET_CLIENT_LOGIN.
+// Server.dll has accepted the login: from now on the client may send every client packet, not
+// only LOGIN (Transport.cpp).
 void RemoteClientMarkLoginAccepted(unsigned int clientID);
-// FLServerPacketHandler.cpp: decodes one received packet and makes the call.
+// Makes the call of a decoded packet and releases the packet (FLServerPacketHandler.cpp).
 void HandleClientPacket(unsigned int clientID, class CDAPacket* packet);

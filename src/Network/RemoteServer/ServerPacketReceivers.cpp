@@ -1,7 +1,5 @@
-// RemoteServer's receive side: IServerImpl::HandlePacket and its two parts, the receivers of the
-// common packets (RPCHandleIncomingPacket) and of the server packets (RPCHandleServerPacket).
-// Each receiver rebuilds the arguments of the call from the packet and calls the matching IClient
-// method in the game.
+// The receiving side of RemoteServer: IServerImpl::HandlePacket turns the common and server
+// packets into calls of the game's IClient.
 //
 // Retail: RemoteServer.dll.
 
@@ -43,14 +41,9 @@ struct CRPCLocalCostumeHint final : public CCostumeHint
 {
 };
 
-// ----- FLPACKET_SERVER_CHARACTERINFO receiver -----
-
 // Helpers local to this file.
 namespace
 {
-    // The body of IServerImpl::HandleCharacterInfo; `this` is never read, so the
-    // FLPACKET_SERVER_CHARACTERINFO case and the exported member share it. For each record a new
-    // CharacterSet::CharacterInfo is filled and appended to the set.
     bool RPCServerHandleCharacterInfo(const CDAPacket* packet, IClient* client,
         unsigned int clientID)
     {
@@ -60,8 +53,7 @@ namespace
         for (const RPCServerCharacterRecord& record : typed->Records)
         {
             CharacterSet::CharacterInfo* info = new (std::nothrow) CharacterSet::CharacterInfo();
-            // The game reads every entry of the set; one that cannot be allocated (memory
-            // exhausted) is left out.
+            // Without memory the entry is left out; the game reads every entry of the set.
             if (info != nullptr)
             {
                 record.FillInfo(info);
@@ -79,10 +71,7 @@ bool IServerImpl::HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client
 {
     return RPCServerHandleCharacterInfo(reinterpret_cast<const CDAPacket*>(packet), client, clientID);
 }
-// ----- end FLPACKET_SERVER_CHARACTERINFO receiver -----
 
-// Nothing in RemoteServer calls it; the FLPACKET_SERVER_DAMAGEOBJECT case repeats its body.
-// `this` is unused.
 // Retail: 0x06bd5030
 bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client, unsigned int clientID)
 {
@@ -103,9 +92,8 @@ namespace
 {
     void HandleServerCreateShip(const CServerCreateShipPacket* typed, IClient* client)
     {
-        // FmtStr::Unflatten ignores the block size; a packet whose name block does not
-        // hold the FmtStr it starts is dropped here (the original reads on past it). A
-        // block of 0 bytes is read as no name.
+        // Unflatten does not test the size of the block. A packet whose block is too short for
+        // its FmtStr is dropped. A block of 0 bytes means no name.
         if (!SinglePlayer() &&
             ((typed->NameASize != 0 && !RPCFlatFmtStrFits(typed->NameA.get(), typed->NameASize)) ||
              (typed->NameBSize != 0 && !RPCFlatFmtStrFits(typed->NameB.get(), typed->NameBSize))))
@@ -125,7 +113,6 @@ namespace
         createInfo.MarkedBy = typed->MarkedBy != 0;
         if (!SinglePlayer())
         {
-            // The vibe is the packet's Object.VibeGroupID.
             FmtStr nameA;
             FmtStr nameB;
             nameA.Unflatten(typed->NameASize != 0 ? typed->NameA.get() : nullptr, typed->NameASize);
@@ -141,8 +128,8 @@ namespace
 
     void HandleServerCreateLoot(const CServerCreateLootPacket* typed, IClient* client)
     {
-        // An empty list sends nothing. count is the low byte of the list size (the decoder reads
-        // at most 255 records), so every element gets a record, copied at a byte index.
+        // An empty list makes no call. The decoder allows at most 255 records, so the byte is
+        // enough.
         const std::list<RPCServerLootRecord>& loot = typed->Loot;
         if (loot.size() == 0)
         {
@@ -178,8 +165,6 @@ namespace
 
     void HandleServerSetReputation(const CServerSetReputationPacket* typed, IClient* client)
     {
-        // Rank and the unused part of
-        // DisplayName start at zero.
         ServerSetReputationInfo info;
         info.Rank = 0;
         for (unsigned int index = 0; index < sizeof(info.DisplayName) / sizeof(info.DisplayName[0]); ++index)
@@ -203,9 +188,7 @@ namespace
 
     void HandleServerSetGroupFeelings(const CServerSetGroupFeelingsPacket* typed, IClient* client)
     {
-        // The name's strncpy is bounded by the wire size, not by the 16-byte field; the
-        // decoder admits at most 16 bytes. The game copies the relations
-        // (IClientImpl::SendServerSetGroupFeelings). For an empty list Relations is null.
+        // The decoder allows at most 16 bytes, the size of Name.
         ServerSetGroupFeelingsInfo info;
         std::memset(info.Name, 0, sizeof(info.Name));
         std::strncpy(info.Name, typed->Name.data(), typed->Name.size());
@@ -217,8 +200,6 @@ namespace
 
     void HandleServerSetAddItem(const CServerSetAddItemPacket* typed, IClient* client)
     {
-        // Setters in this order. The mission byte is copied into
-        // EquipDesc::Mission as is, without a bool test.
         EquipDesc desc;
         desc.SetArchID(typed->ArchID);
         desc.SetID((unsigned short)typed->ID);
@@ -242,11 +223,9 @@ namespace
     void HandleServerRequestSpaceScript(const CServerRequestSpaceScriptPacket* typed,
                                         IClient* client)
     {
-        // The wire carries neither the position nor the camera mode: the position is zero
-        // and the camera keeps its transform. The rest of the name buffer stays
-        // unwritten. A named request's Name ends in 0 within REQUEST_SPACE_SCRIPT_NAME_SIZE bytes (the
-        // decoder fails any other). Without a name the record's name
-        // starts empty, which the camera loads as a missing script.
+        // The position and the camera mode are not in the packet. The decoder makes sure that the
+        // name ends within REQUEST_SPACE_SCRIPT_NAME_SIZE bytes. An empty name counts as a
+        // missing script.
         ServerRequestSpaceScriptInfo info;
         info.ObjectID = typed->ObjectID;
         info.Position = {0.0f, 0.0f, 0.0f};
@@ -266,13 +245,10 @@ namespace
     void HandleServerSetMissionObjectives(const CServerSetMissionObjectivesPacket* typed,
                                           IClient* client)
     {
-        // The decoder links one record per Count and fails the packet on a record it
-        // cannot read, so the packet's i-th record exists. Entries is null when Count is
-        // 0. A Count whose
-        // entry array cannot be allocated (memory exhausted, or a count far beyond any
-        // mission's objectives) drops the packet.
-        // FmtStr::Unflatten ignores the block size; a packet whose blocks do not hold
-        // the FmtStrs they start is dropped here (the original reads on past them).
+        // The number of records is Count; the decoder refuses anything else. Without memory for
+        // the entries the packet is dropped.
+        // Unflatten does not test the size of the block, so a packet with a block that is too
+        // short for its FmtStr is dropped too.
         if (!RPCFlatFmtStrFits(typed->Title.Data.get(), typed->Title.Size) ||
             !RPCFlatFmtStrFits(typed->Description.Data.get(), typed->Description.Size))
         {
@@ -318,10 +294,8 @@ namespace
 
     void HandleServerCreateSolar(const CServerCreateSolarPacket* typed, IClient* client)
     {
-        // Outside single player the vibe is created, named, affiliated and given its
-        // attitude.
-        // FmtStr::Unflatten ignores the block size; a packet whose name block does not
-        // hold the FmtStr it starts is dropped here (the original reads on past it).
+        // Unflatten does not test the size of the block. A packet whose block is too short for
+        // its FmtStr is dropped.
         if (!SinglePlayer() && (!RPCFlatFmtStrFits(typed->NameA.get(), typed->NameASize) ||
                                 !RPCFlatFmtStrFits(typed->NameB.get(), typed->NameBSize)))
         {
@@ -347,16 +321,14 @@ namespace
 
     void HandleServerLoadHint(const CServerLoadHintPacket* typed, IClient* client)
     {
-        // Only LOAD_HINT_KIND_COSTUME builds a hint, a CRPCLocalCostumeHint, then
-        // UnSerialize. Any other Kind is dropped (the original passes a null hint, which
-        // the game reads through), as is a costume that names more than its
-        // COSTUME_ACCESSORY_CAPACITY accessory slots.
+        // Only a costume is rebuilt; any other kind is dropped, and so is a costume with more
+        // than COSTUME_ACCESSORY_CAPACITY accessories.
         if (typed->Kind != LOAD_HINT_KIND_COSTUME || typed->Size > sizeof(Costume))
         {
             return;
         }
         CCostumeHint* hint = new (std::nothrow) CRPCLocalCostumeHint;
-        // With the address space exhausted the hint is dropped like a bad packet.
+        // Out of memory.
         if (hint == nullptr)
         {
             return;
@@ -381,8 +353,7 @@ namespace
         }
         if (typed->Kind == PLAYER_LIST_KIND_ENTRY)
         {
-            // An entry whose wire carried no name (count 0) is skipped (the
-            // original passes it on, and the game runs wcslen on null).
+            // Without a name the entry is dropped; the game needs one.
             if (!typed->Name.empty())
             {
                 client->SendServerPlayerListAdd(LOCAL_CLIENT_ID, typed->Name.data(),
@@ -399,9 +370,6 @@ namespace
 
     void HandleServerMiscObjUpdate(CServerMiscObjUpdatePacket* typed, IClient* client)
     {
-        // Flags is re-read from the packet for every test except the
-        // MISC_OBJ_UPDATE_FLAG_GROUP_ID / MISC_OBJ_UPDATE_FLAG_PLAYER_ID pair, which tests
-        // one snapshot. The text and the vector go by address into the packet.
         if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
         {
             client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, typed->ObjectID,
@@ -447,7 +415,7 @@ namespace
     }
 
 
-// The connect response supplies the assigned ID. Subsequent game callbacks use LOCAL_CLIENT_ID.
+// The server's packets have no client id; the game gets LOCAL_CLIENT_ID.
 void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
 {
     unsigned int opcode = packet->GetOpcode();
@@ -456,7 +424,7 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
         {
             case FLPacketOpcode(FLPACKET_SERVER_CONNECTRESPONSE):
             {
-                // The only SERVER call without a client id.
+                // The id that the server gave to this client.
                 client->OnConnect(static_cast<const CConnectResponsePacket*>(packet)->Value);
                 break;
             }
@@ -468,8 +436,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_CHARACTERINFO):
             {
-                // HandleCharacterInfo(packet, s_GameClient, LOCAL_CLIENT_ID); `this` is unused by
-                // the member, so the shared body is called directly.
                 RPCServerHandleCharacterInfo(packet, client, LOCAL_CLIENT_ID);
                 break;
             }
@@ -478,7 +444,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             case FLPacketOpcode(FLPACKET_SERVER_DAMAGEOBJECT):
             {
-                // HandleDamageObject's body, with LOCAL_CLIENT_ID.
                 const CDAPDamageSpaceObj* typed =
                     static_cast<const CDAPDamageSpaceObj*>(packet);
                 DamageList local;
@@ -510,8 +475,7 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_CHARSELECTVERIFIED):
             {
-                // Field_0x04 stays unwritten; the game never reads it.
-                // The double is a bit copy.
+                // Field_0x04 is not in the packet and stays unset; the game does not read it.
                 const CServerCharSelectVerifiedPacket* typed =
                     static_cast<const CServerCharSelectVerifiedPacket*>(packet);
                 ServerCharSelectVerifiedInfo info;
@@ -548,9 +512,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 client->SendServerSetStartRoom(LOCAL_CLIENT_ID, typed->First, typed->Second);
                 break;
             }
-            // GF list cases: every IClient argument is read straight off the packet, client id
-            // LOCAL_CLIENT_ID; the packet stays owned by the caller (its destructor frees a
-            // blob's data).
             case FLPacketOpcode(FLPACKET_SERVER_GFCOMPLETENEWSBROADCASTLIST):
                 client->SendServerGFCompleteNewsBroadcastList(LOCAL_CLIENT_ID,
                     static_cast<CServerGFCompleteNewsBroadcastListPacket*>(packet)->Value);
@@ -639,7 +600,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 client->SendServerGFUpdateAmbientScript(LOCAL_CLIENT_ID, typed->Data.get(), typed->Size);
                 break;
             }
-            // ===== SERVER 0x20..0x3f =====
             case FLPacketOpcode(FLPACKET_SERVER_GFMISSIONVENDORACCEPTANCE):
             {
                 const CServerGFMissionVendorAcceptancePacket* typed =
@@ -703,8 +663,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             {
                 const CServerRequestCreateShipRespPacket* typed =
                     static_cast<const CServerRequestCreateShipRespPacket*>(packet);
-                // The wire byte as the bool: the callee keeps one byte, so only values above 1
-                // would differ.
                 client->SendServerRequestCreateShipResp(LOCAL_CLIENT_ID, typed->Success != 0,
                     typed->ShipID);
                 break;
@@ -807,8 +765,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             {
                 const CServerReplaceMissionObjectivePacket* typed =
                     static_cast<const CServerReplaceMissionObjectivePacket*>(packet);
-                // FmtStr::Unflatten ignores the block size; a packet whose block does not hold
-                // the FmtStr it starts is dropped here (the original reads on past it).
+                // Unflatten does not test the size of the block. A packet whose block is too
+                // short for its FmtStr is dropped.
                 if (!RPCFlatFmtStrFits(typed->TextData.get(), typed->TextSize))
                     break;
                 ServerReplaceMissionObjectiveInfo info;
@@ -824,7 +782,7 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             case FLPacketOpcode(FLPACKET_SERVER_CREATEGUIDED):
             {
-                // The decoder sets OwnerPlayer to zero. The packet omits it.
+                // OwnerPlayer is not in the packet; the decoder sets it to 0.
                 const CServerCreateGuidedPacket* typed =
                     static_cast<const CServerCreateGuidedPacket*>(packet);
                 ServerCreateGuidedInfo info;
@@ -890,8 +848,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                     (int)static_cast<const CServerSetMissionSuccessesPacket*>(packet)->Value);
                 break;
             }
-            // ===== end SERVER 0x20..0x3f =====
-            // ===== SERVER 0x40..0x5b =====
             case FLPacketOpcode(FLPACKET_SERVER_SETMISSIONFAILURES):
             {
                 client->SendServerSetMissionFailures(LOCAL_CLIENT_ID,
@@ -934,8 +890,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             case FLPacketOpcode(FLPACKET_SERVER_SET_MISSION_MESSAGE):
             {
                 CServerSetMissionMessagePacket* typed = static_cast<CServerSetMissionMessagePacket*>(packet);
-                // FmtStr::Unflatten ignores the block size; a packet whose block does not hold
-                // the FmtStr it starts is dropped here (the original reads on past it).
+                // Unflatten does not test the size of the block. A packet whose block is too
+                // short for its FmtStr is dropped.
                 if (!RPCFlatFmtStrFits(typed->TextData.get(), typed->TextSize))
                     break;
                 SetMissionMessageInfo info;
@@ -963,7 +919,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
                         case FLPacketOpcode(FLPACKET_SERVER_SETCOLLISIONGROUPS):
             {
-                // The packet's own list goes to the game, without a copy.
                 CServerSetCollisionGroupsPacket* typed =
                     static_cast<CServerSetCollisionGroupsPacket*>(packet);
                 client->SendServerSetCollisionGroups(LOCAL_CLIENT_ID, typed->Groups);
@@ -1004,7 +959,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             case FLPacketOpcode(FLPACKET_SERVER_SETDIRECTIVE):
             {
-                // The local is overwritten whole with the packet's Directive, padding included.
                 CServerSetDirectivePacket* typed = static_cast<CServerSetDirectivePacket*>(packet);
                 PayloadServerSetDirective info;
                 BitCopy(info, typed->Directive);
@@ -1013,7 +967,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             }
             case FLPacketOpcode(FLPACKET_SERVER_SENDCOMM):
             {
-                // receiverIsOwnShip is false.
                 CServerSendCommPacket* typed = static_cast<CServerSendCommPacket*>(packet);
                 client->SendServerSendComm(LOCAL_CLIENT_ID, typed->SenderID, typed->ReceiverID,
                     typed->VoiceID, typed->Body, typed->CaptionIDs, typed->TextIDs.data(),
@@ -1067,8 +1020,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
             case FLPacketOpcode(FLPACKET_SERVER_SET_MUSIC):
             {
                 const CServerSetMusicPacket* typed = static_cast<CServerSetMusicPacket*>(packet);
-                // The wire byte as the bool: the callee keeps one byte, so only values above 1
-                // would differ.
                 client->SendServerSetMusic(LOCAL_CLIENT_ID, typed->SpaceMusic, typed->DangerMusic,
                     typed->BattleMusic,
                     typed->OverrideMusic, typed->NoLoop != 0, typed->Fade);
@@ -1097,9 +1048,6 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                     static_cast<CServerMissionSaveAPacket*>(packet)->Value);
                 break;
             }
-            // ===== end SERVER 0x40..0x5b =====
-            // Any other opcode only has its packet released, by the caller
-            // (IServerImpl::HandlePacket).
             default:
                 break;
         }
@@ -1143,8 +1091,6 @@ void RPCHandlePlayerTrade(const CPlayerTradePacket* wire, IClient* client)
         client->SendCommonPlayerTradeRequestTrade(LOCAL_CLIENT_ID, wire->TargetPlayer);
         break;
     case PLAYER_TRADE_ACCEPT_TRADE:
-        // The wire byte as the bool: the callee keeps one byte, so only values
-        // above 1 would differ.
         client->SendCommonPlayerTradeAcceptTrade(LOCAL_CLIENT_ID, wire->TargetPlayer,
             wire->Accepted != 0);
         break;
@@ -1160,7 +1106,6 @@ void RPCHandleCommonPacket(CDAPacket* packet, IClient* client)
 {
     unsigned int opcode = packet->GetOpcode();
 
-    // COMMON payloads are reconstructed into real owning argument objects.
     switch (opcode)
     {
     case FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT):
@@ -1296,8 +1241,8 @@ void RPCHandleCommonPacket(CDAPacket* packet, IClient* client)
     case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
     {
         const CPopUpDialogPacket* wire = static_cast<const CPopUpDialogPacket*>(packet);
-        // FmtStr::Unflatten ignores the block size; a packet whose block does not hold
-        // the FmtStr it starts is dropped here (the original reads on past it).
+        // Unflatten does not test the size of the block. A packet whose block is too short for
+        // its FmtStr is dropped.
         if (!RPCFlatFmtStrFits(wire->TitleData.get(), wire->TitleSize) ||
             !RPCFlatFmtStrFits(wire->TextData.get(), wire->TextSize))
             break;
@@ -1327,7 +1272,6 @@ void RPCHandleCommonPacket(CDAPacket* packet, IClient* client)
     }
 }
 
-// The caller owns the packet, including the buffers passed directly to the client.
 void RPCHandleIncomingPacket(CDAPacket* packet)
 {
     IClient* client = s_GameClient;
@@ -1346,7 +1290,7 @@ void RPCHandleIncomingPacket(CDAPacket* packet)
 
 } // namespace
 
-// Release the packet after dispatch, including packets with an unhandled opcode.
+// Releases the packet, also when its opcode is unknown.
 // Retail: 0x06bd1260
 void IServerImpl::HandlePacket(CDAPacket* packet)
 {

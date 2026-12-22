@@ -1,7 +1,5 @@
-// CClientImpl's senders for the server packets: each IClient::SendServer* call
-// creates a packet, fills it from the arguments and pushes it to the client.
-//
-// The class is declared in ClientImpl.h; the packet codecs are in RemoteCommon.
+// CClientImpl: the senders of the server packets. Each method fills a packet with its arguments
+// and pushes it to the client.
 //
 // Retail: RemoteClient.dll, class CClientImpl.
 
@@ -25,8 +23,7 @@
 namespace
 {
 
-// Sends a PacketType that carries a copy of the data. A blob that cannot be copied (memory
-// exhausted) is not sent.
+// The packet gets a copy of data. Without memory for it nothing is sent.
 template<typename PacketType>
 void SendBlob(CClientImpl* self, unsigned int clientID, const unsigned char* data, unsigned int size)
 {
@@ -43,8 +40,7 @@ void SendBlob(CClientImpl* self, unsigned int clientID, const unsigned char* dat
 
 void CClientImpl::SendServerLoginResponse(unsigned int clientID, const unsigned char& status)
 {
-    // An accepted login is also noted, which opens the connection to every client packet type
-    // (CRemoteClientProxy::OnReceive).
+    // From now on the client may send every client packet (CRemoteClientProxy::OnReceive).
     if (status == LOGIN_ACCEPTED)
         RemoteClientMarkLoginAccepted(clientID);
     SendPacket<CLoginResponsePacket>(clientID, status);
@@ -55,15 +51,10 @@ void CClientImpl::SendServerSetShipArch(unsigned int clientID, unsigned int ship
     SendPacket<CSetShipArchPacket>(clientID, shipArchID);
 }
 
-// ===== SERVER 0x01..0x1f =====
-// Every sender creates its packet, fills the payload and hands the packet to PushToClient. A
-// failed allocation of a flattened text or a blob (memory exhausted) releases the packet and
-// sends nothing. A block another RemoteCommon setter cannot allocate is left out of the packet,
-// which is then sent without it. The client id is never in the payload.
+// Without memory for a flattened text or a blob nothing is sent. Any other block that cannot be
+// allocated is left out of the packet.
 
-// Walks the null-terminated MetaList and converts and appends every record. A null entry
-// appends the previous entry's record again, so that record ships twice. A null entry before
-// the first record is skipped.
+// A null entry sends the entry before it again; null entries at the start are left out.
 // Retail: 0x06b35350
 void CClientImpl::SendServerCharacterInfo(unsigned int clientID, const CharacterSet& characters)
 {
@@ -95,7 +86,6 @@ void CClientImpl::SendServerDamageObject(unsigned int clientID, unsigned int obj
     PushToClient(clientID, packet);
 }
 
-// The double is copied bit for bit.
 // Retail: 0x06b35af0
 void CClientImpl::SendServerCharSelectVerified(unsigned int clientID, const ServerCharSelectVerifiedInfo& info)
 {
@@ -136,7 +126,6 @@ void CClientImpl::SendServerLand(unsigned int clientID, const ServerLandInfo& in
     SendPacket<CServerLandPacket>(clientID, info.ShipID, info.DockID, info.BaseID);
 }
 
-// Position and orientation are copied bit for bit.
 // Retail: 0x06b35b40
 void CClientImpl::SendServerLaunch(unsigned int clientID, const ServerLaunchInfo& info)
 {
@@ -148,8 +137,6 @@ void CClientImpl::SendServerLaunch(unsigned int clientID, const ServerLaunchInfo
     BitCopy(packet->Orientation, info.Orientation);
     PushToClient(clientID, packet);
 }
-
-// GF list senders 0x0e..0x1f.
 
 // Retail: 0x06b34170
 void CClientImpl::SendServerGFDestroyCharacter(unsigned int clientID, unsigned int roomID, unsigned int key)
@@ -235,8 +222,7 @@ void CClientImpl::SendServerGFCompleteNewsBroadcastList(unsigned int clientID, u
     SendPacket<CServerGFCompleteNewsBroadcastListPacket>(clientID, baseID);
 }
 
-// Copies name into a new block. DisplayName stays null when the block cannot be allocated
-// (memory exhausted); SendServerCreateShip then sends nothing.
+// Without memory DisplayName stays null; SendServerCreateShip then sends nothing.
 // Retail: 0x06b3f970
 void CServerCreateShipPacket::SetDisplayName(const wchar_t* name)
 {
@@ -245,9 +231,8 @@ void CServerCreateShipPacket::SetDisplayName(const wchar_t* name)
     RPCWireCopyBlock(DisplayName, name, (unsigned int)DisplayNameLength + 1);
 }
 
-// Floats are copied bit for bit. Outside single player the vibe's display name ships when it is
-// non-empty, else its two FmtStr names flattened (the result of Flatten ignored); then the vibe's
-// affiliation and its attitude towards info.VibeOtherGroupID.
+// Names and reputation are sent only in multiplayer. A display name takes the place of the two
+// FmtStr names.
 // Retail: 0x06b34ed0
 void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateInfo& info)
 {
@@ -298,12 +283,6 @@ void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateI
     PushToClient(clientID, packet);
 }
 
-// ===== end SERVER 0x01..0x1f =====
-
-// ===== SERVER 0x20..0x3f =====
-// Same sender shape as above.
-
-// Include mounted items as well as cargo in the equipment list.
 // Retail: 0x06b33ef0
 void CClientImpl::SendServerSetEquipment(unsigned int clientID, const EquipDescVector& equipment)
 {
@@ -312,7 +291,6 @@ void CClientImpl::SendServerSetEquipment(unsigned int clientID, const EquipDescV
     PushToClient(clientID, packet);
 }
 
-// Same body as SendServerSetEquipment; only the packet type differs.
 // Retail: 0x06b33f80
 void CClientImpl::SendServerSetCargo(unsigned int clientID, const EquipDescVector& cargo)
 {
@@ -321,7 +299,7 @@ void CClientImpl::SendServerSetCargo(unsigned int clientID, const EquipDescVecto
     PushToClient(clientID, packet);
 }
 
-// Only external equipment carries a hardpoint name.
+// Internal equipment is sent without a hardpoint name.
 // Retail: 0x06b34010
 void CClientImpl::SendServerSetAddItem(unsigned int clientID, int addResult, const EquipDesc& item)
 {
@@ -331,7 +309,7 @@ void CClientImpl::SendServerSetAddItem(unsigned int clientID, int addResult, con
     packet->Health = item.Health;
     packet->Count = item.Count;
     packet->Equipped = item.Equipped;
-    packet->Mission = item.Mission; // raw byte, not a bool test
+    packet->Mission = item.Mission; // as it is, not made 0 or 1
     packet->AddResult = (unsigned int)addResult;
     if (!item.IsInternal())
     {
@@ -352,7 +330,7 @@ void CClientImpl::SendServerSetMissionObjectiveState(const unsigned int& clientI
     PushToClient(clientID, packet);
 }
 
-// Only the object and the name go on the wire; the position and the camera mode do not.
+// The position and the camera mode are not sent.
 // Retail: 0x06b36500
 void CClientImpl::SendServerRequestSpaceScript(unsigned int clientID, const ServerRequestSpaceScriptInfo& info)
 {
@@ -377,7 +355,6 @@ void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID
     PushToClient(clientID, packet);
 }
 
-// One record per entry.
 // Retail: 0x06b36ae0
 void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
                                                  const ServerSetMissionObjectivesInfo& info)
@@ -428,7 +405,6 @@ void CClientImpl::SendServerGFMissionVendorAcceptance(unsigned int clientID, con
     SendBlob<CServerGFMissionVendorAcceptancePacket>(this, clientID, data, size);
 }
 
-// The position is copied bit for bit.
 // Retail: 0x06b35e20
 void CClientImpl::SendServerExplodeAsteroidMine(unsigned int clientID, const MineExplosion& info)
 {
@@ -438,7 +414,6 @@ void CClientImpl::SendServerExplodeAsteroidMine(unsigned int clientID, const Min
     PushToClient(clientID, packet);
 }
 
-// Position and orientation are copied bit for bit.
 // Retail: 0x06b36370
 void CClientImpl::SendServerSystemSwitchIn(unsigned int clientID, const PayloadServerSystemSwitchIn& info)
 {
@@ -495,7 +470,6 @@ void CClientImpl::SendServerAdjustAttitude(unsigned int clientID, const PayloadS
     PushToClient(clientID, packet);
 }
 
-// Floats are copied bit for bit.
 // Retail: 0x06b361f0
 void CClientImpl::SendServerCreateGuided(const unsigned int& clientID, const ServerCreateGuidedInfo& info)
 {
@@ -512,7 +486,6 @@ void CClientImpl::SendServerCreateGuided(const unsigned int& clientID, const Ser
     PushToClient(clientID, packet);
 }
 
-// Floats are copied bit for bit.
 // Retail: 0x06b35d30
 void CClientImpl::SendServerCreateCounter(const unsigned int& clientID, const ServerCreateProjectileInfo& info)
 {
@@ -553,8 +526,7 @@ void CClientImpl::SendServerScanNotify(unsigned int clientID, unsigned int scann
     SendPacket<CServerScanNotifyPacket>(clientID, scannerID, goodID);
 }
 
-// One record per item, its floats copied bit for bit. The record's orientation takes the
-// item's w, y, x, z (x and y swapped).
+// X and Y of the orientation are exchanged in the packet.
 // Retail: 0x06b365a0
 void CClientImpl::SendServerCreateLoot(unsigned int clientID, const ServerCreateLootRequest& info)
 {
@@ -588,7 +560,6 @@ void CClientImpl::SendServerCreateLoot(unsigned int clientID, const ServerCreate
     PushToClient(clientID, packet);
 }
 
-// Floats are copied bit for bit.
 // Retail: 0x06b35c40
 void CClientImpl::SendServerCreateMine(unsigned int clientID, const ServerCreateProjectileInfo& info)
 {
@@ -605,7 +576,7 @@ void CClientImpl::SendServerCreateMine(unsigned int clientID, const ServerCreate
     PushToClient(clientID, packet);
 }
 
-// A display name that cannot be allocated (memory exhausted) is left out of the packet.
+// Without memory for the display name the packet is sent without it.
 // Retail: 0x06b34830
 void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info)
 {
@@ -629,7 +600,7 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
     PushToClient(clientID, packet);
 }
 
-// The name is set with its terminating zero.
+// The name is sent with its terminator.
 // Retail: 0x06b36080
 void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info)
 {
@@ -639,7 +610,7 @@ void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const Server
     PushToClient(clientID, packet);
 }
 
-// Only the unequipped items are sent.
+// Only the items that are not equipped are sent.
 // Retail: 0x06b37b00
 void CClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                                     const EquipDescVector& cargo, unsigned char flag)
@@ -650,11 +621,6 @@ void CClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& clientID
     RPCServerEquipRecordsFromVector(&cargo, packet->Equipment, false);
     PushToClient(clientID, packet);
 }
-
-// ===== end SERVER 0x20..0x3f =====
-
-// ===== SERVER 0x40..0x5b =====
-// Same sender shape as above.
 
 // Retail: 0x06b33e70
 void CClientImpl::SendServerSetHullStatus(unsigned int clientID, float hullStatus)
@@ -708,7 +674,7 @@ void CClientImpl::SendServerSetMissionMessage(const unsigned int& clientID, cons
     PushToClient(clientID, packet);
 }
 
-// The client echoes this mission ID in MissionSaveB.
+// The client answers with this missionID in MissionSaveB.
 // Retail: 0x06b36760
 void CClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long missionID)
 {
@@ -767,7 +733,6 @@ void CClientImpl::SendServerObjectCargoUpdate(const unsigned int& clientID, unsi
     PushToClient(clientID, packet);
 }
 
-// The two floats are copied bit for bit.
 // Retail: 0x06b37c30
 void CClientImpl::SendServerBurnFuse(const unsigned int& clientID, const ServerBurnFuseInfo& info)
 {
@@ -782,7 +747,6 @@ void CClientImpl::SendServerBurnFuse(const unsigned int& clientID, const ServerB
     PushToClient(clientID, packet);
 }
 
-// Every float is copied bit for bit.
 // Retail: 0x06b36950
 void CClientImpl::SendServerSetCamera(const unsigned int& clientID, const PayloadServerSetCamera& info)
 {
@@ -794,7 +758,6 @@ void CClientImpl::SendServerSetCamera(const unsigned int& clientID, const Payloa
     PushToClient(clientID, packet);
 }
 
-// The packet has no payload.
 // Retail: 0x06b369e0
 void CClientImpl::SendServerRevertCamera(const unsigned int& clientID)
 {
@@ -807,7 +770,6 @@ void CClientImpl::SendServerSetStoryCue(const unsigned int& clientID, const unsi
     SendPacket<CServerSetStoryCuePacket>(clientID, cueID);
 }
 
-// The offset is copied bit for bit.
 // Retail: 0x06b380c0
 void CClientImpl::SendServerFormationUpdate(unsigned int clientID, unsigned int leaderID, const Vector& offset)
 {
@@ -832,7 +794,6 @@ void CClientImpl::SendServerSetMusic(unsigned int clientID, unsigned int spaceMu
     PushToClient(clientID, packet);
 }
 
-// The packet has no payload.
 // Retail: 0x06b381a0
 void CClientImpl::SendServerCancelMusic(unsigned int clientID)
 {
@@ -845,8 +806,7 @@ void CClientImpl::SendServerPlaySoundEffect(unsigned int clientID, unsigned int 
     SendPacket<CServerPlaySoundEffectPacket>(clientID, soundID);
 }
 
-// hint must not be null. Its serialized data goes to the packet with its kind, and back to
-// CBaseHint::CleanUp before the send.
+// hint must not be null.
 // Retail: 0x06b35e80
 void CClientImpl::SendServerLoadHint(const unsigned int& clientID, CBaseHint* hint)
 {
@@ -859,7 +819,7 @@ void CClientImpl::SendServerLoadHint(const unsigned int& clientID, CBaseHint* hi
     PushToClient(clientID, packet);
 }
 
-// Copied field by field; padding bytes are not copied.
+// Field by field, so that no padding bytes are sent.
 // Retail: 0x06b35f40
 void CClientImpl::SendServerSetDirective(const unsigned int& clientID, const PayloadServerSetDirective& info)
 {
@@ -905,8 +865,6 @@ void CClientImpl::SendServerSetCollisionGroups(unsigned int clientID, const std:
     PushToClient(clientID, packet);
 }
 
-// The accessory ids are copied from the costume, at most as many as the costume holds, and the
-// packet carries that bounded count.
 // Retail: 0x06b34a80
 void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                                      unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
@@ -921,8 +879,7 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     packet->Body.PartIDs[COSTUME_BODY] = commCostume.PartIDs[COSTUME_BODY];
     packet->Body.PartIDs[COSTUME_LEFT_HAND] = commCostume.PartIDs[COSTUME_LEFT_HAND];
     packet->Body.PartIDs[COSTUME_RIGHT_HAND] = commCostume.PartIDs[COSTUME_RIGHT_HAND];
-    // The costume and the packet have the same number of accessory slots; a negative
-    // (high-bit) count gives none.
+    // At most as many accessories as the packet has room for. A negative count gives none.
     unsigned int accessoryCount = commCostume.AccessoryCount;
     if ((int)accessoryCount < 0)
         accessoryCount = 0;
@@ -943,9 +900,6 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
     packet->ReceiverIsOwnShip = (unsigned char)receiverIsOwnShip;
     PushToClient(clientID, packet);
 }
-
-// The eight FLPACKET_SERVER_MISCOBJUPDATE senders; each fills its fields through the packet's
-// setters.
 
 // Retail: 0x06b37cb0
 void CClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int clientID, unsigned int objectID, unsigned int groupID)
@@ -1020,8 +974,7 @@ void CClientImpl::SendServerMiscObjUpdateFormation(unsigned int clientID, const 
     PushToClient(clientID, packet);
 }
 
-// Outside single player the vibe's affiliation, its attitude and its two flattened names are
-// added.
+// Names and reputation are sent only in multiplayer.
 // Retail: 0x06b34c50
 void CClientImpl::SendServerCreateSolar(unsigned int clientID, const CSolarCreateInfo& info)
 {
@@ -1051,5 +1004,3 @@ void CClientImpl::SendServerCreateSolar(unsigned int clientID, const CSolarCreat
     }
     PushToClient(clientID, packet);
 }
-
-// ===== end SERVER 0x40..0x5b =====

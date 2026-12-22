@@ -1,8 +1,5 @@
-// CClientImpl's senders for the common packets: each IClient::SendCommon* call
-// creates a packet, fills it from the arguments and pushes it to the client. Also the global
-// g_Client object.
-//
-// The class is declared in ClientImpl.h.
+// CClientImpl: the senders of the common packets and the global object g_Client. Each method
+// fills a packet with its arguments and pushes it to the client.
 //
 // Retail: RemoteClient.dll, class CClientImpl.
 
@@ -58,7 +55,7 @@ void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const GoTradelane
     SendPacket<CGoTradeLanePacket>(clientID, info);
 }
 
-// Only the ship ID is sent with a value. Both ring IDs keep their initial zero.
+// The rings are not sent; the client gets 0 for both.
 void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
                                           unsigned int tradelaneRing1, unsigned int tradelaneRing2)
 {
@@ -91,13 +88,12 @@ void CClientImpl::SendCommonUpdateObject(unsigned int clientID, const CommonUpda
 void CClientImpl::SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size)
 {
     CSetWeaponGroupPacket* packet = new CSetWeaponGroupPacket;
-    // BorrowData keeps the caller's block with the ownership byte 0 (never writes or
-    // frees it); its parameter is non-const only because the packet field is.
+    // The packet neither changes nor frees data.
     packet->BorrowData(const_cast<unsigned char*>(data), size);
     PushToClient(clientID, packet);
 }
 
-// The packet takes ownership of the supplied block once allocation succeeds.
+// The packet takes data over.
 void CClientImpl::SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size)
 {
     CSetVisitedStatePacket* packet = new CSetVisitedStatePacket;
@@ -123,7 +119,7 @@ void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& tit
                                         unsigned int buttons)
 {
     CPopUpDialogPacket* packet = new CPopUpDialogPacket;
-    // A dialog whose title or text block cannot be allocated (memory exhausted) is not sent.
+    // Without memory for a text the dialog is not sent.
     if (!RPCFlattenFmtStr(title, packet->TitleSize, packet->TitleData))
     {
         packet->Release();
@@ -138,7 +134,7 @@ void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& tit
     PushToClient(clientID, packet);
 }
 
-// The group, mission log, interface and rank replies all transfer their buffers to the packet.
+// The packets of the next four methods take data over.
 void CClientImpl::SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size)
 {
     CRequestGroupPositionsPacket* packet = new CRequestGroupPositionsPacket;
@@ -242,20 +238,20 @@ void CClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, u
 
 void CClientImpl::DumpPacketStats(const char* name)
 {
-    // The factory is null when its first allocation failed.
+    // Null when it could not be allocated.
     CPacketFactory* const factory = RPCGetRemotePacketFactory();
     if (factory == nullptr)
         return;
     factory->DumpStats(name);
 }
 
-// The low word selects the client. The packet carries both full chat IDs and a copy of the text.
+// The packet goes to the client in the low word of targetID.
 void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data)
 {
     CChatMsgPacket* packet = new CChatMsgPacket;
     if (data != nullptr && size != 0)
     {
-        // A message whose copy cannot be allocated (memory exhausted) is not sent.
+        // Without memory for the copy the message is not sent.
         if (!RPCWireCopyBlock(packet->Data, data, size))
         {
             packet->Release();

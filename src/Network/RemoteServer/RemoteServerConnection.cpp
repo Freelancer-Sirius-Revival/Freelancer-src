@@ -1,8 +1,6 @@
 ﻿// RemoteServer's connection object and exports: connects to the server through DALib's DirectPlay
-// client, sends the queued packets (PushToServer), receives incoming data and hands each decoded
-// packet to IServerImpl::HandlePacket (ServerPacketReceivers.cpp).
-//
-// Exports GetServerInterface and GetChatServerInterface.
+// client, sends the packets, decodes what arrives and hands each packet to HandlePacket. Also the
+// exports GetServerInterface and GetChatServerInterface.
 //
 // Retail: RemoteServer.dll.
 
@@ -14,7 +12,6 @@
 #include "Server/Pub.h"
 #include "RPC/IClient.h"
 #include "Common/CmnMisc.h"
-// CollisionGroupDesc's complete definition, for IClient::SendServerSetCollisionGroups.
 #include "Common/Archetype.h"
 #include "Common/DecompExtended.h"
 #include "DALib/Net.h"
@@ -38,14 +35,13 @@ namespace
     IChatClient* s_LoadedChatClient = nullptr;
     IClient* s_StartupClient = nullptr;
 
-    // The stack buffer PushToServer encodes one packet into.
+    // In bytes.
     constexpr unsigned int ENCODE_BUFFER_SIZE = 0x2800;
 
-    // How long Update waits for DirectPlay messages.
     constexpr unsigned long DISPATCH_TIMEOUT_MS = 100;
 
-    // The largest packet PushToServer sends; above ENCODE_BUFFER_SIZE a packet that does not fit
-    // the stack buffer is encoded into a heap buffer of this size.
+    // In bytes. A packet that does not fit the stack buffer is encoded again into a buffer of
+    // this size.
     int s_MaxClientPacketSize = 10240;
 
     const DecompExtended::Key PACKET_KEYS[] = {
@@ -60,15 +56,13 @@ namespace
     typedef IClient* (__cdecl* GetClientInterfaceFn)();
     typedef IChatClient* (__cdecl* GetChatClientInterfaceFn)();
 
-    // The caller's StartupInfo owns the client-module path.
     // Retail: 0x06bd1000
     IClient* LoadClientModule(const char* modulePath)
     {
         s_ClientModule = LoadLibraryA(modulePath);
         if (s_ClientModule == nullptr)
             return s_LoadedClient;
-        // freelancer.exe exports both getters. A module without one of them (another host
-        // program) leaves that interface null, as a module that does not load leaves both.
+        // Another host program may not export both.
         GetClientInterfaceFn clientGetter = reinterpret_cast<GetClientInterfaceFn>(GetProcAddress(s_ClientModule, "GetClientInterface"));
         if (clientGetter != nullptr)
             s_LoadedClient = clientGetter();
@@ -78,7 +72,6 @@ namespace
         return s_LoadedClient;
     }
 
-    // Release the matching module reference and clear both facades.
     // Retail: 0x06bd1050
     void UnloadClientModule()
     {
@@ -93,8 +86,7 @@ namespace
 
 class CRemoteServerConnection;
 
-// The IServer and IChatServer the game gets from GetServerInterface: an IServerImpl that owns
-// the DirectPlay connection and sends and receives the packets.
+// The object that the game gets from GetServerInterface.
 struct CRemoteServerImpl final : IServerImpl
 {
     bool Startup(const StartupInfo& info) override;
@@ -103,8 +95,7 @@ struct CRemoteServerImpl final : IServerImpl
     void PushToServer(CDAPacket* packet) override;
     void Connect(const char* serverName, const wchar_t* password) override;
     void DisConnect(unsigned int sessionID, FLConnection type) override;
-    // Called by the connection's OnReceive: decodes a received block packet by packet and
-    // hands each to HandlePacket.
+    // Decodes a received message, which can hold several packets, and handles each of them.
     void DecodeReceivedPackets(const unsigned char* data, unsigned int size);
 
 private:
@@ -122,8 +113,6 @@ public:
     void OnDisconnect() override;
 };
 
-// This derived class is the real network object; the exported base keeps its
-// no-op bodies.
 // Retail: 0x06bd9930
 bool CRemoteServerImpl::Startup(const StartupInfo& info)
 {
@@ -133,15 +122,13 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
     {
         result = s_StartupClient->Startup(info.MaxPlayers, info.Port);
         m_Connection = new (std::nothrow) CRemoteServerConnection;
-        // The connection can be missing when memory is exhausted. Update and every send call
-        // through it, so Startup fails, as for a missing packet factory.
+        // Out of memory: Update and every sender need the connection.
         if (m_Connection == nullptr)
             result = false;
         if (result)
         {
-            // Each registration returns 0 on success, and the first failure skips the rest. A
-            // failed registration does not make Startup fail. A null factory (its first
-            // allocation failed) does: every sender allocates through it.
+            // A failed registration does not fail the start; a missing factory does, because
+            // every sender needs it.
             m_PacketFactory = RPCGetRemotePacketFactory();
             if (m_PacketFactory == nullptr)
                 result = false;
@@ -153,7 +140,7 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
     return result;
 }
 
-// The client facade shuts down before its DirectPlay transport.
+// The client is shut down before its connection.
 // Retail: 0x06bd9a70
 void CRemoteServerImpl::Shutdown()
 {
@@ -173,8 +160,7 @@ void CRemoteServerImpl::Shutdown()
     UnloadClientModule();
 }
 
-// Dispatch DirectPlay messages with a DISPATCH_TIMEOUT_MS timeout while the server has permission
-// to run.
+// Handles network messages while the server thread may run.
 // Retail: 0x06bd9c90
 void CRemoteServerImpl::Update()
 {
@@ -183,7 +169,7 @@ void CRemoteServerImpl::Update()
     WaitForClientRunPermission();
 }
 
-// Releases the packet whether or not encoding and sending succeed.
+// Releases the packet also when it cannot be sent.
 // Retail: 0x06bd9ac0
 void CRemoteServerImpl::PushToServer(CDAPacket* packet)
 {
@@ -211,9 +197,9 @@ void CRemoteServerImpl::PushToServer(CDAPacket* packet)
     packet->Release();
 }
 
-// The wire carries no packet length, so the skip of the 2-byte id is kept only for an id with
-// no packet type: a client packet id, a failed decode and a decode that reports more bytes
-// than were left end the block, and a packet that failed is released.
+// The packets have no length field. An id without a packet type is skipped (2 bytes). A client
+// packet, a packet that cannot be decoded or one that is longer than the message ends the
+// message.
 // Retail: 0x06bd9cd0
 void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigned int size)
 {
@@ -229,8 +215,6 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
         cursor += sizeof(packetID);
         remaining -= sizeof(packetID);
 
-        // Only a client sends client packets: RemoteClient allocates none for sending.
-        // They end the block before Allocate.
         if (channel == PACKET_CHANNEL_CLIENT)
             return;
         CDAPacket* packet = nullptr;
@@ -248,7 +232,6 @@ void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigne
     }
 }
 
-// A null DirectPlay buffer is ignored.
 // Retail: 0x06bd98a0
 void CRemoteServerConnection::OnReceive(unsigned char* data, unsigned long size)
 {
@@ -264,7 +247,7 @@ void CRemoteServerConnection::OnDisconnect()
     s_StartupClient->DisconnectClient(0);
 }
 
-// Reports only failed DirectPlay connections, to freelancer.exe's HandleConnectError.
+// A failed connection is reported to HandleConnectError of the program.
 // Retail: 0x06bd98e0
 void CRemoteServerConnection::OnConnect(long result)
 {
@@ -275,15 +258,16 @@ void CRemoteServerConnection::OnConnect(long result)
     handler(result);
 }
 
-// Notifies the client facade without closing the DirectPlay connection.
+// Only tells the client; the DirectPlay connection stays open.
 // Retail: 0x06bd9c70
 void CRemoteServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
 {
     s_StartupClient->DisconnectClient(0);
 }
 
-// Skips the seven-character URL prefix of serverName ("tcpip, ", CLoginMgr::Connect) and queues
-// one connect attempt per port, right to left.
+// serverName is a prefix of seven characters ("tcpip, ", CLoginMgr::Connect), the address, ':'
+// and a list of ports with commas. Starts one attempt to connect per port, from the last to the
+// first.
 // Retail: 0x06bd9b50
 void CRemoteServerImpl::Connect(const char* serverName, const wchar_t* password)
 {
@@ -293,8 +277,7 @@ void CRemoteServerImpl::Connect(const char* serverName, const wchar_t* password)
     std::string copy = serverName;
     char* host = &copy[0];
     char* separator = std::strrchr(host, ':');
-    // A name whose part before the last ':' is shorter than the prefix (passed by a host program
-    // other than freelancer.exe) queues no attempt, as a name without ':' does.
+    // A name without ':' or without the prefix starts no attempt.
     if (separator != nullptr && separator - host >= URL_PREFIX_LENGTH)
     {
         char* ports = separator + 1;

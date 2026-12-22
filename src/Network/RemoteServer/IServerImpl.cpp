@@ -1,7 +1,5 @@
-// RemoteServer's IServerImpl, the IServer the game calls to talk to a remote server: each method
-// serializes its arguments into a common or client packet and sends it. The game loads
-// RemoteServer.dll for every multiplayer game. The server talks to its clients through
-// RemoteClient.dll.
+// RemoteServer's IServerImpl: the IServer that the game calls in multiplayer. Each method sends
+// its arguments in a common or client packet. The server's side is RemoteClient.dll.
 //
 // Retail: RemoteServer.dll, class IServerImpl.
 
@@ -22,7 +20,7 @@
 namespace
 {
 
-// Sends a PacketType filled by its Set function.
+// Fills a new packet with its Set function and sends it.
 template<typename PacketType, typename... ArgType>
 void SendToServer(IServerImpl* self, const ArgType&... args)
 {
@@ -33,12 +31,9 @@ void SendToServer(IServerImpl* self, const ArgType&... args)
 
 } // namespace
 
-// m_PacketFactory starts null; the connection's Startup creates the factory and installs the
-// packet registries.
 // Retail: 0x06bd11b0
 IServerImpl::IServerImpl() : m_PacketFactory(nullptr) {}
 
-// The packet owns its copy of all hardpoint IDs.
 // Retail: 0x06bd8140
 void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info)
 {
@@ -127,7 +122,7 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
     PushToServer(packet);
 }
 
-// The remote request has no body. The server dispatcher always passes false for sendEmpty.
+// sendEmpty is not sent; the server gets false.
 void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty)
 {
     PushToServer(new CRequestCharInfoPacket);
@@ -190,8 +185,7 @@ void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups
 namespace
 {
 
-// Appends one wire record per item, in list order. Internal items carry no hardpoint; Mission
-// stays zero.
+// Internal items are sent without a hardpoint name.
 void AddEquipRecords(const EquipDescList& list, std::list<RPCEquipWireRecord>& records)
 {
     for (const EquipDesc& item : list)
@@ -202,7 +196,7 @@ void AddEquipRecords(const EquipDescList& list, std::list<RPCEquipWireRecord>& r
 
 } // namespace
 
-// The server takes the list as the ship's whole equipment.
+// The server takes the list as the complete equipment of the ship.
 void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID)
 {
     CRequestEquipmentPacket* packet = new CRequestEquipmentPacket;
@@ -357,7 +351,6 @@ void IServerImpl::Hail(unsigned int objectID, unsigned int targetID, unsigned in
 void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID)
 {
     CUpdateObjectPacket* packet = new CUpdateObjectPacket;
-    // The timestamp is narrowed to float before any packet field is written.
     const float narrowedTime = (float)info.Timestamp;
     packet->State = info.State;
     packet->ObjectID = info.ObjectID;
@@ -503,7 +496,7 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID)
     SendToServer<CRTCDonePacket>(this, rtcID);
 }
 
-// The packet borrows the buffer until PushToServer returns.
+// The packet borrows data until PushToServer returns.
 void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, int size)
 {
     CSetWeaponGroupPacket* packet = new CSetWeaponGroupPacket;
@@ -532,7 +525,7 @@ void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data
     PushToServer(packet);
 }
 
-// The reply carries the button choice with empty title and text blocks.
+// The two texts stay empty.
 void IServerImpl::PopUpDialog(unsigned int sessionID, PopUpButton button)
 {
     CPopUpDialogPacket* packet = new CPopUpDialogPacket;
@@ -629,7 +622,7 @@ void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetSessio
     PushToServer(packet);
 }
 
-// The client passes its own ID to withdraw an offer and the other player's ID to decline one.
+// The client passes its own id to withdraw a request and the other player's id to refuse one.
 void IServerImpl::StopTradeRequest(unsigned int sessionID)
 {
     CPlayerTradePacket* packet = new CPlayerTradePacket;
@@ -655,7 +648,7 @@ const char* IServerImpl::GetServerSig()
 
 void IServerImpl::DumpPacketStats(const char* name)
 {
-    // The factory is null when its first allocation failed.
+    // Null when it could not be allocated.
     CPacketFactory* const factory = RPCGetRemotePacketFactory();
     if (factory == nullptr)
         return;
@@ -667,19 +660,19 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     SendToServer<CDockPacket>(this, baseID);
 }
 
-// The base implementation does nothing. CRemoteServerImpl sends and releases the packet.
+// CRemoteServerImpl sends the packet and releases it; this version does neither.
 void IServerImpl::PushToServer(CDAPacket* packet)
 {
 }
 
-// Only targetID goes into the packet; senderID is not stored.
+// senderID and systemID are not sent.
 // Retail: 0x06bd9040
 void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID)
 {
     CChatMsgPacket* packet = new CChatMsgPacket;
     if (msgData != nullptr && size != 0)
     {
-        // A message whose copy cannot be allocated (memory exhausted) is not sent.
+        // Without memory for the copy the message is not sent.
         if (!RPCWireCopyBlock(packet->Data, msgData, size))
         {
             packet->Release();

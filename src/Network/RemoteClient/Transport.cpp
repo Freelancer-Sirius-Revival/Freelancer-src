@@ -1,14 +1,10 @@
-// RemoteClient's network side: hosts the DirectPlay session for remote players, gives each
-// connecting client an id (up to 128), splits received data into packets and passes them to
-// HandleClientPacket, and encodes and sends outgoing packets. A client that sends a type only a
-// server sends, a client type no client sends, or anything but the login packet before its login
-// is accepted, is disconnected. While a client's message is handled, the strings it makes Common
-// put into its pool are counted against that client. The [Connections] keys (the limits on
-// connections that have not logged in yet) go to the host before it starts hosting, and each
-// accepted login is reported to it.
+// The network side of RemoteClient.dll: hosts the DirectPlay session, gives each client an id
+// from 1 to 128, decodes what the clients send and encodes what the server sends. Also the
+// exports for FLServer.exe and Server.dll.
 //
-// Also the exports (GetClientInterface, GetChatClientInterface) and the hooks for the log
-// function, session name, password, port, client count and per-client statistics.
+// A client is disconnected when it sends a packet type that only a server sends, a client packet
+// that no client sends, or anything but LOGIN before its login is accepted. The [Connections]
+// keys limit the connections that have not logged in yet.
 //
 // Retail: RemoteClient.dll.
 
@@ -35,7 +31,7 @@
 // Constants local to this file.
 namespace
 {
-    // The characters of a log message DefaultServerLog formats.
+    // In characters.
     constexpr unsigned int SERVER_LOG_TEXT_SIZE = 0x200;
 } // namespace
 
@@ -44,7 +40,7 @@ namespace
 {
     IServer* s_LocalServer = static_cast<IServer*>(&g_Server);
     IChatServer* s_LocalChatServer = static_cast<IChatServer*>(&g_Server);
-    // The heap buffer PushToClient encodes a packet into when it does not fit the stack buffer.
+    // In bytes.
     int s_MaxServerPacketSize = 102400;
 
     const DecompExtended::Key PACKET_KEYS[] = {
@@ -57,8 +53,7 @@ namespace
 
     DecompExtended::Registration s_PacketKeysRegistration(PACKET_KEYS);
 
-    // The limits on connections that have not logged in yet and the session's signing, handed
-    // to the host before it starts hosting (CDPServer::SetConnectionSettings).
+    // Given to the host before it starts hosting.
     int s_LoginSeconds = 15;
     int s_MaxPendingPerAddress = 3;
     int s_MaxConnectionsPerAddress = 16;
@@ -117,7 +112,6 @@ namespace
 
     DecompExtended::Registration s_ConnectionKeysRegistration(CONNECTION_KEYS);
 
-    // The [Connections] keys as the host takes them.
     CConnectionSettings MakeConnectionSettings()
     {
         CConnectionSettings settings;
@@ -131,8 +125,8 @@ namespace
         return settings;
     }
 
-    // The log buffer of SERVER_LOG_TEXT_SIZE bytes starts at byte 1; byte 0 stays zero, so the
-    // test for a trailing newline reads a zero byte for an empty message.
+    // Byte 0 stays 0, so that the test for a line break at the end is also safe for an empty
+    // text.
     char s_ServerLogStorage[SERVER_LOG_TEXT_SIZE + 1] = {};
 
     int __cdecl DefaultServerLog(ErrorCode code, const char* format, ...)
@@ -154,9 +148,8 @@ namespace
 
     RemoteClientLogFunction s_ServerLog = &DefaultServerLog;
 
-    // While one client's message is decoded and handled, the strings it
-    // makes Common put into its pool are counted against that client (StringCacheSetSource), for
-    // the line Common logs when the pool is first found full; afterwards the source is 0 again.
+    // While this object exists, the strings that Common puts into its pool are counted for the
+    // client. Common names the client when it logs that the pool is full.
     struct StringCacheSourceScope
     {
         explicit StringCacheSourceScope(unsigned int clientID) { StringCacheSetSource(clientID); }
@@ -171,8 +164,8 @@ namespace
         void OnConnect(long result) override;
         void OnDisconnect() override;
 
-        // Disconnects the client and drops what it still sends, also the messages DirectPlay has
-        // already queued for it.
+        // Disconnects the client and ignores everything it still sends, also the messages that
+        // DirectPlay has already queued.
         void Refuse()
         {
             m_Refused = true;
@@ -186,18 +179,15 @@ namespace
 
     private:
         unsigned int m_ClientID = 0;
-        // Set by RemoteClientMarkLoginAccepted once Server.dll accepts this connection's login.
+        // Server.dll has accepted the login.
         bool m_LoginAccepted = false;
-        // Set when this module disconnects the client.
+        // This module has disconnected the client.
         bool m_Refused = false;
-        // Set once the client count has been lowered and Server.dll has been told that this
-        // client is gone.
+        // Server.dll knows that the client is gone, and the client is no longer counted.
         bool m_DisconnectReported = false;
     };
 
-    // The client packet types no client sends (no sender in remoteserver.dll or freelancer.exe):
-    // GFREQUESTSHIPINFO, the six debug packets, and TRADERESPONSE (freelancer.exe never calls
-    // IServer::TradeResponse).
+    // The client packets that no client sends. One of them disconnects the client.
     bool RemoteClientIsUnsentClientType(unsigned int opcode)
     {
         switch (opcode)
@@ -241,10 +231,10 @@ unsigned int CClientImpl::GetSendQSize(unsigned int clientID)
     return proxy != nullptr ? proxy->GetSendQSize() : 0;
 }
 
-// When Server.dll disconnects a client, Disconnect calls DestroyClient; DirectPlay then destroys
-// the player and OnDisconnect runs. Each client is counted and reported once, and the slot
-// stays taken until the proxy is destroyed, so the second pass cannot act on another client
-// that holds the id by then (docs/retail_bugs_fixed.md, GA-202).
+// Called twice when Server.dll disconnects a client: DirectPlay then destroys the player, and
+// OnDisconnect calls it again. Only the first call counts and reports. The slot stays taken until
+// the proxy is destroyed, so the second call cannot hit another client with the same id
+// (docs/retail_bugs_fixed.md, GA-202).
 // Retail: 0x06b39a00
 void CClientImpl::DisconnectClient(unsigned int clientID)
 {
@@ -263,7 +253,7 @@ void CClientImpl::DisconnectClient(unsigned int clientID)
 
 int CClientImpl::Update()
 {
-    // The host is missing when Startup could not allocate it.
+    // Startup had no memory for the host.
     if (m_Host == nullptr)
         return 1;
     m_Host->DispatchMsgs();
@@ -273,9 +263,7 @@ int CClientImpl::Update()
 bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
 {
     m_NumClients = 0;
-    // The factory comes before the host: Server.dll's OnConnect already sends through it, so
-    // without it (memory exhausted) nothing is hosted. The host and the factory do not use
-    // each other, and connects reach the factory only through Update.
+    // Before the host: Server.dll already sends packets from its OnConnect.
     m_PacketFactory = RPCGetRemotePacketFactory();
     if (m_PacketFactory == nullptr)
     {
@@ -283,8 +271,6 @@ bool CClientImpl::Startup(unsigned int maxPlayers, unsigned int port)
         return false;
     }
     m_Host = CreateRemoteClientHost();
-    // The host can be missing when memory is exhausted; the start-up then fails without
-    // hosting.
     if (m_Host == nullptr)
     {
         s_ServerLog(ErrorCode{FDUMP_TRACE1}, "CStartup: Could not initialize server sockets.");
@@ -323,7 +309,8 @@ void CClientImpl::Shutdown()
     m_Host = nullptr;
 }
 
-// Try the stack buffer first, then retry with the configured packet limit before dropping the packet.
+// A packet that does not fit the stack buffer is encoded again into a buffer of
+// s_MaxServerPacketSize bytes. A larger packet is dropped.
 void CClientImpl::PushToClient(unsigned int clientID, CDAPacket* packet)
 {
     CDPClientProxy* proxy = FindProxy(clientID);
@@ -357,12 +344,13 @@ void CClientImpl::PushToClient(unsigned int clientID, CDAPacket* packet)
     packet->Release();
 }
 
-// CLoginMgr::OnAddHost reads the wide description immediately after the final narrow colon.
+// The answer to a server search: a narrow text and, directly behind its last colon, the wide
+// description (CLoginMgr::OnAddHost).
 void SetRemoteClientResponseData(bool allowPvp, bool allowNewPlayers,
     int serverVersion, const wchar_t* description, unsigned int serverID,
     const char* serverSignature)
 {
-    // Without a host (Startup could not allocate it) there is no response to set.
+    // Startup had no memory for the host.
     if (g_Client.GetHost() == nullptr)
         return;
     char buffer[0x400];
@@ -390,7 +378,7 @@ void ForceClientLogout(unsigned int clientID)
 
 void GetRemoteClientPort(std::vector<unsigned long>& ports)
 {
-    // Without a host (Startup could not allocate it) no port is added.
+    // Startup had no memory for the host.
     if (g_Client.GetHost() == nullptr)
         return;
     g_Client.GetHost()->GetPort(ports);
@@ -418,7 +406,7 @@ IChatServer* RemoteClientGetChatServer()
     return s_LocalChatServer;
 }
 
-// Client IDs start at one. Zero has no proxy.
+// Client ids start at 1.
 // Retail: 0x06b39630
 CDPClientProxy* CClientImpl::FindProxy(unsigned int clientID) const
 {
@@ -431,7 +419,6 @@ void RemoteClientMarkLoginAccepted(unsigned int clientID)
     if (proxy == nullptr)
         return;
     static_cast<CRemoteClientProxy*>(proxy)->MarkLoginAccepted();
-    // The connection's login time ends.
     g_Client.GetHost()->NoteLoginAccepted(proxy);
 }
 
@@ -463,7 +450,7 @@ CDPClientProxy* CRemoteClientHost::CreateClientProxy()
 // Retail: 0x06b39270
 CRemoteClientProxy::~CRemoteClientProxy()
 {
-    // The slot is cleared only while it is this proxy's.
+    // Another proxy can have the slot.
     if (m_ClientID != 0 && m_ClientID <= MAX_REMOTE_CLIENTS && g_Client.GetClientProxy(m_ClientID - 1) == this)
         g_Client.SetClientProxy(m_ClientID - 1, nullptr);
 }
@@ -476,12 +463,12 @@ void CRemoteClientProxy::OnDisconnect()
     g_Client.DisconnectClient(m_ClientID);
 }
 
-// Send the assigned ID before calling Server.dll, which can send more packets immediately.
+// The client gets its id before Server.dll is told, because Server.dll sends packets at once.
 // Retail: 0x06b39350
 void CRemoteClientProxy::OnConnect(long result)
 {
-    // With all MAX_REMOTE_CLIENTS slots taken the id stays 0: the count still rises, the connect response is
-    // dropped (FindProxy(0) is null) and Server.dll is told about client 0.
+    // Without a free slot the id stays 0: the client gets no answer, but it is counted and
+    // Server.dll is told about client 0.
     if (m_ClientID == 0)
     {
         for (unsigned int index = 0; index < MAX_REMOTE_CLIENTS; ++index)
@@ -514,8 +501,7 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
     unsigned char* cursor = data;
     do
     {
-        // A single byte left would make the next decode run with a size of -1, so the client is
-        // disconnected, as for a type the registry does not know.
+        // One byte is left: disconnect the client.
         unsigned short header;
         if (remaining < (int)sizeof(header))
         {
@@ -528,10 +514,7 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
         cursor += sizeof(header);
         remaining -= (int)sizeof(header);
 
-        // Before the packet is allocated, a client is disconnected that sends a type only a
-        // server sends
-        // (PACKET_CHANNEL_SERVER), a client type no client sends, or, before its login is
-        // accepted, anything but FLPACKET_CLIENT_LOGIN.
+        // Tested before the packet is allocated.
         if (channel == PACKET_CHANNEL_SERVER ||
             (channel == PACKET_CHANNEL_CLIENT && RemoteClientIsUnsentClientType(opcode)) ||
             (!m_LoginAccepted && (channel != PACKET_CHANNEL_CLIENT ||
@@ -543,8 +526,7 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
 
         CDAPacket* packet = nullptr;
         unsigned int decodedSize = 0;
-        // Without a factory (its first allocation failed) the client is refused, as for a
-        // packet that cannot be allocated.
+        // Without a packet the client is disconnected.
         CPacketFactory* const factory = g_Client.GetPacketFactory();
         if (factory != nullptr)
             factory->Allocate(channel, opcode, &packet);
@@ -564,12 +546,12 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
         if (m_Refused)
             return;
         remaining -= (int)decodedSize;
-        // Unlike the decoder loop of RemoteServer.dll, cursor is not advanced past the decoded
-        // body.
+        // cursor is not moved behind the packet that was read, so only the first packet of a
+        // message is read correctly.
     } while (remaining > 0);
 }
 
-// Write consecutive entries only for proxies that returned statistics.
+// Clients without statistics are left out.
 int GetClientStats(ClientStats* stats, int* count)
 {
     int written = 0;

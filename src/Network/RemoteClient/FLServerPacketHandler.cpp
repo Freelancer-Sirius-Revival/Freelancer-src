@@ -1,6 +1,4 @@
-// Dispatch of packets received from remote clients: HandleClientPacket switches on channel and
-// opcode, rebuilds the arguments of the call from the packet and calls the matching method of
-// the local IServer.
+// HandleClientPacket: turns a packet of a remote client into the call of the local IServer.
 //
 // Retail: RemoteClient.dll, Network\FLServerPacketHandler.cpp.
 
@@ -25,7 +23,6 @@ namespace
         {
             const EquipDesc blankEquip;
             outList.Add(blankEquip);
-            // The record's mission byte is ignored.
             RPCApplyEquipWireRecord(record, outList.Back(), false);
         }
     }
@@ -67,15 +64,12 @@ namespace
             server->RequestTrade(clientID, wire->TargetPlayer);
             break;
         case PLAYER_TRADE_ACCEPT_TRADE:
-            // The decoder already produces a canonical 0/1 byte.
             server->AcceptTrade(clientID, wire->Accepted != 0);
             break;
         case PLAYER_TRADE_STOP_TRADE_REQUEST:
-            // The packet's player field is passed as the session id and the sending
-            // client's id is unused. The sender,
-            // IServerImpl::StopTradeRequest, stores its argument there: freelancer.exe
-            // passes its own id when it withdraws a request and the other player's id
-            // when it declines one.
+            // The packet names the session to end the request for, and the sender's own id is not
+            // looked at: the client sends its own id to withdraw a request and the other player's
+            // id to refuse one.
             server->StopTradeRequest(wire->TargetPlayer);
             break;
         default:
@@ -294,7 +288,6 @@ namespace
         case FLPacketOpcode(FLPACKET_CLIENT_REQUESTBASEINFO):
         {
             const CRequestBaseInfoPacket* wire = static_cast<const CRequestBaseInfoPacket*>(packet);
-            // The Server/BaseDB endpoint observes only zero versus nonzero.
             server->BaseInfoRequest(wire->ID, clientID, wire->Full != 0);
             break;
         }
@@ -669,7 +662,7 @@ namespace
     }
 } // namespace
 
-// Dispatch borrows the packet for the duration of the server call. This function releases it.
+// Releases the packet.
 void HandleClientPacket(unsigned int clientID, CDAPacket* packet)
 {
     DispatchClientPacket(clientID, packet);
