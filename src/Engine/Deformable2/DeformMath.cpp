@@ -1,6 +1,4 @@
-// Math helpers shared by the Deformable2 source files: three-float
-// vector helpers, an Euler rebuild and a transpose.
-//
+// Math helpers of the deformable characters.
 // Retail: Deformable2.dll, Src\Deformable2\DeformableObject.cpp and DeformablePart.cpp.
 
 #include "DeformMath.h"
@@ -9,7 +7,6 @@
 
 #include <cmath>
 
-// The Euler rebuild AllocAimEvent and the IK code share.
 void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
 {
     const double sinY = X87Sin((double)yaw);
@@ -32,8 +29,6 @@ void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
     out->e[2][2] = (float)(cosP * cosY);
 }
 
-// 3x3 transpose. Every element is loaded before the first store, so an in-place transpose
-// works.
 // Retail: 0x065f70d0
 void Transpose3X3(const Matrix* source, Matrix* dest)
 {

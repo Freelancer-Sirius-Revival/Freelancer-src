@@ -1,5 +1,4 @@
-// CVmeshWrapper, which lets a VMesh part serve as a deformable mesh.
-//
+// A rigid mesh as part of a character.
 // Retail: Deformable2.dll.
 
 #include "Deformable2Internal.h"
@@ -34,7 +33,7 @@ CVmeshWrapper::~CVmeshWrapper()
     }
 }
 
-// Take ownership of the engine handle and retain a separate reference to the VMesh part.
+// Takes over handle.
 // Retail: 0x065fdcc0
 CVmeshWrapper::CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart* part)
     : CDeformMesh(name)
@@ -45,7 +44,6 @@ CVmeshWrapper::CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart
         part->AddRef();
 }
 
-// Copy the VMesh part's local bounding sphere when its reference record exists.
 bool CVmeshWrapper::GetBoundSphere(float* outRadius, Vector* outCenter)
 {
     if (m_VMeshPart == nullptr)
@@ -61,8 +59,7 @@ bool CVmeshWrapper::GetBoundSphere(float* outRadius, Vector* outCenter)
 // Types local to this file.
 namespace
 {
-    // Saves one render state on construction and puts it back on destruction: CVmeshWrapper::Draw
-    // keeps three of them and restores them in reverse order on return.
+    // Restores a render state at the end of the scope.
     struct SavedRenderState
     {
         IRenderPipeline* Pipeline;
@@ -85,8 +82,7 @@ namespace
     };
 } // namespace
 
-// Load the bone palette from world slot one, using view space when lighting requires it, and
-// draw the VMesh with software indexed vertex blending of three weights.
+// Each vertex has up to four bones, whose matrices are the world matrices from number 1 on.
 // Retail: 0x065fdd10
 bool CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
 {

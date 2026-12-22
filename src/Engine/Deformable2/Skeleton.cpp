@@ -1,6 +1,4 @@
-// The skeleton of a character part, the bone runtime that binds each skeleton bone to an
-// EngBase bone instance, and the LOD holder that shares both between the meshes of a part.
-//
+// The skeleton of a part and its bones in the engine.
 // Retail: Deformable2.dll, Src\Deformable2\Deformable.cpp.
 
 #include "Deformable2Internal.h"
@@ -11,10 +9,8 @@
 #include <cstring>
 #include <new>
 
-// The holder whose skeleton instance AttachSkeleton is creating, null at other times.
 FLODHolder* g_BoneLinkHolder = nullptr;
 
-// Sets WorldMatrix from the local transform, the bone-to-root transform and the inverse root.
 // Retail: 0x065f1030
 void CBoneRuntime::ComposeWorldMatrix(const Transform* inverseRoot)
 {
@@ -32,8 +28,6 @@ Skeleton::Skeleton()
         Bones[index].Archetype = INVALID_ARCHETYPE_INDEX;
 }
 
-// Releases the engine handle of each loaded bone, then the skeleton's own handle,
-// unconditionally: a skeleton whose Load failed still passes its invalid handle here.
 // Retail: 0x065f10c0
 void Skeleton::DestroyHandles()
 {
@@ -47,8 +41,7 @@ void Skeleton::DestroyHandles()
     g_Engine->ReleaseHandle(EngineHandle);
 }
 
-// Read bone transforms in file order. Temporarily use the part's file system as the engine
-// search path when creating the skeleton archetype.
+// While the engine reads the skeleton, it searches files in fs.
 // Retail: 0x065f1100
 bool Skeleton::Load(const char* name, IFileSystem* fs)
 {
@@ -58,8 +51,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
     {
         do
         {
-            // A model with more .3db parts than MAX_BONE_COUNT (modded data) keeps the first
-            // MAX_BONE_COUNT of them as bones.
+            // Further bones of a modded model are left out.
             if (BoneCount >= MAX_BONE_COUNT)
                 break;
             FileSystemDesc childDesc;
@@ -71,13 +63,11 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
             {
                 const int skeletonNode = child->OpenNode("DFMSkeleton");
                 BoneSlot* bone = &Bones[BoneCount];
-                // The buffer is set to identity before the read.
                 Transform buffer;
                 TransformSetIdentity(buffer);
                 const bool read = ReadUtfNode(child, "Bone to root", &buffer, sizeof(buffer));
                 if (read)
-                    BitCopy(bone->BoneToRoot, buffer);   // file data, copied bit for bit
-                // The ".." goes to the parent file system, not to the child.
+                    BitCopy(bone->BoneToRoot, buffer);
                 if (skeletonNode != 0)
                     fs->OpenNode(PARENT_NODE);
                 if (read)
@@ -142,8 +132,7 @@ void FLODHolder::DestroyBody()
     }
 }
 
-// Destroys the engine bone instances of a holder whose part is dropped: every bone instance
-// without a parent, then the root instance with the bones below it.
+// Bones without a parent, and the root with all bones below it.
 void FLODHolder::DestroyBoneInstances()
 {
     if (m_BoneSlots == nullptr)
@@ -165,7 +154,6 @@ void FLODHolder::DestroyBoneInstances()
     }
 }
 
-// Binds a bone slot to its engine bone instance; bit 0 of Flags is set for the root slot only.
 // Retail: 0x065f14a0
 CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
 {
@@ -178,7 +166,7 @@ CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
     return slot;
 }
 
-// Binds the next slot from m_BindCursor on whose bone archetype is archetype.
+// Starts at m_BindCursor, because several bones can have the same archetype.
 // Retail: 0x065f14f0
 bool FLODHolder::LinkBoneByArchetype(InstanceIndex boneInst, int archetype)
 {
@@ -200,21 +188,18 @@ bool FLODHolder::LinkBoneByArchetype(InstanceIndex boneInst, int archetype)
     return slot != nullptr;
 }
 
-// One slot of the bone array AttachSkeleton creates.
 CBoneRuntime::CBoneRuntime()
 {
     Instance = INVALID_INSTANCE_INDEX;
     Source = nullptr;
     Flags = 0;
     TransformSetIdentity(WorldMatrix);
-    // The local transform starts at zero.
     LocalTransform = Transform();
 }
 
 // Types local to this file.
 namespace
 {
-    // Makes holder the g_BoneLinkHolder for the lifetime of the object.
     class BoneLinkScope
     {
     public:
@@ -225,8 +210,8 @@ namespace
     };
 } // namespace
 
-// Bind bones through the engine callback during root creation, then create any missing
-// instances separately. Even a failed root creation returns success.
+// The engine creates the bones of the skeleton with the root. Bones that it left out are created
+// here. True also when the root cannot be created.
 // Retail: 0x065f1550
 bool FLODHolder::AttachSkeleton(Skeleton* skel)
 {
@@ -243,13 +228,12 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
     }
 
     skel = m_Skeleton;
-    // Teardown and skinning both use the first bone as the root.
     if (skel->BoneCount == 0)
         return false;
     m_BoneSlots = new CBoneRuntime[(size_t)skel->BoneCount];
     InstanceIndex rootInst;
     {
-        // CDeformable::CreateInstance binds each bone instance the engine creates on the way.
+        // Calls CDeformable::CreateInstance for each bone.
         BoneLinkScope link(this);
         rootInst = g_Engine->CreateInstance(skel->EngineHandle, nullptr);
     }
@@ -271,7 +255,6 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
     return true;
 }
 
-// Stores the engine instance.
 // Retail: 0x065f1690
 void DACOM_API CBoneRuntime::InitializeInstance(long inst)
 {
@@ -279,10 +262,8 @@ void DACOM_API CBoneRuntime::InitializeInstance(long inst)
 }
 
 // --- CBoneRuntime : IEngineInstance ---
-// Every callback takes the engine instance as its first argument; only InitializeInstance
-// uses it. None of them tests `this` or a pointer argument.
+// The instance number is the bone itself and is not used.
 
-// Does nothing.
 // Retail: 0x065f16a0
 void DACOM_API CBoneRuntime::CreateInstance(long /*Inst*/)
 {
@@ -319,14 +300,12 @@ Matrix const& DACOM_API CBoneRuntime::GetOrientation(long /*Inst*/) const
     return LocalTransform.rotation;
 }
 
-// The same body as GetOrientation.
 // Retail: 0x065f1720
 Transform const& DACOM_API CBoneRuntime::GetTransform(long /*Inst*/) const
 {
     return LocalTransform;
 }
 
-// As SetOrientation, with rotation and position.
 // Retail: 0x065f1730
 void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
 {
@@ -334,7 +313,7 @@ void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
     MarkPoseChanged();
 }
 
-// Clears the radius and the center. The instance is not read.
+// A bone has no size.
 // Retail: 0x065f1760
 void DACOM_API CBoneRuntime::GetCenteredRadius(long /*Inst*/, float* outRadius,
                                                  Vector* outCenter) const
@@ -349,7 +328,6 @@ void DACOM_API CBoneRuntime::SetCenteredRadius(long /*Inst*/, float /*Radius*/,
 {
 }
 
-// Does nothing.
 // Retail: 0x065f1790
 void DACOM_API CBoneRuntime::SetInstanceFlags(long /*Inst*/, unsigned long /*InstFlags*/)
 {
@@ -361,7 +339,8 @@ unsigned long DACOM_API CBoneRuntime::GetInstanceFlags(long /*Inst*/) const
     return 0;
 }
 
-// Report only the first change since skinning, excluding bones tracked by their setters.
+// True for the first change since the last skinning, but not for bones with
+// BONE_FLAG_TRACK_SETTERS.
 // Retail: 0x065f17b0
 bool DACOM_API CBoneRuntime::JointChanged(long /*Inst*/)
 {

@@ -1,7 +1,4 @@
-// CMeshArchetype, the deformable mesh read from a part's UTF file, and its face groups: loading
-// (face groups, geometry, bone weights, the UV deformation tables), skinning into the part's
-// vertex buffer, the index buffer fill and the draw of each face group through its material.
-//
+// The mesh of a .dfm file: loading, skinning and drawing.
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePartArchetype.cpp and DeformablePart.cpp.
 
 #include "Deformable2Internal.h"
@@ -23,8 +20,7 @@
 // Constants local to this file.
 namespace
 {
-    // The magic number of the fast inverse square root: the bits of the first estimate are this
-    // minus half the bits of the input.
+    // For the first estimate of 1 / sqrt(x) from the bits of x.
     constexpr unsigned int INV_SQRT_MAGIC = 0x5F3759DF;
     constexpr unsigned long NO_UV_BONE = 0xFFFFFFFF;
 } // namespace
@@ -45,10 +41,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // Loads one face group from the group's node child: its material by the CRC of
-    // Material_name, then its indices from Tristrip_indices or else Face_indices. False when the
-    // material name is missing or the material library lacks it; groupName names the group in
-    // the warning.
+    // False when the material is missing. The group then has no indices and is not drawn.
     bool LoadFaceGroup(FaceGroup* group, IFileSystem* child, const char* groupName)
     {
         UtfNodeView materialNode(child, "Material_name");
@@ -62,8 +55,6 @@ namespace
         if (g_MaterialLibrary->FindMaterialByCRC(&query, &group->Material) < 0)
         {
             char message[0x2000];
-            // The message names the material and the face group's node (the mesh keeps only the
-            // CRC of its own name). The original logs "???" and an empty string.
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
                     FormatFdumpText(message, "couldnt find material %s for %s", materialName,
                                     groupName));
@@ -74,14 +65,12 @@ namespace
         return true;
     }
 
-    // The group's triangle list: Tristrip_indices expanded, or else Face_indices, rebased to the
-    // group's lowest index.
+    // The indices become relative to the smallest one.
     void ReadGroupIndices(FaceGroup* group, IFileSystem* child)
     {
         UtfNodeView indexNode(child, "Tristrip_indices");
         if (indexNode.Size() != 0)
         {
-            // A strip of fewer than three indices leaves the group without indices.
             const int stripCount = (int)(indexNode.Size() >> 1);
             if (stripCount >= 3)
             {
@@ -99,7 +88,7 @@ namespace
             RebaseFaceIndices(group);
     }
 
-    // The Count node of Face_groups; a missing or negative count counts as none.
+    // 0 when the file is missing or has a negative number.
     int ReadGroupCount(IFileSystem* fs)
     {
         int value = 0;
@@ -109,10 +98,9 @@ namespace
     }
 } // namespace
 
-// Return to the parent UTF node after loading a child.
 const char* const PARENT_NODE = "..";
 
-// Read groups in file order. Even a failed material lookup consumes a group slot.
+// A group without its material keeps its place.
 // Retail: 0x065f7760
 bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
 {
@@ -121,7 +109,6 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
 
     const int count = ReadGroupCount(fs);
     m_FaceGroups.resize((size_t)count);
-    // Without a count the Group nodes are not read: they have no slots.
     if (count == 0)
     {
         fs->OpenNode(PARENT_NODE);
@@ -182,8 +169,6 @@ FaceGroup::FaceGroup()
 // Helpers local to this file.
 namespace
 {
-    // Tristrip -> triangle list. stripCount - 2 is tested unsigned, so only 0 skips and a
-    // stripCount below 2 wraps.
     // Retail: 0x065f7d70
     void ExpandTristrip(const unsigned short* strip, int stripCount, unsigned short* out,
                         int* outCount)
@@ -219,7 +204,7 @@ namespace
         } while (walk < (unsigned int)(stripCount - 2));
     }
 
-    // Index min/max, then rebase to the min.
+    // Makes the smallest index 0.
     // Retail: 0x065f7e00
     void RebaseFaceIndices(FaceGroup* group)
     {
@@ -243,8 +228,7 @@ namespace
     }
 } // namespace
 
-// Interleave positions and normals, then split the flat bone and weight chains into
-// per-vertex ranges using Point_bone_count.
+// Each vertex uses as many entries of the bone and weight lists as "Point_bone_count" says.
 // Retail: 0x065f7e80
 bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
 {
@@ -270,7 +254,6 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
         m_Vertices = new DeformVertex[vertexCount];
         for (unsigned int index = 0; index < vertexCount; ++index)
         {
-            // File data, copied bit for bit.
             BitCopy(m_Vertices[index].Position, points[index]);
             BitCopy(m_Vertices[index].Normal, normals[index]);
         }
@@ -313,7 +296,7 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
     return true;
 }
 
-// Use the UV bone ID count as the row count for all nine streams.
+// Row i of the table has entry i of each file.
 // Retail: 0x065f8480
 bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
 {
@@ -365,7 +348,6 @@ bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
     return true;
 }
 
-// The tail of LoadTables: one vertex list per bound bone.
 void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder)
 {
     const int boneCount = holder->GetBindCursor();
@@ -378,7 +360,6 @@ void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder)
         int index = 0;
         while (index < skin->BoneCount)
         {
-            // A bone id the holder has not bound is left out.
             const int boneID = skin->Pairs[index].BoneID;
             if (boneID >= 0 && boneID < boneCount)
                 m_BoneVerts[(size_t)boneID].push_back((unsigned short)vertex);
@@ -394,8 +375,6 @@ namespace
     const unsigned long DEFORM_VERTEX_FORMAT = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
 } // namespace
 
-// Build both directions of the skinning lookup, from bones to vertices and from vertices
-// to output slots.
 // Retail: 0x065f89e0
 bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
 {
@@ -460,11 +439,9 @@ int CMeshArchetype::GetVertexCapacity()
     return (int)m_ExtraVertexCount + m_PointIndexCount;
 }
 
-// The stream buffers are deleted unconditionally.
 // Retail: 0x065f8b90
 CMeshArchetype::~CMeshArchetype()
 {
-    // Last to first.
     for (size_t index = m_FaceGroups.size(); index-- > 0;)
     {
         FaceGroup* group = &m_FaceGroups[index];
@@ -491,9 +468,8 @@ CMeshArchetype::~CMeshArchetype()
     m_UVDeform = nullptr;
 }
 
-// Sets the sphere from the widest axis of the points, then grows it over the points outside. Both
-// passes step through the 24-byte position and normal records with a 12-byte stride, so they read
-// the first half of the records, normals included, as points.
+// Uses the positions and normals of the first half of the vertices as points, as Freelancer 1.1
+// does. EnlargeBoundSphere corrects the radius.
 void CMeshArchetype::FitBoundSphere()
 {
     const unsigned int count = (unsigned int)m_VertexCount;
@@ -569,9 +545,8 @@ void CMeshArchetype::FitBoundSphere()
     }
 }
 
-// Enlarges the radius, center unchanged, until every position lies inside, so that nothing drawn is
-// culled by it; the original does not have this step. A sphere that already holds every position is
-// not touched.
+// Makes the sphere large enough for all vertices, otherwise parts of the character disappear at
+// the edge of the screen.
 void CMeshArchetype::EnlargeBoundSphere()
 {
     const unsigned int count = (unsigned int)m_VertexCount;
@@ -596,7 +571,7 @@ void CMeshArchetype::EnlargeBoundSphere()
     }
 }
 
-// Cache the sphere of the undeformed mesh. The final pass expands only its radius.
+// The sphere of the character without an animation.
 // Retail: 0x065f8d00
 bool CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
 {
@@ -618,7 +593,6 @@ bool CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
     return true;
 }
 
-// Positions and normals share an index stream. Texture coordinates use their own indices.
 // Retail: 0x065f90c0
 void CMeshArchetype::FillStreamDesc(RpVertexSrcDesc* out)
 {
@@ -674,7 +648,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // out = weight * bone.
     // Retail: 0x065f6ad0
     void ScaleTransform(Transform* out, const Transform& bone, float weight)
     {
@@ -688,7 +661,6 @@ namespace
         out->translation.z = weight * bone.translation.z;
     }
 
-    // out += weight * bone, every element rounded to float once.
     // Retail: 0x065f6b00
     void AccumulateTransform(Transform* out, const Transform& bone, float weight)
     {
@@ -706,7 +678,6 @@ namespace
             (float)((double)weight * bone.translation.z + (double)out->translation.z);
     }
 
-    // Reuse a valid VB or recreate it at the descriptor capacity.
     bool EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer,
                                 unsigned long fvf, int /*Count*/)
     {
@@ -721,8 +692,6 @@ namespace
                                       0) >= 0;
     }
 
-    // source moved by the world matrices of its bones: by the one bone directly, or by the
-    // weighted sum of the bone matrices with the normal renormalised.
     DeformVertex BlendVertex(const CBoneRuntime* bones, const SkinVertex& skinVertex,
                              const DeformVertex& source)
     {
@@ -764,8 +733,7 @@ namespace
     }
 } // namespace
 
-// Changed bones mark their vertices in m_VertexDirtyFlags. Blend each marked vertex once, then copy its
-// position and normal to every remapped destination.
+// Skins the vertices of the bones that moved.
 // Retail: 0x065f6bf0
 bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
 {
@@ -780,7 +748,6 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
     m_SkinnedBoneCount = 0;
     MarkChangedBones(holder, inverseRoot, force);
 
-    // m_VertexFormat is D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1, the DeformBufferVertex layout.
     DeformBufferVertex* locked = nullptr;
     const int capacity = GetVertexCapacity();
     IRPVertexBuffer* const vertexBuffer = g_VertexBuffer;
@@ -818,7 +785,6 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
             m_SkinnedVertexCount += 1;
             const DeformVertex skinned =
                 BlendVertex(holder->GetBoneSlots(), m_SkinTable[vertex], m_Vertices[vertex]);
-            // The position and normal of every buffer vertex made from this vertex.
             for (const unsigned int slot : m_Remap[vertex])
                 std::memcpy(&locked[slot], &skinned, sizeof(skinned));
         }
@@ -862,7 +828,6 @@ void CMeshArchetype::MarkChangedBones(FLODHolder* holder, const Transform& inver
 // Helpers local to this file.
 namespace
 {
-    // dest = -source.
     // Retail: 0x065f70b0
     void NegateVec3(const Vector* source, Vector* dest)
     {
@@ -872,7 +837,6 @@ namespace
     }
 } // namespace
 
-// Undo each group's local index rebasing while appending it to the shared index buffer.
 // Retail: 0x065f7240
 bool CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
 {
@@ -911,7 +875,7 @@ bool CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
     return true;
 }
 
-// startIndex is the accumulated index buffer start. No tests of the context or the material.
+// Returns the number of vertices.
 // Retail: 0x065f7340
 int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
 {
@@ -928,8 +892,6 @@ int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
     return numVerts;
 }
 
-// Pass the UV binding to the material only for the duration of the draw. All groups share
-// the eye transform counter.
 // Retail: 0x065f73a0
 bool CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
 {
@@ -986,7 +948,6 @@ bool CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
     return true;
 }
 
-// A face group whose material's ClassName is "EyeMaterial" gets UVBoneIndex 0.
 // Retail: 0x065f7590
 void CMeshArchetype::BindUVBoneIDsToFaceGroups()
 {
@@ -996,14 +957,11 @@ void CMeshArchetype::BindUVBoneIDsToFaceGroups()
         if (group->Material == nullptr)
             continue;
         const char* name = group->Material->ClassName();
-        // The 12th byte of "EyeMaterial" is its terminator, so comparing 12 bytes compares the
-        // whole name.
         if (std::strncmp(name, EYE_MATERIAL_NAME, sizeof(EYE_MATERIAL_NAME)) == 0)
             group->UVBoneIndex = 0;
     }
 }
 
-// Record every output slot for each source vertex so Skin can update all its copies.
 // Retail: 0x065f75f0
 void CMeshArchetype::BuildVertexRemap()
 {

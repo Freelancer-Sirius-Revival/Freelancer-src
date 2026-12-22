@@ -1,6 +1,5 @@
-// Inverse kinematics for characters: the small SVD and pseudo-inverse matrix routines, and the
-// CIkEvent joint chain with its damped-least-squares solvers.
-//
+// CIkEvent: turns a chain of joints to a target, with damped least squares. A single joint is
+// computed directly.
 // Retail: Deformable2.dll, Src\Deformable2\deformIK.cpp and Mat.h.
 
 #include "Deformable2Internal.h"
@@ -38,12 +37,12 @@ namespace
 // Types local to this file.
 namespace
 {
-    // The 12-stride Golub SVD of the IK Jacobian (at most 4 joints of 3 rows).
+    // At most four joints with three angles each.
     static const int SVD_MAX_DIM = 12;
     static const int SVD_MAX_ITER = 30;
     static const int IK_MAX_JOINTS = 4;
 
-    // SvdMatrix-shaped vectors; MulVec writes its row count into Count.
+    // A column of numbers.
     struct IkVec
     {
         float Cell[SVD_MAX_DIM];
@@ -58,7 +57,7 @@ namespace
         int m_ColCount;
 
     public:
-        // The cells, flat, SVD_MAX_DIM per row.
+        // Rows of SVD_MAX_DIM numbers.
         float* Cells() { return &m_Cell[0][0]; }
         void SetSize(int rows, int cols)
         {
@@ -66,20 +65,16 @@ namespace
             m_ColCount = cols;
         }
 
-        // Matrix products and updates (DeformIK.cpp).
         void ScaleColumns(const float* w, SvdMatrix* out) const;
         void MulABt(const SvdMatrix* right, SvdMatrix* out) const;
         void MulAB(const SvdMatrix* right, SvdMatrix* out) const;
         void MulVec(const IkVec* vec, IkVec* out) const;
         void Damp(float damp);
 
-        // Defined in DeformIK.cpp.
         bool SvdCmp(float* a, float* singularValues, float* v);
 
-        // Defined in DeformIK.cpp.
         void PseudoInverse(SvdMatrix* out);
 
-        // Defined in DeformIK.cpp.
         void Transpose(SvdMatrix* out) const;
     };
 } // namespace
@@ -110,28 +105,25 @@ void SvdMatrix::Transpose(SvdMatrix* out) const
     }
 }
 
-// Shared helpers for the two damped-least-squares solvers.
-
-// The locals both solvers share. Nothing in the frame is cleared except JointStep: the Jacobian,
-// the vectors and TargetPos / TargetMat when their flag is clear hold whatever was there.
+// The data of one solve. TargetPos is only set with Pos and TargetMat only with Ori.
 struct IkDlsFrame
 {
-    bool Pos;               // m_AimFlags bit 5
-    bool Ori;               // m_AimFlags bit 6
-    int PosDim;              // Pos ? 3 : 0
-    int TaskDim;             // PosDim + (Ori ? 3 : 0)
+    bool Pos;               // position target
+    bool Ori;               // orientation target
+    int PosDim;
+    int TaskDim;             // number of equations
     int Dof;
     int JointIters;
-    int EndIndex;            // m_JointCount, the chain end's scratch row
+    int EndIndex;
     int Counter;
     int CounterFloor;
     float Alpha;
     float Accum;
-    Vector TargetPos;        // m_TargetPosition, copied when Pos
-    Matrix TargetMat;        // m_TargetOrientation, copied when Ori
+    Vector TargetPos;
+    Matrix TargetMat;
     Quaternion TargetQ;
     Vector JointStep;
-    // Current and trial poses of the chain: row 0 holds the start joint, row i + 1 joint i.
+    // The first element is the joint above the chain.
     Matrix CurRot[IK_MAX_JOINTS + 1];
     Vector CurPos[IK_MAX_JOINTS + 1];
     Vector NewPos[IK_MAX_JOINTS + 1];
@@ -157,13 +149,11 @@ namespace
         frame->CounterFloor = 1;
         frame->Alpha = 1.0f;
         frame->Accum = 0.0f;
-        // Locked joints before the first unlocked one take no step. The original leaves the step
-        // uninitialised.
+        // Locked joints in front of the first other one must not move.
         frame->JointStep = {0.0f, 0.0f, 0.0f};
     }
 
-    // Scale by the larger magnitude before squaring the ratio to compute the hypotenuse. The
-    // ratio is rounded to float once.
+    // sqrt(left * left + right * right) without overflow.
     // Retail: 0x065f9e00
     double SvdPythag(float left, float right)
     {
@@ -180,7 +170,6 @@ namespace
         return std::sqrt(ratio * ratio + 1.0) * (double)absRight;
     }
 
-    // The sum is rounded to float once before the compare.
     // Retail: 0x065f9ed0
     bool SvdIsNegligible(float value, float anorm)
     {
@@ -197,13 +186,11 @@ namespace
         return base[row * SVD_MAX_DIM + col];
     }
 
-    // The sign test: true when below zero or unordered (a NaN counts as negative).
     bool SvdSignC0(float value)
     {
         return !((double)value >= 0.0);
     }
 
-    // |value| when signNegative, else -|value|: the sign transfer both Householder halves use.
     double SvdNegSignOf(double value, bool signNegative)
     {
         double magnitude = std::fabs(value);
@@ -212,9 +199,8 @@ namespace
         return -magnitude;
     }
 
-    // One Golub-Reinsch decomposition (Numerical Recipes svdcmp): a (rowCount x colCount) becomes
-    // the left singular vectors, v the right singular vectors; superDiagonal holds the upper
-    // diagonal of the bidiagonal form until the QR sweeps clear it.
+    // The matrix a becomes the left singular vectors, v the right ones. superDiagonal is only used
+    // between the steps.
     struct SvdState
     {
         float* a;
@@ -223,10 +209,9 @@ namespace
         float superDiagonal[SVD_MAX_DIM];
         int rowCount;
         int colCount;
-        float norm;   // the largest |singular value| + |super diagonal| of the bidiagonal form
+        float norm;   // the largest |singular value| + |super diagonal|
     };
 
-    // Rotates columns i and j of the first rowCount rows; each cell is rounded to float once.
     void RotateColumns(float* cells, int rowCount, int i, int j, double cosValue, double sinValue)
     {
         for (int row = 0; row < rowCount; ++row)
@@ -238,8 +223,7 @@ namespace
         }
     }
 
-    // The Householder reflection that clears column i below the diagonal. Returns the new
-    // diagonal value g and its scale.
+    // The reflection that makes the elements of column i below the diagonal 0.
     void HouseholderColumn(SvdState& s, int i, float* g, double* scale)
     {
         float* const a = s.a;
@@ -279,8 +263,7 @@ namespace
             SvdCell(a, k, i) = (float)(*scale * (double)SvdCell(a, k, i));
     }
 
-    // The Householder reflection that clears row i right of the super diagonal. Returns the new
-    // super diagonal value g and its scale; superDiagonal[l..] keeps the reflection's vector.
+    // The reflection that makes the elements of row i to the right of the super diagonal 0.
     void HouseholderRow(SvdState& s, int i, float* g, double* scale)
     {
         float* const a = s.a;
@@ -323,7 +306,6 @@ namespace
             SvdCell(a, i, k) = (float)(*scale * (double)SvdCell(a, i, k));
     }
 
-    // The right-hand transforms into v, from the last column to the first.
     void AccumulateRight(SvdState& s)
     {
         float* const a = s.a;
@@ -359,7 +341,6 @@ namespace
         }
     }
 
-    // The left-hand transforms into a, from column min(rowCount, colCount) - 1 to the first.
     void AccumulateLeft(SvdState& s)
     {
         float* const a = s.a;
@@ -395,8 +376,7 @@ namespace
         }
     }
 
-    // Clears superDiagonal[l..k] when singular value l - 1 is negligible. cosValue rounds to
-    // float while sinValue stays double.
+    // Clears superDiagonal[l] to [k], because the singular value l - 1 is nearly 0.
     void CancelSuperDiagonal(SvdState& s, int l, int k)
     {
         const int nm = l - 1;
@@ -418,13 +398,11 @@ namespace
         }
     }
 
-    // One implicit-shift QR sweep over singular values l..k; every quantity is stored as float
-    // between steps.
+    // One QR step over the singular values l to k.
     void QrSweep(SvdState& s, int l, int k)
     {
         float* const w = s.singularValues;
         float* const rv1 = s.superDiagonal;
-        // The shift from the bottom 2x2 minor.
         const float z = w[k];
         float x = w[l];
         const int nm = k - 1;
@@ -474,14 +452,12 @@ namespace
         rv1[k] = f;
     }
 
-    // Drives singular value k to convergence. False after SVD_MAX_ITER sweeps.
+    // False when SVD_MAX_ITER steps are not enough.
     bool DiagonaliseValue(SvdState& s, int k)
     {
         for (int iteration = 1;; ++iteration)
         {
-            // l from k down: a negligible superDiagonal[l] splits the matrix there; a negligible
-            // singular value l - 1 first needs its super diagonal cancelled. superDiagonal[0] is
-            // always zero, so l stops at 0.
+            // Find the start of the part that is not split yet. superDiagonal[0] is always 0.
             bool cancel = true;
             int l = k;
             while (l >= 0)
@@ -500,7 +476,6 @@ namespace
 
             if (l == k)
             {
-                // Only "below zero" flips; an unordered compare (NaN) does not.
                 const float z = s.singularValues[k];
                 if ((double)z < 0.0)
                 {
@@ -517,9 +492,8 @@ namespace
     }
 } // namespace
 
-// Golub-Reinsch SVD: a (this matrix's dimensions) is replaced by the left singular vectors, the
-// singular values go into singularValues and the right singular vectors into v. False when a
-// value does not converge.
+// Splits the matrix a into singular values and vectors, as svdcmp of Numerical Recipes does. False
+// when the steps do not converge.
 // Retail: 0x065f9f00
 bool SvdMatrix::SvdCmp(float* a, float* singularValues, float* v)
 {
@@ -531,7 +505,6 @@ bool SvdMatrix::SvdCmp(float* a, float* singularValues, float* v)
     s.colCount = m_ColCount;
     s.norm = 0.0f;
 
-    // Householder reduction to bidiagonal form.
     float g = 0.0f;
     double scale = 0.0;
     for (int i = 0; i < s.colCount; ++i)
@@ -574,11 +547,8 @@ void SvdMatrix::MulABt(const SvdMatrix* right, SvdMatrix* out) const
     out->m_RowCount = m_RowCount;
     out->m_ColCount = right->m_RowCount;
     const int rows = m_RowCount;
-    // out's column count is right's row count, but the loop bound is right's column count.
     const int outCols = right->m_ColCount;
     const int inner = m_ColCount;
-    // The cell is accumulated in place, so each step rounds to float once (the product never
-    // does on its own).
     for (int row = 0; row < rows; ++row)
     {
         for (int col = 0; col < outCols; ++col)
@@ -593,7 +563,7 @@ void SvdMatrix::MulABt(const SvdMatrix* right, SvdMatrix* out) const
     }
 }
 
-// Ignore singular values below 1e-6. Even if the SVD fails to converge, use its partial result.
+// Singular values below 1e-6 count as 0. When the split fails, its last state is used.
 // Retail: 0x065fadb0
 void SvdMatrix::PseudoInverse(SvdMatrix* out)
 {
@@ -642,7 +612,6 @@ CIkEvent::CIkEvent(IkListNode* owner, const DeformAimDesc& aim, const std::vecto
       m_ApplyTick(0),
       m_JointCount(0)
 {
-    // The locked joint ids follow the descriptor.
     const int* const lockIDs = reinterpret_cast<const int*>(&aim + 1);
     for (size_t index = 0; index < jointIDs.size(); ++index)
     {
@@ -660,8 +629,7 @@ CIkEvent::CIkEvent(IkListNode* owner, const DeformAimDesc& aim, const std::vecto
 
 namespace
 {
-    // IK uses the first four values. A loose joint writes seven. Preserve any components
-    // left untouched by a shorter joint or a failed query.
+    // A joint can have fewer or more than four numbers; missing ones keep their value.
     void ReadJointRotation(InstanceIndex instance, Quaternion& rotation)
     {
         float values[7];
@@ -671,8 +639,6 @@ namespace
     }
 } // namespace
 
-// Each joint's bind rotation is its current joint rotation; the Euler middle of its limits is
-// computed first and overwritten.
 void CIkEvent::CreateChannels(float blendDuration, int rootInstance)
 {
     ChannelPlayHeader playHeader;
@@ -693,7 +659,6 @@ void CIkEvent::CreateChannels(float blendDuration, int rootInstance)
         g_Channel->Play(key, &playHeader);
 
         const EngineJointBlock* relative = g_Engine->GetInstanceRelative(jointInstance);
-        // (hi + lo) * 0.5 in double, rounded to float once.
         const float yaw = (float)(
             ((double)relative->YawMax + (double)relative->YawMin) * 0.5);
         const float pitch = (float)(
@@ -708,7 +673,6 @@ void CIkEvent::CreateChannels(float blendDuration, int rootInstance)
     }
 }
 
-// The joints are unregistered from the end up to the excluded start joint.
 void CIkEvent::Stop()
 {
     m_StateFlags = (unsigned char)(m_StateFlags | IK_STATE_STOPPED);
@@ -727,7 +691,6 @@ bool CIkEvent::HasLeftMixer() const
 {
     if ((m_StateFlags & IK_STATE_STOPPED) == 0)
         return false;
-    // An event without joints has no channel in the mixer.
     if (m_JointCount == 0)
         return true;
     return g_Channel->InMixer(m_ChannelKeys[0]) == 0;
@@ -751,7 +714,7 @@ bool CIkEvent::SetJointCount(unsigned int jointCount)
 // Helpers local to this file.
 namespace
 {
-    // Count of yaw/pitch/roll outside [min,max] on bone.
+    // Returns how many of the angles are outside the limits.
     // Retail: 0x065fb090
     int IkEulerOutOfRange(const EngineJointBlock* bone, float yaw, float pitch, float roll)
     {
@@ -770,7 +733,7 @@ namespace
         *dest = *src;
     }
 
-    // Align the first selected axis with dir and use the parent frame to fix the other axes.
+    // The axis that flags selects gets the direction dir. The other axes follow parent.
     // Retail: 0x065fb100
     void IkLookAt(Matrix* out, const Vector* dir, const Matrix* parent, unsigned char flags)
     {
@@ -818,7 +781,6 @@ namespace
         IkColsToMat(out, &col0, &col1, &col2);
     }
 
-    // Returned as a double, never rounded to float.
     // Retail: 0x065fb480
     double IkLen3(const Vector* vec)
     {
@@ -828,7 +790,6 @@ namespace
         return std::sqrt(x * x + y * y + z * z);
     }
 
-    // Each component is a difference of two double products, stored once as float.
     // Retail: 0x065fb4b0
     void IkCross3(Vector* dest, const Vector* left, const Vector* right)
     {
@@ -838,7 +799,6 @@ namespace
         *dest = {(float)x, (float)y, (float)z};
     }
 
-    // Columns → 3×3.
     // Retail: 0x065fb4f0
     void IkColsToMat(Matrix* out, const Vector* col0, const Vector* col1, const Vector* col2)
     {
@@ -871,7 +831,6 @@ namespace
     }
 } // namespace
 
-// Convert the target orientation or look direction to parent space before applying limits.
 void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bone)
 {
     const Matrix* parentRot = g_Engine->GetInstanceOrientation(g_Engine->GetInstanceParent(joint));
@@ -922,8 +881,7 @@ void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bon
     IkCopy4(m_Quats, &q);
 }
 
-// Solve once on the first joint callback of a round. Each channel reads its own quaternion.
-// A stopped event supplies the current joint parameters instead.
+// The first call of a round solves the chain. After Stop the joints keep their present rotation.
 // Retail: 0x065fb540
 bool CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBinding* binding, float time)
 {
@@ -972,8 +930,8 @@ bool CIkEvent::Apply(float* outQuat, unsigned long channelKey, const ChannelBind
 // Helpers local to this file.
 namespace
 {
-    // If an angle exceeds its limits, prefer the alternate Euler solution on a tie.
-    // Rebuild the matrix only if an angle still needs clamping.
+    // Of the two sets of angles that give the same rotation, the one with fewer angles outside the
+    // limits is used.
     // Retail: 0x065fb900
     Matrix* IkEulerClamp(Matrix* out, const EngineJointBlock* bone, const Matrix* mat)
     {
@@ -1037,10 +995,9 @@ namespace
         return out;
     }
 
-    // 2^-19, written out exactly.
     const float IK_GIMBAL_EPS = 1.9073486328125e-06f;
 
-    // Choose one of two Euler solutions. Near gimbal lock, fix roll at zero.
+    // alt selects the second set of angles. When yaw and roll turn about the same axis, roll is 0.
     // Retail: 0x065fbb90
     void IkEulerExtract(float* outYaw, float* outPitch, float* outRoll, const Matrix* mat,
                         bool alt)
@@ -1076,10 +1033,9 @@ namespace
         *outRoll = X87Atan2F(m3, m0);
     }
 
-    // The double widening of 1e-5f.
     const double IK_LOG_EPS = (double)1.0e-5f;
 
-    // quat -> log axis (acos / sin).
+    // The axis with half the angle as its length.
     // Retail: 0x065fbc90
     void IkQuatLogVec(Vector* out, const Quaternion* quat)
     {
@@ -1095,10 +1051,9 @@ namespace
         out->z = (float)(scale * (double)quat->z);
     }
 
-    // The double 1e-5.
     const double IK_EXP_EPS = 1.0e-5;
 
-    // Convert a half-angle vector to a quaternion, using identity for negligible lengths.
+    // The reverse of IkQuatLogVec.
     // Retail: 0x065fbd30
     void IkQuatExp(Quaternion* out, const Vector* axis)
     {
@@ -1116,8 +1071,7 @@ namespace
         out->z = (float)(scale * (double)axis->z);
     }
 
-    // Choose the sign of the second quaternion for the shorter rotation and return the full
-    // rotation vector from the first to the second.
+    // The shorter rotation from the first to the second, as an axis with the angle as its length.
     // Retail: 0x065fbdf0
     void IkQuatLog(Vector* out, const Quaternion* quatA, const Quaternion* quatB)
     {
@@ -1152,7 +1106,6 @@ namespace
 } // namespace
 
 
-// Destroy the owned channels before freeing their joint data.
 // Retail: 0x065fbf40
 CIkEvent::~CIkEvent()
 {
@@ -1178,8 +1131,7 @@ CIkEvent::~CIkEvent()
 // Helpers local to this file.
 namespace
 {
-    // An unlocked joint's position rows: the skew matrix of the joint's lever arm (x, y, z) in
-    // columns col..col+2 of rows 0..2.
+    // How a turn of the joint moves the end of the chain.
     void IkDlsWriteSkew(float* cells, int col, float axisX, float axisY, float axisZ)
     {
         cells[col] = 0.0f;
@@ -1193,9 +1145,8 @@ namespace
         cells[col + 2 * SVD_MAX_DIM + 2] = 0.0f;
     }
 
-    // A locked joint's position rows: its skew terms are ADDED into the previous three columns (the
-    // joint moves with the last unlocked one). Each add rounds to float once. A locked joint before
-    // the first unlocked one has no columns to add to.
+    // A locked joint moves with the one above it that is not locked, so its part is added to that
+    // one.
     void IkDlsAddSkew(float* cells, int col, float axisX, float axisY, float axisZ)
     {
         if (col == 0)
@@ -1208,8 +1159,6 @@ namespace
         cells[col + 2 * SVD_MAX_DIM - 2] = cells[col + 2 * SVD_MAX_DIM - 2] - axisX;
     }
 
-    // An unlocked joint's orientation rows: identity in the 3x3
-    // block at row PosDim, column col (first = col + SVD_MAX_DIM * PosDim).
     void IkDlsWriteIdentity(float* cells, int first)
     {
         cells[first] = 1.0f;
@@ -1224,8 +1173,7 @@ namespace
     }
 } // namespace
 
-// The write-back: for each unlocked joint among the first jointIters, the local rotation
-// transpose(NewRot[i]) x NewRot[i + 1] goes to the event's quaternion i.
+// Stores the rotations relative to the joint above.
 void CIkEvent::WriteQuats(const IkDlsFrame* frame)
 {
     int joint = 0;
@@ -1245,7 +1193,6 @@ void CIkEvent::WriteQuats(const IkDlsFrame* frame)
     }
 }
 
-// The entry reads of the chain start's position and orientation.
 void CIkEvent::ReadStart(IkDlsFrame* frame)
 {
     const Vector* startPos = g_Engine->GetInstancePosition(m_StartJoint);
@@ -1258,7 +1205,6 @@ void CIkEvent::ReadStart(IkDlsFrame* frame)
 // Helpers local to this file.
 namespace
 {
-    // Whether the chain end's orientation is off target.
     bool IkDlsOriOff(const IkDlsFrame* frame)
     {
         Quaternion curQ = MatrixToQuaternion(frame->CurRot[frame->EndIndex]);
@@ -1283,7 +1229,6 @@ void SvdMatrix::MulAB(const SvdMatrix* right, SvdMatrix* out) const
     {
         for (int col = 0; col < cols; ++col)
         {
-            // Each step rounds to float once.
             float sum = 0.0f;
             for (int k = 0; k < inner; ++k)
                 sum = (float)((double)m_Cell[row][k] *
@@ -1299,11 +1244,9 @@ void SvdMatrix::MulVec(const IkVec* vec, IkVec* out) const
 {
     const int rows = m_RowCount;
     const int cols = m_ColCount;
-    // Count holds the integer row count.
     out->Count = rows;
     for (int row = 0; row < rows; ++row)
     {
-        // Each step rounds to float once.
         float sum = 0.0f;
         for (int col = 0; col < cols; ++col)
             sum = (float)((double)vec->Cell[col] *
@@ -1313,8 +1256,6 @@ void SvdMatrix::MulVec(const IkVec* vec, IkVec* out) const
     }
 }
 
-// Diagonal damping uses lam2 = float(damp * damp); every diagonal cell becomes
-// float(lam2 + cell).
 void SvdMatrix::Damp(float damp)
 {
     const float lam2 = (float)((double)damp * (double)damp);
@@ -1333,7 +1274,7 @@ void SvdMatrix::Damp(float damp)
     }
 }
 
-// Pull unlocked joints towards the rotations captured at bind time.
+// The rotation from each joint to its place at the start of the aim.
 void CIkEvent::FillRestPull(const IkDlsFrame* frame, float* pull)
 {
     float* cursor = pull + 1;
@@ -1358,7 +1299,7 @@ void CIkEvent::FillRestPull(const IkDlsFrame* frame, float* pull)
     }
 }
 
-// Locked joints reuse the last unlocked joint's rotation step without consuming a delta.
+// A locked joint turns with the one above it.
 void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
 {
     const int jointIters = frame->JointIters;
@@ -1389,9 +1330,7 @@ void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
         joint += 1;
     }
 
-    // A chain whose last joint does not turn leaves its rotation out, but its trial end position
-    // is still needed: the last joint moves with the step of the joint above it. The original
-    // reads that row as an earlier solve left it.
+    // The end of the chain is needed also when the last joint does not turn.
     if (jointIters < m_JointCount)
     {
         const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[jointIters]);
@@ -1405,7 +1344,6 @@ void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
 // Helpers local to this file.
 namespace
 {
-    // The squared residual, the difference and its square in double.
     double IkDlsResidual(const IkVec* error, const IkVec* achieved, int taskDim)
     {
         double sum = 0.0;
@@ -1421,8 +1359,7 @@ namespace
     }
 } // namespace
 
-// Solve the damped normal equations. The halved step controls accumulated progress only,
-// leaving the trial joint deltas unscaled. Return whether to rebuild the Jacobian.
+// Computes a step. True when the target is not reached and another step makes sense.
 bool CIkEvent::SolveRound(IkDlsFrame* frame)
 {
     frame->J.Transpose(&frame->Jt);
@@ -1535,7 +1472,7 @@ namespace
     }
 } // namespace
 
-// Fills J with three columns per joint that is not locked.
+// Three columns for each joint that is not locked.
 void CIkEvent::FillJacobian(IkDlsFrame* frame)
 {
     float* const cells = frame->J.Cells();
@@ -1545,7 +1482,6 @@ void CIkEvent::FillJacobian(IkDlsFrame* frame)
     {
         if (frame->Pos)
         {
-            // The last link has no bone below it: its arm is zero.
             Vector arm;
             if (link == m_JointCount)
             {
@@ -1569,8 +1505,7 @@ void CIkEvent::FillJacobian(IkDlsFrame* frame)
     }
 }
 
-// The damped-least-squares solve of a chain of two or more joints. The last joint turns for an
-// orientation target or a sphere axis; otherwise it only moves with the joints above it.
+// The last joint turns only for an orientation target or with IK_STATE_SPHERE_AXIS.
 // Retail: 0x065fc000, 0x065fce60
 void CIkEvent::SolveChain()
 {
@@ -1580,7 +1515,6 @@ void CIkEvent::SolveChain()
     frame.Ori = (flags & IK_AIM_ORIENTATION_TARGET) != 0;
     const bool lastJointTurns = frame.Ori || (m_StateFlags & IK_STATE_SPHERE_AXIS) != 0;
     frame.JointIters = lastJointTurns ? m_JointCount : m_JointCount - 1;
-    // A locked last joint that does not turn has no columns to give up.
     int locked = m_LockCount;
     if (!lastJointTurns && locked > 0 && m_LockBytes[m_JointCount - 1] != 0)
         locked -= 1;

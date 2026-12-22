@@ -1,105 +1,93 @@
-// IDeformable, the DACOM contract of Deformable2.dll, with its aim, level-of-detail and part
-// records.
-//
+// IDeformable: characters whose skin follows a skeleton. See docs/re/deformable2.md.
 // Retail: Deformable2.dll.
 
 #pragma once
 
 #include "EngBase/EngBase.h"
 
-// DeformAimDesc::Flags, which become CIkEvent::m_AimFlags (bit 0 and the axis bits steer
-// IkLookAt, 0x20 / 0x40 / 0x80 the solver).
+// DeformAimDesc::Flags.
 enum IkAimFlag
 {
-    IK_AIM_TARGET_IS_POINT = 0x1,      // TargetPos is a point (else a direction)
-    IK_AIM_AXIS_X = 0x4,              // the aim direction becomes column 0 of the look matrix
-    IK_AIM_AXIS_Y = 0x8,              // ... column 1
-    IK_AIM_AXIS_Z = 0x10,             // ... column 2
-    IK_AIM_POSITION_TARGET = 0x20,    // position target
-    IK_AIM_ORIENTATION_TARGET = 0x40, // orientation target (TargetOrient is a matrix)
-    IK_AIM_NO_CLAMP = 0x80,           // no rest pull and no joint-limit clamp
-    IK_AIM_KEEP_OUTGOING = 0x100,     // preserve the outgoing animation during the aim
+    IK_AIM_TARGET_IS_POINT = 0x1,      // TargetPos is a point, otherwise a direction
+    IK_AIM_AXIS_X = 0x4,              // this axis of the joint points to the target
+    IK_AIM_AXIS_Y = 0x8,
+    IK_AIM_AXIS_Z = 0x10,
+    IK_AIM_POSITION_TARGET = 0x20,
+    IK_AIM_ORIENTATION_TARGET = 0x40,
+    IK_AIM_NO_CLAMP = 0x80,           // no joint limits, no pull to the start rotation
+    IK_AIM_KEEP_OUTGOING = 0x100,     // the present animation goes on during the aim
 };
 
-// The event borrows the target position and orientation until StopAim. LockCount joint IDs
-// follow this record in memory. The game passes zero and leaves all joints unlocked.
+// Turns a chain of joints to a target. The target is borrowed until StopAim. The LockCount numbers
+// of the joints that must not turn follow this struct in memory.
 struct DeformAimDesc
 {
     char const* Name;
-    long RootPart;       // the chain's root (end effector's count_to_root-th ancestor)
-    long EndPart;        // the end effector
+    long RootPart;       // the joint above the first one that turns
+    long EndPart;        // the last joint of the chain
     unsigned long Flags;
-    Vector* TargetPos;   // the point or direction the aim follows
-    Matrix* TargetOrient; // the orientation target
+    Vector* TargetPos;
+    Matrix* TargetOrient;
     float Damping;
-    int LockCount;       // number of locked joint ids that follow the struct (freelancer passes 0)
+    int LockCount;
 };
 
-// One level of detail of a DeformPartDesc; IDeformable::Create / CreateAlias read it and write
-// Fraction back.
 struct DeformLODDesc
 {
-    // Used only when the entry's Path is null: the part file is then Name opened through
-    // FileSystem (DACOM_Acquire() when FileSystem is null too).
+    // Only used when DeformPartDesc::Path is null: the file system and the name of the part file.
+    // The file system can be null too.
     IComponentFactory* FileSystem;
     char const* Name;
-    float Fraction;                // written back: the "Fractions" value of each LOD loaded
+    float Fraction;                // written by Create
 };
 
 struct DeformPartDesc
 {
-    int LODCount;           // in: the most LODs to load; out: how many were loaded
+    int LODCount;           // in: largest number to load, out: number loaded
     DeformLODDesc* LODs;
-    int Field_0x08;         // not read by Create / CreateAlias
-    char const* Path;       // the part file, opened through DACOM_Acquire()
-    unsigned long Flags;    // bit 1 (2): skip LOD 0; bit 0 (1): stop after LOD 0
-    // A LOD whose index is below this (unsigned compare) has its bones skinned; the others keep
-    // identity bones.
+    int Field_0x08;
+    char const* Path;       // can be null
+    unsigned long Flags;    // 2: leave out LOD 0, 1: only LOD 0
+    // The skin of a LOD with a number below this follows the bones.
     unsigned long LODLimit;
 };
 
-// What the Parts argument of IDeformable::Create / CreateAlias points at (Create reads the
-// count, then the entries; the client builds it at the head of EngineCharacterBodyDesc).
 struct DeformPartTable
 {
     int Count;
-    DeformPartDesc* Entries;  // Count entries
+    DeformPartDesc* Entries;
 };
 
-// The bone instance, hardpoint name and caller context passed to WalkHardpoints.
 typedef void(__cdecl* HardpointUserFn)(InstanceIndex, char const*, void*);
 
-// IDeformable, the interface of Deformable2.dll's deformable meshes (docs/re/deformable2.md).
 struct IDeformable : IDAComponent
 {
-    // Load the parts and write the loaded LOD counts and fractions back to the table. Playbacks
-    // started without a sink context get sinkContext.
+    // Writes the number of the loaded LODs and their fractions to parts. sinkContext is used for
+    // each Play without one.
     virtual Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink,
                                        void* sinkContext, void* param5) = 0;
-    // Forward to Create with the same arguments.
     virtual Genresult DACOM_API CreateAlias(void** outInstance, DeformPartTable* parts,
                                             void* forwardSink, void* sinkContext,
                                             void* param5) = 0;
     virtual Genresult DACOM_API Destroy(void* instance) = 0;
-    // Start animName of animScript on the root bone and write the animation handle to out. A
-    // handle of -1 indicates failure. The floats go through as their bit patterns; a negative
-    // heading keeps the current one; a null sinkContext takes the one given to Create.
+    // Starts an animation on the root bone. *out is its handle or -1. The numbers are passed as
+    // the bits of a float. A negative heading keeps the present one.
     virtual Genresult DACOM_API Play(void* instance, int* out, void* animScript, const char* animName,
                                      void* startTime, void* blendDuration, void* speed,
                                      void* weight, void* eventFlags, void* heading,
                                      void* sinkContext) = 0;
-    // Start a chain animation for the specified joint and return its handle through out.
+    // Like Play, but the given joint stays where it is.
     virtual Genresult DACOM_API PlayAlt(void* instance, int* out, void* animScript, const char* animName,
                                         void* startTime, void* blendDuration, void* speed,
                                         void* weight, void* eventFlags, void* heading,
                                         InstanceIndex joint) = 0;
     virtual Genresult DACOM_API DestroyAll(void* instance) = 0;
     virtual Genresult DACOM_API DestroyHandle(void* instance, int handle) = 0;
-    // Read a DeformAimDesc and its trailing joint IDs. Pass the returned node to StopAim.
+    // *out is for StopAim.
     virtual Genresult DACOM_API StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
                                           float blendDuration) = 0;
     virtual Genresult DACOM_API StopAim(void* instance, void* node) = 0;
-    // Select one LOD per part. A change or an expired timer marks every part for skinning.
+    // lodIDs has one number for each part. After a change all parts are skinned again.
     virtual Genresult DACOM_API SetLOD(void* instance, float dt, int* lodIDs) = 0;
     virtual Genresult DACOM_API Draw(void* instance, void* camera, void* lodIDs, void* renderArg,
                                        int* outLOD, unsigned int flags) = 0;
@@ -107,15 +95,14 @@ struct IDeformable : IDAComponent
     virtual Genresult DACOM_API SetPosePos(void* instance, const Vector* pos) = 0;
     virtual Genresult DACOM_API SetPoseOri(void* instance, const Matrix* ori) = 0;
     virtual Genresult DACOM_API SetHeight(void* instance, float height) = 0;
-    // Remove expired events before counting the remaining entries.
+    // Animations and aims that have not ended.
     virtual Genresult DACOM_API GetListCount(void* instance, int* out) = 0;
-    // Copy one event pointer per entry as an int, in list order.
+    // out has the handle of each animation and aim.
     virtual Genresult DACOM_API CopyList(void* instance, int* out) = 0;
-    // Read the instance's base height.
     virtual Genresult DACOM_API GetOffset(void* instance, float* out) = 0;
     virtual Genresult DACOM_API WalkHardpoints(void* instance, HardpointUserFn userFn,
                                                void* userData) = 0;
-    // Fill nine words of mesh statistics, starting with the part count.
+    // out has nine numbers; see MESH_STAT_PART_COUNT and the following.
     virtual Genresult DACOM_API GetMeshStats(void* instance, unsigned int* out) = 0;
     virtual Genresult DACOM_API GetBoundSphere(void* instance, float* outRadius,
                                                  Vector* outCenter) = 0;

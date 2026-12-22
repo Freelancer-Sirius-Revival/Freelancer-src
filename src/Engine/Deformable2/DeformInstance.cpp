@@ -1,6 +1,4 @@
-// CDeformInstance, one deformable character: its parts and LODs, the queue of animation and IK
-// events (play, aim, channel callbacks), and drawing of the parts through the camera.
-//
+// CDeformInstance: a character with its parts, animations and aims.
 // Retail: Deformable2.dll, Src\Deformable2\DeformableObject.cpp.
 
 #include "Deformable2Internal.h"
@@ -55,7 +53,6 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // Pair bone instances by hardpoint-name CRC for connection.
     struct HardpointInstancePair
     {
         InstanceIndex First;
@@ -68,7 +65,6 @@ namespace
         IHardpoint* Hardpoint;
     };
 
-    // Pairs the two bones that carry the same hardpoint name and connects them.
     // Retail: 0x065f3540
     void __cdecl HardpointConnectCallback(InstanceIndex boneInst, char const* name, void* context)
     {
@@ -102,7 +98,6 @@ namespace
 
     const float RAND_TO_UNIT = 3.051851e-05f;
 
-    // The error line of a part that makes Create fail, with the part's file name.
     void LogPartFailure(const char* path, const char* reason)
     {
         char message[0x2000];
@@ -112,7 +107,7 @@ namespace
     }
 } // namespace
 
-// Stagger the first skin update across characters when a deformation rate is configured.
+// Characters start at different times, so that they are not all skinned in the same frame.
 // Retail: 0x065f3650
 CDeformInstance::CDeformInstance()
     : m_PartCount(0),
@@ -131,9 +126,8 @@ CDeformInstance::CDeformInstance()
         m_TimeUntilSkin = g_DeformRate;
 }
 
-// Write the loaded LOD counts and fractions back to the caller, then join matching
-// hardpoints and discard unattached non-root bones. A part that cannot be loaded frees every
-// part and makes the result false.
+// Connects the parts at hardpoints with the same name and destroys the bones that are not
+// connected.
 // Retail: 0x065f36c0
 bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, void* sinkContext)
 {
@@ -174,7 +168,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
 // Helpers local to this file.
 namespace
 {
-    // The file at path, from factory or from DACOM when that is null. Null when it cannot be opened.
+    // factory can be null. The caller releases the file.
     IFileSystem* OpenPartFile(IComponentFactory* factory, const char* path)
     {
         FileSystemDesc rootDesc;
@@ -193,7 +187,7 @@ namespace
         return rootFs;
     }
 
-    // The entry the search handle stands on, as a file system. Null when it cannot be opened.
+    // Opens the entry that the search found.
     IFileSystem* OpenFoundEntry(IFileSystem* rootFs, unsigned long finder, const char* name)
     {
         FileSystemDesc desc;
@@ -210,8 +204,7 @@ namespace
 
     constexpr unsigned int MAX_LOD_FRACTIONS = 8;
 
-    // The LOD fractions of the MultiLevel node and their number; a single 1.0 without that node.
-    // Leaves rootFs in the MultiLevel node.
+    // Returns the number of fractions; 1 without the node MultiLevel, which is open after this.
     int ReadLODFractions(IFileSystem* rootFs, float (&fractions)[MAX_LOD_FRACTIONS])
     {
         if (rootFs->OpenNode("MultiLevel") == 0)
@@ -238,8 +231,7 @@ namespace
     }
 } // namespace
 
-// Loads the part's LOD meshes and writes their number and fractions to entry. False when there is
-// none.
+// Writes the number of LODs and the fractions to entry. False without a mesh.
 bool CDeformInstance::LoadMeshes(DeformPartDesc* entry, DeformPart& part, FLODHolder* holder,
                                  IFileSystem* rootFs, const char* stem)
 {
@@ -253,7 +245,6 @@ bool CDeformInstance::LoadMeshes(DeformPartDesc* entry, DeformPart& part, FLODHo
         return false;
     }
 
-    // The stem is followed by the LOD digit in the mesh name.
     const size_t stemLength = std::strlen(stem);
     char meshName[MAX_PATH + 1] = {};
     std::memcpy(meshName, stem, stemLength);
@@ -264,7 +255,6 @@ bool CDeformInstance::LoadMeshes(DeformPartDesc* entry, DeformPart& part, FLODHo
     const unsigned long finder = (unsigned long)rootFs->FindFirst("Mesh*", &findData);
     if (finder != NO_FILE_HANDLE)
     {
-        // A skipped or failed mesh advances the source index without filling a slot.
         int lodIndex = 0;
         do
         {
@@ -299,13 +289,10 @@ bool CDeformInstance::LoadMeshes(DeformPartDesc* entry, DeformPart& part, FLODHo
     return loadedCount > 0;
 }
 
-// Loads one part from entry into part: its file, skeleton, LOD holder, LOD fractions and
-// meshes. Writes the loaded LOD count and fractions back to entry. A part whose file cannot be
-// opened, whose skeleton cannot be loaded or that has no meshes fails: what was built for it is
-// freed, the part keeps no holder and the result is false.
+// A part without a file, a skeleton or a mesh is freed and gives false.
 bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
 {
-    // With no explicit path the first LOD supplies the file. Loaded fractions go back to the table.
+    // Without a path the first LOD names the file.
     if ((entry->Path == nullptr && entry->LODCount <= 0) ||
         (entry->LODCount > 0 && entry->LODs == nullptr))
     {
@@ -325,7 +312,6 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
         return false;
     }
 
-    // The stem is prefixed by skel_ in the skeleton name.
     const char* const lastSlash = std::strrchr(path, '\\');
     const char* const fileName = lastSlash != nullptr ? lastSlash + 1 : path;
     const size_t stemLength = std::strcspn(fileName, ".");
@@ -368,7 +354,6 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
             failure = "no meshes";
         }
     }
-    // The skeleton reference taken at construction, then the root file system.
     skel->Release();
     if (rootFs != nullptr)
     {
@@ -378,8 +363,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
     if (failure == nullptr)
         return true;
 
-    // The holder's bone instances go before its own reference, which frees the bone slots
-    // the engine instances point at.
+    // The instances use the bone slots of the holder, so they go first.
     if (holder != nullptr)
     {
         holder->DestroyBoneInstances();
@@ -389,8 +373,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
     return false;
 }
 
-// Frees the parts of a Create that fails. The parts are not connected yet, so the bone instances
-// of each loaded part go first, then the parts, last to first.
+// The parts are not connected yet, so each has its own bone instances.
 void CDeformInstance::DestroyLoadedParts()
 {
     for (int partIndex = 0; partIndex < m_PartCount; ++partIndex)
@@ -409,7 +392,7 @@ void CDeformInstance::DestroyLoadedParts()
     m_PartCount = 0;
 }
 
-// Destroys the engine instance of every non-root bone that ended up without a parent.
+// Bones other than the root.
 void CDeformInstance::DestroyUnattachedBones()
 {
     for (int partIndex = 0; partIndex < m_PartCount; ++partIndex)
@@ -444,7 +427,6 @@ void CDeformInstance::UnlinkListNode(IkListNode* node)
 
 namespace
 {
-    // Aim nodes own their event. Animation nodes hold an ID owned by the playback map.
     void DestroyNodePayload(IkListNode* node)
     {
         if (node->Kind != IK_NODE_ANIMATION)
@@ -458,7 +440,6 @@ namespace
     }
 } // namespace
 
-// Destroy all playback payloads before unlinking any nodes, then release parts in reverse order.
 // Retail: 0x065f3ed0
 void CDeformInstance::Teardown()
 {
@@ -480,7 +461,6 @@ void CDeformInstance::Teardown()
         InstanceIndex root = RootBone().Instance;
         if (root != INVALID_INSTANCE_INDEX)
             g_Engine->DestroyInstance(root);
-        // Last to first.
         int index = m_PartCount;
         while (index > 0)
         {
@@ -501,8 +481,7 @@ InstanceIndex CDeformInstance::RootBoneInstance() const
 }
 
 
-// Draw visible parts and combine their sphere classifications with the root's renderer result.
-// Different visible classifications collapse to SPHERE_STRADDLING.
+// *outLOD is the SphereClass of the character: SPHERE_STRADDLING when its parts differ.
 // Retail: 0x065f4070
 void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, void* renderArg,
                                 unsigned long flags)
@@ -514,7 +493,6 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
     do
     {
         DeformPart* const part = &m_Parts[index];
-        // A part without a bounding sphere cannot be frustum-culled.
         float radius = 0.0f;
         Vector center = {0.0f, 0.0f, 0.0f};
         int rank = SPHERE_STRADDLING;
@@ -541,7 +519,6 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
     if (*outLOD < SPHERE_STRADDLING)
         return;
     const InstanceIndex bone = RootBoneInstance();
-    // Submit the root instance and merge its renderer rank into the LOD result.
     const int rank = g_Renderer->RenderInstance(
         camera, bone, 1.0f, flags | DRAW_NO_CULL | DRAW_PICK_SWITCH, nullptr, renderArg);
     if (*outLOD == rank)
@@ -570,14 +547,12 @@ void CDeformInstance::LinkListNode(IkListNode* node)
 // Helpers local to this file.
 namespace
 {
-    // The turn about Y a playback starts with: twist radians, or for a negative twist the
-    // heading of the root bone's Z axis in rotation.
+    // twist is an angle about Y in radians. A negative one gives the present heading.
     void ComputeStartHeading(Quaternion* quat, const Matrix& rotation, float twist)
     {
         const Vector upAxis = {0.0f, 1.0f, 0.0f};
         if (twist < 0.0f)
         {
-            // The bone's Z axis, turned about Y.
             const float angle = X87Atan2F((double)rotation.e[0][2], (double)rotation.e[2][2]);
             AxisAngleToQuat(quat, upAxis, angle);
             return;
@@ -591,7 +566,6 @@ namespace
     }
 } // namespace
 
-// Start playback on the root bone. A negative twist takes the heading from the current pose.
 // Retail: 0x065f41d0
 int CDeformInstance::PlayAnim(void* animScript, const char* animName, float startTime,
                               float blendDuration, float speed, float weight,
@@ -682,7 +656,7 @@ namespace
     }
 } // namespace
 
-// Sample the chain at startTime and offset playback to keep the specified joint in place.
+// Moves the animation so that joint stays where it is.
 // Retail: 0x065f4660
 int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void* startTime,
                                    void* blendDuration, void* speed, void* weight, void* eventFlags, void* heading,
@@ -746,8 +720,6 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
     const Vector& posA = a.Pos;
     const Vector& posB = b.Pos;
 
-    // posA + (posB - posA) * rootAlpha, each step rounded to float. The joint loop below
-    // continues the sum in accum and leaves the last one in tail.
     const Vector diff = {posB.x - posA.x, posB.y - posA.y, posB.z - posA.z};
     Vector tail = {diff.x * rootAlpha, diff.y * rootAlpha, diff.z * rootAlpha};
     Vector accum = {tail.x + posA.x, tail.y + posA.y, tail.z + posA.z};
@@ -790,7 +762,6 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
 }
 
 // Helpers local to this file.
-// The payload teardown, then the unlink and delete.
 void CDeformInstance::DeleteListNode(IkListNode* node)
 {
     DestroyNodePayload(node);
@@ -798,7 +769,6 @@ void CDeformInstance::DeleteListNode(IkListNode* node)
     delete node;
 }
 
-// No test of the instance.
 // Retail: 0x065f4c80
 void CDeformInstance::DestroyAllList()
 {
@@ -811,7 +781,6 @@ void CDeformInstance::DestroyAllList()
     }
 }
 
-// Only the first node whose handle matches goes.
 // Retail: 0x065f4d30
 void CDeformInstance::DestroyListByHandle(int handle)
 {
@@ -829,8 +798,7 @@ void CDeformInstance::DestroyListByHandle(int handle)
     }
 }
 
-// Remove finished animations and stopped aims that have left the mixer. Once the list is
-// empty, preserve the current root height relative to the base.
+// Also keeps the height of the root bone when the last animation has ended.
 // Retail: 0x065f4de0
 void CDeformInstance::SweepExpiredList()
 {
@@ -856,7 +824,7 @@ void CDeformInstance::SweepExpiredList()
     }
 }
 
-// Forward the animation name pointer in place of the channel key, or zero if unresolved.
+// The keys get the name of the animation instead of the channel; 0 when it is not known.
 // Retail: 0x065f5210
 void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
                                        ChannelKeyBatch* batch)
@@ -881,7 +849,6 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
     m_ForwardSink->OnKeys(cookie, context, batch);
 }
 
-// Forwards to m_ForwardSink.
 // Retail: 0x065f5290
 void DACOM_API CDeformInstance::OnOpaqueNotification(void* param1, void* param2)
 {
@@ -890,7 +857,7 @@ void DACOM_API CDeformInstance::OnOpaqueNotification(void* param1, void* param2)
     m_ForwardSink->OnOpaqueNotification(param1, param2);
 }
 
-// Restore root height and keep only the rotation about Y before forwarding the loop.
+// The next round starts at the right height and only turned about Y.
 // Retail: 0x065f52b0
 void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xform, void* context)
 {
@@ -940,7 +907,7 @@ namespace
 {
     const char* const START_AIM_BLOCKED = "deform::start_aim(): instance blocked -- exiting";
 
-    // Unregisters the joints from joint up to the excluded end.
+    // Without end.
     void UnregisterJoints(int joint, int end)
     {
         while (joint != end)
@@ -960,9 +927,7 @@ namespace
     }
 } // namespace
 
-// Registers the joints from the end up to the excluded root and lists them root side first. A
-// sphere joint with a non-zero child axis selects the sphere-axis solve; the last sphere joint
-// on the way decides.
+// The last sphere joint of the chain decides about sphereAxis.
 bool CDeformInstance::CollectJointChain(const DeformAimDesc& aim, std::vector<int>* jointIDs,
                                         bool* sphereAxis)
 {
@@ -996,8 +961,7 @@ bool CDeformInstance::CollectJointChain(const DeformAimDesc& aim, std::vector<in
     return true;
 }
 
-// Collect the chain, link a list node, build the event and create its channels. The event
-// borrows the target pointers.
+// The caller must keep the targets until StopAim.
 // Retail: 0x065f5400
 IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blendDuration)
 {
@@ -1028,7 +992,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const DeformAimDesc* aim, float blend
     return node;
 }
 
-// Unregister the joints now. SweepExpiredList waits for the mixer before deleting the event.
+// The event stays until the mixer has released it.
 // Retail: 0x065f5950
 void CDeformInstance::StopAimNode(IkListNode* node)
 {
@@ -1040,7 +1004,6 @@ void CDeformInstance::StopAimNode(IkListNode* node)
 // Types and helpers local to this file.
 namespace
 {
-    // Context for HardpointWalkCallback.
     struct HardpointWalkCtx
     {
         HardpointUserFn UserFn;
@@ -1048,7 +1011,6 @@ namespace
         InstanceIndex BoneInst;
     };
 
-    // Calls userFn(bone instance, hardpoint name, user data).
     // Retail: 0x065f59b0
     void __cdecl HardpointWalkCallback(char const* name, void* context)
     {
@@ -1057,7 +1019,6 @@ namespace
     }
 } // namespace
 
-// Enumerate each bound bone's archetype and pass its instance to the callback.
 // Retail: 0x065f59d0
 bool CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
 {
@@ -1095,8 +1056,7 @@ bool CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
     return true;
 }
 
-// Select each part's mesh and advance the shared skin timer. A mesh change brings the
-// next skin update forward for every part.
+// A new mesh is skinned at once, and with it all other parts.
 void CDeformInstance::SelectLODs(float dt, const int* lodIDs)
 {
     unsigned char changed = 0;
@@ -1122,7 +1082,7 @@ void CDeformInstance::SelectLODs(float dt, const int* lodIDs)
     }
 }
 
-// Use the supplied X and Z for every animation. The last animation's height sets the root Y.
+// pos.y is not used: the animation gives the height.
 void CDeformInstance::SetPosePosition(const Vector& pos)
 {
     SweepExpiredList();
@@ -1163,7 +1123,6 @@ void CDeformInstance::SetPosePosition(const Vector& pos)
     g_Engine->SetInstancePosition(RootBoneInstance(), &vec);
 }
 
-// Update the animation overlays before setting the root orientation.
 void CDeformInstance::SetPoseOrientation(const Matrix& orientation)
 {
     IkListNode* node = m_ListHead;
@@ -1176,7 +1135,6 @@ void CDeformInstance::SetPoseOrientation(const Matrix& orientation)
     g_Engine->SetInstanceOrientation(RootBoneInstance(), &orientation);
 }
 
-// Adjust each animation overlay by the difference between the requested and current root Y.
 void CDeformInstance::SetHeight(float height)
 {
     m_BaseHeight = height;
@@ -1239,7 +1197,7 @@ void CDeformInstance::CopyList(int* out) const
     }
 }
 
-// Report the lowest LOD index and sum geometry, binding and skinning counts across parts.
+// The LOD is the smallest one of all parts.
 bool CDeformInstance::GetMeshStats(unsigned int* out) const
 {
     if (m_PartCount <= 0)
@@ -1266,7 +1224,7 @@ bool CDeformInstance::GetMeshStats(unsigned int* out) const
         {
             out[MESH_STAT_VERTEX_CAPACITY] += (unsigned int)(mesh->GetVertexCapacity());
             out[MESH_STAT_INDEX_COUNT] += (unsigned int)(mesh->GetIndexCount());
-            // The original reads these counters past the end of a CVmeshWrapper.
+            // A rigid mesh has no such numbers.
             const CMeshArchetype* archetype = dynamic_cast<const CMeshArchetype*>(mesh);
             if (archetype != nullptr)
             {
@@ -1281,7 +1239,7 @@ bool CDeformInstance::GetMeshStats(unsigned int* out) const
     return true;
 }
 
-// Keep the first part's center and extend its radius to enclose every part.
+// The sphere of the first part, large enough for all parts.
 bool CDeformInstance::GetBoundSphere(float* outRadius, Vector* outCenter) const
 {
     if (m_PartCount <= 0)

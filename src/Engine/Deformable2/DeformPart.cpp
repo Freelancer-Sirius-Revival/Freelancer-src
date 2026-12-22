@@ -1,5 +1,4 @@
-// DeformPart, one drawable part of a character: LOD selection, bounding sphere and live drawing.
-//
+// A part of a character: its LODs, its buffers and the drawing.
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePart.cpp.
 
 #include "Deformable2Internal.h"
@@ -7,7 +6,6 @@
 #include "Render/ICamera.h"
 #include "X86Math/X86Math.h"
 
-// Force the first draw to populate both buffers.
 // Retail: 0x065f6720
 DeformPart::DeformPart()
     : LOD(nullptr),
@@ -21,7 +19,6 @@ DeformPart::DeformPart()
 {
 }
 
-// Release the meshes, then the part's reference to the LOD holder.
 // Retail: 0x065f6760
 void DeformPart::Reset()
 {
@@ -30,7 +27,6 @@ void DeformPart::Reset()
     g_IndexBuffer->DestroyIB(&IB.Scratch.IndexBuffer);
     IB.Capacity = 0;
 
-    // The meshes, last to first.
     if (Meshes != nullptr)
     {
         int index = MeshCount - 1;
@@ -53,8 +49,8 @@ void DeformPart::Reset()
     }
 }
 
-// Take over the holder's creation reference and the mesh references, and reserve capacity for
-// the largest LOD in each buffer.
+// Takes over the references to the holder and the meshes. The buffers are large enough for each
+// LOD.
 // Retail: 0x065f67f0
 bool DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count)
 {
@@ -92,7 +88,7 @@ bool DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** meshes, int count)
     return true;
 }
 
-// The first mesh's bound sphere, its center moved by the root bone's local transform.
+// The sphere of the first LOD at the position of the root bone.
 // Retail: 0x065f68c0
 bool DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
 {
@@ -104,7 +100,7 @@ bool DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
     return true;
 }
 
-// Report a change of mesh pointer. An out-of-range LOD hides the part.
+// True when the mesh changed. A number without a mesh hides the part.
 // Retail: 0x065f6930
 bool DeformPart::SelectLOD(int lodIndex)
 {
@@ -134,7 +130,7 @@ void DeformPart::MarkSkinDirty()
     Flags = (unsigned char)(Flags | DEFORM_PART_SKIN_STALE);
 }
 
-// Rebuild lost buffers as needed. Failed skinning or selection leaves the flags set for retry.
+// Creates lost buffers again. After an error the flags stay, so the next draw tries again.
 // Retail: 0x065f69d0
 bool DeformPart::DrawLive(ICamera* camera, void* /*renderArg*/)
 {

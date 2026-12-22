@@ -1,17 +1,13 @@
-// Reading of UTF nodes for the Deformable2 loaders: a mapped node view and whole-node reads.
-//
+// Reads the nodes of a UTF file.
 // Retail: Deformable2.dll.
 
 #pragma once
 
 #include "ReadFile/ReadFile.h"
 
-// The DACOM name of the file system objects.
 static const char* const FILE_SYSTEM_NAME = "FileSystem";
 
-// A UTF leaf node of the file system's current node, mapped read-only for the lifetime of the
-// object; it holds a reference to the file system. Data() is null when the node is missing or
-// cannot be mapped; Size() is the node's size once it is open.
+// A node, mapped into memory while the object lives. Data() is null when the node is missing.
 class UtfNodeView
 {
 public:
@@ -34,12 +30,10 @@ private:
     const void* m_View = nullptr;
 };
 
-// Reads size bytes of node nodeName into out. True when the node exists and all of them arrive;
-// out may be partly written otherwise.
+// False when the node is missing or shorter than size. out can be changed then.
 bool ReadUtfNode(IFileSystem* fs, const char* nodeName, void* out, unsigned long size);
 
-// Reads the whole entries of node nodeName into a new[] array. True when the node exists and the
-// read succeeds; otherwise *outData and *outCount are not touched and nothing stays allocated.
+// The caller owns the array. False, without writing the outputs, when the node cannot be read.
 template <typename ElementType>
 bool ReadUtfArray(IFileSystem* fs, const char* nodeName, ElementType** outData,
                   unsigned long* outCount)

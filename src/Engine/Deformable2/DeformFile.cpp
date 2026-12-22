@@ -1,5 +1,4 @@
-// Reading of UTF nodes for the Deformable2 loaders.
-//
+// Reads the nodes of a UTF file.
 // Retail: Deformable2.dll, Src\Deformable2\DeformablePartArchetype.cpp and EyeMaterial.
 
 #include "DeformFile.h"
@@ -24,7 +23,6 @@ UtfNodeView::UtfNodeView(IFileSystem* fs, const char* nodeName)
     m_View = m_Fs->MapFileView(m_Mapping, FILE_MAP_READ, 0, 0, 0);
 }
 
-// Unmaps the view, then closes the mapping and the node.
 // Retail: 0x065f7d10
 UtfNodeView::~UtfNodeView()
 {

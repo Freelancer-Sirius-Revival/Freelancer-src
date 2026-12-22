@@ -1,33 +1,28 @@
-// Declarations of the EyeMaterial class: an IMaterial implementation with a parameter table,
-// built on a shared material base and an aggregated inner unknown.
-//
-// Materials named by the pattern "^eye*" are bound to this class (BindEyeMaterials).
-//
+// "EyeMaterial": the material of an eye, whose texture follows the eye bone. Materials with a name
+// that matches "^eye*" get this class.
 // Retail: Deformable2.dll, EyeMaterial (shared material base in imaterialimpl.h).
 
 #pragma once
 
 #include "Deformable2Internal.h"
 
-// One texture row, one per MATERIAL_PARAM_TEXTURE_NAME parameter (Initialize counts them).
+// A texture parameter of the material.
 struct MaterialTextureRow
 {
-    char* Name;                 // owned char[] from StoreParameterValue
-    int Handle;                 // ITextureLibrary2 playback group id, -1 = none
-    TextureFrame Frame;         // current stage handle and UV rectangle
-    unsigned long WrapMode;    // "Texture Wrap Mode", default 4
-    unsigned long AddressU;     // "Texture U Address Mode"
-    unsigned long AddressV;     // "Texture V Address Mode"
-    bool SingleFrame; // Setup: GetFrameCount == 1
+    char* Name;                 // owned
+    int Handle;                 // playback id, or -1
+    TextureFrame Frame;
+    unsigned long WrapMode;
+    unsigned long AddressU;
+    unsigned long AddressV;
+    bool SingleFrame; // not animated
 
     MaterialTextureRow();
-    // Rows release their owned name buffers in reverse array order.
     ~MaterialTextureRow();
     MaterialTextureRow(const MaterialTextureRow&) = delete;
     MaterialTextureRow& operator=(const MaterialTextureRow&) = delete;
 };
 
-// CEyeMaterial parameter ids (the rows of its property table).
 enum EyeMaterialParam
 {
     EYE_MATERIAL_AMBIENT = 0,
@@ -43,7 +38,7 @@ enum EyeMaterialParam
     EYE_MATERIAL_PARAM_COUNT,
 };
 
-// The shared material base: pipeline interfaces, name, texture rows and the D3D material.
+// The part of a material that does not depend on the eye.
 class CEyeMaterialImpl : public IMaterial
 {
 public:
@@ -89,12 +84,12 @@ protected:
     IVertexBufferManager* m_VertexBufferMgr;
     IRPDraw* m_Draw;
     char* m_Name;
-    MaterialTextureRow* m_TextureRows;     // new[] block
+    MaterialTextureRow* m_TextureRows;     // owned
     unsigned long m_TextureRowCount;
     D3DMATERIAL8 m_Material;
-    bool m_Translucent;           // GetRenderFlags: 0xA : 8
+    bool m_Translucent;
 
-    // Setup and opacity changes return the result of this alpha test.
+    // Chooses the blending again after a change of the opacity or the texture.
     Genresult UpdateTranslucency();
 };
 

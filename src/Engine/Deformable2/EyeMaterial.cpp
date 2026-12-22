@@ -1,6 +1,4 @@
-// The EyeMaterial implementation: parameter table and values, texture and colour state, setup,
-// bind and submit of the material, and its factory registration.
-//
+// The material of an eye.
 // Retail: Deformable2.dll, EyeMaterial.
 
 #include "EyeMaterial.h"
@@ -20,16 +18,16 @@ namespace
     const char* const TEXTURE_NAME_NONE = "(None)";
     const float PARAM_ZEROS[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     const float PARAM_ONES[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-    // FLT_EPSILON, the slack of ValueWithinDeclaredRange's range test.
     const float PARAM_RANGE_SLACK = 1.1920928955078125e-07f;
-    // The dead zone of the eye UV offset (a double).
+    // A smaller movement of the texture is ignored.
     const double EYE_UV_DEAD_ZONE = 1.0e-4;
 
     constexpr size_t MATERIAL_NAME_CAPACITY = 64;
     constexpr unsigned int EYE_BASE_RENDER_FLAGS = 0x8u;
     constexpr unsigned long ADDRESS_MODE_CLAMP = D3DTADDRESS_CLAMP - D3DTADDRESS_WRAP;
 
-    // Dt_flags stores U and V in two bits each, then four bits for the wrap mode.
+    // Bits 0 and 1 of "Dt_flags" are the address mode for U, 2 and 3 the one for V, 4 to 7 the
+    // wrap mode.
     enum AddressAxis
     {
         ADDRESS_U = 0,
@@ -47,7 +45,7 @@ namespace
         ~ScopedPropertyValue() { Value.ReleaseOwnedPayload(); }
     };
 
-    // The node's dword, or 0 when the node is missing or shorter.
+    // 0 when the file is missing or too short.
     unsigned long ReadMaterialDword(IFileSystem* fs, const char* key)
     {
         unsigned long data;
@@ -56,7 +54,7 @@ namespace
         return data;
     }
 
-    // Hand the caller a complete, null-terminated text node. A failed read leaves outText alone.
+    // The caller owns *outText. After an error it is unchanged.
     bool ReadMaterialText(IFileSystem* fs, const char* key, char** outText)
     {
         FileSystemDesc desc;
@@ -82,8 +80,7 @@ namespace
         return ok;
     }
 
-    // Creates or replaces node key with size bytes from source. True when all of them are
-    // written.
+    // Replaces the file. False when it is not written completely.
     // Retail: 0x066006d0
     bool WriteMaterialNode(IFileSystem* fs, const char* key, const void* source,
                            unsigned long size)
@@ -105,7 +102,6 @@ namespace
         return ok;
     }
 
-    // The low two bits of Dt_flags select U addressing and the next two select V.
     // Retail: 0x065fe590
     unsigned long MaterialAddressModeBits(unsigned long flags, int which)
     {
@@ -116,7 +112,6 @@ namespace
         return 0;
     }
 
-    // The pair index a MATERIAL_PARAM_ADDRESS_MODE parameter works on: 0 = U, 1 = V.
     int MaterialAddressModeWhich(unsigned long flags)
     {
         if ((flags & MATERIAL_PARAM_FLAG_ADDRESS_U) != 0)
@@ -177,11 +172,11 @@ CEyeMaterialImpl::~CEyeMaterialImpl()
         }
         index += 1;
     }
-    delete[] m_TextureRows; // rows destroyed last to first, then the counted block
+    delete[] m_TextureRows;
     delete[] m_Name;
 }
 
-// Borrow the outer component's render interfaces and apply the parameter defaults.
+// The interfaces are borrowed.
 // Retail: 0x065fe1b0
 Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
 {
@@ -201,8 +196,6 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
         return GR_GENERIC;
     m_VertexBufferMgr->Release();
 
-    // One texture row per MATERIAL_PARAM_TEXTURE_NAME parameter, then every parameter's default
-    // stored through StoreParameterValue.
     const ShadingPropertyRecord* table = nullptr;
     const unsigned long count = GetParameterTable(&table);
     m_TextureRowCount = 0;
@@ -227,8 +220,7 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
 // Helpers local to this file.
 namespace
 {
-    // Reads the node of a parameter into cell, whose type is set. False when the node is missing or
-    // short.
+    // The type of cell is set by the caller. False when the file is missing or too short.
     bool ReadParameter(IFileSystem* fs, const ShadingPropertyRecord& entry, ShadingPropertyValue& cell)
     {
         switch (cell.Type)
@@ -272,7 +264,7 @@ namespace
     }
 } // namespace
 
-// Apply readable properties in table order. Failed reads leave the previous values in place.
+// A parameter that the file does not have keeps its value.
 // Retail: 0x065fe320
 Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
 {
@@ -288,7 +280,6 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
         ScopedPropertyValue property;
         ShadingPropertyValue& cell = property.Value;
         cell.Type = entry->Current.Type;
-        // A value whose node is missing or short is not stored.
         if (ReadParameter(fs, *entry, cell))
             StoreParameterValue(index, entry, &cell);
     }
@@ -298,9 +289,8 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
 // Helpers local to this file.
 namespace
 {
-    // Writes cell to the node of entry. A wrap or address mode replaces only its bits of the
-    // stored Dt_flags word, which is read first (0 when missing). True when the write succeeds
-    // or the type writes nothing.
+    // The wrap and address modes share a file and replace only their own bits. True also for a
+    // type that is not saved.
     bool WriteValue(IFileSystem* fs, const ShadingPropertyRecord* entry,
                     const ShadingPropertyValue& cell)
     {
@@ -329,7 +319,6 @@ namespace
         }
         case MATERIAL_PARAM_ADDRESS_MODE:
         {
-            // Pair 0 (U) writes bits 0..1 and then bits 2..3 as well; pair 1 writes bits 2..3.
             unsigned long raw = ReadMaterialDword(fs, entry->Name);
             const int which = MaterialAddressModeWhich(entry->Flags);
             const unsigned long mode = cell.Integer;
@@ -344,8 +333,7 @@ namespace
     }
 } // namespace
 
-// Write each property independently, preserving unrelated bits of the shared Dt_flags word.
-// Continue after a failed write and report failure at the end.
+// Goes on after an error and returns it at the end.
 // Retail: 0x065fe680
 Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 {
@@ -377,7 +365,6 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
     return result;
 }
 
-// Check the pipeline with the material bound, without a face group's UV transform.
 // Retail: 0x065fe960
 Genresult DACOM_API CEyeMaterialImpl::ApplyVerify(void* /*Context*/, float /*Extra*/)
 {
@@ -388,7 +375,7 @@ Genresult DACOM_API CEyeMaterialImpl::ApplyVerify(void* /*Context*/, float /*Ext
     return result;
 }
 
-// Refresh animated textures only. Setup caches single-frame textures.
+// Only animated textures change.
 // Retail: 0x065fe9a0
 Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
 {
@@ -408,8 +395,6 @@ Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
 // Helpers local to this file.
 namespace
 {
-    // A non-null diffuse stream in the context's SourceVertices turns D3DRS_COLORVERTEX on around
-    // the draw.
     bool ContextHasDiffuseStream(const MaterialSubmitContext* context)
     {
         if (context == nullptr)
@@ -436,8 +421,7 @@ Genresult DACOM_API CEyeMaterialImpl::Teardown(MaterialSubmitContext* context)
     return GR_OK;
 }
 
-// Try the bound buffers first when requested, then the supplied vertex buffer, then a
-// copy of the source vertices in temporary vertex memory.
+// Uses the vertex buffer of the context when there is one and copies the vertices otherwise.
 // Retail: 0x065fea00
 Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, unsigned long primType,
                                           unsigned long start, unsigned long count,
@@ -448,7 +432,6 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
     Genresult result;
     if ((flags & MATERIAL_SUBMIT_USE_BUFFERS) != 0)
     {
-        // Draws with the index buffer scratch bias.
         result = m_Draw->DrawIndexedPrimitive(primType, start, count, ctx->IndexScratch->Bias + ibStart,
                                             indexSpan);
         if (result >= 0)
@@ -464,7 +447,6 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
     if (result >= 0)
         return result;
 
-    // Copy the vertices through the VB manager and draw from its buffer.
     const RpVertexSrcDesc* const source = ctx->SourceVertices;
     if (source == nullptr || count == 0 || indexSpan == 0)
         return result;
@@ -473,7 +455,6 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
     if (result < 0)
         return result;
 
-    // The vertex stride from the locked FVF.
     const unsigned long fvf = lock.Listing.Fvf;
     unsigned long positionBytes = 0;
     if ((fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
@@ -491,7 +472,6 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
     unsigned long shift = TEXCOORD_SIZE_FIRST_BIT;
     while (texCount > 0)
     {
-        // The shift count is masked to five bits, as on x86.
         switch ((fvf >> (shift & FVF_SHIFT_COUNT_MASK)) & TEXCOORD_SIZE_MASK)
         {
         case D3DFVF_TEXTUREFORMAT2:
@@ -518,7 +498,7 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
                                             ctx->Indices + ibStart, indexSpan, 0);
 }
 
-// Keep a lower-case copy of at most 63 characters.
+// A longer name is cut to 63 characters.
 // Retail: 0x065fec10
 Genresult DACOM_API CEyeMaterialImpl::SetName(const char* name)
 {
@@ -549,7 +529,6 @@ Genresult DACOM_API CEyeMaterialImpl::GetName(char* out, unsigned long size)
 // Retail: 0x065fecc0
 Genresult DACOM_API CEyeMaterialImpl::CopyClassName(char* out, unsigned long size)
 {
-    // ClassName is called twice.
     if (ClassName() == nullptr)
         return GR_GENERIC;
     std::strncpy(out, ClassName(), size);
@@ -607,7 +586,6 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index,
     return GR_OK;
 }
 
-// Report validation failures only. The return value of StoreParameterValue is ignored.
 // Retail: 0x065ff1f0
 Genresult DACOM_API CEyeMaterialImpl::SetParameterValue(unsigned long index,
                                                         const ShadingPropertyValue* value)
@@ -633,13 +611,12 @@ Genresult __thiscall CEyeMaterialImpl::ApplyInitialRenderStates(void* /*param1*/
     return GR_OK;
 }
 
-// Diffuse opacity takes precedence. At full opacity a one-bit alpha texture stays opaque.
+// A texture with one bit of alpha is not blended.
 Genresult CEyeMaterialImpl::UpdateTranslucency()
 {
     m_Translucent = m_Material.Diffuse.a < 1.0f;
     if (m_Translucent)
         return 1;
-    // PixelFormatFromD3D(D3DFMT_UNKNOWN) is the result when the frame is null.
     Genresult result = PixelFormatFromD3D(D3DFMT_UNKNOWN);
     if (m_TextureRows[0].Frame.Handle == nullptr)
         return result;
@@ -663,7 +640,7 @@ Genresult CEyeMaterialImpl::UpdateTranslucency()
     return 1;
 }
 
-// Create each replacement playback group before releasing its predecessor, then check alpha.
+// Looks up the textures again.
 // Retail: 0x065ff250
 Genresult __thiscall CEyeMaterialImpl::Setup()
 {
@@ -711,7 +688,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
     return UpdateTranslucency();
 }
 
-// Only float and vector components have range checks. NaNs pass both comparisons.
+// Only float values have a range.
 // Retail: 0x065ff470
 bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index*/,
                                                            const ShadingPropertyRecord* entry,
@@ -736,7 +713,7 @@ bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index
     return true;
 }
 
-// A diffuse colour change also replaces ambient. An opacity change updates blending.
+// "Dc" also sets the ambient colour and "Oc" the blending.
 // Retail: 0x065ff550
 Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index,
                                                            const ShadingPropertyRecord* entry,
@@ -801,7 +778,6 @@ Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index,
 // Retail: 0x06600b80
 unsigned long __thiscall CEyeMaterialImpl::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    // No table.
     if (outBase != nullptr)
         *outBase = nullptr;
     return 0;
@@ -817,7 +793,6 @@ MaterialParamTarget __thiscall CEyeMaterialImpl::GetParameterAddress(unsigned lo
 // CEyeMaterial
 // =============================================================================================
 
-// Bind's fixed stage and render states: {state, value} pairs ended by state 0.
 // Types and helpers local to this file.
 namespace
 {
@@ -827,7 +802,6 @@ namespace
         int Value;
     };
 
-    // Stage 0 texture-stage states.
     const StateValue EYE_STAGE0_STATES[] = {
         {D3DTSS_COLOROP, D3DTOP_MODULATE},
         {D3DTSS_COLORARG1, D3DTA_TEXTURE},
@@ -837,7 +811,6 @@ namespace
         {D3DTSS_ALPHAARG2, D3DTA_DIFFUSE},
         {0, 0}
     };
-    // Stage 1.
     const StateValue EYE_STAGE1_STATES[] = {
         {D3DTSS_COLOROP, D3DTOP_DISABLE},
         {D3DTSS_COLORARG1, D3DTA_TEXTURE},
@@ -847,7 +820,6 @@ namespace
         {D3DTSS_ALPHAARG2, D3DTA_CURRENT},
         {0, 0}
     };
-    // Render states when translucent.
     const StateValue EYE_BLEND_STATES[] = {
         {D3DRS_LIGHTING, TRUE},
         {D3DRS_SPECULARENABLE, FALSE},
@@ -856,7 +828,6 @@ namespace
         {D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA},
         {0, 0}
     };
-    // Render states when opaque.
     const StateValue EYE_OPAQUE_STATES[] = {
         {D3DRS_LIGHTING, TRUE},
         {D3DRS_SPECULARENABLE, FALSE},
@@ -864,7 +835,7 @@ namespace
         {0, 0}
     };
 
-    // Test both offsets against the dead zone before clamping. Only U rounds to float first.
+    // False when the eye moved less than the dead zone.
     bool EyeUVClampPair(const UVDeformRecord* record, const Vector* in, float* outU,
                         float* outV)
     {
@@ -892,8 +863,7 @@ IDAComponent* CEyeMaterial::FindInterface(const char* iid)
     return std::strcmp(iid, IID_IMaterial) == 0 ? this : nullptr;
 }
 
-// Translate the first texture using the eye bone's Z axis in parent space. Count only
-// transforms that exceed the dead zone.
+// Moves the texture with the direction in which the eye bone looks.
 // Retail: 0x065fff20
 Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
 {
@@ -902,8 +872,6 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
     if (ContextHasDiffuseStream(ctx))
         m_Pipeline->SetRenderState(D3DRS_COLORVERTEX, TRUE);
 
-    // The first texture row on stage 0: its wrap mode less 4 (0 below 4), the address modes
-    // plus 1.
     IRenderPipeline* const stagePipeline = m_Pipeline;
     const MaterialTextureRow* const row = m_TextureRows;
     stagePipeline->SetTextureStageTexture(0, row->Frame.Handle);
@@ -953,7 +921,6 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
-// Disable the eye transform after each group, even when Bind skipped the offset.
 // Retail: 0x06600270
 Genresult DACOM_API CEyeMaterial::Teardown(MaterialSubmitContext* context)
 {
@@ -1035,7 +1002,6 @@ namespace
             row.Maximum.AssignFloats(type, PARAM_ONES);
         }
 
-        // Wrap and both address modes share one file key.
         void SetMode(EyeMaterialParam index, const char* label, MaterialParamType type,
                      unsigned long current, unsigned long flags)
         {
@@ -1060,7 +1026,6 @@ unsigned long __thiscall CEyeMaterial::GetParameterTable(const ShadingPropertyRe
 // Retail: 0x065ffe60
 MaterialParamTarget __thiscall CEyeMaterial::GetParameterAddress(unsigned long index)
 {
-    // The texture parameters point into the first texture row.
     switch (index)
     {
     case EYE_MATERIAL_AMBIENT:

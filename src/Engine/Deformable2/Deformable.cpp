@@ -1,6 +1,4 @@
-// The Deformable component: DllMain and factory registration, and the IDeformable /
-// IEngineComponent entry points.
-//
+// The component "Deformable".
 // Retail: Deformable2.dll, Src\Deformable2\Deformable.cpp.
 
 #include "Deformable2Internal.h"
@@ -54,7 +52,6 @@ namespace
 
 } // namespace
 
-// The module's interfaces, declared in Deformable2Internal.h.
 IEngine* g_Engine = nullptr;
 IMaterialLibrary* g_MaterialLibrary = nullptr;
 IRenderPipeline* g_Pipeline = nullptr;
@@ -74,7 +71,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // Stores 0 without Release.
     void ZeroModuleInterfaceCaches()
     {
         s_System = nullptr;
@@ -98,11 +94,9 @@ CDeformable::CDeformable()
 Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
                                         void* /*param5*/)
 {
-    // An empty parts table is rejected before an instance is built.
     if (parts->Count <= 0)
         return GR_INVALID_PARMS;
 
-    // The instance is the channel sink EngBase calls back during playback.
     CDeformInstance* instance = new CDeformInstance;
     if (instance->ConnectParts(parts, forwardSink, sinkContext))
     {
@@ -115,7 +109,6 @@ Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* par
     return GR_GENERIC;
 }
 
-// Forwards to Create.
 // Retail: 0x065f1860
 Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink,
                                                    void* sinkContext, void* param5)
@@ -126,7 +119,6 @@ Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, DeformPartTable
 // Helpers local to this file.
 namespace
 {
-    // Anim/Engine/Channel/Renderer are non-owning after QI+Release.
     void ReleaseComponentCaches()
     {
         ReleaseRenderCaches();
@@ -145,14 +137,12 @@ float g_DeformRate = 0.0f;
 // Helpers local to this file.
 namespace
 {
-    // The skin update interval of a DeformRate: 1 / rate, 0 for the rate 0.
     float DeformInterval(unsigned long rate)
     {
         return rate == 0 ? 0.0f : (float)(1.0 / (double)rate);
     }
 } // namespace
 
-// Retain the system container, read the skin update interval and cache a borrowed engine.
 // Retail: 0x065f1900
 Genresult CDeformable::InitializeFromDescriptor(EngineComponentDesc* desc)
 {
@@ -176,8 +166,7 @@ Genresult CDeformable::InitializeFromDescriptor(EngineComponentDesc* desc)
 // Helpers local to this file.
 namespace
 {
-    // One query of Initialize, straight into the module cache (no pre-clear, no test of source
-    // or of the out pointer). A failure logs an error at line and releases the render caches.
+    // False, with an error in the log, when the interface is missing.
     bool QueryRequired(IDAComponent* source, const char* iid, void** out, int line,
                        const char* error)
     {
@@ -191,7 +180,6 @@ namespace
 
 // --- IEngineComponent ---
 
-// Retain the render resources and borrow the animation, channel and renderer interfaces.
 // Retail: 0x065f1bf0
 int DACOM_API CDeformable::Initialize()
 {
@@ -229,8 +217,7 @@ int DACOM_API CDeformable::Initialize()
     return GR_OK;
 }
 
-// Binds a bone instance the engine creates while FLODHolder::AttachSkeleton creates a skeleton
-// instance.
+// Only bones of a skeleton that is being created are used.
 // Retail: 0x065f1dc0
 int DACOM_API CDeformable::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
@@ -242,7 +229,6 @@ int DACOM_API CDeformable::CreateInstance(InstanceIndex instance, ArchetypeIndex
 // Helpers local to this file.
 namespace
 {
-    // Only these four.
     // Retail: 0x065f1df0
     void ReleaseRenderCaches()
     {
@@ -264,7 +250,6 @@ Genresult DACOM_API CDeformable::Destroy(void* instanceHandle)
     return GR_OK;
 }
 
-// Play on the first part's root, falling back to the instance's default script context.
 Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* animScript,
                                       const char* animName, void* startTime, void* blendDuration,
                                       void* speed, void* weight, void* eventFlags, void* heading,
@@ -283,7 +268,6 @@ Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* animScript
     return GR_OK;
 }
 
-// Adjust the playback overlay to hold the selected joint in place.
 Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* animScript,
                                          const char* animName,
                                          void* startTime, void* blendDuration, void* speed,
@@ -302,7 +286,6 @@ Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* animScr
     return GR_OK;
 }
 
-// Clear both playback and aim entries while keeping the character's parts.
 Genresult DACOM_API CDeformable::DestroyAll(void* instance)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
@@ -321,13 +304,11 @@ Genresult DACOM_API CDeformable::DestroyHandle(void* instance, int handle)
     return GR_OK;
 }
 
-// Return the list node as the handle for StopAim.
 // Retail: 0x065f1fe0
 Genresult DACOM_API CDeformable::StartAim(void* instance, void** out, const DeformAimDesc* aimDesc,
                                                  float blendDuration)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // Only the instance is tested.
     if (deformInstance == nullptr)
         return GR_GENERIC;
 
@@ -338,7 +319,6 @@ Genresult DACOM_API CDeformable::StartAim(void* instance, void** out, const Defo
     return GR_OK;
 }
 
-// Mark the aim stopped. The list retains the event until its channel leaves the mixer.
 // Retail: 0x065f2010
 Genresult DACOM_API CDeformable::StopAim(void* instance, void* node)
 {
@@ -350,8 +330,6 @@ Genresult DACOM_API CDeformable::StopAim(void* instance, void* node)
     return GR_OK;
 }
 
-// Select each part's mesh and advance the shared skin timer. A mesh change brings the
-// next skin update forward for every part.
 // Retail: 0x065f2040
 Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int* lodIDs)
 {
@@ -367,7 +345,6 @@ Genresult DACOM_API CDeformable::Draw(void* instance, void* camera, void* lodIDs
                                               void* renderArg, int* outLOD, unsigned int flags)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // A null instance still stores 0 to *outLOD (no test).
     if (deformInstance == nullptr)
     {
         *outLOD = 0;
@@ -381,7 +358,6 @@ Genresult DACOM_API CDeformable::Draw(void* instance, void* camera, void* lodIDs
 Genresult DACOM_API CDeformable::GetFirstBone(void* instance, int* out)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // out is never tested.
     if (deformInstance == nullptr)
     {
         *out = -1;
@@ -391,7 +367,6 @@ Genresult DACOM_API CDeformable::GetFirstBone(void* instance, int* out)
     return GR_OK;
 }
 
-// Use the supplied X and Z for every animation. The last animation's height sets the root Y.
 // Retail: 0x065f20f0
 Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
 {
@@ -402,7 +377,6 @@ Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
     return GR_OK;
 }
 
-// Update the animation overlays before setting the root orientation.
 // Retail: 0x065f2110
 Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
 {
@@ -423,7 +397,6 @@ Genresult DACOM_API CDeformable::GetOffset(void* instance, float* out)
     return GR_OK;
 }
 
-// Adjust each animation overlay by the difference between the requested and current root Y.
 // Retail: 0x065f2150
 Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
 {
@@ -434,12 +407,10 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
     return GR_OK;
 }
 
-// Prune expired animation and aim entries before reporting the count.
 // Retail: 0x065f2170
 Genresult DACOM_API CDeformable::GetListCount(void* instance, int* out)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // out is never tested.
     if (deformInstance == nullptr)
     {
         *out = 0;
@@ -449,7 +420,6 @@ Genresult DACOM_API CDeformable::GetListCount(void* instance, int* out)
     return GR_OK;
 }
 
-// Copy both animation handles and aim event pointers in list order without pruning.
 // Retail: 0x065f21a0
 Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
 {
@@ -469,7 +439,6 @@ Genresult DACOM_API CDeformable::WalkHardpoints(void* instance, HardpointUserFn 
     return GR_OK;
 }
 
-// Report the lowest LOD index and sum geometry, binding and skinning counts across parts.
 // Retail: 0x065f21f0
 Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
 {
@@ -481,7 +450,6 @@ Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
     return GR_OK;
 }
 
-// Keep the first part's center and extend its radius to enclose every part.
 Genresult DACOM_API CDeformable::GetBoundSphere(void* instance, float* outRadius,
                                                       Vector* outCenter)
 {
@@ -510,8 +478,6 @@ int DACOM_API CDeformable::CreateArchetype(ArchetypeIndex /*archetype*/,
 {
     return GR_OK;
 }
-
-// The empty IEngineComponent methods. DestroyArchetype, DestroyInstance and Notify return 0.
 
 // Retail: 0x065f1790
 int DACOM_API CDeformable::DuplicateArchetype(ArchetypeIndex /*newArchetype*/,

@@ -1,6 +1,4 @@
-// CDeformMesh, the reference-counted base of deformable meshes, and the mesh cache that maps
-// the CRC of a mesh name to the shared mesh.
-//
+// The base class of the meshes, and the meshes that are loaded, by the CRC of their name.
 // Retail: Deformable2.dll, Src\Deformable2\DeformableMesh.cpp.
 
 #include "Deformable2Internal.h"
@@ -23,12 +21,12 @@
 namespace
 {
 
-    // The mesh cache: maps CRC32(name) to the mesh. Both kinds of CDeformMesh live in it.
+    // The map holds no references.
     std::map<unsigned long, CDeformMesh*> s_MeshCache;
 } // namespace
 
-// Return one reference to the shared mesh. A cache hit keeps the original skinning choice.
-// If the DFM tables fail to load, try the engine's VMesh interface.
+// The caller releases the mesh. A mesh that is loaded already keeps its value of skinned. A file
+// without the tables of a .dfm mesh is tried as a VMesh.
 // Retail: 0x065f26f0
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
                             bool skinned)
@@ -93,7 +91,6 @@ void CDeformMesh::AddRef()
     m_RefCount += 1;
 }
 
-// The cache holds no reference. Remove the entry before destroying the last copy.
 // Retail: 0x065f28f0
 int CDeformMesh::Release()
 {
@@ -112,7 +109,6 @@ int CDeformMesh::GetIndexCount()
     return 0;
 }
 
-// The same body as GetIndexCount.
 // Retail: 0x065f8ca0
 int CDeformMesh::GetVertexCapacity()
 {
@@ -138,7 +134,6 @@ bool CDeformMesh::GetBoundSphere(float* /*OutRadius*/, Vector* /*OutCenter*/)
     return false;
 }
 
-// No fields to free.
 // Retail: 0x065f8ce0
 CDeformMesh::~CDeformMesh()
 {
