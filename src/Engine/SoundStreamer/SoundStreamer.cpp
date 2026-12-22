@@ -193,8 +193,15 @@ CSoundStreamer::CSoundStreamer()
 // Retail: 0x06ef2b50
 CSoundStreamer::~CSoundStreamer()
 {
-    // The CloseHandle is unconditional; s_Streamer is left to ShutdownDevice.
+    // The CloseHandle is unconditional; s_Streamer is left to ShutdownDevice. The driver belongs to the registered
+    // streamer; ShutdownDevice has deleted the streams that use it.
+    const bool registered = s_Streamer == this;
     ShutdownDevice();
+    if (registered && g_FraunhoferDriver != nullptr)
+    {
+        acmDriverClose(g_FraunhoferDriver, 0);
+        g_FraunhoferDriver = nullptr;
+    }
     CloseDeviceCom();
     CloseHandle(m_WakeEvent);
     DeleteCriticalSection(&m_Lock);
@@ -207,8 +214,9 @@ Genresult DACOM_API CSoundStreamer::Initialize()
     m_Window = nullptr;
     m_WorkerThread = nullptr;
     m_ThreadFlags = 0;
-    // On every Initialize. A previously opened driver is neither checked nor closed.
-    g_FraunhoferDriver = OpenFraunhoferDriver();
+    // A second Initialize keeps the open driver.
+    if (g_FraunhoferDriver == nullptr)
+        g_FraunhoferDriver = OpenFraunhoferDriver();
     return GR_OK;
 }
 
