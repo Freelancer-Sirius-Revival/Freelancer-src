@@ -1156,7 +1156,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
                     static_cast<CSimple*>(object)->GetOwnerPlayer() != 0)
                 {
                     // Only the low byte of the result is returned.
-                    return HUDPostCommand(USER_GROUP_INVITE, false) ? 1 : 0;
+                    return HUDPostCommand(USER_GROUP_INVITE, false);
                 }
                 return 1;
             }
@@ -1175,7 +1175,7 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t control, uintptr_t param3)
             }
             if (control == reinterpret_cast<uintptr_t>(m_TradeButton))
             {
-                return HUDPostCommand(USER_TRADE_REQUEST, false) ? 1 : 0;
+                return HUDPostCommand(USER_TRADE_REQUEST, false);
             }
         }
     }
@@ -1259,7 +1259,7 @@ void CHUDTarget::Update()
             {
                 clear = true;
             }
-            else if (gameobj->GetWatchListed() == 0)
+            else if (!gameobj->GetWatchListed())
             {
                 Vector const& from = gameobj->GetPosition();
                 Vector const& to = WatchedObject(CHUDItem::m_Target)->GetPosition();

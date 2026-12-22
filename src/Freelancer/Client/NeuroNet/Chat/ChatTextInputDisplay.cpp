@@ -191,8 +191,8 @@ void EffectVertexBatch::InitChatBackground()
     m_Growth = 0x80;
     m_VertCapacity = 0;
     m_IndexCapacity = 0;
-    m_CloseLoop = 0;
-    m_StripMode = 0;
+    m_CloseLoop = false;
+    m_StripMode = false;
     m_StripCounter = 0;
     m_V = 0.0f;
     m_U = 0.0f;

@@ -11,12 +11,13 @@
 // Update copies the command into NextState once the buttons are gone.
 
 #include "Interface/EventHandler.h"
-#include "Interface/Pages/MenuNavState.h"
 #include "Interface/Controls/TextWin.h"
 #include "Interface/Win3D.h"
 
 #include <stddef.h>
 #include <windows.h>
+
+enum MenuState : int; // MenuNavState.h
 
 // The column's caption button: a CTextWin whose click sends the parent
 // ProcessMessage(WIN_MSG_COMMAND, command, 0).

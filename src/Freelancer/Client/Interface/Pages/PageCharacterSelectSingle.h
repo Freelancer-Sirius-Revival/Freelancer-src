@@ -15,13 +15,13 @@
 
 #include "Common/RenderDisplayList.h"
 #include "Server/CharacterSet.h"
-#include "Interface/Pages/MenuNavState.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
 #include <string>
 #include <vector>
 
+enum MenuState : int; // MenuNavState.h
 class CUIListBox;
 class CUIRichTextWin;
 class CUIScroll;

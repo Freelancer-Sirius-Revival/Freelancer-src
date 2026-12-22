@@ -8,10 +8,10 @@
 // page, calls Create(0, 0) and makes this the active page. Create builds the NN_Preferences
 // CWinControl; MenuNavState::Update watches Preferences and Result to leave the state.
 
-#include "Interface/Pages/MenuNavState.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
+enum MenuState : int; // MenuNavState.h
 class CWinControl;
 
 // The button command CPageOptions::ProcessMessage answers with WIN_MSG_COMMAND: back to the

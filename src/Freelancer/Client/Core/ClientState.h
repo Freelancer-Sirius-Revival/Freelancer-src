@@ -31,7 +31,7 @@ enum ClientState : int
     CLIENT_STATE_LOAD_GAME = 7,
     CLIENT_STATE_MISSION_BRIEFING = 8,
 };
-IEnvironment* EnterClientState(int stateID, IEnvironment* previousState = nullptr);
+IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState = nullptr);
 
 // The character CLIENT_STATE_LOAD_GAME reconnects with (written by QueueLoadGameCharacter).
 struct CharacterID;

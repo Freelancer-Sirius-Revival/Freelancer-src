@@ -215,7 +215,7 @@ ClientState ConsumePendingClientState(ClientState stateID)
 
 // Docking and launching announce the next environment while the current one stays active.
 // Retail: 0x005b2a30
-IEnvironment* EnterClientState(int stateID, IEnvironment* previousState)
+IEnvironment* EnterClientState(ClientState stateID, IEnvironment* previousState)
 {
     // RefreshLoadingProgress on entry, and again on every way out.
     RefreshLoadingProgress();

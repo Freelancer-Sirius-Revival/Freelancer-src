@@ -16,11 +16,11 @@
 
 #include "Network/LoginMgr.h"
 #include "Interface/ServerFilter.h"
-#include "Interface/Pages/MenuNavState.h"
 #include "Interface/UIPage/UIFastTable.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
+enum MenuState : int; // MenuNavState.h
 class CUIFastTable;
 class CUIRichTextWin;
 class CUIScroll;

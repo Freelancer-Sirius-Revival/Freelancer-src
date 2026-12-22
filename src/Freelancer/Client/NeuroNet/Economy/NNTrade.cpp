@@ -651,14 +651,14 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     CHUD_Status* const status = GetHUDStatus();
     if (status != nullptr)
     {
-        m_HUDStatusWasExpanded = status->GetExpanded() != 0;
+        m_HUDStatusWasExpanded = status->GetExpanded();
         if (m_HUDStatusWasExpanded)
             status->ToggleExpanded();
     }
     CHUDTargetBase* const target = g_HUDTargetPanel;
     if (target != nullptr)
     {
-        m_HUDTargetWasExpanded = target->GetExpanded() != 0;
+        m_HUDTargetWasExpanded = target->GetExpanded();
         if (m_HUDTargetWasExpanded)
             target->ToggleExpanded();
     }

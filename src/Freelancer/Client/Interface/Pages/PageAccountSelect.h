@@ -10,10 +10,10 @@
 // Result and clears it; CIntroFocus::Destroy calls Destroy.
 
 #include "Common/RenderDisplayList.h"
-#include "Interface/Pages/MenuNavState.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
+enum MenuState : int; // MenuNavState.h
 class CUIRichTextWin;
 class CUITextEdit;
 class CUITextMsgButton;

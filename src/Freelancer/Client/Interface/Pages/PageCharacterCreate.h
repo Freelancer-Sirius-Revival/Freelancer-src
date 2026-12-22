@@ -16,10 +16,10 @@
 // CLoginMgr::CreateNewCharacter sends it.
 
 #include "Common/RenderDisplayList.h"
-#include "Interface/Pages/MenuNavState.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
+enum MenuState : int; // MenuNavState.h
 struct CreateCharacterInfo;
 class CUIRichTextWin;
 class CUITextEdit;
