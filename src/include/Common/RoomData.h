@@ -1,5 +1,4 @@
-// RoomData, the description of one room of a base, and the records it owns. See docs/re/common.md
-// (bases, rooms).
+// RoomData, the description of one room of a base, and the records it owns.
 //
 // Retail: Common.dll, Common\RoomData.cpp and Common\SetpointProperties.cpp.
 

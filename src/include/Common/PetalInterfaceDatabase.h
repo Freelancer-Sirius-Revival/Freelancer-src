@@ -1,5 +1,4 @@
 // The petal database: the mesh and further names of the objects in rooms, by category and nickname.
-// See docs/re/common.md (Petal).
 //
 // Retail: Common.dll, Common\PetalDB.cpp.
 

@@ -1,5 +1,5 @@
 // INIReader, the reader of ini files in text and binary (BINI) form, with the file mapping and the
-// line parser below it. See docs/re/common.md (INI).
+// line parser below it. docs/ini/parsers.md has the grammar and the rules.
 //
 // Retail: Common.dll, Common\Ini.cpp.
 

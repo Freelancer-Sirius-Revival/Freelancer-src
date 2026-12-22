@@ -1,5 +1,5 @@
 // The factions with their feelings (Reputation) and the reputation of each object
-// (Reputation::Vibe). See docs/re/common.md (reputation, costumes).
+// (Reputation::Vibe).
 //
 // Retail: Common.dll.
 

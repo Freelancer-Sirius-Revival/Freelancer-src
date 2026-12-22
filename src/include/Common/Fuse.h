@@ -1,4 +1,4 @@
-// The fuses: CFuse, CFuseAction and FuseDB. See docs/re/common.md (Fuse).
+// The fuses: CFuse, CFuseAction and FuseDB.
 //
 // Retail: Common.dll.
 

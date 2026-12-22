@@ -1,5 +1,4 @@
-// EquipDesc, one piece of equipment or cargo of an object, and its lists. See docs/re/common.md
-// (goods, loadouts).
+// EquipDesc, one piece of equipment or cargo of an object, and its lists.
 //
 // Retail: Common.dll.
 

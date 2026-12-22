@@ -1,37 +1,48 @@
-# Physics: `PhySys`, `CObject`, IVP
+# Physics: `PhySys`, `CObject` and IVP
 
-Freelancer uses Ipion Virtual Physics (IVP) to simulate movement and collisions. `PhySys` connects game objects such as `CObject`, `CShip` and `CBeam` to IVP. This page documents the physics worlds, the object and body wrappers and the layout of the IVP sources.
+Ipion Virtual Physics (IVP) simulates movement and collisions. `PhySys` connects it to the game objects, and `Common.dll` links it statically. This page documents the simulation steps, the bodies and queries, and the IVP sources.
 
-The decomp keeps the wrapper in `src/Game/Common/Physics/PhySys*.cpp` and `Collision.cpp`. `PhysicalSystem.cpp` manages each star system's physics world. As in the original, `Common.dll` links IVP statically. The IVP sources are in `src/ThirdParty/IVP/`. Function comments include original addresses and implementation details.
-
-## Physics worlds and simulation steps
-
-- `PhySys::Startup(systemID)` creates or reuses the system's `CPhysicalSystem` in `std::map<unsigned, CPhysicalSystem>` and increments its reference count. `Shutdown` releases one reference. The last release deletes the IVP environment. Removing the last world also releases its material.
-- The class is `CPhysicalSystem : IVP_Listener_Object, IVP_Listener_Collision, IVP_Collision_Filter_Coll_Group_Ident`. Its fields are the system id, `IVP_Environment*`, a vector of `PhySys::CollisionEvent` (filled by `event_pre_collision`, cleared every tick, read by `GetCollisions`), a `set<CObject*>` of moving objects (`MovingObjectCount`) and a reference counter.
-- The first `AddRef` builds the environment: creation parameters with the collision filter of the world and a `PhyPerfCounter` counter, `create_environment("digitalanvil", 0x11c2de34)`, PSI step = `1/PHYSICAL_SIM_RATE`, zero gravity, both listeners, anomaly limits and the look-ahead time of the range manager (`RMGR_LOOK_AHEAD_*`). `[PhySysConsts]` sets the values. Before the INI is loaded, `RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD` and `RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA` are `2.1 / PHYSICAL_SIM_RATE` and the other values have fixed defaults (`src/Game/Common/Core/Constants.cpp`).
-- In single player, [CPhysicalSystem](../../src/Game/Common/Physics/PhysicalSystem.cpp) advances once per update, capping elapsed time at 99.9 ms. Multiplayer accumulates time until it exceeds 5.1 ms. It then processes steps of at most 99.9 ms and simulates any remainder above 0.01 ms. A 20 ms update therefore advances physics by 20 ms. Moving objects copy their transforms from IVP after each step.
-- The physics constants are `[PhySysConsts]` in `constants.ini`: `PHYSICAL_SIM_RATE`, `ANOM_LIMITS_*`, `RMGR_*`, `DEFAULT_*_DAMPING`, `GOLEM_*`, `MATERIAL_FRICTION/ELASTICITY`, `MAX_SPAWNED_MINDIST_COUNT` and `RC_*`. The value of `MAX_SPAWNED_MINDIST_COUNT` is copied into `IVP_Mindist_Settings` (global `.data:0658aa10`).
-
-## Objects and bodies
-
-- `CObject` (`0x9c`) holds the class (`Class`), the archetype, a reference counter, a pointer to the IVP body, the part map (`PartMap`: part id to engine instance), a list of phantoms, `PhyCollisionStateManager*` and advisors (`advise`). The object registry is a list per class. `Alloc(class)` creates an object of the required type (`0x503` is `CShip`, `0x2001` is `CEquipmentObj`, `0x67` is `CBeam`, `0xa7` is `CGuided`, and so on). `Find`, `FindFirst` and `FindNext` walk the list. The destructor detaches advisors and phantoms, and calls `PhySys::DeactivatePhysics` and `CRootArchetype::Release`.
-- `PhySys::BuildIVPReal(object, CreateParms)` creates a body (a hull from `.sur`, `IVP_Real_Object` through the builders in `src/ThirdParty/IVP/ivp_compact_builder`). `BuildIVPSphere` creates a sphere body. `CreateParms` is 13 dwords. Mass, inertia, damping, impulses, `Attach` and `Detach` (compound cores), `BeamR`, collision groups and states go through the methods of `IVP_Real_Object` and `IVP_Core`.
-- Phantoms (`PhySys::CPhantom`) are an IVP body and a `CObjectCB` listener. The queries are `FindRayCollisions`, `FindRayIntersect` and `FindSphereCollisions` (`IVP_Ray_Solver_Min_Hash`, `IVP_Sphere_Object_Query`), and `GenerateCollisions` for rays (`CPhysicalSystem::GenerateCollisions`).
-- Controllers (`PhySys::CController`, `RCBegin`, `RCSet` and `RCEnd` for remote correction) work with the first registered core. `CRemotePhysicsSimulation` is the network part.
-- `PhyArch` stores the parts from `.sur` (extents, `!fxd`, the hardpoint list). `CRootArchetype::GetPhyPart(id)` looks up a part, and `GetDefaultPart()` returns the unit box.
-
-## IVP in the decomp (`src/ThirdParty/IVP`)
-
-| Directory | Contents |
+| Files | Content |
 |---|---|
-| `ivp_physics` | environment, cores, objects, controllers, contact point/friction, impulses, materials, listeners, hull manager, simulation manager |
-| `ivp_collision` | mindist (creation, minimisation, manager, complex mindist, contact frame), listmanager topology, ray/sphere queries, ledge solvers |
-| `ivp_compact_builder` | compact hull builders (pointsoup, ledgesoup, polygon_convex) |
-| `ivp_utility` | hashes, vectors, memory, active values, message router |
+| `src/include/Common/PhySys.h`, `src/Game/Common/Physics/PhySys*.cpp`, `Collision.cpp` | Interface of the game: bodies, controllers, phantoms, queries |
+| `src/Game/Common/Physics/PhysicalSystem.cpp` | The physics world of one star system |
+| `src/ThirdParty/IVP` | The library; [third_party.md](../third_party.md#ipion-virtual-physics-ivp) has its origin |
 
-The original `IVP_ListManager` corresponds to Ipion's `IVP_Friction_System`. The contact point is `IVP_Contact_Point`, and its contact frame is `IVP_Impact_Solver_Long_Term` (0xd8). Both are declared in `ivp_mindist.h`. `IVP_Linear_Constraint_Solver` and `IVP_Great_Matrix_Many_Zero` (`ivp_physics/ivp_great_matrix.*`) are the linear friction solver (Dantzig-like).
+## Worlds
 
-## Known differences
+Each star system has its own world with its own `IVP_Environment`, without gravity. `PhySys::Startup(systemID)` creates the world or adds a reference, and `Shutdown` releases one. The last release deletes the world.
 
-- The `Heap::Malloc` pools of the original are replaced by `new`. Containers are modern STL. `EquipManager` stores its lists by pointer.
-- The deliberate differences in behaviour from the original are in [deviations.md](../deviations.md). See [fixed bugs](../retail_bugs_fixed.md) and [kept bugs](../retail_bugs_kept.md).
+`[PhySysConsts]` in `constants.ini` has the simulation rate, damping, material, anomaly limits and look-ahead times ([constants](../ini/goods-loadouts-constants.md#physysconsts)). They apply to worlds that are created after the file was read.
+
+## Simulation steps
+
+`PhySys::Update(systemID, dt)` advances a world. Afterwards each moving object copies its transform from its IVP body.
+
+| Mode | Steps |
+|---|---|
+| Single player | One step for each call. Time above 99.9 ms is lost, so the simulation runs slower below 10 frames per second. |
+| Multiplayer | The time accumulates until it is above 5.1 ms. Then it is simulated in steps of at most 99.9 ms, so no time is lost. A rest of 0.01 ms or less is dropped. |
+
+IVP divides each step into intervals of `1 / PHYSICAL_SIM_RATE` seconds.
+
+The collisions of a call are in `GetCollisions` until the next call.
+
+## Bodies and controllers
+
+- `PhySys::BuildIVPReal` creates the body of an object from the hull of its [`.sur` file](common.md#collision-file-sur), `BuildIVPSphere` a sphere. A part without a hull uses the unit box of `GetDefaultPart`.
+- `CObject` owns the link to its body, its parts and its phantoms. Code outside `PhySys` uses the functions of `PhySys` or `CObject`, not the IVP body.
+- A controller (`PhySys::CController`) applies forces in each interval, for example of the engine and the thrusters.
+- `RCBegin`, `RCSet` and `RCEnd` move an object to the position that another computer sent. `CRemotePhysicsSimulation` uses them.
+- A phantom (`PhySys::CPhantom`) is a volume without collision response. It reports the objects that enter and leave it.
+- `FindRayCollisions`, `FindRayIntersect` and `FindSphereCollisions` query a world. Hits of a body without an object are left out.
+
+## IVP sources
+
+| Folder | Content |
+|---|---|
+| `ivp_physics` | Environment, cores, objects, controllers, contacts and friction, impulses, materials, listeners |
+| `ivp_collision` | Distances between bodies, ray and sphere queries, ledge solvers |
+| `ivp_compact_builder` | Builders for hulls |
+| `ivp_utility` | Hashes, vectors, memory, active values |
+
+The code has the class names of the library. The friction solver is in `ivp_physics/ivp_great_matrix.*`. [Deviations](../deviations.md), [fixed bugs](../retail_bugs_fixed.md) and [kept bugs](../retail_bugs_kept.md) list the differences from the original.

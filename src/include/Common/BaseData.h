@@ -1,5 +1,4 @@
-// BaseData and BaseDataList, the bases of the universe with their markets. See docs/re/common.md
-// (bases).
+// BaseData and BaseDataList, the bases of the universe with their markets.
 //
 // Retail: Common.dll, Common\BaseData.cpp.
 

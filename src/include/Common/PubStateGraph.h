@@ -1,6 +1,4 @@
-// The state graphs of the AI, from state_graph.db.
-//
-// See docs/re/common.md (StateGraph).
+// The state graphs of the AI, from AI\state_graph.db. docs/re/common.md has the format.
 //
 // Retail: Common.dll, pub::StateGraph.
 

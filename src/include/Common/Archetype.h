@@ -1,5 +1,5 @@
 // The archetype database: the CRootArchetype family (ships, equipment, solars, asteroids and simple
-// objects) that the INI files under DATA fill, and ArchDB. See docs/re/common_archetype.md.
+// objects) that the INI files under DATA fill, and ArchDB. See docs/re/common.md.
 //
 // Retail: Common.dll, Common\Archetype.cpp.
 

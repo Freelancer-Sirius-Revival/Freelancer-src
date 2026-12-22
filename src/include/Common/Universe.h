@@ -1,5 +1,4 @@
-// The star systems, bases and zones of universe.ini and the system files. See docs/re/common.md
-// (Universe).
+// The star systems, bases and zones of universe.ini and the system files.
 //
 // Retail: Common.dll, Common\Systems.cpp.
 

@@ -1,7 +1,5 @@
 // NewChar::CDatabase, the choices for a new multiplayer character.
 //
-// See docs/re/common.md (NewChar).
-//
 // Retail: Common.dll, NewChar::Database.
 
 #pragma once

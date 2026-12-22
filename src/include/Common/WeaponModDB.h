@@ -1,7 +1,5 @@
 // The weapon modifier database: the damage modifier of each weapon type against each shield type.
 //
-// See docs/re/common.md (WeaponMod).
-//
 // Retail: Common.dll, Common\WeaponModDB.cpp.
 
 #pragma once

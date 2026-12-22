@@ -1,4 +1,4 @@
-// The goods of the goods files and the lists of goods in a trade. See docs/re/common.md (goods).
+// The goods of the goods files and the lists of goods in a trade.
 //
 // Retail: Common.dll, Common\GoodList.cpp.
 

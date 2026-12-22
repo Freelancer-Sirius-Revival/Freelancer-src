@@ -1,5 +1,4 @@
-// The detail slider of the cutscenes. A setting is on or off depending on the slider. See
-// docs/re/common.md (RtcSlider).
+// The detail slider of the cutscenes. A setting is on or off depending on the slider.
 //
 // Retail: Common.dll, namespace RtcSlider.
 
