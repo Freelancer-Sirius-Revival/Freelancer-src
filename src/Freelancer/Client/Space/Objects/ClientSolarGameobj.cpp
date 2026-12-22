@@ -1,9 +1,5 @@
-// The solar game object (CClientSolarGameobj): creation, update, the radius, the draw with
-// the waypoint marker, collisions, the explosion, the [Solar] keys and the door / effect
-// notify; and its factory ClientGameobjCreateSolar.
-//
-// The class is declared in Objects/ClientSolarGameobj.h; the base classes are in GameObj.cpp
-// and EquippedObj.cpp.
+// The game object of a solar: stars, jump gates, the waypoint marker, door sounds and trade lane
+// rings.
 //
 // Retail: freelancer.exe, Client\space\solar.cpp.
 
@@ -13,7 +9,7 @@
 #include "GameObjInternal.h"
 #include "DALib/DALib.h"
 #include "Common/CliArch.h"
-#include "Common/Fuse.h"  // std::vector<unsigned short> (Common.dll's instance, extern template)
+#include "Common/Fuse.h"  // std::vector<unsigned short> is exported by Common.dll
 #include "ClientObjDB.h"
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
@@ -50,8 +46,7 @@
 // Variables local to this file.
 namespace
 {
-    // The waypoint marker's size: 1 up to WAYPOINT_SCALE_START_DISTANCE from the player, beyond
-    // it the distance times WAYPOINT_SCALE_PER_METRE, capped at WAYPOINT_MAX_SCALE.
+    // The waypoint marker has the size 1 near the player and grows with the distance in meters.
     constexpr float WAYPOINT_SCALE_START_DISTANCE = 2500.0f;
     constexpr float WAYPOINT_SCALE_PER_METRE = 0.0005f;
     constexpr float WAYPOINT_MAX_SCALE = 99.0f;
@@ -71,9 +66,7 @@ CClientSolarGameobj::CClientSolarGameobj()
 // Retail: 0x00547680
 CClientSolarGameobj::~CClientSolarGameobj()
 {
-    // GateEffect is not cleared after the delete.
     delete GateEffect;
-    // Disconnect from the ObjDB and from this INotify.
     if (m_Object != nullptr)
     {
         CEqObj* const eqObj = ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
@@ -97,8 +90,6 @@ bool CClientSolarGameobj::Find(unsigned const& id)
 // Retail: 0x00547850
 void CClientSolarGameobj::PostCreateInit()
 {
-    // Then the nebula at the position into m_CurrentNebula, its fog factor into
-    // m_NebulaFogFactor.
     CClientEquippedObj::PostCreateInit();
     CNebulaEffect* const nebula =
         StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
@@ -108,7 +99,7 @@ void CClientSolarGameobj::PostCreateInit()
 // Retail: 0x00547880
 void CClientSolarGameobj::Update(float dt)
 {
-    // In multiplayer the CSolar runs the dumb update.
+    // In multiplayer the server moves the solars.
     if (!SinglePlayer())
         ObjectCast<CObject>(m_Object, CObject::CLASS_SOLAR)->Update(dt, CObject::UPDATE_DUMB);
 
@@ -117,14 +108,13 @@ void CClientSolarGameobj::Update(float dt)
     if (GateEffect != nullptr)
         GateEffect->Update(dt);
 
-    // The star's intensity update.
     if (StarSphere != nullptr)
     {
         StarSphere->UpdateIntensity(dt);
     }
 }
 
-// Use the glow extent for star spheres and the instance bounds for planets, suns and moons.
+// For a star the size of its glow. For planets, suns and moons the size of the mesh.
 // Retail: 0x00548110
 float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
 {
@@ -136,7 +126,6 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
         return StarSphere->MaxGlowScale();
     }
 
-    // A planet / star / moon type -> the engine instance's extent, center taken to world space.
     CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
     if ((simple->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
@@ -155,8 +144,7 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
 // Helpers local to this file.
 namespace
 {
-    // Beyond WAYPOINT_SCALE_START_DISTANCE from the player the waypoint marker grows with the full
-    // distance, capped; 1 without a player.
+    // 1 without a player.
     float WaypointMarkerSize(CClientGameobj* waypoint)
     {
         IObjRW* const player = GetPlayerObjRW();
@@ -169,7 +157,8 @@ namespace
     }
 } // namespace
 
-// Draw stars and waypoints separately. A skipped draw returns LOD {0, LOD_GROUP_NONE}.
+// Suns and planets have game options of their own. The waypoint is only drawn while the mouse
+// cursor is on the screen.
 // Retail: 0x00548220
 unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
                                        Transform const* xform, void* extra)
@@ -177,7 +166,6 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     unsigned lod = MakeLodWord(0, LOD_GROUP_NONE);
     CSimple* const simple = ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR);
 
-    // A star is drawn only with GAME_OPT_SUN on, and gives {SPHERE_INSIDE, LOD_GROUP_NONE}.
     if (StarSphere != nullptr)
     {
         if (GetGameOption(GAME_OPT_SUN) == 0)
@@ -194,7 +182,6 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     bool submit = false;
     if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
-        // Planet / star / moon -> drawn only with GAME_OPT_PLANETS on.
         if (GetGameOption(GAME_OPT_PLANETS) == 0)
         {
             *outLOD = lod;
@@ -209,13 +196,11 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     }
     else if ((typeBits & OBJ_WAYPOINT) == 0)
     {
-        // Not a waypoint solar -> the ordinary draw.
         submit = true;
     }
 
     if (submit)
     {
-        // CClientEquippedObj's draw into a temporary.
         unsigned temp = 0;
         unsigned* const result =
             CClientEquippedObj::SubmitDraw(&temp, camera, cachedLOD, xform, extra);
@@ -223,8 +208,6 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         return outLOD;
     }
 
-    // The waypoint marker -- only while the software cursor is drawn and the HUD_Waypoint
-    // exists and is active; its fade is fetched before the active test.
     if (!GetClientMouseCursorDrawFlag())
     {
         *outLOD = lod;
@@ -247,8 +230,6 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
     ColorRGBA8 color = g_NNPaletteViolet;
     float const size = WaypointMarkerSize(this);
 
-    // SubmitWin3DMaterialEngineInstance's answer (a sphere class) is the new LOD
-    // {answer, LOD_GROUP_NONE}.
     color.a = (unsigned char)(long)(color.a * fade);
     long const inst = GetIndex();
     int const answer = SubmitWin3DMaterialEngineInstance(
@@ -256,7 +237,6 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         0);
     lod = MakeLodWord((unsigned short)answer, LOD_GROUP_NONE);
 
-    // The waypoint bit is re-read.
     if ((unsigned short)answer < SPHERE_STRADDLING ||
         (ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & OBJ_WAYPOINT) == 0)
     {
@@ -264,7 +244,6 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         return outLOD;
     }
 
-    // The outline pass.
     ColorRGBA8 const outline = {0xff, 0x80, 0xff, (unsigned char)(long)(fade * 255.0f)};
     long const outlineInst = GetIndex();
     SubmitWin3DTintedEngineInstanceWrapped(
@@ -279,13 +258,12 @@ void CClientSolarGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* con
                                                 void const* subObjID, CClientGameobj* other,
                                                 void const* otherSubObjID)
 {
-    // A moon, planet, sun or black hole ignores the hit.
     if ((ObjectCast<CSimple>(m_Object, CObject::CLASS_SOLAR)->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
     CClientEquippedObj::OnSurfaceCollisionHit(contact, subObjID, other, otherSubObjID);
 }
 
-// Moons, planets, suns and black holes ignore munition hits.
+// Moons, planets, suns and black holes ignore hits.
 // Retail: 0x00548570
 void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                         CClientGameobj* munition)
@@ -301,7 +279,6 @@ void CClientSolarGameobj::Explode(Vector const* pos)
     CClientEquippedObj::Explode(pos);
 }
 
-// Initialise equipment before reading the solar's client settings and locating its nebula.
 // Retail: 0x005485c0
 void CClientSolarGameobj::ReadINI(INIReader& reader)
 {
@@ -311,13 +288,12 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
     {
         if (reader.IsValue("ring"))
         {
-            // A new TexturePanels; nothing keeps the pointer but the panels'
-            // global list.
+            // The ring belongs to the global list of the texture panels.
             FixedString<0x20> zone;
             zone = reader.GetValueString(0);
             FixedString<MAX_PATH> file;
             file = reader.GetValueString(1);
-            // A ring lives in its zone; one whose zone the system does not have is left out.
+            // A ring needs its zone. Without it the ring is left out.
             if (Universe::GetZone(zone.Data) == nullptr)
             {
                 g_Fdump(FDUMP_ERROR,
@@ -340,16 +316,14 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
         }
         else if (reader.IsValue("star"))
         {
-            // A listed star.
             StarSphere = StarSphereCreateListed(this);
             char path[MAX_PATH];
             GetFileSysPath(path, "solar\\stararch.ini", DALib::g_DataFileSystem);
             StarSphere->Load(path, reader.GetValueString());
         }
-        // Keys without effect: burn_color and dock_script.
+        // burn_color and dock_script have no effect.
     }
 
-    // The nebula into m_CurrentNebula, its fog factor into m_NebulaFogFactor.
     CNebulaEffect* const nebula =
         StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
     m_CurrentNebula = nebula;
@@ -363,11 +337,8 @@ CClientGameobj* ClientGameobjCreateSolar()
 // Helpers local to this file.
 namespace
 {
-    // Notify's door sounds: the solar's open_sound or close_sound at the root, pose identity --
-    // the same createeffect.h sequence as the ship's bay doors.
     void SolarDoorSound(CClientSolarGameobj* go, bool open)
     {
-        // The archetype is read through the 0x303 narrowing.
         CObject* const obj = go->GetObject();
         CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
         EffectArch arch;
@@ -382,15 +353,13 @@ namespace
     }
 } // namespace
 
-// Handle door sounds, jump effects and lane disruptions before forwarding the event.
+// Door sounds, jump gate effects and disruptions of a trade lane.
 // Retail: 0x005478f0
 void CClientSolarGameobj::Notify(Event code, void* param)
 {
-    // Every path ends in CClientEquippedObj's Notify.
     int const kind = (int)code;
     if (kind == INotify::DOCK_ANIM_STARTED)
     {
-        // The archetype is read through the narrowing.
         CObject* const obj = m_Object;
         CObject* const solar = ObjectCast<CObject>(obj, CObject::CLASS_SOLAR);
         Archetype::CEqObjArchetype const* const solarArch =
@@ -400,11 +369,9 @@ void CClientSolarGameobj::Notify(Event code, void* param)
     }
     else if (kind == INotify::SOLAR_GATE_STATE_CHANGED)
     {
-        // GATE_STATE_OPEN needs no action. The jump gate effect test calls GetTypeBits twice.
         int const state = *static_cast<int const*>(param);
         if (state == INotify::GATE_STATE_OPENING)
         {
-            // A failed allocation stores null.
             SolarDoorSound(this, true);
             if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
             {
@@ -414,7 +381,6 @@ void CClientSolarGameobj::Notify(Event code, void* param)
         }
         else if (state == INotify::GATE_STATE_CLOSING)
         {
-            // Fire sets the effect's fire flag.
             SolarDoorSound(this, false);
             if ((GetTypeBits() & OBJ_JUMP_GATE) != 0 || (GetTypeBits() & OBJ_JUMP_HOLE) != 0)
             {
@@ -433,8 +399,8 @@ void CClientSolarGameobj::Notify(Event code, void* param)
     }
     else if (kind == INotify::SHIELD_ONLINE_STATE_CHANGED)
     {
-        // CEShield passes its online flag. Going offline disrupts the lane, and coming
-        // back online clears that shield's disruption.
+        // A trade lane ring without its shield is disrupted. The lane works again when the shield
+        // is back.
         CObject* const obj = m_Object;
         CSimple const* const simple = ObjectCast<CSimple>(obj, CObject::CLASS_SOLAR);
         if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)

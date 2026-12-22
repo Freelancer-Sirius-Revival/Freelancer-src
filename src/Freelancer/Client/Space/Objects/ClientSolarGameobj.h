@@ -1,5 +1,4 @@
-// Declarations of the solar game object (CClientSolarGameobj) and its factory
-// ClientGameobjCreateSolar.
+// The game object of a solar.
 //
 // Retail: freelancer.exe, Client\space\solar.cpp.
 
@@ -10,18 +9,14 @@
 #include "Common/FLIDMaker.h"
 #include "Common/ColorRGB.h"
 
-// The game object of a solar: stars, jump gate effects, the waypoint marker and the client keys
-// of its [Object] section.
 class CClientSolarGameobj : public CClientEquippedObj
 {
 public:
     CClientSolarGameobj();
     ~CClientSolarGameobj() override;
 
-    // INotify.
     void Notify(Event code, void* param) override;
 
-    // CreateOfClass(CLASS_SOLAR, arch), Open, CEqObj::Connect(INotify*).
     void Create(Archetype::CRootArchetype* arch) override;
     bool Find(unsigned const& id) override;
     void PostCreateInit() override;
@@ -35,20 +30,15 @@ public:
                        CClientGameobj* munition) override;
     void Explode(Vector const* pos) override;
 
-    // The client half of an [Object] section, read after the spawn rewound the reader: ring,
-    // voice, jump_effect, star; then the nebula at the position.
+    // Reads the client keys of an [Object] section: ring, voice, jump_effect and star.
     void ReadINI(INIReader& reader);
 
-    // ---- data -------------------------------------------------------------------------
-    // The star (CStarSphere) a sun solar gets from its "star" key; Update ticks its intensity.
-    // SceneObjDraw.cpp tests it.
-    CStarSphere* StarSphere;           // constructor 0
-    // The constructor sets it for the normal exit. A shield disruption clears it and selects the
-    // disruption effect.
+    // Null for a solar that is no star.
+    CStarSphere* StarSphere;
+    // False while the trade lane is disrupted.
     bool TradeLaneActive;
-    IDString JumpEffectID;             // constructor IDString::Clear; "jump_effect" CreateID
-    JumpGateEffect* GateEffect;                 // constructor 0; the destructor deletes it
+    IDString JumpEffectID;             // jump_effect
+    JumpGateEffect* GateEffect;                 // Owned. Null while the jump gate is closed.
 };
 
-// operator new + the CClientSolarGameobj constructor (SolarWorld.cpp's solar build).
 CClientGameobj* ClientGameobjCreateSolar();
