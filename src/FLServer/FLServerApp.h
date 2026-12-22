@@ -88,6 +88,8 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
+	void WaitForServerThread();
+
 	CGunWrapper* m_GunWrapper = nullptr;      // DALib gun (matchmaking) reporter
 	ServerControl m_ServerControl;
 

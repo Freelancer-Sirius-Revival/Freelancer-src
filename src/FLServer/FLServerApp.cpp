@@ -661,6 +661,39 @@ BOOL CFLServerApp::OnIdle(LONG count)
 	return CWinApp::OnIdle(count);
 }
 
+// Up to SHUTDOWN_WAIT_TRIES waits, pumping the UI between them; a failed pump breaks the
+// message pump loop and kills the server thread, and the last wait kills the server thread.
+void CFLServerApp::WaitForServerThread()
+{
+	int tries = SHUTDOWN_WAIT_TRIES;
+	if (WaitForSingleObject(g_ServerThread, SHUTDOWN_WAIT_MILLISECONDS) == WAIT_TIMEOUT)
+	{
+		for (;;)
+		{
+			MSG msg;
+			while (PeekMessageA(&msg, NULL, 0, 0, PM_NOREMOVE))
+			{
+				if (!PumpMessage())
+				{
+					TerminateThread(g_ServerThread, 0);
+					break;
+				}
+			}
+			if (--tries == 0)
+			{
+				TerminateThread(g_ServerThread, 0);
+				break;
+			}
+			if (WaitForSingleObject(g_ServerThread, SHUTDOWN_WAIT_MILLISECONDS) != WAIT_TIMEOUT)
+			{
+				break;
+			}
+		}
+	}
+	CloseHandle(g_ServerThread);
+	g_ServerThread = NULL;
+}
+
 // Pumping messages while waiting for the server can reenter shutdown. Mark it in progress before
 // the first wait.
 // Retail: 0x0040b510
@@ -676,35 +709,7 @@ bool CFLServerApp::BeginShutdown()
 		s_ServerRunning = false;
 		if (g_ServerThread != NULL)
 		{
-			// Up to SHUTDOWN_WAIT_TRIES waits, pumping the UI between them; a failed pump or the
-			// last wait kills the server thread.
-			int tries = SHUTDOWN_WAIT_TRIES;
-			if (WaitForSingleObject(g_ServerThread, SHUTDOWN_WAIT_MILLISECONDS) == WAIT_TIMEOUT)
-			{
-				for (;;)
-				{
-					MSG msg;
-					while (PeekMessageA(&msg, NULL, 0, 0, PM_NOREMOVE))
-					{
-						if (!PumpMessage())
-						{
-							TerminateThread(g_ServerThread, 0);
-							break;
-						}
-					}
-					if (--tries == 0)
-					{
-						TerminateThread(g_ServerThread, 0);
-						break;
-					}
-					if (WaitForSingleObject(g_ServerThread, SHUTDOWN_WAIT_MILLISECONDS) != WAIT_TIMEOUT)
-					{
-						break;
-					}
-				}
-			}
-			CloseHandle(g_ServerThread);
-			g_ServerThread = NULL;
+			WaitForServerThread();
 		}
 		if (g_GunThread != NULL)
 		{
