@@ -953,18 +953,43 @@ void CTriMeshArch::LoadGeometry(IFileSystem* file)
         TriMeshReadCornerIndices(file, info.IndexLeaf, &Vertices, &stream);
     }
 
+    LoadUVAnimation(file);
+}
+
+// Without the animation when a frame or a texture coordinate is missing.
+void CTriMeshArch::LoadUVAnimation(IFileSystem* file)
+{
     TriMeshReadArray(file, "UV0_anim_lookup", &m_UVAnim.LookupCount, &m_UVAnim.Lookup);
-    if (m_UVAnim.LookupCount != 0)
+    if (m_UVAnim.LookupCount == 0)
+        return;
+    TriMeshReadInt(file, "UV0_frame_count", &m_UVAnim.FrameCount);
+    unsigned long frameEntries = 0;
+    TriMeshReadLeaf(file, "UV0_anim", 2 * sizeof(float), &m_UVAnim.Frames, &frameEntries);
+    TriMeshReadFloat(file, "UV0_fps", &m_UVAnim.Fps);
+    TriMeshReadInt(file, "UV0_interpolate", &m_UVAnim.Interpolate);
+    m_UVAnim.Period = (float)(
+        (double)((unsigned long)(m_UVAnim.FrameCount - 1)) /
+        (double)m_UVAnim.Fps);
+
+    // The last frame is read only by the interpolation.
+    const unsigned long framesRead = m_UVAnim.Interpolate != 0 ? m_UVAnim.FrameCount : m_UVAnim.FrameCount - 1;
+    bool usable = m_UVAnim.FrameCount >= 2 &&
+                  (unsigned long long)m_UVAnim.LookupCount * framesRead <= frameEntries;
+    for (unsigned long index = 0; usable && index < m_UVAnim.LookupCount; ++index)
     {
-        TriMeshReadInt(file, "UV0_frame_count", &m_UVAnim.FrameCount);
-        unsigned long frameEntries = 0;
-        TriMeshReadLeaf(file, "UV0_anim", 2 * sizeof(float), &m_UVAnim.Frames, &frameEntries);
-        TriMeshReadFloat(file, "UV0_fps", &m_UVAnim.Fps);
-        TriMeshReadInt(file, "UV0_interpolate", &m_UVAnim.Interpolate);
-        m_UVAnim.Period = (float)(
-            (double)((unsigned long)(m_UVAnim.FrameCount - 1)) /
-            (double)m_UVAnim.Fps);
+        const long slot = m_UVAnim.Lookup[index];
+        usable = slot == UV_SKIP_VERTEX || (unsigned long)slot < Vertices.Tex[0].Count;
     }
+    if (usable)
+        return;
+
+    char path[MAX_PATH] = {};
+    file->GetFileSysPath(path, sizeof(path) - 1);
+    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s: UV0_anim does not fit the mesh and is skipped\n",
+            __FILE__, __LINE__, path);
+    delete[] m_UVAnim.Lookup;
+    delete[] m_UVAnim.Frames;
+    std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
 }
 
 // With tristrips 0, triangle strips become lists.

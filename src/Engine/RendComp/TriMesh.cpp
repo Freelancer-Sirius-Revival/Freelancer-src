@@ -24,12 +24,6 @@
 
 class CTriMeshAnim;
 
-// Constants local to this file.
-namespace
-{
-    constexpr int UV_SKIP_VERTEX = -1;
-} // namespace
-
 // Helpers local to this file.
 namespace
 {

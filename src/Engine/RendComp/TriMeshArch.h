@@ -123,11 +123,14 @@ struct TriMeshGroup
     unsigned long Bucket;              // TriMeshBucket
 };
 
+// In TriMeshUVAnim::Lookup: the entry has no vertex.
+constexpr int UV_SKIP_VERTEX = -1;
+
 // The animation of the texture coordinates. The texts are the names in the file.
 struct TriMeshUVAnim
 {
     unsigned long LookupCount;  // "UV0_anim_lookup"
-    long* Lookup;               // the vertex of each entry, or -1
+    long* Lookup;               // the vertex of each entry, or UV_SKIP_VERTEX
     unsigned long FrameCount;   // "UV0_frame_count"
     float* Frames;              // "UV0_anim": u and v for each entry and frame
     float Fps;                  // "UV0_fps"
@@ -210,6 +213,7 @@ private:
 
     int SelectFaceGroup(int index, bool editing);
     void LoadGeometry(IFileSystem* file);
+    void LoadUVAnimation(IFileSystem* file);
     void LoadFaceGroups(IFileSystem* file, int tristrips);
 
 public:
