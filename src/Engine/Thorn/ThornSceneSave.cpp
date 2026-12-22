@@ -1,8 +1,4 @@
-// Saving of a Thorn scene: ThornScene::SaveToFileSystem writes the script as .thn text, with
-// the text builder, the entity and event type name tables and the writers of one entity and
-// one event record.
-//
-// The scene class is declared in ThornScene.h and implemented in ThornScene.cpp.
+// Writes a Thorn scene as .thn text.
 //
 // Retail: Thorn.dll, Src\THORN\LuaScriptParser.cpp.
 
@@ -27,7 +23,7 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // The keywords of the save format; the loader reads the same spellings.
+    // The loader reads the same names.
     const char* const ENTITY_TYPE_NAMES[] = {
         "UNKNOWN_ENTITY", "COMPOUND",    "DEFORMABLE", "CAMERA",     "MONITOR",
         "LIGHT",          "SOUND",       "MARKER",     "HARDPOINT",  "SCENE",
@@ -35,7 +31,7 @@ namespace
     const char* const AXIS_NAMES[] = {"X_AXIS",     "Y_AXIS",     "Z_AXIS",
                                       "NEG_X_AXIS", "NEG_Y_AXIS", "NEG_Z_AXIS"};
 
-    // The light writer's degrees per radian, one float step below RADIANS_TO_DEGREES_FLOAT.
+    // One float step below RADIANS_TO_DEGREES_FLOAT.
     const float LIGHT_DEGREES_PER_RADIAN = 57.2957763671875f;
 
     const char* EntityTypeName(int type)
@@ -106,13 +102,13 @@ namespace
         return ", target_type = ROOT";
     }
 
-    // Zero is skipped; any other value, NaN included, is written.
+    // True for NaN.
     bool IsNonzero(float value)
     {
         return !(value >= 0.0f && value <= 0.0f);
     }
 
-    // The saved text. It is built in memory and written to the file in one piece.
+    // Collects the text in memory; WriteTo writes it at once.
     class ThornSaveText
     {
     public:
@@ -120,13 +116,13 @@ namespace
         void Appendf(const char* format, ...);
         // A null string is written as NULL.
         void AppendString(const char* format, const char* value);
-        // Milliseconds written as seconds, rounded to a float first.
+        // Milliseconds are written as seconds.
         void AppendSeconds(const char* format, double milliseconds);
         void AppendVector(const char* format, const float* values);
         void AppendVector(const char* format, const Vector& vector) { AppendVector(format, &vector.x); }
         void AppendColor(const char* format, const int* color);
         void AppendMatrix(const char* format, const Matrix& matrix);
-        // One write; a short or failed write is not reported.
+        // A write error is not reported.
         void WriteTo(IFileSystem& fileSystem) const;
 
     private:
@@ -182,7 +178,7 @@ namespace
         Appendf(format, color[0], color[1], color[2]);
     }
 
-    // The nine values in column order; a format with fewer fields prints the first ones.
+    // In column order. A format with fewer fields prints the first values.
     // Retail: 0x06f2cf60
     void ThornSaveText::AppendMatrix(const char* format, const Matrix& matrix)
     {
@@ -197,7 +193,7 @@ namespace
         fileSystem.Write(0, m_Text.data(), (unsigned long)m_Text.size(), &written, nullptr);
     }
 
-    // The names of a flags field, separated by " +". Each name is written when its bit is set.
+    // Writes the names of the bits that are set, separated by " +".
     class FlagList
     {
     public:
@@ -218,7 +214,6 @@ namespace
         }
 
         bool Started() const { return m_Started; }
-        // The set bits that no Add call named.
         unsigned int Unknown() const { return m_Flags & ~m_Known; }
 
     private:
@@ -228,8 +223,7 @@ namespace
         bool m_Started;
     };
 
-    // Copy at most `capacity` bytes, escaping \\ \r \n \b when
-    // both bytes fit. Used for strings embedded in the saved Lua text.
+    // Escapes backslash, \r, \n and \b. The result is cut at capacity.
     // Retail: 0x06f2c310
     char* EscapeThornString(char* destination, const char* source, int capacity)
     {
@@ -305,7 +299,7 @@ namespace
             text.Appendf("damping = %.6f, ", reverb.Damping);
     }
 
-    // The cutoff and theta angles, written in degrees.
+    // In degrees.
     void SaveLightAngle(ThornSaveText& text, const char* prefix, const char* key, float radians,
                         const char* suffix)
     {
@@ -313,7 +307,6 @@ namespace
         text.Appendf("%s%s = %.6f, %s", prefix, key, degrees, suffix);
     }
 
-    // Each selected field as prefix, key, value and suffix.
     // Retail: 0x06f2c560
     void SaveLightProps(ThornSaveText& text, const char* prefix, const char* suffix,
                         const ThornLightProps& props, unsigned int mask)
@@ -367,10 +360,8 @@ namespace
         }
     }
 
-    // The param_curve table: the curve's class ID and each key as { time, value, tangent in,
-    // tangent out }. The head of the table is written with the first key that can be read,
-    // so a curve whose keys cannot be read gives only the closing braces. A curve without
-    // keys writes nothing.
+    // The class ID and the keys as { time, value, tangent in, tangent out }. A curve without keys
+    // writes nothing.
     // Retail: 0x06f2d120
     void SaveParamCurve(ThornSaveText& text, IParamCurve& curve)
     {
@@ -400,10 +391,6 @@ namespace
         text.Append("}}");
     }
 
-    // ---------------------------------------------------------------------------------------
-    // Entities
-    // ---------------------------------------------------------------------------------------
-
     bool HasSpatialProps(int type)
     {
         switch (type)
@@ -424,10 +411,9 @@ namespace
         }
     }
 
-    // Name, type, template and the group fields.
     void SaveEntityCommon(ThornSaveText& text, const ThornEntitySnap& entity)
     {
-        // entity_name is written raw; only template_name is escaped.
+        // The entity name is written without escapes.
         text.AppendString("\t\tentity_name = \"%s\",\r\n", entity.Name);
         text.Appendf("\t\ttype = %s,\r\n", EntityTypeName(entity.Type));
         char templateName[1024] = "";
@@ -438,7 +424,7 @@ namespace
                      (signed char)entity.SrtGrp, entity.UsrFlg);
     }
 
-    // Set bits that no keyword names are written as one number after the names.
+    // Bits without a name are written as one number.
     void SaveEntityFlags(ThornSaveText& text, const ThornEntitySnap& entity)
     {
         if (entity.Flags == 0)
@@ -521,7 +507,6 @@ namespace
         text.Append("\t\t}");
     }
 
-    // The properties block of the entity's type.
     void SaveEntityTypeProps(ThornSaveText& text, const ThornEntitySnap& entity)
     {
         switch (entity.Type)
@@ -587,9 +572,7 @@ namespace
         text.Append("\t\t}");
     }
 
-    // Writes the record of one entity of the entities table, with the separator before it
-    // when `separate` is set. Returns false, with nothing written, when the index has no
-    // entity.
+    // False when there is no entity with this index. Separate writes a comma first.
     bool SaveEntity(ThornSaveText& text, ThornScene& scene, int index, bool separate)
     {
         const ThornEntitySnap* entity = scene.EntitySnap(index);
@@ -605,10 +588,6 @@ namespace
         text.Append("\r\n\t}");
         return true;
     }
-
-    // ---------------------------------------------------------------------------------------
-    // Events
-    // ---------------------------------------------------------------------------------------
 
     void SaveEventFlags(ThornSaveText& text, const ThornEventDesc& desc)
     {
@@ -637,8 +616,7 @@ namespace
         text.Append(TargetTypeText(type));
     }
 
-    // The flags of a path animation or an attachment. Relative and parent flags alone do not
-    // open the field.
+    // Relative and parent flags alone are not written.
     void SavePathAttachFlags(ThornSaveText& text, const ThornEventDesc& desc, bool attach)
     {
         const unsigned int opening = THORN_FLAG_USE_SCRIPT_DURATION | THORN_FLAG_POSITION |
@@ -659,7 +637,7 @@ namespace
         }
     }
 
-    // The user event string comes from the COM context; without one it is left out.
+    // The string comes from the context; without one it is left out.
     void SaveUserEvent(ThornSaveText& text, ThornEventDesc& desc, IThornComContext* comContext)
     {
         SaveEventFlags(text, desc);
@@ -737,8 +715,7 @@ namespace
         SaveEventParamCurve(text, desc);
     }
 
-    // Only a written position puts a comma before the next field, so orient followed by
-    // axisrot without pos has none between them.
+    // There is a comma only after the position; orient followed by axisrot has none.
     void SaveSpatialPropAnim(ThornSaveText& text, const ThornEventDesc& desc)
     {
         const ThornSpatialEventDesc& spatial = static_cast<const ThornSpatialEventDesc&>(desc);
@@ -753,7 +730,7 @@ namespace
                 text.Append(", ");
             if ((desc.Flags & THORN_FLAG_QUAT_ORIENT) != 0)
             {
-                // The quaternion is written as the first four values of its matrix.
+                // The four values are the first four of the matrix, not the quaternion.
                 Matrix const orientation = QuaternionToMatrix(spatial.Rotation);
                 text.AppendMatrix("q_orient = { %.6f, %.6f, %.6f, %.6f }", orientation);
             }
@@ -795,8 +772,7 @@ namespace
         SaveEventFlags(text, desc);
     }
 
-    // A motion has no duration before its fields; it opens its table with the animation, so
-    // without one the table is not opened.
+    // The animation opens the table. Without one the fields after it have no opening brace.
     void SaveMotion(ThornSaveText& text, const ThornEventDesc& desc, const ThornEntitySnap& primary)
     {
         const ThornMotionEventDesc& motion = static_cast<const ThornMotionEventDesc&>(desc);
@@ -837,8 +813,7 @@ namespace
         SaveEventFlags(text, desc);
     }
 
-    // start_time is in milliseconds (the sub-scene's Start takes it as dtMs), written with
-    // the general float format so that the loader reads the same value back.
+    // The start_time of a sub-scene is in milliseconds.
     void SaveSubScene(ThornSaveText& text, const ThornEventDesc& desc)
     {
         const ThornSubSceneEventDesc& subScene = static_cast<const ThornSubSceneEventDesc&>(desc);
@@ -859,8 +834,6 @@ namespace
         SaveEventParamCurve(text, desc);
     }
 
-    // One key of a masked property list when its bit is set in mask, after ", " unless it is the
-    // first key written.
     void AppendMaskedFloat(ThornSaveText& text, bool& wroteField, int mask, int bit, const char* key,
                            float value)
     {
@@ -938,7 +911,6 @@ namespace
         SaveEventFlags(text, desc);
     }
 
-    // The start time, type and entity names that open every event record.
     void SaveEventHead(ThornSaveText& text, ThornScene& scene, const ThornEventDesc& desc,
                        const ThornEntitySnap& primary, unsigned int index)
     {
@@ -954,7 +926,6 @@ namespace
             text.Append("}");
     }
 
-    // Writes the record of the event at `index` of the master list in the events table.
     void SaveEvent(ThornSaveText& text, ThornScene& scene, unsigned int index,
                    IThornComContext* comContext)
     {
@@ -999,8 +970,7 @@ namespace
     }
 } // namespace
 
-// Write live entities in handle order and events in master order. Write errors
-// do not change the result once the file system has been accepted.
+// Entities are written by index and events by start time. Write errors are not reported.
 Genresult ThornScene::SaveToFileSystem(IFileSystem* fileSystem, IThornComContext* comContext,
                                        unsigned int savedDurationMs)
 {

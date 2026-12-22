@@ -1,10 +1,5 @@
-// Declarations of the Thorn scene: entities, events, the playback clock and the script-engine
-// data that a loaded .thn file fills.
-//
-// ThornScene owns the entity and event lists and the playback state. The entities are declared in
-// ThornEntity.h, the events in ThornEvent.h; both are plain C++ classes, not DACOM objects. The
-// layout is described in docs/re/thorn.md and docs/re/thorn_thn_format.md. The implementation is
-// in ThornScene.cpp, ThornSceneSave.cpp and ThornLight.cpp.
+// The scene of a THN script: its entities, its events and the playback clock. See docs/re/thorn.md
+// and docs/re/thorn_thn_format.md.
 //
 // Retail: Thorn.dll, the scene class of Src\THORN\Thorn.cpp.
 
@@ -21,10 +16,6 @@
 #include <optional>
 #include <set>
 #include <vector>
-
-// The entity / event type constants, ThornLightProps, ThornMotionPathDesc and
-// ThornEntitySnap are in src/include/Thorn/Thorn.h (through ThornInternal.h); ThornCsys and the
-// entity classes are in ThornEntity.h, the event classes in ThornEvent.h.
 
 constexpr int THORN_NO_ENTITY = -1;
 constexpr int THORN_NO_EVENT_ID = -1;
@@ -46,8 +37,7 @@ static const int THORN_SPATIAL_BIT_POS = 0x1;
 static const int THORN_SPATIAL_BIT_ORIENT = 0x2;
 static const int THORN_SPATIAL_BIT_AXIS_ROT = 0x4;
 
-// Camera property bits in the loader's key order: fovh/aspect/near/far -> bits 1/2/4/8
-// (not the order of the camera control's getters).
+// Bits of the camera properties in the order of the script keys.
 static const int THORN_CAM_BIT_FOVH = 0x1;
 static const int THORN_CAM_BIT_ASPECT = 0x2;
 static const int THORN_CAM_BIT_NEAR = 0x4;
@@ -70,8 +60,7 @@ class ThornScene
 {
 public:
     ThornScene();
-    // Clears the scene: the active events get their Stop, then events and entities are
-    // destroyed.
+    // Stops the active events before anything is freed.
     ~ThornScene() noexcept(false);
 
     void Clear();
@@ -105,8 +94,8 @@ public:
     Genresult RemoveEntityAt(int index);
     Genresult UpdateEntityFromDesc(int index, const ThornEntitySnap* desc);
     Genresult AddEventFromDesc(const ThornEventDesc* desc, int* outID);
-    // A scene with exactly one monitor, one camera and no SET_CAMERA event gets a SET_CAMERA
-    // event at time 0 that shows the camera on the monitor.
+    // A scene with one monitor, one camera and no SET_CAMERA event gets one that shows the camera
+    // on the monitor.
     void AddDefaultSetCamera();
     Genresult RemoveEventByID(int id);
     Genresult SaveToFileSystem(IFileSystem* fileSystem, IThornComContext* comContext,
@@ -144,28 +133,26 @@ private:
     void UpdateActive(int timeMs);
     void DestroyEntity(CThornEntity* entity);
     bool EntityExists(int index) const;
-    // Run UpdateActive for each stop time before the event's start and record it in
-    // updatedTimes, erasing the stops.
+    // Updates the active events to each end time before the start of the event. These times are
+    // added to updatedTimes.
     void DrainTimedStops(const CThornEvent* event, std::set<int>* updatedTimes);
-    // Run UpdateActive for each stop time before timeMs, erasing the stops.
+    // Updates the active events to each end time before timeMs.
     void DrainTimedStops(int timeMs);
-    // Removes the event from MASTER, stops and removes it in ACTIVE, removes its first PENDING
-    // entry and destroys it.
+    // Stops the event if it is active, removes it from all lists and deletes it.
     void EraseMasterEventAt(std::size_t masterIndex);
     static bool EventAllowsMissingSecondary(int type);
 
     std::map<int, CThornEntity*> m_Entities;
     int m_EntityCount;
-    // MASTER owns the events, sorted by unsigned start time. PENDING (the events not yet
-    // started, in MASTER's order) and ACTIVE (the started events) borrow them.
+    // All events, sorted by start time; owned. The lists of the events that have not started and
+    // of the active ones borrow them.
     std::vector<CThornEvent*> m_Master;
     std::vector<CThornEvent*> m_Pending;
-    // The original also keeps a pending start index, which is only ever set to 0.
     std::vector<CThornEvent*> m_Active;
 
-    // STOPLIST: the end times of the started events, sorted.
+    // The end times of the started events, sorted.
     std::list<float> m_StopTimes;
-    // The COMPOUND, DEFORMABLE, SUB_SCENE and PSYS entities, ticked each frame; borrowed.
+    // The entities that are updated every frame; borrowed.
     std::list<CThornEntity*> m_FrameEntities;
 
     int m_DurationMs;
@@ -179,5 +166,4 @@ private:
     ThornCsys m_SceneForwardCsys;
 };
 
-// The light defaults.
 void ThornInitLightEntityDefaults(ThornLightProps* props);

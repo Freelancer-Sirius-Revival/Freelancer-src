@@ -1,11 +1,5 @@
-// The Thorn scene: construction and teardown, the entity and event lists, user properties, the
-// window dispatch and the per-frame Tick that drives events and entities.
-//
-// ThornScene implements the scene and playback methods of IScriptEngine (GetClockMs,
-// StartPlayback, StopPlayback and TickPlayback). The entity and event
-// classes are in ThornEntity.cpp, ThornEvent.cpp and ThornEventPlayback.cpp, saving is in
-// ThornSceneSave.cpp, Lua loading is in ThornLuaLoadParser.cpp, the classes are declared in
-// ThornScene.h and the format and architecture are in docs/re/thorn.md.
+// The Thorn scene: the lists of entities and events, the user properties and the playback that
+// starts, updates and stops the events. ThornSceneSave.cpp has the save. See docs/re/thorn.md.
 //
 // Retail: Thorn.dll, the scene class of Src\THORN\Thorn.cpp.
 
@@ -33,7 +27,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The less of the active-event sort, by signed event type; either null means false.
+    // Orders the active events of one entity by type.
     // Retail: 0x06f400b0
     struct ActiveEventTypePrecedes
     {
@@ -43,7 +37,7 @@ namespace
         }
     };
 
-    // The less of the master-event sort, by unsigned start time; either null means false.
+    // Orders all events by start time.
     // Retail: 0x06f3fee0
     struct MasterEventPrecedes
     {
@@ -55,7 +49,6 @@ namespace
         }
     };
 
-    // The Count gate precedes signed-map selection and traversal.
     // Retail: 0x06f38d20
     const char* NthSortedUserPropKey(const CThornEntity* entity, int n)
     {
@@ -82,8 +75,8 @@ void ThornScene::BuildInverseCsys(Transform* out12) const
     *out12 = InvertTransform(m_SceneForwardCsys);
 }
 
-// Every entity borrows the scene axes. Only an entity created as SCENE supplies initial values.
-// Until then they are Y and Z.
+// Every entity uses the axes of the scene. An entity created as SCENE sets them; the start values
+// are Y and Z.
 void ThornScene::BindEntitySceneAxes(CThornEntity* entity)
 {
     const CThornSceneEntity* sceneEntity = dynamic_cast<const CThornSceneEntity*>(entity);
@@ -92,11 +85,10 @@ void ThornScene::BindEntitySceneAxes(CThornEntity* entity)
         m_SceneUpAxis = entity->GetSnap().Scene.UpAxis;
         m_SceneFrontAxis = entity->GetSnap().Scene.FrontAxis;
     }
-    // Borrows the forward frame, not the inverse cache.
     entity->BindSceneFrame(&m_SceneForwardCsys, &m_SceneUpAxis, &m_SceneFrontAxis);
 }
 
-// By the kind the entity was created as, not by the type in its descriptor.
+// The kind is the one the entity was created as.
 void ThornScene::RegisterFrameEntity(CThornEntity* entity)
 {
     if (entity->IsFrameEntity())
@@ -105,14 +97,11 @@ void ThornScene::RegisterFrameEntity(CThornEntity* entity)
 
 void ThornScene::BindEventSceneAxes(CThornEvent* event)
 {
-    // The event's up and front pointers point at the scene's fields; every event
-    // borrows the same forward scene frame.
     event->BindSceneAxes(&m_SceneForwardCsys, &m_SceneUpAxis, &m_SceneFrontAxis);
 }
 
 ThornScene::~ThornScene() noexcept(false)
 {
-    // Stops the active events, then destroys the events and entities.
     Clear();
 }
 
@@ -121,7 +110,7 @@ void ThornScene::Clear()
 {
     StopAll();
     m_FrameEntities.clear();
-    // PENDING borrows MASTER's events and is emptied before they are destroyed.
+    // The pending list borrows the events, so it is emptied first.
     m_Pending.clear();
     for (CThornEvent* event : m_Master)
         delete event;
@@ -135,11 +124,11 @@ void ThornScene::Clear()
     m_Entities.clear();
     m_EntityCount = 0;
     m_DurationMs = 0;
-    // The clocks are not reset.
+    // The clock keeps its value.
     m_PlaybackState = THORN_PLAYBACK_EMPTY;
 }
 
-// The next index includes holes left by removals. LiveEntityCount counts only map entries.
+// One more than the highest index; indices of removed entities are not used again.
 unsigned long ThornScene::EntityCount() const
 {
     return (unsigned long)m_EntityCount;
@@ -159,15 +148,11 @@ bool ThornScene::EntityExists(int index) const
 
 void ThornScene::DestroyEntity(CThornEntity* entity)
 {
-    // RemoveEntityAt unbinds before calling this; Clear does not. The entity's destructor releases
-    // its controls in its own order.
     delete entity;
 }
 
 bool ThornScene::EventAllowsMissingSecondary(int type)
 {
-    // SET_CAMERA, PATH_ANIM, ATTACH_ENTITY, CONNECT_HARDPOINTS and START_IK fail when the
-    // secondary is < 0; all other types (USER_EVENT included) continue.
     if (type == THORN_TYPE_SET_CAMERA || type == THORN_TYPE_PATH_ANIM ||
         type == THORN_TYPE_ATTACH_ENTITY || type == THORN_TYPE_CONNECT_HARDPOINTS ||
         type == THORN_TYPE_START_IK)
@@ -178,11 +163,9 @@ bool ThornScene::EventAllowsMissingSecondary(int type)
 // Retail: 0x06f3a240
 void ThornScene::EraseMasterEventAt(std::size_t masterIndex)
 {
-    // Removed from MASTER before the first Stop callback.
     CThornEvent* event = m_Master[masterIndex];
     m_Master.erase(m_Master.begin() + masterIndex);
 
-    // The size of ACTIVE is read again after each Stop.
     for (std::size_t activeIndex = 0; activeIndex < m_Active.size();)
     {
         if (m_Active[activeIndex] != event)
@@ -194,7 +177,6 @@ void ThornScene::EraseMasterEventAt(std::size_t masterIndex)
         m_Active.erase(m_Active.begin() + activeIndex);
     }
 
-    // Only the first PENDING match is erased; STOPLIST is untouched.
     const std::vector<CThornEvent*>::iterator pending =
         std::find(m_Pending.begin(), m_Pending.end(), event);
     if (pending != m_Pending.end())
@@ -204,16 +186,13 @@ void ThornScene::EraseMasterEventAt(std::size_t masterIndex)
 
 void ThornScene::FinalizeLoad(int durationMs)
 {
-    // Tail of the scene load (IScriptEngine::Load): store the duration, then
-    // sort MASTER only.
     m_DurationMs = durationMs;
     Vc6Sort::Sort(m_Master.data(), m_Master.data() + m_Master.size(), MasterEventPrecedes());
 }
 
 CThornEntity** ThornScene::FindEntityEntry(int index)
 {
-    // Signed lower_bound plus an equality test. The returned address survives insertions;
-    // erasing the entry invalidates it.
+    // The pointer stays valid until the entity is removed.
     std::map<int, CThornEntity*>::iterator entry = m_Entities.lower_bound(index);
     if (entry == m_Entities.end() || index < entry->first)
         return nullptr;
@@ -234,7 +213,6 @@ const CThornEntity* ThornScene::EntityAt(int index) const
 
 int ThornScene::EntityHandle(int index)
 {
-    // Enumerates signed keys in order; index is an unsigned ordinal.
     std::map<int, CThornEntity*>::iterator entry = m_Entities.begin();
     unsigned int seen = 0;
     const unsigned int ordinal = (unsigned int)index;
@@ -272,7 +250,6 @@ ThornEntitySnap* ThornScene::EntitySnapInorder(int index)
 
 unsigned long ThornScene::UserPropCount(int index) const
 {
-    // Lookup by key; a miss gives 0.
     if (!EntityExists(index))
         return 0;
     return (unsigned long)EntityAt(index)->GetUserProps().size();
@@ -280,7 +257,6 @@ unsigned long ThornScene::UserPropCount(int index) const
 
 const char* ThornScene::UserPropKey(int index, int n) const
 {
-    // The entity lookup, then n in-order steps through its user properties.
     if (!EntityExists(index))
         return nullptr;
     return NthSortedUserPropKey(EntityAt(index), n);
@@ -291,9 +267,7 @@ Genresult ThornScene::GetEntityPos(int index, Vector* outVec3)
 {
     if (!EntityExists(index))
         return GR_GENERIC;
-    // An index at or beyond m_EntityCount or a missing entry gives -1; otherwise copies the
-    // load-time pose (m_LoadPos, not the live m_Snap.Pos) and, with a parent csys, transforms
-    // its position.
+    // The pose from the descriptor, in world space, not the current one.
     CThornEntity* entity = EntityAt(index);
     *outVec3 = entity->GetLoadPos();
     const ThornCsys* parent = entity->GetParentCsys();
@@ -309,8 +283,7 @@ Genresult ThornScene::GetEntityOrient(int index, Matrix* outMat9)
 {
     if (!EntityExists(index))
         return GR_GENERIC;
-    // The same lookup as GetEntityPos, then the nine load-time orientation words and, with a
-    // parent csys, their product with its orientation.
+    // The pose from the descriptor, in world space, not the current one.
     CThornEntity* entity = EntityAt(index);
     *outMat9 = entity->GetLoadOrient();
     const ThornCsys* parent = entity->GetParentCsys();
@@ -324,8 +297,7 @@ Genresult ThornScene::GetEntityOrient(int index, Matrix* outMat9)
 // Retail: 0x06f392a0
 Genresult ThornScene::Attach(int index, IDAComponent* engineObj)
 {
-    // Lookup, then the entity's BindControls. Does not AddRef engineObj. engineObj must not be
-    // null: every kind's bind queries it first. Detach unbinds.
+    // The object is not kept, only its controls. It must not be null.
     CThornEntity* entity = EntityAt(index);
     if (entity == nullptr)
         return GR_GENERIC;
@@ -335,8 +307,6 @@ Genresult ThornScene::Attach(int index, IDAComponent* engineObj)
 
 Genresult ThornScene::Detach(int index)
 {
-    // The entity's unbind; not Attach(index, NULL). A camera first drops its child monitors
-    // (UnbindMonitorChildren), then releases its controls.
     CThornEntity* entity = EntityAt(index);
     if (entity == nullptr)
         return GR_GENERIC;
@@ -345,11 +315,9 @@ Genresult ThornScene::Detach(int index)
 }
 
 
-// Recover each local pose with the old inverse. The setters apply the new scene frame.
+// The poses are made relative with the old frame; the setters then apply the new one.
 void ThornScene::PushBoundGeoFromScene(const Transform& oldInverse, bool orient)
 {
-    // The entity pointer is kept across its getters and setters; the iterator advances only
-    // after them.
     for (std::map<int, CThornEntity*>::iterator entry = m_Entities.begin();
          entry != m_Entities.end(); ++entry)
     {
@@ -377,8 +345,6 @@ Genresult ThornScene::UserProp(int index, const char* key, char** out)
 {
     if (!EntityExists(index))
         return GR_GENERIC;
-    // The key is built only after the entity checks. The entity is looked up once, before the
-    // key.
     char* value = EntityAt(index)->FindUserProp(key);
     if (value == nullptr)
         return GR_GENERIC;
@@ -397,18 +363,13 @@ Genresult ThornScene::SetUserProp(int index, const char* key, const char* value)
 // Retail: 0x06f3a3f0
 Genresult ThornScene::AddEntityFromDesc(const ThornEntitySnap* snap, int* outIndex)
 {
-    // Writes -1, constructs, binds axes, inserts, then writes the index and increments the
-    // count.
     *outIndex = THORN_NO_ENTITY;
-    // Throwing new; null for a type that is no entity kind.
+    // Null for a type that is not an entity kind.
     CThornEntity* entity = CreateThornEntity(snap->Type, snap);
     if (entity == nullptr)
         return GR_GENERIC;
-    // Frame list append after construction, before bindings and map insert.
     RegisterFrameEntity(entity);
     BindEntitySceneAxes(entity);
-    // Unique signed-key insert; on a collision the old entity stays and the
-    // new one leaks.
     m_Entities.insert(std::make_pair(m_EntityCount, entity));
     *outIndex = m_EntityCount;
     m_EntityCount = (int)((unsigned int)m_EntityCount + 1);
@@ -420,11 +381,9 @@ Genresult ThornScene::AddEntityFromDesc(const ThornEntitySnap* snap, int* outInd
 // Retail: 0x06f3a7e0
 Genresult ThornScene::RemoveEntityAt(int index)
 {
-    // Erases the events that reference the entity, destroys it, erases the map entry.
-    // m_EntityCount is not decremented.
+    // The events of the entity are removed too. The index is not used again.
     if (!EntityExists(index))
         return GR_GENERIC;
-    // The node found here is kept through all event/unbind callbacks.
     std::map<int, CThornEntity*>::iterator entry = m_Entities.find(index);
     for (std::size_t masterIndex = 0; masterIndex < m_Master.size();)
     {
@@ -435,7 +394,6 @@ Genresult ThornScene::RemoveEntityAt(int index)
             ++masterIndex;
     }
     m_FrameEntities.remove(entry->second);
-    // The entity's unbind before the destructor and map erase.
     entry->second->UnbindControls();
     DestroyEntity(entry->second);
     m_Entities.erase(entry);
@@ -445,7 +403,6 @@ Genresult ThornScene::RemoveEntityAt(int index)
 // Retail: 0x06f38bd0
 Genresult ThornScene::UpdateEntityFromDesc(int index, const ThornEntitySnap* desc)
 {
-    // Lookup, then the entity's ApplyDesc.
     if (!EntityExists(index))
         return GR_GENERIC;
     EntityAt(index)->ApplyDesc(desc);
@@ -455,8 +412,7 @@ Genresult ThornScene::UpdateEntityFromDesc(int index, const ThornEntitySnap* des
 // Retail: 0x06f39b50
 Genresult ThornScene::AddEventFromDesc(const ThornEventDesc* desc, int* outID)
 {
-    // *outID = -1; the primary must exist; the secondary too, unless it is < 0 and the type
-    // allows that.
+    // Some event types also need a secondary entity.
     *outID = THORN_NO_EVENT_ID;
     const int primary = desc->PrimaryIndex;
     if (!EntityExists(primary))
@@ -470,15 +426,13 @@ Genresult ThornScene::AddEventFromDesc(const ThornEventDesc* desc, int* outID)
     else if (!EntityExists(secondary))
         return GR_GENERIC;
 
-    // The type is reread after validation. An unknown type returns success
-    // with *outID still -1.
+    // An unknown type is no error, but *outID stays THORN_NO_EVENT_ID.
     CThornEvent* event = CreateThornEvent(desc->Type, desc);
     if (event == nullptr)
         return GR_OK;
 
     BindEventSceneAxes(event);
-    // Insert after equal start times (unsigned compare). A failed insert throws std::bad_alloc
-    // and leaks the event.
+    // Events with the same start time stay in the order in which they were added.
     const unsigned int startKey = (unsigned int)event->GetStartTimeMs();
     std::size_t position = 0;
     while (position < m_Master.size() &&
@@ -489,8 +443,6 @@ Genresult ThornScene::AddEventFromDesc(const ThornEventDesc* desc, int* outID)
     return GR_OK;
 }
 
-// The entities are counted by ordinal; the event names the monitor and the camera by their
-// ordinals.
 void ThornScene::AddDefaultSetCamera()
 {
     int monitorCount = 0;
@@ -526,7 +478,6 @@ void ThornScene::AddDefaultSetCamera()
 // Retail: 0x06f3a330
 Genresult ThornScene::RemoveEventByID(int id)
 {
-    // Linear search on the unique ID, then EraseMasterEventAt.
     for (std::size_t masterIndex = 0; masterIndex < m_Master.size(); ++masterIndex)
     {
         if (m_Master[masterIndex]->GetUniqueID() != id)
@@ -566,14 +517,11 @@ bool ThornScene::HasEventType(int type) const
 
 void ThornScene::RebuildPending()
 {
-    // PENDING becomes a copy of MASTER in MASTER's order.
     m_Pending = m_Master;
 }
 
 void ThornScene::StopAll()
 {
-    // STOPLIST is cleared before any Stop callback. Each event leaves ACTIVE after its Stop;
-    // the size is read again after each Stop.
     m_StopTimes.clear();
     while (!m_Active.empty())
     {
@@ -585,7 +533,6 @@ void ThornScene::StopAll()
 void ThornScene::DrainTimedStops(const CThornEvent* event, std::set<int>* updatedTimes)
 {
     std::list<float>::iterator stop = m_StopTimes.begin();
-    // The event's unsigned start is reread on each iteration.
     while (stop != m_StopTimes.end())
     {
         if (!((double)(*stop) <
@@ -593,7 +540,6 @@ void ThornScene::DrainTimedStops(const CThornEvent* event, std::set<int>* update
             break;
         UpdateActive((int)(unsigned int)(
             (long long)(*stop)));
-        // The same node is read again after the callbacks.
         updatedTimes->insert((int)(unsigned int)(
             (long long)(*stop)));
         stop = m_StopTimes.erase(stop);
@@ -605,7 +551,6 @@ void ThornScene::DrainTimedStops(int timeMs)
     std::list<float>::iterator stop = m_StopTimes.begin();
     if (stop != m_StopTimes.end())
     {
-        // Tick rounds its signed clock to float once before draining.
         const float roundedTime = (float)timeMs;
         do
         {
@@ -613,18 +558,17 @@ void ThornScene::DrainTimedStops(int timeMs)
                 break;
             UpdateActive((int)(unsigned int)(
                 (long long)(*stop)));
-            // The node is erased only after UpdateActive.
             stop = m_StopTimes.erase(stop);
         } while (stop != m_StopTimes.end());
     }
 }
 
-// Advance active events to each distinct start time before starting the next group.
-// Each Start receives the end of the frame, even for an earlier start time.
+// Before events of a later time start, the active events are updated to that time. Every Start
+// receives the end of the frame.
 // Retail: 0x06f3a960
 void ThornScene::DispatchWindow(int oldTime, int newTime)
 {
-    // Selects an inclusive unsigned start-time window; the prefix before it is not erased.
+    // Finds the events from oldTime to newTime, both included. Earlier ones stay in the list.
     std::size_t takeFrom = 0;
     while (takeFrom < m_Pending.size() &&
            (unsigned int)m_Pending[takeFrom]->GetStartTimeMs() < (unsigned int)oldTime)
@@ -637,13 +581,11 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
            (unsigned int)m_Pending[takeTo]->GetStartTimeMs() <= (unsigned int)newTime)
         ++takeTo;
 
-    // The set records start times already updated.
+    // The start times to which the active events are already updated.
     std::set<int> updatedTimes;
     for (std::size_t pendingIndex = takeFrom; pendingIndex != takeTo; ++pendingIndex)
     {
         CThornEvent* event = m_Pending[pendingIndex];
-        // The primary is only looked up, so a missing primary adds no registry entry. The event
-        // is skipped.
         const std::map<int, CThornEntity*>::iterator primary =
             m_Entities.find(event->GetPrimaryIndex());
         if (primary == m_Entities.end() || primary->second == nullptr)
@@ -658,37 +600,31 @@ void ThornScene::DispatchWindow(int oldTime, int newTime)
 
         if (event->Start(*this, m_ClockAfterDt))
         {
-            // Into ACTIVE before the end time is read.
             m_Active.push_back(event);
             if (event->GetEndTimeMs() >= 0)
             {
-                // One stop entry per time: equal entries are replaced, then STOPLIST is sorted.
                 const float stopTime = (float)event->GetEndTimeMs();
                 m_StopTimes.remove(stopTime);
                 m_StopTimes.push_back(stopTime);
                 m_StopTimes.sort();
             }
         }
-        // Rebuilt after every event with a live primary, even a failed Start.
         RebuildActiveGroups();
     }
-    // The window's events leave PENDING, started or not; the events before it stay.
     m_Pending.erase(m_Pending.begin() + takeFrom, m_Pending.begin() + takeTo);
 }
 
-// Mark the primary before following secondary references so cycles terminate.
+// An event that uses another entity comes after the events of that entity.
 void ThornScene::EmitActiveGroup(std::map<int, ActiveGroup>& groups,
                                  std::map<int, ActiveGroup>::iterator group)
 {
-    // Visited is per group and set before sorting.
+    // Set before the recursion, so that a cycle ends.
     if (group->second.Visited)
         return;
     group->second.Visited = true;
     std::vector<CThornEvent*>& events = group->second.Events;
     Vc6Sort::Sort(events.data(), events.data() + events.size(), ActiveEventTypePrecedes());
 
-    // Groups an event depends on (its secondary) go first. A visited group returns at once, so
-    // the recursion never changes this group's list.
     for (CThornEvent* event : events)
     {
         if (event->GetSecondaryIndex() != THORN_NO_ENTITY)
@@ -705,11 +641,9 @@ void ThornScene::EmitActiveGroup(std::map<int, ActiveGroup>& groups,
 // Retail: 0x06f3aa00
 void ThornScene::RebuildActiveGroups()
 {
-    // ACTIVE regrouped by primary, put back in dependency order.
     std::map<int, ActiveGroup> groups;
     for (CThornEvent* event : m_Active)
         groups[event->GetPrimaryIndex()].Events.push_back(event);
-    // ACTIVE is cleared only after all groups are collected.
     m_Active.clear();
     for (std::map<int, ActiveGroup>::iterator group = groups.begin();
          group != groups.end(); ++group)
@@ -719,10 +653,8 @@ void ThornScene::RebuildActiveGroups()
 // Retail: 0x06f3b330
 void ThornScene::FrameUpdateEntities(int timeMs)
 {
-    // By the descriptor's entity type: COMPOUND / DEFORMABLE advance the compound control,
-    // SUB_SCENE ticks its IScriptControl, PSYS ticks the particle control, with
-    // dt = time - clock; then clock = time. An entity of another kind than its type has none of
-    // these controls. The next node is read after each callback, so appends stay visible.
+    // Entities with a control of their own get the elapsed time. A control can add entities to the
+    // list during the call.
     std::list<CThornEntity*>::iterator frameIt = m_FrameEntities.begin();
     while (frameIt != m_FrameEntities.end())
     {
@@ -755,7 +687,6 @@ void ThornScene::FrameUpdateEntities(int timeMs)
 void ThornScene::UpdateActive(int timeMs)
 {
     FrameUpdateEntities(timeMs);
-    // The size is read again after each StillRunning and Stop.
     for (std::size_t activeIndex = 0; activeIndex < m_Active.size();)
     {
         if (m_Active[activeIndex]->StillRunning(timeMs, *this))
@@ -763,13 +694,12 @@ void ThornScene::UpdateActive(int timeMs)
             ++activeIndex;
             continue;
         }
-        // The slot is read again after StillRunning.
         m_Active[activeIndex]->Stop(*this);
         m_Active.erase(m_Active.begin() + activeIndex);
     }
 }
 
-// Start includes the first tick. Resuming a paused scene keeps its pending events.
+// Includes the first tick. A paused scene keeps its pending events.
 // Retail: 0x06f39460
 Genresult ThornScene::StartPlayback(int dtMs)
 {
@@ -818,8 +748,7 @@ Genresult ThornScene::StopPlayback()
 // Retail: 0x06f397f0
 Genresult ThornScene::PausePlayback()
 {
-    // THORN_PLAYBACK_PLAY or THORN_PLAYBACK_LOOP becomes THORN_PLAYBACK_PAUSED and the result
-    // is 0; otherwise -1. No Stop, clock untouched; TickPlayback still ticks a paused script.
+    // TickPlayback still advances a paused script.
     if (m_PlaybackState == THORN_PLAYBACK_PLAY || m_PlaybackState == THORN_PLAYBACK_LOOP)
     {
         m_PlaybackState = THORN_PLAYBACK_PAUSED;
@@ -828,8 +757,8 @@ Genresult ThornScene::PausePlayback()
     return GR_GENERIC;
 }
 
-// A backward step replays from zero. Even a paused scene advances on an explicit tick.
-// Playback ends only after the clock passes the duration.
+// Going back in time replays the script from the start. A paused scene advances too. Playback ends
+// when the clock is past the duration.
 Genresult ThornScene::Tick(int dtMs)
 {
     const int oldTime = m_ClockMs;
@@ -844,8 +773,6 @@ Genresult ThornScene::Tick(int dtMs)
         m_ClockMs = 0;
         RebuildPending();
     }
-    // The clock is read after the reset; m_ClockAfterDt is set even when the
-    // unsigned backwards test exits.
     const int windowOld = m_ClockMs;
     m_ClockAfterDt = newTime;
     if ((unsigned int)newTime < (unsigned int)windowOld)
@@ -884,10 +811,7 @@ Genresult ThornScene::Tick(int dtMs)
 }
 
 
-// The table follows the THORN_TYPE_* numbers. The original's table lists entries 6..12 in
-// another order (6 START_SPATIAL_PROPERTY_ANIM, 7 START_IK, 8 START_PATH_MOTION,
-// 9 ATTACH_ENTITY, 10 CONNECT_ENTITY, 11 START_MOTION, 12 USER), so those types log the wrong
-// name there.
+// Indexed by THORN_TYPE_*.
 // Retail: 0x06f27bf0
 const char* ThornEventTypeDebugName(unsigned int type)
 {

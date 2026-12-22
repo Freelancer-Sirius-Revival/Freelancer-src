@@ -1,7 +1,4 @@
-// The helper functions of the Thorn scene code that the event, entity and scene files share:
-// csys inversion and the 3x3 transpose.
-//
-// Declared in ThornSceneInternal.h.
+// Helper functions of the Thorn scene: inversion of frames and the 3x3 transpose.
 //
 // Retail: Thorn.dll, the helper functions of Src\THORN\Thorn.cpp.
 
@@ -24,7 +21,7 @@
 #include "ThornSceneInternal.h"
 #include "X86Math/X86Math.h"
 
-// All three components are read before the first store, so result may be source.
+// Result can be source.
 // Retail: 0x06f23090
 void NegateVector3(Vector* result, const Vector* source)
 {
@@ -34,9 +31,7 @@ void NegateVector3(Vector* result, const Vector* source)
     *result = {x, y, z};
 }
 
-// Every word is read before the first store, so out9 may be in9. All nine are plain float
-// assignments (docs/deviations.md, "Float copies through the x87 stack are plain
-// assignments").
+// Out9 can be in9.
 // Retail: 0x06f3b670
 void Transpose9(Matrix* out9, const Matrix* in9)
 {

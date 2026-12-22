@@ -1,10 +1,7 @@
-// Declarations of the Thorn events: the base class CThornEvent with the timing, the end points and
-// the scene axes every event has, the shared base of the property animations, one class per
-// event type and the factory CreateThornEvent.
-//
-// An event is a plain C++ object, not a DACOM object. Each class owns the descriptor record of
-// its type; GetDesc hands that record out, and the record's string fields point into strings the
-// event owns. The descriptor side is in ThornEvent.cpp, the playback in ThornEventPlayback.cpp.
+// The events of a Thorn script: the base class CThornEvent, the base of the property animations,
+// one class per event type and CreateThornEvent. Each class owns the descriptor of its type, whose
+// string fields point into strings of the event. ThornEvent.cpp has the descriptors,
+// ThornEventPlayback.cpp the playback.
 //
 // Retail: Thorn.dll, the event class of Src\THORN\Thorn.cpp.
 
@@ -16,7 +13,7 @@
 
 class ThornScene;
 
-// A timed script event. The class is chosen by the type it is created with and never changes.
+// The class is chosen by the type at creation and never changes.
 class CThornEvent
 {
 public:
@@ -24,21 +21,19 @@ public:
     CThornEvent(const CThornEvent&) = delete;
     CThornEvent& operator=(const CThornEvent&) = delete;
 
-    // The event's descriptor record. IScriptEngine::GetEventByIndex / GetEventByID hand it out;
-    // it stays valid for the event's lifetime.
+    // Valid for the lifetime of the event.
     virtual ThornEventDesc* GetDesc() = 0;
-    // Copies desc into the record. The record keeps the event's type; a desc of another type
-    // carries no payload, and the payload is reset to its defaults.
+    // The type of the event does not change. A desc of another type sets the type's own fields to
+    // their defaults.
     virtual void ApplyDesc(const ThornEventDesc* desc) = 0;
-    // Returns true to join the scene's active list. One-shot events do their work here and
-    // return false.
+    // True when the event joins the scene's active list. An event without a duration does its work
+    // here and returns false.
     virtual bool Start(ThornScene& scene, int timeMs) = 0;
     virtual void Stop(ThornScene& scene) {}
-    // Applies the event's update, then tests the end time, also on the last tick. The base tests
-    // only the end time.
+    // Updates the target, then tests the end time, so the last tick is applied too.
     virtual bool StillRunning(int timeMs, ThornScene& scene);
 
-    // The parent frame and the axis fields are the scene's and borrowed.
+    // The pointers belong to the scene.
     void BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis);
     int GetStartTimeMs() const { return m_StartTimeMs; }
     int GetUniqueID() const { return m_UniqueID; }
@@ -48,28 +43,23 @@ public:
     int GetEndTimeMs() const { return m_EndTimeMs; }
 
 protected:
-    // Takes the next unique ID.
     explicit CThornEvent(int type);
 
-    // Copies the eleven common words. The old curve is released and the new one retained.
+    // The old curve is released, the new one gets a reference.
     void ApplyCommonDesc(const ThornEventDesc* desc);
-    // After the type's payload: copies the start time and the end points, and sets the end time
-    // to StartMs + DurationMs.
+    // Copies the start time and the entities from the descriptor and calculates the end time.
     void FinalizeDesc();
-    // At Start: the end time is -1 (unbounded) with THORN_FLAG_USE_SCRIPT_DURATION, else
-    // StartMs + DurationMs.
+    // The end time at the start: -1 (none) with THORN_FLAG_USE_SCRIPT_DURATION, otherwise the
+    // start time plus the duration.
     void ApplyEndTime();
-    // Releases the curve of the record. The types that hold their curve to the end call it from
-    // their destructor.
+    // Called by the destructors of most event types. The other types keep their reference to the
+    // curve, which is then never freed.
     void ReleaseCurve();
-    // Writes the secondary's target-part hardpoint into xform, brought into the parent csys.
-    // Returns false, with xform untouched, when there is no target part, the part is ROOT, or
-    // the secondary has no compound control.
+    // Reads a hardpoint of the secondary entity, relative to the scene. False, with xform
+    // unchanged, for the root or without a compound control.
     bool ReadTargetHardpoint(const char* targetPart, int targetType, CThornEntity* secondary,
                              Transform* xform) const;
 
-    // The original also keeps an owns-parent flag, a word after the end time and a user event
-    // text; they stay zero or null.
     ThornCsys* m_ParentCsys;
     const unsigned int* m_SceneUpAxis;
     const unsigned int* m_SceneFrontAxis;
@@ -81,29 +71,25 @@ protected:
     int m_EndTimeMs;
 };
 
-// The property animations (LIGHT, CAMERA, SPATIAL, PSYS, AUDIO, FOG, REVERB and FLOOR): Start
-// captures the values the animation starts from, and each tick interpolates towards the target
-// along the curve.
+// The start values are read from the entity at Start. Each tick interpolates from them to the
+// target along the curve.
 class CThornPropertyAnimEvent : public CThornEvent
 {
 public:
-    // Captures, then sets the end time; the event always joins the active list.
     bool Start(ThornScene& scene, int timeMs) final;
 
 protected:
     using CThornEvent::CThornEvent;
     // Reads the start values from the primary entity.
     virtual void Capture(ThornScene& scene) = 0;
-    // The progress at timeMs: the curve at the elapsed ratio, wrapped by the curve period when
-    // there is one, or the ratio itself without a curve. With noPeriodWrap (REVERB) the period is
-    // ignored.
+    // The value of the curve at timeMs, or the share of the duration without a curve. With
+    // noPeriodWrap the curve's period is not used.
     float EvaluateProgress(int timeMs, bool noPeriodWrap);
 
-    // SPATIAL and FLOOR: the progress of the last tick; Start resets it to 0.
+    // The progress of the last tick, for the events that add up their changes.
     float m_WrapLast = 0.0f;
 };
 
-// USER_EVENT: hands its record to the primary's user-event control. Its curve is never released.
 class CThornUserEvent final : public CThornEvent
 {
 public:
@@ -117,8 +103,7 @@ private:
     ThornUserEventDesc m_Desc;
 };
 
-// SET_CAMERA: links the secondary camera to the primary monitor once. Its curve is never
-// released.
+// Links the secondary camera to the primary monitor.
 class CThornSetCameraEvent final : public CThornEvent
 {
 public:
@@ -126,14 +111,12 @@ public:
     ThornEventDesc* GetDesc() override { return &m_Desc; }
     void ApplyDesc(const ThornEventDesc* desc) override;
     bool Start(ThornScene& scene, int timeMs) override;
-    // One-shot: false.
     bool StillRunning(int timeMs, ThornScene& scene) override;
 
 private:
     ThornEventDesc m_Desc;
 };
 
-// START_SOUND: starts and stops the primary's sound. Its curve is never released.
 class CThornSoundEvent final : public CThornEvent
 {
 public:
@@ -147,7 +130,7 @@ private:
     ThornSoundEventDesc m_Desc;
 };
 
-// LIGHT_PROP_ANIM: a light's properties, or a scene's ambient colour.
+// The properties of a light, or the ambient colour of a scene.
 class CThornLightPropEvent final : public CThornPropertyAnimEvent
 {
 public:
@@ -165,7 +148,6 @@ private:
     ThornLightProps m_Capture;
 };
 
-// CAMERA_PROP_ANIM: fovh, aspect, near and far of a camera.
 class CThornCameraPropEvent final : public CThornPropertyAnimEvent
 {
 public:
@@ -183,7 +165,7 @@ private:
     ThornCameraProps m_Capture;
 };
 
-// PATH_ANIM: moves the primary along the secondary motion path.
+// Moves the primary entity along the secondary, a motion path.
 class CThornPathEvent final : public CThornEvent
 {
 public:
@@ -194,19 +176,18 @@ public:
     bool Start(ThornScene& scene, int timeMs) override;
     bool StillRunning(int timeMs, ThornScene& scene) override;
 
-    // The payload of a PATH_ANIM descriptor that carries none: 0 to 1, no offset, up Y,
-    // front -Z.
+    // From start to end of the path, without an offset, up Y, front -Z.
     static void SetPayloadDefaults(ThornPathEventDesc& desc);
 
 private:
-    // The path position at timeMs: curve * scale + StartPercent.
+    // The position on the path at timeMs.
     float EvaluateControlBackedCurve(float scale, int timeMs);
 
     ThornPathEventDesc m_Desc;
 };
 
-// SPATIAL_PROP_ANIM: moves and turns the primary towards a target pose, and turns it about an
-// axis. The record's pose is the live target, which a secondary entity replaces on each tick.
+// Moves and turns the primary to a target pose, or turns it about an axis. A secondary entity
+// replaces the target pose on every tick.
 class CThornSpatialPropEvent final : public CThornPropertyAnimEvent
 {
 public:
@@ -216,8 +197,7 @@ public:
     void ApplyDesc(const ThornEventDesc* desc) override;
     bool StillRunning(int timeMs, ThornScene& scene) override;
 
-    // The payload of a SPATIAL_PROP_ANIM descriptor that carries none: no mask, identity
-    // orientation and rotation, no axis rotation, no target part.
+    // Nothing to animate: no mask, identity orientation, no target part.
     static void SetPayloadDefaults(ThornSpatialEventDesc& desc);
 
 protected:
@@ -226,14 +206,13 @@ protected:
 private:
     ThornSpatialEventDesc m_Desc;
     std::string m_TargetPart;
-    // The primary's position and rotation, read at Start and on each tick.
+    // The current pose of the primary, read at Start and on each tick.
     Vector m_CapturePos;
     Quaternion m_CaptureQuat;
-    // The axis rotation applied so far.
     float m_AxisRotApplied;
 };
 
-// ATTACH_ENTITY: keeps the primary at the secondary entity or its target part.
+// Keeps the primary at the secondary entity or at a part of it.
 class CThornAttachEvent final : public CThornEvent
 {
 public:
@@ -244,19 +223,17 @@ public:
     bool Start(ThornScene& scene, int timeMs) override;
     bool StillRunning(int timeMs, ThornScene& scene) override;
 
-    // The payload of an ATTACH_ENTITY descriptor that carries none: no offset, ROOT, up Y,
-    // front -Z.
+    // No offset, the root of the secondary, up Y, front -Z.
     static void SetPayloadDefaults(ThornAttachEventDesc& desc);
 
 private:
     ThornAttachEventDesc m_Desc;
     std::string m_TargetPart;
-    // The primary pose relative to the secondary at Start.
+    // The pose relative to the secondary at Start.
     Transform m_AttachXform;
 };
 
-// CONNECT_HARDPOINTS: connects a hardpoint of the primary to one of the secondary. Its curve is
-// never released.
+// Connects a hardpoint of the primary to one of the secondary.
 class CThornConnectEvent final : public CThornEvent
 {
 public:
@@ -272,7 +249,7 @@ private:
     std::string m_ParentHardpoint;
 };
 
-// START_MOTION: plays an animation on the primary compound. Its curve is never released.
+// Plays an animation of the primary.
 class CThornMotionEvent final : public CThornEvent
 {
 public:
@@ -282,8 +259,7 @@ public:
     bool Start(ThornScene& scene, int timeMs) override;
     void Stop(ThornScene& scene) override;
 
-    // The payload of a START_MOTION descriptor that carries none: no animation, time scale,
-    // weight and trans scale 1, heading -1.
+    // No animation; time scale, weight and translation scale 1; heading -1.
     static void SetPayloadDefaults(ThornMotionEventDesc& desc);
 
 private:
@@ -292,9 +268,8 @@ private:
     std::string m_LockedBone;
 };
 
-// START_IK: drives the primary's IK chain towards the secondary entity. The record's Key is the
-// event's own address, which the IK control matches a stop or update with. Its curve is never
-// released.
+// Aims an IK chain of the primary at the secondary entity. The Key of the descriptor is the
+// address of the event.
 class CThornIKEvent final : public CThornEvent
 {
 public:
@@ -305,24 +280,21 @@ public:
     void Stop(ThornScene& scene) override;
     bool StillRunning(int timeMs, ThornScene& scene) override;
 
-    // The payload of a START_IK descriptor that carries none: count to root 0, up Y, front -Z,
-    // damping and transition 1, no names, ROOT. Key is left alone.
+    // No names, up Y, front -Z, damping and transition 1. Key is not changed.
     static void SetPayloadDefaults(ThornStartIkDesc& desc);
 
 private:
-    // Effector pose from the primary's end-effector hardpoint and the secondary's position.
+    // The pose of the end effector and the position of the secondary.
     void BuildIkPose(CThornCompoundEntity* primary, CThornEntity** secondaryEntry, Vector* pos,
                      Matrix* orient);
 
     ThornStartIkDesc m_Desc;
     std::string m_EndEffector;
     std::string m_TargetPart;
-    // Written by the primary hardpoint callback; kept between IK ticks.
+    // Kept between the ticks.
     Transform m_EffectorXform;
 };
 
-// START_SUB_SCENE: starts and stops the script of a sub-scene entity. Its curve is never
-// released.
 class CThornSubSceneEvent final : public CThornEvent
 {
 public:
@@ -336,7 +308,6 @@ private:
     ThornSubSceneEventDesc m_Desc;
 };
 
-// START_PSYS: starts and stops a particle system. Its curve is never released.
 class CThornPsysEvent final : public CThornEvent
 {
 public:
@@ -350,7 +321,6 @@ private:
     ThornEventDesc m_Desc;
 };
 
-// PSYS_PROP_ANIM: a particle system's sparam.
 class CThornPsysPropEvent final : public CThornPropertyAnimEvent
 {
 public:
@@ -368,7 +338,6 @@ private:
     float m_SparamCapture = 0.0f;
 };
 
-// AUDIO_PROP_ANIM: a sound's audio properties.
 class CThornAudioPropEvent final : public CThornPropertyAnimEvent
 {
 public:
@@ -378,8 +347,7 @@ public:
     void ApplyDesc(const ThornEventDesc* desc) override;
     bool StillRunning(int timeMs, ThornScene& scene) override;
 
-    // The target of an AUDIO_PROP_ANIM descriptor that carries none: 360-degree cones, distances
-    // 50 and 1000, the rest 0.
+    // Cone angles of 360 degrees, distances 50 and 1000, the rest 0.
     static void SetPayloadDefaults(ThornAudioPropEventDesc& desc);
 
 protected:
@@ -390,7 +358,6 @@ private:
     ThornAudio8 m_Capture;
 };
 
-// FOG_PROP_ANIM: a scene's fog.
 class CThornFogPropEvent final : public CThornPropertyAnimEvent
 {
 public:
@@ -408,7 +375,6 @@ private:
     ThornFog8 m_Capture;
 };
 
-// REVERB_PROP_ANIM: a scene's reverb.
 class CThornReverbPropEvent final : public CThornPropertyAnimEvent
 {
 public:
@@ -426,7 +392,6 @@ private:
     ThornReverb4 m_Capture;
 };
 
-// FLOOR_HEIGHT_ANIM: the floor height of a deformable.
 class CThornFloorHeightEvent final : public CThornPropertyAnimEvent
 {
 public:
@@ -445,7 +410,6 @@ private:
     float m_FloorCapture = 0.0f;
 };
 
-// SUBTITLE: shows a subtitle while it runs.
 class CThornSubtitleEvent final : public CThornEvent
 {
 public:
@@ -457,12 +421,10 @@ public:
     void Stop(ThornScene& scene) override;
 
 private:
-    // Shows or hides the subtitle on the primary's subtitle control.
     void DispatchSubtitleControl(ThornScene& scene, bool show);
 
     ThornSubtitleEventDesc m_Desc;
 };
 
-// The event class of type, with desc applied and its unique ID written into the record after the
-// apply; null for a type that is no event type.
+// Desc is applied and receives the ID of the event. Null for an unknown type.
 CThornEvent* CreateThornEvent(int type, const ThornEventDesc* desc);

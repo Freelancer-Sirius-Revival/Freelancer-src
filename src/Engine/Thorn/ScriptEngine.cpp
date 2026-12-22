@@ -37,7 +37,7 @@ namespace
         Genresult DACOM_API Save(IFileSystem* fileSystem, IScriptEngine* engine,
                                  IThornComContext* comContext) override
         {
-            // The default writer needs FS, engine, and either entities or a nonzero duration.
+            // An empty scene is saved only when it has a duration.
             if (fileSystem == nullptr || engine == nullptr ||
                 (m_EntityCount == 0 && m_DurationMs == 0))
                 return GR_GENERIC;
@@ -47,7 +47,6 @@ namespace
     private:
         ThornScene& m_Scene;
         unsigned int m_EntityCount;
-        // The original also stored the event count. Save walks the scene events.
         unsigned int m_DurationMs;
     };
 
@@ -61,7 +60,6 @@ namespace
         explicit ThornContextTailRelease(IThornComContext*& contextValue) : Context(contextValue) {}
         ~ThornContextTailRelease() noexcept(false)
         {
-            // A callback may install a new context during Clear.
             if (Context != nullptr)
             {
                 Context->Release();
@@ -87,8 +85,7 @@ namespace
         // Retail: 0x06f37e00
         ~CScriptEngine() noexcept(false)
         {
-            // Releases the COM context twice, testing for null between the calls; this pairs
-            // with SetComContext's double AddRef.
+            // Releases both references that SetComContext took.
             if (m_ComContext != nullptr)
             {
                 m_ComContext->Release();
@@ -98,7 +95,6 @@ namespace
                     m_ComContext = nullptr;
                 }
             }
-            // m_Scene's destructor clears the scene after both context releases.
         }
 
         IDAComponent* FindInterface(const char* iid)
@@ -112,12 +108,11 @@ namespace
             return nullptr;
         }
 
-        // Clear the previous scene first. A successful Load marks the new scene loaded
-        // even if the parser's Build fails.
+        // The previous scene is cleared first. The new scene counts as loaded even when the parser
+        // fails.
         // Retail: 0x06f38250
         Genresult DACOM_API Load(IFileSystem* fileSystem) override
         {
-            // A null file system returns 0 without creating a parser.
             if (m_Scene.PlaybackState() != THORN_PLAYBACK_EMPTY)
                 m_Scene.Clear();
             if (fileSystem == nullptr)
@@ -165,8 +160,6 @@ namespace
             const Genresult hr = m_SaveParser->Save(fs, static_cast<IScriptEngine*>(this), m_ComContext);
             if (defaultParser)
             {
-                // The member is read again after the callbacks and freed without a virtual
-                // destructor call.
                 ::operator delete(m_SaveParser);
                 m_SaveParser = nullptr;
             }
@@ -180,8 +173,6 @@ namespace
         // Retail: 0x06f388c0
         ThornEntitySnap* DACOM_API GetEntityDescInOrder(int index) override
         {
-            // The same in-order walk as GetEntityHandle, returning the entity's description
-            // snapshot; 0 on failure.
             return m_Scene.EntitySnapInorder(index);
         }
 
@@ -254,14 +245,12 @@ namespace
         // Retail: 0x06f38ca0
         unsigned long DACOM_API GetUserPropCount(int index) override
         {
-            // The size of the entity's user property map.
             return m_Scene.UserPropCount(index);
         }
 
         const char* DACOM_API GetUserPropKey(int index, int n) override
         {
-            // The n-th in-order key of the user property map that GetUserProp and SetUserProp
-            // use.
+            // The keys are counted in ascending order.
             return m_Scene.UserPropKey(index, n);
         }
 
@@ -300,7 +289,7 @@ namespace
             return m_Scene.RemoveEventByID(id);
         }
 
-        // The engine holds two references to its context. Clearing it returns GR_GENERIC.
+        // The engine takes two references to its context. Clearing the context returns GR_GENERIC.
         // Retail: 0x06f3a380
         Genresult DACOM_API SetComContext(IThornComContext* com) override
         {
@@ -341,7 +330,7 @@ namespace
         // Retail: 0x06f38110
         Genresult DACOM_API LoadFromPath(const char* path) override
         {
-            // A null path still goes to Load. The path is stored only on the non-null branch.
+            // Without a path the scene is only cleared.
             IFileSystem* fileSystem = nullptr;
             if (path != nullptr)
             {
@@ -364,7 +353,6 @@ namespace
         // Retail: 0x06f38590
         Genresult DACOM_API SaveToPath(const char* path) override
         {
-            // No null path test.
             m_ScriptPath = path;
             FileSystemDesc desc;
             desc.Init(m_ScriptPath.c_str(), "FileSystem");
@@ -376,23 +364,18 @@ namespace
                                                        reinterpret_cast<void**>(&fileSystem));
             if (result >= 0)
                 result = Save(fileSystem);
-            // A path that cannot be created leaves no file system to release.
             if (fileSystem != nullptr)
                 fileSystem->Release();
             return result;
         }
 
-        // IGeoTransformControl facet. QueryInterface / AddRef / Release are the forwarding
-        // overrides above.
+        // IGeoTransformControl: the pose of the whole scene. The entities follow it.
 
-        // Snapshot the inverse csys, copy the three floats into the
-        // forward position, rebuild the inverse and push it to the bound entities.
         // Retail: 0x06f3b530
         Genresult DACOM_API SetPosition(const Vector* position) override
         {
             Transform oldInverse = *SceneCsys();
             const float* source = &position->x;
-            // Three raw forward copies, sequential (the input may overlap).
             for (int index = 0; index < 3; ++index)
                 BitCopy((&ScenePos()->x)[index], source[index]);
             RebuildSceneCsys();
@@ -400,13 +383,11 @@ namespace
             return GR_OK;
         }
 
-        // The same for the nine orientation words.
         // Retail: 0x06f3b6c0
         Genresult DACOM_API SetOrientation(const Matrix* orient9) override
         {
             Transform oldInverse = *SceneCsys();
             const float* source = &orient9->e[0][0];
-            // A forward raw copy, one word at a time.
             for (int index = 0; index < 9; ++index)
                 BitCopy((&SceneOrient()->e[0][0])[index], source[index]);
             RebuildSceneCsys();
@@ -414,7 +395,6 @@ namespace
             return GR_OK;
         }
 
-        // Copies the forward position. Nothing is null-tested.
         // Retail: 0x06f3b860
         Genresult DACOM_API GetPosition(Vector* outPosition) override
         {
@@ -422,7 +402,6 @@ namespace
             return GR_OK;
         }
 
-        // Copies the forward orientation.
         // Retail: 0x06f3b880
         Genresult DACOM_API GetOrientation(Matrix* outOrient9) override
         {
@@ -430,8 +409,6 @@ namespace
             return GR_OK;
         }
 
-        // IScriptControl facet. Each method calls the matching IScriptEngine method of this
-        // object.
         // Retail: 0x06f3c080
         Genresult DACOM_API Start(int dtMs) override { return StartPlayback(dtMs); }
         // Retail: 0x06f3c0a0
@@ -456,7 +433,7 @@ namespace
         // for its file system descriptor.
         std::string m_ScriptPath;
         IThornComContext* m_ComContext;
-        // Reverse member destruction: scene teardown, late context Release, path string.
+        // Members are destroyed from the last to the first: the scene before the context.
         ThornContextTailRelease m_ContextTailRelease;
         ThornScene m_Scene;
         Transform m_SceneCsys;

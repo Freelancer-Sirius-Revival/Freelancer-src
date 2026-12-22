@@ -1,10 +1,6 @@
-// The Lua 3.2.2 side of Thorn: opens and closes the Lua state, and loads a .thn script by running
-// it and turning its entity and event tables into scene entities and events.
-//
-// CThornLuaLoadParser (created by ThornCreateLuaLoadParser) reads the file, calls the script,
-// walks the global "entities" and "events" tables with Lua's foreach and fills ThornEntitySnap
-// and ThornEventDesc records. The scene that receives them is in ThornScene.cpp, ThornEvent.cpp
-// and ThornEntity.cpp; the .thn layout is in docs/re/thorn_thn_format.md.
+// The Lua 3.2.2 state of Thorn and the parser that loads a .thn script: it runs the script, then
+// adds the records of the global tables "entities" and "events" to the scene. See
+// docs/re/thorn_thn_format.md.
 //
 // Retail: Thorn.dll, Src\THORN\LuaScriptParser.cpp.
 
@@ -45,21 +41,20 @@ namespace
 namespace
 {
     lua_State* s_ThornLuaState = nullptr;
-    bool s_LuaConstantsRegistered = false; // Module lifetime.
-    lua_Object s_ThornLuaNil = LUA_NOOBJECT; // Parser fallback object.
-    // Map from entity name to its published handle; each Build starts it empty.
+    bool s_LuaConstantsRegistered = false;
+    lua_Object s_ThornLuaNil = LUA_NOOBJECT; // stands for a missing field
+    // The scene index of each entity of the script.
     std::map<std::string, int> s_LuaEntityHandles;
 
-    // The state of the load in progress. The Lua callbacks read it here because the Lua 3.2 C API
-    // passes them no user data. Every Load and Build writes its fields, a nested one started from
-    // a Lua callback included, and nothing restores them.
+    // The state of the load in progress, for the Lua callbacks, which receive no user data. A load
+    // that a callback starts overwrites it.
     struct ThornLoadState
     {
-        IScriptEngine* Engine = nullptr;        // Borrowed from Build.
-        IThornComContext* ComContext = nullptr; // Borrowed from Build, without AddRef.
-        int EntityHandle = THORN_NO_ENTITY;     // AddEntity's handle for the entity being parsed; -1 otherwise.
-        unsigned int DurationMs = 0;            // The script's duration, for SCENE entities.
-        unsigned int TableEntryCount = 0;       // Load's count of table entries.
+        IScriptEngine* Engine = nullptr;        // borrowed
+        IThornComContext* ComContext = nullptr; // borrowed
+        int EntityHandle = THORN_NO_ENTITY;     // receives the user properties
+        unsigned int DurationMs = 0;
+        unsigned int TableEntryCount = 0;
     };
     ThornLoadState s_Load;
 
@@ -72,7 +67,6 @@ namespace
         return true;
     }
 
-    // Count argument 2 only when it is a table.
     // Retail: 0x06f25320
     void CountTableEntry()
     {
@@ -83,21 +77,19 @@ namespace
     void FdumpLuaError(int line, const char* message);
     void LuaErrorMethod();
 
-    // The product is truncated to a 64-bit integer; the result is its low 32 bits.
     int LuaSecondsToMilliseconds(lua_Object object)
     {
         const double number = lua_getnumber(object);
         return (int)(unsigned int)(long long)(number * 1000.0);
     }
 
-    // Truncated to a 64-bit integer; the result is its low 32 bits.
     int LuaNumberToInt(lua_Object object)
     {
         const double number = lua_getnumber(object);
         return (int)(unsigned int)(long long)number;
     }
 
-    // The low 32 bits of the value truncated to a 64-bit integer. Colours are stored this way.
+    // Colours are stored this way.
     int FloatToLowInt(float value)
     {
         return (int)(long long)value;
@@ -105,12 +97,9 @@ namespace
 
     void ScaleLightAngle(const float* source, float* destination)
     {
-        // Degrees to radians: load float, multiply by pi/180 as a float, then store float,
-        // each an x87 stage of its own.
         *destination = *source * DEGREES_TO_RADIANS_FLOAT;
     }
 
-    // The readers test the parent table before each lookup; a value that is not a table gives nil.
     lua_Object GetFieldOrNil(lua_Object table, const char* key)
     {
         if (lua_istable(table) == 0)
@@ -130,9 +119,7 @@ namespace
         return lua_gettable();
     }
 
-    // table[1..count] as floats. All entries are looked up first, up to the first nil; if one is
-    // nil, all outputs are zero and no entry is read again. Otherwise each entry is looked up a
-    // second time and converted.
+    // Reads table[1] to table[count]. When one of them is missing, all outputs are zero.
     // Retail: 0x06f28750
     void ReadLuaFloats(lua_Object table, float* out, int count)
     {
@@ -148,7 +135,6 @@ namespace
             out[index - 1] = (float)lua_getnumber(GetIndexOrNil(table, index));
     }
 
-    // table[1..3] as a vector, as ReadLuaFloats reads it.
     Vector ReadLuaVector(lua_Object table)
     {
         float coordinates[3];
@@ -156,7 +142,7 @@ namespace
         return {coordinates[0], coordinates[1], coordinates[2]};
     }
 
-    // Leave the caller's default intact if the lookup yields nil.
+    // A missing field leaves *outValue unchanged.
     // Retail: 0x06f2e140
     bool ReadIntField(lua_Object table, const char* key, int* outValue)
     {
@@ -167,7 +153,7 @@ namespace
         return true;
     }
 
-    // Leave the caller's default intact if the lookup yields nil.
+    // A missing field leaves *outValue unchanged.
     // Retail: 0x06f2e060
     bool ReadFloatField(lua_Object table, const char* key, float* outValue)
     {
@@ -178,8 +164,7 @@ namespace
         return true;
     }
 
-    // A present key stores its value and sets `bit` in `mask`. The test is lua_isnil only: a
-    // value that is not a number still sets the bit and stores what lua_getnumber gives.
+    // A present key sets the bit in the mask, also when its value is not a number.
     void ReadMaskedFloat(lua_Object table, const char* key, float* out, int* mask, int bit)
     {
         if (ReadFloatField(table, key, out))
@@ -192,7 +177,7 @@ namespace
             *mask |= bit;
     }
 
-    // The component is temporary; QueryInterface writes the curve to `output`.
+    // The caller owns the curve.
     // Retail: 0x06f2a1e0
     void CreateCurveFromLua(IParamCurve** output, lua_Object curveTable)
     {
@@ -226,9 +211,7 @@ namespace
             if (component.Object->QueryInterface(IID_IParamCurve,
                     reinterpret_cast<void**>(output)) == GR_OK)
             {
-                // Unlike ReadLuaFloats, each row is read as it is looked up: time and value,
-                // then each tangent looked up and converted, then the nil test of the time
-                // (made twice; the value is not tested), then value and time converted.
+                // A row without a time is skipped.
                 int point = 1;
                 lua_Object row = GetIndexOrNil(points, 1);
                 while (lua_isnil(row) == 0)
@@ -241,7 +224,6 @@ namespace
                     {
                         const float value = (float)lua_getnumber(valueObject);
                         const float time = (float)lua_getnumber(timeObject);
-                        // Numeric conversion cannot run Lua callbacks or change this curve.
                         (*output)->AddKey(time, value, tangentIn, tangentOut);
                     }
                     ++point;
@@ -254,7 +236,6 @@ namespace
                          lua_getstring(clsidObj));
             g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
         }
-        // A failed QI also falls through to the create-failure warning.
         std::sprintf(message, "THORN: Unable to create param curve %s.\n", lua_getstring(clsidObj));
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
     }
@@ -276,11 +257,10 @@ namespace
         lua_setglobal(const_cast<char*>(name));
     }
 
-    // HARDPOINT is registered twice. Its target value replaces its earlier entity value.
+    // HARDPOINT is registered twice; the later value, the target type, is the one that scripts see.
     // Retail: 0x06f24ce0
     void RegisterThornLuaConstants()
     {
-        // Registers once, in the VM the parser selected.
         if (s_LuaConstantsRegistered)
             return;
         lua_pushcfunction(&LuaErrorMethod);
@@ -323,7 +303,6 @@ namespace
         const int eventCount = (int)(sizeof(EVENT_IDS) / sizeof(EVENT_IDS[0]));
         for (int index = 0; index < eventCount; ++index)
             SetGlobalNumber(EVENT_IDS[index].Name, (double)EVENT_IDS[index].ID);
-        // The debug-name aliases (SET_MONITOR, START_LIGHT_PROPERTY_ANIM, …) are not registered.
 
         static const char* const axisNames[] = {"X_AXIS",     "Y_AXIS",     "Z_AXIS",
                                                 "NEG_X_AXIS", "NEG_Y_AXIS", "NEG_Z_AXIS"};
@@ -385,7 +364,6 @@ namespace
     // Retail: 0x06f289e0
     void ForeachUserProp()
     {
-        // Tests value nil, key nil, then value string, in that order.
         if (s_Load.EntityHandle == THORN_NO_ENTITY)
             return;
         lua_Object keyObj = lua_lua2C(1);
@@ -398,12 +376,10 @@ namespace
             return;
         const char* value = lua_getstring(valueObj);
         const char* key = lua_getstring(keyObj);
-        // Nested loads may change the receiver; every engine uses the same implementation.
         s_Load.Engine->SetUserProp(s_Load.EntityHandle, key, value);
     }
 
-    // Holds the queried IPersistString through AddEntity and the user properties of
-    // ForeachEntity; it is released after the descriptor is deleted.
+    // Keeps the path object until the entity has its own reference.
     struct ParsedEntityPersistOwner
     {
         IPersistString* Object = nullptr;
@@ -414,8 +390,8 @@ namespace
         }
     };
 
-    // An explicit path_type loads path_data through IPersistString. Otherwise the
-    // default spline takes control_pts, with incomplete points replaced by zero.
+    // With path_type, the path object reads its text from path_data. Otherwise control_pts gives
+    // the points of a CV_CRSplinePath; an incomplete point becomes zero.
     void InstantiateMotionPath(ThornEntitySnap* descriptor, lua_Object pathTable,
                                ParsedEntityPersistOwner& persist)
     {
@@ -458,7 +434,6 @@ namespace
             if (lua_isnil(data) == 0)
             {
                 const char* text = lua_getstring(data);
-                // This descriptor is unpublished; Persist retains its interface through GC.
                 descriptor->MotionPath.MotionPath->Load(text);
             }
             return;
@@ -470,8 +445,7 @@ namespace
         unsigned int count = 0;
         while (lua_isnil(GetIndexOrNil(points, (int)count + 1)) == 0)
             ++count;
-        // The spline owner comes before the points, so that the points are freed before the
-        // spline and the component are released.
+        // Declared before the points, so that the points are freed first.
         struct SplineOwner
         {
             ICRSpline* Spline = nullptr;
@@ -489,8 +463,6 @@ namespace
             spline.Spline->LoadPoints(controlPoints.data(), count);
     }
 
-    // Zero gives false; any other value, NaN included, gives true. The relational operators
-    // raise the invalid-operation flag for a NaN.
     bool IsLuaNumberNonzero(lua_Object object)
     {
         const double number = lua_getnumber(object);
@@ -534,9 +506,7 @@ namespace
             *mask = loadedMask;
     }
 
-    // The entity-only SPATIAL block runs after all typed tails.
-    // Nonnil malformed vectors become zero; an absent orientation column is
-    // left unchanged, while a present incomplete column is individually zeroed.
+    // Keeps the values that the table does not give. An incomplete position or column becomes zero.
     void LoadEntitySpatialDesc(lua_Object table, ThornEntitySnap* descriptor)
     {
         const lua_Object spatial = GetFieldOrNil(table, "spatialprops");
@@ -548,7 +518,7 @@ namespace
         const lua_Object orientation = GetFieldOrNil(spatial, "orient");
         if (lua_isnil(orientation) != 0)
             return;
-        // Script row n is matrix column n.
+        // Row n of the script is column n of the matrix.
         for (int column = 0; column < 3; ++column)
         {
             const lua_Object row = GetIndexOrNil(orientation, column + 1);
@@ -561,8 +531,7 @@ namespace
         }
     }
 
-    // SPATIAL event case: axisrot, pos, q_orient, else orient; nil and
-    // table predicates differ by branch. No parser-time quaternion conversion.
+    // A quaternion is used before a matrix.
     void LoadSpatialEventPose(lua_Object props, ThornSpatialEventDesc* descriptor)
     {
         const lua_Object spatial = GetFieldOrNil(props, "spatialprops");
@@ -585,7 +554,7 @@ namespace
         if (lua_isnil(quaternion) == 0)
         {
             descriptor->Mask |= THORN_SPATIAL_BIT_ORIENT;
-            // The script order is w, x, y, z.
+            // The script's order is w, x, y, z.
             float components[4];
             ReadLuaFloats(quaternion, components, 4);
             descriptor->Rotation.w = components[0];
@@ -600,7 +569,7 @@ namespace
             return;
 
         descriptor->Mask |= THORN_SPATIAL_BIT_ORIENT;
-        // Script row n is matrix column n; a missing row keeps its column.
+        // Row n of the script is column n of the matrix.
         for (int column = 0; column < 3; ++column)
         {
             const lua_Object row = GetIndexOrNil(orientation, column + 1);
@@ -614,8 +583,6 @@ namespace
         }
     }
 
-    // The case continues with target_part/target_type even when spatialprops
-    // is absent. These are nil gates, so numeric strings pass them too.
     void LoadSpatialPropAnim(lua_Object props, ThornSpatialEventDesc* descriptor)
     {
         LoadSpatialEventPose(props, descriptor);
@@ -627,7 +594,7 @@ namespace
             descriptor->TargetType = LuaNumberToInt(targetType);
     }
 
-    // A D3d colour of a light: three floats from the script and an alpha of 1.
+    // The alpha is 1.
     void ReadMaskedLightColor(lua_Object light, const char* key, float* color, int* mask, int bit)
     {
         const lua_Object value = GetFieldOrNil(light, key);
@@ -638,8 +605,8 @@ namespace
         *mask |= bit;
     }
 
-    // Entity LIGHT and THORN_TYPE_LIGHT_PROP_ANIM events share this table. Every key is tested
-    // with lua_isnil only: a present value that is not a number still sets its mask bit.
+    // For entities and events. A present key sets its bit in the mask, also when its value is not a
+    // number.
     // Retail: 0x06f27fe0
     void LoadLightProps(lua_Object light, ThornLightProps* props, int* mask)
     {
@@ -690,7 +657,7 @@ namespace
             *mask = loadedMask;
     }
 
-    // In light events colour overrides diffuse and a negative cutoff forces a point light.
+    // Color replaces the diffuse colour, and a negative cutoff gives a point light.
     // Retail: 0x06f24b40
     void ApplyLightEventPost(ThornLightProps* props, int* mask)
     {
@@ -700,7 +667,6 @@ namespace
             const float COLOR_SCALE = 1.0f / 255.0f;
             const int* colors = props->Color;
             float* diffuse = props->D3d.Diffuse;
-            // Each integer is widened to double, so it enters the product unrounded.
             const float red = (float)(colors[0] * (double)COLOR_SCALE);
             const float green = (float)(colors[1] * (double)COLOR_SCALE);
             const float blue = (float)(colors[2] * (double)COLOR_SCALE);
@@ -716,7 +682,6 @@ namespace
             props->D3d.Type = (props->Infinite == 0) ? THORN_LIGHT_SPOT : THORN_LIGHT_DIRECT;
             *mask = (infiniteMask & ~THORN_LIGHT_BIT_INFINITE) | THORN_LIGHT_BIT_TYPE;
         }
-        // Only an ordered cutoff < 0 takes this branch; greater, equal and unordered skip it.
         const int cutoffMask = *mask;
         if (!((cutoffMask & THORN_LIGHT_BIT_CUTOFF) != 0 && props->D3d.Phi < 0.0f))
             return;
@@ -727,8 +692,6 @@ namespace
         *mask = cutoffMask | THORN_LIGHT_BIT_TYPE;
     }
 
-    // Keeps the mask local through the callbacks and writes it once at the end; env is a
-    // signed integer, the other words float.
     // Retail: 0x06f28880
     void LoadReverbProps(lua_Object reverb, ThornReverb4* target, int* mask)
     {
@@ -746,7 +709,6 @@ namespace
             *mask = loadedMask;
     }
 
-    // Mutate the live packet in the order of the Lua callbacks.
     // Retail: 0x06f2a5b0
     void LoadIkProps(lua_Object props, ThornStartIkDesc* destination)
     {
@@ -760,8 +722,8 @@ namespace
         value = GetFieldOrNil(props, "ik_id");
         if (lua_isnil(value) == 0)
         {
-            // The parser's transient ID occupies the key field. The factory
-            // replaces it with the new event's own key; this is never dereferenced.
+            // The number is stored as a pointer that is never read; the event replaces it with its
+            // own address.
             const unsigned int idBits = (unsigned int)LuaNumberToInt(value);
             destination->Key = reinterpret_cast<const void*>((std::uintptr_t)idBits);
         }
@@ -772,7 +734,6 @@ namespace
         value = GetFieldOrNil(props, "point_at");
         if (lua_isnil(value) == 0)
         {
-            // Zero gives false; less, greater and unordered give true.
             destination->PointAt = IsLuaNumberNonzero(value);
         }
         value = GetFieldOrNil(props, "move_to");
@@ -781,14 +742,11 @@ namespace
         ReadFloatField(props, "transition_duration", &destination->TransitionDuration);
     }
 
-    // ForeachEntity AUDIO case. This object is parse-owned;
-    // Audio is staging storage, not the eventual entity's runtime cache.
     ThornEntitySnap* LoadAudioEntityDesc(lua_Object table, char*& templateName)
     {
         const lua_Object audio = GetFieldOrNil(table, "audioprops");
         if (templateName == nullptr && lua_istable(audio) != 0)
             templateName = lua_getstring(GetFieldOrNil(audio, "archetype"));
-        // Every property the script leaves out stays zero.
         ThornEntitySnap* descriptor = new ThornEntitySnap{};
         if (lua_istable(audio) == 0)
             return descriptor;
@@ -804,7 +762,6 @@ namespace
         return descriptor;
     }
 
-    // nil still runs the conversion, on zero.
     int ReadSceneStartMilliseconds(lua_Object object)
     {
         const int nil = lua_isnil(object);
@@ -814,7 +771,6 @@ namespace
 
     void LoadSceneEntityDesc(lua_Object table, ThornEntitySnap* descriptor)
     {
-        // Defaults and the saved duration precede every property callback.
         ThornSceneProps& props = descriptor->Scene;
         props = {};
         props.DurationMs = (int)s_Load.DurationMs;
@@ -838,14 +794,11 @@ namespace
         LoadFogKeys(table, &props.Fog, nullptr);
     }
 
-    // The camera defaults of a CAMERA / MONITOR entity.
     const float CAMERA_DEFAULT_FOVH = 60.0f;
     const float CAMERA_DEFAULT_NEAR_PLANE = 0.1f;
     const float CAMERA_DEFAULT_FAR_PLANE = 100000.0f;
     const float CAMERA_DEFAULT_ASPECT = 1.3333334f; // 4/3
 
-    // ForeachEntity CAMERA / MONITOR case: the four defaults, then the "cameraprops" keys
-    // that are present.
     void LoadCameraEntityDesc(lua_Object table, ThornEntitySnap* descriptor)
     {
         descriptor->Camera.Fovh = CAMERA_DEFAULT_FOVH;
@@ -863,8 +816,7 @@ namespace
             ReadFloatField(camera, keys[index], outputs[index]);
     }
 
-    // ForeachEntity LIGHT case: the light defaults, then the "lightprops" keys; a table without
-    // a type key is the compact form and is converted.
+    // A light without a type key has only the short script fields, which are converted.
     void LoadLightEntityDesc(lua_Object table, ThornEntitySnap* descriptor)
     {
         ThornInitLightEntityDefaults(&descriptor->Light);
@@ -878,17 +830,15 @@ namespace
             ConvertCompactLight(&descriptor->Light);
     }
 
-    // The low byte of a number field, 0 when the field is missing.
+    // 0 when the field is missing.
     unsigned char ReadOptionalByte(lua_Object table, const char* key)
     {
         const lua_Object value = GetFieldOrNil(table, key);
         return lua_isnil(value) == 0 ? (unsigned char)LuaNumberToInt(value) : 0;
     }
 
-    // Records the handle of the entity that is being loaded under its name.
     void PublishEntityHandle(const char* name)
     {
-        // The shared handle is read after map[] and before the key is destroyed.
         std::string key;
         key.assign(name);
         int& publishedHandle = s_LuaEntityHandles[key];
@@ -906,7 +856,7 @@ namespace
         }
     }
 
-    // Publish the handle before reading userprops so their callbacks can find this entity.
+    // The entity is in the map before its user properties are read.
     // Retail: 0x06f28a60
     void ForeachEntity()
     {
@@ -919,7 +869,6 @@ namespace
             return;
         }
         const lua_Object typeObject = GetFieldOrNil(table, "type");
-        // A missing type returns without lua_endblock.
         if (lua_isnil(typeObject) != 0)
             return;
         const unsigned int identity[9] = {
@@ -1007,15 +956,14 @@ namespace
                 PublishEntityHandle(descriptor->Name);
                 ReadUserProperties(table);
                 s_Load.EntityHandle = THORN_NO_ENTITY;
-                // No descriptor unwind owner exists after typed construction.
                 delete descriptor;
             }
         }
         lua_endblock();
     }
 
-    // A missing duration sets USE_SCRIPT_DURATION first. An explicit flags value
-    // then replaces all flags, including that default.
+    // Without a duration the event lasts as long as the script, unless the record has flags of its
+    // own.
     lua_Object ParseEventCommon(lua_Object table, ThornEventDesc& common)
     {
         const lua_Object props = GetIndexOrNil(table, 4);
@@ -1042,8 +990,7 @@ namespace
         return props;
     }
 
-    // The descriptor record of an event of type: the script event's common words, the type, and
-    // a payload of zeros.
+    // The payload is zero.
     template <typename DescType>
     DescType NewEventDesc(int type, const ThornEventDesc& common)
     {
@@ -1053,8 +1000,7 @@ namespace
         return desc;
     }
 
-    // AddEvent copies the record and its Lua strings and retains the curve; the reference that
-    // ParseEventCommon created is released after it.
+    // AddEvent copies the record and takes its own reference to the curve.
     void AddParsedEvent(ThornEventDesc* desc, const ThornEventDesc& common)
     {
         int resultID;
@@ -1063,8 +1009,7 @@ namespace
             common.ParamCurve->Release();
     }
 
-    // Only a user_event_string with a context adds a USER_EVENT. The context gets the record with
-    // the new event's ID.
+    // The event is added only when it has a string and the engine has a context for it.
     void ParseUserEvent(lua_Object props, const ThornEventDesc& common)
     {
         ThornUserEventDesc desc = NewEventDesc<ThornUserEventDesc>(THORN_TYPE_USER_EVENT, common);
@@ -1135,7 +1080,6 @@ namespace
         AddParsedEvent(&desc, common);
     }
 
-    // SET_CAMERA has no properties of its own.
     void ParseSetCameraEvent(const ThornEventDesc& common)
     {
         ThornEventDesc desc = NewEventDesc<ThornEventDesc>(THORN_TYPE_SET_CAMERA, common);
@@ -1155,7 +1099,6 @@ namespace
         AddParsedEvent(&desc, common);
     }
 
-    // Both target keys are read even when props is no table.
     void ParseFloorHeightEvent(lua_Object props, const ThornEventDesc& common)
     {
         ThornFloorEventDesc desc = NewEventDesc<ThornFloorEventDesc>(THORN_TYPE_FLOOR_HEIGHT_ANIM, common);
@@ -1179,8 +1122,7 @@ namespace
         AddParsedEvent(&desc, common);
     }
 
-    // An IK event at zero starts one millisecond into the scene. The script's ik_id goes to
-    // AddEvent in Key; the event replaces it with its own address.
+    // An event at time 0 starts one millisecond later.
     void ParseStartIkEvent(lua_Object props, ThornEventDesc& common)
     {
         if (common.StartMs == 0)
@@ -1210,10 +1152,8 @@ namespace
             ReadFloatField(props, "time_scale", &desc.TimeScale);
             ReadFloatField(props, "weight", &desc.Weight);
             const lua_Object loop = GetFieldOrNil(props, "loop");
-            // Only a value greater than zero sets THORN_FLAG_MOTION_LOOP; NaN does not.
             if (lua_isnil(loop) == 0 && lua_getnumber(loop) > 0.0)
                 desc.Flags |= THORN_FLAG_MOTION_LOOP;
-            // The primary type is read after all preceding property callbacks.
             if (primaryDesc->Type == THORN_ENTITY_COMPOUND)
                 ReadFloatField(props, "trans_scale", &desc.TransScale);
             else
@@ -1222,7 +1162,7 @@ namespace
         AddParsedEvent(&desc, common);
     }
 
-    // start_time is already in milliseconds, unlike the event's start in seconds.
+    // The key start_time is in milliseconds, unlike the start of the event.
     void ParseSoundEvent(lua_Object props, const ThornEventDesc& common)
     {
         ThornSoundEventDesc desc = NewEventDesc<ThornSoundEventDesc>(THORN_TYPE_START_SOUND, common);
@@ -1249,7 +1189,7 @@ namespace
         CThornPathEvent::SetPayloadDefaults(desc);
         if (lua_istable(props) != 0)
         {
-            // Both aliases are always probed, and overwrite the first value when present.
+            // The names percent1 and percent2 are read last and win.
             ReadFloatField(props, "start_percent", &desc.StartPercent);
             ReadFloatField(props, "percent1", &desc.StartPercent);
             ReadFloatField(props, "stop_percent", &desc.StopPercent);
@@ -1320,7 +1260,6 @@ namespace
         AddParsedEvent(&desc, common);
     }
 
-    // The event names a primary entity the scene does not have, or none.
     void ReportMissingPrimaryEntity(int type, lua_Object primaryName)
     {
         const char* const name = lua_isnil(primaryName) == 0 ? lua_getstring(primaryName) : "";
@@ -1333,12 +1272,11 @@ namespace
         FdumpLuaError(__LINE__, message);
     }
 
-    // A script start selects sound or motion from the primary entity. A path animation can become
-    // an attachment according to the secondary entity type.
+    // START becomes START_SOUND or START_MOTION by the type of the primary. A path animation whose
+    // secondary is not a path becomes ATTACH_ENTITY.
     // Retail: 0x06f25340
     void ForeachEvent()
     {
-        // Common callbacks, selected case, then publication to the current engine.
         lua_beginblock();
         const lua_Object table = lua_lua2C(2);
         if (lua_istable(table) == 0)
@@ -1388,8 +1326,7 @@ namespace
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
             }
         }
-        // Script starts and motions read the primary entity's descriptor, as does a sound with
-        // a position; such an event whose primary entity is not found is left out.
+        // These types need the primary entity's descriptor.
         if (primaryDesc == nullptr && (type == THORN_TYPE_SCRIPT_START || type == THORN_TYPE_START_MOTION))
         {
             ReportMissingPrimaryEntity(type, primaryName);
@@ -1397,7 +1334,6 @@ namespace
             return;
         }
         const lua_Object props = ParseEventCommon(table, common);
-        // The type may change with the entity descriptors that GetEntityDesc returned.
         if (type == THORN_TYPE_PATH_ANIM && secondaryDesc != nullptr &&
             secondaryDesc->Type > 0 && secondaryDesc->Type <= THORN_ENTITY_HARDPOINT)
             type = THORN_TYPE_ATTACH_ENTITY;
@@ -1457,7 +1393,6 @@ namespace
 // Retail: 0x06f24c80
 bool ThornLuaOpen()
 {
-    // lua_setstate(0) → lua_open → mathlib → iolib → lua_setstate(old).
     lua_State* oldState = lua_setstate(nullptr);
     lua_open();
     lua_mathlibopen();
@@ -1469,7 +1404,6 @@ bool ThornLuaOpen()
 // Retail: 0x06f24cb0
 void ThornLuaClose()
 {
-    // Unconditionally selects the current module VM before closing it.
     lua_State* oldState = lua_setstate(s_ThornLuaState);
     lua_close();
     lua_setstate(oldState);
@@ -1492,7 +1426,6 @@ namespace
             : m_EntityCount(0), m_EventCount(0), m_DurationMs(0),
               m_OldState(lua_setstate(s_ThornLuaState))
         {
-            // The parser VM is selected before any filesystem work.
             RegisterThornLuaConstants();
         }
 
@@ -1521,7 +1454,6 @@ namespace
                                   IThornComContext* comContext) override;
 
     private:
-        // The original also held a scene reference. Build adds entities and events through the engine.
         unsigned int m_EntityCount;
         unsigned int m_EventCount;
         unsigned int m_DurationMs;
@@ -1532,7 +1464,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // Run the script and count table entries. Build walks the resulting globals again.
+    // Runs the script and counts the records. Build reads the tables.
     // Retail: 0x06f250e0
     Genresult CThornLuaLoadParser::Load(IFileSystem* fileSystem)
     {
@@ -1555,7 +1487,6 @@ namespace
             delete[] buffer;
             return GR_GENERIC;
         }
-        // ReadFile::GetFileSysPath -> CopyPath writes a terminated string.
         char chunkName[80];
         fileSystem->GetFileSysPath(chunkName, sizeof(chunkName));
         chunkName[sizeof(chunkName) - 1] = '\0';
@@ -1569,7 +1500,6 @@ namespace
         s_Load.TableEntryCount = 0;
         lua_beginblock();
         const lua_Object entities = lua_getglobal("entities");
-        // This block stays open on the invalid-entities return.
         if (lua_isnil(entities) != 0 || lua_istable(entities) == 0)
             return GR_GENERIC;
         lua_pushobject(entities);
@@ -1591,18 +1521,15 @@ namespace
         return GR_OK;
     }
 
-    // Publish entities first so event names resolve to the handles returned by AddEntity.
+    // Entities come first, because the events refer to them by name.
     Genresult CThornLuaLoadParser::Build(IFileSystem* fileSystem, IScriptEngine* engine,
                                         IThornComContext* comContext)
     {
         if (m_EntityCount == 0 && m_DurationMs == 0 && Load(fileSystem) < 0)
             return GR_GENERIC;
-        // A nested Build replaces these; nothing restores them. USER_EVENT reads the context
-        // across AddEvent and the Lua string callbacks.
         s_Load.Engine = engine;
         s_Load.ComContext = comContext;
-        s_Load.EntityHandle = THORN_NO_ENTITY; // Before lua_beginblock/foreach.
-        // An event names only entities of its own script.
+        s_Load.EntityHandle = THORN_NO_ENTITY;
         s_LuaEntityHandles.clear();
         lua_beginblock();
         if (m_EntityCount != 0)

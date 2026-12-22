@@ -1,10 +1,4 @@
-// Declarations shared by the Thorn scene source files: the types and templates of the animation,
-// csys, light and monitor-link helpers, and the declarations of the helper functions that more
-// than one of ThornEvent.cpp, ThornEventPlayback.cpp, ThornEntity.cpp and ThornScene.cpp call
-// (defined in ThornSceneHelpers.cpp, ThornEventMath.cpp and ThornLight.cpp).
-//
-// The helper functions have external linkage so that each is one function, as when the scene
-// code was one file.
+// Helper functions that several source files of the Thorn scene share.
 
 #pragma once
 
@@ -26,36 +20,33 @@
 #include <vector>
 #include <windows.h>
 
-// All three components are read and negated before the first store, so result may be source.
+// Result can be source.
 void NegateVector3(Vector* result, const Vector* source);
 
-// Every word is read before the first store, so out9 may be in9.
+// Out9 can be in9.
 void Transpose9(Matrix* out9, const Matrix* in9);
 
-// The inverse of a csys: the transposed rotation, and the position rotated by it and
-// negated.
+// For a frame whose rotation has no scale.
 Transform InvertTransform(const Transform& csys);
 
-// The event playback's math helpers (ThornEventMath.cpp).
-// The inverse of csys times xform12, in place.
+// Replaces xform12 by its pose relative to csys.
 void MulXformByInverseCsys(const ThornCsys* csys, Transform* xform12);
-// Look-at frame from a direction and the script's front and up axis IDs (0..5).
+// The axes are ThornAxis values.
 void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, unsigned upAxis,
                     const unsigned int* sceneFrontAxis, const unsigned int* sceneUpAxis);
 void CopyLightProps(ThornLightProps* dst, const ThornLightProps* src);
-// The LIGHT tick's mask loop.
+// Out holds the current properties and receives the ones selected by the mask.
 void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
                     const ThornLightProps* target, const volatile int* maskOwner, const float* u);
 void LerpSpatialPosition(Vector* resultPosition, const Vector* from, const Vector* to, const float* scale);
 void AccumulateAxisDelta(const float* animT, const float* angle, float* applied, float* delta);
-// The base quaternion's matrix rotated by deltaDeg about the axis axisID.
+// The angle is in degrees.
 void ApplyAxisRotation(Matrix* orient9, const Quaternion& baseQuat4, int axisID, float deltaDeg);
 void AddAttachOffset(Vector* result, const Vector* childPosition, const Vector* offsetVector, bool reverseStores);
-// Target minus origin; false when its squared length is zero.
+// False when both points are the same.
 bool BuildAttachLookDirection(Vector* directionOut, const Vector* target, const Vector* origin);
 void InitializeEventFrameWords(Matrix* frame);
 
-// The script fields of a light (Color .. Infinite) to its D3DLIGHT8.
 void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target);
 
 void ConvertCompactLight(ThornLightProps* blob);

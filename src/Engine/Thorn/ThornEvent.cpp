@@ -1,9 +1,5 @@
-// The Thorn events, descriptor side: the base class's common descriptor words, the factory, and
-// for each event class its constructor, its ApplyDesc, the payload defaults and the destructors
-// that release the curve. Playback (Start, Stop and StillRunning) is in ThornEventPlayback.cpp.
-//
-// The event classes are declared in ThornEvent.h. The csys and math helpers the event code shares
-// with the entity and scene code are in ThornSceneInternal.h.
+// The descriptor side of the Thorn events: the common part, the factory, and ApplyDesc and the
+// defaults of each event class. ThornEventPlayback.cpp has the playback.
 //
 // Retail: Thorn.dll, the event class of Src\THORN\Thorn.cpp.
 
@@ -23,16 +19,14 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    unsigned int s_NextEventID = 0; // Module lifetime, wrapping counter.
+    unsigned int s_NextEventID = 0;
 
-    // The audio target defaults: inner and outer cone angles (degrees) and the minimum and
-    // maximum distances.
+    // The defaults of an audio target: cone angles in degrees and the two distances.
     const int AUDIO_DEFAULT_CONE_ANGLE = 360;
     const float AUDIO_DEFAULT_DMIN = 50.0f;
     const float AUDIO_DEFAULT_DMAX = 1000.0f;
 
-    // Copies source into the event-owned owner and returns the copy; a null source gives null and
-    // leaves owner alone.
+    // Owner keeps its text when source is null.
     const char* CopyText(std::string& owner, const char* source)
     {
         if (source == nullptr)
@@ -90,7 +84,7 @@ CThornEvent* CreateThornEvent(int type, const ThornEventDesc* desc)
     return event;
 }
 
-// Snapshot the common words before the old curve's Release can change the input.
+// Desc can be the event's own descriptor, whose curve is released below.
 // Retail: 0x06f438c0
 void CThornEvent::ApplyCommonDesc(const ThornEventDesc* desc)
 {
@@ -119,8 +113,7 @@ void CThornEvent::FinalizeDesc()
     m_StartTimeMs = own.StartMs;
     m_PrimaryIndex = own.PrimaryIndex;
     m_SecondaryIndex = own.SecondaryIndex;
-    // THORN_FLAG_USE_SCRIPT_DURATION gives -1 only at Start (ApplyEndTime), which START_PSYS
-    // alone does not call.
+    // Start sets the end time again (ApplyEndTime), except for START_PSYS.
     m_EndTimeMs = (int)((unsigned int)m_StartTimeMs + (unsigned int)own.DurationMs);
 }
 
@@ -133,7 +126,6 @@ void CThornEvent::ReleaseCurve()
     own.ParamCurve = nullptr;
 }
 
-// m_SceneUpAxis and m_SceneFrontAxis point at the scene's axis fields; the parent frame is borrowed.
 void CThornEvent::BindSceneAxes(ThornCsys* parentCsys, const unsigned int* upAxis, const unsigned int* frontAxis)
 {
     m_ParentCsys = parentCsys;
@@ -164,7 +156,6 @@ void CThornSoundEvent::ApplyDesc(const ThornEventDesc* desc)
 {
     ApplyCommonDesc(desc);
     m_Desc.Type = THORN_TYPE_START_SOUND;
-    // The input is reread after the common callbacks and the forced type.
     const ThornSoundEventDesc* const in = static_cast<const ThornSoundEventDesc*>(desc);
     m_Desc.SoundStartTime = in->Type == THORN_TYPE_START_SOUND ? in->SoundStartTime : 0;
     FinalizeDesc();
@@ -183,7 +174,7 @@ void CThornLightPropEvent::ApplyDesc(const ThornEventDesc* desc)
     }
     else
     {
-        // Only the mask is cleared; the previous target stays.
+        // The old target stays.
         m_Desc.Mask = 0;
     }
     FinalizeDesc();
@@ -203,7 +194,7 @@ void CThornCameraPropEvent::ApplyDesc(const ThornEventDesc* desc)
     }
     else
     {
-        // The four target words stay.
+        // The old target stays.
         m_Desc.Mask = 0;
     }
     FinalizeDesc();
@@ -276,9 +267,8 @@ void CThornSpatialPropEvent::SetPayloadDefaults(ThornSpatialEventDesc& desc)
     desc.TargetType = THORN_TARGET_ROOT;
 }
 
-// The axis rotation, mask, target part and target type are reset first; a descriptor of another
-// type keeps the target pose. Without THORN_FLAG_QUAT_ORIENT the rotation is derived from the
-// descriptor's orientation.
+// A descriptor of another type keeps the target pose. Without THORN_FLAG_QUAT_ORIENT the rotation
+// comes from the descriptor's orientation.
 // Retail: 0x06f465f0
 void CThornSpatialPropEvent::ApplyDesc(const ThornEventDesc* desc)
 {
@@ -304,7 +294,6 @@ void CThornSpatialPropEvent::ApplyDesc(const ThornEventDesc* desc)
     else
         m_Desc.Rotation = MatrixToQuaternion(in->Orient);
     m_Desc.TargetPart = CopyText(m_TargetPart, in->TargetPart);
-    // Read only after the string copy.
     m_Desc.TargetType = in->TargetType;
     m_Desc.AxisRotAngle = in->AxisRotAngle;
     m_Desc.AxisRotAxis = in->AxisRotAxis;
@@ -352,7 +341,6 @@ void CThornAttachEvent::ApplyDesc(const ThornEventDesc* desc)
     FinalizeDesc();
 }
 
-// Common eleven words and the two hardpoint names.
 // Retail: 0x06f48190
 void CThornConnectEvent::ApplyDesc(const ThornEventDesc* desc)
 {
@@ -362,7 +350,6 @@ void CThornConnectEvent::ApplyDesc(const ThornEventDesc* desc)
     if (in->Type == THORN_TYPE_CONNECT_HARDPOINTS)
     {
         m_Desc.Hardpoint = CopyText(m_Hardpoint, in->Hardpoint);
-        // The second name is read after the first copy.
         m_Desc.ParentHardpoint = CopyText(m_ParentHardpoint, in->ParentHardpoint);
     }
     else
@@ -399,7 +386,6 @@ void CThornMotionEvent::ApplyDesc(const ThornEventDesc* desc)
         FinalizeDesc();
         return;
     }
-    // Every scalar is stored before either string copy.
     m_Desc.Heading = in->Heading;
     m_Desc.Field_0x40 = in->Field_0x40;
     m_Desc.StartTime = in->StartTime;
@@ -435,7 +421,7 @@ void CThornIKEvent::SetPayloadDefaults(ThornStartIkDesc& desc)
     desc.TargetType = THORN_TARGET_ROOT;
 }
 
-// The Key of desc is not read: the record's Key stays the event's own address.
+// The Key of desc is ignored; the Key of the event stays its own address.
 // Retail: 0x06f43f40
 void CThornIKEvent::ApplyDesc(const ThornEventDesc* desc)
 {
@@ -486,7 +472,6 @@ void CThornPsysPropEvent::ApplyDesc(const ThornEventDesc* desc)
     if (in->Type == THORN_TYPE_PSYS_PROP_ANIM)
     {
         m_Desc.Mask = in->Mask;
-        // A raw word move.
         BitCopy(m_Desc.Sparam, in->Sparam);
     }
     else
@@ -515,7 +500,6 @@ void CThornAudioPropEvent::SetPayloadDefaults(ThornAudioPropEventDesc& desc)
     desc.Target.Rmix = 0.0f;
 }
 
-// The target defaults are written before the common curve callbacks.
 // Retail: 0x06f47280
 void CThornAudioPropEvent::ApplyDesc(const ThornEventDesc* desc)
 {
@@ -546,7 +530,6 @@ void CThornFogPropEvent::ApplyDesc(const ThornEventDesc* desc)
     if (in->Type == THORN_TYPE_FOG_PROP_ANIM)
     {
         m_Desc.Mask = in->Mask;
-        // The whole record, flag bytes and padding included.
         m_Desc.Target = in->Target;
     }
     else
@@ -570,7 +553,6 @@ void CThornReverbPropEvent::ApplyDesc(const ThornEventDesc* desc)
     FinalizeDesc();
 }
 
-// A descriptor of another type keeps the floor height.
 // Retail: 0x06f49570
 void CThornFloorHeightEvent::ApplyDesc(const ThornEventDesc* desc)
 {
@@ -591,7 +573,6 @@ void CThornFloorHeightEvent::ApplyDesc(const ThornEventDesc* desc)
     FinalizeDesc();
 }
 
-// A descriptor of another type keeps the subtitle id.
 // Retail: 0x06f49d00
 void CThornSubtitleEvent::ApplyDesc(const ThornEventDesc* desc)
 {

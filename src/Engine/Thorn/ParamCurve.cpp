@@ -39,7 +39,6 @@ namespace
         int ID;
     };
 
-    // Orders keys by time. AddKey and ReplaceKey refuse a NaN time, so the times are ordered.
     bool KeyTimeLess(const ParamKey& left, const ParamKey& right)
     {
         return left.t < right.t;
@@ -73,8 +72,7 @@ namespace
 
     const float SCALAR_HALF_FLOAT = 0.5f;
 
-    // Endpoints, a seed index from the time's share of the whole range, then a walk
-    // to the pair that brackets T.
+    // The search for the interval begins at the time's share of the whole range.
     // Retail: 0x06f30520
     float HermiteEvaluate(const ThornMath::HermiteKnot* begin, int count, float t)
     {
@@ -93,7 +91,6 @@ namespace
         {
             return last->Value;
         }
-        // Truncated to a 64-bit integer from the unrounded quotient; the low half is the index.
         const long long seed = (long long)((t - begin->t) / (last->t - begin->t) *
                                                       (double)lastIndex);
         const ThornMath::HermiteKnot* knot = begin + (int)seed;
@@ -111,14 +108,12 @@ namespace
             while (knot <= last && !(knot->t > t))
                 ++knot;
             left = knot - 1;
-            // A NaN time passes every knot; the pair then stays on the last knot.
             right = knot <= last ? knot : last;
         }
         return ThornMath::HermiteValue(*left, *right, t);
     }
 
-    // Set the outgoing and incoming tangents of each interval. Free-form keys
-    // retain the two tangents supplied by the script.
+    // Sets the outgoing and the incoming tangent of each interval. A free-form curve keeps its own.
     void ApplyHermiteTangents(std::vector<ThornMath::HermiteKnot>& knots, HermiteType tangentMode)
     {
         const int count = (int)knots.size();
@@ -126,8 +121,6 @@ namespace
         {
             ThornMath::HermiteKnot* current = &knots[index];
             ThornMath::HermiteKnot* next = &knots[index + 1];
-            // Both differences are calculated before the clamp, even for a mode that does not
-            // use them.
             float deltaT = next->t - current->t;
             const float deltaV = next->Value - current->Value;
             if (deltaT < MIN_DELTA_T)
@@ -135,7 +128,7 @@ namespace
             switch (tangentMode)
             {
             case HERMITE_STEP:
-                BitCopy(current->MOut, ThornMath::STEP_TANGENT_BITS); // a marker, tested as an integer
+                BitCopy(current->MOut, ThornMath::STEP_TANGENT_BITS); // tested as bits by HermiteValue
                 break;
             case HERMITE_LINEAR:
             {
@@ -150,7 +143,7 @@ namespace
                 break;
             case HERMITE_BUMP_OUT:
             {
-                // Bump out: the outgoing tangent unless the value strictly falls.
+                // The outgoing tangent is used unless the value falls.
                 const float tangent = deltaV / (deltaT * SCALAR_HALF_FLOAT);
                 if (current->Value > next->Value)
                 {
@@ -168,7 +161,7 @@ namespace
             case HERMITE_RAMP_DOWN:
             case HERMITE_BUMP_IN:
             {
-                // Bump in uses the incoming tangent only where the value strictly rises.
+                // Bump in uses the incoming tangent only where the value rises.
                 const float tangent = deltaV / (deltaT * SCALAR_HALF_FLOAT);
                 const bool incoming = tangentMode == HERMITE_RAMP_UP || (tangentMode == HERMITE_BUMP_IN && current->Value < next->Value);
                 if (incoming)
@@ -209,8 +202,7 @@ namespace
     class CParamCurve final : public CCountedComponent<CParamCurve, IParamCurve>
     {
     public:
-        // A new curve has the two endpoint keys: ID 0 at time 0 with value 0, and ID 1 at time 1
-        // with value 1.
+        // A new curve goes from value 0 at time 0 (key 0) to value 1 at time 1 (key 1).
         CParamCurve(const CurveSpec* spec)
             : m_Spec(spec), m_NextID(2)
         {
@@ -235,8 +227,6 @@ namespace
                 return EvaluateLerp(t);
             }
 
-            // Breaks only for key t > T; otherwise ordered equality returns this key's value.
-            // Unordered continues the walk.
             const std::size_t count = m_SortedKeys.size();
             for (std::size_t index = 0; index < count; ++index)
             {
@@ -257,11 +247,10 @@ namespace
             return 0.0f;
         }
 
-        // The two endpoint IDs keep their fixed times, regardless of the input time.
+        // The two end keys keep their times, whatever time is given.
         bool DACOM_API ReplaceKey(int id, float time, float value, float tangentIn,
                                   float tangentOut) override
         {
-            // The tree is keyed by signed ID, not by time.
             ParamKey* key = FindKeyByID(id);
             if (key == nullptr)
                 return false;
@@ -274,7 +263,7 @@ namespace
                 targetT = one;
             else
             {
-                // A time at or beyond either end, and a NaN time, are refused.
+                // Only a time strictly between the ends is accepted.
                 if (!(time > zero && time < one))
                     return false;
                 targetT = time;
@@ -293,7 +282,6 @@ namespace
             ParamKey* key = FindKeyByID(id);
             if (key == nullptr)
                 return false;
-            // Sequential raw reads, one field at a time (an output may alias a later field).
             BitCopy(*outTime, key->t);
             BitCopy(*outValue, key->Value);
             BitCopy(*outTangentIn, key->TangentIn);
@@ -301,14 +289,12 @@ namespace
             return true;
         }
 
-        // Adding an endpoint replaces its reserved key.
+        // A time of 0 or 1 replaces the end key and returns its ID.
         // Retail: 0x06f2f560
         int DACOM_API AddKey(float time, float value, float tangentIn, float tangentOut) override
         {
             const float zero = 0.0f;
             const float one = 1.0f;
-            // Rejects a time outside [0,1] and a NaN time; selects only ordered endpoint
-            // equality.
             int timeClass = 3;
             if (!(time >= zero && time <= one))
                 timeClass = -1;
@@ -321,28 +307,25 @@ namespace
 
             if (timeClass == 0)
             {
-                // Returns the reserved endpoint ID 0, whatever ReplaceKey does.
                 ReplaceKey(0, time, value, tangentIn, tangentOut);
                 return 0;
             }
             if (timeClass == 1)
             {
-                // Returns the reserved endpoint ID 1, not m_NextID.
                 ReplaceKey(1, time, value, tangentIn, tangentOut);
                 return 1;
             }
 
             const int returnedID = m_NextID;
             ParamKey key;
-            // Raw word copies.
             BitCopy(key.t, time);
             BitCopy(key.Value, value);
             BitCopy(key.TangentIn, tangentIn);
             BitCopy(key.TangentOut, tangentOut);
             key.ID = returnedID;
-            // After the ID counter wraps, a new key replaces the key that has its ID.
+            // After an overflow of the counter, a new key replaces the key that has its ID.
             m_Keys[returnedID] = key;
-            // The next ID skips -1 and the endpoint IDs 0 and 1.
+            // -1 is the error result, 0 and 1 are the end keys.
             do
             {
                 const unsigned int nextBits = (unsigned int)m_NextID + 1;
@@ -363,14 +346,13 @@ namespace
             return true;
         }
 
-        // Returns the number of keys.
         // Retail: 0x06f2f7b0
         unsigned int DACOM_API GetKeyCount() override
         {
             return (unsigned int)m_Keys.size();
         }
 
-        // The index counts keys in time order; the edits take the ID.
+        // Index counts the keys in time order.
         int DACOM_API GetKeyID(int index) override
         {
             if ((unsigned int)index >= (unsigned int)m_SortedKeys.size())
@@ -388,9 +370,7 @@ namespace
             return m_Spec != nullptr ? m_Spec->DisplayName : "";
         }
 
-        // The signed remainder of elapsed / period, divided by period and rounded to float, is the
-        // time. Period 0 gives time 0, and period -1 gives -0 also for INT_MIN, where the
-        // division would fault.
+        // Period 0 gives time 0. Period -1 is handled apart because INT_MIN / -1 faults.
         // Retail: 0x06f2f810
         float DACOM_API WrapEvaluate(int elapsed, int period) override
         {
@@ -403,8 +383,8 @@ namespace
             return Evaluate(t);
         }
 
-        // Copies the keys into the time-ordered list; keys of equal time keep their ID order.
-        // A Hermite curve then builds its knots from the keys and sets their tangents.
+        // Copies the keys in time order; keys at the same time stay in ID order. A Hermite curve
+        // then builds its knots from them.
         void DACOM_API Rebuild() override
         {
             m_SortedKeys.clear();
@@ -434,8 +414,7 @@ namespace
         }
 
     private:
-        // Inserts one Hermite knot into the time-ordered knots, before the first knot whose time
-        // is equal or greater.
+        // A knot goes before the first knot whose time is not smaller.
         // Retail: 0x06f302b0
         void InsertKnot(const ThornMath::HermiteKnot& knot)
         {
@@ -451,10 +430,10 @@ namespace
             return key == m_Keys.end() ? nullptr : &key->second;
         }
 
-        // Clamp each value to at least the previous value, starting at zero.
+        // No value may be below 0 or below the value before it.
         void ClampNonNegative()
         {
-            // In time order; a clamped value is written to the list and to the key.
+            // The new value is written to the list and to the key.
             float tracker = 0.0f;
             for (std::vector<ParamKey>::iterator key = m_SortedKeys.begin();
                  key != m_SortedKeys.end(); ++key)
@@ -472,8 +451,6 @@ namespace
 
         float EvaluateLerp(float t) const
         {
-            // Finds the FIRST key strictly greater than T. Equal and unordered continue, so even
-            // T == last returns zero.
             const std::size_t count = m_SortedKeys.size();
             for (std::size_t index = 0; index < count; ++index)
             {
@@ -491,15 +468,13 @@ namespace
             return 0.0f;
         }
 
-        // Evaluates the interval from key `left` to the next key.
         float EvaluateCatmull(std::size_t left, float t) const
         {
             const std::size_t right = left + 1;
             const float t0 = m_SortedKeys[left].t;
             const float t1 = m_SortedKeys[right].t;
-            // Unrounded differences and quotient, one float store.
             const float u = (float)(((double)t - t0) / ((double)t1 - t0));
-            // A missing outside key repeats the neighbouring inner value.
+            // At the ends the inner value is used twice.
             const float p1 = m_SortedKeys[left].Value;
             const float p2 = m_SortedKeys[right].Value;
             const float p0 = left > 0 ? m_SortedKeys[left - 1].Value : p1;
@@ -508,9 +483,9 @@ namespace
         }
 
         const CurveSpec* m_Spec;
-        std::map<int, ParamKey> m_Keys;        // By ID.
-        std::vector<ParamKey> m_SortedKeys;    // Copies of the keys in time order.
-        std::vector<ThornMath::HermiteKnot> m_Knots; // Hermite curves only, in time order.
+        std::map<int, ParamKey> m_Keys;        // by ID
+        std::vector<ParamKey> m_SortedKeys;    // copies of the keys in time order
+        std::vector<ThornMath::HermiteKnot> m_Knots; // only for Hermite curves; in time order
         int m_NextID;
     };
 

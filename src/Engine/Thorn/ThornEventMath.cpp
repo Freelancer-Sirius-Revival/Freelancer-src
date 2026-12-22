@@ -1,7 +1,5 @@
-// The math helpers of the Thorn event playback: axis frames, csys products, quaternion and
-// matrix conversions, and the lerps of the light, fog, audio, spatial and attach animations.
-//
-// Declared in ThornSceneInternal.h.
+// Math functions of the Thorn event playback: axis frames and the interpolation of light, position
+// and attachment.
 //
 // Retail: Thorn.dll, the helper functions of Src\THORN\Thorn.cpp.
 
@@ -15,7 +13,7 @@
 // Helpers local to this file.
 namespace
 {
-    // Z/Y/X differences; every input is read before the first store.
+    // Result can be a or b.
     // Retail: 0x06f2ecc0
     void Cross3(Vector* result, const Vector* a, const Vector* b)
     {
@@ -32,15 +30,12 @@ namespace
         m9->e[2][col] = v->z;
     }
 
-    // Column getter with plain assignments (docs/deviations.md, "Float copies through the x87
-    // stack are plain assignments"). V is never part of M9.
     void ReadColumn(const Matrix* m9, int col, Vector* v)
     {
         *v = {m9->e[0][col], m9->e[1][col], m9->e[2][col]};
     }
 
-    // Part of BuildAxisFrame: Up cross Front, Z/Y/X float stores.
-    // The initial basis differs only in the operand order of the final product.
+    // Up x front. The first basis takes the operands of x in the other order.
     void CrossAxisSide3(Vector* result, const Vector* up, const Vector* front, bool initial)
     {
         const float* lastLeft = initial ? &front->y : &up->z;
@@ -50,7 +45,7 @@ namespace
         result->x = front->z * up->y - *lastLeft * *lastRight;
     }
 
-    // Part of BuildAxisFrame: Dir cross Side, Z/Y/X float stores.
+    // Dir x side.
     void CrossAxisUp3(Vector* result, const Vector* dir, const Vector* side)
     {
         result->z = side->y * dir->x - dir->y * side->x;
@@ -60,20 +55,16 @@ namespace
 
     bool AxisDotNotGreater(const Vector* up, const Vector* dir)
     {
-        // The threshold is the double 0.99. |dot| > 0.99 is two comparisons of the unrounded sum;
-        // not-greater includes unordered.
         const double threshold = 0.99;
         return !(up->z * dir->z + up->y * dir->y + up->x * dir->x > threshold ||
                  up->z * dir->z + up->y * dir->y + up->x * dir->x < -threshold);
     }
 
-    // Input-first signalling compare against 1.0: less and unordered skip.
     bool IsLightInterpolationComplete(const float* u)
     {
         return *u >= 1.0f;
     }
 
-    // X's product and Z's difference are rounded to float; Y stays unrounded to its sum.
     void InterpolateLightDirection(Vector* out, const Vector* from, const Vector* to, const float* u)
     {
         const float deltaX = (to->x - from->x) * *u;
@@ -83,8 +74,8 @@ namespace
         out->z = differenceZ * *u + from->z;
     }
 
-    // Part of BuildAxisFrame: writes the vector to the column of the axis, whatever its sign, and
-    // marks the column. An unset axis writes nothing.
+    // Writes the vector to the column of the axis, also for a negative axis, and marks the column.
+    // An unset axis writes nothing.
     void WriteAxisColumn(Matrix* out9, unsigned axis, const Vector* vector, bool (&written)[3])
     {
         int column;
@@ -116,7 +107,7 @@ void MulXformByInverseCsys(const ThornCsys* csys, Transform* xform12)
     *xform12 = MultiplyTransforms(inverse, *xform12);
 }
 
-// Look-at frame from direction + Lua up/front axis IDs (0..5).
+// A frame whose front axis points in the direction. The axes are ThornAxis values.
 // Retail: 0x06f2e440
 void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, unsigned upAxis,
                     const unsigned int* sceneFrontAxis, const unsigned int* sceneUpAxis)
@@ -127,7 +118,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
 
     int upIdx = THORN_AXIS_Y;
     int frontIdx = THORN_AXIS_Z;
-    // A null or sentinel (6) scene up axis skips BOTH scene selections.
+    // Without an up axis of the scene, its front axis is not used either.
     if (sceneUpAxis != nullptr && *sceneUpAxis != THORN_AXIS_UNSET)
     {
         upIdx = (int)(*sceneUpAxis);
@@ -161,7 +152,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
     }
     else
     {
-        // Near-parallel: build the final up directly from Dir x TableSide.
+        // The direction is nearly parallel to the up axis.
         CrossAxisUp3(&orthoUp, &dir, &tableSide);
         ThornMath::Normalize(orthoUp);
         CrossAxisSide3(&side, &orthoUp, &dir, false);
@@ -177,7 +168,6 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
         Vector colY;
         Vector colZ;
         Vector colX;
-        // Z is read before the Y getter.
         colZ = {out9->e[0][2], out9->e[1][2], out9->e[2][2]};
         ReadColumn(out9, 1, &colY);
         Cross3(&colX, &colY, &colZ);
@@ -214,8 +204,7 @@ void CopyLightProps(ThornLightProps* dst, const ThornLightProps* src)
     *dst = *src;
 }
 
-// The LIGHT tick's mask loop. Out starts as the live primary; Target is the
-// target (or the live secondary).
+// Out holds the current properties and receives the ones selected by the mask.
 void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
                     const ThornLightProps* target, const volatile int* maskOwner, const float* u)
 {
@@ -266,7 +255,7 @@ void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
         out->Color[1] = ThornMath::LerpInteger(capture->Color[1], target->Color[1], *u);
         out->Color[2] = ThornMath::LerpInteger(capture->Color[2], target->Color[2], *u);
     }
-    mask = *maskOwner; // Reread after the color conversions.
+    mask = *maskOwner;
     if ((mask & THORN_LIGHT_BIT_INFINITE) != 0 && IsLightInterpolationComplete(u))
         out->Infinite = target->Infinite;
     if ((mask & THORN_LIGHT_BIT_DIRECTION) != 0)
@@ -275,7 +264,6 @@ void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
         out->On = target->On;
 }
 
-// Each component: (To - From) * Scale + From, rounded once to float.
 void LerpSpatialPosition(Vector* resultPosition, const Vector* from, const Vector* to, const float* scale)
 {
     resultPosition->x = (to->x - from->x) * *scale + from->x;
@@ -283,16 +271,15 @@ void LerpSpatialPosition(Vector* resultPosition, const Vector* from, const Vecto
     resultPosition->z = (to->z - from->z) * *scale + from->z;
 }
 
-// The delta is stored as float; the new total adds the old one to the unrounded delta.
+// Applied is the angle turned so far, delta the change of this tick.
 void AccumulateAxisDelta(const float* animT, const float* angle, float* applied, float* delta)
 {
     *delta = *animT * *angle - *applied;
     *applied = (*animT * *angle - *applied) + *applied;
 }
 
-// The rotation about the event's axis (THORN_AXIS_X and THORN_AXIS_NEG_X about X, the _Y and _Z
-// pairs about Y and Z; any other value keeps the identity) combined with the captured
-// orientation: on the left for the positive axes, on the right for the negative ones.
+// Turns the captured orientation about the event's axis. A positive axis turns before it, a
+// negative one after it. An unset axis leaves the orientation unchanged.
 void ApplyAxisRotation(Matrix* orient9, const Quaternion& baseQuat4, int axisID, float deltaDeg)
 {
     const unsigned int kind = (unsigned int)axisID;
@@ -305,8 +292,6 @@ void ApplyAxisRotation(Matrix* orient9, const Quaternion& baseQuat4, int axisID,
         *orient9 = MultiplyMatrices(base9, rot);
 }
 
-// reverseStores stores Z/Y/X (the position), else X/Y/Z (the target). The child word is the
-// first x87 operand.
 void AddAttachOffset(Vector* result, const Vector* childPosition, const Vector* offsetVector, bool reverseStores)
 {
     if (reverseStores)
@@ -323,8 +308,7 @@ void AddAttachOffset(Vector* result, const Vector* childPosition, const Vector* 
     }
 }
 
-// Squared-length test with the Y/Z differences unrounded. Zero exits; nonzero or unordered goes
-// on to the look-at helper. The relational compare signals on NaN.
+// False when both points are the same.
 bool BuildAttachLookDirection(Vector* directionOut, const Vector* target, const Vector* origin)
 {
     directionOut->x = target->x - origin->x;
@@ -334,7 +318,6 @@ bool BuildAttachLookDirection(Vector* directionOut, const Vector* target, const 
              (target->z - origin->z) * (target->z - origin->z) <= 0.0f);
 }
 
-// Identity written with raw integer moves, even with a pending x87 trap.
 void InitializeEventFrameWords(Matrix* frame)
 {
     static const unsigned int words[9] = {

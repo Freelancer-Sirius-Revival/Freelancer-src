@@ -1,9 +1,9 @@
-// The Thorn entity control interfaces: the small DACOM facets that thorn.dll queries off the
-// object a script is attached to (transform, camera, script, compound, IK, light).
+// The Thorn entity control interfaces: small DACOM facets that thorn.dll queries from the object a
+// script entity is attached to (transform, camera, script, compound, IK, light).
 //
-// thorn.dll queries them by IID (IID_IGeoTransformControl and friends, in IIDs.h) and calls
-// methods on them. freelancer.exe implements them, as several facets of one attach object
-// (CThornComponent and its per-entity-type subclasses).
+// CThornComponent and its subclasses in src/Freelancer/Client/GameFlow/Thorn implement them.
+// CThornComponent answers GR_INTERFACE_UNSUPPORTED for ILightControl, IScriptControl,
+// ISubtitleControl and IUserEventControl.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptBase.cpp.
 
@@ -19,41 +19,20 @@ struct ThornStartIkDesc;
 struct ThornSoundEventDesc;
 struct ThornUserEventDesc;
 
-// Thorn entity control interfaces.
-//
-// A Thorn scene drives the world through small DACOM facets queried off whatever object the
-// script is attached to: one for the transform, one for the camera, one for lights, and so on.
-// freelancer.exe's implementation is CThornComponent
-// (src/Freelancer/Client/GameFlow/Thorn/ThornComponent.cpp) and its per-entity-type subclasses in
-// Thorn*.cpp and Script{Light,Psys,Sound}.cpp. A second, much smaller implementation of
-// IGeoTransformControl alone lives in ScriptCamera.cpp.
-//
-// Signatures follow Thorn's callers where original implementations differed.
-//
-// Every Thorn object in freelancer.exe (CThornComponent and its thirteen derived classes) is
-// nine facets in one fixed order: ICompoundControl, ISoundControl, IIKControl,
-// IGeoTransformControl, ICameraControl, ID3DLightControl, IPSysControl, IFogControl,
-// IReverbControl.
-// ILightControl, IScriptControl, ISubtitleControl and IUserEventControl are not among them --
 // a Thorn object answers E_NOINTERFACE (-3) for them.
 
-// "1.11_IGeoTransformControl" -- position and orientation of the attached entity.
-// The only control every entity type answers to.
+// Position and orientation of the entity. Every entity type has it.
 struct IGeoTransformControl : IDAComponent
 {
     virtual Genresult DACOM_API SetPosition(const Vector* position) = 0;
     virtual Genresult DACOM_API SetOrientation(const Matrix* orient9) = 0;
     virtual Genresult DACOM_API GetPosition(Vector* outPosition) = 0;
     virtual Genresult DACOM_API GetOrientation(Matrix* outOrient9) = 0;
-    // The interface stops here: the two implementations in freelancer.exe's script camera
-    // have no further methods.
 };
 
-// "1.11_ICameraControl" -- camera and monitor entities, implemented by CThornCamera.
-// The client leaves SetAspect and GetAspect unimplemented.
+// Camera and monitor entities. The client does not implement SetAspect and GetAspect.
 struct ICameraControl : IDAComponent
 {
-    // The float pointers carry the raw float word until the callee reads it.
     virtual Genresult DACOM_API SetFov(const float* fov) = 0;
     virtual Genresult DACOM_API SetAspect(const float* aspect) = 0;
     virtual Genresult DACOM_API SetNear(const float* nearObject) = 0;
@@ -64,9 +43,8 @@ struct ICameraControl : IDAComponent
     virtual Genresult DACOM_API GetFar(float* outFar) = 0;
 };
 
-// "1.11_IScriptControl" -- a sub-scene entity's control: thorn.dll's own script engine
-// answers it (a facet of CScriptEngine), and the parent scene drives the sub-scene through it
-// (ThornScene.cpp). Each method forwards to the IScriptEngine method of the same purpose.
+// A sub-scene entity. The parent scene plays the sub-scene through it; the script engine of the
+// sub-scene implements it.
 struct IScriptControl : IDAComponent
 {
     virtual Genresult DACOM_API Start(int dtMs) = 0;
@@ -75,38 +53,28 @@ struct IScriptControl : IDAComponent
     virtual int DACOM_API GetDuration() = 0;
 };
 
-// "1.11_ICompoundControl" -- compound and deformable entities: motions, hardpoints, floor
-// height. The Thorn object's own virtuals (ThornComponent.h) follow it, not further methods
-// of this interface. CThornCompound and CThornDeformable implement it.
+// Compound and deformable entities: motions, hardpoints and floor height.
 struct ICompoundControl : IDAComponent
 {
     virtual Genresult DACOM_API StartMotion(ThornMotionEventDesc const* desc) = 0;
     virtual Genresult DACOM_API StopMotion(ThornMotionEventDesc const* desc) = 0;
-    // ThornScene sends a float -- the floor height (CThornDeformable stores it and hands the
-    // character the height above the script frame).
     virtual Genresult DACOM_API SetFloorHeight(float height) = 0;
-    // Elapsed milliseconds (CThornDeformable turns them into the character's update).
     virtual Genresult DACOM_API AdvanceTime(int deltaMs) = 0;
-    // CONNECT_HARDPOINTS and its disconnect, with the event descriptor (the two entity
-    // indices and the two hardpoint names).
     virtual Genresult DACOM_API ConnectHardpoints(ThornConnectEventDesc const* desc) = 0;
     virtual Genresult DACOM_API DisconnectHardpoints(ThornConnectEventDesc const* desc) = 0;
-    // THORN_TARGET_* selects the root, a named hardpoint or a named part.
+    // targetType is THORN_TARGET_*: the root, a named hardpoint or a named part.
     virtual Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
                                                   Transform* outXform) = 0;
-    // thorn.dll passes the address its floor height is written to.
     virtual Genresult DACOM_API GetFloorHeight(float* outHeight) = 0;
-    // The whole frame as a Common Transform (orientation, then position).
     virtual Genresult DACOM_API SetTransform(const Transform* transform12) = 0;
     virtual Genresult DACOM_API GetTransform(Transform* outTransform12) = 0;
 };
 
-// "1.11_IIKControl" -- inverse kinematics on deformable entities, implemented by
-// CThornDeformable.
+// Inverse kinematics of deformable entities.
 struct IIKControl : IDAComponent
 {
-    // StartIk starts an aim on a free slot. StopIk stops the slot whose event id matches.
-    // UpdateIk moves a running aim's target.
+    // StartIk begins an aim, UpdateIk moves its target and StopIk ends it. The Key of the
+    // descriptor identifies the aim.
     virtual Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector* position,
                                         Matrix* orientation) = 0;
     virtual Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) = 0;
@@ -114,13 +82,8 @@ struct IIKControl : IDAComponent
                                          Matrix* orientation) = 0;
 };
 
-// "1.11_ILightControl" -- light and scene entities. ThornScene sends the cone cutoff to
-// SetCutoff and the on/off flag to SetOn.
-//
-// No module implements ILightControl, ISubtitleControl or IUserEventControl: the IID strings
-// exist only in thorn.dll, freelancer.exe's Thorn objects answer E_NOINTERFACE for them, and
-// thorn's own script engine answers only IScriptEngine / IGeoTransformControl / IScriptControl.
-// These queries always fail and the controls stay null.
+// Light and scene entities. No module implements ILightControl, ISubtitleControl or
+// IUserEventControl, so these controls are always null.
 struct ILightControl : IDAComponent
 {
     virtual Genresult DACOM_API SetColor(int* rgb) = 0;
@@ -128,23 +91,17 @@ struct ILightControl : IDAComponent
     virtual Genresult DACOM_API SetRange(float range) = 0;
     virtual Genresult DACOM_API SetCutoff(float radians) = 0;
     virtual Genresult DACOM_API SetOn(int on) = 0;
-    // ThornScene sends `(Type == 3) ? 1 : 0` (D3DLIGHT_DIRECTIONAL == 3).
+    // 1 for a directional light.
     virtual Genresult DACOM_API SetInfinite(int isInfinite) = 0;
     virtual Genresult DACOM_API GetColor(int* outRGB) = 0;
     virtual Genresult DACOM_API GetDirection(Vector* outDir) = 0;
     virtual Genresult DACOM_API GetRange(float* outRange) = 0;
     virtual Genresult DACOM_API GetCutoff(float* outRadians) = 0;
-    // The light get writes them to the light props' On and Infinite, the words the set sends
-    // to SetOn / SetInfinite.
     virtual Genresult DACOM_API GetOn(int* outOn) = 0;
     virtual Genresult DACOM_API GetInfinite(int* outIsInfinite) = 0;
 };
 
-// "1.11_ID3DLightControl" -- the Direct3D-facing half of a light entity.
-//
-// CThornLight keeps the enable flag in the light registry and the direction on the
-// component. SetDirection also updates the light orientation. SetLight and GetLight
-// exchange D3DLight8 (Render/D3DLight8.h) with the engine light.
+// The Direct3D properties of a light entity.
 struct ID3DLightControl : IDAComponent
 {
     virtual Genresult DACOM_API SetOn(int on) = 0;
@@ -155,14 +112,8 @@ struct ID3DLightControl : IDAComponent
     virtual Genresult DACOM_API GetDirection(Vector* outDir) = 0;
 };
 
-// "1.11_IFogControl" -- scene entities. Shares the attach object's D3D-light facet: a scene
-// entity puts its fog facet there instead of the D3D light facet.
-// CThornScene (ThornScene.cpp) is the one implementation; the argument widths follow
-// CThornComponent's defaults. The colour is three ints whose low bytes are kept, and
-// SetPacked / GetPacked exchange the block {on, table, int colour[3], mode, start, end,
-// density} (ThornFog8, Thorn.h) through the facet's own setters and getters. thorn.dll passes
-// the colour ints straight from that block.
-struct ThornFog8; // Thorn.h
+// Scene entities. SetPacked and GetPacked exchange the whole fog record.
+struct ThornFog8;
 struct IFogControl : IDAComponent
 {
     virtual Genresult DACOM_API SetOn(bool on) = 0;
@@ -177,24 +128,20 @@ struct IFogControl : IDAComponent
                                              unsigned int* outMode) = 0;
     virtual Genresult DACOM_API SetPacked(ThornFog8 const* packed) = 0;
     virtual Genresult DACOM_API GetPacked(ThornFog8* out) = 0;
-    // Added by the decomp, after the other methods: takes the range as raw float words.
     virtual Genresult DACOM_API SetRangeValue(const float* start, const float* end,
                                               const float* density) = 0;
 };
 
-// "1.11_IReverbControl" -- scene entities.
+// Scene entities.
 struct IReverbControl : IDAComponent
 {
-    // ThornScene sends four dwords to each.
     virtual Genresult DACOM_API SetReverb(unsigned int environment, float volume, float decay,
                                           float damping) = 0;
     virtual Genresult DACOM_API GetReverb(unsigned int* outEnvironment, float* outVolume,
                                           float* outDecay, float* outDamping) = 0;
 };
 
-// "1.11_IPSysControl" -- particle-system entities. StopEffect ends the effect: CThornPsys
-// destroys it, and ThornScene sends it when a START_PSYS event ends. It cannot be called
-// Stop: the Thorn objects carry a Stop() of their own that it would collide with.
+// Particle system entities.
 struct IPSysControl : IDAComponent
 {
     virtual Genresult DACOM_API Start() = 0;
@@ -204,37 +151,31 @@ struct IPSysControl : IDAComponent
     virtual Genresult DACOM_API GetSparam(float* outValue) = 0;
 };
 
-struct ThornAudio8; // Thorn.h
+struct ThornAudio8;
 
-// "1.11_ISoundControl" -- sound entities.
+// Sound entities.
 struct ISoundControl : IDAComponent
 {
     virtual Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) = 0;
-    // From CThornSound: StopSound stops the playing handle, and ThornScene sends it when a
-    // START_SOUND event ends; SetAttenuation / GetAttenuation keep m_Attenuation, which the
-    // sound refresh adds to the fade before the handle's SetAttenuation; SetPan / GetPan keep
-    // m_Pan, which goes, times 100, to the handle's SetPan.
+    // The attenuation is added to the fade of the sound.
     virtual Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) = 0;
     virtual Genresult DACOM_API SetAttenuation(float attenuation) = 0;
     virtual Genresult DACOM_API SetPan(float pan) = 0;
     virtual Genresult DACOM_API GetAttenuation(float* outAttenuation) = 0;
     virtual Genresult DACOM_API GetPan(float* outPan) = 0;
-    // Mask bit i (THORN_AUDIO_BIT_*) selects the i-th field of props.
+    // Bit i of mask (THORN_AUDIO_BIT_*) selects the i-th field of props.
     virtual Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) = 0;
-    // The capture half of the same pair.
     virtual Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) = 0;
 };
 
-// "1.11_ISubtitleControl". Thorn binds it separately from IUserEventControl: subtitle calls
-// pass a string ID, user-event calls a descriptor. No implementation (see ILightControl).
+// Not implemented by any module (see ILightControl).
 struct ISubtitleControl : IDAComponent
 {
     virtual Genresult DACOM_API ShowSubtitle(int stringID) = 0;
     virtual Genresult DACOM_API HideSubtitle(int stringID) = 0;
 };
 
-// "1.11_IUserEventControl", queried into every entity's m_UserEventControl. No
-// implementation (see ILightControl).
+// Not implemented by any module (see ILightControl).
 struct IUserEventControl : IDAComponent
 {
     virtual Genresult DACOM_API StartUserEvent(ThornUserEventDesc const* desc) = 0;

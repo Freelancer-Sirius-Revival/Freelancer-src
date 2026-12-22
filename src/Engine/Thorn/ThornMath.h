@@ -1,13 +1,8 @@
-// The arithmetic of Thorn's splines, curves and playback: functions of floats, vectors and
-// quaternions without state.
+// The math of Thorn's splines, curves and playback.
 //
-// Every value keeps the original's order of operations. A value the original stores as a float
-// is a float here; a value the original keeps in an x87 register is a double. At the client's
-// 24-bit precision a double holds such a value exactly, so the results are the original's
-// (docs/deviations.md, "Floating-point edge cases and x87 rounding modes").
-//
-// tools/harnesses/thorn_tests/thorn_t2.cpp compiles these functions next to the original forms
-// and compares their results.
+// Where a value is rounded to float, and where it stays double, is chosen so that the results equal
+// those of Freelancer 1.1 at both precisions of the FPU. The test
+// tools/harnesses/thorn_tests/thorn_t2.cpp compares them.
 
 #pragma once
 
@@ -20,8 +15,8 @@
 
 namespace ThornMath
 {
-    // One coordinate of a Catmull-Rom segment from p1 to p2: the point at u is
-    // (2 p1 + Linear u + Quadratic u^2 + Cubic u^3) / 2. Each term is rounded to float.
+    // One coordinate of the segment from p1 to p2:
+    // (2 p1 + Linear u + Quadratic u^2 + Cubic u^3) / 2.
     struct CatmullRomCoefficients
     {
         float Linear;    // p2 - p0
@@ -45,7 +40,6 @@ namespace ThornMath
         return {p2 - p0, quadratic, cubic};
     }
 
-    // Linear u + Quadratic u^2 + Cubic u^3, each product rounded to float.
     inline float CatmullRomPolynomial(const CatmullRomCoefficients& c, float u, float u2, float u3)
     {
         const float linear = c.Linear * u;
@@ -55,8 +49,7 @@ namespace ThornMath
         return linear + sum;
     }
 
-    // The point at u of the segment from p1 to p2; p0 and p3 set its end slopes. X and Y halve
-    // the unrounded sum, Z halves the sum rounded to float.
+    // The point at u of the segment from p1 to p2; p0 and p3 set its end slopes.
     inline Vector CatmullRomPoint(const Vector& p0, const Vector& p1, const Vector& p2,
                                   const Vector& p3, float u)
     {
@@ -75,7 +68,7 @@ namespace ThornMath
         return {(twiceX + polynomialX) * 0.5f, (twiceY + polynomialY) * 0.5f, sumZ * 0.5f};
     }
 
-    // The derivative of one coordinate at u, halved: (Linear + Quadratic 2u + Cubic 3u^2) / 2.
+    // The derivative of one coordinate at u: (Linear + Quadratic 2u + Cubic 3u^2) / 2.
     inline float CatmullRomSlope(const CatmullRomCoefficients& c, double twiceU, double threeU2)
     {
         const float quadratic = (float)(c.Quadratic * twiceU);
@@ -85,8 +78,7 @@ namespace ThornMath
         return slope * 0.5f;
     }
 
-    // v divided by its length. The squared length (X^2 + Y^2) + Z^2, its square root and the
-    // reciprocal are not rounded before the three products; a zero vector gives NaNs.
+    // A zero vector gives NaNs.
     // Retail: 0x06f2ec80
     inline void Normalize(Vector& v)
     {
@@ -97,7 +89,7 @@ namespace ThornMath
         v.z = (float)(reciprocal * v.z);
     }
 
-    // The direction of the segment from p1 to p2 at u: its derivative, normalized.
+    // The unit tangent at u of the segment from p1 to p2.
     inline Vector CatmullRomTangent(const Vector& p0, const Vector& p1, const Vector& p2,
                                     const Vector& p3, float u)
     {
@@ -111,9 +103,7 @@ namespace ThornMath
         return tangent;
     }
 
-    // One step of a segment's arc length: the distance from prev to cur, with the squared
-    // distance summed (Z^2 + Y^2) + X^2, is added to length. Returns the new length, unrounded,
-    // plus offset.
+    // Adds the distance from prev to cur to length and returns the new length plus offset.
     inline float AddArcStep(const Vector& prev, const Vector& cur, float offset, float& length)
     {
         const double dx = (double)cur.x - prev.x;
@@ -124,8 +114,6 @@ namespace ThornMath
         return (float)(total + offset);
     }
 
-    // a + (b - a) * fraction per coordinate. X rounds its product to float, Z its difference,
-    // Y neither.
     inline Vector LerpVector(const Vector& a, const Vector& b, float fraction)
     {
         const float productX = (b.x - a.x) * fraction;
@@ -133,10 +121,7 @@ namespace ThornMath
         return {a.x + productX, a.y + (b.y - a.y) * fraction, a.z + differenceZ * fraction};
     }
 
-    // The curve values below keep every intermediate unrounded (double) and round only the
-    // result to float.
-
-    // The Catmull-Rom value between p1 and p2 at u.
+    // The value between p1 and p2 at u.
     // Retail: 0x06f2f2f0
     inline float CatmullRomValue(float p0, float p1, float p2, float p3, float u)
     {
@@ -148,14 +133,12 @@ namespace ThornMath
         return (float)((quadratic * u2 + cubic * u3 + linear * u + p1 * 2.0) * 0.5);
     }
 
-    // The straight line through (t0, v0) and (t1, v1) at t.
     inline float LerpKeys(float t0, float v0, float t1, float v1, float t)
     {
         const double fraction = ((double)t - t0) / ((double)t1 - t0);
         return (float)(v0 + fraction * ((double)v1 - v0));
     }
 
-    // A key of a Hermite curve with its incoming and outgoing tangents.
     struct HermiteKnot
     {
         float Value;
@@ -164,11 +147,10 @@ namespace ThornMath
         float MOut;
     };
 
-    // The outgoing tangent bits of a step key (all ones).
+    // Marks the outgoing tangent of a step key; tested as bits.
     const unsigned int STEP_TANGENT_BITS = 0xFFFFFFFF;
 
-    // The Hermite value between knots a and b at t. The time within the interval, s, is
-    // rounded to float. A step knot holds its value up to the next knot.
+    // The value between the knots a and b at t. A step knot holds its value up to the next knot.
     // Retail: 0x06f30480
     inline float HermiteValue(const HermiteKnot& a, const HermiteKnot& b, float t)
     {
@@ -195,12 +177,11 @@ namespace ThornMath
         return (float)(outgoing + incoming + start + end);
     }
 
-    // Below this sine the quaternion log and exp leave the vector part as it is.
+    // Below this sine the logarithm and the exponential leave the vector part unchanged.
     const float QUAT_SIN_EPS = 0.001f;
 
-    // angle / sin(angle), divided by the unrounded sine: the x87 instruction returns 64 bits,
-    // and a sine rounded to double first gives another quotient for two values of w in the
-    // quaternion log.
+    // Written in assembly because the sine is not rounded to double before the division; the
+    // rounding would change the result for two values of w in QuatLog.
     inline double AngleOverSine(double angle)
     {
         double result;
@@ -215,8 +196,7 @@ namespace ThornMath
         return result;
     }
 
-    // The log of a unit quaternion: (0, v * angle / sin(angle)) with angle = acos(w). For
-    // |w| >= 1, a NaN w or a sine below QUAT_SIN_EPS the result is (0, v).
+    // For a unit quaternion: (0, v * angle / sin(angle)) with angle = acos(w).
     inline void QuatLog(Quaternion& dst, const Quaternion& q)
     {
         Quaternion result = {0.0f, q.x, q.y, q.z};
@@ -234,8 +214,7 @@ namespace ThornMath
         dst = result;
     }
 
-    // The exp of a pure quaternion (the w of q is not read): (cos |v|, v * sin |v| / |v|) with
-    // |v| rounded to float. Below a sine of QUAT_SIN_EPS the vector part stays v.
+    // For a quaternion with w = 0, which is not read: (cos |v|, v * sin |v| / |v|).
     inline void QuatExp(Quaternion& dst, const Quaternion& q)
     {
         const float norm =
@@ -252,9 +231,8 @@ namespace ThornMath
         dst = result;
     }
 
-    // The orientation of a path point with this tangent: the third column is the reversed unit
-    // tangent (back), the first the unit vector up x back with up (0, 1, 0) (side), the second
-    // the unit vector back x side.
+    // The third column points against the tangent, the first is the horizontal side and the second
+    // points up.
     inline Matrix TangentFrame(const Vector& tangent)
     {
         const double reciprocal =
@@ -286,23 +264,19 @@ namespace ThornMath
                       unitSideZ, (float)((double)upZRounded * upScale), backZ);
     }
 
-    // A property value at progress u: (to - from) * u + from.
     inline float LerpFloat(float from, float to, float u)
     {
         return (float)(((double)to - from) * u + from);
     }
 
-    // An integer property at progress u: the 32-bit difference (wrapped, signed) times u plus
-    // from, truncated; the low 32 bits are the result.
     inline int LerpInteger(int from, int to, float u)
     {
         const int difference = (int)((unsigned int)to - (unsigned int)from);
         return (int)(long long)(difference * (double)u + from);
     }
 
-    // This tick's share of the change that remains from the last progress to the end:
-    // (t - last) / (1 - last). 0 when t equals last, 1 when t is not below 1 (both leave last
-    // as it is) or when nothing remains. Otherwise last becomes t.
+    // The share of the way that is left from the last progress to the end: (t - last) / (1 -
+    // last), and 1 at the end. Last becomes t while the animation runs.
     inline float WrapShare(float t, float& last)
     {
         const double delta = (double)t - last;
@@ -320,10 +294,7 @@ namespace ThornMath
         return share;
     }
 
-    // The rotation by degrees about one axis (kind 0 and 3: X, 1 and 4: Y, 2 and 5: Z; another
-    // kind gives the identity). Each element of the two rows that change is computed from the
-    // identity's elements a and b as c * a - s * b and s * a + c * b, so a NaN angle gives NaN
-    // in all of them.
+    // Kind is a ThornAxis; an unset axis gives the identity.
     inline Matrix AxisRotation(unsigned int kind, float degrees)
     {
         Matrix rotation(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -334,8 +305,7 @@ namespace ThornMath
         const double radians = (double)degrees * DEGREES_TO_RADIANS_FLOAT;
         const float c = X87CosF(radians);
         const float s = X87SinF(radians);
-        // Rows first and second turn towards each other: first' = c first - s second,
-        // second' = s first + c second.
+        // The rows first and second turn towards each other.
         int first = 0;
         int second = 1;
         if (kind == THORN_AXIS_X || kind == THORN_AXIS_NEG_X)

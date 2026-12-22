@@ -22,12 +22,8 @@
 #include <new>
 #include <vector>
 
-// Position: two Catmull-Rom samples, then a lerp.
-// Tangent: two Catmull-Rom tangent samples, then a lerp.
-// Orientation: two Catmull-Rom quaternion samples, then BlendQuaternions.
-// IMotionPath::GetOrientationAt and GetTransformAt: the position variant turns the tangent into
-// a rotation, the orientation variant evaluates the orientation spline. CSplinePath's
-// IMotionPath overrides branch on m_Orientation.
+// Every evaluation takes the two nearest samples and interpolates between them, so that t is
+// proportional to the length of the path.
 
 // Constants local to this file.
 namespace
@@ -47,7 +43,7 @@ namespace
     const int CR_SAMPLES = 16;
     const float CR_STEP = 0.0625f;
     const int SAMPLES_PER_SEGMENT = CR_SAMPLES + 1;
-    const int FIRST_LIVE = 1; // Index 0 is the start ghost.
+    const int FIRST_LIVE = 1; // entry 0 is the start ghost
     const Quaternion IDENTITY_QUATERNION = {1.0f, 0.0f, 0.0f, 0.0f};
 } // namespace
 
@@ -62,11 +58,10 @@ namespace
     static const char PERSIST_DIGITS[] = "0123456789.";
     static const char PERSIST_NUMBER_CHARS[] = "-0123456789.";
     static const unsigned long PERSIST_PREFIX_BYTES = 10;
-    static const unsigned long PERSIST_VEC3_BYTES = 36;       // Per point, position variant.
-    static const unsigned long PERSIST_ORIENT_VEC3_BYTES = 40; // Per point, orientation variant.
-    static const unsigned long PERSIST_QUAT_BYTES = 51;       // Per quaternion.
+    static const unsigned long PERSIST_VEC3_BYTES = 36;       // per point of a path of positions
+    static const unsigned long PERSIST_ORIENT_VEC3_BYTES = 40; // per point of a path with orientations
+    static const unsigned long PERSIST_QUAT_BYTES = 51;       // per quaternion
 
-    // Parses the next needed floats of a brace group: 3 for a point, 4 for a quaternion.
     bool ParsePersistFloats(const char** cursor, float* out, int needed)
     {
         float local[4];
@@ -101,7 +96,6 @@ namespace
         return true;
     }
 
-    // The reciprocal of the total is not rounded before the 17 products.
     void NormalizeSegmentSamples(float* table, float total)
     {
         const float one = 1.0f;
@@ -109,20 +103,19 @@ namespace
             table[index] = one / total * table[index];
     }
 
-    // The points, orientations, times and arc-length sample rows of a loaded path, N + 3 entries
-    // each for N points. Index 0 is the start ghost, FIRST_LIVE the first real point; the entries
-    // after the last real point are the closing duplicate (closed paths) and the end ghost.
+    // The entries of a loaded path of N points, N + 3 of each. Entry 0 is the start ghost and
+    // FIRST_LIVE the first point. After the last point come the closing point (closed paths) and
+    // the end ghost.
     struct SplineCore
     {
         std::vector<Vector> Points;
         std::vector<Quaternion> Quats;
         std::vector<float> Times;
-        std::vector<std::vector<float>> SampleRows; // Row s: the 17 samples of segment s.
+        std::vector<std::vector<float>> SampleRows; // the distances of the 17 samples of each segment
     };
 
-    // Repairs the ghost entries after an entry changed. A closed path wraps around: the entries at
-    // lastLive and lastLive + 1 repeat the first two real ones, and the start ghost repeats the
-    // one before lastLive. An open path duplicates its two ends.
+    // Sets the entries around the real points. On a closed path they repeat the points at the
+    // other end; on an open path they repeat the end point.
     template<typename ValueType>
     void ApplyEndGhosts(std::vector<ValueType>& values, int lastLive, bool closed)
     {
@@ -168,8 +161,6 @@ namespace
             return nullptr;
         }
 
-        // Rejects a missing inner spline or an index at or beyond m_LastLive, then forwards to
-        // SetPointInternal.
         // Retail: 0x06f34950
         Genresult DACOM_API SetPoint(unsigned int index, const Vector* point) override
         {
@@ -184,15 +175,12 @@ namespace
             return LoadPointsInternal(points, (int)count);
         }
 
-        // Update one live point, repair the endpoint ghosts, and
-        // rebuild the arc-length samples. The public wrapper validates the
-        // live-point index before reaching this mutator.
+        // Moves one point. The index must be valid.
         // Retail: 0x06f22880
         void SetPointInternal(int index, const Vector* point)
         {
             int storageIndex = index + 1;
-            // The closing duplicate itself is redirected to FIRST_LIVE; the final real point at
-            // m_LastLive-1 remains a separate record.
+            // The closing point of a closed path stands for the first point.
             if (m_Closed && storageIndex == m_LastLive)
                 storageIndex = FIRST_LIVE;
 
@@ -201,8 +189,7 @@ namespace
             RebuildSampleTables();
         }
 
-        // Returns m_LastLive, which ApplyPersistGhosts sets to N+1 for a closed path and N for
-        // an open path.
+        // For a closed path this includes the closing point.
         // Retail: 0x06f34930
         unsigned long DACOM_API GetPointCount() override
         {
@@ -211,8 +198,6 @@ namespace
             return (unsigned long)m_LastLive;
         }
 
-        // Wrapper-level failure is -1; the inner accessors use -2 only after a valid wrapper
-        // dispatch.
         // Retail: 0x06f34990
         Genresult DACOM_API GetPoint(unsigned int index, Vector* outPoint) override
         {
@@ -229,8 +214,6 @@ namespace
             return GetKeyTime(index, outTime);
         }
 
-        // Forward the requested open/closed state to the inner
-        // path, repair its ghost points and rebuild normalized arc lengths.
         // Retail: 0x06f347a0
         Genresult DACOM_API SetClosed(bool closed) override
         {
@@ -246,7 +229,7 @@ namespace
             return m_Closed;
         }
 
-        // The position variant returns -7 before reading either input.
+        // SPLINE_POSITION_ONLY without orientations.
         // Retail: 0x06f351e0
         Genresult DACOM_API SetOrientation(unsigned int index, const Quaternion* orientation) override
         {
@@ -258,7 +241,7 @@ namespace
             return GR_OK;
         }
 
-        // Requires an inner spline and count equal to m_LastLive.
+        // Count must be the number of points, with the closing point.
         // Retail: 0x06f35220
         Genresult DACOM_API SetOrientations(unsigned int count,
                                             const Quaternion* orientations) override
@@ -272,8 +255,6 @@ namespace
             return GR_OK;
         }
 
-        // A missing inner spline or an index beyond m_LastLive fails; otherwise the raw getter's
-        // result is returned. The position variant returns -7.
         // Retail: 0x06f353d0
         Genresult DACOM_API GetOrientation(unsigned int index, Quaternion* outOrientation) override
         {
@@ -284,10 +265,6 @@ namespace
             return GetKeyOrientation(index, outOrientation);
         }
 
-        // The position variant returns -7. The orientation variant converts the rotation to a
-        // quaternion (MatrixToQuaternion), sets the point
-        // through SetPoint (failure -> -1) and then the orientation through SetOrientation,
-        // returning that result.
         // Retail: 0x06f35270
         Genresult DACOM_API SetTransform(unsigned int index, const Transform* transform) override
         {
@@ -299,8 +276,7 @@ namespace
             return SetOrientation(index, &orientation);
         }
 
-        // Loads the positions as the path's points, then sets the orientations; the results of
-        // both are ignored. The position variant returns -7.
+        // The new positions rebuild the path. The results of the steps are ignored.
         // Retail: 0x06f352f0
         Genresult DACOM_API SetTransforms(unsigned int count, const Transform* transforms) override
         {
@@ -322,9 +298,7 @@ namespace
             return GR_OK;
         }
 
-        // The position variant returns -7. The orientation variant accepts index == m_LastLive
-        // (as GetOrientation does); the getter results are discarded; the rotation comes from
-        // QuaternionToMatrix. The result is -1 even after the transform is written.
+        // Returns GR_GENERIC even after a successful read.
         // Retail: 0x06f35410
         Genresult DACOM_API GetTransform(unsigned int index, Transform* outTransform) override
         {
@@ -341,11 +315,7 @@ namespace
             return GR_GENERIC;
         }
 
-        // IMotionPath facet. QueryInterface / AddRef / Release are the forwarding overrides
-        // above.
-
-        // Position paths take the rotation GetOrientationAt gives for the tangent; orientation
-        // paths take the rotation of the orientation spline.
+        // Without orientations the rotation follows the tangent.
         // Retail: 0x06f34180
         Genresult DACOM_API GetTransformAt(float t, Transform* outTransform) override
         {
@@ -356,8 +326,8 @@ namespace
             {
                 EvalPosition(&t, &position);
                 outTransform->translation = position;
-                // A path whose orientation cannot be evaluated (an open one-point path) keeps the
-                // caller's rotation.
+                // An open path with one point has no orientation. The caller's rotation then stays
+                // unchanged.
                 Quaternion orientation;
                 if (!EvalOrientation(&t, &orientation))
                     return GR_GENERIC;
@@ -365,8 +335,6 @@ namespace
                 return GR_OK;
             }
 
-            // Allocated valid rows cannot fail these evaluations; the guards
-            // cover only the missing-row and no-output cases.
             if (!EvalPosition(&t, &position))
                 return GR_GENERIC;
             outTransform->translation = position;
@@ -377,7 +345,6 @@ namespace
             return GR_OK;
         }
 
-        // Checks the inner core, not the public facade.
         // Retail: 0x06f343f0
         Genresult DACOM_API GetPositionAt(float t, Vector* outPosition) override
         {
@@ -387,8 +354,7 @@ namespace
             return GR_OK;
         }
 
-        // The orientation variant evaluates the orientation spline; an open one-point path
-        // writes nothing and fails. The position variant converts the tangent's rotation.
+        // An open path with one point fails.
         // Retail: 0x06f34420
         Genresult DACOM_API GetOrientationAt(float t, Quaternion* outOrientation) override
         {
@@ -398,8 +364,6 @@ namespace
                 return EvalOrientation(&t, outOrientation) ? GR_OK : GR_GENERIC;
 
             Vector tangent;
-            // A failed inner path has no defined tangent: empty or open one-point cores, or
-            // segment zero, would read outside the row or neighbor array. It returns GR_GENERIC.
             if (!EvalTangent(&t, &tangent))
                 return GR_GENERIC;
             Matrix rotation;
@@ -408,7 +372,6 @@ namespace
             return GR_OK;
         }
 
-        // Evaluates the tangent, not the full transform.
         // Retail: 0x06f34640
         Genresult DACOM_API GetTangentAt(float t, Vector* outTangent) override
         {
@@ -418,8 +381,6 @@ namespace
             return GR_OK;
         }
 
-        // The un-normalised total arc length, which RebuildSampleTables accumulates and divides
-        // the time table by. Without an inner spline the result is -1.
         // Retail: 0x06f34670
         Genresult DACOM_API GetPathLength(float* outLength) override
         {
@@ -429,12 +390,9 @@ namespace
             return GR_OK;
         }
 
-        // IPersistString facet. QueryInterface / AddRef / Release are the forwarding overrides
-        // above.
-
-        // Reads "OPEN, " or "CLOSED, " and the points, in the orientation variant each followed
-        // by its quaternion. A missing quaternion switches the rest of the input to positions
-        // only; every orientation then becomes identity, including those already parsed.
+        // Reads "OPEN, " or "CLOSED, " and the points, with orientations each followed by its
+        // quaternion. When one quaternion is missing, the rest is read as positions and every
+        // orientation becomes the identity.
         // Retail: 0x06f34cc0
         Genresult DACOM_API Load(const char* text) override
         {
@@ -451,8 +409,7 @@ namespace
                 Vector point;
                 if (!ParsePersistFloats(&cursor, &point.x, 3))
                 {
-                    // The parser's cursor controls retry, including a failed
-                    // later number which leaves that cursor nonnull.
+                    // The cursor is null when the text has no further point.
                     continue;
                 }
                 points.push_back(point);
@@ -470,7 +427,6 @@ namespace
                 }
             }
 
-            // With one point or none, nothing is loaded and the result is -1.
             const unsigned int count = (unsigned int)points.size();
             if (count <= 1)
                 return GR_GENERIC;
@@ -486,12 +442,10 @@ namespace
             return GR_OK;
         }
 
-        // Save the original count and closed flag, then leave the path open with
-        // rebuilt endpoints even if the buffer fills during output.
+        // Leaves the path open, also when the buffer is too small for the text.
         // Retail: 0x06f34bc0
         Genresult DACOM_API Save(char* buffer, unsigned long size) override
         {
-            // The point count, then the size check against EstimateSize.
             const unsigned long savedCount = GetPointCount();
             const unsigned long requiredSize = EstimateSize();
             if (savedCount == 0 || requiredSize > size)
@@ -503,7 +457,6 @@ namespace
 
             unsigned long offset = (unsigned long)used;
 
-            // Forces OPEN ghosts, then writes savedCount points.
             m_Closed = false;
             ApplyPersistGhosts();
             RebuildSampleTables();
@@ -513,7 +466,7 @@ namespace
             {
                 Vector point;
                 GetKeyPoint(written, &point);
-                // The text stops at the end of the buffer; a cut point fails the save below.
+                // The text stops at the end of the buffer; the save then fails.
                 const int vecWrote = std::snprintf(buffer + offset, size - offset, PERSIST_VEC3_FMT,
                                                    (double)point.x, (double)point.y,
                                                    (double)point.z);
@@ -555,11 +508,8 @@ namespace
         }
 
     private:
-        // The number of entries of each core vector: N + 3, or 0 without points.
         int PointCount() const { return (int)m_Core.Points.size(); }
 
-        // The raw spline accessors. They have their own bounds and error values even though the
-        // public interface uses higher-level evaluation methods.
         Genresult GetKeyPoint(unsigned int index, Vector* outPoint) const
         {
             if (index >= (unsigned int)PointCount())
@@ -586,11 +536,7 @@ namespace
             return GR_OK;
         }
 
-        // Frees the spline core, then builds a fresh one from the points and, for the
-        // orientation variant, fills identity orientations.
-        // Deviation: with count 0 the core stays empty. The original's sample-table rebuild
-        // stores through a null time vector there and faults. With count 1 the point storage is
-        // zeroed, and the start ghost reads it as P2.
+        // Without points the path stays empty (docs/deviations.md, guards).
         // Retail: 0x06f350d0
         Genresult LoadPointsInternal(const Vector* points, int count)
         {
@@ -613,7 +559,6 @@ namespace
                     throw;
                 }
             }
-            // The core counts as present only after construction.
             m_InnerAllocated = true;
             if (m_Orientation)
                 FillIdentityQuats();
@@ -647,7 +592,6 @@ namespace
                 SetOrientationInternal(index, &IDENTITY_QUATERNION);
         }
 
-        // Indexed orientation write followed by endpoint ghosts.
         // Retail: 0x06f22a20
         void SetOrientationInternal(unsigned int index, const Quaternion* orientation)
         {
@@ -658,7 +602,6 @@ namespace
             ApplyEndGhosts(m_Core.Quats, m_LastLive, m_Closed);
         }
 
-        // Subtracts X, Y, Z in that order.
         static void SubtractGhostVector(Vector& outputVector, const Vector& a, const Vector& b)
         {
             outputVector.x = a.x - b.x;
@@ -666,7 +609,7 @@ namespace
             outputVector.z = a.z - b.z;
         }
 
-        // OPEN construction uses CR at 0.1/0.9, with different endpoint staging.
+        // The first end ghosts of a new path; ApplyPersistGhosts sets the later ones.
         void ApplyCtorGhosts()
         {
             std::vector<Vector>& points = m_Core.Points;
@@ -684,7 +627,6 @@ namespace
                                                           END_GHOST_T);
             const Vector* lastPoint = &points[m_LiveCount];
             Vector* ghostPoint = &points[endGhost];
-            // X and Y add the unrounded differences, Z the difference rounded to float.
             const float differenceZ = lastPoint->z - ghostPoint->z;
             const float x = lastPoint->x - ghostPoint->x + lastPoint->x;
             const float y = lastPoint->y - ghostPoint->y + lastPoint->y;
@@ -692,21 +634,16 @@ namespace
             *ghostPoint = {x, y, z};
         }
 
-        // Ghost points after a persist load or SetClosed: OPEN duplicates the ends; CLOSED wraps
-        // around.
         // Retail: 0x06f22500
         void ApplyPersistGhosts()
         {
-            // A zero-point constructor produces no point storage. Ghost
-            // copies apply to the successfully constructed nonempty core.
             if (m_LiveCount <= 0)
                 return;
             m_LastLive = PointCount() - (m_Closed ? CLOSED_EXTRA_SLOTS : OPEN_EXTRA_SLOTS);
             ApplyEndGhosts(m_Core.Points, m_LastLive, m_Closed);
         }
 
-        // Rebuilds the arc-length sample rows and the normalised time table. A path without
-        // points (SetClosed before any point was set) has no tables and keeps none.
+        // Rebuilds the distances of the samples and the times of the points.
         // Retail: 0x06f22630
         void RebuildSampleTables()
         {
@@ -739,11 +676,9 @@ namespace
             }
             for (unsigned int segment = FIRST_LIVE; segment < (unsigned int)m_LastLive; ++segment)
                 NormalizeSegmentSamples(m_Core.SampleRows[segment].data(), m_TotalLength);
-            // These three stores follow all row normalizations.
             m_Core.Times[FIRST_LIVE] = 0.0f;
             m_Core.Times[0] = 0.0f;
             m_Core.Times[(unsigned int)m_LastLive + 1] = 0.0f;
-            // The separate time normalization stage.
             for (unsigned int index = 0; index < (unsigned int)PointCount(); ++index)
                 m_Core.Times[index] /= m_TotalLength;
         }
@@ -767,16 +702,13 @@ namespace
         bool FindPathSegment(const float* t, int& seg) const;
         void FindSample(int seg, const float* t, int& sampleIndex, float& fraction) const;
 
-        // Interpolate adjacent samples by arc length. Tangent samples are unit
-        // vectors, but the interpolated result is passed on without normalisation.
+        // The two nearest samples are interpolated by distance. The tangent is not of unit length.
         bool EvalTwoSample(const float* t, Vector* out, bool tangent) const
         {
             if (m_LiveCount <= 0)
                 return false;
             if (!tangent)
             {
-                // Endpoints are selected only by T, regardless of point count. An open
-                // one-point path reaches the missing-row failure below.
                 if (*t <= 0.0f)
                 {
                     *out = m_Core.Points[FIRST_LIVE];
@@ -790,9 +722,7 @@ namespace
             }
             else if (m_LastLive <= FIRST_LIVE)
             {
-                // An OPEN one-point core has no segment. CLOSED one-point
-                // persistence owns [1,2): four initialized duplicate points
-                // and a real 17-sample row (zero length normalizes to NaNs).
+                // An open path with one point has no segment.
                 return false;
             }
 
@@ -831,15 +761,12 @@ namespace
 
         bool EvalTangent(const float* t, Vector* out) const { return EvalTwoSample(t, out, true); }
 
-        // Use the position path's distance table to blend two quaternion samples.
+        // The distances of the position samples also apply to the orientations.
         bool EvalOrientation(const float* t, Quaternion* out) const
         {
-            // Only the ready flag is tested. FreePath and a failed allocation clear it; the
-            // identity setup for count 0 leaves it clear, so no count guard precedes the exit.
+            // False for a path without points.
             if (!m_OrientationReady)
                 return false;
-            // Endpoints are selected only by T after the ready test. An open one-point path
-            // reaches the missing-row failure below.
             if (*t <= 0.0f)
             {
                 *out = m_Core.Quats[FIRST_LIVE];
@@ -876,16 +803,16 @@ namespace
         // The point count, the first live index and the sample row count are not stored: they
         // are the size of m_Core's vectors, FIRST_LIVE and m_LastLive.
         SplineCore m_Core;
-        int m_LiveCount;         // N, the number of points loaded.
-        int m_LastLive;          // N for an open path, N + 1 (the closing duplicate) for a closed one.
-        float m_TotalLength;     // The arc length before normalisation.
+        int m_LiveCount;         // number of points loaded
+        int m_LastLive;          // number of points with the closing point
+        float m_TotalLength;     // length of the path
         bool m_Orientation;
-        bool m_OrientationReady; // Orientation storage is set up; separate from m_Orientation.
+        bool m_OrientationReady; // the orientations are set
         bool m_Closed;
-        bool m_InnerAllocated;   // The spline core exists.
+        bool m_InnerAllocated;   // the path has been created
     };
 
-    // Walks the time table to the segment that contains T.
+    // Finds the segment that contains t; false when there is none.
     inline bool CSplinePath::FindPathSegment(const float* t, int& seg) const
     {
         unsigned int tableIndex = FIRST_LIVE;
@@ -893,26 +820,22 @@ namespace
         const unsigned int last = (unsigned int)m_LastLive;
         while (tableIndex < last)
         {
-            // Stops only on ordered Times[Index] > T; equal, less and unordered advance.
             if (m_Core.Times[tableIndex] > *t)
                 break;
             ++segment;
             ++tableIndex;
         }
         seg = (int)segment;
-        // An absent row or point -1 fails; it is never clamped to another row.
         return segment >= FIRST_LIVE && segment < last;
     }
 
-    // Locate sample i and lerp fraction inside the 17-entry table.
+    // The sample before t and the fraction to the next one.
     // Retail: 0x06f22f80
     inline void CSplinePath::FindSample(int seg, const float* t,
         int& sampleIndex, float& fraction) const
     {
-        // The rows of segments FIRST_LIVE to m_LastLive - 1 hold samples.
         const std::vector<float>& row = m_Core.SampleRows[seg];
         const float* table = row.data();
-        // An exact table hit selects the preceding interval.
         int index = (int)row.size() / 2;
         int step = index;
         do
@@ -928,10 +851,9 @@ namespace
                 break;
         } while (true);
 
-        // Less, equal and unordered select the preceding interval.
+        // A t at a sample belongs to the interval before it.
         if (!(*t > table[index]))
             --index;
-        // The position of T between the two samples, rounded to float.
         const float* interval = table + index;
         fraction = (float)(((double)*t - interval[0]) / ((double)interval[1] - interval[0]));
         sampleIndex = index;
