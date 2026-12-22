@@ -792,6 +792,36 @@ private:
     // the best path.
     void UpdateObjectiveSource();
 
+    // Steps of Draw.
+    // The objective rows (the hovered one, m_HoveredObjective, last, over the rest), then their
+    // wire joins.
+    void DrawObjectiveRows();
+    // The shown items; the blink hides the player marker and the star with targetID.
+    void DrawMapItems(unsigned targetID);
+    // Out of a transition, the system view drops the small items and the zoomed view the ones
+    // away from the pan.
+    bool IsItemOutOfView(NavMapItem const* item) const;
+    // A waypoint or best-path marker with its number.
+    void DrawRouteMarker(NavMapItem* item);
+    void DrawDigit(int digit, Vector const& position);
+    // The info-card, legend and base-list modes: the zoomed map flat at depth -0.71 (identity
+    // rotation), its transform put back after, and the legend.
+    void DrawFlatMap();
+    // The legend, loaded on first use and stretched.
+    void DrawLegend();
+    // The rows, the scroll bar and the column titles, lit by the cursor ray.
+    void DrawBaseList();
+
+    // Steps of BuildZoneShading and BuildTerrainPatches.
+    // True when the arrays still fit the view, the system and the filter. Once a second the
+    // qualifying zones are counted, and a changed count makes the arrays stale.
+    bool IsZoneShadingCurrent();
+    // The same for the terrain arrays and the visited terrain zones.
+    bool IsTerrainCurrent();
+    // The triangles of the zone about to be added: a box as two, a cylinder as its side and two
+    // fans, the rest as one fan round the last point.
+    void AppendShadeTriangles(int pointCount, unsigned shape);
+
     // Pins the player marker to the map's edge, pointing out.
     void ClampPlayerMarker(NavMapItem* item);
     unsigned SnapToWaypointTarget();

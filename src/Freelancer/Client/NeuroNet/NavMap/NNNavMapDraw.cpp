@@ -227,6 +227,39 @@ namespace
     {
         holder->Render(camera, flags);
     }
+
+    // The id of the player ship's target; 0 without one or while docked.
+    unsigned PlayerTargetID()
+    {
+        if (IsPlayerDocked())
+            return 0;
+        IObjRW* const player = GetPlayerObjRW();
+        if (player == nullptr)
+            return 0;
+        IObjRW* const target = HUDShipOfObjRw(player)->GetTarget();
+        return target != nullptr ? target->GetID() : 0;
+    }
+
+    // A column title of the base list, amber when the list is sorted by it, else pulsed under the
+    // ray.
+    void DrawBaseListTitle(CWinControl* title, bool sorted, Vector const& ray)
+    {
+        if (title == nullptr || !title->HasFlag(WIN3D_VISIBLE))
+            return;
+        ColorRGBA8 colour = g_NNPaletteCyan;
+        if (sorted)
+        {
+            colour = g_NNPaletteAmber;
+        }
+        else if (title->HitTest(&ray))
+        {
+            ColorRGBA8 pulsed = {0, 0, 0, 0};
+            NNUIPulseBlend(&pulsed);
+            colour = pulsed;
+        }
+        title->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
+        title->Draw();
+    }
 } // namespace
 
 CI3DMathEngine* NavMapMath()
@@ -291,6 +324,193 @@ void NavMapDrawBand(float const* from, float const* to, ColorRGBA8 const& center
 // Draw
 // ----------------------------------------------------------------------------------------
 
+void CNNNavMap::DrawObjectiveRows()
+{
+    for (int index = 0; index < OBJECTIVE_ROWS; ++index)
+    {
+        CWinControl* const objective = m_MissionObjective[index];
+        if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE) && index != m_HoveredObjective)
+            objective->Draw();
+        CWinControl* const text = m_ObjectiveText[index];
+        if (text != nullptr && text->HasFlag(WIN3D_VISIBLE))
+            text->Draw();
+    }
+    for (int index = 0; index < OBJECTIVE_ROWS; ++index)
+    {
+        CWinControl* const objective = m_MissionObjective[index];
+        if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE) && index == m_HoveredObjective)
+            objective->Draw();
+    }
+    CWireStaticControl::JoinColumn(m_MissionObjective, OBJECTIVE_ROWS);
+}
+
+bool CNNNavMap::IsItemOutOfView(NavMapItem const* item) const
+{
+    if (m_Transition)
+        return false;
+    // Drawn when unordered.
+    if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
+        return (double)item->Size * (double)m_SystemScale < (double)NAV_MAP_MIN_DRAW_SIZE;
+    if (m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
+        return false;
+    Vector const* const pos = DALib::g_Engine->GetInstancePosition(item->Mesh.EngineInstance);
+    double const dx = (double)pos->x - (double)m_PanOffset.x;
+    double const dy = (double)pos->y - (double)m_PanOffset.y;
+    return dy * dy + dx * dx > (double)NAV_MAP_ZOOM_DRAW_DIST2;
+}
+
+void CNNNavMap::DrawDigit(int digit, Vector const& position)
+{
+    IEngine* const engine = DALib::g_Engine;
+    CClientMeshHolder* const mesh = &m_DigitMeshes[digit];
+    engine->SetInstancePosition(mesh->EngineInstance, &position);
+    engine->UpdateInstance(mesh->EngineInstance, 0, 0.0f);
+    DrawHolder(mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
+}
+
+void CNNNavMap::DrawRouteMarker(NavMapItem* item)
+{
+    IEngine* const engine = DALib::g_Engine;
+    int const number = item->Variant;
+    if (number == 0)
+    {
+        // No number: drawn at 0.4 of its size, the transform put back after.
+        Transform saved = *engine->GetInstanceTransform(item->Mesh.EngineInstance);
+        Transform scaled = saved;
+        NavMapMath()->Scale(scaled.rotation, scaled.rotation, NAV_MAP_PLAIN_MARKER_SCALE);
+        engine->SetInstanceMatrix(item->Mesh.EngineInstance, &scaled);
+        engine->UpdateInstance(item->Mesh.EngineInstance, 0, 0.0f);
+        DrawHolder(&item->Mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
+        engine->SetInstanceMatrix(item->Mesh.EngineInstance, &saved);
+        engine->UpdateInstance(item->Mesh.EngineInstance, 0, 0.0f);
+        return;
+    }
+
+    // The marker, then its number from the digit meshes at the marker's position -- one digit, or
+    // two either side.
+    DrawHolder(&item->Mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
+    Vector const pos = *engine->GetInstancePosition(item->Mesh.EngineInstance);
+    if (number < DIGIT_MESHES)
+    {
+        DrawDigit(number, pos);
+        return;
+    }
+    Vector const tensPosition = {(float)((double)pos.x - (double)NAV_MAP_DIGIT_HALF_GAP), pos.y,
+                                 pos.z};
+    DrawDigit(number / 10, tensPosition);
+    Vector const onesPosition = {(float)((double)pos.x + (double)NAV_MAP_DIGIT_HALF_GAP), pos.y,
+                                 pos.z};
+    DrawDigit(number % 10, onesPosition);
+}
+
+void CNNNavMap::DrawMapItems(unsigned targetID)
+{
+    for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+    {
+        NavMapItem* const item = *it;
+        if (!item->Shown || IsItemOutOfView(item))
+            continue;
+
+        // Once drawn, the blink hides the player marker and the targeted star (a
+        // NAV_MAP_ITEM_SOLAR with the target's id).
+        if (m_DrawnOnce)
+        {
+            if (item->Kind == NAV_MAP_ITEM_PLAYER && m_Blink)
+                continue;
+            if (item->Kind == NAV_MAP_ITEM_SOLAR && m_Blink && item->ID == targetID)
+                continue;
+        }
+
+        // The waypoint and best-path markers are drawn with their numbers once drawn; an unlisted
+        // best-path stop not at all.
+        if (m_DrawnOnce && item->Kind == NAV_MAP_ITEM_BEST_PATH &&
+            item->Variant == NavMapItem::UNLISTED_STOP)
+            continue;
+        if (m_DrawnOnce &&
+            (item->Kind == NAV_MAP_ITEM_WAYPOINT || item->Kind == NAV_MAP_ITEM_BEST_PATH))
+        {
+            DrawRouteMarker(item);
+            continue;
+        }
+
+        // The transform is read (unused), then the draw.
+        DALib::g_Engine->GetInstanceTransform(item->Mesh.EngineInstance);
+        DrawHolder(&item->Mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
+    }
+}
+
+void CNNNavMap::DrawFlatMap()
+{
+    IEngine* const engine = DALib::g_Engine;
+    Transform saved = *engine->GetInstanceTransform(m_ZoomedMapMesh.EngineInstance);
+    Transform flat;
+    MatrixSetIdentity(flat.rotation);
+    flat.translation = {0.0f, 0.0f, NAV_MAP_FLAT_DEPTH};
+    engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &flat);
+    engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, 0.0f);
+    DrawHolder(&m_ZoomedMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
+    engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &saved);
+    engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, 0.0f);
+
+    if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND)
+        DrawLegend();
+}
+
+void CNNNavMap::DrawLegend()
+{
+    IEngine* const engine = DALib::g_Engine;
+    if (m_LegendMesh.EngineInstance == INVALID_INSTANCE_INDEX)
+    {
+        m_LegendMesh.LoadFromPath(NAV_MAP_LEGEND_MESH, 0, false);
+        engine->SetInstancePosition(m_LegendMesh.EngineInstance, &m_MeshPosition);
+        Transform legend = *engine->GetInstanceTransform(m_LegendMesh.EngineInstance);
+        legend.rotation.e[0][0] =
+            (float)((double)legend.rotation.e[0][0] * g_NavMapUniverseStretchX);
+        legend.rotation.e[1][1] =
+            (float)((double)legend.rotation.e[1][1] * g_NavMapUniverseStretchY);
+        engine->SetInstanceMatrix(m_LegendMesh.EngineInstance, &legend);
+        engine->UpdateInstance(m_LegendMesh.EngineInstance, 0, 0.0f);
+    }
+    DrawHolder(&m_LegendMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
+}
+
+void CNNNavMap::DrawBaseList()
+{
+    // The cursor's ray through the Win3D camera.
+    Vector ray;
+    Win3DCursorRayThroughEngine(&ray, g_NavMapMath);
+
+    // The base rows with both halves shown, pulsed when the ray hits either.
+    for (int index = 0; index < BASE_LIST_ROWS; ++index)
+    {
+        CWinControl* const baseText = m_BaseTexts[index];
+        if (baseText == nullptr || !baseText->HasFlag(WIN3D_VISIBLE))
+            continue;
+        CWinControl* const systemText = m_BaseSystemTexts[index];
+        if (systemText == nullptr || !systemText->HasFlag(WIN3D_VISIBLE))
+            continue;
+        ColorRGBA8 colour = g_NNPaletteCyan;
+        if (baseText->HitTest(&ray) || systemText->HitTest(&ray))
+        {
+            ColorRGBA8 pulsed = {0, 0, 0, 0};
+            NNUIPulseBlend(&pulsed);
+            colour = pulsed;
+        }
+        baseText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
+        systemText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
+        baseText->Draw();
+        systemText->Draw();
+    }
+
+    // The list's scroll bar.
+    CWinControl* const scroll = m_BaseListScroll;
+    if (scroll != nullptr && scroll->HasFlag(WIN3D_VISIBLE))
+        scroll->Draw();
+
+    DrawBaseListTitle(m_BaseTitleText, m_BaseListByBase, ray);
+    DrawBaseListTitle(m_SystemTitleText, !m_BaseListByBase, ray);
+}
+
 // Draw the map in its own viewport and restore the window camera before labels and tools.
 // Retail: 0x004926d0
 void CNNNavMap::Draw()
@@ -339,24 +559,7 @@ void CNNNavMap::Draw()
         m_ContinueText->Draw();
     }
 
-    // The objective rows (the hovered one, m_HoveredObjective, last, over
-    // the rest), then their wire joins.
-    for (int index = 0; index < OBJECTIVE_ROWS; ++index)
-    {
-        CWinControl* const objective = m_MissionObjective[index];
-        if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE) && index != m_HoveredObjective)
-            objective->Draw();
-        CWinControl* const text = m_ObjectiveText[index];
-        if (text != nullptr && text->HasFlag(WIN3D_VISIBLE))
-            text->Draw();
-    }
-    for (int index = 0; index < OBJECTIVE_ROWS; ++index)
-    {
-        CWinControl* const objective = m_MissionObjective[index];
-        if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE) && index == m_HoveredObjective)
-            objective->Draw();
-    }
-    CWireStaticControl::JoinColumn(m_MissionObjective, OBJECTIVE_ROWS);
+    DrawObjectiveRows();
 
     // Flush the overlay batches while the panels slide, or while they
     // are shut with the clear-all button up.
@@ -412,161 +615,15 @@ void CNNNavMap::Draw()
         }
         DrawRouteLines();
 
-        // The player ship's target (its id), unless docked.
-        unsigned targetID = 0;
-        if (!IsPlayerDocked())
-        {
-            IObjRW* const player = GetPlayerObjRW();
-            if (player != nullptr)
-            {
-                IObjRW* const target = HUDShipOfObjRw(player)->GetTarget();
-                if (target != nullptr)
-                    targetID = target->GetID();
-            }
-        }
-
         // The markers, with the map-marker option on.
+        unsigned const targetID = PlayerTargetID();
         if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0)
-        {
-            IEngine* const engine = DALib::g_Engine;
-            for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
-            {
-                NavMapItem* const item = *it;
-                if (!item->Shown)
-                    continue;
-
-                // Out of a transition, the system view drops the small
-                // ones and the zoomed view the ones away from the pan.
-                if (!m_Transition)
-                {
-                    if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
-                    {
-                        // Skipped when less (unordered is drawn).
-                        if ((double)item->Size * (double)m_SystemScale <
-                            (double)NAV_MAP_MIN_DRAW_SIZE)
-                            continue;
-                    }
-                    else if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
-                    {
-                        Vector const* const pos = engine->GetInstancePosition(
-                            item->Mesh.EngineInstance);
-                        double const dx = (double)pos->x -
-                                          (double)m_PanOffset.x;
-                        double const dy = (double)pos->y -
-                                          (double)m_PanOffset.y;
-                        // Skipped when greater.
-                        if (dy * dy + dx * dx > (double)NAV_MAP_ZOOM_DRAW_DIST2)
-                            continue;
-                    }
-                }
-
-                // Once drawn, the blink hides the player marker and the targeted star (a
-                // NAV_MAP_ITEM_SOLAR with the target's id).
-                if (m_DrawnOnce)
-                {
-                    if (item->Kind == NAV_MAP_ITEM_PLAYER && m_Blink)
-                        continue;
-                    if (item->Kind == NAV_MAP_ITEM_SOLAR && m_Blink && item->ID == targetID)
-                        continue;
-                }
-
-                // The waypoint and best-path markers are drawn with
-                // their numbers once drawn; an unlisted best-path stop not at all.
-                int const number = item->Variant;
-                if (m_DrawnOnce && item->Kind == NAV_MAP_ITEM_BEST_PATH && number == NavMapItem::UNLISTED_STOP)
-                    continue;
-                if (!m_DrawnOnce || (item->Kind != NAV_MAP_ITEM_WAYPOINT && item->Kind != NAV_MAP_ITEM_BEST_PATH))
-                {
-                    // The transform is read (unused), then the draw.
-                    engine->GetInstanceTransform(item->Mesh.EngineInstance);
-                    DrawHolder(&item->Mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
-                    continue;
-                }
-
-                if (number == 0)
-                {
-                    // No number -- drawn at 0.4 of its size, the
-                    // transform put back after.
-                    Transform saved = *engine->GetInstanceTransform(item->Mesh.EngineInstance);
-                    Transform scaled = saved;
-                    NavMapMath()->Scale(scaled.rotation, scaled.rotation,
-                                        NAV_MAP_PLAIN_MARKER_SCALE);
-                    engine->SetInstanceMatrix(item->Mesh.EngineInstance, &scaled);
-                    engine->UpdateInstance(item->Mesh.EngineInstance, 0, 0.0f);
-                    DrawHolder(&item->Mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
-                    engine->SetInstanceMatrix(item->Mesh.EngineInstance, &saved);
-                    engine->UpdateInstance(item->Mesh.EngineInstance, 0, 0.0f);
-                    continue;
-                }
-
-                // The marker, then its number from the digit meshes
-                // at the marker's position -- one digit, or two either side.
-                DrawHolder(&item->Mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
-                Vector pos = *engine->GetInstancePosition(item->Mesh.EngineInstance);
-                if (number < DIGIT_MESHES)
-                {
-                    CClientMeshHolder* const digit = &m_DigitMeshes[number];
-                    engine->SetInstancePosition(digit->EngineInstance, &pos);
-                    engine->UpdateInstance(digit->EngineInstance, 0, 0.0f);
-                    DrawHolder(digit, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
-                    continue;
-                }
-                int const tens = number / 10;
-                int const ones = number % 10;
-                Vector tensPosition;
-                tensPosition.x = (float)((double)pos.x -
-                                              (double)NAV_MAP_DIGIT_HALF_GAP);
-                tensPosition.y = pos.y;
-                tensPosition.z = pos.z;
-                CClientMeshHolder* const tensDigit = &m_DigitMeshes[tens];
-                engine->SetInstancePosition(tensDigit->EngineInstance, &tensPosition);
-                engine->UpdateInstance(tensDigit->EngineInstance, 0, 0.0f);
-                DrawHolder(tensDigit, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
-                Vector onesPosition;
-                onesPosition.x = (float)((double)pos.x +
-                                               (double)NAV_MAP_DIGIT_HALF_GAP);
-                onesPosition.y = pos.y;
-                onesPosition.z = pos.z;
-                CClientMeshHolder* const onesDigit = &m_DigitMeshes[ones];
-                engine->SetInstancePosition(onesDigit->EngineInstance, &onesPosition);
-                engine->UpdateInstance(onesDigit->EngineInstance, 0, 0.0f);
-                DrawHolder(onesDigit, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
-            }
-        }
+            DrawMapItems(targetID);
         DrawGroupMarkers();
     }
     else
     {
-        // The info-card / legend / base-list modes -- the zoomed map
-        // flat at depth -0.71 (identity rotation), its transform put back after.
-        IEngine* const engine = DALib::g_Engine;
-        Transform saved = *engine->GetInstanceTransform(m_ZoomedMapMesh.EngineInstance);
-        Transform flat;
-        MatrixSetIdentity(flat.rotation);
-        flat.translation = {0.0f, 0.0f, NAV_MAP_FLAT_DEPTH};
-        engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &flat);
-        engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, 0.0f);
-        DrawHolder(&m_ZoomedMapMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
-        engine->SetInstanceMatrix(m_ZoomedMapMesh.EngineInstance, &saved);
-        engine->UpdateInstance(m_ZoomedMapMesh.EngineInstance, 0, 0.0f);
-
-        // The legend, loaded on first use and stretched.
-        if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND)
-        {
-            if (m_LegendMesh.EngineInstance == INVALID_INSTANCE_INDEX)
-            {
-                m_LegendMesh.LoadFromPath(NAV_MAP_LEGEND_MESH, 0, false);
-                engine->SetInstancePosition(m_LegendMesh.EngineInstance, &m_MeshPosition);
-                Transform legend = *engine->GetInstanceTransform(m_LegendMesh.EngineInstance);
-                legend.rotation.e[0][0] = (float)(
-                    (double)legend.rotation.e[0][0] * g_NavMapUniverseStretchX);
-                legend.rotation.e[1][1] = (float)(
-                    (double)legend.rotation.e[1][1] * g_NavMapUniverseStretchY);
-                engine->SetInstanceMatrix(m_LegendMesh.EngineInstance, &legend);
-                engine->UpdateInstance(m_LegendMesh.EngineInstance, 0, 0.0f);
-            }
-            DrawHolder(&m_LegendMesh, &m_Camera, NAV_MAP_MESH_DRAW_FLAGS);
-        }
+        DrawFlatMap();
     }
 
     // A view switch fades the zoomed map in (its alpha from the
@@ -622,76 +679,8 @@ void CNNNavMap::Draw()
             number->Draw();
     }
 
-    // The base list -- each row lit by the cursor ray.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
-    {
-        // The cursor's ray through the Win3D camera.
-        Vector ray;
-        Win3DCursorRayThroughEngine(&ray, g_NavMapMath);
-
-        // The fifteen base rows -- both halves shown, pulsed when the
-        // ray hits either, coloured through WIN_PROP_COLOUR, drawn.
-        for (int index = 0; index < BASE_LIST_ROWS; ++index)
-        {
-            CWinControl* const baseText = m_BaseTexts[index];
-            if (baseText == nullptr || !baseText->HasFlag(WIN3D_VISIBLE))
-                continue;
-            CWinControl* const systemText = m_BaseSystemTexts[index];
-            if (systemText == nullptr || !systemText->HasFlag(WIN3D_VISIBLE))
-                continue;
-            ColorRGBA8 colour = g_NNPaletteCyan;
-            if (baseText->HitTest(&ray) || systemText->HitTest(&ray))
-            {
-                ColorRGBA8 pulsed = {0, 0, 0, 0};
-                NNUIPulseBlend(&pulsed);
-                colour = pulsed;
-            }
-            baseText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
-            systemText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
-            baseText->Draw();
-            systemText->Draw();
-        }
-
-        // The list's scroll bar.
-        CWinControl* const scroll = m_BaseListScroll;
-        if (scroll != nullptr && scroll->HasFlag(WIN3D_VISIBLE))
-            scroll->Draw();
-
-        // The two column titles -- the sorted one amber (m_BaseListByBase
-        // set: bases), the other pulsed under the ray.
-        if (m_BaseTitleText != nullptr && m_BaseTitleText->HasFlag(WIN3D_VISIBLE))
-        {
-            ColorRGBA8 colour = g_NNPaletteCyan;
-            if (m_BaseListByBase)
-            {
-                colour = g_NNPaletteAmber;
-            }
-            else if (m_BaseTitleText->HitTest(&ray))
-            {
-                ColorRGBA8 pulsed = {0, 0, 0, 0};
-                NNUIPulseBlend(&pulsed);
-                colour = pulsed;
-            }
-            m_BaseTitleText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
-            m_BaseTitleText->Draw();
-        }
-        if (m_SystemTitleText != nullptr && m_SystemTitleText->HasFlag(WIN3D_VISIBLE))
-        {
-            ColorRGBA8 colour = g_NNPaletteCyan;
-            if (!m_BaseListByBase)
-            {
-                colour = g_NNPaletteAmber;
-            }
-            else if (m_SystemTitleText->HitTest(&ray))
-            {
-                ColorRGBA8 pulsed = {0, 0, 0, 0};
-                NNUIPulseBlend(&pulsed);
-                colour = pulsed;
-            }
-            m_SystemTitleText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
-            m_SystemTitleText->Draw();
-        }
-    }
+        DrawBaseList();
 
     // The legend's five labels, else the system's name outside the info-card / base-list modes.
     NavMapFilterMode const modeNow = g_NavMapFilterMode;

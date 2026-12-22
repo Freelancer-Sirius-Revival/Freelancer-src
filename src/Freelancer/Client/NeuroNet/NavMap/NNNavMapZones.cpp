@@ -158,6 +158,35 @@ namespace
             pipeline->SetTextureStageState(stage, pair->State, pair->Value);
     }
 
+    // Writes the two triangles of the quad whose points start at base. Returns the end of the
+    // indices written.
+    unsigned short* WriteQuad(unsigned short* index16, int base)
+    {
+        *index16++ = (unsigned short)base;
+        *index16++ = (unsigned short)(base + 1);
+        *index16++ = (unsigned short)(base + 2);
+        *index16++ = (unsigned short)base;
+        *index16++ = (unsigned short)(base + 2);
+        *index16++ = (unsigned short)(base + 3);
+        return index16;
+    }
+
+    // Writes a triangle round the point centre for each of the ringPoints points from ring on.
+    // Returns the end of the indices written.
+    unsigned short* WriteFan(unsigned short* index16, int ring, int ringPoints, int centre)
+    {
+        for (int fan = 0; fan < ringPoints - 1; ++fan)
+        {
+            *index16++ = (unsigned short)(ring + fan);
+            *index16++ = (unsigned short)(ring + fan + 1);
+            *index16++ = (unsigned short)centre;
+        }
+        *index16++ = (unsigned short)(ring + ringPoints - 1);
+        *index16++ = (unsigned short)ring;
+        *index16++ = (unsigned short)centre;
+        return index16;
+    }
+
     // The lighting (D3DRS_LIGHTING, 0x89) saver the three pipeline drawers hold on the stack:
     // the old value read, lighting off, the old value put back on every way out.
     class NavMapLightingOff
@@ -408,6 +437,206 @@ namespace
         NavMapMath()->TransformXform(world, xform, local);
         outPoint = world;
     }
+
+    // The population's feeling towards the player, weighted. 0 without a population.
+    float PopulationFeel(Universe::IZone const* zone, int population, int playerVibe)
+    {
+        float weightedFeel = 0.0f;
+        float totalWeight = 0.0f;
+        if (population > 0)
+        {
+            for (int index = 0; index < population; ++index)
+            {
+                unsigned group = 0;
+                float weight = 0.0f;
+                if (!zone->GetPopulationEntry(index, group, weight))
+                    continue;
+                float feel = 0.0f;
+                if (Reputation::Vibe::GetGroupFeelingsTowards(playerVibe, group, feel) != VIBE_RESULT_OK)
+                    continue;
+                weightedFeel = static_cast<float>((double)feel * (double)weight +
+                                                  (double)weightedFeel);
+                totalWeight = static_cast<float>((double)weight + (double)totalWeight);
+            }
+            if (totalWeight == 0.0f) // x87: kept unless equal
+                totalWeight = 1.0f;
+        }
+        else
+        {
+            totalWeight = 1.0f;
+        }
+        float const average = static_cast<float>((double)weightedFeel / (double)totalWeight);
+        return average;
+    }
+
+    // Whether the political and patrol modes show a zone with this feeling: they keep only the
+    // zone filter's band -- NAV_MAP_ZONE_FILTER_NEUTRAL: neither hostile nor friendly;
+    // NAV_MAP_ZONE_FILTER_HOSTILE: at or below -0.6; NAV_MAP_ZONE_FILTER_FRIENDLY: at or above
+    // 0.6. The other modes show every zone. Decomp-only: without g_NavMapZoneBandFilter every
+    // zone stays.
+    bool IsInZoneFilterBand(float feel)
+    {
+        NavMapFilterMode const mode = g_NavMapFilterMode;
+        if (!g_NavMapZoneBandFilter ||
+            (mode != NAV_MAP_FILTER_POLITICAL && mode != NAV_MAP_FILTER_PATROL))
+            return true;
+        // An unordered feeling is hostile and friendly, not neutral.
+        switch (g_NavMapZoneFilter)
+        {
+        case NAV_MAP_ZONE_FILTER_NEUTRAL:
+            return feel > NAV_MAP_HOSTILE_FEEL && feel < NAV_MAP_FRIENDLY_FEEL;
+        case NAV_MAP_ZONE_FILTER_HOSTILE:
+            return !(feel > NAV_MAP_HOSTILE_FEEL);
+        case NAV_MAP_ZONE_FILTER_FRIENDLY:
+            return !(feel < NAV_MAP_FRIENDLY_FEEL);
+        default:
+            return true;
+        }
+    }
+
+    // ZONE_RING_POINTS points round a sphere's equator (the local XZ plane).
+    void SphereRingPoints(Transform const& xform, float radius, Vector* outPoints)
+    {
+        float angle = 0.0f;
+        for (int index = 0; index < ZONE_RING_POINTS; ++index)
+        {
+            float const localX = static_cast<float>(sin((double)angle) * (double)radius);
+            float const localZ = static_cast<float>(cos((double)angle) * (double)radius);
+            TransformPoint(xform, localX, 0.0f, localZ, outPoints[index]);
+            angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
+        }
+    }
+
+    // A cylinder's CYLINDER_POINTS points: its side as a rectangle and both caps as rings with
+    // their centres.
+    void CylinderPoints(Transform const& xform, float radius, float halfLen, Vector* outPoints)
+    {
+        TransformPoint(xform, radius, halfLen, 0.0f, outPoints[0]);
+        TransformPoint(xform, -radius, halfLen, 0.0f, outPoints[1]);
+        TransformPoint(xform, -radius, -halfLen, 0.0f, outPoints[2]);
+        TransformPoint(xform, radius, -halfLen, 0.0f, outPoints[3]);
+
+        // The caps' centres along the local y axis (column 1 of
+        // the rotation) -- the x offset rounded, the y / z ones not -- with identity
+        // rotations.
+        float const offsetX = static_cast<float>((double)xform.rotation.e[0][1] *
+                                                 (double)halfLen);
+        double const offsetY = (double)xform.rotation.e[1][1] * (double)halfLen;
+        double const offsetZ = (double)xform.rotation.e[2][1] * (double)halfLen;
+        Transform top;
+        Transform bottom;
+        TransformSetIdentity(top);
+        bottom = top;
+        top.translation.x = static_cast<float>((double)offsetX + (double)xform.translation.x);
+        top.translation.y = static_cast<float>(offsetY + (double)xform.translation.y);
+        top.translation.z = static_cast<float>((double)xform.translation.z + offsetZ);
+        bottom.translation.x = static_cast<float>((double)xform.translation.x -
+                                                  (double)offsetX);
+        bottom.translation.y = static_cast<float>((double)xform.translation.y - offsetY);
+        bottom.translation.z = static_cast<float>((double)xform.translation.z - offsetZ);
+
+        // Both rings (sin / cos kept as doubles for the second).
+        float angle = 0.0f;
+        for (int index = 0; index < ZONE_RING_POINTS; ++index)
+        {
+            double const sinA = sin((double)angle);
+            double const cosA = cos((double)angle);
+            TransformPoint(top, static_cast<float>(sinA * (double)radius), 0.0f,
+                           static_cast<float>(cosA * (double)radius), outPoints[CYLINDER_TOP_RING + index]);
+            TransformPoint(bottom, static_cast<float>((double)radius * sinA), 0.0f,
+                           static_cast<float>((double)radius * cosA), outPoints[CYLINDER_BOTTOM_RING + index]);
+            angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
+        }
+        outPoints[CYLINDER_TOP_CENTRE] = top.translation;
+        outPoints[CYLINDER_BOTTOM_CENTRE] = bottom.translation;
+    }
+
+    // The outline points of a zone in map units. Returns their count, 0 for a shape without an
+    // outline.
+    int ZoneOutlinePoints(Universe::IZone const* zone, float systemScale, Vector* outPoints)
+    {
+        Vector size = ZoneMapSize(zone, systemScale);
+        Transform const xform = ZoneMapTransform(zone, systemScale);
+        switch (zone->GetShape())
+        {
+        case Universe::ZONE_SHAPE_SPHERE:
+            SphereRingPoints(xform, size.x, outPoints);
+            return ZONE_RING_POINTS;
+        case Universe::ZONE_SHAPE_ELLIPSOID:
+        {
+            // 16 points of the outline in the world XZ plane: the surface distance along
+            // (sin, 0, cos) through GetRadiusAlong, times systemScale, about the centre (the
+            // products unrounded, each sum rounded to float).
+            float angle = 0.0f;
+            for (int index = 0; index < ZONE_RING_POINTS; ++index)
+            {
+                Vector dir;
+                dir.y = 0.0f;
+                dir.x = (float)sin((double)angle);
+                dir.z = (float)cos((double)angle);
+                double const radius = zone->GetRadiusAlong(dir) * (double)systemScale;
+                outPoints[index].x = static_cast<float>((double)dir.x * radius +
+                                                        (double)xform.translation.x);
+                outPoints[index].y = static_cast<float>((double)dir.y * radius +
+                                                        (double)xform.translation.y);
+                outPoints[index].z = static_cast<float>((double)dir.z * radius +
+                                                        (double)xform.translation.z);
+                angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
+            }
+            return ZONE_RING_POINTS;
+        }
+        case Universe::ZONE_SHAPE_BOX:
+        {
+            // The four top corners.
+            size.x = size.x * NAV_MAP_HALF;
+            size.y = size.y * NAV_MAP_HALF;
+            size.z = size.z * NAV_MAP_HALF;
+            TransformPoint(xform, size.x, size.y, size.z, outPoints[0]);
+            TransformPoint(xform, -size.x, size.y, size.z, outPoints[1]);
+            TransformPoint(xform, -size.x, size.y, -size.z, outPoints[2]);
+            TransformPoint(xform, size.x, size.y, -size.z, outPoints[3]);
+            return QUAD_POINTS;
+        }
+        case Universe::ZONE_SHAPE_CYLINDER:
+        {
+            // The side through the axis: radius Size.x, half length Size.y / 2.
+            size.y = size.y * NAV_MAP_HALF;
+            TransformPoint(xform, size.x, size.y, 0.0f, outPoints[0]);
+            TransformPoint(xform, -size.x, size.y, 0.0f, outPoints[1]);
+            TransformPoint(xform, -size.x, -size.y, 0.0f, outPoints[2]);
+            TransformPoint(xform, size.x, -size.y, 0.0f, outPoints[3]);
+            return QUAD_POINTS;
+        }
+        default:
+            // Ring, mesh and invalid zones have no outline.
+            return 0;
+        }
+    }
+
+    // The terrain texture by the first property bit, TERRAIN_SHAPE_NONE for a zone without
+    // terrain.
+    CNNNavMap::TerrainShape TerrainShapeOf(unsigned long properties)
+    {
+        if ((properties & 0x40) != 0)
+            return CNNNavMap::TERRAIN_SHAPE_ASTEROIDS;
+        if ((properties & 0x80) != 0)
+            return CNNNavMap::TERRAIN_SHAPE_DEBRIS;
+        if ((properties & 0x100) != 0)
+            return CNNNavMap::TERRAIN_SHAPE_ICE;
+        if ((properties & 0x200) != 0)
+            return CNNNavMap::TERRAIN_SHAPE_LAVA;
+        if ((properties & 0x400) != 0)
+            return CNNNavMap::TERRAIN_SHAPE_NOMAD_ASTEROIDS;
+        if ((properties & 0x800) != 0)
+            return CNNNavMap::TERRAIN_SHAPE_ICE_SECOND;
+        if ((properties & 0x1000) != 0)
+            return CNNNavMap::TERRAIN_SHAPE_MINES;
+        if ((properties & 0x2000) != 0)
+            return CNNNavMap::TERRAIN_SHAPE_BADLANDS;
+        if ((properties & Universe::ZONE_PROP_NEBULA) != 0)
+            return CNNNavMap::TERRAIN_SHAPE_DUST_CLOUD;
+        return CNNNavMap::TERRAIN_SHAPE_NONE;
+    }
 } // namespace
 
 // ----------------------------------------------------------------------------------------
@@ -457,6 +686,62 @@ void CNNNavMap::DrawZoneShading()
     ApplyRenderStates(NAV_MAP_RS_OFF);
 }
 
+bool CNNNavMap::IsZoneShadingCurrent()
+{
+    if (!(m_PanOffset.x == m_ShadeCachePan[0] && m_PanOffset.y == m_ShadeCachePan[1] &&
+          m_PanOffset.z == m_ShadeCachePan[2] && m_ShadeCacheZoom == m_ZoomScale &&
+          m_ShadeCacheSystem == m_CurrentSystem->GetID() &&
+          m_ShadeCacheZoneFilter == g_NavMapZoneFilter && m_ShadeCacheFilterMode == g_NavMapFilterMode))
+        return false;
+
+    double const sum = GetClientFrameTimeCapped() + (double)m_ShadeRecheckTimer;
+    m_ShadeRecheckTimer = (float)sum;
+    if (sum < ZONE_RECHECK_SECONDS) // x87: unordered goes on
+        return true;
+    m_ShadeRecheckTimer = static_cast<float>(sum - ZONE_RECHECK_SECONDS);
+    int const missionZoneCount = (int)m_MissionZoneIDs.size();
+    std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
+    int count = 0;
+    for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end();
+         ++it)
+    {
+        Universe::IZone const* const zone = it->Zone;
+        int const population = zone->GetPopulationCount();
+        if (!ShadeZoneQualifies(zone, population, g_NavMapFilterMode, m_MissionZoneIDs,
+                                missionZoneCount))
+            continue;
+        if (m_DebugShowAll || IsZoneVisited(zone, VISIT_SHOWN))
+            ++count;
+    }
+    if (count == m_ShadeZoneCount)
+        return true;
+    m_ShadeZoneCount = count;
+    return false;
+}
+
+void CNNNavMap::AppendShadeTriangles(int pointCount, unsigned shape)
+{
+    int const base = m_ShadeVertexCount;
+    unsigned short* index16 = m_ShadeIndices + m_ShadeIndexCount;
+    if (pointCount == QUAD_POINTS)
+    {
+        index16 = WriteQuad(index16, base);
+    }
+    else if (shape == Universe::ZONE_SHAPE_CYLINDER)
+    {
+        index16 = WriteQuad(index16, base);
+        index16 = WriteFan(index16, base + CYLINDER_TOP_RING, ZONE_RING_POINTS,
+                           base + CYLINDER_TOP_CENTRE);
+        index16 = WriteFan(index16, base + CYLINDER_BOTTOM_RING, ZONE_RING_POINTS,
+                           base + CYLINDER_BOTTOM_CENTRE);
+    }
+    else
+    {
+        index16 = WriteFan(index16, base, pointCount - 1, base + pointCount - 1);
+    }
+    m_ShadeIndexCount = (int)(index16 - m_ShadeIndices);
+}
+
 // Cache the projected shapes by view and filter, checking the qualifying zone count once a second.
 // Retail: 0x0049c740
 bool CNNNavMap::BuildZoneShading()
@@ -464,34 +749,8 @@ bool CNNNavMap::BuildZoneShading()
     int const missionZoneCount = (int)m_MissionZoneIDs.size();
     std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones();
 
-    // Nothing moved -- once a second count the
-    // qualifying zones, and rebuild only when that count changed.
-    if (m_PanOffset.x == m_ShadeCachePan[0] && m_PanOffset.y == m_ShadeCachePan[1] &&
-        m_PanOffset.z == m_ShadeCachePan[2] && m_ShadeCacheZoom == m_ZoomScale &&
-        m_ShadeCacheSystem == m_CurrentSystem->GetID() &&
-        m_ShadeCacheZoneFilter == g_NavMapZoneFilter && m_ShadeCacheFilterMode == g_NavMapFilterMode)
-    {
-        double const sum = GetClientFrameTimeCapped() + (double)m_ShadeRecheckTimer;
-        m_ShadeRecheckTimer = (float)sum;
-        if (sum < ZONE_RECHECK_SECONDS) // x87: unordered goes on
-            return false;
-        m_ShadeRecheckTimer = static_cast<float>(sum - ZONE_RECHECK_SECONDS);
-        int count = 0;
-        for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end();
-             ++it)
-        {
-            Universe::IZone const* const zone = it->Zone;
-            int const population = zone->GetPopulationCount();
-            if (!ShadeZoneQualifies(zone, population, g_NavMapFilterMode, m_MissionZoneIDs,
-                                    missionZoneCount))
-                continue;
-            if (m_DebugShowAll || IsZoneVisited(zone, VISIT_SHOWN))
-                ++count;
-        }
-        if (count == m_ShadeZoneCount)
-            return false;
-        m_ShadeZoneCount = count;
-    }
+    if (IsZoneShadingCurrent())
+        return false;
 
     // The view it is built for.
     m_ShadeCachePan[0] = m_PanOffset.x;
@@ -517,62 +776,13 @@ bool CNNNavMap::BuildZoneShading()
         if (!m_DebugShowAll && !IsZoneVisited(zone, VISIT_SHOWN))
             continue;
 
-        // The population's feeling towards the player, weighted.
-        float weightedFeel = 0.0f;
-        float totalWeight = 0.0f;
-        if (population > 0)
-        {
-            for (int index = 0; index < population; ++index)
-            {
-                unsigned group = 0;
-                float weight = 0.0f;
-                if (!zone->GetPopulationEntry(index, group, weight))
-                    continue;
-                float feel = 0.0f;
-                if (Reputation::Vibe::GetGroupFeelingsTowards(playerVibe, group, feel) != VIBE_RESULT_OK)
-                    continue;
-                weightedFeel = static_cast<float>((double)feel * (double)weight +
-                                                  (double)weightedFeel);
-                totalWeight = static_cast<float>((double)weight + (double)totalWeight);
-            }
-            if (totalWeight == 0.0f) // x87: kept unless equal
-                totalWeight = 1.0f;
-        }
-        else
-        {
-            totalWeight = 1.0f;
-        }
-        float const feel = static_cast<float>((double)weightedFeel / (double)totalWeight);
-
-        // The political and patrol modes keep only the zone filter's band --
-        // NAV_MAP_ZONE_FILTER_NEUTRAL: neither hostile nor friendly; NAV_MAP_ZONE_FILTER_HOSTILE: at
-        // or below -0.6; NAV_MAP_ZONE_FILTER_FRIENDLY: at or above 0.6. Decomp-only: without
-        // g_NavMapZoneBandFilter every zone stays.
-        NavMapFilterMode const mode = g_NavMapFilterMode;
-        if (g_NavMapZoneBandFilter && (mode == NAV_MAP_FILTER_POLITICAL || mode == NAV_MAP_FILTER_PATROL))
-        {
-            NavMapZoneFilter const zoneFilter = g_NavMapZoneFilter;
-            if (zoneFilter == NAV_MAP_ZONE_FILTER_NEUTRAL)
-            {
-                if (!(feel > NAV_MAP_HOSTILE_FEEL))
-                    continue;
-                if (!(feel < NAV_MAP_FRIENDLY_FEEL))
-                    continue;
-            }
-            else if (zoneFilter == NAV_MAP_ZONE_FILTER_HOSTILE)
-            {
-                if (feel > NAV_MAP_HOSTILE_FEEL)
-                    continue;
-            }
-            else if (zoneFilter == NAV_MAP_ZONE_FILTER_FRIENDLY)
-            {
-                if (feel < NAV_MAP_FRIENDLY_FEEL)
-                    continue;
-            }
-        }
+        float const feel = PopulationFeel(zone, population, playerVibe);
+        if (!IsInZoneFilterBand(feel))
+            continue;
 
         // The colour by feeling (amber in the mineable mode), at half alpha outside
         // the political and patrol modes.
+        NavMapFilterMode const mode = g_NavMapFilterMode;
         ColorRGBA8 colour = {0, 0, 0, 0};
         NNReputationColor(&colour, feel);
         if (mode == NAV_MAP_FILTER_MINEABLE)
@@ -589,15 +799,8 @@ bool CNNNavMap::BuildZoneShading()
         int pointCount = 0;
         if (shape == Universe::ZONE_SHAPE_SPHERE)
         {
-            // Sphere: 16 points round the sphere's equator, the centre.
-            float angle = 0.0f;
-            for (int index = 0; index < ZONE_RING_POINTS; ++index)
-            {
-                float const localX = static_cast<float>(sin((double)angle) * (double)size.x);
-                float const localZ = static_cast<float>(cos((double)angle) * (double)size.x);
-                TransformPoint(xform, localX, 0.0f, localZ, points[index]);
-                angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
-            }
+            // Sphere: the points round its equator, the centre.
+            SphereRingPoints(xform, size.x, points);
             points[ZONE_RING_POINTS] = xform.translation;
             pointCount = ZONE_RING_POINTS + 1;
         }
@@ -627,9 +830,8 @@ bool CNNNavMap::BuildZoneShading()
         }
         else if (shape == Universe::ZONE_SHAPE_CYLINDER)
         {
-            // The cylinder -- its side as a rectangle and both
-            // caps as 16-point rings with their centres (38 points). In the zoomed view (or a
-            // transition) the radius shrinks with the zoom.
+            // Cylinder: its side and both caps. In the zoomed view (or a transition) the radius
+            // shrinks with the zoom.
             size.y = static_cast<float>((double)size.y * 0.5);
             if (m_Transition || m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
             {
@@ -637,46 +839,7 @@ bool CNNNavMap::BuildZoneShading()
                                       (double)NAV_MAP_LANE_WIDTH_PER_ZOOM;
                 size.x = static_cast<float>((double)size.x / (shrink + shrink + 1.0));
             }
-            float const radius = size.x;
-            float const halfLen = size.y;
-            TransformPoint(xform, radius, halfLen, 0.0f, points[0]);
-            TransformPoint(xform, -radius, halfLen, 0.0f, points[1]);
-            TransformPoint(xform, -radius, -halfLen, 0.0f, points[2]);
-            TransformPoint(xform, radius, -halfLen, 0.0f, points[3]);
-
-            // The caps' centres along the local y axis (column 1 of
-            // the rotation) -- the x offset rounded, the y / z ones not -- with identity
-            // rotations.
-            float const offsetX = static_cast<float>((double)xform.rotation.e[0][1] *
-                                                     (double)halfLen);
-            double const offsetY = (double)xform.rotation.e[1][1] * (double)halfLen;
-            double const offsetZ = (double)xform.rotation.e[2][1] * (double)halfLen;
-            Transform top;
-            Transform bottom;
-            TransformSetIdentity(top);
-            bottom = top;
-            top.translation.x = static_cast<float>((double)offsetX + (double)xform.translation.x);
-            top.translation.y = static_cast<float>(offsetY + (double)xform.translation.y);
-            top.translation.z = static_cast<float>((double)xform.translation.z + offsetZ);
-            bottom.translation.x = static_cast<float>((double)xform.translation.x -
-                                                      (double)offsetX);
-            bottom.translation.y = static_cast<float>((double)xform.translation.y - offsetY);
-            bottom.translation.z = static_cast<float>((double)xform.translation.z - offsetZ);
-
-            // Both rings (sin / cos kept as doubles for the second).
-            float angle = 0.0f;
-            for (int index = 0; index < ZONE_RING_POINTS; ++index)
-            {
-                double const sinA = sin((double)angle);
-                double const cosA = cos((double)angle);
-                TransformPoint(top, static_cast<float>(sinA * (double)radius), 0.0f,
-                               static_cast<float>(cosA * (double)radius), points[CYLINDER_TOP_RING + index]);
-                TransformPoint(bottom, static_cast<float>((double)radius * sinA), 0.0f,
-                               static_cast<float>((double)radius * cosA), points[CYLINDER_BOTTOM_RING + index]);
-                angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
-            }
-            points[CYLINDER_TOP_CENTRE] = top.translation;
-            points[CYLINDER_BOTTOM_CENTRE] = bottom.translation;
+            CylinderPoints(xform, size.x, size.y, points);
             pointCount = CYLINDER_POINTS;
         }
         else
@@ -704,66 +867,7 @@ bool CNNNavMap::BuildZoneShading()
             ++vertex;
         }
 
-        // The triangles -- a box as two, the cylinder as its side and
-        // two fans, the rest as one fan round the last point.
-        int const base = m_ShadeVertexCount;
-        unsigned short* const index16 = m_ShadeIndices;
-        if (pointCount == QUAD_POINTS)
-        {
-            m_ShadeIndexCount += QUAD_INDICES;
-            int at = m_ShadeIndexCount - QUAD_INDICES;
-            index16[at++] = (unsigned short)base;
-            index16[at++] = (unsigned short)(base + 1);
-            index16[at++] = (unsigned short)(base + 2);
-            index16[at++] = (unsigned short)base;
-            index16[at++] = (unsigned short)(base + 2);
-            index16[at++] = (unsigned short)(base + 3);
-        }
-        else if (shape == Universe::ZONE_SHAPE_CYLINDER)
-        {
-            int at = m_ShadeIndexCount;
-            m_ShadeIndexCount += QUAD_INDICES;
-            index16[at++] = (unsigned short)base;
-            index16[at++] = (unsigned short)(base + 1);
-            index16[at++] = (unsigned short)(base + 2);
-            index16[at++] = (unsigned short)base;
-            index16[at++] = (unsigned short)(base + 2);
-            index16[at++] = (unsigned short)(base + 3);
-            m_ShadeIndexCount += 3 * ZONE_RING_POINTS;
-            for (int ring = CYLINDER_TOP_RING; ring < CYLINDER_TOP_CENTRE - 1; ++ring)
-            {
-                index16[at++] = (unsigned short)(base + ring);
-                index16[at++] = (unsigned short)(base + ring + 1);
-                index16[at++] = (unsigned short)(base + CYLINDER_TOP_CENTRE);
-            }
-            index16[at++] = (unsigned short)(base + CYLINDER_TOP_CENTRE - 1);
-            index16[at++] = (unsigned short)(base + CYLINDER_TOP_RING);
-            index16[at++] = (unsigned short)(base + CYLINDER_TOP_CENTRE);
-            m_ShadeIndexCount += 3 * ZONE_RING_POINTS;
-            for (int ring = CYLINDER_BOTTOM_RING; ring < CYLINDER_BOTTOM_CENTRE - 1; ++ring)
-            {
-                index16[at++] = (unsigned short)(base + ring);
-                index16[at++] = (unsigned short)(base + ring + 1);
-                index16[at++] = (unsigned short)(base + CYLINDER_BOTTOM_CENTRE);
-            }
-            index16[at++] = (unsigned short)(base + CYLINDER_BOTTOM_CENTRE - 1);
-            index16[at++] = (unsigned short)(base + CYLINDER_BOTTOM_RING);
-            index16[at++] = (unsigned short)(base + CYLINDER_BOTTOM_CENTRE);
-        }
-        else
-        {
-            int at = m_ShadeIndexCount;
-            m_ShadeIndexCount += pointCount * 3 - 3;
-            for (int fan = 0; fan < pointCount - 2; ++fan)
-            {
-                index16[at++] = (unsigned short)(base + fan);
-                index16[at++] = (unsigned short)(base + fan + 1);
-                index16[at++] = (unsigned short)(base + pointCount - 1);
-            }
-            index16[at++] = (unsigned short)(base + pointCount - 2);
-            index16[at++] = (unsigned short)base;
-            index16[at++] = (unsigned short)(base + pointCount - 1);
-        }
+        AppendShadeTriangles(pointCount, shape);
         m_ShadeVertexCount += pointCount;
     }
     return true;
@@ -828,36 +932,42 @@ void CNNNavMap::DrawTerrainPatches()
     ApplyRenderStates(NAV_MAP_RS_OFF);
 }
 
+bool CNNNavMap::IsTerrainCurrent()
+{
+    if (!(m_PanOffset.x == m_TerrainCachePan[0] && m_PanOffset.y == m_TerrainCachePan[1] &&
+          m_PanOffset.z == m_TerrainCachePan[2] && m_TerrainCacheZoom == m_ZoomScale &&
+          m_TerrainCacheSystem == m_CurrentSystem->GetID()))
+        return false;
+
+    double const sum = GetClientFrameTimeCapped() + (double)m_TerrainRecheckTimer;
+    m_TerrainRecheckTimer = (float)sum;
+    if (sum < ZONE_RECHECK_SECONDS) // x87: unordered goes on
+        return true;
+    m_TerrainRecheckTimer = static_cast<float>(sum - ZONE_RECHECK_SECONDS);
+    int const zoneCount = (int)m_MapZones.size();
+    int count = 0;
+    for (int index = 0; index < zoneCount; ++index)
+    {
+        Universe::IZone const* const zone = m_MapZones[(size_t)index];
+        if ((zone->GetProperties() & (Universe::ZONE_PROP_OBJECT_ZONE | Universe::ZONE_PROP_NEBULA | Universe::ZONE_PROP_EXCLUSION_ZONE)) == 0)
+            continue;
+        if (m_DebugShowAll || IsZoneVisited(zone, VISIT_SHOWN))
+            ++count;
+    }
+    if (count == m_TerrainZoneCount)
+        return true;
+    m_TerrainZoneCount = count;
+    return false;
+}
+
 // Group consecutive zones by texture and keep exclusion zones black with smooth edges.
 // Retail: 0x0049b600
 bool CNNNavMap::BuildTerrainPatches()
 {
     int const zoneCount = (int)m_MapZones.size();
 
-    // Nothing moved -- once a second count the visited
-    // terrain zones, and rebuild only when that count changed.
-    if (m_PanOffset.x == m_TerrainCachePan[0] && m_PanOffset.y == m_TerrainCachePan[1] &&
-        m_PanOffset.z == m_TerrainCachePan[2] && m_TerrainCacheZoom == m_ZoomScale &&
-        m_TerrainCacheSystem == m_CurrentSystem->GetID())
-    {
-        double const sum = GetClientFrameTimeCapped() + (double)m_TerrainRecheckTimer;
-        m_TerrainRecheckTimer = (float)sum;
-        if (sum < ZONE_RECHECK_SECONDS) // x87: unordered goes on
-            return false;
-        m_TerrainRecheckTimer = static_cast<float>(sum - ZONE_RECHECK_SECONDS);
-        int count = 0;
-        for (int index = 0; index < zoneCount; ++index)
-        {
-            Universe::IZone const* const zone = m_MapZones[(size_t)index];
-            if ((zone->GetProperties() & (Universe::ZONE_PROP_OBJECT_ZONE | Universe::ZONE_PROP_NEBULA | Universe::ZONE_PROP_EXCLUSION_ZONE)) == 0)
-                continue;
-            if (m_DebugShowAll || IsZoneVisited(zone, VISIT_SHOWN))
-                ++count;
-        }
-        if (count == m_TerrainZoneCount)
-            return false;
-        m_TerrainZoneCount = count;
-    }
+    if (IsTerrainCurrent())
+        return false;
 
     // The view it is built for, the frame, everything emptied.
     m_TerrainCachePan[0] = m_PanOffset.x;
@@ -881,30 +991,12 @@ bool CNNNavMap::BuildTerrainPatches()
         if (!m_DebugShowAll && !IsZoneVisited(zone, VISIT_SHOWN))
             continue;
 
-        // The terrain texture by the first property bit; a nebula
-        // zone takes its fog colour, brightened by 1.5 and clamped to 1.
-        TerrainShape shape = TERRAIN_SHAPE_NONE;
+        // A nebula zone takes its fog colour, brightened by 1.5 and clamped to 1.
+        TerrainShape shape = TerrainShapeOf(properties);
         bool noJitter = false;
         float colour[3] = {0.0f, 0.0f, 0.0f};
-        if ((properties & 0x40) != 0)
-            shape = TERRAIN_SHAPE_ASTEROIDS;
-        else if ((properties & 0x80) != 0)
-            shape = TERRAIN_SHAPE_DEBRIS;
-        else if ((properties & 0x100) != 0)
-            shape = TERRAIN_SHAPE_ICE;
-        else if ((properties & 0x200) != 0)
-            shape = TERRAIN_SHAPE_LAVA;
-        else if ((properties & 0x400) != 0)
-            shape = TERRAIN_SHAPE_NOMAD_ASTEROIDS;
-        else if ((properties & 0x800) != 0)
-            shape = TERRAIN_SHAPE_ICE_SECOND;
-        else if ((properties & 0x1000) != 0)
-            shape = TERRAIN_SHAPE_MINES;
-        else if ((properties & 0x2000) != 0)
-            shape = TERRAIN_SHAPE_BADLANDS;
-        else if ((properties & Universe::ZONE_PROP_NEBULA) != 0)
+        if (shape == TERRAIN_SHAPE_DUST_CLOUD)
         {
-            shape = TERRAIN_SHAPE_DUST_CLOUD;
             Vector const& tint = zone->GetFogColor();
             colour[0] = static_cast<float>((double)tint.x * (double)NAV_MAP_ZONE_COLOUR_BOOST);
             colour[1] = static_cast<float>((double)tint.y * (double)NAV_MAP_ZONE_COLOUR_BOOST);
@@ -1049,16 +1141,9 @@ bool CNNNavMap::BuildTerrainPatches()
 
         // A triangle per ring point round the centre.
         m_TerrainPatchIndexCount[m_TerrainPatchCount - 1] += TERRAIN_ZONE_INDICES;
-        unsigned short* const index16 = m_TerrainIndices;
-        for (int fan = 0; fan < TERRAIN_RING_POINTS - 1; ++fan)
-        {
-            index16[m_TerrainIndexCount++] = (unsigned short)(base + fan);
-            index16[m_TerrainIndexCount++] = (unsigned short)(base + fan + 1);
-            index16[m_TerrainIndexCount++] = (unsigned short)(base + TERRAIN_CENTRE);
-        }
-        index16[m_TerrainIndexCount++] = (unsigned short)(base + TERRAIN_RING_POINTS - 1);
-        index16[m_TerrainIndexCount++] = (unsigned short)base;
-        index16[m_TerrainIndexCount++] = (unsigned short)(base + TERRAIN_CENTRE);
+        WriteFan(m_TerrainIndices + m_TerrainIndexCount, base, TERRAIN_RING_POINTS,
+                 base + TERRAIN_CENTRE);
+        m_TerrainIndexCount += TERRAIN_ZONE_INDICES;
     }
     return true;
 }
@@ -1292,80 +1377,8 @@ void CNNNavMap::DrawZoneOutlines()
     {
         Universe::IZone const* const zone = it->Zone;
 
-        // The zone's size and transform in map units, then its outline points by shape.
-        Vector size = ZoneMapSize(zone, m_SystemScale);
-        Transform const xform = ZoneMapTransform(zone, m_SystemScale);
         Vector points[ZONE_RING_POINTS];
-        int pointCount = 0;
-        switch (zone->GetShape())
-        {
-        case Universe::ZONE_SHAPE_SPHERE:
-        {
-            // 16 points round the equator (the local XZ plane).
-            pointCount = ZONE_RING_POINTS;
-            float angle = 0.0f;
-            for (int index = 0; index < ZONE_RING_POINTS; ++index)
-            {
-                float const localX = static_cast<float>(sin((double)angle) * (double)size.x);
-                float const localZ = static_cast<float>(cos((double)angle) * (double)size.x);
-                TransformPoint(xform, localX, 0.0f, localZ, points[index]);
-                angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
-            }
-            break;
-        }
-        case Universe::ZONE_SHAPE_ELLIPSOID:
-        {
-            // 16 points of the outline in the world XZ plane: the surface distance along
-            // (sin, 0, cos) through GetRadiusAlong, times m_SystemScale, about the centre (the
-            // products unrounded, each sum rounded to float).
-            pointCount = ZONE_RING_POINTS;
-            float angle = 0.0f;
-            for (int index = 0; index < ZONE_RING_POINTS; ++index)
-            {
-                Vector dir;
-                dir.y = 0.0f;
-                dir.x = (float)sin((double)angle);
-                dir.z = (float)cos((double)angle);
-                double const radius = zone->GetRadiusAlong(dir) * (double)m_SystemScale;
-                points[index].x = static_cast<float>((double)dir.x * radius +
-                                                     (double)xform.translation.x);
-                points[index].y = static_cast<float>((double)dir.y * radius +
-                                                     (double)xform.translation.y);
-                points[index].z = static_cast<float>((double)dir.z * radius +
-                                                     (double)xform.translation.z);
-                angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
-            }
-            break;
-        }
-        case Universe::ZONE_SHAPE_BOX:
-        {
-            // The four top corners.
-            size.x = size.x * NAV_MAP_HALF;
-            pointCount = QUAD_POINTS;
-            size.y = size.y * NAV_MAP_HALF;
-            size.z = size.z * NAV_MAP_HALF;
-            TransformPoint(xform, size.x, size.y, size.z, points[0]);
-            TransformPoint(xform, -size.x, size.y, size.z, points[1]);
-            TransformPoint(xform, -size.x, size.y, -size.z, points[2]);
-            TransformPoint(xform, size.x, size.y, -size.z, points[3]);
-            break;
-        }
-        case Universe::ZONE_SHAPE_CYLINDER:
-        {
-            // The side through the axis: radius Size.x, half length Size.y / 2.
-            size.y = size.y * NAV_MAP_HALF;
-            pointCount = QUAD_POINTS;
-            TransformPoint(xform, size.x, size.y, 0.0f, points[0]);
-            TransformPoint(xform, -size.x, size.y, 0.0f, points[1]);
-            TransformPoint(xform, -size.x, -size.y, 0.0f, points[2]);
-            TransformPoint(xform, size.x, -size.y, 0.0f, points[3]);
-            break;
-        }
-        default:
-            // Ring, mesh and invalid zones have no outline.
-            break;
-        }
-
+        int const pointCount = ZoneOutlinePoints(zone, m_SystemScale, points);
         if (pointCount != 0)
         {
             // To the map frame, then a closed loop of red bands (opaque on the line, fading
