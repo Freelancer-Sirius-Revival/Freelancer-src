@@ -1,7 +1,4 @@
-// CETractor: the tractor beam equipment that pulls loot in.
-//
-// The individual arms are TractorArm, in TractorArm.cpp. Declared in UtilityEquip.h;
-// shared helpers are in EquipInternal.h.
+// CETractor.
 //
 // Retail: Common.dll, class CETractor.
 
@@ -40,17 +37,14 @@ using namespace CmnCequip;
 // Constants local to this file.
 namespace
 {
-    // A tractor range that means unlimited.
+    // This range has no limit.
     constexpr float UNLIMITED_TRACTOR_RANGE = 0.0f;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-// Owner ship's world Transform (CEngineObject::GetTransform) composed with the hardpoint-local
-// m_HPXform. Shared by
-// CETractor::GetSourcePos/CanSeeTarget/VerifyTarget and, via GetSourcePos, TractorArm
-// (which cannot reach the protected m_HPXform). The owner is not tested.
+// The source of the beam in world space.
 // Retail: 0x0629de50
 Transform ResolveTractorSourceXform(CEqObj const* owner, Transform const& localXform)
 {
@@ -66,8 +60,7 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
     : CInternalEquip(EQUIP_TYPE_TRACTOR, ownerObj, equipID, archObj, missionFlagIn)
     , m_Arms()
 {
-    // Identity unless the owner is a ship with a HPTractorSource hardpoint, which then supplies
-    // the ship-space Transform.
+    // Without the hardpoint HPTractorSource the beam starts at the centre of the ship.
     TransformSetIdentity(m_HPXform);
 
     if (ownerObj == nullptr || !IsObjectClass(ownerObj, CObject::CLASS_SHIP))
@@ -87,11 +80,9 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
 // Retail: 0x0629e170
 CETractor::~CETractor()
 {
-    // CEquip::Destroy, then the m_Arms destructor, which runs before ~CInternalEquip.
     CEquip::Destroy();
 }
 
-// Switch off the tractor when the last active arm finishes.
 // Retail: 0x0629e440
 bool CETractor::Update(float dt, unsigned flags)
 {
@@ -126,12 +117,9 @@ int CETractor::CountActiveArms() const
     return count;
 }
 
-// Reuse an idle arm before allocating another. A valid target switches the tractor on.
 // Retail: 0x0629e270
 TractorFailureCode CETractor::AddTarget(CLoot* target)
 {
-    // On a verify failure Notify(TRACTOR_TARGET_REJECTED) gets the address of the failure code,
-    // not the CLoot.
     TractorFailureCode code = VerifyTarget(target);
     if (code != TRACTOR_OK)
     {
@@ -163,7 +151,6 @@ TractorFailureCode CETractor::AddTarget(CLoot* target)
     return TRACTOR_OK;
 }
 
-// Turn off every arm assigned to this target, leaving other arms active.
 // Retail: 0x0629e3d0
 void CETractor::RemoveTarget(unsigned targetID)
 {
@@ -186,7 +173,6 @@ void CETractor::RemoveTarget(unsigned targetID)
         Activate(false);
 }
 
-// Check range and room for one unit before applying the item-specific limits.
 // Retail: 0x0629e4a0
 TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
 {
@@ -196,8 +182,6 @@ TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
     Vector const sourcePos = GetSourcePos();
     Vector const delta{target->GetPosition().x - sourcePos.x, target->GetPosition().y - sourcePos.y,
                         target->GetPosition().z - sourcePos.z};
-    // UNLIMITED_TRACTOR_RANGE means unlimited. Float deltas, x87 sum order (y^2 + z^2) + x^2; out of range only
-    // when Range^2 is strictly below (unordered passes).
     float const range = GetRange();
     if (range != UNLIMITED_TRACTOR_RANGE)
     {
@@ -210,7 +194,6 @@ TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
     CShip* const shipOwner = ObjectCast<CShip>(m_Owner, CObject::CLASS_SHIP);
 
     Archetype::CEquipmentArchetype const* contentsArch = target->ContentsArch();
-    // Only a positive volume is tested; full only when the unrounded remainder is strictly below.
     float const volume = contentsArch->Volume;
     if (volume > 0.0f && shipOwner->GetCargoHoldRemaining() < volume)
         return TRACTOR_CARGO_FULL;
@@ -247,8 +230,6 @@ Vector CETractor::GetSourcePos() const
 // Retail: 0x0629e660
 bool CETractor::CanSeeTarget(CLoot const* target) const
 {
-    // A range check only, no line-of-sight raycast. Unlike VerifyTarget the
-    // differences stay unrounded in double and the sum order is (dz^2 + dy^2) + dx^2.
     Vector const sourcePos = GetSourcePos();
     double const dx = (double)target->GetPosition().x - sourcePos.x;
     double const dy = (double)target->GetPosition().y - sourcePos.y;

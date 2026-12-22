@@ -1,6 +1,4 @@
-// CECargo: the cargo equipment object, a stack of a commodity or item held in the cargo hold.
-//
-// Declared in Equip.h; shared helpers are in EquipInternal.h.
+// CECargo: a stack of cargo.
 //
 // Retail: Common.dll, Common\CECargo.cpp.
 
@@ -42,13 +40,12 @@ CECargo::CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipment
     m_CargoPod = nullptr;
     m_HitPts = 0.0f;
     m_Count = 0;
-    CEquip::Activate(false);   // non-virtual
+    CEquip::Activate(false);
 }
 
 // Retail: 0x062954b0
 CECargo::~CECargo()
 {
-    // The same pod unlink as Destroy(), then the non-virtual CEquip::Destroy().
     if (m_CargoPod != nullptr)
         m_CargoPod->EmptyPod();
     CEquip::Destroy();
@@ -65,13 +62,12 @@ bool CECargo::IsDestroyed() const
 // Retail: 0x062957f0
 void CECargo::Destroy()
 {
-    // EmptyPod() clears both sides of the link.
     if (m_CargoPod != nullptr)
         m_CargoPod->EmptyPod();
     CEquip::Destroy();
 }
 
-// Cargo outside the bay links to the first connected pod at the specified hardpoint.
+// A hardpoint other than the bay names the cargo pod that holds the stack.
 // Retail: 0x06295510
 void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& hardpoint)
 {
@@ -84,7 +80,6 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
     if (CallDacomStricmp(hp, EquipDesc::CARGO_BAY_HP_NAME.Value) == 0)
         return;
 
-    // The walk ends at the first item the cast rejects.
     EquipTraverser walk(EQUIP_TYPE_CARGO_POD);
     CECargoPod* pod = CECargoPod::Cast(m_Owner->GetEquipManager().Traverse(walk));
     while (pod != nullptr)
@@ -107,11 +102,10 @@ void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& har
           m_Owner->GetArchetype()->Nickname.GetLogString());
 }
 
-// Two partial units count as one when their combined health falls short of a full unit.
+// Two damaged units with less than full health together become one.
 // Retail: 0x06295630
 void CECargo::AddToStack(unsigned amount, float healthFrac)
 {
-    // GetRelativeHealth is used unrounded. NaN takes the `!(x < 1)` branch.
     if (!(GetRelativeHealth() < 1.0))
     {
         m_Count += amount;
@@ -120,7 +114,7 @@ void CECargo::AddToStack(unsigned amount, float healthFrac)
     {
         if (!(healthFrac < 1.0f))
         {
-            m_Count += amount;                            // no SetHitPoints
+            m_Count += amount;
             return;
         }
         healthFrac = (float)(GetRelativeHealth() + healthFrac);
@@ -137,7 +131,6 @@ void CECargo::AddToStack(unsigned amount, float healthFrac)
     SetHitPoints(GetMaxHitPoints() * healthFrac);
 }
 
-// Reset health even when the removal empties the stack.
 // Retail: 0x062956d0
 void CECargo::RemoveFromStack(unsigned amount)
 {
@@ -157,16 +150,13 @@ float CECargo::GetHitPoints() const
 // Retail: 0x06295820
 void CECargo::SetHitPoints(float hit)
 {
-    // Overrides the base CEquip no-op.
     m_HitPts = hit;
 }
 
 // Retail: 0x06295750
 bool CECargo::GetEquipDesc(EquipDesc& desc) const
 {
-    // Unlike CEquip::GetEquipDesc: fails on m_Count == 0, not equipped, the hardpoint from
-    // the linked pod (else internal). The health is m_HitPts / m_Arch->HitPts, not the virtual
-    // GetRelativeHealth.
+    // False for an empty stack. Cargo in a pod has the hardpoint of the pod.
     if (m_Count == 0)
         return false;
     desc.SetArchID(m_Arch->GetID());

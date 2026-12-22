@@ -1,26 +1,20 @@
-// SubObjectID: the id makers for collision groups, equipment and shields, and the range tests on
-// sub-object ids.
+// The ids of the parts of an object: collision groups, equipment and shields.
 //
 // Retail: Common.dll.
 
 #include "Common/Object.h"
-
-// ============================================================================
-// SubObjectID implementation
-// ============================================================================
 
 namespace SubObjectID
 {
     // Constants local to this file.
     namespace
     {
-        // Each maker increments before returning an ID. The range tests include the seed itself.
+        // The first id is one higher than the base.
         const int GROUP_ID_BASE = 3;
         const int EQUIP_ID_BASE = 0x21;
         const int EQUIP_ID_END = 0xffff;
     } // namespace
 
-    // The first generated group ID is 4.
     // Retail: 0x06334550
     CollGroupIDMaker::CollGroupIDMaker()
         : m_NextID(GROUP_ID_BASE)
@@ -81,14 +75,13 @@ namespace SubObjectID
     // Retail: 0x063344f0
     bool IsArchGroupID(unsigned short id)
     {
-        // Range checks, not bit tests.
         return id >= GROUP_ID_BASE && id < EQUIP_ID_BASE;
     }
 
     // Retail: 0x06334510
     bool IsEquipID(unsigned short id)
     {
-        // Also covers the shield sub-range; IsShieldEquipID tells shields apart.
+        // Also true for the ids of shields.
         return id >= EQUIP_ID_BASE && id < EQUIP_ID_END;
     }
 

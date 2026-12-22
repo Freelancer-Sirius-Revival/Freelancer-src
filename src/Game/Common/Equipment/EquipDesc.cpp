@@ -1,11 +1,7 @@
-// EquipDesc, EquipDescVector and EquipDescList: the description of one piece of equipment or
-// cargo on an object, and the collections of them.
+// EquipDesc and its lists.
 //
-// Also EquipDesc::CARGO_BAY_HP_NAME and the exported std::list / std::vector<EquipDesc> and
-// WeightedVector<unsigned int> instantiations. CARGO_BAY_HP_NAME is StringAlloc'd by a dynamic
-// initialiser, so StringCache.cpp (s_StringCacheOwner) must precede this file; among the
-// goods files this one comes first (then Constants.cpp, Loadout.cpp,
-// GoodList.cpp).
+// CARGO_BAY_HP_NAME needs the string cache, so StringCache.cpp is initialised before this file.
+// Constants.cpp, Loadout.cpp and GoodList.cpp come after it.
 //
 // Retail: Common.dll.
 
@@ -25,22 +21,17 @@
 // Constants local to this file.
 namespace
 {
-    // FindMatchingCargo's best difference before a match: above any difference of two healths.
+    // More than any difference of two healths.
     constexpr float NO_MATCH_HEALTH_DIFF = 2.0f;
 } // namespace
 
 // Variables local to this file.
 namespace
 {
-    // The equipment ids GetCargoSpaceOccupied has reported as missing.
+    // Each unknown id is logged once.
     std::set<unsigned> s_ReportedMissingCargoArchIDs;
 } // namespace
 
-// ---------------------------------------------------------------------------
-// EquipDesc
-// ---------------------------------------------------------------------------
-
-// Allocated by a dynamic initialiser.
 CacheString const EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
 
 // Retail: 0x06309ae0
@@ -160,10 +151,7 @@ void EquipDesc::SetOwner(int newOwner)
     Owner = (unsigned)newOwner;
 }
 
-// Only cargo-bay items (cargo and internal equipment) with a nonzero ArchID occupy space; with
-// [Cargo] external_equipment_uses_hold set, mounted external items do as well. The product is
-// returned unrounded (hence double). An item whose equipment does not exist (from a save file
-// or the network) occupies no space; the silent lookup keeps the log to one line per id.
+// An archetype that does not exist, from a save file or the network, takes no space.
 // Retail: 0x06309b90
 double EquipDesc::GetCargoSpaceOccupied() const
 {
@@ -186,16 +174,15 @@ double EquipDesc::GetCargoSpaceOccupied() const
     return (double)Count * arch->Volume;
 }
 
-// Stacks can merge across equipment IDs and health values. Hardpoint names ignore case.
+// The hardpoint names are compared without case.
 bool EquipDesc::IsSameStack(EquipDesc const& other) const
 {
     return ArchID == other.ArchID && Mission == other.Mission && Owner == other.Owner &&
            CallDacomStricmp(Hardpoint.Value, other.Hardpoint.Value) == 0;
 }
 
-// A full-health stack (not below 1.0, which includes NaN) takes the incoming health. Two damaged
-// stacks add their healths: from 1.0 up the counts add and the health is the part above 1.0;
-// below 1.0 the two damaged units count as one.
+// The healths of two damaged items are added. Below 1 the two become one item, from 1 on one item
+// is full and the other keeps the rest.
 void EquipDesc::AddToStack(EquipDesc const& added)
 {
     if (!(Health < 1.0f))
@@ -209,7 +196,6 @@ void EquipDesc::AddToStack(EquipDesc const& added)
     }
     else
     {
-        // The sum of two floats is exact in a double.
         double const sum = (double)Health + added.Health;
         int const total = added.Count + Count;
         if (!(sum < 1.0))
@@ -237,15 +223,11 @@ void EquipDescVector::Append(EquipDescVector const& other)
     m_Items.insert(m_Items.end(), other.m_Items.begin(), other.m_Items.end());
 }
 
-// Return one for a merge into an existing stack and zero for an append.
 // Retail: 0x0630a0b0
 int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 {
     if (combinable)
     {
-        // An entry with the archetype matches when mission flag, owner and hardpoint (DACOM
-        // stricmp) are equal; the scan goes on to the next entry with the archetype and appends
-        // when none matches all three (the original restarted the scan and never ended).
         for (EquipDesc& item : m_Items)
         {
             if (!item.IsSameStack(desc))
@@ -259,7 +241,6 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
     return 0;
 }
 
-// Search by archetype ID, resuming after the previous matching descriptor.
 // Retail: 0x0630a350
 EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
 {
@@ -285,9 +266,6 @@ static_assert(offsetof(EquipDesc, Count) == 0x14, "EquipDesc+0x14 count");
 static_assert(offsetof(EquipDesc, Mission) == 0x18, "EquipDesc+0x18 mission");
 static_assert(offsetof(EquipDesc, Owner) == 0x1C, "EquipDesc+0x1C owner");
 
-// ---------------------------------------------------------------------------
-// EquipDescList. freelancer.exe holds one static instance.
-// ---------------------------------------------------------------------------
 EquipDescList::EquipDescList()
     : m_Items()
 {
@@ -297,16 +275,11 @@ EquipDescList::~EquipDescList()
 {
 }
 
-// Returns 0/1 and never assigns an ID; same health-aware merge as
-// EquipDescVector::AddEquipmentItem.
 // Retail: 0x0630a4d0
 int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 {
     if (combinable)
     {
-        // An entry with the archetype matches when mission flag, owner and hardpoint (DACOM
-        // stricmp) are equal; the scan goes on to the next entry with the archetype and appends
-        // when none matches all three (the original restarted the scan and never ended).
         for (EquipDesc& item : m_Items)
         {
             if (!item.IsSameStack(desc))
@@ -333,8 +306,6 @@ EquipDescList::EquipDescList(EquipDescVector const& other)
 {
 }
 
-// countToRemove REMOVE_WHOLE_STACK removes the whole stack; a partial removal resets Health to
-// 1.0. Returns -1 if id is not found, 0 if the item was erased, 1 if some Count is left.
 // Retail: 0x0630a660
 int EquipDescList::RemoveEquipmentItem(unsigned short id, int countToRemove)
 {
@@ -379,7 +350,6 @@ EquipDesc const* EquipDescList::FindEquipmentItem(unsigned short id) const
     return const_cast<EquipDescList*>(this)->FindEquipmentItem(id);
 }
 
-// Matches by Hardpoint pointer identity.
 // Retail: 0x0630a6e0
 EquipDesc* EquipDescList::FindEquipmentItem(CacheString const& hp)
 {
@@ -397,7 +367,6 @@ EquipDesc const* EquipDescList::FindEquipmentItem(CacheString const& hp) const
     return const_cast<EquipDescList*>(this)->FindEquipmentItem(hp);
 }
 
-// First match, or the next one after prev.
 // Retail: 0x0630a710
 EquipDesc* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
 {
@@ -420,8 +389,7 @@ EquipDesc const* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc c
     return const_cast<EquipDescList*>(this)->TraverseEquipmentType(type, prev);
 }
 
-// For stacks, take the first with enough units. For individual items, minimise the signed
-// difference targetHealth - Health. A healthier item can win even if it is farther from the target.
+// The difference has a sign: a healthier item wins over one that is closer to targetHealth.
 // Retail: 0x0630a790
 EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, float targetHealth) const
 {
@@ -442,8 +410,6 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
         if (item.ArchID != type || item.Mission || item.Equipped)
             continue;
 
-        // The difference stays unrounded; unordered keeps the old best and
-        // only the winner is rounded to float.
         double const diff = (double)targetHealth - item.Health;
         if (diff < bestDiff)
         {
@@ -454,7 +420,7 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
     return best;
 }
 
-// Each unrounded per-item product is added to the float total, rounded each step.
+// The sum is rounded to float after each item.
 // Retail: 0x0630a8e0
 float EquipDescList::GetCargoSpaceOccupied() const
 {
@@ -464,12 +430,9 @@ float EquipDescList::GetCargoSpaceOccupied() const
     return total;
 }
 
-// ===========================================================================
-// FreeLancer.exe, Server.dll and rpclocal.dll import the members of std::list<EquipDesc> and
-// std::vector<EquipDesc> by name; the importing declarations are in EquipDesc.h.
-// ===========================================================================
+// For the other modules, see EquipDesc.h.
 template class COMMON_API std::list<EquipDesc>;
 template class COMMON_API std::vector<EquipDesc>;
 
-// Exports the members of WeightedVector<unsigned int>.
+// Exported for the other modules.
 template class COMMON_API WeightedVector<unsigned int>;

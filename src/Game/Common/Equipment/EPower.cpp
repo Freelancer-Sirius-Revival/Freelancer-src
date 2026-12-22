@@ -1,6 +1,4 @@
-// CEPower: the power plant equipment.
-//
-// Declared in EngineEquip.h; shared helpers are in EquipInternal.h.
+// CEPower.
 //
 // Retail: Common.dll, class CEPower.
 
@@ -39,29 +37,25 @@ CEPower::CEPower(CEqObj* ownerObj, unsigned short equipID, Archetype::CPowerArch
                  bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_POWER, ownerObj, equipID, archObj, missionFlag)
 {
-    // The non-virtual CEquip::Activate.
     CEquip::Activate(true);
 }
 
 // Retail: 0x0629f3b0
 CEPower::~CEPower()
 {
-    // The non-virtual CEquip::Destroy(), so EquipManager's plain deletes still notify.
     CEquip::Destroy();
 }
 
-// Recharge the owner's main supply first, then the separate thrust capacitor on ships.
 // Retail: 0x0629f410
 bool CEPower::Update(float dt, unsigned flags)
 {
-    // The sums are compared unrounded; equal, above or NaN store the cap.
+    // Client and server must get the same power: the sum is rounded to float once.
     if (IsFunctioning())
     {
         float const chargeRate = PowerArch()->ChargeRate;
         double const newPower = (double)chargeRate * dt + m_Owner->GetPower();
         m_Owner->SetPower((newPower < m_Owner->GetMaxPower()) ? (float)newPower : m_Owner->GetMaxPower());
 
-        // The thrust capacitor exists only on ships.
         if (IsObjectClass(m_Owner, CObject::CLASS_SHIP))
         {
             float const thrustChargeRate = PowerArch()->ThrustChargeRate;
@@ -76,7 +70,6 @@ bool CEPower::Update(float dt, unsigned flags)
 // Retail: 0x06294b40
 float CEPower::GetChargeRate() const
 {
-    // No m_Arch null or class test (likewise below).
     if (IsDestroyed())
         return 0.0f;
     return PowerArch()->ChargeRate;

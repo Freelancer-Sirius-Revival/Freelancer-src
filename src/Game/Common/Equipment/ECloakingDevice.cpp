@@ -1,6 +1,4 @@
-// CECloakingDevice: the cloaking device equipment.
-//
-// Declared in UtilityEquip.h; shared helpers are in EquipInternal.h.
+// CECloakingDevice.
 //
 // Retail: Common.dll, class CECloakingDevice.
 
@@ -39,14 +37,13 @@ using namespace CmnCequip;
 // Constants local to this file.
 namespace
 {
-    // A fade time not greater than this counts as instant (seconds).
+    // A shorter fade has no duration.
     constexpr double INSTANT_FADE_SECONDS = 0.001;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // A new cloaking device starts active.
     bool s_CloakStartsActive = true;
 
     const DecompExtended::Key CLOAK_KEYS[] = {
@@ -66,7 +63,7 @@ CECloakingDevice::CECloakingDevice(CEqObj* ownerObj, unsigned short equipID,
     , m_FadeTarget(0)
     , m_BaselineState(0)
 {
-    // The timer is set only by Activate and then overwritten with CloakOutTime.
+    // The first Update ends this fade.
     Activate(s_CloakStartsActive);
     m_CloakTimer = CloakArch()->CloakOutTime;
 }
@@ -74,16 +71,13 @@ CECloakingDevice::CECloakingDevice(CEqObj* ownerObj, unsigned short equipID,
 // Retail: 0x06294520
 CECloakingDevice::~CECloakingDevice()
 {
-    // The non-virtual CExternalEquip::Destroy(); ~CAttachedEquip does the rest.
     CExternalEquip::Destroy();
 }
 
-// Report the cloak fraction to the owner during a fade, including the step that completes it.
+// The owner receives the fraction in every step of a fade, also in the last one.
 // Retail: 0x06294660
 bool CECloakingDevice::Update(float dt, unsigned flags)
 {
-    // The fade compare uses the unrounded sum (x87); only a strictly greater, ordered sum
-    // settles the fade. The tail repeats CAttachedEquip::Update.
     if (!IsDestroyed() && m_FadeTarget != m_BaselineState)
     {
         Archetype::CCloakingDeviceArchetype const* cloakingArch = CloakArch();
@@ -103,16 +97,15 @@ bool CECloakingDevice::Update(float dt, unsigned flags)
     return CExternalEquip::Update(dt, flags);
 }
 
-// A reversal converts the current cloak fraction to elapsed time in the opposite direction.
+// A fade that turns back starts from the current fraction.
 // Retail: 0x06294770
 bool CECloakingDevice::Activate(bool active)
 {
-    // Mid-fade, the timer is rescaled from the unrounded CloakPercent (x87).
     if (IsActive() == active)
         return active;
 
     bool const result = CEquip::Activate(active);
-    unsigned char const newFadeTarget = this->m_Active; // CEquip::m_Active after the toggle
+    unsigned char const newFadeTarget = this->m_Active;
     unsigned char const oldFadeTarget = m_FadeTarget;
     if (oldFadeTarget == newFadeTarget)
         return result;
@@ -132,12 +125,10 @@ bool CECloakingDevice::Activate(bool active)
     return result;
 }
 
-// Return a fraction, with one meaning fully cloaked. Cloaking uses CloakOutTime.
+// CloakOutTime is the time to become invisible.
 // Retail: 0x062945d0
 double CECloakingDevice::CloakPercent() const
 {
-    // A fade time not greater than INSTANT_FADE_SECONDS (or NaN) counts as instant. The
-    // result is left unrounded (x87).
     if (m_FadeTarget == m_BaselineState)
         return (m_BaselineState != 0) ? 1.0f : 0.0f;
     Archetype::CCloakingDeviceArchetype const* cloakingArch = CloakArch();

@@ -1,9 +1,4 @@
-// The steering equipment classes: CPhysControllerEquip (the base) and the physics controllers
-// CSteering, CNudgeEngine and CStrafeEngine.
-//
-// Each one holds a ship's axis throttle, nudge vector or strafe direction and applies it in
-// its do_simulation_controller callback. The classes are declared in Steering.h; shared
-// helpers are in EquipInternal.h (namespace CmnCequip).
+// The controllers that turn a ship and push it sideways.
 //
 // Retail: Common.dll, Common\CStrafeEngine.cpp (class CStrafeEngine).
 
@@ -39,17 +34,12 @@
 
 using namespace CmnCequip;
 
-// ============================================================
-// CPhysControllerEquip — base equipment physics controller
-// ============================================================
-
 // Retail: 0x06286e40
 CPhysControllerEquip::CPhysControllerEquip()
     : m_ControllerEnabled(false)
 {
 }
 
-// A direct DisableController call when the controller is registered, then ~CController.
 // Retail: 0x06287870
 CPhysControllerEquip::~CPhysControllerEquip()
 {
@@ -59,7 +49,6 @@ CPhysControllerEquip::~CPhysControllerEquip()
     }
 }
 
-// Only the first registration wakes the controller. An enabled controller keeps its object.
 // Retail: 0x0629b090
 bool CPhysControllerEquip::ControlObject(CObject* object)
 {
@@ -89,10 +78,6 @@ bool CPhysControllerEquip::IsControllerEnabled() const
     return m_ControllerEnabled;
 }
 
-// ============================================================
-// CSteering — ship steering controller
-// ============================================================
-
 float const CSteering::AXIS_CHANGE_THRESHOLD = 1e-6f;
 
 // Retail: 0x062bb5e0
@@ -111,8 +96,6 @@ CSteering::~CSteering()
 // Retail: 0x062ad330
 bool CSteering::EnableController()
 {
-    // An unconditional virtual ControlObject(m_OwnerShip), with no guard; ControlObject is the
-    // idempotency check.
     return ControlObject(m_OwnerShip);
 }
 
@@ -125,15 +108,12 @@ bool CSteering::Activate(bool on)
 // Retail: 0x062877f0
 bool CSteering::IsActive() const
 {
-    // The virtual IsControllerEnabled, then m_Active.
     return IsControllerEnabled() && m_Active;
 }
 
 // Retail: 0x062bb610
 double CSteering::GetAxisSteeringTorque(unsigned axis, float factor) const
 {
-    // m_OwnerShip and its archetype are dereferenced without a test; any other axis returns the
-    // local 0.0f times factor. The product stays unrounded (x87).
     float const zero = 0.0f;
     if (!IsControllerEnabled() || !m_Active)
         return zero;
@@ -152,19 +132,17 @@ Vector const& CSteering::GetAxisThrottle() const
     return m_AxisThrottle;
 }
 
-// Clamp the three axes before testing for a change large enough to wake the controller.
+// Each axis is limited to -1 to 1. A very small change is ignored, so that the controller can
+// sleep.
 // Retail: 0x062bb6a0
 void CSteering::SetAxisThrottle(Vector const& throttle)
 {
-    // Each axis (z, y, x) is clamped to [-1, 1]; a NaN passes through.
     float const clampedZ = throttle.z < -1.0f ? -1.0f : (throttle.z > 1.0f ? 1.0f : throttle.z);
     float const clampedY = throttle.y < -1.0f ? -1.0f : (throttle.y > 1.0f ? 1.0f : throttle.y);
     float const clampedX = throttle.x < -1.0f ? -1.0f : (throttle.x > 1.0f ? 1.0f : throttle.x);
 
-    // The threshold is squared and stored as a float.
     float const thresholdSq = AXIS_CHANGE_THRESHOLD * AXIS_CHANGE_THRESHOLD;
 
-    // Squared differences stay on the FPU; greater or unordered on any axis updates.
     double const dx = (double)m_AxisThrottle.x - clampedX;
     double const dy = (double)m_AxisThrottle.y - clampedY;
     double const dz = (double)m_AxisThrottle.z - clampedZ;
@@ -182,7 +160,7 @@ void CSteering::SetOwner(CShip* ship)
     m_OwnerShip = ship;
 }
 
-// Scale the requested turn in ship axes, then return the torque to world space.
+// The torque of each axis applies in ship space.
 // Retail: 0x062bb7c0
 void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
@@ -191,7 +169,6 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
         return;
     if (!m_Active)
         return;
-    // Unrounded; a NaN does not return.
     double const lenSq = ((double)m_AxisThrottle.x * m_AxisThrottle.x + (double)m_AxisThrottle.y * m_AxisThrottle.y) +
                          (double)m_AxisThrottle.z * m_AxisThrottle.z;
     if (lenSq == 0.0)
@@ -210,17 +187,12 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
     Rotate(torque, eventSim->delta_time);
 }
 
-// ============================================================
-// CNudgeEngine — lightweight controller that applies a nudge vector
-// ============================================================
-
-// Exported; SetNudgeVec reads s_NudgeChangeThreshold, which starts at the same value.
+// SetNudgeVec uses s_NudgeChangeThreshold instead.
 float const CNudgeEngine::NUDGE_CHANGE_THRESHOLD = 9.9999997e-05f;
 
 // Helpers local to this file.
 namespace
 {
-    // The per-axis change below which SetNudgeVec keeps the current nudge vector.
     float s_NudgeChangeThreshold = 0.0001f;
 
     const DecompExtended::Key NUDGE_KEYS[] = {
@@ -233,11 +205,10 @@ namespace
 
     DecompExtended::Registration s_NudgeKeysRegistration(NUDGE_KEYS);
 
-    // Share of each axis in a diagonal strafe direction: 1 / sqrt(2).
+    // 1 / sqrt(2)
     const float DIAGONAL_AXIS_SHARE = 0.70710677f;
 } // namespace
 
-// Same shape as CSteering's ctor; m_OwnerShip is this class's own.
 // Retail: 0x062ad220
 CNudgeEngine::CNudgeEngine()
     : m_OwnerShip(nullptr)
@@ -266,7 +237,6 @@ bool CNudgeEngine::Activate(bool on)
 // Retail: 0x062877f0
 bool CNudgeEngine::IsActive() const
 {
-    // The virtual IsControllerEnabled, then m_Active.
     return IsControllerEnabled() && m_Active;
 }
 
@@ -276,11 +246,9 @@ Vector CNudgeEngine::GetNudgeVec() const
     return m_CurrentNudge;
 }
 
-// Test the requested change before limiting the vector to unit length.
 // Retail: 0x062ad250
 void CNudgeEngine::SetNudgeVec(Vector const& vec)
 {
-    // Same change test as CSteering::SetAxisThrottle.
     float const thresholdSq = s_NudgeChangeThreshold * s_NudgeChangeThreshold;
     double const diffX = (double)m_CurrentNudge.x - vec.x;
     double const diffY = (double)m_CurrentNudge.y - vec.y;
@@ -288,10 +256,8 @@ void CNudgeEngine::SetNudgeVec(Vector const& vec)
     if (diffX * diffX <= thresholdSq && diffY * diffY <= thresholdSq && diffZ * diffZ <= thresholdSq)
         return;
 
-    // Wakeup() comes before m_CurrentNudge is written.
     Wakeup();
 
-    // Only an ordered length > 1 normalises, by the unrounded reciprocal.
     double const len = sqrt(((double)vec.z * vec.z + (double)vec.y * vec.y) + (double)vec.x * vec.x);
     m_CurrentNudge = vec;
     if (!(len > 1.0))
@@ -308,7 +274,6 @@ void CNudgeEngine::SetOwner(CShip* ship)
     m_OwnerShip = ship;
 }
 
-// Rotate the ship-local nudge into world space before applying the force.
 // Retail: 0x062ad340
 void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
@@ -317,7 +282,6 @@ void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
         return;
     if (!m_Active)
         return;
-    // The gate is exactly 0.0, not NUDGE_CHANGE_THRESHOLD; a NaN does not return.
     double const lenSq = ((double)m_CurrentNudge.x * m_CurrentNudge.x + (double)m_CurrentNudge.y * m_CurrentNudge.y) +
                          (double)m_CurrentNudge.z * m_CurrentNudge.z;
     if (lenSq == 0.0)
@@ -332,10 +296,6 @@ void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
     force.z = world.z * scale;
     Push(force, eventSim->delta_time);
 }
-
-// ============================================================
-// CStrafeEngine — strafe thruster controller
-// ============================================================
 
 // Retail: 0x062bb920
 CStrafeEngine::CStrafeEngine()
@@ -378,16 +338,14 @@ void CStrafeEngine::SetOwner(CShip* ship)
     m_OwnerShip = ship;
 }
 
-// Spend thrust power before resolving direction. Insufficient power cancels the strafe.
 // Retail: 0x062bb960
 void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // An unknown direction returns after the power has been drained.
     (void)coreList;
     if (m_CurrentStrafe == STRAFE_NONE)
         return;
 
-    // Cost stays unrounded; a cost above the pool (or unordered) cancels the strafe.
+    // The difference is rounded to float once.
     double const cost = (double)m_OwnerShip->Shiparch()->StrafePowerUsage * eventSim->delta_time;
     double const pool = m_OwnerShip->GetThrustPower();
     if (!(cost <= pool))
@@ -426,7 +384,7 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
     case STRAFE_LEFT_DOWN:
     case STRAFE_RIGHT_DOWN:
     {
-        // A diagonal: the unit sum of the side and the up axis, so the force keeps its size.
+        // The sum of two axes has the length 1.
         float const side = (m_CurrentStrafe == STRAFE_LEFT_UP || m_CurrentStrafe == STRAFE_LEFT_DOWN)
                                ? -DIAGONAL_AXIS_SHARE
                                : DIAGONAL_AXIS_SHARE;

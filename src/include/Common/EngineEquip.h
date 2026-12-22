@@ -1,4 +1,4 @@
-// The power plant and the engine: CEPower, CPhysControllerEquip and CEEngine.
+// The power plant and the engine.
 //
 // Retail: Common.dll, classes CEPower, CPhysControllerEquip and CEEngine.
 
@@ -8,21 +8,16 @@
 #include "Common/PhySys.h"
 #include "Common/RoomData.h"
 
-// Power plant equipment. While it functions, it recharges the owner's power and, on a ship, the
-// thrust capacitor.
+// A power plant. It recharges the power of its owner and the thrust power of a ship.
 class COMMON_API CEPower : public CInternalEquip
 {
 public:
-    // Activates the power plant.
     CEPower(CEqObj* ownerObj, unsigned short equipID, Archetype::CPowerArchetype const* arch,
             bool missionFlag);
     virtual ~CEPower();
 
-    // When functioning, adds charge rate * dt to the owner's power, capped at the maximum, and on
-    // a ship adds thrust charge rate * dt to the thrust power in the same way. Always calls
-    // CEquip::Update.
     virtual bool Update(float dt, unsigned flags) override;
-    // These four return the archetype's value, or 0 when the power plant is destroyed.
+    // These are 0 for a destroyed power plant.
     float GetChargeRate() const;
     float GetCapacity() const;
     float GetThrustCapacity() const;
@@ -34,9 +29,8 @@ protected:
     Archetype::CPowerArchetype const* PowerArch() const;
 };
 
-// Base of the equipment that is also a physics controller: CEEngine, CEThruster, CSteering,
-// CNudgeEngine and CStrafeEngine. It records whether the controller is registered with the
-// physics system; the destructor unregisters it.
+// The base of equipment that is also a physics controller. The destructor unregisters the
+// controller.
 class COMMON_API CPhysControllerEquip : public PhySys::CController
 {
 public:
@@ -44,44 +38,34 @@ public:
     virtual ~CPhysControllerEquip();
 
     virtual bool EnableController() = 0;
-    // Unregisters the controller if it is registered. Returns the enabled flag, which is then
-    // false.
+    // Returns false.
     virtual bool DisableController();
     virtual bool IsControllerEnabled() const;
 
 protected:
-    // Registers the controller for the object and wakes it, unless it is already registered.
-    // Returns the enabled flag, which is then true.
+    // Registers the controller for the object and wakes it. A registered controller keeps its
+    // object. Returns true.
     virtual bool ControlObject(CObject* object);
 
 public:
-    // The flag itself; IsControllerEnabled is the virtual that derived classes override.
     bool GetControllerEnabled() const { return m_ControllerEnabled; }
 
 private:
-    // True while the controller is registered with the physics system.
     bool m_ControllerEnabled;
 };
 
-// State of an engine's cruise drive. INotify::ENGINE_CRUISE_STATE_CHANGED carries a pointer to
-// the new state.
 enum CruiseState : int
 {
-    CRUISE_STATE_OFF = 0,        // disengaged
-    CRUISE_STATE_DISRUPTED = 1,  // disengaged at once; charging is blocked for g_CruiseDisruptTime
-    CRUISE_STATE_CHARGING = 2,   // engaged, the charge is running
-    CRUISE_STATE_CHARGED = 3,    // engaged and charged
+    CRUISE_STATE_OFF = 0,
+    CRUISE_STATE_DISRUPTED = 1,  // off, and charging is blocked for g_CruiseDisruptTime
+    CRUISE_STATE_CHARGING = 2,
+    CRUISE_STATE_CHARGED = 3,
 };
 
-// Engine equipment. It is an internal equipment item and a physics controller that applies the
-// engine's thrust to the ship each physics step. EnableController, DisableController and
-// IsControllerEnabled override the virtual functions of both bases, so calls through either base
-// reach them.
+// The engine of a ship. Its thrust and the cruise thrust act in every physics step.
 class COMMON_API CEEngine : public CInternalEquip, public CPhysControllerEquip
 {
 public:
-    // Collects the exhaust nozzles from the ship's hardpoints, then activates the engine and
-    // enables the controller if activation succeeds.
     CEEngine(CShip* ownerShip, unsigned short equipID, Archetype::CEngineArchetype const* arch,
              bool missionFlag);
     virtual ~CEEngine();
@@ -90,47 +74,34 @@ public:
     static CEEngine const* __cdecl Cast(CEquip const* equip);  // retail: cast
     Archetype::CEngineArchetype const* EngineArch() const;
 
-    // Sets out to the hardpoint name "HpEngine0<index>"; index 10 gives "HpEngine010".
+    // "HpEngine0" and the index. Index 10 gives "HpEngine010".
     static void __cdecl BuildNozzleHPName(int index, CacheString& out);
 
-    // True when the engine is active, not disabled, not destroyed, its controller is enabled,
-    // and it has a nozzle left or an indestructible archetype.
+    // False without an exhaust nozzle, unless the archetype is indestructible.
     virtual bool IsFunctioning() const override;
-    // Deactivating first disengages cruise. Then calls CEquip::Activate and enables the
-    // controller if that succeeds, or disables it if it fails. Returns the result of
-    // CEquip::Activate.
+    // Switching off also ends cruise.
     virtual bool Activate(bool on) override;
-    // When functioning: advances the cruise charge timer and sends ENGINE_CRUISE_STATE_CHANGED
-    // when the charge completes or a disruption ends; unless flags contain NO_DYNAMICS, wakes the
-    // controller when the ship throttle has changed to a non-zero value. Always calls
-    // CEquip::Update.
+    // Counts the cruise charge time.
     virtual bool Update(float dt, unsigned flags) override;
-    // Engages or disengages cruise and returns whether cruise is engaged. Does nothing when the
-    // equipment is inactive or cruise is already in the requested state. Both directions set the
-    // ship throttle to 1. An instant engage completes the charge at once; a normal engage starts
-    // the charge and seeds the thrust ramp. An instant disengage starts the disruption timer.
-    // Each change wakes the controller and sends ENGINE_CRUISE_STATE_CHANGED with the new
-    // CruiseState. A normal engage during a disruption sends none.
+    // Starts or ends cruise and returns whether cruise is on. Both set the throttle to 1. With
+    // instant, cruise starts without charging, and ends with a disruption.
     bool EngageCruise(bool engage, bool instant);
-    // Registers the controller for the owner if the equipment is active; otherwise returns false.
+    // False if the engine is off.
     virtual bool EnableController() override;
     virtual bool DisableController() override;
-    // Removes every nozzle on the destroyed sub-object and sends ARCH_GROUP_DESTROYED with
-    // subObjID once per removed nozzle.
+    // Removes the nozzles on the destroyed group.
     virtual void NotifyArchGroupDestroyed(unsigned short subObjID) override;
 
     float GetLinearDrag() const;
-    // The archetype's linear drag plus g_CruiseDrag. Returns double: callers add to the
-    // unrounded sum.
+    // The drag of the engine and g_CruiseDrag.
     double GetCruiseDrag() const;
-    // throttle * thrust multiplier; a negative throttle is first scaled by the reverse fraction.
-    // It does not test IsFunctioning.
+    // A negative throttle gives the reverse thrust.
     float GetThrust(float throttle) const;
-    // |throttle| * power draw factor, or 0 when the engine is not functioning.
+    // In a second, 0 if the engine does not work.
     float GetPowerDraw(float throttle) const;
-    // Cruise thrust scales with ship drag, cruise speed and throttle.
+    // The thrust that holds g_CruisingSpeed, times the throttle.
     float GetCruiseThrust(float throttle) const;
-    // Power used per second while cruise is engaged.
+    // In a second.
     float GetCruisePowerDraw() const;
     bool IsCruiseEngaged() const;
     virtual bool IsControllerEnabled() const override;
@@ -138,8 +109,8 @@ public:
     float GetCruiseChargeTime() const;
 
 protected:
-    // Physics callback for one step. When the engine is functioning and the ship has enough power
-    // for the step, it takes that power and pushes the ship forward, along its -Z axis.
+    // One physics step: takes the power and pushes the ship forward. Without enough power there is
+    // no thrust.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
@@ -147,22 +118,15 @@ public:
     std::vector<ExhaustNozzleInfo> const& NozzleInfos() const { return m_Nozzles; }
 
 private:
-    // One entry per exhaust nozzle hardpoint found at construction. The entries of a destroyed
-    // sub-object are removed.
+    // The nozzles that are not destroyed.
     std::vector<ExhaustNozzleInfo> m_Nozzles;
-    // Ship throttle at the last Update that woke the controller.
     float m_LastWakeThrottle;
-    // Elapsed time of the cruise thrust ramp, in seconds. Once cruise is charged,
-    // do_simulation_controller adds dt and scales the cruise thrust by
-    // min(1, m_CruiseRampElapsed / g_CruiseAccelTime). A normal engage seeds it with
-    // g_CruiseAccelTime * thrust multiplier / (ship linear drag * g_CruisingSpeed), the value at
-    // which the cruise thrust equals the engine's full-throttle thrust. Disengaging zeroes it.
+    // In seconds. After the charge the cruise thrust grows from the engine's normal thrust to its
+    // full value within g_CruiseAccelTime.
     float m_CruiseRampElapsed;
-    // Cruise charge time in seconds. It counts up from 0 while cruise is engaged; cruise is
-    // charged when it reaches the archetype's cruiseChargeTime. A disruption sets it to
-    // -g_CruiseDisruptTime; it then counts up to 0 while cruise is off, or on through the charge
-    // while cruise is engaged.
+    // In seconds. Cruise is charged when it reaches the archetype's CruiseChargeTime. A disruption
+    // sets it to -g_CruiseDisruptTime.
     float m_CruiseChargeTimeElapsed;
-    // Set while cruise is engaged, also while it charges.
+    // Also true while cruise charges.
     bool m_CruiseActive;
 };

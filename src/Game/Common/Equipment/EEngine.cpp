@@ -1,6 +1,4 @@
-// CEEngine: the engine equipment, an internal equipment that is also a physics controller.
-//
-// Declared in EngineEquip.h; shared helpers are in EquipInternal.h.
+// CEEngine.
 //
 // Retail: Common.dll, class CEEngine.
 
@@ -49,8 +47,7 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
     m_CruiseChargeTimeElapsed = 0.0f;
     m_CruiseActive = false;
 
-    // One ExhaustNozzleInfo per resolving "HpEngine0<N>" hardpoint, N = 1..numExhaustNozzles.
-    // The scratch handle is reset once, before the loop.
+    // One nozzle for each existing hardpoint HpEngine01, HpEngine02, ...
     CacheString hpName;
     long hpHandle = INVALID_INSTANCE_INDEX;
     HardpointInfo info;
@@ -73,15 +70,12 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
         newRecord.Offset.translation = info.Position;
     }
 
-    // Calls the base Activate, then enables or disables the controller itself.
     if (CEquip::Activate(true))
         EnableController();
     else
         DisableController();
 }
 
-// Calls Destroy. The CPhysControllerEquip destructor then disables the controller if it is
-// enabled.
 // Retail: 0x06295e40
 CEEngine::~CEEngine()
 {
@@ -110,7 +104,6 @@ void __cdecl CEEngine::BuildNozzleHPName(int index, CacheString& out)
     out.Value = StringAlloc(scratch, false);
 }
 
-// With no nozzles left, the engine works only if its archetype is indestructible.
 // Retail: 0x06295ee0
 bool CEEngine::IsFunctioning() const
 {
@@ -128,7 +121,6 @@ bool CEEngine::IsFunctioning() const
            hasNozzleOrIndestructible;
 }
 
-// Cruise is disengaged before deactivating.
 // Retail: 0x06295f60
 bool CEEngine::Activate(bool on)
 {
@@ -162,17 +154,13 @@ bool CEEngine::DisableController()
 // Helpers local to this file.
 namespace
 {
-    // Casts the owner to CShip.
     CShip* OwnerShipOrNull(CEqObj* owner)
     {
         return ObjectCast<CShip>(owner, CObject::CLASS_SHIP);
     }
 
-    // EngageCruise engages; off, it returns without engaging.
     bool s_CruiseEnabled = true;
 
-    // A cruising ship without the power for the next step drops out of cruise
-    // ([Cruise] drop_on_empty_power).
     bool s_DropCruiseOnEmptyPower = false;
 
     const DecompExtended::Key ENGINE_KEYS[] = {
@@ -190,7 +178,6 @@ namespace
     DecompExtended::Registration s_EngineKeysRegistration(ENGINE_KEYS);
 } // namespace
 
-// The sums of the timer and dt are compared unrounded. A NaN timer takes the not-less branches.
 // Retail: 0x06295fa0
 bool CEEngine::Update(float dt, unsigned flags)
 {
@@ -207,8 +194,6 @@ bool CEEngine::Update(float dt, unsigned flags)
             m_CruiseChargeTimeElapsed = (float)next;
             if (prev < 0.0f)
             {
-                // Leaving the disrupted state: charging, or charged when the archetype's
-                // charge time is not positive.
                 if (next >= 0.0)
                 {
                     CruiseState code = CRUISE_STATE_CHARGING;
@@ -220,7 +205,6 @@ bool CEEngine::Update(float dt, unsigned flags)
             else if (prev < engineArch->CruiseChargeTime &&
                      next >= (double)engineArch->CruiseChargeTime)
             {
-                // Crossing the charge time.
                 CruiseState code = CRUISE_STATE_CHARGED;
                 Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
             }
@@ -228,12 +212,12 @@ bool CEEngine::Update(float dt, unsigned flags)
     }
     else if (m_CruiseChargeTimeElapsed < 0.0f)
     {
-        // A disruption timer recovers towards 0.
+        // The disruption goes on while cruise is off.
         double const next = (double)dt + m_CruiseChargeTimeElapsed;
         m_CruiseChargeTimeElapsed = (next < 0.0) ? (float)next : 0.0f;
     }
 
-    // A changed, non-zero throttle wakes the controller.
+    // The controller sleeps until the throttle changes.
     if ((CObject::NO_DYNAMICS & flags) == 0)
     {
         float const throttle = OwnerShipOrNull(m_Owner)->GetThrottle();
@@ -246,7 +230,6 @@ bool CEEngine::Update(float dt, unsigned flags)
     return CEquip::Update(dt, flags);
 }
 
-// An instant switch skips charging on engagement and starts disruption on disengagement.
 // Retail: 0x06296250
 bool CEEngine::EngageCruise(bool engage, bool instant)
 {
@@ -266,13 +249,13 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
             Wakeup();
             return m_CruiseActive;
         }
-        // drag stays in double precision; only the quotient is rounded, at the store.
+        // The ramp starts where the cruise thrust equals the engine's normal thrust. The quotient
+        // is rounded to float once.
         float const thrust = engineArch->ThrustMultiplier;
         double const drag = (double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
                             EngineEquipConsts::g_CruisingSpeed;
         m_CruiseRampElapsed = (float)((double)EngineEquipConsts::g_CruiseAccelTime * thrust / drag);
-        // A disrupted (negative) or NaN timer gets no notification, only the wakeup. A timer at
-        // 0 or above reports charging, also when the archetype's charge time is 0.
+        // During a disruption cruise is on but does not charge yet, so there is no event.
         if (m_CruiseChargeTimeElapsed >= 0.0f)
         {
             CruiseState code = CRUISE_STATE_CHARGING;
@@ -282,7 +265,6 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
         return m_CruiseActive;
     }
 
-    // The throttle is also set to 1 when cruise disengages.
     OwnerShipOrNull(m_Owner)->SetThrottle(1.0f);
     CruiseState code;
     if (instant)
@@ -302,7 +284,6 @@ bool CEEngine::EngageCruise(bool engage, bool instant)
     return m_CruiseActive;
 }
 
-// Notify once for each nozzle removed from the destroyed group.
 // Retail: 0x06296120
 void CEEngine::NotifyArchGroupDestroyed(unsigned short subObjID)
 {
@@ -336,7 +317,7 @@ double CEEngine::GetCruiseDrag() const
     return (double)engineArch->LinearDrag + EngineEquipConsts::g_CruiseDrag;
 }
 
-// The products stay in double precision until the float return.
+// Rounded to float once, at the end: the physics uses it.
 // Retail: 0x062961f0
 float CEEngine::GetThrust(float throttle) const
 {
@@ -361,7 +342,6 @@ float CEEngine::GetPowerDraw(float throttle) const
     return absThrottle * engineArch->PowerDrawFactor;
 }
 
-// Scale the thrust needed to sustain cruising speed by the requested throttle.
 // Retail: 0x062963f0
 float CEEngine::GetCruiseThrust(float throttle) const
 {
@@ -403,12 +383,8 @@ float CEEngine::GetCruiseChargeTime() const
     return engineArch->CruiseChargeTime;
 }
 
-// Picks the thrust force and the power rate by the cruise state: throttle thrust when cruise is
-// off or still charging, the ramped cruise thrust once it is charged. The power rate is the
-// archetype's cruise power usage whenever cruise is engaged, the GetPowerDraw rate otherwise.
-// The ramp advances even if the ship lacks power for the step. In that case the engine
-// skips the power draw and impulse and may disengage cruise ([Cruise] drop_on_empty_power).
-// The products stay in double precision until each float store.
+// The cruise ramp goes on without enough power. Client and server must get the same bits here: the
+// products are rounded only where they are stored in a float.
 // Retail: 0x06296430
 void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
@@ -434,14 +410,11 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
         }
         else
         {
-            // Charged: the ramp time advances. The sum is stored rounded but compared and
-            // divided unrounded.
             float ramp = 1.0f;
             double const accel = (double)m_CruiseRampElapsed + dt;
             m_CruiseRampElapsed = (float)accel;
             if (accel < EngineEquipConsts::g_CruiseAccelTime)
                 ramp = (float)(accel / EngineEquipConsts::g_CruiseAccelTime);
-            // The throttle is read before the call.
             float const throttle = ship->GetThrottle();
             force = (float)((double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
                                        EngineEquipConsts::g_CruisingSpeed * throttle * ramp);
@@ -450,7 +423,6 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     }
     else
     {
-        // The GetPowerDraw rate, kept unrounded.
         float const throttle = ship->GetThrottle();
         powerRate = (double)(fabsf(throttle)) * engineArch->PowerDrawFactor;
         double thrust = throttle;

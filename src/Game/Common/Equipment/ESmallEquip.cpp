@@ -1,6 +1,4 @@
-// The small equipment classes: CEArmor, CECargoPod, CERepairDroid and CETradeLaneEquip.
-//
-// Declared in UtilityEquip.h; shared helpers are in EquipInternal.h.
+// Armor, cargo pods, repair droids and trade lane equipment.
 //
 // Retail: Common.dll.
 
@@ -45,7 +43,6 @@ CEArmor::CEArmor(CEqObj* ownerObj, unsigned short equipID, Archetype::CArmorArch
 // Retail: 0x062951d0
 CEArmor::~CEArmor()
 {
-    // The non-virtual CEquip::Destroy().
     CEquip::Destroy();
 }
 
@@ -65,7 +62,6 @@ CECargoPod::CECargoPod(CEqObj* ownerObj, unsigned short equipID, Archetype::CCar
 // Retail: 0x062958f0
 CECargoPod::~CECargoPod()
 {
-    // EmptyPod, then the non-virtual CExternalEquip::Destroy().
     EmptyPod();
     CExternalEquip::Destroy();
 }
@@ -77,7 +73,7 @@ void CECargoPod::FillPod(CECargo* cargoObj)
     cargoObj->SetCargoPod(this);
 }
 
-// Break both links without destroying the cargo stack.
+// The cargo stays in the ship.
 // Retail: 0x06295990
 void CECargoPod::EmptyPod()
 {
@@ -117,7 +113,6 @@ CERepairDroid::CERepairDroid(CEqObj* ownerObj, unsigned short equipID,
 // Retail: 0x0629fbf0
 CERepairDroid::~CERepairDroid()
 {
-    // The non-virtual CEquip::Destroy(), so EquipManager's plain deletes still notify.
     CEquip::Destroy();
 }
 
@@ -127,7 +122,7 @@ float CERepairDroid::GetHitPoints() const
     return m_HitPts;
 }
 
-// A depleted droid switches off. Restoring health alone leaves it off.
+// More hit points do not switch it on again.
 // Retail: 0x0629fc50
 void CERepairDroid::SetHitPoints(float hit)
 {
@@ -148,11 +143,6 @@ CERepairDroid const* __cdecl CERepairDroid::Cast(CEquip const* equip)
     return Cast(const_cast<CEquip*>(equip));
 }
 
-
-// ============================================================
-// CETradeLaneEquip — tradelane jump equipment
-// ============================================================
-
 CETradeLaneEquip::CETradeLaneEquip(CEqObj* ownerObj, unsigned short equipID,
                                    Archetype::CTradeLaneEquipArchetype const* archObj, bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_TRADE_LANE, ownerObj, equipID, archObj, missionFlag)
@@ -162,7 +152,6 @@ CETradeLaneEquip::CETradeLaneEquip(CEqObj* ownerObj, unsigned short equipID,
 // Retail: 0x06294ef0
 CETradeLaneEquip::~CETradeLaneEquip()
 {
-    // The non-virtual CEquip::Destroy.
     CEquip::Destroy();
 }
 

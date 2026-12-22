@@ -1,8 +1,5 @@
-// EquipDesc, EquipDescVector and EquipDescList: the description of one piece of equipment or
-// cargo on an object, and the collections of them.
-//
-// Also the extern declarations of the exported std::list / std::vector<EquipDesc> instantiations.
-// Implemented in Equipment/EquipDesc.cpp. See docs/re/common.md (goods, loadouts).
+// EquipDesc, one piece of equipment or cargo of an object, and its lists. See docs/re/common.md
+// (goods, loadouts).
 //
 // Retail: Common.dll.
 
@@ -20,20 +17,15 @@
 class INIReader;
 class EquipDescList;
 
-// Removal count for an entire equipment or goods stack.
+// The count that removes a whole stack.
 constexpr int REMOVE_WHOLE_STACK = -1;
 
-// ---------------------------------------------------------------------------
-// EquipDesc: one equipment or cargo item. The hardpoint "BAY" means internal cargo.
-// ---------------------------------------------------------------------------
+// One piece of equipment or cargo. Internal equipment and cargo have the hardpoint "BAY".
 struct COMMON_API EquipDesc
 {
     EquipDesc();
-    // The hardpoint name of the internal cargo bay, "BAY", allocated by a dynamic initialiser.
-    // Read by the ctor, MakeInternal, IsInternal, GetCargoSpaceOccupied and CECargo::Init.
     static CacheString const CARGO_BAY_HP_NAME;
 
-    // All four relational operators compare only ID.
     bool operator==(EquipDesc const& other) const { return ID == other.ID; }
     bool operator!=(EquipDesc const& other) const { return ID != other.ID; }
     bool operator<(EquipDesc const& other) const { return ID < other.ID; }
@@ -49,7 +41,6 @@ struct COMMON_API EquipDesc
     void SetOwner(int newOwner);  // retail: set_owner
     void SetID(unsigned short newID);  // retail: set_id
     void SetArchID(unsigned arch);  // retail: set_arch_id
-    // rpclocal.dll imports it for FLPACKET_SERVER_OBJECTCARGOUPDATE.
     void SetCount(int newCount);  // retail: set_count
     void SetHardpoint(CacheString const& hp);  // retail: set_hardpoint
     void SetEquipped(unsigned char on);  // retail: set_equipped
@@ -58,64 +49,51 @@ struct COMMON_API EquipDesc
     void MakeInternal();  // retail: make_internal
     bool IsInternal() const;  // retail: is_internal
     bool GetTemporary() const;  // retail: get_temporary
-    // Only counts toward cargo space when the item sits in the internal cargo-bay hardpoint;
-    // externally-mounted equipment (guns, shields, etc.) always returns 0. Returns double: the
-    // Count * Volume product unrounded, which freelancer.exe's callers use unrounded.
+    // The volume of the items in the bay. Equipment on a hardpoint takes no space, unless [Cargo]
+    // external_equipment_uses_hold is set.
     double GetCargoSpaceOccupied() const;  // retail: get_cargo_space_occupied
 
-    // True when `other` stacks onto this entry: same archetype, mission flag, owner and
-    // hardpoint (DACOM stricmp).
+    // True if archetype, mission flag, owner and hardpoint are the same.
     bool IsSameStack(EquipDesc const& other) const;
-    // Adds `added` to this stack with the health-aware merge of the AddEquipmentItem
-    // functions.
+    // Adds count and health of added.
     void AddToStack(EquipDesc const& added);
 
-    // The client's trade screens keep an entry's selection mark here.
+    // The selection mark of the client's trade screens.
     unsigned char Cached;
     unsigned short ID;
     unsigned ArchID;
     CacheString Hardpoint;
-    unsigned char Equipped;        // native raw BYTE, preserved by RPC
-    float Health;                   // default 1
-    int Count;                      // default 1
+    unsigned char Equipped;
+    float Health;                   // 0 to 1
+    int Count;
     bool Mission;
     unsigned Owner;
 };
 
-// Common.dll exports this STL instantiation (std::list): the definition is in EquipDesc.cpp;
-// other modules import it through this declaration. It must precede the first use that would
-// implicitly instantiate the class, which is why it sits directly after the element type.
+// Exported by Common.dll (EquipDesc.cpp). This must come before the first use of the class.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::list<EquipDesc>;
 #endif
-// Common.dll exports this STL instantiation (std::vector): the definition is in EquipDesc.cpp;
-// other modules import it through this declaration. It must precede the first use that would
-// implicitly instantiate the class, which is why it sits directly after the element type.
+// Exported by Common.dll (EquipDesc.cpp). This must come before the first use of the class.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::vector<EquipDesc>;
 #endif
 
-// ---------------------------------------------------------------------------
-// EquipDescVector: the equipment and cargo of an object in a fixed order, the order in which
-// it is created, sent and saved. Adding an item can move the others in memory.
-// ---------------------------------------------------------------------------
+// The equipment and cargo of an object in the order in which they are created, sent and saved.
+// Adding an item can move the others in memory.
 struct COMMON_API EquipDescVector
 {
     EquipDescVector() = default;
-    // Holds a copy of every item of a list, in the list's order.
     explicit EquipDescVector(EquipDescList const& other);
 
-    // Appends a copy of every element of other after this vector's existing elements.
     void Append(EquipDescVector const& other);  // retail: append
 
-    // When combinable and an existing element matches desc's ArchID, Mission, Owner and
-    // Hardpoint, merges desc into it (EquipDesc::AddToStack) and returns 1. Otherwise appends
-    // desc as a new element and returns 0.
+    // With combinable an item of the same stack takes desc in, and the result is 1. Otherwise desc
+    // is appended and the result is 0.
     int AddEquipmentItem(EquipDesc const& desc, bool combinable);  // retail: add_equipment_item
 
-    // Linear scan for the element whose ArchID == type. Pass prev == nullptr to get the first
-    // match; pass a previously returned pointer as prev to get the next match after it.
-    // Returns nullptr once no further match exists.
+    // The first item with this archetype after prev, or the first one if prev is null. Null if
+    // there is none.
     // retail: traverse_equipment_type
     EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
 
@@ -133,67 +111,45 @@ private:
     std::vector<EquipDesc> m_Items;
 };
 
-// ---------------------------------------------------------------------------
-// EquipDescList: a Common.dll class that freelancer.exe uses as a single client-side static
-// instance, which it adds to and searches. The container is a std::list<EquipDesc>.
-// The list matters: element addresses never move, and callers keep raw EquipDesc
-// pointers into it across inserts and erases of other elements. freelancer.exe's trade screen
-// holds its selected item while it adds to the same list, and the trade rows point into it
-// between refreshes.
-// ---------------------------------------------------------------------------
+// The same as a list. Items never move in memory: the trade screens of the client keep pointers to
+// them while the list changes.
 class COMMON_API EquipDescList
 {
 public:
     EquipDescList();
     ~EquipDescList();
 
-    // When combinable and an existing element matches desc's ArchID, Mission, Owner and
-    // Hardpoint, merges desc into it (the same health-aware rule as
-    // EquipDescVector::AddEquipmentItem) and returns 1; otherwise appends a copy of desc as it
-    // is (desc.ID is kept, no fresh ID is assigned) and returns 0.
+    // As in EquipDescVector. desc keeps its id.
     int AddEquipmentItem(EquipDesc const& desc, bool combinable);  // retail: add_equipment_item
 
-    // Linear search by ID; returns nullptr if not found.
     EquipDesc* FindEquipmentItem(unsigned short id);  // retail: find_equipment_item
     EquipDesc const* FindEquipmentItem(unsigned short id) const;  // retail: find_equipment_item
 
-    // Both overloads share one body. Linear search by Hardpoint identity: compares the item's
-    // Hardpoint pointer directly against hp.Value (CacheString values are interned), unlike
-    // AddEquipmentItem's stricmp match.
+    // Compares the pointers of the hardpoint names.
     EquipDesc* FindEquipmentItem(CacheString const& hp);  // retail: find_equipment_item
     EquipDesc const* FindEquipmentItem(CacheString const& hp) const;  // retail: find_equipment_item
 
-    // Same "first match, or next match after prev" semantics as
-    // EquipDescVector::TraverseEquipmentType, over m_Items instead of a raw buffer.
     // retail: traverse_equipment_type
     EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
     // retail: traverse_equipment_type
     EquipDesc const* TraverseEquipmentType(unsigned type, EquipDesc const* prev) const;
 
-    // Looks for an existing cargo item of type to combine into (or repair-match against):
-    //  - if ArchIsCombinable(type): returns the first non-mission item of type whose Count is
-    //    already >= needCount, or nullptr.
-    //  - otherwise: returns the non-mission, non-equipped item of type with the smallest
-    //    targetHealth - Health (the search starts from 2.0, the "nothing found yet" value),
-    //    or nullptr.
+    // An item without the mission flag. For an archetype that stacks: the first one with at least
+    // needCount units. For others: an item that is not mounted, with the smallest targetHealth -
+    // Health.
     // retail: find_matching_cargo
     EquipDesc const* FindMatchingCargo(unsigned type, int needCount, float targetHealth) const;
 
-    // countToRemove == -1 removes the whole item; otherwise Count -= countToRemove and Health
-    // resets to a full 1.0. Returns -1 if id isn't found, 0 if Count reached 0 (item erased),
-    // 1 if the item still has Count left.
+    // REMOVE_WHOLE_STACK removes the item. A part of a stack leaves the rest with full health.
+    // Returns -1 if there is no such item, 0 if it is gone and 1 if some are left.
     int RemoveEquipmentItem(unsigned short id, int countToRemove);  // retail: remove_equipment_item
 
-    // The sum of EquipDesc::GetCargoSpaceOccupied() over every item.
     float GetCargoSpaceOccupied() const;  // retail: get_cargo_space_occupied
 
-    // Appends a copy of every element of other, in other's order.
     void Append(EquipDescList const& other);  // retail: append
 
-    // Builds a list holding a copy of every item in a vector, in the vector's order.
     explicit EquipDescList(EquipDescVector const& other);
 
-    // Walk the items with iterators; element pointers stay valid until that element is erased.
     std::list<EquipDesc>::iterator begin() { return m_Items.begin(); }
     std::list<EquipDesc>::const_iterator begin() const { return m_Items.begin(); }
     std::list<EquipDesc>::iterator end() { return m_Items.end(); }
@@ -209,6 +165,5 @@ public:
     void Assign(Iterator first, Iterator last) { m_Items.assign(first, last); }
 
 private:
-    // The only member. There is no id counter.
     std::list<EquipDesc> m_Items;
 };

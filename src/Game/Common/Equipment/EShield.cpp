@@ -1,7 +1,4 @@
-// The shield equipment: CEShieldGenerator, CEShield and CEShieldIntruderChecker.
-//
-// Declared in EShield.h; shared helpers are in EquipInternal.h (namespace
-// CmnCequip).
+// The shield and its generators.
 //
 // Retail: Common.dll, Common\CEShield.cpp.
 
@@ -41,7 +38,6 @@ using namespace CmnCequip;
 // Constants local to this file.
 namespace
 {
-    // The IntruderCount of a checker without a phantom; CanActivate fails on it.
     constexpr int NO_PHANTOM_INTRUDER_COUNT = -1;
 } // namespace
 
@@ -50,7 +46,6 @@ CEShieldGenerator::CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
                                      Archetype::CShieldGeneratorArchetype const* archObj, bool missionFlag)
     : CAttachedEquip(EQUIP_TYPE_SHIELD_GEN, ownerObj, equipID, archObj, missionFlag)
 {
-    // The non-virtual CEquip::Activate.
     m_LinkedShield = nullptr;
     m_LastUpdateTime = Timing::GetGlobalTime();
     CEquip::Activate(true);
@@ -59,7 +54,6 @@ CEShieldGenerator::CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
 // Retail: 0x0629cdb0
 CEShieldGenerator::~CEShieldGenerator()
 {
-    // Unlink, then the non-virtual CExternalEquip::Destroy().
     if (m_LinkedShield != nullptr)
     {
         m_LinkedShield->RemGen(this);
@@ -71,31 +65,28 @@ CEShieldGenerator::~CEShieldGenerator()
 // Retail: 0x0629ce20
 bool CEShieldGenerator::IsFunctioning() const
 {
-    // CEquip::IsFunctioning plus a linked shield.
     if (IsActive() && !IsDisabled() && !IsDestroyed() && m_LinkedShield != nullptr)
         return true;
     return false;
 }
 
-// Use elapsed global time. Recharge only if the owner can pay both the constant and rebuild draw.
+// A generator that lacks the power for its constant draw and the rebuild draw together takes
+// nothing.
 // Retail: 0x0629ce60
 bool CEShieldGenerator::Update(float dt, unsigned flags)
 {
-    // dt is replaced by the real elapsed global time (read twice).
+    // The time since the last call replaces dt.
     (void)dt;
     float realDt = (float)(Timing::GetGlobalTime() - m_LastUpdateTime);
     m_LastUpdateTime = Timing::GetGlobalTime();
 
     if (IsFunctioning())
     {
-        // NaN health does not recharge.
         bool recharging = m_LinkedShield->GetRelativeHealth() < 1.0f;
         Archetype::CShieldGeneratorArchetype const* genArch = static_cast<Archetype::CShieldGeneratorArchetype const*>(m_Arch);
-        // Kept unrounded (x87).
         double draw = (double)realDt * genArch->ConstantPowerDraw;
         if (recharging)
             draw += (double)realDt * genArch->RebuildPowerDraw;
-        // Not enough power (or NaN) skips both the draw and the regeneration.
         double power = m_Owner->GetPower();
         if (draw <= power)
         {
@@ -114,7 +105,6 @@ bool CEShieldGenerator::Update(float dt, unsigned flags)
 // Retail: 0x0629cf30
 void CEShieldGenerator::Destroy()
 {
-    // As the destructor.
     if (m_LinkedShield != nullptr)
     {
         m_LinkedShield->RemGen(this);
@@ -172,8 +162,7 @@ CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldA
     m_MaxHitPoints = 0.0f;
     m_IntruderChecker = nullptr;
 
-    // A shield disappears when its attachment is cut: Disconnect detaches it in place without
-    // the unknown-fate warning, and SetFate does not change it.
+    // A shield disappears when it is disconnected.
     m_Fate = (int)DamageEntry::SubObjFate::DISAPPEAR;
 
     Activate(true);
@@ -185,7 +174,6 @@ CEShield::~CEShield()
     Destroy();
 }
 
-// Clear each generator's link before releasing the intruder checker and disconnecting.
 // Retail: 0x0629c110
 void CEShield::Destroy()
 {
@@ -194,8 +182,6 @@ void CEShield::Destroy()
     m_Gens.clear();
     if (m_IntruderChecker != nullptr)
     {
-        // A live phantom is destroyed and the pointer cleared. Nothing creates a checker, so this
-        // does not run.
         if (m_IntruderChecker->GetPhantom() != nullptr)
             PhySys::DestroyPhantom(m_IntruderChecker->GetPhantom());
         delete m_IntruderChecker;
@@ -207,7 +193,7 @@ void CEShield::Destroy()
 // Retail: 0x0629ba10
 bool CEShield::GetEquipDesc(EquipDesc& desc) const
 {
-    // Unlike its siblings, no descriptor.
+    // A shield is not sent or saved: it follows from the generators.
     (void)desc;
     return false;
 }
@@ -215,15 +201,12 @@ bool CEShield::GetEquipDesc(EquipDesc& desc) const
 // Retail: 0x0629bfe0
 bool CEShield::IsFunctioning() const
 {
-    // CEquip::IsFunctioning plus m_Online.
     return IsActive() && !IsDisabled() && !IsDestroyed() && m_Online;
 }
 
-// Reactivation requires the delay to expire, health above the threshold and no intruders.
 // Retail: 0x0629ca50
 bool CEShield::CanActivate() const
 {
-    // NaN fails both tests.
     if (!(Timing::GetGlobalTime() >= m_OfflineEndTime))
         return false;
     if (!(GetRelativeHealth() > m_OfflineThreshold))
@@ -233,7 +216,6 @@ bool CEShield::CanActivate() const
     return true;
 }
 
-// Switch collisions and the intruder phantom to opposite states before notifying listeners.
 // Retail: 0x0629cad0
 bool CEShield::ActivateInternal(bool on)
 {
@@ -254,7 +236,7 @@ bool CEShield::ActivateInternal(bool on)
     return m_Online;
 }
 
-// An active shield can remain offline while it rebuilds. The return value reports activation.
+// True also for a shield that is still offline.
 // Retail: 0x0629c190
 bool CEShield::Activate(bool on)
 {
@@ -270,7 +252,6 @@ bool CEShield::Activate(bool on)
     return false;
 }
 
-// Retry activation as the rebuild delay expires, even when hit points have not changed.
 // Retail: 0x0629c020
 bool CEShield::Update(float dt, unsigned flags)
 {
@@ -282,7 +263,6 @@ bool CEShield::Update(float dt, unsigned flags)
     return CAttachedEquip::Update(dt, flags);
 }
 
-// Crossing the offline threshold starts a rebuild delay. A health increase can bring the shield back.
 // Retail: 0x0629c2d0
 void CEShield::SetHitPoints(float hit)
 {
@@ -312,27 +292,24 @@ float CEShield::GetHitPoints() const
     return m_CurrentHitPoints;
 }
 
-// Mark the physics part as a shield and publish its bounds in the attachment's local frame.
+// The physics needs to know that this part is a shield. Its radius becomes the extent of the
+// instance.
 // Retail: 0x0629c470
 bool CEShield::Connect(char const* hpName)
 {
     if (!CAttachedEquip::Connect(hpName))
         return false;
 
-    // No attachment or owner test.
     CObject* physicsOwner = GetAttachment()->GetPhysicsOwner();
     physicsOwner->FlagPartAsShield(physicsOwner->InstToPart(GetAttachment()->GetRootIndex()));
     GetAttachment()->EnableCollisions(m_Online);
 
     if (m_IntruderChecker != nullptr)
     {
-        // As in AttachIntruderChecker.
         m_IntruderChecker->Attach(this);
         PhySys::SetCollisionStatePhantom(m_IntruderChecker->GetPhantom(), !m_Online);
     }
 
-    // Publish the shield's physical sphere as the root instance's local-space extent. The
-    // radius argument is the rounded float local.
     long const root = GetAttachment()->GetRootIndex();
     CObject* radiusOwner = GetAttachment()->GetPhysicsOwner();
     Vector worldCenter;
@@ -361,7 +338,6 @@ void CEShield::AttachIntruderChecker()
     }
 }
 
-// Destroy only the phantom. The shield retains the checker until Destroy.
 // Retail: 0x0629c980
 void CEShield::DestroyIntruderChecker()
 {
@@ -388,7 +364,6 @@ void CEShieldIntruderChecker::Deleted(CObject* obj)
     --IntruderCount;
 }
 
-// Remove any old phantom before looking up the new shield's geometry.
 // Retail: 0x0629cb70
 void CEShieldIntruderChecker::Attach(CEShield* shield)
 {
@@ -412,14 +387,13 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
     unsigned byte = 0;
     do
     {
-        parms.Name[byte] = group[byte];   // unbounded strcpy
+        parms.Name[byte] = group[byte];
     } while (group[byte++] != '\0');
     parms.SystemID = body->PhysicsSystemID;
     shield->GetConnectionPosition(&parms.Position, &parms.Orientation);
     parms.Listener = this;
     parms.ResolveCompoundMindists = 1;
 
-    // The part is looked up by the CRC half of the root instance's name.
     NameKey name;
     DALib::g_Engine->GetInstanceName(&name, shield->GetRootIndex());
     PhyArch::Part const* part = shield->EquipArch()->GetPhyPart(name.CRC);
@@ -435,7 +409,6 @@ void CEShieldIntruderChecker::Attach(CEShield* shield)
           __FILE__, __LINE__, body->GetArchetype()->Nickname.GetLogString());
 }
 
-// Clear the rebuild delay and set absolute hit points when the shield has capacity.
 // Retail: 0x0629caa0
 void CEShield::ShieldBatteryBoost(float amount)
 {
@@ -446,18 +419,16 @@ void CEShield::ShieldBatteryBoost(float amount)
     }
 }
 
-// Add capacity and health before registering the generator. The longest rebuild time wins.
+// The longest rebuild time and the average threshold count.
 // Retail: 0x0629c5e0
 void CEShield::AddGen(CEShieldGenerator* gen)
 {
-    // No gen or generator archetype test.
     Archetype::CShieldGeneratorArchetype* genArch = static_cast<Archetype::CShieldGeneratorArchetype*>(gen->GetArch());
 
-    // The toughest generator's archetype dominates (signed compare).
     if (m_DominantGenArch == nullptr || m_DominantGenArch->Toughness < genArch->Toughness)
         m_DominantGenArch = genArch;
 
-    // A running average in one x87 expression, rounded once.
+    // The average is rounded to float once.
     int const existingCount = (int)m_Gens.size();
     m_OfflineThreshold = (float)(((double)existingCount * (double)m_OfflineThreshold +
                                 (double)genArch->OfflineThreshold) /
@@ -466,20 +437,18 @@ void CEShield::AddGen(CEShieldGenerator* gen)
         m_OfflineRebuildTime = genArch->OfflineRebuildTime;
     m_MaxHitPoints = genArch->MaxCapacity + m_MaxHitPoints;
 
-    // CEShield's own overrides (may bring the shield back online).
     SetHitPoints(GetHitPoints() + genArch->MaxCapacity);
 
     m_Gens.push_back(gen);
 
-    // The virtual CEShield::Update(0, 0): may reactivate a shield starved for generators.
+    // The new capacity can bring the shield back.
     Update(0.0f, 0);
 }
 
-// Recalculate capacity from the remaining generators. Only zero capacity forces a health change.
+// Everything is calculated again from the generators that are left.
 // Retail: 0x0629c820
 void CEShield::RemGen(CEShieldGenerator* gen)
 {
-    // Sum the thresholds in float before dividing by the remaining generator count.
     Archetype::CShieldGeneratorArchetype* oldDominantGenArch = m_DominantGenArch;
 
     m_DominantGenArch = nullptr;
@@ -491,24 +460,20 @@ void CEShield::RemGen(CEShieldGenerator* gen)
     {
         if (*it == gen)
         {
-            // Every duplicate is removed too.
             it = m_Gens.erase(it);
             continue;
         }
 
-        // Each float sum is rounded by its own store.
         Archetype::CShieldGeneratorArchetype* remArch = static_cast<Archetype::CShieldGeneratorArchetype*>((*it)->GetArch());
         if (m_DominantGenArch == nullptr || m_DominantGenArch->Toughness < remArch->Toughness)
             m_DominantGenArch = remArch;
-        m_OfflineThreshold = remArch->OfflineThreshold + m_OfflineThreshold;  // running sum; averaged below
+        m_OfflineThreshold = remArch->OfflineThreshold + m_OfflineThreshold;  // a sum so far
         if (m_OfflineRebuildTime < remArch->OfflineRebuildTime)
             m_OfflineRebuildTime = remArch->OfflineRebuildTime;
         m_MaxHitPoints = remArch->MaxCapacity + m_MaxHitPoints;
         ++it;
     }
 
-    // Notify when the dominant archetype's nickname changed. The old one cannot be null while a
-    // generator remains.
     if (m_DominantGenArch != nullptr && m_DominantGenArch->Nickname.ID != oldDominantGenArch->Nickname.ID)
     {
         Notify(INotify::SHIELD_GENERATOR_SET_CHANGED, nullptr);
@@ -557,15 +522,12 @@ float CEShield::GetOfflineRebuildTime() const
 // Retail: 0x0629ba60
 Archetype::CShieldGeneratorArchetype const* CEShield::ShieldGenArch() const
 {
-    // The dominant (toughest) generator's archetype.
     return m_DominantGenArch;
 }
 
 // Retail: 0x0629c9b0
 double CEShield::GetWeaponModifier(IDString const& weaponType) const
 {
-    // The float-summed mean of WeaponModDBGetShieldMod over the generators, left unrounded
-    // (hence double); 1.0 with none. No generator or archetype test.
     float sum = 0.0f;
     unsigned const count = (unsigned)m_Gens.size();
     for (CEShieldGenerator const* gen : m_Gens)
@@ -596,7 +558,6 @@ bool CEShield::IsLootable() const
     return false;
 }
 
-// The shield always disappears on separation.
 // Retail: 0x062ed730
 void CEShield::SetFate(DamageEntry::SubObjFate fateValue)
 {

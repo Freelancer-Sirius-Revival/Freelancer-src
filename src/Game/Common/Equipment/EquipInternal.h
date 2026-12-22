@@ -1,7 +1,4 @@
-// Helpers shared by the Equipment translation units (namespace CmnCequip); internal to
-// Common.dll, not part of the exported interface.
-//
-// This header exists only in the decomp.
+// Shared by the equipment files, not exported.
 
 #pragma once
 
@@ -17,7 +14,7 @@ namespace CmnCequip
                                          EQUIP_TYPE_GUN | EQUIP_TYPE_SHIELD | EQUIP_TYPE_SHIELD_GEN |
                                          EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD | EQUIP_TYPE_CLOAK;
 
-    // The engine owns the joint data. An invalid instance or one without a parent returns null.
+    // The joint to the parent. Null without a parent. The engine owns it.
     inline EngineJointBlock const* InstanceRelative(long instance)
     {
         return DALib::g_Engine->GetInstanceRelative(instance);

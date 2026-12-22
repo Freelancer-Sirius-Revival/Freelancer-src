@@ -1,7 +1,4 @@
-// The engine-instance hierarchy helpers: GetRoot, IsDescendant, Hierarchy::GetDepth, the
-// hardpoint position queries, the CompoundInstance walkers and FindChild.
-//
-// Implemented in Objects/Hierarchy.cpp. Engine instance handles are long (-1 = none).
+// Functions for the tree of engine instances. An instance of -1 is none.
 //
 // Retail: Common.dll.
 
@@ -14,41 +11,32 @@
 
 struct CObject;
 
-// Walks the engine parent chain from the object's own instance up to the top, then hands
-// back the CObject registered against that root instance. An object with no instance (-1) is
-// its own root.
+// The object of the topmost instance above obj. An object without an instance is its own root.
 COMMON_API CObject* __cdecl GetRoot(CObject const* obj);
-// The same walk on an engine instance; returns the topmost parent instance.
 COMMON_API long __cdecl GetRoot(long inst);
 
-// A valid instance counts as its own descendant.
+// Also true if both are the same instance.
 COMMON_API bool __cdecl IsDescendant(long parentInst, long childInst);
 
 namespace Hierarchy
 {
-    // Walks childInst up the engine parent chain counting
-    // hops until it reaches parentInst (returns the hop count, 0 if already equal) or falls off
-    // the chain at -1 (returns -1). Same parent-walk as IsDescendant, but counting instead of
-    // just testing membership.
+    // The number of steps from childInst up to parentInst, -1 if it is not above childInst.
     COMMON_API int __cdecl GetDepth(long parentInst, long childInst);
 }
-// Returns the world pose of the hardpoint on the part that carries it.
+// In world space.
 COMMON_API bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos, Matrix* outOrient);
-// Returns the pose local to the matching part in the archetype tree.
+// In the space of the part that carries the hardpoint.
 // retail: HardpointPositionA
 COMMON_API bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient);
-// Visits the root first, then each child subtree in engine order.
+// The root first, then each child with its children.
 COMMON_API void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(long, void*), void* context);
 COMMON_API int __cdecl CompoundInstanceCount(long instance);
 
-// The instance and every descendant, in the order CompoundInstanceAnalyze visits them.
+// In the order of CompoundInstanceAnalyze.
 COMMON_API std::vector<long> __cdecl CompoundInstanceList(long instance);
 
-// First instance in the compound (the root included) whose engine name matches name
-// case-insensitively, or -1.
+// The first instance with this name, the root included, or -1. Without case.
 COMMON_API long __cdecl CompoundInstanceFindFirstName(long instance, char const* name);
 
-// Depth-first search of instance's engine children for the first one whose name matches name
-// (_stricmp, a null name reads as ""); -1 if none. Called by the ArchGroup constructor for
-// its m_RootIndex.
+// As CompoundInstanceFindFirstName, but without the root. A null name is an empty one.
 COMMON_API long __cdecl FindChild(long instance, char const* name);

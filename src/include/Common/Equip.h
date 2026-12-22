@@ -1,8 +1,7 @@
-// Declarations of the equipment classes of Common.dll: CEquip, EquipManager and the internal and
-// external equipment (cargo, power, engine, launcher, gun, shield, thruster, tractor, ...).
+// The equipment classes: CEquip, its bases for internal, external and attached equipment, the cargo
+// and EquipManager.
 //
-// The equipment a CEqObj and a CShip build when they are initialized. The equipment lists are
-// heap std::list objects. See docs/re/common_physys.md.
+// See docs/re/common_physys.md.
 //
 // Retail: Common.dll, class CEquip and its subclasses.
 
@@ -32,7 +31,6 @@ struct IObjRW;
 struct IObjInspect;
 struct EquipStatus;  // IObjInspect.h
 
-// IObject is only the scope of this enum.
 struct IObject
 {
     enum ThrustEquipType
@@ -46,8 +44,6 @@ struct IObject
     };
 };
 
-// Spelled unqualified everywhere; the alias keeps the enum at IObject's scope, and the
-// constants keep the enumerator names usable without the qualification.
 typedef IObject::ThrustEquipType ThrustEquipType;
 ThrustEquipType const THRUST_EQUIP_NORMAL = IObject::THRUST_EQUIP_NORMAL;
 ThrustEquipType const THRUST_EQUIP_ENGINE = IObject::THRUST_EQUIP_ENGINE;
@@ -55,13 +51,7 @@ ThrustEquipType const THRUST_EQUIP_THRUSTER = IObject::THRUST_EQUIP_THRUSTER;
 ThrustEquipType const THRUST_EQUIP_TRADELANE = IObject::THRUST_EQUIP_TRADELANE;
 ThrustEquipType const THRUST_EQUIP_CRUISE = IObject::THRUST_EQUIP_CRUISE;
 
-// FormationRtype (global, returned by CShip::AddFormationFollower) is declared once, in
-// PubTypes.h.
-
-// The bay state of a CShip (CShip::GetBayState). The enumerator names are read off the
-// transitions in CShip::Update, OpenBay and CloseBay: OpenBay moves 0/1 -> 3 (or straight to 2
-// without a bay animation), Update moves 3 -> 2 when the opening animation ends and 1 -> 0 when
-// the closing one ends.
+// The bay doors of a ship. Without a door animation the bay opens and closes at once.
 enum BayState
 {
     BAY_CLOSED = 0,
@@ -72,7 +62,7 @@ enum BayState
 
 enum EquipType
 {
-    EQUIP_TYPE_NONE = 0,   // no equipment: a damage event that is not for an equipment item
+    EQUIP_TYPE_NONE = 0,   // also for damage that is not for equipment
     EQUIP_TYPE_LIGHT = 1,
     EQUIP_TYPE_ATTACHED_FX = 2,
     EQUIP_TYPE_MINE_DROPPER = 0x20,
@@ -90,20 +80,15 @@ enum EquipType
     EQUIP_TYPE_TRACTOR = 0x100000,
     EQUIP_TYPE_REPAIR_DROID = 0x200000,
     EQUIP_TYPE_INTERNAL_FX = 0x400000,
-    EQUIP_TYPE_TRADE_LANE = 0x800000,   // CETradeLaneEquip
+    EQUIP_TYPE_TRADE_LANE = 0x800000,
     EQUIP_TYPE_ARMOR = 0x1000000
 };
 
-// The playback id of no playback: what IAnimation2::PlayScript answers for a name the script
-// does not have, and the Index of an AnimScriptRef that holds nothing.
+// IAnimation2::PlayScript returns this for a name that the script does not have.
 constexpr int NO_ANIM_SCRIPT = -1;
 
-// A DALib::g_Anim playback id (NO_ANIM_SCRIPT = none) held as a member with a destructor: if
-// Index is not NO_ANIM_SCRIPT, stops the playback, destroys the script and sets Index to
-// NO_ANIM_SCRIPT; no AnimDB::Rem. Owners:
-// CEInternalFX (whose dtor and Destroy also release it before CEquip::Destroy), CShip, CSolar
-// and the values of CSolar's script list. Copies copy the handle. Release() is that body, for
-// an owner that releases the handle before its own destruction.
+// Owns a playback of DALib::g_Anim. Release and the destructor stop it and destroy the script.
+// AnimDB::Rem must be called before, if the script was added there.
 struct AnimScriptRef
 {
     int Index;
@@ -118,85 +103,65 @@ struct AnimScriptRef
     void Release();
 };
 
-// ============================================================================
-// INotify — equipment/object notification listener interface
-// ============================================================================
-// Common.dll has no concrete implementation; it is an opaque listener type here
-// (CEquip::ConnectServerEquip/ConnectClientEquip/NotifyDisconnecting/Notify). CEqObj has its
-// own INotify* with its own connect, disconnect and notify.
-//
-// CEqObj::Notify overrides Notify, and every CEquip::Notify call dispatches through it. There is
-// no virtual destructor (nothing deletes through an INotify*).
+// A listener for the events of equipment and objects. The client and the server implement it.
 struct INotify
 {
-    // The event codes sent through CEquip::Notify and CEqObj::Notify. Names follow the sending
-    // site; the numbering is not contiguous or CEquip-specific.
+    // The comments name the type behind param. It is null where they name none.
     enum Event
     {
-        // A door leaves an endpoint. The sound uses unsigned char* (1 opening, 0 closing).
-        // Reversing partway through the animation sends no new notification.
+        // unsigned char*, 1 for opening, 0 for closing. A door that turns back while it moves sends
+        // no second event.
         DOCK_ANIM_STARTED            = 0x0,
 
-        // CSolar::Update gate animation: param = &int GateStateCode.
+        // int*, a GateStateCode.
         SOLAR_GATE_STATE_CHANGED     = 0x1,
-        // CShip::OpenBay / CloseBay: param = unsigned char* (1 = opening).
+        // unsigned char*, 1 for opening, 0 for closing.
         BAY_STATE_CHANGED           = 0x2,
-        // CEqObj damage list of cause LOOT_DECAY, non-cargo equipment: param = the SubObjID; the
-        // client plays "weapon_expired".
+        // The id. The lifetime of equipment has ended; the client plays "weapon_expired".
         EQUIP_EXPIRED              = 0x3,
-        // The same for a cargo stack; the client plays "cargo_expired".
+        // The same for cargo; the client plays "cargo_expired".
         CARGO_EXPIRED              = 0x4,
-        // CAttachedEquip::Disconnect, fate 2 (debris) with a debris object: param = the
-        // CAttachedEquip*.
+        // CAttachedEquip*. The equipment became debris.
         EQUIP_SEPARATED            = 0x5,
-        // CAttachedEquip::Disconnect, a fate other than 1/2: param = the CAttachedEquip*.
+        // CAttachedEquip*. The equipment was removed without debris.
         EQUIP_DETACHED_IN_PLACE      = 0x6,
-        // ArchGroup::Destroy, fate SEPARATED with a debris object: param = the ArchGroup*.
+        // ArchGroup*. The group became debris.
         ARCH_GROUP_SEPARATED        = 0x7,
-        // ArchGroup::Destroy, fate DISAPPEAR, LOOT or FUSE_LOOT: param = the ArchGroup*.
+        // ArchGroup*. The group was removed without debris.
         ARCH_GROUP_DETACHED_IN_PLACE  = 0x8,
-        // ArchGroup::SetHitPoints, a positive decrease: param = the ArchGroup*.
+        // ArchGroup*.
         ARCH_GROUP_DAMAGED          = 0x9,
-        // CEquip::Destroy: param = the equipment ID (unsigned short, zero-extended).
+        // The equipment id.
         EQUIP_DESTROYING           = 0xa,
-        // CEquip::Activate(true) on a 0->1 edge: param = nullptr.
         EQUIP_ACTIVATING           = 0xb,
-        // CEquip::Activate(false) on a 1->0 edge: param = nullptr.
         EQUIP_DEACTIVATING         = 0xc,
-        // CEEngine::NotifyArchGroupDestroyed: a nozzle arch group was destroyed; param = the
-        // SubObjID.
+        // The id of the collision group, once for each exhaust nozzle on it.
         ARCH_GROUP_DESTROYED        = 0xd,
-        // CEEngine::Update and CEEngine::EngageCruise, on each change of the cruise state;
-        // param = &CruiseState.
+        // CruiseState*.
         ENGINE_CRUISE_STATE_CHANGED  = 0xe,
-        // CEThruster::Update: the power pool cannot cover the thrust draw; param = nullptr.
+        // A thruster lacks the power for its thrust.
         NOT_ENOUGH_POWER            = 0xf,
-        // CEShield::RemGen: the dominant generator archetype changed; param = nullptr.
+        // The strongest generator of a shield has another archetype.
         SHIELD_GENERATOR_SET_CHANGED = 0x10,
-        // CEShield::ActivateInternal param = &m_Online, a bool.
+        // bool*.
         SHIELD_ONLINE_STATE_CHANGED  = 0x11,
-        // CEShield::SetHitPoints: the relative health dropped to or below m_OfflineThreshold
-        // while functioning; param = nullptr.
+        // The health of a shield fell to its offline threshold.
         SHIELD_WENT_OFFLINE         = 0x12,
-        // CEShield::Update/SetHitPoints: an inactive-but-active shield's relative health
-        // recovered above m_OfflineThreshold; param = nullptr.
+        // A shield comes back.
         SHIELD_CAN_REACTIVATE       = 0x13,
-        // CETractor::AddTarget, the verify failed: param = &TractorFailureCode.
+        // TractorFailureCode*.
         TRACTOR_TARGET_REJECTED     = 0x14,
-        // TractorArm::Update, a lost or invalid target: param = the TractorArm*.
+        // TractorArm*. The target is lost or no longer valid.
         TRACTOR_ARM_FAILED          = 0x15,
-        // TractorArm::Update, the tip reached the target: param = the TractorArm*.
+        // TractorArm*.
         TRACTOR_ARM_REACHED_TARGET   = 0x17,
-        // TractorArm::Update, the consume timer elapsed: param = the TractorArm*.
+        // TractorArm*. The loot can be taken in.
         TRACTOR_ARM_ACQUIRE_TIME_UP   = 0x18,
-        // CECounterMeasureDropper::Update: a guided missile targeting the owner within AIRange;
-        // param = nullptr. The server's and the client's dropper listeners fire the dropper on it.
+        // A missile in the AI range has the owner as its target. The client and the server drop a
+        // counter-measure then.
         INCOMING_MISSILE_DETECTED   = 0x19,
     };
 
-    // The code SOLAR_GATE_STATE_CHANGED sends: the gate starts opening, has opened, starts
-    // closing, has closed. The client creates the jump effect on GATE_STATE_OPENING, fires it on
-    // GATE_STATE_CLOSING and removes it on GATE_STATE_CLOSED.
     enum GateStateCode
     {
         GATE_STATE_OPENING = 0,
@@ -215,9 +180,6 @@ public:
            Archetype::CEquipmentArchetype const* arch, bool missionFlag);
     virtual ~CEquip();
 
-    // Class-scope allocation through msvcrt malloc/free. Every CE* object is created and freed
-    // through these. noexcept: malloc returns null on failure, and a new-expression tests the
-    // result for null before running the constructor.
     static void* operator new(size_t size) noexcept;
     static void operator delete(void* block);
 
@@ -230,8 +192,7 @@ public:
     virtual bool IsDisabled() const;
     virtual bool IsTemporary() const;
     virtual bool CanDelete() const;
-    // The base body is empty. CEEngine, CELightEquip and CEAttachedFX override it;
-    // CEqObj::DestroyEquipment's arch-group traversal calls it.
+    // A collision group of the owner was destroyed.
     virtual void NotifyArchGroupDestroyed(unsigned short subObjID);
     virtual bool IsLootable() const;
     virtual bool Update(float dt, unsigned flags);
@@ -242,10 +203,9 @@ public:
     virtual float GetMaxHitPoints() const;
     virtual float GetHitPoints() const;
     virtual void SetHitPoints(float hit);
-    // The quotient is returned unrounded and every caller uses it unrounded, so it is double.
+    // 0 to 1.
     virtual double GetRelativeHealth() const;
-    // The base always returns false (params unused). Overridden by
-    // CExternalEquip::GetConnectionPosition.
+    // False without a hardpoint.
     virtual bool GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const;
     virtual bool EnableController();
     virtual bool DisableController();
@@ -254,10 +214,9 @@ public:
     unsigned GetType() const;
     unsigned short GetID() const;
     Archetype::CEquipmentArchetype const* EquipArch() const;
-    // The stored non-const pointer, for callers that pass the archetype on as non-const.
     Archetype::CEquipmentArchetype* GetArch() const { return m_Arch; }
     CEqObj* GetOwner() const;
-    // The next call for any equipment overwrites the returned text.
+    // For log lines. The next call for any equipment overwrites the text.
     char const* IdentifyEquipment() const;
     void ConnectServerEquip(INotify* notifyParam);
     void ConnectClientEquip(INotify* notifyParam);
@@ -278,7 +237,6 @@ private:
     INotify* m_ClientNotify;
 
 private:
-    // Private default constructor.
     CEquip();
 };
 
@@ -291,14 +249,11 @@ public:
 
     virtual bool GetEquipDesc(EquipDesc& desc) const override;
 
-    // Accepts the internal equipment types (type & 0x1ff0000).
     static CInternalEquip* __cdecl Cast(CEquip* equip);  // retail: cast
     static CInternalEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
 };
 
-// Equipment on a hardpoint: the hardpoint name and the connection index (-1 until Connect).
-// Connect stores the name and resolves it with GetParentConnector(true), which is
-// FindHardpoint(owner instance, hp). Cast accepts type & 0x1fe3.
+// Equipment on a hardpoint of its owner.
 class COMMON_API CExternalEquip : public CEquip
 {
 public:
@@ -307,30 +262,26 @@ public:
     virtual ~CExternalEquip();
 
     virtual bool GetEquipDesc(EquipDesc& desc) const override;
-    // m_Destroyed when IsConnected(), else true (an unconnected equip counts as destroyed).
+    // Also true while it is not connected.
     virtual bool IsDestroyed() const override;
     virtual void Destroy() override;
     virtual bool GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const override;
-    // Virtuals introduced here: IsConnected, Connect, GetParentHPName, GetParentConnector,
-    // GetHardPointInfo, GetVelocity, GetCenterOfMass, Disconnect.
+    // Finds the hardpoint on the owner. False if it does not exist.
     virtual bool IsConnected() const;
     virtual bool Connect(char const* hpName);
-    // Returns m_HardpointName by value. Nothing overrides it.
     virtual CacheString GetParentHPName() const;
     virtual long GetParentConnector(bool search) const;
-    // Queries the engine's hardpoint store for m_ConnectionIndex and m_HardpointName on every
-    // call (no cache), so a moving parent is reflected.
+    // The hardpoint in the space of the part that carries it.
     virtual bool GetHardPointInfo(HardpointInfo& info) const;
-    // Zeroes out; when connected copies m_Owner->GetVelocity(). Always returns false.
+    // Always returns false. out is zero while it is not connected.
     virtual bool GetVelocity(Vector& out) const;
-    // Zeroes out; when connected, the world position of the GetParentConnector(false)
-    // instance. Always returns false.
+    // The position of the part that carries the hardpoint. Always returns false. out is zero while
+    // it is not connected.
     virtual bool GetCenterOfMass(Vector& out) const;
     static CExternalEquip* __cdecl Cast(CEquip* equip);  // retail: cast
     static CExternalEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
 protected:
-    // Protected virtual, the last one this class adds.
     virtual void Disconnect();
 
 public:
@@ -341,8 +292,7 @@ private:
     int m_ConnectionIndex;
 };
 
-// How a CAttachedEquip hangs on its parent: CNonPhysAttachment or CPhysAttachment. The class
-// is abstract.
+// Connects the engine instance of attached equipment to its owner.
 class COMMON_API CAttachmentObj
 {
 public:
@@ -370,8 +320,7 @@ private:
     long m_EngineInstanceID;
     unsigned m_HPCRC;
     unsigned char m_Collisions;
-    // Caches the shield-part flag of this attachment's CObject part map entry across
-    // EnableCollisions(false)/(true). The copy ctor and operator= copy it.
+    // The ShieldPart flag of the entry in the owner's PartMap while collisions are off.
     unsigned char m_CachedShieldFlag;
 };
 
@@ -391,9 +340,9 @@ private:
     CObject* m_EquipObject;
 };
 
-// Equipment with its own engine instance on a hardpoint. The ctor loads the archetype. Connect
-// makes a CNonPhysAttachment when the parent part's hardpoint list holds the hardpoint, else a
-// CPhysAttachment. GetRootIndex is the attachment's instance.
+// Equipment with a mesh of its own on a hardpoint. If the hardpoint belongs to the physics part of
+// the owner, the equipment is part of the owner's body (CNonPhysAttachment), otherwise it gets its
+// own body (CPhysAttachment).
 class COMMON_API CAttachedEquip : public CExternalEquip
 {
 public:
@@ -406,36 +355,25 @@ public:
     virtual void SetHitPoints(float hit) override;
     virtual bool IsConnected() const override;
     virtual bool Connect(char const* hpName) override;
-    // Connected guard, then m_Attachment->GetPhysicsOwner()->GetVelocity(). Zeroes out and
-    // returns false when not connected or without physics.
     virtual bool GetVelocity(Vector& out) const override;
-    // Zeroes out; when connected fills the bound cache once (ComputeBoundingSphere) and
-    // returns m_BoundCenter transformed by the root instance's world transform
-    // (IEngine::GetInstanceTransform + TransformPoint). Returns true when connected.
+    // The centre of the bounding sphere in world space. False while it is not connected.
     virtual bool GetCenterOfMass(Vector& out) const override;
-    // Virtuals introduced here: GetToughness, GetRadius, IsInstOnEquip, GetRootIndex, SetFate,
-    // ComputeBoundingSphere.
-    // The archetype's Toughness.
     virtual int GetToughness() const;
-    // Same IsConnected guard and lazy m_BoundsValid cache as GetCenterOfMass; returns the
-    // cached m_BoundRadius (local space, not re-transformed).
     virtual bool GetRadius(float& outRadius) const;
-    // True when instIndex is GetRootIndex() or a descendant of it.
+    // True if instIndex belongs to the equipment.
     virtual bool IsInstOnEquip(long instIndex) const;
     virtual long GetRootIndex() const;
-    // Sets m_Fate.
     virtual void SetFate(DamageEntry::SubObjFate fateValue);
     CObject* GetPhysicsOwner() const;
-    // Transfers the pending debris reference to the caller.
+    // The caller takes over the reference.
     CObject* RetrieveDebrisObject();
     Archetype::CAttachedEquipmentArchetype const* AttachedEquipArch() const;
     static CAttachedEquip* __cdecl Cast(CEquip* equip);  // retail: cast
     static CAttachedEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
 protected:
-    // Protected; overrides CExternalEquip's Disconnect.
     virtual void Disconnect() override;
-    // IEngine::GetInstanceExtent(GetRootIndex(), 0, &outRadius, &outCenter).
+    // In the space of the root instance.
     virtual void ComputeBoundingSphere(float& outRadius, Vector& outCenter) const;
 
 public:
@@ -448,10 +386,10 @@ private:
     float m_HitPts;
 
 protected:
-    int m_Fate;                         // 1 from the ctor
+    int m_Fate;                         // a DamageEntry::SubObjFate, DESTROYED at the start
 
 private:
-    // mutable: GetCenterOfMass and GetRadius are const and fill this cache on first read.
+    // Filled by the first GetCenterOfMass or GetRadius.
     mutable unsigned char m_BoundsValid;
     mutable float m_BoundRadius;
     mutable Vector m_BoundCenter;
@@ -469,16 +407,13 @@ public:
     virtual float GetHitPoints() const override;
     virtual void SetHitPoints(float hit) override;
     virtual bool GetEquipDesc(EquipDesc& desc) const override;
-    // Two virtuals added after CEquip's: GetType (returns EQUIP_TYPE_CARGO; a virtual that
-    // hides the non-virtual CEquip::GetType) and Init.
     virtual unsigned GetType() const;
     virtual void Init(float healthFrac, unsigned stackCount, CacheString const& hardpoint);
 
-    // The pod holding this stack.
     CECargoPod const* GetContainer() const;
 
     void AddToStack(unsigned amount, float healthFrac);
-    // Restores full hit points even when the removal empties the stack.
+    // Also sets the hit points to the maximum.
     void RemoveFromStack(unsigned amount);
     float GetDecayDamagePerSecond() const;
     unsigned GetCount() const;
@@ -486,17 +421,15 @@ public:
     static CECargo* __cdecl Cast(CEquip* equip);  // retail: cast
     static CECargo const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
-    // The stored pointer as it is; GetContainer hands it out const.
     CECargoPod* GetCargoPod() const { return m_CargoPod; }
     void SetCargoPod(CECargoPod* pod) { m_CargoPod = pod; }
 
 private:
-    CECargoPod* m_CargoPod;             // linked pod (FillPod / EmptyPod)
+    CECargoPod* m_CargoPod;
     float m_HitPts;
     unsigned m_Count;
 };
 
-// The EquipTraverser type mask that every equipment type passes.
 constexpr unsigned ALL_EQUIP_TYPES = 0xFFFFFFFF;
 
 class COMMON_API EquipTraverser  // retail: CEquipTraverser
@@ -507,8 +440,7 @@ public:
     EquipTraverser(int typeMask, bool includeDestroyed);
     void Restart();
 
-    // Traverse visits external equipment first and ReverseTraverse visits internal equipment
-    // first. STATE_SECOND_LIST marks the transition to the other list in either direction.
+    // Traverse visits the external list first, ReverseTraverse the internal one.
     enum
     {
         STATE_START = 0,
@@ -519,7 +451,7 @@ public:
     unsigned TypeMask;
     unsigned char IncludeDestroyed;
     int State;
-    CEquip* Current;                  // last returned
+    CEquip* Current;                  // the last result
 };
 
 class COMMON_API EquipManager  // retail: CEquipManager
@@ -531,46 +463,29 @@ public:
     bool Init(CEqObj* ownerObj);
     bool AddNewEquipment(CEquip* equip);
     void Clear();
-    // Removes every CanDelete() equipment item from both lists
-    // (decrementing m_DecayingCargoCount for decaying cargo before deleting it), Internal first
-    // then External. Returns the total number of items removed.
+    // Deletes all equipment for which CanDelete is true and returns its number.
     int CleanUp();
     int Size() const;
     bool HasDecayingCargo() const;
-    // Const, and it hands back a const CEquip.
     CEquip const* FindFirst(unsigned typeMask) const;
-    // The same body as the const overload.
     CEquip* FindFirst(unsigned typeMask);
     CEquip* Traverse(EquipTraverser& walk);
-    // The non-const Traverse.
     CEquip const* Traverse(EquipTraverser& walk) const;
-    // Mirror of Traverse that walks both lists back-to-front and visits Internal before
-    // External (the reverse of Traverse's External-then-Internal order). The empty-list guard is
-    // Traverse's.
+    // The same items in the reverse order.
     CEquip* ReverseTraverse(EquipTraverser& walk);
-    // The non-const ReverseTraverse.
     CEquip const* ReverseTraverse(EquipTraverser& walk) const;
     CEquip* FindByID(unsigned short equipID);
     CEquip const* FindByID(unsigned short equipID) const;
-    // Both overloads share the body: walks external equipment (mask 0x1fe3) and returns the
-    // first whose GetParentHPName() matches hardpoint.
     CExternalEquip* FindByHardpoint(CacheString const& hardpoint);
     CExternalEquip const* FindByHardpoint(CacheString const& hardpoint) const;
-    // Maps an engine instance id to the ID of the CAttachedEquip it belongs to
-    // (ATTACHED_EQUIP_MASK, CAttachedEquip::IsInstOnEquip); SUBOBJ_ID_NONE if instance == -1
-    // or nothing matches.
+    // The id of the attached equipment that instance belongs to, or SUBOBJ_ID_NONE.
     unsigned short InstToSubObjID(long instance) const;
-    // Cross-checks a serialized EquipDescList against this manager's live equipment
-    // (ID/ArchID/relative-health match, plus a hardpoint stricmp for external equips whose
-    // result is never checked), then walks every live equip that reports
-    // a GetEquipDesc() and requires each to be present in the list.
+    // True if other and the equipment have the same ids and archetypes and nearly the same health.
+    // Other hardpoints are allowed.
     bool VerifyListSync(EquipDescList const& other) const;
 
 private:
-    // Removes every CanDelete() item from one list (decrementing m_DecayingCargoCount for
-    // decaying cargo first) and returns how many were removed.
     int CleanUp(std::list<CEquip*>& list);
-    // Deletes every item of one list and empties it.
     static void __cdecl Clear(std::list<CEquip*>& list);
 
 public:
@@ -580,7 +495,7 @@ public:
 
 private:
     CEqObj* m_Owner;
-    // Both lists own their equipment.
+    // The lists own their equipment.
     std::list<CEquip*> m_External;
     std::list<CEquip*> m_Internal;
     int m_DecayingCargoCount;

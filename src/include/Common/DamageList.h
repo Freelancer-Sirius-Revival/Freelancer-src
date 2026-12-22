@@ -1,4 +1,4 @@
-// DamageCause, DamageEntry and DamageList, the damage a hit or an explosion applies.
+// The damage of a hit or an explosion.
 //
 // Retail: Common.dll, classes DamageEntry and DamageList.
 
@@ -6,35 +6,17 @@
 
 #include "Common/Exports.h"
 
-// ============================================================================
-// DamageEntry — single damage record
-// ============================================================================
-
-// The cause recorded in a DamageList. DamageList::DmgCauseToString names it in the log. The names
-// and uses come from Server.dll, Common.dll, FLSDK and FLHook:
-//   UNKNOWN             the default
-//   COLLISION           CStarSystem collision damage, and hits that are neither bullet nor guided
-//   GUN                 a bullet munition hit
-//   GUIDED_HIT          a direct guided-munition hit
-//   EXPLOSION           countermeasure, fuse or loot blast
-//   MISSILE_TORPEDO     guided splash blast without a cruise disruptor
-//   CRUISE_DISRUPTER    guided splash blast of a cruise disruptor; drops cruise
-//   MINE                mine explosion blast
-//   ZONE_DAMAGE         CSrvShip::TickZoneDamage (FLHook: Suicide)
-//   REPAIR_DROID        CSrvRepairDroid's repair list
-//   REPAIR_KIT          CSrvEqObj::UseRepairKits
-//   SHIELD_BATTERY      CSrvEqObj::UseShieldBatteries; such a list boosts the shield
-//   LOOT_DECAY          loot expiration, equipment removal notify
-//   FUSE                fuse damage, disruptor
-//   CARGO_POD_JETTISON  cargo pod jettison destruction
-//   DRAIN_SHIELDS       pub::SpaceObj::DrainShields
-//   PENDING             the default of CSrvGameObject::m_PendingDamage; Admin
-//   INITIAL_SYNC        a player joining a system, the initial damage-state sync
-//   WEAPON_RECOVERY     CSrvEqObj restores a weapons-offline hull and the disabled launchers
-//                       after 60 s
-//   DUMMY_DISRUPTER     FLSDK sentinel
-// The causes below DAMAGE_CAUSE_WORLD_END are the combat ones: a lit death fuse and
-// CSrvGameObject::IsDamageBlocked test against it.
+// The cause of damage. Causes below DAMAGE_CAUSE_WORLD_END are hits: a burning death fuse and the
+// invincibility of an object block only these.
+//   GUIDED_HIT        a missile hits
+//   MISSILE_TORPEDO   the explosion of a missile
+//   CRUISE_DISRUPTER  the explosion of a cruise disruptor; ends cruise
+//   EXPLOSION         of a counter-measure, a fuse or loot
+//   ZONE_DAMAGE       a zone that damages ships
+//   SHIELD_BATTERY    raises the hit points of a shield
+//   LOOT_DECAY        the lifetime of loot or equipment ends
+//   INITIAL_SYNC      the state of an object for a player who enters the system
+//   WEAPON_RECOVERY   disabled weapons work again after 60 seconds
 enum class DamageCause : int
 {
     UNKNOWN = 0,
@@ -59,12 +41,9 @@ enum class DamageCause : int
     DUMMY_DISRUPTER = 0xC0,
 };
 
-// The end of the hits from the world (COLLISION up to ZONE_DAMAGE); the causes from here on
-// are repairs, decay, fuses and bookkeeping.
 const int DAMAGE_CAUSE_WORLD_END = 0x10;
 
-// The damage of one sub-object: its id, the hit points left and its fate. operator== compares
-// all three fields; operator< and operator> compare only SubObjID.
+// The hit points left and the fate of one part. operator< and operator> compare only SubObjID.
 struct COMMON_API DamageEntry
 {
     enum class SubObjFate : int
@@ -74,8 +53,8 @@ struct COMMON_API DamageEntry
         SEPARATED = 2,
         DISAPPEAR = 3,
         LOOT = 4,
-        // Loot from a destroy_hp_attachment fuse ("fate = loot"): dropped like LOOT, but
-        // without the controller's EQUIP_DROP_LOOT message.
+        // "fate = loot" of a destroy_hp_attachment fuse: as LOOT, but without the message
+        // EQUIP_DROP_LOOT.
         FUSE_LOOT = 5,
     };
 
@@ -87,26 +66,17 @@ struct COMMON_API DamageEntry
     bool operator>(DamageEntry const& other) const;
 
     unsigned short SubObjID;
-    float HitPts;              // default -1.0f
-    SubObjFate Fate;           // default SubObjFate::NONE
+    float HitPts;              // -1 by default
+    SubObjFate Fate;
 };
 
-// Common.dll exports every member of this STL instantiation (imported by name by
-// FreeLancer.exe, Server.dll and rpclocal.dll). Here the current instantiation
-// is exported: the definition is in DamageList.cpp; other modules
-// import it through this declaration. It must precede the first use that would implicitly
-// instantiate the class, which is why it sits directly after the element type.
+// Exported by Common.dll (DamageList.cpp). This must come before the first use of the class.
 #ifndef COMMON_EXPORTS
 extern template class COMMON_API std::list<DamageEntry>;
 #endif
 
-// ============================================================================
-// DamageList — list of damage entries for an object
-// ============================================================================
-
-// The damage of one hit or explosion: an unbounded list with one DamageEntry per sub-object id,
-// the cause, the inflictor and its owning player, and whether the hull (sub-object 1) reached
-// zero hit points. AddDamageEntry keeps the lower hit points and the more severe fate.
+// One entry for each part. AddDamageEntry keeps the lower hit points and the higher fate of two
+// entries. Destroyed is true if the hull has no hit points left.
 struct COMMON_API DamageList
 {
     DamageList();
@@ -114,11 +84,10 @@ struct COMMON_API DamageList
 
     // retail: add_damage_entry
     void AddDamageEntry(unsigned short subObjID, float hitPts, DamageEntry::SubObjFate fate);
-    // Returns -1 if the list has no entry for this sub-object.
+    // -1 without an entry.
     float GetHitPtsLeft(unsigned short subObjID) const;  // retail: get_hit_pts_left
     DamageCause GetCause() const;  // retail: get_cause
     void SetCause(DamageCause cause);  // retail: set_cause
-    // The inflictor id and owner player are unsigned int, as in Common.dll's exports.
     unsigned int GetInflictorID() const;  // retail: get_inflictor_id
     void SetInflictorID(unsigned int id);  // retail: set_inflictor_id
     unsigned int GetInflictorOwnerPlayer() const;  // retail: get_inflictor_owner_player

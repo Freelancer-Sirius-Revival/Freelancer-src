@@ -1,9 +1,4 @@
-// The equipment base classes: CEquip, CInternalEquip, CExternalEquip, EquipTraverser and
-// EquipManager.
-//
-// EquipManager owns the equipment list of an object and creates, finds and removes its members;
-// EquipTraverser walks it. The shared helpers of the Equipment files (namespace CmnCequip) are
-// defined here; the derived classes CE<Kind> are in the sibling E<Kind>.cpp files.
+// The bases of the equipment classes, EquipTraverser and EquipManager.
 //
 // Retail: Common.dll, Common\CExternalEquip.cpp (and the CEquip classes).
 
@@ -42,8 +37,9 @@ using namespace CmnCequip;
 // Helpers local to this file.
 namespace
 {
-    // The equipment type bits each list of EquipManager holds (EQUIP_TYPE_LIGHT .. EQUIP_TYPE_ARMOR),
-    // and the families CExternalEquip::Cast / CInternalEquip::Cast accept.
+    // The types that each list of EquipManager holds, and the types of the classes CExternalEquip
+    // and CInternalEquip. Lights and attached effects are external equipment, but they are in the
+    // internal list.
     const unsigned INTERNAL_LIST_MASK = EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX | EQUIP_TYPE_CARGO |
                                        EQUIP_TYPE_INTERNAL_FX | EQUIP_TYPE_TRADE_LANE;
     const unsigned EXTERNAL_LIST_MASK = ~INTERNAL_LIST_MASK;
@@ -54,14 +50,13 @@ namespace
     static_assert(INTERNAL_LIST_MASK == 0xc10003 && EXTERNAL_LIST_MASK == 0xff3efffc &&
                       EXTERNAL_EQUIP_MASK == 0x1fe3 && INTERNAL_EQUIP_MASK == 0x1ff0000,
                   "the retail traverser masks");
-    // The largest difference of relative health at which VerifyListSync accepts an item.
     constexpr double HEALTH_SYNC_TOLERANCE = 0.001;
 
-    // Leave room for both the equipment ID and the archetype nickname.
+    // For the ids and a nickname.
     char s_IdentifyEquipmentBuf[192];
 
-    // The first item after `after`, or from the start of the list when `after` is null. An item
-    // that is no longer in the list ends the walk of that list.
+    // The first item behind `after`, or the first of the list if `after` is null. An item that is
+    // no longer in the list ends the walk of that list.
     template <typename Iterator>
     CEquip* FindMatching(Iterator position, Iterator end, CEquip* after, unsigned typeMask,
                          bool includeDestroyed)
@@ -87,12 +82,11 @@ namespace
         return nullptr;
     }
 
-    // One of the two lists that a walk visits.
     struct WalkedList
     {
         std::list<CEquip*> const& Items;
-        unsigned TypeMask;      // the types the list can hold
-        int State;              // EquipTraverser::State while the walk is in this list
+        unsigned TypeMask;      // the types in this list
+        int State;              // the walk's State in this list
 
         bool IsSkipped(EquipTraverser const& walk) const
         {
@@ -108,8 +102,7 @@ namespace
         }
     };
 
-    // The next item of the two lists. After the last one the walk is reset and can start again;
-    // it is not reset when both lists are empty.
+    // The next item of the two lists. After the last one the walk starts again.
     CEquip* WalkLists(EquipTraverser& walk, WalkedList const& first, WalkedList const& second, bool backwards)
     {
         if (first.Items.empty() && second.Items.empty())
@@ -148,8 +141,6 @@ CEquip::CEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
 {
     m_Owner = ownerObj;
     m_ID = equipID;
-    // Every CE* constructor takes the archetype as const, and non-const members (Load,
-    // Release, CreateInstance) are later called on it through the same field.
     m_Arch = const_cast<Archetype::CEquipmentArchetype*>(archObj);
     m_Active = 0;
     m_Destroyed = 0;
@@ -162,7 +153,6 @@ CEquip::CEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
 // Retail: 0x06286d60
 CEquip::CEquip()
 {
-    // m_Destroyed is left untouched.
     m_Owner = nullptr;
     m_ID = SUBOBJ_ID_NONE;
     m_Arch = nullptr;
@@ -203,7 +193,6 @@ void CEquip::ConnectClientEquip(INotify* notifyParam)
 // Retail: 0x0629afe0
 void CEquip::NotifyDisconnecting(INotify* notifyParam)
 {
-    // Clears the first matching sink only.
     if (m_ServerNotify == notifyParam)
     {
         m_ServerNotify = nullptr;
@@ -215,7 +204,6 @@ void CEquip::NotifyDisconnecting(INotify* notifyParam)
     }
 }
 
-// The server receives the event before the client.
 // Retail: 0x0629b010
 void CEquip::Notify(INotify::Event code, void* param)
 {
@@ -239,9 +227,6 @@ bool CEquip::IsDestroyed() const
 // Retail: 0x06286d20
 bool CEquip::IsFunctioning() const
 {
-    // Calls IsDisabled, not IsControllerEnabled: their base bodies are the same, but
-    // CEThruster overrides only IsControllerEnabled, so the wrong one makes every registered
-    // thruster "not functioning".
     if (IsActive())
     {
         if (!IsDisabled() && !IsDestroyed())
@@ -253,7 +238,7 @@ bool CEquip::IsFunctioning() const
 // Retail: 0x0629aed0
 bool CEquip::Activate(bool on)
 {
-    // Notifies only on a real transition, before flipping m_Active.
+    // The event comes before the change.
     if (on)
     {
         if (m_Active == 0)
@@ -273,7 +258,6 @@ bool CEquip::Activate(bool on)
     return IsActive();
 }
 
-// Mark the equipment destroyed and notify listeners. The manager handles deletion separately.
 // Retail: 0x0629af40
 void CEquip::Destroy()
 {
@@ -324,14 +308,12 @@ bool CEquip::Update(float dt, unsigned flags)
 // Retail: 0x0629af80
 float CEquip::GetHitPoints() const
 {
-    // The virtual GetMaxHitPoints; no destroyed check.
     return GetMaxHitPoints();
 }
 
 // Retail: 0x0629af90
 double CEquip::GetRelativeHealth() const
 {
-    // The quotient is returned unrounded; a NaN max divides.
     float const maxHit = GetMaxHitPoints();
     if (maxHit == 0.0f)
         return 0.0f;
@@ -347,7 +329,7 @@ bool CEquip::IsTemporary() const
 // Retail: 0x0629adc0
 bool CEquip::CanDelete() const
 {
-    // Equipment on a solar can never be deleted.
+    // A solar keeps its destroyed equipment.
     if (m_Owner != nullptr && IsObjectClass(m_Owner, CObject::CLASS_SOLAR))
         return false;
     return IsDestroyed();
@@ -356,13 +338,13 @@ bool CEquip::CanDelete() const
 // Retail: 0x0629ade0
 bool CEquip::IsLootable() const
 {
-    // The archetype allows it (no m_Arch test) and it maps to a good.
+    // Only equipment that is a good can become loot.
     if (m_Arch->Lootable)
         return Arch2Good(m_Arch->GetID()) != 0;
     return false;
 }
 
-// Update only the three common flags so derived equipment can supply its own status.
+// Changes only these three flags.
 // Retail: 0x0629ae80
 void CEquip::GetStatus(EquipStatus& outStatus) const
 {
@@ -433,11 +415,9 @@ CEqObj* CEquip::GetOwner() const
     return m_Owner;
 }
 
-// The next call for any equipment overwrites the returned text.
 // Retail: 0x0629b040
 char const* CEquip::IdentifyEquipment() const
 {
-    // A long nickname is truncated at the buffer.
     _snprintf(s_IdentifyEquipmentBuf, sizeof(s_IdentifyEquipmentBuf), "ID(0x%X) EQ_ID(0x%X) EQ_ARCH(%s)",
               m_Owner->GetID(), (unsigned)m_ID, m_Arch->Nickname.GetLogString());
     s_IdentifyEquipmentBuf[sizeof(s_IdentifyEquipmentBuf) - 1] = '\0';
@@ -455,7 +435,6 @@ CInternalEquip::~CInternalEquip()
 {
 }
 
-// Set the bay hardpoint even when the base rejects a destroyed item.
 // Retail: 0x0629f300
 bool CInternalEquip::GetEquipDesc(EquipDesc& desc) const
 {
@@ -491,7 +470,6 @@ CExternalEquip::~CExternalEquip()
 {
 }
 
-// Write the parent hardpoint even when the base rejects a destroyed item.
 // Retail: 0x0629ed30
 bool CExternalEquip::GetEquipDesc(EquipDesc& desc) const
 {
@@ -503,7 +481,6 @@ bool CExternalEquip::GetEquipDesc(EquipDesc& desc) const
 // Retail: 0x0629ed60
 bool CExternalEquip::IsDestroyed() const
 {
-    // An unconnected equip counts as destroyed.
     if (!IsConnected())
         return true;
     return m_Destroyed != 0;
@@ -518,7 +495,7 @@ bool CExternalEquip::IsConnected() const
 // Retail: 0x0629eed0
 long CExternalEquip::GetParentConnector(bool search) const
 {
-    // A search miss warns and returns the hit as FindHardpoint left it.
+    // Without a hit the result is what FindHardpoint left.
     if (!search)
         return m_ConnectionIndex;
     long hitInst = INVALID_INSTANCE_INDEX;
@@ -535,8 +512,7 @@ long CExternalEquip::GetParentConnector(bool search) const
 // Retail: 0x0629ef60
 bool CExternalEquip::GetHardPointInfo(HardpointInfo& info) const
 {
-    // A flat lookup on the connector's archetype (no child recursion, unlike
-    // FindHardpointOS). GetParentConnector is called twice; no null or handle tests.
+    // Searches only the part with the hardpoint, not its children.
     if (GetParentConnector(false) == INVALID_INSTANCE_INDEX)
         return false;
 
@@ -555,8 +531,6 @@ bool CExternalEquip::GetHardPointInfo(HardpointInfo& info) const
 // Retail: 0x0629ee00
 bool CExternalEquip::GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const
 {
-    // The hardpoint through the connector's world transform; the matrix operand is the
-    // transform's leading 3x3. The outputs are optional.
     if (!IsConnected())
         return false;
 
@@ -582,7 +556,6 @@ bool CExternalEquip::GetConnectionPosition(Vector* outPos, Matrix* outMatrix) co
 // Retail: 0x0629efe0
 bool CExternalEquip::GetVelocity(Vector& out) const
 {
-    // Always returns false.
     out = {0.0f, 0.0f, 0.0f};
     if (IsConnected())
         out = m_Owner->GetVelocity();
@@ -592,7 +565,6 @@ bool CExternalEquip::GetVelocity(Vector& out) const
 // Retail: 0x0629f030
 bool CExternalEquip::GetCenterOfMass(Vector& out) const
 {
-    // The connector's world position. Always returns false.
     out = {0.0f, 0.0f, 0.0f};
     if (!IsConnected())
         return false;
@@ -624,7 +596,6 @@ void CExternalEquip::Disconnect()
     m_ConnectionIndex = (int)INVALID_INSTANCE_INDEX;
 }
 
-// Notify listeners before disconnecting the attachment.
 // Retail: 0x0629edf0
 void CExternalEquip::Destroy()
 {
@@ -650,8 +621,6 @@ CExternalEquip const* __cdecl CExternalEquip::Cast(CEquip const* equip)
     return Cast(const_cast<CEquip*>(equip));
 }
 
-// The three ctors set TypeMask, IncludeDestroyed and State. Current starts at null (it is only
-// read in states 1 and 3, after Traverse has set it).
 // Retail: 0x0629b970
 EquipTraverser::EquipTraverser()
 {
@@ -685,7 +654,6 @@ void EquipTraverser::Restart()
     State = STATE_START;
 }
 
-
 EquipManager::EquipManager()
     : m_Owner(nullptr)
     , m_DecayingCargoCount(0)
@@ -704,11 +672,9 @@ bool EquipManager::Init(CEqObj* ownerObj)
     return m_Owner != nullptr;
 }
 
-// The list masks determine traversal order. Lights and attached effects go on the internal list.
 // Retail: 0x0629b210
 bool EquipManager::AddNewEquipment(CEquip* equip)
 {
-    // A decaying cargo stack (NaN counts) bumps the decay count. Always true.
     if ((equip->GetType() & INTERNAL_LIST_MASK) == 0)
     {
         m_External.push_back(equip);
@@ -727,7 +693,6 @@ bool EquipManager::AddNewEquipment(CEquip* equip)
 // Retail: 0x0629b2b0
 void EquipManager::Clear()
 {
-    // The static Clear(list&), internal list first.
     Clear(m_Internal);
     Clear(m_External);
     m_DecayingCargoCount = 0;
@@ -736,7 +701,6 @@ void EquipManager::Clear()
 // Retail: 0x0629b860
 void __cdecl EquipManager::Clear(std::list<CEquip*>& list)
 {
-    // Null each slot and delete its equipment, then unlink every node.
     for (CEquip*& entry : list)
     {
         CEquip* equip = entry;
@@ -746,7 +710,6 @@ void __cdecl EquipManager::Clear(std::list<CEquip*>& list)
     list.clear();
 }
 
-// Remove deletable equipment from both lists and return the total removed.
 // Retail: 0x0629b380
 int EquipManager::CleanUp()
 {
@@ -758,7 +721,6 @@ int EquipManager::CleanUp()
 // Retail: 0x0629b8c0
 int EquipManager::CleanUp(std::list<CEquip*>& list)
 {
-    // Unlink, then delete, every deletable item.
     int removed = 0;
     std::list<CEquip*>::iterator it = list.begin();
     while (it != list.end())
@@ -817,14 +779,12 @@ CEquip const* EquipManager::FindFirst(unsigned typeMask) const
     return const_cast<EquipManager*>(this)->Traverse(walk);
 }
 
-// The external list first.
 CEquip* EquipManager::Traverse(EquipTraverser& walk)
 {
     return WalkLists(walk, {m_External, EXTERNAL_LIST_MASK, EquipTraverser::STATE_EXTERNAL},
                      {m_Internal, INTERNAL_LIST_MASK, EquipTraverser::STATE_INTERNAL}, false);
 }
 
-// Each list from its end, the internal list first.
 // Retail: 0x0629b540
 CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
 {
@@ -835,7 +795,6 @@ CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
 // Retail: 0x0629b640
 CExternalEquip* EquipManager::FindByHardpoint(CacheString const& hardpoint)
 {
-    // Neither casts nor null-checks the names.
     EquipTraverser walk((int)EXTERNAL_EQUIP_MASK);
     for (;;)
     {
@@ -857,7 +816,6 @@ CExternalEquip const* EquipManager::FindByHardpoint(CacheString const& hardpoint
 // Retail: 0x0629b6d0
 CEquip* EquipManager::FindByID(unsigned short equipID)
 {
-    // External list first.
     for (CEquip* equip : m_External)
     {
         if (equip->GetID() == equipID)
@@ -879,7 +837,6 @@ CEquip const* EquipManager::FindByID(unsigned short equipID) const
 // Retail: 0x0629b3a0
 unsigned short EquipManager::InstToSubObjID(long instance) const
 {
-    // The first attached equip whose instance tree holds instance.
     if (instance == INVALID_INSTANCE_INDEX)
         return SUBOBJ_ID_NONE;
 
@@ -894,11 +851,10 @@ unsigned short EquipManager::InstToSubObjID(long instance) const
     return SUBOBJ_ID_NONE;
 }
 
-// Check IDs, archetypes and health, then look for missing descriptors. Hardpoint differences pass.
 // Retail: 0x0629b750
 bool EquipManager::VerifyListSync(EquipDescList const& other) const
 {
-    // Phase 1: every descriptor must match an equipment ID, including destroyed items.
+    // Destroyed equipment is found as well.
     for (EquipDesc const& desc : other.GetItems())
     {
         CEquip const* equip = FindByID(desc.ID);
@@ -906,14 +862,12 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
             return false;
         if (desc.ArchID != equip->EquipArch()->Nickname.ID)
             return false;
-        // Unrounded against HEALTH_SYNC_TOLERANCE; NaN fails.
         double const healthDiff =
             fabs((double)desc.Health - equip->GetRelativeHealth());
         if (!(healthDiff < HEALTH_SYNC_TOLERANCE))
             return false;
     }
 
-    // Phase 2: every live equip that reports a GetEquipDesc() must appear somewhere in other.
     EquipTraverser walk((int)ALL_EQUIP_TYPES);
     for (;;)
     {

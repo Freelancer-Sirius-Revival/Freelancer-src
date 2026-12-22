@@ -1,5 +1,4 @@
-// The launchers: CELauncher with its fire result and launch record, CEGun, and the mine and
-// counter-measure droppers.
+// The launchers: guns, mine droppers and counter-measure droppers.
 //
 // Retail: Common.dll, classes CELauncher, CEGun, CEMineDropper and CECounterMeasureDropper.
 
@@ -9,8 +8,6 @@
 #include "Common/Equip.h"
 #include "Common/Watchable.h"
 
-// The result of CanFire. Fire is CanFire and resets the refire timer unless the result is
-// FIRE_REFIRE_DELAY.
 enum FireResult
 {
     FIRE_DESTROYED = 0,
@@ -25,23 +22,21 @@ enum FireResult
     FIRE_OK = 9
 };
 
-// The launch record of one projectile: position, orientation, velocity and, for a lock seeker,
-// the locked target.
+// The start of one projectile. A missile that has a lock also gets its target.
 struct ProjLaunchInfo
 {
     Vector Pos;
     Matrix Orient;
     Vector Velocity;
     CSimple* LockTarget;
-    unsigned short LockSubID;         // CEGun's m_LockSubID
+    unsigned short LockSubID;         // the locked part of the target, or SUBOBJ_ID_NONE
 };
 
 int const LAUNCHER_BARREL_COUNT = 8;
-// Distance ahead of the barrels to aim on the client and server.
+// A target this far ahead makes a launcher fire along its barrels.
 constexpr double BARREL_AIM_DISTANCE = 1.0e10;
 
-// The launcher base: up to eight barrels found on the HPFire hardpoints, the projectile
-// archetype and the refire timer.
+// A launcher with up to eight barrels, one for each of the hardpoints HPFire01 to HPFire08.
 class COMMON_API CELauncher : public CAttachedEquip
 {
 public:
@@ -51,14 +46,12 @@ public:
     virtual bool IsDisabled() const override;
     virtual bool Connect(char const* hpName) override;
     virtual void GetStatus(EquipStatus& outStatus) const override;
-    // Virtuals introduced here.
-    // Restarts the timer even on failure, except during the refire delay.
+    // Restarts the refire timer, unless the result is FIRE_REFIRE_DELAY.
     virtual FireResult Fire(Vector const& target);
-    // Charges ammunition and power separately from Fire, once per bound barrel.
+    // Takes the ammunition and the power of one shot from every barrel. Fire does not do this.
     virtual void ConsumeFireResources();
-    // Appends one record per bound barrel to the existing list.
+    // Appends one record for each barrel.
     virtual void ComputeLaunchInfo(std::vector<ProjLaunchInfo>& out, Vector const& target) const;
-    // Returns the product unrounded (PowerNeedsMet subtracts it unrounded).
     virtual double GetPowerDrawPerFire() const;
     virtual int GetAmmoCount() const;
     virtual bool AmmoNeedsMet() const;
@@ -67,10 +60,10 @@ public:
     void ComputeProjectilePosAndVelocityOneBarrel(Vector& pos, Vector& vel, int barrel,
                                                    Vector const& target) const;
     unsigned GetProjectilesPerFire() const;
-    // One barrel: its hardpoint instance and the hardpoint's orientation and position.
+    // The hardpoint of a barrel in the space of its engine instance.
     struct Barrel
     {
-        int EngineIndex;              // -1 unused
+        int EngineIndex;
         Matrix Orient;
         Vector Position;
     };
@@ -83,11 +76,9 @@ public:
     static CELauncher* __cdecl Cast(CEquip* equip);  // retail: cast
     static CELauncher const* __cdecl Cast(CEquip const* equip);  // retail: cast
     Archetype::CLauncherArchetype const* LauncherArch() const;
-    // The loaded projectile archetype.
     Archetype::CProjectileArchetype const* ProjectileArch() const;
 
 protected:
-    // Protected; only the concrete launchers construct one.
     CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
                Archetype::CLauncherArchetype const* arch, bool missionFlag);
 
@@ -104,7 +95,7 @@ protected:
 public:
     Archetype::CEquipmentArchetype* GetProjectile() const { return m_Projectile; }
     Barrel const* GetBarrels() const { return m_Barrels; }
-    // Seconds since the last shot, counted up to 10000.
+    // In seconds. The timer stops at 10000.
     float GetRefireElapsed() const { return m_RefireElapsed; }
 
 private:
@@ -113,30 +104,28 @@ private:
     Barrel m_Barrels[LAUNCHER_BARREL_COUNT];
 };
 
-// The gun: a launcher with an optional turret (yaw and pitch joints) and, for a lock seeker, a
-// lock on a target CSimple that builds up over the munition's TimeToLock.
+// A gun or a missile launcher. A turret has a yaw and a pitch joint. A missile launcher locks its
+// target after the munition's TimeToLock.
 class COMMON_API CEGun : public CELauncher
 {
 public:
-    // One turret joint (m_Yaw or m_Pitch), driven through AnimDB as a CVChannel.
+    // One joint of a turret.
     struct CJointChannel : public AnimDB::CVChannel  // retail: JointChannel
     {
         CJointChannel();
 
-        // Slew m_Current toward m_Desired at the gun archetype's TurnRate, push the angle into
-        // the engine joint and read it back.
+        // Turns the joint towards the desired angle with the gun's TurnRate.
         virtual void Tick(float dt) override;
-        // The joint's engine instance.
         virtual int GetID() const override;
 
-        // Bind to an engine joint instance.
+        // Connects the channel to a joint of the engine.
         void Bind(CEGun* newOwner, long instance);
-        // The default ctor's stores again: unbound, limited, both angles 0, not settled.
         void Reset();
 
-        // |m_Current - m_Desired|; an unlimited joint turns a delta above pi into pi - delta.
+        // The angle to the desired one, in radians. An unlimited joint above pi: see [Fixes]
+        // turret_aim_wraparound.
         double AbsDelta() const;
-        // True for an unbound joint, else AbsDelta() < threshold.
+        // Always true without a joint.
         bool IsWithin(float threshold) const;
 
         int GetEngineIndex() const { return m_EngineIndex; }
@@ -146,15 +135,12 @@ public:
 
     private:
         CEGun* m_Owner;
-        int m_EngineIndex;                  // -1 none
-        // 1 = the joint has a limited range, so the angle delta is used as-is; cleared by
-        // Bind when |min-max| >= 2pi (a full-rotation joint), which makes Tick wrap the delta
-        // into (-pi, pi].
+        int m_EngineIndex;
+        // 0 for a joint that can turn all around.
         unsigned char m_Limited;
-        float m_Desired;                    // aim angle written by Update
-        float m_Current;                    // engine joint angle, read back from the engine
-        // Tick sets it when the read-back moved less than 1e-4 from the old m_Current (greater,
-        // equal or unordered clears it), i.e. the joint has come to rest.
+        float m_Desired;                    // radians
+        float m_Current;                    // radians
+        // 1 if the joint did not move in the last tick.
         unsigned char m_Settled;
     };
 
@@ -165,16 +151,14 @@ public:
     virtual bool Update(float dt, unsigned flags) override;
     virtual bool Connect(char const* hpName) override;
     virtual void ConsumeFireResources() override;
-    // If IsActive() changes and m_Owner is a CShip, marks the ship's gun stats dirty so
-    // GetGunStats recomputes.
+    // A change makes the ship calculate its gun statistics again.
     virtual bool Activate(bool on) override;
-    // The munition's Seeker is not SEEKER_NONE.
     bool IsGuided() const;  // retail: is_guided
     bool SetTarget(CSimple* target, unsigned short subID);
     void GetTarget(CSimple*& outTarget, unsigned short& outSubID) const;
     void SetTargetPoint(Vector const& point);
     bool ComputeTgtLeadPosition(Vector& out) const;
-    // Tests the first barrel's current direction with an angular tolerance in radians.
+    // angle is the largest difference to the barrel's direction, in radians.
     bool CanSeeTargetPoint(Vector const& point, float angle) const;
     bool CanSeeTargetObject(float angle) const;
     bool CanPointAt(Vector const& point, float angle) const;
@@ -182,7 +166,7 @@ public:
     bool IsJointInMotion() const;
     float GetMunitionRange() const;
     float GetSecondsTillLock() const;
-    // Finds the earliest positive intercept time assuming constant relative velocity.
+    // The earliest time at which a projectile of this speed can hit. False if it cannot.
     static bool __cdecl ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float speed,
                                          float& outTime);
     static CEGun* __cdecl Cast(CEquip* equip);  // retail: cast
@@ -198,21 +182,16 @@ protected:
     virtual FireResult CanFire(Vector const& target) const override;
 
     bool GetTargetObjectPos(Vector& out) const;
-    // Drops both turret joints: AnimDB::Rem for a bound joint, then resets
-    // owner/instance/wrap/desired/current/in-motion.
     void LoseJoints();
     bool IsMovable() const;
-    // Rediscovers m_Yaw/m_Pitch from GetRootIndex() (Connect()'s joint walk) and always ends
-    // by recomputing m_TurretFrame. Nothing in Common.dll calls it; it is reached only through
-    // its export.
+    // Finds the joints again.
     void LocateJoints();
     void ComputeTurretFrame();
-    // Expresses the world direction dir in the frame (connector orientation * m_TurretFrame)
-    // and returns its yaw atan2(x, -z) and pitch atan2(y / hypot(x, z), 1).
+    // The angles of a world direction in the space of the turret, in radians.
     void DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPitch) const;
 
 private:
-    // Binds m_Yaw to a revolute root and m_Pitch to the last revolute child of root.
+    // The root is the yaw joint, its last revolute child the pitch joint.
     void BindTurretJoints(long root);
 
 public:
@@ -221,21 +200,17 @@ public:
 private:
     CJointChannel m_Yaw;
     CJointChannel m_Pitch;
-    // The turret basis in connector-local space; identity from the ctor, filled by
-    // ComputeTurretFrame().
+    // The turret's axes in the space of the connector.
     Matrix m_TurretFrame;
-    // A BaseWatcher on the target CSimple's self-watchable. SetTarget, the copy ctor and the
-    // dtor all go through BaseWatcher::SetPointer, so ~CWatchable clears it when the target
-    // dies.
+    // Watches the target and is empty after its destruction.
     BaseWatcher m_LockWatcher;
     unsigned short m_LockSubID;
-    Vector m_TargetPoint;                  // SetTargetPoint: world - origin
-    float m_TargetPointAge;                 // ctor FLT_MAX; SetTargetPoint zeros
-    float m_LockElapsed;                    // ConsumeFireResources zeros
+    Vector m_TargetPoint;                  // relative to GetTurretOrigin()
+    float m_TargetPointAge;                 // seconds since SetTargetPoint
+    float m_LockElapsed;                    // seconds
 
 protected:
-    // Exported. m_TargetPointAge accumulates dt and is compared against two seconds, the value
-    // of this constant: a stored target point goes stale after that.
+    // After this time in seconds the gun aims at its target object again.
     static float const TARGET_POINT_VALID_TIME;
 };
 
@@ -247,13 +222,10 @@ public:
     virtual ~CEMineDropper();
     static CEMineDropper* __cdecl Cast(CEquip* equip);  // retail: cast
     static CEMineDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    // m_Arch and the projectile, typed.
     Archetype::CMineDropperArchetype const* MineDropperArch();
     Archetype::CMineArchetype const* MineArch();
 
 protected:
-    // CELauncher::CanFire, then FIRE_CRUISE when it said FIRE_OK but the owner is a
-    // CShip in cruise -- mines can't be dropped while cruising.
     virtual FireResult CanFire(Vector const& target) const override;
 };
 
@@ -264,16 +236,12 @@ public:
                             Archetype::CCounterMeasureDropperArchetype const* arch, bool missionFlag);
     virtual ~CECounterMeasureDropper();
 
-    // If functioning, CObject::NO_COUNTERMEASURE_AI is not set in flags, and the archetype's
-    // AIRangeSq (already squared on read) is positive: scans the owner's CEScanner contacts
-    // for a guided munition targeting the owner within AIRangeSq of this equipment's
-    // GetCenterOfMass(), and fires Notify(INotify::INCOMING_MISSILE_DETECTED, nullptr) on the
-    // first hit. Then CELauncher::Update (m_RefireElapsed accumulate + CAttachedEquip::Update).
+    // Sends INCOMING_MISSILE_DETECTED if a missile in the AI range has the owner as its target.
+    // CObject::NO_COUNTERMEASURE_AI in flags prevents it.
     virtual bool Update(float dt, unsigned flags) override;
 
     static CECounterMeasureDropper* __cdecl Cast(CEquip* equip);  // retail: cast
     static CECounterMeasureDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
-    // m_Arch and the projectile, typed.
     Archetype::CCounterMeasureDropperArchetype const* CounterMeasureDropperArch();
     Archetype::CCounterMeasureArchetype const* CounterMeasureArch();
 };

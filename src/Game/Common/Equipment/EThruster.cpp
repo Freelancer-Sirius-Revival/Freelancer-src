@@ -1,6 +1,4 @@
-// CEThruster: the thruster equipment.
-//
-// Declared in UtilityEquip.h; shared helpers are in EquipInternal.h.
+// CEThruster.
 //
 // Retail: Common.dll, class CEThruster.
 
@@ -41,7 +39,6 @@ CEThruster::CEThruster(CEqObj* ownerObj, unsigned short equipID, Archetype::CThr
     : CAttachedEquip(EQUIP_TYPE_THRUSTER, ownerObj, equipID, archObj, missionFlag)
     , CPhysControllerEquip()
 {
-    // Registers with the owner's physics at once (the non-virtual ControlObject).
     m_CouldThrust = false;
     CPhysControllerEquip::ControlObject(m_Owner);
 }
@@ -49,38 +46,31 @@ CEThruster::CEThruster(CEqObj* ownerObj, unsigned short equipID, Archetype::CThr
 // Retail: 0x0629d1b0
 CEThruster::~CEThruster()
 {
-    // Destroy(), then the base destructors (~CPhysControllerEquip disables the
-    // controller when enabled).
     CExternalEquip::Destroy();
 }
 
 // Retail: 0x0629d2a0
 float CEThruster::GetThrust() const
 {
-    // No m_Arch test.
     return ThrusterArch()->MaxThrust;
 }
 
 // Retail: 0x0629d2b0
 float CEThruster::GetPowerDraw() const
 {
-    // No m_Arch test.
     return ThrusterArch()->PowerUsage;
 }
 
-// Reports the last physics step's result. Deactivation clears it.
 // Retail: 0x0629d2c0
 bool CEThruster::CouldThrust() const
 {
     return m_CouldThrust;
 }
 
-// Draw from the ship's thrust capacitor before applying the forward impulse.
 // Retail: 0x0629d2d0
 void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // coreList is never read. The cost stays unrounded; above the pool or NaN notifies and
-    // returns. The push direction is read from m_Owner, not from the cast ship.
+    // Client and server must get the same thrust power: the difference is rounded to float once.
     (void)coreList;
     m_CouldThrust = false;
     if (!IsFunctioning())
@@ -109,7 +99,6 @@ void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
 // Retail: 0x0629d290
 bool CEThruster::IsControllerEnabled() const
 {
-    // The CPhysControllerEquip base's flag.
     return GetControllerEnabled();
 }
 
@@ -128,7 +117,6 @@ bool CEThruster::Activate(bool on)
 // Retail: 0x0629d270
 bool CEThruster::EnableController()
 {
-    // The virtual ControlObject of the CPhysControllerEquip base.
     return ControlObject(m_Owner);
 }
 

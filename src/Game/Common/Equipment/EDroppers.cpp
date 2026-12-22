@@ -1,6 +1,4 @@
-// CEMineDropper and CECounterMeasureDropper: the equipment that drops mines and countermeasures.
-//
-// Declared in UtilityEquip.h; shared helpers are in EquipInternal.h.
+// The mine and counter-measure droppers.
 //
 // Retail: Common.dll, classes CEMineDropper and CECounterMeasureDropper.
 
@@ -40,9 +38,7 @@ using namespace CmnCequip;
 // Helpers local to this file.
 namespace
 {
-    // CEMineDropper::CanFire refuses while the owning ship cruises.
     bool s_MinesDropInCruise = false;
-    // CECounterMeasureDropper::Update watches for missiles also while the dropper is inactive.
     bool s_CountermeasureWatchWhenInactive = false;
 
     const DecompExtended::Key DROPPER_KEYS[] = {
@@ -67,10 +63,8 @@ CEMineDropper::CEMineDropper(CEqObj* ownerObj, unsigned short equipID,
 
 CEMineDropper::~CEMineDropper()
 {
-    // The work is in ~CELauncher.
 }
 
-// Launcher failures take precedence over the optional cruise restriction.
 // Retail: 0x0629a270
 FireResult CEMineDropper::CanFire(Vector const& target) const
 {
@@ -109,14 +103,11 @@ CECounterMeasureDropper::~CECounterMeasureDropper()
 {
 }
 
-// Report only the first missile targeting the owner within range, then update the launcher.
+// One missile is enough for the event.
 // Retail: 0x0629a320
 bool CECounterMeasureDropper::Update(float dt, unsigned flags)
 {
-    // The bit is loaded from the exported constant CObject::NO_COUNTERMEASURE_AI; the volatile
-    // read keeps the load, which link-time optimisation would otherwise replace by the
-    // constant's value.
-    // With s_CountermeasureWatchWhenInactive the dropper's active state is not tested.
+    // The volatile read takes the value from memory, not the compile-time constant.
     bool const watching =
         s_CountermeasureWatchWhenInactive ? !IsDisabled() && !IsDestroyed() : IsFunctioning();
     if (watching &&
@@ -125,11 +116,9 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
         Archetype::CCounterMeasureDropperArchetype const* cmArch = static_cast<Archetype::CCounterMeasureDropperArchetype const*>(m_Arch);
         if (cmArch->AIRangeSq > 0.0f)
         {
-            // The owner is assumed to have a scanner.
             CEScanner const* scanner = static_cast<CEScanner const*>(m_Owner->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
             for (int index = 0; index < scanner->Scans.GetCount(); ++index)
             {
-                // The watched pointer and the object it converts to are tested.
                 IObjRW* tracked = WatchedObject(scanner->Scans.GetEntries()[index]);
                 if (tracked == nullptr)
                     continue;
@@ -150,7 +139,6 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
                 GetCenterOfMass(dropperPos);
                 Vector const& trackedPos = tracked->GetPosition();
 
-                // Summed unrounded (x87) as (dz^2 + dy^2) + dx^2.
                 double const dx = (double)trackedPos.x - dropperPos.x;
                 double const dy = (double)trackedPos.y - dropperPos.y;
                 double const dz = (double)trackedPos.z - dropperPos.z;

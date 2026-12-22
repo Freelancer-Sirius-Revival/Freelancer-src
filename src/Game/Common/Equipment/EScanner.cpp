@@ -1,6 +1,4 @@
-// ScanList and CEScanner: the scanner equipment and the list of objects it has in range.
-//
-// Declared in UtilityEquip.h; shared helpers are in EquipInternal.h.
+// ScanList and CEScanner.
 //
 // Retail: Common.dll, class CEScanner.
 
@@ -39,24 +37,16 @@
 
 using namespace CmnCequip;
 
-// ============================================================
-// CEScanner -- scanner equipment
-// ============================================================
-
 // Helpers local to this file.
 namespace
 {
     const float SCANNER_ONE = 1.0f;
 
-    // The object types a scanner lists: solars (no waypoints), ships, guided missiles, mines,
-    // loot and asteroids. A scanner on a static solar leaves out the solars and asteroids.
+    // A scanner on a solar that does not move leaves out the solars and the asteroids.
     constexpr unsigned SCAN_TYPES = OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_GUIDED |
                                     OBJ_MINE | OBJ_LOOT | OBJ_ASTEROID;
     constexpr unsigned STATIC_SOLAR_SCAN_TYPES = OBJ_SHIP_MASK | OBJ_GUIDED | OBJ_MINE | OBJ_LOOT;
 
-    // Every scanner refreshes its list each tick, also when its owner is updated with
-    // CObject::NO_SCANNER set (NPC ships on the server, the reduced update of other players'
-    // ships).
     bool s_AlwaysScan = false;
 
     const DecompExtended::Key SCANNER_KEYS[] = {
@@ -69,16 +59,11 @@ namespace
 
     DecompExtended::Registration s_ScannerKeysRegistration(SCANNER_KEYS);
 
-    // Every ScanList member converts an IObjRW to its CWatchable base, keeping null as null.
     CWatchable const* ScannerWatchableOf(IObjRW* obj)
     {
-        return obj;   // the IObjRW -> CWatchable base conversion keeps null as null
+        return obj;
     }
 } // namespace
-
-// ============================================================
-// ScanList
-// ============================================================
 
 // Retail: 0x062c2610
 ScanList::ScanList()
@@ -87,7 +72,7 @@ ScanList::ScanList()
 {
 }
 
-// Only the bookkeeping; the entries keep their watch links until overwritten.
+// The entries keep watching their objects until they are overwritten.
 // Retail: 0x062c2660
 void ScanList::Reset()
 {
@@ -106,7 +91,6 @@ bool ScanList::Add(IObjRW* obj)
     return true;
 }
 
-// Erase-remove compaction over [0, m_Count); entries beyond keep their old links.
 // Retail: 0x062c26c0
 void ScanList::Remove(IObjRW* obj)
 {
@@ -119,7 +103,6 @@ void ScanList::Remove(IObjRW* obj)
             : nullptr;
         if (watchedOwner != obj)
         {
-            // Rebuilt from the owner, so a watcher whose owner is null is written back as null.
             m_Entries[writeIndex].Set(ScannerWatchableOf(watchedOwner));
             ++writeIndex;
         }
@@ -127,10 +110,8 @@ void ScanList::Remove(IObjRW* obj)
     m_Count = writeIndex;
 }
 
-// Two phases, each candidate gated through filt->AddObj: a
-// spatial-bucket sphere query of up to 0x800 hits for the OBJ_SOLAR_NO_WAYPOINT_MASK types, then
-// a GetNext walk for the other types tested strictly closer than range. A full list ends
-// phase 1 but returns from phase 2. Returns the number appended.
+// Solars come from the spatial partition, the other types from a walk over all objects. The filter
+// decides about each object. Returns the number of new entries.
 // Retail: 0x062c2720
 int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned typeMask,
                            CFilter* filt)
@@ -173,7 +154,6 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
     {
         Vector const* candPos = &candidate->GetPosition();
 
-        // Unrounded, summed (x^2 + y^2) + z^2; NaN is skipped.
         double dx = (double)candPos->x - pos.x;
         double dy = (double)candPos->y - pos.y;
         double dz = (double)candPos->z - pos.z;
@@ -198,7 +178,6 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
 // Helpers local to this file.
 namespace
 {
-    // A static CSolar gets the restricted mask.
     bool OwnerIsStaticSolar(CEqObj const* owner)
     {
         if (owner == nullptr)
@@ -224,7 +203,7 @@ CEScanner::~CEScanner()
     CEquip::Destroy();
 }
 
-// Append contacts for types outside the cache and mark those types scanned even on an empty result.
+// A type without a hit counts as scanned, too.
 // Retail: 0x0629f630
 void CEScanner::ScanForTypes(unsigned typeMask)
 {
@@ -239,7 +218,6 @@ void CEScanner::ScanForTypes(unsigned typeMask)
 
     unsigned const newTypes = effectiveMask & ~CachedTypeMask;
 
-    // Unrounded until the float range. Even a zero type mask queries the database.
     double const interference = m_Owner->GetScannerInterference();
     float const range = (float)((SCANNER_ONE - interference) * ScannerArch()->RadarRange);
 
@@ -257,9 +235,8 @@ void CEScanner::ClearCache()
     CachedTypeMask = 0;
 }
 
-// The scan is redone every tick; flags & CObject::NO_SCANNER skips it unless s_AlwaysScan is
-// set. The bit is loaded from the exported constant; the volatile read keeps the load, which
-// link-time optimisation would otherwise replace by the constant's value.
+// The list is made new in every tick. The volatile read takes the value from memory, not the
+// compile-time constant.
 // Retail: 0x0629f6f0
 bool CEScanner::Update(float dt, unsigned flags)
 {
@@ -297,7 +274,7 @@ Done:
     return CEquip::Update(dt, flags);
 }
 
-// Distance is re-checked only when the target has stronger interference than the owner.
+// The range of the owner has been tested already. Interference at the object can make it shorter.
 // Retail: 0x0629f7c0
 bool CEScanner::AddObj(IObjRW* obj)
 {
@@ -308,7 +285,6 @@ bool CEScanner::AddObj(IObjRW* obj)
 
     float const targetInterference = obj->GetScannerInterference();
     double const ownerInterference = m_Owner->GetScannerInterference();
-    // NaN accepts; AddInRange already applied the owner's range.
     if (!(ownerInterference < targetInterference))
         return true;
 
@@ -320,7 +296,6 @@ bool CEScanner::AddObj(IObjRW* obj)
     double const dy = (double)objPos.y - ownerPos.y;
     double const dz = (double)objPos.z - ownerPos.z;
     double const distSq = (dx * dx + dz * dz) + dy * dy;
-    // NaN accepts.
     return !((double)range * range < distSq);
 }
 
@@ -338,7 +313,6 @@ float CEScanner::GetCargoScanRange() const
     return (float)((SCANNER_ONE - interference) * ScannerArch()->CargoScanRange);
 }
 
-// Clear the old scan even on failure. A successful scan spends power before collecting descriptors.
 // Retail: 0x0629f8c0
 CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
 {
@@ -346,7 +320,7 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
     if (target == nullptr)
         return SCAN_NO_TARGET;
 
-    // The stronger interference wins (the target's rounded to float, the owner's not).
+    // The stronger interference counts.
     float const targetInterference = target->GetScannerInterference();
     double interference = (double)(m_Owner->GetScannerInterference());
     if (targetInterference > interference)
@@ -360,11 +334,9 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
     double const dy = (double)targetPos.y - ownerPos.y;
     double const dz = (double)targetPos.z - ownerPos.z;
     double const distSq = (dy * dy + dz * dz) + dx * dx;
-    // NaN continues.
     if (range * range < distSq)
         return SCAN_TOO_FAR;
 
-    // NaN fails.
     float const threshold = scanner->PowerThreshold;
     if (!(threshold <= m_Owner->GetPower()))
         return SCAN_NOT_ENOUGH_POWER;

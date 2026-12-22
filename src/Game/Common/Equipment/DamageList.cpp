@@ -1,7 +1,4 @@
-// DamageEntry and DamageList: the record of damage dealt to the sub-objects of an object.
-//
-// A DamageList holds the hit points left per sub-object id with the fate of each, the cause of
-// the damage, the inflictor and its owning player, and whether the object was destroyed.
+// The damage of a hit or an explosion.
 //
 // Retail: Common.dll.
 
@@ -11,13 +8,9 @@
 // Constants local to this file.
 namespace
 {
-    // The hit points of a default DamageEntry and of a sub-object with no entry.
+    // Also the result for a part without an entry.
     constexpr float NO_ENTRY_HIT_POINTS = -1.0f;
 } // namespace
-
-// ============================================================================
-// DamageEntry
-// ============================================================================
 
 // Retail: 0x06280f00
 DamageEntry::DamageEntry()
@@ -44,20 +37,16 @@ bool DamageEntry::operator!=(DamageEntry const& other) const
 // Retail: 0x062bbb90
 bool DamageEntry::operator<(DamageEntry const& other) const
 {
-    // operator< and operator> are swapped (this one is "greater than").
+    // Reversed: a list sorted with it has the highest id first.
     return other.SubObjID < SubObjID;
 }
 
 // Retail: 0x062bbbb0
 bool DamageEntry::operator>(DamageEntry const& other) const
 {
-    // Swapped with operator<, see above.
+    // Reversed as well.
     return SubObjID < other.SubObjID;
 }
-
-// ============================================================================
-// DamageList
-// ============================================================================
 
 // Retail: 0x06280f70
 DamageList::DamageList()
@@ -71,10 +60,9 @@ DamageList::DamageList()
 
 DamageList::~DamageList()
 {
-    // std::list's own destructor frees the nodes.
 }
 
-// Keep the lowest hit points and highest fate per sub-object. Hull loss marks the object destroyed.
+// The hull without hit points makes the object destroyed.
 // Retail: 0x062bbc00
 void DamageList::AddDamageEntry(unsigned short subObjID, float hitPts, DamageEntry::SubObjFate fate)
 {
@@ -84,7 +72,6 @@ void DamageList::AddDamageEntry(unsigned short subObjID, float hitPts, DamageEnt
         if (entry.SubObjID != subObjID)
             continue;
 
-        // The old value is kept only when strictly less; equal or unordered stores the new.
         entry.HitPts = (entry.HitPts < hitPts) ? entry.HitPts : hitPts;
         if ((int)fate > (int)entry.Fate)
             entry.Fate = fate;
@@ -108,7 +95,6 @@ void DamageList::AddDamageEntry(unsigned short subObjID, float hitPts, DamageEnt
 // Retail: 0x062bbbd0
 float DamageList::GetHitPtsLeft(unsigned short subObjID) const
 {
-    // NO_ENTRY_HIT_POINTS (DamageEntry's default) when there is no entry.
     for (DamageEntry const& entry : Entries)
     {
         if (entry.SubObjID == subObjID)
@@ -197,8 +183,4 @@ char const* DamageList::DmgCauseToString(DamageCause value)
     return "???";
 }
 
-// ===========================================================================
-// Common.dll exports its std::list<DamageEntry> instantiation. The importing declaration is in
-// DamageList.h.
-// ===========================================================================
 template class COMMON_API std::list<DamageEntry>;

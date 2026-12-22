@@ -1,7 +1,4 @@
-﻿// TractorArm: one grab arm of a CETractor, with its target, state, timer and error code.
-//
-// Declared in UtilityEquip.h; the tractor equipment itself is in ETractor.cpp.
-//
+﻿// TractorArm.
 // Retail: Common.dll, class TractorArm (CETractor).
 
 #include "Common/Equip.h"
@@ -16,7 +13,6 @@
 // Helpers local to this file.
 namespace
 {
-    // CLoot* -> its CSimple self-watchable; null stays null.
     CWatchable const* LootWatchable(CLoot* target)
     {
         if (target == nullptr)
@@ -33,10 +29,8 @@ TractorArm::TractorArm(CETractor* ownerTractor)
     , Timer(0.0f)
     , ErrorCode(TRACTOR_OK)
 {
-    // TargetWatch default-constructs unlinked.
 }
 
-// The BaseWatcher member destructor unwatches the target.
 // Retail: 0x0629dbd0
 TractorArm::~TractorArm()
 {
@@ -68,13 +62,12 @@ void TractorArm::TurnOff()
     ErrorCode = TRACTOR_OK;
 }
 
-// Recheck the target each step. On failure, notify the owner before TurnOff clears ErrorCode.
+// Listeners read ErrorCode, so TurnOff comes after the event.
 // Retail: 0x0629dc40
 void TractorArm::Update(float dt)
 {
-    // MODE_REACHING extends the tip toward the target at up to ReachSpeed units/sec; when this
-    // frame's step reaches it, PullOffset snaps onto the target and MODE_HOLDING counts
-    // ACQUIRE_DELAY down to TRACTOR_ARM_ACQUIRE_TIME_UP.
+    // The tip moves towards the target with ReachSpeed. At the target the arm waits for
+    // ACQUIRE_DELAY.
     if (State == MODE_OFF)
         return;
 
@@ -96,9 +89,6 @@ void TractorArm::Update(float dt)
         Vector const delta{target->GetPosition().x - candidate.x, target->GetPosition().y - candidate.y,
                             target->GetPosition().z - candidate.z};
 
-        // x87 precision: dx and dz are rounded to float, dy, maxStep, the sum and frac are not.
-        // Only "greater" pulls; equal or unordered snap. dx * frac is added unrounded, the y and
-        // z steps are rounded to float first.
         double const dx = delta.x;
         double const dy = (double)target->GetPosition().y - candidate.y;
         double const dz = delta.z;
@@ -135,8 +125,6 @@ void TractorArm::Update(float dt)
 // Retail: 0x0629df10
 Vector TractorArm::GetTipPos() const
 {
-    // MODE_REACHING: source + PullOffset. MODE_HOLDING: the target's position, or the source if
-    // it is gone. Otherwise the source.
     if (State == MODE_REACHING)
     {
         Vector const source = Owner->GetSourcePos();
@@ -153,7 +141,5 @@ Vector TractorArm::GetTipPos() const
     return Owner->GetSourcePos();
 }
 
-// ACQUIRE_DELAY is the MODE_HOLDING countdown before the towed CLoot is consumed.
-// GRAB_TOLERANCE_SQUARED has no reader in Common.dll; exported for symbol parity only.
 float const TractorArm::ACQUIRE_DELAY = 1.0f;
 float const TractorArm::GRAB_TOLERANCE_SQUARED = 1.0f;

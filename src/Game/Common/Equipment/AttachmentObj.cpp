@@ -1,9 +1,4 @@
-// Attachment objects that tie an attached equipment instance to its owner's hierarchy:
-// CAttachmentObj, CNonPhysAttachment and CPhysAttachment.
-//
-// Connect / Disconnect link or release the equipment's engine instance (optionally leaving debris
-// behind), and EnableCollisions switches its collisions. Declared in Equip.h; engine
-// instances are IEngine void* handles that the attachments keep as long ids.
+// The attachments, which connect attached equipment to its owner.
 //
 // Retail: Common.dll.
 
@@ -26,14 +21,12 @@ using namespace CmnCequip;
 // Constants local to this file.
 namespace
 {
-    // The bound of the joint limit range wrap.
     constexpr double FULL_TURN_DEGREES = 360.0;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // Appends one entry to the owner's PartMap.
     void AppendPartMapEntry(CObject* owner, unsigned partID, long instanceID, bool shieldPart)
     {
         PartMapEntry entry;
@@ -43,8 +36,7 @@ namespace
         owner->PartMap.push_back(entry);
     }
 
-    // For EnableCollisions(false): the first entry for instanceID is erased and its shield
-    // byte handed back; false when there is none.
+    // outFlag receives the ShieldPart flag of the entry.
     bool RemovePartMapEntryByInstance(CObject* owner, long instanceID, unsigned char& outFlag)
     {
         for (std::vector<PartMapEntry>::iterator it = owner->PartMap.begin(); it != owner->PartMap.end(); ++it)
@@ -59,9 +51,7 @@ namespace
         return false;
     }
 
-
-    // The range is wrapped against 360 (degrees) in steps of 2pi. Kept unrounded (x87), so
-    // double here.
+    // In radians, although the upper limit is 360: only a negative range changes here.
     double WrapLimitRange(double range)
     {
         while (range < 0.0)
@@ -76,14 +66,14 @@ namespace
     {
         EngineJointBlock joint;
         joint.Type = JOINT_TYPE_REV;
-        joint.Min2 = 0;  // see EngineJointBlock
+        joint.Min2 = 0;
         joint.Max2 = 0;
         joint.ParentPos = parentData.Position;
         joint.ChildPos = childData.Position;
         joint.Orient = MultiplyMatrices(parentData.Orient, childData.Orient);
         joint.Axis = RotateVector(joint.Orient, childData.Axis);
 
-        // A range >= 2pi opens the limits to [-pi, pi]; a NaN range takes the wrap path.
+        // A range of 2 pi or more is a full turn.
         double parentRange = (double)parentData.Maximum - parentData.Minimum;
         if (parentRange >= TWO_PI_FLOAT)
         {
@@ -105,7 +95,7 @@ namespace
             childRange = WrapLimitRange(childRange);
         }
 
-        // The narrower range's limits (the child's on a tie or NaN).
+        // The narrower range counts.
         if (parentRange < childRange)
         {
             joint.Minimum = parentData.Minimum;
@@ -119,12 +109,8 @@ namespace
         DALib::g_Engine->CreateJoint(parentInst, childInst, &joint);
     }
 
-    // Connects childInst's childHP to
-    // parentInst's parentHP. When both hardpoints are revolute (JOINT_TYPE_REV) it builds a revolute
-    // joint (narrower of the two limit ranges, orientation = parent * child, axis = child axis in
-    // that frame) through IEngine::CreateJoint; otherwise IHardpoint::ConnectHardpoints. Returns
-    // the child's IEngine::GetInstanceRelative block, or null when either archetype or
-    // hardpoint lookup fails. Both archetype handles are released, also when they are -1.
+    // Connects two hardpoints and returns the joint, or null if one does not exist. Two revolute
+    // hardpoints get a revolute joint.
     // Retail: 0x062940c0
     EngineJointBlock* ConnectAttachedHardpoints(long parentInst, char const* parentHP, long childInst,
                                                  char const* childHP)
@@ -141,7 +127,6 @@ namespace
         parentKey.Name = parentHP;
         parentKey.CRC = DACOM_CRC::GetCRC32(parentHP);
         HardpointInfo parentData;
-        // Only the low byte of the result is tested.
         if (!DALib::g_Hardpoint->GetHardpoint(parentHandle, &parentKey, &parentData))
         {
             DALib::g_Engine->ReleaseHandle(parentHandle);
@@ -186,9 +171,6 @@ CAttachmentObj::~CAttachmentObj()
 {
 }
 
-// GetRootIndex / GetPhysicsOwner / EnableCollisions / Connect / Disconnect are pure virtual and
-// have no CAttachmentObj body.
-
 // Retail: 0x062937a0
 CNonPhysAttachment::CNonPhysAttachment()
 {
@@ -201,9 +183,7 @@ CNonPhysAttachment::CNonPhysAttachment()
 // Retail: 0x06292bf0
 CNonPhysAttachment::~CNonPhysAttachment()
 {
-    // The engine instance is not destroyed: on a
-    // FATE_STAY disconnect it stays a child of the owner's instance (with its PartMap entry) and
-    // goes away with the owner's instance tree.
+    // The instance stays: it is a child of the owner's instance and goes with it.
 }
 
 long CNonPhysAttachment::GetRootIndex() const
@@ -219,11 +199,10 @@ CObject* CNonPhysAttachment::GetPhysicsOwner() const
     return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(m_EngineInstanceID));
 }
 
-// Remove or restore the parent's part map entry, preserving its shield flag.
+// Without its PartMap entry the equipment has no collisions.
 // Retail: 0x062937e0
 void CNonPhysAttachment::EnableCollisions(bool enable)
 {
-    // Nothing unless the state changes and there is an instance.
     if ((unsigned char)enable == m_Collisions)
         return;
     if (m_EngineInstanceID == INVALID_INSTANCE_INDEX)
@@ -232,12 +211,10 @@ void CNonPhysAttachment::EnableCollisions(bool enable)
     CObject* owner = GetPhysicsOwner();
     if (enable)
     {
-        // The entry comes back with the cached shield byte.
         AppendPartMapEntry(owner, m_HPCRC, m_EngineInstanceID, m_CachedShieldFlag != 0);
     }
     else
     {
-        // With no entry the cache keeps its value.
         unsigned char removedFlag = 0;
         if (RemovePartMapEntryByInstance(owner, m_EngineInstanceID, removedFlag))
             m_CachedShieldFlag = removedFlag;
@@ -245,7 +222,6 @@ void CNonPhysAttachment::EnableCollisions(bool enable)
     m_Collisions = enable ? 1 : 0;
 }
 
-// The attachment and its descendants share the parent's physics owner.
 // Retail: 0x062938c0
 bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
 {
@@ -283,7 +259,7 @@ bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
     return true;
 }
 
-// Only debris needs its own body. Give it the parent's velocity when creation succeeds.
+// Debris gets a body of its own with the velocity of the owner.
 // Retail: 0x06293a60
 CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
 {
@@ -294,7 +270,6 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         CObject* parentObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(inst));
         if (parentObj != nullptr)
         {
-            // Erase the first PartMap entry whose PartID (hardpoint CRC) is m_HPCRC.
             for (std::vector<PartMapEntry>::iterator it = parentObj->PartMap.begin();
                  it != parentObj->PartMap.end(); ++it)
             {
@@ -313,7 +288,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         IEngineInstance* const debrisInstance = debris;
         DALib::g_Engine->SetInstanceTransform(inst, debrisInstance);
 
-        // The defaults with zero linear and angular damping; the owner id names the body.
+        // The id of the owner is the collision group of the body.
         PhySys::CreateParms parms;
         parms.Mass = equip->EquipArch()->Mass;
         parms.LinearDamping = 0.0f;
@@ -386,21 +361,18 @@ CObject* CPhysAttachment::GetPhysicsOwner() const
 // Retail: 0x06293d60
 void CPhysAttachment::EnableCollisions(bool enable)
 {
-    // Only on a change of the physics collision state.
     if (m_EquipObject == nullptr)
         return;
     if (PhySys::GetCollisionState(m_EquipObject) != enable)
         PhySys::SetCollisionState(m_EquipObject, enable);
 }
 
-// Attach the body to its parent before enabling collisions and taking a reference.
 // Retail: 0x06293d90
 bool CPhysAttachment::Connect(CAttachedEquip* equip)
 {
     CEqObj* parentObj = equip->GetOwner();
     Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
 
-    // CreateInstance writes the instance through IEngineInstance; the returned id is not stored.
     m_EquipObject = CObject::Alloc(CObject::CLASS_EQUIPMENT_OBJ);
     m_EquipObject->Open(arch);
     arch->CreateInstance(m_EquipObject);
@@ -420,7 +392,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
         return false;
     }
 
-    // Collisions start off (enabled after Attach below).
+    // Collisions stay off until the body is attached.
     PhySys::CreateParms parms;
     parms.SystemID = parentObj->PhysicsSystemID;
     parms.EnableCollisions = 0;
@@ -442,7 +414,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     return false;
 }
 
-// Release the attachment's reference after detaching, even when the object becomes debris.
+// Debris has a reference of its own.
 // Retail: 0x06293fd0
 CObject* CPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
 {

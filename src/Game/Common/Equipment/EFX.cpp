@@ -1,6 +1,4 @@
-// The effect equipment: CELightEquip, CEAttachedFX and CEInternalFX.
-//
-// Declared in UtilityEquip.h; shared helpers are in EquipInternal.h.
+// The lights and effects.
 //
 // Retail: Common.dll, classes CELightEquip, CEAttachedFX and CEInternalFX.
 
@@ -41,7 +39,6 @@ CELightEquip::CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::
                            bool missionFlag)
     : CExternalEquip(EQUIP_TYPE_LIGHT, ownerObj, equipID, archObj, missionFlag)
 {
-    // Always-on lights start active (the non-virtual CEquip::Activate).
     if (archObj->AlwaysOn)
         CEquip::Activate(true);
 }
@@ -49,7 +46,6 @@ CELightEquip::CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::
 // Retail: 0x0629f210
 CELightEquip::~CELightEquip()
 {
-    // The non-virtual CEquip::Destroy(), then the virtual Disconnect.
     CEquip::Destroy();
     Disconnect();
 }
@@ -76,7 +72,6 @@ CEAttachedFX::CEAttachedFX(CEqObj* ownerObj, unsigned short equipID,
 // Retail: 0x0629f0b0
 CEAttachedFX::~CEAttachedFX()
 {
-    // The non-virtual CEquip::Destroy(), then the virtual Disconnect.
     CEquip::Destroy();
     Disconnect();
 }
@@ -103,7 +98,7 @@ CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
                            bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_INTERNAL_FX, ownerObj, equipID, archObj, missionFlag)
 {
-    // A non-empty use_animation starts the ambient playback.
+    // The use_animation key names the animation.
     Archetype::CInternalFXEquipArchetype const* const fxArch = archObj;
     char const* const animName = fxArch->UseAnimation.Value;
     if (animName[0] == '\0')
@@ -123,7 +118,6 @@ CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
 // Retail: 0x0629fda0
 CEInternalFX::~CEInternalFX()
 {
-    // Release a live playback, then the non-virtual CEquip::Destroy.
     if (m_Anim.Index != NO_ANIM_SCRIPT)
     {
         AnimDB::Rem(m_Anim.Index);
@@ -135,7 +129,6 @@ CEInternalFX::~CEInternalFX()
 // Retail: 0x0629fe70
 void CEInternalFX::Destroy()
 {
-    // The same release as the destructor.
     if (m_Anim.Index != NO_ANIM_SCRIPT)
     {
         AnimDB::Rem(m_Anim.Index);
@@ -171,7 +164,6 @@ Archetype::CInternalFXEquipArchetype const* CEInternalFX::InternalFXArch() const
     return static_cast<Archetype::CInternalFXEquipArchetype const*>(m_Arch);
 }
 
-// Lights and attached effects disconnect before notifying listeners of their destruction.
 // Retail: 0x0629f110
 void CELightEquip::NotifyArchGroupDestroyed(unsigned short subObjID)
 {

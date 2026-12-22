@@ -1,9 +1,4 @@
-// CAttachedEquip: external equipment that is mounted on a hardpoint of its owner through an
-// attachment object (launchers, shields, thrusters, cargo pods and the cloaking device derive
-// from it).
-//
-// Declared in Equip.h; helpers shared with the sibling Equipment files are in
-// EquipInternal.h (namespace CmnCequip).
+// CAttachedEquip: equipment with a mesh of its own on a hardpoint.
 //
 // Retail: Common.dll, Common\CAttachedEquip.cpp.
 
@@ -59,7 +54,6 @@ CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned sho
     m_BoundsValid = 0;
     m_BoundRadius = 0.0f;
     m_BoundCenter = {0.0f, 0.0f, 0.0f};
-    // m_Arch->Load(), then the non-virtual CEquip::GetMaxHitPoints.
     m_Arch->Load();
     m_HitPts = CEquip::GetMaxHitPoints();
 }
@@ -87,7 +81,6 @@ int CAttachedEquip::GetToughness() const
 // Retail: 0x06293210
 bool CAttachedEquip::Update(float dt, unsigned flags)
 {
-    // Destroyed with un-retrieved debris -> true.
     if (IsDestroyed() && m_Debris != nullptr)
         return true;
     return CExternalEquip::Update(dt, flags);
@@ -119,7 +112,8 @@ bool CAttachedEquip::IsConnected() const
     return m_Attachment->GetRootIndex() != INVALID_INSTANCE_INDEX;
 }
 
-// Use the parent's physics if its part lists the hardpoint. Otherwise build a separate body.
+// The equipment is part of the owner's body if the owner's part lists the hardpoint. Otherwise it
+// gets its own body.
 // Retail: 0x062932a0
 bool CAttachedEquip::Connect(char const* hpName)
 {
@@ -143,7 +137,6 @@ bool CAttachedEquip::Connect(char const* hpName)
     return m_Attachment->Connect(this);
 }
 
-// For debris, notify the owner after applying the child impulse and before pushing the parent.
 // Retail: 0x06293380
 void CAttachedEquip::Disconnect()
 {
@@ -177,8 +170,6 @@ void CAttachedEquip::Disconnect()
         {
             m_Owner->Notify(INotify::EQUIP_DETACHED_IN_PLACE, this);
             m_Attachment->Disconnect(this, false);
-            // Every fate but DISAPPEAR, LOOT and FUSE_LOOT warns (ArchGroup::Destroy accepts the
-            // same three). The detach in place is the same either way.
             if (m_Fate != (int)DamageEntry::SubObjFate::DISAPPEAR &&
                 m_Fate != (int)DamageEntry::SubObjFate::LOOT &&
                 m_Fate != (int)DamageEntry::SubObjFate::FUSE_LOOT)
@@ -215,7 +206,6 @@ bool CAttachedEquip::GetVelocity(Vector& out) const
 // Retail: 0x06293740
 void CAttachedEquip::ComputeBoundingSphere(float& outRadius, Vector& outCenter) const
 {
-    // The root instance's extent.
     long root = GetRootIndex();
     DALib::g_Engine->GetInstanceExtent(root, INSTANCE_EXTENT_SUBTREE, &outRadius,
                                      &outCenter);
@@ -224,7 +214,6 @@ void CAttachedEquip::ComputeBoundingSphere(float& outRadius, Vector& outCenter) 
 // Retail: 0x06293570
 bool CAttachedEquip::GetCenterOfMass(Vector& out) const
 {
-    // The lazily cached local center through the root instance's world transform.
     Vector world = {0.0f, 0.0f, 0.0f};
     out = world;
     if (!IsConnected())
@@ -244,7 +233,6 @@ bool CAttachedEquip::GetCenterOfMass(Vector& out) const
 // Retail: 0x06293650
 bool CAttachedEquip::GetRadius(float& outRadius) const
 {
-    // The same lazy cache; the radius is not transformed.
     if (!IsConnected())
         return false;
     if (!m_BoundsValid)
@@ -267,7 +255,6 @@ CObject* CAttachedEquip::GetPhysicsOwner() const
 // Retail: 0x062936a0
 bool CAttachedEquip::IsInstOnEquip(long instIndex) const
 {
-    // The virtual GetRootIndex is called again for IsDescendant.
     if (instIndex == INVALID_INSTANCE_INDEX)
         return false;
     if (instIndex == GetRootIndex())
@@ -275,7 +262,6 @@ bool CAttachedEquip::IsInstOnEquip(long instIndex) const
     return IsDescendant(GetRootIndex(), instIndex);
 }
 
-// Transfer the pending debris reference to the caller.
 // Retail: 0x06293730
 CObject* CAttachedEquip::RetrieveDebrisObject()
 {
@@ -296,11 +282,6 @@ CAttachedEquip const* __cdecl CAttachedEquip::Cast(CEquip const* equip)
     return Cast(const_cast<CEquip*>(equip));
 }
 
-// ============================================================
-// Archetype accessors
-// ============================================================
-
-// The base m_Arch field, typed as the leaf archetype.
 // Retail: 0x0629fb90
 Archetype::CAttachedEquipmentArchetype const* CAttachedEquip::AttachedEquipArch() const
 {
