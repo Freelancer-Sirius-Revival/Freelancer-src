@@ -490,119 +490,127 @@ CMeshArchetype::~CMeshArchetype()
     m_UVDeform = nullptr;
 }
 
+// Sets the sphere from the widest axis of the points, then grows it over the points outside. Both
+// passes step through the 24-byte position and normal records with a 12-byte stride, so they read
+// the first half of the records, normals included, as points.
+void CMeshArchetype::FitBoundSphere()
+{
+    const unsigned int count = (unsigned int)m_VertexCount;
+    const float* const points = reinterpret_cast<const float*>(m_Vertices);
+    unsigned int minX = 0;
+    unsigned int maxX = 0;
+    unsigned int minY = 0;
+    unsigned int maxY = 0;
+    unsigned int minZ = 0;
+    unsigned int maxZ = 0;
+    unsigned int index = 1;
+    while (index < count)
+    {
+        const float* const p = points + index * 3;
+        if ((double)p[0] < points[minX * 3])
+            minX = index;
+        else if ((double)p[0] > points[maxX * 3])
+            maxX = index;
+        if ((double)p[1] < points[minY * 3 + 1])
+            minY = index;
+        else if ((double)p[1] > points[maxY * 3 + 1])
+            maxY = index;
+        if ((double)p[2] < points[minZ * 3 + 2])
+            minZ = index;
+        else if ((double)p[2] > points[maxZ * 3 + 2])
+            maxZ = index;
+        index += 1;
+    }
+    const float dx = points[maxX * 3] - points[minX * 3];
+    const float dy = points[maxY * 3 + 1] - points[minY * 3 + 1];
+    const float dz = points[maxZ * 3 + 2] - points[minZ * 3 + 2];
+    Vector sum;
+    sum.x = points[minX * 3] + points[maxX * 3];
+    sum.y = points[maxY * 3 + 1] + points[minY * 3 + 1];
+    sum.z = points[maxZ * 3 + 2] + points[minZ * 3 + 2];
+    m_SphereCenter = {sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f};
+    float extent = (dx > dy) ? dx : dy;
+    if (!(extent > dz))
+        extent = dz;
+    const double radius = (double)extent * 0.5;
+    m_SphereRadius = (float)radius;
+    float radiusSq = (float)(radius * radius);
+
+    index = 0;
+    while (index < count)
+    {
+        const float* const p = points + index * 3;
+        const Vector d = {p[0] - m_SphereCenter.x, p[1] - m_SphereCenter.y,
+                          p[2] - m_SphereCenter.z};
+        const double distSq = ((double)d.y * d.y + (double)d.z * d.z) +
+                              (double)d.x * d.x;
+        if (distSq > (double)radiusSq)
+        {
+            const double dist = std::sqrt(distSq);
+            const float distF = (float)dist;
+            const double newRadius =
+                (dist + (double)m_SphereRadius) * 0.5;
+            m_SphereRadius = (float)newRadius;
+            radiusSq = (float)(newRadius * newRadius);
+            const float shift = (float)((double)distF - newRadius);
+            const Vector toward = {p[0] * shift, p[1] * shift, p[2] * shift};
+            const Vector kept = {m_SphereCenter.x * m_SphereRadius,
+                                 m_SphereCenter.y * m_SphereRadius,
+                                 m_SphereCenter.z * m_SphereRadius};
+            const Vector blend = {toward.x + kept.x, toward.y + kept.y,
+                                  toward.z + kept.z};
+            const double inv = 1.0 / (double)distF;
+            m_SphereCenter = {(float)((double)blend.x * inv),
+                              (float)((double)blend.y * inv),
+                              (float)((double)blend.z * inv)};
+        }
+        index += 1;
+    }
+}
+
+// Enlarges the radius, center unchanged, until every position lies inside, so that nothing drawn is
+// culled by it; the original does not have this step. A sphere that already holds every position is
+// not touched.
+void CMeshArchetype::EnlargeBoundSphere()
+{
+    const unsigned int count = (unsigned int)m_VertexCount;
+    double farthestSq = 0.0;
+    for (unsigned int record = 0; record < count; ++record)
+    {
+        const Vector& position = m_Vertices[record].Position;
+        const double ex = (double)position.x - m_SphereCenter.x;
+        const double ey = (double)position.y - m_SphereCenter.y;
+        const double ez = (double)position.z - m_SphereCenter.z;
+        const double distSq = (ex * ex + ey * ey) + ez * ez;
+        if (distSq > farthestSq)
+            farthestSq = distSq;
+    }
+    if (farthestSq > (double)m_SphereRadius * (double)m_SphereRadius)
+    {
+        const double farthest = std::sqrt(farthestSq);
+        float needed = (float)farthest;
+        if ((double)needed < farthest)
+            needed = std::nextafter(needed, FLT_MAX);
+        m_SphereRadius = needed;
+    }
+}
+
 // Cache the sphere of the undeformed mesh. The final pass expands only its radius.
 // Retail: 0x065f8d00
 bool CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
 {
     if (!m_SphereReady)
     {
-        const unsigned int count = (unsigned int)m_VertexCount;
-        // The first two passes read the records as flat floats with a stride of three (see
-        // below).
-        const float* const points = reinterpret_cast<const float*>(m_Vertices);
         m_SphereCenter.z = 0.0f;
         m_SphereCenter.y = 0.0f;
         m_SphereCenter.x = 0.0f;
         m_SphereRadius = 0.0f;
-        const unsigned char nonEmpty = (count != 0) ? 1 : 0;
-        if (nonEmpty != 0)
+        if (m_VertexCount != 0)
         {
-            unsigned int minX = 0;
-            unsigned int maxX = 0;
-            unsigned int minY = 0;
-            unsigned int maxY = 0;
-            unsigned int minZ = 0;
-            unsigned int maxZ = 0;
-            unsigned int index = 1;
-            while (index < count)
-            {
-                const float* const p = points + index * 3;
-                if ((double)p[0] < points[minX * 3])
-                    minX = index;
-                else if ((double)p[0] > points[maxX * 3])
-                    maxX = index;
-                if ((double)p[1] < points[minY * 3 + 1])
-                    minY = index;
-                else if ((double)p[1] > points[maxY * 3 + 1])
-                    maxY = index;
-                if ((double)p[2] < points[minZ * 3 + 2])
-                    minZ = index;
-                else if ((double)p[2] > points[maxZ * 3 + 2])
-                    maxZ = index;
-                index += 1;
-            }
-            const float dx = points[maxX * 3] - points[minX * 3];
-            const float dy = points[maxY * 3 + 1] - points[minY * 3 + 1];
-            const float dz = points[maxZ * 3 + 2] - points[minZ * 3 + 2];
-            Vector sum;
-            sum.x = points[minX * 3] + points[maxX * 3];
-            sum.y = points[maxY * 3 + 1] + points[minY * 3 + 1];
-            sum.z = points[maxZ * 3 + 2] + points[minZ * 3 + 2];
-            m_SphereCenter = {sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f};
-            float extent = (dx > dy) ? dx : dy;
-            if (!(extent > dz))
-                extent = dz;
-            const double radius = (double)extent * 0.5;
-            m_SphereRadius = (float)radius;
-            float radiusSq = (float)(radius * radius);
-
-            index = 0;
-            while (index < count)
-            {
-                const float* const p = points + index * 3;
-                const Vector d = {p[0] - m_SphereCenter.x, p[1] - m_SphereCenter.y,
-                                  p[2] - m_SphereCenter.z};
-                const double distSq = ((double)d.y * d.y + (double)d.z * d.z) +
-                                      (double)d.x * d.x;
-                if (distSq > (double)radiusSq)
-                {
-                    const double dist = std::sqrt(distSq);
-                    const float distF = (float)dist;
-                    const double newRadius =
-                        (dist + (double)m_SphereRadius) * 0.5;
-                    m_SphereRadius = (float)newRadius;
-                    radiusSq = (float)(newRadius * newRadius);
-                    const float shift = (float)((double)distF - newRadius);
-                    const Vector toward = {p[0] * shift, p[1] * shift, p[2] * shift};
-                    const Vector kept = {m_SphereCenter.x * m_SphereRadius,
-                                         m_SphereCenter.y * m_SphereRadius,
-                                         m_SphereCenter.z * m_SphereRadius};
-                    const Vector blend = {toward.x + kept.x, toward.y + kept.y,
-                                          toward.z + kept.z};
-                    const double inv = 1.0 / (double)distF;
-                    m_SphereCenter = {(float)((double)blend.x * inv),
-                                      (float)((double)blend.y * inv),
-                                      (float)((double)blend.z * inv)};
-                }
-                index += 1;
-            }
-
-            // The passes above step through the 24-byte position and normal records with a
-            // 12-byte stride, so they read the first half of the records, normals included, as
-            // points. The radius is then enlarged, center unchanged, until every position lies
-            // inside, so that nothing drawn is culled by it; the original stops before this
-            // step. A sphere that already holds every position is not touched.
-            double farthestSq = 0.0;
-            for (unsigned int record = 0; record < count; ++record)
-            {
-                const Vector& position = m_Vertices[record].Position;
-                const double ex = (double)position.x - m_SphereCenter.x;
-                const double ey = (double)position.y - m_SphereCenter.y;
-                const double ez = (double)position.z - m_SphereCenter.z;
-                const double distSq = (ex * ex + ey * ey) + ez * ez;
-                if (distSq > farthestSq)
-                    farthestSq = distSq;
-            }
-            if (farthestSq > (double)m_SphereRadius * (double)m_SphereRadius)
-            {
-                const double farthest = std::sqrt(farthestSq);
-                float needed = (float)farthest;
-                if ((double)needed < farthest)
-                    needed = std::nextafter(needed, FLT_MAX);
-                m_SphereRadius = needed;
-            }
+            FitBoundSphere();
+            EnlargeBoundSphere();
         }
-        m_SphereReady = nonEmpty != 0;
+        m_SphereReady = m_VertexCount != 0;
     }
     *outCenter = m_SphereCenter;
     *outRadius = m_SphereRadius;

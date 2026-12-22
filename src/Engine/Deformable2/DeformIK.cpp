@@ -1563,6 +1563,53 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
     return !(errDelta >= 0.0f);
 }
 
+// Helpers local to this file.
+namespace
+{
+    bool IkDlsPositionOff(const IkDlsFrame* frame)
+    {
+        const Vector* const end = &frame->CurPos[frame->EndIndex];
+        const double dx = (double)frame->TargetPos.x - (double)end->x;
+        const double dy = (double)frame->TargetPos.y - (double)end->y;
+        const double dz = (double)frame->TargetPos.z - (double)end->z;
+        return std::sqrt((dz * dz + dy * dy) + dx * dx) > IK_POSITION_TOLERANCE;
+    }
+} // namespace
+
+// Fills J with three columns per joint that is not locked.
+void CIkEvent::FillJacobian(IkDlsFrame* frame)
+{
+    float* const cells = frame->J.Cells();
+    int col = 0;
+    int link = 1;
+    while (link <= frame->JointIters)
+    {
+        if (frame->Pos)
+        {
+            // The last link has no bone below it: its arm is zero.
+            Vector arm;
+            if (link == m_JointCount)
+            {
+                arm = {0.0f, 0.0f, 0.0f};
+            }
+            else
+            {
+                const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[link]);
+                IkMathTransform(&arm, &frame->CurRot[link], &bone->ParentPos);
+            }
+            if (m_LockBytes[link - 1] != 0)
+                IkDlsAddSkew(cells, col, arm.x, arm.y, arm.z);
+            else
+                IkDlsWriteSkew(cells, col, arm.x, arm.y, arm.z);
+        }
+        if (frame->Ori && m_LockBytes[link - 1] == 0)
+            IkDlsWriteIdentity(cells, col + SVD_MAX_DIM * frame->PosDim);
+        if (m_LockBytes[link - 1] == 0)
+            col += 3;
+        link += 1;
+    }
+}
+
 // The damped-least-squares solve of a chain of two or more joints. The last joint turns for an
 // orientation target or a sphere axis; otherwise it only moves with the joints above it.
 // Retail: 0x065fc000, 0x065fce60
@@ -1597,15 +1644,7 @@ void CIkEvent::SolveChain()
         IkCopy3(&frame.TargetPos, m_TargetPosition);
     if (frame.Ori)
         IkCopy9(&frame.TargetMat, m_TargetOrientation);
-    bool positionOffTarget = false;
-    if (frame.Pos)
-    {
-        const Vector* const end = &frame.CurPos[frame.EndIndex];
-        const double dx = (double)frame.TargetPos.x - (double)end->x;
-        const double dy = (double)frame.TargetPos.y - (double)end->y;
-        const double dz = (double)frame.TargetPos.z - (double)end->z;
-        positionOffTarget = std::sqrt((dz * dz + dy * dy) + dx * dx) > IK_POSITION_TOLERANCE;
-    }
+    const bool positionOffTarget = frame.Pos && IkDlsPositionOff(&frame);
     IkMathMatrixToQuat(&frame.TargetQ, &frame.TargetMat);
     if (!positionOffTarget)
     {
@@ -1618,35 +1657,7 @@ void CIkEvent::SolveChain()
     IkDlsSetup(&frame);
     do
     {
-        float* const cells = frame.J.Cells();
-        int col = 0;
-        int link = 1;
-        while (link <= frame.JointIters)
-        {
-            if (frame.Pos)
-            {
-                // The last link has no bone below it: its arm is zero.
-                Vector arm;
-                if (link == m_JointCount)
-                {
-                    arm = {0.0f, 0.0f, 0.0f};
-                }
-                else
-                {
-                    const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[link]);
-                    IkMathTransform(&arm, &frame.CurRot[link], &bone->ParentPos);
-                }
-                if (m_LockBytes[link - 1] != 0)
-                    IkDlsAddSkew(cells, col, arm.x, arm.y, arm.z);
-                else
-                    IkDlsWriteSkew(cells, col, arm.x, arm.y, arm.z);
-            }
-            if (frame.Ori && m_LockBytes[link - 1] == 0)
-                IkDlsWriteIdentity(cells, col + SVD_MAX_DIM * frame.PosDim);
-            if (m_LockBytes[link - 1] == 0)
-                col += 3;
-            link += 1;
-        }
+        FillJacobian(&frame);
     } while (SolveRound(&frame));
     WriteQuats(&frame);
 }

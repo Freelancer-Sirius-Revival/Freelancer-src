@@ -170,6 +170,134 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
     return true;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The file at path, from factory or from DACOM when that is null. Null when it cannot be opened.
+    IFileSystem* OpenPartFile(IComponentFactory* factory, const char* path)
+    {
+        FileSystemDesc rootDesc;
+        rootDesc.Init(path, FILE_SYSTEM_NAME);
+        IFileSystem* rootFs = nullptr;
+        Genresult created = 0;
+        if (factory != nullptr)
+            created = factory->CreateInstance(&rootDesc, (void**)(&rootFs));
+        else
+            created = DACOM_Acquire()->CreateInstance(&rootDesc, (void**)(&rootFs));
+        if (created < 0 && rootFs != nullptr)
+        {
+            rootFs->Release();
+            rootFs = nullptr;
+        }
+        return rootFs;
+    }
+
+    // The entry the search handle stands on, as a file system. Null when it cannot be opened.
+    IFileSystem* OpenFoundEntry(IFileSystem* rootFs, unsigned long finder, const char* name)
+    {
+        FileSystemDesc desc;
+        desc.Init(name, FILE_SYSTEM_NAME);
+        desc.FindHandle = finder;
+        IFileSystem* entryFs = nullptr;
+        if (rootFs->CreateInstance(&desc, (void**)(&entryFs)) < 0 && entryFs != nullptr)
+        {
+            entryFs->Release();
+            entryFs = nullptr;
+        }
+        return entryFs;
+    }
+
+    constexpr unsigned int MAX_LOD_FRACTIONS = 8;
+
+    // The LOD fractions of the MultiLevel node and their number; a single 1.0 without that node.
+    // Leaves rootFs in the MultiLevel node.
+    int ReadLODFractions(IFileSystem* rootFs, float (&fractions)[MAX_LOD_FRACTIONS])
+    {
+        if (rootFs->OpenNode("MultiLevel") == 0)
+        {
+            fractions[0] = 1.0f;
+            return 1;
+        }
+        FileSystemDesc fractionDesc;
+        fractionDesc.Init("Fractions", FILE_SYSTEM_NAME);
+        const unsigned long handle = (unsigned long)rootFs->OpenByDesc(&fractionDesc);
+        if (handle == NO_FILE_HANDLE)
+            return 0;
+
+        int count = 0;
+        unsigned int wanted = MAX_LOD_FRACTIONS;
+        const unsigned int available = rootFs->GetSize(handle, 0) / sizeof(float);
+        if (available < wanted)
+            wanted = available;
+        unsigned long got = 0;
+        if (rootFs->Read(handle, fractions, wanted * sizeof(float), &got, 0) != 0)
+            count = (int)(got / sizeof(float));
+        rootFs->CloseFile(handle);
+        return count;
+    }
+} // namespace
+
+// Loads the part's LOD meshes and writes their number and fractions to entry. False when there is
+// none.
+bool CDeformInstance::LoadMeshes(DeformPartDesc* entry, DeformPart& part, FLODHolder* holder,
+                                 IFileSystem* rootFs, const char* stem)
+{
+    float fractions[MAX_LOD_FRACTIONS];
+    const int fractionCount = ReadLODFractions(rootFs, fractions);
+    const int lodCap = fractionCount > entry->LODCount ? entry->LODCount : fractionCount;
+    if (lodCap <= 0)
+    {
+        entry->LODCount = 0;
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "no meshes found");
+        return false;
+    }
+
+    // The stem is followed by the LOD digit in the mesh name.
+    const size_t stemLength = std::strlen(stem);
+    char meshName[MAX_PATH + 1] = {};
+    std::memcpy(meshName, stem, stemLength);
+
+    CDeformMesh* loaded[MAX_LOD_FRACTIONS];
+    int loadedCount = 0;
+    WIN32_FIND_DATAA findData;
+    const unsigned long finder = (unsigned long)rootFs->FindFirst("Mesh*", &findData);
+    if (finder != NO_FILE_HANDLE)
+    {
+        // A skipped or failed mesh advances the source index without filling a slot.
+        int lodIndex = 0;
+        do
+        {
+            if (lodIndex == 0 && (entry->Flags & DEFORM_PART_SKIP_LOD0) != 0)
+                continue;
+            if (lodIndex != 0 && (entry->Flags & DEFORM_PART_LOD0_ONLY) != 0)
+                break;
+            IFileSystem* meshFs = OpenFoundEntry(rootFs, finder, findData.cFileName);
+            if (meshFs == nullptr)
+                continue;
+
+            meshName[stemLength] = (char)('0' + lodIndex);
+            const bool skinned = (unsigned int)lodIndex < entry->LODLimit;
+            CDeformMesh* mesh = LoadDeformMesh(holder, meshFs, meshName, skinned);
+            if (mesh != nullptr)
+            {
+                loaded[loadedCount] = mesh;
+                entry->LODs[loadedCount].Fraction = fractions[lodIndex];
+                loadedCount += 1;
+            }
+            meshFs->Release();
+        } while (loadedCount < lodCap && ++lodIndex < fractionCount &&
+                 rootFs->FindNext(finder, &findData) != 0);
+        rootFs->FindClose(finder);
+    }
+    entry->LODCount = loadedCount;
+    if (loadedCount > 0 && !part.BindMeshes(holder, loaded, loadedCount))
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+              __FILE__, __LINE__, "warning: couldnt create part.");
+    }
+    return loadedCount > 0;
+}
+
 // Loads one part from entry into part: its file, skeleton, LOD holder, LOD fractions and
 // meshes. Writes the loaded LOD count and fractions back to entry. A part whose file cannot be
 // opened, whose skeleton cannot be loaded or that has no meshes fails: what was built for it is
@@ -196,7 +324,7 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
         return false;
     }
 
-    // The stem is followed by the LOD digit in the mesh name and prefixed by skel_ in the skeleton name.
+    // The stem is prefixed by skel_ in the skeleton name.
     const char* const lastSlash = std::strrchr(path, '\\');
     const char* const fileName = lastSlash != nullptr ? lastSlash + 1 : path;
     const size_t stemLength = std::strcspn(fileName, ".");
@@ -210,30 +338,15 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
     char skelName[MAX_PATH + sizeof("skel_") - 1];
     _snprintf(skelName, sizeof(skelName), "skel_%s", baseName);
 
-    FileSystemDesc rootDesc;
-    rootDesc.Init(path, FILE_SYSTEM_NAME);
-    IFileSystem* rootFs = nullptr;
-    Genresult created = 0;
-    if (factory != nullptr)
-        created = factory->CreateInstance(&rootDesc,
-                                          (void**)(&rootFs));
-    else
-        created = DACOM_Acquire()->CreateInstance(&rootDesc,
-                                                  (void**)(&rootFs));
-    if (created < 0 || rootFs == nullptr)
+    IFileSystem* rootFs = OpenPartFile(factory, path);
+    if (rootFs == nullptr)
     {
-        if (rootFs != nullptr)
-        {
-            rootFs->Release();
-            rootFs = nullptr;
-        }
         LogPartFailure(path, "cannot open the file");
         return false;
     }
 
     Skeleton* skel = new Skeleton;
     FLODHolder* holder = nullptr;
-    int loadedCount = 0;
     const char* failure = nullptr;
     if (!skel->Load(skelName, rootFs))
     {
@@ -249,102 +362,9 @@ bool CDeformInstance::LoadPart(DeformPartDesc* entry, DeformPart& part)
                   "couldnt create skeleton");
             failure = "cannot create the skeleton";
         }
-        else
+        else if (!LoadMeshes(entry, part, holder, rootFs, baseName))
         {
-            float fractions[8];
-            int lodCap = 0;
-            if (rootFs->OpenNode("MultiLevel") != 0)
-            {
-                unsigned int wanted = _countof(fractions);
-                FileSystemDesc fractionDesc;
-                fractionDesc.Init("Fractions", FILE_SYSTEM_NAME);
-                const unsigned long handle = (unsigned long)rootFs->OpenByDesc(&fractionDesc);
-                if (handle != NO_FILE_HANDLE)
-                {
-                    const unsigned int available =
-                        rootFs->GetSize(handle, 0) / sizeof(float);
-                    if (available < wanted)
-                        wanted = available;
-                    unsigned long got = 0;
-                    if (rootFs->Read(handle, fractions, wanted * sizeof(float), &got, 0) != 0)
-                        lodCap = (int)(got / sizeof(float));
-                    rootFs->CloseFile(handle);
-                }
-            }
-            else
-            {
-                lodCap = 1;
-                fractions[0] = 1.0f;
-            }
-            // A skipped or failed mesh advances the source index without filling a slot.
-            const unsigned int fractionCount = (unsigned int)lodCap;
-            if (lodCap > entry->LODCount)
-                lodCap = entry->LODCount;
-
-            if (lodCap <= 0)
-            {
-                entry->LODCount = 0;
-                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, "no meshes found");
-            }
-            else
-            {
-                CDeformMesh* loaded[_countof(fractions)];
-                WIN32_FIND_DATAA findData;
-                const unsigned long finder =
-                    (unsigned long)rootFs->FindFirst("Mesh*", &findData);
-                if (finder != NO_FILE_HANDLE)
-                {
-                    unsigned int lodIndex = 0;
-                    for (;;)
-                    {
-                        bool skip = false;
-                        if (lodIndex == 0)
-                            skip = (entry->Flags & DEFORM_PART_SKIP_LOD0) != 0;
-                        else if ((entry->Flags & DEFORM_PART_LOD0_ONLY) != 0)
-                            break;
-                        if (!skip)
-                        {
-                            FileSystemDesc meshDesc;
-                            meshDesc.Init(findData.cFileName, FILE_SYSTEM_NAME);
-                            meshDesc.FindHandle = finder;
-                            IFileSystem* meshFs = nullptr;
-                            bool full = false;
-                            if (rootFs->CreateInstance(&meshDesc,
-                                                       (void**)(&meshFs)) >= 0 && meshFs != nullptr)
-                            {
-                                baseName[stemLength] = (char)('0' + lodIndex);
-                                const bool skinned = lodIndex < entry->LODLimit;
-                                CDeformMesh* mesh = LoadDeformMesh(holder, meshFs, baseName, skinned);
-                                if (mesh != nullptr)
-                                {
-                                    loaded[loadedCount] = mesh;
-                                    entry->LODs[loadedCount].Fraction = fractions[lodIndex];
-                                    loadedCount += 1;
-                                    full = loadedCount >= lodCap;
-                                }
-                            }
-                            if (meshFs != nullptr)
-                                meshFs->Release();
-                            if (full)
-                                break;
-                        }
-                        lodIndex += 1;
-                        if (lodIndex >= fractionCount)
-                            break;
-                        if (rootFs->FindNext(finder, &findData) == 0)
-                            break;
-                    }
-                    rootFs->FindClose(finder);
-                }
-                entry->LODCount = loadedCount;
-                if (loadedCount > 0 && !part.BindMeshes(holder, loaded, loadedCount))
-                {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                          __FILE__, __LINE__, "warning: couldnt create part.");
-                }
-            }
-            if (loadedCount == 0)
-                failure = "no meshes";
+            failure = "no meshes";
         }
     }
     // The skeleton reference taken at construction, then the root file system.
@@ -938,6 +958,25 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
 namespace
 {
     const char* const START_AIM_BLOCKED = "deform::start_aim(): instance blocked -- exiting";
+
+    // Unregisters the joints from joint up to the excluded end.
+    void UnregisterJoints(int joint, int end)
+    {
+        while (joint != end)
+        {
+            g_Animation->UnregisterHandle((unsigned long)joint);
+            joint = (int)((ptrdiff_t)(g_Engine->GetInstanceParent(joint)));
+        }
+    }
+
+    bool IsSphereAxisSet(const Vector& axis)
+    {
+        const double x = (double)axis.x;
+        const double y = (double)axis.y;
+        const double z = (double)axis.z;
+        const double length = std::sqrt(x * x + y * y + z * z);
+        return length > MIN_SPHERE_AXIS_LENGTH;
+    }
 } // namespace
 
 // Registers the joints from the end up to the excluded root and lists them root side first. A
@@ -949,47 +988,28 @@ bool CDeformInstance::CollectJointChain(const DeformAimDesc& aim, std::vector<in
     std::vector<int> chain;
     *sphereAxis = false;
     int cursor = aim.EndPart;
-    if (cursor != aim.RootPart)
+    while (cursor != aim.RootPart)
     {
-        int parent = 0;
-        do
+        if (g_Animation != nullptr)
         {
-            if (g_Animation != nullptr)
+            bool blocked = false;
+            g_Animation->HasHandle((unsigned long)cursor, &blocked);
+            if (blocked)
             {
-                bool blocked = false;
-                g_Animation->HasHandle((unsigned long)cursor, &blocked);
-                if (blocked)
-                {
-                    int walkBack = aim.EndPart;
-                    while (walkBack != cursor)
-                    {
-                        g_Animation->UnregisterHandle((unsigned long)walkBack);
-                        walkBack = (int)((ptrdiff_t)(
-                            g_Engine->GetInstanceParent(walkBack)));
-                    }
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
-                          START_AIM_BLOCKED);
-                    return false;
-                }
-                g_Animation->RegisterHandle((unsigned long)cursor);
+                UnregisterJoints(aim.EndPart, cursor);
+                g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__,
+                      START_AIM_BLOCKED);
+                return false;
             }
-            chain.push_back(cursor);
-            const InstanceIndex cursorInstance = cursor;
-            parent = (int)((ptrdiff_t)(g_Engine->GetInstanceParent(cursorInstance)));
-            const EngineJointBlock* relative = g_Engine->GetInstanceRelative(cursorInstance);
-            if (relative->Type == JOINT_TYPE_SPHERE)
-            {
-                const Vector* axis = &relative->ChildPos;
-                *sphereAxis = true;
-                const double x = (double)axis->x;
-                const double y = (double)axis->y;
-                const double z = (double)axis->z;
-                const double length = std::sqrt(x * x + y * y + z * z);
-                if (!(length > MIN_SPHERE_AXIS_LENGTH))
-                    *sphereAxis = false;
-            }
-            cursor = parent;
-        } while (parent != aim.RootPart);
+            g_Animation->RegisterHandle((unsigned long)cursor);
+        }
+        chain.push_back(cursor);
+        const InstanceIndex cursorInstance = cursor;
+        const int parent = (int)((ptrdiff_t)(g_Engine->GetInstanceParent(cursorInstance)));
+        const EngineJointBlock* relative = g_Engine->GetInstanceRelative(cursorInstance);
+        if (relative->Type == JOINT_TYPE_SPHERE)
+            *sphereAxis = IsSphereAxisSet(relative->ChildPos);
+        cursor = parent;
     }
     jointIDs->assign(chain.rbegin(), chain.rend());
     return true;

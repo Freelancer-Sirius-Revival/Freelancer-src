@@ -223,6 +223,54 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
     return GR_OK;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Reads the node of a parameter into cell, whose type is set. False when the node is missing or
+    // short.
+    bool ReadParameter(IFileSystem* fs, const ShadingPropertyRecord& entry, ShadingPropertyValue& cell)
+    {
+        switch (cell.Type)
+        {
+        case MATERIAL_PARAM_INTEGER:
+            return ReadUtfNode(fs, entry.Name, &cell.Integer, sizeof(cell.Integer));
+        case MATERIAL_PARAM_FLOAT:
+        case MATERIAL_PARAM_VECTOR3:
+        case MATERIAL_PARAM_VECTOR4:
+            return ReadUtfNode(fs, entry.Name, cell.Floats,
+                               MaterialParamFloatCount(cell.Type) * sizeof(float));
+        case MATERIAL_PARAM_STRING:
+        case MATERIAL_PARAM_TEXTURE_NAME:
+        {
+            char* text;
+            if (!ReadMaterialText(fs, entry.Name, &text))
+                return false;
+            cell.AssignText(cell.Type, text);
+            delete[] text;
+            return true;
+        }
+        case MATERIAL_PARAM_WRAP_MODE:
+        {
+            unsigned long raw;
+            if (!ReadUtfNode(fs, entry.Name, &raw, sizeof(raw)))
+                return false;
+            cell.Integer = (raw >> WRAP_SHIFT) & WRAP_MASK;
+            return true;
+        }
+        case MATERIAL_PARAM_ADDRESS_MODE:
+        {
+            unsigned long raw;
+            if (!ReadUtfNode(fs, entry.Name, &raw, sizeof(raw)))
+                return false;
+            cell.Integer = MaterialAddressModeBits(raw, MaterialAddressModeWhich(entry.Flags));
+            return true;
+        }
+        default:
+            return true;
+        }
+    }
+} // namespace
+
 // Apply readable properties in table order. Failed reads leave the previous values in place.
 // Retail: 0x065fe320
 Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
@@ -230,64 +278,18 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
     IFileSystem* const fs = fileSystem;
     const ShadingPropertyRecord* table = nullptr;
     const unsigned long count = GetParameterTable(&table);
-    unsigned long index = 0;
-    while (index < count)
+    for (unsigned long index = 0; index < count; ++index)
     {
         const ShadingPropertyRecord* const entry = &table[index];
-        if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) == 0)
-        {
-            ScopedPropertyValue property;
-            ShadingPropertyValue& cell = property.Value;
-            cell.Type = entry->Current.Type;
-            // A value whose node is missing or short is not stored.
-            bool store = true;
-            switch (cell.Type)
-            {
-            case MATERIAL_PARAM_INTEGER:
-                store = ReadUtfNode(fs, entry->Name, &cell.Integer, sizeof(cell.Integer));
-                break;
-            case MATERIAL_PARAM_FLOAT:
-            case MATERIAL_PARAM_VECTOR3:
-            case MATERIAL_PARAM_VECTOR4:
-                store = ReadUtfNode(fs, entry->Name, cell.Floats,
-                                    MaterialParamFloatCount(cell.Type) * sizeof(float));
-                break;
-            case MATERIAL_PARAM_STRING:
-            case MATERIAL_PARAM_TEXTURE_NAME:
-            {
-                char* text;
-                store = ReadMaterialText(fs, entry->Name, &text);
-                if (store)
-                {
-                    cell.AssignText(cell.Type, text);
-                    delete[] text;
-                }
-                break;
-            }
-            case MATERIAL_PARAM_WRAP_MODE:
-            {
-                unsigned long raw;
-                store = ReadUtfNode(fs, entry->Name, &raw, sizeof(raw));
-                if (store)
-                    cell.Integer = (raw >> WRAP_SHIFT) & WRAP_MASK;
-                break;
-            }
-            case MATERIAL_PARAM_ADDRESS_MODE:
-            {
-                unsigned long raw;
-                store = ReadUtfNode(fs, entry->Name, &raw, sizeof(raw));
-                if (store)
-                    cell.Integer = MaterialAddressModeBits(raw,
-                                                            MaterialAddressModeWhich(entry->Flags));
-                break;
-            }
-            default:
-                break;
-            }
-            if (store)
-                StoreParameterValue(index, entry, &cell);
-        }
-        index += 1;
+        if ((entry->Flags & MATERIAL_PARAM_FLAG_NOT_SAVED) != 0)
+            continue;
+
+        ScopedPropertyValue property;
+        ShadingPropertyValue& cell = property.Value;
+        cell.Type = entry->Current.Type;
+        // A value whose node is missing or short is not stored.
+        if (ReadParameter(fs, *entry, cell))
+            StoreParameterValue(index, entry, &cell);
     }
     return GR_OK;
 }

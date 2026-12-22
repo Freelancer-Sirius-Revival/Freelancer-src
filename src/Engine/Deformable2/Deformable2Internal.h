@@ -177,6 +177,9 @@ struct CMeshArchetype : CDeformMesh
     bool Draw(ICamera* camera, DeformPart* part) override;
 
 private:
+    void FitBoundSphere();
+    void EnlargeBoundSphere();
+
     // FVF, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1 after loading
     unsigned long m_VertexFormat;
     int m_PointIndexCount;
@@ -549,6 +552,7 @@ private:
 
     // The damped-least-squares solve of a chain of two or more joints.
     void SolveChain();
+    void FillJacobian(IkDlsFrame* frame);
 
     // The single-joint path of Apply.
     void SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bone);
@@ -679,6 +683,8 @@ private:
 
     // The steps of ConnectParts.
     bool LoadPart(DeformPartDesc* entry, DeformPart& part);
+    bool LoadMeshes(DeformPartDesc* entry, DeformPart& part, FLODHolder* holder,
+                    IFileSystem* rootFs, const char* stem);
     void DestroyUnattachedBones();
     void DestroyLoadedParts();
 
