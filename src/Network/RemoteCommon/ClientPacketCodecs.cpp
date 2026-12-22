@@ -8,6 +8,7 @@
 
 #include <cwchar>
 #include <ostream>
+#include <string>
 
 // Constants local to this file.
 namespace
@@ -22,24 +23,16 @@ constexpr unsigned int CHARACTER_NAME_CAPACITY =
 } // namespace
 
 CSaveGamePacket::CSaveGamePacket()
-    : CDAPacket(FLPACKET_CLIENT_SAVEGAME), Description(nullptr), DescriptionCount(0)
+    : CDAPacket(FLPACKET_CLIENT_SAVEGAME), DescriptionCount(0)
 {
-    // CharacterID also initializes its unused tail. Description and its count start at zero.
-}
-
-CSaveGamePacket::~CSaveGamePacket()
-{
-    if (Description != nullptr) ::operator delete(Description);
+    // CharacterID also initializes its unused tail.
 }
 
 void CSaveGamePacket::CopyDescription(const wchar_t* source, unsigned int count)
 {
     if (count == 0 || source == nullptr) return;
-    const unsigned int byteCount = count * sizeof(wchar_t);
-    Description = static_cast<wchar_t*>(::operator new(byteCount, std::nothrow));
     // With the address space exhausted the packet keeps no description.
-    if (Description == nullptr) return;
-    if (byteCount != 0) std::memcpy(Description, source, byteCount);
+    if (!RPCWireCopyBlock(Description, source, count)) return;
     DescriptionCount = count;
 }
 
@@ -53,7 +46,7 @@ unsigned int CSaveGamePacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&DescriptionCount, sizeof(DescriptionCount))) return PACKET_ENCODE_OVERFLOW;
     if (DescriptionCount != 0)
     {
-        if (!stream.Put(Description, DescriptionCount * sizeof(wchar_t))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(Description.get(), DescriptionCount * sizeof(wchar_t))) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -72,25 +65,12 @@ unsigned int CSaveGamePacket::Decode(const unsigned char* buffer,
 }
 
 CTradeResponsePacket::CTradeResponsePacket()
-    : CDAPacket(FLPACKET_CLIENT_TRADERESPONSE), DataSize(0), Data(nullptr) {}
-
-// Retail: 0x06be35f0
-CTradeResponsePacket::~CTradeResponsePacket()
-{
-    ::operator delete(Data);
-}
+    : CDAPacket(FLPACKET_CLIENT_TRADERESPONSE), DataSize(0) {}
 
 void CTradeResponsePacket::CopyData(const unsigned char* source, unsigned int size)
 {
-    Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
     // With the address space exhausted the packet keeps no data.
-    if (Data == nullptr)
-    {
-        DataSize = 0;
-        return;
-    }
-    if (size != 0) std::memcpy(Data, source, size);
-    DataSize = size;
+    DataSize = RPCWireCopyBlock(Data, source, size) ? size : 0;
 }
 
 // Retail: 0x06be3660
@@ -101,7 +81,8 @@ unsigned int CTradeResponsePacket::Encode(unsigned char** bufferHolder,
     stream.PutHeader();
     if (!stream.Put(&DataSize, sizeof(DataSize))) return PACKET_ENCODE_OVERFLOW;
     // The pointer value itself goes out, not the bytes it points to.
-    if (!stream.Put(&Data, TRADE_RESPONSE_POINTER_FIELD_SIZE)) return PACKET_ENCODE_OVERFLOW;
+    const unsigned char* const address = Data.get();
+    if (!stream.Put(&address, TRADE_RESPONSE_POINTER_FIELD_SIZE)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -162,17 +143,8 @@ unsigned int CRequestCollisionGroupsPacket::Decode(const unsigned char* buffer,
 CDebugCreateShipPacket::CDebugCreateShipPacket()
     : CDAPacket(FLPACKET_CLIENT_DBGCREATESHIP), Field_0x14{0.0f, 0.0f, 0.0f},
       Field_0x20{0.0f, 0.0f, 0.0f}, Orientation{1.0f, 0.0f, 0.0f, 0.0f},
-      Field_0x3c(0), WideData(nullptr), WideCount(0), DataA(nullptr), DataSizeA(0),
-      DataB(nullptr), DataSizeB(0), Field_0x50(0), Field_0x54(0), Field_0x58(0),
-      Field_0x5c(0), ArrayCount(0), ArrayData(nullptr) {}
-
-CDebugCreateShipPacket::~CDebugCreateShipPacket()
-{
-    if (WideData != nullptr) ::operator delete(WideData);
-    if (DataA != nullptr) ::operator delete(DataA);
-    if (DataB != nullptr) ::operator delete(DataB);
-    if (ArrayData != nullptr) ::operator delete(ArrayData);
-}
+      Field_0x3c(0), WideCount(0), DataSizeA(0), DataSizeB(0), Field_0x50(0), Field_0x54(0),
+      Field_0x58(0), Field_0x5c(0), ArrayCount(0) {}
 
 // Retail: 0x06c05c80
 unsigned int CDebugCreateShipPacket::Encode(unsigned char** bufferHolder,
@@ -192,17 +164,17 @@ unsigned int CDebugCreateShipPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&WideCount, sizeof(WideCount))) return PACKET_ENCODE_OVERFLOW;
     if (WideCount != 0)
     {
-        if (!stream.Put(WideData, WideCount * sizeof(wchar_t))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(WideData.get(), WideCount * sizeof(wchar_t))) return PACKET_ENCODE_OVERFLOW;
     }
     if (!stream.Put(&DataSizeA, sizeof(DataSizeA))) return PACKET_ENCODE_OVERFLOW;
     if (DataSizeA != 0)
     {
-        if (!stream.Put(DataA, DataSizeA)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(DataA.get(), DataSizeA)) return PACKET_ENCODE_OVERFLOW;
     }
     if (!stream.Put(&DataSizeB, sizeof(DataSizeB))) return PACKET_ENCODE_OVERFLOW;
     if (DataSizeB != 0)
     {
-        if (!stream.Put(DataB, DataSizeB)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(DataB.get(), DataSizeB)) return PACKET_ENCODE_OVERFLOW;
     }
     if (!stream.Put(&Field_0x50, sizeof(Field_0x50))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Field_0x54, sizeof(Field_0x54))) return PACKET_ENCODE_OVERFLOW;
@@ -211,7 +183,7 @@ unsigned int CDebugCreateShipPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&ArrayCount, sizeof(ArrayCount))) return PACKET_ENCODE_OVERFLOW;
     if (ArrayCount != 0)
     {
-        if (!stream.Put(ArrayData, ArrayCount * sizeof(unsigned int))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(ArrayData.get(), ArrayCount * sizeof(unsigned int))) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -262,12 +234,7 @@ unsigned int CDebugCreateShipPacket::Decode(const unsigned char* buffer,
 }
 
 CDebugLoadSystemPacket::CDebugLoadSystemPacket()
-    : CDAPacket(FLPACKET_CLIENT_DBGLOADSYSTEM), Data(nullptr), DataSize(0) {}
-
-CDebugLoadSystemPacket::~CDebugLoadSystemPacket()
-{
-    if (Data != nullptr) ::operator delete(Data);
-}
+    : CDAPacket(FLPACKET_CLIENT_DBGLOADSYSTEM), DataSize(0) {}
 
 // Retail: 0x06c06800
 unsigned int CDebugLoadSystemPacket::Encode(unsigned char** bufferHolder,
@@ -276,7 +243,7 @@ unsigned int CDebugLoadSystemPacket::Encode(unsigned char** bufferHolder,
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&DataSize, sizeof(DataSize))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(Data, DataSize)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(Data.get(), DataSize)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -630,27 +597,14 @@ CRequestRemoveItemPacket::CRequestRemoveItemPacket()
 
 CItemChangePacketBase::CItemChangePacketBase(unsigned int packetTypeID)
     : CDAPacket(packetTypeID), Count(0), Health(0.0f), Mounted(0),
-      HardpointSize(0), Hardpoint(nullptr) {}
+      HardpointSize(0) {}
 
-CItemChangePacketBase::~CItemChangePacketBase()
-{
-    if (Hardpoint != nullptr) ::operator delete(Hardpoint);
-}
-
-void CItemChangePacketBase::CopyHardpoint(const void* data, unsigned int size)
+void CItemChangePacketBase::CopyHardpoint(const char* data, unsigned int size)
 {
     if (size == 0 || data == nullptr)
         return;
-    // An existing pointer is replaced without being freed.
-    Hardpoint = static_cast<char*>(::operator new(size, std::nothrow));
     // With the address space exhausted the packet keeps no hardpoint.
-    if (Hardpoint == nullptr)
-    {
-        HardpointSize = 0;
-        return;
-    }
-    std::memcpy(Hardpoint, data, size);
-    HardpointSize = size;
+    HardpointSize = RPCWireCopyBlock(Hardpoint, data, size) ? size : 0;
 }
 
 // The encoder of REQADDITEM; REQMODIFYITEM's has the same body.
@@ -666,7 +620,7 @@ unsigned int CItemChangePacketBase::EncodeFields(const unsigned int& selector,
     if (!stream.Put(&Health, sizeof(Health))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Mounted, sizeof(Mounted))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&HardpointSize, sizeof(HardpointSize))) return PACKET_ENCODE_OVERFLOW;
-    if (HardpointSize != 0 && !stream.Put(Hardpoint, HardpointSize)) return PACKET_ENCODE_OVERFLOW;
+    if (HardpointSize != 0 && !stream.Put(Hardpoint.get(), HardpointSize)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -781,8 +735,8 @@ namespace
         return 0;
     }
 
-    // The caller owns a nonempty result. An empty string advances the count alone.
-    unsigned int RPCDecodeWideString(CDAPacket& packet, wchar_t** value)
+    // An empty string advances the count alone.
+    unsigned int RPCDecodeWideString(CDAPacket& packet, std::wstring& value)
     {
         unsigned char* source = packet.MarshalBuffer();
         packet.MarshalCursor += WIDE_STRING_LENGTH_SIZE;
@@ -793,14 +747,11 @@ namespace
         const unsigned int byteCount = (unsigned int)length * sizeof(wchar_t);
         packet.MarshalCursor += byteCount;
         if (packet.MarshalCursor >= packet.MarshalLimit) return PACKET_DECODE_OVERRUN;
-        *value = nullptr;
-        // A zero-length value leaves the input pointer untouched.
+        value.resize(length);
+        // A zero-length value leaves the marshal pointer untouched.
         if (length == 0)
             return 0;
-        *value = static_cast<wchar_t*>(::operator new(byteCount + sizeof(wchar_t), std::nothrow));
-        if (*value == nullptr) return PACKET_NO_MEMORY;
-        std::memcpy(*value, source, byteCount);
-        (*value)[length] = L'\0';
+        std::memcpy(&value[0], source, byteCount);
         packet.SetMarshalBuffer(source + byteCount);
         return 0;
     }
@@ -824,14 +775,13 @@ unsigned int CCreateNewCharacterPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    wchar_t* decodedName;
-    if (RPCDecodeWideString(*this, &decodedName) != 0) return PACKET_DECODE_OVERRUN;
-    if (decodedName != nullptr)
+    std::wstring decodedName;
+    if (RPCDecodeWideString(*this, decodedName) != 0) return PACKET_DECODE_OVERRUN;
+    if (!decodedName.empty())
     {
         // At most CreateCharacterInfo::Name's characters, the last one 0.
-        std::wcsncpy(Name, decodedName, CHARACTER_NAME_CAPACITY);
+        std::wcsncpy(Name, decodedName.c_str(), CHARACTER_NAME_CAPACITY);
         Name[CHARACTER_NAME_CAPACITY - 1] = L'\0';
-        ::operator delete(decodedName);
     }
     if (!stream.Get(&FactionID, sizeof(FactionID))) return MarshalError;
     if (!stream.Get(&BaseID, sizeof(BaseID))) return MarshalError;

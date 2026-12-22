@@ -8,29 +8,7 @@
 // EquipDesc::IsInternal and MakeInternal are the hardpoint gate on both sides of the wire.
 #include "Common/CmnMisc.h"
 
-#include <new>
-
 // The equipment list
-
-// Retail: 0x06d91340
-RPCEquipWireList::~RPCEquipWireList()
-{
-    for (RPCEquipWireRecord* record : m_Records)
-    {
-        RPCFreeEquipWireRecord(record);
-    }
-}
-
-// The shared record helper answers null when memory runs out; the list throws then.
-void RPCEquipWireList::Add(const EquipDesc& item, HardpointRule rule, bool withMission)
-{
-    RPCEquipWireRecord* record = RPCMakeEquipWireRecord(item, rule, withMission);
-    if (record == nullptr)
-    {
-        throw std::bad_alloc();
-    }
-    m_Records.push_back(record);
-}
 
 // Remote cargo updates leave out equipped items. SETCARGO and SETEQUIPMENT keep the whole
 // vector. A non-internal hardpoint travels even when it is the empty string, as size 1 and a
@@ -44,26 +22,26 @@ void RPCEquipWireList::AddItems(const EquipDescVector& source, bool includeEquip
         {
             continue;
         }
-        Add(item, HardpointRule::SKIP_INTERNAL, false);
+        m_Records.push_back(RPCMakeEquipWireRecord(item, HardpointRule::SKIP_INTERNAL, false));
     }
 }
 
 void RPCEquipWireList::AddItems(const EquipDescList& source, HardpointRule rule, bool withMission)
 {
-    for (std::list<EquipDesc>::const_iterator it = source.begin(); it != source.end(); ++it)
+    for (const EquipDesc& item : source)
     {
-        Add(*it, rule, withMission);
+        m_Records.push_back(RPCMakeEquipWireRecord(item, rule, withMission));
     }
 }
 
 // Each item is a default EquipDesc filled from its record and appended as it is: there is no
 // merging of combinable items.
-void RPCEquipWireList::ApplyTo(EquipDescList& dest, HardpointRule rule, bool withMission) const
+void RPCEquipWireList::ApplyTo(EquipDescList& dest, bool withMission) const
 {
-    for (const RPCEquipWireRecord* record : m_Records)
+    for (const RPCEquipWireRecord& record : m_Records)
     {
         EquipDesc item;
-        RPCApplyEquipWireRecord(*record, item, rule, withMission);
+        RPCApplyEquipWireRecord(record, item, withMission);
         dest.Add(item);
     }
 }
@@ -143,7 +121,7 @@ void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest, const RPCCreateObjectWire
     dest.LoadoutID = wire.LoadoutID;
 
     EquipDescList equipment;
-    wire.Equipment.ApplyTo(equipment, HardpointRule::SKIP_INTERNAL, false);
+    wire.Equipment.ApplyTo(equipment, false);
     dest.Equipment.Append(EquipDescVector(equipment));
     dest.CollisionGroups = wire.CollisionGroups;
     dest.Damage = wire.Damage;
@@ -254,7 +232,7 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo& dest,
 
     // Every record carries a hardpoint name, internal equipment the cargo bay's.
     dest.Equipment.Clear();
-    wire.Equipment.ApplyTo(dest.Equipment, HardpointRule::ALWAYS, true);
+    wire.Equipment.ApplyTo(dest.Equipment, true);
     dest.CollisionGroups = wire.CollisionGroups;
 }
 

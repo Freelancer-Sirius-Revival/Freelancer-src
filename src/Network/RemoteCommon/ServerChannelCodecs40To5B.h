@@ -66,22 +66,18 @@ public:
     unsigned char DockPort;     // The receiver sign-extends the low byte of extra.
 };
 
-// 0x45 FLPACKET_SERVER_SET_MISSION_MESSAGE. The constructor zeroes the block; the destructor
-// releases it with operator delete. Wire: Type, then the flattened
+// 0x45 FLPACKET_SERVER_SET_MISSION_MESSAGE. The constructor zeroes the block. Wire: Type, then the flattened
 // SetMissionMessageInfo::Text as a length-prefixed block.
 class CServerSetMissionMessagePacket : public CDAPacket
 {
 public:
-    CServerSetMissionMessagePacket() : CDAPacket(FLPACKET_SERVER_SET_MISSION_MESSAGE), TextSize(0), TextData(nullptr) {}
-    ~CServerSetMissionMessagePacket() override;
-    CServerSetMissionMessagePacket(const CServerSetMissionMessagePacket&) = delete;
-    CServerSetMissionMessagePacket& operator=(const CServerSetMissionMessagePacket&) = delete;
+    CServerSetMissionMessagePacket() : CDAPacket(FLPACKET_SERVER_SET_MISSION_MESSAGE), TextSize(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int TextSize;
-    unsigned char* TextData;      // owned, operator new / operator delete
+    std::unique_ptr<unsigned char[]> TextData;
     unsigned int Type;            // SetMissionMessageInfo::Type; the constructor leaves it
 };
 
@@ -216,21 +212,18 @@ public:
 };
 
 // 0x4d FLPACKET_SERVER_LOADHINT. Carries one serialized CBaseHint: the constructor zeroes
-// all three fields, the destructor frees a non-null block. Wire:
+// all three fields. Wire:
 // Size, Kind, then Size bytes.
 class CServerLoadHintPacket : public CDAPacket
 {
 public:
-    CServerLoadHintPacket() : CDAPacket(FLPACKET_SERVER_LOADHINT), Data(nullptr), Size(0), Kind(0) {}
-    ~CServerLoadHintPacket() override;
-    CServerLoadHintPacket(const CServerLoadHintPacket&) = delete;
-    CServerLoadHintPacket& operator=(const CServerLoadHintPacket&) = delete;
+    CServerLoadHintPacket() : CDAPacket(FLPACKET_SERVER_LOADHINT), Size(0), Kind(0) {}
     void SetData(const unsigned char* data, unsigned int size);
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    unsigned char* Data;          // owned, operator new / operator delete
+    std::unique_ptr<unsigned char[]> Data;
     unsigned int Size;
     unsigned int Kind;            // the hint's kind
 };
@@ -254,18 +247,14 @@ public:
 
 // 0x52 FLPACKET_SERVER_PLAYERLIST. One packet type for SendServerPlayerListAdd (kind 1),
 // SendServerPlayerListRemove (kind 2) and SendServerPlayerListClear (kind 0); the
-// constructor seeds kind 3, which the receiver ignores. Name is a CRT heap string (_wcsdup
-// by the setter, malloc by the decoder, free by the setter and the destructor). Wire: Kind,
+// constructor seeds kind 3, which the receiver ignores. Wire: Kind,
 // PlayerID, the byte AlreadyPresent, a byte count of wide characters (terminator included,
 // 0 for no name), then those characters.
 class CServerPlayerListPacket : public CDAPacket
 {
 public:
     CServerPlayerListPacket()
-        : CDAPacket(FLPACKET_SERVER_PLAYERLIST), Kind(PLAYER_LIST_KIND_NONE), Name(nullptr), PlayerID(0), AlreadyPresent(0) {}
-    ~CServerPlayerListPacket() override;
-    CServerPlayerListPacket(const CServerPlayerListPacket&) = delete;
-    CServerPlayerListPacket& operator=(const CServerPlayerListPacket&) = delete;
+        : CDAPacket(FLPACKET_SERVER_PLAYERLIST), Kind(PLAYER_LIST_KIND_NONE), PlayerID(0), AlreadyPresent(0) {}
     void SetEntry(const wchar_t* name, unsigned int playerID);
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
@@ -274,7 +263,7 @@ public:
     // PLAYER_LIST_KIND_* (IClientArgs.h): 0 clear (SendServerPlayerListClear), 1 entry
     // (SendServerPlayerListAdd), 2 drop (SendServerPlayerListRemove).
     unsigned int Kind;
-    wchar_t* Name;                // owned, CRT heap
+    std::vector<wchar_t> Name;    // with its terminator; empty without a name
     unsigned int PlayerID;
     // SendServerPlayerListAdd's alreadyPresent byte: Server passes 1 when it lists a player
     // already present to a newcomer and 0 when it announces the newcomer; the client tests it
@@ -303,19 +292,16 @@ constexpr int RPC_COMM_TEXT_ID_SLOTS = 16;
 
 // 0x4f FLPACKET_SERVER_SENDCOMM. The bodies are the same in both DLLs except where Decode
 // says so. The sender copies at most 8 accessory ids; the decoder fails a larger count. The
-// constructor zeroes the four part ids, the accessory count and
-// TextIDs and sets ReceiverIsOwnShip to 1; the rest is left as operator new leaves it.
+// constructor zeroes the four part ids, the accessory count and sets
+// ReceiverIsOwnShip to 1; the other scalar fields stay unset.
 // Wire: three dwords, the byte ReceiverIsOwnShip; when it is not 0 the part ids 0 and 1,
 // the accessory count as a byte and that many accessory ids; then CaptionIDs, the signed
-// byte count TextCount and that many dwords of TextIDs, the low word of PermutationIDs,
+// byte count of TextIDs and that many dwords, the low word of PermutationIDs,
 // and Duration quantized to one byte (x0.1f x255, truncated; expanded x2/51).
 class CServerSendCommPacket : public CDAPacket
 {
 public:
     CServerSendCommPacket();
-    ~CServerSendCommPacket() override;
-    CServerSendCommPacket(const CServerSendCommPacket&) = delete;
-    CServerSendCommPacket& operator=(const CServerSendCommPacket&) = delete;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -325,8 +311,7 @@ public:
     unsigned int VoiceID;
     Costume Body;                 // SendServerSendComm commCostume (13 dwords by value)
     unsigned int CaptionIDs;      // SendServerSendComm captionIDs
-    unsigned int* TextIDs;     // owned array (operator new / operator delete), textIDs
-    signed char TextCount;       // its count, sign-extended everywhere, textCount
+    std::vector<unsigned int> TextIDs; // textIDs, textCount
     unsigned int PermutationIDs;      // permutationIDs; the wire carries the low word
     float Duration;             // duration; one quantized byte on the wire
     // Controls whether the costume travels. The remote receiver passes false to the game.
@@ -377,17 +362,13 @@ public:
 // 0x42 FLPACKET_SERVER_CREATESOLAR. The bodies are the same in both DLLs. The create-object
 // block Object is shared with 0x04 CREATESHIP (RPCServerCreateObjectFields). The
 // constructor builds the block, zeroes the two bytes and the two name blocks and leaves
-// Affiliation and Attitude; the destructor frees NameB, then NameA, then the block's
-// members. Wire: the block, the two bytes, and outside single player Affiliation, Attitude
+// Affiliation and Attitude. Wire: the block, the two bytes, and outside single player Affiliation, Attitude
 // as one 127-scaled byte, and the two flattened FmtStr names as length-prefixed blocks.
 // Both ends test SinglePlayer() of their own process.
 class CServerCreateSolarPacket : public CDAPacket
 {
 public:
     CServerCreateSolarPacket();
-    ~CServerCreateSolarPacket() override;
-    CServerCreateSolarPacket(const CServerCreateSolarPacket&) = delete;
-    CServerCreateSolarPacket& operator=(const CServerCreateSolarPacket&) = delete;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -396,9 +377,9 @@ public:
     unsigned char Destructible;     // <- CSolarCreateInfo::Destructible
     unsigned char MarkedBy;      // <- CEqObjCreateInfo::MarkedBy, raw byte
     unsigned int NameASize;       // Reputation::Vibe::GetName's first FmtStr, flattened
-    unsigned char* NameA;         // owned, operator new / operator delete
+    std::unique_ptr<unsigned char[]> NameA;
     unsigned int NameBSize;       // its second FmtStr, flattened
-    unsigned char* NameB;         // owned
+    std::unique_ptr<unsigned char[]> NameB;
     unsigned int Affiliation;     // Reputation::Vibe::GetAffiliation out-parameter
     float Attitude;               // Reputation::Vibe::AttitudeTowards out-parameter
 };

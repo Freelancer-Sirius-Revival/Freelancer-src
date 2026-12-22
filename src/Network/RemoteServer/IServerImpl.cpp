@@ -13,9 +13,9 @@
 #include "../RemoteCommon/CommonPacketCodecs.h"
 #include "../RemoteCommon/ServerChannelCodecs.h"
 #include "Common/EquipDesc.h"
+#include "RPC/EquipWireRecord.h"
 #include <string.h>
 #include <cwchar>
-#include <new>
 #include "Decomp/BitCast.h"
 
 // Helpers local to this file.
@@ -190,71 +190,30 @@ void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups
 namespace
 {
 
-// One wire record per EquipDesc, in list order: ArchID, Count, Health (bit copy), ID and
-// Equipped, and for non-internal equipment the hardpoint with its size (strlen + 1). Mission
-// stays zero. False when a record or its hardpoint cannot be allocated (memory exhausted); the
-// caller then sends nothing, since the server takes REQEQUIPMENT as the ship's whole equipment.
-bool BuildEquipRecords(const EquipDescList& list, RPCServerEquipHandle& records)
+// Appends one wire record per item, in list order. Internal items carry no hardpoint; Mission
+// stays zero.
+void AddEquipRecords(const EquipDescList& list, std::list<RPCEquipWireRecord>& records)
 {
-    const std::list<EquipDesc>::const_iterator end = list.end();
-    for (std::list<EquipDesc>::const_iterator it = list.begin(); it != end; ++it)
+    for (const EquipDesc& item : list)
     {
-        const EquipDesc& desc = *it;
-        RPCEquipWireRecord* record = new (std::nothrow) RPCEquipWireRecord{};
-        if (record == nullptr)
-            return false;
-        record->ArchID = desc.ArchID;
-        record->Count = desc.Count;
-        BitCopy(record->Health, desc.Health);
-        record->ID = desc.ID;
-        record->Equipped = desc.Equipped;
-        if (!desc.IsInternal())
-        {
-            const unsigned int length = (unsigned int)std::strlen(desc.Hardpoint.Value) + 1;
-            record->HardpointSize = (unsigned short)length;
-            record->Hardpoint = static_cast<char*>(
-                ::operator new(record->HardpointSize, std::nothrow));
-            if (record->Hardpoint == nullptr)
-            {
-                delete record;
-                return false;
-            }
-            std::strcpy(record->Hardpoint, desc.Hardpoint.Value);
-        }
-        if (!records.PushBack(record))
-        {
-            ::operator delete(record->Hardpoint);
-            delete record;
-            return false;
-        }
+        records.push_back(RPCMakeEquipWireRecord(item, HardpointRule::SKIP_INTERNAL, false));
     }
-    return true;
 }
 
 } // namespace
 
-// The server expects the full equipment list. Drop the request if either copy is incomplete.
+// The server takes the list as the ship's whole equipment.
 void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID)
 {
     CRequestEquipmentPacket* packet = new CRequestEquipmentPacket;
-    RPCServerEquipHandle records;
-    if (!BuildEquipRecords(equipment, records) || !packet->AssignEquipment(records))
-    {
-        packet->Release();
-        return;
-    }
+    AddEquipRecords(equipment, packet->Equipment);
     PushToServer(packet);
 }
 
 void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID)
 {
     CRequestCargoPacket* packet = new CRequestCargoPacket;
-    RPCServerEquipHandle records;
-    if (!BuildEquipRecords(cargo, records) || !packet->AssignEquipment(records))
-    {
-        packet->Release();
-        return;
-    }
+    AddEquipRecords(cargo, packet->Equipment);
     PushToServer(packet);
 }
 
@@ -718,22 +677,15 @@ void IServerImpl::PushToServer(CDAPacket* packet)
 void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID)
 {
     CChatMsgPacket* packet = new CChatMsgPacket;
-    if (msgData == nullptr || size == 0)
+    if (msgData != nullptr && size != 0)
     {
-        packet->DataSize = 0;
-        packet->Data = nullptr;
-    }
-    else
-    {
-        packet->DataSize = size;
-        packet->Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
         // A message whose copy cannot be allocated (memory exhausted) is not sent.
-        if (packet->Data == nullptr)
+        if (!RPCWireCopyBlock(packet->Data, msgData, size))
         {
             packet->Release();
             return;
         }
-        std::memcpy(packet->Data, msgData, size);
+        packet->DataSize = size;
     }
     packet->TargetID = targetID.ID;
     PushToServer(packet);

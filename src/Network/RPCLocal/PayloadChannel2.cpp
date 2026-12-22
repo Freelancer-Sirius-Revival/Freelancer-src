@@ -607,7 +607,7 @@ void DeliverGFMissionVendorWhyEmpty(const CServerGFMissionVendorWhyEmptyPacket& 
 EquipDescVector ToEquipDescVector(const RPCEquipWireList& equipment)
 {
     EquipDescList items;
-    equipment.ApplyTo(items, HardpointRule::SKIP_INTERNAL, false);
+    equipment.ApplyTo(items, false);
     return EquipDescVector(items);
 }
 

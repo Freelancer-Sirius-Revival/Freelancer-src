@@ -27,24 +27,16 @@
 class RPCEquipWireList
 {
 public:
-    RPCEquipWireList() = default;
-    // Frees every record with its hardpoint name.
-    ~RPCEquipWireList();
-    RPCEquipWireList(const RPCEquipWireList&) = delete;
-    RPCEquipWireList& operator=(const RPCEquipWireList&) = delete;
-
     // Appends a record of every item of source; with includeEquipped false only the items
     // that are not equipped. Internal items carry no hardpoint name.
     void AddItems(const EquipDescVector& source, bool includeEquipped);
     // Appends a record of every item of source.
     void AddItems(const EquipDescList& source, HardpointRule rule, bool withMission);
     // Appends one EquipDesc per record to dest, in order.
-    void ApplyTo(EquipDescList& dest, HardpointRule rule, bool withMission) const;
+    void ApplyTo(EquipDescList& dest, bool withMission) const;
 
 private:
-    void Add(const EquipDesc& item, HardpointRule rule, bool withMission);
-
-    std::list<RPCEquipWireRecord*> m_Records;
+    std::list<RPCEquipWireRecord> m_Records;
 };
 
 // The create-object header (ch2 0x04 CREATESHIP, 0x42 CREATESOLAR)

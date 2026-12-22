@@ -19,7 +19,7 @@
 #include <cstring>
 #include <cwchar>
 #include <list>
-#include <new>
+#include <utility>
 
 // Helpers local to this file.
 namespace
@@ -57,10 +57,9 @@ void CClientImpl::SendServerSetShipArch(unsigned int clientID, unsigned int ship
 
 // ===== SERVER 0x01..0x1f =====
 // Every sender creates its packet, fills the payload and hands the packet to PushToClient. A
-// failed allocation of a record or block the sender allocates itself (memory exhausted)
-// releases the packet and sends nothing. A block a RemoteCommon setter or copy cannot allocate
-// is left out of the packet, which is then sent without it. The client id is never in the
-// payload.
+// failed allocation of a flattened text or a blob (memory exhausted) releases the packet and
+// sends nothing. A block another RemoteCommon setter cannot allocate is left out of the packet,
+// which is then sent without it. The client id is never in the payload.
 
 // Walks the null-terminated MetaList and converts and appends every record. A null entry
 // appends the previous entry's record again, so that record ships twice. A null entry before
@@ -80,14 +79,7 @@ void CClientImpl::SendServerCharacterInfo(unsigned int clientID, const Character
             info = previous;
             if (info == nullptr) continue;
         }
-        RPCServerCharacterRecord* record = new (std::nothrow) RPCServerCharacterRecord();
-        if (record == nullptr)
-        {
-            packet->Release();
-            return;
-        }
-        record->FillFromInfo(info);
-        packet->Records.push_back(record);
+        packet->Records.emplace_back().FillFromInfo(info);
         previous = info;
     }
     packet->SaveFailureCount = source->SaveFailureCount;
@@ -250,10 +242,7 @@ void CServerCreateShipPacket::SetDisplayName(const wchar_t* name)
 {
     if (name == nullptr) return;
     DisplayNameLength = (int)std::wcslen(name);
-    DisplayName = static_cast<wchar_t*>(::operator new(
-        (unsigned int)DisplayNameLength * sizeof(wchar_t) + sizeof(wchar_t), std::nothrow));
-    if (DisplayName == nullptr) return;
-    std::wcscpy(DisplayName, name);
+    RPCWireCopyBlock(DisplayName, name, (unsigned int)DisplayNameLength + 1);
 }
 
 // Floats are copied bit for bit. Outside single player the vibe's display name ships when it is
@@ -319,9 +308,7 @@ void CClientImpl::SendServerCreateShip(unsigned int clientID, const CShipCreateI
 void CClientImpl::SendServerSetEquipment(unsigned int clientID, const EquipDescVector& equipment)
 {
     CServerSetEquipmentPacket* packet = new CServerSetEquipmentPacket;
-    RPCServerEquipHandle handle;
-    RPCServerEquipHandleFromVector(&equipment, &handle, true);
-    packet->AssignEquipment(handle);
+    RPCServerEquipRecordsFromVector(&equipment, packet->Equipment, true);
     PushToClient(clientID, packet);
 }
 
@@ -330,9 +317,7 @@ void CClientImpl::SendServerSetEquipment(unsigned int clientID, const EquipDescV
 void CClientImpl::SendServerSetCargo(unsigned int clientID, const EquipDescVector& cargo)
 {
     CServerSetCargoPacket* packet = new CServerSetCargoPacket;
-    RPCServerEquipHandle handle;
-    RPCServerEquipHandleFromVector(&cargo, &handle, true);
-    packet->AssignEquipment(handle);
+    RPCServerEquipRecordsFromVector(&cargo, packet->Equipment, true);
     PushToClient(clientID, packet);
 }
 
@@ -392,8 +377,7 @@ void CClientImpl::SendServerReplaceMissionObjective(const unsigned int& clientID
     PushToClient(clientID, packet);
 }
 
-// One record per entry; a record whose text block cannot be allocated is freed before the
-// packet is released.
+// One record per entry.
 // Retail: 0x06b36ae0
 void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
                                                  const ServerSetMissionObjectivesInfo& info)
@@ -413,22 +397,15 @@ void CClientImpl::SendServerSetMissionObjectives(const unsigned int& clientID,
     }
     for (unsigned int index = 0; index < info.Count; ++index)
     {
-        RPCServerMissionObjectiveRecord* record = static_cast<RPCServerMissionObjectiveRecord*>(
-            ::operator new(sizeof(RPCServerMissionObjectiveRecord), std::nothrow));
-        if (record == nullptr)
-        {
-            packet->Release();
-            return;
-        }
+        RPCServerMissionObjectiveRecord record;
         const ServerMissionObjectiveEntry& entry = info.Entries[index];
-        record->State = (unsigned char)entry.State;
-        if (!RPCFlattenFmtStr(entry.Text, record->Size, record->Data))
+        record.State = (unsigned char)entry.State;
+        if (!RPCFlattenFmtStr(entry.Text, record.Size, record.Data))
         {
-            ::operator delete(record);
             packet->Release();
             return;
         }
-        packet->PushObjective(record);
+        packet->PushObjective(std::move(record));
     }
     PushToClient(clientID, packet);
 }
@@ -628,9 +605,7 @@ void CClientImpl::SendServerCreateMine(unsigned int clientID, const ServerCreate
     PushToClient(clientID, packet);
 }
 
-// The relations are gathered in a local list, deep-copied into the packet and freed after the
-// send; a relation whose copy cannot be allocated (memory exhausted) is left out, and a
-// display name that cannot be allocated is left out of the packet.
+// A display name that cannot be allocated (memory exhausted) is left out of the packet.
 // Retail: 0x06b34830
 void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSetReputationInfo& info)
 {
@@ -649,51 +624,22 @@ void CClientImpl::SendServerSetReputation(unsigned int clientID, const ServerSet
     }
     packet->SetDisplayName(info.DisplayName,
         (unsigned int)std::wcslen(info.DisplayName));
-    std::list< ::Reputation::Relation*> local;
-    for (unsigned short index = 0; index < info.RelationCount; ++index)
-    {
-        ::Reputation::Relation* copy = new (std::nothrow) ::Reputation::Relation;
-        if (copy == nullptr)
-            continue;
-        copy->GroupID = info.Relations[index].GroupID;
-        BitCopy(copy->Feeling, info.Relations[index].Feeling);
-        local.push_back(copy);
-    }
-    RPCServerRelationListAppendCopy(packet->Relations, local);
+    packet->Relations.assign(info.Relations, info.Relations + info.RelationCount);
     BitCopy(packet->Attitude, info.Attitude);
     PushToClient(clientID, packet);
-    for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it)
-    {
-        delete *it;
-    }
 }
 
-// The name is set with its terminating zero; the relation list is built as in
-// SendServerSetReputation.
+// The name is set with its terminating zero.
 // Retail: 0x06b36080
 void CClientImpl::SendServerSetGroupFeelings(unsigned int clientID, const ServerSetGroupFeelingsInfo& info)
 {
     CServerSetGroupFeelingsPacket* packet = new CServerSetGroupFeelingsPacket;
     packet->SetName(info.Name, (unsigned int)std::strlen(info.Name) + 1);
-    std::list< ::Reputation::Relation*> local;
-    for (unsigned short index = 0; index < info.RelationCount; ++index)
-    {
-        ::Reputation::Relation* copy = new (std::nothrow) ::Reputation::Relation;
-        if (copy == nullptr)
-            continue;
-        copy->GroupID = info.Relations[index].GroupID;
-        BitCopy(copy->Feeling, info.Relations[index].Feeling);
-        local.push_back(copy);
-    }
-    RPCServerRelationListAppendCopy(packet->Relations, local);
+    packet->Relations.assign(info.Relations, info.Relations + info.RelationCount);
     PushToClient(clientID, packet);
-    for (std::list< ::Reputation::Relation*>::iterator it = local.begin(); it != local.end(); ++it)
-    {
-        delete *it;
-    }
 }
 
-// The equipment handle takes only the unequipped items.
+// Only the unequipped items are sent.
 // Retail: 0x06b37b00
 void CClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& clientID, unsigned int objectID,
                                                     const EquipDescVector& cargo, unsigned char flag)
@@ -701,9 +647,7 @@ void CClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& clientID
     CServerRemoteObjectCargoUpdatePacket* packet = new CServerRemoteObjectCargoUpdatePacket;
     packet->Flag = flag;
     packet->ObjectID = objectID;
-    RPCServerEquipHandle handle;
-    RPCServerEquipHandleFromVector(&cargo, &handle, false);
-    packet->AssignEquipment(handle);
+    RPCServerEquipRecordsFromVector(&cargo, packet->Equipment, false);
     PushToClient(clientID, packet);
 }
 
@@ -962,9 +906,7 @@ void CClientImpl::SendServerSetCollisionGroups(unsigned int clientID, const std:
 }
 
 // The accessory ids are copied from the costume, at most as many as the costume holds, and the
-// packet carries that bounded count (the original copies the costume's count unbounded, past
-// both arrays). A comm with texts whose TextIDs block cannot be allocated (memory exhausted) is
-// not sent.
+// packet carries that bounded count.
 // Retail: 0x06b34a80
 void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                                      unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
@@ -992,17 +934,9 @@ void CClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
         packet->Body.AccessoryIDs[index] = commCostume.AccessoryIDs[index];
     }
     packet->CaptionIDs = captionIDs;
-    packet->TextIDs = static_cast<unsigned int*>(
-        ::operator new((unsigned int)textCount * sizeof(unsigned int), std::nothrow));
-    if (packet->TextIDs == nullptr && textCount > 0)
+    if (textCount > 0)
     {
-        packet->Release();
-        return;
-    }
-    packet->TextCount = (signed char)textCount;
-    for (int index = 0; index < textCount; ++index)
-    {
-        packet->TextIDs[index] = textIDs[index];
+        packet->TextIDs.assign(textIDs, textIDs + textCount);
     }
     packet->PermutationIDs = permutationIDs;
     packet->Duration = duration;

@@ -133,23 +133,18 @@ public:
     unsigned short UnitsTaken;
 };
 
-// 0x2e FLPACKET_SERVER_SETADDITEM. The constructor writes only HardpointSize = 0,
-// Mission = 0 and Hardpoint = null; the destructor frees a non-null Hardpoint. Wire:
-// ArchID, ID, Count, Health, raw
-// byte Equipped, raw byte Mission, AddResult, HardpointSize, then HardpointSize bytes only
-// when it is non-zero. Decode differs between the DLLs (see the .cpp).
+// 0x2e FLPACKET_SERVER_SETADDITEM. The constructor writes only HardpointSize = 0
+// and Mission = 0. Wire: ArchID, ID, Count, Health, raw byte Equipped, raw byte Mission,
+// AddResult, HardpointSize, then HardpointSize bytes only when it is non-zero.
 class CServerSetAddItemPacket : public CDAPacket
 {
 public:
     CServerSetAddItemPacket();
-    ~CServerSetAddItemPacket() override;
-    CServerSetAddItemPacket(const CServerSetAddItemPacket&) = delete;
-    CServerSetAddItemPacket& operator=(const CServerSetAddItemPacket&) = delete;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // A nonempty name is copied with its terminator. A previous block stays allocated.
+    // A nonempty name is copied with its terminator.
     void SetHardpoint(const char* source, unsigned int length);
     unsigned int ArchID;         // EquipDesc::ArchID
     int Count;                   // EquipDesc::Count
@@ -159,20 +154,16 @@ public:
     float Health;                // EquipDesc::Health
     unsigned char Equipped;     // EquipDesc::Equipped, raw byte
     unsigned char Mission;      // EquipDesc::Mission, raw byte
-    char* Hardpoint;             // owned, operator new(HardpointSize)
+    std::unique_ptr<char[]> Hardpoint; // null for an internal item
 };
 
-// 0x32 FLPACKET_SERVER_REQUESTSPACESCRIPT. The constructor zeroes ObjectID, Name and NameSize.
-// The destructor frees a non-null Name. Wire: dword, NameSize, then NameSize bytes when it is
-// non-zero; the request's position and camera mode never cross the wire. The packet
+// 0x32 FLPACKET_SERVER_REQUESTSPACESCRIPT. The constructor zeroes ObjectID. Wire:
+// dword, the size of Name, then its bytes when it is not empty; the request's position and camera mode never cross the wire. The packet
 // owns a copy of the name (the original's RemoteServer copies into the null Name and faults).
 class CServerRequestSpaceScriptPacket : public CDAPacket
 {
 public:
     CServerRequestSpaceScriptPacket();
-    ~CServerRequestSpaceScriptPacket() override;
-    CServerRequestSpaceScriptPacket(const CServerRequestSpaceScriptPacket&) = delete;
-    CServerRequestSpaceScriptPacket& operator=(const CServerRequestSpaceScriptPacket&) = delete;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -180,8 +171,7 @@ public:
     // Replace the previous name only for a nonempty source. The copy includes its terminator.
     void SetName(const char* source, unsigned int length);
     unsigned int ObjectID;   // object id
-    unsigned int NameSize;     // strlen + 1
-    char* Name;                // owned
+    std::vector<char> Name;  // with its terminator; empty without a name
 };
 
 // 0x33 FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE: the constructor writes no payload field.
@@ -200,19 +190,15 @@ public:
     unsigned short State; // the argument's State as a word
 };
 
-// 0x34 FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE. The constructor zeroes TextSize and
-// TextData only; the destructor frees a non-null TextData. Wire: dword, dword (the sender
+// 0x34 FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE. The constructor zeroes TextSize
+// only. Wire: dword, dword (the sender
 // zero-extends a byte), TextSize, TextSize bytes of a flattened FmtStr. The IClient
 // argument is ServerReplaceMissionObjectiveInfo.
 class CServerReplaceMissionObjectivePacket : public CDAPacket
 {
 public:
     CServerReplaceMissionObjectivePacket()
-        : CDAPacket(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE), TextSize(0), TextData(nullptr) {}
-    ~CServerReplaceMissionObjectivePacket() override;
-    CServerReplaceMissionObjectivePacket(const CServerReplaceMissionObjectivePacket&) = delete;
-    CServerReplaceMissionObjectivePacket& operator=(
-        const CServerReplaceMissionObjectivePacket&) = delete;
+        : CDAPacket(FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE), TextSize(0) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -220,64 +206,46 @@ public:
     unsigned int MissionID;  // mission id
     unsigned int ObjectiveIndex;       // the argument's byte, zero-extended
     unsigned int TextSize;
-    unsigned char* TextData;  // owned, the argument's Text flattened
+    std::unique_ptr<unsigned char[]> TextData;  // the argument's Text flattened
 };
 
-// The {Size, Data} member block (a flattened FmtStr) of 0x35 SETMISSIONOBJECTIVES (Title,
-// Description) and 0x29 SETREPUTATION (NameA, NameB). The packet constructors zero both
-// dwords inline, each block an unwind state of its own. The destructor frees a non-null
-// Data; the packet destructors run it inline for the second block, then the first, after
-// their list, and the unwind handlers of both constructors and both destructors call it.
+// A flattened FmtStr: Title and Description of 0x35 SETMISSIONOBJECTIVES, NameA and NameB of
+// 0x29 SETREPUTATION.
 struct RPCServerFlatTextBlock
 {
-    RPCServerFlatTextBlock() : Size(0), Data(nullptr) {}
-    ~RPCServerFlatTextBlock()
-    {
-        if (Data != nullptr) ::operator delete(Data);
-    }
-    RPCServerFlatTextBlock(const RPCServerFlatTextBlock&) = delete;
-    RPCServerFlatTextBlock& operator=(const RPCServerFlatTextBlock&) = delete;
-    unsigned int Size;
-    unsigned char* Data; // owned
+    unsigned int Size = 0;
+    std::unique_ptr<unsigned char[]> Data;
 };
 
-// One objective of 0x35, allocated with operator new in the sender and the decoder; State
-// is not initialised by either before it is written.
+// One objective of 0x35.
 struct RPCServerMissionObjectiveRecord
 {
-    unsigned char State;  // the entry's State, low byte
-    unsigned int Size;    // flattened FmtStr size
-    unsigned char* Data;  // owned, the entry's Text flattened
+    unsigned char State = 0;  // the entry's State, low byte
+    unsigned int Size = 0;    // flattened FmtStr size
+    std::unique_ptr<unsigned char[]> Data;  // the entry's Text flattened
 };
 
-// 0x35 FLPACKET_SERVER_SETMISSIONOBJECTIVES. The constructor zeroes the two blocks and
-// Count and builds the record list; the destructor frees every record's data and the
-// record, then the members go: the list, Description, Title (block RAII). Wire: MissionID,
+// 0x35 FLPACKET_SERVER_SETMISSIONOBJECTIVES. The constructor zeroes Count. Wire: MissionID,
 // Count, MissionType, Title block, Description block, then, only when Count is non-zero,
-// every list record as byte State, dword Size, Size bytes. The std::list of record pointers
-// is this toolchain's, so sizeof differs from the original (not a cross-module type).
+// every list record as byte State, dword Size, Size bytes.
 class CServerSetMissionObjectivesPacket : public CDAPacket
 {
 public:
     CServerSetMissionObjectivesPacket();
-    ~CServerSetMissionObjectivesPacket() override;
-    CServerSetMissionObjectivesPacket(const CServerSetMissionObjectivesPacket&) = delete;
-    CServerSetMissionObjectivesPacket& operator=(
-        const CServerSetMissionObjectivesPacket&) = delete;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // A null record is ignored; otherwise append it and increment Count.
-    void PushObjective(RPCServerMissionObjectiveRecord* record);
+    // Appends the record and increments Count.
+    void PushObjective(RPCServerMissionObjectiveRecord&& record);
     // The index-th record, or null past the end.
-    RPCServerMissionObjectiveRecord* ObjectiveAt(unsigned int index) const;
+    const RPCServerMissionObjectiveRecord* ObjectiveAt(unsigned int index) const;
     unsigned int MissionID;  // mission id
     unsigned int MissionType;       // the argument's byte, zero-extended
     RPCServerFlatTextBlock Title; // the argument's Title flattened
     RPCServerFlatTextBlock Description; // the argument's Description flattened
     unsigned int Count;
-    std::list<RPCServerMissionObjectiveRecord*> Objectives;
+    std::list<RPCServerMissionObjectiveRecord> Objectives;
 };
 
 // 0x3c FLPACKET_SERVER_REPAIROBJECT. The constructor zeroes the three dwords. Wire: three
@@ -386,33 +354,23 @@ public:
     std::list<RPCServerLootRecord> Loot;
 };
 
-// --- relation lists: 0x29 SETREPUTATION, 0x2b SETGROUPFEELINGS ---
-
-// Append owned copies of non-null relations, skipping any that cannot be allocated.
-void RPCServerRelationListAppendCopy(std::list< ::Reputation::Relation*>& dest,
-    const std::list< ::Reputation::Relation*>& source);
-
 // 0x29 FLPACKET_SERVER_SETREPUTATION, with its own Dump. The five presence masks are
 // packet fields the constructor seeds with 1, 2, 4, 8 and 0x10. Encode recomputes Flags,
 // then: Flags, Target, Affiliation when present, the display name (byte length, length * 2
 // bytes) and the two flattened FmtStr blocks when present, then on a multiplayer server
 // the Attitude float, otherwise the relation count (a byte or a word) and per relation
 // Feeling, GroupID. The decoder reads Attitude when not in single player, the relations
-// when in single player. The std::list of pointers is this toolchain's, so sizeof differs
-// from the original.
+// when in single player.
 class CServerSetReputationPacket : public CDAPacket
 {
 public:
     CServerSetReputationPacket();
-    ~CServerSetReputationPacket() override;
-    CServerSetReputationPacket(const CServerSetReputationPacket&) = delete;
-    CServerSetReputationPacket& operator=(const CServerSetReputationPacket&) = delete;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    // The copy includes the terminator. The allocation allows four bytes per wide character.
+    // The copy includes the terminator.
     void SetDisplayName(const wchar_t* source, unsigned int length);
     RPCServerFlatTextBlock NameA;  // the argument's NameA flattened
     RPCServerFlatTextBlock NameB;  // the argument's NameB flattened
@@ -422,35 +380,31 @@ public:
     unsigned int MaskDisplayName;   // constructor 4
     unsigned int MaskRelationsByte; // constructor 8
     unsigned int MaskRelationsWord; // constructor 0x10
-    std::list< ::Reputation::Relation*> Relations; // owned values
+    std::list< ::Reputation::Relation> Relations;
     unsigned char Flags;
     unsigned int Target;            // the argument's VibeHandle, Dump label "Target"
     unsigned int Affiliation;       // Dump label "Affiliation"; constructor -1
     int DisplayNameLength;          // wide characters, terminator included
-    wchar_t* DisplayName;           // owned
+    std::unique_ptr<wchar_t[]> DisplayName; // null without a display name
 };
 
-// 0x2b FLPACKET_SERVER_SETGROUPFEELINGS. The constructor zeroes Name and NameSize and
-// builds the list. Wire (encoder): NameSize, NameSize bytes when it is non-zero, then,
-// when the low word of the list size is non-zero, per non-null relation Feeling, GroupID.
+// 0x2b FLPACKET_SERVER_SETGROUPFEELINGS. Wire (encoder): the size of Name, its bytes when
+// it is not empty, then, when the low word of the list size is non-zero, per relation
+// Feeling, GroupID.
 // The encoder never writes a count, but the decoder reads a u16 count after the name: the
 // two sides disagree.
 class CServerSetGroupFeelingsPacket : public CDAPacket
 {
 public:
-    CServerSetGroupFeelingsPacket() : CDAPacket(FLPACKET_SERVER_SETGROUPFEELINGS), Name(nullptr), NameSize(0) {}
-    ~CServerSetGroupFeelingsPacket() override;
-    CServerSetGroupFeelingsPacket(const CServerSetGroupFeelingsPacket&) = delete;
-    CServerSetGroupFeelingsPacket& operator=(const CServerSetGroupFeelingsPacket&) = delete;
+    CServerSetGroupFeelingsPacket() : CDAPacket(FLPACKET_SERVER_SETGROUPFEELINGS) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     // Replace the previous name. The sender includes the terminator in size.
     void SetName(const char* source, unsigned int size);
-    char* Name;              // owned
-    unsigned int NameSize;   // strlen + 1
-    std::list< ::Reputation::Relation*> Relations; // owned values
+    std::vector<char> Name;  // with its terminator
+    std::list< ::Reputation::Relation> Relations;
 };
 
 // 0x2c FLPACKET_SERVER_CREATEMINE. The constructor zeroes every field and seeds

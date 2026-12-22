@@ -1,8 +1,7 @@
-// The equipment wire records: RPCServerEquipHandle, its conversions from and to
-// EquipDescVector, and the members of CServerEquipListPacketBase (0x24 SETEQUIPMENT,
-// 0x25 SETCARGO and the channel-3 REQEQUIPMENT / REQCARGO). Compiled into both
-// RemoteClient.dll and RemoteServer.dll. Declared in EquipmentCodecs.h and
-// ServerChannelCodecs.h.
+// The equipment wire records: their conversions from and to EquipDescVector, and the members of
+// CServerEquipListPacketBase (0x24 SETEQUIPMENT, 0x25 SETCARGO and the channel-3 REQEQUIPMENT /
+// REQCARGO). Compiled into both RemoteClient.dll and RemoteServer.dll. Declared in
+// EquipmentCodecs.h and ServerChannelCodecs.h.
 //
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
@@ -13,122 +12,29 @@
 
 // --- equipment list (0x24 SETEQUIPMENT, 0x25 SETCARGO) ---
 
-// Frees every record's hardpoint, then the record, then the list (nodes, dummy node, header).
-// The handle pointer itself is left as it is.
-// Retail: 0x06bdc790 (RemoteServer), 0x06b3a450 (RemoteClient)
-RPCServerEquipHandle::~RPCServerEquipHandle()
-{
-    if (Records == nullptr) return;
-    for (std::list<RPCEquipWireRecord*>::iterator it = Records->begin();
-        it != Records->end(); ++it)
-    {
-        RPCFreeEquipWireRecord(*it);
-    }
-    delete Records;
-}
-
-// The list is created on the first push_back; when that allocation fails the record is not
-// linked and the result is false.
-// Retail: 0x06b3a820
-bool RPCServerEquipHandle::PushBack(RPCEquipWireRecord* record)
-{
-    if (Records == nullptr)
-    {
-        Records = new (std::nothrow) std::list<RPCEquipWireRecord*>();
-        if (Records == nullptr) return false;
-    }
-    Records->push_back(record);
-    return true;
-}
-
-// A record whose allocation or hardpoint copy fails is left out, and the result is then false
-// (address space exhausted).
-// Retail: 0x06bdc850 (RemoteServer), 0x06b3a510 (RemoteClient)
-bool RPCServerEquipHandle::AppendCopy(const RPCServerEquipHandle& source)
-{
-    if (source.Records == nullptr) return true;
-    if (Records == nullptr)
-    {
-        Records = new (std::nothrow) std::list<RPCEquipWireRecord*>();
-        if (Records == nullptr) return false;
-    }
-    bool complete = true;
-    for (std::list<RPCEquipWireRecord*>::const_iterator it = source.Records->begin();
-        it != source.Records->end(); ++it)
-    {
-        RPCEquipWireRecord* record = RPCCopyEquipWireRecord(**it);
-        if (record == nullptr)
-        {
-            complete = false;
-            continue;
-        }
-        Records->push_back(record);
-    }
-    return complete;
-}
-
 // Only the remote cargo update skips equipped items. Mission stays zero in every record.
 // Retail: 0x06b38210
-void RPCServerEquipHandleFromVector(const EquipDescVector* source,
-    RPCServerEquipHandle* handle, bool includeEquipped)
+void RPCServerEquipRecordsFromVector(const EquipDescVector* source,
+    std::list<RPCEquipWireRecord>& records, bool includeEquipped)
 {
     for (const EquipDesc& desc : *source)
     {
         if (!includeEquipped && desc.Equipped != 0) continue;
-        // A record that cannot be made or linked (address space exhausted) is left out.
-        RPCEquipWireRecord* record =
-            RPCMakeEquipWireRecord(desc, HardpointRule::SKIP_INTERNAL, false);
-        if (record != nullptr && !handle->PushBack(record))
-        {
-            RPCFreeEquipWireRecord(record);
-        }
+        records.push_back(RPCMakeEquipWireRecord(desc, HardpointRule::SKIP_INTERNAL, false));
     }
 }
 
-// Appends one item per non-null record, in the order of the records.
+// Appends one item per record, in the order of the records.
 // Retail: 0x06bd5130
-void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
+void RPCServerEquipVectorFromRecords(const std::list<RPCEquipWireRecord>& records,
     EquipDescVector* dest)
 {
-    const std::list<RPCEquipWireRecord*>* list = handle->Records;
-    if (list == nullptr) return;
-    dest->Reserve(dest->Count() + list->size());
-    for (const RPCEquipWireRecord* record : *list)
+    dest->Reserve(dest->Count() + records.size());
+    for (const RPCEquipWireRecord& record : records)
     {
-        if (record == nullptr) continue;
         EquipDesc item;
-        RPCApplyEquipWireRecord(*record, item, HardpointRule::SKIP_INTERNAL, false);
+        RPCApplyEquipWireRecord(record, item, false);
         dest->Add(item);
-    }
-}
-
-// Shared by SETEQUIPMENT and SETCARGO: frees the handle's contents, then the handle itself.
-// Retail: 0x06b4f860
-CServerEquipListPacketBase::~CServerEquipListPacketBase()
-{
-    delete Equipment;
-}
-
-// Append a deep copy to the packet. Return false if the handle or any record cannot be copied.
-// Retail: 0x06b3c510
-bool CServerEquipListPacketBase::AssignEquipment(const RPCServerEquipHandle& source)
-{
-    if (Equipment == nullptr)
-    {
-        Equipment = new (std::nothrow) RPCServerEquipHandle();
-    }
-    if (Equipment == nullptr)
-        return false;
-    return Equipment->AppendCopy(source);
-}
-
-// Append a deep copy to the destination. The packet keeps its own records.
-// Retail: 0x06bdc770
-void CServerEquipListPacketBase::ExtractEquipment(RPCServerEquipHandle* dest) const
-{
-    if (Equipment != nullptr)
-    {
-        dest->AppendCopy(*Equipment);
     }
 }
 
@@ -161,70 +67,43 @@ unsigned int CServerEquipListPacketBase::Decode(const unsigned char* buffer,
 // Retail: 0x06becfb0
 unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream)
 {
-    const std::list<RPCEquipWireRecord*>* countList =
-        (Equipment != nullptr) ? Equipment->Records : nullptr;
-    const unsigned short count =
-        (countList != nullptr) ? (unsigned short)countList->size() : (unsigned short)0;
+    const unsigned short count = (unsigned short)Equipment.size();
     if (!stream.Put(&count, 2)) return PACKET_ENCODE_OVERFLOW;
     if (count == 0) return 0;
-    // The list is fetched again after the count write; a null holder ends the encode
-    // successfully.
-    const std::list<RPCEquipWireRecord*>* list =
-        (Equipment != nullptr) ? Equipment->Records : nullptr;
-    if (list == nullptr) return 0;
-    for (std::list<RPCEquipWireRecord*>::const_iterator it = list->begin();
-        it != list->end(); ++it)
+    for (const RPCEquipWireRecord& record : Equipment)
     {
-        const RPCEquipWireRecord* record = *it;
-        if (!stream.Put(&record->Count, 4)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record->Health, sizeof(record->Health))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record->ArchID, 4)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record->ID, 2)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record->Equipped, 1)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record->Mission, 1)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&record->HardpointSize, 2)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(record->Hardpoint, record->HardpointSize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&record.Count, 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&record.Health, sizeof(record.Health))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&record.ArchID, 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&record.ID, 2)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&record.Equipped, 1)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&record.Mission, 1)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&record.HardpointSize, 2)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(record.Hardpoint.get(), record.HardpointSize)) return PACKET_ENCODE_OVERFLOW;
     }
     return 0;
 }
 
-// The decoded records are appended to whatever handle the packet already has. A record whose
-// allocation fails fails the packet (PACKET_NO_MEMORY). A record is linked before its fields
-// are read, so the packet frees it when a field fails.
+// The decoded records are appended to those the packet already has.
 // Retail: 0x06bed1f0 (RemoteServer), 0x06b4fb10 (RemoteClient)
 unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream)
 {
     unsigned short count;
     if (!stream.Get(&count, 2)) return MarshalError;
     if (count == 0) return 0;
-    if (Equipment == nullptr)
-    {
-        Equipment = new (std::nothrow) RPCServerEquipHandle();
-        if (Equipment == nullptr) return PACKET_NO_MEMORY;
-    }
     for (unsigned short index = 0; index < count; ++index)
     {
-        RPCEquipWireRecord* record = RPCNewEquipWireRecord();
-        // The record can be missing when memory is exhausted. Its bytes would stay unread, so
-        // the packet fails, as for a missing hardpoint block.
-        if (record == nullptr) return PACKET_NO_MEMORY;
-        // The record is linked first, so the packet frees it when a field fails. A record the
-        // list cannot take (address
-        // space exhausted) is freed and the packet fails.
-        if (!Equipment->PushBack(record))
-        {
-            ::operator delete(record);
-            return PACKET_NO_MEMORY;
-        }
-        if (!stream.Get(&record->Count, 4)) return MarshalError;
-        if (!stream.Get(&record->Health, 4)) return MarshalError;
-        if (!stream.Get(&record->ArchID, 4)) return MarshalError;
-        if (!stream.Get(&record->ID, 2)) return MarshalError;
-        if (!stream.Get(&record->Equipped, 1)) return MarshalError;
-        if (!stream.Get(&record->Mission, 1)) return MarshalError;
-        if (!stream.Get(&record->HardpointSize, 2)) return MarshalError;
+        Equipment.emplace_back();
+        RPCEquipWireRecord& record = Equipment.back();
+        if (!stream.Get(&record.Count, 4)) return MarshalError;
+        if (!stream.Get(&record.Health, 4)) return MarshalError;
+        if (!stream.Get(&record.ArchID, 4)) return MarshalError;
+        if (!stream.Get(&record.ID, 2)) return MarshalError;
+        if (!stream.Get(&record.Equipped, 1)) return MarshalError;
+        if (!stream.Get(&record.Mission, 1)) return MarshalError;
+        if (!stream.Get(&record.HardpointSize, 2)) return MarshalError;
         const unsigned int result =
-            RPCWireDecodeHardpoint(*this, stream, record->HardpointSize, record->Hardpoint);
+            RPCWireDecodeHardpoint(*this, stream, record.HardpointSize, record.Hardpoint);
         if (result != 0) return result;
     }
     return 0;

@@ -14,7 +14,9 @@
 #include <climits>
 #include <cstring>
 #include <list>
+#include <memory>
 #include <new>
+#include <vector>
 
 struct FmtStr;
 
@@ -191,36 +193,62 @@ inline bool RPCWireFits(const CDAPacket& packet, unsigned int size)
 // of the process (StringAlloc). The decoders fail a hardpoint block above this size.
 const unsigned int RPC_HARDPOINT_MAX_SIZE = 0x100;
 
-// Reads count elements into a new block, which the caller owns. The room is tested before the allocation; a block
-// that does not fit leaves data as it was. A failed allocation returns PACKET_NO_MEMORY with MarshalError at zero.
+// Reads count elements into a new block. The room is tested before the allocation; a block that does not fit
+// leaves data as it was. A failed allocation returns PACKET_NO_MEMORY with MarshalError at zero.
 template<typename T>
 inline unsigned int RPCWireDecodeBlock(CDAPacket& packet, RPCWireStream& stream,
-    unsigned int count, T*& data)
+    unsigned int count, std::unique_ptr<T[]>& data)
 {
     if (count > UINT_MAX / sizeof(T) || !RPCWireFits(packet, count * sizeof(T)))
     {
         packet.MarshalError = PACKET_DECODE_OVERRUN;
         return packet.MarshalError;
     }
-    data = static_cast<T*>(::operator new(count * sizeof(T), std::nothrow));
+    data.reset(new (std::nothrow) T[count]);
     if (data == nullptr) return PACKET_NO_MEMORY;
-    if (!stream.Get(data, count * sizeof(T))) return packet.MarshalError;
+    if (!stream.Get(data.get(), count * sizeof(T))) return packet.MarshalError;
     return 0;
+}
+
+// The same for a short array whose size the caller has bounded.
+template<typename T>
+inline unsigned int RPCWireDecodeArray(CDAPacket& packet, RPCWireStream& stream,
+    unsigned int count, std::vector<T>& values)
+{
+    if (count > UINT_MAX / sizeof(T) || !RPCWireFits(packet, count * sizeof(T)))
+    {
+        packet.MarshalError = PACKET_DECODE_OVERRUN;
+        return packet.MarshalError;
+    }
+    values.resize(count);
+    if (!stream.Get(values.data(), count * sizeof(T))) return packet.MarshalError;
+    return 0;
+}
+
+// Puts a copy of count elements into a new block. False when the block cannot be allocated
+// (memory exhausted); data is then null.
+template<typename T>
+inline bool RPCWireCopyBlock(std::unique_ptr<T[]>& data, const void* source, unsigned int count)
+{
+    data.reset(new (std::nothrow) T[count]);
+    if (data == nullptr) return false;
+    if (count != 0) std::memcpy(data.get(), source, count * sizeof(T));
+    return true;
 }
 
 // Reads a hardpoint name of size bytes, its terminator included. The receivers read the name as a C string, so a name
 // whose last byte is not 0 fails.
 unsigned int RPCWireDecodeHardpoint(CDAPacket& packet, RPCWireStream& stream,
-    unsigned int size, char*& hardpoint);
+    unsigned int size, std::unique_ptr<char[]>& hardpoint);
 
 // The caller has already initialized stream for packet. These helpers never
-// reset marshal state; error handling and ownership remain with each caller.
+// reset marshal state; error handling remains with each caller.
 unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
-    unsigned int& blockSize, unsigned char*& data);
+    unsigned int& blockSize, std::unique_ptr<unsigned char[]>& data);
 unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text);
-// Puts the flattened text into a new block that the packet owns. False when the block cannot be
-// allocated (memory exhausted); data is then null.
-bool RPCFlattenFmtStr(const FmtStr& text, unsigned int& size, unsigned char*& data);
+// Puts the flattened text into a new block. False when the block cannot be allocated (memory
+// exhausted); data is then null.
+bool RPCFlattenFmtStr(const FmtStr& text, unsigned int& size, std::unique_ptr<unsigned char[]>& data);
 // True when FmtStr::Unflatten reads only inside size bytes at data (FmtStrFlatSize); a null
 // data is true (Unflatten reads nothing then).
 bool RPCFlatFmtStrFits(const unsigned char* data, unsigned int size);

@@ -17,15 +17,15 @@ unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text)
     return size;
 }
 
-bool RPCFlattenFmtStr(const FmtStr& text, unsigned int& size, unsigned char*& data)
+bool RPCFlattenFmtStr(const FmtStr& text, unsigned int& size, std::unique_ptr<unsigned char[]>& data)
 {
     size = RPCGetFlattenedFmtStrSize(text);
-    data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
+    data.reset(new (std::nothrow) unsigned char[size]);
     if (data == nullptr)
     {
         return false;
     }
-    text.Flatten(data, size);
+    text.Flatten(data.get(), size);
     return true;
 }
 
@@ -97,10 +97,10 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
     return stream.Finish(outLength, false);
 }
 
-// The caller owns the returned block. Allocation failure leaves the body unread.
+// Allocation failure leaves the body unread.
 // Retail: 0x06bec240 (RemoteServer), 0x06b4eb30 (RemoteClient)
 unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
-    unsigned int& blockSize, unsigned char*& data)
+    unsigned int& blockSize, std::unique_ptr<unsigned char[]>& data)
 {
     if (!stream.Get(&blockSize, sizeof(blockSize))) return packet.MarshalError;
     const unsigned int result = RPCWireDecodeBlock(packet, stream, blockSize, data);
@@ -109,7 +109,7 @@ unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
 }
 
 unsigned int RPCWireDecodeHardpoint(CDAPacket& packet, RPCWireStream& stream,
-    unsigned int size, char*& hardpoint)
+    unsigned int size, std::unique_ptr<char[]>& hardpoint)
 {
     if (size > RPC_HARDPOINT_MAX_SIZE)
     {

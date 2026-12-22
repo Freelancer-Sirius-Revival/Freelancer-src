@@ -7,6 +7,7 @@
 
 #include "ServerChannelCodecs.h"
 #include "Server/CharacterSet.h"
+#include <optional>
 
 // 0x01 FLPACKET_SERVER_CONNECTRESPONSE and 0x02 FLPACKET_SERVER_LOGINRESPONSE: one scalar each,
 // the types OnConnect and CClientImpl::SendServerLoginResponse take.
@@ -132,7 +133,7 @@ using CServerGFDestroyAmbientScriptPacket = CDwordPairPacket<FLPACKET_SERVER_GFD
 using CServerGFScriptBehaviorPacket = CServerBlobPacket<FLPACKET_SERVER_GFSCRIPTBEHAVIOR>;
 using CServerGFUpdateMissionComputerPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATEMISSIONCOMPUTER>;
 using CServerGFUpdateNewsBroadcastPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATENEWSBROADCAST>;
-using CServerGFUpdateAmbientScriptPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT, true>;
+using CServerGFUpdateAmbientScriptPacket = CServerBlobPacket<FLPACKET_SERVER_GFUPDATEAMBIENTSCRIPT>;
 
 // 0x04 FLPACKET_SERVER_CREATESHIP: the create-object block followed by CShipCreateInfo's own
 // tail. The bodies are the same in both DLLs, except that RemoteClient's decoder checks the
@@ -143,9 +144,6 @@ class CServerCreateShipPacket : public CDAPacket
 public:
     // The block, then every tail field zeroed.
     CServerCreateShipPacket();
-    // DisplayName, NameB and NameA freed when non-null, then the block's
-    // members.
-    ~CServerCreateShipPacket() override;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -160,11 +158,11 @@ public:
     unsigned char ReputationRank;        // <- ReputationRank, low byte
     unsigned short GroupID;           // <- GroupID, low word
     unsigned int NameASize;              // flattened FmtStr (Vibe::GetName name 1)
-    unsigned char* NameA;
+    std::unique_ptr<unsigned char[]> NameA;
     unsigned int NameBSize;              // flattened FmtStr (name 2)
-    unsigned char* NameB;
+    std::unique_ptr<unsigned char[]> NameB;
     int DisplayNameLength;               // wide characters, without the terminator
-    wchar_t* DisplayName;                // operator new(2 * length + 2)
+    std::unique_ptr<wchar_t[]> DisplayName; // null without a display name
     unsigned int Affiliation;            // Vibe::GetAffiliation
     float Attitude;                      // Vibe::AttitudeTowards, 127-scale byte
     unsigned char MarkedBy;             // <- MarkedBy
@@ -177,41 +175,10 @@ public:
 
 // ===== SERVER 0x01..0x1f part 2 =====
 
-// The id block a wire record points to: operator new(0x18), four dwords, a count and
-// an operator new(count * 4) array. Built from a Costume by the sender, read back into one by
-// HandleCharacterInfo.
-struct RPCServerCostumeBlock
-{
-    unsigned int Head; // Costume::PartIDs[COSTUME_HEAD]
-    unsigned int Body; // Costume::PartIDs[COSTUME_BODY]
-    unsigned int LeftHand; // Costume::PartIDs[COSTUME_LEFT_HAND]
-    unsigned int RightHand; // Costume::PartIDs[COSTUME_RIGHT_HAND]
-    int Count;               // Costume::AccessoryCount
-    unsigned int* IDs;       // Costume::AccessoryIDs, count entries
-
-    // The sender's block from an inline Costume.
-    static RPCServerCostumeBlock* FromCostume(const Costume& source);
-    // The receiver's deep copy of source into *out; a null source leaves *out.
-    static void Copy(RPCServerCostumeBlock** out, const RPCServerCostumeBlock* source);
-};
-
-// A non-null ids array is freed, then the block. The packet destructor does the same inline.
-void RPCServerCostumeBlockFree(RPCServerCostumeBlock* block);
-
 // The wire record. Member order is the record's. The two strings are std::wstring.
 struct RPCServerCharacterRecord
 {
-    // The constructor of the decoder and of the receiver's copy: the name byte, both flag
-    // bytes, the strings, DescripStrID, the timestamp, VoiceID through EquipmentCount, the
-    // handle, the collision list and both block pointers. ShipArchetype through LocationID
-    // are zeroed; every path overwrites them before they are read.
     RPCServerCharacterRecord();
-    // The member teardown every owner runs (the packet destructor's first pass, the
-    // receiver): ComCostume, BaseCostume, then the members in reverse order: the collision
-    // list, the equipment handle, Description, CharacterName.
-    ~RPCServerCharacterRecord();
-    RPCServerCharacterRecord(const RPCServerCharacterRecord&) = delete;
-    RPCServerCharacterRecord& operator=(const RPCServerCharacterRecord&) = delete;
     // The sender's fill from one CharacterInfo.
     void FillFromInfo(const CharacterSet::CharacterInfo* source);
     // The receiver's fill of one CharacterInfo (HandleCharacterInfo).
@@ -239,11 +206,11 @@ struct RPCServerCharacterRecord
     unsigned int NumKills;        // <- NumKills
     unsigned int NumMissionFailures;        // <- NumMissionFailures
     unsigned int NumMissionSuccesses;        // <- NumMissionSuccesses
-    unsigned char EquipmentCount;       // equipment element count (low byte of size)
-    RPCServerEquipHandle Equipment; // the 4-byte handle, inline
-    std::list<CollisionGroupDesc> CollisionGroups; // Common.dll's list
-    RPCServerCostumeBlock* ComCostume; // <- CharacterInfo::ComCostume
-    RPCServerCostumeBlock* BaseCostume; // <- CharacterInfo::BaseCostume
+    std::list<RPCEquipWireRecord> Equipment;
+    std::list<CollisionGroupDesc> CollisionGroups;
+    // A received record can lack either costume.
+    std::optional<RPCServerCostume> ComCostume;  // <- CharacterInfo::ComCostume
+    std::optional<RPCServerCostume> BaseCostume; // <- CharacterInfo::BaseCostume
 };
 
 // 0x03 FLPACKET_SERVER_CHARACTERINFO (CDAPCharacterInfo). The constructor builds only the
@@ -254,17 +221,13 @@ class CDAPCharacterInfo : public CDAPacket
 {
 public:
     CDAPCharacterInfo() : CDAPacket(FLPACKET_SERVER_CHARACTERINFO) {}
-    // Pass 1 deletes every non-null record, pass 2 frees the nodes.
-    ~CDAPCharacterInfo() override;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    // Appends a deep copy of every non-null record to dest.
-    void CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest) const;
     unsigned int SaveFailureCount;                   // CharacterSet::SaveFailureCount
-    std::list<RPCServerCharacterRecord*> Records;
+    std::list<RPCServerCharacterRecord> Records;
 };
 
 // ===== end SERVER 0x01..0x1f part 2 =====

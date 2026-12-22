@@ -27,9 +27,9 @@
 
 #include <cstdarg>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <memory>
 #include <new>
 
 // Constants local to this file.
@@ -345,12 +345,13 @@ void CClientImpl::PushToClient(unsigned int clientID, CDAPacket* packet)
             return;
         }
 
-        buffer = static_cast<unsigned char*>(malloc((size_t)s_MaxServerPacketSize));
+        const std::unique_ptr<unsigned char[]> largeBuffer(
+            new (std::nothrow) unsigned char[(size_t)s_MaxServerPacketSize]);
+        buffer = largeBuffer.get();
         if (buffer != nullptr)
         {
             if (packet->Encode(&buffer, (unsigned int)s_MaxServerPacketSize, &written) == 0)
-                proxy->Send(buffer, written);
-            free(buffer);
+                proxy->Send(largeBuffer.get(), written);
         }
     }
     packet->Release();

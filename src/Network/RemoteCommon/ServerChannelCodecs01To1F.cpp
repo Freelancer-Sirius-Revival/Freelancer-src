@@ -200,23 +200,11 @@ unsigned int CServerActivateObjectPacket::Decode(const unsigned char* buffer,
 // Retail: 0x06be5340
 CServerCreateShipPacket::CServerCreateShipPacket()
     : CDAPacket(FLPACKET_SERVER_CREATESHIP), UsingTradelane(0), Throttle(0.0f), OwnerPlayer(0),
-      GroupNameID(0), ReputationRank(0), GroupID(0), NameASize(0), NameA(nullptr),
-      NameBSize(0), NameB(nullptr), DisplayNameLength(0), DisplayName(nullptr),
-      Affiliation(0), Attitude(0.0f), MarkedBy(0)
+      GroupNameID(0), ReputationRank(0), GroupID(0), NameASize(0),
+      NameBSize(0), DisplayNameLength(0), Affiliation(0), Attitude(0.0f), MarkedBy(0)
 {
     Velocity = {0.0f, 0.0f, 0.0f};
     AngularVelocity = {0.0f, 0.0f, 0.0f};
-}
-
-// Retail: 0x06bf0c10
-CServerCreateShipPacket::~CServerCreateShipPacket()
-{
-    if (DisplayName != nullptr)
-    {
-        ::operator delete(DisplayName);
-    }
-    if (NameB != nullptr) ::operator delete(NameB);
-    if (NameA != nullptr) ::operator delete(NameA);
 }
 
 // In multiplayer, the owner flag selects a player display name or two formatted names.
@@ -249,7 +237,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
             // bytes; a multiply by sizeof(wchar_t) compiles differently).
             const unsigned char length = (unsigned char)DisplayNameLength;
             if (!stream.Put(&length, sizeof(length))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(DisplayName,
+            if (!stream.Put(DisplayName.get(),
                     (unsigned int)DisplayNameLength << 1))
                 return PACKET_ENCODE_OVERFLOW;
         }
@@ -257,9 +245,9 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
     else if (!SinglePlayer())
     {
         if (!stream.Put(&NameASize, sizeof(NameASize))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(NameA, NameASize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(NameA.get(), NameASize)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&NameBSize, sizeof(NameBSize))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(NameB, NameBSize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(NameB.get(), NameBSize)) return PACKET_ENCODE_OVERFLOW;
     }
     if (!SinglePlayer())
     {
@@ -306,10 +294,9 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
             // of 0xFFFFFF00 or more and fails).
             if (!RPCWireFits(*this, bytes)) MarshalError = PACKET_DECODE_OVERRUN;
             if (MarshalError != 0) return MarshalError;
-            DisplayName = static_cast<wchar_t*>(
-                ::operator new(bytes + sizeof(wchar_t), std::nothrow));
+            DisplayName.reset(new (std::nothrow) wchar_t[(unsigned int)DisplayNameLength + 1]);
             if (DisplayName == nullptr) return PACKET_NO_MEMORY;
-            if (!stream.Get(DisplayName, bytes)) return MarshalError;
+            if (!stream.Get(DisplayName.get(), bytes)) return MarshalError;
             DisplayName[DisplayNameLength] = L'\0';
         }
     }
@@ -334,110 +321,59 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
 // ===== SERVER 0x01..0x1f part 2 =====
 // 0x03 CHARACTERINFO.
 
-// Retail: 0x06bd4ed0
-void RPCServerCostumeBlockFree(RPCServerCostumeBlock* block)
-{
-    if (block->IDs != nullptr) ::operator delete(block->IDs);
-    ::operator delete(block);
-}
-
 RPCServerCharacterRecord::RPCServerCharacterRecord()
     : IsRestart(0), IsAutoSave(0), DescripStrID(0), TimestampLow(0), TimestampHigh(0),
       ShipArchetype(0), Money(0), SystemID(0), BaseID(0), LocationID(0),
       VoiceID(0), Rank(0), Field_0x24c(0), HullStatus(0.0f), NumKills(0),
-      NumMissionFailures(0), NumMissionSuccesses(0), EquipmentCount(0), ComCostume(nullptr), BaseCostume(nullptr)
+      NumMissionFailures(0), NumMissionSuccesses(0)
 {
     Name.Buffer[0] = '\0';
 }
 
-// ComCostume, then BaseCostume; the members follow in reverse declaration order.
-RPCServerCharacterRecord::~RPCServerCharacterRecord()
+// Helpers local to this file.
+namespace
 {
-    if (ComCostume != nullptr) RPCServerCostumeBlockFree(ComCostume);
-    if (BaseCostume != nullptr) RPCServerCostumeBlockFree(BaseCostume);
-}
-
-// Retail: 0x06bdea60
-CDAPCharacterInfo::~CDAPCharacterInfo()
-{
-    for (std::list<RPCServerCharacterRecord*>::iterator it = Records.begin();
-         it != Records.end(); ++it)
-    {
-        if (*it != nullptr) delete *it;
-    }
-}
-
-// Copy the body before the head, then the left and right hands. The block owns the accessory IDs.
-RPCServerCostumeBlock* RPCServerCostumeBlock::FromCostume(const Costume& source)
-{
-    RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
-        ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
-    if (block == nullptr)
-        return nullptr;
-    block->IDs = nullptr;
-    block->Body = source.PartIDs[COSTUME_BODY];
-    block->Head = source.PartIDs[COSTUME_HEAD];
-    block->LeftHand = source.PartIDs[COSTUME_LEFT_HAND];
-    block->RightHand = source.PartIDs[COSTUME_RIGHT_HAND];
     // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY, a negative count
-    // gives none; with the address space exhausted the block carries no accessories.
-    block->Count = (int)source.AccessoryCount;
-    if (block->Count < 0)
-        block->Count = 0;
-    else if (block->Count > (int)COSTUME_ACCESSORY_CAPACITY)
-        block->Count = (int)COSTUME_ACCESSORY_CAPACITY;
-    if ((unsigned int)block->Count == 0)
-        return block;
-    block->IDs = static_cast<unsigned int*>(
-        ::operator new((unsigned int)block->Count * sizeof(*block->IDs), std::nothrow));
-    if (block->IDs == nullptr)
+    // gives none.
+    RPCServerCostume ToRecordCostume(const Costume& source)
     {
-        block->Count = 0;
-        return block;
+        RPCServerCostume costume;
+        costume.Head = source.PartIDs[COSTUME_HEAD];
+        costume.Body = source.PartIDs[COSTUME_BODY];
+        costume.LeftHand = source.PartIDs[COSTUME_LEFT_HAND];
+        costume.RightHand = source.PartIDs[COSTUME_RIGHT_HAND];
+        costume.Count = (int)source.AccessoryCount;
+        if (costume.Count < 0)
+            costume.Count = 0;
+        else if (costume.Count > (int)COSTUME_ACCESSORY_CAPACITY)
+            costume.Count = (int)COSTUME_ACCESSORY_CAPACITY;
+        for (int index = 0; index < costume.Count; ++index)
+        {
+            costume.IDs[index] = source.AccessoryIDs[index];
+        }
+        return costume;
     }
-    const unsigned int* sourceIDs = &source.AccessoryIDs[0];
-    for (unsigned int index = 0; index < (unsigned int)block->Count; ++index)
-    {
-        block->IDs[index] = sourceIDs[index];
-    }
-    return block;
-}
 
-// The copy is bounded by the destination's count; the decoder admits at most eight ids. With
-// the address space exhausted *out is not written.
-void RPCServerCostumeBlock::Copy(RPCServerCostumeBlock** out,
-    const RPCServerCostumeBlock* source)
-{
-    if (source == nullptr) return;
-    RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
-        ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
-    if (block == nullptr)
-        return;
-    block->IDs = nullptr;
-    *out = block;
-    block->Body = source->Body;
-    block->Head = source->Head;
-    block->RightHand = source->RightHand;
-    block->LeftHand = source->LeftHand;
-    block->Count = source->Count;
-    if ((unsigned int)block->Count == 0)
-        return;
-    block->IDs = static_cast<unsigned int*>(
-        ::operator new((unsigned int)block->Count * sizeof(*block->IDs), std::nothrow));
-    // With the address space exhausted the block carries no accessories.
-    if (block->IDs == nullptr)
+    // A missing costume leaves dest as constructed.
+    void FromRecordCostume(Costume& dest, const std::optional<RPCServerCostume>& costume)
     {
-        block->Count = 0;
-        return;
+        if (!costume.has_value())
+        {
+            return;
+        }
+        dest.PartIDs[COSTUME_HEAD] = costume->Head;
+        dest.PartIDs[COSTUME_BODY] = costume->Body;
+        dest.PartIDs[COSTUME_LEFT_HAND] = costume->LeftHand;
+        dest.PartIDs[COSTUME_RIGHT_HAND] = costume->RightHand;
+        dest.AccessoryCount = (unsigned int)costume->Count;
+        for (int index = 0; index < costume->Count; ++index)
+        {
+            dest.AccessoryIDs[index] = costume->IDs[index];
+        }
     }
-    for (unsigned int index = 0; index < (unsigned int)block->Count; ++index)
-    {
-        block->IDs[index] = source->IDs[index];
-    }
-}
+} // namespace
 
-// One wire record from one CharacterSet::CharacterInfo; EquipmentCount comes from the
-// equipment list's size.
+// One wire record from one CharacterSet::CharacterInfo.
 void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* source)
 {
     Name = source->ID;
@@ -459,22 +395,13 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
     NumKills = (unsigned int)source->NumKills;
     NumMissionFailures = (unsigned int)source->NumMissionFailures;
     NumMissionSuccesses = (unsigned int)source->NumMissionSuccesses;
-    ComCostume = RPCServerCostumeBlock::FromCostume(source->ComCostume);
-    BaseCostume = RPCServerCostumeBlock::FromCostume(source->BaseCostume);
+    ComCostume = ToRecordCostume(source->ComCostume);
+    BaseCostume = ToRecordCostume(source->BaseCostume);
     // One record per EquipDesc, no filter.
-    for (std::list<EquipDesc>::const_iterator it = source->Equipment.begin();
-         it != source->Equipment.end(); ++it)
+    for (const EquipDesc& item : source->Equipment)
     {
-        // A record that cannot be made or linked (address space exhausted) is left out.
-        RPCEquipWireRecord* equipRecord = RPCMakeEquipWireRecord(*it, HardpointRule::ALWAYS, true);
-        if (equipRecord != nullptr && !Equipment.PushBack(equipRecord))
-        {
-            RPCFreeEquipWireRecord(equipRecord);
-        }
+        Equipment.push_back(RPCMakeEquipWireRecord(item, HardpointRule::ALWAYS, true));
     }
-    // The second copy's postscript: EquipmentCount = low byte of the equipment list size, or 0.
-    EquipmentCount = (Equipment.Records != nullptr)
-        ? (unsigned char)Equipment.Records->size() : 0u;
     CollisionGroups = source->CollisionGroups;
 }
 
@@ -501,82 +428,15 @@ void RPCServerCharacterRecord::FillInfo(CharacterSet::CharacterInfo* dest) const
     dest->NumKills = (int)NumKills;
     dest->NumMissionFailures = (int)NumMissionFailures;
     dest->NumMissionSuccesses = (int)NumMissionSuccesses;
-    // A missing block leaves the costume as constructed. Here the right hand precedes the left.
-    const RPCServerCostumeBlock* blocks[2] = { ComCostume, BaseCostume };
-    Costume* costumes[2] = { &dest->ComCostume, &dest->BaseCostume };
-    for (int which = 0; which < 2; ++which)
+    FromRecordCostume(dest->ComCostume, ComCostume);
+    FromRecordCostume(dest->BaseCostume, BaseCostume);
+    // Each element is a default EquipDesc appended to dest->Equipment, then filled there.
+    for (const RPCEquipWireRecord& record : Equipment)
     {
-        const RPCServerCostumeBlock* block = blocks[which];
-        if (block == nullptr) continue;
-        Costume& out = *costumes[which];
-        out.PartIDs[COSTUME_BODY] = block->Body;
-        out.PartIDs[COSTUME_HEAD] = block->Head;
-        out.PartIDs[COSTUME_RIGHT_HAND] = block->RightHand;
-        out.PartIDs[COSTUME_LEFT_HAND] = block->LeftHand;
-        out.AccessoryCount = (unsigned int)block->Count;
-        unsigned int* outIDs = &out.AccessoryIDs[0];
-        for (unsigned int index = 0; index < (unsigned int)block->Count; ++index)
-        {
-            outIDs[index] = block->IDs[index];
-        }
-    }
-    // Only the handle's list header is tested. Each element is a default EquipDesc appended to
-    // dest->Equipment, then the setters on the appended node.
-    if (Equipment.Records != nullptr)
-    {
-        for (std::list<RPCEquipWireRecord*>::const_iterator it =
-                 Equipment.Records->begin();
-             it != Equipment.Records->end(); ++it)
-        {
-            dest->Equipment.Add(EquipDesc());
-            RPCApplyEquipWireRecord(**it, dest->Equipment.Back(), HardpointRule::ALWAYS, true);
-        }
+        dest->Equipment.Add(EquipDesc());
+        RPCApplyEquipWireRecord(record, dest->Equipment.Back(), true);
     }
     dest->CollisionGroups = CollisionGroups;
-}
-
-// Append independent copies and count the equipment actually copied for each character.
-// Skip a character if its record cannot be allocated.
-// Retail: 0x06bdfb70
-void CDAPCharacterInfo::CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest) const
-{
-    for (std::list<RPCServerCharacterRecord*>::const_iterator it = Records.begin();
-         it != Records.end(); ++it)
-    {
-        const RPCServerCharacterRecord* from = *it;
-        if (from == nullptr) continue;
-        RPCServerCharacterRecord* to = new (std::nothrow) RPCServerCharacterRecord();
-        // With the address space exhausted the record is left out.
-        if (to == nullptr) continue;
-        to->Name = from->Name;
-        to->IsRestart = from->IsRestart;
-        to->IsAutoSave = from->IsAutoSave;
-        to->CharacterName = from->CharacterName;
-        to->Description = from->Description;
-        to->DescripStrID = from->DescripStrID;
-        to->TimestampLow = from->TimestampLow;
-        to->TimestampHigh = from->TimestampHigh;
-        to->ShipArchetype = from->ShipArchetype;
-        to->Money = from->Money;
-        to->SystemID = from->SystemID;
-        to->BaseID = from->BaseID;
-        to->LocationID = from->LocationID;
-        to->VoiceID = from->VoiceID;
-        to->Rank = from->Rank;
-        to->Field_0x24c = from->Field_0x24c;
-        BitCopy(to->HullStatus, from->HullStatus);
-        to->NumKills = from->NumKills;
-        to->NumMissionFailures = from->NumMissionFailures;
-        to->NumMissionSuccesses = from->NumMissionSuccesses;
-        RPCServerCostumeBlock::Copy(&to->ComCostume, from->ComCostume);
-        RPCServerCostumeBlock::Copy(&to->BaseCostume, from->BaseCostume);
-        to->Equipment.AppendCopy(from->Equipment);
-        // EquipmentCount = low byte of the copied list's size, or 0.
-        to->EquipmentCount = (to->Equipment.Records != nullptr)
-            ? (unsigned char)to->Equipment.Records->size() : 0u;
-        to->CollisionGroups = from->CollisionGroups;
-        dest.push_back(to);
-    }
 }
 
 // Helpers local to this file.
@@ -593,18 +453,18 @@ namespace
     }
 
     // For ComCostume and BaseCostume.
-    bool RPCServerPutIDBlock(RPCWireStream& stream, const RPCServerCostumeBlock* block)
+    bool RPCServerPutCostume(RPCWireStream& stream, const std::optional<RPCServerCostume>& costume)
     {
-        const unsigned char present = (block != nullptr) ? 1u : 0u;
+        const unsigned char present = costume.has_value() ? 1u : 0u;
         if (!stream.Put(&present, sizeof(present))) return false;
-        if (block == nullptr) return true;
-        if (!stream.Put(&block->Body, sizeof(block->Body))) return false;
-        if (!stream.Put(&block->Head, sizeof(block->Head))) return false;
-        if (!stream.Put(&block->LeftHand, sizeof(block->LeftHand))) return false;
-        if (!stream.Put(&block->RightHand, sizeof(block->RightHand))) return false;
-        if (!stream.Put(&block->Count, sizeof(block->Count))) return false;
-        // count dwords as one block, checked before the copy.
-        return stream.Put(block->IDs, (unsigned int)block->Count * sizeof(*block->IDs));
+        if (!costume.has_value()) return true;
+        if (!stream.Put(&costume->Body, sizeof(costume->Body))) return false;
+        if (!stream.Put(&costume->Head, sizeof(costume->Head))) return false;
+        if (!stream.Put(&costume->LeftHand, sizeof(costume->LeftHand))) return false;
+        if (!stream.Put(&costume->RightHand, sizeof(costume->RightHand))) return false;
+        if (!stream.Put(&costume->Count, sizeof(costume->Count))) return false;
+        // The ids as one block, checked before the copy.
+        return stream.Put(costume->IDs, (unsigned int)costume->Count * sizeof(costume->IDs[0]));
     }
 } // namespace
 
@@ -621,65 +481,55 @@ unsigned int CDAPCharacterInfo::Encode(unsigned char** bufferHolder,
     // A zero count skips the walk; otherwise the whole ring is walked.
     if (count != 0)
     {
-        for (std::list<RPCServerCharacterRecord*>::const_iterator it = Records.begin();
-             it != Records.end(); ++it)
+        for (const RPCServerCharacterRecord& record : Records)
         {
-            const RPCServerCharacterRecord* record = *it;
-            if (record == nullptr) continue;
             // An unbounded strlen, truncated to a word.
             const unsigned short nameLength =
-                (unsigned short)std::strlen(record->Name.Buffer);
+                (unsigned short)std::strlen(record.Name.Buffer);
             if (!stream.Put(&nameLength, sizeof(nameLength))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(record->Name.Buffer, nameLength)) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->IsRestart, sizeof(record->IsRestart))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->IsAutoSave, sizeof(record->IsAutoSave))) return PACKET_ENCODE_OVERFLOW;
-            if (!RPCServerPutWideText(stream, record->CharacterName)) return PACKET_ENCODE_OVERFLOW;
-            if (!RPCServerPutWideText(stream, record->Description)) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->DescripStrID, sizeof(record->DescripStrID))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->TimestampHigh, sizeof(record->TimestampHigh))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->TimestampLow, sizeof(record->TimestampLow))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->ShipArchetype, sizeof(record->ShipArchetype))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->Money, sizeof(record->Money))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->SystemID, sizeof(record->SystemID))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->BaseID, sizeof(record->BaseID))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->LocationID, sizeof(record->LocationID))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->VoiceID, sizeof(record->VoiceID))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->Rank, sizeof(record->Rank))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->Field_0x24c, sizeof(record->Field_0x24c))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->HullStatus, sizeof(record->HullStatus))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->NumKills, sizeof(record->NumKills))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->NumMissionFailures, sizeof(record->NumMissionFailures))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->NumMissionSuccesses, sizeof(record->NumMissionSuccesses))) return PACKET_ENCODE_OVERFLOW;
-            if (!RPCServerPutIDBlock(stream, record->ComCostume)) return PACKET_ENCODE_OVERFLOW;
-            if (!RPCServerPutIDBlock(stream, record->BaseCostume)) return PACKET_ENCODE_OVERFLOW;
-            // The stored count byte, then the whole list.
-            if (!stream.Put(&record->EquipmentCount, sizeof(record->EquipmentCount))) return PACKET_ENCODE_OVERFLOW;
-            if (record->Equipment.Records != nullptr)
+            if (!stream.Put(record.Name.Buffer, nameLength)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.IsRestart, sizeof(record.IsRestart))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.IsAutoSave, sizeof(record.IsAutoSave))) return PACKET_ENCODE_OVERFLOW;
+            if (!RPCServerPutWideText(stream, record.CharacterName)) return PACKET_ENCODE_OVERFLOW;
+            if (!RPCServerPutWideText(stream, record.Description)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.DescripStrID, sizeof(record.DescripStrID))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.TimestampHigh, sizeof(record.TimestampHigh))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.TimestampLow, sizeof(record.TimestampLow))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.ShipArchetype, sizeof(record.ShipArchetype))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.Money, sizeof(record.Money))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.SystemID, sizeof(record.SystemID))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.BaseID, sizeof(record.BaseID))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.LocationID, sizeof(record.LocationID))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.VoiceID, sizeof(record.VoiceID))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.Rank, sizeof(record.Rank))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.Field_0x24c, sizeof(record.Field_0x24c))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.HullStatus, sizeof(record.HullStatus))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.NumKills, sizeof(record.NumKills))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.NumMissionFailures, sizeof(record.NumMissionFailures))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.NumMissionSuccesses, sizeof(record.NumMissionSuccesses))) return PACKET_ENCODE_OVERFLOW;
+            if (!RPCServerPutCostume(stream, record.ComCostume)) return PACKET_ENCODE_OVERFLOW;
+            if (!RPCServerPutCostume(stream, record.BaseCostume)) return PACKET_ENCODE_OVERFLOW;
+            // The low byte of the count, then the whole list.
+            const unsigned char equipmentCount = (unsigned char)record.Equipment.size();
+            if (!stream.Put(&equipmentCount, sizeof(equipmentCount))) return PACKET_ENCODE_OVERFLOW;
+            for (const RPCEquipWireRecord& equipRecord : record.Equipment)
             {
-                for (std::list<RPCEquipWireRecord*>::const_iterator item =
-                         record->Equipment.Records->begin();
-                     item != record->Equipment.Records->end(); ++item)
-                {
-                    const RPCEquipWireRecord* equipRecord = *item;
-                    if (!stream.Put(&equipRecord->Count, sizeof(equipRecord->Count))) return PACKET_ENCODE_OVERFLOW;
-                    if (!stream.Put(&equipRecord->Health, sizeof(equipRecord->Health))) return PACKET_ENCODE_OVERFLOW;
-                    if (!stream.Put(&equipRecord->ArchID, sizeof(equipRecord->ArchID))) return PACKET_ENCODE_OVERFLOW;
-                    if (!stream.Put(&equipRecord->ID, sizeof(equipRecord->ID))) return PACKET_ENCODE_OVERFLOW;
-                    if (!stream.Put(&equipRecord->Equipped, sizeof(equipRecord->Equipped))) return PACKET_ENCODE_OVERFLOW;
-                    if (!stream.Put(&equipRecord->Mission, sizeof(equipRecord->Mission))) return PACKET_ENCODE_OVERFLOW;
-                    if (!stream.Put(&equipRecord->HardpointSize, sizeof(equipRecord->HardpointSize))) return PACKET_ENCODE_OVERFLOW;
-                    if (!stream.Put(equipRecord->Hardpoint, equipRecord->HardpointSize))
-                        return PACKET_ENCODE_OVERFLOW;
-                }
+                if (!stream.Put(&equipRecord.Count, sizeof(equipRecord.Count))) return PACKET_ENCODE_OVERFLOW;
+                if (!stream.Put(&equipRecord.Health, sizeof(equipRecord.Health))) return PACKET_ENCODE_OVERFLOW;
+                if (!stream.Put(&equipRecord.ArchID, sizeof(equipRecord.ArchID))) return PACKET_ENCODE_OVERFLOW;
+                if (!stream.Put(&equipRecord.ID, sizeof(equipRecord.ID))) return PACKET_ENCODE_OVERFLOW;
+                if (!stream.Put(&equipRecord.Equipped, sizeof(equipRecord.Equipped))) return PACKET_ENCODE_OVERFLOW;
+                if (!stream.Put(&equipRecord.Mission, sizeof(equipRecord.Mission))) return PACKET_ENCODE_OVERFLOW;
+                if (!stream.Put(&equipRecord.HardpointSize, sizeof(equipRecord.HardpointSize))) return PACKET_ENCODE_OVERFLOW;
+                if (!stream.Put(equipRecord.Hardpoint.get(), equipRecord.HardpointSize))
+                    return PACKET_ENCODE_OVERFLOW;
             }
-            const unsigned int groupCount = (unsigned int)record->CollisionGroups.size();
+            const unsigned int groupCount = (unsigned int)record.CollisionGroups.size();
             if (!stream.Put(&groupCount, sizeof(groupCount))) return PACKET_ENCODE_OVERFLOW;
-            for (std::list<CollisionGroupDesc>::const_iterator group =
-                     record->CollisionGroups.begin();
-                 group != record->CollisionGroups.end(); ++group)
+            for (const CollisionGroupDesc& group : record.CollisionGroups)
             {
-                if (!stream.Put(&group->ID, sizeof(group->ID))) return PACKET_ENCODE_OVERFLOW;
-                if (!stream.Put(&group->Health, sizeof(group->Health))) return PACKET_ENCODE_OVERFLOW;
+                if (!stream.Put(&group.ID, sizeof(group.ID))) return PACKET_ENCODE_OVERFLOW;
+                if (!stream.Put(&group.Health, sizeof(group.Health))) return PACKET_ENCODE_OVERFLOW;
             }
         }
     }
@@ -700,46 +550,33 @@ namespace
         return stream.Get(&text[0], (unsigned int)length * sizeof(wchar_t));
     }
 
-    // For ComCostume and BaseCostume. A failed allocation returns PACKET_NO_MEMORY.
-    unsigned int RPCServerGetIDBlock(RPCWireStream& stream, CDAPacket& packet,
-        RPCServerCostumeBlock*& out)
+    // For ComCostume and BaseCostume.
+    unsigned int RPCServerGetCostume(RPCWireStream& stream, CDAPacket& packet,
+        std::optional<RPCServerCostume>& out)
     {
         unsigned char present = 0;
         if (!stream.Get(&present, sizeof(present))) return packet.MarshalError;
         if (present == 0) return 0;
-        RPCServerCostumeBlock* block = static_cast<RPCServerCostumeBlock*>(
-            ::operator new(sizeof(RPCServerCostumeBlock), std::nothrow));
-        if (block == nullptr) return PACKET_NO_MEMORY;
-        block->IDs = nullptr;
-        block->Count = 0;
-        block->RightHand = 0;
-        block->LeftHand = 0;
-        block->Body = 0;
-        block->Head = 0;
-        out = block;
-        if (!stream.Get(&block->Body, sizeof(block->Body))) return packet.MarshalError;
-        if (!stream.Get(&block->Head, sizeof(block->Head))) return packet.MarshalError;
-        if (!stream.Get(&block->LeftHand, sizeof(block->LeftHand))) return packet.MarshalError;
-        if (!stream.Get(&block->RightHand, sizeof(block->RightHand))) return packet.MarshalError;
-        if (!stream.Get(&block->Count, sizeof(block->Count))) return packet.MarshalError;
-        // The receivers copy count ids into a block of count ids and into
-        // Costume::AccessoryIDs[8], bounded by the count alone. Here a count above the eight
-        // slots fails, which also keeps the byte count from wrapping.
-        if ((unsigned int)block->Count > COSTUME_ACCESSORY_CAPACITY)
+        RPCServerCostume& costume = out.emplace();
+        if (!stream.Get(&costume.Body, sizeof(costume.Body))) return packet.MarshalError;
+        if (!stream.Get(&costume.Head, sizeof(costume.Head))) return packet.MarshalError;
+        if (!stream.Get(&costume.LeftHand, sizeof(costume.LeftHand))) return packet.MarshalError;
+        if (!stream.Get(&costume.RightHand, sizeof(costume.RightHand))) return packet.MarshalError;
+        unsigned int count = 0;
+        if (!stream.Get(&count, sizeof(count))) return packet.MarshalError;
+        // A count above the eight accessory slots fails.
+        if (count > COSTUME_ACCESSORY_CAPACITY)
         {
             packet.MarshalError = PACKET_DECODE_OVERRUN;
             return packet.MarshalError;
         }
-        if ((unsigned int)block->Count != 0) // unsigned
-        {
-            return RPCWireDecodeBlock(packet, stream, (unsigned int)block->Count, block->IDs);
-        }
+        costume.Count = (int)count;
+        if (!stream.Get(costume.IDs, count * sizeof(costume.IDs[0]))) return packet.MarshalError;
         return 0;
     }
 } // namespace
 
-// A failed read returns at once; the record being decoded and its equipment record are linked
-// first, so the packet frees them.
+// A failed read returns at once.
 // Retail: 0x06bdebe0 (RemoteServer), 0x06b40500 (RemoteClient)
 unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
@@ -750,67 +587,50 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
     // A word counter against the byte count.
     for (unsigned short index = 0; index < (unsigned short)count; ++index)
     {
-        RPCServerCharacterRecord* record = new (std::nothrow) RPCServerCharacterRecord();
-        // The record can be missing when memory is exhausted. Its bytes would stay unread, so
-        // the packet fails, as for a missing costume or hardpoint block.
-        if (record == nullptr) return PACKET_NO_MEMORY;
-        // The record is linked first, so the packet frees it when a field fails.
-        Records.push_back(record);
+        RPCServerCharacterRecord& record = Records.emplace_back();
         unsigned short nameLength = 0;
         if (!stream.Get(&nameLength, sizeof(nameLength))) return MarshalError;
         // The length word is consumed and then bounded by the 512-byte name (error
         // PACKET_DECODE_NAME_TOO_LONG).
-        if (nameLength >= sizeof(record->Name.Buffer)) return PACKET_DECODE_NAME_TOO_LONG;
-        if (!stream.Get(record->Name.Buffer, nameLength)) return MarshalError;
-        record->Name.Buffer[nameLength] = '\0';
-        if (!stream.Get(&record->IsRestart, sizeof(record->IsRestart))) return MarshalError;
-        if (!stream.Get(&record->IsAutoSave, sizeof(record->IsAutoSave))) return MarshalError;
-        if (!RPCServerGetWideText(stream, record->CharacterName)) return MarshalError;
-        if (!RPCServerGetWideText(stream, record->Description)) return MarshalError;
-        if (!stream.Get(&record->DescripStrID, sizeof(record->DescripStrID))) return MarshalError;
-        if (!stream.Get(&record->TimestampHigh, sizeof(record->TimestampHigh))) return MarshalError;
-        if (!stream.Get(&record->TimestampLow, sizeof(record->TimestampLow))) return MarshalError;
-        if (!stream.Get(&record->ShipArchetype, sizeof(record->ShipArchetype))) return MarshalError;
-        if (!stream.Get(&record->Money, sizeof(record->Money))) return MarshalError;
-        if (!stream.Get(&record->SystemID, sizeof(record->SystemID))) return MarshalError;
-        if (!stream.Get(&record->BaseID, sizeof(record->BaseID))) return MarshalError;
-        if (!stream.Get(&record->LocationID, sizeof(record->LocationID))) return MarshalError;
-        if (!stream.Get(&record->VoiceID, sizeof(record->VoiceID))) return MarshalError;
-        if (!stream.Get(&record->Rank, sizeof(record->Rank))) return MarshalError;
-        if (!stream.Get(&record->Field_0x24c, sizeof(record->Field_0x24c))) return MarshalError;
-        if (!stream.Get(&record->HullStatus, sizeof(record->HullStatus))) return MarshalError;
-        if (!stream.Get(&record->NumKills, sizeof(record->NumKills))) return MarshalError;
-        if (!stream.Get(&record->NumMissionFailures, sizeof(record->NumMissionFailures))) return MarshalError;
-        if (!stream.Get(&record->NumMissionSuccesses, sizeof(record->NumMissionSuccesses))) return MarshalError;
-        unsigned int error = RPCServerGetIDBlock(stream, *this, record->ComCostume);
+        if (nameLength >= sizeof(record.Name.Buffer)) return PACKET_DECODE_NAME_TOO_LONG;
+        if (!stream.Get(record.Name.Buffer, nameLength)) return MarshalError;
+        record.Name.Buffer[nameLength] = '\0';
+        if (!stream.Get(&record.IsRestart, sizeof(record.IsRestart))) return MarshalError;
+        if (!stream.Get(&record.IsAutoSave, sizeof(record.IsAutoSave))) return MarshalError;
+        if (!RPCServerGetWideText(stream, record.CharacterName)) return MarshalError;
+        if (!RPCServerGetWideText(stream, record.Description)) return MarshalError;
+        if (!stream.Get(&record.DescripStrID, sizeof(record.DescripStrID))) return MarshalError;
+        if (!stream.Get(&record.TimestampHigh, sizeof(record.TimestampHigh))) return MarshalError;
+        if (!stream.Get(&record.TimestampLow, sizeof(record.TimestampLow))) return MarshalError;
+        if (!stream.Get(&record.ShipArchetype, sizeof(record.ShipArchetype))) return MarshalError;
+        if (!stream.Get(&record.Money, sizeof(record.Money))) return MarshalError;
+        if (!stream.Get(&record.SystemID, sizeof(record.SystemID))) return MarshalError;
+        if (!stream.Get(&record.BaseID, sizeof(record.BaseID))) return MarshalError;
+        if (!stream.Get(&record.LocationID, sizeof(record.LocationID))) return MarshalError;
+        if (!stream.Get(&record.VoiceID, sizeof(record.VoiceID))) return MarshalError;
+        if (!stream.Get(&record.Rank, sizeof(record.Rank))) return MarshalError;
+        if (!stream.Get(&record.Field_0x24c, sizeof(record.Field_0x24c))) return MarshalError;
+        if (!stream.Get(&record.HullStatus, sizeof(record.HullStatus))) return MarshalError;
+        if (!stream.Get(&record.NumKills, sizeof(record.NumKills))) return MarshalError;
+        if (!stream.Get(&record.NumMissionFailures, sizeof(record.NumMissionFailures))) return MarshalError;
+        if (!stream.Get(&record.NumMissionSuccesses, sizeof(record.NumMissionSuccesses))) return MarshalError;
+        unsigned int error = RPCServerGetCostume(stream, *this, record.ComCostume);
         if (error != 0) return error;
-        error = RPCServerGetIDBlock(stream, *this, record->BaseCostume);
+        error = RPCServerGetCostume(stream, *this, record.BaseCostume);
         if (error != 0) return error;
-        if (!stream.Get(&record->EquipmentCount, sizeof(record->EquipmentCount))) return MarshalError;
-        // Word counter against the stored byte, re-read each round.
-        for (unsigned short item = 0; item < (unsigned short)record->EquipmentCount;
-             ++item)
+        unsigned char equipmentCount = 0;
+        if (!stream.Get(&equipmentCount, sizeof(equipmentCount))) return MarshalError;
+        for (unsigned short item = 0; item < (unsigned short)equipmentCount; ++item)
         {
-            RPCEquipWireRecord* equipRecord = RPCNewEquipWireRecord();
-            // The record can be missing when memory is exhausted. Its bytes would stay unread,
-            // so the packet fails, as for a missing hardpoint block.
-            if (equipRecord == nullptr) return PACKET_NO_MEMORY;
-            // Linked first, so the packet frees it on a failure.
-            // A record the list cannot take (address space exhausted) is freed and the packet
-            // fails.
-            if (!record->Equipment.PushBack(equipRecord))
-            {
-                ::operator delete(equipRecord);
-                return PACKET_NO_MEMORY;
-            }
-            if (!stream.Get(&equipRecord->Count, sizeof(equipRecord->Count))) return MarshalError;
-            if (!stream.Get(&equipRecord->Health, sizeof(equipRecord->Health))) return MarshalError;
-            if (!stream.Get(&equipRecord->ArchID, sizeof(equipRecord->ArchID))) return MarshalError;
-            if (!stream.Get(&equipRecord->ID, sizeof(equipRecord->ID))) return MarshalError;
-            if (!stream.Get(&equipRecord->Equipped, sizeof(equipRecord->Equipped))) return MarshalError;
-            if (!stream.Get(&equipRecord->Mission, sizeof(equipRecord->Mission))) return MarshalError;
-            if (!stream.Get(&equipRecord->HardpointSize, sizeof(equipRecord->HardpointSize))) return MarshalError;
-            error = RPCWireDecodeHardpoint(*this, stream, equipRecord->HardpointSize, equipRecord->Hardpoint);
+            RPCEquipWireRecord& equipRecord = record.Equipment.emplace_back();
+            if (!stream.Get(&equipRecord.Count, sizeof(equipRecord.Count))) return MarshalError;
+            if (!stream.Get(&equipRecord.Health, sizeof(equipRecord.Health))) return MarshalError;
+            if (!stream.Get(&equipRecord.ArchID, sizeof(equipRecord.ArchID))) return MarshalError;
+            if (!stream.Get(&equipRecord.ID, sizeof(equipRecord.ID))) return MarshalError;
+            if (!stream.Get(&equipRecord.Equipped, sizeof(equipRecord.Equipped))) return MarshalError;
+            if (!stream.Get(&equipRecord.Mission, sizeof(equipRecord.Mission))) return MarshalError;
+            if (!stream.Get(&equipRecord.HardpointSize, sizeof(equipRecord.HardpointSize))) return MarshalError;
+            error = RPCWireDecodeHardpoint(*this, stream, equipRecord.HardpointSize, equipRecord.Hardpoint);
             if (error != 0) return error;
         }
         unsigned int groupCount = 0;
@@ -822,8 +642,8 @@ unsigned int CDAPCharacterInfo::Decode(const unsigned char* buffer,
             value.ID = (unsigned short)groupCount;
             value.Pad02 = (unsigned short)(groupCount >> 16);
             value.Health = 0.0f;
-            record->CollisionGroups.push_back(value);
-            CollisionGroupDesc& linked = record->CollisionGroups.back();
+            record.CollisionGroups.push_back(value);
+            CollisionGroupDesc& linked = record.CollisionGroups.back();
             if (!stream.Get(&linked.ID, sizeof(linked.ID))) return MarshalError;
             if (!stream.Get(&linked.Health, sizeof(linked.Health))) return MarshalError;
         }

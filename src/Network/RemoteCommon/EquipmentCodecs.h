@@ -1,5 +1,5 @@
-// The equipment lists of the RPC packets: the owning handle of RPCEquipWireRecord pointers
-// (RPC/EquipWireRecord.h) and the packet base shared by the packets that carry equipment lists.
+// The packet base shared by the RPC packets that carry an equipment list, one
+// RPCEquipWireRecord (RPC/EquipWireRecord.h) per item.
 //
 // Retail: RemoteClient.dll and remoteserver.dll.
 
@@ -11,42 +11,17 @@
 
 class RPCWireStream;
 
-// The equipment handle: it owns a std::list of record pointers that is created on the first
-// push_back. The destructor frees each record's hardpoint, then the record, then the list.
-class RPCServerEquipHandle
-{
-public:
-    RPCServerEquipHandle() : Records(nullptr) {}
-    ~RPCServerEquipHandle();
-    RPCServerEquipHandle(const RPCServerEquipHandle&) = delete;
-    RPCServerEquipHandle& operator=(const RPCServerEquipHandle&) = delete;
-    // Creates the list if absent, then appends. False when the list cannot be allocated
-    // (address space exhausted); the record is then not linked and stays the caller's.
-    bool PushBack(RPCEquipWireRecord* record);
-    // Appends a deep copy of every record of source; false when a record had to be left out
-    // (address space exhausted).
-    bool AppendCopy(const RPCServerEquipHandle& source);
-    std::list<RPCEquipWireRecord*>* Records;
-};
-
-// Common base of the equipment-list packets. Equipment points to the handle, null until
-// something is assigned.
+// Common base of the equipment-list packets.
 class CServerEquipListPacketBase : public CDAPacket
 {
 public:
     explicit CServerEquipListPacketBase(unsigned int packetTypeID)
-        : CDAPacket(packetTypeID), Equipment(nullptr) {}
-    ~CServerEquipListPacketBase() override;
+        : CDAPacket(packetTypeID) {}
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    // Allocates the handle if absent, then appends a deep copy of source; false when the copy
-    // is incomplete (address space exhausted).
-    bool AssignEquipment(const RPCServerEquipHandle& source);
-    // Deep-copies the handle, if any, into dest.
-    void ExtractEquipment(RPCServerEquipHandle* dest) const;
-    RPCServerEquipHandle* Equipment;
+    std::list<RPCEquipWireRecord> Equipment;
 protected:
     // Run on the packet's marshal state.
     unsigned int EncodeEquipment(RPCWireStream& stream);

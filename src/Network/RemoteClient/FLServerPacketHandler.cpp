@@ -19,35 +19,14 @@
 // Helpers local to this file.
 namespace
 {
-    void BuildEquipDescList(const RPCServerEquipHandle& snapshot, EquipDescList& outList)
+    void BuildEquipDescList(const std::list<RPCEquipWireRecord>& records, EquipDescList& outList)
     {
-        if (snapshot.Records == nullptr)
+        for (const RPCEquipWireRecord& record : records)
         {
-            return;
-        }
-        for (std::list<RPCEquipWireRecord*>::const_iterator it = snapshot.Records->begin();
-             it != snapshot.Records->end(); ++it)
-        {
-            const RPCEquipWireRecord* record = *it;
             const EquipDesc blankEquip;
             outList.Add(blankEquip);
-            EquipDesc& desc = outList.Back();
-            desc.SetArchID(record->ArchID);
-            desc.SetCount(record->Count);
-            desc.SetStatus(record->Health);
-            desc.SetID(record->ID);
-            desc.SetEquipped(record->Equipped);
             // The record's mission byte is ignored.
-            if (record->HardpointSize != 0)
-            {
-                CacheString hardpoint;
-                hardpoint.Value = StringAlloc(record->Hardpoint, false);
-                desc.SetHardpoint(hardpoint);
-            }
-            else
-            {
-                desc.MakeInternal();
-            }
+            RPCApplyEquipWireRecord(record, outList.Back(), false);
         }
     }
 
@@ -143,7 +122,7 @@ namespace
             const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
             RemoteClientGetChatServer()->SubmitChat(
                 ChatID((unsigned short)clientID), wire->DataSize,
-                wire->Data, ChatID(wire->TargetID), NO_CHAT_SYSTEM_ID);
+                wire->Data.get(), ChatID(wire->TargetID), NO_CHAT_SYSTEM_ID);
             break;
         }
         case FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP):
@@ -409,25 +388,21 @@ namespace
         case FLPacketOpcode(FLPACKET_CLIENT_REQEQUIPMENT):
         {
             EquipDescList list;
-            RPCServerEquipHandle snapshot;
-            static_cast<const CRequestEquipmentPacket*>(packet)->ExtractEquipment(&snapshot);
-            BuildEquipDescList(snapshot, list);
+            BuildEquipDescList(static_cast<const CRequestEquipmentPacket*>(packet)->Equipment, list);
             server->ReqEquipment(list, clientID);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_REQCARGO):
         {
             EquipDescList list;
-            RPCServerEquipHandle snapshot;
-            static_cast<const CRequestCargoPacket*>(packet)->ExtractEquipment(&snapshot);
-            BuildEquipDescList(snapshot, list);
+            BuildEquipDescList(static_cast<const CRequestCargoPacket*>(packet)->Equipment, list);
             server->ReqCargo(list, clientID);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_REQADDITEM):
         {
             const CRequestAddItemPacket* wire = static_cast<const CRequestAddItemPacket*>(packet);
-            server->ReqAddItem(wire->ArchID, wire->Hardpoint, wire->Count, wire->Health,
+            server->ReqAddItem(wire->ArchID, wire->Hardpoint.get(), wire->Count, wire->Health,
                                wire->Mounted != 0, clientID);
             break;
         }
@@ -440,7 +415,7 @@ namespace
         case FLPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM):
         {
             const CRequestModifyItemPacket* wire = static_cast<const CRequestModifyItemPacket*>(packet);
-            server->ReqModifyItem((unsigned short)wire->EquipID, wire->Hardpoint, wire->Count,
+            server->ReqModifyItem((unsigned short)wire->EquipID, wire->Hardpoint.get(), wire->Count,
                                   wire->Health, wire->Mounted != 0, clientID);
             break;
         }
@@ -459,7 +434,7 @@ namespace
         case FLPacketOpcode(FLPACKET_CLIENT_SAVEGAME):
         {
             const CSaveGamePacket* wire = static_cast<const CSaveGamePacket*>(packet);
-            server->SaveGame(wire->CharID, wire->Description, clientID);
+            server->SaveGame(wire->CharID, wire->Description.get(), clientID);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_MINEASTEROID):
@@ -495,7 +470,7 @@ namespace
         case FLPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE):
         {
             const CTradeResponsePacket* wire = static_cast<const CTradeResponsePacket*>(packet);
-            server->TradeResponse(wire->Data, (int)wire->DataSize, clientID);
+            server->TradeResponse(wire->Data.get(), (int)wire->DataSize, clientID);
             break;
         }
         case FLPacketOpcode(FLPACKET_CLIENT_CARGOSCAN):

@@ -39,31 +39,19 @@ void RPCServerExpand127(unsigned char encoded, float* value);
 
 // --- create-object block: 0x04 CREATESHIP and 0x42 CREATESOLAR ---
 // Both packets carry the same block, built by the base constructor (the costume, an identity
-// quaternion, the collision list and the DamageList) and torn down by the base part of the
-// destructor: the DamageList, the collision list, the equipment handle, then the costume's id
-// array.
+// quaternion, the collision list and the DamageList).
 
 struct CEqObjCreateInfo;
 
-// The costume part of the create-object block. The constructor zeroes the six fields; the
-// destructor frees a non-null id array.
-struct RPCServerCreateObjectCostume
+// A costume as the create-object block and the character record of CHARACTERINFO hold it.
+struct RPCServerCostume
 {
-    RPCServerCreateObjectCostume()
-        : Head(0), Body(0), LeftHand(0), RightHand(0), Count(0), IDs(nullptr) {}
-    ~RPCServerCreateObjectCostume()
-    {
-        if (IDs != nullptr) ::operator delete(IDs);
-    }
-    RPCServerCreateObjectCostume(const RPCServerCreateObjectCostume&) = delete;
-    RPCServerCreateObjectCostume& operator=(const RPCServerCreateObjectCostume&) = delete;
-
-    unsigned int Head;      // <- CEqObjCreateInfo::CostumeHead
-    unsigned int Body;      // <- CostumeBody
-    unsigned int LeftHand;  // <- CostumeLeftHand; never on the wire
-    unsigned int RightHand; // <- CostumeRightHand; never on the wire
-    int Count;              // <- CostumeAccessoryCount
-    unsigned int* IDs;      // operator new of Count ids, copies of CostumeAccessory
+    unsigned int Head = 0;
+    unsigned int Body = 0;
+    unsigned int LeftHand = 0;  // travels only in CHARACTERINFO
+    unsigned int RightHand = 0; // travels only in CHARACTERINFO
+    int Count = 0;              // accessory ids in IDs
+    unsigned int IDs[COSTUME_ACCESSORY_CAPACITY] = {};
 };
 
 // The create-object block of CREATESHIP and CREATESOLAR. The containers are this toolchain's.
@@ -77,13 +65,13 @@ struct RPCServerCreateObjectFields
     unsigned int ArchetypeID;           // <- ArchetypeNickname
     unsigned int DockingBaseID;         // <- DockingBaseID
     int VibeGroupID;                    // <- VibeGroupID
-    RPCServerCreateObjectCostume Costume;
+    RPCServerCostume Costume;           // <- CostumeHead to CostumeAccessory
     unsigned int VoiceID;               // <- VoiceID
     Vector Position;                    // <- Position
     Quaternion Orientation;             // <- Orientation, w first
     int HitPts;                         // <- HitPts, converted to float on encode
     unsigned int LoadoutID;            // <- LoadoutID; travels only in single player
-    RPCServerEquipHandle Equipment;    // <- Equipment as wire records
+    std::list<RPCEquipWireRecord> Equipment; // <- Equipment
     std::list<CollisionGroupDesc> CollisionGroups; // <- CollisionGroups
     DamageList Damage;                  // <- Damage; the list travels only in single player
 };
@@ -103,58 +91,26 @@ void RPCServerBuildHardpointDictionary();
 struct EquipDescVector;
 
 // Append one record per item, skipping mounted equipment when includeEquipped is false.
-void RPCServerEquipHandleFromVector(const EquipDescVector* source,
-    RPCServerEquipHandle* handle, bool includeEquipped);
+void RPCServerEquipRecordsFromVector(const EquipDescVector* source,
+    std::list<RPCEquipWireRecord>& records, bool includeEquipped);
 // The receivers' converter: records -> EquipDesc elements.
-void RPCServerEquipVectorFromHandle(const RPCServerEquipHandle* handle,
+void RPCServerEquipVectorFromRecords(const std::list<RPCEquipWireRecord>& records,
     EquipDescVector* dest);
 
 // Owned byte block {size, data}: GFSCRIPTBEHAVIOR, GFUPDATEMISSIONCOMPUTER and
-// GFUPDATENEWSBROADCAST hold the size first, GFUPDATEAMBIENTSCRIPT holds the data first. The
-// constructor zeroes both; the destructor frees a non-null data. Wire: dword size, size bytes.
-// Both DLLs use the same decoder here.
-
-// Member order of the block, right after CDAPacket.
-template<bool dataFirst>
-struct RPCServerBlobFields
-{
-    unsigned int Size;
-    unsigned char* Data;
-};
-template<>
-struct RPCServerBlobFields<true>
-{
-    unsigned char* Data;
-    unsigned int Size;
-};
-
-template<unsigned int packetTypeID, bool dataFirst = false>
-class CServerBlobPacket : public CDAPacket, public RPCServerBlobFields<dataFirst>
+// GFUPDATENEWSBROADCAST and GFUPDATEAMBIENTSCRIPT. Wire: dword size, size bytes. Both DLLs use
+// the same decoder here.
+template<unsigned int packetTypeID>
+class CServerBlobPacket : public CDAPacket
 {
 public:
-    CServerBlobPacket() : CDAPacket(packetTypeID)
-    {
-        this->Size = 0;
-        this->Data = nullptr;
-    }
-    ~CServerBlobPacket() override
-    {
-        if (this->Data != nullptr) ::operator delete(this->Data);
-    }
-    // The senders' helper: data = operator new(size), copy, then size = size. A previous
-    // block is not released. False when the block cannot be allocated (memory exhausted); the
-    // packet then keeps no data and the senders release it unsent.
+    CServerBlobPacket() : CDAPacket(packetTypeID) {}
+    // The senders' copy of the data. False when the block cannot be allocated (memory
+    // exhausted); the packet then keeps no data and the senders release it unsent.
     bool SetData(const void* data, unsigned int size)
     {
-        this->Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
-        if (this->Data == nullptr)
-        {
-            this->Size = 0;
-            return false;
-        }
-        std::memcpy(this->Data, data, size);
-        this->Size = size;
-        return true;
+        Size = RPCWireCopyBlock(Data, data, size) ? size : 0;
+        return Data != nullptr;
     }
     // A size of 0 still runs every check.
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
@@ -162,20 +118,21 @@ public:
     {
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
-        if (!stream.Put(&this->Size, sizeof(this->Size))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(this->Data, this->Size)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&Size, sizeof(Size))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(Data.get(), Size)) return PACKET_ENCODE_OVERFLOW;
         return stream.FinishEncodeSuccess(outLength);
     }
-    // A block already held is overwritten, not freed.
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-        if (!stream.Get(&this->Size, sizeof(this->Size))) return MarshalError;
-        const unsigned int result = RPCWireDecodeBlock(*this, stream, this->Size, this->Data);
+        if (!stream.Get(&Size, sizeof(Size))) return MarshalError;
+        const unsigned int result = RPCWireDecodeBlock(*this, stream, Size, Data);
         if (result != 0) return result;
         return stream.Finish(outLength, false);
     }
+    unsigned int Size = 0;
+    std::unique_ptr<unsigned char[]> Data;
 };
 
 // ===== end shared SERVER helpers =====

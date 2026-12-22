@@ -255,20 +255,13 @@ void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned l
     CChatMsgPacket* packet = new CChatMsgPacket;
     if (data != nullptr && size != 0)
     {
-        packet->DataSize = size;
-        packet->Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
         // A message whose copy cannot be allocated (memory exhausted) is not sent.
-        if (packet->Data == nullptr)
+        if (!RPCWireCopyBlock(packet->Data, data, size))
         {
             packet->Release();
             return;
         }
-        memcpy(packet->Data, data, size);
-    }
-    else
-    {
-        packet->DataSize = 0;
-        packet->Data = nullptr;
+        packet->DataSize = size;
     }
     packet->TargetID = targetID.ID;
     packet->SenderID = senderID.ID;

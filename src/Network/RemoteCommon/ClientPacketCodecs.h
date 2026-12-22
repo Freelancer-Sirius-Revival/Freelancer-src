@@ -22,15 +22,14 @@ class CSaveGamePacket : public CDAPacket
 {
 public:
     CSaveGamePacket();
-    ~CSaveGamePacket() override;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void CopyDescription(const wchar_t* source, unsigned int count);
     CharacterID CharID;
-    // The constructor zeroes both.
-    wchar_t* Description;
+    // Null without a description.
+    std::unique_ptr<wchar_t[]> Description;
     unsigned int DescriptionCount;
 };
 
@@ -38,14 +37,13 @@ class CTradeResponsePacket : public CDAPacket
 {
 public:
     CTradeResponsePacket();
-    ~CTradeResponsePacket() override;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void CopyData(const unsigned char* source, unsigned int size);
     unsigned int DataSize;
-    unsigned char* Data;
+    std::unique_ptr<unsigned char[]> Data;
 };
 
 class CMissionResponsePacket : public CDAPacket
@@ -264,13 +262,12 @@ class CItemChangePacketBase : public CDAPacket
 {
 public:
     explicit CItemChangePacketBase(unsigned int packetTypeID);
-    ~CItemChangePacketBase() override;
-    void CopyHardpoint(const void* data, unsigned int size);
+    void CopyHardpoint(const char* data, unsigned int size);
     int Count;
     float Health;
     unsigned char Mounted;
     unsigned int HardpointSize;
-    char* Hardpoint;
+    std::unique_ptr<char[]> Hardpoint; // null without a hardpoint
 protected:
     unsigned int EncodeFields(const unsigned int& selector, unsigned char** bufferHolder,
         unsigned int capacity, unsigned int* outLength);
@@ -354,7 +351,6 @@ class CDebugCreateShipPacket : public CDAPacket
 {
 public:
     CDebugCreateShipPacket();
-    ~CDebugCreateShipPacket() override;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -371,30 +367,29 @@ public:
     Vector Field_0x20;
     Quaternion Orientation;
     unsigned int Field_0x3c;
-    wchar_t* WideData;
+    std::unique_ptr<wchar_t[]> WideData;
     unsigned int WideCount;
-    unsigned char* DataA;
+    std::unique_ptr<unsigned char[]> DataA;
     unsigned int DataSizeA;
-    unsigned char* DataB;
+    std::unique_ptr<unsigned char[]> DataB;
     unsigned int DataSizeB;
     unsigned int Field_0x50;
     unsigned int Field_0x54;
     unsigned int Field_0x58;
     unsigned int Field_0x5c;
     unsigned int ArrayCount;
-    unsigned int* ArrayData;
+    std::unique_ptr<unsigned int[]> ArrayData;
 };
 
 class CDebugLoadSystemPacket : public CDAPacket
 {
 public:
     CDebugLoadSystemPacket();
-    ~CDebugLoadSystemPacket() override;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    char* Data;
+    std::unique_ptr<char[]> Data;
     unsigned int DataSize;
 };
 

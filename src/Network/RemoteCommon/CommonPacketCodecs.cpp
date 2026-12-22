@@ -158,12 +158,7 @@ unsigned int CPlayerTradePacket::Decode(const unsigned char* buffer,
 }
 
 CChatMsgPacket::CChatMsgPacket()
-    : CDAPacket(FLPACKET_COMMON_CHATMSG), TargetID(0), SenderID(0), DataSize(0), Data(nullptr) {}
-
-CChatMsgPacket::~CChatMsgPacket()
-{
-    if (Data != nullptr) ::operator delete(Data);
-}
+    : CDAPacket(FLPACKET_COMMON_CHATMSG), TargetID(0), SenderID(0), DataSize(0) {}
 
 // Retail: 0x06bfebd0
 unsigned int CChatMsgPacket::Encode(unsigned char** bufferHolder,
@@ -172,7 +167,7 @@ unsigned int CChatMsgPacket::Encode(unsigned char** bufferHolder,
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&DataSize, sizeof(DataSize))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(Data, DataSize)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(Data.get(), DataSize)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&TargetID, sizeof(TargetID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&SenderID, sizeof(SenderID))) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
@@ -183,7 +178,6 @@ unsigned int CChatMsgPacket::Decode(const unsigned char* buffer,
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&DataSize, sizeof(DataSize))) return MarshalError;
-    // The pointer is replaced unconditionally (leaking any previous one).
     const unsigned int result = RPCWireDecodeBlock(*this, stream, DataSize, Data);
     if (result != 0) return result;
     if (!stream.Get(&TargetID, sizeof(TargetID))) return MarshalError;
@@ -192,13 +186,7 @@ unsigned int CChatMsgPacket::Decode(const unsigned char* buffer,
 }
 
 CPopUpDialogPacket::CPopUpDialogPacket()
-    : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG), TitleSize(0), TitleData(nullptr), TextSize(0), TextData(nullptr), Buttons(0) {}
-
-CPopUpDialogPacket::~CPopUpDialogPacket()
-{
-    if (TextData != nullptr) ::operator delete(TextData);
-    if (TitleData != nullptr) ::operator delete(TitleData);
-}
+    : CDAPacket(FLPACKET_COMMON_POP_UP_DIALOG), TitleSize(0), TextSize(0), Buttons(0) {}
 
 // Retail: 0x06bfdde0
 unsigned int CPopUpDialogPacket::Encode(unsigned char** bufferHolder,
@@ -207,13 +195,13 @@ unsigned int CPopUpDialogPacket::Encode(unsigned char** bufferHolder,
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&TitleSize, sizeof(TitleSize))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(TitleData, TitleSize)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(TitleData.get(), TitleSize)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&TextSize, sizeof(TextSize))) return PACKET_ENCODE_OVERFLOW;
     // TextSize is announced but TitleSize bytes are reserved and taken from the second block.
     // A text shorter than the title is followed by zeros instead of the bytes after the block.
     if (!stream.Reserve(TitleSize, PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
     const unsigned int textBytes = TextSize < TitleSize ? TextSize : TitleSize;
-    stream.PutUncounted(TextData, textBytes);
+    stream.PutUncounted(TextData.get(), textBytes);
     static const unsigned char ZERO_BYTE = 0;
     for (unsigned int index = textBytes; index < TitleSize; ++index)
         stream.PutUncounted(&ZERO_BYTE, sizeof(ZERO_BYTE));

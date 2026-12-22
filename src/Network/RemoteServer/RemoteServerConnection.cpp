@@ -24,8 +24,10 @@
 #include "Decomp/MsvcrtCompat.h"
 
 #include <list>
+#include <memory>
+#include <new>
+#include <string>
 #include <cstdio>
-#include <cstdlib>
 #include <cwchar>
 
 // Types and helpers local to this file.
@@ -197,14 +199,13 @@ void CRemoteServerImpl::PushToServer(CDAPacket* packet)
 
     if ((unsigned int)s_MaxClientPacketSize > sizeof(buffer))
     {
-        unsigned char* const heapBuffer =
-            static_cast<unsigned char*>(malloc((size_t)s_MaxClientPacketSize));
+        const std::unique_ptr<unsigned char[]> heapBuffer(
+            new (std::nothrow) unsigned char[(size_t)s_MaxClientPacketSize]);
         if (heapBuffer != nullptr)
         {
-            unsigned char* heapStart = heapBuffer;
+            unsigned char* heapStart = heapBuffer.get();
             if (packet->Encode(&heapStart, (unsigned int)s_MaxClientPacketSize, &length) == 0)
-                m_Connection->Send(heapBuffer, length);
-            free(heapBuffer);
+                m_Connection->Send(heapBuffer.get(), length);
         }
     }
     packet->Release();
@@ -289,14 +290,12 @@ void CRemoteServerImpl::Connect(const char* serverName, const wchar_t* password)
     const ptrdiff_t URL_PREFIX_LENGTH = 7;
     GUID applicationGUID = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec, 0xf8, 0x68, 0xe4, 0x8d, 0x21}};
     m_Connection->SetGUID(applicationGUID);
-    char* copy = _strdup(serverName);
-    char* host = copy;
-    // The copy is null when memory is exhausted; then no attempt is queued, as for a name
-    // without ':'.
-    char* separator = (copy != nullptr) ? std::strrchr(copy, ':') : nullptr;
+    std::string copy = serverName;
+    char* host = &copy[0];
+    char* separator = std::strrchr(host, ':');
     // A name whose part before the last ':' is shorter than the prefix (passed by a host program
     // other than freelancer.exe) queues no attempt, as a name without ':' does.
-    if (separator != nullptr && separator - copy >= URL_PREFIX_LENGTH)
+    if (separator != nullptr && separator - host >= URL_PREFIX_LENGTH)
     {
         char* ports = separator + 1;
         *separator = '\0';
@@ -316,7 +315,6 @@ void CRemoteServerImpl::Connect(const char* serverName, const wchar_t* password)
         m_Connection->AddConnectAttempt(address, password);
     }
     m_Connection->ProcessConnectAttempt();
-    std::free(copy);
 }
 
 extern "C" __declspec(dllexport) IServer* __cdecl GetServerInterface()

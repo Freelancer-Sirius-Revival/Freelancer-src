@@ -847,7 +847,7 @@ namespace
                                    unsigned int sessionID, bool cargo)
     {
         EquipDescList list;
-        equipment.ApplyTo(list, HardpointRule::SKIP_INTERNAL, false);
+        equipment.ApplyTo(list, false);
 
         if (cargo)
         {

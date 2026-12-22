@@ -97,7 +97,6 @@ class CChatMsgPacket : public CDAPacket
 {
 public:
     CChatMsgPacket();
-    ~CChatMsgPacket() override;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
@@ -108,22 +107,21 @@ public:
     // as the console's).
     unsigned int SenderID;
     unsigned int DataSize;
-    unsigned char* Data;
+    std::unique_ptr<unsigned char[]> Data;
 };
 
 class CPopUpDialogPacket : public CDAPacket
 {
 public:
     CPopUpDialogPacket();
-    ~CPopUpDialogPacket() override;
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     unsigned int TitleSize;
-    unsigned char* TitleData;
+    std::unique_ptr<unsigned char[]> TitleData;
     unsigned int TextSize;
-    unsigned char* TextData;
+    std::unique_ptr<unsigned char[]> TextData;
     // PopUpButton bits (Server/Pub.h): the buttons the client shows, and on the way back to
     // the server the button the player pressed.
     unsigned int Buttons;

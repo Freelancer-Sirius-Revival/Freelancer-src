@@ -8,14 +8,7 @@
 #include "ServerChannelCodecs20To3F.h"
 #include <climits>
 #include <new>
-#include "Decomp/BitCast.h"
-
-// Constants local to this file.
-namespace
-{
-// SETREPUTATION's display name block: twice the size of a wide character per character.
-constexpr unsigned int DISPLAY_NAME_ALLOCATION_PER_CHARACTER = 2 * sizeof(wchar_t);
-} // namespace
+#include <utility>
 
 // ===== SERVER 0x20..0x3f =====
 // Bodies compiled into both DLLs, the same in both.
@@ -300,13 +293,6 @@ CServerSetAddItemPacket::CServerSetAddItemPacket() : CDAPacket(FLPACKET_SERVER_S
 {
     HardpointSize = 0;
     Mission = 0;
-    Hardpoint = nullptr;
-}
-
-// Retail: 0x06bee710 (RemoteServer), 0x06b3c800 (RemoteClient)
-CServerSetAddItemPacket::~CServerSetAddItemPacket()
-{
-    if (Hardpoint != nullptr) ::operator delete(Hardpoint);
 }
 
 // Retail: 0x06b3cd50
@@ -314,15 +300,8 @@ void CServerSetAddItemPacket::SetHardpoint(const char* source, unsigned int leng
 {
     if (length == 0 || source == nullptr) return;
     const unsigned int size = length + 1;
-    Hardpoint = static_cast<char*>(::operator new(size, std::nothrow));
     // With the address space exhausted the packet keeps no hardpoint.
-    if (Hardpoint == nullptr)
-    {
-        HardpointSize = 0;
-        return;
-    }
-    std::memcpy(Hardpoint, source, size);
-    HardpointSize = size;
+    HardpointSize = RPCWireCopyBlock(Hardpoint, source, size) ? size : 0;
 }
 
 // Retail: 0x06bee740 (RemoteServer), 0x06b3c850 (RemoteClient)
@@ -341,7 +320,7 @@ unsigned int CServerSetAddItemPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&HardpointSize, sizeof(HardpointSize))) return PACKET_ENCODE_OVERFLOW;
     if (HardpointSize != 0)
     {
-        if (!stream.Put(Hardpoint, HardpointSize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(Hardpoint.get(), HardpointSize)) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -374,15 +353,6 @@ CServerRequestSpaceScriptPacket::CServerRequestSpaceScriptPacket()
     : CDAPacket(FLPACKET_SERVER_REQUESTSPACESCRIPT)
 {
     ObjectID = 0;
-    Name = nullptr;
-    // NameSize starts at 0, the size of no name; SetName does not write it for an empty name.
-    NameSize = 0;
-}
-
-// Retail: 0x06b43ed0
-CServerRequestSpaceScriptPacket::~CServerRequestSpaceScriptPacket()
-{
-    if (Name != nullptr) ::operator delete(Name);
 }
 
 // An empty name leaves the previous name intact. A replacement includes its terminator.
@@ -390,17 +360,7 @@ CServerRequestSpaceScriptPacket::~CServerRequestSpaceScriptPacket()
 void CServerRequestSpaceScriptPacket::SetName(const char* source, unsigned int length)
 {
     if (length == 0 || source == nullptr) return;
-    if (Name != nullptr) ::operator delete(Name);
-    const unsigned int size = length + 1;
-    Name = static_cast<char*>(::operator new(size, std::nothrow));
-    // With the address space exhausted the packet keeps no name.
-    if (Name == nullptr)
-    {
-        NameSize = 0;
-        return;
-    }
-    std::memcpy(Name, source, size);
-    NameSize = size;
+    Name.assign(source, source + length + 1);
 }
 
 // Retail: 0x06bf4780 (RemoteServer), 0x06b43f20 (RemoteClient)
@@ -410,10 +370,11 @@ unsigned int CServerRequestSpaceScriptPacket::Encode(unsigned char** bufferHolde
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&ObjectID, sizeof(ObjectID))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(&NameSize, sizeof(NameSize))) return PACKET_ENCODE_OVERFLOW;
-    if (NameSize != 0)
+    const unsigned int nameSize = (unsigned int)Name.size();
+    if (!stream.Put(&nameSize, sizeof(nameSize))) return PACKET_ENCODE_OVERFLOW;
+    if (nameSize != 0)
     {
-        if (!stream.Put(Name, NameSize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(Name.data(), nameSize)) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -425,22 +386,20 @@ unsigned int CServerRequestSpaceScriptPacket::Decode(const unsigned char* buffer
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&ObjectID, sizeof(ObjectID))) return MarshalError;
-    if (!stream.Get(&NameSize, sizeof(NameSize))) return MarshalError;
-    if (NameSize != 0)
+    unsigned int nameSize;
+    if (!stream.Get(&nameSize, sizeof(nameSize))) return MarshalError;
+    if (nameSize != 0)
     {
         // The name must lie inside the received block and fit the receiver's name record
         // (REQUEST_SPACE_SCRIPT_NAME_SIZE bytes with the terminator); its last byte must be 0.
-        if (NameSize > REQUEST_SPACE_SCRIPT_NAME_SIZE)
+        if (nameSize > REQUEST_SPACE_SCRIPT_NAME_SIZE)
         {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
         }
-        char* name = nullptr;
-        const unsigned int result = RPCWireDecodeBlock(*this, stream, NameSize, name);
+        const unsigned int result = RPCWireDecodeArray(*this, stream, nameSize, Name);
         if (result != 0) return result;
-        ::operator delete(Name);
-        Name = name;
-        if (Name[NameSize - 1] != '\0')
+        if (Name.back() != '\0')
         {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
@@ -476,12 +435,6 @@ unsigned int CServerSetMissionObjectiveStatePacket::Decode(const unsigned char* 
 
 // --- 0x34 REPLACEMISSIONOBJECTIVE ---
 
-// Retail: 0x06be60e0 (RemoteServer), 0x06b4b5c0 (RemoteClient)
-CServerReplaceMissionObjectivePacket::~CServerReplaceMissionObjectivePacket()
-{
-    if (TextData != nullptr) ::operator delete(TextData);
-}
-
 // The block goes out even when TextSize is 0.
 // Retail: 0x06bf3b70 (RemoteServer), 0x06b5f320 (RemoteClient)
 unsigned int CServerReplaceMissionObjectivePacket::Encode(unsigned char** bufferHolder,
@@ -492,7 +445,7 @@ unsigned int CServerReplaceMissionObjectivePacket::Encode(unsigned char** buffer
     if (!stream.Put(&MissionID, sizeof(MissionID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&ObjectiveIndex, sizeof(ObjectiveIndex))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&TextSize, sizeof(TextSize))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(TextData, TextSize)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(TextData.get(), TextSize)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -518,40 +471,23 @@ CServerSetMissionObjectivesPacket::CServerSetMissionObjectivesPacket()
     Count = 0;
 }
 
-// The records here; Description and Title free themselves.
-// Retail: 0x06bdaad0 (RemoteServer), 0x06b44d20 (RemoteClient)
-CServerSetMissionObjectivesPacket::~CServerSetMissionObjectivesPacket()
-{
-    for (std::list<RPCServerMissionObjectiveRecord*>::iterator it = Objectives.begin();
-         it != Objectives.end(); ++it)
-    {
-        RPCServerMissionObjectiveRecord* record = *it;
-        if (record != nullptr)
-        {
-            if (record->Data != nullptr) ::operator delete(record->Data);
-            ::operator delete(record);
-        }
-    }
-}
-
 // The packet takes ownership of the record and its flattened text.
 // Retail: 0x06b44e20
-void CServerSetMissionObjectivesPacket::PushObjective(RPCServerMissionObjectiveRecord* record)
+void CServerSetMissionObjectivesPacket::PushObjective(RPCServerMissionObjectiveRecord&& record)
 {
-    if (record == nullptr) return;
-    Objectives.push_back(record);
+    Objectives.push_back(std::move(record));
     ++Count;
 }
 
 // Retail: 0x06bdac30
-RPCServerMissionObjectiveRecord* CServerSetMissionObjectivesPacket::ObjectiveAt(
+const RPCServerMissionObjectiveRecord* CServerSetMissionObjectivesPacket::ObjectiveAt(
     unsigned int index) const
 {
     unsigned int at = 0;
-    for (std::list<RPCServerMissionObjectiveRecord*>::const_iterator it = Objectives.begin();
-         it != Objectives.end(); ++it, ++at)
+    for (const RPCServerMissionObjectiveRecord& record : Objectives)
     {
-        if (at == index) return *it;
+        if (at == index) return &record;
+        ++at;
     }
     return nullptr;
 }
@@ -568,26 +504,22 @@ unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHol
     if (!stream.Put(&Count, sizeof(Count))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&MissionType, sizeof(MissionType))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Title.Size, sizeof(Title.Size))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(Title.Data, Title.Size)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(Title.Data.get(), Title.Size)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Description.Size, sizeof(Description.Size))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.Put(Description.Data, Description.Size)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(Description.Data.get(), Description.Size)) return PACKET_ENCODE_OVERFLOW;
     if (Count != 0)
     {
-        for (std::list<RPCServerMissionObjectiveRecord*>::const_iterator it = Objectives.begin();
-             it != Objectives.end(); ++it)
+        for (const RPCServerMissionObjectiveRecord& record : Objectives)
         {
-            const RPCServerMissionObjectiveRecord* record = *it;
-            if (!stream.Put(&record->State, sizeof(record->State))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&record->Size, sizeof(record->Size))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(record->Data, record->Size)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.State, sizeof(record.State))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.Size, sizeof(record.Size))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(record.Data.get(), record.Size)) return PACKET_ENCODE_OVERFLOW;
         }
     }
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// Returns PACKET_DECODE_OVERRUN when either text block helper fails. A failed record
-// allocation returns PACKET_NO_MEMORY; a record is linked first, so the packet frees it when
-// its block fails. Count is not touched.
+// Returns PACKET_DECODE_OVERRUN when a text block helper fails. Count is not touched.
 // Retail: 0x06bdafa0
 unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
@@ -600,14 +532,9 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
     if (RPCWireDecodeOwnedBlock(*this, stream, Description.Size, Description.Data) != 0) return PACKET_DECODE_OVERRUN;
     for (unsigned int index = 0; index < Count; ++index)
     {
-        RPCServerMissionObjectiveRecord* record = static_cast<RPCServerMissionObjectiveRecord*>(
-            ::operator new(sizeof(RPCServerMissionObjectiveRecord), std::nothrow));
-        if (record == nullptr) return PACKET_NO_MEMORY;
-        record->Size = 0;
-        record->Data = nullptr;
-        Objectives.push_back(record);
-        if (!stream.Get(&record->State, sizeof(record->State))) return MarshalError;
-        if (RPCWireDecodeOwnedBlock(*this, stream, record->Size, record->Data) != 0) return PACKET_DECODE_OVERRUN;
+        RPCServerMissionObjectiveRecord& record = Objectives.emplace_back();
+        if (!stream.Get(&record.State, sizeof(record.State))) return MarshalError;
+        if (RPCWireDecodeOwnedBlock(*this, stream, record.Size, record.Data) != 0) return PACKET_DECODE_OVERRUN;
     }
     return stream.Finish(outLength, false);
 }
@@ -756,27 +683,6 @@ unsigned int CServerCreateLootPacket::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// --- relation lists (0x29, 0x2b) ---
-
-// Retail: 0x06bddef0 (RemoteServer), 0x06b3f6c0 (RemoteClient)
-void RPCServerRelationListAppendCopy(std::list< Reputation::Relation*>& dest,
-    const std::list< Reputation::Relation*>& source)
-{
-    for (std::list< Reputation::Relation*>::const_iterator it = source.begin();
-        it != source.end(); ++it)
-    {
-        const Reputation::Relation* from = *it;
-        if (from == nullptr) continue;
-        Reputation::Relation* copy = static_cast< Reputation::Relation*>(
-            ::operator new(sizeof(Reputation::Relation), std::nothrow));
-        // With the address space exhausted the relation is left out.
-        if (copy == nullptr) continue;
-        BitCopy(copy->Feeling, from->Feeling);
-        copy->GroupID = from->GroupID;
-        dest.push_back(copy);
-    }
-}
-
 // --- 0x29 SETREPUTATION ---
 
 // Retail: 0x06be5a50 (RemoteServer), 0x06b4af30 (RemoteClient)
@@ -792,32 +698,16 @@ CServerSetReputationPacket::CServerSetReputationPacket() : CDAPacket(FLPACKET_SE
     Target = 0;
     Affiliation = NO_AFFILIATION;
     DisplayNameLength = 0;
-    DisplayName = nullptr;
 }
 
-// NameB and NameA free themselves.
-// Retail: 0x06bdd4e0 (RemoteServer), 0x06b3ed00 (RemoteClient)
-CServerSetReputationPacket::~CServerSetReputationPacket()
-{
-    for (std::list< Reputation::Relation*>::iterator it = Relations.begin();
-        it != Relations.end(); ++it)
-    {
-        if (*it != nullptr) ::operator delete(*it);
-    }
-    if (DisplayName != nullptr) ::operator delete(DisplayName);
-}
-
-// The count includes the terminator. Four bytes are allocated per wide character.
+// The count includes the terminator.
 // Retail: 0x06b3f670
 void CServerSetReputationPacket::SetDisplayName(const wchar_t* source, unsigned int length)
 {
     if (source == nullptr || length == 0) return;
     const unsigned int count = length + 1;
-    DisplayName = static_cast<wchar_t*>(
-        ::operator new(count * DISPLAY_NAME_ALLOCATION_PER_CHARACTER, std::nothrow));
     // With the address space exhausted the packet keeps no display name.
-    if (DisplayName == nullptr) return;
-    std::memcpy(DisplayName, source, count * sizeof(wchar_t));
+    if (!RPCWireCopyBlock(DisplayName, source, count)) return;
     DisplayNameLength = (int)count;
 }
 
@@ -848,11 +738,11 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
         }
         unsigned int madLibIDA;
         unsigned int madLibIDB;
-        std::memcpy(&madLibIDA, NameA.Data, sizeof(madLibIDA));
+        std::memcpy(&madLibIDA, NameA.Data.get(), sizeof(madLibIDA));
         bool names = madLibIDA != 0;
         if (!names)
         {
-            std::memcpy(&madLibIDB, NameB.Data, sizeof(madLibIDB));
+            std::memcpy(&madLibIDB, NameB.Data.get(), sizeof(madLibIDB));
             names = madLibIDB != 0;
         }
         if (names)
@@ -883,7 +773,7 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
         const unsigned char length = (unsigned char)DisplayNameLength;
         if (!stream.Put(&length, sizeof(length))) return PACKET_ENCODE_OVERFLOW;
         // The shift doubles the length to bytes.
-        if (!stream.Put(DisplayName, (unsigned int)DisplayNameLength << 1))
+        if (!stream.Put(DisplayName.get(), (unsigned int)DisplayNameLength << 1))
         {
             return PACKET_ENCODE_OVERFLOW;
         }
@@ -891,9 +781,9 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
     if (((unsigned char)MaskNames & Flags) != 0)
     {
         if (!stream.Put(&NameA.Size, sizeof(NameA.Size))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(NameA.Data, NameA.Size)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(NameA.Data.get(), NameA.Size)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&NameB.Size, sizeof(NameB.Size))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(NameB.Data, NameB.Size)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(NameB.Data.get(), NameB.Size)) return PACKET_ENCODE_OVERFLOW;
     }
     if (IsMPServer())
     {
@@ -911,12 +801,10 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
             const unsigned char count = (unsigned char)relationCount;
             if (!stream.Put(&count, sizeof(count))) return PACKET_ENCODE_OVERFLOW;
         }
-        for (std::list< Reputation::Relation*>::const_iterator it = Relations.begin();
-            it != Relations.end(); ++it)
+        for (const Reputation::Relation& relation : Relations)
         {
-            const Reputation::Relation* relation = *it;
-            if (!stream.Put(&relation->Feeling, sizeof(relation->Feeling))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&relation->GroupID, sizeof(relation->GroupID))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&relation.Feeling, sizeof(relation.Feeling))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&relation.GroupID, sizeof(relation.GroupID))) return PACKET_ENCODE_OVERFLOW;
         }
     }
     return stream.FinishEncodeSuccess(outLength);
@@ -925,7 +813,7 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
 // Affiliation is -1 when its bit is clear. In single player: the display name (signed byte
 // length; the room is tested before allocating), the two FmtStr blocks (results discarded),
 // then the relations; a failed
-// allocation of the name or of a relation fails the packet. Otherwise Attitude.
+// allocation of the name fails the packet. Otherwise Attitude.
 // 0 is stored over MarshalError at the end, so a failed block still decodes
 // as success. Reproduced on purpose.
 // Retail: 0x06bdda60 (RemoteServer), 0x06b3f290 (RemoteClient)
@@ -955,11 +843,9 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
                 MarshalError = PACKET_DECODE_OVERRUN;
             }
             if (MarshalError != 0) return MarshalError;
-            DisplayName = static_cast<wchar_t*>(::operator new(
-                ((unsigned int)DisplayNameLength + 1) * DISPLAY_NAME_ALLOCATION_PER_CHARACTER,
-                std::nothrow));
+            DisplayName.reset(new (std::nothrow) wchar_t[(unsigned int)DisplayNameLength + 1]);
             if (DisplayName == nullptr) return PACKET_NO_MEMORY;
-            if (!stream.Get(DisplayName, (unsigned int)DisplayNameLength * sizeof(wchar_t)))
+            if (!stream.Get(DisplayName.get(), (unsigned int)DisplayNameLength * sizeof(wchar_t)))
             {
                 return MarshalError;
             }
@@ -996,12 +882,9 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
             }
             for (unsigned int index = 0; index < count; ++index)
             {
-                Reputation::Relation* relation = static_cast< Reputation::Relation*>(
-                    ::operator new(sizeof(Reputation::Relation), std::nothrow));
-                if (relation == nullptr) return PACKET_NO_MEMORY;
-                if (!stream.Get(&relation->Feeling, sizeof(relation->Feeling))) return MarshalError;
-                if (!stream.Get(&relation->GroupID, sizeof(relation->GroupID))) return MarshalError;
-                Relations.push_back(relation);
+                Reputation::Relation& relation = Relations.emplace_back();
+                if (!stream.Get(&relation.Feeling, sizeof(relation.Feeling))) return MarshalError;
+                if (!stream.Get(&relation.GroupID, sizeof(relation.GroupID))) return MarshalError;
             }
         }
     }
@@ -1023,90 +906,64 @@ void CServerSetReputationPacket::Dump(std::ostream& out) const
 
 // --- 0x2b SETGROUPFEELINGS ---
 
-// Retail: 0x06b43870
-CServerSetGroupFeelingsPacket::~CServerSetGroupFeelingsPacket()
-{
-    for (std::list< Reputation::Relation*>::iterator it = Relations.begin();
-        it != Relations.end(); ++it)
-    {
-        if (*it != nullptr) ::operator delete(*it);
-    }
-    if (Name != nullptr) ::operator delete(Name);
-}
-
 // Retail: 0x06b43920
 void CServerSetGroupFeelingsPacket::SetName(const char* source, unsigned int size)
 {
-    if (Name != nullptr) ::operator delete(Name);
-    Name = static_cast<char*>(::operator new(size, std::nothrow));
-    // With the address space exhausted the packet keeps no name.
-    if (Name == nullptr)
-    {
-        NameSize = 0;
-        return;
-    }
-    std::strncpy(Name, source, size);
-    NameSize = size;
+    Name.assign(source, source + size);
 }
 
 // No count is written (see the class comment); the relation walk runs only when the low
-// word of the list size is non-zero and skips null entries.
+// word of the list size is non-zero.
 // Retail: 0x06bdcfa0 (RemoteServer), 0x06b43960 (RemoteClient)
 unsigned int CServerSetGroupFeelingsPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
 {
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
-    if (!stream.Put(&NameSize, sizeof(NameSize))) return PACKET_ENCODE_OVERFLOW;
-    if (NameSize > 0) // unsigned
+    const unsigned int nameSize = (unsigned int)Name.size();
+    if (!stream.Put(&nameSize, sizeof(nameSize))) return PACKET_ENCODE_OVERFLOW;
+    if (nameSize > 0)
     {
-        if (!stream.Put(Name, NameSize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(Name.data(), nameSize)) return PACKET_ENCODE_OVERFLOW;
     }
     if ((unsigned short)Relations.size() > 0)
     {
-        for (std::list< Reputation::Relation*>::const_iterator it = Relations.begin();
-            it != Relations.end(); ++it)
+        for (const Reputation::Relation& relation : Relations)
         {
-            const Reputation::Relation* relation = *it;
-            if (relation == nullptr) continue;
-            if (!stream.Put(&relation->Feeling, sizeof(relation->Feeling))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.Put(&relation->GroupID, sizeof(relation->GroupID))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&relation.Feeling, sizeof(relation.Feeling))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&relation.GroupID, sizeof(relation.GroupID))) return PACKET_ENCODE_OVERFLOW;
         }
     }
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// The name, then a u16 count the encoder never writes (reproduced on purpose) and per relation a
-// new record linked before its fields are read, so the packet owns partial records.
+// The name, then a u16 count the encoder never writes (reproduced on purpose) and the relations.
 // Retail: 0x06bdd150 (RemoteServer), 0x06b43b10 (RemoteClient)
 unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
 {
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
-    if (!stream.Get(&NameSize, sizeof(NameSize))) return MarshalError;
-    // The receiver copies NameSize bytes into the 16-byte name of ServerSetGroupFeelingsInfo
+    unsigned int nameSize;
+    if (!stream.Get(&nameSize, sizeof(nameSize))) return MarshalError;
+    // The receiver copies the name's bytes into the 16-byte name of ServerSetGroupFeelingsInfo
     // (strncpy into a stack field). Here a larger size fails.
-    if (NameSize > sizeof(ServerSetGroupFeelingsInfo::Name))
+    if (nameSize > sizeof(ServerSetGroupFeelingsInfo::Name))
     {
         MarshalError = PACKET_DECODE_OVERRUN;
         return MarshalError;
     }
-    if (NameSize > 0)
+    if (nameSize > 0)
     {
-        const unsigned int result = RPCWireDecodeBlock(*this, stream, NameSize, Name);
+        const unsigned int result = RPCWireDecodeArray(*this, stream, nameSize, Name);
         if (result != 0) return result;
     }
     unsigned short count;
     if (!stream.Get(&count, sizeof(count))) return MarshalError;
     for (unsigned short index = 0; index < count; ++index)
     {
-        Reputation::Relation* relation = static_cast< Reputation::Relation*>(
-            ::operator new(sizeof(Reputation::Relation), std::nothrow));
-        if (relation == nullptr) return PACKET_NO_MEMORY;
-        // Linked first, so the packet frees it on a failure.
-        Relations.push_back(relation);
-        if (!stream.Get(&relation->Feeling, sizeof(relation->Feeling))) return MarshalError;
-        if (!stream.Get(&relation->GroupID, sizeof(relation->GroupID))) return MarshalError;
+        Reputation::Relation& relation = Relations.emplace_back();
+        if (!stream.Get(&relation.Feeling, sizeof(relation.Feeling))) return MarshalError;
+        if (!stream.Get(&relation.GroupID, sizeof(relation.GroupID))) return MarshalError;
     }
     return stream.Finish(outLength, false);
 }
