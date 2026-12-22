@@ -117,7 +117,9 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
         if (cmArch->AIRangeSq > 0.0f)
         {
             CEScanner const* scanner = static_cast<CEScanner const*>(m_Owner->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
-            for (int index = 0; index < scanner->Scans.GetCount(); ++index)
+            // A ship without a scanner sees no missiles.
+            int const scanCount = scanner != nullptr ? scanner->Scans.GetCount() : 0;
+            for (int index = 0; index < scanCount; ++index)
             {
                 IObjRW* tracked = WatchedObject(scanner->Scans.GetEntries()[index]);
                 if (tracked == nullptr)
