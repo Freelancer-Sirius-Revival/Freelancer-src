@@ -85,11 +85,10 @@ namespace
     const DecompExtended::Key CUBE_ID_KEYS[] = {
         DecompExtended::IntList("AsteroidField", "cube_id_cell_shift", s_CubeIDCellShift, nullptr,
                               "7, 7, 7", DecompExtended::SIDE_MUST_MATCH, "log2 of metres",
-                              "Cell size of the asteroid cube id along x, y and z, as a power of "
-                              "two (7: 128 m). The id reaches 1024 cells along x and z and 512 "
-                              "along y each way from the system's centre (7: 131 km and 65 km). "
-                              "Cubes in one cell share an id and only one of them is filled: "
-                              "keep the cell at or below the fields' cube_size.")
+                              "Cell size of the asteroid cube id along x, y and z as a power of "
+                              "two (7: 128 m). Only one cube per cell is filled, so keep cells "
+                              "no larger than cube_size. Ids reach 1024 cells from the centre "
+                              "along x and z, 512 along y.")
             .Range(0.0, 31.0),
     };
 

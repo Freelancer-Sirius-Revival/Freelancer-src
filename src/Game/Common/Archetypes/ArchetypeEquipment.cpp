@@ -272,10 +272,9 @@ namespace Archetype
                                "dealers."),
             DecompExtended::Enum("Equipment", "armor_hp_type", &s_ArmorHPType, HP_TYPE_INTERNAL,
                                HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
-                               "Hardpoint type armour reports to the dealer, inventory, repair "
-                               "and ship view screens: it decides the list tab the good shows "
-                               "under, the class shown with its name and the hardpoints the "
-                               "ship view marks. The server does not read it."),
+                               "Hardpoint type of armour in the dealer, inventory, repair and "
+                               "ship view screens. It sets the list tab, the class shown with "
+                               "the name and the hardpoints marked in the ship view."),
             DecompExtended::Enum("Equipment", "cloaking_device_hp_type", &s_CloakingDeviceHPType,
                                HP_TYPE_NONE, HP_TYPE_NAMES, DecompExtended::SIDE_CLIENT,
                                "Hardpoint type a cloaking device reports to the dealers and the "

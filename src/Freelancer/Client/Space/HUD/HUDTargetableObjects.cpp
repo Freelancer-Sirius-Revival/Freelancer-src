@@ -243,12 +243,10 @@ namespace
         DecompExtended::Enum("LeadMarks", "other_contacts", &s_ContactLeadMarks,
                            CONTACT_LEAD_MARKS_HOSTILE, CONTACT_LEAD_MARK_NAMES,
                            DecompExtended::SIDE_CLIENT,
-                           "Lead marks of on-screen contacts: hostile (hostile ships and mines), "
-                           "all (every ship and every object that is not a missile), "
-                           "missiles_only. Each setting marks a missile that homes in on the "
-                           "player. "
-                           "In multiplayer this gives the player lead marks on every ship (all); "
-                           "servers that forbid it need their own check."),
+                           "Contacts on screen with a lead mark. hostile: hostile ships and "
+                           "mines. all: every ship and object except missiles. Missiles that "
+                           "home in on the player always have one. Multiplayer advantage (all): "
+                           "marks on every ship."),
         DecompExtended::Float("ContactMarkers", "far_size_factor", &s_ProjectNumerFar, 3000.0f,
                             DecompExtended::SIDE_CLIENT, "pixels x 100",
                             "Bracket size of a contact farther than ten of its own radii: the "
@@ -284,9 +282,7 @@ namespace
         DecompExtended::Float("ContactMarkers", "player_name_distance", &s_PlayerNameDistance,
                             3000.0f, DecompExtended::SIDE_CLIENT, "m",
                             "Distance within which another player's ship shows its name above "
-                            "its bracket. "
-                            "In multiplayer this gives the player other players' names at a longer "
-                            "range; servers that forbid it need their own check.")
+                            "its bracket. Multiplayer advantage: names at a longer range.")
             .AtLeast(0.0),
         DecompExtended::Float("TargetBracket", "select_pulse_time", &s_SelectPulseSeconds, 0.3f,
                             DecompExtended::SIDE_CLIENT, "s",

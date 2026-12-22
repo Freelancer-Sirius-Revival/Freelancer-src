@@ -114,10 +114,9 @@ namespace
                            "game without them (streamed music stays)."),
         DecompExtended::Float("Graphics", "single_lod_draw_distance", &s_SingleLodDrawDistance,
                             1000000.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "Distance up to which an object with a single level of detail "
-                            "(sphere planets, suns) is drawn. "
-                            "In multiplayer this gives the player planets and suns drawn farther "
-                            "away; servers that forbid it need their own check.")
+                            "Draw distance of objects with a single level of detail (sphere "
+                            "planets, suns). Multiplayer advantage: planets and suns drawn "
+                            "farther away.")
             .AtLeast(0.0),
         DecompExtended::Enum("Graphics", "texture_mag_filter", &s_TextureMagFilter,
                            TEXTURE_FILTER_ANISOTROPIC, TEXTURE_FILTER_NAMES,
@@ -145,19 +144,16 @@ namespace
                            "FLSpew.txt."),
         DecompExtended::Int("Graphics", "adapter", &s_AdapterIndex, 0, DecompExtended::SIDE_CLIENT,
                           "adapter number",
-                          "Monitor for fullscreen and borderless modes. "
-                          "Use 0 for the primary display. Invalid indices "
-                          "fall back to 0. Windows positions framed "
-                          "windows independently. The startup memory "
-                          "test always checks the primary adapter.")
+                          "Monitor of the fullscreen and borderless modes; 0 is the primary "
+                          "display, also used for an invalid index. Windows places framed "
+                          "windows. The memory test at start always checks the primary adapter.")
             .AtLeast(0.0),
         DecompExtended::Int("Graphics", "multisample_count", &s_MultiSampleCount, 4,
                           DecompExtended::SIDE_CLIENT, "samples per pixel",
-                          "Anti-aliasing: the picture is drawn with this many samples per pixel "
-                          "(2, 4, 8 or 16 on most cards); 0 or 1 draws without. A count the card "
-                          "does not offer for the display mode is logged, and the highest lower "
-                          "count it offers is used, or none. Takes effect when the display mode "
-                          "is set.")
+                          "Anti-aliasing samples per pixel (2, 4, 8 or 16 on most cards); 0 or 1 "
+                          "for none. If the card does not offer the count, the game logs it and "
+                          "uses the next lower one it offers. Applied when the display mode is "
+                          "set.")
             .Range(0.0, 16.0),
         DecompExtended::Bool("Graphics", "vsync", &s_VSync, true, DecompExtended::SIDE_CLIENT,
                            "Frames are shown on the monitor's vertical blank. false shows each "

@@ -106,11 +106,10 @@ namespace
     const DecompExtended::Key NEBULA_CLOUD_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "nebula_cloud_dest_blend", &s_FixNebulaCloudDestBlend, false,
                              DecompExtended::SIDE_CLIENT,
-                             "Nebula clouds whose puff texture has no alpha channel get their "
-                             "source blend factor set twice in the original and keep the "
-                             "destination factor of whatever was drawn before them. On, they "
-                             "blend as source plus destination times the inverse source colour, "
-                             "the factors the original meant to set."),
+                             "Nebula clouds whose puff texture has no alpha channel blend as "
+                             "source plus destination times the inverse source colour. Off, as "
+                             "in the original, they keep the destination factor of the previous "
+                             "draw."),
     };
 
     DecompExtended::Registration s_NebulaCloudFixKeysRegistration(NEBULA_CLOUD_FIX_KEYS);

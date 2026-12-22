@@ -48,11 +48,9 @@ namespace
     const DecompExtended::Key SOLAR_KEYS[] = {
         DecompExtended::Bool("NavMap", "tradelane_rings_start_known", &s_TradeLaneRingsStartKnown,
                            true, DecompExtended::SIDE_CLIENT,
-                           "On: trade lane rings, like suns, count as visited in space from the "
-                           "start, whatever their visit line says. Off: only suns do; a ring "
-                           "counts as visited once the player has come near it. "
-                           "In multiplayer this gives the player the names of trade lane rings not "
-                           "yet visited; servers that forbid it need their own check."),
+                           "Trade lane rings count as visited in space from the start, like "
+                           "suns, whatever their visit line says. Off, only after the player "
+                           "came near. Multiplayer advantage: names of rings not yet visited."),
     };
 
     DecompExtended::Registration s_SolarKeysRegistration(SOLAR_KEYS);

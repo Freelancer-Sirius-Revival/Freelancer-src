@@ -202,11 +202,10 @@ namespace
                            "ship type."),
         DecompExtended::Bool("Fixes", "npc_attack_candidate_check", &s_FixNpcAttackCandidateCheck,
                              false, DecompExtended::SIDE_SERVER,
-                             "When an NPC passes over a player that more than "
-                             "player_enemy_clamp_max enemies target, the original does not "
-                             "examine the next candidate, so that player escapes both clamp "
-                             "limits. On, he is examined: in multiplayer with several players, "
-                             "attackers spread a little more evenly between them."),
+                             "An NPC that passes over a player with more than "
+                             "player_enemy_clamp_max attackers examines the next candidate, "
+                             "which spreads attackers more evenly. Off, as in the original, that "
+                             "candidate escapes both clamp limits."),
     };
 
     DecompExtended::Registration s_NpcTargetKeysRegistration(NPC_TARGET_KEYS,

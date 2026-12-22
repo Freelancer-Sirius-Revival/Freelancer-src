@@ -123,10 +123,10 @@ namespace
                            "alone."),
         DecompExtended::Enum("ArrivalText", "region_source", &s_ArrivalRegionSource,
                            REGION_SOURCE_TABLE, REGION_SOURCE_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Region name of the system arrival caption: table (one of four "
-                           "region strings for the original systems by their strid_name, none "
-                           "for other systems) or system_name_plus_one (the string after each "
-                           "system's strid_name, which every system then needs)."),
+                           "Region name in the system arrival caption. table: one of four "
+                           "strings, chosen by strid_name; only the original systems have one. "
+                           "system_name_plus_one: the string after strid_name; every system "
+                           "needs one."),
         DecompExtended::Int("ArrivalText", "system_name_ids_offset", &s_ArrivalSystemNameOffset, 0,
                           DecompExtended::SIDE_CLIENT, "string ids",
                           "Added to a system's strid_name for the name its arrival caption "

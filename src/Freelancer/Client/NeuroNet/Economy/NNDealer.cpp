@@ -121,10 +121,10 @@ namespace
                            "rank the server reports for the player."),
         DecompExtended::Flags("Dealer", "unsellable_classes", &s_UnsellableClasses,
                             DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
-                            "Equipment classes the commodity and equipment dealers refuse to "
-                            "buy from the player. The refusal shows the engine message for "
-                            "every class. Without engine, an engine can be sold and the ship is "
-                            "then without one; the server has no engine rule."),
+                            "Equipment classes the commodity and equipment dealers do not buy; "
+                            "the refusal always shows the engine message. Without engine a "
+                            "player can sell the engine and has none; the server does not check "
+                            "this."),
         DecompExtended::Flags("Dealer", "untransferable_classes", &s_UntransferableClasses,
                             DEALER_CLASS_ENGINE, DEALER_CLASS_NAMES, DecompExtended::SIDE_CLIENT,
                             "Equipment classes the ship dealer refuses to move between the old "
@@ -146,10 +146,10 @@ namespace
         DecompExtended::Bool("Dealer", "show_reputation_requirement",
                            &g_DealerShowsReputationRequirement, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The equipment and ship dealers' message for a good or ship whose "
-                           "required reputation the base does not meet names that reputation "
-                           "(-100 to 100), in place of reputation_too_low_ids. The text is "
-                           "English in every language version of the game."),
+                           "Dealers that refuse a good or ship for reputation name the "
+                           "reputation it needs (-100 to 100) instead of showing "
+                           "reputation_too_low_ids. The text is English in every language "
+                           "version."),
         DecompExtended::Bool("EquipmentDealer", "require_capable_hardpoint",
                            &s_RequireCapableHardpoint, true, DecompExtended::SIDE_CLIENT,
                            "Grey out and reject items without a compatible "

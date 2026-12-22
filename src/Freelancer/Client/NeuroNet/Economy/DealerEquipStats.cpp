@@ -54,12 +54,9 @@ namespace
                            "them out."),
         DecompExtended::Bool("Inventory", "extra_equipment_stats", &s_ExtraEquipmentStats, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Those infocards also list the values of power plants (capacity, "
-                           "charge rates), engines (top speed with the player's ship, cruise "
-                           "charge time), scanners (range, cargo scan range), tractor beams "
-                           "(range, reach speed) and armour (hull bonus). An item whose name "
-                           "holds a non-breaking space shows n/a for them. The text is English "
-                           "in every language version of the game."),
+                           "Those infocards also list values of power plants, engines, scanners, "
+                           "tractor beams and armour. Items with a non-breaking space in the "
+                           "name show n/a. The text is English in every language version."),
     };
 
     DecompExtended::Registration s_EquipmentStatKeysRegistration(EQUIPMENT_STAT_KEYS);

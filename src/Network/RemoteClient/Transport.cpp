@@ -64,11 +64,9 @@ namespace
 
     const DecompExtended::Key CONNECTION_KEYS[] = {
         DecompExtended::Int("Connections", "login_seconds", &s_LoginSeconds, 15, DecompExtended::SIDE_SERVER, "s",
-                          "Login deadline after the server responds to a "
-                          "connection request. The original client logs "
-                          "in as soon as the server list closes. Set to 0 "
-                          "for no timeout. For LAN-only games, keep 15 "
-                          "and disable the other limits in this section.")
+                          "Login deadline after the server answers a connection request; 0 for "
+                          "none. The original client logs in once the server list closes. For "
+                          "LAN-only games, keep 15 and disable the other limits of this section.")
             .Range(0.0, 600.0),
         DecompExtended::Int("Connections", "max_pending_per_address", &s_MaxPendingPerAddress, 3,
                           DecompExtended::SIDE_SERVER, "connections",
@@ -79,17 +77,15 @@ namespace
             .Range(0.0, 128.0),
         DecompExtended::Int("Connections", "max_connections_per_address", &s_MaxConnectionsPerAddress, 16,
                           DecompExtended::SIDE_SERVER, "connections",
-                          "Maximum connections per address, including pending "
-                          "logins. The server rejects additional connections. For "
-                          "players sharing one public address, allow the player "
-                          "count plus 4. Set to 0 to disable the limit on a LAN.")
+                          "Maximum connections per address, including pending logins; the server "
+                          "rejects more. For players who share a public address, use the player "
+                          "count plus 4. 0 for no limit on a LAN.")
             .Range(0.0, 128.0),
         DecompExtended::Int("Connections", "max_pending", &s_MaxPending, 16, DecompExtended::SIDE_SERVER,
                           "connections",
-                          "Maximum pending logins across all addresses. At the "
-                          "limit the server accepts the new connection and closes "
-                          "the oldest pending one from the address with the "
-                          "most pending logins. Use 0 for no limit on a LAN.")
+                          "Maximum pending logins of all addresses. At the limit a new "
+                          "connection closes the oldest pending login of the address that has "
+                          "the most. 0 for no limit on a LAN.")
             .Range(0.0, 128.0),
         DecompExtended::Int("Connections", "block_after_timeouts", &s_BlockAfterTimeouts, 3,
                           DecompExtended::SIDE_SERVER, "connections",
@@ -102,11 +98,9 @@ namespace
                           "blocked address. Restarting the server clears all blocks.")
             .Range(10.0, 86400.0),
         DecompExtended::Bool("Connections", "signed_session", &s_SignedSession, true, DecompExtended::SIDE_SERVER,
-                           "The session is DirectPlay's fast-signed session: a connect from a forged "
-                           "source address gets no connection, so the per-address limits hold. The "
-                           "game packets are unchanged. Clients need DirectPlay of DirectX 9 or later, "
-                           "which every current Windows has. Whether clients that run on Wine's "
-                           "DirectPlay connect to a signed session is not known; off for clients that "
+                           "Use DirectPlay's fast-signed session, so forged source addresses "
+                           "cannot connect and the per-address limits hold. Clients need DirectX "
+                           "9 or later. Not tested with Wine's DirectPlay; turn off if clients "
                            "cannot connect."),
     };
 

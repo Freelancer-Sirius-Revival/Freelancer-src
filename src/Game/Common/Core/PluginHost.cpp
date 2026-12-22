@@ -34,11 +34,10 @@ namespace PluginHost
         const DecompExtended::Key PLUGIN_KEYS[] = {
             DecompExtended::Text("Plugins", "game", s_GamePlugins, "console",
                                  DecompExtended::SIDE_BOTH,
-                                 "The plugins of the game and of its single player server, "
-                                 "separated by commas, loaded in this order. A plugin N is the "
-                                 "file N_client.dll beside freelancer.exe, the file "
-                                 "N_server.dll beside it, or both. Empty: no plugin. The "
-                                 "console is the single player console.")
+                                 "Plugins of the game and its single player server, in load "
+                                 "order; empty for none. Plugin N is N_client.dll, N_server.dll "
+                                 "or both, beside freelancer.exe. console is the single player "
+                                 "console.")
                 .List(),
             DecompExtended::Text("Plugins", "server", s_ServerPlugins, "",
                                  DecompExtended::SIDE_SERVER,

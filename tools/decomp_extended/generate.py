@@ -458,6 +458,10 @@ def doc_text(keys):
         "The *Read by* column identifies which process uses the setting. For *must match* "
         "entries, set the same value on the client and the server.",
         "",
+        "*Multiplayer advantage* in a description names what the setting can give a player over "
+        "others. The server does not check these settings; a server that forbids one needs a "
+        "check of its own.",
+        "",
         "Restart after editing. The client reads settings immediately after `[Freelancer] data "
         "path`, before it creates the window, loads engine DLLs or applies performance options. "
         "The server reads settings after opening the data folder. DLLs loaded later receive their "
@@ -479,13 +483,16 @@ def doc_text(keys):
     for section, section_keys in grouped:
         lines.append("## `[%s]`" % section)
         lines.append("")
-        lines.append("| Key | Type | Default | Unit | Range | Read by | Description | Declared in |")
-        lines.append("|---|---|---|---|---|---|---|---|")
+        lines.append("Declared in %s." % ", ".join(
+            "[%s](../../%s)" % (os.path.basename(path), path)
+            for path in dict.fromkeys(key.path for key in section_keys)))
+        lines.append("")
+        lines.append("| Key | Type | Default | Unit | Range | Read by | Description |")
+        lines.append("|---|---|---|---|---|---|---|")
         for key in section_keys:
-            lines.append("| `%s` | %s | %s | %s | %s | %s | %s | [%s](../../%s) |" % (
+            lines.append("| `%s` | %s | %s | %s | %s | %s | %s |" % (
                 key.name, key.type, default_display(key), key.unit or "-",
-                range_text(key), key.side, key.description.replace("|", "\\|"),
-                os.path.basename(key.path), key.path))
+                range_text(key), key.side, key.description.replace("|", "\\|")))
         lines.append("")
     return "\n".join(lines)
 
@@ -496,6 +503,8 @@ def template_text(keys):
         "; The game reads DATA first, then applies overrides from the file beside the executable.",
         "; To change the filename or disable loading (none), set decomp_extended under [Data]",
         "; in freelancer.ini. See docs\\ini\\decomp_extended.md for the full settings reference.",
+        "; Multiplayer advantage: what the setting can give a player over others. The server",
+        "; does not check these settings.",
         "; Written by tools\\decomp_extended\\generate.py from the key tables in the code.",
     ]
     for section, section_keys in sections(keys):

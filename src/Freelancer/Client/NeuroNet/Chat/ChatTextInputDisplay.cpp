@@ -59,10 +59,10 @@ namespace
     const DecompExtended::Key CHAT_INPUT_KEYS[] = {
         DecompExtended::Bool("Chat", "input_history_keys", &s_InputHistoryKeys, true,
                            DecompExtended::SIDE_CLIENT,
-                           "In the chat input line Ctrl+Up and Ctrl+Down step back and forth "
-                           "through the lines sent in this session (of two characters or more) "
-                           "that start with the text left of the cursor; false lets them switch "
-                           "the chat target as Up and Down do."),
+                           "Ctrl+Up and Ctrl+Down in the chat input line step through this "
+                           "session's sent lines of two or more characters that start with the "
+                           "text left of the cursor. Off, they switch the chat target like Up "
+                           "and Down."),
     };
 
     DecompExtended::Registration s_ChatInputKeysRegistration(CHAT_INPUT_KEYS);

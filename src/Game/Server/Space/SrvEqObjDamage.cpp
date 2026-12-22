@@ -40,10 +40,9 @@ namespace
         DecompExtended::Float("Damage", "player_equipment_fixed_damage",
                             &s_PlayerEquipmentFixedDamage, 0.0f, DecompExtended::SIDE_SERVER,
                             "hit points",
-                            "Above 0: every hit on mounted equipment of a player's ship "
-                            "(weapons, zones, collisions alike) deals this fixed amount, "
-                            "divided by PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE and scaled by the "
-                            "difficulty, instead of the hit's own damage. 0: the hit's damage.")
+                            "Above 0, every hit on mounted equipment of a player's ship deals "
+                            "this damage divided by PLAYER_ATTACHED_EQUIP_HIT_PTS_SCALE and "
+                            "scaled by the difficulty. 0: the damage of the hit.")
             .AtLeast(0.0),
         DecompExtended::Bool("Damage", "explosion_hull_falloff", &s_ExplosionHullFalloff, false,
                            DecompExtended::SIDE_SERVER,

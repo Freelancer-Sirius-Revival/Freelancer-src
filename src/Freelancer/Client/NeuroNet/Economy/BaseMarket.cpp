@@ -32,11 +32,9 @@ namespace
     const DecompExtended::Key MARKET_KEYS[] = {
         DecompExtended::Float("Market", "max_good_price", &s_MaxGoodPrice, 9999999.0f,
                             DecompExtended::SIDE_CLIENT, "credits",
-                            "Highest unit price of a good at a base; a higher price (base price "
-                            "times the base's price variance) is cut to it. The server prices "
-                            "the player's worth without this limit. A multiplayer server "
-                            "computes purchase prices with the default value; client and server "
-                            "are expected to use the same value.")
+                            "Highest unit price of a good at a base; higher prices are cut to "
+                            "it, but not in the player's worth. Use the default in multiplayer: "
+                            "the server computes purchase prices with it.")
             .AtLeast(0.0),
         DecompExtended::Int("Market", "default_stock", &s_DefaultStock, MARKET_DEFAULT_STOCK,
                           DecompExtended::SIDE_CLIENT, "units",

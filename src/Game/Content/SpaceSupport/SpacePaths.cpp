@@ -77,10 +77,9 @@ namespace
     const DecompExtended::Key SPACE_PATHS_KEYS[] = {
         DecompExtended::Bool("Wander", "random_directions", &s_WanderRandomDirections, false,
                            DecompExtended::SIDE_SERVER,
-                           "The candidate points a ship with behavior = wander picks from lie "
-                           "in random directions of the level plane at its wander height, each "
-                           "at the usual random distance; off: in 16 fixed directions 22.5 "
-                           "degrees apart."),
+                           "Ships with behavior = wander pick from points in random directions "
+                           "of the level plane at wander height, at the usual random distance. "
+                           "Off, the points are in 16 fixed directions, 22.5 degrees apart."),
     };
 
     DecompExtended::Registration s_SpacePathsKeysRegistration(SPACE_PATHS_KEYS);

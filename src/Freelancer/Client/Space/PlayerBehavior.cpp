@@ -147,10 +147,9 @@ namespace
                            "down (by drag) instead of flying on at full throttle."),
         DecompExtended::Bool("Controls", "roll_in_mouse_flight", &s_RollInMouseFlight, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The roll keys roll the ship also while it is steered by mouse "
-                           "flight; otherwise mouse flight holds the roll at zero. In "
-                           "multiplayer this gives the player rolling while steering with the "
-                           "mouse, which the stock game does not allow."),
+                           "The roll keys also work in mouse flight; off, mouse flight holds the "
+                           "roll at zero. Multiplayer advantage: the stock game cannot roll in "
+                           "mouse flight."),
     };
 
     DecompExtended::Registration s_PlayerBehaviorKeysRegistration(PLAYER_BEHAVIOR_KEYS);

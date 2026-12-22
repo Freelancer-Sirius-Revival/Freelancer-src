@@ -80,11 +80,10 @@ namespace
                            "short_faction_suffix."),
         DecompExtended::Text("Comm", "player_faction", s_PlayerFaction, "player",
                            DecompExtended::SIDE_SERVER,
-                           "Faction NPCs name in the player's call sign (Freelancer Alpha 1-1): "
-                           "a faction nickname of faction_prop.ini such as li_n_grp, or player "
-                           "for the short_faction_fallback line (Freelancer); empty names the "
-                           "faction the player is affiliated with. On a multiplayer server "
-                           "every player gets it."),
+                           "Faction in the call sign NPCs use for every player: a nickname of "
+                           "faction_prop.ini such as li_n_grp, player for the "
+                           "short_faction_fallback line (Freelancer), or empty for the player's "
+                           "affiliation."),
         DecompExtended::Int("Comm", "player_formation", &s_PlayerFormation, 1,
                           DecompExtended::SIDE_SERVER, "formation designation",
                           "Formation designation in the player's call sign: the number NN of "

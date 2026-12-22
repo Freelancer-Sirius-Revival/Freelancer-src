@@ -72,13 +72,10 @@ namespace
     const DecompExtended::Key REPAIR_KEYS[] = {
         DecompExtended::Bool("Repair", "hull_cost_from_ship_price", &s_HullCostFromShipPrice, false,
                            DecompExtended::SIDE_CLIENT,
-                           "Hull repair costs the ship's price (the first good whose ship is the "
-                           "player's ship, normally the hull) times the damage times the base's "
-                           "ship_repair_cost, instead of the hull hit points times the damage "
-                           "times ship_repair_cost. A ship without such a good keeps the hit "
-                           "points. "
-                           "In multiplayer this gives the player another hull repair price, which "
-                           "the client computes; servers that forbid it need their own check."),
+                           "Hull repair costs damage times ship_repair_cost times the price of "
+                           "the first good for the ship (normally its hull). Off, or without "
+                           "such a good, the hull hit points replace the price. Multiplayer "
+                           "advantage: another repair price, which only the client computes."),
         DecompExtended::Float("Repair", "equipment_cost_fraction", &s_EquipmentRepairFraction, 0.3f,
                             DecompExtended::SIDE_CLIENT, "fraction of the price",
                             "Repair cost equals market price times this fraction, "

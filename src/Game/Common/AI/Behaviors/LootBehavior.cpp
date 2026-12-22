@@ -95,11 +95,10 @@ namespace
     const DecompExtended::Key LOOT_KEYS[] = {
         DecompExtended::Bool("Fixes", "npc_loot_scan_skips_unwanted",
                              &s_FixNpcLootScanSkipsUnwanted, false, DecompExtended::SIDE_SERVER,
-                             "The original ends an NPC's search for loot at the first crate its "
-                             "pilot does not want or cannot take, so the wanted crates after it "
-                             "in the scanner's list stay floating. On, only that crate is "
-                             "skipped: NPCs with a tractor beam collect every wanted crate in "
-                             "range, and the player loses more dropped loot to them."),
+                             "An NPC looking for loot skips crates it does not want or cannot "
+                             "take, so it collects all wanted crates in range and the player "
+                             "loses more loot. Off, as in the original, it stops at the first "
+                             "such crate."),
     };
 
     DecompExtended::Registration s_LootKeysRegistration(LOOT_KEYS);

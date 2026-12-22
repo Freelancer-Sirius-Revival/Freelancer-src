@@ -149,12 +149,9 @@ namespace
     const DecompExtended::Key SCENE_DRAW_KEYS[] = {
         DecompExtended::Float("Space", "default_draw_range", &s_DefaultDrawRange,
                             DEFAULT_DRAW_RANGE, DecompExtended::SIDE_CLIENT, "m",
-                            "Maximum draw distance for ships and "
-                            "small solars in systems without "
-                            "space_farclip. The camera far plane "
-                            "is 1000 m farther out. Multiplayer "
-                            "servers that restrict visibility "
-                            "must enforce their own limit.")
+                            "Draw distance of ships and small solars in systems without "
+                            "space_farclip; the far plane of the camera is 1000 m behind it. "
+                            "Multiplayer advantage: ships drawn farther away.")
             .AtLeast(0.0),
         DecompExtended::Float("Space", "object_query_range", &s_ObjDBFillRange,
                             DEFAULT_OBJECT_QUERY_RANGE,
@@ -167,12 +164,10 @@ namespace
         DecompExtended::Float("Space", "distant_far_plane", &g_DistantFarPlane,
                             DEFAULT_DISTANT_FAR_PLANE,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Far plane of the passes that draw distant solars, the star sphere "
-                            "and asteroid bands, and of the level-of-detail pick of distant "
-                            "solars. The far clip still ends the ordinary object pass. "
-                            "In multiplayer this gives the player distant solars, the star sphere "
-                            "and asteroid bands drawn farther away; servers that forbid it need "
-                            "their own check.")
+                            "Far plane for distant solars, the star sphere and asteroid bands, "
+                            "also used to pick the detail level of distant solars. The far clip "
+                            "still limits other objects. Multiplayer advantage: these are drawn "
+                            "farther away.")
             .AtLeast(1000.0),
         DecompExtended::Bool("Space", "clamp_field_far_plane", &s_ClampFieldFarPlane, true,
                            DecompExtended::SIDE_CLIENT,
@@ -622,11 +617,10 @@ namespace
     const DecompExtended::Key LIGHTING_KEYS[] = {
         DecompExtended::Int("Lighting", "object_light_count", &s_ObjectLightCount,
                           MAX_OBJECT_LIGHTS, DecompExtended::SIDE_CLIENT, "lights",
-                          "Maximum lights per object. The graphics device lowers it to the "
-                          "number of lights it can have active at once, 8 on most devices. "
-                          "The client prioritises nearby "
-                          "system and effect lights by range, longest first. "
-                          "Short-range lights from shots and explosions drop out first.")
+                          "Maximum lights per object, at most what the graphics device supports "
+                          "(8 on most). The client takes nearby system and effect lights by "
+                          "range, longest first, so the light of shots and explosions is dropped "
+                          "first.")
             .Range(1.0, (double)MAX_OBJECT_LIGHTS),
     };
 

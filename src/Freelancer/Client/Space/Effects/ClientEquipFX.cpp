@@ -194,11 +194,9 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Bool("EquipmentLights", "light_sources_on_every_ship",
                            &s_LightSourcesOnEveryShip, false, DecompExtended::SIDE_CLIENT,
-                           "Let equipment lights on all ships illuminate nearby "
-                           "surfaces. With lightsource_cone they act as "
-                           "spotlights, otherwise as point lights. Illumination "
-                           "stays steady even if the flare blinks. By default "
-                           "only the player's ship lights its surroundings."),
+                           "Equipment lights of all ships light nearby surfaces: spotlights with "
+                           "lightsource_cone, otherwise point lights, steady even if the flare "
+                           "blinks. Off, only the player's ship does."),
     };
 
     DecompExtended::Registration s_EquipmentLightKeysRegistration(EQUIPMENT_LIGHT_KEYS);

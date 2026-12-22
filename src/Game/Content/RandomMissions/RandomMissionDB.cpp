@@ -60,10 +60,10 @@ namespace
                            "minimum."),
         DecompExtended::Float("RandomMission", "max_difficulty", &g_RmMaxDifficulty, 100.0f,
                             DecompExtended::SIDE_SERVER, "difficulty",
-                            "Highest random mission difficulty: rank_diff lines, mbases.ini misn "
-                            "lines and picked jobs are clamped to it, offers and bonus loot "
-                            "entries above it are dropped. Difficulties above the last Diff2Money.ini "
-                            "line pay nothing, so such offers are dropped too.")
+                            "Highest random mission difficulty. rank_diff lines, mbases.ini misn "
+                            "lines and picked jobs are clamped to it; offers and bonus loot "
+                            "above it are dropped, as are offers above the last Diff2Money.ini "
+                            "line.")
             .AtLeast(0.0),
     };
 

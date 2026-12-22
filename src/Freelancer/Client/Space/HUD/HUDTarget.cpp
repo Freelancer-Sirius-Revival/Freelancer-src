@@ -101,11 +101,10 @@ namespace
     const DecompExtended::Key TARGET_PANEL_KEYS[] = {
         DecompExtended::Float("Trade", "max_distance", &s_TradeRange, 1500.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Distance to another player's ship within which the trade button is "
-                            "enabled; beyond it a trade request or an open trade is withdrawn. "
-                            "A multiplayer server measures trades against the default value "
-                            "([AntiCheat] trade_distance_margin); client and server are expected "
-                            "to use the same value.")
+                            "Distance to another player's ship within which the trade button "
+                            "works; beyond it a request or open trade ends. Use the default in "
+                            "multiplayer: the server logs trades by it ([AntiCheat] "
+                            "trade_distance_margin).")
             .AtLeast(0.0),
         DecompExtended::Bool("TargetPanel", "name_typewriter", &s_NameTypewriter, false,
                            DecompExtended::SIDE_CLIENT,
@@ -122,10 +121,9 @@ namespace
             .Range(0.01, 10.0),
         DecompExtended::Float("Targeting", "max_target_distance", &s_MaxTargetDistanceSquared,
                             10000.0f, DecompExtended::SIDE_CLIENT, "m",
-                            "The selected target is deselected when it is farther than this from "
-                            "the player's ship, unless it is on the watch list. "
-                            "In multiplayer this gives the player a target held at a longer range; "
-                            "servers that forbid it need their own check.")
+                            "Distance from the player's ship beyond which the target is "
+                            "deselected, unless it is on the watch list. Multiplayer advantage: "
+                            "targets held at a longer range.")
             .AtLeast(0.0)
             .Squared(),
         DecompExtended::Bool("TargetPanel", "always_show_wireframe", &g_TargetPanelAlwaysWireframe,
@@ -135,17 +133,15 @@ namespace
                            "hidden and a double click on a contact no longer switches to it."),
         DecompExtended::Bool("Controls", "radio_key_hails", &s_RadioKeyHails, true,
                            DecompExtended::SIDE_CLIENT,
-                           "The RADIO key of keymap.ini (USER_RADIO, P in the stock file) hails "
-                           "the target ship as the target panel's comm button does; false leaves "
-                           "the key without effect. keylist.ini needs a USER_RADIO entry for the "
-                           "key to show in the controls options."),
+                           "The USER_RADIO key of keymap.ini (P in the stock file) hails the "
+                           "target ship like the comm button of the target panel. To list the "
+                           "key in the controls options, add USER_RADIO to keylist.ini."),
         DecompExtended::Bool("TargetPanel", "switch_to_target_toggles_top_down",
                            &s_SwitchToTargetTogglesTopDown, true, DecompExtended::SIDE_CLIENT,
-                           "The switch-to-target key and button flip the target view between "
-                           "the view from behind and the top-down view while the expanded panel "
-                           "shows the target (with always_show_wireframe: whatever it shows). "
-                           "The view starts as the TARGET WINDOW LOCK option of freelancer.ini "
-                           "[Developer] sets it."),
+                           "The switch-to-target key and button switch between the rear and "
+                           "top-down view while the expanded panel shows the target (always with "
+                           "always_show_wireframe). [Developer] TARGET WINDOW LOCK in "
+                           "freelancer.ini sets the first view."),
     };
 
     DecompExtended::Registration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);

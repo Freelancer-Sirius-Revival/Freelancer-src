@@ -122,11 +122,9 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Float("ContactList", "solar_range", &s_SolarQueryRadius, 14000.0f,
                             DecompExtended::SIDE_CLIENT, "m",
-                            "Range within which the list shows stations, planets, jump gates and "
-                            "the other solars that are not large solars; lane rings, platforms, "
-                            "depots and nomads keep a 14000 m limit. "
-                            "In multiplayer this gives the player solars in the contact list at a "
-                            "longer range; servers that forbid it need their own check.")
+                            "Range of stations, planets, jump gates and other solars that are "
+                            "not large. Lane rings, platforms, depots and nomads keep 14000 m. "
+                            "Multiplayer advantage: solars listed at a longer range.")
             .AtLeast(0.0),
         DecompExtended::Int("ContactList", "range_metres_limit", &s_RangeMetresLimit, 2000,
                           DecompExtended::SIDE_CLIENT, "m",

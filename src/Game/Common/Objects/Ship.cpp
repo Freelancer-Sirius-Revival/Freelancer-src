@@ -62,10 +62,9 @@ namespace
     const DecompExtended::Key SHIP_KEYS[] = {
         DecompExtended::Float("Targeting", "hostile_attitude", &s_HostileAttitude, -0.6f,
                             DecompExtended::SIDE_CLIENT, "attitude (-1 to 1)",
-                            "Attitude towards the player at or below which an object counts as "
-                            "an enemy for the closest, next and previous enemy target keys. "
-                            "In multiplayer this gives the player enemy target keys that also pick "
-                            "less hostile objects; servers that forbid it need their own check.")
+                            "Highest attitude towards the player that the closest, next and "
+                            "previous enemy target keys count as an enemy. Multiplayer "
+                            "advantage: the keys also pick less hostile objects.")
             .Range(-1.0, 1.0),
         DecompExtended::Float("Follow", "ring_radius", &s_FollowRingRadius, 50.0f,
                             DecompExtended::SIDE_BOTH, "m per ring",

@@ -84,11 +84,9 @@ namespace
             .AtLeast(0.1),
         DecompExtended::Enum("Display", "window_frame", &g_GameWindowedStyle,
                            WINDOW_FRAME_TITLE_BAR, WINDOW_FRAME_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Frame of the game window when it runs in a framed window ([Display] "
-                           "mode = window, -w): title_bar (a "
-                           "title bar with the window menu and the minimise button), none (no "
-                           "frame), none_with_menu (no frame; the window keeps its window menu "
-                           "and minimise styles)."),
+                           "Frame of the framed window ([Display] mode = window, -w). title_bar: "
+                           "title bar with window menu and minimise button. none: no frame. "
+                           "none_with_menu: no frame, but window menu and minimising still work."),
     };
 
     DecompExtended::Registration s_RenderMgrKeysRegistration(RENDER_MGR_KEYS);
@@ -108,16 +106,12 @@ namespace
     const DecompExtended::Key DISPLAY_MODE_KEYS[] = {
         DecompExtended::Enum("Display", "mode", &s_DisplayMode, DISPLAY_MODE_BORDERLESS,
                            DISPLAY_MODE_NAMES, DecompExtended::SIDE_CLIENT,
-                           "Display mode at start. borderless: a window without a frame that "
-                           "covers the whole monitor of [Graphics] adapter at the desktop's "
-                           "resolution; the display mode is not switched and other programs are "
-                           "one Alt+Tab away. window: a window with a frame at the resolution "
-                           "of the options. fullscreen: exclusive full screen at the resolution "
-                           "of the options, the original's mode. -w or +f on the command line "
-                           "start in the framed window, -f in full screen. Alt+Enter switches "
-                           "between the framed window and borderless, or between the framed "
-                           "window and full screen when this says fullscreen or the game "
-                           "started in full screen."),
+                           "Display mode at start. borderless: whole monitor at the desktop's "
+                           "resolution, no mode switch. window: framed, at the resolution of the "
+                           "options. fullscreen: exclusive, at the resolution of the options, as "
+                           "in the original. Command line: -w or +f window, -f full screen. "
+                           "Alt+Enter switches between window and borderless, or full screen if "
+                           "set here or started with -f."),
     };
 
     DecompExtended::Registration s_DisplayModeKeysRegistration(DISPLAY_MODE_KEYS);

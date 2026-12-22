@@ -64,13 +64,11 @@ namespace
                            "On: guns fire while the ship cruises."),
         DecompExtended::Bool("Fixes", "turret_aim_wraparound", &s_FixTurretAimWraparound, false,
                              DecompExtended::SIDE_BOTH,
-                             "The original counts a turret with an unlimited joint as aimed for "
-                             "any error below 180 degrees while its target is behind the "
-                             "mount. On, the real error is tested: NPC turrets of large ships "
-                             "fire a little less while the player circles behind them, and a "
-                             "missile lock timer stops while the barrel is off target. Each side "
-                             "uses its own value: the server's decides NPC fire, the client's "
-                             "the lock timer of the player's own guns."),
+                             "Test the real aim error of a turret with an unlimited joint. Off, "
+                             "as in the original, any error below 180 degrees counts as aimed at "
+                             "a target behind the mount. On the server: NPC turrets fire less at "
+                             "a player who circles behind them. On the client: the missile lock "
+                             "timer of the player's guns stops while the barrel is off target."),
     };
 
     DecompExtended::Registration s_GunKeysRegistration(GUN_KEYS);

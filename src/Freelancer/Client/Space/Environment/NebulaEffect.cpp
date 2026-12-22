@@ -157,11 +157,10 @@ namespace
     const DecompExtended::Key NEBULA_FIX_KEYS[] = {
         DecompExtended::Bool("Fixes", "nebula_shell_untinted", &s_FixNebulaShellUntinted, false,
                              DecompExtended::SIDE_CLIENT,
-                             "A nebula's exclusion zone shell without an exclusion_tint line "
-                             "gets no colour in the original and is drawn black, so it does not "
-                             "show. On, it is drawn untinted: inside the exclusion zones of five "
-                             "Kusari nebulas (systems Ku02 and Ku04) whitish, mottled wisps "
-                             "cover the view."),
+                             "Draw the shell of a nebula exclusion zone without exclusion_tint "
+                             "untinted: whitish wisps in the exclusion zones of five Kusari "
+                             "nebulas (Ku02, Ku04). Off, as in the original, it is black and "
+                             "does not show."),
     };
 
     DecompExtended::Registration s_NebulaFixKeysRegistration(NEBULA_FIX_KEYS);

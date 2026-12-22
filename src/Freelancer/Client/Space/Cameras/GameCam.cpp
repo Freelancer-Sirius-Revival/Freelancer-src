@@ -126,10 +126,8 @@ namespace
     const DecompExtended::Key GAME_CAMERA_KEYS[] = {
         DecompExtended::Bool("Camera", "screen_shake", &s_ScreenShake, true,
                            DecompExtended::SIDE_CLIENT,
-                           "Hull hits, shield hits and jumps shake the camera; otherwise "
-                           "nothing starts a shake. "
-                           "In multiplayer this gives the player a steady camera under fire when "
-                           "off; servers that forbid it need their own check."),
+                           "Hull hits, shield hits and jumps shake the camera; off, nothing "
+                           "does. Multiplayer advantage when off: a steady camera under fire."),
         DecompExtended::Float("Camera", "hull_hit_shake", &s_HullHitShake, 0.02f,
                             DecompExtended::SIDE_CLIENT, "radians",
                             "Initial camera shake after a hull hit. "
@@ -141,10 +139,9 @@ namespace
             .AtLeast(0.0),
         DecompExtended::Bool("Controls", "held_fire_launches_missiles", &s_HeldFireLaunchesMissiles,
                            false, DecompExtended::SIDE_CLIENT,
-                           "Holding the fire key also fires the active missile launchers "
-                           "every frame; otherwise it fires the guns only. "
-                           "In multiplayer this gives the player missiles fired every frame while "
-                           "the fire key is held; servers that forbid it need their own check."),
+                           "Holding the fire key also fires the active missile launchers every "
+                           "frame; off, only the guns. Multiplayer advantage: missiles fired "
+                           "every frame."),
     };
 
     DecompExtended::Registration s_GameCameraKeysRegistration(GAME_CAMERA_KEYS);

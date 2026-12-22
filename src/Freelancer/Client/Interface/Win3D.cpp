@@ -68,12 +68,10 @@ namespace
     const DecompExtended::Key WIN3D_KEYS[] = {
         DecompExtended::Bool("Hud", "other_buttons_through_windows", &s_OtherButtonsThroughWindows,
                            false, DecompExtended::SIDE_CLIENT,
-                           "Mouse buttons other than the left one are not taken by the HUD or "
-                           "menu window under the cursor and reach their key bindings, so the "
-                           "fire button fires over the HUD. A window that holds the mouse (a "
-                           "dragged slider, an open list) still gets them. "
-                           "In multiplayer this gives the player fire while the mouse is over a "
-                           "HUD window; servers that forbid it need their own check."),
+                           "Mouse buttons other than the left one pass through HUD and menu "
+                           "windows to their key bindings, unless a window holds the mouse (a "
+                           "dragged slider, an open list). Multiplayer advantage: firing over a "
+                           "HUD window."),
     };
 
     DecompExtended::Registration s_Win3DKeysRegistration(WIN3D_KEYS);

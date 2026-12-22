@@ -85,14 +85,11 @@ namespace
     const DecompExtended::Key TURRET_ZOOM_KEYS[] = {
         DecompExtended::Bool("TurretView", "wheel_zoom", &s_WheelZoom, true,
                            DecompExtended::SIDE_CLIENT,
-                           "In the turret view the mouse wheel moves the camera nearer to the "
-                           "ship (wheel down) or farther away (wheel up) in place of the "
-                           "throttle: by a factor of 1.5 a notch up to 5000 m, by 1.1 beyond; "
-                           "with Shift by 10000 m, Ctrl 1000 m, Alt 100 m, Shift+Ctrl 10 m, "
-                           "Ctrl+Alt 1 m. The distance returns to the camera file's tether when "
-                           "the view closes. In multiplayer this gives the player a view of the "
-                           "surroundings from far away; servers that forbid it need their own "
-                           "check."),
+                           "The mouse wheel moves the turret camera (down: nearer, up: farther) "
+                           "instead of the throttle; closing the view resets it. Step: factor "
+                           "1.5 up to 5000 m, 1.1 beyond; Shift 10000 m, Ctrl 1000 m, Alt 100 m, "
+                           "Shift+Ctrl 10 m, Ctrl+Alt 1 m. Multiplayer advantage: a view from "
+                           "far away."),
         DecompExtended::Float("TurretView", "wheel_zoom_max_distance", &s_WheelZoomMaxDistance,
                             1000.0f, DecompExtended::SIDE_CLIENT, "m",
                             "Maximum distance behind the ship when wheel_zoom is enabled.")

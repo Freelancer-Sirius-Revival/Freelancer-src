@@ -60,10 +60,10 @@ namespace
     const DecompExtended::Key UNIVERSE_KEYS[] = {
         DecompExtended::Bool("NavMap", "tradelane_rings_visited", &s_TradeLaneRingsVisited, false,
                            DecompExtended::SIDE_CLIENT,
-                           "On: every trade lane ring that names a next ring starts as visited "
-                           "on the nav map (a later visit line of the object still counts). "
-                           "In multiplayer this gives the player the trade lane network on the nav "
-                           "map before flying it; servers that forbid it need their own check."),
+                           "Every trade lane ring that names a next ring starts as visited on "
+                           "the nav map; a later visit line of the object overrides it. "
+                           "Multiplayer advantage: the lane network is on the map before the "
+                           "player flies it."),
         DecompExtended::Bool("NavMap", "star_forces_visit", &s_StarForcesVisit, true,
                            DecompExtended::SIDE_CLIENT,
                            "On: an object with a star line is visited on the nav map whatever "

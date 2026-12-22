@@ -63,12 +63,10 @@ namespace
     const DecompExtended::Key LAUNCH_KEYS[] = {
         DecompExtended::Bool("Launch", "manual_launch", &s_ManualLaunch, false,
                            DecompExtended::SIDE_BOTH,
-                           "A ship launching from a station or capital ship is controlled by "
-                           "its pilot at once, inside the bay, instead of being flown out by "
-                           "the launch autopilot. The launch counts as complete at that moment "
-                           "(missions waiting for it go on, the bay is free again). "
-                           "In multiplayer this gives the player control of the ship inside the "
-                           "bay at once; servers that forbid it need their own check."),
+                           "The pilot controls the ship inside the bay at once; no launch "
+                           "autopilot. The launch counts as complete at that moment, so missions "
+                           "go on and the bay is free. Multiplayer advantage: control of the "
+                           "ship inside the bay."),
         DecompExtended::Float("Launch", "ring_exit_throttle", &s_RingExitThrottle, 1.0f,
                             DecompExtended::SIDE_BOTH, "fraction of full throttle",
                             "Throttle a ship has when its launch from a docking ring ends.")

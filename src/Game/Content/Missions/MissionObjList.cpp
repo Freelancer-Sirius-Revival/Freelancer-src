@@ -42,10 +42,9 @@ namespace
     const DecompExtended::Key OBJ_LIST_KEYS[] = {
         DecompExtended::Bool("AI", "trail_as_follow", &s_TrailAsFollow, false,
                            DecompExtended::SIDE_SERVER,
-                           "Trail directives (mission ObjList Trail lines, the approach of a "
-                           "cargo scan) are flown as Follow directives with the same target and "
-                           "distance (offset 0): the ship follows the target as its leader "
-                           "instead of trailing it."),
+                           "Fly Trail directives (Trail lines of a mission ObjList, the approach "
+                           "of a cargo scan) as Follow directives with the same target and "
+                           "distance and offset 0: the target becomes the ship's leader."),
     };
 
     DecompExtended::Registration s_ObjListKeysRegistration(OBJ_LIST_KEYS);
