@@ -58,6 +58,7 @@ private:
     unsigned int m_SampleTime;         // timeGetTime
     int m_ClientCount;
     FILE* m_BandwidthLog;
+    bool m_Closing = false;            // OnClose waits for the threads
 };
 
 // Writes a notice to the server's log when server_traffic_panes is on.

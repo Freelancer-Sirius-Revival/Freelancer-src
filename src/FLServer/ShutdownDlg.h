@@ -24,6 +24,9 @@ public:
 protected:
     virtual void DoDataExchange(CDataExchange* dx);
     virtual BOOL OnInitDialog();
+    // Enter, Escape and WM_CLOSE do not end the wait for the thread.
+    virtual void OnOK() {}
+    virtual void OnCancel() {}
 
     afx_msg void OnTCard(UINT action, DWORD actionData);
     afx_msg void OnTimer(UINT_PTR idEvent);

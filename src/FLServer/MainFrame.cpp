@@ -507,9 +507,17 @@ void WriteServerTrafficPanesNotice()
 // Retail: 0x00412980
 void CMainFrame::OnClose()
 {
+    // The waits below handle window messages, so a second WM_CLOSE can arrive. It would delete the
+    // document and this window while the server thread still uses them.
+    if (m_Closing)
+    {
+        return;
+    }
+    m_Closing = true;
     g_App->WaitForStartupThread();
     ::KillTimer(m_hWnd, BANDWIDTH_SAMPLE_TIMER_ID);
     ::KillTimer(m_hWnd, TIMER112_ID);
     g_App->BeginShutdown();
+    m_Closing = false;
     CFrameWnd::OnClose();
 }
