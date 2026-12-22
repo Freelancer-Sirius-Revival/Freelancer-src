@@ -52,7 +52,6 @@ Technical references: [packet format quirks](re/packet_format_quirks.md), [why o
 | [`gundll.dll` loaded from the program's folder](#gundlldll-loaded-from-the-programs-folder) | The client and the server load `gundll.dll` by name, not by the path `..\exe\gundll.dll`. | No one | Always | None |
 | [Unused list server interfaces and messages](#unused-list-server-interfaces-and-messages) | gundll.dll interfaces and methods that Freelancer does not call are not built; message classes it does not use are a generic message. | No one | Always | None |
 | [Local RPC packet encoding](#local-rpc-packet-encoding) | Local packet classes have header-only `Encode` and `Decode`. | No one | Always | None |
-| [Lens flare allocation and draw order](#lens-flare-allocation-and-draw-order) | Overlapping lens flare beads can be drawn in another order. | Players, barely visible | Always | None |
 | [Physics precision in Common.dll](#physics-precision-in-commondll) | Trigonometry arguments pass through a `double`. | No one | Always | None |
 | [Thorn camera property animation: fields interpolated with the progress rounded to float](#thorn-camera-property-animation-fields-interpolated-with-the-progress-rounded-to-float) | Progress is rounded to float before interpolation. | No one | Always | None |
 | [RendComp: planet sphere vertices interpolated in double](#rendcomp-planet-sphere-vertices-interpolated-in-double) | Each vertex of a planet or star sphere is rounded to float once instead of after some partial products. | No one | Always | None |
@@ -641,16 +640,6 @@ Module: gundll.dll (`src/include/GunDll/GunDll.h`, `src/Network/GunDll/GunConnec
 All local packet classes of the decomp inherit `CDAPacket::Encode` and `CDAPacket::Decode`, which write nothing and report length 0 (`src/Network/RPCLocal/PacketClassesInternal.h`, `Transport.cpp`). The local client and server pass packets by pointer. Only RemoteClient and RemoteServer encode and decode payloads, and they use their own packet factories.
 
 In the original, five of the 162 local packet classes inherit `CDAPacket::Encode` and `CDAPacket::Decode` (`0x06da13d0`, `0x06da1470`), which handle only the two-byte header. The other 157 classes also encode and decode individual fields (for example `LAB_06d91ed0` and `LAB_06d92350`). Create-object packets use a hardpoint dictionary (`FUN_06da2980`, `FUN_06da2a80`), which the decomp's rpclocal.dll does not build. The original counts the bytes of each encoded and decoded packet for `DumpPacketStats`. Local packets are never encoded, so the counts stay zero in both versions, and the decomp's `DumpPacketStats` writes only the header line of the file.
-
-### Lens flare allocation and draw order
-
-Overlapping lens flare highlights can look slightly different.
-
-Both versions allocate each bead separately and sort the pointers by heap address before drawing (`FUN_00512b00`). The original bead and spine vectors (`FUN_00537260`, `FUN_005126f0`) double in capacity from one entry. The decomp starts at four.
-
-That changes when allocations occur. The allocator can return addresses in a different order, which changes the draw order. The beads use additive blending, so the difference is barely visible.
-
-Code: `src/Freelancer/Client/Space/Environment/StarSphere.cpp` (`StarFXChild40::PushBead`, `StarFXChild40::PushSpine`, `StarFXChild40::LensFlareLoadFromINI`).
 
 ### Physics precision in Common.dll
 

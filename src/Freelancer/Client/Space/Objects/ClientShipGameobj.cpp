@@ -986,13 +986,13 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
 
     SetAppearanceDirectionalLightEnabled(false);
 
-    // With a star (the star sphere list's first node), the unit direction from the star to this ship
+    // With a star (the first of the star sphere list), the unit direction from the star to this ship
     // is the appearance's directional light; the reciprocal length is stored as a float.
-    StarSphereList* const stars = GetStarSphereList();
-    if (stars != nullptr && stars->Count != 0 && stars->Sentinel->Next->Sphere != nullptr)
+    std::list<CStarSphere*> const& stars = GetStarSphereList();
+    if (!stars.empty())
     {
         Vector starPos;
-        stars->Sentinel->Next->Sphere->GetOwnerPosition(&starPos);
+        stars.front()->GetOwnerPosition(&starPos);
         Vector const& pos = GetPosition();
         double const dz = (double)pos.z - starPos.z;
         double const dy = (double)pos.y - starPos.y;

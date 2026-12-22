@@ -37,11 +37,9 @@
 #include "Common/Graphics/OpenGL.h"
 #include "X86Math/X86Math.h"
 
-#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-#include <new>
 
 constexpr float TINY_FADE = 1.0e-7f; // Load clamp for zero fades
 constexpr float HALF = 0.5f;
@@ -98,7 +96,7 @@ namespace
 namespace
 {
     // The lens flare's size factor while nothing hides the sun (DrawFlare), the flare beads'
-    // alpha factor away from the screen centre (LensFlareDraw), and whether a trade lane or an
+    // alpha factor away from the screen centre (StarLensFlare::Draw), and whether a trade lane or an
     // asteroid field hides the sun (ZoneOcclusionFactor).
     double s_FlareScale = 1.0;
     float s_FlareAlpha = 1.0f;
@@ -149,10 +147,8 @@ namespace
 
         if (!g_SunHiddenByNebula)
             return false;
-        std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
-        for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
+        for (CNebulaEffect* const nebula : StarSysNebulaList())
         {
-            CNebulaEffect* const nebula = *it;
             Universe::IZone* const zone = nebula->GetZone();
             if (zone->Intersect(start, end, hit))
                 return true;
@@ -179,6 +175,40 @@ namespace
             }
         }
         return false;
+    }
+
+    // Open the file and call readKey(reader) for every line after the nickname of the first
+    // section with that header and nickname.
+    template <typename ReadKeyType>
+    StarSectionLoadResult LoadStarSection(char const* iniPath, char const* header,
+                                          char const* nickname, ReadKeyType readKey)
+    {
+        if (iniPath == nullptr || nickname == nullptr)
+            return STAR_SECTION_NOT_LOADED;
+
+        INIReader reader;
+        if (!reader.Open(iniPath, false))
+            return STAR_SECTION_NOT_LOADED;
+
+        bool const found = FindStarSection(reader, header, nickname);
+        if (found)
+        {
+            while (reader.ReadValue())
+                readKey(reader);
+        }
+        reader.Close();
+        return found ? STAR_SECTION_LOADED : STAR_SECTION_NOT_LOADED;
+    }
+
+    // The value of a "shape" line, cut to the buffer; empty without a value.
+    template <size_t SIZE>
+    void ReadShapeName(INIReader& reader, char (&outName)[SIZE])
+    {
+        char const* const name = reader.GetValueString();
+        if (name == nullptr)
+            outName[0] = '\0';
+        else
+            CopyBoundedString(outName, SIZE, name);
     }
 
     // How many slots apart the corona samples of the rim and of the interior ring are at a LOD; 14
@@ -213,41 +243,6 @@ namespace
     }
 } // namespace
 
-// The star_glow / star_center record's inline constructor, as the StarSphere ctor and Load's
-// star_center arm both write it (the empty name included). The name bytes after the terminator
-// and the padding after ShapeAlpha are not written.
-void StarGlowDesc::InitDefaults()
-    {
-        ShapeName[0] = 0;
-        InnerColor.r = 1.0f;
-        InnerColor.g = 1.0f;
-        InnerColor.b = 1.0f;
-        OuterColor.r = 1.0f;
-        OuterColor.g = 1.0f;
-        OuterColor.b = 1.0f;
-        Scale = 1.0f;
-        Alpha = 1.0f;
-        ShapeAlpha = false;
-        Shape = nullptr;
-    }
-
-StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
-        {
-            StarFXChild40* child = static_cast<StarFXChild40*>(operator new(sizeof(StarFXChild40)));
-            if (child == nullptr)
-                return nullptr;
-            child->m_AllocatorByte = 0;
-            child->m_BeadBegin = nullptr;
-            child->m_BeadEnd = nullptr;
-            child->m_BeadCapacity = nullptr;
-            child->m_ShapeLen = 0;
-            child->m_ShapeName[0] = 0;
-            child->m_Shape = nullptr;
-            child->m_MinRadius = minRadius;
-            child->m_MaxRadius = maxRadius;
-            return child;
-        }
-
     // ------------------------------------------------------------------ helpers
 
     // The alpha flag both probe sites write (DrawCorona into m_ShapeAlpha, UpdateIntensity into
@@ -277,7 +272,7 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
     TexShape const* ResolveNamedShape(char const* name, TexShape const** cacheSlot,
                                        bool* alphaFlagSlot)
     {
-        // ShapeDB path used by UpdateIntensity, DrawCorona, LensFlareDraw and SpinesDraw: every
+        // ShapeDB path used by UpdateIntensity, DrawCorona and the draws of flare and spines: every
         // site tests only the cache slot, then keys the find on the owner's inline name buffer
         // as it is -- no null or empty-name test, so an empty name still reaches the ShapeDB miss
         // warning. The found record is cached and its format alpha probed into *alphaFlagSlot.
@@ -1001,13 +996,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
     // The lens-flare quads in Win3D quads mode. No argument is tested.
     // Retail: 0x0050f850
-    void StarFXChild40::LensFlareDraw(ICamera* cam, CStarSphere* sphere, float intensityMul)
+    void StarLensFlare::Draw(ICamera* cam, CStarSphere* sphere, float intensityMul)
     {
         // The shape cached in m_Shape; a miss looks m_ShapeName up in the star ShapeDB as it is
         // (a warning and null when absent).
-        TexShape const** const shapeSlot
- = &m_Shape;
-        ResolveNamedShape(m_ShapeName, shapeSlot, nullptr);
+        ResolveNamedShape(m_ShapeName, &m_Shape, nullptr);
 
         // The viewport middle (0.5 is a double), the vertical one through a float.
         int const* const rect = cam->GetViewport();
@@ -1051,31 +1044,28 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const axisY = (float)(dy * (double)FLARE_AXIS_SCALE);
 
         // No shape -> nothing drawn.
-        if (*shapeSlot == nullptr)
+        if (m_Shape == nullptr)
             return;
 
         // The shape's frame-0 texture bound, quads begun.
-        Win3DBindTexture((*shapeSlot)->GetGPUHandle(0));
+        Win3DBindTexture(m_Shape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
 
-        // Every bead pointer in [m_BeadBegin, m_BeadEnd) (the end re-read each pass):
-        // colour (fade times the bead's alpha); centre sun + axis * along (the y product through
-        // a float first); half size base * size; the quad (u,v) (0,0) (1,0) (1,1) (0,1) at
+        // Every bead: colour (fade times the bead's alpha); centre sun + axis * along (the y
+        // product through a float first); half size base * size; the quad (u,v) (0,0) (1,0) (1,1) (0,1) at
         // (x-h,y-h) (x+h,y-h) (x+h,y+h) (x-h,y+h), z 0.
-        float** it = m_BeadBegin;
-        while (it != m_BeadEnd)
+        for (LensFlareBead const& bead : m_Beads)
         {
-            float const* const elem = *it;
-            Win3DColor4f(elem[BEAD_RED], elem[BEAD_GREEN], elem[BEAD_BLUE],
-                         (float)((double)fade * elem[BEAD_ALPHA]));
-            double const along = (double)elem[BEAD_ALONG];
+            Win3DColor4f(bead.Color.r, bead.Color.g, bead.Color.b,
+                         (float)((double)fade * bead.Alpha));
+            double const along = (double)bead.Along;
             float const alongY = (float)((double)axisY * along);
             float const cx =
                 (float)((double)axisX * along + (double)sunX);
             float const cy =
                 (float)((double)alongY + (double)sunY);
             float const half =
-                (float)((double)halfBase * (double)elem[BEAD_SIZE]);
+                (float)((double)halfBase * (double)bead.Size);
             float const y0 = (float)((double)cy - half);
             float const x0 = (float)((double)cx - half);
             Win3DTexCoord2f(0.0f, 0.0f);
@@ -1088,7 +1078,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             Win3DVertex3f(x1, y1, 0.0f);
             Win3DTexCoord2f(0.0f, 1.0f);
             Win3DVertex3f(x0, y1, 0.0f);
-            ++it;
         }
 
         Win3DEnd();
@@ -1220,16 +1209,14 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
     // The spine strips in Win3D quads mode.
     // Retail: 0x00510160
-    void StarFXChild40::SpinesDraw(CStarSphere* sphere, float intensityMul)
+    void StarSpines::Draw(CStarSphere* sphere, float intensityMul)
     {
         // The blend func is set first, before the shape is resolved, so it is applied even when
         // the shape is missing. No argument test (the sphere's sun body is read as it is).
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_ONE);
 
         // The out-of-line copy of the same cached find; a null shape leaves.
-        TexShape const** shapeSlot = &m_Shape;
-        char const* const name = m_ShapeName;
-        TexShape const* shape = ResolveNamedShape(name, shapeSlot, nullptr);
+        TexShape const* const shape = ResolveNamedShape(m_ShapeName, &m_Shape, nullptr);
         if (shape == nullptr)
             return;
 
@@ -1251,22 +1238,17 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const outerR = static_cast<float>((double)scale * bodyScale * (tween + 1.0) * 0.5);
         float const alpha0 = body->GetSlot(0).Alpha;
 
-        // Element count, 0 when the begin pointer is null.
-        int count = 0;
-        if (m_SpineBegin != nullptr)
-            count = (int)(m_SpineEnd - m_SpineBegin);
+        int const count = (int)m_Spines.size();
 
         // The shape's frame-0 texture bound, quads begun -- before the count test, so End always
         // follows.
         Win3DBindTexture(shape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
 
-        // Per element (cos, sin, length, width, inner rgb, outer rgb,
-        // alpha), the begin pointer re-read each pass: three quads along the spine -- base ->
-        // inner radius -> outer radius -> tip.
+        // Three quads along each spine: base -> inner radius -> outer radius -> tip.
         for (int index = 0; index < count; ++index)
         {
-            StarSpine const* const elem = &m_SpineBegin[index];
+            StarSpine const* const elem = &m_Spines[index];
             double const cos = (double)elem->Cos;
             double const sin = (double)elem->Sin;
 
@@ -1537,44 +1519,36 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                     {
                         // Set when LoadFromINI returns STAR_SECTION_LOADED.
                         starGlow =
-                            m_StarGlow->LoadFromINI(iniPath, reader.GetValueString()) ==
+                            m_StarGlow.LoadFromINI(iniPath, reader.GetValueString()) ==
                             STAR_SECTION_LOADED;
                     }
                     else if (reader.IsValue("star_center"))
                     {
-                        // The old m_StarCenter freed when set, a new record (InitDefaults, or
-                        // null when new fails) into m_StarCenter, LoadFromINI on whatever it
-                        // holds; any other result than STAR_SECTION_LOADED frees it and zeroes
-                        // m_StarCenter.
-                        if (m_StarCenter != nullptr)
-                            operator delete(m_StarCenter);
-                        StarGlowDesc* center = static_cast<StarGlowDesc*>(operator new(sizeof(StarGlowDesc)));
-                        if (center != nullptr)
-                            center->InitDefaults();
-                        m_StarCenter = center;
+                        // The last star_center line counts: a section that is not found leaves
+                        // the star without a centre.
+                        m_StarCenter = std::make_unique<StarGlowDesc>();
                         if (m_StarCenter->LoadFromINI(iniPath, reader.GetValueString()) !=
                             STAR_SECTION_LOADED)
                         {
-                            operator delete(m_StarCenter);
-                            m_StarCenter = nullptr;
+                            m_StarCenter.reset();
                         }
                     }
                     else if (!lensFlare && reader.IsValue("lens_flare"))
                     {
                         lensFlare =
-                            m_LensFlare->LensFlareLoadFromINI(iniPath, reader.GetValueString()) ==
+                            m_LensFlare.LoadFromINI(iniPath, reader.GetValueString()) ==
                             STAR_SECTION_LOADED;
                     }
                     else if (!lensGlow && reader.IsValue("lens_glow"))
                     {
                         lensGlow =
-                            m_SunBody->LensGlowLoadFromINI(iniPath, reader.GetValueString()) ==
+                            m_SunBody.LensGlowLoadFromINI(iniPath, reader.GetValueString()) ==
                             STAR_SECTION_LOADED;
                     }
                     else if (!spines && reader.IsValue("spines"))
                     {
                         spines =
-                            m_Spines->SpinesLoadFromINI(iniPath, reader.GetValueString()) ==
+                            m_Spines.LoadFromINI(iniPath, reader.GetValueString()) ==
                             STAR_SECTION_LOADED;
                     }
                     else if (reader.IsValue("intensity_fade_in"))
@@ -1611,7 +1585,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
 
         // BakeCorona on every path.
-        m_SunBody->BakeCorona();
+        m_SunBody.BakeCorona();
         return result;
     }
 
@@ -1624,10 +1598,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const target = 1.0f - m_CoronaOcclusion;
         m_Intensity = ApproachFloat(m_Intensity, target, dt / m_IntensityFadeIn,
                                         dt / m_IntensityFadeOut);
-        ResolveGlowDescShape(m_StarGlow);
+        ResolveGlowDescShape(&m_StarGlow);
         // Then m_StarCenter, only when it exists (the same find on the same DB, inlined).
         if (m_StarCenter != nullptr)
-            ResolveGlowDescShape(m_StarCenter);
+            ResolveGlowDescShape(m_StarCenter.get());
     }
 
     // Draw the glow and optional centre with the distant far plane, then restore the camera.
@@ -1693,7 +1667,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const scale = (float)((double)m_Radius * radiusScale);
 
         // The star_glow's billboard with R as right and U as up.
-        m_StarGlow->DrawBillboard(&pos, scale, &right, &up, alpha);
+        m_StarGlow.DrawBillboard(&pos, scale, &right, &up, alpha);
         // The star_center when present, with squared alpha.
         if (m_StarCenter != nullptr)
         {
@@ -1743,25 +1717,18 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
     }
 
-    double StarFXChild40::GetMaxSpineLength() const
+    double StarSpines::GetMaxLength() const
     {
         // A new value replaces the running maximum unless the maximum is strictly greater, so NaN
         // replaces it.
-        double spinesMax = 0.0;
-        for (unsigned index = 0;; ++index)
+        double maxLength = 0.0;
+        for (StarSpine const& spine : m_Spines)
         {
-            StarSpine* const begin = GetSpineBegin();
-            if (begin == nullptr)
-                break;
-            StarSpine* const end = GetSpineEnd();
-            int const count = (int)(end - begin);
-            if (index >= (unsigned)count)
-                break;
-            double const value = begin[index].Length;
-            if (!(spinesMax > value))
-                spinesMax = value;
+            double const length = spine.Length;
+            if (!(maxLength > length))
+                maxLength = length;
         }
-        return spinesMax;
+        return maxLength;
     }
 
     // The step it uses is the m_Dt UpdateIntensity stores; its own dt argument is never read.
@@ -1795,12 +1762,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             camera->GetViewTransform();
         m_ViewPos = TransformPoint(*view, localPos);
 
-        // 1.0 is a double. A null body gives 0.
-        float const coronaFactor = m_SunBody != nullptr ? m_SunBody->ComputeCoronaFactor() : 0.0f;
+        // 1.0 is a double.
+        float const coronaFactor = m_SunBody.ComputeCoronaFactor();
         m_CoronaOcclusion = (float)(1.0 - (double)coronaFactor);
 
         // Project takes the untransformed position, not m_ViewPos.
-        SunEffectBody* const body = m_SunBody;
+        SunEffectBody* const body = &m_SunBody;
         if (!camera->Project(&this->m_ScreenX, &this->m_ScreenY, &m_ScreenDepth, &localPos))
         {
             // Off screen. Only an ordered m_CoronaOcclusion < 1 goes on; then every corona slot
@@ -1853,7 +1820,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                                    screenY > bodyNegR &&
                                    (double)height + bodyR > screenY;
 
-        double const spinesMax = m_Spines->GetMaxSpineLength();
+        double const spinesMax = m_Spines.GetMaxLength();
 
         // The same four tests with R2 = float(max * m_PixelScale).
         float const spinesR = (float)(spinesMax * m_PixelScale);
@@ -1898,7 +1865,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DDisable(WIN3D_DEPTH_TEST);
 
         if (spinesOnScreen)
-            m_Spines->SpinesDraw(this, 1.0f - m_ZoneOcclusion);
+            m_Spines.Draw(this, 1.0f - m_ZoneOcclusion);
         // DrawCorona takes no camera argument here.
         if (bodyOnScreen)
             body->DrawCorona(this, 1.0f - m_ZoneOcclusion);
@@ -1940,7 +1907,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DSetProjection((float)vp[0], (float)vp[2],
                            (float)vp[3], (float)vp[1], -1.0f, 0.0f);
 
-        m_LensFlare->LensFlareDraw(camera, this, faded);
+        m_LensFlare.Draw(camera, this, faded);
 
         Win3DEnable(WIN3D_DEPTH_TEST);
         Win3DEnable(WIN3D_CULL_FACE);
@@ -1950,57 +1917,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
 
 // Retail: 0x0050d300
-SunEffectBody* SunEffectBody::Init()
+SunEffectBody::SunEffectBody()
 {
-    // The centre and 12 rim slots, then the 12 interior slots:
-    // position and UV 0, alpha 1.0f; the Touched flags are left alone.
-    for (int i = 0; i < CORONA_SLOT_COUNT; ++i)
-    {
-        SunCoronaSlot* const slot = &m_Slots[i];
-        slot->v = 0.0f;
-        slot->u = 0.0f;
-        slot->y = 0.0f;
-        slot->x = 0.0f;
-        slot->Alpha = 1.0f;
-    }
-    for (int i = 0; i < CORONA_SAMPLES_PER_RING; ++i)
-    {
-        SunCoronaSlot* const slot = &m_InteriorSlots[i];
-        slot->v = 0.0f;
-        slot->u = 0.0f;
-        slot->y = 0.0f;
-        slot->x = 0.0f;
-        slot->Alpha = 1.0f;
-    }
-    for (int i = 0; i < CORONA_SAMPLES_PER_RING; ++i)
-        m_EdgeFlags[i] = true;
-    m_ShapeName[0] = 0;
-    m_InnerColor.r = 1.0f;
-    m_InnerColor.g = 1.0f;
-    m_InnerColor.b = 1.0f;
-    m_InteriorColor.r = 1.0f;
-    m_InteriorColor.g = 1.0f;
-    m_InteriorColor.b = 1.0f;
-    m_OuterColor.r = 1.0f;
-    m_OuterColor.g = 1.0f;
-    m_OuterColor.b = 1.0f;
-    m_InteriorRayTween = 1.0f;
-    m_GlowFadeIn = 0.25f;
-    m_GlowFadeOut = 0.25f;
-    m_ShapeAlpha = false;
-    m_Shape = nullptr;
-    m_LOD = 0;
-    m_LODReduction = 0;
-    m_InteriorTween = 0.5f;
-    m_RadiusScale = 2.0f;
-    m_MaxLOD = 5;
-    m_LODPixelThresholds[0] = 8;
-    m_LODPixelThresholds[1] = 15;
-    m_LODPixelThresholds[2] = 25;
-    m_LODPixelThresholds[3] = 40;
-    m_LODPixelThresholds[4] = 60;
-
-    return this;
+    for (bool& edgeFlag : m_EdgeFlags)
+        edgeFlag = true;
 }
 
 
@@ -2008,46 +1928,29 @@ SunEffectBody* SunEffectBody::Init()
 // Retail: 0x0050c950
 StarSectionLoadResult StarGlowDesc::LoadFromINI(char const* iniPath, char const* nickname)
 {
-    if (iniPath == nullptr || nickname == nullptr)
-        return STAR_SECTION_NOT_LOADED;
-
-    INIReader reader;
-    if (!reader.Open(iniPath, false))
-        return STAR_SECTION_NOT_LOADED;
-
-    bool const found = FindStarSection(reader, "star_glow", nickname);
-    if (found)
+    return LoadStarSection(iniPath, "star_glow", nickname, [this](INIReader& reader)
     {
-        while (reader.ReadValue())
+        if (reader.IsValue("shape"))
         {
-            if (reader.IsValue("shape"))
-            {
-                char const* glowShape = reader.GetValueString();
-                if (glowShape == nullptr)
-                    ShapeName[0] = '\0';
-                else
-                    CopyBoundedString(ShapeName, sizeof(ShapeName), glowShape);
-            }
-            else if (reader.IsValue("scale"))
-            {
-                Scale = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("inner_color"))
-            {
-                InnerColor = ReadColor(reader);
-            }
-            else if (reader.IsValue("outer_color"))
-            {
-                OuterColor = ReadColor(reader);
-            }
-            else if (reader.IsValue("alpha"))
-            {
-                Alpha = reader.GetValueFloat(0);
-            }
+            ReadShapeName(reader, ShapeName);
         }
-    }
-    reader.Close();
-    return found ? STAR_SECTION_LOADED : STAR_SECTION_NOT_LOADED;
+        else if (reader.IsValue("scale"))
+        {
+            Scale = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("inner_color"))
+        {
+            InnerColor = ReadColor(reader);
+        }
+        else if (reader.IsValue("outer_color"))
+        {
+            OuterColor = ReadColor(reader);
+        }
+        else if (reader.IsValue("alpha"))
+        {
+            Alpha = reader.GetValueFloat(0);
+        }
+    });
 }
 
 
@@ -2055,64 +1958,48 @@ StarSectionLoadResult StarGlowDesc::LoadFromINI(char const* iniPath, char const*
 // Retail: 0x0050d420
 StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, char const* nickname)
 {
-    if (iniPath == nullptr || nickname == nullptr)
-        return STAR_SECTION_NOT_LOADED;
-
-    INIReader reader;
-    if (!reader.Open(iniPath, false))
-        return STAR_SECTION_NOT_LOADED;
-
-    bool const found = FindStarSection(reader, "lens_glow", nickname);
-    if (found)
+    StarSectionLoadResult const result = LoadStarSection(iniPath, "lens_glow", nickname, [this](INIReader& reader)
     {
-        while (reader.ReadValue())
+        if (reader.IsValue("shape"))
         {
-            if (reader.IsValue("shape"))
-            {
-                char const* shape = reader.GetValueString();
-                if (shape == nullptr)
-                    m_ShapeName[0] = 0;
-                else
-                    CopyBoundedString(m_ShapeName, sizeof(m_ShapeName), shape);
-            }
-            else if (reader.IsValue("radius_scale"))
-            {
-                m_RadiusScale = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("inner_color"))
-            {
-                m_InnerColor = ReadColor(reader);
-            }
-            else if (reader.IsValue("outer_color"))
-            {
-                m_OuterColor = ReadColor(reader);
-            }
-            else if (reader.IsValue("glow_fade_in_seconds"))
-            {
-                m_GlowFadeIn = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("glow_fade_out_seconds"))
-            {
-                m_GlowFadeOut = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("interior_tween"))
-            {
-                m_InteriorTween = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("interior_ray_tween"))
-            {
-                m_InteriorRayTween = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("max_LOD"))
-            {
-                m_MaxLOD =
-                    (unsigned)reader.GetValueFloat(0);
-            }
+            ReadShapeName(reader, m_ShapeName);
         }
-    }
-    reader.Close();
+        else if (reader.IsValue("radius_scale"))
+        {
+            m_RadiusScale = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("inner_color"))
+        {
+            m_InnerColor = ReadColor(reader);
+        }
+        else if (reader.IsValue("outer_color"))
+        {
+            m_OuterColor = ReadColor(reader);
+        }
+        else if (reader.IsValue("glow_fade_in_seconds"))
+        {
+            m_GlowFadeIn = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("glow_fade_out_seconds"))
+        {
+            m_GlowFadeOut = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("interior_tween"))
+        {
+            m_InteriorTween = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("interior_ray_tween"))
+        {
+            m_InteriorRayTween = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("max_LOD"))
+        {
+            m_MaxLOD =
+                (unsigned)reader.GetValueFloat(0);
+        }
+    });
 
-    if (found)
+    if (result == STAR_SECTION_LOADED)
     {
         // Post-parse lerp of m_InteriorColor.
         float const t = m_InteriorTween;
@@ -2127,262 +2014,97 @@ StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, ch
             oneMinus * m_InnerColor.b +
             t * m_OuterColor.b;
     }
-    return found ? STAR_SECTION_LOADED : STAR_SECTION_NOT_LOADED;
+    return result;
 }
 
 
-// Retail: 0x0050f340
-void StarFXChild40::LensFlareFree()
-{
-    // Free the bead pointers, then the pointer array.
-    float** begin = m_BeadBegin;
-    float** end = m_BeadEnd;
-    if (begin != nullptr)
-    {
-        for (float** it = begin; it != end; ++it)
-        {
-            if (*it != nullptr)
-                operator delete(*it);
-        }
-        operator delete(begin);
-    }
-    m_BeadBegin = nullptr;
-    m_BeadEnd = nullptr;
-    m_BeadCapacity = nullptr;
-    m_Shape = nullptr;
-}
-
-// Retail: 0x0050fb50
-void StarFXChild40::SpinesFree()
-{
-    // Contiguous StarSpine array; reset end = begin, clear the shape.
-    m_SpineEnd = m_SpineBegin;
-    m_Shape = nullptr;
-    m_ShapeLen = 0;
-    m_ShapeName[0] = 0;
-    delete[] m_SpineBegin;
-    m_SpineBegin = nullptr;
-    m_SpineEnd = nullptr;
-    m_SpineCapacity = nullptr;
-}
-
-    // Allocate each lens flare bead separately. The vector owns the pointers.
-    // Retail: 0x00537260
-    void StarFXChild40::PushBead(float const values[6])
-    {
-        // Push a float[6] bead pointer onto the bead vector.
-        float** begin = m_BeadBegin;
-        float** end = m_BeadEnd;
-        float** cap = m_BeadCapacity;
-        if (end == cap)
-        {
-            int const oldCount = (begin != nullptr) ? (int)(end - begin) : 0;
-            int const newCap = oldCount > 0 ? oldCount * 2 : 4;
-            float** newBegin = static_cast<float**>(operator new(sizeof(float*) * newCap));
-            if (newBegin == nullptr)
-                return;
-            for (int i = 0; i < oldCount; ++i)
-                newBegin[i] = begin[i];
-            if (begin != nullptr)
-                operator delete(begin);
-            begin = newBegin;
-            end = begin + oldCount;
-            cap = begin + newCap;
-            m_BeadBegin = begin;
-            m_BeadCapacity = cap;
-        }
-        float* elem = static_cast<float*>(operator new(sizeof(float) * BEAD_VALUE_COUNT));
-        if (elem == nullptr)
-            return;
-        for (int i = 0; i < BEAD_VALUE_COUNT; ++i)
-            elem[i] = values[i];
-        *end = elem;
-        ++end;
-        m_BeadEnd = end;
-    }
-
-    // Retail: 0x005126f0
-    void StarFXChild40::PushSpine(StarSpine const& spine)
-    {
-        StarSpine* begin = m_SpineBegin;
-        StarSpine* end = m_SpineEnd;
-        StarSpine* cap = m_SpineCapacity;
-        if (end == cap)
-        {
-            int const oldCount = (begin != nullptr) ? (int)(end - begin) : 0;
-            int const newCap = oldCount > 0 ? oldCount * 2 : 4;
-            StarSpine* newBegin = new StarSpine[newCap];
-            if (newBegin == nullptr)
-                return;
-            if (oldCount > 0)
-                std::copy(begin, end, newBegin);
-            delete[] begin;
-            begin = newBegin;
-            end = begin + oldCount;
-            cap = begin + newCap;
-            m_SpineBegin = begin;
-            m_SpineCapacity = cap;
-        }
-        *end = spine;
-        ++end;
-        m_SpineEnd = end;
-    }
-
-
-// Replace the existing beads and sort them by allocation address.
+// Replace the existing beads.
 // Retail: 0x0050f3a0
-StarSectionLoadResult StarFXChild40::LensFlareLoadFromINI(char const* iniPath, char const* nickname)
+StarSectionLoadResult StarLensFlare::LoadFromINI(char const* iniPath, char const* nickname)
 {
-    if (iniPath == nullptr || nickname == nullptr)
-        return STAR_SECTION_NOT_LOADED;
+    m_Beads.clear();
+    m_Shape = nullptr;
 
-    LensFlareFree();
-
-    INIReader reader;
-    if (!reader.Open(iniPath, false))
-        return STAR_SECTION_NOT_LOADED;
-
-    bool const found = FindStarSection(reader, "lens_flare", nickname);
-    if (found)
+    return LoadStarSection(iniPath, "lens_flare", nickname, [this](INIReader& reader)
     {
-        while (reader.ReadValue())
+        if (reader.IsValue("bead"))
         {
-            if (reader.IsValue("bead"))
-            {
-                float values[BEAD_VALUE_COUNT];
-                for (int i = 0; i < BEAD_VALUE_COUNT; ++i)
-                    values[i] = reader.GetValueFloat(i);
-                PushBead(values);
-            }
-            else if (reader.IsValue("min_radius"))
-            {
-                m_MinRadius = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("max_radius"))
-            {
-                m_MaxRadius = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("shape"))
-            {
-                char const* shape = reader.GetValueString();
-                if (shape == nullptr)
-                {
-                    m_ShapeLen = 0;
-                    m_ShapeName[0] = 0;
-                }
-                else
-                {
-                    unsigned const len =
-                        CopyBoundedString(m_ShapeName, sizeof(m_ShapeName), shape);
-                    m_ShapeLen = len;
-                }
-            }
+            LensFlareBead bead;
+            bead.Along = reader.GetValueFloat(0);
+            bead.Size = reader.GetValueFloat(1);
+            bead.Color = ReadColor(reader, 2);
+            bead.Alpha = reader.GetValueFloat(5);
+            m_Beads.push_back(bead);
         }
-    }
-    reader.Close();
-    // Sort the bead pointer vector by pointer address.
-    {
-        float** begin = m_BeadBegin;
-        float** end = m_BeadEnd;
-        if (begin != nullptr && end != nullptr && end > begin)
+        else if (reader.IsValue("min_radius"))
         {
-            int const count = (int)(end - begin);
-            if (count > 1)
-            {
-                std::sort(begin, end, [](float* a, float* b) -> bool {
-                    return reinterpret_cast<uintptr_t>(a) < reinterpret_cast<uintptr_t>(b);
-                });
-            }
+            m_MinRadius = reader.GetValueFloat(0);
         }
-    }
-    return found ? STAR_SECTION_LOADED : STAR_SECTION_NOT_LOADED;
+        else if (reader.IsValue("max_radius"))
+        {
+            m_MaxRadius = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("shape"))
+        {
+            ReadShapeName(reader, m_ShapeName);
+        }
+    });
 }
 
 
 // Space the spines evenly around the star before applying the final radius scale.
 // Retail: 0x0050fba0
-StarSectionLoadResult StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
+StarSectionLoadResult StarSpines::LoadFromINI(char const* iniPath, char const* nickname)
 {
-    if (iniPath == nullptr || nickname == nullptr)
-        return STAR_SECTION_NOT_LOADED;
-
-    SpinesFree();
+    m_Spines.clear();
+    m_Shape = nullptr;
+    m_ShapeName[0] = '\0';
     float radiusScale = 1.0f;
 
-    INIReader reader;
-    if (!reader.Open(iniPath, false))
-        return STAR_SECTION_NOT_LOADED;
-
-    bool const found = FindStarSection(reader, "spines", nickname);
-    if (found)
+    StarSectionLoadResult const result = LoadStarSection(iniPath, "spines", nickname, [&](INIReader& reader)
     {
-        while (reader.ReadValue())
+        if (reader.IsValue("radius_scale"))
         {
-            if (reader.IsValue("radius_scale"))
-            {
-                radiusScale = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("shape"))
-            {
-                char const* shape = reader.GetValueString();
-                if (shape == nullptr)
-                {
-                    m_ShapeLen = 0;
-                    m_ShapeName[0] = 0;
-                }
-                else
-                {
-                    unsigned const len =
-                        CopyBoundedString(m_ShapeName, sizeof(m_ShapeName), shape);
-                    m_ShapeLen = len;
-                }
-            }
-            else if (reader.IsValue("min_radius"))
-            {
-                m_MinRadius = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("max_radius"))
-            {
-                m_MaxRadius = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("spine"))
-            {
-                StarSpine spine{};
-                spine.Length = (float)reader.GetValueFloat(0);
-                spine.Width = (float)reader.GetValueFloat(1);
-                spine.InnerColor = ReadColor(reader, 2);
-                spine.OuterColor = ReadColor(reader, 5);
-                spine.Alpha = (float)reader.GetValueFloat(8);
-                PushSpine(spine);
-            }
+            radiusScale = reader.GetValueFloat(0);
         }
-    }
-    reader.Close();
+        else if (reader.IsValue("shape"))
+        {
+            ReadShapeName(reader, m_ShapeName);
+        }
+        else if (reader.IsValue("min_radius"))
+        {
+            m_MinRadius = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("max_radius"))
+        {
+            m_MaxRadius = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("spine"))
+        {
+            StarSpine spine{};
+            spine.Length = (float)reader.GetValueFloat(0);
+            spine.Width = (float)reader.GetValueFloat(1);
+            spine.InnerColor = ReadColor(reader, 2);
+            spine.OuterColor = ReadColor(reader, 5);
+            spine.Alpha = (float)reader.GetValueFloat(8);
+            m_Spines.push_back(spine);
+        }
+    });
 
-    StarSpine* begin = m_SpineBegin;
-    StarSpine* end = m_SpineEnd;
-    int count = 0;
-    if (begin != nullptr)
-        count = (int)(end - begin);
-    if (count > 0)
+    if (!m_Spines.empty())
     {
-        float const step = (PI_FLOAT * 2.0f) / (float)count;
+        float const step = (PI_FLOAT * 2.0f) / (float)(int)m_Spines.size();
         float angle = 0.0f;
-        for (int i = 0; i < count; ++i)
+        for (StarSpine& spine : m_Spines)
         {
-            StarSpine* const e = &begin[i];
-            e->Cos = cosf(angle);
-            e->Sin = sinf(angle);
+            spine.Cos = cosf(angle);
+            spine.Sin = sinf(angle);
             angle += step;
-        }
-        for (int i = 0; i < count; ++i)
-        {
-            StarSpine* const e = &begin[i];
-            e->Length *= radiusScale;
-            e->Width *= radiusScale;
+            spine.Length *= radiusScale;
+            spine.Width *= radiusScale;
         }
     }
-    return found ? STAR_SECTION_LOADED : STAR_SECTION_NOT_LOADED;
+    return result;
 }
 
 
@@ -2448,124 +2170,30 @@ void ClearSolarStarArchShapes()
 
 // Retail: 0x00510d10
 CStarSphere::CStarSphere(IObjInspect* owner)
+    : m_Owner(owner)
 {
-    // Only the fields below are written; m_Dt and m_ViewPos..m_ScreenY stay as operator new left
-    // them. The readers: m_Dt is read by Draw and written only by UpdateIntensity (the solar's
-    // update), so it depends on the frame running an update first; m_ViewPos and
-    // m_ScreenDepth..m_ScreenY are written by Draw (m_ViewPos always, the screen values by the
-    // camera's Project) before DrawFlare reads m_ViewPos.z. m_ScreenZFlat and m_PixelScale start
-    // at 0: when the very first Draw's Project fails with the star in front (m_ViewPos.z < 0),
-    // DrawFlare's LensFlareDraw reads them before a successful Project path writes them.
-    m_Owner = owner;
-    m_Radius = 1000.0f;
-    m_ScreenZFlat = 0.0f;
-    m_PixelScale = 0.0f;
-
-    SunEffectBody* body = static_cast<SunEffectBody*>(operator new(sizeof(SunEffectBody)));
-    if (body != nullptr)
-        body->Init();
-    m_SunBody = body;
-
-    // Two children (lens_flare defaults 5/800, spines 1/1000).
-    m_LensFlare = StarFXChild40::Create(5.0f, 800.0f);
-    m_Spines = StarFXChild40::Create(1.0f, 1000.0f);
-
-    m_IntensityFadeIn = 1.0f;
-    m_IntensityFadeOut = 1.0f;
-    m_ZoneOcclusionFadeIn = 2.0f;
-    m_ZoneOcclusionFadeOut = 2.0f;
-
-    StarGlowDesc* glow = static_cast<StarGlowDesc*>(operator new(sizeof(StarGlowDesc)));
-    if (glow != nullptr)
-        glow->InitDefaults();
-    m_StarGlow = glow;
-    m_StarCenter = nullptr;
-    m_CoronaOcclusion = 0.0f;
-    m_ZoneOcclusion = 0.0f;
-    m_Intensity = 1.0f;
-
     // The body's LOD reduction = int((1 - g_SunEffectQuality) * max LOD + 0.5), all unrounded.
-    {
-        int const maxLOD = m_SunBody->GetMaxLOD();
-        double const scaled =
-            (1.0 - (double)g_SunEffectQuality) * (double)maxLOD + 0.5;
-        m_SunBody->SetLODReduction((int)scaled);
-    }
+    int const maxLOD = m_SunBody.GetMaxLOD();
+    double const scaled =
+        (1.0 - (double)g_SunEffectQuality) * (double)maxLOD + 0.5;
+    m_SunBody.SetLODReduction((int)scaled);
 }
 
 // Retail: 0x00510f10
-CStarSphere::~CStarSphere()
-{
-    // Every owned pointer is freed in this order: star glow, star center, sun body, lens flare
-    // via LensFlareFree, spines via SpinesFree.
-    operator delete(m_StarGlow);
-    operator delete(m_StarCenter);
-    operator delete(m_SunBody);
-    if (m_LensFlare != nullptr)
-    {
-        m_LensFlare->LensFlareFree();
-        operator delete(m_LensFlare);
-    }
-    if (m_Spines != nullptr)
-    {
-        m_Spines->SpinesFree();
-        operator delete(m_Spines);
-    }
-}
+CStarSphere::~CStarSphere() = default;
 
 // ------------------------------------------------ the star list
 
-// Types and helpers local to this file.
+// Variables local to this file.
 namespace
 {
-    // The static initializer: the self-linked sentinel, size 0, then the exit cleanup
-    // registered. The allocator byte is whatever the initializer's own argument byte held; it is
-    // never read.
-    // The exit cleanup: every node unlinked and freed with the size counting down, then the
-    // sentinel freed and both globals zeroed. The spheres themselves are not touched.
-    struct StarSphereListOwner
-    {
-        StarSphereList List;
-
-        // Retail: 0x0050c580
-        StarSphereListOwner()
-        {
-            List.AllocatorByte = 0;
-            StarSphereListNode* const sentinel =
-                static_cast<StarSphereListNode*>(operator new(sizeof(StarSphereListNode)));
-            sentinel->Next = sentinel;
-            sentinel->Prev = sentinel;
-            List.Sentinel = sentinel;
-            List.Count = 0;
-        }
-
-        // Retail: 0x0050c5c0
-        ~StarSphereListOwner()
-        {
-            StarSphereListNode* const sentinel = List.Sentinel;
-            StarSphereListNode* node = sentinel->Next;
-            while (node != sentinel)
-            {
-                StarSphereListNode* const next = node->Next;
-                node->Prev->Next = node->Next;
-                node->Next->Prev = node->Prev;
-                operator delete(node);
-                List.Count -= 1;
-                node = next;
-            }
-            operator delete(sentinel);
-            List.Sentinel = nullptr;
-            List.Count = 0;
-        }
-    };
-
-    StarSphereListOwner s_StarSphereListOwner;
+    std::list<CStarSphere*> s_StarSpheres;
 } // namespace
 
 // Retail: 0x0050c620
-StarSphereList* GetStarSphereList()
+std::list<CStarSphere*> const& GetStarSphereList()
 {
-    return &s_StarSphereListOwner.List;
+    return s_StarSpheres;
 }
 
 // Retail: 0x005125f0
@@ -2579,9 +2207,8 @@ Vector* CStarSphere::GetOwnerPosition(Vector* out) const
 // Retail: 0x00512620
 float CStarSphere::MaxGlowScale() const
 {
-    // The glow's scale (no test of the glow); the centre's scale or 0 without a centre; the
-    // centre's when it is strictly greater; times m_Radius.
-    float const glow = m_StarGlow->Scale;
+    // The centre's scale when it is strictly greater than the glow's.
+    float const glow = m_StarGlow.Scale;
     float center = 0.0f;
     if (m_StarCenter != nullptr)
         center = m_StarCenter->Scale;
@@ -2593,45 +2220,14 @@ float CStarSphere::MaxGlowScale() const
 CStarSphere* StarSphereCreateListed(IObjInspect* owner)
 {
     CStarSphere* const sphere = new CStarSphere(owner);
-
-    // push_back -- the new node's Next is the sentinel, its Prev the old tail, the sentinel's
-    // Prev and the old tail's Next become the node; the value is stored and the size bumped.
-    StarSphereList* const list = &s_StarSphereListOwner.List;
-    StarSphereListNode* const sentinel = list->Sentinel;
-    StarSphereListNode* const node =
-        static_cast<StarSphereListNode*>(operator new(sizeof(StarSphereListNode)));
-    node->Next = sentinel;
-    node->Prev = sentinel->Prev;
-    sentinel->Prev = node;
-    node->Prev->Next = node;
-    node->Sphere = sphere;
-    list->Count += 1;
-
-    // Returns back() -- the value of the sentinel's Prev.
-    return list->Sentinel->Prev->Sphere;
+    s_StarSpheres.push_back(sphere);
+    return sphere;
 }
 
-// Destroy all live stars before unlinking their nodes. The sentinel survives system changes.
 // Retail: 0x0050c6e0
 void StarSphereDestroyAll()
 {
-    // The deleting destructor on every non-null element.
-    StarSphereList* const list = &s_StarSphereListOwner.List;
-    StarSphereListNode* const sentinel = list->Sentinel;
-    for (StarSphereListNode* node = sentinel->Next; node != sentinel; node = node->Next)
-    {
-        delete node->Sphere;
-    }
-
-    // Every node unlinked and freed, the size counting down.
-    StarSphereListNode* node = list->Sentinel->Next;
-    while (node != list->Sentinel)
-    {
-        StarSphereListNode* const next = node->Next;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        operator delete(node);
-        list->Count -= 1;
-        node = next;
-    }
+    for (CStarSphere* const sphere : s_StarSpheres)
+        delete sphere;
+    s_StarSpheres.clear();
 }

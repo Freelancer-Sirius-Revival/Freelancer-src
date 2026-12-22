@@ -1493,10 +1493,8 @@ namespace
         s_FieldController->DrawFogOverlay(cam);
 
         // Read the burnthrough scale before the two factors of the billboard intensity.
-        StarSphereListNode* const sentinel = GetStarSphereList()->Sentinel;
-        for (StarSphereListNode* node = sentinel->Next; node != sentinel; node = node->Next)
+        for (CStarSphere* const star : GetStarSphereList())
         {
-            CStarSphere* const star = node->Sphere;
             float const burnthroughScale = s_FieldController->GetSunBurnthroughScaler();
             float const burnthroughIntensity = s_FieldController->GetSunBurnthroughIntensity();
             float const insideFade = s_FieldController->GetInsideFade();
@@ -2062,17 +2060,15 @@ void CSpaceCamera::EnvFXBeginCockpitPass()
 
     // Every entry of the star list. Fully inside a field (with g_SunHiddenByNebula) the entry's
     // zone occlusion is set to 1.0f; otherwise it draws with (camera, 1.0f).
-    StarSphereListNode* const sent = GetStarSphereList()->Sentinel;
-    for (StarSphereListNode* n = sent->Next; n != sent; n = n->Next)
+    for (CStarSphere* const star : GetStarSphereList())
     {
-        CStarSphere* const item = n->Sphere;
         if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE && g_SunHiddenByNebula)
         {
-            item->SetZoneOcclusion(1.0f);
+            star->SetZoneOcclusion(1.0f);
         }
         else
         {
-            item->Draw(this, 1.0f);
+            star->Draw(this, 1.0f);
         }
     }
 }
@@ -2090,11 +2086,9 @@ void CSpaceCamera::EnvFXEndCockpitPass()
     if (GetGameOption(GAME_OPT_SUN_EFFECTS) == 0)
         return;
 
-    StarSphereListNode* const sent = GetStarSphereList()->Sentinel;
-    for (StarSphereListNode* n = sent->Next; n != sent; n = n->Next)
+    for (CStarSphere* const star : GetStarSphereList())
     {
-        CStarSphere* const item = n->Sphere;
-        item->DrawFlare(this, 1.0f);
+        star->DrawFlare(this, 1.0f);
     }
 }
 

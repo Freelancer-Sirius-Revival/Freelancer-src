@@ -205,10 +205,9 @@ namespace
         // Every star of GetStarSphereList: its sun body's LOD reduction becomes
         // ftol(max LOD * (1.0f - q) + 0.5f).
         double const keep = 1.0 - q;
-        StarSphereListNode* const sentinel = GetStarSphereList()->Sentinel;
-        for (StarSphereListNode* node = sentinel->Next; node != sentinel; node = node->Next)
+        for (CStarSphere* const star : GetStarSphereList())
         {
-            SunEffectBody* const body = node->Sphere->GetSunBody();
+            SunEffectBody* const body = star->GetSunBody();
             body->SetLODReduction((int)((double)body->GetMaxLOD() * keep + 0.5));
         }
     }
