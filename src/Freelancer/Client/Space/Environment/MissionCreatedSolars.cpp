@@ -1,6 +1,4 @@
-// Loader of Universe\MissionCreatedSolars.ini, on first use.
-//
-// The data and its readers are described in MissionCreatedSolars.h.
+// The loader of Universe\MissionCreatedSolars.ini.
 //
 // Retail: freelancer.exe, the MissionCreatedSolars loader.
 
@@ -15,14 +13,13 @@
 std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
 bool g_MissionCreatedSolarsLoaded = false;
 
-// Attempt the load only once, even if the file is absent. One section can supply several bases.
+// Tries once, also when the file is missing. A section can have several bases.
 // Retail: 0x00476c40
 void LoadMissionCreatedSolars()
 {
     if (g_MissionCreatedSolarsLoaded)
         return;
 
-    // The latch first, then the path against no file system.
     char path[MAX_PATH];
     g_MissionCreatedSolarsLoaded = true;
     GetFileSysPath(path, "Universe\\MissionCreatedSolars.ini", nullptr);
@@ -60,7 +57,7 @@ void LoadMissionCreatedSolars()
                 hasPos = true;
             }
 
-            // All three seen -> push the record, start over (tested after every key).
+            // A base is complete with these three keys.
             if (!hasBase || !hasInfo || !hasPos)
                 continue;
 
@@ -76,10 +73,10 @@ void LoadMissionCreatedSolars()
     }
 }
 
-// Cache the last infocard for each nickname independently of the base records.
+// From the sections [MissionCreatedNonDockableSolar].
 bool FindMissionCreatedNonDockableSolar(unsigned nicknameID, int* outIDsInfo)
 {
-    // Nickname id -> ids_info, read on the first call.
+    // By nickname id.
     static std::map<unsigned, int> s_InfoByNickname;
     static bool s_Loaded = false;
     if (!s_Loaded)
@@ -116,7 +113,7 @@ bool FindMissionCreatedNonDockableSolar(unsigned nicknameID, int* outIDsInfo)
     return true;
 }
 
-// Use the first matching base in file order. A miss leaves both outputs untouched.
+// The first base in the file with this id. The outputs stay unchanged when there is none.
 // Retail: 0x00476fe0
 bool FindMissionCreatedSolar(unsigned baseID, Vector* outPos, int* outIDsInfo)
 {

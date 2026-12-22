@@ -1,7 +1,4 @@
-// The asteroid field's cube map and the game object (CCliMedAsteroidGameobj) each live asteroid
-// of a field cube gets on the client.
-//
-// The classes are declared in CliAsteroidMed.h.
+// The real asteroids of a field, in cubes around the camera.
 //
 // Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
@@ -21,27 +18,18 @@
 #include <cstdint>
 #include <utility>
 
-// ===========================================================================
-// CCliMedAsteroidGameobj
-// ===========================================================================
-
 CCliMedAsteroidGameobj::CCliMedAsteroidGameobj()
     : CClientGameobj(ClientGameobjKind::MED_ASTEROID)
 {
-    // m_WatchListed is not written here; ApplyEvent stores the instant-kill byte into it
-    // after PostCreateInit has already read it.
 }
 
 // Retail: 0x00524ee0
 bool CCliMedAsteroidGameobj::Find(unsigned const& id)
 {
-    // The exe imports the reference overload of CObject::Find and passes the slot's own
-    // reference argument through.
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
     return m_Object != nullptr;
 }
 
-// Instant-kill asteroids explode at the contact point when a ship touches them.
 // Retail: 0x00524f20
 void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
                                                    void const* subObjID, CClientGameobj* other,
@@ -56,7 +44,6 @@ void CCliMedAsteroidGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* 
     CClientGameobj::OnSurfaceCollisionHit(contact, subObjID, other, otherSubObjID);
 }
 
-// Instant-kill asteroids use the separate Bad Lands collision report.
 // Retail: 0x00524f80
 void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const* contact,
                                                      void const* subObjID, CClientGameobj* other,
@@ -71,8 +58,8 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
     if (other->GetID() == 0)
         return;
 
-    // In multiplayer only an object the local player owns reports -- its CSimple's owner
-    // player, or the player connection id when it is no CSimple.
+    // In multiplayer only for objects of the local player. An object that is no CSimple belongs to
+    // the player.
     if (!SinglePlayer())
     {
         CObject* const otherObj = other->GetObject();
@@ -85,7 +72,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
             return;
     }
 
-    // With the server connection shut down there is no one to tell.
+    // The connection has ended.
     IServer* const server = GetLocalServerInterface();
     if (server == nullptr)
         return;
@@ -96,7 +83,7 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
     server->SPBadLandsObjCollision(info, GetPlayerConnectionID());
 }
 
-// Queue the explosion only when no other action is pending.
+// Once; while another action waits, nothing happens.
 // Retail: 0x00525040
 void CCliMedAsteroidGameobj::Explode(Vector const* pos)
 {
@@ -115,21 +102,16 @@ void CCliMedAsteroidGameobj::Explode(Vector const* pos)
               "Explosion process for asteroid should be set to none");
         return;
     }
-    // The pointer itself, no stack copy (unlike DynamicAsteroid's Explode).
     Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
     m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, where));
 }
-
-// ===========================================================================
-// The cube value
-// ===========================================================================
 
 CliAsteroidCube::CliAsteroidCube()
     : CubeID(0)
 {
 }
 
-// The object database deletes the remaining asteroids on its next removal pass.
+// The object database deletes the asteroids later.
 // Retail: 0x00524af0
 CliAsteroidCube::~CliAsteroidCube()
 {
@@ -137,7 +119,7 @@ CliAsteroidCube::~CliAsteroidCube()
         entry.second->MarkForRemoval(true);
 }
 
-// Register newly active asteroids in the client object database. Removal is deferred.
+// A new asteroid goes into the object database, one that is gone is removed later.
 // Retail: 0x00524cb0
 void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
 {
@@ -157,7 +139,7 @@ void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
             event->AsteroidID, med));
         med->Find(event->ObjID);
         med->PostCreateInit();
-        // The instant-kill flag is stored after PostCreateInit.
+        // PostCreateInit must run without the flag.
         med->SetWatchListed(event->InstantKill);
         ClientObjDB_RegisterGameobj(med, false);
         return;

@@ -1,7 +1,5 @@
-// The per-system hub: entering and leaving a system, loading the system ini, the preload lists,
-// the nebula list, texture panels, the background star sphere, and the per-frame tick of them.
-//
-// The declarations are in StarSys.h.
+// The current system on the client: entering and leaving it, its file, its background, its music
+// and the update of everything around the ships.
 //
 // Retail: freelancer.exe, Client\space\StarSys.cpp (with the StarSphere.h background object).
 
@@ -50,78 +48,70 @@
 #include <cstring>
 #include <list>
 
-// Constants local to this file.
 namespace
 {
-    // A negative fade makes SetClientBackgroundMusic take the configured music_fade_time.
+    // SetClientBackgroundMusic then takes music_fade_time.
     constexpr float MUSIC_DEFAULT_FADE = -1.0f;
-    // The hostile scan for the danger music runs every MUSIC_DANGER_SCAN_SECONDS; storing
-    // MUSIC_DANGER_SCAN_NOW in the timer makes the next update scan.
+    // Seconds between two searches for hostile ships. MUSIC_DANGER_SCAN_NOW in the timer starts a
+    // search in the next update.
     constexpr float MUSIC_DANGER_SCAN_SECONDS = 2.0f;
     constexpr float MUSIC_DANGER_SCAN_NOW = 1000.0f;
 
-    // Background detail above which the star sphere shows complex stars, basic stars, or
-    // only nebulae; at or below the last it is off.
+    // The background detail from which the sky shows complex stars, basic stars or only nebulae.
     constexpr float STAR_SPHERE_COMPLEX_STARS_DETAIL = 0.75f;
     constexpr float STAR_SPHERE_BASIC_STARS_DETAIL = 0.5f;
     constexpr float STAR_SPHERE_NEBULAE_DETAIL = 0.001f;
 
-    // GetAttitudeClass: an attitude at or below the first is hostile, at or above the second
-    // friendly.
+    // An attitude up to the first is hostile, from the second on friendly.
     constexpr float ATTITUDE_HOSTILE_LIMIT = -0.6f;
     constexpr float ATTITUDE_FRIENDLY_LIMIT = 0.6f;
 } // namespace
 
-// Types and helpers local to this file.
 namespace
 {
-    // {voice, msg} pair of the [Archetype] voice = list.
+    // [Archetype] voice
     struct StarSysVoiceLine
     {
         unsigned VoiceID;
         unsigned MsgID;
     };
 
-    // Roots still loaded when the previous system was left (CKeepLoadedRoots).
+    // Archetypes of the last system, kept until the new one is loaded.
     std::list<Archetype::CRootArchetype*> s_KeepAliveRoots;
-    // [Archetype] voice = pairs.
+    // [Archetype] voice
     std::list<StarSysVoiceLine> s_PreloadVoices;
-    // [Archetype] snd = ids.
+    // [Archetype] snd
     std::list<unsigned> s_PreloadSounds;
-    // [Archetype] archetype preloads.
+    // [Archetype]
     std::list<Archetype::CRootArchetype*> s_PreloadArchetypes;
-    // [Object] archetype= preloads (PreloadSystemObjectArchetypes), released once the INI loaded.
+    // [Object] archetype. Released once the file is loaded.
     std::list<Archetype::CRootArchetype*> s_ObjectArchetypes;
-    // The [TexturePanels] shape DB.
+    // [TexturePanels]
     ShapeDB s_StarSysShapeDB;
-    // The nebulae of the current system.
     std::list<CNebulaEffect*> s_Nebulae;
 
-    // The scripted music override (StarSysSetMusicOverride / StarSysClearMusicOverride).
-    // StarSysEnter resets it on every system enter.
-    bool s_MusicOverrideLoop = false;          // else the music plays once
+    // Music set by a mission. StarSysEnter resets it.
+    bool s_MusicOverrideLoop = false;          // false: the music plays once
     float s_MusicOverrideFade = 0.0f;
     unsigned s_MusicOverrideTrack = 0;
     unsigned s_MusicOverrideBattle = 0;
     unsigned s_MusicOverrideDanger = 0;
     unsigned s_MusicOverrideSpace = 0;
-    // The system's own tracks ([Music] battle/danger/space).
+    // [Music]
     unsigned s_MusicSystemBattle = 0;
     unsigned s_MusicSystemDanger = 0;
     unsigned s_MusicSystemSpace = 0;
 
-    // The current system.
     Universe::ISystem const* s_System = nullptr;
 
-    // Music state machine.
-    // s_MusicState: the track the music state machine plays.
+    // What the music follows.
     enum MusicState
     {
         MUSIC_STATE_SPACE = 0,
         MUSIC_STATE_DANGER = 1,
         MUSIC_STATE_BATTLE = 2,
         MUSIC_STATE_OVERRIDE = 3,
-        MUSIC_STATE_SILENT = 4 // the player's ship is jumping
+        MUSIC_STATE_SILENT = 4
     };
     MusicState s_MusicState = MUSIC_STATE_SPACE;
     unsigned s_MusicTrack = 0;
@@ -131,13 +121,12 @@ namespace
     float s_MusicDangerScanTime = 0.0f;
     bool s_MusicDanger = false;
 
-    // Player collisions are not reported until this client time.
+    // Seconds of the client time.
     double s_PlayerCollisionsSuppressedUntil = 0.0;
 
-    // [System] space_color.
+    // [System] space_color
     unsigned char s_SpaceColor[3] = {0x00, 0x00, 0x40};
 
-    // The player's IObjRW; the CObject behind it is IObjInspectImpl's CBase::Object.
     IObjRW* PlayerObjRW()
     {
         return GetPlayerObjRW();
@@ -148,27 +137,23 @@ namespace
         return static_cast<IObjInspectImpl*>(player)->GetCObject();
     }
 
-    // The client ObjDB lookup.
     IObjRW* FindClientObject(unsigned id)
     {
         return ClientObjDB_FindObject(id, ANY_GAMEOBJ_KIND);
     }
 
-    // Pin one [Object] archetype of the system file: resolve it by kind (0 simple, 2 solar,
-    // 4 asteroid), build the companion's material cache, AddRef, remember it.
+    // The class of an archetype of an [Object] section.
     enum PreloadArchKind
     {
         PRELOAD_ARCH_SIMPLE = 0,
         PRELOAD_ARCH_SOLAR = 2,
         PRELOAD_ARCH_ASTEROID = 4
     };
-    // fileName is the system file that names the archetype.
+    // fileName: for the message.
     // Retail: 0x00553100
     void PreloadObjectArchetype(char const* name, int kind, char const* fileName)
     {
-        // An entry is skipped after a miss on a solar or asteroid lookup (an error is logged),
-        // for an unknown kind and when GetSimple finds nothing, so nothing is pinned for it. The
-        // original goes on with the name pointer as the archetype.
+        // An archetype that does not exist is left out.
         Archetype::CRootArchetype* arch = nullptr;
         if (kind == PRELOAD_ARCH_SIMPLE)
         {
@@ -210,7 +195,7 @@ namespace
         s_ObjectArchetypes.push_back(arch);
     }
 
-    // Acquire the message until ReleaseSystemPreloads looks it up again by both IDs.
+    // Holds the message until ReleaseSystemPreloads.
     void PreloadVoiceLine(unsigned voiceID, unsigned msgID)
     {
         CVoiceProfile* const voice = LookupClientVoice(voiceID);
@@ -234,7 +219,7 @@ namespace
         s_PreloadVoices.push_back(line);
     }
 
-    // Walk the system file's [Object] blocks and pin every archetype= as a solar.
+    // All solars of the system file.
     // Retail: 0x005547c0
     void PreloadSystemObjectArchetypes(unsigned const* systemID)
     {
@@ -257,7 +242,7 @@ namespace
         }
     }
 
-    // Copy up to capacity - 1 characters and terminate. A null source gives the empty string.
+    // src may be null.
     void CopyTruncated(char* dest, unsigned capacity, char const* src)
     {
         if (src == nullptr)
@@ -274,11 +259,11 @@ namespace
 
     unsigned char FloatToByte(float value)
     {
-        // MSVCRT ftol truncates; the low byte is stored.
+        // A value above 255 wraps around.
         return (unsigned char)(int)value;
     }
 
-    // Load and keep the archetypes, sounds and voice lines the [Archetype] section names.
+    // [Archetype]
     void LoadPreloadSection(INIReader& reader)
     {
         while (reader.ReadValue())
@@ -333,11 +318,11 @@ namespace
         }
     }
 
-    // Create and load the nebula of a [Nebula] section. path is the system file, for the log.
+    // [Nebula]. path: for the message.
     void LoadNebulaSection(INIReader& reader, char const* path)
     {
-        char file[0x100];  // TString<256>
-        char zone[0x40];   // TString<64>
+        char file[0x100];
+        char zone[0x40];
         file[0] = '\0';
         zone[0] = '\0';
         CNebulaEffect* nebula = nullptr;
@@ -345,7 +330,7 @@ namespace
         {
             if (reader.IsValue("file"))
             {
-                // One nebula per block; the last file= names its file.
+                // The last file of the section counts.
                 CopyTruncated(file, sizeof(file), reader.GetValueString());
                 if (nebula == nullptr)
                     nebula = NebulaCreate();
@@ -357,8 +342,7 @@ namespace
         }
         if (nebula == nullptr)
             return;
-        // A nebula lives in its zone; one whose zone the system does not have is left
-        // out.
+        // The nebula needs its zone.
         if (Universe::GetZone(zone) == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -372,21 +356,20 @@ namespace
         s_Nebulae.push_back(nebula);
     }
 
-    // Load the system INI in one pass, section by section.
     // Retail: 0x00553740
     void StarSysLoadINI(char const* path)
     {
         ClientObjDB_FreeSpatial();
         SpaceResetFarClip();
 
-        bool asteroidsLoaded = false; // once per call
+        bool asteroidsLoaded = false;
 
         INIReader reader;
         if (!reader.Open(path, false))
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: unknown system (%s)\n", __FILE__, __LINE__,
                   path);
-            ClientObjDB_RebuildSpatial(); // no close on this path
+            ClientObjDB_RebuildSpatial();
             return;
         }
 
@@ -472,7 +455,6 @@ namespace
             }
             else if (reader.IsHeader("LightSource"))
             {
-                // The original calls Load on the null light when the allocation fails.
                 void* const mem = GameLightHeapAlloc(sizeof(CGameLight));
                 if (mem == nullptr)
                 {
@@ -503,8 +485,8 @@ namespace
                     CmnAsteroid::Load(s_System != nullptr ? s_System->GetID() : 0);
                     asteroidsLoaded = true;
                 }
-                char file[0x100];  // TString<256>
-                char zone[0x40];   // TString<64>
+                char file[0x100];
+                char zone[0x40];
                 file[0] = '\0';
                 zone[0] = '\0';
                 while (reader.ReadValue())
@@ -525,7 +507,7 @@ namespace
         ClientObjDB_RebuildSpatial();
     }
 
-    // Drop the [Archetype] preloads of the system being left.
+    // The preloads of [Archetype].
     // Retail: 0x00554ce0
     void ReleaseSystemPreloads()
     {
@@ -561,8 +543,7 @@ namespace
         s_PreloadVoices.clear();
     }
 
-    // The Archetype::Enum* callback of the leave path: keep every loaded root alive across the
-    // system switch (released again by the next StarSysEnter).
+    // Archetypes that both systems use stay loaded.
     struct CKeepLoadedRoots : Archetype::CArchEnumeratorArchetype
     {
         // Retail: 0x00554e20
@@ -577,8 +558,8 @@ namespace
         }
     };
 
-    // PhySys::g_CollisionFilter while in a system: in multiplayer, collisions that involve the
-    // local player's own objects are ignored until s_PlayerCollisionsSuppressedUntil.
+    // In multiplayer the objects of the local player do not collide until
+    // s_PlayerCollisionsSuppressedUntil.
     // Retail: 0x005544e0
     IVP_BOOL __cdecl StarSysCollisionFilter(IVP_Real_Object* a, IVP_Real_Object* b)
     {
@@ -587,7 +568,6 @@ namespace
         if (a == nullptr || b == nullptr)
             return IVP_TRUE;
 
-        // IVP_Real_Object::client_data, the CObject back-pointer.
         CObject* objA = static_cast<CObject*>(a->client_data);
         CObject* objB = static_cast<CObject*>(b->client_data);
 
@@ -607,13 +587,12 @@ namespace
         if (ownerA != self && ownerB != self)
             return IVP_FALSE;
 
-        // TRUE once now > s_PlayerCollisionsSuppressedUntil (or unordered).
         if (GetClientElapsedTime() <= s_PlayerCollisionsSuppressedUntil)
             return IVP_FALSE;
         return IVP_TRUE;
     }
 
-    // Is anything on the player's scanner hostile to the player?
+    // True when the scanner of the player shows a hostile object.
     // Retail: 0x00555240
     bool ScannerSeesHostile()
     {
@@ -636,7 +615,6 @@ namespace
             IObjRW const* const target = WatchedObject(scanner->Scans.GetEntries()[i]);
             if (target == nullptr)
                 continue;
-            // GetAttitudeClass(player, target): the target's attitude towards the player.
             if (GetAttitudeClass(PlayerObjRW(), target) == ATTITUDE_HOSTILE)
                 return true;
         }
@@ -645,7 +623,7 @@ namespace
 
 } // namespace
 
-// Load one background layer's mesh when it is not bound yet.
+// On the first call.
 // Retail: 0x00552fd0
 void StarSphereLayer::Load()
 {
@@ -666,7 +644,7 @@ void StarSphereLayer::Load()
     }
 }
 
-// Switch background meshes only when the quality changes. Draw the stars before the nebulae.
+// The meshes change only with the quality.
 // Retail: 0x00552ea0
 void StarSphereBackground::Render(CSpaceCamera* camera)
 {
@@ -705,7 +683,6 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
     if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                       reinterpret_cast<void**>(&appearance)) == 0)
     {
-        // Draw order: basic stars, complex stars, nebulae.
         if (Layers[STAR_SPHERE_LAYER_BASIC_STARS].Holder.HasInstance())
             appearance->DrawStarsphere(camera, Layers[STAR_SPHERE_LAYER_BASIC_STARS].Holder.EngineInstance);
         if (Layers[STAR_SPHERE_LAYER_COMPLEX_STARS].Holder.HasInstance())
@@ -717,19 +694,14 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
         appearance->Release();
 }
 
-// ------------------------------------------------------------------------ globals
-
 unsigned char g_StarSysAmbientRGB[3] = {0, 0, 0};
 unsigned char g_StarSysAmbientWorkRGB[3] = {0, 0, 0};
 
 StarSphereBackground g_StarSphereBackground;
 
-// ------------------------------------------------------------------------ StarSphere
-
 // Retail: 0x00552b80
 StarSphereBackground::StarSphereBackground()
 {
-    // Each layer: the holder constructed, the name cleared.
     for (int i = 0; i < STAR_SPHERE_LAYER_COUNT; ++i)
     {
         Layers[i].Holder.Construct();
@@ -742,7 +714,7 @@ StarSphereBackground::StarSphereBackground()
 // Retail: 0x00552c70
 StarSphereBackground::~StarSphereBackground()
 {
-    // The layers' instances are not destroyed here.
+    // The meshes are not released here.
 }
 
 // Retail: 0x00552e70
@@ -752,7 +724,7 @@ void StarSphereDraw(CSpaceCamera* camera)
         g_StarSphereBackground.Render(camera);
 }
 
-// Select the layers for the next render without loading their meshes yet.
+// 0 to 1. The next draw loads the meshes.
 // Retail: 0x00552cd0
 void StarSphereApplyDetail(float value)
 {
@@ -770,8 +742,6 @@ void StarSphereApplyDetail(float value)
     if (!(value > STAR_SPHERE_NEBULAE_DETAIL))
         g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_OFF;
 }
-
-// ------------------------------------------------------------------------ StarSys
 
 // Retail: 0x005556a0
 Universe::ISystem const* StarSysGetSystem()
@@ -793,7 +763,7 @@ std::list<CNebulaEffect*>& StarSysNebulaList()
     return s_Nebulae;
 }
 
-// Try the hint first, then take the first nebula with a positive ZoneExteriorFactor in system file order.
+// hint is tested first, then the nebulae in the order of the system file.
 // Retail: 0x005553b0
 CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEffect* hint)
 {
@@ -825,7 +795,7 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
     return nullptr;
 }
 
-// Full immersion samples the fog and advances background lightning. Otherwise use space_color.
+// The fog colour inside a nebula, otherwise space_color.
 // Retail: 0x005552e0
 void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB)
 {
@@ -851,11 +821,11 @@ unsigned char const* StarSysSpaceColor()
     return s_SpaceColor;
 }
 
-// Return shared working storage overwritten on the next call.
+// The next call overwrites the result.
 // Retail: 0x00555470
 unsigned char const* StarSysAmbientColor()
 {
-    // Base + GAME_OPT_AMBIENT, clamped at 0xff only (a signed compare).
+    // The option for ambient light is added.
     int const ambient = GetGameOption(GAME_OPT_AMBIENT);
     for (int i = 0; i < 3; ++i)
     {
@@ -866,13 +836,13 @@ unsigned char const* StarSysAmbientColor()
     return g_StarSysAmbientWorkRGB;
 }
 
-// Keep the previous system's loaded archetypes alive until the new system and player are connected.
+// The archetypes of the last system stay loaded until the new system is ready.
 // Retail: 0x005545a0
 void StarSysEnter(unsigned systemID)
 {
     RefreshLoadingProgress();
     s_System = Universe::GetSystem(systemID);
-    // The original goes on and faults reading the null system's file name.
+    // An unknown id. Freelancer 1.1 crashes here.
     if (s_System == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
@@ -927,7 +897,7 @@ void StarSysEnter(unsigned systemID)
     s_KeepAliveRoots.clear();
 }
 
-// During a system switch retain the player and pin loaded archetypes until StarSysEnter.
+// The player's ship stays when the system changes. Null removes it too.
 // Retail: 0x00554ab0
 void StarSysLeave(IObjRW* player)
 {
@@ -942,12 +912,10 @@ void StarSysLeave(IObjRW* player)
         Archetype::EnumEquipment(&keep);
     }
 
-    // A local list holding player -- pushed even when player is null -- handed to
-    // ClientObjDB_ClearExcept below. The Gameobj list entries are the IObjRW pointers themselves
-    // (IObjRW is the Gameobj's first base).
+    // May contain null.
     std::list<CClientGameobj*> keepObjects;
     keepObjects.push_back(static_cast<CClientGameobj*>(player));
-    // Clears the current nebula and its fog factor and sets the nebula update timer to 10.0f.
+    // The ship is no longer in a nebula.
     if (player != nullptr)
         static_cast<CClientGameobj*>(player)->ResetNebula();
     RefreshLoadingProgress();
@@ -956,10 +924,8 @@ void StarSysLeave(IObjRW* player)
         CmnAsteroid::Unload(StarSysGetActiveSystemID());
     RefreshLoadingProgress();
     TradeLaneShutdown();
-    // The ObjDB cleared except the list.
     ClientObjDB_ClearExcept(&keepObjects);
-    // The light grid reset, then every GameLight detached and disabled, the still-referenced
-    // ones re-enabled.
+    // Lights that are still in use stay on.
     LightGridReset();
     CGameLight::LeaveSystem();
     PhySys::Shutdown(StarSysGetActiveSystemID());
@@ -991,11 +957,9 @@ void StarSysLeaveWithoutPlayer()
     StarSysLeave(nullptr);
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The space track: the scripted override, else the music of the smallest music zone the player is
-    // in, else the system's track.
+    // A mission's music first, then the smallest music zone the player is in, then the system.
     unsigned SpaceMusicTrack()
     {
         if (s_MusicOverrideSpace != 0)
@@ -1016,11 +980,11 @@ namespace
         return s_MusicSystemSpace;
     }
 
-    // Choose the track from the battle, danger, jump and override state and cross-fade to it.
+    // Changes the track with a fade.
     void UpdateMusic(float dt)
     {
         ISoundSource* source = nullptr;
-        if (BindClientBackgroundMusic(&source)) // AddRef'd
+        if (BindClientBackgroundMusic(&source)) // holds a reference
         {
             if (source->IsFinished())
                 StarSysClearMusicOverride();
@@ -1041,7 +1005,7 @@ namespace
         bool playerJumping = false;
         {
             IObjRW* const player = GetPlayerObjRW();
-            // The player ship Gameobj's jump state, read with no class test.
+            // The player's object is a ship.
             if (player != nullptr)
                 playerJumping = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != JUMP_STATE_NONE;
         }
@@ -1107,7 +1071,7 @@ namespace
             track = overrideTrack;
             break;
         default:
-            track = 0; // MUSIC_STATE_SILENT and anything else
+            track = 0;
             break;
         }
 
@@ -1120,7 +1084,7 @@ namespace
     }
 } // namespace
 
-// Update the environment from the listener camera before choosing music from the player state.
+// The surroundings of the camera, then the music for the player's ship.
 // Retail: 0x00554eb0
 void StarSysUpdate(float dt)
 {
@@ -1137,7 +1101,6 @@ void StarSysUpdate(float dt)
 
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
     {
-        // Every nebula's Update with (camera, dt).
         if (GetGameOption(GAME_OPT_NEBULA) != 0 && !s_Nebulae.empty())
         {
             for (CNebulaEffect* const nebula : s_Nebulae)
@@ -1173,7 +1136,7 @@ void StarSysPreloadVoiceMessage(unsigned voiceID, unsigned msgID)
     PreloadVoiceLine(voiceID, msgID);
 }
 
-// A nonzero override track takes priority over space, danger and battle music.
+// overrideMusic replaces all other music.
 // Retail: 0x00553340
 void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned battleMusic,
                              unsigned overrideMusic, float fade, bool playOnce)
@@ -1197,11 +1160,10 @@ void StarSysClearMusicOverride()
     s_MusicOverrideLoop = true;
 }
 
-// Flag battle music for damage between the player and an object hostile to the player.
+// A hit between the player and a hostile object starts the battle music.
 // Retail: 0x00553250
 void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
 {
-    // The inflictor is read inline, not through GetInflictorID.
     IObjRW* const player = PlayerObjRW();
     if (player == nullptr)
         return;
@@ -1226,7 +1188,7 @@ void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
         s_MusicBattleHit = true;
 }
 
-// shipID identifies the ship changing target. Only the player ship can trigger battle music here.
+// shipID: the ship with a new target. Only the player's ship matters.
 // Retail: 0x005532d0
 void StarSysNoteTargetChange(unsigned shipID)
 {
@@ -1256,7 +1218,6 @@ void StarSysSuppressPlayerCollisions(double seconds)
     s_PlayerCollisionsSuppressedUntil = GetClientElapsedTime() + seconds;
 }
 
-// Helpers local to this file.
 namespace
 {
     CShip const* ShipOfObject(IObjInspect const* object)
@@ -1279,7 +1240,7 @@ bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other
     return own->GroupID != 0 && own->GroupID == theirs->GroupID;
 }
 
-// Classify the viewer's attitude toward the target. Missing objects and failed queries are neutral.
+// A missing object or a failed query counts as neutral.
 // Retail: 0x0045a490
 AttitudeClass GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer)
 {
@@ -1294,7 +1255,6 @@ AttitudeClass GetAttitudeClass(IObjInspect const* target, IObjInspect const* vie
             return ATTITUDE_NEUTRAL;
         return ATTITUDE_HOSTILE;
     }
-    // An unordered attitude also counts as neutral.
     if (!(attitude >= ATTITUDE_FRIENDLY_LIMIT))
         return ATTITUDE_NEUTRAL;
     return ATTITUDE_FRIENDLY;

@@ -1,7 +1,5 @@
-// The per-system hub: entering a system loads the system ini, keeps the preload lists that pin
-// archetypes, sounds and voice lines for the stay, owns the nebula list, the [TexturePanels]
-// shape DB and the background star sphere, and ticks nebulae, texture panels, asteroid fields,
-// space dust and the music state every frame.
+// The current system on the client: entering and leaving it, its file, its nebulae, its background,
+// its music and the update of everything around the ships.
 //
 // Retail: freelancer.exe, Client\space\StarSys.cpp and StarSphere.h.
 
@@ -19,26 +17,22 @@ class Vector;
 struct IObjRW;
 struct DamageList;
 
-
 namespace Universe
 {
     struct ISystem;
 }
 
-// ------------------------------------------------------------------------ StarSphere.h
-
-// One background layer: a mesh holder plus the name of its mesh. A bare object handle, not an
-// Object3D: its destructor releases nothing.
+// A mesh of the background. It is not released with the layer.
 struct StarSphereLayer
 {
     CMeshHolder Holder;
     CacheString Name;
 
-    // Load the layer's mesh when it is not bound yet.
+    // On the first call.
     void Load();
 };
 
-// Mesh slots named by [Background]. The legacy file key also sets the complex stars.
+// [Background]. The old key file also sets the complex stars.
 enum StarSphereLayerIndex
 {
     STAR_SPHERE_LAYER_NEBULAE,
@@ -47,11 +41,11 @@ enum StarSphereLayerIndex
     STAR_SPHERE_LAYER_COUNT
 };
 
-// StarSphereBackground::DesiredQuality / CurrentQuality: which of the three layers are loaded.
+// The layers that are drawn.
 enum StarSphereQuality
 {
-    STAR_SPHERE_QUALITY_OFF = 0,          // no layer
-    STAR_SPHERE_QUALITY_NEBULAE = 1,      // the nebulae layer
+    STAR_SPHERE_QUALITY_OFF = 0,
+    STAR_SPHERE_QUALITY_NEBULAE = 1,
     STAR_SPHERE_QUALITY_BASIC_STARS = 2,   // nebulae and basic stars
     STAR_SPHERE_QUALITY_COMPLEX_STARS = 3  // nebulae and complex stars
 };
@@ -60,82 +54,72 @@ struct StarSphereBackground
 {
     StarSphereLayer Layers[STAR_SPHERE_LAYER_COUNT];
     StarSphereQuality CurrentQuality;
-    StarSphereQuality DesiredQuality; // written by the star_sphere perf option
+    StarSphereQuality DesiredQuality; // from the option for the background
 
     StarSphereBackground();
     ~StarSphereBackground();
 
-    // Load the layers the desired quality needs, then draw them.
+    // Loads what the quality needs.
     void Render(CSpaceCamera* camera);
 };
 
 extern StarSphereBackground g_StarSphereBackground;
 
-// Draw the background when GAME_OPT_BACKGROUND_GROUP and GAME_OPT_STARS are on.
+// Only with the options for the background and the stars.
 void StarSphereDraw(CSpaceCamera* camera);
 
-// The `star_sphere` perf option (IDS 0x57b): pick the desired quality.
+// 0 to 1.
 void StarSphereApplyDetail(float value);
 
-// ------------------------------------------------------------------------ StarSys.cpp
-
-// [Ambient] color, and the working copy StarSysAmbientColor computes from it.
+// [Ambient] color, and the result of StarSysAmbientColor.
 extern unsigned char g_StarSysAmbientRGB[3];
 extern unsigned char g_StarSysAmbientWorkRGB[3];
 
-// The current system.
 Universe::ISystem const* StarSysGetSystem();
 
-// The current system's id, 0 when there is none.
+// 0 without a system.
 unsigned StarSysGetActiveSystemID();
 
-// The nebula list.
 std::list<CNebulaEffect*>& StarSysNebulaList();
 
-// The nebula whose ZoneExteriorFactor at pos is > 0; hint is tried first.
-// outFactor (may be null) receives the factor, 0 when none.
+// The nebula at pos, or null. outFactor: 0 to 1, how deep pos is inside; may be null. hint is
+// tested first.
 CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEffect* hint);
 
-// The fog colour at pos: the nebula's fog colour * 255 when a nebula covers pos with a factor
-// >= 1, else the system's space_color.
+// The fog colour of the nebula when pos is fully inside one, otherwise space_color.
 void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB);
 
-// The [System] space_color bytes.
+// [System] space_color
 unsigned char const* StarSysSpaceColor();
 
-// Ambient bytes + GAME_OPT_AMBIENT, clamped at 0xff, in g_StarSysAmbientWorkRGB.
+// [Ambient] color and the option for ambient light. The next call overwrites the result.
 unsigned char const* StarSysAmbientColor();
 
-// Enter the system: bind the current system, PhySys, the system INI and the preload lists.
+// Loads the system.
 void StarSysEnter(unsigned systemID);
 
-// Per-frame tick.
 void StarSysUpdate(float dt);
 
-// Is (voice, msg) on the [Archetype] voice preload list?
+// The message is loaded for this system.
 bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID);
-// Acquire the voice message and append it to that list (the body is the file-local
-// PreloadVoiceLine). Also called by the NN voice queue.
+// Holds the message until the system is left.
 void StarSysPreloadVoiceMessage(unsigned voiceID, unsigned msgID);
 
-// Set the scripted music override with its fade. With playOnce the music does not loop.
+// Music set by a mission. fade in seconds.
 void StarSysSetMusicOverride(unsigned spaceMusic, unsigned dangerMusic, unsigned battleMusic,
                              unsigned overrideMusic, float fade, bool playOnce);
-// Drop the music override.
 void StarSysClearMusicOverride();
 
-// A hit between victim and the object the damage record names; flags battle music when one
-// side is the player and the other is hostile to it.
+// Starts the battle music when the player and a hostile object hit each other.
 void StarSysNoteDamage(IObjRW* victim, DamageList const* damage);
-// When shipID is the player ship, flag battle music if its current target is hostile.
+// Starts the battle music when the player selects a hostile target.
 void StarSysNoteTargetChange(unsigned shipID);
 
-// Suppress player collision reporting for seconds from now.
+// Seconds from now.
 void StarSysSuppressPlayerCollisions(double seconds);
 
-// Leave the current system (StarSysLeaveWithoutPlayer passes a null player).
+// The player's ship stays. Null is allowed.
 void StarSysLeave(IObjRW* player);
-// StarSysLeave(nullptr).
 void StarSysLeaveWithoutPlayer();
 
 enum AttitudeClass : int
@@ -145,10 +129,9 @@ enum AttitudeClass : int
     ATTITUDE_FRIENDLY = 1,
 };
 
-// The viewer's attitude towards the target. Pass (player, other) for the other object's
-// attitude towards the player. A missing object or failed query counts as neutral.
+// The attitude of viewer toward target, so pass (player, other) for the attitude of another ship
+// toward the player. Neutral for a missing object or a failed query.
 struct IObjInspect;
 AttitudeClass GetAttitudeClass(IObjInspect const* target, IObjInspect const* viewer);
-// other is the ship of another player in the (multiplayer) group of playerShip. Group members
-// count as neutral where reputation alone would make them hostile.
+// Members of the player's group count as neutral when their reputation is hostile.
 bool IsPlayerGroupMember(IObjInspect const* playerShip, IObjInspect const* other);

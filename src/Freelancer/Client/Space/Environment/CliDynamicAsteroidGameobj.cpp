@@ -1,7 +1,5 @@
-// The [DynamicAsteroids] manager of an asteroid field and the DynamicAsteroid game objects it
-// scatters, fades and recycles around the camera.
-//
-// The classes are declared in CliDynamicAsteroidGameobj.h.
+// The dynamic asteroids of a field: the manager that places them around the camera, and the game
+// object.
 //
 // Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
@@ -47,28 +45,24 @@
 #include <cstdlib>
 #include <float.h>
 
-// Helpers local to this file.
 namespace
 {
-    // 1/32768, the rand() scale.
+    // To a random number from 0 to 1.
     constexpr float RAND_SCALE = 3.0517578125e-05f;
-    // 1/16384 (twice the rand() scale).
+    // To a random number from 0 to 2.
     constexpr float RAND_SCALE2 = 6.103515625e-05f;
-    // The alpha a dynamic asteroid must exceed to count as visible / be drawn.
+    // A more transparent asteroid is not drawn.
     constexpr float VISIBLE_ALPHA = 0.005f;
-    // The zone immersion the spawn point must exceed.
+    // A lower immersion counts as outside the zone.
     constexpr float SPAWN_IMMERSION = 0.001f;
-    // The recycle radius factor on the squared placement radius.
+    // Times the squared placement radius: beyond it a rock gets a new place.
     constexpr float FAR_FACTOR = 1.05f;
-    // The fade band on the squared placement radius.
+    // Times the squared placement radius: the width of the fade.
     constexpr float FADE_FACTOR = 0.35f;
-    // placement_radius times this is the inner radius the spawn centre sits ahead of the
-    // camera.
+    // Times the placement radius: how far ahead of the camera the rocks are placed.
     constexpr double PLACEMENT_INNER_FACTOR = 0.7;
 
-    // The render-state table loop CliDynamicAsteroid::Draw runs over RS_ASTEROID_OPAQUE /
-    // RS_ASTEROID_BLEND (CliAsteroid.h): do-while, so the first state is applied without a zero
-    // test.
+    // table: pairs of a state and a value up to a state of 0.
     void ApplyRsTable(IRenderPipeline* pipe, unsigned const* table)
     {
         unsigned state = table[0];
@@ -80,10 +74,6 @@ namespace
         } while (state != 0);
     }
 } // namespace
-
-// ===========================================================================
-// DynamicAsteroid (the gameobj)
-// ===========================================================================
 
 CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner)
     : CClientGameobj(ClientGameobjKind::DYNAMIC_ASTEROID)
@@ -139,15 +129,12 @@ bool CCliDynamicAsteroidGameobj::Find(unsigned const&)
     return false;
 }
 
-// Notify the other object first. Only projectiles owned by the player can trigger a loot roll.
+// Only a shot of the player can release loot.
 // Retail: 0x00525480
 void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contact,
                                              void const*, CClientGameobj* other,
                                              void const* otherSubObjID)
 {
-    // subObjID is not read.
-    // SUBOBJ_ID_NONE's word zero-extended. Unlike CClientGameobj::OnCollision there is no
-    // ReportCollisionToServer afterwards.
     other->OnSurfaceCollisionHit(contact, otherSubObjID, this,
                    reinterpret_cast<void const*>((uintptr_t)SUBOBJ_ID_NONE));
 
@@ -159,14 +146,13 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
 
     Explode(&contact->Point);
 
-    // The shot's owner must be the player's character.
     if (static_cast<CProjectile const*>(otherObj)->GetOwner() != GetPlayerCharacterID())
         return;
     CliDynamicAsteroid* const owner = GetOwner();
     if (owner == nullptr)
         return;
 
-    // The manager's common field at the camera position the draw last stored.
+    // The zone at the camera, not at the rock.
     Universe::IZone const* const zone = owner->GetCmnField()->GetLootableZone(owner->GetCameraPos());
     if (zone == nullptr)
         return;
@@ -175,13 +161,12 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
     if (loot == nullptr)
         return;
 
-    // On only while 1 / dynamic_loot_difficulty is strictly greater than the roll (NaN not).
+    // 1 of dynamic_loot_difficulty hits.
     double const roll = (double)rand() * RAND_SCALE;
     double const chance = 1.0 / (double)loot->DynamicLootDifficulty;
     if (!(chance > roll))
         return;
 
-    // min and max - min are rounded to float first.
     float const minimum = (float)loot->DynamicLootCountMin;
     float const invDetail = owner->InvDetailScale;
     float const range = (float)loot->DynamicLootCountMax - minimum;
@@ -189,10 +174,9 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
         (double)rand() * invDetail * range * RAND_SCALE + minimum + 0.5f;
     unsigned const quantity = (unsigned)(int)scaled;
 
-    // GetPosition runs before StarSysGetActiveSystemID.
     Vector const& pos = GetPosition();
     unsigned const systemID = StarSysGetActiveSystemID();
-    // With the server connection shut down there is no one to tell.
+    // The connection has ended.
     IServer* const server = GetLocalServerInterface();
     if (server == nullptr)
         return;
@@ -200,7 +184,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
                          loot->DynamicLootCommodityID.ID, quantity, GetPlayerConnectionID());
 }
 
-// Disable collisions and remove the effect even if there is no explosion archetype.
+// Also without an explosion archetype.
 // Retail: 0x005255e0
 void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
 {
@@ -222,21 +206,19 @@ void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
     m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, &copy));
 }
 
-// Reset orientation and randomise movement and spin before the manager restores collisions.
+// At pos, with a random movement and spin.
 // Retail: 0x00525200
 void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
                                        float maxAngularVelocity)
 {
-    // _control87(0, 0) only reads the control word.
     Matrix const identity(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     _control87(0, 0);
     PhySys::BeamR(m_Object, *pos, identity, true);
 
-    // Each stored as a float.
     float const x = (float)rand() * RAND_SCALE2 - 1.0f;
     float const y = (float)rand() * RAND_SCALE2 - 1.0f;
     float const z = (float)rand() * RAND_SCALE2 - 1.0f;
-    // Each squared, the square negated unless the value is above 0 (NaN negates).
+    // The square with the sign kept makes slow movements more frequent.
     float signedX = x * x;
     if (!(x > 0.0f))
         signedX = -signedX;
@@ -250,7 +232,6 @@ void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
     Vector const target = Vector{signedX, signedY, signedZ} * maxVelocity;
     PhySys::AddToVelocity(m_Object, target - PhySys::GetVelocity(m_Object));
 
-    // r1 is drawn first (used for y) and kept as a float; r2 goes to x.
     Vector const angCurrent = PhySys::GetAngularVelocityOS(m_Object);
     float const r1 = (float)rand() * RAND_SCALE;
     float const r2Scaled = (float)rand() * RAND_SCALE * maxAngularVelocity;
@@ -275,10 +256,6 @@ void CCliDynamicAsteroidGameobj::SetOwner(CliDynamicAsteroid* owner)
     m_DynamicAsteroidOwner = owner;
 }
 
-// ===========================================================================
-// The [DynamicAsteroids] manager
-// ===========================================================================
-
 // Retail: 0x005256a0
 CliDynamicAsteroid::CliDynamicAsteroid(CmnAsteroid::AsteroidField* cmnField)
     : m_CmnField(cmnField)
@@ -290,7 +267,7 @@ CliDynamicAsteroid::CliDynamicAsteroid(CmnAsteroid::AsteroidField* cmnField)
     }
 }
 
-// Mark the objects for removal and leave the slots empty.
+// The object database deletes the rocks later.
 // Retail: 0x005267b0
 void CliDynamicAsteroid::ReleaseSlots()
 {
@@ -320,7 +297,7 @@ void CliDynamicAsteroid::AllocateSlots()
     m_Slots.assign((size_t)(slotCount > 0 ? slotCount : 0), nullptr);
 }
 
-// The LOD 0 mesh and its material; without an archetype there is no mesh.
+// Without an archetype there is no mesh.
 void CliDynamicAsteroid::LoadMesh()
 {
     if (m_Material != nullptr)
@@ -352,7 +329,6 @@ void CliDynamicAsteroid::LoadMesh()
     mesh->GetFaceGroupPrimitiveType(&m_PrimitiveType);
     mesh->CloseFaceGroup();
     DALib::g_Renderer->SetArchetypeLOD((intptr_t)engineIndex, 0);
-    // The result is not tested.
     DALib::g_Engine->QueryEngineComponent(engineIndex,
                                         IID_IRenderableMesh,
                                         reinterpret_cast<void**>(&rMesh));
@@ -372,7 +348,6 @@ void CliDynamicAsteroid::LoadMesh()
         mesh->Release();
 }
 
-// Resize the slots from the section count and copy the LOD 0 mesh for all slots.
 // Retail: 0x00525800
 void CliDynamicAsteroid::ParseINI(INIReader& reader)
 {
@@ -426,20 +401,19 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
 
     LoadMesh();
 
-    // Without an archetype there is no mesh, and the manager places no asteroids (Update).
+    // Update then places no rocks.
     if (m_MeshVertices.empty())
         return;
     CliAsteroidFillVertexSource(&m_MeshDesc, m_MeshVertices.data(),
                                 (unsigned short)m_MeshVertices.size());
 }
 
-// Register an inactive asteroid with collisions disabled until its first placement.
+// Without collisions until it is placed.
 // Retail: 0x00526650
 CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
 {
     CCliDynamicAsteroidGameobj* const go = new CCliDynamicAsteroidGameobj(this);
     go->Create(m_Arch);
-    // The object narrowed to CDynamicAsteroid (null otherwise).
     CObject* const obj = go->GetObject();
     CDynamicAsteroid* const dynamic =
         ObjectCast<CDynamicAsteroid>(obj, CObject::CLASS_DYNAMIC_ASTEROID);
@@ -448,7 +422,6 @@ CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
     parms.AngularVelocity = {0.0f, 0.0f, 0.0f};
     parms.SystemID = StarSysGetActiveSystemID();
     dynamic->Init(parms);
-    // Collisions off while it waits to be placed.
     if (go->GetObject() != nullptr)
         PhySys::SetCollisionState(go->GetObject(), false);
     go->PostCreateInit();
@@ -458,12 +431,10 @@ CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
     return go;
 }
 
-// Whether new rocks may appear around the spawn centre.
 void CliDynamicAsteroid::UpdateSpawnAllowed(Vector const& centre,
                                             Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr)
 {
-    // No spawning while the player's ship is in a tradelane; otherwise only
-    // when there is no zone or its immersion at the centre is above 0.001 (NaN blocks).
+    // No new rocks while the player's ship is in a trade lane or the centre is outside the zone.
     CClientGameobj* const playerGo =
         static_cast<CClientGameobj*>(GetPlayerObjRW());
     CObject* const playerObj = (playerGo != nullptr) ? playerGo->GetObject() : nullptr;
@@ -481,7 +452,6 @@ void CliDynamicAsteroid::UpdateSpawnAllowed(Vector const& centre,
     {
         m_SpawnAllowed = true;
     }
-    // An excluded centre blocks it too.
     if (m_SpawnAllowed && exclusionMgr != nullptr)
     {
         m_SpawnAllowed =
@@ -489,11 +459,10 @@ void CliDynamicAsteroid::UpdateSpawnAllowed(Vector const& centre,
     }
 }
 
-// Start the archetype companion's particle effect on the rock.
+// The particle effect of the archetype.
 void CliDynamicAsteroid::StartEffect(CCliDynamicAsteroidGameobj* go)
 {
-    // An effect that is still alive (the keep tests of GameobjEffectList::Sweep) warns
-    // and is dropped.
+    // The effect of the last explosion can still run.
     Archetype::CDynamicAsteroidArchetype* const arch = this->m_Arch;
     CParticleEffect* const particle = static_cast<CParticleEffect*>(go->m_Companion.Effect);
     ISoundSource* const sound = go->m_Companion.Sound;
@@ -512,8 +481,6 @@ void CliDynamicAsteroid::StartEffect(CCliDynamicAsteroidGameobj* go)
         go->RemoveEffect(&go->m_Companion);
     }
 
-    // The archetype companion's particle_effect as a one-shot on the gameobj with an
-    // identity frame.
     Archetype::ICliObj* const cliComp = arch->Companion;
     if (cliComp != nullptr && Archetype::CliDynamicAsteroidHasParticleEffect(cliComp))
     {
@@ -529,11 +496,9 @@ void CliDynamicAsteroid::StartEffect(CCliDynamicAsteroidGameobj* go)
     }
 }
 
-// Put the slot's rock, created when the slot is empty, at a random point of the sphere around the
-// spawn centre.
+// At a random point of the sphere around the centre. An empty slot gets a new rock.
 void CliDynamicAsteroid::PlaceInSlot(int index, Vector const& centre)
 {
-    // Both conditions below only warn.
     if (m_Slots[index] == nullptr)
         m_Slots[index] = Spawn();
     if (m_Slots[index] == nullptr)
@@ -565,12 +530,12 @@ void CliDynamicAsteroid::PlaceInSlot(int index, Vector const& centre)
     m_Slots[index]->m_Active = true;
 }
 
-// Fade rocks by distance from the spawn centre. Reuse outlying rocks while spawning is allowed.
+// Rocks fade with the distance from the centre. A rock too far away gets a new place while new
+// rocks are allowed.
 // Retail: 0x00525c80
 void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
                                  Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr)
 {
-    // dt is not read.
 
     if (GetGameOption(GAME_OPT_DYN_ASTEROIDS) == 0)
     {
@@ -579,21 +544,18 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
         return;
     }
 
-    // A section without a loaded archetype and mesh (ParseINI) places nothing.
     if (m_Arch == nullptr || m_MeshVertices.empty())
         return;
 
     if (m_Slots.empty())
         AllocateSlots();
 
-    // The spawn centre, m_PlacementRadiusInner ahead of the camera.
     ICamera* const camera = AsCamera(cam);
     Vector const forward = -GetMatrixColumn(*camera->GetOrientation(), 2);
     Vector const centre = forward * m_PlacementRadiusInner + *camera->GetPosition();
 
     UpdateSpawnAllowed(centre, exclusionMgr);
 
-    // The recycle distance and the fade band are kept as doubles.
     float const radius = m_PlacementRadius;
     double const radiusSq = (double)radius * radius;
     double const farSq = FAR_FACTOR * radiusSq;
@@ -608,7 +570,6 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
         bool fade = false;
         if (go != nullptr && go->m_Placed)
         {
-            // Summed z, y, then x, stored as a float; inside the recycle distance -> the fade.
             Vector const& pos = go->GetPosition();
             Vector const offset = pos - centre;
             distSq = (offset.z * offset.z + offset.y * offset.y) + offset.x * offset.x;
@@ -633,7 +594,6 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
 
         if (!m_SpawnAllowed)
         {
-            // Out of range with spawning blocked -- released.
             if (m_Slots[index] != nullptr)
             {
                 m_Slots[index]->MarkForRemoval(true);
@@ -647,7 +607,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
     }
 }
 
-// Save the camera position for loot checks, then share one mesh upload across visible slots.
+// The mesh is uploaded once for all rocks.
 // Retail: 0x005261b0
 void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid* field)
 {
@@ -658,7 +618,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
     if (cam == nullptr)
         return;
 
-    // The camera position into m_CameraPos (read by the loot roll).
+    // For the loot.
     ICamera* const camera = AsCamera(cam);
     const Vector* const camPos = camera->GetPosition();
     m_CameraPos = *camPos;
@@ -686,7 +646,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
     pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     pipe->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
 
-    // The material; without LIGHTING the ambient is the diffuse (and its alpha).
+    // Without lighting the ambient colour shows the diffuse one.
     bool blending = false;
     D3DMATERIAL8 material = {};
     int const lighting = GetGameOption(GAME_OPT_LIGHTING);
@@ -716,15 +676,14 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
         if (go->m_Alpha <= VISIBLE_ALPHA)
             continue;
 
-        // The field's ambient pass once per frame.
+        // Once per frame for the whole field.
         if (!*ambientDone)
         {
             field->LightAround(cam, ASTEROID_LIGHT_AHEAD);
             *ambientDone = true;
         }
 
-        // PIPELINE_STATE_VIEWSPACE_LIGHTS set -> the combined modelview; otherwise world and
-        // view apart.
+        // The renderer lights either in view space or in world space.
         Transform world = go->GetTransform();
         int modelviewFlag = 1;
         pipe->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &modelviewFlag);
@@ -739,8 +698,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
             pipe->SetView(&view);
         }
 
-        // Not below 1.0 (NaN included) -> the opaque states every time; below 1.0 -> the blend
-        // states, once until an opaque slot resets the flag.
+        // The opaque states are set for every rock, the blend states once.
         material.Diffuse.a = go->m_Alpha;
         if (!(material.Diffuse.a < 1.0f))
         {
@@ -762,7 +720,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
                                      m_MeshIndices.data(),
                                      (unsigned int)m_MeshIndices.size(), 0);
 
-        // The particle's intensity follows the alpha.
+        // The effect fades with the rock.
         if (go->m_Companion.Effect != nullptr)
         {
             static_cast<CParticleEffect*>(go->m_Companion.Effect)
@@ -775,9 +733,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
     ApplyRsTable(pipe, RS_ASTEROID_OPAQUE);
 }
 
-// Called from CliAsteroid::LoadFieldINI: a new manager's tints from the field's -- diffuse =
-// color_shift * the field's diffuse, ambient = color_shift * the field's ambient, both clamped
-// to 1.0 from above only.
+// From the colours of the field.
 void CliDynamicAsteroid::ApplyParentTints(CliAsteroid* parent)
 {
     m_TintedDiffuse = CapAtOne(m_ColorShift * parent->GetDiffuseColor());

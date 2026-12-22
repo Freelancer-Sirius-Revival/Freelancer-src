@@ -1,8 +1,4 @@
-// The asteroid field's bands and exclusion bands (AsteroidBand): the [Band] / [ExclusionBand]
-// keys, the ring mesh and its pieces, the baked lighting, the per-frame fade and the piece draw.
-// The field that owns them is in CliAsteroid.cpp.
-//
-// The class is declared in CliAsteroid.h.
+// The bands of an asteroid field: rings of particles around the zone or an exclusion zone.
 //
 // Retail: freelancer.exe, Client\Space\AsteroidBand.
 
@@ -41,36 +37,28 @@
 #include <vector>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
-    // Two-sided band light soft threshold.
     constexpr float BAND_LIGHT_SOFT = 0.75f;
-    // 1/255 as a float.
     constexpr float BAND_INV255 = 0.003921569f;
-    // BakeLighting lights a band with at most this many directional lights.
+    // A band is lit by at most this many lights.
     constexpr int BAND_MAX_LIGHTS = 4;
-    // A particle seen edge-on fades: fully hidden while |view . normal| is below
-    // BAND_EDGE_ON_CUTOFF, faded in up to BAND_EDGE_ON_FADE_END; BAND_EDGE_ON_FADE_SCALE is
-    // 1 / (BAND_EDGE_ON_FADE_END - BAND_EDGE_ON_CUTOFF).
+    // A particle seen edge-on is hidden up to BAND_EDGE_ON_CUTOFF (the cosine to its normal) and
+    // drawn fully from BAND_EDGE_ON_FADE_END. The scale is 1 / (end - cutoff).
     constexpr float BAND_EDGE_ON_CUTOFF = 0.3f;
     constexpr float BAND_EDGE_ON_FADE_END = 0.5f;
     constexpr float BAND_EDGE_ON_FADE_SCALE = 5.0f;
-    // A band whose m_MaxAlpha is below BAND_MIN_UPDATE_ALPHA skips the fade update, below
-    // BAND_MIN_DRAW_ALPHA the draw; a quad whose two alphas are below BAND_MIN_DRAW_ALPHA is
-    // skipped.
+    // With a lower alpha the update or the draw is skipped.
     constexpr double BAND_MIN_UPDATE_ALPHA = 0.001;
     constexpr float BAND_MIN_DRAW_ALPHA = 0.01f;
-    // A zone thinner than this along z is treated as round: its x extent is used.
+    // A zone thinner than this along z takes its x size, so the ring is round.
     constexpr float FLAT_ZONE_DEPTH = 0.1f;
-    // The most particles a ring can have.
     constexpr int MAX_BAND_PARTICLES = 1000000;
 } // namespace
 
 // Retail: 0x0054c580
 AsteroidBand::AsteroidBand() = default;
 
-// Tint both light components before BakeLighting samples the zone.
 // Retail: 0x0054d970
 void AsteroidBand::ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient)
 {
@@ -84,8 +72,7 @@ void AsteroidBand::SetAmbientIncrease(ColorRGB const& increase)
     m_AmbientIncrease = increase;
 }
 
-// [Band] / [ExclusionBand] value keys into the band; `shape` is looked up in the field's own
-// ShapeDB (an FDUMP from cmn\ShapeDB.h on a miss).
+// The keys of [Band] and [ExclusionBand].
 // Retail: 0x0054c630
 void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
@@ -106,7 +93,7 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("texture_aspect"))
         {
-            // Counts the ring's particles (BuildExclusionRings).
+            // The number of particles follows from it.
             m_TextureAspect = (float)(reader.GetValueFloat(0) * 1.15);
         }
         else if (reader.IsValue("height"))
@@ -159,8 +146,7 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
     } while (reader.ReadValue());
 }
 
-// A piece's centre. pieceIndex - FirstPiece, a negative result clamped to 0; nothing is
-// tested for null.
+// An index before the first piece gives the first.
 // Retail: 0x0054d920
 float* AsteroidBand::GetPiecePos(int pieceIndex, float* outXYZ)
 {
@@ -174,7 +160,6 @@ float* AsteroidBand::GetPiecePos(int pieceIndex, float* outXYZ)
     return outXYZ;
 }
 
-// A piece's radius, same index clamp.
 // Retail: 0x0054d950
 float AsteroidBand::GetPieceRadius(int pieceIndex)
 {
@@ -184,11 +169,10 @@ float AsteroidBand::GetPieceRadius(int pieceIndex)
     return m_Pieces[rel].Radius;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // How strongly a light from this side reaches a particle: 0 up to -BAND_LIGHT_SOFT, rising to
-    // 1 when it shines straight at it.
+    // 0 to 1: how strongly a light from this side reaches the particle. Light from slightly behind
+    // counts too.
     float BandLightWeight(float facing)
     {
         return facing > -BAND_LIGHT_SOFT
@@ -197,13 +181,11 @@ namespace
     }
 } // namespace
 
-// Bake each particle's two lit colours from up to four directional lights near the zone.
-// Nothing but the zone is tested for null (below); with no light at all m_Lit stays clear.
+// Without a directional light near the zone the band is not lit and not drawn.
 // Retail: 0x0054cfb0
 void AsteroidBand::BakeLighting()
 {
-    // An exclusion band whose zone was not found (logged at load) has no ring and nothing to
-    // light, and returns here.
+    // An exclusion band without its zone (logged at load) has no ring.
     if (m_Zone == nullptr)
         return;
 
@@ -214,14 +196,13 @@ void AsteroidBand::BakeLighting()
     if (lightCount == 0)
         return;
 
-    // (system ambient / 255 + ambient_increase) * the tinted ambient.
+    // The ambient light of the system is in bytes.
     unsigned char const* const ambientBytes = StarSysAmbientColor();
     ColorRGB const systemAmbient = {(float)ambientBytes[0], (float)ambientBytes[1],
                                     (float)ambientBytes[2]};
     ColorRGB ambient = (systemAmbient * BAND_INV255 + m_AmbientIncrease) * m_TintedAmbient;
 
-    // LIGHT_DIRECTIONAL lights only, at most BAND_MAX_LIGHTS. The sample's result is not read,
-    // and every sample adds to ambient.
+    // The ambient part of every light counts, also of those that are not directional.
     Vector lightDirs[BAND_MAX_LIGHTS] = {};
     ColorRGB lightColors[BAND_MAX_LIGHTS] = {};
     int dirCount = 0;
@@ -254,14 +235,13 @@ void AsteroidBand::BakeLighting()
     m_Lit = true;
 }
 
-// Fade by squared camera distance and viewing angle. Facing selects the lit side in DrawPiece.
+// The fade depends on the distance and on the angle. Facing selects the side for DrawPiece.
 // Retail: 0x0054c420
 void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float nearSq, float farSq, float outerSq)
 {
     Vector const toCamera = *camPos - Pos;
     float const distSq = Dot(toCamera, toCamera);
 
-    // inside is set only by the inner branch.
     bool inside = false;
     if (distSq > nearSq)
     {
@@ -294,10 +274,7 @@ void AsteroidBandParticle::UpdateFade(Vector const* camPos, float innerSq, float
         Fade *= (absDot - BAND_EDGE_ON_CUTOFF) * BAND_EDGE_ON_FADE_SCALE;
 }
 
-// The band's per-frame update from CliAsteroid::Update: the lighting baked on the second call
-// (m_UpdateCount counts up while m_Lit is clear), then, unless m_MaxAlpha is below
-// BAND_MIN_UPDATE_ALPHA,
-// every particle's fade against the squares of the four fade distances.
+// The lighting is baked on the second call, when the lights of the system exist.
 // Retail: 0x0054d410
 void AsteroidBand::Update(Vector const* camPos)
 {
@@ -323,11 +300,10 @@ void AsteroidBand::Update(Vector const* camPos)
         particle.UpdateFade(camPos, innerSq, nearSq, farSq, outerSq);
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The colour of the side of the particle that faces the camera, and its fade: 0 when the band
-    // does not draw that side.
+    // The colour of the side that faces the camera. outAlpha is 0 when the band does not draw that
+    // side.
     ColorRGB const& DrawnSide(AsteroidBandParticle const& particle, AsteroidBandCull cullMode, float& outAlpha)
     {
         AsteroidBandCull const hiddenBy =
@@ -337,20 +313,17 @@ namespace
     }
 } // namespace
 
-// Win3D triangle-pair quads for one piece index.
 // Retail: 0x0054d4e0
 void AsteroidBand::DrawPiece(int pieceIndex)
 {
     if (!m_Lit)
         BakeLighting();
 
-    // rel = pieceIndex - FirstPiece; >= m_RenderParts or < 0 -> 0.
     int rel = pieceIndex - FirstPiece;
     int const renderParts = this->m_RenderParts;
     if (rel >= renderParts || rel < 0)
         rel = 0;
 
-    // NaN goes on.
     float const maxAlpha = this->m_MaxAlpha;
     if (maxAlpha < BAND_MIN_DRAW_ALPHA)
         return;
@@ -360,7 +333,6 @@ void AsteroidBand::DrawPiece(int pieceIndex)
     int const pointCount = (int)m_Particles.size();
     AsteroidBandCull const cullMode = this->m_CullMode;
 
-    // A shape binds its frame-0 handle, null included.
     TexShape const* shape = this->m_Shape;
     if (shape != nullptr)
         Win3DBindTexture(shape->GetGPUHandle(0));
@@ -373,13 +345,13 @@ void AsteroidBand::DrawPiece(int pieceIndex)
 
     for (int pass = 0; pass < 2; ++pass)
     {
-        // ASTEROID_BAND_CULL_BACK drops pass 0, ASTEROID_BAND_CULL_FRONT pass 1.
+        // Pass 0 draws the back, pass 1 the front.
         if (pass + 1 == cullMode)
             continue;
         if (startIdx >= endIdx)
             continue;
 
-        // A walks the piece's particles unwrapped; B is the next one, wrapped.
+        // A quad reaches from a particle to the next one.
         int idx = startIdx;
         int remaining = endIdx - startIdx;
         int aIdx = idx;
@@ -418,8 +390,6 @@ void AsteroidBand::DrawPiece(int pieceIndex)
                 ColorRGB const& colorA = DrawnSide(*partA, cullMode, alphaA);
                 ColorRGB const& colorB = DrawnSide(*partB, cullMode, alphaB);
 
-                // Skipped only when both alphas are strictly below BAND_MIN_DRAW_ALPHA (NaN
-                // draws).
                 if (!(alphaA < BAND_MIN_DRAW_ALPHA) || !(alphaB < BAND_MIN_DRAW_ALPHA))
                 {
                     if (maxAlpha < alphaA)
@@ -466,11 +436,9 @@ void AsteroidBand::DrawPiece(int pieceIndex)
     Win3DEnd();
 }
 
-// Each particle's normal, across the band's surface, from its two neighbours.
+// Across the band, from the two neighbours.
 void AsteroidBand::ComputeNormals()
 {
-    // Each normal: up x (next - this) plus up x (this - previous), each normalised, then the
-    // sum normalised.
     Vector const up = {0.0f, 1.0f, 0.0f};
     int const count = (int)m_Particles.size();
     for (int i = 1; i <= count; ++i)
@@ -489,18 +457,17 @@ void AsteroidBand::ComputeNormals()
     }
 }
 
-// Split the ring into render_parts pieces of consecutive particles, each with its centre and
-// radius.
+// Splits the ring into render_parts pieces of consecutive particles.
 void AsteroidBand::BuildPieces()
 {
-    // render_parts capped at half the particle count.
+    // A piece has at least two particles.
     int const count = (int)m_Particles.size();
     if (m_RenderParts > count / 2)
         m_RenderParts = count / 2;
 
     m_Pieces.assign((size_t)m_RenderParts, AsteroidBandPiece());
 
-    // Even pieces: each ends at the running sum of count / render_parts.
+    // The rounding is spread over all pieces.
     float const step = (float)count / (float)m_RenderParts;
     double acc = 0.0;
     int start = 0;
@@ -512,7 +479,6 @@ void AsteroidBand::BuildPieces()
         piece.EndParticle = start;
     }
 
-    // Each piece's centre and radius.
     for (AsteroidBandPiece& piece : m_Pieces)
     {
         int first = piece.FirstParticle;
@@ -524,7 +490,7 @@ void AsteroidBand::BuildPieces()
 
         if (diff % 2 == 0)
         {
-            // Between the two middle particles.
+            // An even number of particles: between the two in the middle.
             int mid2 = mid + 1;
             if (mid2 >= count)
                 mid2 -= count;
@@ -540,15 +506,12 @@ void AsteroidBand::BuildPieces()
         if (end >= count)
             end -= count;
 
-        // The distance to the farther of the two end particles.
         piece.Radius = std::max<float>(Length(piece.Center - m_Particles[first].Pos),
                                        Length(piece.Center - m_Particles[end].Pos));
     }
 }
 
-// Builds the particle ring around the zone: the count from zone size * pi / (texture_aspect *
-// height), positions on an ellipse in the zone's XZ plane rotated by its orientation,
-// per-particle normals, then render_parts pieces.
+// The ring is an ellipse in the xz plane of the zone.
 // Retail: 0x0054c8b0
 void AsteroidBand::BuildExclusionRings()
 {
@@ -557,8 +520,8 @@ void AsteroidBand::BuildExclusionRings()
     m_Lit = false;
     m_UpdateCount = 0;
 
-    // An exclusion band whose zone was not found (logged at load) gets no ring: no particles
-    // and no pieces. The original faults at GetSize() here.
+    // An exclusion band without its zone (logged at load) gets no ring. Freelancer 1.1 crashes
+    // here.
     if (this->m_Zone == nullptr)
     {
         m_RenderParts = 0;
@@ -567,15 +530,13 @@ void AsteroidBand::BuildExclusionRings()
 
     Universe::IZone* const zone = this->m_Zone;
     Vector size = zone->GetSize();
-    // A z extent below FLAT_ZONE_DEPTH (NaN not) takes the x extent.
     if (size.z < FLAT_ZONE_DEPTH)
         size.z = size.x;
 
-    // ((x + z) * pi) / (aspect * height) + 0.5, truncated, times vert_increase.
     double const countD =
         ((double)size.x + size.z) * PI_FLOAT / ((double)m_TextureAspect * m_Height) + 0.5f;
     int const pointCount = AsteroidFtol(countD) * m_VertIncrease;
-    // Broken band data gives such a count; the band has no ring.
+    // Broken values give such a count; the band has no ring.
     if (pointCount <= 0 || pointCount > MAX_BAND_PARTICLES)
     {
         m_RenderParts = 0;
@@ -583,19 +544,17 @@ void AsteroidBand::BuildExclusionRings()
     }
     m_Particles.resize((size_t)pointCount);
 
-    // The fade distances scale with the full height, then the height is halved.
+    // The fade distances are in units of the full height.
     for (float& fadeDist : m_FadeDist)
         fadeDist *= m_Height;
     m_Height *= 0.5f;
 
-    // GetSize again, then the orientation and the position.
     size = zone->GetSize();
     Matrix const& orient = zone->GetOrientation();
     Vector const zonePos = zone->GetPos();
     if (size.z < FLAT_ZONE_DEPTH)
         size.z = size.x;
 
-    // The ring radii.
     float const offset = this->m_Offset;
     float radiusX = 0.0f;
     float radiusZ = 0.0f;

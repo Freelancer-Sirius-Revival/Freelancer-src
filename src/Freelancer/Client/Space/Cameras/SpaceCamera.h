@@ -61,15 +61,14 @@ struct CSpaceCamera : ICamera
     float  HalfHeight;
     float  XScale;
     float  YScale;
-    Vector  PlaneX;           // the normal of the right edge of the frustum, in the frame of the
-                              // camera
-    Vector  PlaneY;           // the normal of the top edge
+    Vector  PlaneX;           // normal of the right edge of the frustum, in the frame of the camera
+    Vector  PlaneY;           // normal of the top edge
     float  HalfFovXDeg;         // half the horizontal angle, in degrees, on a 4:3 screen
     float  FovYDeg;             // half the vertical angle, in degrees
     float  Aspect;
     float  ZNear;
     float  ZFar;
-    // ViewRectEdge.
+    // Indexed by ViewRectEdge.
     int    Viewport[4];
     // The view jumped in this frame. Cleared after the scene is drawn.
     bool Cut;

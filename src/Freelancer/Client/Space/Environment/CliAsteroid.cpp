@@ -1,8 +1,4 @@
-// The client asteroid field: ini loading of the field and its bands and billboards, the cube
-// map that places real asteroids around the camera, per-frame tick, ambient lighting and draw.
-//
-// The class is declared in CliAsteroid.h; the per-asteroid game objects are in
-// CliAsteroidMed.cpp and CliDynamicAsteroidGameobj.cpp, the billboards in AsteroidBillboardBatch.cpp.
+// The asteroid field on the client: the loading of its file, the update and the draw.
 //
 // Retail: freelancer.exe, Client\Space\CliAsteroid.cpp (billboard part in
 // SpaceTerrainRenderComp.cpp).
@@ -45,9 +41,7 @@
 #include <vector>
 #include <windows.h>
 
-// The CAsteroidExclusionZoneMgr::SetMaxCliasteroidExclusionDistance that ApplyDetail and
-// LoadFieldINI inline: the unrounded distance is squared and rounded to float once. Befriended
-// by the class (ExclusionZoneMgr.h).
+// SetMaxCliasteroidExclusionDistance with a distance in double.
 struct CliAsteroidExclusionInline
 {
     static void SetMaxCliDist(Exclusion::CAsteroidExclusionZoneMgr* mgr, double dist)
@@ -60,51 +54,43 @@ unsigned const RS_ASTEROID_OPAQUE[7] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE,
 unsigned const RS_ASTEROID_BLEND[11] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0, D3DRS_ALPHABLENDENABLE, 1,
                                        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
 
-// Constants local to this file.
 namespace
 {
-    // The detail scales at detail 0, rising linearly to 1 at detail 1: the fill distance's and
-    // the dynamic asteroid count's.
+    // The scales at detail 0. At detail 1 they are 1.
     constexpr float FILL_SCALE_AT_ZERO_DETAIL = 0.65f;
     constexpr float DYNAMIC_SCALE_AT_ZERO_DETAIL = 0.5f;
-    // Cube sizes past the fill distance: the billboards' far fade plane and the near-field
-    // draw's margin.
+    // In cubes beyond the fill distance: the end of the near fade of the billboards and the margin
+    // of the near field.
     constexpr float CUBE_MARGIN_FACTOR = 1.25f;
-    // The CliAsteroid exclusion distance as a multiple of the fill distance.
+    // Times the fill distance.
     constexpr float CLI_EXCLUSION_REACH_FACTOR = 1.25f;
-    // The exclusion distance of the dynamic asteroids.
     constexpr float DYNAMIC_EXCLUSION_DIST = 100.0f;
-    // The exclusion manager is re-sorted around the camera this often; the constructor's
-    // timer is above it, so the first update sorts.
+    // Seconds. The first update sorts the exclusion zones, because the timer starts above the
+    // period.
     constexpr float EXCLUSION_SORT_PERIOD = 0.5f;
     constexpr float EXCLUSION_SORT_TIMER_EXPIRED = 100.0f;
-    // The distance past the zone surface over which the exclusion bands fade out.
+    // Beyond the surface of the zone the exclusion bands fade out over this distance.
     constexpr float EXCLUSION_BAND_FADE_DIST = 1000.0f;
-    // ASTEROID_EXT: 0 extras off, 1 without billboards, 2 all.
+    // Values of the option GAME_OPT_ASTEROID_EXT.
     constexpr int ASTEROID_EXT_OFF = 0;
     constexpr int ASTEROID_EXT_NO_BILLBOARDS = 1;
     constexpr int ASTEROID_EXT_ALL = 2;
-    constexpr int ASTEROID_EXT_COUNT = 3;  // the number of defined values
-    // The radius of the object lighting LightAround applies.
+    constexpr int ASTEROID_EXT_COUNT = 3;
     constexpr float LIGHT_AROUND_RADIUS = 250.0f;
-    // The near-field draw skips a cube whose zone immersion is not above MIN_CUBE_IMMERSION or
-    // whose faded alpha is not above MIN_CUBE_ALPHA.
+    // A cube at the edge of the zone or almost faded is not drawn.
     constexpr float MIN_CUBE_IMMERSION = 0.001f;
     constexpr float MIN_CUBE_ALPHA = 0.001f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // The asteroid detail setting (default 1.0f).
     float& AsteroidDetailScalar()
     {
         static float detail = 1.0f;
         return detail;
     }
 
-    // Factor on the fill distance of every asteroid field, on top of the detail setting
-    // ([Asteroids] distance_scale).
+    // [Asteroids] distance_scale: a factor for the fill distance of every field.
     float s_AsteroidDistanceScale = 1.0f;
 
     const DecompExtended::Key ASTEROID_DISTANCE_KEYS[] = {
@@ -119,15 +105,9 @@ namespace
 
     DecompExtended::Registration s_AsteroidDistanceKeysRegistration(ASTEROID_DISTANCE_KEYS);
 
-    // The registry of the system's client asteroid fields. Fields are appended at the tail and
-    // walked forward.
-    //
-    // LIFETIME. The list is a namespace-scope static on purpose, not a function-local one: it
-    // is constructed during CRT start-up, so its destructor is registered with atexit before
-    // WinMain registers ClientAtExitTeardown.
-    // atexit runs in reverse order, so the teardown's SpaceApp::Shutdown -> StarSysLeave ->
-    // CliAsteroidDestroyAll still sees a live list. A function-local static would be
-    // constructed in game, after that registration, and so destroyed before the teardown.
+    // The fields of the system. Not a static variable inside a function: the list must be
+    // constructed before WinMain registers ClientAtExitTeardown with atexit. That function destroys
+    // the fields, and the list would otherwise be destroyed before it runs.
     std::list<CliAsteroid*> s_CliAsteroidFields;
 
     // Retail: 0x005201d0
@@ -144,11 +124,11 @@ int FloatToIntTrunc(float v)
     return (int)v;
 }
 
-// Always writes m_FillDetailScale; the rest only for a loaded field (m_Loaded).
+// A field without its file only stores the scale.
 // Retail: 0x00524880
 void CliAsteroid::ApplyDetail(float detail)
 {
-    // The common field places the colliding asteroids within this distance.
+    // Asteroids with a collision surface exist within this distance.
     double const oneMinusDetail = 1.0 - detail;
     m_FillDetailScale = (float)(
         (oneMinusDetail * FILL_SCALE_AT_ZERO_DETAIL + detail) * s_AsteroidDistanceScale);
@@ -168,8 +148,7 @@ void CliAsteroid::ApplyDetail(float detail)
     if (m_ExclusionMgr != nullptr)
         CliAsteroidExclusionInline::SetMaxCliDist(m_ExclusionMgr, fillDist * CLI_EXCLUSION_REACH_FACTOR);
 
-    // Every dynamic asteroid manager gives up its rocks and gets empty slots for the new detail
-    // (no zero guard on the inverse).
+    // The dynamic asteroids are created again in the new number.
     float const dynDetail = (float)(
         (double)(1.0f - detail) * DYNAMIC_SCALE_AT_ZERO_DETAIL + detail);
     float const invDyn = 1.0f / dynDetail;
@@ -187,10 +166,6 @@ void CliDynamicAsteroid::ResizeSlots(float detailScale, float invDetailScale)
     AllocateSlots();
 }
 
-// m_TestPlacement, m_MeshDesc, m_PrimitiveType and the padding bytes are not written here. The
-// three members are written before they are read: m_TestPlacement by the field-ini load (= false
-// before the section loop), m_MeshDesc and m_PrimitiveType by the mesh build inside the same
-// load.
 // Retail: 0x005201e0
 CliAsteroid::CliAsteroid()
 {
@@ -261,7 +236,7 @@ CliAsteroid::CliAsteroid()
     m_NebulaLookupPending = true;
 }
 
-// LoadFieldINI's [Field] section. lod is a local of LoadFieldINI.
+// [Field]
 void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
 {
     if (!reader.ReadValue())
@@ -279,7 +254,7 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
         }
         else if (reader.IsValue("LOD"))
         {
-            // The mesh merge clamps it and hands it to the renderer.
+            // MergeCubeMesh limits it to the levels that a mesh has.
             lod = FloatToIntTrunc(reader.GetValueFloat(0));
         }
         else if (reader.IsValue("tint_field"))
@@ -328,7 +303,7 @@ void CliAsteroid::TintBand(AsteroidBand& band)
     band.SetAmbientIncrease(increase * (1.0f / 255.0f));
 }
 
-// Add a band from the [ExclusionBand] section the reader is in.
+// [ExclusionBand]
 void CliAsteroid::LoadExclusionBandSection(INIReader& reader)
 {
     INIReader::State exState;
@@ -338,7 +313,7 @@ void CliAsteroid::LoadExclusionBandSection(INIReader& reader)
     AsteroidBand& band = m_ExclusionBands.back();
     band.ParseINI(reader, &m_Shapes);
 
-    // The section again: every "zone" into the band's m_Zone.
+    // The section is read a second time for the zone.
     reader.SetState(exState);
     while (reader.ReadValue())
     {
@@ -361,7 +336,7 @@ void CliAsteroid::LoadExclusionBandSection(INIReader& reader)
     }
 }
 
-// Add a manager from the [DynamicAsteroids] section the reader is in.
+// [DynamicAsteroids]
 void CliAsteroid::LoadDynamicAsteroidsSection(INIReader& reader)
 {
     INIReader::State savedDyn;
@@ -370,7 +345,6 @@ void CliAsteroid::LoadDynamicAsteroidsSection(INIReader& reader)
     m_DynamicAsteroids.push_back(std::make_unique<CliDynamicAsteroid>(m_CmnField));
     CliDynamicAsteroid* const dyn = m_DynamicAsteroids.back().get();
 
-    // InvDetailScale divides by the unrounded value; no zero guard.
     double const detail = AsteroidDetailScalar();
     double const detailScale = (1.0 - detail) * DYNAMIC_SCALE_AT_ZERO_DETAIL + detail;
     dyn->SetDetailScale((float)detailScale);
@@ -378,8 +352,8 @@ void CliAsteroid::LoadDynamicAsteroidsSection(INIReader& reader)
 
     dyn->ParseINI(reader);
 
-    // The section again: every "zone" into the manager's zone; no zone found -> the
-    // field's zone, when it has one.
+    // The section is read a second time for the zone. Without one the rocks belong to the zone of
+    // the field.
     reader.SetState(savedDyn);
     bool zoneSet = false;
     while (reader.ReadValue())
@@ -409,8 +383,8 @@ void CliAsteroid::LoadDynamicAsteroidsSection(INIReader& reader)
     dyn->ApplyParentTints(this);
 }
 
-// Raise the billboard count to the exclusion manager's maximum; m_DensityScale = old count / new
-// count (no zero test).
+// The exclusion zones can ask for more billboards than the field. m_DensityScale hides the surplus
+// elsewhere.
 void CliAsteroid::RaiseBillboardCount()
 {
     if (m_ExclusionMgr == nullptr)
@@ -429,7 +403,7 @@ void CliAsteroid::RaiseBillboardCount()
     m_ExclusionMgr->NormalizeBillboardDensity(use);
 }
 
-// Read the client sections first, then rewind for the common field before building the meshes.
+// The common field reads the same file again, before the meshes are built.
 // Retail: 0x00520850
 void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
 {
@@ -447,7 +421,6 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     m_HasExclusionBands = false;
     m_TestPlacement = false;
 
-    // A field with no zone is reported and loading goes on.
     if (Zone == nullptr)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Asteroid field (%s) must be hooked up to a zone",
@@ -457,7 +430,6 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     m_ExclusionBands.clear();
     m_DynamicAsteroids.clear();
 
-    // An open failure is reported and still runs the band/billboard/mesh tail.
     if (!reader.Open(fieldINIPath, false))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: asteroid field ini file (%s) could not be opened",
@@ -465,7 +437,6 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     }
     else
     {
-        // The reader's state is saved for the common field.
         m_Loaded = true;
 
         INIReader::State saved;
@@ -490,7 +461,6 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
             }
             else if (reader.IsHeader("Band"))
             {
-                // The field's own band.
                 m_HasBand = true;
                 this->m_Band.ParseINI(reader, &m_Shapes);
                 TintBand(m_Band);
@@ -512,8 +482,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
             }
         }
 
-        // The common field loads from the saved state; the fill distance is truncated from the
-        // unrounded product.
+        // The common field reads the file from the start.
         if (m_CmnField != nullptr)
         {
             reader.SetState(saved);
@@ -535,8 +504,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
             RaiseBillboardCount();
     }
 
-    // The field's own band gets the zone and its rings; the piece cursor starts at its piece
-    // count.
+    // The pieces are numbered through all bands, the one of the field first.
     int pieceCursor = 0;
     if (m_HasBand)
     {
@@ -544,8 +512,6 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
         this->m_Band.BuildExclusionRings();
         pieceCursor = this->m_Band.GetRenderParts();
     }
-    // Every exclusion band gets the tints, the ambient increase, its rings and its first piece
-    // index, and adds its piece count to m_ExclusionPieceCount.
     m_ExclusionPieceCount = 0;
     if (!m_ExclusionBands.empty())
         m_HasExclusionBands = true;
@@ -567,8 +533,6 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
         m_Billboard.SetFadePlanes(fadeNear, fadeNear + m_CubeSize * CUBE_MARGIN_FACTOR);
     }
 
-    // The two exclusion distances: the CliAsteroid distance squared unrounded, and the dynamic
-    // asteroid distance (stored squared).
     if (m_ExclusionMgr != nullptr)
     {
         CliAsteroidExclusionInline::SetMaxCliDist(
@@ -576,20 +540,16 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
         m_ExclusionMgr->SetMaxDynamicasteroidExclusionDistance(DYNAMIC_EXCLUSION_DIST);
     }
 
-    // The archetype mesh merge into m_Material, m_MeshVertices and m_MeshIndices, and the
-    // vertex source.
     MergeCubeMesh(lod, fieldINIRel);
 }
 
-// A missing zone removes the field and returns false. A file open error leaves it registered.
+// False without the zone; the field is then destroyed. A field without its file stays.
 // Retail: 0x0051ff50
 bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
 {
     CliAsteroid* const obj = new CliAsteroid;
     Registry().push_back(obj);
 
-    // A field lives in its zone; one whose zone the system does not have is taken off the
-    // registry again and destroyed as CliAsteroidDestroyAll does.
     Universe::IZone* zone = Universe::GetNonConstZone(zoneNickname);
     if (zone == nullptr)
     {
@@ -603,7 +563,7 @@ bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
         return false;
     }
 
-    // Any other zone shape only warns.
+    // Other shapes are loaded all the same.
     unsigned const shape = zone->GetShape();
     if (shape != Universe::ZONE_SHAPE_SPHERE && shape != Universe::ZONE_SHAPE_ELLIPSOID)
     {
@@ -666,7 +626,7 @@ CliAsteroid::~CliAsteroid()
 void CliAsteroidApplyGlobalDetail(float detail)
 {
     AsteroidDetailScalar() = detail;
-    CSpaceApp::RaiseActiveCameraCut(); // the camera's Cut flag re-scatters the billboards
+    CSpaceApp::RaiseActiveCameraCut(); // new places for the billboards
     for (CliAsteroid* const field : Registry())
         field->ApplyDetail(detail);
 }
@@ -677,12 +637,10 @@ int CliAsteroid::PieceCount()
     return m_Band.GetRenderParts() + (int)m_ExclusionPieceCount;
 }
 
-// Apply common field changes before advancing dynamic asteroids and updating band fades.
+// The common field has moved its cubes before.
 // Retail: 0x00522070
 void CliAsteroid::Update(CSpaceCamera* cam, float dt)
 {
-    // Once (m_NebulaLookupPending, set by the constructor), with a zone: the nebula at the
-    // zone's position into m_FogNebula. The flag is cleared either way.
     if (m_NebulaLookupPending && Zone != nullptr)
     {
         m_FogNebula = StarSysFindNebula(&Zone->GetPos(), nullptr, nullptr);
@@ -695,8 +653,6 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     if (GetGameOption(GAME_OPT_ASTEROIDS) == 0)
         return;
 
-    // The exclusion timer: above EXCLUSION_SORT_PERIOD or on a camera cut (the camera's Cut
-    // flag), the exclusion manager is re-sorted around the camera.
     m_ExclusionSortTimer += dt;
     if (m_ExclusionSortTimer > EXCLUSION_SORT_PERIOD || cam->Cut)
     {
@@ -709,7 +665,6 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     {
         CliAsteroidCubeMap& cubes = m_Cubes;
 
-        // Every change event of the common field, in list order.
         for (CmnAsteroid::AsteroidMarker* event = m_CmnField->GetChanges();
              event != nullptr; event = event->Next)
         {
@@ -720,7 +675,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
                                       event->CubeID, CliAsteroidCube()))
                          .first;
                 CliAsteroidCube& value = it->second;
-                // The common cube copied in (looked up by value).
+                // The place of the cube.
                 CmnAsteroid::AsteroidCube* const cube = m_CmnField->FindCube(event->CubeID);
                 if (cube != nullptr)
                 {
@@ -738,7 +693,6 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
             it->second.ApplyEvent(event);
         }
 
-        // Cubes with no asteroid left are erased.
         CliAsteroidCubeMap::iterator cubeIt = cubes.begin();
         while (cubeIt != cubes.end())
         {
@@ -748,12 +702,10 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
                 ++cubeIt;
         }
 
-        // The exclusion manager is re-read per manager.
         for (std::unique_ptr<CliDynamicAsteroid> const& manager : m_DynamicAsteroids)
             manager->Update(cam, dt, m_ExclusionMgr);
     }
 
-    // [EFFECTS], the common field, ASTEROID_EXT 1 or 2 (signed compares).
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0 || m_CmnField == nullptr)
         return;
     if (GetGameOption(GAME_OPT_ASTEROID_EXT) <= ASTEROID_EXT_OFF)
@@ -764,7 +716,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     if (m_HasBand)
         m_Band.Update(&camPos);
 
-    // Exclusion bands: one near-field fraction into every band's m_MaxAlpha.
+    // All exclusion bands fade together.
     if (!m_HasExclusionBands)
         return;
     float const fraction = m_CmnField->NearFieldFraction(camPos, EXCLUSION_BAND_FADE_DIST);
@@ -778,12 +730,10 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
 // Retail: 0x00524740
 float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
 {
-    // A piece in [0, m_Band's piece count) comes from the field's own band.
     int const primary = this->m_Band.GetRenderParts();
     if (pieceIndex < primary && pieceIndex >= 0)
         return this->m_Band.GetPiecePos(pieceIndex, outXYZ);
 
-    // Otherwise the first exclusion band with FirstPiece <= pieceIndex < FirstPiece + m_RenderParts.
     for (AsteroidBand& band : m_ExclusionBands)
     {
         int const base = band.FirstPiece;
@@ -803,7 +753,6 @@ float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
 // Retail: 0x005247f0
 float CliAsteroid::GetPieceRadius(int pieceIndex)
 {
-    // Same band lookup as CliAsteroid::GetPiecePos.
     int const primary = this->m_Band.GetRenderParts();
     if (pieceIndex < primary && pieceIndex >= 0)
         return this->m_Band.GetPieceRadius(pieceIndex);
@@ -827,11 +776,10 @@ void CliAsteroidForEach(CliAsteroidVisitFn fn, void* ctx)
         fn(field, ctx);
 }
 
-// Temporarily extend the camera far plane to draw one band piece without depth testing.
+// Bands lie beyond the far plane of the camera, so it is moved out during the draw.
 // Retail: 0x00522850
 void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
 {
-    // Nothing is tested for null.
     if (!m_HasBand && !m_HasExclusionBands)
         return;
     if (GetGameOption(GAME_OPT_ASTEROID_EXT) == ASTEROID_EXT_OFF)
@@ -841,7 +789,6 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
     if (GetGameOption(GAME_OPT_ASTEROID_EXT) >= ASTEROID_EXT_COUNT)
         return;
 
-    // The near plane kept, the far plane pushed out to g_DistantFarPlane.
     ICamera* const camera = AsCamera(cam);
     float const savedNear = camera->GetZNear();
     float const savedFar = camera->GetZFar();
@@ -860,8 +807,6 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
     DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, ASTEROID_ALPHA_REF_BLEND);
 
-    // The own band when pieceIndex < its piece count + FirstPiece; otherwise the first
-    // exclusion band that holds it. No band -- nothing drawn.
     int const primaryCount = m_Band.GetRenderParts();
     int const primaryBase = m_Band.FirstPiece;
     if (pieceIndex < primaryCount + primaryBase)
@@ -892,17 +837,14 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
     Win3DApplyCamera(camera);
 }
 
-// Light the field around a point scale along the camera's view axis: StarSys object lighting
-// at that point with radius LIGHT_AROUND_RADIUS, then the ambient read back, raised by
-// ambient_increase (each channel capped at 0xff) and written again.
+// Applies the lights near the point to the renderer and raises the ambient light by
+// ambient_increase.
 // Retail: 0x00522700
 void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
 {
     ICamera* const camera = AsCamera(cam);
 
-    // With contains_fog_zone: a field controller with the camera inside it becomes
-    // m_FogNebula and its inside fade the fog factor; otherwise m_FogNebula = nullptr. Without
-    // the flag m_FogNebula is left as it is.
+    // A field with contains_fog_zone takes the fog of the nebula the camera is in.
     float fogFactor = 1.0f;
     if (m_ContainsFogZone)
     {
@@ -940,10 +882,9 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
     EngineLightSetAmbientRGBBytes(raised);
 }
 
-// Types and helpers local to this file.
 namespace
 {
-    // One stream of the descriptor: count values of byteSize, one asteroid mesh vertex apart.
+    // A stream of the descriptor.
     void SetVertexStream(RpVertexStream& stream, void const* first, unsigned byteSize, unsigned count)
     {
         stream.Base = static_cast<unsigned char const*>(first);
@@ -967,8 +908,7 @@ namespace
         desc->SrcCount = count;
     }
 
-    // Append the vertices and indices of a cube part's mesh, placed as the part is in the cube and
-    // with the indices raised by the vertices before it.
+    // Adds the mesh of a part of the cube at its place in the cube.
     void AppendMesh(IRenderableMesh* mesh, CmnAsteroid::AsteroidCubeArchEntry const& entry,
                     std::vector<AsteroidMeshVertex>& vertices, std::vector<unsigned short>& indices)
     {
@@ -989,8 +929,6 @@ namespace
         for (int i = 0; i < indexCount; ++i)
             newIndices[i] = (unsigned short)(newIndices[i] + firstVertex);
 
-        // Position and normal rotated by the entry's orientation, then the
-        // entry's offset added to the position.
         for (size_t vertexIndex = firstVertex; vertexIndex < vertices.size(); ++vertexIndex)
         {
             AsteroidMeshVertex* const vert = &vertices[vertexIndex];
@@ -1000,8 +938,7 @@ namespace
     }
 } // namespace
 
-// The tail of LoadFieldINI. lod is its local (the [Field] "LOD" key, 0 when absent);
-// fieldINIRel is its file argument, named by the WARNING FDUMP.
+// lod: the key LOD of [Field]. fieldINIRel is only for messages.
 void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
 {
     m_MeshVertices.clear();
@@ -1009,8 +946,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
 
     if (m_CmnField != nullptr)
     {
-        // A material from an earlier load is released and the pointer is left as it was
-        // (so it is not queried again below).
+        // From an earlier load.
         if (m_Material != nullptr)
             static_cast<IDAComponent*>(m_Material)->Release();
 
@@ -1029,7 +965,6 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
                       arch->Nickname.GetLogString());
             }
 
-            // No mesh -> straight to the releases.
             if (mesh != nullptr)
             {
                 mesh->OpenFaceGroup(0);
@@ -1038,7 +973,7 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
                 mesh->GetFaceGroupPrimitiveType(&m_PrimitiveType);
                 mesh->CloseFaceGroup();
 
-                // The LOD clamped to [0, count - 1] and kept for the next archetype.
+                // The limit of this mesh also applies to the next one.
                 int lodCount = 0;
                 DALib::g_Renderer->GetArchetypeLODCount(
                     (intptr_t)engineIndex, &lodCount);
@@ -1081,10 +1016,9 @@ void CliAsteroid::MergeCubeMesh(int lod, char const* fieldINIRel)
                             (unsigned short)m_MeshVertices.size());
 }
 
-// Helpers local to this file.
 namespace
 {
-    // Whether the near field is drawn at all.
+    // [Asteroids] draw_near_field
     bool s_DrawNearFieldAsteroids = true;
 
     const DecompExtended::Key ASTEROID_KEYS[] = {
@@ -1096,18 +1030,15 @@ namespace
     };
 
     DecompExtended::Registration s_AsteroidKeysRegistration(ASTEROID_KEYS);
-    // A {state, value} table: COLORVERTEX 0. The blend and opaque tables are shared with the
-    // dynamic asteroids (CliAsteroid.h).
+    // Pairs of a state and a value up to a state of 0.
     unsigned const RS_ASTEROID_CULL[] = {D3DRS_COLORVERTEX, 0, 0};
-    // The {state, value} walk is BillboardApplyRenderStates (AsteroidBillboardBatch.h).
 
-    // A snapped coordinate as an integer.
+    // The coordinates are multiples of the cube size, apart from rounding.
     int AsteroidCubeCoord(float v)
     {
         return (int)(v > 0.0f ? v + 0.1f : v - 0.1f);
     }
 
-    // The bound update after every later seed: else-if.
     void AsteroidExtend(int v, int* minimum, int* maximum)
     {
         if (v < *minimum)
@@ -1118,15 +1049,12 @@ namespace
 
 } // namespace
 
-// The MSVCRT _ftol conversion: truncation toward zero; only the low 32 bits are kept.
 int AsteroidFtol(double x)
 {
     return (int)(long long)x;
 }
 
-// The one upload of the field mesh, used twice in the near-field draw (first cube, and the
-// camera's own cube). A lock failure logs line, and the near-field draw then returns without
-// the render-state restore. max_alpha below 1.0 (NaN not) picks the blend states.
+// line: for the message when the lock fails.
 bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
 {
     IVertexBufferManager* const vbMgr = DALib::g_VertexBuffer;
@@ -1158,12 +1086,9 @@ bool CliAsteroid::UploadMesh(VertexMemoryLock* desc, int line)
     return true;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // Used twice in the near-field draw: PIPELINE_STATE_VIEWSPACE_LIGHTS (read into a local
-    // seeded with 1) picks the combined view * cube transform through SetModelview; otherwise
-    // SetWorld then SetView.
+    // The renderer lights either in view space or in world space.
     void AsteroidBindCubeTransform(Transform const& cubeXform, Transform const& viewXform)
     {
         IRenderPipeline* const pipe = DALib::g_Pipeline;
@@ -1182,9 +1107,7 @@ namespace
     }
 } // namespace
 
-// Used twice in the near-field draw: a material alpha below 1.0 (NaN not) applies the
-// blend states once (*blendState); anything else applies the opaque states every time
-// and clears *blendState.
+// blendState: the blend states are set.
 void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, bool* blendState, const VertexMemoryLock* desc)
 {
     IRenderPipeline* const pipe = DALib::g_Pipeline;
@@ -1210,8 +1133,7 @@ void CliAsteroid::DrawCube(D3DMATERIAL8 const* material, bool* blendState, const
                                  (unsigned int)m_MeshIndices.size(), 0);
 }
 
-// Whether an exclusion zone keeps the cube empty, and the share of empty cubes that applies there:
-// the zone's when it gives one (not below 0), else the field's.
+// Also gives the share of empty cubes at this place.
 bool CliAsteroid::IsCubeExcluded(Vector const& cubePos, float& outEmptyFreq) const
 {
     outEmptyFreq = m_EmptyCubeFreq;
@@ -1225,14 +1147,14 @@ bool CliAsteroid::IsCubeExcluded(Vector const& cubePos, float& outEmptyFreq) con
     return false;
 }
 
-// Draw the merged mesh in each visible cube. Check the camera cube separately if the
-// frustum walk missed it.
+// Draws the merged mesh in every cube in view. The cube around the camera is drawn also when the
+// walk misses it.
 // Retail: 0x00522a60
 void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 {
     if (m_CmnField == nullptr)
         return;
-    // A field whose zone does not exist has no cubes to draw (CliAsteroidCreateAndLoad logs it).
+    // Reported by CliAsteroidCreateAndLoad.
     if (Zone == nullptr)
         return;
     if (m_TestPlacement)
@@ -1242,23 +1164,19 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 
     Transform viewXform = *camera->GetViewTransform();
 
-    // The two angles in radians, stored as floats; sine and cosine of pi/2 minus each.
     float const fovY = camera->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT;
-    // Hor+: GetHalfFovXDeg keeps the 4:3 angle, but the side planes of this cull cone must
-    // match the frustum, whose horizontal tangent is tan(fovy) * aspect (the original uses
-    // GetHalfFovXDeg in degrees times 0.017453292f).
+    // The side planes of the frustum, which is wider on a wide screen than GetHalfFovXDeg.
     float const tanY = tanf(fovY);
     float const tanX = tanY * camera->GetAspect();
     float const halfFovX = atanf(tanX);
 
-    // The camera's axes and position.
     Matrix const& orientation = *camera->GetOrientation();
     Vector const camPos = *camera->GetPosition();
     Vector const right = GetMatrixColumn(orientation, 0);
     Vector const up = GetMatrixColumn(orientation, 1);
     Vector const forward = -GetMatrixColumn(orientation, 2);
 
-    // The inward normals of the four side planes.
+    // Pointing inwards.
     Vector const rightNormal = forward * sinf(halfFovX) - right * cosf(halfFovX);
     Vector const leftNormal = forward * sinf(halfFovX) + right * cosf(halfFovX);
     Vector const topNormal = forward * sinf(fovY) - up * cosf(fovY);
@@ -1269,7 +1187,8 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
 
     float const fill = m_FillDist * m_FillDetailScale;
 
-    // The first seed sets both bounds on every axis.
+    // The bounds of the cubes to visit, from the camera and the corners of the view at the fill
+    // distance.
     int minX = 0;
     int maxX = 0;
     int minY = 0;
@@ -1283,7 +1202,6 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
         minZ = maxZ = AsteroidCubeCoord(seed.z);
     }
 
-    // Four more seeds at the far corners.
     {
         Vector const ahead = forward * fill;
         Vector const toRight = right * (tanX * fill);
@@ -1303,12 +1221,10 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     int savedAlphaRef = 0;
     pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
 
-    // max_alpha below 1.0f (NaN not) sets both flags.
     bool blendState = m_MaxAlpha < 1.0f;
     bool fading = m_MaxAlpha < 1.0f;
 
-    // A fading field turns z-writes off, clears the registered lights and sets a white
-    // ambient.
+    // A transparent field has no lighting, only a white ambient light.
     int savedZWrite = 0;
     pipe->GetRenderState(D3DRS_ZWRITEENABLE, &savedZWrite);
     if (fading)
@@ -1319,8 +1235,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
         EngineLightSetAmbientRGBBytes(white);
     }
 
-    // The material. Without LIGHTING, or when fading, the ambient is the diffuse, alpha
-    // included (still 0 here).
+    // Without lighting the ambient colour shows the diffuse one.
     D3DMATERIAL8 material;
     memset(&material, 0, sizeof(material));
     material.Diffuse.r = m_DiffuseColor.r;
@@ -1344,14 +1259,12 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     float const reach = fill + margin;
     float const fadeStart = reach - halfCube;
 
-    // The camera's own cube id.
     unsigned long const playerCubeID =
         CmnAsteroid::ComputeCubeID(cmn->ClosestCubePos(camPos));
     bool playerCubeSeen = false;
     bool first = true;
     VertexMemoryLock desc = {};
 
-    // Steps of m_CubeSize, re-read at every step; signed compares.
     for (int x = minX; x <= maxX; x += m_CubeSize)
     {
         for (int y = minY; y <= maxY; y += m_CubeSize)
@@ -1365,7 +1278,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 if (depth > reach)
                     continue;
 
-                // Outside the view cone to a side: the plane of that side decides.
+                // Outside the view to the side.
                 float const sideX = Dot(delta, right);
                 if (fabsf(sideX) > tanX * depth &&
                     Dot(sideX > 0.0f ? rightNormal : leftNormal, delta) < 0.0f)
@@ -1395,8 +1308,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                                                            freq))
                     continue;
 
-                // The first cube uploads the mesh (the flag cleared before the lock); a failed
-                // lock returns.
+                // One upload for all cubes.
                 if (first)
                 {
                     first = false;
@@ -1409,8 +1321,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 cubeXform.translation = cubePos;
                 AsteroidBindCubeTransform(cubeXform, viewXform);
 
-                // Past the fade start (ordered less) the alpha fades over half a cube; at or
-                // under MIN_CUBE_ALPHA -> next cube.
+                // The last half cube fades out.
                 if (fadeStart < depth)
                 {
                     float const alpha = (reach - depth) / halfCube * m_MaxAlpha;
@@ -1428,8 +1339,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
         }
     }
 
-    // When the walk never met the camera's own (non-zero) cube, that cube is drawn on its own
-    // with the same tests and the full max_alpha (no fade).
+    // The cube around the camera does not fade.
     if (!playerCubeSeen && playerCubeID != 0)
     {
         Vector const playerPos = cmn->ClosestCubePos(camPos);
@@ -1458,7 +1368,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedZWrite);
 }
 
-// Billboards, cubes and dynamic asteroids share the lighting until a fading field resets it.
+// The parts share the lighting. A transparent near field changes it, so it is computed again.
 // Retail: 0x005225d0
 void CliAsteroid::Tick(CSpaceCamera* cam)
 {
@@ -1466,7 +1376,6 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
     const Vector* const pos3 = AsCamera(cam)->GetPosition();
     Vector camPos = *pos3;
 
-    // Each gate is read only when the one before passed; ASTEROID_EXT is a signed compare.
     if (m_HasBillboards && GetGameOption(GAME_OPT_ASTEROID_EXT) > ASTEROID_EXT_NO_BILLBOARDS &&
         GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0 &&
         m_Billboard.NearCamera(camPos))
@@ -1476,8 +1385,6 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
         m_Billboard.Draw(cam, m_ExclusionMgr, Exclusion::EOT_BILLBOARD);
     }
 
-    // After the near-field draw ambientDone is cleared again when max_alpha is strictly
-    // below 1.0f (NaN does not clear).
     if (s_DrawNearFieldAsteroids && GetGameOption(GAME_OPT_ASTEROIDS) != 0 &&
         GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0 && m_CmnField != nullptr &&
         m_CmnField->NearField(camPos))

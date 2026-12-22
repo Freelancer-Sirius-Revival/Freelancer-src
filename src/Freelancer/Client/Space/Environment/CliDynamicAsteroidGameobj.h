@@ -1,6 +1,4 @@
-// [DynamicAsteroids]: the manager record a field keeps per section (CliDynamicAsteroid,
-// CliAsteroid.h) and the DynamicAsteroid game objects it scatters, fades and recycles around
-// the camera.
+// A rock of a [DynamicAsteroids] section. CliDynamicAsteroid (CliAsteroid.h) places the rocks.
 //
 // Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
@@ -12,50 +10,38 @@
 
 struct CSpaceCamera;
 
-// One dynamic asteroid: a free-flying rock a CliDynamicAsteroid manager places near the camera,
-// fades and recycles; shooting it can drop loot.
+// A rock that flies freely near the camera. Shooting it can release loot.
 class CCliDynamicAsteroidGameobj : public CClientGameobj
 {
 public:
-    // m_Alpha is not written.
     explicit CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner);
-    // The companion's particle, sound and light released, then CClientGameobj's destructor.
     ~CCliDynamicAsteroidGameobj() override;
 
-    // outType = OBJ_ASTEROID, returns 0.
     int GetType(Uint& outType) const override;
 
-    // The CLASS_DYNAMIC_ASTEROID object opened on arch (no narrowing).
     void Create(Archetype::CRootArchetype* arch) override;
-    // Returns false (the same body as the beam's and the debris's).
+    // Always false: the rocks exist only on the client.
     bool Find(unsigned const& id) override;
-    // Notify the other object before checking for a projectile hit. An active asteroid
-    // explodes on impact and may drop loot for a player shot in a lootable zone.
+    // The rock explodes. A shot of the player can release loot in a lootable zone.
     void OnCollision(ClientCollisionRecord const* contact, void const* subObjID,
                      CClientGameobj* other, void const* otherSubObjID) override;
-    // Deactivate, collisions off, the companion's effect dropped, then the explosion (process
-    // must be PROCESS_NONE) at pos or GetPosition().
+    // Without a position at the place of the rock. The process of the explosion archetype must be
+    // PROCESS_NONE.
     void Explode(Vector const* pos) override;
 
-    // Beam the object to pos with an identity orientation and give it a random
-    // velocity (up to maxVelocity per axis, square-biased) and a random angular velocity (up to
-    // maxAngularVelocity); the particle's intensity starts at 0. Called from
-    // CliDynamicAsteroid::Update.
+    // Both limits are per axis. The effect of the rock starts at intensity 0.
     void Place(Vector const* pos, float maxVelocity, float maxAngularVelocity);
 
-    // The owning manager, CClientGameobj::m_DynamicAsteroidOwner (the dword that shares its
-    // storage with the m_WatchListed byte of the other classes).
+    // CClientGameobj::m_DynamicAsteroidOwner
     CliDynamicAsteroid* GetOwner() const;
     void SetOwner(CliDynamicAsteroid* owner);
 
 private:
-    // The field spawns, places, fades, draws and explodes its asteroid gameobjs through these
-    // members.
+    // The manager places, fades and draws the rocks.
     friend struct CliDynamicAsteroid;
 
-    // ---- data ---------------------------------------------------------------------------
-    bool m_Active;            // set when placed; Explode clears it
-    bool m_Placed;            // inside the placement sphere since the last placement
-    float m_Alpha;             // the update's fade, the draw's material alpha
-    EffectCompanion m_Companion; // effect companion {arch, ISoundSource*, particle, light}
+    bool m_Active;            // false after the explosion
+    bool m_Placed;            // inside the placement sphere since it was placed
+    float m_Alpha;
+    EffectCompanion m_Companion;
 };

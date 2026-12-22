@@ -1,7 +1,4 @@
-// The star: the sun effect (glow, corona, lens flare and spines) a star solar carries, the
-// star archetype ini, and the list of live star spheres.
-//
-// The classes are declared in StarSphere.h.
+// The stars: glow, corona, lens flare and spines, and the loader for solar\StarArch.ini.
 //
 // Retail: freelancer.exe, SunEffect / StarSphere.
 
@@ -41,62 +38,54 @@
 #include <cstdint>
 #include <cstring>
 
-constexpr float TINY_FADE = 1.0e-7f; // Load clamp for zero fades
+constexpr float TINY_FADE = 1.0e-7f; // seconds, instead of a fade time of 0
 constexpr float SPINE_BLEND = 0.8f;
 
-// Written by the SunEffect perf apply.
 float g_SunEffectQuality = 0.0f;
 
-// Whether a nebula between the camera and a sun, or the camera fully inside a nebula, hides the
-// sun.
 bool g_SunHiddenByNebula = true;
 
-// Constants local to this file.
 namespace
 {
-    // The most hits SunRayIsOccluded asks of a sun ray.
+    // A ray to the sun finds at most this many objects.
     constexpr int SUN_RAY_MAX_HITS = 6;
-    // A hit hides the sun when its on-screen radius exceeds this share of the sun's.
+    // An object hides the sun when its radius on the screen is larger than this share of the sun's.
     constexpr float SUN_OCCLUDER_SIZE_SHARE = 0.65f;
-    // An occluder's view depth is taken no nearer than this.
+    // The view depth of an object is at least this far in front of the camera.
     constexpr float SUN_OCCLUDER_MAX_VIEW_Z = -0.1f;
 
-    // Up to this corona LOD only the rim is sampled; from CORONA_INTERIOR_LOD on the interior
-    // ring as well.
+    // Up to this level only the rim has samples, above it also the interior ring.
     constexpr int CORONA_RIM_ONLY_MAX_LOD = 2;
     constexpr int CORONA_INTERIOR_LOD = CORONA_RIM_ONLY_MAX_LOD + 1;
-    // The last slot of the interior ring.
     constexpr int CORONA_LAST_INTERIOR_SLOT = CORONA_SAMPLES_PER_RING - 1;
-    // The corona's on-screen margin in pixels is at least this.
+    // In pixels, at least.
     constexpr float CORONA_MIN_SCREEN_MARGIN = 50.0f;
-    // ComputeCoronaFactor: the centre sample's weight against the rim's, and with the interior
-    // ring against both rings.
+    // How much the centre counts for the visible share of the corona, without and with the interior
+    // ring.
     constexpr float CORONA_CENTRE_WEIGHT = 0.2f;
     constexpr float CORONA_RIM_WEIGHT = 0.8f;
     constexpr float CORONA_CENTRE_WEIGHT_INTERIOR = 0.1f;
     constexpr float CORONA_RINGS_WEIGHT_INTERIOR = 0.9f;
-    // A corona sample above this alpha counts as opaque, below CORONA_CLEAR_ALPHA as clear.
+    // Above it a sample is fully visible, below CORONA_CLEAR_ALPHA hidden.
     constexpr float CORONA_OPAQUE_ALPHA = 0.999f;
     constexpr float CORONA_CLEAR_ALPHA = 0.001f;
 
-    // The lens flare beads fade out within this share of the viewport width of its centre.
+    // In this distance from the centre of the screen, as a share of its width, the lens flare fades
+    // out.
     constexpr float FLARE_FADE_RADIUS_SHARE = 0.1f;
-    // The flare axis is this many times the vector from the sun to the viewport centre.
+    // The line of the flare is this much longer than the way from the sun to the centre of the
+    // screen.
     constexpr float FLARE_AXIS_SCALE = 3.0f;
 
-    // The sun's view depth is taken no smaller than this.
     constexpr float MIN_SUN_SCREEN_DEPTH = 0.1f;
-    // With the corona and the spines off screen, the corona fades as if this many seconds
-    // passed each frame.
+    // Every frame counts as this many seconds for the fade of the corona when nothing of the sun is
+    // on the screen.
     constexpr float OFFSCREEN_CORONA_FADE_SECONDS = 5.0f;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // The lens flare's size factor while nothing hides the sun (DrawFlare), the flare beads'
-    // alpha factor away from the screen centre (StarLensFlare::Draw), and whether a trade lane or an
-    // asteroid field hides the sun (ZoneOcclusionFactor).
+    // decomp_extended.ini: the size and the opacity of the lens flare, and what hides the sun.
     double s_FlareScale = 1.0;
     float s_FlareAlpha = 1.0f;
     bool s_SunHiddenInTradeLane = true;
@@ -131,11 +120,9 @@ namespace
 
     DecompExtended::Registration s_SunKeysRegistration(SUN_KEYS);
 
-    // SunRayIsOccluded's RayHit buffer.
     PhySys::RayHit s_SunRayHits[SUN_RAY_MAX_HITS];
 
-    // ZoneOcclusionFactor's nebula arm: walk the StarSys nebula list; each nebula's GetZone
-    // gives its zone, and the zone's Intersect(cam, sun, &hit) decides. Stops at the first hit.
+    // True when a nebula lies between the two points.
     bool StarSysNebulaSegmentHits(Vector const* from3, Vector const* to3)
     {
         Vector start{};
@@ -155,8 +142,8 @@ namespace
         return false;
     }
 
-    // Move the reader to the first section with the header whose nickname key matches (without case);
-    // the next ReadValue reads the line after the nickname. False when there is none.
+    // Moves to the first section with this header and nickname. The next ReadValue gives the line
+    // after the nickname.
     bool FindStarSection(INIReader& reader, char const* header, char const* nickname)
     {
         while (reader.ReadHeader())
@@ -176,8 +163,7 @@ namespace
         return false;
     }
 
-    // Open the file and call readKey(reader) for every line after the nickname of the first
-    // section with that header and nickname.
+    // readKey gets every line after the nickname.
     template <typename ReadKeyType>
     StarSectionLoadResult LoadStarSection(char const* iniPath, char const* header,
                                           char const* nickname, ReadKeyType readKey)
@@ -199,7 +185,7 @@ namespace
         return found ? STAR_SECTION_LOADED : STAR_SECTION_NOT_LOADED;
     }
 
-    // The value of a "shape" line, cut to the buffer; empty without a value.
+    // Cut to the size of the buffer.
     template <size_t SIZE>
     void ReadShapeName(INIReader& reader, char (&outName)[SIZE])
     {
@@ -210,8 +196,7 @@ namespace
             CopyBoundedString(outName, SIZE, name);
     }
 
-    // How many slots apart the corona samples of the rim and of the interior ring are at a LOD; 14
-    // samples only the first slot.
+    // The distance between the samples at this level of detail. With 14 only the first is used.
     void GetCoronaStrides(int lod, int& outRimStride, int& outInteriorStride)
     {
         outRimStride = 14;
@@ -242,14 +227,7 @@ namespace
     }
 } // namespace
 
-    // ------------------------------------------------------------------ helpers
-
-    // The alpha flag both probe sites write (DrawCorona into m_ShapeAlpha, UpdateIntensity into
-    // the glow descriptor's ShapeAlpha): cleared, the format seeded with
-    // PixelFormatFromD3D(D3DFMT_UNKNOWN);
-    // with a shape, the pipeline's GetTextureFormat on its frame-0 handle, and only a 0 result
-    // sets the flag -- ids 10..14 have alpha, any other id takes PixelFormatGetDesc(id)'s
-    // HasAlpha byte.
+    // Whether the texture of the shape has an alpha channel. False without a shape.
     bool ProbeShapeAlpha(TexShape const* shape)
     {
         bool hasAlpha = false;
@@ -271,10 +249,8 @@ namespace
     TexShape const* ResolveNamedShape(char const* name, TexShape const** cacheSlot,
                                        bool* alphaFlagSlot)
     {
-        // ShapeDB path used by UpdateIntensity, DrawCorona and the draws of flare and spines: every
-        // site tests only the cache slot, then keys the find on the owner's inline name buffer
-        // as it is -- no null or empty-name test, so an empty name still reaches the ShapeDB miss
-        // warning. The found record is cached and its format alpha probed into *alphaFlagSlot.
+        // Looks the shape up on the first call; an unknown name gives a warning and null. The slots
+        // keep the result.
         if (*cacheSlot != nullptr)
             return *cacheSlot;
         TexShape const* const shape = g_StarSphereShapeDB.Find(name);
@@ -286,15 +262,11 @@ namespace
 
     void ResolveGlowDescShape(StarGlowDesc* desc)
     {
-        // UpdateIntensity's lookup, once per descriptor: when Shape is still null, look
-        // ShapeName up, store the shape in Shape and the alpha probe in ShapeAlpha.
         ResolveNamedShape(desc->ShapeName, &desc->Shape, &desc->ShapeAlpha);
     }
 
     float ApproachFloat(float current, float target, float stepUp, float stepDown)
     {
-        // Shared approach used by UpdateIntensity / Draw m_ZoneOcclusion /
-        // SunCoronaSlot::ApproachAlpha.
         if (target > current)
         {
             current += stepUp;
@@ -310,7 +282,6 @@ namespace
         return current;
     }
 
-    // Per-corona-slot alpha approach toward (1-occlusion)*alphaScale.
     // Retail: 0x00512460
     void SunCoronaSlot::ApproachAlpha(float occlusion, float stepUp, float stepDown, float alphaScale)
     {
@@ -327,7 +298,7 @@ namespace
             slot.ApproachAlpha(1.0f, stepUp, stepDown, 1.0f);
     }
 
-    // Weighted corona alpha → Draw stores 1−result at m_CoronaOcclusion.
+    // The centre counts less than the rings.
     // Retail: 0x0050f2a0
     float SunEffectBody::ComputeCoronaFactor()
     {
@@ -347,13 +318,11 @@ namespace
                sum * (1.0f / (2 * CORONA_SAMPLES_PER_RING)) * CORONA_RINGS_WEIGHT_INTERIOR;
     }
 
-// Zone occlusion factor for the Draw, 0 or 1. The player's tradelane state first, then the
-// segment camera -> sun against every nebula zone and every asteroid field zone; the first hit
-// gives 1.
+// 1 when a trade lane, a nebula or an asteroid field hides the sun.
 // Retail: 0x00511b90
 float CStarSphere::ZoneOcclusionFactor(void* cam)
 {
-    // A player using a tradelane returns 1.0f (with s_SunHiddenInTradeLane).
+    // A ship in a trade lane does not see the sun.
     IObjRW* const playerRw = GetPlayerObjRW();
     if (s_SunHiddenInTradeLane && playerRw != nullptr)
     {
@@ -363,20 +332,16 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             return 1.0f;
     }
 
-    // Camera position copied.
     Vector const* const camPosPtr = static_cast<ICamera*>(cam)->GetPosition();
     Vector camPos = {camPosPtr->x, camPosPtr->y, camPosPtr->z};
 
-    // Owner position copied.
     Vector const& sunPosRef = m_Owner->GetPosition();
     Vector sunPos = {sunPosRef.x, sunPosRef.y, sunPosRef.z};
 
-    // The nebula arm; a hit skips the asteroid arm.
     if (StarSysNebulaSegmentHits(&camPos, &sunPos))
         return 1.0f;
 
-    // The asteroid field list; each field's zone Intersect(cam, sun, &hit), read unchecked. The
-    // walk stops at the first hit. Without s_SunHiddenByAsteroidField no field hides the sun.
+    // [Sun] hidden_by_asteroid_field
     if (!s_SunHiddenByAsteroidField)
         return 0.0f;
     struct AsteroidHitCtx
@@ -405,7 +370,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     return 0.0f;
 }
 
-    // The CObject an owner record exposes (inlined twice in SunRayIsOccluded).
+    // Null for a null record.
     CObject* SunRayOwnerObject(void* record)
     {
         if (record == nullptr)
@@ -413,12 +378,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         return static_cast<IObjInspectImpl*>(record)->GetCObject();
     }
 
-    // Is the ray from -> to blocked by something big enough on screen?
+    // Only an object that is large enough on the screen counts.
     // Retail: 0x0050c750
     bool SunRayIsOccluded(CStarSphere* sphere, Vector const* from, Vector const* to,
                           ICamera* cam)
     {
-        // The sun's own solar is excluded when it is a CLASS_SOLAR.
+        // The sun does not hide itself.
         CObject* excludeOwn = nullptr;
         {
             CObject* const own = SunRayOwnerObject(sphere->GetOwner());
@@ -426,7 +391,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 excludeOwn = own;
         }
 
-        // From the cockpit the player's ship is excluded too, when it is a CLASS_OBJECT.
+        // The own cockpit does not hide it.
         CObject* excludePlayer = nullptr;
         if (IsFirstPersonCameraCurrent())
         {
@@ -435,7 +400,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 excludePlayer = player;
         }
 
-        // FindRayCollisions into s_SunRayHits.
         int const count =
             PhySys::FindRayCollisions(StarSysGetActiveSystemID(), *from, *to, s_SunRayHits,
                                       SUN_RAY_MAX_HITS);
@@ -447,7 +411,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             PhySys::RayHit const& hit = s_SunRayHits[index];
             CObject* const obj = hit.Object;
 
-            // Skip a hit on a shield part (CObject::IsShieldPart's scan).
+            // Shields are transparent.
             unsigned const partID = hit.PartID;
             if (obj->IsShieldPart(partID))
                 continue;
@@ -455,18 +419,16 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             if (obj == excludeOwn || obj == excludePlayer)
                 continue;
 
-            // The object's centre into view space.
             float const radius = obj->GetRadius();
             ICamera* const camera = cam;
             Transform const* const view = camera->GetViewTransform();
             Vector const viewPos = TransformPoint(*view, obj->GetPosition());
 
-            // z <= SUN_OCCLUDER_MAX_VIEW_Z, or unordered, is kept.
             float z = viewPos.z;
             if (z > SUN_OCCLUDER_MAX_VIEW_Z)
                 z = SUN_OCCLUDER_MAX_VIEW_Z;
 
-            // Occluded only on an ordered size > threshold.
+            // The size on the screen in pixels.
             float const xScaleOverNear = (float)camera->GetXScaleOverNear();
             float const zNear = camera->GetZNear();
             float const size = zNear * xScaleOverNear * (-1.0f / z) * radius;
@@ -476,14 +438,14 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         return false;
     }
 
-    // Whether a point is inside the screen widened by the margin on every side.
+    // margin: pixels around the screen.
     bool SunSampleOnScreen(float sx, float sy, float margin, int width, int height)
     {
         return sx > -margin && sx < (float)width + margin && sy > -margin &&
                sy < (float)height + margin;
     }
 
-    // Whether the ray from the camera through the screen point is blocked within dist.
+    // dist: the distance to the sun.
     bool SunSampleRayBlocked(CStarSphere* sphere, ICamera* camera, Vector const& camPos,
                              float dist, float sx, float sy)
     {
@@ -493,26 +455,25 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         return SunRayIsOccluded(sphere, &camPos, &to, camera);
     }
 
-    // The alpha of a skipped corona sample between two others: nearer to the smaller one.
+    // Closer to the smaller one.
     float CoronaBlendPair(float own, float neighbour)
     {
         return std::min<float>(own, neighbour) * 0.7f + std::max<float>(own, neighbour) * 0.3f;
     }
 
-    // The corona LOD from the sun's size on screen.
+    // pixelScale: the size of the sun on the screen.
     void SunEffectBody::ChooseLOD(float pixelScale)
     {
-        // The first LOD whose pixel threshold is above the pixel scale, else CORONA_MAX_LOD.
         int lod = 0;
         while (lod < CORONA_MAX_LOD && (float)m_LODPixelThresholds[lod] <= pixelScale)
             ++lod;
         m_LOD = std::min<int>(std::max<int>(lod - m_LODReduction, 0), m_MaxLOD);
     }
 
-    // Give the slots that were not sampled this frame values from their sampled neighbours.
+    // Samples without a ray take values between their neighbours.
     void SunEffectBody::FillSkippedSamples(int rimStride, int interiorStride)
     {
-        // LOD 0 copies the main alpha into all 12 rim slots; a LOD outside 1..4 leaves the slots.
+        // At level 0 only the centre has a ray.
         int const lodPost = m_LOD;
         if (lodPost == 0)
         {
@@ -524,8 +485,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         if (lodPost < 0 || lodPost > 4)
             return;
 
-        // While the rim stride > 1, the skipped rim samples are filled halfway: dst slot i + half,
-        // src slot i, the neighbour slot i + stride wrapped past 12; the stride then halves.
+        // Every pass halves the distance between known samples.
         if (rimStride > 1)
         {
             int stride = rimStride;
@@ -545,15 +505,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             } while (stride > 1);
         }
 
-        // At LOD 2 every other interior sample is halfway between its rim sample and the centre.
         if (m_LOD == 2)
         {
             for (int j = 0; j < CORONA_SAMPLES_PER_RING; j += 2)
                 m_InteriorSlots[j].Alpha = (m_Slots[j + 1].Alpha + m_Slots[0].Alpha) * 0.5f;
         }
 
-        // Only LOD 3/4 with an interior stride > 1 go on; the interior ring's skipped samples are
-        // filled like the rim ones, from slot 0, wrap past 11.
+        // The interior ring is filled in the same way.
         if (m_LOD <= CORONA_RIM_ONLY_MAX_LOD)
             return;
         if (interiorStride <= 1)
@@ -576,15 +534,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         } while (stride > 1);
     }
 
-    // Per-frame occlusion of the corona samples. The centre slot 0 and the rim ring 1..12 are
-    // m_Slots, the interior ring 0..11 m_InteriorSlots.
+    // One ray for every sample that the level of detail uses.
     // Retail: 0x0050da20
     void SunEffectBody::UpdateOcclusion(ICamera* cam, CStarSphere* sphere, float dt)
     {
         float const stepUp = dt / m_GlowFadeIn;
         float const stepDown = dt / m_GlowFadeOut;
 
-        // Viewport W = r - l + 1, H = b - t + 1.
         int const* const vp = cam->GetViewport();
         int const width = vp[2] - vp[0] + 1;
         int const height = vp[3] - vp[1] + 1;
@@ -592,7 +548,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const screenY = sphere->GetScreenY();
         float const pixelScale = sphere->GetPixelScale();
 
-        // Touched flags cleared -- rim and interior slot i for i = 0..11, then rim slot 12.
         for (int i = 0; i < CORONA_SAMPLES_PER_RING; ++i)
         {
             m_Slots[i].Touched = false;
@@ -607,8 +562,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Vector const& camPos = *cam->GetPosition();
         float const dist = Length(sphere->GetOwner()->GetPosition() - camPos);
 
-        // Cast a ray through the slot's screen position, radius pixels per unit of its offset. The
-        // alpha approaches visibleAlpha, or 0 when the sample is blocked or off screen.
+        // radius: pixels for one unit of the offset.
         auto const sampleSlot = [&](SunCoronaSlot& slot, float radius, float visibleAlpha)
         {
             float const sx = slot.x * radius + screenX;
@@ -623,9 +577,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         int interiorStride = 0;
         GetCoronaStrides(m_LOD, rimStride, interiorStride);
 
-        // The interior ring is sampled from slot 0, the rim from slot 1. A hidden sample further in
-        // halves the alpha of a visible one: the centre that of the interior ring, and the
-        // interior slot, or below CORONA_INTERIOR_LOD the centre, that of the rim slot.
+        // A hidden sample nearer to the centre halves the visibility of its outer neighbour.
         float const centreFactor = (m_Slots[0].Alpha + 1.0f) * 0.5f;
         if (m_LOD >= CORONA_INTERIOR_LOD)
         {
@@ -646,15 +598,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         FillSkippedSamples(rimStride, interiorStride);
     }
 
-    // The range a corona sample's alpha is in.
     enum CoronaAlphaBand
     {
-        CORONA_ALPHA_CLEAR = -1,      // below CORONA_CLEAR_ALPHA
+        CORONA_ALPHA_CLEAR = -1,
         CORONA_ALPHA_INTERMEDIATE = 0,
-        CORONA_ALPHA_OPAQUE = 1       // above CORONA_OPAQUE_ALPHA
+        CORONA_ALPHA_OPAQUE = 1
     };
 
-    // Classify a sample as opaque, transparent or intermediate to choose a quad diagonal.
     CoronaAlphaBand CoronaAlphaSignBand(float v)
     {
         if (v > CORONA_OPAQUE_ALPHA)
@@ -664,7 +614,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         return CORONA_ALPHA_INTERMEDIATE;
     }
 
-    // One corona vertex at the slot's offset and UV.
     // Retail: 0x0050f230
     void SunCoronaSlot::EmitVertex(float sx, float sy, float scale, ColorRGB const* rgb,
                                    float intensityMul) const
@@ -674,7 +623,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DVertex3f(scale * x + sx, scale * y + sy, 0.0f);
     }
 
-    // Corona/glow via Win3D. LOD<3 fan + LOD≥3 triangle adjacency + outer fan.
+    // A fan up to level 2, above it two rings.
     // Retail: 0x0050e6f0
     void SunEffectBody::DrawCorona(CStarSphere* sphere, float intensityMul)
     {
@@ -695,14 +644,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         ColorRGB const* const centerRGB = &m_InnerColor;
         ColorRGB const* const midRGB = &m_InteriorColor;
         ColorRGB const* const outerRGB = &m_OuterColor;
-        // The centre is Slots[0], the ring slots k = 1..12 Slots[k], the mid ring slots
-        // i = 0..11 m_InteriorSlots[i].
         SunCoronaSlot const* const centre = &m_Slots[0];
 
         if (lod < CORONA_INTERIOR_LOD)
         {
-            // The shape's texture bound, a fan: the centre in the centre colour, ring slots
-            // 1 .. CORONA_SLOT_COUNT - 1 and slot 1 again in the outer colour.
             Win3DBindTexture(shape->GetGPUHandle(0));
             Win3DBegin(WIN3D_TRIANGLE_FAN);
             centre->EmitVertex(cx, cy, scale, centerRGB, intensityMul);
@@ -713,9 +658,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
         else
         {
-            // The shape's texture bound, triangles for every mid slot. For mid slot i: A = i + 1 (0 past 11) in the mid ring, B = i + 1
-            // and C = i + 2 (1 past 12) in the outer ring; the edge flag m_EdgeFlags[i] picks the
-            // diagonal.
+            // The square between two samples of the interior ring and two of the rim is divided
+            // into two triangles.
             Win3DBindTexture(shape->GetGPUHandle(0));
             Win3DBegin(WIN3D_TRIANGLES);
             for (int index = 0; index < CORONA_SAMPLES_PER_RING; ++index)
@@ -732,10 +676,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 SunCoronaSlot const* const ringC = &m_Slots[slotC];
                 bool* const edgeFlag = &m_EdgeFlags[index];
 
-                // Alpha bands (unordered counts as intermediate) of mid i and mid A;
-                // equal -> the bands of ring B and ring C decide instead. Where they differ:
-                // the first opaque clears the flag, the first clear sets it, the second opaque
-                // sets it, the second clear clears it; equal pairs keep the flag.
+                // The diagonal follows the border between visible and hidden samples, so the border
+                // looks round. Without a border the diagonal stays.
                 CoronaAlphaBand const bandMid = CoronaAlphaSignBand(mid->Alpha);
                 CoronaAlphaBand const bandMidA = CoronaAlphaSignBand(midA->Alpha);
                 CoronaAlphaBand first = bandMid;
@@ -757,9 +699,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                         *edgeFlag = false;
                 }
 
-                // Flag clear -> (mid A, mid i, ring B) (mid A, ring B,
-                // ring C); otherwise (mid A, mid i, ring C) (mid i, ring B, ring C). Mid slots
-                // in the mid colour, ring slots in the outer colour.
+                // The interior ring has the middle colour, the rim the outer one.
                 if (!*edgeFlag)
                 {
                     midA->EmitVertex(cx, cy, scale, midRGB, intensityMul);
@@ -781,9 +721,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             }
             Win3DEnd();
 
-            // The texture bound again and a fan: the centre in the centre colour, mid slots
-            // 0 .. CORONA_SAMPLES_PER_RING - 1 in the mid colour, then mid slot 0 again in the
-            // mid colour.
+            // The interior ring and the centre.
             Win3DBindTexture((*shapeSlot)->GetGPUHandle(0));
             Win3DBegin(WIN3D_TRIANGLE_FAN);
             centre->EmitVertex(cx, cy, scale, centerRGB, intensityMul);
@@ -794,45 +732,39 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
     }
 
-    // The lens-flare quads in Win3D quads mode. No argument is tested.
+    // Pictures on the line from the sun through the centre of the screen.
     // Retail: 0x0050f850
     void StarLensFlare::Draw(ICamera* cam, CStarSphere* sphere, float intensityMul)
     {
-        // The shape cached in m_Shape; a miss looks m_ShapeName up in the star ShapeDB as it is
-        // (a warning and null when absent).
         ResolveNamedShape(m_ShapeName, &m_Shape, nullptr);
 
         int const* const rect = cam->GetViewport();
         float const sunX = sphere->GetScreenX();
         float const sunY = sphere->GetScreenY();
 
-        // From the sun to the viewport centre.
         Vector const toCentre = {(float)(rect[0] + rect[2]) * 0.5f - sunX,
                                  (float)(rect[1] + rect[3]) * 0.5f - sunY,
                                  -sphere->GetScreenZFlat()};
 
-        // The beads fade out as the sun comes close to the centre.
+        // A sun near the centre of the screen has no flare.
         float const fadeRadius = (float)(rect[2] - rect[0]) * FLARE_FADE_RADIUS_SHARE;
         float const fadeRadiusSq = fadeRadius * fadeRadius;
         float const distSq = Dot(toCentre, toCentre);
         float const fade = distSq < fadeRadiusSq ? distSq / fadeRadiusSq : s_FlareAlpha;
 
-        // The size falls with the square of the hidden share of the sun.
+        // A sun that is half hidden still has most of its flare.
         float const hidden = 1.0f - sphere->GetIntensity();
         float const brightness = 1.0f - hidden * hidden;
         float const scale =
             std::min<float>(std::max<float>(sphere->GetPixelScale(), m_MinRadius), m_MaxRadius);
         float const halfBase = scale * brightness * intensityMul;
 
-        // No shape -> nothing drawn.
         if (m_Shape == nullptr)
             return;
 
-        // The shape's frame-0 texture bound, quads begun.
         Win3DBindTexture(m_Shape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
 
-        // Every bead is a square with its centre on the flare axis.
         for (LensFlareBead const& bead : m_Beads)
         {
             Win3DColor4f(bead.Color.r, bead.Color.g, bead.Color.b, fade * bead.Alpha);
@@ -852,13 +784,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DEnd();
     }
 
-    // The spine's intensity: a weighted average of the SunEffect body's slots around the spine,
-    // from CORONA_INTERIOR_LOD on with the interior ring. Counts other than 2, 4, 6 and 12 give 0.
+    // The visibility of the corona samples around the spine. Only 2, 4, 6 and 12 spines are
+    // possible; other counts give 0.
     // Retail: 0x00510990
     float SpineIntensityFromCorona(int spineIndex, int spineCount, CStarSphere* sphere)
     {
-        // The rim ring is slots 1 to 12, so slot 0, which the first spine of 2, 4 or 6 also reads,
-        // is the centre.
+        // The first of 2, 4 or 6 spines also reads slot 0, the centre.
         SunEffectBody const* const body = sphere->GetSunBody();
         auto const rim = [body](int slot)
         {
@@ -904,15 +835,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
     }
 
-    // The spine strips in Win3D quads mode.
+    // Rays from the star outwards.
     // Retail: 0x00510160
     void StarSpines::Draw(CStarSphere* sphere, float intensityMul)
     {
-        // The blend func is set first, before the shape is resolved, so it is applied even when
-        // the shape is missing. No argument test (the sphere's sun body is read as it is).
+        // Set before the shape is looked up, because the draws that follow use it too.
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_ONE);
 
-        // The out-of-line copy of the same cached find; a null shape leaves.
         TexShape const* const shape = ResolveNamedShape(m_ShapeName, &m_Shape, nullptr);
         if (shape == nullptr)
             return;
@@ -920,18 +849,16 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const scale =
             std::min<float>(std::max<float>(sphere->GetPixelScale(), m_MinRadius), m_MaxRadius);
 
-        // The radius of the corona's interior ring, and the one halfway from it to the rim.
+        // In pixels.
         SunEffectBody const* const body = sphere->GetSunBody();
         float const tween = body->GetInteriorTween();
         float const innerRadius = tween * body->GetRadiusScale() * scale;
         float const outerRadius = (tween + 1.0f) * 0.5f * body->GetRadiusScale() * scale;
 
-        // The shape's frame-0 texture bound, quads begun -- before the count test, so End always
-        // follows.
         Win3DBindTexture(shape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
 
-        // A cross section of the spine: its distance from the sun, texture u and colour.
+        // A line across the spine.
         struct Section
         {
             float Distance;
@@ -951,7 +878,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 SPINE_BLEND * SpineIntensityFromCorona(index, count, sphere);
             float const alpha = intensity * spine.Alpha * intensityMul;
 
-            // Texture and colour run evenly from the base to the tip.
             auto const sectionAt = [&](float distance, float sectionAlpha)
             {
                 float const t = distance / length;
@@ -985,12 +911,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DEnd();
     }
 
-    // Cam-basis oriented star_glow / star_center triangle fan (world verts).
+    // Turned toward the camera.
     // Retail: 0x0050cd50
     void StarGlowDesc::DrawBillboard(Vector const& pos, float drawScale, Vector const& right,
                                      Vector const& up, float drawAlpha)
     {
-        // The only test is the shape; no shape lookup here (UpdateIntensity resolves it).
         TexShape const* glowShape = Shape;
         if (glowShape == nullptr)
             return;
@@ -1019,7 +944,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             Win3DVertex3f(point.x, point.y, point.z);
         };
 
-        // The centre, then once around the edge from the upper left corner.
         Win3DBegin(WIN3D_TRIANGLE_FAN);
         Win3DColor4f(InnerColor.r, InnerColor.g, InnerColor.b, drawAlpha);
         emitVertex(um, vm, pos);
@@ -1036,11 +960,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DEnd();
     }
 
-    // Resolve the named star and its effects. Bake the corona even when loading fails.
+    // The corona is prepared also when the star is not found.
     // Retail: 0x00511020
     StarLoadResult CStarSphere::Load(char const* iniPath, char const* nickname)
     {
-        // Nothing is null-tested.
         StarLoadResult result = STAR_NOT_FOUND;
         bool lensFlare = false;
         bool lensGlow = false;
@@ -1050,14 +973,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         INIReader reader;
         if (!reader.Open(iniPath, false))
         {
-            // The failed open still falls through to BakeCorona.
             result = STAR_INI_NOT_OPENED;
         }
         else
         {
             if (FindStarSection(reader, "star", nickname))
             {
-                // STAR_LOADED, then every value of that section.
                 result = STAR_LOADED;
                 while (reader.ReadValue())
                 {
@@ -1067,15 +988,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                     }
                     else if (!starGlow && reader.IsValue("star_glow"))
                     {
-                        // Set when LoadFromINI returns STAR_SECTION_LOADED.
                         starGlow =
                             m_StarGlow.LoadFromINI(iniPath, reader.GetValueString()) ==
                             STAR_SECTION_LOADED;
                     }
                     else if (reader.IsValue("star_center"))
                     {
-                        // The last star_center line counts: a section that is not found leaves
-                        // the star without a centre.
+                        // The last line counts. Without its section the star has no centre.
                         m_StarCenter = std::make_unique<StarGlowDesc>();
                         if (m_StarCenter->LoadFromINI(iniPath, reader.GetValueString()) !=
                             STAR_SECTION_LOADED)
@@ -1103,29 +1022,27 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                     }
                     else if (reader.IsValue("intensity_fade_in"))
                     {
-                        // Exactly 0.0 -> 1e-7f.
+                        // 0 would divide by zero.
                         m_IntensityFadeIn = reader.GetValueFloat(0);
                         if (m_IntensityFadeIn == 0.0f)
                             m_IntensityFadeIn = TINY_FADE;
                     }
                     else if (reader.IsValue("intensity_fade_out"))
                     {
-                        // The same on m_IntensityFadeOut.
                         m_IntensityFadeOut = reader.GetValueFloat(0);
                         if (m_IntensityFadeOut == 0.0f)
                             m_IntensityFadeOut = TINY_FADE;
                     }
                     else if (reader.IsValue("zone_occlusion_fade_in"))
                     {
-                        // The original stores this into m_IntensityFadeIn and only then tests
-                        // m_ZoneOcclusionFadeIn for 0.
+                        // Freelancer 1.1 overwrites intensity_fade_in with this value.
                         m_ZoneOcclusionFadeIn = reader.GetValueFloat(0);
                         if (m_ZoneOcclusionFadeIn == 0.0f)
                             m_ZoneOcclusionFadeIn = TINY_FADE;
                     }
                     else if (reader.IsValue("zone_occlusion_fade_out"))
                     {
-                        // Likewise, the original stores this into m_IntensityFadeOut.
+                        // Freelancer 1.1 overwrites intensity_fade_out with this value.
                         m_ZoneOcclusionFadeOut = reader.GetValueFloat(0);
                         if (m_ZoneOcclusionFadeOut == 0.0f)
                             m_ZoneOcclusionFadeOut = TINY_FADE;
@@ -1134,27 +1051,24 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             }
         }
 
-        // BakeCorona on every path.
         m_SunBody.BakeCorona();
         return result;
     }
 
-    // Fade toward the last measured corona visibility and resolve the glow textures on demand.
+    // Moves the intensity toward the visible share of the corona from the last draw.
     // Retail: 0x00511690
     void CStarSphere::UpdateIntensity(float dt)
     {
-        // dt is stored in m_Dt. No `this` test.
         this->m_Dt = dt;
         float const target = 1.0f - m_CoronaOcclusion;
         m_Intensity = ApproachFloat(m_Intensity, target, dt / m_IntensityFadeIn,
                                         dt / m_IntensityFadeOut);
         ResolveGlowDescShape(&m_StarGlow);
-        // Then m_StarCenter, only when it exists (the same find on the same DB, inlined).
         if (m_StarCenter != nullptr)
             ResolveGlowDescShape(m_StarCenter.get());
     }
 
-    // Draw the glow and optional centre with the distant far plane, then restore the camera.
+    // The sun is beyond the far plane of the camera, so it is moved out during the draw.
     // Retail: 0x005118d0
     void CStarSphere::DrawBillboard(CSpaceCamera* cam, float alpha, float radiusScale)
     {
@@ -1162,7 +1076,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DDisable(WIN3D_DEPTH_TEST);
         Win3DSetDepthWrite(false);
 
-        // The far plane pushed to g_DistantFarPlane and the camera applied.
         CSpaceCamera* const spaceCam = cam;
         ICamera* const camera = AsCamera(spaceCam);
         float const savedNear = camera->GetZNear();
@@ -1171,10 +1084,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         spaceCam->ZFar = g_DistantFarPlane;
         Win3DApplyCamera(camera);
 
-        // The owner's position.
         Vector pos = m_Owner->GetPosition();
 
-        // The billboard faces the camera, upright in the picture.
+        // Upright on the screen.
         Vector const direction = Normalize(pos - *camera->GetPosition());
         Vector const right =
             Normalize(Cross(direction, GetMatrixColumn(*camera->GetOrientation(), 1)));
@@ -1182,11 +1094,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         float const scale = m_Radius * radiusScale;
         m_StarGlow.DrawBillboard(pos, scale, right, up, alpha);
-        // The star_center when present, with squared alpha.
+        // The centre fades faster than the glow.
         if (m_StarCenter != nullptr)
             m_StarCenter->DrawBillboard(pos, scale, right, up, alpha * alpha);
 
-        // Near / far back, the camera applied, then the states back.
         spaceCam->ZNear = savedNear;
         spaceCam->ZFar = savedFar;
         Win3DApplyCamera(camera);
@@ -1195,11 +1106,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DEnable(WIN3D_CULL_FACE);
     }
 
-    // Draw the glow at full size and opacity without the corona or lens flare.
+    // Without corona and lens flare.
     // Retail: 0x00511b70
     void CStarSphere::DrawSimple(CSpaceCamera* cam)
     {
-        // No tests.
         DrawBillboard(cam, 1.0f, 1.0f);
     }
 
@@ -1218,50 +1128,43 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         return maxLength;
     }
 
-    // The step it uses is the m_Dt UpdateIntensity stores; its own dt argument is never read.
+    // The time of the frame comes from UpdateIntensity.
     // Retail: 0x00511ca0
     void CStarSphere::Draw(CSpaceCamera* cam, float /*dt*/)
     {
         ICamera* const camera = cam;
 
-        // [EFFECTS], SUN and SUN_EFFECTS, in that order; any zero returns.
         if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
             return;
         if (GetGameOption(GAME_OPT_SUN) == 0)
             return;
         if (GetGameOption(GAME_OPT_SUN_EFFECTS) == 0)
             return;
-        // g_SunEffectQuality less than or equal to 0 returns; greater or unordered go on.
         if (g_SunEffectQuality <= 0.0f)
             return;
 
         UpdateZoneOcclusion(cam);
-        // Only an ordered m_ZoneOcclusion < 1 goes on.
         if (!(m_ZoneOcclusion < 1.0f))
             return;
 
-        // The ray query counter is reset.
         Vector const localPos = m_Owner->GetPosition();
         float const radius = this->m_Radius;
 
-        // m_ViewPos = the position in view space.
         Transform const* const view =
             camera->GetViewTransform();
         m_ViewPos = TransformPoint(*view, localPos);
 
         m_CoronaOcclusion = 1.0f - m_SunBody.ComputeCoronaFactor();
 
-        // Project takes the untransformed position, not m_ViewPos.
         SunEffectBody* const body = &m_SunBody;
         if (!camera->Project(&this->m_ScreenX, &this->m_ScreenY, &m_ScreenDepth, &localPos))
         {
-            // Off screen the corona fades out.
+            // Behind the camera the corona fades out.
             if (m_CoronaOcclusion < 1.0f)
                 body->FadeSlotsToZero(m_Dt / body->GetGlowFadeIn(), m_Dt / body->GetGlowFadeOut());
             return;
         }
 
-        // Depth below the minimum (ordered) is raised to it.
         m_ScreenZFlat = 0.0f;
         if (m_ScreenDepth < MIN_SUN_SCREEN_DEPTH)
             m_ScreenDepth = MIN_SUN_SCREEN_DEPTH;
@@ -1269,14 +1172,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         m_PixelScale = camera->GetZNear() * (float)camera->GetXScaleOverNear() * radius /
                        m_ScreenDepth;
 
-        // Viewport W = r - l + 1, H = b - t + 1; the projection (l, r, b, t, -1.0f, 0.0f).
         int const* const vp = camera->GetViewport();
         int const width = vp[2] - vp[0] + 1;
         int const height = vp[3] - vp[1] + 1;
         Win3DSetProjection((float)vp[0], (float)vp[2],
                            (float)vp[3], (float)vp[1], -1.0f, 0.0f);
 
-        // View z >= 0 returns; less or unordered go on.
+        // Behind the camera.
         if (m_ViewPos.z >= 0.0f)
             return;
 
@@ -1294,7 +1196,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         }
         else
         {
-            // The corona fades out, faster when the spines are off screen too.
+            // Off the screen, faster when the spines are not visible either.
             if (m_CoronaOcclusion < 1.0f)
             {
                 float const seconds = spinesOnScreen ? m_Dt : OFFSCREEN_CORONA_FADE_SECONDS;
@@ -1311,7 +1213,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         if (spinesOnScreen)
             m_Spines.Draw(this, 1.0f - m_ZoneOcclusion);
-        // DrawCorona takes no camera argument here.
         if (bodyOnScreen)
             body->DrawCorona(this, 1.0f - m_ZoneOcclusion);
 
@@ -1321,20 +1222,16 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DApplyCamera(camera);
     }
 
-    // Use the last view position and zone fade from Draw to scale the screen-space flare.
+    // Uses the place and the visibility from Draw.
     // Retail: 0x005124f0
     void CStarSphere::DrawFlare(CSpaceCamera* cam, float dt)
     {
-        // Quality and occlusion gates, then the Win3D ortho box and the lens flare. No test of
-        // `this`, the camera or the flare child.
-        // g_SunEffectQuality <= 0 returns (a NaN quality goes on).
         if (g_SunEffectQuality <= 0.0f)
             return;
-        // What hides the sun takes from the flare's scale.
         float const faded = (float)(s_FlareScale - m_ZoneOcclusion) * dt;
         if (!(faded * m_Intensity > 0.0f))
             return;
-        // Only an ordered m_ViewPos.z < 0 goes on.
+        // Behind the camera.
         if (!(m_ViewPos.z < 0.0f))
             return;
 
@@ -1343,7 +1240,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DDisable(WIN3D_CULL_FACE);
         Win3DDisable(WIN3D_DEPTH_TEST);
 
-        // The camera's viewport rect as the projection (left, right, bottom, top, -1.0f, 0).
         ICamera* const camera = cam;
         int const* const vp = camera->GetViewport();
         Win3DSetProjection((float)vp[0], (float)vp[2],
@@ -1357,7 +1253,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DApplyCamera(camera);
     }
 
-
 // Retail: 0x0050d300
 SunEffectBody::SunEffectBody()
 {
@@ -1365,8 +1260,7 @@ SunEffectBody::SunEffectBody()
         edgeFlag = true;
 }
 
-
-// Read the first matching [star_glow] section. Both glow and centre use this format.
+// For star_glow and star_center.
 // Retail: 0x0050c950
 StarSectionLoadResult StarGlowDesc::LoadFromINI(char const* iniPath, char const* nickname)
 {
@@ -1395,8 +1289,6 @@ StarSectionLoadResult StarGlowDesc::LoadFromINI(char const* iniPath, char const*
     });
 }
 
-
-// Derive the interior ring colour from the two endpoint colours after reading the section.
 // Retail: 0x0050d420
 StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, char const* nickname)
 {
@@ -1449,8 +1341,6 @@ StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, ch
     return result;
 }
 
-
-// Replace the existing beads.
 // Retail: 0x0050f3a0
 StarSectionLoadResult StarLensFlare::LoadFromINI(char const* iniPath, char const* nickname)
 {
@@ -1483,8 +1373,7 @@ StarSectionLoadResult StarLensFlare::LoadFromINI(char const* iniPath, char const
     });
 }
 
-
-// Space the spines evenly around the star before applying the final radius scale.
+// Equal angles between the spines.
 // Retail: 0x0050fba0
 StarSectionLoadResult StarSpines::LoadFromINI(char const* iniPath, char const* nickname)
 {
@@ -1539,8 +1428,7 @@ StarSectionLoadResult StarSpines::LoadFromINI(char const* iniPath, char const* n
     return result;
 }
 
-
-// Compute positions and UVs for the centre, rim and interpolated interior ring.
+// On a circle with radius 1.
 // Retail: 0x0050d930
 void SunEffectBody::BakeCorona()
 {
@@ -1560,7 +1448,7 @@ void SunEffectBody::BakeCorona()
         rim->u = (c + 1.0f) * 0.5f;
         rim->v = 0.5f - s * 0.5f;
     }
-    // Each interior slot sits interior_tween of the way from the centre to rim slot i + 1.
+    // Interior sample i belongs to rim sample i + 1.
     float const tween = m_InteriorTween;
     float const oneMinus = 1.0f - tween;
     for (int i = 0; i < CORONA_SAMPLES_PER_RING; ++i)
@@ -1574,12 +1462,10 @@ void SunEffectBody::BakeCorona()
     }
 }
 
-
-// Temporarily allow 32-bit textures while loading the shared star shapes.
+// The textures are loaded with 32 bits.
 // Retail: 0x00510f90
 void LoadSolarStarArchINI()
 {
-    // The star sphere ShapeDB loaded with 32-bit textures allowed, with no base filesystem.
     char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, "solar\\StarArch.ini", DALib::g_DataFileSystem);
     if (DALib::g_Pipeline == nullptr)
@@ -1592,28 +1478,23 @@ void LoadSolarStarArchINI()
     pipe->SetPipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, saved);
 }
 
-
 // Retail: 0x00511010
 void ClearSolarStarArchShapes()
 {
     g_StarSphereShapeDB.Clear();
 }
 
-
 // Retail: 0x00510d10
 CStarSphere::CStarSphere(IObjInspect* owner)
     : m_Owner(owner)
 {
-    // The lower the quality, the more LODs are taken off, rounded to the nearest.
+    // A low quality takes levels of detail off.
     m_SunBody.SetLODReduction((int)((1.0 - g_SunEffectQuality) * m_SunBody.GetMaxLOD() + 0.5));
 }
 
 // Retail: 0x00510f10
 CStarSphere::~CStarSphere() = default;
 
-// ------------------------------------------------ the star list
-
-// Variables local to this file.
 namespace
 {
     std::list<CStarSphere*> s_StarSpheres;
@@ -1636,7 +1517,6 @@ Vector* CStarSphere::GetOwnerPosition(Vector* out) const
 // Retail: 0x00512620
 float CStarSphere::MaxGlowScale() const
 {
-    // The centre's scale when it is strictly greater than the glow's.
     float const glow = m_StarGlow.Scale;
     float center = 0.0f;
     if (m_StarCenter != nullptr)

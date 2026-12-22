@@ -1,5 +1,4 @@
-// Private to NebulaEffect.cpp, NebulaClouds.cpp and TexturePanels.cpp: the helpers more than
-// one of them uses.
+// Helpers for the nebula, its clouds and the planetary ring.
 //
 // Retail: freelancer.exe, Client\Space\Nebula.cpp, SpaceTerrainRenderComp.cpp and
 // PlanetRing.cpp.
@@ -10,21 +9,19 @@
 
 struct TexShape; // ShapeDB.h
 
-// rand() * RAND_SCALE is a random fraction in [0, 1) (1 / 32768, one more than RAND_MAX).
+// rand() * RAND_SCALE is at least 0 and below 1.
 constexpr float RAND_SCALE = 3.0517578125e-05f;
 inline float RandomFraction()
 {
     return (float)rand() * RAND_SCALE;
 }
-// rand() spans [0, RAND_RANGE).
+// rand() is below this.
 constexpr int RAND_RANGE = 32768;
 
-// The low byte of a colour channel ORed with this and shifted left by 8 twice leaves 0xff in
-// the top byte: the alpha of an opaque ARGB colour word.
+// Shifted left by 8 twice, it gives the alpha 0xff of an ARGB colour.
 constexpr unsigned OPAQUE_ALPHA_SEED = 0xffffff00;
 
-// Defined in NebulaClouds.cpp.
-// Whether the shape's texture has alpha; the answer is kept in the shape.
+// The answer is stored in the shape.
 bool ShapeHasAlpha(TexShape& shape);
-// Scale the weights to a sum of 1 (no zero test).
+// To a sum of 1.
 void NormalizeWeights(float* weights, int count);

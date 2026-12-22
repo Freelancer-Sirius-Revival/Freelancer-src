@@ -1,18 +1,9 @@
-// The asteroid-field billboard half of the terrain render component: the rock sprites a
-// CliAsteroid field draws beyond its real asteroid cubes (CliAsteroid::m_HasBillboards and
-// m_Billboard, see CliAsteroid.h), and the vertex-buffer batch they are drawn through.
+// The vertex batch for the billboards of an asteroid field (CliAsteroid::m_Billboard).
 //
 // Retail: freelancer.exe, Client\Space\SpaceTerrainRenderComp.cpp.
 
 #pragma once
 
-// Call path: the per-field tick (CliAsteroid::Tick) -> (m_HasBillboards, ASTEROID_EXT > 1,
-// [EFFECTS], AsteroidBillboardBlock::NearCamera) -> the ambient pass ->
-// AsteroidBillboardBlock::Draw.
-//
-// The batch is one static object, g_AsteroidBillboardBatch. It is an immediate-mode writer over
-// IVertexBufferManager::LockVertexMemory: three {pointer, stride} cursors into the locked
-// vertices, a current colour and texture coordinate, and a two-vertex save area for the
 // loop-closing and quad-splitting modes (Flags bits 0..2).
 
 #include "CliAsteroid.h"
@@ -26,12 +17,12 @@ namespace Exclusion
     class CAsteroidExclusionZoneMgr;
 }
 
-// A {write pointer, stride} pair inside the batch.
+// A position in the locked vertices.
 struct BillboardVertexCursor
 {
     explicit BillboardVertexCursor(int stride);
 
-    // Ptr += Stride. The argument is never read.
+    // To the next vertex. The argument is not used.
     void Advance(int param1);
 
     unsigned char* Ptr;
@@ -43,7 +34,7 @@ struct BillboardVertexCursor
 // own axes.
 Vector UpdateBillboardAxes(Vector& up, Matrix const& cameraOrientation);
 
-// One saved vertex (AsteroidBillboardBatch::Saved).
+// AsteroidBillboardBatch::Saved.
 struct BillboardSavedVertex
 {
     Vector Pos;
@@ -55,37 +46,35 @@ struct BillboardSavedVertex
 // AsteroidBillboardBatch::Flags.
 enum BillboardBatchFlag
 {
-    BILLBOARD_FLAG_SAVE_FIRST = 0x1, // the next vertex is kept as the loop's first (Saved[0])
-    BILLBOARD_FLAG_CLOSE_LOOP = 0x2, // flush writes the saved first vertex once more
-    BILLBOARD_FLAG_QUADS = 0x4      // vertices 0 and 2 of each four are saved and rewritten, turning the quad into two triangles
+    BILLBOARD_FLAG_SAVE_FIRST = 0x1, // the next vertex goes to Saved[0]
+    BILLBOARD_FLAG_CLOSE_LOOP = 0x2, // the draw ends with Saved[0]
+    BILLBOARD_FLAG_QUADS = 0x4      // every four vertices are written as two triangles
 };
 
-// The immediate-mode vertex batch the billboard rocks are drawn through.
+// Collects vertices in a locked vertex buffer and draws them with one call.
 class AsteroidBillboardBatch
 {
 public:
     explicit AsteroidBillboardBatch(unsigned fvf);
     ~AsteroidBillboardBatch();
 
-    // Release the held pipeline and vertex-buffer manager, then hold and AddRef the new ones
-    // that are not null.
+    // Holds a reference to both. Null is allowed.
     void SetInterfaces(IRenderPipeline* pipeline, IVertexBufferManager* vbMgr);
-    // Flags bits 0..2, the counters, colour -1, UV 0, primitive D3DPT_FORCE_DWORD.
+    // An empty batch, white.
     void Reset();
-    // The three cursors from the locked vertex pointer. The strides come from
-    // the batch's own lock FVF; the offsets from fvf.
+    // fvf gives the place of the colour and the texture coordinates in a vertex.
     void BindCursors(unsigned char* base, unsigned fvf);
-    // One vertex at the current colour and UV.
+    // With the current colour and texture coordinates.
     void Vertex(float x, float y, float z);
 
-    unsigned Prim;                  // D3DPT_FORCE_DWORD when idle, D3DPT_TRIANGLELIST in use
+    unsigned Prim;                  // D3DPRIMITIVETYPE
     int Count;                      // vertices written
-    unsigned Fvf;                   // constructor argument
-    IRenderPipeline* Pipeline;      // AddRef'd
-    IVertexBufferManager* VBMgr;    // AddRef'd
-    VertexMemoryLock Lock;         // borrowed listing and locked vertices
+    unsigned Fvf;
+    IRenderPipeline* Pipeline;      // holds a reference
+    IVertexBufferManager* VBMgr;    // holds a reference
+    VertexMemoryLock Lock;
     BillboardSavedVertex Saved[2];
-    unsigned char Flags;            // BillboardBatchFlag bits
+    unsigned char Flags;            // BillboardBatchFlag
     unsigned QuadCounter;
     float u;
     float v;
@@ -101,6 +90,5 @@ private:
 
 extern AsteroidBillboardBatch g_AsteroidBillboardBatch;
 
-// SetRenderState for each {state, value} pair up to a zero state.
+// table: pairs of a state and a value up to a state of 0.
 void BillboardApplyRenderStates(IRenderPipeline* pipeline, unsigned const* table);
-

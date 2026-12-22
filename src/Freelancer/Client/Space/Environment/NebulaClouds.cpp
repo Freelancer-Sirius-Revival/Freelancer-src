@@ -1,8 +1,5 @@
-// The nebula's cloud puffs (NebulaClouds: the [Clouds] section, the per-frame update, the puff
-// table and its draw) and the lightning flashes (NebulaLightning). The nebula (NebulaEffect.cpp)
-// and the planetary ring (TexturePanels.cpp) each own cloud layers.
-//
-// The classes are declared in NebulaEffect.h.
+// The clouds and the lightning of a nebula. The planetary ring (TexturePanels.cpp) uses the clouds
+// too.
 //
 // Retail: freelancer.exe, Client\Space\SpaceTerrainRenderComp.cpp.
 
@@ -52,55 +49,48 @@
 #include <cstddef>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
-    // SetDetail: at detail 0 a block keeps this share of its puffs and of its puff radius.
+    // At detail 0 a layer keeps this share of its puffs and of their radius.
     constexpr float CLOUDS_MIN_DETAIL_COUNT_SCALE = 0.5f;
     constexpr float CLOUDS_MIN_DETAIL_RADIUS_SCALE = 0.707f;
 
-    // A puff's size is puff_radius * detail times a random factor in
-    // [PUFF_SIZE_MIN, PUFF_SIZE_MIN + PUFF_SIZE_SPAN): 0.8 to 1.2.
+    // The size of a puff is random: 0.8 to 1.2 of puff_radius.
     constexpr float PUFF_SIZE_MIN = 0.8f;
     constexpr float PUFF_SIZE_SPAN = 0.4f;
 
-    // A puff's lightning timer while lightning_duration is not positive.
+    // The timer of a puff without lightning.
     constexpr float PUFF_LIGHTNING_OFF = -1.0f;
 
-    // The puff and nebula [Lightning] countdowns restart at
-    // (LIGHTNING_REARM_BASE - rand fraction * LIGHTNING_REARM_SPAN) * gap: 0.8 to 1.5 gaps.
+    // The time to the next lightning is random: 0.8 to 1.5 gaps.
     constexpr float LIGHTNING_REARM_BASE = -0.8f;
     constexpr float LIGHTNING_REARM_SPAN = 0.7f;
-    // Length of a puff's lightning direction.
+    // The distance of the light from the puff, in metres.
     constexpr float LIGHTNING_DIR_LENGTH = 5.0f;
 
-    // Update: a puff farther from the centre than the cloud radius times this is culled.
+    // A puff farther from the centre than this factor of the cloud radius disappears.
     constexpr float CLOUDS_CULL_SLACK = 1.02f;
-    // A respawned puff inside an exclusion zone deeper than this stays hidden.
+    // A new puff deeper in an exclusion zone stays hidden.
     constexpr float CLOUDS_EXCLUSION_DEPTH = 0.9f;
 
-    // ParseINI: half the view angle of the near fade reach, 35 degrees in radians.
+    // 35 degrees.
     constexpr float CLOUDS_NEAR_FADE_HALF_ANGLE = 0.6108652551968893f;
 
-    // DrawClouds: puffs deeper than this share of the centre distance fade out towards the
-    // cloud sphere's edge, starting at this share of the cloud radius.
+    // Puffs deeper than this share of the distance to the centre fade out toward the edge of the
+    // sphere, from this share of the radius on.
     constexpr float CLOUDS_FAR_FADE_DEPTH_SHARE = 0.8f;
     constexpr float CLOUDS_EDGE_FADE_RADIUS_SHARE = 0.7f;
-    // A puff fainter than this is not drawn.
     constexpr float CLOUDS_MIN_ALPHA = 0.02f;
-    // D3DRS_ALPHAREF while the clouds draw.
     constexpr int CLOUDS_ALPHA_REF = 5;
-    // Each puff is two triangles.
     constexpr int VERTICES_PER_PUFF = 6;
 
-    // A lightning bolt quad reaches this far past the segment's half length.
+    // The picture of a lightning segment is this much longer than half the segment.
     constexpr float LIGHTNING_QUAD_SCALE = 1.15f;
-    // A bolt segment draws while its age is below this.
+    // An older segment is not drawn.
     constexpr int LIGHTNING_SEGMENT_MAX_AGE = 3;
 
-    // Clouds whose texture has no alpha channel blend as ONE, INVSRCCOLOR ([Fixes]
-    // nebula_cloud_dest_blend); off, the second store sets SRCBLEND again and DESTBLEND keeps
-    // the previous draw's value.
+    // [Fixes] nebula_cloud_dest_blend. Clouds without an alpha channel then set both blend factors.
+    // Without the fix the destination factor of the draw before stays.
     bool s_FixNebulaCloudDestBlend = false;
 
     const DecompExtended::Key NEBULA_CLOUD_FIX_KEYS[] = {
@@ -114,7 +104,7 @@ namespace
 
     DecompExtended::Registration s_NebulaCloudFixKeysRegistration(NEBULA_CLOUD_FIX_KEYS);
 
-    // A random negative lightning timer: the seconds until the next flash.
+    // Negative: the seconds until the next flash.
     float RandomLightningWait(float gap)
     {
         return (LIGHTNING_REARM_BASE - RandomFraction() * LIGHTNING_REARM_SPAN) * gap;
@@ -133,7 +123,7 @@ void NebulaClouds::SetDetail(float detail)
     m_DetailRadiusScale = (1.0f - ease) * CLOUDS_MIN_DETAIL_RADIUS_SCALE + ease;
 }
 
-// Pick a fallback shape uniformly before the weighted draw, which may leave that choice intact.
+// weights: the share of every shape.
 // Retail: 0x00550040
 void NebulaCloudPuff::Fill(Vector const& sample, float scale, ColorRGB const& colorA,
                            ColorRGB const& colorB, float const* weights, int weightCount)
@@ -148,7 +138,6 @@ void NebulaCloudPuff::Fill(Vector const& sample, float scale, ColorRGB const& co
     int const rIndex = rand();
     ShapeIndex = (rIndex * weightCount) / RAND_RANGE;
 
-    // The first running sum of the weights strictly above the pick replaces ShapeIndex.
     float const pick = RandomFraction();
     float running = 0.0f;
     for (int i = 0; i < weightCount; ++i)
@@ -165,7 +154,7 @@ void NebulaCloudPuff::Fill(Vector const& sample, float scale, ColorRGB const& co
     LightningTimer = PUFF_LIGHTNING_OFF;
 }
 
-// Rebuild the puffs while m_Loaded is set.
+// New puffs, once the section is read.
 // Retail: 0x00550b60
 void NebulaClouds::RebuildBits()
 {
@@ -199,7 +188,7 @@ void NebulaClouds::ApplyDetail(float detail)
     RebuildBits();
 }
 
-// Bubble sort by descending ViewDepth until a pass makes no swap; unordered pairs never swap.
+// The farthest puff first.
 void NebulaClouds::SortPuffsByDepth()
 {
     bool swapped = true;
@@ -217,21 +206,19 @@ void NebulaClouds::SortPuffsByDepth()
     }
 }
 
-// Put an inactive puff at a random point of the cloud sphere. False when the point is refused; the
-// puff then stays inactive.
+// A new place on the edge of the cloud sphere. False when the place is not allowed; the puff then
+// stays inactive.
 bool NebulaClouds::RespawnPuff(NebulaCloudPuff* puff, float visibility,
                                Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
 {
     puff->Position = m_Centre + RandomOnUnitSphere() * m_CloudRadius;
     puff->Velocity = RandomInsideSphere(m_PuffDrift);
 
-    // Visibility not below m_AcceptVisibility accepts outright; otherwise the owner
-    // zone (m_Owner, null rejects) must report a density above 0 at the new position.
+    // A place outside the nebula is allowed while the camera is far enough inside.
     if (visibility < m_AcceptVisibility &&
         (m_Owner == nullptr || m_Owner->GetImmersion(puff->Position) <= 0.0))
         return false;
 
-    // Inside an exclusion zone deeper than 0.9 it stays hidden.
     puff->Active = true;
     puff->Hidden = false;
     if (exclusionMgr != nullptr)
@@ -245,29 +232,26 @@ bool NebulaClouds::RespawnPuff(NebulaCloudPuff* puff, float visibility,
     return true;
 }
 
-// Count the puff's lightning timer up; from zero to the lightning duration the puff flashes, then
-// the timer restarts at a random negative value.
+// A puff flashes while its timer is between 0 and the duration of the lightning.
 void NebulaClouds::UpdatePuffLightning(NebulaCloudPuff* puff, ICamera* camera, float dt)
 {
     float const oldTimer = puff->LightningTimer;
     puff->LightningTimer += dt;
     if (oldTimer >= 0.0f)
     {
-        // Past the period the timer restarts negative.
         if (puff->LightningTimer > m_LightningDuration)
             puff->LightningTimer = RandomLightningWait(m_LightningGap);
     }
     else if (puff->LightningTimer >= 0.0f)
     {
-        // The timer just crossed zero: the lightning runs in a random direction square to the
-        // view of the puff.
+        // The lightning starts. The light comes from a random direction square to the view.
         puff->LightningAnchor = puff->Position;
         Matrix const look = LookMatrix(puff->LightningAnchor - *camera->GetPosition());
         float const angle = RandomFraction() * TWO_PI_FLOAT;
         Vector const inPlane = {cosf(angle), sinf(angle), 0.0f};
         puff->LightningDir = RotateVector(look, inPlane) * LIGHTNING_DIR_LENGTH;
 
-        // The number is not used; the call keeps the sequence of rand().
+        // Keeps the sequence of random numbers.
         rand();
     }
 
@@ -275,10 +259,7 @@ void NebulaClouds::UpdatePuffLightning(NebulaCloudPuff* puff, ICamera* camera, f
         puff->LightningFlash = RandomFraction() * RandomFraction();
 }
 
-// visibility is the owner's fade (the nebula's m_InsideFade or the panels' visibility);
-// manager is the nebula's exclusion manager, or null for the panels.
-// Each puff drifts by its velocity; its lightning timer runs while lightning_duration is
-// positive (NebulaCloudPuff).
+// visibility: 0 to 1, how far the camera is inside. exclusionMgr may be null.
 // Retail: 0x00550d40
 void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
                           Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
@@ -305,11 +286,9 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
     m_Centre = TransformPoint(camera->GetTransform(), {0.0f, 0.0f, -m_CentreAhead});
     float const cullDistSq = m_CloudRadius * m_CloudRadius * CLOUDS_CULL_SLACK;
 
-    // Pass 1: cull.
     int active = 0;
     for (NebulaCloudPuff& puff : m_Puffs)
     {
-        // Faded out, every puff is deactivated.
         if (m_Fade <= 0.0f)
         {
             puff.Active = false;
@@ -329,14 +308,12 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
 
     SortPuffsByDepth();
 
-    // Pass 2: respawn, lightning, move.
     for (NebulaCloudPuff& puff : m_Puffs)
     {
-        // An inactive puff respawns while fewer than the budget are active.
+        // A few puffs appear in every frame until the layer is full.
         if (!puff.Active && active < m_PuffBudget && RespawnPuff(&puff, visibility, exclusionMgr))
             ++active;
 
-        // Only active, visible puffs flash and move.
         if (!puff.Active || puff.Hidden)
             continue;
 
@@ -349,7 +326,7 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
     m_ActiveCount = active;
 }
 
-// exclusionCtx is the nebula's exclusion manager: re-seed every puff around m_Centre.
+// All puffs get a new place around the centre.
 // Retail: 0x005513b0
 void NebulaClouds::RegenExcluded(void* exclusionCtx)
 {
@@ -358,7 +335,6 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
     for (int i = 0; i < (int)m_Puffs.size(); ++i)
     {
         NebulaCloudPuff* const puff = &m_Puffs[i];
-        // Past m_PuffBudget -> hidden.
         if (i >= m_PuffBudget)
         {
             puff->Active = false;
@@ -369,7 +345,6 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
         puff->Position = m_Centre + RandomInsideSphere(m_CloudRadius);
         puff->Velocity = RandomInsideSphere(m_PuffDrift);
 
-        // A null m_Owner counts as outside; only an immersion strictly above 0 is in.
         Universe::IZoneImmersion const* const zone = m_Owner;
         if (zone == nullptr ||
             !(zone->GetImmersion(puff->Position) > 0.0))
@@ -379,7 +354,6 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
             continue;
         }
 
-        // An exclusion hit deeper than CLOUDS_EXCLUSION_DEPTH hides it again.
         puff->Active = true;
         puff->Hidden = false;
         if (exclMgr == nullptr)
@@ -396,7 +370,7 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
     }
 }
 
-// m_NearFadeReach from the near fade, the cloud radius and the puff radius.
+// How far ahead of the camera the near fade reaches.
 void NebulaClouds::ComputeNearFadeReach()
 {
     m_NearFadeReach = 0.0f;
@@ -408,14 +382,14 @@ void NebulaClouds::ComputeNearFadeReach()
     float const halfWidth = (slope * m_NearFadeStart + m_PuffRadius * 1.2f) * 1.25f;
     if (halfWidth <= m_CloudRadius)
     {
-        // Where the cloud sphere is halfWidth wide.
+        // The puffs do not go beyond the edge of the cloud sphere.
         ahead = std::min<float>(
             ahead, sqrtf((m_CloudRadius - halfWidth) * (m_CloudRadius + halfWidth)));
     }
     m_NearFadeReach = std::max<float>(ahead + m_NearFadeStart - m_CloudRadius, 0.0f);
 }
 
-// Resolve shapes against the owner's ShapeDB and build the initial puff table.
+// shapes: the shapes of the nebula.
 // Retail: 0x00550240
 void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
@@ -426,7 +400,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         m_Loaded = false;
     }
 
-    // Defaults; the colours and m_PuffShapes are left as they are.
+    // puff_colora, puff_colorb and puff_shape have no default.
     m_DisableLightningFlash = false;
     m_Up = Normalize({1.0f, 1.0f, 0.0f});
     m_LightningIntensity = 1.0f;
@@ -444,7 +418,6 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
     m_BudgetVisibility = 0.3f;
     m_AcceptVisibility = 0.3f;
 
-    // How many puff_colora / puff_colorb keys were taken (at most two).
     int colorCount = 0;
     while (reader.ReadValue())
     {
@@ -458,9 +431,8 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("puff_colora") || reader.IsValue("puff_colorb"))
         {
-            // Either name fills the next of the two colour slots (m_PuffColorA, m_PuffColorB)
-            // in the order the keys come; the first one also seeds the second slot. A third is
-            // ignored.
+            // Both keys fill the next of the two colours, in the order of the file. With only one,
+            // both colours are the same.
             if (colorCount < 2)
             {
                 ColorRGB const color = ReadColor255(reader);
@@ -472,8 +444,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("puff_shape"))
         {
-            // At most eight. A miss is the ShapeDB warning and then this file's own error; the
-            // null shape is stored anyway.
+            // At most eight. A shape that was not found is not drawn.
             if (m_PuffShapeCount < NEBULA_SHAPE_CAPACITY)
             {
                 char const* const name = reader.GetValueString();
@@ -497,7 +468,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("puff_opacity"))
         {
-            // Recognised and ignored.
+            // Has no effect.
         }
         else if (reader.IsValue("puff_max_alpha"))
         {
@@ -529,7 +500,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         }
         else if (reader.IsValue("near_fade_distance"))
         {
-            // A second value strictly below the first warns and swaps the two.
+            // The nearer distance must come first.
             m_NearFadeStart = reader.GetValueFloat(0);
             m_NearFadeEnd = reader.GetValueFloat(1);
             if (m_NearFadeEnd < m_NearFadeStart)
@@ -545,11 +516,10 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         {
             m_DisableLightningFlash = (int)reader.GetValueFloat(0) != 0;
         }
-        // Keys without effect: lightning_shape, lightning_size, no_cloud_blend, zwrite_clouds,
-        // disable_clouds, disable_wisps, disable_lightning_bolts and disable_batcher.
+        // No effect: lightning_shape, lightning_size, no_cloud_blend, zwrite_clouds,
+        // disable_clouds, disable_wisps, disable_lightning_bolts, disable_batcher.
     }
 
-    // With no puff shape no puff can be drawn.
     if (m_PuffShapeCount == 0)
     {
         g_Fdump(FDUMP_ERROR,
@@ -568,16 +538,12 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
     ComputeNearFadeReach();
 }
 
-
-// Helpers local to this file.
 namespace
 {
-    // The render states DrawClouds sets.
+    // Pairs of a state and a value up to a state of 0.
     unsigned long const RS_CLOUDS_DRAW[] = {D3DRS_COLORVERTEX, TRUE,
                                            D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1, 0};
-    // Restore after DrawClouds: only COLORVERTEX.
     unsigned long const RS_CLOUDS_RESTORE[] = {D3DRS_COLORVERTEX, FALSE, 0};
-    // The texture stage 0 / 1 tables DrawClouds sets.
     unsigned long const TSS_CLOUDS0[] = {D3DTSS_COLOROP, D3DTOP_MODULATE,
                                          D3DTSS_COLORARG1, D3DTA_TEXTURE,
                                          D3DTSS_COLORARG2, D3DTA_DIFFUSE,
@@ -594,7 +560,6 @@ namespace
     void LockPuffVertices(int vertTotal, VertexMemoryLock& desc, BillboardVertexCursor& posCursor,
                           BillboardVertexCursor& diffCursor, BillboardVertexCursor& uvCursor)
     {
-        // DrawClouds' vertex lock: on success the three cursors point into the locked memory.
         if (DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, (unsigned int)vertTotal,
                                                    &desc) == GR_OK)
         {
@@ -612,16 +577,15 @@ namespace
     }
 } // namespace
 
-// A camera cut reseeds the puffs before any visibility checks. Store view depths for the
-// next update and batch the visible quads using the first shape's texture.
+// All puffs use the texture of the first shape. The depths stored here sort the puffs in the next
+// update.
 // Retail: 0x00551500
 void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 {
-    // CSpaceCamera::Cut: the view jumped this frame.
+    // The view jumped.
     if (camera->Cut)
         RegenExcluded(exclusionCtx);
 
-    // m_Loaded, the active count and the first shape.
     if (!m_Loaded)
         return;
     if (m_ActiveCount == 0)
@@ -635,7 +599,6 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     int const vertTotal = (int)m_Puffs.size() * VERTICES_PER_PUFF;
     int vertCount = 0;
 
-    // Three {pointer, stride} cursors.
     BillboardVertexCursor posCursor((int)sizeof(Vector));
     BillboardVertexCursor diffCursor((int)sizeof(unsigned));
     BillboardVertexCursor uvCursor((int)(2 * sizeof(float)));
@@ -665,8 +628,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         Win3DBindModelview(nullptr, &ident);
     }
 
-    // Without alpha both stores name SRCBLEND and DESTBLEND is never set, unless [Fixes]
-    // nebula_cloud_dest_blend is on.
+    // Without [Fixes] nebula_cloud_dest_blend the destination factor is not set.
     if (alphaFlag)
     {
         pipe->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -683,7 +645,6 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 
     pipe->SetTextureStageTexture(0, shape0->GetGPUHandle(0));
 
-    // TSS_CLOUDS0 on stage 0, TSS_CLOUDS1 on stage 1.
     for (unsigned long const* pair = TSS_CLOUDS0; pair[0] != 0; pair += 2)
         pipe->SetTextureStageState(0, (int)pair[0], (int)pair[1]);
     for (unsigned long const* pair = TSS_CLOUDS1; pair[0] != 0; pair += 2)
@@ -693,7 +654,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     pipe->SetRenderState(D3DRS_ALPHAREF, CLOUDS_ALPHA_REF);
 
-    // The puffs' axes in view space.
+    // The puffs turn with the camera around the view axis.
     Vector const viewUp = InverseRotateVector(camXform.rotation, m_Up);
     Vector const up = Normalize({viewUp.x, viewUp.y, 0.0f});
     Vector const right = {up.y, -up.x, 0.0f};
@@ -707,7 +668,6 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     VertexMemoryLock desc = {};
     for (NebulaCloudPuff& puff : m_Puffs)
     {
-        // The puff must be active and not hidden.
         float alpha = m_PuffMaxAlpha * m_Fade;
         if (!puff.Active || puff.Hidden)
             continue;
@@ -734,9 +694,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 
         unsigned const diffuse = PuffDiffuse(puff, alpha, alphaFlag);
 
-        // The first puff that gets here locks the vertex buffer. The flag is set before the
-        // call, so a failed lock is never retried and the cursors keep their null pointers (and
-        // the writes below go through them).
+        // One lock for all puffs.
         if (!locked)
         {
             locked = true;
@@ -754,7 +712,6 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         Vector const c2 = centre + halfRight + halfUp;
         Vector const c3 = centre - halfRight + halfUp;
 
-        // Two triangles, one diffuse word.
         Vector const pos[VERTICES_PER_PUFF] = {c0, c1, c2, c2, c3, c0};
         float const us[VERTICES_PER_PUFF] = {shape->u0, shape->u1, shape->u1, shape->u1, shape->u0, shape->u0};
         float const vs[VERTICES_PER_PUFF] = {shape->v0, shape->v0, shape->v1, shape->v1, shape->v1, shape->v0};
@@ -773,7 +730,6 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         vertCount += VERTICES_PER_PUFF;
     }
 
-    // After a lock (even a failed one) the buffer is unlocked and drawn.
     if (locked)
     {
         DALib::g_VertexBuffer->UnlockVertexMemory(&desc);
@@ -791,7 +747,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
 }
 
-// When the texture lacks alpha, fold the fade into the RGB channels instead.
+// Without an alpha channel the colour fades.
 unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const& puff, float alpha, bool hasAlpha) const
 {
     ColorRGB color = puff.Color;
@@ -801,10 +757,9 @@ unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const& puff, float alpha, boo
     return hasAlpha ? PackD3DColor(color, alpha) : PackD3DColor(color * alpha, 1.0f);
 }
 
-// Helpers local to this file.
 namespace
 {
-    // Ids 10..14 (the DXT formats) have alpha.
+    // The DXT formats.
     // Retail: 0x00552420
     bool TextureFormatHasAlpha(int formatID)
     {
@@ -816,7 +771,6 @@ namespace
 
 bool ShapeHasAlpha(TexShape& shape)
 {
-    // Probed while the cached answer is negative.
     if (shape.AlphaCache < 0)
     {
         int format = PixelFormatFromD3D(D3DFMT_UNKNOWN);
@@ -835,7 +789,6 @@ void NormalizeWeights(float* weights, int count)
         weights[i] /= sum;
 }
 
-// [Lightning] INI into the nebula's lightning member; no test of `this`.
 // Retail: 0x00552570
 void NebulaLightning::LoadINI(INIReader& reader)
 {
@@ -854,24 +807,21 @@ void NebulaLightning::LoadINI(INIReader& reader)
             Duration = reader.GetValueFloat(0);
     }
     Texture = nullptr;
-    // The first flash is a negative countdown (the puff re-arm factors). This is the only
-    // write of Timer in Freelancer.exe, so the draw's "Timer >= 0" test keeps a lightning with
-    // a positive gap dark for good.
+    // Freelancer.exe never changes the timer afterwards, so a lightning with a positive gap stays
+    // dark.
     Active = true;
     Timer = RandomLightningWait(Gap);
 }
 
-// Clear the lightning's Active flag.
 // Retail: 0x005526d0
 void NebulaLightning::Disable()
 {
     Active = false;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // One lightning bolt segment as a camera-facing quad.
+    // A segment as a picture that faces the camera.
     // Retail: 0x005526f0
     void LightningDrawSegment(NebulaLightningSegment const& segment, Vector const& eye)
     {
@@ -895,15 +845,11 @@ namespace
 
 } // namespace
 
-// The lightning flash draw.
+// Nothing sets the texture of the lightning, so nothing is drawn. Freelancer 1.1 crashes here when
+// the gap is not positive.
 // Retail: 0x005529b0
 void NebulaLightning::Draw(ICamera* camera)
 {
-    // Nothing unless Active and the countdown Timer is not below zero (only an ordered "less"
-    // returns), and nothing while Texture is null, before any render state is touched. Nothing
-    // in Freelancer.exe loads Texture (zeroed by the load), builds the segments or advances the
-    // countdown, so with gap <= 0, NaN or no gap key the original goes on and faults reading the
-    // null texture.
     if (!Active || Timer < 0.0f || Texture == nullptr)
         return;
 
@@ -921,8 +867,6 @@ void NebulaLightning::Draw(ICamera* camera)
     Win3DColor3f(flash.r, flash.g, flash.b);
     Win3DBegin(WIN3D_QUADS);
 
-    // Each segment draws while its age is below LIGHTNING_SEGMENT_MAX_AGE; the eye is re-read
-    // per segment.
     for (int i = 0; i < LIGHTNING_SEGMENT_COUNT; ++i)
     {
         if (SegmentAge[i] < LIGHTNING_SEGMENT_MAX_AGE)

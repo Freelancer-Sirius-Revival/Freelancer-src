@@ -1,7 +1,4 @@
-// Space dust: the particle effects that follow the camera, their static init, per-frame update
-// and zone switching.
-//
-// The state is declared in SpaceDust.h.
+// Space dust: particle effects that follow the camera.
 //
 // Retail: freelancer.exe, Client\Space\SpaceDust.cpp.
 
@@ -22,7 +19,6 @@
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
 
-// Helpers local to this file.
 namespace
 {
     float const DUST_DETAIL_THRESHOLD = 0.75f;
@@ -32,7 +28,7 @@ namespace
     int const DEFAULT_ZONE_DUST_PARTICLES = 50;
     unsigned const PROP_DUST_ZONE_MASK = Universe::ZONE_PROP_SPACEDUST;
 
-    // The dust frame sits this far along the camera's Z axis.
+    // The dust effect is this far ahead of the camera, in metres.
     int const SPACE_DUST_OFFSET_Z = -60;
 
     CacheString MakeClearedCacheString()
@@ -42,20 +38,19 @@ namespace
         return result;
     }
 
-    // Both names start cleared.
     CacheString s_SystemDust = MakeClearedCacheString();
     CacheString s_ZoneDust = MakeClearedCacheString();
 
-    int s_SystemDustAtFullDetail = 0;         // s_SystemDustFullDetail after [Dust]
-    int s_SystemDustAtZeroDetail = 0;         // s_SystemDustZeroDetail after [Dust]
-    // The system dust amounts SpaceDustSetSystemDust sets, at full and at zero dust detail.
+    int s_SystemDustAtFullDetail = 0;         // of the current system
+    int s_SystemDustAtZeroDetail = 0;
+    // Particles in the dust of a system.
     int s_SystemDustFullDetail = 80;
     int s_SystemDustZeroDetail = 30;
     int s_ZoneDustParticles = 0;
     int s_FadingDustParticles = 0;
     CParticleEffect* s_SystemDustEffect = nullptr;
     CParticleEffect* s_ZoneDustEffect = nullptr;
-    CParticleEffect* s_FadingDustEffect = nullptr; // the previous zone's, fading out
+    CParticleEffect* s_FadingDustEffect = nullptr; // of the zone before
 
     const DecompExtended::Key SPACE_DUST_KEYS[] = {
         DecompExtended::Int("SpaceDust", "system_dust", &s_SystemDustFullDetail, 80,
@@ -84,7 +79,7 @@ namespace
         }
     }
 
-    // Allocate the effect, then start it on the archetype named name, or log an error.
+    // Logs an error for an unknown effect.
     void CreateDustEffect(CParticleEffect** slot, char const* name)
     {
         *slot = new CParticleEffect(0);
@@ -102,8 +97,6 @@ namespace
         }
     }
 
-    // Place the effect on the dust frame, set its intensity, mark it live and link it into its
-    // type list.
     void PlaceDustEffect(CParticleEffect* effect, Transform const& dustXform, float intensity)
     {
         effect->LocalXform = dustXform;
@@ -112,7 +105,6 @@ namespace
         effect->LinkToTypeList();
     }
 
-    // Release the current and the fading zone dust.
     void DropZoneDust()
     {
         ReleaseDustEffect(&s_FadingDustEffect);
@@ -122,8 +114,8 @@ namespace
         s_FadingDustParticles = 0;
     }
 
-    // The dust of the smallest dust zone the dust frame is in, faded by the zone's immersion. The dust
-    // of the zone before it fades out as the new one fades in.
+    // The smallest dust zone counts. Its dust gets denser with the immersion, while the dust of the
+    // zone before fades out.
     void UpdateZoneDust(Universe::ISystem const* system, Transform const& dustXform)
     {
         Vector const& dustPos = dustXform.translation;
@@ -147,8 +139,7 @@ namespace
             }
         }
 
-        // A different zone dust name (pointer compare) moves the current zone effect to the
-        // fading slot and starts the new one.
+        // Cached strings with the same text have the same address.
         if (name.Value != s_ZoneDust.Value)
         {
             s_ZoneDust.Value = name.Value;
@@ -164,7 +155,7 @@ namespace
                 CreateDustEffect(&s_ZoneDustEffect, name.Value);
         }
 
-        // The fading effect dies once its level reaches 1e-5.
+        // Until it is invisible.
         s_ZoneDustParticles = particles;
         if (s_FadingDustEffect != nullptr)
         {
@@ -190,7 +181,7 @@ namespace
     }
 } // namespace
 
-// Remember the system defaults and clear zone counts. The first update starts the effect.
+// The first update creates the effect.
 // Retail: 0x0054bde0
 void SpaceDustSetSystemDust(CacheString const* dust)
 {
@@ -210,11 +201,10 @@ void SpaceDustShutdown()
     s_SystemDust.Clear();
 }
 
-// Sample dust ahead of the camera. Zone immersion crossfades the previous and current effects.
+// Taken at a point ahead of the camera.
 // Retail: 0x0054beb0
 void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
 {
-    // Background option off -- drop every dust effect (no early return).
     if (GetGameOption(GAME_OPT_BACKGROUND_GROUP) == 0 &&
         (s_SystemDustEffect != nullptr || s_ZoneDustEffect != nullptr ||
          s_FadingDustEffect != nullptr))
@@ -229,7 +219,7 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
     Transform const camXform = camera->GetTransform();
     Transform const dustXform = MultiplyTransforms(camXform, offset);
 
-    // The zone dust runs only when detail > 0.75 (not when unordered).
+    // Only at a high detail.
     if (GetPerfSpaceDustDetail() > DUST_DETAIL_THRESHOLD)
     {
         UpdateZoneDust(system, dustXform);
@@ -239,7 +229,6 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
         DropZoneDust();
     }
 
-    // The system's own dust.
     if (s_SystemDustEffect != nullptr)
     {
         float const detail = GetPerfSpaceDustDetail();

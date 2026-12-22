@@ -1,17 +1,14 @@
-// Private to CliAsteroid.cpp, AsteroidBand.cpp and AsteroidBillboardBatch.cpp: the helpers
-// more than one of them uses. Defined in CliAsteroid.cpp.
+// Helpers for the asteroid field, its bands and its billboards.
 //
 // Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
 #pragma once
 
-// (int)v: truncation toward zero.
 int FloatToIntTrunc(float v);
 
-// The MSVCRT _ftol conversion: truncation toward zero; only the low 32 bits are kept.
+// Rounds toward zero. A larger value keeps its low 32 bits.
 int AsteroidFtol(double x);
 
-// SpaceCollectNearbyLights for the band and billboard lighting: the slots and the search
-// radius.
+// For SpaceCollectNearbyLights.
 constexpr int NEARBY_LIGHT_SLOTS = 16;
 constexpr float NEARBY_LIGHT_RADIUS = 100.0f;

@@ -1,7 +1,4 @@
-// Creation of a world solar from a system ini [Object] section, and the planet sphere detail
-// setting.
-//
-// The declarations are in SolarWorld.h.
+// Creates the solars of a system, and the detail of the planets.
 
 #include "SolarWorld.h"
 
@@ -24,37 +21,27 @@
 #include <cstdio>
 #include <windows.h>
 
-// Constants local to this file.
 namespace
 {
-    // SolarSpheresApplyDetail: with t the detail mapped to [0, 1], the sphere tessellation is
-    // int(SPHERE_TESSELLATION_SPAN * t + SPHERE_TESSELLATION_MIN), 7 to 10, and the LOD
-    // distance scale int(SPHERE_LOD_SCALE_BASE - 2t), 3 to 1.
+    // 7 to 10 steps of the sphere mesh and a distance scale of 3 to 1.
     constexpr double SPHERE_TESSELLATION_MIN = 7.0;
     constexpr double SPHERE_TESSELLATION_SPAN = 3.0;
     constexpr double SPHERE_LOD_SCALE_BASE = 3.5;
 } // namespace
 
-// The anim-name list CSolar::ReadObj fills ("anim" keys) is CSolar::CreateParms::ContinualAnims,
-// a std::list member: Parms' destructor frees it on both exits.
 // Retail: 0x00548a20
 bool SpawnWorldSolarFromObjectSection(INIReader& reader)
 {
-    // Vibe::Verify in ReadObj is seeded by
-    // SolarReps::LoadObjectVibesFromSystemINI during Universe::LoadSystemFile.
+    // SolarReps::LoadObjectVibesFromSystemINI must have run, because ReadObj checks the reputation.
 
-    // The reader's position at the section start, restored before the client half re-reads
-    // the section.
+    // The client object reads the section a second time.
     INIReader::State sectionStart;
     reader.GetState(sectionStart);
 
-    // The CSimple head holds its defaults. Value-initialisation zeroes the other fields, the
-    // vibe becomes -1 (none); ReadObj fills the rest.
     CSolar::CreateParms parms{};
     parms.VibeID = 0xffffffff;
 
-    // ReadObj's bool is not looked at -- the archetype it returned is. Parms.ObjDB is set
-    // before that test.
+    // The archetype decides about success, not the result of ReadObj.
     Archetype::CSolarArchetype* outArch = nullptr;
     CSolar::ReadObj(reader, outArch, parms);
     parms.ObjDB = GetClientObjDB();
@@ -65,13 +52,10 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
 
     outArch->Load();
 
-    // There is no failure path after the allocation.
     CClientGameobj* const go = ClientGameobjCreateSolar();
 
-    // Create returns nothing.
     go->Create(outArch);
 
-    // Narrowed to a CSolar, then CSolar::Init.
     CObject* const obj = go->GetObject();
     CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
     solar->Init(parms);
@@ -81,8 +65,7 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     Archetype::LoadMountedEquipmentCompanions(&parms.Equipment, 1);
     Archetype::HookUpInstanceTreeMaterials(go->GetIndex());
 
-    // The client half reads ring / burn_color / dock_script / voice / the jump effect / star,
-    // then the nebula.
+    // The keys for the client: ring, burn_color, dock_script, voice, jump effect, star and nebula.
     reader.SetState(sectionStart);
     static_cast<CClientSolarGameobj*>(go)->ReadINI(reader);
 
@@ -92,11 +75,11 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     return true;
 }
 
-// Apply tessellation and LOD distance settings to loaded moons, planets and suns.
+// 0 to 1. For the moons, planets and suns of the system.
 // Retail: 0x005488a0
 void SolarSpheresApplyDetail(float detail)
 {
-    // In double: both results are truncated to an integer.
+    // In double, because the results are truncated.
     double const t = std::clamp(detail * 2.0 - 1.0, 0.0, 1.0);
 
     int const tessellation = (int)(SPHERE_TESSELLATION_SPAN * t + SPHERE_TESSELLATION_MIN);
@@ -106,20 +89,17 @@ void SolarSpheresApplyDetail(float detail)
     for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
          go = go->GetListNext())
     {
-        // Solar buckets only hold solars, so the null is never read.
         CObject* const obj = go->GetObject();
         CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
         if (((unsigned char)solar->GetType() & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) == 0)
             continue;
 
-        // The engine instance queried for its ISphereMesh.
         ISphereMesh* sphere = nullptr;
         Genresult const result = DALib::g_Engine->QueryInstance(
             obj->GetIndex(),
             IID_ISphereMesh, reinterpret_cast<void**>(&sphere));
         if (result < 0)
         {
-            // A failed query still releases whatever came back.
             if (sphere != nullptr)
                 sphere->Release();
             continue;

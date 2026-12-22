@@ -1,8 +1,5 @@
-// The client asteroid field object, one per [Asteroids] entry of the system, kept in the
-// CliAsteroid.cpp field registry.
-//
-// Distinct from Archetype::CliAsteroid (the ICliObj companion) and from
-// CmnAsteroid::AsteroidField (the Common.dll field simulation, m_CmnField).
+// The asteroid field on the client. CmnAsteroid::AsteroidField in Common has the positions of the
+// asteroids; this class draws them, with bands, billboards and dynamic asteroids.
 //
 // Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
@@ -24,131 +21,118 @@
 struct IMaterial;
 struct CSpaceCamera;
 struct CNebulaEffect;
-struct CliDynamicAsteroid; // below
+struct CliDynamicAsteroid;
 
-// One billboard rock: an element of the array EnsureRocks allocates and Draw / EmitRock walk.
+// A rock of the billboards.
 struct AsteroidBillboardRock
 {
-    Vector Pos;                     // zeroed by EnsureRocks, placed by Draw
-    float HalfSize;                   // (rand * (m_SizeMax - m_SizeMin) / 32768 + m_SizeMin) / 2
-    float Alpha;                      // 1.0 at creation, recomputed every draw
+    Vector Pos;
+    float HalfSize;
+    float Alpha;
     bool Visible;
-    bool FlipU;                      // corner-UV / corner-colour index, bit 0
-    bool FlipV;                      // corner-UV / corner-colour index, bit 1
-    bool SwapAxes;                   // EmitRock: which of right/up spans the base
-    bool NegateApex;                 // EmitRock: apex offset negated
-    float Phase;                      // index / rock count, the density-cull threshold
+    bool FlipU;                      // swaps the u coordinates, and selects the colour of the
+                                     // corner
+    bool FlipV;                      // swaps the v coordinates, and selects the colour of the
+                                     // corner
+    bool SwapAxes;                   // the base lies along up instead of right
+    bool NegateApex;                 // the tip is on the other side
+    float Phase;                      // 0 to 1; hidden when above m_DensityScale
 };
 
-// The colours of the billboard rocks' vertices: the apex, and the base by the rock's flips
-// (FlipU + 2 * FlipV).
+// Corner: FlipU + 2 * FlipV.
 struct AsteroidBillboardColors
 {
     ColorRGB Center;
     ColorRGB Corner[4];
 };
 
-// The field's billboard rocks (CliAsteroid::m_Billboard): a sphere of sprite rocks ahead of the
-// camera, drawn beyond the real asteroid cubes.
+// [AsteroidBillboards]: rock pictures in a sphere ahead of the camera, beyond the real asteroids.
 struct AsteroidBillboardBlock
 {
 private:
-    // The field sets up the block in its constructor and loader.
+    // The field fills the block.
     friend struct CliAsteroid;
 
-    float m_SphereRadius;              // ctor 2500; EnsureRocks: the rock sphere's
-                                      // R = Q*start_dist*tan(35deg) / (1 - tan(35deg))
-    float m_SphereAhead;                // ctor 4000; EnsureRocks: R + Q*start_dist,
-                                      // the distance of the rock sphere's centre ahead
-    float m_StartDist;                  // ctor 1500 / start_dist
-    std::vector<AsteroidBillboardRock> m_Rocks; // built by EnsureRocks
+    float m_SphereRadius;              // metres, from start_dist and the detail
+    float m_SphereAhead;                // metres from the camera to the centre of the sphere
+    float m_StartDist;                  // start_dist
+    std::vector<AsteroidBillboardRock> m_Rocks;
     int m_Count;                        // count
     Universe::IZone* m_ZoneRef;
-    float m_DensityScale;               // rocks with Phase above it are culled
+    float m_DensityScale;               // 0 to 1; hides rocks with a higher Phase
     TexShape const* m_Shape;           // shape
     float m_SizeMin;
     float m_SizeMax;
-    float m_SphereFadeWidth;            // ctor 700; EnsureRocks: R * fade pct, the
-                                      // shell of the sphere the rocks fade out in
-    float m_FadeDistPercent;            // fade_dist_percent (def 0.3)
-    Vector m_Up;                        // ctor (0, 1, 0); Draw rewrites it
-                                      // every draw as normalise(right x forward)
-    float m_NearFadeEnd;                // SetFadePlanes max(fade planes): fully drawn
-                                      // from this depth on
-    float m_NearFadeStart;              // SetFadePlanes min(fade planes): hidden
-                                      // below this depth
-    int m_MaxLights;                    // ctor 4, ComputeLighting's light cap
-    ColorRGB m_TintedDiffuse;           // ApplyTints out
+    float m_SphereFadeWidth;            // metres, the shell of the sphere in which the rocks fade
+    float m_FadeDistPercent;            // fade_dist_percent
+    Vector m_Up;                        // kept from frame to frame, so that the rocks do not roll
+                                        // with the camera
+    float m_NearFadeEnd;                // a rock at this depth is drawn fully
+    float m_NearFadeStart;              // a closer rock is hidden
+    int m_MaxLights;
+    ColorRGB m_TintedDiffuse;
     ColorRGB m_TintedAmbient;
     ColorRGB m_ColorShift;              // color_shift
     float m_AmbientIntensity;
     float m_CountScale;
     float m_StartDistScale;
-    bool m_Parsed;                     // ParseINI; EnsureRocks builds no rocks
-                                      // while it is clear
+    bool m_Parsed;                     // ParseINI has read the section
 
 public:
-    // The ambient colour (D3DRS_AMBIENT * ambient_intensity / 255 * tinted ambient *
-    // color_shift) in all five colours, then for up to m_MaxLights directional lights within
-    // 100 of pos, each light's ambient share and its tinted diffuse colour weighted by how far
-    // the light faces the colour's direction: forward + right, forward - right, forward + up and
-    // forward - up for the corners, forward for the centre; each channel clamped to 1.0.
+    // From the ambient light and up to m_MaxLights directional lights near pos.
     AsteroidBillboardColors ComputeLighting(Vector const& pos, Vector const& forward,
                                             Vector const& right) const;
 
-    // The field tick passes the field's m_ExclusionMgr and Exclusion::EOT_BILLBOARD.
     void Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType);
-    // Draw's phases.
+    // The steps of Draw.
     bool PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, bool scatterAll,
                    Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType,
                    float& distSq);
     bool FadeRock(AsteroidBillboardRock* rock, Vector const& camPos, Vector const& forward, float distSq);
 
-    // The [AsteroidBillboards] values; `shape` is found in Shapes.
+    // shapes: the shapes of the field.
     void ParseINI(INIReader& reader, ShapeDB* shapes);
-    // Rebuild the rock array.
+    // For the current detail.
     void EnsureRocks();
-    // Zone-proximity gate of the billboard draw.
+    // False when the camera is too far from the zone to see a rock.
     bool NearCamera(Vector const& camPos);
-    // One rock as a single triangle into g_AsteroidBillboardBatch; the
-    // block itself is not read (AsteroidBillboardBatch.cpp).
+    // One triangle.
     void EmitRock(AsteroidBillboardRock const& rock, Vector const& right, ColorRGB const& cornerColor,
                   ColorRGB const& centerColor);
-    // m_NearFadeEnd = max(a, b), m_NearFadeStart = min(a, b).
+    // A rock at the farther depth is drawn fully, one before the nearer depth not at all.
     void SetFadePlanes(float a, float b);
-    // The tinted colours from the field's diffuse and ambient.
+    // From the colours of the field.
     void ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient);
-    // The two quality scalars, then EnsureRocks.
+    // 0 to 1. Builds the rocks again.
     void SetQuality(float detail);
 };
 
-// One band particle: an element of the ring AsteroidBand::BuildExclusionRings builds.
+// A particle of a band.
 struct AsteroidBandParticle
 {
-    Vector Pos = {0.0f, 0.0f, 0.0f};             // on the ring, in world space
-    float HalfHeight = 1000.0f;                  // the band's halved height
-    Vector Normal = {0.0f, 0.0f, 0.0f};          // from the two neighbours
-    ColorRGB ColorFront = {1.0f, 1.0f, 1.0f};    // BakeLighting: drawn when facing
-    ColorRGB ColorBack = {0.2f, 0.2f, 0.2f};     // BakeLighting: drawn otherwise
-    float Fade = 1.0f;                           // UpdateFade
-    bool Facing = true;                          // UpdateFade: the camera on the normal's side
+    Vector Pos = {0.0f, 0.0f, 0.0f};
+    float HalfHeight = 1000.0f;
+    Vector Normal = {0.0f, 0.0f, 0.0f};
+    ColorRGB ColorFront = {1.0f, 1.0f, 1.0f};    // the side of the normal
+    ColorRGB ColorBack = {0.2f, 0.2f, 0.2f};
+    float Fade = 1.0f;                           // 0 to 1
+    bool Facing = true;                          // the camera is on the side of the normal
 
-    // The fade and facing flag from the camera position and the band's four
-    // squared fade distances.
+    // The distances are squared. Between inner and near the particle fades in, between far and
+    // outer it fades out.
     void UpdateFade(Vector const* camPos, float innerSq, float nearSq, float farSq, float outerSq);
 };
 
-// One band piece: an element of the render_parts table AsteroidBand::BuildPieces builds. A piece is one far-draw unit (CliAsteroid::DrawFarPiece).
+// A part of the ring that is drawn in one go (CliAsteroid::DrawFarPiece).
 struct AsteroidBandPiece
 {
     int FirstParticle;
-    int EndParticle;                  // one past the last; may equal the particle count
-    Vector Center;                  // the middle particle, or the middle two averaged
-    float Radius;                     // the larger distance to the two end particles
+    int EndParticle;                  // one after the last
+    Vector Center;
+    float Radius;
 };
 
-// AsteroidBand::m_CullMode, the cull_mode key: the side of the ring that is not drawn (a
-// particle faces front when the camera is on its normal's side).
+// cull_mode: the side of the ring that is not drawn. The front is the side of the normal.
 enum AsteroidBandCull : int
 {
     ASTEROID_BAND_CULL_NONE = 0,
@@ -156,38 +140,37 @@ enum AsteroidBandCull : int
     ASTEROID_BAND_CULL_FRONT = 2,
 };
 
-// A [Band] / [ExclusionBand] ring: the field's own (CliAsteroid::m_Band) or one of its exclusion
-// bands.
+// [Band] and [ExclusionBand]: a ring of particles around the zone of the field or around an
+// exclusion zone.
 struct AsteroidBand
 {
 private:
     TexShape const* m_Shape = nullptr;  // shape
-    Universe::IZone* m_Zone = nullptr;  // the field's zone, or the exclusion band's "zone"
+    Universe::IZone* m_Zone = nullptr;  // of the field or of the exclusion band
     float m_AmbientIntensity = 1.0f;    // ambient_intensity
-    ColorRGB m_TintedDiffuse = {1.0f, 1.0f, 1.0f};   // ApplyTints: color_shift * field diffuse
-    ColorRGB m_TintedAmbient = {1.0f, 1.0f, 1.0f};   // ApplyTints: color_shift * field ambient
+    ColorRGB m_TintedDiffuse = {1.0f, 1.0f, 1.0f};   // color_shift included
+    ColorRGB m_TintedAmbient = {1.0f, 1.0f, 1.0f};   // color_shift included
     ColorRGB m_ColorShift = {1.0f, 1.0f, 1.0f};      // color_shift
-    ColorRGB m_AmbientIncrease = {0.0f, 0.0f, 0.0f}; // SetAmbientIncrease: the field's
-                                                     // ambient_increase / 255
+    ColorRGB m_AmbientIncrease = {0.0f, 0.0f, 0.0f}; // ambient_increase of the field, 0 to 1
     std::vector<AsteroidBandParticle> m_Particles;
     float m_TextureAspect = 1.0f;       // texture_aspect * 1.15
-    float m_Height = 1000.0f;           // height; halved by BuildExclusionRings
-    int m_VertIncrease = 1;             // vert_increase (at least 1)
-    AsteroidBandCull m_CullMode = ASTEROID_BAND_CULL_NONE; // the cull_mode key
-    float m_MaxAlpha = 1.0f;            // an exclusion band: its near-field fraction
-    int m_RenderParts = 0;              // render_parts: the piece count
+    float m_Height = 1000.0f;           // half the height once the ring is built
+    int m_VertIncrease = 1;             // vert_increase, at least 1
+    AsteroidBandCull m_CullMode = ASTEROID_BAND_CULL_NONE;
+    float m_MaxAlpha = 1.0f;            // for an exclusion band how much of the near field is
+                                        // visible
+    int m_RenderParts = 0;              // render_parts
 public:
-    int FirstPiece = 0;                 // the field-wide index of piece 0
+    int FirstPiece = 0;                 // the number of the first piece in the field
 private:
     std::vector<AsteroidBandPiece> m_Pieces;
-    float m_FadeDist[4] = {1500.0f, 2500.0f, 100000.0f, 130000.0f}; // fade; multiplied by height in
-                                                                    // BuildExclusionRings
-    bool m_OffsetPercent = false;       // offset_percent; otherwise offset_dist
+    float m_FadeDist[4] = {1500.0f, 2500.0f, 100000.0f, 130000.0f}; // fade; metres once the ring is built
+    bool m_OffsetPercent = false;       // the unit of m_Offset
     float m_Offset = 0.0f;
-    bool m_Lit = false;                 // BakeLighting has baked the particle colours
-    int m_UpdateCount = 0;              // Update calls while m_Lit is clear
+    bool m_Lit = false;                 // the colours of the particles are computed
+    int m_UpdateCount = 0;
 
-    // BuildExclusionRings()'s steps.
+    // The steps of BuildExclusionRings.
     void ComputeNormals();
     void BuildPieces();
 
@@ -197,50 +180,44 @@ public:
     int GetRenderParts() const { return m_RenderParts; }
 
     AsteroidBand();
-    // [Band] / [ExclusionBand] values; `shape` is looked up in shapes.
     void ParseINI(INIReader& reader, ShapeDB* shapes);
-    // The particle ring around the zone and its pieces.
+    // The particles and the pieces.
     void BuildExclusionRings();
-    // Bake the particle colours from the lights near the zone.
+    // The colours of the particles from the lights near the zone.
     void BakeLighting();
-    // Per frame: the lighting once, then every particle's fade.
+    // The fade of the particles. The second call computes the lighting.
     void Update(Vector const* camPos);
-    // The quads of one piece.
     void DrawPiece(int pieceIndex);
-    // A piece's centre and radius.
     float* GetPiecePos(int pieceIndex, float* outXYZ);
     float GetPieceRadius(int pieceIndex);
-    // The tinted colours from the field's diffuse and ambient.
+    // From the colours of the field.
     void ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient);
-    // The field's ambient_increase divided by 255.
+    // 0 to 1.
     void SetAmbientIncrease(ColorRGB const& increase);
 };
 
-// One vertex of the asteroid meshes, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2, as
-// IRenderableMesh::CopyVertexData writes it and CliAsteroidFillVertexSource describes it.
+// D3DFVF_XYZ
+// D3DFVF_NORMAL
+// D3DFVF_DIFFUSE
+// D3DFVF_TEX2, as IRenderableMesh::CopyVertexData writes it.
 struct AsteroidMeshVertex
 {
-    Vector Position;     // +0x00
-    Vector Normal;       // +0x0c
-    unsigned Diffuse;    // +0x18
-    float Tex[2][2];     // +0x1c, +0x24 the two texture coordinate sets
+    Vector Position;
+    Vector Normal;
+    unsigned Diffuse;
+    float Tex[2][2];
 };
 static_assert(offsetof(AsteroidMeshVertex, Normal) == 0x0c, "asteroid mesh vertex normal +0x0c");
 static_assert(offsetof(AsteroidMeshVertex, Diffuse) == 0x18, "asteroid mesh vertex diffuse +0x18");
 static_assert(offsetof(AsteroidMeshVertex, Tex) == 0x1c, "asteroid mesh vertex tex +0x1c");
 static_assert(sizeof(AsteroidMeshVertex) == 0x2c, "asteroid mesh vertex stride 0x2c");
 
-// CliAsteroidFillVertexSource fills the vertex-source descriptor m_MeshDesc: the published
-// RpVertexSrcDesc (Render/IRenderPipeline.h), interleaved, five streams into the merged
-// 0x2C-byte vertices -- position +0 (0xc), normal +0xc (0xc), diffuse +0x18 (4),
-// texcoord 0 +0x1c (8), texcoord 1 +0x24 (8) -- XYZ | NORMAL | DIFFUSE | TEX2.
-
-// One client asteroid field: the near-field asteroid cubes, the bands, the billboards and the
-// dynamic asteroids of one [Asteroids] zone.
+// The asteroid field of one zone.
 struct CliAsteroid
 {
 private:
-    bool m_TestPlacement;                              // test_asteroid_placement: no near draw
+    bool m_TestPlacement;                              // test_asteroid_placement: the real
+                                                       // asteroids are not drawn
     CmnAsteroid::AsteroidField* m_CmnField;
     CliAsteroidCubeMap m_Cubes;
 public:
@@ -249,129 +226,115 @@ private:
     int m_CubeSize;                                      // cube_size
     int m_FillDist;                                      // fill_dist
     float m_EmptyCubeFreq;                               // empty_cube_frequency
-    bool m_Loaded;                                      // the field ini opened
-    RpVertexSrcDesc m_MeshDesc;                         // CliAsteroidFillVertexSource
-    IMaterial* m_Material;                               // first IMeshRead material
-    std::vector<AsteroidMeshVertex> m_MeshVertices;      // the merged mesh, read through m_MeshDesc
+    bool m_Loaded;                                      // the file of the field was found
+    RpVertexSrcDesc m_MeshDesc;                         // describes m_MeshVertices
+    IMaterial* m_Material;
+    std::vector<AsteroidMeshVertex> m_MeshVertices;      // the meshes of all asteroids of a cube
     std::vector<unsigned short> m_MeshIndices;
-    unsigned m_PrimitiveType;                            // IMeshRead face-group primitive type
-    ColorRGB m_DiffuseColor;                             // diffuse_color / tint_field / 255
-    ColorRGB m_AmbientColor;                             // ambient_color / tint_field / 255
+    unsigned m_PrimitiveType;
+    ColorRGB m_DiffuseColor;                             // tint_field included, 0 to 1
+    ColorRGB m_AmbientColor;                             // tint_field included, 0 to 1
     float m_MaxAlpha;                                    // max_alpha
     unsigned char m_AmbientIncrease0;                    // ambient_increase
     unsigned char m_AmbientIncrease1;
     unsigned char m_AmbientIncrease2;
     bool m_ContainsFogZone;                             // contains_fog_zone
-    CNebulaEffect* m_FogNebula;                          // the nebula the lighting pass fogs with
+    CNebulaEffect* m_FogNebula;                          // the nebula whose fog the field takes
     float m_ExclusionSortTimer;
     Exclusion::CAsteroidExclusionZoneMgr* m_ExclusionMgr;
     ShapeDB m_Shapes;
-    bool m_HasBand;                                     // [Band]
+    bool m_HasBand;
     AsteroidBand m_Band;                                // [Band]
     bool m_HasExclusionBands;
-    std::vector<AsteroidBand> m_ExclusionBands;         // the [ExclusionBand] sections, in order
-    unsigned m_ExclusionPieceCount;                      // the exclusion bands' m_RenderParts
-    bool m_HasBillboards;                               // [AsteroidBillboards]
+    std::vector<AsteroidBand> m_ExclusionBands;         // [ExclusionBand]
+    unsigned m_ExclusionPieceCount;                      // of all exclusion bands
+    bool m_HasBillboards;
     AsteroidBillboardBlock m_Billboard;
-    bool m_NebulaLookupPending;                         // the first update's nebula lookup
-    // The [DynamicAsteroids] sections, in order. The rocks keep a pointer to their manager.
+    bool m_NebulaLookupPending;                         // the first update looks for the nebula
+    // [DynamicAsteroids]. The rocks keep a pointer to it, so it must not move.
     std::vector<std::unique_ptr<CliDynamicAsteroid>> m_DynamicAsteroids;
-    float m_FillDetailScale;                             // ApplyDetail: (1 - d) * 0.65 + d
+    float m_FillDetailScale;                             // for the fill distance
 
 public:
     CmnAsteroid::AsteroidField* GetCmnField() const { return m_CmnField; }
     ColorRGB const& GetDiffuseColor() const { return m_DiffuseColor; }
     ColorRGB const& GetAmbientColor() const { return m_AmbientColor; }
 
-    // Leaves m_TestPlacement, m_MeshDesc, m_PrimitiveType and the padding bytes unwritten
-    // (see the body).
     CliAsteroid();
 
-    // The asteroid detail level (m_FillDetailScale, the common field's fill
-    // distance, the billboards, the exclusion distance, the dynamic asteroid slots).
+    // 0 to 1.
     void ApplyDetail(float detail);
 
-    // One field's draw for the frame: billboards, near field, dynamic asteroids.
+    // The billboards, the real and the dynamic asteroids.
     void Tick(CSpaceCamera* cam);
 
-    // Release field resources on system unload or when the zone lookup fails.
     ~CliAsteroid();
 
-    // Resolves zones against the active system itself.
+    // fieldINIRel: relative to DATA.
     void LoadFieldINI(char const* fieldINIRel);
 
-    // m_Band's m_RenderParts + m_ExclusionPieceCount.
+    // The pieces of all bands.
     int PieceCount();
 
-    // Piece world position; returns outXYZ (zeroed, with an FDUMP warning, for a
-    // piece no band holds).
+    // In the world. Zero for an unknown piece.
     float* GetPiecePos(int pieceIndex, float* outXYZ);
 
-    // Piece radius (1.0f, with an FDUMP warning, for a piece no band holds).
+    // 1 for an unknown piece.
     float GetPieceRadius(int pieceIndex);
 
-    // Light the field around the point scale along the camera's view axis (the dynamic
-    // asteroid draw calls it with 100.0f).
+    // Lights the field at the point scale metres behind the camera.
     void LightAround(CSpaceCamera* cam, float scale);
 
-    // The per-frame update: the nebula lookup once, the exclusion re-sort, the CmnAsteroid
-    // change events into the cube map (CCliMedAsteroidGameobj objects), empty cubes dropped,
-    // the dynamic asteroid managers, then the band fades.
+    // Creates and removes asteroids and fades the bands. The first call looks for the nebula of the
+    // field.
     void Update(CSpaceCamera* cam, float dt);
 
-    // The far band draw for one piece index from the deferred node.
+    // The bands are transparent and drawn piece by piece, sorted with the other effects.
     void DrawFarPiece(CSpaceCamera* cam, int pieceIndex);
 
 private:
-    // Fragments of LoadFieldINI.
-    // The [Field] section. lod is a local of LoadFieldINI.
+    // The parts of LoadFieldINI. lod: the level of detail of the meshes.
     void ParseFieldSection(INIReader& reader, int& lod);
-    // Give a band the field's tinted colours and ambient increase.
     void TintBand(AsteroidBand& band);
     void LoadExclusionBandSection(INIReader& reader);
     void LoadDynamicAsteroidsSection(INIReader& reader);
     void RaiseBillboardCount();
-    // The tail: the archetype mesh merge into m_Material, m_MeshVertices and m_MeshIndices, and
-    // the vertex source.
+    // Merges the meshes of the asteroids of a cube.
     void MergeCubeMesh(int lod, char const* fieldINIRel);
 
-    // The near-field cube draw.
     void DrawNearField(CSpaceCamera* cam);
-    // Fragments of DrawNearField, each used there twice: the exclusion test, the mesh upload and one
-    // cube's draw.
+    // The parts of DrawNearField.
     bool IsCubeExcluded(Vector const& cubePos, float& outEmptyFreq) const;
     bool UploadMesh(VertexMemoryLock* desc, int line);
     void DrawCube(D3DMATERIAL8 const* material, bool* blendState, const VertexMemoryLock* desc);
 };
 
-class CCliDynamicAsteroidGameobj; // CliDynamicAsteroidGameobj.h
-struct IMaterial;                 // Render/IMaterial.h
+class CCliDynamicAsteroidGameobj;
+struct IMaterial;
 
-// Client [DynamicAsteroids] manager: scatters, fades and recycles the dynamic asteroid
-// gameobjs around the camera. Distinct from Archetype::CDynamicAsteroidArchetype and
-// CDynamicAsteroid (CObject). Stored in CliAsteroid's m_DynamicAsteroids vector; its functions
-// are in CliDynamicAsteroidGameobj.cpp, ResizeSlots in CliAsteroid.cpp.
+// [DynamicAsteroids]: small asteroids that move around the camera. A rock that is left behind gets
+// a new place ahead.
 struct CliDynamicAsteroid
 {
 private:
     Universe::IZone* m_Zone = nullptr;
     CmnAsteroid::AsteroidField* m_CmnField;
     Archetype::CDynamicAsteroidArchetype* m_Arch = nullptr;
-    // One entry per rock: m_CountINI * m_DetailScale + 0.5, null while the rock is not created.
-    // Empty while the rocks are switched off.
+    // An entry is null until its rock is created. Empty while the rocks are switched off.
     std::vector<CCliDynamicAsteroidGameobj*> m_Slots;
     int m_CountINI = 10;                           // count
     float m_MaxVelocity = 50.0f;
     float m_MaxAngularVelocity = 5.0f;
     float m_PlacementRadius = 150.0f;
-    float m_PlacementRadiusInner = 75.0f;          // radius*0.7
-    Vector m_CameraPos = {0.0f, 0.0f, 0.0f};       // Draw: the camera's position
-    bool m_SpawnAllowed = false;                  // Update (zone, tradelane, exclusion)
-    bool m_AnyVisible = false;                    // Update: some slot above alpha 0.005
-    RpVertexSrcDesc m_MeshDesc = {};              // CliAsteroidFillVertexSource, as the field
-    IMaterial* m_Material = nullptr;               // IMeshRead::GetFaceGroupMaterial; released
-    unsigned m_PrimitiveType = 0;                  // IMeshRead::GetFaceGroupPrimitiveType
-    // The archetype's mesh, read through m_MeshDesc; empty without an archetype or mesh.
+    float m_PlacementRadiusInner = 75.0f;
+    Vector m_CameraPos = {0.0f, 0.0f, 0.0f};
+    bool m_SpawnAllowed = false;                  // the point ahead of the camera is inside the
+                                                  // zone, outside of exclusion zones and trade
+                                                  // lanes
+    bool m_AnyVisible = false;
+    RpVertexSrcDesc m_MeshDesc = {};              // describes m_MeshVertices
+    IMaterial* m_Material = nullptr;               // holds a reference
+    unsigned m_PrimitiveType = 0;
     std::vector<AsteroidMeshVertex> m_MeshVertices;
     std::vector<unsigned short> m_MeshIndices;
     ColorRGB m_TintedDiffuse = {1.0f, 1.0f, 1.0f};
@@ -382,18 +345,16 @@ public:
     float InvDetailScale = 1.0f;
 
 private:
-    // As many empty slots as the section's count and the detail give.
+    // From count and the detail.
     void AllocateSlots();
-    // The archetype's material and mesh, copied.
     void LoadMesh();
-    // Update()'s steps.
+    // The steps of Update.
     void UpdateSpawnAllowed(Vector const& centre, Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr);
     void PlaceInSlot(int index, Vector const& centre);
     void StartEffect(CCliDynamicAsteroidGameobj* go);
 
 public:
     explicit CliDynamicAsteroid(CmnAsteroid::AsteroidField* cmnField);
-    // Release the archetype, the slots (MarkForRemoval(true)) and the material.
     ~CliDynamicAsteroid();
     CliDynamicAsteroid(CliDynamicAsteroid const&) = delete;
     CliDynamicAsteroid& operator=(CliDynamicAsteroid const&) = delete;
@@ -403,77 +364,53 @@ public:
     Vector const& GetCameraPos() const { return m_CameraPos; }
     void SetDetailScale(float detailScale) { m_DetailScale = detailScale; }
 
-    // Called from CliAsteroid::ApplyDetail after ReleaseSlots: the detail scales stored and as
-    // many empty slots as they give.
+    // The rocks must be released before (ReleaseSlots). invDetailScale enlarges the rocks.
     void ResizeSlots(float detailScale, float invDetailScale);
 
-    // The [DynamicAsteroids] keys, the slot array rebuilt, the archetype's mesh
-    // copied (IMeshRead / IRenderableMesh), then the vertex source descriptor. Called from
-    // CliAsteroid::LoadFieldINI.
     void ParseINI(INIReader& reader);
 
-    // Called from CliAsteroid::LoadFieldINI: the tints from the parent field --
-    // diffuse = color_shift * the field's diffuse, ambient = color_shift * the field's ambient,
-    // both clamped to 1.0 from above only.
+    // From the colours of the field.
     void ApplyParentTints(CliAsteroid* parent);
 
-    // Every live slot gets MarkForRemoval(true) and is cleared. Called from
-    // CliDynamicAsteroid::ParseINI and CliAsteroid::ApplyDetail.
+    // The object database deletes the rocks later.
     void ReleaseSlots();
 
-    // The per-frame spawn / recycle / fade of the slots around a point ahead of
-    // the camera. Called from CliAsteroid::Update.
+    // Around a point ahead of the camera.
     void Update(CSpaceCamera* cam, float dt, Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr);
 
-    // Copy the mesh into a locked vertex buffer, then draw every visible
-    // slot with its alpha, the field's ambient pass run once (*ambientDone). Called from the
-    // per-field tick.
+    // ambientDone: the field is already lit in this frame.
     void Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid* field);
 
-    // A new DynamicAsteroid gameobj for this manager: created from the
-    // archetype, init'ed in the active system, collisions off, PostCreateInit, into the ObjDB.
-    // Called from CliDynamicAsteroid::Update.
+    // Without collisions.
     CCliDynamicAsteroidGameobj* Spawn();
 };
 
-// Called from the [Asteroids] arm of the system INI load.
+// fieldINIRel: relative to DATA.
 bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname);
-// StarSys tick: with ASTEROIDS on, CliAsteroid::Update on every field. camera is the active
-// CSpaceCamera.
 void CliAsteroidUpdateFields(CSpaceCamera* camera, float dt);
-// Every registered field destroyed and freed, then the list emptied. Called
-// from the StarSys system unload.
+// When the system is unloaded.
 void CliAsteroidDestroyAll();
-// The vertex source descriptor over vertCount asteroid mesh vertices. Used by the field mesh merge
-// and the dynamic asteroid parse.
 void CliAsteroidFillVertexSource(RpVertexSrcDesc* desc, AsteroidMeshVertex const* vertices, unsigned short vertCount);
-// Asteroids perf option: the detail setting stored, the active camera's cut flag raised, then
-// CliAsteroid::ApplyDetail on every field.
+// The performance option for asteroids, 0 to 1. The billboards get new places.
 void CliAsteroidApplyGlobalDetail(float detail);
-// The number of registered fields.
 unsigned CliAsteroidRegistryCount();
 
-// RS_ASTEROID_OPAQUE: LIGHTING on, SPECULARENABLE off, ALPHABLENDENABLE off (the opaque
-// asteroid draw state). RS_ASTEROID_BLEND: the same with ALPHABLENDENABLE on, SRCBLEND
-// SRCALPHA, DESTBLEND INVSRCALPHA. {state, value} pairs ending in 0, read by the field's near
-// draw and the dynamic asteroid draw.
+// Pairs of a state and a value up to a state of 0.
 extern unsigned const RS_ASTEROID_OPAQUE[7];
 extern unsigned const RS_ASTEROID_BLEND[11];
 
-// D3DRS_ALPHAREF of the asteroid draws: translucent (fading) asteroids and opaque ones.
+// D3DRS_ALPHAREF
 constexpr int ASTEROID_ALPHA_REF_BLEND = 5;
 constexpr int ASTEROID_ALPHA_REF_OPAQUE = 0x7f;
-// How far ahead of the camera CliAsteroid::LightAround samples the lighting.
+// LightAround collects the lights around a point this far behind the camera.
 constexpr float ASTEROID_LIGHT_AHEAD = 100.0f;
-// The cube size of a field whose file sets none (the common field's default).
+// cube_size without the key.
 constexpr int ASTEROID_DEFAULT_CUBE_SIZE = 250;
-// The exclusion distance IsExcluded leaves when no exclusion zone sets one.
+// No exclusion zone sets a distance.
 constexpr float EXCLUSION_DIST_NONE = -1.0f;
 
 typedef void (*CliAsteroidVisitFn)(CliAsteroid* field, void* ctx);
-// Walk of the field registry.
 void CliAsteroidForEach(CliAsteroidVisitFn fn, void* ctx);
 
-// Per-frame walk of the field registry, gated on ASTEROIDS: per field the billboards, the
-// near-field cube mesh draw and the dynamic asteroids.
+// Draws the fields when the option for asteroids is on.
 void CliAsteroidTickFields(CSpaceCamera* cam);

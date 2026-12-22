@@ -1,7 +1,4 @@
-// The planetary ring (TexturePanels, an IPlanetRing): a ring of textured segments around a
-// planet, loaded from the file named by the solar's ring key and drawn in pieces.
-//
-// Load reads the ring's own NebulaClouds; DrawPanels draws them.
+// The ring around a planet, from the file of the solar's ring key, with its own clouds.
 //
 // Retail: freelancer.exe, Client\Space\PlanetRing.cpp (PlanetaryRings::PlanetRing).
 
@@ -17,17 +14,15 @@
 
 class INIReader;
 
-// Piece record, eight per ring, built by Load: a run of ring segments plus the bounding sphere
-// of their vertices.
+// The ring is drawn in pieces. The sphere around a piece decides whether it is in view.
 struct TexturePanelPiece
 {
-    int FirstSegment; // the previous piece's LastSegment (0 for piece 0)
-    int LastSegment;  // int(1e-4f + (p + 1) * m_NumSegments / RING_PIECE_COUNT)
-    Vector Center;  // (bbox max + bbox min) * 0.5, returned by GetPieceCenter
-    float Radius;     // |bbox max - Center|, returned by GetPieceRadius
+    int FirstSegment;
+    int LastSegment;  // also the first segment of the next piece
+    Vector Center;  // in the world
+    float Radius;
 };
 
-// IPlanetRing : Universe::IZoneImmersion (single primary base).
 class IPlanetRing : public Universe::IZoneImmersion
 {
 public:
@@ -46,7 +41,6 @@ public:
     virtual ~IPlanetRing();
 };
 
-// The planetary ring.
 struct CTexturePanels : IPlanetRing
 {
     CTexturePanels();
@@ -66,46 +60,44 @@ struct CTexturePanels : IPlanetRing
     ~CTexturePanels() override;
 
 private:
-    ShapeDB m_Shapes;                     // destroyed automatically on constructor failure
-    Universe::IZone const* m_Zone;          // Load: Universe::GetZone(nickname)
-    int m_NumSegments;                      // default 32
+    ShapeDB m_Shapes;
+    Universe::IZone const* m_Zone;          // null for a ring without its zone, which is not drawn
+    int m_NumSegments;
     float m_TransitionDist;
-    std::vector<Vector> m_MeshVertices;     // ring mesh, 2 * m_NumSegments points in world space
+    std::vector<Vector> m_MeshVertices;     // the inner and outer edge, 2 for every segment, in the
+                                            // world
     std::vector<TexturePanelPiece> m_Pieces;
     ColorRGB m_Color;
     float m_Opacity;
-    TexShape const* m_Shape;               // Exterior shape=
-    TexShape const* m_DetailShape;         // detail_shape=
-    float m_DetailTileU;                    // detail_tile[0] (ctor default 10.0)
-    int m_DetailTileV;                      // int(detail_tile[1]) (ctor default 2)
-    std::list<NebulaClouds> m_Clouds;       // the [Clouds] sections, in order
-    float m_Visibility;                     // written by Update from GetImmersion
+    TexShape const* m_Shape;               // shape
+    TexShape const* m_DetailShape;         // detail_shape
+    float m_DetailTileU;                    // detail_tile, across the ring
+    int m_DetailTileV;                      // detail_tile, along the ring
+    std::list<NebulaClouds> m_Clouds;       // [Clouds]
+    float m_Visibility;                     // 0 to 1, from the place of the camera
     bool m_Loaded;
 
 private:
-    // Load's phases.
+    // The steps of Load.
     void ParseExteriorSection(INIReader& reader);
     void BuildMesh(float outerRadius, float innerRadius);
     void BuildPieces();
     void DropUnsupportedShapes();
-    // Bind the ring's textures and states; 0 without a shape.
+    // False without a shape.
     bool SetupPipeline();
 };
 
 CTexturePanels* TexturePanelsCreate();
 
-// Destroy all TexturePanels in the global Create list.
+// When the system is unloaded.
 void TexturePanelsDestroyAll();
 
-// The live rings in the order of their creation.
+// In the order of their creation.
 std::list<CTexturePanels*> const& TexturePanelsList();
 
-// The StarSys tick's walk: Update(camera, dt) on every live TexturePanels.
 void TexturePanelsUpdateAll(ICamera* camera, float dt);
 
-// Store the panels detail, then ApplyDetail on every live TexturePanels.
+// 0 to 1.
 void TexturePanelsApplyDetailAll(float detail);
 
-// DrawPanels(camera) on every live TexturePanels (space draw pass).
 void TexturePanelsDrawAll(CSpaceCamera* camera);
-

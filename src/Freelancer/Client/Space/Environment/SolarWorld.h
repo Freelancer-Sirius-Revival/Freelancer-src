@@ -1,17 +1,13 @@
-// Declarations of the world solar spawn from a system ini [Object] section and the planet
-// sphere detail setting.
+// Creates the solars of a system, and the detail of the planets.
 
 #pragma once
 
 #include "Common/INIReader.h"
 
-// A system INI [Object] section becomes a CSolar in the client IObjDB.
-// Runs during the connect, before any BeginScene.
+// Creates a solar from an [Object] section in the client object database.
 
-// Returns true when a CClientSolarGameobj was created, inited, and linked.
+// False without a valid archetype.
 bool SpawnWorldSolarFromObjectSection(INIReader& reader);
 
-// Apply sphere detail to the ISphereMesh of each moon, planet and sun.
-// t = clamp(2 * detail - 1, 0, 1); SetMaxTessellationLevel(int(3t + 7)) and
-// SetLODDistanceScale(float(int(3.5 - 2t))).
+// 0 to 1. For the moons, planets and suns of the system.
 void SolarSpheresApplyDetail(float detail);

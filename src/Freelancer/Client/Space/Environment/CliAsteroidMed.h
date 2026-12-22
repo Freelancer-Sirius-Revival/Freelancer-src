@@ -1,5 +1,4 @@
-// The client asteroid field's cube map (CliAsteroid::m_Cubes) and the game object
-// (CCliMedAsteroidGameobj) each live CmnAsteroid asteroid of a field cube gets on the client.
+// The real asteroids of a field, in cubes around the camera.
 //
 // Retail: freelancer.exe, Client\Space\CliAsteroid.cpp.
 
@@ -13,55 +12,44 @@
 
 struct CliAsteroid;
 
-// The game object of one live asteroid in an active field cube. It adds no data to
-// CClientGameobj; m_WatchListed carries the CmnAsteroid instant-kill flag.
+// m_WatchListed: the asteroid explodes when a ship touches it.
 class CCliMedAsteroidGameobj : public CClientGameobj
 {
 public:
     CCliMedAsteroidGameobj();
 
-    // CObject::Find(id, CObject::CLASS_ASTEROID) into m_Object; returns m_Object != nullptr.
+    // False when the asteroid does not exist.
     bool Find(unsigned const& id) override;
-    // An instant-kill asteroid (m_WatchListed) touched by a ship (CObject::CLASS_SHIP)
-    // explodes at the contact point; anything else goes to CClientGameobj's handler with the
-    // same arguments.
+    // An asteroid that explodes on contact does so when a ship touches it.
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* subObjID,
                                CClientGameobj* other, void const* otherSubObjID) override;
-    // An ordinary asteroid reports through CClientGameobj's handler; an instant-kill one sends
-    // IServer::SPBadLandsObjCollision -- in multiplayer only for objects the local player owns.
+    // An asteroid that explodes on contact is reported with SPBadLandsObjCollision, in multiplayer
+    // only for objects of the local player.
     void ReportCollisionToServer(ClientCollisionRecord const* contact, void const* subObjID,
                                  CClientGameobj* other, void const* otherSubObjID) override;
-    // Explode once (no action pending) with the explosion archetype, whose process must be
-    // PROCESS_NONE; FDUMP warnings otherwise.
+    // Once. The process of the explosion archetype must be PROCESS_NONE.
     void Explode(Vector const* pos) override;
 };
 
-// The value of the field's cube map: one CmnAsteroid cube as the client last saw it, and the
-// CCliMedAsteroidGameobj objects of its live asteroids.
+// A cube of the field and its asteroids.
 struct CliAsteroidCube
 {
-    // CubeID = 0; Orient and Pos are left uninitialised.
     CliAsteroidCube();
-    // Memberwise.
     CliAsteroidCube(CliAsteroidCube const& other) = default;
-    // Every asteroid still in the map gets MarkForRemoval(true) in map order (the
-    // ObjDB reap deletes them later), then the inner map is destroyed.
+    // The object database deletes the asteroids later.
     ~CliAsteroidCube();
 
     CliAsteroidCube& operator=(CliAsteroidCube const&) = delete;
 
-    // One CmnAsteroid change event for this cube: an active cube creates the
-    // CCliMedAsteroidGameobj for a new asteroid id, an inactive one releases it (FDUMP warnings for a
-    // duplicate / an unknown id).
+    // An active cube creates the asteroid, an inactive one removes it.
     void ApplyEvent(CmnAsteroid::AsteroidMarker const* event);
 
-    unsigned long CubeID;               // AsteroidCube::GetID
-    Matrix Orient;                      // the cube's orientation
-    Vector Pos;                         // the cube's position
-    // The CCliMedAsteroidGameobj objects by asteroid id.
+    unsigned long CubeID;
+    Matrix Orient;
+    Vector Pos;
+    // By asteroid id.
     std::map<unsigned long, CCliMedAsteroidGameobj*> Asteroids;
 };
 
-// The field's cubes by cube id.
+// By cube id.
 typedef std::map<unsigned long, CliAsteroidCube> CliAsteroidCubeMap;
-
