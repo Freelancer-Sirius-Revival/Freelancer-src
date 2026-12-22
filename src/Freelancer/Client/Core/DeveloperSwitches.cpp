@@ -77,8 +77,8 @@ void LoadDeveloperSwitches(const char* iniPath)
             }
             else if (reader.IsValue("run_when_inactive"))
             {
-                // Without the key, LoadStartupConfig's 0 stays.
-                g_Display.PresentWhenInactive = (char)ReadSwitch(reader);
+                // Without the key, LoadStartupConfig's false stays.
+                g_Display.PresentWhenInactive = ReadSwitch(reader);
             }
             else if (reader.IsValue("menu_layout_frames"))
             {
@@ -117,6 +117,6 @@ void LoadDeveloperSwitches(const char* iniPath)
 
     LogSwitchOn(g_DevNavMapTeleport, "nav_map_teleport");
     LogSwitchOn(g_DevNavMapZoneOutlines, "nav_map_zone_outlines");
-    LogSwitchOn((unsigned char)g_Display.PresentWhenInactive, "run_when_inactive");
+    LogSwitchOn(g_Display.PresentWhenInactive, "run_when_inactive");
     LogSwitchOn(g_UIPageLayoutFrames, "menu_layout_frames");
 }

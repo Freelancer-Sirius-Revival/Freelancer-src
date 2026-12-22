@@ -1190,7 +1190,7 @@ namespace Archetype
     CCliSolarArchetype::CCliSolarArchetype()
         : m_ShapeNameLen(0)
         , m_IDsInfo(0)
-        , m_AnimatedTextures(0)
+        , m_AnimatedTextures(false)
     {
         m_OpenSound.Clear();
         m_CloseSound.Clear();

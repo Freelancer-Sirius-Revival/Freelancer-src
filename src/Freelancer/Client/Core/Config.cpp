@@ -48,7 +48,7 @@ void DisplaySettings::LoadStartupConfig(const ClientCommandLine* commandLine)
     INIPath.Length = CopyBoundedString(INIPath.Text, MAX_PATH, "Freelancer.ini");
     DataPath.Length = CopyBoundedString(DataPath.Text, MAX_PATH, "..\\Data");
 
-    PresentWhenInactive = 0;
+    PresentWhenInactive = false;
     ColorBpp = RENDER_MODE_DISPLAY_COLOR_BPP;
     DepthBpp = RENDER_MODE_ANY_DEPTH_BPP;
     StencilBpp = 0;

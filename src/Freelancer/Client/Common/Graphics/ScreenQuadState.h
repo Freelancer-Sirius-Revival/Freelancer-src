@@ -74,14 +74,14 @@ void ScreenQuadResetDrawBatchCache();
 // ScreenQuadBeginBatchFrame.
 extern TextureFrame const SCREEN_QUAD_DEFAULT_FRAME;
 
-// Return 0 if the flare fails the near-plane test or both horizontal radii fall below
-// one pixel. Otherwise try the bulb and glow in order, then return 1. Each quad needs
+// Return false if the flare fails the near-plane test or both horizontal radii fall below
+// one pixel. Otherwise try the bulb and glow in order, then return true. Each quad needs
 // a radius above one pixel and a converted RGB sum above one. Colours are RGB in 0..1.
 struct ICamera;
 struct ColorRGB;
 class Vector;
 bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
-                                     ColorRGB const* glowColor, float bulbSize, float glowSize);
+                            ColorRGB const* glowColor, float bulbSize, float glowSize);
 
 // Screen-quad batch blend mode.
 enum ScreenQuadBlend : int
@@ -110,14 +110,14 @@ void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long a
                            float angle, int param6);
 
 // position through the camera's view transform (TransformXform of the lazily acquired math
-// engine); culled (0) unless it lies in front of the near plane. outInvDepth = -1 / z; the half
-// extents are size * near * x-/y-scale-over-near * invDepth / 2 (the vertical one made
+// engine); culled (false) unless it lies in front of the near plane. outInvDepth = -1 / z; the
+// half extents are size * near * x-/y-scale-over-near * invDepth / 2 (the vertical one made
 // positive), culled again when the horizontal one is below 1; the centre is the viewport's
 // plus the scaled camera-space x / y.
 bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
-                                            float* outScreenX, float* outScreenY,
-                                            float* outHalfW, float* outHalfH,
-                                            float* outInvDepth);
+                                   float* outScreenX, float* outScreenY,
+                                   float* outHalfW, float* outHalfH,
+                                   float* outInvDepth);
 
 // The "current list" key, -1. ScreenQuadFlush compares its key argument against it;
 // ScreenQuadDrawBigImageTile and draws whose own key is -1 end up on the list of the current
@@ -130,7 +130,7 @@ extern unsigned long g_ScreenQuadCurrentListKey;
 // the map entry for key when there is one. Then the material key goes back to the default.
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key);
 
-// 1, never written: ScreenQuadDrawBigImageTile forces point filtering when set.
+// True, never written: ScreenQuadDrawBigImageTile forces point filtering when set.
 extern bool g_BigImageTilePointFilter;
 
 // The BigImageDrawTileFn callback the exe hands to ximage's BigImage (BigImageDesc::DrawTile,

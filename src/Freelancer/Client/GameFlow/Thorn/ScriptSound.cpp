@@ -239,7 +239,7 @@ Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, in
     if (m_Arch != nullptr)
     {
         Archetype::ISound* const soundArch = m_Arch;
-        if (soundArch->IsStreamer() != 0)
+        if (soundArch->IsStreamer())
         {
             m_Handle = GetOwner()->PlayStreamedSoundEvent(event->UniqueID, offset);
         }
@@ -248,7 +248,7 @@ Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, in
             // PlayClientSoundArch reads bit 3 of the flag byte too (into the source's flag bit
             // 1). The key is zeroed, so bit 3 is 0. Position and attenuation stay 0.
             SoundPlayKey key = {};
-            unsigned char const streamer = soundArch->IsStreamer();
+            bool const streamer = soundArch->IsStreamer();
             key.Flags = MakeSoundKeyFlags(streamer, m_Spatial, loop);
             key.Offset = (unsigned)offset;
             PlayClientSoundArch(m_Arch, &key, &m_Handle, false);

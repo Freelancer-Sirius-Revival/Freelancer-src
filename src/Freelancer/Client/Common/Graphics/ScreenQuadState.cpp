@@ -668,7 +668,7 @@ namespace
 // Success means the flare passed both culls, even if neither quad reaches the batch.
 // Retail: 0x004038f0
 bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const* bulbColor,
-                                     ColorRGB const* glowColor, float bulbSize, float glowSize)
+                            ColorRGB const* glowColor, float bulbSize, float glowSize)
 {
     // Draw the axis-aligned records first and the rotated vertices last.
     Transform const* const view = cam->GetViewTransform();
@@ -681,7 +681,7 @@ bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const
     float const depth = (float)((double)camSpace.z -
                                            (double)camSpace.z * FLARE_DEPTH_BIAS);
     if ((double)depth - (double)cam->GetZNear() >= 0.0)
-        return 0;
+        return false;
 
     // Each screen scale goes through a float temporary.
     float const invDepth = (float)(-1.0 / (double)depth);
@@ -706,7 +706,7 @@ bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const
     // Culled when both horizontal radii are below MIN_PIXEL_RADIUS (unordered continues). The
     // bulb one is compared unrounded.
     if (bulbRadiusXOnFpu < MIN_PIXEL_RADIUS && (double)glowRadiusX < MIN_PIXEL_RADIUS)
-        return 0;
+        return false;
 
     int const* const rect = cam->GetViewport();
     double const halfSpanX = (double)(rect[2] - rect[0]) * (double)0.5f;
@@ -729,8 +729,8 @@ bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const
     EnqueueFlareQuad(c, rect, &glowColor->r, glowRadiusX, glowRadiusY, screenX, screenY, depthA,
                      invDepth);
 
-    // 1 on every path past the near and size culls.
-    return 1;
+    // True on every path past the near and size culls.
+    return true;
 }
 
 // Retail: 0x00402e30
@@ -941,7 +941,7 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     }
 }
 
-// Starts at 1, never written; sole reader ScreenQuadDrawBigImageTile. Set: the big-image tiles
+// Starts true, never written; sole reader ScreenQuadDrawBigImageTile. Set: the big-image tiles
 // are drawn with stage 0 MAGFILTER / MINFILTER forced to point.
 bool g_BigImageTilePointFilter = true;
 
@@ -1062,9 +1062,9 @@ void __cdecl ScreenQuadDrawBigImageTile(RpTextureHandle* textureHandle, unsigned
 // A subpixel half-width rejects the icon after writing the extents but before its centre.
 // Retail: 0x00403350
 bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float size,
-                                            float* outScreenX, float* outScreenY,
-                                            float* outHalfW, float* outHalfH,
-                                            float* outInvDepth)
+                                   float* outScreenX, float* outScreenY,
+                                   float* outHalfW, float* outHalfH,
+                                   float* outInvDepth)
 {
     Transform const* const view = cam->GetViewTransform();
     CI3DMathEngine* const math = AcquireScreenQuadMath();
@@ -1073,7 +1073,7 @@ bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float s
 
     // Only in front of the near plane (unordered continues).
     if ((double)camSpace.z - (double)cam->GetZNear() >= 0.0)
-        return 0;
+        return false;
 
     // Each value stored as a float.
     float const invDepth = (float)(-1.0 / (double)camSpace.z);
@@ -1092,7 +1092,7 @@ bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float s
                                              (double)size *
                                              (double)0.5f);
     if (halfW < MIN_PIXEL_RADIUS)
-        return 0;
+        return false;
 
     // The operand order differs between x and y.
     int const* const rect = cam->GetViewport();
@@ -1104,5 +1104,5 @@ bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float s
     *outScreenY = (float)(
         ((double)camSpace.y * scaleY * invDepth + (double)rect[1]) +
         halfSpanY);
-    return 1;
+    return true;
 }

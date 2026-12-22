@@ -903,7 +903,7 @@ void FontString::Rebuild()
 
     int lineCount = 0;
 
-    if (m_MultiLine != 0)
+    if (m_MultiLine)
     {
         // The line limit and the wrap width are both read unsigned.
         int const LINE_CAPACITY = 1024;
@@ -1257,7 +1257,7 @@ void NumberFaceCreateGlyph(NumberFace* face)
     face->Glyph = glyph;
     glyph->BindFont(face->FontKey);
     glyph->AssignText(NUMBER_GLYPH_TEXT, NUMBER_GLYPH_COUNT);
-    if (glyph->EnsurePages(0) == nullptr)
+    if (glyph->EnsurePages(false) == nullptr)
     {
         glyph->Release();
         face->Glyph = nullptr;
@@ -1319,7 +1319,7 @@ void NumberFace::Rebuild()
     }
     // The generation is stamped before the pages are looked at.
     LayoutGen = g_FontLayoutGeneration;
-    FontAtlasPage* const page = currentGlyph->EnsurePages(0);
+    FontAtlasPage* const page = currentGlyph->EnsurePages(false);
     if (page == nullptr)
     {
         return;
@@ -1511,7 +1511,7 @@ int* CNumberStringChild::GetSize(int* outWH)
                         if (current != nullptr)
                         {
                             face->LayoutGen = g_FontLayoutGeneration;
-                            FontAtlasPage* const page = current->EnsurePages(0);
+                            FontAtlasPage* const page = current->EnsurePages(false);
                             if (page != nullptr)
                             {
                                 NumberFaceBuildTable(face, current, page);

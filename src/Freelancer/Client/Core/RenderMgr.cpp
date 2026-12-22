@@ -367,7 +367,7 @@ namespace
 
         // The state the next frame starts from, through the OpenGL.cpp layer.
         Win3DDisable(WIN3D_FOG);
-        Win3DSetDepthWrite(1);
+        Win3DSetDepthWrite(true);
         Win3DDisable(WIN3D_BLEND);
         Win3DEnable(WIN3D_DEPTH_TEST);
         Win3DSetDepthFunc(D3DCMP_LESSEQUAL);

@@ -290,7 +290,7 @@ void GFScript::RemoveSoundEvent(ISoundSource* handle)
 }
 
 // A held handle is restarted (RestartClientStreamedSound, result dropped). Otherwise a new
-// source is started (PlayClientSoundArch, alternate start 0) and returned, not stored in any
+// source is started (PlayClientSoundArch, altStart false) and returned, not stored in any
 // node.
 // Retail: 0x0044f610
 ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)

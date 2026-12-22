@@ -111,7 +111,7 @@ bool RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound* arch, i
 bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* playKey,
                                ISoundSource** outHandle);
 // The first live source playing arch is rewound through SetStartOffset(0); with none,
-// PlayClientSoundArch(arch, playKey, outHandle, 0).
+// PlayClientSoundArch(arch, playKey, outHandle, false).
 void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey, ISoundSource** outHandle);
 // Every live source whose archetype is arch is stopped; the next node is read before the call.
 void StopClientSoundArch(Archetype::ISound* arch);

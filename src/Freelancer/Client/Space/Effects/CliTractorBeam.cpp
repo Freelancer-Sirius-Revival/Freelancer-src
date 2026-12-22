@@ -189,7 +189,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         endPoint.y = endPoint.y + jitterY;
 
         // The straight beam, source -> end.
-        line.Curved = 0;
+        line.Curved = false;
         line.Start = source;
         line.End = endPoint;
         line.Width = BEAM_WIDTH;
@@ -240,7 +240,7 @@ unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
                 line.Control = {centre[0], centre[1], centre[2]};
                 line.Start = endPoint;
                 line.Width = SPARK_WIDTH;
-                line.Curved = 1;
+                line.Curved = true;
                 Win3DDrawFuzzyLine(&line);
             }
         }

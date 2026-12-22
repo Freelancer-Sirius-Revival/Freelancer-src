@@ -98,7 +98,7 @@ struct GFScript
     // One list entry per event CollectSoundEvent accepts.
     void CollectSoundEvents();
     // Every entry not started yet: a plain archetype acquired, a streamer started through
-    // PlayClientSoundArch (alternate start 1); marked started either way.
+    // PlayClientSoundArch (altStart true); marked started either way.
     void StartScriptSounds();
     // The longest time a held voice line still runs past the clock, 0 for none.
     int GetSoundTailMs();
@@ -108,7 +108,7 @@ struct GFScript
     // The first entry holding handle leaves the list.
     void RemoveSoundEvent(ISoundSource* handle);
     // The streamed handle of eventID restarted at offset (entry found, handle held), or a new
-    // source for it (PlayClientSoundArch, alternate start 0).
+    // source for it (PlayClientSoundArch, altStart false).
     ISoundSource* PlayStreamedSoundEvent(int eventID, int offset);
 
     // Bind the engine and play: spawn, the sound events, then IScriptEngine SetLooping,

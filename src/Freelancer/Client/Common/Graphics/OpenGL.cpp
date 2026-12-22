@@ -137,7 +137,7 @@ namespace
     const float ORTHO_2D_NEAR = -1.0f;
     const float ORTHO_2D_FAR = 1.0f;
 
-    // Starts at 1, so the cache is on from the start.
+    // Starts true, so the cache is on from the start.
     bool          s_ProjectionCacheEnabled = true;
 
     int   s_ProjectionKind = PROJECTION_KIND_NONE;

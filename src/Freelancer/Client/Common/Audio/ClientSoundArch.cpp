@@ -806,7 +806,7 @@ namespace
     // Retail: 0x00429b80
     Genresult DACOM_API CSoundSource::GetPitch(float* out)
     {
-        if (m_Arch != nullptr && m_Arch->IsPitchBendable() != 0 && !(m_Pitch == 0.f))
+        if (m_Arch != nullptr && m_Arch->IsPitchBendable() && !(m_Pitch == 0.f))
         {
             *out = m_Pitch;
             return GR_OK;
@@ -3168,14 +3168,14 @@ int CreateSoundArchWav(Archetype::ISound* arch, IFileSystem* parentFs)
         // A USE_3D_SOUNDS value below 1.0f turns 3D sounds off.
         bool const no3DSounds = GetPerfOptionSlot(PERF_SLOT_USE3D_SOUNDS) < 1.f;
         // Is2d is called even when 3D sounds are off.
-        unsigned char const is2d = arch->Is2d();
-        unsigned flags = (is2d != 0 || no3DSounds) ? (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE | SOUND_ARCH_PAN)
-                                                      : (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE | SOUND_ARCH3D);
+        bool const is2d = arch->Is2d();
+        unsigned flags = (is2d || no3DSounds) ? (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE | SOUND_ARCH_PAN)
+                                              : (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE | SOUND_ARCH3D);
         bool const pitchBendOn = GetGameOption(GAME_OPT_AUDIO_GROUP) != 0 &&
                                   GetGameOption(GAME_OPT_PITCH_BEND_SOUNDS) != 0;
         // IsPitchBendable is always called.
-        unsigned char const bendable = arch->IsPitchBendable();
-        if (bendable != 0 && pitchBendOn)
+        bool const bendable = arch->IsPitchBendable();
+        if (bendable && pitchBendOn)
             flags |= SOUND_ARCH_FREQUENCY;
         smID = DALib::g_Sound->CreateArchetypeFromWav(static_cast<IDAComponent*>(childFs), flags);
     }

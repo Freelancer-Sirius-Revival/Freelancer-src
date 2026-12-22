@@ -170,7 +170,7 @@ public:
     void SetText(wchar_t const* text) override;
     // {m_Width (sum of glyph advances), m_Height (face glyph height)}.
     int* GetSize(int* outWH) override;
-    // m_Color = *argb, then SetShadow(1).
+    // m_Color = *argb, then SetShadow(true).
     void SetColor(unsigned const* argb) override;
     // The shadow starts on.
     void SetShadow(bool value) override;

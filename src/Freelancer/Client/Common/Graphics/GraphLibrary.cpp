@@ -27,8 +27,8 @@ namespace
     // The most keys GraphLibraryLoad reads for one graph.
     const unsigned GRAPH_MAX_POINTS = 0x400;
 
-    // Initialised to 1 and only ever read: non-zero interpolates between the bracketing keys,
-    // zero snaps to the nearer one.
+    // Initialised to true and only ever read: true interpolates between the bracketing keys,
+    // false snaps to the nearer one.
     bool s_GraphInterpolate = true;
 
     std::list<CGraphData> s_GraphLibrary;
@@ -60,7 +60,7 @@ namespace
             } while (hi - lo > 1);
         }
 
-        if (s_GraphInterpolate == 0)
+        if (!s_GraphInterpolate)
         {
             // Not farther from hi (or unordered) snaps both to hi.
             if (!((keys[hi].x - x) > (x - keys[lo].x)))

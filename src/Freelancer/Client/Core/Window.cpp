@@ -79,7 +79,7 @@ namespace
     {
         const bool fullscreen = g_Display.Fullscreen != 0;
         const bool keepRunning =
-            !fullscreen && (g_Display.PresentWhenInactive != 0 || s_DrawWhenInactive);
+            !fullscreen && (g_Display.PresentWhenInactive || s_DrawWhenInactive);
         if (!IsSinglePlayerSession() || keepRunning)
             s_PresentAllowed = true;
         else

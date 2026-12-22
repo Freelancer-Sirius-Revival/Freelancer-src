@@ -255,7 +255,7 @@ void DrawFade(ICamera* cam)
 
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DDisable(WIN3D_DEPTH_TEST);
-    Win3DSetDepthWrite(0);
+    Win3DSetDepthWrite(false);
 
     // A null camera covers the surface RenderMgr last laid out (g_RenderSurfaceWidth /
     // g_RenderSurfaceHeight) -- not the options object's requested mode.
@@ -285,5 +285,5 @@ void DrawFade(ICamera* cam)
 
     // Depth test and write go back on; culling and blending are NOT restored.
     Win3DEnable(WIN3D_DEPTH_TEST);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
 }
