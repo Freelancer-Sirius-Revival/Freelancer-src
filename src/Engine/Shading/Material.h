@@ -10,12 +10,6 @@
 
 class CMaterial;
 
-// Property accessors return records from these shared contiguous schemas.
-ShadingPropertyRecord* GetAtmospherePropertySchema();
-ShadingPropertyRecord* GetSinglePassPropertySchema();
-ShadingPropertyRecord* GetEcEtPropertySchema();
-ShadingPropertyRecord* GetDcDtEtPropertySchema();
-
 // The nondelegating controller at the end of every material object: the reference count and
 // the owner.
 class CMaterialInner final : public IDAComponent
@@ -101,9 +95,11 @@ protected:
     Genresult SubmitKernel(MaterialSubmitContext* context, unsigned long primType, unsigned long start, unsigned long count,
                            unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
     // The back-face pass of the "Two" materials: the vertices are copied with negated normals
-    // and drawn with the cull mode flipped through CULL_FLIP.
-    Genresult SubmitBackFacePass(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
-                                 unsigned long count, unsigned long ibStart, unsigned long indexSpan);
+    // and drawn with the cull mode flipped through CULL_FLIP. Draws nothing and returns firstPass
+    // when the first pass failed or the context has no source vertices.
+    Genresult SubmitBackFacePass(Genresult firstPass, MaterialSubmitContext* context, unsigned long primType,
+                                 unsigned long start, unsigned long count, unsigned long ibStart,
+                                 unsigned long indexSpan);
 };
 
 // CSinglePassMaterial parameter ids (the rows of its property schema).
@@ -152,10 +148,6 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-
-private:
-    Genresult SubmitSecondPass(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
-                               unsigned long count, unsigned long ibStart, unsigned long indexSpan);
 };
 
 // CDcDtEtMaterial parameter ids: diffuse colour, diffuse texture, emissive texture.
@@ -334,8 +326,10 @@ enum DetailMapParam
     DETAIL_MAP_TILE_RATE = 12,
 };
 
-// Class name "DetailMap2Dm1Msk2PassMaterial".
-class CDetailMap2PassMaterial : public CMaterial
+// What the detail materials that draw in two passes have in common. The second pass blends over
+// the first, with the alpha of the base texture as the mask. When a pass fails to verify or
+// global record 0 turns detail textures off, ApplyVerify reduces the material to one pass.
+class CDetailPassMaterial : public CMaterial
 {
 public:
     Genresult DACOM_API ApplyVerify(void* context, float extra) override;
@@ -345,6 +339,23 @@ public:
                                unsigned long flags) override;
     Genresult DACOM_API GetPassCount(int* out) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
+
+protected:
+    float m_DetailTileRate0;
+    unsigned long m_DetailPassCount;    // 1 or 2
+    bool m_DetailMultiPassEnabled;     // gated by global record 0
+    bool m_DetailSecondStageVerified;
+
+    CDetailPassMaterial();
+    // Sets the material, the textures and the states of pass 0 or 1. With a pass count of 1,
+    // ApplyVerify and Submit ask for pass 0 only.
+    virtual void ApplyPassState(unsigned long pass) = 0;
+};
+
+// Class name "DetailMap2Dm1Msk2PassMaterial".
+class CDetailMap2PassMaterial : public CDetailPassMaterial
+{
+public:
     const char* __thiscall ClassName() override;
     Genresult __thiscall StoreParameterValue(unsigned long index,
                                              const ShadingPropertyRecord* entry,
@@ -355,14 +366,10 @@ public:
 private:
     unsigned long m_DetailFlipU;
     unsigned long m_DetailFlipV;
-    float m_DetailTileRate0;
-    unsigned long m_DetailPassCount;    // 1 or 2
-    bool m_DetailMultiPassEnabled;     // gated by global record 0
-    bool m_DetailSecondStageVerified;
 
 protected:
     CDetailMap2PassMaterial();
-    bool ApplyDetailPassState(unsigned long pass);
+    void ApplyPassState(unsigned long pass) override;
 };
 
 // Class name "DetailMapMaterial".
@@ -413,13 +420,10 @@ enum TwoDetailMapParam
     TWO_DETAIL_MAP_TILE_RATE1 = 17,
 };
 
-// What CIllumDetailMapMaterial and CMasked2DetailMapMaterial have in common: GetPassCount,
-// GetRenderFlags, StoreParameterValue and GetParameterAddress.
-class CTwoDetailMapMaterial : public CMaterial
+// What CIllumDetailMapMaterial and CMasked2DetailMapMaterial have in common: the parameters.
+class CTwoDetailMapMaterial : public CDetailPassMaterial
 {
 public:
-    Genresult DACOM_API GetPassCount(int* out) override;
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     Genresult __thiscall StoreParameterValue(unsigned long index,
                                              const ShadingPropertyRecord* entry,
                                              const ShadingPropertyValue* value) override;
@@ -430,11 +434,7 @@ private:
     unsigned long m_DetailFlipV;
 
 protected:
-    float m_DetailTileRate0;
     float m_DetailTileRate1;
-    unsigned long m_DetailPassCount;    // 1 or 2
-    bool m_DetailMultiPassEnabled;     // gated by global record 0
-    bool m_DetailSecondStageVerified;
 
     CTwoDetailMapMaterial();
 };
@@ -444,7 +444,6 @@ class CIllumDetailMapMaterial : public CTwoDetailMapMaterial
 {
 public:
     Genresult DACOM_API ApplyVerify(void* context, float extra) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                unsigned long flags) override;
@@ -452,23 +451,18 @@ public:
     unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
 
 protected:
-    bool ApplyIllumDetailPassState(unsigned long pass);
+    void ApplyPassState(unsigned long pass) override;
 };
 
 // Class name "Masked2DetailMapMaterial".
 class CMasked2DetailMapMaterial : public CTwoDetailMapMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, float extra) override;
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
-    Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
-                               unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;
     const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(const ShadingPropertyRecord** outBase) override;
 
 protected:
-    bool ApplyMaskedDetailPassState(unsigned long pass);
+    void ApplyPassState(unsigned long pass) override;
 };
 
 // Parameter ids shared by CNebulaMaterial and CFLightMapMaterial (one texture).

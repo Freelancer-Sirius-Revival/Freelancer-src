@@ -61,34 +61,6 @@ namespace
         }
     }
 
-    // One value of a table row from its seed: the floats of the float types, the seed's integer
-    // or 0 for the integer and mode types, the seed's text or null for the text types.
-    void FlmSeedValue(ShadingPropertyValue* value, unsigned long type, const float* floats,
-                      unsigned long integer, const char* text)
-    {
-        switch (type)
-        {
-        case MATERIAL_PARAM_FLOAT:
-        case MATERIAL_PARAM_VECTOR3:
-        case MATERIAL_PARAM_VECTOR4:
-            value->AssignFloats(type, floats);
-            break;
-        case MATERIAL_PARAM_INTEGER:
-        case MATERIAL_PARAM_WRAP_MODE:
-        case MATERIAL_PARAM_ADDRESS_MODE:
-        case MATERIAL_PARAM_UNKNOWN_10:
-            value->AssignInteger(type, integer);
-            break;
-        case MATERIAL_PARAM_STRING:
-        case MATERIAL_PARAM_TEXTURE_NAME:
-            value->AssignText(type, text);
-            break;
-        default:
-            value->SetType(type);
-            break;
-        }
-    }
-
     unsigned long FsOpen(IFileSystem* fileSystem, const char* path)
     {
         FileSystemDesc desc;
@@ -343,33 +315,6 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
         return result;
     return FlmFillMeshAndDraw(pipeline, vbMgr, context, prim, start, count, ibStart,
                              indexSpan, flags);
-}
-
-// Retail: 0x066f3ca0
-void FlmConstructParameter(ShadingPropertyRecord* record)
-{
-    record->Current.Type = MATERIAL_PARAM_NONE;
-    record->Current.Integer = 0;
-    record->Minimum.Type = MATERIAL_PARAM_NONE;
-    record->Minimum.Integer = 0;
-    record->Maximum.Type = MATERIAL_PARAM_NONE;
-    record->Maximum.Integer = 0;
-    record->Flags = 0;
-    record->Name = nullptr;
-    record->Description = nullptr;
-    record->Metadata = nullptr;
-}
-
-// Retail: 0x066f3de0
-void FlmSetParameter(ShadingPropertyRecord* record, const FlmParameterSeed& seed)
-{
-    record->Flags = seed.Flags;
-    record->Name = seed.Name;
-    record->Description = seed.Description;
-    record->Metadata = seed.Metadata;
-    FlmSeedValue(&record->Current, seed.Type, seed.Current, seed.Integer, seed.Text);
-    FlmSeedValue(&record->Minimum, seed.Type, seed.Minimum, 0, nullptr);
-    FlmSeedValue(&record->Maximum, seed.Type, seed.Maximum, 0, nullptr);
 }
 
 // Retail: 0x066f3cd0

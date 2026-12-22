@@ -8,6 +8,8 @@
 #include "EngBase/EngBase.h"
 #include "Decomp/BitCast.h"
 #include "Render/FvfSize.h"
+#include "Render/StateTables.h"
+#include "Shading/ParameterRows.h"
 #include "X86Math/X86Math.h"
 
 #include <cmath>
@@ -16,93 +18,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // RS/TSS table: start state/type in [0].
-    const unsigned long GLASS_TSS0[] = {
-        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    const unsigned long GLASS_TSS1[] = {
-        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long GLASS_RS[] = {
-        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
-
-    const unsigned long HUD_ICON_RS_OPAQUE[] = {
-        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
-    const unsigned long HUD_ICON_RS_BLEND[] = {
-        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    // The same values as GLASS_TSS1.
-    const unsigned long HUD_ANIM_TSS1[] = {
-        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-
-    const unsigned long NOMAD_RS[] = {
-        D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long NOMAD_TSS0[] = {
-        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    const unsigned long NOMAD_TSS_TAIL[] = {
-        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-
-    const unsigned long WIRE_RS_BLEND[] = {
-        D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long WIRE_RS_PLAIN[] = {
-        D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
-    const unsigned long WIRE_TSS0[] = {
-        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-
-    const unsigned long CLOAK_TSS[] = {
-        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long CLOAK_RS_BLEND[] = {
-        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long CLOAK_RS_PLAIN[] = {
-        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
-
-    const unsigned long ENGINE_GLOW_TSS[] = {
-        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long ENGINE_GLOW_RS[] = {
-        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
-
-    const unsigned long EXCLUSION_TSS0[] = {
-        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    const unsigned long EXCLUSION_TSS1[] = {
-        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long EXCLUSION_RS[] = {
-        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-
-    const unsigned long PLANET_TSS0[] = {
-        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_DIFFUSE, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE, 0};
-    const unsigned long PLANET_TSS1[] = {
-        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long PLANET_RS_BLEND[] = {
-        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long PLANET_RS_PLAIN[] = {
-        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0};
 
     unsigned char s_EnvMapGlassGuard = 0;
     unsigned long s_EnvMapGlassCRC = 0;
@@ -116,20 +31,6 @@ namespace
         }
         return DACOM_CRC::GetCRC32(material->ClassName()) == s_EnvMapGlassCRC;
     }
-
-    const unsigned long ENV_MAP_TSS0[] = {
-        D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long ENV_MAP_TSS1[] = {
-        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-
-    const unsigned long SHADOW_TSS1[] = {
-        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
     const float GLASS_RAISE_THRESHOLD = 0.8f;
     const double WIRE_BLEND_THRESHOLD = 0.99;
@@ -148,145 +49,58 @@ namespace
     const unsigned long WIRE2_VERTICES_PER_EDGE = 12;
     const unsigned long FLOATS_PER_POSITION = 3;
 
-    // A parameter table that keeps the values of its rows until module teardown; the rows are
-    // released in reverse order.
-    template<unsigned long count>
-    struct FlmOwnedParameterTable
-    {
-        ShadingPropertyRecord Records[count] = {};
-
-        ~FlmOwnedParameterTable()
-        {
-            for (unsigned long index = count; index != 0; --index)
-                FlmResetParameter(&Records[index - 1]);
-        }
-
-        // Fills the defaults once; a type in the first row skips every later call.
-        ShadingPropertyRecord* InitializeDefaults(const FlmParameterSeed* seeds)
-        {
-            if (Records[0].Current.Type == MATERIAL_PARAM_NONE)
-            {
-                for (unsigned long index = 0; index < count; ++index)
-                    FlmSetParameter(&Records[index], seeds[index]);
-            }
-            return Records;
-        }
+    // The parameter tables, each in the order of its class's parameter ids.
+    const ShadingPropertyRecord GENERIC_PARAMETERS[GENERIC_PROPERTY_COUNT] = {
+        ColorParameter("Ac", "Ambient Color", 1.0f),
+        ColorParameter("Dc", "Diffuse Color", 1.0f),
+        ColorParameter("Ec", "Emissive Color", 0.0f),
+        ColorParameter("Sc", "Specular Color", 0.0f),
+        FloatParameter("Sp", "Specular Power", 0.0f, 0.0f, 1.0f),
+        FloatParameter("Oc", "Opacity ", 1.0f, 0.0f, 1.0f),
+        TextureNameParameter("Dt_name", "Texture Name"),
+        WrapModeParameter("Dt_flags", "Texture Wrap Mode"),
+        AddressUParameter("Dt_flags", "Texture U Address Mode"),
+        AddressVParameter("Dt_flags", "Texture V Address Mode"),
     };
 
-    struct FlmWireParameterState
+    // The options word of ColorizeMaterial has no file name; its metadata names it.
+    ShadingPropertyRecord ColorizeOptionsParameter()
     {
-        ShadingPropertyRecord Entry;
-        bool Constructed;
+        ShadingPropertyRecord row = IntegerParameter(MATERIAL_PARAM_INTEGER, 0, nullptr, "Colorize Options", 0);
+        row.Metadata = "flcopt";
+        return row;
+    }
+
+    // ColorizeMaterial. CloakMaterial has the first GENERIC_PROPERTY_COUNT rows.
+    const ShadingPropertyRecord COLORIZE_PARAMETERS[COLORIZE_PARAM_COUNT] = {
+        ColorAlphaParameter("Ac", "Ambient Color"),
+        ColorParameter("Dc", "Diffuse Color", 1.0f),
+        ColorParameter("Ec", "Emissive Color", 0.0f),
+        ColorParameter("Sc", "Specular Color", 0.0f),
+        FloatParameter("Sp", "Specular Power", 0.0f, 0.0f, 1.0f),
+        FloatParameter("Oc", "Opacity ", 1.0f, 0.0f, 1.0f),
+        TextureNameParameter("Dt_name", "Texture Name"),
+        WrapModeParameter("Dt_flags", "Texture Wrap Mode"),
+        AddressUParameter("Dt_flags", "Texture U Address Mode"),
+        AddressVParameter("Dt_flags", "Texture V Address Mode"),
+        ColorizeOptionsParameter(),
     };
-    FlmWireParameterState s_FlmWireParameters = {};
-    FlmWireParameterState s_FlmWire2Parameters = {};
 
-    // Exit callbacks of the one-entry Wire and Wire2 tables.
-    // Retail: 0x066fba30
-    void FlmDestroyWireParameters()
-    {
-        FlmResetParameter(&s_FlmWireParameters.Entry);
-    }
+    const ShadingPropertyRecord NOMAD_PARAMETERS[NOMAD_PARAM_COUNT] = {
+        ColorParameter("Dc", "Diffuse Color", 1.0f),
+        TextureNameParameter("Dt_name", "Diffuse Name"),
+        WrapModeParameter("Dt_flags", "Diffuse Wrap Mode"),
+        AddressUParameter("Dt_flags", "Diffuse U Address Mode"),
+        AddressVParameter("Dt_flags", "Diffuse V Address Mode"),
+        TextureNameParameter("nt_name", "NomadTexture Name", "NomadRGB1_NomadAlpha1"),
+        WrapModeParameter("nt_flags", "NomadTexture Wrap Mode", TEXTURE_WRAP_FIRST_COORD_SET + 1),
+        AddressUParameter("nt_flags", "NomadTexture U Address Mode"),
+        AddressVParameter("nt_flags", "NomadTexture V Address Mode"),
+    };
 
-    // Retail: 0x066fc7f0
-    void FlmDestroyWire2Parameters()
-    {
-        FlmResetParameter(&s_FlmWire2Parameters.Entry);
-    }
-
-    // Cloak has a separate copy of the first ten rows, without the options word.
-    ShadingPropertyRecord* FlmColorizeParamsBase(bool cloak)
-    {
-        // Address-mode entries carry their U / V flag in Flags.
-        static const FlmParameterSeed PARAMS[COLORIZE_PARAM_COUNT] = {
-            {0, "Ac", "Ambient Color", "", MATERIAL_PARAM_VECTOR4,
-             {1.0f, 1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f, 1.0f}},
-            {0, "Dc", "Diffuse Color", "", MATERIAL_PARAM_VECTOR3,
-             {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
-            {0, "Ec", "Emissive Color", "", MATERIAL_PARAM_VECTOR3,
-             {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
-            {0, "Sc", "Specular Color", "", MATERIAL_PARAM_VECTOR3,
-             {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
-            {0, "Sp", "Specular Power", "", MATERIAL_PARAM_FLOAT,
-             {0.0f}, {0.0f}, {1.0f}},
-            {0, "Oc", "Opacity ", "", MATERIAL_PARAM_FLOAT,
-             {1.0f}, {0.0f}, {1.0f}},
-            {0, "Dt_name", "Texture Name", "", MATERIAL_PARAM_TEXTURE_NAME,
-             {}, {}, {}, 0, "(None)"},
-            {0, "Dt_flags", "Texture Wrap Mode", "", MATERIAL_PARAM_WRAP_MODE,
-             {}, {}, {}, TEXTURE_WRAP_FIRST_COORD_SET},
-            {MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode", "", MATERIAL_PARAM_ADDRESS_MODE,
-             {}, {}, {}, 0},
-            {MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode", "", MATERIAL_PARAM_ADDRESS_MODE,
-             {}, {}, {}, 0},
-            // No file name; "flcopt" is in Metadata.
-            {0, nullptr, "Colorize Options", "flcopt", MATERIAL_PARAM_INTEGER, {}, {}, {}, 0},
-        };
-        if (cloak)
-        {
-            static FlmOwnedParameterTable<GENERIC_PROPERTY_COUNT> cloakTable;
-            return cloakTable.InitializeDefaults(PARAMS);
-        }
-        static FlmOwnedParameterTable<COLORIZE_PARAM_COUNT> table;
-        return table.InitializeDefaults(PARAMS);
-    }
-
-    // Each material family owns its contiguous declared-property schema.
-    template <class OwnerType>
-    ShadingPropertyRecord* FlmGenericParamsBase()
-    {
-        static const FlmParameterSeed PARAMS[GENERIC_PROPERTY_COUNT] = {
-            {0, "Ac", "Ambient Color", "", MATERIAL_PARAM_VECTOR3,
-             {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
-            {0, "Dc", "Diffuse Color", "", MATERIAL_PARAM_VECTOR3,
-             {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
-            {0, "Ec", "Emissive Color", "", MATERIAL_PARAM_VECTOR3,
-             {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
-            {0, "Sc", "Specular Color", "", MATERIAL_PARAM_VECTOR3,
-             {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
-            {0, "Sp", "Specular Power", "", MATERIAL_PARAM_FLOAT,
-             {0.0f}, {0.0f}, {1.0f}},
-            {0, "Oc", "Opacity ", "", MATERIAL_PARAM_FLOAT,
-             {1.0f}, {0.0f}, {1.0f}},
-            {0, "Dt_name", "Texture Name", "", MATERIAL_PARAM_TEXTURE_NAME,
-             {}, {}, {}, 0, "(None)"},
-            {0, "Dt_flags", "Texture Wrap Mode", "", MATERIAL_PARAM_WRAP_MODE,
-             {}, {}, {}, TEXTURE_WRAP_FIRST_COORD_SET},
-            {MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Texture U Address Mode", "", MATERIAL_PARAM_ADDRESS_MODE,
-             {}, {}, {}, 0},
-            {MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Texture V Address Mode", "", MATERIAL_PARAM_ADDRESS_MODE,
-             {}, {}, {}, 0},
-        };
-        // One table per material class.
-        static FlmOwnedParameterTable<GENERIC_PROPERTY_COUNT> table;
-        return table.InitializeDefaults(PARAMS);
-    }
-
-    ShadingPropertyRecord* FlmNomadParamsBase()
-    {
-        static const FlmParameterSeed PARAMS[NOMAD_PARAM_COUNT] = {
-            {0, "Dc", "Diffuse Color", "", MATERIAL_PARAM_VECTOR3,
-             {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}},
-            {0, "Dt_name", "Diffuse Name", "", MATERIAL_PARAM_TEXTURE_NAME,
-             {}, {}, {}, 0, "(None)"},
-            {0, "Dt_flags", "Diffuse Wrap Mode", "", MATERIAL_PARAM_WRAP_MODE,
-             {}, {}, {}, TEXTURE_WRAP_FIRST_COORD_SET},
-            {MATERIAL_PARAM_FLAG_ADDRESS_U, "Dt_flags", "Diffuse U Address Mode", "", MATERIAL_PARAM_ADDRESS_MODE,
-             {}, {}, {}, 0},
-            {MATERIAL_PARAM_FLAG_ADDRESS_V, "Dt_flags", "Diffuse V Address Mode", "", MATERIAL_PARAM_ADDRESS_MODE,
-             {}, {}, {}, 0},
-            {0, "nt_name", "NomadTexture Name", "", MATERIAL_PARAM_TEXTURE_NAME,
-             {}, {}, {}, 0, "NomadRGB1_NomadAlpha1"},
-            {0, "nt_flags", "NomadTexture Wrap Mode", "", MATERIAL_PARAM_WRAP_MODE,
-             {}, {}, {}, TEXTURE_WRAP_FIRST_COORD_SET + 1},
-            {MATERIAL_PARAM_FLAG_ADDRESS_U, "nt_flags", "NomadTexture U Address Mode", "", MATERIAL_PARAM_ADDRESS_MODE,
-             {}, {}, {}, 0},
-            {MATERIAL_PARAM_FLAG_ADDRESS_V, "nt_flags", "NomadTexture V Address Mode", "", MATERIAL_PARAM_ADDRESS_MODE,
-             {}, {}, {}, 0},
-        };
-        static FlmOwnedParameterTable<NOMAD_PARAM_COUNT> table;
-        return table.InitializeDefaults(PARAMS);
-    }
+    const ShadingPropertyRecord WIRE_PARAMETERS[WIRE_PARAM_COUNT] = {
+        ColorAlphaParameter("Dc", "Color"),
+    };
 
     const float NOMAD_PERIOD = 5.0f;
     const float NOMAD_COLOR_SCALE = 255.0f;
@@ -554,11 +368,6 @@ namespace
         return GR_OK;
     }
 
-    // Restore the shared material render-state table after the draw.
-    const unsigned long ENV_GLASS_DRAW_TAIL_RS[] = {
-        D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-
     // D3DRS_ZFUNC is restored before D3DRS_ZWRITEENABLE, also when an exception unwinds.
     Genresult SubmitPlanetWaterGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                 unsigned long prim, unsigned long start, unsigned long count,
@@ -700,15 +509,15 @@ namespace
             // The second query reuses the first result if it leaves colorOp untouched.
             if (colorOp == D3DTOP_DISABLE)
             {
-                PipelineApplyTssTable(pipeline, stage, ENV_MAP_TSS0);
-                PipelineApplyTssTable(pipeline, stage + 1, ENV_MAP_TSS1);
+                PipelineApplyTssTable(pipeline, stage, TSS_TEXTURE_TIMES_CURRENT_2X);
+                PipelineApplyTssTable(pipeline, stage + 1, TSS_DISABLE);
                 pipeline->SetTextureStageTexture((int)stage, envMapResolvedHandle);
                 pipeline->SetTextureStageState((int)stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
                 pipeline->SetRenderState(D3DRS_LOCALVIEWER, TRUE);
                 pipeline->SetRenderState(D3DRS_NORMALIZENORMALS, TRUE);
             }
         }
-        PipelineApplyRsTable(pipeline, ENV_GLASS_DRAW_TAIL_RS);
+        PipelineApplyRsTable(pipeline, RS_LIT_BLEND);
         FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart, indexSpan,
                         flags);
         return (Genresult)(count);
@@ -773,7 +582,7 @@ namespace
         if (pass1 < 0)
             return pass1;
 
-        PipelineApplyRsTable(pipeline, ENV_GLASS_DRAW_TAIL_RS);
+        PipelineApplyRsTable(pipeline, RS_LIT_BLEND);
 
         return FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart,
                               indexSpan, flags);
@@ -783,24 +592,6 @@ namespace
 unsigned char FlmWireColorByte(float component)
 {
     return (unsigned char)(long long)(component * FLM_WIRE_COLOR_SCALE);
-}
-
-ShadingPropertyRecord* FlmWireColorDescBase(bool wire2)
-{
-    FlmWireParameterState& state = wire2 ? s_FlmWire2Parameters : s_FlmWireParameters;
-    if (!state.Constructed)
-    {
-        state.Constructed = true;
-        FlmConstructParameter(&state.Entry);
-        std::atexit(wire2 ? FlmDestroyWire2Parameters : FlmDestroyWireParameters);
-    }
-    if (state.Entry.Current.Type == MATERIAL_PARAM_NONE)
-    {
-        static const FlmParameterSeed WIRE_COLOR = {0, "Dc", "Color", "", MATERIAL_PARAM_VECTOR4,
-            {1.0f, 1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f, 1.0f}};
-        FlmSetParameter(&state.Entry, WIRE_COLOR);
-    }
-    return &state.Entry;
 }
 
 bool MeshSelectAndAdvanceCursor(IMeshRead* mesh, unsigned long* cursor)
@@ -1035,9 +826,7 @@ unsigned long __thiscall CCloakMaterial::GetParameterTable(const ShadingProperty
 {
     // The first ten Colorize descriptors, without Colorize Options; Ambient keeps its fourth
     // component.
-    ShadingPropertyRecord* table = FlmColorizeParamsBase(true);
-    if (outBase != nullptr)
-        *outBase = table;
+    ReturnParameterTable(COLORIZE_PARAMETERS, outBase);
     return GENERIC_PROPERTY_COUNT;
 }
 
@@ -1056,8 +845,8 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
     {
         PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
         ApplyTssFromTextureBlock(0, m_TextureBlock);
-        PipelineApplyTssTable(m_Pipeline, 0, CLOAK_TSS);
-        PipelineApplyTssTable(m_Pipeline, 1, CLOAK_TSS);
+        PipelineApplyTssTable(m_Pipeline, 0, TSS_DISABLE);
+        PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
     }
 
     m_Material.Diffuse.a = opacity;
@@ -1065,12 +854,12 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
     if ((double)opacity < OPAQUE_ALPHA)
     {
         m_AlphaBlend = true;
-        PipelineApplyRsTable(m_Pipeline, CLOAK_RS_BLEND);
+        PipelineApplyRsTable(m_Pipeline, RS_LIT_BLEND);
     }
     else
     {
         m_AlphaBlend = false;
-        PipelineApplyRsTable(m_Pipeline, CLOAK_RS_PLAIN);
+        PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
     }
     return GR_OK;
 }
@@ -1145,11 +934,7 @@ Genresult __thiscall CColorizeMaterial::StoreParameterValue(unsigned long index,
 // Retail: 0x066f4680
 unsigned long __thiscall CColorizeMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    // The eleven-property schema.
-    ShadingPropertyRecord* table = FlmColorizeParamsBase(false);
-    if (outBase != nullptr)
-        *outBase = table;
-    return COLORIZE_PARAM_COUNT;
+    return ReturnParameterTable(COLORIZE_PARAMETERS, outBase);
 }
 
 // Retail: 0x066f4a00
@@ -1184,8 +969,8 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
         // Only this branch binds our texture/TSS.
         PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
         ApplyTssFromTextureBlock(0, m_TextureBlock);
-        PipelineApplyTssTable(m_Pipeline, 0, CLOAK_TSS);
-        PipelineApplyTssTable(m_Pipeline, 1, CLOAK_TSS);
+        PipelineApplyTssTable(m_Pipeline, 0, TSS_DISABLE);
+        PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
     }
     else
     {
@@ -1226,8 +1011,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
     m_Material.Diffuse.a = opacity;
     m_Pipeline->SetMaterial(&m_Material);
     // Equal/greater/unordered take the plain table.
-    PipelineApplyRsTable(m_Pipeline, (double)opacity < OPAQUE_ALPHA
-        ? CLOAK_RS_BLEND : CLOAK_RS_PLAIN);
+    PipelineApplyRsTable(m_Pipeline, (double)opacity < OPAQUE_ALPHA ? RS_LIT_BLEND : RS_LIT_OPAQUE);
     return GR_OK;
 }
 
@@ -1263,10 +1047,7 @@ const char* __thiscall CEngineGlowMaterial::ClassName() { return NAME_ENGINE_GLO
 // Retail: 0x066f5370
 unsigned long __thiscall CEngineGlowMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    ShadingPropertyRecord* table = FlmGenericParamsBase<CEngineGlowMaterial>();
-    if (outBase != nullptr)
-        *outBase = table;
-    return GENERIC_PROPERTY_COUNT;
+    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
 }
 
 // Retail: 0x066f5760
@@ -1275,8 +1056,8 @@ Genresult DACOM_API CEngineGlowMaterial::Bind(MaterialSubmitContext* context)
     m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
-    PipelineApplyTssTable(m_Pipeline, 0, ENGINE_GLOW_TSS);
-    PipelineApplyRsTable(m_Pipeline, ENGINE_GLOW_RS);
+    PipelineApplyTssTable(m_Pipeline, 0, TSS_DISABLE);
+    PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
     m_Pipeline->SetMaterial(&m_Material);
     return GR_OK;
 }
@@ -1408,8 +1189,8 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
         if (colorOp != D3DTOP_DISABLE)
             return GR_OK;
     }
-    PipelineApplyTssTable(m_Pipeline, stage, ENV_MAP_TSS0);
-    PipelineApplyTssTable(m_Pipeline, stage + 1, ENV_MAP_TSS1);
+    PipelineApplyTssTable(m_Pipeline, stage, TSS_TEXTURE_TIMES_CURRENT_2X);
+    PipelineApplyTssTable(m_Pipeline, stage + 1, TSS_DISABLE);
     PipelineSetTextureStageTexture(m_Pipeline, stage, m_EnvMapResolvedHandle);
     PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR);
     PipelineSetRenderState(m_Pipeline, D3DRS_LOCALVIEWER, TRUE);
@@ -1440,10 +1221,7 @@ const char* __thiscall CExclusionZoneMaterial::ClassName() { return NAME_EXCLUSI
 // Retail: 0x066f66e0
 unsigned long __thiscall CExclusionZoneMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    ShadingPropertyRecord* table = FlmGenericParamsBase<CExclusionZoneMaterial>();
-    if (outBase != nullptr)
-        *outBase = table;
-    return GENERIC_PROPERTY_COUNT;
+    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
 }
 
 // Retail: 0x066f6a60
@@ -1451,9 +1229,9 @@ Genresult DACOM_API CExclusionZoneMaterial::Bind(MaterialSubmitContext* /*Contex
 {
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, EXCLUSION_TSS0);
-    PipelineApplyTssTable(m_Pipeline, 1, EXCLUSION_TSS1);
-    PipelineApplyRsTable(m_Pipeline, EXCLUSION_RS);
+    PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_DIFFUSE);
+    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+    PipelineApplyRsTable(m_Pipeline, RS_LIT_BLEND);
     return GR_OK;
 }
 
@@ -1470,10 +1248,7 @@ const char* __thiscall CGlassMaterial::ClassName() { return NAME_GLASS_MATERIAL;
 // Retail: 0x066f7190
 unsigned long __thiscall CGlassMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    ShadingPropertyRecord* table = FlmGenericParamsBase<CGlassMaterial>();
-    if (outBase != nullptr)
-        *outBase = table;
-    return GENERIC_PROPERTY_COUNT;
+    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
 }
 
 // Low diffuse alpha raises both diffuse and ambient alpha to the glass threshold.
@@ -1490,9 +1265,9 @@ Genresult DACOM_API CGlassMaterial::Bind(MaterialSubmitContext* context)
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, GLASS_TSS0);
-    PipelineApplyTssTable(m_Pipeline, 1, GLASS_TSS1);
-    PipelineApplyRsTable(m_Pipeline, GLASS_RS);
+    PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_DIFFUSE);
+    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+    PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
     return GR_OK;
 }
 
@@ -1508,10 +1283,7 @@ const char* __thiscall CHUDIconMaterial::ClassName() { return NAME_HUD_ICON_MATE
 // Retail: 0x066f7c10
 unsigned long __thiscall CHUDIconMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    ShadingPropertyRecord* table = FlmGenericParamsBase<CHUDIconMaterial>();
-    if (outBase != nullptr)
-        *outBase = table;
-    return GENERIC_PROPERTY_COUNT;
+    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
 }
 
 // Instance data supplies ambient RGBA followed by diffuse alpha.
@@ -1520,8 +1292,8 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
 {
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, GLASS_TSS0);
-    PipelineApplyTssTable(m_Pipeline, 1, GLASS_TSS1);
+    PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_DIFFUSE);
+    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
     if (context != nullptr && g_FlmEngineOuter != nullptr)
     {
         const MaterialInstanceColor* instanceValues = static_cast<const MaterialInstanceColor*>(
@@ -1535,9 +1307,9 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
     m_Pipeline->SetMaterial(&m_Material);
     // Unordered follows opaque when m_AlphaBlend is clear, like equal/greater.
     if (!((double)(GetDiffuseAlpha()) < OPAQUE_ALPHA) && !m_AlphaBlend)
-        PipelineApplyRsTable(m_Pipeline, HUD_ICON_RS_OPAQUE);
+        PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
     else
-        PipelineApplyRsTable(m_Pipeline, HUD_ICON_RS_BLEND);
+        PipelineApplyRsTable(m_Pipeline, RS_LIT_BLEND);
     return GR_OK;
 }
 
@@ -1617,10 +1389,7 @@ Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* /*desc*/)
 // Retail: 0x066f84a0
 unsigned long __thiscall CNomadMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    ShadingPropertyRecord* table = FlmNomadParamsBase();
-    if (outBase != nullptr)
-        *outBase = table;
-    return NOMAD_PARAM_COUNT;
+    return ReturnParameterTable(NOMAD_PARAMETERS, outBase);
 }
 
 // Retail: 0x066f87a0
@@ -1648,11 +1417,11 @@ MaterialParamTarget __thiscall CNomadMaterial::GetParameterAddress(unsigned long
 Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
     m_StageCounter = 0;
-    PipelineApplyRsTable(m_Pipeline, NOMAD_RS);
+    PipelineApplyRsTable(m_Pipeline, RS_UNLIT_BLEND);
     PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, m_StageCounter, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(m_StageCounter, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, m_StageCounter, NOMAD_TSS0);
+    PipelineApplyTssTable(m_Pipeline, m_StageCounter, TSS_TEXTURE_TIMES_DIFFUSE);
     m_StageCounter += 1;
     if (m_SecondTexture)
     {
@@ -1668,7 +1437,7 @@ Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext* /*Context*/)
         PipelineSetTextureStageState(m_Pipeline, m_StageCounter, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
         m_StageCounter += 1;
     }
-    PipelineApplyTssTable(m_Pipeline, m_StageCounter, NOMAD_TSS_TAIL);
+    PipelineApplyTssTable(m_Pipeline, m_StageCounter, TSS_DISABLE);
     return GR_OK;
 }
 
@@ -1735,10 +1504,7 @@ const char* __thiscall CPlanetWaterMaterial::ClassName() { return NAME_PLANET_WA
 // Retail: 0x066f9890
 unsigned long __thiscall CPlanetWaterMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    ShadingPropertyRecord* table = FlmGenericParamsBase<CPlanetWaterMaterial>();
-    if (outBase != nullptr)
-        *outBase = table;
-    return GENERIC_PROPERTY_COUNT;
+    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
 }
 
 // Retail: 0x066f9cd0
@@ -1749,12 +1515,12 @@ Genresult DACOM_API CPlanetWaterMaterial::Bind(MaterialSubmitContext* context)
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, PLANET_TSS0);
-    PipelineApplyTssTable(m_Pipeline, 1, PLANET_TSS1);
+    PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_DIFFUSE);
+    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
     if (m_AlphaBlend)
-        PipelineApplyRsTable(m_Pipeline, PLANET_RS_BLEND);
+        PipelineApplyRsTable(m_Pipeline, RS_LIT_BLEND);
     else
-        PipelineApplyRsTable(m_Pipeline, PLANET_RS_PLAIN);
+        PipelineApplyRsTable(m_Pipeline, RS_LIT_OPAQUE);
     if (m_MatAnim == nullptr)
         return GR_OK;
 
@@ -1850,11 +1616,7 @@ Genresult CShadowMaterial::DrawShadow(MaterialSubmitContext* context, unsigned l
     const unsigned long stage = m_ShadowLayerCount < 2 ? 1 : 0;
     m_Pipeline->SetTextureStageTexture((int)stage, m_ShadowResolvedHandle);
     if (stage == 1)
-    {
-        IRenderPipeline* tablePipeline = m_Pipeline;
-        for (unsigned long index = 0; SHADOW_TSS1[index] != 0; index += 2)
-            tablePipeline->SetTextureStageState(1, SHADOW_TSS1[index], SHADOW_TSS1[index + 1]);
-    }
+        PipelineApplyTssTable(m_Pipeline, 1, TSS_TEXTURE_TIMES_CURRENT);
     m_Pipeline->SetTextureStageState(stage, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
     m_Pipeline->SetTextureStageState(stage, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
     m_Pipeline->SetTextureStageState(stage, D3DTSS_TEXCOORDINDEX, D3DTSS_TCI_CAMERASPACEPOSITION);
@@ -2028,10 +1790,7 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index,
 // Retail: 0x066fb090
 unsigned long __thiscall CWireMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    ShadingPropertyRecord* table = FlmWireColorDescBase(false);
-    if (outBase != nullptr)
-        *outBase = table;
-    return WIRE_PARAM_COUNT;
+    return ReturnParameterTable(WIRE_PARAMETERS, outBase);
 }
 
 // Only WIRE_COLOR, the RGBA colour.
@@ -2048,11 +1807,11 @@ Genresult DACOM_API CWireMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
     m_Pipeline->SetMaterial(&m_Material);
     if ((double)m_WireColor.a < WIRE_BLEND_THRESHOLD)
-        PipelineApplyRsTable(m_Pipeline, WIRE_RS_BLEND);
+        PipelineApplyRsTable(m_Pipeline, RS_UNLIT_BLEND);
     else
-        PipelineApplyRsTable(m_Pipeline, WIRE_RS_PLAIN);
+        PipelineApplyRsTable(m_Pipeline, RS_UNLIT_OPAQUE);
     PipelineSetTextureStageTexture(m_Pipeline, 0, nullptr);
-    PipelineApplyTssTable(m_Pipeline, 0, WIRE_TSS0);
+    PipelineApplyTssTable(m_Pipeline, 0, TSS_DISABLE);
     return GR_OK;
 }
 
@@ -2163,10 +1922,7 @@ const char* __thiscall CHUDAnimMaterial::ClassName() { return NAME_HUD_ANIM_MATE
 // Retail: 0x066ffb70
 unsigned long __thiscall CHUDAnimMaterial::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    ShadingPropertyRecord* table = FlmGenericParamsBase<CHUDAnimMaterial>();
-    if (outBase != nullptr)
-        *outBase = table;
-    return GENERIC_PROPERTY_COUNT;
+    return ReturnParameterTable(GENERIC_PARAMETERS, outBase);
 }
 
 // m_HUDAnimEnabled gates the whole bind, D3DRS_COLORVERTEX included.
@@ -2180,9 +1936,9 @@ Genresult DACOM_API CHUDAnimMaterial::Bind(MaterialSubmitContext* context)
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, GLASS_TSS0);
-    PipelineApplyTssTable(m_Pipeline, 1, HUD_ANIM_TSS1);
-    PipelineApplyRsTable(m_Pipeline, m_AlphaBlend ? HUD_ICON_RS_BLEND : HUD_ICON_RS_OPAQUE);
+    PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_DIFFUSE);
+    PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
+    PipelineApplyRsTable(m_Pipeline, m_AlphaBlend ? RS_LIT_BLEND : RS_LIT_OPAQUE);
     if (m_MatAnim == nullptr)
         return GR_OK;
 

@@ -187,10 +187,6 @@ struct ShadingPropertyRecord
     ShadingPropertyValue Current;
     ShadingPropertyValue Minimum;          // lower bound of the range check
     ShadingPropertyValue Maximum;          // upper bound of the range check
-
-    // The constructor, run on each schema record at its first use: clears the metadata, the
-    // three tags and the first payload words; returns this. Defined in Shading's Material.cpp.
-    ShadingPropertyRecord* Construct();
 };
 
 static const char IID_IMA_DATA[] = "IMAData";

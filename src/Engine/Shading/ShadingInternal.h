@@ -58,12 +58,6 @@ static const unsigned long CULL_FLIP[4] = {0, D3DCULL_NONE, D3DCULL_CCW, D3DCULL
 // ShadingPropertyValue and ShadingPropertyRecord live in Shading/Shading.h because
 // freelancer.exe's SwappedMaterial reads them.
 
-inline void PipeSetRs(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state, unsigned long value)
-{
-    if (pipeline != nullptr)
-        pipeline->SetRenderState(state, (int)value);
-}
-
 inline Genresult PipeGetTextureFormat(IRenderPipeline* pipeline, RpTextureHandle* handle,
                                       int* outFormat)
 {
@@ -86,48 +80,6 @@ inline bool PixelFormatHasAlpha(int formatIndex)
     if (formatIndex < 0 || formatIndex > TEXTURE_FORMAT_DXT5)
         return PixelFormatGetDesc(0)->HasAlpha != 0;
     return PixelFormatGetDesc(formatIndex)->HasAlpha != 0;
-}
-
-inline void PipeSetTss(IRenderPipeline* pipeline, unsigned long stage, unsigned long type,
-                       unsigned long value)
-{
-    if (pipeline != nullptr)
-        pipeline->SetTextureStageState((int)stage, (int)type,
-                                       (int)value);
-}
-
-inline void PipeSetTexture(IRenderPipeline* pipeline, unsigned long stage, RpTextureHandle* handle)
-{
-    if (pipeline != nullptr)
-        pipeline->SetTextureStageTexture((int)stage, handle);
-}
-
-
-// Walks a render-state or texture-stage-state table: the first word is the first state, then
-// pairs of value and next state follow; a next state of zero ends the table.
-inline void ApplyStateTable(IRenderPipeline* pipeline, const unsigned long* table,
-                            bool textureStage,
-                            unsigned long stage)
-{
-    if (pipeline == nullptr || table == nullptr)
-        return;
-    unsigned long state = table[0];
-    unsigned long index = 0;
-    if (state == 0)
-        return;
-    while (true)
-    {
-        const unsigned long value = table[index + 1];
-        if (textureStage)
-            PipeSetTss(pipeline, stage, state, value);
-        else
-            PipeSetRs(pipeline, (D3DRENDERSTATETYPE)state, value);
-        const unsigned long next = table[index + 2];
-        if (next == 0)
-            break;
-        state = next;
-        index += 2;
-    }
 }
 
 inline bool ReadNamedBytes(IFileSystem* fileSystem, const char* name, void* buffer, unsigned long size)

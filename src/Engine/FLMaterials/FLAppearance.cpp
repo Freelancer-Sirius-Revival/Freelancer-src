@@ -8,6 +8,7 @@
 #include "Render/FvfSize.h"
 #include "Render/Slots.h"
 #include "Render/ICamera.h"
+#include "Render/StateTables.h"
 #include "EngBase/EngBase.h"
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
@@ -56,18 +57,6 @@ namespace
     bool s_FixedShadowScaleQuad = false;
     bool s_FixedShadowAddExtent = true;
     bool s_FixedShadowUseBounds = false;
-
-    const unsigned long SHADOW_DRAW_RS[] = {
-        D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long SHADOW_DRAW_TSS0[] = {
-        D3DTSS_COLOROP, D3DTOP_MODULATE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_MODULATE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
-    const unsigned long SHADOW_DRAW_TSS1[] = {
-        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
     const float CAMERA_NEAR_CONST = 1.0f;
     const float CAMERA_FAR_CONST = 200000.0f;
@@ -1015,7 +1004,7 @@ namespace
         if (handle == nullptr)
             return GR_GENERIC;
 
-        PipelineApplyRsTable(m_Pipeline, SHADOW_DRAW_RS);
+        PipelineApplyRsTable(m_Pipeline, RS_UNLIT_BLEND);
         PipelineSetModelview(m_Pipeline, static_cast<ICamera*>(camera)->GetViewTransform());
         ShadowRenderStateScope depthFunction(m_Pipeline, D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
         ShadowRenderStateScope cullMode(m_Pipeline, D3DRS_CULLMODE, D3DCULL_NONE);
@@ -1023,8 +1012,8 @@ namespace
         ShadowRenderStateScope depthWrite(m_Pipeline, D3DRS_ZWRITEENABLE, FALSE);
         PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXCOORDINDEX, 0);
         PipelineSetTextureStageTexture(m_Pipeline, 0, handle);
-        PipelineApplyTssTable(m_Pipeline, 0, SHADOW_DRAW_TSS0);
-        PipelineApplyTssTable(m_Pipeline, 1, SHADOW_DRAW_TSS1);
+        PipelineApplyTssTable(m_Pipeline, 0, TSS_TEXTURE_TIMES_CURRENT);
+        PipelineApplyTssTable(m_Pipeline, 1, TSS_DISABLE);
 
         ShadowInterfacesScope interfaces(m_Pipeline, m_VertexBuffers);
         const unsigned long quadVertsBits = (unsigned long)instanceCount * SHADOW_QUAD_CORNERS;

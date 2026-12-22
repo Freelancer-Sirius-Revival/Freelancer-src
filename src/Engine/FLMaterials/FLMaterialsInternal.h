@@ -595,31 +595,9 @@ const unsigned long COLOR_ALPHA_SHIFT = 24;
 // The low byte of component * 255, without clamp (FLM_WIRE_COLOR_SCALE in FLMaterialClasses.cpp).
 unsigned char FlmWireColorByte(float component);
 
-// The default and the bounds of one row of a material's parameter table, by the row's type:
-// Current, Minimum and Maximum for MATERIAL_PARAM_FLOAT, VECTOR3 and VECTOR4; Integer, the
-// default of the integer and mode types, whose bounds are 0; Text, the default of
-// MATERIAL_PARAM_TEXTURE_NAME, whose bounds are null.
-struct FlmParameterSeed
-{
-    unsigned long Flags;     // MaterialParamFlag: the U / V flag of the address-mode rows
-    const char* Name;
-    const char* Description;
-    const char* Metadata;    // "", or "flcopt" for ColorizeMaterial's options word
-    unsigned long Type;
-    float Current[4];
-    float Minimum[4];
-    float Maximum[4];
-    unsigned long Integer;
-    const char* Text;
-};
-
-// The constructor of a table row: clears the metadata, the three tags and their first payload
-// words.
-void FlmConstructParameter(ShadingPropertyRecord* record);
-// Fills a row from its seed: the metadata, then the default, minimum and maximum in that order.
-void FlmSetParameter(ShadingPropertyRecord* record, const FlmParameterSeed& seed);
-// The destructor of a table row: clears the metadata, then releases the maximum, minimum and
-// default values; the earlier values are still released when a later release throws.
+// Empties a parameter record that GetParameterDescriptor filled: clears the metadata, then
+// releases the maximum, minimum and default values; the earlier values are still released when a
+// later release throws.
 void FlmResetParameter(ShadingPropertyRecord* record);
 
 // Releases a value's string or component when it leaves scope, also when an exception unwinds.
@@ -628,10 +606,6 @@ struct FlmScopedValue
     ShadingPropertyValue Value = {};
     ~FlmScopedValue() noexcept(false) { Value.ReleaseOwnedPayload(); }
 };
-
-// The one-entry colour table of CWireMaterial, or of CWire2Material when wire2 is set. The
-// entry is constructed once; its defaults are filled on every call while its type is none.
-ShadingPropertyRecord* FlmWireColorDescBase(bool wire2);
 
 // A text parameter's storage in a material: a malloc'ed copy of the value's text, or null.
 void FlmStoreText(char** slot, const ShadingPropertyValue* value);

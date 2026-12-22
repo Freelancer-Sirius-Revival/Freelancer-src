@@ -5,17 +5,15 @@
 
 #include "FLMaterialsInternal.h"
 #include "EngBase/EngBase.h"
+#include "Render/StateTables.h"
+#include "Shading/ParameterRows.h"
 
 // Helpers local to this file.
 namespace
 {
-    const unsigned long WIRE2_RS[] = {
-        D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
-        D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
-    const unsigned long WIRE2_TSS0[] = {
-        D3DTSS_COLOROP, D3DTOP_DISABLE, D3DTSS_COLORARG1, D3DTA_TEXTURE,
-        D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
-        D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
+    const ShadingPropertyRecord WIRE2_PARAMETERS[WIRE_PARAM_COUNT] = {
+        ColorAlphaParameter("Dc", "Color"),
+    };
 
     // Queries the instance's mesh, selects the current group and draws its edges, twelve
     // output vertices per edge.
@@ -95,9 +93,9 @@ Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*desc*/)
 // Retail: 0x066fc060
 Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*param1*/)
 {
-    PipelineApplyRsTable(m_Pipeline, WIRE2_RS);
+    PipelineApplyRsTable(m_Pipeline, RS_UNLIT_BLEND);
     PipelineSetTextureStageTexture(m_Pipeline, 0, nullptr);
-    PipelineApplyTssTable(m_Pipeline, 0, WIRE2_TSS0);
+    PipelineApplyTssTable(m_Pipeline, 0, TSS_DISABLE);
     return GR_OK;
 }
 
@@ -140,10 +138,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index,
 // Retail: 0x066fbd20
 unsigned long __thiscall CWire2Material::GetParameterTable(const ShadingPropertyRecord** outBase)
 {
-    ShadingPropertyRecord* table = FlmWireColorDescBase(true);
-    if (outBase != nullptr)
-        *outBase = table;
-    return WIRE_PARAM_COUNT;
+    return ReturnParameterTable(WIRE2_PARAMETERS, outBase);
 }
 
 // Only WIRE_COLOR, the RGBA colour.
