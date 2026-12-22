@@ -947,7 +947,7 @@ namespace
             out.NameOverride = in.NameOverride;
             out.Position = in.Position;
             out.Velocity = in.Velocity;
-            // See packet_format_quirks.md 3.4.
+            // X and Y are exchanged, as in Freelancer 1.1; only single player has the orientation.
             out.Orientation.w = in.Orientation.w;
             out.Orientation.x = in.Orientation.y;
             out.Orientation.y = in.Orientation.x;

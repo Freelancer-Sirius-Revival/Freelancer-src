@@ -182,8 +182,7 @@ struct PayloadServerDamageObject
     DamageList Damage;
 };
 
-// CREATELOOT. The receiver exchanges X and Y of the orientation
-// (docs/re/packet_format_quirks.md).
+// CREATELOOT. The receiver exchanges X and Y of the orientation, as in Freelancer 1.1.
 
 struct RPCLootWireRecord
 {

@@ -1,140 +1,136 @@
 # Packet compatibility with Freelancer 1.1
 
-This page lists, for contributors who change a packet class or a codec, the packet fields that the original encoders and decoders handle inconsistently and what the decomp does in each case. Original and rebuilt clients and servers must agree on every byte of a packet, so the decomp keeps these encodings and checks malformed packets in the receivers.
+This page lists the packets whose bytes are surprising: fields that are not sent, that are cut, or
+that the encoder and the decoder treat differently. It is for contributors who change a packet
+class or a codec and for authors of tools that read the packets.
 
-[Single-player RPC](server.md#in-single-player) passes packet pointers between the client and server. The original `rpclocal.dll` also contains field encoders and decoders. The decomp [omits the unused local codecs](../deviations.md#local-rpc-packet-encoding). Multiplayer uses the remote DLLs' own codecs.
+Clients and servers of Freelancer 1.1 and of the decomp must agree on every byte, so the decomp
+keeps this encoding. The codecs are in `src/Network/RemoteCommon`, and the header of each packet
+class lists its fields. [Network hardening](../network_hardening.md) lists the packets that are
+refused.
 
-- Unqualified addresses refer to the original `rpclocal.dll`. See `Containers.cpp`, `Transport.cpp` and `PayloadChannel*.cpp` under `src/Network/RPCLocal/` for the local packet classes.
-- Channel 1 is `FLPACKET_COMMON_*` (both directions), channel 2 is `FLPACKET_SERVER_*` (server to client), and channel 3 is `FLPACKET_CLIENT_*` (client to server).
-- "ch2 `0x29`" is the packet `0x20029`.
+Channel 1 is `FLPACKET_COMMON_*` (both directions), channel 2 `FLPACKET_SERVER_*` (server to
+client) and channel 3 `FLPACKET_CLIENT_*` (client to server).
 
-## 1. Shared packet handling
+The codecs also have a form for single player, named in some entries below. Single player passes
+[pointers to packets](server.md#in-single-player), so these bytes are not sent in the game.
 
-### 1.1 Routing header without bounds checking
+## 1. All packets
 
-`FUN_06da1380` (`06da1380..06da13b2`) contains no `CMP`, `TEST` or conditional jumps. It always returns 0, and it sets the cursor to 2. The decomp's rpclocal.dll encodes no packet (`CDAPacket::Encode` in `Transport.cpp` writes nothing). In the original, with `Capacity < 2`, two bytes are written past the buffer and success is reported. The `if (result) return 0x16` branches are never taken in the original either. The sticky error is cleared at the call site (74 sites, `06dae650..06dae65a` and others).
+- **One packet per message.** The server reads only the first packet of a client message correctly,
+  because it does not move its read position behind the packet. A client must send each packet in a
+  message of its own. The client reads any number of packets from one server message.
+- **Unknown packet types.** The client skips the two bytes of the header and reads on. The server
+  disconnects the client.
+- **Cut counts.** These counts are cut to the given width, but all entries are sent. A longer list
+  makes the rest of the message unreadable.
 
-### 1.2 Queued delivery and shared packet storage
+| Packet | Count | Width |
+|---|---|---|
+| Equipment lists (SETEQUIPMENT, SETCARGO, REQEQUIPMENT, REQCARGO, REMOTEOBJECTCARGOUPDATE), TRACTOROBJECTS, DAMAGEOBJECT | Items, objects, damage entries | 16 bits |
+| CHARACTERINFO | Characters, items of one character | 8 bits |
+| CREATELOOT, MISCOBJUPDATE | Loot items, player IDs | 8 bits |
+| FIREWEAPON | Launchers | 8 bits |
+| PLAYERLIST | Characters of the name, with the terminator | 8 bits |
+| CREATESHIP, CREATESOLAR | Characters of the display name, bytes of a hardpoint name | 8 bits |
 
-Both versions queue all packets. The original uses shared `.data` objects for some packet types, so delivery is not reentrant. The decomp preserves this behaviour with file-level statics (see ch2 section 3.1 and ch3 `LOGIN` and `CREATENEWCHAR`).
+### Undefined bytes
 
-### 1.3 Session id passed by reference
+Freelancer 1.1 sends what the memory held before in these fields, so do not read a meaning into them.
+The decomp sends 0, except where the table says otherwise.
 
-The unit replacing the session id is passed by reference for ch2 `0x30, 0x33, 0x3e, 0x3f, 0x40, 0x41, 0x43, 0x44, 0x46, 0x47, 0x4b, 0x4c` and by value for the rest; `IClient` slot 9 has the original shape `(x, Packet)` (`src/include/RPC/IClient.h`; in `LocalClientProxy.cpp` these senders take `const unsigned int&` and push to the value it refers to, like `06d8b238`).
+| Packet | Bytes |
+|---|---|
+| SETREPUTATION | The affiliation after a change of reputation; the attitude after a character is selected. |
+| CHARACTERINFO | `SaveFailureCount` in the answer to a refused CREATENEWCHAR. |
+| LOADHINT | The accessory IDs behind the count of the costume. |
+| SPOBJUPDATE | The throttle. The decomp sends the throttle of the ship. |
+| REQUEST_BEST_PATH | Bytes `0x09` to `0x0b` of the player's request. |
+| SETDIRECTIVE | Padding, bytes `0x09` to `0x0b` and `0x91` to `0x93` of the record. Undefined in the decomp too. |
 
-### 1.4 Packet statistics
+## 2. Channel 1, both directions
 
-`.data:06dbbf4c`, `FUN_06da16b0`: the decoder adds `Length + 2` to the statistics, but compares the uncorrected length with `Max + 2` (`06da4eff..06da4f0b`, `06d9313b..06d93147`). A new maximum must therefore exceed the old one by more than 4. The average is an unsigned `DIV` (`06da4c80`, `06da4f13`). Local packets are never encoded or decoded, so these counters stay zero; the decomp's rpclocal.dll has none (see [local RPC packet encoding](../deviations.md#local-rpc-packet-encoding)).
+### `0x02` FIREWEAPON
 
-### 1.5 The packet dump slot
+- Each component of the target position has its own width: small, medium or a full float. The z
+  component has no medium width.
+- For exactly one launcher a flag replaces the count. For 257 launchers the count is missing as
+  well, but the flag is not set.
 
-Packet slot `+0x0c` (`Dump(std::ostream&)`): 12 of the 162 types have a body, the other 150 share an empty `RET 0x4`. The original prints three wide strings (LOGIN, SELECTCHARACTER, CREATENEWCHAR) through `operator<<(void const*)` (`.rdata:06db318c`, ordinal 439), which prints an address and not the text. The decomp does the same (`PacketDump.cpp`).
+### `0x12` PLAYER_TRADE
 
-### 1.6 Shapes shared by several packets
+- The packet ends with the ID of the other player, except for `PLAYER_TRADE_TERMINATE_TRADE`. The
+  encoder on the client and the decoder on the server do not count these four bytes in the length,
+  except for the three requests (initiate, request, stop request).
+- The decoder skips the player ID of `PLAYER_TRADE_ACCEPT_TRADE` and gives 0.
+- An action with several bits has only the header and the action byte.
 
-- **Blob decoders** of three different shapes are not unified: `LAB_06d978f0` / `LAB_06d97730` allocate unconditionally, `LAB_06da62d0` / `LAB_06da5bc0` reuse the buffer, `LAB_06db10e0` skips a zero counter. `LAB_06da5bc0` writes a NUL at `Buffer[Size]` into the reused buffer too (`06da5ca1`, a 1-byte overflow).
-- **Equipment decoder** (`FUN_06da2480`): the original leaks on a short buffer (`LAB_06da26dd`), calls `operator new(HardpointSize)` with zero without a check (`06da265c`) and silently drops an element when `operator new(0x18)` fails (`06da2510`). The decomp's network codec (`src/Network/RemoteCommon/EquipmentCodecs.cpp`) frees partial allocations on a short buffer and checks allocations without changing the wire format ([network_hardening.md](../network_hardening.md)).
-- **Hardpoint vector growth.** Vectors grow one element at a time by the original policy `Size + max(Size,1)` (`06da5682`, `06da5945..06da5a1f`).
+### `0x1b` POP_UP_DIALOG (GA-043)
 
-### 1.7 Bytes the original never writes
+The packet has the correct length of the text, but as many bytes of the text as the title has. The
+receiver reads the text by its own length, so title and text must have the same length. The decomp
+fills a shorter text up with zeros.
 
-The decomp zeroes unused padding and field tails. The packet size and all bytes written by the original stay the same. See [deviations.md](../deviations.md#initial-values-for-packet-and-save-fields) for the affected fields.
+## 3. Channel 2, server to client
 
-## 2. Channel 1 (`FLPACKET_COMMON_*`, both directions)
+### `0x04` CREATESHIP and `0x42` CREATESOLAR
 
-### 2.1 `0x02 FIREWEAPON`
+- The left and right hand of a costume are not sent. For CREATESHIP the angular velocity is not sent
+  either.
+- Only the low byte of the ID of a collision group is sent.
+- A hardpoint in the fixed list of `ServerChannelCodecs.cpp` is sent as a code, any other as text.
+  Both sides need the same list.
+- The loadout ID and the damage list are not sent in multiplayer.
 
-Bit `0x20` (tier 64.0 for Z) is never set (`06da514b FCOMP` without continuation), although the writer (`06da53c5`) and the reader (`06da5859`) handle it. Two "exactly one hardpoint" tests of different widths (`06da516d CMP EAX,1` -> bit `0x40`, `06da5466 CMP AL,1` -> whether to write the counter) diverge on 257 ids. The hardpoint vector grows by the policy of section 1.6.
+### `0x05` DAMAGEOBJECT
 
-### 2.2 `0x10 STOPTRADELANE`
+The owner of the object that caused the damage is not sent.
 
-`IClient+0x01c STOPTRADELANE` (`0x06d8bd10`, `RET 0x10`) writes one of its four arguments into the packet; the receiver (`06d839fe`) sees zeros in the other two. The reverse direction (`IServerImpl::StopTradelane`, `06d8e770`) writes three dwords (decomp: the two `Fill` overloads of `CCommonStopTradeLanePacket`, `PayloadChannel1.cpp`).
+### `0x08` CHARSELECTVERIFIED
 
-### 2.3 Buffer ownership for `SET_WEAPON_GROUP` and related packets
+The field at `+0x04` is not sent.
 
-**Original, IClient direction.** `0x11 SET_WEAPON_GROUP` (`0x06d8b4f0`) stores the caller's raw `(buffer, length)` pair in the packet without an ownership flag (`payload+0x08` is not written). `0x13/0x17/0x19/0x1a/0x1c` (`0x06d8b540`, `0x06d8b7a0`, `0x06d8b7f0`, `0x06d8b890`, `0x06d8b840`) set the literal 1 in `payload+0x08` (`06d8b573`, `06d8b7d3`, `06d8b823`, `06d8b873`, `06d8b8c3`): this is the ownership flag, the class destructor (`06d9b1a0`, `06d9b4c0`, `06d9b580`, `06d9b640`, `06d9b700`) frees the caller's block, so Server.dll hands them `operator_new` blocks. `0x16`/`0x18` copy (`0x06d8b5b1`, `operator new(0)` yields a non-null block).
+### `0x28` CREATELOOT
 
-**Original, IServerImpl direction.** Seven types (`0x06d8e000` 0x13, `06d8e080` 0x16, `06d8e100` 0x18, `06d8e1c0` 0x17, `06d8e240` 0x19, `06d8e2c0` 0x1c, `06d8e340` 0x1a) copy via `operator_new` + `REP MOVS` and set the flag; only `SET_WEAPON_GROUP` (`06d8dfb0`) stores the caller's pointer. The packet layouts differ too: `IServerImpl::PopUpDialog` (`06d8e180`) writes one dword at `packet+0x30`; `SPObjUpdate` (`06d8dc30`) reads a 0x30-byte `SSPObjUpdateInfo` with a `double` at `+0x20` (narrowed to float); `SubmitChat` (`06d8ecd0`) writes the target id at `+0x00`, the length at `+0x08`, a copy of the body from `+0x0c`.
+- Velocity and orientation are not sent in multiplayer.
+- In single player the receiver exchanges X and Y of the orientation, so loot is turned differently
+  from what the server asked for.
 
-**Decomp.** The flag is `OwnsBuffer` (`src/Network/RPCLocal/PayloadChannel1RecordsInternal.h`, `PayloadCommonBuffer`), the packet destructors free the block, and `RPCCopyBlock` (`CodecInternal.h`) copies; each sender passes an ownership tag to the buffer `Fill` templates (`PayloadChannel1Internal.h`): `0x11` is `BufferBorrowed` in both directions (the dangling-pointer window is reproduced), the other IClient senders `BufferTakenOver` or `BufferCopied`, the other IServerImpl senders `BufferCopied`.
+### `0x29` SETREPUTATION
 
-### 2.4 `0x12 PLAYER_TRADE`
+Multiplayer sends the flags, the target, the affiliation when it is set, and the attitude. Names and
+relations are part of the single player form only.
 
-- The `IsMPServer` test is inverted between the encoder (`06da70ad JNZ`) and the decoder (`06da74ac JZ`), so the bounds check and the reported length differ.
-- The decoder's sub-type `0x40` branch returns code `0x16` instead of `0x17` (`06da7541/52`).
-- A sub-type with several bits sends only the header and the sub-type byte (jump table `06da73b0` / `06da7818`).
-- The packet factory writes `0xffffffff` at `packet+0x34` (`06d9bafa`): `src/Network/RPCLocal/PacketRegistry.cpp`, per-type classes. (Ch3 `0x22 DBGCREATESHIP` writes `0x3f800000` at `packet+0x4c`, `06da0e46`, see section 4.)
-- Sub-type `0x80` does not transmit the session id (`StopTradeRequest` receives `payload+0x08`).
-- Sub-type `0x10` leaves `Health = 1.0f` (no `set_status`, `06d83842` / `06d8baa0`).
-- Sub-type `0x40` (accept trade) in the decoders of the two remote modules: after the accept byte, the decoder stores the packet's target (`packet+0x28`) into the received buffer at the cursor instead of reading it (`remoteserver.dll` `06c004ab`, `remoteclient.dll` `06b691bb`), so the target keeps its constructor value 0 and four bytes of the received message are overwritten. The decomp's `CPlayerTradePacket::Decode` (`src/Network/RemoteCommon/CommonPacketCodecs.cpp`) makes the same store in the client process. In the server process, where the original's store lands past the counted end of the message, it only advances the cursor ([network_hardening.md](../network_hardening.md), PLAYER_TRADE on the server). The decomp's receivers pass that 0 on as the target of the accept in the client process (`src/Network/RemoteServer/ServerPacketReceivers.cpp`) and do not read the target in the server process (`src/Network/RemoteClient/FLServerPacketHandler.cpp`).
+### `0x2b` SETGROUPFEELINGS (GA-045)
 
-### 2.5 `0x1b POP_UP_DIALOG`
+The encoder writes no number of relations, but the decoder reads one with 16 bits. No server sends
+this packet.
 
-`LAB_06da5de0`: the length of the second block is written as `sizeB` (`06da5ede`), but `sizeA` bytes are copied from `bufferB` (`06da5ee8`, `06da5f14`/`06da5f19`, `06da5f29`); the decoder `LAB_06da5fe0` reads `sizeB` back. The stream desynchronises when the sizes differ.
+### `0x2c` CREATEMINE and `0x37` CREATEGUIDED
 
-## 3. Channel 2 (`FLPACKET_SERVER_*`, server to client)
+The player who owns the object is not sent. For CREATEMINE the orientation and both velocities are
+not sent in multiplayer.
 
-### 3.1 Delivered from file-level statics: `0x02`, `0x06`, `0x0a`, `0x21`, `0x22`
+### `0x32` REQUESTSPACESCRIPT (GA-217)
 
-ch2 `0x02 LOGINRESPONSE`, `0x06 DESTROYOBJECT`, `0x0a ACTIVATEOBJECT`, `0x21 SYSTEM_SWITCH_OUT`, `0x22 SYSTEM_SWITCH_IN` are delivered from `.data` (`0x06dbb904`, `0x06dbb824/28`, `0x06dbb8f4..fc`, `0x06dbb82c/30`, `0x06dbb91c`), so their delivery is not reentrant in the original either. The decomp uses file-level statics in `PayloadChannel2.cpp` (`s_LoginResponseStatic`, `s_DestroyObjectStatic`, `s_ActivateObjectStatic`, `s_SystemSwitchOutStatic`, `s_SystemSwitchInStatic`). The ch3 statics are in section 4.
+The packet has only the object and the name of the script. The client uses position 0 and camera
+mode 1.
 
-### 3.2 `0x04 CREATESHIP` and `0x42 CREATESOLAR`
+### `0x4f` SENDCOMM
 
-- The literal-hardpoint length and the wide-name length go out as the low byte of a dword (`06da3d79`, `06d97f7f`) while the body goes with the full length (`06da3da1`, `06d97fbf`), so names of 128/256 bytes and more desynchronise the two sides.
-- Bit `0x04` of the flags is built from `payload+0x9c != 0` (`06d97d96`) regardless of the sender's choice (`06d895ef`); `payload+0x6c..0x78` is serialised by nobody.
-- After the slot call, the CREATESHIP/CREATESOLAR statics are cleared by `CEqObjCreateInfo::Clear` (`src/include/Server/CreateInfo.h`), in the original by the inline code `06d82f60..06d8300d`. Both keep the dummy list nodes and the vector block.
+- The duration is one byte: the value times 0.1, times 255, without the fraction. The order of the
+  multiplications decides the byte. The decoder multiplies by 2/51.
+- The left and right hand of the costume are not sent.
 
-### 3.3 `0x08 CHARSELECTVERIFIED`
+### `0x54` MISCOBJUPDATE
 
-Both the encoder and decoder skip `payload+0x04`.
+The text ends at its first 0 character, and its length is cut to 16 bits.
 
-### 3.4 `0x28 CREATELOOT`: the swap of `record+0x2c` / `record+0x30`
+## 4. Channel 3, client to server
 
-**Original.** The sender `0x06d8aae0` and the receiver `caseD_28` (`0x06d811c8`) convert a 0x48-byte record to the 0x46-byte wire form and back; 16 of the 18 transfers are mutually inverse, two are not: sender `06d8abe3` (`record+0x30` -> `wire+0x38`) and `06d8abea` (`record+0x2c` -> `wire+0x3c`), receiver `06d812c7` (`wire+0x38` -> `record+0x2c`) and `06d812cd` (`wire+0x3c` -> `record+0x30`), so the two fields are swapped over the round trip. The list counter is truncated to a byte (`06d811e9 MOVZX ESI,AL`), the walk uses a byte index over the whole list (`06d81267..06d812ea`). The packet sends two extra vectors only in single player (`06d92b7f`, `06d92ff1`).
-
-**Decomp.** The loot record (`RPCLootWireRecord`, `src/Network/RPCLocal/PayloadChannel2RecordsInternal.h`) holds the orientation as a `Quaternion`; `DeliverCreateLoot` in `PayloadChannel2.cpp` swaps its X and Y and keeps the byte count.
-
-### 3.5 `0x29 SETREPUTATION`
-
-- The relation counter comparison is signed (`06d91f6a CMP EAX,0xff / JLE`); the sender uses `IsMPServer` (`06d921d0`), the decoder `SinglePlayer` (`06d92504`).
-- The name length is written as the low byte and read signed (`06d92037` / `06d9246b MOVSX`), a negative length goes to `operator new` as is (`06d92471`).
-- `arg+0x0c` is not serialised; the wide name is allocated as `(len+1)*4` while `(len+1)*2` is copied (`FUN_06d92710`).
-
-### 3.6 `0x2b SETGROUPFEELINGS`
-
-`LAB_06d91890` / `LAB_06d91a40`: the encoder does not write the relation counter (`06d91960` only compares it), the decoder reads a counter word (`06d91b3b`). This does no harm because an element is 8 bytes and the decoder's checks bound the counter.
-
-### 3.7 `0x2c CREATEMINE`, `0x2d CREATECOUNTER`, `0x37 CREATEGUIDED`
-
-`CREATEGUIDED payload+0x00` and `CREATEMINE payload+0x44` do not travel (`06da8850`, `06da9aab`); the CREATEMINE tail `+0x10..0x1f, +0x2c..0x43` is inside `if (SinglePlayer())` on both sides (`06da9745` / `06da99fe`); these are different codecs (CREATEMINE translates the archetype through `LargeIDToSmallID`, `06da965a`).
-
-### 3.8 `0x2e SETADDITEM`
-
-The decoder calls `operator new` (`06d97398`) before the bounds check (`06d973a3..06d973b1`), so with a truncated packet the block stays allocated until the packet destructor frees it. It does not free the old hardpoint (unlike `0x4f`, `06dad539/44`), so a packet decoded twice leaks.
-
-### 3.9 `0x32 REQUESTSPACESCRIPT`
-
-The original Decode (`LAB_06d98850`): copies `Name` into a packet pointer (`06d98911`, `06d9891f`) that nobody allocated (the ctor `FUN_06d9db10` zeroes it). The decomp's network codec (`src/Network/RemoteCommon/ServerChannelCodecs20To3F.cpp`) allocates the name buffer before copying (GA-072 in [retail_bugs_fixed.md](../retail_bugs_fixed.md) and [network_hardening.md](../network_hardening.md)).
-
-### 3.10 `0x4e SETDIRECTIVE`
-
-The original does not write six padding bytes (wire+0x09..0x0b, +0x91..0x93).
-
-### 3.11 `0x4f SENDCOMM`
-
-- `payload+0x54` is written (`06d890db`) and not read (`06d83083` pushes 0).
-- `payload+0x50` is quantised in two steps, `FMUL float 0.1f` and `FMUL double 255.0` (`06dad26d`, `06dad278`). The decoder multiplies by `1/25.5` (`06dad614`) and zero-extends the byte. Do not fold into a single constant. `FLServer.exe` never calls Direct3D `CreateDevice`, so x87 stays at 53-bit precision on the server (where `SENDCOMM` is encoded) while dropping to 24-bit on the client after `CreateDevice` (see `src/Directory.Build.props`).
-
-### 3.12 `0x54 MISCOBJUPDATE`
-
-The string decoder takes `wcslen` of a copy with a terminator (`06d992d2`), so an embedded NUL truncates the string. The encoder sends all elements of `Ids` (`06d99023`), but the decoder reads as many as the count byte says (`06d9960d`). The decomp's network decoder tests the `malloc` result that the original uses without a null check (`06d99271`) (GA-201 in [retail_bugs_fixed.md](../retail_bugs_fixed.md) and [network_hardening.md](../network_hardening.md)).
-
-## 4. Channel 3 (`FLPACKET_CLIENT_*`, client to server)
-
-- **`0x01 LOGIN`**: delivered from `.data:0x06dbba38` (a static in `PayloadChannel3.cpp`); a real MSVCRT `_wcslwr` over the packet (`06dafc1d`).
-- **`0x05 REQUESTCHARINFO`** does not transmit the `bool` (the receiver pushes the literal 0).
-- **`0x0a GFREQUESTSHIPINFO`** is registered, but the original has no sender.
-- **`0x22 DBGCREATESHIP`**: ch3 `0x22` writes `0x3f800000` at `packet+0x4c` (`06da0e46`); `src/Network/RPCLocal/PacketRegistry.cpp`, per-type classes.
-- **`0x27 TRADERESPONSE`** does not round-trip: the common encoder `LAB_06da9110` sends the address of `Buffer`, the decoder allocates `Size` bytes and overwrites the pointer with the second dword (`06d9a6d3..06d9a702`).
-- **`0x31 REQUEST_EVENT` / `0x32 REQUEST_CANCEL`** narrow `int` and `unsigned long` to a byte.
-- **`0x39 CREATENEWCHAR`**: delivered from `.data:0x06dbbb10` (a static in `PayloadChannel3.cpp`). `FUN_06da1580` with a zero length does not store the advanced buffer pointer (`06da1612` is skipped by the jump `06da1614`); `wcscpy` into the name without a clamp under the original null test (`06daf621`).
+| Packet | Behaviour |
+|---|---|
+| `0x05` REQUESTCHARINFO | The `bool` of the call is not sent. |
+| `0x0a` GFREQUESTSHIPINFO, `0x22` DBGCREATESHIP | No client sends them. |
+| `0x27` TRADERESPONSE (GA-042) | The encoder sends the value of a pointer instead of the data, but the decoder reads the data. No client sends this packet. |
+| `0x31` REQUEST_EVENT, `0x32` REQUEST_CANCEL | The type and the last argument are cut to one byte. |
