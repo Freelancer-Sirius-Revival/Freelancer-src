@@ -815,6 +815,26 @@ bool MeshSelectAndAdvanceCursor(IMeshRead* mesh, unsigned long* cursor)
     return true;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Moves the position by half the quad width down (-1) or up (1) in x and y.
+    void OffsetWirePosition(float* position, signed char direction)
+    {
+        const double offset = (double)WIRE_EDGE_QUAD_HALF_OFFSET;
+        if (direction < 0)
+        {
+            position[0] = (float)((double)(position[0]) - offset);
+            position[1] = (float)((double)(position[1]) - offset);
+        }
+        else if (direction > 0)
+        {
+            position[0] = (float)((double)(position[0]) + offset);
+            position[1] = (float)((double)(position[1]) + offset);
+        }
+    }
+} // namespace
+
 // Stop at the first edge at or below the threshold. Wire2 expands each edge into four triangles.
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                        IMeshRead* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2)
@@ -871,21 +891,7 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
                         FLOATS_PER_POSITION * sizeof(float));
                     *(unsigned long*)(dest + colorOffset) =
                         colorSelectors[slot] == 0 ? color0 : color1;
-                    if (offsets[slot] != 0)
-                    {
-                        float* position = (float*)(dest);
-                        const double offset = (double)WIRE_EDGE_QUAD_HALF_OFFSET;
-                        if (offsets[slot] < 0)
-                        {
-                            position[0] = (float)((double)(position[0]) - offset);
-                            position[1] = (float)((double)(position[1]) - offset);
-                        }
-                        else
-                        {
-                            position[0] = (float)((double)(position[0]) + offset);
-                            position[1] = (float)((double)(position[1]) + offset);
-                        }
-                    }
+                    OffsetWirePosition((float*)(dest), offsets[slot]);
                     dest += stride;
                     ++validVertexCount;
                 }

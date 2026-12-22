@@ -977,6 +977,23 @@ namespace
         }
     }
 
+    // The handle of the texture efxshadow, whose record goes into texture. Null when it is missing.
+    RpTextureHandle* FindShadowTexture(ShadowTextureScope& texture)
+    {
+        NameKey query = {"efxshadow", DACOM_CRC::GetCRC32("efxshadow")};
+        if (texture.Library->FindTextureByCRC(&query, &texture.Record) < 0)
+        {
+            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
+                  __FILE__, __LINE__,
+                  "couldnt find texture 'efxshadow' (from efx.txm?)");
+            return nullptr;
+        }
+        TextureFrame frame;
+        if (texture.Library->GetTextureFrame(texture.Record, 0, &frame) < 0)
+            return nullptr;
+        return frame.Handle;
+    }
+
     // Shadow quads use depth bias with depth writes disabled. A device without bias support fails
     // this pass even for an empty instance list.
     Genresult CFLAppearanceBase::DrawShadowLike(bool fadeAlpha, bool scaleQuad,
@@ -994,21 +1011,7 @@ namespace
             return GR_OK;
 
         ShadowTextureScope texture(m_TextureLibrary);
-        RpTextureHandle* handle = nullptr;
-        NameKey query = {"efxshadow", DACOM_CRC::GetCRC32("efxshadow")};
-        const Genresult found = texture.Library->FindTextureByCRC(&query, &texture.Record);
-        if (found < 0)
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
-                  __FILE__, __LINE__,
-                  "couldnt find texture 'efxshadow' (from efx.txm?)");
-        }
-        else
-        {
-            TextureFrame frame;
-            if (texture.Library->GetTextureFrame(texture.Record, 0, &frame) >= 0)
-                handle = frame.Handle;
-        }
+        RpTextureHandle* const handle = FindShadowTexture(texture);
         if (handle == nullptr)
             return GR_GENERIC;
 
