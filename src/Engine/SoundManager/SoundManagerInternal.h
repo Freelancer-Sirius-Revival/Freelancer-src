@@ -1,5 +1,5 @@
 // Declarations private to SoundManager.dll: the sound archetype, instance list nodes, the
-// manager object and its factory, and the DirectSound and EAX identifiers it uses.
+// manager object, and the DirectSound and EAX identifiers it uses.
 //
 // The ABI that other modules see is src/include/SoundManager/SoundManager.h; the implementation is in
 // SoundManager.cpp.
@@ -8,8 +8,9 @@
 
 #pragma once
 
+#include "DACOM/AggregatedComponent.h"
+#include "DACOM/CountedComponent.h"
 #include "DACOM/DACOM.h"
-#include "DACOM/DacomComponentFactory.h"
 #include "SoundManager/SoundManager.h"
 #include "SoundManager/AcmMp3Driver.h"
 #include "SDK/DSound8.h"
@@ -17,11 +18,7 @@
 #include <aviriff.h>
 #include <stddef.h>
 
-static const unsigned long AGG_DESC_SIZE = sizeof(AggregatedComponentDesc);
-
 static const char COMPONENT_NAME[] = "SoundManager";
-
-
 
 // The IIDs end in E5 60 where the DirectSound SDK has A7 70.
 static const GUID CLSID_DIRECT_SOUND = {
@@ -68,15 +65,14 @@ struct SoundPcmSource
     void* Samples;
 };
 
-class CSoundArchetype final : public ISoundArchetype
+class CSoundArchetype final : public CCountedComponent<CSoundArchetype, ISoundArchetype>
 {
 public:
     CSoundArchetype();
     ~CSoundArchetype();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    IDAComponent* FindInterface(const char* iid);
+
     Genresult DACOM_API GetFormat(void* out) override;
     Genresult DACOM_API GetSamples(void* out) override;
     unsigned long DACOM_API GetNumFrames() override;
@@ -116,7 +112,6 @@ private:
     unsigned long m_Flags;
     IDirectSoundBuffer* m_Buffer;
     bool m_SamplesReady;
-    unsigned long m_RefCount;
 };
 
 struct ArchMapEntry
@@ -178,48 +173,13 @@ struct AttachedNode
     ISoundSource* PlayKey;
 };
 
-class CSoundManager;
-
-class CSoundInner final : public IDAComponent
-{
-public:
-    CSoundInner();
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-    void SetSelf(CSoundManager* value) { m_Self = value; }
-    void Init(CSoundManager* self)
-    {
-        m_RefCount = 1;
-        m_Self = self;
-    }
-
-private:
-    unsigned long m_RefCount;
-    CSoundManager* m_Self;
-};
-
-// QueryInterface, AddRef and Release are CDacomComponentFactory's.
-class CSoundManagerFactory final : public CDacomComponentFactory
-{
-public:
-    CSoundManagerFactory();
-
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
-};
-
-class CSoundManager final : public ISoundManager,
-                            public ISoundManagerStatus
+class CSoundManager final : public CAggregatedComponent<CSoundManager, ISoundManager, ISoundManagerStatus>
 {
 public:
     CSoundManager();
     ~CSoundManager();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    IDAComponent* FindInterface(const char* iid);
 
     Genresult DACOM_API SetPcmFormat(unsigned short* fmt) override;
     Genresult DACOM_API GetPcmFormat(unsigned short* fmt) override;
@@ -283,7 +243,6 @@ public:
 
     Genresult DACOM_API GetInstanceStatus(int index, SoundInstanceStatus* out) override;
 
-    void BindOuter(AggregatedComponentDesc* desc);
     Genresult CreateDirectSound();
     void DumpDeviceNotices();
     void ApplyListener();
@@ -319,8 +278,8 @@ private:
     bool StopSkippedSource(ISoundSource* playKey, bool channelLimitReached);
     void StartInstance(SoundInstanceNode* node);
 
-    char m_DeviceIDString[0x28];
-    GUID m_DeviceGUID;
+    char m_DeviceIDString[0x28] = {};
+    GUID m_DeviceGUID = {};
     float m_MasterGain;
     unsigned long m_CurrentTickMs;       // GetTickCount() snapshot for MixerTick
     unsigned long m_FreeHwMixingBuffers; // DSCAPS::dwFreeHwMixingAllBuffers
@@ -361,8 +320,6 @@ private:
     IDirectSound* m_DirectSound;
     IDirectSoundBuffer* m_Primary;
     bool m_CoInitialized;
-    IDAComponent* m_Controlling;
-    CSoundInner m_Inner;
 };
 
 // A one-method sink WavLib hands the decoded sound to. The only implementation is

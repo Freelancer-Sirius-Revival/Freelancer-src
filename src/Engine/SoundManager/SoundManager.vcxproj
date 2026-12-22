@@ -45,6 +45,8 @@
     <ClInclude Include="SoundManagerInternal.h" />
     <ClInclude Include="..\..\include\SoundManager\SoundManager.h" />
     <ClInclude Include="..\..\include\SDK\DSound8.h" />
+    <ClInclude Include="..\..\include\DACOM\AggregatedComponent.h" />
+    <ClInclude Include="..\..\include\DACOM\CountedComponent.h" />
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\..\include\DACOM\DacomComponentFactory.h" />
     <ClInclude Include="..\..\include\DACOM\ProfileValue.h" />

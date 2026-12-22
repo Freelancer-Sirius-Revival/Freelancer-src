@@ -9,6 +9,7 @@
 // Retail: SoundManager.dll, Src\SoundManager\SoundMan.cpp.
 
 #include "SoundManagerInternal.h"
+#include "DACOM/DacomComponentFactory.h"
 #include "DACOM/ProfileValue.h"
 #include "Decomp/BitCast.h"
 #define ENGINE_SETTINGS_EXPORTS
@@ -690,8 +691,7 @@ bool CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long atta
 // Retail: 0x06ee11f0
 CSoundArchetype::CSoundArchetype()
     : m_ChannelCount(0), m_BytesPerSample(0), m_SamplesPerSec(0), m_BlockAlign(0), m_LoopStart(0), m_LoopEnd(0),
-      m_NumFrames(0), m_Gain(0.0f), m_DurationMs(0), m_Flags(0), m_Buffer(nullptr), m_SamplesReady(false),
-      m_RefCount(1)
+      m_NumFrames(0), m_Gain(0.0f), m_DurationMs(0), m_Flags(0), m_Buffer(nullptr), m_SamplesReady(false)
 {
 }
 
@@ -706,36 +706,9 @@ CSoundArchetype::~CSoundArchetype()
 }
 
 // Retail: 0x06ee8190
-Genresult DACOM_API CSoundArchetype::QueryInterface(const char* iid, void** out)
+IDAComponent* CSoundArchetype::FindInterface(const char* iid)
 {
-    // A one-entry interface table.
-    if (!Iids::EqualNoNullTest(iid, IID_ISoundArchetype))
-    {
-        *out = nullptr; // only after the table walk
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    AddRef();                                 // before the store
-    *out = static_cast<ISoundArchetype*>(this);
-    return GR_OK;
-}
-
-unsigned long DACOM_API CSoundArchetype::AddRef()
-{
-    ++m_RefCount;
-    return m_RefCount;
-}
-
-unsigned long DACOM_API CSoundArchetype::Release()
-{
-    if (m_RefCount > 0)
-        --m_RefCount;
-    const unsigned long remaining = m_RefCount;
-    if (remaining == 0)
-    {
-        delete this;
-        return 0;
-    }
-    return remaining;
+    return Iids::EqualNoNullTest(iid, IID_ISoundArchetype) ? this : nullptr;
 }
 
 // Retail: 0x06ee1530
@@ -912,83 +885,14 @@ Genresult CSoundArchetype::FillFromWav(IDAComponent* fileSystem, IDirectSound* d
     return GR_GENERIC;
 }
 
-CSoundInner::CSoundInner() : m_RefCount(1), m_Self(nullptr) {}
-
 // Retail: 0x06ee8460
-Genresult DACOM_API CSoundInner::QueryInterface(const char* iid, void** out)
+IDAComponent* CSoundManager::FindInterface(const char* iid)
 {
-    // Two entries, "1.11_ISoundManager" and "1.11_ISoundManagerStatus". The hit is AddRef'd
-    // through its own interface, which goes to the controlling unknown.
     if (Iids::EqualNoNullTest(iid, IID_ISoundManager))
-    {
-        ISoundManager* found = m_Self;
-        found->AddRef();
-        *out = found;
-        return GR_OK;
-    }
+        return static_cast<ISoundManager*>(this);
     if (Iids::EqualNoNullTest(iid, IID_ISoundManagerStatus))
-    {
-        ISoundManagerStatus* found = m_Self;
-        found->AddRef();
-        *out = found;
-        return GR_OK;
-    }
-    *out = nullptr;
-    return GR_INTERFACE_UNSUPPORTED;
-}
-
-unsigned long DACOM_API CSoundInner::AddRef()
-{
-    ++m_RefCount;
-    return m_RefCount;
-}
-
-// Retail: 0x06ee8520
-unsigned long DACOM_API CSoundInner::Release()
-{
-    if (m_RefCount > 0)
-        --m_RefCount;
-    const unsigned long remaining = m_RefCount;
-    if (remaining != 0)
-        return remaining;
-
-    // The CSoundManager destructor itself calls ShutdownDevice.
-    m_RefCount = 1;
-    CSoundManager* owner = m_Self;
-    if (owner != nullptr)
-    {
-        // The object came from calloc.
-        owner->~CSoundManager();
-        free(owner);
-    }
-    return 0;
-}
-
-CSoundManagerFactory::CSoundManagerFactory() : CDacomComponentFactory(COMPONENT_NAME) {}
-
-// Retail: 0x06ee8310
-Genresult DACOM_API CSoundManagerFactory::CreateInstance(ComponentDesc* desc, void** instance)
-{
-    if (desc->Size != AGG_DESC_SIZE || strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *instance = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    AggregatedComponentDesc* soundDesc = static_cast<AggregatedComponentDesc*>(desc);
-
-    // calloc: every field the constructor does not store (m_DeviceGUID, m_Window, ...) starts
-    // zeroed.
-    void* memory = calloc(1, sizeof(CSoundManager));
-    if (memory == nullptr)
-    {
-        *instance = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    CSoundManager* object = new (memory) CSoundManager();
-
-    object->BindOuter(soundDesc);
-    *instance = static_cast<ISoundManager*>(object);
-    return GR_OK;
+        return static_cast<ISoundManagerStatus*>(this);
+    return nullptr;
 }
 
 // Retail: 0x06ee1b40
@@ -1001,7 +905,7 @@ CSoundManager::CSoundManager()
       m_Window(nullptr), m_ArchEntries(nullptr), m_ArchCount(0), m_ArchCap(0),
       m_AttachedSentinel(nullptr), m_AttachedCount(0), m_InstanceSentinel(nullptr), m_InstanceEmbeddedCount(0), m_NextArchID(1),
       m_Listener(nullptr), m_DirectSound(nullptr), m_Primary(nullptr),
-      m_CoInitialized(false), m_Controlling(nullptr)
+      m_CoInitialized(false)
 {
     // The global critical section and event are created again on every construction.
     m_AttachedSentinel = MakeAttachedSentinel();
@@ -1011,13 +915,10 @@ CSoundManager::CSoundManager()
     m_InstanceEmbeddedCount = 0;
     InitializeCriticalSection(&s_InstanceLock);
     s_InstanceLockReady = true;
-    memset(m_DeviceIDString, 0, sizeof(m_DeviceIDString));
     m_Front = {0.0f, 0.0f, 1.0f};
     m_Up = {0.0f, 1.0f, 0.0f};
     m_Position = {};
     m_Velocity = {};
-    m_Inner.SetSelf(this);
-    m_Controlling = &m_Inner;
     s_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
 }
 
@@ -1030,22 +931,6 @@ CSoundManager::~CSoundManager()
     DeleteCriticalSection(&s_InstanceLock);
     CloseHandle(s_MixerEvent);
     ReleaseCom();
-}
-
-void CSoundManager::BindOuter(AggregatedComponentDesc* desc)
-{
-    // Sets up the inner unknown and the controlling unknown. With an outer, *desc->InnerOut is
-    // written unconditionally.
-    m_Inner.Init(this);
-    if (desc->Outer != nullptr)
-    {
-        m_Controlling = desc->Outer;
-        *desc->InnerOut = &m_Inner;
-    }
-    else
-    {
-        m_Controlling = &m_Inner;
-    }
 }
 
 void CSoundManager::ReleaseCom()
@@ -1084,25 +969,6 @@ void CSoundManager::ReleaseCom()
     m_ArchEntries = nullptr;
     m_ArchCount = 0;
     m_ArchCap = 0;
-}
-
-// QueryInterface, AddRef and Release forward to the controlling unknown.
-// Retail: 0x06ee8560
-Genresult DACOM_API CSoundManager::QueryInterface(const char* iid, void** out)
-{
-    return m_Controlling->QueryInterface(iid, out);
-}
-
-// Retail: 0x06ee8580
-unsigned long DACOM_API CSoundManager::AddRef()
-{
-    return m_Controlling->AddRef();
-}
-
-// Retail: 0x06ee85a0
-unsigned long DACOM_API CSoundManager::Release()
-{
-    return m_Controlling->Release();
 }
 
 // The manager takes its bit count from the fourth word and ignores the second.
@@ -3319,23 +3185,8 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
         return TRUE;
 
     DisableThreadLibraryCalls(instance);
-    // DACOM_Acquire is called once for the null test and again for the RegisterComponent call.
-    if (DACOM_Acquire() == nullptr)
-    {
-        Fdump(FDUMP_WARNING, __LINE__, "SoundManager: DllMain: unable to get DACOM!\n");
-        return TRUE;
-    }
-    CSoundManagerFactory* factory = new (std::nothrow) CSoundManagerFactory();
-    if (factory == nullptr)
-    {
-        Fdump(FDUMP_WARNING, __LINE__, "SoundManager: DllMain: unable to create component factory!\n");
-        return TRUE;
-    }
-    const Genresult result =
-        DACOM_Acquire()->RegisterComponent(factory, COMPONENT_NAME,
-                                           DACOM_REGISTER_PRIORITY_LOWER);
-    if (result != GR_OK)
+    if (RegisterComponentFactory<CComponentFactoryOf<CSoundManager, ISoundManager>>(
+            COMPONENT_NAME, DACOM_REGISTER_PRIORITY_LOWER) != GR_OK)
         Fdump(FDUMP_WARNING, __LINE__, "SoundManager: DllMain: unable to register component!\n");
-    factory->Release();
     return TRUE;
 }
