@@ -273,13 +273,12 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
         unsigned int const group = static_cast<CContentShipBase*>(victim)->GetFormationID();
         if (group == NO_FORMATION_ID)
             return;
-        for (std::list<CContentSpaceObj*>::const_iterator it = system->GetSpaceObjs().begin();
-             it != system->GetSpaceObjs().end(); ++it)
+        for (CContentSpaceObj* object : system->GetSpaceObjs())
         {
-            if (static_cast<CContentShipBase*>(*it)->GetFormationID() != group)
+            if (static_cast<CContentShipBase*>(object)->GetFormationID() != group)
                 continue;
             int memberRep = -1;
-            pub::SpaceObj::GetRep((*it)->SpaceObjID, memberRep);
+            pub::SpaceObj::GetRep(object->SpaceObjID, memberRep);
             pub::Reputation::SetAttitude(memberRep, attackerRep, REP_HOSTILE_MAXIMUM);
         }
         return;
@@ -542,18 +541,16 @@ void __cdecl UpdateNpcReputations(float /*heartbeatPeriod*/)
     bool const multiplayer = !pub::SinglePlayer();
     unsigned int found[REPUTATION_SCAN_LIMIT];
     std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
-    for (std::map<unsigned int, CSystemInfo>::iterator systemIt = systems->begin();
-         systemIt != systems->end(); ++systemIt)
+    for (auto& [id, system] : *systems)
     {
-        CSystemInfo& system = systemIt->second;
         std::vector<CContentPlayerState*> const& players = *system.GetPlayers();
         if (players.empty())
             continue;
 
         unsigned int count = 0;
-        for (std::vector<CContentPlayerState*>::const_iterator it = players.begin(); it != players.end(); ++it)
+        for (CContentPlayerState* player : players)
         {
-            CContentPlayerShip* playerShip = (*it)->GetShipObject();
+            CContentPlayerShip* playerShip = player->GetShipObject();
             if (playerShip == nullptr)
                 continue;
 

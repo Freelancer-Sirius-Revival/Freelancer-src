@@ -117,24 +117,21 @@ std::list<CServerPhantom*>::iterator FindPhantom(void* handle)
 void Server_PumpPhantomEvents()
 {
     s_PhantomPumpBusy = true;
-    for (std::list<CServerPhantom*>::iterator it = s_Phantoms.begin(); it != s_Phantoms.end(); ++it)
+    for (CServerPhantom* phantom : s_Phantoms)
     {
-        CServerPhantom* const phantom = *it;
-        for (std::list<unsigned int>::const_iterator id = phantom->Entered.begin();
-             id != phantom->Entered.end(); ++id)
+        for (unsigned int objectID : phantom->Entered)
         {
             pub::Controller::PhantomMessage event;
-            event.ObjectID = *id;
+            event.ObjectID = objectID;
             event.Phantom = phantom;
             event.SystemID = phantom->SystemID;
             Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_ENTER, &event);
         }
         phantom->Entered.clear();
-        for (std::list<unsigned int>::const_iterator id = phantom->Left.begin();
-             id != phantom->Left.end(); ++id)
+        for (unsigned int objectID : phantom->Left)
         {
             pub::Controller::PhantomMessage event;
-            event.ObjectID = *id;
+            event.ObjectID = objectID;
             event.Phantom = phantom;
             event.SystemID = phantom->SystemID;
             Server_ControllerDispatch(0, pub::Controller::Message::PHANTOM_EXIT, &event);

@@ -30,9 +30,9 @@ void SetMatrixIdentity(Matrix* mat)
 int Formation::CountPlayerSlots() const
 {
     int count = 0;
-    for (std::vector<FormationSlot>::const_iterator it = Slots.begin(); it != Slots.end(); ++it)
+    for (FormationSlot const& slot : Slots)
     {
-        if (it->PlayerSlot)
+        if (slot.PlayerSlot)
             ++count;
     }
     return count;
@@ -42,9 +42,9 @@ int Formation::CountPlayerSlots() const
 int Formation::CountShipSlots() const
 {
     int count = 0;
-    for (std::vector<FormationSlot>::const_iterator it = Slots.begin(); it != Slots.end(); ++it)
+    for (FormationSlot const& slot : Slots)
     {
-        if (!it->PlayerSlot)
+        if (!slot.PlayerSlot)
             ++count;
     }
     return count;
@@ -144,10 +144,9 @@ void __cdecl LoadFormation(INIReader* reader)
 // Retail: 0x06efd070
 void __cdecl ClearFormations()
 {
-    for (std::map<unsigned int, Formation>::iterator it = g_Formations.begin();
-         it != g_Formations.end(); ++it)
+    for (auto& [formationID, formation] : g_Formations)
     {
-        it->second.Slots.clear();
+        formation.Slots.clear();
     }
     g_Formations.clear();
 }

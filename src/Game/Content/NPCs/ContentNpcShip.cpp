@@ -74,14 +74,13 @@ void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* 
     params->StateGraph = arch->StateGraph;
 
     // Each npc_class not yet in params->ClassIDs is appended.
-    for (std::vector<unsigned int>::const_iterator classID = arch->NpcClasses.begin();
-         classID != arch->NpcClasses.end(); ++classID)
+    for (unsigned int classID : arch->NpcClasses)
     {
         std::vector<unsigned int>::iterator found = params->ClassIDs.begin();
-        while (found != params->ClassIDs.end() && *found != *classID)
+        while (found != params->ClassIDs.end() && *found != classID)
             ++found;
         if (found == params->ClassIDs.end())
-            params->ClassIDs.insert(params->ClassIDs.end(), 1, *classID);
+            params->ClassIDs.insert(params->ClassIDs.end(), 1, classID);
     }
 
     IDString jobID;
@@ -187,10 +186,9 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
         info.DockingBaseID = 0;
 
     // A new CargoDesc per cargo entry.
-    for (std::vector<pub::SpaceObj::CargoDesc>::const_iterator cargo = params->Cargo.begin();
-         cargo != params->Cargo.end(); ++cargo)
+    for (pub::SpaceObj::CargoDesc const& cargo : params->Cargo)
     {
-        pub::SpaceObj::CargoDesc* copy = new pub::SpaceObj::CargoDesc(*cargo);
+        pub::SpaceObj::CargoDesc* copy = new pub::SpaceObj::CargoDesc(cargo);
         info.Cargo.Append(copy);
     }
 
@@ -223,12 +221,11 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     unsigned int affiliation = ReputationHandle->GetAffiliation();
     CFactionProps* factionProps = GetFactionProps(&affiliation);
     m_Personality.JobParams.ScanForCargoCount = 0;
-    for (std::vector<FactionScanCargo>::const_iterator it = factionProps->ScanForCargo.begin();
-         it != factionProps->ScanForCargo.end(); ++it)
+    for (FactionScanCargo const& cargo : factionProps->ScanForCargo)
     {
         if (m_Personality.JobParams.ScanForCargoCount >= 16)
             break;
-        m_Personality.JobParams.ScanForCargo[m_Personality.JobParams.ScanForCargoCount] = it->Archetype;
+        m_Personality.JobParams.ScanForCargo[m_Personality.JobParams.ScanForCargoCount] = cargo.Archetype;
         ++m_Personality.JobParams.ScanForCargoCount;
     }
     m_Personality = params->PilotPersonality;
@@ -318,12 +315,11 @@ int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
     unsigned int affiliation = ReputationHandle->GetAffiliation();
     CFactionProps* factionProps = GetFactionProps(&affiliation);
     int count = 0;
-    for (std::vector<FactionScanCargo>::const_iterator it = factionProps->ScanForCargo.begin();
-         it != factionProps->ScanForCargo.end(); ++it)
+    for (FactionScanCargo const& cargo : factionProps->ScanForCargo)
     {
         if (count >= maxCount)
             break;
-        out[count] = it->Archetype;
+        out[count] = cargo.Archetype;
         ++count;
     }
     return count;

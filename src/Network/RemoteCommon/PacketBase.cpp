@@ -52,9 +52,9 @@ void CDAPacket::Dump(std::ostream&) const
 // Retail: 0x06d95f30 (rpclocal)
 CPacketFactory::~CPacketFactory()
 {
-    for (std::map<unsigned int, PacketTypeInfo*>::iterator it = m_Types.begin(); it != m_Types.end(); ++it)
+    for (auto const& [id, info] : m_Types)
     {
-        delete it->second;
+        delete info;
     }
 }
 

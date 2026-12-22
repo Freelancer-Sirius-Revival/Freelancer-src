@@ -290,26 +290,24 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
     }
     if (outObj == nullptr)
     {
-        for (std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
-             it != g_InTransitObjects.end(); ++it)
+        for (InTransitObject const& transit : g_InTransitObjects)
         {
-            if (it->Obj->GetID() == id)
+            if (transit.Obj->GetID() == id)
             {
-                outObj = it->Obj;
+                outObj = transit.Obj;
                 outSys = nullptr;
             }
         }
         if (outObj == nullptr)
         {
-            for (SysDB::SysMapType::iterator sysIt = SysDB::g_SysMap.begin();
-                 sysIt != SysDB::g_SysMap.end(); ++sysIt)
+            for (auto& [systemID, system] : SysDB::g_SysMap)
             {
-                if (&sysIt->second == g_LookupCacheSystem)
+                if (&system == g_LookupCacheSystem)
                     continue;
-                outObj = sysIt->second.FindObject(id);
+                outObj = system.FindObject(id);
                 if (outObj != nullptr)
                 {
-                    outSys = &sysIt->second;
+                    outSys = &system;
                     break;
                 }
             }

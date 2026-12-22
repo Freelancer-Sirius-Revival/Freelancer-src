@@ -1190,9 +1190,9 @@ bool CSrvEqObj::DamagePower(float damage, DamageList& out)
 // Retail: 0x06cec8d0
 bool CSrvEqObj::IsDeathFuseBurning()
 {
-    for (std::list<CServerFuse>::iterator it = m_Fuses.begin(); it != m_Fuses.end(); ++it)
+    for (CServerFuse const& fuse : m_Fuses)
     {
-        if (it->IsDeathFuse() && !it->IsSpent())
+        if (fuse.IsDeathFuse() && !fuse.IsSpent())
             return true;
     }
     return false;
@@ -1220,18 +1220,17 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
 
     if (damage.Count != 0)
     {
-        for (std::list<DamageEntry>::iterator it = damage.Entries.begin();
-             it != damage.Entries.end(); ++it)
+        for (DamageEntry& entry : damage.Entries)
         {
-            unsigned short const id = it->SubObjID;
+            unsigned short const id = entry.SubObjID;
             if (id == SUBOBJ_ID_ROOT)
-                ApplyRootEntry(damage, *it);
+                ApplyRootEntry(damage, entry);
             else if (id == SUBOBJ_ID_POWER)
-                ApplyPowerEntry(damage, *it);
+                ApplyPowerEntry(damage, entry);
             else if (SubObjectID::IsArchGroupID(id))
-                ApplyGroupEntry(damage, *it);
+                ApplyGroupEntry(damage, entry);
             else if (SubObjectID::IsEquipID(id))
-                ApplyEquipEntry(damage, *it);
+                ApplyEquipEntry(damage, entry);
         }
 
         // Outside single player the dead sub-objects go at once.
@@ -1267,25 +1266,25 @@ template <typename FReadHitPtsType>
 void CSrvEqObj::SweepFuses(std::vector<Archetype::GroupFuse> const& list, FReadHitPtsType readHitPts,
                         float after, unsigned short subObjID, unsigned int inflictorID)
 {
-    for (std::vector<Archetype::GroupFuse>::const_iterator it = list.begin(); it != list.end(); ++it)
+    for (Archetype::GroupFuse const& groupFuse : list)
     {
         if (readHitPts() > after)
         {
-            if (!(readHitPts() > it->HitPointThreshold))
+            if (!(readHitPts() > groupFuse.HitPointThreshold))
                 continue;
             // Skips "less" and unordered alike.
-            if (!(it->HitPointThreshold >= after))
+            if (!(groupFuse.HitPointThreshold >= after))
                 continue;
-            LightFuse(inflictorID, it->Fuse, subObjID, it->StartOffset, FUSE_KEEP_LIFETIME);
+            LightFuse(inflictorID, groupFuse.Fuse, subObjID, groupFuse.StartOffset, FUSE_KEEP_LIFETIME);
         }
         else
         {
-            if (!(it->HitPointThreshold < after))
+            if (!(groupFuse.HitPointThreshold < after))
                 continue;
             // Skips "greater" and unordered alike.
-            if (!(readHitPts() <= it->HitPointThreshold))
+            if (!(readHitPts() <= groupFuse.HitPointThreshold))
                 continue;
-            UnlightFuse(it->Fuse, subObjID, it->StartOffset);
+            UnlightFuse(groupFuse.Fuse, subObjID, groupFuse.StartOffset);
         }
     }
 }
@@ -1366,12 +1365,11 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
     // A live launcher stamps the time on its CServerEquip.
     if (equip->GetRelativeHealth() > 0.0 && CELauncher::Cast(equip) != nullptr)
     {
-        for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin();
-             it != m_ServerEquips.end(); ++it)
+        for (CServerEquip* serverEquip : m_ServerEquips)
         {
-            if ((*it)->GetEquip() != equip)
+            if (serverEquip->GetEquip() != equip)
                 continue;
-            CSrvLauncher* const launcher = static_cast<CSrvLauncher*>(*it);
+            CSrvLauncher* const launcher = static_cast<CSrvLauncher*>(serverEquip);
             launcher->LastDamageTime = Timing::Read();
             break;
         }

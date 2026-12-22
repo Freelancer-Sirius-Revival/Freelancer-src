@@ -187,10 +187,8 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
     // An empty list skips the entries and the system broadcast.
     if (damage.Count != 0)
     {
-        for (std::list<DamageEntry>::iterator it = damage.Entries.begin();
-             it != damage.Entries.end(); ++it)
+        for (DamageEntry const& entry : damage.Entries)
         {
-            DamageEntry const& entry = *it;
             if (entry.SubObjID == SUBOBJ_ID_ROOT)
             {
                 ApplyRootDamage(entry);

@@ -470,9 +470,9 @@ unsigned int CFireWeaponPacket::Encode(unsigned char** bufferHolder,
         // The full-size one-element flag and this low-byte test differ at 257.
         if (count != 1 && !stream.Put(&count, sizeof(count))) return PACKET_ENCODE_OVERFLOW;
     }
-    for (std::vector<unsigned short>::const_iterator it = m_Hardpoints.begin(); it != m_Hardpoints.end(); ++it)
+    for (unsigned short hardpoint : m_Hardpoints)
     {
-        if (!stream.Put(&*it, sizeof(*it))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&hardpoint, sizeof(hardpoint))) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -521,9 +521,9 @@ unsigned int CTractorObjectsPacket::Encode(unsigned char** bufferHolder,
     const unsigned short count = (unsigned short)m_TargetIDs.size();
     if (!stream.Put(&count, sizeof(count))) return PACKET_ENCODE_OVERFLOW;
     // The count is truncated to a WORD but every element goes out.
-    for (std::vector<unsigned int>::const_iterator it = m_TargetIDs.begin(); it != m_TargetIDs.end(); ++it)
+    for (unsigned int targetID : m_TargetIDs)
     {
-        if (!stream.Put(&*it, sizeof(*it))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&targetID, sizeof(targetID))) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }

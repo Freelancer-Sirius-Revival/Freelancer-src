@@ -279,9 +279,8 @@ typename std::list<ElementType>::iterator RandEncPickWeighted(std::list<ElementT
                                                            float ElementType::*weight)
 {
     float sum = 0.0f;
-    for (typename std::list<ElementType>::iterator it = elements->begin(); it != elements->end();
-         ++it)
-        sum = sum + (*it).*weight;
+    for (ElementType const& element : *elements)
+        sum = sum + element.*weight;
     if (sum == 0.0f)
         return elements->end();
     double const scaled = (double)std::rand() * (double)(3.0517578125e-05f);

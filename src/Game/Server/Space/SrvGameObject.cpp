@@ -409,11 +409,10 @@ void CSrvGameObject::ApplyDamageList(DamageList& damage)
     // then the system broadcast.
     if (damage.Count != 0)
     {
-        for (std::list<DamageEntry>::iterator it = damage.Entries.begin();
-             it != damage.Entries.end(); ++it)
+        for (DamageEntry const& entry : damage.Entries)
         {
-            if (it->SubObjID == SUBOBJ_ID_ROOT)
-                ApplyRootDamage(*it);
+            if (entry.SubObjID == SUBOBJ_ID_ROOT)
+                ApplyRootDamage(entry);
         }
         m_OwnerSystem->DamageObject(this, &damage);
     }
@@ -488,23 +487,22 @@ void CSrvGameObject::SetInvincible(Invincibility const& cmd)
 
     // One pass over every node, no early exit.
     bool newFlag = true;
-    for (std::list<Invincibility>::iterator it = m_Invincibilities.begin();
-         it != m_Invincibilities.end(); ++it)
+    for (Invincibility& known : m_Invincibilities)
     {
-        if (it->Type == cmd.Type)
+        if (known.Type == cmd.Type)
         {
             // Replaced, not folded (its new values already are).
-            *it = cmd;
+            known = cmd;
             newFlag = false;
             continue;
         }
         if (!m_Invincible)
-            m_Invincible = it->Protect;
+            m_Invincible = known.Protect;
         if (!m_InvincibleToPlayers)
-            m_InvincibleToPlayers = it->FromPlayers;
+            m_InvincibleToPlayers = known.FromPlayers;
         // Takes the node's value on <= or unordered: the minimum.
         float const current = m_MaxHPLoss;
-        float const node = it->MaxHPLoss;
+        float const node = known.MaxHPLoss;
         m_MaxHPLoss = (node > current) ? current : node;
     }
 
@@ -707,10 +705,9 @@ void CSrvGameObject::MarkForPlayer(unsigned int playerID, MarkObjMode markType)
 // Retail: 0x06cef450
 bool CSrvGameObject::IsMarkedBy(unsigned int playerID) const
 {
-    for (std::list<unsigned int>::const_iterator it = m_MarkedByPlayers.begin();
-         it != m_MarkedByPlayers.end(); ++it)
+    for (unsigned int markedBy : m_MarkedByPlayers)
     {
-        if (*it == playerID)
+        if (markedBy == playerID)
             return true;
     }
     return false;

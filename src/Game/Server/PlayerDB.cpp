@@ -733,9 +733,9 @@ namespace
         if (!SinglePlayer())
         {
             std::wstring lowered(accountName);
-            for (unsigned int i = 0; i < lowered.size(); ++i)
+            for (wchar_t& letter : lowered)
             {
-                lowered[i] = (wchar_t)towlower(lowered[i]);
+                letter = (wchar_t)towlower(letter);
             }
             accountName = lowered.c_str();
             size_t nameLen = wcslen(accountName);

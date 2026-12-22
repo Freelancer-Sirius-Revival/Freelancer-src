@@ -1013,9 +1013,9 @@ void CClientImpl::SendServerMiscObjUpdateSystem(unsigned int clientID, unsigned 
 void CClientImpl::SendServerMiscObjUpdateFormation(unsigned int clientID, const std::vector<unsigned int>& memberIDs)
 {
     CServerMiscObjUpdatePacket* packet = new CServerMiscObjUpdatePacket;
-    for (std::vector<unsigned int>::const_iterator it = memberIDs.begin(); it != memberIDs.end(); ++it)
+    for (unsigned int memberID : memberIDs)
     {
-        packet->AddID(*it);
+        packet->AddID(memberID);
     }
     PushToClient(clientID, packet);
 }

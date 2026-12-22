@@ -504,9 +504,8 @@ bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
 void CSrvShip::CollectDroppableEquip(std::vector<EquipDesc>& out)
 {
     CSrvEqObj::CollectDroppableEquip(out);
-    for (std::list<EquipDesc>::const_iterator it = m_Jettison.begin();
-         it != m_Jettison.end(); ++it)
-        out.push_back(*it);
+    for (EquipDesc const& item : m_Jettison)
+        out.push_back(item);
 }
 
 // A m_PendingRequest hears the result first and is dropped when it answers

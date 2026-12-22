@@ -302,9 +302,9 @@ bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
 bool CFactionProps::PickGender(CostumeGender* out) const
 {
     unsigned int maleCount = 0;
-    for (std::vector<unsigned int>::const_iterator it = Voices.begin(); it != Voices.end(); ++it)
+    for (unsigned int voice : Voices)
     {
-        VoiceProperties* props = FindVoiceProperties(&*it);
+        VoiceProperties* props = FindVoiceProperties(&voice);
         if (props != nullptr && props->SupportsRoles(VOICE_GENDER_MALE))
             ++maleCount;
     }
@@ -1094,14 +1094,13 @@ void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned 
     FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);
     if (entry == g_FactionEmpathy.end())
         return;
-    for (std::vector<FactionEmpathyRate>::iterator it = entry->second.EmpathyRates.begin();
-         it != entry->second.EmpathyRates.end(); ++it)
+    for (FactionEmpathyRate const& rate : entry->second.EmpathyRates)
     {
-        pub::Reputation::GetReputation(vibeHandle, it->Group, reputation);
-        double const sum = (double)delta * (double)it->Rate +
+        pub::Reputation::GetReputation(vibeHandle, rate.Group, reputation);
+        double const sum = (double)delta * (double)rate.Rate +
                            (double)reputation;
         clamped = ClampFactionReputation(sum);
-        pub::Reputation::SetReputation(vibeHandle, it->Group, clamped);
+        pub::Reputation::SetReputation(vibeHandle, rate.Group, clamped);
     }
 }
 

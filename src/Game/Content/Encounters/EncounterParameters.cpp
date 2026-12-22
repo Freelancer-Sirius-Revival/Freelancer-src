@@ -434,9 +434,8 @@ bool EncounterParameters::Load(INIReader* reader)
 
     // Report nonpositive or unordered totals. Refresh skips the draw only for an exact zero.
     float weightSum = 0.0f;
-    for (std::vector<EncounterPermutation>::const_iterator it = m_Permutations.begin();
-         it != m_Permutations.end(); ++it)
-        weightSum += it->Weight;
+    for (EncounterPermutation const& choice : m_Permutations)
+        weightSum += choice.Weight;
     if (!(weightSum > 0.0f))
     {
         g_Fdump(FDUMP_ERROR,
@@ -509,23 +508,21 @@ void EncounterParameters::ApplyDifficulty(int level)
     if (m_Difficulty != DIFFICULTY_UNSET)
         return;
     m_Difficulty = level;
-    for (std::vector<EncounterFormation>::iterator formation = m_Formations.begin();
-         formation != m_Formations.end(); ++formation)
+    for (EncounterFormation& formation : m_Formations)
     {
-        for (std::vector<EncounterShip>::iterator ship = formation->Ships.begin();
-             ship != formation->Ships.end(); ++ship)
+        for (EncounterShip& ship : formation.Ships)
         {
-            if (ship->ShipClasses.empty())
+            if (ship.ShipClasses.empty())
                 continue;
             // Formatted into a 10-char string, at most 9 chars kept.
-            int tag = ship->DifficultyOffset + m_Difficulty;
+            int tag = ship.DifficultyOffset + m_Difficulty;
             if (tag < 1)
                 tag = 1;
             char buffer[0x20];
             sprintf_s(buffer, sizeof(buffer), "diff%d", tag);
             FixedString<0xa> name;
             name = buffer;
-            AppendUnique(&ship->ShipClasses, CreateID(name.Data));
+            AppendUnique(&ship.ShipClasses, CreateID(name.Data));
         }
     }
 }
@@ -545,17 +542,16 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
 
     // Ship lines with an npc_arch are collected; the others narrow classFactions to the
     // factions that fit every such line.
-    for (std::vector<EncounterShip>::iterator ship = formation->Ships.begin();
-         ship != formation->Ships.end(); ++ship)
+    for (EncounterShip& ship : formation->Ships)
     {
-        if (ship->NpcArch.ID != 0)
+        if (ship.NpcArch.ID != 0)
         {
-            npcArchs.insert(npcArchs.end(), ship->NpcArch.ID);
+            npcArchs.insert(npcArchs.end(), ship.NpcArch.ID);
             haveNpcArch = true;
             continue;
         }
         std::vector<unsigned int> shipFactions;
-        GetShipLineFactions(&*ship, &shipFactions);
+        GetShipLineFactions(&ship, &shipFactions);
         if (!haveClassFactions)
         {
             classFactions = shipFactions;
@@ -589,14 +585,13 @@ bool EncounterParameters::BuildFormationFactions(EncounterFormation* formation)
     formation->Factions.Items.reserve(reserve);
     // Over a by-value copy of Factions: every pair whose faction is allowed, in order.
     WeightedVector<unsigned int> const copy(Factions);
-    for (std::vector<std::pair<unsigned int, float>>::const_iterator it = copy.Items.begin();
-         it != copy.Items.end(); ++it)
+    for (std::pair<unsigned int, float> const& choice : copy.Items)
     {
-        for (std::vector<unsigned int>::iterator faction = allowed.begin(); faction != allowed.end(); ++faction)
+        for (unsigned int faction : allowed)
         {
-            if (*faction == it->first)
+            if (faction == choice.first)
             {
-                formation->Factions.Items.insert(formation->Factions.Items.end(), 1, *it);
+                formation->Factions.Items.insert(formation->Factions.Items.end(), 1, choice);
                 break;
             }
         }
@@ -627,16 +622,15 @@ bool EncounterParameters::PickFaction(EncounterFormation* formation)
     unsigned int const mask = formation->FeelingMask;
     {
         WeightedVector<unsigned int> const choices(formation->Factions);
-        for (std::vector<std::pair<unsigned int, float>>::const_iterator it = choices.Items.begin();
-             it != choices.Items.end(); ++it)
+        for (std::pair<unsigned int, float> const& choice : choices.Items)
         {
             bool match;
             if (mask == ENCOUNTER_FEELING_SAME)
-                match = it->first == otherFaction;                         // "same"
+                match = choice.first == otherFaction;                         // "same"
             else
-                match = (mask & GetFactionFeelingMask(it->first, otherFaction)) != 0;
+                match = (mask & GetFactionFeelingMask(choice.first, otherFaction)) != 0;
             if (match)
-                matching.Items.insert(matching.Items.end(), *it);
+                matching.Items.insert(matching.Items.end(), choice);
         }
     }
     if (matching.Items.empty())
@@ -668,28 +662,26 @@ bool EncounterParameters::Refresh(float time)
     // The first call builds every formation's faction choices.
     if (first)
     {
-        for (std::vector<EncounterFormation>::iterator formation = m_Formations.begin();
-             formation != m_Formations.end(); ++formation)
-            BuildFormationFactions(&*formation);                            // result dropped
+        for (EncounterFormation& formation : m_Formations)
+            BuildFormationFactions(&formation);                            // result dropped
     }
 
-    for (std::vector<EncounterFormation>::iterator formation = m_Formations.begin();
-         formation != m_Formations.end(); ++formation)
+    for (EncounterFormation& formation : m_Formations)
     {
         // Forget the created objects the system no longer knows.
-        std::vector<unsigned int>::iterator object = formation->CreatedObjects.begin();
-        while (object != formation->CreatedObjects.end())
+        std::vector<unsigned int>::iterator object = formation.CreatedObjects.begin();
+        while (object != formation.CreatedObjects.end())
         {
             if (system->FindShip(*object) == nullptr)
-                object = formation->CreatedObjects.erase(object);
+                object = formation.CreatedObjects.erase(object);
             else
                 ++object;
         }
         if (reroll)
-            formation->TimesCreated = 0;
+            formation.TimesCreated = 0;
 
         bool pick;
-        switch (formation->RerollFrequency)
+        switch (formation.RerollFrequency)
         {
         case ENCOUNTER_REROLL_ONCE:
             pick = first;
@@ -705,15 +697,14 @@ bool EncounterParameters::Refresh(float time)
             break;
         }
         // Formations tied to another formation's faction wait for the second pass.
-        if (pick && !formation->FeelingToFormation && !PickFaction(&*formation))
+        if (pick && !formation.FeelingToFormation && !PickFaction(&formation))
             return false;
     }
 
-    for (std::vector<EncounterFormation>::iterator formation = m_Formations.begin();
-         formation != m_Formations.end(); ++formation)
+    for (EncounterFormation& formation : m_Formations)
     {
         bool pick;
-        switch (formation->RerollFrequency)
+        switch (formation.RerollFrequency)
         {
         case ENCOUNTER_REROLL_ONCE:
             pick = first;
@@ -728,7 +719,7 @@ bool EncounterParameters::Refresh(float time)
             pick = false;
             break;
         }
-        if (pick && formation->FeelingToFormation && !PickFaction(&*formation))
+        if (pick && formation.FeelingToFormation && !PickFaction(&formation))
             return false;
     }
 
@@ -738,21 +729,19 @@ bool EncounterParameters::Refresh(float time)
         EncounterPermutation* const end = m_Permutations.data() + m_Permutations.size();
         EncounterPermutation* picked = end;
         float sum = 0.0f;
-        for (std::vector<EncounterPermutation>::iterator it = m_Permutations.begin();
-             it != m_Permutations.end(); ++it)
-            sum += it->Weight;
+        for (EncounterPermutation const& permutation : m_Permutations)
+            sum += permutation.Weight;
         if (!m_Permutations.empty() && sum != 0.0f)
         {
             // 2^-15 scales rand() into [0, 1).
             float const target = (float)rand() * 3.0517578125e-05f * sum;
             float running = 0.0f;
-            for (std::vector<EncounterPermutation>::iterator it = m_Permutations.begin();
-                 it != m_Permutations.end(); ++it)
+            for (EncounterPermutation& permutation : m_Permutations)
             {
-                running += it->Weight;
+                running += permutation.Weight;
                 if (target <= running)
                 {
-                    picked = &*it;
+                    picked = &permutation;
                     break;
                 }
             }
@@ -794,10 +783,9 @@ namespace
                 continue;
             cargo.front().Count = 1;
             FitCargoToHold(block->ShipArchID, &cargo);
-            for (std::vector<CargoPick>::const_iterator pick = cargo.begin();
-                 pick != cargo.end(); ++pick)
+            for (CargoPick const& pick : cargo)
             {
-                pub::SpaceObj::CargoDesc const entry = {pick->GoodID, pick->Count};
+                pub::SpaceObj::CargoDesc const entry = {pick.GoodID, pick.Count};
                 block->Cargo.insert(block->Cargo.end(), 1, entry);
             }
         }
@@ -828,10 +816,9 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
                 void* const anyPhantom = nullptr;
                 CGcsDockHailHandler* handler =
                     static_cast<CGcsDockHailHandler*>(GetGcsHandler(GCS_HANDLER_DOCK_HAIL));
-                for (std::list<CContentNpcShip*>::iterator it = ships.begin();
-                     it != ships.end(); ++it)
+                for (CContentNpcShip* ship : ships)
                 {
-                    unsigned int const newShipID = (*it)->SpaceObjID;
+                    unsigned int const newShipID = ship->SpaceObjID;
                     handler->SuppressHail(
                         &newShipID, &anyPhantom,
                         CGcsDockHailHandler::LAUNCH_HAIL_SUPPRESS_SECONDS);
@@ -839,11 +826,11 @@ int EncounterParameters::CreateFormationShips(SpawnRequest const* request,
             }
         }
         // Each ship remembers the encounter.
-        for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
-            (*it)->SetEncounterParamsID(m_Nickname.ID);
-        for (std::list<CContentNpcShip*>::iterator it = ships.begin(); it != ships.end(); ++it)
+        for (CContentNpcShip* ship : ships)
+            ship->SetEncounterParamsID(m_Nickname.ID);
+        for (CContentNpcShip* ship : ships)
         {
-            unsigned int const newShipID = (*it)->SpaceObjID;
+            unsigned int const newShipID = ship->SpaceObjID;
             formation->CreatedObjects.insert(formation->CreatedObjects.end(), 1, newShipID);
         }
     }
@@ -864,10 +851,9 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
         m_CurrentPermutation == m_Permutations.data() + m_Permutations.size())
         return result;
     std::vector<EncounterPermutationEntry> const& entries = m_CurrentPermutation->Entries;
-    for (std::vector<EncounterPermutationEntry>::const_iterator entry = entries.begin();
-         entry != entries.end(); ++entry)
+    for (EncounterPermutationEntry const& entry : entries)
     {
-        EncounterFormation* formation = &m_Formations[entry->FormationIndex];
+        EncounterFormation* formation = &m_Formations[entry.FormationIndex];
         CContentPlayerShip* playerShip = request->PlayerShip;
 
         int const playerRep = playerShip->ReputationHandle->GetReputation();
@@ -916,7 +902,7 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
 
         // The formation itself must be available.
         bool spawned = false;
-        if (entry->Star == *starred &&
+        if (entry.Star == *starred &&
             (formation->AllowSimultaneousCreation || formation->CreatedObjects.empty()) &&
             (formation->TimesToCreate == TIMES_TO_CREATE_INFINITE || formation->TimesCreated < formation->TimesToCreate) &&
             formation->Faction != NO_AFFILIATION && !formation->Ships.empty())
@@ -924,14 +910,13 @@ int EncounterParameters::Spawn(SpawnRequest const* request, bool const* starred,
             // Every ship line needs an arch -- its npc arch, else a pick for the faction
             // (PickFactionShipLineArch with level -1).
             bool archs = true;
-            for (std::vector<EncounterShip>::iterator ship = formation->Ships.begin();
-                 ship != formation->Ships.end(); ++ship)
+            for (EncounterShip& ship : formation->Ships)
             {
-                if (ship->NpcArch.ID == 0)
-                    ship->Arch = PickFactionShipLineArch(formation->Faction, &*ship, -1);
+                if (ship.NpcArch.ID == 0)
+                    ship.Arch = PickFactionShipLineArch(formation->Faction, &ship, -1);
                 else
-                    ship->Arch = FindNpcShipArch(&ship->NpcArch.ID, &g_NpcShipArchs);
-                if (ship->Arch == nullptr)
+                    ship.Arch = FindNpcShipArch(&ship.NpcArch.ID, &g_NpcShipArchs);
+                if (ship.Arch == nullptr)
                 {
                     archs = false;
                     break;
@@ -963,23 +948,21 @@ bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* plac
                                                     std::list<DensityRestriction> const* restrictions,
                                                     EncounterFormation const* formation)
 {
-    for (std::list<DensityRestriction>::const_iterator restriction = restrictions->begin();
-         restriction != restrictions->end(); ++restriction)
+    for (DensityRestriction const& restriction : *restrictions)
     {
-        unsigned int const type = restriction->Type.ID;
+        unsigned int const type = restriction.Type.ID;
         int count = 0;
-        for (std::vector<EncounterShip>::const_iterator ship = formation->Ships.begin();
-             ship != formation->Ships.end(); ++ship)
+        for (EncounterShip const& ship : formation->Ships)
         {
-            if (Contains(ship->ShipClasses, type) || Contains(ship->MakeClasses, type))
+            if (Contains(ship.ShipClasses, type) || Contains(ship.MakeClasses, type))
             {
                 ++count;
                 continue;
             }
-            if (ship->NpcArch.ID == 0)
+            if (ship.NpcArch.ID == 0)
                 continue;
             // The arch record is not null-tested.
-            NpcShipArch const* arch = FindNpcShipArch(&ship->NpcArch.ID, &g_NpcShipArchs);
+            NpcShipArch const* arch = FindNpcShipArch(&ship.NpcArch.ID, &g_NpcShipArchs);
             if (Contains(arch->NpcClasses, type))
                 ++count;
         }
@@ -987,7 +970,7 @@ bool EncounterParameters::CheckDensityRestrictions(SpaceObjPlacement const* plac
         int const nearbyShips = CountNpcShipsNear(FindSystemInfo(&m_SystemID), placement,
                                            &g_EncounterDensityRadiusSP, &g_EncounterRestrictionCone,
                                            &type);
-        if (count >= 1 && nearbyShips + count > restriction->MaxCount)
+        if (count >= 1 && nearbyShips + count > restriction.MaxCount)
             return false;
     }
     return true;
@@ -1092,8 +1075,8 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
         PlaceFormationBlocks(blocks, layout, &placement);
     }
 
-    for (std::list<CContentNpcShipParams>::iterator block = blocks->begin(); block != blocks->end(); ++block)
-        SpacePopClampBlockAttitudes(request->PlayerShip, &*block);
+    for (CContentNpcShipParams& block : *blocks)
+        SpacePopClampBlockAttitudes(request->PlayerShip, &block);
 }
 
 // Roll a count per line. Only the first ship of the first line keeps its guide.
@@ -1139,11 +1122,10 @@ void EncounterParameters::BuildFormationBlocks(EncounterFormation const* formati
                 params.GuideDesc = nullptr;
             }
             // make_class ids join the block's classes uniquely.
-            for (std::vector<unsigned int>::const_iterator classObject = line->MakeClasses.begin();
-                 classObject != line->MakeClasses.end(); ++classObject)
+            for (unsigned int classID : line->MakeClasses)
             {
-                if (!Contains(params.ClassIDs, *classObject))
-                    params.ClassIDs.insert(params.ClassIDs.end(), *classObject);
+                if (!Contains(params.ClassIDs, classID))
+                    params.ClassIDs.insert(params.ClassIDs.end(), classID);
             }
             blocks->push_back(params);
         }

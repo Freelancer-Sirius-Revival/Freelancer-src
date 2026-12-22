@@ -260,24 +260,22 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
     // health byte.
     const unsigned char groupCount = (unsigned char)fields.CollisionGroups.size();
     if (!stream.Put(&groupCount, sizeof(groupCount))) return PACKET_ENCODE_OVERFLOW;
-    for (std::list<CollisionGroupDesc>::const_iterator group = fields.CollisionGroups.begin();
-         group != fields.CollisionGroups.end(); ++group)
+    for (const CollisionGroupDesc& group : fields.CollisionGroups)
     {
-        const unsigned char groupID = (unsigned char)group->ID;
+        const unsigned char groupID = (unsigned char)group.ID;
         if (!stream.Put(&groupID, sizeof(groupID))) return PACKET_ENCODE_OVERFLOW;
-        const unsigned char health = RPCServerQuantize255(&group->Health);
+        const unsigned char health = RPCServerQuantize255(&group.Health);
         if (!stream.Put(&health, sizeof(health))) return PACKET_ENCODE_OVERFLOW;
     }
     if (!SinglePlayer()) return 0;
     // The damage list only travels in single player.
     const unsigned int damageCount = (unsigned int)fields.Damage.Entries.size();
     if (!stream.Put(&damageCount, sizeof(damageCount))) return PACKET_ENCODE_OVERFLOW;
-    for (std::list<DamageEntry>::const_iterator entry = fields.Damage.Entries.begin();
-         entry != fields.Damage.Entries.end(); ++entry)
+    for (const DamageEntry& entry : fields.Damage.Entries)
     {
-        if (!stream.Put(&entry->SubObjID, sizeof(entry->SubObjID))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&entry->Fate, sizeof(entry->Fate))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&entry->HitPts, sizeof(entry->HitPts))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&entry.SubObjID, sizeof(entry.SubObjID))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&entry.Fate, sizeof(entry.Fate))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&entry.HitPts, sizeof(entry.HitPts))) return PACKET_ENCODE_OVERFLOW;
     }
     return 0;
 }

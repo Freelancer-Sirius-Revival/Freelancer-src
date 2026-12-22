@@ -43,11 +43,10 @@ unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     if (!stream.Put(&count, sizeof(count))) return PACKET_ENCODE_OVERFLOW;
     if (count == 0)
         return 0;
-    for (std::list<CollisionGroupDesc>::const_iterator it = groups.begin();
-        it != groups.end(); ++it)
+    for (const CollisionGroupDesc& group : groups)
     {
-        if (!stream.Put(&it->ID, sizeof(it->ID))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&it->Health, sizeof(it->Health))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&group.ID, sizeof(group.ID))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&group.Health, sizeof(group.Health))) return PACKET_ENCODE_OVERFLOW;
     }
     return 0;
 }

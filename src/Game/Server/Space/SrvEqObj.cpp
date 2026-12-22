@@ -343,11 +343,11 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
         {
             // Every non-null target through AddTarget; none taken: -4.
             int took = 0;
-            for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
+            for (IObjRW* target : targets)
             {
-                if (*it == nullptr)
+                if (target == nullptr)
                     continue;
-                if (tractor->AddTarget(EqObj_LootOf(*it)) == TRACTOR_OK)
+                if (tractor->AddTarget(EqObj_LootOf(target)) == TRACTOR_OK)
                     ++took;
             }
             if (took == 0)
@@ -361,8 +361,8 @@ int CSrvEqObj::TractorAll(unsigned short const* equipID, std::vector<IObjRW*> co
     TractorObjectsInfo info;
     info.ObjectID = GetID();
     info.TractorEquipID = *equipID;
-    for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
-        info.TargetIDs.push_back((*it)->GetID());
+    for (IObjRW* target : targets)
+        info.TargetIDs.push_back(target->GetID());
 
     unsigned int const skipPlayerID = (unsigned int)sourceClient;
     GetOwnerSystem()->SendTractorObjects(skipPlayerID, info);
@@ -771,14 +771,14 @@ bool CSrvEqObj::IsShipReadyToLand(unsigned int shipID) const
     CSrvGameObject* const shipObj = GetOwnerSystem()->FindObject(shipID, OBJ_SHIP_MASK);
     if (shipObj == nullptr)
         return false;
-    for (std::list<DockRequest>::const_iterator it = m_DockQueue.begin(); it != m_DockQueue.end(); ++it)
+    for (DockRequest const& request : m_DockQueue)
     {
-        if (it->ShipID != shipID)
+        if (request.ShipID != shipID)
             continue;
-        int const type = ce->Eqobjarch()->DockingSpheres[it->Port].Type;
+        int const type = ce->Eqobjarch()->DockingSpheres[request.Port].Type;
         if (type == TERM_MOOR_SMALL || type == TERM_MOOR_MEDIUM || type == TERM_MOOR_LARGE)
             continue;
-        if (InDockingSphere(shipObj, it->Port))
+        if (InDockingSphere(shipObj, request.Port))
             return true;
     }
     return false;
@@ -787,9 +787,9 @@ bool CSrvEqObj::IsShipReadyToLand(unsigned int shipID) const
 // Retail: 0x06ce7c50
 bool CSrvEqObj::IsShipQueued(unsigned int shipID) const
 {
-    for (std::list<DockRequest>::const_iterator it = m_DockQueue.begin(); it != m_DockQueue.end(); ++it)
+    for (DockRequest const& request : m_DockQueue)
     {
-        if (it->ShipID == shipID)
+        if (request.ShipID == shipID)
             return true;
     }
     return false;
@@ -800,7 +800,7 @@ bool CSrvEqObj::IsShipQueued(unsigned int shipID) const
 void CSrvEqObj::DestroyNotify()
 {
     // RemoveDockingSolar(this), once per m_DockQueue entry.
-    for (std::list<DockRequest>::iterator it = m_DockQueue.begin(); it != m_DockQueue.end(); ++it)
+    for (DockRequest const& request : m_DockQueue)
         GetOwnerSystem()->RemoveDockingSolar(this);
 
     // Unless a player's object in single player.
@@ -867,15 +867,14 @@ bool CSrvEqObj::Update(float dt)
 
         // Every disabled launcher not hit for more than the recovery time gets its max hit
         // points back.
-        for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin();
-             it != m_ServerEquips.end(); ++it)
+        for (CServerEquip* serverEquip : m_ServerEquips)
         {
-            CEquip* const equip = (*it)->GetEquip();
+            CEquip* const equip = serverEquip->GetEquip();
             if (CELauncher::Cast(equip) == nullptr)
                 continue;
             if (!equip->IsDisabled())
                 continue;
-            double const since = now - static_cast<CSrvLauncher*>(*it)->LastDamageTime;
+            double const since = now - static_cast<CSrvLauncher*>(serverEquip)->LastDamageTime;
             if (!(since > s_WeaponsOfflineRecoveryTime))
                 continue;
             repair.AddDamageEntry(equip->GetID(), equip->GetMaxHitPoints(), DamageEntry::SubObjFate::NONE);
@@ -887,9 +886,8 @@ bool CSrvEqObj::Update(float dt)
 
     ProcessDockQueue();
 
-    for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin();
-         it != m_ServerEquips.end(); ++it)
-        (*it)->Update(dt);
+    for (CServerEquip* serverEquip : m_ServerEquips)
+        serverEquip->Update(dt);
 
     m_CargoDecayTimer = dt + m_CargoDecayTimer;
     if (m_CargoDecayTimer > CARGO_DECAY_INTERVAL_SECONDS)
@@ -898,8 +896,8 @@ bool CSrvEqObj::Update(float dt)
         m_CargoDecayTimer = 0.0f;
     }
 
-    for (std::list<CServerFuse>::iterator it = m_Fuses.begin(); it != m_Fuses.end(); ++it)
-        it->Burn(dt);
+    for (CServerFuse& fuse : m_Fuses)
+        fuse.Burn(dt);
 
     return !IsDestroyed();
 }
@@ -942,8 +940,7 @@ bool CSrvEqObj::Destroy(DestroyType kind, unsigned int objID)
                     }
 
                     // Once per m_DockQueue entry.
-                    for (std::list<DockRequest>::iterator it = m_DockQueue.begin();
-                         it != m_DockQueue.end(); ++it)
+                    for (DockRequest const& request : m_DockQueue)
                         GetOwnerSystem()->RemoveDockingSolar(this);
 
                     Ceqobj()->Disconnect(static_cast<IObjRW*>(this));
@@ -1062,11 +1059,11 @@ void CSrvEqObj::DropLoot(std::vector<EquipDesc> const& descs)
     // BuildLoot per desc while fewer than six records' worth were
     // produced.
     int total = 0;
-    for (std::vector<EquipDesc>::const_iterator it = descs.begin(); it != descs.end(); ++it)
+    for (EquipDesc const& desc : descs)
     {
         if (total >= LOOT_DROP_LIMIT)
             break;
-        total += BuildLoot(*it, loot);
+        total += BuildLoot(desc, loot);
     }
 
     // Loot mode 2.
@@ -1092,8 +1089,8 @@ void CSrvEqObj::RebuildServerEquip()
 // Retail: 0x06ce8930
 void CSrvEqObj::ClearServerEquip()
 {
-    for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin(); it != m_ServerEquips.end(); ++it)
-        delete *it;
+    for (CServerEquip* serverEquip : m_ServerEquips)
+        delete serverEquip;
     m_ServerEquips.clear();
 }
 

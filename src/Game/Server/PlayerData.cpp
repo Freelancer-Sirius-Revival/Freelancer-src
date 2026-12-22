@@ -423,15 +423,11 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
     sprintf(autoSaveName, "%s.fl", "AutoSave");
 
     // Every record, in key order.
-    for (std::map<CharacterID, PlayerData::SavedCharacter>::const_iterator it =
-             SavedCharacters.begin();
-         it != SavedCharacters.end(); ++it)
+    for (auto const& [characterID, saved] : SavedCharacters)
     {
-        PlayerData::SavedCharacter const& saved = it->second;
-
         CharacterSet::CharacterInfo* info = new CharacterSet::CharacterInfo();
 
-        info->ID = it->first;
+        info->ID = characterID;
         info->IsRestart = _stricmp(restartName, saved.FileName) == 0;
         info->IsAutoSave = _stricmp(autoSaveName, saved.FileName) == 0;
         info->Name = saved.Name;
@@ -823,9 +819,8 @@ void PlayerData::SetGroupMission(unsigned int missionID, unsigned int setBy)
 // Retail: 0x06d4b450
 void PlayerData::FlushPendingVisits()
 {
-    for (size_t index = 0; index < PendingVisits.size(); ++index)
+    for (PendingSolarVisit const& visit : PendingVisits)
     {
-        PendingSolarVisit const& visit = PendingVisits[index];
         MergeVisitFlags(visit.SolarID, (unsigned char)(visit.VisitFlags | VISIT_EQUIPMENT));
     }
     PendingVisits.clear();
@@ -911,11 +906,11 @@ namespace
     int CountArchInList(std::list<EquipDesc> const& items, unsigned int archID)
     {
         int total = 0;
-        for (std::list<EquipDesc>::const_iterator it = items.begin(); it != items.end(); ++it)
+        for (EquipDesc const& item : items)
         {
-            if (it->ArchID != archID)
+            if (item.ArchID != archID)
                 continue;
-            int const count = it->Count;
+            int const count = item.Count;
             if (count > 0 && count < STACK_COUNT_LIMIT)
                 total += count;
         }
@@ -926,13 +921,12 @@ namespace
     // archetype, or null.
     CGoodInfo const* BaseShipPackage(BaseData const& data, unsigned int shipArch)
     {
-        for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.Market.begin();
-             it != data.Market.end(); ++it)
+        for (auto const& [goodID, marketGood] : data.Market)
         {
-            if (it->second.Type != TRANSACTION_BUY_AND_SELL &&
-                it->second.Type != TRANSACTION_SALE_ONLY)
+            if (marketGood.Type != TRANSACTION_BUY_AND_SELL &&
+                marketGood.Type != TRANSACTION_SALE_ONLY)
                 continue;
-            CGoodInfo const* good = GoodList::FindByID(it->second.GoodID);
+            CGoodInfo const* good = GoodList::FindByID(marketGood.GoodID);
             if (good == nullptr)
                 continue;
             if (good->Category != (unsigned)GOOD_CATEGORY_SHIP)
@@ -992,10 +986,8 @@ int PlayerData::TotalEquipmentValue() const
 
     int total = Cash;
 
-    for (std::list<EquipDesc>::const_iterator itemIt = Equipment.begin();
-         itemIt != Equipment.end(); ++itemIt)
+    for (EquipDesc const& item : Equipment)
     {
-        EquipDesc const& item = *itemIt;
         unsigned int const goodID = Arch2Good(item.ArchID);
         if (goodID == 0)
             continue;
@@ -1075,11 +1067,8 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
 
     CacheString const& cargoBayHP = EquipDesc::CARGO_BAY_HP_NAME;
 
-    for (std::list<EquipDesc>::const_iterator itemIt = Equipment.begin();
-         itemIt != Equipment.end(); ++itemIt)
+    for (EquipDesc const& item : Equipment)
     {
-        EquipDesc const& item = *itemIt;
-
         // Compares the interned Hardpoint POINTER.
         if (item.Hardpoint.Value == cargoBayHP.Value)
             continue;
@@ -1160,19 +1149,17 @@ bool PlayerData::EquipmentNotSoldOnBase() const
 
     if (shipUnchanged)
     {
-        for (std::list<EquipDesc>::const_iterator it = Equipment.begin();
-             it != Equipment.end(); ++it)
+        for (EquipDesc const& item : Equipment)
         {
-            unsigned short const id = it->ID;
+            unsigned short const id = item.ID;
             if (EquipSnapshot.FindEquipmentItem(id) != nullptr)
                 work.RemoveEquipmentItem(id, REMOVE_WHOLE_STACK);
         }
     }
 
-    for (std::list<EquipDesc>::const_iterator workIt = work.begin();
-         workIt != work.end(); ++workIt)
+    for (EquipDesc const& item : work)
     {
-        unsigned int const archID = workIt->ArchID;
+        unsigned int const archID = item.ArchID;
 
         if (Archetype::GetEquipment(archID) == nullptr)
             return true;
@@ -1366,12 +1353,11 @@ void PlayerData::LoadEquipment(EquipDescList const& newList)
     Equipment = newList;
 
     // Every element that arrived carrying SUBOBJ_ID_NONE gets a fresh id.
-    for (std::list<EquipDesc>::iterator it = Equipment.begin();
-         it != Equipment.end(); ++it)
+    for (EquipDesc& item : Equipment)
     {
-        if (it->ID == SUBOBJ_ID_NONE)
+        if (item.ID == SUBOBJ_ID_NONE)
         {
-            it->SetID(NextEquipID());
+            item.SetID(NextEquipID());
         }
     }
 
@@ -1492,12 +1478,11 @@ void PlayerData::SetCollisionGroups(std::list<CollisionGroupDesc> const& groups)
 // Retail: 0x06d4f430
 void PlayerData::SetCollisionGroupHealth(unsigned short groupID, float health)
 {
-    for (std::list<CollisionGroupDesc>::iterator it = CollisionGroups.begin();
-         it != CollisionGroups.end(); ++it)
+    for (CollisionGroupDesc& group : CollisionGroups)
     {
-        if (it->ID == groupID)
+        if (group.ID == groupID)
         {
-            it->Health = health;
+            group.Health = health;
             return;
         }
     }

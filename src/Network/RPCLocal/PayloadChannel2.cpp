@@ -929,10 +929,9 @@ void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateSystem, unsigned int 
 void Fill(CServerMiscObjUpdatePacket& packet, MiscObjUpdateFormation,
           const std::vector<unsigned int>& memberIDs)
 {
-    for (std::vector<unsigned int>::const_iterator it = memberIDs.begin(); it != memberIDs.end();
-         ++it)
+    for (unsigned int memberID : memberIDs)
     {
-        packet.Wire.AddID(*it);
+        packet.Wire.AddID(memberID);
     }
 }
 

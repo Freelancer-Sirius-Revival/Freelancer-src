@@ -153,8 +153,8 @@ bool CServerFuse::Read(INIReader& reader)
 // Retail: 0x06cfd1e0
 void CServerFuse::SetOwner(CSrvEqObj* newOwner)
 {
-    for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end(); ++it)
-        static_cast<CServerFuseAction*>(it->second)->SetOwner(newOwner);
+    for (auto const& [time, action] : m_Actions)
+        static_cast<CServerFuseAction*>(action)->SetOwner(newOwner);
 }
 
 // ---------------------------------------------------------------------------
@@ -1064,9 +1064,9 @@ std::map<unsigned, CServerFuse*>& ServerFuseDB::Get()
 // Retail: 0x06cfd3a0
 void ServerFuseDB::Clear()
 {
-    for (std::map<unsigned, CServerFuse*>::iterator it = s_Fuses.begin(); it != s_Fuses.end(); ++it)
+    for (auto const& [fuseID, fuse] : s_Fuses)
     {
-        delete it->second;
+        delete fuse;
     }
     s_Fuses.clear();
 }
@@ -1075,8 +1075,8 @@ void ServerFuseDB::Clear()
 // Retail: 0x06cfd4b0
 void ServerFuseDB::LoadAll()
 {
-    for (std::list<FixedString<260>>::iterator it = s_FuseINIFiles.begin(); it != s_FuseINIFiles.end(); ++it)
-        LoadFile(it->Data);
+    for (FixedString<260> const& iniFile : s_FuseINIFiles)
+        LoadFile(iniFile.Data);
 }
 
 // Read leaves the next fuse header current. The first prototype for a nickname wins.

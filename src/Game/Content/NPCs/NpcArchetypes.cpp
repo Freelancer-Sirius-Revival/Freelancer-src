@@ -115,10 +115,10 @@ NpcShipArch* __cdecl FindNpcShipArch(unsigned int const* id, NpcShipArchMap* map
 // Retail: 0x06f324d0
 NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipArchMap* map)
 {
-    for (NpcShipArchMap::iterator it = map->begin(); it != map->end(); ++it)
+    for (auto& [archID, arch] : *map)
     {
-        if (it->second.ShipArchetype == shipArchetype)
-            return &it->second;
+        if (arch.ShipArchetype == shipArchetype)
+            return &arch;
     }
     return nullptr;
 }

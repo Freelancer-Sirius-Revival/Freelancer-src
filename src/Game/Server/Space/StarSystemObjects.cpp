@@ -797,9 +797,8 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
         // The ids already damaged.
         std::vector<unsigned int> damaged;
 
-        for (std::vector<CObject*>::iterator it = roots.begin(); it != roots.end(); ++it)
+        for (CObject* root : roots)
         {
-            CObject* const root = *it;
             if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
                 continue;
             unsigned int const id = static_cast<CSimple*>(root)->GetID();
@@ -837,9 +836,8 @@ void CStarSystem::Explode(ExplosionDamageEvent const& blast)
     if (explosion->Impulse == 0.0f)
         return;
 
-    for (std::vector<CObject*>::iterator it = roots.begin(); it != roots.end(); ++it)
+    for (CObject* root : roots)
     {
-        CObject* const root = *it;
         if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
             continue;
         CSimple* const simple = static_cast<CSimple*>(root);
@@ -906,11 +904,8 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     if (mirror)
     {
         PlayerSlot& slot = g_Players[ownerPlayer];
-        for (std::list<DamageEntry>::const_iterator it = damage->Entries.begin();
-             it != damage->Entries.end(); ++it)
+        for (DamageEntry const& entry : damage->Entries)
         {
-            DamageEntry const& entry = *it;
-
             if (SubObjectID::IsEquipID(entry.SubObjID))
             {
                 // DamageEntry::Fate: still there, or gone.
@@ -970,11 +965,10 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
         raw != nullptr && IsObjectClass(raw, CObject::CLASS_SOLAR);
     if (isSolar)
     {
-        for (std::list<DamageEntry>::const_iterator it = damage->Entries.begin();
-             it != damage->Entries.end(); ++it)
+        for (DamageEntry const& entry : damage->Entries)
         {
-            if (it->Fate != DamageEntry::SubObjFate::NONE)
-                reduced.Entries.push_back(*it);
+            if (entry.Fate != DamageEntry::SubObjFate::NONE)
+                reduced.Entries.push_back(entry);
         }
         reduced.Count = (int)reduced.Entries.size();
     }

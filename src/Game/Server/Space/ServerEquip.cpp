@@ -400,9 +400,9 @@ void CSrvMineDropper::Launch(Vector const& target)
     record.EquipID = m_Equip->GetID();
 
     // CStarSystem::CreateMine per shot, the system re-read each time.
-    for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
+    for (ProjLaunchInfo const& shot : shots)
     {
-        SrvLauncherCopyLaunchInfo(record, *it);
+        SrvLauncherCopyLaunchInfo(record, shot);
         GetOwner()->GetOwnerSystem()->CreateMine(record);
     }
 }
@@ -476,9 +476,9 @@ void CSrvCounterMeasureDropper::Launch(Vector const& target)
     record.Arch = static_cast<CECounterMeasureDropper*>(m_Equip)->CounterMeasureArch();
     record.EquipID = m_Equip->GetID();
 
-    for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
+    for (ProjLaunchInfo const& shot : shots)
     {
-        SrvLauncherCopyLaunchInfo(record, *it);
+        SrvLauncherCopyLaunchInfo(record, shot);
         GetOwner()->GetOwnerSystem()->CreateCounterMeasure(record);
     }
 }
@@ -585,11 +585,11 @@ void CSrvGun::LaunchBullets(Vector const& target)
     record.EquipID = m_Equip->GetID();
 
     // CStarSystem::CreateBullet per shot.
-    for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
+    for (ProjLaunchInfo const& shot : shots)
     {
-        record.Position = it->Pos;
-        record.Orientation = it->Orient;
-        record.Velocity = it->Velocity;
+        record.Position = shot.Pos;
+        record.Orientation = shot.Orient;
+        record.Velocity = shot.Velocity;
         system->CreateBullet(record);
     }
 }
@@ -610,11 +610,11 @@ void CSrvGun::LaunchGuided(Vector const& target)
 
     // Per shot: the lock target's id or 0, its sub-object, and
     // CStarSystem::CreateGuided (system re-read each time).
-    for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
+    for (ProjLaunchInfo const& shot : shots)
     {
-        SrvLauncherCopyLaunchInfo(record, *it);
-        record.TargetID = (it->LockTarget != nullptr) ? it->LockTarget->GetID() : 0;
-        record.TargetSubID = it->LockSubID;
+        SrvLauncherCopyLaunchInfo(record, shot);
+        record.TargetID = (shot.LockTarget != nullptr) ? shot.LockTarget->GetID() : 0;
+        record.TargetSubID = shot.LockSubID;
         GetOwner()->GetOwnerSystem()->CreateGuided(record);
     }
 }

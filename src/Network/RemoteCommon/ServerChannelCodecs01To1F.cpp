@@ -38,13 +38,12 @@ unsigned int CDAPDamageSpaceObj::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&Damage.InflictorID, sizeof(Damage.InflictorID))) return PACKET_ENCODE_OVERFLOW;
     const unsigned short count = (unsigned short)Damage.Entries.size();
     if (!stream.Put(&count, sizeof(count))) return PACKET_ENCODE_OVERFLOW;
-    for (std::list<DamageEntry>::const_iterator it = Damage.Entries.begin();
-         it != Damage.Entries.end(); ++it)
+    for (const DamageEntry& entry : Damage.Entries)
     {
-        if (!stream.Put(&it->SubObjID, sizeof(it->SubObjID))) return PACKET_ENCODE_OVERFLOW;
-        const unsigned char fate = (unsigned char)it->Fate;
+        if (!stream.Put(&entry.SubObjID, sizeof(entry.SubObjID))) return PACKET_ENCODE_OVERFLOW;
+        const unsigned char fate = (unsigned char)entry.Fate;
         if (!stream.Put(&fate, sizeof(fate))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.Put(&it->HitPts, sizeof(it->HitPts))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&entry.HitPts, sizeof(entry.HitPts))) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }

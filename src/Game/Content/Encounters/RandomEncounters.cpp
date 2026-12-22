@@ -255,9 +255,8 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
         params.Position = placement->translation;
         params.Longevity = noDockTarget ? 24.0f : NO_LONGEVITY;
         params.Priority = priority;
-        for (std::list<unsigned int>::iterator label = Labels.begin(); label != Labels.end();
-             ++label)
-            params.LabelIDs.push_back(*label);
+        for (unsigned int labelID : Labels)
+            params.LabelIDs.push_back(labelID);
 
         // With nothing picked the classes stay empty.
         EncounterShip memberLine;
@@ -311,11 +310,10 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
         // The leader's directives, each AddRef'ed.
         if (index == 0)
         {
-            for (std::list<CObjListDirective*>::const_iterator it = directives->begin();
-                 it != directives->end(); ++it)
+            for (CObjListDirective* directive : *directives)
             {
-                params.Directives.Items.push_back(*it);
-                (*it)->AddRef();
+                params.Directives.Items.push_back(directive);
+                directive->AddRef();
             }
         }
         blocks.push_back(params);
@@ -374,24 +372,22 @@ namespace
     void DumpRandEncFormations(FILE* file, CRandEncParams* params, char const* header,
                                bool nameAsNumber)
     {
-        for (std::list<RandEncFormation>::iterator it = params->Formations.begin();
-             it != params->Formations.end(); ++it)
+        for (RandEncFormation const& formation : params->Formations)
         {
-            char const* const name = it->Nickname.GetString();
+            char const* const name = formation.Nickname.GetString();
             if (nameAsNumber)
                 std::fprintf(file, header,
                              (unsigned int)reinterpret_cast<std::uintptr_t>(name),
-                             (double)it->ParsedWeight, it->MinCount, it->MaxCount);
+                             (double)formation.ParsedWeight, formation.MinCount, formation.MaxCount);
             else
-                std::fprintf(file, header, name, (double)it->ParsedWeight,
-                             it->MinCount, it->MaxCount);
-            for (std::list<RandEncShipChoice>::iterator choice = it->ShipChoices.begin();
-                 choice != it->ShipChoices.end(); ++choice)
+                std::fprintf(file, header, name, (double)formation.ParsedWeight,
+                             formation.MinCount, formation.MaxCount);
+            for (RandEncShipChoice const& choice : formation.ShipChoices)
             {
                 IDString classID;
                 classID.Clear();
-                FindShipClassByMembers(&classID.ID, choice->ShipClasses);
-                std::fprintf(file, ", %u, %f", classID.ID, (double)choice->Weight);
+                FindShipClassByMembers(&classID.ID, choice.ShipClasses);
+                std::fprintf(file, ", %u, %f", classID.ID, (double)choice.Weight);
             }
             std::fprintf(file, "\n");
         }
@@ -478,11 +474,10 @@ namespace
     {
         std::list<std::pair<unsigned int, float>> copy(*populated);
         allowed->clear();
-        for (std::list<std::pair<unsigned int, float>>::iterator it = copy.begin();
-             it != copy.end(); ++it)
+        for (std::pair<unsigned int, float> const& faction : copy)
         {
-            if ((GetVibeFeelingMask(it->first, vibe) & FEELING_HOSTILE) != 0)
-                allowed->push_back(*it);
+            if ((GetVibeFeelingMask(faction.first, vibe) & FEELING_HOSTILE) != 0)
+                allowed->push_back(faction);
         }
     }
 
@@ -502,13 +497,11 @@ namespace
                                std::list<std::pair<unsigned int, float>>* populated)
     {
         WeightedVector<unsigned int> const populationCopy(*population);
-        for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
-                 populationCopy.Items.begin();
-             it != populationCopy.Items.end(); ++it)
+        for (std::pair<unsigned int, float> const& faction : populationCopy.Items)
         {
-            if (std::find(classFactions->begin(), classFactions->end(), it->first) !=
+            if (std::find(classFactions->begin(), classFactions->end(), faction.first) !=
                 classFactions->end())
-                populated->push_back(*it);
+                populated->push_back(faction);
         }
     }
 
@@ -523,17 +516,16 @@ namespace
             ++picked;
         params->AttackerRep = (int)picked->first;
 
-        for (std::list<RandEncFormation>::iterator formation = params->Formations.begin();
-             formation != params->Formations.end(); ++formation)
+        for (RandEncFormation& formation : params->Formations)
         {
-            std::list<RandEncShipChoice>::iterator choice = formation->ShipChoices.begin();
-            while (choice != formation->ShipChoices.end())
+            std::list<RandEncShipChoice>::iterator choice = formation.ShipChoices.begin();
+            while (choice != formation.ShipChoices.end())
             {
                 if (FactionHasNpcClass((unsigned int)params->AttackerRep,
                                        &choice->ShipClasses))
                     ++choice;
                 else
-                    choice = formation->ShipChoices.erase(choice);
+                    choice = formation.ShipChoices.erase(choice);
             }
         }
     }
@@ -579,17 +571,15 @@ namespace
                 RandEncPickWeighted(&lane->Formations, &RandEncFormation::Weight);
             if (formation == lane->Formations.end())
                 continue;
-            for (std::list<RandEncShipChoice>::iterator choice = formation->ShipChoices.begin();
-                 choice != formation->ShipChoices.end(); ++choice)
+            for (RandEncShipChoice& choice : formation->ShipChoices)
             {
                 std::vector<unsigned int> factions;
-                GetNpcClassFactions(&choice->ShipClasses, &factions);
-                for (std::vector<unsigned int>::iterator it = factions.begin();
-                     it != factions.end(); ++it)
+                GetNpcClassFactions(&choice.ShipClasses, &factions);
+                for (unsigned int factionID : factions)
                 {
-                    if (std::find(classFactions.begin(), classFactions.end(), *it) ==
+                    if (std::find(classFactions.begin(), classFactions.end(), factionID) ==
                         classFactions.end())
-                        classFactions.insert(classFactions.end(), *it);
+                        classFactions.insert(classFactions.end(), factionID);
                 }
             }
         }
@@ -620,20 +610,17 @@ namespace
                            WeightedVector<unsigned int> const* population)
     {
         std::vector<unsigned int> classFactions;
-        for (std::list<RandEncFormation>::iterator formation = space->Formations.begin();
-             formation != space->Formations.end(); ++formation)
+        for (RandEncFormation& formation : space->Formations)
         {
-            for (std::list<RandEncShipChoice>::iterator choice = formation->ShipChoices.begin();
-                 choice != formation->ShipChoices.end(); ++choice)
+            for (RandEncShipChoice& choice : formation.ShipChoices)
             {
                 std::vector<unsigned int> factions;
-                GetNpcClassFactions(&choice->ShipClasses, &factions);
-                for (std::vector<unsigned int>::iterator it = factions.begin();
-                     it != factions.end(); ++it)
+                GetNpcClassFactions(&choice.ShipClasses, &factions);
+                for (unsigned int factionID : factions)
                 {
-                    if (std::find(classFactions.begin(), classFactions.end(), *it) ==
+                    if (std::find(classFactions.begin(), classFactions.end(), factionID) ==
                         classFactions.end())
-                        classFactions.insert(classFactions.end(), 1, *it);
+                        classFactions.insert(classFactions.end(), 1, factionID);
                 }
             }
         }
@@ -911,9 +898,8 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
         params.Orientation = placement->rotation;
         params.Position = placement->translation;
         params.Longevity = 24.0f;
-        for (std::list<unsigned int>::iterator label = Labels.begin(); label != Labels.end();
-             ++label)
-            params.LabelIDs.push_back(*label);
+        for (unsigned int labelID : Labels)
+            params.LabelIDs.push_back(labelID);
 
         // The ship classes -- a weighted ship choice (empty when nothing is picked) or choices'
         // index-th element -- passed straight to PickFactionShipLineArch (only its classes are
@@ -965,11 +951,10 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
         // The leader gets the directives (one AddRef each).
         if (index == 0)
         {
-            for (std::list<CObjListDirective*>::const_iterator it = directives->begin();
-                 it != directives->end(); ++it)
+            for (CObjListDirective* directive : *directives)
             {
-                params.Directives.Items.push_back(*it);
-                (*it)->AddRef();
+                params.Directives.Items.push_back(directive);
+                directive->AddRef();
             }
         }
         blocks.push_back(params);
@@ -1042,10 +1027,10 @@ void CRandEncSPParams::Dump(FILE* file)
     if (!Formations.empty())
         DumpRandEncFormations(file, this, "formation = %s, %f, %d, %d", false);
     DumpRandEncNumForms(file, this);
-    for (std::list<RandEncPosition>::iterator it = Positions.begin(); it != Positions.end(); ++it)
+    for (RandEncPosition const& entry : Positions)
         std::fprintf(file, "formation_position = %f, %f, %f\n",
-                     (double)it->Position.x, (double)it->Position.y,
-                     (double)it->Position.z);
+                     (double)entry.Position.x, (double)entry.Position.y,
+                     (double)entry.Position.z);
     if (AttackerRep != -1)
         std::fprintf(file, "attacker_rep = %d\n", AttackerRep);
     if (PilotID.ID != 0)

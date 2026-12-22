@@ -157,9 +157,9 @@ bool ZonePopulation::ParseValue(INIReader* reader, CSystemInfo* system, SystemZo
 bool ZonePopulation::Validate()
 {
     // Every encounter must refresh at time 0.
-    for (std::vector<ZoneEncounter>::iterator it = Encounters.begin(); it != Encounters.end(); ++it)
+    for (ZoneEncounter& encounter : Encounters)
     {
-        if (!it->Refresh(0.0f))
+        if (!encounter.Refresh(0.0f))
         {
             Valid = false;
             return false;
@@ -224,8 +224,8 @@ namespace
     EncounterPool::size_type PickFromPool(EncounterPool const* pool, bool* empty)
     {
         double sum = 0.0;
-        for (EncounterPool::const_iterator it = pool->begin(); it != pool->end(); ++it)
-            sum += (double)it->second;
+        for (EncounterPool::value_type const& entry : *pool)
+            sum += (double)entry.second;
         float const sumStored = (float)sum;
         // Only an exactly zero sum stops the draw (a NaN sum does not).
         *empty = sum == 0.0;

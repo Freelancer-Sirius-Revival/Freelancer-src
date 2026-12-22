@@ -633,10 +633,9 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCou
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
     BaseData* base = entry->Data;
     int count = 0;
-    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
-         it != base->Market.end(); ++it)
+    for (auto const& [goodID, marketGood] : base->Market)
     {
-        if (MarketGoodForSale(it->second))
+        if (MarketGoodForSale(marketGood))
             count++;
     }
     *outCount = count;
@@ -655,14 +654,13 @@ SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* 
     BaseData* base = entry->Data;
     int const maxCount = *outCount;
     int count = 0;
-    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
-         it != base->Market.end(); ++it)
+    for (auto const& [goodID, marketGood] : base->Market)
     {
-        if (!MarketGoodForSale(it->second))
+        if (!MarketGoodForSale(marketGood))
             continue;
         if (count >= maxCount)
             continue;
-        outGoods[count++] = it->second.GoodID;
+        outGoods[count++] = marketGood.GoodID;
     }
     *outCount = count;
     return 0;
@@ -677,10 +675,9 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
     BaseData* base = entry->Data;
     int count = 0;
-    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
-         it != base->Market.end(); ++it)
+    for (auto const& [goodID, marketGood] : base->Market)
     {
-        if (MarketGoodInDemand(it->second))
+        if (MarketGoodInDemand(marketGood))
             count++;
     }
     *outCount = count;
@@ -698,14 +695,13 @@ SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int*
     BaseData* base = entry->Data;
     int const maxCount = *outCount;
     int count = 0;
-    for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = base->Market.begin();
-         it != base->Market.end(); ++it)
+    for (auto const& [goodID, marketGood] : base->Market)
     {
-        if (!MarketGoodInDemand(it->second))
+        if (!MarketGoodInDemand(marketGood))
             continue;
         if (count >= maxCount)
             continue;
-        outGoods[count++] = it->second.GoodID;
+        outGoods[count++] = marketGood.GoodID;
     }
     *outCount = count;
     return 0;

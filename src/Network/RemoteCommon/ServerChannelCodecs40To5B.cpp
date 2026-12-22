@@ -807,9 +807,9 @@ unsigned int CServerMiscObjUpdatePacket::Encode(unsigned char** bufferHolder,
     if ((Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
     {
         if (!stream.Put(&IDCount, sizeof(IDCount))) return PACKET_ENCODE_OVERFLOW;
-        for (std::vector<unsigned int>::const_iterator it = IDs.begin(); it != IDs.end(); ++it)
+        for (unsigned int id : IDs)
         {
-            if (!stream.Put(&*it, sizeof(*it))) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&id, sizeof(id))) return PACKET_ENCODE_OVERFLOW;
         }
     }
     return stream.FinishEncodeSuccess(outLength);

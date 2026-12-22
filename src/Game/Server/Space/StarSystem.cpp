@@ -837,11 +837,10 @@ void CStarSystem::ProcessDockQueue()
     std::list<unsigned int> landed;
 
     // An entry queued during the walk is visited too.
-    for (std::list<SystemDockEntry>::iterator entry = m_DockQueue.begin();
-         entry != m_DockQueue.end(); ++entry)
+    for (SystemDockEntry& entry : m_DockQueue)
     {
-        CSrvGameObject* const obj = SystemDockEntry::WatchedObject(entry->Object);
-        CSrvGameObject* const dockTarget = SystemDockEntry::WatchedObject(entry->Target);
+        CSrvGameObject* const obj = SystemDockEntry::WatchedObject(entry.Object);
+        CSrvGameObject* const dockTarget = SystemDockEntry::WatchedObject(entry.Target);
 
         // A ship deleted after it was queued (destroyed in the same step) has cleared its
         // watcher; its entry is dropped.
@@ -850,7 +849,7 @@ void CStarSystem::ProcessDockQueue()
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: A ship queued to dock at base %s no longer exists; "
                   "its dock is dropped\n",
-                  __FILE__, __LINE__, FormatLogID(entry->BaseID, true));
+                  __FILE__, __LINE__, FormatLogID(entry.BaseID, true));
             continue;
         }
 
@@ -865,7 +864,7 @@ void CStarSystem::ProcessDockQueue()
                 targetID = dockTarget->GetID();
         }
 
-        if (entry->Land)
+        if (entry.Land)
         {
             // Every player in the system is told (FLPACKET_SERVER_LAND, and the
             // multiplayer autosave of the owner's slot). The object id is re-read for
@@ -873,12 +872,12 @@ void CStarSystem::ProcessDockQueue()
             for (CObserver& view : m_Players)
             {
                 unsigned int objID = obj->GetID();
-                view.OnObjectLanded(&objID, &targetID, &entry->BaseID);
+                view.OnObjectLanded(&objID, &targetID, &entry.BaseID);
             }
 
             pub::Controller::DockEventMessage event;
             event.ShipID = obj->GetID();
-            event.BaseID = entry->BaseID;
+            event.BaseID = entry.BaseID;
             event.TargetID = targetID;
             event.Land = true;
             Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
@@ -898,7 +897,7 @@ void CStarSystem::ProcessDockQueue()
         {
             pub::Controller::DockEventMessage event;
             event.ShipID = obj->GetID();
-            event.BaseID = entry->BaseID;
+            event.BaseID = entry.BaseID;
             event.TargetID = targetID;
             event.Land = false;
             Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
@@ -907,9 +906,8 @@ void CStarSystem::ProcessDockQueue()
 
     // Every collected player leaves the system; in single player the system
     // is also shut down.
-    for (std::list<unsigned int>::iterator it = landed.begin(); it != landed.end(); ++it)
+    for (unsigned int playerID : landed)
     {
-        unsigned int const playerID = *it;
         RemovePlayer(playerID);
         g_Players[playerID].FlushPendingVisits();
         if (SinglePlayer())
@@ -1128,10 +1126,9 @@ CStarSystem::~CStarSystem()
 // Retail: 0x06d10200
 void SysDB_Shutdown()
 {
-    for (SysDB::SysMapType::iterator it = SysDB::g_SysMap.begin();
-         it != SysDB::g_SysMap.end(); ++it)
+    for (auto& [systemID, system] : SysDB::g_SysMap)
     {
-        it->second.Shutdown();
+        system.Shutdown();
     }
     SysDB::g_SysMap.clear();
 }

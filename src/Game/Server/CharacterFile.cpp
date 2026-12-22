@@ -332,11 +332,11 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record
         return;
     }
     // Only an existing node is updated; no match adds nothing.
-    for (std::list<CollisionGroupDesc>::iterator it = groups.begin(); it != groups.end(); ++it)
+    for (CollisionGroupDesc& entry : groups)
     {
-        if (it->ID == group->ID)
+        if (entry.ID == group->ID)
         {
-            it->Health = (float)reader.GetValueFloat(1);
+            entry.Health = (float)reader.GetValueFloat(1);
             return;
         }
     }
@@ -1347,22 +1347,20 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     fprintf(out, "\n");
 
     // `visit`: one line per entry of the committed VisitMap.
-    for (std::map<unsigned int, unsigned char>::const_iterator vi = VisitMap.begin();
-         vi != VisitMap.end(); ++vi)
+    for (auto const& [solarID, visitFlags] : VisitMap)
     {
         char visitBuf[64];
-        sprintf_s(visitBuf, "%u, %u", vi->first, (unsigned int)vi->second);
+        sprintf_s(visitBuf, "%u, %u", solarID, (unsigned int)visitFlags);
         fprintf(out, "%s = %s\n", "visit", visitBuf);
     }
 
     fprintf(out, "\n");
 
     // `log`: one line per MissionLog FmtStr.
-    for (std::list<FmtStr>::const_iterator li = MissionLog.begin();
-         li != MissionLog.end(); ++li)
+    for (FmtStr const& entry : MissionLog)
     {
         char logText[LOG_LINE_SIZE];
-        Server_FormatMissionLogEntry(logText, *li);
+        Server_FormatMissionLogEntry(logText, entry);
         fprintf(out, "%s = %s\n", "log", logText);
     }
 
@@ -1546,9 +1544,8 @@ void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen)
 void PlayerData::SendMissionLog(unsigned int sessionID)
 {
     int size = (int)sizeof(MissionLogDataHeader);
-    for (std::list<FmtStr>::const_iterator it = MissionLog.begin();
-         it != MissionLog.end(); ++it)
-        size += it->MissionLogEntrySize();
+    for (FmtStr const& entry : MissionLog)
+        size += entry.MissionLogEntrySize();
 
     unsigned char* const block = static_cast<unsigned char*>(::operator new((size_t)size));
     MissionLogDataHeader* const header = reinterpret_cast<MissionLogDataHeader*>(block);
@@ -1556,9 +1553,8 @@ void PlayerData::SendMissionLog(unsigned int sessionID)
     header->Count = (int)MissionLog.size();
     unsigned char* cursor = block + sizeof(MissionLogDataHeader);
     int offset = (int)sizeof(MissionLogDataHeader);
-    for (std::list<FmtStr>::const_iterator it = MissionLog.begin();
-         it != MissionLog.end(); ++it)
-        AppendMissionLogData(&*it, cursor, offset, size);
+    for (FmtStr const& entry : MissionLog)
+        AppendMissionLogData(&entry, cursor, offset, size);
     g_ClientInterface->SendCommonSetMissionLog(sessionID, block, (unsigned int)offset);
 }
 

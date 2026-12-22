@@ -32,10 +32,10 @@ inline std::vector<unsigned int> IntersectIDs(std::vector<unsigned int> const& f
                                               std::vector<unsigned int> const& second)
 {
     std::vector<unsigned int> result;
-    for (std::vector<unsigned int>::const_iterator it = first.begin(); it != first.end(); ++it)
+    for (unsigned int id : first)
     {
-        if (Contains(second, *it))
-            AppendUnique(&result, *it);
+        if (Contains(second, id))
+            AppendUnique(&result, id);
     }
     return std::vector<unsigned int>(result.begin(), result.end());
 }

@@ -603,10 +603,8 @@ unsigned int CServerCreateLootPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&count, sizeof(count))) return PACKET_ENCODE_OVERFLOW;
     if (count != 0)
     {
-        for (std::list<RPCServerLootRecord>::const_iterator it = Loot.begin();
-            it != Loot.end(); ++it)
+        for (const RPCServerLootRecord& record : Loot)
         {
-            const RPCServerLootRecord& record = *it;
             if (!stream.Put(&record.LootID, sizeof(record.LootID))) return PACKET_ENCODE_OVERFLOW;
             const unsigned short contentsID = Archetype::LargeIDToSmallID(record.ContentsNickname);
             if (!stream.Put(&contentsID, sizeof(contentsID))) return PACKET_ENCODE_OVERFLOW;

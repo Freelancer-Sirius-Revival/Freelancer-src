@@ -211,9 +211,9 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
 
     // Every step index under its zone.
     int stepIndex = 0;
-    for (std::vector<ZonePathLabel*>::iterator it = steps.begin(); it != steps.end(); ++it)
+    for (ZonePathLabel const* label : steps)
     {
-        unsigned int const zoneID = (*it)->ZoneID;
+        unsigned int const zoneID = label->ZoneID;
         std::map<unsigned int, std::vector<int>>::iterator found = ZoneSteps.find(zoneID);
         if (found == ZoneSteps.end())
         {
@@ -274,32 +274,30 @@ void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int firs
     if (last == -1)
         last = (int)Points.size() - 1;
 
-    for (std::vector<PatrolPathObject>::iterator object = Objects.begin();
-         object != Objects.end(); ++object)
+    for (PatrolPathObject const& object : Objects)
     {
         // A zero mask never matches.
         unsigned int type = 0xffffffff;
         if (typeMask != 0)
-            pub::SpaceObj::GetType(object->ObjectID, type);
+            pub::SpaceObj::GetType(object.ObjectID, type);
         if ((type & typeMask) == 0)
             continue;
 
-        for (std::vector<int>::iterator index = object->PointIndices.begin();
-             index != object->PointIndices.end(); ++index)
+        for (int index : object.PointIndices)
         {
             // Signed: inside [first, last]; when first > last (wrapping): outside (last, first).
             bool inRange;
             if (first <= last)
-                inRange = first <= *index && *index <= last;
+                inRange = first <= index && index <= last;
             else
-                inRange = first <= *index || *index <= last;
+                inRange = first <= index || index <= last;
             if (!inRange)
                 continue;
 
             // The first index in range settles the object: added unless out already holds
             // its id, then the index scan stops.
-            if (FindPathObject(out, object->ObjectID) == out->end())
-                out->insert(out->end(), *object);
+            if (FindPathObject(out, object.ObjectID) == out->end())
+                out->insert(out->end(), object);
             break;
         }
     }
@@ -332,11 +330,11 @@ bool PatrolPath::GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegm
     out->reserve(steps.size() * 2);
 
     // {step, step + 1} each.
-    for (std::vector<int>::const_iterator step = steps.begin(); step != steps.end(); ++step)
+    for (int step : steps)
     {
         PatrolPathSegment segment;
-        segment.FirstPoint = *step;
-        segment.SecondPoint = *step + 1;
+        segment.FirstPoint = step;
+        segment.SecondPoint = step + 1;
         out->insert(out->end(), 1, segment);
     }
     return true;
@@ -348,10 +346,9 @@ int PatrolPath::GetZoneIDs(std::vector<unsigned int>* out)
     out->clear();
     out->reserve(ZoneSteps.size());
 
-    for (std::map<unsigned int, std::vector<int>>::iterator it = ZoneSteps.begin();
-         it != ZoneSteps.end(); ++it)
+    for (auto const& [zoneID, steps] : ZoneSteps)
     {
-        out->insert(out->end(), 1, it->first);
+        out->insert(out->end(), 1, zoneID);
     }
     return (int)out->size();
 }

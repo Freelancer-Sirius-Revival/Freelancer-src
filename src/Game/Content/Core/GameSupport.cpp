@@ -145,8 +145,8 @@ namespace
                 reinterpret_cast<BestPathPoint*>(data.data() + sizeof(BestPathHeader));
             int count = 0;
             Vector last = {0.0f, 0.0f, 0.0f};
-            for (std::list<NNPathLeg>::const_iterator leg = legs.begin(); leg != legs.end(); ++leg)
-                AppendLegPoints(points, &count, &last, &*leg, request->FromSystemID);
+            for (NNPathLeg const& leg : legs)
+                AppendLegPoints(points, &count, &last, &leg, request->FromSystemID);
 
             header->ClientCookie = request->ClientCookie;
             header->Count = count;

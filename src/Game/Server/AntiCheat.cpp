@@ -548,11 +548,10 @@ namespace
         if (hull != nullptr && pub::Market::GetPrice(baseID, hull->ID, hullPrice) == 0 && hullPrice > 0.0f)
             bound += (double)hullPrice * priceScale * shipFraction + 1.0;
 
-        for (std::list<EquipDesc>::const_iterator it = player.Equipment.begin(); it != player.Equipment.end(); ++it)
-            bound += (ArchPrice(baseID, it->ArchID) * priceScale * usedFraction + 1.0) * (double)it->Count;
-        for (std::vector<EquipDesc>::const_iterator it = package.AddonLow.begin(); it != package.AddonLow.end();
-             ++it)
-            bound += (ArchPrice(baseID, it->ArchID) * priceScale + 1.0) * (double)it->Count;
+        for (EquipDesc const& item : player.Equipment)
+            bound += (ArchPrice(baseID, item.ArchID) * priceScale * usedFraction + 1.0) * (double)item.Count;
+        for (EquipDesc const& item : package.AddonLow)
+            bound += (ArchPrice(baseID, item.ArchID) * priceScale + 1.0) * (double)item.Count;
         return bound;
     }
 
@@ -989,9 +988,9 @@ unsigned int QueuedDockBase(unsigned int baseID, unsigned int sessionID)
         // server lands it once it is inside the docking sphere.
         std::list<CSrvGameObject*> solars;
         system->CollectDockableSolars(solars, 0);
-        for (std::list<CSrvGameObject*>::const_iterator it = solars.begin(); it != solars.end(); ++it)
+        for (CSrvGameObject const* object : solars)
         {
-            CSrvEqObj const* const solar = static_cast<CSrvEqObj const*>(*it);
+            CSrvEqObj const* const solar = static_cast<CSrvEqObj const*>(object);
             if (!solar->IsShipReadyToLand(shipID))
                 continue;
             CEqObj const* const eqobj = solar->Ceqobj();
@@ -1086,18 +1085,17 @@ void ReportDetector(PlayerData const& player, char const* reason, long long surp
 {
     // The archetypes the player has more of than at base entry.
     std::map<unsigned int, long long> counts;
-    for (std::list<EquipDesc>::const_iterator it = player.Equipment.begin(); it != player.Equipment.end(); ++it)
-        counts[it->ArchID] += it->Count;
-    for (std::list<EquipDesc>::const_iterator it = player.EquipSnapshot.begin(); it != player.EquipSnapshot.end();
-         ++it)
-        counts[it->ArchID] -= it->Count;
+    for (EquipDesc const& item : player.Equipment)
+        counts[item.ArchID] += item.Count;
+    for (EquipDesc const& item : player.EquipSnapshot)
+        counts[item.ArchID] -= item.Count;
     std::string items;
-    for (std::map<unsigned int, long long>::const_iterator it = counts.begin(); it != counts.end(); ++it)
+    for (auto const& [archID, count] : counts)
     {
-        if (it->second <= 0)
+        if (count <= 0)
             continue;
         char item[40];
-        snprintf(item, sizeof(item), "%s%u x%lld", items.empty() ? "" : ", ", it->first, it->second);
+        snprintf(item, sizeof(item), "%s%u x%lld", items.empty() ? "" : ", ", archID, count);
         if (items.size() + strlen(item) > MAX_REPORTED_ITEM_CHARS)
             break;
         items += item;
@@ -1114,17 +1112,15 @@ int PackageCountThisVisit(unsigned int sessionID, unsigned int archID)
     if (state == nullptr)
         return 0;
     long long total = 0;
-    for (std::map<unsigned int, unsigned int>::const_iterator it = state->VisitPackages.begin();
-         it != state->VisitPackages.end(); ++it)
+    for (auto const& [packageID, packageCount] : state->VisitPackages)
     {
-        CGoodInfo const* const package = GoodList::FindByID(it->first);
+        CGoodInfo const* const package = GoodList::FindByID(packageID);
         if (package == nullptr)
             continue;
-        for (std::vector<EquipDesc>::const_iterator addon = package->AddonLow.begin();
-             addon != package->AddonLow.end(); ++addon)
+        for (EquipDesc const& addon : package->AddonLow)
         {
-            if (addon->ArchID == archID && addon->Count > 0)
-                total += (long long)addon->Count * (long long)it->second;
+            if (addon.ArchID == archID && addon.Count > 0)
+                total += (long long)addon.Count * (long long)packageCount;
         }
     }
     return total > (long long)INT_MAX ? INT_MAX : (int)total;

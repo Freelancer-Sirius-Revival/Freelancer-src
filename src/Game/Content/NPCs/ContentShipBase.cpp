@@ -111,11 +111,11 @@ void CContentShipBase::AddDamage(unsigned int const* attackerID, float amount)
     unsigned int id = *attackerID;
     if (!IsSetID(id))
         return;
-    for (std::vector<std::pair<unsigned int, float>>::iterator it = m_Damage.begin(); it != m_Damage.end(); ++it)
+    for (auto& [sourceID, damage] : m_Damage)
     {
-        if (it->first == id)
+        if (sourceID == id)
         {
-            it->second = amount + it->second;
+            damage = amount + damage;
             return;
         }
     }
@@ -130,17 +130,17 @@ void CContentShipBase::GetTopDamagers(unsigned int* outTopPlayer, unsigned int* 
     unsigned int topPlayer = 0;
     float maxAny = 0.0f;
     float maxPlayer = 0.0f;
-    for (std::vector<std::pair<unsigned int, float>>::const_iterator it = m_Damage.begin(); it != m_Damage.end(); ++it)
+    for (auto const& [attackerID, damage] : m_Damage)
     {
-        if (FindContentPlayerStateByShip(&it->first) != nullptr && it->second >= maxPlayer)
+        if (FindContentPlayerStateByShip(&attackerID) != nullptr && damage >= maxPlayer)
         {
-            maxPlayer = it->second;
-            topPlayer = it->first;
+            maxPlayer = damage;
+            topPlayer = attackerID;
         }
-        if (it->second >= maxAny)
+        if (damage >= maxAny)
         {
-            maxAny = it->second;
-            topAny = it->first;
+            maxAny = damage;
+            topAny = attackerID;
         }
     }
     *outTopPlayer = topPlayer;
@@ -150,9 +150,9 @@ void CContentShipBase::GetTopDamagers(unsigned int* outTopPlayer, unsigned int* 
 // Retail: 0x06f575a0
 bool CContentShipBase::HasClassID(unsigned int const* classID) const
 {
-    for (std::vector<unsigned int>::const_iterator it = m_ClassIDs.begin(); it != m_ClassIDs.end(); ++it)
+    for (unsigned int ownClassID : m_ClassIDs)
     {
-        if (*it == *classID)
+        if (ownClassID == *classID)
             return true;
     }
     return false;
@@ -164,9 +164,9 @@ bool CContentShipBase::IsInShipClass(unsigned int const* shipClassID) const
     std::vector<unsigned int>* members = FindShipClass(shipClassID);
     if (members == nullptr)
         return false;
-    for (std::vector<unsigned int>::const_iterator it = members->begin(); it != members->end(); ++it)
+    for (unsigned int member : *members)
     {
-        if (HasClassID(&*it))
+        if (HasClassID(&member))
             return true;
     }
     return false;
@@ -219,8 +219,8 @@ void CContentShipBase::CancelDirectives()
     pub::AI::CDirectiveCancelOp op;
     pub::AI::SubmitDirective(SpaceObjID, &op);
     std::list<CObjListDirective*>& items = m_Directives.Items;
-    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
-        (*it)->Release();
+    for (CObjListDirective* directive : items)
+        directive->Release();
     std::list<CObjListDirective*>::iterator node = items.begin();
     while (node != items.end())
         node = items.erase(node);
@@ -243,19 +243,19 @@ void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newLis
     pub::AI::SubmitDirective(SpaceObjID, &op);
 
     std::list<CObjListDirective*>& items = m_Directives.Items;
-    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
-        (*it)->Release();
+    for (CObjListDirective* directive : items)
+        directive->Release();
     items.clear();
     m_CurrentDirective = items.end();
-    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
-        (*it)->Release();
+    for (CObjListDirective* directive : items)
+        directive->Release();
     items.clear();
 
     if (newList != &items)
         items = *newList;
 
-    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
-        (*it)->AddRef();
+    for (CObjListDirective* directive : items)
+        directive->AddRef();
     m_CurrentDirective = items.end();
     AdvanceDirective();
 }
@@ -318,17 +318,17 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
     pub::AI::SubmitDirective(SpaceObjID, &op);
 
     std::list<CObjListDirective*>& items = m_Directives.Items;
-    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
-        (*it)->Release();
+    for (CObjListDirective* directive : items)
+        directive->Release();
     items.clear();
     m_CurrentDirective = items.end();
-    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
-        (*it)->Release();
+    for (CObjListDirective* directive : items)
+        directive->Release();
     items.clear();
 
     items = leader->m_Directives.Items;
-    for (std::list<CObjListDirective*>::iterator it = items.begin(); it != items.end(); ++it)
-        (*it)->AddRef();
+    for (CObjListDirective* directive : items)
+        directive->AddRef();
 
     CObjListDock* dock = items.empty() ? nullptr : dynamic_cast<CObjListDock*>(items.front());
     if (dock != nullptr)
@@ -350,8 +350,8 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
 std::list<CObjListDirective*> CContentShipBase::CopyDirectives() const
 {
     std::list<CObjListDirective*> copy = m_Directives.Items;
-    for (std::list<CObjListDirective*>::iterator it = copy.begin(); it != copy.end(); ++it)
-        (*it)->AddRef();
+    for (CObjListDirective* directive : copy)
+        directive->AddRef();
     return copy;
 }
 

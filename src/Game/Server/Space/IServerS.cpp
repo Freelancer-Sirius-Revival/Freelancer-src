@@ -1123,9 +1123,9 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
             bool queued = false;
             std::list<CSrvGameObject*> solars;
             system->CollectDockableSolars(solars, 0);
-            for (std::list<CSrvGameObject*>::const_iterator it = solars.begin(); it != solars.end(); ++it)
+            for (CSrvGameObject* solar : solars)
             {
-                if (static_cast<CSrvEqObj*>(*it)->IsShipQueued(shipID))
+                if (static_cast<CSrvEqObj*>(solar)->IsShipQueued(shipID))
                 {
                     queued = true;
                     break;

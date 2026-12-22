@@ -182,10 +182,8 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& playerID, CCargoEnumer
     PlayerSlot* player = PlayerDB_GetPlayer(playerID);
     if (!player) return PUB_RESULT_NOT_FOUND;
 
-    for (std::list<EquipDesc>::const_iterator it = player->GetEquipment().begin();
-         it != player->GetEquipment().end(); ++it)
+    for (EquipDesc const& item : player->GetEquipment())
     {
-        EquipDesc const& item = *it;
         if (item.Equipped)
             continue;
         unsigned int const goodID = Arch2Good(item.ArchID);
@@ -343,10 +341,8 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outVal
 
     outValue = Resale::g_ShipFraction * shipGood->Price;
 
-    for (std::list<EquipDesc>::const_iterator it = player->GetEquipment().begin();
-         it != player->GetEquipment().end(); ++it)
+    for (EquipDesc const& item : player->GetEquipment())
     {
-        EquipDesc const& item = *it;
         if (!IsSetID(item.ArchID)) continue;
         const CGoodInfo* itemGood = GoodList::FindByArchetype(item.ArchID);
         if (!itemGood) continue;

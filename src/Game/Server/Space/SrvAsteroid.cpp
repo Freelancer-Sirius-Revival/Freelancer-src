@@ -99,8 +99,8 @@ struct SrvAsteroidCube
     // Retail: 0x06d048f0
     ~SrvAsteroidCube()
     {
-        for (std::map<unsigned long, CSrvGameObject*>::iterator it = Objects.begin(); it != Objects.end(); ++it)
-            it->second->DestroyNotify();
+        for (auto const& [asteroidID, object] : Objects)
+            object->DestroyNotify();
     }
 
     void ApplyMarker(CmnAsteroid::AsteroidMarker const* marker);
@@ -144,9 +144,8 @@ void SrvAsteroid_UpdateSystem(IObjDB* db)
     SrvAsteroidSystemMap::iterator it = s_SrvAsteroidSystems.find(systemID);
     if (it == s_SrvAsteroidSystems.end())
         return;
-    for (std::list<SrvAsteroidField*>::iterator field = it->second.m_Fields.begin();
-         field != it->second.m_Fields.end(); ++field)
-        (*field)->Update();
+    for (SrvAsteroidField* field : it->second.m_Fields)
+        field->Update();
 }
 
 // Single player. No find first: an existing entry is kept and reused,
@@ -178,8 +177,8 @@ SrvAsteroidSystem::~SrvAsteroidSystem()
 {
     if (m_CmnSystem != nullptr)
         m_CmnSystem->Release();
-    for (std::list<SrvAsteroidField*>::iterator it = m_Fields.begin(); it != m_Fields.end(); ++it)
-        delete *it;
+    for (SrvAsteroidField* field : m_Fields)
+        delete field;
 }
 
 // Helpers local to this file.
@@ -289,8 +288,8 @@ void SrvAsteroidSystem::Load(const char* path)
 // Retail: 0x06d03d40
 void SrvAsteroidSystem::Update()
 {
-    for (std::list<SrvAsteroidField*>::iterator it = m_Fields.begin(); it != m_Fields.end(); ++it)
-        (*it)->Update();
+    for (SrvAsteroidField* field : m_Fields)
+        field->Update();
 }
 
 // Retail: 0x06d03d70
