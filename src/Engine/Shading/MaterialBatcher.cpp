@@ -243,64 +243,16 @@ void CMaterialBatcher::BuildBatchDispatch(BatchBin* bin, BatchDispatch* dispatch
     }
 }
 
-CMaterialBatcherController::CMaterialBatcherController(CMaterialBatcher* owner)
-    : m_Owner(owner)
-{
-}
-
 // Retail: 0x06ecba70
-Genresult DACOM_API CMaterialBatcherController::QueryInterface(const char* iid, void** out)
+IDAComponent* CMaterialBatcher::FindInterface(const char* iid)
 {
-    IDAComponent* face;
     if (std::strcmp(iid, IID_IMaterialBatcher) == 0 || std::strcmp(iid, IID_IMaterialBatcher2) == 0)
-        face = m_Owner;
-    else if (std::strcmp(iid, IID_IMaterialLibrary) == 0)
-        face = &m_Owner->m_Library;
-    else if (std::strcmp(iid, IID_IAggregateComponent) == 0)
-        face = &m_Owner->m_Library.GetAggregate();
-    else
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    face->AddRef();
-    *out = face;
-    return GR_OK;
-}
-
-unsigned long DACOM_API CMaterialBatcherController::AddRef()
-{
-    return ++m_Owner->m_RefCount;
-}
-
-// Retail: 0x06ecbb30
-unsigned long DACOM_API CMaterialBatcherController::Release()
-{
-    // Saturates at zero; the count is set back to one before the owner is destroyed.
-    if (m_Owner->m_RefCount != 0)
-        --m_Owner->m_RefCount;
-    const unsigned long next = m_Owner->m_RefCount;
-    if (next == 0)
-    {
-        CMaterialBatcher* deleteOwner = m_Owner;
-        deleteOwner->m_RefCount = 1;
-        delete deleteOwner;
-    }
-    return next;
-}
-
-void CMaterialBatcher::AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
-{
-    m_ControllingUnknown = outer != nullptr
-        ? outer : static_cast<IDAComponent*>(&m_Controller);
-    if (outer != nullptr)
-        *innerOut = static_cast<IDAComponent*>(&m_Controller);
+        return this;
+    return m_Library.FindInterface(iid);
 }
 
 CMaterialBatcher::CMaterialBatcher()
-    : m_RefCount(1),
-      m_Outer(nullptr),
+    : m_Outer(nullptr),
       m_Pipeline(nullptr),
       m_RpVertexBuffer(nullptr),
       m_RpIndexBuffer(nullptr),
@@ -312,12 +264,9 @@ CMaterialBatcher::CMaterialBatcher()
       m_RecordTag(nullptr),
       m_RecordTagContext(nullptr),
       m_ScratchOffset(0),
-      m_ScratchResetOffset(0),
-      m_Controller(this),
-      m_ControllingUnknown(&m_Controller)
+      m_ScratchResetOffset(0)
 {
     m_Library.SetOwnerBatcher(this);
-    m_Library.SetControllingUnknown(this);
     m_BinOrder[0] = NO_BATCH_BIN;
     m_BinOrder[1] = NO_BATCH_BIN;
 }
@@ -326,22 +275,6 @@ CMaterialBatcher::~CMaterialBatcher()
 {
     m_Library.ClearRuntime();
     ResetScratch();
-}
-
-Genresult DACOM_API CMaterialBatcher::QueryInterface(const char* iid, void** out)
-{
-    // The factory sets m_ControllingUnknown before InitializeFromDescriptor runs.
-    return m_ControllingUnknown->QueryInterface(iid, out);
-}
-
-unsigned long DACOM_API CMaterialBatcher::AddRef()
-{
-    return m_ControllingUnknown->AddRef();
-}
-
-unsigned long DACOM_API CMaterialBatcher::Release()
-{
-    return m_ControllingUnknown->Release();
 }
 
 // Retail: 0x06ec85a0

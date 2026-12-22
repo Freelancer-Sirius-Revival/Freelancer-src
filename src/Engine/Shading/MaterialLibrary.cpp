@@ -28,80 +28,33 @@ namespace
     constexpr unsigned long GLOBAL_RECORD_RESERVE_EXTRA = 6;
 } // namespace
 
-CMaterialLibraryController::CMaterialLibraryController(CMaterialLibrary* owner)
-    : m_Owner(owner)
-{
-}
-
 // Retail: 0x06ecf100
-Genresult DACOM_API CMaterialLibraryController::QueryInterface(const char* iid, void** out)
+IDAComponent* CMaterialLibrary::FindInterface(const char* iid)
 {
-    IDAComponent* face;
     if (std::strcmp(iid, IID_IMaterialLibrary) == 0)
-        face = m_Owner;
-    else if (std::strcmp(iid, IID_IAggregateComponent) == 0)
-        face = &m_Owner->m_Aggregate;
-    else
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    face->AddRef();
-    *out = face;
-    return GR_OK;
+        return static_cast<IMaterialLibrary*>(this);
+    if (std::strcmp(iid, IID_IAggregateComponent) == 0)
+        return static_cast<IAggregateComponent*>(this);
+    return nullptr;
 }
 
-// Retail: 0x06ecb930
-unsigned long DACOM_API CMaterialLibraryController::AddRef()
+// A library inside a batcher starts the batcher, which calls InitializeBase after the scratch allocation.
+Genresult DACOM_API CMaterialLibrary::Initialize()
 {
-    return ++m_Owner->m_RefCount;
+    if (m_OwnerBatcher != nullptr)
+        return m_OwnerBatcher->StartupFromOuter();
+    return InitializeBase(m_Outer);
 }
 
-// Retail: 0x06ecf1c0
-unsigned long DACOM_API CMaterialLibraryController::Release()
+void CMaterialLibrary::SetOwnerBatcher(CMaterialBatcher* batcher)
 {
-    // The count saturates at 0; the destructor sees 1.
-    if (m_Owner->m_RefCount > 0)
-        --m_Owner->m_RefCount;
-    const unsigned long result = m_Owner->m_RefCount;
-    if (result == 0)
-    {
-        m_Owner->m_RefCount = 1;
-        delete m_Owner;
-        return 0;
-    }
-    return result;
-}
-
-CFLibraryAggregate::CFLibraryAggregate() : m_Owner(nullptr) {}
-
-Genresult DACOM_API CFLibraryAggregate::QueryInterface(const char* iid, void** out)
-{
-    return m_Owner->QueryInterface(iid, out);
-}
-
-unsigned long DACOM_API CFLibraryAggregate::AddRef()
-{
-    return m_Owner->AddRef();
-}
-
-unsigned long DACOM_API CFLibraryAggregate::Release()
-{
-    return m_Owner->Release();
-}
-
-// An embedded library starts its owning batcher, which calls InitializeBase after scratch allocation.
-Genresult DACOM_API CFLibraryAggregate::Initialize()
-{
-    if (m_Owner->m_OwnerBatcher != nullptr)
-        return m_Owner->m_OwnerBatcher->StartupFromOuter();
-    return m_Owner->InitializeBase(m_Owner->m_Outer);
+    m_OwnerBatcher = batcher;
+    SetController(batcher);
 }
 
 // Retail: 0x06ecbfb0
 Genresult CMaterialLibrary::InitializeFromDescriptor(const AggregatedComponentDesc* desc)
 {
-    // desc's Outer becomes m_Outer.
     m_Outer = desc->Outer;
     return GR_OK;
 }
@@ -125,18 +78,9 @@ Genresult CMaterialLibrary::InitializeBase(IDAComponent* outer)
     return GR_OK;
 }
 
-void CMaterialLibrary::AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
-{
-    m_ControllingUnknown = outer != nullptr
-        ? outer : static_cast<IDAComponent*>(&m_Controller);
-    if (outer != nullptr)
-        *innerOut = static_cast<IDAComponent*>(&m_Controller);
-}
-
 CMaterialLibrary::CMaterialLibrary()
-    : m_RefCount(1), m_Outer(nullptr), m_OwnerBatcher(nullptr), m_NextGroupID(1), m_Controller(this), m_ControllingUnknown(&m_Controller)
+    : m_Outer(nullptr), m_OwnerBatcher(nullptr), m_NextGroupID(1)
 {
-    m_Aggregate.SetOwner(this);
     m_RemapScratch[0] = '\0';
 }
 
@@ -147,22 +91,6 @@ Genresult CMaterialLibrary::ClearRuntime()
     m_MapRules.clear();
     m_Groups.clear();
     return GR_GENERIC;
-}
-
-Genresult DACOM_API CMaterialLibrary::QueryInterface(const char* iid, void** out)
-{
-    // m_ControllingUnknown is m_Controller, or the batcher when the library is embedded in one.
-    return m_ControllingUnknown->QueryInterface(iid, out);
-}
-
-unsigned long DACOM_API CMaterialLibrary::AddRef()
-{
-    return m_ControllingUnknown->AddRef();
-}
-
-unsigned long DACOM_API CMaterialLibrary::Release()
-{
-    return m_ControllingUnknown->Release();
 }
 
 // Insert at the front so later rules take precedence.

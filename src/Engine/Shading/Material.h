@@ -7,30 +7,16 @@
 #pragma once
 
 #include "ShadingInternal.h"
-
-class CMaterial;
-
-// The nondelegating controller at the end of every material object: the reference count and
-// the owner.
-class CMaterialInner final : public IDAComponent
-{
-public:
-    explicit CMaterialInner(CMaterial* owner);
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-private:
-    unsigned long m_RefCount;
-    CMaterial* m_Owner;
-};
+#include "DACOM/AggregatedComponent.h"
 
 // The part every Shading material shares. The sixteen material classes derive
-// from it and add their own members after it; CMaterialObject<> appends the aggregation tail.
+// from it and add their own members after it; CMaterialObject<> makes each a component.
 class CMaterial : public IMaterial
 {
 public:
+    // IMaterial only.
+    IDAComponent* FindInterface(const char* iid);
+
     Genresult DACOM_API Initialize(IDAComponent* outer) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
     Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
@@ -525,40 +511,17 @@ public:
     MaterialParamTarget __thiscall GetParameterAddress(unsigned long index) override;
 };
 
-// The complete material object: the material class, then the aggregation tail (the
-// controlling outer and the inner unknown). The tail sits at a different place per class.
+// The complete material object: the material class as a component that can be aggregated.
 template <class ImplType>
-class CMaterialObject final : public ImplType
+class CMaterialObject final : public CAggregatedComponent<CMaterialObject<ImplType>, ImplType>
 {
 public:
-    CMaterialObject() : m_Outer(&m_Inner), m_Inner(this) {}
-
-    // The public face always delegates to the controlling outer.
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override
-    {
-        return m_Outer->QueryInterface(iid, out);
-    }
-    unsigned long DACOM_API AddRef() override { return m_Outer->AddRef(); }
-    unsigned long DACOM_API Release() override { return m_Outer->Release(); }
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override
     {
-        return m_Inner.QueryInterface(iid, out);
+        return this->GetInnerUnknown()->QueryInterface(iid, out);
     }
-    unsigned long DACOM_API InnerAddRef() override { return m_Inner.AddRef(); }
-    unsigned long DACOM_API InnerRelease() override { return m_Inner.Release(); }
-
-    void ConfigureAggregation(AggregatedComponentDesc* desc)
-    {
-        m_Outer = desc->Outer;
-        if (m_Outer == nullptr)
-            m_Outer = &m_Inner;
-        else
-            *desc->InnerOut = &m_Inner;
-    }
-
-private:
-    IDAComponent* m_Outer;  // the controlling outer: the aggregating component, or Inner
-    CMaterialInner m_Inner;
+    unsigned long DACOM_API InnerAddRef() override { return this->GetInnerUnknown()->AddRef(); }
+    unsigned long DACOM_API InnerRelease() override { return this->GetInnerUnknown()->Release(); }
 };
 
 class CBatchedFace final : public IBatchedMaterial
@@ -581,28 +544,14 @@ private:
     class CBatchedMaterial* m_Owner; // the material that holds this face
 };
 
-class CBatchedController final : public IDAComponent
-{
-public:
-    explicit CBatchedController(class CBatchedMaterial* owner) : m_Owner(owner) {}
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-private:
-    class CBatchedMaterial* m_Owner; // the material that holds this face
-};
-
-class CBatchedMaterial final : public IMaterial
+class CBatchedMaterial final : public CAggregatedComponent<CBatchedMaterial, IMaterial>
 {
 public:
     CBatchedMaterial();
     ~CBatchedMaterial() noexcept(false);
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    // IMaterial and IBatchedMaterial.
+    IDAComponent* FindInterface(const char* iid);
 
     Genresult DACOM_API Initialize(IDAComponent* outer) override;
     Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
@@ -641,22 +590,16 @@ public:
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API InnerAddRef() override;
     unsigned long DACOM_API InnerRelease() override;
-    void ConfigureAggregation(AggregatedComponentDesc* desc);
 
 private:
-    // The batched face and the non-delegating unknown work on the material's own state.
+    // The batched face works on the material's own state.
     friend class CBatchedFace;
-    friend class CBatchedController;
 
     CBatchedFace m_Batched; // the IBatchedMaterial face
     unsigned long m_BatchBin; // -1 until set or cached by ApplyVerify
-    IDAComponent* m_InnerController; // retained nondelegating factory controller
+    IDAComponent* m_InnerController; // inner unknown of the wrapped material, holds a reference
     IMaterial* m_Inner;
     IMaterialBatcher2* m_Batcher; // queried in Initialize, borrowed
-    unsigned long m_RefCount;
-    IDAComponent* m_Outer;
-
-    CBatchedController m_Controller;
 
 public:
     IMaterial* InnerMaterial() const;

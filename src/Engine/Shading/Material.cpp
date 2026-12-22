@@ -314,40 +314,10 @@ namespace
     };
 } // namespace
 
-CMaterialInner::CMaterialInner(CMaterial* owner) : m_RefCount(1), m_Owner(owner) {}
-
-// Answers IMaterial only.
 // Retail: 0x06ebe3a0
-Genresult DACOM_API CMaterialInner::QueryInterface(const char* iid, void** out)
+IDAComponent* CMaterial::FindInterface(const char* iid)
 {
-    if (std::strcmp(iid, IID_IMaterial) == 0)
-    {
-        m_Owner->AddRef();
-        *out = static_cast<IMaterial*>(m_Owner);
-        return GR_OK;
-    }
-    *out = nullptr;
-    return GR_INTERFACE_UNSUPPORTED;
-}
-
-unsigned long DACOM_API CMaterialInner::AddRef()
-{
-    return ++m_RefCount;
-}
-
-// Retail: 0x06eb65f0
-unsigned long DACOM_API CMaterialInner::Release()
-{
-    // The inner count never delegates to the aggregate outer.
-    if (m_RefCount != 0)
-        --m_RefCount;
-    const unsigned long remaining = m_RefCount;
-    if (remaining == 0)
-    {
-        m_RefCount = 1;
-        delete m_Owner;
-    }
-    return remaining;
+    return std::strcmp(iid, IID_IMaterial) == 0 ? this : nullptr;
 }
 
 CMaterial::CMaterial()

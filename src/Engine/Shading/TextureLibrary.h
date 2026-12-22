@@ -6,6 +6,7 @@
 #pragma once
 
 #include "ShadingInternal.h"
+#include "DACOM/AggregatedComponent.h"
 
 #include <map>
 
@@ -60,38 +61,8 @@ struct TextureGroup
 
 class CTextureLibrary;
 
-// The non-delegating unknown of CTextureLibrary. The system container stores this face as the
-// node's inner component; the public QueryInterface goes through m_Outer.
-class CTextureLibraryController final : public IDAComponent
-{
-public:
-    explicit CTextureLibraryController(CTextureLibrary* owner);
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-private:
-    CTextureLibrary* m_Owner;
-};
-
-class CTexLibAggregate final : public IAggregateComponent
-{
-public:
-    CTexLibAggregate();
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-    Genresult DACOM_API Initialize() override;
-
-    void SetOwner(CTextureLibrary* value) { m_Owner = value; }
-
-private:
-    CTextureLibrary* m_Owner;
-};
-
-class CTextureLibrary final : public ITextureLibrary2
+class CTextureLibrary final
+    : public CAggregatedComponent<CTextureLibrary, ITextureLibrary2, IAggregateComponent>
 {
 public:
     CTextureLibrary();
@@ -99,9 +70,10 @@ public:
 
     Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    // ITextureLibrary2 and IAggregateComponent.
+    IDAComponent* FindInterface(const char* iid);
+
+    Genresult DACOM_API Initialize() override;
 
     Genresult DACOM_API SetGenericSlot(int index, unsigned long value) override;
     Genresult DACOM_API GetGenericSlot(int index, unsigned long* out) override;
@@ -148,19 +120,8 @@ public:
     Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) override;
     Genresult DACOM_API AllocateNewTextureID(int* outID) override;
 
-    // The aggregate wiring: with an outer, the outer receives the non-delegating unknown.
-    void AttachOuter(IDAComponent* outer, IDAComponent** innerOut);
-
 private:
-    // The aggregate face and the non-delegating unknown work on the library's own state.
-    friend class CTexLibAggregate;
-    friend class CTextureLibraryController;
-
-    CTexLibAggregate m_Aggregate;
-    unsigned long m_RefCount;
     IDAComponent* m_AggregateOwner; // the descriptor's Outer, borrowed
-    IDAComponent* m_Outer; // controlling unknown: the outer, else &m_Controller
-    CTextureLibraryController m_Controller; // non-delegating unknown
     IRenderPipeline* m_Pipeline;
     bool m_CapabilitiesCached;
     unsigned long m_SquareTexturesOnly; // QueryDeviceAbility(5)

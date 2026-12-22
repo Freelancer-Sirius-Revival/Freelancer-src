@@ -6,6 +6,7 @@
 #pragma once
 
 #include "ShadingInternal.h"
+#include "DACOM/AggregatedComponent.h"
 
 // Implementations of the animation interfaces declared in Shading/Shading.h.
 
@@ -61,70 +62,30 @@ private:
 
 class CMaterialAnimation;
 
-// The non-delegating unknown of CMaterialAnimation. The factory writes it to
-// AggregatedComponentDesc::InnerOut when Outer is set; the aggregate face is not handed out there.
-class CMaterialAnimationController final : public IDAComponent
-{
-public:
-    explicit CMaterialAnimationController(CMaterialAnimation* owner);
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-private:
-    CMaterialAnimation* m_Owner;
-};
-
-class CMatAnimAggregate final : public IAggregateComponent
-{
-public:
-    CMatAnimAggregate();
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-    Genresult DACOM_API Initialize() override;
-
-    void SetOwner(CMaterialAnimation* value) { m_Owner = value; }
-
-private:
-    CMaterialAnimation* m_Owner;
-};
-
 struct CRCAnimSlot
 {
     unsigned long CRC;
     CImaData* Data;
 };
 
-class CMaterialAnimation final : public IMatAnimLibrary
+class CMaterialAnimation final
+    : public CAggregatedComponent<CMaterialAnimation, IMatAnimLibrary, IAggregateComponent>
 {
 public:
     CMaterialAnimation();
     ~CMaterialAnimation();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    // IMatAnimLibrary and IAggregateComponent.
+    IDAComponent* FindInterface(const char* iid);
+
+    Genresult DACOM_API Initialize() override;
     void* DACOM_API LoadAnimationGroup(IFileSystem* fileSystem) override;
     Genresult DACOM_API UnloadAnimationGroup(void* groupHandle) override;
     Genresult DACOM_API CreateAnimationInstance(int param1, const NameKey* query,
                                                 IImaInstance** outInstance) override;
     Genresult DACOM_API TickAnimationInstances(int filter, float dt) override;
 
-    // The aggregate wiring: with an outer, the outer receives the non-delegating unknown.
-    void AttachOuter(IDAComponent* outer, IDAComponent** innerOut);
-
 private:
-    // The aggregate face and the non-delegating unknown work on the library's own state.
-    friend class CMatAnimAggregate;
-    friend class CMaterialAnimationController;
-
-    CMatAnimAggregate m_Aggregate;
-    unsigned long m_RefCount;
-    IDAComponent* m_Outer; // controlling unknown
-    CMaterialAnimationController m_Controller; // non-delegating unknown
     std::vector<CRCAnimSlot> m_CRCMap;
 
 public:

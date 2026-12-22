@@ -1,6 +1,5 @@
 // "BatchedMaterial": the material wrapper that forwards to a queued inner material and records its
-// batch bin. CBatchedFace is the IBatchedMaterial face, CBatchedController the controlling
-// unknown and CBatchedMaterial the material itself.
+// batch bin. CBatchedFace is the IBatchedMaterial face, CBatchedMaterial the material itself.
 //
 // The classes are declared in Material.h; the other material classes are in Material.cpp.
 //
@@ -127,8 +126,7 @@ Genresult DACOM_API CBatchedFace::Submit(MaterialSubmitContext* context, unsigne
 }
 
 CBatchedMaterial::CBatchedMaterial()
-    : m_Batched(this), m_BatchBin(UNASSIGNED_BATCH_BIN), m_InnerController(nullptr), m_Inner(nullptr), m_Batcher(nullptr),
-      m_RefCount(1), m_Outer(nullptr), m_Controller(this)
+    : m_Batched(this), m_BatchBin(UNASSIGNED_BATCH_BIN), m_InnerController(nullptr), m_Inner(nullptr), m_Batcher(nullptr)
 {
 }
 
@@ -146,79 +144,26 @@ IMaterial* CBatchedMaterial::InnerMaterial() const
 }
 
 // Retail: 0x06eb4640
-Genresult DACOM_API CBatchedController::QueryInterface(const char* iid, void** out)
+IDAComponent* CBatchedMaterial::FindInterface(const char* iid)
 {
-    CBatchedMaterial* owner = m_Owner;
-    IDAComponent* face;
     if (std::strcmp(iid, IID_IMaterial) == 0)
-        face = static_cast<IMaterial*>(owner);
-    else if (std::strcmp(iid, IID_IBatchedMaterial) == 0)
-        face = static_cast<IBatchedMaterial*>(&owner->m_Batched);
-    else
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    face->AddRef();
-    *out = face;
-    return GR_OK;
-}
-
-unsigned long DACOM_API CBatchedController::AddRef()
-{
-    return ++m_Owner->m_RefCount;
-}
-
-unsigned long DACOM_API CBatchedController::Release()
-{
-    CBatchedMaterial* owner = m_Owner;
-    if (owner->m_RefCount != 0)
-        --owner->m_RefCount;
-    const unsigned long remaining = owner->m_RefCount;
-    if (remaining != 0)
-        return remaining;
-
-    owner->m_RefCount = 1;
-    void* storage = owner;
-    owner->~CBatchedMaterial();
-    // The destructor has already run; release only its storage.
-    ::operator delete(storage);
-    return remaining;
-}
-
-void CBatchedMaterial::ConfigureAggregation(AggregatedComponentDesc* desc)
-{
-    m_Outer = desc->Outer;
-    if (m_Outer != nullptr)
-        *desc->InnerOut = static_cast<IDAComponent*>(&m_Controller);
-}
-
-Genresult DACOM_API CBatchedMaterial::QueryInterface(const char* iid, void** out)
-{
-    return m_Outer != nullptr ? m_Outer->QueryInterface(iid, out) : m_Controller.QueryInterface(iid, out);
-}
-
-unsigned long DACOM_API CBatchedMaterial::AddRef()
-{
-    return m_Outer != nullptr ? m_Outer->AddRef() : m_Controller.AddRef();
-}
-
-unsigned long DACOM_API CBatchedMaterial::Release()
-{
-    return m_Outer != nullptr ? m_Outer->Release() : m_Controller.Release();
+        return this;
+    if (std::strcmp(iid, IID_IBatchedMaterial) == 0)
+        return &m_Batched;
+    return nullptr;
 }
 
 Genresult DACOM_API CBatchedMaterial::InnerQueryInterface(const char* iid, void** out)
 {
-    return m_Controller.QueryInterface(iid, out);
+    return GetInnerUnknown()->QueryInterface(iid, out);
 }
 unsigned long DACOM_API CBatchedMaterial::InnerAddRef()
 {
-    return m_Controller.AddRef();
+    return GetInnerUnknown()->AddRef();
 }
 unsigned long DACOM_API CBatchedMaterial::InnerRelease()
 {
-    return m_Controller.Release();
+    return GetInnerUnknown()->Release();
 }
 
 // Retail: 0x06eb3ea0

@@ -48,28 +48,14 @@ struct BatchBin
 class CMaterialBatcher;
 struct BatchDispatch;
 
-class CMaterialBatcherController final : public IDAComponent
-{
-public:
-    explicit CMaterialBatcherController(CMaterialBatcher* owner);
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-private:
-    CMaterialBatcher* m_Owner;
-};
-
-class CMaterialBatcher final : public IMaterialBatcher2
+class CMaterialBatcher final : public CAggregatedComponent<CMaterialBatcher, IMaterialBatcher2>
 {
 public:
     CMaterialBatcher();
     ~CMaterialBatcher();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    // The batcher's own interfaces and those of the library it holds.
+    IDAComponent* FindInterface(const char* iid);
 
     Genresult DACOM_API ClearRules() override;
     Genresult DACOM_API AddRule(BatchRuleKind kind, const char* pattern) override;
@@ -92,18 +78,11 @@ public:
     Genresult DACOM_API GetRecordTagContext(void** out) override;
 
     const std::vector<BatchRule>& GetRuleList() const { return m_RuleList; }
-    // The aggregate wiring: the controlling unknown is the outer, else the non-delegating
-    // unknown; with an outer, the outer receives the non-delegating unknown.
-    void AttachOuter(IDAComponent* outer, IDAComponent** innerOut);
 
 private:
-    // The non-delegating unknown works on the batcher's own state.
-    friend class CMaterialBatcherController;
-
     CMaterialLibrary m_Library; // the IMaterialLibrary face
     std::vector<BatchRule> m_RuleList; // ClearRules, AddRule, RemoveRule
-    unsigned long m_RefCount;
-    IDAComponent* m_Outer;
+    IDAComponent* m_Outer; // the creation descriptor's Outer, null without one
     IRenderPipeline* m_Pipeline;
     IRPVertexBuffer* m_RpVertexBuffer;
     IRPIndexBuffer* m_RpIndexBuffer;
@@ -118,8 +97,6 @@ private:
     void* m_RecordTagContext;                 // not reference counted
     unsigned long m_ScratchOffset;
     unsigned long m_ScratchResetOffset;
-    CMaterialBatcherController m_Controller; // non-delegating unknown
-    IDAComponent* m_ControllingUnknown; // the outer, else m_Controller; separate from m_Outer
 
 public:
     Genresult InitializeFromDescriptor(const AggregatedComponentDesc* desc);

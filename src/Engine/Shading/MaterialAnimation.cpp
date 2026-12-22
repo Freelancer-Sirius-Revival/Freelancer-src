@@ -299,83 +299,22 @@ bool DACOM_API CImaInstance::FillUVMatrix(float* out)
     return true;
 }
 
-CMatAnimAggregate::CMatAnimAggregate() : m_Owner(nullptr) {}
-
-Genresult DACOM_API CMatAnimAggregate::QueryInterface(const char* iid, void** out)
-{
-    return m_Owner->QueryInterface(iid, out);
-}
-
-unsigned long DACOM_API CMatAnimAggregate::AddRef()
-{
-    return m_Owner->AddRef();
-}
-
-unsigned long DACOM_API CMatAnimAggregate::Release()
-{
-    return m_Owner->Release();
-}
-
-Genresult DACOM_API CMatAnimAggregate::Initialize()
-{
-    return GR_OK;
-}
-
-CMaterialAnimationController::CMaterialAnimationController(CMaterialAnimation* owner)
-    : m_Owner(owner)
-{
-}
-
 // Retail: 0x06ec8020
-Genresult DACOM_API CMaterialAnimationController::QueryInterface(const char* iid, void** out)
+IDAComponent* CMaterialAnimation::FindInterface(const char* iid)
 {
-    IDAComponent* face;
     if (std::strcmp(iid, IID_IMatAnimLibrary) == 0)
-        face = static_cast<IMatAnimLibrary*>(m_Owner);
-    else if (std::strcmp(iid, IID_IAggregateComponent) == 0)
-        face = static_cast<IAggregateComponent*>(&m_Owner->m_Aggregate);
-    else
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    face->AddRef();
-    *out = face;
+        return static_cast<IMatAnimLibrary*>(this);
+    if (std::strcmp(iid, IID_IAggregateComponent) == 0)
+        return static_cast<IAggregateComponent*>(this);
+    return nullptr;
+}
+
+Genresult DACOM_API CMaterialAnimation::Initialize()
+{
     return GR_OK;
 }
 
-unsigned long DACOM_API CMaterialAnimationController::AddRef()
-{
-    return ++m_Owner->m_RefCount;
-}
-
-// Retail: 0x06ec80e0
-unsigned long DACOM_API CMaterialAnimationController::Release()
-{
-    if (m_Owner->m_RefCount != 0)
-        --m_Owner->m_RefCount;
-    const unsigned long next = m_Owner->m_RefCount;
-    if (next == 0)
-    {
-        CMaterialAnimation* deleteOwner = m_Owner;
-        deleteOwner->m_RefCount = 1;
-        // The owner pointer is held in a local through the teardown.
-        delete deleteOwner;
-    }
-    return next;
-}
-
-void CMaterialAnimation::AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
-{
-    m_Outer = outer;
-    if (m_Outer != nullptr)
-        *innerOut = static_cast<IDAComponent*>(&m_Controller);
-}
-
-CMaterialAnimation::CMaterialAnimation() : m_RefCount(1), m_Outer(nullptr), m_Controller(this)
-{
-    m_Aggregate.SetOwner(this);
-}
+CMaterialAnimation::CMaterialAnimation() = default;
 
 CMaterialAnimation::~CMaterialAnimation()
 {
@@ -384,24 +323,6 @@ CMaterialAnimation::~CMaterialAnimation()
         if (m_CRCMap[index].Data != nullptr)
             m_CRCMap[index].Data->Release();
     }
-}
-
-Genresult DACOM_API CMaterialAnimation::QueryInterface(const char* iid, void** out)
-{
-    IDAComponent* controlling = m_Outer != nullptr ? m_Outer : &m_Controller;
-    return controlling->QueryInterface(iid, out);
-}
-
-unsigned long DACOM_API CMaterialAnimation::AddRef()
-{
-    IDAComponent* controlling = m_Outer != nullptr ? m_Outer : &m_Controller;
-    return controlling->AddRef();
-}
-
-unsigned long DACOM_API CMaterialAnimation::Release()
-{
-    IDAComponent* controlling = m_Outer != nullptr ? m_Outer : &m_Controller;
-    return controlling->Release();
 }
 
 void CMaterialAnimation::StoreData(unsigned long crc, CImaData* data)

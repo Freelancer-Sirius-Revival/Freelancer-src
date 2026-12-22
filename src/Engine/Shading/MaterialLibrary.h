@@ -1,11 +1,12 @@
-// Declarations of the material library service: CMaterialLibrary (IMaterialLibrary), its
-// controller and aggregate facets, and the global material record helpers.
+// Declarations of the material library service: CMaterialLibrary (IMaterialLibrary)
+// and the global material record helpers.
 //
 // Retail: Shading.dll, Src\Shading\Materials\MaterialLibrary.cpp.
 
 #pragma once
 
 #include "ShadingInternal.h"
+#include "DACOM/AggregatedComponent.h"
 
 #include <map>
 
@@ -13,44 +14,16 @@
 unsigned long GetMaterialGlobalRecordValue(unsigned long index);
 void ActivateMaterialGlobalRecord(unsigned long index);
 
-class CMaterialLibrary;
-
-class CMaterialLibraryController final : public IDAComponent
-{
-public:
-    explicit CMaterialLibraryController(CMaterialLibrary* owner);
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-private:
-    CMaterialLibrary* m_Owner;
-};
-
-class CFLibraryAggregate final : public IAggregateComponent
-{
-public:
-    CFLibraryAggregate();
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-    Genresult DACOM_API Initialize() override;
-
-    void SetOwner(class CMaterialLibrary* value) { m_Owner = value; }
-
-private:
-    class CMaterialLibrary* m_Owner;
-};
-
-class CMaterialLibrary final : public IMaterialLibrary
+class CMaterialLibrary final
+    : public CAggregatedComponent<CMaterialLibrary, IMaterialLibrary, IAggregateComponent>
 {
 public:
     CMaterialLibrary();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
+    // IMaterialLibrary and IAggregateComponent.
+    IDAComponent* FindInterface(const char* iid);
+
+    Genresult DACOM_API Initialize() override;
 
     Genresult DACOM_API AddMapRule(int key, const char* pattern, const char* typeName) override;
     Genresult DACOM_API FindMapRule(int key, const char* pattern, void* param3,
@@ -86,34 +59,20 @@ public:
     MaterialLibraryRecord* CreateGenericRecord(const char* name, const char* type,
                                        bool remap, IDAComponent* aggregateOuter);
 
-    // The batcher that embeds the library hands out its aggregate face.
-    CFLibraryAggregate const& GetAggregate() const { return m_Aggregate; }
-    CFLibraryAggregate& GetAggregate() { return m_Aggregate; }
-    void SetOwnerBatcher(class CMaterialBatcher* value) { m_OwnerBatcher = value; }
-    void SetControllingUnknown(IDAComponent* value) { m_ControllingUnknown = value; }
-    // The aggregate wiring: the controlling unknown is the outer, else the non-delegating
-    // unknown; with an outer, the outer receives the non-delegating unknown.
-    void AttachOuter(IDAComponent* outer, IDAComponent** innerOut);
+    // For the library inside a batcher: a reference to the library is one to the batcher.
+    void SetOwnerBatcher(class CMaterialBatcher* batcher);
 
 private:
-    // The aggregate face and the non-delegating unknown work on the library's own state.
-    friend class CFLibraryAggregate;
-    friend class CMaterialLibraryController;
-
     MaterialLibraryRecord* LoadMaterial(IFileSystem* fileSystem, const char* name, const char* type);
     void ParseMapLine(char* line);
 
-    CFLibraryAggregate m_Aggregate;
-    unsigned long m_RefCount;
-    IDAComponent* m_Outer;
+    IDAComponent* m_Outer; // the creation descriptor's Outer, null without one
     class CMaterialBatcher* m_OwnerBatcher;
     std::vector<MaterialMapRule> m_MapRules;
     std::map<unsigned long, CRCSlot> m_CRCMap; // the library does not release these materials when destroyed
     std::map<unsigned long, MaterialGroup> m_Groups;
     unsigned long m_NextGroupID;
     char m_RemapScratch[64];
-    CMaterialLibraryController m_Controller;
-    IDAComponent* m_ControllingUnknown; // the outer or the owning batcher, else m_Controller; separate from m_Outer
 
 public:
     Genresult ClearRuntime();

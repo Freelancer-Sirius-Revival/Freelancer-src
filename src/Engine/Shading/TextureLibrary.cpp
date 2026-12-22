@@ -576,73 +576,24 @@ void TexturePlayback::Advance(float milliseconds)
     SetElapsed(seconds);
 }
 
-CTexLibAggregate::CTexLibAggregate() : m_Owner(nullptr) {}
-
-Genresult DACOM_API CTexLibAggregate::QueryInterface(const char* iid, void** out)
-{
-    return m_Owner->QueryInterface(iid, out);
-}
-
-unsigned long DACOM_API CTexLibAggregate::AddRef()
-{
-    return m_Owner->AddRef();
-}
-
-unsigned long DACOM_API CTexLibAggregate::Release()
-{
-    return m_Owner->Release();
-}
-
-CTextureLibraryController::CTextureLibraryController(CTextureLibrary* owner) : m_Owner(owner) {}
-
 // Retail: 0x06ec6880
-Genresult DACOM_API CTextureLibraryController::QueryInterface(const char* iid, void** out)
+IDAComponent* CTextureLibrary::FindInterface(const char* iid)
 {
-    // Exact IID match; the face is AddRef'd before *out is written.
-    IDAComponent* face = nullptr;
-    if (std::strcmp(iid, IID_ITextureLibraryA) == 0 ||
-        std::strcmp(iid, IID_ITextureLibrary2) == 0)
-        face = m_Owner;
-    else if (std::strcmp(iid, IID_IAggregateComponent) == 0)
-        face = &m_Owner->m_Aggregate;
-    else
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    face->AddRef();
-    *out = face;
-    return GR_OK;
-}
-
-unsigned long DACOM_API CTextureLibraryController::AddRef()
-{
-    return ++m_Owner->m_RefCount;
-}
-
-// Retail: 0x06ec6940
-unsigned long DACOM_API CTextureLibraryController::Release()
-{
-    if (m_Owner->m_RefCount != 0)
-        --m_Owner->m_RefCount;
-    const unsigned long next = m_Owner->m_RefCount;
-    if (next == 0)
-    {
-        CTextureLibrary* deleteOwner = m_Owner;
-        deleteOwner->m_RefCount = 1;
-        delete deleteOwner;
-    }
-    return next;
+    if (std::strcmp(iid, IID_ITextureLibraryA) == 0 || std::strcmp(iid, IID_ITextureLibrary2) == 0)
+        return static_cast<ITextureLibrary2*>(this);
+    if (std::strcmp(iid, IID_IAggregateComponent) == 0)
+        return static_cast<IAggregateComponent*>(this);
+    return nullptr;
 }
 
 // Retail: 0x06ec06f0
-Genresult DACOM_API CTexLibAggregate::Initialize()
+Genresult DACOM_API CTextureLibrary::Initialize()
 {
-    m_Owner->m_SquareTexturesOnly = 0;
-    m_Owner->m_MaxTextureWidth = 0;
-    m_Owner->m_MaxTextureHeight = 0;
-    const Genresult pipelineResult = m_Owner->m_AggregateOwner->QueryInterface(
-        IID_IRenderPipeline8B, (void**)&m_Owner->m_Pipeline);
+    m_SquareTexturesOnly = 0;
+    m_MaxTextureWidth = 0;
+    m_MaxTextureHeight = 0;
+    const Genresult pipelineResult = m_AggregateOwner->QueryInterface(
+        IID_IRenderPipeline8B, (void**)&m_Pipeline);
     if (pipelineResult < 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
@@ -650,27 +601,19 @@ Genresult DACOM_API CTexLibAggregate::Initialize()
               "TextureLibrary: init: unable to acquire IID_IRenderPipeline");
         return GR_GENERIC;
     }
-    m_Owner->m_Pipeline->Release(); // borrowed for the aggregate lifetime.
+    m_Pipeline->Release(); // borrowed for the aggregate lifetime.
 
     InitializeFormatMaps();
 
-    m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_LOAD, ReadProfileUnsigned("TextureLibrary", "TEXTURE_LOD_LOAD", 1));
-    m_Owner->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT,
-                            ReadProfileUnsigned("TextureLibrary", "TEXTURE_LOD_LOAD_MIN", 0));
+    SetGenericSlot(TEXTURE_SLOT_LOD_LOAD, ReadProfileUnsigned("TextureLibrary", "TEXTURE_LOD_LOAD", 1));
+    SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT,
+                   ReadProfileUnsigned("TextureLibrary", "TEXTURE_LOD_LOAD_MIN", 0));
     return GR_OK;
 }
 
-void CTextureLibrary::AttachOuter(IDAComponent* outer, IDAComponent** innerOut)
-{
-    m_Outer = outer;
-    if (m_Outer != nullptr)
-        *innerOut = static_cast<IDAComponent*>(&m_Controller);
-}
-
 CTextureLibrary::CTextureLibrary()
-    : m_RefCount(1), m_AggregateOwner(nullptr), m_Outer(nullptr), m_Controller(this), m_Pipeline(nullptr), m_CapabilitiesCached(false), m_SquareTexturesOnly(1), m_MaxTextureWidth(256), m_MaxTextureHeight(256), m_NextPlaybackID(1), m_NextGroupID(1)
+    : m_AggregateOwner(nullptr), m_Pipeline(nullptr), m_CapabilitiesCached(false), m_SquareTexturesOnly(1), m_MaxTextureWidth(256), m_MaxTextureHeight(256), m_NextPlaybackID(1), m_NextGroupID(1)
 {
-    m_Aggregate.SetOwner(this);
     std::memset(m_GenericSlots, 0, sizeof(m_GenericSlots));
 }
 
@@ -758,24 +701,6 @@ Genresult CTextureLibrary::InitializeFromDescriptor(const AggregatedComponentDes
 {
     m_AggregateOwner = desc->Outer;
     return GR_OK;
-}
-
-Genresult DACOM_API CTextureLibrary::QueryInterface(const char* iid, void** out)
-{
-    IDAComponent* controlling = m_Outer != nullptr ? m_Outer : &m_Controller;
-    return controlling->QueryInterface(iid, out);
-}
-
-unsigned long DACOM_API CTextureLibrary::AddRef()
-{
-    IDAComponent* controlling = m_Outer != nullptr ? m_Outer : &m_Controller;
-    return controlling->AddRef();
-}
-
-unsigned long DACOM_API CTextureLibrary::Release()
-{
-    IDAComponent* controlling = m_Outer != nullptr ? m_Outer : &m_Controller;
-    return controlling->Release();
 }
 
 // Helpers local to this file.
