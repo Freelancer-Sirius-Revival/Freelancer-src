@@ -35,6 +35,9 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>X86MATH_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <AdditionalDependencies>dacom.lib;%(AdditionalDependencies)</AdditionalDependencies>
