@@ -785,14 +785,14 @@ namespace
         return text;
     }
 
+    // One character per candidate slot. A reading string longer than the slots is cut.
     void StoreReadingCharacters(const ReadingText& text)
     {
         g_CandidateSelection = NO_CANDIDATE_SELECTED;
-        g_CandidateCount = text.Length;
         unsigned displayIndex = 0;
         if (text.Unicode)
         {
-            for (; displayIndex < text.Length; ++displayIndex)
+            for (; displayIndex < text.Length && displayIndex < MAX_CANDLIST; ++displayIndex)
             {
                 if (text.Error <= displayIndex && g_CandidateSelection == NO_CANDIDATE_SELECTED) g_CandidateSelection = displayIndex;
                 g_Candidates[displayIndex][0] = reinterpret_cast<const wchar_t*>(text.Characters)[displayIndex];
@@ -801,7 +801,7 @@ namespace
         }
         else
         {
-            for (unsigned byteIndex = 0; byteIndex < text.Length; ++byteIndex)
+            for (unsigned byteIndex = 0; byteIndex < text.Length && displayIndex < MAX_CANDLIST; ++byteIndex)
             {
                 if (text.Error <= byteIndex && g_CandidateSelection == NO_CANDIDATE_SELECTED) g_CandidateSelection = displayIndex;
                 bool lead = s_LeadBytes[text.Characters[byteIndex]] != 0;
@@ -809,9 +809,9 @@ namespace
                 if (lead) ++byteIndex;
                 ++displayIndex;
             }
-            g_CandidateCount = displayIndex;
         }
-        g_Candidates[displayIndex][0] = 0;
+        g_CandidateCount = displayIndex;
+        if (displayIndex < MAX_CANDLIST) g_Candidates[displayIndex][0] = 0;
     }
 } // namespace
 
@@ -1030,7 +1030,7 @@ namespace
             s_CompositionFont->GetTextExtent(g_Reading, &maxWidth, &maxHeight);
         else
         {
-            for (int candidateIndex = 0; g_Candidates[candidateIndex][0] && candidateIndex < g_CandidatePageSize; ++candidateIndex)
+            for (int candidateIndex = 0; candidateIndex < g_CandidatePageSize && g_Candidates[candidateIndex][0]; ++candidateIndex)
             {
                 int width;
                 int height;
