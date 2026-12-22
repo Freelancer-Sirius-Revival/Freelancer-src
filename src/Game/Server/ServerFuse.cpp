@@ -397,21 +397,19 @@ void CDestroyGroupAction::PickLivingGroup()
     }
 
     int const target = (rand() * living) / (RAND_MAX + 1);
-    int counter = 0;
+    int index = 0;
     ArchGrpTraverser walk;
     ArchGroup* group = groups.Traverse(walk);
     while (group != nullptr)
     {
-        // The counter is bumped BEFORE the compare, so the first living group is
-        // number 1 and a target of 0 never matches: the name then stays "random".
         if (!group->IsDead())
         {
-            ++counter;
-            if (counter == target)
+            if (index == target)
             {
                 m_GroupName = group->Name();
                 break;
             }
+            ++index;
         }
         group = groups.Traverse(walk);
     }
@@ -563,7 +561,7 @@ void CDestroyHardpointAttachmentAction::CopyArchProperties(CDestroyHardpointAtta
     m_Hardpoint = other.m_Hardpoint;
     m_Fate = other.m_Fate;
 }
-// Random selection counts live attachments first, then walks all attachments.
+// A random selection counts the live attachments first, then walks to the drawn one.
 // Retail: 0x06cfeae0
 void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
@@ -588,20 +586,20 @@ void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned shor
             if (count != 0)
             {
                 int const target = (rand() * count) / (RAND_MAX + 1);
-                count = 0;
+                int index = 0;
                 walk.Restart();
-                // Second pass: EVERY equip bumps the counter, destroyed ones included, before
-                // the compare -- so a destroyed hardpoint can be picked and a target of 0
-                // never matches (the name then stays "random").
                 equip = equips.Traverse(walk);
                 while (equip != nullptr)
                 {
-                    ++count;
-                    if (count == target)
+                    if (!equip->IsDestroyed())
                     {
-                        // The attached-equip traverser yields only external equips.
-                        m_Hardpoint = static_cast<CExternalEquip*>(equip)->GetParentHPName();
-                        break;
+                        if (index == target)
+                        {
+                            // The attached-equip traverser yields only external equips.
+                            m_Hardpoint = static_cast<CExternalEquip*>(equip)->GetParentHPName();
+                            break;
+                        }
+                        ++index;
                     }
                     equip = equips.Traverse(walk);
                 }
