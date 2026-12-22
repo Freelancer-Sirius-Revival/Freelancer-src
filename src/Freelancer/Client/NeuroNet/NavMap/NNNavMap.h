@@ -767,6 +767,33 @@ private:
     bool UpdateTransition(float frameTime, bool* rebuild);
     void UpdateTimers();
 
+    // Steps of Update.
+    // The object tools close once the cursor moved away from where they opened (squared distance
+    // strictly over 0.005; unordered does not close).
+    void CloseDistantObjectTools();
+    // The map frame's corners from m_MapOrigin / m_MapSize.
+    void UpdateMapCorners();
+    // Builds the system view of a map just opened. A requested focus point (NavMapRequestFocus)
+    // is scaled into the map and zoomed on.
+    void BuildPendingSystemView();
+    // Goes to m_PendingSystem, the system MouseEvent or SetProperty asked for.
+    void OpenPendingSystem();
+    // The blink flag toggles once per BLINK_SECONDS.
+    void UpdateBlink();
+    // Ends the transition; false when it was a view switch.
+    bool FinishTransition();
+
+    // Steps of RefreshWaypointItems.
+    // One marker per player waypoint, created on first use; true when one moved.
+    bool RefreshPlayerWaypointItems();
+    // The same per best-path waypoint; outPathChanged also tells about new markers.
+    bool RefreshBestPathItems(bool& outPathChanged);
+    // The objectives follow the waypoints while there are some and no best path with a text, else
+    // the best path.
+    void UpdateObjectiveSource();
+
+    // Pins the player marker to the map's edge, pointing out.
+    void ClampPlayerMarker(NavMapItem* item);
     unsigned SnapToWaypointTarget();
     void AddClickedWaypoint();
     void RequestClickedPath();

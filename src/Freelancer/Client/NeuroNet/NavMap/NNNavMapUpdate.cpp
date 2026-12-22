@@ -117,6 +117,75 @@ namespace
         item->Mesh.GetInstanceColor().DiffuseAlpha = NavMapByteToUnit(colour.a);
     }
 
+    // Colours a star by its Variant (NavMapStarTint): the full channels stay at 1, the others take
+    // tintByte.
+    void ApplyStarTint(NavMapItem* item, unsigned char tintByte, unsigned char alphaByte)
+    {
+        MaterialInstanceColor& colour = item->Mesh.GetInstanceColor();
+        switch (item->Variant)
+        {
+        case NAV_MAP_STAR_TINT_RED:
+            // Red full, green / blue the tint.
+            colour.Ambient.r = 1.0f;
+            colour.Ambient.g = NavMapByteToUnit(tintByte);
+            colour.Ambient.b = colour.Ambient.g;
+            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
+            break;
+        case NAV_MAP_STAR_TINT_GREEN:
+            // Green full.
+            colour.Ambient.g = 1.0f;
+            colour.Ambient.r = NavMapByteToUnit(tintByte);
+            colour.Ambient.b = colour.Ambient.r;
+            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
+            break;
+        case NAV_MAP_STAR_TINT_BLUE:
+            // Blue full.
+            colour.Ambient.b = 1.0f;
+            colour.Ambient.r = NavMapByteToUnit(tintByte);
+            colour.Ambient.g = colour.Ambient.r;
+            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
+            break;
+        case NAV_MAP_STAR_TINT_CYAN:
+            // Green and blue full.
+            colour.Ambient.g = 1.0f;
+            colour.Ambient.b = 1.0f;
+            colour.Ambient.r = NavMapByteToUnit(tintByte);
+            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
+            break;
+        case NAV_MAP_STAR_TINT_MAGENTA:
+        {
+            // {0xff, tint, 0xff, alpha} packed, then every byte
+            // scaled back (so red / blue are 255 * (1/255), not a literal 1.0).
+            unsigned char const rgba[4] = {0xff, tintByte, 0xff, alphaByte};
+            colour.Ambient.r = NavMapByteToUnit(rgba[0]);
+            colour.Ambient.g = NavMapByteToUnit(rgba[1]);
+            colour.Ambient.b = NavMapByteToUnit(rgba[2]);
+            colour.DiffuseAlpha = NavMapByteToUnit(rgba[3]);
+            break;
+        }
+        case NAV_MAP_STAR_TINT_YELLOW:
+        {
+            // {0xff, 0xff, tint, alpha}.
+            unsigned char const rgba[4] = {0xff, 0xff, tintByte, alphaByte};
+            colour.Ambient.r = NavMapByteToUnit(rgba[0]);
+            colour.Ambient.g = NavMapByteToUnit(rgba[1]);
+            colour.Ambient.b = NavMapByteToUnit(rgba[2]);
+            colour.DiffuseAlpha = NavMapByteToUnit(rgba[3]);
+            break;
+        }
+        case NAV_MAP_STAR_TINT_GREY:
+        {
+            // {tint, tint, tint, alpha} through SetColor.
+            ColorRGBA8 const grey = {tintByte, tintByte, tintByte, alphaByte};
+            item->Mesh.SetColor(grey);
+            break;
+        }
+        default:
+            // Above NAV_MAP_STAR_TINT_GREY -- untouched.
+            break;
+        }
+    }
+
     // PlaceItems: a NAV_MAP_ITEM_PLAYER item's mesh swapped for Name (the holder released, then
     // "...\SpaceObjects\" Name ".3db" loaded when the file exists).
     void NavMapReloadItemMesh(NavMapItem* item, char const* name)
@@ -133,9 +202,7 @@ namespace
         item->Mesh.LoadFromPath(path, NAV_MAP_SPACE_OBJECTS_MAT, true);
     }
 
-    // The hover tip Update feeds (four times there): the cursor's
-    // ray point 0.03 lower, no extents, live; the tool tip's current tip (read into a scratch
-    // record) keeps its position when it shows the same ids; then NNToolTipFeedHover.
+    // The place of a hover tip: the cursor's ray point 0.03 lower, no extents, live.
     void NavMapPlaceHoverAtCursor(ToolTipHoverInfo* record)
     {
         Vector ray;
@@ -150,6 +217,8 @@ namespace
         record->Live = true;
     }
 
+    // Feeds record to the tool tip. It keeps the position of the current tip when that shows the
+    // same ids.
     void NavMapSubmitHover(ToolTipHoverInfo* record)
     {
         ToolTipHoverInfo current;
@@ -162,6 +231,43 @@ namespace
         }
         NNToolTipFeedHover(record);
         // Current is torn down by ~ToolTipHoverInfo.
+    }
+
+    // The tip with a name, keyed by the object it belongs to; fed only with a name.
+    void ShowNameTip(int nameIDs, void const* key)
+    {
+        ToolTipHoverInfo record;
+        ToolTipHoverInit(&record);
+        record.IDsAlt = nameIDs;
+        record.IDs = (int)reinterpret_cast<intptr_t>(key);
+        NavMapPlaceHoverAtCursor(&record);
+        if (record.IDsAlt != 0)
+            NavMapSubmitHover(&record);
+    }
+
+    // The tip of a group member, named by Reputation::Vibe::GetName's display name. A member with
+    // an affiliation has none.
+    void ShowGroupMemberTip(int rep)
+    {
+        ToolTipHoverInfo record;
+        ToolTipHoverInit(&record);
+        // Only read when GetAffiliation returns 0 (it then wrote it).
+        unsigned affiliation = 0;
+        if (Reputation::Vibe::GetAffiliation(rep, affiliation, false) == VIBE_RESULT_OK &&
+            affiliation != NO_AFFILIATION)
+            return;
+        FmtStr name;
+        FmtStr pilotName;
+        wchar_t const* display = nullptr;
+        if (Reputation::Vibe::GetName(rep, name, pilotName, display) != VIBE_RESULT_OK)
+            return;
+        if (display != nullptr)
+            ToolTipHoverSetCaption(&record, display);
+        else
+            record.Caption.Clear();
+        record.IDs = rep + 1;
+        NavMapPlaceHoverAtCursor(&record);
+        NavMapSubmitHover(&record);
     }
 } // namespace
 
@@ -427,69 +533,7 @@ void CNNNavMap::AnimateItems()
         unsigned char const tintByte = (unsigned char)tint;
         unsigned char const alphaByte = (unsigned char)alpha;
 
-        MaterialInstanceColor& colour = item->Mesh.GetInstanceColor();
-        switch (item->Variant)
-        {
-        case NAV_MAP_STAR_TINT_RED:
-            // Red full, green / blue the tint.
-            colour.Ambient.r = 1.0f;
-            colour.Ambient.g = NavMapByteToUnit(tintByte);
-            colour.Ambient.b = colour.Ambient.g;
-            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
-            break;
-        case NAV_MAP_STAR_TINT_GREEN:
-            // Green full.
-            colour.Ambient.g = 1.0f;
-            colour.Ambient.r = NavMapByteToUnit(tintByte);
-            colour.Ambient.b = colour.Ambient.r;
-            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
-            break;
-        case NAV_MAP_STAR_TINT_BLUE:
-            // Blue full.
-            colour.Ambient.b = 1.0f;
-            colour.Ambient.r = NavMapByteToUnit(tintByte);
-            colour.Ambient.g = colour.Ambient.r;
-            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
-            break;
-        case NAV_MAP_STAR_TINT_CYAN:
-            // Green and blue full.
-            colour.Ambient.g = 1.0f;
-            colour.Ambient.b = 1.0f;
-            colour.Ambient.r = NavMapByteToUnit(tintByte);
-            colour.DiffuseAlpha = NavMapByteToUnit(alphaByte);
-            break;
-        case NAV_MAP_STAR_TINT_MAGENTA:
-        {
-            // {0xff, tint, 0xff, alpha} packed, then every byte
-            // scaled back (so red / blue are 255 * (1/255), not a literal 1.0).
-            unsigned char const rgba[4] = {0xff, tintByte, 0xff, alphaByte};
-            colour.Ambient.r = NavMapByteToUnit(rgba[0]);
-            colour.Ambient.g = NavMapByteToUnit(rgba[1]);
-            colour.Ambient.b = NavMapByteToUnit(rgba[2]);
-            colour.DiffuseAlpha = NavMapByteToUnit(rgba[3]);
-            break;
-        }
-        case NAV_MAP_STAR_TINT_YELLOW:
-        {
-            // {0xff, 0xff, tint, alpha}.
-            unsigned char const rgba[4] = {0xff, 0xff, tintByte, alphaByte};
-            colour.Ambient.r = NavMapByteToUnit(rgba[0]);
-            colour.Ambient.g = NavMapByteToUnit(rgba[1]);
-            colour.Ambient.b = NavMapByteToUnit(rgba[2]);
-            colour.DiffuseAlpha = NavMapByteToUnit(rgba[3]);
-            break;
-        }
-        case NAV_MAP_STAR_TINT_GREY:
-        {
-            // {tint, tint, tint, alpha} through SetColor.
-            ColorRGBA8 const grey = {tintByte, tintByte, tintByte, alphaByte};
-            item->Mesh.SetColor(grey);
-            break;
-        }
-        default:
-            // Above NAV_MAP_STAR_TINT_GREY -- untouched.
-            break;
-        }
+        ApplyStarTint(item, tintByte, alphaByte);
     }
 }
 
@@ -870,13 +914,9 @@ bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, unsigned* out
     return false;
 }
 
-// Reuse route markers by slot, hide unused ones and update the objectives when the route changes.
-// Retail: 0x00496e50
-bool CNNNavMap::RefreshWaypointItems()
+bool CNNNavMap::RefreshPlayerWaypointItems()
 {
     bool moved = false;
-
-    // One marker per player waypoint (created on first use).
     int const waypointCount = GetPlayerWaypointCount();
     for (int index = 0; index < waypointCount; ++index)
     {
@@ -884,8 +924,7 @@ bool CNNNavMap::RefreshWaypointItems()
         {
             NavMapItem* const item =
                 AddItem(NAV_MAP_ITEM_WAYPOINT, 0, 0.0f, 0.0f, 0.0f,
-                        (float)((double)m_WaypointMarkerSize +
-                                           (double)m_WaypointMarkerSize),
+                        (float)((double)m_WaypointMarkerSize + (double)m_WaypointMarkerSize),
                         "NAV_waypointdiamond", IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
             m_WaypointItems[index] = item;
             item->Variant = index + 1;
@@ -928,9 +967,13 @@ bool CNNNavMap::RefreshWaypointItems()
         if (m_WaypointItems[index] != nullptr)
             m_WaypointItems[index]->Shown = false;
     }
+    return moved;
+}
 
-    // One marker per best-path waypoint.
-    bool pathChanged = false;
+bool CNNNavMap::RefreshBestPathItems(bool& outPathChanged)
+{
+    outPathChanged = false;
+    bool moved = false;
     int const pathCount = BestPathGetWaypointCount();
     int nextNumber = 1;
     for (int index = 0; index < pathCount; ++index)
@@ -939,12 +982,11 @@ bool CNNNavMap::RefreshWaypointItems()
         {
             NavMapItem* const item =
                 AddItem(NAV_MAP_ITEM_BEST_PATH, 0, 0.0f, 0.0f, 0.0f,
-                        (float)((double)m_WaypointMarkerSize +
-                                           (double)m_WaypointMarkerSize),
+                        (float)((double)m_WaypointMarkerSize + (double)m_WaypointMarkerSize),
                         "NAV_waypointdiamond", IDS_NAV_MAP_WAYPOINT, 0, 0.0f, 0, 0);
             m_BestPathItems[index] = item;
             item->Shown = false;
-            pathChanged = true;
+            outPathChanged = true;
             NavMapTintFromPalette(item, g_NNPaletteViolet);
         }
 
@@ -992,32 +1034,46 @@ bool CNNNavMap::RefreshWaypointItems()
 
         item->Position = {scaled[0], scaled[1], scaled[2]};
         moved = true;
-        pathChanged = true;
+        outPathChanged = true;
     }
     for (int index = pathCount; index < WAYPOINT_SLOTS; ++index)
     {
         if (m_BestPathItems[index] != nullptr)
             m_BestPathItems[index]->Shown = false;
     }
+    return moved;
+}
+
+void CNNNavMap::UpdateObjectiveSource()
+{
+    if (GetPlayerWaypointCount() != 0 && BestPathHasText())
+        return;
+
+    if (GetPlayerWaypointCount() != 0 && m_BestPathObjectives)
+    {
+        m_BestPathObjectives = false;
+        RefreshObjectives();
+    }
+    else if (BestPathHasText() && !m_BestPathObjectives)
+    {
+        m_BestPathObjectives = true;
+        RefreshObjectives();
+    }
+}
+
+// Reuse route markers by slot, hide unused ones and update the objectives when the route changes.
+// Retail: 0x00496e50
+bool CNNNavMap::RefreshWaypointItems()
+{
+    bool moved = RefreshPlayerWaypointItems();
+    bool pathChanged = false;
+    if (RefreshBestPathItems(pathChanged))
+        moved = true;
 
     if (pathChanged)
         RefreshMissionZones();
 
-    // The objectives follow the waypoints while there are some and no best
-    // path with a text, else the best path.
-    if (GetPlayerWaypointCount() == 0 || !BestPathHasText())
-    {
-        if (GetPlayerWaypointCount() != 0 && m_BestPathObjectives)
-        {
-            m_BestPathObjectives = false;
-            RefreshObjectives();
-        }
-        else if (BestPathHasText() && !m_BestPathObjectives)
-        {
-            m_BestPathObjectives = true;
-            RefreshObjectives();
-        }
-    }
+    UpdateObjectiveSource();
 
     if (g_NavMapRouteChanged)
     {
@@ -1037,6 +1093,45 @@ bool CNNNavMap::RefreshWaypointItems()
 // ----------------------------------------------------------------------------------------
 // Item placement
 // ----------------------------------------------------------------------------------------
+
+void CNNNavMap::ClampPlayerMarker(NavMapItem* item)
+{
+    bool const wasClamped = m_ItemClamped;
+    m_ItemClamped = false;
+    if (item->Position.x > g_NavMapPlayerMarkerLimit)
+    {
+        item->Position.x = g_NavMapPlayerMarkerLimit;
+        m_ItemClamped = true;
+        item->Heading = 0.0f;
+    }
+    if (item->Position.x < -g_NavMapPlayerMarkerLimit)
+    {
+        item->Position.x = -g_NavMapPlayerMarkerLimit;
+        m_ItemClamped = true;
+        item->Heading = 180.0f;
+    }
+    if (item->Position.z > g_NavMapPlayerMarkerLimit)
+    {
+        item->Position.z = g_NavMapPlayerMarkerLimit;
+        m_ItemClamped = true;
+        item->Heading = 270.0f;
+    }
+    if (item->Position.z < -g_NavMapPlayerMarkerLimit)
+    {
+        item->Position.z = -g_NavMapPlayerMarkerLimit;
+        m_ItemClamped = true;
+        item->Heading = 90.0f;
+    }
+    // The mesh follows the change -- the off-screen arrow, or the
+    // position marker back.
+    if (wasClamped != m_ItemClamped)
+    {
+        if (m_ItemClamped)
+            NavMapReloadItemMesh(item, "NAV_offscreenarrow");
+        else
+            NavMapReloadItemMesh(item, "NNM_SM_INFO_POSITION");
+    }
+}
 
 // Place visible and hidden items, replacing the player mesh with an arrow at the map edge.
 // Retail: 0x00496600
@@ -1074,42 +1169,7 @@ void CNNNavMap::PlaceItems()
 
         if (kind == NAV_MAP_ITEM_PLAYER)
         {
-            // The player marker pinned to the map's edge, pointing out.
-            bool const wasClamped = m_ItemClamped;
-            m_ItemClamped = false;
-            if (item->Position.x > g_NavMapPlayerMarkerLimit)
-            {
-                item->Position.x = g_NavMapPlayerMarkerLimit;
-                m_ItemClamped = true;
-                item->Heading = 0.0f;
-            }
-            if (item->Position.x < -g_NavMapPlayerMarkerLimit)
-            {
-                item->Position.x = -g_NavMapPlayerMarkerLimit;
-                m_ItemClamped = true;
-                item->Heading = 180.0f;
-            }
-            if (item->Position.z > g_NavMapPlayerMarkerLimit)
-            {
-                item->Position.z = g_NavMapPlayerMarkerLimit;
-                m_ItemClamped = true;
-                item->Heading = 270.0f;
-            }
-            if (item->Position.z < -g_NavMapPlayerMarkerLimit)
-            {
-                item->Position.z = -g_NavMapPlayerMarkerLimit;
-                m_ItemClamped = true;
-                item->Heading = 90.0f;
-            }
-            // The mesh follows the change -- the off-screen arrow, or the
-            // position marker back.
-            if (wasClamped != m_ItemClamped)
-            {
-                if (m_ItemClamped)
-                    NavMapReloadItemMesh(item, "NAV_offscreenarrow");
-                else
-                    NavMapReloadItemMesh(item, "NNM_SM_INFO_POSITION");
-            }
+            ClampPlayerMarker(item);
         }
         else
         {
@@ -1243,51 +1303,24 @@ void CNNNavMap::TintTexts(unsigned char alpha, uintptr_t flag)
                                              flag);
 }
 
-// Apply pending view changes before picking. A completed view switch ends the update early.
-// Retail: 0x00494920
-void CNNNavMap::Update()
+void CNNNavMap::CloseDistantObjectTools()
 {
-    CWin3D::Update();
-    CButtonMover::Update();
-    SyncSidePanels();
-
-    // The ship button shows unless the player's own system is open (not
-    // the universe) or a transition runs; WIN_PROP_HIDE only on a change of the visible
-    // bit.
-    unsigned const shownSystem = m_CurrentSystem->GetID();
-    bool shipButton = true;
-    if (shownSystem == GetPlayerStarSystemID() && m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
-        shipButton = false;
-    if (m_Transition)
-        shipButton = false;
-    if (shipButton != m_ShipButton->HasFlag(WIN3D_VISIBLE))
-        m_ShipButton->SetProperty(WIN_PROP_HIDE, !shipButton, 0);
-    RefreshTeleportButton();
-
-    // The object tools close once the cursor moved away from where they opened (squared
-    // distance strictly over 0.005; unordered does not close).
-    if (m_ObjectToolsShown)
+    if (!m_ObjectToolsShown)
+        return;
+    Vector ray;
+    if (!CursorRayPoint(&ray))
+        return;
+    float const dx = (float)((double)ray.x - (double)m_ClickRayPos.x);
+    float const dy = (float)((double)ray.y - (double)m_ClickRayPos.y);
+    if ((double)dy * (double)dy + (double)dx * (double)dx > (double)NAV_MAP_TOOLS_CLOSE_DIST2)
     {
-        Vector ray;
-        if (CursorRayPoint(&ray))
-        {
-            float const dx = (float)((double)ray.x -
-                                                (double)m_ClickRayPos.x);
-            float const dy = (float)((double)ray.y -
-                                                (double)m_ClickRayPos.y);
-            ray.z = (float)((double)ray.z -
-                                        (double)m_ClickRayPos.z);
-            if ((double)dy * (double)dy +
-                    (double)dx * (double)dx >
-                (double)NAV_MAP_TOOLS_CLOSE_DIST2)
-            {
-                m_ObjectToolsShown = false;
-                HideObjectTools();
-            }
-        }
+        m_ObjectToolsShown = false;
+        HideObjectTools();
     }
+}
 
-    // The map frame's corners from m_MapOrigin / m_MapSize.
+void CNNNavMap::UpdateMapCorners()
+{
     m_MapCorner0[0] = m_MapOrigin[0];
     m_MapCorner0[1] = m_MapOrigin[1];
     m_MapCorner0[2] = m_MapOrigin[2];
@@ -1316,73 +1349,115 @@ void CNNNavMap::Update()
     m_MapCorner3[2] = m_MapOrigin[2];
     m_MapCorner3[1] = (float)((double)m_MapSize.y +
                                        (double)m_MapCorner3[1]);
+}
 
-    // The first frame after Draw builds the system view; a requested focus
-    // point (NavMapRequestFocus) is scaled into the map and zoomed on.
+void CNNNavMap::BuildPendingSystemView()
+{
+    m_SystemViewPending = false;
+    BuildSystemItems();
+    AddPlayerMarker();
+    PlaceItems();
+    if (!g_NavMapRequestedPosFlag)
+        return;
+
+    g_NavMapRequestedPosFlag = false;
+    double const scale = (double)m_SystemScale;
+    g_NavMapRequestedPos.x =
+        (float)((double)g_NavMapRequestedPos.x * scale);
+    g_NavMapRequestedPos.y =
+        (float)((double)g_NavMapRequestedPos.y * scale);
+    g_NavMapRequestedPos.z =
+        (float)(scale * (double)g_NavMapRequestedPos.z);
+    m_ClickU = (float)(
+        ((double)g_NavMapRequestedPos.x + (double)m_MapExtentX) /
+        ((double)m_MapExtentX + (double)m_MapExtentX));
+    m_ClickV = (float)(
+        ((double)g_NavMapRequestedPos.z + (double)m_MapExtentZ) /
+        ((double)m_MapExtentZ + (double)m_MapExtentZ));
+    ZoomToClick();
+}
+
+void CNNNavMap::OpenPendingSystem()
+{
+    Universe::ISystem const* const pending = m_PendingSystem;
+    if (pending == m_CurrentSystem && (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED || m_ViewMode == NAV_MAP_VIEW_SYSTEM))
+    {
+        // It is open -- done.
+        m_PendingSystem = nullptr;
+    }
+    else if (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
+    {
+        // The universe view zooms into its star first (UI_SOUND_NAV_MAP_FADE); no
+        // star, no switch.
+        for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
+        {
+            NavMapItem* const item = *it;
+            if (item->System != pending)
+                continue;
+            m_CurrentSystem = item->System;
+            BeginViewFade(NAV_MAP_VIEW_SYSTEM);
+            PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_FADE);
+            break;
+        }
+    }
+    else
+    {
+        // From a system straight to the other one.
+        SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
+        m_CurrentSystem = m_PendingSystem;
+        RefreshSystemName();
+        m_ZoomScale = 1.0f;
+        m_ViewSwitch = false;
+        m_Transition = false;
+        EnterSystemView();
+        m_TransitionView = m_ViewMode;
+    }
+}
+
+void CNNNavMap::UpdateBlink()
+{
+    double blink = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
+    m_BlinkTimer = (float)blink;
+    if (blink > BLINK_SECONDS)
+    {
+        bool newBlink = m_Blink;
+        do
+        {
+            blink -= BLINK_SECONDS;
+            newBlink = !newBlink;
+        } while (blink > BLINK_SECONDS);
+        m_BlinkTimer = (float)blink;
+        m_Blink = newBlink;
+    }
+}
+
+// Apply pending view changes before picking. A completed view switch ends the update early.
+// Retail: 0x00494920
+void CNNNavMap::Update()
+{
+    CWin3D::Update();
+    CButtonMover::Update();
+    SyncSidePanels();
+
+    // The ship button shows unless the player's own system is open (not
+    // the universe) or a transition runs; WIN_PROP_HIDE only on a change of the visible
+    // bit.
+    unsigned const shownSystem = m_CurrentSystem->GetID();
+    bool shipButton = true;
+    if (shownSystem == GetPlayerStarSystemID() && m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
+        shipButton = false;
+    if (m_Transition)
+        shipButton = false;
+    if (shipButton != m_ShipButton->HasFlag(WIN3D_VISIBLE))
+        m_ShipButton->SetProperty(WIN_PROP_HIDE, !shipButton, 0);
+    RefreshTeleportButton();
+
+    CloseDistantObjectTools();
+    UpdateMapCorners();
     if (m_SystemViewPending && m_DrawnOnce)
-    {
-        m_SystemViewPending = false;
-        BuildSystemItems();
-        AddPlayerMarker();
-        PlaceItems();
-        if (g_NavMapRequestedPosFlag)
-        {
-            g_NavMapRequestedPosFlag = false;
-            double const scale = (double)m_SystemScale;
-            g_NavMapRequestedPos.x =
-                (float)((double)g_NavMapRequestedPos.x * scale);
-            g_NavMapRequestedPos.y =
-                (float)((double)g_NavMapRequestedPos.y * scale);
-            g_NavMapRequestedPos.z =
-                (float)(scale * (double)g_NavMapRequestedPos.z);
-            m_ClickU = (float)(
-                ((double)g_NavMapRequestedPos.x + (double)m_MapExtentX) /
-                ((double)m_MapExtentX + (double)m_MapExtentX));
-            m_ClickV = (float)(
-                ((double)g_NavMapRequestedPos.z + (double)m_MapExtentZ) /
-                ((double)m_MapExtentZ + (double)m_MapExtentZ));
-            ZoomToClick();
-        }
-    }
-
-    // A pending system (set by MouseEvent / SetProperty) once no transition
-    // runs.
+        BuildPendingSystemView();
     if (!m_Transition && m_PendingSystem != nullptr)
-    {
-        Universe::ISystem const* const pending = m_PendingSystem;
-        if (pending == m_CurrentSystem && (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED || m_ViewMode == NAV_MAP_VIEW_SYSTEM))
-        {
-            // It is open -- done.
-            m_PendingSystem = nullptr;
-        }
-        else if (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
-        {
-            // The universe view zooms into its star first (UI_SOUND_NAV_MAP_FADE); no
-            // star, no switch.
-            for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
-            {
-                NavMapItem* const item = *it;
-                if (item->System != pending)
-                    continue;
-                m_CurrentSystem = item->System;
-                BeginViewFade(NAV_MAP_VIEW_SYSTEM);
-                PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_FADE);
-                break;
-            }
-        }
-        else
-        {
-            // From a system straight to the other one.
-            SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
-            m_CurrentSystem = m_PendingSystem;
-            RefreshSystemName();
-            m_ZoomScale = 1.0f;
-            m_ViewSwitch = false;
-            m_Transition = false;
-            EnterSystemView();
-            m_TransitionView = m_ViewMode;
-        }
-    }
+        OpenPendingSystem();
 
     bool rebuild = false;
     float const frameTime = (float)GetClientFrameTimeCapped();
@@ -1397,22 +1472,7 @@ void CNNNavMap::Update()
     if (UpdateMarkers())
         rebuild = true;
 
-    // The blink flag toggles once per BLINK_SECONDS.
-    {
-        double blink = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
-        m_BlinkTimer = (float)blink;
-        if (blink > BLINK_SECONDS)
-        {
-            bool newBlink = m_Blink;
-            do
-            {
-                blink -= BLINK_SECONDS;
-                newBlink = !newBlink;
-            } while (blink > BLINK_SECONDS);
-            m_BlinkTimer = (float)blink;
-            m_Blink = newBlink;
-        }
-    }
+    UpdateBlink();
 
     // The transition; when it ends on a view switch Update stops here.
     if (m_Transition && !UpdateTransition(frameTime, &rebuild))
@@ -1427,90 +1487,39 @@ void CNNNavMap::Update()
 // Give items priority over group members and group members priority over zones.
 void CNNNavMap::UpdateHoverTip()
 {
-    // The hover tip; nothing when the tool tip was fed this frame or the
-    // legend, info card or base list filter mode is up.
-    // Each record's destructor runs at the end of its block.
+    // Nothing when the tool tip was fed this frame or the legend, info card or base list filter
+    // mode is up.
     if (NNToolTipWasFedThisFrame() || g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND ||
         g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
         return;
     Vector mapPos;
-    if (MapPointUnderCursor(&mapPos))
+    if (!MapPointUnderCursor(&mapPos))
+        return;
+    NavMapItem* const item = ItemAt(&mapPos, false);
+    if (item != nullptr)
     {
-        NavMapItem* const item = ItemAt(&mapPos, false);
-        if (item != nullptr)
-        {
-            // The item's name, keyed by the item; fed only with a name.
-            ToolTipHoverInfo record;
-            ToolTipHoverInit(&record);
-            record.IDsAlt = item->StridName;
-            record.IDs = (int)reinterpret_cast<intptr_t>(item);
-            NavMapPlaceHoverAtCursor(&record);
-            if (record.IDsAlt != 0)
-                NavMapSubmitHover(&record);
-            // The record's dtor: ~ToolTipHoverInfo.
-        }
-        else if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
-        {
-            int rep = GroupMemberAt(&mapPos);
-            if (rep != NO_GROUP_MEMBER)
-            {
-                // A group member -- named (Reputation::Vibe::GetName's
-                // display name) unless it has an affiliation.
-                ToolTipHoverInfo record;
-                ToolTipHoverInit(&record);
-                // Only read when GetAffiliation returns 0 (it then wrote it).
-                unsigned affiliation = 0;
-                if (Reputation::Vibe::GetAffiliation(rep, affiliation, false) != VIBE_RESULT_OK ||
-                    affiliation == NO_AFFILIATION)
-                {
-                    FmtStr name;
-                    FmtStr pilotName;
-                    wchar_t const* display = nullptr;
-                    if (Reputation::Vibe::GetName(rep, name, pilotName, display) == VIBE_RESULT_OK)
-                    {
-                        if (display != nullptr)
-                        {
-                            ToolTipHoverSetCaption(&record, display);
-                        }
-                        else
-                        {
-                            record.Caption.Clear();
-                        }
-                        record.IDs = rep + 1;
-                        NavMapPlaceHoverAtCursor(&record);
-                        NavMapSubmitHover(&record);
-                    }
-                }
-                // The record's dtor: ~ToolTipHoverInfo.
-            }
-            else
-            {
-                // The smallest named, visited zone under the cursor
-                // (map units back to system units).
-                float const invScale =
-                    (float)(1.0 / (double)m_SystemScale);
-                Vector pos;
-                pos.x = (float)((double)mapPos.x *
-                                            (double)invScale);
-                pos.y = (float)((double)invScale *
-                                            (double)mapPos.y);
-                pos.z = (float)((double)invScale *
-                                            (double)mapPos.z);
-                Universe::IZone const* const zone =
-                    NavMapZoneAt(m_CurrentSystem, &pos, true, false, m_DebugShowAll);
-                if (zone != nullptr)
-                {
-                    ToolTipHoverInfo record;
-                    ToolTipHoverInit(&record);
-                    record.IDsAlt = zone->GetName();
-                    record.IDs = (int)reinterpret_cast<intptr_t>(zone);
-                    NavMapPlaceHoverAtCursor(&record);
-                    if (record.IDsAlt != 0)
-                        NavMapSubmitHover(&record);
-                }
-            }
-        }
+        ShowNameTip(item->StridName, item);
+        return;
     }
+    if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
+        return;
+    int const rep = GroupMemberAt(&mapPos);
+    if (rep != NO_GROUP_MEMBER)
+    {
+        ShowGroupMemberTip(rep);
+        return;
+    }
+
+    // The smallest named, visited zone under the cursor (map units back to system units).
+    float const invScale = (float)(1.0 / (double)m_SystemScale);
+    Vector pos;
+    pos.x = (float)((double)mapPos.x * (double)invScale);
+    pos.y = (float)((double)invScale * (double)mapPos.y);
+    pos.z = (float)((double)invScale * (double)mapPos.z);
+    Universe::IZone const* const zone =
+        NavMapZoneAt(m_CurrentSystem, &pos, true, false, m_DebugShowAll);
+    if (zone != nullptr)
+        ShowNameTip(zone->GetName(), zone);
 }
 
 // Return true when a drag moves the map and its markers need placing again.
@@ -1649,6 +1658,56 @@ bool CNNNavMap::UpdateMarkers()
     return moved;
 }
 
+bool CNNNavMap::FinishTransition()
+{
+    NavMapView const view = m_TransitionView;
+    m_TransitionTime = m_TransitionDuration;
+    m_Transition = false;
+    if (view == NAV_MAP_VIEW_UNIVERSE)
+    {
+        m_ViewSwitch = false;
+        if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
+        {
+            // Back on the universe -- the texts opaque again.
+            TintTexts(NavMapPaletteAlpha(), 0);
+            RefreshMissionInfo();
+            return false;
+        }
+        // Out of a system -- the universe view, faded back in.
+        m_ZoomScale = 1.0f;
+        EnterUniverseView();
+        BeginViewFade(NAV_MAP_VIEW_UNIVERSE);
+        return false;
+    }
+    if (view == NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
+    {
+        m_ViewSwitch = false;
+        if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
+        {
+            TintTexts(NavMapPaletteAlpha(), 0);
+            RefreshMissionInfo();
+            return false;
+        }
+        // Into the system -- its view, its name, faded back in.
+        EnterSystemView();
+        RefreshSystemName();
+        BeginViewFade(NAV_MAP_VIEW_SYSTEM);
+        return false;
+    }
+    // A zoom ended -- the view is the target one; both zoomed map
+    // meshes opaque.
+    m_ViewMode = view;
+    m_ZoomedMapMesh.GetInstanceColor().Ambient.r = 1.0f;
+    m_ZoomedMapMesh.GetInstanceColor().Ambient.g = 1.0f;
+    m_ZoomedMapMesh.GetInstanceColor().Ambient.b = 1.0f;
+    m_ZoomedMapMesh.GetInstanceColor().DiffuseAlpha = 1.0f;
+    m_ZoomedViewMapMesh.GetInstanceColor().Ambient.r = 1.0f;
+    m_ZoomedViewMapMesh.GetInstanceColor().Ambient.g = 1.0f;
+    m_ZoomedViewMapMesh.GetInstanceColor().Ambient.b = 1.0f;
+    m_ZoomedViewMapMesh.GetInstanceColor().DiffuseAlpha = 1.0f;
+    return true;
+}
+
 // A view switch fades out and back in. Each completed fade ends this frame's update.
 bool CNNNavMap::UpdateTransition(float frameTime, bool* rebuild)
 {
@@ -1656,55 +1715,8 @@ bool CNNNavMap::UpdateTransition(float frameTime, bool* rebuild)
     double const time = (double)frameTime + (double)m_TransitionTime;
     m_TransitionTime = (float)time;
     // x87: still running while less (or unordered).
-    if (time >= (double)m_TransitionDuration)
-    {
-        // It ended.
-        NavMapView const view = m_TransitionView;
-        m_TransitionTime = m_TransitionDuration;
-        m_Transition = false;
-        if (view == NAV_MAP_VIEW_UNIVERSE)
-        {
-            m_ViewSwitch = false;
-            if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
-            {
-                // Back on the universe -- the texts opaque again.
-                TintTexts(NavMapPaletteAlpha(), 0);
-                RefreshMissionInfo();
-                return false;
-            }
-            // Out of a system -- the universe view, faded back in.
-            m_ZoomScale = 1.0f;
-            EnterUniverseView();
-            BeginViewFade(NAV_MAP_VIEW_UNIVERSE);
-            return false;
-        }
-        if (view == NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED)
-        {
-            m_ViewSwitch = false;
-            if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
-            {
-                TintTexts(NavMapPaletteAlpha(), 0);
-                RefreshMissionInfo();
-                return false;
-            }
-            // Into the system -- its view, its name, faded back in.
-            EnterSystemView();
-            RefreshSystemName();
-            BeginViewFade(NAV_MAP_VIEW_SYSTEM);
-            return false;
-        }
-        // A zoom ended -- the view is the target one; both zoomed map
-        // meshes opaque.
-        m_ViewMode = view;
-        m_ZoomedMapMesh.GetInstanceColor().Ambient.r = 1.0f;
-        m_ZoomedMapMesh.GetInstanceColor().Ambient.g = 1.0f;
-        m_ZoomedMapMesh.GetInstanceColor().Ambient.b = 1.0f;
-        m_ZoomedMapMesh.GetInstanceColor().DiffuseAlpha = 1.0f;
-        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.r = 1.0f;
-        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.g = 1.0f;
-        m_ZoomedViewMapMesh.GetInstanceColor().Ambient.b = 1.0f;
-        m_ZoomedViewMapMesh.GetInstanceColor().DiffuseAlpha = 1.0f;
-    }
+    if (time >= (double)m_TransitionDuration && !FinishTransition())
+        return false;
 
     // Ease = 1 - (cos(pi t / T) + 1) / 2.
     float const ease = (float)(
