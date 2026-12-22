@@ -28,6 +28,7 @@
 #include "ServerInternal.h"
 #include <windows.h>
 #include <mmsystem.h>
+#include <algorithm>
 #include <cstdlib>
 #include <climits>
 #include <cstring>
@@ -630,6 +631,28 @@ namespace
     }
 } // namespace
 
+// Helpers local to this file.
+namespace
+{
+    // Gives account the characters of an account it replaces: the save files that only the
+    // replaced account has, and their names.
+    void TakeOverCharacters(CAccount* account, CAccount const* replaced,
+                            std::map<CaseInsensitiveString, CAccount*>& characterIDs)
+    {
+        for (std::pair<CaseInsensitiveString const, CAccount*>& character : characterIDs)
+        {
+            if (character.second == replaced)
+                character.second = account;
+        }
+        std::list<CaseInsensitiveWString>& names = account->Characters;
+        for (CaseInsensitiveWString const& name : replaced->Characters)
+        {
+            if (std::find(names.begin(), names.end(), name) == names.end())
+                names.push_back(name);
+        }
+    }
+} // namespace
+
 // In multiplayer, index account folders by account name and saves by lowercase filename.
 // Each account also keeps the character names read from its saves.
 // Retail: 0x06d510c0
@@ -665,6 +688,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
             _findclose(dirHandle);
         }
 
+        std::list<CAccount*> replacedAccounts;
         std::list<std::string>::const_iterator dirIt = accountDirs.begin();
         for (; dirIt != accountDirs.end(); ++dirIt)
         {
@@ -675,11 +699,12 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
             CAccount* account = new CAccount();
             account->InitFromFolder(accountDir);
 
-            // PlayerDB owns these CAccount objects. operator[] is used without testing the
-            // insert, so a second directory with the same account name
-            // REPLACES the first entry (the first CAccount is orphaned) and its *.fl files
-            // are still registered below.
-            m_AccountNameMap[account->Name] = account;
+            // Of two folders with the same account name the later one gives the account. The
+            // characters of the earlier one are added after the last folder.
+            CAccount*& entry = m_AccountNameMap[account->Name];
+            if (entry != nullptr)
+                replacedAccounts.push_back(entry);
+            entry = account;
 
             // Every "<dir>\*.fl" save file.
             char fileSearch[MAX_PATH];
@@ -712,6 +737,12 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
                 }
             } while (_findnext(fileHandle, &fileFind) == 0);
             _findclose(fileHandle);
+        }
+
+        for (CAccount* replaced : replacedAccounts)
+        {
+            TakeOverCharacters(m_AccountNameMap[replaced->Name], replaced, m_CharacterIDMap);
+            delete replaced;
         }
     }
 
