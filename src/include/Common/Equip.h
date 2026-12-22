@@ -545,11 +545,6 @@ public:
     EquipManager();
     ~EquipManager();
 
-    // Copy the two lists (element pointers by value, not the CEquip objects). Nothing in
-    // Common.dll calls them.
-    EquipManager(EquipManager const& other);
-    EquipManager& operator=(EquipManager const& other);
-
     bool Init(CEqObj* ownerObj);
     bool AddNewEquipment(CEquip* equip);
     void Clear();
@@ -596,17 +591,14 @@ private:
     static void __cdecl Clear(std::list<CEquip*>& list);
 
 public:
-    unsigned GetExternalCount() const { return m_ExternalCount; }
-    unsigned GetInternalCount() const { return m_InternalCount; }
+    unsigned GetExternalCount() const { return (unsigned)m_External.size(); }
+    unsigned GetInternalCount() const { return (unsigned)m_Internal.size(); }
     int GetDecayingCargoCount() const { return m_DecayingCargoCount; }
 
 private:
     CEqObj* m_Owner;
-    unsigned m_ExternalAllocator;       // the list's allocator byte
-    std::list<CEquip*>* m_External;
-    unsigned m_ExternalCount;
-    unsigned m_InternalAllocator;       // the list's allocator byte
-    std::list<CEquip*>* m_Internal;
-    unsigned m_InternalCount;
+    // Both lists own their equipment.
+    std::list<CEquip*> m_External;
+    std::list<CEquip*> m_Internal;
     int m_DecayingCargoCount;
 };

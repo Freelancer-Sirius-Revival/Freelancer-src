@@ -433,51 +433,21 @@ namespace Archetype
         float HitPointThreshold; // hit points at or below which the fuse is lit (second number)
     };
 
-    // The list of DamageObjInfo entries: an allocator byte, a heap vector and a size.
-    // CollisionGroup holds two of them, which ArchGroup::ParentDamageObjs / GroupDamageObjs hand
-    // out.
-    class COMMON_API DamageObjInfoList
+    // The damage objects of a collision group. CollisionGroup holds two of these lists, which
+    // ArchGroup::ParentDamageObjs / GroupDamageObjs hand out.
+    struct COMMON_API DamageObjInfoList
     {
-    public:
-        // An empty list, size 0.
-        DamageObjInfoList();
-        // Copies every element of other; Count is the number copied.
-        DamageObjInfoList(DamageObjInfoList const& other);
-        // Frees the elements; Items and Count become null and 0.
-        ~DamageObjInfoList();
-        // Self-assignment is a no-op; otherwise element-wise assignment.
-        DamageObjInfoList& operator=(DamageObjInfoList const& other);
-
         // True iff every entry's Hardpoint string is non-empty and its Arch id's low 30 bits are
         // nonzero (true for an empty list).
-        bool IsValid();
+        bool IsValid() const;
 
-        std::vector<DamageObjInfo>* Items;
-        unsigned Count;
+        std::vector<DamageObjInfo> Items;
     };
 
-    // The same list shape as DamageObjInfoList, over GroupFuse: CollisionGroup::Fuses
-    // (ArchGroup::FuseIgnitions). It has the same four special members as DamageObjInfoList.
-    class FuseIgnitionList
-    {
-    public:
-        FuseIgnitionList();
-        FuseIgnitionList(FuseIgnitionList const& other);
-        ~FuseIgnitionList();
-        FuseIgnitionList& operator=(FuseIgnitionList const& other);
-
-        std::vector<GroupFuse>* Items;
-        unsigned Count;
-    };
-
-    // One [CollisionGroup] section of a ship or solar, chained through Next. The three lists are
-    // the list classes above.
+    // One [CollisionGroup] section of a ship or solar, chained through Next.
     struct COMMON_API CollisionGroup
     {
         CollisionGroup();
-        CollisionGroup(CollisionGroup const& other);
-        ~CollisionGroup();
-        CollisionGroup& operator=(CollisionGroup const& other);
 
         CollisionGroup* Next;
         unsigned short ID;                            // CollGroupIDMaker
@@ -524,7 +494,7 @@ namespace Archetype
         float ExplosionResistance;                    // default 1
         DamageObjInfoList DmgObjs;                    // dmg_hp / dmg_obj (ParentDamageObjs)
         DamageObjInfoList GroupDmgObjs;               // group_dmg_hp / group_dmg_obj
-        FuseIgnitionList Fuses;                       // fuse
+        std::vector<GroupFuse> Fuses;                      // fuse
         unsigned LinkedEquipType;
         float LinkedEquipHealth;
     };

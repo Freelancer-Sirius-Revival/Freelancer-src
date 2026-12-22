@@ -140,32 +140,24 @@ CClientEquippedObj::~CClientEquippedObj()
         m_SubTargets.clear();
         return;
     }
-    // Every fuse of the archetype's fuse list (a vector pointer, null for an empty list) found
-    // in the fuse DB is unloaded.
+    // Every fuse of the archetype's fuse list found in the fuse DB is unloaded.
     Archetype::CEqObjArchetype const* const eqArch = static_cast<Archetype::CEqObjArchetype const*>(eqObj->GetArchetype());
-    if (eqArch->Fuses != nullptr)
+    for (Archetype::GroupFuse const& fuse : eqArch->Fuses)
     {
-        for (Archetype::GroupFuse const& archFuse : *eqArch->Fuses)
-        {
-            CClientFuse* const proto = ClientFuseDB::Find(archFuse.Fuse.ID);
-            if (proto != nullptr)
-                proto->UnLoad();
-        }
+        CClientFuse* const proto = ClientFuseDB::Find(fuse.Fuse.ID);
+        if (proto != nullptr)
+            proto->UnLoad();
     }
     // The same for every archgroup's fuse ignitions.
     ArchGrpTraverser groupCursor;
     ArchGroup* group = eqObj->GetArchGroups().Traverse(groupCursor);
     while (group != nullptr)
     {
-        Archetype::FuseIgnitionList const& ignitions = group->FuseIgnitions();
-        if (ignitions.Items != nullptr)
+        for (Archetype::GroupFuse const& fuse : group->FuseIgnitions())
         {
-            for (Archetype::GroupFuse const& groupFuse : *ignitions.Items)
-            {
-                CClientFuse* const proto = ClientFuseDB::Find(groupFuse.Fuse.ID);
-                if (proto != nullptr)
-                    proto->UnLoad();
-            }
+            CClientFuse* const proto = ClientFuseDB::Find(fuse.Fuse.ID);
+            if (proto != nullptr)
+                proto->UnLoad();
         }
         group = eqObj->GetArchGroups().Traverse(groupCursor);
     }

@@ -90,7 +90,7 @@ public:
     Archetype::DamageObjInfoList const& ParentDamageObjs() const;
     Archetype::DamageObjInfoList const& GroupDamageObjs() const;
     // m_Arch->Fuses.
-    Archetype::FuseIgnitionList const& FuseIgnitions() const;
+    std::vector<Archetype::GroupFuse> const& FuseIgnitions() const;
 
 protected:
     // Called by ArchGroupManager only.
@@ -159,17 +159,12 @@ private:
     unsigned short m_CurrentKey;  // the key of the current group
 };
 
-// The map of a CEqObj's ArchGroups by id, held on the heap.
+// The map of a CEqObj's ArchGroups by id.
 class COMMON_API ArchGroupManager  // retail: CArchGroupManager
 {
 public:
     ArchGroupManager();
     ~ArchGroupManager();
-
-    // Copy the tree but share each ArchGroup* (as std::map's copy does), so two managers can
-    // point at the same groups. Exported but unused: nothing copy-constructs a CEqObj.
-    ArchGroupManager(ArchGroupManager const& other);
-    ArchGroupManager& operator=(ArchGroupManager const& other);
 
     bool Init(CEqObj* ownerObj);
     // Takes ownership only on success. A duplicate ID leaves the group with the caller.
@@ -217,6 +212,5 @@ protected:
 
 private:
     CEqObj* m_Owner;
-    std::map<unsigned short, ArchGroup*>* m_Groups;
-    unsigned m_Count;                                     // the map's size
+    std::map<unsigned short, ArchGroup*> m_Groups;   // owned
 };

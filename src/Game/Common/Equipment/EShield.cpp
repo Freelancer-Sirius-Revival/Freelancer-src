@@ -176,7 +176,6 @@ CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldA
     m_Online = false;
     m_CurrentHitPoints = 0.0f;
     m_OfflineEndTime = 0.0;
-    m_Gens = new std::vector<CEShieldGenerator*>();
     m_DominantGenArch = nullptr;
     m_OfflineThreshold = 0.0f;
     m_OfflineRebuildTime = 0.0f;
@@ -198,7 +197,7 @@ CEShield::CEShield(CEShield const& other)
     m_Online = other.m_Online;
     m_CurrentHitPoints = other.m_CurrentHitPoints;
     m_OfflineEndTime = other.m_OfflineEndTime;
-    m_Gens = new std::vector<CEShieldGenerator*>(*other.m_Gens);
+    m_Gens = other.m_Gens;
     m_DominantGenArch = other.m_DominantGenArch;
     m_OfflineThreshold = other.m_OfflineThreshold;
     m_OfflineRebuildTime = other.m_OfflineRebuildTime;
@@ -210,18 +209,15 @@ CEShield::CEShield(CEShield const& other)
 CEShield::~CEShield()
 {
     Destroy();
-    delete m_Gens;
-    m_Gens = nullptr;
 }
 
 // Clear each generator's link before releasing the intruder checker and disconnecting.
 // Retail: 0x0629c110
 void CEShield::Destroy()
 {
-    unsigned index = 0;
-    for (; index < m_Gens->size(); ++index)
-        (*m_Gens)[index]->SetLinkedShield(nullptr);
-    m_Gens->clear();
+    for (CEShieldGenerator* gen : m_Gens)
+        gen->SetLinkedShield(nullptr);
+    m_Gens.clear();
     if (m_IntruderChecker != nullptr)
     {
         // A live phantom is destroyed and the pointer cleared. Nothing creates a checker, so this
@@ -488,7 +484,7 @@ void CEShield::AddGen(CEShieldGenerator* gen)
         m_DominantGenArch = genArch;
 
     // A running average in one x87 expression, rounded once.
-    int const existingCount = (int)m_Gens->size();
+    int const existingCount = (int)m_Gens.size();
     m_OfflineThreshold = (float)(((double)existingCount * (double)m_OfflineThreshold +
                                 (double)genArch->OfflineThreshold) /
                                (double)(existingCount + 1));
@@ -499,7 +495,7 @@ void CEShield::AddGen(CEShieldGenerator* gen)
     // CEShield's own overrides (may bring the shield back online).
     SetHitPoints(GetHitPoints() + genArch->MaxCapacity);
 
-    m_Gens->push_back(gen);
+    m_Gens.push_back(gen);
 
     // The virtual CEShield::Update(0, 0): may reactivate a shield starved for generators.
     Update(0.0f, 0);
@@ -517,12 +513,12 @@ void CEShield::RemGen(CEShieldGenerator* gen)
     m_OfflineRebuildTime = 0.0f;
     m_MaxHitPoints = 0.0f;
 
-    for (std::vector<CEShieldGenerator*>::iterator it = m_Gens->begin(); it != m_Gens->end(); )
+    for (std::vector<CEShieldGenerator*>::iterator it = m_Gens.begin(); it != m_Gens.end(); )
     {
         if (*it == gen)
         {
             // Every duplicate is removed too.
-            it = m_Gens->erase(it);
+            it = m_Gens.erase(it);
             continue;
         }
 
@@ -544,7 +540,7 @@ void CEShield::RemGen(CEShieldGenerator* gen)
         Notify(INotify::SHIELD_GENERATOR_SET_CHANGED, nullptr);
     }
 
-    unsigned const remainingCount = (unsigned)m_Gens->size();
+    unsigned const remainingCount = (unsigned)m_Gens.size();
     if (remainingCount != 0)
         m_OfflineThreshold = (float)((double)m_OfflineThreshold / (double)remainingCount);
 
@@ -597,10 +593,10 @@ double CEShield::GetWeaponModifier(IDString const& weaponType) const
     // The float-summed mean of WeaponModDBGetShieldMod over the generators, left unrounded
     // (hence double); 1.0 with none. No generator or archetype test.
     float sum = 0.0f;
-    unsigned const count = (unsigned)m_Gens->size();
-    for (unsigned index = 0; index < count; ++index)
+    unsigned const count = (unsigned)m_Gens.size();
+    for (CEShieldGenerator const* gen : m_Gens)
     {
-        Archetype::CShieldGeneratorArchetype const* genArch = (*m_Gens)[index]->ShieldGenArch();
+        Archetype::CShieldGeneratorArchetype const* genArch = gen->ShieldGenArch();
         sum = WeaponModDBGetShieldMod(weaponType.ID, genArch->ShieldType.ID) + sum;
     }
     if (count == 0)

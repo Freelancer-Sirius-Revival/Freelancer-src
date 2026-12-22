@@ -840,7 +840,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
         Archetype::CollisionGroup const* const group = ship->GetGroupByID(groupState.ID);
         if (group == nullptr)
             continue;
-        for (Archetype::DamageObjInfo const& damageObj : *group->DmgObjs.Items)
+        for (Archetype::DamageObjInfo const& damageObj : group->DmgObjs.Items)
         {
             char const* const hpName = damageObj.Hardpoint.Value;
             Archetype::CRootArchetype* const arch = Archetype::GetSimple(damageObj.Arch.ID);

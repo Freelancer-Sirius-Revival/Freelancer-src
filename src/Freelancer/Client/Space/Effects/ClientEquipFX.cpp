@@ -2581,22 +2581,19 @@ namespace
         CObject* const obj = host->GetEqObject();
         Archetype::CEqObjArchetype const* const eqArch =
             static_cast<Archetype::CEqObjArchetype const*>(obj->GetArchetype());
-        if (eqArch->Fuses != nullptr)
+        for (Archetype::GroupFuse const& node : eqArch->Fuses)
         {
-            for (Archetype::GroupFuse const& node : *eqArch->Fuses)
+            // Hit points re-read per node; hp <= HitPointThreshold ignites at StartOffset
+            // (NaN does not), through the host's own LightFuse.
+            if (static_cast<CSimple*>(obj)->GetHitPts() <= node.HitPointThreshold)
             {
-                // Hit points re-read per node; hp <= HitPointThreshold ignites at StartOffset
-                // (NaN does not), through the host's own LightFuse.
-                if (static_cast<CSimple*>(obj)->GetHitPts() <= node.HitPointThreshold)
-                {
-                    static_cast<CClientEquippedObj*>(host)->LightFuse(0, &node.Fuse, SUBOBJ_ID_ROOT,
-                                                                   node.StartOffset, FUSE_KEEP_LIFETIME);
-                }
-                // Find in the client fuse database.
-                CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
-                if (proto != nullptr)
-                    proto->Load();
+                static_cast<CClientEquippedObj*>(host)->LightFuse(0, &node.Fuse, SUBOBJ_ID_ROOT,
+                                                               node.StartOffset, FUSE_KEEP_LIFETIME);
             }
+            // Find in the client fuse database.
+            CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
+            if (proto != nullptr)
+                proto->Load();
         }
 
         CEqObj* eq = static_cast<CEqObj*>(obj);
@@ -2604,22 +2601,18 @@ namespace
         ArchGroup* group = eq->GetArchGroups().Traverse(trav);
         while (group != nullptr)
         {
-            Archetype::FuseIgnitionList const& fuseList = group->FuseIgnitions();
-            if (fuseList.Items != nullptr)
+            for (Archetype::GroupFuse const& node : group->FuseIgnitions())
             {
-                for (Archetype::GroupFuse const& node : *fuseList.Items)
+                // As above, on the group's hit points and its arch id (no test).
+                if (group->GetHitPoints() <= node.HitPointThreshold)
                 {
-                    // As above, on the group's hit points and its arch id (no test).
-                    if (group->GetHitPoints() <= node.HitPointThreshold)
-                    {
-                        static_cast<CClientEquippedObj*>(host)->LightFuse(
-                            0, &node.Fuse, group->GetID(), node.StartOffset, FUSE_KEEP_LIFETIME);
-                    }
-                    // Find in the client fuse database.
-                    CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
-                    if (proto != nullptr)
-                        proto->Load();
+                    static_cast<CClientEquippedObj*>(host)->LightFuse(
+                        0, &node.Fuse, group->GetID(), node.StartOffset, FUSE_KEEP_LIFETIME);
                 }
+                // Find in the client fuse database.
+                CClientFuse* proto = ClientFuseDB::Find(node.Fuse.ID);
+                if (proto != nullptr)
+                    proto->Load();
             }
             group = eq->GetArchGroups().Traverse(trav);
         }

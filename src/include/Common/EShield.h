@@ -149,8 +149,7 @@ private:
     bool m_Online;
     float m_CurrentHitPoints;         // returned by GetHitPoints()
     double m_OfflineEndTime;          // compared against Timing::GetGlobalTime()
-    // Heap-allocated.
-    std::vector<CEShieldGenerator*>* m_Gens;
+    std::vector<CEShieldGenerator*> m_Gens;   // the linked generators
     // Set by AddGen: the archetype of the linked generator with the highest Toughness (the
     // archetype, not the CEShieldGenerator itself).
     Archetype::CShieldGeneratorArchetype* m_DominantGenArch;

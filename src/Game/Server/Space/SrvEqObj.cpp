@@ -819,13 +819,11 @@ void CSrvEqObj::CheckFuses()
     // Only hit points strictly above the threshold skip ignition. An unordered
     // comparison also lights the fuse at StartOffset.
     CEqObj* const ce = Ceqobj();
-    std::vector<Archetype::GroupFuse> const& archFuses = *ce->Eqobjarch()->Fuses;
-    for (std::vector<Archetype::GroupFuse>::const_iterator it = archFuses.begin();
-         it != archFuses.end(); ++it)
+    for (Archetype::GroupFuse const& fuse : ce->Eqobjarch()->Fuses)
     {
-        if (ce->GetHitPts() > it->HitPointThreshold)
+        if (ce->GetHitPts() > fuse.HitPointThreshold)
             continue;
-        LightFuse(0, it->Fuse, SUBOBJ_ID_ROOT, it->StartOffset, FUSE_KEEP_LIFETIME);
+        LightFuse(0, fuse.Fuse, SUBOBJ_ID_ROOT, fuse.StartOffset, FUSE_KEEP_LIFETIME);
     }
 
     // Every arch group's own FuseIgnitions, same test on the group's hit
@@ -834,13 +832,11 @@ void CSrvEqObj::CheckFuses()
     ArchGroupManager& groups = ce->GetArchGroups();
     for (ArchGroup* group = groups.Traverse(walk); group != nullptr; group = groups.Traverse(walk))
     {
-        std::vector<Archetype::GroupFuse> const& groupFuses = *group->FuseIgnitions().Items;
-        for (std::vector<Archetype::GroupFuse>::const_iterator it = groupFuses.begin();
-             it != groupFuses.end(); ++it)
+        for (Archetype::GroupFuse const& fuse : group->FuseIgnitions())
         {
-            if (group->GetHitPoints() > it->HitPointThreshold)
+            if (group->GetHitPoints() > fuse.HitPointThreshold)
                 continue;
-            LightFuse(0, it->Fuse, group->GetID(), it->StartOffset, FUSE_KEEP_LIFETIME);
+            LightFuse(0, fuse.Fuse, group->GetID(), fuse.StartOffset, FUSE_KEEP_LIFETIME);
         }
     }
 }

@@ -52,12 +52,12 @@ namespace Archetype
         CollisionGroup* CollisionGroups;              // linked list
         unsigned short ShieldIDNext;              // ShieldIDMaker, starts at SubObjectID::SHIELD_ID_BASE
         std::vector<ShieldLink> ShieldLinks;
-        // The fuse list, filled by Read's "fuse" case: a heap vector, which the client and the
-        // server iterate.
+        // The fuse list, filled by Read's "fuse" case, which the client and the server
+        // iterate.
         // The client's EquippedObjScanFuseIgnitions (ClientEquipFX.cpp) compares hit points
         // against these thresholds and ignites the named fuse; the server's equipment sweep
         // (ServerEquip.cpp) does the same against the ServerFuseDB (ServerFuse.cpp).
-        std::vector<GroupFuse>* Fuses;
+        std::vector<GroupFuse> Fuses;
         bool Nomad;
         bool DockingCamera;                      // default true
         struct DockingSphere

@@ -55,18 +55,16 @@ ArchGroup::~ArchGroup()
 // Retail: 0x062a0e00
 void ArchGroup::LoadDamageObjs()
 {
-    // The parent list, then the group list. The list heads always exist (the CollisionGroup
-    // constructor allocates them).
-    std::vector<Archetype::DamageObjInfo>::const_iterator it = m_Arch->DmgObjs.Items->begin();
-    for (; it != m_Arch->DmgObjs.Items->end(); ++it)
+    // The parent list, then the group list.
+    for (Archetype::DamageObjInfo const& damageObj : m_Arch->DmgObjs.Items)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->Arch.ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
         if (simple != nullptr)
             simple->Load();
     }
-    for (it = m_Arch->GroupDmgObjs.Items->begin(); it != m_Arch->GroupDmgObjs.Items->end(); ++it)
+    for (Archetype::DamageObjInfo const& damageObj : m_Arch->GroupDmgObjs.Items)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->Arch.ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
         if (simple != nullptr)
             simple->Load();
     }
@@ -75,16 +73,15 @@ void ArchGroup::LoadDamageObjs()
 // Retail: 0x062a0e70
 void ArchGroup::FreeDamageObjs()
 {
-    std::vector<Archetype::DamageObjInfo>::const_iterator it = m_Arch->DmgObjs.Items->begin();
-    for (; it != m_Arch->DmgObjs.Items->end(); ++it)
+    for (Archetype::DamageObjInfo const& damageObj : m_Arch->DmgObjs.Items)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->Arch.ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
         if (simple != nullptr)
             simple->Release();
     }
-    for (it = m_Arch->GroupDmgObjs.Items->begin(); it != m_Arch->GroupDmgObjs.Items->end(); ++it)
+    for (Archetype::DamageObjInfo const& damageObj : m_Arch->GroupDmgObjs.Items)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(it->Arch.ID);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(damageObj.Arch.ID);
         if (simple != nullptr)
             simple->Release();
     }
@@ -94,10 +91,8 @@ void ArchGroup::FreeDamageObjs()
 // Retail: 0x062a0c10
 void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList const& list) const
 {
-    std::vector<Archetype::DamageObjInfo>::const_iterator it = list.Items->begin();
-    for (; it != list.Items->end(); ++it)
+    for (Archetype::DamageObjInfo const& info : list.Items)
     {
-        Archetype::DamageObjInfo const& info = *it;
         CacheString const& hpName = info.Hardpoint;
 
         long handle = INVALID_INSTANCE_INDEX;
@@ -578,7 +573,7 @@ Archetype::DamageObjInfoList const& ArchGroup::GroupDamageObjs() const
 }
 
 // Retail: 0x062a0760
-Archetype::FuseIgnitionList const& ArchGroup::FuseIgnitions() const
+std::vector<Archetype::GroupFuse> const& ArchGroup::FuseIgnitions() const
 {
     return m_Arch->Fuses;
 }
@@ -592,48 +587,17 @@ IDString const& ArchGroup::ExplosionTypeName() const
 // Retail: 0x06280b60
 ArchGroupManager::ArchGroupManager()
     : m_Owner(nullptr)
-    , m_Groups(new std::map<unsigned short, ArchGroup*>())
-    , m_Count(0)
 {
 }
 
 // Retail: 0x062a1230
 ArchGroupManager::~ArchGroupManager()
 {
-    // Clear()'s steps, a warning when the saved m_Count was nonzero, then the map's own
-    // destructor (`delete m_Groups` here).
-    unsigned oldCount = m_Count;
-    Clear();
-    if (oldCount != 0)
+    if (Clear() != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
               __FILE__, __LINE__, "CArchGroupList: Destructing with ArchGroups still present");
     }
-    delete m_Groups;
-}
-
-// The ArchGroup* values are copied shallowly.
-// Retail: 0x06280bd0
-ArchGroupManager::ArchGroupManager(ArchGroupManager const& other)
-    : m_Owner(other.m_Owner)
-    , m_Groups(new std::map<unsigned short, ArchGroup*>(*other.m_Groups))
-    , m_Count(other.m_Count)
-{
-}
-
-// m_Owner is copied even on self-assignment. The old nodes are freed without deleting their
-// ArchGroup values.
-// Retail: 0x06280d30
-ArchGroupManager& ArchGroupManager::operator=(ArchGroupManager const& other)
-{
-    m_Owner = other.m_Owner;
-    if (this != &other)
-    {
-        m_Groups->clear();
-        *m_Groups = *other.m_Groups;
-        m_Count = other.m_Count;
-    }
-    return *this;
 }
 
 // Retail: 0x062a1440
@@ -649,16 +613,14 @@ bool ArchGroupManager::Init(CEqObj* ownerObj)
 bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
 {
     unsigned short const groupID = group->GetID();
-    if (m_Groups->find(groupID) != m_Groups->end())
+    if (m_Groups.find(groupID) != m_Groups.end())
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: CArchGroupList: Insertion failed: Group SUBOBJ_ID[%d] already on list",
               __FILE__, __LINE__, (unsigned)groupID);
         return false;
     }
-    // m_Count is the map's size, kept in step.
-    (*m_Groups)[groupID] = group;
-    m_Count = (unsigned)m_Groups->size();
+    m_Groups[groupID] = group;
     return true;
 }
 
@@ -666,14 +628,13 @@ bool ArchGroupManager::AddNewArchGroup(ArchGroup* group)
 // Retail: 0x062a1680
 int ArchGroupManager::Clear()
 {
-    int const oldCount = (int)m_Count;
-    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin(); it != m_Groups->end(); ++it)
+    int const oldCount = Size();
+    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin(); it != m_Groups.end(); ++it)
     {
         ArchGroup* const group = it->second;
         delete group;
     }
-    m_Groups->clear();
-    m_Count = 0;
+    m_Groups.clear();
     return oldCount;
 }
 
@@ -695,8 +656,8 @@ int ArchGroupManager::NumLiving() const
 // Retail: 0x062a18b0
 bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
 {
-    std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->find(groupID);
-    if (it == m_Groups->end())
+    std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.find(groupID);
+    if (it == m_Groups.end())
     {
         g_Fdump(FDUMP_WARNING,
               "%s(%d) : *** WARNING: CArchGroupList: Removal failed: Group SUBOBJ_ID[%d] not on list",
@@ -706,8 +667,7 @@ bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
 
     ArchGroup* const group = it->second;
     delete group;
-    m_Groups->erase(it);
-    m_Count = (unsigned)m_Groups->size();
+    m_Groups.erase(it);
     return true;
 }
 
@@ -715,7 +675,7 @@ bool ArchGroupManager::DeleteArchGroup(unsigned short groupID)
 // Retail: 0x062a1a50
 bool ArchGroupManager::DestroyDeadGroups()
 {
-    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin(); it != m_Groups->end(); ++it)
+    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin(); it != m_Groups.end(); ++it)
     {
         if (it->second->m_State != ArchGroup::STATE_KILLED)
             continue;
@@ -737,8 +697,8 @@ bool ArchGroupManager::DestroyGroups(DamageList const& list)
             continue;
         if (entryIt->Fate == DamageEntry::SubObjFate::NONE)
             continue;
-        std::map<unsigned short, ArchGroup*>::iterator found = m_Groups->find(entryIt->SubObjID);
-        if (found == m_Groups->end())
+        std::map<unsigned short, ArchGroup*>::iterator found = m_Groups.find(entryIt->SubObjID);
+        if (found == m_Groups.end())
             continue;
         ArchGroup* const group = found->second;
         if (group == nullptr || group->m_State == ArchGroup::STATE_KILLED || group->m_State == ArchGroup::STATE_DESTROYED)
@@ -747,7 +707,7 @@ bool ArchGroupManager::DestroyGroups(DamageList const& list)
     }
 
     // The same sweep as DestroyDeadGroups.
-    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin(); it != m_Groups->end(); ++it)
+    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin(); it != m_Groups.end(); ++it)
     {
         if (it->second->m_State != ArchGroup::STATE_KILLED)
             continue;
@@ -771,8 +731,8 @@ void ArchGroupManager::DestroyDeadGroup(ArchGroup& group)
 // Retail: 0x062a1ac0
 void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
 {
-    std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin();
-    while (it != m_Groups->end())
+    std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin();
+    while (it != m_Groups.end())
     {
         ArchGroup* const entry = it->second;
         if (deadGroup.GetID() != entry->GetID() && deadGroup.IsInstInGroup(entry->GetRootIndex()))
@@ -799,16 +759,15 @@ void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
                 // everything up to the rightmost node: there the step back yields the tree
                 // head, and the walk resumes at the rightmost node. deadGroup's own node keeps
                 // the map non-empty.
-                bool const wasFirst = (it == m_Groups->begin());
+                bool const wasFirst = (it == m_Groups.begin());
                 std::map<unsigned short, ArchGroup*>::iterator const erased = it;
                 if (!wasFirst)
                     --it;
                 delete entry;
-                m_Groups->erase(erased);
-                m_Count = (unsigned)m_Groups->size();
+                m_Groups.erase(erased);
                 if (wasFirst)
                 {
-                    it = m_Groups->end();
+                    it = m_Groups.end();
                     --it;
                     continue;
                 }
@@ -821,8 +780,8 @@ void ArchGroupManager::DestroyLowerGroups(ArchGroup const& deadGroup)
 // Retail: 0x062a1540
 ArchGroup* ArchGroupManager::FindByID(unsigned short groupID)
 {
-    std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->find(groupID);
-    if (it == m_Groups->end())
+    std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.find(groupID);
+    if (it == m_Groups.end())
         return nullptr;
     return it->second;
 }
@@ -835,15 +794,15 @@ ArchGroup const* ArchGroupManager::FindByID(unsigned short groupID) const
 // Retail: 0x06263bb0
 int ArchGroupManager::Size() const
 {
-    return (int)m_Count;
+    return (int)m_Groups.size();
 }
 
 // With checkDestroyed, only a destroyed group counts as present.
 // Retail: 0x062a1460
 bool ArchGroupManager::IsOnMap(unsigned short groupID, bool checkDestroyed) const
 {
-    std::map<unsigned short, ArchGroup*>::const_iterator it = m_Groups->find(groupID);
-    if (it == m_Groups->end())
+    std::map<unsigned short, ArchGroup*>::const_iterator it = m_Groups.find(groupID);
+    if (it == m_Groups.end())
         return false;
     if (checkDestroyed)
         return it->second->m_State == ArchGroup::STATE_DESTROYED;
@@ -855,8 +814,8 @@ bool ArchGroupManager::IsOnMap(unsigned short groupID, bool checkDestroyed) cons
 ArchGroup* ArchGroupManager::FindByName(CacheString const& name)
 {
     ArchGroup* result = nullptr;
-    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups->begin();
-         it != m_Groups->end() && result == nullptr; ++it)
+    for (std::map<unsigned short, ArchGroup*>::iterator it = m_Groups.begin();
+         it != m_Groups.end() && result == nullptr; ++it)
     {
         ArchGroup* const group = it->second;
         if (group->Name().Value == name.Value && group->m_State != ArchGroup::STATE_KILLED && group->m_State != ArchGroup::STATE_DESTROYED)
@@ -890,18 +849,18 @@ ArchGroup* ArchGroupManager::Traverse(ArchGrpTraverser& traverser)
     // node between calls does not break the walk.
     if (!traverser.m_AtStart)
     {
-        std::map<unsigned short, ArchGroup*>::iterator next = m_Groups->upper_bound(traverser.m_CurrentKey);
-        if (next != m_Groups->end())
+        std::map<unsigned short, ArchGroup*>::iterator next = m_Groups.upper_bound(traverser.m_CurrentKey);
+        if (next != m_Groups.end())
         {
             traverser.m_CurrentKey = next->first;
             return next->second;
         }
         traverser.m_AtStart = true;
     }
-    else if (m_Count != 0)
+    else if (!m_Groups.empty())
     {
         traverser.m_AtStart = false;
-        std::map<unsigned short, ArchGroup*>::iterator first = m_Groups->begin();
+        std::map<unsigned short, ArchGroup*>::iterator first = m_Groups.begin();
         traverser.m_CurrentKey = first->first;
         return first->second;
     }
@@ -927,8 +886,8 @@ unsigned short ArchGroupManager::InstToSubObjID(long instIndex) const
         return result;
 
     int bestDepth = MAX_GROUP_DEPTH;
-    for (std::map<unsigned short, ArchGroup*>::const_iterator it = m_Groups->begin();
-         it != m_Groups->end() && bestDepth > 0; ++it)
+    for (std::map<unsigned short, ArchGroup*>::const_iterator it = m_Groups.begin();
+         it != m_Groups.end() && bestDepth > 0; ++it)
     {
         ArchGroup const* const group = it->second;
         int const depth = group->InstDepthInGroup(instIndex);

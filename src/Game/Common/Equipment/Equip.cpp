@@ -63,14 +63,12 @@ namespace
     // The traverser keeps the CEquip* and this rescans from begin() past it, which finds the
     // next element while the list is unchanged between calls. If `after` was erased, that list
     // ends.
-    CEquip* NextMatching(std::list<CEquip*>* list, CEquip* after, unsigned typeMask,
+    CEquip* NextMatching(std::list<CEquip*> const& list, CEquip* after, unsigned typeMask,
                          bool includeDestroyed)
     {
         bool skip = after != nullptr;
-        std::list<CEquip*>::iterator it = list->begin();
-        for (; it != list->end(); ++it)
+        for (CEquip* equip : list)
         {
-            CEquip* equip = *it;
             if (skip)
             {
                 if (equip == after)
@@ -89,12 +87,11 @@ namespace
     }
 
     // NextMatching back to front, for EquipManager::ReverseTraverse.
-    CEquip* PrevMatching(std::list<CEquip*>* list, CEquip* before, unsigned typeMask,
+    CEquip* PrevMatching(std::list<CEquip*> const& list, CEquip* before, unsigned typeMask,
                         bool includeDestroyed)
     {
         bool skip = before != nullptr;
-        std::list<CEquip*>::reverse_iterator it = list->rbegin();
-        for (; it != list->rend(); ++it)
+        for (auto it = list.rbegin(); it != list.rend(); ++it)
         {
             CEquip* equip = *it;
             if (skip)
@@ -674,57 +671,13 @@ void EquipTraverser::Restart()
 
 EquipManager::EquipManager()
     : m_Owner(nullptr)
-    , m_ExternalAllocator(0)
-    , m_External(nullptr)
-    , m_ExternalCount(0)
-    , m_InternalAllocator(0)
-    , m_Internal(nullptr)
-    , m_InternalCount(0)
     , m_DecayingCargoCount(0)
 {
-    m_External = new std::list<CEquip*>();
-    m_Internal = new std::list<CEquip*>();
-}
-
-// The new lists share their equipment pointers with the source manager.
-// Retail: 0x06286fb0
-EquipManager::EquipManager(EquipManager const& other)
-    : m_Owner(other.m_Owner)
-    , m_ExternalAllocator(other.m_ExternalAllocator)
-    , m_External(new std::list<CEquip*>(*other.m_External))
-    , m_ExternalCount(other.m_ExternalCount)
-    , m_InternalAllocator(other.m_InternalAllocator)
-    , m_Internal(new std::list<CEquip*>(*other.m_Internal))
-    , m_InternalCount(other.m_InternalCount)
-    , m_DecayingCargoCount(other.m_DecayingCargoCount)
-{
-}
-
-// Retail: 0x062870d0
-EquipManager& EquipManager::operator=(EquipManager const& other)
-{
-    // List assignment; the allocator bytes are not copied, and a self-assignment is a no-op.
-    if (this == &other)
-        return *this;
-
-    m_Owner = other.m_Owner;
-    *m_External = *other.m_External;
-    m_ExternalCount = other.m_ExternalCount;
-    *m_Internal = *other.m_Internal;
-    m_InternalCount = other.m_InternalCount;
-    m_DecayingCargoCount = other.m_DecayingCargoCount;
-    return *this;
 }
 
 EquipManager::~EquipManager()
 {
     Clear();
-    delete m_External;
-    m_External = nullptr;
-    m_ExternalCount = 0;
-    delete m_Internal;
-    m_Internal = nullptr;
-    m_InternalCount = 0;
 }
 
 bool EquipManager::Init(CEqObj* ownerObj)
@@ -741,13 +694,11 @@ bool EquipManager::AddNewEquipment(CEquip* equip)
     // A decaying cargo stack (NaN counts) bumps the decay count. Always true.
     if ((equip->GetType() & INTERNAL_LIST_MASK) == 0)
     {
-        m_External->push_back(equip);
-        m_ExternalCount += 1;
+        m_External.push_back(equip);
     }
     else
     {
-        m_Internal->push_back(equip);
-        m_InternalCount += 1;
+        m_Internal.push_back(equip);
     }
 
     if (equip->GetType() == EQUIP_TYPE_CARGO &&
@@ -760,10 +711,8 @@ bool EquipManager::AddNewEquipment(CEquip* equip)
 void EquipManager::Clear()
 {
     // The static Clear(list&), internal list first.
-    Clear(*m_Internal);
-    m_InternalCount = 0;
-    Clear(*m_External);
-    m_ExternalCount = 0;
+    Clear(m_Internal);
+    Clear(m_External);
     m_DecayingCargoCount = 0;
 }
 
@@ -785,11 +734,8 @@ void __cdecl EquipManager::Clear(std::list<CEquip*>& list)
 // Retail: 0x0629b380
 int EquipManager::CleanUp()
 {
-    // The counts are kept separately and adjusted after the removal.
-    int internalRemoved = CleanUp(*m_Internal);
-    int externalRemoved = CleanUp(*m_External);
-    m_InternalCount -= (unsigned)internalRemoved;
-    m_ExternalCount -= (unsigned)externalRemoved;
+    int internalRemoved = CleanUp(m_Internal);
+    int externalRemoved = CleanUp(m_External);
     return internalRemoved + externalRemoved;
 }
 
@@ -820,7 +766,7 @@ int EquipManager::CleanUp(std::list<CEquip*>& list)
 // Retail: 0x06286f90
 int EquipManager::Size() const
 {
-    return (int)(m_InternalCount + m_ExternalCount);
+    return (int)(m_Internal.size() + m_External.size());
 }
 
 // Retail: 0x06286fa0
@@ -858,7 +804,7 @@ CEquip const* EquipManager::FindFirst(unsigned typeMask) const
 // Visit the external list first. Finishing the internal list resets the walk for reuse.
 CEquip* EquipManager::Traverse(EquipTraverser& walk)
 {
-    if (m_ExternalCount == 0 && m_InternalCount == 0)
+    if (m_External.empty() && m_Internal.empty())
         return nullptr;
 
     for (;;)
@@ -866,7 +812,7 @@ CEquip* EquipManager::Traverse(EquipTraverser& walk)
         switch (walk.State)
         {
         case EquipTraverser::STATE_START:
-            if (m_ExternalCount == 0 || (walk.TypeMask & EXTERNAL_LIST_MASK) == 0)
+            if (m_External.empty() || (walk.TypeMask & EXTERNAL_LIST_MASK) == 0)
             {
                 walk.State = EquipTraverser::STATE_SECOND_LIST;
                 walk.Current = nullptr;
@@ -878,7 +824,7 @@ CEquip* EquipManager::Traverse(EquipTraverser& walk)
         case EquipTraverser::STATE_EXTERNAL:
             break;
         case EquipTraverser::STATE_SECOND_LIST:
-            if (m_InternalCount == 0 || (walk.TypeMask & INTERNAL_LIST_MASK) == 0)
+            if (m_Internal.empty() || (walk.TypeMask & INTERNAL_LIST_MASK) == 0)
             {
                 walk.State = EquipTraverser::STATE_START;
                 walk.Current = nullptr;
@@ -894,7 +840,7 @@ CEquip* EquipManager::Traverse(EquipTraverser& walk)
             return nullptr;
         }
 
-        std::list<CEquip*>* list = (walk.State == EquipTraverser::STATE_EXTERNAL) ? m_External : m_Internal;
+        std::list<CEquip*> const& list = (walk.State == EquipTraverser::STATE_EXTERNAL) ? m_External : m_Internal;
         CEquip* found = NextMatching(list, walk.Current, walk.TypeMask,
                                      walk.IncludeDestroyed != 0);
         if (found != nullptr)
@@ -920,7 +866,7 @@ CEquip* EquipManager::Traverse(EquipTraverser& walk)
 CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
 {
     // Null only when both lists are empty, as in Traverse.
-    if (m_ExternalCount == 0 && m_InternalCount == 0)
+    if (m_External.empty() && m_Internal.empty())
         return nullptr;
 
     for (;;)
@@ -928,7 +874,7 @@ CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
         switch (walk.State)
         {
         case EquipTraverser::STATE_START:
-            if (m_InternalCount == 0 || (walk.TypeMask & INTERNAL_LIST_MASK) == 0)
+            if (m_Internal.empty() || (walk.TypeMask & INTERNAL_LIST_MASK) == 0)
             {
                 walk.State = EquipTraverser::STATE_SECOND_LIST;
                 walk.Current = nullptr;
@@ -940,7 +886,7 @@ CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
         case EquipTraverser::STATE_INTERNAL:
             break;
         case EquipTraverser::STATE_SECOND_LIST:
-            if (m_ExternalCount == 0 || (walk.TypeMask & EXTERNAL_LIST_MASK) == 0)
+            if (m_External.empty() || (walk.TypeMask & EXTERNAL_LIST_MASK) == 0)
             {
                 walk.State = EquipTraverser::STATE_START;
                 walk.Current = nullptr;
@@ -956,7 +902,7 @@ CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
             return nullptr;
         }
 
-        std::list<CEquip*>* list = (walk.State == EquipTraverser::STATE_INTERNAL) ? m_Internal : m_External;
+        std::list<CEquip*> const& list = (walk.State == EquipTraverser::STATE_INTERNAL) ? m_Internal : m_External;
         CEquip* found = PrevMatching(list, walk.Current, walk.TypeMask,
                                      walk.IncludeDestroyed != 0);
         if (found != nullptr)
@@ -1003,16 +949,15 @@ CExternalEquip const* EquipManager::FindByHardpoint(CacheString const& hardpoint
 CEquip* EquipManager::FindByID(unsigned short equipID)
 {
     // External list first.
-    std::list<CEquip*>::iterator it = m_External->begin();
-    for (; it != m_External->end(); ++it)
+    for (CEquip* equip : m_External)
     {
-        if ((*it)->GetID() == equipID)
-            return *it;
+        if (equip->GetID() == equipID)
+            return equip;
     }
-    for (it = m_Internal->begin(); it != m_Internal->end(); ++it)
+    for (CEquip* equip : m_Internal)
     {
-        if ((*it)->GetID() == equipID)
-            return *it;
+        if (equip->GetID() == equipID)
+            return equip;
     }
     return nullptr;
 }

@@ -187,50 +187,41 @@ namespace Archetype
             list.push_back(info);
         }
 
-        // Every value is the whole value string. Each list's Count mirrors its size.
+        // Every value is the whole value string.
         // Retail: 0x062f9700
         bool ReadDamagePair(INIReader& reader, CollisionGroup* group)
         {
             if (reader.IsValue("dmg_hp"))
             {
-                FillOrPushHP(*group->DmgObjs.Items, StringAlloc(reader.GetValueString(), false));
-                group->DmgObjs.Count = (unsigned)group->DmgObjs.Items->size();
+                FillOrPushHP(group->DmgObjs.Items, StringAlloc(reader.GetValueString(), false));
                 return true;
             }
             if (reader.IsValue("dmg_obj"))
             {
-                FillOrPushObj(*group->DmgObjs.Items, CreateID(reader.GetValueString()));
-                group->DmgObjs.Count = (unsigned)group->DmgObjs.Items->size();
+                FillOrPushObj(group->DmgObjs.Items, CreateID(reader.GetValueString()));
                 return true;
             }
             if (reader.IsValue("group_dmg_hp"))
             {
-                FillOrPushHP(*group->GroupDmgObjs.Items, StringAlloc(reader.GetValueString(), false));
-                group->GroupDmgObjs.Count = (unsigned)group->GroupDmgObjs.Items->size();
+                FillOrPushHP(group->GroupDmgObjs.Items, StringAlloc(reader.GetValueString(), false));
                 return true;
             }
             if (reader.IsValue("group_dmg_obj"))
             {
-                FillOrPushObj(*group->GroupDmgObjs.Items, CreateID(reader.GetValueString()));
-                group->GroupDmgObjs.Count = (unsigned)group->GroupDmgObjs.Items->size();
+                FillOrPushObj(group->GroupDmgObjs.Items, CreateID(reader.GetValueString()));
                 return true;
             }
             return false;
         }
 
-        // One incomplete pair discards the entire list. The count is not updated here.
-        void WarnUnmatchedDamage(CollisionGroup* group, std::vector<DamageObjInfo>* list,
+        // One incomplete pair discards the entire list.
+        void DropUnmatchedDamage(CollisionGroup const* group, DamageObjInfoList& list,
                                  char const* fmt, int line)
         {
-            unsigned index = 0;
-            for (; index < list->size(); ++index)
-            {
-                if (!DamageObjUnmatched((*list)[index]))
-                    continue;
-                g_Fdump(FDUMP_WARNING, fmt, __FILE__, line, group->ObjName.Value);
-                list->clear();
+            if (list.IsValid())
                 return;
-            }
+            g_Fdump(FDUMP_WARNING, fmt, __FILE__, line, group->ObjName.Value);
+            list.Items.clear();
         }
     } // namespace
 
@@ -282,78 +273,17 @@ namespace Archetype
         return other.Arch.ID < Arch.ID;
     }
 
-    // Retail: 0x0626f8f0
-    DamageObjInfoList::DamageObjInfoList()
-        : Items(new std::vector<DamageObjInfo>())
-        , Count(0)
-    {
-    }
-
-    // Retail: 0x0626f920
-    DamageObjInfoList::DamageObjInfoList(DamageObjInfoList const& other)
-        : Items(new std::vector<DamageObjInfo>(*other.Items))
-        , Count((unsigned)other.Items->size())
-    {
-    }
-
-    // Retail: 0x062a68e0
-    DamageObjInfoList::~DamageObjInfoList()
-    {
-        delete Items;
-    }
-
-    // Returns at once on self-assignment.
-    // Retail: 0x0626f9b0
-    DamageObjInfoList& DamageObjInfoList::operator=(DamageObjInfoList const& other)
-    {
-        if (this != &other)
-        {
-            *Items = *other.Items;
-            Count = (unsigned)Items->size();
-        }
-        return *this;
-    }
-
     // Every entry needs a non-empty hardpoint and a nonzero low-30-bit id; an empty list is
     // valid.
     // Retail: 0x0626f8c0
-    bool DamageObjInfoList::IsValid()
+    bool DamageObjInfoList::IsValid() const
     {
-        for (DamageObjInfo const& info : *Items)
+        for (DamageObjInfo const& info : Items)
         {
             if (DamageObjUnmatched(info))
                 return false;
         }
         return true;
-    }
-
-    // FuseIgnitionList's four members are the same list code inlined in CollisionGroup's ctor,
-    // copy ctor and operator= (see the class comment).
-    FuseIgnitionList::FuseIgnitionList()
-        : Items(new std::vector<GroupFuse>())
-        , Count(0)
-    {
-    }
-
-    FuseIgnitionList::FuseIgnitionList(FuseIgnitionList const& other)
-        : Items(new std::vector<GroupFuse>(*other.Items))
-        , Count((unsigned)other.Items->size())
-    {
-    }
-
-    FuseIgnitionList::~FuseIgnitionList()
-    {
-        delete Items;
-    }
-
-    FuseIgnitionList& FuseIgnitionList::operator=(FuseIgnitionList const& other)
-    {
-        if (this != &other)
-        {
-            *Items = *other.Items;
-            Count = (unsigned)Items->size();
-        }
-        return *this;
     }
 
     // Retail: 0x062f9930
@@ -380,72 +310,6 @@ namespace Archetype
         ObjName.Clear();
         SeparationExplosion.Clear();
         DebrisType.Clear();
-    }
-
-    // Retail: 0x0626fa70
-    CollisionGroup::CollisionGroup(CollisionGroup const& other)
-        : Next(other.Next)
-        , ID(other.ID)
-        , ObjName(other.ObjName)
-        , Type(other.Type)
-        , HitPts(other.HitPts)
-        , Separable(other.Separable)
-        , DestroyParent(other.DestroyParent)
-        , RootHealthProxy(other.RootHealthProxy)
-        , ParentImpulse(other.ParentImpulse)
-        , ChildImpulse(other.ChildImpulse)
-        , Mass(other.Mass)
-        , HasRotationInertia(other.HasRotationInertia)
-        , RotationInertiaX(other.RotationInertiaX)
-        , RotationInertiaY(other.RotationInertiaY)
-        , RotationInertiaZ(other.RotationInertiaZ)
-        , SeparationExplosion(other.SeparationExplosion)
-        , DebrisType(other.DebrisType)
-        , ExplosionResistance(other.ExplosionResistance)
-        // Each list's size is the number of elements copied, not Other's size field.
-        , DmgObjs(other.DmgObjs)
-        , GroupDmgObjs(other.GroupDmgObjs)
-        , Fuses(other.Fuses)
-        , LinkedEquipType(other.LinkedEquipType)
-        , LinkedEquipHealth(other.LinkedEquipHealth)
-    {
-    }
-
-    // Retail: 0x062f9a20
-    CollisionGroup::~CollisionGroup()
-    {
-        // The three lists free themselves.
-    }
-
-    // Retail: 0x0626fbc0
-    CollisionGroup& CollisionGroup::operator=(CollisionGroup const& other)
-    {
-        // The intrusive Next pointer is copied too. No top-level self test; each list has its
-        // own.
-        Next = other.Next;
-        ID = other.ID;
-        ObjName = other.ObjName;
-        Type = other.Type;
-        HitPts = other.HitPts;
-        Separable = other.Separable;
-        DestroyParent = other.DestroyParent;
-        RootHealthProxy = other.RootHealthProxy;
-        ParentImpulse = other.ParentImpulse;
-        ChildImpulse = other.ChildImpulse;
-        Mass = other.Mass;
-        HasRotationInertia = other.HasRotationInertia;
-        RotationInertiaX = other.RotationInertiaX;
-        RotationInertiaY = other.RotationInertiaY;
-        RotationInertiaZ = other.RotationInertiaZ;
-        SeparationExplosion = other.SeparationExplosion;
-        DebrisType = other.DebrisType;
-        ExplosionResistance = other.ExplosionResistance;
-        DmgObjs = other.DmgObjs;
-        GroupDmgObjs = other.GroupDmgObjs;
-        Fuses = other.Fuses;
-        LinkedEquipType = other.LinkedEquipType;
-        LinkedEquipHealth = other.LinkedEquipHealth;
-        return *this;
     }
 
     // owner must not be null. "obj", "type",
@@ -528,8 +392,7 @@ namespace Archetype
                 fuse.Fuse.ID = CreateID(reader.GetValueString(0));
                 fuse.StartOffset = reader.GetValueFloat(1);
                 fuse.HitPointThreshold = reader.GetValueFloat(2);
-                group->Fuses.Items->push_back(fuse);
-                group->Fuses.Count = (unsigned)group->Fuses.Items->size();
+                group->Fuses.push_back(fuse);
             }
             else if (reader.IsValue("linked_equip"))
             {
@@ -541,14 +404,12 @@ namespace Archetype
             }
         }
 
-        WarnUnmatchedDamage(group, group->DmgObjs.Items,
+        DropUnmatchedDamage(group, group->DmgObjs,
                             "%s(%d) : *** WARNING: Unmatched dmg_obj or dmg_hp values for Group[%s].  No damage objects will be attached.",
                             __LINE__);
-        group->DmgObjs.Count = (unsigned)group->DmgObjs.Items->size();
-        WarnUnmatchedDamage(group, group->GroupDmgObjs.Items,
+        DropUnmatchedDamage(group, group->GroupDmgObjs,
                             "%s(%d) : *** WARNING: Unmatched group_dmg_obj or group_dmg_hp values for Group[%s].  No damage objects will be attached.",
                             __LINE__);
-        group->GroupDmgObjs.Count = (unsigned)group->GroupDmgObjs.Items->size();
 
         if (owner->CollisionGroups == nullptr)
         {
@@ -565,11 +426,9 @@ namespace Archetype
         : CRootArchetype(companion)
         , CollisionGroups(nullptr)
         , ShieldIDNext(SubObjectID::SHIELD_ID_BASE)
-        , Fuses(nullptr)
         , Nomad(false)
         , DockingCamera(true)
     {
-        Fuses = new std::vector<GroupFuse>();
     }
 
     // CRootArchetype(nullptr), empty sub-objects, then operator=. Nomad and DockingCamera get
@@ -579,7 +438,6 @@ namespace Archetype
         : CRootArchetype(nullptr)
         , CollisionGroups(nullptr)
         , ShieldIDNext(SubObjectID::SHIELD_ID_BASE)
-        , Fuses(new std::vector<GroupFuse>())
         , Nomad(false)
         , DockingCamera(true)
     {
@@ -595,7 +453,6 @@ namespace Archetype
             delete group;
             group = next;
         }
-        delete Fuses;
     }
 
     // Backs the ship and solar "inherit=" key (LoadShips / LoadSolar). Copies the
@@ -673,7 +530,7 @@ namespace Archetype
             fuse.Fuse.ID = CreateID(reader.GetValueString(0));
             fuse.StartOffset = reader.GetValueFloat(1);
             fuse.HitPointThreshold = reader.GetValueFloat(2);
-            Fuses->push_back(fuse);
+            Fuses.push_back(fuse);
             return true;
         }
 

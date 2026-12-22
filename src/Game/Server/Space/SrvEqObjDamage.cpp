@@ -1345,7 +1345,7 @@ void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entr
     // The archetype's fuses, when the hull's hit points change.
     if (ce->GetHitPts() != entry.HitPts)
     {
-        SweepFuses(*Ceqobj()->Eqobjarch()->Fuses,
+        SweepFuses(Ceqobj()->Eqobjarch()->Fuses,
                     [ce]() { return ce->GetHitPts(); },
                     entry.HitPts, SUBOBJ_ID_ROOT, damage.InflictorID);
     }
@@ -1480,7 +1480,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
     // The group's fuses when its hit points change.
     if (group->GetHitPoints() != entry.HitPts)
     {
-        SweepFuses(*group->FuseIgnitions().Items,
+        SweepFuses(group->FuseIgnitions(),
                     [group]() { return group->GetHitPoints(); },
                     entry.HitPts, group->GetID(), damage.InflictorID);
     }
