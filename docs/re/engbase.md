@@ -1,118 +1,94 @@
-# EngBase.dll
+# EngBase.dll: instances, hardpoints and animation
 
-`EngBase.dll` is the animation and scene core: archetypes and instance trees, their transforms, animation channels and attachment points (hardpoints). It implements `IEngine`, `IAnimation2`, `IChannel`, `IHardpoint` and `IEngineComponent`. This page documents its components, the loading of `[Engine]`, the instance hierarchy, the channel format and animation mixing.
+`EngBase.dll` stores the archetypes and instances of the engine, connects them with joints and plays animations. This page documents its components, the nodes that it reads from model files, the format of animation channels and the blending of animations. The interfaces are in `src/include/EngBase/EngBase.h`.
 
-Function comments in `src/Engine/EngBase/` document original addresses and interface slots.
+`DALib::Startup` creates the component `Engine`. Its `LoadEngineComponents` creates the components listed in [`[Engine]`](../ini/engine-dacom.md#6-engine), initialises them and removes each one that fails. A component that implements `IEngineComponent` is called for each new archetype and instance, for example to load the mesh of a part.
 
-- `EngBase.cpp`: the factories and the module entry.
-- `EngineObject.cpp`: the engine object, its component lists, search path and single-instance accessors.
-- `EngineArchetype.cpp`: archetypes and compound loading. `EngineInstance.cpp`: the instance tree and joints. `InstanceTransform.cpp`: the engine-owned transforms and the free list.
-- `Anim.cpp`, `AnimationObject.cpp`, `Mixer.cpp`.
-- `TypedChannel.cpp`: the typed channels.
-- `ChannelArch.cpp`, `HardpointObject.cpp`.
-- `EngBaseInternal.h`, `EngineObject.h`, `AnimationObject.h`, `TypedChannel.h`, `HardpointObject.h` and `ChannelArch.h`: the shared declarations.
+| Component | Interfaces | Task |
+|---|---|---|
+| `Engine` | `IEngine` | Archetypes, instances, joints, transforms |
+| `Hardpoint` | `IHardpoint` | Named points of a part, connection of two instances |
+| `Animation` | `IAnimation2`, `IChannel` | Animation scripts, channels, blending |
+| `ChannelArchetype` | `IChannelArchetype` | The keys of one channel; created while a script is loaded |
 
-The public interfaces are in `src/include/EngBase/EngBase.h`.
+## Archetypes and instances
 
-`DALib::Startup` creates `Engine`. `LoadEngineComponents` then reads the `[Engine]` section through the built-in INI parser of dacom (`luaprofile` is not involved), aggregates the listed components and builds the list of `IEngineComponent`. EngBase calls the functions of x86math.dll and ReadFile's `IFileSystem`.
+- The CRC of the name identifies an archetype. A second request for the same name returns the loaded one.
+- `CreateInstanceTree` creates all parts, then connects them. A part without a joint is not below the root.
+- An instance index is an address that is used again after the instance is destroyed. A stale index can therefore name another instance.
+- `DestroyInstance` destroys the attached children first.
+- `GetInstanceExtent` returns the sphere of a part, or with `INSTANCE_EXTENT_SUBTREE` that of the part and all parts below it. Code that moves a joint must set the sphere of the part again, even if it is the same, because this marks the cached spheres up to the root as outdated.
+- Quaternions are stored as W, X, Y, Z.
 
-## Components and their registration
+### Compound files
 
-`DllMain` registers four factories. It calls `Release` on each factory after `RegisterComponent`. The factories are `Animation` (priority `0x40000000`), `ChannelArchetype` (`0x80000000`), `Hardpoint` (`0x80000000`) and `Engine` (`0x40000000`). A factory is a `0xC`-byte object `{vtable, refcount, name}`.
+A `.cmp` file has the folder `Cmpnd`. A file without it is loaded as a single part.
 
-| Component | AGGDESC | Object |
-|-----------|---------|--------|
-| Animation | `0x18` | `calloc(0x60)`: facets `IAnimation2` (+0), `IAggregateComponent` (+4), `IChannel` (+8), `IRootData` (+0xC); controlling unknown +0x50, inner +0x54 |
-| Hardpoint | `0x18` | `calloc(0x44)`: `IHardpoint` (+0), `IEngineComponent` (+4), controlling +0x34, inner +0x38 |
-| Engine | `0x08` | `calloc(0x64)`: `IEngine` (+0), refcount +0x60 |
-| ChannelArchetype | `0x08` | `operator new(0x20)`, refcount +0x1C, no inner; not in `[Engine]`, created when the `"Channel"` node is read |
+| Node | Content |
+|---|---|
+| `Root`, `Part*` | Folders, one per part: `Object name` is the name of the part, `File name` the `.3db` in the same file (or on disk) |
+| `Cons\<type>` | Joint records of one type, in sequence |
 
-The table gives the original's sizes. The decomp creates the objects with `new` and holds the Animation containers as members, so its sizes and the offsets after the facets differ; the facet offsets are the same.
+A joint record starts with the names of the parent and the child part, 64 bytes each. All other fields are floats.
 
-The extended `0x18` descriptor is used for components from `[Engine]`:
+| Type | Bytes | Fields after the names |
+|---|---|---|
+| `Fix`, `Trans`, `Loose` | 176 | Position of the child, 3x3 matrix |
+| `Pris`, `Rev` | 208 | Position of the parent, position of the child, matrix, axis, minimum, maximum |
+| `Cyl` | 216 | As `Rev`, then a second minimum and maximum |
+| `Sphere` | 212 | Position of the parent, position of the child, matrix, minimum and maximum of yaw, pitch and roll |
 
-- `+4`: factory name (string token).
-- `+8`: controlling unknown (the Engine itself).
-- `+0xC`: `void**` for the inner object (the factory writes the inner object there).
-- `+0x10`: the value after `=` (may be NULL).
-- `+0x14`: `ISystemContainer`.
+### Hardpoints
 
-In the Animation and Hardpoint factories, `desc+8 == 0` makes the inner object its own controlling unknown. Otherwise the inner object is written to `*desc+0xC`. The original calls a hook after the constructor that always returns 0; the decomp has no hook.
+The folder `Hardpoints` of a part has the folders `Fixed`, `Revolute` and `Prismatic` with one folder per hardpoint. Its files are `Position` and `Orientation` and, for the two movable types, `Axis`, `Min` and `Max`. Hardpoint names are not case-sensitive.
 
-Inner `QueryInterface` of Animation: `IAnimation2` and `IAnimation` give +0, `IChannel` gives +8, `IRootData` gives +0xC, and `IAggregateComponent` gives +4. Hardpoint: `IHardpoint` gives +0, and `IEngineComponent` and `IAggregateComponent` give +4 (the same facet). Facets at an offset from the start of the object are implemented by `this -= N` thunks.
+## Animation files
 
-## `LoadEngineComponents` (`IEngine` slot 3)
+The folder `Animation\Script` of a file has a folder for each animation:
 
-1. If it is already initialised, it exits. A null `ISystemContainer` produces a NOTICE through `FDUMP`.
-2. It queries `ICOManager` for `"1.11_IProfileParser"`. A failure gives ERROR and `-1`. Hardpoint and Animation in `DALib` are then null.
-3. `OpenSection("Engine", 3)`, then `ReadLine` by index (buffer 0x100). An empty section is a success. The original does not call `CloseSection`.
-4. For each line: name token (and the value after `=`), AGGDESC `0x18`, `CreateInstance`, NOTICE "aggregation of '%s' [%s] returned %s". The inner object (`*Outer`) is added to the list of all components (+0x4C). The Engine's `QueryInterface` walks this list. Storing the outer object here would make `QueryInterface` recurse into the Engine.
-5. Pass 2: QI `IAggregateComponent` on each node and `Initialize`. On failure, WARNING, and the node is dropped from the list (name and pointer are zeroed; the original does not `Release`).
-6. Pass 3: for the remaining nodes, QI `IEngineComponent` (with an immediate `Release`). On success the node goes into the separate list at +0x58 (non-owning pointer). Hardpoint implements `IEngineComponent`, and Animation does not.
+| Node | Content |
+|---|---|
+| `Joint map*` | Folder: `Parent name`, `Child name`, `Channel`. The channel moves the joint between the two parts |
+| `Object map*` | Folder: `Parent name`, `Channel`. The channel moves the object |
+| `Root height` | One float, optional |
+| `Event map*` | Not read |
 
-The components in `[Engine]` are set in `bin/DACOM.INI` (Animation, Hardpoint, Deformable, RenderManager, FLAppearance, VMeshWire). In the original a list node is `0x3C` bytes: Next, Prev, name (up to +0x38), pointer to the component (+0x38); the decomp keeps the name as a whole string.
+### Channel format
 
-`SetSearchPath` creates `SearchPath` (`{size 8, "SearchPath"}`) and calls `ISearchPath::SetPath(path)`. The original pushes one more stack argument before the call, which does not belong to this frame. The decomp passes two (`this, path`), as the ReadFile side requires.
+`Channel` has the files `Header` and `Frames`. `Header` is 12 bytes:
 
-## Archetypes and the instance hierarchy
+| Offset | Type | Field |
+|---|---|---|
+| 0x00 | uint32 | Number of frames |
+| 0x04 | float | Seconds between two frames. A negative value means that each frame starts with its time (float) |
+| 0x08 | uint32 | Flags: what a frame stores |
 
-- `CEngineObject` looks up an archetype by the CRC of its name. A zero CRC fails the lookup. `CreateCompoundArchetype` generates a unique name of the form `anonymous-%d` for an unnamed compound.
-- The compound loader opens `Cmpnd` in the UTF file and reads `Root`, `Part*` and `Cons`. If it cannot open `Cmpnd`, the engine components load the file as a single `.3db` part.
-- `CreateInstanceTree` creates the parts before it connects the joints. The first successfully created part gets the caller's transform. The engine supplies the rest. The last resolved parent determines which tree to follow up to the root. Without a resolved joint, the part with the lowest CRC becomes the root.
-- `CreateJoint` and `DestroyJoint` update the hierarchy and the map of roots. A detached part keeps its reference to the compound archetype because its `PartChild` still points into that archetype. `EngineInstance::ComposeWorld` (`0x0661f250`) combines the joint's local transform with the parent's world transform.
-- `DestroyInstance` destroys attached children first. Each instance notifies its transform before unlinking, then notifies the engine components. It frees only engine-owned transforms. The pools for archetypes, instances and transforms each keep up to 64 free blocks. Instance IDs are pool addresses, so a stale ID can refer to a different object after the pool reuses the slot.
-- EngBase computes forward kinematics for seven joint types (Fixed, Prismatic, Revolute, Cylindrical, Spherical, Translation and Loose). The angular factor `0.5` gives the half-angle. [Deformable2](deformable2.md#animation-and-ik) solves inverse kinematics.
-- `GetInstanceExtent` returns a part's own bounding sphere with `INSTANCE_EXTENT_SELF` and includes its descendants with `INSTANCE_EXTENT_SUBTREE`. After moving a joint, physics writes the part's sphere back unchanged, which invalidates the cached bounds from that part up to the root.
-- `IEngine::EnumerateArchetypeChildren` calls the callback as cdecl `(parentHandle, childHandle, 0, context)`. `freelancer.exe` (`ArchLod`) depends on this order.
-- The original calls `OpenNode("..")` (`DAT_0662a03c`) to return to the parent directory when reading `Hardpoints/<type>` and animation maps. `"."` does not go up a level (see [readfile.md](readfile.md)).
+A frame stores the time, the position and the orientation, in this order and as far as they are present:
 
-## Hardpoint
+| Flag | Data in the file | Value |
+|---|---|---|
+| 0x001 | Float | Value of a joint with one axis |
+| 0x002 | Three floats | Position |
+| 0x004 | Four floats | Orientation |
+| 0x008 | Float | Keys for the caller, not a movement |
+| 0x010 | None | Position 0 |
+| 0x020 | None | No rotation |
+| 0x040 | Three int16 | X, Y and Z of a unit quaternion; W is computed and never negative |
+| 0x080 | Three int16 | Rotation axis; its length is the angle in half turns |
+| 0x100 | Four int16 | Quaternion, normalised after reading |
 
-Hardpoint holds a `std::map<int handle, std::list<record>>` with an iterator cache. The original also counts lookups and cache hits (+0x08 / +0x0C); nothing reads the counts, and the decomp has none. A record has Crc, a name made with `_strdup` and `_strlwr`, and a `0x48` block (position, orientation, axis, min and max). The point type is read from the `Hardpoints/Fixed|Revolute|Prismatic` directory. Enumeration uses `"*"` outside and `"*.*"` inside, with no `.` and `..` filter. Connecting (`IHardpoint` slot 6) computes the transform (orientation B is transposed) and creates a joint with `IEngine::CreateJoint`. The destructor reports "dangling hardpoints" through `FDUMP`.
-
-## ChannelArchetype (format)
-
-| Offset | Field |
-|----------|------|
-| +0x04 | frame count |
-| +0x08 | rate (`> 0` is uniform, `< 0` means a timestamp at the start of each frame) |
-| +0x0C | flags: 1 scalar, 2 position, 4 quaternion, 8 scalar only |
-| +0x10 | frame block |
-| +0x14 | stride (from the flags; +4 for timestamps) |
-| +0x18 | duration |
-
-Frames with flags `& 0x1F0` are unpacked into the shared realloc pool `DAT_0662b104`. The old block is not freed, as in the original. The packed forms are:
-
-- 0x10: zero position.
-- 0x20: identity quaternion.
-- 0x40: three shorts with `W = sqrt(1-n)`.
-- 0x80: axis-angle.
-- 0x100: four shorts, scale `1/2(3-|q|^2)`.
-
-Uncompressed frames use `malloc`. Quaternions are WXYZ everywhere. The script loader reads `"Root height"` and skips the `"Event map"` node. Scalar-only channels deliver keys crossed during a tick through `IChannelSink::OnKeys`.
+An int16 of 32,767 is 1.0. Flags 0x010 to 0x100 are unpacked while the file is loaded. A channel can use only one form of position and one of orientation. The size of `Frames` must match the header, except with flag 0x008.
 
 ## Animation playback and mixing
 
-`Animation+0x14` maps playback IDs to `AnimPlayback` records. IDs start at `0xED`. The script arguments to `DestroyScript`, `FilterObjects` and the duration query are playback IDs. Animation names are sorted by CRC.
+The caller plays an animation with a `ChannelPlayHeader`: start time, rate, scale and blend duration. The start time `CHANNEL_TIME_END` starts at the end, for example to play backwards with a negative rate. `CHANNEL_TIME_RESUME` keeps the present time. A looping movement continues from the position that it reached.
 
-`IChannel::GetTime` reads the playhead. `IChannelArchetype::GetDuration` returns the clip length. A start time of `-1` seeks to the end and `-2` preserves the current time. Each tick advances time by `dt * Rate`. Reverse playback uses a negative rate. For a looping translation, the step adds the motion up to the boundary and the motion after the restart, excluding the jump between endpoints.
+All channels of one joint or object are in one list:
 
-`Animation+0x3C` groups channels by mixer root and binding. A list can contain a leaf (0x18), blend (0x48) or overlay (0x34).
+1. A new channel without a blend duration replaces the list.
+2. With a blend duration the new channel fades in over the present pose. Its weight is `(1 - cos(pi * t)) / 2`, with `t` from 0 to 1.
+3. After the blend the older channel is removed. With `LOOP_FLAG_KEEP_OUTGOING` it stays, and the pose fades back to it when the new channel ends.
 
-1. `MixerWalkAll` clears each channel's tick marker. The mixer marks channels as it visits them. A second pass advances only playing channels the mixer missed.
-2. With a positive blend duration, the incoming channel fades in over the previous pose. The index `floor(InvDuration * Time * 255)` selects a weight from a 256-entry table of `(1 - cos(i * pi / 255)) / 2`. Position and orientation channels (type 6) scale translation by `Scale * TranslationScale` independently of the blend weight.
-3. By default, finishing the blend discards the outgoing channel from the list. `LOOP_FLAG_KEEP_OUTGOING` leaves it available for a fade back when the incoming channel ends. With no previous channel, the mixer starts from an overlay and clears this flag.
+`Scale` multiplies each value of a channel, and `TranslationScale` also multiplies positions. Neither depends on the blend.
 
-In the original Win32 interface, `Play`, `StopGraph`, `SetTime` and `InMixer` return a single byte. Only `AL` holds the result. `IChannelOwner::Apply` receives the owner in `ECX` and four arguments on the stack. The sink callbacks use DACOM's `__stdcall` convention. `MixerWalk` has no defined return value.
-
-[Sample a channel](../../tools/harnesses/README.md#animation-channels-and-joint-blocks) to check callback times, mixer membership and the binding after a seek or stop.
-
-See [Mixer.cpp](../../src/Engine/EngBase/Mixer.cpp) for the list operations and [TypedChannel.cpp](../../src/Engine/EngBase/TypedChannel.cpp) for sampling.
-
-## Differences from the original and known gaps
-
-- The decomp uses the current standard library containers. The original archetype handle occupies `0x38` bytes, with its name at `+0x04`, CRC at `+0x10`, reference count at `+0x14` and children at `+0x1C`. The original instance and transform occupy `0xEC` and `0x48` bytes.
-- For forward playback with a finite playhead and a NaN clip duration, `CTypedChannel::Collect` takes the end-of-clip path. The original comparison at `0x0661b228` continues collecting keys instead. No stock clip is known to trigger this difference.
-- These functions are not fully compared with the original: the mixer paths `0x0661b120...0x0661d8d0`, the bounding-volume cache `0x0661ed90` and the size of the Sphere node.
-- ReadFile handles `CreateInstance` for nested UTF archives. The nested file system's `IEngineComponent` handles meshes. The client handles Thorn menu setup after spawning.
-- The decomp omits the original `IEngine` methods at slots 41, 43 and 57. All three return a fixed failure.
+[Deformable2](deformable2.md#animation-and-ik) uses the same lists for inverse kinematics. The [animation harness](../../tools/harnesses/README.md#animation-channels-and-joint-blocks) prints the values of a channel.

@@ -1,6 +1,5 @@
 // The IScriptEngine object of Thorn (with its IGeoTransformControl and IScriptControl facets)
-// and the default save parser it uses when none is set. Declarations are in ThornInternal.h and the
-// architecture in docs/re/thorn.md.
+// and the default save parser it uses when none is set. The declarations are in ThornInternal.h.
 //
 // Retail: Thorn.dll, Src\THORN\Thorn.cpp.
 

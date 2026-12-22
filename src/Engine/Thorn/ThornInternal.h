@@ -1,7 +1,7 @@
 // Declarations shared by the Thorn sources: the registration of the components, the quaternion helpers of the
 // spline paths, and the Lua state.
 //
-// The public contracts are in src/include/Thorn/Thorn.h. docs/re/thorn.md has the architecture.
+// The public interfaces are in src/include/Thorn/Thorn.h.
 //
 // Retail: Thorn.dll.
 

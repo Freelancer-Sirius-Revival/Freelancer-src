@@ -1,7 +1,7 @@
 // The component manager of DACOM, the loader of the libraries that DACOM.INI lists, and the
 // exports of dacom.dll: the default FDUMP handler, the CRC-32 functions, string comparison, the
 // version queries and the decomp-only DACOM_FatalError. The INI parser is in INIParser.cpp, the
-// RegExp component in RegExp.cpp. docs/re/dacom.md describes the whole module.
+// RegExp component in RegExp.cpp. docs/re/dacom.md describes the module.
 //
 // Retail: dacom.dll, Src\DACOM\Dacom.cpp.
 

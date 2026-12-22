@@ -1,92 +1,61 @@
-# alchemy.dll: effects system
+# Alchemy: effect library and `.ale` files
 
-Alchemy creates and updates effect graphs, stores node prototypes and archetypes, manages particle pools and passes geometry to the render pipeline. This page documents its startup, ownership rules, object model, the ALE file formats and the pools. The sources are in `src/Engine/Alchemy/`. The public types are in [`src/include/Alchemy/Alchemy.h`](../../src/include/Alchemy/Alchemy.h).
+`alchemy.dll` loads particle effects from `.ale` files, simulates them and draws them. This page documents the two libraries of an effect file and their format. [Alchemy effects](../architecture/alchemy-effects.md) describes the node types, the evaluation of properties and how the INI files name an effect. The sources are in `src/Engine/Alchemy/`, the interfaces in `src/include/Alchemy/Alchemy.h`.
 
-Function comments in `src/Engine/Alchemy/` map source code to original addresses and interface slots. See [fixed bugs](../retail_bugs_fixed.md), [preserved bugs](../retail_bugs_kept.md), [intentional changes](../deviations.md) and [cross-module interface rules](../cross_dll_protocol.md).
+| Library | Content |
+|---|---|
+| Node library (`IFxNodeLibrary`) | Emitters, appearances and fields with their properties, by the CRC of the node name |
+| Effect library (`IFxEffectLibrary`) | Effects: which nodes they use and how these are connected, by the CRC of the effect name |
 
-## Loading and shared state
+`CreateEffect` clones the nodes of an effect, connects the parents and children, then each emitter with its appearance and each appearance with its fields. A clone shares the properties of its node. The CRC of a name depends on upper and lower case.
 
-DACOM loads the decomp's `bin/alchemy.dll`. The original DLL is not used as a fallback when loading fails. The DLL has no exports. Its components are reachable through DACOM factory registration.
+## File format
 
-When the process loads Alchemy, the DLL performs six steps.
+An `.ale` file is a [UTF archive](readfile.md#utf-archive-format) with the nodes `ALEffectLib\ALEffectLib` and `AlchemyNodeLibrary\AlchemyNodeLibrary`. Numbers are little-endian. A string is a uint16 with the number of bytes, including the terminating zero, then the bytes. An odd number is followed by one more byte.
 
-1. Disable thread notifications.
-2. Choose the CPU and math dispatch.
-3. Register Alchemy and FxRuntime.
-4. Read `[Alchemy]`.
-5. Create the eight appearance pools.
-6. Register the remaining components.
+### ALEffectLib
 
-Alchemy obtains DACOM's built-in INI parser through `IProfileParser`. It does not use luaprofile. `CAlchemy::Initialize` only acquires the pipeline interfaces and links the first node.
+| Type | Field |
+|---|---|
+| float | Version, 1.0 or 1.1 |
+| int32 | Number of effects |
 
-On process detach, Alchemy frees the pools in this order: Oriented, Mesh, Rect, Perp, Particle, Basic, Dust, Beam. The owners of the pipeline, effects and drawing resources handle their own cleanup.
+Each effect:
 
-The DLL owns the callbacks, runtime bindings, pipeline cache, draw flags and batch lists. All Alchemy instances share them. `CFXRuntime` stores each of its four bindings (`BindAlchemy`, `BindUnknown`, `BindEffectLibrary`, `BindMeshFactory`) in its own global without AddRef, also when a caller passes the same pointer to two of them.
+| Type | Field |
+|---|---|
+| string | Name |
+| 16 bytes | Only from version 1.1; not used, but kept when the file is saved |
+| int32, 16 bytes each | Nodes: kind (0 is a node of the library, another value a group), CRC of the node name, ID of the parent (0x8000 for none), ID |
+| int32, 8 bytes each | Connections: ID of the emitter or appearance, ID of its appearance or field |
 
-Where an external callback (AddRef, Release, an initialisation callback) can change a cache, a property set or a link, the code reads it again after the callback returns: the `CFXRuntime` getters reload the binding after AddRef, and `InitNodeFromArchetype` reads the archetype's property set after releasing its own. The billboard and particle appearances derive their typed cache (`m_Descriptor`, `m_ParticlePropertySet`) in `OnPropertySetChanged` whenever the owning `m_PropertySet` changes, and each appearance's `CloneNode` then copies the prototype's cache again.
+### AlchemyNodeLibrary
 
-Alchemy and FxRuntime have an inner unknown with its own reference counter and a reference to the owner. The public facets pass QI, AddRef and Release to the controlling outer object. For a standalone object, its own inner object is the controlling outer object. The aggregation descriptor uses the shared type from `DACOM.h`. The creation descriptor of FxEffect is a different structure: archetype and root parent.
+The version (float) and the number of nodes (int32) are followed by the nodes. Each node starts with its class name (string), then has its properties. The class name is that of a DACOM component. The loader stops at a class that does not exist and keeps the nodes before it.
 
-The effect library binding stores `IAlchemy*` for tree operations and `IFxNodeLibrary*` for prototype lookup, separately. The public header declares the shared node library interface, which is the base of `IAlchemy`. Load and save take `IFileSystem*`. The chunk uses the file descriptor from `ReadFile.h`.
+A property starts with a uint16. 0 ends the node. Otherwise the low 15 bits are the kind, and a uint32 with the CRC of the property name and the value follow.
 
-## Object model
+| Kind | Value |
+|---|---|
+| 0x001 | Bool; the value is bit 15 of the kind, no further bytes |
+| 0x002, 0x003 | int32, float |
+| 0x100 | Curve: mode (byte), number of keys (byte), then time and value (floats) of each key |
+| 0x101 | Colour curve: as 0x100, with three floats per value |
+| 0x102 | Animated value: weight (float), loop type (uint16), number of keys (uint16), then time and three floats for each key |
+| 0x103 | String |
+| 0x104 | Two uint32 |
+| 0x105 | Transform: three modes (one byte each) and a byte; if its bit 7 is set, nine values of kind 0x202 follow |
+| 0x200, 0x201, 0x202 | Curves of kind 0x100, 0x101 or 0x102 over the parameter of the effect: mode (byte), number of curves (byte), then a parameter (float) and a curve each |
 
-The node library maps the hash of an instance name to a prototype. Creation from a prototype goes through its `CloneNode`. The instance name is not the name of a DACOM factory.
+In version 1.0, the kinds 0x100 to 0x102 mean 0x200 to 0x202, and these have one curve without mode, number and parameter.
 
-The effect library maps a key to an archetype. `CreateEffect` receives a ready 32-bit key and passes it to `FindByHash` without a lookup by name. Name hashing uses the Alchemy/DACOM CRC table without case folding.
+A property that the node class does not have is skipped. The loader does not know the length of an unknown kind, so all data after it is read wrongly. The modes of a curve are listed in `Ramp.h`, the kinds in `NodePropertySet.h`.
 
-The node loader, the node library and the effect library each have their own static buffer of resolved names. A returned borrowed string stays valid until the next name is generated in the same buffer. The other two generators use separate buffers.
+## Rules for the code
 
-Both libraries keep an owning map by hash and a separate vector in insertion order. Enumeration and saving use the vector. An enumeration callback must not insert or remove entries.
-
-An archetype stores node records and association pairs. An effect instance creates or clones the nodes and links parents and sibling lists. Then it links the emitter with its appearance, and the appearance with its fields. Each link owns its reference.
-
-In an effect instance, the root records form a separate prefix, ordered by the node sort key. The number of roots differs from the total number of records. Linked appearance fields have separate public methods for count with Out and for index with Out. Internal traversal uses borrowed references.
-
-A node and its property set are different objects with different interfaces. Typed property sets hold values and real ramp and animation objects. The class tables describe names, hashes, kinds and bounds of properties. Enumeration walks the base set first and then the set of the specific class, and keeps the short-circuit of the callback.
-
-Private C++ classes and containers use the modern CRT and STL. The cross-module interfaces (`IAlchemy`, `IFxNodeLibrary`, `IFxEffectLibrary`, `IFxEffectArchetype`, `IFxEffect`, `IFxRuntime`, `IFxMesh`, `IFxMeshFactory`) are declared once, in `src/include/Alchemy/Alchemy.h`, which Alchemy and its callers include.
-
-## ALE formats
-
-In the UTF container, the catalogs `ALEffectLib` and `AlchemyNodeLibrary` contain data leaves of the same name. Load and save enter the catalogue with `OpenNode`, then open the leaf as a chunk from inside it. On a normal exit the library moves to `..` before it closes the chunk. Error exits have their own cleanup order. The `FileSystem` that is passed in serves the whole operation, including errors and cleanup.
-
-`ALEffectLib` starts with a float version and a signed effect count. An effect record contains:
-
-- the name,
-- for version 1.1, an additional 16-byte header (`ALEEffectHeader`), which the archetype keeps for the save and nothing else reads,
-- a count and an array of 16-byte node records,
-- a count and an array of 8-byte associations.
-
-The public `ALERec16` and `ALERec8` describe the record values: IDs, links and prototype keys. `ALERec16` has the file order Kind, NameHash, ParentID, ID.
-
-Each string starts with a uint16 byte count that includes the terminating NUL. The string bytes follow. An odd length is padded with one byte. Numeric fields are little-endian.
-
-The node property stream is a sequence of records. Each record starts with a uint16 Type. Zero ends the stream. Otherwise a uint32 Hash and the payload follow. `Kind = Type & 0x7fff`. For the bool type, the high bit of Type holds the value, with no additional bytes.
-
-| Kind | Payload |
-|------|---------|
-| 1 | Bool in the high bit of Type |
-| 2, 3 | Four-byte scalar value |
-| 0x100, 0x101 | Mode, key count, scalar/colour ramp keys |
-| 0x102 | AnimatedSingle track |
-| 0x103 | String with length and padding |
-| 0x104 | Pair of 32-bit values |
-| 0x105 | AnimatedTransform and its nested tracks |
-| 0x200–0x202 | Nested ramp/animation data, version-dependent |
-
-The remapping of hashes and kinds from older files is applied before the typed accessor is chosen. An unknown type takes an error path; the reader does not guess its payload size to read on.
-
-The loader reads directly from the chunk. Reset, setters and key additions are interleaved with the file reads. Temporary references to targets and children are released on normal exits and on a short read. Cleanup on exceptions matches the exception handling chain of the original.
-
-## Pools, simulation and drawing
-
-Basic, Particle, Rect, Perp, Mesh, Oriented, Dust and Beam have separate pools. A pool owns the item storage, the free and used lists, and the counters. Spawn, reclaim, unlink, re-creation and teardown keep the owner of the record. A Mesh item holds the `IFxMesh` that `IFxMeshFactory::CreateMesh` returned, with its own reference; the factory itself stays the borrowed binding `g_FXMeshFactory`. `ReleaseAppearancePoolItem` calls `Destroy` on a Mesh item's mesh and `DestroyNodes` on a Particle item's life and death effects, then releases them.
-
-Issuing and returning pool memory does not release the COM references of the record. The eraser first breaks the list and cleans up the objects of the record, then returns the memory to the pool.
-
-The emitter computes the frequency and the number of new items. The appearance applies fields, integration and its own transform and rotation rules. Begin, Apply and End of fields, and the order of ramp evaluation, are part of the graph.
-
-`BeginDraw` and `EndDraw` manage the draw protocol, VB recovery, saving and restoring of render states, the four batch lists and the counters. The material state block defines render states and texture-stage states. It is not a vertex-format declaration. `BeginDraw` sets `g_InDraw` before `SelectVB`; when `SelectVB` fails, it recreates the vertex buffer without selecting it again, and when the recreation fails, it returns an error with `g_InDraw` still set.
-
-Each appearance builds its own geometry. Mesh obtains the object that the client created through the public `IFxMeshFactory`. The camera, the textures and the pipeline belong to other modules. When no mesh factory is bound or `CreateMesh` returns no mesh, the Mesh appearance emits no item.
+- All Alchemy objects share one mesh factory, one effect library and one node library (`CFXRuntime`). The references are borrowed, so the caller must unbind them before it destroys an object.
+- A callback of `EnumerateArchetypes` must not change the library.
+- A name returned by a library is valid until the library creates the next one.
+- Particles are stored in pools, one per kind of appearance (`AppearancePool.h`). A particle must release its objects before it returns to the pool.
+- An appearance draws between `BeginDraw` and `EndDraw`, which save and restore the render states.
+- Without a mesh factory a mesh appearance creates no particles.

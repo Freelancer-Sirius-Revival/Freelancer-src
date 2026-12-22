@@ -8,7 +8,7 @@
 // three file systems share CFileSystemBase (FileSystemBase.cpp). This file holds the module's
 // globals and DllMain;
 // the declarations are in ReadFileInternal.h. The ABI (IFileSystem, ISearchPath, IDataBuffer)
-// is src/include/ReadFile/ReadFile.h; the object contracts are in docs/re/readfile.md.
+// is src/include/ReadFile/ReadFile.h; docs/re/readfile.md has the archive format.
 //
 // Retail: ReadFile.dll.
 

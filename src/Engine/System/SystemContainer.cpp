@@ -1,5 +1,5 @@
 // The SystemContainer component: creates the components listed in the [System] section of DACOM.INI
-// and passes interface queries on to them. docs/re/system.md describes it.
+// and passes interface queries on to them. docs/re/dacom.md describes it.
 //
 // Retail: system.dll, Src\System\SysContainer.cpp.
 

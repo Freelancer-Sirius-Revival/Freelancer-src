@@ -2,8 +2,8 @@
 // three evaluator kinds (Catmull-Rom, linear and Hermite).
 //
 // One implementation serves every registered curve name (CatmullRomPCurve, LinearPCurve,
-// SmoothPCurve, StepPCurve, ...); CURVE_SPECS gives each its evaluator. The architecture
-// is described in docs/re/thorn.md.
+// SmoothPCurve, StepPCurve, ...); CURVE_SPECS gives each its evaluator.
+// docs/re/thorn.md describes the curves.
 //
 // Retail: Thorn.dll, Src\THORN\ParamCurve.cpp, IParamCurve.
 

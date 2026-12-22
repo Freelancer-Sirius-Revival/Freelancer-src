@@ -1,109 +1,83 @@
 # Shading: textures, materials, FLAppearance
 
-`Shading.dll` manages texture and material libraries, batching, animation and base material types. `flmaterials.dll` adds Freelancer-specific materials and the `FLAppearance` component. This page documents material creation, the factories, the `IMaterial` interface, the texture library, batching and `FLAppearance`. See [render.md](render.md) for the full rendering pipeline.
+`Shading.dll` loads textures and materials and sorts translucent draws. `flmaterials.dll` adds the materials of Freelancer and the component `FLAppearance`. This page documents the material types, the nodes of material and texture files and the rules for a new material. [render.md](render.md) documents the meshes, and [engine configuration](../ini/engine-dacom.md#12-shading-materialbatcher-batchedmaterials-materialmap-texturelibrary-textureformatmaps) the INI sections.
 
-Function comments in `src/Engine/Shading` and `src/Engine/FLMaterials` include original addresses and vtable slots. See [intentional changes](../deviations.md), [fixed bugs](../retail_bugs_fixed.md) and [preserved bugs](../retail_bugs_kept.md).
-
-The public material interfaces are in `src/include/Render/`, with texture and batching interfaces in `src/include/Shading/Shading.h`. `Deformable2.dll` implements its own `IMaterial` for eyes (`src/Engine/Deformable2/EyeMaterial.*`).
-
-## Model: fixed-function pipeline
-
-`shading.dll` and `flmaterials.dll` contain no HLSL and no vertex or pixel shaders. When a material is bound, it sets Direct3D states through the pipeline (`SetMaterial`, `SetRenderState`, `SetTextureStageState`, `SetTextureStageTexture`, `SetTextureStageTransform`). Submitting the material issues the draw call.
-
-The material type takes the place of a "technique". It is the name of a registered DACOM factory (`DcDt`, `Nebula`, `NomadMaterial`, and others).
-
-The original binaries do not expand the abbreviations in the names (`Dc`, `Dt`, `Ec`, `Et`, `Oc`, `Ot`, `Bt`). From the property names, `Dc` and `Dt` are diffuse colour and texture, `Ec` and `Et` are emissive, `Bt` is detail texture, and `Oc` and `Ot` are probably opacity. The suffix `Two` is a separate registered type, probably a two-sided variant.
+All materials use the fixed-function states of Direct3D. There are no shader files. A material sets the states in `Bind`, draws in `Submit` and restores them in `Teardown` (`src/include/Render/IMaterial.h`).
 
 ## Material creation
 
-1. A mesh or room refers to a material by name. The CRC of the name is the key in `IMaterialLibrary`.
-2. `IMaterialLibrary` loads the UTF node `Material library` (`Material count`, then child directory nodes; each has a `Type` field) through `IFileSystem`. It creates the object through `CreateInstance` with the type name.
-3. The `[MaterialMap]` section in `DACOM.INI` can override the type. The line `Type = Type` renames a type. The line `name = <regex> = Type` substitutes a type by material name. For example, `^nomad.*$` gives `NomadMaterialNoBendy`, `^ui_.*` gives `HUDIconMaterial` and `^sea_anim.*$` gives `PlanetWaterMaterial`. The factories of Shading and flmaterials register in one shared DACOM registry, so the map does not tell which DLL a type belongs to.
-4. `[BatchedMaterials]` (`Type = .*OcOt`, `Name = ...`) holds the rules of `MaterialBatcher`. The selected bin determines whether matching materials draw immediately or wait for a flush.
-5. `FLAppearance.Initialize` creates the override materials through the library and registers them by name CRC. They are `ColorizeMaterial`, `WireMaterial`, `WireMaterial2`, `CloakMaterial`, `EnvMapMaterial`, `BackdropMaterial`, `StarsphereMaterial`, `ShadowMaterial` and `VisibleCounterMaterial`. The engine accesses them by index (`IFLAppearance::GetOverrideMaterial`).
+1. A mesh names its material by the CRC of the name.
+2. `MaterialLibrary` reads the type of the material from its file `Type`.
+3. The rules in `[MaterialMap]` can replace the type by the type or the name of the material.
+4. The library creates the DACOM component with the name of the type.
+5. If a rule in `[BatchedMaterials]` matches, a `BatchedMaterial` that contains the material is created instead.
 
-## Factories
+A material whose name is already in the library is not loaded again.
 
-**Shading** (`RegisterComponent`, priority `0x80000000`):
+## Material types
 
-- Services: `TextureLibrary`, `MaterialLibrary`, `MaterialBatcher`, `MaterialAnimation`, `BatchedMaterial`.
-- Materials: `DcDt`, `DcDtEc`, `DcDtOcOt`, `DcDtEcOcOt`, their `...Two` variants, `DcDtEt`, `EcEt`, `EcEtTwo`, `AtmosphereMaterial`, `Nebula`, `NebulaTwo`, `NullMaterial`, `LightMap`, `DetailMapMaterial`, `DetailMap2Dm1Msk2PassMaterial`, `IllumDetailMapMaterial`, `Masked2DetailMapMaterial`, `BtDetailMapMaterial`, `BtDetailMapTwoMaterial`.
+A type name lists the colours and textures of the material: `Dc` and `Dt` are the diffuse colour and texture, `Ec` and `Et` the emissive ones, `Oc` and `Ot` the opacity, `Bt` a detail texture. The suffix `Two` stands for a two-sided material.
 
-The names `DcDtEtTwo`, `EcEtOcOt` and `DcDtEcEt` have no factories. They only appear as source names in `[MaterialMap]`.
+| DLL | Types |
+|---|---|
+| `Shading.dll` | `DcDt`, `DcDtEc`, `DcDtOcOt`, `DcDtEcOcOt`, `EcEt`, `BtDetailMapMaterial`, `Nebula`, each also with `Two`; `DcDtEt`, `AtmosphereMaterial`, `NullMaterial`, `LightMap`, `DetailMapMaterial`, `DetailMap2Dm1Msk2PassMaterial`, `IllumDetailMapMaterial`, `Masked2DetailMapMaterial` |
+| `flmaterials.dll` | `NomadMaterial`, `NomadMaterialNoBendy`, `HUDIconMaterial`, `HUDAnimMaterial`, `ColorizeMaterial`, `CloakMaterial`, `WireMaterial`, `WireMaterial2`, `ExclusionZoneMaterial`, `GlassMaterial`, `HighGlassMaterial`, `GFGlassMaterial`, `EnvMapMaterial`, `BackdropMaterial`, `StarsphereMaterial`, `ShadowMaterial`, `EngineGlowMaterial`, `VisibleCounterMaterial`, `PlanetWaterMaterial` |
+| `Deformable2.dll` | `EyeMaterial` |
 
-**flmaterials** has 19 material types: `NomadMaterial`, `NomadMaterialNoBendy`, `HUDIconMaterial`, `HUDAnimMaterial`, `ColorizeMaterial`, `CloakMaterial`, `WireMaterial`, `WireMaterial2`, `ExclusionZoneMaterial`, `GlassMaterial`, `HighGlassMaterial`, `GFGlassMaterial`, `EnvMapMaterial`, `BackdropMaterial`, `StarsphereMaterial`, `ShadowMaterial`, `EngineGlowMaterial`, `VisibleCounterMaterial` and `PlanetWaterMaterial`. It also has the `FLAppearance` component (an engine aggregate, `[Engine]`).
+`DcDtEtTwo`, `EcEtOcOt` and `DcDtEcEt` exist only as type names in files. `[MaterialMap]` must replace them.
 
-Several names map to one class: Backdrop and Starsphere, Glass, HighGlass and GFGlass, and Nomad and NomadNoBendy. The last two differ only in a flag that the initialisation slot sets from the name in the descriptor.
+### Material files
 
-All material factories require an `AGGDESC` of size `0x14` with the type name at `+4`. `FLAppearance` requires `0x18`.
+Each material is a folder below `Material library` with `Type` and the values of its type. A value that is missing keeps its default.
 
-## `IMaterial` interface
+| File | Content |
+|---|---|
+| `Ac`, `Dc`, `Ec`, `Sc` | Ambient, diffuse, emissive and specular colour, three floats |
+| `Oc`, `Sp` | Opacity and specular power, one float |
+| `Dt_name`, `Et_name`, `Bt_name`, `Dm_name`, `Dm0_name`, `Dm1_name` | Texture name |
+| `Dt_flags` and the same for each texture | uint32: bits 0-1 addressing in U, bits 2-3 in V (`D3DTEXTUREADDRESS` less 1), bits 4-7 wrap mode |
+| `TileRate`, `TileRate0`, `TileRate1` | Repetitions of a detail texture, float |
+| `Bin` | uint32, bin of the batcher |
 
-`src/include/Render/IMaterial.h` declares all 32 slots in the original vtable order. The original omits method names, so the decomp names them by function. Shading, flmaterials and Deformable2 implement the interface. RendComp, Alchemy and the client call it.
+The parameter tables in `src/Engine/Shading/Material.cpp` and `src/Engine/FLMaterials/FLMaterialsInternal.h` list the values and defaults of each type.
 
-Main lifecycle:
+### Adding a material type
 
-1. `Initialize(outer)` (slot 3) queries `TextureLibraryA`, `IRenderPipeline`, `IRPDraw` and `IVertexBufferManager` on the outer object.
-2. `LoadFromFileSystem` (slot 4) reads the properties from UTF.
-3. Per frame: `Bind` (8), `Submit` (10), `Teardown` (9).
+1. Derive a class from `CMaterial` and write `Bind`, `Submit` and `Teardown`.
+2. Return a parameter table from `GetParameterTable`. Loading, saving and range checks use it.
+3. Register the class with its type name in `Shading.cpp` or `FLMaterials.cpp`.
+4. Restore in `Teardown` each state that other materials do not set.
 
-`ApplyVerify` (6) wraps bind and the pipeline state check (`VerifyState`).
+## Texture files
 
-`Submit` takes a context, the primitive type, the vertex start and count, the index start and length, and flags (7 arguments). The flag `0x100` sends drawing to `IRPDraw`. Without it, drawing goes to the pipeline slot `DrawIndexedPrimitiveVB`. The context is `MaterialSubmitContext` (0x24 bytes), declared in `IMaterial.h`.
+`TextureLibrary` reads the node `Texture library`. Each texture is a folder with one of these forms:
 
-**Calling conventions differ within one table.**
+| File | Content |
+|---|---|
+| `MIPS` | A DDS file: DXT1 to DXT5 or 16, 24 or 32 bits per pixel |
+| `MIP0` to `MIP9` | A TGA file per level: with palette, colour or greyscale. Run-length coding is not supported: such a file loads, but looks wrong |
+| `CUBE` | A cube map as DDS |
+| `Texture count`, `Frame count`, `FPS`, `Frame rects` | An animated texture. Its images are the textures `<name>_0`, `<name>_1` and so on. `Frame rects` has 20 bytes per frame: the number of the image (uint32) and four floats, the two corners of the part to draw |
 
-- Slots 3..19 (including bind, submit and teardown, 8, 9 and 10) are `__stdcall` with an explicit `this` (DACOM style, `DACOM_API`).
-- Slots 20..28 are `__thiscall` in the original (`this` in ECX), and the header declares them that way. They are: class name, destructor, `InitializeFromDescriptor`, `ApplyInitialRenderStates`, `Setup`, property range check, value write, parameter table, property address.
-- Slots 29..31 are the internal QI, AddRef and Release of the aggregate.
+The CRC of the name identifies a texture. The format on the graphics card is the first match in the table of `[TextureFormatMaps]`.
 
-The conventions follow from the calling side, because `RET n` alone does not distinguish them. `ResolveTextures(float Delta)` takes `float` by value.
+## Batching
 
-**Parameter system.** Most materials describe their properties with a table of records of `0x4C` bytes (`ShadingPropertyRecord`: flags, file name, description and metadata, then three typed values (`ShadingPropertyValue`) of `0x14` bytes each: the default, the minimum and the maximum of the range check).
+`MaterialBatcher` collects the draws of batched materials. Bin 0 draws at once. Bin 1 is sorted by depth and drawn by a flush. Without the file `Bin`, a translucent material is in bin 1 and any other in bin 0.
 
-- The type tag of a value: 1, 8, 9 and 10 are a 32-bit word. 2 is a float. 3 and 4 are a vector of three or four floats. 5 and 7 are an owned string (process heap). 6 is `IDAComponent*` with `AddRef` and `Release`.
-- Slots 16, 17, 18 and 19 are the parameter count, the descriptor, and reading and writing a value by index. Slot 27 returns the table and the record count, 25 is the range check, 26 writes a value into a table record, and 28 returns a field address.
-- The parameter loader reads typed UTF leaves (`Dc`, `Ac`, `Dt_name`, `Dt_flags`, `Opacity`, `Texture Name`, `NomadTexture Name`, and others) through `IFileSystem::OpenByDesc`, `Read` and `CloseFile`. `SaveProperties` writes them back.
+A queued draw refers to the material until the flush. The vertices and indices are copied unless the caller sets `MATERIAL_SUBMIT_KEEP_VERTICES` or `MATERIAL_SUBMIT_KEEP_INDICES`; it must then keep them until the flush. The depth is that of the caller with `MATERIAL_SUBMIT_SORT_DEPTH`, otherwise the average of the vertices.
 
-**The common bind prefix** in the DcDt, LightMap, Nebula and Atmosphere family is: `SetMaterial(this+0x20)`, `COLORVERTEX` when vertex colours are present, binding of the stage-0 texture, `TEXCOORDINDEX`, and U/V addressing from the texture block. After that, each family sets its own RS/TSS (blend mode, `LIGHTING`, a second stage for detail maps). The tables of concrete values are in the `Bind` bodies of the material classes (`src/Engine/Shading/Material.cpp`, `src/Engine/FLMaterials/FLMaterialClasses.cpp`, `src/Engine/FLMaterials/Wire2Material.cpp`).
+## Material animation
 
-## TextureLibrary
+`MaterialAnimation` moves and scales the texture coordinates of a material. It reads the folders below `MaterialAnim`, each with the name of a material:
 
-`TextureLibrary` (`TextureLibraryA` and `ITextureLibrary2`) stores named textures and groups.
+| File | Content |
+|---|---|
+| `MACount` | uint32, number of steps |
+| `MAFlags` | uint32 |
+| `MADeltas` | 20 bytes per step: duration in seconds and the change per second of U offset, V offset, U scale and V scale |
+| `MAKeys` | 16 bytes per step after the first: the four values at its start |
 
-It loads from the UTF node `Texture library` (`.txm`). For each child entry it reads one of these:
+## FLAppearance
 
-- `MIPS`: DDS, DXT1–5 and uncompressed 16, 24 and 32 bit.
-- `MIP0..MIP9`: uncompressed TGA types 2 and 3, 8 to 32 bit (RLE-compressed types 10 and 11 are not decoded and are rejected).
-- `CUBE`: `IRPTexture` loads cubemaps through [RP9](rp9.md). The original RP8 uses D3DX 8.1.
-
-TGA levels are uploaded in the original pixel format (with a palette for 8-bit) through `CreateTexture` and `SetTextureLevelData`.
-
-Each load creates a new group with a sequential ID. An entry can be animated (several frames, FPS, frame rectangles: "Texture count", "Frame count", "Frame rects"). The library then keeps the playback state separate from the canonical entry.
-
-A table chooses the pixel format. It is filled with 8 default rows and the `TextureFormatMaps` section from the INI (FourCC and mask pairs give an internal format id; `DXT1–5`, `DAOP`, `DAOT`, `DAAA`, `DAAL`, `DAA1`, `DAA4`, `DAA8`). The keys `[TextureLibrary] TEXTURE_LOD_LOAD` and `TEXTURE_LOD_LOAD_MIN` limit the loaded levels.
-
-Lookup is by name CRC. `FindTextureByCRC` returns an entry with a reference. `GetTextureFrame` returns the GPU handle and the frame UVs.
-
-## MaterialBatcher and MaterialAnimation
-
-`CBatchedMaterial` uses the material file's `Bin` when present. Otherwise it selects bin 1 for translucent materials and bin 0 for the rest. By default, bin 0 draws immediately and bin 1 queues draws for sorting. `BufferSize` sets the scratch space for copies and sort data. `Bin1SortOrder` controls the sort direction and whether to sort individual triangles.
-
-`CMaterialBatcher::Submit` copies the transforms into each queued record. It borrows the material and any replaced material until the draw completes. It copies vertex and index data into scratch space unless the caller sets `MATERIAL_SUBMIT_KEEP_VERTICES` or `MATERIAL_SUBMIT_KEEP_INDICES` for the corresponding buffer. Triangle sorting writes a separate index list when the original indices belong to the caller.
-
-During a flush, consecutive draws can share a material binding. `MATERIAL_RENDER_REBIND` forces a fresh bind for each draw. With `MATERIAL_SUBMIT_SORT_DEPTH`, the batcher sorts by the negative of the supplied depth. Otherwise it averages the camera-space Z coordinates of all positions in the vertex stream.
-
-`MaterialAnimation` (`IMatAnimLibrary`) loads UV animation data from `MaterialAnim` nodes (`MACount`, `MAFlags`, `MADeltas`, `MAKeys`) and creates instances that the tick updates. A material with an active animation enables the texture coordinate transform (`TEXTURETRANSFORMFLAGS`).
-
-## FLAppearance (`IFLAppearance`)
-
-`FLAppearance` stores one value per root instance. EnvMap reads a borrowed texture name. Cloak and Nomad read the same slot as a floating-point opacity. `CEnvMapMaterial` retains the texture record until the name changes or the material is destroyed. It resolves the frame handle on each bind.
-
-The component also stores the directional light and override materials. It draws backdrops (`DrawBackdrop`), skies (`DrawStarsphere`) and shadows (`DrawFadingShadows`, `DrawFixedShadows`). `CountVisibleGeometry` counts visible vertices and indices.
-
-The shadow texture is `efxshadow` from `DATA/FX/efx.txm`.
-
-## Known limits
-
-- Every material family has its parameter table (`GetParameterTable`, slots 16–19 and 25–28) in `src/Engine/Shading/Material.cpp` and `src/Engine/FLMaterials/FLMaterialsInternal.h`. The render state and texture stage values of each family are not compared with a render of the original.
-- The component-factory base that this module shares with other modules is `CDacomComponentFactory` in `src/include/DACOM/DacomComponentFactory.h`.
+`IFLAppearance` draws with override materials, which replace the materials of a mesh: cloak, environment map, colouring, wire, shadow, backdrop and starsphere. It stores one value per root instance. The environment map uses it as a texture name, cloak and Nomad as an opacity.

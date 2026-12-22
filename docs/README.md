@@ -32,13 +32,13 @@ These pages, the guides and the source code can be read online in the Code Explo
 
 | Area | Pages |
 |---|---|
-| Engine core | [DACOM components and INI parsing](re/dacom.md), [DALib](re/dalib.md), [file access](re/readfile.md), [SystemContainer](re/system.md), [EngBase](re/engbase.md) |
+| Engine core | [DACOM components and SystemContainer](re/dacom.md), [file access](re/readfile.md), [EngBase](re/engbase.md) |
 | Startup and resources | [Resource DLLs](re/resources.md) |
 | Rendering | [Rendering pipeline](re/render.md), [textures and materials](re/shading.md), [particle effects](re/alchemy.md), [character models](re/deformable2.md), [Direct3D 9 translation](architecture/d3d8-to-d3d9-pipeline-rp9.md) |
 | Audio and scenes | [SoundManager and SoundStreamer](re/audio.md), [Thorn scripts](re/thorn.md), [`.thn` file format](re/thorn_thn_format.md) |
-| Game data and logic | [Common.dll](re/common.md), [archetypes](re/common_archetype.md), [physics](re/common_physys.md), [Content.dll](re/content.md), [story mission triggers](architecture/mission-scripting.md) |
-| Client | [Client states and rendering](re/freelancer.md) |
-| Server and network | [Server modules](re/server.md), [single-player RPC](re/rpclocal.md), [packet compatibility](re/packet_format_quirks.md), [list server protocol and library](re/list_server_protocol.md) |
+| Game data and logic | [Common.dll](re/common.md), [physics](re/common_physys.md), [Content.dll](re/content.md), [story mission triggers](architecture/mission-scripting.md) |
+| Client | [Client states, interface and HUD](re/freelancer.md) |
+| Server and network | [Server modules](re/server.md), [packet compatibility](re/packet_format_quirks.md), [list server protocol and library](re/list_server_protocol.md) |
 
 ## INI reference pages (`ini/`)
 

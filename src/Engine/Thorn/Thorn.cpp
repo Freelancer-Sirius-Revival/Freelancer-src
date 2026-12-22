@@ -1,6 +1,6 @@
 // The DLL entry of Thorn: DllMain registers the script engine, the parameter curves and the spline paths
-// with DACOM and opens the Lua state. Declarations are in ThornInternal.h and the architecture in
-// docs/re/thorn.md.
+// with DACOM and opens the Lua state. The declarations are in ThornInternal.h.
+// docs/re/thorn.md describes the module.
 //
 // Retail: Thorn.dll, Src\THORN\Thorn.cpp and the DllMain parts of ParamCurve.cpp, SplinePath.cpp.
 
