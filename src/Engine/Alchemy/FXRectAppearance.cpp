@@ -8,13 +8,10 @@
 #include "AlDrawContext.h"
 
 #include "Shared.h"
-#include "Decomp/BitCast.h"
 #include "Render/ICamera.h"
-#include "Shading/Shading.h"
 
+#include <algorithm>
 #include <cmath>
-#include <cstdint>
-#include <cstring>
 #include <new>
 
 namespace AlchemyImpl
@@ -70,73 +67,16 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Round the scale and length before the next callbacks, but retain the width
-    // as double for the ordered max and radius. Distance uses a float-stored YZX sum.
+    // A particle's radius is the longer side of its rectangle.
     // Retail: 0x06238280
     Genresult DACOM_API CFXRectAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
-        const PooledParticle* head = m_InstanceListHead;
-        if (head == nullptr)
-            return GR_GENERIC;
-        const float scale = (float)ForwardAppearanceSingleEval(
-            m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput);
-        const float firstInnerTime = (float)((double)head->InvDuration * head->Age);
-        const float firstPrimary = (float)(ForwardAppearanceSingleEval(
-            m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, firstInnerTime) * scale);
-        const float firstLength = (float)ForwardAppearanceSingleEval(
-            m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, firstInnerTime);
-        const double firstWidth = ForwardAppearanceSingleEval(
-            m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, firstInnerTime);
-        const double firstSide = (double)firstLength > firstWidth ? firstLength : firstWidth;
-        const double firstRadius = firstSide * firstPrimary;
-        outSphere->Center.x = head->Pos.x;
-        outSphere->Center.y = head->Pos.y;
-        outSphere->Radius = (float)firstRadius;
-        outSphere->Center.z = head->Pos.z;
-        const PooledParticle* tail = m_InstanceListTail;
-        if (head != tail)
-        {
-            const float tailInnerTime = (float)((double)tail->InvDuration * tail->Age);
-            const float tailPrimary = (float)(ForwardAppearanceSingleEval(
-                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, tailInnerTime) * scale);
-            const float tailLength = (float)ForwardAppearanceSingleEval(
-                m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, tailInnerTime);
-            const double tailWidth = ForwardAppearanceSingleEval(
-                m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, tailInnerTime);
-            const double tailSide = (double)tailLength > tailWidth ? tailLength : tailWidth;
-            const double tailRadius = tailSide * tailPrimary;
-            BoundingSphere tailSphere;
-            tailSphere.Center.x = tail->Pos.x;
-            tailSphere.Center.y = tail->Pos.y;
-            tailSphere.Radius = (float)tailRadius;
-            tailSphere.Center.z = tail->Pos.z;
-            MergePerpRectBoundsSphere(outSphere, tailSphere.Center, tailSphere.Radius,
-                PerpRectBoundsDistance::RECT_ROUNDED_YZX);
-            const PooledParticle* particle = head->Next;
-            for (; particle != tail; particle = particle->Next)
-            {
-                const float innerTime = (float)((double)particle->InvDuration * particle->Age);
-                const float primary = (float)(ForwardAppearanceSingleEval(
-                    m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
-                const float length = (float)ForwardAppearanceSingleEval(
-                    m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime);
-                const double width = ForwardAppearanceSingleEval(
-                    m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, innerTime);
-                const double side = (double)length > width ? length : width;
-                const double radius = side * primary;
-                BoundingSphere sphere;
-                sphere.Center.x = particle->Pos.x;
-                sphere.Center.y = particle->Pos.y;
-                sphere.Radius = (float)radius;
-                sphere.Center.z = particle->Pos.z;
-                MergePerpRectBoundsSphere(outSphere, sphere.Center, sphere.Radius,
-                    PerpRectBoundsDistance::RECT_ROUNDED_YZX);
-            }
-        }
-        Vector worldCenter;
-        Shared3DMath()->TransformXform(worldCenter, m_NodeWorldXform, outSphere->Center);
-        outSphere->Center = worldCenter;
-        return GR_OK;
+        const float scale = GetLODScale();
+        return GetParticleBounds(outSphere, [&](float lifeShare) {
+            const double length = EvalRamp(m_Descriptor->TexFrameRamp, lifeShare);
+            const double width = EvalRamp(m_Descriptor->AxisOverrideRamp, lifeShare);
+            return std::max<double>(length, width) * EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale;
+        });
     }
 
     // See CGenericFXObjectBase::SpawnListParticle.
@@ -188,16 +128,13 @@ namespace AlchemyImpl
             return GR_OK;
         ++g_DrawCounters[DRAW_COUNTER_BATCHES];
 
-        const unsigned long* const blend = m_Descriptor->BlendInfo;
-        CallSetRenderState(g_RenderPipeline, D3DRS_SRCBLEND, (int)blend[0]);
-        CallSetRenderState(g_RenderPipeline, D3DRS_DESTBLEND, (int)blend[1]);
-
-        RpTextureHandle* const frameTexture = m_Texture.GetFrame().Handle;
-        CallRenderPipelineSetTexture(g_RenderPipeline, 0, frameTexture);
+        g_RenderPipeline->SetRenderState(D3DRS_SRCBLEND, (int)m_Descriptor->BlendInfo[0]);
+        g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
+        g_RenderPipeline->SetTextureStageTexture(0, m_Texture.GetFrame().Handle);
 
         Transform viewWorld;
-        ComposeTransform(&viewWorld, GetDrawCameraTransform(), m_NodeWorldXform);
-        CallRenderPipelineSetTransform(g_RenderPipeline, &viewWorld);
+        ComposeTransform(&viewWorld, g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
+        g_RenderPipeline->SetModelview(&viewWorld);
 
         g_RectDrawContext.Draw();
         return GR_OK;
@@ -210,218 +147,61 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-#pragma float_control(except, on, push)
-    namespace
-    {
-        // Centered streaks extend in both directions. Others start at the particle.
-        void RectEndpoints(const Vector& position, const Vector& velocity, float speed, float length,
-                           bool centered, bool stretch, Vector& start, Vector& end)
-        {
-            const float SPEED_STRETCH = 0.03333f;
-            if (centered)
-            {
-                const double half = stretch ? (((double)speed * SPEED_STRETCH) + length) * 0.5 :
-                    (double)length * 0.5;
-                const float extentX = static_cast<float>((double)velocity.x * half);
-                const float extentY = static_cast<float>((double)velocity.y * half);
-                const float extentZ = static_cast<float>(half * velocity.z);
-                start.z = static_cast<float>((double)position.z - extentZ);
-                start.y = static_cast<float>((double)position.y - extentY);
-                start.x = static_cast<float>((double)position.x - extentX);
-                end.x = static_cast<float>((double)extentX + position.x);
-                end.y = static_cast<float>((double)extentY + position.y);
-                end.z = static_cast<float>((double)extentZ + position.z);
-            }
-            else
-            {
-                start = position;
-                if (stretch)
-                {
-                    const double extent = ((double)speed * SPEED_STRETCH) + length;
-                    const double extentX = (double)velocity.x * extent;
-                    const float extentY = static_cast<float>(extent * velocity.y);
-                    const float extentZ = static_cast<float>(extent * velocity.z);
-                    end.x = static_cast<float>(extentX + position.x);
-                    end.y = static_cast<float>((double)extentY + position.y);
-                    end.z = static_cast<float>((double)extentZ + position.z);
-                }
-                else
-                {
-                    const double extentX = (double)velocity.x * length;
-                    const double extentY = (double)velocity.y * length;
-                    const float extentZ = static_cast<float>((double)velocity.z * length);
-                    end.x = static_cast<float>(extentX + position.x);
-                    end.y = static_cast<float>(extentY + position.y);
-                    end.z = static_cast<float>((double)extentZ + position.z);
-                }
-            }
-        }
-
-        // Emit both corners at the end of the streak first. Skip position arithmetic once the
-        // buffer is full, but still submit the fallback index for each missing vertex.
-        void StoreRectQuad(const Vector& start, const Vector& end, const Vector& width,
-                           unsigned long diffuse, const TextureFrame& frameBlock)
-        {
-            AlDrawContext& context = g_RectDrawContext;
-            unsigned short indices[4];
-            for (int corner = 0; corner < 4; ++corner)
-            {
-                const bool atEnd = corner < 2;
-                const bool subtractWidth = (corner & 1) == 0;
-                const double v = atEnd ? frameBlock.V0 : frameBlock.V1;
-                const double u = subtractWidth ? frameBlock.U1 : frameBlock.U0;
-                if ((long)context.VertCount > (long)context.GetRequestedVerts())
-                {
-                    indices[corner] = (unsigned short)context.GetRequestedVerts();
-                    continue;
-                }
-
-                AlchemyVertex* const vertex = context.LockedVerts;
-                if (subtractWidth)
-                {
-                    const Vector& point = atEnd ? end : start;
-                    vertex->x = (float)((double)point.x - width.x);
-                    vertex->Diffuse = diffuse;
-                    vertex->y = (float)((double)point.y - width.y);
-                    vertex->z = (float)((double)point.z - width.z);
-                }
-                else
-                {
-                    const Vector& a = atEnd ? width : start;
-                    const Vector& b = atEnd ? end : width;
-                    vertex->x = (float)((double)a.x + b.x);
-                    vertex->Diffuse = diffuse;
-                    vertex->y = (float)((double)a.y + b.y);
-                    vertex->z = (float)((double)a.z + b.z);
-                }
-                vertex->u = (float)u;
-                vertex->v = (float)v;
-                context.LockedVerts = vertex + 1;
-                indices[corner] = context.VertCount;
-                context.VertCount = (unsigned short)(context.VertCount + 1);
-            }
-            StoreQuadIndices(context, indices[0], indices[1], indices[2], indices[3]);
-        }
-    } // namespace
-
     // Align each rectangle with its velocity. Motion blur adds length proportional to speed.
+    // Centred rectangles extend in both directions; others start at the particle.
     // Retail: 0x06238a70
     void CFXRectAppearance::FillGeometry()
     {
+        const float SPEED_STRETCH = 0.03333f;
         const float TINY_LENGTH = 1e-6f;
         const float TINY_ALPHA = 0.0001f;
         ++g_DrawCounters[DRAW_COUNTER_RECT];
-        const PooledParticle* particle = m_InstanceListHead;
         const bool frameLookup = UsesParticleFrames();
         const bool stretch = (m_Descriptor->Flags & APP_FLAG_MOTION_BLUR) != 0;
         const bool centered = (m_Descriptor->Flags & APP_FLAG_CENTER_ON_POS) != 0;
         const bool viewFade = (m_Descriptor->Flags & APP_FLAG_VIEWING_ANGLE_FADE) != 0;
-        Transform invNode;
-        float inverseW;
-        ComputeGeneralInverseTransform(m_NodeWorldXform,
-            invNode, inverseW);
-        TextureFrame frameBlock;
-        LoadSpriteFrame(&frameBlock);
+        const Vector camera = GetCameraInNodeSpace();
+        const float scale = GetLODScale();
+        TextureFrame frame;
+        LoadSpriteFrame(&frame);
         int lastFrame = -1;
-        ICamera* const camera = g_DrawCookie;
-        const Vector* const cameraPosition = camera->GetPosition();
-        Vector localCamera;
-        Shared3DMath()->TransformXform(localCamera, invNode, *cameraPosition);
-        const float scale = static_cast<float>(ForwardAppearanceSingleEval(
-            m_Descriptor->EffectScaleRamp, m_AppearanceOuterTime, m_LODInput));
-        for (; particle != nullptr; particle = particle->Next)
+
+        for (const PooledParticle* particle = m_InstanceListHead; particle != nullptr; particle = particle->Next)
         {
-            const float innerTime = static_cast<float>((double)particle->InvDuration * particle->Age);
-            float alpha = static_cast<float>(ForwardAppearanceSingleEval(
-                m_Descriptor->AlphaRamp, m_AppearanceOuterTime, innerTime));
-            const float sizeScale = static_cast<float>(ForwardAppearanceSingleEval(
-                m_Descriptor->PrimarySizeRamp, m_AppearanceOuterTime, innerTime) * scale);
-            const float length = static_cast<float>(ForwardAppearanceSingleEval(
-                m_Descriptor->TexFrameRamp, m_AppearanceOuterTime, innerTime) * sizeScale);
-            const float halfWidth = static_cast<float>((ForwardAppearanceSingleEval(
-                m_Descriptor->AxisOverrideRamp, m_AppearanceOuterTime, innerTime) * sizeScale) * 0.5);
-            // Only an ordered less-or-equal skips; unordered continues.
+            const float lifeShare = LifeShare(*particle);
+            float alpha = (float)EvalRamp(m_Descriptor->AlphaRamp, lifeShare);
+            const float sizeScale = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale);
+            const float length = (float)(EvalRamp(m_Descriptor->TexFrameRamp, lifeShare) * sizeScale);
+            const float halfWidth = (float)(EvalRamp(m_Descriptor->AxisOverrideRamp, lifeShare) * sizeScale * 0.5);
             if (length <= TINY_LENGTH || halfWidth <= TINY_LENGTH || alpha <= TINY_ALPHA)
                 continue;
-            Vector position;
-            Vector velocity;
-            position = particle->Pos;
-            velocity = particle->Vel;
-            const double velocitySquared = (((double)velocity.z * velocity.z) +
-                ((double)velocity.y * velocity.y)) + ((double)velocity.x * velocity.x);
-            const float velocitySeed = (float)velocitySquared;
-            const double velocityInverse = AppearanceInverseLength(velocitySquared, velocitySeed);
-            const float speed = static_cast<float>(velocityInverse * velocitySquared);
-            // Greater and unordered both normalize.
-            if (!(speed <= TINY_LENGTH))
-            {
-                const double inverseSpeed = 1.0 / speed;
-                velocity.x = static_cast<float>((double)velocity.x * inverseSpeed);
-                velocity.y = static_cast<float>((double)velocity.y * inverseSpeed);
-                velocity.z = static_cast<float>(inverseSpeed * velocity.z);
-            }
-            else
-            {
-                velocity = {0.0f, 1.0f, 0.0f};
-            }
-            Vector direction;
-            direction.z = static_cast<float>((double)position.z - localCamera.z);
-            direction.y = static_cast<float>((double)position.y - localCamera.y);
-            direction.x = static_cast<float>((double)position.x - localCamera.x);
+
+            const Vector& position = particle->Pos;
+            const Vector direction = NormalizeOrY(particle->Vel);
+            Vector view = position - camera;
             if (viewFade)
             {
-                const double directionSquared = (((double)direction.z * direction.z) +
-                    ((double)direction.x * direction.x)) + ((double)direction.y * direction.y);
-                const float directionSeed = (float)directionSquared;
-                const double directionInverse = AppearanceInverseLength(directionSquared, directionSeed);
-                const double directionLength = directionInverse * directionSquared;
-                if (!(directionLength <= TINY_LENGTH))
-                {
-                    const double inverseDirection = 1.0 / directionLength;
-                    direction.x = static_cast<float>((double)direction.x * inverseDirection);
-                    direction.y = static_cast<float>((double)direction.y * inverseDirection);
-                    direction.z = static_cast<float>(inverseDirection * direction.z);
-                }
-                else
-                {
-                    direction = {0.0f, 1.0f, 0.0f};
-                }
-                const double facing = std::fabs((((double)direction.z * velocity.z) +
-                    ((double)velocity.y * direction.y)) + ((double)direction.x * velocity.x));
-                if (!FadeByViewingAngle(facing, alpha))
-                    continue;
-                if (alpha <= TINY_ALPHA)
+                view = NormalizeOrY(view);
+                if (!FadeByViewingAngle(std::fabs(Dot(view, direction)), alpha) || alpha <= TINY_ALPHA)
                     continue;
             }
-            const unsigned long diffuse = ParticleDiffuse(innerTime, alpha);
+            const unsigned long diffuse = ParticleDiffuse(lifeShare, alpha);
             if (frameLookup)
-                UpdateParticleFrame(m_Descriptor->FrameRamp, innerTime, lastFrame, &frameBlock);
-            Vector start;
-            Vector end;
-            RectEndpoints(position, velocity, speed, length, centered, stretch, start, end);
+                UpdateParticleFrame(m_Descriptor->FrameRamp, lifeShare, lastFrame, &frame);
 
-            const double normalX = ((double)direction.z * velocity.y) -
-                ((double)velocity.z * direction.y);
-            const float normalY = static_cast<float>(((double)velocity.z * direction.x) -
-                ((double)direction.z * velocity.x));
-            const double normalZ = ((double)direction.y * velocity.x) -
-                ((double)direction.x * velocity.y);
-            const double normalSquared = ((normalX * normalX) + ((double)normalY * normalY)) +
-                (normalZ * normalZ);
-            const float normalSeed = (float)normalSquared;
-            const double normalInverse = AppearanceInverseLength(normalSquared, normalSeed);
-            const double normalLength = normalInverse * normalSquared;
-            if (normalLength <= TINY_LENGTH)
+            // The rectangle turns its broad side to the camera; seen along its flight it has none.
+            const Vector side = Cross(direction, view);
+            const float sideLength = Length(side);
+            if (sideLength <= TINY_LENGTH)
                 continue;
-            const double widthScale = (double)halfWidth / normalLength;
-            Vector width;
-            width.x = static_cast<float>(widthScale * normalX);
-            width.y = static_cast<float>((double)normalY * widthScale);
-            width.z = static_cast<float>(normalZ * widthScale);
-            StoreRectQuad(start, end, width, diffuse, frameBlock);
+            const Vector width = side * (halfWidth / sideLength);
+
+            const float extent = stretch ? length + Length(particle->Vel) * SPEED_STRETCH : length;
+            const Vector start = centered ? position - direction * (extent * 0.5f) : position;
+            const Vector end = centered ? position + direction * (extent * 0.5f) : position + direction * extent;
+            const Vector corners[] = {end - width, end + width, start - width, start + width};
+            SubmitQuad(g_RectDrawContext, corners, diffuse, frame, QuadTextureOrder::U_CHANGES_FIRST);
         }
     }
-
-#pragma float_control(pop)
 
 } // namespace AlchemyImpl
