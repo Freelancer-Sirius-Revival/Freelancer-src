@@ -1,0 +1,2 @@
+# The replay log has the size of the scene file, so the files have the same line ends everywhere.
+*.thn text eol=lf
