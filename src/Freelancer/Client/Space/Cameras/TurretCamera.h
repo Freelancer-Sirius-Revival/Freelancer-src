@@ -41,6 +41,10 @@ private:
     // it does not. The constructor never touches it.
     float m_MouseAimTime;
 
+    // ComputeView()'s steps.
+    bool ReadSteering(float deltaSeconds, float& outYaw, double& outPitch);
+    void MoveTargetAngles(float yaw, double pitch);
+
 public:
 
     // Chains to the CHUDCamera constructor, then plants the defaults (m_KeyRotateRate gets

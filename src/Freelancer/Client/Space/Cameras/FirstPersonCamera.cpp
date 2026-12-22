@@ -91,6 +91,37 @@ namespace
         if (strstr(text, "cam") != nullptr)
             *static_cast<long*>(context) = instance;
     }
+
+    // Move the head lag towards the lag this update's forward acceleration calls for and return
+    // it. The forward speed is remembered for the next update.
+    float EaseHeadLag(float forwardSpeed, float deltaSeconds)
+    {
+        // Forward acceleration, 0 unless dt > 0.
+        float accel = 0.0f;
+        if (deltaSeconds > 0.0)
+        {
+            accel = (float)(((double)forwardSpeed - s_CockpitLastForwardSpeed) / deltaSeconds);
+        }
+
+        // The lag the head wants, (1 - 1/(|a| + 1)) * 0.3f with a's sign, less the current lag,
+        // times HEAD_LAG_EASE.
+        double step = (1.0 - 1.0 / (fabs((double)accel) + 1.0)) * s_CockpitLagScale;
+        if (accel < 0.0f)
+            step = -step;
+        step = step - s_CockpitHeadLag;
+        s_CockpitLastForwardSpeed = forwardSpeed;
+        step = step * HEAD_LAG_EASE;
+
+        // At most HEAD_LAG_MAX_RATE * dt either way.
+        const float limit = (float)(deltaSeconds * HEAD_LAG_MAX_RATE);
+        const float negLimit = -limit;
+        if (step < negLimit)
+            step = negLimit;
+        else if (step > limit)
+            step = limit;
+        s_CockpitHeadLag = (float)(step + s_CockpitHeadLag);
+        return s_CockpitHeadLag;
+    }
 } // namespace
 
 // Retail: 0x00517180
@@ -234,31 +265,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         FirstPersonMathEngine()->TransposeTransform(localVelocity, shipRot,
                                                     velocity);
 
-        // Forward acceleration, 0 unless dt > 0.
-        float accel = 0.0f;
-        if (deltaSeconds > 0.0)
-        {
-            accel = (float)(((double)localVelocity.z - s_CockpitLastForwardSpeed) / deltaSeconds);
-        }
-
-        // The lag the head wants, (1 - 1/(|a| + 1)) * 0.3f with a's sign, less the current lag,
-        // times HEAD_LAG_EASE.
-        double step = (1.0 - 1.0 / (fabs((double)accel) + 1.0)) * s_CockpitLagScale;
-        if (accel < 0.0f)
-            step = -step;
-        step = step - s_CockpitHeadLag;
-        s_CockpitLastForwardSpeed = localVelocity.z;
-        step = step * HEAD_LAG_EASE;
-
-        // At most HEAD_LAG_MAX_RATE * dt either way.
-        const float limit = (float)(deltaSeconds * HEAD_LAG_MAX_RATE);
-        const float negLimit = -limit;
-        if (step < negLimit)
-            step = negLimit;
-        else if (step > limit)
-            step = limit;
-        s_CockpitHeadLag = (float)(step + s_CockpitHeadLag);
-        const float lag = s_CockpitHeadLag;
+        const float lag = EaseHeadLag(localVelocity.z, deltaSeconds);
 
         // The mesh's orientation back from the engine.
         meshRot = *m_Mesh.GetOrientation();

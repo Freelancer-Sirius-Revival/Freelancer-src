@@ -725,18 +725,11 @@ namespace
         DiscoverNearbyZones(playerPos);
         DiscoverNearbyFactions(player, playerPos);
     }
-} // namespace
 
-// Process held controls, discovery and warnings before measuring camera velocity.
-// Retail: 0x0051d070
-void CHUDCamera::Update(float deltaSeconds)
-{
-    CEqObj* const ship = GameCameraWatchedShip(this);
-
-    // With a ship, CONTROL_EXCLUSION_CINEMATIC drives the cursor latch and the letterbox.
+    // CONTROL_EXCLUSION_CINEMATIC on the player's ship drives the cursor latch and the letterbox.
     // Excluded: unless the local server tick is held, cursor off and bars in. Not excluded:
     // cursor on and bars out.
-    if (ship != nullptr)
+    void UpdateCinematicView(CEqObj* ship)
     {
         if (ship->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC))
         {
@@ -755,6 +748,204 @@ void CHUDCamera::Update(float deltaSeconds)
         }
     }
 
+    // Give every gun of the ship the aim point.
+    void AimGuns(CEqObj* ship, Vector const& aim)
+    {
+        EquipTraverser walk(EQUIP_TYPE_GUN);
+        CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
+        while (gun != nullptr)
+        {
+            gun->SetTargetPoint(aim);
+            gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
+        }
+    }
+
+    // One frame of a held USER_FIRE_WEAPONS. `ship` is the CEqObj of `firing`, or null. The first
+    // frame after the key changed fires with no hardpoint list at all; the others fire every
+    // active gun whose munition has no seeker (with s_HeldFireLaunchesMissiles every active gun).
+    void FireHeldWeapons(CEqObj* ship, CClientEquippedObj* firing, Vector const& aim)
+    {
+        if (s_HUDFireChanged)
+        {
+            s_HUDFireChanged = false;
+            firing->FireWeapons(nullptr, 0, &aim,
+                                (int)GetPlayerConnectionID());
+            return;
+        }
+        if (ship == nullptr)
+            return;
+
+        // The hardpoint ids to fire, with room for every gun of the ship.
+        unsigned gunCount = 0;
+        EquipTraverser countWalk(EQUIP_TYPE_GUN);
+        while (ship->GetEquipManager().Traverse(countWalk) != nullptr)
+            ++gunCount;
+
+        std::unique_ptr<unsigned short[]> hardpointIDs(new unsigned short[gunCount]);
+        unsigned count = 0;
+        EquipTraverser walk(EQUIP_TYPE_GUN);
+        CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
+        while (gun != nullptr)
+        {
+            if ((s_HeldFireLaunchesMissiles || gun->MunitionArch()->Seeker == 0) &&
+                gun->IsActive())
+            {
+                hardpointIDs[count] = gun->GetID();
+                ++count;
+            }
+            gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
+        }
+        if (count != 0)
+            firing->FireWeapons(hardpointIDs.get(), count, &aim,
+                                (int)GetPlayerConnectionID());
+    }
+
+    // With a target, scale the steering by how far the nose of `object` is off it:
+    // s = SHIFT_STEER_GAIN * (1 - dot^exp), clamped to [SHIFT_STEER_MIN_SCALE, 1],
+    // dot = target direction . nose (minus the third orientation column).
+    void ScaleSteerTowardsTarget(IObjRW* object, Vector& steer)
+    {
+        IObjRW* target = nullptr;
+        object->GetTarget(target);
+        if (target == nullptr)
+            return;
+
+        const Vector targetPos = target->GetPosition();
+        const Vector& ownPos = object->GetPosition();
+        const double dx = (double)targetPos.x - ownPos.x;
+        const double dy = (double)targetPos.y - ownPos.y;
+        const double dz = (double)targetPos.z - ownPos.z;
+        const float dzF = (float)dz;   // rounded, then multiplied by
+        const double lenSq = dz * dzF + dy * dy + dx * dx;
+        const float invLen = (float)(1.0 / sqrt(lenSq));
+        Vector dir;
+        dir.x = (float)(dx * invLen);
+        dir.y = (float)(dy * invLen);
+        dir.z = dzF * invLen;
+
+        const Matrix& rot = object->GetTransform().rotation;
+        Vector nose;
+        nose.x = -rot.e[0][2];
+        nose.y = -rot.e[1][2];
+        nose.z = -rot.e[2][2];
+        const double dot = (double)nose.z * dir.z +
+                           (double)nose.y * dir.y +
+                           (double)nose.x * dir.x;
+
+        double scale = (1.0 - pow(dot, (double)s_HUDShiftSteerExponent)) * SHIFT_STEER_GAIN;
+        if (scale < SHIFT_STEER_MIN_SCALE)
+            scale = (float)SHIFT_STEER_MIN_SCALE;
+        if (scale > 1.0)
+            scale = 1.0f;
+        steer.x = (float)(steer.x * scale);
+        steer.y = (float)(steer.y * scale);
+        steer.z = (float)(steer.z * scale);
+    }
+
+    // Sum the held steering keys, scale the sum by the ramp (with Shift held by the angle to the
+    // target of `object`) and send it when it changed. `object` is the camera's watched object.
+    void UpdateKeySteering(IObjRW* object, float deltaSeconds)
+    {
+        static Vector s_PreviousSteer = {0.0f, 0.0f, 0.0f};
+        static Vector s_LastSentSteer = {0.0f, 0.0f, 0.0f};
+
+        Vector steer;
+        steer.x = s_HUDKeySteerNegX + s_HUDKeySteerPosX;
+        steer.y = s_HUDKeySteerNegY + s_HUDKeySteerPosY;
+        steer.z = s_HUDKeySteerNegZ + s_HUDKeySteerPosZ;
+
+        // The change since last frame; its length (the FAST_INV_SQRT_SEED estimate with one Newton
+        // step, times the squared length) over STEER_CHANGE_RESET_LENGTH drops the ramp.
+        {
+            Vector delta;
+            delta.x = steer.x - s_PreviousSteer.x;
+            delta.y = steer.y - s_PreviousSteer.y;
+            delta.z = steer.z - s_PreviousSteer.z;
+            const double lenSq = (double)delta.z * delta.z +
+                                 (double)delta.y * delta.y +
+                                 (double)delta.x * delta.x;
+            const float lenSqF = (float)lenSq;
+            int bits = BitCast<int>(lenSqF);
+            bits = FAST_INV_SQRT_SEED - (bits >> 1);
+            const float seed = BitCast<float>(bits);
+            const double length =
+                ((1.5 - (double)seed * seed * lenSq * 0.5) * seed) * lenSq;
+            if (length > STEER_CHANGE_RESET_LENGTH)
+                s_HUDSteerRamp = 0.0f;
+        }
+
+        // Remembered before the clamp.
+        s_PreviousSteer = steer;
+
+        // A NaN passes both tests.
+        if (steer.x < -1.0)
+            steer.x = -1.0f;
+        else if (steer.x > 1.0)
+            steer.x = 1.0f;
+        if (steer.y < -1.0)
+            steer.y = -1.0f;
+        else if (steer.y > 1.0)
+            steer.y = 1.0f;
+        if (steer.z < -1.0)
+            steer.z = -1.0f;
+        else if (steer.z > 1.0)
+            steer.z = 1.0f;
+
+        // No steering drops the ramp; otherwise it grows by rate * dt, capped at 1.
+        {
+            const double lenSq = (double)steer.y * steer.y +
+                                 (double)steer.x * steer.x +
+                                 (double)steer.z * steer.z;
+            if (lenSq < STEER_IDLE_LENGTH_SQUARED)
+            {
+                s_HUDSteerRamp = 0.0f;
+            }
+            else
+            {
+                const double ramp = (double)s_HUDSteerRampRate * deltaSeconds + s_HUDSteerRamp;
+                s_HUDSteerRamp = (float)ramp;
+                if (ramp > 1.0f)
+                    s_HUDSteerRamp = 1.0f;
+            }
+        }
+
+        if ((GetKeyState(VK_SHIFT) & KEY_STATE_DOWN) != 0)
+        {
+            // The ramp is not applied on this path.
+            ScaleSteerTowardsTarget(object, steer);
+        }
+        else
+        {
+            steer.x = steer.x * s_HUDSteerRamp;
+            steer.y = steer.y * s_HUDSteerRamp;
+            steer.z = s_HUDSteerRamp * steer.z;
+        }
+
+        // Any axis moved by more than 1e-6 squared since the last send (a NaN counts as moved) ->
+        // sent as (-y, -x, -z), in that argument order; the unnegated vector is remembered.
+        const float SEND_THRESHOLD_SQ = 1.0000001111620804e-06f;
+        const double diffX = (double)steer.x - s_LastSentSteer.x;
+        const double diffY = (double)steer.y - s_LastSentSteer.y;
+        const double diffZ = (double)steer.z - s_LastSentSteer.z;
+        if (!(diffX * diffX <= SEND_THRESHOLD_SQ) || !(diffY * diffY <= SEND_THRESHOLD_SQ) ||
+            !(diffZ * diffZ <= SEND_THRESHOLD_SQ))
+        {
+            SetPlayerBehaviorDirectionGated(-steer.y, -steer.x, -steer.z);
+            s_LastSentSteer = steer;
+            g_PlayerKeyRoll = -steer.z;
+        }
+    }
+} // namespace
+
+// Process held controls, discovery and warnings before measuring camera velocity.
+// Retail: 0x0051d070
+void CHUDCamera::Update(float deltaSeconds)
+{
+    CEqObj* const ship = GameCameraWatchedShip(this);
+
+    if (ship != nullptr)
+        UpdateCinematicView(ship);
+
     // The fire latch drops when USER_FIRE_WEAPONS is no longer held, the ship is under
     // CONTROL_EXCLUSION_CINEMATIC, or a NeuroNet window is up. It also drops with no ship (the
     // camera is not attached to the player's ship yet, or the ship is removed).
@@ -769,61 +960,14 @@ void CHUDCamera::Update(float deltaSeconds)
     Vector aim;
     g_HUDTargetableObjects->GetAimPoint(&aim);
 
-    // Every gun gets that point.
     if (ship != nullptr)
-    {
-        EquipTraverser walk(EQUIP_TYPE_GUN);
-        CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
-        while (gun != nullptr)
-        {
-            gun->SetTargetPoint(aim);
-            gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
-        }
-    }
+        AimGuns(ship, aim);
 
     // Firing while the latch is up.
     if (s_HUDFireHeld)
     {
         Win3DBroadcast(WIN_MSG_CONFIRM_ANSWER, 0, 0);
-
-        // The watched object's FireWeapons().
-        CClientEquippedObj* const firing = static_cast<CClientEquippedObj*>(WatchedObject(m_Watched));
-
-        if (s_HUDFireChanged)
-        {
-            // The first frame after the key changed fires with no hardpoint list at all.
-            s_HUDFireChanged = false;
-            firing->FireWeapons(nullptr, 0, &aim,
-                                (int)GetPlayerConnectionID());
-        }
-        else if (ship != nullptr)
-        {
-            // Every active gun whose munition has no seeker (with s_HeldFireLaunchesMissiles
-            // every active gun) goes into a list of hardpoint ids with room for every gun of the
-            // ship; a non-empty list is fired.
-            unsigned gunCount = 0;
-            EquipTraverser countWalk(EQUIP_TYPE_GUN);
-            while (ship->GetEquipManager().Traverse(countWalk) != nullptr)
-                ++gunCount;
-
-            std::unique_ptr<unsigned short[]> hardpointIDs(new unsigned short[gunCount]);
-            unsigned count = 0;
-            EquipTraverser walk(EQUIP_TYPE_GUN);
-            CEGun* gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
-            while (gun != nullptr)
-            {
-                if ((s_HeldFireLaunchesMissiles || gun->MunitionArch()->Seeker == 0) &&
-                    gun->IsActive())
-                {
-                    hardpointIDs[count] = gun->GetID();
-                    ++count;
-                }
-                gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
-            }
-            if (count != 0)
-                firing->FireWeapons(hardpointIDs.get(), count, &aim,
-                                    (int)GetPlayerConnectionID());
-        }
+        FireHeldWeapons(ship, static_cast<CClientEquippedObj*>(WatchedObject(m_Watched)), aim);
     }
 
     // Marks things in range as visited (the player visit map).
@@ -832,133 +976,7 @@ void CHUDCamera::Update(float deltaSeconds)
     // The HUD's per-frame hazard / proximity warning.
     UpdateHUDHazardWarning(deltaSeconds);
 
-    // Function-local statics.
-    static Vector s_PreviousSteer = {0.0f, 0.0f, 0.0f};
-    static Vector s_LastSentSteer = {0.0f, 0.0f, 0.0f};
-
-    Vector steer;
-    steer.x = s_HUDKeySteerNegX + s_HUDKeySteerPosX;
-    steer.y = s_HUDKeySteerNegY + s_HUDKeySteerPosY;
-    steer.z = s_HUDKeySteerNegZ + s_HUDKeySteerPosZ;
-
-    // The change since last frame; its length (the FAST_INV_SQRT_SEED estimate with one Newton step,
-    // times the squared length) over STEER_CHANGE_RESET_LENGTH drops the ramp.
-    {
-        Vector delta;
-        delta.x = steer.x - s_PreviousSteer.x;
-        delta.y = steer.y - s_PreviousSteer.y;
-        delta.z = steer.z - s_PreviousSteer.z;
-        const double lenSq = (double)delta.z * delta.z +
-                             (double)delta.y * delta.y +
-                             (double)delta.x * delta.x;
-        const float lenSqF = (float)lenSq;
-        int bits = BitCast<int>(lenSqF);
-        bits = FAST_INV_SQRT_SEED - (bits >> 1);
-        const float seed = BitCast<float>(bits);
-        const double length =
-            ((1.5 - (double)seed * seed * lenSq * 0.5) * seed) * lenSq;
-        if (length > STEER_CHANGE_RESET_LENGTH)
-            s_HUDSteerRamp = 0.0f;
-    }
-
-    // Remembered before the clamp.
-    s_PreviousSteer = steer;
-
-    // A NaN passes both tests.
-    if (steer.x < -1.0)
-        steer.x = -1.0f;
-    else if (steer.x > 1.0)
-        steer.x = 1.0f;
-    if (steer.y < -1.0)
-        steer.y = -1.0f;
-    else if (steer.y > 1.0)
-        steer.y = 1.0f;
-    if (steer.z < -1.0)
-        steer.z = -1.0f;
-    else if (steer.z > 1.0)
-        steer.z = 1.0f;
-
-    // No steering drops the ramp; otherwise it grows by rate * dt, capped at 1.
-    {
-        const double lenSq = (double)steer.y * steer.y +
-                             (double)steer.x * steer.x +
-                             (double)steer.z * steer.z;
-        if (lenSq < STEER_IDLE_LENGTH_SQUARED)
-        {
-            s_HUDSteerRamp = 0.0f;
-        }
-        else
-        {
-            const double ramp = (double)s_HUDSteerRampRate * deltaSeconds + s_HUDSteerRamp;
-            s_HUDSteerRamp = (float)ramp;
-            if (ramp > 1.0f)
-                s_HUDSteerRamp = 1.0f;
-        }
-    }
-
-    if ((GetKeyState(VK_SHIFT) & KEY_STATE_DOWN) != 0)
-    {
-        // With a target, steering is scaled by how far the nose is off it:
-        // s = SHIFT_STEER_GAIN * (1 - dot^exp), clamped to [SHIFT_STEER_MIN_SCALE, 1],
-        // dot = target direction . nose (minus the
-        // third orientation column). The ramp is NOT applied on this path.
-        IObjRW* const object = WatchedObject(m_Watched);
-        IObjRW* target = nullptr;
-        object->GetTarget(target);
-        if (target != nullptr)
-        {
-            const Vector targetPos = target->GetPosition();
-            const Vector& ownPos = object->GetPosition();
-            const double dx = (double)targetPos.x - ownPos.x;
-            const double dy = (double)targetPos.y - ownPos.y;
-            const double dz = (double)targetPos.z - ownPos.z;
-            const float dzF = (float)dz;   // rounded, then multiplied by
-            const double lenSq = dz * dzF + dy * dy + dx * dx;
-            const float invLen = (float)(1.0 / sqrt(lenSq));
-            Vector dir;
-            dir.x = (float)(dx * invLen);
-            dir.y = (float)(dy * invLen);
-            dir.z = dzF * invLen;
-
-            const Matrix& rot = object->GetTransform().rotation;
-            Vector nose;
-            nose.x = -rot.e[0][2];
-            nose.y = -rot.e[1][2];
-            nose.z = -rot.e[2][2];
-            const double dot = (double)nose.z * dir.z +
-                               (double)nose.y * dir.y +
-                               (double)nose.x * dir.x;
-
-            double scale = (1.0 - pow(dot, (double)s_HUDShiftSteerExponent)) * SHIFT_STEER_GAIN;
-            if (scale < SHIFT_STEER_MIN_SCALE)
-                scale = (float)SHIFT_STEER_MIN_SCALE;
-            if (scale > 1.0)
-                scale = 1.0f;
-            steer.x = (float)(steer.x * scale);
-            steer.y = (float)(steer.y * scale);
-            steer.z = (float)(steer.z * scale);
-        }
-    }
-    else
-    {
-        steer.x = steer.x * s_HUDSteerRamp;
-        steer.y = steer.y * s_HUDSteerRamp;
-        steer.z = s_HUDSteerRamp * steer.z;
-    }
-
-    // Any axis moved by more than 1e-6 squared since the last send (a NaN counts as moved) ->
-    // sent as (-y, -x, -z), in that argument order; the unnegated vector is remembered.
-    const float SEND_THRESHOLD_SQ = 1.0000001111620804e-06f;
-    const double diffX = (double)steer.x - s_LastSentSteer.x;
-    const double diffY = (double)steer.y - s_LastSentSteer.y;
-    const double diffZ = (double)steer.z - s_LastSentSteer.z;
-    if (!(diffX * diffX <= SEND_THRESHOLD_SQ) || !(diffY * diffY <= SEND_THRESHOLD_SQ) ||
-        !(diffZ * diffZ <= SEND_THRESHOLD_SQ))
-    {
-        SetPlayerBehaviorDirectionGated(-steer.y, -steer.x, -steer.z);
-        s_LastSentSteer = steer;
-        g_PlayerKeyRoll = -steer.z;
-    }
+    UpdateKeySteering(WatchedObject(m_Watched), deltaSeconds);
 
     CGameCamera::Update(deltaSeconds);
 }

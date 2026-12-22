@@ -91,8 +91,11 @@ private:
     void ResetTracking(float speed, IBehaviorManager* manager);
     float TrackSpeed(float speed, float deltaSeconds);
     void AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds);
+    void LevelToResetUp(Matrix& m, IBehaviorManager* manager, float deltaSeconds);
     void TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector const& offsetPlusLookAhead,
                       Vector const& cameraOffset, float deltaSeconds, Vector& pos);
+    Matrix ThrottleTurn(Vector const& localThrottle) const;
+    float LimitTurn(float angle, float deltaSeconds);
 };
 
 

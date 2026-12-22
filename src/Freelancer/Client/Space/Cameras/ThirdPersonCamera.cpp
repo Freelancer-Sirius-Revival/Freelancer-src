@@ -545,135 +545,188 @@ float CThirdPersonCamera::TrackSpeed(float speed, float deltaSeconds)
     return (float)(lookAheadBase + m_SpeedSlack);
 }
 
+// Turn m, levelled to m_UpAxis, towards m levelled to the up of the last solve (m_ResetOrient).
+// The manager gets that up, m_UpAxis the resulting one.
+void CThirdPersonCamera::LevelToResetUp(Matrix& m, IBehaviorManager* manager, float deltaSeconds)
+{
+    // The reset orientation's up (column 1).
+    Vector up;
+    up.x = m_ResetOrient.e[0][1];
+    up.y = m_ResetOrient.e[1][1];
+    up.z = m_ResetOrient.e[2][1];
+    manager->SubmitCameraUp(up);
+
+    // q(M levelled to m_UpAxis).
+    Matrix levelled;
+    CameraOrientFromForwardAndUp(&levelled, &m, &m_UpAxis);
+    Quaternion qFromUpAxis;
+    CockpitMathEngine()->MatrixToQuaternion(qFromUpAxis, levelled);
+
+    // q(M levelled to the reset up).
+    Vector historyUp;
+    GetColumn(&historyUp, m_ResetOrient, 1);
+    CameraOrientFromForwardAndUp(&levelled, &m, &historyUp);
+    Quaternion qFromHistory;
+    CockpitMathEngine()->MatrixToQuaternion(qFromHistory, levelled);
+
+    const float t = (float)((double)deltaSeconds * m_TurnRateScale);
+    Quaternion qSlerp;
+    CockpitMathEngine()->QuatSlerp(qSlerp, qFromUpAxis, qFromHistory, t);
+
+    // Back to a matrix; up = its column 1; M = it.
+    Matrix slerped;
+    CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerp);
+    Vector slerpedUp;
+    GetColumn(&slerpedUp, slerped, 1);
+    m = slerped;
+    m_UpAxis.x = slerpedUp.x;
+    m_UpAxis.y = slerpedUp.y;
+    m_UpAxis.z = slerpedUp.z;
+}
+
 // While steering, follow the previous camera up axis. Otherwise follow the ship's requested up.
 void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorManager* manager, float deltaSeconds)
 {
     if (manager->GetUserTurningInputState())
     {
-        // The player is steering: tell the manager the reset orientation's up (column 1).
+        LevelToResetUp(m, manager, deltaSeconds);
+        return;
+    }
+
+    const Vector shipUp = manager->GetShipUpDirection();
+    Vector levelUp;
+    levelUp.x = shipUp.x;
+    levelUp.y = shipUp.y;
+    levelUp.z = shipUp.z;
+
+    // In the two jump tunnel states (the object is tested but not its class), an up
+    // other than exactly (0, 1, 0) -- NaN included -- is replaced by it and pushed to the
+    // manager.
+    IObjRW* const object = WatchedObject(m_Watched);
+    if (object != nullptr)
+    {
+        CClientShipGameobj* const shipGo = static_cast<CClientShipGameobj*>(
+            dynamic_cast<CClientGameobj*>(static_cast<IObjInspect*>(object)));
+        const JumpState state = shipGo->GetJumpState();
+        if ((state == JUMP_STATE_JUMP_OUT_TUNNEL || state == JUMP_STATE_JUMP_IN_TUNNEL) &&
+            (levelUp.x != 0.0f || levelUp.y != 1.0f || levelUp.z != 0.0f))
+        {
+            levelUp.x = 0.0f;
+            levelUp.y = 1.0f;
+            levelUp.z = 0.0f;
+            Vector up;
+            up.x = 0.0f;
+            up.y = 1.0f;
+            up.z = 0.0f;
+            manager->SetShipUpDirection(up);
+        }
+    }
+
+    // M levelled to that up; how far it is from m_UpAxis, and how far the levelled up is
+    // from the ship's own (both rounded).
+    Matrix levelled;
+    CameraOrientFromForwardAndUp(&levelled, &m, &levelUp);
+    float dot = (float)(
+        ((double)levelUp.z * m_UpAxis.z +
+         (double)levelUp.y * m_UpAxis.y) +
+        (double)levelUp.x * m_UpAxis.x);
+    const float upAgree = (float)(
+        ((double)levelled.e[2][1] * shipRot->e[2][1] +
+         (double)levelled.e[1][1] * shipRot->e[1][1]) +
+        (double)levelled.e[0][1] * shipRot->e[0][1]);
+
+    if (dot > LEVEL_TURN_MIN_DOT)
+    {
+        // Unless the two ups already agree (|dot| not under 0.9999), turn from M levelled to
+        // m_UpAxis towards `levelled` at (max(dot, 0) + 1) * m_TurnRateScale * dt * 0.5f.
+        if (fabs((double)dot) < LEVEL_TURN_MAX_DOT)
+        {
+            Matrix fromUpAxis;
+            CameraOrientFromForwardAndUp(&fromUpAxis, &m, &m_UpAxis);
+            Quaternion qTowards;
+            CockpitMathEngine()->MatrixToQuaternion(qTowards, levelled);
+            Quaternion qFrom;
+            CockpitMathEngine()->MatrixToQuaternion(qFrom, fromUpAxis);
+            if (dot < 0.0f)
+                dot = 0.0f;
+            const float t = (float)(
+                ((double)dot + 1.0f) * m_TurnRateScale * deltaSeconds * 0.5f);
+            Quaternion qSlerp;
+            CockpitMathEngine()->QuatSlerp(qSlerp, qFrom, qTowards, t);
+            Matrix turned;
+            CockpitMathEngine()->QuaternionToMatrix(turned, qSlerp);
+            Vector turnedUp;
+            GetColumn(&turnedUp, turned, 1);
+            levelled = turned;
+            levelUp.x = turnedUp.x;
+            levelUp.y = turnedUp.y;
+            levelUp.z = turnedUp.z;
+        }
+
+        m_UpAxis.x = levelUp.x;
+        m_UpAxis.y = levelUp.y;
+        m_UpAxis.z = levelUp.z;
         Vector up;
-        up.x = m_ResetOrient.e[0][1];
-        up.y = m_ResetOrient.e[1][1];
-        up.z = m_ResetOrient.e[2][1];
+        up.x = levelled.e[0][1];
+        up.y = levelled.e[1][1];
+        up.z = levelled.e[2][1];
+        m = levelled;
         manager->SubmitCameraUp(up);
+    }
+    else if ((double)upAgree > LEVEL_UP_AGREE_DOT)
+    {
+        // Almost opposite, but the ship's own up agrees: adopt it without turning.
+        m_UpAxis.x = levelUp.x;
+        m_UpAxis.y = levelUp.y;
+        m_UpAxis.z = levelUp.z;
+    }
+}
 
-        // q(M levelled to m_UpAxis).
-        Matrix levelled;
-        CameraOrientFromForwardAndUp(&levelled, &m, &m_UpAxis);
-        Quaternion qFromUpAxis;
-        CockpitMathEngine()->MatrixToQuaternion(qFromUpAxis, levelled);
-
-        // q(M levelled to the reset up).
-        Vector historyUp;
-        GetColumn(&historyUp, m_ResetOrient, 1);
-        CameraOrientFromForwardAndUp(&levelled, &m, &historyUp);
-        Quaternion qFromHistory;
-        CockpitMathEngine()->MatrixToQuaternion(qFromHistory, levelled);
-
-        const float t = (float)((double)deltaSeconds * m_TurnRateScale);
-        Quaternion qSlerp;
-        CockpitMathEngine()->QuatSlerp(qSlerp, qFromUpAxis, qFromHistory, t);
-
-        // Back to a matrix; up = its column 1; M = it.
-        Matrix slerped;
-        CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerp);
-        Vector slerpedUp;
-        GetColumn(&slerpedUp, slerped, 1);
-        m = slerped;
-        m_UpAxis.x = slerpedUp.x;
-        m_UpAxis.y = slerpedUp.y;
-        m_UpAxis.z = slerpedUp.z;
+// The pitch and yaw the camera takes from the axis throttle in the camera's own frame.
+Matrix CThirdPersonCamera::ThrottleTurn(Vector const& localThrottle) const
+{
+    Matrix turn;
+    MatrixSetIdentity(turn);
+    if (localThrottle.x > 0.0f)
+    {
+        RotatePitchRows(turn, -((double)localThrottle.x * m_VerticalTurnUpAngle));
+        RotateYawRows(turn, -((double)localThrottle.y * m_HorizontalTurnAngle));
     }
     else
     {
-        const Vector shipUp = manager->GetShipUpDirection();
-        Vector levelUp;
-        levelUp.x = shipUp.x;
-        levelUp.y = shipUp.y;
-        levelUp.z = shipUp.z;
-
-        // In the two jump tunnel states (the object is tested but not its class), an up
-        // other than exactly (0, 1, 0) -- NaN included -- is replaced by it and pushed to the
-        // manager.
-        IObjRW* const object = WatchedObject(m_Watched);
-        if (object != nullptr)
-        {
-            CClientShipGameobj* const shipGo = static_cast<CClientShipGameobj*>(
-                dynamic_cast<CClientGameobj*>(static_cast<IObjInspect*>(object)));
-            const JumpState state = shipGo->GetJumpState();
-            if ((state == JUMP_STATE_JUMP_OUT_TUNNEL || state == JUMP_STATE_JUMP_IN_TUNNEL) &&
-                (levelUp.x != 0.0f || levelUp.y != 1.0f || levelUp.z != 0.0f))
-            {
-                levelUp.x = 0.0f;
-                levelUp.y = 1.0f;
-                levelUp.z = 0.0f;
-                Vector up;
-                up.x = 0.0f;
-                up.y = 1.0f;
-                up.z = 0.0f;
-                manager->SetShipUpDirection(up);
-            }
-        }
-
-        // M levelled to that up; how far it is from m_UpAxis, and how far the levelled up is
-        // from the ship's own (both rounded).
-        Matrix levelled;
-        CameraOrientFromForwardAndUp(&levelled, &m, &levelUp);
-        float dot = (float)(
-            ((double)levelUp.z * m_UpAxis.z +
-             (double)levelUp.y * m_UpAxis.y) +
-            (double)levelUp.x * m_UpAxis.x);
-        const float upAgree = (float)(
-            ((double)levelled.e[2][1] * shipRot->e[2][1] +
-             (double)levelled.e[1][1] * shipRot->e[1][1]) +
-            (double)levelled.e[0][1] * shipRot->e[0][1]);
-
-        if (dot > LEVEL_TURN_MIN_DOT)
-        {
-            // Unless the two ups already agree (|dot| not under 0.9999), turn from M levelled to
-            // m_UpAxis towards `levelled` at (max(dot, 0) + 1) * m_TurnRateScale * dt * 0.5f.
-            if (fabs((double)dot) < LEVEL_TURN_MAX_DOT)
-            {
-                Matrix fromUpAxis;
-                CameraOrientFromForwardAndUp(&fromUpAxis, &m, &m_UpAxis);
-                Quaternion qTowards;
-                CockpitMathEngine()->MatrixToQuaternion(qTowards, levelled);
-                Quaternion qFrom;
-                CockpitMathEngine()->MatrixToQuaternion(qFrom, fromUpAxis);
-                if (dot < 0.0f)
-                    dot = 0.0f;
-                const float t = (float)(
-                    ((double)dot + 1.0f) * m_TurnRateScale * deltaSeconds * 0.5f);
-                Quaternion qSlerp;
-                CockpitMathEngine()->QuatSlerp(qSlerp, qFrom, qTowards, t);
-                Matrix turned;
-                CockpitMathEngine()->QuaternionToMatrix(turned, qSlerp);
-                Vector turnedUp;
-                GetColumn(&turnedUp, turned, 1);
-                levelled = turned;
-                levelUp.x = turnedUp.x;
-                levelUp.y = turnedUp.y;
-                levelUp.z = turnedUp.z;
-            }
-
-            m_UpAxis.x = levelUp.x;
-            m_UpAxis.y = levelUp.y;
-            m_UpAxis.z = levelUp.z;
-            Vector up;
-            up.x = levelled.e[0][1];
-            up.y = levelled.e[1][1];
-            up.z = levelled.e[2][1];
-            m = levelled;
-            manager->SubmitCameraUp(up);
-        }
-        else if ((double)upAgree > LEVEL_UP_AGREE_DOT)
-        {
-            // Almost opposite, but the ship's own up agrees: adopt it without turning.
-            m_UpAxis.x = levelUp.x;
-            m_UpAxis.y = levelUp.y;
-            m_UpAxis.z = levelUp.z;
-        }
+        // Not above zero, or NaN: the down angle, and yaw scaled by |x| * 0.8f + 1.0.
+        RotatePitchRows(turn, -((double)localThrottle.x * m_VerticalTurnDownAngle));
+        const double scale = fabs((double)localThrottle.x) * DOWN_TURN_YAW_SCALE + 1.0;
+        RotateYawRows(turn, scale * -((double)localThrottle.y * m_HorizontalTurnAngle));
     }
+    return turn;
+}
+
+// The slerp fraction of this frame's turn by `angle`: the turn rate W = angle / dt, its growth
+// capped by m_AngularAcceleration; the fraction dt / angle * W (1.0f for an angle not above 1e-4),
+// capped by m_AngularSlerpMultiplier -- which then also recomputes W from the rounded 1/dt. W is
+// kept in m_PrevAngularRate.
+float CThirdPersonCamera::LimitTurn(float angle, float deltaSeconds)
+{
+    // Both limits are per frame at TURN_LIMIT_FRAME_RATE; scale to this frame's length (CB-174).
+    const float frameScale = TURN_LIMIT_FRAME_RATE * deltaSeconds;
+    const float angularAcceleration = m_AngularAcceleration * frameScale;
+    const float angularSlerpMultiplier = m_AngularSlerpMultiplier * frameScale;
+    const double invDt = 1.0f / (double)deltaSeconds;
+    const float invDtStored = (float)invDt;
+    double rate = invDt * angle;
+    if (rate - m_PrevAngularRate > angularAcceleration)
+        rate = (double)angularAcceleration + m_PrevAngularRate;
+    float fraction = 1.0f;
+    if ((double)angle > MIN_TURN_ANGLE)
+        fraction = (float)((double)deltaSeconds / angle * rate);
+    if (fraction > angularSlerpMultiplier)
+    {
+        fraction = angularSlerpMultiplier;
+        rate = (double)invDtStored * fraction * angle;
+    }
+    m_PrevAngularRate = (float)rate;
+    return fraction;
 }
 
 // Place the camera using the limited turn before blending its orientation for look-ahead.
@@ -701,22 +754,7 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     localThrottle.y = local.y;
     localThrottle.z = local.z;
 
-    // throttleTurn = identity, turned by the throttle.
-    Matrix throttleTurn;
-    MatrixSetIdentity(throttleTurn);
-    if (localThrottle.x > 0.0f)
-    {
-        RotatePitchRows(throttleTurn, -((double)localThrottle.x * m_VerticalTurnUpAngle));
-        RotateYawRows(throttleTurn, -((double)localThrottle.y * m_HorizontalTurnAngle));
-    }
-    else
-    {
-        // Not above zero, or NaN: the down angle, and yaw scaled by |x| * 0.8f + 1.0.
-        RotatePitchRows(throttleTurn, -((double)localThrottle.x * m_VerticalTurnDownAngle));
-        const double scale = fabs((double)localThrottle.x) * DOWN_TURN_YAW_SCALE + 1.0;
-        RotateYawRows(throttleTurn, scale * -((double)localThrottle.y * m_HorizontalTurnAngle));
-    }
-
+    const Matrix throttleTurn = ThrottleTurn(localThrottle);
     Matrix product;
     CockpitMulMatrix(&product, &m, &throttleTurn);
     m = product;
@@ -775,28 +813,7 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
         cosValue = 1.0f;
     const float angle = (float)acos((double)cosValue);
 
-    // The turn rate W = angle / dt, its growth capped by m_AngularAcceleration; the slerp
-    // fraction dt / angle * W (1.0f for an angle not above 1e-4), capped by
-    // m_AngularSlerpMultiplier -- which then also recomputes W from the rounded 1/dt. W is kept
-    // in m_PrevAngularRate.
-    // Both limits are per frame at TURN_LIMIT_FRAME_RATE; scale to this frame's length (CB-174).
-    const float frameScale = TURN_LIMIT_FRAME_RATE * deltaSeconds;
-    const float angularAcceleration = m_AngularAcceleration * frameScale;
-    const float angularSlerpMultiplier = m_AngularSlerpMultiplier * frameScale;
-    const double invDt = 1.0f / (double)deltaSeconds;
-    const float invDtStored = (float)invDt;
-    double rate = invDt * angle;
-    if (rate - m_PrevAngularRate > angularAcceleration)
-        rate = (double)angularAcceleration + m_PrevAngularRate;
-    float fraction = 1.0f;
-    if ((double)angle > MIN_TURN_ANGLE)
-        fraction = (float)((double)deltaSeconds / angle * rate);
-    if (fraction > angularSlerpMultiplier)
-    {
-        fraction = angularSlerpMultiplier;
-        rate = (double)invDtStored * fraction * angle;
-    }
-    m_PrevAngularRate = (float)rate;
+    const float fraction = LimitTurn(angle, deltaSeconds);
 
     Quaternion qSlerp;
     CockpitMathEngine()->QuatSlerp(qSlerp, qTarget, qTurned, fraction);
