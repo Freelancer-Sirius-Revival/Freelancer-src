@@ -29,6 +29,7 @@
 
 #include <list>
 #include <string>
+#include <vector>
 
 struct ISoundSource;
 namespace Archetype
@@ -161,8 +162,7 @@ struct GFScript
     void SetFrame(Csys const& frame) { m_Frame = frame; }
     void SetMirror(GFMirrorDatabase* mirror) { m_Mirror = mirror; }
     bool IsSkippingToEnd() const { return m_SkipToEnd; }
-    CThornComponent** GetSpawned() const { return m_Spawned; }
-    int GetSpawnedCount() const { return m_SpawnedCount; }
+    std::vector<CThornComponent*> const& GetSpawned() const { return m_Spawned; }
     bool GetOwnScript() const { return m_OwnScript; }
     bool HasPlayerActor() const { return m_PlayerActor; }
     Csys const& GetPlayerCsys() const { return m_PlayerCsys; }
@@ -180,8 +180,7 @@ private:
     int m_Duration;                     // IScriptEngine::GetScriptDuration
     bool m_SkipToEnd;
     bool m_TornDown;                   // Teardown ran
-    CThornComponent** m_Spawned;        // one Thorn object per entity, or null
-    int m_SpawnedCount;
+    std::vector<CThornComponent*> m_Spawned; // one Thorn object per entity, or null
     ScriptBindMode m_BindMode;          // how a DEFORMABLE's actor is found (ResolveCharacter)
     bool m_Loop;                       // IScriptEngine::SetLooping
     // A character's own script (CCharacterObject::CreateOwnScript); handed to

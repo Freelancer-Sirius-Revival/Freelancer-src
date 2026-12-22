@@ -35,6 +35,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
 
 // Constants local to this file.
 namespace
@@ -67,10 +68,7 @@ namespace
 void GFScript::Spawn()
 {
     int const count = (int)m_Engine->GetEntityCount();
-    m_Spawned = new CThornComponent*[count];
-    m_SpawnedCount = count;
-    for (int index = 0; index < count; ++index)
-        m_Spawned[index] = nullptr;
+    m_Spawned.assign((size_t)count, nullptr);
 
     CThornScene* lastScene = nullptr;
     for (int index = 0; index < count; ++index)
@@ -152,12 +150,12 @@ void GFScript::Spawn()
         m_Spawned[index] = object;
     }
 
-    for (int index = 0; index < count; ++index)
+    for (CThornComponent* const object : m_Spawned)
     {
-        if (m_Spawned[index] == nullptr)
+        if (object == nullptr)
             continue;
-        m_Spawned[index]->SetScene(lastScene);
-        m_Spawned[index]->SetSpawnTable(m_Spawned, count);
+        object->SetScene(lastScene);
+        object->SetSpawnTable(m_Spawned.data(), count);
     }
 
     for (int index = 0; index < count; ++index)
@@ -449,21 +447,14 @@ CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* sna
     if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
         return nullptr;
 
-    char* actor = nullptr;
     char const* const actorValue = ThornGetUserString(m_Engine, index, "Actor");
-    if (actorValue != nullptr)
-    {
-        actor = _strdup(actorValue);
-        _strlwr(actor);
-    }
+    std::string actor = TextOrEmpty(actorValue);
+    _strlwr(actor.data());
 
-    // When no character resolves, the actor copy is freed with nothing spawned.
-    CCharacterObject* const character = ResolveCharacter(snap, actor);
+    CCharacterObject* const character =
+        ResolveCharacter(snap, actorValue != nullptr ? actor.c_str() : nullptr);
     if (character == nullptr)
-    {
-        free(actor);
         return nullptr;
-    }
 
     CThornDeformable* const deformable = new CThornDeformable(m_Frame, this, snap);
     deformable->SetCharacter(character);
@@ -471,10 +462,7 @@ CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* sna
     character->Layer = snap->SrtGrp;
     character->RenderMode = ROOM_RENDER_MESH;
     deformable->SetActorName(snap->Name);
-    if (actor == nullptr)
-        return deformable;
-
-    if (_stricmp(actor, "player") == 0)
+    if (actor == "player")
     {
         m_PlayerActor = true;
         m_PlayerCharacter = character;
@@ -482,7 +470,6 @@ CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* sna
         m_PlayerFloorHeight = character->GetFloorHeight();
         m_PlayerDeformInstance = deformable->GetDeformInstance();
     }
-    free(actor);
     return deformable;
 }
 

@@ -73,12 +73,8 @@ GFScript::GFScript()
 // Retail: 0x0044eb20
 GFScript::~GFScript()
 {
-    for (int index = 0; index < m_SpawnedCount; ++index)
-    {
-        if (m_Spawned[index] != nullptr)
-            delete m_Spawned[index];
-    }
-    delete[] m_Spawned;
+    for (CThornComponent* const object : m_Spawned)
+        delete object;
     m_SoundEvents.clear();
 }
 
@@ -93,8 +89,6 @@ void GFScript::Init()
     m_Duration = 0;
     m_SkipToEnd = false;
     m_TornDown = false;
-    m_Spawned = nullptr;
-    m_SpawnedCount = 0;
     m_Finished = false;
     m_PlayerActor = false;
     m_PlayerCharacter = nullptr;
@@ -126,13 +120,13 @@ void GFScript::Teardown()
     if (m_TornDown)
         return;
     StopScriptSounds();
-    for (int index = 0; index < m_SpawnedCount; ++index)
+    for (int index = 0; index < (int)m_Spawned.size(); ++index)
     {
         CThornComponent* const object = m_Spawned[index];
         if (object == nullptr)
             continue;
         object->SetScene(nullptr);
-        m_Spawned[index]->Stop();
+        object->Stop();
         m_Engine->DetachEntity(index);
     }
     m_Engine = nullptr;
@@ -427,10 +421,10 @@ void GFScript::Restart()
 // Retail: 0x0044f970
 void GFScript::DrawEffects(ICamera* camera)
 {
-    for (int index = 0; index < m_SpawnedCount; ++index)
+    for (CThornComponent* const object : m_Spawned)
     {
-        if (m_Spawned[index] != nullptr)
-            m_Spawned[index]->DrawEffects(camera);
+        if (object != nullptr)
+            object->DrawEffects(camera);
     }
 }
 

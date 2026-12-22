@@ -868,10 +868,10 @@ void CGFScriptManager::Update(int ms)
         GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)
             continue;
-        for (int index = 0; index < script->GetSpawnedCount(); ++index)
+        for (CThornComponent* const object : script->GetSpawned())
         {
-            if (script->GetSpawned()[index] != nullptr)
-                script->GetSpawned()[index]->RefreshSound();
+            if (object != nullptr)
+                object->RefreshSound();
         }
     }
 }
@@ -907,9 +907,8 @@ CThornComponent* CGFScriptManager::FindCreatedEntity(ThornEntityType type, char 
         GFScript* const script = sequence->m_Entries[sequence->m_Current].Script;
         if (script == nullptr)
             continue;
-        for (int index = 0; index < script->GetSpawnedCount(); ++index)
+        for (CThornComponent* const object : script->GetSpawned())
         {
-            CThornComponent* const object = script->GetSpawned()[index];
             if (object == nullptr)
                 continue;
             if (object->MatchesEntity(type, entityName))
