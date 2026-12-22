@@ -6,10 +6,16 @@
 
 #pragma once
 
+#include <stdlib.h>
+
 struct TexShape; // ShapeDB.h
 
 // rand() * RAND_SCALE is a random fraction in [0, 1) (1 / 32768, one more than RAND_MAX).
 constexpr float RAND_SCALE = 3.0517578125e-05f;
+inline float RandomFraction()
+{
+    return (float)rand() * RAND_SCALE;
+}
 // rand() spans [0, RAND_RANGE).
 constexpr int RAND_RANGE = 32768;
 
@@ -22,7 +28,3 @@ constexpr unsigned OPAQUE_ALPHA_SEED = 0xffffff00;
 bool ShapeHasAlpha(TexShape& shape);
 // Scale the weights to a sum of 1 (no zero test).
 void NormalizeWeights(float* weights, int count);
-
-// Defined in TexturePanels.cpp.
-// color += other per channel, summed as other + color; returns color.
-float* Vec3AddInPlace(float* color, float const* other);

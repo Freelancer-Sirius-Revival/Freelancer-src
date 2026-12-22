@@ -35,11 +35,11 @@ struct NebulaCloudPuff
     ColorRGB Color;           // lerp of puff_colora / puff_colorb
     float Size;               // puff_radius * detail * [0.8, 1.2)
     int ShapeIndex;           // into m_PuffShapes, by puff_weights
-    float LightningAnchor[3] = {}; // position when the timer crossed zero
-    float LightningDir[3] = {};    // random in-plane direction, length 5
+    Vector LightningAnchor = {}; // position when the timer crossed zero
+    Vector LightningDir = {};    // random in-plane direction, length 5
     float LightningTimer;     // negative countdown (lightning_gap), then up to the duration
     float LightningFlash = 0.0f; // per-frame flash intensity
-    float Velocity[3];        // random within puff_drift
+    Vector Velocity;          // random within puff_drift
     bool Active = false;
     bool Hidden = false;
     float ViewDepth;          // sort key, written by the clouds draw
@@ -83,7 +83,7 @@ private:
     float m_NearFadeStart;                       // near_fade_distance[0]
     float m_NearFadeEnd;                         // near_fade_distance[1]
     bool m_Loaded = false;                      // set once the [Clouds] block is parsed
-    float m_Centre[3] = {};                      // camera position + m_CentreAhead along -z
+    Vector m_Centre = {};                        // camera position + m_CentreAhead along -z
     float m_CloudRadius;                         // max_distance / 2 + puff_radius
     float m_FullVisibility;                      // visibility at full fade
     float m_BudgetVisibility;                    // visibility at the full puff budget
@@ -123,10 +123,8 @@ private:
     bool RespawnPuff(NebulaCloudPuff* puff, float visibility,
                      Exclusion::CNebulaExclusionZoneMgr* exclusionMgr);
     void UpdatePuffLightning(NebulaCloudPuff* puff, ICamera* camera, float dt);
-    // DrawClouds' phases.
-    void AlignUp(Vector const& w);
-    unsigned PuffDiffuse(NebulaCloudPuff const* puff, float const* wisp2, float alpha2,
-                         bool alphaFlag);
+    // The colour word DrawClouds gives a puff's vertices.
+    unsigned PuffDiffuse(NebulaCloudPuff const& puff, float alpha, bool hasAlpha) const;
     // Rebuild the puffs while m_Loaded is set.
     void RebuildBits();
 };
@@ -301,10 +299,10 @@ public:
     void Rebuild();
 
     // Re-aim the exterior bits' axes square to the camera
-    void OrientExteriorBits(float tx, float ty, float tz);
+    void OrientExteriorBits(Vector const& camPos);
 
     // The two crossing fog sheets textured with the fill shape (m_FillShape)
-    void DrawFillSheets(float camX, float camY, float camZ);
+    void DrawFillSheets(Vector const& camPos);
 
     // The exterior bit billboards (Win3D quads and the alpha reference render state)
     void DrawExteriorBits(CSpaceCamera* camera);
@@ -312,8 +310,8 @@ public:
 private:
     // The ambient light (m_DynamicLight): position, flicker, colour and enable.
     void AmbientTick(Vector const* camPos3);
-    // Rebuild's pull-in step of one exterior bit.
-    void BitShrink(NebulaExteriorBit* bit, double len);
+    // Rebuild: the bit on the zone's surface below point, pulled in by a share of its radius.
+    void PlaceBit(NebulaExteriorBit* bit, Vector const& point) const;
     // Rebuild's random radius, axis and shape of one exterior bit.
     void RandomizeBit(NebulaExteriorBit* bit, float scale) const;
     // The exterior bits back to front around the camera.

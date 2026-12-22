@@ -21,7 +21,6 @@
 #include "Space/Effects/EffectBase.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
-#include "Common/ClientMath.h"
 #include "Render/IMaterial.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SpaceApp.h"
@@ -39,6 +38,7 @@
 #include "Render/Slots.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <math.h>
 #include <stdint.h>
 #include <stdarg.h>
@@ -56,11 +56,11 @@ namespace
     // (rand fraction * FLASH_REARM_SPAN - FLASH_REARM_BASE) * gap: 0.8 to 1.5 gaps before the
     // next flash.
     constexpr float FLASH_REARM_SPAN = 0.7f;
-    constexpr double FLASH_REARM_BASE = 1.5;
+    constexpr float FLASH_REARM_BASE = 1.5f;
 
     // [Exterior] bit_radius_random_variation is capped below 1, so the smallest bit keeps a
     // positive radius.
-    constexpr double MAX_BIT_RADIUS_VARIATION = 0.9999;
+    constexpr float MAX_BIT_RADIUS_VARIATION = 0.9999f;
 
     // Range of the nebula's dynamic lightning light.
     constexpr float NEBULA_LIGHT_RANGE = 500000.0f;
@@ -75,7 +75,7 @@ namespace
     constexpr float ZONE_SHELL_MESH_SCALE = 0.001f;
 
     // ZoneExteriorFactor: a squared distance from the zone centre below this counts as inside.
-    constexpr double ZONE_CENTRE_DISTANCE_SQUARED = 0.1;
+    constexpr float ZONE_CENTRE_DISTANCE_SQUARED = 0.1f;
 
     // FogFactor: the squared exterior factor is not taken below this.
     constexpr float MIN_FOG_FACTOR_SQUARED = 0.0001f;
@@ -88,7 +88,7 @@ namespace
     constexpr int EXTERIOR_POLE_BIT_COUNT = 2;
     // An exterior bit is re-aimed when its axis tilts out of the view plane by more than this
     // (|dot| of the view direction and the axis).
-    constexpr double EXTERIOR_BIT_REAIM_DOT = 0.25;
+    constexpr float EXTERIOR_BIT_REAIM_DOT = 0.25f;
 
     // Update: the exterior bits are re-aimed every second outside the zone; the exclusion
     // zones are re-sorted after a quarter second.
@@ -111,7 +111,7 @@ namespace
     // DrawExteriorBits sorts the bits back to front after this long, and swaps a pair only when
     // their squared distances differ by more than EXTERIOR_SORT_MIN_GAP_SQUARED.
     constexpr float EXTERIOR_SORT_INTERVAL_SECONDS = 1.15f;
-    constexpr double EXTERIOR_SORT_MIN_GAP_SQUARED = 10.0;
+    constexpr float EXTERIOR_SORT_MIN_GAP_SQUARED = 10.0f;
     // D3DRS_ALPHAREF while the exterior bits draw.
     constexpr int EXTERIOR_BIT_ALPHA_REF = 4;
     // Outside the zone the bits facing away fade with the fog span: none below 7000, all from
@@ -122,10 +122,10 @@ namespace
     // A bit whose facing dot is below this takes the edge fade.
     constexpr float EXTERIOR_EDGE_DOT = 0.1f;
     // With back-bit culling a bit facing the camera by less than this fades out (scale 1 / 0.05).
-    constexpr double EXTERIOR_BACK_FADE_DOT = 0.05;
-    constexpr double EXTERIOR_BACK_FADE_SCALE = 20.0;
+    constexpr float EXTERIOR_BACK_FADE_DOT = 0.05f;
+    constexpr float EXTERIOR_BACK_FADE_SCALE = 20.0f;
     // A bit fainter than this is not drawn.
-    constexpr double EXTERIOR_MIN_ALPHA = 0.01;
+    constexpr float EXTERIOR_MIN_ALPHA = 0.01f;
 } // namespace
 
 // The zone_shell mesh an [Exclusion Zones] section loads. The ExclusionZone material
@@ -190,37 +190,27 @@ namespace
     // The TexturePanels instance list and its walks (TexturePanelsDrawAll /
     // TexturePanelsApplyDetailAll) live in TexturePanels.cpp.
 
-    int ClampByte255(int v)
+    // A channel from 0 to 1 as a byte.
+    int ColorByte(float channel)
     {
-        if (v < 0)
-            return 0;
-        if (v > 255)
-            return 255;
-        return v;
+        return std::clamp((int)(channel * 255.0f), 0, 255);
+    }
+
+    // A random negative lightning timer: the seconds until the next flash.
+    float RandomFlashWait(float gap)
+    {
+        return (RandomFraction() * FLASH_REARM_SPAN - FLASH_REARM_BASE) * gap;
     }
 
 } // namespace
 
-// Sets the fog colour and the linear fog range. Each colour channel * 255.0f, truncated and
-// clamped to [0,0xff]; the float*float product is exact in double, as in the x87 register.
+// Sets the fog colour and the linear fog range.
 // Retail: 0x00422440
 void FogApplyColorAndRange(float const* rgb3, float fogStart, float fogEnd)
 {
-    int r = (int)((double)rgb3[0] * 255.0);
-    if (r < 0)
-        r = 0;
-    else if (r > 0xff)
-        r = 0xff;
-    int g = (int)((double)rgb3[1] * 255.0);
-    if (g < 0)
-        g = 0;
-    else if (g > 0xff)
-        g = 0xff;
-    int b = (int)((double)rgb3[2] * 255.0);
-    if (b < 0)
-        b = 0;
-    else if (b > 0xff)
-        b = 0xff;
+    int const r = ColorByte(rgb3[0]);
+    int const g = ColorByte(rgb3[1]);
+    int const b = ColorByte(rgb3[2]);
 
     // Queries the W-fog device ability, preset to 0.
     unsigned long wFogAbility = 0;
@@ -267,46 +257,29 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
     if (gLight == nullptr)
         return;
     CEngineLight* const light = gLight;
-    // Return when the period is <= 0; a NaN period goes on.
-    float const period = m_DynLightningDuration;
-    if (period <= 0.0f)
+    if (m_DynLightningDuration <= 0.0f)
         return;
 
     light->SetPosition(camPos3);
 
-    // The sum is stored as float but the unrounded value is compared below.
-    float const dt = m_FrameDelta;
-    float const accPrev = m_DynLightningTimer;
-    double const acc = (double)dt + accPrev;
-    m_DynLightningTimer = (float)acc;
+    float const previous = m_DynLightningTimer;
+    m_DynLightningTimer += m_FrameDelta;
 
-    // An old value not above 0 returns unless the new sum is above 0.
-    if (!(accPrev > 0.0f))
+    if (previous <= 0.0f)
     {
-        if (!(acc > 0.0))
+        if (m_DynLightningTimer <= 0.0f)
             return;
     }
-    // Only a sum strictly above the period re-arms; anything else takes the colour path.
-    else if (acc > period)
+    // Past the period the timer re-arms and the light turns to a random direction.
+    else if (m_DynLightningTimer > m_DynLightningDuration)
     {
-        int const rArm = rand();
-        m_DynLightningTimer = (float)(
-            ((double)rArm * RAND_SCALE * (double)FLASH_REARM_SPAN - FLASH_REARM_BASE) *
-            m_DynLightningGap);
+        m_DynLightningTimer = RandomFlashWait(m_DynLightningGap);
 
-        double const first = (double)rand() * RAND_SCALE;
-        double const second = (double)rand() * RAND_SCALE;
-        double const third = (double)rand() * RAND_SCALE;
-        double const z = (third + third) - 1.0;
-        double const y = (second + second) - 1.0;
-        double const x = (first + first) - 1.0;
-        // No zero-length test.
-        float const inv = (float)(1.0f / sqrt(x * x + y * y + z * z));
-        // The THIRD rand lands in [0], the first in [2].
         Vector dir;
-        dir.x = (float)(z * inv);
-        dir.y = (float)(y * inv);
-        dir.z = (float)((float)x * (double)inv);
+        dir.z = RandomFraction() * 2.0f - 1.0f;
+        dir.y = RandomFraction() * 2.0f - 1.0f;
+        dir.x = RandomFraction() * 2.0f - 1.0f;
+        dir = Normalize(dir);
         light->SetDirection(&dir);
         // An enabled light is disabled.
         if ((light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
@@ -318,35 +291,13 @@ void CNebulaEffect::AmbientTick(Vector const* camPos3)
     if (m_BackLightningFlash)
         intensity = intensity + m_DynIntensityIncrease;
 
-    // Flick stays unrounded (x87).
-    float const u0 = (float)((double)rand() * RAND_SCALE);
-    int const rFlick = rand();
-    double const flick =
-        (double)rFlick * u0 * intensity * RAND_SCALE;
-    // Red and green are stored as float, blue stays on the FPU.
-    float cr = (float)(flick * m_DynLightningColor.r);
-    float cg = (float)(flick * m_DynLightningColor.g);
-    double cb = flick * m_DynLightningColor.b;
-    // Keep only a value below 1.0; anything else (>=, NaN) becomes 1.0.
-    if (!(cr < 1.0f))
-        cr = 1.0f;
-    if (!(cg < 1.0f))
-        cg = 1.0f;
-    if (!(cb < 1.0))
-        cb = 1.0;
-
-    // Red and green * 255.0f are rounded to float before truncation; blue is truncated
-    // from the FPU.
-    float const red255 = cr * 255.0f;
-    float const green255 = cg * 255.0f;
-    int const blue = ClampByte255((int)(cb * 255.0f));
-    int const green = ClampByte255((int)green255);
-    int const red = ClampByte255((int)red255);
+    float const flicker = RandomFraction() * RandomFraction() * intensity;
+    ColorRGB const color = CapAtOne(m_DynLightningColor * flicker);
 
     unsigned char rgba[4];
-    rgba[0] = (unsigned char)red;
-    rgba[1] = (unsigned char)green;
-    rgba[2] = (unsigned char)blue;
+    rgba[0] = (unsigned char)ColorByte(color.r);
+    rgba[1] = (unsigned char)ColorByte(color.g);
+    rgba[2] = (unsigned char)ColorByte(color.b);
     rgba[3] = 0xff;
     light->SetColorBytes(rgba);
     // A light not yet enabled is enabled.
@@ -411,19 +362,14 @@ void CNebulaEffect::ParseExteriorSection(INIReader& reader)
         }
         else if (reader.IsValue("bit_radius_random_variation"))
         {
-            // Compared as a double, clamped as a float; a NaN passes both clamps.
-            float v = reader.GetValueFloat(0);
-            if ((double)v > MAX_BIT_RADIUS_VARIATION)
-                v = (float)MAX_BIT_RADIUS_VARIATION;
-            if ((double)v < 0.0)
-                v = 0.0f;
-            m_BitRadiusMin = 1.0f - v;
-            m_BitRadiusMax = v + 1.0f;
+            float const variation =
+                std::clamp((float)reader.GetValueFloat(0), 0.0f, MAX_BIT_RADIUS_VARIATION);
+            m_BitRadiusMin = 1.0f - variation;
+            m_BitRadiusMax = 1.0f + variation;
         }
         else if (reader.IsValue("equator_bias"))
         {
-            m_EquatorBias =
-                (float)(1.0 - (double)reader.GetValueFloat(0));
+            m_EquatorBias = 1.0f - (float)reader.GetValueFloat(0);
         }
         else if (reader.IsValue("move_bit_percent"))
         {
@@ -453,11 +399,7 @@ void CNebulaEffect::ParseFogSection(INIReader& reader)
         }
         else if (reader.IsValue("color"))
         {
-            // Only a value below 1.0 is kept; anything else (>=, NaN) becomes 1.0f.
-            ColorRGB const color = ReadColor255(reader);
-            m_FogColor.r = (color.r < 1.0f) ? color.r : 1.0f;
-            m_FogColor.g = (color.g < 1.0f) ? color.g : 1.0f;
-            m_FogColor.b = (color.b < 1.0f) ? color.b : 1.0f;
+            m_FogColor = CapAtOne(ReadColor255(reader));
         }
     }
 }
@@ -646,14 +588,9 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader)
         }
         else if (reader.IsValue("exclusion_tint"))
         {
-            // / 255; each is kept only on an ordered "less" than 1.0,
-            // anything else is 1.0.
             if (zonesAdded == 0 || shell == nullptr)
                 continue;
-            ColorRGB const tint = ReadColor255(reader);
-            shell->Tint.r = (tint.r < 1.0f) ? tint.r : 1.0f;
-            shell->Tint.g = (tint.g < 1.0f) ? tint.g : 1.0f;
-            shell->Tint.b = (tint.b < 1.0f) ? tint.b : 1.0f;
+            shell->Tint = CapAtOne(ReadColor255(reader));
         }
     }
 }
@@ -880,7 +817,7 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
     Transform const xform = cam->GetTransform();
     // The passed camera, not the active space camera.
     Win3DApplyCamera(cam);
-    DrawFillSheets(xform.translation.x, xform.translation.y, xform.translation.z);
+    DrawFillSheets(xform.translation);
 
     SetMaterialBatchBinOrder(1, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, TRUE);
@@ -895,14 +832,9 @@ void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
 {
     if (!m_FlagLoaded)
         return;
-    float const farZ = m_FogStart;
-    float const nearValue = m_FogNear;
-    float const fogDist = m_FogDistance;
-    double t = ((double)farZ - nearValue) * 20.0 / fogDist;
-    if (t < 0.0)
-        t = 0.0;
-    float const fogEnd = (float)((t + 1.0) * fogDist + farZ);
-    FogApplyColorAndRange(&m_FogColor.r, farZ, fogEnd);
+    float const t = std::max<float>((m_FogStart - m_FogNear) * 20.0f / m_FogDistance, 0.0f);
+    float const fogEnd = (t + 1.0f) * m_FogDistance + m_FogStart;
+    FogApplyColorAndRange(&m_FogColor.r, m_FogStart, fogEnd);
 
     SetMaterialBatchBinOrder(1, -1);
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
@@ -940,25 +872,19 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     Win3DSetDepthWrite(false);
     Win3DDisable(WIN3D_FOG);
 
-    // Kept on the FPU.
-    double alpha = ((double)m_ExclusionImmersion - SHELL_FADE_START_IMMERSION) * SHELL_FADE_SCALE;
-    if (alpha < 0.0)
-        alpha = 0.0f;
-    else if (alpha > 1.0)
-        alpha = 1.0f;
+    float const alpha = std::clamp(
+        (m_ExclusionImmersion - SHELL_FADE_START_IMMERSION) * SHELL_FADE_SCALE, 0.0f, 1.0f);
 
     NebulaZoneShell* const shell = m_ActiveExclusionShell;
     shell->UserData.Ambient.r = shell->Tint.r;
     shell->UserData.Ambient.g = shell->Tint.g;
     shell->UserData.Ambient.b = shell->Tint.b;
-    shell->UserData.DiffuseAlpha = (float)(alpha * shell->MaxAlpha);
+    shell->UserData.DiffuseAlpha = alpha * shell->MaxAlpha;
 
     Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
     Universe::IZone const& zone = *excl->ZonePtr;
-    float const scale = (float)(
-        (double)zone.GetRadius() * shell->ShellScalar * ZONE_SHELL_MESH_SCALE);
-    Transform scaleXf;
-    memset(&scaleXf, 0, sizeof(scaleXf));
+    float const scale = zone.GetRadius() * shell->ShellScalar * ZONE_SHELL_MESH_SCALE;
+    Transform scaleXf = {};
     scaleXf.rotation.e[0][0] = scale;
     scaleXf.rotation.e[1][1] = scale;
     scaleXf.rotation.e[2][2] = scale;
@@ -985,42 +911,21 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
 float CNebulaEffect::ZoneExteriorFactor(Vector const* camPos)
 {
     Universe::IZone const& zone = *this->m_Zone;
-    Vector const& zonePos = zone.GetPos();
-    Vector dir;
-    dir.x = camPos->x - zonePos.x;
-    dir.y = camPos->y - zonePos.y;
-    dir.z = camPos->z - zonePos.z;
-
-    // The squared distance is rounded to float, the squared radius is not; <= or unordered
-    // goes on.
-    double const radius = zone.GetRadius();
-    float const distSq = (float)(
-        ((double)dir.x * dir.x + (double)dir.z * dir.z) +
-        (double)dir.y * dir.y);
+    Vector const fromCentre = *camPos - zone.GetPos();
+    float const radius = zone.GetRadius();
+    float const distSq = Dot(fromCentre, fromCentre);
     if (distSq > radius * radius)
         return 0.0f;
-
-    // >= or unordered goes on.
     if (distSq < ZONE_CENTRE_DISTANCE_SQUARED)
         return 1.0f;
 
-    double const dist = sqrt((double)distSq);
-    float const distF = (float)dist;
-    double const inv = 1.0 / dist;
-    dir.x = (float)(dir.x * inv);
-    dir.y = (float)(dir.y * inv);
-    dir.z = (float)(dir.z * inv);
-
-    // The unrounded edge is tested, the float edge divided.
-    double const edge = (double)zone.GetRadiusAlong(dir) - distF;
-    float const edgeF = (float)edge;
-    if (edge < 0.0)
+    // The distance to the zone's surface along that direction.
+    float const edge = (float)zone.GetRadiusAlong(Normalize(fromCentre)) - sqrtf(distSq);
+    if (edge < 0.0f)
         return 0.0f;
-
-    float const fogDist = m_FogDistance;
-    if (edgeF > fogDist)
+    if (edge > m_FogDistance)
         return 1.0f;
-    return edgeF / fogDist;
+    return edge / m_FogDistance;
 }
 
 // Plain float getters, no test of `this`.
@@ -1059,72 +964,31 @@ float* CNebulaEffect::CopyFogRGB(float* outRGB3)
 // Retail: 0x005094b0
 ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
 {
-    // Copy when the period is <= 0; a NaN period goes on.
-    float const period = m_BackLightningDuration;
-    if (period <= 0.0f)
-    {
-        ColorRGB const* src = &m_FogColor;
-        outRGB3->r = src->r;
-        outRGB3->g = src->g;
-        outRGB3->b = src->b;
+    *outRGB3 = m_FogColor;
+    if (m_BackLightningDuration <= 0.0f)
         return outRGB3;
-    }
 
-    // The sum is stored as float; the unrounded value is compared below.
-    float const accPrev = m_BackLightningTimer;
+    float const previous = m_BackLightningTimer;
     m_BackLightningFlash = false;
-    float const dt = m_FrameDelta;
-    double const acc = (double)dt + accPrev;
-    m_BackLightningTimer = (float)acc;
+    m_BackLightningTimer += m_FrameDelta;
 
-    if (accPrev > 0.0f)
+    if (previous > 0.0f)
     {
-        // A sum strictly above the period re-arms the countdown.
+        // Past the period the timer re-arms.
         m_BackLightningFlash = true;
-        if (acc > period)
-        {
-            int const r = rand();
-            m_BackLightningTimer = (float)(
-                ((double)r * RAND_SCALE * (double)FLASH_REARM_SPAN - FLASH_REARM_BASE) *
-                m_BackLightningGap);
-        }
+        if (m_BackLightningTimer > m_BackLightningDuration)
+            m_BackLightningTimer = RandomFlashWait(m_BackLightningGap);
     }
-    else if (acc > 0.0)
+    else if (m_BackLightningTimer > 0.0f)
     {
         m_BackLightningFlash = true;
     }
 
-    if (!m_BackLightningFlash)
+    if (m_BackLightningFlash)
     {
-        ColorRGB const* src = &m_FogColor;
-        outRGB3->r = src->r;
-        outRGB3->g = src->g;
-        outRGB3->b = src->b;
-        return outRGB3;
+        float const flicker = RandomFraction() * RandomFraction() * m_BackLightningIntensity;
+        *outRGB3 = CapAtOne(m_FogColor + m_BackLightningColor * flicker);
     }
-
-    // Scale stays on the FPU.
-    float const u0 = (float)((double)rand() * RAND_SCALE);
-    int const rand2 = rand();
-    double const scale = (double)rand2 * m_BackLightningIntensity * u0 *
-                         RAND_SCALE;
-    // The green and blue products are stored as float before the base is added; the red
-    // product stays on the FPU.
-    float const greenProduct = (float)(scale * m_BackLightningColor.g);
-    float const blueProduct = (float)(scale * m_BackLightningColor.b);
-    float r = (float)(scale * m_BackLightningColor.r + m_FogColor.r);
-    float g = greenProduct + m_FogColor.g;
-    float bv = blueProduct + m_FogColor.b;
-    // Keep only a value below 1.0; anything else (>=, NaN) becomes 1.0f.
-    if (!(r < 1.0f))
-        r = 1.0f;
-    if (!(g < 1.0f))
-        g = 1.0f;
-    if (!(bv < 1.0f))
-        bv = 1.0f;
-    outRGB3->r = r;
-    outRGB3->g = g;
-    outRGB3->b = bv;
     return outRGB3;
 }
 
@@ -1143,19 +1007,14 @@ float CNebulaEffect::FogFactor(Vector const* camPos)
     if (excl != nullptr)
     {
         // Blended between farZ and m_FogNear + m_FogDistance by the immersion.
-        double const inside = excl->ZonePtr->GetImmersion(*camPos);
-        float const span = m_FogNear + m_FogDistance;
-        return (float)((1.0f - inside) * span + inside * farZ);
+        float const inside = (float)excl->ZonePtr->GetImmersion(*camPos);
+        return (1.0f - inside) * (m_FogNear + m_FogDistance) + inside * farZ;
     }
 
-    // farZ when f >= 1 or unordered.
-    double f = ZoneExteriorFactor(camPos);
-    if (!(f < 1.0f))
+    float const factor = ZoneExteriorFactor(camPos);
+    if (factor >= 1.0f)
         return farZ;
-    f = f * f;
-    if (f < MIN_FOG_FACTOR_SQUARED)
-        f = MIN_FOG_FACTOR_SQUARED;
-    return (float)(farZ / f);
+    return farZ / std::max<float>(factor * factor, MIN_FOG_FACTOR_SQUARED);
 }
 
 // Retail: 0x00509670
@@ -1168,23 +1027,12 @@ float CNebulaEffect::GetFogEnd()
 // Retail: 0x00509710
 float CNebulaEffect::FogFarClamp(float)
 {
-    // The compare below uses the unrounded sum.
-    const double sum = (double)GetFogEnd() + FOG_FAR_MARGIN;
-    float v = (float)sum;
-    // An unordered sum is kept.
-    const float floorValue = m_FogFarMin;
-    if (sum < floorValue)
-        v = floorValue;
-    // Only the exclusion pointer is tested. v <= r or unordered returns r.
+    float const fogFar = std::max<float>(GetFogEnd() + FOG_FAR_MARGIN, m_FogFarMin);
     Exclusion::NebulaExclusionZone* const excl = m_ActiveExclusionZone;
     if (excl == nullptr)
-        return v;
+        return fogFar;
 
-    const double radius = (double)excl->ZonePtr->GetRadius();
-    const double r = (radius + radius) + FOG_FAR_MARGIN;
-    if (!(v > r))
-        return (float)r;
-    return v;
+    return std::max<float>(fogFar, excl->ZonePtr->GetRadius() * 2.0f + FOG_FAR_MARGIN);
 }
 
 // The [NebulaLight] ambient bytes (m_Ambient) when m_HasAmbient is
@@ -1328,63 +1176,21 @@ void NebulaApplyGlobalDetail(float detail)
 
 // Realign only those billboard axes that have tilted too far out of the view plane.
 // Retail: 0x00507340
-void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
+void CNebulaEffect::OrientExteriorBits(Vector const& camPos)
 {
-    Vector const zonePos = m_Zone->GetPos();
-    float const relX = tx - zonePos.x;
-    float const relY = ty - zonePos.y;
-    float const relZ = tz - zonePos.z;
+    Vector const fromZone = camPos - m_Zone->GetPos();
 
     for (NebulaExteriorBit& bit : m_ExteriorBits)
     {
-        // D = normalize(Rel - anchor). The z difference is squared as unrounded * float. Dx and
-        // Dz are stored as floats, Dy stays on the FPU; the dot below uses the unrounded Dz, the
-        // cross the stored one.
-        double const a = (double)relX - bit.Offset.x;
-        double const bv = (double)relY - bit.Offset.y;
-        double const c = (double)relZ - bit.Offset.z;
-        float const offsetZ = (float)c;
-        float const inv = static_cast<float>(1.0f / sqrt((c * offsetZ + bv * bv) + a * a));
-        float const dx = static_cast<float>(a * inv);
-        double const dy = bv * inv;
-        double const dzExt = (double)offsetZ * inv;
-        float const dzF = (float)dzExt;
-
-        // Only strictly above the limit re-aims.
-        double const dot =
-            fabs((dzExt * bit.Axis.z + dy * bit.Axis.y) + (double)dx * bit.Axis.x);
-        if (!(dot > EXTERIOR_BIT_REAIM_DOT))
-            continue;
-
-        // N = D x O, on the FPU.
-        double const cx = dy * bit.Axis.z - (double)dzF * bit.Axis.y;
-        double const cy = (double)dzF * bit.Axis.x - (double)dx * bit.Axis.z;
-        double const cz = (double)dx * bit.Axis.y - dy * bit.Axis.x;
-        float const czF = (float)cz;
-        float const cInv = static_cast<float>(1.0f / sqrt((cz * czF + cy * cy) + cx * cx));
-        float const ncx = static_cast<float>(cx * cInv);
-        double const ncy = cy * cInv;
-        double const ncz = (double)czF * cInv;
-        // O = N x D.
-        bit.Axis.x = static_cast<float>(ncy * dzF - ncz * dy);
-        bit.Axis.y = static_cast<float>(ncz * dx - (double)dzF * ncx);
-        bit.Axis.z = static_cast<float>(dy * ncx - ncy * dx);
+        Vector const toCamera = Normalize(fromZone - bit.Offset);
+        if (fabsf(Dot(toCamera, bit.Axis)) > EXTERIOR_BIT_REAIM_DOT)
+            bit.Axis = Cross(Normalize(Cross(toCamera, bit.Axis)), toCamera);
     }
 }
 
 // Helpers local to this file.
 namespace
 {
-    // Rebuild's projection step (rings and the two caps).
-    void NebulaBitProject(Universe::IZone* zone, Vector const& point, Vector const& zonePos,
-                          NebulaExteriorBit* bit)
-    {
-        Vector const surface = zone->GetSurfacePoint(point);
-        bit->Offset.x = surface.x - zonePos.x;
-        bit->Offset.y = surface.y - zonePos.y;
-        bit->Offset.z = surface.z - zonePos.z;
-    }
-
     // The bits of one latitude ring: endCount at the first and last slice, rising in even steps
     // to midCount at the middle one.
     int SliceBitCount(int slice, int slices, int midCount, int endCount)
@@ -1392,54 +1198,33 @@ namespace
         int count = midCount;
         if (slices > 1)
         {
-            float const mid = (float)((double)(slices - 1) * 0.5);
-            float const t = (float)slice;
-            double w;
-            if (t > mid)
-                w = 1.0f - ((double)t - mid) / mid;
-            else
-                w = (double)t / mid;
-            count = (int)floor((1.0 - w) * endCount + (double)midCount * w + 0.5);
+            double const mid = (slices - 1) * 0.5;
+            double const w = 1.0 - fabs(slice - mid) / mid;
+            count = (int)floor((1.0 - w) * endCount + w * midCount + 0.5);
         }
         return count > 0 ? count : 0;
     }
 } // namespace
 
-// Rebuild's pull-in step: the factor on the FPU, no zero test. len is the sqrt Rebuild
-// computes; its sites differ in their summation order.
-void CNebulaEffect::BitShrink(NebulaExteriorBit* bit, double len)
+void CNebulaEffect::PlaceBit(NebulaExteriorBit* bit, Vector const& point) const
 {
-    double const margin = (double)m_MoveBitPercent * m_BitRadius;
-    double const shrink = (len - margin) / len;
-    bit->Offset.x = (float)(shrink * bit->Offset.x);
-    bit->Offset.y = (float)(shrink * bit->Offset.y);
-    bit->Offset.z = (float)(shrink * bit->Offset.z);
+    Vector const offset = m_Zone->GetSurfacePoint(point) - m_Zone->GetPos();
+    float const length = Length(offset);
+    bit->Offset = offset * ((length - m_MoveBitPercent * m_BitRadius) / length);
 }
 
 // A random radius times scale, the axis sin/cos of a random angle and 0, a weighted random shape.
 void CNebulaEffect::RandomizeBit(NebulaExteriorBit* bit, float scale) const
 {
-    float const radiusLo = m_BitRadiusMin;
-    float const radiusHi = m_BitRadiusMax;
-    int const rRadius = rand();
-    bit->Radius = (float)(
-        ((double)rRadius * RAND_SCALE *
-             ((double)radiusHi - radiusLo) +
-         radiusLo) *
-        scale);
-    // A random angle in [0, 2pi).
-    int const rAngle = rand();
-    double const angle = (double)rAngle * RAND_SCALE * (double)TWO_PI_FLOAT;
-    bit->Axis.x = (float)sin(angle);
-    bit->Axis.y = (float)cos(angle);
-    bit->Axis.z = 0.0f;
-    // The weights accumulate on the FPU. A pick past the last running sum (weights that
-    // are zero or no numbers) takes the last shape.
-    int const rPick = rand();
-    float const pick = (float)((double)rPick * RAND_SCALE);
+    bit->Radius = (RandomFraction() * (m_BitRadiusMax - m_BitRadiusMin) + m_BitRadiusMin) * scale;
+    float const angle = RandomFraction() * TWO_PI_FLOAT;
+    bit->Axis = {sinf(angle), cosf(angle), 0.0f};
+    // A pick past the last running sum (weights that are zero or no numbers) takes the last
+    // shape.
+    float const pick = RandomFraction();
     int const weightCount = m_ExteriorShapeCount;
     bit->Shape = m_ExteriorShapes[weightCount - 1];
-    double running = 0.0f;
+    float running = 0.0f;
     for (int j = 0; j < weightCount; ++j)
     {
         running += m_ExteriorShapeWeights[j];
@@ -1457,8 +1242,7 @@ void CNebulaEffect::Rebuild()
 {
     m_ExteriorBits.clear();
 
-    // Only an ordered "less" returns. The zone is the one pointer tested.
-    if ((double)s_NebulaDetail < MIN_EXTERIOR_DETAIL || m_Zone == nullptr)
+    if (s_NebulaDetail < MIN_EXTERIOR_DETAIL || m_Zone == nullptr)
         return;
 
     // Every bit is drawn with a shape of [Exterior]: a nebula with no shape (no nebula file or
@@ -1473,18 +1257,15 @@ void CNebulaEffect::Rebuild()
 
     Vector const zonePos = m_Zone->GetPos();
 
-    // Intermediates stay on the FPU.
-    double const oneMinusDetail = 1.0 - (double)s_NebulaDetail;
-    double const ease = 1.0f - oneMinusDetail * oneMinusDetail;
-    double const oneMinusEase = 1.0f - ease;
-    float const scale = (float)((s_NebulaDetailEase * oneMinusEase + ease) * m_BitRadius);
-    float const density = (float)(
-        (1.0 - (double)s_NebulaDetail) * s_NebulaDetailMix + s_NebulaDetail);
-    m_BitAlpha = (float)((oneMinusEase * s_NebulaDetailFog + ease) * m_Opacity);
+    float const missingDetail = 1.0f - s_NebulaDetail;
+    float const ease = 1.0f - missingDetail * missingDetail;
+    float const scale = (s_NebulaDetailEase * (1.0f - ease) + ease) * m_BitRadius;
+    float const density = missingDetail * s_NebulaDetailMix + s_NebulaDetail;
+    m_BitAlpha = ((1.0f - ease) * s_NebulaDetailFog + ease) * m_Opacity;
 
     // Per-slice bit counts: max_bits at the middle slice, min_bits at the ends.
-    int const midCount = (int)((double)m_MaxBits * density + 0.5f);
-    int const endCount = (int)((double)m_MinBits * density + 0.5f);
+    int const midCount = (int)((float)m_MaxBits * density + 0.5f);
+    int const endCount = (int)((float)m_MinBits * density + 0.5f);
 
     int const planeSlices = this->m_PlaneSlices;
     if (planeSlices <= 0)
@@ -1509,60 +1290,25 @@ void CNebulaEffect::Rebuild()
             continue;
         // The rings past the middle are turned by half a step.
         if (slice * 2 > planeSlices - 1)
-            phase = (float)(PI_FLOAT / (double)sliceBits);
+            phase = PI_FLOAT / (float)sliceBits;
 
-        double const lat =
-            acos(((((double)slice + 1.0f) / ((double)planeSlices + 1.0f)) *
-                      2.0 -
-                  1.0f) *
-                 m_EquatorBias);
-
-        // cos(Lat) is stored as float, sin(Lat) stays double.
-        double const bitsD = sliceBits;
-        float const cosLat = (float)cos(lat);
-        double const sinLat = sin(lat);
-        float const pointY = zonePos.y + cosLat;
+        // The ring's height on the unit sphere, and its radius.
+        float const height =
+            ((float)(slice + 1) / (float)(planeSlices + 1) * 2.0f - 1.0f) * m_EquatorBias;
+        float const radius = sqrtf(1.0f - height * height);
         for (int bitIndex = 0; bitIndex < sliceBits; ++bitIndex)
         {
-            // x is kept unrounded for the point; the offset is overwritten by the projection.
-            bit->Offset.y = cosLat;
-            double const angle = (double)bitIndex * (double)TWO_PI_FLOAT / bitsD + phase;
-            double const dirX = cos(angle) * sinLat;
-            bit->Offset.x = (float)dirX;
-            float const dirZ = (float)(sin(angle) * sinLat);
-            bit->Offset.z = dirZ;
-            Vector point;
-            point.x = (float)(zonePos.x + dirX);
-            point.y = pointY;
-            point.z = zonePos.z + dirZ;
-            NebulaBitProject(m_Zone, point, zonePos, bit);
-            double const len = sqrt(((double)bit->Offset.z * bit->Offset.z +
-                                     (double)bit->Offset.y * bit->Offset.y) +
-                                    (double)bit->Offset.x * bit->Offset.x);
-            BitShrink(bit, len);
+            float const angle = (float)bitIndex * TWO_PI_FLOAT / (float)sliceBits + phase;
+            Vector const direction = {cosf(angle) * radius, height, sinf(angle) * radius};
+            PlaceBit(bit, zonePos + direction);
             ++bit;
         }
     }
 
-    // The +Y cap; same length order.
-    Vector point;
-    point.x = zonePos.x;
-    point.y = zonePos.y + 1.0f;
-    point.z = zonePos.z;
-    NebulaBitProject(m_Zone, point, zonePos, bit);
-    double const topLen = sqrt(((double)bit->Offset.z * bit->Offset.z +
-                                (double)bit->Offset.y * bit->Offset.y) +
-                               (double)bit->Offset.x * bit->Offset.x);
-    BitShrink(bit, topLen);
+    // The two poles.
+    PlaceBit(bit, {zonePos.x, zonePos.y + 1.0f, zonePos.z});
     ++bit;
-
-    // The -Y cap; this length sums (x^2 + y^2) + z^2.
-    point.y = zonePos.y - 1.0f;
-    NebulaBitProject(m_Zone, point, zonePos, bit);
-    double const bottomLen = sqrt(((double)bit->Offset.x * bit->Offset.x +
-                                   (double)bit->Offset.y * bit->Offset.y) +
-                                  (double)bit->Offset.z * bit->Offset.z);
-    BitShrink(bit, bottomLen);
+    PlaceBit(bit, {zonePos.x, zonePos.y - 1.0f, zonePos.z});
 }
 
 // m_MaxCloudsReach = the largest clouds reach, handed to CNebulaExclusionZoneMgr::SetMaxDistance.
@@ -1571,10 +1317,8 @@ void CNebulaEffect::UpdateCloudsReach()
     m_MaxCloudsReach = 0.0f;
     for (NebulaClouds const& clouds : m_Clouds)
     {
-        double const reach =
-            (double)clouds.GetMaxDistance() * 0.5f + clouds.GetPuffRadius();
-        if (reach > m_MaxCloudsReach)
-            m_MaxCloudsReach = (float)reach;
+        m_MaxCloudsReach = std::max<float>(
+            m_MaxCloudsReach, clouds.GetMaxDistance() * 0.5f + clouds.GetPuffRadius());
     }
     if (m_ExclusionMgr != nullptr)
         m_ExclusionMgr->SetMaxDistance(m_MaxCloudsReach);
@@ -1584,33 +1328,17 @@ void CNebulaEffect::UpdateCloudsReach()
 // m_InsideFade from the camera's depth into the zone; returns the depth, positive outside.
 float CNebulaEffect::UpdateInsideFade(Vector const& camPos)
 {
-    // Depth into the zone: D = |camera - zone| minus the surface distance along that
-    // direction, positive outside. <= and unordered divide.
-    Universe::IZone const* const zone = this->m_Zone;
-    Vector const& zonePos = zone->GetPos();
-    Vector dir;
-    dir.x = camPos.x - zonePos.x;
-    dir.y = camPos.y - zonePos.y;
-    dir.z = camPos.z - zonePos.z;
-    float const len = (float)sqrt((double)dir.y * dir.y +
-                                  (double)dir.z * dir.z +
-                                  (double)dir.x * dir.x);
+    // The distance to the zone's centre minus the surface distance along that direction.
+    Vector const fromCentre = camPos - m_Zone->GetPos();
+    float const depth =
+        Length(fromCentre) - (float)m_Zone->GetRadiusAlong(Normalize(fromCentre));
     float const fogSpan = m_FogDistance + m_FogNear;
-    double const invLen = 1.0 / len;
-    dir.x = (float)(dir.x * invLen);
-    dir.y = (float)(dir.y * invLen);
-    dir.z = (float)(dir.z * invLen);
-    float const depth = (float)((double)len - zone->GetRadiusAlong(dir));
     if (depth > 0.0f)
         m_InsideFade = 0.0f;
+    else if (-depth > fogSpan)
+        m_InsideFade = 1.0f;
     else
-    {
-        double const inside = -(double)depth;
-        if (inside > fogSpan)
-            m_InsideFade = 1.0f;
-        else
-            m_InsideFade = (float)(inside / fogSpan);
-    }
+        m_InsideFade = -depth / fogSpan;
     return depth;
 }
 
@@ -1675,7 +1403,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
     {
         if (m_ExteriorOrientTimer > EXTERIOR_ORIENT_INTERVAL_SECONDS || cameraCut)
         {
-            OrientExteriorBits(camPos.x, camPos.y, camPos.z);
+            OrientExteriorBits(camPos);
             m_ExteriorOrientTimer = 0.0f;
         }
     }
@@ -1710,19 +1438,16 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
             float const fogFar = excl->FogFar;
             if (fogFar > m_FogStart)
             {
-                float const f = m_ExclusionImmersion;
-                m_FogEnd = (float)(
-                    (1.0f - (double)f) * m_FogEnd +
-                    (double)fogFar * f);
+                m_FogEnd =
+                    (1.0f - m_ExclusionImmersion) * m_FogEnd + m_ExclusionImmersion * fogFar;
             }
         }
     }
     else
     {
         // Outside, the fog range follows the depth; an enabled ambient light is switched off.
-        double const nearValue = (double)depth + m_FogNear;
-        m_FogStart = (float)nearValue;
-        m_FogEnd = (float)(nearValue + m_FogDistance);
+        m_FogStart = depth + m_FogNear;
+        m_FogEnd = m_FogStart + m_FogDistance;
         CGameLight* const light = m_DynamicLight;
         if (light != nullptr && (light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
             GameLightVirtualDisable(light);
@@ -1737,10 +1462,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
 
     // Fully inside (< and unordered skip).
     if (m_InsideFade >= 1.0f)
-    {
-        Vector const camCopy = {camPos.x, camPos.y, camPos.z};
-        AmbientTick(&camCopy);
-    }
+        AmbientTick(&camPos);
 
     m_ExteriorOrientTimer = dt + m_ExteriorOrientTimer;
     m_ExclusionSortTimer = dt + m_ExclusionSortTimer;
@@ -1750,49 +1472,33 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
 // Helpers local to this file.
 namespace
 {
-    // Fast inverse square root, one Newton step, returned on the FPU.
-    // Retail: 0x00507e70
-    double NebulaInvSqrt(float x)
+    // From the middle of a fog sheet to its edge: square to its axis and to the view, as long as
+    // the zone reaches that way times FILL_SHEET_REACH_SCALE.
+    Vector FillSheetEdge(Universe::IZone const& zone, Vector const& look, Vector const& axis)
     {
-        int xBits = BitCast<int>(x);
-        int const yBits = FAST_INV_SQRT_SEED - (xBits >> 1);
-        float y = BitCast<float>(yBits);
-        return (1.5f - (double)y * y * x * 0.5f) * y;
+        Vector const direction = Normalize(Cross(look, axis));
+        return direction * ((float)zone.GetRadiusAlong(direction) * FILL_SHEET_REACH_SCALE);
     }
 
-    // Scales the vector in place.
-    // Retail: 0x00507ea0
-    void NebulaScaleVec3(Vector* v, float s)
+    void DrawFillSheet(TexShape const& shape, Vector const& centre, Vector const& edge,
+                       Vector const& along)
     {
-        v->x = s * v->x;
-        v->y = s * v->y;
-        v->z = s * v->z;
-    }
-
-    // The DrawFillSheets fog-sheet edge: normalize, then scale to the zone's reach *
-    // FILL_SHEET_REACH_SCALE;
-    // both factors on the FPU.
-    void NebulaSheetEdge(Universe::IZone* zone, Vector* edge)
-    {
-        float const lenSq = (float)(
-            ((double)edge->x * edge->x + (double)edge->z * edge->z) +
-            (double)edge->y * edge->y);
-        double const inv = NebulaInvSqrt(lenSq);
-        edge->x = (float)(edge->x * inv);
-        edge->y = (float)(edge->y * inv);
-        edge->z = (float)(edge->z * inv);
-        Vector dir = *edge;
-        float const reach = zone->GetRadiusAlong(dir) * FILL_SHEET_REACH_SCALE;
-        double const scale = reach / Length(*edge);
-        edge->x = (float)(edge->x * scale);
-        edge->y = (float)(edge->y * scale);
-        edge->z = (float)(edge->z * scale);
+        Vector const corners[4] = {centre + edge - along, centre + edge + along,
+                                   centre - edge + along, centre - edge - along};
+        Win3DTexCoord2f(shape.u0, shape.v0);
+        Win3DVertex3f(corners[0].x, corners[0].y, corners[0].z);
+        Win3DTexCoord2f(shape.u1, shape.v0);
+        Win3DVertex3f(corners[1].x, corners[1].y, corners[1].z);
+        Win3DTexCoord2f(shape.u1, shape.v1);
+        Win3DVertex3f(corners[2].x, corners[2].y, corners[2].z);
+        Win3DTexCoord2f(shape.u0, shape.v1);
+        Win3DVertex3f(corners[3].x, corners[3].y, corners[3].z);
     }
 } // namespace
 
 // Fade the two crossing fog sheets according to the viewing direction.
 // Retail: 0x005074e0
-void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
+void CNebulaEffect::DrawFillSheets(Vector const& camPos)
 {
     TexShape* const shape = m_FillShape;
     if (shape == nullptr)
@@ -1801,97 +1507,23 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
     Universe::IZone* const zone = this->m_Zone;
     Vector const size = zone->GetSize();
     Vector const zonePos = zone->GetPos();
-    Matrix const orient = zone->GetOrientation();
-    Vector col0 = {orient.e[0][0], orient.e[1][0], orient.e[2][0]};
-    Vector col1 = {orient.e[0][1], orient.e[1][1], orient.e[2][1]};
-    Vector col2 = {orient.e[0][2], orient.e[1][2], orient.e[2][2]};
+    Matrix const& orient = zone->GetOrientation();
 
-    // The longer of columns 0 / 2 is axis A; the other is B, used only for the second sheet's
-    // fade.
-    Vector axisA;
-    Vector axisB;
-    float extA;
-    if (size.x > size.z)
-    {
-        axisA = col0;
-        extA = size.x;
-        axisB = col2;
-    }
-    else
-    {
-        axisA = col2;
-        extA = size.z;
-        axisB = col0;
-    }
+    // Sheet A runs along the longer of the zone's x and z axes, sheet B along its y axis. The
+    // shorter one is used only for sheet B's fade.
+    bool const xIsLonger = size.x > size.z;
+    Vector const longAxis = GetMatrixColumn(orient, xIsLonger ? 0 : 2);
+    Vector const shortAxis = GetMatrixColumn(orient, xIsLonger ? 2 : 0);
+    Vector const yAxis = GetMatrixColumn(orient, 1);
+    Vector const look = Normalize(camPos - zonePos);
 
-    Vector look;
-    look.x = camX - zonePos.x;
-    look.y = camY - zonePos.y;
-    look.z = camZ - zonePos.z;
-    float const lookLenSq = (float)(
-        ((double)look.y * look.y + (double)look.x * look.x) +
-        (double)look.z * look.z);
-    double const lookInv = NebulaInvSqrt(lookLenSq);
-    look.x = (float)(look.x * lookInv);
-    look.y = (float)(look.y * lookInv);
-    look.z = (float)(look.z * lookInv);
-
-    // The upper clamp tests the unrounded value, the lower one the stored float.
-    double const dotA = fabs(((double)axisA.y * look.y +
-                              (double)axisA.x * look.x) +
-                             (double)axisA.z * look.z);
-    double const faceARaw = ((1.0 - dotA) - (double)SHEET_A_FADE_START) * SHEET_A_FADE_SCALE;
-    float faceA = (float)faceARaw;
-    if (faceARaw > 1.0)
-        faceA = 1.0f;
-    else if (faceA < 0.0)
-        faceA = 0.0f;
-
-    Vector edgeA;
-    edgeA.x = (float)((double)axisA.z * look.y -
-                                  (double)look.z * axisA.y);
-    edgeA.y = (float)((double)look.z * axisA.x -
-                                  (double)axisA.z * look.x);
-    edgeA.z = (float)((double)axisA.y * look.x -
-                                  (double)look.y * axisA.x);
-    NebulaSheetEdge(zone, &edgeA);
-
-    double const axisScale = (double)extA * FILL_SHEET_REACH_SCALE;
-    axisA.x = (float)(axisA.x * axisScale);
-    axisA.y = (float)(axisA.y * axisScale);
-    axisA.z = (float)(axisA.z * axisScale);
-
-    // faceB from column 1, the same two clamps.
-    double const dotY = fabs(((double)col1.y * look.y +
-                              (double)col1.x * look.x) +
-                             (double)col1.z * look.z);
-    double const faceBRaw = ((1.0 - dotY) - (double)SHEET_B_FADE_START) * SHEET_B_FADE_SCALE;
-    float faceB = (float)faceBRaw;
-    if (faceBRaw > 1.0)
-        faceB = 1.0f;
-    else if (faceB < 0.0)
-        faceB = 0.0f;
-    // Refined by axis B; the unrounded value is clamped at 0.
-    if (faceB > 0.0)
-    {
-        double const dotB = fabs(((double)axisB.y * look.y +
-                                  (double)axisB.x * look.x) +
-                                 (double)axisB.z * look.z);
-        double const refined = ((1.0 - dotB) - (double)SHEET_B_FADE_START) * faceB * SHEET_B_FADE_SCALE;
-        faceB = (float)refined;
-        if (refined < 0.0)
-            faceB = 0.0f;
-    }
-
-    Vector edgeB;
-    edgeB.x = (float)((double)col1.z * look.y -
-                                  (double)col1.y * look.z);
-    edgeB.y = (float)((double)look.z * col1.x -
-                                  (double)col1.z * look.x);
-    edgeB.z = (float)((double)col1.y * look.x -
-                                  (double)look.y * col1.x);
-    NebulaSheetEdge(zone, &edgeB);
-    NebulaScaleVec3(&col1, size.y * FILL_SHEET_REACH_SCALE);
+    // A sheet fades out when it is seen along its axis.
+    float const fadeA = std::clamp(
+        (1.0f - fabsf(Dot(longAxis, look)) - SHEET_A_FADE_START) * SHEET_A_FADE_SCALE, 0.0f, 1.0f);
+    float fadeB = std::clamp(
+        (1.0f - fabsf(Dot(yAxis, look)) - SHEET_B_FADE_START) * SHEET_B_FADE_SCALE, 0.0f, 1.0f);
+    fadeB *= std::max<float>(
+        (1.0f - fabsf(Dot(shortAxis, look)) - SHEET_B_FADE_START) * SHEET_B_FADE_SCALE, 0.0f);
 
     Win3DDisable(WIN3D_LIGHTING_CAP);
     Win3DDisable(WIN3D_CULL_FACE);
@@ -1902,57 +1534,17 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
     Win3DBegin(WIN3D_QUADS);
 
-    ColorRGB const* const fog = &m_FogColor;
-    Vector v;
-    Vector t;
-
-    // Sheet A.
-    if (faceA > 0.0)
+    if (fadeA > 0.0f)
     {
-        Win3DColor4f(fog->r, fog->g, fog->b, faceA);
-        Win3DTexCoord2f(shape->u0, shape->v0);
-        t.x = zonePos.x + edgeA.x;
-        t.y = zonePos.y + edgeA.y;
-        t.z = zonePos.z + edgeA.z;
-        Win3DVertex3f(t.x - axisA.x, t.y - axisA.y, t.z - axisA.z);
-        Win3DTexCoord2f(shape->u1, shape->v0);
-        Win3DVertex3f(t.x + axisA.x, t.y + axisA.y, t.z + axisA.z);
-        Win3DTexCoord2f(shape->u1, shape->v1);
-        t.x = zonePos.x - edgeA.x;
-        t.y = zonePos.y - edgeA.y;
-        t.z = zonePos.z - edgeA.z;
-        Win3DVertex3f(t.x + axisA.x, t.y + axisA.y, t.z + axisA.z);
-        Win3DTexCoord2f(shape->u0, shape->v1);
-        Win3DVertex3f(t.x - axisA.x, t.y - axisA.y, t.z - axisA.z);
+        Win3DColor4f(m_FogColor.r, m_FogColor.g, m_FogColor.b, fadeA);
+        float const reach = (xIsLonger ? size.x : size.z) * FILL_SHEET_REACH_SCALE;
+        DrawFillSheet(*shape, zonePos, FillSheetEdge(*zone, look, longAxis), longAxis * reach);
     }
-
-    // Sheet B. The last corner keeps x and y on the FPU across both subtractions; its z is
-    // rounded in between.
-    if (faceB > 0.0)
+    if (fadeB > 0.0f)
     {
-        Win3DColor4f(fog->r, fog->g, fog->b, faceB);
-        Win3DTexCoord2f(shape->u0, shape->v0);
-        t.x = zonePos.x + edgeB.x;
-        t.y = edgeB.y + zonePos.y;
-        t.z = edgeB.z + zonePos.z;
-        Win3DVertex3f(t.x - col1.x, t.y - col1.y, t.z - col1.z);
-        Win3DTexCoord2f(shape->u1, shape->v0);
-        Win3DVertex3f(t.x + col1.x, t.y + col1.y, t.z + col1.z);
-        Win3DTexCoord2f(shape->u1, shape->v1);
-        t.x = zonePos.x - edgeB.x;
-        t.y = zonePos.y - edgeB.y;
-        t.z = zonePos.z - edgeB.z;
-        v.x = t.x + col1.x;
-        v.y = t.y + col1.y;
-        v.z = t.z + col1.z;
-        Win3DVertex3f(v.x, v.y, v.z);
-        Win3DTexCoord2f(shape->u0, shape->v1);
-        v.x = (float)(
-            ((double)zonePos.x - edgeB.x) - (double)col1.x);
-        v.y = (float)(
-            ((double)zonePos.y - edgeB.y) - (double)col1.y);
-        v.z = (zonePos.z - edgeB.z) - col1.z;
-        Win3DVertex3f(v.x, v.y, v.z);
+        Win3DColor4f(m_FogColor.r, m_FogColor.g, m_FogColor.b, fadeB);
+        DrawFillSheet(*shape, zonePos, FillSheetEdge(*zone, look, yAxis),
+                      yAxis * (size.y * FILL_SHEET_REACH_SCALE));
     }
 
     // Lighting is left off.
@@ -1968,36 +1560,30 @@ void CNebulaEffect::DrawFillSheets(float camX, float camY, float camZ)
 // swapped-down record keeps its value; a pair left alone inside the gap keeps the flag as it was.
 void CNebulaEffect::SortExteriorBits(Vector const& camPos, Vector const& zonePos)
 {
+    Vector const camFromZone = camPos - zonePos;
     int swapped = 0;
     do
     {
         swapped = 0;
         bool prevCached = false;
-        double prevDistSq = 0.0;
+        float prevDistSq = 0.0f;
         for (size_t i = 1; i < m_ExteriorBits.size(); ++i)
         {
             NebulaExteriorBit* const prev = &m_ExteriorBits[i - 1];
             NebulaExteriorBit* const cur = &m_ExteriorBits[i];
             if (!prevCached)
             {
-                float const dx = (zonePos.x + prev->Offset.x) - camPos.x;
-                float const dy = (zonePos.y + prev->Offset.y) - camPos.y;
-                float const dz = (zonePos.z + prev->Offset.z) - camPos.z;
-                prevDistSq = (double)dx * dx + (double)dy * dy +
-                             (double)dz * dz;
+                Vector const toPrev = prev->Offset - camFromZone;
+                prevDistSq = Dot(toPrev, toPrev);
             }
-            float const cx = (zonePos.x + cur->Offset.x) - camPos.x;
-            float const cy = (zonePos.y + cur->Offset.y) - camPos.y;
-            float const cz = (zonePos.z + cur->Offset.z) - camPos.z;
-            double const curDistSq = (double)cx * cx +
-                                     (double)cy * cy +
-                                     (double)cz * cz;
+            Vector const toCur = cur->Offset - camFromZone;
+            float const curDistSq = Dot(toCur, toCur);
             if (!(prevDistSq < curDistSq))
             {
                 prevCached = false;
                 continue;
             }
-            if (!(fabs(prevDistSq - curDistSq) > EXTERIOR_SORT_MIN_GAP_SQUARED))
+            if (curDistSq - prevDistSq <= EXTERIOR_SORT_MIN_GAP_SQUARED)
                 continue;
             ++swapped;
             std::swap(*prev, *cur);
@@ -2019,14 +1605,12 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 
     ICamera* const cam = camera;
     Transform const view = cam->GetTransform();
-    Vector const camPos = { view.translation.x, view.translation.y, view.translation.z };
+    Vector const camPos = view.translation;
     Vector const zonePos = m_Zone->GetPos();
 
     // Zone sphere in view space; a ClassifySphere result below 3 draws nothing.
     {
-        Vector zoneWorld = zonePos;
-        Vector const zoneView = InverseTransformPoint(view, zoneWorld);
-        Vector const center = { zoneView.x, zoneView.y, zoneView.z };
+        Vector const center = InverseTransformPoint(view, zonePos);
         float const zoneRadius = m_Zone->GetRadius();
         if ((unsigned short)cam->ClassifySphere(&center, zoneRadius) < SPHERE_STRADDLING)
             return;
@@ -2063,8 +1647,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     float const fade = m_InsideFade;
     float baseAlpha = m_BitAlpha;
     if (fade > 0.5f)
-        baseAlpha = (float)((1.0 - (((double)fade - 0.5) +
-                                               ((double)fade - 0.5))) * baseAlpha);
+        baseAlpha *= 2.0f - 2.0f * fade;
 
     // Edge fade: an m_InsideFade above zero (or unordered) gives 0; only a non-positive one gets the
     // span ramp (0 below EXTERIOR_EDGE_FADE_START, 1 from EXTERIOR_EDGE_FADE_END, linear in
@@ -2078,32 +1661,22 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
         if (span < EXTERIOR_EDGE_FADE_START)
             edgeFade = 0.0f;
         else if (span < EXTERIOR_EDGE_FADE_END)
-            edgeFade = (float)(1.0 - (EXTERIOR_EDGE_FADE_END - span) * EXTERIOR_EDGE_FADE_SCALE);
+            edgeFade = 1.0f - (EXTERIOR_EDGE_FADE_END - span) * EXTERIOR_EDGE_FADE_SCALE;
     }
 
     Win3DBegin(WIN3D_QUADS);
 
-    Vector toCam = { camPos.x - zonePos.x, camPos.y - zonePos.y, camPos.z - zonePos.z };
-    {
-        float const invLen =
-            1.0f / sqrtf(toCam.x * toCam.x + toCam.z * toCam.z + toCam.y * toCam.y);
-        toCam.x *= invLen;
-        toCam.y *= invLen;
-        toCam.z *= invLen;
-    }
+    Vector const toCam = Normalize(camPos - zonePos);
 
     for (NebulaExteriorBit const& bit : m_ExteriorBits)
     {
         float a = baseAlpha;
 
-        float const p[3] = {zonePos.x + bit.Offset.x, zonePos.y + bit.Offset.y,
-                            zonePos.z + bit.Offset.z};
-        float const v[3] = { p[0] - camPos.x, p[1] - camPos.y, p[2] - camPos.z };
+        Vector const center = zonePos + bit.Offset;
+        Vector const fromCam = center - camPos;
 
         // A point on or behind the eye plane is skipped.
-        Vector pWorld = {p[0], p[1], p[2]};
-        Vector const pView = InverseTransformPoint(view, pWorld);
-        float const depth = -pView.z;
+        float const depth = -InverseTransformPoint(view, center).z;
         if (depth <= 0.0f)
             continue;
 
@@ -2112,11 +1685,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
         bool const cullBack = m_CullBackBits;
         if (cullBack || edgeFade < 1.0f)
         {
-            float const sx = bit.Offset.x;
-            float const sy = bit.Offset.y;
-            float const sz = bit.Offset.z;
-            float const inv = 1.0f / sqrtf(sx * sx + sz * sz + sy * sy);
-            float const dot = toCam.x * (sx * inv) + toCam.z * (sz * inv) + toCam.y * (sy * inv);
+            float const dot = Dot(toCam, Normalize(bit.Offset));
             if (!cullBack)
             {
                 if (dot < EXTERIOR_EDGE_DOT)
@@ -2127,52 +1696,37 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
                 if (dot < 0.0f)
                     continue;
                 if (dot < EXTERIOR_BACK_FADE_DOT)
-                    a = (float)(dot * baseAlpha * EXTERIOR_BACK_FADE_SCALE);
+                    a = dot * baseAlpha * EXTERIOR_BACK_FADE_SCALE;
             }
         }
 
-        // Q = V x axis and H = Q x V, each scaled to the radius.
-        float const r = bit.Radius;
-        Vector const* const axis = &bit.Axis;
-        float qx = v[1] * axis->z - v[2] * axis->y;
-        float qy = v[2] * axis->x - v[0] * axis->z;
-        float qz = v[0] * axis->y - v[1] * axis->x;
-        float const qScale = r / sqrtf(qx * qx + qz * qz + qy * qy);
-        qx *= qScale;
-        qy *= qScale;
-        qz *= qScale;
-        float hx = qy * v[2] - qz * v[1];
-        float hy = qz * v[0] - v[2] * qx;
-        float hz = v[1] * qx - qy * v[0];
-        float const hScale = r / sqrtf(hz * hz + hy * hy + hx * hx);
-        hx *= hScale;
-        hy *= hScale;
-        hz *= hScale;
+        // Square to the view and as large as the bit's radius.
+        Vector const side = Normalize(Cross(fromCam, bit.Axis)) * bit.Radius;
+        Vector const up = Normalize(Cross(side, fromCam)) * bit.Radius;
 
-        if (depth < r)
-            a = (depth / r) * a;
+        if (depth < bit.Radius)
+            a *= depth / bit.Radius;
         if (a < EXTERIOR_MIN_ALPHA)
             continue;
 
         // The additive path premultiplies the colour.
-        float const cr = m_ExteriorColor.r;
-        float const cg = m_ExteriorColor.g;
-        float const cb = m_ExteriorColor.b;
+        ColorRGB const color = hasAlpha ? m_ExteriorColor : m_ExteriorColor * a;
         if (hasAlpha)
-            Win3DColor4f(cr, cg, cb, a);
+            Win3DColor4f(color.r, color.g, color.b, a);
         else
-            Win3DColor3f(cr * a, cg * a, cb * a);
+            Win3DColor3f(color.r, color.g, color.b);
 
         TexShape const* const shape = bit.Shape;
-
+        Vector const corners[4] = {center + side + up, center + side - up, center - side - up,
+                                   center - side + up};
         Win3DTexCoord2f(shape->u0, shape->v0);
-        Win3DVertex3f((p[0] + qx) + hx, (p[1] + qy) + hy, (p[2] + qz) + hz);
+        Win3DVertex3f(corners[0].x, corners[0].y, corners[0].z);
         Win3DTexCoord2f(shape->u1, shape->v0);
-        Win3DVertex3f((p[0] + qx) - hx, (p[1] + qy) - hy, (p[2] + qz) - hz);
+        Win3DVertex3f(corners[1].x, corners[1].y, corners[1].z);
         Win3DTexCoord2f(shape->u1, shape->v1);
-        Win3DVertex3f((p[0] - qx) - hx, (p[1] - qy) - hy, (p[2] - qz) - hz);
+        Win3DVertex3f(corners[2].x, corners[2].y, corners[2].z);
         Win3DTexCoord2f(shape->u0, shape->v1);
-        Win3DVertex3f((p[0] - qx) + hx, (p[1] - qy) + hy, (p[2] - qz) + hz);
+        Win3DVertex3f(corners[3].x, corners[3].y, corners[3].z);
     }
 
     Win3DEnd();
@@ -2186,7 +1740,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     CEffectBase* const effect = m_Companion.Effect;
     if (effect != nullptr)
     {
-        effect->SetIntensity((float)(1.0 - m_InsideFade));
+        effect->SetIntensity(1.0f - m_InsideFade);
     }
 }
 

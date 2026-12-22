@@ -8,7 +8,6 @@
 
 #include "TexturePanels.h"
 #include "NebulaEffectInternal.h"
-#include "Decomp/BitCast.h"
 
 #include "DALib/DALib.h"
 #include "AsteroidBillboardBatch.h"
@@ -18,7 +17,6 @@
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
 #include "Common/Graphics/EngineLight.h"
-#include "Common/ClientMath.h"
 #include "Common/Graphics/PartCache.h"
 #include "Core/PerfOptions.h"
 #include "Render/PixelFormat.h"
@@ -31,6 +29,7 @@
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 
@@ -181,15 +180,6 @@ namespace
     }
 
 } // namespace
-
-// color += other per channel, summed as other + color; returns color.
-float* Vec3AddInPlace(float* color, float const* other)
-{
-    color[0] = other[0] + color[0];
-    color[1] = other[1] + color[1];
-    color[2] = other[2] + color[2];
-    return color;
-}
 
 // Bind the ring's textures and states. Only the two-texture path runs VerifyState (result
 // dropped). GetGPUHandle returns null for a reference that holds no record, so the handles
@@ -384,7 +374,7 @@ double CTexturePanels::GetZonePos(float* out3)
     out3[0] = pos.x;
     out3[1] = pos.y;
     out3[2] = pos.z;
-    return (double)m_Zone->GetRadius();
+    return m_Zone->GetRadius();
 }
 
 
@@ -396,70 +386,41 @@ void CTexturePanels::ApplyDetail(float detail)
         clouds.ApplyDetail(detail);
 }
 
-// Helpers local to this file.
-namespace
-{
-    // The zone's transform (orientation, then position).
-    void ZoneToTransform(Universe::IZone const& zone, Transform& out)
-    {
-        out = zone.GetTransform();
-    }
-} // namespace
-
 
 // Combine the height fade with the radial fade at the inner and outer edges of the ring.
 // Retail: 0x0050bd70
 double CTexturePanels::GetImmersion(Vector const& point) const
 {
-    // The point can be the camera or a cloud puff. The zone size is fetched three
-    // times, once per component.
-    float const outerRadius = m_Zone->GetSize().x;
-    float const innerRadius = m_Zone->GetSize().y;
-    float const halfHeight = m_Zone->GetSize().z;
-    // The squares are stored as floats.
-    float const outerSq = (float)((double)outerRadius * outerRadius);
-    float const innerSq = (float)((double)innerRadius * innerRadius);
-    double const outerPlus = (double)outerRadius + m_TransitionDist;
-    float const softOuterSq = (float)(outerPlus * outerPlus);
-    double const innerMinus = (double)innerRadius - m_TransitionDist;
-    float const softInnerSq = (float)(innerMinus * innerMinus);
+    // The point can be the camera or a cloud puff.
+    Vector const size = m_Zone->GetSize();
+    float const outerRadius = size.x;
+    float const innerRadius = size.y;
+    float const halfHeight = size.z;
+    Vector const local = InverseTransformPoint(m_Zone->GetTransform(), point);
 
-    Transform zoneXf;
-    ZoneToTransform(*m_Zone, zoneXf);
-    Vector const local = InverseTransformPoint(zoneXf, point);
+    // 1 inside the ring's height, falling to 0 at m_TransitionDist above and below.
+    float const heightFade =
+        std::min<float>(1.0f, 1.0f - (fabsf(local.y) - halfHeight) / m_TransitionDist);
+    if (heightFade <= 0.0f)
+        return 0.0;
 
-    // The height factor (against a double 1.0); unordered compares take the ramp and the
-    // early 0.
-    double const absY = std::fabs((double)local.y);
-    float factor = 1.0f;
-    if (!(absY < (double)halfHeight))
-    {
-        // The stored factor is rounded, but the unrounded x87 value is the one tested.
-        double const factorExt =
-            1.0 - (absY - halfHeight) / (double)m_TransitionDist;
-        factor = (float)factorExt;
-        if (!(factorExt > 0.0))
-            return 0.0 * (double)factor;
-    }
-
-    // r^2 is compared unrounded against the soft outer square, then as the stored float.
-    double const radialSq = (double)local.x * local.x +
-                            (double)local.z * local.z;
-    double const radialSqF = (double)(float)radialSq;
-    if (radialSq > (double)softOuterSq)
-        return 0.0 * (double)factor;
-
-    if (radialSqF > (double)outerSq)
-        return ((double)softOuterSq - radialSqF) /
-               ((double)softOuterSq - outerSq) * factor;
-
-    if (radialSqF > (double)innerSq)
-        return 1.0 * (double)factor;
-
-    if (radialSqF > (double)softInnerSq)
-        return (radialSqF - softInnerSq) /
-               ((double)innerSq - softInnerSq) * factor;
-    return 0.0 * (double)factor;
+    // The same across the two edges, over the squared distance from the axis.
+    float const softOuterRadius = outerRadius + m_TransitionDist;
+    float const softInnerRadius = innerRadius - m_TransitionDist;
+    float const outerSq = outerRadius * outerRadius;
+    float const innerSq = innerRadius * innerRadius;
+    float const softOuterSq = softOuterRadius * softOuterRadius;
+    float const softInnerSq = softInnerRadius * softInnerRadius;
+    float const distSq = local.x * local.x + local.z * local.z;
+    if (distSq > softOuterSq)
+        return 0.0;
+    if (distSq > outerSq)
+        return (softOuterSq - distSq) / (softOuterSq - outerSq) * heightFade;
+    if (distSq > innerSq)
+        return heightFade;
+    if (distSq > softInnerSq)
+        return (distSq - softInnerSq) / (innerSq - softInnerSq) * heightFade;
+    return 0.0;
 }
 
 
@@ -639,49 +600,14 @@ void CTexturePanels::ParseExteriorSection(INIReader& reader)
 // The two edges of the ring around the zone, in world space.
 void CTexturePanels::BuildMesh(float outerRadius, float innerRadius)
 {
-    float const angleStep = (float)((double)TWO_PI_FLOAT / (double)m_NumSegments);
-
-    Transform zoneXf;
-    ZoneToTransform(*m_Zone, zoneXf);
-
-    // Segment i puts the ring's two edges at mesh vertices 2i and 2i+1 (the wrap is never taken
-    // for i < m_NumSegments). The products are taken in extended precision off the x87 sine and
-    // cosine and stored as floats; the angle accumulates in a float.
-    Vector* const mesh = m_MeshVertices.data();
-    int const meshCount = (int)m_MeshVertices.size();
-    float angle = 0.0f;
-    int twice = 0;
+    // Segment i puts the ring's two edges at mesh vertices 2i and 2i+1.
+    Transform const& zoneXf = m_Zone->GetTransform();
     for (int segment = 0; segment < m_NumSegments; ++segment)
     {
-        double const sinValue = sin((double)angle);
-        double const cosValue = cos((double)angle);
-        int outerIndex = twice;
-        if (outerIndex >= meshCount)
-            outerIndex -= meshCount;
-        int innerIndex = twice + 1;
-        if (innerIndex >= meshCount)
-            innerIndex -= meshCount;
-
-        Vector innerPoint;
-        innerPoint.x = (float)(sinValue * innerRadius);
-        innerPoint.y = 0.0f;
-        innerPoint.z = (float)(innerRadius * cosValue);
-        Vector outerPoint;
-        outerPoint.x = (float)(sinValue * outerRadius);
-        outerPoint.y = 0.0f;
-        outerPoint.z = (float)(cosValue * outerRadius);
-
-        Vector world = TransformPoint(zoneXf, outerPoint);
-        mesh[outerIndex].x = world.x;
-        mesh[outerIndex].y = world.y;
-        mesh[outerIndex].z = world.z;
-        world = TransformPoint(zoneXf, innerPoint);
-        mesh[innerIndex].x = world.x;
-        mesh[innerIndex].y = world.y;
-        mesh[innerIndex].z = world.z;
-
-        angle = (float)((double)angle + angleStep);
-        twice += 2;
+        float const angle = TWO_PI_FLOAT * (float)segment / (float)m_NumSegments;
+        Vector const direction = {sinf(angle), 0.0f, cosf(angle)};
+        m_MeshVertices[segment * 2] = TransformPoint(zoneXf, direction * outerRadius);
+        m_MeshVertices[segment * 2 + 1] = TransformPoint(zoneXf, direction * innerRadius);
     }
 }
 
@@ -690,25 +616,20 @@ void CTexturePanels::BuildPieces()
 {
     // Keep the running end offset in double precision. Each piece gets the bounding box of mesh
     // vertices 2*FirstSegment .. 2*LastSegment+1.
-    float const span = (float)((double)m_NumSegments /
-                                          (double)m_Pieces.size());
+    float const span = (float)m_NumSegments / (float)m_Pieces.size();
     Vector const* const mesh = m_MeshVertices.data();
     int const meshCount = (int)m_MeshVertices.size();
     double end = 0.0;
     int prevLast = 0;
     // The box lives across pieces: a piece with FirstSegment > LastSegment reuses the previous
     // one.
-    float minX = 0.0f;
-    float minY = 0.0f;
-    float minZ = 0.0f;
-    float maxX = 0.0f;
-    float maxY = 0.0f;
-    float maxZ = 0.0f;
+    Vector lowest = {0.0f, 0.0f, 0.0f};
+    Vector highest = {0.0f, 0.0f, 0.0f};
     for (TexturePanelPiece& piece : m_Pieces)
     {
         end += span;
         piece.FirstSegment = prevLast;
-        piece.LastSegment = (int)((double)PIECE_END_BIAS + end); // ftol
+        piece.LastSegment = (int)(end + PIECE_END_BIAS);
         prevLast = piece.LastSegment;
 
         int const firstVertex = piece.FirstSegment * 2;
@@ -718,40 +639,20 @@ void CTexturePanels::BuildPieces()
             int meshIndex = vertex;
             if (vertex >= meshCount)
                 meshIndex = vertex - meshCount;
-            float const x = mesh[meshIndex].x;
-            float const y = mesh[meshIndex].y;
-            float const z = mesh[meshIndex].z;
+            Vector const& position = mesh[meshIndex];
             if (vertex == firstVertex)
             {
-                maxX = x;
-                minX = x;
-                maxY = y;
-                minY = y;
-                maxZ = z;
-                minZ = z;
+                lowest = position;
+                highest = position;
             }
-            // Per axis: a new minimum is not also tested as a maximum.
-            if (x < minX)
-                minX = x;
-            else if (x > maxX)
-                maxX = x;
-            if (y < minY)
-                minY = y;
-            else if (y > maxY)
-                maxY = y;
-            if (z < minZ)
-                minZ = z;
-            else if (z > maxZ)
-                maxZ = z;
+            lowest = {std::min<float>(lowest.x, position.x), std::min<float>(lowest.y, position.y),
+                      std::min<float>(lowest.z, position.z)};
+            highest = {std::max<float>(highest.x, position.x), std::max<float>(highest.y, position.y),
+                       std::max<float>(highest.z, position.z)};
         }
 
-        piece.Center.x = (float)(((double)maxX + minX) * 0.5);
-        piece.Center.y = (float)(((double)maxY + minY) * 0.5);
-        piece.Center.z = (float)(((double)maxZ + minZ) * 0.5);
-        double const dx = (double)maxX - piece.Center.x;
-        double const dy = (double)maxY - piece.Center.y;
-        double const dz = (double)maxZ - piece.Center.z;
-        piece.Radius = (float)sqrt(dx * dx + dy * dy + dz * dz);
+        piece.Center = (lowest + highest) * 0.5f;
+        piece.Radius = Length(highest - piece.Center);
     }
 }
 
@@ -780,7 +681,7 @@ void CTexturePanels::DropUnsupportedShapes()
             m_Shape = nullptr;
     }
     if (m_DetailShape == nullptr)
-        m_Opacity = (float)((double)m_Opacity * 0.5);
+        m_Opacity *= 0.5f;
 }
 
 // Load cloud layers and textures, split the ring into eight pieces and check texture support.

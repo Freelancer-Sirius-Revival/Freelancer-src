@@ -8,7 +8,6 @@
 
 #include "NebulaEffect.h"
 #include "NebulaEffectInternal.h"
-#include "Decomp/BitCast.h"
 #include "Common/ColorRGB.h"
 #include "Space/Effects/CliLauncher.h"
 #include "Common/Graphics/MeshHolder.h"
@@ -21,7 +20,6 @@
 #include "Space/Effects/EffectBase.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
-#include "Common/ClientMath.h"
 #include "Render/PixelFormat.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "StarSys.h"
@@ -49,6 +47,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
@@ -62,16 +61,16 @@ namespace
 
     // A puff's size is puff_radius * detail times a random factor in
     // [PUFF_SIZE_MIN, PUFF_SIZE_MIN + PUFF_SIZE_SPAN): 0.8 to 1.2.
-    constexpr double PUFF_SIZE_MIN = (double)0.8f;
-    constexpr double PUFF_SIZE_SPAN = (double)(1.2f - 0.8f);
+    constexpr float PUFF_SIZE_MIN = 0.8f;
+    constexpr float PUFF_SIZE_SPAN = 0.4f;
 
     // A puff's lightning timer while lightning_duration is not positive.
     constexpr float PUFF_LIGHTNING_OFF = -1.0f;
 
     // The puff and nebula [Lightning] countdowns restart at
     // (LIGHTNING_REARM_BASE - rand fraction * LIGHTNING_REARM_SPAN) * gap: 0.8 to 1.5 gaps.
-    constexpr double LIGHTNING_REARM_BASE = (double)(-0.8f);
-    constexpr double LIGHTNING_REARM_SPAN = (double)0.7f;
+    constexpr float LIGHTNING_REARM_BASE = -0.8f;
+    constexpr float LIGHTNING_REARM_SPAN = 0.7f;
     // Length of a puff's lightning direction.
     constexpr float LIGHTNING_DIR_LENGTH = 5.0f;
 
@@ -81,14 +80,14 @@ namespace
     constexpr float CLOUDS_EXCLUSION_DEPTH = 0.9f;
 
     // ParseINI: half the view angle of the near fade reach, 35 degrees in radians.
-    constexpr double CLOUDS_NEAR_FADE_HALF_ANGLE = 0.6108652551968893;
+    constexpr float CLOUDS_NEAR_FADE_HALF_ANGLE = 0.6108652551968893f;
 
     // DrawClouds: puffs deeper than this share of the centre distance fade out towards the
     // cloud sphere's edge, starting at this share of the cloud radius.
     constexpr float CLOUDS_FAR_FADE_DEPTH_SHARE = 0.8f;
     constexpr float CLOUDS_EDGE_FADE_RADIUS_SHARE = 0.7f;
     // A puff fainter than this is not drawn.
-    constexpr double CLOUDS_MIN_ALPHA = 0.02;
+    constexpr float CLOUDS_MIN_ALPHA = 0.02f;
     // D3DRS_ALPHAREF while the clouds draw.
     constexpr int CLOUDS_ALPHA_REF = 5;
     // Each puff is two triangles.
@@ -115,21 +114,24 @@ namespace
     };
 
     DecompExtended::Registration s_NebulaCloudFixKeysRegistration(NEBULA_CLOUD_FIX_KEYS);
+
+    // A random negative lightning timer: the seconds until the next flash.
+    float RandomLightningWait(float gap)
+    {
+        return (LIGHTNING_REARM_BASE - RandomFraction() * LIGHTNING_REARM_SPAN) * gap;
+    }
 } // namespace
 
 // Retail: 0x00550180
 NebulaClouds::NebulaClouds() = default;
 
-// On the FPU: a = 1.0f - d; m_DetailCountScale = float(CLOUDS_MIN_DETAIL_COUNT_SCALE * a + d);
-// m_DetailRadiusScale = float((1.0f - e) * CLOUDS_MIN_DETAIL_RADIUS_SCALE + e), e = 1.0f - a * a.
-// No test of `this`.
 // Retail: 0x00552530
 void NebulaClouds::SetDetail(float detail)
 {
-    double const a = 1.0f - (double)detail;
-    m_DetailCountScale = (float)(CLOUDS_MIN_DETAIL_COUNT_SCALE * a + detail);
-    double const ease = 1.0f - a * a;
-    m_DetailRadiusScale = (float)((1.0f - ease) * CLOUDS_MIN_DETAIL_RADIUS_SCALE + ease);
+    float const missing = 1.0f - detail;
+    m_DetailCountScale = CLOUDS_MIN_DETAIL_COUNT_SCALE * missing + detail;
+    float const ease = 1.0f - missing * missing;
+    m_DetailRadiusScale = (1.0f - ease) * CLOUDS_MIN_DETAIL_RADIUS_SCALE + ease;
 }
 
 // Pick a fallback shape uniformly before the weighted draw, which may leave that choice intact.
@@ -139,32 +141,17 @@ void NebulaCloudPuff::Fill(Vector const& sample, float scale, ColorRGB const& co
 {
     Position = sample;
 
-    int const rSize = rand();
-    Size = (float)(
-        ((double)rSize * RAND_SCALE * PUFF_SIZE_SPAN +
-         PUFF_SIZE_MIN) *
-        scale);
+    Size = (RandomFraction() * PUFF_SIZE_SPAN + PUFF_SIZE_MIN) * scale;
 
-    // r is rounded once after the add; g and b add colorA to the rounded product.
-    float const dx = colorB.r - colorA.r;
-    float const dy = colorB.g - colorA.g;
-    float const dz = colorB.b - colorA.b;
-    int const rTint = rand();
-    double const t = (double)rTint * RAND_SCALE;
-    float const py = (float)(dy * t);
-    float const pz = (float)(dz * t);
-    Color.r = (float)(dx * t + colorA.r);
-    Color.g = py + colorA.g;
-    Color.b = pz + colorA.b;
+    float const tint = RandomFraction();
+    Color = colorA * (1.0f - tint) + colorB * tint;
 
     int const rIndex = rand();
     ShapeIndex = (rIndex * weightCount) / RAND_RANGE;
 
-    // The weights accumulate on the FPU; the first running sum strictly above the pick
-    // replaces ShapeIndex.
-    int const rPick = rand();
-    float const pick = (float)((double)rPick * RAND_SCALE);
-    double running = 0.0f;
+    // The first running sum of the weights strictly above the pick replaces ShapeIndex.
+    float const pick = RandomFraction();
+    float running = 0.0f;
     for (int i = 0; i < weightCount; ++i)
     {
         running += weights[i];
@@ -186,9 +173,7 @@ void NebulaClouds::RebuildBits()
     if (!m_Loaded)
         return;
 
-    int const count = (int)(
-        (double)m_PuffCountINI * m_DetailCountScale +
-        0.5f);
+    int const count = (int)((double)m_PuffCountINI * m_DetailCountScale + 0.5);
     m_Puffs.assign((size_t)(count > 0 ? count : 0), NebulaCloudPuff());
 
     for (NebulaCloudPuff& puff : m_Puffs)
@@ -200,24 +185,10 @@ void NebulaClouds::RebuildBits()
                    m_PuffColorB,
                    m_PuffWeights, m_PuffShapeCount);
 
-        Vector const drift = RandomInsideSphere(m_PuffDrift);
-        puff.Velocity[0] = drift.x;
-        puff.Velocity[1] = drift.y;
-        puff.Velocity[2] = drift.z;
+        puff.Velocity = RandomInsideSphere(m_PuffDrift);
 
-        // A lightning duration <= 0 or unordered gives PUFF_LIGHTNING_OFF.
-        if (!(m_LightningDuration > 0.0f))
-        {
-            puff.LightningTimer = PUFF_LIGHTNING_OFF;
-        }
-        else
-        {
-            int const rPhase = rand();
-            puff.LightningTimer = (float)(
-                (LIGHTNING_REARM_BASE -
-                 (double)rPhase * RAND_SCALE * LIGHTNING_REARM_SPAN) *
-                m_LightningGap);
-        }
+        puff.LightningTimer = m_LightningDuration > 0.0f ? RandomLightningWait(m_LightningGap)
+                                                         : PUFF_LIGHTNING_OFF;
         puff.Active = true;
     }
 }
@@ -252,37 +223,13 @@ void NebulaClouds::SortPuffsByDepth()
 bool NebulaClouds::RespawnPuff(NebulaCloudPuff* puff, float visibility,
                                Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
 {
-    // On the sphere of radius R around the centre.
-    float const spawnRadius = m_CloudRadius;
-    Vector const onSphere = RandomOnUnitSphere();
-    float const sz = (float)((double)spawnRadius * onSphere.z);
-    Vector* const pos = &puff->Position;
-    pos->x = (float)((double)spawnRadius * onSphere.x + m_Centre[0]);
-    pos->y = (float)((double)spawnRadius * onSphere.y + m_Centre[1]);
-    pos->z = (float)((double)sz + m_Centre[2]);
-
-    Vector const vel = RandomInsideSphere(m_PuffDrift);
-    puff->Velocity[0] = vel.x;
-    puff->Velocity[1] = vel.y;
-    puff->Velocity[2] = vel.z;
+    puff->Position = m_Centre + RandomOnUnitSphere() * m_CloudRadius;
+    puff->Velocity = RandomInsideSphere(m_PuffDrift);
 
     // Visibility not below m_AcceptVisibility accepts outright; otherwise the owner
     // zone (m_Owner, null rejects) must report a density above 0 at the new position.
-    bool accept = true;
-    if (!(visibility >= m_AcceptVisibility))
-    {
-        Universe::IZoneImmersion const* const owner = m_Owner;
-        if (owner == nullptr)
-            accept = false;
-        else
-        {
-            float const density = (float)owner->GetImmersion(*pos);
-            if (!((double)density > 0.0))
-                accept = false;
-        }
-    }
-
-    if (!accept)
+    if (visibility < m_AcceptVisibility &&
+        (m_Owner == nullptr || m_Owner->GetImmersion(puff->Position) <= 0.0))
         return false;
 
     // Inside an exclusion zone deeper than 0.9 it stays hidden.
@@ -303,71 +250,30 @@ bool NebulaClouds::RespawnPuff(NebulaCloudPuff* puff, float visibility,
 // the timer restarts at a random negative value.
 void NebulaClouds::UpdatePuffLightning(NebulaCloudPuff* puff, ICamera* camera, float dt)
 {
-    float* const timer = &puff->LightningTimer;
-    float const period = m_LightningDuration;
-
-    // The branch is taken on the OLD timer value; < 0 and unordered go to the
-    // zero-crossing test.
-    float const oldTimer = *timer;
-    *timer = (float)((double)dt + oldTimer);
+    float const oldTimer = puff->LightningTimer;
+    puff->LightningTimer += dt;
     if (oldTimer >= 0.0f)
     {
         // Past the period the timer restarts negative.
-        if (*timer > period)
-        {
-            int const r = rand();
-            *timer = (float)(
-                (LIGHTNING_REARM_BASE -
-                 (double)r * RAND_SCALE * LIGHTNING_REARM_SPAN) *
-                m_LightningGap);
-        }
+        if (puff->LightningTimer > m_LightningDuration)
+            puff->LightningTimer = RandomLightningWait(m_LightningGap);
     }
-    else if (*timer >= 0.0f)
+    else if (puff->LightningTimer >= 0.0f)
     {
-        // The timer just crossed zero: anchor = position; the lightning direction is
-        // a random in-plane direction of LookMatrix(anchor - camera), length
-        // LIGHTNING_DIR_LENGTH.
-        puff->LightningAnchor[0] = puff->Position.x;
-        puff->LightningAnchor[1] = puff->Position.y;
-        puff->LightningAnchor[2] = puff->Position.z;
-        const Vector* const camPos = camera->GetPosition();
-        Vector toAnchor;
-        toAnchor.x = puff->LightningAnchor[0] - camPos->x;
-        toAnchor.y = puff->LightningAnchor[1] - camPos->y;
-        toAnchor.z = puff->LightningAnchor[2] - camPos->z;
-        Matrix const look = LookMatrix(toAnchor);
-
-        int const rAngle = rand();
-        double const angle = (double)rAngle * RAND_SCALE * (double)TWO_PI_FLOAT;
-        Vector inPlane;
-        inPlane.x = (float)cos(angle);
-        inPlane.y = (float)sin(angle);
-        inPlane.z = 0.0f;
-        Vector const dir = RotateVector(look, inPlane);
-        float* const driftDir = puff->LightningDir;
-        driftDir[0] = dir.x;
-        driftDir[1] = dir.y;
-        driftDir[2] = dir.z;
-        double const len = sqrt((double)driftDir[0] * driftDir[0] +
-                                (double)driftDir[1] * driftDir[1] +
-                                (double)driftDir[2] * driftDir[2]);
-        double const scale = (double)LIGHTNING_DIR_LENGTH / len;
-        driftDir[0] = (float)(scale * driftDir[0]);
-        driftDir[1] = (float)(scale * driftDir[1]);
-        driftDir[2] = (float)(scale * driftDir[2]);
+        // The timer just crossed zero: the lightning runs in a random direction square to the
+        // view of the puff.
+        puff->LightningAnchor = puff->Position;
+        Matrix const look = LookMatrix(puff->LightningAnchor - *camera->GetPosition());
+        float const angle = RandomFraction() * TWO_PI_FLOAT;
+        Vector const inPlane = {cosf(angle), sinf(angle), 0.0f};
+        puff->LightningDir = RotateVector(look, inPlane) * LIGHTNING_DIR_LENGTH;
 
         // The number is not used; the call keeps the sequence of rand().
         rand();
     }
 
-    // < 0 and unordered skip.
-    if (*timer >= 0.0f)
-    {
-        int const flashRollA = rand();
-        float const a = (float)((double)flashRollA * RAND_SCALE);
-        int const flashRollB = rand();
-        puff->LightningFlash = (float)((double)flashRollB * a * RAND_SCALE);
-    }
+    if (puff->LightningTimer >= 0.0f)
+        puff->LightningFlash = RandomFraction() * RandomFraction();
 }
 
 // visibility is the owner's fade (the nebula's m_InsideFade or the panels' visibility);
@@ -382,45 +288,29 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
         return;
 
     int const puffCount = (int)m_Puffs.size();
-    int budget = (int)((double)visibility /
-                                  (double)m_BudgetVisibility *
-                                  (double)puffCount);
+    int budget = (int)(visibility / m_BudgetVisibility * (float)puffCount);
     m_PuffBudget = budget;
     if (budget < 0)
         m_PuffBudget = 0;
     else if (budget > puffCount)
         m_PuffBudget = puffCount;
 
-    // Fade: an ordered visibility <= 0 gives 0.0; everything else below the full value
-    // (including unordered) divides.
-    float const fullVisibility = m_FullVisibility;
-    if (visibility > fullVisibility)
+    if (visibility > m_FullVisibility)
         m_Fade = 1.0f;
     else if (visibility <= 0.0f)
         m_Fade = 0.0f;
     else
-        m_Fade = visibility / fullVisibility;
+        m_Fade = visibility / m_FullVisibility;
 
-    ICamera* const cam = camera;
-    float const radius = m_CloudRadius;
-    float const ahead = m_NearFadeReach + radius;
-    m_CentreAhead = ahead;
-    float cullDistSq = (float)((double)radius * radius *
-                                          (double)CLOUDS_CULL_SLACK);
-    Vector aheadLocal = {0.0f, 0.0f, -ahead};
-
-    // m_Centre = the camera transform applied to that vector.
-    Transform const camXf = cam->GetTransform();
-    Vector const centre = TransformPoint(camXf, aheadLocal);
-    m_Centre[0] = centre.x;
-    m_Centre[1] = centre.y;
-    m_Centre[2] = centre.z;
+    m_CentreAhead = m_NearFadeReach + m_CloudRadius;
+    m_Centre = TransformPoint(camera->GetTransform(), {0.0f, 0.0f, -m_CentreAhead});
+    float const cullDistSq = m_CloudRadius * m_CloudRadius * CLOUDS_CULL_SLACK;
 
     // Pass 1: cull.
     int active = 0;
     for (NebulaCloudPuff& puff : m_Puffs)
     {
-        // An ordered fade <= 0 deactivates every puff.
+        // Faded out, every puff is deactivated.
         if (m_Fade <= 0.0f)
         {
             puff.Active = false;
@@ -428,12 +318,8 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
         }
         if (!puff.Active)
             continue;
-        // <= and unordered distances stay active.
-        double const dx = (double)m_Centre[0] - puff.Position.x;
-        double const dy = (double)m_Centre[1] - puff.Position.y;
-        double const dz = (double)m_Centre[2] - puff.Position.z;
-        double const distSq = dz * dz + dy * dy + dx * dx;
-        if (distSq > cullDistSq)
+        Vector const fromCentre = puff.Position - m_Centre;
+        if (Dot(fromCentre, fromCentre) > cullDistSq)
         {
             puff.Active = false;
             puff.Hidden = true;
@@ -456,13 +342,9 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
             continue;
 
         if (m_LightningDuration > 0.0f)
-            UpdatePuffLightning(&puff, cam, dt);
+            UpdatePuffLightning(&puff, camera, dt);
 
-        Vector& pos = puff.Position;
-        float const stepZ = (float)((double)dt * puff.Velocity[2]);
-        pos.x = (float)((double)dt * puff.Velocity[0] + pos.x);
-        pos.y = (float)((double)dt * puff.Velocity[1] + pos.y);
-        pos.z = (float)((double)stepZ + pos.z);
+        puff.Position += puff.Velocity * dt;
     }
 
     m_ActiveCount = active;
@@ -485,14 +367,8 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
             continue;
         }
 
-        Vector const sample = RandomInsideSphere(m_CloudRadius);
-        puff->Position.x = m_Centre[0] + sample.x;
-        puff->Position.y = m_Centre[1] + sample.y;
-        puff->Position.z = m_Centre[2] + sample.z;
-        Vector const drift = RandomInsideSphere(m_PuffDrift);
-        puff->Velocity[0] = drift.x;
-        puff->Velocity[1] = drift.y;
-        puff->Velocity[2] = drift.z;
+        puff->Position = m_Centre + RandomInsideSphere(m_CloudRadius);
+        puff->Velocity = RandomInsideSphere(m_PuffDrift);
 
         // A null m_Owner counts as outside; only an immersion strictly above 0 is in.
         Universe::IZoneImmersion const* const zone = m_Owner;
@@ -524,31 +400,20 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
 // m_NearFadeReach from the near fade, the cloud radius and the puff radius.
 void NebulaClouds::ComputeNearFadeReach()
 {
-    // Only an m_NearFadeStart strictly above 0 computes a reach.
-    float const nearFade = m_NearFadeStart;
-    if (!(nearFade > 0.0f))
-    {
-        m_NearFadeReach = 0.0f;
+    m_NearFadeReach = 0.0f;
+    if (m_NearFadeStart <= 0.0f)
         return;
+
+    float const slope = tanf(CLOUDS_NEAR_FADE_HALF_ANGLE);
+    float ahead = m_CloudRadius * 0.8f / slope - m_NearFadeStart;
+    float const halfWidth = (slope * m_NearFadeStart + m_PuffRadius * 1.2f) * 1.25f;
+    if (halfWidth <= m_CloudRadius)
+    {
+        // Where the cloud sphere is halfWidth wide.
+        ahead = std::min<float>(
+            ahead, sqrtf((m_CloudRadius - halfWidth) * (m_CloudRadius + halfWidth)));
     }
-    // a is rounded to float, bReach stays on the FPU.
-    double const tanValue = tan(CLOUDS_NEAR_FADE_HALF_ANGLE);
-    double const reach = m_CloudRadius;
-    float const a = (float)(reach * 0.8f / tanValue - nearFade);
-    double const bReach =
-        (tanValue * nearFade + (double)m_PuffRadius * 1.2f) * 1.25f;
-    double x;
-    if (bReach > reach)
-        x = a;
-    else
-        x = sqrt(reach * reach - bReach * bReach);
-    if (x > a)
-        x = a;
-    // Only an ordered "less" becomes 0.
-    double const result = (x + nearFade) - reach;
-    m_NearFadeReach = (float)result;
-    if (result < 0.0)
-        m_NearFadeReach = 0.0f;
+    m_NearFadeReach = std::max<float>(ahead + m_NearFadeStart - m_CloudRadius, 0.0f);
 }
 
 // Resolve shapes against the owner's ShapeDB and build the initial puff table.
@@ -564,19 +429,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
 
     // Defaults; the colours and m_PuffShapes are left as they are.
     m_DisableLightningFlash = false;
-    m_Up.z = 0.0f;
-    m_Up.x = 1.0f;
-    m_Up.y = 1.0f;
-    {
-        // Normalised on the FPU, no zero test.
-        float* const n = &m_Up.x;
-        double const inv = 1.0f / sqrt(((double)n[0] * n[0] +
-                                        (double)n[1] * n[1]) +
-                                       (double)n[2] * n[2]);
-        n[0] = (float)(inv * n[0]);
-        n[1] = (float)(inv * n[1]);
-        n[2] = (float)(inv * n[2]);
-    }
+    m_Up = Normalize({1.0f, 1.0f, 0.0f});
     m_LightningIntensity = 1.0f;
     m_PuffRadius = 50.0f;
     m_PuffMaxAlpha = 0.75f;
@@ -710,8 +563,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
     NormalizeWeights(m_PuffWeights, m_PuffShapeCount);
 
     m_PuffBudget = m_PuffCountINI;
-    m_CloudRadius =
-        (float)((double)m_MaxDistance * 0.5f + m_PuffRadius);
+    m_CloudRadius = m_MaxDistance * 0.5f + m_PuffRadius;
     RebuildBits();
 
     ComputeNearFadeReach();
@@ -740,23 +592,6 @@ namespace
                                          D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                          D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    // One Newton step, returned on the FPU (same body as NebulaEffect.cpp's
-    // NebulaInvSqrt, which lives in that file's anonymous namespace).
-    // Retail: 0x00507e70
-    double CloudsInvSqrt(float x)
-    {
-        int xBits = BitCast<int>(x);
-        int const yBits = FAST_INV_SQRT_SEED - (xBits >> 1);
-        float y = BitCast<float>(yBits);
-        return (1.5f - (double)y * y * x * 0.5f) * y;
-    }
-
-    // The MSVCRT _ftol conversion: truncation toward zero; only the low 32 bits are kept.
-    unsigned CloudsFtol(double x)
-    {
-        return (unsigned)(long long)x;
-    }
-
     void LockPuffVertices(int vertTotal, VertexMemoryLock& desc, BillboardVertexCursor& posCursor,
                           BillboardVertexCursor& diffCursor, BillboardVertexCursor& uvCursor)
     {
@@ -783,8 +618,6 @@ namespace
 // Retail: 0x00551500
 void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 {
-    ICamera* const cam = camera;
-
     // CSpaceCamera::Cut: the view jumped this frame.
     if (camera->Cut)
         RegenExcluded(exclusionCtx);
@@ -797,18 +630,12 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     if (m_PuffShapes[0] == nullptr)
         return;
 
-    Transform const camXform = cam->GetTransform();
-    Vector unitZ = {0.0f, 0.0f, 1.0f};
+    // The previous up direction made square to the new view axis.
+    Transform const camXform = camera->GetTransform();
+    Vector const viewAxis = GetMatrixColumn(camXform.rotation, 2);
+    m_Up = Normalize(Cross(viewAxis, Cross(m_Up, viewAxis)));
 
-    Vector const w = RotateVector(camXform.rotation, unitZ);
-
-    // m_Up made square to w.
-    AlignUp(w);
-
-    float const radius = m_CloudRadius;
-    float const aheadThreshold = static_cast<float>((double)m_CentreAhead * CLOUDS_FAR_FADE_DEPTH_SHARE);
     int const vertTotal = (int)m_Puffs.size() * VERTICES_PER_PUFF;
-    float const innerRadius = static_cast<float>((double)radius * CLOUDS_EDGE_FADE_RADIUS_SHARE);
     int vertCount = 0;
 
     // Three {pointer, stride} cursors.
@@ -869,92 +696,46 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     pipe->SetRenderState(D3DRS_ALPHAREF, CLOUDS_ALPHA_REF);
 
-    Vector const v = InverseRotateVector(camXform.rotation, m_Up);
+    // The puffs' axes in view space.
+    Vector const viewUp = InverseRotateVector(camXform.rotation, m_Up);
+    Vector const up = Normalize({viewUp.x, viewUp.y, 0.0f});
+    Vector const right = {up.y, -up.x, 0.0f};
 
-    // p = v projected onto the view XY plane and normalised. p.z is float(inv * 0); the FPU
-    // keeps that product and multiplies it by 0 again for the cross product below.
-    float p[3];
-    double pzZero = 0.0;
-    {
-        double const inv = CloudsInvSqrt(static_cast<float>((double)v.x * v.x + (double)v.y * v.y));
-        p[0] = static_cast<float>(v.x * inv);
-        p[1] = static_cast<float>(v.y * inv);
-        double const pz = inv * 0.0f;
-        p[2] = (float)pz;
-        pzZero = pz * 0.0f;
-    }
-
-    // q = p x (0, 0, 1) with the zero terms kept.
-    float q[3];
-    q[0] = static_cast<float>(p[1] - pzZero);
-    q[1] = static_cast<float>(pzZero - p[0]);
-    q[2] = static_cast<float>((double)p[0] * 0.0f - (double)p[1] * 0.0f);
-
-    // q normalised.
-    {
-        float const lenSq = static_cast<float>(
-            ((double)q[1] * q[1] + (double)q[2] * q[2]) +
-            (double)q[0] * q[0]);
-        double const inv = CloudsInvSqrt(lenSq);
-        q[0] = static_cast<float>(q[0] * inv);
-        q[1] = static_cast<float>(q[1] * inv);
-        q[2] = static_cast<float>(q[2] * inv);
-    }
-
-    float const radiusSq = static_cast<float>((double)radius * radius);
-    float const innerSq = static_cast<float>((double)innerRadius * innerRadius);
-    float const invRing = static_cast<float>(1.0f / ((double)radiusSq - innerSq));
-    float const nearLo = m_NearFadeStart;
-    float const nearHi = m_NearFadeEnd;
-    float const invNear = static_cast<float>(1.0f / ((double)nearHi - nearLo));
+    float const farFadeDepth = m_CentreAhead * CLOUDS_FAR_FADE_DEPTH_SHARE;
+    float const edgeRadius = m_CloudRadius * CLOUDS_EDGE_FADE_RADIUS_SHARE;
+    float const radiusSq = m_CloudRadius * m_CloudRadius;
+    float const edgeRadiusSq = edgeRadius * edgeRadius;
+    Vector const viewCentre = {0.0f, 0.0f, -m_CentreAhead};
 
     VertexMemoryLock desc = {};
     for (NebulaCloudPuff& puff : m_Puffs)
     {
         // The puff must be active and not hidden.
-        float alpha = static_cast<float>((double)m_PuffMaxAlpha * m_Fade);
+        float alpha = m_PuffMaxAlpha * m_Fade;
         if (!puff.Active || puff.Hidden)
             continue;
 
-        Vector vp = InverseTransformPoint(camXform, puff.Position);
-        double const depth = -(double)vp.z;
-        puff.ViewDepth = (float)depth;
+        Vector const centre = InverseTransformPoint(camXform, puff.Position);
+        float const depth = -centre.z;
+        puff.ViewDepth = depth;
 
-        if (depth < nearLo)
+        if (depth <= m_NearFadeStart)
             continue;
-        if (depth > aheadThreshold)
+        if (depth > farFadeDepth)
         {
-            // The squared length is kept on the FPU and also stored as a float.
-            Vector t = {0.0f, 0.0f, -m_CentreAhead};
-            Vector d;
-            Win3DVec3Sub(&d, &t, &vp);
-            double const dist2 = ((double)d.z * d.z + (double)d.y * d.y) + (double)d.x * d.x;
-            float const dist2f = (float)dist2;
-            if (dist2 > radiusSq)
+            Vector const fromCentre = centre - viewCentre;
+            float const distSq = Dot(fromCentre, fromCentre);
+            if (distSq > radiusSq)
                 continue;
-            if (dist2f > innerSq)
-                alpha = static_cast<float>((((double)radiusSq - dist2f) * alpha) * invRing);
+            if (distSq > edgeRadiusSq)
+                alpha *= (radiusSq - distSq) / (radiusSq - edgeRadiusSq);
         }
+        if (depth < m_NearFadeEnd)
+            alpha *= (depth - m_NearFadeStart) / (m_NearFadeEnd - m_NearFadeStart);
         if (alpha < CLOUDS_MIN_ALPHA)
             continue;
 
-        float wisp1[3];
-        ScaleVec3(wisp1, &m_LightningColor.r, puff.LightningFlash);
-        float wisp2[3];
-        ScaleVec3(wisp2, wisp1, m_LightningIntensity);
-
-        // The stored float depth is tested again here.
-        float const size = puff.Size;
-        float alpha2 = alpha;
-        float const puffDepth = puff.ViewDepth;
-        if (puffDepth <= nearLo)
-            continue;
-        if (puffDepth < nearHi)
-            alpha2 = static_cast<float>((((double)puffDepth - nearLo) * alpha) * invNear);
-        if (alpha2 < CLOUDS_MIN_ALPHA)
-            continue;
-
-        unsigned const diffuse = PuffDiffuse(&puff, wisp2, alpha2, alphaFlag);
+        unsigned const diffuse = PuffDiffuse(puff, alpha, alphaFlag);
 
         // The first puff that gets here locks the vertex buffer. The flag is set before the
         // call, so a failed lock is never retried and the cursors keep their null pointers (and
@@ -969,34 +750,20 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         if (shape == nullptr)
             continue;
 
-        Vector sp;
-        ScaleVec3(&sp.x, p, size);
-        Vector sq;
-        ScaleVec3(&sq.x, q, size);
-        Vector tmp;
-        Vector c0;
-        Win3DVec3Sub(&tmp, &vp, &sq);
-        Win3DVec3Sub(&c0, &tmp, &sp);
-        Vector cc1;
-        Win3DVec3Add(&tmp, &vp, &sq);
-        Win3DVec3Sub(&cc1, &tmp, &sp);
-        Vector cc2;
-        Win3DVec3Add(&tmp, &vp, &sq);
-        Win3DVec3Add(&cc2, &tmp, &sp);
-        Vector cc3;
-        Win3DVec3Sub(&tmp, &vp, &sq);
-        Win3DVec3Add(&cc3, &tmp, &sp);
+        Vector const halfUp = up * puff.Size;
+        Vector const halfRight = right * puff.Size;
+        Vector const c0 = centre - halfRight - halfUp;
+        Vector const c1 = centre + halfRight - halfUp;
+        Vector const c2 = centre + halfRight + halfUp;
+        Vector const c3 = centre - halfRight + halfUp;
 
         // Two triangles, one diffuse word.
-        Vector const* const pos[VERTICES_PER_PUFF] = {&c0, &cc1, &cc2, &cc2, &cc3, &c0};
+        Vector const pos[VERTICES_PER_PUFF] = {c0, c1, c2, c2, c3, c0};
         float const us[VERTICES_PER_PUFF] = {shape->u0, shape->u1, shape->u1, shape->u1, shape->u0, shape->u0};
         float const vs[VERTICES_PER_PUFF] = {shape->v0, shape->v0, shape->v1, shape->v1, shape->v1, shape->v0};
         for (int vert = 0; vert < VERTICES_PER_PUFF; ++vert)
         {
-            float* const outPos = reinterpret_cast<float*>(posCursor.Ptr);
-            outPos[0] = pos[vert]->x;
-            outPos[1] = pos[vert]->y;
-            outPos[2] = pos[vert]->z;
+            *reinterpret_cast<Vector*>(posCursor.Ptr) = pos[vert];
             *reinterpret_cast<unsigned*>(diffCursor.Ptr) = diffuse;
             float* const outUV = reinterpret_cast<float*>(uvCursor.Ptr);
             outUV[0] = us[vert];
@@ -1027,83 +794,14 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
 }
 
-// Project the previous billboard up direction onto the new view plane.
-void NebulaClouds::AlignUp(Vector const& w)
-{
-    // c1 = n x w (n = m_Up), each component stored as a float.
-    float* const n = &m_Up.x;
-    float c1[3];
-    c1[0] = static_cast<float>((double)w.z * n[1] - (double)w.y * n[2]);
-    c1[1] = static_cast<float>((double)w.x * n[2] - (double)w.z * n[0]);
-    c1[2] = static_cast<float>((double)w.y * n[0] - (double)w.x * n[1]);
-
-    // c2 = w x c1, copied to n.
-    float c2[3];
-    c2[0] = static_cast<float>((double)w.y * c1[2] - (double)w.z * c1[1]);
-    c2[1] = static_cast<float>((double)w.z * c1[0] - (double)w.x * c1[2]);
-    c2[2] = static_cast<float>((double)w.x * c1[1] - (double)w.y * c1[0]);
-    n[0] = c2[0];
-    n[1] = c2[1];
-    n[2] = c2[2];
-
-    // n normalised through CloudsInvSqrt.
-    {
-        float const lenSq = static_cast<float>(
-            ((double)n[0] * n[0] + (double)n[1] * n[1]) +
-            (double)n[2] * n[2]);
-        double const inv = CloudsInvSqrt(lenSq);
-        n[0] = static_cast<float>(inv * n[0]);
-        n[1] = static_cast<float>(inv * n[1]);
-        n[2] = static_cast<float>(inv * n[2]);
-    }
-}
-
 // When the texture lacks alpha, fold the fade into the RGB channels instead.
-unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const* puff, float const* wisp2, float alpha2,
-                                    bool alphaFlag)
+unsigned NebulaClouds::PuffDiffuse(NebulaCloudPuff const& puff, float alpha, bool hasAlpha) const
 {
-    // The puff's diffuse word: its colour, the lightning wisp added, and alpha2.
-    float col[3];
-    col[0] = puff->Color.r;
-    col[1] = puff->Color.g;
-    col[2] = puff->Color.b;
+    ColorRGB color = puff.Color;
+    if (!m_DisableLightningFlash && m_LightningIntensity > 0.0f && puff.LightningTimer >= 0.0f)
+        color = CapAtOne(color + m_LightningColor * (puff.LightningFlash * m_LightningIntensity));
 
-    // The wisp is added and each channel not ordered-less than 1 is set to 1.0f.
-    if (!m_DisableLightningFlash && m_LightningIntensity > 0.0f &&
-        puff->LightningTimer >= 0.0f)
-    {
-        Vec3AddInPlace(col, wisp2);
-        if (!(col[0] < 1.0f))
-            col[0] = 1.0f;
-        if (!(col[1] < 1.0f))
-            col[1] = 1.0f;
-        if (!(col[2] < 1.0f))
-            col[2] = 1.0f;
-    }
-
-    // The diffuse word through _ftol of each channel * 255. Without alpha the alpha byte is
-    // 0xff and each channel is colour * alpha2. Only the low byte of each _ftol survives.
-    unsigned diffuse = 0;
-    if (alphaFlag)
-    {
-        unsigned const r = CloudsFtol((double)col[0] * 255.0f);
-        unsigned const a = CloudsFtol((double)alpha2 * 255.0f);
-        unsigned word = ((r & 0xff) | (a << 8)) << 8;
-        unsigned const g = CloudsFtol((double)col[1] * 255.0f);
-        word = (word | (g & 0xff)) << 8;
-        unsigned const bl = CloudsFtol((double)col[2] * 255.0f);
-        diffuse = word | (bl & 0xff);
-    }
-    else
-    {
-        unsigned const r = CloudsFtol(((double)col[0] * alpha2) * 255.0f);
-        unsigned word = (r | OPAQUE_ALPHA_SEED) << 8;
-        unsigned const g = CloudsFtol(((double)col[1] * alpha2) * 255.0f);
-        word = (word | (g & 0xff)) << 8;
-        unsigned const bl = CloudsFtol(((double)col[2] * alpha2) * 255.0f);
-        diffuse = word | (bl & 0xff);
-    }
-    return diffuse;
+    return hasAlpha ? PackD3DColor(color, alpha) : PackD3DColor(color * alpha, 1.0f);
 }
 
 // Helpers local to this file.
@@ -1133,16 +831,11 @@ bool ShapeHasAlpha(TexShape& shape)
 
 void NormalizeWeights(float* weights, int count)
 {
-    // The sum stays on the FPU.
-    double sum = 0.0f;
+    float sum = 0.0f;
     for (int i = 0; i < count; ++i)
         sum += weights[i];
-    if (count > 0)
-    {
-        double const invSum = 1.0f / sum;
-        for (int i = 0; i < count; ++i)
-            weights[i] = (float)(invSum * weights[i]);
-    }
+    for (int i = 0; i < count; ++i)
+        weights[i] /= sum;
 }
 
 // [Lightning] INI into the nebula's lightning member; no test of `this`.
@@ -1167,12 +860,8 @@ void NebulaLightning::LoadINI(INIReader& reader)
     // The first flash is a negative countdown (the puff re-arm factors). This is the only
     // write of Timer in Freelancer.exe, so the draw's "Timer >= 0" test keeps a lightning with
     // a positive gap dark for good.
-    int const r = rand();
     Active = true;
-    Timer = (float)(
-        (LIGHTNING_REARM_BASE -
-         (double)r * RAND_SCALE * LIGHTNING_REARM_SPAN) *
-        Gap);
+    Timer = RandomLightningWait(Gap);
 }
 
 // Clear the lightning's Active flag.
@@ -1185,78 +874,26 @@ void NebulaLightning::Disable()
 // Helpers local to this file.
 namespace
 {
-    // One lightning bolt segment as a camera-facing quad. The vector steps each store float.
+    // One lightning bolt segment as a camera-facing quad.
     // Retail: 0x005526f0
-    void LightningDrawSegment(NebulaLightningSegment const* seg, Vector const* eye)
+    void LightningDrawSegment(NebulaLightningSegment const& segment, Vector const& eye)
     {
-        Vector const* const a = &seg->a;
-        Vector const* const b = &seg->b;
+        Vector const mid = (segment.a + segment.b) * 0.5f;
+        Vector const along = (segment.a - mid) * LIGHTNING_QUAD_SCALE;
+        Vector const across =
+            Normalize(Cross(segment.b - segment.a, eye - segment.a)) * Length(along);
+        Vector const corners[4] = {mid + along, mid + across, mid - along, mid - across};
 
-        Vector eyeMinusA;
-        eyeMinusA.x = eye->x - a->x;
-        eyeMinusA.y = eye->y - a->y;
-        eyeMinusA.z = eye->z - a->z;
-
-        Vector ba;
-        ba.x = b->x - a->x;
-        ba.y = b->y - a->y;
-        ba.z = b->z - a->z;
-
-        // Both products and the difference stay on the FPU, one float store (a float*float
-        // product is exact in double).
-        Vector cross;
-        cross.x = (float)((double)eyeMinusA.z * ba.y -
-                                      (double)ba.z * eyeMinusA.y);
-        cross.y = (float)((double)ba.z * eyeMinusA.x -
-                                      (double)eyeMinusA.z * ba.x);
-        cross.z = (float)((double)eyeMinusA.y * ba.x -
-                                      (double)ba.y * eyeMinusA.x);
-
-        // The sum is stored to float first.
-        Vector mid;
-        mid.x = (a->x + b->x) * 0.5f;
-        mid.y = (a->y + b->y) * 0.5f;
-        mid.z = (a->z + b->z) * 0.5f;
-
-        Vector halfChord;
-        halfChord.x = mid.x - a->x;
-        halfChord.y = mid.y - a->y;
-        halfChord.z = mid.z - a->z;
-
-        // Both lengths and the quotient stay on the FPU; no zero test.
-        double const lenHalf = sqrt((double)halfChord.x * halfChord.x +
-                                    (double)halfChord.y * halfChord.y +
-                                    (double)halfChord.z * halfChord.z);
-        double const lenCross = sqrt((double)cross.x * cross.x +
-                                     (double)cross.y * cross.y +
-                                     (double)cross.z * cross.z);
-        double const scale = lenHalf / lenCross;
-        cross.x = (float)(cross.x * scale);
-        cross.y = (float)(cross.y * scale);
-        cross.z = (float)(cross.z * scale);
-
-        float const k = LIGHTNING_QUAD_SCALE;
-        Vector edge;
-        edge.x = a->x - mid.x;
-        edge.y = a->y - mid.y;
-        edge.z = a->z - mid.z;
-        edge.x *= k;
-        edge.y *= k;
-        edge.z *= k;
-        cross.x *= k;
-        cross.y *= k;
-        cross.z *= k;
-
-        float const* const uvBase = seg->UVs;
+        float const* const uvBase = segment.UVs;
 
         Win3DTexCoord2f(uvBase[2], uvBase[3]);
-        Win3DVertex3f(mid.x + edge.x, mid.y + edge.y, mid.z + edge.z);
+        Win3DVertex3f(corners[0].x, corners[0].y, corners[0].z);
         Win3DTexCoord2f(uvBase[4], uvBase[3]);
-        Win3DVertex3f(mid.x + cross.x, mid.y + cross.y, mid.z + cross.z);
+        Win3DVertex3f(corners[1].x, corners[1].y, corners[1].z);
         Win3DTexCoord2f(uvBase[4], uvBase[5]);
-        Win3DVertex3f(mid.x - edge.x, mid.y - edge.y, mid.z - edge.z);
+        Win3DVertex3f(corners[2].x, corners[2].y, corners[2].z);
         Win3DTexCoord2f(uvBase[2], uvBase[5]);
-        Win3DVertex3f(mid.x - cross.x, mid.y - cross.y, mid.z - cross.z);
+        Win3DVertex3f(corners[3].x, corners[3].y, corners[3].z);
     }
 
 } // namespace
@@ -1278,22 +915,13 @@ void NebulaLightning::Draw(ICamera* camera)
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
     Win3DSetDepthWrite(false);
 
-    // The red product stays on the FPU between the two multiplies; green and blue are
-    // rounded to float after the first.
-    double const jitter = (double)rand() * RAND_SCALE;
-    float const flashIntensity = Intensity;
-    float const red =
-        (float)((double)Color.r * jitter * flashIntensity);
-    float const green = (float)(
-        (double)(float)(Color.g * jitter) * flashIntensity);
-    float const blue = (float)(
-        (double)(float)(Color.b * jitter) * flashIntensity);
+    ColorRGB const flash = Color * (RandomFraction() * Intensity);
 
     Win3DApplyCamera(camera);
 
     Win3DBindTexture(Texture->GetGPUHandle(0));
 
-    Win3DColor3f(red, green, blue);
+    Win3DColor3f(flash.r, flash.g, flash.b);
     Win3DBegin(WIN3D_QUADS);
 
     // Each segment draws while its age is below LIGHTNING_SEGMENT_MAX_AGE; the eye is re-read
@@ -1301,7 +929,7 @@ void NebulaLightning::Draw(ICamera* camera)
     for (int i = 0; i < LIGHTNING_SEGMENT_COUNT; ++i)
     {
         if (SegmentAge[i] < LIGHTNING_SEGMENT_MAX_AGE)
-            LightningDrawSegment(&Segments[i], camera->GetPosition());
+            LightningDrawSegment(Segments[i], *camera->GetPosition());
     }
 
     Win3DEnd();
