@@ -4,7 +4,9 @@
 
 #pragma once
 
+#include "Core/ClientState.h"
+
 // WinMain hands the result to EnterClientState. Returns the first client state:
 // CLIENT_STATE_MENU (the normal case), CLIENT_STATE_BASE or CLIENT_STATE_SPACE when the [Login]
 // auto-login succeeded, CLIENT_STATE_QUIT when it failed.
-int ComputeInitialEnvironment();
+ClientState ComputeInitialEnvironment();

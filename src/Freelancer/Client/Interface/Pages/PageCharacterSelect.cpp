@@ -451,7 +451,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         AppendParagraph(m_ServerDetails);
 
         // The restrictions. The style comes before the left justification.
-        if (server.AllowNewPlayers == 0 || server.Password != 0)
+        if (!server.AllowNewPlayers || server.Password)
         {
             AppendJustify(m_ServerDetails, TEXT_JUSTIFY_CENTER);
             AppendStyle(m_ServerDetails, TEXT_STYLE_LIST);
@@ -459,12 +459,12 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
             AppendParagraph(m_ServerDetails);
             AppendStyle(m_ServerDetails, TEXT_STYLE_PAGE_BODY);
             AppendJustify(m_ServerDetails, TEXT_JUSTIFY_LEFT);
-            if (server.AllowNewPlayers == 0)
+            if (!server.AllowNewPlayers)
             {
                 AppendRef(m_ServerDetails, m_DetailsNoNewPlayers);
                 AppendParagraph(m_ServerDetails);
             }
-            if (server.Password != 0)
+            if (server.Password)
             {
                 AppendRef(m_ServerDetails, m_DetailsPassword);
                 AppendParagraph(m_ServerDetails);
@@ -797,7 +797,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
         CharacterID const victim =
             static_cast<CCharacterRowData const*>(m_CharacterTable->GetRow(selectedRow)->Payload.Object)
                 ->ID;
-        int const destroyed = g_LoginMgr.DestroyCharacter(victim);
+        ServerWaitResult const destroyed = g_LoginMgr.DestroyCharacter(victim);
         if (destroyed == SERVER_WAIT_ANSWERED)
         {
             m_CharacterTable->ClearSelection();
@@ -811,7 +811,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
         {
             CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
             g_LoginMgr.ReloadFactions();
-            int const relisted = g_LoginMgr.RequestCharacterInfo();
+            ServerWaitResult const relisted = g_LoginMgr.RequestCharacterInfo();
             if (relisted != SERVER_WAIT_ANSWERED)
             {
                 if (relisted != SERVER_WAIT_CANCELLED)

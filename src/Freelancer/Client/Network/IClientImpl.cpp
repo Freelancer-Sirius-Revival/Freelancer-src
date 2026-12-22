@@ -629,7 +629,7 @@ void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*clientID*
 void IClientImpl::SendServerPlayerListAdd(unsigned int /*clientID*/, const wchar_t* name, unsigned int playerID,
                                           bool alreadyPresent)
 {
-    ChatPlayerJoined(name, playerID, (unsigned char)alreadyPresent == 0);
+    ChatPlayerJoined(name, playerID, !alreadyPresent);
 }
 
 // FLPACKET_SERVER_PLAYERLIST (remove).

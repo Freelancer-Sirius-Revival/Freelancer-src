@@ -158,12 +158,12 @@ namespace
     // Retail: 0x00565f00
     bool CompareLanAsc(ServerInfo const* a, ServerInfo const* b)
     {
-        if (a->Lan != 0)
+        if (a->Lan)
         {
-            if (b->Lan == 0)
+            if (!b->Lan)
                 return true;
         }
-        else if (b->Lan != 0)
+        else if (b->Lan)
         {
             return false;
         }
@@ -174,21 +174,21 @@ namespace
     // Retail: 0x00565f30
     bool CompareLockAsc(ServerInfo const* a, ServerInfo const* b)
     {
-        if (a->Password != 0)
+        if (a->Password)
         {
-            if (b->Password == 0)
+            if (!b->Password)
                 return true;
         }
-        else if (b->Password != 0)
+        else if (b->Password)
         {
             return false;
         }
-        if (a->AllowPvp != 0)
+        if (a->AllowPvp)
         {
-            if (b->AllowPvp == 0)
+            if (!b->AllowPvp)
                 return true;
         }
-        else if (b->AllowPvp != 0)
+        else if (b->AllowPvp)
         {
             return false;
         }
@@ -249,12 +249,12 @@ namespace
     // Retail: 0x005660e0
     bool CompareLanDesc(ServerInfo const* a, ServerInfo const* b)
     {
-        if (a->Lan != 0)
+        if (a->Lan)
         {
-            if (b->Lan == 0)
+            if (!b->Lan)
                 return false;
         }
-        else if (b->Lan != 0)
+        else if (b->Lan)
         {
             return true;
         }
@@ -264,21 +264,21 @@ namespace
     // Retail: 0x00566110
     bool CompareLockDesc(ServerInfo const* a, ServerInfo const* b)
     {
-        if (a->Password != 0)
+        if (a->Password)
         {
-            if (b->Password == 0)
+            if (!b->Password)
                 return false;
         }
-        else if (b->Password != 0)
+        else if (b->Password)
         {
             return true;
         }
-        if (a->AllowPvp != 0)
+        if (a->AllowPvp)
         {
-            if (b->AllowPvp == 0)
+            if (!b->AllowPvp)
                 return false;
         }
-        else if (b->AllowPvp != 0)
+        else if (b->AllowPvp)
         {
             return true;
         }
@@ -614,7 +614,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         CParagraphNode const paragraph;
         m_SubTitle->AppendNode(paragraph);
     }
-    m_SubTitle->AppendContent(g_InternetServerList != 0 ? m_SubTitleInternet : m_SubTitleLan);
+    m_SubTitle->AppendContent(g_InternetServerList ? m_SubTitleInternet : m_SubTitleLan);
     m_Refresh->SetInteractive(1);
 
     int const rowCount = (int)m_ServerTable->GetRowEdges().size();
@@ -904,17 +904,17 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
         SetCell(row, SERVER_COLUMN_VERSION, &text, versionMatch, selected);
     }
 
-    SetCell(row, SERVER_COLUMN_LAN, server->Lan != 0 ? &m_TextYes : &m_TextNo, versionMatch, selected);
+    SetCell(row, SERVER_COLUMN_LAN, server->Lan ? &m_TextYes : &m_TextNo, versionMatch, selected);
 
     // The lock and the skull: plain when selected, blue for this version, grey otherwise.
     {
         RenderDisplayList icons;
-        if (server->Password != 0)
+        if (server->Password)
         {
             CImageNode const image(selected ? m_Locked : (versionMatch ? m_BlueLock : m_GrayLock));
             RdlAppendClone(icons, image);
         }
-        if (server->AllowPvp != 0)
+        if (server->AllowPvp)
         {
             CImageNode const image(selected ? m_Skull : (versionMatch ? m_BlueSkull : m_GraySkull));
             RdlAppendClone(icons, image);
@@ -1144,7 +1144,7 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
     }
 
     // The restrictions.
-    if (server->AllowNewPlayers != 0 && server->Password == 0)
+    if (server->AllowNewPlayers && !server->Password)
         return;
     {
         CStyleNode const style(TEXT_STYLE_LIST);
@@ -1162,7 +1162,7 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
         CStyleNode const style(TEXT_STYLE_PAGE_BODY);
         m_ServerDetails->AppendNode(style);
     }
-    if (server->AllowNewPlayers == 0)
+    if (!server->AllowNewPlayers)
     {
         {
             CRDLRefNode const ref(m_DetailsNoNewPlayers);
@@ -1171,7 +1171,7 @@ void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServ
         CParagraphNode const paragraph;
         m_ServerDetails->AppendNode(paragraph);
     }
-    if (server->Password == 0)
+    if (!server->Password)
         return;
 
     {
@@ -1240,7 +1240,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
     // A locked server asks for a password (OK tool tip IDS_TIP_ACCEPT_PASSWORD); cancelling ends
     // the connect.
     std::wstring password(L"");
-    if (server->Password != 0 && !CNNPrompt::RunTextEntry(IDS_MP_PASSWORD_PROMPT, &password, false, IDS_TIP_ACCEPT_PASSWORD))
+    if (server->Password && !CNNPrompt::RunTextEntry(IDS_MP_PASSWORD_PROMPT, &password, false, IDS_TIP_ACCEPT_PASSWORD))
     {
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", __FILE__, __LINE__,
               "Password cancelled.\n");

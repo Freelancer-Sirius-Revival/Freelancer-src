@@ -527,7 +527,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
                 m_CharSelTime->ItemCount = 0;
                 m_CharScroll->SetRange(0.0f, 0.0f);
 
-                int const destroyed = g_LoginMgr.DestroyCharacter(victimID);
+                ServerWaitResult const destroyed = g_LoginMgr.DestroyCharacter(victimID);
                 if (destroyed == SERVER_WAIT_ANSWERED)
                 {
                     if (m_CharSelDesc->ItemCount > -1)
@@ -548,7 +548,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
                     CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
                     m_SlideT = SLIDE_IN_START;
                     g_LoginMgr.ReloadFactions();
-                    int const relisted = g_LoginMgr.RequestCharacterInfo();
+                    ServerWaitResult const relisted = g_LoginMgr.RequestCharacterInfo();
                     if (relisted == SERVER_WAIT_ANSWERED)
                     {
                         RefillLists();

@@ -77,10 +77,10 @@ void ClearPlayerShipWatcher();
 // Cleared by the spawn before IServer::PlayerLaunch, set by the IClient launch handler, waited
 // on by the space init.
 void SetPlayerLaunchAcknowledged(bool acknowledged);
-// The space init's side of the create-ship and launch bytes: both create-ship bytes cleared
-// after IServer::RequestCreateShip, and the addresses of the two bytes the wait loop waits on.
+// The space init's side of the create-ship and launch answers: both create-ship values cleared
+// after IServer::RequestCreateShip, and the addresses of the two flags the wait loop waits on.
 void ClearPlayerCreateShipResponse();
-unsigned char* GetPlayerCreateShipAnsweredByte();
-unsigned char* GetPlayerLaunchAcknowledgedByte();
+bool* GetPlayerCreateShipAnsweredByte();
+bool* GetPlayerLaunchAcknowledgedByte();
 
 CClientShipGameobj* SpawnPlayerShip();

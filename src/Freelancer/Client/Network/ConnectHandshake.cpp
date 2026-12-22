@@ -35,7 +35,7 @@ extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
 
 // After the first multiplayer wait, the player can cancel. Both waits use the same start time.
 // Retail: 0x005a89b0
-ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout)
+ServerWaitResult WaitForServerResponse(bool* response, float mpTimeout, float spTimeout)
 {
     ServerWaitResult result = SERVER_WAIT_ANSWERED;
     g_ConnectResult = 0;
@@ -47,7 +47,7 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
     }
 
     // x87: the loop ends only when Timeout < Elapsed; equal or unordered keeps pumping.
-    while (*response == 0 && !g_ServerDisconnected && g_ConnectResult == 0 && g_Server != nullptr)
+    while (!*response && !g_ServerDisconnected && g_ConnectResult == 0 && g_Server != nullptr)
     {
         g_Server->Update();
         double const elapsed = Timing::Read() - (double)startTime;
@@ -63,7 +63,7 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
         BlockingDialogClose();
     }
 
-    if (!SinglePlayer() && *response == 0)
+    if (!SinglePlayer() && !*response)
     {
         if (g_ServerDisconnected)
         {
@@ -74,7 +74,7 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
             // The NN_NetworkOperation wait.
             NNNetworkOperationOpen(IDS_MP_PLEASE_WAIT);
             int exitCode = 0;              // PumpMessages' exit code
-            while (*response == 0)
+            while (!*response)
             {
                 // A drop or a DirectPlay error ends the wait as it is.
                 if (g_ServerDisconnected || g_ConnectResult != 0)

@@ -302,7 +302,7 @@ bool MenuNavState::StartSinglePlayer()
         return false;
     g_LoginMgr.Reset();
     g_LoginMgr.ReloadFactions();
-    return g_LoginMgr.RequestCharacterInfo() != 0;
+    return g_LoginMgr.RequestCharacterInfo() != SERVER_WAIT_FAILED;
 }
 
 // Enter one state. Changing CurrentState here queues another entry in the same Update.
@@ -595,7 +595,7 @@ void MenuNavState::EnterLogin()
         return;
     }
     // LoginToServer sends it.
-    g_LoginMgr.SetCreateAccount(1);
+    g_LoginMgr.SetCreateAccount(true);
     // The login name is the account's signature of the current server's ServerSig.
     g_LoginMgr.SetLoginName(std::wstring(
         account.GetServerSignature(g_LoginMgr.GetCurrentServer().ServerSig.c_str())
@@ -675,7 +675,7 @@ void MenuNavState::ReturnFromGame()
     // MENU_STATE_RETURN_FROM_GAME: back from the game. To the character list ->
     // MENU_STATE_CHARACTER_SELECT; otherwise the character by the player's kept name, and on
     // success straight back into the game (MENU_STATE_IN_GAME).
-    if (g_LoginMgr.RequestCharacterInfo() == 0)
+    if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_FAILED)
     {
         return;
     }

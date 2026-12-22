@@ -17,7 +17,7 @@ struct MirrorPropertyBucket
 {
     MirrorPropertyBucket()
         : List(false)
-        , Complete(0)
+        , Complete(false)
     {
     }
 
@@ -37,7 +37,7 @@ struct MirrorPropertyBucket
             node->Data = nullptr;
         }
         List.Free();
-        Complete = 0;
+        Complete = false;
     }
 
     // The element with value's key (GetKey) is replaced by a copy appended at the tail.
@@ -89,5 +89,5 @@ struct MirrorPropertyBucket
     }
 
     CMetaList<T> List;
-    unsigned char Complete;   // set by the LocationController once the list is complete
+    bool Complete;            // set by the LocationController once the list is complete
 };

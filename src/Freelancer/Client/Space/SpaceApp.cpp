@@ -824,7 +824,7 @@ bool CSpaceApp::Init(int param)
 
     // No answer -- single player raises the quit request (leave the frame loop), multiplayer
     // g_ServerDisconnected; next state CLIENT_STATE_STAY, return true.
-    if (*GetPlayerCreateShipAnsweredByte() == 0)
+    if (!*GetPlayerCreateShipAnsweredByte())
     {
         if (SinglePlayer())
             SetClientQuitRequested(true);
@@ -921,7 +921,7 @@ bool CSpaceApp::Init(int param)
 
     // No launch answer -> the quit request (single player) or g_ServerDisconnected.
     WaitForServerResponse(GetPlayerLaunchAcknowledgedByte(), 5.0f, 60.0f);
-    if (*GetPlayerLaunchAcknowledgedByte() == 0)
+    if (!*GetPlayerLaunchAcknowledgedByte())
     {
         if (SinglePlayer())
             SetClientQuitRequested(true);

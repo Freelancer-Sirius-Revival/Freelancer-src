@@ -8,7 +8,6 @@
 #include "Core/Player.h"
 #include "ConnectFlow.h"
 #include "Core/Globals.h"
-#include "Core/ClientState.h"
 #include "LoginMgr.h"
 
 #include "Common/CmnMisc.h"
@@ -25,7 +24,7 @@ namespace
     // Retail: 0x005accb0
     bool MenuMPSessionIsReady(ServerInfo const* server)
     {
-        if (server->AddressValid == 0)
+        if (!server->AddressValid)
             return false;
         if (server->SessionValid == 0)
             return false;
@@ -34,10 +33,10 @@ namespace
 } // namespace
 
 // Retail: 0x005b20a0
-int ComputeInitialEnvironment()
+ClientState ComputeInitialEnvironment()
 {
     // The default result is the menu (CIntroFocus).
-    int result = CLIENT_STATE_MENU;
+    ClientState result = CLIENT_STATE_MENU;
     // The [Login] auto-login: CLoginMgr::LoadConfig fills both names from [Login].
     bool const autoLogin =
         !g_LoginMgr.GetLoginNameRef().empty() && g_LoginMgr.GetSelectCharacterName()[0] != 0;
@@ -48,7 +47,7 @@ int ComputeInitialEnvironment()
     {
         result = CLIENT_STATE_QUIT;
         if (ConnectAndLogin(g_Display.INIPath.Text) &&
-            g_LoginMgr.RequestCharacterInfo() != 0 &&
+            g_LoginMgr.RequestCharacterInfo() != SERVER_WAIT_FAILED &&
             g_LoginMgr.SelectAutoCharacter())
         {
             // With a player base the client starts docked there, otherwise in space.

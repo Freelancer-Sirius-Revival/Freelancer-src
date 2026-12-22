@@ -478,10 +478,10 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
                                        &internetCaption, &choice, false))
             return true;
 
-        g_EnumerateLanHosts = 1;
-        g_InternetServerList = 0;
+        g_EnumerateLanHosts = true;
+        g_InternetServerList = false;
         if (choice == SERVER_LIST_INTERNET)
-            g_InternetServerList = 1;
+            g_InternetServerList = true;
         g_LoginMgr.ResetServerLists();
 
         // The slide-out of MENU_STATE_LOAD_GAME.

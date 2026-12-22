@@ -31,7 +31,7 @@ bool ConnectToServer(char const* iniPath)
 
     if (StartServer(iniPath))
     {
-        int const result = g_LoginMgr.Connect(true);
+        ServerWaitResult const result = g_LoginMgr.Connect(true);
         if (result == SERVER_WAIT_ANSWERED)
         {
             return true;
@@ -64,14 +64,14 @@ bool LoginToServer()
         return false;
     }
 
-    int result;
+    ServerWaitResult result;
     if (SinglePlayer())
     {
-        g_LoginMgr.SetCreateAccount(0);
+        g_LoginMgr.SetCreateAccount(false);
         result = g_LoginMgr.Login();
         if (result != SERVER_WAIT_ANSWERED && g_LoginMgr.GetLoginStatus() == LOGIN_NO_ACCOUNT)
         {
-            g_LoginMgr.SetCreateAccount(1);
+            g_LoginMgr.SetCreateAccount(true);
             result = g_LoginMgr.Login();
         }
     }

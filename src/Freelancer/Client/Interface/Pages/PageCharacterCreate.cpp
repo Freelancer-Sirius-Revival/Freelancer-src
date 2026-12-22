@@ -404,7 +404,7 @@ void CPageCharacterCreate::Confirm()
     if (m_Selection->Name[0] == L'\0')
         return;
 
-    int const code = g_LoginMgr.CreateNewCharacter(*m_Selection);
+    ServerWaitResult const code = g_LoginMgr.CreateNewCharacter(*m_Selection);
     if (code == SERVER_WAIT_ANSWERED)
     {
         m_LeaveDirection = CHAR_CREATE_LEAVE_CREATED;

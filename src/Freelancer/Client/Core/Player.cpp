@@ -743,7 +743,7 @@ bool IsCharacterInfoPlayable(CharacterSet::CharacterInfo const* charInfo)
 // Retail: 0x005aa9c0
 void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
 {
-    g_LoginMgr.SetCharacterInfoArrived(1);
+    g_LoginMgr.SetCharacterInfoArrived(true);
 
     // Each record is copied into a fresh one and appended.
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;

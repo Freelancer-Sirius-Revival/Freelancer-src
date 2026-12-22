@@ -46,7 +46,7 @@ struct ServerInfo
     int IpAddress;
     unsigned int Port;              // 0 = use Ports
     std::vector<unsigned int> Ports; // ports joined with ',' by Connect
-    int AddressValid;              // 1 when host and port are filled in
+    bool AddressValid;              // host and port are filled in
     // A ServerPing at first; 0 in single player; the DirectPlay round trip in ms, kept as the
     // unsigned minimum (OnAddHost); ServerFilter range key.
     int Ping;
@@ -55,8 +55,8 @@ struct ServerInfo
     int ResponseCount;              // raised by every enum reply for a known server
     // The original has a byte here that the constructor zeroes and the copies copy; nothing
     // reads it.
-    unsigned char EnumInFlight;       // cleared on every copy into m_PendingDirectServers
-    unsigned char Lan;       // ServerFilter key
+    bool EnumInFlight;                // cleared on every copy into m_PendingDirectServers
+    bool Lan;                // ServerFilter key
     int MissedPingCount;
     std::wstring Name;              // "MP Connect: Server %S"
     std::wstring Description;        // L"" in single player
@@ -67,9 +67,9 @@ struct ServerInfo
     int MaxPlayers;                 // 1 in single player; dwMaxPlayers - 1
     unsigned int Version;           // g_ClientGlobals.PackedVersion in single player
     unsigned int ID;                // key of FindServer / the login history
-    unsigned char Password;        // PageServerSelect asks for a password
-    unsigned char AllowNewPlayers;
-    unsigned char AllowPvp;
+    bool Password;                 // PageServerSelect asks for a password
+    bool AllowNewPlayers;
+    bool AllowPvp;
     int SessionValid;              // 2 when the session description is filled in
 };
 
@@ -108,6 +108,19 @@ struct FLoginHistory
 };
 
 
+// The result of WaitForServerResponse, passed on by CLoginMgr's Connect, Login and character
+// requests.
+enum ServerWaitResult : int
+{
+    SERVER_WAIT_FAILED = 0,          // timeout, no server, or disconnected
+    SERVER_WAIT_ANSWERED = 1,
+    SERVER_WAIT_CANCELLED = 2,       // the player closed the multiplayer wait
+    SERVER_WAIT_SESSION_FULL = 4,    // the connect error DPNERR_SESSIONFULL
+    SERVER_WAIT_CONNECT_ERROR = 5,   // any other connect error
+    SERVER_WAIT_WRONG_PASSWORD = 6,  // the connect error DPNERR_INVALIDPASSWORD
+    SERVER_WAIT_NAME_REFUSED = 4,    // CreateNewCharacter only: no character came back
+};
+
 class CLoginMgr : public Gun2::IGUNQueueRead, public CDPClient
 {
 public:
@@ -124,11 +137,11 @@ public:
     // ServerSig and ID, or appends a new one.
     void OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response) override;
 
-    int Connect(bool disconnectFirst);
+    ServerWaitResult Connect(bool disconnectFirst);
     void OnConnectResponse(unsigned int clientID);  // called by IClientImpl::OnConnect
     bool SetupSinglePlayer();
     bool Logout();
-    int Login();
+    ServerWaitResult Login();
     // After a multiplayer login: the current server's id becomes the history's CurrentID, its
     // record gets the login name and time(nullptr), and the history is saved. Returns Save's
     // result (Login ignores it).
@@ -137,16 +150,17 @@ public:
     std::wstring GetLoginPassword() const;          // A copy of m_LoginPassword
     ServerInfo GetCurrentServer() const;           // A copy of m_CurrentServer
     void OnLoginResponse(unsigned int clientID, unsigned char const* status);
-    int RequestCharacterInfo();
-    // RequestCharacterInfo's shape around IServer::DestroyCharacter: no server -> 0; otherwise
-    // the list is dropped and the answer awaited (SERVER_WAIT_ANSWERED = it came).
-    int DestroyCharacter(CharacterID const& charID);
-    // DestroyCharacter's shape around IServer::CreateNewCharacter: no server -> 0; the list
-    // dropped, the request sent, the answer awaited. An answer that came with a roster returns
-    // the wait's result; an answer with an empty roster asks for the character info again and
-    // turns that wait's SERVER_WAIT_ANSWERED into SERVER_WAIT_NAME_REFUSED. SERVER_WAIT_ANSWERED
-    // means created, SERVER_WAIT_NAME_REFUSED means refused.
-    int CreateNewCharacter(CreateCharacterInfo const& info);
+    ServerWaitResult RequestCharacterInfo();
+    // RequestCharacterInfo's shape around IServer::DestroyCharacter: no server ->
+    // SERVER_WAIT_FAILED; otherwise the list is dropped and the answer awaited (SERVER_WAIT_ANSWERED = it came).
+    ServerWaitResult DestroyCharacter(CharacterID const& charID);
+    // DestroyCharacter's shape around IServer::CreateNewCharacter: no server ->
+    // SERVER_WAIT_FAILED; the list dropped, the request sent, the answer awaited. An
+    // answer that came with a roster returns the wait's result; an answer with an empty roster
+    // asks for the character info again and turns that wait's SERVER_WAIT_ANSWERED into
+    // SERVER_WAIT_NAME_REFUSED. SERVER_WAIT_ANSWERED means created, SERVER_WAIT_NAME_REFUSED
+    // means refused.
+    ServerWaitResult CreateNewCharacter(CreateCharacterInfo const& info);
     // The record at index in Characters, or null past the end.
     CharacterSet::CharacterInfo* CharacterAt(int index);
     void Reset();
@@ -159,14 +173,14 @@ public:
     IGunConnection::ConnectStatus GetGunStatus();
     void DestroyGun();
     ServerInfo* FindServer(unsigned int id);
-    // False unless server.AddressValid and server.SessionValid are both non-zero; otherwise
+    // False unless server.AddressValid is set and server.SessionValid is not zero; otherwise
     // m_CurrentServer = server, true.
     bool SetCurrentServer(ServerInfo const& server);
     // With the internet list picked (g_InternetServerList) and no Gun yet: a CGunWrapper on
     // "gundll.dll" for m_ListServerHost:m_ListServerPort, request count 0. Always true.
     bool CreateGun();
-    // Without a connected browser: m_ServerListRequestPending = 1 and false. With one:
-    // m_ServerListRequestPending = 0 and, the first time only (m_ServerListPage == 0),
+    // Without a connected browser: m_ServerListRequestPending set and false. With one:
+    // m_ServerListRequestPending cleared and, the first time only (m_ServerListPage == 0),
     // RequestPage(SERVER_LIST_VIEW_ID, 0, 0, 0, 0) and m_ServerListPage + 1 -> true.
     bool RequestServerList();
     // LAN enumeration, LAN entries aging out (ping SERVER_PING_NO_ANSWER after 5 s, dropped
@@ -209,7 +223,7 @@ public:
     // record, its name included, into the player globals (Player.cpp).
     bool SelectCharacter(CharacterSet::CharacterInfo* info);
     // Called by IClientImpl::SendServerCharSelectVerified with the CharacterSelect answer:
-    // m_CharacterSelectResponse = 1 and the response fields (Player.cpp
+    // m_CharacterSelectResponse set and the response fields (Player.cpp
     // NotifyCharacterSelectComplete).
     void OnCharacterSelectResponse(ServerCharSelectVerifiedInfo const& response);
     void SetListServerHost(char const* host);
@@ -227,9 +241,9 @@ public:
     void SetLoginName(std::wstring&& value) { m_LoginName = std::move(value); }
     void SetLoginPassword(wchar_t const* value) { m_LoginPassword = value; }
     void SetLoginPassword(std::wstring&& value) { m_LoginPassword = std::move(value); }
-    void SetCreateAccount(unsigned char value) { m_CreateAccount = value; }
+    void SetCreateAccount(bool value) { m_CreateAccount = value; }
     LoginStatus GetLoginStatus() const { return m_LoginStatus; }
-    void SetCharacterInfoArrived(unsigned char value) { m_CharacterInfoArrived = value; }
+    void SetCharacterInfoArrived(bool value) { m_CharacterInfoArrived = value; }
     wchar_t const* GetSelectCharacterName() const { return m_SelectCharacterName; }
     unsigned int GetServerListPage() const { return m_ServerListPage; }
 
@@ -241,12 +255,12 @@ private:
     std::vector<ServerInfo> m_PendingDirectServers;
     std::vector<ServerInfo> m_RetryDirectServers;
     // The original has a connect timeout here (90.0) that nothing reads.
-    unsigned char m_ConnectedFlag;                       // set by OnConnectResponse
+    bool m_ConnectedFlag;                                // set by OnConnectResponse
     std::wstring m_LoginName;                         // L"SinglePlayer" at first
     std::wstring m_LoginPassword;
-    unsigned char m_CreateAccount;                   // LoginInfo::CreateFlag
+    bool m_CreateAccount;                            // LoginInfo::CreateFlag
     // The original has a login timeout here (50000.0) that nothing reads.
-    unsigned char m_LoginResponse;                   // set by OnLoginResponse
+    bool m_LoginResponse;                            // set by OnLoginResponse
     LoginStatus m_LoginStatus;                        // LOGIN_STATUS_UNANSWERED at construction
 public:
     COwnerList<CharacterSet::CharacterInfo> Characters; // filled by CharacterSelectReceiveCharacterInfo
@@ -255,18 +269,18 @@ public:
     unsigned int SaveFailureCount;
 private:
     // The original has a character info timeout here (3000.0) that nothing reads.
-    unsigned char m_CharacterInfoArrived;
+    bool m_CharacterInfoArrived;
     // A copy of every NewChar [Faction] record (NewCharDB.h), rebuilt by ReloadFactions.
     std::vector<NewCharFaction> m_Factions;
     wchar_t m_SelectCharacterName[24];                // [Login] char
     // The original has a character select timeout here (3000.0) that nothing reads.
-    unsigned char m_CharacterSelectResponse;                      // CharacterSelect answered
+    bool m_CharacterSelectResponse;                               // CharacterSelect answered
     std::string m_ListServerHost;                     // "FLListServer2"
     unsigned int m_ListServerPort;
     CGunWrapper* m_Gun;
-    unsigned char m_ServerListChanged;
+    bool m_ServerListChanged;
     unsigned int m_ServerListPage;
-    unsigned char m_ServerListRequestPending;
+    bool m_ServerListRequestPending;
     FLoginHistory m_Logins;
     unsigned int m_InFlightDirectEnums;
 };
@@ -282,24 +296,11 @@ extern IChatServer* g_ChatServer;
 extern long g_ConnectResult;         // set by HandleConnectError
 extern char g_LocalServerDll[32];    // "Server.dll", or [Freelancer] local_server
 
-// The LAN / INTERNET pick of TypeSelect's multiplayer prompt: the first is set to 1, the second
+// The LAN / INTERNET pick of TypeSelect's multiplayer prompt: the first is set, the second
 // to (choice == INTERNET). Read by PingServers (LAN enumeration), CreateGun and
 // PageServerSelect.
-extern unsigned char g_EnumerateLanHosts;  // initially 1
-extern unsigned char g_InternetServerList; // initially 1
-
-// The result of WaitForServerResponse, passed on by CLoginMgr's Connect, Login and character
-// requests.
-enum ServerWaitResult : int
-{
-    SERVER_WAIT_FAILED = 0,          // timeout, no server, or disconnected
-    SERVER_WAIT_ANSWERED = 1,
-    SERVER_WAIT_CANCELLED = 2,       // the player closed the multiplayer wait
-    SERVER_WAIT_SESSION_FULL = 4,    // the connect error DPNERR_SESSIONFULL
-    SERVER_WAIT_CONNECT_ERROR = 5,   // any other connect error
-    SERVER_WAIT_WRONG_PASSWORD = 6,  // the connect error DPNERR_INVALIDPASSWORD
-    SERVER_WAIT_NAME_REFUSED = 4,    // CreateNewCharacter only: no character came back
-};
+extern bool g_EnumerateLanHosts;   // set at the start
+extern bool g_InternetServerList;  // set at the start
 
 // Pump the server for up to spTimeout seconds. In multiplayer, show a cancellable dialog
 // after mpTimeout seconds. Both timeouts count from the start of the request.
@@ -308,4 +309,4 @@ enum ServerWaitResult : int
 constexpr float SERVER_WAIT_DIALOG_SECONDS = 5.0f;
 constexpr float SERVER_WAIT_LIMIT_SECONDS = 60.0f;
 
-ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout);
+ServerWaitResult WaitForServerResponse(bool* response, float mpTimeout, float spTimeout);

@@ -149,7 +149,7 @@ namespace
             ShutdownServerConnection();
             return EnterMenuState(nullptr);
         }
-        if (g_LoginMgr.RequestCharacterInfo() == 0)
+        if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_FAILED)
         {
             ShutdownServerConnection();
             return EnterMenuState(nullptr);

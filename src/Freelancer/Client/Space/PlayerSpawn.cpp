@@ -55,8 +55,8 @@ namespace
     // The BaseWatcher on the player's Ship gameobj. SpawnPlayerShip points it at the gameobj it
     // builds; GetPlayerObjRW turns the watched pointer back into the IObjRW.
     static BaseWatcher s_PlayerShipWatcher;
-    // See PlayerSpawn.h. A byte, because the wait takes it by address.
-    static unsigned char s_PlayerLaunchAcknowledged = 0;
+    // See PlayerSpawn.h. The wait takes it by address.
+    static bool s_PlayerLaunchAcknowledged = false;
 
     // The player's 99 waypoint records and the count.
     static const int MAX_PLAYER_WAYPOINTS = 99;
@@ -227,29 +227,29 @@ namespace
     // IClientImpl::SendServerRequestCreateShipResp; the space init clears both after the
     // request and waits on the second.
     unsigned char s_PlayerCreateShipResult = 0;
-    unsigned char s_PlayerCreateShipAnswered = 0;
+    bool s_PlayerCreateShipAnswered = false;
 } // namespace
 
 void SetPlayerCreateShipResponse(unsigned char result, unsigned characterID)
 {
     // The only writer of s_PlayerCharacterID.
-    s_PlayerCreateShipAnswered = 1;
+    s_PlayerCreateShipAnswered = true;
     s_PlayerCreateShipResult = result;
     s_PlayerCharacterID = characterID;
 }
 
 void ClearPlayerCreateShipResponse()
 {
-    s_PlayerCreateShipAnswered = 0;
+    s_PlayerCreateShipAnswered = false;
     s_PlayerCreateShipResult = 0;
 }
 
-unsigned char* GetPlayerCreateShipAnsweredByte()
+bool* GetPlayerCreateShipAnsweredByte()
 {
     return &s_PlayerCreateShipAnswered;
 }
 
-unsigned char* GetPlayerLaunchAcknowledgedByte()
+bool* GetPlayerLaunchAcknowledgedByte()
 {
     return &s_PlayerLaunchAcknowledged;
 }
@@ -293,7 +293,7 @@ void ClearPlayerShipWatcher()
 
 void SetPlayerLaunchAcknowledged(bool acknowledged)
 {
-    s_PlayerLaunchAcknowledged = acknowledged ? 1 : 0;
+    s_PlayerLaunchAcknowledged = acknowledged;
 }
 
 // Register the ship and bind the player watcher before asking the server to launch it.

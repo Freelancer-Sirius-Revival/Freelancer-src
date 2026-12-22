@@ -72,7 +72,7 @@ namespace
     //
     // Rooms live in a std::list, not a vector: the room map stores pointers into it.
     // ------------------------------------------------------------------
-    // The base runtime: two MirrorDatabase caches and the market. The caches' Complete bytes are
+    // The base runtime: two MirrorDatabase caches and the market. The caches' Complete flags are
     // the "synchronised" flags: the IClient completion handlers set them while LoadLocationBase
     // waits on each; one still clear after the wait ends the base load (quit in single player,
     // disconnect otherwise).
@@ -385,22 +385,22 @@ namespace
         // set (the IClient completion slots wrote it).
         if (!s_LocationNoServerNotify)
         {
-            unsigned char* const syncFlags[3] = {
+            bool* const syncFlags[3] = {
                 &entry->State->Characters.Complete,
                 &entry->State->ScriptBehaviors.Complete,
                 &entry->State->AmbientScripts.Complete,
             };
             for (int syncIndex = 0; syncIndex < 3; ++syncIndex)
             {
-                unsigned char* const flag = syncFlags[syncIndex];
+                bool* const flag = syncFlags[syncIndex];
                 if (WaitForServerResponse(flag, SERVER_WAIT_DIALOG_SECONDS,
                                           SERVER_WAIT_LIMIT_SECONDS) != SERVER_WAIT_ANSWERED)
                 {
                     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                           "Synchronization failed\n");
-                    *flag = 0;
+                    *flag = false;
                 }
-                if (*flag != 0)
+                if (*flag)
                     continue;
 
                 if (SinglePlayer())
@@ -434,28 +434,28 @@ namespace
         if (s_LocationNoServerNotify)
             return;
 
-        entry->Runtime->MissionOffers.Complete = 0;
-        entry->Runtime->News.Complete = 0;
+        entry->Runtime->MissionOffers.Complete = false;
+        entry->Runtime->News.Complete = false;
         IServer* const server = GetLocalServerInterface();
         if (server != nullptr)
             server->BaseInfoRequest(baseID, GetPlayerConnectionID(), true);
 
         // Same synchronisation as EnsureRoomRuntime, for the two base buckets.
-        unsigned char* const syncFlags[2] = {
+        bool* const syncFlags[2] = {
             &entry->Runtime->MissionOffers.Complete,
             &entry->Runtime->News.Complete,
         };
         for (int syncIndex = 0; syncIndex < 2; ++syncIndex)
         {
-            unsigned char* const flag = syncFlags[syncIndex];
+            bool* const flag = syncFlags[syncIndex];
             if (WaitForServerResponse(flag, SERVER_WAIT_DIALOG_SECONDS,
                                       SERVER_WAIT_LIMIT_SECONDS) != SERVER_WAIT_ANSWERED)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
                       "Synchronization failed\n");
-                *flag = 0;
+                *flag = false;
             }
-            if (*flag != 0)
+            if (*flag)
                 continue;
 
             if (SinglePlayer())
@@ -604,7 +604,7 @@ void SetClientLocationBaseMissionListComplete(unsigned baseID)
 {
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
-        entry->Runtime->MissionOffers.Complete = 1;
+        entry->Runtime->MissionOffers.Complete = true;
 }
 
 // Retail: 0x0043a960
@@ -644,7 +644,7 @@ void SetClientLocationBaseNewsListComplete(unsigned baseID)
 {
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
-        entry->Runtime->News.Complete = 1;
+        entry->Runtime->News.Complete = true;
 }
 
 // Retail: 0x0043ab60
@@ -683,7 +683,7 @@ void SetClientLocationRoomCharactersComplete(unsigned locationID)
 {
     FLocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
-        state->Characters.Complete = 1;
+        state->Characters.Complete = true;
 }
 
 // Retail: 0x0043ade0
@@ -707,7 +707,7 @@ void SetClientLocationRoomScriptBehaviorsComplete(unsigned locationID)
 {
     FLocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
-        state->ScriptBehaviors.Complete = 1;
+        state->ScriptBehaviors.Complete = true;
 }
 
 // Retail: 0x0043b080
@@ -731,7 +731,7 @@ void SetClientLocationRoomAmbientScriptsComplete(unsigned locationID)
 {
     FLocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
-        state->AmbientScripts.Complete = 1;
+        state->AmbientScripts.Complete = true;
 }
 
 MirrorPropertyBucket<CharacterProperties>* GetClientLocationRoomCharacters(unsigned locationID)
