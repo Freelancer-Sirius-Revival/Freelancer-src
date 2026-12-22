@@ -10,6 +10,7 @@
 #include "Shared.h"
 #include "Ramp.h"
 #include "Decomp/BitCast.h"
+#include "Render/ICamera.h"
 
 #include <cstdint>
 #include <cstring>
@@ -101,23 +102,6 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
-    void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other)
-    {
-        const Vector offset = other.Center - sphere.Center;
-        const float distance = Length(offset);
-        if (distance + sphere.Radius < other.Radius)
-        {
-            sphere = other;
-            return;
-        }
-        if (distance + other.Radius < sphere.Radius)
-            return;
-        const float radius = (sphere.Radius + other.Radius + distance) * 0.5f;
-        if (distance > BOUNDS_MERGE_MIN_DISTANCE)
-            sphere.Center += offset * ((radius - sphere.Radius) / distance);
-        sphere.Radius = radius;
-    }
-
     // Pipeline calls CFXPerpAppearance::DrawOrEnqueue makes: SetTextureStageTexture and
     // SetModelview.
     void CallRenderPipelineSetTexture(IRenderPipeline* pipeline, int stage, RpTextureHandle* handle)
@@ -162,6 +146,24 @@ namespace AlchemyImpl
             }
         }
     } // namespace
+
+    void SubmitQuad(AlDrawContext& context, const Vector (&corners)[QUAD_VERTEX_COUNT],
+                    unsigned long diffuse, const TextureFrame& frame, QuadTextureOrder order)
+    {
+        unsigned short indices[QUAD_VERTEX_COUNT];
+        for (unsigned long corner = 0; corner < QUAD_VERTEX_COUNT; ++corner)
+        {
+            const bool firstHalf = corner < 2;
+            const bool even = (corner & 1) == 0;
+            const bool atU1 = order == QuadTextureOrder::U_CHANGES_FIRST ? even : firstHalf;
+            const bool atV0 = order == QuadTextureOrder::U_CHANGES_FIRST ? firstHalf : even;
+            const Vector& pos = corners[corner];
+            indices[corner] = context.SubmitVertex(pos.x, pos.y, pos.z, diffuse, atU1 ? frame.U1 : frame.U0,
+                                                   atV0 ? frame.V0 : frame.V1);
+        }
+        // The opposite winding to SubmitQuadIndices.
+        context.SubmitQuadIndices(indices[3], indices[2], indices[1], indices[0]);
+    }
 
     // The billboard lists use the opposite winding to SubmitQuadIndices.
     void StoreQuadIndices(AlDrawContext& context, unsigned short i0, unsigned short i1,
@@ -607,6 +609,21 @@ namespace AlchemyImpl
         CFXBillboardPropertySet* const set = new CFXBillboardPropertySet(m_PropertyClass);
         build(*set);
         AdoptPropertySet(set);
+    }
+
+    float CFXBillboardAppearance::GetLODScale() const
+    {
+        return (float)m_Descriptor->EffectScaleRamp->Eval(m_AppearanceOuterTime, m_LODInput);
+    }
+
+    Vector CFXBillboardAppearance::GetCameraInNodeSpace() const
+    {
+        Transform inverse;
+        float inverseW;
+        Shared3DMath()->GeneralInverse(inverse, inverseW, m_NodeWorldXform);
+        Vector position;
+        Shared3DMath()->TransformXform(position, inverse, *g_DrawCookie->GetPosition());
+        return position;
     }
 
     void CFXBillboardAppearance::UpdateSpriteTexture(float dt, INestedSingleRamp* CAppearanceRampDescriptor::*commonFrame)

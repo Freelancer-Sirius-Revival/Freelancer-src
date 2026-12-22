@@ -135,6 +135,19 @@ namespace AlchemyImpl
         return true;
     }
 
+    // v with length 1; the y axis when v is not longer than 1e-6.
+    inline Vector NormalizeOrY(const Vector& v)
+    {
+        const float MIN_LENGTH = 1e-6f;
+        return Length(v) > MIN_LENGTH ? Normalize(v) : Vector{0.0f, 1.0f, 0.0f};
+    }
+
+    // The MergeBoundingSphere centre moves towards a new sphere only when the two centres are
+    // farther apart than this.
+    constexpr double BOUNDS_MERGE_MIN_DISTANCE = 1e-6;
+    // Grows sphere to the smallest sphere around itself and other.
+    void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other);
+
     void FillIdentity3X3(Matrix* out);
     void LerpVel3(Vector& vel, const Vector& target, float alpha);
     void LerpVel3(Vector& vel, double targetX, float targetY, float targetZ, float alpha);

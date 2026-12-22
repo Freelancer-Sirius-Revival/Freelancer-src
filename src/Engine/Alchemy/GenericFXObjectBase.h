@@ -34,10 +34,6 @@
 // CFXEmitterBase in Emitters.h.
 namespace AlchemyImpl
 {
-    // The GetBoundingSphere merges move the centre towards a new sphere only when the two
-    // centres are farther apart than this.
-    constexpr double BOUNDS_MERGE_MIN_DISTANCE = 1e-6;
-
     // The appearance texture path passes ITextureLibrary a NameKey with the name "???" and
     // the descriptor's texture CRC.
 

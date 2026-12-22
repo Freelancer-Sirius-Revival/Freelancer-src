@@ -55,7 +55,6 @@ namespace AlchemyImpl
 
         // Blend, texture, fill mode (scoped) and the node's view transform.
         void ApplyDrawState();
-        BoundingSphere GetRingSphere(const PooledParticle* p) const;
         // The ribbon over the particle list (newest first).
         void FillRibbon();
         bool FindFieldTip(const Vector& headPos, Vector& outTip) const;

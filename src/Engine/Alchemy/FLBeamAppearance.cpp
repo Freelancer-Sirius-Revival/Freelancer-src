@@ -122,36 +122,15 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The sphere around one ring.
-    BoundingSphere CFLBeamAppearance::GetRingSphere(const PooledParticle* p) const
-    {
-        const float t = p->InvDuration * p->Age;
-        const double scale = m_Descriptor->EffectScaleRamp->Eval(m_AppearanceOuterTime, m_LODInput);
-        const double size = m_Descriptor->PrimarySizeRamp->Eval(m_AppearanceOuterTime, t);
-        const double width = m_Descriptor->TexFrameRamp->Eval(m_AppearanceOuterTime, t);
-        return {p->Pos, (float)(width * size * scale * 0.5)};
-    }
-
-    // The sphere around the rings, in world space: the first, then the last, then those between
-    // them.
+    // The sphere around one ring has half the ring's width as radius.
     // Retail: 0x062050c0
     Genresult DACOM_API CFLBeamAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
-        const PooledParticle* const head = m_InstanceListHead;
-        if (head == nullptr)
-            return GR_GENERIC;
-
-        BoundingSphere sphere = GetRingSphere(head);
-        const PooledParticle* const tail = m_InstanceListTail;
-        if (head != tail)
-        {
-            MergeBoundingSphere(sphere, GetRingSphere(tail));
-            for (const PooledParticle* p = head->Next; p != tail; p = p->Next)
-                MergeBoundingSphere(sphere, GetRingSphere(p));
-        }
-        outSphere->Radius = sphere.Radius;
-        Shared3DMath()->TransformXform(outSphere->Center, m_NodeWorldXform, sphere.Center);
-        return GR_OK;
+        const float scale = GetLODScale();
+        return GetParticleBounds(outSphere, [&](float lifeShare) {
+            return EvalRamp(m_Descriptor->TexFrameRamp, lifeShare) *
+                   EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale * 0.5;
+        });
     }
 
     // The basic draw's shape on batch list 3 and the beam draw context; the tail is the
@@ -357,13 +336,11 @@ namespace AlchemyImpl
     void CFLBeamAppearance::EvalRingParams(const PooledParticle* p, long ringIndex, float& outHalfWidth,
                                            unsigned long& outDiffuse, float& outV) const
     {
-        const float t = p->InvDuration * p->Age;
-        const double scale = m_Descriptor->EffectScaleRamp->Eval(m_AppearanceOuterTime, m_LODInput);
-        const double size = m_Descriptor->PrimarySizeRamp->Eval(m_AppearanceOuterTime, t);
-        const double width = m_Descriptor->TexFrameRamp->Eval(m_AppearanceOuterTime, t);
-        outHalfWidth = (float)(width * size * scale * 0.5);
+        const float t = LifeShare(*p);
+        outHalfWidth = (float)(EvalRamp(m_Descriptor->TexFrameRamp, t) * EvalRamp(m_Descriptor->PrimarySizeRamp, t) *
+                               GetLODScale() * 0.5);
 
-        const float alpha = (float)m_Descriptor->AlphaRamp->Eval(m_AppearanceOuterTime, t);
+        const float alpha = (float)EvalRamp(m_Descriptor->AlphaRamp, t);
         float rgb[3];
         m_Descriptor->ColorRamp->EvalRGB(rgb, m_AppearanceOuterTime, t);
         outDiffuse = PackRingColor(rgb, alpha);

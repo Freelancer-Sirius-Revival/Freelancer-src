@@ -126,6 +126,23 @@ namespace AlchemyImpl
         MatrixSetIdentity(*out);
     }
 
+    void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other)
+    {
+        const Vector offset = other.Center - sphere.Center;
+        const float distance = Length(offset);
+        if (distance + sphere.Radius < other.Radius)
+        {
+            sphere = other;
+            return;
+        }
+        if (distance + other.Radius < sphere.Radius)
+            return;
+        const float radius = (sphere.Radius + other.Radius + distance) * 0.5f;
+        if (distance > BOUNDS_MERGE_MIN_DISTANCE)
+            sphere.Center += offset * ((radius - sphere.Radius) / distance);
+        sphere.Radius = radius;
+    }
+
     // The lerp every field's ApplyFieldToVel repeats in place: one rounding per axis, at
     // the float store.
     void LerpVel3(Vector& vel, const Vector& target, float alpha)
