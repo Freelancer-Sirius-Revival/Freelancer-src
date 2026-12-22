@@ -246,7 +246,7 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
     {
         if (reader.IsValue("cube_size"))
         {
-            m_CubeSize = FloatToIntTrunc(reader.GetValueFloat(0));
+            CmnAsteroid::ReadCubeSize(reader, m_CubeSize);
         }
         else if (reader.IsValue("fill_dist"))
         {

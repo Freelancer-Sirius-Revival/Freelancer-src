@@ -59,6 +59,19 @@ namespace
     constexpr int MAX_FIELDS_PER_OBSERVER = 2;
 } // namespace
 
+void __cdecl ReadCubeSize(INIReader& reader, int& outCubeSize)
+{
+    int const cubeSize = (int)(long long)reader.GetValueFloat(0);
+    if (cubeSize < 1)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Field] cube_size = %s is below 1 metre; the size stays %d\n",
+                __FILE__, __LINE__, reader.GetFileName(), reader.GetValueString(0), outCubeSize);
+        return;
+    }
+    outCubeSize = cubeSize;
+}
+
 // On a boundary the cube farther from zero. Zero is on the negative side.
 // Retail: 0x062a2ff0
 int __cdecl ClosestCubeCoord(int coord, int cubeSize, int halfSize)

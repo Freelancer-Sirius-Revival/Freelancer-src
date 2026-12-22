@@ -35,6 +35,10 @@ namespace CmnAsteroid
         float Angles[3][4];
     };
 
+    // The value of the key "cube_size" of [Field], in metres. A value below 1 leaves outCubeSize as
+    // it is.
+    COMMON_API void __cdecl ReadCubeSize(INIReader& reader, int& outCubeSize);
+
     // The coordinate of the nearest cube.
     // retail: closest_cube_coord
     COMMON_API int __cdecl ClosestCubeCoord(int coord, int cubeSize, int halfSize);

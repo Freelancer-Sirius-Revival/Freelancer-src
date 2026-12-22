@@ -339,7 +339,7 @@ void SrvAsteroidField::Load(char const* path)
         while (reader.ReadValue())
         {
             if (reader.IsValue("cube_size"))
-                CubeSize = (int)(long long)reader.GetValueFloat(0);
+                CmnAsteroid::ReadCubeSize(reader, CubeSize);
             else if (reader.IsValue("fill_dist"))
                 fillDist = (int)(long long)reader.GetValueFloat(0);
             else if (reader.IsValue("empty_cube_frequency"))
