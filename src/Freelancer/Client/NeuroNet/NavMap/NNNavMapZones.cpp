@@ -858,6 +858,11 @@ void CNNNavMap::DrawTradeLanes()
             m_TradeLaneFrame = 0;
     }
 
+    // NavMapTextures.ini can leave the shape out.
+    TexShape* const shape = m_TradeLaneShapes[m_TradeLaneFrame];
+    if (shape == nullptr)
+        return;
+
     bool const rebuilt = BuildTradeLanes();
     int const vertexCount = (int)m_TradeLaneVertices.size();
     if (vertexCount == 0)
@@ -865,7 +870,7 @@ void CNNNavMap::DrawTradeLanes()
 
     BeginMapLines(this, NAV_MAP_ZONE_DEPTH);
     IRenderPipeline* const pipeline = DALib::g_Pipeline;
-    pipeline->SetTextureStageTexture(0, m_TradeLaneShapes[m_TradeLaneFrame]->GetGPUHandle(0));
+    pipeline->SetTextureStageTexture(0, shape->GetGPUHandle(0));
     pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
     ApplyStageStates(0, NAV_MAP_TSS_TEXTURE);
     ApplyStageStates(1, NAV_MAP_TSS_DIFFUSE);

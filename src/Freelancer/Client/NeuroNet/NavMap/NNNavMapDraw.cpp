@@ -598,7 +598,8 @@ void CNNNavMap::DrawJumpLinks()
 // Retail: 0x0049fe70
 void CNNNavMap::DrawRouteLines()
 {
-    if (!m_DrawnOnce || m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
+    // NavMapTextures.ini can leave the shape out.
+    if (!m_DrawnOnce || m_ViewMode == NAV_MAP_VIEW_UNIVERSE || m_WaypathShape == nullptr)
         return;
 
     BeginMapLines(this, 0.0f);
