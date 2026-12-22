@@ -1,8 +1,4 @@
-// The random-mission loot tables: the bonus loot of a mission (RMLootInfo.ini), the killable
-// solars (KillableSolars.ini) and the vignette critical loot (VignetteCriticalLoot.ini), and
-// the pickers that the random mission generator and the vignette code use.
-//
-// Declared in RandomMissionLoot.h.
+// The loot and solar tables of the random missions, with their loaders and pickers.
 //
 // Retail: Content.dll.
 
@@ -27,10 +23,6 @@
 #include <utility>
 #include <vector>
 
-// =======================================================================================
-// Random-mission bonus loot
-// =======================================================================================
-
 std::map<unsigned int, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
 
 float g_RmBonusLootDropChance = 0.0f;
@@ -38,17 +30,14 @@ float g_RmBonusLootDropChance = 0.0f;
 // Types and helpers local to this file.
 namespace
 {
-    // The faction key used for "all".
     unsigned int const RM_BONUS_LOOT_ALL_FACTIONS = 0xffffffff;
 
-    // A PickRmBonusLoot candidate: the record and a copy of its weight.
     struct RmBonusLootCandidate
     {
         RmBonusLootEntry const* Record;
         float Weight;
     };
 
-    // PickRmBonusLoot's loop over one faction list; unordered compares skip the record.
     void CollectBonusLootCandidates(std::map<unsigned int, std::vector<RmBonusLootEntry>>::iterator it,
                                     float difficulty,
                                     std::vector<RmBonusLootCandidate>* candidates)
@@ -76,7 +65,7 @@ float __cdecl GetRmBonusLootDropChance()
     return g_RmBonusLootDropChance;
 }
 
-// Append one copy per distinct faction. The shared list for "all" has its own key.
+// Each faction of the section gets a copy of the entry. "all" has a list of its own.
 // Retail: 0x06f56160
 void __cdecl LoadRmBonusLootSection(INIReader* reader)
 {
@@ -88,7 +77,6 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
     record.DifficultyMax = 0.0f;
     record.Weight = 0.0f;
     std::vector<unsigned int> factions;
-    // Written only by GetReputationGroup, lives across the section.
     unsigned int groupID = 0;
 
     while (reader->ReadValue())
@@ -134,7 +122,6 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
         }
     }
 
-    // Inserts or finds the faction entry, then appends the record.
     for (unsigned int faction : factions)
     {
         std::pair<std::map<unsigned int, std::vector<RmBonusLootEntry>>::iterator, bool> inserted =
@@ -144,7 +131,6 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
     }
 }
 
-// [Global] BonusLootDropChance / [RMBonusLoot].
 // Retail: 0x06f566a0
 void __cdecl LoadRmLootInfo(INIReader* reader)
 {
@@ -157,7 +143,6 @@ void __cdecl LoadRmLootInfo(INIReader* reader)
                 if (!reader->IsValue("BonusLootDropChance"))
                     continue;
 
-                // Stored first, then clamped; unordered -> 0.0.
                 g_RmBonusLootDropChance = reader->GetValueFloat(0);
                 if (!(g_RmBonusLootDropChance > 0.0f))
                     g_RmBonusLootDropChance = 0.0f;
@@ -172,7 +157,7 @@ void __cdecl LoadRmLootInfo(INIReader* reader)
     }
 }
 
-// Draw once from the combined list of matching entries, with the shared entries first.
+// The entries for "all" and those of the faction are drawn from together.
 // Retail: 0x06f564d0
 RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty)
 {
@@ -189,7 +174,6 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
     if (candidates.empty())
         return picked;
 
-    // x87: the sum is kept in double, rounded to float only for the target.
     double sum = 0.0;
     for (RmBonusLootCandidate const& candidate : candidates)
     {
@@ -197,15 +181,13 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
     }
     float const total = (float)sum;
 
-    // A zero total gives null without a draw. The original reads past the candidate buffer
-    // then.
+    // Null when all the weights are 0.
     if (sum == 0.0)
         return picked;
 
     float const target = (float)(
         (double)std::rand() * 3.0517578125e-05 * total);
     double accumulated = 0.0;
-    // Every draw hits a candidate, because target < total.
     for (RmBonusLootCandidate const& candidate : candidates)
     {
         accumulated = accumulated + candidate.Weight;
@@ -218,19 +200,14 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
     return picked;
 }
 
-// =======================================================================================
-// Killable solars and vignette critical loot
-// =======================================================================================
-
 std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;
 std::vector<RmCriticalLoot> g_RmCriticalLoot;
 
-// RandomMissions\KillableSolars.ini, called by the generator ctor.
 // Retail: 0x06f95040
 void __cdecl LoadKillableSolars(INIReader* reader)
 {
-    // GetMaxHitPoints' output, one variable for every section, so a failed lookup compares
-    // against the previous section's value (0 before the first successful call).
+    // When the hit points of an archetype are not found, those of the section before it are
+    // used.
     int maxHitPoints = 0;
 
     while (reader->ReadHeader())
@@ -260,8 +237,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
             else if (reader->IsValue("solar_type"))
             {
-                // Walk of RM_SOLAR_TYPES, null names skipped, case-insensitive; a miss leaves
-                // SolarType.
+                // An unknown name leaves the type unset.
                 char const* value = reader->GetValueString();
                 for (unsigned int index = 0; index < _countof(RM_SOLAR_TYPES); ++index)
                 {
@@ -304,7 +280,6 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
             else if (reader->IsValue("hitpoints"))
             {
-                // A missing second value copies the first.
                 entry.HitpointsMin = (float)reader->GetValueInt(0);
                 if (reader->IsValueEmpty(1))
                     entry.HitpointsMax = entry.HitpointsMin;
@@ -340,8 +315,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             }
         }
 
-        // Reject incomplete or out-of-range entries; the !(...) forms fix the outcome for NaN
-        // values.
+        // Skips a section that is incomplete or out of range.
         if (entry.Nickname.IsEmpty())
             continue;
         if (entry.SolarType == RM_SOLAR_NONE)
@@ -361,7 +335,7 @@ void __cdecl LoadKillableSolars(INIReader* reader)
         if (!(entry.DifficultyMax <= g_RmMaxDifficulty))
             continue;
 
-        // Clamp both hit point bounds to the archetype maximum when the upper bound exceeds it.
+        // The hit points must not exceed those of the archetype.
         pub::GetMaxHitPoints(entry.ArchetypeID, maxHitPoints);
         if ((double)entry.HitpointsMax > (double)maxHitPoints)
         {
@@ -369,12 +343,12 @@ void __cdecl LoadKillableSolars(INIReader* reader)
             entry.HitpointsMax = (float)maxHitPoints;
         }
 
-        // Insert-unique keyed by the nickname id.
+        // The first section of a nickname counts.
         g_RmKillableSolars.insert(std::make_pair(entry.Nickname.ID, entry));
     }
 }
 
-// Require every zone bit specified by a solar. A sole match needs no random draw.
+// The position must have every property in the solar's ZoneTypeMask.
 // Retail: 0x06f956c0
 RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, RmSolarType solarType,
                                             unsigned int zoneTypeMask, float difficulty)
@@ -405,8 +379,7 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, RmSolarType sol
 
     if (candidates.empty())
         return nullptr;
-    // One candidate -> index 0 without calling rand; otherwise (rand() * count) / 0x8000
-    // (signed division).
+    // Does not call rand for a single value.
     int count = (int)candidates.size();
     int index = 0;
     if (count - 1 != 0)
@@ -414,7 +387,6 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, RmSolarType sol
     return candidates[index].Entry;
 }
 
-// RandomMissions\VignetteCriticalLoot.ini, called by the generator ctor.
 // Retail: 0x06f95890
 void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
 {
@@ -423,8 +395,6 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
         if (!reader->IsHeader("critical_loot"))
             continue;
 
-        // push_back of a fresh record (ArchetypeID zero), then fill the new
-        // back() element. The temporary dies right after the insert.
         {
             RmCriticalLoot fresh;
             fresh.Name = 0;
@@ -463,7 +433,6 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
             }
             else if (reader->IsValue("type"))
             {
-                // Each appended unique; other words ignored.
                 for (unsigned int index = 0; !reader->IsValueEmpty(index); ++index)
                 {
                     if (_stricmp(reader->GetValueString(index), "destroy") == 0)
@@ -478,7 +447,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
     }
 }
 
-// Choose uniformly among matching records. A sole match needs no random draw.
+// Does not call rand for a single value.
 // Retail: 0x06f95cd0
 RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, RmCriticalLootMode type)
 {

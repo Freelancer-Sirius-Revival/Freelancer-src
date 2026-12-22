@@ -1,6 +1,4 @@
-// The event tests of the random-mission state machines (CDestroyMission, the runtime machine
-// and its sub-machines, the triggers, the vignette machine): a controller event of one message,
-// a state-machine message of one type for the current state, a fired trigger, the enter event.
+// Tests for the events of the random mission state machines.
 //
 // Retail: Content.dll, inline.
 
@@ -10,15 +8,13 @@
 #include "Common/StateMachine.h"
 #include "Server/Controller.h"
 
-// A message for every state (delivery state -1) or for the machine's current state.
+// True for a message to every state or to the current state.
 inline bool RmIsForCurrentState(CStateMachine const* machine, CStateMachineMessage const* message)
 {
     return message->DeliveryState == -1 || machine->GetState() == message->DeliveryState;
 }
 
-// The wrapped message of a message event (SMET_MESSAGE) of the given message type for the current
-// state; null for any other event. The tests run in this order: event type, delivery state,
-// message type.
+// The message of this type for the current state, else null.
 inline CStateMachineMessage const* RmMessageOf(CStateMachine const* machine,
                                                CSMEventData const* event, unsigned int type)
 {
@@ -32,7 +28,6 @@ inline CStateMachineMessage const* RmMessageOf(CStateMachine const* machine,
     return message;
 }
 
-// RmMessageOf's tests alone, without the message.
 inline bool IsRmMessage(CStateMachine const* machine, CSMEventData const* event,
                         unsigned int const& type)
 {
@@ -42,7 +37,7 @@ inline bool IsRmMessage(CStateMachine const* machine, CSMEventData const* event,
     return RmIsForCurrentState(machine, message) && message->MessageType == type;
 }
 
-// A trigger-fired message (RM_MSG_TRIGGER_FIRED) of the trigger with the given cookie.
+// The fired message of the trigger with this cookie, else null.
 inline CRmTriggerFiredMessage const* RmFiredTriggerOf(CStateMachine const* machine,
                                                       CSMEventData const* event,
                                                       unsigned int cookie)
@@ -56,9 +51,7 @@ inline CRmTriggerFiredMessage const* RmFiredTriggerOf(CStateMachine const* machi
     return fired;
 }
 
-// A controller event (SMET_CONTROLLER) of the given controller message; null for any other
-// event. CSMControllerEvent::ControllerID is the controller message id
-// (CRandomMissionObject::HandleMissionMessage), read only after the type test.
+// The event of this controller message, else null. ControllerID holds the id of the message.
 inline CSMControllerEvent const* RmControllerOf(CSMEventData const* event,
                                                 pub::Controller::Message messageID)
 {
@@ -70,7 +63,6 @@ inline CSMControllerEvent const* RmControllerOf(CSMEventData const* event,
     return controller;
 }
 
-// RmControllerOf's tests alone, without the event.
 inline bool IsRmControllerEvent(CSMEventData const* event, pub::Controller::Message messageID)
 {
     if (event->GetEventType() != SMET_CONTROLLER)
@@ -79,8 +71,6 @@ inline bool IsRmControllerEvent(CSMEventData const* event, pub::Controller::Mess
            messageID;
 }
 
-// The enter event, tested in this order: a state-machine event (type below
-// SMET_CONTROLLER), then the type itself.
 inline bool RmIsEnterEvent(CSMEventData const* event)
 {
     return event->GetEventType() < SMET_CONTROLLER && event->GetEventType() == SMET_ENTER;

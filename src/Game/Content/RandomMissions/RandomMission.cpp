@@ -1,6 +1,5 @@
-// The random mission data (CRandomMissionData and its base CRmMissionDataBase) and the
-// random mission loader (CRandomMissionLoader) declared in RandomMission.h, with the loader's
-// helpers and factory.
+// The data of a random mission and the loader that creates it for an offer or reads it from a
+// saved game.
 //
 // Retail: Content.dll.
 
@@ -37,11 +36,10 @@
 // Constants local to this file.
 namespace
 {
-    // Room for the zone ids of one pub::System::InZones query.
     constexpr unsigned int ZONE_QUERY_CAPACITY = 0x100;
 
-    // Units of the zone search range spent on each step of the search: a search around a
-    // point, entering a trade lane, using a jump.
+    // The units of the search range that each step of the zone search uses up: a search around
+    // a point, a trade lane, a jump.
     constexpr float ZONE_SEARCH_RANGE_COST = 10.0f;
     constexpr float TRADE_LANE_RANGE_COST = 10.0f;
     constexpr float JUMP_RANGE_COST = 45.0f;
@@ -50,10 +48,9 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // Metres per unit of the zone search range.
     float s_RmZoneRangeScale = 300.0f;
-    // The groups never picked as a random mission's enemies, nicknames separated by commas
-    // ([RandomMission] excluded_enemy_groups).
+    // The factions never picked as enemies, separated by commas ([RandomMission]
+    // excluded_enemy_groups).
     char s_RmExcludedEnemyGroups[0x200] = "fc_n_grp";
 
     const DecompExtended::Key RANDOM_MISSION_ZONE_KEYS[] = {
@@ -72,7 +69,6 @@ namespace
 
     DecompExtended::Registration s_RandomMissionZoneKeysRegistration(RANDOM_MISSION_ZONE_KEYS);
 
-    // Whether groupID is one of s_RmExcludedEnemyGroups.
     bool IsExcludedEnemyGroup(unsigned int groupID)
     {
         char name[0x40];
@@ -87,12 +83,10 @@ namespace
         return false;
     }
 
-    // The factions and jump objects already reported by PickObjectiveZone and
-    // CollectZonesThroughJumps.
+    // The factions and jump objects already reported in the log.
     std::set<unsigned int> s_ReportedFactionsWithoutProps;
     std::set<unsigned int> s_ReportedJumpsWithoutSystem;
 
-    // Collects every zone of a system for PickEnemyGroup; the reader is unused.
     struct CRmZoneEnumerator : public pub::System::CZoneEnumerator
     {
         std::vector<unsigned int> Zones;
@@ -103,8 +97,7 @@ namespace
         }
     };
 
-    // The zone filter of the three CollectZones functions: every zone of the InZones result
-    // that system knows and whose mission_type is lawful or unlawful is appended once.
+    // Adds the zones around position whose mission_type is lawful or unlawful, each once.
     void CollectMissionZones(CSystemInfo* system, Vector const& position, float radius,
                              std::vector<unsigned int>* outZones)
     {
@@ -120,9 +113,8 @@ namespace
         }
     }
 
-    // The population filter run twice by PickEnemyGroup: every populating group outside
-    // [RandomMission] excluded_enemy_groups that offerGroup feels at or below -0.2 (greater and
-    // unordered skip) is appended once.
+    // Adds the factions of the zone's population that are hostile to offerGroup, without the
+    // excluded ones, each once.
     void CollectHostileGroups(unsigned int zoneID, int offerGroup,
                               std::vector<unsigned int>* outGroups)
     {
@@ -133,7 +125,7 @@ namespace
         {
             if (IsExcludedEnemyGroup(groupID))
                 continue;
-            // 0 when GetReputation fails (-4, unknown group).
+            // Stays 0 for an unknown faction.
             float feeling = 0.0f;
             pub::Reputation::GetReputation(offerGroupID, groupID, feeling);
             if (feeling < REP_NEUTRAL_HOSTILE || feeling == REP_NEUTRAL_HOSTILE)
@@ -141,7 +133,7 @@ namespace
         }
     }
 
-    // The random pick of PickObjectiveZone and PickEnemyGroup (signed division).
+    // Does not call rand for a single id.
     unsigned int PickRandomID(std::vector<unsigned int> const& ids)
     {
         int const count = (int)ids.size();
@@ -152,11 +144,7 @@ namespace
     }
 } // namespace
 
-// =======================================================================================
-// CRandomMissionData
-// =======================================================================================
-
-// Always returns true; *outMission is null when new fails.
+// *outMission is null when there is no memory; the result is always true.
 // Retail: 0x06ef0600
 bool CRandomMissionData::Create(CRandomMissionData** outMission)
 {
@@ -164,7 +152,7 @@ bool CRandomMissionData::Create(CRandomMissionData** outMission)
     return true;
 }
 
-// Make the objective zone available again before releasing the offers.
+// Other missions can use the objective zone again.
 // Retail: 0x06ef06d0
 CRandomMissionData::~CRandomMissionData()
 {
@@ -179,7 +167,7 @@ CRandomMissionData::~CRandomMissionData()
         offer->Release();
 }
 
-// Save the seed so FinalizeMission can repeat the tree walk on load.
+// FinalizeMission builds the same offer again from the seed.
 // Retail: 0x06ef0810
 void CRandomMissionData::Save(FILE* file)
 {
@@ -193,8 +181,7 @@ void CRandomMissionData::Save(FILE* file)
     fprintf(file, "\n");
 }
 
-// The position is saved as floating point but read back as integers. The zone is
-// appended once.
+// The position is read as whole numbers, although Save writes decimals.
 // Retail: 0x06ef0890
 void CRandomMissionData::LoadValue(INIReader* reader)
 {
@@ -226,11 +213,8 @@ void CRandomMissionData::LoadValue(INIReader* reader)
         RandomSeed = (unsigned int)reader->GetValueInt(0);
 }
 
-// =======================================================================================
-// CRandomMissionLoader
-// =======================================================================================
-
-// srand(randomSeed) makes the tree walk repeat the saved mission. 2 when the offer list is still empty, else 0.
+// The saved seed gives the same offer again when the mission is loaded. RM_CREATE_NO_OFFER when
+// no offer fits.
 // Retail: 0x06ef09c0
 int CRandomMissionLoader::FinalizeMission()
 {
@@ -262,8 +246,7 @@ int CRandomMissionLoader::FinalizeMission()
     return result;
 }
 
-// *outMission gets the new mission without an AddRef; a failed allocation gives null and
-// false.
+// *outMission gets no reference of its own.
 // Retail: 0x06ef0b00
 bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMission,
                                 unsigned int playerID)
@@ -301,14 +284,13 @@ bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMissi
     return loaded;
 }
 
-// The title uses the system of the loader's own mission (m_Mission), not the argument's.
-// OfferID and OfferKind are not written.
+// The title names the system of m_Mission, not of the argument.
 // Retail: 0x06ef0be0
 void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* mission,
                                                MissionVendorOfferDescription* outDescription)
 {
     outDescription->BaseID = mission->OfferBase;
-    // The mission classes follow the RmMissionType values in order.
+    // The mission classes have the order of RmMissionType.
     outDescription->MissionClass =
         (unsigned int)mission->Offers.front()->Type + MISSION_CLASS_DESTROY;
 
@@ -316,7 +298,6 @@ void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* mission
     outDescription->Title.AppendSystem(m_Mission->DestSys);
 
     outDescription->Description.BeginMadLib(0x72a);
-    // GetGroupName always writes the name id.
     unsigned int groupNameID = 0;
     pub::Reputation::GetGroupName((unsigned int)mission->OfferGroup, groupNameID);
     outDescription->Description.AppendString(groupNameID);
@@ -326,8 +307,7 @@ void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* mission
     outDescription->Filter = mission->PlayerID;
 }
 
-// The route is walked one connection at a time; a missing hop or a gate locked for the
-// player or everybody blocks it.
+// Blocked when a connection is missing, or a gate is locked for the player or for everybody.
 // Retail: 0x06ef0c90
 bool CRandomMissionLoader::IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem,
                                           unsigned int playerID)
@@ -360,7 +340,7 @@ bool CRandomMissionLoader::IsRouteBlocked(unsigned int fromSystem, unsigned int 
     return blocked;
 }
 
-// Check the loader's mission. Only a blocked route writes the reason and rejection code.
+// Tests m_Mission. outReason and outCode are set only for a blocked route.
 // Retail: 0x06ef0dc0
 bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*mission*/, FmtStr* outReason,
                                      int* outCode)
@@ -380,7 +360,7 @@ bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*mission*/, FmtS
     return !blocked;
 }
 
-// Returns on range <= 0 and unordered.
+// Does nothing without range.
 // Retail: 0x06ef0e30
 void CRandomMissionLoader::CollectZonesInRange(unsigned int /*playerID*/, CSystemInfo* system,
                                                Vector const* position, float range,
@@ -391,9 +371,8 @@ void CRandomMissionLoader::CollectZonesInRange(unsigned int /*playerID*/, CSyste
     CollectMissionZones(system, *position, range * s_RmZoneRangeScale, outZones);
 }
 
-// Needs range > 10. For every trade lane within range * s_RmZoneRangeScale the nearer end is
-// the entry and the other the exit; the exit is searched again with the range left (the
-// recursion also runs when it is <= 0 and returns at once).
+// Enters each trade lane nearby at its nearer end and searches again around its other end with
+// the range that is left.
 // Retail: 0x06ef0f20
 void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
                                                        CSystemInfo* system,
@@ -409,8 +388,6 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
     {
         Vector const& start = lane->StartPosition;
         Vector const& end = lane->EndPosition;
-        // Each difference is stored as a float; the sums of squares (z, y, x order) are
-        // stored as floats too.
         float const startDx = start.x - position->x;
         float const startDy = start.y - position->y;
         float const startDz = start.z - position->z;
@@ -425,7 +402,6 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
             (double)endDx * endDx);
 
 
-        // The start only when strictly nearer; unordered takes the end branch.
         float distance = 0.0f;
         Vector exit;
         if (startDistSq < endDistSq)
@@ -446,7 +422,6 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
         if (!(remaining > 0.0))
             continue;
 
-        // The recursion gets the float, the compare uses the unrounded value.
         double const exitRangeExact = remaining - ZONE_SEARCH_RANGE_COST;
         float const exitRange = (float)exitRangeExact;
         if (exitRangeExact > 0.0)
@@ -457,8 +432,7 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
     }
 }
 
-// Needs range > 45. For every usable jump the far system is loaded and its jump back
-// (ObjectID == GotoObject) is the arrival point, searched again with the range left.
+// Searches again at the arrival point behind each usable jump with the range that is left.
 // Retail: 0x06ef1240
 void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSystemInfo* system,
                                                     Vector const* position, float range,
@@ -467,11 +441,11 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
     if (!(range > JUMP_RANGE_COST))
         return;
 
-    // The coordinate of an arrival point not found yet.
+    // Marks an arrival point that was not found.
     constexpr float NO_ARRIVAL = 1e10f;
 
-    // The offering faction's jump preference (PickObjectiveZone has made sure the faction has
-    // props); 0 = any jump type.
+    // The jump type the offering faction prefers; 0 for any. PickObjectiveZone has tested the
+    // props.
     unsigned int offerGroupID = (unsigned int)m_Mission->OfferGroup;
     FactionJumpPreference const jumpPreference = GetFactionProps(&offerGroupID)->JumpPreference;
 
@@ -497,11 +471,10 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         if (!(remainingExact > 0.0))
             continue;
 
-        // The gate locked for this player or for everybody.
         if (IsContentGateLocked(&playerID, &jump.GotoObject))
             continue;
 
-        // A jump whose goto names a system with no record leads nowhere.
+        // A mod can name a system that does not exist.
         CSystemInfo* target = FindSystemInfo(&jump.GotoSystem);
         if (target == nullptr)
         {
@@ -529,7 +502,6 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
         }
         if (!found)
             continue;
-        // Equal skips, unordered goes on.
         if (arrival.x == NO_ARRIVAL || arrival.y == NO_ARRIVAL || arrival.z == NO_ARRIVAL)
             continue;
 
@@ -543,9 +515,8 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
     }
 }
 
-// A candidate survives when it is not already an objective and the offering
-// faction's Legality matches the zone's mission_type. 0 when none
-// survives or the picked zone's route is blocked.
+// A random zone that no other mission uses and whose mission_type fits the legality of the
+// offering faction. 0 when there is none, or when the way to the picked zone is blocked.
 // Retail: 0x06ef15b0
 unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
                                                      Vector const* position, float range)
@@ -554,8 +525,7 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
     std::vector<unsigned int> zones;
     unsigned int picked = 0;
 
-    // The zone search reads the offering faction's [FactionProps] (jump preference,
-    // legality); a faction with none gets no objective zone.
+    // A faction without [FactionProps] gets no zone.
     unsigned int offerGroup = (unsigned int)m_Mission->OfferGroup;
     if (GetFactionProps(&offerGroup) == nullptr)
     {
@@ -583,7 +553,6 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
         if (std::find(g_RmObjectiveZones.begin(), g_RmObjectiveZones.end(), *it) ==
             g_RmObjectiveZones.end())
         {
-            // The props (known to exist, see above) are looked up twice.
             unsigned int offerGroupID = (unsigned int)m_Mission->OfferGroup;
             if (GetFactionProps(&offerGroupID)->Legality == FACTION_LEGALITY_LAWFUL &&
                 zone->Lawful)
@@ -607,8 +576,8 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
     return picked;
 }
 
-// Hostile groups of the zones within 7500, else of every zone
-// of the system; -1 when there is none.
+// Looks in the zones near the position first, then in the whole system. NO_AFFILIATION when no
+// faction is hostile.
 // Retail: 0x06ef1810
 unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector const* position,
                                                   int offerGroup)
@@ -616,7 +585,6 @@ unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector co
     RegisterRmDestSystem(system->GetSystemID());
     std::vector<unsigned int> groups;
 
-    // Radius around the objective searched for hostile populations first.
     constexpr float ENEMY_SEARCH_RADIUS = 7500.0f;
 
     unsigned int zoneIDs[ZONE_QUERY_CAPACITY];
@@ -642,22 +610,18 @@ unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector co
     return PickRandomID(groups);
 }
 
-// A failed allocation of the mission gives RM_CREATE_NO_OFFER and a null *outMission. The
-// search starts at the dock object of the offering base (which must exist) in
-// the player's system with range 90, in multiplayer 90 + 30 per other player there, at most
-// 300 (<= and unordered keep it). No zone, or a player without a system record, gives
-// RM_CREATE_NO_OBJECTIVE, no enemy group RM_CREATE_NO_ENEMY_GROUP, else FinalizeMission's
-// result. *outMission is the mission in every other case (no AddRef).
+// Searches from the dock of the offering base in the player's system. In multiplayer the range
+// grows with the number of players in the system. *outMission gets the mission also when the
+// result is an error, without a reference of its own; it is null only when there is no memory.
 // Retail: 0x06ef1c70
 int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
                                         CRandomMissionData** outMission)
 {
     int const noObjective = RM_CREATE_NO_OBJECTIVE;
-    // The rep_reward and rep_hit of every new random mission.
     constexpr float REP_REWARD = 0.15f;
     constexpr float REP_HIT = -0.15f;
-    // The zone search range around the offering base: the single player value, raised per
-    // other player in the system in multiplayer up to the maximum.
+    // The range of the zone search, and how much each other player in the system adds in
+    // multiplayer.
     constexpr float BASE_SEARCH_RANGE = 90.0f;
     constexpr float SEARCH_RANGE_PER_OTHER_PLAYER = 30.0f;
     constexpr float MAX_SEARCH_RANGE = 300.0f;
@@ -682,12 +646,11 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     m_Mission->RepReward = REP_REWARD;
     m_Mission->RepHit = REP_HIT;
 
-    // Zero when the base has no dock object.
+    // Stays 0 when the base has no dock.
     Vector dockPosition = {};
     FindContentBaseInfo(&m_Mission->OfferBase)->FindDockObject(&dockPosition);
 
-    // The requesting player must have a state. Between two systems it has no system record and
-    // no zone to search.
+    // A player between two systems gets no mission.
     CSystemInfo* system = FindContentPlayerState(m_Mission->PlayerID)->GetSystemRecord();
     if (system == nullptr)
     {
@@ -699,7 +662,6 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     float range = BASE_SEARCH_RANGE;
     if (!pub::SinglePlayer())
     {
-        // The players in the system; a null begin counts 0.
         int const otherPlayers = (int)(
             FindContentPlayerState(m_Mission->PlayerID)->GetSystemRecord()->GetPlayers()->size()) - 1;
         double scaled = (double)otherPlayers * SEARCH_RANGE_PER_OTHER_PLAYER + BASE_SEARCH_RANGE;
@@ -746,10 +708,6 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     *outMission = m_Mission;
     return RM_CREATE_NO_ENEMY_GROUP;
 }
-
-// =======================================================================================
-// CRmMissionDataBase
-// =======================================================================================
 
 // Retail: 0x06ef0570
 CRmMissionDataBase::~CRmMissionDataBase()
@@ -811,11 +769,7 @@ void CRmMissionDataBase::LoadValue(INIReader* reader)
         JumpPref = reader->GetValueInt(0);
 }
 
-// =======================================================================================
-// CRandomMissionLoader factory and dtor
-// =======================================================================================
-
-// Returns true even when new fails.
+// Always true; *outLoader is null when there is no memory.
 // Retail: 0x06f4d220
 bool __cdecl CreateRandomMissionLoader(char const* /*MissionType*/,
                                        CRandomMissionLoader** outLoader)
@@ -824,7 +778,6 @@ bool __cdecl CreateRandomMissionLoader(char const* /*MissionType*/,
     return true;
 }
 
-// The mission is released through its ref-counted interface.
 // Retail: 0x06f4d280
 CRandomMissionLoader::~CRandomMissionLoader()
 {
@@ -835,7 +788,6 @@ CRandomMissionLoader::~CRandomMissionLoader()
     }
 }
 
-// Empty.
 // Retail: 0x06ebf6f0
 void CRandomMissionLoader::ReleaseMission(CRandomMissionData* /*Mission*/)
 {

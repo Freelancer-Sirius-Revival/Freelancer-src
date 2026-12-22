@@ -1,10 +1,5 @@
-// The random-mission runtime objects: the trigger state machines and the machine group, the
-// parametrised texts and objectives, the message types and the name tables.
-//
-// The triggers and the machine group are the CStateMachineMessageHandler derivatives the
-// runtime machine is built on; beside them are the parametrised texts and objectives, the
-// message types and the three name tables the runtime and the generator share. Bodies are in
-// RandomMissionRuntime.cpp and RandomMissionTriggers.cpp.
+// The parts the random mission runtime machine is built from: message types, name tables,
+// triggers, the machine group, texts and objectives.
 //
 // Retail: Content.dll.
 
@@ -21,164 +16,137 @@ enum RmFailReason : int;
 
 class INIReader;
 
-// ---------------------------------------------------------------------------------------
-// Name tables ({name, value} rows, RmNamedValue from RandomMissionDB.h).
-// ---------------------------------------------------------------------------------------
-
-// 15 rows: the RmTextParam names. Read by CRmParamText::Parse and the generator's offer
-// texts.
 int const RM_TEXT_PARAM_NAME_COUNT = 15;
 extern RmNamedValue const RM_TEXT_PARAM_NAMES[RM_TEXT_PARAM_NAME_COUNT];
 
-// The text parameters (names as in RM_TEXT_PARAM_NAMES) the offers' GetTextParam fills into a
-// FmtStr.
+// The values an offer can put into a text.
 enum RmTextParam
 {
-    RM_TEXT_PARAM_NONE = 0,                    // FSTRING_PARAM_NONE
-    RM_TEXT_PARAM_OFFER_GROUP = 1,              // OFFER_GROUP
-    RM_TEXT_PARAM_HOSTILE_GROUP = 2,            // HOSTILE_GROUP
-    RM_TEXT_PARAM_BIG_SOLAR = 3,                // BIG_SOLAR
-    RM_TEXT_PARAM_OTHER_SOLAR = 4,              // OTHER_SOLAR
-    RM_TEXT_PARAM_CRITICAL_LOOT = 5,            // CRITICAL_LOOT
-    RM_TEXT_PARAM_TARGET_FULL_NAME = 6,          // TARGET_FULL_NAME
-    RM_TEXT_PARAM_REWARD_MONEY = 7,             // REWARD_MONEY
-    RM_TEXT_PARAM_FACTION_REWARD = 8,           // FACTION_REWARD
-    RM_TEXT_PARAM_FACTION_HIT = 9,              // FACTION_HIT
-    RM_TEXT_PARAM_TIME_TO_RETURN_TO_BATTLE = 10,   // TIME_TO_RETURN_TO_BATTLE
-    RM_TEXT_PARAM_MISSION_DIFFICULTY = 11,      // MISSION_DIFFICULTY
-    RM_TEXT_PARAM_OFFER_BASE = 12,              // OFFER_BASE
-    RM_TEXT_PARAM_TARGET_ZONE = 13,             // TARGET_ZONE
-    RM_TEXT_PARAM_TARGET_SYSTEM = 14,           // TARGET_SYSTEM
+    RM_TEXT_PARAM_NONE = 0,
+    RM_TEXT_PARAM_OFFER_GROUP = 1,
+    RM_TEXT_PARAM_HOSTILE_GROUP = 2,
+    RM_TEXT_PARAM_BIG_SOLAR = 3,
+    RM_TEXT_PARAM_OTHER_SOLAR = 4,
+    RM_TEXT_PARAM_CRITICAL_LOOT = 5,
+    RM_TEXT_PARAM_TARGET_FULL_NAME = 6,
+    RM_TEXT_PARAM_REWARD_MONEY = 7,
+    RM_TEXT_PARAM_FACTION_REWARD = 8,
+    RM_TEXT_PARAM_FACTION_HIT = 9,
+    RM_TEXT_PARAM_TIME_TO_RETURN_TO_BATTLE = 10,
+    RM_TEXT_PARAM_MISSION_DIFFICULTY = 11,
+    RM_TEXT_PARAM_OFFER_BASE = 12,
+    RM_TEXT_PARAM_TARGET_ZONE = 13,
+    RM_TEXT_PARAM_TARGET_SYSTEM = 14,
 };
 
-// 17 rows: comm_sequence trigger names, read by the generator.
 int const RM_COMM_TRIGGER_NAME_COUNT = 17;
 extern RmNamedValue const RM_COMM_TRIGGER_NAMES[RM_COMM_TRIGGER_NAME_COUNT];
 
-// 12 rows: comm_sequence speaker/target names, read by the generator.
 int const RM_COMM_TARGET_NAME_COUNT = 12;
 extern RmNamedValue const RM_COMM_TARGET_NAMES[RM_COMM_TARGET_NAME_COUNT];
 
-// The comm sequence triggers (RM_COMM_TRIGGER_NAMES, VignetteParams.ini) the vignette machine
-// passes to CRmOfferComponent::SendConversations. Names are the VignetteParams.ini strings.
+// When a comm sequence is sent.
 enum RmCommTrigger
 {
-    RM_COMM_NONE = 0,                                    // NONE
-    RM_COMM_IN_SPACE_IN_SYSTEM = 1,                      // IN_SPACE_IN_SYSTEM
-    RM_COMM_IN_SPACE_NOT_IN_SYSTEM = 2,                   // IN_SPACE_NOT_IN_SYSTEM
-    RM_COMM_PRE_BATTLE_SPAWN_RANGE = 3,                  // PLAYER_IN_PRE_BATTLE_SPAWN_RANGE
-    RM_COMM_KILLED_ALL_GOING_TO_MAIN = 4,                 // SUCCESS_KILLED_ALL_GOING_TO_MAIN
-    RM_COMM_NOT_KILLED_ALL_GOING_TO_MAIN = 5,              // SUCCESS_NOT_KILLED_ALL_GOING_TO_MAIN
-    RM_COMM_MAIN_BATTLE_SOLAR_SPAWN_RANGE = 6,            // PLAYER_IN_MAIN_BATTLE_SOLAR_SPAWN_RANGE
-    RM_COMM_MAIN_BATTLE_SHIP_SPAWN_RANGE = 7,             // PLAYER_IN_MAIN_BATTLE_SHIP_SPAWN_RANGE
-    RM_COMM_FIRST_FRIENDLY_SPAWN = 8,                   // FIRST_FRIENDLY_SPAWN
-    RM_COMM_FIRST_DEFENSIVE_SHIP_SPAWN = 9,              // FIRST_DEFENSIVE_SHIP_SPAWN
-    RM_COMM_FIRST_BIG_SHIP_SPAWN = 10,                   // FIRST_BIG_SHIP_SPAWN
-    RM_COMM_LEFT_COMBAT_AREA = 11,                      // LEFT_COMBAT_AREA
-    RM_COMM_REENTERED_COMBAT_AREA = 12,                 // REENTERED_COMBAT_AREA
-    RM_COMM_GLOBAL_SUCCESS = 13,                       // GLOBAL_SUCCESS
-    RM_COMM_GLOBAL_FAIL_COMBAT_RANGE = 14,               // GLOBAL_FAIL_COMBAT_RANGE
-    RM_COMM_GLOBAL_FAIL_DESTROYED_CRITICAL_LOOT = 15,     // GLOBAL_FAIL_DESTROYED_CRITICAL_LOOT
-    RM_COMM_GLOBAL_FAIL_OTHER = 16,                     // GLOBAL_FAIL_OTHER
+    RM_COMM_NONE = 0,
+    RM_COMM_IN_SPACE_IN_SYSTEM = 1,
+    RM_COMM_IN_SPACE_NOT_IN_SYSTEM = 2,
+    RM_COMM_PRE_BATTLE_SPAWN_RANGE = 3,
+    RM_COMM_KILLED_ALL_GOING_TO_MAIN = 4,
+    RM_COMM_NOT_KILLED_ALL_GOING_TO_MAIN = 5,
+    RM_COMM_MAIN_BATTLE_SOLAR_SPAWN_RANGE = 6,
+    RM_COMM_MAIN_BATTLE_SHIP_SPAWN_RANGE = 7,
+    RM_COMM_FIRST_FRIENDLY_SPAWN = 8,
+    RM_COMM_FIRST_DEFENSIVE_SHIP_SPAWN = 9,
+    RM_COMM_FIRST_BIG_SHIP_SPAWN = 10,
+    RM_COMM_LEFT_COMBAT_AREA = 11,
+    RM_COMM_REENTERED_COMBAT_AREA = 12,
+    RM_COMM_GLOBAL_SUCCESS = 13,
+    RM_COMM_GLOBAL_FAIL_COMBAT_RANGE = 14,
+    RM_COMM_GLOBAL_FAIL_DESTROYED_CRITICAL_LOOT = 15,
+    RM_COMM_GLOBAL_FAIL_OTHER = 16,
 };
 
-// The comm sequence speakers / targets (RM_COMM_TARGET_NAMES): RM_TARGET_BASE..
-// RM_TARGET_FRIENDLY_SHIP speak, RM_TARGET_PLAYER..RM_TARGET_PLAYERS_OUT_OF_SYSTEM listen
-// (CRmRuntimeMachine::ResolveLine). Names are the VignetteParams.ini strings.
+// Who speaks or hears a comm sequence. The values up to RM_TARGET_FRIENDLY_SHIP speak, those
+// from RM_TARGET_PLAYER on listen.
 enum RmCommTarget
 {
-    RM_TARGET_NONE = 0,                               // NONE
-    RM_TARGET_BASE = 1,                               // BASE
-    RM_TARGET_BIG_SOLAR = 2,                           // BIG_SOLAR
-    RM_TARGET_BIG_SHIP = 3,                            // BIG_SHIP
-    RM_TARGET_DEFENSIVE_SHIP = 4,                      // DEFENSIVE_SHIP
-    RM_TARGET_FRIENDLY_SHIP = 5,                       // FRIENDLY_SHIP
-    RM_TARGET_PLAYER = 6,                             // PLAYER
-    RM_TARGET_ALL_PLAYERS = 7,                         // ALL_PLAYERS
-    RM_TARGET_PLAYERS_IN_RANGE = 8,                     // PLAYERS_IN_RANGE
-    RM_TARGET_PLAYERS_OUT_OF_RANGE = 9,                  // PLAYERS_OUT_OF_RANGE
-    RM_TARGET_PLAYERS_IN_SYSTEM = 10,                   // PLAYERS_IN_SYSTEM
-    RM_TARGET_PLAYERS_OUT_OF_SYSTEM = 11,                // PLAYERS_OUT_OF_SYSTEM
+    RM_TARGET_NONE = 0,
+    RM_TARGET_BASE = 1,
+    RM_TARGET_BIG_SOLAR = 2,
+    RM_TARGET_BIG_SHIP = 3,
+    RM_TARGET_DEFENSIVE_SHIP = 4,
+    RM_TARGET_FRIENDLY_SHIP = 5,
+    RM_TARGET_PLAYER = 6,
+    RM_TARGET_ALL_PLAYERS = 7,
+    RM_TARGET_PLAYERS_IN_RANGE = 8,
+    RM_TARGET_PLAYERS_OUT_OF_RANGE = 9,
+    RM_TARGET_PLAYERS_IN_SYSTEM = 10,
+    RM_TARGET_PLAYERS_OUT_OF_SYSTEM = 11,
 };
 
-// ---------------------------------------------------------------------------------------
-// State machine message types, each made by CStateMachineMessage::GenerateUniqueMessageType()
-// at static initialisation, in this order. Named after their senders and readers
-// (CDestroyMission, the sub-machines, the vignette machine).
-// ---------------------------------------------------------------------------------------
-extern unsigned int const RM_MSG_START_MACHINE;       // DestroyMission -> a runtime machine
-extern unsigned int const RM_MSG_MACHINE_STARTED;     // machine -> mission, now running
-extern unsigned int const RM_MSG_MACHINE_SUCCEEDED;   // machine done, next one may start
-extern unsigned int const RM_MSG_MACHINE_FAILED;      // machine failed (CRmMachineFailedMessage)
-extern unsigned int const RM_MSG_REFRESH_OBJECTIVES;  // the mission's objectives refreshed
-// Ship machine -> runtime machine (CRmShipMessage {group, ship}): a ship destroyed; every
-// member of its group destroyed; the group's last alive flagged member died.
+extern unsigned int const RM_MSG_START_MACHINE;       // mission to machine
+extern unsigned int const RM_MSG_MACHINE_STARTED;     // machine to mission
+extern unsigned int const RM_MSG_MACHINE_SUCCEEDED;   // machine to mission
+extern unsigned int const RM_MSG_MACHINE_FAILED;      // machine to mission, CRmMachineFailedMessage
+extern unsigned int const RM_MSG_REFRESH_OBJECTIVES;
+// CRmShipMessage. A group is reported when all its ships are destroyed, and when its last
+// living target is.
 extern unsigned int const RM_MSG_SHIP_DESTROYED;
 extern unsigned int const RM_MSG_GROUP_DESTROYED;
 extern unsigned int const RM_MSG_GROUP_TARGETS_DESTROYED;
-extern unsigned int const RM_MSG_SOLAR_DESTROYED;         // solar machine, CRmSolarMessage
-// Loot machine -> runtime machine (CRmLootMessage {loot, value}).
-extern unsigned int const RM_MSG_CRITICAL_LOOT_SPAWNED;    // SpawnLoot, a critical loot created
-extern unsigned int const RM_MSG_LOOT_DESTROYED;          // OBJECT_DESTROYED with DESTROY_FUSE
-extern unsigned int const RM_MSG_LOOT_PICKED_UP;           // LOOT_ACQUIRED, all units taken {loot, ship}
-extern unsigned int const RM_MSG_CRITICAL_LOOT_GONE;       // no alive critical loot left
-extern unsigned int const RM_MSG_LOOT_HOLDER_DOCKED;       // DOCK_EVENT (CRmLootPlayerMessage)
-extern unsigned int const RM_MSG_LOOT_DROPPED;            // reply to RM_MSG_DROP_LOOT {loot, ship}
-extern unsigned int const RM_MSG_LOOT_LOST;               // OBJECT_DESTROYED with DESTROY_VANISH
-extern unsigned int const RM_MSG_COUNTDOWN_TICK;          // vignette machine's 5 s "return to battle" tick
-extern unsigned int const RM_MSG_SPAWN_GROUP;             // CRmCookieMessage, a delayed group (serial)
-extern unsigned int const RM_MSG_CONVERSATION;           // CRmConversationMessage, to the GCS
-extern unsigned int const RM_MSG_PLAYER_LEFT;             // DestroyMission, CRmPlayerLeftMessage
-extern unsigned int const RM_MSG_DROP_LOOT;               // vignette -> loot machine {loot, holder ship}
+extern unsigned int const RM_MSG_SOLAR_DESTROYED;         // CRmSolarMessage
+// CRmLootMessage.
+extern unsigned int const RM_MSG_CRITICAL_LOOT_SPAWNED;
+extern unsigned int const RM_MSG_LOOT_DESTROYED;          // shot
+extern unsigned int const RM_MSG_LOOT_PICKED_UP;           // Value is the ship
+extern unsigned int const RM_MSG_CRITICAL_LOOT_GONE;       // no critical loot is left in space
+extern unsigned int const RM_MSG_LOOT_HOLDER_DOCKED;       // CRmLootPlayerMessage
+extern unsigned int const RM_MSG_LOOT_DROPPED;            // Value is the ship of the old holder
+extern unsigned int const RM_MSG_LOOT_LOST;               // vanished
+extern unsigned int const RM_MSG_COUNTDOWN_TICK;          // updates the return-to-battle countdown
+extern unsigned int const RM_MSG_SPAWN_GROUP;             // CRmCookieMessage, serial of the group
+extern unsigned int const RM_MSG_CONVERSATION;           // CRmConversationMessage
+extern unsigned int const RM_MSG_PLAYER_LEFT;             // CRmPlayerLeftMessage
+extern unsigned int const RM_MSG_DROP_LOOT;               // Value is the ship of the holder
 
-// =======================================================================================
-// The trigger state machines and the machine group the runtime machine is built on
-// (RandomMissionTriggers.cpp). The vignette machine is their only user.
-// =======================================================================================
+struct CContentPlayerState;
 
-struct CContentPlayerState;         // ContentPlayerState.h
-
-// The "trigger fired" message type.
+// CRmTriggerFiredMessage.
 extern unsigned int const RM_MSG_TRIGGER_FIRED;
 
-// Trigger fired. Built on the stack by CRmTrigger::Fire and sent to the trigger's owner.
+// A trigger sends it to its owner.
 class CRmTriggerFiredMessage : public CStateMachineMessage
 {
 public:
     CRmTriggerFiredMessage(unsigned int cookie, bool final, unsigned int activator);
-    // A failed new returns null.
     CStateMachineMessage* Clone() const override;
 
-    unsigned int Cookie;            // the trigger's m_Cookie
+    unsigned int Cookie;            // of the trigger
     bool Final;                    // the trigger will not fire again
-    unsigned int Activator;         // the trigger's m_Activator
+    unsigned int Activator;         // ship id
 };
 
-// CRmTrigger's states (OnStateEvent dispatches them to OnIdle..OnDone).
 enum RmTriggerState
 {
-    RM_TRIGGER_IDLE = 0,        // OnIdle: enter -> RM_TRIGGER_ARMED
-    RM_TRIGGER_ARMED = 1,       // OnArmed: the subclass's condition -> RM_TRIGGER_FIRED
-    // OnFired: Fire, then RM_TRIGGER_DONE / RM_TRIGGER_REARM_WAIT / RM_TRIGGER_ARMED
+    RM_TRIGGER_IDLE = 0,
+    RM_TRIGGER_ARMED = 1,
     RM_TRIGGER_FIRED = 2,
-    RM_TRIGGER_REARM_WAIT = 3,   // OnRearmWait: m_RearmDelay passed -> RM_TRIGGER_ARMED
-    RM_TRIGGER_DONE = 4,        // OnDone
+    RM_TRIGGER_REARM_WAIT = 3,
+    RM_TRIGGER_DONE = 4,
 };
 
-// The rearm delay the one-shot triggers pass, which never re-arm.
+// One-shot triggers are not armed again.
 constexpr float RM_ONE_SHOT_REARM_DELAY = 1.0f;
 
-// A trigger: a state machine that sends a CRmTriggerFiredMessage to its owner once the
-// subclass's condition (OnArmed) holds. The three trigger classes below and the two in
-// RandomMissionMachine.h supply OnArmed.
+// Sends a CRmTriggerFiredMessage to its owner once the condition that a subclass tests in
+// OnArmed holds.
 class CRmTrigger : public CStateMachineMessageHandler
 {
 public:
-    // Registers with the content message router.
     CRmTrigger(unsigned int cookie, unsigned int ownerID, bool oneShot,
                float rearmDelay);
 
-    // RM_TRIGGER_IDLE..RM_TRIGGER_DONE -> OnIdle..OnDone with (event, state); always false.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
     virtual void SetActivator(unsigned int activator);
@@ -190,19 +158,18 @@ public:
     virtual void Fire();
 
 private:
-    unsigned int m_OwnerID;           // handler id the fired message goes to
-    unsigned int m_Activator = 0;     // SetActivator (a ship id from the subclasses)
-    bool m_OneShot;                  // fired -> RM_TRIGGER_DONE instead of re-arming
-    float m_RearmDelay;               // > 0: wait this long (RM_TRIGGER_REARM_WAIT) before re-arming
-    double m_LastFireTime;            // the game time of the last Fire (only read after it)
-    unsigned int m_Cookie;            // echoed in the fired message
+    unsigned int m_OwnerID;
+    unsigned int m_Activator = 0;     // ship id
+    bool m_OneShot;                  // fires only once
+    float m_RearmDelay;               // seconds until it is armed again; 0 for at once
+    double m_LastFireTime;            // game time
+    unsigned int m_Cookie;            // tells the owner which trigger has fired
 };
 
-// Fires when a player ship of the system comes within the radius of the centre.
+// Fires when a player's ship in the system comes within the radius.
 class CRmProximityTrigger : public CRmTrigger
 {
 public:
-    // The base with m_OneShot true and m_RearmDelay 1.0.
     CRmProximityTrigger(unsigned int cookie, unsigned int ownerID, unsigned int systemID,
                         Vector const* center, float radius,
                         std::vector<CContentPlayerState*> const* players);
@@ -212,14 +179,12 @@ private:
     Vector m_Center;
     float m_RadiusSq;
     unsigned int m_SystemID;
-    std::vector<CContentPlayerState*> const* m_Players;  // the runtime machine's list
+    std::vector<CContentPlayerState*> const* m_Players;  // of the runtime machine
 };
 
-// Fires m_Delay seconds after it is armed.
 class CRmTimerTrigger : public CRmTrigger
 {
 public:
-    // The base with m_OneShot true and m_RearmDelay 1.0.
     CRmTimerTrigger(unsigned int cookie, unsigned int ownerID, float delay);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
@@ -227,12 +192,11 @@ private:
     float m_Delay;
 };
 
-// Fires once no player ship of the system is within the radius of the centre; the activator
-// is the last such ship closer than 1e10 squared units. Same members as CRmProximityTrigger.
+// Fires when no player's ship in the system is within the radius. The activator is one of the
+// ships within 100 km, if any.
 class CRmProximityLeaveTrigger : public CRmTrigger
 {
 public:
-    // As CRmProximityTrigger's.
     CRmProximityLeaveTrigger(unsigned int cookie, unsigned int ownerID,
                              unsigned int systemID, Vector const* center, float radius,
                              std::vector<CContentPlayerState*> const* players);
@@ -245,38 +209,28 @@ private:
     std::vector<CContentPlayerState*> const* m_Players;
 };
 
-// Machine group: the base of the runtime machine. Member machines are kept by handler id:
-// m_Machines live as long as the group, m_StateMachines only until the next state change.
+// A state machine group with two kinds of machines: m_Machines stay until they are removed,
+// m_StateMachines only until the next state change.
 class CRmMachineGroup : public CStateMachineGroup
 {
 public:
     explicit CRmMachineGroup(IMessageRouter* router);
-    // Every id of m_Machines, then of m_StateMachines, goes to RemoveStateMachine (front
-    // first); then ~CStateMachineGroup.
     ~CRmMachineGroup() override;
 
-    // AddStateMachine(machine), then its handler id appended to m_StateMachines.
+    // The machine is removed at the next state change.
     void AddAndRecordStateMachine(CStateMachineMessageHandler* machine);
-    // The same into m_Machines.
+    // The machine stays until it is removed.
     void AddMachine(CStateMachineMessageHandler* machine);
-    // RemoveStateMachine(id); then id is removed from m_StateMachines, or, when it is not
-    // there, from m_Machines.
     void RemoveMachine(unsigned int id);
 
 protected:
-    // While a change is pending: OnStateEvent with an exit event, every m_StateMachines id
-    // removed, the new state, OnStateEvent with an enter event.
+    // Removes the m_StateMachines between the exit and the enter event.
     void HandleStateChange() override;
 
     std::vector<unsigned int> m_Machines;
     std::vector<unsigned int> m_StateMachines;
 };
 
-// ---------------------------------------------------------------------------------------
-// Messages with one field after the CStateMachineMessage.
-// ---------------------------------------------------------------------------------------
-
-// Sent by a runtime machine when it fails; DestroyMission keeps the reason for FailMission.
 class CRmMachineFailedMessage : public CStateMachineMessage
 {
 public:
@@ -286,7 +240,7 @@ public:
     RmFailReason Reason;
 };
 
-// DestroyMission sends it to every running machine when a player leaves.
+// A player has left the group.
 class CRmPlayerLeftMessage : public CStateMachineMessage
 {
 public:
@@ -296,16 +250,13 @@ public:
     unsigned int PlayerID;
 };
 
-// ---------------------------------------------------------------------------------------
-// Text with parameters: a mad lib string id and the parameters (RM_TEXT_PARAM_NAMES values)
-// filled into it. The objective classes below derive from it.
-// ---------------------------------------------------------------------------------------
-class IRmTextParamSource;           // RandomMissionOffer.h
+// A text with parameters: a string id and the values that Build puts into it.
+class IRmTextParamSource;
 
 struct CRmParamText
 {
 protected:
-    FmtStr m_Text;                   // built by Build
+    FmtStr m_Text;
 public:
     int StrID;
 protected:
@@ -315,151 +266,120 @@ public:
     CRmParamText();
     virtual ~CRmParamText();
     virtual void Parse(INIReader* reader, unsigned int index);
-    // Builds m_Text once (mad lib StrID, source's GetTextParam per parameter) and returns
-    // &m_Text.
+    // Builds the text once. source gives the values.
     virtual FmtStr* Build(IRmTextParamSource* source);
     virtual bool IsEmpty() const;
 
     std::vector<RmTextParam> const& GetParams() const { return m_Params; }
 };
 
-// ---------------------------------------------------------------------------------------
-// Objective text: CRmParamText with the objective calls. The runtime machine keeps the
-// objectives of its offer components (CRmObjectiveMap) in m_ActiveObjectives and turns each
-// into a mission objective through CreateMissionObjective. Derived: CRmObjectiveNavMarker and,
-// below it, CRmObjectiveTargets and CRmObjectiveCountdown.
-// ---------------------------------------------------------------------------------------
-class CMissionObject;               // MissionObject.h
-class CMissionObjective;            // MissionObjective.h
-class CRmRuntimeMachine;            // RandomMissionMachine.h
+// An objective of a random mission. The runtime machine makes a mission objective from it.
+class CMissionObject;
+class CMissionObjective;
+class CRmRuntimeMachine;
 
-// The objective keys: CRmObjectiveText::Parse maps each VignetteParams.ini objective_text name
-// to one; CRandomMissionGenerator::BuildObjectives files them in an offer component's
-// CRmObjectiveMap, folding the pb_ / mb_ ship keys onto RM_OBJ_KILL_SHIPS /
-// RM_OBJ_KILL_BIG_SHIPS / RM_OBJ_DONT_KILL_SHIPS; the runtime machine adds and removes them by
-// key.
+// The names are those of objective_text in VignetteParams.ini. BuildObjectives turns the pb_
+// and mb_ keys into the kill objectives without that prefix, in the target or the ship
+// component.
 enum RmObjectiveKey
 {
-    RM_OBJ_GUIDE_TO_PRE_BATTLE = 1,              // "guide_to_pre_battle"
-    RM_OBJ_GUIDE_TO_MAIN_BATTLE = 2,             // "guide_to_main_battle"
-    RM_OBJ_GUIDE_TO_MAIN_FROM_PRE = 3,            // "guide_to_main_from_pre" (shown as RM_OBJ_GUIDE_TO_MAIN_BATTLE)
-    RM_OBJ_KILL_BIG_SOLAR = 4,                  // "kill_big_solar"
-    RM_OBJ_KILL_OTHER_SOLARS = 5,               // "kill_other_solars"
-    RM_OBJ_KILL_SHIPS = 6,                     // pb_ / mb_ "kill_ships": the defensive ships
-    RM_OBJ_KILL_BIG_SHIPS = 7,                  // pb_ / mb_ "kill_big_ships"
-    RM_OBJ_DONT_KILL_SHIPS = 8,                 // pb_ / mb_ "dont_kill_ships"
-    RM_OBJ_RETURN_TO_BATTLE = 9,                // "return_to_battle": the countdown
-    RM_OBJ_DESTROY_LOOT = 0xa,                 // "destroy_loot"
-    RM_OBJ_TRACTOR_LOOT = 0xb,                 // "tractor_loot"
-    RM_OBJ_RETURN_LOOT = 0xc,                  // "return_loot": the dock of the offer base
-    RM_OBJ_JETTISON_LOOT = 0xd,                // "jettison_loot"
-    RM_OBJ_PB_KILL_SHIPS = 0x13,                // "pb_kill_ships" (target component)
-    RM_OBJ_PB_KILL_BIG_SHIPS = 0x14,             // "pb_kill_big_ships"
-    RM_OBJ_PB_DONT_KILL_SHIPS = 0x15,            // "pb_dont_kill_ships"
-    RM_OBJ_MB_KILL_SHIPS = 0x16,                // "mb_kill_ships" (ship component)
-    RM_OBJ_MB_KILL_BIG_SHIPS = 0x17,             // "mb_kill_big_ships"
-    RM_OBJ_MB_DONT_KILL_SHIPS = 0x18,            // "mb_dont_kill_ships"
+    RM_OBJ_GUIDE_TO_PRE_BATTLE = 1,
+    RM_OBJ_GUIDE_TO_MAIN_BATTLE = 2,
+    RM_OBJ_GUIDE_TO_MAIN_FROM_PRE = 3,            // shown as RM_OBJ_GUIDE_TO_MAIN_BATTLE
+    RM_OBJ_KILL_BIG_SOLAR = 4,
+    RM_OBJ_KILL_OTHER_SOLARS = 5,
+    RM_OBJ_KILL_SHIPS = 6,                     // the ships that are not big ships
+    RM_OBJ_KILL_BIG_SHIPS = 7,
+    RM_OBJ_DONT_KILL_SHIPS = 8,
+    RM_OBJ_RETURN_TO_BATTLE = 9,                // the countdown
+    RM_OBJ_DESTROY_LOOT = 0xa,
+    RM_OBJ_TRACTOR_LOOT = 0xb,
+    RM_OBJ_RETURN_LOOT = 0xc,                  // to the dock of the offer base
+    RM_OBJ_JETTISON_LOOT = 0xd,
+    RM_OBJ_PB_KILL_SHIPS = 0x13,
+    RM_OBJ_PB_KILL_BIG_SHIPS = 0x14,
+    RM_OBJ_PB_DONT_KILL_SHIPS = 0x15,
+    RM_OBJ_MB_KILL_SHIPS = 0x16,
+    RM_OBJ_MB_KILL_BIG_SHIPS = 0x17,
+    RM_OBJ_MB_DONT_KILL_SHIPS = 0x18,
 };
 
-// CRmObjective::GetType values, one per objective class.
 enum RmObjectiveKind
 {
-    RM_OBJECTIVE_KIND_TEXT = 1,                  // CRmObjective
-    RM_OBJECTIVE_KIND_NAV_MARKER = 2,            // CRmObjectiveNavMarker
-    RM_OBJECTIVE_KIND_TARGETS = 3,               // CRmObjectiveTargets
-    RM_OBJECTIVE_KIND_COUNTDOWN = 4,             // CRmObjectiveCountdown
+    RM_OBJECTIVE_KIND_TEXT = 1,
+    RM_OBJECTIVE_KIND_NAV_MARKER = 2,
+    RM_OBJECTIVE_KIND_TARGETS = 3,
+    RM_OBJECTIVE_KIND_COUNTDOWN = 4,
 };
 
 class CRmObjective : public CRmParamText
 {
 public:
-    // The base part of the derived constructors.
     CRmObjective() = default;
 
-    // A new member copy; null when new fails.
     virtual CRmObjective* Clone() const;
-    // An RmObjectiveKind.
     virtual RmObjectiveKind GetType() const;
-    // An NNOBJ_TEXT mission objective whose Type is m_ObjectiveType and whose text is Build
-    // with machine as the text-parameter source (null without a machine).
+    // A null machine is allowed only when the text has no parameters.
     virtual CMissionObjective* CreateMissionObjective(CMissionObject* mission,
                                                       CRmRuntimeMachine* machine);
-    // No position.
     virtual bool GetPosition(Vector* out);
-    // Nothing.
     virtual void SetPosition(Vector position);
-    // No system.
     virtual bool GetSystemID(unsigned int* out);
 
     void SetObjectiveType(int value) { m_ObjectiveType = value; }
 
 private:
-    // The mission objective's Type (pub::Player::MissionObjective).
+    // The Type of the mission objective that is built.
     int m_ObjectiveType =
         OBJECTIVE_REQUEST_HISTORY | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED;
 public:
-    int Key = 0;                    // the CRmObjectiveMap key (AddObjective writes it)
+    int Key = 0;
 private:
 };
 
-// ---------------------------------------------------------------------------------------
-// Objective with a nav marker (GetType 2). Build appends the marker (system, value, position
-// as a FmtStr::NavMarker) to the text. Neither constructor writes the marker.
-// ---------------------------------------------------------------------------------------
 class CRmObjectiveNavMarker : public CRmObjective
 {
 public:
-    // The CRmObjective defaults.
     CRmObjectiveNavMarker() = default;
-    // The defaults, then StrID and the parameters of source.
     explicit CRmObjectiveNavMarker(CRmParamText const* source);
 
-    // CRmParamText::Build, and when the text was rebuilt the marker is appended after it.
+    // The marker is part of the text and is built with it only once.
     FmtStr* Build(IRmTextParamSource* source) override;
-    // A new member copy.
     CRmObjective* Clone() const override;
     RmObjectiveKind GetType() const override;
     bool GetPosition(Vector* out) override;
     void SetPosition(Vector position) override;
     bool GetSystemID(unsigned int* out) override;
-    // The three marker fields.
     virtual void SetMarker(unsigned int systemID, int value, Vector position);
 
 protected:
-    unsigned int m_MarkerSystemID = 0;    // NavMarker SystemID
-    int m_MarkerValue = 0;                // NavMarker TextIDs (IDS_TIP_MISSION_WAYPOINT)
-    Vector m_MarkerPosition = {};         // NavMarker Position
+    unsigned int m_MarkerSystemID = 0;
+    int m_MarkerValue = 0;
+    Vector m_MarkerPosition = {};
 };
 
-// ---------------------------------------------------------------------------------------
-// Objective that marks objects for the players (GetType 3).
-// ---------------------------------------------------------------------------------------
-struct CContentPlayerState;         // ContentPlayerState.h
-class CRmRecordList;                // RandomMissionMachine.h
+struct CContentPlayerState;
+class CRmRecordList;
 
 class CRmObjectiveTargets : public CRmObjectiveNavMarker
 {
 public:
-    // As CRmObjectiveNavMarker's. m_Players starts null.
     explicit CRmObjectiveTargets(CRmParamText const* source);
-    // Every id unmarked for every player of m_Players.
+    // Removes the remaining marks.
     ~CRmObjectiveTargets() override;
 
-    // CRmParamText's Build (no nav marker), not CRmObjectiveNavMarker's.
+    // Without a nav marker.
     FmtStr* Build(IRmTextParamSource* source) override
     {
         return CRmParamText::Build(source);
     }
-    // A new member copy.
     CRmObjective* Clone() const override;
     RmObjectiveKind GetType() const override;
-    // The marker (value 0), players kept, the text reset; the old ids unmarked for
-    // players, the new ids marked.
+    // Moves the marks of the players from the old objects to the new ones.
     virtual void SetTargets(std::vector<unsigned int> const* ids,
                             std::vector<CContentPlayerState*>* players, unsigned int systemID,
                             Vector position);
-    // SetTargets with the ids of records' records that are alive (RM_RECORD_ALIVE) and have a
-    // bit of mask in Flags.
+    // Marks only living objects with one of the flags.
     virtual void SetTargetRecords(CRmRecordList* records,
                                   std::vector<CContentPlayerState*>* players,
                                   unsigned int mask, unsigned int systemID, Vector position);
@@ -467,35 +387,29 @@ public:
     std::vector<unsigned int> const& GetIDs() const { return m_IDs; }
 
 private:
-    std::vector<unsigned int> m_IDs;     // marked objects
-    // The players the ids are marked for (the runtime machine's mission players).
+    std::vector<unsigned int> m_IDs;
+    // The players the objects are marked for.
     std::vector<CContentPlayerState*>* m_Players = nullptr;
 };
 
-// ---------------------------------------------------------------------------------------
-// Countdown objective (GetType 4): the "return to the combat area" timer of the vignette
-// machine, built there with m_ObjectiveType 0xda. No constructor or destructor of its own.
-// ---------------------------------------------------------------------------------------
+// The time a player has left to return to the combat area.
 class CRmObjectiveCountdown : public CRmObjectiveNavMarker
 {
 public:
-    // CRmObjective's Clone, not CRmObjectiveNavMarker's: a clone is a plain CRmObjective
-    // (GetType 1).
+    // The copy is a plain CRmObjective: it keeps the text that was built, but has no marker or
+    // time.
     CRmObjective* Clone() const override
     {
         return CRmObjective::Clone();
     }
-    // Built once; the marker only when the position is away from the origin, then
-    // AppendInt(m_Seconds).
+    // The seconds come after the optional marker.
     FmtStr* Build(IRmTextParamSource* source) override;
     RmObjectiveKind GetType() const override;
-    // The marker position, only when it is away from the origin.
     bool GetPosition(Vector* out) override;
-    // The text reset; the marker only for a position away from the origin; m_Seconds always.
+    // A position near the origin keeps the old marker.
     virtual void SetCountdown(int seconds, unsigned int systemID, int value,
                               Vector position);
 
 private:
-    // The seconds shown (AppendInt).
     int m_Seconds = 0;
 };

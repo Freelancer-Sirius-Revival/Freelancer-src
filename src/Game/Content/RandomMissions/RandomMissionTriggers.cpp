@@ -1,4 +1,4 @@
-// The trigger state machines and the machine group of the random-mission runtime, declared in
+// The triggers and the machine group of the random mission runtime machine. Declared in
 // RandomMissionRuntime.h.
 //
 // Retail: Content.dll.
@@ -23,7 +23,6 @@ unsigned int const RM_MSG_TRIGGER_FIRED = CStateMachineMessage::GenerateUniqueMe
 // Helpers local to this file.
 namespace
 {
-    // The squared distance of both proximity triggers, summed on the FPU.
     double RmTriggerDistanceSq(CContentPlayerState const* player, Vector const& center)
     {
         Vector position;
@@ -34,10 +33,6 @@ namespace
         return dz * dz + dx * dx + dy * dy;
     }
 } // namespace
-
-// =======================================================================================
-// CRmTriggerFiredMessage
-// =======================================================================================
 
 CRmTriggerFiredMessage::CRmTriggerFiredMessage(unsigned int cookie, bool final,
                                                unsigned int activator)
@@ -54,11 +49,6 @@ CStateMachineMessage* CRmTriggerFiredMessage::Clone() const
     return new CRmTriggerFiredMessage(*this);
 }
 
-// =======================================================================================
-// CRmTrigger
-// =======================================================================================
-
-// m_LastFireTime is not written (only read after Fire stores it).
 // Retail: 0x06f70ff0
 CRmTrigger::CRmTrigger(unsigned int cookie, unsigned int ownerID, bool oneShot,
                        float rearmDelay)
@@ -70,7 +60,6 @@ CRmTrigger::CRmTrigger(unsigned int cookie, unsigned int ownerID, bool oneShot,
 {
 }
 
-// The handler's result is dropped.
 // Retail: 0x06f71090
 bool CRmTrigger::OnStateEvent(CSMEventData const* event, int const& state)
 {
@@ -106,7 +95,6 @@ bool CRmTrigger::OnIdle(CSMEventData const* event, int const& state)
     return false;
 }
 
-// An unordered m_RearmDelay re-arms at once.
 // Retail: 0x06f71140
 bool CRmTrigger::OnFired(CSMEventData const* event, int const& state)
 {
@@ -125,7 +113,6 @@ bool CRmTrigger::OnFired(CSMEventData const* event, int const& state)
     return true;
 }
 
-// Unordered keeps waiting. True for every heartbeat in RM_TRIGGER_REARM_WAIT.
 // Retail: 0x06f711c0
 bool CRmTrigger::OnRearmWait(CSMEventData const* event, int const& state)
 {
@@ -145,7 +132,6 @@ bool CRmTrigger::OnDone(CSMEventData const* /*event*/, int const& /*state*/)
     return false;
 }
 
-// The final flag is m_OneShot unless the time is the -1.0 sentinel.
 // Retail: 0x06f71240
 void CRmTrigger::Fire()
 {
@@ -153,15 +139,11 @@ void CRmTrigger::Fire()
     bool final = false;
     if (m_LastFireTime != -1.0 && m_OneShot)
         final = true;
-    // Seconds before the owner gets the fired message.
+    // Seconds.
     constexpr float FIRED_MESSAGE_DELAY = 0.01f;
     CRmTriggerFiredMessage message(m_Cookie, final, m_Activator);
     SendDelayedMessage(&message, FIRED_MESSAGE_DELAY, m_OwnerID);
 }
-
-// =======================================================================================
-// CRmProximityTrigger
-// =======================================================================================
 
 // Retail: 0x06f712e0
 CRmProximityTrigger::CRmProximityTrigger(unsigned int cookie, unsigned int ownerID,
@@ -176,7 +158,7 @@ CRmProximityTrigger::CRmProximityTrigger(unsigned int cookie, unsigned int owner
 {
 }
 
-// The first player ship in range supplies the activator. Every armed heartbeat returns true.
+// The first ship in range is the activator.
 // Retail: 0x06f713f0
 bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
@@ -197,10 +179,6 @@ bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
     return true;
 }
 
-// =======================================================================================
-// CRmTimerTrigger
-// =======================================================================================
-
 // Retail: 0x06f714d0
 CRmTimerTrigger::CRmTimerTrigger(unsigned int cookie, unsigned int ownerID, float delay)
     : CRmTrigger(cookie, ownerID, true, RM_ONE_SHOT_REARM_DELAY)
@@ -208,7 +186,6 @@ CRmTimerTrigger::CRmTimerTrigger(unsigned int cookie, unsigned int ownerID, floa
 {
 }
 
-// Schedule the timeout on entry. Only its delivery fires the trigger.
 // Retail: 0x06f71560
 bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
@@ -228,10 +205,6 @@ bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
     return false;
 }
 
-// =======================================================================================
-// CRmProximityLeaveTrigger
-// =======================================================================================
-
 // Retail: 0x06f71660
 CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
     unsigned int cookie, unsigned int ownerID, unsigned int systemID,
@@ -244,14 +217,13 @@ CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
 {
 }
 
-// Fire when no player ship is in range. The last eligible ship within 100 km supplies the activator.
+// The last ship within 100 km is the activator.
 // Retail: 0x06f71740
 bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_ARMED ||
         !IsRmControllerEvent(event, pub::Controller::Message::HEARTBEAT))
         return false;
-    // Squared distance (100 km) within which a ship outside the radius can be the activator.
     constexpr double ACTIVATOR_RANGE_SQ = 1.0e10;
     CContentPlayerState* last = nullptr;
     for (CContentPlayerState* player : *m_Players)
@@ -269,10 +241,6 @@ bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& sta
     SetState(RM_TRIGGER_FIRED);
     return true;
 }
-
-// =======================================================================================
-// CRmMachineGroup
-// =======================================================================================
 
 // Retail: 0x06f718b0
 CRmMachineGroup::CRmMachineGroup(IMessageRouter* router)
@@ -295,7 +263,7 @@ CRmMachineGroup::~CRmMachineGroup()
     }
 }
 
-// This machine belongs to the current state and is removed on exit.
+// Removed at the next state change.
 // Retail: 0x06f71bd0
 void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* machine)
 {
@@ -304,7 +272,7 @@ void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* mach
     m_StateMachines.insert(m_StateMachines.end(), 1, id);
 }
 
-// This machine survives state changes until explicitly removed or the group is destroyed.
+// Stays until it is removed.
 // Retail: 0x06f71da0
 void CRmMachineGroup::AddMachine(CStateMachineMessageHandler* machine)
 {
@@ -327,7 +295,7 @@ void CRmMachineGroup::RemoveMachine(unsigned int id)
     m_Machines.erase(std::remove(m_Machines.begin(), m_Machines.end(), id), m_Machines.end());
 }
 
-// Remove state-specific machines between exit and entry. Entry can request another change.
+// The enter event can ask for another change.
 // Retail: 0x06f71a30
 void CRmMachineGroup::HandleStateChange()
 {

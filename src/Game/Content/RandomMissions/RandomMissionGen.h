@@ -1,11 +1,5 @@
-// The random-mission generator: the generator root object, the vignette node tree, the
-// difficulty and money tables, the offer walk and the building of the offer.
-//
-// The generator root (its ctor does all RandomMissions table loads), the vignette node tree
-// (VignetteParams.ini), the NpcRankToDiff / Diff2Money tables, the "all groups" enumerator,
-// the solar formation pick, the offer walk (offer node, tree paths, path filters) and the
-// building of the offer (the offer classes are in RandomMissionOffer.h; the voice properties
-// are in Comms/Voices.h).
+// The random mission generator: the vignette tree of VignetteParams.ini, the difficulty and
+// money tables, the path through the tree and the building of the offer.
 //
 // Retail: Content.dll.
 
@@ -29,42 +23,29 @@ struct FmtStr;
 struct RmSolarFormation;
 struct CSystemInfo;
 
-// Random pick among the solar formations whose mandatory slot types are all in spawnTypes
-// and whose mandatory + optional types cover spawnTypes.
+// A random formation whose mandatory slot types are all in spawnTypes and that has a slot for
+// each type of spawnTypes. Null for none.
 RmSolarFormation* __cdecl PickSolarFormation(std::vector<RmSolarType> const* spawnTypes);
 
-// The zone shown as TARGET_ZONE for position in system -- of the named zones within 1.0 of it
-// (pub::System::InZones, at most 0x14) the one with the smallest radius; with none, the
-// navmap grid cell (row + column * 8 + 1).
+// The smallest named zone at the position. Without one the number of the nav map cell (row +
+// column * 8 + 1).
 unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const* position);
 
-// ---------------------------------------------------------------------------------------
-// NPC rank -> difficulty per formation size (RandomMissions\NpcRankToDiff.ini).
-// ---------------------------------------------------------------------------------------
 extern std::map<int, std::vector<float>> g_RmNpcRankToDifficulty;
 
 void __cdecl LoadNpcRankToDifficulty(INIReader* reader);
 
-// ---------------------------------------------------------------------------------------
-// Difficulty -> money (RandomMissions\Diff2Money.ini, read inline by the generator ctor;
-// unique insert).
-// ---------------------------------------------------------------------------------------
 extern std::map<float, int> g_RmDiff2Money;
 
 unsigned int __cdecl RmDifficultyToMoney(float difficulty);
 
-// Above 100 keep two leading digits. For a leading digit below five, also keep a third
-// digit of five if the amount's third digit was at least five.
+// Above 100 the amount keeps two digits, and with a first digit below 5 also a third digit of 0
+// or 5.
 unsigned int __cdecl RoundRmMoney(unsigned int amount);
 
-// ---------------------------------------------------------------------------------------
-// Every reputation group, collected once for "offer_group = all" / "hostile_group = all"
-// (CRmVignetteParams::ParseKey). One static instance; the ctor publishes its address in
-// g_RmAllGroups, the dtor clears it.
-// ---------------------------------------------------------------------------------------
 struct CRmAllGroupsEnumerator : public pub::Reputation::CEnumerator
 {
-    bool Enumerated;                           // set after EnumerateGroups
+    bool Enumerated;
 private:
     std::vector<unsigned int> m_Groups;
 
@@ -78,9 +59,6 @@ public:
 
 extern CRmAllGroupsEnumerator* g_RmAllGroups;
 
-// ---------------------------------------------------------------------------------------
-// Difficulty window [min, max] of a vignette node and of the tree walk.
-// ---------------------------------------------------------------------------------------
 struct CRmDifficultyWindow
 {
 private:
@@ -88,7 +66,7 @@ private:
     float m_Max;
 
 public:
-    CRmDifficultyWindow();                      // (0, 0)
+    CRmDifficultyWindow();
     CRmDifficultyWindow(float minValue, float maxValue);
     virtual ~CRmDifficultyWindow();
     virtual bool IsInRange(float difficulty) const;
@@ -103,7 +81,6 @@ public:
     void Add(CRmDifficultyWindow const* other);
 };
 
-// List of difficulty windows, held by value.
 struct CRmDifficultyWindowList
 {
     std::list<CRmDifficultyWindow> Windows;
@@ -114,7 +91,7 @@ struct CRmDifficultyWindowList
 
 };
 
-// RmOfferTextEntry::Form, the "singular" / "plural" keywords of an offer_text entry.
+// The "singular" and "plural" words of an offer_text entry.
 enum RmOfferTextForm
 {
     RM_OFFER_TEXT_SINGULAR = 1,
@@ -122,7 +99,6 @@ enum RmOfferTextForm
     RM_OFFER_TEXT_DEFAULT = 3
 };
 
-// One "offer_text" line entry.
 struct RmOfferTextEntry
 {
     int StrID;
@@ -132,28 +108,27 @@ struct RmOfferTextEntry
     RmOfferTextEntry();
 };
 
-// "offer_text" value. No virtual dtor: the owning vector destroys the elements directly.
-class IRmTextParamSource;                       // RandomMissionOffer.h (the offers)
+// An "offer_text" line.
+class IRmTextParamSource;
 struct CRmOfferText
 {
 private:
-    bool m_Append;                               // "append" 1, "replace" 0
+    bool m_Append;                               // "append" or "replace"
     std::vector<RmOfferTextEntry> m_Entries;
 
 public:
     CRmOfferText();
     virtual void Parse(INIReader* reader);
     virtual bool IsEmpty() const;
-    // Per entry whose Form passes (see the .cpp), a mad-lib FmtStr is appended to *out. The
-    // two flags are the offer group's and the hostile group's
-    // CFactionProps::SingularNickname.
+    // Appends every entry whose form fits. The flags say whether the names of the two factions
+    // are singular ([FactionProps]).
     virtual void Build(bool offerGroupSingular, bool hostileGroupSingular, FmtStr* out,
                        IRmTextParamSource* source);
 
     bool IsAppend() const { return m_Append; }
 };
 
-// "objective_text" values: objective -> text (signed key compare).
+// The "objective_text" lines, with an RmObjectiveKey as key.
 struct CRmObjectiveText
 {
     std::map<int, CRmParamText> Texts;
@@ -161,24 +136,21 @@ struct CRmObjectiveText
     virtual void Parse(INIReader* reader, unsigned int index);
 };
 
-// One line of a comm sequence.
 struct RmCommLine
 {
     RmCommTarget Speaker;
     unsigned int Length;
-    char Text[0x40];                            // at most 0x3f characters
+    char Text[0x40];
 
     RmCommLine();
 };
 
-// "comm_sequence" value.
+// A "comm_sequence" line.
 struct RmCommSequence
 {
     RmCommTrigger Trigger;
     RmCommTarget Target;
-    // comm_sequence value 2 is not used.
-    // Values 3 / 4: the conversation's delay is minDelay + (maxDelay - minDelay)
-    // * rand() / 32768 (CRandomMissionGenerator::BuildCommSequences).
+    // Seconds; the delay is a random value between the two.
     float MinDelay;
     float MaxDelay;
     std::vector<RmCommLine> Lines;
@@ -187,10 +159,10 @@ struct RmCommSequence
     void Parse(INIReader* reader);
 };
 
-// Per-node parameters (copied member-wise).
+// The keys that decide about the mission.
 struct CRmVignetteParams
 {
-    float Weight;                               // 0 in the ctor; 0 -> 1.0 after a node
+    float Weight;
     std::vector<CRmOfferText> OfferTexts;
     CRmObjectiveText ObjectiveText;
     CRmParamText FailureText;
@@ -199,7 +171,7 @@ struct CRmVignetteParams
     std::vector<unsigned int> OfferGroups;
     std::vector<unsigned int> HostileGroups;
     std::vector<RmCommSequence> CommSequences;
-    // VIGNETTE_ZONE_* bits; default all three.
+    // VIGNETTE_ZONE_* bits; all three without the key.
     unsigned int AllowableZoneTypes;
 
     CRmVignetteParams();
@@ -208,20 +180,19 @@ struct CRmVignetteParams
 
 };
 
-// One [DecisionNode] / [DocumentationNode] / [DataNode] of VignetteParams.ini (no virtual
-// dtor).
+// One [DecisionNode], [DocumentationNode] or [DataNode].
 struct CRmVignetteNode
 {
-    IDString Nickname;                         // CreateID("nickname"/"documentation")
+    IDString Nickname;                         // "nickname" or "documentation"
     unsigned int NodeID;
     std::vector<unsigned int> Parents;          // filled by CRandomMissionGenerator::Link
     std::vector<unsigned int> Children;
     bool Implemented;
-    // Filled by CRandomMissionGenerator::PropagateDifficultyWindows.
+    // The sums of the difficulty windows along the paths to this node.
     CRmDifficultyWindowList Windows;
     CRmVignetteParams Params;
-    // Chance of the first child on a path (CRandomMissionGenerator::PickTreePath); -1 means
-    // 1 / child count. No loader writes it.
+    // The chance of the first child on a path; -1 makes the children equally likely. No key
+    // sets it.
     float FirstChildChance;
 
     CRmVignetteNode();
@@ -229,15 +200,12 @@ struct CRmVignetteNode
     bool ParseCommonKey(INIReader* reader);
 };
 
-// ---------------------------------------------------------------------------------------
-// Offer request. Filled by CRandomMissionLoader::FinalizeMission and checked by
-// CRandomMissionGenerator::BuildOffer.
-// ---------------------------------------------------------------------------------------
+// What BuildOffer builds an offer from.
 struct RmOfferQuery
 {
     int OfferGroup;
     unsigned int EnemyGroup;
-    int Reward;                                 // 0 (compared signed by BuildOffer)
+    int Reward;
     float RepReward;
     float RepHit;
     unsigned int OfferBase;
@@ -250,11 +218,8 @@ struct RmOfferQuery
     RmOfferQuery();
 };
 
-// Decision path of the vignette tree (RandomMission.h).
 struct CRmTreePath;
 
-// Random-mission offers (RandomMissionOffer.h): the base offer and the vignette offer the
-// destroy-solars and assassinate filters create.
 class CRmOffer;
 class CRmVignetteOffer;
 class CRmSolarComponent;
@@ -263,77 +228,62 @@ class CRmTargetShipComponent;
 struct RmKillableSolar;
 struct RmSolarSpawn;
 
-// The formation size a ship block gets (written by PickRmShipFormationSize).
 struct RmShipSize
 {
-    float Difficulty;                           // the NpcRankToDiff entry of Count
-    int Level;                                  // the NPC level
-    int Count;                                  // the number of ships; 0 when none
+    float Difficulty;                           // of the whole formation
+    int Level;                                  // NPC level
+    int Count;                                  // 0 when nothing fits
 };
 
-// A ship block of the filters' CreateOffer and Fill functions, read by BuildRmShipGroup. The
-// names say what writes and reads each field.
+// What BuildRmShipGroup builds a group from.
 struct RmShipBlock
 {
-    bool Required;                             // -> RmShipGroup::Required (pk flag)
-    // BuildRmShipGroup: non-zero -> the first ship's TargetFlags = RM_RECORD_FLAG_TARGET, the
-    // others' 0, and the first ship's ShipKind = RM_SHIP_KIND_BIG (its random name off,
-    // TargetName = BuildRmShipGroup's last argument).
+    bool Required;                             // must spawn before the mission can succeed
+    // The first ship is the target and gets the target's name.
     bool HasTargetShip;
-    // BuildRmShipGroup: TargetFlags = RM_RECORD_FLAG_TARGET for every ship; pk flag.
+    // Every ship is a target.
     bool KillAllShips;
-    bool ClearPriorTargets;                    // -> RmShipGroup::ClearPriorTargets
-    // BuildRmShipGroup: non-zero -> the first ship carries a critical loot (PickCriticalLoot
-    // of CriticalLootMode); 0 -> a bonus loot when the drop chance roll succeeds.
+    bool ClearPriorTargets;                    // the targets before it need not be killed any more
+    // The first ship carries critical loot. Without it the group can have bonus loot.
     bool DropsCriticalLoot;
     RmShipSize Size;
     RmCriticalLootMode CriticalLootMode;
     RmSpawnTriggerMode SpawnTriggerMode;
-    int SpawnTriggerParam;                      // -> RmShipGroup::SpawnTriggerParam
+    int SpawnTriggerParam;                      // seconds or number of ships
 };
 
-// The formation size for difficulty among the class_fighter npc_ship archs of faction -- per
-// NPC level 1..25 with entries bracketing the difficulty, take the closer count, then a
-// weighted pick by count (single-player and multiplayer weights). Nothing picked: only
-// out->Count = 0.
+// A weighted pick from the formation sizes that come closest to the difficulty. Sets out->Count
+// to 0 when none fits.
 void __cdecl PickRmShipFormationSize(RmShipSize* out, float difficulty, unsigned int faction);
 
 struct RmShipGroup;
 struct RmLootSpawn;
 struct NpcNameParams;
 
-// size.Count ships of groupID into group->Ships, at most one per slot of the faction's
-// "fighters" formation -- a class_fighter / "D<level>" npc_ship arch, named
-// "Vignette_ship_%X". The first ship gets loot (when given) and the first* values, the others
-// the other* values (CRmShipSpawn::TargetFlags / ShipKind). matchLevel rejects a level 0 or an
-// arch more than one level off.
+// Adds the ships to the group, at most as many as the faction's "fighters" formation has
+// places. The first ship gets the loot and the values named first. With matchLevel the level of
+// the ships must not differ by more than one.
 bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize size,
                           int firstTargetFlags, int otherTargetFlags, RmShipKind firstShipKind,
                           RmShipKind otherShipKind, RmLootSpawn const* loot, NpcNameParams* targetName,
                           bool matchLevel);
 
-// A new ship group of the block's size in component (the offer group's when friendly, else
-// the hostile group's) at *position, with an optional loot for its first ship; the result of
-// BuildRmShips.
+// Adds a group of the offering faction when friendly is set, else of the hostile faction.
 bool __cdecl BuildRmShipGroup(RmOfferQuery const* query, CRmShipComponent* component,
                               RmShipBlock const* block, Vector const* position,
                               bool friendly, NpcNameParams* targetName);
 
-// ---------------------------------------------------------------------------------------
-// Path filter. CRandomMissionGenerator::BuildOfferFromPath starts with a base filter, feeds
-// it every node of the chosen path and swaps it for the object Specialize returns once a
-// mission type was recognised; the last filter creates the offer. Filters have no virtual
-// destructor: they are freed with plain operator delete, so every filter class stays
-// trivially destructible.
-// ---------------------------------------------------------------------------------------
+// A path filter collects what the nodes of a path ask for and creates the offer.
+// BuildOfferFromPath replaces it by the object of Specialize once the mission type is known.
+// Filters are freed without a destructor call, so they must not own anything.
 struct CRmPathFilter
 {
 private:
-    bool m_RandomMission;                        // node "random_mission"
-    bool m_DestroySolars;                        // node "destroy_solars_mission"
-    bool m_Assassinate;                          // node "assassinate_mission"
-    bool m_DestroyShips;                         // node "destroy_ships_mission"
-    bool m_LootItem;                             // node "loot_item_mission"
+    bool m_RandomMission;
+    bool m_DestroySolars;
+    bool m_Assassinate;
+    bool m_DestroyShips;
+    bool m_LootItem;
 
 public:
     CRmPathFilter();
@@ -344,92 +294,82 @@ public:
     virtual bool SupportsTextParam(int param) const;
 };
 
-// Destroy-solars filter (built by CRmPathFilter::Specialize with the base flags copied and
-// its own flags cleared). Each flag is set by the path node of that name.
+// Each flag is set by the node of that name.
 struct CRmDestroySolarsFilter : CRmPathFilter
 {
 private:
-    bool m_BigSolar;                             // "big_solar"
-    bool m_PkBigSolar;                           // "pk_big_solar"
-    bool m_DefensiveSolars;                      // "defensive_solars"
-    bool m_PkDefensiveSolars;                    // "pk_defensive_solars"
-    bool m_Cavalry;                              // "cavalry"
-    bool m_HostileShips;                         // "hostile_ships"
-    bool m_PkHostileShips;                       // "pk_hostile_ships"
-    bool m_HostileShipsAtInstallation;           // "hostile_ships_at_installation"
-    bool m_HostileShipsAfter30S;                 // "hostile_ships_after_30_s"
-    bool m_HostileWaves;                         // "hostile_waves"
-    bool m_FriendlyShips;                        // "friendly_ships"
-    bool m_FriendlyShipsAtInstallation;          // "friendly_ships_at_installation"
-    bool m_FriendlyShipsAfter30S;                // "friendly_ships_after_30_s"
-    bool m_FriendlyWaves;                        // "friendly_waves"
+    bool m_BigSolar;
+    bool m_PkBigSolar;
+    bool m_DefensiveSolars;
+    bool m_PkDefensiveSolars;
+    bool m_Cavalry;
+    bool m_HostileShips;
+    bool m_PkHostileShips;
+    bool m_HostileShipsAtInstallation;
+    bool m_HostileShipsAfter30S;
+    bool m_HostileWaves;
+    bool m_FriendlyShips;
+    bool m_FriendlyShipsAtInstallation;
+    bool m_FriendlyShipsAfter30S;
+    bool m_FriendlyWaves;
 
 public:
     CRmDestroySolarsFilter();
-    bool HasMissionType() const override;       // m_Cavalry
+    bool HasMissionType() const override;
     bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
     CRmPathFilter* Specialize() const override;
     bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override;
     bool SupportsTextParam(int param) const override;
 
-    // The solars of the offer -- position, activation, the solar formation and a
-    // KillableSolars entry per solar type; false when either is missing.
+    // False without a fitting formation or solar.
     bool FillSolarSpawns(RmOfferQuery const* query, CRmSolarComponent* solars) const;
-    // One solar per matching formation slot and entry until the entries' scaled difficulties
-    // reach difficulty.
+    // Fills the formation's slots until the difficulty is used up.
     void SpawnSolars(RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
                      RmSolarFormation* formation,
                      std::vector<std::pair<RmKillableSolar*, float>> const* entries,
                      std::list<RmSolarSpawn>* outSolars) const;
 };
 
-// Destroy-solars filter after a "cavalry" node (built by
-// CRmDestroySolarsFilter::Specialize with every flag cleared): HasMissionType and ApplyNode
-// are always false, so no later node changes it; Specialize, CreateOffer and
-// SupportsTextParam are the destroy-solars ones.
+// The filter after a "cavalry" node. No later node changes it, and all its flags are off.
 struct CRmCavalryFilter : CRmDestroySolarsFilter
 {
     bool HasMissionType() const override;
     bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
 };
 
-// Indices of CRmAssassinateFilter::m_Flags, named after the path node that sets each one
-// (RM_ASSASSINATE_NODE_NAMES, the same order).
+// The index of a flag, named after the node that sets it.
 enum RmAssassinateNode
 {
-    RM_ASN_ASSASSINATE_SHIP = 0,               // "assassinate_ship"
-    RM_ASN_ASSASSINATE_SOLAR,                  // "assassinate_solar"
-    RM_ASN_TARGET_DROPS_CRITICAL_LOOT,           // "target_drops_critical_loot"
-    RM_ASN_BRING_BACK_LOOT,                     // "bring_back_loot"
-    RM_ASN_TRACTOR_IN_LOOT,                     // "tractor_in_loot"
-    RM_ASN_DESTROY_LOOT,                       // "destroy_loot"
-    RM_ASN_TARGET_SPAWNS_WITH_WAVE,              // "target_spawns_with_wave"
-    RM_ASN_PRE_BATTLE,                         // "pre_battle"
-    RM_ASN_TARGET_SPAWNS_AT_PRE_BATTLE,           // "target_spawns_at_pre_battle"
-    RM_ASN_PRE_BATTLE_NON_TARGET_WAVE,            // "pre_battle_non_target_wave"
-    RM_ASN_PRE_BATTLE_WAVE_RUNS,                 // "pre_battle_wave_runs"
-    RM_ASN_PK_PRE_BATTLE_WAVE,                   // "pk_pre_battle_wave"
-    RM_ASN_TARGET_RUNS_TO_MAIN_BATTLE,            // "target_runs_to_main_battle"
-    RM_ASN_MAIN_BATTLE,                        // "main_battle"
-    RM_ASN_DEFENSIVE_SOLARS_AT_MAIN_BATTLE,       // "defensive_solars_at_main_battle"
-    RM_ASN_TARGET_SPAWNS_AT_MAIN_BATTLE,          // "target_spawns_at_main_battle"
-    RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE,           // "main_battle_non_target_wave"
-    RM_ASN_WAVE_JUST_AFTER_MAIN_BATTLE_STARTS,     // "wave_just_after_main_battle_starts"
-    RM_ASN_CONTINUOUS_REENFORCEMENTS,          // "continuous_reenforcements"
-    RM_ASN_PK_ALL_SHIPS,                        // "pk_all_ships"
-    RM_ASN_PRE_BATTLE_WAVE1,                    // "pre_battle_wave_1"
-    RM_ASN_PRE_BATTLE_WAVE2,                    // "pre_battle_wave_2"
-    RM_ASN_MAIN_BATTLE_WAVE1,                   // "main_battle_wave_1"
-    RM_ASN_MAIN_BATTLE_WAVE2,                   // "main_battle_wave_2"
-    RM_ASN_FRIENDLY_SHIPS_AT_MAIN_BATTLE,         // "friendly_ships_at_main_battle"
-    RM_ASN_FRIENDLY_SHIPS_AFTER30S,             // "friendly_ships_after_30_s"
-    RM_ASN_FRIENDLY_SHIPS_COME_IN_TO_WHOOP_UP,      // "friendly_ships_come_in_to_whoop_up"
-    RM_ASN_NODE_COUNT                          // 27
+    RM_ASN_ASSASSINATE_SHIP = 0,
+    RM_ASN_ASSASSINATE_SOLAR,
+    RM_ASN_TARGET_DROPS_CRITICAL_LOOT,
+    RM_ASN_BRING_BACK_LOOT,
+    RM_ASN_TRACTOR_IN_LOOT,
+    RM_ASN_DESTROY_LOOT,
+    RM_ASN_TARGET_SPAWNS_WITH_WAVE,
+    RM_ASN_PRE_BATTLE,
+    RM_ASN_TARGET_SPAWNS_AT_PRE_BATTLE,
+    RM_ASN_PRE_BATTLE_NON_TARGET_WAVE,
+    RM_ASN_PRE_BATTLE_WAVE_RUNS,
+    RM_ASN_PK_PRE_BATTLE_WAVE,
+    RM_ASN_TARGET_RUNS_TO_MAIN_BATTLE,
+    RM_ASN_MAIN_BATTLE,
+    RM_ASN_DEFENSIVE_SOLARS_AT_MAIN_BATTLE,
+    RM_ASN_TARGET_SPAWNS_AT_MAIN_BATTLE,
+    RM_ASN_MAIN_BATTLE_NON_TARGET_WAVE,
+    RM_ASN_WAVE_JUST_AFTER_MAIN_BATTLE_STARTS,
+    RM_ASN_CONTINUOUS_REENFORCEMENTS,
+    RM_ASN_PK_ALL_SHIPS,
+    RM_ASN_PRE_BATTLE_WAVE1,
+    RM_ASN_PRE_BATTLE_WAVE2,
+    RM_ASN_MAIN_BATTLE_WAVE1,
+    RM_ASN_MAIN_BATTLE_WAVE2,
+    RM_ASN_FRIENDLY_SHIPS_AT_MAIN_BATTLE,
+    RM_ASN_FRIENDLY_SHIPS_AFTER30S,
+    RM_ASN_FRIENDLY_SHIPS_COME_IN_TO_WHOOP_UP,
+    RM_ASN_NODE_COUNT
 };
 
-// Assassinate filter (built by CRmPathFilter::Specialize with the base flags copied and its
-// own flags cleared). m_Flags[i] is set by the path node named RM_ASSASSINATE_NODE_NAMES[i];
-// i is an RmAssassinateNode.
 struct CRmAssassinateFilter : CRmPathFilter
 {
 private:
@@ -439,24 +379,18 @@ public:
     CRmAssassinateFilter();
     bool HasMissionType() const override;
     bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
-    CRmPathFilter* Specialize() const override; // Null
+    CRmPathFilter* Specialize() const override;
     bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override;
     bool SupportsTextParam(int param) const override;
 
-    // The target's ship groups at a random point of a ring around the objective (pre-battle
-    // or main-battle wave, the target group itself carrying targetName); the component's end
-    // trigger is set at the end.
+    // Places the target's ships in a ring around the objective.
     bool FillTargetShips(RmOfferQuery const* query, CRmTargetShipComponent* targetShips,
                          float share, NpcNameParams* targetName) const;
-    // The defensive solars (FillDefensiveSolars) and the hostile / friendly ship groups of
-    // the main battle at the objective.
+    // The solars and ships of the main battle.
     bool FillShipGroups(RmOfferQuery const* query, CRmShipComponent* ships, float share,
                         CRmSolarComponent* solars, NpcNameParams* targetName) const;
-    // 1..3 defensive solars (RM_SOLAR_DEFENSIVE) at the objective; false without a formation
-    // or a KillableSolars entry.
+    // False without a fitting formation or solar.
     bool FillDefensiveSolars(RmOfferQuery const* query, CRmSolarComponent* solars) const;
-    // CRmDestroySolarsFilter::SpawnSolars without the pk modes -- every solar's ModeFlag is
-    // 0.
     void SpawnSolars(RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
                      RmSolarFormation* formation,
                      std::vector<std::pair<RmKillableSolar*, float>> const* entries,
@@ -465,9 +399,7 @@ public:
 
 extern char const* const RM_ASSASSINATE_NODE_NAMES[RM_ASN_NODE_COUNT];
 
-// Destroy-ships filter and loot-item filter: both built by CRmPathFilter::Specialize with
-// every flag cleared. HasMissionType and ApplyNode are always false; the rest are the base
-// ones. Their offers are created by the base CreateOffer, i.e. never.
+// These two mission types never get an offer.
 struct CRmDestroyShipsFilter : CRmPathFilter
 {
     bool HasMissionType() const override;
@@ -480,15 +412,10 @@ struct CRmLootItemFilter : CRmPathFilter
     bool ApplyNode(CRmVignetteNode const* node, bool bit) override;
 };
 
-// ---------------------------------------------------------------------------------------
-// The random-mission generator root. One static instance; its address is published in
-// g_RandomMissionGenerator.
-// ---------------------------------------------------------------------------------------
 struct CRandomMissionGenerator;
 
-// The generator's publishing sub-object (no storage). The generator ctor sets
-// g_RandomMissionGenerator = this before any member; the destructor (which clears it) runs
-// after the members, also when the ctor or dtor throws. A base class gives that ordering.
+// A base class, so g_RandomMissionGenerator is set before the members of the generator are
+// built and cleared after they are destroyed.
 struct CRmGeneratorRegistration
 {
     explicit CRmGeneratorRegistration(CRandomMissionGenerator* generator);
@@ -498,18 +425,17 @@ struct CRmGeneratorRegistration
 struct CRandomMissionGenerator : private CRmGeneratorRegistration
 {
 private:
-    bool m_Loaded;                               // set at the end of Load
-    bool m_Linked;                               // set at the end of Link
-    unsigned int m_RootNodeID;                    // -1 in ctor/dtor; set by Link
-    std::vector<unsigned int> m_LeafNodeIDs;      // implemented nodes without children
-    std::map<unsigned int, CRmVignetteNode> m_Nodes; // node id -> node (unique insert)
+    bool m_Loaded;
+    bool m_Linked;
+    unsigned int m_RootNodeID;
+    std::vector<unsigned int> m_LeafNodeIDs;      // the nodes with an offer
+    std::map<unsigned int, CRmVignetteNode> m_Nodes; // by node id
 
 public:
     CRandomMissionGenerator();
     virtual ~CRandomMissionGenerator();
     virtual void Load(INIReader* reader);
     virtual void Unload();
-    // Called by CRandomMissionLoader::FinalizeMission.
     virtual bool BuildOffer(RmOfferQuery const* query, CRmOffer** outOffer,
                             CRmTreePath* outPath);
 
@@ -517,7 +443,6 @@ public:
     void DisableChildren(std::vector<unsigned int> const* childIDs);
     void PropagateDifficultyWindows(unsigned int nodeID);
 
-    // Offer construction helpers of BuildOffer.
     unsigned int PickOfferNode(RmOfferQuery const* query);
     bool ChooseTreePath(CRmTreePath* outPath, unsigned int offerNodeID, float difficulty,
                         int offerGroup);
@@ -526,16 +451,13 @@ public:
     CRmTreePath* PickTreePath(std::vector<CRmTreePath>* paths);
     bool BuildOfferFromPath(CRmTreePath const* path, RmOfferQuery const* query,
                             CRmOffer** outOffer);
-    // The comm sequences of every node on path go into the vignette offer's General
-    // component; the holder argument is released on return.
+    // Adds the comm sequences of the nodes on the path to the offer.
     void BuildCommSequences(CRmTreePath const* path, RmRef<CRmOffer> offer);
-    // The offer text, the reward and failure texts and the objective texts of every node on
-    // path, then the objectives (BuildObjectives). source is *outOffer as it was before the
-    // call.
+    // Adds the texts and objectives of the nodes on the path to the offer. source gives the
+    // values of the text parameters.
     void BuildOfferTexts(RmOfferQuery const* query, CRmTreePath const* path,
                          CRmPathFilter* filter, CRmOffer* source, CRmOffer** outOffer);
-    // One objective per objective text into the vignette offer's component maps. this and
-    // filter are not read.
+    // Adds one objective per text to the offer.
     void BuildObjectives(RmOfferQuery const* query, CRmOffer** outOffer,
                          CRmObjectiveText const* texts, CRmPathFilter* filter);
 };

@@ -1,11 +1,6 @@
-// The random-mission offer: the objects that the offer tree of the generator produces and the
-// random mission keeps (CRandomMissionData::Offers).
-//
-// Two classes: the base offer CRmOffer and the vignette offer CRmVignetteOffer that both
-// mission-type filters (destroy solars, assassinate) create. The vignette offer holds four
-// offer components -- message handlers registered with the content message router as soon as
-// the offer is built -- whose ship groups, solars and objectives the runtime machine
-// (RandomMissionMachine.h) spawns.
+// The offers of the random missions. The vignette offer has four components with the ship
+// groups, solars, objectives and conversations of the mission; the runtime machine
+// (RandomMissionMachine.h) spawns them.
 //
 // Retail: Content.dll.
 
@@ -26,53 +21,43 @@
 #include <map>
 #include <vector>
 
-struct RmCriticalLoot;             // RandomMissionLoot.h
-struct RmKillableSolar;            // RandomMissionLoot.h
+struct RmCriticalLoot;
+struct RmKillableSolar;
 struct CSystemInfo;
-class CRandomMissionObject;         // RandomMissionObject.h
-class CRmRuntimeMachine;            // RandomMissionMachine.h
+class CRandomMissionObject;
+class CRmRuntimeMachine;
 
-// ---------------------------------------------------------------------------------------
-// Source of the values of a parametrised text: CRmParamText::Build and CRmOfferText's Build
-// call GetTextParam once per parameter id (RM_TEXT_PARAM_NAMES values).
-// ---------------------------------------------------------------------------------------
+// Gives the values for the parameters of a text.
 class IRmTextParamSource
 {
 public:
-    // Appends the value of param to out; false when this source has no such value.
+    // False when the source has no value for param.
     virtual bool GetTextParam(RmTextParam param, FmtStr* out) = 0;
 
 protected:
     ~IRmTextParamSource() = default;
 };
 
-// CRmSpawnRecord::Flags (the Mask argument of the machines' Query and of SetTargetRecords);
-// a solar record takes RmSolarSpawn::ModeFlag.
 enum RmRecordFlags
 {
-    RM_RECORD_FLAG_INVINCIBLE = 0x1,   // solars: created invincible (SpawnSolar)
-    // The record is a mission target: CRmShipSpawn::TargetFlags (kill all ships / the target
-    // ship), the critical loot, the vignette's flagged ships, the solars the "pk_" flags name.
+    RM_RECORD_FLAG_INVINCIBLE = 0x1,   // only solars
+    // The players must destroy it, or tractor it in.
     RM_RECORD_FLAG_TARGET = 0x2,
 };
 
-// The Attitude of a ship group or solar towards the players: NO_ATTITUDE (the spawn sets
-// none), friendly or hostile.
+// The attitude towards the players; NO_ATTITUDE leaves it as it is.
 constexpr float RM_ATTITUDE_FRIENDLY = 0.9f;
 constexpr float RM_ATTITUDE_HOSTILE = -0.9f;
 
-// CRmOffer::MachineType: the runtime machine CreateRmRuntimeMachine builds for the offer (all
-// three are the vignette machine); it also picks the objective texts.
+// Which offer the runtime machine runs. All three are vignette machines.
 enum RmMachineType
 {
-    RM_MACHINE_DESTROY_SOLARS = 1,       // CRmDestroySolarsFilter
-    RM_MACHINE_ASSASSINATE_SHIP = 2,     // CRmAssassinateFilter with assassinate_ship
-    RM_MACHINE_ASSASSINATE_SOLAR = 3,    // CRmAssassinateFilter without it
+    RM_MACHINE_DESTROY_SOLARS = 1,
+    RM_MACHINE_ASSASSINATE_SHIP = 2,
+    RM_MACHINE_ASSASSINATE_SOLAR = 3,
 };
 
-// ---------------------------------------------------------------------------------------
-// The base offer: a ref-counted CContentRefObject and the source of its texts' parameters.
-// ---------------------------------------------------------------------------------------
+// What a runtime machine needs, and the texts of the offer.
 class CRmOffer : public IRmTextParamSource, public CContentRefObject
 {
 public:
@@ -83,30 +68,27 @@ public:
 
     bool GetTextParam(RmTextParam param, FmtStr* out) override;
 
-    // The mission running the offer; CDestroyMission::CreateRuntimeMachines writes it right
-    // before the factory, the runtime machine copies it to its m_Mission.
+    // The mission that runs the offer.
     CRandomMissionObject* Mission = nullptr;
-    // Anything outside RmMachineType builds no runtime machine.
+    // No machine runs an offer with another value.
     RmMachineType MachineType;
-    CSystemInfo* MissionSystem = nullptr;              // the mission system
-    // The offer group's CFactionProps::McCostume.
+    CSystemInfo* MissionSystem = nullptr;
+    // The costume of the mission commander, from [FactionProps].
     int McCostume = 0;
-    unsigned int VoiceID = 0;                   // pub::GetVoiceID("mc_leg_m01")
-    unsigned int OfferBase = 0;                 // OFFER_BASE
-    int OfferGroup = -1;                        // OFFER_GROUP
-    unsigned int HostileGroup = NO_AFFILIATION; // HOSTILE_GROUP
-    // BuildOfferFromPath writes the next four before the offer is handed out.
-    float Difficulty = 0.0f;                    // MISSION_DIFFICULTY (remapped rank)
-    int Reward = 0;                             // REWARD_MONEY
-    float RepHit = 0.0f;                        // FACTION_HIT (x 100)
-    float RepReward = 0.0f;                     // FACTION_REWARD (x 100)
-    FmtStr Text;                                // the offer text
+    unsigned int VoiceID = 0;
+    unsigned int OfferBase = 0;
+    int OfferGroup = -1;
+    unsigned int HostileGroup = NO_AFFILIATION;
+    float Difficulty = 0.0f;                    // difficulty number shown to the player
+    int Reward = 0;
+    float RepHit = 0.0f;
+    float RepReward = 0.0f;
+    FmtStr Text;
     RmMissionType Type = RM_MISSION_TYPE_ASSASSINATE_SOLAR;
-    CRmParamText RewardText;                    // node reward_text
-    CRmParamText FailureText;                   // node failure_text
+    CRmParamText RewardText;
+    CRmParamText FailureText;
 };
 
-// RmRef (RandomMissionDB.h) interface of the offer: its CContentRefObject base.
 inline void RmRefAddRef(CRmOffer* object)
 {
     object->AddRef();
@@ -117,12 +99,7 @@ inline void RmRefRelease(CRmOffer* object)
     object->Release();
 }
 
-// ---------------------------------------------------------------------------------------
-// Objectives of an offer component, keyed by objective id. The values are owned: the
-// destructor deletes each before the tree is freed. Filled by
-// CRandomMissionGenerator::BuildObjectives (signed keys) with the objectives
-// CRmObjectiveNavMarker and CRmObjectiveTargets (RandomMissionRuntime.h).
-// ---------------------------------------------------------------------------------------
+// Objectives by RmObjectiveKey. The map owns them.
 class CRmObjectiveMap
 {
 public:
@@ -134,58 +111,42 @@ public:
     std::map<int, CRmParamText*> Objectives;
 };
 
-// ---------------------------------------------------------------------------------------
-// Comm sequences of an offer (VignetteParams.ini "comm_sequence", RmCommSequence): one
-// conversation per sequence, one line per {speaker, text} pair. The generator builds them
-// into the vignette offer's General component; the component (SendConversations) sends a
-// clone in message RM_MSG_CONVERSATION and the runtime machine hands it to the GCS
-// conversation manager, which clones it once more.
-// ---------------------------------------------------------------------------------------
+// The comm sequences of VignetteParams.ini as conversations: one conversation per sequence, one
+// line per speaker and text. The component sends a copy to the runtime machine, which hands it
+// to the conversation manager.
 
-// The line bases CGcsCloneableLine (a CGcsLine with a Clone) and CGcsPlayerListLine are
-// declared in Gcs.h.
-
-// One line of a comm sequence.
 class CRmLine : public CGcsPlayerListLine
 {
 public:
-    // CGcsPlayerListLine(null).
     CRmLine();
-    // CGcsPlayerListLine::CanPlay (a direct call) and Prepared.
+    // False until the line is prepared.
     bool CanPlay() override;
-    // A new member copy.
     CGcsCloneableLine* Clone() override;
 
     void SetText(char const* value) { Text = value; }
 
-    RmCommTarget SpeakerKind;                  // RmCommLine::Speaker
-    RmCommTarget TargetKind;                   // RmCommSequence::Target
-    FixedString<0x40> Text;                         // RmCommLine::Text
-    // Set to 1 by CRmOfferComponent::PrepareConversation; checked by CanPlay.
+    RmCommTarget SpeakerKind;
+    RmCommTarget TargetKind;
+    FixedString<0x40> Text;
     bool Prepared;
 };
 
-// A conversation that can copy itself: CGcsConversation with Clone and CloneLines. The GCS
-// conversation manager takes this type.
 class CRmConversationBase : public CGcsConversation
 {
 public:
-    // A heap copy whose lines are copies too.
+    // Copies the lines too.
     virtual CRmConversationBase* Clone() = 0;
-    // m_Lines is replaced by a vector of Clone() of each line; the old pointers are not
-    // deleted (a fresh copy shares them).
+    // The old lines are not deleted, because the original still owns them.
     virtual void CloneLines();
 };
 
-// A comm sequence conversation. Kept by value in the offer components' Conversations list;
-// the copy into the list shares the line pointers.
+// The copies in the Conversations list share the lines.
 class CRmConversation : public CRmConversationBase
 {
 public:
     CRmConversation() = default;
-    // MarkReady has run and every line CanPlay.
     bool IsValid() override;
-    // A new member copy, then its CloneLines.
+    // Copies the lines too.
     CRmConversationBase* Clone() override;
     virtual void SetTrigger(RmCommTrigger trigger);
     virtual RmCommTrigger GetTrigger();
@@ -195,16 +156,12 @@ public:
 
 private:
     bool m_Ready = false;
-    float m_Delay = 0.0f;                         // seconds (SendConversations sends after it)
+    float m_Delay = 0.0f;                         // seconds
     RmCommTrigger m_Trigger = RM_COMM_NONE;
 };
 
-// ---------------------------------------------------------------------------------------
-// Offer component: a message handler registered with the content message router, with the
-// comm sequence conversations and objectives of one part of the offer. The runtime machine
-// (CRmVignetteMachine) calls SendConversations, PrepareConversation and ResolveLine.
-// ---------------------------------------------------------------------------------------
-struct CContentPlayerState;         // ContentPlayerState.h
+// A part of an offer with its conversations and objectives.
+struct CContentPlayerState;
 
 class CRmOfferComponent : public CMessageHandler
 {
@@ -216,56 +173,49 @@ public:
 
     void ReceiveMessage(CStateMachineMessage* msg) override;
 
-    // Every conversation of trigger is prepared (PrepareConversation) and a clone of it sent
-    // to machine in a CRmConversationMessage after its delay.
+    // Sends a copy of every conversation of this trigger, after its delay.
     virtual void SendConversations(RmCommTrigger trigger, CRmRuntimeMachine* machine,
                                    CContentPlayerState* player);
-    // MarkReady; per line the texts and players cleared, the listeners and the speaker
-    // resolved (ResolveLine), the voice line name, PermutationIDs = IDS_COMM_ORDER_1 and
-    // Prepared = true.
+    // Sets the speaker, the listeners and the voice of each line.
     virtual void PrepareConversation(CRmConversation* conversation, CRmRuntimeMachine* machine,
                                      CContentPlayerState* player);
-    // The machine's ResolveLine.
     virtual bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
                              CContentPlayerState* player);
 
 
-    bool Active = false;                     // set by the filter that fills it
-    // The comm sequence conversations (the generator appends to the vignette offer's General
-    // component).
+    bool Active = false;
+    // Only the General component of the vignette offer has conversations.
     std::list<CRmConversation> Conversations;
     CRmObjectiveMap Objectives;
 };
 
-// A ship group's SpawnTriggerMode (read by the vignette machine).
+// When a ship group spawns.
 enum RmSpawnTriggerMode : int
 {
-    // the first group at once, a later one once the ships before it are dead
+    // The first group at once, a later one when the ships before it are dead.
     RM_SPAWN_DEFAULT = 0,
-    RM_SPAWN_PHASE_DELAY = 1,    // SpawnTriggerParam seconds after the phase starts
-    RM_SPAWN_WAVE_DELAY = 2,     // SpawnTriggerParam seconds after the group before it spawned
-    RM_SPAWN_SHIPS_LEFT = 3,     // when SpawnTriggerParam ships of the groups before it are left
+    RM_SPAWN_PHASE_DELAY = 1,    // that many seconds after the phase starts
+    RM_SPAWN_WAVE_DELAY = 2,     // that many seconds after the group before it
+    RM_SPAWN_SHIPS_LEFT = 3,     // when that many ships of the groups before it are left
 };
 
-// The target ships' EndTriggerMode: the trigger the vignette machine arms for the end.
+// What ends the target battle.
 enum RmEndTriggerMode
 {
     RM_END_NONE = 0,
-    RM_END_TIMER = 1,           // CRmTimerTrigger
-    RM_END_SHIP_COUNT = 2,       // CRmShipCountTrigger
-    RM_END_SHIP_HEALTH = 3,      // CRmShipHealthTrigger
+    RM_END_TIMER = 1,           // EndTriggerParam in seconds
+    RM_END_SHIP_COUNT = 2,       // ships left
+    RM_END_SHIP_HEALTH = 3,      // health in percent
 };
 
-// RmLootSpawn::Kind / CRmLootRecord::Kind (the generator sets them).
 enum RmLootKind
 {
     RM_LOOT_NONE = 0,
-    RM_LOOT_BONUS = 1,        // a bonus loot of the group (PickRmBonusLoot)
-    RM_LOOT_CRITICAL = 2,     // the block's critical loot (PickCriticalLoot)
+    RM_LOOT_BONUS = 1,
+    RM_LOOT_CRITICAL = 2,
 };
 
-// CRmShipSpawn::ShipKind / CRmShipRecord::Kind: the first ship of a block with a target ship is
-// the big ship (objective RM_OBJ_KILL_BIG_SHIPS), every other ship a defensive one (RM_OBJ_KILL_SHIPS).
+// The first ship of a block with a target ship is the big ship.
 enum RmShipKind : int
 {
     RM_SHIP_KIND_NONE = 0,
@@ -273,18 +223,13 @@ enum RmShipKind : int
     RM_SHIP_KIND_BIG = 2,
 };
 
-// One loot object of a vignette: a MissionLoot and the fields below.
 struct RmLootSpawn : public MissionLoot
 {
-    // RmLootKind, 0 until the generator sets it. CountCriticalLoot and the vignette offer's
-    // GetTextParam count the critical loot's units and take its CriticalLoot.
     RmLootKind Kind = RM_LOOT_NONE;
     RmCriticalLootMode CriticalLootMode = RM_CRITICAL_LOOT_NONE;
-    // The critical loot record (GetTextParam appends its Name as a loot).
     RmCriticalLoot const* CriticalLoot = nullptr;
 };
 
-// One ship of a vignette ship group.
 class CRmShipSpawn : public CMissionShip
 {
 public:
@@ -292,73 +237,63 @@ public:
     ~CRmShipSpawn() override;
 
     MsnNpc Npc;
-    // The vignette offer's TargetName on the target ship, else null. Set by the generator for
-    // the first ship of a block with RM_SHIP_KIND_BIG (only the assassinate path passes a
-    // name). ReleaseTargetName keeps the name reserved while one ship carries it.
+    // The name of an assassination target, else null. The name stays reserved while a ship
+    // carries it.
     NpcNameParams* TargetName = nullptr;
-    int TargetFlags = RM_RECORD_FLAG_TARGET;       // 0 for an optional target
+    int TargetFlags = RM_RECORD_FLAG_TARGET;       // 0 for a ship that need not be killed
     RmShipKind ShipKind = RM_SHIP_KIND_DEFENSIVE;
     std::vector<RmLootSpawn> Loot;
 };
 
-// One ship group of a vignette, filled by the generator from a ship block.
 struct RmShipGroup
 {
     RmShipGroup();
 
-    bool Required = true;                       // from the ship block
-    bool Spawned = false;                       // set by SpawnShipGroup (read by ReleaseTargetName)
-    bool ClearPriorTargets = false;             // from the ship block
+    bool Required = true;                       // must spawn before the mission can succeed
+    bool Spawned = false;
+    bool ClearPriorTargets = false;             // the targets before it need not be killed any more
     RmSpawnTriggerMode SpawnTriggerMode = RM_SPAWN_DEFAULT;
-    int SpawnTriggerParam = -1;                 // seconds or remaining ship count, from the ship block
-    CSystemInfo* System = nullptr;              // FindSystemInfo(query DestSys)
-    Matrix Orientation;                        // identity
+    int SpawnTriggerParam = -1;                 // seconds or number of ships
+    CSystemInfo* System = nullptr;
+    Matrix Orientation;
     Vector Position;                            // the objective position
-    float Attitude = NO_ATTITUDE;          // or RM_ATTITUDE_FRIENDLY / RM_ATTITUDE_HOSTILE
-    FixedString<0x30> Name;                         // arrival solar nickname (read by SpawnShipGroup)
-    int ArrivalObjID = 0;                       // fallback arrival dock object ID
-    int ArrivalDockIndex = -1;                  // arrival dock hardpoint index
-    IDString Formation;                        // CreateID("transport_liberty")
+    float Attitude = NO_ATTITUDE;          // towards the players
+    FixedString<0x30> Name;                         // nickname of a solar the ships launch from
+    int ArrivalObjID = 0;                       // dock when Name is empty
+    int ArrivalDockIndex = -1;
+    IDString Formation;
     std::vector<CRmShipSpawn> Ships;
     unsigned int Serial;
 };
 
-// The serial of the last ship group built (RmShipGroup's constructor).
 extern unsigned int g_RmShipGroupSerial;
 
-// One solar of a vignette: the MissionSolar part as the [MsnSolar] template, then the fields
-// below.
 struct RmSolarSpawn : public MissionSolar
 {
     RmSolarSpawn() = default;
 
-    // The solar's attitude towards the players (the generator sets RM_ATTITUDE_HOSTILE).
-    // SpawnSolar sets it with pub::Reputation::SetAttitude and keeps it in the record's
-    // Attitude.
+    // Towards the players.
     float Attitude = NO_ATTITUDE;
-    RmKillableSolar const* Arch = nullptr;     // KillableSolars entry
+    RmKillableSolar const* Arch = nullptr;
     RmSolarType SolarType = RM_SOLAR_NONE;
-    unsigned int DestSys = 0;                   // the mission system
-    // RmRecordFlags, the record's Flags. The generator sets RM_RECORD_FLAG_TARGET for a solar
-    // the player must kill ("pk_" flags), 0 otherwise.
+    unsigned int DestSys = 0;
+    // RM_RECORD_FLAG_TARGET for a solar that the players must destroy, else 0.
     int ModeFlag = RM_RECORD_FLAG_INVINCIBLE;
-    // SetInvincible's max HP loss when ModeFlag has RM_RECORD_FLAG_INVINCIBLE (SpawnSolar).
+    // The largest loss for an invincible solar, as a fraction.
     float MaxHPLoss = 0.0f;
-    // SetInvincible's third argument (SpawnSolar).
     bool PlayerCanDamage = false;
     int Hitpoints = -1;
     std::vector<RmLootSpawn> Loot;
 };
 
-// Ship component: the vignette offer's Ships, its hostile and friendly ship groups.
+// The hostile and friendly ship groups of the main battle.
 class CRmShipComponent : public CRmOfferComponent
 {
 public:
     CRmShipComponent() = default;
     ~CRmShipComponent() override;
 
-    // Listeners RM_TARGET_PLAYERS_IN_RANGE / RM_TARGET_PLAYERS_OUT_OF_RANGE around player's
-    // ship; everything else is the base's machine call.
+    // Finds the listeners in range of the player's ship; the machine resolves the others.
     bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
                      CContentPlayerState* player) override;
 
@@ -367,8 +302,7 @@ public:
     Vector Position = {};
 };
 
-// Target ship component: the vignette offer's TargetShips, the assassination target's group.
-// The generator fills it as a CRmShipComponent.
+// The target ships and the groups that fight with them before the main battle.
 class CRmTargetShipComponent : public CRmShipComponent
 {
 public:
@@ -376,58 +310,46 @@ public:
     ~CRmTargetShipComponent() override;
 
     RmEndTriggerMode EndTriggerMode = RM_END_NONE;
-    int EndTriggerParam = -1;                   // seconds / ship count / health percent
+    int EndTriggerParam = -1;                   // seconds, number of ships or health in percent
 };
 
-// Solar component: the vignette offer's Solars.
+// The solars of the main battle.
 class CRmSolarComponent : public CRmOfferComponent
 {
 public:
     CRmSolarComponent() = default;
     ~CRmSolarComponent() override;
 
-    // The ship component's ResolveLine with two differences: RM_TARGET_PLAYERS_IN_RANGE keeps
-    // squared distance <= 1e8 (not <), and without player the machine is asked for the
-    // listeners (speaker false; the ship component passes true).
+    // As CRmShipComponent::ResolveLine, but the listeners in range include the limit, and
+    // without a player the machine resolves the listeners.
     bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
                      CContentPlayerState* player) override;
 
-    // The objective position.
     Vector Position = {};
     std::list<RmSolarSpawn> Solars;
 };
 
-// ---------------------------------------------------------------------------------------
-// The vignette offer: the base offer with its four components and the target's name.
-// ---------------------------------------------------------------------------------------
+// The offer of a vignette mission.
 class CRmVignetteOffer : public CRmOffer
 {
 public:
     explicit CRmVignetteOffer(RmMachineType machineType);
-    // ReleaseTargetName, then the members.
+    // Gives the target's name back.
     ~CRmVignetteOffer() override;
 
-    // The base offer's parameters first, then RM_TEXT_PARAM_BIG_SOLAR,
-    // RM_TEXT_PARAM_OTHER_SOLAR, RM_TEXT_PARAM_CRITICAL_LOOT, RM_TEXT_PARAM_TARGET_FULL_NAME and
-    // RM_TEXT_PARAM_TARGET_ZONE.
     bool GetTextParam(RmTextParam param, FmtStr* out) override;
 
-    // The mission-wide part: the comm sequences of the path (the generator fills
-    // Conversations; the destroy solars filter activates it) and the objectives that belong
-    // to no target component (BuildObjectives: the guide and return-to-battle objectives),
-    // which the vignette machine reads back.
+    // The conversations of the path and the objectives that belong to no target.
     CRmOfferComponent General;
     CRmTargetShipComponent TargetShips;
     CRmSolarComponent Solars;
     CRmShipComponent Ships;
-    NpcNameParams TargetName;                  // the target's name (assassinate filter)
+    NpcNameParams TargetName;                  // of the assassination target
 
 private:
-    // The target's name goes back to its faction's name pools unless a ship still carries
-    // it.
+    // Gives the name back to the faction unless a ship carries it.
     void ReleaseTargetName();
-    // Over groups' ships, each critical loot (RM_LOOT_CRITICAL) sets *outLoot and adds its
-    // units to *outCount; a ship's loot scan stops once the count exceeds 1.
+    // *outLoot is the last critical loot found. Stops at a ship when more than one was found.
     void CountCriticalLoot(std::vector<RmShipGroup> const* groups,
                            RmCriticalLoot const** outLoot, int* outCount) const;
 };

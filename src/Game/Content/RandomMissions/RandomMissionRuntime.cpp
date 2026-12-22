@@ -1,9 +1,5 @@
-// The state machine message types, the parametrised random-mission texts, the offer
-// classes (CRmOffer, conversations, offer components, vignette offer) and the three name
-// tables (text parameters, comm triggers, comm targets) declared in RandomMissionRuntime.h and
-// RandomMissionOffer.h.
-//
-// Retail: Content.dll.
+// The message types, texts and offers of the random missions, and the name tables of
+// VignetteParams.ini. Declared in RandomMissionRuntime.h and RandomMissionOffer.h.
 
 #include "RandomMissionRuntime.h"
 
@@ -19,11 +15,6 @@
 #include "Server/Pub.h"
 
 #include <string.h>
-
-// =======================================================================================
-// Message types, made in this order at static initialisation by the exported Common
-// generator function.
-// =======================================================================================
 
 unsigned int const RM_MSG_START_MACHINE = CStateMachineMessage::GenerateUniqueMessageType();
 unsigned int const RM_MSG_MACHINE_STARTED = CStateMachineMessage::GenerateUniqueMessageType();
@@ -54,7 +45,6 @@ CRmMachineFailedMessage::CRmMachineFailedMessage(RmFailReason reason)
 {
 }
 
-// A failed new returns null.
 // Retail: 0x06f86de0
 CStateMachineMessage* CRmMachineFailedMessage::Clone() const
 {
@@ -68,16 +58,11 @@ CRmPlayerLeftMessage::CRmPlayerLeftMessage(unsigned int playerID)
 {
 }
 
-// As CRmMachineFailedMessage::Clone.
 // Retail: 0x06f86e70
 CStateMachineMessage* CRmPlayerLeftMessage::Clone() const
 {
     return new CRmPlayerLeftMessage(*this);
 }
-
-// =======================================================================================
-// Name tables shared by the runtime and the generator
-// =======================================================================================
 
 RmNamedValue const RM_TEXT_PARAM_NAMES[RM_TEXT_PARAM_NAME_COUNT] = {
     {"FSTRING_PARAM_NONE", RM_TEXT_PARAM_NONE},
@@ -132,10 +117,6 @@ RmNamedValue const RM_COMM_TARGET_NAMES[RM_COMM_TARGET_NAME_COUNT] = {
     {"PLAYERS_OUT_OF_SYSTEM", RM_TARGET_PLAYERS_OUT_OF_SYSTEM},
 };
 
-// =======================================================================================
-// Text with parameters
-// =======================================================================================
-
 CRmParamText::CRmParamText()
     : StrID(0)
 {
@@ -146,8 +127,7 @@ CRmParamText::~CRmParamText()
 {
 }
 
-// A name not in the table appends the previous lookup's value, RM_TEXT_PARAM_NONE before the
-// first lookup.
+// An unknown name takes the value of the name before it, or RM_TEXT_PARAM_NONE.
 // Retail: 0x06f84540
 void CRmParamText::Parse(INIReader* reader, unsigned int index)
 {
@@ -171,7 +151,7 @@ void CRmParamText::Parse(INIReader* reader, unsigned int index)
     }
 }
 
-// Reuse the formatted text while its mad-lib ID is set, even if the source changes.
+// The text is built only once; another source does not change it.
 // Retail: 0x06f84740
 FmtStr* CRmParamText::Build(IRmTextParamSource* source)
 {
@@ -190,13 +170,8 @@ bool CRmParamText::IsEmpty() const
     return StrID == 0;
 }
 
-// =======================================================================================
-// The random-mission offer (RandomMissionOffer.h)
-// =======================================================================================
-
 unsigned int g_RmShipGroupSerial = 0;
 
-// The members' defaults are the constructor's stores.
 // Retail: 0x06f89400
 CRmOffer::CRmOffer(RmMachineType machineType)
     : MachineType(machineType)
@@ -208,7 +183,7 @@ CRmOffer::~CRmOffer()
 {
 }
 
-// Append one offer value. Reputation changes are shown as truncated percentages.
+// Reputation changes are shown in percent.
 // Retail: 0x06f89550
 bool CRmOffer::GetTextParam(RmTextParam param, FmtStr* out)
 {
@@ -226,7 +201,6 @@ bool CRmOffer::GetTextParam(RmTextParam param, FmtStr* out)
     case RM_TEXT_PARAM_REWARD_MONEY:
         out->AppendInt((unsigned int)Reward);
         return true;
-    // x 100.0f on x87, exact in double.
     case RM_TEXT_PARAM_FACTION_REWARD:
         out->AppendInt((unsigned int)(
             (int)((double)RepReward * 100.0)));
@@ -243,21 +217,15 @@ bool CRmOffer::GetTextParam(RmTextParam param, FmtStr* out)
         return true;
     case RM_TEXT_PARAM_TARGET_SYSTEM:
     {
-        unsigned int nameID = (unsigned int)param;    // GetName overwrites it
+        unsigned int nameID = (unsigned int)param;
         pub::System::GetName(MissionSystem->GetSystemID(), nameID);
         out->AppendString(nameID);
         return true;
     }
-    // RM_TEXT_PARAM_BIG_SOLAR, _OTHER_SOLAR, _CRITICAL_LOOT, _TARGET_FULL_NAME,
-    // _TIME_TO_RETURN_TO_BATTLE, _TARGET_ZONE and everything outside 1..14.
     default:
         return false;
     }
 }
-
-// =======================================================================================
-// Comm sequence lines and conversations
-// =======================================================================================
 
 // Retail: 0x06f84790
 CRmLine::CRmLine()
@@ -269,7 +237,6 @@ CRmLine::CRmLine()
     Text.Clear();
 }
 
-// The base CanPlay is called directly.
 // Retail: 0x06f849c0
 bool CRmLine::CanPlay()
 {
@@ -278,14 +245,13 @@ bool CRmLine::CanPlay()
     return false;
 }
 
-// A new member-wise copy; a failed new returns null.
 // Retail: 0x06f84820
 CGcsCloneableLine* CRmLine::Clone()
 {
     return new CRmLine(*this);
 }
 
-// The old line pointers are not deleted.
+// The old lines are not deleted, because the original still owns them.
 // Retail: 0x06f84a20
 void CRmConversationBase::CloneLines()
 {
@@ -298,7 +264,6 @@ void CRmConversationBase::CloneLines()
     m_Lines = copies;
 }
 
-// The whole conversation must be ready and each individual line playable.
 // Retail: 0x06f84c00
 bool CRmConversation::IsValid()
 {
@@ -312,7 +277,6 @@ bool CRmConversation::IsValid()
     return true;
 }
 
-// A new member copy, then the copy's CloneLines.
 // Retail: 0x06f84c40
 CRmConversationBase* CRmConversation::Clone()
 {
@@ -364,7 +328,6 @@ CRmObjectiveMap::~CRmObjectiveMap()
     }
 }
 
-// CMessageHandler(g_MessageRouter) registers with the router.
 // Retail: 0x06f84d70
 CRmOfferComponent::CRmOfferComponent()
     : CMessageHandler(g_MessageRouter)
@@ -376,7 +339,6 @@ CRmOfferComponent::~CRmOfferComponent()
 {
 }
 
-// Empty.
 // Retail: 0x06ebf6f0
 void CRmOfferComponent::ReceiveMessage(CStateMachineMessage* /*msg*/)
 {
@@ -407,7 +369,7 @@ CRmShipSpawn::~CRmShipSpawn()
 {
 }
 
-// Assign the serial used to find this group when a delayed spawn message arrives.
+// The serial finds the group again when its delayed spawn message arrives.
 // Retail: 0x06f865e0
 RmShipGroup::RmShipGroup()
 {
@@ -431,8 +393,7 @@ CRmVignetteOffer::~CRmVignetteOffer()
     ReleaseTargetName();
 }
 
-// The first ship carrying the name, in a spawned group, keeps it; otherwise the faction's
-// name tables (GetFactionNames, not null-tested) get the parts back.
+// The name stays reserved when a ship of a spawned group carries it.
 // Retail: 0x06f88940
 void CRmVignetteOffer::ReleaseTargetName()
 {
@@ -485,7 +446,6 @@ void CRmVignetteOffer::ReleaseTargetName()
     names->ReleaseFormationDesig(desig, desigNumber, true);
 }
 
-// Accumulate units across groups. Once the count exceeds one, skip the rest of that ship's loot.
 // Retail: 0x06f89650
 void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
                                          RmCriticalLoot const** outLoot,
@@ -508,9 +468,7 @@ void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
     }
 }
 
-// RM_TEXT_PARAM_OTHER_SOLAR with more than one solar uses the second one's string id + 1 (the
-// plural text). RM_TEXT_PARAM_TARGET_FULL_NAME for a large ship appends the second value the
-// first reader left.
+// The installation after the one of a solar is the name of several such solars.
 // Retail: 0x06f896f0
 bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
 {

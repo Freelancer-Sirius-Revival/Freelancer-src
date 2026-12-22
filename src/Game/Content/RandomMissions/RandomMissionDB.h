@@ -1,11 +1,7 @@
-// The random-mission static databases: the rank to difficulty table, ship classes, per-ship
-// mission properties and solar formations (the bonus loot is in RandomMissionLoot.h).
-//
-// The files: the rank -> difficulty table (missions\RankDiff.ini), the ship classes
-// (missions\shipclasses.ini), the per-ship mission properties (ships\shiparch.ini) and the
-// solar formations (RandomMissions\SolarFormations.ini). Every loader takes an already opened
-// INIReader: the caller runs OpenContentDataINI and closes the reader afterwards. Also here:
-// the RmRef holder of the ref-counted random mission objects.
+// The tables of the random missions: difficulty per story stage (missions\RankDiff.ini), ship
+// classes (missions\shipclasses.ini), ship mission properties (ships\shiparch.ini) and solar
+// formations (RandomMissions\SolarFormations.ini). The caller opens and closes the reader of
+// each loader.
 //
 // Retail: Content.dll.
 
@@ -20,15 +16,8 @@
 
 class INIReader;
 
-// ---------------------------------------------------------------------------------------
-// A releasing handle for objects whose reference count is in a second base class: the random
-// mission (CRmMissionDataBase) and the offer (CRmOffer). Users: the random mission object,
-// CDestroyMission and the offer local of CRandomMissionLoader::FinalizeMission. Objects whose
-// count is in the first base (e.g. an [ObjList] directive) use the shared RefHandle
-// (ContentRef.h) instead. RmRefAddRef / RmRefRelease overloads next to each held type
-// (RandomMission.h) pick its ref-counted base (found by argument-dependent lookup at
-// instantiation).
-// ---------------------------------------------------------------------------------------
+// Holds one reference on a mission or an offer. RefHandle (ContentRef.h) is for objects whose
+// first base class counts the references.
 template <typename T>
 class RmRef
 {
@@ -40,7 +29,6 @@ public:
         if (m_Object != nullptr)
             RmRefAddRef(m_Object);
     }
-    // For a holder passed by value, released by the callee.
     RmRef(RmRef const& other)
         : m_Object(other.m_Object)
     {
@@ -62,9 +50,7 @@ public:
         }
     }
 
-    // The holder's address as an out-parameter: the callee stores a pointer whose reference
-    // the holder then owns (no AddRef), e.g. BuildOffer(&query, offer.GetAddress(), ...) in
-    // CRandomMissionLoader::FinalizeMission.
+    // For a function that stores a pointer whose reference this handle then owns.
     T** GetAddress()
     {
         return &m_Object;
@@ -84,24 +70,18 @@ private:
     T* m_Object = nullptr;
 };
 
-// A name and value from a solar, text parameter or comm lookup table.
 struct RmNamedValue
 {
     char const* Name;
     int Value;
 };
 
-// The RmSolarType names, shared by the solar formation and killable solar loaders.
 extern RmNamedValue const RM_SOLAR_TYPES[4];
 
-// The highest random mission difficulty ([RandomMission] max_difficulty of decomp_extended.ini):
-// the difficulties of rank_diff lines, of mbases.ini misn lines and of a picked job are
-// clamped to it, offers and bonus loot entries above it are dropped.
+// The highest difficulty ([RandomMission] max_difficulty of decomp_extended.ini). Higher values
+// of the tables and of mbases.ini are cut to it; offers and bonus loot above it are dropped.
 extern float g_RmMaxDifficulty;
 
-// ---------------------------------------------------------------------------------------
-// Rank -> difficulty, sorted by stage.
-// ---------------------------------------------------------------------------------------
 constexpr float RM_DIFFICULTY_STEP = 1.3689f;
 
 float GetRmStageDifficulty(int stage);
@@ -110,23 +90,16 @@ void __cdecl ClearRankDifficulties();
 
 struct CContentPlayerState;
 
-// Single player limits offers to the player's story stage. Zero means no job
-// fits the vendor's range. Multiplayer can raise the vendor's upper limit.
+// 0 when no difficulty fits. In single player it stays near that of the story stage; in
+// multiplayer it can exceed maxDifficulty.
 float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float minDifficulty,
                                       float maxDifficulty);
 
-// ---------------------------------------------------------------------------------------
-// Systems loaded for random missions. Each listed system holds one CSystemInfo::Load(false)
-// reference until ReleaseRmDestSystems.
-// ---------------------------------------------------------------------------------------
 extern std::list<unsigned int> g_RmDestSystems;
 
 void __cdecl RegisterRmDestSystem(unsigned int systemID);
 void __cdecl ReleaseRmDestSystems();
 
-// ---------------------------------------------------------------------------------------
-// Ship classes: class id -> member ids.
-// ---------------------------------------------------------------------------------------
 extern std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;
 
 void __cdecl LoadShipClasses(INIReader* reader);
@@ -135,22 +108,16 @@ std::vector<unsigned int>* __cdecl FindShipClass(unsigned int const* shipClassID
 bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
                                     std::vector<unsigned int> const& members);
 
-// ---------------------------------------------------------------------------------------
-// Ship mission properties: ship arch id -> property ids, loaded once.
-// ---------------------------------------------------------------------------------------
 extern std::map<unsigned int, std::vector<unsigned int>> g_RmShipMissionProperties;
 
 void __cdecl LoadShipMissionProperties(INIReader* reader);
 bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
                                       std::vector<unsigned int>* outProperties);
 
-// ---------------------------------------------------------------------------------------
-// Solar formations: nickname id -> formation.
-// ---------------------------------------------------------------------------------------
 struct RmSolarFormationSlot
 {
-    bool Mandatory;            // "mandatory" or "optional"
-    Matrix Orientation;        // identity unless a quaternion follows the position
+    bool Mandatory;
+    Matrix Orientation;
     Vector Position;
     RmSolarType SolarType;
 };

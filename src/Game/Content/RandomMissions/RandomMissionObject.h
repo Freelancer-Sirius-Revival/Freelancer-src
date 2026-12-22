@@ -1,9 +1,5 @@
-// The random-mission controller objects: CRandomMissionObject, the base of every random
-// mission controller, and CDestroyMission, the "DestroyMission" controller.
-//
-// CRandomMissionObject has its bodies in RandomMissionObject.cpp; CDestroyMission is the
-// controller that CreateInstance builds, with bodies in DestroyMission.cpp. A random mission
-// object is a CMissionObject and a CStateMachineGroup. The class names are the decomp's.
+// The random mission controllers: CRandomMissionObject, their base, and CDestroyMission, the
+// "DestroyMission" controller. A random mission is a CMissionObject and a state machine group.
 //
 // Retail: Content.dll.
 
@@ -22,109 +18,85 @@ struct CContentPlayerState;
 struct CRandomMissionData;
 struct CSystemInfo;
 
-// ---------------------------------------------------------------------------------------
-// The random mission object base. Only CDestroyMission derives from it.
-// ---------------------------------------------------------------------------------------
 class CRandomMissionObject : public CMissionObject, public CStateMachineGroup
 {
 public:
-    // data is the controller's create parms (the CDestroyMission's mission data).
     CRandomMissionObject(unsigned int const* controllerID, CRandomMissionData* data);
     ~CRandomMissionObject() override;
 
-    // ---- CMissionObject overrides ----
-    // The base record with its force-resend flag cleared.
     CMissionPlayer* GetOrCreatePlayer(unsigned int playerID) override;
-    // Rebuilds the player map / vector from the new player's group.
+    // Takes the players of the new player's group.
     void SetPlayer(unsigned int playerID) override;
-    // The message goes to the state machine group as a CSMControllerEvent; the CMissionObject
-    // body runs from OnStateEvent.
+    // Passes the message to the state machines.
     void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
-    // EndMission keeps the CMissionObject body.
-    // Victory music, completed statistics, reputation, then the CMissionObject body.
     void OnMissionSucceed() override;
 
     virtual std::vector<CContentPlayerState*>* GetPlayerStates();
     virtual std::map<unsigned int, CContentPlayerState*>* GetPlayerStateMap();
-    // The NNOBJ_COUNT "other players" objective of player.
+    // The number of lives left.
     virtual bool UpdatePlayerCountObjective(CMissionPlayer* player, bool* changed);
-    // --, ++ and read m_PlayerCount.
     virtual int DecrementPlayerCount();
     virtual int IncrementPlayerCount();
     virtual int GetPlayerCount();
-    // Leaving the group counts as an abort (RM_FAIL_LEFT_GROUP).
+    // Leaving the group counts as an abort.
     virtual void FailMission(RmFailReason reason);
-    // playerID leaves the mission.
     virtual void RemoveMissionPlayer(unsigned int playerID, RmFailReason reason);
-    // RefreshObjectives for every player.
     virtual void RefreshAllObjectives();
-    // UpdatePathObjectives, UpdateDockedObjective and (multiplayer) UpdatePlayerCountObjective,
-    // then resend only if something changed.
+    // Sends the objectives only when one has changed.
     virtual void RefreshObjectives(unsigned int playerID);
-    // The "return to space" nav marker objective of a docked player.
+    // The "launch to space" objective of a docked player.
     virtual bool UpdateDockedObjective(CMissionPlayer* player, bool* changed);
-    // The path objectives to the mission's system (GetTargetSystemID).
+    // The path to the mission's system.
     virtual bool UpdatePathObjectives(CMissionPlayer* player, bool* changed);
-    // Reputation change towards group, once per player name and group unless force.
+    // Each player name and faction counts once unless force is set.
     virtual void ChangePlayerReputation(unsigned int playerID, unsigned int group, float delta,
                                         bool force, bool empathy);
-    // Reputation change with empathy, always.
     virtual void ChangePlayerReputationAlways(unsigned int playerID, unsigned int group,
                                               float delta);
-    // ChangePlayerReputation (force false) for every player of the map.
     virtual void ChangeGroupReputation(unsigned int group, float delta, bool empathy);
-    // ChangePlayerReputationAlways for every player of the map.
     virtual void ChangeGroupReputationAlways(unsigned int group, float delta);
 
 protected:
-    // The "any state" handler of the controller messages. Called directly by the
-    // CDestroyMission override with state -1.
+    // Handles the controller messages.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // The mission flags of a mapped player for systemID.
     void UpdatePlayerSystemFlags(unsigned int playerID, unsigned int systemID);
-    // PLAYER_LOAD for a mapped player (rejoin).
+    // After a load.
     void RejoinPlayer(unsigned int playerID);
-    // ABORT_MISSION of a player.
+    // ABORT_MISSION.
     void OnPlayerLeftGroup(unsigned int const* playerID);
-    // GROUP_MEMBER_JOINED.
     void AddGroupMember(unsigned int playerID);
-    // An m_ReputationChanges entry at or after the player's name holds group.
+    // Whether the player's reputation with the group was changed before. Also true for a player
+    // whose name comes later.
     bool HasReputationEntry(unsigned int playerID, unsigned int group);
-    // The unique-name insert of SetPlayer and AddGroupMember: m_PlayerCount grows while fewer
-    // than 8 names are listed.
+    // Adds a life for each new name, up to 8.
     void AddPlayerName(std::wstring const& name);
 
-    // Player name -> group whose reputation ChangePlayerReputation already changed.
+    // Player name and faction of the changes made so far.
     std::multimap<std::wstring, unsigned int> m_ReputationChanges;
-    // The controller's create parms, one reference.
+    // Holds a reference.
     RmRef<CRandomMissionData> m_Data;
-    // Initially in group order. New members append, while removal and rejoining rebuild in ID order.
+    // In group order; in id order once a player has left or loaded.
     std::vector<CContentPlayerState*> m_PlayerStates;
-    // Player id -> player state.
+    // By player id.
     std::map<unsigned int, CContentPlayerState*> m_PlayerStateMap;
-    // Players counted for the NNOBJ_COUNT objective (see AddPlayerName).
+    // The lives of the group.
     int m_PlayerCount = 0;
-    // The names seen.
+    // Everybody who was in the mission.
     std::vector<std::wstring> m_PlayerNames;
-    // Seconds since the start (OnStateEvent, HEARTBEAT); -1.0f once it reached the mission's
-    // FlagTime. The -1 sentinel stops the timer but still passes the system entry test.
+    // Seconds since the start; -1 once FlagTime of the mission is over.
     float m_ElapsedTime = 0.0f;
-    // RmFailReason stored by the DestroyMission state machine.
+    // Set by CDestroyMission.
     RmFailReason m_FailReason = RM_FAIL_UNKNOWN_0;
 };
 
-// ---------------------------------------------------------------------------------------
-// The "DestroyMission" controller.
-// ---------------------------------------------------------------------------------------
-// CDestroyMission's states.
 enum DestroyMissionState
 {
-    DM_STATE_BRIEF = 0,       // the title, then a 1.1 s timeout -> DM_STATE_LAUNCH
-    DM_STATE_LAUNCH = 1,      // enter: create the runtime machines, start the first
-    DM_STATE_RUNNING = 2,     // the machines run one after another
-    DM_STATE_SUCCEEDED = 3,   // enter: OnMissionSucceed
-    DM_STATE_FAILED = 4,      // enter: FailMission(m_FailReason)
+    DM_STATE_BRIEF = 0,       // shows the title
+    DM_STATE_LAUNCH = 1,      // creates the machines and starts the first one
+    DM_STATE_RUNNING = 2,
+    DM_STATE_SUCCEEDED = 3,
+    DM_STATE_FAILED = 4,
 };
 
 class CDestroyMission : public CRandomMissionObject
@@ -133,37 +105,29 @@ public:
     CDestroyMission(unsigned int const* controllerID, CRandomMissionData* data);
     ~CDestroyMission() override;
 
-    // The first runtime machine's GetSystemID, else the system id of m_DestSystem.
+    // The system of the first running machine, else the destination system.
     int GetTargetSystemID() override;
-    // The jump preference of m_MissionData.
     int GetJumpPreference() override;
-    // False, where the CMissionObject body answers true.
+    // A mission goes on when a player dies.
     bool FailOnPlayerDeath() override;
-    // Shutdown of every running machine, then the CMissionObject body.
     void EndMission() override;
-    // The mission reward set, then the CRandomMissionObject body.
     void OnMissionSucceed() override;
-    // The reason text to the first player, then the CRandomMissionObject body.
     void FailMission(RmFailReason reason) override;
-    // The reason text to the player, then the CRandomMissionObject body.
     void RemoveMissionPlayer(unsigned int playerID, RmFailReason reason) override;
-    // The resource id of a fail reason (0..14), else 1.
+    // 1 for an unknown reason.
     virtual unsigned int GetReasonIDs(RmFailReason reason);
 
 protected:
-    // The DestroyMissionState states and the "any state" messages.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // A runtime machine per offer of the mission, added to the group; the new handler ids go
-    // to m_PendingMachines.
+    // One machine per offer.
     void CreateRuntimeMachines();
 
-    // One reference.
+    // Holds a reference.
     RmRef<CRandomMissionData> m_MissionData;
-    CSystemInfo* m_DestSystem = nullptr;                  // FindSystemInfo(&DestSys)
-    // The owned objective list; its Owner starts 0.
+    CSystemInfo* m_DestSystem = nullptr;
     MissionOwnedObjectiveList m_Objectives;
-    std::vector<unsigned int> m_PendingMachines;          // ids not started yet
-    std::vector<unsigned int> m_StartingMachines;         // ids sent RM_MSG_START_MACHINE
-    std::vector<unsigned int> m_RunningMachines;          // ids that answered RM_MSG_MACHINE_STARTED
+    std::vector<unsigned int> m_PendingMachines;          // not started yet
+    std::vector<unsigned int> m_StartingMachines;         // told to start
+    std::vector<unsigned int> m_RunningMachines;
 };

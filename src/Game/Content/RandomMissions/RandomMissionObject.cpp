@@ -1,8 +1,5 @@
-// The random mission object: CRandomMissionObject, the CMissionObject that every random
-// mission controller derives from (players, objectives, reputation, group changes and the state
-// machine events).
-//
-// Declared in RandomMissionObject.h.
+// The base of the random mission controllers: players, objectives, reputation and the events of
+// the mission.
 //
 // Retail: Content.dll.
 
@@ -51,24 +48,16 @@
 #include <string>
 #include <string.h>
 
-// ---------------------------------------------------------------------------------------
-// The random mission object base (CRandomMissionObject, RandomMissionObject.h).
-// ---------------------------------------------------------------------------------------
-
 // Helpers local to this file.
 namespace
 {
-    // A position counts as set when one axis squared exceeds it.
     float const RM_POSITION_AXIS_SQ = 1.0f;
-    // Squared reach of the first path objective (1000 units).
+    // Squared, 1000 units.
     double const RM_PATH_REACH_SQ = 1000000.0;
-    // FadeBits of the victory / failure music.
     float const RM_MUSIC_FADE = 0.25f;
-    // Seconds between the heartbeats of a random mission.
     float const RM_HEARTBEAT_SECONDS = 1.0f;
 
-    // The axis tests of UpdateDockedObjective and UpdatePathObjectives: any axis whose square
-    // is not <= 1.0f (unordered included) makes the position usable.
+    // False at the origin, where a player without a position is.
     bool RmHasPosition(Vector const& position)
     {
         return !(position.x * position.x <= RM_POSITION_AXIS_SQ) ||
@@ -76,7 +65,6 @@ namespace
                !(position.z * position.z <= RM_POSITION_AXIS_SQ);
     }
 
-    // The music local of FailMission / OnMissionSucceed.
     pub::Audio::Tryptich RmMissionMusic(char const* nickname)
     {
         pub::Audio::Tryptich music;
@@ -90,7 +78,6 @@ namespace
     }
 } // namespace
 
-// SetPlayer and CMissionObject::GetOrCreatePlayer are called directly, not virtually.
 // Retail: 0x06f4b0d0
 CRandomMissionObject::CRandomMissionObject(unsigned int const* controllerID,
                                            CRandomMissionData* data)
@@ -110,7 +97,6 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* controllerID,
         record->SendPlaceholderObjective();
     }
     {
-        // The empty FmtStr is destroyed before the second message.
         FmtStr empty;
         pub::Player::DisplayMissionMessage(m_Data->PlayerID, empty,
                                            MISSION_MSG_PRUNE_HISTORY, true);
@@ -119,13 +105,12 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* controllerID,
                                        true);
 }
 
-// The members go in reverse declaration order, then the group and the CMissionObject base.
 // Retail: 0x06f4b460
 CRandomMissionObject::~CRandomMissionObject()
 {
 }
 
-// Random missions clear the base player's forced resend flag even for an existing record.
+// Random missions send objectives only when they change.
 // Retail: 0x06f4b650
 CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int playerID)
 {
@@ -135,7 +120,7 @@ CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int playerID)
     return record;
 }
 
-// Rebuild the current roster in group order while retaining names seen earlier.
+// Players who were in the mission before stay in m_PlayerNames.
 // Retail: 0x06f4c3b0
 void CRandomMissionObject::SetPlayer(unsigned int playerID)
 {
@@ -162,10 +147,9 @@ void CRandomMissionObject::SetPlayer(unsigned int playerID)
     }
 }
 
-// The count grows only while fewer than 8 names are listed.
 void CRandomMissionObject::AddPlayerName(std::wstring const& name)
 {
-    // The most names that add to the count.
+    // More players do not add lives.
     constexpr unsigned int MAX_COUNTED_NAMES = 8;
 
     if (std::find(m_PlayerNames.begin(), m_PlayerNames.end(), name) != m_PlayerNames.end())
@@ -175,18 +159,16 @@ void CRandomMissionObject::AddPlayerName(std::wstring const& name)
     m_PlayerNames.insert(m_PlayerNames.end(), name);
 }
 
-// The CMissionObject body is reached from OnStateEvent.
+// OnStateEvent passes the message on to CMissionObject.
 // Retail: 0x06f4b680
 void CRandomMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
                                                 void const* messageParms)
 {
-    // CSMControllerEvent keeps the message id as a plain int in its ControllerID field; the
-    // readers in OnStateEvent cast it back.
     CSMControllerEvent event((int)messageID, messageParms);
     Process(&event);
 }
 
-// No flag reset here (unlike FailMission).
+// The players keep their mission flags.
 // Retail: 0x06f4c9c0
 void CRandomMissionObject::OnMissionSucceed()
 {
@@ -216,7 +198,7 @@ std::map<unsigned int, CContentPlayerState*>* CRandomMissionObject::GetPlayerSta
     return &m_PlayerStateMap;
 }
 
-// A single listed name leaves *changed as it is. The Add result is not null-tested.
+// Shows how many lives the group has left; not for a single player.
 // Retail: 0x06f4b7b0
 bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bool* changed)
 {
@@ -273,7 +255,7 @@ int CRandomMissionObject::GetPlayerCount()
     return m_PlayerCount;
 }
 
-// Leaving the group counts as an abort for statistics and reputation.
+// Leaving the group counts as an abort, not as a failure.
 // Retail: 0x06f4c6f0
 void CRandomMissionObject::FailMission(RmFailReason reason)
 {
@@ -339,7 +321,7 @@ void CRandomMissionObject::RefreshAllObjectives()
         RefreshObjectives(m_PlayerStates[index]->GetPlayerID());
 }
 
-// Send objectives only when the path, docking marker or multiplayer count changes.
+// Sends the objectives only when one has changed.
 // Retail: 0x06f4b720
 void CRandomMissionObject::RefreshObjectives(unsigned int playerID)
 {
@@ -357,7 +339,6 @@ void CRandomMissionObject::RefreshObjectives(unsigned int playerID)
         record->SendObjectives();
 }
 
-// The "docked" objective (IDS_OBJECTIVE_LAUNCH_TO_SPACE) is shown while the player has no ship.
 // Retail: 0x06f4b870
 bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* changed)
 {
@@ -393,9 +374,9 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
     return *changed;
 }
 
-// In a trade lane, once per trip, a first path objective within 1000 units is popped;
-// otherwise the path is rebuilt towards the next jump of the route. Some early returns leave
-// *changed unset.
+// The path to the next jump of the route. In a trade lane only a reached first path objective
+// is dropped, once per trip. Without a target system, a player state or a position *changed
+// keeps its value or is false.
 // Retail: 0x06f4b9e0
 bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* changed)
 {
@@ -434,8 +415,6 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
         state->GetPosition(&now);
         CNNObjectivePath const* leg = static_cast<CNNObjectivePath const*>(front);
         Vector const legPoint = leg->GetMarker().Position;
-        // Each difference is stored as a float; the sum y*y + z*z + x*x stays on the x87
-        // stack. Unordered keeps the objective.
         float const deltaX = now.x - legPoint.x;
         float const deltaY = now.y - legPoint.y;
         float const deltaZ = now.z - legPoint.z;
@@ -451,14 +430,12 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     player->ClearTradelanePathChecked();
     unsigned int const jumpObject =
         GetNextHopConnectionObject(system->GetSystemID(), targetSystem, GetJumpPreference());
-    // Zero when GetConnectionPosition finds no connection.
+    // Stays 0 when there is no connection.
     Vector jumpPosition = {0.0f, 0.0f, 0.0f};
     GetConnectionPosition(system->GetSystemID(), jumpObject, &jumpPosition);
     std::list<NNPathLeg> legs;
-    // BuildNNPath's result is not read.
     float const noRange = 0.0f;
     BuildNNPath(system, &position, &jumpPosition, &legs, &noRange);
-    // The first objective's text is one of five variants.
     constexpr int PATH_TEXT_VARIANTS = 5;
     *changed = BuildPathObjectives(system, &legs, list,
                                     IDS_OBJECTIVE_LANE_TO_JUMPGATE + RandomIndex(PATH_TEXT_VARIANTS),
@@ -469,7 +446,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     return *changed;
 }
 
-// Record each change by player name and faction. A forced change skips the duplicate check.
+// Each player name and faction counts once unless force is set.
 // Retail: 0x06f4cd50
 void CRandomMissionObject::ChangePlayerReputation(unsigned int playerID, unsigned int group,
                                                   float delta, bool force, bool empathy)
@@ -478,8 +455,6 @@ void CRandomMissionObject::ChangePlayerReputation(unsigned int playerID, unsigne
         return;
     std::wstring name;
     pub::Player::GetName(playerID, name);
-    // The pair lives to the end of the function; the insert takes a converted
-    // pair<const wstring, uint> copy that dies right after the insert.
     std::pair<std::wstring, unsigned int> const entry(name, group);
     m_ReputationChanges.insert(std::multimap<std::wstring, unsigned int>::value_type(entry));
     int reputation = 0;
@@ -487,7 +462,6 @@ void CRandomMissionObject::ChangePlayerReputation(unsigned int playerID, unsigne
     ApplyFactionReputationChange(reputation, delta, group, empathy);
 }
 
-// Apply empathy without checking or updating the mission's record of reputation changes.
 // Retail: 0x06f4cf50
 void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int playerID, unsigned int group,
                                                         float delta)
@@ -497,7 +471,6 @@ void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int playerID, u
     ApplyFactionReputationChange(reputation, delta, group, true);
 }
 
-// Apply the mission's duplicate check separately for each player.
 // Retail: 0x06f4cf80
 void CRandomMissionObject::ChangeGroupReputation(unsigned int group, float delta, bool empathy)
 {
@@ -512,8 +485,8 @@ void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float
         ChangePlayerReputationAlways(playerID, group, delta);
 }
 
-// The walk from the name's first entry runs to the end of the multimap,
-// not of the name's range: any entry from there on with value group answers true.
+// Also true for an entry of a player whose name comes later, so such a player blocks the
+// change.
 // Retail: 0x06f4d090
 bool CRandomMissionObject::HasReputationEntry(unsigned int playerID, unsigned int group)
 {
@@ -530,8 +503,7 @@ bool CRandomMissionObject::HasReputationEntry(unsigned int playerID, unsigned in
     return false;
 }
 
-// pub::GetSystem writes into offerSystem, which starts as systemID, so a failed lookup
-// compares equal to systemID.
+// An unknown base counts as a base in this system.
 // Retail: 0x06f4be60
 void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int playerID, unsigned int systemID)
 {
@@ -558,7 +530,7 @@ void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int playerID, unsign
                         ~(PLAYER_FLAG_MISSION_AREA | PLAYER_FLAG_MISSION_DEST_SYSTEM));
 }
 
-// Rejoin after a load, then discard the old mission player record.
+// After a load the player has a new state.
 // Retail: 0x06f4bd30
 void CRandomMissionObject::RejoinPlayer(unsigned int playerID)
 {
@@ -580,7 +552,7 @@ void CRandomMissionObject::RejoinPlayer(unsigned int playerID)
     }
 }
 
-// Alone in his group, the player aborts the mission.
+// Alone in the group, the player aborts the mission for everybody.
 // Retail: 0x06f4c610
 void CRandomMissionObject::OnPlayerLeftGroup(unsigned int const* playerID)
 {
@@ -595,7 +567,7 @@ void CRandomMissionObject::OnPlayerLeftGroup(unsigned int const* playerID)
         FailMission(RM_FAIL_LEFT_GROUP);
 }
 
-// Unlike the ctor, the two mission messages are not broadcast.
+// The mission text is shown only to the new player.
 // Retail: 0x06f4caa0
 void CRandomMissionObject::AddGroupMember(unsigned int playerID)
 {
@@ -612,7 +584,6 @@ void CRandomMissionObject::AddGroupMember(unsigned int playerID)
             .first;
     CContentPlayerState* state = entry->second;
     m_PlayerStates.push_back(state);
-    // The name local lives to the end of the function.
     std::wstring name;
     state->GetName(&name);
     AddPlayerName(name);
@@ -620,7 +591,6 @@ void CRandomMissionObject::AddGroupMember(unsigned int playerID)
     GetOrCreatePlayer(state->GetPlayerID())->SendPlaceholderObjective();
     unsigned int const target = state->GetPlayerID();
     {
-        // The empty FmtStr dies before the second message.
         FmtStr empty;
         pub::Player::DisplayMissionMessage(target, empty, MISSION_MSG_PRUNE_HISTORY,
                                            false);
@@ -628,13 +598,10 @@ void CRandomMissionObject::AddGroupMember(unsigned int playerID)
     pub::Player::DisplayMissionMessage(target, MissionOffer, MISSION_MSG_HISTORY, false);
 }
 
-// Only for the "any state" call (state < 0); every controller event (SMET_CONTROLLER) is
-// answered true. Unordered m_ElapsedTime / FlagTime compares skip the flag update and keep
-// adding frame time.
+// Takes only the controller messages, which are passed for every state (state < 0).
 // Retail: 0x06f4bf30
 bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& state)
 {
-    // m_ElapsedTime once the flag time has run out.
     constexpr float FLAG_TIME_OVER = -1.0f;
 
     if (m_PlayerStates.empty())
@@ -644,8 +611,7 @@ bool CRandomMissionObject::OnStateEvent(CSMEventData const* event, int const& st
     if (event->GetEventType() != SMET_CONTROLLER)
         return false;
     using pub::Controller::Message;
-    // The controller event's ControllerID is the controller message id (see
-    // HandleMissionMessage).
+    // ControllerID holds the id of the controller message.
     CSMControllerEvent const* controller = static_cast<CSMControllerEvent const*>(event);
     switch ((Message)controller->ControllerID)
     {

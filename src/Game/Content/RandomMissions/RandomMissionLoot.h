@@ -1,8 +1,6 @@
-// The random-mission loot tables: the bonus loot of a mission, the killable solars and the
-// vignette critical loot, with their loaders and pickers.
-//
-// Every loader takes an already opened INIReader. Implemented in RandomMissionLoot.cpp;
-// RandomMissionDB.h and RandomEncounters.h include this header.
+// The loot and solar tables of the random missions: bonus loot (RandomMissions\RMLootInfo.ini),
+// killable solars (KillableSolars.ini) and critical loot (VignetteCriticalLoot.ini). The caller
+// opens and closes the reader of each loader.
 //
 // Retail: Content.dll.
 
@@ -16,19 +14,14 @@
 
 class INIReader;
 
-// ---------------------------------------------------------------------------------------
-// Random-mission bonus loot (RandomMissions\RMLootInfo.ini): g_RmBonusLoot maps a reputation
-// group id (0xffffffff = "all") to its records; g_RmBonusLootDropChance is
-// [Global] BonusLootDropChance.
-// ---------------------------------------------------------------------------------------
 struct RmBonusLootEntry
 {
-    unsigned int Archetype;     // pub::GetEquipmentID
+    unsigned int Archetype;
     int NumToDropMin;
-    int NumToDropMax;           // = min when the second value is empty
+    int NumToDropMax;
     float DifficultyMin;
     float DifficultyMax;
-    float Weight;               // GetValueInt converted to float
+    float Weight;               // read as an int
 };
 
 extern std::map<unsigned int, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
@@ -39,41 +32,32 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader);
 float __cdecl GetRmBonusLootDropChance();
 RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty);
 
-// Random-mission encounters: killable solars (RandomMissions\KillableSolars.ini) and vignette
-// critical loot (RandomMissions\VignetteCriticalLoot.ini). Both loaders take an already opened
-// INIReader; the generator ctor opens and closes it.
-
-// ---------------------------------------------------------------------------------------
-// Killable solars: g_RmKillableSolars maps a nickname id to its entry.
-// ---------------------------------------------------------------------------------------
-// The solar types of RM_SOLAR_TYPES (the names of the "solar" keys): RmSolarSpawn /
-// CRmSolarRecord / RmKillableSolar SolarType.
 enum RmSolarType
 {
     RM_SOLAR_NONE = -1,
-    RM_SOLAR_BIG = 0,              // "big_solar"
-    RM_SOLAR_DEFENSIVE = 1,        // "defensive_solar"
-    RM_SOLAR_KILLABLE_NEUTRAL = 2,  // "killable_neutral"
-    RM_SOLAR_BACKGROUND = 3        // "background_solar"
+    RM_SOLAR_BIG = 0,
+    RM_SOLAR_DEFENSIVE = 1,
+    RM_SOLAR_KILLABLE_NEUTRAL = 2,
+    RM_SOLAR_BACKGROUND = 3
 };
 
 struct RmKillableSolar
 {
-    IDString Nickname;             // CreateID("nickname")
-    RmSolarType SolarType;         // RM_SOLAR_NONE when absent or unknown
-    int StringID;                   // "string_id"
-    bool AnyFaction;               // "faction = all"
-    std::vector<unsigned int> Factions; // reputation groups
-    unsigned int ArchetypeID;       // pub::GetNicknameID("archetype")
-    unsigned int LoadoutID;         // pub::GetLoadoutID("loadout")
+    IDString Nickname;
+    RmSolarType SolarType;         // RM_SOLAR_NONE for an unknown name
+    int StringID;
+    bool AnyFaction;
+    std::vector<unsigned int> Factions;
+    unsigned int ArchetypeID;
+    unsigned int LoadoutID;
     float HitpointsMin;
     float HitpointsMax;
     float DifficultyMin;
     float DifficultyMax;
-    // Universe::ZoneProperty bits, one per "only_allowed_in_zone_type" keyword; the generator's
-    // pickers pass pub::System::GetNestedProperties' flags as the mask they must fit in.
+    // The Universe::ZoneProperty bits that the position must have
+    // ("only_allowed_in_zone_type").
     unsigned int ZoneTypeMask;
-    int PilotChoices;               // default 1
+    int PilotChoices;               // number of pilots it can have, 1 to 4
 };
 
 extern std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;
@@ -82,25 +66,21 @@ void __cdecl LoadKillableSolars(INIReader* reader);
 RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, RmSolarType solarType,
                                             unsigned int zoneTypeMask, float difficulty);
 
-// ---------------------------------------------------------------------------------------
-// Vignette critical loot: g_RmCriticalLoot holds the records.
-// ---------------------------------------------------------------------------------------
-// The critical loot "type" words (RmCriticalLoot::Types) and the mission's CriticalLootMode
-// (RmLootSpawn / CRmLootRecord, 0 = none) PickCriticalLoot matches them against.
+// What the player has to do with the critical loot.
 enum RmCriticalLootMode
 {
     RM_CRITICAL_LOOT_NONE = 0,
-    RM_CRITICAL_LOOT_DESTROY = 1,      // "destroy"
-    RM_CRITICAL_LOOT_TRACTOR = 2,      // "tractor"
-    RM_CRITICAL_LOOT_RETURN = 3,       // "return"
+    RM_CRITICAL_LOOT_DESTROY = 1,
+    RM_CRITICAL_LOOT_TRACTOR = 2,
+    RM_CRITICAL_LOOT_RETURN = 3,
 };
 
 struct RmCriticalLoot
 {
-    int Name;                       // "name" (int)
-    unsigned int ArchetypeID;       // pub::GetEquipmentID("archetype")
+    int Name;
+    unsigned int ArchetypeID;
     std::vector<RmCriticalLootMode> Types;
-    bool AnyFaction;               // "faction = all"
+    bool AnyFaction;
     std::vector<unsigned int> Factions;
 };
 

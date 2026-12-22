@@ -1,9 +1,5 @@
-// The random-mission static databases: the rank to difficulty table, the systems loaded for
-// random missions, and the ship classes, ship mission properties and solar formations.
-//
-// Declared in RandomMissionDB.h. The bonus loot, killable solar and critical loot tables are in
-// RandomMissionLoot.cpp, CRandomMissionObject in RandomMissionObject.cpp, the random mission
-// data and loader in RandomMission.cpp.
+// The tables of the random missions: difficulty per story stage, systems kept loaded, ship
+// classes, ship mission properties and solar formations.
 //
 // Retail: Content.dll.
 
@@ -40,10 +36,6 @@
 #include <string>
 #include <string.h>
 
-// =======================================================================================
-// Rank -> difficulty
-// =======================================================================================
-
 float g_RmMaxDifficulty = 100.0f;
 
 namespace
@@ -56,8 +48,8 @@ namespace
 
     std::vector<RmRankDifficulty> s_RankDifficulties;
 
-    // PickRmMissionDifficulty draws a multiplayer difficulty evenly between the base's minimum
-    // and maximum ([RandomMission] mp_even_difficulty).
+    // In multiplayer the difficulty is drawn evenly between the limits of the base
+    // ([RandomMission] mp_even_difficulty).
     bool s_MpEvenDifficulty = false;
 
     const DecompExtended::Key RANDOM_MISSION_DB_KEYS[] = {
@@ -83,9 +75,8 @@ namespace
 // Retail: 0x06f4a9f0
 void __cdecl LoadRankDifficulties(INIReader* reader)
 {
-    // The matched stage carries over: a name missing from the table
-    // reuses the previous line's stage, and the very first line reuses the reader pointer's
-    // bits.
+    // An unknown stage name takes the stage of the line before it. The first line has none, so
+    // its value is random.
     int lastStage = (int)reinterpret_cast<intptr_t>(reader);
 
     while (reader->ReadHeader())
@@ -105,8 +96,6 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
             lastStage = FindContentStageValue(reader->GetValueString(0), lastStage);
             record.Stage = lastStage;
 
-            // x87 compare order: g_RmMaxDifficulty when the floored value is not below it (NaN
-            // included); else 0.0 when v < 0, else v.
             float const value = reader->GetValueFloat(1);
             float const floor = (value < 0.0f) ? 0.0f : value;
             if (!(floor < g_RmMaxDifficulty))
@@ -120,8 +109,7 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
         }
     }
 
-    // The VC6 std::sort (Vc6Sort), ordered by Stage only. Records with an equal Stage keep the
-    // order VC6's sort gives them.
+    // The order of entries with the same stage decides which one GetRmStageDifficulty takes.
     RmRankDifficulty* const first = s_RankDifficulties.data();
     Vc6Sort::Sort(first, first + s_RankDifficulties.size(),
                   [](RmRankDifficulty const& left, RmRankDifficulty const& right)
@@ -136,9 +124,8 @@ void __cdecl ClearRankDifficulties()
     s_RankDifficulties.clear();
 }
 
-// RankDiff.ini is sorted by stage. Keep the first entry for earlier stages.
-// For duplicate stages the first exact match wins, but a later stage inherits
-// the last entry below it.
+// The first entry of the stage, else the last entry of an earlier stage, else the first entry
+// of the table.
 float GetRmStageDifficulty(int stage)
 {
     float difficulty = s_RankDifficulties.front().Difficulty;
@@ -165,7 +152,7 @@ namespace
         return (float)value;
     }
 
-    // The cosine weights the draw toward the lower end of the range.
+    // The cosine makes easy missions more likely.
     float DrawRmDifficulty(float low, float high)
     {
         double const fraction = (double)rand() / (RAND_MAX + 1.0);
@@ -174,13 +161,13 @@ namespace
     }
 } // namespace
 
-// Limit single-player jobs to three difficulty steps either side of the story stage.
 // Retail: 0x06f4ad60
 float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float minDifficulty,
                                       float maxDifficulty)
 {
     double const rankStep = RM_DIFFICULTY_STEP;
-    // The single player window: this many difficulty steps either side of the story stage.
+    // In single player the difficulty is at most this many steps above or below that of the
+    // story stage.
     constexpr double STAGE_WINDOW_STEPS = 3.0;
     if (!pub::SinglePlayer())
     {
@@ -190,7 +177,6 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
             return (float)(((double)maxDifficulty - minDifficulty) * fraction + minDifficulty);
         }
 
-        // Two rolls out of three raise the upper limit by two, four or six steps.
         if (rand() % 3 != 0)
         {
             int const steps = (rand() % 3) * 2 + 2;
@@ -206,7 +192,7 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     if (windowHigh <= minDifficulty)
         return 0.0f;
 
-    // When the vendor caps the offer, measure three steps down from that cap.
+    // At the limit of the vendor the range reaches three steps down from that limit.
     if (windowHigh >= maxDifficulty)
     {
         float low = (float)((double)maxDifficulty / window);
@@ -219,13 +205,9 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
     return DrawRmDifficulty(low, windowHigh);
 }
 
-// =======================================================================================
-// Systems loaded for random missions
-// =======================================================================================
-
 std::list<unsigned int> g_RmDestSystems;
 
-// Hold one load reference per distinct system until ReleaseRmDestSystems.
+// Keeps the system loaded until ReleaseRmDestSystems.
 // Retail: 0x06f4d5e0
 void __cdecl RegisterRmDestSystem(unsigned int systemID)
 {
@@ -238,7 +220,6 @@ void __cdecl RegisterRmDestSystem(unsigned int systemID)
     FindSystemInfo(&systemID)->Load(false);
 }
 
-// Called by BasePop and the mission vendor offers.
 // Retail: 0x06f4d650
 void __cdecl ReleaseRmDestSystems()
 {
@@ -250,11 +231,6 @@ void __cdecl ReleaseRmDestSystems()
     }
 }
 
-// =======================================================================================
-// Ship classes, ship mission properties, solar formations
-// =======================================================================================
-
-// Read by LoadSolarFormations (through LookupSolarType) and directly by LoadKillableSolars.
 RmNamedValue const RM_SOLAR_TYPES[4] = {
     { "big_solar", RM_SOLAR_BIG },
     { "defensive_solar", RM_SOLAR_DEFENSIVE },
@@ -265,7 +241,7 @@ RmNamedValue const RM_SOLAR_TYPES[4] = {
 // Helpers local to this file.
 namespace
 {
-    // A name not in the table leaves the previous slot type in effect.
+    // *outType stays as it is for an unknown name.
     void LookupSolarType(char const* name, RmSolarType* outType)
     {
         for (RmNamedValue const& entry : RM_SOLAR_TYPES)
@@ -278,7 +254,6 @@ namespace
         }
     }
 
-    // ships\shiparch.ini is read once.
     bool s_RmShipMissionPropertiesLoaded = false;
 
     std::map<unsigned int, RmSolarFormation> s_RmSolarFormations;
@@ -289,7 +264,8 @@ std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;
 
 std::map<unsigned int, std::vector<unsigned int>> g_RmShipMissionProperties;
 
-// Expand previously defined classes in member order. The first definition of a class wins.
+// A member can be the name of an earlier class, which gives its members. The first definition
+// of a class counts.
 // Retail: 0x06f58190
 void __cdecl LoadShipClasses(INIReader* reader)
 {
@@ -315,7 +291,6 @@ void __cdecl LoadShipClasses(INIReader* reader)
                     g_RmShipClasses.find(memberID);
                 if (found != g_RmShipClasses.end())
                 {
-                    // A member naming an earlier class expands to its members.
                     std::vector<unsigned int> const& nested = found->second;
                     for (unsigned int member : nested)
                     {
@@ -329,7 +304,6 @@ void __cdecl LoadShipClasses(INIReader* reader)
             }
         }
 
-        // Insert-unique: an existing class keeps its first definition.
         g_RmShipClasses.insert(
             std::map<unsigned int, std::vector<unsigned int>>::value_type(classID.ID, members));
     }
@@ -351,8 +325,7 @@ std::vector<unsigned int>* __cdecl FindShipClass(unsigned int const* shipClassID
     return &it->second;
 }
 
-// The first class, in key order, whose member list equals members (same
-// order).
+// The first class with exactly these members in this order.
 // Retail: 0x06f580d0
 bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
                                     std::vector<unsigned int> const& members)
@@ -368,7 +341,7 @@ bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
     return false;
 }
 
-// [Ship] nickname / mission_property; runs once.
+// Reads the file only once.
 // Retail: 0x06f584d0
 void __cdecl LoadShipMissionProperties(INIReader* reader)
 {
@@ -391,8 +364,7 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
             }
             else if (reader->IsValue("mission_property"))
             {
-                // Keys: "can_use_berths", "can_use_med_moors" (stored as the
-                // can_use_medium_moors id), "can_use_large_moors"; anything else ignored.
+                // "can_use_med_moors" stands for the can_use_medium_moors property.
                 if (_stricmp(reader->GetValueString(), "can_use_berths") == 0)
                     AppendUnique(&properties, ID_CAN_USE_BERTHS);
                 else if (_stricmp(reader->GetValueString(), "can_use_med_moors") == 0)
@@ -406,11 +378,10 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
             std::map<unsigned int, std::vector<unsigned int>>::value_type(shipArchID, properties));
     }
 
-    // Set also when the file had no header at all.
     s_RmShipMissionPropertiesLoaded = true;
 }
 
-// Append only missing properties. A known ship with no properties still returns true.
+// False for a ship without an entry.
 // Retail: 0x06f587d0
 bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
                                       std::vector<unsigned int>* outProperties)
@@ -434,13 +405,10 @@ std::map<unsigned int, RmSolarFormation>* __cdecl GetSolarFormations()
     return &s_RmSolarFormations;
 }
 
-// [SolarFormation] nickname / type / pos.
 // Retail: 0x06f58f30
 void __cdecl LoadSolarFormations(INIReader* reader)
 {
-    // These live for the whole call: a "pos" line whose first value is neither "mandatory"
-    // nor "optional", or whose solar type is unknown, reuses the value of the previous "pos"
-    // line. Both start at 0.
+    // A "pos" line with an unknown word takes the value of the "pos" line before it.
     bool mandatory = false;
     RmSolarType solarType = RM_SOLAR_BIG;
 
@@ -449,8 +417,6 @@ void __cdecl LoadSolarFormations(INIReader* reader)
         if (!reader->IsHeader("SolarFormation"))
             continue;
 
-        // The section record is the one local with a dtor; the slots are appended to it
-        // directly, the nickname is copied in before the insert.
         IDString nickname;
         nickname.Clear();
         RmSolarFormation formation;
@@ -484,9 +450,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
 
                 if (!reader->IsValueEmpty(5))
                 {
-                    // Quaternion (w, x, y, z) = values 5..8, normalized in double (sum of
-                    // squares in order v8, v7, v6, v5 and 1/sqrt kept unrounded; each product
-                    // rounded to float).
+                    // Values 5 to 8 are a quaternion (w, x, y, z), which is normalized here.
                     Quaternion quat;
                     quat.w = reader->GetValueFloat(5);
                     quat.x = reader->GetValueFloat(6);
@@ -512,7 +476,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
         }
 
         formation.Nickname = nickname.ID;
-        // Insert-unique; the pair dies before the record.
+        // The first formation of a name counts.
         s_RmSolarFormations.insert(
             std::map<unsigned int, RmSolarFormation>::value_type(nickname.ID, formation));
     }
