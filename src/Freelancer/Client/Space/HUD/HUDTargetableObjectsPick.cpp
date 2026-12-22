@@ -5,7 +5,6 @@
 #include "HUDTargetableObjects.h"
 #include "Common/Hierarchy.h"
 #include "Common/Solar.h"
-#include "Decomp/BitCast.h"
 #include "Common/Archetype.h"
 #include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"
@@ -29,7 +28,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
-#include <limits>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -224,24 +222,18 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
                   playerShip, true);
     PickRayTarget(&hit, &m_PickID, &m_PickSubObjID);
 
-    // The square of the distance that a hostile fighter must beat. It always wins over an object
-    // that the ray has hit. When there is neither such an object nor a ring, it never wins.
-    float hostileLimitSq = 0.0f;
+    // A hostile fighter near the mouse wins when it is closer to the camera than the object under
+    // the mouse or the ring near it, or when there is neither.
+    float hostileLimitSq = FLT_MAX;
     if (m_PickID != 0)
     {
-        hostileLimitSq = std::numeric_limits<float>::infinity();
+        hostileLimitSq = hit.Distance * hit.Distance;
     }
-    else
+    else if (CClientGameobj* const nearGameobj = FindPickableNearCursor())
     {
-        unsigned const argumentDword = quiet ? 1u : 0u;
-        BitCopy(hostileLimitSq, argumentDword);
-        CClientGameobj* const nearGameobj = FindPickableNearCursor();
-        if (nearGameobj != nullptr)
-        {
-            IObjRW* const nearObject = nearGameobj;
-            m_PickID = nearObject->GetID();
-            hostileLimitSq = (float)LengthSquaredX87(nearObject->GetPosition() - *camera->GetPosition());
-        }
+        IObjRW* const nearObject = nearGameobj;
+        m_PickID = nearObject->GetID();
+        hostileLimitSq = (float)LengthSquaredX87(nearObject->GetPosition() - *camera->GetPosition());
     }
 
     IObjRW* const hostile = FindHostileContactNearCursor();

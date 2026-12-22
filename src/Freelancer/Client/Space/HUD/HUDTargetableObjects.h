@@ -125,8 +125,8 @@ private:
     void UpdateBestPathRecord();
     // Finds the object that a click selects: an arrow at the border, a waypoint, a contact under
     // the mouse, the object that the ray hits, or a trade lane ring nearby. A hostile fighter
-    // near the mouse can win over the last two. True when something is selected. A quiet call
-    // selects no waypoint.
+    // near the mouse wins over the last two when it is closer to the camera. True when something is
+    // selected. A quiet call selects no waypoint.
     bool PickUnderCursor(bool quiet);
     // Only objects in the range of the scanner, and except for moons, planets and suns not
     // farther away than 45 radii. outSubObjID is the part that was hit.
