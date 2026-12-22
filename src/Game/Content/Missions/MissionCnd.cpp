@@ -1744,8 +1744,7 @@ void CCndNpcSystemExit::Save(FILE* file)
         fprintf(file, "%s,%u, ", entry.Label.Data, entry.SystemID);
 }
 
-// The list ends at an empty label. The system ids are read as floats, which lose precision
-// above 2^24.
+// The list ends at an empty label.
 // Retail: 0x06ec3fd0
 void CCndNpcSystemExit::Load(INIReader* reader)
 {
@@ -1761,8 +1760,7 @@ void CCndNpcSystemExit::Load(INIReader* reader)
         {
             NpcSystemEntry entry;
             entry.Label = reader->GetValueString((unsigned int)slot);
-            entry.SystemID = (unsigned int)(long long)(
-                reader->GetValueFloat((unsigned int)(slot + 1)));
+            entry.SystemID = (unsigned int)reader->GetValueInt((unsigned int)(slot + 1));
             m_Pending.push_back(entry);
             slot += 2;
             next = reader->GetValueString((unsigned int)slot);
