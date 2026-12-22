@@ -70,7 +70,7 @@ public:
     // capture stack (true).
     bool MouseEvent(Win3DMouseEvent const* event) override;
 
-    // m_Attached = 1; Placement.rotation = newOrientation times the attach orientation through
+    // m_Attached set; Placement.rotation = newOrientation times the attach orientation through
     // the math engine's MulMatrix. Unlike CWinControl's, no mesh update and no child walk.
     void SetOrientation(Matrix const* newOrientation) override;
 

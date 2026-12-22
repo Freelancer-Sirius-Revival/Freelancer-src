@@ -26,7 +26,7 @@ struct ServerFilterRowDesc
     float x;
     float LabelX;
     float DataX;
-    unsigned char HasData;   // build "FilterData%d"; the label is 0.28 wide, else 0.38
+    bool HasData;   // build "FilterData%d"; the label is 0.28 wide, else 0.38
     unsigned LabelIDs;
     int ToolTipIDs;           // the toggle's two tooltip ids and the label's IDsAlt
 };

@@ -60,11 +60,11 @@ namespace
         void LeaveBriefing();
 
         // Zero until PreInit runs.
-        unsigned char m_FirstFramePending = 0;
+        bool m_FirstFramePending = false;
         CWin3D* m_ParentWindow = nullptr;        // the "BriefingParentWindow" CNNStaticControl
         // The nav-map flags g_MissionBriefingNavMapUp and g_MissionBriefingContinue and the
         // stored base are in GF.cpp.
-        unsigned char m_Idle = 0;
+        bool m_Idle = false;
     };
 
     // The frame both halves of Update draw.
@@ -83,8 +83,8 @@ namespace
     // The exit both Destroy and Update take.
     void CMissionBriefing::LeaveBriefing()
     {
-        m_Idle = 1;
-        m_FirstFramePending = 1;
+        m_Idle = true;
+        m_FirstFramePending = true;
         g_MissionBriefingContinue = false;
         m_ParentWindow->HideAndDeactivate();
         SetPlayerBaseID(0);
@@ -172,11 +172,11 @@ namespace
     void CMissionBriefing::PreInit()
     {
         CMissionBriefing* const state = this;
-        state->m_FirstFramePending = 1;
+        state->m_FirstFramePending = true;
         g_MissionBriefingNavMapUp = false;
         g_MissionBriefingContinue = false;
         SetGameflowLocationBase(0);
-        state->m_Idle = 1;
+        state->m_Idle = true;
         state->m_ParentWindow = WinFactoryCreate("BriefingParentWindow", "StaticControl", nullptr,
                                                nullptr);
         if (state->m_ParentWindow == nullptr)
@@ -215,7 +215,7 @@ namespace
     bool CMissionBriefing::Init(int param)
     {
         (void)param;
-        m_Idle = 0;
+        m_Idle = false;
         return true;
     }
 
@@ -225,7 +225,7 @@ namespace
     {
         CMissionBriefing* const state = this;
         // Only while the briefing is up (first frame done) and the window exists.
-        if (state->m_FirstFramePending != 0 || state->m_ParentWindow == nullptr)
+        if (state->m_FirstFramePending || state->m_ParentWindow == nullptr)
             return;
         state->LeaveBriefing();
         StoryStarReset();
@@ -250,10 +250,10 @@ namespace
                 return CLIENT_STATE_STAY;
         }
 
-        if (state->m_Idle != 0)
+        if (state->m_Idle)
             return CLIENT_STATE_STAY;
 
-        if (state->m_FirstFramePending != 0)
+        if (state->m_FirstFramePending)
         {
             // No route, an empty route list, or a route whose Text mad-lib ID is 1 or 2: no
             // briefing, back to space.
@@ -275,7 +275,7 @@ namespace
             }
 
             // No NN_MainButton.
-            state->m_FirstFramePending = 0;
+            state->m_FirstFramePending = false;
             NNSystemInit(false);
             state->m_ParentWindow->ShowAndActivate();
             SetPlayerBaseID(GetGameflowLocationBase());

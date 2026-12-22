@@ -78,7 +78,7 @@ private:
     RenderDisplayList m_BackText;          // IDS_MP_CANCEL, Back's text
     // The original loads IDS_SELECT_ANOTHER_ACCOUNT into a display list here; nothing reads it.
     double m_SlideT;                       // Create -1.0, 0..2 in; Leave 0, down to -0.9
-    unsigned char m_Leaving;
+    bool m_Leaving;
     CharacterCreateLeave m_LeaveDirection;
     // The original has 12 bytes here that nothing reads or writes.
     Vector m_DataFrameHome;                // m_DataFrame's position at Create

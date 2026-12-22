@@ -25,7 +25,7 @@
 namespace
 {
     // Set once the multiplayer notice has been accepted.
-    unsigned char s_MultiplayerNoticeAccepted = 0;
+    bool s_MultiplayerNoticeAccepted = false;
 
     // Whether MULTIPLAYER asks for the online-play notice first ([MainMenu]
     // show_online_notice).
@@ -197,7 +197,7 @@ CTypeSelect::CTypeSelect()
     , m_LastPollMs(0)
     , m_AnimTime(0.0)
     , m_PendingCommand(MENU_STATE_NONE)
-    , m_Animating(0)
+    , m_Animating(false)
     , m_Phase(0)
 {
     for (unsigned index = 0; index < BUTTON_COUNT; ++index)
@@ -374,8 +374,8 @@ void CTypeSelect::Update()
 
     // Above SLIDE_IN_END (or unordered) only a running slide-out continues; otherwise a running
     // slide-out continues and an idle column slides in.
-    bool const slideIn = (m_AnimTime <= SLIDE_IN_END) && m_Animating == 0;
-    if (!(m_AnimTime <= SLIDE_IN_END) && m_Animating == 0)
+    bool const slideIn = (m_AnimTime <= SLIDE_IN_END) && !m_Animating;
+    if (!(m_AnimTime <= SLIDE_IN_END) && !m_Animating)
         return;
 
     if (slideIn)
@@ -415,7 +415,7 @@ void CTypeSelect::Update()
     if (m_Phase >= HIDDEN_FRAMES_BEFORE_COMMAND)
     {
         NextState = m_PendingCommand;
-        m_Animating = 0;
+        m_Animating = false;
     }
 }
 
@@ -439,11 +439,11 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
     case MENU_STATE_OPTIONS:
     case MENU_STATE_NEW_GAME:
         // Start the slide-out unless one is running.
-        if (m_Animating != 0)
+        if (m_Animating)
             return false;
         m_PendingCommand = (int)command;
         m_Phase = 0;
-        m_Animating = 1;
+        m_Animating = true;
         m_AnimTime = SLIDE_OUT_START;
         return true;
 
@@ -452,14 +452,14 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
         // Multiplayer. Until it has been accepted once, the online-play notice
         // (IDS_MP_ESRB_NOTICE);
         // declined -> true, nothing started, the latch left clear.
-        if (s_ShowOnlineNotice && s_MultiplayerNoticeAccepted == 0)
+        if (s_ShowOnlineNotice && !s_MultiplayerNoticeAccepted)
         {
             if (!CNNPrompt::RunYesNo(IDS_MP_ESRB_NOTICE, TEXT_STYLE_PAGE_PROMPT, false, 0, 0))
                 return true;
         }
 
         // LAN / INTERNET choice; each caption is trimmed only when its load succeeds.
-        s_MultiplayerNoticeAccepted = 1;
+        s_MultiplayerNoticeAccepted = true;
         RenderDisplayList lanCaption;
         RenderDisplayList internetCaption;
         RenderDisplayList question;
@@ -485,11 +485,11 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
         g_LoginMgr.ResetServerLists();
 
         // The slide-out of MENU_STATE_LOAD_GAME.
-        if (m_Animating != 0)
+        if (m_Animating)
             return false;
         m_PendingCommand = (int)command;
         m_Phase = 0;
-        m_Animating = 1;
+        m_Animating = true;
         m_AnimTime = SLIDE_OUT_START;
         return true;
     }

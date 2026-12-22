@@ -34,20 +34,20 @@ private:
     unsigned short* m_IndexCursor;
     int m_VertCount;
     int m_IndexCount;
-    unsigned char m_Dirty;         // set by every flush; Win3DImmedBatchReset rewinds on it
-    unsigned char m_Ortho;        // flush through the ortho box instead of the perspective
+    bool m_Dirty;         // set by every flush; Win3DImmedBatchReset rewinds on it
+    bool m_Ortho;        // flush through the ortho box instead of the perspective
 
 public:
     // The static initial state: everything null or zero, m_Dirty raised.
     constexpr ImmedBatcher()
         : m_VB(nullptr), m_IB(nullptr), m_Draw(nullptr), m_VertBase(nullptr), m_IndexBase(nullptr),
-          m_VertCursor(nullptr), m_IndexCursor(nullptr), m_VertCount(0), m_IndexCount(0), m_Dirty(1),
-          m_Ortho(0)
+          m_VertCursor(nullptr), m_IndexCursor(nullptr), m_VertCount(0), m_IndexCount(0), m_Dirty(true),
+          m_Ortho(false)
     {
     }
 
-    bool IsDirty() const { return m_Dirty != 0; }
-    void SetOrtho(unsigned char value) { m_Ortho = value; }
+    bool IsDirty() const { return m_Dirty; }
+    void SetOrtho(bool value) { m_Ortho = value; }
     // m_Dirty cleared, both counts zeroed and both cursors back at the array starts.
     void Rewind();
 
@@ -70,11 +70,11 @@ public:
 extern ImmedBatcher g_ImmedBatchA;
 extern ImmedBatcher g_ImmedBatchB;
 
-// Create both batchers, then B's m_Ortho = 1.
+// Create both batchers, then B's SetOrtho(true).
 void Win3DImmedBatchCreateAll();
 void Win3DImmedBatchDestroyAll();
 
-// Reset both immediate batchers whose dirty byte is set.
+// Reset both immediate batchers whose m_Dirty is set.
 void Win3DImmedBatchReset();
 
 // Flush A, then B.

@@ -211,7 +211,7 @@ namespace
     IntroMode s_IntroModeLatch = INTRO_MODE_NONE;
 
     // Set on entering MENU_STATE_SERVER_SELECT, cleared when that state is left.
-    unsigned char s_ServerSelectActive = 0;
+    bool s_ServerSelectActive = false;
 
     // The intro base teardown, used by Update's character-select polls and by EnterGame. The
     // last call clears the location controller's no-server-notify flag, which
@@ -288,7 +288,7 @@ void MenuNavState::ReleaseActivePage()
 bool MenuNavState::StartSinglePlayer()
 {
     SetMultiPlayer(false);
-    FromMultiplayer = 0;
+    FromMultiplayer = false;
     // Decomp-only: with chat in single player the message window stays.
     if (ChatWindowAllowed())
         ChatCreateMsgWin();
@@ -332,7 +332,7 @@ void MenuNavState::EnterState(int state)
         ResetMissionOfferAnswer();
         g_LoginMgr.Reset();
         SetMultiPlayer(true);
-        FromMultiplayer = 1;
+        FromMultiplayer = true;
         ChatCreateMsgWin();
         CurrentState = MENU_STATE_SERVER_SELECT;
         {
@@ -367,7 +367,7 @@ void MenuNavState::EnterState(int state)
         }
         serverPage.Create(nullptr, nullptr);
         ActivePage = &serverPage;
-        s_ServerSelectActive = 1;
+        s_ServerSelectActive = true;
         break;
     }
 
@@ -456,7 +456,7 @@ void MenuNavState::EnterState(int state)
             else
             {
                 PickedCharacter = restart->ID;
-                PickedCharacterValid = 1;
+                PickedCharacterValid = true;
                 CurrentState = MENU_STATE_ENTER_GAME;
             }
         }
@@ -488,7 +488,7 @@ void MenuNavState::EnterMainMenu()
 {
     g_LoginMgr.DestroyGun();
 
-    if (FromMultiplayer != 0)
+    if (FromMultiplayer)
     {
         // Back from multiplayer: restart the single-player session.
         ShutdownServerConnection();
@@ -507,7 +507,7 @@ void MenuNavState::EnterMainMenu()
 
     CTypeSelect& column = GetTypeSelect();
     column.NextState = MENU_STATE_NONE;
-    column.SetAnimating(0);
+    column.SetAnimating(false);
     column.SetPendingCommand(MENU_STATE_NONE);
     column.Create(nullptr, nullptr);
 
@@ -616,14 +616,14 @@ void MenuNavState::EnterLogin()
 // Select the chosen character or fall back to the autosave when there is no pick.
 void MenuNavState::EnterGame()
 {
-    CLoadingScreen::SetClear(1);
+    CLoadingScreen::SetClear(true);
     LoadingScreenStart();
     // With DrawScripts and no reload of the character, the intro base CIntroFocus::Init
     // entered is left.
     if (GetIntroConfigState()->DrawScripts && s_IntroModeLatch != INTRO_MODE_RELOAD_CHARACTER)
         LeaveIntroBase();
     bool selected = false;
-    if (PickedCharacterValid != 0)
+    if (PickedCharacterValid)
     {
         selected = g_LoginMgr.SelectCharacterByID(PickedCharacter);
     }
@@ -717,7 +717,7 @@ int MenuNavState::Update(float deltaSeconds)
 
         if (leaving == MENU_STATE_SERVER_SELECT)
         {
-            s_ServerSelectActive = 0;
+            s_ServerSelectActive = false;
         }
         else if (leaving == MENU_STATE_OPTIONS)
         {
@@ -772,20 +772,20 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // When reloading the character, the no-server-notify flag is cleared a second time.
         CPageCharacterSelect& characterPage = GetPageCharacterSelect();
-        if (characterPage.GetLoadRequested() != 0)
+        if (characterPage.GetLoadRequested())
         {
             if (GetIntroConfigState()->DrawScripts)
                 LeaveIntroBase();
             if (s_IntroModeLatch == INTRO_MODE_RELOAD_CHARACTER)
                 SetClientLocationNoServerNotify(false);
-            characterPage.SetIntroBaseLeft(1);
+            characterPage.SetIntroBaseLeft(true);
         }
         // The Result field is not cleared.
         if (characterPage.GetResult() != MENU_STATE_NONE)
         {
             CurrentState = characterPage.GetResult();
             PickedCharacter = characterPage.GetSelectedCharacter();
-            PickedCharacterValid = 1;
+            PickedCharacterValid = true;
         }
         break;
     }
@@ -832,18 +832,18 @@ int MenuNavState::Update(float deltaSeconds)
     {
         // Unlike MENU_STATE_CHARACTER_SELECT there is no write for the character reload.
         CPageCharacterSelectSingle& singlePage = GetPageCharacterSelectSingle();
-        if (singlePage.GetLoadRequested() != 0)
+        if (singlePage.GetLoadRequested())
         {
             if (GetIntroConfigState()->DrawScripts)
                 LeaveIntroBase();
-            singlePage.SetIntroBaseLeft(1);
+            singlePage.SetIntroBaseLeft(true);
         }
         // The Result field is not cleared.
         if (singlePage.GetResult() != MENU_STATE_NONE)
         {
             CurrentState = singlePage.GetResult();
             PickedCharacter = singlePage.GetSelectedCharacter();
-            PickedCharacterValid = 1;
+            PickedCharacterValid = true;
         }
         break;
     }
@@ -921,7 +921,7 @@ int MenuNavState::Update(float deltaSeconds)
 
     // Once: the loading screen gets its progress bar, drops the startup picture and stops
     // clearing.
-    if (LoadingScreenSettled != 0)
+    if (LoadingScreenSettled)
         return transitionCode;
 
     LoadingScreenCreateProgressBar();
@@ -929,8 +929,8 @@ int MenuNavState::Update(float deltaSeconds)
     if (CLoadingScreen::HasImage())
         MouseCursorToSystemCursor();
     CLoadingScreen::ReleaseImage();
-    CLoadingScreen::SetClear(0);
-    LoadingScreenSettled = 1;
+    CLoadingScreen::SetClear(false);
+    LoadingScreenSettled = true;
 
     return transitionCode;
 }
@@ -1047,7 +1047,7 @@ namespace
             ShutdownServerConnection();
             ResetMissionOfferAnswer();
             g_LoginMgr.Reset();
-            m_Nav.PickedCharacterValid = 0;
+            m_Nav.PickedCharacterValid = false;
             m_Nav.PrevState = MENU_STATE_NONE;
 
             // Latch = request, request = INTRO_MODE_NONE.
@@ -1092,7 +1092,7 @@ namespace
 
             MouseSetCursor("Arrow", true);
             SetClientMouseCursorDrawFlag(1);
-            m_Nav.LoadingScreenSettled = 0;
+            m_Nav.LoadingScreenSettled = false;
             m_Nav.ScriptTimeRemainder = 0.0f;
             SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
             SetFadeImmediate(1.0f);
@@ -1157,7 +1157,7 @@ IntroMode MenuNavGetIntroModeRequest()
 bool MenuNavIsServerSelectActive()
 {
     // Read by WaitForServerResponse.
-    return s_ServerSelectActive != 0;
+    return s_ServerSelectActive;
 }
 
 void MenuNavConsumeIntroModeRequest()

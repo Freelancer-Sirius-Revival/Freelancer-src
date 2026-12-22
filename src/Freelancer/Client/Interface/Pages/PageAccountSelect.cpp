@@ -59,7 +59,7 @@ CPageAccountSelect::CPageAccountSelect()
     : UIPage::CMasterWin(m_Desc.GetPageData())
     , Result(MENU_STATE_NONE)
     , m_SlideT(0.0)
-    , m_Leaving(0)
+    , m_Leaving(false)
     , m_LeaveDirection(ACCOUNT_SELECT_LEAVE_NONE)
     , m_BoxHome{0.0f, 0.0f, 0.0f}
     , m_AccountID(nullptr)
@@ -144,7 +144,7 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_AccountID->Activate();
 
     m_SlideT = SLIDE_IN_START;
-    m_Leaving = 0;
+    m_Leaving = false;
     m_LeaveDirection = ACCOUNT_SELECT_LEAVE_NONE;
     m_Back->SetSkipUpload(true);
     m_SelectServer->SetSkipUpload(true);
@@ -171,7 +171,7 @@ void CPageAccountSelect::Destroy()
 void CPageAccountSelect::Update()
 {
     // A NaN m_SlideT still runs the slide-in.
-    if (!(m_SlideT > SLIDE_IN_END) && m_Leaving == 0)
+    if (!(m_SlideT > SLIDE_IN_END) && !m_Leaving)
     {
         double dt = GetClientFrameTimeCapped();
         if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
@@ -211,7 +211,7 @@ void CPageAccountSelect::Update()
     }
 
     // Leaving skips the cap of the frame time used on entry.
-    if (m_Leaving != 0 && m_LeaveDirection != ACCOUNT_SELECT_LEAVE_NONE)
+    if (m_Leaving && m_LeaveDirection != ACCOUNT_SELECT_LEAVE_NONE)
     {
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
         float const t = (float)m_SlideT;
@@ -233,7 +233,7 @@ void CPageAccountSelect::Update()
                 Result = MENU_STATE_SERVER_SELECT;
             else if (m_LeaveDirection == ACCOUNT_SELECT_LEAVE_BACK)
                 Result = MENU_STATE_MAIN_MENU;
-            m_Leaving = 0;
+            m_Leaving = false;
         }
     }
 
@@ -309,7 +309,7 @@ void CPageAccountSelect::SetToolTipsEnabled(bool enabled)
 
 void CPageAccountSelect::BeginLeave(AccountSelectLeave direction)
 {
-    m_Leaving = 1;
+    m_Leaving = true;
     m_SlideT = 0.0;
     m_Back->SetInteractive(false);
     m_SelectServer->SetInteractive(false);

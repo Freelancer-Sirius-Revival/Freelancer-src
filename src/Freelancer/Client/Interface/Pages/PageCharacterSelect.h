@@ -102,8 +102,8 @@ public:
     int GetResult() const { return m_Result; }
     void SetCurrentCharacter(CharacterID const& value) { m_CurrentCharacter = value; }
     CharacterID const& GetSelectedCharacter() const { return m_SelectedCharacter; }
-    unsigned char GetLoadRequested() const { return m_LoadRequested; }
-    void SetIntroBaseLeft(unsigned char value) { m_IntroBaseLeft = value; }
+    bool GetLoadRequested() const { return m_LoadRequested; }
+    void SetIntroBaseLeft(bool value) { m_IntroBaseLeft = value; }
 
 private:
     CharacterID m_CurrentCharacter;
@@ -138,19 +138,19 @@ private:
     CTextRenderContext::CTextImage* m_UpPip;         // interface\intro\images\uppip.bmp
     CTextRenderContext::CTextImage* m_DownPip;       // interface\intro\images\DownPip.bmp
     unsigned m_SortColumn;
-    unsigned char m_Ascending[CHARACTER_COLUMN_COUNT];             // constructor 0, Create 1
+    bool m_Ascending[CHARACTER_COLUMN_COUNT];             // constructor false, Create true
     CharacterID m_SelectedCharacter;
-    unsigned char m_CharacterChosen;          // set once the load sequence picked one
+    bool m_CharacterChosen;          // set once the load sequence picked one
     int m_FirstVisible;                        // the scroll value at the last rebuild
     UIFastTableEdges m_Edges;                 // HKCU\...\CharacterTable "Columns"/"Rows"
     Vector m_CharacterBoxHome;               // m_CharacterBox's position after Create
     Vector m_MotdBoxHome;
     Vector m_DetailsBoxHome;
     double m_SlideT;                           // Create -1.0; 0..2 in, 0..-0.9 leaving
-    unsigned char m_Leaving;
+    bool m_Leaving;
     int m_LeaveDirection;                      // a CharacterSelectLeave
-    unsigned char m_LoadRequested;            // the MenuNavState::Update poll reads it
-    unsigned char m_IntroBaseLeft;            // the MenuNavState::Update poll sets it
+    bool m_LoadRequested;            // the MenuNavState::Update poll reads it
+    bool m_IntroBaseLeft;            // the MenuNavState::Update poll sets it
 
 private:
     // The table's edges into the registry key

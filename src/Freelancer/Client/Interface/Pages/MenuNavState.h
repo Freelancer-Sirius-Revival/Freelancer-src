@@ -71,19 +71,19 @@ struct MenuNavState
     // id here, the character-select polls copy the page's pick; MENU_STATE_ENTER_GAME selects
     // it when PickedCharacterValid is set.
     CharacterID PickedCharacter;
-    unsigned char PickedCharacterValid; // PickedCharacter holds a pick (Init clears it)
+    bool PickedCharacterValid; // PickedCharacter holds a pick (Init clears it)
     // The menu logo: Init loads the intro config's Logo into it, Destroy releases it, the
     // Update frame tail draws it.
     CUIImage LogoImage;
     CWin3D* ActivePage;          // Destroy on it before every page change
-    unsigned char LoadingScreenSettled; // the first settled frame hid the loading screen
+    bool LoadingScreenSettled; // the first settled frame hid the loading screen
     // MENU_STATE_MULTIPLAYER sets it; MENU_STATE_MAIN_MENU then restarts single player.
-    unsigned char FromMultiplayer;
+    bool FromMultiplayer;
     // The sub-millisecond rest of the script clock: Init zeroes it, the frame tail hands the
     // whole milliseconds to the script manager and keeps the remainder here.
     float ScriptTimeRemainder;
 
-    // The single-player session start: SetMultiPlayer(0), FromMultiplayer = 0, the
+    // The single-player session start: SetMultiPlayer(false), FromMultiplayer = false, the
     // "SinglePlayer" login, then ConnectToServer && LoginToServer && Reset / list copy /
     // RequestCharacterInfo. False when any step fails.
     bool StartSinglePlayer();

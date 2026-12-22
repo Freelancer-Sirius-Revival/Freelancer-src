@@ -24,7 +24,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-unsigned char g_LoadingScreenStarted = 0;
+bool g_LoadingScreenStarted = false;
 
 // Constants local to this file.
 namespace
@@ -52,7 +52,7 @@ CLoadingProgressBar::CLoadingProgressBar()
     Period = 3.0f;
     Bar = nullptr;
     Text = nullptr;
-    g_LoadingScreenStarted = 0;
+    g_LoadingScreenStarted = false;
     Flags &= ~WIN3D_ACTIVE;
     Fraction = 0.0f;
 }
@@ -90,7 +90,7 @@ bool CLoadingProgressBar::Create(CWin3D* newParent, void* data)
 void CLoadingProgressBar::Update()
 {
     // Shown (and active) only while the bar runs.
-    if (g_LoadingScreenStarted != 0)
+    if (g_LoadingScreenStarted)
     {
         SetHiddenWithChildren(false);
         Flags |= WIN3D_ACTIVE;
@@ -107,7 +107,7 @@ void CLoadingProgressBar::Update()
 void CLoadingProgressBar::UpdateInactive()
 {
     // Re-activate once the bar runs, then CWin3D's.
-    if (g_LoadingScreenStarted != 0)
+    if (g_LoadingScreenStarted)
     {
         SetHiddenWithChildren(false);
         Flags |= WIN3D_ACTIVE;
@@ -128,9 +128,9 @@ void CLoadingProgressBar::Draw()
 CLoadingScreen::CLoadingScreen()
 {
     m_Screen = nullptr;
-    g_LoadingScreenStarted = 0;
-    m_Clear = 1;
-    m_Disabled = 0;
+    g_LoadingScreenStarted = false;
+    m_Clear = true;
+    m_Disabled = false;
     m_ProgressBar = nullptr;
 }
 
@@ -145,11 +145,11 @@ CLoadingScreen::~CLoadingScreen()
 // Retail: 0x00578e90
 void CLoadingScreen::Refresh()
 {
-    if (m_Disabled != 0)
+    if (m_Disabled)
         return;
 
     long long const now = Timing::ReadTicks();
-    if (g_LoadingScreenStarted == 0)
+    if (!g_LoadingScreenStarted)
     {
         // Only more than two seconds since the reset starts the bar (virtually, through Start).
         long long const sinceReset = now - m_ResetTicks;
@@ -170,7 +170,7 @@ void CLoadingScreen::Refresh()
 // Retail: 0x00578f50
 void CLoadingScreen::Start()
 {
-    g_LoadingScreenStarted = 1;
+    g_LoadingScreenStarted = true;
     Update(RESTART_ANIMATION_STEP);
 }
 
@@ -178,7 +178,7 @@ void CLoadingScreen::Start()
 // Retail: 0x00578f70
 void CLoadingScreen::Update(float deltaSeconds)
 {
-    if (m_Disabled != 0)
+    if (m_Disabled)
         return;
     m_LastUpdateTicks = Timing::ReadTicks();
     // RenderMgrFrameReadyToDraw also draws while an inactive windowed single-player game has
@@ -192,13 +192,13 @@ void CLoadingScreen::Update(float deltaSeconds)
     {
         m_Screen->Draw();
     }
-    else if (m_Clear != 0)
+    else if (m_Clear)
     {
         Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 0.0f);
         ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
     }
 
-    if (m_ProgressBar != nullptr && g_LoadingScreenStarted != 0)
+    if (m_ProgressBar != nullptr && g_LoadingScreenStarted)
     {
         Win3DBeginDraw();
         CLoadingProgressBar* const bar = m_ProgressBar;
@@ -277,8 +277,8 @@ void LoadingScreenRegister()
 void CLoadingScreen::Reset()
 {
     s_LoadingScreen.m_ResetTicks = Timing::ReadTicks();
-    g_LoadingScreenStarted = 0;
-    s_LoadingScreen.m_Clear = 0;
+    g_LoadingScreenStarted = false;
+    s_LoadingScreen.m_Clear = false;
 }
 
 // Retail: 0x005791c0
@@ -293,7 +293,7 @@ void CLoadingScreen::Shutdown()
         CWin3D::DeleteTree(bar);
         s_LoadingScreen.m_ProgressBar = nullptr;
     }
-    s_LoadingScreen.m_Disabled = 1;
+    s_LoadingScreen.m_Disabled = true;
 }
 
 // Discard the previous image before attempting to load its replacement.
@@ -327,7 +327,7 @@ bool CLoadingScreen::HasImage()
 }
 
 // Retail: 0x00579280
-void CLoadingScreen::SetClear(unsigned char value)
+void CLoadingScreen::SetClear(bool value)
 {
     s_LoadingScreen.m_Clear = value;
 }
@@ -336,6 +336,6 @@ void CLoadingScreen::SetClear(unsigned char value)
 void LoadingScreenStart()
 {
     // Update called directly, not through the virtual Start.
-    g_LoadingScreenStarted = 1;
+    g_LoadingScreenStarted = true;
     s_LoadingScreen.Update(RESTART_ANIMATION_STEP);
 }

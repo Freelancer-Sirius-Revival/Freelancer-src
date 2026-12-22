@@ -10,20 +10,20 @@
 
 // Retail: 0x005628e0
 CServerFilter::CServerFilter()
-    : FilterPing(0)
-    , FilterKnown(0)
-    , FilterVersion(0)
-    , FilterAllowNewPlayers(0)
-    , FilterPassword(0)
-    , FilterLan(0)
+    : FilterPing(false)
+    , FilterKnown(false)
+    , FilterVersion(false)
+    , FilterAllowNewPlayers(false)
+    , FilterPassword(false)
+    , FilterLan(false)
     , PingMin(0)
     , PingMax(1000)
-    , KnownLogin(1)
+    , KnownLogin(true)
     , VersionMin(g_ClientGlobals.PackedVersion)
     , VersionMax(g_ClientGlobals.PackedVersion)
-    , AllowNewPlayers(1)
-    , Password(0)
-    , Lan(1)
+    , AllowNewPlayers(true)
+    , Password(false)
+    , Lan(true)
 {
 }
 
@@ -59,7 +59,7 @@ bool CServerFilter::Match(ServerInfo const& server) const
     }
     if (FilterKnown)
     {
-        unsigned char const known = g_LoginMgr.IsKnownLogin(server) ? 1 : 0;
+        bool const known = g_LoginMgr.IsKnownLogin(server);
         if (known != KnownLogin)
             return false;
     }

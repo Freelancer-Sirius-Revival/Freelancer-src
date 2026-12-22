@@ -44,15 +44,15 @@ namespace
     // The rows are, in order, FilterPing, FilterKnown, FilterVersion, FilterPassword and
     // FilterLan.
     ServerFilterRowDesc const SERVER_FILTER_ROWS[SERVER_FILTER_ROW_COUNT] = {
-        {0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, 0.119999997f, 1, IDS_FILTER_PING,
+        {0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, 0.119999997f, true, IDS_FILTER_PING,
          IDS_TIP_FILTER_PING},
-        {0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, IDS_FILTER_KNOWN,
+        {0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_KNOWN,
          IDS_TIP_FILTER_KNOWN},
-        {0.0f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, IDS_FILTER_VERSION,
+        {0.0f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_VERSION,
          IDS_TIP_FILTER_VERSION},
-        {-0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, IDS_FILTER_PASSWORD,
+        {-0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_PASSWORD,
          IDS_TIP_FILTER_PASSWORD},
-        {-0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, IDS_FILTER_LAN,
+        {-0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, false, IDS_FILTER_LAN,
          IDS_TIP_FILTER_LAN},
     };
 
@@ -124,13 +124,13 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
         (float)((double)desc.z + (double)dialogOffset->z)};
     Label->SetAttachOffset(&labelOffset);
 
-    Label->SetNormSize(desc.HasData != 0 ? 0.280000001f : 0.379999995f, FILTER_ROW_HEIGHT);
+    Label->SetNormSize(desc.HasData ? 0.280000001f : 0.379999995f, FILTER_ROW_HEIGHT);
 
     Label->GetToolTipHoverInfo()->IDsAlt = desc.ToolTipIDs;
     Label->SetToolTipEnabled(true);
     Label->SetAlignMode(RICH_ALIGN_MIDDLE);
 
-    if (desc.HasData == 0)
+    if (!desc.HasData)
     {
         Edit = nullptr;
     }
@@ -184,19 +184,19 @@ void CServerFilterDialog::ReadControls()
     int state = 0;
     m_Rows[SERVER_FILTER_PING].Check->SetProperty(
         BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->FilterPing = (unsigned char)(state == 0);
+    m_Target->FilterPing = state == 0;
     m_Rows[SERVER_FILTER_KNOWN].Check->SetProperty(
         BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->FilterKnown = (unsigned char)(state == 0);
+    m_Target->FilterKnown = state == 0;
     m_Rows[SERVER_FILTER_VERSION].Check->SetProperty(
         BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->FilterVersion = (unsigned char)(state == 0);
+    m_Target->FilterVersion = state == 0;
     m_Rows[SERVER_FILTER_PASSWORD].Check->SetProperty(
         BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->FilterPassword = (unsigned char)(state == 0);
+    m_Target->FilterPassword = state == 0;
     m_Rows[SERVER_FILTER_LAN].Check->SetProperty(
         BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-    m_Target->FilterLan = (unsigned char)(state == 0);
+    m_Target->FilterLan = state == 0;
 
     // The ping box's first 15 characters into the maximum; the minimum back to 0.
     wchar_t text[0x10];
@@ -211,11 +211,11 @@ void CServerFilterDialog::WriteControls()
     // BUTTON_TOGGLE_PROP_SET_STATE with the enable flag (the toggle turns a zero into state 1).
     if (m_Target == nullptr)
         return;
-    m_Rows[SERVER_FILTER_PING].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterPing, 0);
-    m_Rows[SERVER_FILTER_KNOWN].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterKnown, 0);
-    m_Rows[SERVER_FILTER_VERSION].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterVersion, 0);
-    m_Rows[SERVER_FILTER_PASSWORD].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterPassword, 0);
-    m_Rows[SERVER_FILTER_LAN].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterLan, 0);
+    m_Rows[SERVER_FILTER_PING].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterPing ? 1 : 0, 0);
+    m_Rows[SERVER_FILTER_KNOWN].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterKnown ? 1 : 0, 0);
+    m_Rows[SERVER_FILTER_VERSION].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterVersion ? 1 : 0, 0);
+    m_Rows[SERVER_FILTER_PASSWORD].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterPassword ? 1 : 0, 0);
+    m_Rows[SERVER_FILTER_LAN].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterLan ? 1 : 0, 0);
 
     wchar_t text[0x10];
     _ultow(m_Target->PingMax, text, 10);

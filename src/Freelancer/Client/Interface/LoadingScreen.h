@@ -65,7 +65,7 @@ public:
     static void ReleaseImage();
     // The startup picture is still held (before the first ReleaseImage).
     static bool HasImage();
-    static void SetClear(unsigned char value);
+    static void SetClear(bool value);
 
 private:
     CUIImage* m_Screen;
@@ -73,9 +73,9 @@ private:
     long long m_ResetTicks;
     long long m_LastUpdateTicks;
     // The original has a byte here, always 1, that made Update bracket its own scene.
-    unsigned char m_Clear;            // clear when there is no m_Screen
+    bool m_Clear;            // clear when there is no m_Screen
     // The original has a byte here, always 1, that let Update draw the bar.
-    unsigned char m_Disabled;         // set at shutdown
+    bool m_Disabled;         // set at shutdown
 
 private:
     CLoadingScreen(CLoadingScreen const&) = delete;
@@ -84,7 +84,7 @@ private:
 
 // The bar is running (Start sets it, Reset and the bar's ctor clear it). Kept outside
 // CLoadingScreen.
-extern unsigned char g_LoadingScreenStarted;
+extern bool g_LoadingScreenStarted;
 
 void LoadingScreenCreateProgressBar();
 void LoadingScreenRegister();

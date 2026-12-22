@@ -28,7 +28,7 @@ ImmedBatcher g_ImmedBatchB;
 
 void ImmedBatcher::Rewind()
 {
-    m_Dirty = 0;
+    m_Dirty = false;
     m_VertCount = 0;
     m_IndexCount = 0;
     m_VertCursor = m_VertBase;
@@ -95,12 +95,12 @@ namespace
 // Retail: 0x005a2ee0
 void ImmedBatcher::Flush()
 {
-    m_Dirty = 1;
+    m_Dirty = true;
     if (m_VertCount == 0)
         return;
 
     CSpaceCamera* const winCamera = Win3DGetCamera();
-    if (m_Ortho == 0)
+    if (!m_Ortho)
     {
         Win3DApplyCamera(AsCamera(winCamera));
         Win3DDisable(WIN3D_LIGHTING_CAP);
@@ -164,7 +164,7 @@ void ImmedBatcher::Flush()
         // The perspective again after an ortho flush; the saver restores D3DRS_LIGHTING last.
         for (ImmedStatePair const* pair = IMMED_RS_OFF; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
-        if (m_Ortho != 0)
+        if (m_Ortho)
             Win3DApplyCamera(AsCamera(winCamera));
     }
 }
@@ -296,7 +296,7 @@ void Win3DImmedBatchCreateAll()
 {
     g_ImmedBatchA.Create();
     g_ImmedBatchB.Create();
-    g_ImmedBatchB.SetOrtho(1);
+    g_ImmedBatchB.SetOrtho(true);
 }
 
 // Retail: 0x005a2990

@@ -23,18 +23,18 @@ public:
     virtual bool Match(ServerInfo const& server) const;
 
 
-    unsigned char FilterPing;
-    unsigned char FilterKnown;
-    unsigned char FilterVersion;
-    unsigned char FilterAllowNewPlayers;
-    unsigned char FilterPassword;
-    unsigned char FilterLan;
+    bool FilterPing;
+    bool FilterKnown;
+    bool FilterVersion;
+    bool FilterAllowNewPlayers;
+    bool FilterPassword;
+    bool FilterLan;
     unsigned PingMin;
     unsigned PingMax;
-    unsigned char KnownLogin;
+    bool KnownLogin;
     unsigned VersionMin;
     unsigned VersionMax;
-    unsigned char AllowNewPlayers;
-    unsigned char Password;
-    unsigned char Lan;
+    bool AllowNewPlayers;
+    bool Password;
+    bool Lan;
 };

@@ -76,7 +76,7 @@ namespace
     IEnvironment* EnterInGameState(IEnvironment* previousState)
     {
         // The loading screen.
-        CLoadingScreen::SetClear(1);
+        CLoadingScreen::SetClear(true);
         LoadingScreenStart();
         DestroyPreviousState(previousState);
         return InitSpaceStateTail();
@@ -97,7 +97,7 @@ namespace
     IEnvironment* EnterBaseState(IEnvironment* previousState)
     {
         // The loading screen.
-        CLoadingScreen::SetClear(1);
+        CLoadingScreen::SetClear(true);
         LoadingScreenStart();
 
         if (Win3DFindByName("NN_Preferences") == nullptr)
@@ -122,7 +122,7 @@ namespace
     // base frame answers after RequestGameflowMissionBriefing.
     IEnvironment* EnterMissionBriefingState(IEnvironment* previousState)
     {
-        CLoadingScreen::SetClear(1);
+        CLoadingScreen::SetClear(true);
         LoadingScreenStart();
         DestroyPreviousState(previousState);
         // The briefing's Update draws and presents its own frame, as CGF's does.
@@ -137,7 +137,7 @@ namespace
     // that character and queues CLIENT_STATE_LOAD_GAME from the load-game paths.
     IEnvironment* EnterLoadGameState(IEnvironment* previousState)
     {
-        CLoadingScreen::SetClear(1);
+        CLoadingScreen::SetClear(true);
         LoadingScreenStart();
         // The failure exits below go to the main menu without a server connection, since the
         // previous state is already destroyed.

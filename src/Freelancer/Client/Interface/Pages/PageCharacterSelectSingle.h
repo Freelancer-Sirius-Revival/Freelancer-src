@@ -80,8 +80,8 @@ public:
     UIPageDesc& GetDesc() { return m_Desc; }
     int GetResult() const { return m_Result; }
     CharacterID const& GetSelectedCharacter() const { return m_SelectedCharacter; }
-    unsigned char GetLoadRequested() const { return m_LoadRequested; }
-    void SetIntroBaseLeft(unsigned char value) { m_IntroBaseLeft = value; }
+    bool GetLoadRequested() const { return m_LoadRequested; }
+    void SetIntroBaseLeft(bool value) { m_IntroBaseLeft = value; }
     void SetSlideT(double value) { m_SlideT = value; }
     // The five chrome statics created as children and stored in their slots.
     void BuildStatics();
@@ -111,19 +111,19 @@ private:
     CWin3D* m_BigBox;
     CWin3D* m_SmallBox;
     double m_SlideT;                        // ctor 1.0, Create -2.0; 0..2 in, 0..-0.5 out
-    unsigned char m_Leaving;
+    bool m_Leaving;
     CharacterSelectSingleLeave m_LeaveDirection;
     CharacterID m_SelectedCharacter;       // the MenuNavState::Update poll hands it on
-    unsigned char m_DeletePending;         // the delete confirm box is open
-    unsigned char m_CharacterChosen;       // the load sequence picked one
+    bool m_DeletePending;                  // the delete confirm box is open
+    bool m_CharacterChosen;                // the load sequence picked one
     RenderDisplayList m_MoneyLabelText;     // IDS_CREDITS_COLON
     RenderDisplayList m_RankLabelText;      // IDS_CHARACTER_LEVEL
     RenderDisplayList m_LocationLabelText;  // IDS_LOCATION
     RenderDisplayList m_ShipLabelText;      // IDS_SHIP_COLON
     RenderDisplayList m_TitleText;          // IDS_LOAD_GAME
     std::vector<CharSelectSingleEntry> m_Entries;
-    unsigned char m_LoadRequested;         // the MenuNavState::Update poll reads it
-    unsigned char m_IntroBaseLeft;         // the MenuNavState::Update poll sets it
+    bool m_LoadRequested;         // the MenuNavState::Update poll reads it
+    bool m_IntroBaseLeft;         // the MenuNavState::Update poll sets it
 
 private:
     // The scroll bar only when m_CharSelDesc holds more than 20 rows.

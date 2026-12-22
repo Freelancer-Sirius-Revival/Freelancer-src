@@ -68,7 +68,7 @@ public:
     void SetVersion(CWin3D* value) { m_Version = value; }
     void SetAnimTime(double value) { m_AnimTime = value; }
     void SetPendingCommand(int value) { m_PendingCommand = value; }
-    void SetAnimating(unsigned char value) { m_Animating = value; }
+    void SetAnimating(bool value) { m_Animating = value; }
 
     int NextState;                    // polled by MenuNavState::Update in MENU_STATE_MAIN_MENU
 private:
@@ -81,7 +81,7 @@ private:
     unsigned m_LastPollMs;              // timeGetTime of the last probe
     double m_AnimTime;
     int m_PendingCommand;
-    unsigned char m_Animating;
+    bool m_Animating;
     int m_Phase;                        // frames spent hidden after the slide-out
 
     // The "is the network there" probe of Create and Update.

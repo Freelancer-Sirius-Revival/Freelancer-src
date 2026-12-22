@@ -331,7 +331,7 @@ CPageServerSelect::CPageServerSelect()
     , m_InfoBoxHome{0.0f, 0.0f, 0.0f}
     , m_SelectBoxHome{0.0f, 0.0f, 0.0f}
     , m_SlideT(0.0)
-    , m_Leaving(0)
+    , m_Leaving(false)
     , m_LeaveDirection(SERVER_SELECT_LEAVE_NONE)
     , m_FirstVisible(0)
     , m_UpPip(nullptr)
@@ -344,9 +344,9 @@ CPageServerSelect::CPageServerSelect()
     , m_BlueSkull(nullptr)
     , m_ServerConnectImage(nullptr)
     , m_ServerNoConnectImage(nullptr)
-    , m_ListRequested(0)
+    , m_ListRequested(false)
     , m_SortColumn(SERVER_COLUMN_KNOWN_LOGIN)
-    , m_Ascending{1, 1, 1, 1, 1, 1, 1, 1}
+    , m_Ascending{true, true, true, true, true, true, true, true}
     , m_SelectedServerID(NO_SELECTED_SERVER)
     , m_ListStatus(IGunConnection::STATUS_DISCONNECTED)
 {
@@ -426,7 +426,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     if (!UIPage::CMasterWin::Create(newParent, nullptr))
         return false;
 
-    m_ListRequested = 0;
+    m_ListRequested = false;
     m_ListStatus = IGunConnection::STATUS_DISCONNECTED;
     m_Filter.VersionMin = (unsigned)g_ClientGlobals.PackedVersion;
     m_Filter.VersionMax = (unsigned)g_ClientGlobals.PackedVersion;
@@ -434,7 +434,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     // the version filter's starting state.
     if (!s_FilterStartApplied)
     {
-        m_Filter.FilterVersion = s_VersionFilterStartsOn ? 1 : 0;
+        m_Filter.FilterVersion = s_VersionFilterStartsOn;
         s_FilterStartApplied = true;
     }
     m_SelectedServerID = NO_SELECTED_SERVER;
@@ -665,7 +665,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     }
 
     m_SlideT = SLIDE_IN_START;
-    m_Leaving = 0;
+    m_Leaving = false;
     m_LeaveDirection = SERVER_SELECT_LEAVE_NONE;
     m_ServerTable->HideAndDeactivate();
     m_ServerScroll->HideAndDeactivate();
@@ -728,7 +728,7 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList
     // m_DownPip while ascending, m_UpPip while descending.
     if (sortArrow)
     {
-        CImageNode const arrow(m_Ascending[column] != 0 ? m_DownPip : m_UpPip);
+        CImageNode const arrow(m_Ascending[column] ? m_DownPip : m_UpPip);
         RdlAppendClone(cell->Source, arrow);
     }
     m_ServerTable->InvalidateCell(row, column);
@@ -784,7 +784,7 @@ void CPageServerSelect::RebuildTable()
     // The comparator for the sort column and direction (none past column 7).
     ServerCompareFn compare = nullptr;
     if (m_SortColumn < SERVER_COLUMN_COUNT)
-        compare = m_Ascending[m_SortColumn] != 0 ? ASCENDING_COMPARE[m_SortColumn]
+        compare = m_Ascending[m_SortColumn] ? ASCENDING_COMPARE[m_SortColumn]
                                               : DESCENDING_COMPARE[m_SortColumn];
     std::vector<ServerInfo*> servers;
     g_LoginMgr.GetFilteredServers(servers, compare, &m_Filter);
@@ -798,7 +798,7 @@ void CPageServerSelect::RebuildTable()
     m_ServerScroll->SetPage((float)visibleRows);
     m_ServerScroll->SetStep(1.0f);
     m_FirstVisible = (int)m_ServerScroll->GetValue();
-    if (serverCount > visibleRows && m_Leaving == 0)
+    if (serverCount > visibleRows && !m_Leaving)
         m_ServerScroll->ShowAndActivate();
     else
         m_ServerScroll->HideAndDeactivate();
@@ -1001,7 +1001,7 @@ bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned param2, unsigned p
         if (column >= SERVER_COLUMN_COUNT)
             return false;
         if (column == m_SortColumn)
-            m_Ascending[m_SortColumn] = m_Ascending[m_SortColumn] == 0 ? 1 : 0;
+            m_Ascending[m_SortColumn] = !m_Ascending[m_SortColumn];
         else
             m_SortColumn = column;
         for (unsigned index = 0; index < SERVER_COLUMN_COUNT; ++index)
@@ -1200,7 +1200,7 @@ void CPageServerSelect::SetToolTipsEnabled(bool enabled)
 // Retail: 0x00571fc0
 void CPageServerSelect::BeginLeave()
 {
-    m_Leaving = 1;
+    m_Leaving = true;
     m_SlideT = 0.0;
     m_ServerTable->HideAndDeactivate();
     m_ServerScroll->HideAndDeactivate();
@@ -1261,12 +1261,12 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
 void CPageServerSelect::Update()
 {
     // The list is asked for until CLoginMgr takes the request.
-    if (m_ListRequested == 0)
-        m_ListRequested = g_LoginMgr.RequestServerList() ? 1 : 0;
+    if (!m_ListRequested)
+        m_ListRequested = g_LoginMgr.RequestServerList();
 
     // Once in (past SLIDE_IN_END or unordered) or leaving, and not while a leave with a direction runs:
     // the list pumped, the status line kept current, Connect live only with a server.
-    if ((!(m_SlideT <= SLIDE_IN_END) || m_Leaving != 0) && (m_Leaving == 0 || m_LeaveDirection == SERVER_SELECT_LEAVE_NONE))
+    if ((!(m_SlideT <= SLIDE_IN_END) || m_Leaving) && (!m_Leaving || m_LeaveDirection == SERVER_SELECT_LEAVE_NONE))
     {
         if (g_LoginMgr.PumpServerList())
             RebuildTable();
@@ -1295,7 +1295,7 @@ void CPageServerSelect::Update()
     }
 
     // The slide in, unless past SLIDE_IN_END (or unordered) or leaving.
-    if (m_SlideT <= SLIDE_IN_END && m_Leaving == 0)
+    if (m_SlideT <= SLIDE_IN_END && !m_Leaving)
     {
         double dt = GetClientFrameTimeCapped();
         if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
@@ -1354,7 +1354,7 @@ void CPageServerSelect::Update()
     }
 
     // Leaving skips the extra half-second cap used on entry.
-    if (m_Leaving != 0 && m_LeaveDirection != SERVER_SELECT_LEAVE_NONE)
+    if (m_Leaving && m_LeaveDirection != SERVER_SELECT_LEAVE_NONE)
     {
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_SPEED;
         Vector right = {(float)m_SlideT, 0.0f, 0.0f};
@@ -1387,7 +1387,7 @@ void CPageServerSelect::Update()
             {
                 Result = MENU_STATE_MAIN_MENU;
             }
-            m_Leaving = 0;
+            m_Leaving = false;
         }
     }
 
@@ -1400,7 +1400,7 @@ bool CPageServerSelect::OnEvent(unsigned msgID)
     // USER_CANCEL goes back to the main menu unless a leave runs.
     if (msgID != USER_CANCEL)
         return UIPage::CMasterWin::OnEvent(msgID);
-    if (m_Leaving == 0)
+    if (!m_Leaving)
     {
         Result = MENU_STATE_MAIN_MENU;
         MouseSetCursor("Arrow", true);

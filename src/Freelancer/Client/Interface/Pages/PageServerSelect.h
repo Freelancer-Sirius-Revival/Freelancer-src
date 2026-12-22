@@ -108,7 +108,7 @@ private:
     Vector m_InfoBoxHome;                    // m_ServerInfoBox's position after Create
     Vector m_SelectBoxHome;                  // m_ServerSelectBox's position after Create
     double m_SlideT;                           // Create -1.5; 0..2 in, 0..-1.5 leaving
-    unsigned char m_Leaving;
+    bool m_Leaving;
     ServerSelectLeave m_LeaveDirection;
     int m_FirstVisible;                        // the scroll value at the last rebuild
     RenderDisplayList m_ColumnHeaders[SERVER_COLUMN_COUNT];      // COLUMN_HEADER_IDS
@@ -149,9 +149,9 @@ private:
     // Created and destroyed on m_Refresh's TRC; nothing draws them.
     CTextRenderContext::CTextImage* m_ServerConnectImage;   // MULTI_ServerConnect.bmp
     CTextRenderContext::CTextImage* m_ServerNoConnectImage; // MULTI_ServerNoConnect.bmp
-    unsigned char m_ListRequested;            // CLoginMgr::RequestServerList answered
+    bool m_ListRequested;            // CLoginMgr::RequestServerList answered
     unsigned m_SortColumn;
-    unsigned char m_Ascending[SERVER_COLUMN_COUNT];             // all 1
+    bool m_Ascending[SERVER_COLUMN_COUNT];             // all true
     CServerFilter m_Filter;
     unsigned m_SelectedServerID;               // -1: none
     // CLoginMgr::GetGunStatus, disconnected at Create

@@ -154,12 +154,12 @@ CPageCharacterSelectSingle::CPageCharacterSelectSingle()
     , m_BigBox(nullptr)
     , m_SmallBox(nullptr)
     , m_SlideT(SLIDE_IN_END)
-    , m_Leaving(0)
+    , m_Leaving(false)
     , m_LeaveDirection(CHAR_SELECT_SINGLE_LEAVE_NONE)
-    , m_DeletePending(0)
-    , m_CharacterChosen(0)
-    , m_LoadRequested(0)
-    , m_IntroBaseLeft(0)
+    , m_DeletePending(false)
+    , m_CharacterChosen(false)
+    , m_LoadRequested(false)
+    , m_IntroBaseLeft(false)
 {
 }
 
@@ -245,8 +245,8 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     m_DeleteCharacter->SetDrawFrame(false);
     m_MainMenu->SetDrawFrame(false);
 
-    m_DeletePending = 0;
-    m_CharacterChosen = 0;
+    m_DeletePending = false;
+    m_CharacterChosen = false;
     m_SlideT = SLIDE_IN_START;
 
     g_LoginMgr.ReloadFactions();
@@ -474,7 +474,7 @@ void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction
     m_DeleteCharacter->SetInteractive(false);
     m_MainMenu->SetInteractive(false);
     m_LeaveDirection = direction;
-    m_Leaving = 1;
+    m_Leaving = true;
     m_SlideT = 0.0;
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 }
@@ -488,24 +488,24 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
         if (param2 == CHAR_SELECT_SINGLE_CMD_LOAD)
         {
-            if (m_Leaving != 0)
+            if (m_Leaving)
                 return true;
             BeginLeave(CHAR_SELECT_SINGLE_LEAVE_LOAD);
             return true;
         }
         if (param2 == CHAR_SELECT_SINGLE_CMD_MAIN_MENU)
         {
-            if (m_Leaving != 0)
+            if (m_Leaving)
                 return true;
             BeginLeave(CHAR_SELECT_SINGLE_LEAVE_MAIN_MENU);
             return true;
         }
         if (param2 == CHAR_SELECT_SINGLE_CMD_DELETE)
         {
-            if (m_DeletePending != 0)
+            if (m_DeletePending)
             {
                 // The confirm box said yes: everything live again.
-                m_DeletePending = 0;
+                m_DeletePending = false;
                 m_CharScroll->Flags |= WIN3D_ACTIVE;
                 m_CharSelDesc->Flags |= WIN3D_ACTIVE;
                 m_CharSelTime->Flags |= WIN3D_ACTIVE;
@@ -564,7 +564,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
 
             // First press: the confirm box over the page; everything inactive until it answers
             // (WIN_MSG_CONFIRM_ANSWER).
-            m_DeletePending = 1;
+            m_DeletePending = true;
             m_CharScroll->Flags &= ~WIN3D_ACTIVE;
             m_CharSelDesc->Flags &= ~WIN3D_ACTIVE;
             m_CharSelTime->Flags &= ~WIN3D_ACTIVE;
@@ -585,10 +585,10 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
             return false;
 
         // The confirm box said no: everything live again; false either way.
-        if (m_DeletePending == 0)
+        if (!m_DeletePending)
             return false;
 
-        m_DeletePending = 0;
+        m_DeletePending = false;
         m_CharScroll->Flags |= WIN3D_ACTIVE;
         m_CharSelDesc->Flags |= WIN3D_ACTIVE;
         m_CharSelTime->Flags |= WIN3D_ACTIVE;
@@ -635,7 +635,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned param2, u
         // A double click loads the selection.
         if (m_CharSelDesc->SelectedIndex == -1)
             return true;
-        if (m_Leaving != 0)
+        if (m_Leaving)
             return true;
         BeginLeave(CHAR_SELECT_SINGLE_LEAVE_LOAD);
         return true;
@@ -717,7 +717,7 @@ void CPageCharacterSelectSingle::Update()
 
     // Not leaving and below SLIDE_IN_END slides in; leaving slides out at any value.
     bool const belowOne = m_SlideT < SLIDE_IN_END;
-    if (m_Leaving == 0 && belowOne)
+    if (!m_Leaving && belowOne)
     {
         double dt = GetClientFrameTimeCapped();
         if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
@@ -767,7 +767,7 @@ void CPageCharacterSelectSingle::Update()
         if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
-    else if (m_Leaving != 0)
+    else if (m_Leaving)
     {
         // Leaving skips the extra half-second cap used on entry.
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_OUT_SPEED;
@@ -782,9 +782,9 @@ void CPageCharacterSelectSingle::Update()
             m_ButtonImages[0]->HideAndDeactivate();
             m_ButtonImages[1]->HideAndDeactivate();
             m_ButtonImages[2]->HideAndDeactivate();
-            m_Leaving = 0;
+            m_Leaving = false;
             if (m_LeaveDirection == CHAR_SELECT_SINGLE_LEAVE_LOAD)
-                m_LoadRequested = 1;
+                m_LoadRequested = true;
             else
                 m_Result = MENU_STATE_MAIN_MENU;
             m_SlideT = SLIDE_IN_START;
@@ -800,19 +800,19 @@ void CPageCharacterSelectSingle::Update()
 
     // Once CIntroFocus has left the intro base, the selected row's record becomes the chosen
     // character (loading screen first), MENU_STATE_ENTER_GAME.
-    if (m_IntroBaseLeft == 0)
+    if (!m_IntroBaseLeft)
         return;
-    m_IntroBaseLeft = 0;
-    m_LoadRequested = 0;
-    if (m_CharacterChosen != 0)
+    m_IntroBaseLeft = false;
+    m_LoadRequested = false;
+    if (m_CharacterChosen)
         return;
-    CLoadingScreen::SetClear(1);
+    CLoadingScreen::SetClear(true);
     LoadingScreenStart();
     CharacterSet::CharacterInfo const* const chosen =
         ItemDataToInfo(m_CharSelDesc->GetItemData(m_CharSelDesc->SelectedIndex));
     if (chosen == nullptr)
         return;
-    m_CharacterChosen = 1;
+    m_CharacterChosen = true;
     m_SelectedCharacter = chosen->ID;
     m_Result = MENU_STATE_ENTER_GAME;
 }
@@ -820,7 +820,7 @@ void CPageCharacterSelectSingle::Update()
 // Retail: 0x0056d310
 bool CPageCharacterSelectSingle::OnEvent(unsigned msgID)
 {
-    if (msgID == USER_CANCEL && m_Leaving == 0)
+    if (msgID == USER_CANCEL && !m_Leaving)
     {
         m_Result = MENU_STATE_MAIN_MENU;
         return true;

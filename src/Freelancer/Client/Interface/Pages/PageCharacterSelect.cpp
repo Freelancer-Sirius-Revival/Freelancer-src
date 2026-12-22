@@ -242,17 +242,17 @@ CPageCharacterSelect::CPageCharacterSelect()
     , m_UpPip(nullptr)
     , m_DownPip(nullptr)
     , m_SortColumn(CHARACTER_COLUMN_NAME)
-    , m_Ascending{0, 0, 0, 0, 0}
-    , m_CharacterChosen(0)
+    , m_Ascending{false, false, false, false, false}
+    , m_CharacterChosen(false)
     , m_FirstVisible(0)
     , m_CharacterBoxHome{0.0f, 0.0f, 0.0f}
     , m_MotdBoxHome{0.0f, 0.0f, 0.0f}
     , m_DetailsBoxHome{0.0f, 0.0f, 0.0f}
     , m_SlideT(0.0)
-    , m_Leaving(0)
+    , m_Leaving(false)
     , m_LeaveDirection(CHAR_SELECT_LEAVE_NONE)
-    , m_LoadRequested(0)
-    , m_IntroBaseLeft(0)
+    , m_LoadRequested(false)
+    , m_IntroBaseLeft(false)
 {
     m_CurrentCharacter = g_NoCharacterID;
 }
@@ -328,7 +328,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_Title = static_cast<CUIRichTextWin*>(FindWidget("Title"));
     m_ServerDetails = static_cast<CUIRichTextWin*>(FindWidget("ServerDetails"));
     m_Motd = static_cast<CUIRichTextWin*>(FindWidget("MOTD"));
-    m_CharacterChosen = 0;
+    m_CharacterChosen = false;
 
     RegisterEvent(USER_CANCEL);
 
@@ -345,7 +345,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         RdlClear(m_ColumnHeaders[column]);
         LoadIDsIntoRdl(COLUMN_HEADER_IDS[column], m_ColumnHeaders[column]);
         RdlRemoveLastParagraph(m_ColumnHeaders[column]);
-        m_Ascending[column] = 1;
+        m_Ascending[column] = true;
         ToolTipHoverInfo* const tip = m_CharacterTable->GetCellTip(0, column);
         if (tip != nullptr)
             tip->IDsAlt = COLUMN_HEADER_TIP_IDS[column];
@@ -482,7 +482,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     UpdateButtons();
 
     m_SlideT = SLIDE_IN_START;
-    m_Leaving = 0;
+    m_Leaving = false;
     m_LeaveDirection = CHAR_SELECT_LEAVE_MAIN_MENU;
 
     m_LoadCharacter->SetSkipUpload(true);
@@ -548,7 +548,7 @@ void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayL
     // m_DownPip while ascending, m_UpPip while descending.
     if (sortArrow)
     {
-        CImageNode const arrow(m_Ascending[column] != 0 ? m_DownPip : m_UpPip);
+        CImageNode const arrow(m_Ascending[column] ? m_DownPip : m_UpPip);
         RdlAppendClone(cell->Source, arrow);
     }
     m_CharacterTable->InvalidateCell(row, column);
@@ -579,7 +579,7 @@ void CPageCharacterSelect::RebuildTable()
 
     if (characterCount != 0)
     {
-        CharacterCompareFn const compare = m_Ascending[m_SortColumn] != 0
+        CharacterCompareFn const compare = m_Ascending[m_SortColumn]
                                               ? ASCENDING_COMPARE[m_SortColumn]
                                               : DESCENDING_COMPARE[m_SortColumn];
         qsort(characters.data(), (size_t)characterCount,
@@ -706,7 +706,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
 
         // The leave sequence of the four cases: BeginLeave's body with DisableToolTips for the
         // tips, then the direction.
-        m_Leaving = 1;
+        m_Leaving = true;
         m_SlideT = 0.0;
         m_LoadCharacter->SetInteractive(false);
         m_NewCharacter->SetInteractive(false);
@@ -834,7 +834,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
         if ((param3 & CUIFastTable::PRESS_ROW_MASK) != 0 || column >= CHARACTER_COLUMN_COUNT)
             return false;
         if (column == m_SortColumn)
-            m_Ascending[column] = (unsigned char)(m_Ascending[column] == 0);
+            m_Ascending[column] = !m_Ascending[column];
         else
             m_SortColumn = column;
         for (unsigned header = 0; header < CHARACTER_COLUMN_COUNT; ++header)
@@ -902,7 +902,7 @@ bool CPageCharacterSelect::OnEvent(unsigned msgID)
     // USER_CANCEL reconnects unless a leave runs.
     if (msgID != USER_CANCEL)
         return UIPage::CMasterWin::OnEvent(msgID);
-    if (m_Leaving != 0)
+    if (m_Leaving)
         return true;
 
     ShutdownServerConnection();
@@ -924,7 +924,7 @@ void CPageCharacterSelect::Update()
 
     // Below SLIDE_IN_END and not leaving slides in; leaving (at any value) slides out.
     bool const belowOne = m_SlideT < SLIDE_IN_END;
-    if (belowOne && m_Leaving == 0)
+    if (belowOne && !m_Leaving)
     {
         double dt = GetClientFrameTimeCapped();
         if (dt > SLIDE_IN_MAX_FRAME_SECONDS)
@@ -999,7 +999,7 @@ void CPageCharacterSelect::Update()
         if (m_SlideT > SLIDE_IN_SWISH_FROM && m_SlideT < SLIDE_IN_SWISH_TO)
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
-    else if (m_Leaving != 0)
+    else if (m_Leaving)
     {
         // Leaving skips the extra half-second cap used on entry.
         m_SlideT = m_SlideT - GetClientFrameTimeCapped() * SLIDE_OUT_SPEED;
@@ -1042,10 +1042,10 @@ void CPageCharacterSelect::Update()
             m_CharacterBox->HideAndDeactivate();
             m_MotdBox->HideAndDeactivate();
             m_ServerDetailsBox->HideAndDeactivate();
-            m_Leaving = 0;
+            m_Leaving = false;
             if (m_LeaveDirection == CHAR_SELECT_LEAVE_LOAD)
             {
-                m_LoadRequested = 1;
+                m_LoadRequested = true;
             }
             else if (m_LeaveDirection == CHAR_SELECT_LEAVE_NEW)
             {
@@ -1076,13 +1076,13 @@ void CPageCharacterSelect::Update()
 
     // Once CIntroFocus has left the intro base, the selected row's character becomes the chosen
     // one (loading screen first), MENU_STATE_ENTER_GAME.
-    if (m_IntroBaseLeft == 0)
+    if (!m_IntroBaseLeft)
         return;
-    m_IntroBaseLeft = 0;
-    m_LoadRequested = 0;
-    if (m_CharacterChosen != 0)
+    m_IntroBaseLeft = false;
+    m_LoadRequested = false;
+    if (m_CharacterChosen)
         return;
-    CLoadingScreen::SetClear(1);
+    CLoadingScreen::SetClear(true);
     LoadingScreenStart();
     unsigned selectedRow = 0;
     if (!m_CharacterTable->GetSelectedRow(&selectedRow))
@@ -1090,7 +1090,7 @@ void CPageCharacterSelect::Update()
     UIFastTableRow* const rowRecord = m_CharacterTable->GetRow(selectedRow);
     if (rowRecord->Payload.Object == nullptr)
         return;
-    m_CharacterChosen = 1;
+    m_CharacterChosen = true;
     m_SelectedCharacter = static_cast<CCharacterRowData const*>(rowRecord->Payload.Object)->ID;
     m_Result = MENU_STATE_ENTER_GAME;
     if (m_SelectedCharacter != m_CurrentCharacter)
@@ -1120,7 +1120,7 @@ void CPageCharacterSelect::RefreshMotd()
 void CPageCharacterSelect::BeginLeave()
 {
     // The caller sets the direction.
-    m_Leaving = 1;
+    m_Leaving = true;
     m_SlideT = 0.0;
     m_LoadCharacter->SetInteractive(false);
     m_NewCharacter->SetInteractive(false);

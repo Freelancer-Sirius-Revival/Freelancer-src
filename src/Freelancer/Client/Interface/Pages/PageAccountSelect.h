@@ -60,7 +60,7 @@ public:
     int Result;                    // the next CIntroFocus state
 private:
     double m_SlideT;                 // Create -1.5; 0..2 while in, 0..-0.9 while leaving
-    unsigned char m_Leaving;
+    bool m_Leaving;
     AccountSelectLeave m_LeaveDirection;
     Vector m_BoxHome;                // AccountBoxShort's position after Create
     CUITextEdit* m_AccountID;         // "AccountID"

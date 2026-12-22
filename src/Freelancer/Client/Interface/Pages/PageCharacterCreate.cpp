@@ -127,7 +127,7 @@ CPageCharacterCreate::CPageCharacterCreate(CreateCharacterInfo* newSelection)
     , m_Result(MENU_STATE_NONE)
     , m_Selection(newSelection)
     , m_SlideT(0.0)
-    , m_Leaving(0)
+    , m_Leaving(false)
     , m_LeaveDirection(CHAR_CREATE_LEAVE_NONE)
     , m_DataFrameHome{0.0f, 0.0f, 0.0f}
     , m_DataFrame(nullptr)
@@ -266,7 +266,7 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
 
     m_SlideT = SLIDE_IN_START;
     m_LeaveDirection = CHAR_CREATE_LEAVE_NONE;
-    m_Leaving = 0;
+    m_Leaving = false;
     m_DataFrameHome = m_DataFrame->Placement.translation;
 
     // Hidden until the slide ends.
@@ -408,7 +408,7 @@ void CPageCharacterCreate::Confirm()
     if (code == SERVER_WAIT_ANSWERED)
     {
         m_LeaveDirection = CHAR_CREATE_LEAVE_CREATED;
-        m_Leaving = 1;
+        m_Leaving = true;
         BeginLeave();
         return;
     }
@@ -419,7 +419,7 @@ void CPageCharacterCreate::Confirm()
         return;
     }
     m_LeaveDirection = CHAR_CREATE_LEAVE_FAILED;
-    m_Leaving = 1;
+    m_Leaving = true;
     BeginLeave();
 }
 
@@ -489,7 +489,7 @@ bool CPageCharacterCreate::MouseEvent(Win3DMouseEvent const* event)
 // Retail: 0x00561b20
 void CPageCharacterCreate::BeginLeave()
 {
-    m_Leaving = 1;
+    m_Leaving = true;
     m_SlideT = 0.0;
 
     m_CharacterName->HideAndDeactivate();
@@ -515,13 +515,13 @@ void CPageCharacterCreate::BeginLeave()
 void CPageCharacterCreate::Update()
 {
     // m_SelectShip is enabled only while the name box holds text.
-    unsigned char const hasName = (m_CharacterName->GetTextDisplay().GetElementCount() != 0) ? 1 : 0;
-    m_SelectShip->AssignFlag(WIN3D_ACTIVE, hasName != 0);
+    bool const hasName = m_CharacterName->GetTextDisplay().GetElementCount() != 0;
+    m_SelectShip->AssignFlag(WIN3D_ACTIVE, hasName);
     m_SelectShip->SetInteractive(m_SelectShip->HasFlag(WIN3D_ACTIVE));
 
     // In the compares below an unordered m_SlideT skips the slide-in, counts as arrived and
     // plays no sound.
-    if (m_SlideT <= SLIDE_IN_END && m_Leaving == 0)
+    if (m_SlideT <= SLIDE_IN_END && !m_Leaving)
     {
         // A frame time of SLIDE_IN_MAX_FRAME_SECONDS or more does not advance the slide.
         double const dt = GetClientFrameTimeCapped();
@@ -562,7 +562,7 @@ void CPageCharacterCreate::Update()
             PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
 
-    if (m_Leaving != 0 && m_LeaveDirection != CHAR_CREATE_LEAVE_NONE)
+    if (m_Leaving && m_LeaveDirection != CHAR_CREATE_LEAVE_NONE)
     {
         double const dt = GetClientFrameTimeCapped();
         m_SlideT = m_SlideT - dt * SLIDE_SPEED;
@@ -604,7 +604,7 @@ void CPageCharacterCreate::Update()
             {
                 m_Result = MENU_STATE_SERVER_SELECT;
             }
-            m_Leaving = 0;
+            m_Leaving = false;
         }
     }
 
