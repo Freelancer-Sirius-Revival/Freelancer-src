@@ -139,6 +139,399 @@ namespace
 }
 // ----- end relation array -----
 
+    void HandleServerCreateShip(const CServerCreateShipPacket* typed, IClient* client)
+    {
+        // FmtStr::Unflatten ignores the block size; a packet whose name block does not
+        // hold the FmtStr it starts is dropped here (the original reads on past it). A
+        // block of 0 bytes is read as no name.
+        if (!SinglePlayer() &&
+            ((typed->NameASize != 0 && !RPCFlatFmtStrFits(typed->NameA, typed->NameASize)) ||
+             (typed->NameBSize != 0 && !RPCFlatFmtStrFits(typed->NameB, typed->NameBSize))))
+        {
+            return;
+        }
+        // A function-local static.
+        static CShipCreateInfo s_CreateShipInfo;
+        RPCServerCreateObjectRead(&typed->Object, &s_CreateShipInfo);
+        s_CreateShipInfo.UsingTradelane = typed->UsingTradelane != 0;
+        s_CreateShipInfo.OwnerPlayer = typed->OwnerPlayer;
+        s_CreateShipInfo.GroupID = (unsigned int)typed->GroupID;
+        s_CreateShipInfo.GroupNameID = (unsigned int)typed->GroupNameID;
+        s_CreateShipInfo.ReputationRank = (unsigned int)typed->ReputationRank;
+        BitCopy(s_CreateShipInfo.Throttle, typed->Throttle);
+        // x is a bit copy; y and z go through x87.
+        BitCopy(s_CreateShipInfo.AngularVelocity.x, typed->AngularVelocity.x);
+        s_CreateShipInfo.AngularVelocity.y = typed->AngularVelocity.y;
+        s_CreateShipInfo.AngularVelocity.z = typed->AngularVelocity.z;
+        BitCopy(s_CreateShipInfo.Velocity.x, typed->Velocity.x);
+        s_CreateShipInfo.Velocity.y = typed->Velocity.y;
+        s_CreateShipInfo.Velocity.z = typed->Velocity.z;
+        s_CreateShipInfo.MarkedBy = typed->MarkedBy != 0;
+        if (!SinglePlayer())
+        {
+            // The vibe is the packet's Object.VibeGroupID.
+            FmtStr nameA;
+            FmtStr nameB;
+            nameA.Unflatten(typed->NameASize != 0 ? typed->NameA : nullptr, typed->NameASize);
+            nameB.Unflatten(typed->NameBSize != 0 ? typed->NameB : nullptr, typed->NameBSize);
+            const int& group = typed->Object.VibeGroupID;
+            Reputation::Vibe::EnsureExists(group);
+            Reputation::Vibe::SetName(group, nameA, nameB, typed->DisplayName);
+            Reputation::Vibe::SetAffiliation(group, typed->Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(group, typed->Attitude);
+        }
+        client->SendServerCreateShip(LOCAL_CLIENT_ID, s_CreateShipInfo);
+        s_CreateShipInfo.Clear();
+    }
+
+    void HandleServerCreateLoot(const CServerCreateLootPacket* typed, IClient* client)
+    {
+        // An empty list sends nothing, nor does a list whose array cannot be allocated
+        // (memory exhausted). count is the low byte of the list size (the decoder reads
+        // at most 255 records), so every element gets a record, copied at a byte index.
+        const std::list<RPCServerLootRecord>& loot = typed->Loot;
+        if (loot.size() == 0)
+        {
+            return;
+        }
+        const unsigned char count = (unsigned char)loot.size();
+        ServerCreateLootRequest request;
+        request.Count = count;
+        request.OwnerID = typed->OwnerID;
+        request.Kind = (LootCreateKind)typed->Kind;
+        ServerLootDesc* items = static_cast<ServerLootDesc*>(
+            ::operator new((unsigned int)count * sizeof(ServerLootDesc), std::nothrow));
+        if (items == nullptr)
+        {
+            return;
+        }
+        request.Items = items;
+        unsigned char at = 0;
+        for (std::list<RPCServerLootRecord>::const_iterator it = loot.begin();
+             it != loot.end(); ++it, ++at)
+        {
+            const RPCServerLootRecord& record = *it;
+            ServerLootDesc& desc = items[at];
+            desc.LootID = record.LootID;
+            desc.ContentsNickname = record.ContentsNickname;
+            BitCopy(desc.ContentsHitPts, record.ContentsHitPts);
+            desc.Units = record.Units;
+            desc.ContainerNickname = record.ContainerNickname;
+            BitCopy(desc.HitPts, record.HitPts);
+            desc.NameOverride = record.NameOverride;
+            BitCopy(desc.Position, record.Position);
+            BitCopy(desc.Velocity, record.Velocity);
+            BitCopy(desc.Orientation, record.Orientation);
+            desc.MarkedBy = record.MarkedBy != 0;
+            desc.Temporary = record.Temporary != 0;
+        }
+        client->SendServerCreateLoot(LOCAL_CLIENT_ID, request);
+        ::operator delete(items);
+    }
+
+    void HandleServerSetReputation(const CServerSetReputationPacket* typed, IClient* client)
+    {
+        // The packet's relations are deep-copied into a local list and flattened into an
+        // array that is freed after the send. Rank and the unused part of
+        // DisplayName start at zero.
+        ServerSetReputationInfo info;
+        info.Rank = 0;
+        for (unsigned int index = 0; index < sizeof(info.DisplayName) / sizeof(info.DisplayName[0]); ++index)
+        {
+            info.DisplayName[index] = L'\0';
+        }
+        std::list< ::Reputation::Relation*> local;
+        info.VibeHandle = (int)typed->Target;
+        info.Affiliation = typed->Affiliation;
+        BitCopy(info.Attitude, typed->Attitude);
+        info.NameA.Unflatten(typed->NameA.Data, typed->NameA.Size);
+        info.NameB.Unflatten(typed->NameB.Data, typed->NameB.Size);
+        if (typed->DisplayName != nullptr)
+        {
+            std::wcscpy(info.DisplayName, typed->DisplayName);
+        }
+        RPCServerRelationListAppendCopy(local, typed->Relations);
+        info.RelationCount = (unsigned char)local.size();
+        if (local.size() > 0)
+        {
+            info.Relations = RPCServerRelationArrayFromList(local);
+            // Without the array (memory exhausted) the packet is dropped.
+            if (info.Relations == nullptr)
+            {
+                return;
+            }
+        }
+        else
+        {
+            info.Relations = nullptr;
+        }
+        client->SendServerSetReputation(LOCAL_CLIENT_ID, info);
+        if (info.RelationCount > 0)
+        {
+            ::operator delete(info.Relations);
+        }
+    }
+
+    void HandleServerSetGroupFeelings(const CServerSetGroupFeelingsPacket* typed, IClient* client)
+    {
+        // The name's strncpy is bounded by the wire size, not by the 16-byte field; the
+        // decoder admits at most 16 bytes. The relations are deep-copied and flattened as
+        // for FLPACKET_SERVER_SETREPUTATION. The array is freed after the call, as the game
+        // copies the relations (IClientImpl::SendServerSetGroupFeelings). For an empty
+        // list Relations is null.
+        ServerSetGroupFeelingsInfo info;
+        std::list< ::Reputation::Relation*> local;
+        std::memset(info.Name, 0, sizeof(info.Name));
+        std::strncpy(info.Name, typed->Name, typed->NameSize);
+        RPCServerRelationListAppendCopy(local, typed->Relations);
+        info.RelationCount = (unsigned char)local.size();
+        info.Relations = nullptr;
+        if (local.size() > 0)
+        {
+            info.Relations = RPCServerRelationArrayFromList(local);
+            // Without the array (memory exhausted) the packet is dropped.
+            if (info.Relations == nullptr)
+            {
+                return;
+            }
+        }
+        client->SendServerSetGroupFeelings(LOCAL_CLIENT_ID, info);
+        ::operator delete(info.Relations);
+    }
+
+    void HandleServerSetAddItem(const CServerSetAddItemPacket* typed, IClient* client)
+    {
+        // Setters in this order. The mission byte is copied into
+        // EquipDesc::Mission as is, without a bool test.
+        EquipDesc desc;
+        desc.SetArchID(typed->ArchID);
+        desc.SetID((unsigned short)typed->ID);
+        desc.SetCount(typed->Count);
+        desc.SetStatus(typed->Health);
+        desc.SetEquipped(typed->Equipped);
+        BitCopy(desc.Mission, typed->Mission);
+        if (typed->HardpointSize != 0)
+        {
+            CacheString interned;
+            interned.Value = StringAlloc(typed->Hardpoint, false);
+            desc.SetHardpoint(interned);
+        }
+        else
+        {
+            desc.MakeInternal();
+        }
+        client->SendServerSetAddItem(LOCAL_CLIENT_ID, (int)typed->AddResult, desc);
+    }
+
+    void HandleServerRequestSpaceScript(const CServerRequestSpaceScriptPacket* typed,
+                                        IClient* client)
+    {
+        // The wire carries neither the position nor the camera mode: the position is zero
+        // and the camera keeps its transform. The rest of the name buffer stays
+        // unwritten. A named request's Name ends in 0 within REQUEST_SPACE_SCRIPT_NAME_SIZE bytes (the
+        // decoder fails any other). A request without a name leaves Name null; the name
+        // then starts empty, which the camera loads as a missing script.
+        ServerRequestSpaceScriptInfo info;
+        info.ObjectID = typed->ObjectID;
+        info.Position = {0.0f, 0.0f, 0.0f};
+        info.CameraMode = REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
+        info.Name[0] = '\0';
+        if (typed->Name != nullptr)
+        {
+            unsigned int i = 0;
+            do
+            {
+                info.Name[i] = typed->Name[i];
+            } while (typed->Name[i++] != '\0');
+        }
+        client->SendServerRequestSpaceScript(LOCAL_CLIENT_ID, info);
+    }
+
+    void HandleServerSetMissionObjectives(const CServerSetMissionObjectivesPacket* typed,
+                                          IClient* client)
+    {
+        // The decoder links one record per Count and fails the packet on a record it
+        // cannot read, so the packet's i-th record exists. Entries is null when Count is
+        // 0. A Count whose
+        // entry array cannot be allocated (memory exhausted, or a count far beyond any
+        // mission's objectives) drops the packet.
+        // FmtStr::Unflatten ignores the block size; a packet whose blocks do not hold
+        // the FmtStrs they start is dropped here (the original reads on past them).
+        if (!RPCFlatFmtStrFits(typed->Title.Data, typed->Title.Size) ||
+            !RPCFlatFmtStrFits(typed->Description.Data, typed->Description.Size))
+        {
+            return;
+        }
+        bool textsFit = true;
+        for (std::list<RPCServerMissionObjectiveRecord*>::const_iterator it =
+                 typed->Objectives.begin(); it != typed->Objectives.end(); ++it)
+        {
+            if (*it != nullptr && !RPCFlatFmtStrFits((*it)->Data, (*it)->Size))
+            {
+                textsFit = false;
+            }
+        }
+        if (!textsFit)
+        {
+            return;
+        }
+        ServerSetMissionObjectivesInfo info;
+        info.MissionID = typed->MissionID;
+        info.Entries = nullptr;
+        info.Title.Unflatten(typed->Title.Data, typed->Title.Size);
+        info.Description.Unflatten(typed->Description.Data, typed->Description.Size);
+        info.MissionType = (unsigned char)typed->MissionType;
+        info.Count = typed->Count;
+        if (info.Count != 0)
+        {
+            info.Entries = new (std::nothrow) ServerMissionObjectiveEntry[info.Count];
+            if (info.Entries == nullptr)
+            {
+                return;
+            }
+            for (unsigned int index = 0; index < info.Count; ++index)
+            {
+                const RPCServerMissionObjectiveRecord* record = typed->ObjectiveAt(index);
+                info.Entries[index].State = record->State;
+                info.Entries[index].Text.Unflatten(record->Data, record->Size);
+            }
+        }
+        client->SendServerSetMissionObjectives(LOCAL_CLIENT_ID, info);
+        delete[] info.Entries;
+    }
+
+    void HandleServerCreateSolar(const CServerCreateSolarPacket* typed, IClient* client)
+    {
+        // A function-local static CSolarCreateInfo filled by RPCServerCreateObjectRead.
+        // Outside single player the vibe is created, named, affiliated and given its
+        // attitude. Clear() empties the static after the send.
+        // FmtStr::Unflatten ignores the block size; a packet whose name block does not
+        // hold the FmtStr it starts is dropped here (the original reads on past it).
+        if (!SinglePlayer() && (!RPCFlatFmtStrFits(typed->NameA, typed->NameASize) ||
+                                !RPCFlatFmtStrFits(typed->NameB, typed->NameBSize)))
+        {
+            return;
+        }
+        static CSolarCreateInfo s_CreateSolarInfo;
+        RPCServerCreateObjectRead(&typed->Object, &s_CreateSolarInfo);
+        s_CreateSolarInfo.Destructible = typed->Destructible != 0;
+        s_CreateSolarInfo.MarkedBy = typed->MarkedBy != 0;
+        if (!SinglePlayer())
+        {
+            FmtStr nameA;
+            FmtStr nameB;
+            nameA.Unflatten(typed->NameA, typed->NameASize);
+            nameB.Unflatten(typed->NameB, typed->NameBSize);
+            Reputation::Vibe::EnsureExists(typed->Object.VibeGroupID);
+            Reputation::Vibe::SetName(typed->Object.VibeGroupID, nameA, nameB, nullptr);
+            Reputation::Vibe::SetAffiliation(typed->Object.VibeGroupID, typed->Affiliation, false);
+            Reputation::Vibe::SetAttitudeTowardsPlayer(typed->Object.VibeGroupID, typed->Attitude);
+        }
+        client->SendServerCreateSolar(LOCAL_CLIENT_ID, s_CreateSolarInfo);
+        s_CreateSolarInfo.Clear();
+    }
+
+    void HandleServerLoadHint(const CServerLoadHintPacket* typed, IClient* client)
+    {
+        // Only LOAD_HINT_KIND_COSTUME builds a hint, a CRPCLocalCostumeHint, then
+        // UnSerialize. Any other Kind is dropped (the original passes a null hint, which
+        // the game reads through), as is a costume that names more than its
+        // COSTUME_ACCESSORY_CAPACITY accessory slots.
+        if (typed->Kind != LOAD_HINT_KIND_COSTUME || typed->Size > sizeof(Costume))
+        {
+            return;
+        }
+        CCostumeHint* hint = new (std::nothrow) CRPCLocalCostumeHint;
+        // With the address space exhausted the hint is dropped like a bad packet.
+        if (hint == nullptr)
+        {
+            return;
+        }
+        hint->UnSerialize(typed->Data, typed->Size);
+        if (hint->GetCost().AccessoryCount > COSTUME_ACCESSORY_CAPACITY)
+        {
+            delete hint;
+            return;
+        }
+        client->SendServerLoadHint(LOCAL_CLIENT_ID, hint);
+        delete hint;
+    }
+
+    void HandleServerPlayerList(const CServerPlayerListPacket* typed, IClient* client)
+    {
+        // Any other Kind does nothing.
+        if (typed->Kind == PLAYER_LIST_KIND_CLEAR)
+        {
+            client->SendServerPlayerListClear(LOCAL_CLIENT_ID);
+            return;
+        }
+        if (typed->Kind == PLAYER_LIST_KIND_ENTRY)
+        {
+            // An entry whose wire carried no name (count 0, Name null) is skipped (the
+            // original passes it on, and the game runs wcslen on null).
+            if (typed->Name != nullptr)
+            {
+                client->SendServerPlayerListAdd(LOCAL_CLIENT_ID, typed->Name,
+                    typed->PlayerID,
+                    typed->AlreadyPresent != 0);
+            }
+            return;
+        }
+        if (typed->Kind == PLAYER_LIST_KIND_DROP)
+        {
+            client->SendServerPlayerListRemove(LOCAL_CLIENT_ID, typed->PlayerID);
+        }
+    }
+
+    void HandleServerMiscObjUpdate(CServerMiscObjUpdatePacket* typed, IClient* client)
+    {
+        // Flags is re-read from the packet for every test except the
+        // MISC_OBJ_UPDATE_FLAG_GROUP_ID / MISC_OBJ_UPDATE_FLAG_PLAYER_ID pair, which tests
+        // one snapshot. The text and the vector go by address into the packet.
+        if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
+        {
+            client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, typed->ObjectID,
+                typed->Affiliation);
+        }
+        const unsigned short snapshot = typed->Flags;
+        if ((snapshot & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
+        {
+            if ((snapshot & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
+            {
+                client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, typed->PlayerID,
+                    typed->GroupID);
+            }
+            else
+            {
+                client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, typed->ObjectID,
+                    typed->GroupID);
+            }
+        }
+        if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
+        {
+            client->SendServerMiscObjUpdateMission(LOCAL_CLIENT_ID, typed->MissionID,
+                typed->MissionSetBy);
+        }
+        if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0)
+        {
+            client->SendServerMiscObjUpdateMotd(LOCAL_CLIENT_ID, typed->Text);
+        }
+        if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0)
+        {
+            client->SendServerMiscObjUpdateRank(LOCAL_CLIENT_ID, typed->PlayerID,
+                (int)typed->Rank);
+        }
+        if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
+        {
+            client->SendServerMiscObjUpdateSystem(LOCAL_CLIENT_ID, typed->PlayerID,
+                typed->SystemID);
+        }
+        if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
+        {
+            client->SendServerMiscObjUpdateFormation(LOCAL_CLIENT_ID, typed->IDs);
+        }
+    }
+
 
 // The connect response supplies the assigned ID. Subsequent game callbacks use LOCAL_CLIENT_ID.
 void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
@@ -169,50 +562,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATESHIP):
-            {
-                const CServerCreateShipPacket* typed =
-                    static_cast<const CServerCreateShipPacket*>(packet);
-                // FmtStr::Unflatten ignores the block size; a packet whose name block does not
-                // hold the FmtStr it starts is dropped here (the original reads on past it). A
-                // block of 0 bytes is read as no name.
-                if (!SinglePlayer() &&
-                    ((typed->NameASize != 0 && !RPCFlatFmtStrFits(typed->NameA, typed->NameASize)) ||
-                     (typed->NameBSize != 0 && !RPCFlatFmtStrFits(typed->NameB, typed->NameBSize))))
-                    break;
-                // A function-local static.
-                static CShipCreateInfo gCreateShipInfo;
-                RPCServerCreateObjectRead(&typed->Object, &gCreateShipInfo);
-                gCreateShipInfo.UsingTradelane = typed->UsingTradelane != 0;
-                gCreateShipInfo.OwnerPlayer = typed->OwnerPlayer;
-                gCreateShipInfo.GroupID = (unsigned int)typed->GroupID;
-                gCreateShipInfo.GroupNameID = (unsigned int)typed->GroupNameID;
-                gCreateShipInfo.ReputationRank = (unsigned int)typed->ReputationRank;
-                BitCopy(gCreateShipInfo.Throttle, typed->Throttle);
-                // x is a bit copy; y and z go through x87.
-                BitCopy(gCreateShipInfo.AngularVelocity.x, typed->AngularVelocity.x);
-                gCreateShipInfo.AngularVelocity.y = typed->AngularVelocity.y;
-                gCreateShipInfo.AngularVelocity.z = typed->AngularVelocity.z;
-                BitCopy(gCreateShipInfo.Velocity.x, typed->Velocity.x);
-                gCreateShipInfo.Velocity.y = typed->Velocity.y;
-                gCreateShipInfo.Velocity.z = typed->Velocity.z;
-                gCreateShipInfo.MarkedBy = typed->MarkedBy != 0;
-                if (!SinglePlayer())
-                {
-                    // The vibe is the packet's Object.VibeGroupID.
-                    FmtStr nameA;
-                    FmtStr nameB;
-                    nameA.Unflatten(typed->NameASize != 0 ? typed->NameA : nullptr, typed->NameASize);
-                    nameB.Unflatten(typed->NameBSize != 0 ? typed->NameB : nullptr, typed->NameBSize);
-                    const int& group = typed->Object.VibeGroupID;
-                    Reputation::Vibe::EnsureExists(group);
-                    Reputation::Vibe::SetName(group, nameA, nameB, typed->DisplayName);
-                    Reputation::Vibe::SetAffiliation(group, typed->Affiliation, false);
-                    Reputation::Vibe::SetAttitudeTowardsPlayer(group, typed->Attitude);
-                }
-                client->SendServerCreateShip(LOCAL_CLIENT_ID, gCreateShipInfo);
-                gCreateShipInfo.Clear();
+                HandleServerCreateShip(static_cast<const CServerCreateShipPacket*>(packet), client);
                 break;
-            }
             case FLPacketOpcode(FLPACKET_SERVER_DAMAGEOBJECT):
             {
                 // HandleDamageObject's body, with LOCAL_CLIENT_ID.
@@ -455,89 +806,11 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATELOOT):
-            {
-                // An empty list sends nothing, nor does a list whose array cannot be allocated
-                // (memory exhausted). count is the low byte of the list size (the decoder reads
-                // at most 255 records), so every element gets a record, copied at a byte index.
-                const CServerCreateLootPacket* typed =
-                    static_cast<const CServerCreateLootPacket*>(packet);
-                const std::list<RPCServerLootRecord>& loot = typed->Loot;
-                if (loot.size() == 0) break;
-                const unsigned char count = (unsigned char)loot.size();
-                ServerCreateLootRequest request;
-                request.Count = count;
-                request.OwnerID = typed->OwnerID;
-                request.Kind = (LootCreateKind)typed->Kind;
-                ServerLootDesc* items = static_cast<ServerLootDesc*>(
-                    ::operator new((unsigned int)count * sizeof(ServerLootDesc), std::nothrow));
-                if (items == nullptr) break;
-                request.Items = items;
-                unsigned char at = 0;
-                for (std::list<RPCServerLootRecord>::const_iterator it = loot.begin();
-                    it != loot.end(); ++it, ++at)
-                {
-                    const RPCServerLootRecord& record = *it;
-                    ServerLootDesc& desc = items[at];
-                    desc.LootID = record.LootID;
-                    desc.ContentsNickname = record.ContentsNickname;
-                    BitCopy(desc.ContentsHitPts, record.ContentsHitPts);
-                    desc.Units = record.Units;
-                    desc.ContainerNickname = record.ContainerNickname;
-                    BitCopy(desc.HitPts, record.HitPts);
-                    desc.NameOverride = record.NameOverride;
-                    BitCopy(desc.Position, record.Position);
-                    BitCopy(desc.Velocity, record.Velocity);
-                    BitCopy(desc.Orientation, record.Orientation);
-                    desc.MarkedBy = record.MarkedBy != 0;
-                    desc.Temporary = record.Temporary != 0;
-                }
-                client->SendServerCreateLoot(LOCAL_CLIENT_ID, request);
-                ::operator delete(items);
+                HandleServerCreateLoot(static_cast<const CServerCreateLootPacket*>(packet), client);
                 break;
-            }
             case FLPacketOpcode(FLPACKET_SERVER_SETREPUTATION):
-            {
-                // The packet's relations are deep-copied into a local list and flattened into an
-                // array that is freed after the send. Rank and the unused part of
-                // DisplayName start at zero.
-                const CServerSetReputationPacket* typed =
-                    static_cast<const CServerSetReputationPacket*>(packet);
-                ServerSetReputationInfo info;
-                info.Rank = 0;
-                for (unsigned int index = 0; index < sizeof(info.DisplayName) / sizeof(info.DisplayName[0]); ++index)
-                {
-                    info.DisplayName[index] = L'\0';
-                }
-                std::list< ::Reputation::Relation*> local;
-                info.VibeHandle = (int)typed->Target;
-                info.Affiliation = typed->Affiliation;
-                BitCopy(info.Attitude, typed->Attitude);
-                info.NameA.Unflatten(typed->NameA.Data, typed->NameA.Size);
-                info.NameB.Unflatten(typed->NameB.Data, typed->NameB.Size);
-                if (typed->DisplayName != nullptr)
-                {
-                    std::wcscpy(info.DisplayName, typed->DisplayName);
-                }
-                RPCServerRelationListAppendCopy(local, typed->Relations);
-                info.RelationCount = (unsigned char)local.size();
-                if (local.size() > 0)
-                {
-                    info.Relations = RPCServerRelationArrayFromList(local);
-                    // Without the array (memory exhausted) the packet is dropped.
-                    if (info.Relations == nullptr)
-                        break;
-                }
-                else
-                {
-                    info.Relations = nullptr;
-                }
-                client->SendServerSetReputation(LOCAL_CLIENT_ID, info);
-                if (info.RelationCount > 0)
-                {
-                    ::operator delete(info.Relations);
-                }
+                HandleServerSetReputation(static_cast<const CServerSetReputationPacket*>(packet), client);
                 break;
-            }
             case FLPacketOpcode(FLPACKET_SERVER_ADJUSTATTITUDE):
             {
                 // The float moves through x87.
@@ -550,32 +823,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETGROUPFEELINGS):
-            {
-                // The name's strncpy is bounded by the wire size, not by the 16-byte field; the
-                // decoder admits at most 16 bytes. The relations are deep-copied and flattened as
-                // for FLPACKET_SERVER_SETREPUTATION. The array is freed after the call, as the game
-                // copies the relations (IClientImpl::SendServerSetGroupFeelings). For an empty
-                // list Relations is null.
-                const CServerSetGroupFeelingsPacket* typed =
-                    static_cast<const CServerSetGroupFeelingsPacket*>(packet);
-                ServerSetGroupFeelingsInfo info;
-                std::list< ::Reputation::Relation*> local;
-                std::memset(info.Name, 0, sizeof(info.Name));
-                std::strncpy(info.Name, typed->Name, typed->NameSize);
-                RPCServerRelationListAppendCopy(local, typed->Relations);
-                info.RelationCount = (unsigned char)local.size();
-                info.Relations = nullptr;
-                if (local.size() > 0)
-                {
-                    info.Relations = RPCServerRelationArrayFromList(local);
-                    // Without the array (memory exhausted) the packet is dropped.
-                    if (info.Relations == nullptr)
-                        break;
-                }
-                client->SendServerSetGroupFeelings(LOCAL_CLIENT_ID, info);
-                ::operator delete(info.Relations);
+                HandleServerSetGroupFeelings(static_cast<const CServerSetGroupFeelingsPacket*>(packet), client);
                 break;
-            }
             case FLPacketOpcode(FLPACKET_SERVER_CREATEMINE):
             {
                 const CServerCreateMinePacket* typed =
@@ -611,31 +860,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETADDITEM):
-            {
-                // Setters in this order. The mission byte is copied into
-                // EquipDesc::Mission as is, without a bool test.
-                const CServerSetAddItemPacket* typed =
-                    static_cast<const CServerSetAddItemPacket*>(packet);
-                EquipDesc desc;
-                desc.SetArchID(typed->ArchID);
-                desc.SetID((unsigned short)typed->ID);
-                desc.SetCount(typed->Count);
-                desc.SetStatus(typed->Health);
-                desc.SetEquipped(typed->Equipped);
-                BitCopy(desc.Mission, typed->Mission);
-                if (typed->HardpointSize != 0)
-                {
-                    CacheString interned;
-                    interned.Value = StringAlloc(typed->Hardpoint, false);
-                    desc.SetHardpoint(interned);
-                }
-                else
-                {
-                    desc.MakeInternal();
-                }
-                client->SendServerSetAddItem(LOCAL_CLIENT_ID, (int)typed->AddResult, desc);
+                HandleServerSetAddItem(static_cast<const CServerSetAddItemPacket*>(packet), client);
                 break;
-            }
             case FLPacketOpcode(FLPACKET_SERVER_SETREMOVEITEM):
             {
                 const CServerSetRemoveItemPacket* typed =
@@ -661,30 +887,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_REQUESTSPACESCRIPT):
-            {
-                // The wire carries neither the position nor the camera mode: the position is zero
-                // and the camera keeps its transform. The rest of the name buffer stays
-                // unwritten. A named request's Name ends in 0 within REQUEST_SPACE_SCRIPT_NAME_SIZE bytes (the
-                // decoder fails any other). A request without a name leaves Name null; the name
-                // then starts empty, which the camera loads as a missing script.
-                const CServerRequestSpaceScriptPacket* typed =
-                    static_cast<const CServerRequestSpaceScriptPacket*>(packet);
-                ServerRequestSpaceScriptInfo info;
-                info.ObjectID = typed->ObjectID;
-                info.Position = {0.0f, 0.0f, 0.0f};
-                info.CameraMode = REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM;
-                info.Name[0] = '\0';
-                if (typed->Name != nullptr)
-                {
-                    unsigned int i = 0;
-                    do
-                    {
-                        info.Name[i] = typed->Name[i];
-                    } while (typed->Name[i++] != '\0');
-                }
-                client->SendServerRequestSpaceScript(LOCAL_CLIENT_ID, info);
+                HandleServerRequestSpaceScript(static_cast<const CServerRequestSpaceScriptPacket*>(packet), client);
                 break;
-            }
             case FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE):
             {
                 const CServerSetMissionObjectiveStatePacket* typed =
@@ -713,50 +917,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_SETMISSIONOBJECTIVES):
-            {
-                // The decoder links one record per Count and fails the packet on a record it
-                // cannot read, so the packet's i-th record exists. Entries is null when Count is
-                // 0. A Count whose
-                // entry array cannot be allocated (memory exhausted, or a count far beyond any
-                // mission's objectives) drops the packet.
-                const CServerSetMissionObjectivesPacket* typed =
-                    static_cast<const CServerSetMissionObjectivesPacket*>(packet);
-                // FmtStr::Unflatten ignores the block size; a packet whose blocks do not hold
-                // the FmtStrs they start is dropped here (the original reads on past them).
-                if (!RPCFlatFmtStrFits(typed->Title.Data, typed->Title.Size) ||
-                    !RPCFlatFmtStrFits(typed->Description.Data, typed->Description.Size))
-                    break;
-                bool textsFit = true;
-                for (std::list<RPCServerMissionObjectiveRecord*>::const_iterator it =
-                         typed->Objectives.begin(); it != typed->Objectives.end(); ++it)
-                {
-                    if (*it != nullptr && !RPCFlatFmtStrFits((*it)->Data, (*it)->Size))
-                        textsFit = false;
-                }
-                if (!textsFit)
-                    break;
-                ServerSetMissionObjectivesInfo info;
-                info.MissionID = typed->MissionID;
-                info.Entries = nullptr;
-                info.Title.Unflatten(typed->Title.Data, typed->Title.Size);
-                info.Description.Unflatten(typed->Description.Data, typed->Description.Size);
-                info.MissionType = (unsigned char)typed->MissionType;
-                info.Count = typed->Count;
-                if (info.Count != 0)
-                {
-                    info.Entries = new (std::nothrow) ServerMissionObjectiveEntry[info.Count];
-                    if (info.Entries == nullptr) break;
-                    for (unsigned int index = 0; index < info.Count; ++index)
-                    {
-                        const RPCServerMissionObjectiveRecord* record = typed->ObjectiveAt(index);
-                        info.Entries[index].State = record->State;
-                        info.Entries[index].Text.Unflatten(record->Data, record->Size);
-                    }
-                }
-                client->SendServerSetMissionObjectives(LOCAL_CLIENT_ID, info);
-                delete[] info.Entries;
+                HandleServerSetMissionObjectives(static_cast<const CServerSetMissionObjectivesPacket*>(packet), client);
                 break;
-            }
             case FLPacketOpcode(FLPACKET_SERVER_CREATEGUIDED):
             {
                 // The decoder sets OwnerPlayer to zero. The packet omits it.
@@ -850,35 +1012,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_CREATESOLAR):
-            {
-                // A function-local static CSolarCreateInfo filled by RPCServerCreateObjectRead.
-                // Outside single player the vibe is created, named, affiliated and given its
-                // attitude. Clear() empties the static after the send.
-                CServerCreateSolarPacket* typed = static_cast<CServerCreateSolarPacket*>(packet);
-                // FmtStr::Unflatten ignores the block size; a packet whose name block does not
-                // hold the FmtStr it starts is dropped here (the original reads on past it).
-                if (!SinglePlayer() && (!RPCFlatFmtStrFits(typed->NameA, typed->NameASize) ||
-                                        !RPCFlatFmtStrFits(typed->NameB, typed->NameBSize)))
-                    break;
-                static CSolarCreateInfo createSolarInfo;
-                RPCServerCreateObjectRead(&typed->Object, &createSolarInfo);
-                createSolarInfo.Destructible = typed->Destructible != 0;
-                createSolarInfo.MarkedBy = typed->MarkedBy != 0;
-                if (!SinglePlayer())
-                {
-                    FmtStr nameA;
-                    FmtStr nameB;
-                    nameA.Unflatten(typed->NameA, typed->NameASize);
-                    nameB.Unflatten(typed->NameB, typed->NameBSize);
-                    Reputation::Vibe::EnsureExists(typed->Object.VibeGroupID);
-                    Reputation::Vibe::SetName(typed->Object.VibeGroupID, nameA, nameB, nullptr);
-                    Reputation::Vibe::SetAffiliation(typed->Object.VibeGroupID, typed->Affiliation, false);
-                    Reputation::Vibe::SetAttitudeTowardsPlayer(typed->Object.VibeGroupID, typed->Attitude);
-                }
-                client->SendServerCreateSolar(LOCAL_CLIENT_ID, createSolarInfo);
-                createSolarInfo.Clear();
+                HandleServerCreateSolar(static_cast<const CServerCreateSolarPacket*>(packet), client);
                 break;
-            }
             case FLPacketOpcode(FLPACKET_SERVER_SET_STORY_CUE):
             {
                 unsigned int cueID = static_cast<CServerSetStoryCuePacket*>(packet)->Value;
@@ -970,28 +1105,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_LOADHINT):
-            {
-                // Only LOAD_HINT_KIND_COSTUME builds a hint, a CRPCLocalCostumeHint, then
-                // UnSerialize. Any other Kind is dropped (the original passes a null hint, which
-                // the game reads through), as is a costume that names more than its
-                // COSTUME_ACCESSORY_CAPACITY accessory slots.
-                CServerLoadHintPacket* typed = static_cast<CServerLoadHintPacket*>(packet);
-                if (typed->Kind != LOAD_HINT_KIND_COSTUME || typed->Size > sizeof(Costume))
-                    break;
-                CCostumeHint* hint = new (std::nothrow) CRPCLocalCostumeHint;
-                // With the address space exhausted the hint is dropped like a bad packet.
-                if (hint == nullptr)
-                    break;
-                hint->UnSerialize(typed->Data, typed->Size);
-                if (hint->GetCost().AccessoryCount > COSTUME_ACCESSORY_CAPACITY)
-                {
-                    delete hint;
-                    break;
-                }
-                client->SendServerLoadHint(LOCAL_CLIENT_ID, hint);
-                delete hint;
+                HandleServerLoadHint(static_cast<const CServerLoadHintPacket*>(packet), client);
                 break;
-            }
             case FLPacketOpcode(FLPACKET_SERVER_SETDIRECTIVE):
             {
                 // The local is overwritten whole with the packet's Directive, padding included.
@@ -1025,35 +1140,9 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 client->SendServerUseItem(LOCAL_CLIENT_ID, info);
                 break;
             }
-                        case FLPacketOpcode(FLPACKET_SERVER_PLAYERLIST):
-            {
-                // Any other Kind does nothing.
-                const CServerPlayerListPacket* typed =
-                    static_cast<CServerPlayerListPacket*>(packet);
-                if (typed->Kind == PLAYER_LIST_KIND_CLEAR)
-                {
-                    client->SendServerPlayerListClear(LOCAL_CLIENT_ID);
-                    break;
-                }
-                if (typed->Kind == PLAYER_LIST_KIND_ENTRY)
-                {
-                    // An entry whose wire carried no name (count 0, Name null) is skipped (the
-                    // original passes it on, and the game runs wcslen on null).
-                    if (typed->Name != nullptr)
-                    {
-                        client->SendServerPlayerListAdd(LOCAL_CLIENT_ID, typed->Name,
-                            typed->PlayerID,
-                            typed->AlreadyPresent != 0);
-                    }
-                    break;
-                }
-                if (typed->Kind == PLAYER_LIST_KIND_DROP)
-                {
-                    client->SendServerPlayerListRemove(LOCAL_CLIENT_ID, typed->PlayerID);
-                    break;
-                }
+            case FLPacketOpcode(FLPACKET_SERVER_PLAYERLIST):
+                HandleServerPlayerList(static_cast<const CServerPlayerListPacket*>(packet), client);
                 break;
-            }
             case FLPacketOpcode(FLPACKET_SERVER_FORMATION_UPDATE):
             {
                 // The offset goes through x87.
@@ -1067,55 +1156,8 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
                 break;
             }
             case FLPacketOpcode(FLPACKET_SERVER_MISCOBJUPDATE):
-            {
-                // Flags is re-read from the packet for every test except the
-                // MISC_OBJ_UPDATE_FLAG_GROUP_ID / MISC_OBJ_UPDATE_FLAG_PLAYER_ID pair, which tests
-                // one snapshot. The text and the vector go by address into the packet.
-                CServerMiscObjUpdatePacket* typed = static_cast<CServerMiscObjUpdatePacket*>(packet);
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
-                {
-                    client->SendServerMiscObjUpdateAffiliation(LOCAL_CLIENT_ID, typed->ObjectID,
-                        typed->Affiliation);
-                }
-                const unsigned short snapshot = typed->Flags;
-                if ((snapshot & MISC_OBJ_UPDATE_FLAG_GROUP_ID) != 0)
-                {
-                    if ((snapshot & MISC_OBJ_UPDATE_FLAG_PLAYER_ID) != 0)
-                    {
-                        client->SendServerMiscObjUpdatePlayerGroup(LOCAL_CLIENT_ID, typed->PlayerID,
-                            typed->GroupID);
-                    }
-                    else
-                    {
-                        client->SendServerMiscObjUpdateObjectGroup(LOCAL_CLIENT_ID, typed->ObjectID,
-                            typed->GroupID);
-                    }
-                }
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_MISSION) != 0)
-                {
-                    client->SendServerMiscObjUpdateMission(LOCAL_CLIENT_ID, typed->MissionID,
-                        typed->MissionSetBy);
-                }
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_TEXT) != 0)
-                {
-                    client->SendServerMiscObjUpdateMotd(LOCAL_CLIENT_ID, typed->Text);
-                }
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_RANK) != 0)
-                {
-                    client->SendServerMiscObjUpdateRank(LOCAL_CLIENT_ID, typed->PlayerID,
-                        (int)typed->Rank);
-                }
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_SYSTEM_ID) != 0)
-                {
-                    client->SendServerMiscObjUpdateSystem(LOCAL_CLIENT_ID, typed->PlayerID,
-                        typed->SystemID);
-                }
-                if ((typed->Flags & MISC_OBJ_UPDATE_FLAG_IDS) != 0)
-                {
-                    client->SendServerMiscObjUpdateFormation(LOCAL_CLIENT_ID, typed->IDs);
-                }
+                HandleServerMiscObjUpdate(static_cast<CServerMiscObjUpdatePacket*>(packet), client);
                 break;
-            }
             case FLPacketOpcode(FLPACKET_SERVER_OBJECTCARGOUPDATE):
             {
                 const CServerObjectCargoUpdatePacket* typed =
@@ -1182,232 +1224,237 @@ void RPCHandleServerPacket(CDAPacket* packet, IClient* client)
 
 }
 
+void RPCHandlePlayerTrade(const CPlayerTradePacket* wire, IClient* client)
+{
+    switch (wire->Action)
+    {
+    case PLAYER_TRADE_INITIATE_TRADE:
+        client->SendCommonPlayerTradeInitiateTrade(LOCAL_CLIENT_ID, wire->TargetPlayer);
+        break;
+    case PLAYER_TRADE_TERMINATE_TRADE:
+        client->SendCommonPlayerTradeTerminateTrade(LOCAL_CLIENT_ID, wire->Reason);
+        break;
+    case PLAYER_TRADE_SET_TRADE_MONEY:
+        client->SendCommonPlayerTradeSetTradeMoney(LOCAL_CLIENT_ID, wire->TargetPlayer,
+            (unsigned long)wire->Money);
+        break;
+    case PLAYER_TRADE_ADD_TRADE_EQUIP:
+    {
+        EquipDesc equip;
+        equip.SetArchID(wire->EquipArchID);
+        equip.SetCount(wire->EquipCount);
+        equip.SetStatus(wire->EquipHealth);
+        equip.SetID(wire->EquipID);
+        client->SendCommonPlayerTradeAddTradeEquip(LOCAL_CLIENT_ID, wire->TargetPlayer, equip);
+        break;
+    }
+    case PLAYER_TRADE_DEL_TRADE_EQUIP:
+    {
+        EquipDesc equip;
+        equip.SetArchID(wire->EquipArchID);
+        equip.SetCount(wire->EquipCount);
+        equip.SetID(wire->EquipID);
+        client->SendCommonPlayerTradeDelTradeEquip(LOCAL_CLIENT_ID, wire->TargetPlayer, equip);
+        break;
+    }
+    case PLAYER_TRADE_REQUEST_TRADE:
+        client->SendCommonPlayerTradeRequestTrade(LOCAL_CLIENT_ID, wire->TargetPlayer);
+        break;
+    case PLAYER_TRADE_ACCEPT_TRADE:
+        // The wire byte as the bool: the callee keeps one byte, so only values
+        // above 1 would differ.
+        client->SendCommonPlayerTradeAcceptTrade(LOCAL_CLIENT_ID, wire->TargetPlayer,
+            wire->Accepted != 0);
+        break;
+    case PLAYER_TRADE_STOP_TRADE_REQUEST:
+        client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID, wire->TargetPlayer);
+        break;
+    default:
+        break;
+    }
+}
+
+void RPCHandleCommonPacket(CDAPacket* packet, IClient* client)
+{
+    unsigned int opcode = packet->GetOpcode();
+
+    // COMMON payloads are reconstructed into real owning argument objects.
+    switch (opcode)
+    {
+    case FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT):
+    {
+        const CUpdateObjectPacket* wire = static_cast<const CUpdateObjectPacket*>(packet);
+        CommonUpdateObjectInfo info;
+        info.ObjectID = wire->ObjectID;
+        info.Orientation = wire->Orientation;
+        info.Position = wire->Position;
+        // Both floats go through x87.
+        info.Timestamp = wire->UpdateTime;
+        info.Throttle = wire->Throttle;
+        info.State = wire->State;
+        client->SendCommonUpdateObject(LOCAL_CLIENT_ID, info);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON):
+    {
+        const CFireWeaponPacket* wire = static_cast<const CFireWeaponPacket*>(packet);
+        FireWeaponInfo info;
+        wire->GetInfo(info);
+        client->SendCommonFireWeapon(LOCAL_CLIENT_ID, info);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_SETTARGET):
+    {
+        const CSetTargetPacket* wire = static_cast<const CSetTargetPacket*>(packet);
+        SetTargetInfo info;
+        wire->GetInfo(info);
+        client->SendCommonSetTarget(LOCAL_CLIENT_ID, info);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_CHATMSG):
+    {
+        const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
+        s_GameChatClient->SendCommonChatMsg(ChatID(LOCAL_CLIENT_ID), ChatID(wire->SenderID),
+            wire->DataSize,
+            wire->Data);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP):
+    {
+        const CActivateEquipPacket* wire = static_cast<const CActivateEquipPacket*>(packet);
+        ActivateEquipInfo info;
+        wire->GetInfo(info);
+        client->SendCommonActivateEquip(LOCAL_CLIENT_ID, info);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE):
+    {
+        const CActivateCruisePacket* wire = static_cast<const CActivateCruisePacket*>(packet);
+        ActivateCruiseInfo info;
+        wire->GetInfo(info);
+        client->SendCommonActivateCruise(LOCAL_CLIENT_ID, info);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE):
+    {
+        const CGoTradeLanePacket* wire = static_cast<const CGoTradeLanePacket*>(packet);
+        GoTradelaneInfo info;
+        wire->GetInfo(info);
+        client->SendCommonGoTradeLane(LOCAL_CLIENT_ID, info);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE):
+    {
+        const CStopTradeLanePacket* wire = static_cast<const CStopTradeLanePacket*>(packet);
+        client->SendCommonStopTradeLane(LOCAL_CLIENT_ID, wire->ShipID, wire->TradeLaneRing1,
+            wire->TradeLaneRing2);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP):
+    {
+        const CSetWeaponGroupPacket* wire = static_cast<const CSetWeaponGroupPacket*>(packet);
+        client->SendCommonSetWeaponGroup(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE):
+        RPCHandlePlayerTrade(static_cast<const CPlayerTradePacket*>(packet), client);
+        break;
+    case FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE):
+    {
+        const CSetVisitedStatePacket* wire = static_cast<const CSetVisitedStatePacket*>(packet);
+        client->SendCommonSetVisitedState(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO):
+    {
+        const CJettisonCargoPacket* wire = static_cast<const CJettisonCargoPacket*>(packet);
+        JettisonCargoInfo info;
+        wire->GetInfo(info);
+        client->SendCommonJettisonCargo(LOCAL_CLIENT_ID, info);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS):
+    {
+        const CActivateThrustersPacket* wire = static_cast<const CActivateThrustersPacket*>(packet);
+        ActivateThrustersInfo info;
+        wire->GetInfo(info);
+        client->SendCommonActivateThrusters(LOCAL_CLIENT_ID, info);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH):
+    {
+        const CRequestBestPathPacket* wire = static_cast<const CRequestBestPathPacket*>(packet);
+        client->SendCommonRequestBestPath(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS):
+    {
+        const CRequestGroupPositionsPacket* wire = static_cast<const CRequestGroupPositionsPacket*>(packet);
+        client->SendCommonRequestGroupPositions(LOCAL_CLIENT_ID, wire->Data,
+            wire->DataSize);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS):
+    {
+        const CRequestPlayerStatsPacket* wire = static_cast<const CRequestPlayerStatsPacket*>(packet);
+        client->SendCommonRequestPlayerStats(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG):
+    {
+        const CSetMissionLogPacket* wire = static_cast<const CSetMissionLogPacket*>(packet);
+        client->SendCommonSetMissionLog(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL):
+    {
+        const CRequestRankLevelPacket* wire = static_cast<const CRequestRankLevelPacket*>(packet);
+        client->SendCommonRequestRankLevel(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
+    {
+        const CPopUpDialogPacket* wire = static_cast<const CPopUpDialogPacket*>(packet);
+        // FmtStr::Unflatten ignores the block size; a packet whose block does not hold
+        // the FmtStr it starts is dropped here (the original reads on past it).
+        if (!RPCFlatFmtStrFits(wire->TitleData, wire->TitleSize) ||
+            !RPCFlatFmtStrFits(wire->TextData, wire->TextSize))
+            break;
+        FmtStr title;
+        FmtStr text;
+        title.Unflatten(wire->TitleData, wire->TitleSize);
+        text.Unflatten(wire->TextData, wire->TextSize);
+        client->SendCommonPopUpDialog(LOCAL_CLIENT_ID, title, text, wire->Buttons);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE):
+    {
+        const CSetInterfaceStatePacket* wire = static_cast<const CSetInterfaceStatePacket*>(packet);
+        client->SendCommonSetInterfaceState(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
+        break;
+    }
+    case FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS):
+    {
+        const CTractorObjectsPacket* wire = static_cast<const CTractorObjectsPacket*>(packet);
+        TractorObjectsInfo info;
+        wire->GetInfo(info);
+        client->SendCommonTractorObjects(LOCAL_CLIENT_ID, info);
+        break;
+    }
+    default:
+        break;
+    }
+}
+
 // The caller owns the packet, including the buffers passed directly to the client.
 void RPCHandleIncomingPacket(CDAPacket* packet)
 {
     IClient* client = s_GameClient;
-
     unsigned int channel = packet->GetChannel();
-    unsigned int opcode = packet->GetOpcode();
 
     if (channel == PACKET_CHANNEL_COMMON)
     {
-        // COMMON payloads are reconstructed into real owning argument objects.
-        switch (opcode)
-        {
-            case FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT):
-            {
-                const CUpdateObjectPacket* wire = static_cast<const CUpdateObjectPacket*>(packet);
-                CommonUpdateObjectInfo info;
-                info.ObjectID = wire->ObjectID;
-                info.Orientation = wire->Orientation;
-                info.Position = wire->Position;
-                // Both floats go through x87.
-                info.Timestamp = wire->UpdateTime;
-                info.Throttle = wire->Throttle;
-                info.State = wire->State;
-                client->SendCommonUpdateObject(LOCAL_CLIENT_ID, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON):
-            {
-                const CFireWeaponPacket* wire = static_cast<const CFireWeaponPacket*>(packet);
-                FireWeaponInfo info;
-                wire->GetInfo(info);
-                client->SendCommonFireWeapon(LOCAL_CLIENT_ID, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_SETTARGET):
-            {
-                const CSetTargetPacket* wire = static_cast<const CSetTargetPacket*>(packet);
-                SetTargetInfo info;
-                wire->GetInfo(info);
-                client->SendCommonSetTarget(LOCAL_CLIENT_ID, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_CHATMSG):
-            {
-                const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
-                s_GameChatClient->SendCommonChatMsg(ChatID(LOCAL_CLIENT_ID), ChatID(wire->SenderID),
-                    wire->DataSize,
-                    wire->Data);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP):
-            {
-                const CActivateEquipPacket* wire = static_cast<const CActivateEquipPacket*>(packet);
-                ActivateEquipInfo info;
-                wire->GetInfo(info);
-                client->SendCommonActivateEquip(LOCAL_CLIENT_ID, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE):
-            {
-                const CActivateCruisePacket* wire = static_cast<const CActivateCruisePacket*>(packet);
-                ActivateCruiseInfo info;
-                wire->GetInfo(info);
-                client->SendCommonActivateCruise(LOCAL_CLIENT_ID, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE):
-            {
-                const CGoTradeLanePacket* wire = static_cast<const CGoTradeLanePacket*>(packet);
-                GoTradelaneInfo info;
-                wire->GetInfo(info);
-                client->SendCommonGoTradeLane(LOCAL_CLIENT_ID, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE):
-            {
-                const CStopTradeLanePacket* wire = static_cast<const CStopTradeLanePacket*>(packet);
-                client->SendCommonStopTradeLane(LOCAL_CLIENT_ID, wire->ShipID, wire->TradeLaneRing1,
-                    wire->TradeLaneRing2);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP):
-            {
-                const CSetWeaponGroupPacket* wire = static_cast<const CSetWeaponGroupPacket*>(packet);
-                client->SendCommonSetWeaponGroup(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE):
-            {
-                const CPlayerTradePacket* wire = static_cast<const CPlayerTradePacket*>(packet);
-                switch (wire->Action)
-                {
-                    case PLAYER_TRADE_INITIATE_TRADE:
-                        client->SendCommonPlayerTradeInitiateTrade(LOCAL_CLIENT_ID,
-                            wire->TargetPlayer);
-                        break;
-                    case PLAYER_TRADE_TERMINATE_TRADE:
-                        client->SendCommonPlayerTradeTerminateTrade(LOCAL_CLIENT_ID, wire->Reason);
-                        break;
-                    case PLAYER_TRADE_SET_TRADE_MONEY:
-                        client->SendCommonPlayerTradeSetTradeMoney(LOCAL_CLIENT_ID,
-                            wire->TargetPlayer,
-                            (unsigned long)wire->Money);
-                        break;
-                    case PLAYER_TRADE_ADD_TRADE_EQUIP:
-                    {
-                        EquipDesc equip;
-                        equip.SetArchID(wire->EquipArchID);
-                        equip.SetCount(wire->EquipCount);
-                        equip.SetStatus(wire->EquipHealth);
-                        equip.SetID(wire->EquipID);
-                        client->SendCommonPlayerTradeAddTradeEquip(LOCAL_CLIENT_ID,
-                            wire->TargetPlayer, equip);
-                        break;
-                    }
-                    case PLAYER_TRADE_DEL_TRADE_EQUIP:
-                    {
-                        EquipDesc equip;
-                        equip.SetArchID(wire->EquipArchID);
-                        equip.SetCount(wire->EquipCount);
-                        equip.SetID(wire->EquipID);
-                        client->SendCommonPlayerTradeDelTradeEquip(LOCAL_CLIENT_ID,
-                            wire->TargetPlayer, equip);
-                        break;
-                    }
-                    case PLAYER_TRADE_REQUEST_TRADE:
-                        client->SendCommonPlayerTradeRequestTrade(LOCAL_CLIENT_ID,
-                            wire->TargetPlayer);
-                        break;
-                    case PLAYER_TRADE_ACCEPT_TRADE:
-                        // The wire byte as the bool: the callee keeps one byte, so only values
-                        // above 1 would differ.
-                        client->SendCommonPlayerTradeAcceptTrade(LOCAL_CLIENT_ID,
-                            wire->TargetPlayer, wire->Accepted != 0);
-                        break;
-                    case PLAYER_TRADE_STOP_TRADE_REQUEST:
-                        client->SendCommonPlayerTradeStopTradeRequest(LOCAL_CLIENT_ID,
-                            wire->TargetPlayer);
-                        break;
-                }
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE):
-            {
-                const CSetVisitedStatePacket* wire = static_cast<const CSetVisitedStatePacket*>(packet);
-                client->SendCommonSetVisitedState(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO):
-            {
-                const CJettisonCargoPacket* wire = static_cast<const CJettisonCargoPacket*>(packet);
-                JettisonCargoInfo info;
-                wire->GetInfo(info);
-                client->SendCommonJettisonCargo(LOCAL_CLIENT_ID, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS):
-            {
-                const CActivateThrustersPacket* wire = static_cast<const CActivateThrustersPacket*>(packet);
-                ActivateThrustersInfo info;
-                wire->GetInfo(info);
-                client->SendCommonActivateThrusters(LOCAL_CLIENT_ID, info);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH):
-            {
-                const CRequestBestPathPacket* wire = static_cast<const CRequestBestPathPacket*>(packet);
-                client->SendCommonRequestBestPath(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS):
-            {
-                const CRequestGroupPositionsPacket* wire = static_cast<const CRequestGroupPositionsPacket*>(packet);
-                client->SendCommonRequestGroupPositions(LOCAL_CLIENT_ID, wire->Data,
-                    wire->DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS):
-            {
-                const CRequestPlayerStatsPacket* wire = static_cast<const CRequestPlayerStatsPacket*>(packet);
-                client->SendCommonRequestPlayerStats(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG):
-            {
-                const CSetMissionLogPacket* wire = static_cast<const CSetMissionLogPacket*>(packet);
-                client->SendCommonSetMissionLog(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL):
-            {
-                const CRequestRankLevelPacket* wire = static_cast<const CRequestRankLevelPacket*>(packet);
-                client->SendCommonRequestRankLevel(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
-            {
-                const CPopUpDialogPacket* wire = static_cast<const CPopUpDialogPacket*>(packet);
-                // FmtStr::Unflatten ignores the block size; a packet whose block does not hold
-                // the FmtStr it starts is dropped here (the original reads on past it).
-                if (!RPCFlatFmtStrFits(wire->TitleData, wire->TitleSize) ||
-                    !RPCFlatFmtStrFits(wire->TextData, wire->TextSize))
-                    break;
-                FmtStr title;
-                FmtStr text;
-                title.Unflatten(wire->TitleData, wire->TitleSize);
-                text.Unflatten(wire->TextData, wire->TextSize);
-                client->SendCommonPopUpDialog(LOCAL_CLIENT_ID, title, text, wire->Buttons);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE):
-            {
-                const CSetInterfaceStatePacket* wire = static_cast<const CSetInterfaceStatePacket*>(packet);
-                client->SendCommonSetInterfaceState(LOCAL_CLIENT_ID, wire->Data, wire->DataSize);
-                break;
-            }
-            case FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS):
-            {
-                const CTractorObjectsPacket* wire = static_cast<const CTractorObjectsPacket*>(packet);
-                TractorObjectsInfo info;
-                wire->GetInfo(info);
-                client->SendCommonTractorObjects(LOCAL_CLIENT_ID, info);
-                break;
-            }
-        }
+        RPCHandleCommonPacket(packet, client);
     }
 
     if (channel == PACKET_CHANNEL_SERVER)
