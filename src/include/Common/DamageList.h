@@ -10,9 +10,8 @@
 // DamageEntry — single damage record
 // ============================================================================
 
-// The cause recorded in a DamageList. Common.dll has no names for these values
-// (DamageList::DmgCauseToString returns "???"); the names and uses come from Server.dll,
-// Common.dll, FLSDK and FLHook:
+// The cause recorded in a DamageList. DamageList::DmgCauseToString names it in the log. The names
+// and uses come from Server.dll, Common.dll, FLSDK and FLHook:
 //   UNKNOWN             the default
 //   COLLISION           CStarSystem collision damage, and hits that are neither bullet nor guided
 //   GUN                 a bullet munition hit

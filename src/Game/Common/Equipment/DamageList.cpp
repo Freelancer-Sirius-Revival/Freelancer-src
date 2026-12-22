@@ -171,8 +171,29 @@ bool DamageList::IsInflictorAPlayer() const
 // Retail: 0x062bbce0
 char const* DamageList::DmgCauseToString(DamageCause value)
 {
-    // Returns "???" for every value; Common.dll has no per-value strings.
-    (void)value;
+    switch (value)
+    {
+    case DamageCause::UNKNOWN: return "unknown";
+    case DamageCause::COLLISION: return "collision";
+    case DamageCause::GUN: return "gun";
+    case DamageCause::GUIDED_HIT: return "guided hit";
+    case DamageCause::EXPLOSION: return "explosion";
+    case DamageCause::MISSILE_TORPEDO: return "missile or torpedo";
+    case DamageCause::CRUISE_DISRUPTER: return "cruise disrupter";
+    case DamageCause::MINE: return "mine";
+    case DamageCause::ZONE_DAMAGE: return "zone damage";
+    case DamageCause::REPAIR_DROID: return "repair droid";
+    case DamageCause::REPAIR_KIT: return "repair kit";
+    case DamageCause::SHIELD_BATTERY: return "shield battery";
+    case DamageCause::LOOT_DECAY: return "loot decay";
+    case DamageCause::FUSE: return "fuse";
+    case DamageCause::CARGO_POD_JETTISON: return "cargo pod jettison";
+    case DamageCause::DRAIN_SHIELDS: return "drain shields";
+    case DamageCause::PENDING: return "pending";
+    case DamageCause::INITIAL_SYNC: return "initial sync";
+    case DamageCause::WEAPON_RECOVERY: return "weapon recovery";
+    case DamageCause::DUMMY_DISRUPTER: return "dummy disrupter";
+    }
     return "???";
 }
 
