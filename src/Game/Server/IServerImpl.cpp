@@ -288,9 +288,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     }
     else
     {
-        wcscpy(info.DisplayName, vibeName);                          // names of new characters have at most
-                                                                     // 23 characters; a longer one in an
-                                                                     // edited file would not fit
+        wcscpy(info.DisplayName, vibeName);  // a reputation keeps at most 23 characters of a name
     }
 
     for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;

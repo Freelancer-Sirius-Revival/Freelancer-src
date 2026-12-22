@@ -178,7 +178,7 @@ namespace
         info.NameB.Unflatten(typed->NameB.Data.get(), typed->NameB.Size);
         if (typed->DisplayName != nullptr)
         {
-            std::wcscpy(info.DisplayName, typed->DisplayName.get());
+            wcsncpy_s(info.DisplayName, typed->DisplayName.get(), _TRUNCATE);
         }
         std::vector< ::Reputation::Relation> relations(typed->Relations.begin(), typed->Relations.end());
         info.RelationCount = (unsigned char)relations.size();

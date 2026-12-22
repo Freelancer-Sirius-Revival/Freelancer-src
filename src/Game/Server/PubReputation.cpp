@@ -108,8 +108,7 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
                                     info.NameB, vibeName);
         if (vibeName != nullptr)
         {
-            wcscpy(info.DisplayName, vibeName);                         // Names of characters have at most
-                                                                        // 23 characters.
+            wcscpy(info.DisplayName, vibeName);  // a reputation keeps at most 23 characters of a name
         }
         else
         {
