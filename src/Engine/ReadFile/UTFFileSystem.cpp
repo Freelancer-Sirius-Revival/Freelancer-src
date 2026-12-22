@@ -231,7 +231,7 @@ Genresult CUTFFileSystem::OpenArchive(FileSystemDesc* desc, UTFArchiveMap* map, 
         *out = nullptr;
         return GR_OPEN_FAILED;
     }
-    object->m_Walker = new UTFWalker(header.NodeSize == UTF_LARGE_NODE_SIZE);
+    object->m_Walker = new UTFWalker(header.NodeSize == UTF_LARGE_NODE_SIZE, object->m_OwnPath);
 
     object->SetFileHandle(map->File);
     map->File = INVALID_HANDLE_VALUE;
@@ -584,7 +584,7 @@ void* DACOM_API CUTFFileSystem::MapFileView(unsigned long token, unsigned long a
         m_LastError = ERROR_ACCESS_DENIED;
         return nullptr;
     }
-    if (byteCount > utfHandle->Size() - offLow)
+    if (offLow > utfHandle->Size() || byteCount > utfHandle->Size() - offLow)
     {
         m_LastError = ERROR_ACCESS_DENIED;
         return nullptr;

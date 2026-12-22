@@ -138,6 +138,8 @@ namespace
 
     constexpr unsigned long ALL_FILES_MASK = 0x002A2E2A;
 
+    constexpr unsigned long MAPPED_PAGE_SIZE = 0x1000;
+
     const char* FindUTFComponentEnd(const char* cursor)
     {
         while (*cursor != '\0')
@@ -150,9 +152,10 @@ namespace
     }
 } // namespace
 
-UTFWalker::UTFWalker(bool largeNodes)
-    : m_LargeNodes(largeNodes), m_View(nullptr), m_RootHandle(nullptr), m_Strings(nullptr),
-      m_FreeCount(0), m_LastError(0)
+UTFWalker::UTFWalker(bool largeNodes, const char* archivePath)
+    : m_LargeNodes(largeNodes), m_FaultReported(false), m_ArchivePath(archivePath), m_View(nullptr),
+      m_ReadableSize(0), m_LastRecordOffset(0), m_DataSection(0), m_RootHandle(nullptr),
+      m_Strings(nullptr), m_StringsReadable(0), m_SafeNameEnd(0), m_FreeCount(0), m_LastError(0)
 {
     std::memset(&m_FirstBlock, 0, sizeof(m_FirstBlock));
     std::memset(m_ArchiveTimes, 0, sizeof(m_ArchiveTimes));
@@ -184,12 +187,45 @@ bool UTFWalker::InitializeArchiveView(HANDLE file, const void* mapView, unsigned
         return false;
     const unsigned long treeOffset = ReadUTFDword(header, offsetof(UTFHeader, TreeOffset));
     const unsigned long stringOffset = ReadUTFDword(header, offsetof(UTFHeader, StringOffset));
-    if (treeOffset >= mapSize || stringOffset >= mapSize)
+    const unsigned long nodeSize = m_LargeNodes ? UTF_LARGE_NODE_SIZE : UTF_SMALL_NODE_SIZE;
+    if (treeOffset >= mapSize || mapSize - treeOffset < nodeSize || stringOffset >= mapSize)
+    {
+        ReportFault("the node tree is outside the file, so the file is skipped", "\\");
         return false;
+    }
+    m_ReadableSize = mapSize;
+    if (file != INVALID_HANDLE_VALUE)
+        m_ReadableSize = (mapSize + MAPPED_PAGE_SIZE - 1) & ~(MAPPED_PAGE_SIZE - 1);
+    m_LastRecordOffset = mapSize - treeOffset - nodeSize;
+    m_DataSection = ReadUTFDword(header, offsetof(UTFHeader, DataOffset));
     const unsigned char* tree = header + treeOffset;
     m_RootHandle = AllocHandle(tree);
     m_Strings = reinterpret_cast<const char*>(header + stringOffset);
+    m_StringsReadable = m_ReadableSize - stringOffset;
+    SetSafeNameEnd();
     return true;
+}
+
+// The offset behind the last terminator in the name block.
+void UTFWalker::SetSafeNameEnd()
+{
+    unsigned long offset = ReadUTFDword(m_View, offsetof(UTFHeader, StringSize));
+    if (offset > m_StringsReadable)
+        offset = m_StringsReadable;
+    while (offset != 0 && m_Strings[offset - 1] != '\0')
+        --offset;
+    m_SafeNameEnd = offset;
+}
+
+void UTFWalker::ReportFault(const char* problem, const char* node) const
+{
+    if (m_FaultReported)
+        return;
+    m_FaultReported = true;
+    char message[0x400];
+    _snprintf(message, sizeof(message), "UTF file '%s', node '%s': %s\n", m_ArchivePath, node, problem);
+    message[sizeof(message) - 1] = '\0';
+    g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", __FILE__, __LINE__, message);
 }
 
 int UTFWalker::GetAttributes(const char* path, const UTFHandle* base) const
@@ -244,6 +280,11 @@ UTFHandle* UTFWalker::Open(const char* path, const UTFHandle* base, unsigned lon
     }
     if (node == nullptr)
         return nullptr;
+    if (!IsDirectoryRecord(node) && !IsDataInFile(node))
+    {
+        ReportFault("the data ends outside the file, so the node is skipped", RecordName(node));
+        return nullptr;
+    }
     return AllocHandle(node);
 }
 
@@ -294,16 +335,13 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHa
         return -1;
     }
 
-    const unsigned char* root = m_RootHandle->Node;
     const unsigned char* first = nullptr;
     unsigned long remaining = 0;
     if (m_LargeNodes)
-        first = root + ReadUTFDword(node, UTF_LARGE_CHILD_OR_DATA);
+        first = RecordAt(ReadUTFDword(node, UTF_LARGE_CHILD_OR_DATA));
     else
     {
-        if ((unsigned long)root + ReadUTFDword(node, UTF_SMALL_CHILD_OR_DATA) == 0)
-            return -1;
-        first = root + ReadUTFDword(node, UTF_SMALL_CHILD_OR_DATA);
+        first = RecordAt(ReadUTFDword(node, UTF_SMALL_CHILD_OR_DATA));
         remaining = ReadUTFDword(node, UTF_SMALL_COUNT_OR_SIZE);
     }
 
@@ -339,6 +377,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHa
     slot->Last = nullptr;
     std::strncpy(slot->Pattern, mask, MAX_PATH);
     slot->Remaining = remaining;
+    slot->LoopCheck.Start(first);
     const unsigned long id = index + 1;
     if (!FindNext(id, out))
     {
@@ -467,9 +506,51 @@ bool UTFWalker::IsDirectoryRecord(const unsigned char* record) const
 
 const char* UTFWalker::RecordName(const unsigned char* record) const
 {
+    unsigned long offset = 0;
     if (m_LargeNodes)
-        return m_Strings + ReadUTFDword(record, UTF_LARGE_NAME);
-    return m_Strings + (ReadUTFDword(record, UTF_SMALL_NAME) & UTF_SMALL_NAME_MASK) + UTF_SMALL_NAME_SKIP;
+        offset = ReadUTFDword(record, UTF_LARGE_NAME);
+    else
+        offset = (ReadUTFDword(record, UTF_SMALL_NAME) & UTF_SMALL_NAME_MASK) + UTF_SMALL_NAME_SKIP;
+    if (offset >= m_SafeNameEnd)
+    {
+        // A name outside the name block.
+        if (offset >= m_StringsReadable ||
+            std::memchr(m_Strings + offset, '\0', m_StringsReadable - offset) == nullptr)
+            return "";
+    }
+    return m_Strings + offset;
+}
+
+const unsigned char* UTFWalker::RecordAt(unsigned long offset) const
+{
+    if (offset > m_LastRecordOffset)
+    {
+        ReportFault("a node is outside the file, so the list of nodes ends here", "");
+        return m_RootHandle->Node;
+    }
+    return m_RootHandle->Node + offset;
+}
+
+const unsigned char* UTFWalker::NextSibling(const unsigned char* record, UTFLoopCheck* loopCheck) const
+{
+    const unsigned char* next = RecordAt(ReadUTFDword(record, UTF_LARGE_NEXT_SIBLING));
+    if (next != m_RootHandle->Node && loopCheck->IsRepeated(next))
+    {
+        ReportFault("the list of nodes leads back to itself and ends here", RecordName(record));
+        return m_RootHandle->Node;
+    }
+    return next;
+}
+
+bool UTFWalker::IsDataInFile(const unsigned char* record) const
+{
+    const unsigned long size =
+        ReadUTFDword(record, m_LargeNodes ? UTF_LARGE_DATA_SIZE : UTF_SMALL_COUNT_OR_SIZE);
+    if (size == 0)
+        return true;
+    const unsigned long offset =
+        ReadUTFDword(record, m_LargeNodes ? UTF_LARGE_CHILD_OR_DATA : UTF_SMALL_CHILD_OR_DATA);
+    return (unsigned long long)m_DataSection + offset + size <= m_ReadableSize;
 }
 
 const unsigned char* UTFWalker::ResolveBase(const UTFHandle* base) const
@@ -487,12 +568,14 @@ const unsigned char* UTFWalker::FindChild(const char* name, const unsigned char*
     const unsigned char* root = m_RootHandle->Node;
     if (m_LargeNodes)
     {
-        const unsigned char* record = root + ReadUTFDword(directory, UTF_LARGE_CHILD_OR_DATA);
+        const unsigned char* record = RecordAt(ReadUTFDword(directory, UTF_LARGE_CHILD_OR_DATA));
+        UTFLoopCheck loopCheck;
+        loopCheck.Start(record);
         while (record != root)
         {
             if (CallDacomStricmp(name, RecordName(record)) == 0)
                 return record;
-            record = m_RootHandle->Node + ReadUTFDword(record, UTF_LARGE_NEXT_SIBLING);
+            record = NextSibling(record, &loopCheck);
         }
         return nullptr;
     }
@@ -500,7 +583,9 @@ const unsigned char* UTFWalker::FindChild(const char* name, const unsigned char*
     const unsigned long end = offset + ReadUTFDword(directory, UTF_SMALL_COUNT_OR_SIZE) * UTF_SMALL_NODE_SIZE;
     while (offset < end)
     {
-        const unsigned char* record = m_RootHandle->Node + offset;
+        const unsigned char* record = RecordAt(offset);
+        if (record == root)
+            return nullptr;
         if (CallDacomStricmp(name, RecordName(record)) == 0)
             return record;
         offset = offset + UTF_SMALL_NODE_SIZE;
@@ -582,13 +667,13 @@ void UTFWalker::AdvanceSlot(UTFFindSlot* slot) const
 {
     if (m_LargeNodes)
     {
-        slot->Next = m_RootHandle->Node + ReadUTFDword(slot->Next, UTF_LARGE_NEXT_SIBLING);
+        slot->Next = NextSibling(slot->Next, &slot->LoopCheck);
         return;
     }
     if (slot->Remaining > 1)
     {
         --slot->Remaining;
-        slot->Next = slot->Next + UTF_SMALL_NODE_SIZE;
+        slot->Next = RecordAt((unsigned long)(slot->Next - m_RootHandle->Node) + UTF_SMALL_NODE_SIZE);
         return;
     }
     slot->Next = m_RootHandle->Node;

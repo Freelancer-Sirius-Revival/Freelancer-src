@@ -123,6 +123,35 @@ struct UTFHandle
     }
 };
 
+// Finds a list of siblings that leads back to itself. It compares each record with one earlier
+// record, which it replaces after 8, 16, 32, ... records.
+struct UTFLoopCheck
+{
+    const unsigned char* Mark;
+    unsigned long Steps;
+    unsigned long Limit;
+
+    void Start(const unsigned char* first)
+    {
+        Mark = first;
+        Steps = 0;
+        Limit = 8;
+    }
+
+    bool IsRepeated(const unsigned char* record)
+    {
+        if (record == Mark)
+            return true;
+        if (++Steps == Limit)
+        {
+            Mark = record;
+            Steps = 0;
+            Limit *= 2;
+        }
+        return false;
+    }
+};
+
 // A running search: the next record, the last match, the pattern and the number of records left.
 struct UTFFindSlot
 {
@@ -130,6 +159,7 @@ struct UTFFindSlot
     const unsigned char* Last;
     char Pattern[0x108];
     unsigned long Remaining;
+    UTFLoopCheck LoopCheck; // large nodes only
 };
 
 const unsigned long UTF_FIND_BLOCK_SLOTS = 4;
@@ -163,11 +193,14 @@ struct DosMapToken
     DosOpenFile* Open;
 };
 
-// Reads the records of a UTF archive in place, in both layouts.
+// Reads the records of a UTF archive in place, in both layouts. In a damaged archive a list of
+// siblings ends at a record outside the file or at a record that was already read, and a leaf with
+// data outside the file cannot be opened. The first fault is written to FLSpew.txt.
 class UTFWalker
 {
 public:
-    explicit UTFWalker(bool largeNodes);
+    // archivePath is for messages and must stay valid.
+    UTFWalker(bool largeNodes, const char* archivePath);
 
     ~UTFWalker();
 
@@ -187,6 +220,7 @@ public:
         return m_LastError;
     }
 
+    // file is INVALID_HANDLE_VALUE for an archive in a memory buffer.
     bool InitializeArchiveView(HANDLE file, const void* mapView, unsigned long mapSize);
 
     // FILE_ATTRIBUTE_DIRECTORY or 0; -1 when path does not exist.
@@ -215,9 +249,23 @@ public:
                       FILETIME* write) const;
 
 private:
+    void SetSafeNameEnd();
+
+    void ReportFault(const char* problem, const char* node) const;
+
     bool IsDirectoryRecord(const unsigned char* record) const;
 
+    // "" for a name outside the file.
     const char* RecordName(const unsigned char* record) const;
+
+    // The record at an offset from the first node. The first node, which ends a list of siblings,
+    // for an offset outside the file.
+    const unsigned char* RecordAt(unsigned long offset) const;
+
+    // The sibling after record, or the first node at the end. Large nodes only.
+    const unsigned char* NextSibling(const unsigned char* record, UTFLoopCheck* loopCheck) const;
+
+    bool IsDataInFile(const unsigned char* record) const;
 
     // A null or closed base means the root.
     const unsigned char* ResolveBase(const UTFHandle* base) const;
@@ -234,9 +282,16 @@ private:
     void AdvanceSlot(UTFFindSlot* slot) const;
 
     bool m_LargeNodes;
+    mutable bool m_FaultReported;
+    const char* m_ArchivePath;
     const unsigned char* m_View;
+    unsigned long m_ReadableSize;     // of the view; a mapped file is filled up to a whole page
+    unsigned long m_LastRecordOffset; // the last offset where a record fits in the file
+    unsigned long m_DataSection;      // UTFHeader::DataOffset
     UTFHandle* m_RootHandle;
     const char* m_Strings;
+    unsigned long m_StringsReadable;  // readable bytes from m_Strings on
+    unsigned long m_SafeNameEnd;      // names that start before this offset have a terminator
     std::list<UTFHandle> m_Handles;
     unsigned long m_FreeCount;
     UTFFindBlock m_FirstBlock;
