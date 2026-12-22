@@ -32,17 +32,7 @@ namespace
     void SetMissionNpcName(CMissionShip const& ship, MsnNpc const& npc, NpcNameParams& name,
                            CContentNpcShipParams& params)
     {
-        bool randomName = ship.RandomName;
-        if (randomName && GetFactionProps(&npc.Affiliation) == nullptr)
-        {
-            g_Fdump(FDUMP_ERROR,
-                    "%s(%d) : *** ERROR: [MsnShip] %s has random_name, but the affiliation 0x%08x "
-                    "of its [NPC] 0x%08x has no [FactionProps]; the ship takes the [NPC]'s name\n",
-                    __FILE__, __LINE__, ship.Nickname.Data, npc.Affiliation,
-                    ship.NpcID.ID);
-            randomName = false;
-        }
-        if (randomName)
+        if (ship.RandomName)
         {
             VoiceProperties* const voice = npc.Voice != 0 ? FindVoiceProperties(&npc.Voice) : nullptr;
             if (voice != nullptr && voice->SupportsRoles(VOICE_GENDER_MALE))
@@ -61,7 +51,7 @@ namespace
             params.ReputationHandle->Release();
             params.ReputationHandle = nullptr;
         }
-        if (randomName)
+        if (ship.RandomName)
             CreateNpcNameReputation(&name, &params.ReputationHandle);
         else
             CreateMsnNpcReputation(&npc, &params.ReputationHandle);
@@ -189,6 +179,16 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
             continue;
         }
         MsnNpc const& npc = npcIt->second;
+        // A ship reads the [FactionProps] of its faction when it is created.
+        if (GetFactionProps(&npc.Affiliation) == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: The affiliation 0x%08x of [NPC] 0x%08x has no "
+                    "[FactionProps]; its [MsnShip] %s is left out\n",
+                    __FILE__, __LINE__, npc.Affiliation, ship.NpcID.ID, ship.Nickname.Data);
+            blocks.pop_back();
+            continue;
+        }
         SetMissionNpcName(ship, npc, name, params);
         params.Nickname = ship.Nickname.Data;
 
