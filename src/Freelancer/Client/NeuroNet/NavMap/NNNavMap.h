@@ -454,7 +454,8 @@ private:
     CWinControl* m_ObjectiveText[OBJECTIVE_ROWS];
     static constexpr int NO_HOVERED_OBJECTIVE = -1;
     int m_HoveredObjective;                 // the row under the cursor, drawn last
-    int m_ObjectiveFirstRow;
+    int m_ObjectiveFirstRow;                // counts the listed objectives
+    int m_ObjectiveWaypoints[OBJECTIVE_ROWS]; // the waypoint index of each shown row
     static constexpr int FACTION_LABELS = 4;
     CWinControl* m_FactionLabels[FACTION_LABELS];
     // The letters A..H below the map and the numbers 1..8 on its left side.

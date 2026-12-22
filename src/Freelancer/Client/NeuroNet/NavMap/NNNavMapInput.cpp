@@ -587,10 +587,13 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     {
         if (source != m_MissionObjective[row])
             continue;
-        int const waypoint = m_ObjectiveFirstRow + row;
+        int const waypoint = m_ObjectiveWaypoints[row];
         if (m_BestPathObjectives)
-            m_PendingSystem = BestPathWaypointSystem(waypoint);
-        else if (waypoint >= 0 && waypoint < GetPlayerWaypointCount())
+        {
+            if (waypoint < BestPathGetWaypointCount())
+                m_PendingSystem = BestPathWaypointSystem(waypoint);
+        }
+        else if (waypoint < GetPlayerWaypointCount())
             m_PendingSystem = Universe::GetSystem(GetPlayerWaypoint(waypoint)->SystemID);
         return 1;
     }

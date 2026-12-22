@@ -467,6 +467,8 @@ CNNNavMap::CNNNavMap()
     m_CurrentSystem = nullptr;
     m_ObjectToolsShown = false;
     m_ObjectiveFirstRow = 0;
+    for (int row = 0; row < OBJECTIVE_ROWS; ++row)
+        m_ObjectiveWaypoints[row] = 0;
 
     for (int index = 0; index < WAYPOINT_SLOTS; ++index)
     {

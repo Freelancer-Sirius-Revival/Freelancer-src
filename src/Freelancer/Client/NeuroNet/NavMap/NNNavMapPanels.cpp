@@ -299,6 +299,7 @@ void CNNNavMap::RefreshObjectives()
             m_ObjectiveText[row]->SetColourOverride(g_NNPaletteCyan, true);
             m_ObjectiveText[row]->Show();
             m_MissionObjective[row]->Show();
+            m_ObjectiveWaypoints[row] = index;
             ++row;
             if (row >= OBJECTIVE_ROWS)
                 return;
@@ -318,22 +319,19 @@ void CNNNavMap::RefreshObjectives()
         if (waypoint == nullptr)
             continue;
         unsigned const kind = waypoint->ObjectiveState & OBJECTIVE_STATE_MASK;
-        if (kind != OBJECTIVE_STATE_NO_NUMBER)
-            ++listed;
-        if (index < m_ObjectiveFirstRow)
-        {
-            if (kind == OBJECTIVE_STATE_NUMBERED)
-                ++stopNumber;
+        if (kind == OBJECTIVE_STATE_NO_NUMBER)
             continue;
-        }
-        if (kind == OBJECTIVE_STATE_NO_NUMBER || row >= OBJECTIVE_ROWS)
+        int const number = stopNumber;
+        if (kind == OBJECTIVE_STATE_NUMBERED)
+            ++stopNumber;
+        ++listed;
+        if (listed <= m_ObjectiveFirstRow || row >= OBJECTIVE_ROWS)
             continue;
 
         if (kind == OBJECTIVE_STATE_NUMBERED)
         {
             GetIDsStringWWithRawFallback(IDS_OBJECTIVE_N, g_NNTextScratchA, g_NNTextScratchCapacity);
-            _swprintf(g_NNTextScratchB, g_NNTextScratchA, stopNumber);
-            ++stopNumber;
+            _swprintf(g_NNTextScratchB, g_NNTextScratchA, number);
         }
         else
         {
@@ -344,6 +342,7 @@ void CNNNavMap::RefreshObjectives()
         m_ObjectiveText[row]->SetText(g_NNTextScratchB);
         m_ObjectiveText[row]->Show();
         m_MissionObjective[row]->Show();
+        m_ObjectiveWaypoints[row] = index;
         ++row;
     }
 
