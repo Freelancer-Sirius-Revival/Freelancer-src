@@ -30,11 +30,10 @@ CharacterEncounter::CharacterEncounter()
 // Retail: 0x06ed4470
 char const* CharacterEncounter::FindActionText(CharacterEncounterActionType type) const
 {
-    for (std::vector<CharacterEncounterAction>::const_iterator it = Actions.begin();
-         it != Actions.end(); ++it)
+    for (CharacterEncounterAction const& action : Actions)
     {
-        if (it->Type == type)
-            return it->Text.Data;
+        if (action.Type == type)
+            return action.Text.Data;
     }
     return nullptr;
 }

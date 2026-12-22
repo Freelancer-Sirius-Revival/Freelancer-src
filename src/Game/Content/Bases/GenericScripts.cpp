@@ -198,11 +198,10 @@ char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeG
         for (std::vector<std::string>::iterator script = scripts.begin(); script != scripts.end(); ++script)
         {
             bool excludedFlag = false;
-            for (std::vector<std::string>::iterator name = excluded->second.begin();
-                 name != excluded->second.end(); ++name)
+            for (std::string const& excludedName : excluded->second)
             {
                 // Case-insensitive string compare (traits compare = _memicmp).
-                if (CompareScriptNames(*script, *name) == 0)
+                if (CompareScriptNames(*script, excludedName) == 0)
                 {
                     excludedFlag = true;
                     break;

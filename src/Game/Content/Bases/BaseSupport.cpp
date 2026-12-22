@@ -257,17 +257,16 @@ namespace
         if (shipID != 0)
             BuildMissionVendorOffers(base, &visit, state);
         unsigned int const baseID = base->BaseID;
-        for (std::vector<NewsItem>::iterator item = g_NewsItems.begin();
-             item != g_NewsItems.end(); ++item)
+        for (NewsItem& item : g_NewsItems)
         {
             // Signed stage bounds.
-            if (std::find(item->Bases.begin(), item->Bases.end(), baseID) == item->Bases.end())
+            if (std::find(item.Bases.begin(), item.Bases.end(), baseID) == item.Bases.end())
                 continue;
             int const stage = (int)state->GetMissionNumber();
-            if (stage < item->FromStage || stage > item->ToStage)
+            if (stage < item.FromStage || stage > item.ToStage)
                 continue;
-            item->Desc.BaseID = baseID;
-            unsigned long const handle = pub::GF::NewsBroadcastCreate(item->Desc);
+            item.Desc.BaseID = baseID;
+            unsigned long const handle = pub::GF::NewsBroadcastCreate(item.Desc);
             visit.NewsHandles.push_back(handle);
         }
         // The offers are copied without a reference; a second record for the player is
@@ -385,10 +384,8 @@ namespace
             // A player without a visit record still reaches the base test.
             if (visit != g_BaseVisits.end())
             {
-                for (std::vector<unsigned long>::iterator handle =
-                         visit->second.NewsHandles.begin();
-                     handle != visit->second.NewsHandles.end(); ++handle)
-                    pub::GF::NewsBroadcastDestroy(&*handle);
+                for (unsigned long& handle : visit->second.NewsHandles)
+                    pub::GF::NewsBroadcastDestroy(&handle);
                 visit->second.NewsHandles.clear();
                 ClearMissionVendorOffers(&visit->second);
                 g_BaseVisits.erase(visit);

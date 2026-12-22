@@ -109,8 +109,8 @@ CBaseFixture::CBaseFixture()
 BaseFixtureList::BaseFixtureList(BaseFixtureList const& other)
     : Fixtures(other.Fixtures)
 {
-    for (std::list<CBaseFixture*>::iterator it = Fixtures.begin(); it != Fixtures.end(); ++it)
-        (*it)->AddRef();
+    for (CBaseFixture* fixture : Fixtures)
+        fixture->AddRef();
 }
 
 // Release every own element and erase them, then -- unless self-assigned -- copy other's
@@ -122,8 +122,8 @@ BaseFixtureList& BaseFixtureList::operator=(BaseFixtureList const& other)
     Clear();
     if (this != &other)
         Fixtures = other.Fixtures;
-    for (std::list<CBaseFixture*>::iterator it = Fixtures.begin(); it != Fixtures.end(); ++it)
-        (*it)->AddRef();
+    for (CBaseFixture* fixture : Fixtures)
+        fixture->AddRef();
     return *this;
 }
 
@@ -143,8 +143,8 @@ void BaseFixtureList::Add(CBaseFixture* fixture)
 // Retail: 0x06ed2a00
 void BaseFixtureList::Clear()
 {
-    for (std::list<CBaseFixture*>::iterator it = Fixtures.begin(); it != Fixtures.end(); ++it)
-        (*it)->Release();
+    for (CBaseFixture* fixture : Fixtures)
+        fixture->Release();
     Fixtures.clear();
 }
 
@@ -299,11 +299,10 @@ void CContentBase::LoadRoom(INIReader* reader)
 // exist.
 void CContentBase::AssignNpcFactions()
 {
-    for (std::vector<BaseFaction>::iterator factionIt = Factions.begin();
-         factionIt != Factions.end(); ++factionIt)
+    for (BaseFaction& faction : Factions)
     {
-        std::vector<unsigned int>::iterator npcID = factionIt->Npcs.begin();
-        while (npcID != factionIt->Npcs.end())
+        std::vector<unsigned int>::iterator npcID = faction.Npcs.begin();
+        while (npcID != faction.Npcs.end())
         {
             std::map<unsigned int, BaseNpc>::iterator npcIt = Npcs.find(*npcID);
             if (npcIt == Npcs.end())
@@ -314,11 +313,11 @@ void CContentBase::AssignNpcFactions()
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: mBases.ini: [mBase] %s: [BaseFaction] 0x%08x names "
                         "npc 0x%08x, which has no [GF_NPC]; the npc is left out\n",
-                        __FILE__, __LINE__, baseNickname, factionIt->Group, *npcID);
-                npcID = factionIt->Npcs.erase(npcID);
+                        __FILE__, __LINE__, baseNickname, faction.Group, *npcID);
+                npcID = faction.Npcs.erase(npcID);
                 continue;
             }
-            npcIt->second.Desc.Affiliation = factionIt->Group;
+            npcIt->second.Desc.Affiliation = faction.Group;
             ++npcID;
         }
     }
@@ -417,10 +416,10 @@ CContentBase* FindContentBaseInfo(unsigned int const* baseID)
 // Retail: 0x06eab770
 BaseFaction* CContentBase::FindFaction(unsigned int group)
 {
-    for (std::vector<BaseFaction>::iterator it = Factions.begin(); it != Factions.end(); ++it)
+    for (BaseFaction& faction : Factions)
     {
-        if (it->Group == group)
-            return &*it;
+        if (faction.Group == group)
+            return &faction;
     }
     return nullptr;
 }
@@ -572,10 +571,10 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
 // Retail: 0x06eac2c0
 int CContentBase::GetRoomDensity(unsigned int roomID) const
 {
-    for (std::vector<BaseRoom>::const_iterator it = Rooms.begin(); it != Rooms.end(); ++it)
+    for (BaseRoom const& room : Rooms)
     {
-        if (it->RoomID == roomID)
-            return it->CharacterDensity;
+        if (room.RoomID == roomID)
+            return room.CharacterDensity;
     }
     return 0;
 }
@@ -632,21 +631,20 @@ void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
 // Retail: 0x06eaa3e0
 void CContentBase::OnPlayerEnter(unsigned int playerID)
 {
-    for (std::vector<BaseRoom>::iterator room = Rooms.begin(); room != Rooms.end(); ++room)
+    for (BaseRoom& room : Rooms)
     {
-        std::list<CBaseFixture*>& fixtures = room->Fixtures.Fixtures;
-        for (std::list<CBaseFixture*>::iterator node = fixtures.begin(); node != fixtures.end();
-             ++node)
+        std::list<CBaseFixture*>& fixtures = room.Fixtures.Fixtures;
+        for (CBaseFixture* placedFixture : fixtures)
         {
             // A counted local reference, released at the end of the iteration.
             RefHandle<CBaseFixture> fixture;
-            fixture = *node;
+            fixture = placedFixture;
             if (fixture != nullptr)
                 fixture->AddRef();
 
             bool skip = false;
             std::map<unsigned int, BaseRoomState>::iterator stateIt =
-                RoomStates.find(room->RoomID);
+                RoomStates.find(room.RoomID);
             if (stateIt != RoomStates.end())
             {
                 BaseRoomState& state = stateIt->second;
@@ -684,7 +682,7 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
             // The count is cut to the accessory slots.
             desc.Appearance.CopyFrom(&npc->Desc.Appearance);
             desc.Voice = npc->Desc.Voice;
-            desc.RoomID = room->RoomID;
+            desc.RoomID = room.RoomID;
             desc.Placement = fixture->Placement;
             desc.Role = fixture->Role.Data;
             desc.Fidget = fixture->Fidget.Data;
@@ -692,7 +690,7 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
 
             BarCharacterList::iterator character = AddBarCharacter(&desc);
             // The find always succeeds: AddBarCharacter has just created the state.
-            RoomStates.find(room->RoomID)->second.CharacterRefs.push_back(character);
+            RoomStates.find(room.RoomID)->second.CharacterRefs.push_back(character);
 
             BarOffer offer;
             npc->ChooseOffer(&offer, FindContentPlayerState(playerID));
@@ -706,10 +704,9 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
 // Retail: 0x06eaa790
 void CContentBase::OnPlayerExit(unsigned int playerID)
 {
-    for (std::map<unsigned int, BaseRoomState>::iterator state = RoomStates.begin();
-         state != RoomStates.end(); ++state)
+    for (auto& [roomID, state] : RoomStates)
     {
-        std::list<BarCharacterList::iterator>& refs = state->second.CharacterRefs;
+        std::list<BarCharacterList::iterator>& refs = state.CharacterRefs;
         std::list<BarCharacterList::iterator>::iterator ref = refs.begin();
         while (ref != refs.end())
         {

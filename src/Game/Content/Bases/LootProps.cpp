@@ -139,11 +139,10 @@ FLootProps* __cdecl FindLootProps(unsigned int const* nickname)
 // Retail: 0x06f05440
 void __cdecl CollectPhantomLoot(int const* toughness, std::vector<PhantomLoot const*>* out)
 {
-    for (std::vector<PhantomLoot>::const_iterator it = s_PhantomLoots.begin();
-         it != s_PhantomLoots.end(); ++it)
+    for (PhantomLoot const& loot : s_PhantomLoots)
     {
-        if (it->ToughnessMin > *toughness || it->ToughnessMax < *toughness)
+        if (loot.ToughnessMin > *toughness || loot.ToughnessMax < *toughness)
             continue;
-        out->insert(out->end(), 1, &*it);
+        out->insert(out->end(), 1, &loot);
     }
 }

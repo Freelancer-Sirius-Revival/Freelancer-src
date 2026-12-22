@@ -83,11 +83,10 @@ namespace
 
         items.reserve(base->Factions.size());
 
-        for (std::vector<BaseFaction>::const_iterator it = base->Factions.begin();
-             it != base->Factions.end(); ++it)
+        for (BaseFaction const& faction : base->Factions)
         {
-            if (!it->MissionTypes.empty())
-                items.push_back(VendorFaction(it->Group, it->Weight));
+            if (!faction.MissionTypes.empty())
+                items.push_back(VendorFaction(faction.Group, faction.Weight));
         }
 
         // FEELING_FRIENDLY and FEELING_NEUTRAL keep the candidate; anything else is erased in
@@ -250,14 +249,13 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     // The reason is reported whatever it is.
     pub::GF::ReportWhyMissionVendorEmpty(state->GetPlayerID(), reason);
 
-    for (std::vector<BarMissionOfferData>::iterator offer = offers.begin();
-         offer != offers.end(); ++offer)
+    for (BarMissionOfferData const& offer : offers)
     {
         MissionVendorOfferDescription desc;
         desc.Init();
 
         // The loader fills the description from the mission.
-        offer->Loader->GetOfferDescription(offer->Mission, &desc);
+        offer.Loader->GetOfferDescription(offer.Mission, &desc);
         // OfferKind = MISSION_OFFER_VENDOR (BaseSupport MISSION_RESPONSE reads it back as a
         // vendor offer), OfferID = the player's next offer id.
         desc.OfferKind = pub::Controller::MISSION_OFFER_VENDOR;
@@ -267,7 +265,7 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
         BaseVendorOffer record;
         record.VendorHandle = pub::GF::MissionVendorOfferCreate(desc);
         record.OfferID = desc.OfferID;
-        record.Data = *offer;
+        record.Data = offer;
 
         visit->VendorOffers.push_back(record);
     }
@@ -277,12 +275,11 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
 // Retail: 0x06f04a40
 void __cdecl ClearMissionVendorOffers(BaseVisit* visit)
 {
-    for (std::list<BaseVendorOffer>::iterator it = visit->VendorOffers.begin();
-         it != visit->VendorOffers.end(); ++it)
+    for (BaseVendorOffer& offer : visit->VendorOffers)
     {
-        pub::GF::MissionVendorOfferDestroy(&it->VendorHandle);
-        it->Data.Loader->ReleaseMission(it->Data.Mission);
-        it->Data.Loader->Release();
+        pub::GF::MissionVendorOfferDestroy(&offer.VendorHandle);
+        offer.Data.Loader->ReleaseMission(offer.Data.Mission);
+        offer.Data.Loader->Release();
     }
     visit->VendorOffers.clear();
 }

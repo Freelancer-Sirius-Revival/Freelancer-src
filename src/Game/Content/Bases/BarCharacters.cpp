@@ -63,10 +63,9 @@ namespace
     typename std::vector<ChoiceType>::const_iterator PickWeighted(std::vector<ChoiceType> const& choices)
     {
         double sum = 0.0;
-        for (typename std::vector<ChoiceType>::const_iterator it = choices.begin();
-             it != choices.end(); ++it)
+        for (ChoiceType const& choice : choices)
         {
-            sum += it->Weight;
+            sum += choice.Weight;
         }
         float const sumF = (float)sum;
         if (sum == 0.0)
@@ -327,9 +326,9 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 // Retail: 0x06eac160
 bool BaseRoomState::HasLock(unsigned int playerID, int placement) const
 {
-    for (std::list<BarPlacementLock>::const_iterator it = Locks.begin(); it != Locks.end(); ++it)
+    for (BarPlacementLock const& lock : Locks)
     {
-        if (it->PlayerID == playerID && it->Placement == placement)
+        if (lock.PlayerID == playerID && lock.Placement == placement)
             return true;
     }
     return false;
@@ -338,9 +337,9 @@ bool BaseRoomState::HasLock(unsigned int playerID, int placement) const
 // Retail: 0x06eac190
 bool BaseRoomState::HasCharacter(unsigned int playerID, int placement) const
 {
-    for (BarCharacterList::const_iterator it = Characters.begin(); it != Characters.end(); ++it)
+    for (BarCharacter const& character : Characters)
     {
-        if (it->PlayerID == playerID && it->Placement == placement)
+        if (character.PlayerID == playerID && character.Placement == placement)
             return true;
     }
     return false;
@@ -349,11 +348,11 @@ bool BaseRoomState::HasCharacter(unsigned int playerID, int placement) const
 // Retail: 0x06eac1c0
 void BaseRoomState::AddLock(unsigned int playerID, int placement)
 {
-    for (std::list<BarPlacementLock>::iterator it = Locks.begin(); it != Locks.end(); ++it)
+    for (BarPlacementLock& lock : Locks)
     {
-        if (it->PlayerID == playerID && it->Placement == placement)
+        if (lock.PlayerID == playerID && lock.Placement == placement)
         {
-            ++it->Count;
+            ++lock.Count;
             return;
         }
     }
@@ -383,9 +382,9 @@ bool BaseRoomState::FindCharacter(FixedString<32> const* role, unsigned int play
 int BaseRoomState::CountCharacters(unsigned int playerID) const
 {
     int count = 0;
-    for (BarCharacterList::const_iterator it = Characters.begin(); it != Characters.end(); ++it)
+    for (BarCharacter const& character : Characters)
     {
-        if (it->PlayerID == playerID)
+        if (character.PlayerID == playerID)
             ++count;
     }
     return count;
@@ -414,10 +413,9 @@ void CContentBase::RemoveBarCharacter(int /*sceneID*/, BarCharacterList::iterato
     if (keepRoles != nullptr)
     {
         // Case-sensitive.
-        for (std::vector<RTCScriptRole>::const_iterator keep = keepRoles->begin();
-             keep != keepRoles->end(); ++keep)
+        for (RTCScriptRole const& keptRole : *keepRoles)
         {
-            if (strcmp(keep->Role.Data, character->Role.Data) == 0)
+            if (strcmp(keptRole.Role.Data, character->Role.Data) == 0)
                 return;
         }
     }
@@ -445,10 +443,9 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
         Characters.begin() != Characters.end())
     {
         BarCharacterList::iterator first = *Characters.begin();
-        for (std::vector<RTCScriptRole>::const_iterator keep = keepRoles->begin();
-             keep != keepRoles->end(); ++keep)
+        for (RTCScriptRole const& keptRole : *keepRoles)
         {
-            if (strcmp(first->Role.Data, keep->Role.Data) == 0)
+            if (strcmp(first->Role.Data, keptRole.Role.Data) == 0)
             {
                 keepFirst = true;
                 break;
@@ -466,9 +463,8 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
         first.Behavior = NO_BASE_DB_HANDLE;
     }
 
-    for (std::vector<BarCharacterList::iterator>::iterator it = Characters.begin();
-         it != Characters.end(); ++it)
-        Base->RemoveBarCharacter(SceneID, *it, keepRoles);
+    for (BarCharacterList::iterator character : Characters)
+        Base->RemoveBarCharacter(SceneID, character, keepRoles);
     Characters.clear();
 
     // The room state is missing when the base has been unloaded before the scene ends; the
@@ -480,13 +476,12 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
         return;
     }
 
-    for (std::vector<int>::iterator placement = Placements.begin();
-         placement != Placements.end(); ++placement)
+    for (int placement : Placements)
     {
         for (std::list<BarPlacementLock>::iterator lock = state->Locks.begin();
              lock != state->Locks.end(); ++lock)
         {
-            if (lock->PlayerID == PlayerID && lock->Placement == *placement)
+            if (lock->PlayerID == PlayerID && lock->Placement == placement)
             {
                 if (--lock->Count == 0)
                     state->Locks.erase(lock);
@@ -544,11 +539,10 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
              .first->second;
 
     scene.Placements.reserve(script->ReservedSpots.size());
-    for (std::vector<int>::const_iterator spot = script->ReservedSpots.begin();
-         spot != script->ReservedSpots.end(); ++spot)
+    for (int spot : script->ReservedSpots)
     {
-        roomState->AddLock(playerID, *spot);
-        scene.Placements.push_back(*spot);
+        roomState->AddLock(playerID, spot);
+        scene.Placements.push_back(spot);
     }
 
     int const roleCount = (int)script->Roles.size();
@@ -632,16 +626,15 @@ void CContentBase::RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const*
 bool CContentBase::FindBarCharacter(BarCharacterList::iterator* outCharacter,
                                     BaseRoomState** outRoomState, unsigned int characterID)
 {
-    for (std::map<unsigned int, BaseRoomState>::iterator state = RoomStates.begin();
-         state != RoomStates.end(); ++state)
+    for (auto& [roomID, state] : RoomStates)
     {
-        for (BarCharacterList::iterator it = state->second.Characters.begin();
-             it != state->second.Characters.end(); ++it)
+        for (BarCharacterList::iterator it = state.Characters.begin();
+             it != state.Characters.end(); ++it)
         {
             if (it->CharacterID == characterID)
             {
                 *outCharacter = it;
-                *outRoomState = &state->second;
+                *outRoomState = &state;
                 return true;
             }
         }
@@ -677,9 +670,9 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     int reputation = player->GetReputation();
     pub::Reputation::GetReputation(reputation, Desc.Affiliation, feeling);
 
-    for (std::vector<BaseNpcBribe>::const_iterator it = Bribes.begin(); it != Bribes.end(); ++it)
+    for (BaseNpcBribe const& bribe : Bribes)
     {
-        if (!it->IsOffered(player))
+        if (!bribe.IsOffered(player))
             continue;
 
         BarOfferChoice choice;
@@ -689,9 +682,9 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         break;
     }
 
-    for (std::vector<BaseNpcKnow>::const_iterator it = Knows.begin(); it != Knows.end(); ++it)
+    for (BaseNpcKnow const& know : Knows)
     {
-        if (!it->IsOffered(player, feeling))
+        if (!know.IsOffered(player, feeling))
             continue;
 
         BarOfferChoice choice;
@@ -702,9 +695,9 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     }
 
     unsigned int bestRumor = 0;
-    for (std::vector<BaseNpcRumor>::const_iterator it = Rumors.begin(); it != Rumors.end(); ++it)
+    for (BaseNpcRumor const& rumor : Rumors)
     {
-        unsigned int weight = (unsigned int)it->GetWeight(player, feeling);
+        unsigned int weight = (unsigned int)rumor.GetWeight(player, feeling);
         if (weight > bestRumor)
             bestRumor = weight;
     }
@@ -806,15 +799,14 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     {
         std::vector<BarRumorChoice> rumorChoices;
         rumorChoices.reserve(Rumors.size());
-        for (std::vector<BaseNpcRumor>::const_iterator it = Rumors.begin(); it != Rumors.end();
-             ++it)
+        for (BaseNpcRumor const& rumor : Rumors)
         {
-            int weight = it->GetWeight(player, feeling);
+            int weight = rumor.GetWeight(player, feeling);
             if (weight == 0)
                 continue;
 
             BarRumorChoice choice;
-            choice.Rumor = &*it;
+            choice.Rumor = &rumor;
             choice.Weight = (float)(double)(unsigned int)weight;
             rumorChoices.insert(rumorChoices.end(), choice);
         }

@@ -269,13 +269,12 @@ namespace
                 return;
             // Neither the state nor its base is tested.
             CContentBase* base = FindContentPlayerState(msg->PlayerID)->GetBaseRecord();
-            for (std::vector<BarCharacterList::iterator>::iterator it = found->second.begin();
-                 it != found->second.end(); ++it)
+            for (BarCharacterList::iterator character : found->second)
             {
-                (*it)->SetBehavior(NO_BASE_DB_HANDLE);
+                character->SetBehavior(NO_BASE_DB_HANDLE);
                 BarOffer noOffer;
-                (*it)->SetOffer(&noOffer);
-                base->RemoveBarCharacter(-1, *it, nullptr);
+                character->SetOffer(&noOffer);
+                base->RemoveBarCharacter(-1, character, nullptr);
             }
             m_PlayerNpcs.erase(found);
         }
