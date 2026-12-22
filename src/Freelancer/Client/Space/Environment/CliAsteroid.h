@@ -40,6 +40,14 @@ struct AsteroidBillboardRock
     float Phase;                      // index / rock count, the density-cull threshold
 };
 
+// The colours of the billboard rocks' vertices: the apex, and the base by the rock's flips
+// (FlipU + 2 * FlipV).
+struct AsteroidBillboardColors
+{
+    ColorRGB Center;
+    ColorRGB Corner[4];
+};
+
 // The field's billboard rocks (CliAsteroid::m_Billboard): a sphere of sprite rocks ahead of the
 // camera, drawn beyond the real asteroid cubes.
 struct AsteroidBillboardBlock
@@ -63,19 +71,15 @@ private:
     float m_SphereFadeWidth;            // ctor 700; EnsureRocks: R * fade pct, the
                                       // shell of the sphere the rocks fade out in
     float m_FadeDistPercent;            // fade_dist_percent (def 0.3)
-    float m_Up[3];                      // ctor (0, 1, 0); Draw rewrites it
+    Vector m_Up;                        // ctor (0, 1, 0); Draw rewrites it
                                       // every draw as normalise(right x forward)
     float m_NearFadeEnd;                // SetFadePlanes max(fade planes): fully drawn
                                       // from this depth on
     float m_NearFadeStart;              // SetFadePlanes min(fade planes): hidden
                                       // below this depth
     int m_MaxLights;                    // ctor 4, ComputeLighting's light cap
-    float m_TintedDiffuse0;             // ApplyTints out
-    float m_TintedDiffuse1;
-    float m_TintedDiffuse2;
-    float m_TintedAmbient0;
-    float m_TintedAmbient1;
-    float m_TintedAmbient2;
+    ColorRGB m_TintedDiffuse;           // ApplyTints out
+    ColorRGB m_TintedAmbient;
     ColorRGB m_ColorShift;              // color_shift
     float m_AmbientIntensity;
     float m_CountScale;
@@ -85,23 +89,21 @@ private:
 
 public:
     // The ambient colour (D3DRS_AMBIENT * ambient_intensity / 255 * tinted ambient *
-    // color_shift) into all five outputs, then for up to m_MaxLights directional lights within
+    // color_shift) in all five colours, then for up to m_MaxLights directional lights within
     // 100 of pos, each light's ambient share and its tinted diffuse colour weighted by how far
-    // the light faces each of the five directions forward + right, forward - right,
-    // forward + up, forward - up and forward; each output clamped to 1.0 per component.
-    void ComputeLighting(Vector const* pos, Vector const* forward, float const* up,
-                         Vector const* right, float* outCenter, float* outCorner0, float* outCorner1,
-                         float* outCorner2, float* outCorner3);
+    // the light faces the colour's direction: forward + right, forward - right, forward + up and
+    // forward - up for the corners, forward for the centre; each channel clamped to 1.0.
+    AsteroidBillboardColors ComputeLighting(Vector const& pos, Vector const& forward,
+                                            Vector const& right) const;
 
     // The field tick passes the field's m_ExclusionMgr and Exclusion::EOT_BILLBOARD.
     void Draw(CSpaceCamera* camera, Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType);
     // Draw's phases.
     Vector UpdateBasis(Vector const& forward);
     bool PlaceRock(AsteroidBillboardRock* rock, Vector const& farCenter, bool scatterAll,
-                   double radiusSq, Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType,
-                   double& distSq);
-    bool FadeRock(AsteroidBillboardRock* rock, Vector const& camPos, Vector const& forward, double distSq,
-                  double radiusSq, double innerSq, double invFadeSq);
+                   Exclusion::CAsteroidExclusionZoneMgr* excl, Exclusion::ExcludeObjectType excludeType,
+                   float& distSq);
+    bool FadeRock(AsteroidBillboardRock* rock, Vector const& camPos, Vector const& forward, float distSq);
 
     // The [AsteroidBillboards] values; `shape` is found in Shapes.
     void ParseINI(INIReader& reader, ShapeDB* shapes);
@@ -111,8 +113,8 @@ public:
     bool NearCamera(Vector const& camPos);
     // One rock as a single triangle into g_AsteroidBillboardBatch; the
     // block itself is not read (AsteroidBillboardBatch.cpp).
-    void EmitRock(AsteroidBillboardRock* rock, Vector const* right, float const* up,
-                  ColorRGB const* cornerColor, float const* centerColor);
+    void EmitRock(AsteroidBillboardRock const& rock, Vector const& right, ColorRGB const& cornerColor,
+                  ColorRGB const& centerColor);
     // m_NearFadeEnd = max(a, b), m_NearFadeStart = min(a, b).
     void SetFadePlanes(float a, float b);
     // The tinted colours from the field's diffuse and ambient.
@@ -127,8 +129,8 @@ struct AsteroidBandParticle
     Vector Pos = {0.0f, 0.0f, 0.0f};             // on the ring, in world space
     float HalfHeight = 1000.0f;                  // the band's halved height
     Vector Normal = {0.0f, 0.0f, 0.0f};          // from the two neighbours
-    float ColorFront[3] = {1.0f, 1.0f, 1.0f};    // BakeLighting: drawn when facing
-    float ColorBack[3] = {0.2f, 0.2f, 0.2f};     // BakeLighting: drawn otherwise
+    ColorRGB ColorFront = {1.0f, 1.0f, 1.0f};    // BakeLighting: drawn when facing
+    ColorRGB ColorBack = {0.2f, 0.2f, 0.2f};     // BakeLighting: drawn otherwise
     float Fade = 1.0f;                           // UpdateFade
     bool Facing = true;                          // UpdateFade: the camera on the normal's side
 
@@ -163,7 +165,7 @@ private:
     TexShape const* m_Shape = nullptr;  // shape
     Universe::IZone* m_Zone = nullptr;  // the field's zone, or the exclusion band's "zone"
     float m_AmbientIntensity = 1.0f;    // ambient_intensity
-    float m_TintedDiffuse[3] = {1.0f, 1.0f, 1.0f};   // ApplyTints: color_shift * field diffuse
+    ColorRGB m_TintedDiffuse = {1.0f, 1.0f, 1.0f};   // ApplyTints: color_shift * field diffuse
     ColorRGB m_TintedAmbient = {1.0f, 1.0f, 1.0f};   // ApplyTints: color_shift * field ambient
     ColorRGB m_ColorShift = {1.0f, 1.0f, 1.0f};      // color_shift
     ColorRGB m_AmbientIncrease = {0.0f, 0.0f, 0.0f}; // SetAmbientIncrease: the field's
@@ -211,8 +213,8 @@ public:
     float GetPieceRadius(int pieceIndex);
     // The tinted colours from the field's diffuse and ambient.
     void ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient);
-    // Copies the three floats; rgb is the field's ambient_increase divided by 255.
-    void SetAmbientIncrease(ColorRGB const* rgb);
+    // The field's ambient_increase divided by 255.
+    void SetAmbientIncrease(ColorRGB const& increase);
 };
 
 // One vertex of the asteroid meshes, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2, as
@@ -373,12 +375,8 @@ private:
     // The archetype's mesh, read through m_MeshDesc; empty without an archetype or mesh.
     std::vector<AsteroidMeshVertex> m_MeshVertices;
     std::vector<unsigned short> m_MeshIndices;
-    float m_TintedDiffuse0 = 1.0f;
-    float m_TintedDiffuse1 = 1.0f;
-    float m_TintedDiffuse2 = 1.0f;
-    float m_TintedAmbient0 = 1.0f;
-    float m_TintedAmbient1 = 1.0f;
-    float m_TintedAmbient2 = 1.0f;
+    ColorRGB m_TintedDiffuse = {1.0f, 1.0f, 1.0f};
+    ColorRGB m_TintedAmbient = {1.0f, 1.0f, 1.0f};
     ColorRGB m_ColorShift = {1.0f, 1.0f, 1.0f};
     float m_DetailScale = 1.0f;
 public:
@@ -447,11 +445,6 @@ void CliAsteroidUpdateFields(CSpaceCamera* camera, float dt);
 // Every registered field destroyed and freed, then the list emptied. Called
 // from the StarSys system unload.
 void CliAsteroidDestroyAll();
-// Each of the three floats not below 1.0 (NaN included) becomes 1.0; nothing
-// is clamped from below. Used for the dynamic asteroid tints and the billboard centre colour.
-void CliAsteroidClampColorToOne(float* rgb);
-// out = a * b per component; returns out.
-ColorRGB* CliAsteroidMulColor(ColorRGB* out, float const* a, float const* b);
 // The vertex source descriptor over vertCount asteroid mesh vertices. Used by the field mesh merge
 // and the dynamic asteroid parse.
 void CliAsteroidFillVertexSource(RpVertexSrcDesc* desc, AsteroidMeshVertex const* vertices, unsigned short vertCount);

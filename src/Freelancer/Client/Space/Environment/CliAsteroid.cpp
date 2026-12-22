@@ -140,74 +140,40 @@ namespace
     void CliAsteroidFillMeshDesc(RpVertexSrcDesc* desc, AsteroidMeshVertex const* vertices, unsigned short vertCount);
 } // namespace
 
-// Only "less" keeps v; greater, equal and NaN store 1.0. There is no lower bound.
-float ClampTintUpper(float v)
-{
-    if (v < 1.0f)
-        return v;
-    return 1.0f;
-}
-
 int FloatToIntTrunc(float v)
 {
     return (int)v;
 }
 
-// Helpers local to this file.
-namespace
-{
-    void ScaleRGB255(ColorRGB* out, float r, float g, float b)
-    {
-        out->r = r * (1.0f / 255.0f);
-        out->g = g * (1.0f / 255.0f);
-        out->b = b * (1.0f / 255.0f);
-    }
-} // namespace
-
 // Always writes m_FillDetailScale; the rest only for a loaded field (m_Loaded).
 // Retail: 0x00524880
 void CliAsteroid::ApplyDetail(float detail)
 {
-    // (1 - d) is kept as a float for the dynamic block below, while m_FillDetailScale uses the
-    // unrounded value, times distance_scale.
-    double const oneMinusDetail = 1.0 - (double)detail;
-    float const oneMinusDetailF = (float)oneMinusDetail;
+    // The common field places the colliding asteroids within this distance.
+    double const oneMinusDetail = 1.0 - detail;
     m_FillDetailScale = (float)(
-        (oneMinusDetail * (double)FILL_SCALE_AT_ZERO_DETAIL + (double)detail) * (double)s_AsteroidDistanceScale);
+        (oneMinusDetail * FILL_SCALE_AT_ZERO_DETAIL + detail) * s_AsteroidDistanceScale);
     if (!m_Loaded || m_CmnField == nullptr)
         return;
 
-    int const syncedFill = (int)(
-        (double)m_FillDist * (double)m_FillDetailScale);
-    m_CmnField->SetFillDist(syncedFill);
+    double const fillDist = (double)m_FillDist * m_FillDetailScale;
+    m_CmnField->SetFillDist((int)fillDist);
 
     if (m_HasBillboards)
     {
-        // fillScaled is rounded to float before the add.
-        float const fillScaled = (float)(
-            (double)m_FillDist * (double)m_FillDetailScale);
-        float const fadeFar = (float)(
-            (double)m_CubeSize * (double)CUBE_MARGIN_FACTOR +
-            (double)fillScaled);
-        m_Billboard.SetFadePlanes(fillScaled, fadeFar);
+        float const fadeNear = m_FillDist * m_FillDetailScale;
+        m_Billboard.SetFadePlanes(fadeNear, fadeNear + m_CubeSize * CUBE_MARGIN_FACTOR);
         m_Billboard.SetQuality(detail);
     }
 
     if (m_ExclusionMgr != nullptr)
-    {
-        // The distance is squared unrounded.
-        double const cliDist = (double)m_FillDist *
-                               (double)m_FillDetailScale *
-                               (double)CLI_EXCLUSION_REACH_FACTOR;
-        CliAsteroidExclusionInline::SetMaxCliDist(m_ExclusionMgr, cliDist);
-    }
+        CliAsteroidExclusionInline::SetMaxCliDist(m_ExclusionMgr, fillDist * CLI_EXCLUSION_REACH_FACTOR);
 
     // Every dynamic asteroid manager gives up its rocks and gets empty slots for the new detail
-    // (no zero guard on the inverse). Each rounded to float before the next step.
+    // (no zero guard on the inverse).
     float const dynDetail = (float)(
-        (double)oneMinusDetailF * (double)DYNAMIC_SCALE_AT_ZERO_DETAIL +
-        (double)detail);
-    float const invDyn = (float)(1.0 / (double)dynDetail);
+        (double)(1.0f - detail) * DYNAMIC_SCALE_AT_ZERO_DETAIL + detail);
+    float const invDyn = 1.0f / dynDetail;
     for (std::unique_ptr<CliDynamicAsteroid> const& manager : m_DynamicAsteroids)
     {
         manager->ReleaseSlots();
@@ -232,17 +198,11 @@ CliAsteroid::CliAsteroid()
     m_DiffuseColor = {1.0f, 1.0f, 1.0f};
     m_AmbientColor = {1.0f, 1.0f, 1.0f};
 
-    m_Billboard.m_Up[0] = 0.0f;
-    m_Billboard.m_Up[1] = 1.0f;
-    m_Billboard.m_Up[2] = 0.0f;
+    m_Billboard.m_Up = {0.0f, 1.0f, 0.0f};
     m_Billboard.m_MaxLights = 4;
 
-    m_Billboard.m_TintedDiffuse0 = 1.0f;
-    m_Billboard.m_TintedDiffuse1 = 1.0f;
-    m_Billboard.m_TintedDiffuse2 = 1.0f;
-    m_Billboard.m_TintedAmbient0 = 1.0f;
-    m_Billboard.m_TintedAmbient1 = 1.0f;
-    m_Billboard.m_TintedAmbient2 = 1.0f;
+    m_Billboard.m_TintedDiffuse = {1.0f, 1.0f, 1.0f};
+    m_Billboard.m_TintedAmbient = {1.0f, 1.0f, 1.0f};
     m_Billboard.m_ColorShift = {1.0f, 1.0f, 1.0f};
 
     m_Billboard.m_SphereRadius = 2500.0f;
@@ -364,11 +324,9 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
 void CliAsteroid::TintBand(AsteroidBand& band)
 {
     band.ApplyTints(&m_DiffuseColor, &m_AmbientColor);
-    ColorRGB inc;
-    ScaleRGB255(&inc, (float)m_AmbientIncrease0,
-                (float)m_AmbientIncrease1,
-                (float)m_AmbientIncrease2);
-    band.SetAmbientIncrease(&inc);
+    ColorRGB const increase = {(float)m_AmbientIncrease0, (float)m_AmbientIncrease1,
+                               (float)m_AmbientIncrease2};
+    band.SetAmbientIncrease(increase * (1.0f / 255.0f));
 }
 
 // Add a band from the [ExclusionBand] section the reader is in.
@@ -468,8 +426,7 @@ void CliAsteroid::RaiseBillboardCount()
         use = maxBb;
     int const oldCount = m_Billboard.m_Count;
     m_Billboard.m_Count = use;
-    m_Billboard.m_DensityScale = (float)(
-        (double)oldCount / (double)use);
+    m_Billboard.m_DensityScale = (float)oldCount / (float)use;
     m_ExclusionMgr->NormalizeBillboardDensity(use);
 }
 
@@ -563,7 +520,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
             reader.SetState(saved);
             m_CmnField->Load(reader, m_CubeSize);
             m_CmnField->SetFillDist((int)(
-                (double)m_FillDist * (double)m_FillDetailScale));
+                (double)m_FillDist * m_FillDetailScale));
             m_CmnField->SetEmptyFreq(m_EmptyCubeFreq);
             m_ExclusionMgr = m_CmnField->GetExclusionMgr();
         }
@@ -603,16 +560,12 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
         m_ExclusionPieceCount += (unsigned)pieceCount;
     }
 
-    // fillScaled is rounded to float before the add.
     if (m_HasBillboards)
     {
         m_Billboard.m_ZoneRef = Zone;
         m_Billboard.EnsureRocks();
-        float const fillScaled = (float)(
-            (double)m_FillDist * (double)m_FillDetailScale);
-        float const fadeFar = (float)(
-            (double)m_CubeSize * CUBE_MARGIN_FACTOR + (double)fillScaled);
-        m_Billboard.SetFadePlanes(fillScaled, fadeFar);
+        float const fadeNear = m_FillDist * m_FillDetailScale;
+        m_Billboard.SetFadePlanes(fadeNear, fadeNear + m_CubeSize * CUBE_MARGIN_FACTOR);
     }
 
     // The two exclusion distances: the CliAsteroid distance squared unrounded, and the dynamic
@@ -620,9 +573,7 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
     if (m_ExclusionMgr != nullptr)
     {
         CliAsteroidExclusionInline::SetMaxCliDist(
-            m_ExclusionMgr, (double)m_FillDist *
-                                    (double)m_FillDetailScale *
-                                    (double)CLI_EXCLUSION_REACH_FACTOR);
+            m_ExclusionMgr, (double)m_FillDist * m_FillDetailScale * CLI_EXCLUSION_REACH_FACTOR);
         m_ExclusionMgr->SetMaxDynamicasteroidExclusionDistance(DYNAMIC_EXCLUSION_DIST);
     }
 
@@ -710,29 +661,6 @@ CliAsteroid::~CliAsteroid()
         m_Material = nullptr;
     }
     m_Shapes.Clear();
-}
-
-// Retail: 0x00521fa0
-void CliAsteroidClampColorToOne(float* rgb)
-{
-    for (int index = 0; index < 3; ++index)
-    {
-        if (!(rgb[index] < 1.0f))
-            rgb[index] = 1.0f;
-    }
-}
-
-// Retail: 0x00522000
-ColorRGB* CliAsteroidMulColor(ColorRGB* out, float const* a, float const* b)
-{
-    // Products computed z, y, x, stored x, y, z.
-    float const z = a[2] * b[2];
-    float const y = a[1] * b[1];
-    float const x = a[0] * b[0];
-    out->r = x;
-    out->g = y;
-    out->b = z;
-    return out;
 }
 
 // Retail: 0x005267f0
@@ -973,12 +901,6 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
 {
     ICamera* const camera = AsCamera(cam);
 
-    // The orientation's third column times scale, each product stored as a float.
-    Matrix const* const orient = camera->GetOrientation();
-    float const axisX = orient->e[0][2] * scale;
-    float const axisY = orient->e[1][2] * scale;
-    float const axisZ = orient->e[2][2] * scale;
-
     // With contains_fog_zone: a field controller with the camera inside it becomes
     // m_FogNebula and its inside fade the fog factor; otherwise m_FogNebula = nullptr. Without
     // the flag m_FogNebula is left as it is.
@@ -997,11 +919,8 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
         }
     }
 
-    Vector const* const camPos = camera->GetPosition();
-    Vector point;
-    point.x = axisX + camPos->x;
-    point.y = axisY + camPos->y;
-    point.z = axisZ + camPos->z;
+    Vector const point =
+        *camera->GetPosition() + GetMatrixColumn(*camera->GetOrientation(), 2) * scale;
     SpaceApplyObjectLighting(&point, LIGHT_AROUND_RADIUS, cam, m_FogNebula, fogFactor, true);
 
     unsigned char ambient[3];
@@ -1076,11 +995,8 @@ namespace
         for (size_t vertexIndex = firstVertex; vertexIndex < vertices.size(); ++vertexIndex)
         {
             AsteroidMeshVertex* const vert = &vertices[vertexIndex];
-            vert->Position = RotateVector(entry.Orient, vert->Position);
+            vert->Position = RotateVector(entry.Orient, vert->Position) + entry.Extent;
             vert->Normal = RotateVector(entry.Orient, vert->Normal);
-            vert->Position.x = entry.Extent.x + vert->Position.x;
-            vert->Position.y = vert->Position.y + entry.Extent.y;
-            vert->Position.z = vert->Position.z + entry.Extent.z;
         }
     }
 } // namespace
@@ -1188,13 +1104,10 @@ namespace
     unsigned const RS_ASTEROID_CULL[] = {D3DRS_COLORVERTEX, 0, 0};
     // The {state, value} walk is BillboardApplyRenderStates (AsteroidBillboardBatch.h).
 
-    // A snapped coordinate strictly greater than 0 gets + 0.1f, anything else (NaN included)
-    // - 0.1f, unrounded, then _ftol.
+    // A snapped coordinate as an integer.
     int AsteroidCubeCoord(float v)
     {
-        if (v > 0.0f)
-            return AsteroidFtol((double)v + 0.1f);
-        return AsteroidFtol((double)v - 0.1f);
+        return (int)(v > 0.0f ? v + 0.1f : v - 0.1f);
     }
 
     // The bound update after every later seed: else-if.
@@ -1206,36 +1119,6 @@ namespace
             *maximum = v;
     }
 
-    Vector AsteroidVec(float x, float y, float z)
-    {
-        Vector v = {x, y, z};
-        return v;
-    }
-
-    // Three products, each rounded to float.
-    Vector AsteroidScale(Vector const& v, double s)
-    {
-        return AsteroidVec((float)(v.x * s), (float)(v.y * s),
-                           (float)(v.z * s));
-    }
-
-    // a + b and a - b, per component.
-    Vector AsteroidAdd(Vector const& a, Vector const& b)
-    {
-        return AsteroidVec(a.x + b.x, a.y + b.y, a.z + b.z);
-    }
-
-    Vector AsteroidSub(Vector const& a, Vector const& b)
-    {
-        return AsteroidVec(a.x - b.x, a.y - b.y, a.z - b.z);
-    }
-
-    // The side-plane dot product in this order: (d.x*v.x + d.z*v.z) + d.y*v.y.
-    double AsteroidPlaneDot(Vector const& d, Vector const& v)
-    {
-        return ((double)d.x * v.x + (double)d.z * v.z) +
-               (double)d.y * v.y;
-    }
 } // namespace
 
 // The MSVCRT _ftol conversion: truncation toward zero; only the low 32 bits are kept.
@@ -1363,44 +1246,31 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     Transform viewXform = *camera->GetViewTransform();
 
     // The two angles in radians, stored as floats; sine and cosine of pi/2 minus each.
-    float const fovY = (float)((double)camera->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT);
+    float const fovY = camera->GetFovYDeg() * DEGREES_TO_RADIANS_FLOAT;
     // Hor+: GetHalfFovXDeg keeps the 4:3 angle, but the side planes of this cull cone must
     // match the frustum, whose horizontal tangent is tan(fovy) * aspect (the original uses
     // GetHalfFovXDeg in degrees times 0.017453292f).
-    float const halfFovX = (float)(
-        atan(tan((double)fovY) * (double)camera->GetAspect()));
-    double const angleX = (double)HALF_PI_FLOAT - halfFovX;
-    double const angleY = (double)HALF_PI_FLOAT - fovY;
-    float const sinX = (float)sin(angleX);
-    float const cosX = (float)cos(angleX);
-    float const sinY = (float)sin(angleY);
-    float const cosY = (float)cos(angleY);
+    float const tanY = tanf(fovY);
+    float const tanX = tanY * camera->GetAspect();
+    float const halfFovX = atanf(tanX);
 
-    // The camera's axes (the orientation's columns) and position.
-    Matrix const orient9 = *camera->GetOrientation();
+    // The camera's axes and position.
+    Matrix const& orientation = *camera->GetOrientation();
     Vector const camPos = *camera->GetPosition();
-    Vector const col0 = AsteroidVec(orient9.e[0][0], orient9.e[1][0], orient9.e[2][0]);
-    Vector const col1 = AsteroidVec(orient9.e[0][1], orient9.e[1][1], orient9.e[2][1]);
-    Vector const col2 = AsteroidVec(orient9.e[0][2], orient9.e[1][2], orient9.e[2][2]);
-    Vector const eye = camPos;
+    Vector const right = GetMatrixColumn(orientation, 0);
+    Vector const up = GetMatrixColumn(orientation, 1);
+    Vector const forward = -GetMatrixColumn(orientation, 2);
 
-    // The four side-plane directions.
-    Vector const backX = AsteroidScale(col2, cosX);
-    Vector const d0 = AsteroidSub(AsteroidScale(col0, -sinX), backX);
-    Vector const d1 = AsteroidSub(AsteroidScale(col0, sinX), backX);
-    Vector const backY = AsteroidScale(col2, cosY);
-    Vector const d2 = AsteroidSub(AsteroidScale(col1, -sinY), backY);
-    Vector const d3 = AsteroidSub(AsteroidScale(col1, sinY), backY);
+    // The inward normals of the four side planes.
+    Vector const rightNormal = forward * sinf(halfFovX) - right * cosf(halfFovX);
+    Vector const leftNormal = forward * sinf(halfFovX) + right * cosf(halfFovX);
+    Vector const topNormal = forward * sinf(fovY) - up * cosf(fovY);
+    Vector const bottomNormal = forward * sinf(fovY) + up * cosf(fovY);
 
-    float const margin = (float)((double)m_CubeSize * CUBE_MARGIN_FACTOR);
-    Vector const nearPt = AsteroidAdd(eye, AsteroidScale(col2, margin));
+    float const margin = m_CubeSize * CUBE_MARGIN_FACTOR;
+    Vector const nearPt = camPos - forward * margin;
 
-    // The tangents are rounded to float, the fill stays unrounded.
-    float const tanX = (float)tan((double)halfFovX);
-    float const tanY = (float)tan((double)fovY);
-    double const fill = (double)m_FillDist * m_FillDetailScale;
-    int const extX = AsteroidFtol(tanX * fill);
-    int const extY = AsteroidFtol(tanY * fill);
+    float const fill = m_FillDist * m_FillDetailScale;
 
     // The first seed sets both bounds on every axis.
     int minX = 0;
@@ -1410,31 +1280,22 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
     int minZ = 0;
     int maxZ = 0;
     {
-        Vector const seed =
-            cmn->ClosestCubePos(AsteroidAdd(AsteroidScale(col2, m_CubeSize), eye));
+        Vector const seed = cmn->ClosestCubePos(camPos - forward * (float)m_CubeSize);
         minX = maxX = AsteroidCubeCoord(seed.x);
         minY = maxY = AsteroidCubeCoord(seed.y);
         minZ = maxZ = AsteroidCubeCoord(seed.z);
     }
 
-    // negZ is kept for the depth test.
-    Vector const negZ = AsteroidVec(-col2.x, -col2.y, -col2.z);
-    Vector const farCentre = AsteroidAdd(AsteroidScale(negZ, fill), eye);
-    Vector const latX = AsteroidScale(col0, extX);
-    Vector const latY = AsteroidScale(col1, extY);
-
     // Four more seeds at the far corners.
     {
-        Vector const farXp = AsteroidAdd(farCentre, latX);
-        Vector const farXm = AsteroidSub(farCentre, latX);
-        Vector seeds[4];
-        seeds[0] = AsteroidAdd(farXp, latY);
-        seeds[1] = AsteroidSub(farXp, latY);
-        seeds[2] = AsteroidSub(farXm, latY);
-        seeds[3] = AsteroidAdd(farXm, latY);
-        for (int i = 0; i < 4; ++i)
+        Vector const ahead = forward * fill;
+        Vector const toRight = right * (tanX * fill);
+        Vector const toTop = up * (tanY * fill);
+        Vector const corners[4] = {ahead + toRight + toTop, ahead + toRight - toTop,
+                                   ahead - toRight - toTop, ahead - toRight + toTop};
+        for (Vector const& corner : corners)
         {
-            Vector const snapped = cmn->ClosestCubePos(seeds[i]);
+            Vector const snapped = cmn->ClosestCubePos(camPos + corner);
             AsteroidExtend(AsteroidCubeCoord(snapped.x), &minX, &maxX);
             AsteroidExtend(AsteroidCubeCoord(snapped.y), &minY, &maxY);
             AsteroidExtend(AsteroidCubeCoord(snapped.z), &minZ, &maxZ);
@@ -1482,22 +1343,16 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
         material.Ambient.a = material.Diffuse.a;
     }
 
-    // The reach sum is unrounded until stored; the fade start is taken from the unrounded
-    // reach.
-    float const halfCube = (float)((double)m_CubeSize * 0.5f);
-    double const reachD =
-        (double)m_FillDist * m_FillDetailScale + margin;
-    float const reach = (float)reachD;
-    float const fadeStart = (float)(reachD - halfCube);
+    float const halfCube = m_CubeSize * 0.5f;
+    float const reach = fill + margin;
+    float const fadeStart = reach - halfCube;
 
-    // The camera's own cube id (from the camera position, not the cached eye).
+    // The camera's own cube id.
     unsigned long const playerCubeID =
         CmnAsteroid::ComputeCubeID(cmn->ClosestCubePos(camPos));
     bool playerCubeSeen = false;
     bool first = true;
     VertexMemoryLock desc = {};
-    // The plane test's depth, read by the fade.
-    double depth = 0.0;
 
     // Steps of m_CubeSize, re-read at every step; signed compares.
     for (int x = minX; x <= maxX; x += m_CubeSize)
@@ -1506,41 +1361,23 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
         {
             for (int z = minZ; z <= maxZ; z += m_CubeSize)
             {
-                Vector const cubePos = cmn->ClosestCubePos(AsteroidVec(
-                    (float)x, (float)y, (float)z));
-                Vector const delta = AsteroidSub(cubePos, nearPt);
+                Vector const cubePos = cmn->ClosestCubePos({(float)x, (float)y, (float)z});
+                Vector const delta = cubePos - nearPt;
 
-                // Kept unrounded; beyond the reach (strictly) -> next cube.
-                depth = fabs(AsteroidPlaneDot(negZ, delta));
+                float const depth = fabsf(Dot(forward, delta));
                 if (depth > reach)
                     continue;
-                double const inv = 1.0 / depth;
 
-                // Only a slope not within tanX (NaN included) tests a side plane: d0 for
-                // a positive slope, d1 otherwise; a dot ordered-less than 0 -> next cube.
-                double const slopeX = AsteroidPlaneDot(delta, col0) * inv;
-                if (!(tanX >= fabs(slopeX)))
-                {
-                    if (slopeX > 0.0)
-                    {
-                        if (AsteroidPlaneDot(d0, delta) < 0.0)
-                            continue;
-                    }
-                    else if (AsteroidPlaneDot(d1, delta) < 0.0)
-                        continue;
-                }
+                // Outside the view cone to a side: the plane of that side decides.
+                float const sideX = Dot(delta, right);
+                if (fabsf(sideX) > tanX * depth &&
+                    Dot(sideX > 0.0f ? rightNormal : leftNormal, delta) < 0.0f)
+                    continue;
 
-                double const slopeY = AsteroidPlaneDot(delta, col1) * inv;
-                if (!(tanY >= fabs(slopeY)))
-                {
-                    if (slopeY > 0.0)
-                    {
-                        if (AsteroidPlaneDot(d2, delta) < 0.0)
-                            continue;
-                    }
-                    else if (AsteroidPlaneDot(d3, delta) < 0.0)
-                        continue;
-                }
+                float const sideY = Dot(delta, up);
+                if (fabsf(sideY) > tanY * depth &&
+                    Dot(sideY > 0.0f ? topNormal : bottomNormal, delta) < 0.0f)
+                    continue;
 
                 if (!(Zone->GetImmersion(cubePos) > MIN_CUBE_IMMERSION))
                     continue;
@@ -1579,13 +1416,8 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                 // under MIN_CUBE_ALPHA -> next cube.
                 if (fadeStart < depth)
                 {
-                    double alpha =
-                        (((double)reach - depth) / halfCube) * m_MaxAlpha;
-                    if (alpha > m_MaxAlpha)
-                        alpha = m_MaxAlpha;
-                    else if (alpha < 0.0)
-                        alpha = 0.0f;
-                    material.Diffuse.a = (float)alpha;
+                    float const alpha = (reach - depth) / halfCube * m_MaxAlpha;
+                    material.Diffuse.a = alpha;
                     if (alpha <= MIN_CUBE_ALPHA)
                         continue;
                 }

@@ -184,7 +184,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
     // min and max - min are rounded to float first.
     float const minimum = (float)loot->DynamicLootCountMin;
     float const invDetail = owner->InvDetailScale;
-    float const range = (float)((double)loot->DynamicLootCountMax - minimum);
+    float const range = (float)loot->DynamicLootCountMax - minimum;
     double const scaled =
         (double)rand() * invDetail * range * RAND_SCALE + minimum + 0.5f;
     unsigned const quantity = (unsigned)(int)scaled;
@@ -247,16 +247,8 @@ void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
     if (!(z > 0.0f))
         signedZ = -signedZ;
 
-    Vector target;
-    target.x = signedX * maxVelocity;
-    target.y = signedY * maxVelocity;
-    target.z = signedZ * maxVelocity;
-    Vector const current = PhySys::GetVelocity(m_Object);
-    Vector delta;
-    delta.x = target.x - current.x;
-    delta.y = target.y - current.y;
-    delta.z = target.z - current.z;
-    PhySys::AddToVelocity(m_Object, delta);
+    Vector const target = Vector{signedX, signedY, signedZ} * maxVelocity;
+    PhySys::AddToVelocity(m_Object, target - PhySys::GetVelocity(m_Object));
 
     // r1 is drawn first (used for y) and kept as a float; r2 goes to x.
     Vector const angCurrent = PhySys::GetAngularVelocityOS(m_Object);
@@ -267,11 +259,7 @@ void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
     float const angY = (r1Scaled + r1Scaled) - maxAngularVelocity;
     float const angZ =
         (float)rand() * maxAngularVelocity * RAND_SCALE2 - maxAngularVelocity;
-    Vector angDelta;
-    angDelta.x = angX - angCurrent.x;
-    angDelta.y = angY - angCurrent.y;
-    angDelta.z = angZ - angCurrent.z;
-    PhySys::AddToAngularVelocityOS(m_Object, angDelta);
+    PhySys::AddToAngularVelocityOS(m_Object, Vector{angX, angY, angZ} - angCurrent);
 
     if (m_Companion.Effect != nullptr)
         static_cast<CParticleEffect*>(m_Companion.Effect)->SetIntensity(0.0f);
@@ -561,10 +549,7 @@ void CliDynamicAsteroid::PlaceInSlot(int index, Vector const& centre)
 
     float const placeRadius = m_PlacementRadius;
     Vector const unit = RandomOnUnitSphere();
-    Vector place;
-    place.x = placeRadius * unit.x + centre.x;
-    place.y = placeRadius * unit.y + centre.y;
-    place.z = placeRadius * unit.z + centre.z;
+    Vector const place = unit * placeRadius + centre;
 
     CCliDynamicAsteroidGameobj* const go = m_Slots[index];
     go->RemoveEffect(&go->m_Companion);
@@ -601,19 +586,10 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
     if (m_Slots.empty())
         AllocateSlots();
 
-    // The spawn centre: the camera position plus the view axis (the orientation's third
-    // column) times -m_PlacementRadiusInner.
+    // The spawn centre, m_PlacementRadiusInner ahead of the camera.
     ICamera* const camera = AsCamera(cam);
-    const Matrix* const orient = camera->GetOrientation();
-    float const negInner = -m_PlacementRadiusInner;
-    float const offsetX = orient->e[0][2] * negInner;
-    float const offsetY = orient->e[1][2] * negInner;
-    float const offsetZ = orient->e[2][2] * negInner;
-    const Vector* const camPos = camera->GetPosition();
-    Vector centre;
-    centre.x = offsetX + camPos->x;
-    centre.y = offsetY + camPos->y;
-    centre.z = offsetZ + camPos->z;
+    Vector const forward = -GetMatrixColumn(*camera->GetOrientation(), 2);
+    Vector const centre = forward * m_PlacementRadiusInner + *camera->GetPosition();
 
     UpdateSpawnAllowed(centre, exclusionMgr);
 
@@ -634,10 +610,8 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float,
         {
             // Summed z, y, then x, stored as a float; inside the recycle distance -> the fade.
             Vector const& pos = go->GetPosition();
-            float const dx = pos.x - centre.x;
-            float const dy = pos.y - centre.y;
-            float const dz = pos.z - centre.z;
-            distSq = (dz * dz + dy * dy) + dx * dx;
+            Vector const offset = pos - centre;
+            distSq = (offset.z * offset.z + offset.y * offset.y) + offset.x * offset.x;
             if (!(distSq > farSq))
                 fade = true;
             else
@@ -716,14 +690,14 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
     bool blending = false;
     D3DMATERIAL8 material = {};
     int const lighting = GetGameOption(GAME_OPT_LIGHTING);
-    material.Diffuse.r = m_TintedDiffuse0;
-    material.Diffuse.g = m_TintedDiffuse1;
-    material.Diffuse.b = m_TintedDiffuse2;
+    material.Diffuse.r = m_TintedDiffuse.r;
+    material.Diffuse.g = m_TintedDiffuse.g;
+    material.Diffuse.b = m_TintedDiffuse.b;
     if (lighting != 0)
     {
-        material.Ambient.r = m_TintedAmbient0;
-        material.Ambient.g = m_TintedAmbient1;
-        material.Ambient.b = m_TintedAmbient2;
+        material.Ambient.r = m_TintedAmbient.r;
+        material.Ambient.g = m_TintedAmbient.g;
+        material.Ambient.b = m_TintedAmbient.b;
     }
     else
     {
@@ -806,20 +780,6 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
 // to 1.0 from above only.
 void CliDynamicAsteroid::ApplyParentTints(CliAsteroid* parent)
 {
-    ColorRGB diffuse;
-    diffuse.r = parent->GetDiffuseColor().r * m_ColorShift.r;
-    diffuse.g = m_ColorShift.g * parent->GetDiffuseColor().g;
-    diffuse.b = m_ColorShift.b * parent->GetDiffuseColor().b;
-    m_TintedDiffuse0 = diffuse.r;
-    m_TintedDiffuse1 = diffuse.g;
-    m_TintedDiffuse2 = diffuse.b;
-
-    ColorRGB ambient;
-    CliAsteroidMulColor(&ambient, &m_ColorShift.r, &parent->GetAmbientColor().r);
-    m_TintedAmbient0 = ambient.r;
-    m_TintedAmbient1 = ambient.g;
-    m_TintedAmbient2 = ambient.b;
-
-    CliAsteroidClampColorToOne(&m_TintedDiffuse0);
-    CliAsteroidClampColorToOne(&m_TintedAmbient0);
+    m_TintedDiffuse = CapAtOne(m_ColorShift * parent->GetDiffuseColor());
+    m_TintedAmbient = CapAtOne(m_ColorShift * parent->GetAmbientColor());
 }

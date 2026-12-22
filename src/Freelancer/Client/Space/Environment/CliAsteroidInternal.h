@@ -5,10 +5,6 @@
 
 #pragma once
 
-// The tint clamp the two ApplyTints functions use six times each: only "less" keeps v;
-// greater, equal and NaN store 1.0. There is no lower bound.
-float ClampTintUpper(float v);
-
 // (int)v: truncation toward zero.
 int FloatToIntTrunc(float v);
 
