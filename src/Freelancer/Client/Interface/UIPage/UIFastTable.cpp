@@ -880,10 +880,10 @@ bool CUIFastTable::ArmColumnDrag(float x, float left, float right)
     unsigned const count = (unsigned)m_ColEdges.size();
     if (column < count - 2)
     {
-        double const distance = (double)right - x;
+        float const distance = right - x;
         if (distance < m_GrabDistance)
         {
-            ArmDrag(true, column + 1, (float)distance);
+            ArmDrag(true, column + 1, distance);
             return true;
         }
     }
@@ -895,10 +895,10 @@ bool CUIFastTable::ArmRowDrag(float y, float top, float bottom)
     unsigned const row = m_HoverRow;
     if (row > 0)
     {
-        double const distance = (double)top - y;
+        float const distance = top - y;
         if (distance < m_GrabDistance)
         {
-            ArmDrag(false, row, (float)distance);
+            ArmDrag(false, row, distance);
             return true;
         }
     }
@@ -906,12 +906,10 @@ bool CUIFastTable::ArmRowDrag(float y, float top, float bottom)
     unsigned const count = (unsigned)m_RowEdges.size();
     if (row < count - 2)
     {
-        // The sign of the offset is wrong here: the edge jumps by up to twice the grab distance
-        // when the drag starts.
-        double const distance = (double)y - bottom;
+        float const distance = y - bottom;
         if (distance < m_GrabDistance)
         {
-            ArmDrag(false, row + 1, (float)distance);
+            ArmDrag(false, row + 1, -distance);
             return true;
         }
     }
