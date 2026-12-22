@@ -28,9 +28,7 @@
 class IClient;
 class IChatClient;
 
-// ===========================================================================
 // Codec table entry
-// ===========================================================================
 
 // Rebuilds the argument list out of the payload and makes the one call of its HandlePacket
 // case. A packet that cannot be delivered makes no call.
@@ -47,13 +45,11 @@ struct RPCClientBoundCodec
 // The deliver of a channel-1 or channel-2 packet; nullptr for a channel/opcode with no codec.
 RPCDeliverFn RPCFindClientBoundDeliver(unsigned int channel, unsigned int opcode);
 
-// ===========================================================================
 // Codec-table adapters. A codec that serves one packet class takes that class (or the one
 // base its classes share); the table holds it through these, which supply the generic
 // RPCDeliverFn / RPCServerBoundDeliverFn signature. The packet factory built the
 // class registered for the entry's (channel, opcode) (RPCPacketFactory<T>,
 // RPC/Packet.h), so the downcast is exact.
-// ===========================================================================
 template<typename FnType>
 struct RPCCodecPacket;
 
@@ -98,9 +94,7 @@ inline unsigned int RPCStringLength(const char* text)
     return length;
 }
 
-// ===========================================================================
 // Client-bound codec tables (channels 1 and 2)
-// ===========================================================================
 
 // The 21 client-bound channel-1 codecs live in src/Network/RPCLocal/PayloadChannel1.cpp; the
 // server-bound ones are declared with the channel-3 table below.
@@ -111,10 +105,8 @@ extern const unsigned int COMMON_PACKET_CODEC_COUNT;
 extern const RPCClientBoundCodec SERVER_PACKET_CODECS[];
 extern const unsigned int SERVER_PACKET_CODEC_COUNT;
 
-// ===========================================================================
 // Server-bound codec tables (channels 1 and 3). The deliver side calls the real IServer inside
 // Server.dll, not IClient, so it has its own signature.
-// ===========================================================================
 struct IServer;
 class IChatServer;
 

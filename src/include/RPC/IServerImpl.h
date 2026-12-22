@@ -26,10 +26,8 @@ class CPacketFactory;
 #pragma warning(push)
 #pragma warning(disable : 4275)
 
-// ===========================================================================
 // IServerImpl -- rpclocal's IServer and IChatServer: each call is serialized into a packet
 // through the packet factory, and HandlePacket dispatches the client-bound packets.
-// ===========================================================================
 struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
 {
     // The copy members are user-declared so the compiler does not also generate and export
@@ -160,25 +158,22 @@ protected:
 
 #pragma warning(pop)
 
-// ===========================================================================
 // Data exports, both extern "C".
 //   g_Server -- the IServerImpl above; GetServerInterface returns its address,
 //          GetChatServerInterface its IChatServer subobject (g_Server + 4).
 //   g_Client -- rpclocal's IClient proxy (src/Network/RPCLocal/LocalClientProxy.cpp);
 //          its concrete class is private to that file, so it is declared there, not here.
-// ===========================================================================
+//
 // RemoteServer defines its concrete network subclass in its owning translation unit.
 // Other consumers need only the IServerImpl prefix of this C data export.
 #if !defined(REMOTESERVER_INSTANCE_DEFINITION)
 extern "C" RPCLOCAL_API IServerImpl g_Server;  // retail: Server
 #endif
 
-// ===========================================================================
 // Factories, undecorated. IServer.h already declares GetServerInterface /
 // GetChatServerInterface as SERVER_API (Server.dll exports the same two names), which is
 // dllimport inside rpclocal; redeclaring them dllexport here raises C4273 and the
 // dllexport wins -- that is the intent, rpclocal defines its own.
-// ===========================================================================
 #pragma warning(push)
 #pragma warning(disable : 4273)
 extern "C" {

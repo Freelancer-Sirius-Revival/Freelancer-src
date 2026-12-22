@@ -53,13 +53,11 @@ RPCRegisterResult RPCRegisterCommonPackets(CPacketFactory* packetFactory);
 RPCRegisterResult RPCRegisterServerPackets(CPacketFactory* packetFactory);
 RPCRegisterResult RPCRegisterClientPackets(CPacketFactory* packetFactory);
 
-// ===========================================================================
 // RPCConnection -- the connection and its two packet queues.
 //
 // The server-bound queue is drained by the client pump, the client-bound queue by
 // IServerImpl::Update. A queue holds the packet pointers in order; CDAPacket's Field_0x08 is
 // not used as a link. Push and pop take no lock.
-// ===========================================================================
 class RPCConnection
 {
 public:
@@ -78,9 +76,7 @@ private:
     std::deque<CDAPacket*> m_ClientBound;
 };
 
-// ===========================================================================
 // LocalSession -- the state IServerImpl and the IClient proxy share
-// ===========================================================================
 struct LocalSession
 {
     // Made by IServerImpl::Connect (RPCCreateConnection), freed by IServerImpl::Shutdown.
@@ -118,15 +114,10 @@ void RPCEndSession();
 // Returns the session's connection, creating it when there is none.
 RPCConnection* RPCCreateConnection();
 
-// ===========================================================================
 // Incoming dispatch -- IServerImpl::HandlePacket
-// ===========================================================================
-// Returns true when the packet was routed into a real IClient / IChatClient method.
 void RPCHandleIncomingPacket(CDAPacket* packet);
 
-// ===========================================================================
 // The IClient proxy rpclocal exports.
-// ===========================================================================
 IClient* RPCGetClientProxy();
 IChatClient* RPCGetChatClientProxy();
 // The IClient proxy's Update: the client-side pump IServerImpl::Update runs.

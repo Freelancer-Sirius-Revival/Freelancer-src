@@ -110,7 +110,6 @@ struct PayloadServerSetCamera;
 struct ServerDestroyObjectInfo;
 struct ServerRepairObjectInfo;
 
-// ============================================================================
 // Export macros for rpclocal.dll (src/include/RPC/IServerImpl.h uses both).
 //
 // RPC_ICLIENT_API -- IClient is exported, never imported. rpclocal.dll,
@@ -127,7 +126,6 @@ struct ServerRepairObjectInfo;
 // IServerImpl.h declares the proxy used by rpclocal and RemoteServer. RemoteClient
 // uses Server.dll's canonical IServerImpl.h instead. Import-library linkage
 // and dynamic Get*Interface lookup are separate from this proxy export macro.
-// ============================================================================
 #if defined(RPCLOCAL_EXPORTS) || defined(SERVER_EXPORTS) || defined(FREELANCER_EXPORTS) || defined(REMOTECLIENT_EXPORTS)
 #define RPC_ICLIENT_API __declspec(dllexport)
 #else
@@ -143,9 +141,7 @@ struct ServerRepairObjectInfo;
 // RPCLocal and RemoteServer use this ID when delivering packets to the local player.
 constexpr unsigned int LOCAL_CLIENT_ID = 1;
 
-// ============================================================================
 // IClient - 126 methods
-// ============================================================================
 class RPC_ICLIENT_API IClient
 {
 public:
@@ -560,10 +556,8 @@ virtual void SendServerPlaySoundEffect(unsigned int clientID, unsigned int sound
     virtual void DumpPacketStats(const char* name) = 0;
 };
 
-// ============================================================================
 // IChatClient - 1 method. rpclocal keeps it as a second base of the same object:
 // GetChatClientInterface() returns the IChatClient part of Client.
-// ============================================================================
 class IChatClient
 {
 public:
@@ -575,9 +569,7 @@ public:
     virtual void SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned long size, const void* data) = 0;
 };
 
-// ============================================================================
 // Exported by BOTH rpclocal.dll (ordinal 111) and freelancer.exe.
-// ============================================================================
 extern "C" {
 #if !defined(REMOTESERVER_EXPORTS)
     __declspec(dllexport) IClient* GetClientInterface();  // ordinal 111

@@ -16,16 +16,14 @@
 #include <string>
 #include <vector>
 
-// ===========================================================================
 // Channel-2 payload structures (server -> client).
 //
 // Sender and receiver as for channel 1. One convention differs from channel 1: for one family
 // of types the literal 1 that replaces the session id is passed by reference, because the
 // method takes uint const&; those senders also dereference their own first argument. Each
 // codec notes which convention its type uses.
-// ===========================================================================
 
-// --- shared shapes -------------------------------------------------------
+// Shared shapes.
 
 // One dword written by value.
 struct PayloadServerDword
@@ -62,7 +60,7 @@ struct PayloadServerBlobReversed
     unsigned int Size;
 };
 
-// --- per-type shapes -----------------------------------------------------
+// Shapes of single packet types.
 
 // ch2 0x49 FLPACKET_SERVER_SETHULLSTATUS: IClient::SendServerSetHullStatus's argument.
 struct PayloadServerSetHullStatus
@@ -240,10 +238,8 @@ struct PayloadServerSetMusic
     float Fade;
 };
 
-// ===========================================================================
 // The two multi-method channel-2 opcodes: like ch1 PLAYER_TRADE, the IClient method is
 // picked by a field of the payload, not by the routing header.
-// ===========================================================================
 
 // ch2 0x52 FLPACKET_SERVER_PLAYERLIST.
 //
@@ -331,7 +327,6 @@ struct PayloadServerMiscObjUpdate
 };
 // CServerMiscObjUpdatePacket holds it as a typed member.
 
-// ===========================================================================
 // ch2 0x05 FLPACKET_SERVER_DAMAGEOBJECT.
 //
 // The payload is { dword, a std::list, a four-field tail }: ObjectID, then the sender
@@ -357,7 +352,6 @@ struct PayloadServerDamageObject
     DamageList Damage;
 };
 
-// ===========================================================================
 // ch2 0x28 FLPACKET_SERVER_CREATELOOT.
 //
 // The payload is { dword, byte, the loot records }. Both sides hold an array of records on
@@ -399,12 +393,10 @@ struct PayloadServerCreateLoot
 // byte ships), zeroes the two bytes after it, and both sides read the record count as a
 // byte.
 
-// ===========================================================================
 // ch2 0x37 FLPACKET_SERVER_CREATEGUIDED. The payload is the argument record
 // ServerCreateGuidedInfo (CreateInfo.h), built by Server.dll. The literal 1 travels by
 // reference.
 
-// ===========================================================================
 // ch2 0x32 FLPACKET_SERVER_REQUESTSPACESCRIPT.
 //
 // The literal 1 travels by value here, unlike its neighbours.
@@ -432,13 +424,11 @@ struct PayloadServerRequestSpaceScript
 // The argument record (ServerRequestSpaceScriptInfo) and REQUEST_SPACE_SCRIPT_NAME_SIZE are
 // in IClientArgs.h; Server.dll builds the record and freelancer.exe reads it.
 
-// ===========================================================================
 // ch2 0x4e FLPACKET_SERVER_SETDIRECTIVE.
 //
 // The payload is the IClient method's argument struct verbatim (the receiver copies the whole
 // struct). Built by pub::AI::SubmitDirective; PayloadServerSetDirective is in IClientArgs.h.
 
-// ===========================================================================
 // The flattened-FmtStr family: ch2 0x29, 0x2b (no FmtStr, but the same relation list),
 // 0x34, 0x35 and 0x45.
 //
@@ -454,12 +444,10 @@ struct PayloadServerRequestSpaceScript
 // Feeling}. Server.dll allocates the array of Reputation::GroupCount() relations and fills it
 // through Reputation::Vibe::Get; the packet holds a copy of the array.
 
-// ===========================================================================
 // ch2 0x29 FLPACKET_SERVER_SETREPUTATION.
 //
 // The receiver calls the same IClient method: a straight relay, the argument struct
 // identical on both sides.
-// ===========================================================================
 struct PayloadServerSetReputation
 {
     unsigned int NameASize;         // flattened size of the argument's NameA
@@ -492,12 +480,10 @@ struct PayloadServerSetReputation
 // returns), yet the sender serializes VibeHandle, Attitude and Affiliation regardless. Rank
 // is never serialized.
 
-// ===========================================================================
 // ch2 0x2b FLPACKET_SERVER_SETGROUPFEELINGS.
 //
 // The receiver calls the same IClient method, a straight relay. The name travels as a
 // narrow string; the relations are carried as in SETREPUTATION.
-// ===========================================================================
 struct PayloadServerSetGroupFeelings
 {
     char* Name;                     // operator new(strlen+1) + strncpy
@@ -507,12 +493,10 @@ struct PayloadServerSetGroupFeelings
 
 // ServerSetGroupFeelingsInfo (the IClient method's argument) is in IClientArgs.h.
 
-// ===========================================================================
 // ch2 0x34 FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE.
 //
 // The receiver calls the same IClient method. The packet destructor frees TextBuffer and
 // nothing else.
-// ===========================================================================
 struct PayloadServerReplaceMissionObjective
 {
     unsigned int MissionID;
@@ -524,11 +508,9 @@ struct PayloadServerReplaceMissionObjective
 // ServerReplaceMissionObjectiveInfo is in IClientArgs.h (built by
 // pub::Player::ReplaceMissionObjective).
 
-// ===========================================================================
 // ch2 0x45 FLPACKET_SERVER_SET_MISSION_MESSAGE.
 //
 // The receiver calls the same IClient method. The packet destructor frees TextBuffer.
-// ===========================================================================
 struct PayloadServerSetMissionMessage
 {
     unsigned int TextSize;
@@ -539,12 +521,10 @@ struct PayloadServerSetMissionMessage
 // ServerSetMissionMessageInfo == SetMissionMessageInfo is in IClientArgs.h (built by
 // DisplayMissionMessage).
 
-// ===========================================================================
 // ch2 0x35 FLPACKET_SERVER_SETMISSIONOBJECTIVES.
 //
 // The receiver calls the same IClient method. Two top-level FmtStrs plus one record per
 // objective, holding one more flattened FmtStr and a state byte.
-// ===========================================================================
 struct RPCMissionObjectiveRecord
 {
     unsigned char State;
@@ -567,7 +547,6 @@ struct PayloadServerSetMissionObjectives
 // argument) are in IClientArgs.h (built by CPlayerGroup::DelMember / SetMissionObjectives,
 // pub::Player::SetMissionObjectives).
 
-// ===========================================================================
 // ch2 0x4d FLPACKET_SERVER_LOADHINT.
 //
 // The hint is a CCostumeHint (BaseProperties.h, derived from CBaseHint). rpclocal's own
@@ -588,7 +567,6 @@ struct PayloadServerLoadHint
     unsigned int Kind;              // CBaseHint::Kind
 };
 
-// ===========================================================================
 // ch2 0x55 FLPACKET_SERVER_OBJECTCARGOUPDATE.
 //
 // The receiver builds an EquipDesc with Common's constructor and its SetID, SetArchID,
@@ -609,7 +587,6 @@ struct PayloadServerObjectCargoUpdate
     unsigned char Mission;
 };
 
-// ===========================================================================
 // ch2 0x4f FLPACKET_SERVER_SENDCOMM.
 //
 // The sender's arguments after the client id, in order: senderID, receiverID, voiceID, the
@@ -637,9 +614,7 @@ struct PayloadServerSendComm
     unsigned char ReceiverIsOwnShip;       // 0 or 1 from the sender's bool; never read back
 };
 
-// ===========================================================================
 // The payloads built from the containers of ContainersInternal.h
-// ===========================================================================
 
 // ch2 0x3d FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE. The SETEQUIPMENT, SETCARGO, REQEQUIPMENT
 // and REQCARGO payloads are the list alone.
@@ -652,7 +627,6 @@ struct PayloadServerRemoteObjectCargoUpdate
     unsigned int ObjectID = 0;      // the ship whose cargo is synced
 };
 
-// ---------------------------------------------------------------------------
 // ch2 0x42 FLPACKET_SERVER_CREATESOLAR
 //
 // Destructible and MarkedBy travel in both modes. Only multiplayer sends the names and
@@ -667,7 +641,6 @@ struct PayloadServerRemoteObjectCargoUpdate
 // and the receiver runs the exact inverse: Unflatten into nameA and nameB, then
 // EnsureExists, SetName(VibeGroupID, nameA, nameB, 0), SetAffiliation(VibeGroupID,
 // Affiliation, false) and SetAttitudeTowardsPlayer(VibeGroupID, Attitude).
-// ---------------------------------------------------------------------------
 struct PayloadServerCreateSolar
 {
     RPCCreateObjectWire Header;
@@ -681,7 +654,6 @@ struct PayloadServerCreateSolar
     float Attitude;                 // Reputation::Vibe::AttitudeTowards out
 };
 
-// ---------------------------------------------------------------------------
 // ch2 0x04 FLPACKET_SERVER_CREATESHIP.
 //
 // Same shape as CREATESOLAR with a longer tail, and one extra branch: GetName's fourth
@@ -696,7 +668,6 @@ struct PayloadServerCreateSolar
 //   GroupNameID    <- WORD  CShipCreateInfo::GroupNameID
 //   ReputationRank <- BYTE  CShipCreateInfo::ReputationRank
 //   GroupID        <- WORD  CShipCreateInfo::GroupID
-// ---------------------------------------------------------------------------
 struct PayloadServerCreateShip
 {
     RPCCreateObjectWire Header;

@@ -202,9 +202,7 @@ private:
 // Fills the character classes of the lexer (XMLCharClass).
 void GunXMLInitCharClasses();
 
-// ---------------------------------------------------------------------------------------------
 // Handler
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x1001ccc0
 CXmlSaxHandler::CXmlSaxHandler()
@@ -383,9 +381,7 @@ HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsi
     return S_OK;
 }
 
-// ---------------------------------------------------------------------------------------------
 // Lexer
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x1002e870
 void GunXMLInitCharClasses()
@@ -999,9 +995,7 @@ HRESULT XMLLexer::EndTagClose(XMLToken tokenIn)
     return S_OK;
 }
 
-// ---------------------------------------------------------------------------------------------
 // Driver
-// ---------------------------------------------------------------------------------------------
 
 // source starts at null, so a failed allocation of the document frees nothing.
 // Retail: 0x1001cb50

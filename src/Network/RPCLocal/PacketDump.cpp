@@ -25,9 +25,7 @@ namespace
     const char* const RPC_DUMP_EOL = "\n";
 } // namespace
 
-// ---------------------------------------------------------------------------
 // ch2 0x01 FLPACKET_SERVER_CONNECTRESPONSE
-// ---------------------------------------------------------------------------
 // Retail: 0x06da8240
 void CServerConnectResponsePacket::Dump(std::ostream& out) const
 {
@@ -36,11 +34,9 @@ void CServerConnectResponsePacket::Dump(std::ostream& out) const
     out << RPC_DUMP_EOL;
 }
 
-// ---------------------------------------------------------------------------
 // ch2 0x02 FLPACKET_SERVER_LOGINRESPONSE
 // The field is read as ONE BYTE and streamed through the unsigned char overload, so it
 // prints as a character, not as a number. Reproduced.
-// ---------------------------------------------------------------------------
 // Retail: 0x06da84a0
 void CServerLoginResponsePacket::Dump(std::ostream& out) const
 {
@@ -50,10 +46,8 @@ void CServerLoginResponsePacket::Dump(std::ostream& out) const
     out << RPC_DUMP_EOL;
 }
 
-// ---------------------------------------------------------------------------
 // ch2 0x03 FLPACKET_SERVER_CHARACTERINFO. The only guarded dump: writes nothing at all
 // when the count is zero.
-// ---------------------------------------------------------------------------
 // Retail: 0x06d93310
 void CDAPCharacterInfo::Dump(std::ostream& out) const
 {
@@ -67,9 +61,7 @@ void CDAPCharacterInfo::Dump(std::ostream& out) const
     out << RPC_DUMP_EOL;
 }
 
-// ---------------------------------------------------------------------------
 // ch2 0x07 FLPACKET_SERVER_LAUNCH. The three floats of the position, each on its own line.
-// ---------------------------------------------------------------------------
 // Retail: 0x06daaee0
 void CServerLaunchPacket::Dump(std::ostream& out) const
 {
@@ -84,9 +76,7 @@ void CServerLaunchPacket::Dump(std::ostream& out) const
     out << RPC_DUMP_EOL;
 }
 
-// ---------------------------------------------------------------------------
 // ch2 0x08 FLPACKET_SERVER_CHARSELECTVERIFIED
-// ---------------------------------------------------------------------------
 // Retail: 0x06dac020
 void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const
 {
@@ -97,9 +87,7 @@ void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const
     out << RPC_DUMP_EOL;
 }
 
-// ---------------------------------------------------------------------------
 // ch2 0x29 FLPACKET_SERVER_SETREPUTATION
-// ---------------------------------------------------------------------------
 // Retail: 0x06d92860
 void CServerSetReputationPacket::Dump(std::ostream& out) const
 {
@@ -111,10 +99,8 @@ void CServerSetReputationPacket::Dump(std::ostream& out) const
     out << RPC_DUMP_EOL;
 }
 
-// ---------------------------------------------------------------------------
 // ch2 0x3c FLPACKET_SERVER_REPAIROBJECT. The third field goes through operator<<(int), so
 // it is SIGNED where the first two are unsigned. Reproduced.
-// ---------------------------------------------------------------------------
 // Retail: 0x06dac2b0
 void CServerRepairObjectPacket::Dump(std::ostream& out) const
 {
@@ -129,9 +115,7 @@ void CServerRepairObjectPacket::Dump(std::ostream& out) const
     out << RPC_DUMP_EOL;
 }
 
-// ---------------------------------------------------------------------------
 // ch3 0x01 FLPACKET_CLIENT_LOGIN. Streams the ADDRESS of the wide account name.
-// ---------------------------------------------------------------------------
 // Retail: 0x06daff50
 void CClientLoginPacket::Dump(std::ostream& out) const
 {
@@ -141,9 +125,7 @@ void CClientLoginPacket::Dump(std::ostream& out) const
     out << RPC_DUMP_EOL;
 }
 
-// ---------------------------------------------------------------------------
 // ch3 0x04 FLPACKET_CLIENT_REQUESTLAUNCH
-// ---------------------------------------------------------------------------
 // Retail: 0x06daf370
 void CClientRequestLaunchPacket::Dump(std::ostream& out) const
 {
@@ -152,9 +134,7 @@ void CClientRequestLaunchPacket::Dump(std::ostream& out) const
     out << RPC_DUMP_EOL;
 }
 
-// ---------------------------------------------------------------------------
 // ch3 0x06 SELECTCHARACTER and ch3 0x3a DESTROYCHAR share this ONE body.
-// ---------------------------------------------------------------------------
 // Retail: 0x06dafab0
 void CRPCCharacterIDPacket::Dump(std::ostream& out) const
 {
@@ -164,11 +144,9 @@ void CRPCCharacterIDPacket::Dump(std::ostream& out) const
     out << RPC_DUMP_EOL;
 }
 
-// ---------------------------------------------------------------------------
 // ch3 0x39 FLPACKET_CLIENT_CREATENEWCHAR. Five values on ONE line and one newline at the
 // very end, in the order Name, Fac, Base, Pkg, Pilot. The name goes through
 // operator<<(void const*), the four dwords through operator<<(unsigned int).
-// ---------------------------------------------------------------------------
 // Retail: 0x06daf760
 void CClientCreateNewCharacterPacket::Dump(std::ostream& out) const
 {

@@ -8,7 +8,6 @@
 
 #include "Server/IServerTypes.h"
 
-// ===========================================================================
 // Channel-3 payload structures (client -> server, the IServer direction).
 //
 // The sender is the IServerImpl method, the receiver the channel-3 case of
@@ -23,9 +22,8 @@
 // the second argument is serialized.
 //
 // The senders fill these payloads through the Fill overloads of PayloadChannel3Internal.h.
-// ===========================================================================
 
-// --- generic shapes, reused by many opcodes -------------------------------
+// Generic shapes, reused by many opcodes.
 
 // One dword. ch3 0x04, 0x07, 0x0b, 0x0d, 0x0e, 0x0f, 0x13, 0x15, 0x1b, 0x1c, 0x24,
 // 0x35, 0x3b, 0x41, 0x45, 0x46, 0x47.
@@ -48,7 +46,8 @@ struct PayloadClientDwordTriple
     unsigned int Field_0x08;
 };
 
-// --- per-opcode views of the generic shapes --------------------------------
+// Generic shapes with named fields.
+
 // ch3 0x19 REQREMOVEITEM: IServer::ReqRemoveItem(ushort, int, uint), the equip id
 // zero-extended into the first dword.
 struct PayloadClientReqRemoveItem
@@ -108,7 +107,7 @@ struct PayloadClientGFGoodBuy
     unsigned int Count;           // GFGoodBuyInfo::Count
 };
 
-// --- per-opcode shapes ----------------------------------------------------
+// Shapes of single packet types.
 
 // ch3 0x01 FLPACKET_CLIENT_LOGIN.
 // Sender IServerImpl::Login, receiver the LOGIN case of RPCDispatchToServer.
@@ -203,7 +202,6 @@ struct PayloadClientMineAsteroid
     unsigned int Quantity;
 };
 
-// ===========================================================================
 // ch3 0x22 FLPACKET_CLIENT_DBGCREATESHIP.
 //
 // The encoder and decoder are strict inverses; the destructor frees exactly the four

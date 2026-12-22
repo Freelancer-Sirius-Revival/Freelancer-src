@@ -18,9 +18,7 @@ class CXmlDocument;
 struct FXMLNode;
 struct GunBlob;
 
-// ---------------------------------------------------------------------------------------------
 // Binary values: <Name Val="..."/>
-// ---------------------------------------------------------------------------------------------
 
 // Writes <childName Val="..."/> with blob in the 64-character coding (Val="" for a null blob).
 // A text that does not fit sets *length to -1 and still returns S_OK (the _snwprintf result is
@@ -35,9 +33,7 @@ HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob);
 // Frees blob. fromDocument is not read.
 HRESULT __stdcall GunFreeBlob(bool fromDocument, GunBlob* blob);
 
-// ---------------------------------------------------------------------------------------------
 // Rows: one block {count, column pointers, 'ZONE', block size, texts}
-// ---------------------------------------------------------------------------------------------
 
 // The trailer follows the variable-length array of column pointers.
 struct GunRowTail
@@ -92,9 +88,7 @@ HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const 
 HRESULT __stdcall GunWriteRowList(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                   GunRow* const* rows, unsigned long count);
 
-// ---------------------------------------------------------------------------------------------
 // Number lists: <Name Num="%d" />
-// ---------------------------------------------------------------------------------------------
 
 HRESULT __stdcall GunWriteNumList(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                   const int* numbers, unsigned long count);
@@ -108,9 +102,7 @@ HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long c
 // Frees numbers. The first and third arguments are not read.
 HRESULT __stdcall GunFreeNumList(bool fromDocument, int* numbers, unsigned long count);
 
-// ---------------------------------------------------------------------------------------------
 // Host data
-// ---------------------------------------------------------------------------------------------
 
 // The difference a host reports: items new since the last report, items changed, and the ids
 // of items removed.

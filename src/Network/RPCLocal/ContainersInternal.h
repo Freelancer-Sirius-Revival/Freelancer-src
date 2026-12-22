@@ -16,7 +16,6 @@
 #include <list>
 #include <string>
 
-// ===========================================================================
 // The equipment list
 //
 // SETEQUIPMENT, SETCARGO and REMOTEOBJECTCARGOUPDATE (channel 2), REQEQUIPMENT and REQCARGO
@@ -25,7 +24,6 @@
 // takes ArchID, Count, Health, ID and Equipped; Mission only in CHARACTERINFO; the hardpoint
 // name by the HardpointRule of the packet. The receivers apply each record to a default
 // EquipDesc through EquipDesc's setters.
-// ===========================================================================
 class RPCEquipWireList
 {
 public:
@@ -49,14 +47,12 @@ private:
     std::list<RPCEquipWireRecord*> m_Records;
 };
 
-// ===========================================================================
 // The create-object header (ch2 0x04 CREATESHIP, 0x42 CREATESOLAR)
 //
 // RPCCreateObjectHeaderWrite copies the fields of the CEqObjCreateInfo that both packets
 // share; RPCCreateObjectHeaderRead copies them back. The equipment travels as records (all
 // items, internal ones without a hardpoint name), the collision groups and the damage list as
 // copies.
-// ===========================================================================
 
 // The caller-side record is Server.dll's CEqObjCreateInfo / CShipCreateInfo /
 // CSolarCreateInfo (src/include/Server/CreateInfo.h): the sender reads the one Server.dll
@@ -98,7 +94,6 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire& wire, const CEqObjCreateInf
 // damage lists.
 void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest, const RPCCreateObjectWire& wire);
 
-// ===========================================================================
 // ch2 0x03 FLPACKET_SERVER_CHARACTERINFO
 //
 // The receiver is IServerImpl::HandleCharacterInfo. This is the character-select list: the
@@ -110,7 +105,6 @@ void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest, const RPCCreateObjectWire
 // equipment as records and a copy of the collision list. Fifteen scalar fields are
 // permuted between the two records; the receiver's permutation is the inverse of the
 // sender's.
-// ===========================================================================
 
 // A costume as it travels: the four part ids and Count accessory ids.
 struct RPCCostumeWire
@@ -162,13 +156,11 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord& wire,
 void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo& dest,
                                     const RPCCharacterInfoWireRecord& wire);
 
-// ===========================================================================
 // The flattened FmtStr (ch1 0x1b, ch2 0x29, 0x34, 0x35, 0x45)
 //
 // rpclocal imports COMMON.DLL's FmtStr::Flatten, Unflatten and
 // Val::GetFlattenedSize. The senders that inline the size walk compute exactly what
 // GetFlattenedSize computes (five copies, listed in PayloadChannel2RecordsInternal.h).
-// ===========================================================================
 
 // Base 6 (the mad-lib id dword plus the ushort node count) plus one term per top node.
 unsigned int RPCFlattenedFmtStrSize(const FmtStr& source);

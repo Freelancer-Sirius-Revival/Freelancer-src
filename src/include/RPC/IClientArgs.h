@@ -10,7 +10,6 @@
 
 #include "Common/Reputation.h"
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerSetReputation, FLPACKET_SERVER_SETREPUTATION (channel 2, opcode 0x29).
 //
 // Server.dll's IServerImpl::CharacterSelect builds it on its stack: zeroes, VibeHandle = the
@@ -21,7 +20,6 @@
 // rpclocal's sender serializes VibeHandle, Attitude and Affiliation; Rank is filled by Get and
 // read by nothing. CharacterSelect never writes Attitude, so it ships whatever its stack held
 // there.
-// ---------------------------------------------------------------------------
 struct ServerSetReputationInfo
 {
     int VibeHandle;
@@ -35,14 +33,12 @@ struct ServerSetReputationInfo
     wchar_t DisplayName[24];                // Get out-param 8, wcscpy'd in by the caller
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerCharSelectVerified, FLPACKET_SERVER_CHARSELECTVERIFIED (channel 2,
 // opcode 0x08).
 //
 // IServerImpl::CharacterSelect builds it: VibeHandle = the SETREPUTATION struct's vibe handle,
 // ServerTime = the server clock. Field_0x04 is never written. rpclocal's sender reads
 // VibeHandle and ServerTime (PayloadChannel2.cpp, MarshalCharSelectVerified).
-// ---------------------------------------------------------------------------
 struct ServerCharSelectVerifiedInfo
 {
     int VibeHandle;
@@ -50,13 +46,11 @@ struct ServerCharSelectVerifiedInfo
     double ServerTime;
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerActivateObject, FLPACKET_SERVER_ACTIVATEOBJECT (channel 2, opcode 0x0a).
 //
 // The argument is the wire payload: rpclocal's sender copies the three fields into the packet
 // and its receiver rebuilds them. Server.dll's CStarSystem::AddPlayer builds one per set entry
 // of CObject::GetActivateState in its multiplayer solar walk: {object id, 1, entry index}.
-// ---------------------------------------------------------------------------
 struct PayloadServerActivateObject
 {
     unsigned int ObjectID;
@@ -64,13 +58,11 @@ struct PayloadServerActivateObject
     unsigned int ActivateParam;    // index into CObject::GetActivateState's vector
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerSystemSwitchIn, FLPACKET_SERVER_SYSTEM_SWITCH_IN (channel 2, opcode
 // 0x22). The payload is this struct as it stands.
 //
 // Its only builder is Server.dll's CStarSystem::ArriveShip: the ship's id, the jump object's
 // GetTypeBits() (0 when there is none), *Pos, and MatrixToQuaternion(*Orient).
-// ---------------------------------------------------------------------------
 struct PayloadServerSystemSwitchIn
 {
     unsigned int ShipID;     // object id
@@ -79,11 +71,9 @@ struct PayloadServerSystemSwitchIn
     Quaternion Orientation;
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerItemTractored, FLPACKET_SERVER_ITEMTRACTORED (channel 2, opcode 0x38).
 // The sender and the receiver copy it straight. Server.dll's only builder is
 // CStarSystem::TractorLoot; UnitsTaken is the low word of the count.
-// ---------------------------------------------------------------------------
 struct PayloadServerItemTractored
 {
     unsigned int LootID;     // +0x00  loot object id
@@ -93,11 +83,9 @@ struct PayloadServerItemTractored
 };
 static_assert(sizeof(PayloadServerItemTractored) == 0x0c, "ITEMTRACTORED payload 0x0c");
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerUseItem, FLPACKET_SERVER_USE_ITEM (channel 2, opcode 0x51). The sender and
 // the receiver copy it straight. Server.dll's only builder is CStarSystem::UseItem; Count is the
 // low word.
-// ---------------------------------------------------------------------------
 struct PayloadServerUseItem
 {
     unsigned int ObjectID;     // +0x00  object id
@@ -106,13 +94,11 @@ struct PayloadServerUseItem
 };
 static_assert(sizeof(PayloadServerUseItem) == 0x08, "USE_ITEM payload 0x08");
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerLaunch, FLPACKET_SERVER_LAUNCH (channel 2, opcode 0x07): the argument
 // struct. rpclocal's LAUNCH packet carries it as its payload. Server.dll's IServerImpl::PlayerLaunch builds it: the ship
 // id, the object launched from and its LaunchPos index (Server_GetLaunchPosition's outputs, -1
 // without one), the request's orientation as is, and the launch position minus the rotated
 // HpMount offset.
-// ---------------------------------------------------------------------------
 struct ServerLaunchInfo
 {
     unsigned int ShipID;        // ship id
@@ -122,13 +108,11 @@ struct ServerLaunchInfo
     Vector Position;
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendCommonUpdateObject, FLPACKET_COMMON_UPDATEOBJECT (channel 1, opcode 0x01). The
 // argument struct; the wire payload PayloadCommonUpdateObject (rpclocal) holds the same fields
 // in another order. Server.dll's only builder is CStarSystem::SPObjUpdate, copying the player's
 // SPObjUpdateInfo: Timestamp is its double timestamp narrowed to float, Throttle a raw bit
 // copy of its throttle (the wire and the client read it as a float), State its state byte.
-// ---------------------------------------------------------------------------
 struct CommonUpdateObjectInfo
 {
     unsigned int ObjectID;
@@ -139,7 +123,6 @@ struct CommonUpdateObjectInfo
     unsigned char State;        // SPObjUpdateInfo::State (the ship's BehaviorIndex)
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerSetDirective, FLPACKET_SERVER_SETDIRECTIVE (channel 2, opcode 0x4e).
 //
 // The argument is the wire payload: rpclocal's sender writes the same offsets and its
@@ -163,7 +146,6 @@ struct CommonUpdateObjectInfo
 //                         +0x1c = op+0x5c, +0x20 = op+0x60, +0x24 = op+0x64, byte +0x90 = op+0x6c
 //   5 CDirectiveIdleOp    nothing
 // The types below are the ones those source fields carry.
-// ---------------------------------------------------------------------------
 
 // The values of PayloadServerSetDirective::DirectiveKind.
 enum ServerDirectiveKind
@@ -219,14 +201,12 @@ static_assert(offsetof(PayloadServerSetDirective, SplineP3) == 0x78, "SETDIRECTI
 static_assert(offsetof(PayloadServerSetDirective, GotoDisableAvoidance) == 0x90, "SETDIRECTIVE +0x90");
 static_assert(sizeof(PayloadServerSetDirective) == 0x94, "SETDIRECTIVE payload 0x94");
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerSetMissionMessage, FLPACKET_SERVER_SET_MISSION_MESSAGE (channel 2,
 // opcode 0x45).
 //
 // pub::Player::DisplayMissionMessage builds it: the FmtStr default-constructed inline then
 // assigned from the caller's text, Type = the MissionMessageType. rpclocal's sender flattens
 // Text and ships Type; rpclocal keeps its own spelling through the typedef below.
-// ---------------------------------------------------------------------------
 struct SetMissionMessageInfo // retail: CSetMissionMessage
 {
     FmtStr Text;
@@ -234,14 +214,12 @@ struct SetMissionMessageInfo // retail: CSetMissionMessage
 };
 typedef SetMissionMessageInfo ServerSetMissionMessageInfo;
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerReplaceMissionObjective, FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE
 // (channel 2, opcode 0x34).
 //
 // pub::Player::ReplaceMissionObjective builds it: *MissionId, the objective's Description,
 // its Type and the third argument as a byte. rpclocal's sender ships MissionID,
 // ObjectiveIndex and the flattened Text; it never reads ObjectiveType.
-// ---------------------------------------------------------------------------
 struct ServerReplaceMissionObjectiveInfo
 {
     unsigned int MissionID;        // mission id
@@ -250,14 +228,12 @@ struct ServerReplaceMissionObjectiveInfo
     unsigned char ObjectiveIndex;            // ReplaceMissionObjective's third argument, as a byte
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerSetMissionObjectiveState, FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE
 // (channel 2, opcode 0x33).
 //
 // pub::Player::SetMissionObjectiveState builds it: *MissionId, the third argument truncated
 // to a byte, the fourth argument. rpclocal's sender reads the dword, the byte and the low
 // word of State.
-// ---------------------------------------------------------------------------
 struct ServerMissionObjectiveStateInfo
 {
     unsigned int MissionID;    // mission id
@@ -265,7 +241,6 @@ struct ServerMissionObjectiveStateInfo
     unsigned int State;    // the fourth argument; receiver zero-extends the word
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerBurnFuse, FLPACKET_SERVER_BURNFUSE (channel 2, opcode 0x41).
 //
 // CSrvEqObj::LightFuse builds it: the igniting source id, the object's own id, the fuse's
@@ -273,7 +248,6 @@ struct ServerMissionObjectiveStateInfo
 // CSrvEqObj::UnlightFuse builds the same with Lit = 0. CStarSystem reads ObjectID for its
 // visibility test and hands the record to IClient::SendServerBurnFuse; rpclocal's sender
 // (MarshalBurnFuse) copies every field up to Lit.
-// ---------------------------------------------------------------------------
 struct ServerBurnFuseInfo
 {
     unsigned int SourceID;
@@ -285,12 +259,11 @@ struct ServerBurnFuseInfo
     unsigned char Lit;
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerSetMissionObjectives, FLPACKET_SERVER_SETMISSIONOBJECTIVES (channel 2,
 // opcode 0x35). The sender takes the client id by reference and reads every field of this
 // record. Built by pub::Player::SetMissionObjectives, CPlayerGroup::SetMissionObjectives and,
 // empty, CPlayerGroup::DelMember.
-// ---------------------------------------------------------------------------
+//
 // The element array is a plain array plus the struct's Count.
 struct ServerMissionObjectiveEntry
 {
@@ -314,7 +287,6 @@ struct MissionObjectives : ServerSetMissionObjectivesInfo
 {
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerRequestSpaceScript, FLPACKET_SERVER_REQUESTSPACESCRIPT (channel 2,
 // opcode 0x32).
 //
@@ -322,7 +294,7 @@ struct MissionObjectives : ServerSetMissionObjectivesInfo
 // (SafeStrcpy, 0x104), the position and the camera mode; then sent to the client given as its
 // fourth argument. rpclocal's sender reads the same fields; the client's handler reads
 // CameraMode as 1 = keep the camera transform, 2 = identity orientation at the position.
-// ---------------------------------------------------------------------------
+
 // ServerRequestSpaceScriptInfo::CameraMode, as the client's handler reads it.
 enum RequestSpaceScriptCameraMode : unsigned int
 {
@@ -340,14 +312,12 @@ struct ServerRequestSpaceScriptInfo
     unsigned int CameraMode; // 1 or 2; see PayloadChannel2RecordsInternal.h remap
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerSetGroupFeelings, FLPACKET_SERVER_SETGROUPFEELINGS (channel 2, opcode
 // 0x2b).
 //
 // rpclocal's receiver strncpy()s the name to Name and stores the relation array and its
 // count (a byte); its sender reads the same three fields. freelancer.exe copies the name into
 // a TString<16> and passes the relations to Reputation::Set.
-// ---------------------------------------------------------------------------
 struct ServerSetGroupFeelingsInfo
 {
     char Name[0x10];
@@ -355,13 +325,11 @@ struct ServerSetGroupFeelingsInfo
     unsigned char RelationCount;
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerSystemSwitchOut, FLPACKET_SERVER_SYSTEM_SWITCH_OUT (channel 2, opcode
 // 0x21).
 //
 // Server.dll's builder puts the object id at +0x00 and the destination at +0x04; freelancer.exe
 // reads them as the ship and the gate. The payload is this struct as it stands.
-// ---------------------------------------------------------------------------
 struct ServerSystemSwitchOutInfo
 {
     unsigned int ShipID;        // +0x00
@@ -369,14 +337,12 @@ struct ServerSystemSwitchOutInfo
 };
 static_assert(sizeof(ServerSystemSwitchOutInfo) == 0x08, "SYSTEM_SWITCH_OUT argument struct 0x08");
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerLand, FLPACKET_SERVER_LAND (channel 2, opcode 0x0b).
 //
 // rpclocal's sender copies the three dwords into the packet in order. Server.dll's builder
 // fills {object id, second argument, third argument}; freelancer.exe looks +0x00 up as the ship, +0x04 as the dock
 // object (whose docking base it reads) and passes +0x08 on as the base id. The payload is
 // this struct as it stands.
-// ---------------------------------------------------------------------------
 struct ServerLandInfo
 {
     unsigned int ShipID;        // +0x00
@@ -385,18 +351,14 @@ struct ServerLandInfo
 };
 static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 
-// ===========================================================================
 // Argument structs Server.dll builds and freelancer.exe / RemoteClient.dll read. The ones
 // whose layout is the wire payload keep their Payload* name; rpclocal's codecs use them
 // for both.
-// ===========================================================================
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerDestroyObject, FLPACKET_SERVER_DESTROYOBJECT (channel 2, opcode 0x06).
 // CObserver builds it with the whole destroy kind; the senders put the object id and the
 // kind's low byte on the wire; the receivers zero-extend that byte, and freelancer.exe reads the
 // whole dword. The wire shape is PayloadServerDestroyObject (PayloadChannel2RecordsInternal.h).
-// ---------------------------------------------------------------------------
 struct ServerDestroyObjectInfo
 {
     unsigned int ObjectID;
@@ -405,10 +367,8 @@ struct ServerDestroyObjectInfo
     unsigned int DestroyType;
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerRepairObject, FLPACKET_SERVER_REPAIROBJECT (channel 2, opcode 0x3c).
 // The packet widens EquipID to a dword. The local receiver restores the word.
-// ---------------------------------------------------------------------------
 struct ServerRepairObjectInfo
 {
     unsigned int ObjectID;
@@ -416,12 +376,10 @@ struct ServerRepairObjectInfo
     unsigned int Points;
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerCfgInterfaceNotification, FLPACKET_SERVER_CFGINTERFACENOTIFICATION
 // (channel 2, opcode 0x47). The receiver normalises Enable to 0 or 1 before storing it. The
 // argument is the wire payload. Server.dll's builder pub::Player::CfgInterfaceNotification
 // writes an int into Param. The client ignores the notification values.
-// ---------------------------------------------------------------------------
 struct PayloadServerCfgInterfaceNotification
 {
     unsigned int NotifType;
@@ -429,13 +387,11 @@ struct PayloadServerCfgInterfaceNotification
     unsigned char Enable;
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerSetCamera, FLPACKET_SERVER_SET_CAMERA (channel 2, opcode 0x4b). Nine
 // dwords copied straight through; the receiver moves the four of Orient as floats. The
 // argument IS the wire payload. Server.dll's builder is pub::Player::SetCamera: Position =
 // transform.Translation, Orient = CI3DMathEngine::MatrixToQuaternion(transform.Rotation) in
 // (W,X,Y,Z) order, then fov and aspect; the field names below are that builder's.
-// ---------------------------------------------------------------------------
 struct PayloadServerSetCamera
 {
     Vector Position;
@@ -444,10 +400,8 @@ struct PayloadServerSetCamera
     float Aspect;
 };
 
-// ---------------------------------------------------------------------------
 // IClient::SendServerAdjustAttitude, FLPACKET_SERVER_ADJUSTATTITUDE (channel 2, opcode 0x2a).
 // The second field is a float on both sides. The argument IS the wire payload.
-// ---------------------------------------------------------------------------
 struct PayloadServerAdjustAttitude
 {
     unsigned int VibeHandle;    // +0x00
@@ -455,14 +409,12 @@ struct PayloadServerAdjustAttitude
 };
 static_assert(sizeof(PayloadServerAdjustAttitude) == 0x08, "ADJUSTATTITUDE payload 0x08");
 
-// ---------------------------------------------------------------------------
 // FLPACKET_SERVER_PLAYERLIST (channel 2, opcode 0x52): one opcode for the three
 // IClient::SendServerPlayerList* methods, told apart by the Kind dword the packet carries
 // (rpclocal's receiver compares it against 0, 1 and 2). Both packet constructors (rpclocal
 // and RemoteClient) seed 3, which no receiver delivers. Shared by rpclocal
 // (PayloadServerPlayerList) and RemoteClient / RemoteServer (CServerPlayerListPacket) so the
 // senders and receivers cannot drift apart.
-// ---------------------------------------------------------------------------
 const unsigned int PLAYER_LIST_KIND_CLEAR = 0;   // SendServerPlayerListClear
 const unsigned int PLAYER_LIST_KIND_ENTRY = 1;   // SendServerPlayerListAdd
 const unsigned int PLAYER_LIST_KIND_DROP  = 2;   // SendServerPlayerListRemove

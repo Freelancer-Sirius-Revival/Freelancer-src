@@ -25,9 +25,7 @@ namespace
     const char ELEMENT_PAGE_RES[] = "PageRes";
 } // namespace
 
-// ---------------------------------------------------------------------------------------------
 // 0x7100 HostData, 0x7200 HostDataRes
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x10019250
 CGunHostDataMsg::CGunHostDataMsg()
@@ -178,9 +176,7 @@ HRESULT __stdcall CGunHostDataResMsg::Serialize(wchar_t* buffer, int maxChars, i
     return result;
 }
 
-// ---------------------------------------------------------------------------------------------
 // 0x7104 Page, 0x7204 PageRes
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x10019900
 CGunPageMsg::CGunPageMsg()

@@ -15,10 +15,8 @@
 #include <cstring>
 #include <cstdio>
 
-// ===========================================================================
 // CDAPacket -- rpclocal's part of the packet base (the shared part is
 // src/Network/RemoteCommon/PacketBase.cpp).
-// ===========================================================================
 
 // Local packets cross by pointer; nothing encodes them. Every class keeps this body and
 // Decode's.
@@ -36,10 +34,8 @@ unsigned int CDAPacket::Decode(const unsigned char*, unsigned int, unsigned int*
     return 0;
 }
 
-// ===========================================================================
 // CPacketFactory -- the packet-type registry.
 // Registration call: RegisterType(channel << 16 | opcode, name, factory).
-// ===========================================================================
 
 CPacketFactory::CPacketFactory()
 {
@@ -93,9 +89,7 @@ void CPacketFactory::DumpStats(const char* name) const
 
 // The three per-channel registrators live in PacketRegistry.cpp.
 
-// ===========================================================================
 // RPCConnection -- the connection and its two queues.
-// ===========================================================================
 
 // Helpers local to this file.
 namespace

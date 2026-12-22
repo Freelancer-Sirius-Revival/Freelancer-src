@@ -48,10 +48,8 @@ public:
     ::CharacterID CharID;
 };
 
-// ===========================================================================
 // The uniform packet classes. The classes below that have only an id and a payload, or own
 // one block, are aliases of these templates; the others are written out.
-// ===========================================================================
 
 // A packet with no payload.
 template<FLPacket ID>
@@ -111,9 +109,7 @@ public:
     BlobType Wire{};
 };
 
-// ===========================================================================
 // Channel 1 -- the classes registered by RPCRegisterCommonPackets, in its registration order.
-// ===========================================================================
 
 // FLPACKET_COMMON_FIREWEAPON -- id 0x10002. FireWeaponInfo's constructor sets the target
 // position to FLT_MAX.
@@ -210,9 +206,7 @@ using CCommonSetInterfaceStatePacket = CLocalBufferPacket<FLPACKET_COMMON_SET_IN
 
 using CCommonTractorObjectsPacket = CLocalPacket<FLPACKET_COMMON_TRACTOROBJECTS, TractorObjectsInfo>;
 
-// ===========================================================================
 // Channel 2 -- the classes registered by RPCRegisterServerPackets, in its registration order.
-// ===========================================================================
 
 // FLPACKET_SERVER_CONNECTRESPONSE -- id 0x20001.
 class CServerConnectResponsePacket : public CDAPacket
@@ -752,9 +746,7 @@ using CServerCancelMusicPacket = CLocalNoPayloadPacket<FLPACKET_SERVER_CANCEL_MU
 
 using CServerPlaySoundEffectPacket = CLocalPacket<FLPACKET_SERVER_PLAY_SOUND_EFFECT, PayloadServerDword>;
 
-// ===========================================================================
 // Channel 3 -- the classes registered by RPCRegisterClientPackets, in its registration order.
-// ===========================================================================
 
 using CClientRequestChangeCashPacket = CLocalPacket<FLPACKET_CLIENT_REQCHANGECASH, PayloadClientDword>;
 

@@ -30,9 +30,7 @@ namespace
     const int XML_TREE_END_LENGTH = 3;
 } // namespace
 
-// ---------------------------------------------------------------------------------------------
 // Nodes and the document
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x1001d100
 FXMLNode::FXMLNode(FXMLNode* parentIn)

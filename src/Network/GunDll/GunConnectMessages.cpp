@@ -31,9 +31,7 @@ namespace
     const char ELEMENT_CONNECT_FAILED_EV[] = "ConnectFailedEv";
 } // namespace
 
-// ---------------------------------------------------------------------------------------------
 // 0x1100 Connect
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x1000cba0
 CGunConnectMsg::CGunConnectMsg()
@@ -121,9 +119,7 @@ HRESULT __stdcall CGunConnectMsg::Serialize(wchar_t* buffer, int maxChars, int* 
     return result;
 }
 
-// ---------------------------------------------------------------------------------------------
 // 0x1103 ConInfo
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x1000d110
 CGunConInfoMsg::CGunConInfoMsg()
@@ -280,9 +276,7 @@ Done:
     return result;
 }
 
-// ---------------------------------------------------------------------------------------------
 // 0x1200 ConnectRes
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x1000ce10
 CGunConnectResMsg::CGunConnectResMsg()
@@ -388,9 +382,7 @@ HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* buffer, int maxChars, in
     return result;
 }
 
-// ---------------------------------------------------------------------------------------------
 // 0x1203 ConInfoRes
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x1000d5c0
 CGunConInfoResMsg::CGunConInfoResMsg()
@@ -462,9 +454,7 @@ HRESULT __stdcall CGunConInfoResMsg::Serialize(wchar_t* buffer, int maxChars, in
     return result;
 }
 
-// ---------------------------------------------------------------------------------------------
 // 0x1300 ConnectEv, 0x1301 DisconnectEv, 0x1302 ConnectFailedEv
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x1000d760
 CGunConnectEvMsg::CGunConnectEvMsg()

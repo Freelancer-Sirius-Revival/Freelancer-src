@@ -42,9 +42,7 @@ namespace
 
 
 
-// ---------------------------------------------------------------------------------------------
 // Base classes
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x1001c3f0
 CGunMessage::CGunMessage(unsigned long typeIn)
@@ -313,10 +311,8 @@ HRESULT __stdcall CGunMessageCxHr::WriteCxHrOpenTag(wchar_t* buffer, const char*
     return result;
 }
 
-// ---------------------------------------------------------------------------------------------
 // Generic messages (decomp-only). Parse and Serialize handle only the header.
 // Render uses the received document to include the other attributes and child elements.
-// ---------------------------------------------------------------------------------------------
 
 CGunGenericEventMsg::CGunGenericEventMsg(unsigned long typeIn, CXmlDocument* documentIn)
     : CGunMessageEvent(typeIn, documentIn)

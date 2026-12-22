@@ -30,11 +30,9 @@
 // payload, then hands the packet to PushToClient. Opcodes and arities are listed in
 // docs/re/rpclocal.md.
 
-// ---------------------------------------------------------------------------
 // IClient's special members are declared out of line (rpclocal exports its constructor and
 // assignment operator), so every module that derives from IClient defines
 // its own; this is rpclocal's.
-// ---------------------------------------------------------------------------
 IClient::IClient()
 {
 }
@@ -61,10 +59,8 @@ namespace
     HMODULE s_RealClientModule = nullptr;
 } // namespace
 
-// ===========================================================================
 // CLocalClientProxy -- the client-interface object of rpclocal: one object that is both an
 // IClient and an IChatClient, like IServerImpl = IServer + IChatServer.
-// ===========================================================================
 class CLocalClientProxy : public IClient, public IChatClient
 {
 public:
@@ -73,9 +69,6 @@ public:
     {
     }
 
-    // -----------------------------------------------------------------------
-    // Sender helper.
-    // -----------------------------------------------------------------------
     // Allocates the packet class PacketType registered for id, fills it with the sender's
     // arguments through the Fill overload of that class (PayloadChannel1Internal.h, PayloadChannel2Internal.h)
     // and pushes it. A missing factory or an unregistered packet id drops the call.
@@ -1035,9 +1028,8 @@ public:
         factory->DumpStats(name);
     }
 
-    // -----------------------------------------------------------------------
     // IChatClient -- the second base, one function.
-    // -----------------------------------------------------------------------
+    //
     // targetID and senderID go to the payload whole; PushToClient gets targetID's low word --
     // the client id inside the ChatID. rpclocal's PushToClient never reads it.
     // Retail: 0x06d8c470

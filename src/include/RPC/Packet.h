@@ -19,7 +19,6 @@ class CDAPacket;
 class RPCWireStream;                // RemoteCommon (RPCWireStream.h)
 struct RPCServerCreateObjectFields; // RemoteCommon (ServerChannelCodecs.h)
 
-// ===========================================================================
 // The 162 registered packet IDs. CYCLOPSMESSAGE_COMMON_UPDATEOBJECT and
 // FLPACKET_COMMON_UPDATEOBJECT name the same ID.
 //
@@ -27,12 +26,9 @@ struct RPCServerCreateObjectFields; // RemoteCommon (ServerChannelCodecs.h)
 //   Channel 1: Common (bidirectional) — 0x10000 | id  (21 opcodes)
 //   Channel 2: Server -> Client       — 0x20000 | id  (81 opcodes)
 //   Channel 3: Client -> Server       — 0x30000 | id  (60 opcodes)
-// ===========================================================================
 enum FLPacket : unsigned int
 {
-    // -----------------------------------------------------------------------
     // Common (bidirectional) 0x10000 | id (21 packets)
-    // -----------------------------------------------------------------------
     CYCLOPSMESSAGE_COMMON_UPDATEOBJECT      = 0x10001,
     FLPACKET_COMMON_UPDATEOBJECT            = 0x10001,
     FLPACKET_COMMON_FIREWEAPON              = 0x10002,
@@ -56,9 +52,7 @@ enum FLPacket : unsigned int
     FLPACKET_COMMON_SET_INTERFACE_STATE     = 0x1001c,
     FLPACKET_COMMON_TRACTOROBJECTS          = 0x1001d,
 
-    // -----------------------------------------------------------------------
     // Server -> Client 0x20000 | id (81 packets)
-    // -----------------------------------------------------------------------
     FLPACKET_SERVER_CONNECTRESPONSE              = 0x20001,
     FLPACKET_SERVER_LOGINRESPONSE                = 0x20002,
     FLPACKET_SERVER_CHARACTERINFO                = 0x20003,
@@ -141,9 +135,7 @@ enum FLPacket : unsigned int
     FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY      = 0x2005a,
     FLPACKET_SERVER_MISSIONSAVEA                 = 0x2005b,
 
-    // -----------------------------------------------------------------------
     // Client -> Server 0x30000 | id (60 packets)
-    // -----------------------------------------------------------------------
     FLPACKET_CLIENT_LOGIN                        = 0x30001,
     FLPACKET_CLIENT_MUNCOLLISION                 = 0x30003,
     FLPACKET_CLIENT_REQUESTLAUNCH                = 0x30004,
@@ -308,12 +300,10 @@ enum SetReputationMask : unsigned int
     SET_REPUTATION_MASK_RELATIONS_WORD = 0x10,     // relation count is a word
 };
 
-// ===========================================================================
 // CRPCRefObject -- the refcounted root every packet (and the packet factory) derives from.
 //
 // Its only virtual is the destructor, which does nothing. Every constructor that reaches this
 // base sets the use count to 1.
-// ===========================================================================
 class CRPCRefObject
 {
 public:
@@ -327,7 +317,6 @@ public:
     unsigned int UsageCount;
 };
 
-// ===========================================================================
 // CDAPacket -- the packet base class.
 //
 // Every packet constructor makes the same five base stores:
@@ -340,7 +329,6 @@ public:
 //
 // src/include/Server/IServerTypes.h declares the class without its body for the users of the
 // IServer / IClient interfaces, which only pass CDAPacket pointers.
-// ===========================================================================
 class CDAPacket : public CRPCRefObject
 {
 public:
@@ -399,7 +387,6 @@ public:
     unsigned int MarshalError;    // 0 = ok, 0x16 = encode overflow, 0x17 = decode overrun
 };
 
-// ===========================================================================
 // Each registered packet class supplies a factory. A failed allocation throws.
 typedef int (*PacketFactoryFn)(CDAPacket** outPacket);
 
@@ -426,7 +413,6 @@ const unsigned int PACKET_DECODE_OVERRUN = 0x17;
 // Decode could not allocate a field the packet owns.
 const unsigned int PACKET_NO_MEMORY = 5;
 
-// ===========================================================================
 // PacketTypeInfo / CPacketFactory -- the packet-type registry.
 //
 // 162 registrations through RegisterType(channel << 16 | opcode, "FLPACKET_...", factory),
@@ -436,7 +422,6 @@ const unsigned int PACKET_NO_MEMORY = 5;
 // The table is a std::map keyed on the packet id. The mapped value is a pointer to a record
 // of the factory and the std::string name. No size and no counter: RemoteCommon keeps the
 // counters in its own map; rpclocal has none, because it never encodes a packet.
-// ===========================================================================
 struct PacketTypeInfo
 {
     PacketFactoryFn Factory;

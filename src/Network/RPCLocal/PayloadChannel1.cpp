@@ -29,9 +29,7 @@
 // LOCAL_CLIENT_ID in place of the session id. Every server-bound Deliver (...ToServer) passes
 // the session id the pump hands to RPCDispatchToServer, except STOP_TRADE_REQUEST.
 
-// ===========================================================================
 // ch1 op 0x01 FLPACKET_COMMON_UPDATEOBJECT
-// ===========================================================================
 void Fill(CCommonUpdateObjectPacket& packet, const CommonUpdateObjectInfo& info)
 {
     packet.Wire = info;
@@ -75,10 +73,9 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch1 op 0x02 FLPACKET_COMMON_FIREWEAPON
 // The argument struct is FireWeaponInfo (see IServerTypes.h).
-// ===========================================================================
+//
 // The payload is the argument record; the packet holds its own copy of the hardpoint ids.
 void Fill(CCommonFireWeaponPacket& packet, const FireWeaponInfo& info)
 {
@@ -101,9 +98,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch1 op 0x04 FLPACKET_COMMON_SETTARGET
-// ===========================================================================
 void Fill(CCommonSetTargetPacket& packet, const SetTargetInfo& info)
 {
     packet.Wire = info;
@@ -124,10 +119,9 @@ namespace
         server->SetTarget(sessionID, packet.Wire);
     }
 
-    // ===========================================================================
     // ch1 op 0x05 FLPACKET_COMMON_CHATMSG
     // The only channel-1 type that goes to the chat client rather than to IClient.
-    // ===========================================================================
+    //
     // Only a non-null body with a non-zero size is copied; otherwise Size and Buffer stay
     // zero.
     void FillChatBody(PayloadCommonChatMsg& wire, unsigned int size, const void* data)
@@ -187,9 +181,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch1 op 0x08 FLPACKET_COMMON_ACTIVATEEQUIP
-// ===========================================================================
 void Fill(CCommonActivateEquipPacket& packet, const ActivateEquipInfo& info)
 {
     PayloadCommonActivateEquip& wire = packet.Wire;
@@ -224,9 +216,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch1 op 0x0e FLPACKET_COMMON_ACTIVATECRUISE
-// ===========================================================================
 void Fill(CCommonActivateCruisePacket& packet, const ActivateCruiseInfo& info)
 {
     PayloadCommonActivateCruise& wire = packet.Wire;
@@ -261,9 +251,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch1 op 0x0f FLPACKET_COMMON_GOTRADELANE
-// ===========================================================================
 void Fill(CCommonGoTradeLanePacket& packet, const GoTradelaneInfo& info)
 {
     PayloadCommonGoTradelane& wire = packet.Wire;
@@ -300,10 +288,9 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch1 op 0x10 FLPACKET_COMMON_STOPTRADELANE
 // See the note on PayloadCommonStopTradelane.
-// ===========================================================================
+//
 // The IClient sender sends the ship id only: the receiver gets 0 for both rings.
 void Fill(CCommonStopTradeLanePacket& packet, ClientBound, unsigned int shipID)
 {
@@ -338,10 +325,8 @@ namespace
         server->StopTradelane(sessionID, wire.ShipID, wire.TradelaneRing1, wire.TradelaneRing2);
     }
 
-    // ===========================================================================
     // The buffer family. The senders fill these packets through the buffer templates of
     // PayloadChannel1Internal.h; the ownership tag of each sender is noted at the sender.
-    // ===========================================================================
 
     // Toward the server: (session, Buffer, Size) to the packet's IServer method.
     template<typename PacketType, void (IServer::*Method)(unsigned int, unsigned char*, int)>
@@ -415,14 +400,12 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch1 op 0x12 FLPACKET_COMMON_PLAYER_TRADE -- eight messages, one sub-switch.
 //
 // Each Fill writes its SubType and the fields its message needs; the others keep the
 // constructor's defaults (EquipArchID 0xffffffff, every other field 0). So every message but
 // ADD_TRADE_EQUIP and DEL_TRADE_EQUIP carries EquipArchID -1. The IServer senders that have
 // no ship id (AcceptTrade, SetTradeMoney, AddTradeEquip, DelTradeEquip) pass 0.
-// ===========================================================================
 void Fill(CCommonPlayerTradePacket& packet, PlayerTradeInitiate, unsigned int shipID)
 {
     packet.Wire.SubType = PLAYER_TRADE_INITIATE_TRADE;
@@ -580,9 +563,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch1 op 0x14 FLPACKET_COMMON_JETTISONCARGO
-// ===========================================================================
 void Fill(CCommonJettisonCargoPacket& packet, const JettisonCargoInfo& info)
 {
     PayloadCommonJettisonCargo& wire = packet.Wire;
@@ -617,9 +598,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch1 op 0x15 FLPACKET_COMMON_ACTIVATETHRUSTERS
-// ===========================================================================
 void Fill(CCommonActivateThrustersPacket& packet, const ActivateThrustersInfo& info)
 {
     packet.Wire.ObjectID = info.ObjectID;
@@ -651,12 +630,10 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch1 op 0x1b FLPACKET_COMMON_POP_UP_DIALOG
 //
 // Both FmtStrs are flattened through the COMMON.DLL exports (see the flattened-FmtStr
 // section in PayloadChannel2RecordsInternal.h). GetFlattenedSize includes nested strings recursively.
-// ===========================================================================
 void Fill(CCommonPopUpDialogPacket& packet, ClientBound, const FmtStr& title, const FmtStr& text,
           unsigned int buttons)
 {
@@ -695,9 +672,8 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch1 op 0x1d FLPACKET_COMMON_TRACTOROBJECTS
-// ===========================================================================
+//
 // The packet holds its own copy of the target ids.
 void Fill(CCommonTractorObjectsPacket& packet, const TractorObjectsInfo& info)
 {
@@ -720,9 +696,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // The tables, toward the client and toward the server. Order follows the opcode.
-// ===========================================================================
 const RPCClientBoundCodec COMMON_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT),            RPCDeliverAs<DeliverUpdateObject> },
     { FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON),              RPCDeliverAs<DeliverFireWeapon> },

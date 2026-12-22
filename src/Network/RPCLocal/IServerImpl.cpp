@@ -32,9 +32,7 @@
 // Helpers local to this file.
 namespace
 {
-    // ============================================================================
     // Global state
-    // ============================================================================
     HMODULE s_ServerDll = nullptr;
     // The interfaces Startup gets from server.dll; published in the session once Server.dll's
     // Startup succeeded.
@@ -48,14 +46,11 @@ namespace
     // CDAPacket queueing lives in Transport.cpp: the connection queues packet pointers
     // (std::deque<CDAPacket*>) and never copies packet bytes.
 
-    // ============================================================================
     // The IServer-direction senders fill their packets through the Fill overloads of
     // PayloadChannel3Internal.h (channel 3, client -> server only) and PayloadChannel1Internal.h (channel 1,
     // both directions; where the two directions fill a packet differently, the overload takes
     // the ServerBound tag).
-    // ============================================================================
 
-    // ============================================================================
     // IServerImpl -- the IServer methods, IServerImpl's own PushToServer, plus IChatServer.
     //
     // Every serializing method allocates a CDAPacket through m_PacketFactory,
@@ -67,12 +62,10 @@ namespace
     // The session id is never on the wire, with one exception: StopTradeRequest puts
     // its single argument in the target-id field of its siblings (reproduced by the receiver,
     // PayloadChannel1.cpp, DeliverPlayerTradeToServer).
-    // ============================================================================
-    // -----------------------------------------------------------------------
+
     // Allocates the packet class PacketType registered for id, fills it with the sender's
     // arguments through the Fill overload of that class and pushes it.
     // An unregistered packet id drops the call.
-    // -----------------------------------------------------------------------
     template<typename PacketType, typename... ArgType>
     void SendToServer(IServerImpl* self, FLPacket id, const ArgType&... args)
     {
@@ -822,9 +815,7 @@ void IServerImpl::HandlePacket(CDAPacket* packet)
 
 // Anything outside channel 1 opcodes 1..0x1d and channel 2 opcodes 1..0x5b is dropped.
 
-// ---------------------------------------------------------------------------
 // The switch of IServerImpl::HandlePacket
-// ---------------------------------------------------------------------------
 void RPCHandleIncomingPacket(CDAPacket* packet)
 {
     // Every non-default slot of both jump tables has exactly one deliver in COMMON_PACKET_CODECS /
@@ -855,12 +846,10 @@ bool IServerImpl::HandleDamageObject(CDAPDamageSpaceObj* packet, IClient* client
     return RPCHandleDamageObject(packet, client, clientID);
 }
 
-// ============================================================================
 // Special members and the exported singleton.
 //
 // The copy constructor and copy assignment copy the packet factory pointer without an
 // AddRef, as the defaulted members do.
-// ============================================================================
 // Retail: 0x06d81110
 IServerImpl::IServerImpl() : m_PacketFactory(nullptr)
 {
@@ -874,9 +863,7 @@ IServerImpl& IServerImpl::operator=(const IServerImpl& other) = default;
 // inlined.
 IServerImpl g_Server;
 
-// ============================================================================
 // Exported functions
-// ============================================================================
 
 extern "C" {
 
@@ -910,9 +897,8 @@ void* __cdecl GetChatClientInterface()
 
 } // extern "C"
 
-// ============================================================================
 // DllMain
-// ============================================================================
+//
 // Only DLL_PROCESS_ATTACH does anything (store our HMODULE in s_SelfModule,
 // DisableThreadLibraryCalls); returns 1. PROCESS_DETACH is a no-op.
 // Retail: 0x06d8ed90

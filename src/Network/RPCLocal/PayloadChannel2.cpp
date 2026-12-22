@@ -28,19 +28,15 @@
 // One convention channel 1 does not use (see PayloadChannel2RecordsInternal.h): the "1" that
 // replaces the session id is passed by reference where the slot takes uint const&.
 
-// ---------------------------------------------------------------------------
 // Shared helpers. The block writers (RPCCopyBlock) and strlen (RPCStringLength) are in
 // CodecInternal.h.
-// ---------------------------------------------------------------------------
 
 // Helpers local to this file.
 namespace
 {
-    // ===========================================================================
     // Generic delivery shapes, one instance per IClient slot in the table. The senders of
     // these packets fill them through the one-dword, two-dword and blob templates of
     // PayloadChannel2Internal.h, or the Fill functions below.
-    // ===========================================================================
 
     // (LOCAL_CLIENT_ID, the payload's value converted to the slot's parameter type).
     template<typename PacketType, typename ParamType,
@@ -77,11 +73,9 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x23 FLPACKET_SERVER_SETSHIPARCH / 0x56 FLPACKET_SERVER_SENDNNMESSAGE -- one dword, as
 // the one-dword template of PayloadChannel2Internal.h writes it; these two packets have classes of
 // their own.
-// ===========================================================================
 void Fill(CServerSetShipArchPacket& packet, unsigned int shipArchID)
 {
     packet.Wire.Value = shipArchID;
@@ -92,9 +86,7 @@ void Fill(CServerSendNNMessagePacket& packet, unsigned int messageID)
     packet.Wire.Value = messageID;
 }
 
-// ===========================================================================
 // ch2 0x02 FLPACKET_SERVER_LOGINRESPONSE
-// ===========================================================================
 void Fill(CServerLoginResponsePacket& packet, unsigned char status)
 {
     packet.Wire.Value = status;
@@ -110,9 +102,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x06 FLPACKET_SERVER_DESTROYOBJECT
-// ===========================================================================
 void Fill(CServerDestroyObjectPacket& packet, const ServerDestroyObjectInfo& info)
 {
     packet.Wire.ObjectID = info.ObjectID;
@@ -134,9 +124,8 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x07 FLPACKET_SERVER_LAUNCH
-// ===========================================================================
+//
 // The payload is the argument record.
 void Fill(CServerLaunchPacket& packet, const ServerLaunchInfo& info)
 {
@@ -153,9 +142,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x0a FLPACKET_SERVER_ACTIVATEOBJECT
-// ===========================================================================
 void Fill(CServerActivateObjectPacket& packet, const PayloadServerActivateObject& info)
 {
     packet.Wire = info;
@@ -171,9 +158,8 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x0b FLPACKET_SERVER_LAND
-// ===========================================================================
+//
 // The payload is ServerLandInfo as it stands (the generic three-dword shape on the wire).
 void Fill(CServerLandPacket& packet, const ServerLandInfo& info)
 {
@@ -189,11 +175,9 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x21 FLPACKET_SERVER_SYSTEM_SWITCH_OUT
 // The payload is ServerSystemSwitchOutInfo as it stands (the generic dword-pair shape on
 // the wire).
-// ===========================================================================
 void Fill(CServerSystemSwitchOutPacket& packet, const ServerSystemSwitchOutInfo& info)
 {
     packet.Wire = info;
@@ -209,9 +193,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x27 FLPACKET_SERVER_REQUESTCREATESHIPRESP
-// ===========================================================================
 void Fill(CServerRequestCreateShipRespPacket& packet, bool success, unsigned int shipID)
 {
     packet.Wire.ShipID = shipID;
@@ -230,9 +212,8 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x2c FLPACKET_SERVER_CREATEMINE
-// ===========================================================================
+//
 // CREATEMINE and CREATECOUNTER use the same projectile record.
 void Fill(CServerCreateMinePacket& packet, const ServerCreateProjectileInfo& info)
 {
@@ -249,9 +230,8 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x2e FLPACKET_SERVER_SETADDITEM
-// ===========================================================================
+//
 // Only nonempty, non-internal hardpoint names get a packet-owned copy.
 void Fill(CServerSetAddItemPacket& packet, int addResult, const EquipDesc& item)
 {
@@ -314,9 +294,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x2f FLPACKET_SERVER_SETREMOVEITEM
-// ===========================================================================
 void Fill(CServerSetRemoveItemPacket& packet, int removeResult, unsigned short itemID, int count)
 {
     PayloadServerSetRemoveItem& wire = packet.Wire;
@@ -339,9 +317,8 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x31 FLPACKET_SERVER_EXPLODEASTEROIDMINE
-// ===========================================================================
+//
 // The payload is the argument record, Server.dll's MineExplosion (built by
 // CSrvMedMine::Update).
 void Fill(CServerExplodeAsteroidMinePacket& packet, const MineExplosion& info)
@@ -359,10 +336,9 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x33 FLPACKET_SERVER_SETMISSIONOBJECTIVESTATE
 // The "1" travels by reference here.
-// ===========================================================================
+//
 // The byte index widens to a dword, the state is cut to a word.
 void Fill(CServerSetMissionObjectiveStatePacket& packet, const ServerMissionObjectiveStateInfo& info)
 {
@@ -388,9 +364,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x38 FLPACKET_SERVER_ITEMTRACTORED
-// ===========================================================================
 void Fill(CServerItemTractoredPacket& packet, const PayloadServerItemTractored& info)
 {
     packet.Wire = info;
@@ -406,10 +380,8 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x3c FLPACKET_SERVER_REPAIROBJECT
 // LOCAL_CLIENT_ID is passed by value here, unlike most of its neighbouring methods.
-// ===========================================================================
 void Fill(CServerRepairObjectPacket& packet, const ServerRepairObjectInfo& info)
 {
     PayloadServerRepairObject& wire = packet.Wire;
@@ -434,9 +406,8 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x41 FLPACKET_SERVER_BURNFUSE
-// ===========================================================================
+//
 // Built by CSrvEqObj::LightFuse and CSrvEqObj::UnlightFuse.
 void Fill(CServerBurnFusePacket& packet, const ServerBurnFuseInfo& info)
 {
@@ -452,10 +423,8 @@ namespace
         client->SendServerBurnFuse(LOCAL_CLIENT_ID, packet.Wire);
     }
 
-    // ===========================================================================
     // ch2 0x43 FLPACKET_SERVER_SET_STORY_CUE
     // Both the session id and the payload dword travel by reference.
-    // ===========================================================================
     void DeliverSetStoryCue(const CServerSetStoryCuePacket& packet, IClient* client,
                             IChatClient*)
     {
@@ -463,9 +432,8 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x44 FLPACKET_SERVER_REQUEST_RETURNED
-// ===========================================================================
+//
 // The three ints are cut to their low bytes.
 void Fill(CServerRequestReturnedPacket& packet, unsigned int shipID, int requestType, int response,
           int extra)
@@ -494,9 +462,7 @@ namespace
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x46 FLPACKET_SERVER_MARKOBJ
-// ===========================================================================
 void Fill(CServerMarkObjPacket& packet, unsigned int objectID, MarkObjMode markType)
 {
     packet.Wire.ObjectID = objectID;
@@ -514,9 +480,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x47 FLPACKET_SERVER_CFGINTERFACENOTIFICATION
-// ===========================================================================
 void Fill(CServerCfgInterfaceNotificationPacket& packet,
           const PayloadServerCfgInterfaceNotification& info)
 {
@@ -539,17 +503,13 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x49 FLPACKET_SERVER_SETHULLSTATUS
-// ===========================================================================
 void Fill(CServerSetHullStatusPacket& packet, float hullStatus)
 {
     packet.Wire.HullStatus = hullStatus;
 }
 
-// ===========================================================================
 // ch2 0x4a FLPACKET_SERVER_SETGUIDEDTARGET
-// ===========================================================================
 void Fill(CServerSetGuidedTargetPacket& packet, unsigned int guidedID, unsigned int targetID,
           unsigned short targetSubObjID)
 {
@@ -570,9 +530,8 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x4b FLPACKET_SERVER_SET_CAMERA
-// ===========================================================================
+//
 // The payload is the argument record, copied whole.
 void Fill(CServerSetCameraPacket& packet, const PayloadServerSetCamera& info)
 {
@@ -588,10 +547,8 @@ namespace
         client->SendServerSetCamera(LOCAL_CLIENT_ID, packet.Wire);
     }
 
-    // ===========================================================================
     // ch2 0x4c FLPACKET_SERVER_REVERT_CAMERA / 0x58 FLPACKET_SERVER_CANCEL_MUSIC
     // Empty payloads. 0x4c takes the "1" by reference, 0x58 takes it by value.
-    // ===========================================================================
     void DeliverRevertCamera(const CServerRevertCameraPacket&, IClient* client,
                              IChatClient*)
     {
@@ -605,9 +562,7 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x51 FLPACKET_SERVER_USE_ITEM
-// ===========================================================================
 void Fill(CServerUseItemPacket& packet, const PayloadServerUseItem& info)
 {
     packet.Wire = info;
@@ -640,14 +595,12 @@ void DeliverGFMissionVendorWhyEmpty(const CServerGFMissionVendorWhyEmptyPacket& 
     client->SendServerGFMissionVendorWhyEmpty(LOCAL_CLIENT_ID, (unsigned int)packet.Wire.Value);
 }
 
-// ===========================================================================
 // The four container types of channel 2 (ContainersInternal.h): 0x24 SETEQUIPMENT, 0x25 SETCARGO,
 // 0x3d REMOTEOBJECTCARGOUPDATE and 0x48 SETCOLLISIONGROUPS.
 //
 // The first three carry one wire record per EquipDesc. SETEQUIPMENT and SETCARGO ship the
 // whole vector; REMOTEOBJECTCARGOUPDATE leaves out every element whose equipped byte is set,
 // and adds a flag byte and the object id. The SETCOLLISIONGROUPS payload is the list itself.
-// ===========================================================================
 
 // The equipment vector the client receives. The EquipDescs hold interned StringAlloc
 // hardpoints, so nothing in the vector points into the packet.
@@ -856,13 +809,11 @@ void Fill(CServerSetMusicPacket& packet, unsigned int spaceMusic, unsigned int d
     wire.Fade = fade;
 }
 
-// ===========================================================================
 // ch2 0x52 FLPACKET_SERVER_PLAYERLIST -- three senders, three methods, one dword of
 // discriminator (Kind).
 //
 // Each sender writes its own kind. Name, PlayerID and AlreadyPresent start zero; each fill
 // sets only what its kind carries.
-// ===========================================================================
 void Fill(CServerPlayerListPacket& packet, PlayerListAdd, const wchar_t* name,
           unsigned int playerID, bool alreadyPresent)
 {
@@ -885,10 +836,8 @@ void Fill(CServerPlayerListPacket& packet, PlayerListClear)
     packet.Wire.Kind = PLAYER_LIST_KIND_CLEAR;
 }
 
-// ===========================================================================
 // ch2 0x54 FLPACKET_SERVER_MISCOBJUPDATE -- eight senders, eight slots, a two-byte
 // bitmask (Flags). See the flag/setter table in PayloadChannel2RecordsInternal.h.
-// ===========================================================================
 
 // Sets the text flag even for an empty message of the day.
 // Retail: 0x06d98b20
@@ -1037,18 +986,15 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // The channel-2 payloads that carry a container, a permutation or a verbatim struct. The
 // per-type layout notes are next to the structs in PayloadChannel2RecordsInternal.h.
-// ===========================================================================
 
-// ===========================================================================
 // ch2 0x05 FLPACKET_SERVER_DAMAGEOBJECT
 // The 1 travels by value on both sides.
 //
 // IServerImpl::HandleDamageObject is not on the HandlePacket path: the receiver case
 // inlines the same logic.
-// ===========================================================================
+//
 // The damage is Common's DamageList, as both Server.dll senders push it: the list plus the
 // four tail fields, i.e. DamageList::operator=.
 void Fill(CDAPDamageSpaceObj& packet, unsigned int objectID, const DamageList& damage)
@@ -1087,10 +1033,9 @@ bool RPCHandleDamageObject(const CDAPDamageSpaceObj* packet, IClient* client, un
     return true;
 }
 
-// ===========================================================================
 // ch2 0x28 FLPACKET_SERVER_CREATELOOT
 // LOCAL_CLIENT_ID travels by value on both sides.
-// ===========================================================================
+//
 // The argument is Server.dll's ServerCreateLootRequest with its array of ServerLootDesc
 // (CreateInfo.h).
 
@@ -1172,10 +1117,8 @@ namespace
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x2d FLPACKET_SERVER_CREATECOUNTER
 // The payload is the argument record, as for CREATEMINE. LOCAL_CLIENT_ID is by reference.
-// ===========================================================================
 void Fill(CServerCreateCounterPacket& packet, const ServerCreateProjectileInfo& info)
 {
     packet.Wire = info;
@@ -1192,10 +1135,8 @@ namespace
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x37 FLPACKET_SERVER_CREATEGUIDED
 // LOCAL_CLIENT_ID is passed by reference.
-// ===========================================================================
 void Fill(CServerCreateGuidedPacket& packet, const ServerCreateGuidedInfo& info)
 {
     packet.Wire = info;
@@ -1212,10 +1153,8 @@ namespace
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x32 FLPACKET_SERVER_REQUESTSPACESCRIPT
 // LOCAL_CLIENT_ID is by value here.
-// ===========================================================================
 void Fill(CServerRequestSpaceScriptPacket& packet, const ServerRequestSpaceScriptInfo& info)
 {
     PayloadServerRequestSpaceScript& wire = packet.Wire;
@@ -1269,11 +1208,9 @@ namespace
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x4e FLPACKET_SERVER_SETDIRECTIVE
 // The payload is the argument struct, copied whole both ways. LOCAL_CLIENT_ID is by
 // reference.
-// ===========================================================================
 void Fill(CServerSetDirectivePacket& packet, const PayloadServerSetDirective& info)
 {
     packet.Wire = info;
@@ -1288,24 +1225,20 @@ namespace
         client->SendServerSetDirective(LOCAL_CLIENT_ID, packet.Wire);
     }
 
-    // ===========================================================================
     // The flattened-FmtStr family: ch2 0x29, 0x2b, 0x34, 0x35, 0x45.
     //
     // The COMMON.DLL entry points used for this (Flatten, Unflatten, ~FmtStr,
     // Val::GetFlattenedSize) are declared in FmtStr.h; see the family section in
     // PayloadChannel2RecordsInternal.h. RPCFlattenFmtStr / RPCUnflattenFmtStr live in
     // Containers.cpp (ch1 POP_UP_DIALOG uses the same pair).
-    // ===========================================================================
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x29 FLPACKET_SERVER_SETREPUTATION
 // The receiver calls the same method on the real IClient, so the argument struct
 // round-trips: VibeHandle, Attitude and Affiliation, the relation array via the packet's
 // list, both FmtStrs and the wide name. LOCAL_CLIENT_ID is by value.
 // The sender omits Rank even when Reputation::Vibe::Get fills it.
-// ===========================================================================
 
 // Constants local to this file.
 namespace
@@ -1389,12 +1322,10 @@ namespace
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x2b FLPACKET_SERVER_SETGROUPFEELINGS
 // The receiver calls the same method. No FmtStr: the name is a narrow string written with
 // operator new + strncpy (the count in NameSize) and read back by strncpy. The relations travel
 // as in 0x29.
-// ===========================================================================
 void Fill(CServerSetGroupFeelingsPacket& packet, const ServerSetGroupFeelingsInfo& info)
 {
     PayloadServerSetGroupFeelings* wire = &packet.Wire;
@@ -1447,11 +1378,9 @@ namespace
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x34 FLPACKET_SERVER_REPLACEMISSIONOBJECTIVE
 // The receiver calls the same method. The index byte is zero-extended to a dword going out and read back as a byte. The
 // literal 1 travels by reference.
-// ===========================================================================
 void Fill(CServerReplaceMissionObjectivePacket& packet,
           const ServerReplaceMissionObjectiveInfo& info)
 {
@@ -1482,11 +1411,9 @@ namespace
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x45 FLPACKET_SERVER_SET_MISSION_MESSAGE
 // The receiver calls the same method. One FmtStr and one dword. LOCAL_CLIENT_ID is by
 // reference.
-// ===========================================================================
 void Fill(CServerSetMissionMessagePacket& packet, const SetMissionMessageInfo& message)
 {
     PayloadServerSetMissionMessage* wire = &packet.Wire;
@@ -1511,11 +1438,9 @@ namespace
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x35 FLPACKET_SERVER_SETMISSIONOBJECTIVES
 // The receiver calls the same method. Two top-level FmtStrs and one record per objective.
 // The receiver rebuilds the element array. LOCAL_CLIENT_ID is by reference.
-// ===========================================================================
 void Fill(CServerSetMissionObjectivesPacket& packet, const ServerSetMissionObjectivesInfo& info)
 {
     PayloadServerSetMissionObjectives* wire =
@@ -1571,14 +1496,12 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // ch2 0x4d FLPACKET_SERVER_LOADHINT
 // The receiver calls the same method. The object is a CCostumeHint (see PayloadChannel2RecordsInternal.h).
 //
 // The sender calls Serialize and CleanUp through the object's own virtuals, so it takes any
 // CBaseHint (the three virtuals are pure on CBaseHint), and IServer::LoadHint passes a
 // CBaseHint*.
-// ===========================================================================
 
 // A module-local derived class, so that the object has rpclocal's own virtual table, as VC6
 // gives a dllimport class: its deleting destructor runs COMMON's destructor and then
@@ -1638,11 +1561,9 @@ void DeliverLoadHint(const CServerLoadHintPacket& packet, IClient* client,
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x55 FLPACKET_SERVER_OBJECTCARGOUPDATE
 // The receiver calls the same method and rebuilds a real EquipDesc through seven COMMON.DLL
 // entry points.
-// ===========================================================================
 void Fill(CServerObjectCargoUpdatePacket& packet, unsigned int objectID, const EquipDesc& item)
 {
     PayloadServerObjectCargoUpdate* wire = &packet.Wire;
@@ -1680,10 +1601,8 @@ void DeliverObjectCargoUpdate(const CServerObjectCargoUpdatePacket& packet,
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x4f FLPACKET_SERVER_SENDCOMM
 // The sender supplies 23 argument dwords.
-// ===========================================================================
 void Fill(CServerSendCommPacket& packet, unsigned int senderID, unsigned int receiverID,
           unsigned int voiceID, const Costume& commCostume, unsigned int captionIDs,
           const unsigned int* textIDs, int textCount, unsigned int permutationIDs, float duration,
@@ -1766,12 +1685,11 @@ void DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
                                false);
 }
 
-// ===========================================================================
 // ch2 0x42 FLPACKET_SERVER_CREATESOLAR and 0x04 FLPACKET_SERVER_CREATESHIP
 //
 // Both start with the create-object header (ContainersInternal.h) and both gate their reputation
 // tail on SinglePlayer().
-// ===========================================================================
+//
 // Both records are the types Server.dll builds (CSolarCreateInfo / CShipCreateInfo,
 // CreateInfo.h).
 
@@ -1933,10 +1851,8 @@ void DeliverCreateShip(const CServerCreateShipPacket& packet, IClient* client,
 
 } // namespace
 
-// ===========================================================================
 // ch2 0x03 FLPACKET_SERVER_CHARACTERINFO
 // The receiver is IServerImpl::HandleCharacterInfo, reached from the HandlePacket case.
-// ===========================================================================
 void Fill(CDAPCharacterInfo& packet, const CharacterSet& characters)
 {
     // The caller's CharacterSet is Server.dll's IServerImpl::CharacterInfoReq local.
@@ -1996,12 +1912,10 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
 // The table. Order follows the opcode.
 //
 // No payload here stores a caller-owned pointer, so all these types queue and are drained by
 // IServerImpl::Update.
-// ===========================================================================
 const RPCClientBoundCodec SERVER_PACKET_CODECS[] = {
     { FLPacketOpcode(FLPACKET_SERVER_CONNECTRESPONSE), RPCDeliverAs<DeliverConnectResponse> },
     { FLPacketOpcode(FLPACKET_SERVER_LOGINRESPONSE), RPCDeliverAs<DeliverLoginResponse> },

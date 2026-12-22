@@ -6,13 +6,11 @@
 
 #pragma once
 
-// ===========================================================================
 // Channel-1 payload structures.
 //
 // UPDATEOBJECT, FIREWEAPON, SETTARGET and TRACTOROBJECTS carry their argument record itself
 // (CommonUpdateObjectInfo, FireWeaponInfo, SetTargetInfo, TractorObjectsInfo); their packet
 // classes are in PacketClassesInternal.h.
-// ===========================================================================
 
 // ch1 op 0x05 FLPACKET_COMMON_CHATMSG.
 // The packet owns a copy of the message body.

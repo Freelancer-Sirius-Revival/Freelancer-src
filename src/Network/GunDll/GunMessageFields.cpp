@@ -95,9 +95,7 @@ namespace
     }
 } // namespace
 
-// ---------------------------------------------------------------------------------------------
 // Binary values
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x1002e090
 HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const char* childName,
@@ -180,9 +178,7 @@ HRESULT __stdcall GunFreeBlob(bool fromDocument, GunBlob* blob)
     return S_OK;
 }
 
-// ---------------------------------------------------------------------------------------------
 // Rows
-// ---------------------------------------------------------------------------------------------
 
 // The column pointers refer to copies of the strings in the same allocation as the row.
 // Retail: 0x1001c190
@@ -457,9 +453,7 @@ HRESULT __stdcall GunWriteRowList(wchar_t* buffer, int maxChars, int* length, co
     return result;
 }
 
-// ---------------------------------------------------------------------------------------------
 // Number lists
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x1002b470
 HRESULT __stdcall GunWriteNumList(wchar_t* buffer, int maxChars, int* length, const char* childName,
@@ -562,9 +556,7 @@ HRESULT __stdcall GunFreeNumList(bool fromDocument, int* numbers, unsigned long 
     return S_OK;
 }
 
-// ---------------------------------------------------------------------------------------------
 // Host data
-// ---------------------------------------------------------------------------------------------
 
 // Initialises an empty record without releasing any lists.
 // Retail: 0x1001b790

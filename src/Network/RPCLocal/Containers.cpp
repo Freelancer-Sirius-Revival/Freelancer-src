@@ -10,9 +10,7 @@
 
 #include <new>
 
-// ===========================================================================
 // The equipment list
-// ===========================================================================
 
 // Retail: 0x06d91340
 RPCEquipWireList::~RPCEquipWireList()
@@ -70,9 +68,7 @@ void RPCEquipWireList::ApplyTo(EquipDescList& dest, HardpointRule rule, bool wit
     }
 }
 
-// ===========================================================================
 // The create-object header (ch2 0x04 CREATESHIP, 0x42 CREATESOLAR)
-// ===========================================================================
 
 // Copies the shared ship and solar fields. A count above the accessory slots is cut to
 // COSTUME_ACCESSORY_CAPACITY, a negative count gives none.
@@ -153,9 +149,7 @@ void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest, const RPCCreateObjectWire
     dest.Damage = wire.Damage;
 }
 
-// ===========================================================================
 // ch2 0x03 CHARACTERINFO -- the record conversions
-// ===========================================================================
 
 // Helpers local to this file.
 namespace
@@ -264,9 +258,7 @@ void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo& dest,
     dest.CollisionGroups = wire.CollisionGroups;
 }
 
-// ===========================================================================
 // The flattened FmtStr (ch1 0x1b, ch2 0x29, 0x34, 0x35, 0x45)
-// ===========================================================================
 
 // Counts the four-byte string ID and two-byte node count before the variable-length nodes.
 unsigned int RPCFlattenedFmtStrSize(const FmtStr& source)

@@ -14,9 +14,7 @@ const char GUN_CRYPT_PROVIDER_BASE[] = "Microsoft Base Cryptographic Provider v1
 const char GUN_CRYPT_PROVIDER_STRONG[] = "Microsoft Strong Cryptographic Provider";
 const char* const GUN_CRYPT_CONTAINER_NAME = "Gun2Key";
 
-// ---------------------------------------------------------------------------------------------
 // CryptContext
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x10007470
 CryptContext::CryptContext()
@@ -145,9 +143,7 @@ HRESULT __stdcall CryptContext::DeriveKeyFromData(CryptKey** key, DWORD length, 
     return result;
 }
 
-// ---------------------------------------------------------------------------------------------
 // CryptKey
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x10007d70
 CryptKey::CryptKey(CryptContext* contextIn)
