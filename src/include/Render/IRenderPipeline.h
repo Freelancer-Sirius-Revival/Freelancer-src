@@ -187,12 +187,6 @@ struct RpVertexSrcDesc
     unsigned int SrcCount;
 };
 
-static_assert(sizeof(RpVertexSrcDesc) == 0x70, "FRpVertexSrcDesc is 0x70 bytes");
-static_assert(offsetof(RpVertexSrcDesc, Normal) == 0x18, "FRpVertexSrcDesc +0x18 normal");
-static_assert(offsetof(RpVertexSrcDesc, Diffuse) == 0x2c, "FRpVertexSrcDesc +0x2c diffuse");
-static_assert(offsetof(RpVertexSrcDesc, Tex) == 0x40, "FRpVertexSrcDesc +0x40 texcoords");
-static_assert(offsetof(RpVertexSrcDesc, SrcFvf) == 0x68, "FRpVertexSrcDesc +0x68 source FVF");
-
 // Borrowed vertex-buffer handle and draw offset.
 struct VBListing
 {

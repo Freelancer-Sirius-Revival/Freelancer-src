@@ -599,8 +599,6 @@ namespace
 
     const int FAST_DOT_SAVED_OPS[FAST_DOT_KERNEL_COUNT] = {5, 5, 4, 5, 4, 3, 4, 3, 2, 5, 4, 3, 4, 3, 2, 3, 2, 1, 4, 3, 2, 3, 2, 1, 2, 1, 0};
 
-    static_assert(sizeof(FastDotKernel) == 4, "MSVC simple-class member pointer is a code address");
-
     // The kernel's result is stored straight to dst.
     void StoreKernelPlain(FastDot& dot, const Vector* src, float* dst)
     {

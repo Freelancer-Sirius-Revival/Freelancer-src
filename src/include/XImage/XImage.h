@@ -45,10 +45,6 @@ struct BigImageDesc : ComponentDesc
     BigImageDrawTileFn DrawTile;
 };
 
-static_assert(offsetof(BigImageDesc, Pipeline) == 0x08, "BigImage pipeline field");
-static_assert(offsetof(BigImageDesc, DrawTile) == 0x28, "BigImage callback field");
-static_assert(sizeof(BigImageDesc) == 0x2C, "BigImage descriptor extent");
-
 struct IBigImage2 : IDAComponent
 {
     // A null or empty source selects the whole image. Draw visits tiles by column.

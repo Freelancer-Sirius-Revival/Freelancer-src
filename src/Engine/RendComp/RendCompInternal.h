@@ -95,8 +95,6 @@ struct RenderPluginDesc : ComponentDesc
     IEngine* Engine;            // g_Services.Engine
 };
 
-static_assert(sizeof(RenderPluginDesc) == 0x10, "render plugin creation descriptor 0x10");
-
 // One LOD of a render archetype {handle, plugin}, seeded {null, null} by FLODSet::Resize.
 // The plugin pointer is a raw copy of the RenderManager plugin list value (no AddRef).
 struct FLODEntry

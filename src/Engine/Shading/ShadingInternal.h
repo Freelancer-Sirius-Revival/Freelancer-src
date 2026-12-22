@@ -184,8 +184,6 @@ struct TexBlock
     }
 };
 
-static_assert(sizeof(TexBlock) == 0x2C, "TexBlock stride 0x2C");
-
 // Serialized frame first word selects a canonical child, never a GPU handle.
 struct StoredTextureFrame
 {

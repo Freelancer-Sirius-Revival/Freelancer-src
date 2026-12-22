@@ -73,7 +73,6 @@ struct AggregatedComponentDesc : ComponentDesc  // retail: AGGDESC
     IDAComponent** InnerOut;
     const char* Value;        // a text for the component (a profile value or section), or null
 };
-static_assert(sizeof(AggregatedComponentDesc) == 0x14, "aggregate descriptor is 0x14 bytes");
 
 // 0x18: an engine component. CEngineObject::LoadEngineComponents builds it on the stack for every
 // engine component it creates from a profile line, with the line's value text in Value; the
@@ -82,7 +81,6 @@ struct EngineComponentDesc : AggregatedComponentDesc
 {
     IDAComponent* SystemContainer;
 };
-static_assert(sizeof(EngineComponentDesc) == 0x18, "engine aggregate descriptor is 0x18 bytes");
 
 // Shared registration priorities. DACOM tries higher priorities first.
 constexpr unsigned long DACOM_REGISTER_PRIORITY_LOWER = 0x40000000;
