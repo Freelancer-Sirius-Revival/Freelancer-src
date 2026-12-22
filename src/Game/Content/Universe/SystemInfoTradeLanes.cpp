@@ -95,6 +95,22 @@ namespace
         ring.Reputation = NO_AFFILIATION;
         return ring;
     }
+
+    // True when the walk along next_ring or prev_ring comes back to a ring of the lane.
+    bool ClosesLane(std::vector<TradeLaneRing> const& chain, unsigned int ringID)
+    {
+        for (TradeLaneRing const& ring : chain)
+        {
+            if (ring.ObjectID != ringID)
+                continue;
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: The next_ring and prev_ring keys of a trade lane lead "
+                    "back to its ring 0x%08x; the lane ends there\n",
+                    __FILE__, __LINE__, ringID);
+            return true;
+        }
+        return false;
+    }
 } // namespace
 
 // Retail: 0x06f77090
@@ -121,7 +137,7 @@ int CSystemInfo::RebuildTradeLanes()
         pub::SpaceObj::GetTradelaneNextAndPrev(rings[index], next, prev);
 
         // Collects the next rings. A ring of a lane is not scanned again.
-        while (next != 0)
+        while (next != 0 && !ClosesLane(chain, next))
         {
             chain.insert(chain.end(), 1, MakeLiveRing(next));
             unsigned int slot = index;
@@ -147,7 +163,7 @@ int CSystemInfo::RebuildTradeLanes()
 
         // Collects the previous rings.
         pub::SpaceObj::GetTradelaneNextAndPrev(rings[index], next, prev);
-        while (prev != 0)
+        while (prev != 0 && !ClosesLane(chain, prev))
         {
             chain.insert(chain.begin(), 1, MakeLiveRing(prev));
             for (int below = (int)index - 1; below >= 0; --below)
