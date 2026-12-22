@@ -619,12 +619,11 @@ void ClearPlayerShipArchAndHealth()
 void SetPlayerCollisionGroupHealth(unsigned short id, float health)
 {
     // The counter is bumped whether or not one matched.
-    for (std::list<CollisionGroupDesc>::iterator it = s_PlayerCollisionGroups.begin();
-         it != s_PlayerCollisionGroups.end(); ++it)
+    for (CollisionGroupDesc& group : s_PlayerCollisionGroups)
     {
-        if (it->ID == id)
+        if (group.ID == id)
         {
-            it->Health = health;
+            group.Health = health;
             break;
         }
     }

@@ -379,11 +379,10 @@ namespace Archetype
         // Every entry's handles given back (DestroyMaterialEntryResources, the body
         // ReleaseMaterialEntrySlot also uses). Reference counts are ignored.
         int count = 0;
-        std::map<unsigned long, CliMaterialEntry>::iterator it = s_MaterialCacheByCRC.begin();
-        for (; it != s_MaterialCacheByCRC.end(); ++it)
+        for (auto& [crc, entry] : s_MaterialCacheByCRC)
         {
             ++count;
-            DestroyMaterialEntryResources(&it->second);
+            DestroyMaterialEntryResources(&entry);
         }
 
         // erase(begin, end): every entry is freed with its node.

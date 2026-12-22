@@ -496,13 +496,12 @@ EngineCharacterCache::~EngineCharacterCache()
 // Retail: 0x004c9a80
 EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
 {
-    for (std::list<EngineCharacterCacheNode>::iterator it = m_Nodes.begin(); it != m_Nodes.end();
-         ++it)
+    for (EngineCharacterCacheNode& node : m_Nodes)
     {
-        if (CostumeIsEqual(it->CostumeKey, key))
+        if (CostumeIsEqual(node.CostumeKey, key))
         {
-            ++it->RefCount;
-            return it->Body;
+            ++node.RefCount;
+            return node.Body;
         }
     }
 

@@ -859,8 +859,8 @@ bool VisEffectArch::LoadTextures()
 // Archetype::ReleaseMaterialEntrySlot on every slot.
 void VisEffectArch::ReleaseTextures()
 {
-    for (size_t index = 0; index < TextureSlots.size(); ++index)
-        Archetype::ReleaseMaterialEntrySlot(&TextureSlots[index]);
+    for (Archetype::CliMaterialEntry*& slot : TextureSlots)
+        Archetype::ReleaseMaterialEntrySlot(&slot);
     TextureSlots.clear();
 }
 
@@ -1011,15 +1011,14 @@ int ALELibRelease(int handle)
 int ALELibShutdown()
 {
     int dangling = 0;
-    std::map<std::string, ALELibEntry, ALENameLess>::iterator it = s_ALELib.begin();
-    for (; it != s_ALELib.end(); ++it)
+    for (auto& [name, entry] : s_ALELib)
     {
-        if (it->second.RefCount <= 0)
+        if (entry.RefCount <= 0)
             continue;
 
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: ALELib::Shutdown(): %s has %d dangling refs.",
-              __FILE__, __LINE__, it->first.c_str(),
-              it->second.RefCount);
+              __FILE__, __LINE__, name.c_str(),
+              entry.RefCount);
         ++dangling;
     }
 

@@ -83,11 +83,11 @@ namespace
 
     void ReleasePlaybacks()
     {
-        for (std::map<std::string, ScriptPlayback>::iterator it = s_Playbacks.begin(); it != s_Playbacks.end(); ++it)
+        for (auto& [name, playback] : s_Playbacks)
         {
-            if (it->second.Running)
-                AnimDB::Rem(it->second.ID);
-            DALib::g_Anim->DestroyScript(it->second.ID);
+            if (playback.Running)
+                AnimDB::Rem(playback.ID);
+            DALib::g_Anim->DestroyScript(playback.ID);
         }
         s_Playbacks.clear();
         s_AnimationShipID = 0;
@@ -104,9 +104,8 @@ void ClientShipAnimationsUpdate(float deltaSeconds)
         ReleasePlaybacks();
         return;
     }
-    for (std::map<std::string, ScriptPlayback>::iterator it = s_Playbacks.begin(); it != s_Playbacks.end(); ++it)
+    for (auto& [name, playback] : s_Playbacks)
     {
-        ScriptPlayback& playback = it->second;
         if (!playback.Running)
             continue;
         playback.Remaining = (float)((double)playback.Remaining - deltaSeconds);

@@ -605,10 +605,9 @@ int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* s
 // Retail: 0x00402720
 void RestoreRendererLods(RendererLODMap const& saved)
 {
-    for (RendererLODMap::const_iterator it = saved.begin(); it != saved.end(); ++it)
+    for (auto const& [inst, savedDetail] : saved)
     {
-        const InstanceIndex inst = it->first;
-        int detailIndex = it->second;
+        int detailIndex = savedDetail;
 
         int lodCount = 0;
         DALib::g_Renderer->GetInstanceLODCount(inst, &lodCount);

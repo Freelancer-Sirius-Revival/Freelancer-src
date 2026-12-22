@@ -1299,10 +1299,8 @@ void NumberFaceRelease(NumberFace* face)
 // Discard the glyph grids without invalidating references to the faces.
 void NumberFaceResetAll()
 {
-    std::map<unsigned, NumberFace*>::iterator it = s_NumberFaceMap.begin();
-    for (; it != s_NumberFaceMap.end(); ++it)
+    for (auto& [fontKey, face] : s_NumberFaceMap)
     {
-        NumberFace* const face = it->second;
         if (face == nullptr)
         {
             continue;

@@ -42,9 +42,9 @@ namespace
 
     bool HasResolution(std::vector<PrefVideoMode> const& list, int width, int height)
     {
-        for (size_t index = 0; index < list.size(); ++index)
+        for (PrefVideoMode const& mode : list)
         {
-            if (list[index].Width == width && list[index].Height == height)
+            if (mode.Width == width && mode.Height == height)
                 return true;
         }
         return false;
@@ -120,10 +120,10 @@ namespace
         for (;;)
         {
             list.assign(desktopShape.end() - (ptrdiff_t)keep, desktopShape.end());
-            for (size_t index = 0; index < extra.size(); ++index)
+            for (PrefVideoMode const& mode : extra)
             {
-                if (!HasResolution(list, extra[index].Width, extra[index].Height))
-                    list.push_back(extra[index]);
+                if (!HasResolution(list, mode.Width, mode.Height))
+                    list.push_back(mode);
             }
             if (list.size() <= cap || keep == 0)
                 break;

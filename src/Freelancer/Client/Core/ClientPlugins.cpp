@@ -129,12 +129,11 @@ namespace
     // The values of the journal back, before a multiplayer session.
     void RestoreValues()
     {
-        for (std::map<std::string, std::string>::const_iterator it = s_ValueJournal.begin();
-             it != s_ValueJournal.end(); ++it)
+        for (auto const& [name, value] : s_ValueJournal)
         {
-            ClientValueSet(it->first.c_str(), it->second.c_str());
-            g_Fdump(FDUMP_NOTICE, "Plugin value restored: %s = %s\n", it->first.c_str(),
-                    it->second.c_str());
+            ClientValueSet(name.c_str(), value.c_str());
+            g_Fdump(FDUMP_NOTICE, "Plugin value restored: %s = %s\n", name.c_str(),
+                    value.c_str());
         }
         s_ValueJournal.clear();
     }

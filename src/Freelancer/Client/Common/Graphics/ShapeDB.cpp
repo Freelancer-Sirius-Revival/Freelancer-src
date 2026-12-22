@@ -261,12 +261,12 @@ TexShape* ShapeDB::Find(char const* name)
 // Retail: 0x00425a20
 void ShapeDB::Clear()
 {
-    for (ShapeMap::iterator it = m_Shapes.begin(); it != m_Shapes.end(); ++it)
+    for (auto& [name, shape] : m_Shapes)
     {
-        if (it->second.Texture != nullptr)
+        if (shape.Texture != nullptr)
         {
-            DALib::g_TextureLib->ReleaseTextureRecord(it->second.Texture);
-            it->second.Texture = nullptr;
+            DALib::g_TextureLib->ReleaseTextureRecord(shape.Texture);
+            shape.Texture = nullptr;
         }
     }
     m_Shapes.clear();
@@ -374,8 +374,8 @@ int ShapeDB::Load(char const* path, IFileSystem* baseDir)
     }
 
     // The result is the map size.
-    for (std::vector<int>::iterator it = loadedGroups.begin(); it != loadedGroups.end(); ++it)
-        library->GarbageCollect(*it);
+    for (int const group : loadedGroups)
+        library->GarbageCollect(group);
     loadedGroups.clear();
     library->SetGenericSlot(TEXTURE_SLOT_LOD_SIZE_LIMIT, savedSizeLimit);
     return (int)Count();
@@ -624,10 +624,9 @@ void ClearEffectShapesFiles()
 int WarmUpEffectShapes()
 {
     int result = 0;
-    for (std::vector<char const*>::iterator it = s_EffectShapeFiles.begin();
-         it != s_EffectShapeFiles.end(); ++it)
+    for (char const* const file : s_EffectShapeFiles)
     {
-        result = g_EffectShapeDB.Load(*it, nullptr);
+        result = g_EffectShapeDB.Load(file, nullptr);
     }
 
     // The factory pointer is bound even when its allocation failed (null).

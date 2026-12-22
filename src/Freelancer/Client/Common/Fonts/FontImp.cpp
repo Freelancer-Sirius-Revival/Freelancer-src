@@ -658,11 +658,11 @@ int LoadFonts(char const* path, IFileSystem* filesys)
 IFont* FindMenuFontImp(char const* nickname)
 {
     // First list entry whose GetName() matches, DACOM stricmp.
-    for (std::list<CFontImp>::iterator it = s_FontList.begin(); it != s_FontList.end(); ++it)
+    for (CFontImp& font : s_FontList)
     {
-        if (_stricmp(it->GetName(), nickname) == 0)
+        if (_stricmp(font.GetName(), nickname) == 0)
         {
-            return &*it;
+            return &font;
         }
     }
     return nullptr;
