@@ -42,7 +42,7 @@ public:
 
     // row can be CURRENT_SHIP_ROW.
     void SelectRow(int row);
-    // Tests rank and reputation again and sorts the rows.
+    // Tests rank and reputation again and sorts the rows. The selected ship stays selected.
     void RefreshRows();
 
 private:
@@ -85,7 +85,7 @@ private:
     float m_BaseFeeling;                // -1 to 1
     ShipTraderRowStatus m_RowStatus[MAX_SHIP_ROWS];
     int m_RowRequiredLevels[MAX_SHIP_ROWS];
-    int m_RowIndices[MAX_SHIP_ROWS];              // the row before the latest sort
+    int m_RowIndices[MAX_SHIP_ROWS];              // the position in the list of ships that the base sells
     int m_RankLevel;                    // at the latest RefreshRows
     char const* m_RowMeshPaths[MAX_SHIP_ROWS];    // "" without an icon
     int m_RowNameIDs[MAX_SHIP_ROWS];
@@ -96,6 +96,8 @@ private:
     void CreateCurrentShipControls();
     void CloseWindow();
     int FindRow(CWinControl const* sender) const;
+    // Sets m_Selected and lights its frames.
+    void MarkSelectedRow(int row);
     void ShowInfoPanes(int factsIDs, int statsIDs, int valuesIDs);
     void UpdateBuyControls();
 

@@ -147,6 +147,7 @@ void CNNShipTrader::CreateShipRow(int row, ClientMarket const* market, unsigned 
     int nameIDs = 0;
     int price = 0;
     m_RowGoodIDs[row] = goodID;
+    m_RowIndices[row] = row;
     CGoodInfo const* const package = GoodList::FindByID(goodID);
     m_RowPackages[row] = package;
     m_RowShipClasses[row] = 0;
@@ -527,7 +528,6 @@ void CNNShipTrader::RefreshRows()
     for (int row = 0; row < m_RowCount; ++row)
     {
         unsigned const goodID = m_RowGoodIDs[row];
-        m_RowIndices[row] = row;
         m_RowStatus[row] = SHIP_ROW_BUYABLE;
         float const minLevel = ClientMarketGetMinLevel(market, goodID);
         float const minRep = ClientMarketGetMinRep(market, goodID);
@@ -546,6 +546,8 @@ void CNNShipTrader::RefreshRows()
         if (minRep > m_BaseFeeling)
             m_RowStatus[row] = SHIP_ROW_REPUTATION_TOO_LOW;
     }
+
+    int const selectedIndex = m_Selected >= 0 ? m_RowIndices[m_Selected] : NO_ROW;
 
     // Ships that the player can buy come first.
     bool sorted = false;
@@ -605,6 +607,15 @@ void CNNShipTrader::RefreshRows()
         m_ShipNames[row]->SetColourOverride(textColor, locked);
         m_RowClassTexts[row]->SetColourOverride(textColor, locked);
         m_ShipPrices[row]->SetColourOverride(textColor, locked);
+    }
+
+    for (int row = 0; row < m_RowCount; ++row)
+    {
+        if (m_RowIndices[row] == selectedIndex)
+        {
+            MarkSelectedRow(row);
+            UpdateBuyControls();
+        }
     }
 }
 
@@ -851,8 +862,7 @@ void CNNShipTrader::UpdateBuyControls()
     }
 }
 
-// Retail: 0x004b8a00
-void CNNShipTrader::SelectRow(int row)
+void CNNShipTrader::MarkSelectedRow(int row)
 {
     m_Selected = row;
 
@@ -873,6 +883,12 @@ void CNNShipTrader::SelectRow(int row)
         m_CurrentShipButton->SetLit(false);
         m_CurrentShipFrame->SetLit(false);
     }
+}
+
+// Retail: 0x004b8a00
+void CNNShipTrader::SelectRow(int row)
+{
+    MarkSelectedRow(row);
 
     m_ShipView->Show();
     m_BuyButton->Show();
