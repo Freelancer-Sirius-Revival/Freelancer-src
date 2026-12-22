@@ -14,6 +14,7 @@
 #include <vector>
 
 class CUIScroll;
+namespace Archetype { struct CShipArchetype; }   // Common/Archetype.h
 
 // RepairItem::Kind.
 enum RepairItemKind
@@ -97,6 +98,10 @@ private:
     // The list rebuilt from the player's hull, collision groups and equipment,
     // and the scroll range.
     void PopulateList();
+    // The steps of PopulateList. ship is the player's, null without one.
+    void AddHullItem(Archetype::CShipArchetype const* ship, float health, float repairScale);
+    void AddCollisionGroupItems(Archetype::CShipArchetype const* ship, float repairScale);
+    void AddEquipmentItems();
     // The nine rows filled from m_ScrollOffset.
     void RefreshRows();
     // Pay for the checked items and ask the server to repair them.

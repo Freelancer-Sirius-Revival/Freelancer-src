@@ -129,6 +129,25 @@ namespace
         }
         LoadIDsIntoRdl((unsigned)ids, text); // result not read
     }
+
+    // The market price of the package's hull plus (int)(price * health) * count of every addon
+    // (AddonLow) that is a good.
+    int PackagePrice(ClientMarket const* market, CGoodInfo const& hull, CGoodInfo const& package)
+    {
+        int price = (int)ClientMarketGetPrice(market, hull.ID);
+        for (std::vector<EquipDesc>::const_iterator it = package.AddonLow.begin();
+             it != package.AddonLow.end(); ++it)
+        {
+            unsigned const addonGood = Arch2Good(it->ArchID);
+            if ((addonGood & FLIDMaker::ID_VALUE_MASK) == 0)
+                continue;
+            int const unit = (int)(
+                (double)ClientMarketGetPrice(market, addonGood) *
+                (double)it->Health);
+            price += it->Count * unit;
+        }
+        return price;
+    }
 } // namespace
 
 CNNShipTrader::CNNShipTrader()
@@ -140,6 +159,205 @@ CNNShipTrader::CNNShipTrader()
 CNNShipTrader::~CNNShipTrader()
 {
     // The base destructors do all of it.
+}
+
+// One row for the ship package goodID: the ship's icon, the two frames, the name, class and price.
+void CNNShipTrader::CreateShipRow(int row, ClientMarket const* market, unsigned goodID)
+{
+    char name[64];
+    int nameIDs = 0;
+    int price = 0;
+    m_RowGoodIDs[row] = goodID;
+    CGoodInfo const* const package = GoodList::FindByID(goodID);
+    m_RowPackages[row] = package;
+    m_RowShipClasses[row] = 0;
+    // A package whose hull good or ship archetype is missing gives a row without a ship, as
+    // an unknown package does.
+    CGoodInfo const* hull = nullptr;
+    Archetype::CShipArchetype const* ship = nullptr;
+    if (package != nullptr)
+    {
+        hull = GoodList::FindByID(package->HullGoodID);
+        if (hull != nullptr)
+            ship = Archetype::GetShip(hull->ShipArchID);
+        if (ship == nullptr)
+        {
+            g_Fdump(FDUMP_WARNING,
+                  "%s(%d) : *** WARNING: ship package %u has no hull good or ship archetype; "
+                  "the dealer row stays empty\n",
+                  __FILE__, __LINE__, goodID);
+            m_RowPackages[row] = nullptr;
+        }
+    }
+    if (ship != nullptr)
+    {
+        m_RowShipClasses[row] = ship->ShipClass;
+        if (m_RowShipClasses[row] < 0 || m_RowShipClasses[row] >= SHIP_CLASS_COUNT)
+            m_RowShipClasses[row] = 0;
+
+        nameIDs = ship->IDsName;
+        price = PackagePrice(market, *hull, *package);
+
+        GoodInfoList const* const goods = GoodListGet();
+        CGoodInfo const* shipGood = nullptr;
+        if (goods != nullptr)
+            shipGood = goods->FindByShipArch(hull->ShipArchID);
+        if (shipGood != nullptr)
+        {
+            sprintf(name, "ShipTraderShipMesh%d", row);
+            Vector const position = {
+                0.277f,
+                (float)(0.13f - (double)row * 0.068f),
+                -1.288f};
+            Vector const half = {0.036f, 0.041f, 0.0f};
+            Vector const zero = {0.0f, 0.0f, 0.0f};
+            m_ShipMeshes[row] = CreateStaticControl(
+                STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
+                STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
+                name, shipGood->ItemIcon.Value, &position, nullptr, &half, &zero, 0x50);
+            m_ShipMeshes[row]->Flags &= ~WIN3D_PICKABLE;
+            m_RowMeshPaths[row] = shipGood->ItemIcon.Value;
+        }
+    }
+
+    // The row offset is stored as a float first.
+    float const rowStep = (float)((double)row * 0.068f);
+    float const frameY = (float)(-0.2f - (double)rowStep);
+    {
+        sprintf(name, "ShipTraderShipNameIconFrame%d", row);
+        Vector const position = {0.916f, frameY, 0.0f};
+        Vector const half = {0.035f, 0.0335f, 0.0f};
+        m_NameIconFrames[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
+                                                        &position, &half, NO_TOOL_TIP,
+                                                        NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+
+    {
+        sprintf(name, "ShipTraderShipNameFrame%d", row);
+        Vector const position = {1.098f, frameY, 0.0f};
+        Vector const half = {0.138f, 0.034f, 0.0f};
+        m_NameFrames[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
+                                                    &position, &half, NO_TOOL_TIP, NO_COMMAND,
+                                                    WIRE_EDGE_DEFAULT);
+    }
+
+    {
+        sprintf(name, "ShipTraderShipName%d", row);
+        Vector const position = {
+            0.97f, (float)(-0.167f - (double)rowStep), 0.0f};
+        m_ShipNames[row] = CreateTextControl(name, "ItemName", &position, nullptr, 0.264f,
+                                             0.03f, 1.6f, (unsigned)nameIDs, FONT_ALIGN_START,
+                                             NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        m_RowNameIDs[row] = nameIDs;
+    }
+
+    // The class; its y is kept for the price.
+    float const classY = (float)(-0.195f - (double)rowStep);
+    {
+        sprintf(name, "ShipTraderShipClass%d", row);
+        Vector const position = {0.97f, classY, 0.0f};
+        m_RowClassTexts[row] = CreateTextControl(
+            name, "ItemName", &position, nullptr, 0.15f, 0.03f, 1.6f,
+            (unsigned)s_ShipTraderClassIDs[m_RowShipClasses[row]], FONT_ALIGN_START,
+            NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+
+    // The price is created with the name's ids, then given the formatted price.
+    {
+        sprintf(name, "ShipTraderShipPrice%d", row);
+        Vector const position = {1.078f, classY, 0.0f};
+        m_ShipPrices[row] = CreateTextControl(name, "ItemName", &position, nullptr, 0.153f,
+                                              0.03f, 1.6f, (unsigned)nameIDs, FONT_ALIGN_END,
+                                              NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+        wchar_t priceText[0x100];
+        FormatGroupedNumber(priceText, price, -1);
+        m_ShipPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(priceText), 0);
+    }
+
+    m_RowPrices[row] = price;
+}
+
+// The player's current ship with its icon, name, class and what the market pays for it.
+void CNNShipTrader::CreateCurrentShipControls()
+{
+    m_CurrentShipButton = nullptr;
+    m_CurrentShipFrame = nullptr;
+    unsigned const playerShipArchID = GetPlayerShipArchetypeID();
+    if (playerShipArchID == 0)
+        return;
+
+    {
+        Vector const position = {0.235f, -0.085f, 0.0f};
+        CreateTextControl("ShipTraderCurrentShipText", "PageHeader", &position, nullptr, 0.41f,
+                          0.03f, 1.6f, IDS_PLAYER_SHIP, FONT_ALIGN_CENTER, NO_TOOL_TIP,
+                          TEXT_ANCHOR_CENTER);
+    }
+    Archetype::CShipArchetype const* const ship = Archetype::GetShip(playerShipArchID);
+    if (ship == nullptr)
+        return;
+
+    GoodInfoList const* const goods = GoodListGet();
+    if (goods != nullptr)
+    {
+        CGoodInfo const* const shipGood = goods->FindByShipArch(playerShipArchID);
+        if (shipGood != nullptr)
+        {
+            Vector const position = {-0.557f, 0.13f, -1.288f};
+            Vector const half = {0.035f, 0.041f, 0.0f};
+            Vector const zero = {0.0f, 0.0f, 0.0f};
+            m_CurrentShipMesh = CreateStaticControl(
+                STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
+                STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
+                "ShipTraderCurrentShipMesh", shipGood->ItemIcon.Value, &position, nullptr,
+                &half, &zero, 0x50);
+            m_CurrentShipMesh->Flags &= ~WIN3D_PICKABLE;
+        }
+    }
+
+    {
+        Vector const position = {0.082f, -0.2f, 0.0f};
+        Vector const half = {0.035f, 0.0335f, 0.0f};
+        m_CurrentShipButton = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "ShipTraderCurrentShip", "ui_item_select", &position, &half,
+            NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+    {
+        Vector const position = {0.264f, -0.2f, 0.0f};
+        Vector const half = {0.138f, 0.034f, 0.0f};
+        m_CurrentShipFrame = CreateWireButtonControl(
+            WIRE_FLAGS_NONE, "ShipTraderCurrentShipFrame", "ui_item_select", &position,
+            &half, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
+    }
+
+    // The name (not kept).
+    {
+        Vector const position = {0.135f, -0.167f, 0.0f};
+        CreateTextControl("ShipTraderCurrentShipName", "ItemName", &position, nullptr,
+                          0.26f, 0.03f, 1.6f, (unsigned)ship->IDsName, FONT_ALIGN_START,
+                          NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+
+    // The class (not kept).
+    m_CurrentShipClass = ship->ShipClass;
+    if (m_CurrentShipClass < 0 || m_CurrentShipClass >= SHIP_CLASS_COUNT)
+        m_CurrentShipClass = 0;
+    {
+        Vector const position = {0.135f, -0.198f, 0.0f};
+        CreateTextControl("ShipTraderCurrentShipClass", "ItemName", &position, nullptr,
+                          0.146f, 0.03f, 1.6f,
+                          (unsigned)s_ShipTraderClassIDs[m_CurrentShipClass],
+                          FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    }
+
+    // What the market pays for it.
+    int const shipValue = NNShipResaleValue(playerShipArchID, true);
+    Vector const position = {0.258f, -0.198f, 0.0f};
+    CWinControl* const priceControl = CreateTextControl(
+        "ShipTraderCurrentShipPrice", "ItemName", &position, nullptr, 0.14f, 0.03f, 1.6f,
+        IDS_BLANK, FONT_ALIGN_END, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
+    wchar_t valueText[0x100];
+    FormatGroupedNumber(valueText, shipValue, -1);
+    priceControl->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(valueText), 0);
 }
 
 // Price the first three packages, including addons. The player can trade in both hull and loadout.
@@ -173,135 +391,10 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     if (m_RowCount > MAX_SHIP_ROWS)
         m_RowCount = MAX_SHIP_ROWS;
 
-    char name[64];
-    wchar_t priceText[0x100];
     std::list<ClientMarketGood const*>::const_iterator node = ships.begin();
     for (int row = 0; row < m_RowCount; ++row)
     {
-        int nameIDs = 0;
-        int price = 0;
-        unsigned const goodID = (*node)->Info.GoodID;
-        m_RowGoodIDs[row] = goodID;
-        CGoodInfo const* const package = GoodList::FindByID(goodID);
-        m_RowPackages[row] = package;
-        m_RowShipClasses[row] = 0;
-        // A package whose hull good or ship archetype is missing gives a row without a ship, as
-        // an unknown package does.
-        CGoodInfo const* hull = nullptr;
-        Archetype::CShipArchetype const* ship = nullptr;
-        if (package != nullptr)
-        {
-            hull = GoodList::FindByID(package->HullGoodID);
-            if (hull != nullptr)
-                ship = Archetype::GetShip(hull->ShipArchID);
-            if (ship == nullptr)
-            {
-                g_Fdump(FDUMP_WARNING,
-                      "%s(%d) : *** WARNING: ship package %u has no hull good or ship archetype; "
-                      "the dealer row stays empty\n",
-                      __FILE__, __LINE__, goodID);
-                m_RowPackages[row] = nullptr;
-            }
-        }
-        if (ship != nullptr)
-        {
-            m_RowShipClasses[row] = ship->ShipClass;
-            if (m_RowShipClasses[row] < 0 || m_RowShipClasses[row] >= SHIP_CLASS_COUNT)
-                m_RowShipClasses[row] = 0;
-
-            nameIDs = ship->IDsName;
-            price = (int)ClientMarketGetPrice(market, hull->ID);
-
-            // Plus every addon of the package (AddonLow) that is a good:
-            // (int)(price * health) * count.
-            for (std::vector<EquipDesc>::const_iterator it = package->AddonLow.begin();
-                 it != package->AddonLow.end(); ++it)
-            {
-                unsigned const addonGood = Arch2Good(it->ArchID);
-                if ((addonGood & FLIDMaker::ID_VALUE_MASK) == 0)
-                    continue;
-                int const unit = (int)(
-                    (double)ClientMarketGetPrice(market, addonGood) *
-                    (double)it->Health);
-                price += it->Count * unit;
-            }
-
-            GoodInfoList const* const goods = GoodListGet();
-            CGoodInfo const* shipGood = nullptr;
-            if (goods != nullptr)
-                shipGood = goods->FindByShipArch(hull->ShipArchID);
-            if (shipGood != nullptr)
-            {
-                sprintf(name, "ShipTraderShipMesh%d", row);
-                Vector const position = {
-                    0.277f,
-                    (float)(0.13f - (double)row * 0.068f),                            
-                    -1.288f};
-                Vector const half = {0.036f, 0.041f, 0.0f};
-                Vector const zero = {0.0f, 0.0f, 0.0f};
-                m_ShipMeshes[row] = CreateStaticControl(
-                    STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
-                    STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
-                    name, shipGood->ItemIcon.Value, &position, nullptr, &half, &zero, 0x50);
-                m_ShipMeshes[row]->Flags &= ~WIN3D_PICKABLE;
-                m_RowMeshPaths[row] = shipGood->ItemIcon.Value;
-            }
-        }
-
-        // The row offset is stored as a float first.
-        float const rowStep = (float)((double)row * 0.068f);
-        float const frameY = (float)(-0.2f - (double)rowStep);
-        {
-            sprintf(name, "ShipTraderShipNameIconFrame%d", row);
-            Vector const position = {0.916f, frameY, 0.0f};
-            Vector const half = {0.035f, 0.0335f, 0.0f};
-            m_NameIconFrames[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
-                                                            &position, &half, NO_TOOL_TIP,
-                                                            NO_COMMAND, WIRE_EDGE_DEFAULT);
-        }
-
-        {
-            sprintf(name, "ShipTraderShipNameFrame%d", row);
-            Vector const position = {1.098f, frameY, 0.0f};
-            Vector const half = {0.138f, 0.034f, 0.0f};
-            m_NameFrames[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
-                                                        &position, &half, NO_TOOL_TIP, NO_COMMAND,
-                                                        WIRE_EDGE_DEFAULT);
-        }
-
-        {
-            sprintf(name, "ShipTraderShipName%d", row);
-            Vector const position = {
-                0.97f, (float)(-0.167f - (double)rowStep), 0.0f};
-            m_ShipNames[row] = CreateTextControl(name, "ItemName", &position, nullptr, 0.264f,
-                                                 0.03f, 1.6f, (unsigned)nameIDs, FONT_ALIGN_START,
-                                                 NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-            m_RowNameIDs[row] = nameIDs;
-        }
-
-        // The class; its y is kept for the price.
-        float const classY = (float)(-0.195f - (double)rowStep);
-        {
-            sprintf(name, "ShipTraderShipClass%d", row);
-            Vector const position = {0.97f, classY, 0.0f};
-            m_RowClassTexts[row] = CreateTextControl(
-                name, "ItemName", &position, nullptr, 0.15f, 0.03f, 1.6f,
-                (unsigned)s_ShipTraderClassIDs[m_RowShipClasses[row]], FONT_ALIGN_START,
-                NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-        }
-
-        // The price is created with the name's ids, then given the formatted price.
-        {
-            sprintf(name, "ShipTraderShipPrice%d", row);
-            Vector const position = {1.078f, classY, 0.0f};
-            m_ShipPrices[row] = CreateTextControl(name, "ItemName", &position, nullptr, 0.153f,
-                                                  0.03f, 1.6f, (unsigned)nameIDs, FONT_ALIGN_END,
-                                                  NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-            FormatGroupedNumber(priceText, price, -1);
-            m_ShipPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(priceText), 0);
-        }
-
-        m_RowPrices[row] = price;
+        CreateShipRow(row, market, (*node)->Info.GoodID);
         ++node;
     }
 
@@ -379,84 +472,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     }
 
     // The player's current ship.
-    m_CurrentShipButton = nullptr;
-    m_CurrentShipFrame = nullptr;
-    unsigned const playerShipArchID = GetPlayerShipArchetypeID();
-    if (playerShipArchID != 0)
-    {
-        {
-            Vector const position = {0.235f, -0.085f, 0.0f};
-            CreateTextControl("ShipTraderCurrentShipText", "PageHeader", &position, nullptr, 0.41f,
-                              0.03f, 1.6f, IDS_PLAYER_SHIP, FONT_ALIGN_CENTER, NO_TOOL_TIP,
-                              TEXT_ANCHOR_CENTER);
-        }
-        Archetype::CShipArchetype const* const ship = Archetype::GetShip(playerShipArchID);
-        if (ship != nullptr)
-        {
-            GoodInfoList const* const goods = GoodListGet();
-            if (goods != nullptr)
-            {
-                CGoodInfo const* const shipGood = goods->FindByShipArch(playerShipArchID);
-                if (shipGood != nullptr)
-                {
-                    Vector const position = {-0.557f, 0.13f, -1.288f};
-                    Vector const half = {0.035f, 0.041f, 0.0f};
-                    Vector const zero = {0.0f, 0.0f, 0.0f};
-                    m_CurrentShipMesh = CreateStaticControl(
-                        STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING |
-                        STATIC_FLAG_RENDER_TO_WINDOW | STATIC_FLAG_NO_CLEAR_RENDER,
-                        "ShipTraderCurrentShipMesh", shipGood->ItemIcon.Value, &position, nullptr,
-                        &half, &zero, 0x50);
-                    m_CurrentShipMesh->Flags &= ~WIN3D_PICKABLE;
-                }
-            }
-
-            {
-                Vector const position = {0.082f, -0.2f, 0.0f};
-                Vector const half = {0.035f, 0.0335f, 0.0f};
-                m_CurrentShipButton = CreateWireButtonControl(
-                    WIRE_FLAGS_NONE, "ShipTraderCurrentShip", "ui_item_select", &position, &half,
-                    NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
-            }
-            {
-                Vector const position = {0.264f, -0.2f, 0.0f};
-                Vector const half = {0.138f, 0.034f, 0.0f};
-                m_CurrentShipFrame = CreateWireButtonControl(
-                    WIRE_FLAGS_NONE, "ShipTraderCurrentShipFrame", "ui_item_select", &position,
-                    &half, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
-            }
-
-            // The name (not kept).
-            {
-                Vector const position = {0.135f, -0.167f, 0.0f};
-                CreateTextControl("ShipTraderCurrentShipName", "ItemName", &position, nullptr,
-                                  0.26f, 0.03f, 1.6f, (unsigned)ship->IDsName, FONT_ALIGN_START,
-                                  NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-            }
-
-            // The class (not kept).
-            m_CurrentShipClass = ship->ShipClass;
-            if (m_CurrentShipClass < 0 || m_CurrentShipClass >= SHIP_CLASS_COUNT)
-                m_CurrentShipClass = 0;
-            {
-                Vector const position = {0.135f, -0.198f, 0.0f};
-                CreateTextControl("ShipTraderCurrentShipClass", "ItemName", &position, nullptr,
-                                  0.146f, 0.03f, 1.6f,
-                                  (unsigned)s_ShipTraderClassIDs[m_CurrentShipClass],
-                                  FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-            }
-
-            // What the market pays for it.
-            int const shipValue = NNShipResaleValue(playerShipArchID, true);
-            Vector const position = {0.258f, -0.198f, 0.0f};
-            CWinControl* const priceControl = CreateTextControl(
-                "ShipTraderCurrentShipPrice", "ItemName", &position, nullptr, 0.14f, 0.03f, 1.6f,
-                IDS_BLANK, FONT_ALIGN_END, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
-            wchar_t valueText[0x100];
-            FormatGroupedNumber(valueText, shipValue, -1);
-            priceControl->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(valueText), 0);
-        }
-    }
+    CreateCurrentShipControls();
 
     // The view and the buy controls start hidden.
     m_ShipView->Hide();
@@ -685,17 +701,34 @@ void CNNShipTrader::Draw()
     }
 }
 
+// Back to the bar's dealer tab; the window is deleted.
+void CNNShipTrader::CloseWindow()
+{
+    CNavBar::CloseBarService(false);
+    CNavBar::ShowDealerTab();
+    CWin3D::DeleteTree(this);
+}
+
 // Retail: 0x004b89a0
 bool CNNShipTrader::KeyEvent(unsigned key, unsigned char* modifiers)
 {
     // A key press of Escape closes the window.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0 && key == VK_ESCAPE)
     {
-        CNavBar::CloseBarService(false);
-        CNavBar::ShowDealerTab();
-        CWin3D::DeleteTree(this);
+        CloseWindow();
     }
     return false;
+}
+
+// The row one of whose two frames is sender, NO_ROW for any other control.
+int CNNShipTrader::FindRow(CWinControl const* sender) const
+{
+    for (int row = 0; row < m_RowCount; ++row)
+    {
+        if (m_NameFrames[row] == sender || m_NameIconFrames[row] == sender)
+            return row;
+    }
+    return NO_ROW;
 }
 
 // Retail: 0x004b85f0
@@ -711,9 +744,7 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         // A click.
         if (sender == m_CancelButton)
         {
-            CNavBar::CloseBarService(false);
-            CNavBar::ShowDealerTab();
-            CWin3D::DeleteTree(this);
+            CloseWindow();
             return 1;
         }
         if (sender == m_BuyButton)
@@ -724,13 +755,11 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             CNavBar::OpenDealer(index);
             return 1;
         }
-        for (int row = 0; row < m_RowCount; ++row)
+        int const row = FindRow(sender);
+        if (row != NO_ROW)
         {
-            if (m_NameFrames[row] == sender || m_NameIconFrames[row] == sender)
-            {
-                SelectRow(row);
-                return 1;
-            }
+            SelectRow(row);
+            return 1;
         }
         if (sender == m_CurrentShipButton || sender == m_CurrentShipFrame)
         {
@@ -742,22 +771,15 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     case WIN_NOTIFY_DOUBLE_CLICK:
     {
         // A double click opens the transfer window for an affordable, unlocked ship.
-        int row = 0;
-        for (; row < m_RowCount; ++row)
-        {
-            if (m_NameFrames[row] == sender || m_NameIconFrames[row] == sender)
-                break;
-        }
-        if (row >= m_RowCount)
+        int const row = FindRow(sender);
+        if (row == NO_ROW)
             return 0;
         if (m_RowPrices[row] > m_PlayerWorth)
             return 0;
         if (m_RowStatus[row] != SHIP_ROW_BUYABLE)
             return 0;
         int const index = m_RowIndices[row];
-        CNavBar::CloseBarService(false);
-        CNavBar::ShowDealerTab();
-        CWin3D::DeleteTree(this);
+        CloseWindow();
         CNavBar::OpenDealer(index);
         return 1;
     }
@@ -777,24 +799,19 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             m_CurrentShipButton->SetProperty(property, 0, 0);
             return 0;
         }
-        for (int row = 0; row < m_RowCount; ++row)
-        {
-            CWinControl* const frame = m_NameFrames[row];
-            if (sender != frame && sender != m_NameIconFrames[row])
-                continue;
-            if (sender != frame)
-                frame->SetProperty(property, 0, 0);
-            if (sender != m_NameIconFrames[row])
-                m_NameIconFrames[row]->SetProperty(property, 0, 0);
-            m_Hovered = msg == WIN_NOTIFY_HIGHLIGHT ? row : NO_ROW;
-        }
+        int const row = FindRow(sender);
+        if (row == NO_ROW)
+            return 0;
+        if (sender != m_NameFrames[row])
+            m_NameFrames[row]->SetProperty(property, 0, 0);
+        if (sender != m_NameIconFrames[row])
+            m_NameIconFrames[row]->SetProperty(property, 0, 0);
+        m_Hovered = msg == WIN_NOTIFY_HIGHLIGHT ? row : NO_ROW;
         return 0;
     }
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
         // Close.
-        CNavBar::CloseBarService(false);
-        CNavBar::ShowDealerTab();
-        CWin3D::DeleteTree(this);
+        CloseWindow();
         return 0;
     default:
         return 0;
@@ -807,10 +824,91 @@ bool CNNShipTrader::OnEvent(unsigned msgID)
     // USER_STACKABLE_CANCEL closes the window.
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
-    CNavBar::CloseBarService(false);
-    CNavBar::ShowDealerTab();
-    CWin3D::DeleteTree(this);
+    CloseWindow();
     return true;
+}
+
+void CNNShipTrader::ShowInfoPanes(int factsIDs, int statsIDs, int valuesIDs)
+{
+    {
+        RenderDisplayList text;
+        BuildInfoText(text, factsIDs);
+        m_InfoFacts->SetScrollOrigin(0, 0);
+        m_InfoFacts->ClearContent();
+        m_InfoFacts->AppendContent(text);
+    }
+    {
+        RenderDisplayList text;
+        BuildInfoText(text, statsIDs);
+        m_InfoStats->SetScrollOrigin(0, 0);
+        m_InfoStats->ClearContent();
+        m_InfoStats->AppendContent(text);
+        m_InfoStats->SetAutoScrollbar(false);
+    }
+    {
+        RenderDisplayList text;
+        BuildInfoText(text, valuesIDs);
+        m_InfoValues->SetScrollOrigin(0, 0);
+        m_InfoValues->ClearContent();
+        m_InfoValues->AppendContent(text);
+        m_InfoValues->SetAutoScrollbar(false);
+    }
+}
+
+// The buy button for a selected package the player may buy, else why not.
+void CNNShipTrader::UpdateBuyControls()
+{
+    // The current ship cannot be bought.
+    if (m_Selected == CURRENT_SHIP_ROW)
+    {
+        m_BuyButton->Hide();
+        m_BuyText->Hide();
+        m_ErrorHelp->Hide();
+        return;
+    }
+
+    // Why the row cannot be bought, or the buy controls.
+    ShipTraderRowStatus const status = m_RowStatus[m_Selected];
+    if (status == SHIP_ROW_RANK_TOO_LOW)
+    {
+        // IDS_ERR_LEVEL_TOO_LOW_TO_BUY with the required rank level.
+        GetIDsStringWWithRawFallback(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, g_NNTextScratchA, g_NNTextScratchCapacity);
+        swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, m_RowRequiredLevels[m_Selected]);
+        m_ErrorHelp->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(g_NNTextScratchB), 0);
+        m_ErrorHelp->Show();
+        m_BuyButton->Hide();
+        m_BuyText->Hide();
+    }
+    else if (status == SHIP_ROW_REPUTATION_TOO_LOW)
+    {
+        if (g_DealerShowsReputationRequirement)
+        {
+            ClientMarket const* const market =
+                GetClientLocationBaseMarket(GetClientLocationCurrentBase());
+            SetReputationRequirementText(m_ErrorHelp,
+                                         ClientMarketGetMinRep(market, m_RowGoodIDs[m_Selected]));
+        }
+        else
+            m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, (unsigned)g_ReputationTooLowIDs, 0);
+        m_ErrorHelp->Show();
+        m_BuyButton->Hide();
+        m_BuyText->Hide();
+    }
+    else if (m_RowPrices[m_Selected] > m_PlayerWorth)
+    {
+        // Too expensive.
+        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, IDS_ERR_TRADE_IN_VALUE_TOO_LOW, 0);
+        m_ErrorHelp->Show();
+        m_BuyButton->Hide();
+        m_BuyText->Hide();
+    }
+    else
+    {
+        // Buyable.
+        m_ErrorHelp->Hide();
+        m_BuyButton->Show();
+        m_BuyText->Show();
+    }
 }
 
 // Preview either a package or the current loadout. Only eligible packages show the buy button.
@@ -886,29 +984,7 @@ void CNNShipTrader::SelectRow(int row)
         valuesIDs = ship->IDsInfo3;
     }
 
-    {
-        RenderDisplayList text;
-        BuildInfoText(text, factsIDs);
-        m_InfoFacts->SetScrollOrigin(0, 0);
-        m_InfoFacts->ClearContent();
-        m_InfoFacts->AppendContent(text);
-    }
-    {
-        RenderDisplayList text;
-        BuildInfoText(text, statsIDs);
-        m_InfoStats->SetScrollOrigin(0, 0);
-        m_InfoStats->ClearContent();
-        m_InfoStats->AppendContent(text);
-        m_InfoStats->SetAutoScrollbar(false);
-    }
-    {
-        RenderDisplayList text;
-        BuildInfoText(text, valuesIDs);
-        m_InfoValues->SetScrollOrigin(0, 0);
-        m_InfoValues->ClearContent();
-        m_InfoValues->AppendContent(text);
-        m_InfoValues->SetAutoScrollbar(false);
-    }
+    ShowInfoPanes(factsIDs, statsIDs, valuesIDs);
 
     {
         Vector const ypr = {s_PreviewYaw, s_PreviewPitch, s_PreviewRoll};
@@ -916,55 +992,5 @@ void CNNShipTrader::SelectRow(int row)
         m_ShipView->SetDragYpr(&ypr);
     }
 
-    // The current ship cannot be bought.
-    if (m_Selected == CURRENT_SHIP_ROW)
-    {
-        m_BuyButton->Hide();
-        m_BuyText->Hide();
-        m_ErrorHelp->Hide();
-        return;
-    }
-
-    // Why the row cannot be bought, or the buy controls.
-    ShipTraderRowStatus const status = m_RowStatus[m_Selected];
-    if (status == SHIP_ROW_RANK_TOO_LOW)
-    {
-        // IDS_ERR_LEVEL_TOO_LOW_TO_BUY with the required rank level.
-        GetIDsStringWWithRawFallback(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, g_NNTextScratchA, g_NNTextScratchCapacity);
-        swprintf(g_NNTextScratchB, NN_TEXT_SCRATCH_CAPACITY, g_NNTextScratchA, m_RowRequiredLevels[m_Selected]);
-        m_ErrorHelp->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(g_NNTextScratchB), 0);
-        m_ErrorHelp->Show();
-        m_BuyButton->Hide();
-        m_BuyText->Hide();
-    }
-    else if (status == SHIP_ROW_REPUTATION_TOO_LOW)
-    {
-        if (g_DealerShowsReputationRequirement)
-        {
-            ClientMarket const* const market =
-                GetClientLocationBaseMarket(GetClientLocationCurrentBase());
-            SetReputationRequirementText(m_ErrorHelp,
-                                         ClientMarketGetMinRep(market, m_RowGoodIDs[m_Selected]));
-        }
-        else
-            m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, (unsigned)g_ReputationTooLowIDs, 0);
-        m_ErrorHelp->Show();
-        m_BuyButton->Hide();
-        m_BuyText->Hide();
-    }
-    else if (m_RowPrices[m_Selected] > m_PlayerWorth)
-    {
-        // Too expensive.
-        m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, IDS_ERR_TRADE_IN_VALUE_TOO_LOW, 0);
-        m_ErrorHelp->Show();
-        m_BuyButton->Hide();
-        m_BuyText->Hide();
-    }
-    else
-    {
-        // Buyable.
-        m_ErrorHelp->Hide();
-        m_BuyButton->Show();
-        m_BuyText->Show();
-    }
+    UpdateBuyControls();
 }

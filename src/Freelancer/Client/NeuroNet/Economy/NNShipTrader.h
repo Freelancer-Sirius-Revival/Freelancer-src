@@ -8,6 +8,7 @@
 
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
+#include "BaseMarket.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -100,6 +101,14 @@ private:
     CWinControl* m_RowClassTexts[MAX_SHIP_ROWS];  // "ShipTraderShipClass%d"
 
 private:
+    // The steps of Create, SetProperty and SelectRow.
+    void CreateShipRow(int row, ClientMarket const* market, unsigned goodID);
+    void CreateCurrentShipControls();
+    void CloseWindow();
+    int FindRow(CWinControl const* sender) const;
+    void ShowInfoPanes(int factsIDs, int statsIDs, int valuesIDs);
+    void UpdateBuyControls();
+
     CNNShipTrader(CNNShipTrader const&) = delete;
     CNNShipTrader& operator=(CNNShipTrader const&) = delete;
 };

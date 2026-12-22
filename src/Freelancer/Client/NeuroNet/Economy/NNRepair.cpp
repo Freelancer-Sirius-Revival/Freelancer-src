@@ -37,7 +37,6 @@
 
 #include <list>
 #include <stdio.h>
-#include <string.h>
 #include <wchar.h>
 #include <windows.h>
 
@@ -119,6 +118,18 @@ namespace
         if (paths->Begin == nullptr || paths->End - paths->Begin == 0)
             return nullptr;
         return paths->Begin->Path;
+    }
+
+    // A list entry without id and icon, marked for repair.
+    RepairItem MakeRepairItem(RepairItemKind kind, int nameIDs, int cost, float health)
+    {
+        RepairItem item = {};
+        item.Kind = kind;
+        item.NameIDs = nameIDs;
+        item.Cost = cost;
+        item.HealthPercent = (int)((double)health * 100.0);
+        item.Selected = true;
+        return item;
     }
 } // namespace
 
@@ -433,70 +444,33 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     }
 }
 
-// Rebuild the list in hull, collision group and equipment order, with every repair selected.
-// Retail: 0x004b39b0
-void CNNRepair::PopulateList()
+void CNNRepair::AddHullItem(Archetype::CShipArchetype const* ship, float health, float repairScale)
 {
-    m_Items.clear();
-
-    // The base's repair scale (BaseData::ShipRepairCost).
-    float const repairScale = GetClientCurrentLocationBaseData()->ShipRepairCost;
-    float const health = GetPlayerHealthScale();
-    Archetype::CShipArchetype const* ship = nullptr;
     int hullCost = 0;
-    unsigned const shipArchID = GetPlayerShipArchetypeID();
-    if (shipArchID != 0)
+    if (ship != nullptr)
     {
-        ship = Archetype::GetShip(shipArchID);
-        if (ship != nullptr)
+        float hullValue = ship->HitPts;
+        if (s_HullCostFromShipPrice)
         {
-            float hullValue = ship->HitPts;
-            if (s_HullCostFromShipPrice)
-            {
-                CGoodInfo const* const good = GoodListGet()->FindByShipArch(shipArchID);
-                if (good != nullptr)
-                    hullValue = good->Price;
-            }
-            hullCost = (int)((1.0 - (double)health) *
-                                        (double)hullValue *
-                                        (double)repairScale);
+            CGoodInfo const* const good = GoodListGet()->FindByShipArch(GetPlayerShipArchetypeID());
+            if (good != nullptr)
+                hullValue = good->Price;
         }
+        hullCost = (int)((1.0 - (double)health) *
+                                    (double)hullValue *
+                                    (double)repairScale);
     }
 
     // A damaged hull is listed with at least 1 (a negative cost is dropped); an undamaged one
     // only for a positive cost.
-    bool addHull = false;
-    if (health != 1.0f)
-    {
-        if (hullCost == 0)
-        {
-            hullCost = 1;
-            addHull = true;
-        }
-        else
-        {
-            addHull = hullCost > 0;
-        }
-    }
-    else
-    {
-        addHull = hullCost > 0;
-    }
-    if (addHull)
-    {
-        RepairItem item;
-        memset(&item, 0, sizeof(item));
-        item.Kind = REPAIR_ITEM_HULL;
-        item.ID = 0;
-        item.NameIDs = IDS_SHIP_HULL;
-        item.Cost = hullCost;
-        item.HealthPercent = (int)((double)health * 100.0);
-        item.IconMesh = nullptr;
-        item.IconMaterial = nullptr;
-        item.Selected = true;
-        m_Items.push_back(item);
-    }
+    if (health != 1.0f && hullCost == 0)
+        hullCost = 1;
+    if (hullCost > 0)
+        m_Items.push_back(MakeRepairItem(REPAIR_ITEM_HULL, IDS_SHIP_HULL, hullCost, health));
+}
 
+void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, float repairScale)
+{
     // Every collision group whose health is not exactly 1.0, cost at least 1. A group the ship
     // archetype does not have is left out.
     std::list<CollisionGroupDesc> const& groups = GetPlayerCollisionGroupList();
@@ -523,19 +497,15 @@ void CNNRepair::PopulateList()
         if (cost == 0)
             cost = 1;
 
-        RepairItem item;
-        memset(&item, 0, sizeof(item));
-        item.Kind = REPAIR_ITEM_COLLISION_GROUP;
+        RepairItem item =
+            MakeRepairItem(REPAIR_ITEM_COLLISION_GROUP, nameIDs, cost, desc.Health);
         item.ID = desc.ID;
-        item.NameIDs = nameIDs;
-        item.Cost = cost;
-        item.HealthPercent = (int)((double)desc.Health * 100.0);
-        item.IconMesh = nullptr;
-        item.IconMaterial = nullptr;
-        item.Selected = true;
         m_Items.push_back(item);
     }
+}
 
+void CNNRepair::AddEquipmentItems()
+{
     // A copy of the player's equipment, priced at the market of the base the player is in.
     EquipDescList const equipment(GetPlayerEquipDescList());
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
@@ -593,18 +563,30 @@ void CNNRepair::PopulateList()
         int cost = (int)stackRepairCost;
         if (cost == 0)
             cost = 1;
-        RepairItem item;
-        memset(&item, 0, sizeof(item));
-        item.Kind = REPAIR_ITEM_EQUIPMENT;
+        RepairItem item = MakeRepairItem(REPAIR_ITEM_EQUIPMENT, idsName, cost, desc.Health);
         item.ID = desc.ID;
-        item.NameIDs = idsName;
-        item.Cost = cost;
-        item.HealthPercent = (int)((double)desc.Health * 100.0);
         item.IconMesh = mesh;
         item.IconMaterial = material;
-        item.Selected = true;
         m_Items.insert(m_Items.end(), 1, item);
     }
+}
+
+// Rebuild the list in hull, collision group and equipment order, with every repair selected.
+// Retail: 0x004b39b0
+void CNNRepair::PopulateList()
+{
+    m_Items.clear();
+
+    // The base's repair scale (BaseData::ShipRepairCost).
+    float const repairScale = GetClientCurrentLocationBaseData()->ShipRepairCost;
+    float const health = GetPlayerHealthScale();
+    unsigned const shipArchID = GetPlayerShipArchetypeID();
+    Archetype::CShipArchetype const* const ship =
+        shipArchID != 0 ? Archetype::GetShip(shipArchID) : nullptr;
+
+    AddHullItem(ship, health, repairScale);
+    AddCollisionGroupItems(ship, repairScale);
+    AddEquipmentItems();
 
     // -1 for an empty list.
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)((int)m_Items.size() - 1));
