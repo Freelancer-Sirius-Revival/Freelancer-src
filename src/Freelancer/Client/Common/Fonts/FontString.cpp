@@ -128,7 +128,10 @@ std::vector<std::wstring> FontStringWordWrap(IFont* font, std::wstring const& te
         float widthLeft = maxWidth;
         do
         {
-            WrapChunk const chunk = MeasureWrapChunk(font, cursor, widthLeft);
+            WrapChunk chunk = MeasureWrapChunk(font, cursor, widthLeft);
+            // A character wider than the whole line gets a line of its own.
+            if (firstChunk && chunk.Length == 0 && chunk.Break == WRAP_BREAK_OVERFLOW)
+                chunk.Length = 1;
 
             // An overflow chunk after the first is left for the next line.
             if (firstChunk || chunk.Break != WRAP_BREAK_OVERFLOW)
