@@ -1,4 +1,4 @@
-// The mesh data of a .vms file. Data with the same name is loaded once and shared.
+// The mesh data of a .vms file. The same data in several model files is loaded once and shared.
 //
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMeshData.cpp.
 
@@ -12,6 +12,8 @@
 #include <list>
 #include <map>
 #include <new>
+#include <string>
+#include <utility>
 
 // Helpers local to this file.
 namespace
@@ -32,16 +34,34 @@ namespace
                                      (unsigned long)header->Vertices * FvfStride(header->Fvf);
         return size >= needed;
     }
+
+    // Reads the size and the header of a VMeshData leaf. The result names any data with this CRC
+    // when the leaf is missing or has no whole header.
+    VmeshDataID ReadMeshDataID(IFileSystem* file, const char* leafPath, unsigned long crc)
+    {
+        VmeshDataID id = {};
+        id.CRC = crc;
+        FileSystemDesc desc;
+        desc.Init(leafPath, "FileSystem");
+        const int handle = file->OpenByDesc(&desc);
+        if (handle == (int)NO_FILE_HANDLE)
+            return id;
+        const unsigned long leafSize = file->GetSize((unsigned long)handle, 0);
+        unsigned long readCount = 0;
+        if (leafSize >= sizeof(id.Header) &&
+            file->Read((unsigned long)handle, &id.Header, sizeof(id.Header), &readCount, 0) != 0)
+            id.LeafSize = leafSize;
+        file->CloseFile((unsigned long)handle);
+        return id;
+    }
 } // namespace
 
 // The caller releases the data. Null when the leaf is missing, too short or in the old format.
 // Retail: 0x06c2dd20
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
 {
-    NameKey key;
-    key.Name = name;
-    key.CRC = DACOM_CRC::GetCRC32(name);
-    VmeshData* found = VMeshDataFind(&key);
+    VmeshData* found =
+        VMeshDataFind(ReadMeshDataID(file, "VMeshData", DACOM_CRC::GetCRC32(name)));
     if (found != nullptr)
     {
         found->AddRef();
@@ -49,13 +69,14 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     }
 
     unsigned char* bytes = nullptr;
+    unsigned long leafSize = 0;
     int read = 0;
     FileSystemDesc desc;
     desc.Init("VMeshData", "FileSystem");
     const int handle = file->OpenByDesc(&desc);
     if (handle != (int)NO_FILE_HANDLE)
     {
-        const unsigned long leafSize = file->GetSize((unsigned long)handle, 0);
+        leafSize = file->GetSize((unsigned long)handle, 0);
         unsigned char* buffer = new unsigned char[leafSize];
         unsigned long readCount = 0;
         read = file->Read((unsigned long)handle, buffer, leafSize, &readCount, 0);
@@ -74,18 +95,18 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
         return nullptr;
     }
 
-    VmeshData* data = new VmeshData(name);
-    data->Header = reinterpret_cast<VmeshDataHeader*>(bytes);
-    if ((data->Header->Flags & VMESH_FACEGROUP_RELATIVE_INDICES) == 0)
+    VmeshDataHeader* header = reinterpret_cast<VmeshDataHeader*>(bytes);
+    if ((header->Flags & VMESH_FACEGROUP_RELATIVE_INDICES) == 0)
     {
         char message[0x2000];
         std::sprintf(message, "mesh in old format: %s", name);
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__, message);
-        delete data;
+        delete[] bytes;
         return nullptr;
     }
 
-    const unsigned int faceGroups = data->Header->FaceGroups;
+    VmeshData* data = new VmeshData(name, header, leafSize);
+    const unsigned int faceGroups = header->FaceGroups;
     IMaterial** materials =
         new IMaterial*[faceGroups];
     for (unsigned int index = 0; index < faceGroups; ++index)
@@ -106,8 +127,9 @@ VmeshData::~VmeshData()
     delete[] Materials;
 }
 
+// Takes over the leaf.
 // Retail: 0x06c2df60
-VmeshData::VmeshData(const char* meshName)
+VmeshData::VmeshData(const char* meshName, VmeshDataHeader* header, unsigned long leafSize)
 {
     Next = nullptr;
     Prev = nullptr;
@@ -118,7 +140,8 @@ VmeshData::VmeshData(const char* meshName)
     IndexBuffer = nullptr;
     StartIndex = 0;
     Materials = nullptr;
-    Header = nullptr;
+    Header = header;
+    LeafSize = leafSize;
     RefCount = 1;
     this->Name = _strdup(meshName);
     CRC = DACOM_CRC::GetCRC32(this->Name);
@@ -275,18 +298,66 @@ void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexSta
 // Variables local to this file.
 namespace
 {
-    // By the CRC of the name.
-    std::map<unsigned long, VmeshData*> s_VmeshDataMap;
+    // By the CRC of the name, in the order of loading.
+    typedef std::multimap<unsigned long, VmeshData*> VmeshDataMap;
+    VmeshDataMap s_VmeshDataMap;
 } // namespace
 
-// Uses only the CRC. The data is borrowed.
+// Without a leaf size, the data with this name that was loaded first.
 // Retail: 0x06c2e720
-VmeshData* VMeshDataFind(const NameKey* key)
+VmeshData* VMeshDataFind(const VmeshDataID& id)
 {
-    std::map<unsigned long, VmeshData*>::iterator it = s_VmeshDataMap.find(key->CRC);
-    if (it == s_VmeshDataMap.end())
-        return nullptr;
-    return it->second;
+    const auto range = s_VmeshDataMap.equal_range(id.CRC);
+    for (VmeshDataMap::iterator it = range.first; it != range.second; ++it)
+    {
+        VmeshData* data = it->second;
+        if (id.LeafSize == 0 ||
+            (data->LeafSize == id.LeafSize &&
+             std::memcmp(data->Header, &id.Header, sizeof(id.Header)) == 0))
+            return data;
+    }
+    return nullptr;
+}
+
+// Data in the model file itself comes first. A file without it uses data from another file.
+VmeshDataID VMeshDataIDForPart(IFileSystem* file, unsigned long crc)
+{
+    VmeshDataID id = {};
+    id.CRC = crc;
+
+    // The library is at the root of the model file.
+    FileSystemDesc desc;
+    desc.Init("\\VMeshLibrary", "FileSystem");
+    IFileSystem* library = nullptr;
+    IFileSystem* current = file;
+    current->AddRef();
+    while (current != nullptr && current->CreateInstance(&desc, (void**)(&library)) < 0)
+    {
+        IFileSystem* parent = nullptr;
+        current->GetParentFileSystem(&parent);
+        current->Release();
+        current = parent;
+    }
+    if (current == nullptr)
+        return id;
+    current->Release();
+
+    WIN32_FIND_DATAA findData;
+    const int find = library->FindFirst("*.*", &findData);
+    if (find != (int)NO_FILE_HANDLE)
+    {
+        bool more = true;
+        while (more && DACOM_CRC::GetCRC32(findData.cFileName) != crc)
+            more = library->FindNext((unsigned long)find, &findData) != 0;
+        if (more)
+        {
+            const std::string leafPath = std::string(findData.cFileName) + "\\VMeshData";
+            id = ReadMeshDataID(library, leafPath.c_str(), crc);
+        }
+        library->FindClose((unsigned long)find);
+    }
+    library->Release();
+    return id;
 }
 
 // Helpers local to this file.
@@ -295,12 +366,20 @@ namespace
     // Retail: 0x06c2e780
     void VMeshDataMapInsert(VmeshData* data)
     {
-        s_VmeshDataMap[data->CRC] = data;
+        s_VmeshDataMap.insert(std::make_pair(data->CRC, data));
     }
 
     // Retail: 0x06c2e8b0
     void VMeshDataMapErase(VmeshData* data)
     {
-        s_VmeshDataMap.erase(data->CRC);
+        const auto range = s_VmeshDataMap.equal_range(data->CRC);
+        for (VmeshDataMap::iterator it = range.first; it != range.second; ++it)
+        {
+            if (it->second == data)
+            {
+                s_VmeshDataMap.erase(it);
+                return;
+            }
+        }
     }
 } // namespace

@@ -16,9 +16,10 @@ class CVmeshWireInstance final : public CCountedComponent<CVmeshWireInstance, IV
 {
 private:
     VwireDataHeader* m_Blob;     // the whole VWireData leaf, owned
+    VmeshDataID m_DataID;
 
 public:
-    explicit CVmeshWireInstance(VwireDataHeader* blob) : m_Blob(blob) {}
+    CVmeshWireInstance(VwireDataHeader* blob, const VmeshDataID& dataID) : m_Blob(blob), m_DataID(dataID) {}
     ~CVmeshWireInstance() { delete[] reinterpret_cast<unsigned char*>(m_Blob); }
 
     // Retail: 0x06c304f0
@@ -36,10 +37,7 @@ public:
     // Uses the vertices of the mesh data and its own indices.
     int DACOM_API Draw() override
     {
-        NameKey key;
-        key.Name = nullptr;
-        key.CRC = m_Blob->CRC;
-        VmeshData* data = VMeshDataFind(&key);
+        VmeshData* data = VMeshDataFind(m_DataID);
         if (data == nullptr)
             return GR_NOT_FOUND;
         VmeshGroup* group = data->Group;
@@ -65,10 +63,7 @@ public:
     // Retail: 0x06c2f7e0
     void* DACOM_API GetMeshData() override
     {
-        NameKey key;
-        key.Name = nullptr;
-        key.CRC = m_Blob->CRC;
-        VmeshData* data = VMeshDataFind(&key);
+        VmeshData* data = VMeshDataFind(m_DataID);
         if (data == nullptr)
             return nullptr;
         return data->Header;
@@ -194,7 +189,9 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
         return 0;
     }
 
-    CVmeshWireInstance* wire = new CVmeshWireInstance(reinterpret_cast<VwireDataHeader*>(blob));
+    VwireDataHeader* header = reinterpret_cast<VwireDataHeader*>(blob);
+    CVmeshWireInstance* wire =
+        new CVmeshWireInstance(header, VMeshDataIDForPart(file, header->CRC));
     if (result >= 0)
     {
         const int key = (int)((intptr_t)archetype);

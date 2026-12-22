@@ -78,10 +78,20 @@ struct FLODSet
 
 struct VmeshGroup;
 
+// Names the mesh data of a .vms file. Two model files can have different data with the same name,
+// so the size and the header of the leaf belong to the name.
+struct VmeshDataID
+{
+    unsigned long CRC;          // of the name of the .vms file
+    unsigned long LeafSize;     // 0 for any data with this name
+    VmeshDataHeader Header;     // empty when LeafSize is 0
+};
+
 // The mesh data of one .vms file, shared by all parts that use it.
 struct VmeshData
 {
     unsigned long CRC;
+    unsigned long LeafSize;
     char* Name;                 // the name of the .vms file
     IMaterial** Materials;      // one for each face group
     void* VertexBuffer;         // of the group
@@ -95,7 +105,7 @@ struct VmeshData
     int RefCount;
     VmeshDataHeader* Header;   // the whole leaf, owned
 
-    explicit VmeshData(const char* name);
+    VmeshData(const char* name, VmeshDataHeader* header, unsigned long leafSize);
     ~VmeshData();
 
     int AddRef();
@@ -145,7 +155,10 @@ void VectorNegate3(const Vector* src, Vector* dest);
 Matrix* TransposeXform3X3(const Transform* src, Matrix* dest);
 
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);
-VmeshData* VMeshDataFind(const NameKey* key);
+// The result is borrowed; null when the data is not loaded.
+VmeshData* VMeshDataFind(const VmeshDataID& id);
+// The mesh data that a part of a model file uses. file is the model file or a node in it.
+VmeshDataID VMeshDataIDForPart(IFileSystem* file, unsigned long crc);
 
 struct MeshStreamView;
 

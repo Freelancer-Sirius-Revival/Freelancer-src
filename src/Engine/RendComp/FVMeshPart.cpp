@@ -54,7 +54,7 @@ namespace
             return;
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : WARNING:General:A VMeshRef does not fit the mesh data '%s'; the part has "
-                "no geometry. Two files can have different mesh data with this name.\n",
+                "no geometry.\n",
                 __FILE__, __LINE__, data->Name);
     }
 } // namespace
@@ -64,6 +64,7 @@ CFVMeshPart::CFVMeshPart()
     : m_Cursor(NO_FACE_GROUP)
     , m_UseCount(0)
     , m_Data(nullptr)
+    , m_DataID{}
     , m_Ref(nullptr)
 {
     m_Mesh.SetOwner(this);
@@ -244,6 +245,7 @@ int CFVMeshPart::Claim(IFileSystem* file)
                 __FILE__, __LINE__, path);
         return -1;
     }
+    m_DataID = VMeshDataIDForPart(file, m_Ref->CRC);
     m_Hook.HookUpMaterials();
     return 0;
 }
@@ -254,10 +256,7 @@ int CFVMeshPart::HookUp()
     bool failed = false;
     if (m_Data == nullptr)
     {
-        NameKey key;
-        key.Name = nullptr;
-        key.CRC = m_Ref->CRC;
-        VmeshData* const data = VMeshDataFind(&key);
+        VmeshData* const data = VMeshDataFind(m_DataID);
         if (data == nullptr)
             return -1;
         if (!IsRefInMeshData(m_Ref, data->Header))

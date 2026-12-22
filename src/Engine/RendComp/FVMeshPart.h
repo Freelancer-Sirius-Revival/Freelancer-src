@@ -96,6 +96,7 @@ private:
     int m_Cursor;                 // the open face group, or NO_FACE_GROUP
     int m_UseCount;               // number of instances
     VmeshData* m_Data;
+    VmeshDataID m_DataID;
     VmeshRef* m_Ref;             // the leaf, owned
     RpVertexSrcDesc m_VertexDesc;
 
