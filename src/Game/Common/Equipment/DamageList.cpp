@@ -37,15 +37,13 @@ bool DamageEntry::operator!=(DamageEntry const& other) const
 // Retail: 0x062bbb90
 bool DamageEntry::operator<(DamageEntry const& other) const
 {
-    // Reversed: a list sorted with it has the highest id first.
-    return other.SubObjID < SubObjID;
+    return SubObjID < other.SubObjID;
 }
 
 // Retail: 0x062bbbb0
 bool DamageEntry::operator>(DamageEntry const& other) const
 {
-    // Reversed as well.
-    return SubObjID < other.SubObjID;
+    return other < *this;
 }
 
 // Retail: 0x06280f70
