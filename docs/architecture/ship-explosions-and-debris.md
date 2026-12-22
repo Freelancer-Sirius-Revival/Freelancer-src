@@ -39,10 +39,7 @@ This guide documents what happens when a ship, a collision group or a solar is d
 | Client explosion | [[CClientEquippedObj::Explode]], [[CAction_Explode]] | `[Explosion]` of `FX/explosions.ini` | [Client explosion](#/guide/ship-explosions-and-debris?section=client-explosion-in-caction-explode) |
 | Debris | [[CClientDebrisGameobj]], [[PickExplosionDebrisArch]] | `[Debris]` of `FX/explosions.ini` | [Debris pieces](#/guide/ship-explosions-and-debris?section=debris-pieces-and-their-lifetime) |
 
-Bugs of the original in this code:
-
-- **CO-075** (kept): `[Explosion] debris_type` weights are read as integers, so 45 of the 47 stock explosions with `debris_type` entries give their pieces the default debris record ([CO-075](#/guide/ship-explosions-and-debris?section=co-075-debris-type-weights-read-as-integers)).
-- **XS-005** (fixed, always active): a fuse that detaches equipment with `fate = loot` writes a false warning ([Fuse actions](#/guide/ship-explosions-and-debris?section=fuse-actions-on-server-and-client)).
+The decomp keeps one bug of the original in this code: `[Explosion] debris_type` weights are read as integers, so 45 of the 47 stock explosions with `debris_type` entries give their pieces the default debris record ([CO-075](#/guide/ship-explosions-and-debris?section=co-075-debris-type-weights-read-as-integers)).
 
 The `[Damage]` keys `explosion_hull_falloff` and `energy_damage_drains_power` of [decomp_extended.ini](../ini/decomp_extended.md#damage) change the blast damage. `explosion_hull_falloff` is off by default, which differs from the original ([deviations](../deviations.md#defaults-that-differ-from-the-original)).
 
@@ -194,7 +191,7 @@ Each side runs only its own actions and skips the other sections.
 | `[start_effect]`, `[start_cam_particles]` | - | Starts an effect at a hardpoint or at the camera |
 | `[start_explosion]` | - | Starts an `[Explosion]` with `process = none` at a hardpoint ([[CStartExplosionAction::Trigger]]) |
 
-The clients see the results of server actions through `DAMAGEOBJECT` and `DESTROYOBJECT`. The original writes the warning "Disconnecting equipment with FATE_UNKNOWN" for every attachment that a fuse detaches with `fate = loot`, for example when the weapons of a surprise wreck (`fuse_suprise_drop_loot`) are shot off. The decomp treats that fate as known and writes no warning ([XS-005](../retail_bugs_fixed.md#xs-005)).
+The clients see the results of server actions through `DAMAGEOBJECT` and `DESTROYOBJECT`.
 
 ## Explosion damage on the server
 

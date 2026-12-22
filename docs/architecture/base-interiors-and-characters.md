@@ -38,7 +38,7 @@ This guide documents what happens inside a base after docking: which files defin
 
 Trading is out of scope: the guide names the hotspot that opens each dealer screen. The [commodity purchase trail](#/trail/buying-a-commodity) and the [interface subject](#/subject/hud-and-interface) document the dealer screens.
 
-The fixes in this code are always active: [CA-012](../retail_bugs_fixed.md#ca-012) and [CA-013](../retail_bugs_fixed.md#ca-013) in the room runtime, [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160) and [CB-161](../retail_bugs_fixed.md#cb-161) in the navigation bar, and [GA-005](../retail_bugs_fixed.md#ga-005) in `Content.dll`. The `[Bar]` keys of [decomp_extended.ini](../ini/decomp_extended.md#bar) set the reputation limits of the offers. [Original bugs and decomp differences](#/guide/base-interiors-and-characters?section=original-bugs-and-decomp-differences) lists them.
+The fixes in this code are always active: [CA-012](../retail_bugs_fixed.md#ca-012) in the room runtime, [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160) and [CB-161](../retail_bugs_fixed.md#cb-161) in the navigation bar, and [GA-005](../retail_bugs_fixed.md#ga-005) in `Content.dll`. The `[Bar]` keys of [decomp_extended.ini](../ini/decomp_extended.md#bar) set the reputation limits of the offers. [Original bugs and decomp differences](#/guide/base-interiors-and-characters?section=original-bugs-and-decomp-differences) lists them.
 
 The guide is for modders who change the rooms or the population of a base and for contributors who change the room runtime or the bar code.
 
@@ -361,7 +361,6 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_rtc_juni.ini
 |---|---|---|---|
 | [GA-005](../retail_bugs_fixed.md#ga-005) | [[CBaseSupport::HandleMessage]], `CBasePop` | A debug breakpoint ends the process for a base exit without a visit record and for a second `BasePop` controller. | Goes on. |
 | [CA-012](../retail_bugs_fixed.md#ca-012) | [[CRoomRuntime::UpdateCharacter]] | A 65th character of a room overwrites the scene flags. | It is not created. |
-| [CA-013](../retail_bugs_fixed.md#ca-013) | [[CRoomRuntime::FindStartScript]] | Reads through null for a character without its conversation. | Skips the character. |
 | [CB-073](../retail_bugs_fixed.md#cb-073), [CB-160](../retail_bugs_fixed.md#cb-160), [CB-161](../retail_bugs_fixed.md#cb-161) | [[CNavBar::Update]], [[CNavBar::ActivateButton]], [[CNavBar::CharacterClicked]] | The location frame flickers, a second dealer click leaves the dealer closed, and a dealer click during a room change can crash. | Fixed. |
 | [Crash offset 12e10](../crash_offsets.md) | [[CContentBase::Load]] | A `[BaseFaction] npc` without `[GF_NPC]` crashes the bar population. | The NPC is left out with an error line. |
 | [Crash offset 63a98](../crash_offsets.md) | [[LoadGenericScripts]] | A script line without known `set_segment`, `set_gender` or `set_posture` is stored outside the table. | The line is left out with an error line. |
