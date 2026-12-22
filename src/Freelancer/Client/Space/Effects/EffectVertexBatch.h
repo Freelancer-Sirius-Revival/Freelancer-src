@@ -126,7 +126,3 @@ extern EffectVertexBatch g_EffectVertexBatch;
 
 // Once-flag for the exit-time release (StaticShutdown).
 extern bool g_EffectVertexBatchDtorOnce;
-
-// Lazy CI3DMathEngine* cache for the effect and beam TransformXform calls.
-struct CI3DMathEngine;
-extern CI3DMathEngine* g_EffectMathEngine;

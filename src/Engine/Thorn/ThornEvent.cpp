@@ -10,6 +10,7 @@
 #include "ThornScene.h"
 #include "ThornSceneInternal.h"
 #include "Decomp/BitCast.h"
+#include "X86Math/X86Math.h"
 
 #include <string>
 
@@ -277,7 +278,7 @@ void CThornSpatialPropEvent::SetPayloadDefaults(ThornSpatialEventDesc& desc)
 
 // The axis rotation, mask, target part and target type are reset first; a descriptor of another
 // type keeps the target pose. Without THORN_FLAG_QUAT_ORIENT the rotation is derived from the
-// descriptor's orientation through the math engine.
+// descriptor's orientation.
 // Retail: 0x06f465f0
 void CThornSpatialPropEvent::ApplyDesc(const ThornEventDesc* desc)
 {
@@ -301,7 +302,7 @@ void CThornSpatialPropEvent::ApplyDesc(const ThornEventDesc* desc)
     if ((m_Desc.Flags & THORN_FLAG_QUAT_ORIENT) != 0)
         m_Desc.Rotation = in->Rotation;
     else
-        SpatialMatrixToQuaternion(AcquireThornMathEngine(), m_Desc.Rotation, &in->Orient);
+        m_Desc.Rotation = MatrixToQuaternion(in->Orient);
     m_Desc.TargetPart = CopyText(m_TargetPart, in->TargetPart);
     // Read only after the string copy.
     m_Desc.TargetType = in->TargetType;

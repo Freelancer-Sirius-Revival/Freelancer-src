@@ -48,14 +48,6 @@ namespace
     uintptr_t const RENDER_FLAGS_LOW_WORD = 0xffff;
     int const RENDER_FLAGS_HIGH_WORD_SHIFT = 16;
 
-    // The 3DMathEngine this class acquires on first use.
-    CI3DMathEngine* s_StaticMathEngine = nullptr;
-
-    CI3DMathEngine* StaticMathEngine()
-    {
-        return MathEngineCached(s_StaticMathEngine);
-    }
-
     bool HasInstance(CWinControl const* control)
     {
         return control->GetMeshHolder().EngineInstance !=
@@ -184,9 +176,7 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
 {
     Matrix attach;
     GetAttachOrientation(&attach);
-    Matrix result;
-    StaticMathEngine()->MulMatrix(result, *newOrientation,
-                                  attach);
+    Matrix const result = MultiplyMatrices(*newOrientation, attach);
     Placement.rotation = result;
     if (!HasInstance(this))
         return;
@@ -518,7 +508,7 @@ void CNNStaticControl::DrawMesh(CSpaceCamera* viewCamera, ColorRGBA8 const& colo
             pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
             Transform scaled;
             TransformSetIdentity(scaled);
-            StaticMathEngine()->Scale(scaled.rotation, scaled.rotation, scale);
+            scaled.rotation = ScaleMatrix(scaled.rotation, scale);
             DALib::g_Renderer->RenderInstance(viewCamera, m_MeshHolder.EngineInstance, 1.0f, DRAW_ROTATE_OFFSET | DRAW_CONJUGATE,
                                    &scaled, nullptr);
         }

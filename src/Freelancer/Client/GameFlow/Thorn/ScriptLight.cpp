@@ -238,14 +238,6 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
 // Helpers local to this file.
 namespace
 {
-    // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* s_ThornLightMath = nullptr;
-
-    CI3DMathEngine* ThornLightMath()
-    {
-        return MathEngineCached(s_ThornLightMath);
-    }
-
     CEngineLight* EngineLightOf(GFLightWrapper* wrapper)
     {
         return wrapper->Light;
@@ -254,15 +246,12 @@ namespace
 } // namespace
 
 // The tail of SetOrientation, SetTransform and SetDirection: the direction carried into the
-// current orientation (TransformMatrix(out, m_Orient, m_Direction)), LookMatrixYup of it, and
+// current orientation (RotateVector(m_Orient, m_Direction)), LookMatrixYup of it, and
 // CEngineLight::SetOrientation when the wrapper holds a light. The wrapper itself is
 // dereferenced without a test.
 void CThornLight::PushLightOrientation()
 {
-    Vector rotated;
-    ThornLightMath()->TransformMatrix(rotated, m_Orient,
-                                      m_Direction);
-    Vector look = rotated;
+    Vector look = RotateVector(m_Orient, m_Direction);
     Matrix const lookOrient = LookMatrixYup(look);
     CEngineLight* const light = EngineLightOf(m_Wrapper);
     if (light != nullptr)

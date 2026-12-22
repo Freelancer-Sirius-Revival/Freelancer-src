@@ -30,19 +30,6 @@ namespace
     constexpr double NAVIGATION_GAIN = 3.0;
 } // namespace
 
-// Helpers local to this file.
-namespace
-{
-    // Matrix * Vector through the math engine's TransformMatrix. The engine is fetched once
-    // and never null-tested.
-    Vector GuidedTransformMatrix(Matrix const& m, Vector const& v)
-    {
-        Vector tmp;
-        Server_MathEngine()->TransformMatrix(tmp, m, v);
-        return tmp;
-    }
-} // namespace
-
 // ===========================================================================
 // Guided
 // ===========================================================================
@@ -332,7 +319,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
                                     orientation.e[0][2], orientation.e[1][2], orientation.e[2][2]);
 
             // The wanted rate in object space.
-            Vector const localRate = GuidedTransformMatrix(transposed, desired);
+            Vector const localRate = RotateVector(transposed, desired);
 
             // Adding (wanted - current) sets the object-space angular velocity to the wanted one.
             Vector change;

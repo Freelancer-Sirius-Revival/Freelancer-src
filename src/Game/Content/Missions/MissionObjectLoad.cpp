@@ -18,6 +18,7 @@
 #include "Common/Universe.h"
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstring>
@@ -26,8 +27,6 @@
 // ---------------------------------------------------------------------------------------
 // LoadMission and its records
 // ---------------------------------------------------------------------------------------
-
-// ContentMathEngine() is defined in Core/Content.cpp (ContentInternal.h).
 
 // Constants local to this file.
 namespace
@@ -62,7 +61,7 @@ namespace
         quat.y = (float)(y * inverse);
         quat.z = (float)(z * inverse);
 
-        ContentMathEngine()->QuaternionToMatrix(*outMatrix, quat);
+        *outMatrix = QuaternionToMatrix(quat);
     }
 
     // [MsnLoot] values, written into the list's new last record.
@@ -148,7 +147,7 @@ namespace
         quat.x = (float)((double)inverse * x);
         quat.y = (float)((double)inverse * y);
         quat.z = (float)((double)inverse * z);
-        ContentMathEngine()->QuaternionToMatrix(*outMatrix, quat);
+        *outMatrix = QuaternionToMatrix(quat);
     }
 
     // [MsnSolar] values. The nickname, faction, archetype, loadout, base and label keys read the

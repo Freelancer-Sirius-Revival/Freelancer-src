@@ -515,7 +515,7 @@ public:
     void ReadAdapterIdentifier8(UINT adapter, Rp9Identifier8* out);
     UINT AdapterModeCount(UINT adapter);
     HRESULT EnumAdapterMode(UINT adapter, UINT index, D3DDISPLAYMODE* out);
-    // MulTransform(diag(1,1,-1), in12).
+    // MultiplyTransforms(diag(1,1,-1), in12).
     void MulZFlip12(Transform* out12, const Transform* in12);
     void ApplyIdentityTransforms();
     void ApplyDeviceViewport();

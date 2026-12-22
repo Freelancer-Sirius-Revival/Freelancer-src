@@ -58,7 +58,7 @@ public:
     const Transform* GetTransform() const;
 
     // The instance's bounding sphere in world space (the centre through the instance
-    // transform). The math engine is acquired once. Returns the radius.
+    // transform). Returns the radius.
     float GetBoundingSphere(Vector* outCenter) const;
 
     // IEngine::SetInstanceMatrix.

@@ -1659,14 +1659,6 @@ unsigned long CDirectX9::StageCount()
 // Helpers local to this file.
 namespace
 {
-    // The lazily created 3DMathEngine. Every user creates it when it is missing.
-    CI3DMathEngine* s_Rp9MathEngine = nullptr;
-
-    CI3DMathEngine* Rp9MathEngine()
-    {
-        return MathEngineCached(s_Rp9MathEngine);
-    }
-
     // Also the normalise SetLookat does three times. The squared length and sqrt stay in double
     // (x87); the reciprocal and each component are stored as float. No zero-length check.
     // Retail: 0x06d15d10
@@ -1696,9 +1688,7 @@ void CDirectX9::MulZFlip12(Transform* out, const Transform* in)
     zFlip.rotation.e[2][1] = 0.0f;
     zFlip.rotation.e[2][2] = -1.0f;
     zFlip.translation = {0.0f, 0.0f, 0.0f};
-    Transform product;
-    Rp9MathEngine()->MulTransform(product, zFlip, *in);
-    *out = product;
+    *out = MultiplyTransforms(zFlip, *in);
 }
 
 // Apply View, World and Projection in order; keep each flip selector independent.
@@ -1889,8 +1879,6 @@ unsigned int CDirectX9::PfToD3d(unsigned int format)
 // Retail: 0x06d01c68
 Genresult DACOM_API CDirectX9::Initialize()
 {
-    // Creates the math engine once.
-    Rp9MathEngine();
     FillPropertyMap(&m_PropertyMap, PIPELINE_PROPERTIES,
                     sizeof(PIPELINE_PROPERTIES) / sizeof(PIPELINE_PROPERTIES[0]), true);
     FillPropertyMap(&m_AbilityMap, ABILITY_PROPERTIES,
@@ -3063,9 +3051,7 @@ Genresult DACOM_API CDirectX9::GetModelview(Transform* out12)
     if (viewspaceLightsOff)
         MulZFlip12(view12, view12);
 
-    Transform modelview;
-    Rp9MathEngine()->MulTransform(modelview, view, world);
-    *out12 = modelview;
+    *out12 = MultiplyTransforms(view, world);
     return GR_OK;
 }
 
@@ -3147,8 +3133,7 @@ Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, flo
     xform.rotation.e[2][0] = axisZ.x;
     xform.rotation.e[2][1] = axisZ.y;
     xform.rotation.e[2][2] = axisZ.z;
-    Vector rotated;
-    Rp9MathEngine()->TransformMatrix(rotated, xform.rotation, eye);
+    Vector const rotated = RotateVector(xform.rotation, eye);
     xform.translation.x = -rotated.x;
     xform.translation.y = -rotated.y;
     xform.translation.z = -rotated.z;

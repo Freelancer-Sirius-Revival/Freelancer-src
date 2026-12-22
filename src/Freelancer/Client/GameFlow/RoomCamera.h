@@ -121,9 +121,3 @@ void RoomCameraSetZFar(CRoomCamera* camera, float zFar);
 
 // Scale by 1 / |v|, no zero test.
 void RoomVec3Normalize(Vector* v);
-
-// The lazily acquired 3DMathEngine that CRoomCamera::Project, CRoomCamera::GetViewTransform and
-// the light factory share. Nothing releases it.
-struct CI3DMathEngine;
-extern CI3DMathEngine* g_LightsCameraMath;
-CI3DMathEngine* LightsCameraMath();

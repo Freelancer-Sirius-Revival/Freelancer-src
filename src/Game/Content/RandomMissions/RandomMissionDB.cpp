@@ -28,6 +28,7 @@
 #include "Server/Controller.h"
 #include "Resources/StringIDs.h"
 #include "Common/DecompExtended.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -501,9 +502,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
                     quat.y = (float)(quat.y * invLength);
                     quat.z = (float)(invLength * lastZ);
 
-                    Matrix rotation;
-                    ContentMathEngine()->QuaternionToMatrix(rotation, quat);
-                    slot.Orientation = rotation;
+                    slot.Orientation = QuaternionToMatrix(quat);
                 }
 
                 slot.Mandatory = mandatory;

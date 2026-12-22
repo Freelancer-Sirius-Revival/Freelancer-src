@@ -39,24 +39,6 @@ struct CProjectile;  // Projectile.h
 struct CGuided;      // Projectile.h
 struct CShip;        // Ship.h
 
-// ---------------------------------------------------------------------------
-// Shared helper: the matrix -> quaternion conversion every builder does through
-// the module's lazily created CI3DMathEngine (MatrixToQuaternion).
-// Server.dll-only; defined in src/Game/Server/CreateInfo.cpp.
-// ---------------------------------------------------------------------------
-void Server_MatrixToQuat(Quaternion& out, Matrix const& in);
-
-// The inverse, through the same engine: QuaternionToMatrix. Defined in
-// CreateInfo.cpp.
-void Server_QuatToMatrix(Matrix& out, Quaternion const& in);
-
-// ---------------------------------------------------------------------------
-// Server.dll's Create3DMathEngine (X86Math.h) does not cache and checks nothing.
-// ---------------------------------------------------------------------------
-struct CI3DMathEngine;
-// The module's one lazily created engine; defined in src/Game/Server/CreateInfo.cpp.
-CI3DMathEngine* Server_MathEngine();
-
 // ===========================================================================
 // CEqObjCreateInfo -- the part of the ship and solar create records the two
 // share: identity, costume, position and orientation, hit points, equipment,

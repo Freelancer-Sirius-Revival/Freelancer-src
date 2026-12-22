@@ -11,6 +11,7 @@
 #include "MaterialLibrary.h"
 #include "EngBase/EngBase.h"
 #include "Render/Slots.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -309,13 +310,10 @@ Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, uns
     float sortDepth = 0.0f;
     if ((flags & MATERIAL_SUBMIT_COMPUTE_DEPTH) != 0)
     {
-        // Both pointers are captured before the lazy math-engine creation.
         const Transform* view = context->View;
         const Vector* translation = &context->World->translation;
-        static CI3DMathEngine* s_BatchedMathEngine = nullptr;
         flags |= MATERIAL_SUBMIT_SORT_DEPTH;
-        Vector transformed;
-        MathEngineCached(s_BatchedMathEngine)->TransformXform(transformed, *view, *translation);
+        Vector const transformed = TransformPoint(*view, *translation);
         sortDepth = -transformed.z;
     }
     // m_Batcher and m_Inner are re-read after the math call.

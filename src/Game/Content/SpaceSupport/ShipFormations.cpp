@@ -17,6 +17,7 @@
 #include "Common/NewCharDB.h"
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -499,12 +500,8 @@ void __cdecl PlaceFormationBlocks(std::list<CContentNpcShipParams>* blocks, Form
     {
         formation->GetSlotTransform(block.FormationSlot, &slotPosition, &slotOrientation);
 
-        Vector world;
-        GetSpaceMathEngine()->TransformXform(world, *placement, slotPosition);
-        block.Position = world;
+        block.Position = TransformPoint(*placement, slotPosition);
 
-        Matrix orientation;
-        GetSpaceMathEngine()->MulMatrix(orientation, placement->rotation, slotOrientation);
-        block.Orientation = orientation;
+        block.Orientation = MultiplyMatrices(placement->rotation, slotOrientation);
     }
 }

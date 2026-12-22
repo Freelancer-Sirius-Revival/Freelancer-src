@@ -24,6 +24,7 @@
 #include "Common/Csys.h"
 #include "EngBase/EngBase.h"
 #include "Space/Cameras/SpaceCamera.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdint>
@@ -58,11 +59,6 @@ namespace
     bool BeamGeometryOptionEnabled()
     {
         return GetGameOption(GAME_OPT_PARTICLES) != 0;
-    }
-
-    CI3DMathEngine* EffectMath()
-    {
-        return MathEngineCached(g_EffectMathEngine);
     }
 
     void SetVec(Vector* out, float x, float y, float z)
@@ -237,8 +233,7 @@ bool CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     ICamera* const camIface = AsCamera(cam);
     Transform const* const viewXform =
         camIface->GetViewTransform();
-    Vector viewPos;
-    EffectMath()->TransformXform(viewPos, *viewXform, worldPos);
+    Vector const viewPos = TransformPoint(*viewXform, worldPos);
 
     // The sphere's far edge must lie strictly beyond the near plane.
     float const negZ = -viewPos.z;
@@ -318,7 +313,7 @@ bool CBeamEffect::BuildGeometry(CSpaceCamera* cam)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
             EngineIndex);
-        EffectMath()->MulTransform(stackXform, *instanceXform, LocalXform);
+        stackXform = MultiplyTransforms(*instanceXform, LocalXform);
         useXform = &stackXform;
     }
 
@@ -398,35 +393,23 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
     Vector startZ;
     SetVec(&startZ, 0.0f, 0.0f, startRNeg);
 
-    Vector xfPosX;
-    Vector xfNegX;
-    Vector xfPosY;
-    Vector xfNegY;
-    Vector xfTipPosX;
-    Vector xfTipNegX;
-    Vector xfTipPosY;
-    Vector xfTipNegY;
-    Vector xfEnd;
-    Vector xfStart;
     Vector tmp;
 
-    // The nearR axes and their negations go through HUDTransformPoint...
-    HUDTransformPoint(worldXform, &xfPosX, &vx);
+    Vector const xfPosX = TransformPoint(*worldXform, vx);
     SetVec(&tmp, -vx.x, -vx.y, -vx.z);
-    HUDTransformPoint(worldXform, &xfNegX, &tmp);
-    HUDTransformPoint(worldXform, &xfPosY, &vy);
+    Vector const xfNegX = TransformPoint(*worldXform, tmp);
+    Vector const xfPosY = TransformPoint(*worldXform, vy);
     SetVec(&tmp, -vy.x, -vy.y, -vy.z);
-    HUDTransformPoint(worldXform, &xfNegY, &tmp);
+    Vector const xfNegY = TransformPoint(*worldXform, tmp);
 
-    // ...the rest through TransformXform on the effect math engine (re-acquired before each).
-    EffectMath()->TransformXform(xfTipPosX, *worldXform, tipX);
+    Vector const xfTipPosX = TransformPoint(*worldXform, tipX);
     SetVec(&tmp, -tipX.x, -tipX.y, -tipX.z);
-    EffectMath()->TransformXform(xfTipNegX, *worldXform, tmp);
-    EffectMath()->TransformXform(xfTipPosY, *worldXform, tipY);
+    Vector const xfTipNegX = TransformPoint(*worldXform, tmp);
+    Vector const xfTipPosY = TransformPoint(*worldXform, tipY);
     SetVec(&tmp, -tipY.x, -tipY.y, -tipY.z);
-    EffectMath()->TransformXform(xfTipNegY, *worldXform, tmp);
-    EffectMath()->TransformXform(xfStart, *worldXform, startZ);
-    EffectMath()->TransformXform(xfEnd, *worldXform, endZ);
+    Vector const xfTipNegY = TransformPoint(*worldXform, tmp);
+    Vector const xfStart = TransformPoint(*worldXform, startZ);
+    Vector const xfEnd = TransformPoint(*worldXform, endZ);
 
     float uvV0;
     float uvV1;
@@ -580,52 +563,35 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
     Vector endLocal;
     SetVec(&endLocal, 0.0f, 0.0f, (float)((double)delta1 * t + nearR));
 
-    // Nine HUDTransformPoint calls: each axis, its negation, then the start point.
     Vector tmp;
-    Vector xfNearPosX;
-    Vector xfNearNegX;
-    Vector xfNearPosY;
-    Vector xfNearNegY;
-    Vector xfTipPosX;
-    Vector xfTipNegX;
-    Vector xfTipPosY;
-    Vector xfTipNegY;
-    Vector xfStart;
-    HUDTransformPoint(worldXform, &xfNearPosX, &nearX);
+    Vector const xfNearPosX = TransformPoint(*worldXform, nearX);
     VecNegate(&tmp, &nearX);
-    HUDTransformPoint(worldXform, &xfNearNegX, &tmp);
-    HUDTransformPoint(worldXform, &xfNearPosY, &nearY);
+    Vector const xfNearNegX = TransformPoint(*worldXform, tmp);
+    Vector const xfNearPosY = TransformPoint(*worldXform, nearY);
     VecNegate(&tmp, &nearY);
-    HUDTransformPoint(worldXform, &xfNearNegY, &tmp);
-    HUDTransformPoint(worldXform, &xfTipPosX, &tipX);
+    Vector const xfNearNegY = TransformPoint(*worldXform, tmp);
+    Vector const xfTipPosX = TransformPoint(*worldXform, tipX);
     VecNegate(&tmp, &tipX);
-    HUDTransformPoint(worldXform, &xfTipNegX, &tmp);
-    HUDTransformPoint(worldXform, &xfTipPosY, &tipY);
+    Vector const xfTipNegX = TransformPoint(*worldXform, tmp);
+    Vector const xfTipPosY = TransformPoint(*worldXform, tipY);
     VecNegate(&tmp, &tipY);
-    HUDTransformPoint(worldXform, &xfTipNegY, &tmp);
-    HUDTransformPoint(worldXform, &xfStart, &startLocal);
+    Vector const xfTipNegY = TransformPoint(*worldXform, tmp);
+    Vector const xfStart = TransformPoint(*worldXform, startLocal);
 
-    // Six TransformXform calls on the effect math engine (re-acquired before each).
     Vector sum;
-    Vector xfEndMid;
-    Vector xfMid;
-    Vector xfNearPosXMid;
-    Vector xfNearNegXMid;
-    Vector xfNearPosYMid;
-    Vector xfNearNegYMid;
     VecAdd(&sum, &endLocal, &midLocal);
-    EffectMath()->TransformXform(xfEndMid, *worldXform, sum);
-    EffectMath()->TransformXform(xfMid, *worldXform, midLocal);
+    Vector const xfEndMid = TransformPoint(*worldXform, sum);
+    Vector const xfMid = TransformPoint(*worldXform, midLocal);
     VecAdd(&sum, &nearX, &midLocal);
-    EffectMath()->TransformXform(xfNearPosXMid, *worldXform, sum);
+    Vector const xfNearPosXMid = TransformPoint(*worldXform, sum);
     VecNegate(&tmp, &nearX);
     VecAdd(&sum, &tmp, &midLocal);
-    EffectMath()->TransformXform(xfNearNegXMid, *worldXform, sum);
+    Vector const xfNearNegXMid = TransformPoint(*worldXform, sum);
     VecAdd(&sum, &nearY, &midLocal);
-    EffectMath()->TransformXform(xfNearPosYMid, *worldXform, sum);
+    Vector const xfNearPosYMid = TransformPoint(*worldXform, sum);
     VecNegate(&tmp, &nearY);
     VecAdd(&sum, &tmp, &midLocal);
-    EffectMath()->TransformXform(xfNearNegYMid, *worldXform, sum);
+    Vector const xfNearNegYMid = TransformPoint(*worldXform, sum);
 
     // The midpoint is taken in double.
     float uvV0;

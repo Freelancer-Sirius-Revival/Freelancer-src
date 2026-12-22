@@ -594,13 +594,6 @@ void CTexturePanels::ApplyDetail(float detail)
 // Helpers local to this file.
 namespace
 {
-    CI3DMathEngine* AcquirePanelsMath()
-    {
-        // The same lazy 3DMathEngine as the nebula's.
-        static CI3DMathEngine* s_PanelsMath = nullptr;
-        return MathEngineCached(s_PanelsMath);
-    }
-
     // The zone's transform (orientation, then position).
     void ZoneToTransform(Universe::IZone const& zone, Transform& out)
     {
@@ -628,9 +621,7 @@ double CTexturePanels::GetImmersion(Vector const& point) const
 
     Transform zoneXf;
     ZoneToTransform(*m_Zone, zoneXf);
-    Vector local;
-    AcquirePanelsMath()->InverseTransform(local, zoneXf,
-                                          point);
+    Vector const local = InverseTransformPoint(zoneXf, point);
 
     // The height factor (against a double 1.0); unordered compares take the ramp and the
     // early 0.
@@ -901,12 +892,11 @@ void CTexturePanels::BuildMesh(float outerRadius, float innerRadius)
         outerPoint.y = 0.0f;
         outerPoint.z = (float)(cosValue * outerRadius);
 
-        Vector world;
-        AcquirePanelsMath()->TransformXform(world, zoneXf, outerPoint);
+        Vector world = TransformPoint(zoneXf, outerPoint);
         mesh[outerIndex].x = world.x;
         mesh[outerIndex].y = world.y;
         mesh[outerIndex].z = world.z;
-        AcquirePanelsMath()->TransformXform(world, zoneXf, innerPoint);
+        world = TransformPoint(zoneXf, innerPoint);
         mesh[innerIndex].x = world.x;
         mesh[innerIndex].y = world.y;
         mesh[innerIndex].z = world.z;

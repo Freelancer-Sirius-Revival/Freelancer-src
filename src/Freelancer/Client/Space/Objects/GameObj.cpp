@@ -72,6 +72,7 @@
 #include "Space/Environment/TexturePanels.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Common/Graphics/VisEffectArch.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdio>
@@ -348,12 +349,9 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
     Vector center;
     const float radius = GetPhysicalRadiusAndCenter(center);
 
-    // center into view space through the game object math engine.
+    // center into view space.
     Transform const* const view = camera->GetViewTransform();
-    CI3DMathEngine* const math = GameobjMathEngine();
-    Vector local;
-    math->TransformXform(local, *view, center);
-    const Vector viewPoint = local;
+    const Vector viewPoint = TransformPoint(*view, center);
 
     // ClassifySphere -> low word; the high word is LOD_GROUP_NONE and stays so when the class is
     // below SPHERE_STRADDLING.
@@ -791,14 +789,10 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
             }
             m_HitEffects[chosen] = effect;
 
-            // Into object space (the game object math engine).
+            // Into object space.
             Transform const& objXform = m_Object->GetTransform();
-            Vector localPos;
-            GameobjMathEngine()->InverseTransform(localPos, objXform,
-                                                  *pos);
-            Vector localNormal;
-            GameobjMathEngine()->InverseRotate(localNormal, objXform,
-                                               *normal);
+            Vector const localPos = InverseTransformPoint(objXform, *pos);
+            Vector const localNormal = InverseRotateVector(objXform.rotation, *normal);
             Transform attachXform;
             BuildHitEffectTransform(&attachXform, m_Object, localNormal, localPos);
             effect->Attach(this, (int)GetIndex(), &attachXform);
@@ -823,17 +817,10 @@ void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* 
     if (!EffectTypeWithinPerf(effectArch->EffectType))
         return;
 
-    // Into object space. The object-space velocity is computed and never read again.
+    // Into object space.
     Transform const& objXform = m_Object->GetTransform();
-    Vector localPos;
-    GameobjMathEngine()->InverseTransform(localPos, objXform,
-                                          *pos);
-    Vector localNormal;
-    GameobjMathEngine()->InverseRotate(localNormal, objXform,
-                                       *normal);
-    Vector localVelocity;
-    GameobjMathEngine()->InverseRotate(localVelocity, objXform,
-                                       *velocity);
+    Vector const localPos = InverseTransformPoint(objXform, *pos);
+    Vector const localNormal = InverseRotateVector(objXform.rotation, *normal);
 
     // The negated world velocity is reflected off the object-space normal (the two spaces are
     // mixed).

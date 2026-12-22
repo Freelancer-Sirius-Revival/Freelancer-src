@@ -48,8 +48,6 @@ namespace
     CacheString s_SystemDust = MakeClearedCacheString();
     CacheString s_ZoneDust = MakeClearedCacheString();
 
-    CI3DMathEngine* s_SpaceDustMath = nullptr; // ComposeDustXform's lazily acquired engine
-
     int s_SystemDustAtFullDetail = 0;         // s_SystemDustFullDetail after [Dust]
     int s_SystemDustAtZeroDetail = 0;         // s_SystemDustZeroDetail after [Dust]
     // The system dust amounts SpaceDustSetSystemDust sets, at full and at zero dust detail.
@@ -86,15 +84,6 @@ namespace
             (*slot)->Release();
             *slot = nullptr;
         }
-    }
-
-    // out = camXform * offset through the file's own lazily acquired 3DMathEngine.
-    // Retail: 0x0054c320
-    void ComposeDustXform(Transform const* camXform, Transform* out, Transform const* offset)
-    {
-        Transform local;
-        MathEngineCached(s_SpaceDustMath)->MulTransform(local, *camXform, *offset);
-        *out = local;
     }
 
     // Allocate the effect, then start it on the archetype named name, or log an error.
@@ -246,8 +235,7 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
     Win3DIdentityRotation3X3(&offset.rotation);
     offset.translation = {0.0f, 0.0f, (float)SPACE_DUST_OFFSET_Z};
     Transform const camXform = camera->GetTransform();
-    Transform dustXform;
-    ComposeDustXform(&camXform, &dustXform, &offset);
+    Transform const dustXform = MultiplyTransforms(camXform, offset);
 
     // The zone dust runs only when detail > 0.75 (not when unordered).
     if (GetPerfSpaceDustDetail() > DUST_DETAIL_THRESHOLD)

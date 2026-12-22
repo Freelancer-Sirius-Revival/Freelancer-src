@@ -93,9 +93,6 @@ namespace
     CEngineLight* s_LightListHead = nullptr;
     CEngineLight* s_LightListTail = nullptr;
 
-    // The 3D math engine of the soft-light path, acquired once.
-    CI3DMathEngine* s_SoftLightMath = nullptr;
-
     // The constant attenuation SetLight gives a non-directional light whose three attenuation
     // terms are all zero or negative.
     const float FALLBACK_CONSTANT_ATTENUATION = 0.1f;
@@ -113,26 +110,18 @@ namespace
     // The scale from a colour byte to [0, 1], as a double and as a float.
     const double COLOUR_BYTE_TO_UNIT = 1.0 / 255.0;
     const float COLOUR_BYTE_TO_UNIT_FLOAT = 1.0f / 255.0f;
-
-    CI3DMathEngine* AcquireSoftLightMath()
-    {
-        return MathEngineCached(s_SoftLightMath);
-    }
 } // namespace
 
 void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorld)
 {
     // ApplyNearby's soft arm (s_PipelineLightState != 0). Nothing is tested but the type; each
-    // arm fetches the view transform and then the math engine.
+    // arm fetches the view transform.
     // Not directional -> the D3D position is the light position in camera space, z negated.
     if (m_Type != LIGHT_DIRECTIONAL)
     {
         Transform const* const view =
             camera->GetViewTransform();
-        CI3DMathEngine* const math = AcquireSoftLightMath();
-        Vector camSpace;
-        math->TransformXform(camSpace, *view,
-                             m_Position);
+        Vector const camSpace = TransformPoint(*view, m_Position);
         m_D3d.Position.x = camSpace.x;
         m_D3d.Position.y = camSpace.y;
         m_D3d.Position.z = -camSpace.z;
@@ -144,9 +133,7 @@ void CEngineLight::SoftCameraRewriteLight(ICamera* camera, Vector const* dirWorl
     {
         Transform const* const view =
             camera->GetViewTransform();
-        CI3DMathEngine* const math = AcquireSoftLightMath();
-        Vector camDir;
-        math->Rotate(camDir, *view, *dirWorld);
+        Vector const camDir = RotateVector(view->rotation, *dirWorld);
         m_D3d.Direction.x = camDir.x;
         m_D3d.Direction.y = camDir.y;
         m_D3d.Direction.z = -camDir.z;
@@ -339,10 +326,7 @@ CEngineLight* EngineLightCreate(Csys const* frame12, D3DLight8 const* source,
 
     // Direction turned by the frame's orientation (the 3x3 after the position), then
     // LookMatrixYup on that vector.
-    CI3DMathEngine* const math = LightsCameraMath();
-    Vector rotated;
-    math->TransformMatrix(rotated, frame12->Orient, *direction);
-    Vector dir = rotated;
+    Vector dir = RotateVector(frame12->Orient, *direction);
     const Matrix look = LookMatrixYup(dir);
     light->SetOrientation(&look);
 

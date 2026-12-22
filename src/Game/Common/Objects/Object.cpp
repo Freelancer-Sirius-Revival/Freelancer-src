@@ -112,27 +112,6 @@ namespace
 namespace CmnCobject
 {
 
-    // Rotates a world-space vector into object space: the orientation transposed into a local,
-    // then the cached 3DMathEngine's TransformMatrix. Used by the InitPhysics of CGuided,
-    // CMine, CCounterMeasure, CLoot and CShip before PhySys::AddToAngularVelocityOS, which
-    // takes an object-space delta.
-    Vector RotateWorldToObjectSpace(Matrix const& orient, Vector const& world)
-    {
-        Matrix transposed;
-        transposed.e[0][0] = orient.e[0][0];
-        transposed.e[0][1] = orient.e[1][0];
-        transposed.e[0][2] = orient.e[2][0];
-        transposed.e[1][0] = orient.e[0][1];
-        transposed.e[1][1] = orient.e[1][1];
-        transposed.e[1][2] = orient.e[2][1];
-        transposed.e[2][0] = orient.e[0][2];
-        transposed.e[2][1] = orient.e[1][2];
-        transposed.e[2][2] = orient.e[2][2];
-        Vector out;
-        Acquire3DMathEngine()->TransformMatrix(out, transposed, world);
-        return out;
-    }
-
     // The system id: IObjDB::GetZoneDB, then the system's GetID. Used by the InitPhysics of
     // CGuided, CMine, CCounterMeasure, CLoot, CShip and CSolar; none tests the database or the
     // system for null.
@@ -491,13 +470,10 @@ float CObject::GetPhysicalRadiusR(Vector& outCenter) const
     if (BodyPtr != nullptr)
         return PhySys::GetRadiusR(this, false, outCenter);
 
-    // Otherwise the engine extent, its centre transformed to world by the 3DMathEngine.
+    // Otherwise the engine extent, its centre transformed to world.
     float radius = 0.0f;
     DALib::g_Engine->GetInstanceExtent(m_EngineInstanceID, INSTANCE_EXTENT_SUBTREE, &radius, &outCenter);
-    CI3DMathEngine* const math = Acquire3DMathEngine();
-    Vector world;
-    math->TransformXform(world, GetTransform(), outCenter);
-    outCenter = world;
+    outCenter = TransformPoint(GetTransform(), outCenter);
     return radius;
 }
 
@@ -582,9 +558,7 @@ Vector CObject::GetAngularVelocity() const
     if (BodyPtr != nullptr)
     {
         Vector const objSpace = PhySys::GetAngularVelocityOS(this);
-        Vector world;
-        Acquire3DMathEngine()->TransformMatrix(world, m_Transform.rotation, objSpace);
-        return world;
+        return RotateVector(m_Transform.rotation, objSpace);
     }
     return Vector{0.0f, 0.0f, 0.0f};
 }

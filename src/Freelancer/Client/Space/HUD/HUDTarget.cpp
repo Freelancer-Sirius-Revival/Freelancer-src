@@ -56,6 +56,7 @@
 #include "EngBase/EngBase.h"
 #include "Resources/StringIDs.h"
 #include "SDK/D3D8Min.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -148,9 +149,6 @@ namespace
     };
 
     DecompExtended::Registration s_TargetPanelKeysRegistration(TARGET_PANEL_KEYS);
-
-    // The 3D math engine NextHardpointScreenPos acquires on first use.
-    CI3DMathEngine* s_HUDTargetHardpointMath = nullptr;
 
     // The shared scratch buffers (TextScratch.h): the rank line (capacity
     // g_NNTextScratchCapacity) and its " %d" suffix.
@@ -2290,13 +2288,8 @@ void CHUDTarget::NextHardpointScreenPos(Vector* outScreen)
         return;
     }
     Transform const* const xform = DALib::g_Engine->GetInstanceTransform(instance);
-    if (s_HUDTargetHardpointMath == nullptr)
-    {
-        s_HUDTargetHardpointMath = Acquire3DMathEngine();
-    }
     Vector local = info.Position;
-    Vector world;
-    s_HUDTargetHardpointMath->TransformXform(world, *xform, local);
+    Vector const world = TransformPoint(*xform, local);
 
     ICamera* const camera = AsCamera(&m_ViewCamera);
     Vector const worldPoint = {world.x, world.y, world.z};

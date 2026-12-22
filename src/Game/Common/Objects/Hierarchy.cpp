@@ -80,17 +80,14 @@ bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos
 
     if (outPos != nullptr)
     {
-        Vector rotated;
-        Acquire3DMathEngine()->TransformMatrix(rotated, instanceOrient, info.Position);
+        Vector const rotated = RotateVector(instanceOrient, info.Position);
         outPos->x = rotated.x + posX;
         outPos->y = rotated.y + posY;
         outPos->z = rotated.z + posZ;
     }
     if (outOrient != nullptr)
     {
-        Matrix combined;
-        Acquire3DMathEngine()->MulMatrix(combined, instanceOrient, info.Orient);
-        *outOrient = combined;
+        *outOrient = MultiplyMatrices(instanceOrient, info.Orient);
     }
     return true;
 }
@@ -349,9 +346,7 @@ COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
     Transform const* const instXform =
         DALib::g_Engine->GetInstanceTransform(inst);
 
-    CI3DMathEngine* const math = Acquire3DMathEngine();
-    Vector rotated;
-    math->TransposeTransform(rotated, instXform->rotation, instXform->translation);
+    Vector const rotated = InverseRotateVector(instXform->rotation, instXform->translation);
     Matrix const& r = instXform->rotation;
     Transform inverse;
     inverse.rotation = Matrix(r.e[0][0], r.e[1][0], r.e[2][0],
@@ -361,8 +356,7 @@ COMMON_API void __cdecl HardpointToObject(long inst, HardpointInfo& info)
     inverse.translation.y = -rotated.y;
     inverse.translation.z = -rotated.z;
 
-    Transform local;
-    Acquire3DMathEngine()->MulTransform(local, inverse, world);
+    Transform const local = MultiplyTransforms(inverse, world);
     info.Position = local.translation;
     info.Orient = local.rotation;
 }
@@ -544,12 +538,6 @@ namespace
         IEngine* const engine = DALib::g_Engine;
         return engine->GetInstanceTransform(handle);
     }
-
-    // out = parent * local via the 3DMathEngine's MulTransform.
-    void ComposeTransform(Transform& out, Transform const& parent, Transform const& local)
-    {
-        Acquire3DMathEngine()->MulTransform(out, parent, local);
-    }
 } // namespace
 
 // Retail: 0x0630e940
@@ -587,15 +575,13 @@ bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
     local.translation = outInfo.Position;
 
     Transform const* const found = EngineGetTransform(outHandle);
-    Transform world;
-    ComposeTransform(world, *found, local);
+    Transform const world = MultiplyTransforms(*found, local);
     outInfo.Position = world.translation;
     outInfo.Orient = world.rotation;
     local = world;
 
     Transform const* const space = EngineGetTransform(handle);
-    Vector rotated;
-    Acquire3DMathEngine()->TransposeTransform(rotated, space->rotation, space->translation);
+    Vector const rotated = InverseRotateVector(space->rotation, space->translation);
     Vector negRotated;
     Vec3Assign(&negRotated, -rotated.x, -rotated.y, -rotated.z);
     Matrix const& r = space->rotation;
@@ -606,8 +592,7 @@ bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
     inverse.rotation = transposed;
     inverse.translation = negRotated;
 
-    Transform result;
-    ComposeTransform(result, inverse, local);
+    Transform const result = MultiplyTransforms(inverse, local);
     outInfo.Position = result.translation;
     outInfo.Orient = result.rotation;
     return true;
@@ -622,8 +607,7 @@ void __cdecl HardpointToWorld(long handle, HardpointInfo& info)
     local.rotation = info.Orient;
     local.translation = info.Position;
 
-    Transform world;
-    ComposeTransform(world, *parent, local);
+    Transform const world = MultiplyTransforms(*parent, local);
     info.Position = world.translation;
     info.Orient = world.rotation;
 }

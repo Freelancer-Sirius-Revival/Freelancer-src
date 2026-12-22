@@ -8,6 +8,7 @@
 #include "EyeMaterial.h"
 #include "Render/ICamera.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "X86Math/X86Math.h"
 
 #include <cstddef>
 #include <cstdarg>
@@ -103,11 +104,7 @@ bool CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
             CBoneRuntime* const bone = &holder->GetBoneSlots()[worldIndex - 1];
             if (viewSpaceLights != 0)
             {
-                Transform composed;
-                AcquireMathEngine()->MulTransform(composed,
-                                                  *view,
-                                                  bone->WorldMatrix);
-                Transform copy = composed;
+                Transform copy = MultiplyTransforms(*view, bone->WorldMatrix);
                 g_Pipeline->SetWorldN(worldIndex, &copy);
             }
             else

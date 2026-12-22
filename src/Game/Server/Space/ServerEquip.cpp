@@ -548,10 +548,7 @@ bool CSrvGun::FireForward(int sourceClient)
         static_cast<CEGun*>(m_Equip)->GetTarget(lockTarget, lockSubID);
         if (lockTarget != nullptr)
         {
-            Vector local;
-            Server_MathEngine()->InverseTransform(
-                local, lockTarget->GetTransform(), target);
-            target = local;
+            target = InverseTransformPoint(lockTarget->GetTransform(), target);
         }
     }
 

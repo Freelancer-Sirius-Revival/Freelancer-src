@@ -56,8 +56,6 @@
 #include <cstddef>
 #include <cstring>
 
-CI3DMathEngine* g_CloudsMath = nullptr; // NebulaEffect.h
-
 // Constants local to this file.
 namespace
 {
@@ -295,16 +293,6 @@ void NebulaClouds::ApplyDetail(float detail)
     RebuildBits();
 }
 
-// Helpers local to this file.
-namespace
-{
-    // g_CloudsMath, see NebulaEffect.h.
-    CI3DMathEngine* AcquireCloudsMath()
-    {
-        return MathEngineCached(g_CloudsMath);
-    }
-} // namespace
-
 // Bubble sort by descending ViewDepth until a pass makes no swap; unordered pairs never swap.
 void NebulaClouds::SortPuffsByDepth()
 {
@@ -428,8 +416,7 @@ void NebulaClouds::UpdatePuffLightning(NebulaCloudPuff* puff, ICamera* camera, f
         inPlane.x = (float)cos(angle);
         inPlane.y = (float)sin(angle);
         inPlane.z = 0.0f;
-        Vector dir;
-        AcquireCloudsMath()->TransformMatrix(dir, look, inPlane);
+        Vector const dir = RotateVector(look, inPlane);
         float* const driftDir = puff->LightningDir;
         driftDir[0] = dir.x;
         driftDir[1] = dir.y;
@@ -497,8 +484,7 @@ void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
 
     // m_Centre = the camera transform applied to that vector.
     Transform const camXf = cam->GetTransform();
-    Vector centre;
-    AcquireCloudsMath()->TransformXform(centre, camXf, aheadLocal);
+    Vector const centre = TransformPoint(camXf, aheadLocal);
     m_Centre[0] = centre.x;
     m_Centre[1] = centre.y;
     m_Centre[2] = centre.z;
@@ -842,12 +828,6 @@ namespace
                                          D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                          D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    // g_CloudsMath, acquired on first use.
-    CI3DMathEngine* CloudsMath()
-    {
-        return MathEngineCached(g_CloudsMath);
-    }
-
     // One Newton step, returned on the FPU (same body as NebulaEffect.cpp's
     // NebulaInvSqrt, which lives in that file's anonymous namespace).
     // Retail: 0x00507e70
@@ -908,8 +888,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     Transform const camXform = cam->GetTransform();
     Vector unitZ = {0.0f, 0.0f, 1.0f};
 
-    Vector w;
-    CloudsMath()->Rotate(w, camXform, unitZ);
+    Vector const w = RotateVector(camXform.rotation, unitZ);
 
     // m_Up made square to w.
     AlignUp(w);
@@ -978,8 +957,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     pipe->GetRenderState(D3DRS_ALPHAREF, &savedAlphaRef);
     pipe->SetRenderState(D3DRS_ALPHAREF, CLOUDS_ALPHA_REF);
 
-    Vector v;
-    CloudsMath()->InverseRotate(v, camXform, m_Up);
+    Vector const v = InverseRotateVector(camXform.rotation, m_Up);
 
     // p = v projected onto the view XY plane and normalised. p.z is float(inv * 0); the FPU
     // keeps that product and multiplies it by 0 again for the cross product below.
@@ -1029,8 +1007,7 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         if (!puff->Active || puff->Hidden)
             continue;
 
-        Vector vp;
-        CloudsMath()->InverseTransform(vp, camXform, puff->Position);
+        Vector vp = InverseTransformPoint(camXform, puff->Position);
         double const depth = -(double)vp.z;
         puff->ViewDepth = (float)depth;
 

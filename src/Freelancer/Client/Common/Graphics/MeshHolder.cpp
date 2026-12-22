@@ -209,21 +209,13 @@ const Transform* CMeshHolder::GetTransform() const
     return DALib::g_Engine->GetInstanceTransform(EngineInstance);
 }
 
-// Variables local to this file.
-namespace
-{
-    // GetBoundingSphere's lazily acquired math engine (no other reader).
-    CI3DMathEngine* s_MeshHolderMathEngine = nullptr;
-} // namespace
-
 // Retail: 0x00421090
 float CMeshHolder::GetBoundingSphere(Vector* outCenter) const
 {
     float radius = 0.0f;
     DALib::g_Engine->GetInstanceExtent(EngineInstance, INSTANCE_EXTENT_SUBTREE, &radius, outCenter);
     const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(EngineInstance);
-    Vector world;
-    MathEngineCached(s_MeshHolderMathEngine)->TransformXform(world, *instanceXform, *outCenter);
+    Vector const world = TransformPoint(*instanceXform, *outCenter);
     outCenter->x = world.x;
     outCenter->y = world.y;
     outCenter->z = world.z;

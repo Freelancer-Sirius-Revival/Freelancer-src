@@ -1,5 +1,5 @@
-// DllMain and component registration (Engine, Animation, Hardpoint, ChannelArchetype), the
-// factory base class and the 3DMathEngine accessor.
+// DllMain and component registration (Engine, Animation, Hardpoint, ChannelArchetype) and
+// the factory base class.
 //
 // The typed animation channels are in TypedChannel.cpp.
 //
@@ -16,18 +16,6 @@
 #include <new>
 
 #pragma comment(lib, "dacom.lib")
-
-// Variables local to this file.
-namespace
-{
-    CI3DMathEngine* s_MathEngine = nullptr;
-} // namespace
-
-// Shared with Mixer.cpp; see EngBaseInternal.h.
-CI3DMathEngine* Acquire3DMathEngine()
-{
-    return MathEngineCached(s_MathEngine);
-}
 
 // Helpers local to this file.
 namespace

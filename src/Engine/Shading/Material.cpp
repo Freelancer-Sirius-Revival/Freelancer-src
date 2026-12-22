@@ -14,6 +14,7 @@
 #include "Render/RenderPipeline.h"
 #include "Render/StateTables.h"
 #include "Shading/ParameterRows.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdio>
@@ -427,8 +428,6 @@ CMaterial::~CMaterial() noexcept(false)
 // Helpers local to this file.
 namespace
 {
-    CI3DMathEngine* s_MathEngine = nullptr;
-
     // Replaces a camera distance or shell thickness that is not above zero.
     const float ATMOSPHERE_EPSILON = 1e-7f;
 } // namespace
@@ -1301,16 +1300,15 @@ void CAtmosphereMaterial::SetShellTransform(const MaterialSubmitContext* context
     scaleTransform.rotation.e[0][0] = m_Scale;
     scaleTransform.rotation.e[1][1] = m_Scale;
     scaleTransform.rotation.e[2][2] = m_Scale;
-    Transform temporary;
     const Transform& world = *context->World;
     const Transform& view = *context->View;
-    MathEngineCached(s_MathEngine)->MulTransform(temporary, world, scaleTransform);
+    Transform temporary = MultiplyTransforms(world, scaleTransform);
     const Transform scaledWorld = temporary;
     int viewSpaceLights = 1;
     m_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
     if (viewSpaceLights != 0)
     {
-        MathEngineCached(s_MathEngine)->MulTransform(temporary, view, scaledWorld);
+        temporary = MultiplyTransforms(view, scaledWorld);
         const Transform modelview = temporary;
         m_Pipeline->SetModelview(&modelview);
     }
@@ -1349,12 +1347,9 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
         (static_cast<IEngine*>(submitContext->MaterialContext))->GetInstanceExtent(
             submitContext->Inst, INSTANCE_EXTENT_SUBTREE, &radius, &center);
     const float radiusOverScale = (float)((double)radius / m_Scale);
-    Transform temporary;
-    MathEngineCached(s_MathEngine)->MulTransform(temporary, *submitContext->View, *submitContext->World);
-    const Transform viewWorld = temporary;
+    const Transform viewWorld = MultiplyTransforms(*submitContext->View, *submitContext->World);
     const Vector origin = {};
-    Vector camera;
-    MathEngineCached(s_MathEngine)->InverseTransform(camera, viewWorld, origin);
+    Vector const camera = InverseTransformPoint(viewWorld, origin);
 
     // (X*X + Y*Y) + Z*Z; the double sqrt is compared before rounding to float.
     const double squaredXY = (double)camera.x * camera.x + (double)camera.y * camera.y;

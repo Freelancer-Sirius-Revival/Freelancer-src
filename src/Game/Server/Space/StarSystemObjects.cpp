@@ -33,6 +33,7 @@
 #include "Common/Projectile.h"
 #include "Common/Ship.h"
 #include "Common/Solar.h"
+#include "X86Math/X86Math.h"
 
 // Constants local to this file.
 namespace
@@ -221,7 +222,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     info.OwnerID = rec.OwnerID;
     info.SubObjID = rec.EquipID;
     info.Position = parms.Pos;
-    Server_MatrixToQuat(info.Orientation, parms.Orient);
+    info.Orientation = MatrixToQuaternion(parms.Orient);
     info.Velocity = parms.Velocity;
     info.AngularVelocity = parms.AngularVelocity;
     info.OwnerPlayer = 0;
@@ -303,7 +304,7 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
     info.OwnerID = rec.OwnerID;
     info.SubObjID = rec.EquipID;
     info.Position = parms.Pos;
-    Server_MatrixToQuat(info.Orientation, parms.Orient);
+    info.Orientation = MatrixToQuaternion(parms.Orient);
     info.Velocity = parms.Velocity;
     info.AngularVelocity = parms.AngularVelocity;
     info.OwnerPlayer = 0;
@@ -370,7 +371,7 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     ServerCreateGuidedInfo info;
     info.ObjID = parms.ID;
     info.Position = parms.Pos;
-    Server_MatrixToQuat(info.Orientation, parms.Orient);
+    info.Orientation = MatrixToQuaternion(parms.Orient);
     info.TargetID = rec.TargetID;
     info.TargetSubObjID = rec.TargetSubID;
     info.ArchetypeNickname = arch->GetID();
@@ -563,7 +564,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.ID = req.ObjID;
     parms.ObjDB = this;
     parms.Pos = req.Position;
-    Server_QuatToMatrix(parms.Orient, req.Orientation);
+    parms.Orient = QuaternionToMatrix(req.Orientation);
 
     // req.DockingBaseID feeds both DockingBaseID and DockWithBaseID.
     parms.VisitValue = req.VisitValue;
@@ -677,7 +678,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         parms.ID = copy.ObjID;
         parms.Pos = copy.Position;
         parms.ObjDB = this;
-        Server_QuatToMatrix(parms.Orient, copy.Orientation);
+        parms.Orient = QuaternionToMatrix(copy.Orientation);
         parms.Velocity = copy.Velocity;
         parms.AngularVelocity = copy.AngularVelocity;
         parms.VibeID = (unsigned int)copy.VibeGroupID;

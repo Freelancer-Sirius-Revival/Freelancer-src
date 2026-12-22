@@ -40,15 +40,6 @@ namespace
     // in its group, is left out.
     const double WIRE_EDGE_MIN_ANGLE = 0.1;
 
-    // This file's lazily filled CI3DMathEngine (BuildFromWire, BuildFromMesh and
-    // PartCache::Draw are its only users).
-    CI3DMathEngine* s_PartCacheMath = nullptr;
-
-    CI3DMathEngine* PartCacheMath()
-    {
-        return MathEngineCached(s_PartCacheMath);
-    }
-
     // Release the held interface, if any, and clear the slot.
     // Retail: 0x00526a20
     void ReleaseCom(IDAComponent** pp)
@@ -114,8 +105,7 @@ void PartCache::Clear()
 // Append one vertex, transformed by xform, with the entry's tag.
 void PartCacheEntry::AddVertex(Vector const& source, Transform const& xform)
 {
-    Vector transformed;
-    PartCacheMath()->TransformXform(transformed, xform, source);
+    Vector const transformed = TransformPoint(xform, source);
     m_Vertices.push_back({transformed.x, transformed.y, transformed.z, m_Tag});
 }
 
@@ -528,8 +518,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     {
         Transform const* const view =
             camera->GetViewTransform();
-        Transform product;
-        PartCacheMath()->MulTransform(product, *view, *xform);
+        Transform product = MultiplyTransforms(*view, *xform);
         DALib::g_Pipeline->SetModelview(&product);
     }
     else

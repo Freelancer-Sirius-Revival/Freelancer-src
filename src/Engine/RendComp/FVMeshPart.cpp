@@ -9,6 +9,7 @@
 #include "RendCompInternal.h"
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
+#include "X86Math/X86Math.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -337,18 +338,15 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
             Transform product;
             if (xform != nullptr)
             {
-                Transform local;
-                RendCompMath()->MulTransform(local, *xform, *world);
-                RendCompMath()->MulTransform(product, *view, local);
+                Transform const local = MultiplyTransforms(*xform, *world);
+                product = MultiplyTransforms(*view, local);
             }
             else
-                RendCompMath()->MulTransform(product, *view, *world);
+                product = MultiplyTransforms(*view, *world);
             g_Services.Pipeline->SetModelview(&product);
         }
         else if (xform != nullptr)
         {
-            Transform local;
-            RendCompMath()->MulTransform(local, *xform, *world);
             g_Services.Pipeline->SetWorld(world);
         }
         else

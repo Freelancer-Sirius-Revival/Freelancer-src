@@ -317,8 +317,7 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
 
     // local into ship space -- the nudge vector to apply.
     Transform const* const frame = Behavior_GetTransform(Owner->OwnerObject());
-    Vector nudge;
-    Acquire3DMathEngine()->TransposeTransform(nudge, frame->rotation, local);
+    Vector const nudge = InverseRotateVector(frame->rotation, local);
 
     // A failed query returns without committing.
     Vector current;
@@ -350,7 +349,7 @@ void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
     Vector nudgeWorld;
     {
         Matrix const& orientation = Owner->SelfTarget.Iface->GetTransform().rotation;
-        Acquire3DMathEngine()->TransformMatrix(nudgeWorld, orientation, nudgeLocal);
+        nudgeWorld = RotateVector(orientation, nudgeLocal);
     }
 
     // A current nudge not aligned with the wanted direction (dot < NUDGE_ALIGNMENT_THRESHOLD)

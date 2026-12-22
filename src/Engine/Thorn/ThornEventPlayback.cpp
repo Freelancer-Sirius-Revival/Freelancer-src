@@ -11,6 +11,7 @@
 #include "ThornScene.h"
 #include "ThornSceneInternal.h"
 #include "ThornMath.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 
@@ -482,10 +483,7 @@ bool CThornPathEvent::StillRunning(int timeMs, ThornScene& scene)
         Vector offsetPosition;
         // Offsets are read after both getters; Z/Y/X stores.
         AddAttachOffset(&offsetPosition, &pathVector, &m_Desc.Offset, true);
-        Vector worldPosition;
-        CI3DMathEngine* math = AcquireThornMathEngine();
-        SceneMathTransform(math, &worldPosition, &pathXform, &offsetPosition);
-        position = worldPosition;
+        position = TransformPoint(pathXform, offsetPosition);
     }
     if ((m_Desc.Flags & THORN_FLAG_ORIENTATION) != 0)
     {
@@ -496,10 +494,7 @@ bool CThornPathEvent::StillRunning(int timeMs, ThornScene& scene)
                 Transform pathXform;
                 TransformSetIdentity(pathXform);
                 pathXform.rotation = *secondary->InnerGetOrient();
-                Vector rotated;
-                CI3DMathEngine* math = AcquireThornMathEngine();
-                SceneMathRotate(math, &rotated, &pathXform, &pathVector);
-                pathVector = rotated;
+                pathVector = RotateVector(pathXform.rotation, pathVector);
                 BuildAxisFrame(&orientation, &pathVector,
                                (unsigned)m_Desc.LookAtFrontAxis,
                                (unsigned)m_Desc.LookAtUpAxis, m_SceneFrontAxis, m_SceneUpAxis);
@@ -510,16 +505,9 @@ bool CThornPathEvent::StillRunning(int timeMs, ThornScene& scene)
             Quaternion quaternionWords;
             if (MotionPathOf(secondary)->GetOrientationAt(percent, &quaternionWords) == GR_OK)
             {
-                Quaternion quat = quaternionWords;
-                Matrix pathMatrix;
-                CI3DMathEngine* math = AcquireThornMathEngine();
-                math->QuaternionToMatrix(pathMatrix, quat);
-                // The getter's result pointer is kept across the next acquire.
+                Matrix const pathMatrix = QuaternionToMatrix(quaternionWords);
                 const Matrix* secondaryMatrix = secondary->InnerGetOrient();
-                math = AcquireThornMathEngine();
-                Matrix combined;
-                SceneMathMulMatrix(math, &combined, secondaryMatrix, &pathMatrix);
-                orientation = combined;
+                orientation = MultiplyMatrices(*secondaryMatrix, pathMatrix);
             }
         }
     }
@@ -541,8 +529,7 @@ void CThornSpatialPropEvent::Capture(ThornScene& scene)
         (*primaryEntry)->InnerGetOrient();
         // The third getter's result pointer is kept across the engine acquire.
         const Matrix* quaternionMatrix = (*primaryEntry)->InnerGetOrient();
-        CI3DMathEngine* math = AcquireThornMathEngine();
-        SpatialMatrixToQuaternion(math, m_CaptureQuat, quaternionMatrix);
+        m_CaptureQuat = MatrixToQuaternion(*quaternionMatrix);
     }
     // The secondary ID is read after the primary callbacks.
     if (m_SecondaryIndex == THORN_NO_ENTITY)
@@ -571,10 +558,9 @@ bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
     m_CapturePos = *primary->InnerGetPos();
     primary = *primaryEntry;
     const Matrix* primaryOrientation = primary->InnerGetOrient();
-    CI3DMathEngine* math = AcquireThornMathEngine();
-    SpatialMatrixToQuaternion(math, m_CaptureQuat, primaryOrientation);
+    m_CaptureQuat = MatrixToQuaternion(*primaryOrientation);
 
-    // The index is reread after the primary math callback.
+    // The index is reread after the primary orientation getter.
     CThornEntity** secondaryEntry =
         m_SecondaryIndex != THORN_NO_ENTITY ? scene.FindEntityEntry(m_SecondaryIndex) : nullptr;
     if (secondaryEntry != nullptr)
@@ -583,8 +569,7 @@ bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
         m_Desc.Position = *secondary->InnerGetPos();
         secondary = *secondaryEntry;
         const Matrix* secondaryOrientation = secondary->InnerGetOrient();
-        math = AcquireThornMathEngine();
-        SpatialMatrixToQuaternion(math, m_Desc.Rotation, secondaryOrientation);
+        m_Desc.Rotation = MatrixToQuaternion(*secondaryOrientation);
         Transform hardpoint;
         InitializeEventFrameWords(&hardpoint.rotation);
         hardpoint.translation = {};
@@ -594,8 +579,7 @@ bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
             // the Genresult is ignored.
             m_Desc.Orient = hardpoint.rotation;
             m_Desc.Position = hardpoint.translation;
-            math = AcquireThornMathEngine();
-            SpatialMatrixToQuaternion(math, m_Desc.Rotation, &m_Desc.Orient);
+            m_Desc.Rotation = MatrixToQuaternion(m_Desc.Orient);
         }
     }
 
@@ -610,10 +594,8 @@ bool CThornSpatialPropEvent::StillRunning(int timeMs, ThornScene& scene)
     // then overwritten by the axis rotation.
     if ((m_Desc.Mask & THORN_SPATIAL_BIT_ORIENT) != 0)
     {
-        Quaternion quat;
-        Matrix orient;
-        SlerpQuat4(&quat, m_CaptureQuat, m_Desc.Rotation, &scale);
-        Quat4ToMat9(&orient, &quat);
+        Quaternion const quat = BlendQuaternions(m_CaptureQuat, m_Desc.Rotation, scale);
+        Matrix orient = QuaternionToMatrix(quat);
         (*primaryEntry)->InnerSetOrient(&orient);
     }
     if ((m_Desc.Mask & THORN_SPATIAL_BIT_AXIS_ROT) != 0)
@@ -655,9 +637,7 @@ bool CThornAttachEvent::Start(ThornScene& scene, int timeMs)
     primaryXform.rotation = *primary->InnerGetOrient();
 
     const Transform inverseChild = InvertTransform(child);
-    Transform result;
-    SceneMathMulTransform(AcquireThornMathEngine(), &result, &inverseChild, &primaryXform);
-    m_AttachXform = result;
+    m_AttachXform = MultiplyTransforms(inverseChild, primaryXform);
     return true;
 }
 
@@ -682,8 +662,7 @@ bool CThornAttachEvent::StillRunning(int timeMs, ThornScene& scene)
     ReadTargetHardpoint(m_Desc.TargetPart, m_Desc.TargetType, *secondaryEntry, &child);
     if ((m_Desc.Flags & THORN_FLAG_PARENT_CHILD) != 0)
     {
-        Transform result;
-        SceneMathMulTransform(AcquireThornMathEngine(), &result, &child, &m_AttachXform);
+        Transform result = MultiplyTransforms(child, m_AttachXform);
         if ((m_Desc.Flags & THORN_FLAG_POSITION) != 0)
             (*primaryEntry)->InnerSetPos(&result.translation);
         if ((m_Desc.Flags & THORN_FLAG_ORIENTATION) != 0)
@@ -696,9 +675,7 @@ bool CThornAttachEvent::StillRunning(int timeMs, ThornScene& scene)
         Vector offset = m_Desc.Offset;
         if ((m_Desc.Flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
         {
-            Vector rotated;
-            SceneMathRotate(AcquireThornMathEngine(), &rotated, &child, &offset);
-            offset = rotated;
+            offset = RotateVector(child.rotation, offset);
         }
         Vector position;
         AddAttachOffset(&position, &child.translation, &offset, true);
@@ -708,8 +685,7 @@ bool CThornAttachEvent::StillRunning(int timeMs, ThornScene& scene)
     {
         if ((m_Desc.Flags & THORN_FLAG_ORIENT_RELATIVE) != 0)
         {
-            Transform result;
-            SceneMathMulTransform(AcquireThornMathEngine(), &result, &child, &m_AttachXform);
+            Transform result = MultiplyTransforms(child, m_AttachXform);
             (*primaryEntry)->InnerSetOrient(&result.rotation);
         }
         else
@@ -720,9 +696,7 @@ bool CThornAttachEvent::StillRunning(int timeMs, ThornScene& scene)
         Vector offset = m_Desc.Offset;
         if ((m_Desc.Flags & THORN_FLAG_ENTITY_RELATIVE) != 0)
         {
-            Vector rotated;
-            SceneMathRotate(AcquireThornMathEngine(), &rotated, &child, &offset);
-            offset = rotated;
+            offset = RotateVector(child.rotation, offset);
         }
         Vector target;
         AddAttachOffset(&target, &child.translation, &offset, false);
@@ -815,16 +789,8 @@ void CThornIKEvent::BuildIkPose(CThornCompoundEntity* primary, CThornEntity** se
     if (parent == nullptr)
         return;
 
-    CI3DMathEngine* math = AcquireThornMathEngine();
-    Vector worldPosition;
-    SceneMathTransform(math, &worldPosition, parent, &stablePosition);
-    *pos = worldPosition;
-    // The parent and the math engine are reread after the point transform.
-    parent = m_ParentCsys;
-    math = AcquireThornMathEngine();
-    Matrix worldOrientation;
-    SceneMathMulMatrix(math, &worldOrientation, &parent->rotation, orient);
-    *orient = worldOrientation;
+    *pos = TransformPoint(*parent, stablePosition);
+    *orient = MultiplyMatrices(parent->rotation, *orient);
 }
 
 bool CThornIKEvent::Start(ThornScene& scene, int timeMs)

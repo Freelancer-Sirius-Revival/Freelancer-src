@@ -72,9 +72,7 @@ namespace
     Vector BarrelPointWS(long instance, Vector const& local)
     {
         Transform const xform = *DALib::g_Engine->GetInstanceTransform(instance);
-        Vector out;
-        Acquire3DMathEngine()->TransformXform(out, xform, local);
-        return out;
+        return TransformPoint(xform, local);
     }
 
     // A barrel's world firing direction: -Z of (instance orientation * hardpoint orientation).
@@ -82,8 +80,7 @@ namespace
     Vector BarrelDirWS(long instance, Matrix const& hpOrient)
     {
         Matrix const ori = *DALib::g_Engine->GetInstanceOrientation(instance);
-        Matrix world;
-        Acquire3DMathEngine()->MulMatrix(world, ori, hpOrient);
+        Matrix const world = MultiplyMatrices(ori, hpOrient);
         Vector out;
         out.x = -world.e[0][2];
         out.y = -world.e[1][2];

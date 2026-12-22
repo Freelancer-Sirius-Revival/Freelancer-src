@@ -78,9 +78,6 @@ namespace
     {
         return (float)(atan2(tangent, 1.0) * RADIANS_TO_DEGREES);
     }
-
-    // The camera code's lazily acquired 3DMathEngine (Acquire3DMathEngine() on first use).
-    CI3DMathEngine* s_CameraMathEngine = nullptr;
 } // namespace
 
 // The camera for one of SwitchCameraMode()'s names.
@@ -742,8 +739,7 @@ double DACOM_API CSpaceCamera::GetYScaleOverNear()
 // Retail: 0x0040ff50
 bool DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
-    Vector local;
-    MathEngineCached(s_CameraMathEngine)->InverseTransform(local, WorldXform, *world);
+    Vector const local = InverseTransformPoint(WorldXform, *world);
 
     // Only -ZNear >= z (ordered) projects; a point exactly on the near plane does.
     if (!(-ZNear >= local.z))
@@ -770,8 +766,7 @@ void DACOM_API CSpaceCamera::Unproject(Vector* outDir, float screenX, float scre
     local.z = -ZNear;
     Matrix rotation;
     rotation = this->WorldXform.rotation;
-    Vector dir;
-    MathEngineCached(s_CameraMathEngine)->TransformMatrix(dir, rotation, local);
+    Vector const dir = RotateVector(rotation, local);
     outDir->x = dir.x;
     outDir->y = dir.y;
     outDir->z = dir.z;
@@ -829,9 +824,7 @@ const Transform* DACOM_API CSpaceCamera::GetViewTransform()
     if (!ViewDirty)
         return &ViewXform;
 
-    Vector out;
-    MathEngineCached(s_CameraMathEngine)->TransposeTransform(out, this->WorldXform.rotation,
-                                                             this->WorldXform.translation);
+    Vector const out = InverseRotateVector(this->WorldXform.rotation, this->WorldXform.translation);
 
     const Matrix& world = WorldXform.rotation;
     Matrix& view = ViewXform.rotation;

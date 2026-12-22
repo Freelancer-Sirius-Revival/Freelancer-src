@@ -242,10 +242,3 @@ void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame);
 // the inverse of its instance's world transform times the root's world transform;
 // {0, identity} when summary does not know hpName.
 Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, InstanceIndex rootInstance);
-
-// out = m^T * v through ObjectShip.cpp's lazily acquired 3DMathEngine (TransposeTransform)
-// into a local, copied to out. One body for all call sites: GFShipMountOffset (twice),
-// GFShipPlaceOnMount, the engine nozzles and Debris.cpp.
-class Vector;
-class Matrix;
-void ShipTransposeRotate(Vector& out, Matrix const& m, Vector const& v);

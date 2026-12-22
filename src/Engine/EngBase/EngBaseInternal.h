@@ -300,6 +300,3 @@ void ClearAnimHandles();
 
 // The IEngine the Animation component queries in CAnimationObject::Initialize.
 extern IEngine* g_AnimEngine;
-// Create-on-first-use over Create3DMathEngine, for every site of the module. The math engine
-// holds no state: each CreateInstance returns the same component.
-CI3DMathEngine* Acquire3DMathEngine();

@@ -9,6 +9,7 @@
 
 #include "Shared.h"
 #include "Render/ICamera.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cstring>
@@ -251,9 +252,8 @@ namespace AlchemyImpl
             }
         } savedFillMode(g_RenderPipeline, fillMode);
 
-        Transform viewWorld;
         ICamera* const camera = g_DrawCookie;
-        ComposeTransform(&viewWorld, camera->GetViewTransform(), m_NodeWorldXform);
+        Transform viewWorld = MultiplyTransforms(*camera->GetViewTransform(), m_NodeWorldXform);
         g_RenderPipeline->SetModelview(&viewWorld);
     }
 
@@ -269,7 +269,7 @@ namespace AlchemyImpl
 
             Transform* fieldWorld = nullptr;
             field->GetNodeTransform(FX_TRANSFORM_WORLD, &fieldWorld);
-            Shared3DMath()->TransformXform(outTip, *fieldWorld, -m_NodeWorldXform.translation);
+            outTip = TransformPoint(*fieldWorld, -m_NodeWorldXform.translation);
             return IsLongSegment(headPos - outTip);
         }
         return false;
@@ -312,8 +312,7 @@ namespace AlchemyImpl
         }
 
         const Transform cameraXform = g_DrawCookie->GetTransform();
-        Transform basis;
-        ComposeTransform(&basis, &cameraXform, m_NodeWorldXform);
+        Transform const basis = MultiplyTransforms(cameraXform, m_NodeWorldXform);
         BeamRingState state;
         state.Axes = basis.rotation;
 

@@ -22,6 +22,7 @@
 #include "Common/Graphics/OpenGL.h"
 #include "HUDTargetBase.h"
 #include "HUDTargetableObjectsInternal.h"
+#include "X86Math/X86Math.h"
 
 #include <cfloat>
 #include <cmath>
@@ -260,13 +261,11 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         color = g_NNPaletteAmber;
     color.a = (unsigned char)alpha;
 
-    // The contact's centre in the listener camera's frame through g_HUDObjectsMath's
-    // InverseTransform.
+    // The contact's centre in the listener camera's frame.
     ICamera* const listener = GetClientSoundListenerObject();
     Vector const center = object->GetCenterOfMass();
     const Transform frame = listener->GetTransform();
-    Vector local;
-    MathEngineCached(g_HUDObjectsMath)->InverseTransform(local, frame, center);
+    Vector const local = InverseTransformPoint(frame, center);
 
     // The arrow's orientation: the rotation of the transform whose position is the arrow point
     // below.
@@ -278,7 +277,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     Matrix const rotation = RotateMatrix(spin);
     Matrix const look = LookMatrix(flat);
     Transform arrowXform;
-    MathEngineCached(g_HUDObjectsMath)->MulMatrix(arrowXform.rotation, look, rotation);
+    arrowXform.rotation = MultiplyMatrices(look, rotation);
 
     Vector const arrowPos = EdgeArrowPoint(local);
     arrowXform.translation = arrowPos;
@@ -440,10 +439,7 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
     }
 
     // The arrow transform times the Win3D camera's as the model-view, quads in black.
-    Transform barXform;
-    MathEngineCached(g_HUDObjectsMath)->MulTransform(
-        barXform, arrowXform,
-        Win3DGetCamera()->WorldXform);
+    Transform barXform = MultiplyTransforms(arrowXform, Win3DGetCamera()->WorldXform);
     Win3DBindModelview(nullptr, &barXform);
     Win3DBegin(WIN3D_QUADS);
     Win3DColor3Ub(0, 0, 0);

@@ -46,6 +46,7 @@
 #include "Resources/StringIDs.h"
 #include "Space/HUD/HUD_Waypoint.h"
 #include "Common/FLIDMaker.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -114,18 +115,6 @@ namespace
     };
 
     DecompExtended::Registration s_TargetBaseKeysRegistration(TARGET_BASE_KEYS);
-
-    // The 3DMathEngine this file acquires lazily in the HUDInstanceBounds helpers and
-    // PickSubTarget.
-    CI3DMathEngine* s_HUDTargetMath = nullptr;
-
-    // HUDRaySphereClosest's own lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_HUDPickMath = nullptr;
-
-    CI3DMathEngine* HUDTargetMath()
-    {
-        return MathEngineCached(s_HUDTargetMath);
-    }
 
     Transform const* InstanceTransform(InstanceIndex instance)
     {
@@ -241,15 +230,6 @@ namespace
 // HUDInstanceBounds
 // =============================================================================================
 
-// Retail: 0x004e6880
-Vector* HUDInverseTransformPoint(Transform const* xform, Vector* out, Vector const* in)
-{
-    Vector local;
-    HUDTargetMath()->InverseTransform(local, *xform, *in);
-    *out = local;
-    return out;
-}
-
 // Retail: 0x004e65d0
 HUDInstanceBounds::HUDInstanceBounds(InstanceIndex instance, Transform const* xform,
                                        bool includeShieldParts)
@@ -259,18 +239,14 @@ HUDInstanceBounds::HUDInstanceBounds(InstanceIndex instance, Transform const* xf
     Vector center;
     DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SUBTREE, &radius, &center);
     Transform const* const instanceXform = InstanceTransform(instance);
-    Vector world;
-    HUDTargetMath()->TransformXform(world, *instanceXform, center);
-    center = world;
+    center = TransformPoint(*instanceXform, center);
 
-    // InverseTransform runs twice, once for Min and once for Max.
-    Vector local;
-    HUDTargetMath()->InverseTransform(local, *xform, center);
+    Vector local = InverseTransformPoint(*xform, center);
     Min.x = local.x - radius;
     Min.y = local.y - radius;
     Min.z = local.z - radius;
 
-    HUDTargetMath()->InverseTransform(local, *xform, center);
+    local = InverseTransformPoint(*xform, center);
     Max.x = local.x + radius;
     Max.y = local.y + radius;
     Max.z = local.z + radius;
@@ -302,8 +278,7 @@ void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* 
             float const radius = GetPartSphere(child, &center);
 
             // Min: a component moves only when strictly below.
-            Vector local;
-            HUDInverseTransformPoint(xform, &local, &center);
+            Vector local = InverseTransformPoint(*xform, center);
             Vector low;
             low.x = local.x - radius;
             low.y = local.y - radius;
@@ -322,7 +297,7 @@ void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* 
             }
 
             // Max: the transform again; a component moves only when strictly above.
-            HUDInverseTransformPoint(xform, &local, &center);
+            local = InverseTransformPoint(*xform, center);
             Vector high;
             high.x = local.x + radius;
             high.y = local.y + radius;
@@ -352,9 +327,7 @@ float HUDInstanceBounds::GetPartSphere(InstanceIndex instance, Vector* outCenter
     float radius = 0.0f;
     DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SUBTREE, &radius, outCenter);
     Transform const* const xform = InstanceTransform(instance);
-    Vector world;
-    HUDTargetMath()->TransformXform(world, *xform, *outCenter);
-    *outCenter = world;
+    *outCenter = TransformPoint(*xform, *outCenter);
     return radius;
 }
 
@@ -404,8 +377,7 @@ float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const*
                           float radius, Vector* outRay, Vector* outSurface,
                           Transform const* xform)
 {
-    Vector world;
-    MathEngineCached(s_HUDPickMath)->TransformXform(world, *xform, *center);
+    Vector const world = TransformPoint(*xform, *center);
 
     Vector toCenter;
     toCenter.x = world.x - origin->x;
@@ -610,15 +582,6 @@ int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b)
     return outRect4;
 }
 
-// Retail: 0x004e7090
-Vector* HUDTransformPoint(Transform const* xform, Vector* out, Vector const* in)
-{
-    Vector result;
-    HUDTargetMath()->TransformXform(result, *xform, *in);
-    *out = result;
-    return out;
-}
-
 // Retail: 0x00543320
 CShip* HUDShipOfObjRw(IObjRW* objRw)
 {
@@ -725,8 +688,6 @@ unsigned HUDObjectTypeIDs(CSimple const* object)
         return IDS_UNKNOWN_STATION;
     return IDS_UNKNOWN_OBJECT;
 }
-
-CI3DMathEngine* g_HUDObjectsMath = nullptr;
 
 // Helpers local to this file.
 namespace
@@ -1033,8 +994,7 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     // offset -(n . ring position).
     Matrix const orientation = object->GetOrientation();
     Vector const back = {0.0f, 0.0f, -1.0f};
-    Vector axis;
-    MathEngineCached(g_HUDObjectsMath)->TransformMatrix(axis, orientation, back);
+    Vector const axis = RotateVector(orientation, back);
     // Normalised inline: the reciprocal stays in double. X and Y are rounded to float;
     // Z is too, but the unrounded product feeds the plane offset.
     double const inverse = 1.0 / sqrt((double)axis.x * axis.x +
@@ -1600,8 +1560,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
         xform.rotation = facing;
 
         Transform const* const viewXform = &viewed->GetTransform();
-        Vector center;
-        HUDTransformPoint(viewXform, &center, &m_ViewCenter);
+        Vector const center = TransformPoint(*viewXform, m_ViewCenter);
         float const axis[3] = {xform.rotation.e[0][2], xform.rotation.e[1][2],
                                xform.rotation.e[2][2]};
         Vector offset;
@@ -1641,10 +1600,8 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
         float const distance = (float)((double)invTanHalfFov *
                                                   (double)m_ViewRadius *
                                                   (double)VIEW_DISTANCE_MARGIN);
-        // The same transform as HUDTransformPoint, written out.
         Transform const* const viewXform = &viewed->GetTransform();
-        Vector center;
-        HUDTargetMath()->TransformXform(center, *viewXform, m_ViewCenter);
+        Vector const center = TransformPoint(*viewXform, m_ViewCenter);
         float const offsetX = xform.rotation.e[0][2] * distance;
         float const offsetY = xform.rotation.e[1][2] * distance;
         float const offsetZ = xform.rotation.e[2][2] * distance;
@@ -1926,8 +1883,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
                                 ((double)uiCamera->ZNear / uiCamera->YScale));
     nearObject.z = -uiCamera->ZNear;
     Matrix orientation = uiCamera->WorldXform.rotation;
-    Vector direction;
-    HUDTargetMath()->TransformMatrix(direction, orientation, nearObject);
+    Vector direction = RotateVector(orientation, nearObject);
     if (!HitTest(&direction))
     {
         return 0;

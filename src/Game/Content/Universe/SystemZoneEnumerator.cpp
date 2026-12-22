@@ -12,17 +12,13 @@
 #include "Common/Universe.h"
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
+#include "X86Math/X86Math.h"
 
 #include <cstring>
 
 // Helpers local to this file.
 namespace
 {
-
-    CI3DMathEngine* GetZoneMath()
-    {
-        return ContentMathEngine();
-    }
 
     // True when text contains word, letters compared without case.
     bool ContainsNoCase(char const* text, char const* word)
@@ -76,14 +72,13 @@ bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
     offset.x = 0.0f;
     offset.y = size.y * 0.5f;
     offset.z = 0.0f;
-    Vector transformed;
-    GetZoneMath()->TransformXform(transformed, placement, offset);
+    Vector transformed = TransformPoint(placement, offset);
     *outFirst = transformed;
 
     offset.x = 0.0f;
     offset.y = size.y * -0.5f;
     offset.z = 0.0f;
-    GetZoneMath()->TransformXform(transformed, placement, offset);
+    transformed = TransformPoint(placement, offset);
     *outSecond = transformed;
     return true;
 }

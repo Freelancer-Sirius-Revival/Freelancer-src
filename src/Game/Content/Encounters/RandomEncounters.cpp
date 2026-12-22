@@ -33,6 +33,7 @@
 #include "Common/WeightedVector.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "DACOM/DACOM.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -188,7 +189,7 @@ void CRandEncParams::Spawn(bool forced)
         Transform placement = around;
         if (picked != freePositions.end())
             freePositions.erase(picked);
-        ContentMathEngine()->MulMatrix(placement.rotation, turn, target.rotation);
+        placement.rotation = MultiplyMatrices(turn, target.rotation);
         SpawnFormation(&placement, -1, &leaderDirectives.Items, nullptr, nullptr, 0, DockTarget);
     }
     FormationsToSpawn = 0;
@@ -399,24 +400,6 @@ namespace
     // The turn of a spawned formation towards its target, (double)(float)pi, the same value
     // as RAND_ENC_TURN_ANGLE.
     double const RAND_ENC_LANE_TURN_ANGLE = PI_FLOAT;
-
-    // *out = TransformMatrix(*mat, *source) through a local.
-    // Retail: 0x06f83ec0
-    void TransformByMatrix(Vector* out, Matrix const* mat, Vector const* source)
-    {
-        Vector result;
-        ContentMathEngine()->TransformMatrix(result, *mat, *source);
-        *out = result;
-    }
-
-    // *out = MulMatrix(*a, *b) through a local.
-    // Retail: 0x06f83f10
-    void MultiplyMatrices(Matrix* out, Matrix const* a, Matrix const* b)
-    {
-        Matrix result;
-        ContentMathEngine()->MulMatrix(result, *a, *b);
-        *out = result;
-    }
 
     // The squared distance from the object to point (by value),
     // -1.0 when pub::SpaceObj::GetLocation fails. Summed in x87 precision as
@@ -837,18 +820,15 @@ void CRandEncTLParams::Spawn(bool forced)
         if (picked == freePositions.end())
             continue;
 
-        Vector pointOffset;
         Vector const point = {picked->Position.x, picked->Position.y, picked->Position.z};
-        TransformByMatrix(&pointOffset, &targetMatrix, &point);
+        Vector const pointOffset = RotateVector(targetMatrix, point);
         placement.translation.x = targetPosition.x + pointOffset.x;
         placement.translation.y = targetPosition.y + pointOffset.y;
         placement.translation.z = targetPosition.z + pointOffset.z;
 
         freePositions.erase(picked);
 
-        Matrix rotation;
-        MultiplyMatrices(&rotation, &turn, &targetMatrix);
-        placement.rotation = rotation;
+        placement.rotation = MultiplyMatrices(turn, targetMatrix);
         SpawnLaneFormation(&placement, -1, &leaderDirectives.Items, nullptr, nullptr);
     }
 

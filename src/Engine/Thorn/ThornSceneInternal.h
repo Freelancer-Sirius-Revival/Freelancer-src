@@ -32,22 +32,11 @@ void NegateVector3(Vector* result, const Vector* source);
 // Every word is read before the first store, so out9 may be in9.
 void Transpose9(Matrix* out9, const Matrix* in9);
 
-// The inverse of a csys: the transposed rotation, and the position rotated by it (the math
-// engine's TransposeTransform) and negated.
+// The inverse of a csys: the transposed rotation, and the position rotated by it and
+// negated.
 Transform InvertTransform(const Transform& csys);
 
-// Calls the math engine directly; no wrapper guard runs first.
-Genresult SceneMathTransform(CI3DMathEngine* math, Vector* out, const Transform* xform, const Vector* source);
-
-Genresult SceneMathMulMatrix(CI3DMathEngine* math, Matrix* out, const Matrix* a, const Matrix* b);
-
-// SPATIAL: the math engine's MatrixToQuaternion writes straight into the event-owned destination, so
-// a later FP exception leaves the components already written.
-void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, const Matrix* source);
-
 // The event playback's math helpers (ThornEventMath.cpp).
-Genresult SceneMathMulTransform(CI3DMathEngine* math, Transform* out, const Transform* a, const Transform* b);
-Genresult SceneMathRotate(CI3DMathEngine* math, Vector* out, const Transform* xform, const Vector* source);
 // The inverse of csys times xform12, in place.
 void MulXformByInverseCsys(const ThornCsys* csys, Transform* xform12);
 // Look-at frame from a direction and the script's front and up axis IDs (0..5).
@@ -57,8 +46,6 @@ void CopyLightProps(ThornLightProps* dst, const ThornLightProps* src);
 // The LIGHT tick's mask loop.
 void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
                     const ThornLightProps* target, const volatile int* maskOwner, const float* u);
-void Quat4ToMat9(Matrix* out9, const Quaternion* src4);
-void SlerpQuat4(Quaternion* out4, const Quaternion& from4, const Quaternion& to4, const float* u);
 void LerpSpatialPosition(Vector* resultPosition, const Vector* from, const Vector* to, const float* scale);
 void AccumulateAxisDelta(const float* animT, const float* angle, float* applied, float* delta);
 // The base quaternion's matrix rotated by deltaDeg about the axis axisID.

@@ -137,9 +137,6 @@ namespace
     // SunRayIsOccluded's RayHit buffer.
     PhySys::RayHit s_SunRayHits[SUN_RAY_MAX_HITS];
 
-    // Lazy 3DMathEngine shared by SunRayIsOccluded and the Draw.
-    CI3DMathEngine* s_SunRayMath = nullptr;
-
     // ZoneOcclusionFactor's nebula arm: walk the StarSys nebula list; each nebula's GetZone
     // gives its zone, and the zone's Intersect(cam, sun, &hit) decides. Stops at the first hit.
     bool StarSysNebulaSegmentHits(Vector const* from3, Vector const* to3)
@@ -533,13 +530,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             if (obj == excludeOwn || obj == excludePlayer)
                 continue;
 
-            // The object's centre into view space through the lazily acquired math engine
-            // s_SunRayMath.
+            // The object's centre into view space.
             float const radius = obj->GetRadius();
             ICamera* const camera = cam;
             Transform const* const view = camera->GetViewTransform();
-            Vector viewPos;
-            MathEngineCached(s_SunRayMath)->TransformXform(viewPos, *view, obj->GetPosition());
+            Vector const viewPos = TransformPoint(*view, obj->GetPosition());
 
             // z <= SUN_OCCLUDER_MAX_VIEW_Z, or unordered, is kept.
             float z = viewPos.z;
@@ -1795,13 +1790,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Vector const localPos = m_Owner->GetPosition();
         float const radius = this->m_Radius;
 
-        // m_ViewPos = the position in view space through the lazily acquired math engine
-        // s_SunRayMath.
+        // m_ViewPos = the position in view space.
         Transform const* const view =
             camera->GetViewTransform();
-        Vector viewPos;
-        MathEngineCached(s_SunRayMath)->TransformXform(viewPos, *view, localPos);
-        m_ViewPos = viewPos;
+        m_ViewPos = TransformPoint(*view, localPos);
 
         // 1.0 is a double. A null body gives 0.
         float const coronaFactor = m_SunBody != nullptr ? m_SunBody->ComputeCoronaFactor() : 0.0f;

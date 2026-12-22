@@ -234,10 +234,7 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
         return;
 
     Transform const& shipXform = m_OwnerShip->GetTransform();
-    CI3DMathEngine* math = Acquire3DMathEngine();
-    Vector local;
-    math->InverseRotate(local, shipXform,
-                        m_AxisThrottle);
+    Vector const local = InverseRotateVector(shipXform.rotation, m_AxisThrottle);
 
     Archetype::CShipArchetype const* shipArch = m_OwnerShip->Shiparch();
     Vector scaled;
@@ -245,9 +242,7 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
     scaled.y = local.y * shipArch->SteeringTorqueY;
     scaled.z = local.z * shipArch->SteeringTorqueZ;
 
-    Vector torque;
-    math->Rotate(torque, shipXform,
-                 scaled);
+    Vector const torque = RotateVector(shipXform.rotation, scaled);
     Rotate(torque, eventSim->delta_time);
 }
 
@@ -373,7 +368,6 @@ void CNudgeEngine::SetOwner(CShip* ship)
 // Retail: 0x062ad340
 void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
-    // The math engine is acquired lazily.
     (void)coreList;
     if (!IsControllerEnabled())
         return;
@@ -385,11 +379,7 @@ void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
     if (lenSq == 0.0)
         return;
 
-    CI3DMathEngine* math = Acquire3DMathEngine();
-    Vector world;
-    math->Rotate(world,
-                 m_OwnerShip->GetTransform(),
-                 m_CurrentNudge);
+    Vector const world = RotateVector(m_OwnerShip->GetTransform().rotation, m_CurrentNudge);
 
     float const scale = m_OwnerShip->Shiparch()->NudgeForce;
     Vector force;

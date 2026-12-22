@@ -770,8 +770,7 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
                                  (double)cam->ZNear);
     local.z = -cam->ZNear;
     Matrix orientation = cam->WorldXform.rotation;
-    Vector turned;
-    Win3DTransformByMatrix(turned, orientation, local);
+    Vector const turned = RotateVector(orientation, local);
 
     // Scaled onto this control's depth (Offset z + Position z), moved by
     // (0.0025, -0.001) and made relative to Offset + Position in x / y; z is 0.
@@ -1226,7 +1225,7 @@ void CNNNavMap::PlaceItems()
         place.z = NAV_MAP_ITEM_DEPTH;
 
         // The rotation about z by Heading (cos of the unrounded angle, sin
-        // of the float one), scaled through CI3DMathEngine::Scale, written back; then the
+        // of the float one), scaled, written back; then the
         // position and UpdateInstance.
         double const radians = (double)item->Heading * (double)DEGREES_TO_RADIANS_FLOAT;
         float const radiansF = (float)radians;
@@ -1242,7 +1241,7 @@ void CNNNavMap::PlaceItems()
         xform.rotation.e[0][1] = (float)(-sinValue);
         xform.rotation.e[1][0] = (float)sinValue;
         xform.rotation.e[1][1] = (float)cosValue;
-        MathEngineCached(g_NavMapMath)->Scale(xform.rotation, xform.rotation, meshScale);
+        xform.rotation = ScaleMatrix(xform.rotation, meshScale);
         engine->SetInstanceMatrix(item->Mesh.EngineInstance, &xform);
         engine->SetInstancePosition(item->Mesh.EngineInstance, &place);
         engine->UpdateInstance(item->Mesh.EngineInstance, 0, 0.0f);

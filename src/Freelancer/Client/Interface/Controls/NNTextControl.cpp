@@ -66,9 +66,6 @@ namespace
     // UI_SOUND_TYPING_CHARACTERS when it reaches zero.
     int s_TextControlTypingCount = 0;
 
-    // CNNTextControl's cached 3D math engine, acquired on first use.
-    CI3DMathEngine* s_TextControlMath = nullptr;
-
     // The most characters a typewriter run shows; a longer text is shown whole.
     constexpr int MAX_TYPED_CHARACTERS = 0x3ff;
     // TEXT_PROP_TYPEWRITER's param3 is in milliseconds.
@@ -341,9 +338,7 @@ void CNNTextControl::SetOrientation(Matrix const* newOrientation)
     m_Attached = true;
     Matrix attach;
     GetAttachOrientation(&attach);
-    Matrix product;
-    MathEngineCached(s_TextControlMath)->MulMatrix(product, *newOrientation, attach);
-    Placement.rotation = product;
+    Placement.rotation = MultiplyMatrices(*newOrientation, attach);
 }
 
 // Finish any typing run after updating the inactive children.

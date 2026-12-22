@@ -1,6 +1,6 @@
 // Internal declarations of the renderer module: the render plugin and LOD set records, the
 // shared VMesh data, group and key types, and the shared helper
-// and global declarations (render pipeline, material library, math engine accessors).
+// and global declarations (render pipeline, material library accessors).
 //
 // The TriMesh types are in TriMeshArch.h. The public interfaces are in src/include/RendComp/RendComp.h.
 //
@@ -184,15 +184,11 @@ public:
 
 void ReleaseIf(IDAComponent* object);
 
-// The module's 3D math engine, created on first use and kept for the life of the process.
-CI3DMathEngine* RendCompMath();
-
 // Return borrowed pointers to the camera and instance transforms.
 void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
                          const Transform** outCameraView, const Transform** outWorld);
 void VectorNegate3(const Vector* src, Vector* dest);
 Matrix* TransposeXform3X3(const Transform* src, Matrix* dest);
-Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* point);
 
 // VMeshData layer (src/Engine/RendComp/VmeshData.cpp).
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);

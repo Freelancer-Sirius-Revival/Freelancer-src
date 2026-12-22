@@ -402,9 +402,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
                 Matrix const identity(1.0f, 0.0f, 0.0f,
                                       0.0f, 1.0f, 0.0f,
                                       0.0f, 0.0f, 1.0f);
-                Quaternion orient;
-                Server_MathEngine()->MatrixToQuaternion(orient, identity);
-                *outOrient = orient;
+                *outOrient = MatrixToQuaternion(identity);
                 g_Players[playerID].ExitedBaseID = 0;
                 return;
             }
@@ -441,9 +439,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             outPos->z = (float)((double)basePos.z + off.z);
 
             Matrix const look = LookMatrix(dir);
-            Quaternion orient;
-            Server_MathEngine()->MatrixToQuaternion(orient, look);
-            *outOrient = orient;
+            *outOrient = MatrixToQuaternion(look);
         }
         else
         {
@@ -469,9 +465,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             Matrix launchOrient;
             ringEq->LaunchPos(*outPos, launchOrient, *outKind);
 
-            Quaternion orient;
-            Server_MathEngine()->MatrixToQuaternion(orient, launchOrient);
-            *outOrient = orient;
+            *outOrient = MatrixToQuaternion(launchOrient);
         }
 
         g_Players[playerID].ExitedBaseID = 0;
@@ -496,9 +490,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             Matrix launchOrient;
             solar->LaunchPos(*outPos, launchOrient, kind);
 
-            Quaternion orient;
-            Server_MathEngine()->MatrixToQuaternion(orient, launchOrient);
-            *outOrient = orient;
+            *outOrient = MatrixToQuaternion(launchOrient);
             return;
         }
         g_Fdump(FDUMP_ERROR,
@@ -510,8 +502,5 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
 
     PlayerData& slot = g_Players[playerID];
     *outPos = slot.GetInitialPos();
-    Quaternion orient;
-    Server_MathEngine()->MatrixToQuaternion(
-        orient, slot.GetInitialOrnt());
-    *outOrient = orient;
+    *outOrient = MatrixToQuaternion(slot.GetInitialOrnt());
 }

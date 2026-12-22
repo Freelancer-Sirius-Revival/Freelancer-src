@@ -321,8 +321,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         parms.CubeID = CubeID;
 
         // The rock's offset from the cube centre.
-        Vector localOffset;
-        Acquire3DMathEngine()->TransformMatrix(localOffset, Orient, entry.Extent);
+        Vector const localOffset = RotateVector(Orient, entry.Extent);
 
         // The id is computed from the offset, before Pos is added.
         unsigned long asteroidLocalID = 0;
@@ -339,9 +338,7 @@ void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
         parms.Pos.y = Pos.y + localOffset.y;
         parms.Pos.z = Pos.z + localOffset.z;
         // The rock's orientation.
-        Matrix rockOrient;
-        Acquire3DMathEngine()->MulMatrix(rockOrient, Orient, entry.Orient);
-        parms.Orient = rockOrient;
+        parms.Orient = MultiplyMatrices(Orient, entry.Orient);
         parms.AsteroidID = asteroidLocalID;
         parms.Mine = entry.Mine;
         parms.InstantKill = entry.InstantKill;

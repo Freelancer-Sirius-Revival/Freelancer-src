@@ -409,16 +409,6 @@ namespace
         outPoint.z = static_cast<float>((double)farValue + (double)xform.translation.z);
     }
 
-    // TransformXform of a local point through xform into outPoint.
-    void TransformPoint(Transform const& xform, float x, float y, float z, Vector& outPoint)
-    {
-        Vector local;
-        local = {x, y, z};
-        Vector world;
-        NavMapMath()->TransformXform(world, xform, local);
-        outPoint = world;
-    }
-
     // The population's feeling towards the player, weighted. 0 without a population.
     float PopulationFeel(Universe::IZone const* zone, int population, int playerVibe)
     {
@@ -483,7 +473,7 @@ namespace
         {
             float const localX = static_cast<float>(sin((double)angle) * (double)radius);
             float const localZ = static_cast<float>(cos((double)angle) * (double)radius);
-            TransformPoint(xform, localX, 0.0f, localZ, outPoints[index]);
+            outPoints[index] = TransformPoint(xform, {localX, 0.0f, localZ});
             angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
         }
     }
@@ -492,10 +482,10 @@ namespace
     // their centres.
     void CylinderPoints(Transform const& xform, float radius, float halfLen, Vector* outPoints)
     {
-        TransformPoint(xform, radius, halfLen, 0.0f, outPoints[0]);
-        TransformPoint(xform, -radius, halfLen, 0.0f, outPoints[1]);
-        TransformPoint(xform, -radius, -halfLen, 0.0f, outPoints[2]);
-        TransformPoint(xform, radius, -halfLen, 0.0f, outPoints[3]);
+        outPoints[0] = TransformPoint(xform, {radius, halfLen, 0.0f});
+        outPoints[1] = TransformPoint(xform, {-radius, halfLen, 0.0f});
+        outPoints[2] = TransformPoint(xform, {-radius, -halfLen, 0.0f});
+        outPoints[3] = TransformPoint(xform, {radius, -halfLen, 0.0f});
 
         // The caps' centres along the local y axis (column 1 of
         // the rotation) -- the x offset rounded, the y / z ones not -- with identity
@@ -522,10 +512,10 @@ namespace
         {
             double const sinA = sin((double)angle);
             double const cosA = cos((double)angle);
-            TransformPoint(top, static_cast<float>(sinA * (double)radius), 0.0f,
-                           static_cast<float>(cosA * (double)radius), outPoints[CYLINDER_TOP_RING + index]);
-            TransformPoint(bottom, static_cast<float>((double)radius * sinA), 0.0f,
-                           static_cast<float>((double)radius * cosA), outPoints[CYLINDER_BOTTOM_RING + index]);
+            outPoints[CYLINDER_TOP_RING + index] =
+                TransformPoint(top, {static_cast<float>(sinA * (double)radius), 0.0f, static_cast<float>(cosA * (double)radius)});
+            outPoints[CYLINDER_BOTTOM_RING + index] =
+                TransformPoint(bottom, {static_cast<float>((double)radius * sinA), 0.0f, static_cast<float>((double)radius * cosA)});
             angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP16);
         }
         outPoints[CYLINDER_TOP_CENTRE] = top.translation;
@@ -572,20 +562,20 @@ namespace
             size.x = size.x * NAV_MAP_HALF;
             size.y = size.y * NAV_MAP_HALF;
             size.z = size.z * NAV_MAP_HALF;
-            TransformPoint(xform, size.x, size.y, size.z, outPoints[0]);
-            TransformPoint(xform, -size.x, size.y, size.z, outPoints[1]);
-            TransformPoint(xform, -size.x, size.y, -size.z, outPoints[2]);
-            TransformPoint(xform, size.x, size.y, -size.z, outPoints[3]);
+            outPoints[0] = TransformPoint(xform, {size.x, size.y, size.z});
+            outPoints[1] = TransformPoint(xform, {-size.x, size.y, size.z});
+            outPoints[2] = TransformPoint(xform, {-size.x, size.y, -size.z});
+            outPoints[3] = TransformPoint(xform, {size.x, size.y, -size.z});
             return QUAD_POINTS;
         }
         case Universe::ZONE_SHAPE_CYLINDER:
         {
             // The side through the axis: radius Size.x, half length Size.y / 2.
             size.y = size.y * NAV_MAP_HALF;
-            TransformPoint(xform, size.x, size.y, 0.0f, outPoints[0]);
-            TransformPoint(xform, -size.x, size.y, 0.0f, outPoints[1]);
-            TransformPoint(xform, -size.x, -size.y, 0.0f, outPoints[2]);
-            TransformPoint(xform, size.x, -size.y, 0.0f, outPoints[3]);
+            outPoints[0] = TransformPoint(xform, {size.x, size.y, 0.0f});
+            outPoints[1] = TransformPoint(xform, {-size.x, size.y, 0.0f});
+            outPoints[2] = TransformPoint(xform, {-size.x, -size.y, 0.0f});
+            outPoints[3] = TransformPoint(xform, {size.x, -size.y, 0.0f});
             return QUAD_POINTS;
         }
         default:
@@ -800,10 +790,10 @@ bool CNNNavMap::BuildZoneShading()
             float const halfX = static_cast<float>((double)size.x * 0.5);
             float const halfY = static_cast<float>((double)size.y * 0.5);
             float const halfZ = static_cast<float>((double)size.z * 0.5);
-            TransformPoint(xform, halfX, halfY, halfZ, points[0]);
-            TransformPoint(xform, -halfX, halfY, halfZ, points[1]);
-            TransformPoint(xform, -halfX, halfY, -halfZ, points[2]);
-            TransformPoint(xform, halfX, halfY, -halfZ, points[3]);
+            points[0] = TransformPoint(xform, {halfX, halfY, halfZ});
+            points[1] = TransformPoint(xform, {-halfX, halfY, halfZ});
+            points[2] = TransformPoint(xform, {-halfX, halfY, -halfZ});
+            points[3] = TransformPoint(xform, {halfX, halfY, -halfZ});
             pointCount = QUAD_POINTS;
         }
         else if (shape == Universe::ZONE_SHAPE_CYLINDER)
@@ -1052,7 +1042,7 @@ bool CNNNavMap::BuildTerrainPatches()
             {
                 float const localX = static_cast<float>(sin((double)angle) * (double)size.x);
                 float const localZ = static_cast<float>(cos((double)angle) * (double)size.x);
-                TransformPoint(xform, localX, 0.0f, localZ, points[index]);
+                points[index] = TransformPoint(xform, {localX, 0.0f, localZ});
                 angle = static_cast<float>((double)angle + (double)NAV_MAP_STEP32);
                 if (!noJitter)
                     JitterTerrainPoint(points[index]);
@@ -1267,7 +1257,7 @@ void CNNNavMap::DrawZoneOutlines()
         return;
 
     // Model-view transform with the map rotation moved to the zone depth and bound as it is (no
-    // TransformXform, unlike BindMapModelview), the line state, one triangle list.
+    // TransformPoint, unlike BindMapModelview), the line state, one triangle list.
     Vector const depth = {0.0f, 0.0f, NAV_MAP_ZONE_DEPTH};
     Transform model;
     model.rotation = m_MapRotation;

@@ -1,5 +1,5 @@
 // The helper functions of the Thorn scene code that the event, entity and scene files share:
-// csys inversion and the math-engine transforms.
+// csys inversion and the 3x3 transpose.
 //
 // Declared in ThornSceneInternal.h.
 //
@@ -22,6 +22,7 @@
 #include <vector>
 #include <windows.h>
 #include "ThornSceneInternal.h"
+#include "X86Math/X86Math.h"
 
 // All three components are read before the first store, so result may be source.
 // Retail: 0x06f23090
@@ -59,46 +60,11 @@ void Transpose9(Matrix* out9, const Matrix* in9)
     out9->e[2][2] = e22;
 }
 
-// The math engine's TransposeTransform gives the rotated position; the inverse is the
-// transposed rotation and that position negated. The result is used even when the math engine
-// reports failure.
 Transform InvertTransform(const Transform& csys)
 {
-    Vector rotatedPosition;
-    AcquireThornMathEngine()->TransposeTransform(rotatedPosition, csys.rotation, csys.translation);
+    Vector const rotatedPosition = InverseRotateVector(csys.rotation, csys.translation);
     Transform inverse;
     Transpose9(&inverse.rotation, &csys.rotation);
     inverse.translation = -rotatedPosition;
     return inverse;
-}
-
-// Calls the math engine directly; no wrapper guard runs first.
-Genresult SceneMathTransform(CI3DMathEngine* math, Vector* out, const Transform* xform, const Vector* source)
-{
-    Transform transformInput;
-    Vector sourceInput;
-    Vector result;
-    transformInput = *xform;
-    sourceInput = *source;
-    const Genresult status = math->TransformXform(result, transformInput, sourceInput);
-    *out = result;
-    return status;
-}
-
-Genresult SceneMathMulMatrix(CI3DMathEngine* math, Matrix* out, const Matrix* a, const Matrix* b)
-{
-    Matrix leftInput;
-    Matrix rightInput;
-    Matrix result;
-    leftInput = *a;
-    rightInput = *b;
-    const Genresult status = math->MulMatrix(result, leftInput, rightInput);
-    *out = result;
-    return status;
-}
-
-void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, const Matrix* source)
-{
-    Matrix matrixInput = *source;
-    math->MatrixToQuaternion(destination, matrixInput);
 }

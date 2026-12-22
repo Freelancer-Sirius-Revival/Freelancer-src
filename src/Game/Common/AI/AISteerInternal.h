@@ -273,7 +273,7 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
 //      |RandomVector|)} -- a rotation of spreadAngle about a uniformly random
 //      axis. The magnitude uses a real square root, not the
 //      clearance cluster's fast-length idiom, and the divide is unguarded.
-//   3. frame = QuaternionToMatrix(MulQuat(quat0, quat1))
+//   3. frame = QuaternionToMatrix(MultiplyQuaternions(quat0, quat1))
 //   4. forward = -column2(frame) (frame[0][2]/[1][2]/[2][2], negated).
 //   5. BuildOrientationBasis(result, working, forward, &upHint), where working is a copy
 //      of frame; the returned basis is copied back over working.
@@ -293,7 +293,7 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
 
 // Builds two OrientedBox values, one per (Transform, local-space AABB)
 // pair --
-//   center     = TransformXform(xform, aabbMin + halfExtent)   (world space)
+//   center     = TransformPoint(xform, aabbMin + halfExtent)   (world space)
 //   axisX/Y/Z  = xform.rotation's raw columns 0/1/2 (MatrixColumn0/1/2, no flip)
 //   halfExtent = per-axis |max-min|/2 of the AABB
 // -- then calls OBBIntersect on the pair. Each AABB is 6 floats laid out
@@ -390,8 +390,8 @@ void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface);
 // Returns double: the square root stays unrounded on the x87 stack.
 double GetIfaceSpeed(IObjInspect const* iface);
 
-// Writes the eight corners of the axis-aligned box [minimum, maximum], each pushed
-// through the math engine's TransformXform, in a plain 3-bit order with
+// Writes the eight corners of the axis-aligned box [minimum, maximum], each transformed
+// by xform, in a plain 3-bit order with
 // X as the high bit and Z as the low one.
 //
 // So AITarget::CachedCorners is an eight-Vector cache of world-space bounding-box
@@ -404,7 +404,7 @@ void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
 // What it computes -- a lateral dodge direction, in world space:
 //   1. target->GetPhysicalRadius(radius, centre). The radius is never
 //      read again.
-//   2. localPos = InverseTransform(elem's own Transform, centre), i.e.
+//   2. localPos = InverseTransformPoint(elem's own Transform, centre), i.e.
 //      the obstacle's centre in elem's local frame.
 //   3. If |localPos| < 1e-5 (a double), give up and answer
 //      with the local +X axis, (1,0,0).
@@ -420,7 +420,7 @@ void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
 //      tall path only Y and X are rescaled and Z is left alone (it cannot change the
 //      answer, since Z is discarded in step 6).
 //   6. direction = normalize2D(-X, -Y) with Z forced to exactly zero.
-//   7. Result = Rotate(elem's Transform, direction) -- rotation only, no
+//   7. Result = RotateVector(elem's Transform, direction) -- rotation only, no
 //      translation, so this stays a pure direction.
 // Freelancer's local frame is X=right, Y=up, -Z=forward, so step 6 is a purely
 // lateral sidestep away from the obstacle.
@@ -434,8 +434,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
 //      cached" and is refilled from GetAngularSpeedXY(0,1) and
 //      GetSpeed(1.0f, THRUST_EQUIP_ENGINE) respectively. Return 1.0f unless
 //      turnRadius > 0.01f.
-//   4. The two turn-circle centres: TransformXform(frame, (+/-turnRadius,0,0))
-//      through the math engine.
+//   4. The two turn-circle centres: TransformPoint(frame, (+/-turnRadius,0,0)).
 //   5. Return 1.0f unless point lies INSIDE the nearer circle (min centre distance <
 //      turnRadius) -- i.e. only unreachable-without-turning-away targets cost
 //      anything.
@@ -460,9 +459,6 @@ unsigned GetObjectTypeOrZero(IObjInspect const* iface);
 // *outFrame = [right | up | negDir] (column 2 through MatrixSetColumn2).
 // outFrame is left untouched on every rejection.
 bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float dotThreshold, Vector const* reference);
-
-// The math engine's TransformMatrix of v by m.
-Vector TransformVectorByMatrix(Matrix const& m, Vector const& v);
 
 // AISteer.cpp carries the detailed notes and constants.
 //
@@ -504,10 +500,6 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 // radius is discarded). If iface is null, or the call returns non-zero (after which
 // GetID is also called), *outPos is zero-filled.
 void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface);
-
-// *out = the math engine's InverseTransform of *in by *self (through a local); returns
-// out.
-Vector* TransformInversePoint(Transform const* self, Vector* out, Vector const* in);
 
 // rand()-weighted 4-way direction picker: the picker's LastDirection is
 // the current 1..4 tag (the weight matching it is treated as 0 rather than

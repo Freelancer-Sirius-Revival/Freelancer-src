@@ -2,8 +2,6 @@
 // (Matrix) with the frame transforms.
 //
 // Layout: Vector, then Matrix; Transform is Matrix then Vector.
-// TransFromFrame, TransToFrame, GetInverse and operator* go through CI3DMathEngine
-// (Acquire3DMathEngine).
 //
 // Retail: Common.dll, class Csys.
 
@@ -94,12 +92,3 @@ COMMON_API float __cdecl CsysError(Csys const& a, Csys const& b);  // retail: Cs
 COMMON_API Csys __cdecl CsysInterpolate(Csys a, Csys b, float t);  // retail: Csys_interpolate
 // retail: DALib_Engine_set_csys
 COMMON_API void __cdecl DALibEngineSetCsys(long handle, Csys const& csys);
-
-// Returns x86math.dll's 3DMathEngine singleton (DACOM CreateInstance by component name).
-// The interface is in X86Math.h, forward-declared here.
-//
-// Not exported: Common.dll and freelancer.exe each carry their own copy (the exe's is defined
-// in src/Freelancer/Client/Core/EngineInit.cpp). This declaration is shared; each module that
-// calls it defines it.
-struct CI3DMathEngine;
-CI3DMathEngine* __cdecl Acquire3DMathEngine();

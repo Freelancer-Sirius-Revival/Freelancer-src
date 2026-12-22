@@ -460,13 +460,6 @@ void CGameCamera::SelectFieldControllers()
     }
 }
 
-// Variables local to this file.
-namespace
-{
-    // Gameobj.cpp's math engine, acquired on first use.
-    CI3DMathEngine* s_GameobjMathEngine = nullptr;
-} // namespace
-
     // Query DALib::g_Engine for IFLAppearance; a failed query still releases a non-null local.
     // Then SetInstanceValue.
     // Retail: 0x00533880
@@ -1525,10 +1518,6 @@ namespace
         s_FieldController->DrawCloudsPanels(cam);
     }
 
-    // The 3D math engine, acquired on first use, shared by EnqueueAsteroidFarHelpers and
-    // EnqueueTexturePanelPieces only.
-    CI3DMathEngine* s_PanelPieceMath = nullptr;
-
     // The square of the distance from the camera to the zone's surface, at least minScore, which is
     // also the score inside the zone. Unordered distances stay NaN.
     float ZoneSurfaceScore(Universe::IZone const* zone, Vector const& camPos, float minScore)
@@ -1621,8 +1610,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 Vector piecePos = {};
                 field->GetPiecePos(piece, &piecePos.x);
 
-                Vector viewPoint;
-                MathEngineCached(s_PanelPieceMath)->TransformXform(viewPoint, *viewXform, piecePos);
+                Vector const viewPoint = TransformPoint(*viewXform, piecePos);
                 Vector viewPoint3 = {viewPoint.x, viewPoint.y, viewPoint.z};
 
                 // The piece radius; a sphere class below 3 skips the piece.
@@ -1708,8 +1696,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
             }
 
             // A sphere class below 3 (unsigned) skips the piece.
-            Vector viewCenter;
-            MathEngineCached(s_PanelPieceMath)->TransformXform(viewCenter, *viewXform, *center);
+            Vector const viewCenter = TransformPoint(*viewXform, *center);
             Vector viewCenter3 = {viewCenter.x, viewCenter.y, viewCenter.z};
             unsigned short const classValue =
                 (unsigned short)ClassifySphere(&viewCenter3, radius);
@@ -1740,11 +1727,6 @@ void CGameCamera::EnqueueTexturePanelPieces()
                           (unsigned)piece);
         }
     }
-}
-
-CI3DMathEngine* GameobjMathEngine()
-{
-    return MathEngineCached(s_GameobjMathEngine);
 }
 
 // Use the physical radius for lighting but centre the search on the object's position.

@@ -7,6 +7,7 @@
 #include "Render/FvfSize.h"
 #include "DeformMath.h"
 #include "Render/PixelFormat.h"
+#include "X86Math/X86Math.h"
 
 #include <cstdint>
 #include <cstring>
@@ -992,9 +993,7 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
     if (parent != INVALID_INSTANCE_INDEX)
     {
         const Matrix* const orientation = g_Engine->GetInstanceOrientation(parent);
-        Vector inParent;
-        MathTransformVec3(&inParent, orientation, &axis);
-        axis = inParent;
+        axis = InverseRotateVector(*orientation, axis);
     }
     float u;
     float v;

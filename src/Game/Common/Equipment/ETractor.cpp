@@ -48,17 +48,15 @@ namespace
 namespace
 {
 // Owner ship's world Transform (CEngineObject::GetTransform) composed with the hardpoint-local
-// m_HPXform via CI3DMathEngine::MulTransform. Shared by
+// m_HPXform. Shared by
 // CETractor::GetSourcePos/CanSeeTarget/VerifyTarget and, via GetSourcePos, TractorArm
-// (which cannot reach the protected m_HPXform). Neither the owner nor the engine is tested.
+// (which cannot reach the protected m_HPXform). The owner is not tested.
 // Retail: 0x0629de50
 Transform ResolveTractorSourceXform(CEqObj const* owner, Transform const& localXform)
 {
     Transform const& ownerXform = owner->GetTransform();
 
-    Transform result;
-    Acquire3DMathEngine()->MulTransform(result, ownerXform, localXform);
-    return result;
+    return MultiplyTransforms(ownerXform, localXform);
 }
 }  // namespace
 

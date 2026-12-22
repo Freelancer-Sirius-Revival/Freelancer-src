@@ -8,7 +8,7 @@
 #include "NPCs/ContentShipBase.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "DockQueues.h"           // GetSpaceMathEngine (DockLaunchQueue.h)
+#include "DockQueues.h"
 #include "Encounters/Formations.h"           // SetMatrixIdentity
 #include "Missions/MissionObject.h"        // NNPathLeg, MissionDirectiveList
 #include "Missions/MissionObjList.h"
@@ -657,8 +657,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
 
         // The ring's -z axis through its rotation, normalised with 1 / sqrt((x*x + y*y) + z*z).
         Vector const back = {0.0f, 0.0f, -1.0f};
-        Vector axis;
-        GetSpaceMathEngine()->TransformMatrix(axis, ring.Placement.rotation, back);
+        Vector const axis = RotateVector(ring.Placement.rotation, back);
         double const inverse = 1.0 / std::sqrt(((double)axis.x * axis.x +
                                                 (double)axis.y * axis.y) +
                                                (double)axis.z * axis.z);

@@ -107,7 +107,6 @@ namespace
     const double NOMAD_HALF = 0.5;
     const unsigned long NOMAD_COLOR_LO = 0x000AEAF5;
     const unsigned long NOMAD_COLOR_HI = 0x000AFFE6;
-    CI3DMathEngine* s_NomadMath = nullptr;
 
     unsigned long NomadLockFvf(unsigned long stage)
     {
@@ -139,21 +138,12 @@ namespace
         return (char*)(lockOut->Vertices);
     }
 
-    // Retail: 0x066f9500
-    void NomadComposeViewWorld(const Transform* world, const Transform* view, Transform* out)
-    {
-        Transform combined;
-        MathEngineCached(s_NomadMath)->MulTransform(combined, *view, *world);
-        *out = combined;
-    }
-
     // Rotate the camera's forward direction into model space for the normal dot product.
     void NomadInverseLight(const Transform* world, const Transform* view, Vector* outLight)
     {
-        Transform combined;
-        NomadComposeViewWorld(world, view, &combined);
+        Transform const combined = MultiplyTransforms(*view, *world);
         const Vector minusZ = {0.0f, 0.0f, -1.0f};
-        s_NomadMath->InverseRotate(*outLight, combined, minusZ);
+        *outLight = InverseRotateVector(combined.rotation, minusZ);
     }
 
     // A destination cursor into locked vertex memory.

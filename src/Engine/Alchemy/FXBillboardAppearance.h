@@ -10,6 +10,7 @@
 
 #include "AlDrawContext.h"
 #include "GenericFXObjectBase.h"
+#include "X86Math/X86Math.h"
 
 // Each appearance's properties live in its property set (AlchemyInternal.h): the six
 // billboards in a CAppearanceRampDescriptor behind CFXBillboardPropertySet's table-driven
@@ -127,7 +128,7 @@ namespace AlchemyImpl
                     MergeBoundingSphere(sphere, sphereOf(*particle));
             }
             outSphere->Radius = sphere.Radius;
-            Shared3DMath()->TransformXform(outSphere->Center, m_NodeWorldXform, sphere.Center);
+            outSphere->Center = TransformPoint(m_NodeWorldXform, sphere.Center);
             return GR_OK;
         }
 

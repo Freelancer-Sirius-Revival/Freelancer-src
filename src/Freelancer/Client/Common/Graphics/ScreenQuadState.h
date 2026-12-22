@@ -5,7 +5,7 @@
 // them current, and free batches kept for reuse; a flush frees the live batches of the one
 // container it is asked for. The flush locks vertex memory through IVertexBufferManager (an FVF pool, never a
 // vertex buffer created mid-scene) and the index buffer as a scratch lock. The clip rectangle
-// and scales come from the camera; the 3D math engine is used lazily for TransformXform.
+// and scales come from the camera.
 //
 // Retail: freelancer.exe, the screen-quad functions.
 
@@ -107,8 +107,7 @@ void ScreenQuadAppendRecord(ScreenQuadRecord const& record);
 void ScreenQuadEnqueueIcon(ICamera* cam, Vector const* position, unsigned long argb, float size,
                            float angle);
 
-// position through the camera's view transform (TransformXform of the lazily acquired math
-// engine); culled (false) unless it lies in front of the near plane. outInvDepth = -1 / z; the
+// position through the camera's view transform; culled (false) unless it lies in front of the near plane. outInvDepth = -1 / z; the
 // half extents are size * near * x-/y-scale-over-near * invDepth / 2 (the vertical one made
 // positive), culled again when the horizontal one is below 1; the centre is the viewport's
 // plus the scaled camera-space x / y.

@@ -316,10 +316,8 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     // The root transform is copied; the tail reuses the copy.
     Transform const rootXform =
         *DALib::g_Engine->GetInstanceTransform(rootInst);
-    CI3DMathEngine* const math = Acquire3DMathEngine();
 
-    Vector rootCenter;
-    math->TransformXform(rootCenter, rootXform, rootLocal);
+    Vector const rootCenter = TransformPoint(rootXform, rootLocal);
 
     float minX = (float)((double)rootCenter.x - rootExtent);
     float maxX = (float)((double)rootCenter.x + rootExtent);
@@ -347,8 +345,7 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
 
         Transform const* const childXform =
             DALib::g_Engine->GetInstanceTransform(child);
-        Vector childCenter;
-        math->TransformXform(childCenter, *childXform, childLocal);
+        Vector const childCenter = TransformPoint(*childXform, childLocal);
 
         Geometry::Sphere entry;
         entry.center = childCenter;
@@ -415,10 +412,9 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
             outRadius = (float)reach;
     }
 
-    // InverseTransform into the root's local frame; the radius is not transformed.
+    // Into the root's local frame; the radius is not transformed.
     Vector const parentCenter = { outCenter.x, outCenter.y, outCenter.z };
-    Vector localCenter;
-    math->InverseTransform(localCenter, rootXform, parentCenter);
+    Vector const localCenter = InverseTransformPoint(rootXform, parentCenter);
     outCenter.x = localCenter.x;
     outCenter.y = localCenter.y;
     outCenter.z = localCenter.z;
@@ -443,10 +439,8 @@ bool ArchGroup::GetCenterOfMass(Vector& out) const
     // transform.
     Transform const* const xform =
         DALib::g_Engine->GetInstanceTransform(m_RootIndex);
-    CI3DMathEngine* const math = Acquire3DMathEngine();
 
-    Vector world;
-    math->TransformXform(world, *xform, m_BoundCenter);
+    Vector const world = TransformPoint(*xform, m_BoundCenter);
     out.x = world.x;
     out.y = world.y;
     out.z = world.z;

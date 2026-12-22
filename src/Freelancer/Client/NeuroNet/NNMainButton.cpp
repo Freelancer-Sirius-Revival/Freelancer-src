@@ -47,9 +47,6 @@ CWinfactory<CNNMainButton> g_NNMainButtonFactory("NN_MainButton");
 // Helpers local to this file.
 namespace
 {
-    // MakeScaledBackground's lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_NNMainButtonMath = nullptr;
-
     // The duration of every slide and scale.
     float s_BarAnimationSeconds = 0.3f;
 
@@ -780,7 +777,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
     MatrixSetIdentity(xform.rotation);
     const Transform* const current = DALib::g_Engine->GetInstanceTransform(instance);
     xform.translation = current->translation;
-    MathEngineCached(s_NNMainButtonMath)->Scale(xform.rotation, xform.rotation, scale);
+    xform.rotation = ScaleMatrix(xform.rotation, scale);
     DALib::g_Engine->SetInstanceMatrix(instance, &xform);
     DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
 }

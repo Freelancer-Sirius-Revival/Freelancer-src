@@ -946,12 +946,8 @@ bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) co
             float const scale = (float)(X87Sin(SPREAD_ANGLE) / len);
             Quaternion const quat{ w, scale * col1.x, scale * col1.y, scale * col1.z };
 
-            CI3DMathEngine* math = Acquire3DMathEngine();
-            Matrix spreadMatrix;
-            math->QuaternionToMatrix(spreadMatrix, quat);
-            Matrix product;
-            math->MulMatrix(product, spreadMatrix, outOrient);
-            outOrient = product;
+            Matrix const spreadMatrix = QuaternionToMatrix(quat);
+            outOrient = MultiplyMatrices(spreadMatrix, outOrient);
             return true;
         }
 
@@ -992,10 +988,7 @@ bool CEqObj::GetExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) 
     }
     outRadius = m_ExplosionDmgRadius;
 
-    // The math engine is never null-tested.
-    Vector world;
-    Acquire3DMathEngine()->TransformXform(world, GetTransform(), m_ExplosionDmgCenter);
-    outCenter = world;
+    outCenter = TransformPoint(GetTransform(), m_ExplosionDmgCenter);
     return true;
 }
 
@@ -1006,7 +999,6 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
     // Same scheme as ArchGroup::GetBoundingSphere, over the root group's instances.
     // Gathered in world space; only the final centre goes back to object space.
 
-    CI3DMathEngine* const math = Acquire3DMathEngine();
     Transform const& xform = GetTransform();
     const InstanceIndex instance = m_EngineInstanceID;
 
@@ -1014,8 +1006,7 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
     float rootRadius;
     Vector rootLocal;
     DALib::g_Engine->GetInstanceExtent(instance, INSTANCE_EXTENT_SELF, &rootRadius, &rootLocal);
-    Vector rootWorld;
-    math->TransformXform(rootWorld, xform, rootLocal);
+    Vector const rootWorld = TransformPoint(xform, rootLocal);
     float minX = rootWorld.x - rootRadius;
     float maxX = rootWorld.x + rootRadius;
     float minY = rootWorld.y - rootRadius;
@@ -1040,7 +1031,7 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
         Transform const& childXform =
             *DALib::g_Engine->GetInstanceTransform(child);
         Geometry::Sphere sphere;
-        math->TransformXform(sphere.center, childXform, childLocal);
+        sphere.center = TransformPoint(childXform, childLocal);
         sphere.radius = childRadius;
         children.push_back(sphere);
 
@@ -1101,10 +1092,8 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
             outRadius = (float)reach;
     }
 
-    // InverseTransform back to object space.
-    Vector localCenter;
-    math->InverseTransform(localCenter, xform, outCenter);
-    outCenter = localCenter;
+    // Back to object space.
+    outCenter = InverseTransformPoint(xform, outCenter);
 }
 
 // Retail: 0x062ac230

@@ -26,8 +26,6 @@
 
 CSpaceCamera g_Win3DSceneCamera;
 
-CI3DMathEngine* g_Win3DObjectMath = nullptr;
-
 // Types and helpers local to this file.
 namespace
 {
@@ -50,23 +48,9 @@ namespace
     };
     Win3DSceneCameraStaticInit s_Win3DSceneCameraStaticInit;
 
-    // The ray-box test's lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_RayBoxMathEngine = nullptr;
-
     IRenderPipeline* GetPipe()
     {
         return DALib::g_Pipeline;
-    }
-
-    // The material and tinted submits' lazily acquired 3DMathEngine; nothing
-    // releases it.
-    CI3DMathEngine* s_Win3DSubmitMath = nullptr;
-
-    // The scaled-identity block the three submits each inline: Scale on the local identity's
-    // rotation, in place.
-    void ScaleIdentityRotation(CI3DMathEngine*& cache, Matrix& rotation, float scale)
-    {
-        MathEngineCached(cache)->Scale(rotation, rotation, scale);
     }
 
     void ApplyDepthStates(IRenderPipeline* pipe, bool depthTested)
@@ -119,7 +103,7 @@ void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, bool depthTe
     if (scale != 1.0f)
     {
         TransformSetIdentity(scaleMtx);
-        ScaleIdentityRotation(g_Win3DObjectMath, scaleMtx.rotation, scale);
+        scaleMtx.rotation = ScaleMatrix(scaleMtx.rotation, scale);
         xform = &scaleMtx;
         slotFlags |= DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
     }
@@ -175,7 +159,7 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     if (scale != 1.0f)
     {
         TransformSetIdentity(scaleMtx);
-        ScaleIdentityRotation(s_Win3DSubmitMath, scaleMtx.rotation, scale);
+        scaleMtx.rotation = ScaleMatrix(scaleMtx.rotation, scale);
         xform = &scaleMtx;
         slotFlags |= DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
     }
@@ -253,7 +237,7 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     if (scale != 1.0f)
     {
         TransformSetIdentity(scaleMtx);
-        ScaleIdentityRotation(s_Win3DSubmitMath, scaleMtx.rotation, scale);
+        scaleMtx.rotation = ScaleMatrix(scaleMtx.rotation, scale);
         xform = &scaleMtx;
         slotFlags |= DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
     }
@@ -293,8 +277,7 @@ bool Win3DRayHitsAABBHalfExtents(Vector const* halfExtents, Transform const* xfo
         return false;
 
 
-    Vector out;
-    MathEngineCached(s_RayBoxMathEngine)->InverseTransform(out, *xform, *rayDir);
+    Vector const out = InverseTransformPoint(*xform, *rayDir);
 
     float const localDir[3] = {out.x + xform->translation.x, out.y + xform->translation.y,
                                out.z + xform->translation.z};

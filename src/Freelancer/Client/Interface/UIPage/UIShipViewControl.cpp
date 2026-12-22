@@ -54,9 +54,8 @@ void CUIShipViewControl::SetTransform(Transform const* newXform)
 {
     // The half extent turned by the rotation is the view size; that plus
     // the translation (each sum rounded to float) is the box's corner, the position.
-    Vector turned;
     Vector source = m_HalfExtent;
-    UIWidgetMathEngine()->TransformMatrix(turned, newXform->rotation, source);
+    Vector const turned = RotateVector(newXform->rotation, source);
 
     Vector corner;
     corner.x = turned.x + newXform->translation.x;

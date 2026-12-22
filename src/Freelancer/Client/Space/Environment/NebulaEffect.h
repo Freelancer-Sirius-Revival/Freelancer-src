@@ -142,11 +142,6 @@ private:
     void RebuildBits();
 };
 
-// SpaceTerrainRenderComp.cpp's CI3DMathEngine, acquired on first use. Readers: the asteroid
-// band rings (CliAsteroid.cpp), NebulaClouds::Update and NebulaClouds::DrawClouds.
-struct CI3DMathEngine;
-extern CI3DMathEngine* g_CloudsMath;
-
 struct NebulaCloudsListNode
 {
     NebulaCloudsListNode* Next;

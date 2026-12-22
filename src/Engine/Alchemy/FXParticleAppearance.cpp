@@ -9,6 +9,7 @@
 #include "FXEffectObject.h"
 
 #include "Shared.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdint>
@@ -264,7 +265,7 @@ namespace AlchemyImpl
             {
                 const Quaternion turn = RotationAboutAxis({0.0f, -n.z, n.y}, std::acos(n.x));
                 const Quaternion twist = RotationAboutAxis({0.0f, 0.0f, 1.0f}, DYNAMIC_ROTATION_TWIST);
-                Shared3DMath()->MulQuat(r->VelQuat, turn, twist);
+                r->VelQuat = MultiplyQuaternions(turn, twist);
             }
             r->Blend = 0.0f;
 
@@ -282,14 +283,12 @@ namespace AlchemyImpl
                 }
                 if (r->Blend > 1.0f)
                     r->Blend = 1.0f;
-                Quaternion slerped;
-                Shared3DMath()->QuatSlerp(slerped, r->BlendQuat, r->VelQuat, r->Blend);
-                r->BlendQuat = slerped;
-                Shared3DMath()->QuaternionToMatrix(m.rotation, r->BlendQuat);
+                r->BlendQuat = BlendQuaternions(r->BlendQuat, r->VelQuat, r->Blend);
+                m.rotation = QuaternionToMatrix(r->BlendQuat);
             }
             else
             {
-                Shared3DMath()->QuaternionToMatrix(m.rotation, r->VelQuat);
+                m.rotation = QuaternionToMatrix(r->VelQuat);
             }
         }
 

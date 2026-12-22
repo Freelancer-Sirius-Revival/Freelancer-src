@@ -61,6 +61,7 @@
 #include <vector>
 #include <windows.h>
 #include "Common/ColorRGB.h"
+#include "X86Math/X86Math.h"
 
 // Types and helpers local to this file.
 namespace
@@ -1251,9 +1252,6 @@ namespace
 
     bool const ENGINE_SOUND_LOOP[ENGINE_SOUND_COUNT] = {true, false, true, false, false, true, false, false, false};
 
-    // AvgNozzleLocalPos's lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_EngineNozzleMath = nullptr;
-
     // The average nozzle position in the HOST's frame. Adds into *outPos, which must start at
     // zero, and returns how many nozzles resolved.
     // Retail: 0x00528d70
@@ -1278,16 +1276,13 @@ namespace
             // World = instance frame of the nozzle's part * hardpoint.
             Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
                 cur->ParentInstance);
-            Transform combined;
-            MathEngineCached(s_EngineNozzleMath)->MulTransform(combined, *instance, hpXform);
-            Transform const world = combined;
+            Transform const world = MultiplyTransforms(*instance, hpXform);
 
             // The inverse of the host's transform: rotation transposed, position -(M^T * P).
             Transform const& hostFrame = m_Host->GetTransform();
             Matrix const& hostRotation = hostFrame.rotation;
             Vector hostPos = hostFrame.translation;
-            Vector rotated;
-            ShipTransposeRotate(rotated, hostRotation, hostPos);
+            Vector const rotated = InverseRotateVector(hostRotation, hostPos);
             Transform inverse;
             for (int row = 0; row < 3; ++row)
             {
@@ -1299,9 +1294,7 @@ namespace
             inverse.translation.z = -rotated.z;
 
             // local = inverse * world; its position is added into *outPos.
-            Transform local;
-            MathEngineCached(s_EngineNozzleMath)->MulTransform(local, inverse, world);
-            Transform const localCopy = local;
+            Transform const localCopy = MultiplyTransforms(inverse, world);
             outPos->x = (float)((double)localCopy.translation.x +
                                            (double)outPos->x);
             ++count;

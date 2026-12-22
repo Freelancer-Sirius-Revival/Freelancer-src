@@ -5,7 +5,7 @@
 
 #include "RearViewCamera.h"
 
-#include "FirstPersonCamera.h"  // g_FirstPersonMathEngine, the math engine the cockpit cameras share
+#include "FirstPersonCamera.h"
 
 #include "Common/Object.h"
 #include "Common/Csys.h"
@@ -68,12 +68,8 @@ void CRearViewCamera::Update(float deltaSeconds)
 
         ApplyShake(&orientation);
 
-        // The view position through the shaken orientation, using the math engine the cockpit
-        // cameras share.
-        Vector offset;
-        MathEngineCached(g_FirstPersonMathEngine)->TransformMatrix(
-            offset, orientation,
-            m_ViewPosition);
+        // The view position through the shaken orientation.
+        Vector const offset = RotateVector(orientation, m_ViewPosition);
 
         Vector const& shipPos = object->GetPosition();
         Vector position;

@@ -34,9 +34,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The 3DMathEngine pointer OnUpdate fetches lazily through Acquire3DMathEngine.
-    CI3DMathEngine* s_TrailMathEngine = nullptr;
-
     // The owner's own AITarget record (SelfTarget).
     AITarget* NavOf(SystemManager* sys)
     {
@@ -439,10 +436,7 @@ int CTrailBehavior::OnUpdate()
     local.x = 0.0f;
     local.y = 0.0f;
     local.z = m_TrailOffset;
-    if (s_TrailMathEngine == nullptr)
-        s_TrailMathEngine = Acquire3DMathEngine();
-    Vector offset;
-    s_TrailMathEngine->TransformMatrix(offset, leaderRotation, local);
+    Vector const offset = RotateVector(leaderRotation, local);
     Vector trailPoint;
     trailPoint.x = offset.x + leaderCenter.x;
     trailPoint.y = offset.y + leaderCenter.y;

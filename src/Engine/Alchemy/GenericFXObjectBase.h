@@ -375,7 +375,7 @@ namespace AlchemyImpl
         // then the field list assigned from the archetype's (CopyAssociatedFieldsFrom).
         void InitAppearanceFromArchetype(CGenericFXObjectBase* archetype);
 
-        // Shared by every node class: *out = GeneralInverse(other's composed transform) *
+        // Shared by every node class: *out = InvertAffineTransform(other's composed transform) *
         // this node's composed transform, i.e. this node expressed in other's space;
         // other's GetNodeTransform(0) is called. Not part of IGenericFx.
         Genresult ComputeRelativeTransform(IDAComponent* other, Transform* out);

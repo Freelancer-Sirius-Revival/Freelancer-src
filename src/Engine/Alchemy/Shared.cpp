@@ -137,11 +137,4 @@ namespace AlchemyImpl
         sphere.Radius = radius;
     }
 
-    // The module's one lazily created engine.
-    CI3DMathEngine* Shared3DMath()
-    {
-        static CI3DMathEngine* engine = nullptr;
-        return MathEngineCached(engine);
-    }
-
 } // namespace AlchemyImpl

@@ -12,12 +12,8 @@ struct ICamera;
 struct CNebulaEffect;
 struct CEngineLight; // Common/Graphics/EngineLight.h
 struct IObjInspect;
-struct CI3DMathEngine;
 class CClientGameobj;
 class CClientEquippedObj;
-
-// Gameobj.cpp's math engine, acquired on first use.
-CI3DMathEngine* GameobjMathEngine();
 
 struct GameobjEffectList; // Objects/GameObj.h
 

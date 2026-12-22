@@ -479,7 +479,6 @@ namespace
 
         void RebuildSceneCsys()
         {
-            // The math engine's TransposeTransform, then the packed inverse.
             m_Scene.BuildInverseCsys(&m_SceneCsys);
         }
 

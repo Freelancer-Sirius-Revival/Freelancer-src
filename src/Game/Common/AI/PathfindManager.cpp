@@ -9,7 +9,6 @@
 
 #include "Common/PathfindManager.h"
 #include "Common/Geometry.h"
-#include "Core/GeometryInternal.h"
 #include "Common/AISteer.h"
 #include "Behavior.h"
 #include "Common/Equip.h"
@@ -459,18 +458,6 @@ int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outO
 // assignment are written out inline.
 // ============================================================================
 
-// Rotates a world-space delta into the box's local frame through the math engine's
-// TransposeTransform. The result goes through a scratch vector, so out and src may alias.
-// Retail: 0x062dbb90
-void MathTransposeTransformVia3DMathEngine(Vector* out, Matrix const* m, Vector const* src)
-{
-    CI3DMathEngine* const engine = Acquire3DMathEngine();
-
-    Vector scratch;
-    engine->TransposeTransform(scratch, *m, *src);
-    *out = scratch;
-}
-
 // Each axis with |src| - half extent >= 0 (equality included) is clamped to the face and
 // latches "outside". A point strictly inside still has its nearest face axis (largest
 // overshoot; ties resolve as in the chain below) snapped onto the surface, but returns false.
@@ -550,8 +537,7 @@ bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
         delta.y = probePoint->y - boxCenter->y;
         delta.z = probePoint->z - boxCenter->z;
 
-        Vector local;
-        MathTransposeTransformVia3DMathEngine(&local, &m_Zone.Box.xform.rotation, &delta);
+        Vector local = InverseRotateVector(m_Zone.Box.xform.rotation, delta);
 
         Vector clamped;
         bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);
@@ -659,8 +645,7 @@ int PathfindManager::GetUserZoneApproachDirection(Vector* outDir)
         delta.y = ownerPos.y - boxCenter->y;
         delta.z = ownerPos.z - boxCenter->z;
 
-        Vector local;
-        MathTransposeTransformVia3DMathEngine(&local, &m_Zone.Box.xform.rotation, &delta);
+        Vector local = InverseRotateVector(m_Zone.Box.xform.rotation, delta);
 
         Vector clamped;
         bool const wasOutside = box->ClampPointToBoxSurface(&local, &clamped);

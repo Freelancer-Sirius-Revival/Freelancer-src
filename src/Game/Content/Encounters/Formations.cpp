@@ -12,22 +12,13 @@
 #include "Core/StaticIDs.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
+#include "X86Math/X86Math.h"
 
 #include <cstdlib>
 #include <utility>
 #include <vector>
 
 std::map<unsigned int, Formation> g_Formations;
-
-// Helpers local to this file.
-namespace
-{
-
-    CI3DMathEngine* GetFormationMath()
-    {
-        return ContentMathEngine();
-    }
-} // namespace
 
 // Retail: 0x06efc7a0
 void SetMatrixIdentity(Matrix* mat)
@@ -66,8 +57,7 @@ Vector Formation::GetSlotPosition(unsigned int index) const
     Vector result;
     if (index < Slots.size())
     {
-        Vector rotated;
-        GetFormationMath()->TransformMatrix(rotated, Orientation, Slots[index].Position);
+        Vector const rotated = RotateVector(Orientation, Slots[index].Position);
         result.x = rotated.x + Position.x;
         result.y = rotated.y + Position.y;
         result.z = rotated.z + Position.z;
@@ -86,17 +76,14 @@ bool Formation::GetSlotTransform(unsigned int index, Vector* outPosition,
         return false;
 
     FormationSlot const& slot = Slots[index];
-    Vector rotated;
-    GetFormationMath()->TransformMatrix(rotated, Orientation, slot.Position);
+    Vector const rotated = RotateVector(Orientation, slot.Position);
     Vector world;
     world.x = rotated.x + Position.x;
     world.y = rotated.y + Position.y;
     world.z = rotated.z + Position.z;
     *outPosition = world;
 
-    Matrix combined;
-    GetFormationMath()->MulMatrix(combined, Orientation, slot.Orientation);
-    *outOrientation = combined;
+    *outOrientation = MultiplyMatrices(Orientation, slot.Orientation);
     return true;
 }
 

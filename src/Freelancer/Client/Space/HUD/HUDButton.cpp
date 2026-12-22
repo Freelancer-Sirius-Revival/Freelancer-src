@@ -22,6 +22,7 @@
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
 
 #include <string.h>
 
@@ -178,7 +179,7 @@ void CWinButton::Update()
     Matrix const spin = RotateMatrix(angles);
     // g_Win3DObjectMath, acquired while still null.
     Transform live;
-    MathEngineCached(g_Win3DObjectMath)->MulMatrix(live.rotation, m_RestPose.rotation, spin);
+    live.rotation = MultiplyMatrices(m_RestPose.rotation, spin);
     live.translation = m_RestPose.translation;
     Placement.rotation = live.rotation;
     Placement.translation = live.translation;

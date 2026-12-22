@@ -9,6 +9,7 @@
 
 #include "PhySysInternal.h"
 #include "Common/Hierarchy.h"
+#include "X86Math/X86Math.h"
 
 using namespace CmnPhySys;
 
@@ -601,10 +602,7 @@ void __cdecl PhySys::AttachGolemController(CObject* object, CreateParms const& p
 
         IVP_Time const now = PhySys::GetCurrentTime(parms.SystemID);
 
-        CI3DMathEngine* const math = Acquire3DMathEngine();
-
-        Quaternion mathQuat = {0.0f, 0.0f, 0.0f, 0.0f};
-        math->MatrixToQuaternion(mathQuat, object->GetOrientation());
+        Quaternion const mathQuat = MatrixToQuaternion(object->GetOrientation());
 
         // Quaternion is (W,X,Y,Z), rotated here into IVP's (X,Y,Z,W).
         IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};

@@ -35,6 +35,7 @@
 #include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Common/Graphics/VisEffectArch.h"
 #include "CreateEffect.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdio>
@@ -48,9 +49,6 @@
 // Variables local to this file.
 namespace
 {
-    // solar.cpp's 3D math engine, acquired on first use by GetPhysicalRadiusAndCenter.
-    CI3DMathEngine* s_SolarMath = nullptr;
-
     // The waypoint marker's size: 1 up to WAYPOINT_SCALE_START_DISTANCE from the player, beyond
     // it the distance times WAYPOINT_SCALE_PER_METRE, capped at WAYPOINT_MAX_SCALE.
     constexpr double WAYPOINT_SCALE_START_DISTANCE = 2500.0;
@@ -146,9 +144,7 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
         DALib::g_Engine->GetInstanceExtent(inst, INSTANCE_EXTENT_SUBTREE,
                                          &radius, &center);
         Transform const& xform = GetTransform();
-        Vector world;
-        MathEngineCached(s_SolarMath)->TransformXform(world, xform, center);
-        center = world;
+        center = TransformPoint(xform, center);
         return radius;
     }
 

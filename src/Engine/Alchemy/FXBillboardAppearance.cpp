@@ -10,6 +10,7 @@
 #include "Shared.h"
 #include "Ramp.h"
 #include "Render/ICamera.h"
+#include "X86Math/X86Math.h"
 
 #include <cstring>
 #include <utility>
@@ -490,11 +491,8 @@ namespace AlchemyImpl
     Vector CFXBillboardAppearance::GetCameraInNodeSpace() const
     {
         Transform inverse;
-        float inverseW;
-        Shared3DMath()->GeneralInverse(inverse, inverseW, m_NodeWorldXform);
-        Vector position;
-        Shared3DMath()->TransformXform(position, inverse, *g_DrawCookie->GetPosition());
-        return position;
+        InvertAffineTransform(m_NodeWorldXform, inverse);
+        return TransformPoint(inverse, *g_DrawCookie->GetPosition());
     }
 
     void CFXBillboardAppearance::UpdateSpriteTexture(float dt, INestedSingleRamp* CAppearanceRampDescriptor::*commonFrame)

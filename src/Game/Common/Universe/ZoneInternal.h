@@ -1,8 +1,7 @@
 // Helpers shared by Zone.cpp and ZoneCull.cpp: the zone geometry records (segment, frame,
-// ellipsoid), the vector and math-engine wrappers and the ellipsoid radius helpers.
+// ellipsoid), the vector helpers and the ellipsoid radius helpers.
 //
-// Private to those two files. The functions are inline and the variable is an inline variable, so
-// that g_ZoneMathEngine, Systems.cpp's own 3DMathEngine pointer, exists once.
+// Private to those two files. The functions are inline.
 //
 // Retail: Common.dll, Common\Systems.cpp.
 
@@ -14,7 +13,6 @@
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
 #include "Common/Geometry.h"
-#include "Core/GeometryInternal.h"
 #include "X86Math/X86Math.h"
 
 #include "DALib/DALib.h"
@@ -22,10 +20,6 @@
 
 #include <math.h>
 #include <stdlib.h>
-
-// Systems.cpp's own 3DMathEngine pointer, fetched through Acquire3DMathEngine the first time a
-// zone function needs it (every use site tests it first).
-inline CI3DMathEngine* g_ZoneMathEngine = nullptr;
 
 char const ZONE_TYPE_NOT_SUPPORTED[] = "PCI - zone type not supported!\n";
 
@@ -129,13 +123,6 @@ public:
 };
 
 
-inline CI3DMathEngine* ZoneMathEngine()
-{
-    if (g_ZoneMathEngine == nullptr)
-        g_ZoneMathEngine = Acquire3DMathEngine();
-    return g_ZoneMathEngine;
-}
-
 // {x, y, z}.
 inline Vector MakeVector(float x, float y, float z)
 {
@@ -182,38 +169,6 @@ inline void VecScaleInPlace(Vector& v, float s)
     v.x = s * v.x;
     v.y = s * v.y;
     v.z = s * v.z;
-}
-
-// transpose(m) * src through the zone math engine.
-inline Vector EngineTransposeTransform(Matrix const& m, Vector const& src)
-{
-    Vector dst;
-    ZoneMathEngine()->TransposeTransform(dst, m, src);
-    return dst;
-}
-
-// m * src through the zone math engine.
-inline Vector EngineTransformMatrix(Matrix const& m, Vector const& src)
-{
-    Vector dst;
-    ZoneMathEngine()->TransformMatrix(dst, m, src);
-    return dst;
-}
-
-// frame.xform.rotation * src + frame.xform.translation through the zone math engine.
-inline Vector EngineTransformXform(ZoneFrame const& frame, Vector const& src)
-{
-    Vector dst;
-    ZoneMathEngine()->TransformXform(dst, frame.xform, src);
-    return dst;
-}
-
-// transpose(m) * src through the shared 3DMathEngine.
-inline Vector MathTransposeTransform(Matrix const& m, Vector const& src)
-{
-    Vector out;
-    MathTransposeTransformVia3DMathEngine(&out, &m, &src);
-    return out;
 }
 
 // ZoneFrame::ClampPointToBoxSurface on a frame whose dim holds the half extents.

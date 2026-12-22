@@ -16,15 +16,10 @@
 #include <map>
 #include <string>
 
-// The UI_PAGE widgets' shared lazily acquired 3DMathEngine, used by every UI*
-// SetTransform override.
-CI3DMathEngine* UIWidgetMathEngine();
-
 // Shared body of the UI* SetTransform overrides after their orientation / position calls: with
 // M = mat (the placement rotation) and z = the new translation z,
 //   outWidth  = |(M * (width, 0, z)).x - (M * (0, 0, z)).x|
 //   outHeight = |(M * (0, height, z)).y - (M * (0, 0, z)).y|
-// via four TransformMatrix calls in that order.
 void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height,
                            float* outWidth, float* outHeight);
 

@@ -112,9 +112,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
     request.GroupNameID = info.GroupNameID;
     request.ArchetypeNickname = info.ShipArchID;
     request.Position = info.Position;
-    Quaternion shipOrient;
-    Server_MatrixToQuat(shipOrient, info.Orientation);
-    request.Orientation = shipOrient;
+    request.Orientation = MatrixToQuaternion(info.Orientation);
     request.Velocity = info.Velocity;
     request.AngularVelocity = info.AngularVelocity;
     request.DockingBaseID = info.DockingBaseID;
@@ -209,9 +207,7 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
         request.VoiceID = solarInfo.VoiceID;
         request.VibeGroupID = solarInfo.VibeGroupID;
         request.Position = solarInfo.Position;
-        Quaternion solarOrient;
-        Server_MatrixToQuat(solarOrient, solarInfo.Orientation);
-        request.Orientation = solarOrient;
+        request.Orientation = MatrixToQuaternion(solarInfo.Orientation);
         request.LoadoutID = solarInfo.LoadoutID;
         Archetype::CSolarArchetype* const solarArch = Archetype::GetSolar(solarInfo.SolarArchID);
         if (solarArch == nullptr)
@@ -1071,9 +1067,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
                 }
             }
 
-            Vector candidate;
-            Server_MathEngine()->TransformXform(candidate, baseTransform, offset);
-            outPos = candidate;
+            outPos = TransformPoint(baseTransform, offset);
 
             empty = true;
             result = 0;

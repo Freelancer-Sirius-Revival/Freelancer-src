@@ -156,13 +156,11 @@ namespace
         return (float)(value * INV255_DOUBLE);
     }
 
-    // Shadow / glare blob direction turned by the entity's 3x3 through the 3DMathEngine and
+    // Shadow / glare blob direction turned by the entity's 3x3 and
     // normalised. No zero-length test. The x87 sum is kept in double.
     void TurnLightDirection(Csys const& frame, Vector const& blobDirection, Vector& out)
     {
-        Vector turned;
-        CI3DMathEngine* const math = Acquire3DMathEngine();
-        math->TransformMatrix(turned, frame.Orient, blobDirection);
+        Vector const turned = RotateVector(frame.Orient, blobDirection);
         double const lengthSq = (double)turned.x * turned.x +
                                 (double)turned.y * turned.y +
                                 (double)turned.z * turned.z;

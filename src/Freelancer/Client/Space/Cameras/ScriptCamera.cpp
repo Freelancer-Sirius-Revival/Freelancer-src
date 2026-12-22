@@ -13,7 +13,7 @@
 
 #include "DALib/DALib.h"
 #include "Common/Exports.h"
-#include "Common/Csys.h"   // Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
@@ -41,14 +41,6 @@ namespace
 
     // The script engine is ticked in whole MILLISECONDS.
     const double SECONDS_TO_MILLISECONDS = 1000.0;
-
-    // The script camera's own lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_ScriptCameraMathEngine = nullptr;
-
-    CI3DMathEngine* ScriptCameraMathEngine()
-    {
-        return MathEngineCached(s_ScriptCameraMathEngine);
-    }
 
     void Transpose3X3(Matrix& dst, const Matrix& src)
     {
@@ -203,9 +195,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
 
     // That position in the reference frame. The cache is used even with no object, so
     // a sink that lost its object keeps reporting the last place it saw it.
-    Vector local;
-    ScriptCameraMathEngine()->InverseTransform(local, m_ReferenceFrame, m_ObjectPosition);
-    *outPosition3 = local;
+    *outPosition3 = InverseTransformPoint(m_ReferenceFrame, m_ObjectPosition);
     return GR_OK;
 }
 
@@ -224,9 +214,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrienta
     // transpose(reference orientation) x cached one.
     Matrix transposed;
     Transpose3X3(transposed, m_ReferenceFrame.rotation);
-    Matrix product;
-    ScriptCameraMathEngine()->MulMatrix(product, transposed, m_ObjectOrientation);
-    *outOrientation9 = product;
+    *outOrientation9 = MultiplyMatrices(transposed, m_ObjectOrientation);
     return GR_OK;
 }
 
@@ -456,8 +444,7 @@ void CScriptCamera::Update(float deltaSeconds)
     Transform local;
     local.rotation = localOrientation;
     local.translation = localPosition;
-    Transform world;
-    ScriptCameraMathEngine()->MulTransform(world, m_StartTransform, local);
+    Transform const world = MultiplyTransforms(m_StartTransform, local);
 
     CSpaceCamera* const base = this;
     base->WorldXform.rotation = world.rotation;

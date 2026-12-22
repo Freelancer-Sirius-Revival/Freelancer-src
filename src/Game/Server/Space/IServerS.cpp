@@ -362,10 +362,8 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     Server_GetLaunchPosition(sessionID, &launchObjID, &launchKind, &req.Position,
                              &req.Orientation);
 
-    Matrix launchOrient;
-    Server_MathEngine()->QuaternionToMatrix(launchOrient, req.Orientation);
-    Vector hpOffset;
-    Server_MathEngine()->TransformMatrix(hpOffset, launchOrient, hpPos);
+    Matrix launchOrient = QuaternionToMatrix(req.Orientation);
+    Vector const hpOffset = RotateVector(launchOrient, hpPos);
 
     // The ship's origin sits HpMount behind the launch point (float per component).
     req.Position.x = req.Position.x - hpOffset.x;
@@ -433,7 +431,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     // object under the CLASS_OBJECT test -- called whatever that test yields.
     if (SinglePlayer())
     {
-        Server_MathEngine()->QuaternionToMatrix(launchOrient, req.Orientation);
+        launchOrient = QuaternionToMatrix(req.Orientation);
         CObject* raw = nullptr;
         if (newShip != nullptr)
         {
@@ -1616,7 +1614,7 @@ bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix
     launch.ShipID = shipID;
     launch.LaunchObjID = 0;
     launch.LaunchPosIndex = (unsigned int)pub::AI::NO_DOCK_PORT;
-    Server_MatrixToQuat(launch.Orientation, rotation);
+    launch.Orientation = MatrixToQuaternion(rotation);
     launch.Position = position;
     g_ClientInterface->SendServerLaunch(playerID, launch);
     pub::SpaceObj::Relocate(shipID, player.SystemID, position, rotation);

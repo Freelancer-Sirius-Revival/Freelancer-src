@@ -128,18 +128,10 @@ void SpaceObjPlacement::SetAt(Vector const* atPosition)
 // Retail: 0x06f5c6d0
 Vector SpaceObjPlacement::TransformPoint(Vector const* point) const
 {
-    Transform placementXform;
-    for (int row = 0; row < 3; ++row)
-    {
-        for (int column = 0; column < 3; ++column)
-            placementXform.rotation.e[row][column] = Orientation.e[row][column];
-    }
-    placementXform.translation = Position;
-    Vector source = *point;
-    Vector result;
-    ContentMathEngine()->TransformXform(result, placementXform, source);
-    Vector out = result;
-    return out;
+    Transform placement;
+    placement.rotation = Orientation;
+    placement.translation = Position;
+    return ::TransformPoint(placement, *point);
 }
 
 // Types and helpers local to this file.

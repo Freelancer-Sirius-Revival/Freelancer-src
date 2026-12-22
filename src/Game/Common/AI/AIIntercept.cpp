@@ -486,7 +486,7 @@ double GetIfaceSpeed(IObjInspect const* iface)
 }
 
 // One pass per corner of [minimum, maximum] in 3-bit order (X high, Z low), each corner
-// transformed by the math engine's TransformXform. The engine is acquired once per corner.
+// transformed by xform.
 // Retail: 0x062e4910
 void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
                                             Vector const& maximum, Vector* outCorners)
@@ -497,9 +497,7 @@ void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
                              ((index & 2) != 0) ? maximum.y : minimum.y,
                              ((index & 1) != 0) ? maximum.z : minimum.z };
 
-        Vector transformed;
-        Acquire3DMathEngine()->TransformXform(transformed, xform, corner);
-        outCorners[index] = transformed;
+        outCorners[index] = TransformPoint(xform, corner);
     }
 }
 
@@ -522,9 +520,8 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
     Vector targetCentre;
     target->GetPhysicalRadius(radius, targetCentre);
 
-    // The target centre in elem's local space (InverseTransform).
-    Vector localPos;
-    Acquire3DMathEngine()->InverseTransform(localPos, elem->Iface->GetTransform(), targetCentre);
+    // The target centre in elem's local space.
+    Vector const localPos = InverseTransformPoint(elem->Iface->GetTransform(), targetCentre);
 
     // Fast length of the unrounded squared length against AVOID_MIN_LOCAL_DISTANCE; only
     // "less" answers (1, 0, 0).
@@ -589,9 +586,7 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
     direction.z = (float)((double)inv2F * 0.0f);
 
     // Back to world space (Rotate).
-    Vector world;
-    Acquire3DMathEngine()->Rotate(world, elem->Iface->GetTransform(), direction);
-    *out = world;
+    *out = RotateVector(elem->Iface->GetTransform().rotation, direction);
     return out;
 }
 
@@ -651,11 +646,9 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
 
     // The two turn-circle centres, +/-TurnRadius along the local x axis.
     Vector const offsetRight{ turnRadius, 0.0f, 0.0f };
-    Vector rightCentre;
-    Acquire3DMathEngine()->TransformXform(rightCentre, frame, offsetRight);
+    Vector const rightCentre = TransformPoint(frame, offsetRight);
     Vector const offsetLeft{ -turnRadius, 0.0f, 0.0f };
-    Vector leftCentre;
-    Acquire3DMathEngine()->TransformXform(leftCentre, frame, offsetLeft);
+    Vector const leftCentre = TransformPoint(frame, offsetLeft);
 
     // The right distance is rounded to float; the left one stays unrounded.
     Vector toRight;

@@ -91,20 +91,18 @@ void CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
     pos.x = (float)((double)sample.Pos.x * factor);
     pos.y = (float)((double)sample.Pos.y * factor);
     pos.z = (float)((double)sample.Pos.z * factor);
-    CI3DMathEngine* math = Acquire3DMathEngine();
     Vector xformed;
     if (block != nullptr)
     {
         m_Orientation = block->rotation;
-        math->TransformMatrix(xformed, m_Orientation, pos);
+        xformed = RotateVector(m_Orientation, pos);
         m_Delta.x = block->translation.x - xformed.x;
         m_Delta.y = block->translation.y - xformed.y;
         m_Delta.z = block->translation.z - xformed.z;
     }
     else
     {
-        Matrix quatMatrix;
-        math->QuaternionToMatrix(quatMatrix, sample.Quat);
+        Matrix const quatMatrix = QuaternionToMatrix(sample.Quat);
         Matrix transposed;
         transposed.e[0][0] = quatMatrix.e[0][0];
         transposed.e[0][1] = quatMatrix.e[1][0];
@@ -116,10 +114,8 @@ void CPosQuatTypedChannel::BindHeader(const ChannelPlayHeader* header)
         transposed.e[2][1] = quatMatrix.e[1][2];
         transposed.e[2][2] = quatMatrix.e[2][2];
         const Matrix* orient = g_AnimEngine->GetInstanceOrientation(instance);
-        Matrix composed;
-        math->MulMatrix(composed, *orient, transposed);
-        m_Orientation = composed;
-        math->TransformMatrix(xformed, m_Orientation, pos);
+        m_Orientation = MultiplyMatrices(*orient, transposed);
+        xformed = RotateVector(m_Orientation, pos);
         const Vector* position = g_AnimEngine->GetInstancePosition(instance);
         m_Delta.x = position->x - xformed.x;
         m_Delta.y = position->y - xformed.y;
@@ -225,9 +221,7 @@ void CQuatTypedChannel::InterpolatePose(float* out, const float* left, const flo
 {
     Quaternion rightCopy = {right[0], right[1], right[2], right[3]};
     Quaternion leftCopy = {left[0], left[1], left[2], left[3]};
-    CI3DMathEngine* math = Acquire3DMathEngine();
-    Quaternion result;
-    math->QuatSlerp(result, leftCopy, rightCopy, (float)alpha);
+    Quaternion const result = BlendQuaternions(leftCopy, rightCopy, (float)alpha);
     out[0] = result.w;
     out[1] = result.x;
     out[2] = result.y;
@@ -235,7 +229,7 @@ void CQuatTypedChannel::InterpolatePose(float* out, const float* left, const flo
     if (BitCast<unsigned long>(Scale) == BitCast<unsigned long>(1.0f))
         return;
     const Quaternion identity = {1.0f, 0.0f, 0.0f, 0.0f};
-    math->QuatSlerp(leftCopy, identity, result, Scale);
+    leftCopy = BlendQuaternions(identity, result, Scale);
     out[0] = leftCopy.w;
     out[1] = leftCopy.x;
     out[2] = leftCopy.y;
@@ -497,8 +491,7 @@ void CTypedChannel::WrapLoop(float dt, float duration, float frac, unsigned long
         // whatever its class.
         CPosQuatTypedChannel* pose = static_cast<CPosQuatTypedChannel*>(this);
         frame.translation = pose->GetAppliedPos();
-        CI3DMathEngine* math = Acquire3DMathEngine();
-        math->QuaternionToMatrix(rebuilt, pose->GetAppliedQuat());
+        rebuilt = QuaternionToMatrix(pose->GetAppliedQuat());
         frame.rotation = rebuilt;
         IChannelSink* sink = BindOut.Sink;
         if (sink != nullptr)
@@ -648,8 +641,7 @@ void CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
     const float p1Scaled = p1 * Scale;
     const double p2Scaled = p2 * (double)Scale;
     Vector pos = {p0Scaled * TranslationScale, p1Scaled * TranslationScale, (float)(p2Scaled * (double)TranslationScale)};
-    Vector xformed;
-    Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, pos);
+    Vector const xformed = RotateVector(m_Orientation, pos);
     m_Delta.x = target->x - xformed.x;
     m_Delta.y = target->y - xformed.y;
     m_Delta.z = target->z - xformed.z;
@@ -669,7 +661,7 @@ void MixerBlendPosQuat(float* out, const float* left, const float* right, double
     pose.Pos.x = (float)(((double)b.Pos.x - a.Pos.x) * alpha + a.Pos.x);
     pose.Pos.y = (float)(((double)b.Pos.y - a.Pos.y) * alpha + a.Pos.y);
     pose.Pos.z = (float)(((double)b.Pos.z - a.Pos.z) * alpha + a.Pos.z);
-    Acquire3DMathEngine()->QuatSlerp(pose.Quat, a.Quat, b.Quat, (float)alpha);
+    pose.Quat = BlendQuaternions(a.Quat, b.Quat, (float)alpha);
     std::memcpy(out, &pose, sizeof(pose));
 }
 
@@ -688,8 +680,7 @@ void CPosQuatTypedChannel::Interpolate(float* out, const float* left, const floa
     Quaternion rotation;
     std::memcpy(&rotation, out + MIX_KIND_VEC3, sizeof(rotation));
     const Quaternion identity = {1.0f, 0.0f, 0.0f, 0.0f};
-    Quaternion slerped;
-    Acquire3DMathEngine()->QuatSlerp(slerped, identity, rotation, Scale);
+    Quaternion slerped = BlendQuaternions(identity, rotation, Scale);
     std::memcpy(out + MIX_KIND_VEC3, &slerped, sizeof(slerped));
 }
 
@@ -708,17 +699,12 @@ void CPosQuatTypedChannel::Apply(const float* left, const float* right, double a
         pos.x = (float)((double)sample.Pos.x * factor);
         pos.y = (float)((double)sample.Pos.y * factor);
         pos.z = (float)((double)sample.Pos.z * factor);
-        CI3DMathEngine* math = Acquire3DMathEngine();
-        Vector xformed;
-        math->TransformMatrix(xformed, m_Orientation, pos);
+        Vector const xformed = RotateVector(m_Orientation, pos);
         m_AppliedPos.x = xformed.x + m_Delta.x;
         m_AppliedPos.y = xformed.y + m_Delta.y;
         m_AppliedPos.z = xformed.z + m_Delta.z;
-        Quaternion matrixQuat;
-        math->MatrixToQuaternion(matrixQuat, m_Orientation);
-        Quaternion composed;
-        math->MulQuat(composed, matrixQuat, sample.Quat);
-        m_AppliedQuat = composed;
+        Quaternion const matrixQuat = MatrixToQuaternion(m_Orientation);
+        m_AppliedQuat = MultiplyQuaternions(matrixQuat, sample.Quat);
         return;
     }
     if (kind != BIND_KIND_JOINT)
@@ -830,8 +816,7 @@ void CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
     float pose[MIX_KIND_POS_QUAT];
     Interpolate(pose, (const float*)keyA, (const float*)keyB, (double)alpha);
     *outSampledPos = {pose[0], pose[1], pose[2]};
-    Vector xformed;
-    Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, *outSampledPos);
+    Vector const xformed = RotateVector(m_Orientation, *outSampledPos);
     outPos->x = xformed.x + m_Delta.x;
     outPos->y = xformed.y + m_Delta.y;
     outPos->z = xformed.z + m_Delta.z;
@@ -929,9 +914,7 @@ void CPosQuatTypedChannel::Step(Vector* out, float dt)
     }
     // A failed Sample leaves Step zero.
 
-    Vector xformed;
-    Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, step);
-    *out = xformed;
+    *out = RotateVector(m_Orientation, step);
 }
 
 // Rotate the reference frame around the current sampled position and refresh the applied pose.
@@ -960,30 +943,25 @@ void CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     transposed.e[2][0] = instanceOrient->e[0][2];
     transposed.e[2][1] = instanceOrient->e[1][2];
     transposed.e[2][2] = instanceOrient->e[2][2];
-    Matrix r1;
-    Acquire3DMathEngine()->MulMatrix(r1, *orient, transposed);
-    Matrix r2;
-    Acquire3DMathEngine()->MulMatrix(r2, r1, m_Orientation);
-    Vector xformed;
-    Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, pos);
+    Matrix const r1 = MultiplyMatrices(*orient, transposed);
+    Matrix const r2 = MultiplyMatrices(r1, m_Orientation);
+    Vector xformed = RotateVector(m_Orientation, pos);
     Vector world;
     world.x = xformed.x + m_Delta.x;
     world.y = xformed.y + m_Delta.y;
     world.z = xformed.z + m_Delta.z;
-    Acquire3DMathEngine()->TransformMatrix(xformed, r2, pos);
+    xformed = RotateVector(r2, pos);
     m_Delta.x = world.x - xformed.x;
     m_Delta.y = world.y - xformed.y;
     m_Delta.z = world.z - xformed.z;
     m_Orientation = r2;
-    Acquire3DMathEngine()->TransformMatrix(xformed, m_Orientation, pos);
+    xformed = RotateVector(m_Orientation, pos);
     m_AppliedPos.x = xformed.x + m_Delta.x;
     m_AppliedPos.y = xformed.y + m_Delta.y;
     m_AppliedPos.z = xformed.z + m_Delta.z;
-    Matrix quatMatrix;
-    Acquire3DMathEngine()->QuaternionToMatrix(quatMatrix, sample.Quat);
-    Matrix r3;
-    Acquire3DMathEngine()->MulMatrix(r3, r2, quatMatrix);
-    Acquire3DMathEngine()->MatrixToQuaternion(m_AppliedQuat, r3);
+    Matrix const quatMatrix = QuaternionToMatrix(sample.Quat);
+    Matrix const r3 = MultiplyMatrices(r2, quatMatrix);
+    m_AppliedQuat = MatrixToQuaternion(r3);
 }
 
 // The base class's remaining empty methods.

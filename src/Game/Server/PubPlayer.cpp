@@ -540,7 +540,7 @@ SERVER_API int __cdecl SetCamera(unsigned int playerID, const Transform& transfo
     block.Position = transform.translation;
 
     // No seed for the quaternion (the call writes all four components).
-    Server_MathEngine()->MatrixToQuaternion(block.Orient, transform.rotation);
+    block.Orient = MatrixToQuaternion(transform.rotation);
 
     block.Fov = fov;
     block.Aspect = aspect;

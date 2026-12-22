@@ -606,10 +606,8 @@ Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle)
     point.y = (float)(X87Sin((double)phi) * ring);
     point.z = height;
 
-    Matrix frame;
-    Acquire3DMathEngine()->QuaternionToMatrix(frame, rotation);
-    Vector rotated;
-    Acquire3DMathEngine()->TransposeTransform(rotated, frame, point);
+    Matrix const frame = QuaternionToMatrix(rotation);
+    Vector const rotated = InverseRotateVector(frame, point);
 
     Vector result;
     result.x = rotated.x;
@@ -646,8 +644,7 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
     spin.e[2][1] = 0.0f;
     spin.e[2][2] = 1.0f;
 
-    Vector spun;
-    Acquire3DMathEngine()->TransformMatrix(spun, spin, cone);
+    Vector const spun = RotateVector(spin, cone);
 
     double const zeroY = (double)dir.y * RAND_ZERO;
     double const zeroX = (double)dir.x * RAND_ZERO;
@@ -679,10 +676,8 @@ Vector __cdecl RandomSphereConstrainedRange(Vector const& dir, float minAngle, f
     rotation.y = (float)((double)axisY * axisScale);
     rotation.z = (float)((double)axisZ * axisScale);
 
-    Matrix frame;
-    Acquire3DMathEngine()->QuaternionToMatrix(frame, rotation);
-    Vector rotated;
-    Acquire3DMathEngine()->TransposeTransform(rotated, frame, spun);
+    Matrix const frame = QuaternionToMatrix(rotation);
+    Vector const rotated = InverseRotateVector(frame, spun);
 
     result.x = rotated.x;
     result.y = rotated.y;
@@ -1143,8 +1138,7 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
 {
     // The centre in view space.
     Transform const cameraXform = camera->GetTransform();
-    Vector view;
-    Acquire3DMathEngine()->InverseTransform(view, cameraXform, center);
+    Vector const view = InverseTransformPoint(cameraXform, center);
 
     // Behind the near plane (or unordered) -> 0.
     if (!(-(double)(camera->GetZNear()) >= (double)view.z))
@@ -1256,8 +1250,7 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
     {
         // Transform the child hardpoint into world space.
         Matrix const* const orient = DALib::g_Engine->GetInstanceOrientation(instance);
-        Vector local;
-        Acquire3DMathEngine()->TransformMatrix(local, *orient, relative->ChildPos);
+        Vector local = RotateVector(*orient, relative->ChildPos);
         outAngular2.x = local.x;
         outAngular2.y = local.y;
         outAngular2.z = local.z;
@@ -1267,7 +1260,7 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
         outAngular2.z = pos->z + outAngular2.z;
 
         Matrix const* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
-        Acquire3DMathEngine()->TransformMatrix(local, *parentOrient, relative->ParentPos);
+        local = RotateVector(*parentOrient, relative->ParentPos);
         outAngular1.x = local.x;
         outAngular1.y = local.y;
         outAngular1.z = local.z;
@@ -1288,8 +1281,7 @@ void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vect
 
     // This branch rotates the child position with the parent orientation.
     Matrix const* const parentOrient = DALib::g_Engine->GetInstanceOrientation(parent);
-    Vector local;
-    Acquire3DMathEngine()->TransformMatrix(local, *parentOrient, relative->ChildPos);
+    Vector const local = RotateVector(*parentOrient, relative->ChildPos);
     outAngular1.x = local.x;
     outAngular1.y = local.y;
     outAngular1.z = local.z;

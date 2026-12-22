@@ -28,14 +28,6 @@
 // Helpers local to this file.
 namespace
 {
-    // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* s_FuseMath = nullptr;
-
-    CI3DMathEngine* FuseMath()
-    {
-        return MathEngineCached(s_FuseMath);
-    }
-
     // CClientImpulseAction's minimum radius / force and its "on top of the point"
     // distance.
     double const IMPULSE_MINIMUM = 0.0001;
@@ -240,9 +232,7 @@ void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 HardpointToWorld(hpHandle, info);
 
                 // pos_offset turned by the hardpoint's orientation, added to its position.
-                Vector turned;
-                FuseMath()->TransformMatrix(turned, info.Orient,
-                                            m_PosOffset);
+                Vector const turned = RotateVector(info.Orient, m_PosOffset);
                 Vector pos;
                 pos.x = turned.x + info.Position.x;
                 pos.y = turned.y + info.Position.y;
@@ -497,15 +487,12 @@ bool CStartEffectAction::ResolveHardpoint(StartEffectHardpoint const& entry, lon
         return false;
 
     // The offset turned by the hardpoint's orientation, plus its position.
-    Vector turned;
-    FuseMath()->TransformMatrix(turned, info.Orient, entry.PosOffset);
+    Vector const turned = RotateVector(info.Orient, entry.PosOffset);
     outLocal.translation.x = turned.x + info.Position.x;
     outLocal.translation.y = turned.y + info.Position.y;
     outLocal.translation.z = turned.z + info.Position.z;
     // Rotation = hardpoint orientation * entry orientation.
-    Matrix rotation;
-    FuseMath()->MulMatrix(rotation, info.Orient, entry.Orientation);
-    outLocal.rotation = rotation;
+    outLocal.rotation = MultiplyMatrices(info.Orient, entry.Orientation);
     return true;
 }
 
@@ -556,8 +543,7 @@ void CStartEffectAction::StartOnHost()
     }
 
     Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(engineIndex);
-    Transform world;
-    FuseMath()->MulTransform(world, *instanceXform, local);
+    Transform world = MultiplyTransforms(*instanceXform, local);
     // Taken before the id test.
     Vector const velocity = GetHost()->GetVelocity();
     // A world one-shot moving with the host, no companion out.
@@ -702,8 +688,7 @@ void CClientImpulseAction::PushNearbyDebris() const
     HardpointToWorld(GetHost()->GetIndex(), info);
 
     // pos_offset through the TRANSPOSED hardpoint orientation, plus its position.
-    Vector turned;
-    FuseMath()->TransposeTransform(turned, info.Orient, m_PosOffset);
+    Vector const turned = InverseRotateVector(info.Orient, m_PosOffset);
     Vector pos;
     pos.x = turned.x + info.Position.x;
     pos.y = turned.y + info.Position.y;

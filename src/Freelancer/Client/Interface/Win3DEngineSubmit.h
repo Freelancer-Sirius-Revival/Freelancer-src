@@ -15,10 +15,6 @@
 // (Win3DGetCamera).
 extern CSpaceCamera g_Win3DSceneCamera;
 
-// The lazily acquired 3DMathEngine of the plain submit and CWinButton::Update.
-struct CI3DMathEngine;
-extern CI3DMathEngine* g_Win3DObjectMath;
-
 // Tinted submit. materialSelector goes to IFLAppearance::GetOverrideMaterial;
 // depthTested picks the depth function and z-write states, restored afterwards. Nothing unless
 // GAME_OPT_SHIP_WIRES is on.

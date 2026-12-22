@@ -430,12 +430,12 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
         Vector exit;
         if (startDistSq < endDistSq)
         {
-            ContentMathEngine()->Sqrt(distance, startDistSq);
+            distance = FastSqrt(startDistSq);
             exit = end;
         }
         else
         {
-            ContentMathEngine()->Sqrt(distance, endDistSq);
+            distance = FastSqrt(endDistSq);
             exit = start;
         }
 

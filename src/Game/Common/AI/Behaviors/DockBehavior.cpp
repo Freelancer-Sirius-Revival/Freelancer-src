@@ -361,10 +361,7 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     source.z = hpPos.z - sys->SelfTarget.CachedPos.z;
 
     Transform const& ownerXform = sys->SelfTarget.Iface->GetTransform();
-    CI3DMathEngine* const math = Acquire3DMathEngine();
-    Vector local;
-    math->TransposeTransform(local, ownerXform.rotation, source);
-    m_HPMountOffset = local;
+    m_HPMountOffset = InverseRotateVector(ownerXform.rotation, source);
     return ok;
 }
 
@@ -1332,16 +1329,14 @@ void CDockBehavior::BuildFinalApproachSpline()
     SystemManager* const sys = m_SysMgr;
 
     // Without a formation leader, the owner's formation offset rotated into
-    // world space by the 3DMathEngine's TransformMatrix.
+    // world space.
     Vector formationOffset = {0.0f, 0.0f, 0.0f};
     bool const hasLeader = sys->FormationLeaders.GetFormationLeader() != nullptr;
     if (!hasLeader)
     {
         m_OwnerContext->GetFormationOffset(formationOffset);
         Transform const& shipXform = sys->SelfTarget.Iface->GetTransform();
-        Vector rotated;
-        Acquire3DMathEngine()->TransformMatrix(rotated, shipXform.rotation, formationOffset);
-        formationOffset = rotated;
+        formationOffset = RotateVector(shipXform.rotation, formationOffset);
     }
 
     sys->SelfTarget.RefreshPos();

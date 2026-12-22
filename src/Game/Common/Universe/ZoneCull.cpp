@@ -10,6 +10,7 @@
 #include "Common/Geometry.h"
 
 #include "Math/X87Trig.h"
+#include "X86Math/X86Math.h"
 
 // Helpers local to this file.
 namespace
@@ -226,7 +227,7 @@ int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
         for (int column = 0; column < 3; ++column)
             transposed.e[row][column] = m_Scaled.e[column][row];
     }
-    Vector const spread = EngineTransformMatrix(transposed, plane.Normal);
+    Vector const spread = RotateVector(transposed, plane.Normal);
 
     double const dist = (((double)m_Pos.y * plane.Normal.y +
                           (double)m_Pos.z * plane.Normal.z) +
@@ -322,7 +323,7 @@ namespace
 double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
 {
     Vector const delta = MakeVector(point.x - xform.translation.x, point.y - xform.translation.y, point.z - xform.translation.z);
-    Vector const local = EngineTransposeTransform(xform.rotation, delta);
+    Vector const local = InverseRotateVector(xform.rotation, delta);
 
     bool outside = false;
     float closestX = local.x;
@@ -395,7 +396,7 @@ double ZoneEllipsoid::SignedDistance(Vector const& point) const
     double const inverse = 1.0 / lengthF;
     Vector const dir = MakeVector((float)(dx * inverse), (float)(dy * inverse),
                                   (float)(dz * inverse));
-    Vector const local = EngineTransposeTransform(m_Orientation, dir);
+    Vector const local = InverseRotateVector(m_Orientation, dir);
     return lengthF - RadiusAlong(local);
 }
 
@@ -573,7 +574,7 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
         frame.dim[1] = dimY;
         frame.dim[2] = dimZ;
         Vector const delta = Vec3Sub(sphere.center, frame.xform.translation);
-        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+        Vector const local = InverseRotateVector(frame.xform.rotation, delta);
         Vector clamped;
         bool const outside = ClampToBoxSurface(frame, local, clamped);
         Vector const diff = Vec3Sub(local, clamped);

@@ -65,9 +65,6 @@ namespace
     // [HUD] static_blend.
     HUDStaticBlend s_HUDStaticBlend = HUD_STATIC_BLEND_SRCALPHA_ONE;
 
-    // CHUD_Steer::Render()'s 3DMathEngine, acquired on first use.
-    CI3DMathEngine* s_HUDSteerMath = nullptr;
-
     // CHUD_Steer::Render()'s arrow row: whether and where its length is clamped, the arrow
     // spacing and the growth of the arrow scale with the length ([SteeringArrows]).
     bool s_ClampArrowLength = true;
@@ -672,8 +669,7 @@ void CHUD_Steer::Render(CSpaceCamera*, float)
             local.x = 0.0f;
             local.y = (float)((double)t * ARROW_OFFSET_PER_RANGE);
             local.z = 0.0f;
-            Vector placed;
-            MathEngineCached(s_HUDSteerMath)->TransformMatrix(placed, rotation, local);
+            Vector const placed = RotateVector(rotation, local);
 
             Transform xform;
             xform.rotation = rotation;
@@ -682,7 +678,7 @@ void CHUD_Steer::Render(CSpaceCamera*, float)
             xform.translation.z = ARROW_DEPTH;
             float const scale = (float)((double)t * (double)s_ArrowSizePerLength +
                                                    ARROW_BASE_SIZE);
-            s_HUDSteerMath->Scale(xform.rotation, xform.rotation, scale);
+            xform.rotation = ScaleMatrix(xform.rotation, scale);
 
             DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &xform);
             DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);

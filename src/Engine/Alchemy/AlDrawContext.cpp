@@ -155,15 +155,6 @@ namespace AlchemyImpl
                                                                   startIndex, count);
     }
 
-    // MulTransform of the shared math engine into a local, then a copy to out.
-    // Retail: 0x06208640
-    void ComposeTransform(Transform* out, const Transform* a, const Transform& b)
-    {
-        Transform result;
-        Shared3DMath()->MulTransform(result, *a, b);
-        *out = result;
-    }
-
     // A vertex count above the requested count (signed) returns the requested count and
     // writes nothing; otherwise the vertex is written, the write pointer and the count
     // advance, and the count before the increment is returned.

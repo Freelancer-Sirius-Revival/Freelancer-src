@@ -12,6 +12,7 @@
 #include "Space/Effects/JumpEffect.h"
 #include "SpaceApp.h"
 #include "PlayerBehavior.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstring>
@@ -19,14 +20,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The ship code's 3D math engine, acquired on first use at every site.
-    CI3DMathEngine* s_ShipMath = nullptr;
-
-    CI3DMathEngine* ShipMath()
-    {
-        return MathEngineCached(s_ShipMath);
-    }
-
     // The eased fraction's cap.
     constexpr float JUMP_OUT_MAX_FRACTION = 1.0f;
 
@@ -38,11 +31,6 @@ namespace
     // The speed cap.
     constexpr float LAND_MAX_SPEED = 100.0f;
 } // namespace
-
-CI3DMathEngine* GetShipMathEngine()
-{
-    return ShipMath();
-}
 
 // Disable collisions and take control of the ship for the approach.
 // Retail: 0x00542b70
@@ -187,8 +175,8 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* ship, float duration, unsig
     if (effect != nullptr)
         endXform = effect->GateHardpointFrame;
 
-    ShipMath()->MatrixToQuaternion(m_StartRotation, startXform.rotation);
-    ShipMath()->MatrixToQuaternion(m_EndRotation, endXform.rotation);
+    m_StartRotation = MatrixToQuaternion(startXform.rotation);
+    m_EndRotation = MatrixToQuaternion(endXform.rotation);
 
     m_StartPosition = startXform.translation;
     m_EndPosition = endXform.translation;
@@ -248,9 +236,7 @@ void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
     }
     else
     {
-        Quaternion slerped;
-        ShipMath()->QuatSlerp(slerped, m_StartRotation, m_EndRotation, eased);
-        rotation = slerped;
+        rotation = BlendQuaternions(m_StartRotation, m_EndRotation, eased);
     }
 
     Vector position;
@@ -264,7 +250,6 @@ void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
     CObject* const object = m_Ship->GetObject();
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
         return;
-    Matrix orientation;
-    ShipMath()->QuaternionToMatrix(orientation, rotation);
+    Matrix const orientation = QuaternionToMatrix(rotation);
     object->BeamObject(position, orientation, false);
 }

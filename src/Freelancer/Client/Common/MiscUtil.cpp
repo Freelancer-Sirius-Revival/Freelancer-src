@@ -610,20 +610,11 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
     return instance;
 }
 
-// Variables local to this file.
-namespace
-{
-    // This file's 3DMathEngine, acquired by MiscUtilSphereInView on first use.
-    CI3DMathEngine* s_MiscUtilMath = nullptr;
-} // namespace
-
 // Classify in camera space. A sphere crossing the edge of the view counts as visible.
 // Retail: 0x0041c8d0
 bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius)
 {
     Transform const* const view = camera->GetViewTransform();
-    Vector inView;
-    MathEngineCached(s_MiscUtilMath)->TransformXform(inView, *view, *center);
-    Vector local = inView;
+    Vector local = TransformPoint(*view, *center);
     return camera->ClassifySphere(&local, radius) >= SPHERE_STRADDLING;
 }

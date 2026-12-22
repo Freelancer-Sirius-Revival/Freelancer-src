@@ -290,10 +290,8 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
                 const Matrix transposed(orientB->e[0][0], orientB->e[1][0], orientB->e[2][0],
                                         orientB->e[0][1], orientB->e[1][1], orientB->e[2][1],
                                         orientB->e[0][2], orientB->e[1][2], orientB->e[2][2]);
-                Matrix outMat;
-                Vector outVec;
-                Acquire3DMathEngine()->MulMatrix(outMat, *orientA, transposed);
-                Acquire3DMathEngine()->TransformMatrix(outVec, outMat, *posB);
+                Matrix const outMat = MultiplyMatrices(*orientA, transposed);
+                Vector const outVec = RotateVector(outMat, *posB);
                 block.ChildPos.x = posA->x - outVec.x;
                 block.ChildPos.y = posA->y - outVec.y;
                 block.ChildPos.z = posA->z - outVec.z;
@@ -303,10 +301,8 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
             {
                 block.ParentPos = *posA;
                 block.ChildPos = *posB;
-                Matrix outMat;
-                Vector axisXformed;
-                Acquire3DMathEngine()->MulMatrix(outMat, *orientA, *orientB);
-                Acquire3DMathEngine()->TransformMatrix(axisXformed, outMat, *axisB);
+                Matrix const outMat = MultiplyMatrices(*orientA, *orientB);
+                Vector const axisXformed = RotateVector(outMat, *axisB);
                 block.Orient = outMat;
                 block.Axis = axisXformed;
                 // File values passed on to CreateJoint: copied as stored.

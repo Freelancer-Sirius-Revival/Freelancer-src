@@ -10,6 +10,7 @@
 #include "PhySysInternal.h"
 #include "Common/DecompExtended.h"
 #include "Decomp/BitCast.h"
+#include "X86Math/X86Math.h"
 
 using namespace CmnPhySys;
 
@@ -214,7 +215,7 @@ namespace
         IVP_U_Point bodyPos;
         object->BodyPtr->calc_at_time_AT(&bodyQuat, &bodyPos);
 
-        // The quaternion goes from IVP's (x, y, z, w) to the math engine's (w, x, y, z).
+        // The quaternion goes from IVP's (x, y, z, w) to (w, x, y, z).
         Vector position;
         position.x = bodyPos.x;
         position.y = bodyPos.y;
@@ -225,8 +226,7 @@ namespace
         quat.y = bodyQuat.y;
         quat.z = bodyQuat.z;
 
-        Matrix orientation;
-        Acquire3DMathEngine()->QuaternionToMatrix(orientation, quat);
+        Matrix const orientation = QuaternionToMatrix(quat);
 
         object->SetPosition(position);
         object->SetOrientation(orientation);
@@ -483,8 +483,7 @@ namespace CmnPhySys
     // the (W, X, Y, Z) result stored as IVP's (x, y, z, w).
     void PhySys_OrientationToIvpQuat(Matrix const& orientation, IVP_U_Quat& out)
     {
-        Quaternion quat;
-        Acquire3DMathEngine()->MatrixToQuaternion(quat, orientation);
+        Quaternion const quat = MatrixToQuaternion(orientation);
         out.x = quat.x;
         out.y = quat.y;
         out.z = quat.z;
@@ -656,8 +655,7 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
             normalOs.x = hit->hit_surface_direction_os.x;
             normalOs.y = hit->hit_surface_direction_os.y;
             normalOs.z = hit->hit_surface_direction_os.z;
-            Vector normalWs;
-            Acquire3DMathEngine()->TransformMatrix(normalWs, client->GetOrientation(), normalOs);
+            Vector const normalWs = RotateVector(client->GetOrientation(), normalOs);
             out->Normal.x = normalWs.x;
             out->Normal.y = normalWs.y;
             out->Normal.z = normalWs.z;

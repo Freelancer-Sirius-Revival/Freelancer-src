@@ -9,6 +9,7 @@
 #include "AlDrawContext.h"
 
 #include "Shared.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstring>
@@ -266,7 +267,7 @@ namespace AlchemyImpl
     }
 
     // The first argument is never read; every branch takes the parent from the second.
-    // anim is the property set's Node_Transform; Mul is CI3DMathEngine::MulTransform.
+    // anim is the property set's Node_Transform; Mul is MultiplyTransforms.
     //   NODE_FLAG_WORLD_XFORM_SET set              -> clear it, keep the world transform set
     //                                                 from outside.
     //   NODE_FLAG_LOCAL_XFORM_SET clear, skipped   -> local = identity, world = *parent.
@@ -299,31 +300,22 @@ namespace AlchemyImpl
             }
             IAnimatedTransform* const anim = FindNodeAnimatedTransform();
             anim->Evaluate(m_AppearanceOuterTime, m_Age, &m_NodeLocalXform);
-            Transform composed;
-            Shared3DMath()->MulTransform(composed, *parent,
-                                              m_NodeLocalXform);
-            m_NodeWorldXform = composed;
+            m_NodeWorldXform = MultiplyTransforms(*parent, m_NodeLocalXform);
             return GR_OK;
         }
 
         if (skipAnim)
         {
-            Transform composed;
-            Shared3DMath()->MulTransform(composed, *parent,
-                                              m_NodeLocalXform);
-            m_NodeWorldXform = composed;
+            m_NodeWorldXform = MultiplyTransforms(*parent, m_NodeLocalXform);
             return GR_OK;
         }
 
         Transform local;
         IAnimatedTransform* const anim = FindNodeAnimatedTransform();
         anim->Evaluate(m_AppearanceOuterTime, m_Age, &local);
-        Transform composed;
-        Shared3DMath()->MulTransform(composed, *parent,
-                                          m_NodeLocalXform);
+        Transform composed = MultiplyTransforms(*parent, m_NodeLocalXform);
         m_NodeWorldXform = composed;
-        Shared3DMath()->MulTransform(composed, m_NodeWorldXform,
-                                          local);
+        composed = MultiplyTransforms(m_NodeWorldXform, local);
         m_NodeWorldXform = composed;
         return GR_OK;
     }
@@ -335,14 +327,8 @@ namespace AlchemyImpl
         Transform* otherWorld = nullptr;
         AsFXNode(other)->GetNodeTransform(FX_TRANSFORM_WORLD, &otherWorld);
         Transform inverse;
-        float w;
-        Shared3DMath()->GeneralInverse(inverse, w,
-                                            *otherWorld);
-        Transform rel;
-        Shared3DMath()->MulTransform(rel,
-                                          inverse,
-                                          m_NodeWorldXform);
-        *out = rel;
+        InvertAffineTransform(*otherWorld, inverse);
+        *out = MultiplyTransforms(inverse, m_NodeWorldXform);
         return GR_OK;
     }
 

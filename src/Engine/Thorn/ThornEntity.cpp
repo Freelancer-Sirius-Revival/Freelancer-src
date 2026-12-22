@@ -22,6 +22,7 @@
 #include <windows.h>
 
 #include "ThornSceneInternal.h"
+#include "X86Math/X86Math.h"
 
 // Constants local to this file.
 namespace
@@ -266,18 +267,13 @@ void CThornEntity::ApplyDesc(const ThornEntitySnap* snap)
     m_Snap.TemplateName = AssignEntityTemplate(snap->TemplateName);
 
     // With a parent csys bound, the incoming world pose is first converted into the parent
-    // frame in place (parent inverse, then the math engine's TransformXform for Pos and
-    // MulMatrix for Orient).
+    // frame in place (TransformPoint for Pos and MultiplyMatrices for Orient, by the parent's
+    // inverse).
     if (m_ParentCsys != nullptr)
     {
         const Transform inv = InvertTransform(*m_ParentCsys);
-        CI3DMathEngine* math = AcquireThornMathEngine();
-        Vector localPos;
-        SceneMathTransform(math, &localPos, &inv, &m_Snap.Pos);
-        m_Snap.Pos = localPos;
-        Matrix localOrient;
-        SceneMathMulMatrix(math, &localOrient, &inv.rotation, &m_Snap.Orient);
-        m_Snap.Orient = localOrient;
+        m_Snap.Pos = TransformPoint(inv, m_Snap.Pos);
+        m_Snap.Orient = MultiplyMatrices(inv.rotation, m_Snap.Orient);
     }
 
     // GetEntityPos and GetEntityOrient report this pose even after playback moves the entity.
@@ -315,10 +311,7 @@ void CThornEntity::InnerSetPos(const Vector* pos)
     if (m_ParentCsys != nullptr)
     {
         const ThornCsys* parent = m_ParentCsys;
-        CI3DMathEngine* math = AcquireThornMathEngine();
-        Vector out;
-        SceneMathTransform(math, &out, parent, pos);
-        world = out;
+        world = TransformPoint(*parent, *pos);
     }
     m_GeoControl->SetPosition(&world);
 }
@@ -333,10 +326,7 @@ void CThornEntity::InnerSetOrient(const Matrix* orient)
     if (m_ParentCsys != nullptr)
     {
         const ThornCsys* parent = m_ParentCsys;
-        CI3DMathEngine* math = AcquireThornMathEngine();
-        Matrix out9;
-        SceneMathMulMatrix(math, &out9, &parent->rotation, orient);
-        world = out9;
+        world = MultiplyMatrices(parent->rotation, *orient);
     }
     m_GeoControl->SetOrientation(&world);
 }
@@ -352,8 +342,7 @@ void CThornEntity::GetLivePose(Vector* pos, Matrix* orient)
     }
 }
 
-// m_GeoControl GetPosition, then the parent csys inverse and TransformXform through the math
-// engine.
+// m_GeoControl GetPosition, then TransformPoint by the parent csys inverse.
 // Retail: 0x06f409a0
 void CThornEntity::GetRelativePosition(Vector* position)
 {
@@ -364,14 +353,11 @@ void CThornEntity::GetRelativePosition(Vector* position)
         return;
 
     const Transform inv = InvertTransform(*m_ParentCsys);
-    CI3DMathEngine* math = AcquireThornMathEngine();
-    Vector result;
-    SceneMathTransform(math, &result, &inv, position);
-    *position = result;
+    *position = TransformPoint(inv, *position);
 }
 
-// m_GeoControl GetOrientation, then the parent csys inverse and MulMatrix through the math
-// engine. The inverse translation is computed although only the rotation is used.
+// m_GeoControl GetOrientation, then MultiplyMatrices by the parent csys inverse. The inverse
+// translation is computed although only the rotation is used.
 // Retail: 0x06f40b30
 void CThornEntity::GetRelativeOrientation(Matrix* orientation)
 {
@@ -382,10 +368,7 @@ void CThornEntity::GetRelativeOrientation(Matrix* orientation)
         return;
 
     const Transform inv = InvertTransform(*m_ParentCsys);
-    CI3DMathEngine* math = AcquireThornMathEngine();
-    Matrix result;
-    SceneMathMulMatrix(math, &result, &inv.rotation, orientation);
-    *orientation = result;
+    *orientation = MultiplyMatrices(inv.rotation, *orientation);
 }
 
 // The temporary key is destroyed before the end() test.

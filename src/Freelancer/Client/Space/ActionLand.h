@@ -77,7 +77,3 @@ private:
 };
 
 // CClientShipGameobj::RequestLand is declared in Objects/ClientShipGameobj.h.
-
-// The ship code's 3D math engine, acquired on first use; shared by the actions above and the
-// Ship draw.
-CI3DMathEngine* GetShipMathEngine();

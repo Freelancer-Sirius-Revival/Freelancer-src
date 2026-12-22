@@ -228,8 +228,7 @@ void CObserver::QueuePositionUpdate(unsigned int playerID, SystemTrackedObject* 
     }
 
     Vector const& position = obj->GetPosition();
-    Quaternion orient;
-    Server_MatrixToQuat(orient, obj->GetOrientation());
+    Quaternion const orient = MatrixToQuaternion(obj->GetOrientation());
 
     // Player ships send their own updates. Only predict motion for unowned objects.
     if (obj->Csimple()->GetOwnerPlayer() != 0)
@@ -253,8 +252,7 @@ void CObserver::SendPositionUpdate(unsigned int playerID, SystemTrackedObject* r
     CSrvGameObject* const obj = record->Object;
 
     Vector const& position = obj->GetPosition();
-    Quaternion orient;
-    Server_MatrixToQuat(orient, obj->GetOrientation());
+    Quaternion const orient = MatrixToQuaternion(obj->GetOrientation());
 
     CommonUpdateObjectInfo msg;
     msg.ObjectID = obj->GetID();
@@ -834,8 +832,7 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 
     Vector const& position = obj->GetPosition();
     Transform const& xform = obj->GetTransform();
-    Quaternion orientation;
-    Server_MatrixToQuat(orientation, xform.rotation);
+    Quaternion const orientation = MatrixToQuaternion(xform.rotation);
     record->Simulation.RemoteUpdate(position, orientation, m_ElapsedTime);
 
     return record;

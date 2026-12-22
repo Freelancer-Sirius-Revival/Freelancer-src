@@ -38,9 +38,6 @@ namespace
 
     // The record GetDefaultDebrisArch hands out when a name is unknown.
     DebrisArch s_DefaultDebrisArch;
-
-    // Debris.cpp's lazily acquired 3D math engine.
-    CI3DMathEngine* s_DebrisMathEngine = nullptr;
 } // namespace
 
 // ===========================================================================
@@ -326,8 +323,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         Transform const& objectFrame = GetTransform();
         Matrix const& rotation = objectFrame.rotation;
         Vector objectPos = objectFrame.translation;
-        Vector rotated;
-        ShipTransposeRotate(rotated, rotation, objectPos);
+        Vector const rotated = InverseRotateVector(rotation, objectPos);
         Transform inverse;
         for (int row = 0; row < 3; ++row)
         {
@@ -338,8 +334,7 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
         inverse.translation.y = -rotated.y;
         inverse.translation.z = -rotated.z;
 
-        Transform local;
-        MathEngineCached(s_DebrisMathEngine)->MulTransform(local, inverse, world);
+        Transform local = MultiplyTransforms(inverse, world);
 
         int const index = (int)GetIndex();
         CliCreateEffectOneShot(FindEffectArch(&arch->Trail.ID), this, index, &local, nullptr);

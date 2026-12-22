@@ -850,8 +850,7 @@ namespace
 
             Vector local;
             local = {0.0f, 0.0f, forward ? -*offset : *offset};
-            Vector rotated;
-            GetSpaceMathEngine()->TransformMatrix(rotated, ringMatrix, local);
+            Vector const rotated = RotateVector(ringMatrix, local);
             Vector axisPoint;
             axisPoint.x = rotated.x + ringPosition.x;
             axisPoint.y = rotated.y + ringPosition.y;
@@ -899,8 +898,7 @@ namespace
                 localOffset.y = -LANE_SIDE_OFFSET;
                 localOffset.z = *offset;
             }
-            Vector worldOffset;
-            GetSpaceMathEngine()->TransformMatrix(worldOffset, ringMatrix, localOffset);
+            Vector const worldOffset = RotateVector(ringMatrix, localOffset);
             outPosition->x = worldOffset.x + ringPosition.x;
             outPosition->y = worldOffset.y + ringPosition.y;
             outPosition->z = worldOffset.z + ringPosition.z;

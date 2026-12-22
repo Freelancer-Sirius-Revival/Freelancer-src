@@ -729,13 +729,10 @@ void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
             if (BuildPerpendicularFrame(forward, &frame, frameThreshold, &upHint))
             {
                 // shipRotation^T applied to frame's columns 0 and 1.
-                CI3DMathEngine* const math = Acquire3DMathEngine();
                 Vector const column0{ frame.e[0][0], frame.e[1][0], frame.e[2][0] };
-                Vector local0;
-                math->TransposeTransform(local0, shipRotation, column0);
+                Vector const local0 = InverseRotateVector(shipRotation, column0);
                 Vector const column1{ frame.e[0][1], frame.e[1][1], frame.e[2][1] };
-                Vector local1;
-                math->TransposeTransform(local1, shipRotation, column1);
+                Vector const local1 = InverseRotateVector(shipRotation, column1);
 
                 steer.x = (float)((double)local0.x * clamped.x -
                                              (double)local1.x * clamped.y);

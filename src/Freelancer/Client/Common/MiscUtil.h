@@ -67,7 +67,6 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* script
 
 struct ICamera;
 
-// The sphere (center, radius) through the camera's view transform (GetViewTransform) with
-// 3DMathEngine TransformXform (acquired on first use), then ICamera::ClassifySphere; true when
+// The sphere (center, radius) through the camera's view transform (GetViewTransform), then ICamera::ClassifySphere; true when
 // it answers SPHERE_STRADDLING or more (straddle or inside).
 bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius);

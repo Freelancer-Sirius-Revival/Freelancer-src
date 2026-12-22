@@ -554,20 +554,6 @@ void CRoomRuntime::NotifyControllers(int /*param1*/, int param2, int buttonType)
     }
 }
 
-// Helpers local to this file.
-namespace
-{
-    // The room camera move's lazily acquired 3DMathEngine (acquired on first use, at every
-    // use site).
-    CI3DMathEngine* s_RoomCameraMath = nullptr;
-
-    CI3DMathEngine* RoomCameraMath()
-    {
-        return MathEngineCached(s_RoomCameraMath);
-    }
-
-} // namespace
-
 // The RoomData camera named cameraName (DACOM stricmp on the name), or null; the loop
 // SnapCamera and TrackCamera share.
 RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName)
@@ -588,16 +574,14 @@ RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName)
 // The start's far plane is returned for the caller to store in m_CameraFromZFar.
 float CRoomRuntime::SetCameraMoveEnds(RoomCameraInfo const* info)
 {
-    RoomCameraMath()->MatrixToQuaternion(m_CameraToQuat,
-                                         info->Frame.Orient);
+    m_CameraToQuat = MatrixToQuaternion(info->Frame.Orient);
     m_CameraToPos = info->Frame.Pos;
     m_CameraToHalfFovX = info->Fov;
     m_CameraToZNear = info->NearPlane;
     m_CameraToZFar = info->FarPlane;
 
     CRoomCamera* const camera = m_Camera;
-    RoomCameraMath()->MatrixToQuaternion(m_CameraFromQuat,
-                                         *camera->GetOrientation());
+    m_CameraFromQuat = MatrixToQuaternion(*camera->GetOrientation());
     m_CameraFromPos = *camera->GetPosition();
     m_CameraFromHalfFovX = camera->GetHalfFovXDeg();
     m_CameraFromZNear = camera->GetZNear();
@@ -640,13 +624,9 @@ bool CRoomRuntime::IsCameraAt(char const* cameraName)
     RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
     if (info == nullptr)
         return false;
-    Quaternion toQuat;
-    RoomCameraMath()->MatrixToQuaternion(toQuat,
-                                         info->Frame.Orient);
+    Quaternion const toQuat = MatrixToQuaternion(info->Frame.Orient);
     CRoomCamera* const camera = m_Camera;
-    Quaternion fromQuat;
-    RoomCameraMath()->MatrixToQuaternion(fromQuat,
-                                         *camera->GetOrientation());
+    Quaternion const fromQuat = MatrixToQuaternion(*camera->GetOrientation());
     Vector fromPos = *camera->GetPosition();
     float const fromHalfFovX = camera->GetHalfFovXDeg();
     float const fromZNear = camera->GetZNear();
@@ -676,8 +656,7 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
     m_CameraFromZFar = SetCameraMoveEnds(info);
 
     // The destination goes back through the quaternion.
-    Matrix orient;
-    RoomCameraMath()->QuaternionToMatrix(orient, m_CameraToQuat);
+    Matrix const orient = QuaternionToMatrix(m_CameraToQuat);
     ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
                          m_CameraToZNear, m_CameraToZFar);
     return true;
@@ -745,8 +724,7 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     {
         m_CameraMoving = false;
         g_NNKeepPanelOpen = false;
-        Matrix orient;
-        RoomCameraMath()->QuaternionToMatrix(orient, m_CameraToQuat);
+        Matrix const orient = QuaternionToMatrix(m_CameraToQuat);
         ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
                              m_CameraToZNear, m_CameraToZFar);
         if (m_CameraDone != nullptr)
@@ -778,10 +756,8 @@ void CRoomRuntime::UpdateCameraMove(float delta)
                                 (double)m_CameraFromPos.z);
 
     // Slerp, back to a matrix.
-    Quaternion quat;
-    RoomCameraMath()->QuatSlerp(quat, m_CameraFromQuat, m_CameraToQuat, t);
-    Matrix orient;
-    RoomCameraMath()->QuaternionToMatrix(orient, quat);
+    Quaternion const quat = BlendQuaternions(m_CameraFromQuat, m_CameraToQuat, t);
+    Matrix const orient = QuaternionToMatrix(quat);
     Transform transform;
     transform.rotation = orient;
     transform.translation = pos;
@@ -814,8 +790,7 @@ bool CRoomRuntime::OnEvent(unsigned msgID)
         return false;
     m_CameraMoving = false;
     g_NNKeepPanelOpen = false;
-    Matrix orient;
-    RoomCameraMath()->QuaternionToMatrix(orient, m_CameraToQuat);
+    Matrix const orient = QuaternionToMatrix(m_CameraToQuat);
     ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX, m_CameraToZNear,
                          m_CameraToZFar);
     if (m_CameraDone != nullptr)

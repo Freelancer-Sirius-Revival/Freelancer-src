@@ -368,9 +368,7 @@ bool CEShield::Connect(char const* hpName)
     Vector worldCenter;
     float const radius = radiusOwner->GetPhysicalRadiusR(worldCenter);
     Transform const* instXform = DALib::g_Engine->GetInstanceTransform(root);
-    CI3DMathEngine* math = Acquire3DMathEngine();
-    Vector localCenter;
-    math->InverseTransform(localCenter, *instXform, worldCenter);
+    Vector localCenter = InverseTransformPoint(*instXform, worldCenter);
     DALib::g_Engine->SetInstanceExtent(root, INSTANCE_EXTENT_SELF, radius, &localCenter);
 
     return true;

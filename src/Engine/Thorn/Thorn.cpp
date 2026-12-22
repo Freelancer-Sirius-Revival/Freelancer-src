@@ -14,14 +14,6 @@
 
 // The DLL exports no names; its components are reached through DACOM registration.
 
-// The math engine holds no state, so all Thorn code shares one cache. A failed creation leaves
-// the cache empty, and the next call tries again.
-CI3DMathEngine* AcquireThornMathEngine()
-{
-    static CI3DMathEngine* s_MathEngine = nullptr;
-    return MathEngineCached(s_MathEngine);
-}
-
 void ThornFdump(const char* message)
 {
     if (message != nullptr)

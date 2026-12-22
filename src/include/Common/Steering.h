@@ -30,8 +30,8 @@ public:
 
 protected:
     // When IsControllerEnabled(), m_Active and m_AxisThrottle is non-zero: the throttle is
-    // taken into the ship's frame (CI3DMathEngine::InverseRotate), scaled per axis by the ship
-    // archetype's SteeringTorqueX/Y/Z, rotated back out (CI3DMathEngine::Rotate) and applied
+    // taken into the ship's frame (InverseRotateVector), scaled per axis by the ship
+    // archetype's SteeringTorqueX/Y/Z, rotated back out (RotateVector) and applied
     // with PhySys::CController::Rotate.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
@@ -66,7 +66,7 @@ public:
 protected:
     // When IsControllerEnabled(), m_Active and m_CurrentNudge is non-zero (length squared
     // compared with 0.0, not with NUDGE_CHANGE_THRESHOLD): the nudge is rotated into world
-    // space (CI3DMathEngine::Rotate by the ship's transform), scaled by the ship archetype's
+    // space (RotateVector by the ship's transform), scaled by the ship archetype's
     // NudgeForce and pushed.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;

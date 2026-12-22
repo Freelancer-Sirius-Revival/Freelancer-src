@@ -25,6 +25,7 @@
 #include "Server/Controller.h"
 #include "Server/SpaceObjInfo.h"
 #include "Decomp/BitCast.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -736,9 +737,7 @@ bool __cdecl IsShipAtDockPoint(unsigned int systemID, unsigned int const* shipID
     hardpointXform.rotation = hardpointOrientation;
     hardpointXform.translation = hardpoint;
     Vector back = {0.0f, 0.0f, -RING_SEGMENT_LENGTH};
-    Vector farPoint;
-    ContentMathEngine()->TransformXform(farPoint, hardpointXform, back);
-    Vector farObject = farPoint;
+    Vector farObject = TransformPoint(hardpointXform, back);
 
     double toFarSquare = DistanceSquared(shipPosition, farObject);
     float toFarStored = (float)toFarSquare;

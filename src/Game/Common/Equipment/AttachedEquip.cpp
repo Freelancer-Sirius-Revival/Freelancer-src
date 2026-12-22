@@ -250,7 +250,7 @@ bool CAttachedEquip::GetCenterOfMass(Vector& out) const
     }
     long root = m_Attachment->GetRootIndex();
     Transform const* xform = DALib::g_Engine->GetInstanceTransform(root);
-    Acquire3DMathEngine()->TransformXform(world, *xform, m_BoundCenter);
+    world = TransformPoint(*xform, m_BoundCenter);
     out = world;
     return true;
 }

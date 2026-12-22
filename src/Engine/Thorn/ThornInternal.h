@@ -1,5 +1,5 @@
 // Declarations shared by the Thorn sources: the component creation descriptors, the aggregation
-// helper, the math-engine wrappers and the spline and curve factory entry points.
+// helper and the spline and curve factory entry points.
 //
 // CDacomInnerUnknown (DACOM/DacomInnerUnknown.h) is the non-delegating inner unknown that the
 // spline path and the script engine embed. The public contracts are in src/include/Thorn/Thorn.h.
@@ -32,9 +32,6 @@ static const unsigned long AGG_DESC_SIZE_THORN = 0x14;
 // after the data; the owner supplies NonDelegatingQueryInterface and DestroyFromInner. The
 // owners' facets are real bases.
 
-// Raw CI3DMathEngine* from x86math CreateInstance — do not QI (docs/re/thorn.md).
-// Its ABI is x86math.dll's published one.
-
 void ThornFdump(const char* message);
 bool ThornNameEqual(const char* left, const char* right);
 
@@ -49,14 +46,8 @@ IDAComponent* ThornCreateScriptEngine(IDAComponent* outer, IDAComponent** outInn
 IDAComponent* ThornCreateSplinePath(const char* factoryName, bool orientation, IDAComponent* outer,
                                     IDAComponent** outInnerUnknown);
 
-// The math engine of all Thorn code (Thorn.cpp), created on first use and never released.
-CI3DMathEngine* AcquireThornMathEngine();
-
 // The quaternion core of the spline paths (SplinePath.cpp): the slerp of quaternion
 // interpolation. The orientation evaluator built on it is in SplineQuaternion.cpp.
-void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
-    const Quaternion& a, const Quaternion& b, const float* t);
-void CoreQuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, const float* t);
 // Catmull-Rom quaternion between q1 and q2 at u.
 void EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quaternion& q2,
                         const Quaternion& q3, float u, Quaternion& out);

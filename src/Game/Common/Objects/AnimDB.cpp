@@ -455,11 +455,9 @@ void __cdecl Update(float dt)
             IVP_Time const now = PhySys::GetCurrentTime(obj->PhysicsSystemID);
 
             // Lazily cached singleton.
-            CI3DMathEngine* const golemMath = Acquire3DMathEngine();
 
             // Same (W,X,Y,Z) -> (X,Y,Z,W) rotation as the ANIM_TECHNIQUE_MERGED branch.
-            Quaternion golemQuat = {0.0f, 0.0f, 0.0f, 0.0f};
-            golemMath->MatrixToQuaternion(golemQuat, obj->GetOrientation());
+            Quaternion const golemQuat = MatrixToQuaternion(obj->GetOrientation());
             IVP_U_Quat const golemIvpQuat = {golemQuat.x, golemQuat.y, golemQuat.z, golemQuat.w};
 
             Vector const golemZeroSpeed = {0.0f, 0.0f, 0.0f};
@@ -474,10 +472,8 @@ void __cdecl Update(float dt)
         Vector const pos = obj->GetPosition();
 
         // Lazily cached singleton.
-        CI3DMathEngine* const math = Acquire3DMathEngine();
 
-        Quaternion mathQuat = {0.0f, 0.0f, 0.0f, 0.0f};
-        math->MatrixToQuaternion(mathQuat, obj->GetOrientation());
+        Quaternion const mathQuat = MatrixToQuaternion(obj->GetOrientation());
 
         // The components rotate by one place: Quaternion (W,X,Y,Z) becomes IVP's (X,Y,Z,W).
         IVP_U_Quat const ivpQuat = {mathQuat.x, mathQuat.y, mathQuat.z, mathQuat.w};

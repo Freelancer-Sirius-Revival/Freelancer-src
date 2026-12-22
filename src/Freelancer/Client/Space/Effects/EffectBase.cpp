@@ -26,6 +26,7 @@
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
 #include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -165,16 +166,6 @@ IObjRW* CEffectBase::WatchedObject() const
     return ::WatchedObject(Watcher);
 }
 
-// Helpers local to this file.
-namespace
-{
-    // Lazily filled at every use site.
-    CI3DMathEngine* EffectMathEngine()
-    {
-        return MathEngineCached(g_EffectMathEngine);
-    }
-} // namespace
-
 // The body FreezeToWorld runs once it knows the index is set and the watcher holds an
 // object; CEffectBase::Kill and CParticleEffect::Kill run the same steps.
 void CEffectBase::BakeInstance()
@@ -202,9 +193,7 @@ void CEffectBase::BakeInstance()
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
                 EngineIndex);
-        Transform product;
-        EffectMathEngine()->MulTransform(product, *instanceXform, LocalXform);
-        LocalXform = product;
+        LocalXform = MultiplyTransforms(*instanceXform, LocalXform);
     }
     EngineIndex = INVALID_INSTANCE_INDEX;
 }
@@ -275,9 +264,7 @@ void CEffectBase::GetWorldTransform(Transform* out) const
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
                 EngineIndex);
-        Transform product;
-        EffectMathEngine()->MulTransform(product, *instanceXform, LocalXform);
-        *out = product;
+        *out = MultiplyTransforms(*instanceXform, LocalXform);
         return;
     }
     *out = LocalXform;
@@ -293,8 +280,7 @@ bool CEffectBase::InCameraView(CSpaceCamera* cam)
     ICamera* const camIface = AsCamera(cam);
     Transform const* const viewXform =
         camIface->GetViewTransform();
-    Vector viewPos;
-    EffectMathEngine()->TransformXform(viewPos, *viewXform, worldPos);
+    Vector const viewPos = TransformPoint(*viewXform, worldPos);
 
     // The camera's sphere classification; SPHERE_STRADDLING and up is visible.
     Vector centre = viewPos;

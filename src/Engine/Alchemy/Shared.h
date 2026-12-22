@@ -122,9 +122,6 @@ namespace AlchemyImpl
     void MergeBoundingSphere(BoundingSphere& sphere, const BoundingSphere& other);
 
     void FillIdentity3X3(Matrix* out);
-    // ---- 3D-math / mesh-pose helpers ---------------------------------------
-    // The module's one lazily created engine.
-    CI3DMathEngine* Shared3DMath();
     // The node-transform cache (flags, local and world transforms, Node_Transform) lives in
     // CGenericFXObjectBase (GetNodeTransform / SetNodeTransform / ComposeNodeTransform,
     // GenericFXObjectBase.h).

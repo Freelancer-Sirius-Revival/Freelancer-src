@@ -75,12 +75,6 @@ namespace
 
     DecompExtended::Registration s_ThirdPersonKeysRegistration(THIRD_PERSON_KEYS);
 
-    // The math engine the cockpit cameras share, acquired on first use.
-    CI3DMathEngine* CockpitMathEngine()
-    {
-        return MathEngineCached(g_FirstPersonMathEngine);
-    }
-
     // Out = A + B, z summed first, each sum rounded to float.
     // Retail: 0x00423b30
     void Vec3AddStored(Vector* out, Vector const& a, Vector const& b)
@@ -203,8 +197,7 @@ namespace
         else
         {
             const Vector velocity = target->GetVelocity();
-            CockpitMathEngine()->TransposeTransform(local, target->GetTransform().rotation,
-                                                    velocity);
+            local = InverseRotateVector(target->GetTransform().rotation, velocity);
         }
         out.x = local.x * frameTime;
         out.y = local.y * frameTime;
@@ -212,15 +205,6 @@ namespace
         return true;
     }
 } // namespace
-
-// Retail: 0x0051a140
-Matrix* CockpitMulMatrix(Matrix* out9, const Matrix* a9, const Matrix* b9)
-{
-    Matrix product;
-    CockpitMathEngine()->MulMatrix(product, *a9, *b9);
-    *out9 = product;
-    return out9;
-}
 
 // Report the level state to the ship even when the toggle is disabled.
 // Retail: 0x0051a190
@@ -455,8 +439,7 @@ bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool rese
     if (reset)
     {
         m_ResetOrient = m;
-        Vector offset;
-        CockpitMathEngine()->TransformMatrix(offset, m, cameraOffset);
+        Vector const offset = RotateVector(m, cameraOffset);
         pos.x = (float)((double)offset.x + pos.x);
         pos.y = (float)((double)offset.y + pos.y);
         pos.z = (float)((double)offset.z + pos.z);
@@ -555,23 +538,19 @@ void CThirdPersonCamera::LevelToResetUp(Matrix& m, IBehaviorManager* manager, fl
     // q(M levelled to m_UpAxis).
     Matrix levelled;
     CameraOrientFromForwardAndUp(&levelled, &m, &m_UpAxis);
-    Quaternion qFromUpAxis;
-    CockpitMathEngine()->MatrixToQuaternion(qFromUpAxis, levelled);
+    Quaternion const qFromUpAxis = MatrixToQuaternion(levelled);
 
     // q(M levelled to the reset up).
     Vector historyUp;
     GetColumn(&historyUp, m_ResetOrient, 1);
     CameraOrientFromForwardAndUp(&levelled, &m, &historyUp);
-    Quaternion qFromHistory;
-    CockpitMathEngine()->MatrixToQuaternion(qFromHistory, levelled);
+    Quaternion const qFromHistory = MatrixToQuaternion(levelled);
 
     const float t = (float)((double)deltaSeconds * m_TurnRateScale);
-    Quaternion qSlerp;
-    CockpitMathEngine()->QuatSlerp(qSlerp, qFromUpAxis, qFromHistory, t);
+    Quaternion const qSlerp = BlendQuaternions(qFromUpAxis, qFromHistory, t);
 
     // Back to a matrix; up = its column 1; M = it.
-    Matrix slerped;
-    CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerp);
+    Matrix const slerped = QuaternionToMatrix(qSlerp);
     Vector slerpedUp;
     GetColumn(&slerpedUp, slerped, 1);
     m = slerped;
@@ -639,18 +618,14 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
         {
             Matrix fromUpAxis;
             CameraOrientFromForwardAndUp(&fromUpAxis, &m, &m_UpAxis);
-            Quaternion qTowards;
-            CockpitMathEngine()->MatrixToQuaternion(qTowards, levelled);
-            Quaternion qFrom;
-            CockpitMathEngine()->MatrixToQuaternion(qFrom, fromUpAxis);
+            Quaternion const qTowards = MatrixToQuaternion(levelled);
+            Quaternion const qFrom = MatrixToQuaternion(fromUpAxis);
             if (dot < 0.0f)
                 dot = 0.0f;
             const float t = (float)(
                 ((double)dot + 1.0f) * m_TurnRateScale * deltaSeconds * 0.5f);
-            Quaternion qSlerp;
-            CockpitMathEngine()->QuatSlerp(qSlerp, qFrom, qTowards, t);
-            Matrix turned;
-            CockpitMathEngine()->QuaternionToMatrix(turned, qSlerp);
+            Quaternion const qSlerp = BlendQuaternions(qFrom, qTowards, t);
+            Matrix const turned = QuaternionToMatrix(qSlerp);
             Vector turnedUp;
             GetColumn(&turnedUp, turned, 1);
             levelled = turned;
@@ -732,8 +707,7 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     // The frame's turn (the throttle, then a slerp towards the level frame), the placement and
     // the new level axis and history.
     // q(M) before the turn.
-    Quaternion qBeforeTurn;
-    CockpitMathEngine()->MatrixToQuaternion(qBeforeTurn, m);
+    Quaternion const qBeforeTurn = MatrixToQuaternion(m);
 
     // The object's axis throttle (answer ignored), into M's frame. The out buffer starts as
     // offsetPlusLookAhead, so a getter that writes nothing leaves that there.
@@ -742,22 +716,17 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     throttle.y = offsetPlusLookAhead.y;
     throttle.z = offsetPlusLookAhead.z;
     WatchedObject(this)->GetAxisThrottle(throttle);
-    Vector local;
-    CockpitMathEngine()->TransposeTransform(local, m,
-                                            throttle);
+    Vector const local = InverseRotateVector(m, throttle);
     Vector localThrottle;
     localThrottle.x = local.x;
     localThrottle.y = local.y;
     localThrottle.z = local.z;
 
     const Matrix throttleTurn = ThrottleTurn(localThrottle);
-    Matrix product;
-    CockpitMulMatrix(&product, &m, &throttleTurn);
-    m = product;
+    m = MultiplyMatrices(m, throttleTurn);
 
     // The level axis through the ship's live rotation, against M's column 1.
-    Vector levelWorld;
-    CockpitMathEngine()->TransformMatrix(levelWorld, *shipRot, m_LevelAxis);
+    Vector const levelWorld = RotateVector(*shipRot, m_LevelAxis);
     Vector camUp;
     GetColumn(&camUp, m, 1);
     Vector levelDir;
@@ -787,10 +756,8 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
         targetFrame = m;
     }
 
-    Quaternion qTarget;
-    CockpitMathEngine()->MatrixToQuaternion(qTarget, targetFrame);
-    Quaternion qTurned;
-    CockpitMathEngine()->MatrixToQuaternion(qTurned, m);
+    Quaternion const qTarget = MatrixToQuaternion(targetFrame);
+    Quaternion const qTurned = MatrixToQuaternion(m);
 
     // The angle between their column 2s: the cosine clamped to [0, 1] (the low test on the
     // unrounded value, the high on the rounded one).
@@ -811,16 +778,13 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
 
     const float fraction = LimitTurn(angle, deltaSeconds);
 
-    Quaternion qSlerp;
-    CockpitMathEngine()->QuatSlerp(qSlerp, qTarget, qTurned, fraction);
-    Matrix slerped;
-    CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerp);
+    Quaternion qSlerp = BlendQuaternions(qTarget, qTurned, fraction);
+    Matrix slerped = QuaternionToMatrix(qSlerp);
     m = slerped;
 
     // The offset through M onto the position -- via the Win3D engine cache, not the cockpit
     // one.
-    Vector offset;
-    Win3DTransformByMatrix(offset, m, cameraOffset);
+    Vector const offset = RotateVector(m, cameraOffset);
     pos.x = (float)((double)offset.x + pos.x);
     pos.y = (float)((double)pos.y + offset.y);
     pos.z = (float)((double)pos.z + offset.z);
@@ -828,19 +792,17 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
     // The new level axis = -(ship rotation^T * M's column 2).
     Vector newBack;
     GetColumn(&newBack, m, 2);
-    Vector backLocal;
-    CockpitMathEngine()->TransposeTransform(backLocal, *shipRot, newBack);
+    Vector const backLocal = InverseRotateVector(*shipRot, newBack);
     m_LevelAxis.x = -backLocal.x;
     m_LevelAxis.y = -backLocal.y;
     m_LevelAxis.z = -backLocal.z;
 
     // The history = M, then M = slerp(q(M), q(before), m_TurnLookAheadSlerpAmount).
     m_ResetOrient = m;
-    Quaternion qAfterTurn;
-    CockpitMathEngine()->MatrixToQuaternion(qAfterTurn, m);
+    Quaternion const qAfterTurn = MatrixToQuaternion(m);
     const float lookAheadSlerp = m_TurnLookAheadSlerpAmount;
-    CockpitMathEngine()->QuatSlerp(qSlerp, qAfterTurn, qBeforeTurn, lookAheadSlerp);
-    CockpitMathEngine()->QuaternionToMatrix(slerped, qSlerp);
+    qSlerp = BlendQuaternions(qAfterTurn, qBeforeTurn, lookAheadSlerp);
+    slerped = QuaternionToMatrix(qSlerp);
     m = slerped;
 }
 

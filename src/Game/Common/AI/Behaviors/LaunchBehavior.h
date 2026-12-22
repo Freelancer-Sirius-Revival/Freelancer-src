@@ -88,7 +88,7 @@ private:
     // into m_DockMount/m_DockMountBasis (dock), m_DockPoint1/m_DockPoint1Basis (middle) and
     // m_DockPoint2/m_LaunchBasis (outer). When m_OwnerContext->GetHardpoint("hpmount", ...)
     // succeeds, m_LaunchOffset is the hardpoint offset rotated into the owner's frame
-    // (TransposeTransform) and becomes m_Move's offset.
+    // and becomes m_Move's offset.
     void ComputeLaunchApproachTransform();
     // LAUNCH_STATE_AWAIT_PORT: re-reads the dock hardpoints, sets m_StraightLaunch from three
     // alignment dot products and special-cases the terminal type (m_HalfThrottleOnExit,
@@ -119,7 +119,7 @@ private:
     // The approach workspace, filled by ComputeLaunchApproachTransform() and
     // StartLaunchSequence().
     // ------------------------------------------------------------------
-    Vector m_LaunchOffset;             // The TransposeTransform result.
+    Vector m_LaunchOffset;             // The mount's offset in the owner's frame.
     Vector m_DockPoint2;             // Outer hardpoint.
     // Outer hardpoint's basis; LAUNCH_STATE_FLY_OUT rotates it by pi in the (x, z) plane.
     Matrix m_LaunchBasis;

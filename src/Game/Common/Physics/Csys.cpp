@@ -1,8 +1,8 @@
 // Csys, a coordinate frame (position plus orientation), and the matrix helpers around it: look,
 // Euler and rotation matrix builders, column accessors and frame interpolation.
 //
-// Also the bridges to the engine, DALibEngineGetCsys and DALibEngineSetCsys, and
-// Acquire3DMathEngine. The classes are declared in Csys.h.
+// Also the bridges to the engine, DALibEngineGetCsys and DALibEngineSetCsys.
+// The classes are declared in Csys.h.
 //
 // Retail: Common.dll, class Csys.
 
@@ -105,15 +105,11 @@ void Csys::SetTransform(Transform const& xform)
     CopyMatrix(Orient, xform.rotation);
 }
 
-// The Csys transforms go through the 3DMathEngine (Acquire3DMathEngine); its return codes are
-// ignored.
-
-// TransformMatrix, then + Pos.
+// RotateVector, then + Pos.
 // Retail: 0x06307490
 Vector Csys::TransFromFrame(Vector const& local) const
 {
-    Vector rotated;
-    Acquire3DMathEngine()->TransformMatrix(rotated, Orient, local);
+    Vector const rotated = RotateVector(Orient, local);
     Vector out;
     out.x = rotated.x + Pos.x;
     out.y = rotated.y + Pos.y;
@@ -121,13 +117,10 @@ Vector Csys::TransFromFrame(Vector const& local) const
     return out;
 }
 
-// MulMatrix.
 // Retail: 0x06307500
 Matrix Csys::TransFromFrame(Matrix const& local) const
 {
-    Matrix out;
-    Acquire3DMathEngine()->MulMatrix(out, Orient, local);
-    return out;
+    return MultiplyMatrices(Orient, local);
 }
 
 // The two members above, in this order.
@@ -140,7 +133,7 @@ Csys Csys::TransFromFrame(Csys const& local) const
     return out;
 }
 
-// world - Pos, then TransposeTransform.
+// world - Pos, then InverseRotateVector.
 // Retail: 0x06307610
 Vector Csys::TransToFrame(Vector const& world) const
 {
@@ -148,20 +141,15 @@ Vector Csys::TransToFrame(Vector const& world) const
     delta.x = world.x - Pos.x;
     delta.y = world.y - Pos.y;
     delta.z = world.z - Pos.z;
-    Vector out;
-    Acquire3DMathEngine()->TransposeTransform(out, Orient, delta);
-    return out;
+    return InverseRotateVector(Orient, delta);
 }
 
-// Transpose Orient, then MulMatrix.
 // Retail: 0x06307680
 Matrix Csys::TransToFrame(Matrix const& world) const
 {
     Matrix transposed;
     TransposeMatrix(transposed, Orient);
-    Matrix out;
-    Acquire3DMathEngine()->MulMatrix(out, transposed, world);
-    return out;
+    return MultiplyMatrices(transposed, world);
 }
 
 // The two members above, in this order.
@@ -174,12 +162,11 @@ Csys Csys::TransToFrame(Csys const& world) const
     return out;
 }
 
-// Pos' = -TransposeTransform(Orient, Pos); Orient' = transpose(Orient).
+// Pos' = -InverseRotateVector(Orient, Pos); Orient' = transpose(Orient).
 // Retail: 0x063079b0
 Csys Csys::GetInverse() const
 {
-    Vector back;
-    Acquire3DMathEngine()->TransposeTransform(back, Orient, Pos);
+    Vector const back = InverseRotateVector(Orient, Pos);
     Csys out;
     out.Pos.x = -back.x;
     out.Pos.y = -back.y;
@@ -390,8 +377,8 @@ Matrix __cdecl EulerMatrix(Vector const& anglesDegrees)
 // Retail: 0x06303fe0
 Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
 {
-    // Starting from identity, the axes are folded in Y, X, Z, each by a MulMatrix with the
-    // engine's return code ignored. An axis whose |angle| is not strictly greater than 0.01
+    // Starting from identity, the axes are folded in Y, X, Z, each by a matrix product.
+    // An axis whose |angle| is not strictly greater than 0.01
     // degrees (unordered included) is skipped.
     // Y and Z take cos/sin of the float-rounded angle. For X, cos uses the unrounded x*k and
     // sin the float-rounded copy.
@@ -410,7 +397,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
         rot.e[0][0] = cos;  rot.e[0][1] = 0.0f; rot.e[0][2] = sin;
         rot.e[1][0] = 0.0f; rot.e[1][1] = 1.0f; rot.e[1][2] = 0.0f;
         rot.e[2][0] = -sin; rot.e[2][1] = 0.0f; rot.e[2][2] = cos;
-        Acquire3DMathEngine()->MulMatrix(tmp, accum, rot);
+        tmp = MultiplyMatrices(accum, rot);
         CopyMatrix(accum, tmp);
     }
 
@@ -424,7 +411,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
         rot.e[0][0] = 1.0f; rot.e[0][1] = 0.0f; rot.e[0][2] = 0.0f;
         rot.e[1][0] = 0.0f; rot.e[1][1] = cos;  rot.e[1][2] = -sin;
         rot.e[2][0] = 0.0f; rot.e[2][1] = sin;  rot.e[2][2] = cos;
-        Acquire3DMathEngine()->MulMatrix(tmp, accum, rot);
+        tmp = MultiplyMatrices(accum, rot);
         CopyMatrix(accum, tmp);
     }
 
@@ -437,7 +424,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
         rot.e[0][0] = cos;  rot.e[0][1] = -sin; rot.e[0][2] = 0.0f;
         rot.e[1][0] = sin;  rot.e[1][1] = cos;  rot.e[1][2] = 0.0f;
         rot.e[2][0] = 0.0f; rot.e[2][1] = 0.0f; rot.e[2][2] = 1.0f;
-        Acquire3DMathEngine()->MulMatrix(tmp, accum, rot);
+        tmp = MultiplyMatrices(accum, rot);
         CopyMatrix(accum, tmp);
     }
 
@@ -627,8 +614,7 @@ float __cdecl CsysError(Csys const& a, Csys const& b)
 }
 
 // x87: dx, dy, dy*t and dz*t stay unrounded; dz and dx*t are rounded to float. Orientation:
-// MatrixToQuaternion of b then a, QuatSlerp, QuaternionToMatrix; return
-// codes are ignored.
+// MatrixToQuaternion of b then a, BlendQuaternions, QuaternionToMatrix.
 // Retail: 0x06307b40
 Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
 {
@@ -644,13 +630,10 @@ Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
     result.Pos.y = (float)(dyT + (double)a.Pos.y);
     result.Pos.z = (float)(dzT + (double)a.Pos.z);
 
-    Quaternion quatB;
-    Quaternion quatA;
-    Quaternion quatOut;
-    Acquire3DMathEngine()->MatrixToQuaternion(quatB, b.Orient);
-    Acquire3DMathEngine()->MatrixToQuaternion(quatA, a.Orient);
-    Acquire3DMathEngine()->QuatSlerp(quatOut, quatA, quatB, t);
-    Acquire3DMathEngine()->QuaternionToMatrix(result.Orient, quatOut);
+    Quaternion const quatB = MatrixToQuaternion(b.Orient);
+    Quaternion const quatA = MatrixToQuaternion(a.Orient);
+    Quaternion const quatOut = BlendQuaternions(quatA, quatB, t);
+    result.Orient = QuaternionToMatrix(quatOut);
     return result;
 }
 
@@ -660,17 +643,4 @@ void __cdecl DALibEngineSetCsys(long handle, Csys const& csys)
 {
     Transform xform = csys.GetTransform();
     DALib::g_Engine->SetInstanceMatrix(handle, &xform);
-}
-
-// Caches the engine in one static, so the process holds one reference to it, which is never
-// released. The cache relies on CreateInstance returning a shared instance.
-// Retail: 0x06391cf0
-CI3DMathEngine* __cdecl Acquire3DMathEngine()
-{
-    static CI3DMathEngine* cachedEngine = nullptr;
-    if (cachedEngine != nullptr)
-        return cachedEngine;
-
-    cachedEngine = Create3DMathEngine();
-    return cachedEngine;
 }

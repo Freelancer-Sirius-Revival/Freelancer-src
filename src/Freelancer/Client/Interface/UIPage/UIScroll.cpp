@@ -26,14 +26,6 @@
 // Helpers local to this file.
 namespace
 {
-    // CUIScroll's own lazily acquired 3DMathEngine, separate from UIWidgetMathEngine().
-    CI3DMathEngine* s_UIScrollMath = nullptr;
-
-    CI3DMathEngine* UIScrollMath()
-    {
-        return MathEngineCached(s_UIScrollMath);
-    }
-
     // The shortest thumb along the track.
     constexpr float MIN_THUMB_LENGTH = 0.01f;
     // The arrow size as a part of the shorter side of the control.
@@ -261,8 +253,7 @@ void CUIScroll::SetPosition(Vector const* newPosition)
     local.z = (float)((double)newPosition->z + sumZ);
     CWinControl::SetPosition(&local);
 
-    float scratch = 0.0f;
-    UIScrollMath()->GeneralInverse(m_InverseLayout, scratch, Placement);
+    InvertAffineTransform(Placement, m_InverseLayout);
 }
 
 // Retail: 0x00595e90
@@ -544,23 +535,7 @@ Vector CUIScroll::RayToLocal(Vector const* ray) const
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);
     scaled.z = (float)(ray->z * scale);
-    Vector local;
-    UIScrollMath()->TransformXform(local, m_InverseLayout, scaled);
-    return local;
-}
-
-Vector CUIScroll::RayToLocalViaHUD(Vector const* ray) const
-{
-    // As RayToLocal, but the transform goes through the HUD target's math engine
-    // (HUDTransformPoint) rather than this file's.
-    double const scale = (double)Placement.translation.z / ray->z;
-    Vector scaled;
-    scaled.x = (float)(ray->x * scale);
-    scaled.y = (float)(ray->y * scale);
-    scaled.z = (float)(ray->z * scale);
-    Vector local;
-    HUDTransformPoint(&m_InverseLayout, &local, &scaled);
-    return local;
+    return TransformPoint(m_InverseLayout, scaled);
 }
 
 // Send the scroll message first. A parent control also receives the resulting integer value.
@@ -890,7 +865,7 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     bool handled = false;
     Vector ray;
     Win3DGetMouseRay(&ray);
-    Vector const local = RayToLocalViaHUD(&ray);
+    Vector const local = RayToLocal(&ray);
     m_DragPart = SCROLL_PART_NONE;
     Win3DMouseAction const kind = event->Action;
     bool const press = kind == WIN3D_MOUSE_PRESS || kind == WIN3D_MOUSE_DOUBLE_CLICK;
@@ -951,8 +926,7 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         moved.y = (float)((double)base.y + m_ScrollOffset.y);
         moved.z = (float)((double)base.z + m_ScrollOffset.z);
         CWinControl::SetPosition(&moved);
-        float scratch = 0.0f;
-        UIScrollMath()->GeneralInverse(m_InverseLayout, scratch, Placement);
+        InvertAffineTransform(Placement, m_InverseLayout);
         return 1;
     }
     case SCROLL_PROP_SET_RANGE:

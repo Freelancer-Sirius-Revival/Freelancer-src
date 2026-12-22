@@ -69,9 +69,6 @@ namespace
             SetPickableWithChildren(child, pickable);
     }
 
-    // MakeScaledBackground's lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_NavBarMath = nullptr;
-
     // Room buttons keep the tooltip ID in the low word while a fade is pending.
     int const ROOM_FADE_PENDING = 0x10000;
     int const TOOLTIP_ID_MASK = 0xffff;
@@ -1791,7 +1788,7 @@ void CNavBar::MakeScaledBackground(float scale, char const* mesh, Vector const* 
     MatrixSetIdentity(xform.rotation);
     const Transform* const currentTransform = DALib::g_Engine->GetInstanceTransform(instance);
     xform.translation = currentTransform->translation;
-    MathEngineCached(s_NavBarMath)->Scale(xform.rotation, xform.rotation, scale);
+    xform.rotation = ScaleMatrix(xform.rotation, scale);
     DALib::g_Engine->SetInstanceMatrix(instance, &xform);
     DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);
 }

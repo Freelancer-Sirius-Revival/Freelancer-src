@@ -93,8 +93,3 @@ private:
 
 // The class name, a plain string literal.
 const char* ThirdPersonCameraGetName();
-
-
-// out9 = a9 * b9 through the cockpit cameras' shared CI3DMathEngine into a local, copied out;
-// returns out9. Called by TurnAndPlace.
-Matrix* CockpitMulMatrix(Matrix* out9, const Matrix* a9, const Matrix* b9);

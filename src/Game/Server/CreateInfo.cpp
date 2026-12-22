@@ -1,6 +1,5 @@
 // The create-info builders used by CObserver::Update and CStarSystem::AddPlayer (ship, solar,
-// loot and guided records), plus the math-engine helpers of StarSys.cpp (matrix and quaternion
-// conversion), and ServerLootDesc::Init, the loot record's constructor.
+// loot and guided records) and ServerLootDesc::Init, the loot record's constructor.
 //
 // The create-info constructors, destructor and Clear() are inline in CreateInfo.h, which
 // also documents the records.
@@ -20,25 +19,6 @@
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
-
-// The module's math engine, created on first use.
-CI3DMathEngine* Server_MathEngine()
-{
-    static CI3DMathEngine* engine = nullptr;
-    return MathEngineCached(engine);
-}
-
-// MatrixToQuaternion through the module's engine.
-void Server_MatrixToQuat(Quaternion& out, Matrix const& in)
-{
-    Server_MathEngine()->MatrixToQuaternion(out, in);
-}
-
-// QuaternionToMatrix through the same engine.
-void Server_QuatToMatrix(Matrix& out, Quaternion const& in)
-{
-    Server_MathEngine()->QuaternionToMatrix(out, in);
-}
 
 // Helpers local to this file.
 namespace
@@ -69,7 +49,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 
     info->Position = ship->GetPosition();
 
-    Server_MatrixToQuat(info->Orientation, ship->GetOrientation());
+    info->Orientation = MatrixToQuaternion(ship->GetOrientation());
 
     info->Velocity = ship->GetVelocity();
 
@@ -120,7 +100,7 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 
     info->Position = solar->GetPosition();
 
-    Server_MatrixToQuat(info->Orientation, solar->GetOrientation());
+    info->Orientation = MatrixToQuaternion(solar->GetOrientation());
 
     info->ObjID = solar->GetID();
     info->LoadoutID = 0;
@@ -174,7 +154,7 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
         desc->NameOverride = name;
 
     desc->Position = loot->GetPosition();
-    Server_MatrixToQuat(desc->Orientation, loot->GetOrientation());
+    desc->Orientation = MatrixToQuaternion(loot->GetOrientation());
     desc->Velocity = loot->GetVelocity();
     desc->Temporary = (unsigned char)(loot->IsLootTemporary() ? 1 : 0);
 }
@@ -191,7 +171,7 @@ void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
 
     info->SubObjID = SUBOBJ_ID_NONE;
 
-    Server_MatrixToQuat(info->Orientation, projectile->GetOrientation());
+    info->Orientation = MatrixToQuaternion(projectile->GetOrientation());
     info->OwnerID = projectile->GetOwner();
     info->Position = projectile->GetPosition();
     info->OwnerPlayer = 0;
@@ -207,7 +187,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     info->OwnerPlayer = 0;
     info->ObjID = guided->GetID();
     info->Position = guided->GetPosition();
-    Server_MatrixToQuat(info->Orientation, guided->GetOrientation());
+    info->Orientation = MatrixToQuaternion(guided->GetOrientation());
     info->OwnerID = guided->GetOwner();
 
     IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());

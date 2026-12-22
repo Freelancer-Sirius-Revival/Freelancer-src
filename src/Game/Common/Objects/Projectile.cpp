@@ -12,6 +12,7 @@
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <stdio.h>
@@ -19,7 +20,6 @@
 #include <string.h>
 
 using CmnCobject::GetObjectDBSystemID;
-using CmnCobject::RotateWorldToObjectSpace;
 
 // Helpers local to this file.
 namespace
@@ -242,7 +242,7 @@ void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
-    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Transform.rotation, angularVelocity));
+    PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
 
 // Leave the owner collision group when safe time expires.

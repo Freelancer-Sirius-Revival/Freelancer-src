@@ -82,9 +82,6 @@ namespace
 // Variables local to this file.
 namespace
 {
-    // This file's 3D math engine, acquired on first use.
-    CI3DMathEngine* s_HUDStatusMath = nullptr;
-
     // The one CHUD_Status, set by its constructor and cleared by its destructor; others read
     // it through GetHUDStatus.
     CHUD_Status* s_HUDStatus = nullptr;
@@ -678,7 +675,7 @@ void CHUD_Status::RefreshWeaponRows()
     // The cursor ray -- the cursor pixel onto the near plane of the Win3D camera, through a
     // copy of its orientation, then normalised.
     Vector ray;
-    Win3DCursorRayThroughEngine(&ray, s_HUDStatusMath);
+    Win3DCursorRay(&ray);
 
     // Up to ten rows from m_WeaponTopRow (signed compares against count). The active
     // launcher's row is g_NNPaletteGreen, the rest g_NNPaletteCyan; a hovered row is pulsed

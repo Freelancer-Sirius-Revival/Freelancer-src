@@ -9,6 +9,7 @@
 
 #include "Shared.h"
 #include "Render/ICamera.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -156,8 +157,7 @@ namespace AlchemyImpl
         g_RenderPipeline->SetRenderState(D3DRS_DESTBLEND, (int)m_Descriptor->BlendInfo[1]);
         RpTextureHandle* const frameTexture = m_Texture.GetFrame().Handle;
         g_RenderPipeline->SetTextureStageTexture(0, frameTexture);
-        Transform viewWorld;
-        ComposeTransform(&viewWorld, g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
+        Transform viewWorld = MultiplyTransforms(*g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
         g_RenderPipeline->SetModelview(&viewWorld);
         g_OrientedDrawContext.Draw();
         return GR_OK;

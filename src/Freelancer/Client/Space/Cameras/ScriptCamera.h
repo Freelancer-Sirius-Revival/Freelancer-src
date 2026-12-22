@@ -45,7 +45,7 @@ public:
 // them.
 //
 // Position comes first and orientation second -- the reverse of the nine-then-three order the
-// camera and the math engine use.
+// camera and Transform use.
 struct CScriptCamTransform : CScriptCamSink
 {
 private:

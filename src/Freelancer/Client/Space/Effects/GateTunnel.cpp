@@ -27,6 +27,7 @@
 #include <new>
 #include "Common/ColorRGB.h"
 #include "Common/DecompExtended.h"
+#include "X86Math/X86Math.h"
 
 // Helpers local to this file.
 namespace
@@ -71,9 +72,6 @@ namespace
     float const STEP_GROWTH = 1.1f;
     // EmitLayer's alpha ramp bias.
     float const ALPHA_BIAS = 0.05f;
-
-    // EmitLayer's 3DMathEngine, acquired on first use at both Rotate sites.
-    CI3DMathEngine* s_GateTunnelMath = nullptr;
 
     // The draw `rand() * RAND_UNIT * (maximum - minimum) + minimum`, rounded to float.
     float RandomInRange(float minimum, float maximum)
@@ -516,15 +514,12 @@ void CGateTunnel::MoveShipAlongPath(float dt)
     local.z = (float)m_PathZ.Sample(here);
     local.y = (float)m_PathY.Sample(here);
     local.x = (float)m_PathX.Sample(here);
-    Vector point;
-    HUDTransformPoint(world, &point, &local);
-    m_ShipPosition = point;
+    m_ShipPosition = TransformPoint(*world, local);
 
     local.z = (float)m_PathZ.Sample(ahead);
     local.y = (float)m_PathY.Sample(ahead);
     local.x = (float)m_PathX.Sample(ahead);
-    Vector aheadPoint;
-    HUDTransformPoint(world, &aheadPoint, &local);
+    Vector const aheadPoint = TransformPoint(*world, local);
 
     Vector dir;
     dir.x = aheadPoint.x - m_ShipPosition.x;
@@ -712,14 +707,12 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
     local.z = (float)m_PathZ.Sample(t);
     local.y = (float)m_PathY.Sample(t);
     local.x = (float)m_PathX.Sample(t);
-    Vector point;
-    HUDTransformPoint(world, &point, &local);
+    Vector const point = TransformPoint(*world, local);
 
     local.z = (float)m_PathZ.Sample(ahead);
     local.y = (float)m_PathY.Sample(ahead);
     local.x = (float)m_PathX.Sample(ahead);
-    Vector aheadPoint;
-    HUDTransformPoint(world, &aheadPoint, &local);
+    Vector const aheadPoint = TransformPoint(*world, local);
 
     // forward = -(aheadPoint - point) / |aheadPoint - point|.
     Vector delta;
@@ -930,10 +923,8 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
             ring1.z = 0.0f;
 
             // Each site acquires the engine when null.
-            Vector rotated0;
-            MathEngineCached(s_GateTunnelMath)->Rotate(rotated0, frame0, ring0);
-            Vector rotated1;
-            MathEngineCached(s_GateTunnelMath)->Rotate(rotated1, frame1, ring1);
+            Vector const rotated0 = RotateVector(frame0.rotation, ring0);
+            Vector const rotated1 = RotateVector(frame1.rotation, ring1);
 
             Win3DTexCoord2f((float)((double)angle + layer->UOffset),
                             (float)((double)t * layer->VScale +

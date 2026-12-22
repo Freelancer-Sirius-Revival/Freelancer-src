@@ -83,8 +83,7 @@ def build(force: bool = False) -> dict[str, Path]:
     headers = [PACKAGE_DIR / "thorn_abi.h", PACKAGE_DIR / "thorn_common.h"]
     t2_headers = [REPO_ROOT / "src/Engine/Thorn/ThornMath.h",
                   REPO_ROOT / "src/include/Math/Math3D.h",
-                  REPO_ROOT / "src/include/Math/X87Trig.h",
-                  REPO_ROOT / "src/include/X86Math/X86Math.h"]
+                  REPO_ROOT / "src/include/Math/X87Trig.h"]
     programs = {
         "thorn_replay": PACKAGE_DIR / "thorn_replay.cpp",
         "thorn_numeric": PACKAGE_DIR / "thorn_numeric.cpp",

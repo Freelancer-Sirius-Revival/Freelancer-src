@@ -30,14 +30,6 @@
 // Helpers local to this file.
 namespace
 {
-    // This file's lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_UIFastTableMath = nullptr;
-
-    CI3DMathEngine* UIFastTableMath()
-    {
-        return MathEngineCached(s_UIFastTableMath);
-    }
-
     // The default frame, selected-row and hovered-row colours, read only by the constructor.
     ColorRGBA8 const UI_FAST_TABLE_FRAME_RGBA = {0x00, 0xff, 0x00, 0xff};
     ColorRGBA8 const UI_FAST_TABLE_SELECTED_RGBA = {0xa0, 0x00, 0x00, 0xa0};
@@ -228,9 +220,7 @@ Vector CUIFastTable::RayToLocal(Vector const* ray) const
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);
     scaled.z = (float)(ray->z * scale);
-    Vector local;
-    UIFastTableMath()->TransformXform(local, m_InverseTransform, scaled);
-    return local;
+    return TransformPoint(m_InverseTransform, scaled);
 }
 
 // Retail: 0x0058cb70
@@ -680,8 +670,7 @@ void CUIFastTable::ProjectColumnEdges(float const* projection, int viewX, int vi
     for (int index = 0; index < colCount; ++index)
     {
         Vector local = {m_ColEdges[(unsigned)index], 0.0f, 0.0f};
-        Vector world;
-        UIFastTableMath()->TransformXform(world, Placement, local);
+        Vector const world = TransformPoint(Placement, local);
         // w = (M12 x + M14 z) + M13 y + M15, rounded to float.
         float const w = (float)(
             ((double)projection[12] * world.x + (double)projection[14] * world.z)
@@ -715,8 +704,7 @@ void CUIFastTable::ProjectRowEdges(float const* projection, int viewY, int viewH
     {
         Vector local;
         local = {0.0f, m_RowEdges[(unsigned)index], 0.0f};
-        Vector world;
-        UIFastTableMath()->TransformXform(world, Placement, local);
+        Vector const world = TransformPoint(Placement, local);
         // w = (M12 x + M13 y) + M14 z + M15, rounded to float (a different order from x's).
         float const w = (float)(
             ((double)projection[12] * world.x + (double)projection[13] * world.y)
@@ -799,8 +787,7 @@ void CUIFastTable::SetTransform(Transform const* newXform)
     // Placement, then the layout dirtied when the grid is not empty.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
-    float w = 0.0f;
-    UIFastTableMath()->GeneralInverse(m_InverseTransform, w, Placement);
+    InvertAffineTransform(Placement, m_InverseTransform);
     if (!m_RowEdges.empty() && !m_ColEdges.empty())
         MarkDirty(true, true);
 }
@@ -810,8 +797,7 @@ void CUIFastTable::SetPosition(Vector const* newPosition)
 {
     // CBaseRichTextWin's SetPosition, then the same inverse and dirty test as SetTransform.
     CBaseRichTextWin::SetPosition(newPosition);
-    float w = 0.0f;
-    UIFastTableMath()->GeneralInverse(m_InverseTransform, w, Placement);
+    InvertAffineTransform(Placement, m_InverseTransform);
     if (!m_RowEdges.empty() && !m_ColEdges.empty())
         MarkDirty(true, true);
 }
@@ -1324,9 +1310,7 @@ void CUIScrollTable::SetScrollBarGap(float gap)
     local.x = (float)((double)gap + m_NormWidth);
     local.y = 0.0f;
     local.z = 0.0f;
-    Vector offset;
-    UIFastTableMath()->TransformMatrix(offset, Placement.rotation,
-                                       local);
+    Vector const offset = RotateVector(Placement.rotation, local);
     m_ScrollBar->SetOffset(offset.x, offset.y, offset.z);
     m_ScrollBar->SetTransform(&Placement);
 }

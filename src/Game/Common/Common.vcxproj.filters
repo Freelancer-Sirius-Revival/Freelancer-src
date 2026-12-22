@@ -719,9 +719,6 @@
     <ClInclude Include="..\..\include\Common\DataConfig.h">
       <Filter>Public Headers</Filter>
     </ClInclude>
-    <ClInclude Include="Core\GeometryInternal.h">
-      <Filter>Core</Filter>
-    </ClInclude>
     <ClInclude Include="Core\DecompExtendedInternal.h">
       <Filter>Core</Filter>
     </ClInclude>

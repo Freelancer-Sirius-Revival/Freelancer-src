@@ -135,7 +135,7 @@ namespace
     // {MinX,MaxX,MinY,MaxY,MinZ,MaxZ}:
     //   axes       = the rotation's columns 0/1/2, raw, no sign flip;
     //   halfExtent = |max - min| * 0.5 with the double 0.5, one float round;
-    //   center     = TransformXform(xform, localMin + halfExtent), the add in float.
+    //   center     = TransformPoint(xform, localMin + halfExtent), the add in float.
     OrientedBox BuildOBBFromTransformAndAABB(Transform const& xform, float const* aabbMinMax)
     {
         OrientedBox box;
@@ -147,7 +147,7 @@ namespace
         box.halfExtent.z = (float)(std::fabs((double)aabbMinMax[AABB_MAX_Z] - aabbMinMax[AABB_MIN_Z]) * 0.5);
         Vector const localMin{ aabbMinMax[AABB_MIN_X], aabbMinMax[AABB_MIN_Y], aabbMinMax[AABB_MIN_Z] };
         Vector const localCenter = Add(localMin, box.halfExtent);
-        Acquire3DMathEngine()->TransformXform(box.center, xform, localCenter);
+        box.center = TransformPoint(xform, localCenter);
         return box;
     }
 } // namespace

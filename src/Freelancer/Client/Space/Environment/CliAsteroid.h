@@ -468,9 +468,6 @@ ColorRGB* CliAsteroidMulColor(ColorRGB* out, float const* a, float const* b);
 // The vertex source descriptor over stride-0x2c XYZ | NORMAL | DIFFUSE | TEX2 vertices. Used by
 // the field mesh merge and the dynamic asteroid parse.
 void CliAsteroidFillVertexSource(RpVertexSrcDesc* desc, void* verts, unsigned short vertCount);
-// CliAsteroid.cpp's 3DMathEngine, acquired on first use.
-struct CI3DMathEngine;
-CI3DMathEngine* CliAsteroidMathEngine();
 // Asteroids perf option: the detail setting stored, the active camera's cut flag raised, then
 // CliAsteroid::ApplyDetail on every field.
 void CliAsteroidApplyGlobalDetail(float detail);

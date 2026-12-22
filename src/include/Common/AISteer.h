@@ -117,8 +117,8 @@ bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slot
 
 // Rotates `from` toward `to` by a fixed, caller-supplied angle (not the angle between them)
 // around the shortest-arc axis cross(from, to). Returns `to` unchanged when the two are within
-// ~2.56 degrees (dot > 0.999), avoiding a degenerate axis. The rotation goes through the math
-// engine's QuaternionToMatrix and TransformMatrix.
+// ~2.56 degrees (dot > 0.999), avoiding a degenerate axis. The rotation goes through a
+// quaternion and its matrix.
 Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle);
 
 // The candidate describes the obstacle capsule. Cast from its midpoint towards the ship,
@@ -139,15 +139,15 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
 //
 // Pipeline:
 //   1. transposedA = Transpose(a)
-//   2. relativeMat = MulMatrix(b, transposedA)
+//   2. relativeMat = MultiplyMatrices(b, transposedA)
 //   3. quat(w,x,y,z) = MatrixToQuaternion(relativeMat)
 //   4. angle2 = 2*acos(clamp(w,-1,1))                    (candidate *outAngle)
 //   5. axis = (asin(x),asin(y),asin(z)), normalized when |axis|^2 > 1e-5f
-//   6. localAxis = TransposeTransform(a, axis)           (world->local)
+//   6. localAxis = InverseRotateVector(a, axis)          (world->local)
 //   7. dominant-plane scale: if max(|localAxis.x|,|localAxis.y|) > 0.001,
 //      scale both by 1/max (double reciprocal, no square root); z snapped to
 //      +1 (z > 0) or -1 when |z| > 0.1, otherwise kept
-//   8. worldThrottle = TransformMatrix(a, scaled)        (local->world)
+//   8. worldThrottle = RotateVector(a, scaled)           (local->world)
 //   9. if angle2 > +pi:      worldThrottle = -worldThrottle; angle2 = 2*pi - angle2
 //      else if angle2 < -pi: worldThrottle = -worldThrottle; angle2 = angle2 + 2*pi
 //  10. if outAngle != null: *outAngle = angle2 (after step 9)

@@ -34,9 +34,6 @@
 #include <math.h>
 #include <string.h>
 
-// The lazily-filled math engine cache the cockpit cameras share.
-CI3DMathEngine* g_FirstPersonMathEngine = nullptr;
-
 // Helpers local to this file.
 namespace
 {
@@ -71,11 +68,6 @@ namespace
     float s_CockpitHeadPivot = 1.5f;
     float s_CockpitRollPerSpin = -4.0f;
     float s_CockpitRollLimit = 4.0f;
-
-    CI3DMathEngine* FirstPersonMathEngine()
-    {
-        return MathEngineCached(g_FirstPersonMathEngine);
-    }
 
     // The CompoundInstanceAnalyze callback. Asks the engine for the part's name, treats a null
     // name as "", and records the part in the context when the name contains "cam". No early
@@ -190,22 +182,19 @@ void CFirstPersonCamera::Attach(IObjRW* object)
         }
 
         // The head's base orientation in world space.
-        Matrix head;
-        FirstPersonMathEngine()->MulMatrix(head, space->WorldXform.rotation, m_CockpitHPOrientation);
+        Matrix const head = MultiplyMatrices(space->WorldXform.rotation, m_CockpitHPOrientation);
 
         Vector const& objectPosition = inspect->GetPosition();
         Vector position = {objectPosition.x, objectPosition.y, objectPosition.z};
 
         // + world rotation x hardpoint position.
-        Vector offset;
-        FirstPersonMathEngine()->TransformMatrix(offset, space->WorldXform.rotation,
-                                                 m_CockpitHPPosition);
+        Vector offset = RotateVector(space->WorldXform.rotation, m_CockpitHPPosition);
         position.x = offset.x + position.x;
         position.y = offset.y + position.y;
         position.z = offset.z + position.z;
 
         // + head orientation x the cockpit mesh's camera-part position.
-        FirstPersonMathEngine()->TransformMatrix(offset, head, m_HeadPosition);
+        offset = RotateVector(head, m_HeadPosition);
         position.x = offset.x + position.x;
         position.y = offset.y + position.y;
         position.z = offset.z + position.z;
@@ -236,8 +225,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         Matrix const& shipRot = shipXform.rotation;
 
         // Ship rotation x cockpit hardpoint orientation -> this frame's mesh rotation.
-        Matrix meshRot;
-        FirstPersonMathEngine()->MulMatrix(meshRot, shipRot, m_CockpitHPOrientation);
+        Matrix meshRot = MultiplyMatrices(shipRot, m_CockpitHPOrientation);
 
         Vector const& shipPos = object->GetPosition();
         Vector eye = {shipPos.x, shipPos.y, shipPos.z};
@@ -248,8 +236,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
             manager->SetCameraMode(IBehaviorManager::CAMERA_MODE_NORMAL);
 
         // + ship rotation x cockpit hardpoint position.
-        Vector offset;
-        FirstPersonMathEngine()->TransformMatrix(offset, shipRot, m_CockpitHPPosition);
+        Vector const offset = RotateVector(shipRot, m_CockpitHPPosition);
         eye.x = offset.x + eye.x;
         eye.y = offset.y + eye.y;
         eye.z = offset.z + eye.z;
@@ -261,9 +248,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
 
         // Velocity into ship space.
         const Vector velocity = object->GetVelocity();
-        Vector localVelocity;
-        FirstPersonMathEngine()->TransposeTransform(localVelocity, shipRot,
-                                                    velocity);
+        Vector const localVelocity = InverseRotateVector(shipRot, velocity);
 
         const float lag = EaseHeadLag(localVelocity.z, deltaSeconds);
 
@@ -271,8 +256,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         meshRot = *m_Mesh.GetOrientation();
 
         // The rigid eye: mesh position + mesh rotation x the camera part's position.
-        Vector headOffset;
-        FirstPersonMathEngine()->TransformMatrix(headOffset, meshRot, m_HeadPosition);
+        Vector const headOffset = RotateVector(meshRot, m_HeadPosition);
         {
             const Vector* const meshPos = m_Mesh.GetPosition();
             eye.x = meshPos->x + headOffset.x;
@@ -283,9 +267,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         // A function-local static takes the angular velocity, then its ship-space version.
         static Vector s_LocalSpin = {0.0f, 0.0f, 0.0f};
         s_LocalSpin = object->GetAngularVelocity();
-        Vector spin;
-        FirstPersonMathEngine()->TransposeTransform(spin, shipRot, s_LocalSpin);
-        s_LocalSpin = spin;
+        s_LocalSpin = InverseRotateVector(shipRot, s_LocalSpin);
 
         // Roll from the ship-space spin about Y, clamped.
         double roll = (double)s_LocalSpin.y * s_CockpitRollPerSpin;
@@ -304,9 +286,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         // part's position.
         Vector pivot;
         pivot = {0.0f, s_CockpitHeadPivot, 0.0f};
-        Vector pivotOffset;
-        FirstPersonMathEngine()->TransformMatrix(pivotOffset, m_HeadOrientation,
-                                                 pivot);
+        Vector const pivotOffset = RotateVector(m_HeadOrientation, pivot);
         Vector base;
         base.x = m_HeadPosition.x - pivotOffset.x;
         base.y = m_HeadPosition.y - pivotOffset.y;
@@ -317,17 +297,14 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         swing.x = pivot.x;
         swing.y = pivot.y;
         swing.z = (float)((double)pivot.z + -(double)lag);
-        Vector swung;
-        FirstPersonMathEngine()->TransformMatrix(swung, rollMatrix,
-                                                 swing);
+        Vector const swung = RotateVector(rollMatrix, swing);
         Vector local;
         local.x = swung.x + base.x;
         local.y = swung.y + base.y;
         local.z = swung.z + base.z;
 
         // Into the mesh's frame, onto the mesh position -> m_EyePosition.
-        Vector moved;
-        FirstPersonMathEngine()->TransformMatrix(moved, meshRot, local);
+        Vector const moved = RotateVector(meshRot, local);
         {
             const Vector* const meshPos = m_Mesh.GetPosition();
             m_EyePosition.x = moved.x + meshPos->x;
@@ -342,18 +319,15 @@ void CFirstPersonCamera::Update(float deltaSeconds)
         {
             // The eye back to the rigid point; mesh x m_HeadOrientation x m_EyeOrientation.
             m_EyePosition = eye;
-            Matrix head;
-            FirstPersonMathEngine()->MulMatrix(head, meshRot, m_HeadOrientation);
-            FirstPersonMathEngine()->MulMatrix(final, head, m_EyeOrientation);
+            Matrix const head = MultiplyMatrices(meshRot, m_HeadOrientation);
+            final = MultiplyMatrices(head, m_EyeOrientation);
         }
         else
         {
             // The same product, then x the roll.
-            Matrix head;
-            FirstPersonMathEngine()->MulMatrix(head, meshRot, m_HeadOrientation);
-            Matrix offsetted;
-            FirstPersonMathEngine()->MulMatrix(offsetted, head, m_EyeOrientation);
-            FirstPersonMathEngine()->MulMatrix(final, offsetted, rollMatrix);
+            Matrix const head = MultiplyMatrices(meshRot, m_HeadOrientation);
+            Matrix const offsetted = MultiplyMatrices(head, m_EyeOrientation);
+            final = MultiplyMatrices(offsetted, rollMatrix);
         }
 
         ApplyShake(&final);

@@ -239,13 +239,11 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
     Vector aim = *targetPos;
 
     // Outside single player with a lock target, the aim point goes into the
-    // target's frame (InverseTransform).
+    // target's frame.
     if (!SinglePlayer() && lockTarget != nullptr)
     {
         Transform const targetXform = lockTarget->GetTransform();
-        Vector local;
-        Server_MathEngine()->InverseTransform(local, targetXform, *targetPos);
-        aim = local;
+        aim = InverseTransformPoint(targetXform, *targetPos);
     }
 
     unsigned int const objID = GetID();
@@ -750,8 +748,7 @@ bool CSrvEqObj::InDockingSphere(CSrvGameObject const* shipObj, int port) const
 
     Transform const* const shipXform = DALib::g_Engine->GetInstanceTransform(shipObj->GetIndex());
 
-    Transform mounted;
-    Server_MathEngine()->MulTransform(mounted, *shipXform, hpXform);
+    Transform const mounted = MultiplyTransforms(*shipXform, hpXform);
 
     // The mount point relative to the launch position.
     Vector const delta = { mounted.translation.x - launchPos.x,

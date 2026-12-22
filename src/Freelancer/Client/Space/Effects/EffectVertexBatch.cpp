@@ -1,7 +1,7 @@
 // The growable vertex and index batch the effect draw code fills, and its flush to the renderer.
 //
 // The batch is declared in EffectVertexBatch.h; this file also holds the batch's static init
-// and shutdown and the effect math-engine cache (g_EffectMathEngine).
+// and shutdown.
 //
 // Retail: freelancer.exe, Client\space\Effect.cpp.
 
@@ -21,7 +21,6 @@
 
 EffectVertexBatch g_EffectVertexBatch = {};
 bool g_EffectVertexBatchDtorOnce = false;
-CI3DMathEngine* g_EffectMathEngine = nullptr;
 
 // Types and helpers local to this file.
 namespace

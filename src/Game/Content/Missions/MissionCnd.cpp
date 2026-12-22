@@ -18,6 +18,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/GameObjectEvents.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -684,9 +685,7 @@ void CCndDistCircle::OnActivate()
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_CircleObjID, m_CircleCenter, orientation);
     Vector forward = {0.0f, 0.0f, -1.0f};
-    Vector axis;
-    ContentMathEngine()->TransformMatrix(axis, orientation, forward);
-    m_Normal = axis;
+    m_Normal = RotateVector(orientation, forward);
     // (x*x + y*y) + z*z, 1/sqrt kept in double.
     double const invLength =
         1.0 / sqrt((double)m_Normal.x * m_Normal.x +

@@ -82,7 +82,6 @@ namespace
     const int VIEWPORT_LEFT = 0;
     const int VIEWPORT_RIGHT = 2;
     float s_ShadowQuadScale = 1.0f;
-    CI3DMathEngine* s_MathEngine = nullptr;
 
     // Camera wrapper borrows its inner camera and adjusts the projected scale.
     class CCameraBlob : public IDAComponent
@@ -291,11 +290,8 @@ namespace
         // Retail: 0x066fe4b0
         void BuildInverseTransform(Transform* outTransform)
         {
-            CI3DMathEngine* math = MathEngineCached(s_MathEngine);
-            Vector dest;
-            math->TransposeTransform(dest,
-                                     m_CameraTransform.rotation,
-                                     m_CameraTransform.translation);
+            Vector const dest = InverseRotateVector(m_CameraTransform.rotation,
+                                                    m_CameraTransform.translation);
             const Matrix& rotation = m_CameraTransform.rotation;
             Transform transposed;
             transposed.rotation.e[0][0] = rotation.e[0][0];

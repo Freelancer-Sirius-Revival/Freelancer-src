@@ -106,7 +106,7 @@ protected:
 
 // TractorArm: one grab arm of a CETractor (tractor beam equipment), tracking a single CLoot
 // pull in progress. Update and GetTipPos compose the owner ship's world Transform with
-// CETractor's m_HPXform through the 3D math engine's MulTransform (ResolveTractorSourceXform
+// CETractor's m_HPXform (ResolveTractorSourceXform
 // in ETractor.cpp).
 class COMMON_API TractorArm
 {

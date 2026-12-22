@@ -106,8 +106,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
     // correction.
     if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
     {
-        Quaternion orientation;
-        Server_MathEngine()->MatrixToQuaternion(orientation, m_Object->GetOrientation());
+        Quaternion const orientation = MatrixToQuaternion(m_Object->GetOrientation());
 
         // Angular velocity is fetched before velocity, both from the raw Object.
         CSimple* const simple = Csimple();

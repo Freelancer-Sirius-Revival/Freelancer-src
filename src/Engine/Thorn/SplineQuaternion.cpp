@@ -1,31 +1,22 @@
 // The quaternion helpers of the Thorn spline paths: the quaternion log, exp and squad control
 // points behind EvalCrOrientation (the Catmull-Rom orientation evaluator). CSplinePath
-// (SplinePath.cpp) calls it; the quaternion core it uses (CoreQuatSlerp, CoreQuatSlerpWithMath)
-// is there.
+// (SplinePath.cpp) calls it.
 // Declared in ThornInternal.h.
 //
 // Retail: Thorn.dll, Src\THORN\SplinePath.cpp.
 
 #include "ThornInternal.h"
 #include "ThornMath.h"
+#include "X86Math/X86Math.h"
 
 // Helpers local to this file.
 namespace
 {
-    // The math engine writes a separate result, so dst may alias a or b.
+    // dst may be a or b.
     // Retail: 0x06f249c0
     void CoreQuatMul(Quaternion& dst, const Quaternion& a, const Quaternion& b)
     {
-        CI3DMathEngine* math = AcquireThornMathEngine();
-        Quaternion inputA;
-        Quaternion inputB;
-        Quaternion product;
-        // The math engine is acquired before the operands are read. MulQuat writes a separate
-        // scratch result.
-        inputA = a;
-        inputB = b;
-        math->MulQuat(product, inputA, inputB);
-        dst = product;
+        dst = MultiplyQuaternions(a, b);
     }
 
     // The inverse scale of EvalCrOrientation: unrounded ((X^2+Y^2)+Z^2)+W^2, reciprocal, one
@@ -104,14 +95,10 @@ namespace
     void QuatSquad(Quaternion& dst, const Quaternion& q1, const Quaternion& a, const Quaternion& b,
                    const Quaternion& q2, const float* t)
     {
-        Quaternion slerpAb;
-        Quaternion slerpQ;
-        CoreQuatSlerp(slerpAb, a, b, t);
-        CoreQuatSlerp(slerpQ, q1, q2, t);
-        // The math engine is acquired BEFORE T is read for Blend.
-        CI3DMathEngine* math = AcquireThornMathEngine();
+        Quaternion const slerpAb = BlendQuaternions(a, b, *t);
+        Quaternion const slerpQ = BlendQuaternions(q1, q2, *t);
         const float blend = SquadBlend(t);
-        CoreQuatSlerpWithMath(math, dst, slerpQ, slerpAb, &blend);
+        dst = BlendQuaternions(slerpQ, slerpAb, blend);
     }
 } // namespace
 

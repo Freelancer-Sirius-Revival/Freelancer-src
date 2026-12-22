@@ -37,7 +37,6 @@
 #include "LaunchAction.h"
 
 using CmnCobject::GetObjectDBSystemID;
-using CmnCobject::RotateWorldToObjectSpace;
 
 bool CmnCobject::g_ExternalEquipmentUsesHold = false;
 
@@ -273,7 +272,7 @@ void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     }
 
     PhySys::AddToVelocity(this, velocity);
-    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Transform.rotation, angularVelocity));
+    PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
 
 // After loading equipment, enable controllers, activate ammo-free guns and fill thrust power.
@@ -927,8 +926,7 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
     spin.e[2][1] = 0.0f;
     spin.e[2][2] = 1.0f;
 
-    Vector rotated;
-    Acquire3DMathEngine()->TransformMatrix(rotated, spin, offset);
+    Vector rotated = RotateVector(spin, offset);
     outOffset.translation = rotated;
 
     // Only the centre is used.
@@ -936,7 +934,7 @@ bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffse
     (void)GetPhysicalRadiusR(center);
 
     Matrix const orient = m_Transform.rotation;
-    Acquire3DMathEngine()->TransformMatrix(rotated, orient, outOffset.translation);
+    rotated = RotateVector(orient, outOffset.translation);
 
     outOffset.translation.x = (float)((double)rotated.x + center.x);
     outOffset.translation.y = (float)((double)rotated.y + center.y);
@@ -1645,8 +1643,7 @@ bool CShip::CheckFormationFollowerStatus(float maxDistance)
         follower->GetFormationOffset(offset);
 
         // The orientation and position read as one Transform.
-        Vector slot;
-        Acquire3DMathEngine()->TransformXform(slot, GetTransform(), offset);
+        Vector const slot = TransformPoint(GetTransform(), offset);
 
         Vector const& followerPos = follower->GetPosition();
         double const dx = (double)followerPos.x - slot.x;

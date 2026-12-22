@@ -16,7 +16,6 @@
 #include "Movie/Movie.h"
 #include "Alchemy/Alchemy.h"
 #include "Common/CliArch.h"
-#include "Common/Csys.h" // Acquire3DMathEngine (this module's own copy, defined below)
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/DataConfig.h"
@@ -598,13 +597,4 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     CLoadingScreen::Reset();
 
     return true;
-}
-
-// The exe's own copy of the 3DMathEngine acquire -- Common.dll has a separate one
-// and does not export it, so each module defines the function Csys.h declares. No cache here:
-// the callers keep their own statics.
-// Retail: 0x005b73e0
-CI3DMathEngine* __cdecl Acquire3DMathEngine()
-{
-    return Create3DMathEngine();
 }

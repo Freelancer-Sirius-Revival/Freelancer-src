@@ -9,6 +9,7 @@
 
 #include "PhySysInternal.h"
 #include "Math/X87Trig.h"
+#include "X86Math/X86Math.h"
 
 using namespace CmnPhySys;
 
@@ -58,37 +59,6 @@ namespace CmnPhySys
     std::map<unsigned, CPhysicalSystem> g_PhysicalSystems;
 }
 
-// Helpers local to this file.
-namespace
-{
-    // M = M * B through the math engine.
-    // Retail: 0x06288860
-    void PhySys_MatrixMulInPlace(Matrix& m, Matrix const& b)
-    {
-        Matrix product;
-        Acquire3DMathEngine()->MulMatrix(product, m, b);
-        m = product;
-    }
-
-    // Out = A * B.
-    // Retail: 0x06288900
-    Matrix PhySys_MatrixMul(Matrix const& a, Matrix const& b)
-    {
-        Matrix product;
-        Acquire3DMathEngine()->MulMatrix(product, a, b);
-        return product;
-    }
-
-    // Out = M * V (TransformMatrix).
-    // Retail: 0x062888b0
-    Vector PhySys_MatrixTransform(Matrix const& m, Vector const& v)
-    {
-        Vector out;
-        Acquire3DMathEngine()->TransformMatrix(out, m, v);
-        return out;
-    }
-} // namespace
-
 namespace CmnPhySys
 {
     // Re-pose every child instance of instance whose user data is object
@@ -120,8 +90,8 @@ namespace CmnPhySys
             if (joint->Type == JOINT_TYPE_FIX)
             {
                 // R = R * Orient; T += ParentR * ChildPoint.
-                PhySys_MatrixMulInPlace(local.rotation, joint->Orient);
-                Vector const offset = PhySys_MatrixTransform(parentRotation, joint->ChildPos);
+                local.rotation = MultiplyMatrices(local.rotation, joint->Orient);
+                Vector const offset = RotateVector(parentRotation, joint->ChildPos);
                 local.translation.x = local.translation.x + offset.x;
                 local.translation.y = local.translation.y + offset.y;
                 local.translation.z = local.translation.z + offset.z;
@@ -132,8 +102,8 @@ namespace CmnPhySys
                 float parameter;
                 engine->GetJointParams(child, 0, &parameter);
 
-                PhySys_MatrixMulInPlace(local.rotation, joint->Orient);
-                Vector const childOffset = PhySys_MatrixTransform(local.rotation, joint->ChildPos);
+                local.rotation = MultiplyMatrices(local.rotation, joint->Orient);
+                Vector const childOffset = RotateVector(local.rotation, joint->ChildPos);
 
                 // Slid = ParentPoint + Axis * Parameter, each product rounded first.
                 Vector scaled;
@@ -146,7 +116,7 @@ namespace CmnPhySys
                 slid.z = joint->ParentPos.z + scaled.z;
 
                 // T += (ParentR * Slid) - ChildOffset.
-                Vector const parentOffset = PhySys_MatrixTransform(parentRotation, slid);
+                Vector const parentOffset = RotateVector(parentRotation, slid);
                 Vector delta;
                 delta.x = parentOffset.x - childOffset.x;
                 delta.y = parentOffset.y - childOffset.y;
@@ -176,13 +146,13 @@ namespace CmnPhySys
                 rotation.z = joint->Axis.z * axisScale;
 
                 // R = R * (JointR * Orient).
-                Matrix jointRotation;
-                Acquire3DMathEngine()->QuaternionToMatrix(jointRotation, rotation);
-                PhySys_MatrixMulInPlace(local.rotation, PhySys_MatrixMul(jointRotation, joint->Orient));
+                Matrix const jointRotation = QuaternionToMatrix(rotation);
+                local.rotation = MultiplyMatrices(local.rotation,
+                                                  MultiplyMatrices(jointRotation, joint->Orient));
 
                 // T += (ParentR * ParentPoint) - (R * ChildPoint).
-                Vector const childOffset = PhySys_MatrixTransform(local.rotation, joint->ChildPos);
-                Vector const parentOffset = PhySys_MatrixTransform(parentRotation, joint->ParentPos);
+                Vector const childOffset = RotateVector(local.rotation, joint->ChildPos);
+                Vector const parentOffset = RotateVector(parentRotation, joint->ParentPos);
                 Vector delta;
                 delta.x = parentOffset.x - childOffset.x;
                 delta.y = parentOffset.y - childOffset.y;

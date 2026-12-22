@@ -112,11 +112,8 @@ protected:
     void PressArrowOrTrack(Vector const& local);
     // The parent notifications every value change ends with (after ClampValues and Relayout).
     void NotifyParent();
-    // The mouse ray on the scrollbar plane in local coordinates (through m_InverseLayout), with
-    // this file's math engine.
+    // The mouse ray on the scrollbar plane in local coordinates (through m_InverseLayout).
     Vector RayToLocal(Vector const* ray) const;
-    // The same through the HUD target's math engine; MouseEvent uses it.
-    Vector RayToLocalViaHUD(Vector const* ray) const;
 
     bool m_Active;                     // ctor 1; gates the draw hover tint and the drag
     bool m_CustomColorFlag;                // ctor 0; draw uses m_CustomColor for every part

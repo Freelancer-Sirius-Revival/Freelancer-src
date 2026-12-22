@@ -31,6 +31,7 @@
 #include "DACOM/DACOM.h"
 #include "SoundManager/SoundManager.h"
 #include "Decomp/BitCast.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -40,12 +41,6 @@
 // Helpers local to this file.
 namespace
 {
-    // g_EffectMathEngine, acquired on first use.
-    CI3DMathEngine* ParticleMath()
-    {
-        return MathEngineCached(g_EffectMathEngine);
-    }
-
     // The longest remaining run time Kill() leaves a particle effect for its live particles.
     float s_KillRunTime = 1.0f;
 
@@ -379,8 +374,7 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 
     Transform const* const viewXform =
         camIface->GetViewTransform();
-    Vector viewPos;
-    ParticleMath()->TransformXform(viewPos, *viewXform, worldPos);
+    Vector const viewPos = TransformPoint(*viewXform, worldPos);
 
     // On only when ZNear is strictly (ordered) below the far edge.
     float const negZ = -viewPos.z;

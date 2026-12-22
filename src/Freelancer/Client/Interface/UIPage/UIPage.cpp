@@ -14,6 +14,7 @@
 
 #include "Common/Csys.h"
 #include "Decomp/BitCast.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <string.h>
@@ -22,23 +23,9 @@
 // Helpers local to this file.
 namespace
 {
-    // Instantiate's own lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_UIPageMathEngine = nullptr;
-
     // -1e-08f, added to the depth of the top-left unproject in CMasterWin::Create.
     unsigned const MASTER_WIN_DEPTH_BIAS_BITS = 0xb22bcc77;
 } // namespace
-
-// Variables local to this file.
-namespace
-{
-    CI3DMathEngine* s_UIWidgetMathEngine = nullptr;
-} // namespace
-
-CI3DMathEngine* UIWidgetMathEngine()
-{
-    return MathEngineCached(s_UIWidgetMathEngine);
-}
 
 bool g_UIPageLayoutFrames = false;
 
@@ -66,20 +53,17 @@ void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height
     Matrix const& m = *mat;
 
     Vector source;
-    Vector widthPoint;
-    Vector origin;
 
     source = {width, 0.0f, z};
-    UIWidgetMathEngine()->TransformMatrix(widthPoint, m, source);
+    Vector const widthPoint = RotateVector(m, source);
     source = {0.0f, 0.0f, z};
-    UIWidgetMathEngine()->TransformMatrix(origin, m, source);
+    Vector origin = RotateVector(m, source);
     *outWidth = fabsf(widthPoint.x - origin.x);
 
-    Vector heightPoint;
     source = {0.0f, height, z};
-    UIWidgetMathEngine()->TransformMatrix(heightPoint, m, source);
+    Vector const heightPoint = RotateVector(m, source);
     source = {0.0f, 0.0f, z};
-    UIWidgetMathEngine()->TransformMatrix(origin, m, source);
+    origin = RotateVector(m, source);
     *outHeight = fabsf(heightPoint.y - origin.y);
 }
 
@@ -172,8 +156,7 @@ namespace UIPage
             local.translation = {entry->Left, entry->Top, 0.0f};
 
 
-            Transform placed;
-            MathEngineCached(s_UIPageMathEngine)->MulTransform(placed, *mat, local);
+            Transform placed = MultiplyTransforms(*mat, local);
             widget->SetTransform(&placed);
 
             // A duplicate name overwrites the earlier entry's pointer.

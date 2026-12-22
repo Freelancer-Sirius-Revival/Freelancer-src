@@ -776,8 +776,7 @@ void CImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
             {
                 HardpointToWorld(GetOwner()->GetIndex(), hpInfo);
 
-                Vector offset;
-                Server_MathEngine()->TransposeTransform(offset, hpInfo.Orient, m_PosOffset);
+                Vector const offset = InverseRotateVector(hpInfo.Orient, m_PosOffset);
 
                 // x87: a float sum rounded from the 53-bit register equals the plain float sum.
                 Vector blastPos;
@@ -907,8 +906,7 @@ void CTumbleAction::TumbleShip()
 
     // Rotated into the ship's frame.
     Transform const& ownerXform = GetOwner()->GetTransform();
-    Vector rotated;
-    Server_MathEngine()->Rotate(rotated, ownerXform, axis);
+    Vector const rotated = RotateVector(ownerXform.rotation, axis);
 
     static_cast<IObjAffect*>(GetOwner())->SetAxisThrottle(rotated);
 

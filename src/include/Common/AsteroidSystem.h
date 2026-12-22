@@ -122,13 +122,13 @@ namespace CmnAsteroid
         // Per-axis placement offset of this rock within the cube: INI values 1/2/3, clamped
         // to [-1,1], then pre-scaled by half the field's cube size at Load() time (see the
         // "asteroid" key's handling in AsteroidField::Load, AsteroidField.cpp). Combined
-        // with the cube's own Orient via AsteroidCube::Init's TransformMatrix call
+        // with the cube's own Orient via AsteroidCube::Init's RotateVector call
         // to get the rock's final world-space offset from the cube center.
         Vector Extent;
         // Per-rock orientation offset, composed from INI values 4/5/6 (Euler angles in
         // degrees) via the same row-mixing math as ComputeCubeOrientation (see
         // AsteroidField::Load). Combined with the cube's own Orient via AsteroidCube::Init's
-        // MulMatrix call to get the rock's final world orientation.
+        // MultiplyMatrices call to get the rock's final world orientation.
         Matrix Orient;
         bool Mine;
         bool InstantKill;
@@ -199,9 +199,9 @@ namespace CmnAsteroid
 
         // Stamps CubeID/Pos/StateTimer and rolls this cube's snap rotation via
         // ComputeCubeOrientation; on success, walks the spawn list and spawns one CAsteroid
-        // per entry. The rock's offset is CI3DMathEngine::TransformMatrix (Orient times the
+        // per entry. The rock's offset is RotateVector (Orient times the
         // entry's Extent), fed to ComputeAsteroidID and then added to Pos; its orientation is
-        // MulMatrix (Orient times the entry's Orient). Both go through Acquire3DMathEngine().
+        // MultiplyMatrices (Orient times the entry's Orient).
         // retail: init
         void Init(Vector const& pos, unsigned long cubeIDValue, AsteroidCubeArch* cubeArch, AxisRotations const& rot, float freq);
 

@@ -20,14 +20,6 @@
 // Helpers local to this file.
 namespace
 {
-    // This file's lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_UITableMath = nullptr;
-
-    CI3DMathEngine* UITableMath()
-    {
-        return MathEngineCached(s_UITableMath);
-    }
-
     // The default frame, selected-row and hovered-row colours, read only by the constructor and
     // never written. R, G, B, A byte order.
     ColorRGBA8 const UI_TABLE_FRAME_RGBA = {0x00, 0xff, 0x00, 0xff};
@@ -76,9 +68,7 @@ Vector CUITable::RayToLocal(Vector const* ray) const
     scaled.x = (float)(ray->x * scale);
     scaled.y = (float)(ray->y * scale);
     scaled.z = (float)(ray->z * scale);
-    Vector local;
-    UITableMath()->TransformXform(local, m_InverseTransform, scaled);
-    return local;
+    return TransformPoint(m_InverseTransform, scaled);
 }
 
 CWinfactory<CUITable> g_UITableFactory("UITable");
@@ -209,9 +199,7 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
             Transform offset;
             Win3DIdentityRotation3X3(&offset.rotation);
             offset.translation = {m_ColumnEdges[col], m_RowEdges[row], 0.0f};
-            Transform world;
-            UITableMath()->MulTransform(world, Placement,
-                                        offset);
+            Transform world = MultiplyTransforms(Placement, offset);
             (*cell)->SetTransform(&world);
 
             float const columnWidth = col < (unsigned)m_ColumnEdges.size() - 1
@@ -264,8 +252,7 @@ void CUITable::SetTransform(Transform const* newXform)
     // Both setters are virtual calls; then the inverse and a full Layout.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
-    float w = 0.0f;
-    UITableMath()->GeneralInverse(m_InverseTransform, w, Placement);
+    InvertAffineTransform(Placement, m_InverseTransform);
     Layout(0, 0, 0, 0);
 }
 
@@ -273,8 +260,7 @@ void CUITable::SetTransform(Transform const* newXform)
 void CUITable::SetPosition(Vector const* newPosition)
 {
     Placement.translation = *newPosition;
-    float w = 0.0f;
-    UITableMath()->GeneralInverse(m_InverseTransform, w, Placement);
+    InvertAffineTransform(Placement, m_InverseTransform);
     Layout(0, 0, 0, 0);
 }
 

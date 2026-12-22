@@ -39,14 +39,6 @@ CWinfactory<CRichTextWireButtonControl> g_RichTextWireButtonControlFactory(
 // Helpers local to this file.
 namespace
 {
-    // Acquired on first use, shared by SetOrientation and MouseEvent.
-    CI3DMathEngine* s_WireMathEngine = nullptr;
-
-    CI3DMathEngine* WireMathEngine()
-    {
-        return MathEngineCached(s_WireMathEngine);
-    }
-
     // The phase of a blinking wire box flips once per this many seconds.
     float const WIRE_BLINK_SECONDS = 1.0f;
 
@@ -193,8 +185,7 @@ void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
     m_Attached = true;
     Matrix attach;
     GetAttachOrientation(&attach);
-    Matrix result;
-    WireMathEngine()->MulMatrix(result, *newOrientation, attach);
+    Matrix const result = MultiplyMatrices(*newOrientation, attach);
     Placement.rotation = result;
     m_WireOrientation = result;
 }
@@ -478,9 +469,8 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         m_ButtonState = (unsigned char)(m_ButtonState & ~WIRE_BUTTON_CAPTURED);
         CWin3D::RemoveCapture(this);
 
-        // The cursor ray; unlike Update this goes through the math engine.
         Vector ray;
-        Win3DCursorRayFromNearPlane(&ray, s_WireMathEngine);
+        Win3DCursorRayFromNearPlane(&ray);
 
         if (!HitTest(&ray))
         {

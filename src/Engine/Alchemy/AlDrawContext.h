@@ -142,8 +142,6 @@ namespace AlchemyImpl
     Genresult CallSelectIB(IRPIndexBuffer* ib, void* handle, unsigned int baseVertexIndex);
     Genresult CallDrawIndexed(IRPDraw* draw, unsigned long prim, unsigned int minIndex,
                               unsigned int numVerts, unsigned int startIndex, unsigned int count);
-    // out = CI3DMathEngine::MulTransform(a, b), 12-float transforms.
-    void ComposeTransform(Transform* out, const Transform* a, const Transform& b);
     void ClearBatchLists();
     Genresult EnqueueAppearanceToList(unsigned long listIndex, IDAComponent* appearance);
     void FlushAppearanceBatches();

@@ -71,8 +71,7 @@ struct SpaceObjPlacement
 
     // Identity orientation, the position.
     void SetAt(Vector const* atPosition);
-    // The point transformed by the placement (CI3DMathEngine
-    // TransformXform).
+    // The point transformed by the placement.
     Vector TransformPoint(Vector const* point) const;
 };
 

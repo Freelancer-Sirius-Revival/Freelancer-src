@@ -8,6 +8,7 @@
 
 #include "Shared.h"
 #include "Render/ICamera.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -118,7 +119,7 @@ namespace AlchemyImpl
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
 
         Vector* lastViewPos = &static_cast<PooledDustParticle*>(m_InstanceListTail)->LastViewPos;
-        Shared3DMath()->TransformXform(*lastViewPos, m_ViewXform, spawn->Pos);
+        *lastViewPos = TransformPoint(m_ViewXform, spawn->Pos);
         return GR_OK;
     }
 
@@ -186,7 +187,7 @@ namespace AlchemyImpl
             return GR_OK;
 
         const Transform* const cameraView = g_DrawCookie->GetViewTransform();
-        ComposeTransform(&m_ViewXform, cameraView, m_NodeWorldXform);
+        m_ViewXform = MultiplyTransforms(*cameraView, m_NodeWorldXform);
 
         unsigned long vertCount = 0;
         unsigned long indexCount = 0;
@@ -194,8 +195,7 @@ namespace AlchemyImpl
         GetQueuedIndexCount(&indexCount);
 
         const Vector cameraPos = *g_DrawCookie->GetPosition();
-        Vector step;
-        Shared3DMath()->TransformMatrix(step, cameraView->rotation, cameraPos - m_LastCameraPos);
+        Vector const step = RotateVector(cameraView->rotation, cameraPos - m_LastCameraPos);
         const float stepLength = Length(step);
         const float fade = ComputeFade(stepLength);
 
@@ -206,8 +206,7 @@ namespace AlchemyImpl
             for (; particle != nullptr; particle = particle->Next)
             {
                 Vector* lastView = &static_cast<PooledDustParticle*>(particle)->LastViewPos;
-                Vector viewPos;
-                Shared3DMath()->TransformXform(viewPos, m_ViewXform, particle->Pos);
+                Vector const viewPos = TransformPoint(m_ViewXform, particle->Pos);
 
                 if (viewPos.z <= MAX_VIEW_Z && lastView->z <= MAX_VIEW_Z)
                     StoreStreak(static_cast<PooledDustParticle*>(particle), viewPos, fade, frame);

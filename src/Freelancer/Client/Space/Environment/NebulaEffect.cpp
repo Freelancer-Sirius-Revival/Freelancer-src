@@ -169,13 +169,6 @@ namespace
 
     DecompExtended::Registration s_NebulaFixKeysRegistration(NEBULA_FIX_KEYS);
 
-    CI3DMathEngine* AcquireNebulaMath()
-    {
-        // The math engine, acquired on first use.
-        static CI3DMathEngine* s_NebulaMath = nullptr;
-        return MathEngineCached(s_NebulaMath);
-    }
-
     // The two-step find every reader inlines: lower_bound, then end unless !(Key < node key).
     NebulaZoneShellMap::iterator NebulaFindZoneShell(NebulaZoneShellMap& map, unsigned key)
     {
@@ -996,8 +989,7 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     scaleXf.rotation.e[2][2] = scale;
 
     Transform const& zoneXf = zone.GetTransform();
-    Transform scaled;
-    AcquireNebulaMath()->MulTransform(scaled, zoneXf, scaleXf);
+    Transform scaled = MultiplyTransforms(zoneXf, scaleXf);
     DALib::g_Engine->SetInstanceMatrix(shell->Handle.EngineInstance, &scaled);
 
     if (shell->Handle.EngineInstance != INVALID_INSTANCE_INDEX)
@@ -2127,8 +2119,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     // Zone sphere in view space; a ClassifySphere result below 3 draws nothing.
     {
         Vector zoneWorld = zonePos;
-        Vector zoneView = {};
-        AcquireNebulaMath()->InverseTransform(zoneView, view, zoneWorld);
+        Vector const zoneView = InverseTransformPoint(view, zoneWorld);
         Vector const center = { zoneView.x, zoneView.y, zoneView.z };
         float const zoneRadius = m_Zone->GetRadius();
         if ((unsigned short)cam->ClassifySphere(&center, zoneRadius) < SPHERE_STRADDLING)
@@ -2207,8 +2198,7 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
 
         // A point on or behind the eye plane is skipped.
         Vector pWorld = {p[0], p[1], p[2]};
-        Vector pView = {};
-        AcquireNebulaMath()->InverseTransform(pView, view, pWorld);
+        Vector const pView = InverseTransformPoint(view, pWorld);
         float const depth = -pView.z;
         if (depth <= 0.0f)
             continue;

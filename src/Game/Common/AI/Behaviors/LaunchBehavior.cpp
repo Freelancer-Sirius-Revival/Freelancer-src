@@ -13,7 +13,6 @@
 #include "Common/SystemManager.h"
 #include "Common/IObjInspectImpl.h"
 
-// Acquire3DMathEngine(), the cached DACOM_Acquire("3DMathEngine").
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"
 #include "Math/X87Trig.h"
@@ -451,12 +450,8 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
 
     Transform const& ownerXform = sys->SelfTarget.Iface->GetTransform();
 
-    CI3DMathEngine* const math = Acquire3DMathEngine();
-
     // The world-space hardpoint offset rotated into the owner's local frame.
-    Vector rotated = {0.0f, 0.0f, 0.0f};
-    math->TransposeTransform(rotated, ownerXform.rotation, m_LaunchOffset);
-    m_LaunchOffset = rotated;
+    m_LaunchOffset = InverseRotateVector(ownerXform.rotation, m_LaunchOffset);
 
     m_Move.SetOffset(m_LaunchOffset);
 }

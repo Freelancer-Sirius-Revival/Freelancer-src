@@ -331,9 +331,8 @@ bool CTurretCamera::ComputeView(Transform* outView, float deltaSeconds)
 
     hud->ApplyShake(&m);
 
-    // The tether through the orientation, using the math engine the cockpit cameras share.
-    Vector offset;
-    MathEngineCached(g_FirstPersonMathEngine)->TransformMatrix(offset, m, m_Tether);
+    // The tether through the orientation.
+    Vector const offset = RotateVector(m, m_Tether);
 
     Vector const& shipPos = object->GetPosition();
 

@@ -68,14 +68,6 @@ namespace
     };
 
     DecompExtended::Registration s_LaneKeysRegistration(LANE_KEYS, UpdateLaneRampDrop);
-
-    // Retail: 0x0628b070
-    Quaternion* MatrixToQuaternionViaMathEngine(Quaternion& out, Matrix const& in)
-    {
-        CI3DMathEngine* math = Acquire3DMathEngine();
-        math->MatrixToQuaternion(out, in);
-        return &out;
-    }
 } // namespace
 
 IObjRW* CLaneAction::TradelaneObj() const
@@ -187,9 +179,7 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
                       0.0f, 1.0f, 0.0f,
                       -sinA, 0.0f, cosA);
 
-    Matrix turned;
-    Acquire3DMathEngine()->MulMatrix(turned, hpRightOrient, rotY);
-    outXform.Orient = turned;
+    outXform.Orient = MultiplyMatrices(hpRightOrient, rotY);
 }
 
 // Set the speed ramp, suspend collisions and capture the starting pose for the entry blend.
@@ -237,7 +227,7 @@ void CLaneAction::InitializeApproach(bool midLane)
     PhySys::CController::Register(this, travellerObj);
 
     Quaternion quatOut{};
-    MatrixToQuaternionViaMathEngine(quatOut, traveller->GetTransform().rotation);
+    quatOut = MatrixToQuaternion(traveller->GetTransform().rotation);
     m_EntryOrient = quatOut;
 
     m_EntryPathPos = traveller->GetPosition();
@@ -302,9 +292,7 @@ bool CLaneAction::StepLeaving(float dt)
             turn.e[row][2] = (float)((double)c0 * sinA + (double)cosA * c2);
         }
 
-        Matrix turned;
-        Acquire3DMathEngine()->MulMatrix(turned, turn, m_LanePose.rotation);
-        m_LanePose.rotation = turned;
+        m_LanePose.rotation = MultiplyMatrices(turn, m_LanePose.rotation);
     }
 
     // The braking rate stays fixed even as the ship slows.
@@ -387,7 +375,7 @@ void CLaneAction::ApplyFollowerLateralOffset(IObjRW*& outFormationLeader)
     // Preserve lateral spacing. Along the lane each ship advances at its own speed.
     offset.z = 0.0f;
     Vector rotated{ 0.0f, 0.0f, 0.0f };
-    Acquire3DMathEngine()->Rotate(rotated, m_LanePose, offset);
+    rotated = RotateVector(m_LanePose.rotation, offset);
     m_LanePose.translation.x = rotated.x + m_LanePose.translation.x;
     m_LanePose.translation.y = rotated.y + m_LanePose.translation.y;
     m_LanePose.translation.z = rotated.z + m_LanePose.translation.z;
@@ -425,19 +413,13 @@ bool CLaneAction::ShouldExitAfterLeader(Transform const& snapshot, IObjRW* forma
 
 void CLaneAction::ApplyEntryAlignmentBlend()
 {
-    CI3DMathEngine* const math = Acquire3DMathEngine();
-
-    Quaternion laneQuat;
-    math->MatrixToQuaternion(laneQuat, m_LanePose.rotation);
+    Quaternion const laneQuat = MatrixToQuaternion(m_LanePose.rotation);
 
     float const blend = (float)((double)m_SecondsInLane * (1.0 / LANE_ALIGNMENT_SECONDS));
 
-    Quaternion blended;
-    math->QuatSlerp(blended, m_EntryOrient, laneQuat, blend);
+    Quaternion const blended = BlendQuaternions(m_EntryOrient, laneQuat, blend);
 
-    Matrix blendedRotation;
-    math->QuaternionToMatrix(blendedRotation, blended);
-    m_LanePose.rotation = blendedRotation;
+    m_LanePose.rotation = QuaternionToMatrix(blended);
 
     double const keep = 1.0 - blend;
     double const laneX = (double)blend * m_LanePose.translation.x;

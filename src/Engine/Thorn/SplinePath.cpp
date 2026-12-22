@@ -11,6 +11,7 @@
 
 #include "ThornInternal.h"
 #include "ThornMath.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +23,7 @@
 
 // Position: two Catmull-Rom samples, then a lerp.
 // Tangent: two Catmull-Rom tangent samples, then a lerp.
-// Orientation: two Catmull-Rom quaternion samples, then the math engine's QuatSlerp.
+// Orientation: two Catmull-Rom quaternion samples, then BlendQuaternions.
 // IMotionPath::GetOrientationAt and GetTransformAt: the position variant turns the tangent into
 // a rotation, the orientation variant evaluates the orientation spline. CSplinePath's
 // IMotionPath overrides branch on m_Orientation.
@@ -45,21 +46,6 @@ namespace
     const int FIRST_LIVE = 1; // Index 0 is the start ghost.
     const Quaternion IDENTITY_QUATERNION = {1.0f, 0.0f, 0.0f, 0.0f};
 } // namespace
-
-void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
-    const Quaternion& a, const Quaternion& b, const float* t)
-{
-    // dst may be a or b.
-    Quaternion result;
-    math->QuatSlerp(result, a, b, *t);
-    dst = result;
-}
-
-void CoreQuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, const float* t)
-{
-    CI3DMathEngine* math = AcquireThornMathEngine();
-    CoreQuatSlerpWithMath(math, dst, a, b, t);
-}
 
 // Types and helpers local to this file.
 namespace
@@ -325,7 +311,7 @@ namespace
         }
 
         // The position variant returns -7. The orientation variant converts the rotation to a
-        // quaternion (MatrixToQuaternion of the shared spline math engine), sets the point
+        // quaternion (MatrixToQuaternion), sets the point
         // through SetPoint (failure -> -1) and then the orientation through SetOrientation,
         // returning that result.
         // Retail: 0x06f35270
@@ -333,8 +319,7 @@ namespace
         {
             if (!m_Orientation)
                 return SPLINE_POSITION_ONLY;
-            Quaternion orientation;
-            AcquireThornMathEngine()->MatrixToQuaternion(orientation, transform->rotation);
+            Quaternion orientation = MatrixToQuaternion(transform->rotation);
             if (SetPoint(index, &transform->translation) != GR_OK)
                 return GR_GENERIC;
             return SetOrientation(index, &orientation);
@@ -355,8 +340,7 @@ namespace
             for (unsigned int index = 0; index < count; ++index)
             {
                 positions[index] = transforms[index].translation;
-                AcquireThornMathEngine()->MatrixToQuaternion(orientations[index],
-                                                             transforms[index].rotation);
+                orientations[index] = MatrixToQuaternion(transforms[index].rotation);
             }
 
             LoadPoints(positions.data(), count);
@@ -379,7 +363,7 @@ namespace
             GetKeyOrientation(index, &orientation);
             GetKeyPoint(index, &position);
             outTransform->translation = position;
-            AcquireThornMathEngine()->QuaternionToMatrix(outTransform->rotation, orientation);
+            outTransform->rotation = QuaternionToMatrix(orientation);
             return GR_GENERIC;
         }
 
@@ -403,7 +387,7 @@ namespace
                 Quaternion orientation;
                 if (!EvalOrientation(&t, &orientation))
                     return GR_GENERIC;
-                AcquireThornMathEngine()->QuaternionToMatrix(outTransform->rotation, orientation);
+                outTransform->rotation = QuaternionToMatrix(orientation);
                 return GR_OK;
             }
 
@@ -446,7 +430,7 @@ namespace
                 return GR_GENERIC;
             Matrix rotation;
             rotation = ThornMath::TangentFrame(tangent);
-            AcquireThornMathEngine()->MatrixToQuaternion(*outOrientation, rotation);
+            *outOrientation = MatrixToQuaternion(rotation);
             return GR_OK;
         }
 
@@ -911,7 +895,7 @@ namespace
             Quaternion sampleB;
             EvalCrOrientation(q0, q1, q2, q3, u0, sampleA);
             EvalCrOrientation(q0, q1, q2, q3, u1, sampleB);
-            CoreQuatSlerp(*out, sampleA, sampleB, &fraction);
+            *out = BlendQuaternions(sampleA, sampleB, fraction);
             return true;
         }
 
@@ -990,7 +974,6 @@ namespace
         if (outInnerUnknown != nullptr)
             *outInnerUnknown = nullptr;
 
-        // Both variants are constructed without acquiring the math engine.
         CSplinePath* object = new (std::nothrow) CSplinePath(orientation);
         if (object == nullptr)
             return nullptr;

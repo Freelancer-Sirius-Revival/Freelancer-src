@@ -180,11 +180,6 @@ inline void GameLightVirtualDisable(CGameLight* light)
     light->Disable();
 }
 
-// The game light unit's lazily acquired CI3DMathEngine. Its only readers are
-// CGameLight::AttachLocalXform and CGameLight::Tick.
-struct CI3DMathEngine;
-extern CI3DMathEngine* g_GameLightMath;
-
 // Construct a CGameLight in place (the CEngineLight part with LIGHT_NONE, then the CGameLight
 // fields).
 CGameLight* GameLightConstruct(CGameLight* light);

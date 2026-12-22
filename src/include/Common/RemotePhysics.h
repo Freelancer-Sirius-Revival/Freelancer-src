@@ -60,7 +60,7 @@ public:
     virtual ~CRemotePhysicsSimulation();                                         // Common only
     // Feeds one network sample to the three
     // dead-reckoning sub-objects: the position verbatim, then the orientation's first two
-    // basis columns from CI3DMathEngine::QuaternionToMatrix. Common only.
+    // basis columns from QuaternionToMatrix. Common only.
     virtual void RemoteUpdate(Vector const& position, Quaternion const& orientation,
                               double timestamp);
 
@@ -170,7 +170,7 @@ private:
 
 protected:
     // The orthonormal basis Doit() rebuilds each tick, written by
-    // CI3DMathEngine::MatrixToQuaternion in (W,X,Y,Z) order.
+    // MatrixToQuaternion in (W,X,Y,Z) order.
     Quaternion m_Orientation;
     // Mirror of m_PositionDRV.m_ProjectedPosition.
     Vector m_ProjectedPosition;

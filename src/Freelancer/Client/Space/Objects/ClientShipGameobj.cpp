@@ -68,6 +68,7 @@
 #include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Common/Graphics/VisEffectArch.h"
 #include "CreateEffect.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdio>
@@ -977,11 +978,8 @@ unsigned* CClientShipGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera,
         }
 
         UpdateDrawLighting(camera);
-        // ship.cpp's own 3D math engine.
         Transform const& shipXform = GetTransform();
-        Transform pilotXform;
-        GetShipMathEngine()->MulTransform(pilotXform, shipXform,
-                                          m_PilotTransform);
+        Transform pilotXform = MultiplyTransforms(shipXform, m_PilotTransform);
         m_PilotMeshHolder.SetMatrix(&pilotXform);
         DALib::g_Renderer->RenderInstance(camera, m_PilotMeshHolder.EngineInstance, 1.0f, DRAW_PICK_SWITCH, nullptr, extra);
     }

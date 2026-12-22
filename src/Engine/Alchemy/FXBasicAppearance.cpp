@@ -9,6 +9,7 @@
 
 #include "Shared.h"
 #include "Render/ICamera.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <new>
@@ -207,15 +208,13 @@ namespace AlchemyImpl
 
         const bool frameLookup = UsesParticleFrames();
         const bool streak = (m_Descriptor->Flags & APP_FLAG_MOTION_BLUR) != 0;
-        Transform viewWorld;
-        ComposeTransform(&viewWorld, g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
+        Transform const viewWorld = MultiplyTransforms(*g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
         TextureFrame frame;
         LoadSpriteFrame(&frame);
         int lastFrame = -1;
         for (const PooledParticle* particle = m_InstanceListHead; particle != nullptr; particle = particle->Next)
         {
-            Vector center;
-            Shared3DMath()->TransformXform(center, viewWorld, particle->Pos);
+            Vector const center = TransformPoint(viewWorld, particle->Pos);
             if (center.z > 0.0f)
                 continue;
             const float lifeShare = LifeShare(*particle);
@@ -231,8 +230,7 @@ namespace AlchemyImpl
 
             if (streak)
             {
-                Vector velocity;
-                Shared3DMath()->TransformMatrix(velocity, viewWorld.rotation, particle->Vel);
+                Vector const velocity = RotateVector(viewWorld.rotation, particle->Vel);
                 const Vector direction = Normalize(Cross(Cross(center, velocity), center));
                 const float shift = Dot(velocity, direction) * STREAK_SHIFT_SCALE;
                 const Vector tail = {center.x - direction.x * shift, center.y - direction.y * shift, center.z};
@@ -261,8 +259,7 @@ namespace AlchemyImpl
     void CFXBasicAppearance::FillTriangleGeometry()
     {
         const bool frameLookup = UsesParticleFrames();
-        Transform viewWorld;
-        ComposeTransform(&viewWorld, g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
+        Transform const viewWorld = MultiplyTransforms(*g_DrawCookie->GetViewTransform(), m_NodeWorldXform);
         TextureFrame frame;
         LoadSpriteFrame(&frame);
         float u[3];
@@ -277,8 +274,7 @@ namespace AlchemyImpl
             if (alpha < MIN_ALPHA)
                 continue;
             const float size = (float)(EvalRamp(m_Descriptor->PrimarySizeRamp, lifeShare) * scale);
-            Vector center;
-            Shared3DMath()->TransformXform(center, viewWorld, particle->Pos);
+            Vector const center = TransformPoint(viewWorld, particle->Pos);
             const unsigned long diffuse = ParticleDiffuse(lifeShare, alpha);
             const float angle = (float)EvalRamp(m_Descriptor->TexFrameRamp, lifeShare);
             const float cosine = std::cos(angle);

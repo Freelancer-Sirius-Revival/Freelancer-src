@@ -8,13 +8,13 @@
 #include "ObjectInternal.h"
 
 #include "Common/PhySys.h"
+#include "X86Math/X86Math.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 using CmnCobject::GetObjectDBSystemID;
-using CmnCobject::RotateWorldToObjectSpace;
 
 // ============================================================================
 // CLoot implementation
@@ -95,7 +95,7 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 
     PhySys::AddToVelocity(this, velocity);
     // World-space angularVelocity rotated into object space.
-    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Transform.rotation, angularVelocity));
+    PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
 
 // Switch to the loot ID when the owner can collide with the crate again.

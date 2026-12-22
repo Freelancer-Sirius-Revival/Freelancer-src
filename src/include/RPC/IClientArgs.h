@@ -390,7 +390,7 @@ struct PayloadServerCfgInterfaceNotification
 // IClient::SendServerSetCamera, FLPACKET_SERVER_SET_CAMERA (channel 2, opcode 0x4b). Nine
 // dwords copied straight through; the receiver moves the four of Orient as floats. The
 // argument IS the wire payload. Server.dll's builder is pub::Player::SetCamera: Position =
-// transform.Translation, Orient = CI3DMathEngine::MatrixToQuaternion(transform.Rotation) in
+// transform.Translation, Orient = MatrixToQuaternion(transform.Rotation) in
 // (W,X,Y,Z) order, then fov and aspect; the field names below are that builder's.
 struct PayloadServerSetCamera
 {

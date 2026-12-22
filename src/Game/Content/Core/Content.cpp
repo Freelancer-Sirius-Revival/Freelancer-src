@@ -4,7 +4,7 @@
 // CreateInstance matches the name against the 23 controllers (GameSupport,
 // SpaceSupport, BaseSupport, DestroyMission, SpacePop, BasePop, StoryLauncher, Story,
 // Mission_01a .. Mission_13, GenericMission), each with its own factory function. The file
-// also holds the GCS clamp switch and the lazily acquired 3DMathEngine the module shares.
+// also holds the GCS clamp switch.
 //
 // Retail: Content.dll.
 
@@ -42,13 +42,6 @@ bool __cdecl ContentIsGcsClampEnabled()
 void __cdecl SpacePopSetGcsClampEnabled(bool enabled)
 {
     ContentSetGcsClampEnabled(enabled);
-}
-
-// The module's one math engine, created by Create3DMathEngine on first use.
-CI3DMathEngine* ContentMathEngine()
-{
-    static CI3DMathEngine* engine = nullptr;
-    return MathEngineCached(engine);
 }
 
 IDLL::IDLL()

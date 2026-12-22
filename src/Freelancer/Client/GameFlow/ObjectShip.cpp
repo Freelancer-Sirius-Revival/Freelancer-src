@@ -54,27 +54,11 @@ namespace
     // The CObjectShip singleton. Written by RebuildModel, cleared by the destructor.
     CObjectShip* s_GFObjectShip = nullptr;
 
-    // ObjectShip.cpp's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* s_ObjectShipMath = nullptr;
-    // The second one, GFShipPlaceOnMount's.
-    CI3DMathEngine* s_ObjectShipMountMath = nullptr;
-
-    CI3DMathEngine* ObjectShipMath()
-    {
-        return MathEngineCached(s_ObjectShipMath);
-    }
-
-    CI3DMathEngine* ObjectShipMountMath()
-    {
-        return MathEngineCached(s_ObjectShipMountMath);
-    }
-
     // The inverse frame the ObjectShip functions build inline: R^T P negated as the
     // translation, R transposed as the rotation.
     void ShipInverseFrame(Transform& out, Matrix const& r, Vector const& p)
     {
-        Vector rotated;
-        ShipTransposeRotate(rotated, r, p);
+        Vector const rotated = InverseRotateVector(r, p);
         Vector negated;
         negated.x = -rotated.x;
         negated.y = -rotated.y;
@@ -100,14 +84,6 @@ namespace
         out->Value = StringAlloc(buffer, false);
     }
 } // namespace
-
-// Retail: 0x00447be0
-void ShipTransposeRotate(Vector& out, Matrix const& m, Vector const& v)
-{
-    Vector scratch;
-    ObjectShipMath()->TransposeTransform(scratch, m, v);
-    out = scratch;
-}
 
 // ---------------------------------------------------------------------------------------
 // The description
@@ -198,9 +174,7 @@ void ObjectShipEngineFX::Update(float delta)
     local.translation = Pos;
     Transform const* const instanceXform =
         DALib::g_Engine->GetInstanceTransform(Instance);
-    Transform product;
-    ObjectShipMath()->MulTransform(product, *instanceXform, local);
-    Transform xform = product;
+    Transform xform = MultiplyTransforms(*instanceXform, local);
 
     Particles.GetEffect()->SetTransform(FX_TRANSFORM_WORLD, &xform);
     // ComposeTransforms and Update take the float delta as a pointer-sized argument.
@@ -915,12 +889,10 @@ void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
     Transform inverse;
     ShipInverseFrame(inverse, mountRotation, mountPos);
 
-    // This function's own math engine.
     Transform frameXform;
     frameXform.rotation = frame->Orient;
     frameXform.translation = frame->Pos;
-    Transform placed;
-    ObjectShipMountMath()->MulTransform(placed, frameXform, inverse);
+    Transform const placed = MultiplyTransforms(frameXform, inverse);
 
     Transform copy = placed;
     DALib::g_Engine->SetInstanceMatrix(instance, &copy);
@@ -953,14 +925,11 @@ Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, Ins
 
     Transform hpInverse;
     ShipInverseFrame(hpInverse, hpXform->rotation, hpXform->translation);
-    Transform relative;
-    ObjectShipMath()->MulTransform(relative, hpInverse, *rootXform);
-    Transform relativeCopy = relative;
+    Transform relativeCopy = MultiplyTransforms(hpInverse, *rootXform);
 
     Transform localInverse;
     ShipInverseFrame(localInverse, localRotation, localPos);
-    Transform result;
-    ObjectShipMath()->MulTransform(result, localInverse, relativeCopy);
+    Transform const result = MultiplyTransforms(localInverse, relativeCopy);
 
     out.Pos = result.translation;
     out.Orient = result.rotation;

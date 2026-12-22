@@ -78,8 +78,8 @@ struct CEffectBase
     // EngineIndex is -1. When the watcher is empty: link into the type bucket if needed, then
     // EffectFlags |= EFFECT_FLAG_DEACTIVATED (the original calls itself first and recurses
     // without end). Otherwise: FrozenVelocity = the velocity of the instance's CObject, or
-    // zero; LocalXform = GetInstanceTransform(index) × local through
-    // CI3DMathEngine::MulTransform; EngineIndex = -1.
+    // zero; LocalXform = GetInstanceTransform(index) × local;
+    // EngineIndex = -1.
     void FreezeToWorld();
     // The effect's own GetWorldPos (world position and radius), the camera's view transform
     // applied, then the camera's ClassifySphere with the view-space centre and the radius:

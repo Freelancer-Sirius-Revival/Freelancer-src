@@ -11,6 +11,7 @@
 #include "Common/PhyCollisionStateManager.h"
 #include "Decomp/BitCast.h"
 #include "ivp_utility/ivp_core_trap.h"
+#include "X86Math/X86Math.h"
 
 using namespace CmnPhySys;
 
@@ -510,14 +511,11 @@ namespace
     // Retail: 0x06284fc0
     void PhySys_BeamObject(CObject* object, Transform const* newXform, bool optimize)
     {
-        CI3DMathEngine* const math = Acquire3DMathEngine();
-
         IVP_U_Point position;
         position.set(newXform->translation.x, newXform->translation.y, newXform->translation.z);
 
         // The engine's (W, X, Y, Z) stored as IVP's (x, y, z, w).
-        Quaternion quat;
-        math->MatrixToQuaternion(quat, newXform->rotation);
+        Quaternion const quat = MatrixToQuaternion(newXform->rotation);
         IVP_U_Quat rotation;
         rotation.x = quat.x;
         rotation.y = quat.y;
@@ -542,11 +540,9 @@ namespace
                 offset.y = (float)((double)phantomPosition.y - object->GetPosition().y);
                 offset.z = (float)((double)phantomPosition.z - object->GetPosition().z);
 
-                Vector local;
-                math->TransformMatrix(local, invRotation, offset);
+                Vector const local = RotateVector(invRotation, offset);
 
-                Vector newPosition;
-                math->TransformXform(newPosition, *newXform, local);
+                Vector const newPosition = TransformPoint(*newXform, local);
                 Vector target;
                 target.x = newPosition.x;
                 target.y = newPosition.y;
@@ -578,12 +574,9 @@ namespace
                 continue;
             }
 
-            CI3DMathEngine* const math = Acquire3DMathEngine();
             Transform const childOld = childObject->GetTransform();
-            Transform relative;
-            math->MulTransform(relative, *invXform, childOld);
-            Transform childNew;
-            math->MulTransform(childNew, *newXform, relative);
+            Transform const relative = MultiplyTransforms(*invXform, childOld);
+            Transform childNew = MultiplyTransforms(*newXform, relative);
 
             if (childObject->PhysicsControlMode == PhySys::ANIM_TECHNIQUE_GOLEM)
             {
@@ -617,8 +610,7 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
     newXform.translation.z = pos.z;
 
     // The inverse of Object's current transform.
-    Vector rotated;
-    Acquire3DMathEngine()->TransposeTransform(rotated, object->GetOrientation(), object->GetPosition());
+    Vector const rotated = InverseRotateVector(object->GetOrientation(), object->GetPosition());
     Transform invXform;
     invXform.rotation = PhySys_Transpose(object->GetOrientation());
     invXform.translation.x = -rotated.x;

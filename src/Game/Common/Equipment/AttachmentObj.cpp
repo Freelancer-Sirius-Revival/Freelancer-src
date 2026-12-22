@@ -80,13 +80,8 @@ namespace
         joint.Max2 = 0;
         joint.ParentPos = parentData.Position;
         joint.ChildPos = childData.Position;
-        CI3DMathEngine* const math = Acquire3DMathEngine();
-        Matrix combined;
-        math->MulMatrix(combined, parentData.Orient, childData.Orient);
-        joint.Orient = combined;
-        Vector axis;
-        math->TransformMatrix(axis, joint.Orient, childData.Axis);
-        joint.Axis = axis;
+        joint.Orient = MultiplyMatrices(parentData.Orient, childData.Orient);
+        joint.Axis = RotateVector(joint.Orient, childData.Axis);
 
         // A range >= 2pi opens the limits to [-pi, pi]; a NaN range takes the wrap path.
         double parentRange = (double)parentData.Maximum - parentData.Minimum;

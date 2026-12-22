@@ -11,7 +11,7 @@
 #include "AsteroidBillboardBatch.h"
 #include "CliDynamicAsteroidGameobj.h"
 #include "CliAsteroidMed.h"
-#include "NebulaEffect.h" // g_CloudsMath, read by BuildExclusionRings
+#include "NebulaEffect.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Common/Archetype.h"
@@ -823,9 +823,7 @@ void AsteroidBand::BuildExclusionRings()
         local.y = 0.0f;
         local.z = (float)(sin(angle) * radiusZ);
         part->Pos = local;
-        // g_CloudsMath is tested inside the loop and acquired when still null.
-        Vector world;
-        MathEngineCached(g_CloudsMath)->TransformMatrix(world, mathOrient, local);
+        Vector const world = RotateVector(mathOrient, local);
         part->Pos.x = world.x + zonePos.x;
         part->Pos.y = world.y + zonePos.y;
         part->Pos.z = world.z + zonePos.z;

@@ -26,6 +26,7 @@
 #include "Common/Loot.h"
 #include "Common/FLIDMaker.h"
 #include "Common/DecompExtended.h"
+#include "X86Math/X86Math.h"
 
 // Constants local to this file.
 namespace
@@ -193,7 +194,7 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vecto
     record.ShipID = obj->GetID();
     record.JumpObjTypeBits = bits;
     record.Position = pos;
-    Server_MatrixToQuat(record.Orientation, orient);
+    record.Orientation = MatrixToQuaternion(orient);
 
     for (CObserver& view : m_Players)
     {

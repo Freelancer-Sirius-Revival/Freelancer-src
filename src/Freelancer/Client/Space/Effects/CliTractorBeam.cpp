@@ -53,9 +53,6 @@ namespace
     // 1/RAND_MAX as a float.
     constexpr float RAND_UNIT = 1.0f / RAND_MAX;
 
-    // The beam draw's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* s_TractorBeamMath = nullptr;
-
     // `rand() * scale * RAND_UNIT`, unrounded.
     // Retail: 0x0053ebe0
     double RandomScaled(float scale)
@@ -237,8 +234,7 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
                 coneDir.y = (float)(sin(theta) * sinSpread);
                 coneDir.z = cosSpread;
 
-                Vector local;
-                MathEngineCached(s_TractorBeamMath)->TransformMatrix(local, lookMatrix, coneDir);
+                Vector const local = RotateVector(lookMatrix, coneDir);
 
                 // The arc from the beam end to centre + local, bent about centre.
                 line.End.x = local.x + centre[0];

@@ -291,9 +291,7 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
         }
     }
 
-    // The math engine is created lazily.
-    Quaternion quat0;
-    Acquire3DMathEngine()->MatrixToQuaternion(quat0, reference);
+    Quaternion const quat0 = MatrixToQuaternion(reference);
 
     // The spread quaternion: w = cos(half), k = sin(half) / |randomAxis|, both rounded to
     // float; xyz = randomAxis * k, one float product each.
@@ -309,10 +307,9 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
     quat1.y = randomAxis.y * axisScale;
     quat1.z = randomAxis.z * axisScale;
 
-    Quaternion combined;
-    Acquire3DMathEngine()->MulQuat(combined, quat0, quat1);
+    Quaternion const combined = MultiplyQuaternions(quat0, quat1);
 
-    Acquire3DMathEngine()->QuaternionToMatrix(frame, combined);
+    frame = QuaternionToMatrix(combined);
 
     // Unconditional copy before the branch. working is what BuildOrientationBasis receives as
     // its reference.
@@ -365,19 +362,6 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
 
     out = working;
     return &out;
-}
-
-// The by-value vector is copied to a local and passed to the lazily created math engine's
-// TransformMatrix.
-// Retail: 0x062e2c00
-Vector TransformVectorByMatrix(Matrix const& m, Vector const& v)
-{
-    Vector const src = v;
-    Vector result;
-    Acquire3DMathEngine()->TransformMatrix(result,
-                                           m,
-                                           src);
-    return result;
 }
 
 // Helpers local to this file.
@@ -448,10 +432,8 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
     float const angleZ = LimitClampedAcos(MatrixColumn2(*targetFrame), col2);
     float const angleY = LimitClampedAcos(MatrixColumn1(*targetFrame), col1);
 
-    // The math engine is created lazily.
     Vector const angularVelocity = obj->GetAngularVelocity();
-    Vector localAngularVelocity;
-    Acquire3DMathEngine()->TransposeTransform(localAngularVelocity, frame, angularVelocity);
+    Vector const localAngularVelocity = InverseRotateVector(frame, angularVelocity);
 
     // The unrounded value is tested; only less stores 0.
     double const angularSpeedXYD = std::sqrt((double)localAngularVelocity.x * localAngularVelocity.x +
@@ -605,8 +587,7 @@ namespace
 
         Vector const perpRight = MatrixColumn0(perpFrame);
         Transform const& xform = elem->Iface->GetTransform();
-        Vector localRight;
-        Acquire3DMathEngine()->TransposeTransform(localRight, xform.rotation, perpRight);
+        Vector const localRight = InverseRotateVector(xform.rotation, perpRight);
 
         Vector rollAxis{ -bankLocal.y, bankLocal.x, 0.0f };
         BankNormalizeOrZero(rollAxis);
@@ -655,9 +636,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
         if (!(aligned < (double)BANK_WORLD_ALIGNED_COSINE))
             return false;
         Transform const& xform = elem->Iface->GetTransform();
-        Vector local;
-        Acquire3DMathEngine()->TransposeTransform(local, xform.rotation, bankVector);
-        bankLocal = local;
+        bankLocal = InverseRotateVector(xform.rotation, bankVector);
     }
     else
     {
@@ -875,7 +854,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
     BuildOrientationBasis(finalFrame, tailXform.rotation, negTailForward, &tailUp);
     workingFrame = finalFrame;
 
-    bankVector = TransformVectorByMatrix(elem->Iface->GetTransform().rotation, bankLocal);
+    bankVector = RotateVector(elem->Iface->GetTransform().rotation, bankLocal);
 
     return steered;
 }
@@ -927,12 +906,9 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
                               a.e[0][1], a.e[1][1], a.e[2][1],
                               a.e[0][2], a.e[1][2], a.e[2][2]);
 
-    // The math engine is created lazily.
-    Matrix relativeMat;
-    Acquire3DMathEngine()->MulMatrix(relativeMat, b, transposedA);
+    Matrix const relativeMat = MultiplyMatrices(b, transposedA);
 
-    Quaternion quat;
-    Acquire3DMathEngine()->MatrixToQuaternion(quat, relativeMat);
+    Quaternion const quat = MatrixToQuaternion(relativeMat);
 
     // -1 is tested first, then 1.
     float clampedW = quat.w;
@@ -957,8 +933,7 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
         axis.z = (float)(inv * axis.z);
     }
 
-    Vector localAxis;
-    Acquire3DMathEngine()->TransposeTransform(localAxis, a, axis);
+    Vector const localAxis = InverseRotateVector(a, axis);
 
     // Scale x/y so the larger of the two is 1.
     Vector scaled = localAxis;
@@ -980,8 +955,7 @@ Vector TurnHelper::GetAngularThrottle(Matrix const& a, Matrix const& b, float* o
             scaled.z = -1.0f;
     }
 
-    Vector worldThrottle;
-    Acquire3DMathEngine()->TransformMatrix(worldThrottle, a, scaled);
+    Vector worldThrottle = RotateVector(a, scaled);
 
     if (angle2 > PI_FLOAT)
     {

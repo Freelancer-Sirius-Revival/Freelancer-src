@@ -76,10 +76,7 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
     halfExtent.y = Height * -0.5f;
     halfExtent.z = 0.0f;
 
-    Vector rotated;
-    UIWidgetMathEngine()->TransformMatrix(rotated,
-                                          newXform->rotation,
-                                          halfExtent);
+    Vector const rotated = RotateVector(newXform->rotation, halfExtent);
 
     local.translation.x = rotated.x + newXform->translation.x;
     local.translation.y = rotated.y + newXform->translation.y;
@@ -95,14 +92,12 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
     corner.x = Width * -0.5f;
     corner.y = Height * 0.5f;
     corner.z = 0.0f;
-    Vector topLeft;
-    UIWidgetMathEngine()->TransformXform(topLeft, xform, corner);
+    Vector topLeft = TransformPoint(xform, corner);
 
     corner.x = Width * 0.5f;
     corner.y = Height * -0.5f;
     corner.z = 0.0f;
-    Vector bottomRight;
-    UIWidgetMathEngine()->TransformXform(bottomRight, xform, corner);
+    Vector bottomRight = TransformPoint(xform, corner);
 
     // Both corners projected by the Win3D scene camera; the results are not tested.
     ICamera* const scene = AsCamera(Win3DGetCamera());

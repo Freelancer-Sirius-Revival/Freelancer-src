@@ -134,8 +134,7 @@ void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
         DALib::g_Engine->GetInstanceTransform(engineIndex);
 
 
-    Transform world;
-    MathEngineCached(g_GameLightMath)->MulTransform(world, *instance, m_LocalXform);
+    Transform world = MultiplyTransforms(*instance, m_LocalXform);
     SetTransform(&world.rotation, &world.translation);
 
     // The free-motion velocity = 0.
@@ -418,8 +417,6 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
     light->SetRadius(last->Intensity * RangeScale);
 }
 
-CI3DMathEngine* g_GameLightMath = nullptr;
-
 // Move the light before ticking its animation, which may delete it.
 // Retail: 0x00537860
 void CGameLight::Tick(float dt)
@@ -443,8 +440,7 @@ void CGameLight::Tick(float dt)
     {
         Transform const* const instance = DALib::g_Engine->GetInstanceTransform(
             m_EngineIndex);
-        Transform world;
-        MathEngineCached(g_GameLightMath)->MulTransform(world, *instance, m_LocalXform);
+        Transform world = MultiplyTransforms(*instance, m_LocalXform);
         SetTransform(&world.rotation, &world.translation);
     }
     if (m_Anim.Keys != nullptr)

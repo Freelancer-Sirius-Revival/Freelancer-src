@@ -8,6 +8,7 @@
 #include "ThornScene.h"
 #include "ThornSceneInternal.h"
 #include "ThornMath.h"
+#include "X86Math/X86Math.h"
 
 #include <cstring>
 
@@ -36,27 +37,6 @@ namespace
     void ReadColumn(const Matrix* m9, int col, Vector* v)
     {
         *v = {m9->e[0][col], m9->e[1][col], m9->e[2][col]};
-    }
-
-    Genresult SceneQuatToMatrix(CI3DMathEngine* math, Matrix* out, const Quaternion& source)
-    {
-        Quaternion quaternionInput;
-        Matrix matrixResult;
-        quaternionInput = source;
-        const Genresult status = math->QuaternionToMatrix(matrixResult, quaternionInput);
-        *out = matrixResult;
-        return status;
-    }
-
-    // Takes an already prepared inverse; builds none and checks
-    // no pointers.
-    // Retail: 0x06f44ce0
-    void MulTransformByPreparedInverse(const Transform* inverse, Transform* destination, const Transform* source)
-    {
-        CI3DMathEngine* math = AcquireThornMathEngine();
-        Transform result;
-        SceneMathMulTransform(math, &result, inverse, source);
-        *destination = result;
     }
 
     // Part of BuildAxisFrame: Up cross Front, Z/Y/X float stores.
@@ -130,35 +110,10 @@ namespace
     }
 } // namespace
 
-Genresult SceneMathMulTransform(CI3DMathEngine* math, Transform* out, const Transform* a, const Transform* b)
-{
-    Transform leftInput;
-    Transform rightInput;
-    Transform result;
-    leftInput = *a;
-    rightInput = *b;
-    const Genresult status = math->MulTransform(result, leftInput, rightInput);
-    *out = result;
-    return status;
-}
-
-Genresult SceneMathRotate(CI3DMathEngine* math, Vector* out, const Transform* xform, const Vector* source)
-{
-    Transform transformInput;
-    Vector sourceInput;
-    Vector result;
-    transformInput = *xform;
-    sourceInput = *source;
-    const Genresult status = math->Rotate(result, transformInput, sourceInput);
-    *out = result;
-    return status;
-}
-
-// Inverts the csys, then applies the inverse with MulTransformByPreparedInverse.
 void MulXformByInverseCsys(const ThornCsys* csys, Transform* xform12)
 {
     const Transform inverse = InvertTransform(*csys);
-    MulTransformByPreparedInverse(&inverse, xform12, xform12);
+    *xform12 = MultiplyTransforms(inverse, *xform12);
 }
 
 // Look-at frame from direction + Lua up/front axis IDs (0..5).
@@ -320,24 +275,6 @@ void EvalLightProps(ThornLightProps* out, const ThornLightProps* capture,
         out->On = target->On;
 }
 
-// The QuaternionToMatrix result is not tested and there is no identity
-// fallback.
-void Quat4ToMat9(Matrix* out9, const Quaternion* src4)
-{
-    Quaternion quat = *src4;
-    CI3DMathEngine* math = AcquireThornMathEngine();
-    SceneQuatToMatrix(math, out9, quat);
-}
-
-void SlerpQuat4(Quaternion* out4, const Quaternion& from4, const Quaternion& to4, const float* u)
-{
-    CI3DMathEngine* math = AcquireThornMathEngine();
-    // out4 may be from4 or to4.
-    Quaternion resultQuat;
-    math->QuatSlerp(resultQuat, from4, to4, *u);
-    *out4 = resultQuat;
-}
-
 // Each component: (To - From) * Scale + From, rounded once to float.
 void LerpSpatialPosition(Vector* resultPosition, const Vector* from, const Vector* to, const float* scale)
 {
@@ -361,20 +298,11 @@ void ApplyAxisRotation(Matrix* orient9, const Quaternion& baseQuat4, int axisID,
     const unsigned int kind = (unsigned int)axisID;
     Matrix rot = ThornMath::AxisRotation(kind, deltaDeg);
 
-    CI3DMathEngine* math = AcquireThornMathEngine();
-    Quaternion baseQuaternion;
-    Matrix baseMatrix;
-    baseQuaternion = baseQuat4;
-    math->QuaternionToMatrix(baseMatrix, baseQuaternion);
-    Matrix base9 = baseMatrix;
-    math = AcquireThornMathEngine();
-    Matrix resultMatrix;
+    Matrix const base9 = QuaternionToMatrix(baseQuat4);
     if (kind <= THORN_AXIS_Z)
-        SceneMathMulMatrix(math, &resultMatrix, &rot, &base9);
+        *orient9 = MultiplyMatrices(rot, base9);
     else
-        SceneMathMulMatrix(math, &resultMatrix, &base9, &rot);
-    // Copied before the primary orientation callback.
-    *orient9 = resultMatrix;
+        *orient9 = MultiplyMatrices(base9, rot);
 }
 
 // reverseStores stores Z/Y/X (the position), else X/Y/Z (the target). The child word is the

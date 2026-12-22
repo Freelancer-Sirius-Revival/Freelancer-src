@@ -15,13 +15,6 @@
 
 #include <math.h>
 
-// Helpers local to this file.
-namespace
-{
-    // CButtonScaler::Update's lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_ButtonScalerMath = nullptr;
-} // namespace
-
 // ---------------------------------------------------------------------------------------------
 // CButtonMover
 // ---------------------------------------------------------------------------------------------
@@ -209,14 +202,14 @@ void CButtonScaler::Update()
         }
 
         // Identity rotation, translation copied from the instance's current transform,
-        // the rotation scaled by the math engine, then SetInstanceMatrix + UpdateInstance.
+        // the rotation scaled, then SetInstanceMatrix + UpdateInstance.
         const InstanceIndex instance = entry.Control->GetMeshHolder().EngineInstance;
         Transform xform;
         MatrixSetIdentity(xform.rotation);
         const Transform* const current = DALib::g_Engine->GetInstanceTransform(instance);
         xform.translation = current->translation;
 
-        MathEngineCached(s_ButtonScalerMath)->Scale(xform.rotation, xform.rotation, scale);
+        xform.rotation = ScaleMatrix(xform.rotation, scale);
 
         DALib::g_Engine->SetInstanceMatrix(instance, &xform);
         DALib::g_Engine->UpdateInstance(instance, 0, 0.0f);

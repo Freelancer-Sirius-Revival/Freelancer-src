@@ -115,14 +115,6 @@ namespace
     // The default key ScreenQuadResetDrawBatchCache and the end of ScreenQuadFlush restore.
     unsigned long s_MaterialListKeyDefault = 0;
 
-    // The lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_ScreenQuadMath = nullptr;
-
-
-    CI3DMathEngine* AcquireScreenQuadMath()
-    {
-        return MathEngineCached(s_ScreenQuadMath);
-    }
 
     // Match by texture alone. A batch that is found keeps its blend mode.
     // Retail: 0x004045d0
@@ -499,9 +491,7 @@ bool ScreenQuadEnqueueFlare(ICamera* cam, Vector const* position, ColorRGB const
 {
     // Draw the axis-aligned records first and the rotated vertices last.
     Transform const* const view = cam->GetViewTransform();
-    CI3DMathEngine* const math = AcquireScreenQuadMath();
-    Vector camSpace;
-    math->TransformXform(camSpace, *view, *position);
+    Vector const camSpace = TransformPoint(*view, *position);
 
     // Depth z - z * FLARE_DEPTH_BIAS, stored as a float; only in front of the near plane
     // (unordered continues).
@@ -809,9 +799,7 @@ bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float s
                                    float* outInvDepth)
 {
     Transform const* const view = cam->GetViewTransform();
-    CI3DMathEngine* const math = AcquireScreenQuadMath();
-    Vector camSpace;
-    math->TransformXform(camSpace, *view, *position);
+    Vector const camSpace = TransformPoint(*view, *position);
 
     // Only in front of the near plane (unordered continues).
     if ((double)camSpace.z - (double)cam->GetZNear() >= 0.0)

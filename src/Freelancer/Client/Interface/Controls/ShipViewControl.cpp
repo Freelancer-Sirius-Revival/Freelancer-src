@@ -97,14 +97,6 @@ namespace
     // The rank FindHardpointForGood starts with: above any index into m_HPList.
     int const NO_LIST_RANK = 9999;
 
-    // This file's lazily acquired math engine.
-    CI3DMathEngine* s_ShipViewMath = nullptr;
-
-    CI3DMathEngine* GetShipViewMath()
-    {
-        return MathEngineCached(s_ShipViewMath);
-    }
-
     // The table order also determines the order of the hardpoint list.
     struct HPTypeCaption
     {
@@ -699,8 +691,7 @@ void CShipViewControl::CentreOnLongestAxis(Transform& turned)
     along.x = radius * axis.x;
     along.y = axis.y * radius;
     along.z = axis.z * radius;
-    Vector tip;
-    GetShipViewMath()->TransformXform(tip, turned, along);
+    Vector const tip = TransformPoint(turned, along);
     Transform moved;
     moved.rotation = turned.rotation;
     moved.translation.x = (tip.x - centre.x) * 0.5f;
@@ -897,12 +888,8 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     DALib::g_Engine->GetInstanceExtent(handle, INSTANCE_EXTENT_SUBTREE, &radius, &centre);
     // The transform is fetched again, and the point goes through the HUD target code's math
     // engine, not this file's.
-    Vector world;
-    HUDTransformPoint(
-        DALib::g_Engine->GetInstanceTransform(handle), &world,
-        &centre);
-    Vector local;
-    HUDInverseTransformPoint(&xform, &local, &world);
+    Vector const world = TransformPoint(*DALib::g_Engine->GetInstanceTransform(handle), centre);
+    Vector local = InverseTransformPoint(xform, world);
 
     // The root sphere as a box (local is recomputed between the two halves), then every child
     // folded in.
@@ -910,7 +897,7 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     bounds.Min.x = local.x - radius;
     bounds.Min.y = local.y - radius;
     bounds.Min.z = local.z - radius;
-    HUDInverseTransformPoint(&xform, &local, &world);
+    local = InverseTransformPoint(xform, world);
     bounds.Max.x = local.x + radius;
     bounds.Max.y = local.y + radius;
     bounds.Max.z = local.z + radius;
@@ -986,16 +973,13 @@ void CShipViewControl::PlaceCamera(int placeMode)
             eye.rotation.e[row][2] = (float)(cosValue * m2 - m1 * sinValue);
         }
         Vector centerVec = m_Center;
-        GetShipViewMath()->TransformXform(
-            focus,
-            *DALib::g_Engine->GetInstanceTransform(m_Instance),
-            centerVec);
+        focus = TransformPoint(*DALib::g_Engine->GetInstanceTransform(m_Instance), centerVec);
     }
     else if (placeMode == 0)
     {
         eye = *DALib::g_Engine->GetInstanceTransform(m_Instance);
         Vector centerVec = m_Center;
-        GetShipViewMath()->TransformXform(focus, eye, centerVec);
+        focus = TransformPoint(eye, centerVec);
     }
     else
     {
@@ -1064,8 +1048,7 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     delta.x = extentCentre.x - framed.translation.x;
     delta.y = extentCentre.y - framed.translation.y;
     delta.z = extentCentre.z - framed.translation.z;
-    Vector local;
-    GetShipViewMath()->TransposeTransform(local, framed.rotation, delta);
+    Vector const local = InverseRotateVector(framed.rotation, delta);
     Transform placed;
     SetIdentity9(&placed.rotation);
     placed.translation = local;

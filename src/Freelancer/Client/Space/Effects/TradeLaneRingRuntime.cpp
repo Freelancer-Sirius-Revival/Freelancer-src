@@ -31,6 +31,7 @@
 #include "Space/PlayerBehavior.h"
 #include "Common/Graphics/VisEffectArch.h"
 #include "Common/UtilityEquip.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdint>
@@ -79,14 +80,6 @@ namespace
 
     // Feature of the original that nothing switches on: a flag that starts the travel effect with
     // the enter effect. Only AssignShipToRing and TradeLaneStartCommand start the travel effect.
-
-    // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* s_TlMath = nullptr;
-
-    CI3DMathEngine* TlMath()
-    {
-        return MathEngineCached(s_TlMath);
-    }
 
     // A new list node, next / prev as given, a null one pointing back at the node itself.
     // Retail: 0x0042a7e0
@@ -490,8 +483,7 @@ void TradeLaneRingRuntime::PlaySplashEffect(CClientGameobj* ship)
     TradeLaneRingLaneHardpoint(&hpLocal, ringGo,
                                (shipGameobj->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_FORWARD) != 0);
     Transform const* const ringXform = &ringGo->GetTransform();
-    Vector hpWorld;
-    TlMath()->TransformXform(hpWorld, *ringXform, hpLocal);
+    Vector const hpWorld = TransformPoint(*ringXform, hpLocal);
     Transform xform;
     TransformSetIdentity(xform);
     xform.translation = hpWorld;
@@ -770,9 +762,7 @@ bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float
     CClientGameobj* const ringGo = GetRingGameobj();
     Vector hpLocal;
     TradeLaneRingLaneHardpoint(&hpLocal, ringGo, Forward);
-    Vector hpWorld;
-    HUDTransformPoint(&ringGo->GetTransform(), &hpWorld,
-                      &hpLocal);
+    Vector hpWorld = TransformPoint(ringGo->GetTransform(), hpLocal);
     Transform probe;
     TradeLaneRingMakeTranslationXform(&probe, &hpWorld);
 
@@ -991,9 +981,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     // (TradeLaneRingLaneHardpoint fills its cache as a side effect).
     Vector hpLocal;
     TradeLaneRingLaneHardpoint(&hpLocal, ring->GetRingGameobj(), ring->Forward);
-    Vector hpWorld;
-    HUDTransformPoint(&ring->GetRingGameobj()->GetTransform(),
-                      &hpWorld, &hpLocal);
+    Vector hpWorld = TransformPoint(ring->GetRingGameobj()->GetTransform(), hpLocal);
     Transform unused;
     TradeLaneRingMakeTranslationXform(&unused, &hpWorld);
 

@@ -784,10 +784,6 @@ void ClientObjDB_ProcessCollisions()
 // Variables and helpers local to this file.
 namespace
 {
-    // This file's lazily acquired 3D math engine; ClientObjDB_UpdateRemotePhysics is its only
-    // user.
-    CI3DMathEngine* s_RemotePhysMathEngine = nullptr;
-
     // Whether the ship's engine is off (engine kill). A ship without an engine counts as on.
     bool IsEngineKillOn(CShip* ship)
     {
@@ -878,9 +874,7 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
         CShip* const ship = block->Ship;
         block->Simulation.Doit((double)dt);
 
-        Quaternion orientation;
-        MathEngineCached(s_RemotePhysMathEngine)->MatrixToQuaternion(orientation,
-                                                                      ship->GetOrientation());
+        Quaternion const orientation = MatrixToQuaternion(ship->GetOrientation());
 
         // The position is passed twice.
         bool const syncDue = block->Simulation.CheckForSync(ship->GetPosition(),

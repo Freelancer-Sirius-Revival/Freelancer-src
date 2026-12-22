@@ -604,8 +604,7 @@ void Win3DCursorRay(Vector* ray)
     local.y = (float)(((double)cursorY - cam->ScreenCenterY) / cam->YScale * cam->ZNear);
     local.z = -cam->ZNear;
     Matrix camOrientation = cam->WorldXform.rotation;
-    Vector world;
-    Win3DTransformByMatrix(world, camOrientation, local);
+    Vector const world = RotateVector(camOrientation, local);
     double const inv =
         1.0 / sqrt((double)world.x * world.x +
                    (double)world.y * world.y +
@@ -615,29 +614,7 @@ void Win3DCursorRay(Vector* ray)
     ray->z = (float)(world.z * inv);
 }
 
-void Win3DCursorRayThroughEngine(Vector* ray, CI3DMathEngine*& engine)
-{
-    CSpaceCamera* const cam = Win3DGetCamera();
-    int cursorX = 0;
-    int cursorY = 0;
-    GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
-    Vector local;
-    local.x = (float)(((double)cursorX - cam->ScreenCenterX) / cam->XScale * cam->ZNear);
-    local.y = (float)(((double)cursorY - cam->ScreenCenterY) / cam->YScale * cam->ZNear);
-    local.z = -cam->ZNear;
-    Matrix camOrientation = cam->WorldXform.rotation;
-    Vector world;
-    MathEngineCached(engine)->TransformMatrix(world, camOrientation, local);
-    double const inv =
-        1.0 / sqrt((double)world.x * world.x +
-                   (double)world.y * world.y +
-                   (double)world.z * world.z);
-    ray->x = (float)(world.x * inv);
-    ray->y = (float)(world.y * inv);
-    ray->z = (float)(world.z * inv);
-}
-
-void Win3DCursorRayFromNearPlane(Vector* ray, CI3DMathEngine*& engine)
+void Win3DCursorRayFromNearPlane(Vector* ray)
 {
     CSpaceCamera* const cam = Win3DGetCamera();
     int cursorX = 0;
@@ -646,8 +623,7 @@ void Win3DCursorRayFromNearPlane(Vector* ray, CI3DMathEngine*& engine)
     Vector local;
     cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
     Matrix camOrientation = cam->WorldXform.rotation;
-    Vector world;
-    MathEngineCached(engine)->TransformMatrix(world, camOrientation, local);
+    Vector const world = RotateVector(camOrientation, local);
     double const inv =
         1.0 / sqrt((double)world.x * world.x +
                    (double)world.y * world.y +
@@ -1270,8 +1246,7 @@ namespace
         Vector local;
         cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
         Matrix orientation = cam->WorldXform.rotation;
-        Vector world;
-        Win3DTransformByMatrix(world, orientation, local);
+        Vector world = RotateVector(orientation, local);
         NormalizeX87(world);
         s_MouseRay = world;
 

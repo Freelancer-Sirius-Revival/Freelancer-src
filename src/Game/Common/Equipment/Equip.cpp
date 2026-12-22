@@ -554,16 +554,12 @@ bool CExternalEquip::GetConnectionPosition(Vector* outPos, Matrix* outMatrix) co
 
     if (outPos != nullptr)
     {
-        Vector pos;
-        Acquire3DMathEngine()->TransformXform(pos, *xformPtr, buf.Position);
-        *outPos = pos;
+        *outPos = TransformPoint(*xformPtr, buf.Position);
     }
 
     if (outMatrix != nullptr)
     {
-        Matrix rot;
-        Acquire3DMathEngine()->MulMatrix(rot, xformPtr->rotation, buf.Orient);
-        *outMatrix = rot;
+        *outMatrix = MultiplyMatrices(xformPtr->rotation, buf.Orient);
     }
 
     return true;

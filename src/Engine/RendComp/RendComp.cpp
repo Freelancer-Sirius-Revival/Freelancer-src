@@ -1,6 +1,6 @@
 // DllMain and the registration of the renderer module's six component factories, the factory
-// slots they share, the services record and the math engine, and small helpers for file system access, matrix math
-// and the pipeline submit that the mesh plugins use.
+// slots they share, the services record, and small helpers for file system access, matrix
+// math and the pipeline submit that the mesh plugins use.
 //
 // Retail: RendComp.dll.
 
@@ -17,17 +17,6 @@
 #pragma comment(lib, "dacom.lib")
 
 RendCompServices g_Services = {};
-
-// State local to this file.
-namespace
-{
-    CI3DMathEngine* s_Math = nullptr;
-} // namespace
-
-CI3DMathEngine* RendCompMath()
-{
-    return MathEngineCached(s_Math);
-}
 
 void ReleaseIf(IDAComponent* object)
 {
@@ -54,23 +43,17 @@ void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraX
         Transform modelview;
         if (extra != nullptr)
         {
-            Transform extraWorld;
-            RendCompMath()->MulTransform(extraWorld, *extra, *world);
-            RendCompMath()->MulTransform(modelview, *cameraView, extraWorld);
+            Transform const extraWorld = MultiplyTransforms(*extra, *world);
+            modelview = MultiplyTransforms(*cameraView, extraWorld);
         }
         else
         {
-            RendCompMath()->MulTransform(modelview, *cameraView, *world);
+            modelview = MultiplyTransforms(*cameraView, *world);
         }
         g_Services.Pipeline->SetModelview(&modelview);
         return;
     }
 
-    if (extra != nullptr)
-    {
-        Transform unused;
-        RendCompMath()->MulTransform(unused, *extra, *world);
-    }
     g_Services.Pipeline->SetWorld(world);
 }
 
@@ -94,16 +77,6 @@ Matrix* TransposeXform3X3(const Transform* src, Matrix* dest)
     dest->e[2][0] = src->rotation.e[0][2];
     dest->e[2][1] = src->rotation.e[1][2];
     dest->e[2][2] = src->rotation.e[2][2];
-    return dest;
-}
-
-// TransposeTransform through the module's math engine into a local. No fallback.
-// Retail: 0x06c33100
-Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* point)
-{
-    Vector local;
-    RendCompMath()->TransposeTransform(local, xform->rotation, *point);
-    *dest = local;
     return dest;
 }
 

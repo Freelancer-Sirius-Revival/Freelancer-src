@@ -104,9 +104,7 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
                 local.translation = info->Position;
                 Transform const* const instanceXform =
                     DALib::g_Engine->GetInstanceTransform(hpInstance);
-                CI3DMathEngine* const math = Acquire3DMathEngine();
-                Transform world;
-                math->MulTransform(world, *instanceXform, local);
+                Transform const world = MultiplyTransforms(*instanceXform, local);
                 m_LightFrames[index].SetTransform(world);
             }
             else

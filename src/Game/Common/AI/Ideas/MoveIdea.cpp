@@ -111,11 +111,9 @@ int CMoveIdea::Update(float deltaTime)
     AITarget* const nav = &m_Handle->SelfTarget;
     nav->RefreshPos();
 
-    // Turn m_Offset from the ship's frame into world space with the 3D math engine (not
-    // tested for null) and add the cached position.
+    // Turn m_Offset from the ship's frame into world space and add the cached position.
     Transform const& xform = m_Handle->SelfTarget.Iface->GetTransform();
-    Vector rotated;
-    Acquire3DMathEngine()->TransformMatrix(rotated, xform.rotation, m_Offset);
+    Vector const rotated = RotateVector(xform.rotation, m_Offset);
 
     Vector const& navCentre = nav->CachedPos;
     Vector lead;

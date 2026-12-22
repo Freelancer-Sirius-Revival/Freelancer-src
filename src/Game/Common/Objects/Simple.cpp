@@ -125,9 +125,7 @@ void CSimple::CachePhysicalProps()
 
     DALib::g_Engine->GetInstanceExtent(m_EngineInstanceID, INSTANCE_EXTENT_SUBTREE, &m_CachedRadius,
                                      &m_CachedCenterOfMass);
-    Vector world;
-    Acquire3DMathEngine()->TransformXform(world, GetTransform(), m_CachedCenterOfMass);
-    m_CachedCenterOfMass = world;
+    m_CachedCenterOfMass = TransformPoint(GetTransform(), m_CachedCenterOfMass);
 }
 
 // Retail: 0x062b5fb0

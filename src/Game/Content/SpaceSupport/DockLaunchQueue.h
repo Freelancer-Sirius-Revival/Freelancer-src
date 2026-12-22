@@ -1,5 +1,5 @@
 // The dock launch queue: ships queued to launch from a dock target (defined in DockQueues.cpp,
-// consumed by LaunchQueuedShips) and the math engine of the launch placement.
+// consumed by LaunchQueuedShips).
 //
 // Retail: Content.dll.
 
@@ -9,12 +9,9 @@
 #include <map>
 
 class CContentNpcShip;
-struct CI3DMathEngine;
 struct CContentNpcShipParams;
 
 extern std::map<unsigned int, std::list<CContentNpcShipParams>> g_DockLaunchQueues;
-
-CI3DMathEngine* GetSpaceMathEngine();
 
 // Called by CSystemInfo::CreateNpcShip: a copy of *params joins g_DockLaunchQueues[dockTarget],
 // then the launch pump runs. Returns whether that queue is still not empty.

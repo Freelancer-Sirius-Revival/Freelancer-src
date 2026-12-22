@@ -332,8 +332,7 @@ bool FormationLeaderState::ComputeFormationFollowerEnvelope(FormationFollowerEnv
         sys->SelfTarget.RefreshPos();
 
         // Only the rotation is applied to the offset.
-        Vector rotatedOffset;
-        Acquire3DMathEngine()->TransformMatrix(rotatedOffset, ownerTransform->rotation, formationOffset);
+        Vector const rotatedOffset = RotateVector(ownerTransform->rotation, formationOffset);
 
         Vector const desiredPos = { rotatedOffset.x + sys->SelfTarget.CachedPos.x,
                                     rotatedOffset.y + sys->SelfTarget.CachedPos.y,

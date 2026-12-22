@@ -6,7 +6,6 @@
 #pragma once
 
 class CNNNavMap;
-struct CI3DMathEngine;
 struct IRPDraw;
 struct IRPIndexBuffer;
 struct IRPVertexBuffer;
@@ -37,11 +36,8 @@ float const NAV_MAP_HALF = 0.5f;
 // 1 in double.
 double const NAV_MAP_ONE = 1.0;
 
-// g_NavMapMath (NNNavMap.cpp), acquired on first use.
-CI3DMathEngine* NavMapMath();
-
 // The modelview every map drawer binds (DrawJumpLinks and the others): m_MapRotation
-// with the offset (0, 0, depth), pushed through CI3DMathEngine::TransformXform of the zero
+// with the offset (0, 0, depth), pushed through TransformPoint of the zero
 // vector, bound with Win3DBindModelview.
 void BindMapModelview(CNNNavMap const* map, float depth);
 

@@ -61,9 +61,6 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // This file's 3DMathEngine, acquired on first use by Update.
-    CI3DMathEngine* s_CommodityByBaseMath = nullptr;
-
     char const COMMODITY_BY_BASE_MESH[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
     char const COMMODITY_BY_BASE_CLOSE_MESH[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
@@ -674,7 +671,7 @@ void CNNCommodityByBase::Update()
 
     // The cursor ray through the Win3D camera.
     Vector ray;
-    Win3DCursorRayThroughEngine(&ray, s_CommodityByBaseMath);
+    Win3DCursorRay(&ray);
 
     // Column titles: the sorted column is amber, one under the mouse pulses.
     CWinControl* const titles[COLUMN_TITLE_COUNT] = {nullptr, m_PriceTitle, m_BaseTitle,

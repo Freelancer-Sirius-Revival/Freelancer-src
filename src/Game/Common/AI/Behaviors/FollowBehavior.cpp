@@ -222,8 +222,7 @@ void CFollowBehavior::UpdateFollowerSteering()
     }
     else
     {
-        Vector rotated;
-        Acquire3DMathEngine()->TransformMatrix(rotated, leaderBasis, m_FollowOffset);
+        Vector const rotated = RotateVector(leaderBasis, m_FollowOffset);
         targetPoint.x = rotated.x + leaderPos.x;
         targetPoint.y = rotated.y + leaderPos.y;
         targetPoint.z = rotated.z + leaderPos.z;
@@ -309,10 +308,8 @@ void CFollowBehavior::UpdateFollowerSteering()
 // Retail: 0x062cd4c0
 Vector CFollowBehavior::GetRotatedOffset()
 {
-    Vector out;
 
     Transform const* const leaderXform = Behavior_GetTransform(WatchedObject(m_LeadWatcher));
 
-    Acquire3DMathEngine()->TransformMatrix(out, leaderXform->rotation, m_FollowOffset);
-    return out;
+    return RotateVector(leaderXform->rotation, m_FollowOffset);
 }

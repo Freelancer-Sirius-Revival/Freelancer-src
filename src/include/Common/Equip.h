@@ -423,7 +423,7 @@ public:
     virtual bool GetVelocity(Vector& out) const override;
     // Zeroes out; when connected fills the bound cache once (ComputeBoundingSphere) and
     // returns m_BoundCenter transformed by the root instance's world transform
-    // (IEngine::GetInstanceTransform + CI3DMathEngine::TransformXform). Returns true when connected.
+    // (IEngine::GetInstanceTransform + TransformPoint). Returns true when connected.
     virtual bool GetCenterOfMass(Vector& out) const override;
     // Virtuals introduced here: GetToughness, GetRadius, IsInstOnEquip, GetRootIndex, SetFate,
     // ComputeBoundingSphere.

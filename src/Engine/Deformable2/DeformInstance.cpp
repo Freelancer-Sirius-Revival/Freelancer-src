@@ -9,6 +9,7 @@
 #include "Render/ICamera.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "Math/X87Trig.h"
+#include "X86Math/X86Math.h"
 
 #include <cstddef>
 #include <cstdarg>
@@ -520,11 +521,7 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
         if (part->BoundSphere(&radius, &center))
         {
             const Transform* const view = camera->GetViewTransform();
-            Vector viewCenter;
-            AcquireMathEngine()->TransformXform(viewCenter,
-                                                *view,
-                                                center);
-            Vector probe = viewCenter;
+            Vector probe = TransformPoint(*view, center);
             rank = camera->ClassifySphere(&probe, radius);
         }
         if (rank > SPHERE_TOO_SMALL)
@@ -648,9 +645,7 @@ int CDeformInstance::PlayAnim(void* animScript, const char* animName, float star
     ComputeStartHeading(&quat, bone->LocalTransform.rotation, heading);
 
     Transform xform;
-    CI3DMathEngine* math = AcquireMathEngine();
-    math->QuaternionToMatrix(xform.rotation,
-                             quat);
+    xform.rotation = QuaternionToMatrix(quat);
     xform.translation = pos;
     const long applied = (long)(g_Animation->EvalPlayback(
         (unsigned long)handle, eventFlags, startTime, speed, blendDuration, weight,
@@ -727,8 +722,7 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
         std::memcpy(&a, keyA, sizeof(a));
         std::memcpy(&b, keyB, sizeof(b));
         archetype->Release();
-        Quaternion quat;
-        AcquireMathEngine()->QuatSlerp(quat, a, b, alpha);
+        Quaternion const quat = BlendQuaternions(a, b, alpha);
         chainQuats.push_back(quat);
         cursor = parent;
     }
@@ -758,29 +752,20 @@ int CDeformInstance::PlayAnimChain(void* animScript, const char* animName, void*
     Vector tail = {diff.x * rootAlpha, diff.y * rootAlpha, diff.z * rootAlpha};
     Vector accum = {tail.x + posA.x, tail.y + posA.y, tail.z + posA.z};
 
-    Quaternion rootQuat;
-    AcquireMathEngine()->QuatSlerp(rootQuat, a.Quat, b.Quat, rootAlpha);
+    Quaternion const rootQuat = BlendQuaternions(a.Quat, b.Quat, rootAlpha);
     rootArchetype->Release();
 
-    Matrix rot;
-    AcquireMathEngine()->QuaternionToMatrix(rot, rootQuat);
+    Matrix rot = QuaternionToMatrix(rootQuat);
     Matrix running = rot;
     int index = chainCount - 1;
     while (index >= 0)
     {
-        Matrix step;
-        AcquireMathEngine()->QuaternionToMatrix(step, chainQuats[index]);
+        Matrix const step = QuaternionToMatrix(chainQuats[index]);
         const EngineJointBlock* const relative = relatives[index];
-        Matrix mul;
-        AcquireMathEngine()->MulMatrix(mul, running, step);
-        AcquireMathEngine()->MulMatrix(rot, mul,
-                                       relative->Orient);
-        Vector xfA;
-        AcquireMathEngine()->TransformMatrix(xfA, rot,
-                                             relative->ChildPos);
-        Vector xfB;
-        AcquireMathEngine()->TransformMatrix(xfB, running,
-                                             relative->ParentPos);
+        Matrix const mul = MultiplyMatrices(running, step);
+        rot = MultiplyMatrices(mul, relative->Orient);
+        Vector const xfA = RotateVector(rot, relative->ChildPos);
+        Vector const xfB = RotateVector(running, relative->ParentPos);
         const float sumZ =
             (float)((double)xfB.z + (double)accum.z);
         const float x = (float)(
@@ -944,11 +929,7 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
     quat.x = side;
     quat.y = sinScaled;
     quat.z = side;
-    Matrix mat;
-    CI3DMathEngine* math = AcquireMathEngine();
-    math->QuaternionToMatrix(mat,
-                             quat);
-    xform->rotation = mat;
+    xform->rotation = QuaternionToMatrix(quat);
     if (m_ForwardSink == nullptr)
         return;
     m_ForwardSink->OnLoop(channelKey, xform, context);

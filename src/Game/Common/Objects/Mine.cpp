@@ -8,13 +8,13 @@
 
 #include "Common/PhySys.h"
 #include "Common/DecompExtended.h"
+#include "X86Math/X86Math.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 using CmnCobject::GetObjectDBSystemID;
-using CmnCobject::RotateWorldToObjectSpace;
 
 // Helpers local to this file.
 namespace
@@ -61,7 +61,7 @@ void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::AddToVelocity(this, velocity);
     // World-space angularVelocity rotated into object space.
     if (s_MineInheritsAngularVelocity)
-        PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Transform.rotation, angularVelocity));
+        PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
 
 // Leave the owner collision group when safe time expires.
@@ -103,7 +103,7 @@ void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularV
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     PhySys::BuildIVPReal(this, phy);
     PhySys::AddToVelocity(this, velocity);
-    PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Transform.rotation, angularVelocity));
+    PhySys::AddToAngularVelocityOS(this, InverseRotateVector(m_Transform.rotation, angularVelocity));
 }
 
 // Leave the owner collision group when safe time expires.

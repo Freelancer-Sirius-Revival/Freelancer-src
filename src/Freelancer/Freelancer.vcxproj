@@ -50,7 +50,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <AdditionalLibraryDirectories>$(ProjectDir)..\bin;$(ProjectDir)..\..\bin;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>dacom.lib;DALib.lib;Common.lib;imeui.lib;movie.lib;ole32.lib;gdi32.lib;user32.lib;advapi32.lib;shell32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dacom.lib;x86math.lib;DALib.lib;Common.lib;imeui.lib;movie.lib;ole32.lib;gdi32.lib;user32.lib;advapi32.lib;shell32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <!-- Up to 4 GB of address space on 64-bit Windows (large textures and data). -->
       <LargeAddressAware>true</LargeAddressAware>
     </Link>
@@ -586,6 +586,9 @@
     </ProjectReference>
     <ProjectReference Include="..\Engine\DACOM\dacom.vcxproj">
       <Project>{8F3A1B20-9C4D-4E5F-A617-B8C9D0E1F203}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Engine\X86Math\x86math.vcxproj">
+      <Project>{C4D8E201-7A3B-4F91-9E56-2B8C0D1A4E77}</Project>
     </ProjectReference>
     <ProjectReference Include="..\Engine\DALib\DALib.vcxproj">
       <Project>{9A4B2C31-0D5E-4F60-B728-C9DAE1F20415}</Project>

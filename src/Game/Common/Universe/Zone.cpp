@@ -18,6 +18,7 @@
 
 #include "ZoneInternal.h"
 #include "EngBase/EngBase.h"
+#include "X86Math/X86Math.h"
 
 // Constants local to this file.
 namespace
@@ -107,17 +108,17 @@ namespace
     }
 
     // The ellipsoid clip. Both ends go into the ellipsoid's local frame
-    // (EngineTransposeTransform), are divided per axis by the radii, clipped against the unit
-    // sphere, and a hit is scaled back, rotated (EngineTransformMatrix) and moved to the
+    // (InverseRotateVector), are divided per axis by the radii, clipped against the unit
+    // sphere, and a hit is scaled back, rotated (RotateVector) and moved to the
     // ellipsoid.
     // Retail: 0x06334d10
     bool ClipSegmentEllipsoid(ZoneFrame const& ellipsoid, ZoneSegment const& segment, Vector& out)
     {
         Vector const startRel = Vec3Sub(segment.Start, ellipsoid.xform.translation);
-        Vector const localStart = EngineTransposeTransform(ellipsoid.xform.rotation, startRel);
+        Vector const localStart = InverseRotateVector(ellipsoid.xform.rotation, startRel);
         Vector const endRel = MakeVector(segment.End.x - ellipsoid.xform.translation.x, segment.End.y - ellipsoid.xform.translation.y,
                                          segment.End.z - ellipsoid.xform.translation.z);
-        Vector const localEnd = EngineTransposeTransform(ellipsoid.xform.rotation, endRel);
+        Vector const localEnd = InverseRotateVector(ellipsoid.xform.rotation, endRel);
 
         // The inverses stay on the stack; only the end's z uses the float-rounded inverse.
         double const invX = 1.0 / ellipsoid.dim[0];
@@ -139,7 +140,7 @@ namespace
         if (hit)
         {
             out = MakeVector(out.x * ellipsoid.dim[0], ellipsoid.dim[1] * out.y, out.z * ellipsoid.dim[2]);
-            out = EngineTransformMatrix(ellipsoid.xform.rotation, out);
+            out = RotateVector(ellipsoid.xform.rotation, out);
             out = MakeVector(ellipsoid.xform.translation.x + out.x, ellipsoid.xform.translation.y + out.y, ellipsoid.xform.translation.z + out.z);
         }
         return hit;
@@ -217,10 +218,10 @@ namespace
     {
         Vector const startRel = MakeVector(segment.Start.x - cylinder.xform.translation.x, segment.Start.y - cylinder.xform.translation.y,
                                            segment.Start.z - cylinder.xform.translation.z);
-        Vector const localStart = EngineTransposeTransform(cylinder.xform.rotation, startRel);
+        Vector const localStart = InverseRotateVector(cylinder.xform.rotation, startRel);
         Vector const endRel = MakeVector(segment.End.x - cylinder.xform.translation.x, segment.End.y - cylinder.xform.translation.y,
                                          segment.End.z - cylinder.xform.translation.z);
-        Vector const localEnd = EngineTransposeTransform(cylinder.xform.rotation, endRel);
+        Vector const localEnd = InverseRotateVector(cylinder.xform.rotation, endRel);
 
         float const halfH = (float)((double)(cylinder.dim[1]) * 0.5);
         float tBest = NO_HIT_T;
@@ -240,7 +241,7 @@ namespace
         // The two caps, with the segment direction in local space.
         Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
                                         segment.End.z - segment.Start.z);
-        Vector const localDir = EngineTransposeTransform(cylinder.xform.rotation, along);
+        Vector const localDir = InverseRotateVector(cylinder.xform.rotation, along);
         double const radiusSq = radius * radius;
 
         float capT = 0.0f;
@@ -268,10 +269,10 @@ namespace
     {
         Vector const startRel = MakeVector(segment.Start.x - ring.xform.translation.x, segment.Start.y - ring.xform.translation.y,
                                            segment.Start.z - ring.xform.translation.z);
-        Vector const localStart = EngineTransposeTransform(ring.xform.rotation, startRel);
+        Vector const localStart = InverseRotateVector(ring.xform.rotation, startRel);
         Vector const endRel = MakeVector(segment.End.x - ring.xform.translation.x, segment.End.y - ring.xform.translation.y,
                                          segment.End.z - ring.xform.translation.z);
-        Vector const localEnd = EngineTransposeTransform(ring.xform.rotation, endRel);
+        Vector const localEnd = InverseRotateVector(ring.xform.rotation, endRel);
 
         // The outer wall, as in the cylinder.
         float const halfH = (float)((double)(ring.dim[2]) * 0.5);
@@ -296,7 +297,7 @@ namespace
         // The caps count between the two radii.
         Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
                                         segment.End.z - segment.Start.z);
-        Vector const localDir = EngineTransposeTransform(ring.xform.rotation, along);
+        Vector const localDir = InverseRotateVector(ring.xform.rotation, along);
         double const outerSq = outer * outer;
         double const innerSq = inner * inner;
 
@@ -335,10 +336,10 @@ namespace
     {
         Vector const startRel = MakeVector(segment.Start.x - box.xform.translation.x, segment.Start.y - box.xform.translation.y,
                                            segment.Start.z - box.xform.translation.z);
-        Vector const localStart = EngineTransposeTransform(box.xform.rotation, startRel);
+        Vector const localStart = InverseRotateVector(box.xform.rotation, startRel);
         Vector const endRel = MakeVector(segment.End.x - box.xform.translation.x, segment.End.y - box.xform.translation.y,
                                          segment.End.z - box.xform.translation.z);
-        Vector const localEnd = EngineTransposeTransform(box.xform.rotation, endRel);
+        Vector const localEnd = InverseRotateVector(box.xform.rotation, endRel);
 
         // A start inside the box returns the start in the box's local frame, not in world
         // space. x compares the unrounded half extent.
@@ -355,7 +356,7 @@ namespace
 
         Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
                                         segment.End.z - segment.Start.z);
-        Vector const localDir = EngineTransposeTransform(box.xform.rotation, along);
+        Vector const localDir = InverseRotateVector(box.xform.rotation, along);
         float tBest = NO_HIT_T;
 
         // X faces. t is not compared with tBest.
@@ -678,7 +679,7 @@ bool CZone::InZone(Vector const& point, float margin) const
         frame.dim[1] = m_Size.y * 0.5f;
         frame.dim[2] = m_Size.z * 0.5f;
         Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+        Vector const local = InverseRotateVector(frame.xform.rotation, delta);
         Vector clamped;
         bool const outside = ClampToBoxSurface(frame, local, clamped);
         Vector const diff = MakeVector(local.x - clamped.x, local.y - clamped.y, local.z - clamped.z);
@@ -694,7 +695,7 @@ bool CZone::InZone(Vector const& point, float margin) const
     case Universe::ZONE_SHAPE_CYLINDER:
     {
         Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
+        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
         if (!((double)m_Size.y * 0.5 >= fabs((double)local.y) - margin))
             return false;
         double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
@@ -708,7 +709,7 @@ bool CZone::InZone(Vector const& point, float margin) const
     case Universe::ZONE_SHAPE_RING:
     {
         Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
+        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
         float const inner = (float)(sqrt((double)m_Size.y * m_Size.y +
                                                     ((double)m_Size.z * m_Size.z) * 0.25));
         if (!((double)m_Size.z * 0.5 >= fabs((double)local.y) - margin))
@@ -778,7 +779,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
         frame.dim[1] = m_Size.y * 0.5f;
         frame.dim[2] = m_Size.z * 0.5f;
         Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+        Vector const local = InverseRotateVector(frame.xform.rotation, delta);
         Vector clamped;
         bool const outside = ClampToBoxSurface(frame, local, clamped);
         Vector const diff = MakeVector(local.x - clamped.x, local.y - clamped.y, local.z - clamped.z);
@@ -795,7 +796,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
     {
         // The height test is |0.0| - margin: the height never excludes the point.
         Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
+        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
         if (!((double)m_Size.y * 0.5 >= fabs(0.0) - margin))
             return false;
         double const radialSq = (double)local.x * local.x + (double)local.z * local.z;
@@ -809,7 +810,7 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
     case Universe::ZONE_SHAPE_RING:
     {
         Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
+        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
         float const inner = (float)(sqrt((double)m_Size.y * m_Size.y +
                                                     ((double)m_Size.z * m_Size.z) * 0.25));
         if (!((double)m_Size.z * 0.5 >= fabs(0.0) - margin))
@@ -854,8 +855,7 @@ double CZone::GetDistance(Vector const& point) const
     case Universe::ZONE_SHAPE_BOX:
     {
         // The cylinder is measured as a box of half extents {m_Size.x, m_Size.y * 0.5,
-        // m_Size.x}. The clamp runs twice: the first pass feeds EngineTransformXform, whose
-        // result is overwritten unread.
+        // m_Size.x}.
         ZoneFrame frame = GetZoneFrame(*this);
         if (m_Shape == Universe::ZONE_SHAPE_CYLINDER)
         {
@@ -872,16 +872,10 @@ double CZone::GetDistance(Vector const& point) const
         }
 
         Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+        Vector const local = InverseRotateVector(frame.xform.rotation, delta);
         Vector clamped;
-        ClampToBoxSurface(frame, local, clamped);
-        EngineTransformXform(frame, clamped);
-
-        Vector const delta2 = Vec3Sub(point, frame.xform.translation);
-        Vector const local2 = MathTransposeTransform(frame.xform.rotation, delta2);
-        Vector clamped2;
-        bool const outside = ClampToBoxSurface(frame, local2, clamped2);
-        Vector const diff = Vec3Sub(local2, clamped2);
+        bool const outside = ClampToBoxSurface(frame, local, clamped);
+        Vector const diff = Vec3Sub(local, clamped);
 
         double value = VecLengthSq(diff);
         if (!outside)
@@ -902,7 +896,7 @@ double CZone::GetDistance(Vector const& point) const
         if (length < NEAR_CENTRE_LENGTH)
             return -ellipsoid.MinRadius();
         VecScaleInPlace(delta, (float)(1.0 / lengthF));
-        Vector const local = MathTransposeTransform(ellipsoid.GetOrientation(), delta);
+        Vector const local = InverseRotateVector(ellipsoid.GetOrientation(), delta);
         return lengthF - ellipsoid.RadiusAlong(local); // left on the stack
     }
 
@@ -936,14 +930,14 @@ double CZone::GetRadiusAlong(Vector const& direction) const
         ZoneEllipsoid ellipsoid;
         ellipsoid.SetFrame(m_Transform.rotation, m_Transform.translation);
         ellipsoid.SetRadii(m_Size);
-        Vector const local = EngineTransposeTransform(m_Transform.rotation, direction);
+        Vector const local = InverseRotateVector(m_Transform.rotation, direction);
         return ellipsoid.RadiusAlong(local);
     }
 
     case Universe::ZONE_SHAPE_BOX:
     {
         // x and z are stored as floats, y stays on the stack.
-        Vector const local = EngineTransposeTransform(m_Transform.rotation, direction);
+        Vector const local = InverseRotateVector(m_Transform.rotation, direction);
         double const absX = fabs((double)local.x);
         float const alongX = (absX > MIN_AXIS_COMPONENT) ? (float)(m_Size.x / absX) : NO_LIMIT_RADIUS;
         double const absY = fabs((double)local.y);
@@ -959,7 +953,7 @@ double CZone::GetRadiusAlong(Vector const& direction) const
     case Universe::ZONE_SHAPE_CYLINDER:
     case Universe::ZONE_SHAPE_RING:
     {
-        Vector const local = EngineTransposeTransform(m_Transform.rotation, direction);
+        Vector const local = InverseRotateVector(m_Transform.rotation, direction);
         double const halfH = (double)((m_Shape == Universe::ZONE_SHAPE_CYLINDER) ? m_Size.y : m_Size.z) * 0.5;
         double const absY = fabs((double)local.y);
         double const cutoff = halfH / sqrt((double)m_Size.x * m_Size.x + halfH * halfH);
@@ -986,10 +980,10 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
         frame.dim[1] = m_Size.y * 0.5f;
         frame.dim[2] = m_Size.z * 0.5f;
         Vector const delta = Vec3Sub(point, frame.xform.translation);
-        Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+        Vector const local = InverseRotateVector(frame.xform.rotation, delta);
         Vector clamped;
         ClampToBoxSurface(frame, local, clamped);
-        return EngineTransformXform(frame, clamped);
+        return TransformPoint(frame.xform, clamped);
     }
 
     if (m_Shape == Universe::ZONE_SHAPE_RING)
@@ -997,7 +991,7 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
         // The nearest point on the ring's middle circle plus the tube direction scaled to the
         // surface.
         Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
+        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
         Vector rim = MakeVector(local.x, 0.0f, local.z);
         float const midRadius = (float)(((double)m_Size.y + m_Size.x) * 0.5);
         double const scale = midRadius / VecLength(rim);
@@ -1015,7 +1009,7 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
         Vector const offset = MakeVector((float)(tube.x * surface), (float)(tube.y * surface),
                                          (float)(tube.z * surface));
         Vector const localSurface = Vec3Add(rim, offset);
-        Vector const world = EngineTransformMatrix(m_Transform.rotation, localSurface);
+        Vector const world = RotateVector(m_Transform.rotation, localSurface);
         return Vec3Add(m_Transform.translation, world);
     }
 
@@ -1045,7 +1039,7 @@ double CZone::ClassifyPoint(Vector const& point) const
     {
         // The offset from the ring's middle circle and the surface scale along it.
         Vector const delta = Vec3Sub(point, m_Transform.translation);
-        Vector const local = EngineTransposeTransform(m_Transform.rotation, delta);
+        Vector const local = InverseRotateVector(m_Transform.rotation, delta);
         double const midRadius = ((double)m_Size.y + m_Size.x) * 0.5;
         double const scale = midRadius / sqrt((double)local.z * local.z +
                                               (double)local.x * local.x);
@@ -1090,7 +1084,7 @@ double CZone::ClassifyBox(Vector const& point) const
     frame.dim[1] = m_Size.y * 0.5f;
     frame.dim[2] = m_Size.z * 0.5f;
     Vector const delta = Vec3Sub(point, frame.xform.translation);
-    Vector const local = MathTransposeTransform(frame.xform.rotation, delta);
+    Vector const local = InverseRotateVector(frame.xform.rotation, delta);
     Vector clamped;
     bool const outside = ClampToBoxSurface(frame, local, clamped);
     Vector const diff = Vec3Sub(local, clamped);

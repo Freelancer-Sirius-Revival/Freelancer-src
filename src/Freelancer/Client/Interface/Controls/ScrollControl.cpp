@@ -33,18 +33,10 @@ CWinfactory<CScrollControl> g_ScrollControlFactory("ScrollControl");
 // Helpers local to this file.
 namespace
 {
-    // This file's math engine, acquired on first use.
-    CI3DMathEngine* s_ScrollControlMath = nullptr;
-
     // The bit pattern the fast reciprocal square root subtracts half the float's bits from.
     constexpr int FAST_INV_SQRT_MAGIC = 0x5f3759df;
     // A held button or back plate repeats its step after this many seconds.
     constexpr double SCROLL_REPEAT_SECONDS = 0.3;
-
-    CI3DMathEngine* ScrollControlMath()
-    {
-        return MathEngineCached(s_ScrollControlMath);
-    }
 
     // The instance-bound test plus the SetInstanceMatrix / UpdateInstance pair.
     void PushInstanceMatrix(CClientMeshHolder* holder, Transform* xform)
@@ -204,8 +196,7 @@ namespace
                                      cam->YScale * cam->ZNear);
         local.z = -cam->ZNear;
         Matrix camOrientation = cam->WorldXform.rotation;
-        Vector world;
-        ScrollControlMath()->TransformMatrix(world, camOrientation, local);
+        Vector const world = RotateVector(camOrientation, local);
         double const inv = 1.0 / sqrt(((double)world.x * world.x +
                                        (double)world.y * world.y) +
                                       (double)world.z * world.z);
@@ -365,10 +356,8 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
     {
         // Nearer the top. Is the cursor, seen from the thumb's start, at least as far along the
         // start->Thumb line as the thumb itself?
-        Vector current;
-        Vector start;
-        HUDTransformPoint(&m_ThumbXform, &current, &zero);
-        HUDTransformPoint(&m_ThumbStart, &start, &zero);
+        Vector const current = TransformPoint(m_ThumbXform, zero);
+        Vector const start = TransformPoint(m_ThumbStart, zero);
         Vector currentScreen;
         Vector startScreen;
         if (!ProjectToScreen(current, &currentScreen) || !ProjectToScreen(start, &startScreen))
@@ -397,12 +386,9 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
         return;
     }
 
-    // Nearer the bottom (or halfway): the same test from the thumb's end, through this file's
-    // math engine.
-    Vector current;
-    Vector end;
-    ScrollControlMath()->TransformXform(current, m_ThumbXform, zero);
-    ScrollControlMath()->TransformXform(end, m_ThumbEnd, zero);
+    // Nearer the bottom (or halfway): the same test from the thumb's end.
+    Vector const current = TransformPoint(m_ThumbXform, zero);
+    Vector const end = TransformPoint(m_ThumbEnd, zero);
     Vector currentScreen;
     Vector endScreen;
     if (!ProjectToScreen(current, &currentScreen) || !ProjectToScreen(end, &endScreen))
@@ -449,10 +435,8 @@ void CScrollControl::PageStep()
     if (m_PageTowardMin)
     {
         // Towards the start while the cursor lies short of the thumb.
-        Vector current;
-        Vector start;
-        HUDTransformPoint(&m_ThumbXform, &current, &zero);
-        HUDTransformPoint(&m_ThumbStart, &start, &zero);
+        Vector const current = TransformPoint(m_ThumbXform, zero);
+        Vector const start = TransformPoint(m_ThumbStart, zero);
         Vector currentScreen;
         Vector startScreen;
         if (!ProjectToScreen(current, &currentScreen))
@@ -482,10 +466,8 @@ void CScrollControl::PageStep()
     else
     {
         // Towards the end.
-        Vector current;
-        Vector end;
-        HUDTransformPoint(&m_ThumbXform, &current, &zero);
-        HUDTransformPoint(&m_ThumbEnd, &end, &zero);
+        Vector const current = TransformPoint(m_ThumbXform, zero);
+        Vector const end = TransformPoint(m_ThumbEnd, zero);
         Vector currentScreen;
         Vector endScreen;
         if (!ProjectToScreen(current, &currentScreen))
@@ -522,10 +504,8 @@ void CScrollControl::PageStep()
 void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
 {
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    Vector start;
-    Vector end;
-    ScrollControlMath()->TransformXform(start, m_ThumbStart, zero);
-    ScrollControlMath()->TransformXform(end, m_ThumbEnd, zero);
+    Vector const start = TransformPoint(m_ThumbStart, zero);
+    Vector const end = TransformPoint(m_ThumbEnd, zero);
     Vector startScreen;
     Vector endScreen;
     if (!ProjectToScreen(start, &startScreen))

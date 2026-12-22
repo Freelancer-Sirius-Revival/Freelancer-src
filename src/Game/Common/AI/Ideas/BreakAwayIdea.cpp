@@ -270,9 +270,7 @@ int CBreakAwayIdea::UpdateSidewaysBreak(IBehaviorManager* manager, float deltaTi
     }
 
     // No steering: drive forward at m_RollThrottle along the ship's frame.
-    Vector drive = TransformVectorByMatrix(
-        m_Handle->SelfTarget.Iface->GetTransform().rotation,
-        Vector{ 0.0f, 0.0f, m_RollThrottle });
+    Vector drive = RotateVector(m_Handle->SelfTarget.Iface->GetTransform().rotation, Vector{ 0.0f, 0.0f, m_RollThrottle });
     m_Handle->Thrust.SetAxisThrottle(drive);
 
     // Unrounded sum compared; less or NaN skips.
@@ -293,9 +291,7 @@ int CBreakAwayIdea::UpdateOutrunBreak(float deltaTime)
 {
     // BREAK_STYLE_OUTRUN: the same forward drive as the end of the sideways arm, plus the
     // null test of the watched object that arm lacks.
-    Vector drive = TransformVectorByMatrix(
-        m_Handle->SelfTarget.Iface->GetTransform().rotation,
-        Vector{ 0.0f, 0.0f, m_RollThrottle });
+    Vector drive = RotateVector(m_Handle->SelfTarget.Iface->GetTransform().rotation, Vector{ 0.0f, 0.0f, m_RollThrottle });
 
     m_Handle->Thrust.SetAxisThrottle(drive);
     m_Handle->Thrust.SetThrottle(m_Throttle, THROTTLE_MODE_ENGINE);

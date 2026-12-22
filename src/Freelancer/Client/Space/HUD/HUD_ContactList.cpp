@@ -173,8 +173,6 @@ namespace
     unsigned s_ContactTargetID = 0;
     // The player's position at the start of the rebuild.
     Vector s_ContactPlayerPos = {0.0f, 0.0f, 0.0f};
-    // The 3DMathEngine the layout pass's cursor ray uses, acquired on first use.
-    CI3DMathEngine* s_ContactListMath = nullptr;
     // The scroll position the rows were last laid out for. Only Draw() uses it.
     int s_ContactListLastScroll = NOT_LAID_OUT;
 
@@ -2203,7 +2201,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     else
     {
         Vector ray;
-        Win3DCursorRayThroughEngine(&ray, s_ContactListMath);
+        Win3DCursorRay(&ray);
         PulseRowUnderCursor(row, ray, colour);
     }
     SetRowColour(row, colour);

@@ -58,11 +58,9 @@ void MixerSlerpQuat(float* out, const float* a, const float* b, float t)
 {
     Quaternion localB;
     Quaternion localA;
-    Quaternion result;
     std::memcpy(&localB, b, sizeof(localB));
     std::memcpy(&localA, a, sizeof(localA));
-    CI3DMathEngine* math = Acquire3DMathEngine();
-    math->QuatSlerp(result, localA, localB, t);
+    Quaternion result = BlendQuaternions(localA, localB, t);
     std::memcpy(out, &result, sizeof(result));
 }
 
@@ -372,10 +370,7 @@ CMixerOverlay::CMixerOverlay(const ChannelBinding* desc)
         m_Values[1] = position->y;
         m_Values[2] = position->z;
         const Matrix* orientation = g_AnimEngine->GetInstanceOrientation(desc->Instance);
-        CI3DMathEngine* math = Acquire3DMathEngine();
-        Quaternion quat;
-        math->MatrixToQuaternion(quat,
-                                 *orientation);
+        Quaternion const quat = MatrixToQuaternion(*orientation);
         m_Values[3] = quat.w;
         m_Values[4] = quat.x;
         m_Values[5] = quat.y;
@@ -604,9 +599,7 @@ namespace
         {
             const PosQuatSample pose = BitCast<PosQuatSample>(out);
             g_AnimEngine->SetInstancePosition(desc->Instance, &pose.Pos);
-            Matrix mat;
-            CI3DMathEngine* math = Acquire3DMathEngine();
-            math->QuaternionToMatrix(mat, pose.Quat);
+            Matrix mat = QuaternionToMatrix(pose.Quat);
             g_AnimEngine->SetInstanceOrientation(desc->Instance, &mat);
         }
     }
@@ -872,10 +865,7 @@ void AnimPlayback::WriteOverlayPos(const Vector* pos, MixerDescMap* inner)
 // Retail: 0x06612b80
 void AnimPlayback::WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner)
 {
-    CI3DMathEngine* math = Acquire3DMathEngine();
-    Quaternion quat;
-    math->MatrixToQuaternion(quat,
-                             *mat);
+    Quaternion const quat = MatrixToQuaternion(*mat);
     unsigned long index = 0;
     while (index < this->Typed.size())
     {

@@ -257,7 +257,6 @@ namespace
         Vector Nose;            // NoseDistance along Forward from the ship's position
         Matrix Rotation;        // a copy of the ship's rotation
         float LookAhead;        // LOOK_AHEAD_NOSE_DISTANCES * NoseDistance, at most MAX_LOOK_AHEAD
-        CI3DMathEngine* Math;   // set by CastSpiralProbe
     };
 
     // What the forward probe found.
@@ -298,9 +297,9 @@ namespace
 
     // Casts the forward probe: a ray from the nose to a point SPIRAL_PROBE_LENGTH ahead in ship
     // space that circles the nose axis at spiralAngle, with a radius of
-    // SPIRAL_PROBE_LENGTH / LookAhead * Breadth. Fetches the math engine into the frame. Returns
+    // SPIRAL_PROBE_LENGTH / LookAhead * Breadth. Returns
     // the number of hits (at most MAX_SPIRAL_HITS).
-    int CastSpiralProbe(ObstacleAvoidance const& avoidance, ProbeFrame& frame, float spiralAngle,
+    int CastSpiralProbe(ObstacleAvoidance const& avoidance, ProbeFrame const& frame, float spiralAngle,
                         PhySys::RayHit* hits)
     {
         // The radius stays unrounded.
@@ -309,9 +308,7 @@ namespace
                                  (float)(X87Sin((double)spiralAngle) * spiralRadius),
                                  -SPIRAL_PROBE_LENGTH };
 
-        frame.Math = Acquire3DMathEngine();
-        Vector probeOffset;
-        frame.Math->TransformMatrix(probeOffset, frame.Rotation, probeLocal);
+        Vector const probeOffset = RotateVector(frame.Rotation, probeLocal);
         Vector const probeEnd{ frame.Nose.x + probeOffset.x, frame.Nose.y + probeOffset.y,
                                frame.Nose.z + probeOffset.z };
 
@@ -391,8 +388,8 @@ namespace
     }
 
     // Turns forward by twice halfAngle about axis: a quaternion of halfAngle about the axis
-    // scaled to unit length, applied through the math engine.
-    Vector TurnAboutAxis(CI3DMathEngine* math, Vector const& axis, double halfAngle, Vector const& forward)
+    // scaled to unit length.
+    Vector TurnAboutAxis(Vector const& axis, double halfAngle, Vector const& forward)
     {
         Quaternion turn;
         turn.w = X87CosF(halfAngle);
@@ -402,11 +399,8 @@ namespace
         turn.x = axis.x * axisScale;
         turn.y = axis.y * axisScale;
         turn.z = axis.z * axisScale;
-        Matrix turnMatrix;
-        math->QuaternionToMatrix(turnMatrix, turn);
-        Vector heading;
-        math->TransformMatrix(heading, turnMatrix, forward);
-        return heading;
+        Matrix const turnMatrix = QuaternionToMatrix(turn);
+        return RotateVector(turnMatrix, forward);
     }
 
     // No obstacle within the look-ahead. Only with ContactTimer below 0, which AgeTimers never
@@ -458,7 +452,7 @@ namespace
         else
         {
             double const halfAngle = (1.0 - dot) * s_AvoidTurnGain * 0.5f;
-            heading = TurnAboutAxis(frame.Math, axis, halfAngle, forward);
+            heading = TurnAboutAxis(axis, halfAngle, forward);
         }
 
         avoidance.AvoidDirection = heading;
@@ -510,8 +504,7 @@ namespace
             Vector const coneLocal{ (float)(X87Cos(angle) * radius),
                                     (float)(X87Sin(angle) * radius), coneDepth };
 
-            Vector coneOffset;
-            frame.Math->TransformMatrix(coneOffset, frame.Rotation, coneLocal);
+            Vector const coneOffset = RotateVector(frame.Rotation, coneLocal);
             Vector const coneEnd{ coneOffset.x + nose.x, coneOffset.y + nose.y, coneOffset.z + nose.z };
 
             PhySys::RayHit coneHit[1];
@@ -581,7 +574,7 @@ namespace
                 turnAngle = 0.0f;
             }
             double const halfAngle = turnAngle * 0.5f;
-            heading = TurnAboutAxis(frame.Math, axis, halfAngle, forward);
+            heading = TurnAboutAxis(axis, halfAngle, forward);
         }
         else
         {
@@ -802,13 +795,8 @@ Vector RotateTowardBySlerp(Vector const& from, Vector const& to, float angle)
     quat.y = (float)(sinOverLength * axisY);
     quat.z = (float)((double)axisZ * sinOverLength);
 
-    Matrix rotMatrix;
-    Acquire3DMathEngine()->QuaternionToMatrix(rotMatrix, quat);
-    Vector result;
-    Acquire3DMathEngine()->TransformMatrix(result,
-                                           rotMatrix,
-                                           from);
-    return result;
+    Matrix const rotMatrix = QuaternionToMatrix(quat);
+    return RotateVector(rotMatrix, from);
 }
 
 // Helpers local to this file.
@@ -995,12 +983,8 @@ bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& ou
 
     outSlot.Timer = (float)(across * 0.5);
 
-    Vector worldPoint;
-    Acquire3DMathEngine()->TransformXform(worldPoint, candXform, outSlot.Point);
-    outSlot.Point = worldPoint;
-    Vector worldDir;
-    Acquire3DMathEngine()->Rotate(worldDir, candXform, outSlot.Direction);
-    outSlot.Direction = worldDir;
+    outSlot.Point = TransformPoint(candXform, outSlot.Point);
+    outSlot.Direction = RotateVector(candXform.rotation, outSlot.Direction);
     return true;
 }
 
@@ -1251,9 +1235,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
         }
         m_BlendEnabled = true;
         Vector const localAhead{ 0.0f, 0.0f, -LOOK_AHEAD_TARGET_DISTANCE };
-        Vector ahead;
-        Acquire3DMathEngine()->TransformXform(ahead, *shipXform, localAhead);
-        workingTarget = ahead;
+        workingTarget = TransformPoint(*shipXform, localAhead);
     }
     else
     {
@@ -1369,9 +1351,8 @@ void PathfindManager::UpdateHeadingBlend(float dt)
                 quat.z = axis.z * k;
 
                 // The engine is created lazily.
-                Matrix rotMatrix;
-                Acquire3DMathEngine()->QuaternionToMatrix(rotMatrix, quat);
-                Acquire3DMathEngine()->TransformMatrix(newHeading, rotMatrix, m_BlendStart);
+                Matrix const rotMatrix = QuaternionToMatrix(quat);
+                newHeading = RotateVector(rotMatrix, m_BlendStart);
             }
 
             m_Reaction.InReaction = false;

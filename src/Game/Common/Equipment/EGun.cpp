@@ -155,13 +155,11 @@ namespace
         const Matrix* const ori = DALib::g_Engine->GetInstanceOrientation(
             connector);
         Matrix connectorOri(ori->e[0][0], ori->e[0][1], ori->e[0][2], ori->e[1][0], ori->e[1][1], ori->e[1][2], ori->e[2][0], ori->e[2][1], ori->e[2][2]);
-        Matrix combined;
-        Acquire3DMathEngine()->MulMatrix(combined, connectorOri, gun.GetTurretFrame());
+        Matrix const combined = MultiplyMatrices(connectorOri, gun.GetTurretFrame());
         Matrix inv(combined.e[0][0], combined.e[1][0], combined.e[2][0],
                    combined.e[0][1], combined.e[1][1], combined.e[2][1],
                    combined.e[0][2], combined.e[1][2], combined.e[2][2]);
-        Vector local;
-        Acquire3DMathEngine()->TransformMatrix(local, inv, dir);
+        Vector const local = RotateVector(inv, dir);
         // x87 arctangent with one float rounding of each angle; the pitch keeps the zero-direction
         // NaN of y / sqrt(z*z + x*x).
         outYaw = -X87Atan2F((double)local.x, -(double)local.z);
@@ -642,10 +640,9 @@ void CEGun::ComputeTurretFrame()
     {
         EngineJointBlock const* const rel = InstanceRelative(root);
         Vector up = {0.0f, 1.0f, 0.0f};
-        Acquire3DMathEngine()->TransformMatrix(localYaw, rel->Orient, up);
+        localYaw = RotateVector(rel->Orient, up);
     }
-    Vector yawAxisWS;
-    Acquire3DMathEngine()->TransformMatrix(yawAxisWS, connOri, localYaw);
+    Vector const yawAxisWS = RotateVector(connOri, localYaw);
 
     // Bound pitch: its relative axis through its engine parent's orientation; unbound: (1,0,0)
     // through the root's orientation.
@@ -655,13 +652,13 @@ void CEGun::ComputeTurretFrame()
         const InstanceIndex parent = DALib::g_Engine->GetInstanceParent((long)m_Pitch.GetEngineIndex());
         Matrix const parentOri = *DALib::g_Engine->GetInstanceOrientation(parent);
         EngineJointBlock const* const rel = InstanceRelative(m_Pitch.GetEngineIndex());
-        Acquire3DMathEngine()->TransformMatrix(pitchAxisWS, parentOri, rel->Axis);
+        pitchAxisWS = RotateVector(parentOri, rel->Axis);
     }
     else
     {
         Matrix const rootOri = *DALib::g_Engine->GetInstanceOrientation(root);
         Vector right = {1.0f, 0.0f, 0.0f};
-        Acquire3DMathEngine()->TransformMatrix(pitchAxisWS, rootOri, right);
+        pitchAxisWS = RotateVector(rootOri, right);
     }
 
     // Each component rounded once to float.
@@ -680,9 +677,7 @@ void CEGun::ComputeTurretFrame()
     Matrix const basis(pitchAxisWS.x, yawAxisWS.x, crossAxisWS.x,
                        pitchAxisWS.y, yawAxisWS.y, crossAxisWS.y,
                        pitchAxisWS.z, yawAxisWS.z, crossAxisWS.z);
-    Matrix frame;
-    Acquire3DMathEngine()->MulMatrix(frame, connOriT, basis);
-    m_TurretFrame = frame;
+    m_TurretFrame = MultiplyMatrices(connOriT, basis);
 }
 
 // Return angles in radians. CanPointAt reverses the yaw sign when testing joint limits.
@@ -695,15 +690,12 @@ void CEGun::DecomposeJointMotion(Vector const& dir, float& outYaw, float& outPit
     const Matrix* ori = DALib::g_Engine->GetInstanceOrientation(conn);
     Matrix connOri(ori->e[0][0], ori->e[0][1], ori->e[0][2], ori->e[1][0], ori->e[1][1], ori->e[1][2], ori->e[2][0], ori->e[2][1], ori->e[2][2]);
 
-    CI3DMathEngine* math = Acquire3DMathEngine();
-    Matrix combined;
-    math->MulMatrix(combined, connOri, m_TurretFrame);
+    Matrix const combined = MultiplyMatrices(connOri, m_TurretFrame);
     Matrix inv(combined.e[0][0], combined.e[1][0], combined.e[2][0],
                combined.e[0][1], combined.e[1][1], combined.e[2][1],
                combined.e[0][2], combined.e[1][2], combined.e[2][2]);
 
-    Vector local;
-    math->TransformMatrix(local, inv, dir);
+    Vector const local = RotateVector(inv, dir);
 
     outYaw = X87Atan2F((double)local.x, -(double)local.z);
     double horiz = sqrt((double)local.z * local.z + (double)local.x * local.x);
@@ -729,8 +721,7 @@ Vector CEGun::GetTurretOrigin() const
         Matrix const pitchOri = *DALib::g_Engine->GetInstanceOrientation(pitchInst);
         Vector const pitchPos = *DALib::g_Engine->GetInstancePosition(pitchInst);
         EngineJointBlock const* const rel = InstanceRelative(m_Pitch.GetEngineIndex());
-        Vector offset;
-        Acquire3DMathEngine()->TransformMatrix(offset, pitchOri, rel->ChildPos);
+        Vector const offset = RotateVector(pitchOri, rel->ChildPos);
         Vector origin;
         origin.x = pitchPos.x - offset.x;
         origin.y = pitchPos.y - offset.y;

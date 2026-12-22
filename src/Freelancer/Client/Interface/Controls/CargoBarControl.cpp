@@ -25,9 +25,6 @@ CWinfactory<CCargoBarControl> g_CargoBarControlFactory("CargoBarControl");
 // Helpers local to this file.
 namespace
 {
-    // SetOrientation's lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_CargoBarMath = nullptr;
-
     // The high 16-bit word of WIN_PROP_RENDER_FLAGS's param2 (no_wire_render): no border.
     uintptr_t const RENDER_FLAGS_HIGH_WORD = 0xffff0000;
 
@@ -362,9 +359,7 @@ void CCargoBarControl::SetOrientation(Matrix const* newOrientation)
     // CWinControl's on newOrientation * the attach orientation.
     Matrix attach;
     GetAttachOrientation(&attach);
-    Matrix product;
-    MathEngineCached(s_CargoBarMath)->MulMatrix(product, *newOrientation, attach);
-    Matrix copy = product;
+    Matrix copy = MultiplyMatrices(*newOrientation, attach);
     CWinControl::SetOrientation(&copy);
 }
 

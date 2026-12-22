@@ -262,11 +262,6 @@ namespace
     }
 } // namespace
 
-CI3DMathEngine* NavMapMath()
-{
-    return MathEngineCached(g_NavMapMath);
-}
-
 void BindMapModelview(CNNNavMap const* map, float depth)
 {
     Transform offset;
@@ -275,8 +270,7 @@ void BindMapModelview(CNNNavMap const* map, float depth)
     Transform model;
     model.rotation = map->GetMapRotation();
     Vector zero = {0.0f, 0.0f, 0.0f};
-    CI3DMathEngine* const math = NavMapMath();
-    math->TransformXform(model.translation, offset, zero);
+    model.translation = TransformPoint(offset, zero);
     Win3DBindModelview(nullptr, &model);
 }
 
@@ -377,7 +371,7 @@ void CNNNavMap::DrawRouteMarker(NavMapItem* item)
         // No number: drawn at 0.4 of its size, the transform put back after.
         Transform saved = *engine->GetInstanceTransform(item->Mesh.EngineInstance);
         Transform scaled = saved;
-        NavMapMath()->Scale(scaled.rotation, scaled.rotation, NAV_MAP_PLAIN_MARKER_SCALE);
+        scaled.rotation = ScaleMatrix(scaled.rotation, NAV_MAP_PLAIN_MARKER_SCALE);
         engine->SetInstanceMatrix(item->Mesh.EngineInstance, &scaled);
         engine->UpdateInstance(item->Mesh.EngineInstance, 0, 0.0f);
         DrawHolder(&item->Mesh, &m_Camera, NAV_MAP_ITEM_DRAW_FLAGS);
@@ -477,7 +471,7 @@ void CNNNavMap::DrawBaseList()
 {
     // The cursor's ray through the Win3D camera.
     Vector ray;
-    Win3DCursorRayThroughEngine(&ray, g_NavMapMath);
+    Win3DCursorRay(&ray);
 
     // The base rows with both halves shown, pulsed when the ray hits either.
     for (int index = 0; index < BASE_LIST_ROWS; ++index)
@@ -1269,7 +1263,7 @@ void CNNNavMap::DrawGroupMarkers()
 
         Transform marker;
         MatrixSetIdentity(marker.rotation);
-        NavMapMath()->Scale(marker.rotation, marker.rotation, markerScale);
+        marker.rotation = ScaleMatrix(marker.rotation, markerScale);
         marker.translation = {pointX, pointY, NAV_MAP_ZONE_DEPTH};
         engine->SetInstanceMatrix(m_GroupMarkerMesh.EngineInstance, &marker);
         engine->UpdateInstance(m_GroupMarkerMesh.EngineInstance, 0, 0.0f);

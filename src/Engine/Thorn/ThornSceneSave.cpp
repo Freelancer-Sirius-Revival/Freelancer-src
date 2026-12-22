@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "ThornSceneInternal.h"
+#include "X86Math/X86Math.h"
 
 // Constants local to this file.
 namespace
@@ -753,8 +754,7 @@ namespace
             if ((desc.Flags & THORN_FLAG_QUAT_ORIENT) != 0)
             {
                 // The quaternion is written as the first four values of its matrix.
-                Matrix orientation;
-                AcquireThornMathEngine()->QuaternionToMatrix(orientation, spatial.Rotation);
+                Matrix const orientation = QuaternionToMatrix(spatial.Rotation);
                 text.AppendMatrix("q_orient = { %.6f, %.6f, %.6f, %.6f }", orientation);
             }
             else

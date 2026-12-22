@@ -293,7 +293,7 @@ int CStrafeBehavior::OnUpdate()
                             (float)((double)m_ForwardExtent * RAY_START_EXTENT_SCALE) };
         Transform const& xform = sys->SelfTarget.Iface->GetTransform();
         Vector ahead{ 0.0f, 0.0f, 0.0f };
-        Acquire3DMathEngine()->TransformXform(ahead, xform, local);
+        ahead = TransformPoint(xform, local);
 
         // Cast from ahead of the ship along its heading (the negated z column).
         Matrix const& orientation = sys->SelfTarget.Iface->GetOrientation();

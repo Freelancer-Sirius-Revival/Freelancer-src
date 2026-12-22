@@ -169,7 +169,7 @@ void EngineInstance::WorldSphere(float* radius, Vector& world)
     const Transform& xf = Callbacks->GetTransform(ToIndex(this));
     Vector local;
     ComputeInstanceExtent(true, radius, &local);
-    Acquire3DMathEngine()->TransformXform(world, xf, local);
+    world = TransformPoint(xf, local);
 }
 
 // The bounding sphere of the instance and its children, cached in Extent.
@@ -193,8 +193,7 @@ void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
     float ownR = 0.0f;
     Vector ownLocal;
     GetOwnExtent(&ownR, &ownLocal);
-    Vector ownWorld;
-    Acquire3DMathEngine()->TransformXform(ownWorld, *worldXf, ownLocal);
+    Vector const ownWorld = TransformPoint(*worldXf, ownLocal);
 
     Vector minV = {ownWorld.x - ownR, ownWorld.y - ownR, ownWorld.z - ownR};
     Vector maxV = {ownWorld.x + ownR, ownWorld.y + ownR, ownWorld.z + ownR};
@@ -237,8 +236,7 @@ void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
         child = child->NextSibling;
     }
 
-    Vector localCenter;
-    Acquire3DMathEngine()->InverseTransform(localCenter, *worldXf, centerW);
+    Vector const localCenter = InverseTransformPoint(*worldXf, centerW);
     Extent = radius;
     ExtentVec = localCenter;
     *outExtent = radius;
@@ -275,9 +273,7 @@ bool EngineInstance::ComposeWorld()
         return false;
     const bool applied = ApplyJointToLocal();
     const Transform& parentWorld = Parent->Callbacks->GetTransform(ToIndex(Parent));
-    Transform composed;
-    Acquire3DMathEngine()->MulTransform(composed, parentWorld, LocalTransform);
-    Transform copy = composed;
+    Transform copy = MultiplyTransforms(parentWorld, LocalTransform);
     Callbacks->SetTransform(ToIndex(this), copy);
     if (applied)
     {
@@ -726,8 +722,8 @@ namespace
     }
 
 
-    // The half-angle factor of the joint helpers below. They use only the 3DMathEngine's matrix
-    // and quaternion helpers; there is no IK.
+    // The half-angle factor of the joint helpers below. They use only the matrix and
+    // quaternion functions of X86Math.h; there is no IK.
     const float JOINT_HALF_ANGLE = 0.5f;
 
     // Quaternion order is W, X, Y, Z; the float roundings are kept.
@@ -756,8 +752,7 @@ namespace
     // Rev / Sphere tail: T = parentPos - Dest 3x3 * childPos, float subtractions.
     void ApplyRestTranslation(Transform* dest, const EngineJointBlock* rel)
     {
-        Vector rotated;
-        Acquire3DMathEngine()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
+        Vector rotated = RotateVector(dest->rotation, rel->ChildPos);
         SubVec3(&dest->translation, &rel->ParentPos, &rotated);
     }
 
@@ -765,12 +760,9 @@ namespace
     void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         Quaternion quat;
-        Matrix rot;
         AxisAngleToQuat(&quat, &rel->Axis, jointState.Pos.x);
-        Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
-        Matrix product;
-        Acquire3DMathEngine()->MulMatrix(product, rot, rel->Orient);
-        dest->rotation = product;
+        Matrix const rot = QuaternionToMatrix(quat);
+        dest->rotation = MultiplyMatrices(rot, rel->Orient);
         ApplyRestTranslation(dest, rel);
     }
 
@@ -791,8 +783,7 @@ namespace
     void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         CopyRelative3X3(dest, rel);
-        Vector rotated;
-        Acquire3DMathEngine()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
+        Vector rotated = RotateVector(dest->rotation, rel->ChildPos);
         SlideTranslation(&dest->translation, rel, jointState.Pos.x, &rotated);
     }
 
@@ -800,36 +791,26 @@ namespace
     void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         Quaternion quat;
-        Matrix rot;
         AxisAngleToQuat(&quat, &rel->Axis, jointState.Pos.y);
-        Acquire3DMathEngine()->QuaternionToMatrix(rot, quat);
-        Matrix product;
-        Acquire3DMathEngine()->MulMatrix(product, rel->Orient, rot);
-        dest->rotation = product;
-        Vector rotated;
-        Acquire3DMathEngine()->TransformMatrix(rotated, dest->rotation, rel->ChildPos);
+        Matrix const rot = QuaternionToMatrix(quat);
+        dest->rotation = MultiplyMatrices(rel->Orient, rot);
+        Vector rotated = RotateVector(dest->rotation, rel->ChildPos);
         SlideTranslation(&dest->translation, rel, jointState.Pos.x, &rotated);
     }
 
     // Rotate around the joint.
     void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
-        Matrix rot;
-        Acquire3DMathEngine()->QuaternionToMatrix(rot, jointState.Quat);
-        Matrix product;
-        Acquire3DMathEngine()->MulMatrix(product, rot, rel->Orient);
-        dest->rotation = product;
+        Matrix const rot = QuaternionToMatrix(jointState.Quat);
+        dest->rotation = MultiplyMatrices(rot, rel->Orient);
         ApplyRestTranslation(dest, rel);
     }
 
     // Apply the rotation and add the translation to the child position.
     void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
-        Matrix rot;
-        Acquire3DMathEngine()->QuaternionToMatrix(rot, jointState.Quat);
-        Matrix product;
-        Acquire3DMathEngine()->MulMatrix(product, rot, rel->Orient);
-        dest->rotation = product;
+        Matrix const rot = QuaternionToMatrix(jointState.Quat);
+        dest->rotation = MultiplyMatrices(rot, rel->Orient);
         AddVec3(&dest->translation, jointState.Pos, rel->ChildPos);
     }
 } // namespace

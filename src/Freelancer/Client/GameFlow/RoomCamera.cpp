@@ -89,13 +89,6 @@ namespace
     }
 } // namespace
 
-CI3DMathEngine* g_LightsCameraMath = nullptr;
-
-CI3DMathEngine* LightsCameraMath()
-{
-    return MathEngineCached(g_LightsCameraMath);
-}
-
 CRoomCamera::CRoomCamera(ViewRect const& viewport)
     : m_RefCount(1)
 {
@@ -284,9 +277,7 @@ double DACOM_API CRoomCamera::GetYScaleOverNear()
 bool DACOM_API CRoomCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
 {
     // The world point in camera space.
-    CI3DMathEngine* math = LightsCameraMath();
-    Vector local;
-    math->InverseTransform(local, m_WorldXform, *world);
+    Vector const local = InverseTransformPoint(m_WorldXform, *world);
 
     // Fails when -near < z or the compare is unordered.
     if (!(-m_ZNear >= local.z))
@@ -389,9 +380,7 @@ int DACOM_API CRoomCamera::ClassifySphere(const Vector* center, float radius)
 // Retail: 0x00556aa0
 const Transform* DACOM_API CRoomCamera::GetViewTransform()
 {
-    CI3DMathEngine* math = LightsCameraMath();
-    Vector rotated;
-    math->TransposeTransform(rotated, m_WorldXform.rotation, m_WorldXform.translation);
+    Vector const rotated = InverseRotateVector(m_WorldXform.rotation, m_WorldXform.translation);
 
     m_View.rotation.e[0][0] = m_WorldXform.rotation.e[0][0];
     m_View.rotation.e[0][1] = m_WorldXform.rotation.e[1][0];

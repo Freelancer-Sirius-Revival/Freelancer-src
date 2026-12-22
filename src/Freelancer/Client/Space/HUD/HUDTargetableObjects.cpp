@@ -707,11 +707,8 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
     // The listener camera.
     ICamera* const camera = GetClientSoundListenerObject();
     const Transform* const view = camera->GetViewTransform();
-    if (g_HUDObjectsMath == nullptr)
-        g_HUDObjectsMath = Acquire3DMathEngine();
-    Vector viewLocal;
     Vector const worldPoint = {world->x, world->y, world->z};
-    g_HUDObjectsMath->TransformXform(viewLocal, *view, worldPoint);
+    Vector const viewLocal = TransformPoint(*view, worldPoint);
 
     // Projection is tried only for an ordered ZNear <= -viewZ; NaN skips it.
     float const negViewZ = -viewLocal.z;
@@ -1973,22 +1970,10 @@ void CHUDTargetableObjects::DrawUnscannedTarget(IObjRW* shipTarget)
 // Retail: 0x004f0620
 void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
 {
-    // The waypoint in the listener camera's frame: its transform inverted onto World by
-    // g_HUDObjectsMath.
+    // The waypoint in the listener camera's frame: its transform inverted onto World.
     ICamera* const listener = GetClientSoundListenerObject();
     const Transform frame = listener->GetTransform();
-    Vector local;
-    MathEngineCached(g_HUDObjectsMath)->InverseTransform(local, frame, record->World);
-
-    Vector flat;
-    flat.x = local.x;
-    flat.y = local.y;
-    flat.z = 0.0f;
-    Vector spin = {0.0f, 0.0f, 180.0f};
-    Matrix const rotation = RotateMatrix(spin);
-    Matrix const look = LookMatrix(flat);
-    Matrix arrowOrientation;
-    MathEngineCached(g_HUDObjectsMath)->MulMatrix(arrowOrientation, look, rotation);
+    Vector const local = InverseTransformPoint(frame, record->World);
 
     // The arrow sits where the direction leaves the view, at depth -1.3: through a side edge
     // when |y| * aspect is below |x| (ordered), at x = +-tan(HalfFovXDeg) * 1.3 * 0.945 with y
@@ -2223,7 +2208,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
         for (int column = 0; column < 3; ++column)
             reticle.rotation.e[row][column] = (row == column) ? 1.0f : 0.0f;
     }
-    MathEngineCached(g_HUDObjectsMath)->Scale(reticle.rotation, reticle.rotation, scale);
+    reticle.rotation = ScaleMatrix(reticle.rotation, scale);
     reticle.translation = p;
 
     // Violet for a waypoint or the best-path object, else the marker colour; an object the comm
@@ -2414,10 +2399,7 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
 {
     // The reticle transform times the Win3D camera's, copied and bound as the model-view;
     // quads, opaque black.
-    Transform combined;
-    MathEngineCached(g_HUDObjectsMath)->MulTransform(
-        combined, reticle, Win3DGetCamera()->WorldXform);
-    Transform const modelView = combined;
+    Transform const modelView = MultiplyTransforms(reticle, Win3DGetCamera()->WorldXform);
     Win3DBindModelview(nullptr, &modelView);
     Win3DBegin(WIN3D_QUADS);
     Win3DColor4Ub(0, 0, 0, 0xff);

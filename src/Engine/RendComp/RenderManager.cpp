@@ -12,6 +12,7 @@
 #define ENGINE_SETTINGS_EXPORTS
 #include "Decomp/EngineSettings.h"
 #include "Render/ICamera.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstddef>
@@ -99,8 +100,7 @@ namespace
         Transform rotated;
         if ((flags & DRAW_ROTATE_OFFSET) != 0)
         {
-            Vector offset;
-            RendCompMath()->Rotate(offset, *mat, mat->translation);
+            Vector const offset = RotateVector(mat->rotation, mat->translation);
             rotated.rotation = mat->rotation;
             rotated.translation = offset;
             source = &rotated;
@@ -109,16 +109,12 @@ namespace
         composed = *source;
         if ((flags & DRAW_CONJUGATE) != 0)
         {
-            Vector offset;
-            TransformPoint3(&offset, world, &world->translation);
+            Vector offset = InverseRotateVector(world->rotation, world->translation);
             Transform inverse;
             VectorNegate3(&offset, &inverse.translation);
             TransposeXform3X3(world, &inverse.rotation);
-            Transform worldTimesMatrix;
-            RendCompMath()->MulTransform(worldTimesMatrix, *world, composed);
-            Transform conjugated;
-            RendCompMath()->MulTransform(conjugated, worldTimesMatrix, inverse);
-            composed = conjugated;
+            Transform const worldTimesMatrix = MultiplyTransforms(*world, composed);
+            composed = MultiplyTransforms(worldTimesMatrix, inverse);
             flags &= ~DRAW_CONJUGATE;
         }
         flags |= DRAW_MATRIX_READY;
@@ -136,11 +132,9 @@ namespace
         g_Services.Engine->GetInstanceExtent(inst, INSTANCE_EXTENT_SELF, &radius, &center);
         if (radius < MIN_CULL_RADIUS)
             radius = FALLBACK_CULL_RADIUS;
-        Vector worldCenter;
-        RendCompMath()->TransformXform(worldCenter, *world, center);
+        Vector const worldCenter = TransformPoint(*world, center);
         const Transform* view = (camera->GetViewTransform());
-        Vector viewCenter;
-        RendCompMath()->TransformXform(viewCenter, *view, worldCenter);
+        Vector viewCenter = TransformPoint(*view, worldCenter);
         depth = (viewCenter.z < 0.0f) ? -viewCenter.z : viewCenter.z;
         if ((flags & DRAW_NO_CULL) != 0)
             return SPHERE_INSIDE;

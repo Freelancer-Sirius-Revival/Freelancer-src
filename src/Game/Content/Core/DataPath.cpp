@@ -8,6 +8,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "ReadFile/ReadFile.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <stdlib.h>
@@ -27,7 +28,7 @@ void GetRelativeSpawnPosition(Transform const& anchor, float heading, float rang
 {
     Vector offset = {(float)(std::cos((double)heading) * range), 0.0f,
                      (float)(-(std::sin((double)heading) * range))};
-    ContentMathEngine()->TransformXform(position, anchor, offset);
+    position = TransformPoint(anchor, offset);
 }
 
 // Retail: 0x06f243d0

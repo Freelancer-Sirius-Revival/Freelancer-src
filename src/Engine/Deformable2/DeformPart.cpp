@@ -5,6 +5,7 @@
 #include "Deformable2Internal.h"
 #include "DeformMath.h"
 #include "Render/ICamera.h"
+#include "X86Math/X86Math.h"
 
 // Force the first draw to populate both buffers.
 // Retail: 0x065f6720
@@ -98,13 +99,8 @@ bool DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
     if (!Meshes[0]->GetBoundSphere(outRadius, outCenter))
         return false;
 
-    CI3DMathEngine* math = AcquireMathEngine();
     const Transform* rootTransform = &LOD->GetBoneSlots()[0].LocalTransform;
-    Vector transformed;
-    math->TransformXform(transformed,
-                         *rootTransform,
-                         *outCenter);
-    *outCenter = transformed;
+    *outCenter = TransformPoint(*rootTransform, *outCenter);
     return true;
 }
 

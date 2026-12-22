@@ -18,6 +18,7 @@
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/Win3DRenderables.h"
+#include "X86Math/X86Math.h"
 
 #include <math.h>
 #include <string.h>
@@ -197,8 +198,7 @@ void WidescreenHUDCursorRay(Vector* outRay)
     Vector local;
     cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
     Matrix orientation = cam->WorldXform.rotation;
-    Vector world;
-    Win3DTransformByMatrix(world, orientation, local);
+    Vector const world = RotateVector(orientation, local);
     double const length = sqrt((double)world.x * world.x +
                                (double)world.y * world.y +
                                (double)world.z * world.z);

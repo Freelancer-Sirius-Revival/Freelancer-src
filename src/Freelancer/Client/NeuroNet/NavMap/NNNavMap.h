@@ -33,7 +33,6 @@
 #include <vector>
 
 struct FontString;
-struct CI3DMathEngine;
 class IFont;
 struct IRPDraw;
 struct IRPIndexBuffer;
@@ -864,8 +863,6 @@ extern bool g_NavMapShowLabels;             // true at start; m_LabelButton's to
 // the house labels; the political and patrol modes keep only the zone filter's band.
 extern bool g_NavMapHouseLabels;
 extern bool g_NavMapZoneBandFilter;
-// The CI3DMathEngine every nav map function acquires on first use.
-extern CI3DMathEngine* g_NavMapMath;
 
 // The [NavMap] keys of decomp_extended.ini (NNNavMap.cpp), each holding the original value.
 // Transitions.
@@ -923,8 +920,8 @@ extern float g_NavMapPlayerMarkerLimit;     // player_marker_limit
 extern float g_NavMapGroupPollSeconds;      // group_position_poll_interval
 
 // The sequence the nav map uses wherever it rescales a mesh instance (the tool buttons * 1.7,
-// the waypoint markers * 0.6) -- copy the instance transform, scale its rotation through
-// CI3DMathEngine::Scale, write it back.
+// the waypoint markers * 0.6) -- copy the instance transform, scale its rotation,
+// write it back.
 void NavMapScaleMeshRotation(CMeshHolder* holder, float factor);
 
 // CNNNavMap::CachedBasePosition without the cache, the system looked up by id. Returns out.

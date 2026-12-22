@@ -549,7 +549,7 @@ public:
     void Execute() override;
 
 private:
-    Matrix m_Orientation; // (ctor identity) quaternion (W=f3, X=f4, Y=f5, Z=f6) through the math engine
+    Matrix m_Orientation; // (ctor identity) quaternion (W=f3, X=f4, Y=f5, Z=f6)
     Vector m_Position;
 };
 

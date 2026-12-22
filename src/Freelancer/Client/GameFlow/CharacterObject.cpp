@@ -671,8 +671,7 @@ void CCharacterObject::Update(double deltaSeconds)
     cam->ScreenToNearPlane(local, (float)m_Hotspot->ScreenRect.Left,
                            (float)(m_Hotspot->ScreenRect.Top - TOOLTIP_RAISE_PIXELS));
     Matrix camOrientation = cam->WorldXform.rotation;
-    Vector world;
-    Win3DTransformByMatrix(world, camOrientation, local);
+    Vector const world = RotateVector(camOrientation, local);
 
     // Normalised with the sum order (z^2 + x^2) + y^2.
     double const x = world.x;

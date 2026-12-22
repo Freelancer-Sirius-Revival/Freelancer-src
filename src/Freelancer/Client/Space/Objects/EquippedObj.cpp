@@ -31,6 +31,7 @@
 #include "Network/ServerConnect.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdio>
@@ -722,13 +723,6 @@ void CClientEquippedObj::InvokeServerSetTarget(SetTargetInfo const& info)
     server->SetTarget(GetPlayerConnectionID(), info);
 }
 
-// Variables local to this file.
-namespace
-{
-    // FireWeapons' 3D math engine, acquired on first use.
-    CI3DMathEngine* s_FireLeadMath = nullptr;
-} // namespace
-
 // Only USER_USE_ITEM reports the command handled, even when activation changed equipment.
 // Retail: 0x00534460
 bool CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
@@ -916,7 +910,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                 else
                 {
                     // An unguided gun turns the sent point into world space through its
-                    // target's transform (math engine s_FireLeadMath); every later launcher
+                    // target's transform; every later launcher
                     // reuses it.
                     CEGun* const gun = CEGun::Cast(launcher->GetEquip());
                     if (gun != nullptr && !gun->MunitionArch()->IsGuided())
@@ -927,10 +921,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                         if (target != nullptr)
                         {
                             Transform targetXform = target->GetTransform();
-                            Vector world;
-                            MathEngineCached(s_FireLeadMath)->TransformXform(world, targetXform,
-                                                                             *targetPos);
-                            aim = world;
+                            aim = TransformPoint(targetXform, *targetPos);
                         }
                         leadAimed = true;
                         launcher->FireDirect(&aim);

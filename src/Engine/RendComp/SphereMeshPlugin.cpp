@@ -15,6 +15,7 @@
 #include "Decomp/MsvcrtCompat.h" // MsvcrtAtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Render/ICamera.h"
 #include "Shading/Shading.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstddef>
@@ -687,8 +688,7 @@ public:
         view.BestFace = -1;
         for (int face = 0; face < SPHERE_FACE_COUNT; ++face)
         {
-            Vector normal;
-            RendCompMath()->TransformMatrix(normal, worldRotation, SPHERE_FACE_NORMALS[face]);
+            Vector const normal = RotateVector(worldRotation, SPHERE_FACE_NORMALS[face]);
             const float dot = toCamera.x * normal.x + toCamera.z * normal.z + toCamera.y * normal.y;
             if (dot > best)
             {
@@ -703,8 +703,7 @@ public:
         for (int index = 0; index < 4; ++index)
         {
             const int corner = SPHERE_FACE_CORNERS[view.BestFace][index];
-            RendCompMath()->TransformMatrix(view.Corners[corner], worldRotation,
-                                                            SPHERE_CORNERS[corner]);
+            view.Corners[corner] = RotateVector(worldRotation, SPHERE_CORNERS[corner]);
         }
         return view;
     }
@@ -766,14 +765,13 @@ public:
             context.ReplacedMaterial = material;
             material = override;
         }
-        Transform faceWorld;
-        RendCompMath()->MulTransform(faceWorld, *world, SphereFaceRotation(face));
+        Transform faceWorld = MultiplyTransforms(*world, SphereFaceRotation(face));
         int state = 1;
         g_Services.Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &state);
         Transform modelview;
         if (state != 0)
         {
-            RendCompMath()->MulTransform(modelview, *view, faceWorld);
+            modelview = MultiplyTransforms(*view, faceWorld);
             g_Services.Pipeline->SetModelview(&modelview);
         }
         else
@@ -805,8 +803,7 @@ public:
         {
             if (!FaceDrawn(face, view.BestFace, visible))
                 continue;
-            Transform faceWorld;
-            RendCompMath()->MulTransform(faceWorld, *world, SphereFaceRotation(face));
+            Transform faceWorld = MultiplyTransforms(*world, SphereFaceRotation(face));
             context.World = &faceWorld;
             atmosphere->Bind(&context);
             atmosphere->Submit(&context, D3DPT_TRIANGLELIST, 0, m_Geometry.VertexCount(), 0,

@@ -66,14 +66,6 @@ namespace
     // The CTRANode mask that applies every attribute of the node.
     unsigned int const TRA_MASK_ALL = 0xffffffff;
 
-    // The lazily acquired math engine every function in this file tests and fills in place.
-    CI3DMathEngine* s_RichTextMathEngine = nullptr;
-
-    CI3DMathEngine* RichTextMathEngine()
-    {
-        return MathEngineCached(s_RichTextMathEngine);
-    }
-
     // The "ScrollV_%d" serial, starting at 1.
     int s_ScrollVSerial = 1;
 
@@ -657,9 +649,7 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     along.x = m_ScrollBarGap + m_NormWidth;
     along.y = 0.0f;
     along.z = 0.0f;
-    Vector offset;
-    RichTextMathEngine()->TransformMatrix(offset, Placement.rotation,
-                                          along);
+    Vector const offset = RotateVector(Placement.rotation, along);
     created->SetOffset(offset.x, offset.y, offset.z);
     created->SetTransform(&Placement);
     return created;
@@ -718,9 +708,7 @@ void CBaseRichTextWin::SetNormSize(float width, float height)
         Transform beside;
         TransformSetIdentity(beside);
         beside.translation.x = m_NormWidth;
-        Transform placed;
-        RichTextMathEngine()->MulTransform(placed, Placement,
-                                           beside);
+        Transform placed = MultiplyTransforms(Placement, beside);
         m_ScrollBarV->SetTransform(&placed);
     }
     if (m_ScrollBarH == nullptr)
@@ -730,9 +718,7 @@ void CBaseRichTextWin::SetNormSize(float width, float height)
     Transform below;
     TransformSetIdentity(below);
     below.translation.y = m_NormHeight;
-    Transform placed;
-    RichTextMathEngine()->MulTransform(placed, Placement,
-                                       below);
+    Transform placed = MultiplyTransforms(Placement, below);
     m_ScrollBarH->SetTransform(&placed);
 }
 
@@ -754,8 +740,7 @@ void CBaseRichTextWin::EnsureSurface()
     // The top-left corner (0, 0, 0) into world space, then through the projection; each row sums
     // z, y, x, then the constant.
     Vector corner0 = {0.0f, 0.0f, 0.0f};
-    Vector world0;
-    RichTextMathEngine()->TransformXform(world0, xform, corner0);
+    Vector const world0 = TransformPoint(xform, corner0);
     float clip0[4];
     for (int row = 0; row < 4; ++row)
     {
@@ -773,8 +758,7 @@ void CBaseRichTextWin::EnsureSurface()
 
     // The bottom-right corner (w, -h, 0). The w row sums y, x, z here; the other rows z, y, x.
     Vector corner1 = {m_NormWidth, -m_NormHeight, 0.0f};
-    Vector world1;
-    RichTextMathEngine()->TransformXform(world1, xform, corner1);
+    Vector const world1 = TransformPoint(xform, corner1);
     float clip1[4];
     for (int row = 0; row < 3; ++row)
     {

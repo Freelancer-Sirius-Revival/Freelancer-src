@@ -68,9 +68,6 @@ struct HUDInstanceBounds
     bool IsShieldPart(InstanceIndex instance) const;
 };
 
-// *out = InverseTransform(xform, in); returns out.
-Vector* HUDInverseTransformPoint(Transform const* xform, Vector* out, Vector const* in);
-
 // -------------------------------------------------------------------------------------------
 // HUDSpherePick -- a ray against the part spheres of an instance hierarchy, keeping the nearest
 // part (the largest cosine to the ray) whose closest point lies within a slack distance of its
@@ -93,7 +90,7 @@ struct HUDSpherePick
     bool Test(InstanceIndex instance, float slack);
 };
 
-// W = TransformXform(xform, center). t = (W - origin) . dir. t < 0:
+// W = TransformPoint(xform, center). t = (W - origin) . dir. t < 0:
 // outRay = origin, cosine 1; else outRay = origin + t * dir, cosine = t / |W - origin|. Q =
 // outRay - W; outSurface = W + Q * (radius / |Q|); when |Q| < radius, outRay = outSurface.
 // Returns the cosine.
@@ -147,9 +144,6 @@ ColorRGBA8* HUDDamageColor(ColorRGBA8* outColour, float damage);
 // .cpp). Returns outRect4.
 int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b);
 
-// *out = TransformXform(xform, in) through this file's math engine; returns out.
-Vector* HUDTransformPoint(Transform const* xform, Vector* out, Vector const* in);
-
 // Return null if the handle is empty or refers to something other than a ship.
 CShip* HUDShipOfObjRw(IObjRW* objRw);
 
@@ -189,10 +183,6 @@ unsigned HUDObjectTypeIDs(CSimple const* object);
 
 // HUDWideText (the two-word heap wide string) is declared in FontString.h.
 
-// The 3DMathEngine HUDTargetBase.cpp and HUDTargetableObjects.cpp share, acquired on first
-// use at every site.
-extern CI3DMathEngine* g_HUDObjectsMath;
-
 // The ids_name of an object: 0 for null; a ship reads its archetype's IDsName; anything else
 // returns CSimple::GetName.
 unsigned GetObjectIDsName(CObject const* object);
@@ -219,7 +209,7 @@ unsigned HUDObjectKindIDs(unsigned typeBits);
 // "A->B" for a trade-lane ring: walk the previous and next rings (GetPrevTradeRing /
 // GetNextTradeRing) through ClientObjDB_FindObject to the two ends of the lane and take their
 // CSolar::GetTradelaneSpaceName; the order follows the player's side of the ring's plane
-// (its -z axis through TransformMatrix, normalised: player . n - ring . n > 0 swaps them).
+// (its -z axis through RotateVector, normalised: player . n - ring . n > 0 swaps them).
 // False (out untouched or half written) for a non-solar, no player, a broken chain, a missing
 // name or text that would not fit in capacity.
 bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity);

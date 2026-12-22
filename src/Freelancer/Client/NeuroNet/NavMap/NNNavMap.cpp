@@ -63,8 +63,6 @@ bool g_NavMapShowLabels = true;
 bool g_NavMapHouseLabels = true;
 bool g_NavMapZoneBandFilter = true;
 
-// The lazily acquired CI3DMathEngine, shared by every function of the nav map.
-CI3DMathEngine* g_NavMapMath = nullptr;
 // The pipeline interfaces the constructor queries once.
 IRPVertexBuffer* g_NavMapVertexBuffer = nullptr;
 IRPIndexBuffer* g_NavMapIndexBuffer = nullptr;
@@ -125,7 +123,7 @@ void NavMapScaleMeshRotation(CMeshHolder* holder, float factor)
     // No test of the instance handle.
     IEngine* const engine = DALib::g_Engine;
     Transform xform = *engine->GetInstanceTransform(holder->EngineInstance);
-    MathEngineCached(g_NavMapMath)->Scale(xform.rotation, xform.rotation, factor);
+    xform.rotation = ScaleMatrix(xform.rotation, factor);
     engine->SetInstanceMatrix(holder->EngineInstance, &xform);
 }
 

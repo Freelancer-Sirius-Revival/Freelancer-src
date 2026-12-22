@@ -9,6 +9,7 @@
 #include "Render/ICamera.h"
 #include "Decomp/MsvcrtCompat.h"
 #include "Math/X87Trig.h"
+#include "X86Math/X86Math.h"
 
 #include <cstddef>
 #include <cstdarg>
@@ -93,8 +94,6 @@ namespace
 
     void IkEulerExtract(float* outYaw, float* outPitch, float* outRoll, const Matrix* mat,
                         bool alt);
-
-    void IkMathMulMatrix(Matrix* out, const Matrix* left, const Matrix* right);
 } // namespace
 
 // Retail: 0x065f9d70
@@ -705,9 +704,7 @@ void CIkEvent::CreateChannels(float blendDuration, int rootInstance)
 
         Quaternion rotation = {1.0f, 0.0f, 0.0f, 0.0f};
         ReadJointRotation(jointInstance, rotation);
-        Matrix liveMat;
-        IkMathQuatToMatrix(&liveMat, &rotation);
-        m_BindMats[index] = liveMat;
+        m_BindMats[index] = QuaternionToMatrix(rotation);
     }
 }
 
@@ -884,9 +881,7 @@ void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bon
     if ((m_AimFlags & IK_AIM_ORIENTATION_TARGET) != 0)
     {
         Transpose3X3(&local, &trans);
-        AcquireMathEngine()->MulMatrix(local,
-                                       trans,
-                                       *m_TargetOrientation);
+        local = MultiplyMatrices(trans, *m_TargetOrientation);
     }
     else
     {
@@ -913,9 +908,7 @@ void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bon
         Matrix look;
         IkLookAt(&look, &dir, &local, (unsigned char)m_AimFlags);
         Transpose3X3(&local, &trans);
-        AcquireMathEngine()->MulMatrix(local,
-                                       trans,
-                                       look);
+        local = MultiplyMatrices(trans, look);
     }
     Matrix result;
     IkCopy9(&result, &local);
@@ -925,9 +918,7 @@ void CIkEvent::SolveSingleJoint(InstanceIndex joint, const EngineJointBlock* bon
         const Matrix* clamped = IkEulerClamp(&clamp, bone, &result);
         IkCopy9(&result, clamped);
     }
-    Quaternion q;
-    AcquireMathEngine()->MatrixToQuaternion(q,
-                                            result);
+    Quaternion q = MatrixToQuaternion(result);
     IkCopy4(m_Quats, &q);
 }
 
@@ -1151,10 +1142,7 @@ namespace
         conjA.x = -quatA->x;
         conjA.y = -quatA->y;
         conjA.z = -quatA->z;
-        Quaternion prod;
-        AcquireMathEngine()->MulQuat(prod,
-                                     useB,
-                                     conjA);
+        Quaternion prod = MultiplyQuaternions(useB, conjA);
         Vector log3;
         IkQuatLogVec(&log3, &prod);
         out->x = log3.x + log3.x;
@@ -1234,12 +1222,6 @@ namespace
         cells[first + 2 * SVD_MAX_DIM + 1] = 0.0f;
         cells[first + 2 * SVD_MAX_DIM + 2] = 1.0f;
     }
-
-    void IkMathMatrixToQuat(Quaternion* out, const Matrix* mat)
-    {
-        AcquireMathEngine()->MatrixToQuaternion(*out,
-                                                *mat);
-    }
 } // namespace
 
 // The write-back: for each unlocked joint among the first jointIters, the local rotation
@@ -1253,12 +1235,10 @@ void CIkEvent::WriteQuats(const IkDlsFrame* frame)
         {
             Matrix parentT;
             Transpose3X3(&frame->NewRot[joint], &parentT);
-            Matrix product;
-            IkMathMulMatrix(&product, &parentT, &frame->NewRot[joint + 1]);
+            Matrix product = MultiplyMatrices(parentT, frame->NewRot[joint + 1]);
             Matrix local;
             IkCopy9(&local, &product);
-            Quaternion q;
-            IkMathMatrixToQuat(&q, &local);
+            Quaternion q = MatrixToQuaternion(local);
             IkCopy4(&m_Quats[joint], &q);
         }
         joint += 1;
@@ -1281,8 +1261,7 @@ namespace
     // Whether the chain end's orientation is off target.
     bool IkDlsOriOff(const IkDlsFrame* frame)
     {
-        Quaternion curQ;
-        IkMathMatrixToQuat(&curQ, &frame->CurRot[frame->EndIndex]);
+        Quaternion curQ = MatrixToQuaternion(frame->CurRot[frame->EndIndex]);
         Vector log3;
         IkQuatLog(&log3, &curQ, &frame->TargetQ);
         const double x = (double)log3.x;
@@ -1363,14 +1342,11 @@ void CIkEvent::FillRestPull(const IkDlsFrame* frame, float* pull)
     {
         if (m_LockBytes[joint] == 0)
         {
-            Matrix product;
-            IkMathMulMatrix(&product, &frame->CurRot[joint], &m_BindMats[joint]);
+            Matrix product = MultiplyMatrices(frame->CurRot[joint], m_BindMats[joint]);
             Matrix rest;
             IkCopy9(&rest, &product);
-            Quaternion curQ;
-            IkMathMatrixToQuat(&curQ, &frame->CurRot[joint + 1]);
-            Quaternion restQ;
-            IkMathMatrixToQuat(&restQ, &rest);
+            Quaternion curQ = MatrixToQuaternion(frame->CurRot[joint + 1]);
+            Quaternion restQ = MatrixToQuaternion(rest);
             Vector log3;
             IkQuatLog(&log3, &curQ, &restQ);
             cursor[-1] = log3.x;
@@ -1381,17 +1357,6 @@ void CIkEvent::FillRestPull(const IkDlsFrame* frame, float* pull)
         joint += 1;
     }
 }
-
-// Helpers local to this file.
-namespace
-{
-    void IkMathTransform(Vector* out, const Matrix* mat, const Vector* vec)
-    {
-        AcquireMathEngine()->TransformMatrix(*out,
-                                             *mat,
-                                             *vec);
-    }
-} // namespace
 
 // Locked joints reuse the last unlocked joint's rotation step without consuming a delta.
 void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
@@ -1414,13 +1379,10 @@ void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
         axis.z = (float)((double)jointStep->z * 0.5);
         Quaternion stepQ;
         IkQuatExp(&stepQ, &axis);
-        Matrix stepM;
-        IkMathQuatToMatrix(&stepM, &stepQ);
-        Matrix rotated;
-        IkMathMulMatrix(&rotated, &stepM, &frame->CurRot[joint + 1]);
+        Matrix const stepM = QuaternionToMatrix(stepQ);
+        Matrix rotated = MultiplyMatrices(stepM, frame->CurRot[joint + 1]);
         IkCopy9(&frame->NewRot[joint + 1], &rotated);
-        Vector arm;
-        IkMathTransform(&arm, &frame->NewRot[joint], &bone->ParentPos);
+        Vector const arm = RotateVector(frame->NewRot[joint], bone->ParentPos);
         frame->NewPos[joint + 1].x = (float)((double)arm.x + (double)frame->NewPos[joint].x);
         frame->NewPos[joint + 1].y = (float)((double)arm.y + (double)frame->NewPos[joint].y);
         frame->NewPos[joint + 1].z = (float)((double)arm.z + (double)frame->NewPos[joint].z);
@@ -1433,8 +1395,7 @@ void CIkEvent::StepJoints(IkDlsFrame* frame, const float* delta)
     if (jointIters < m_JointCount)
     {
         const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[jointIters]);
-        Vector arm;
-        IkMathTransform(&arm, &frame->NewRot[jointIters], &bone->ParentPos);
+        Vector const arm = RotateVector(frame->NewRot[jointIters], bone->ParentPos);
         frame->NewPos[jointIters + 1].x = (float)((double)arm.x + (double)frame->NewPos[jointIters].x);
         frame->NewPos[jointIters + 1].y = (float)((double)arm.y + (double)frame->NewPos[jointIters].y);
         frame->NewPos[jointIters + 1].z = (float)((double)arm.z + (double)frame->NewPos[jointIters].z);
@@ -1498,8 +1459,7 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
         }
         if (frame->Ori)
         {
-            Quaternion curQ;
-            IkMathMatrixToQuat(&curQ, &frame->CurRot[frame->EndIndex]);
+            Quaternion curQ = MatrixToQuaternion(frame->CurRot[frame->EndIndex]);
             Vector log3;
             IkQuatLog(&log3, &curQ, &frame->TargetQ);
             frame->Error.Cell[frame->PosDim] = log3.x;
@@ -1534,8 +1494,7 @@ bool CIkEvent::SolveRound(IkDlsFrame* frame)
         }
         if (frame->Ori)
         {
-            Quaternion newQ;
-            IkMathMatrixToQuat(&newQ, &frame->NewRot[frame->EndIndex]);
+            Quaternion newQ = MatrixToQuaternion(frame->NewRot[frame->EndIndex]);
             Vector log3;
             IkQuatLog(&log3, &newQ, &frame->TargetQ);
             frame->Achieved.Cell[frame->PosDim] = log3.x;
@@ -1595,7 +1554,7 @@ void CIkEvent::FillJacobian(IkDlsFrame* frame)
             else
             {
                 const EngineJointBlock* bone = g_Engine->GetInstanceRelative(m_JointIDs[link]);
-                IkMathTransform(&arm, &frame->CurRot[link], &bone->ParentPos);
+                arm = RotateVector(frame->CurRot[link], bone->ParentPos);
             }
             if (m_LockBytes[link - 1] != 0)
                 IkDlsAddSkew(cells, col, arm.x, arm.y, arm.z);
@@ -1645,7 +1604,7 @@ void CIkEvent::SolveChain()
     if (frame.Ori)
         IkCopy9(&frame.TargetMat, m_TargetOrientation);
     const bool positionOffTarget = frame.Pos && IkDlsPositionOff(&frame);
-    IkMathMatrixToQuat(&frame.TargetQ, &frame.TargetMat);
+    frame.TargetQ = MatrixToQuaternion(frame.TargetMat);
     if (!positionOffTarget)
     {
         if (!frame.Ori)
@@ -1661,15 +1620,3 @@ void CIkEvent::SolveChain()
     } while (SolveRound(&frame));
     WriteQuats(&frame);
 }
-
-// Helpers local to this file.
-namespace
-{
-    // Wrappers of the math engine methods the IK solvers call. They add no checks.
-    void IkMathMulMatrix(Matrix* out, const Matrix* left, const Matrix* right)
-    {
-        AcquireMathEngine()->MulMatrix(*out,
-                                       *left,
-                                       *right);
-    }
-} // namespace

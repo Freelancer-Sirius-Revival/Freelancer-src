@@ -370,7 +370,7 @@ void CDodgeIdea::ApplyBankedStyleSteering(SystemManager* sys, IBehaviorManager* 
     axisThrottle = limited;
 
     if (sys->Timers.IsRollDamageTimerActive())
-        axisThrottle = TransformVectorByMatrix(*IfaceOrientation(sys), Vector{ 0.0f, 0.0f, 1.0f });
+        axisThrottle = RotateVector(*IfaceOrientation(sys), Vector{ 0.0f, 0.0f, 1.0f });
 
     sys->Thrust.SetAxisThrottle(axisThrottle);
 }
@@ -460,7 +460,7 @@ int CDodgeIdea::Update(float deltaTime)
 
     case DODGE_STYLE_CORKSCREW:
     {
-        Vector transformed = TransformVectorByMatrix(*IfaceOrientation(sys), m_CorkscrewThrottle);
+        Vector transformed = RotateVector(*IfaceOrientation(sys), m_CorkscrewThrottle);
         sys->Thrust.SetAxisThrottle(transformed);
         return IDEA_RESULT_RUNNING;
     }

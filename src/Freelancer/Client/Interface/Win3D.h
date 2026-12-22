@@ -25,7 +25,6 @@
 struct CWin3D;
 class CWinControl;
 struct CSpaceCamera;
-struct CI3DMathEngine;
 
 // The tree links of a CWin3D (parent, next sibling, first child); not polymorphic.
 template <class T>
@@ -245,15 +244,12 @@ CWin3D* Win3DGetFirstRegistered();
 // Copy the cached mouse ray into out; returns out.
 Vector* Win3DGetMouseRay(Vector* out);
 // The software cursor's ray through the Win3D camera, built fresh: the cursor pixel onto the
-// near plane ((pixel - centre) / scale * ZNear, z = -ZNear), turned by a copy of the camera
-// orientation through Win3DTransformByMatrix, normalised by 1 / sqrt in double.
+// near plane ((pixel - centre) / scale * ZNear, z = -ZNear), turned by the camera
+// orientation, normalised by 1 / sqrt in double.
 void Win3DCursorRay(Vector* ray);
-// The same ray turned by engine's TransformMatrix in place of Win3DTransformByMatrix. engine is
-// the caller's own math engine, created on first use (after the orientation copy) when null.
-void Win3DCursorRayThroughEngine(Vector* ray, CI3DMathEngine*& engine);
-// As Win3DCursorRayThroughEngine, with the near-plane point from CSpaceCamera::ScreenToNearPlane
+// As Win3DCursorRay, with the near-plane point from CSpaceCamera::ScreenToNearPlane
 // ((pixel - centre) * (ZNear / scale)).
-void Win3DCursorRayFromNearPlane(Vector* ray, CI3DMathEngine*& engine);
+void Win3DCursorRayFromNearPlane(Vector* ray);
 // The Win3D scene camera (g_Win3DSceneCamera).
 CSpaceCamera* Win3DGetCamera();
 // That camera's viewport = {0, 0, width - 1, height - 1}.

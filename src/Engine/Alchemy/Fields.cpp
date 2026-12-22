@@ -7,6 +7,7 @@
 
 #include "Shared.h"
 #include "Ramp.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -324,7 +325,7 @@ namespace AlchemyImpl
     {
         Transform xform;
         ComputeRelativeTransform(appearance, &xform);
-        Shared3DMath()->Rotate(m_GravityStep, xform, Vector{0.0f, -m_Gravity, 0.0f});
+        m_GravityStep = RotateVector(xform.rotation, Vector{0.0f, -m_Gravity, 0.0f});
     }
 
     // Retail: 0x06224160
@@ -404,7 +405,7 @@ namespace AlchemyImpl
     {
         Transform xform;
         ComputeRelativeTransform(appearance, &xform);
-        Shared3DMath()->Rotate(m_WindVelocity, xform, Vector{0.0f, m_Magnitude, 0.0f});
+        m_WindVelocity = RotateVector(xform.rotation, Vector{0.0f, m_Magnitude, 0.0f});
     }
 
     // Retail: 0x06214b80
@@ -496,7 +497,7 @@ namespace AlchemyImpl
     {
         Transform xform;
         ComputeRelativeTransform(appearance, &xform);
-        Shared3DMath()->TransformXform(m_FieldOrigin, xform, Vector{0.0f, 0.0f, 0.0f});
+        m_FieldOrigin = TransformPoint(xform, Vector{0.0f, 0.0f, 0.0f});
     }
 
     // Blend toward a radial velocity. The attenuation ramp takes the distance in units of radius.
@@ -668,10 +669,9 @@ namespace AlchemyImpl
     {
         Transform xform;
         ComputeRelativeTransform(appearance, &xform);
-        Vector normal;
-        Shared3DMath()->Rotate(normal, xform, Vector{0.0f, 1.0f, 0.0f});
+        Vector const normal = RotateVector(xform.rotation, Vector{0.0f, 1.0f, 0.0f});
         m_Normal = Normalize(normal);
-        Shared3DMath()->TransformXform(m_Corner, xform, Vector{1.0f, 0.0f, 1.0f});
+        m_Corner = TransformPoint(xform, Vector{1.0f, 0.0f, 1.0f});
         m_ScaledNormal = m_Normal * COLLIDE_NORMAL_SCALE;
     }
 
@@ -773,8 +773,7 @@ namespace AlchemyImpl
     // Retail: 0x06212c90
     void DACOM_API CFLDustField::ApplyFieldToVel(Vector* pos, Vector* /*vel*/, float* age)
     {
-        Vector local;
-        Shared3DMath()->InverseTransform(local, m_NodeWorldXform, *pos);
+        Vector const local = InverseTransformPoint(m_NodeWorldXform, *pos);
         const float distanceSquared = Dot(local, local);
         if (distanceSquared > m_RadiusSq)
         {

@@ -12,6 +12,7 @@
 #include "Render/FvfSize.h"
 #include "Decomp/BitCast.h"
 #include "Decomp/MsvcrtCompat.h"
+#include "X86Math/X86Math.h"
 
 #include <cfloat>
 #include <cmath>
@@ -705,43 +706,6 @@ namespace
             (float)((double)weight * bone.translation.z + (double)out->translation.z);
     }
 
-    // xform applied to point, translation included.
-    // Retail: 0x065f6b30
-    Vector TransformPoint(const Transform& xform, const Vector& point)
-    {
-        Vector out;
-        out.x = (float)((((double)xform.rotation.e[0][2] * point.z +
-                          (double)xform.rotation.e[0][1] * point.y) +
-                         (double)xform.rotation.e[0][0] * point.x) +
-                        xform.translation.x);
-        out.y = (float)((((double)xform.rotation.e[1][2] * point.z +
-                          (double)xform.rotation.e[1][0] * point.x) +
-                         (double)xform.rotation.e[1][1] * point.y) +
-                        xform.translation.y);
-        out.z = (float)((((double)xform.rotation.e[2][2] * point.z +
-                          (double)xform.rotation.e[2][0] * point.x) +
-                         (double)xform.rotation.e[2][1] * point.y) +
-                        xform.translation.z);
-        return out;
-    }
-
-    // TransformPoint without the translation, same summation order.
-    // Retail: 0x065f6b90
-    Vector TransformDirection(const Transform& xform, const Vector& direction)
-    {
-        Vector out;
-        out.x = (float)(((double)xform.rotation.e[0][2] * direction.z +
-                         (double)xform.rotation.e[0][1] * direction.y) +
-                        (double)xform.rotation.e[0][0] * direction.x);
-        out.y = (float)(((double)xform.rotation.e[1][2] * direction.z +
-                         (double)xform.rotation.e[1][0] * direction.x) +
-                        (double)xform.rotation.e[1][1] * direction.y);
-        out.z = (float)(((double)xform.rotation.e[2][2] * direction.z +
-                         (double)xform.rotation.e[2][0] * direction.x) +
-                        (double)xform.rotation.e[2][1] * direction.y);
-        return out;
-    }
-
     // Reuse a valid VB or recreate it at the descriptor capacity.
     bool EnsurePartVertexBuffer(DeformVBDesc* vb, IRPVertexBuffer* vertexBuffer,
                                 unsigned long fvf, int /*Count*/)
@@ -769,7 +733,7 @@ namespace
         if (count == 1)
         {
             skinned.Position = TransformPoint(first, source.Position);
-            skinned.Normal = TransformDirection(first, source.Normal);
+            skinned.Normal = RotateVector(first.rotation, source.Normal);
         }
         else
         {
@@ -783,7 +747,7 @@ namespace
                 AccumulateTransform(&blend, bones[pairs[1].BoneID].WorldMatrix, pairs[1].Weight);
             skinned.Position = TransformPoint(blend, source.Position);
             Vector& normal = skinned.Normal;
-            normal = TransformDirection(blend, source.Normal);
+            normal = RotateVector(blend.rotation, source.Normal);
             const float lenSq = (float)(
                 ((double)normal.y * normal.y + (double)normal.z * normal.z) +
                 (double)normal.x * normal.x);
@@ -807,8 +771,7 @@ bool CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, bool force)
 {
     const Transform* const root =
         &holder->GetBoneSlots()[0].LocalTransform;
-    Vector rootPos;
-    MathTransformVec3(&rootPos, &root->rotation, &root->translation);
+    Vector rootPos = InverseRotateVector(root->rotation, root->translation);
     Transform inverseRoot;
     NegateVec3(&rootPos, &inverseRoot.translation);
     Transpose3X3(&root->rotation, &inverseRoot.rotation);
@@ -978,11 +941,7 @@ bool CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
     g_Pipeline->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &viewSpaceLights);
     if (viewSpaceLights != 0)
     {
-        Transform composed;
-        AcquireMathEngine()->MulTransform(composed,
-                                          *view,
-                                          *root);
-        Transform modelview = composed;
+        Transform modelview = MultiplyTransforms(*view, *root);
         g_Pipeline->SetModelview(&modelview);
     }
     else

@@ -6,6 +6,7 @@
 #include "Deformable2Internal.h"
 #include "DeformMath.h"
 #include "Decomp/BitCast.h"
+#include "X86Math/X86Math.h"
 
 #include <cstring>
 #include <new>
@@ -17,17 +18,8 @@ FLODHolder* g_BoneLinkHolder = nullptr;
 // Retail: 0x065f1030
 void CBoneRuntime::ComposeWorldMatrix(const Transform* inverseRoot)
 {
-    Transform local;
-    AcquireMathEngine()->MulTransform(
-        local,
-        LocalTransform,
-        Source->BoneToRoot);
-    Transform localCopy = local;
-    Transform world;
-    AcquireMathEngine()->MulTransform(world,
-                                      *inverseRoot,
-                                      localCopy);
-    WorldMatrix = world;
+    Transform localCopy = MultiplyTransforms(LocalTransform, Source->BoneToRoot);
+    WorldMatrix = MultiplyTransforms(*inverseRoot, localCopy);
 }
 
 Skeleton::Skeleton()

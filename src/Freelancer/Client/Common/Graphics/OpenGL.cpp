@@ -228,16 +228,6 @@ namespace
         return value;
     }
 
-    // Win3DTransformByMatrix's lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_TransformMathEngine = nullptr;
-
-    // Acquired when still null -- the test-and-fill the fuzzy arc repeats inline
-    // before calling the engine directly.
-    CI3DMathEngine* TransformMathEngine()
-    {
-        return MathEngineCached(s_TransformMathEngine);
-    }
-
     // Draw the collected WIN3D_QUADS as triangles: each quad becomes (0,1,2) and (0,2,3); the run
     // is capped.
     void DrawQuads(IRenderPipeline* pipe, unsigned vertexCount)
@@ -736,13 +726,6 @@ void Win3DSetOrtho2D()
 }
 
 
-// Variables local to this file.
-namespace
-{
-    // Win3DBindModelview's own lazily acquired 3DMathEngine.
-    CI3DMathEngine* s_Win3DModelviewMath = nullptr;
-} // namespace
-
 // Combine the camera view and object transform when the pipeline uses view-space lighting.
 // Retail: 0x00422690
 void Win3DBindModelview(ICamera* camera, Transform const* xform)
@@ -757,10 +740,10 @@ void Win3DBindModelview(ICamera* camera, Transform const* xform)
         src = &sheared;
     if (camera != nullptr)
     {
-        // local = MulTransform(view, xform).
+        // local = MultiplyTransforms(view, xform).
         Transform const* const view =
             camera->GetViewTransform();
-        MathEngineCached(s_Win3DModelviewMath)->MulTransform(local, *view, *xform);
+        local = MultiplyTransforms(*view, *xform);
         src = &local;
     }
 
@@ -1403,11 +1386,8 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
             rotation.y = vec.y;
             rotation.z = vec.z;
 
-            // Through the shared math engine directly.
-            Matrix mat;
-            TransformMathEngine()->QuaternionToMatrix(mat, rotation);
-            Vector rotated;
-            TransformMathEngine()->TransformMatrix(rotated, mat, source);
+            Matrix const mat = QuaternionToMatrix(rotation);
+            Vector const rotated = RotateVector(mat, source);
 
             Vector const onArc = {rotated.x + line->Control.x, rotated.y + line->Control.y,
                                   rotated.z + line->Control.z};
@@ -1449,10 +1429,8 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
             rotation.y = vec.y;
             rotation.z = vec.z;
 
-            Matrix mat;
-            TransformMathEngine()->QuaternionToMatrix(mat, rotation);
-            Vector rotated;
-            Win3DTransformByMatrix(rotated, mat, source);
+            Matrix const mat = QuaternionToMatrix(rotation);
+            Vector rotated = RotateVector(mat, source);
             Vector onArc;
             Win3DVec3Add(&onArc, &line->Control, &rotated);
             FuzzyJitter(&next, &onArc, jitter);
@@ -1488,14 +1466,6 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
 
         cur = next;
     }
-}
-
-// Retail: 0x00423b90
-void Win3DTransformByMatrix(Vector& out, Matrix const& mat, Vector const& source)
-{
-    Vector result;
-    MathEngineCached(s_TransformMathEngine)->TransformMatrix(result, mat, source);
-    out = result;
 }
 
 // Retail: 0x00564f90

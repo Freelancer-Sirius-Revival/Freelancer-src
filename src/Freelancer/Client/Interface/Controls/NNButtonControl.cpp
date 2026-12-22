@@ -65,15 +65,6 @@ namespace
 
     DecompExtended::Registration s_ButtonKeysRegistration(BUTTON_KEYS);
 
-    // The 3DMathEngine this file acquires on first use, shared by SetOrientation and
-    // MouseEvent.
-    CI3DMathEngine* s_ButtonMathEngine = nullptr;
-
-    CI3DMathEngine* ButtonMathEngine()
-    {
-        return MathEngineCached(s_ButtonMathEngine);
-    }
-
     // The phase of a blinking button flips once per this many seconds.
     float const BUTTON_BLINK_SECONDS = 1.0f;
     // A spin winding back to rest stops at 0 below the low angle or above the high one, in
@@ -264,16 +255,13 @@ void CNNButtonControl::SetPosition(Vector const* newPosition)
 // Retail: 0x0055b5c0
 void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
 {
-    // The new orientation times the attach orientation through the 3DMathEngine's MulMatrix
+    // The new orientation times the attach orientation
     // into Placement.rotation, then onto the instance. Unlike CWinControl's it does not recurse
     // into children.
     m_Attached = true;
     Matrix attach;
     GetAttachOrientation(&attach);
-    Matrix result;
-    ButtonMathEngine()->MulMatrix(result, *newOrientation,
-                                  attach);
-    Placement.rotation = result;
+    Placement.rotation = MultiplyMatrices(*newOrientation, attach);
     if (!HasInstance(this))
         return;
     DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &Placement.rotation);
@@ -637,9 +625,8 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~(BUTTON_CAPTURED | BUTTON_LIT_WHILE_PRESSED));
         CWin3D::RemoveCapture(this);
 
-        // The cursor ray, through the math engine.
         Vector ray;
-        Win3DCursorRayFromNearPlane(&ray, s_ButtonMathEngine);
+        Win3DCursorRayFromNearPlane(&ray);
 
         if (!HitTest(&ray))
         {
@@ -994,9 +981,7 @@ void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
     m_Attached = true;
     Matrix attach;
     GetAttachOrientation(&attach);
-    Matrix result;
-    CockpitMulMatrix(&result, newOrientation, &attach);
-    Placement.rotation = result;
+    Placement.rotation = MultiplyMatrices(*newOrientation, attach);
     if (HasInstance(this))
     {
         DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &Placement.rotation);
@@ -1048,7 +1033,7 @@ void CNNToggleButtonControl::Update()
     if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
     {
         Vector ray;
-        Win3DCursorRayFromNearPlane(&ray, s_ButtonMathEngine);
+        Win3DCursorRayFromNearPlane(&ray);
 
         bool const hit = HitTest(&ray);
         unsigned char const bits = m_ButtonBits; // read after the call

@@ -74,15 +74,6 @@
 namespace
 {
 
-    // This file's 3D math engine, acquired on first use by the create, launch, system switch-in
-    // and set-camera calls.
-    CI3DMathEngine* s_IClientSMath = nullptr;
-
-    CI3DMathEngine* IClientSMath()
-    {
-        return MathEngineCached(s_IClientSMath);
-    }
-
     // The gameobjs that are CClientEquippedObj: ships and solars (ObjDB buckets 1 and 2).
     bool IsEquippedGameobj(CClientGameobj const* go)
     {
@@ -375,8 +366,7 @@ namespace
         parms.Pos = info->Position;
         parms.OwnerPlayer = 0;
 
-        IClientSMath()->QuaternionToMatrix(parms.Orient,
-                                           info->Orientation);
+        parms.Orient = QuaternionToMatrix(info->Orientation);
 
         parms.VibeID = (unsigned)info->VibeGroupID;
         parms.SpaceCostume.PartIDs[COSTUME_HEAD] = info->CostumeHead;
@@ -535,8 +525,7 @@ namespace
         parms.OwnerPlayer = info->OwnerPlayer;
         parms.Pos = info->Position;
 
-        IClientSMath()->QuaternionToMatrix(parms.Orient,
-                                           info->Orientation);
+        parms.Orient = QuaternionToMatrix(info->Orientation);
 
         parms.Velocity = info->Velocity;
         parms.AngularVelocity = info->AngularVelocity;
@@ -707,8 +696,7 @@ namespace
                 parms.ObjDB = GetClientObjDB();
                 parms.OwnerPlayer = info->OwnerPlayer;
                 parms.Pos = info->Position;
-                IClientSMath()->QuaternionToMatrix(parms.Orient,
-                                                   info->Orientation);
+                parms.Orient = QuaternionToMatrix(info->Orientation);
                 parms.Velocity = info->Velocity;
                 parms.AngularVelocity = info->AngularVelocity;
                 parms.OwnerID = info->OwnerID;
@@ -791,8 +779,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*clientID*/, const ServerCr
             parms.OwnerPlayer = 0;
             parms.HitPts = desc->HitPts;
             parms.Pos = desc->Position;
-            IClientSMath()->QuaternionToMatrix(parms.Orient,
-                                               desc->Orientation);
+            parms.Orient = QuaternionToMatrix(desc->Orientation);
             parms.Velocity = desc->Velocity;
             parms.AngularVelocity = {0.0f, 0.0f, 0.0f};
             parms.OwnerID = info.OwnerID;
@@ -879,8 +866,7 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*clientID*/, const
             parms.ID = info.ObjID;
             parms.ObjDB = GetClientObjDB();
             parms.Pos = info.Position;
-            IClientSMath()->QuaternionToMatrix(parms.Orient,
-                                               info.Orientation);
+            parms.Orient = QuaternionToMatrix(info.Orientation);
             parms.OwnerID = info.OwnerID;
             CClientGameobj* const targetGo = ClientObjDB_FindObject(info.TargetID, ANY_GAMEOBJ_KIND);
             parms.SubTarget = info.TargetSubObjID;
@@ -906,9 +892,7 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*clientID*/, const
     {
         return;
     }
-    Matrix orient;
-    IClientSMath()->QuaternionToMatrix(orient,
-                                       info.Orientation);
+    Matrix const orient = QuaternionToMatrix(info.Orientation);
     float const farX = (float)(-(double)orient.e[0][2] * I_CLIENT_FAR_SCALE);
     float const farY = (float)(-(double)orient.e[1][2] * I_CLIENT_FAR_SCALE);
     Vector target;
@@ -1122,9 +1106,7 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*clientID*/, const Payl
     }
 
     // The orientation is converted on both paths.
-    Matrix orient;
-    IClientSMath()->QuaternionToMatrix(orient,
-                                       info.Orientation);
+    Matrix orient = QuaternionToMatrix(info.Orientation);
 
     // A jump gate or jump hole -> the jump in; otherwise the airlock.
     if ((info.JumpObjTypeBits & OBJ_JUMP_GATE) != 0 || (info.JumpObjTypeBits & OBJ_JUMP_HOLE) != 0)
@@ -1232,10 +1214,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*clientID*/, const ServerLaunch
     {
         if (!SinglePlayer())
         {
-            Matrix orient;
-            IClientSMath()->QuaternionToMatrix(
-                orient,
-                info.Orientation);
+            Matrix const orient = QuaternionToMatrix(info.Orientation);
             ObjectCast<CObject>(ship->GetObject(), CObject::CLASS_OBJECT)->BeamObject(info.Position, orient, false);
         }
         ship->LaunchFromDock(launchGo,
@@ -1243,10 +1222,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*clientID*/, const ServerLaunch
     }
     else
     {
-        Matrix orient;
-        IClientSMath()->QuaternionToMatrix(
-            orient,
-            info.Orientation);
+        Matrix const orient = QuaternionToMatrix(info.Orientation);
         ObjectCast<CObject>(ship->GetObject(), CObject::CLASS_OBJECT)->BeamObject(info.Position, orient, false);
     }
 
@@ -1591,7 +1567,7 @@ void IClientImpl::SendServerBurnFuse(const unsigned int& /*clientID*/, const Ser
 void IClientImpl::SendServerSetCamera(const unsigned int& /*clientID*/, const PayloadServerSetCamera& info)
 {
     Transform csys;
-    IClientSMath()->QuaternionToMatrix(csys.rotation, info.Orient);
+    csys.rotation = QuaternionToMatrix(info.Orient);
     csys.translation.x = info.Position.x;
     csys.translation.y = info.Position.y;
     csys.translation.z = info.Position.z;

@@ -322,7 +322,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
         }
         else
         {
-            steerVector = TransformVectorByMatrix(*IfaceOrientation(sys), m_Axis);
+            steerVector = RotateVector(*IfaceOrientation(sys), m_Axis);
         }
 
         sys->Thrust.SetAxisThrottle(steerVector);
@@ -365,7 +365,7 @@ int CFaceIdea::Update(float /*deltaTime*/)
     ApplyTurnThrottleLimit(steerVector, throttleFrame);
 
     if (m_UpValid != 0)
-        steerVector = Add(steerVector, TransformVectorByMatrix(*IfaceOrientation(sys), m_UpVector));
+        steerVector = Add(steerVector, RotateVector(*IfaceOrientation(sys), m_UpVector));
 
     m_UpValid = 0;
     sys->Thrust.SetAxisThrottle(steerVector);

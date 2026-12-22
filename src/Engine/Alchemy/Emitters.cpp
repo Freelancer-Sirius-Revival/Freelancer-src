@@ -9,6 +9,7 @@
 
 #include "Shared.h"
 #include "Ramp.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstring>
@@ -371,8 +372,7 @@ namespace AlchemyImpl
         }
 
         // How far the emitter moved since the last emit, in this frame's local space.
-        Vector posOffset;
-        Shared3DMath()->InverseTransform(posOffset, m_NodeWorldXform, m_PrevNodePos);
+        Vector posOffset = InverseTransformPoint(m_NodeWorldXform, m_PrevNodePos);
         m_PrevNodePos = m_NodeWorldXform.translation;
 
         // The particles inherit the share of the emitter's velocity VelocityApproach gives.
@@ -419,8 +419,8 @@ namespace AlchemyImpl
                                         const Vector& posOffset, const Vector& inheritedVelocity)
     {
         ParticleSpawn spawn;
-        Shared3DMath()->Rotate(spawn.Vel, m_EmitterXform, velocity + inheritedVelocity);
-        Shared3DMath()->TransformXform(spawn.Pos, m_EmitterXform, pos + velocity * ageOffset + posOffset);
+        spawn.Vel = RotateVector(m_EmitterXform.rotation, velocity + inheritedVelocity);
+        spawn.Pos = TransformPoint(m_EmitterXform, pos + velocity * ageOffset + posOffset);
 
         IGenericFx* const appearance = AsFXNode(m_AssociatedAppearance);
         if (appearance->TestParticleSpawn(&spawn, ageOffset, m_InitLifeSpan) >= 0)

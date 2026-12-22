@@ -49,8 +49,7 @@ void CUIWinObject::SetTransform(Transform const* newXform)
     halfExtent.x = m_Width * 0.5f;
     halfExtent.y = m_Height * -0.5f;
     halfExtent.z = 0.0f;
-    Vector rotated;
-    UIWidgetMathEngine()->TransformMatrix(rotated, block.rotation, halfExtent);
+    Vector const rotated = RotateVector(block.rotation, halfExtent);
     Vector center;
     center.x = rotated.x + translation.x;
     center.y = rotated.y + translation.y;
@@ -64,15 +63,13 @@ void CUIWinObject::SetTransform(Transform const* newXform)
     position.z = m_Depth;
 
     Vector zero = {0.0f, 0.0f, 0.0f};
-    Vector originOut;
-    UIWidgetMathEngine()->TransformXform(originOut, block, zero);
+    Vector const originOut = TransformPoint(block, zero);
     m_Origin[0] = originOut.x;
     m_Origin[1] = originOut.y;
     m_Origin[2] = originOut.z;
 
     Vector cornerIn = {m_Width, -m_Height, 0.0f};
-    Vector cornerOut;
-    UIWidgetMathEngine()->TransformXform(cornerOut, block, cornerIn);
+    Vector const cornerOut = TransformPoint(block, cornerIn);
     m_Corner[0] = cornerOut.x;
     m_Corner[1] = cornerOut.y;
     m_Corner[2] = cornerOut.z;

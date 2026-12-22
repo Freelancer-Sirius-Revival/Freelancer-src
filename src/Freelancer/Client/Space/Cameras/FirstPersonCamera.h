@@ -62,10 +62,5 @@ public:
     void Load(const char* cockpitINIPath);
 };
 
-// The cockpit cameras' lazily-filled CI3DMathEngine cache (Acquire3DMathEngine() on first use),
-// read by the first-person attach/update and by the rear-view and turret updates.
-struct CI3DMathEngine;
-extern CI3DMathEngine* g_FirstPersonMathEngine;
-
 // The class name, a plain string literal.
 const char* FirstPersonCameraGetName();

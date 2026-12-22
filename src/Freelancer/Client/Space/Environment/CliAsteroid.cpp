@@ -898,13 +898,6 @@ ColorRGB* CliAsteroidMulColor(ColorRGB* out, float const* a, float const* b)
     return out;
 }
 
-CI3DMathEngine* CliAsteroidMathEngine()
-{
-    // Acquired on first use.
-    static CI3DMathEngine* math = nullptr;
-    return MathEngineCached(math);
-}
-
 // Retail: 0x005267f0
 void CliAsteroidApplyGlobalDetail(float detail)
 {
@@ -1299,14 +1292,8 @@ namespace
         for (unsigned vi = 0; vi < (unsigned)chunk.VertCount; ++vi)
         {
             AsteroidCubeVertex* const vert = &chunk.Verts[vi];
-            Vector outPos;
-            CliAsteroidMathEngine()->TransformMatrix(
-                outPos, entry.Orient, vert->Position);
-            vert->Position = outPos;
-            Vector outNrm;
-            CliAsteroidMathEngine()->TransformMatrix(
-                outNrm, entry.Orient, vert->Normal);
-            vert->Normal = outNrm;
+            vert->Position = RotateVector(entry.Orient, vert->Position);
+            vert->Normal = RotateVector(entry.Orient, vert->Normal);
             vert->Position.x = entry.Extent.x + vert->Position.x;
             vert->Position.y = vert->Position.y + entry.Extent.y;
             vert->Position.z = vert->Position.z + entry.Extent.z;
@@ -1558,9 +1545,7 @@ namespace
         pipe->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &combined);
         if (combined != 0)
         {
-            Transform product;
-            CliAsteroidMathEngine()->MulTransform(product, viewXform, cubeXform);
-            Transform const copy = product;
+            Transform const copy = MultiplyTransforms(viewXform, cubeXform);
             pipe->SetModelview(&copy);
         }
         else

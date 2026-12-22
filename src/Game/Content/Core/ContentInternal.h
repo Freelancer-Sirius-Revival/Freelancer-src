@@ -64,8 +64,6 @@ extern unsigned int g_SpaceSupportControllerID;
 class CContentMessageRouter;
 extern CContentMessageRouter* g_MessageRouter;
 
-// The module's one lazily created engine.
-CI3DMathEngine* ContentMathEngine();
 void __cdecl ContentSetGcsClampEnabled(bool enabled);
 bool __cdecl ContentIsGcsClampEnabled();
 void __cdecl SpacePopSetGcsClampEnabled(bool enabled);

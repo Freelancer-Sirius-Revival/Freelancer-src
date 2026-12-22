@@ -64,6 +64,7 @@
 #include "Space/Effects/TradeLaneRingRuntime.h"
 #include "Common/Graphics/VisEffectArch.h"
 #include "Common/Graphics/GameLight.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdio>
@@ -315,10 +316,6 @@ unsigned CClientBeamGameobj::GetTypeBits() const
 // Helpers local to this file.
 namespace
 {
-    // Each source file keeps its own lazily filled CI3DMathEngine cache.
-    // CClientBeamGameobj::ActivateEffects uses IClientS.cpp's (no other reference).
-    CI3DMathEngine* s_BeamActivateMath = nullptr;
-
     void MatrixStore9(Matrix* dst, float a0, float a1, float a2, float a3, float a4, float a5,
                       float a6, float a7, float a8)
     {
@@ -386,9 +383,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, bool useLookDir)
                          ownerOri.e[0][1], ownerOri.e[1][1], ownerOri.e[2][1], ownerOri.e[0][2],
                          ownerOri.e[1][2], ownerOri.e[2][2]);
             Matrix const lookM = look;
-            Matrix combined;
-            MathEngineCached(s_BeamActivateMath)->MulMatrix(combined, ownerT, lookM);
-            localXform.rotation = combined;
+            localXform.rotation = MultiplyMatrices(ownerT, lookM);
         }
         localXform.translation = {0.0f, 0.0f, 0.0f};
 

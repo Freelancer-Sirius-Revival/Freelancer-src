@@ -292,18 +292,16 @@ void CFormationBehavior::UpdateFollowerSteering()
     Vector leaderFormationOffset{ 0.0f, 0.0f, 0.0f };
     (void)WatchedObject(m_LeadWatcher)->GetFormationOffset(leaderFormationOffset);
 
-    CI3DMathEngine* const math = Acquire3DMathEngine();
-
     // anchor = leaderPos - Rot(leaderBasis, leaderFormationOffset).
     Vector leaderOffsetWorld{ 0.0f, 0.0f, 0.0f };
-    math->TransformMatrix(leaderOffsetWorld, leaderBasis, leaderFormationOffset);
+    leaderOffsetWorld = RotateVector(leaderBasis, leaderFormationOffset);
     Vector const anchor{ leaderPos.x - leaderOffsetWorld.x,
                          leaderPos.y - leaderOffsetWorld.y,
                          leaderPos.z - leaderOffsetWorld.z };
 
     // slotPoint = anchor + Rot(leaderBasis, m_FollowOffset).
     Vector ownOffsetWorld{ 0.0f, 0.0f, 0.0f };
-    math->TransformMatrix(ownOffsetWorld, leaderBasis, m_FollowOffset);
+    ownOffsetWorld = RotateVector(leaderBasis, m_FollowOffset);
     Vector const slotPoint{ ownOffsetWorld.x + anchor.x,
                             ownOffsetWorld.y + anchor.y,
                             ownOffsetWorld.z + anchor.z };
@@ -344,7 +342,7 @@ void CFormationBehavior::UpdateFollowerSteering()
                                  m_FollowOffset.y,
                                  (float)((double)m_FollowOffset.z - clearance) };
     Vector adjustedWorld{ 0.0f, 0.0f, 0.0f };
-    math->TransformMatrix(adjustedWorld, leaderBasis, adjustedOffset);
+    adjustedWorld = RotateVector(leaderBasis, adjustedOffset);
     Vector const targetPoint{ adjustedWorld.x + anchor.x,
                               adjustedWorld.y + anchor.y,
                               adjustedWorld.z + anchor.z };
@@ -382,7 +380,5 @@ Vector CFormationBehavior::GetRotatedOffset()
     // The 3x3 rotation only.
     Matrix const leaderBasis = Behavior_GetTransform(leader)->rotation;
 
-    Vector out;
-    Acquire3DMathEngine()->TransformMatrix(out, leaderBasis, formationOffsetLocal);
-    return out;
+    return RotateVector(leaderBasis, formationOffsetLocal);
 }

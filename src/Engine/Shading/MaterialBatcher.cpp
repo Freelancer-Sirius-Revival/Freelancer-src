@@ -7,6 +7,7 @@
 #include "MaterialBatcher.h"
 #include "Render/Slots.h"
 #include "DACOM/ProfileValue.h"
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -792,9 +793,7 @@ Genresult DACOM_API CMaterialBatcher::Submit(IMaterial* material, MaterialSubmit
     record.Context.ReplacedMaterial = context->ReplacedMaterial; // Borrowed even when geometry is copied.
     const Transform* world = context->World;
     const Transform* view = context->View;
-    static CI3DMathEngine* s_BatchMathEngine = nullptr;
-    Transform combined;
-    MathEngineCached(s_BatchMathEngine)->MulTransform(combined, *view, *world);
+    Transform const combined = MultiplyTransforms(*view, *world);
     const unsigned long queuedFlags = record.Flags;
     record.Combined = combined;
     // World/View are re-read after the math call.

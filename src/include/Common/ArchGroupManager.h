@@ -61,7 +61,7 @@ public:
     // out = (0,0,0); false once destroyed or m_RootIndex == -1. Otherwise fills the
     // m_BoundsValid/m_BoundRadius/m_BoundCenter cache once via GetBoundingSphere, then returns
     // the cached (root-local) center re-based into world space through
-    // IEngine::GetInstanceTransform(m_RootIndex) and CI3DMathEngine::TransformXform, the same
+    // IEngine::GetInstanceTransform(m_RootIndex) and TransformPoint, the same
     // pair CExternalEquip::GetConnectionPosition uses.
     bool GetCenterOfMass(Vector& out) const;
     // Same guards and the same one-shot cache fill, but hands back m_BoundRadius

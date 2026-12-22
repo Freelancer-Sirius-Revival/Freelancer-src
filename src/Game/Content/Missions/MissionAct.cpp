@@ -27,6 +27,7 @@
 #include "Decomp/BitCast.h"
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -1204,9 +1205,7 @@ void CActSetInitialPlayerPos::Parse(INIReader& reader)
     rotation.y = reader.GetValueFloat(5);
     rotation.x = reader.GetValueFloat(4);
     rotation.w = reader.GetValueFloat(3);
-    Matrix result;
-    ContentMathEngine()->QuaternionToMatrix(result, rotation);
-    m_Orientation = result;
+    m_Orientation = QuaternionToMatrix(rotation);
 }
 
 // Retail: 0x06ecdad0
@@ -2354,9 +2353,7 @@ void CActSetOrient::Execute()
     CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
     if (system == nullptr)
         return;
-    Matrix rotation;
-    ContentMathEngine()->QuaternionToMatrix(rotation, m_Orientation);
-    Matrix newOrientation = rotation;
+    Matrix newOrientation = QuaternionToMatrix(m_Orientation);
     unsigned int const systemID = system->GetSystemID();
     RelocateShip(&objectID, &systemID, &position, &newOrientation);
 }
@@ -2397,9 +2394,7 @@ namespace
         float const quatX = reader.GetValueFloat(5);
         float const quatW = reader.GetValueFloat(4);
         Quaternion const rotation = NormalizeQuaternion(quatW, quatX, quatY, quatZ);
-        Matrix result;
-        ContentMathEngine()->QuaternionToMatrix(result, rotation);
-        placement->rotation = result;
+        placement->rotation = QuaternionToMatrix(rotation);
     }
 } // namespace
 
@@ -2435,10 +2430,8 @@ void CActRelocateForm::Execute()
         Matrix slotOrientation;
         memset(&slotOrientation, 0, sizeof(slotOrientation));
         formation->GetSlotTransform(member->GetFormationSlot(), &slotPosition, &slotOrientation);
-        Vector worldPosition;
-        ContentMathEngine()->TransformXform(worldPosition, m_Placement, slotPosition);
-        Matrix worldRotation;
-        ContentMathEngine()->MulMatrix(worldRotation, m_Placement.rotation, slotOrientation);
+        Vector const worldPosition = TransformPoint(m_Placement, slotPosition);
+        Matrix const worldRotation = MultiplyMatrices(m_Placement.rotation, slotOrientation);
         Vector position = worldPosition;
         Matrix orientation = worldRotation;
         unsigned int const systemID = m_Mission->PlayerState->GetSystemRecord()->GetSystemID();
@@ -2607,9 +2600,7 @@ void CActStaticCam::Parse(INIReader& reader)
     float const quatX = reader.GetValueFloat(4);
     float const quatW = reader.GetValueFloat(3);
     Quaternion const rotation = NormalizeQuaternion(quatW, quatX, quatY, quatZ);
-    Matrix result;
-    ContentMathEngine()->QuaternionToMatrix(result, rotation);
-    m_Camera.rotation = result;
+    m_Camera.rotation = QuaternionToMatrix(rotation);
     if (!reader.IsValueEmpty(7))
         m_Fov = reader.GetValueFloat(7);
     if (!reader.IsValueEmpty(8))
@@ -3102,9 +3093,7 @@ namespace
         float const x = reader.GetValueFloat(first + 1);
         float const w = reader.GetValueFloat(first);
         Quaternion const rotation = NormalizeQuaternion(w, x, y, z);
-        Matrix result;
-        ContentMathEngine()->QuaternionToMatrix(result, rotation);
-        *out = result;
+        *out = QuaternionToMatrix(rotation);
     }
 
     // The first MissionShips record whose nickname equals name (strcmp), or end.
@@ -3148,14 +3137,12 @@ namespace
             headingRotation.e[2][0] = (float)(-sinValue);
             headingRotation.e[2][2] = (float)cosValue;
         }
-        Matrix rotation;
-        ContentMathEngine()->MulMatrix(rotation, headingRotation, objectRotation);
+        Matrix const rotation = MultiplyMatrices(headingRotation, objectRotation);
 
         SpawnRelMode const placementMode = *mode;
         if (placementMode == SPAWN_REL_RELATIVE)
         {
-            Vector turned;
-            ContentMathEngine()->TransformMatrix(turned, objectRotation, offset->translation);
+            Vector const turned = RotateVector(objectRotation, offset->translation);
             outPosition->x = turned.x + objectPosition.x;
             outPosition->y = turned.y + objectPosition.y;
             outPosition->z = turned.z + objectPosition.z;

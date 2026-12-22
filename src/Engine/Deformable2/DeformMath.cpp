@@ -1,27 +1,13 @@
-// Math helpers shared by the Deformable2 source files: the math engine accessor, three-float
-// vector helpers, an Euler rebuild and two math engine wrappers.
+// Math helpers shared by the Deformable2 source files: three-float
+// vector helpers, an Euler rebuild and a transpose.
 //
 // Retail: Deformable2.dll, Src\Deformable2\DeformableObject.cpp and DeformablePart.cpp.
 
 #include "DeformMath.h"
 #include "Math/X87Trig.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
-
-// Variables local to this file.
-namespace
-{
-    CI3DMathEngine* s_MathEngine = nullptr;
-} // namespace
-
-// One lazily filled math engine cache, shared by every call site.
-CI3DMathEngine* AcquireMathEngine()
-{
-    if (s_MathEngine != nullptr)
-        return s_MathEngine;
-    s_MathEngine = Create3DMathEngine();
-    return s_MathEngine;
-}
 
 // The Euler rebuild AllocAimEvent and the IK code share.
 void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
@@ -44,24 +30,6 @@ void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
     out->e[2][0] = (float)-sinP;
     out->e[2][1] = (float)(cosP * sinY);
     out->e[2][2] = (float)(cosP * cosY);
-}
-
-void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat)
-{
-    AcquireMathEngine()->QuaternionToMatrix(*out,
-                                            *quat);
-}
-
-// TransposeTransform into a temporary, copied to dest. No tests.
-// Retail: 0x065f7120
-void MathTransformVec3(Vector* dest, const Matrix* rotation, const Vector* in)
-{
-    CI3DMathEngine* math = AcquireMathEngine();
-    Vector tmp;
-    math->TransposeTransform(tmp,
-                                                          *rotation,
-                                                          *in);
-    *dest = tmp;
 }
 
 // 3x3 transpose. Every element is loaded before the first store, so an in-place transpose

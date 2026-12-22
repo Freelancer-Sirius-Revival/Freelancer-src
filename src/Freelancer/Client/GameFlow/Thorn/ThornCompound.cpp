@@ -28,14 +28,6 @@ namespace
     // The motion slot search found none.
     constexpr int NO_MOTION_SLOT = -1;
 
-    // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* s_ThornCompoundMath = nullptr;
-
-    CI3DMathEngine* ThornCompoundMath()
-    {
-        return MathEngineCached(s_ThornCompoundMath);
-    }
-
     // The transposed copy GetPosition, GetOrientation and GetTransform build.
     Matrix Transposed(Matrix const& source)
     {
@@ -64,11 +56,8 @@ void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
         *DALib::g_Engine->GetInstanceOrientation(instance));
     Matrix const offsetTransposed = Transposed(m_Offset.Orient);
 
-    Matrix product;
-    ThornCompoundMath()->MulMatrix(product, localOrient,
-                                   offsetTransposed);
-    Vector rotated;
-    ThornCompoundMath()->TransformMatrix(rotated, product, m_Offset.Pos);
+    Matrix const product = MultiplyMatrices(localOrient, offsetTransposed);
+    Vector const rotated = RotateVector(product, m_Offset.Pos);
 
     outPos.x = localPos.x - rotated.x;
     outPos.y = localPos.y - rotated.y;
@@ -79,9 +68,7 @@ void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
 // m_Local.Orient * m_Offset.Pos + m_Local.Pos (SetPosition, SetTransform).
 Vector CThornCompound::InstancePosFromLocal() const
 {
-    Vector rotated;
-    ThornCompoundMath()->TransformMatrix(rotated, m_Local.Orient,
-                                         m_Offset.Pos);
+    Vector const rotated = RotateVector(m_Local.Orient, m_Offset.Pos);
     Vector world;
     world.x = rotated.x + m_Local.Pos.x;
     world.y = rotated.y + m_Local.Pos.y;
@@ -92,10 +79,7 @@ Vector CThornCompound::InstancePosFromLocal() const
 // m_Local.Orient * m_Offset.Orient (SetOrientation, SetTransform).
 Matrix CThornCompound::InstanceOrientFromLocal() const
 {
-    Matrix product;
-    ThornCompoundMath()->MulMatrix(product, m_Local.Orient,
-                                   m_Offset.Orient);
-    return product;
+    return MultiplyMatrices(m_Local.Orient, m_Offset.Orient);
 }
 
 // m_UseScene is not written.
@@ -240,16 +224,12 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
             Vector const instPos = *DALib::g_Engine->GetInstancePosition(hpInstance);
             Matrix const instOrient = *DALib::g_Engine->GetInstanceOrientation(hpInstance);
 
-            Vector rotated;
-            ThornCompoundMath()->TransformMatrix(rotated, instOrient,
-                                                 info.Position);
+            Vector const rotated = RotateVector(instOrient, info.Position);
             Vector world;
             world.x = rotated.x + instPos.x;
             world.y = rotated.y + instPos.y;
             world.z = rotated.z + instPos.z;
-            Matrix product;
-            ThornCompoundMath()->MulMatrix(product, instOrient,
-                                           info.Orient);
+            Matrix const product = MultiplyMatrices(instOrient, info.Orient);
             out->translation = world;
             out->rotation = product;
             return GR_OK;
@@ -341,10 +321,7 @@ Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
     Matrix const localOrient = GetFrame().TransToFrame(
         *DALib::g_Engine->GetInstanceOrientation(inst));
     Matrix const offsetTransposed = Transposed(m_Offset.Orient);
-    Matrix product;
-    ThornCompoundMath()->MulMatrix(product, localOrient,
-                                   offsetTransposed);
-    *outOrient9 = product;
+    *outOrient9 = MultiplyMatrices(localOrient, offsetTransposed);
     return GR_OK;
 }
 

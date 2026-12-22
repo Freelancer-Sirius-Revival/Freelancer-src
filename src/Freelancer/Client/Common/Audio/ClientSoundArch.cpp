@@ -824,14 +824,6 @@ namespace
         return GR_NO_VALUE;
     }
 
-    // The 3D math engine, acquired on first use; the CSpatialSource getters share it.
-    CI3DMathEngine* s_SoundMathEngine = nullptr;
-
-    CI3DMathEngine* AcquireSoundMathEngine()
-    {
-        return MathEngineCached(s_SoundMathEngine);
-    }
-
     // Only attached sources need a transform to world space.
     // Retail: 0x00429d30
     Genresult DACOM_API CSpatialSource::GetPosition(Vector* out)
@@ -841,11 +833,8 @@ namespace
             const InstanceIndex instance = m_Source3DID;
             Transform const* const instXform =
                 DALib::g_Engine->GetInstanceTransform(instance);
-            CI3DMathEngine* const math = AcquireSoundMathEngine();
             Vector const local = m_Position;
-            Vector world;
-            math->TransformXform(world, *instXform, local);
-            *out = world;
+            *out = TransformPoint(*instXform, local);
             return GR_OK;
         }
         *out = m_Position;
@@ -864,8 +853,7 @@ namespace
             const InstanceIndex instance = m_Source3DID;
             Transform const* const instXform =
                 DALib::g_Engine->GetInstanceTransform(instance);
-            Vector local;
-            AcquireSoundMathEngine()->InverseTransform(local, *instXform, *worldPos);
+            Vector const local = InverseTransformPoint(*instXform, *worldPos);
             m_Position.x = local.x;
             m_Position.y = local.y;
             m_Position.z = local.z;
@@ -931,11 +919,8 @@ namespace
             const InstanceIndex instance = m_Source3DID;
             Matrix const* const orient =
                 DALib::g_Engine->GetInstanceOrientation(instance);
-            CI3DMathEngine* const math = AcquireSoundMathEngine();
             Vector const local = m_ConeDirection;
-            Vector world;
-            math->TransformMatrix(world, *orient, local);
-            *out = world;
+            *out = RotateVector(*orient, local);
             return GR_OK;
         }
         *out = m_ConeDirection;

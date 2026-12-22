@@ -14,15 +14,11 @@
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Server/SpaceObjInfo.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
-
-CI3DMathEngine* GetSpaceMathEngine()
-{
-    return ContentMathEngine();
-}
 
 // Helpers local to this file.
 namespace
@@ -80,12 +76,9 @@ namespace
             quat.x = scale * axis.x;
             quat.y = scale * axis.y;
             quat.z = scale * axis.z;
-            Matrix rotation;
-            GetSpaceMathEngine()->QuaternionToMatrix(rotation, quat);
+            Matrix const rotation = QuaternionToMatrix(quat);
             Matrix current = params->Orientation;
-            Matrix product;
-            GetSpaceMathEngine()->MulMatrix(product, rotation, current);
-            params->Orientation = product;
+            params->Orientation = MultiplyMatrices(rotation, current);
         }
 
         Vector mountPosition = {0.0f, 0.0f, 0.0f};
@@ -94,16 +87,11 @@ namespace
         pub::FindHardpoint("HpMount", params->ShipArchID, mountPosition, mountOrientation);
 
         Matrix current = params->Orientation;
-        Vector rotated;
-        GetSpaceMathEngine()->TransformMatrix(rotated, current, mountPosition);
+        Vector const rotated = RotateVector(current, mountPosition);
         Vector mountPoint;
         mountPoint.x = rotated.x + hardpointPosition->x;
         mountPoint.y = rotated.y + hardpointPosition->y;
         mountPoint.z = rotated.z + hardpointPosition->z;
-
-        // The mount rotation is computed but only its position is used.
-        Matrix mountProduct;
-        GetSpaceMathEngine()->MulMatrix(mountProduct, current, mountOrientation);
 
         Vector offset;
         offset.x = hardpointPosition->x - mountPoint.x;
@@ -115,10 +103,8 @@ namespace
                           params->Orientation.e[1][1], params->Orientation.e[2][1],
                           params->Orientation.e[0][2], params->Orientation.e[1][2],
                           params->Orientation.e[2][2]);
-        Vector local;
-        GetSpaceMathEngine()->TransformMatrix(local, transposed, offset);
-        Vector back;
-        GetSpaceMathEngine()->TransformMatrix(back, current, local);
+        Vector const local = RotateVector(transposed, offset);
+        Vector const back = RotateVector(current, local);
         params->Position.x = back.x + hardpointPosition->x;
         params->Position.y = back.y + hardpointPosition->y;
         params->Position.z = back.z + hardpointPosition->z;

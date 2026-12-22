@@ -819,9 +819,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
         pipe->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &modelviewFlag);
         if (modelviewFlag != 0)
         {
-            Transform combined;
-            CliAsteroidMathEngine()->MulTransform(combined, view, world);
-            Transform modelview = combined;
+            Transform modelview = MultiplyTransforms(view, world);
             pipe->SetModelview(&modelview);
         }
         else

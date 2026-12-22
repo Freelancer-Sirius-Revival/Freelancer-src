@@ -8,6 +8,7 @@
 
 #include "PhySysInternal.h"
 #include "Common/RemotePhysics.h"
+#include "X86Math/X86Math.h"
 
 using namespace CmnPhySys;
 
@@ -262,9 +263,7 @@ void CRemotePhysicsSimulation::RemoteUpdate(Vector const& position,
                                             Quaternion const& orientation,
                                             double timestamp)
 {
-    Matrix basis;
-    CI3DMathEngine* const math = Acquire3DMathEngine();
-    math->QuaternionToMatrix(basis, orientation);
+    Matrix const basis = QuaternionToMatrix(orientation);
 
     m_PositionDRV.AddSample(position, timestamp);
 
@@ -365,8 +364,7 @@ void CRemotePhysicsSimulation::Doit(double dt)
                        u.z, v.z, cross.z);
 
     // Written directly into m_Orientation.
-    CI3DMathEngine* const math = Acquire3DMathEngine();
-    math->MatrixToQuaternion(m_Orientation, basis);
+    m_Orientation = MatrixToQuaternion(basis);
 
     m_ProjectedPosition = m_PositionDRV.GetProjectedPosition();
 
@@ -446,9 +444,7 @@ bool CRemotePhysicsSimulation::CheckForSync(Vector const& observerPosition,
 
     if (!forceSync)
     {
-        Matrix basis;
-        CI3DMathEngine* const math = Acquire3DMathEngine();
-        math->QuaternionToMatrix(basis, orientation);
+        Matrix const basis = QuaternionToMatrix(orientation);
 
         // One product reused for both axis tests.
         double const axisThreshold = s_RemoteSyncOrientTolerance * blendScale;

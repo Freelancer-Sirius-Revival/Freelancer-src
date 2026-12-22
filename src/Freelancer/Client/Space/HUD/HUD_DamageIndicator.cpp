@@ -34,14 +34,6 @@ namespace
     // The live indicator.
     CHUD_DamageIndicator* s_HUDDamageIndicator = nullptr;
 
-    // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* s_DamageIndicatorMath = nullptr;
-
-    CI3DMathEngine* DamageIndicatorMath()
-    {
-        return MathEngineCached(s_DamageIndicatorMath);
-    }
-
     char const DAMAGE_BOTTOM_MESH[] = "interface\\hud\\HUD_damagebottom.3db";
 
     // The keys of [DamageIndicator]. s_FlashSeconds is both the flash a hit adds and Draw()'s
@@ -364,15 +356,10 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
     {
         return;
     }
-    // The ship's whole transform, which the math engine reads.
     Transform const& shipXform = player->GetTransform();
-    Vector local;
-    DamageIndicatorMath()->InverseTransform(local, shipXform,
-                                            *worldPos);
-    Vector const source = local;
+    Vector const source = InverseTransformPoint(shipXform, *worldPos);
     Matrix const turn = QuadrantMatrix();
-    Vector turned;
-    DamageIndicatorMath()->TransposeTransform(turned, turn, source);
+    Vector const turned = InverseRotateVector(turn, source);
 
     // y, then x: <= 0 and NaN go the "no" way.
     if (turned.y > 0.0f)
@@ -441,15 +428,12 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
     frame.translation = center;
     Vector back;
     back = {0.0f, 0.0f, -radius};
-    Vector rotated;
-    DamageIndicatorMath()->Rotate(rotated, frame, back);
+    Vector const rotated = RotateVector(frame.rotation, back);
     frame.translation.x = rotated.x + frame.translation.x;
     frame.translation.y = rotated.y + frame.translation.y;
     frame.translation.z = rotated.z + frame.translation.z;
 
-    Vector local;
-    DamageIndicatorMath()->InverseTransform(local, frame,
-                                            *point);
+    Vector const local = InverseTransformPoint(frame, *point);
     Vector const source = local;
 
     // A hit from straight ahead -- |z| above |x| and above |y| (NaN fails both) and z not below
@@ -471,8 +455,7 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
 
     // The same quadrant pick as FlashFromPosition().
     Matrix const turn = QuadrantMatrix();
-    Vector turned;
-    DamageIndicatorMath()->TransposeTransform(turned, turn, source);
+    Vector const turned = InverseRotateVector(turn, source);
     if (turned.y > 0.0f)
     {
         if (turned.x > 0.0f)

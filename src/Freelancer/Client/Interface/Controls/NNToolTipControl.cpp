@@ -61,9 +61,6 @@ namespace
 
     DecompExtended::Registration s_TooltipKeysRegistration(TOOLTIP_KEYS);
 
-    // This file's 3DMathEngine, acquired on first use.
-    CI3DMathEngine* s_ToolTipMath = nullptr;
-
     struct ProjectedPoint
     {
         float x;
@@ -161,10 +158,9 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
 
     // Through this file's own engine.
     Matrix orientation = cam->WorldXform.rotation;
-    Vector topLeft;
-    MathEngineCached(s_ToolTipMath)->TransformMatrix(topLeft, orientation, topLeftLocal);
+    Vector const topLeft = RotateVector(orientation, topLeftLocal);
 
-    // The bottom-right corner, with the other operation order, then Win3DTransformByMatrix.
+    // The bottom-right corner, with the other operation order, then RotateVector.
     Vector bottomRightLocal;
     bottomRightLocal.x = (float)(
         ((double)cam->Viewport[2] - cam->ScreenCenterX) / cam->XScale * cam->ZNear);
@@ -172,8 +168,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
         ((double)cam->Viewport[3] - cam->ScreenCenterY) / cam->YScale * cam->ZNear);
     bottomRightLocal.z = -cam->ZNear;
     orientation = cam->WorldXform.rotation;
-    Vector bottomRight;
-    Win3DTransformByMatrix(bottomRight, orientation, bottomRightLocal);
+    Vector const bottomRight = RotateVector(orientation, bottomRightLocal);
 
     Vector ray;
     Win3DGetMouseRay(&ray);

@@ -57,8 +57,7 @@ inline bool DacomReleaseReachesZero(unsigned long& refCount)
 }
 
 // The DACOM creation descriptors. CreateInstance takes a ComponentDesc; each factory tests `Size`
-// and the name and reads the longer record it expects. The 0xC descriptor of the 3DMathEngine
-// component is MathDesc (X86Math/X86Math.h).
+// and the name and reads the longer record it expects.
 struct ComponentDesc  // retail: DACOMDESC
 {
     unsigned long Size;

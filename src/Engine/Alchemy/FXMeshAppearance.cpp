@@ -9,6 +9,7 @@
 
 #include "Shared.h"
 #include "Decomp/BitCast.h"
+#include "X86Math/X86Math.h"
 
 #include <cstdint>
 #include <cstring>
@@ -87,7 +88,7 @@ namespace AlchemyImpl
         for (particle = particle->Next; particle != nullptr; particle = particle->Next)
             MergeBoundingSphere(sphere, BoundingSphere{particle->Pos, 0.0f});
         outSphere->Radius = sphere.Radius;
-        Shared3DMath()->TransformXform(outSphere->Center, m_NodeWorldXform, sphere.Center);
+        outSphere->Center = TransformPoint(m_NodeWorldXform, sphere.Center);
         return GR_OK;
     }
 
@@ -205,11 +206,8 @@ namespace AlchemyImpl
         MeshProps()->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
         const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                               position };
-        CI3DMathEngine* const math = Shared3DMath();
-        Transform a;
-        math->MulTransform(a, world, t);
-        Transform b;
-        math->MulTransform(b, a, anim);
+        Transform const a = MultiplyTransforms(world, t);
+        Transform b = MultiplyTransforms(a, anim);
         mesh->SetTransform(&b);
     }
 
@@ -235,8 +233,7 @@ namespace AlchemyImpl
         Transform* world = nullptr;
         GetNodeTransform(FX_TRANSFORM_WORLD, &world);
 
-        Vector worldPosition;
-        Shared3DMath()->TransformXform(worldPosition, *world, spawn->Pos);
+        Vector worldPosition = TransformPoint(*world, spawn->Pos);
 
         // CreateMesh with the set's MeshID and MeshName buffer (never null: assigned "" at
         // construction). The client factory loads the named mesh (CB-176).
@@ -362,11 +359,7 @@ namespace AlchemyImpl
             else
             {
                 Transform m = *mesh->GetTransform();
-                Vector worldPos;
-                Shared3DMath()->TransformXform(worldPos,
-                                                *world,
-                                                item->Pos);
-                m.translation = worldPos;
+                m.translation = TransformPoint(*world, item->Pos);
                 mesh->SetTransform(&m);
             }
         }

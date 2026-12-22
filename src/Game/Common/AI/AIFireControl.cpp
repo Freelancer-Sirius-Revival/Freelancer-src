@@ -456,16 +456,6 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
     outPos->z = (float)((double)offsetZ + (double)leadPos.z);
 }
 
-// The math engine's InverseTransform writes a local that is copied to *out.
-// Retail: 0x062eb020
-Vector* TransformInversePoint(Transform const* self, Vector* out, Vector const* in)
-{
-    Vector local;
-    Acquire3DMathEngine()->InverseTransform(local, *self, *in);
-    *out = local;
-    return out;
-}
-
 // The guns share an aim offset held in target space between aim point changes.
 // Retail: 0x062eac70
 int SystemManagerGunGroupManager::UpdateGunFireState()
@@ -503,9 +493,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     {
         Vector leadPos;
         ComputeLeadFirePosition(&leadPos, target, 0, spreadAngle, SUBOBJ_ID_NONE);
-        Vector localAim;
-        Vector const* const aim = TransformInversePoint(&targetXform, &localAim, &leadPos);
-        m_AimOffset = *aim;
+        m_AimOffset = InverseTransformPoint(targetXform, leadPos);
         m_AimRefreshTimer = sys->PersonalityData.GunParams.GunTargetPointSwitchTime;
     }
 
@@ -561,9 +549,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     // target-local aim offset is mapped back to world space with it.
     targetXform.translation = targetPos;
 
-    Vector world;
-    Acquire3DMathEngine()->TransformXform(world, targetXform, m_AimOffset);
-    Vector const firePos = world;
+    Vector const firePos = TransformPoint(targetXform, m_AimOffset);
 
     m_Owner->OwnerObject()->FireWeapons(fireIDs, (unsigned)count, &firePos, NO_SOURCE_CLIENT);
     return result;
