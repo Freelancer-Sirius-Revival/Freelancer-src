@@ -117,7 +117,7 @@ void SetPlayerCollisionGroupHealth(unsigned short id, float health);
 
 // --- The player's loadout requests -----------------------------------------------------------
 
-// The player is docked: the base id has a value bit set (FLIDMaker::ID_VALUE_MASK).
+// The player is docked: the base id is set (IsSetID).
 bool IsPlayerDocked();
 // g_Server->ReqEquipment(*list, player connection).
 void ReqPlayerEquipment(EquipDescList const* list);

@@ -944,7 +944,7 @@ namespace
 // Retail: 0x005416c0
 CClientGameobj* ClientObjDB_FindObject(unsigned objectID, ClientGameobjKind kind)
 {
-    if ((objectID & FLIDMaker::ID_VALUE_MASK) == 0)
+    if (!IsSetID(objectID))
         return nullptr;
     if (kind != ANY_GAMEOBJ_KIND)
         return FindObjectInKind(kind, objectID);
@@ -965,7 +965,7 @@ CClientGameobj* ClientObjDB_FindObject(unsigned objectID, ClientGameobjKind kind
 // Retail: 0x00541890
 CClientGameobj* ClientObjDB_FindEqObjByVibeID(unsigned vibeID, ClientGameobjKind kind)
 {
-    if ((vibeID & FLIDMaker::ID_VALUE_MASK) == 0)
+    if (!IsSetID(vibeID))
         return nullptr;
     if (kind != ANY_GAMEOBJ_KIND)
         return FindObjectInKind(kind, vibeID);

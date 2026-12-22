@@ -257,7 +257,7 @@ bool* GetPlayerLaunchAcknowledgedByte()
 // Retail: 0x00548eb0
 bool IsPlayerShipID(unsigned id)
 {
-    if ((id & FLIDMaker::ID_VALUE_MASK) == 0)
+    if (!IsSetID(id))
     {
         return false;
     }

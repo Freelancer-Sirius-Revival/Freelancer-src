@@ -1167,7 +1167,7 @@ void IClientImpl::SendServerLand(unsigned int /*clientID*/, const ServerLandInfo
             (dock != nullptr)
                 ? ObjectCast<CEqObj>(dock->GetObject(), CObject::CLASS_SOLAR)->GetDockTarget()
                 : info.BaseID;
-        if ((enterBase & FLIDMaker::ID_VALUE_MASK) != 0 && Universe::GetBase(enterBase) == nullptr)
+        if (IsSetID(enterBase) && Universe::GetBase(enterBase) == nullptr)
         {
             return;
         }

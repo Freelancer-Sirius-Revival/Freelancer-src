@@ -882,7 +882,7 @@ ClientState MenuNavState::PollState()
     case MENU_STATE_IN_GAME:
         // Into the game -- CLIENT_STATE_BASE when the player has a base, else
         // CLIENT_STATE_SPACE.
-        return (GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) != 0 ? CLIENT_STATE_BASE
+        return IsSetID(GetPlayerBaseID()) ? CLIENT_STATE_BASE
                                                                    : CLIENT_STATE_SPACE;
     default:
         break;

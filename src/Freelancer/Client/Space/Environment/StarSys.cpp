@@ -181,7 +181,7 @@ namespace
             IDString nick;
             nick.ID = CreateID(name);
             unsigned const id = Archetype::GetSolarID(nick);
-            if ((id & FLIDMaker::ID_VALUE_MASK) != 0)
+            if (IsSetID(id))
                 arch = Archetype::GetSolar(id);
             else
                 g_Fdump(FDUMP_ERROR,
@@ -194,7 +194,7 @@ namespace
             IDString nick;
             nick.ID = CreateID(name);
             unsigned const id = Archetype::GetAsteroidID(nick);
-            if ((id & FLIDMaker::ID_VALUE_MASK) != 0)
+            if (IsSetID(id))
                 arch = Archetype::GetAsteroid(id);
             else
                 g_Fdump(FDUMP_ERROR,

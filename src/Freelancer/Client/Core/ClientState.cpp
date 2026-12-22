@@ -166,7 +166,7 @@ namespace
         }
 
         // The player's base is set.
-        if ((GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) != 0)
+        if (IsSetID(GetPlayerBaseID()))
         {
             IEnvironment* const gameflow = GetGameflowState();
             if (!gameflow->Init(1))

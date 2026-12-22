@@ -65,8 +65,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // File-local shorthand for FLIDMaker::ID_VALUE_MASK, the value bits of an id.
-    constexpr unsigned ID_VALUE_MASK = FLIDMaker::ID_VALUE_MASK;
     // HoldGameflowTime: the frames after the request that pass a zero frame time.
     constexpr unsigned HOLD_FRAME_COUNT = 2;
 
@@ -548,7 +546,7 @@ namespace
                       __FILE__, __LINE__, location, base);
                 location = 0;
             }
-            if ((base & ID_VALUE_MASK) != 0)
+            if (IsSetID(base))
                 EnterGameflowBase(base, location, state->m_FromIntro);
             RefreshLoadingProgress();
             state->m_BaseEntered = true;

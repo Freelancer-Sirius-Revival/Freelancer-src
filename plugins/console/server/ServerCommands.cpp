@@ -57,7 +57,7 @@ namespace ConsoleServer
         unsigned int ShipInSpace()
         {
             PlayerData& slot = Slot();
-            if ((slot.CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0 || slot.ShipObjectID == 0)
+            if (IsSetID(slot.CurrentBase) || slot.ShipObjectID == 0)
             {
                 Print(COLOUR_ERROR, L"Not in space.");
                 return 0;
@@ -152,7 +152,7 @@ namespace ConsoleServer
 
         void CommandSetShip(wchar_t const* args)
         {
-            if ((Slot().CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0)
+            if (!IsSetID(Slot().CurrentBase))
             {
                 Print(COLOUR_ERROR, L"Only when docked.");
                 return;

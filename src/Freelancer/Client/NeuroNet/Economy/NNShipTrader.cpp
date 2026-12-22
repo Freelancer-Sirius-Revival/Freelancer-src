@@ -134,7 +134,7 @@ namespace
              it != package.AddonLow.end(); ++it)
         {
             unsigned const addonGood = Arch2Good(it->ArchID);
-            if ((addonGood & FLIDMaker::ID_VALUE_MASK) == 0)
+            if (!IsSetID(addonGood))
                 continue;
             int const unit = (int)(
                 (double)ClientMarketGetPrice(market, addonGood) *

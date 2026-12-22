@@ -88,7 +88,7 @@ void ClientObjDB_ProcessCollisions();
 void ClientObjDB_UpdateRemotePhysics(float dt);
 // The game object whose GetID is objectID: ANY_GAMEOBJ_KIND searches buckets
 // 1, 4, 5, 6, 7, 2 in that order, any other kind searches only that bucket. Null for an id
-// with no value bit set (FLIDMaker::ID_VALUE_MASK).
+// that is not set (IsSetID).
 CClientGameobj* ClientObjDB_FindObject(unsigned objectID, ClientGameobjKind kind);
 
 // The kind of ClientObjDB_FindObject and ClientObjDB_FindEqObjByVibeID that searches every

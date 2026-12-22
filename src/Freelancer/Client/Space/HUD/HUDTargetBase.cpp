@@ -525,7 +525,7 @@ bool HUDIsMousePickBlocked()
         return true;
     }
     // Docked.
-    if ((GetPlayerBaseID() & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(GetPlayerBaseID()))
     {
         return false;
     }
