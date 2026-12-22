@@ -122,12 +122,11 @@ void __cdecl LoadVoiceProperties(INIReader* reader)
             {
                 pub::GetVoiceID(voiceID, reader->GetValueString());
                 VoiceProperties* found = nullptr;
-                for (std::vector<VoiceProperties>::iterator it = g_VoiceProperties.begin();
-                     it != g_VoiceProperties.end(); ++it)
+                for (VoiceProperties& properties : g_VoiceProperties)
                 {
-                    if (it->VoiceID == voiceID)
+                    if (properties.VoiceID == voiceID)
                     {
-                        found = &*it;
+                        found = &properties;
                         break;
                     }
                 }
@@ -224,11 +223,10 @@ bool VoiceProperties::SupportsRoles(unsigned int mask) const
 // Retail: 0x06fa6e50
 VoiceProperties* __cdecl FindVoiceProperties(unsigned int const* voiceID)
 {
-    for (std::vector<VoiceProperties>::iterator it = g_VoiceProperties.begin();
-         it != g_VoiceProperties.end(); ++it)
+    for (VoiceProperties& properties : g_VoiceProperties)
     {
-        if (it->VoiceID == *voiceID)
-            return &*it;
+        if (properties.VoiceID == *voiceID)
+            return &properties;
     }
     return nullptr;
 }

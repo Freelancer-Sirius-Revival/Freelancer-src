@@ -503,11 +503,11 @@ float CGcsLine::GetDuration()
     // The duration of a line with a text of unknown duration.
     constexpr float UNKNOWN_LINE_DURATION = 5.0f;
     float sum = 0.0f;
-    for (std::vector<unsigned int>::iterator it = TextIDs.begin(); it != TextIDs.end(); ++it)
+    for (unsigned int const& textID : TextIDs)
     {
         // -1.0f = unknown -> UNKNOWN_LINE_DURATION for the whole line; the sum is rounded to
         // float each step.
-        float const duration = FindVoiceLineDuration(&voice, &*it);
+        float const duration = FindVoiceLineDuration(&voice, &textID);
         if (duration == -1.0f)
             return UNKNOWN_LINE_DURATION;
         sum = (float)((double)duration + (double)sum);
@@ -581,9 +581,9 @@ CGcsPlayerListLine::CGcsPlayerListLine(CSystemInfo* system)
 bool CGcsPlayerListLine::CanPlay()
 {
     // The first player whose state has a ship object decides.
-    for (std::vector<unsigned int>::iterator it = m_PlayerIDs.begin(); it != m_PlayerIDs.end(); ++it)
+    for (unsigned int playerID : m_PlayerIDs)
     {
-        CContentPlayerState* const state = FindContentPlayerState(*it);
+        CContentPlayerState* const state = FindContentPlayerState(playerID);
         if (state == nullptr || state->GetShipObject() == nullptr)
             continue;
         if (Speaker != 0 && pub::SpaceObj::ExistsAndAlive(Speaker) != 0)
@@ -620,9 +620,9 @@ void CGcsPlayerListLine::Play()
 
     // Each recipient supplies its own system. A missing final state also clears lastState.
     CContentPlayerState* lastState = nullptr;
-    for (std::vector<unsigned int>::iterator it = m_PlayerIDs.begin(); it != m_PlayerIDs.end(); ++it)
+    for (unsigned int playerID : m_PlayerIDs)
     {
-        lastState = FindContentPlayerState(*it);
+        lastState = FindContentPlayerState(playerID);
         if (lastState == nullptr)
             continue;
         if (lastState->GetShipObject() == nullptr)
@@ -654,10 +654,10 @@ void CGcsPlayerListLine::Play()
 bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done)
 {
     // The listener's ship lookup is repeated for every player id.
-    for (std::vector<unsigned int>::iterator it = m_PlayerIDs.begin(); it != m_PlayerIDs.end(); ++it)
+    for (unsigned int playerID : m_PlayerIDs)
     {
         CContentPlayerState* const state = FindContentPlayerStateByShip(&done->ListenerID);
-        if (state != nullptr && state->GetPlayerID() == *it && Speaker == done->SpeakerID &&
+        if (state != nullptr && state->GetPlayerID() == playerID && Speaker == done->SpeakerID &&
             TextIDs.back() == done->LastTextID)
             return true;
     }

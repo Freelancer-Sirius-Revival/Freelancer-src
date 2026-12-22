@@ -746,14 +746,12 @@ namespace
             return;
 
         std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
-        for (std::map<unsigned int, CSystemInfo>::iterator systemIt = systems->begin();
-             systemIt != systems->end(); ++systemIt)
+        for (auto const& [systemID, system] : *systems)
         {
-            std::list<CContentSpaceObj*> const& objects = systemIt->second.GetSpaceObjs();
-            for (std::list<CContentSpaceObj*>::const_iterator objIt = objects.begin();
-                 objIt != objects.end(); ++objIt)
+            std::list<CContentSpaceObj*> const& objects = system.GetSpaceObjs();
+            for (CContentSpaceObj* object : objects)
             {
-                CContentShipBase* const member = static_cast<CContentShipBase*>(*objIt);
+                CContentShipBase* const member = static_cast<CContentShipBase*>(object);
                 if (member->GetFormationID() == formationID)
                     out->insert(out->end(), 1, member);
             }

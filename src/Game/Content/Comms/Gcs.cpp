@@ -246,10 +246,9 @@ void CGcsConversationManager::Update(float deltaTime)
         it = m_DelayedMessages.erase(it);
     }
 
-    for (std::vector<pub::Controller::CommCompleteMessage>::iterator send = due.begin();
-         send != due.end(); ++send)
+    for (pub::Controller::CommCompleteMessage const& completion : due)
         pub::Controller::_SendMessage(g_SpaceSupportControllerID, pub::Controller::Message::COMM_COMPLETE,
-                                      &*send);
+                                      &completion);
 }
 
 // Start a valid conversation before adding it to the active list. A kill returns the
@@ -397,10 +396,9 @@ void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void cons
 {
     if (messageID != pub::Controller::Message::HAIL)
     {
-        for (std::vector<CGcsHandler*>::iterator it = m_Handlers.begin(); it != m_Handlers.end();
-             ++it)
+        for (CGcsHandler* handler : m_Handlers)
         {
-            (*it)->HandleMessage(messageID, parms);
+            handler->HandleMessage(messageID, parms);
         }
         return;
     }
@@ -499,10 +497,9 @@ void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void
         return;
 
     // A recent hail of this ship by this phantom (or by any) wins.
-    for (std::list<std::pair<void*, unsigned int>>::iterator it = m_RecentHails.begin();
-         it != m_RecentHails.end(); ++it)
+    for (auto const& [phantom, objectID] : m_RecentHails)
     {
-        if ((it->first == touch->Phantom || it->first == nullptr) && it->second == touch->ObjectID)
+        if ((phantom == touch->Phantom || phantom == nullptr) && objectID == touch->ObjectID)
             return;
     }
 
@@ -907,10 +904,9 @@ namespace
     {
         std::vector<CContentShipBase*> members;
         CollectFormationMembers(&members, formationID);
-        for (std::vector<CContentShipBase*>::iterator member = members.begin();
-             member != members.end(); ++member)
+        for (CContentShipBase* member : members)
         {
-            if ((*member)->IsInCombat())
+            if (member->IsInCombat())
                 return true;
         }
         return false;
@@ -921,11 +917,9 @@ namespace
         std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players,
         Vector const& speakerPosition, std::vector<CContentPlayerState*>* handled)
     {
-        for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator
-                 otherIt = players.begin();
-             otherIt != players.end(); ++otherIt)
+        for (auto const& [otherID, otherPlayer] : players)
         {
-            CContentPlayerState* const other = otherIt->second.get();
+            CContentPlayerState* const other = otherPlayer.get();
             if (std::find(handled->begin(), handled->end(), other) != handled->end())
                 continue;
             if (other->GetShipObject() == nullptr)
@@ -965,11 +959,9 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
     std::vector<CContentPlayerState*> handled;
     std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
         GetContentPlayerStates();
-    for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator playerIt =
-             players.begin();
-         playerIt != players.end(); ++playerIt)
+    for (auto const& [playerID, playerState] : players)
     {
-        CContentPlayerState* const player = playerIt->second.get();
+        CContentPlayerState* const player = playerState.get();
         if (player->GetShipObject() == nullptr)
             continue;
         if (std::find(handled.begin(), handled.end(), player) != handled.end())
@@ -989,12 +981,11 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
         // not busy.
         std::vector<CContentShipBase*> candidates;
         candidates.reserve(objects.size());
-        for (std::list<CContentSpaceObj*>::iterator objIt = objects.begin(); objIt != objects.end();
-             ++objIt)
+        for (CContentSpaceObj* object : objects)
         {
-            if (!static_cast<CContentNpcShip*>(*objIt)->IsSpacePopShip())
+            if (!static_cast<CContentNpcShip*>(object)->IsSpacePopShip())
                 continue;
-            CContentShipBase* const candidate = static_cast<CContentShipBase*>(*objIt);
+            CContentShipBase* const candidate = static_cast<CContentShipBase*>(object);
             if (candidate->GetFormationSlot() != 0 && candidate->GetFormationID() != NO_FORMATION_ID)
                 continue;
             if (candidate->IsInCombat())
