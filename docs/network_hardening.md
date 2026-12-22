@@ -119,8 +119,8 @@ A refused request is ignored, unless the last column says otherwise.
 | SET_VISITED_STATE | The count is negative or larger than the data. | |
 | REQUEST_BEST_PATH, SET_INTERFACE_STATE | The data is shorter than 52 bytes or 4 bytes. | |
 
-The server does not check the other IDs in the ship commands of the first row, such as the target,
-the loot or the scanned ship.
+The server does not check who owns the other objects in the ship commands of the first row, such as
+the target, the loot or the scanned ship.
 
 ## Multiplayer report validation
 
