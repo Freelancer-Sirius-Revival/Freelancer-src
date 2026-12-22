@@ -1,9 +1,6 @@
-// The script mission (CMissionScript) and its trigger engine: a mission driven by the
-// [Trigger] sections of its ini (conditions and actions).
-//
-// CMissionScript is built over the mission object (MissionObject.h). GenericMission and
-// Mission_01a..13 (StoryMissions.cpp) derive from it; the conditions are in MissionCnd.h and
-// the actions in MissionAct.h and MissionNag.h.
+// The script mission: a mission driven by the [Trigger] sections of its ini. The story missions
+// derive from it (StoryMissions.cpp); the conditions are in MissionCnd.h, the actions in
+// MissionAct.h and MissionNag.h.
 //
 // Retail: Content.dll.
 
@@ -19,8 +16,7 @@
 #include <map>
 #include <vector>
 
-// The state message id that OnMissionSucceed and OnMissionFail replace with the default
-// success or failure text; the default of Act_ChangeState and of the nags.
+// Stands for the default success or failure text.
 constexpr unsigned int DEFAULT_STATE_MESSAGE_ID = 1;
 
 class CCnd;
@@ -30,64 +26,58 @@ class INIReader;
 struct CMissionScript;
 enum PilotFleeMode : int;
 
-// The "scan_clamp" flag: cleared by EndMission, set by the offer acceptance, loaded by
-// LoadMissionState, saved by SaveMissionState, read by the guides.
+// Keeps the patrol guides from scanning. Set when an offer is accepted, cleared when the
+// mission ends; "scan_clamp" in the save.
 extern bool g_MissionScanClamp;
 
 enum TriggerState
 {
     TRIGGER_STATE_ACTIVE = 0,
-    TRIGGER_STATE_INACTIVE = 1,  // default
+    TRIGGER_STATE_INACTIVE = 1,
     TRIGGER_STATE_COMPLETE = 2
 };
 
-// One [Trigger] section: the value of CMissionScript's trigger map, built on the stack by
-// LoadTriggerSection, filled by Load and copied into the map. The copy shares the Condition
-// and Actions pointers; DeleteContents deletes them.
+// One [Trigger] section. A copy shares the condition and the actions; DeleteContents deletes
+// them.
 struct Trigger
 {
     TriggerState State;
     CCnd* Condition;
     std::list<CAct*> Actions;
     CMissionScript* Mission;
-    std::vector<pub::Controller::Message> EventIDs; // message ids the condition listens to
-    bool Repeatable;          // "repeatable"
-    unsigned int ID;           // CreateID(nickname)
+    std::vector<pub::Controller::Message> EventIDs; // messages the condition is tested on
+    bool Repeatable;
+    unsigned int ID;
 
-    // Reads the rest of the [Trigger] section into the trigger (Cnd_* / Act_* objects,
     // InitState, repeatable).
     void Load(INIReader* reader);
 
-    // State = ACTIVE, then Condition->OnActivate() when set.
+    // Makes the trigger active again.
     void Rearm();
     void Fire();
 
-    // Deletes Condition and every action.
     void DeleteContents();
 };
 
 typedef std::map<unsigned int, Trigger> TriggerMap;
 
-// One entry of the mission's delayed-action list, pushed by delayed actions (e.g.
-// Act_StartDialog) and run by TickTimers.
+// An action that runs after a delay.
 struct MissionTimer
 {
     float Remaining;
     CAct* Action;
 };
 
-// The object StartRTCScript creates for a started RTC script (RTCScripts.h).
 struct CharacterEncounter;
 
-// One RTC script of the mission's m_RTCScripts list: its path, the bar scene handle, the
-// started script and two flags. Mission_01b builds one on the stack and copies it in.
+// One RTC script of the mission.
 struct MissionRTC
 {
     FixedString<0x80> Path;
-    int BarSceneHandle;                // bar scene of the RTC location slot (-1 none)
-    CharacterEncounter* Encounter;    // the started script
+    int BarSceneHandle;                // -1 for none
+    CharacterEncounter* Encounter;    // null until the script is started
     bool Finished;
-    bool Repeatable;                  // saved as "rtc = %s, true/false"
+    bool Repeatable;
 
     MissionRTC()
         : BarSceneHandle(-1)
@@ -99,10 +89,8 @@ struct MissionRTC
     }
 };
 
-// One ambient scene of the mission's AmbientScenes list: the ambient script path, the pub::GF
-// ambient script handle (-1 none), the room and the base. Created by Act_AddAmbient, started
-// on base enter (OnBaseEnter), stopped on base exit (OnBaseExit), saved as
-// "ambi_scene = %s, %u, %u" (SaveMissionState).
+// An ambient scene of a base room. It plays while the player is on the base and is saved with
+// the mission.
 struct MissionAmbientScene
 {
     FixedString<0x80> Path;
@@ -111,95 +99,74 @@ struct MissionAmbientScene
     unsigned int BaseID;
 };
 
-// The script mission (see the file comment).
 struct CMissionScript : CMissionObject
 {
     CMissionScript(unsigned int const* controllerID, CStoryMissionCreateParms const* parms);
     ~CMissionScript() override;
 
-    // The CMissionObject objective timer only while the NN path is idle.
+    // Runs the timer only while the NN path is idle.
     void UpdateObjectiveTimer(pub::Controller::Message messageID, void const* messageParms) override;
-    // The script mission's message dispatcher (calls the CMissionObject body directly).
     void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
-    // Tears the script down, then runs the CMissionObject body.
     void EndMission() override;
-    // SUCCEED display; Mission_13 overrides it.
     void OnMissionSucceed() override;
-    // FAIL display.
     void OnMissionFail() override;
-    // The CMissionObject body, then [Trigger] / [NPC] / [Dialog].
     void LoadMission(INIReader* reader) override;
-    // "FAIL" -> 0, "SUCCEED" -> 1, "NO_STATE" -> 2, else -1 (stricmp).
+    // Knows FAIL, SUCCEED and NO_STATE.
     MissionState MissionStateFromName(char const* name) override;
-    // NPC_SYSTEM_ENTER with the argument as the parms.
     void OnNpcSystemEnter(void const* parms) override;
-    // Unless m_IgnoreFail is set and state is FAIL: m_MissionState = state,
-    // m_StateMessageID = madLibID.
+    // Ignored for MISSION_STATE_FAIL while m_IgnoreFail is set.
     virtual void SetDesiredMissionState(MissionState state, unsigned int madLibID);
-    // Applies m_MissionState when it differs from m_PreviousMissionState.
+    // Does nothing while the state has not changed.
     virtual void ApplyDesiredMissionState();
 
     void SetChapter(StoryChapter joinedChapter, unsigned int joinSaveStringID);
-    // The tail of every mission ctor: OpenContentDataINI, then LoadMission.
+    // Called at the end of every constructor of a derived mission.
     void LoadMissionINI(char const* iniPath);
 
     // Start scenes for this base and refresh objectives.
     void OnBaseEnter(pub::Controller::BaseMessage const* baseEnter);
     // Stop scenes and discard finished scripts.
     void OnBaseExit(pub::Controller::BaseMessage const* baseExit);
-    // GF_OBJ_SELECT: character selected in a bar.
     void OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const* select);
     // Release finished scenes without removing roles still in use.
     void OnLocationExit(pub::Controller::LocationMessage const* location);
-    // MISSION_RESPONSE: the player's answer to the offer.
     void OnOfferResponse(pub::Controller::MissionResponseMessage const* response);
-    // SPACE_ENTER: space enter (dialog costume hints).
+    // Sends the dialog costumes to the player's client as hints.
     void OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter);
     // Notify triggers and remove the first matching friendly-fire exemption.
     void OnObjectDestroyed(ObjectDestroyedMessage const* destroyed);
     // Notify system-entry triggers for the player and the player's ship.
     void OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter);
-    // SYSTEM_ENTER: the reputation offer pop-up.
+    // Shows the reputation offer pop-up.
     void OnSystemEnterPopUp(pub::Controller::SystemEnterMessage const* systemEnter);
-    // ABORT_MISSION: the player aborts the live mission (state message shown, PendingDestroy
-    // set).
+    // The player aborts the mission.
     void OnAbortMission(pub::Controller::AbortMissionMessage const* abort);
-    // DAMAGE_REPUTATION: the player's ship provoked a victim; the mission fails unless the
-    // victim was hostile or carries a friendly-fire-off label.
+    // Fails the mission when the player's ship attacks a victim that was not hostile and has no
+    // label without friendly fire.
     void CheckFriendlyFire(pub::Controller::DamageReputationMessage const* reputation);
-    // PLAYER_MISSION_CHANGED: restart an unfinished RTC script, resend the first objective.
+    // Restarts an unfinished RTC script and sends the first objective again.
     void OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const* changed);
-    // The [MissionState] body of the save (PLAYER_SAVE).
     void SaveMissionState(FILE* file);
-    // The save load (PLAYER_LOAD).
     void LoadMissionState(INIReader* reader);
-    // Apply the NPC's job settings for the requested PilotFleeMode.
     static void SubmitNpcPersonality(CContentNpcShip* npc, PilotFleeMode mode);
-    // Stop and free every started RTC script, then empty m_RTCScripts (destructor,
-    // EndMission).
+    // Stops and deletes every RTC script.
     void ReleaseRTCScripts();
-    // Load rtc->Path as an RTC script; when the player is docked at the script's base, start
-    // its bar scene (rtc->BarSceneHandle) and keep it in rtc->Encounter, otherwise free it.
-    // Act_AddRTC, Mission_01b, OnBaseEnter, OnPlayerMissionChanged.
+    // The bar scene starts, and the script is kept in rtc->Encounter, only when the player is
+    // docked at the script's base.
     void StartRTCScript(MissionRTC* rtc);
-    // Undo Act_StaticCam -- the player ship vulnerable
-    // again, m_NagClamp cleared, every NPC's comms unmuted, the ship handed one Avoidance(true)
-    // directive, the GCS clamp off. Act_RevertCam.
+    // Ends the cutscene clamps of Act_StaticCam and makes the player's ship vulnerable again.
     void RevertStaticCam();
-    // The attitude of objA towards objB (SetObjectAttitude) and of the rest of objA's
-    // formation when objA is an NPC leading it or flying alone; the reputation of each
-    // non-mission solar involved is kept once by the mission. Returns objA's attitude.
-    // Act_SetVibe / SetVibeLbl / SetVibeLblToShip / SetVibeShipToLbl.
+    // Sets the attitude of objA, and of the formation it leads, towards objB. Returns the
+    // attitude.
     float SetObjectVibe(unsigned int objA, unsigned int objB, float lo, float hi);
 
-    // MISSION_START: every trigger of m_InitiallyActive is activated.
+    // Activates the triggers of m_InitiallyActive.
     void ActivateInitialMissionTriggers();
-    // The nag with id deleted and erased, then nag inserted under id (deleted when the insert
-    // fails).
+    // Takes ownership of nag; an existing nag with this id is deleted.
     void ReplaceNag(unsigned int id, CMissionNag* nag);
 
     TriggerMap const& GetTriggerMap() const { return m_TriggerMap; }
-    // Queues target's activation by source (unique keys: no insert when target is queued).
+    // Does nothing when target is already queued.
     void AddPendingActivation(unsigned int target, unsigned int source)
     {
         m_PendingActivations.insert(std::map<unsigned int, unsigned int>::value_type(target, source));
@@ -210,7 +177,6 @@ struct CMissionScript : CMissionObject
     MissionNNPath& GetNNPath() { return m_NNPath; }
     IStoryMissionEvents* GetStoryEvents() const { return m_StoryEvents; }
     StoryChapter GetJoinedChapter() const { return m_JoinedChapter; }
-    // The four reputation pop-up members, stored in this order.
     void SetRepPopUp(bool shown, bool armed, unsigned int systemID,
                      std::vector<unsigned int> const& groups)
     {
@@ -228,74 +194,60 @@ struct CMissionScript : CMissionObject
     float GetElapsedTime() const { return m_ElapsedTime; }
 
 protected:
-    // Trigger engine members.
-    TriggerMap m_TriggerMap;                                   // all triggers by id
-    std::list<TriggerMap::iterator> m_ActiveTriggers;          // active (map nodes)
+    TriggerMap m_TriggerMap;
+    std::list<TriggerMap::iterator> m_ActiveTriggers;
     std::map<unsigned int, unsigned int> m_PendingActivations;  // target -> source id
-    std::map<unsigned int, unsigned int> m_InitiallyActive;     // InitState ACTIVE ids
-    std::list<MissionTimer> m_Timers;                          // delayed actions
+    std::map<unsigned int, unsigned int> m_InitiallyActive;     // triggers with InitState ACTIVE
+    std::list<MissionTimer> m_Timers;
 public:
-    // map<id, nag object> (unique keys; Act_NagGreet / Act_NagDistTowards /
-    // Act_NagDistLeaving insert, Act_NagOff erases, DispatchNagMessage gets the messages,
-    // EndMission / the destructor delete every value). MissionNag.h.
+    // The nags by id, owned.
     std::map<unsigned int, CMissionNag*> Nags;
 protected:
     bool m_NagClamp = false;
     MissionNNPath m_NNPath;
-    IStoryMissionEvents* m_StoryEvents;                         // from the create parms
-    int m_PreviousMissionState;                                 // (ctor 2)
-    int m_MissionState;                                         // desired (ctor 2)
+    IStoryMissionEvents* m_StoryEvents;
+    int m_PreviousMissionState;
+    int m_MissionState;                                         // the requested state
 
-    // When 1, SetDesiredMissionState drops FAIL requests. Only the ctor writes it, from
-    // freelancer.ini [Developer] missions_cannot_fail (ContentMissionsCannotFail).
+    // Ignores requests to fail ([Developer] missions_cannot_fail in freelancer.ini).
     bool m_IgnoreFail;
-    // The chapter reported to the story (OnMissionEvent) when the group
-    // joins the mission and when it succeeds. On the join CStory sets it as the mission number;
-    // on the success CStory picks the next mission by it.
+    // The chapter reported to CStory when the group joins the mission, which makes it the
+    // mission number, and when it succeeds, which selects the next mission.
     StoryChapter m_JoinedChapter;
-    int m_StoryCue;                                             // "story_cue" (ctor 0)
-    // (mission ctor): string id of the description of the save made when the group joins
-    // the mission (JoinMissionAsGroup -> pub::Player::SetMsnID notify -> MISSIONSAVEA ->
-    // PlayerData::MissionSave's descripStrID); 32000 + 100 per story mission.
+    int m_StoryCue;                                             // "story_cue"
+    // String id of the description of the save made when the group joins the mission.
     unsigned int m_JoinSaveStringID;
-    // The original also tracks whether a cutscene is active. Nothing reads that flag.
-    // The reputation pop-up is up (OnSystemEnterPopUp sets it, POP_UP_DIALOG answers it).
+    // The reputation pop-up is open.
     bool m_RepPopUpShown;
-    // The reputation pop-up is armed (cleared by the answer and the acceptance).
+    // The reputation pop-up opens when the player enters m_RepPopUpSystemID.
     bool m_RepPopUpArmed;
-    unsigned int m_RepPopUpSystemID;                            // system the pop-up waits for
-    std::vector<unsigned int> m_RepPopUpGroups;                 // groups set to 0.6 on "yes"
-    // Trigger id of the last Act_Save; written by the trigger save as "trigger = %u".
+    unsigned int m_RepPopUpSystemID;
+    std::vector<unsigned int> m_RepPopUpGroups;                 // set to 0.6 on "yes"
+    // The trigger of the last Act_Save.
     unsigned int m_SaveTriggerID = 0;
-    // (ctor DEFAULT_STATE_MESSAGE_ID): mad-lib id shown with the state change (Act_ChangeState,
-    // GUIDE_NOT_FOLLOWED, CheckFriendlyFire).
+    // Id of the text shown with the state change.
     unsigned int m_StateMessageID;
-    // (ctor 0): objectives need a renumber (base enter / space enter clear it).
+    // The objectives need new numbers.
     bool m_NeedsObjectiveRenumber;
-    // Started RTC scripts. Walked by ReleaseRTCScripts, OnBaseExit and Cnd_RTCDone.
     std::list<MissionRTC> m_RTCScripts;
-    // Labels named by Act_DisableFriendlyFire (which appends each one not yet listed).
+    // Labels without friendly fire.
     std::list<FixedString<0x30>> m_FriendlyFireOffLabels;
-    // Location id of the player's last location enter on a base (LOCATION_ENTER). Read by
-    // Cnd_CharSelect / Cnd_RumorHeard.
+    // The room the player entered last.
     unsigned int m_CurrentLocationID = 0;
-    // Mission time in seconds (ctor 0; each HEARTBEAT adds the frame time).
-    // Read by Cnd_NPCSystemEnter and Cnd_TetherBroke.
+    // Mission time in seconds.
     float m_ElapsedTime = 0.0f;
 public:
     std::list<MissionAmbientScene> AmbientScenes;
 protected:
-    // Costumes of the [Dialog] "line = ..., Player" speakers (LoadMission, unique by
-    // Costume::operator==), sent as CCostumeHint on space enter (OnSpaceEnter).
+    // The costumes of the speakers who talk to the player in dialogs, sent as hints when the
+    // player enters space.
     std::vector<Costume> m_DialogCostumes;
 
 public:
-    // The unique push_back of a speaker costume into m_DialogCostumes, used by LoadMission
-    // [Dialog] and the comm Acts.
+    // Adds a costume that is not in the list yet.
     void AddDialogCostume(Costume const* speakerCostume);
 
-    // The LoadMission [Trigger] branch: the values of one [Trigger] section
-    // ("nickname" builds and inserts a trigger through Trigger::Load, "State" is read and dropped).
+    // "State" is read and ignored.
     void LoadTriggerSection(INIReader* reader);
 
     void ActivateTrigger(unsigned int triggerID);
@@ -305,20 +257,15 @@ public:
     void OnPlayerLoad(pub::Controller::PlayerLoadMessage const* load);
     void OnPopUpDialog(pub::Controller::PopUpDialogMessage const* dialog);
 
-    // Every script of m_RTCScripts whose path equals path->Data is marked finished; when the
-    // player stands in the mission's location (m_CurrentLocationID) of their base, the bar
-    // character named by the script's role gets its behavior cleared (-1). Act_RemoveRTC,
-    // Mission_01b.
+    // Marks the scripts with this path as finished, and ends the behaviour of the script's bar
+    // character when the player is in the same room.
     void RemoveRTC(FixedString<0x80> const* path);
 
-    // When the player's ship is farther than sqrt(radiusSq) from *position, relocate it there.
-    // Act_MovePlayer.
+    // Does nothing when the ship is closer than the square root of radiusSq.
     void MovePlayer(Vector const* position, float radiusSq);
 
-    // Count the delayed-action list down by deltaSeconds and run expired ones.
     void TickTimers(float deltaSeconds);
 
-    // SYSTEM_ENTER moves the nags of the entering player to its system; unless m_NagClamp is
-    // set, notify each listening nag and delete those marked Done.
+    // Also moves the nags of a player who enters a system, even when m_NagClamp is set.
     void DispatchNagMessage(pub::Controller::Message messageID, void const* messageParms);
 };

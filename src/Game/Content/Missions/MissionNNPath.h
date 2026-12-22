@@ -1,5 +1,4 @@
-// The NN path objective state of a mission (MissionNNPath, held by CMissionScript) and
-// its legs (NNPathLeg). The bodies are in MissionNNPath.cpp.
+// The NN path of a mission script (MissionNNPath) and its legs (NNPathLeg).
 //
 // Retail: Content.dll.
 
@@ -19,17 +18,14 @@
 class INIReader;
 class CMissionObject;
 
-// NNPathLeg::Kind.
 enum NNPathLegKind
 {
-    NN_PATH_LEG_TRADE_LANE = 0,   // ObjectA / ObjectB are the rings of a trade lane
-    NN_PATH_LEG_FLIGHT = 1       // plain flight from PointA to PointB
+    NN_PATH_LEG_TRADE_LANE = 0,   // ObjectA and ObjectB are the rings
+    NN_PATH_LEG_FLIGHT = 1       // from PointA to PointB
 };
 
-// One leg of the NN path. Written by BuildNNPath; read by CMissionObject::BuildPathObjectives:
-// an NN_PATH_LEG_TRADE_LANE leg gives two type 5 objectives (at PointA with ObjectA's
-// reputation, then at PointB with ObjectB's), an NN_PATH_LEG_FLIGHT leg one objective at PointB
-// with the path target's reputation.
+// One leg of the NN path. A trade lane leg gives two objectives, at PointA with ObjectA's
+// reputation and at PointB with ObjectB's; a flight leg gives one at PointB.
 struct NNPathLeg
 {
     NNPathLegKind Kind;
@@ -39,61 +35,51 @@ struct NNPathLeg
     unsigned int ObjectB;
 };
 
-// MissionNNPath::m_State.
 enum NNPathState
 {
-    NN_PATH_IDLE = 0,             // not started / reset
-    NN_PATH_STARTED = 1,          // Act_NNPath / the trigger load
-    NN_PATH_HEARTBEAT_SEEN = 2,    // the first heartbeat
-    NN_PATH_TIMER_RUNNING = 3,     // the path timer runs
-    // Timer suspended: entered on BASE_EXIT / TRADELANE_ENTER, left on TRADELANE_EXIT or
-    // SPACE_ENTER.
+    NN_PATH_IDLE = 0,
+    NN_PATH_STARTED = 1,
+    NN_PATH_HEARTBEAT_SEEN = 2,
+    NN_PATH_TIMER_RUNNING = 3,
+    // The timer stops from BASE_EXIT or TRADELANE_ENTER to TRADELANE_EXIT or SPACE_ENTER.
     NN_PATH_SUSPENDED = 4,
-    NN_PATH_ARRIVED = 5           // one leg left in the target's system
+    NN_PATH_ARRIVED = 5           // one leg left, in the target's system
 };
 
-// The NN path objective state, held by the script mission (CMissionScript::m_NNPath). Filled
-// by Act_NNPath or the trigger load (Load), driven by the mission's messages (HandleMessage,
-// from CMissionScript::HandleMissionMessage). Rebuild builds the legs with BuildNNPath
-// (SpacePaths.h).
+// The way to a position or an object, shown as objectives. Act_NNPath or a loaded save starts
+// it, and the mission's messages advance it.
 struct MissionNNPath
 {
-    // Returns m_State.
     NNPathState HandleMessage(pub::Controller::Message messageID, void const* messageParms);
-    // "nnpath = ..." line of the trigger save.
     void Save(FILE* file);
-    // The "nnpath" key of the trigger load; starts the path.
+    // Also starts the path.
     void Load(INIReader* reader, CMissionObject* mission);
-    // Resolves the destination, rebuilds the legs (BuildNNPath) and the type 5 objectives
-    // (BuildPathObjectives).
+    // Finds the destination and builds the legs and the objectives again.
     void Rebuild();
-    // Send the path objectives (all but the first with skipFirst) to the
-    // mission's player; launched picks the first objective's type when the path is running.
+    // skipFirst leaves out the first objective; launched selects its type while the path timer
+    // runs.
     void SendObjectives(bool skipFirst, bool launched);
     void Reset();
 
     bool IsActive() const { return m_Active; }
 
 private:
-    // CActNNPath::Execute starts the path: it fills the destination, the ids, the mission and
-    // the state.
     friend class CActNNPath;
 
-    // A new timer id, stored, and its timer set on the mission's controller.
     void StartTimer();
 
-    MissionOwnedObjectiveList m_Objectives;                // its Owner stays 0; Reset does not touch it
-    Vector m_Position = {0.0f, 0.0f, 0.0f};                 // Act_NNPath f2..f4 or the target's position
-    unsigned int m_TargetObjectID = 0;                      // resolved from m_Label
-    float m_TargetRadius = 0.0f;                            // pub::SpaceObj::GetRadius of the target
-    FixedString<0x30> m_Label = {0, {0}};                       // Act_NNPath s2 (object label)
+    MissionOwnedObjectiveList m_Objectives;
+    Vector m_Position = {0.0f, 0.0f, 0.0f};
+    unsigned int m_TargetObjectID = 0;
+    float m_TargetRadius = 0.0f;
+    FixedString<0x30> m_Label = {0, {0}};
     std::list<NNPathLeg> m_Legs;
-    int m_TravelIDs = IDS_BLANK;                            // Act_NNPath i0: ids of the path objectives
-    int m_TargetIDs = IDS_BLANK;                            // Act_NNPath i1: ids once the target is one leg away
-    unsigned int m_SystemID = 0;                            // Act_NNPath s3/s5 (else the player's system)
-    bool m_Active = false;                                     // set by Act_NNPath and Load, cleared by Reset
+    int m_TravelIDs = IDS_BLANK;                            // ids of the path objectives
+    int m_TargetIDs = IDS_BLANK;                            // ids once one leg is left
+    unsigned int m_SystemID = 0;
+    bool m_Active = false;
     NNPathState m_State = NN_PATH_IDLE;
-    unsigned int m_TimerID = 0;                             // pub::SetTimer id
-    CMissionObject* m_Mission = nullptr;                    // Act_NNPath writes the mission
-    bool m_Arrived = false;                                    // set once with NN_PATH_ARRIVED
+    unsigned int m_TimerID = 0;
+    CMissionObject* m_Mission = nullptr;
+    bool m_Arrived = false;
 };

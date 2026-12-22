@@ -27,7 +27,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // 2^-15: scales rand() to [0, 1) in Cnd_Timer::Parse.
+    // rand() times this is in [0, 1).
     float const RAND_UNIT_SCALE = 1.0f / 32768.0f;
 
     // Cnd_NPCSystemEnter's wait in seconds after the player's ship arrives through a jump gate or
@@ -35,18 +35,15 @@ namespace
     constexpr float NPC_SYSTEM_ENTER_JUMP_DELAY = 10.0f;
     constexpr float NPC_SYSTEM_ENTER_CREATED_DELAY = 2.0f;
 
-    // CreateID(null), the default of the Cnd_DistVecLbl and Cnd_LootAcquired label fields.
     unsigned int const NULL_ID = CreateID(nullptr);
 
-    // The state names Cnd_WatchTrigger compares against.
     unsigned int const ID_STATE_ACTIVE = CreateID("ACTIVE");
     unsigned int const ID_STATE_INACTIVE = CreateID("INACTIVE");
     unsigned int const ID_STATE_COMPLETE = CreateID("COMPLETE");
     unsigned int const ID_STATE_ON = CreateID("ON");
     unsigned int const ID_STATE_OFF = CreateID("OFF");
 
-    // The mission's cached player state, null when FindContentPlayerState does not find the
-    // player.
+    // Null when FindContentPlayerState does not find the player.
     CContentPlayerState* GetMissionPlayerState(CMissionScript* mission)
     {
         if (FindContentPlayerState(mission->PlayerID) == nullptr)
@@ -54,7 +51,7 @@ namespace
         return mission->PlayerState;
     }
 
-    // Shared Parse of Cnd_BaseEnter/Cnd_BaseExit. "ANY" is case-sensitive.
+    // "ANY" is case-sensitive and leaves the id at 0.
     void ParseBaseCondition(INIReader& reader, unsigned int& baseID)
     {
         FixedString<0x20> name;
@@ -63,8 +60,7 @@ namespace
             pub::GetBaseID(baseID, name.Data);
     }
 
-    // Shared Matches of Cnd_BaseEnter/Exit and Cnd_SpaceEnter/Exit: an unset id matches
-    // anything.
+    // An unset id matches anything.
     bool MatchesIDOrAny(unsigned int id, void const* eventParms)
     {
         if (eventParms == nullptr)
@@ -74,14 +70,12 @@ namespace
         return *static_cast<unsigned int const*>(eventParms) == id;
     }
 
-    // Shared Parse of Cnd_LocEnter/Cnd_LocExit.
     void ParseLocationCondition(INIReader& reader, unsigned int& locationID, unsigned int& baseID)
     {
         pub::GetBaseID(baseID, reader.GetValueString(1));
         locationID = pub::GF::FindLocation(baseID, reader.GetValueString(0));
     }
 
-    // Shared Matches of Cnd_LocEnter/Cnd_LocExit, on a LocationMessage.
     bool MatchesPlayerLocation(CMissionScript* mission, unsigned int locationID,
                                unsigned int baseID, void const* eventParms)
     {
@@ -98,7 +92,6 @@ namespace
             static_cast<pub::Controller::LocationMessage const*>(eventParms)->LocationID;
     }
 
-    // Shared Parse of Cnd_CharSelect/Cnd_RumorHeard.
     void ParseCharacterCondition(INIReader& reader, FixedString<0x20>& name, unsigned int& baseID,
                                  unsigned int& locationID)
     {
@@ -107,7 +100,7 @@ namespace
         locationID = pub::GF::FindLocation(baseID, reader.GetValueString(1));
     }
 
-    // Shared Parse of Cnd_SpaceEnter/Cnd_SpaceExit. "no_params" is case-sensitive.
+    // "no_params" is case-sensitive.
     void ParseSpaceCondition(INIReader& reader, unsigned int& systemID)
     {
         FixedString<0x40> name;
@@ -119,9 +112,6 @@ namespace
         pub::GetSystemID(systemID, reader.GetValueString(0));
     }
 
-    // The three x87 square-if-positive idioms of the distance parsers differ only in how
-    // they treat 0 and NaN.
-    // Squared only when value > 0.
     float SquareIfGreater(float value)
     {
         if (value > 0.0f)
@@ -129,7 +119,6 @@ namespace
         return value;
     }
 
-    // Squared when greater or unordered.
     float SquareUnlessLessOrEqual(float value)
     {
         if (!(value <= 0.0f))
@@ -137,7 +126,6 @@ namespace
         return value;
     }
 
-    // Squared when greater, equal or unordered.
     float SquareUnlessLess(float value)
     {
         if (!(value < 0.0f))
@@ -145,7 +133,6 @@ namespace
         return value;
     }
 
-    // Cnd_DistShip / Cnd_DistVec: a missing or unknown slot leaves the mode unchanged.
     void ParseTickMode(INIReader& reader, unsigned int slot, CndTickMode& tickMode)
     {
         if (reader.IsValueEmpty(slot))
@@ -164,13 +151,10 @@ namespace
             tickMode = CND_TICK_ALWAYS;
     }
 
-    // Shared tail of Cnd_DistShip / Cnd_DistVec Matches. distanceSq is the squared distance
-    // rounded to float.
     bool TickDistanceCondition(float distanceSq, float limitSq, bool inside,
                                float& tickTimer, float tickInterval, CndTickMode tickMode,
                                float& lastDistanceSq, float deltaSeconds)
     {
-        // Out of range (and unordered) reloads the timer and fails.
         bool const inRange = inside ? (distanceSq < limitSq) : (distanceSq > limitSq);
         if (!inRange)
         {
@@ -182,10 +166,8 @@ namespace
         bool tick = false;
         if (tickMode == CND_TICK_ALWAYS)
             tick = true;
-        // TICK_TOWARDS ticks when the distance did not grow.
         else if (delta <= 0.0 && tickMode == CND_TICK_TOWARDS)
             tick = true;
-        // TICK_AWAY ticks when it did not shrink.
         else if (delta >= 0.0 && tickMode == CND_TICK_AWAY)
             tick = true;
         if (tick)
@@ -193,7 +175,6 @@ namespace
         return tickTimer <= 0.0f;
     }
 
-    // Non-empty and starts with a digit or '-'.
     // Retail: 0x06f1d430
     bool IsNumericToken(char const* text)
     {
@@ -238,10 +219,6 @@ void CCnd::Load(INIReader* /*reader*/)
 {
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_BaseEnter / Cnd_BaseExit
-// ---------------------------------------------------------------------------------------
-
 CCndBaseEnter::CCndBaseEnter(CMissionScript* mission)
     : CCnd(mission)
     , m_BaseID(0)
@@ -254,7 +231,6 @@ void CCndBaseEnter::Parse(INIReader& reader)
     ParseBaseCondition(reader, m_BaseID);
 }
 
-// Parms = {base id, ...}.
 // Retail: 0x06ebf750
 bool CCndBaseEnter::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -279,10 +255,6 @@ bool CCndBaseExit::Matches(pub::Controller::Message /*eventID*/, void const* eve
     return MatchesIDOrAny(m_BaseID, eventParms);
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_CargoScanned
-// ---------------------------------------------------------------------------------------
-
 CCndCargoScanned::CCndCargoScanned(CMissionScript* mission)
     : CCnd(mission)
     , m_ScannerID(0)
@@ -292,7 +264,6 @@ CCndCargoScanned::CCndCargoScanned(CMissionScript* mission)
     m_ScannedLabel.Clear();
 }
 
-// Only when slots 0 and 1 are both present.
 // Retail: 0x06ebf810
 void CCndCargoScanned::Parse(INIReader& reader)
 {
@@ -304,7 +275,7 @@ void CCndCargoScanned::Parse(INIReader& reader)
     m_ScannedLabel = reader.GetValueString(1);
 }
 
-// A label "none" (case-sensitive) is not resolved; unresolved ids are looked up lazily.
+// A scanned label "none" (case-sensitive) matches any ship.
 // Retail: 0x06ebf940
 bool CCndCargoScanned::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -345,10 +316,6 @@ void CCndCargoScanned::OnActivate()
         m_ScannedID = m_Mission->GetLabelShipID(&m_ScannedLabel);
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_CharSelect
-// ---------------------------------------------------------------------------------------
-
 CCndCharSelect::CCndCharSelect(CMissionScript* mission)
     : CCnd(mission)
     , m_LocationID(0)
@@ -363,7 +330,6 @@ void CCndCharSelect::Parse(INIReader& reader)
     ParseCharacterCondition(reader, m_Character, m_BaseID, m_LocationID);
 }
 
-// Resolve the character in the player's current room before comparing character ids.
 // Retail: 0x06ebfac0
 bool CCndCharSelect::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -371,7 +337,6 @@ bool CCndCharSelect::Matches(pub::Controller::Message /*eventID*/, void const* e
         return false;
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return false;
-    // A player in space has no base record.
     CContentBase* const base = m_Mission->PlayerState->GetBaseRecord();
     if (base == nullptr)
         return false;
@@ -390,10 +355,6 @@ bool CCndCharSelect::Matches(pub::Controller::Message /*eventID*/, void const* e
         static_cast<pub::Controller::BarCharacterSelectMessage const*>(eventParms)->CharacterID;
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_CommComplete
-// ---------------------------------------------------------------------------------------
-
 CCndCommComplete::CCndCommComplete(CMissionScript* mission)
     : CCnd(mission)
     , m_CommID(0)
@@ -410,7 +371,6 @@ void CCndCommComplete::Parse(INIReader& reader)
         m_SourceLabel = reader.GetValueString(1);
 }
 
-// The line's last text and, with a source label, its speaker.
 // Retail: 0x06ec0f90
 bool CCndCommComplete::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -434,10 +394,6 @@ void CCndCommComplete::OnActivate()
     if (m_SourceLabel.Length != 0)
         m_SourceObjID = m_Mission->GetLabelShipID(&m_SourceLabel);
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_CmpToPlane
-// ---------------------------------------------------------------------------------------
 
 CCndCmpToPlane::CCndCmpToPlane(CMissionScript* mission)
     : CCnd(mission)
@@ -465,8 +421,7 @@ void CCndCmpToPlane::Parse(INIReader& reader)
     m_PlaneD = reader.GetValueFloat(5);
 }
 
-// Below the plane matches "inside", above it "outside"; on the plane (or NaN)
-// neither.
+// Below the plane matches "inside", above it "outside".
 // Retail: 0x06ec10e0
 bool CCndCmpToPlane::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
@@ -499,10 +454,6 @@ void CCndCmpToPlane::OnActivate()
     m_ObjectID = m_Mission->GetLabelShipID(&m_ObjectLabel);
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_Destroyed
-// ---------------------------------------------------------------------------------------
-
 CCndDestroyed::CCndDestroyed(CMissionScript* mission)
     : CCnd(mission)
     , m_Count(0)
@@ -518,7 +469,6 @@ CCndDestroyed::CCndDestroyed(CMissionScript* mission)
 void CCndDestroyed::Parse(INIReader& reader)
 {
     m_Label = CreateID(reader.GetValueString(0));
-    // The count is taken only when >= -1.
     if (!reader.IsValueEmpty(1) && reader.GetValueInt(1) >= -1)
         m_Needed = reader.GetValueInt(1);
     if (!reader.IsValueEmpty(2))
@@ -537,7 +487,7 @@ void CCndDestroyed::Parse(INIReader& reader)
         m_KillerLabel = reader.GetValueString(3);
 }
 
-// A count of -1 waits for the last object. The destroyed object still has its labels here.
+// The destroyed object still has its labels here, so it is counted in LabelObjects.
 // Retail: 0x06ec0cf0
 bool CCndDestroyed::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -547,8 +497,6 @@ bool CCndDestroyed::Matches(pub::Controller::Message /*eventID*/, void const* ev
         return false;
     ObjectDestroyedMessage const* destroyed =
         static_cast<ObjectDestroyedMessage const*>(eventParms);
-    // A different destroy type only passes for ALL, or for ALL_IGNORE_LANDING while the
-    // player has a ship.
     if ((int)destroyed->Kind != (int)m_Mode && m_Mode != CND_DESTROYED_ALL)
     {
         if (m_Mission->PlayerState->GetShipObject() == nullptr)
@@ -564,7 +512,6 @@ bool CCndDestroyed::Matches(pub::Controller::Message /*eventID*/, void const* ev
         return false;
     if (m_Needed == -1)
     {
-        // True unless more than one object is left under the label in LabelObjects.
         return m_Mission->LabelObjects.count(m_Label) <= 1;
     }
     ++m_Count;
@@ -595,10 +542,6 @@ void CCndDestroyed::Load(INIReader* reader)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_DistCircle
-// ---------------------------------------------------------------------------------------
-
 CCndDistCircle::CCndDistCircle(CMissionScript* mission)
     : CCnd(mission)
     , m_CircleObjID(0)
@@ -619,8 +562,8 @@ void CCndDistCircle::Parse(INIReader& reader)
     m_CircleObj = reader.GetValueString(1);
 }
 
-// Require a forward crossing of the plane. Test the radius at the current position,
-// even when the crossing point lies elsewhere.
+// The ship must cross the plane in its forward direction. The radius is tested at the ship's
+// position, not at the crossing point.
 // Retail: 0x06ec0530
 bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
@@ -633,7 +576,7 @@ bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /
         return false;
     if (!IsSetID(objectID))
         return false;
-    // m_LastPosition takes the position even when GetLocation fails; it is zero then.
+    // Without a location the position is zero, also for the next call.
     Vector position;
     position.x = position.y = position.z = 0.0f;
     Matrix orientation;
@@ -643,14 +586,12 @@ bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /
         double const dx = (double)position.x - m_LastPosition.x;
         double const dy = (double)position.y - m_LastPosition.y;
         double const dz = (double)position.z - m_LastPosition.z;
-        // A move parallel to the plane fails.
         double const denom = dy * m_Normal.y + dz * m_Normal.z + dx * m_Normal.x;
         if (!(denom == 0.0))
         {
             double const crossingFraction =
                 ((double)position.y * m_Normal.y + (double)position.z * m_Normal.z +
                  (double)position.x * m_Normal.x + m_PlaneOffset) / denom;
-            // The move direction, normalised (dz goes through a float).
             float const dzFloat = (float)dz;
             double const length = sqrt(dz * dzFloat + dx * dx + dy * dy);
             float const invLength = (float)(1.0 / length);
@@ -677,7 +618,8 @@ bool CCndDistCircle::Matches(pub::Controller::Message /*eventID*/, void const* /
     return result;
 }
 
-// Derive the plane from the object's transform before GetRadius supplies the circle centre.
+// The plane goes through the object's position. GetRadius then replaces m_CircleCenter with the
+// centre of the circle.
 // Retail: 0x06ec0410
 void CCndDistCircle::OnActivate()
 {
@@ -686,7 +628,6 @@ void CCndDistCircle::OnActivate()
     pub::SpaceObj::GetLocation(m_CircleObjID, m_CircleCenter, orientation);
     Vector forward = {0.0f, 0.0f, -1.0f};
     m_Normal = RotateVector(orientation, forward);
-    // (x*x + y*y) + z*z, 1/sqrt kept in double.
     double const invLength =
         1.0 / sqrt((double)m_Normal.x * m_Normal.x +
                    (double)m_Normal.y * m_Normal.y +
@@ -697,7 +638,6 @@ void CCndDistCircle::OnActivate()
     m_PlaneOffset = (float)(-((double)m_CircleCenter.z * m_Normal.z +
                                        (double)m_CircleCenter.y * m_Normal.y +
                                        (double)m_CircleCenter.x * m_Normal.x));
-    // GetRadius overwrites m_CircleCenter after the plane offset is taken.
     pub::SpaceObj::GetRadius(m_CircleObjID, m_Radius, m_CircleCenter);
     unsigned int const objectID = m_Mission->GetLabelShipID(&m_ObjectLabel);
     if (IsSetID(objectID))
@@ -706,10 +646,6 @@ void CCndDistCircle::OnActivate()
         pub::SpaceObj::GetLocation(objectID, m_LastPosition, objectOrientation);
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_DistShip
-// ---------------------------------------------------------------------------------------
 
 CCndDistShip::CCndDistShip(CMissionScript* mission)
     : CCnd(mission)
@@ -742,7 +678,6 @@ void CCndDistShip::Parse(INIReader& reader)
     ParseTickMode(reader, 5, m_TickMode);
 }
 
-// Parms: the frame time (float). Both ids are re-resolved every tick.
 // Retail: 0x06ec0930
 bool CCndDistShip::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -767,14 +702,12 @@ bool CCndDistShip::Matches(pub::Controller::Message /*eventID*/, void const* eve
     Vector positionB;
     if (pub::SpaceObj::GetLocation(m_ObjectBID, positionB, orientation) != 0)
         return false;
-    // Both objects must be in the same system (GetSystem results ignored).
     unsigned int systemA = 0;
     unsigned int systemB = 0;
     pub::SpaceObj::GetSystem(m_ObjectAID, systemA);
     pub::SpaceObj::GetSystem(m_ObjectBID, systemB);
     if (systemA != systemB)
         return false;
-    // (dz*dz + dy*dy) + dx*dx summed in double, rounded to float once.
     double const dx = (double)positionA.x - (double)positionB.x;
     double const dy = (double)positionA.y - (double)positionB.y;
     double const dz = (double)positionA.z - (double)positionB.z;
@@ -815,10 +748,6 @@ void CCndDistShip::Load(INIReader* reader)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_DistVec
-// ---------------------------------------------------------------------------------------
-
 CCndDistVec::CCndDistVec(CMissionScript* mission)
     : CCnd(mission)
     , m_Position{0.0f, 0.0f, 0.0f}
@@ -849,8 +778,6 @@ void CCndDistVec::Parse(INIReader& reader)
     ParseTickMode(reader, 7, m_TickMode);
 }
 
-// Parms: the frame time (float). The id is re-resolved every tick with GetLabelObjectID
-// (OnActivate uses GetLabelShipID).
 // Retail: 0x06ebfd20
 bool CCndDistVec::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -869,7 +796,6 @@ bool CCndDistVec::Matches(pub::Controller::Message /*eventID*/, void const* even
     Matrix orientation;
     if (pub::SpaceObj::GetLocation(m_ObjectID, position, orientation) != 0)
         return false;
-    // (dz*dz + dx*dx) + dy*dy summed in double, rounded to float once.
     double const dx = (double)position.x - (double)m_Position.x;
     double const dy = (double)position.y - (double)m_Position.y;
     double const dz = (double)position.z - (double)m_Position.z;
@@ -908,10 +834,6 @@ void CCndDistVec::Load(INIReader* reader)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_DistVecLbl
-// ---------------------------------------------------------------------------------------
-
 CCndDistVecLbl::CCndDistVecLbl(CMissionScript* mission)
     : CCnd(mission)
     , m_Position{0.0f, 0.0f, 0.0f}
@@ -940,7 +862,6 @@ void CCndDistVecLbl::Parse(INIReader& reader)
         m_TickInterval = reader.GetValueFloat(7);
 }
 
-// Parms: the frame time (float).
 // Retail: 0x06ec0280
 bool CCndDistVecLbl::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -958,8 +879,6 @@ bool CCndDistVecLbl::Matches(pub::Controller::Message /*eventID*/, void const* e
     return MatchesAll(deltaSeconds);
 }
 
-// Each labelled object whose location is known either reloads the timer (out
-// of range) or ticks it; the first tick that reaches <= 0 wins.
 // Retail: 0x06ec0000
 bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
 {
@@ -971,7 +890,6 @@ bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
         Matrix orientation;
         if (pub::SpaceObj::GetLocation(it->second, position, orientation) == 0)
         {
-            // (dz*dz + dx*dx) + dy*dy, kept in double.
             double const dx = (double)position.x - (double)m_Position.x;
             double const dy = (double)position.y - (double)m_Position.y;
             double const dz = (double)position.z - (double)m_Position.z;
@@ -994,8 +912,7 @@ bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
     return false;
 }
 
-// Counts the objects in range, then the whole equal_range; ticks only when
-// the two counts agree (an empty range ticks), else reloads the timer.
+// A label without objects also advances the timer.
 // Retail: 0x06ec0110
 bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
 {
@@ -1008,7 +925,6 @@ bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
         Matrix orientation;
         if (pub::SpaceObj::GetLocation(it->second, position, orientation) == 0)
         {
-            // (dz*dz + dy*dy) + dx*dx, kept in double.
             double const dx = (double)position.x - (double)m_Position.x;
             double const dy = (double)position.y - (double)m_Position.y;
             double const dz = (double)position.z - (double)m_Position.z;
@@ -1052,10 +968,6 @@ void CCndDistVecLbl::Load(INIReader* reader)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_EncLaunched
-// ---------------------------------------------------------------------------------------
-
 CCndEncLaunched::CCndEncLaunched(CMissionScript* mission)
     : CCnd(mission)
     , m_EncounterID(0)
@@ -1068,7 +980,6 @@ void CCndEncLaunched::Parse(INIReader& reader)
     m_EncounterID = CreateID(reader.GetValueString(0));
 }
 
-// True when the id is in the launched list.
 // Retail: 0x06ec25d0
 bool CCndEncLaunched::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -1083,17 +994,12 @@ bool CCndEncLaunched::Matches(pub::Controller::Message /*eventID*/, void const* 
     return false;
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_HasMsn
-// ---------------------------------------------------------------------------------------
-
 CCndHasMsn::CCndHasMsn(CMissionScript* mission)
     : CCnd(mission)
     , m_WantsNoMission(false)
 {
 }
 
-// Case-sensitive; anything else leaves the field.
 // Retail: 0x06ec2600
 void CCndHasMsn::Parse(INIReader& reader)
 {
@@ -1119,10 +1025,6 @@ bool CCndHasMsn::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
     return m_WantsNoMission;
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_HealthDec
-// ---------------------------------------------------------------------------------------
-
 CCndHealthDec::CCndHealthDec(CMissionScript* mission)
     : CCnd(mission)
     , m_Health(0.0f)
@@ -1142,9 +1044,8 @@ void CCndHealthDec::Parse(INIReader& reader)
         m_AttackerLabel = reader.GetValueString(2);
 }
 
-// The parms are an ObjectDamagedMessage whose DamagedEquipType and CollisionGroupType must be
-// none. Without parms (activation) only an object label without an attacker label is tested,
-// by GetRelativeHealth. Both compares are <= (NaN fails).
+// On activation the current health is tested, but only without an attacker label. Damage to
+// equipment or to a collision group does not count.
 // Retail: 0x06ec2ba0
 bool CCndHealthDec::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -1206,10 +1107,6 @@ void CCndHealthDec::OnActivate()
         m_AttackerID = m_Mission->GetLabelObjectID(&m_AttackerLabel);
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_InSpace
-// ---------------------------------------------------------------------------------------
-
 CCndInSpace::CCndInSpace(CMissionScript* mission)
     : CCnd(mission)
     , m_InSpace(true)
@@ -1222,7 +1119,6 @@ void CCndInSpace::Parse(INIReader& reader)
     m_InSpace = reader.GetValueBool(0);
 }
 
-// "in space" means the player state holds a ship object.
 // Retail: 0x06ec2700
 bool CCndInSpace::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
@@ -1233,10 +1129,6 @@ bool CCndInSpace::Matches(pub::Controller::Message /*eventID*/, void const* /*ev
         return player->GetShipObject() != nullptr;
     return player->GetShipObject() == nullptr;
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_InTradelane
-// ---------------------------------------------------------------------------------------
 
 CCndInTradelane::CCndInTradelane(CMissionScript* mission)
     : CCnd(mission)
@@ -1270,10 +1162,6 @@ bool CCndInTradelane::Matches(pub::Controller::Message /*eventID*/, void const* 
         return m_InLane;
     return !m_InLane;
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_InZone
-// ---------------------------------------------------------------------------------------
 
 CCndInZone::CCndInZone(CMissionScript* mission)
     : CCnd(mission)
@@ -1310,7 +1198,7 @@ void CCndInZone::Parse(INIReader& reader)
         m_ZoneFlags = Universe::ZONE_PROP_SPACEDUST;
 }
 
-// Test the ship position against zone properties in the player's system. A zero mask matches none.
+// Without zone flags no zone matches.
 // Retail: 0x06ec2980
 bool CCndInZone::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
@@ -1329,7 +1217,6 @@ bool CCndInZone::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
     Matrix orientation;
     if (pub::SpaceObj::GetLocation(m_ObjectID, position, orientation) != 0)
         return false;
-    // At most 8 zones around the point (radius 0).
     constexpr unsigned int MAX_ZONES = 8;
     unsigned int zones[MAX_ZONES];
     unsigned int zoneCount;
@@ -1349,16 +1236,11 @@ bool CCndInZone::Matches(pub::Controller::Message /*eventID*/, void const* /*eve
     return m_ZoneFlags == 0;
 }
 
-// GetLabelObjectID, unlike Matches' GetLabelShipID.
 // Retail: 0x06ec2960
 void CCndInZone::OnActivate()
 {
     m_ObjectID = m_Mission->GetLabelObjectID(&m_ObjectLabel);
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_JumpgateAct
-// ---------------------------------------------------------------------------------------
 
 CCndJumpgateAct::CCndJumpgateAct(CMissionScript* mission)
     : CCnd(mission)
@@ -1374,7 +1256,6 @@ void CCndJumpgateAct::Parse(INIReader& reader)
     m_GateID = pub::GetNicknameID(m_Jumpgate.Data);
 }
 
-// Parms = {gate id, ...}.
 // Retail: 0x06ec2d60
 bool CCndJumpgateAct::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -1382,10 +1263,6 @@ bool CCndJumpgateAct::Matches(pub::Controller::Message /*eventID*/, void const* 
         return false;
     return *static_cast<unsigned int const*>(eventParms) == m_GateID;
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_JumpInComplete
-// ---------------------------------------------------------------------------------------
 
 CCndJumpInComplete::CCndJumpInComplete(CMissionScript* mission)
     : CCnd(mission)
@@ -1400,7 +1277,7 @@ void CCndJumpInComplete::Parse(INIReader& reader)
         pub::GetSystemID(m_SystemID, reader.GetValueString(0));
 }
 
-// Only the mission player's ship counts, including when ANY allows every system.
+// Only the mission player's ship counts.
 // Retail: 0x06ec2dd0
 bool CCndJumpInComplete::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -1415,10 +1292,6 @@ bool CCndJumpInComplete::Matches(pub::Controller::Message /*eventID*/, void cons
         return false;
     return jumpIn->ShipID == player->GetShipID();
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_LaunchComplete
-// ---------------------------------------------------------------------------------------
 
 CCndLaunchComplete::CCndLaunchComplete(CMissionScript* mission)
     : CCnd(mission)
@@ -1439,7 +1312,6 @@ void CCndLaunchComplete::Parse(INIReader& reader)
     m_BaseID = pub::GetNicknameID(m_BaseNickname.Data);
 }
 
-// An unset base id matches any base.
 // Retail: 0x06ec2f10
 bool CCndLaunchComplete::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -1463,10 +1335,6 @@ void CCndLaunchComplete::OnActivate()
 {
     m_ShipID = m_Mission->GetLabelShipID(&m_ShipLabel);
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_LocEnter / Cnd_LocExit
-// ---------------------------------------------------------------------------------------
 
 CCndLocEnter::CCndLocEnter(CMissionScript* mission)
     : CCnd(mission)
@@ -1506,10 +1374,6 @@ bool CCndLocExit::Matches(pub::Controller::Message /*eventID*/, void const* even
     return MatchesPlayerLocation(m_Mission, m_LocationID, m_BaseID, eventParms);
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_LootAcquired
-// ---------------------------------------------------------------------------------------
-
 CCndLootAcquired::CCndLootAcquired(CMissionScript* mission)
     : CCnd(mission)
     , m_LootLabel(NULL_ID)
@@ -1528,7 +1392,7 @@ void CCndLootAcquired::Parse(INIReader& reader)
         m_Needed = reader.GetValueInt(2);
 }
 
-// Count pickups by the named ship. An explicit count is tested even on unrelated pickups.
+// An explicit count is compared on every pickup, also on one by another ship.
 // Retail: 0x06ec30c0
 bool CCndLootAcquired::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -1538,8 +1402,7 @@ bool CCndLootAcquired::Matches(pub::Controller::Message /*eventID*/, void const*
     unsigned int const shipID = m_Mission->GetLabelShipID(&m_ShipLabel);
     if (m_Mission->HasObjectLabel(acquired->LootID, &m_LootLabel) && shipID == acquired->ShipID)
         ++m_Count;
-    // With no explicit count, done once every object of the label in LabelObjects is picked
-    // up.
+    // Without a count every object of the label must be picked up.
     if (shipID == acquired->ShipID && m_Needed == -1 &&
         m_Count == (int)m_Mission->LabelObjects.count(m_LootLabel))
         return true;
@@ -1568,11 +1431,6 @@ void CCndLootAcquired::Load(INIReader* reader)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_MsnResponse
-// ---------------------------------------------------------------------------------------
-
-// m_Response starts at CND_MSN_RESPONSE_ACCEPT.
 CCndMsnResponse::CCndMsnResponse(CMissionScript* mission)
     : CCnd(mission)
     , m_Response(CND_MSN_RESPONSE_ACCEPT)
@@ -1591,7 +1449,6 @@ void CCndMsnResponse::Parse(INIReader& reader)
         m_Response = CND_MSN_RESPONSE_REJECT;
 }
 
-// The event is a MissionResponseMessage.
 // Retail: 0x06ec32b0
 bool CCndMsnResponse::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -1604,12 +1461,7 @@ bool CCndMsnResponse::Matches(pub::Controller::Message /*eventID*/, void const* 
     return m_Response == CND_MSN_RESPONSE_REJECT;
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_NPCSystemEnter / Cnd_NPCSystemExit
-// ---------------------------------------------------------------------------------------
-
-// The value index the ship lists of Cnd_NPCSystemEnter / Cnd_NPCSystemExit (script and save
-// lines) stop before.
+// The ship lists of the script and save lines end before this value.
 constexpr int NPC_SYSTEM_VALUE_LIMIT = 50;
 
 // Retail: 0x06ec32e0
@@ -1623,7 +1475,7 @@ CCndNpcSystemEnter::CCndNpcSystemEnter(CMissionScript* mission)
 {
 }
 
-// Always track the player as the last entry, even when the script omits the player.
+// The player is always the last entry, even when the line does not name the player.
 // Retail: 0x06ec33b0
 void CCndNpcSystemEnter::Parse(INIReader& reader)
 {
@@ -1632,7 +1484,6 @@ void CCndNpcSystemEnter::Parse(INIReader& reader)
     else
         pub::GetSystemID(m_SystemID, reader.GetValueString(0));
 
-    // Slots 1..49; "Player" is skipped here and appended below.
     int slot = 1;
     while (!reader.IsValueEmpty((unsigned int)slot) && slot < NPC_SYSTEM_VALUE_LIMIT)
     {
@@ -1652,8 +1503,8 @@ void CCndNpcSystemEnter::Parse(INIReader& reader)
     m_Ships.push_back(playerEntry);
 }
 
-// Track arrivals in the same system. A player jump or the last awaited NPC creation
-// can defer the match until a later heartbeat.
+// The match is delayed when the player arrives through a gate or hole, and after the last
+// awaited NPC ship is created.
 // Retail: 0x06ec3640
 bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* eventParms)
 {
@@ -1668,7 +1519,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
             unsigned int const shipID = m_Mission->GetLabelShipID(&it->Label);
             if (!IsSetID(shipID))
             {
-                // No ship: forget the label unless loaded NPCs are awaited.
+                // A label without a ship is dropped unless a loaded save still waits for ships.
                 if (!m_Awaited.empty())
                 {
                     result = false;
@@ -1695,8 +1546,6 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
         }
         if (!result)
             return false;
-        // The player's own ship entering through a gate or hole (OBJ_JUMP_GATE or
-        // OBJ_JUMP_HOLE) starts the NPC_SYSTEM_ENTER_JUMP_DELAY instead.
         if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
             return true;
         CContentPlayerShip* const ship = m_Mission->PlayerState->GetShipObject();
@@ -1739,7 +1588,7 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
             m_Delay = NPC_SYSTEM_ENTER_CREATED_DELAY;
             return false;
         }
-        // Once only "Player" is left (case-sensitive): drop it and start.
+        // Only "Player" is left to wait for.
         if (m_Awaited.size() != 1 || memcmp(m_Awaited.front().Label.Data, "Player", sizeof("Player")) != 0)
             return false;
 
@@ -1752,7 +1601,6 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
     if (eventID != pub::Controller::Message::HEARTBEAT || !m_DelayRunning)
         return false;
 
-    // The unrounded difference is compared, not the stored float.
     double const elapsed =
         (double)m_Mission->GetElapsedTime() - (double)m_DelayStart;
     return !(elapsed < m_Delay);
@@ -1764,7 +1612,6 @@ void CCndNpcSystemEnter::OnActivate()
     m_Pending = m_Ships;
 }
 
-// No trailing newline.
 // Retail: 0x06ec3920
 void CCndNpcSystemEnter::Save(FILE* file)
 {
@@ -1773,7 +1620,6 @@ void CCndNpcSystemEnter::Save(FILE* file)
         fprintf(file, "%s,%u, ", entry.Label.Data, entry.SystemID);
 }
 
-// At most NPC_SYSTEM_VALUE_LIMIT slots.
 // Retail: 0x06ec3970
 void CCndNpcSystemEnter::Load(INIReader* reader)
 {
@@ -1814,8 +1660,7 @@ CCndNpcSystemExit::CCndNpcSystemExit(CMissionScript* mission)
 {
 }
 
-// Like Cnd_NPCSystemEnter's but every label (including "Player") is kept and
-// nothing is appended.
+// Unlike Cnd_NPCSystemEnter, the player is tracked only when the line names the player.
 // Retail: 0x06ec3cf0
 void CCndNpcSystemExit::Parse(INIReader& reader)
 {
@@ -1851,7 +1696,7 @@ bool CCndNpcSystemExit::Matches(pub::Controller::Message /*eventID*/, void const
         unsigned int const shipID = m_Mission->GetLabelShipID(&it->Label);
         if (!IsSetID(shipID))
         {
-            // No ship: forget the label unless loaded NPCs are awaited.
+            // A label without a ship is dropped unless a loaded save still waits for ships.
             if (!m_Awaited.empty())
             {
                 result = false;
@@ -1861,7 +1706,6 @@ bool CCndNpcSystemExit::Matches(pub::Controller::Message /*eventID*/, void const
             it = m_Pending.erase(it);
             continue;
         }
-        // Strike the first awaited entry with the same label.
         std::list<NpcSystemEntry>::iterator awaitedIt = m_Awaited.begin();
         for (; awaitedIt != m_Awaited.end(); ++awaitedIt)
         {
@@ -1900,8 +1744,8 @@ void CCndNpcSystemExit::Save(FILE* file)
         fprintf(file, "%s,%u, ", entry.Label.Data, entry.SystemID);
 }
 
-// Unlike Cnd_NPCSystemEnter's, it stops at an empty label and reads the system
-// ids as floats (ids above 2^24 lose precision).
+// The list ends at an empty label. The system ids are read as floats, which lose precision
+// above 2^24.
 // Retail: 0x06ec3fd0
 void CCndNpcSystemExit::Load(INIReader* reader)
 {
@@ -1917,7 +1761,6 @@ void CCndNpcSystemExit::Load(INIReader* reader)
         {
             NpcSystemEntry entry;
             entry.Label = reader->GetValueString((unsigned int)slot);
-            // Truncated to a 64-bit integer, the low 32 bits kept.
             entry.SystemID = (unsigned int)(long long)(
                 reader->GetValueFloat((unsigned int)(slot + 1)));
             m_Pending.push_back(entry);
@@ -1927,10 +1770,6 @@ void CCndNpcSystemExit::Load(INIReader* reader)
         m_Awaited = m_Pending;
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_PlayerLaunch
-// ---------------------------------------------------------------------------------------
 
 CCndPlayerLaunch::CCndPlayerLaunch(CMissionScript* mission)
     : CCnd(mission)
@@ -1942,7 +1781,6 @@ void CCndPlayerLaunch::Parse(INIReader& /*reader*/)
 {
 }
 
-// The launching player is the mission's.
 // Retail: 0x06ec1f30
 bool CCndPlayerLaunch::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -1951,10 +1789,6 @@ bool CCndPlayerLaunch::Matches(pub::Controller::Message /*eventID*/, void const*
     return static_cast<pub::Controller::PlayerLaunchMessage const*>(eventParms)->PlayerID ==
         m_Mission->PlayerID;
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_PlayerManeuver
-// ---------------------------------------------------------------------------------------
 
 CCndPlayerManeuver::CCndPlayerManeuver(CMissionScript* mission)
     : CCnd(mission)
@@ -1976,8 +1810,7 @@ void CCndPlayerManeuver::Parse(INIReader& reader)
         m_Inverse = true;
 }
 
-// The player ship runs behaviour m_BehaviorID against the wanted target; "inverse"
-// negates the result, including every early out.
+// "inverse" negates the result, also when the player is not found.
 // Retail: 0x06ec2010
 bool CCndPlayerManeuver::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {
@@ -1992,8 +1825,7 @@ bool CCndPlayerManeuver::Matches(pub::Controller::Message /*eventID*/, void cons
         {
             if (behavior == BEHAVIOR_FORMATION)
             {
-                // Formation behaviour: the targeted NPC and the player ship must share the
-                // formation.
+                // In formation the targeted NPC must belong to the player's formation.
                 CContentPlayerShip* const ship = m_Mission->PlayerState->GetShipObject();
                 CContentNpcShip* const npc = m_Mission->FindNpcByID(&target);
                 if (npc != nullptr && ship != nullptr)
@@ -2016,10 +1848,6 @@ void CCndPlayerManeuver::OnActivate()
     if (m_TargetLabel.Length != 0)
         m_TargetID = m_Mission->GetLabelShipID(&m_TargetLabel);
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_PopUpDialog
-// ---------------------------------------------------------------------------------------
 
 CCndPopUpDialog::CCndPopUpDialog(CMissionScript* mission)
     : CCnd(mission)
@@ -2051,7 +1879,6 @@ void CCndPopUpDialog::Parse(INIReader& reader)
         m_ButtonMask = POP_UP_BUTTON_CLOSE;
 }
 
-// The pressed button's bit.
 // Retail: 0x06ec21d0
 bool CCndPopUpDialog::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2060,10 +1887,6 @@ bool CCndPopUpDialog::Matches(pub::Controller::Message /*eventID*/, void const* 
     return (static_cast<pub::Controller::PopUpDialogMessage const*>(eventParms)->Buttons &
             m_ButtonMask) != 0;
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_ProjHit
-// ---------------------------------------------------------------------------------------
 
 CCndProjHit::CCndProjHit(CMissionScript* mission)
     : CCnd(mission)
@@ -2085,7 +1908,6 @@ void CCndProjHit::Parse(INIReader& reader)
         m_ShooterLabel = reader.GetValueString(2);
 }
 
-// The event is an ObjectDamagedMessage; an unset shooter matches any.
 // Retail: 0x06ec22c0
 bool CCndProjHit::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2131,10 +1953,6 @@ void CCndProjHit::Load(INIReader* reader)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_ProjHitShipToLbl
-// ---------------------------------------------------------------------------------------
-
 CCndProjHitShipToLbl::CCndProjHitShipToLbl(CMissionScript* mission)
     : CCnd(mission)
     , m_TargetLabel(0)
@@ -2154,7 +1972,8 @@ void CCndProjHitShipToLbl::Parse(INIReader& reader)
         m_ShooterLabel = reader.GetValueString(2);
 }
 
-// Share the hit count across all targets with the label. An unresolved shooter matches any.
+// The hits on all objects with the label are counted together. An unresolved shooter matches
+// any.
 // Retail: 0x06ec24a0
 bool CCndProjHitShipToLbl::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2197,10 +2016,6 @@ void CCndProjHitShipToLbl::Load(INIReader* reader)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_RTCDone
-// ---------------------------------------------------------------------------------------
-
 CCndRTCDone::CCndRTCDone(CMissionScript* mission)
     : CCnd(mission)
 {
@@ -2213,7 +2028,6 @@ void CCndRTCDone::Parse(INIReader& reader)
     m_RTCFile = reader.GetValueString(0);
 }
 
-// True when one of the mission's RTC scripts has this path and the finished sequence's id.
 // Retail: 0x06ec1c50
 bool CCndRTCDone::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2235,10 +2049,6 @@ bool CCndRTCDone::Matches(pub::Controller::Message /*eventID*/, void const* even
     return false;
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_RumorHeard
-// ---------------------------------------------------------------------------------------
-
 CCndRumorHeard::CCndRumorHeard(CMissionScript* mission)
     : CCnd(mission)
     , m_LocationID(0)
@@ -2253,7 +2063,6 @@ void CCndRumorHeard::Parse(INIReader& reader)
     ParseCharacterCondition(reader, m_Rumor, m_BaseID, m_LocationID);
 }
 
-// The location must be the mission's current one (set on LOCATION_ENTER).
 // Retail: 0x06ec1cc0
 bool CCndRumorHeard::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2267,10 +2076,6 @@ bool CCndRumorHeard::Matches(pub::Controller::Message /*eventID*/, void const* e
         return false;
     return _stricmp(m_Rumor.Data, msg->Role.Data) == 0;
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_SpaceEnter / Cnd_SpaceExit
-// ---------------------------------------------------------------------------------------
 
 CCndSpaceEnter::CCndSpaceEnter(CMissionScript* mission)
     : CCnd(mission)
@@ -2308,10 +2113,6 @@ bool CCndSpaceExit::Matches(pub::Controller::Message /*eventID*/, void const* ev
     return MatchesIDOrAny(m_SystemID, eventParms);
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_SystemEnter / Cnd_SystemExit
-// ---------------------------------------------------------------------------------------
-
 CCndSystemEnter::CCndSystemEnter(CMissionScript* mission)
     : CCnd(mission)
     , m_FromSystemID(0)
@@ -2331,12 +2132,10 @@ void CCndSystemEnter::Parse(INIReader& reader)
     pub::GetSystemID(m_FromSystemID, reader.GetValueString(1));
 }
 
-// On activation require the exact current system. Only an entry event treats ANY as a wildcard.
+// On activation only the player's current system is compared, and "ANY" matches none.
 // Retail: 0x06ec1e30
 bool CCndSystemEnter::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
-    // Activation (null parms): the cached player state's system. A player without state (none
-    // loaded, or logged out) is in no system.
     if (eventParms == nullptr)
     {
         if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
@@ -2385,10 +2184,6 @@ bool CCndSystemExit::Matches(pub::Controller::Message /*eventID*/, void const* e
     return systemExit->ToSystemID == m_ToSystemID;
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_TetherBroke
-// ---------------------------------------------------------------------------------------
-
 CCndTetherBroke::CCndTetherBroke(CMissionScript* mission)
     : CCnd(mission)
     , m_ShipAID(0)
@@ -2416,8 +2211,8 @@ void CCndTetherBroke::Parse(INIReader& reader)
         m_InnerDistanceSq = SquareUnlessLess(reader.GetValueFloat(4));
 }
 
-// Tether messages change the watched state. Heartbeats also check the distance with no
-// message data. Returning inside the limit preserves the accumulated time.
+// Tether messages change m_Tethered; heartbeats only check the distance. A return inside the
+// limit keeps the accumulated time.
 // Retail: 0x06ec1330
 bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2444,11 +2239,10 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* 
         m_ElapsedBeyond = 0.0f;
         return false;
     }
-    // Only while the limit is <= the distance (unordered fails).
     if (!(m_DistanceSq <= distanceSq))
         return false;
     double const now = m_Mission->GetElapsedTime();
-    // No step on the first check (m_LastCheckTime == 0).
+    // The first check has no previous time.
     float timeStep = 0.0f;
     if (!(m_LastCheckTime == 0.0f))
         timeStep = (float)(now - m_LastCheckTime);
@@ -2457,7 +2251,6 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* 
     if (!(m_LastDistanceSq == 0.0f))
         distanceSqChange = (double)distanceSq - m_LastDistanceSq;
     m_LastDistanceSq = distanceSq;
-    // Within the inner radius only a non-shrinking distance counts; unordered compares fail.
     if (!(m_InnerDistanceSq <= distanceSq))
     {
         if (!(m_InnerDistanceSq > distanceSq))
@@ -2465,7 +2258,6 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*eventID*/, void const* 
         if (!(distanceSqChange >= 0.0))
             return false;
     }
-    // The unrounded sum is compared.
     double const accumulated = (double)timeStep + m_ElapsedBeyond;
     m_ElapsedBeyond = (float)accumulated;
     return !(accumulated < m_BreakDuration);
@@ -2481,14 +2273,13 @@ double __cdecl GetObjectDistanceSq(unsigned int const* idA, unsigned int const* 
         return -1.0f;
     if (pub::SpaceObj::GetLocation(*idB, positionB, orientation) != 0)
         return -1.0f;
-    // (dz*dz + dy*dy) + dx*dx in double.
     double const dx = (double)positionA.x - positionB.x;
     double const dy = (double)positionA.y - positionB.y;
     double const dz = (double)positionA.z - positionB.z;
     return dz * dz + dy * dy + dx * dx;
 }
 
-// Reset the timing history while retaining the last tether state.
+// m_Tethered keeps its state.
 // Retail: 0x06ec12f0
 void CCndTetherBroke::OnActivate()
 {
@@ -2519,12 +2310,6 @@ void CCndTetherBroke::Load(INIReader* reader)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_Timer
-// ---------------------------------------------------------------------------------------
-
-// m_Elapsed and m_Duration start at zero (Parse and OnActivate write them before the first
-// Matches).
 // Retail: 0x06ec1560
 CCndTimer::CCndTimer(CMissionScript* mission)
     : CCnd(mission)
@@ -2534,7 +2319,7 @@ CCndTimer::CCndTimer(CMissionScript* mission)
 {
 }
 
-// With two bounds, choose a random duration once at load time. Activations reuse it.
+// With two bounds the duration is chosen once, at load time; every activation uses it.
 // Retail: 0x06ec1590
 void CCndTimer::Parse(INIReader& reader)
 {
@@ -2558,8 +2343,6 @@ void CCndTimer::Parse(INIReader& reader)
         m_RunOnBase = false;
 }
 
-// eventParms is the float* delta the HEARTBEAT message carries; docked time counts only with
-// RUN_ON_BASE.
 // Retail: 0x06ec1660
 bool CCndTimer::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2596,10 +2379,6 @@ void CCndTimer::Load(INIReader* reader)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_TLEntered / Cnd_TLExited
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec1730
 CCndTlEntered::CCndTlEntered(CMissionScript* mission)
     : CCnd(mission)
@@ -2622,8 +2401,6 @@ void CCndTlEntered::Parse(INIReader& reader)
     m_RingBID = pub::GetNicknameID(m_RingB.Data);
 }
 
-// Ring A is the entrance ring, ring B the exit ring; the ship is re-resolved
-// every call.
 // Retail: 0x06ec1900
 bool CCndTlEntered::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2672,8 +2449,8 @@ void CCndTlExited::Parse(INIReader& reader)
     m_RingBID = pub::GetNicknameID(m_RingB.Data);
 }
 
-// The exit ring is tested against m_RingAID, the entrance ring against m_RingBID, the
-// reverse of Cnd_TLEntered; an unset ring id matches any ring.
+// The reverse of Cnd_TLEntered: ring A is the exit ring and ring B the entrance ring. An unset
+// ring matches any.
 // Retail: 0x06ec1b40
 bool CCndTlExited::Matches(pub::Controller::Message /*eventID*/, void const* eventParms)
 {
@@ -2699,10 +2476,6 @@ void CCndTlExited::OnActivate()
     m_ShipID = m_Mission->GetLabelShipID(&m_ShipLabel);
 }
 
-// ---------------------------------------------------------------------------------------
-// Cnd_True
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec1bb0
 CCndTrue::CCndTrue(CMissionScript* mission)
     : CCnd(mission)
@@ -2719,10 +2492,6 @@ bool CCndTrue::Matches(pub::Controller::Message /*eventID*/, void const* /*event
 {
     return true;
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_WatchTrigger
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec42a0
 CCndWatchTrigger::CCndWatchTrigger(CMissionScript* mission)
@@ -2759,10 +2528,6 @@ bool CCndWatchTrigger::Matches(pub::Controller::Message /*eventID*/, void const*
         return state == TRIGGER_STATE_INACTIVE || state == TRIGGER_STATE_COMPLETE;
     return false;
 }
-
-// ---------------------------------------------------------------------------------------
-// Cnd_WatchVibe
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec43e0
 CCndWatchVibe::CCndWatchVibe(CMissionScript* mission)
@@ -2807,7 +2572,6 @@ void CCndWatchVibe::Parse(INIReader& reader)
         m_Compare = CND_VIBE_EQUAL;
 }
 
-// A's attitude towards B. "lt" is less or equal and "gt" is not less (both false on NaN).
 // Retail: 0x06ec4670
 bool CCndWatchVibe::Matches(pub::Controller::Message /*eventID*/, void const* /*eventParms*/)
 {

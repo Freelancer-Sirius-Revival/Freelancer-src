@@ -1,8 +1,6 @@
 // Parse and Execute of the mission trigger actions (Act_*) declared in MissionAct.h; the nag
 // actions and the nag objects are in MissionNag.cpp.
 //
-// The file has no static-id set of its own; its static ids belong to MissionScript.cpp's set.
-//
 // Retail: Content.dll.
 
 #include "MissionAct.h"
@@ -41,12 +39,10 @@ namespace
     // The mission message Act_Save shows before it saves.
     constexpr unsigned int SAVE_MESSAGE_STRID = 0x762;
 
-    // The longest comm duration Act_SendComm and Act_EtherComm accept, in seconds; a longer
-    // one, 0 or one below -1 becomes -1.
+    // The longest comm duration in seconds; a longer one, 0 or one below -1 becomes -1.
     constexpr int MAX_COMM_DURATION_SECONDS = 10;
 } // namespace
 
-// Return -2 for an unknown REP_* name, outside the normal range of -1 to 1.
 // Retail: 0x06ec9530
 float GetRepValueFromName(FixedString<0x40> name)
 {
@@ -84,10 +80,6 @@ void CAct::SetTriggerID(unsigned int id)
     m_TriggerID = id;
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_ActTrig
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec7880
 CActActTrig::CActActTrig(CMissionScript* mission)
     : CAct(mission)
@@ -102,8 +94,7 @@ void CActActTrig::Parse(INIReader& reader)
     m_TargetTriggerID = CreateID(reader.GetValueString(0));
 }
 
-// The pending activations are a unique-key map (no insert when the key exists); the mission
-// drains it after the event pass.
+// The mission activates the trigger after all triggers have seen the current message.
 // Retail: 0x06ec7920
 void CActActTrig::Execute()
 {
@@ -112,10 +103,6 @@ void CActActTrig::Execute()
         m_Mission->AddPendingActivation(m_TargetTriggerID, m_TriggerID);
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_ChangeState
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec55c0
 CActChangeState::CActChangeState(CMissionScript* mission)
@@ -140,10 +127,6 @@ void CActChangeState::Execute()
     m_Mission->SetDesiredMissionState(m_State, m_MadLibID);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_DeactTrig
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec79e0
 CActDeactTrig::CActDeactTrig(CMissionScript* mission)
     : CAct(mission)
@@ -165,10 +148,6 @@ void CActDeactTrig::Execute()
         m_Mission->DeactivateTrigger(m_TargetTriggerID);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_GCSClamp
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec8b00
 CActGcsClamp::CActGcsClamp(CMissionScript* mission)
     : CAct(mission)
@@ -187,10 +166,6 @@ void CActGcsClamp::Execute()
 {
     SpacePopSetGcsClampEnabled(m_Clamp);
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_RandomPop
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecdb10
 CActRandomPop::CActRandomPop(CMissionScript* mission)
@@ -211,10 +186,6 @@ void CActRandomPop::Execute()
     SpacePopSetPopulationEnabled(m_Enabled);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_RandomPopSphere
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ecdb70
 CActRandomPopSphere::CActRandomPopSphere(CMissionScript* mission)
     : CAct(mission)
@@ -224,7 +195,6 @@ CActRandomPopSphere::CActRandomPopSphere(CMissionScript* mission)
 {
 }
 
-// Any other mode name leaves m_Mode.
 // Retail: 0x06ecdb90
 void CActRandomPopSphere::Parse(INIReader& reader)
 {
@@ -241,7 +211,6 @@ void CActRandomPopSphere::Parse(INIReader& reader)
         m_Mode = RANDOM_POP_SPHERE_OFF;
 }
 
-// Turning population on removes the exclusion sphere. The sphere applies in every system.
 // Retail: 0x06ecdc80
 void CActRandomPopSphere::Execute()
 {
@@ -252,10 +221,6 @@ void CActRandomPopSphere::Execute()
         SpacePopAddExclusionSphere(EXCLUSION_SPHERE_ALL_SYSTEMS, m_Center.x, m_Center.y,
                                    m_Center.z, m_Radius);
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_RpopAttClamp
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ece780
 CActRpopAttClamp::CActRpopAttClamp(CMissionScript* mission)
@@ -276,10 +241,6 @@ void CActRpopAttClamp::Execute()
     SpacePopSetAttackClamp(m_Clamp);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_RpopTLAttacksEnabled
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ece7b0
 CActRpopTlAttacksEnabled::CActRpopTlAttacksEnabled(CMissionScript* mission)
     : CAct(mission)
@@ -299,10 +260,6 @@ void CActRpopTlAttacksEnabled::Execute()
     SpacePopSetEncounterEnabled(m_Enabled);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_Save
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec4750
 CActSave::CActSave(CMissionScript* mission)
     : CAct(mission)
@@ -319,7 +276,7 @@ void CActSave::Parse(INIReader& reader)
         m_SaveType = (unsigned int)reader.GetValueInt(1);
 }
 
-// Request a checkpoint at the named trigger. The save skips the usual object snapshot.
+// The checkpoint skips the usual object snapshot.
 // Retail: 0x06ec4820
 void CActSave::Execute()
 {
@@ -331,10 +288,6 @@ void CActSave::Execute()
                                        MISSION_MSG_OBJECTIVE, true);
     pub::Save(m_Mission->PlayerID, m_SaveType);
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_SetVibeOfferBaseHack
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecab80
 CActSetVibeOfferBaseHack::CActSetVibeOfferBaseHack(CMissionScript* mission)
@@ -349,7 +302,6 @@ void CActSetVibeOfferBaseHack::Parse(INIReader& reader)
     m_BaseID = pub::GetNicknameID(reader.GetValueString(0));
 }
 
-// Set the base's attitude towards the player to 1.0 while the player has a ship.
 // Retail: 0x06ecabe0
 void CActSetVibeOfferBaseHack::Execute()
 {
@@ -371,17 +323,12 @@ void CActSetVibeOfferBaseHack::Execute()
 // Helpers local to this file.
 namespace
 {
-    // Shared by Act_SetTitle and Act_SetOffer: reset, then the new mad lib.
     void ResetMadLib(FmtStr& text, unsigned int madLibID)
     {
         text.Reset();
         text.BeginMadLib(madLibID);
     }
 } // namespace
-
-// ---------------------------------------------------------------------------------------
-// Act_AdjAcct
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec7ec0
 CActAdjAcct::CActAdjAcct(CMissionScript* mission)
@@ -406,10 +353,6 @@ void CActAdjAcct::Execute()
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_ForceLand
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec8a30
 CActForceLand::CActForceLand(CMissionScript* mission)
     : CAct(mission)
@@ -431,10 +374,6 @@ void CActForceLand::Execute()
     pub::Player::ForceLand(m_Mission->PlayerID, m_BaseID);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_GiveNNObjs
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ecad60
 CActGiveNNObjs::CActGiveNNObjs(CMissionScript* mission)
     : CAct(mission)
@@ -451,10 +390,6 @@ void CActGiveNNObjs::Execute()
 {
     m_Mission->RenumberAllObjectives();
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_PlayNN / Act_PlaySoundEffect
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecd340
 CActPlayNN::CActPlayNN(CMissionScript* mission)
@@ -494,10 +429,6 @@ void CActPlaySoundEffect::Execute()
     pub::Audio::PlaySoundEffect(m_Mission->PlayerID, m_SoundID);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_PobjIdle
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ecd4f0
 CActPobjIdle::CActPobjIdle(CMissionScript* mission)
     : CAct(mission)
@@ -509,7 +440,6 @@ void CActPobjIdle::Parse(INIReader& /*Reader*/)
 {
 }
 
-// A player who has no ship in space (docked, or dead) is not given the order.
 // Retail: 0x06ecd510
 void CActPobjIdle::Execute()
 {
@@ -528,10 +458,6 @@ void CActPobjIdle::Execute()
     pub::AI::SubmitDirective(ship->SpaceObjID, &op);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_SetOffer / Act_SetTitle
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec9300
 CActSetOffer::CActSetOffer(CMissionScript* mission)
     : CAct(mission)
@@ -545,8 +471,6 @@ void CActSetOffer::Parse(INIReader& reader)
     m_OfferID = (unsigned int)reader.GetValueInt(0);
 }
 
-// Add offer text to mission history except for id 0 and the blank text, then refresh
-// objectives.
 // Retail: 0x06ec9330
 void CActSetOffer::Execute()
 {
@@ -577,10 +501,6 @@ void CActSetTitle::Execute()
     m_Mission->RenumberAllObjectives();
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_RevertCam
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ece730
 CActRevertCam::CActRevertCam(CMissionScript* mission)
     : CAct(mission)
@@ -598,10 +518,6 @@ void CActRevertCam::Execute()
     if (pub::Player::RevertCamera(m_Mission->PlayerID) == 0)
         m_Mission->RevertStaticCam();
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_DebugMsg
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec7a80
 CActDebugMsg::CActDebugMsg(CMissionScript* mission)
@@ -621,10 +537,6 @@ void CActDebugMsg::Execute()
 {
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_DisableEnc / Act_EnableEnc
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec8370
 CActDisableEnc::CActDisableEnc(CMissionScript* mission)
     : CAct(mission)
@@ -638,7 +550,6 @@ void CActDisableEnc::Parse(INIReader& reader)
     m_Encounter = reader.GetValueString(0);
 }
 
-// Every matching [MsnRandEnc] of the mission's RandEncs; the whole list is walked.
 // Retail: 0x06ec8440
 void CActDisableEnc::Execute()
 {
@@ -662,7 +573,6 @@ void CActEnableEnc::Parse(INIReader& reader)
     m_Encounter = reader.GetValueString(0);
 }
 
-// Reset each matching populator before enabling the encounter.
 // Retail: 0x06ec8620
 void CActEnableEnc::Execute()
 {
@@ -675,10 +585,6 @@ void CActEnableEnc::Execute()
         }
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_DisableTradelane / Act_DockRequest
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec84c0
 CActDisableTradelane::CActDisableTradelane(CMissionScript* mission)
@@ -712,7 +618,6 @@ void CActDockRequest::Parse(INIReader& reader)
     m_TargetID = pub::GetNicknameID(reader.GetValueString(0));
 }
 
-// Only the first player's ship can make this request.
 // Retail: 0x06ec8570
 void CActDockRequest::Execute()
 {
@@ -732,10 +637,6 @@ void CActDockRequest::Execute()
     pub::SpaceObj::DockRequest(shipID, m_TargetID);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_EnableManeuver / Act_LockManeuvers
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec86a0
 CActEnableManeuver::CActEnableManeuver(CMissionScript* mission)
     : CAct(mission)
@@ -751,7 +652,6 @@ void CActEnableManeuver::Parse(INIReader& reader)
     m_Enable = reader.GetValueBool(1);
 }
 
-// The player state is not null-checked.
 // Retail: 0x06ec8710
 void CActEnableManeuver::Execute()
 {
@@ -771,16 +671,11 @@ void CActLockManeuvers::Parse(INIReader& reader)
     m_Lock = reader.GetValueBool(0);
 }
 
-// The player state is not null-checked.
 // Retail: 0x06ec5fa0
 void CActLockManeuvers::Execute()
 {
     pub::AI::LockManeuvers(m_Mission->PlayerState->GetShipID(), m_Lock);
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_HostileClamp / Act_NagClamp / Act_PlayerEnemyClamp
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecaf90
 CActHostileClamp::CActHostileClamp(CMissionScript* mission)
@@ -848,10 +743,6 @@ void CActPlayerEnemyClamp::Execute()
                                     m_MaxClamp);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_MovePlayer / Act_RemoveRTC
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ecb350
 CActMovePlayer::CActMovePlayer(CMissionScript* mission)
     : CAct(mission)
@@ -860,7 +751,6 @@ CActMovePlayer::CActMovePlayer(CMissionScript* mission)
 {
 }
 
-// f3 is read twice.
 // Retail: 0x06ecb370
 void CActMovePlayer::Parse(INIReader& reader)
 {
@@ -894,10 +784,6 @@ void CActRemoveRTC::Execute()
     m_Mission->RemoveRTC(&m_RTCFile);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_SetNNHidden / Act_SetNNObj / Act_SetNNState / Act_NNIds
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec8f20
 CActSetNNHidden::CActSetNNHidden(CMissionScript* mission)
     : CAct(mission)
@@ -914,7 +800,7 @@ void CActSetNNHidden::Parse(INIReader& reader)
     m_Visible = !reader.GetValueBool(1);
 }
 
-// "all" always hides every objective and leaves the path running.
+// "all" hides every objective whatever value 1 says, and keeps the path.
 // Retail: 0x06ec8fe0
 void CActSetNNHidden::Execute()
 {
@@ -936,7 +822,6 @@ CActSetNNObj::CActSetNNObj(CMissionScript* mission)
     m_ObjectiveID = CreateID("");
 }
 
-// Three independent tests, not an else chain.
 // Retail: 0x06ec90b0
 void CActSetNNObj::Parse(INIReader& reader)
 {
@@ -951,7 +836,6 @@ void CActSetNNObj::Parse(INIReader& reader)
         m_State = NN_OBJ_STATE_OBJECTIVE_HISTORY;
 }
 
-// Replace the path with one visible objective and resend the renumbered list.
 // Retail: 0x06ec9150
 void CActSetNNObj::Execute()
 {
@@ -971,7 +855,6 @@ CActSetNNState::CActSetNNState(CMissionScript* mission)
     m_ObjectiveID = CreateID("");
 }
 
-// Slot 1 is not tested for presence.
 // Retail: 0x06ec9220
 void CActSetNNState::Parse(INIReader& reader)
 {
@@ -1038,10 +921,6 @@ void CActNNIDs::Execute()
                                        m_MessageType, true);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_PlayMusic
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ecd120
 CActPlayMusic::CActPlayMusic(CMissionScript* mission)
     : CAct(mission)
@@ -1056,7 +935,6 @@ CActPlayMusic::CActPlayMusic(CMissionScript* mission)
     m_Music.FadeBits = BitCast<unsigned int>(noFade);
 }
 
-// Slots 0..3 are the track ids, 4 the fade, 5 PlayOnce.
 // Retail: 0x06ecd160
 void CActPlayMusic::Parse(INIReader& reader)
 {
@@ -1090,10 +968,6 @@ void CActPlayMusic::Execute()
     }
     pub::Audio::SetMusic(m_Mission->PlayerID, m_Music);
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_PlayerCanDock / Act_PlayerCanTradelane
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecc8b0
 CActPlayerCanDock::CActPlayerCanDock(CMissionScript* mission)
@@ -1144,10 +1018,6 @@ void CActPlayerCanTradelane::Execute()
         m_Mission->PlayerState->SetTradelaneAccess(m_CanTradelane, &m_Exceptions);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_DisableFriendlyFire
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec8080
 CActDisableFriendlyFire::CActDisableFriendlyFire(CMissionScript* mission)
     : CAct(mission)
@@ -1184,10 +1054,6 @@ void CActDisableFriendlyFire::Execute()
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_SetInitialPlayerPos
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ecd990
 CActSetInitialPlayerPos::CActSetInitialPlayerPos(CMissionScript* mission)
     : CAct(mission)
@@ -1215,11 +1081,6 @@ void CActSetInitialPlayerPos::Execute()
         pub::Player::SetInitialOrnt(m_Mission->PlayerID, m_Orientation);
 }
 
-// =======================================================================================
-// Objects, formations and scripts
-// =======================================================================================
-
-// Act_AdjHealth
 // Retail: 0x06ec4e50
 CActAdjHealth::CActAdjHealth(CMissionScript* mission)
     : CAct(mission)
@@ -1235,8 +1096,7 @@ void CActAdjHealth::Parse(INIReader& reader)
     m_Delta = reader.GetValueFloat(1);
 }
 
-// Collect all changes before writing health in object id order. The clamp lets NaN through.
-// Recheck the upper bound each pass.
+// Every new health is calculated before the first one is set.
 // Retail: 0x06ec4f00
 void CActAdjHealth::Execute()
 {
@@ -1259,8 +1119,6 @@ void CActAdjHealth::Execute()
         pub::SpaceObj::SetRelativeHealth(objectID, health);
 }
 
-// Act_CallThorn
-
 // Retail: 0x06ec51f0
 CActCallThorn::CActCallThorn(CMissionScript* mission)
     : CAct(mission)
@@ -1271,7 +1129,7 @@ CActCallThorn::CActCallThorn(CMissionScript* mission)
     m_Script.Clear();
 }
 
-// The position is read as integers, in the order 3, 2, 1.
+// Values 1 to 3, the position, are read as integers.
 // Retail: 0x06ec52e0
 void CActCallThorn::Parse(INIReader& reader)
 {
@@ -1293,8 +1151,7 @@ void CActCallThorn::Parse(INIReader& reader)
     m_Mode = REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY;
 }
 
-// With a live player the cutscene also makes the ship invincible and mutes the
-// nags, the NPCs and GCS.
+// The cutscene makes the player's ship invincible and mutes the nags, the NPCs and GCS.
 // Retail: 0x06ec54b0
 void CActCallThorn::Execute()
 {
@@ -1314,10 +1171,6 @@ void CActCallThorn::Execute()
     SpacePopSetGcsClampEnabled(true);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_Cloak
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec5660
 CActCloak::CActCloak(CMissionScript* mission)
     : CAct(mission)
@@ -1333,7 +1186,6 @@ void CActCloak::Parse(INIReader& reader)
     m_Cloak = reader.GetValueBool(1);
 }
 
-// The member's mission name is tracked in the mission's DecloakedNames (first match wins).
 // Retail: 0x06ec5700
 void CActCloak::Execute()
 {
@@ -1372,11 +1224,6 @@ void CActCloak::Execute()
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_LockDock
-// ---------------------------------------------------------------------------------------
-
-// m_Mode starts at -1 (see the header).
 // Retail: 0x06ec5cb0
 CActLockDock::CActLockDock(CMissionScript* mission)
     : CAct(mission)
@@ -1400,7 +1247,7 @@ void CActLockDock::Parse(INIReader& reader)
         m_Mode = LOCK_DOCK_UNLOCK;
 }
 
-// Both forms lock for the mission player. Everyone also registers an NPC gate lock.
+// "Everyone" locks the gate for the mission player and for the NPCs.
 // Retail: 0x06ec5e60
 void CActLockDock::Execute()
 {
@@ -1439,10 +1286,6 @@ void CActLockDock::Execute()
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_Destroy
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec7f20
 CActDestroy::CActDestroy(CMissionScript* mission)
     : CAct(mission)
@@ -1474,10 +1317,6 @@ void CActDestroy::Execute()
         pub::SpaceObj::Destroy(objectID, m_DestroyMode);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_LightFuse
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec58a0
 CActLightFuse::CActLightFuse(CMissionScript* mission)
     : CAct(mission)
@@ -1504,10 +1343,6 @@ void CActLightFuse::Execute()
         return;
     pub::SpaceObj::LightFuse(objectID, m_Fuse.Data, m_Delay);
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_AddAmbient / Act_RemoveAmbient
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec7b50
 CActAddAmbient::CActAddAmbient(CMissionScript* mission)
@@ -1558,7 +1393,6 @@ void CActRemoveAmbient::Parse(INIReader& reader)
     m_Path = reader.GetValueString(0);
 }
 
-// Only the first matching scene of AmbientScenes.
 // Retail: 0x06ece220
 void CActRemoveAmbient::Execute()
 {
@@ -1573,10 +1407,6 @@ void CActRemoveAmbient::Execute()
         return;
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_AddRTC
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec7cd0
 CActAddRTC::CActAddRTC(CMissionScript* mission)
@@ -1594,7 +1424,6 @@ void CActAddRTC::Parse(INIReader& reader)
         m_Repeatable = true;
 }
 
-// StartRTCScript starts the record, which is then added to the mission's RTC list.
 // Retail: 0x06ec7de0
 void CActAddRTC::Execute()
 {
@@ -1605,14 +1434,9 @@ void CActAddRTC::Execute()
     m_Mission->AddRTCScript(record);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_PilotParams
-// ---------------------------------------------------------------------------------------
-
 // Types and helpers local to this file.
 namespace
 {
-    // The flee mode names of Act_PilotParams: 10 {name, value} pairs, null names skipped.
     struct FleeModeName
     {
         char const* Name;
@@ -1632,7 +1456,6 @@ CActPilotParams::CActPilotParams(CMissionScript* mission)
     m_Label.Clear();
 }
 
-// A miss leaves m_FleeMode.
 // Retail: 0x06ecd410
 void CActPilotParams::Parse(INIReader& reader)
 {
@@ -1657,10 +1480,6 @@ void CActPilotParams::Execute()
     if (npc != nullptr)
         CMissionScript::SubmitNpcPersonality(npc, m_FleeMode);
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_PopUpDialog
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ecd560
 CActPopUpDialog::CActPopUpDialog(CMissionScript* mission)
@@ -1704,10 +1523,6 @@ void CActPopUpDialog::Execute()
     pub::Player::PopUpDialog(m_Mission->PlayerID, title, text, m_Buttons);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_SetPriority
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ecd7d0
 CActSetPriority::CActSetPriority(CMissionScript* mission)
     : CAct(mission)
@@ -1729,7 +1544,6 @@ void CActSetPriority::Parse(INIReader& reader)
         m_Priority = SCRIPT_PRIORITY_ALWAYS_EXECUTE;
 }
 
-// The upper bound is re-walked each pass.
 // Retail: 0x06ecd8b0
 void CActSetPriority::Execute()
 {
@@ -1746,10 +1560,6 @@ void CActSetPriority::Execute()
         ++member;
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_SetFlee
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec8b50
 CActSetFlee::CActSetFlee(CMissionScript* mission)
@@ -1788,7 +1598,6 @@ void CActSetFlee::Parse(INIReader& reader)
     }
 }
 
-// Only the object form uses the dock flag. An unresolved target leaves the flee settings alone.
 // Retail: 0x06ec8d40
 void CActSetFlee::Execute()
 {
@@ -1811,10 +1620,6 @@ void CActSetFlee::Execute()
         ship->ClearFlee();
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_SetLifeTime
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec8dd0
 CActSetLifeTime::CActSetLifeTime(CMissionScript* mission)
     : CAct(mission)
@@ -1830,7 +1635,6 @@ void CActSetLifeTime::Parse(INIReader& reader)
     m_LifeTime = reader.GetValueFloat(1);
 }
 
-// The named NPC, else every NPC of NpcObjects carrying the label.
 // Retail: 0x06ec8e70
 void CActSetLifeTime::Execute()
 {
@@ -1852,10 +1656,6 @@ void CActSetLifeTime::Execute()
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_GiveMB / Act_GiveObjList
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ecac70
 CActGiveMb::CActGiveMb(CMissionScript* mission)
     : CAct(mission)
@@ -1871,7 +1671,6 @@ void CActGiveMb::Parse(INIReader& reader)
     m_ListID = CreateID(reader.GetValueString(1));
 }
 
-// On an empty list both writes are skipped.
 // Retail: 0x06ecace0
 void CActGiveMb::Execute()
 {
@@ -1907,7 +1706,6 @@ void CActGiveObjList::Parse(INIReader& reader)
     m_ListID = CreateID(reader.GetValueString(1));
 }
 
-// Clear an NPC's guide before assigning directives. The player ship skips the guide step.
 // Retail: 0x06ecaec0
 void CActGiveObjList::Execute()
 {
@@ -1930,10 +1728,6 @@ void CActGiveObjList::Execute()
         static_cast<CContentNpcShip*>(ship)->SetGuide(nullptr, true, false);
     ship->SetDirectives(&it->second.Items, SCRIPT_PRIORITY_ALWAYS_EXECUTE);
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_Invulnerable
-// ---------------------------------------------------------------------------------------
 
 // Constants local to this file.
 namespace
@@ -1962,8 +1756,8 @@ void CActInvulnerable::Parse(INIReader& reader)
         m_MaxHPLoss = reader.GetValueFloat(3);
 }
 
-// Remember labelled objects by mission name for respawn. An empty label range falls back
-// to the system object of that name.
+// A label without objects is taken as the name of a system object. The labelled objects are
+// remembered by mission name and are invulnerable again after a respawn.
 // Retail: 0x06ecb0d0
 void CActInvulnerable::Execute()
 {
@@ -2026,10 +1820,6 @@ void CActInvulnerable::Execute()
     } while (member != m_Mission->LabelObjects.upper_bound(key));
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_MarkObj
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec5fc0
 CActMarkObj::CActMarkObj(CMissionScript* mission)
     : CAct(mission)
@@ -2045,11 +1835,8 @@ void CActMarkObj::Parse(INIReader& reader)
     m_Mode = (MarkObjMode)reader.GetValueInt(1);
 }
 
-// Lower bound == end: the name goes on the [MarkObj] list, so a later-spawned NPC is marked on
-// creation. The original decides this case by the multimap head node's uninitialised value
-// (a bug: heap garbage) and on zero returns false without the call.
-// Otherwise each member's name comes from the NPC, solar or loot lookup; an unset member id
-// is skipped.
+// A label without objects goes to MarkObjNames, and the object is marked when it spawns. This
+// happens only when LabelObjects holds no larger label id; otherwise the action does nothing.
 // Retail: 0x06ec60c0
 void CActMarkObj::Execute()
 {
@@ -2094,10 +1881,6 @@ void CActMarkObj::Execute()
     } while (member != m_Mission->LabelObjects.upper_bound(key));
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_Jumper
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec5a90
 CActJumper::CActJumper(CMissionScript* mission)
     : CAct(mission)
@@ -2113,7 +1896,6 @@ void CActJumper::Parse(INIReader& reader)
     m_Jumper = reader.GetValueBool(1);
 }
 
-// Every labelled NPC with a [MsnShip] slot; jumpers are tracked in the mission's Jumpers.
 // Retail: 0x06ec5b40
 void CActJumper::Execute()
 {
@@ -2145,10 +1927,6 @@ void CActJumper::Execute()
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_SendComm
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec4910
 CActSendComm::CActSendComm(CMissionScript* mission)
     : CAct(mission)
@@ -2162,8 +1940,8 @@ CActSendComm::CActSendComm(CMissionScript* mission)
     memset(&m_SpeakerCostume, 0, sizeof(m_SpeakerCostume));
 }
 
-// The accessory count is bounded at 8. A "Player" receiver adds the costume, or without slot 6
-// the sender's, to the mission's dialog costumes.
+// A comm to "Player" adds the speaker's costume to the mission's dialog costumes; without value
+// 6 it adds the sender's.
 // Retail: 0x06ec49f0
 void CActSendComm::Parse(INIReader& reader)
 {
@@ -2192,8 +1970,6 @@ void CActSendComm::Parse(INIReader& reader)
             m_SpeakerCostume.PartIDs[COSTUME_BODY] =
                 (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(7), BODYPART_BODY);
             int index = 8;
-            // The loop stops at the eight AccessoryIDs. The original stores every further
-            // value, so a ninth accessory overwrites AccessoryCount.
             while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
             {
                 m_SpeakerCostume.AccessoryIDs[m_SpeakerCostume.AccessoryCount] =
@@ -2213,7 +1989,7 @@ void CActSendComm::Parse(INIReader& reader)
     }
 }
 
-// The 1.0f duration needs the receiver to be the player's ship with a masked id of 0.
+// PLAYER_TARGET_COMM_DURATION applies only when the receiver is the player and has no ship.
 // Retail: 0x06ec4cf0
 void CActSendComm::Execute()
 {
@@ -2245,10 +2021,6 @@ void CActSendComm::Execute()
         system->SendComm(senderID, receiverID, m_TextID, 0, 0, nullptr, commDuration);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_EtherComm
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec8730
 CActEtherComm::CActEtherComm(CMissionScript* mission)
     : CAct(mission)
@@ -2261,8 +2033,6 @@ CActEtherComm::CActEtherComm(CMissionScript* mission)
     memset(&m_SpeakerCostume, 0, sizeof(m_SpeakerCostume));
 }
 
-// The accessory count is bounded at 8. AddDialogCostume adds the costume to the mission's
-// dialog costumes.
 // Retail: 0x06ec87c0
 void CActEtherComm::Parse(INIReader& reader)
 {
@@ -2282,8 +2052,6 @@ void CActEtherComm::Parse(INIReader& reader)
     m_SpeakerCostume.PartIDs[COSTUME_BODY] =
         (unsigned int)pub::GF::GetBodyPart(reader.GetValueString(6), BODYPART_BODY);
     int index = 7;
-    // The loop stops at the eight AccessoryIDs. The original stores every further value, so a
-    // ninth accessory overwrites AccessoryCount.
     while (!reader.IsValueEmpty(index) && m_SpeakerCostume.AccessoryCount < COSTUME_ACCESSORY_CAPACITY)
     {
         m_SpeakerCostume.AccessoryIDs[m_SpeakerCostume.AccessoryCount] =
@@ -2294,7 +2062,7 @@ void CActEtherComm::Parse(INIReader& reader)
     m_Mission->AddDialogCostume(&m_SpeakerCostume);
 }
 
-// Send from object zero with the scripted voice and costume, even for an unresolved receiver.
+// The comm has no sender object and is sent even when the receiver does not exist.
 // Retail: 0x06ec8990
 void CActEtherComm::Execute()
 {
@@ -2312,10 +2080,6 @@ void CActEtherComm::Execute()
     pub::SpaceObj::SendComm(0, receiverID, m_VoiceID, &m_SpeakerCostume, m_CaptionIDs, &m_TextID, 1, 0,
                             commDuration, true);
 }
-
-// ---------------------------------------------------------------------------------------
-// Act_SetOrient
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ec93a0
 CActSetOrient::CActSetOrient(CMissionScript* mission)
@@ -2357,16 +2121,9 @@ void CActSetOrient::Execute()
     RelocateShip(&objectID, &systemID, &position, &newOrientation);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_RelocateForm / Act_RelocateShip
-// ---------------------------------------------------------------------------------------
-
 // Helpers local to this file.
 namespace
 {
-    // The unit quaternion of the relocation, static camera and spawn Parses: 1.0 over the root
-    // of the sum of squares (x87, in double: W*W + X*X + Y*Y + Z*Z in that order), each part
-    // times it.
     Quaternion NormalizeQuaternion(float w, float x, float y, float z)
     {
         double const scale = 1.0 / std::sqrt((double)w * w +
@@ -2381,7 +2138,6 @@ namespace
         return result;
     }
 
-    // The Parse shared by Act_RelocateForm / Act_RelocateShip.
     void ParseRelocation(INIReader& reader, FixedString<0x30>* label, Transform* placement)
     {
         *label = reader.GetValueString(0);
@@ -2411,7 +2167,6 @@ void CActRelocateForm::Parse(INIReader& reader)
     ParseRelocation(reader, &m_Label, &m_Placement);
 }
 
-// A failed GetSlotTransform leaves the slot transform at zero.
 // Retail: 0x06ecdea0
 void CActRelocateForm::Execute()
 {
@@ -2467,14 +2222,9 @@ void CActRelocateShip::Execute()
     RelocateShip(&objectID, &systemID, &position, &orientation);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_RemoveCargo
-// ---------------------------------------------------------------------------------------
-
 // Types and helpers local to this file.
 namespace
 {
-    // The pub::CCargoEnumerator of Act_RemoveCargo: the first matching item.
     struct CCargoGoodFinder : public pub::CCargoEnumerator
     {
         void NotifyCargo(unsigned int const& goodID, int count, unsigned short id) override
@@ -2488,7 +2238,7 @@ namespace
 
         unsigned int GoodID = 0;
         bool Found = false;
-        unsigned short SubObjID = 0;      // Execute starts it at SUBOBJ_ID_NONE
+        unsigned short SubObjID = 0;
     };
 } // namespace
 
@@ -2508,7 +2258,6 @@ void CActRemoveCargo::Parse(INIReader& reader)
         m_Count = reader.GetValueInt(1);
 }
 
-// Remove cargo from the first stack matching the loot's good id.
 // Retail: 0x06ece350
 void CActRemoveCargo::Execute()
 {
@@ -2528,10 +2277,6 @@ void CActRemoveCargo::Execute()
                              (unsigned int)m_Count);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_RepChangeRequest
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ece430
 CActRepChangeRequest::CActRepChangeRequest(CMissionScript* mission)
     : CAct(mission)
@@ -2541,11 +2286,9 @@ CActRepChangeRequest::CActRepChangeRequest(CMissionScript* mission)
 {
 }
 
-// The value index the group list of Act_RepChangeRequest stops before (value 0 is the system,
-// so at most 49 groups).
+// The group list ends before this value; value 0 is the system.
 constexpr int REP_CHANGE_VALUE_LIMIT = 50;
 
-// At most 49 groups.
 // Retail: 0x06ece4c0
 void CActRepChangeRequest::Parse(INIReader& reader)
 {
@@ -2576,10 +2319,6 @@ void CActRepChangeRequest::Execute()
     m_Mission->SetRepPopUp(m_Shown, m_Armed, m_SystemID, m_Groups);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_StaticCam
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ece960
 CActStaticCam::CActStaticCam(CMissionScript* mission)
     : CAct(mission)
@@ -2589,7 +2328,6 @@ CActStaticCam::CActStaticCam(CMissionScript* mission)
     TransformSetIdentity(m_Camera);
 }
 
-// The quaternion is read from slot 6 down.
 // Retail: 0x06ece9b0
 void CActStaticCam::Parse(INIReader& reader)
 {
@@ -2623,15 +2361,10 @@ void CActStaticCam::Execute()
     SpacePopSetGcsClampEnabled(true);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_NNPath
-// ---------------------------------------------------------------------------------------
-
 // Types and helpers local to this file.
 namespace
 {
-    // The pub::System::CSysObjEnumerator of Act_NNPath: the position of the first system
-    // object with the label.
+    // Finds the position of the first system object with the label.
     struct CNNPathObjectFinder : public pub::System::CSysObjEnumerator
     {
         bool OnObject(pub::System::SysObj const* object) override
@@ -2667,7 +2400,7 @@ CActNNPath::CActNNPath(CMissionScript* mission)
     m_Label.Clear();
 }
 
-// A position form (slots 2..5) or a label form (s2, system s3).
+// Values 2 to 5 give a position and a system, or values 2 and 3 a label and a system.
 // Retail: 0x06ecc420
 void CActNNPath::Parse(INIReader& reader)
 {
@@ -2698,7 +2431,6 @@ void CActNNPath::Parse(INIReader& reader)
     m_Position = {0.0f, 0.0f, 0.0f};
 }
 
-// Start a fresh path in the specified system or the player's current one.
 // Retail: 0x06ecc610
 void CActNNPath::Execute()
 {
@@ -2720,10 +2452,6 @@ void CActNNPath::Execute()
     path.m_Active = 1;
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_PlayerForm
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06eccec0
 CActPlayerForm::CActPlayerForm(CMissionScript* mission)
     : CAct(mission)
@@ -2740,8 +2468,6 @@ void CActPlayerForm::Parse(INIReader& reader)
     m_Npc = reader.GetValueString(1);
 }
 
-// The player's ship and the named NPC form the formation. A player with no ship in space
-// (docked, or dead), or an NPC the mission has not created or that is gone, forms none.
 // Retail: 0x06eccfc0
 void CActPlayerForm::Execute()
 {
@@ -2764,10 +2490,6 @@ void CActPlayerForm::Execute()
     FormFormation(&ships, m_Formation, false);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_SetRep / Act_SetShipAndLoadout
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ec9620
 CActSetRep::CActSetRep(CMissionScript* mission)
     : CAct(mission)
@@ -2778,7 +2500,6 @@ CActSetRep::CActSetRep(CMissionScript* mission)
     m_Faction.Clear();
 }
 
-// A number, else a REP_* name (GetRepValueFromName).
 // Retail: 0x06ec96a0
 void CActSetRep::Parse(INIReader& reader)
 {
@@ -2795,7 +2516,6 @@ void CActSetRep::Parse(INIReader& reader)
     m_Value = GetRepValueFromName(name);
 }
 
-// "Player" is compared exactly (case-sensitive).
 // Retail: 0x06ec97e0
 void CActSetRep::Execute()
 {
@@ -2828,7 +2548,7 @@ CActSetShipAndLoadout::CActSetShipAndLoadout(CMissionScript* mission)
     m_ShipName.Clear();
 }
 
-// m_LoadoutName takes value 0 again.
+// m_LoadoutName takes the ship's name, value 0, not the loadout's.
 // Retail: 0x06ec9940
 void CActSetShipAndLoadout::Parse(INIReader& reader)
 {
@@ -2855,16 +2575,10 @@ void CActSetShipAndLoadout::Execute()
     pub::Player::SetShipAndLoadout(m_Mission->PlayerID, m_ShipArchID, m_Loadout);
 }
 
-// ---------------------------------------------------------------------------------------
-// Mission vibes: CMissionScript::SetObjectVibe and Act_SetVibe / SetVibeLbl /
-// SetVibeLblToShip / SetVibeShipToLbl
-// ---------------------------------------------------------------------------------------
-
 // Helpers local to this file.
 namespace
 {
-    // The tail of SetObjectVibe for one object: a non-mission solar's rep is appended to the
-    // mission's SolarReps unless listed. A failed GetType gives type 0.
+    // Adds the reputation of a solar that does not belong to the mission to SolarReps.
     void RecordVibeSolar(CMissionScript* script, unsigned int objID)
     {
         if (!IsSetID(objID))
@@ -2884,7 +2598,7 @@ namespace
             script->SolarReps.push_back(rep);
     }
 
-    // The value parse shared by the four vibe Acts.
+    // A number or a REP_* name.
     float ParseVibeValue(INIReader& reader, int index)
     {
         if (IsNumberText(reader.GetValueString(index)))
@@ -2894,7 +2608,7 @@ namespace
         return GetRepValueFromName(name);
     }
 
-    // Values 2 and 3 of the four vibe Acts.
+    // Value 3 is optional and defaults to value 2.
     void ParseVibeRange(INIReader& reader, float* lo, float* hi)
     {
         float const first = ParseVibeValue(reader, 2);
@@ -2906,7 +2620,7 @@ namespace
     }
 } // namespace
 
-// A formation leader (slot 0) or a lone NPC passes the result to every ship of its formation.
+// The result of a formation's leader applies to every ship of the formation.
 // Retail: 0x06ec9b30
 float CMissionScript::SetObjectVibe(unsigned int objA, unsigned int objB, float lo, float hi)
 {
@@ -2972,8 +2686,6 @@ void CActSetVibeLbl::Parse(INIReader& reader)
     ParseVibeRange(reader, &m_Lo, &m_Hi);
 }
 
-// Visit NPC targets before solar targets for each NPC. Solars affect only NPCs,
-// and that pass assumes every NPC pointer is valid.
 // Retail: 0x06eca2b0
 void CActSetVibeLbl::Execute()
 {
@@ -3029,7 +2741,6 @@ void CActSetVibeLblToShip::Parse(INIReader& reader)
     ParseVibeRange(reader, &m_Lo, &m_Hi);
 }
 
-// The upper bound is re-taken each pass.
 // Retail: 0x06eca7a0
 void CActSetVibeLblToShip::Execute()
 {
@@ -3077,14 +2788,9 @@ void CActSetVibeShipToLbl::Execute()
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_SpawnShip / Act_SpawnShipRel / Act_SpawnSolar / Act_SpawnFormation / Act_SpawnLoot
-// ---------------------------------------------------------------------------------------
-
 // Helpers local to this file.
 namespace
 {
-    // The quaternion tail of the spawn Parses: W, X, Y, Z read last to first, normalized.
     void ParseSpawnRotation(INIReader& reader, int first, Matrix* out)
     {
         float const z = reader.GetValueFloat(first + 3);
@@ -3095,7 +2801,6 @@ namespace
         *out = QuaternionToMatrix(rotation);
     }
 
-    // The first MissionShips record whose nickname equals name (strcmp), or end.
     std::list<MissionShipGroup>::iterator FindShipGroup(CMissionScript* script,
                                                          FixedString<0x30> const* name)
     {
@@ -3108,11 +2813,7 @@ namespace
         return it;
     }
 
-    // The placement of Act_SpawnShipRel relative to *relObjID. A failed GetLocation leaves the
-    // object's location at zero. A negative or NaN heading means none. POINT places the ship
-    // SPAWN_REL_POINT_DISTANCE from the object towards the offset point, using the fast inverse
-    // square root approximation with one Newton step. DIRECTIONAL adds a world offset and
-    // RELATIVE rotates it first.
+    // A negative or NaN heading means none. The placement modes are described at SpawnRelMode.
     // Retail: 0x06ecebc0
     void ComputeSpawnPlacement(SpawnRelMode const* mode, unsigned int const* relObjID,
                                Transform const* offset, float heading, Matrix* outOrientation,
@@ -3154,7 +2855,6 @@ namespace
         }
         else if (placementMode == SPAWN_REL_POINT)
         {
-            // The distance of a POINT spawn from the object.
             constexpr double SPAWN_REL_POINT_DISTANCE = 2500.0;
             float const deltaX = objectPosition.x - offset->translation.x;
             float const deltaY = objectPosition.y - offset->translation.y;
@@ -3210,8 +2910,7 @@ void CActSpawnShip::Parse(INIReader& reader)
     ParseSpawnRotation(reader, 5, &m_Placement.rotation);
 }
 
-// A copy of the first MissionShips record of that name is spawned; "no_ol" keeps the record's
-// objectives.
+// "no_ol" keeps the record's objectives; an empty name also keeps its placement.
 // Retail: 0x06ec6580
 void CActSpawnShip::Execute()
 {
@@ -3236,7 +2935,6 @@ void CActSpawnShip::Execute()
     m_Mission->SpawnMissionShipGroup(&group);
 }
 
-// m_Mode starts at -1 (see the header).
 // Retail: 0x06ec69c0
 CActSpawnShipRel::CActSpawnShipRel(CMissionScript* mission)
     : CAct(mission)
@@ -3273,8 +2971,8 @@ void CActSpawnShipRel::Parse(INIReader& reader)
     m_NewNickname = reader.GetValueString(8);
 }
 
-// Every MissionShips record that matches (a slot's nickname, or the record's, tested
-// per slot) spawns a copy holding only that slot; the walk goes on after a match.
+// Every record that has the name, or holds a ship of the name, spawns a copy with one ship: the
+// named one, or the record's first.
 // Retail: 0x06ec6c40
 void CActSpawnShipRel::Execute()
 {
@@ -3310,7 +3008,6 @@ void CActSpawnShipRel::Execute()
 // Helpers local to this file.
 namespace
 {
-    // The Parse shared by Act_SpawnSolar / SpawnFormation / SpawnLoot.
     void ParseSpawnRecord(INIReader& reader, FixedString<0x30>* name, Transform* placement,
                           bool* position, bool* orientation)
     {
@@ -3342,8 +3039,6 @@ void CActSpawnSolar::Parse(INIReader& reader)
     ParseSpawnRecord(reader, &m_Name, &m_Placement, &m_Position, &m_Orientation);
 }
 
-// Without an orientation the record's is copied into the action's own placement and stays
-// there.
 // Retail: 0x06ec7060
 void CActSpawnSolar::Execute()
 {
@@ -3381,7 +3076,6 @@ void CActSpawnFormation::Parse(INIReader& reader)
     ParseSpawnRecord(reader, &m_Name, &m_Placement, &m_Position, &m_Orientation);
 }
 
-// Unlike Act_SpawnShip, the hit points are reset on the record itself.
 // Retail: 0x06ec71d0
 void CActSpawnFormation::Execute()
 {
@@ -3418,7 +3112,7 @@ void CActSpawnLoot::Parse(INIReader& reader)
     ParseSpawnRecord(reader, &m_Name, &m_Placement, &m_Position, &m_Orientation);
 }
 
-// An explicit position spawns a temporary copy. Only a spawn in place updates the stored id.
+// Only a spawn in place stores the loot's id in the record.
 // Retail: 0x06ec75d0
 void CActSpawnLoot::Execute()
 {
@@ -3442,10 +3136,6 @@ void CActSpawnLoot::Execute()
     m_Mission->SpawnMissionLoot(&loot);
 }
 
-// ---------------------------------------------------------------------------------------
-// Act_StartDialog
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06ece7f0
 CActStartDialog::CActStartDialog(CMissionScript* mission)
     : CAct(mission)
@@ -3455,7 +3145,6 @@ CActStartDialog::CActStartDialog(CMissionScript* mission)
 {
 }
 
-// An explicit -1 passes all three tests and arms the delay.
 // Retail: 0x06ece860
 void CActStartDialog::Parse(INIReader& reader)
 {
@@ -3463,7 +3152,6 @@ void CActStartDialog::Parse(INIReader& reader)
     if (reader.IsValueEmpty(1))
         return;
     m_DelaySeconds = reader.GetValueInt(1);
-    // The longest delay accepted, in seconds.
     constexpr int MAX_DIALOG_DELAY_SECONDS = 10;
     if (m_DelaySeconds < -1 || m_DelaySeconds == 0 || m_DelaySeconds > MAX_DIALOG_DELAY_SECONDS)
     {
@@ -3473,7 +3161,8 @@ void CActStartDialog::Parse(INIReader& reader)
     m_DelayPending = true;
 }
 
-// An explicit -1 queues once. Positive delays rearm after each dialog starts.
+// An explicit delay of -1 queues the action once; a positive delay queues it again after each
+// dialog.
 // Retail: 0x06ece8c0
 void CActStartDialog::Execute()
 {

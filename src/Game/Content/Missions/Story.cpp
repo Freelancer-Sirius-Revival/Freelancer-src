@@ -197,7 +197,6 @@ namespace
         pub::Reputation::SetReputation(vibeHandle, groupID, s_ShipPurchaseReputation);
     }
 
-    // Clear the worth requirement and advance the chapter before starting the new controller.
     // Retail: 0x06ea6ba0
     void CStory::StartMission(StoryChapter chapter, char const* newMissionName)
     {
@@ -218,7 +217,7 @@ namespace
         pub::Controller::_SendMessage(s_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
     }
 
-    // Destroy the outgoing controller before updating rank or setting the next worth target.
+    // The old controller is destroyed before the rank and the worth target change.
     // Retail: 0x06ea6c70
     void CStory::FinishMission(unsigned int controllerToDestroy, StoryChapter nextChapter)
     {
@@ -461,7 +460,6 @@ namespace
             TrySkipFreeTime();
     }
 
-    // Recheck the worth target when the player's worth changes or the live mission ends.
     // Retail: 0x06ea6120
     void CStory::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
     {

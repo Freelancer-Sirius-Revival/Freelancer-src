@@ -27,13 +27,12 @@ namespace
 {
     // Seconds an NPC ship's comms stay muted after a goto / guide / follow starts.
     constexpr float DIRECTIVE_COMM_MUTE_TIME = 10.0f;
-    // An ObjList Follow distance value that asks for DEFAULT_FOLLOW_DISTANCE.
+    // Stands for DEFAULT_FOLLOW_DISTANCE.
     constexpr float FOLLOW_DISTANCE_USE_DEFAULT = -1.0f;
     constexpr float DEFAULT_FOLLOW_DISTANCE = 2500.0f;
     // Tether ranges of the goto parameters SetGuide builds.
     constexpr float GUIDE_TETHER_NEAR_RANGE = 200.0f;
     constexpr float GUIDE_TETHER_FAR_RANGE = 500.0f;
-    // Follow distance of ObjList FollowPlayer.
     constexpr float FOLLOW_PLAYER_DISTANCE = 1000.0f;
 
     // CObjListTrail submits a follow directive in place of the trail directive ([AI]
@@ -57,7 +56,7 @@ namespace
         return static_cast<CContentNpcShip*>(object);
     }
 
-    // The id of the named object in the ship's system; 0 without a system.
+    // 0 when the ship has no system.
     unsigned int FindTargetID(CContentShipBase* ship, FixedString<0x30> const* name)
     {
         CSystemInfo* system = ship->GetSystem();
@@ -66,15 +65,14 @@ namespace
         return system->FindObjectIDByName(name, ship->GetControllerID());
     }
 
-    // An op without a priority takes the ship's.
     void DefaultPriority(pub::AI::CBaseOp* op, CContentShipBase* ship)
     {
         if (op->Priority == 0)
             op->Priority = (uint32_t)ship->GetPriority();
     }
 
-    // Before a goto / guide / follow, mutes the comms of an NPC ship for
-    // DIRECTIVE_COMM_MUTE_TIME unless it is a space-pop ship or already muted.
+    // Mutes the comms of an NPC ship for DIRECTIVE_COMM_MUTE_TIME, except for a ship of the
+    // space population.
     void MuteNpcShip(CContentShipBase* ship)
     {
         if (!ship->IsNpcShip())
@@ -87,9 +85,7 @@ namespace
         g_NpcShipEvents.StartTimer(npcShip, DIRECTIVE_COMM_MUTE_TIME);
     }
 
-    // Submits the op to the ship's formation mates (Avoidance and the zone directives): every
-    // other object of the ship's system with the same formation id (none when the ship has
-    // NO_FORMATION_ID).
+    // Submits the op to every other ship of the formation.
     void SubmitStateToFormation(CContentShipBase* ship, pub::AI::CBaseOp* op)
     {
         CSystemInfo* system = ship->GetSystem();
@@ -108,7 +104,6 @@ namespace
         }
     }
 
-    // The plain goto leaves both flags untouched. Each cruise variant sets only its own flag.
     void ParseGotoKind(char const* kind, uint8_t* noCruise, uint8_t* cruise)
     {
         if (_stricmp(kind, "goto") == 0)
@@ -122,9 +117,8 @@ namespace
             *cruise = 1;
     }
 
-    // The tether settings that end the values of a goto directive, from value first on: the
-    // object name, the near and far range, then the optional cruise ratio and failure text.
-    // Without a name nothing is changed.
+    // The tether settings that end a goto directive: object name, near and far range, then the
+    // optional cruise ratio and failure text.
     void ParseGotoTether(INIReader* reader, unsigned int first, FixedString<0x30>* objectName,
                          pub::AI::CDirectiveGotoOp* op, int* failTextID)
     {
@@ -177,10 +171,6 @@ namespace
     }
 } // namespace
 
-// ---------------------------------------------------------------------------------------
-// Factory and loader
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06f24870
 bool __cdecl CreateObjListDirective(ObjListDirectiveType type, CObjListDirective** out)
 {
@@ -226,7 +216,6 @@ namespace
         ObjListDirectiveType Type;
     };
 
-    // The directive keys LoadObjList tests, in test order.
     ObjListKey const OBJ_LIST_DIRECTIVE_KEYS[] = {
         {"Avoidance", OBJLIST_AVOIDANCE},
         {"BreakFormation", OBJLIST_BREAK_FORMATION},
@@ -254,8 +243,7 @@ namespace
     };
 } // namespace
 
-// "system" and unknown keys are skipped. Name is clamped to 0xff. The list
-// holds the one reference left once the creation reference is released.
+// The list holds the only reference on each directive.
 // Retail: 0x06f25260
 void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
                          unsigned int* outNickname)
@@ -285,7 +273,6 @@ void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
         if (type == OBJLIST_UNKNOWN)
             continue;
 
-        // The creation reference lives in a local handle; the list takes its own reference.
         RefHandle<CObjListDirective> directive;
         CreateObjListDirective(type, &directive.Pointer);
         directive->SetName(reader->GetLinePtr());
@@ -294,10 +281,6 @@ void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
         directive->AddRef();
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// 0 Avoidance
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06f25f60
 bool CObjListAvoidance::Execute(CContentShipBase* ship)
@@ -328,10 +311,6 @@ void CObjListAvoidance::SetAvoidance(bool avoid)
     m_Op.Enabled = avoid ? 1 : 0;
 }
 
-// ---------------------------------------------------------------------------------------
-// 1 Delay, 2 Idle
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06f27900
 bool CObjListDelay::Execute(CContentShipBase* ship)
 {
@@ -357,7 +336,6 @@ void CObjListDelay::SetDelay(float seconds)
     Op.DelaySeconds = seconds;
 }
 
-// Same body as CObjListDelay::Execute.
 // Retail: 0x06f27900
 bool CObjListIdle::Execute(CContentShipBase* ship)
 {
@@ -371,15 +349,9 @@ ObjListDirectiveType CObjListIdle::GetType()
     return OBJLIST_IDLE;
 }
 
-// ---------------------------------------------------------------------------------------
-// 3 GotoShip, 4 GotoSpline, 5 GotoVec
-// ---------------------------------------------------------------------------------------
-
 // Helpers local to this file.
 namespace
 {
-    // The Execute of CObjListGotoSpline and CObjListGotoVec. An object name that does not
-    // resolve finishes the directive.
     bool ExecuteGotoToObject(CContentShipBase* ship, pub::AI::CDirectiveGotoOp* op,
                              FixedString<0x30> const* objectName)
     {
@@ -405,7 +377,6 @@ CObjListGotoShip::CObjListGotoShip()
     m_ObjectName.Clear();
 }
 
-// A name that does not resolve finishes the directive.
 // Retail: 0x06f26040
 bool CObjListGotoShip::Execute(CContentShipBase* ship)
 {
@@ -434,7 +405,6 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&Op);
 }
 
-// The optional failure text belongs to the tether settings and requires a tether name.
 // Retail: 0x06f26190
 void CObjListGotoShip::Parse(INIReader* reader)
 {
@@ -476,7 +446,7 @@ bool CObjListGotoSpline::Execute(CContentShipBase* ship)
     return ExecuteGotoToObject(ship, &m_Op, &m_ObjectName);
 }
 
-// Values 1-12 are the spline points P0 to P3; the arrival range is read as a float here.
+// Values 1 to 12 are the spline points P0 to P3.
 // Retail: 0x06f26e60
 void CObjListGotoSpline::Parse(INIReader* reader)
 {
@@ -551,16 +521,11 @@ void CObjListGotoVec::SetDestination(Vector const* destination, float range, flo
     Op.GotoNoCruise = noCruise ? 1 : 0;
 }
 
-// ---------------------------------------------------------------------------------------
-// 6 Trail, 7 Follow
-// ---------------------------------------------------------------------------------------
-
 CObjListTrail::CObjListTrail()
 {
     m_TargetName.Clear();
 }
 
-// A name that does not resolve finishes the directive.
 // Retail: 0x06f27520
 bool CObjListTrail::Execute(CContentShipBase* ship)
 {
@@ -611,7 +576,6 @@ CObjListFollow::CObjListFollow()
     m_TargetName.Clear();
 }
 
-// A name that does not resolve finishes the directive.
 // Retail: 0x06f27340
 bool CObjListFollow::Execute(CContentShipBase* ship)
 {
@@ -630,8 +594,6 @@ bool CObjListFollow::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// The follow distance is read as an int; exactly FOLLOW_DISTANCE_USE_DEFAULT (-1) becomes
-// DEFAULT_FOLLOW_DISTANCE.
 // Retail: 0x06f27400
 void CObjListFollow::Parse(INIReader* reader)
 {
@@ -656,16 +618,11 @@ ObjListDirectiveType CObjListFollow::GetType()
     return OBJLIST_FOLLOW;
 }
 
-// ---------------------------------------------------------------------------------------
-// 8 Guide, 9 GuideShip
-// ---------------------------------------------------------------------------------------
-
 CObjListGuide::CObjListGuide()
 {
     m_TargetName.Clear();
 }
 
-// A name that does not resolve finishes the directive.
 // Retail: 0x06f266a0
 bool CObjListGuide::Execute(CContentShipBase* ship)
 {
@@ -685,7 +642,6 @@ bool CObjListGuide::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// The first target follows the guide to the point in values 5 to 7.
 // Retail: 0x06f26810
 void CObjListGuide::Parse(INIReader* reader)
 {
@@ -698,7 +654,7 @@ void CObjListGuide::Parse(INIReader* reader)
     ParseGuideSettings(reader, 8, &m_Op, &m_FailTextID);
 }
 
-// Both guide directives report GotoVec even though the factory distinguishes them.
+// Both guide directives report OBJLIST_GOTO_VEC.
 // Retail: 0x06ee99a0
 ObjListDirectiveType CObjListGuide::GetType()
 {
@@ -732,7 +688,6 @@ CObjListGuideShip::CObjListGuideShip()
     m_TargetName.Clear();
 }
 
-// No Length test here: an empty name resolves to 0 and finishes the directive. The GetLocation result is never read.
 // Retail: 0x06f26a90
 bool CObjListGuideShip::Execute(CContentShipBase* ship)
 {
@@ -760,7 +715,6 @@ bool CObjListGuideShip::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// Value 0 names the follower and value 5 names the destination object.
 // Retail: 0x06f26bb0
 void CObjListGuideShip::Parse(INIReader* reader)
 {
@@ -771,23 +725,17 @@ void CObjListGuideShip::Parse(INIReader* reader)
     ParseGuideSettings(reader, 6, &m_Op, &m_FailTextID);
 }
 
-// GuideShip also reports GotoVec, even with an object destination.
 // Retail: 0x06ee99a0
 ObjListDirectiveType CObjListGuideShip::GetType()
 {
     return OBJLIST_GOTO_VEC;
 }
 
-// ---------------------------------------------------------------------------------------
-// 0xa Face
-// ---------------------------------------------------------------------------------------
-
 CObjListFace::CObjListFace()
 {
     m_TargetName.Clear();
 }
 
-// A name that does not resolve finishes the directive.
 // Retail: 0x06f27150
 bool CObjListFace::Execute(CContentShipBase* ship)
 {
@@ -805,7 +753,6 @@ bool CObjListFace::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// Any other mode name leaves Mode.
 // Retail: 0x06f271f0
 void CObjListFace::Parse(INIReader* reader)
 {
@@ -834,11 +781,6 @@ ObjListDirectiveType CObjListFace::GetType()
     return OBJLIST_FACE;
 }
 
-// ---------------------------------------------------------------------------------------
-// 0xb SetLifeTime, 0xc SetPriority
-// ---------------------------------------------------------------------------------------
-
-// Sets Longevity and LifeTime of an NPC ship and of its formation mates.
 // Retail: 0x06f282e0
 bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
 {
@@ -907,15 +849,9 @@ ObjListDirectiveType CObjListSetPriority::GetType()
     return OBJLIST_SET_PRIORITY;
 }
 
-// ---------------------------------------------------------------------------------------
-// 0xd StayInRange, 0xe StayOutOfRange
-// ---------------------------------------------------------------------------------------
-
 // Helpers local to this file.
 namespace
 {
-    // The Execute of CObjListStayInRange and CObjListStayOutOfRange. A name that does not
-    // resolve finishes the directive.
     bool ExecuteZone(CContentShipBase* ship, pub::AI::CSetZoneBehaviorParams* op,
                      FixedString<0x30> const* objectName)
     {
@@ -936,10 +872,8 @@ namespace
         return true;
     }
 
-    // The Parse of both zone directives after their first store of ZoneInvertMode: a box
-    // (ZONE_BOX, BoxMin / BoxMax), then a sphere (ZONE_SPHERE) or a named object
-    // (ZONE_OBJECT). The value after them, when present and false, sets
-    // INVERT_CLEAR_USER_ZONE.
+    // A box, then a sphere or a named object. A value after them that is false clears the user
+    // zone.
     void ParseZone(INIReader* reader, pub::AI::CSetZoneBehaviorParams* op,
                    FixedString<0x30>* objectName)
     {
@@ -951,8 +885,7 @@ namespace
             op->BoxMax = reader->GetVector(3);
             index = 6;
         }
-        // The box is followed by the IsValueEmpty(3) test, not an else branch, so value 3
-        // decides the mode even after a box.
+        // Value 3 of a box is present, so the mode after a box is ZONE_SPHERE.
         if (!reader->IsValueEmpty(3))
         {
             op->Mode = pub::AI::CSetZoneBehaviorParams::ZONE_SPHERE;
@@ -1030,10 +963,6 @@ ObjListDirectiveType CObjListStayOutOfRange::GetType()
     return OBJLIST_STAY_OUT_OF_RANGE;
 }
 
-// ---------------------------------------------------------------------------------------
-// 0xf MakeNewFormation, 0x10 FollowPlayer, 0x11 BreakFormation, 0x12 CancelObjective
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06f283b0
 bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
 {
@@ -1059,7 +988,6 @@ bool CObjListMakeNewFormation::Execute(CContentShipBase* ship)
     return true;
 }
 
-// "Player" is appended to the names like any other.
 // Retail: 0x06f28560
 void CObjListMakeNewFormation::Parse(INIReader* reader)
 {
@@ -1088,10 +1016,8 @@ ObjListDirectiveType CObjListMakeNewFormation::GetType()
     return OBJLIST_MAKE_NEW_FORMATION;
 }
 
-// A formation that formations.ini does not define, or one without slots, gives
-// no member a directive. The leader slot is the last slot when IsPlayerSlot says it is the
-// player's, else -1. Each member follows the ship at FOLLOW_PLAYER_DISTANCE with the offset
-// slot(n) - slot(leader). Returns the last SubmitDirective result (true without members).
+// Each member follows at the offset of its slot from the leader slot, which is the last slot
+// when that is the player's.
 // Retail: 0x06f28840
 bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
 {
@@ -1138,7 +1064,6 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
     return result;
 }
 
-// Values 1 .. slot count + 1 that are present are appended to the names.
 // Retail: 0x06f28ae0
 void CObjListFollowPlayer::Parse(INIReader* reader)
 {
@@ -1157,8 +1082,7 @@ void CObjListFollowPlayer::Parse(INIReader* reader)
     }
 }
 
-// Same body as CObjListMakeNewFormation::GetType, so CObjListFollowPlayer reports
-// OBJLIST_MAKE_NEW_FORMATION.
+// Reports the type of CObjListMakeNewFormation, not its own.
 // Retail: 0x06f25110
 ObjListDirectiveType CObjListFollowPlayer::GetType()
 {
@@ -1179,7 +1103,7 @@ ObjListDirectiveType CObjListBreakFormation::GetType()
     return OBJLIST_BREAK_FORMATION;
 }
 
-// A formation member leaves the formation. Only a lone ship cancels its directives here.
+// A ship in a formation only leaves the formation; a lone ship cancels its directives.
 // Retail: 0x06f28d90
 bool CObjListCancelObjective::Execute(CContentShipBase* ship)
 {
@@ -1197,16 +1121,11 @@ ObjListDirectiveType CObjListCancelObjective::GetType()
     return OBJLIST_CANCEL_OBJECTIVE;
 }
 
-// ---------------------------------------------------------------------------------------
-// 0x13 Dock, 0x14 InstantTradelane, 0x15 Launch
-// ---------------------------------------------------------------------------------------
-
 CObjListDock::CObjListDock()
 {
     m_ObjectName.Clear();
 }
 
-// A name that does not resolve finishes the directive.
 // Retail: 0x06f27660
 bool CObjListDock::Execute(CContentShipBase* ship)
 {
@@ -1224,7 +1143,6 @@ bool CObjListDock::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&Op);
 }
 
-// NONE skips the next ring but still allows a tether. An empty value ends parsing.
 // Retail: 0x06f27710
 void CObjListDock::Parse(INIReader* reader)
 {
@@ -1277,7 +1195,7 @@ void CObjListInstantTradelane::Parse(INIReader* reader)
     Op.NextRingID = pub::GetNicknameID(reader->GetValueString(1));
 }
 
-// Same body as CObjListDock::GetType, so CObjListInstantTradelane reports OBJLIST_DOCK.
+// Reports the type of CObjListDock, not its own.
 // Retail: 0x06f250a0
 ObjListDirectiveType CObjListInstantTradelane::GetType()
 {
@@ -1293,8 +1211,6 @@ void CObjListInstantTradelane::SetLane(unsigned int const* tradeLaneID, float of
     Op.SpawnOffset = offset;
 }
 
-// Without a launch object (or dock index -1)
-// GetShipDockingTarget picks one.
 // Retail: 0x06f27970
 bool CObjListLaunch::Execute(CContentShipBase* ship)
 {
@@ -1309,7 +1225,6 @@ bool CObjListLaunch::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// An unknown terminal type leaves TerminalType.
 // Retail: 0x06f27a40
 void CObjListLaunch::Parse(INIReader* reader)
 {
@@ -1349,18 +1264,13 @@ void CObjListLaunch::SetLaunch(unsigned int const* launchObjectID, int dockIndex
     m_Op.TerminalType = terminalType;
 }
 
-// ---------------------------------------------------------------------------------------
-// 0x16 WaitForPlayerManeuver, 0x19 TractorBeam
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06f25140
 CObjListWaitForPlayerManeuver::CObjListWaitForPlayerManeuver()
 {
     m_BehaviorName[0] = '\0';
 }
 
-// No player: the directive stays current. A player in
-// BEHAVIOR_FORMATION in the ship's formation finishes it.
+// Without a player the directive stays current.
 // Retail: 0x06f27b80
 bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
 {
@@ -1382,8 +1292,6 @@ bool CObjListWaitForPlayerManeuver::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// The copy into the 0x20-byte m_BehaviorName stops at 31 characters. The original copies
-// with an unbounded strcpy, past the end of the object for 32 or more characters.
 // Retail: 0x06f27c80
 void CObjListWaitForPlayerManeuver::Parse(INIReader* reader)
 {
@@ -1398,7 +1306,6 @@ ObjListDirectiveType CObjListWaitForPlayerManeuver::GetType()
     return OBJLIST_WAIT_FOR_PLAYER_MANEUVER;
 }
 
-// No priority default here.
 // Retail: 0x06f28dd0
 bool CObjListTractorBeam::Execute(CContentShipBase* ship)
 {

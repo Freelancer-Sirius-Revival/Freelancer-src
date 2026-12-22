@@ -1,8 +1,5 @@
-// The mission objectives: CMissionObjective, the [NNObjective] types (CNNObjectiveBase and the
-// nav marker, ids and rep_inst types), the objective factory with its load and save, and
-// MissionObjectiveList.
-//
-// Declared in MissionObjective.h; the mission object that owns them is in MissionObject.cpp.
+// The mission objectives declared in MissionObjective.h: CMissionObjective and its types, the
+// objective factory with its load and save, and MissionObjectiveList.
 //
 // Retail: Content.dll.
 
@@ -41,10 +38,6 @@
 #include <string.h>
 
 
-// ---------------------------------------------------------------------------------------
-// CMissionObjective (base)
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06f19f90
 CMissionObjective::CMissionObjective(CMissionObject* mission)
     : Hidden(false)
@@ -54,7 +47,6 @@ CMissionObjective::CMissionObjective(CMissionObject* mission)
     , PlayerState(nullptr)
 {
     Nickname.Clear();
-    // pub::Player::MissionObjective starts with Type 1; the objective sets NN_OBJECTIVE_INACTIVE.
     Objective.Type = NN_OBJECTIVE_INACTIVE;
     if (Mission != nullptr)
         PlayerState = Mission->PlayerState;
@@ -65,7 +57,6 @@ CMissionObjective::~CMissionObjective()
 {
 }
 
-// For repeat sends, compare the objective kind and formatted text independently of state flags.
 // Retail: 0x06f1a980
 bool CMissionObjective::IsSame(CMissionObjective* other)
 {
@@ -75,7 +66,6 @@ bool CMissionObjective::IsSame(CMissionObjective* other)
     return Objective.Description == other->Objective.Description;
 }
 
-// Only the first character decides whether the parser treats the value as a number.
 // Retail: 0x06f1d430
 bool __cdecl IsNumberText(char const* text)
 {
@@ -93,14 +83,12 @@ bool __cdecl IsNumberText(char const* text)
 namespace
 {
 
-    // Copy of value valueIndex into a FixedString<0x40> (null -> empty), as the parsers do
-    // before the number test.
     void CopyValue(FixedString<0x40>& out, INIReader* reader, unsigned int valueIndex)
     {
         out = reader->GetValueString(valueIndex);
     }
 
-    // The Parse of navmarker / rep_inst: value 1 is a system id number or a system nickname.
+    // Value 1 is a system id or nickname.
     void ParseSystemValue(unsigned int& systemID, INIReader* reader)
     {
         FixedString<0x40> text;
@@ -118,7 +106,6 @@ namespace
     }
 } // namespace
 
-// Parse of types 5 and 6. The position is given as z, y, x.
 void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
                                    FmtStr::NavMarker& marker)
 {
@@ -132,7 +119,6 @@ void CMissionObjective::ParseType56(INIReader* reader, int& repInstance, unsigne
     marker.Position.z = reader->GetValueFloat(6);
 }
 
-// Save of types 5 and 6, in the order ParseType56 reads.
 void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int systemID,
                                    FmtStr::NavMarker const& marker) const
 {
@@ -146,8 +132,6 @@ void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int sys
     fprintf(file, "END");
 }
 
-// BuildDescription of types 5 and 6. The objective's cached player state is not
-// null-tested.
 void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& systemID,
                                     FmtStr::NavMarker const& marker)
 {
@@ -161,16 +145,12 @@ void CMissionObjective::BuildType56(int const& repInstance, unsigned int const& 
     text.AppendNavMarker(marker);
 }
 
-// ---------------------------------------------------------------------------------------
-// Type 1 "base"
-// ---------------------------------------------------------------------------------------
-
 CNNObjectiveBase::CNNObjectiveBase(CMissionObject* mission)
     : CMissionObjective(mission)
 {
 }
 
-// Value 1 is a base id number or a base nickname.
+// Value 1 is a base id or nickname.
 // Retail: 0x06f1a9c0
 void CNNObjectiveBase::Parse(INIReader* reader)
 {
@@ -190,7 +170,6 @@ void CNNObjectiveBase::Save(FILE* file)
     fprintf(file, "%d", IDs);
 }
 
-// The FmtStr is destroyed twice.
 // Retail: 0x06f1aab0
 bool CNNObjectiveBase::BuildDescription()
 {
@@ -206,10 +185,6 @@ MissionObjectiveType CNNObjectiveBase::GetType() { return NNOBJ_BASE; }
 
 // Retail: 0x06f1a010
 CMissionObjective* CNNObjectiveBase::Clone() { return new CNNObjectiveBase(*this); }
-
-// ---------------------------------------------------------------------------------------
-// Type 2 "navmarker"
-// ---------------------------------------------------------------------------------------
 
 CNNObjectiveNavMarker::CNNObjectiveNavMarker(CMissionObject* mission)
     : CMissionObjective(mission)
@@ -250,10 +225,6 @@ MissionObjectiveType CNNObjectiveNavMarker::GetType() { return NNOBJ_NAVMARKER; 
 // Retail: 0x06f1a0a0
 CMissionObjective* CNNObjectiveNavMarker::Clone() { return new CNNObjectiveNavMarker(*this); }
 
-// ---------------------------------------------------------------------------------------
-// Type 3 "ids"
-// ---------------------------------------------------------------------------------------
-
 CNNObjectiveIDs::CNNObjectiveIDs(CMissionObject* mission)
     : CMissionObjective(mission)
 {
@@ -288,10 +259,6 @@ MissionObjectiveType CNNObjectiveIDs::GetType() { return NNOBJ_IDS; }
 // Retail: 0x06f1a140
 CMissionObjective* CNNObjectiveIDs::Clone() { return new CNNObjectiveIDs(*this); }
 
-// ---------------------------------------------------------------------------------------
-// Type 4 "rep_inst"
-// ---------------------------------------------------------------------------------------
-
 CNNObjectiveRepInst::CNNObjectiveRepInst(CMissionObject* mission)
     : CMissionObjective(mission)
 {
@@ -318,7 +285,6 @@ void CNNObjectiveRepInst::Save(FILE* file)
     fprintf(file, "%s", m_Label.Data);
 }
 
-// The reputation is -1 when there is no object or GetRep fails.
 // Retail: 0x06f1aee0
 bool CNNObjectiveRepInst::BuildDescription()
 {
@@ -339,10 +305,6 @@ MissionObjectiveType CNNObjectiveRepInst::GetType() { return NNOBJ_REP_INST; }
 
 // Retail: 0x06f1a1d0
 CMissionObjective* CNNObjectiveRepInst::Clone() { return new CNNObjectiveRepInst(*this); }
-
-// ---------------------------------------------------------------------------------------
-// Types 5 and 6
-// ---------------------------------------------------------------------------------------
 
 CNNObjectivePath::CNNObjectivePath(CMissionObject* mission)
     : CMissionObjective(mission)
@@ -380,10 +342,6 @@ MissionObjectiveType CNNObjectiveType6::GetType() { return NNOBJ_TYPE6; }
 // Retail: 0x06f1a330
 CMissionObjective* CNNObjectiveType6::Clone() { return new CNNObjectiveType6(*this); }
 
-// ---------------------------------------------------------------------------------------
-// Type 7
-// ---------------------------------------------------------------------------------------
-
 CNNObjectiveText::CNNObjectiveText(CMissionObject* mission)
     : CMissionObjective(mission)
 {
@@ -413,10 +371,6 @@ MissionObjectiveType CNNObjectiveText::GetType() { return NNOBJ_TEXT; }
 // Retail: 0x06f1a3e0
 CMissionObjective* CNNObjectiveText::Clone() { return new CNNObjectiveText(*this); }
 
-// ---------------------------------------------------------------------------------------
-// Type 8
-// ---------------------------------------------------------------------------------------
-
 CNNObjectiveCount::CNNObjectiveCount(CMissionObject* mission)
     : CMissionObjective(mission)
 {
@@ -443,11 +397,6 @@ MissionObjectiveType CNNObjectiveCount::GetType() { return NNOBJ_COUNT; }
 // Retail: 0x06f1a490
 CMissionObjective* CNNObjectiveCount::Clone() { return new CNNObjectiveCount(*this); }
 
-// ---------------------------------------------------------------------------------------
-// Factory, [NNObjective] load/save
-// ---------------------------------------------------------------------------------------
-
-// Any other type skips the store and returns whether *out is already set.
 // Retail: 0x06f19cd0
 bool __cdecl CreateMissionObjective(int type, CMissionObject* mission, CMissionObjective** out)
 {
@@ -503,15 +452,14 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
     nicknameID.Clear();
     bool hiddenValue = false;
     CMissionObjective* objective = nullptr;
-    // Every [NNObjective] in the shipped data has a state key, so the 0 here is never observed.
     int state = 0;
 
     while (reader->ReadValue())
     {
         if (reader->IsValue("nickname"))
         {
-            // MsvcrtAtoi keeps all 32 bits of a saved hash id. UCRT atoi saturates above
-            // INT_MAX and would break the later Act_SetNNObj lookup.
+            // Unlike atoi, MsvcrtAtoi keeps all 32 bits of a saved id, which Act_SetNNObj needs
+            // to find the objective.
             nicknameID.ID = (unsigned int)MsvcrtAtoi(reader->GetValueString(0));
             if (nicknameID.ID == 0)
                 nicknameID.ID = CreateID(reader->GetValueString(0));
@@ -588,10 +536,6 @@ void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// MissionObjectiveList
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06f1ca70
 MissionObjectiveList::MissionObjectiveList()
 {
@@ -641,7 +585,7 @@ void MissionObjectiveList::EraseRange(std::list<CMissionObjective*>::iterator fi
     }
 }
 
-// Reassign the mission on each copy but retain its cached player state.
+// Each copy keeps the player state of its source.
 // Retail: 0x06f1cbc0
 void MissionObjectiveList::InsertClones(std::list<CMissionObjective*>::iterator where,
                                          MissionObjectiveList const* source,

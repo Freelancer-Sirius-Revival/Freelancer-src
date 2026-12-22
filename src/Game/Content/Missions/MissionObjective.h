@@ -1,6 +1,5 @@
-// The mission objectives: CMissionObjective and its eight [NNObjective] types, the objective
-// factory with its load and save, and the owning lists MissionObjectiveList and
-// MissionOwnedObjectiveList. The bodies are in MissionObjective.cpp.
+// The mission objectives: CMissionObjective and its eight types, the objective factory with its
+// load and save, and the owning lists MissionObjectiveList and MissionOwnedObjectiveList.
 //
 // Retail: Content.dll.
 
@@ -20,78 +19,64 @@ struct CContentPlayerState;
 
 class CMissionObject;
 
-// ---------------------------------------------------------------------------------------
-// Mission objective base. Eight derived classes, one per type id (GetType), are built by the
-// factory CreateMissionObjective; the [NNObjective] loader LoadNNObjective names types 1-4
-// "base", "navmarker", "ids", "rep_inst". Types 1-4 are named after those keys, 5, 7 and 8
-// after what they hold, and 6 (the same body as 5, created by nothing) by its type id.
-// ---------------------------------------------------------------------------------------
-// CMissionObjective::GetType ids = the cases of CreateMissionObjective.
-// 1-4 are named after the [NNObjective] "type" keywords, 5-8 after their classes.
+// The type ids of the objectives; a save writes them as numbers.
 enum MissionObjectiveType
 {
     NNOBJ_NONE = 0,
-    NNOBJ_BASE = 1,          // "base", CNNObjectiveBase
-    NNOBJ_NAVMARKER = 2,     // "navmarker", CNNObjectiveNavMarker
-    NNOBJ_IDS = 3,           // "ids", CNNObjectiveIDs
-    NNOBJ_REP_INST = 4,      // "rep_inst", CNNObjectiveRepInst
-    NNOBJ_PATH = 5,         // CNNObjectivePath (the BuildPathObjectives path objectives)
-    NNOBJ_TYPE6 = 6,         // CNNObjectiveType6
-    NNOBJ_TEXT = 7,         // CNNObjectiveText (a ready FmtStr)
-    NNOBJ_COUNT = 8,         // CNNObjectiveCount (one int)
+    NNOBJ_BASE = 1,
+    NNOBJ_NAVMARKER = 2,
+    NNOBJ_IDS = 3,
+    NNOBJ_REP_INST = 4,
+    NNOBJ_PATH = 5,
+    NNOBJ_TYPE6 = 6,
+    NNOBJ_TEXT = 7,
+    NNOBJ_COUNT = 8,
 };
 
 class CMissionObjective
 {
 public:
-    // Type is 4; PlayerState = the mission's PlayerState when the mission is non-null.
     explicit CMissionObjective(CMissionObject* mission);
-    // The base part of every Clone.
     CMissionObjective(CMissionObjective const& other) = default;
     virtual ~CMissionObjective();
-    // Read the rest of the "type" key (values 1..).
+    // Reads values 1 and on of the "type" key.
     virtual void Parse(INIReader* reader) = 0;
-    // Write the "type" values after "type = %d, " (SaveNNObjectives).
+    // Writes the values after "type = %d, ".
     virtual void Save(FILE* file) = 0;
-    // Rebuild Objective.Description from the fields; every override returns true.
+    // Builds Objective.Description from the fields. Always true.
     virtual bool BuildDescription() = 0;
-    // The type id 1..8.
     virtual MissionObjectiveType GetType() = 0;
-    // New copy (CMissionPlayer::SendObjectives keeps it in the player's sent list).
     virtual CMissionObjective* Clone() = 0;
-    // other->GetType() == GetType() and the descriptions equal.
+    // Two objectives are the same when their type and description match; the state flags are
+    // ignored.
     virtual bool IsSame(CMissionObjective* other);
 
 protected:
-    // The type 5 and 6 Parse / Save / BuildDescription bodies, shared by both classes on their
-    // own fields. The parse stores the position as x = value 8, y = value 7, z = value 6, the
-    // reverse of the x, y, z order the save writes, so such a save reloads swapped.
+    // Shared by types 5 and 6. The position is read and written in the order z, y, x.
     void ParseType56(INIReader* reader, int& repInstance, unsigned int& systemID,
                      FmtStr::NavMarker& marker);
     void SaveType56(FILE* file, int repInstance, unsigned int systemID,
                     FmtStr::NavMarker const& marker) const;
-    // The objective's cached player state is not null-tested.
     void BuildType56(int const& repInstance, unsigned int const& systemID,
                      FmtStr::NavMarker const& marker);
 
 public:
-    bool Hidden;                                         // "hidden" / "state = HIDDEN"; skipped by SendObjectives
-    IDString Nickname;                                   // "nickname", CreateID or number
+    bool Hidden;                                         // SendObjectives skips the objective
+    IDString Nickname;
 
-    int IDs;                                              // mad-lib string id (1 -> Type = (Type & 0x80) | 9)
+    int IDs;                                              // mad-lib string id
 
-    int Index;                                            // index sent to the client, -1 = none
+    int Index;                                            // index sent to the client; -1 for none
     CMissionObject* Mission;
-    CContentPlayerState* PlayerState;                     // the mission's PlayerState at construction
+    CContentPlayerState* PlayerState;                     // the mission's at construction
 
-    pub::Player::MissionObjective Objective;              // Type ("state"), Description
+    pub::Player::MissionObjective Objective;
 };
 
 // Type 1: "base, <base nickname or id>, <ids>".
 class CNNObjectiveBase : public CMissionObjective
 {
 public:
-    // m_BaseID is left unset.
     explicit CNNObjectiveBase(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
@@ -107,7 +92,6 @@ private:
 class CNNObjectiveNavMarker : public CMissionObjective
 {
 public:
-    // m_Marker is left unset.
     explicit CNNObjectiveNavMarker(CMissionObject* mission);
     void Parse(INIReader* reader) override;
     void Save(FILE* file) override;
@@ -115,7 +99,6 @@ public:
     MissionObjectiveType GetType() override;
     CMissionObjective* Clone() override;
 
-    // Stores the marker's system, its TextIDs int and its position, in that order.
     void SetMarker(unsigned int systemID, int textIDs, Vector const& position)
     {
         m_Marker.SystemID = systemID;
@@ -157,8 +140,7 @@ private:
     FmtStr::NavMarker m_Marker;
 };
 
-// Types 5 and 6: the same Parse / Save / BuildDescription bodies, created by code (type 5 by
-// BuildPathObjectives). Both derive straight from the base.
+// Types 5 and 6, created by code. Both have the same fields.
 class CNNObjectivePath : public CMissionObjective
 {
 public:
@@ -169,15 +151,13 @@ public:
     MissionObjectiveType GetType() override;
     CMissionObjective* Clone() override;
 
-    // The fields BuildPathObjectives writes: the reputation instance, the connection's
-    // system, then the marker's position, TextIDs = 1 and the current system.
     void FillPath(int repInstance, unsigned int gotoSystemID, unsigned int currentSystemID,
                   Vector const& point);
 
     FmtStr::NavMarker const& GetMarker() const { return m_Marker; }
 
 private:
-    int m_RepInstance;                                      // -1 = none
+    int m_RepInstance;                                      // -1 for none
     unsigned int m_SystemID;
     FmtStr::NavMarker m_Marker;
 };
@@ -193,12 +173,12 @@ public:
     CMissionObjective* Clone() override;
 
 private:
-    int m_RepInstance;                                      // -1 = none
+    int m_RepInstance;                                      // -1 for none
     unsigned int m_SystemID;
     FmtStr::NavMarker m_Marker;
 };
 
-// Type 7: a ready FmtStr; Parse and Save are no-ops.
+// Type 7: a text set by code. It has no values in an ini or a save.
 class CNNObjectiveText : public CMissionObjective
 {
 public:
@@ -216,7 +196,7 @@ private:
     FmtStr m_Text;
 };
 
-// Type 8: one int appended to the mad lib; Parse and Save are no-ops.
+// Type 8: one number appended to the mad lib. It has no values in an ini or a save.
 class CNNObjectiveCount : public CMissionObjective
 {
 public:
@@ -231,47 +211,39 @@ public:
     unsigned int Count;
 };
 
-// New objective of type (1..8) into *out, true when *out is non-null.
-// Any other type leaves *out untouched.
+// True when *out is set. A type outside 1 to 8 leaves *out as it is.
 bool __cdecl CreateMissionObjective(int type, CMissionObject* mission, CMissionObjective** out);
-// text is non-null, non-empty and starts with a digit or '-'. The objective
-// parsers inline the same test on their FixedString copies.
+// True when text starts with a digit or '-'.
 bool __cdecl IsNumberText(char const* text);
-// Delete *objective when set, clear it, return true.
+// Always true.
 bool __cdecl DeleteMissionObjective(CMissionObjective** objective);
 
 class MissionObjectiveList;
-// One [NNObjective] section -> a new objective appended to list.
 void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, MissionObjectiveList* list);
-// An [NNObjective] section per objective of list.
 void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list);
 
-// Owning list of objectives. The derived class MissionOwnedObjectiveList reuses every body.
+// A list that owns its objectives.
 class MissionObjectiveList
 {
 public:
     MissionObjectiveList();
     ~MissionObjectiveList();
-    // The default constructor, then operator=(other).
     MissionObjectiveList(MissionObjectiveList const& other);
-    // Delete own elements, then append a Clone of each of other's.
+    // Replaces the objectives by clones of other's.
     MissionObjectiveList& operator=(MissionObjectiveList const& other);
-    // Delete every element and erase its node.
     void Clear();
-    // Delete and erase [first, last).
+    // Deletes [first, last).
     void EraseRange(std::list<CMissionObjective*>::iterator first,
                     std::list<CMissionObjective*>::iterator last);
-    // Insert before where a clone of each of source's objectives, each
-    // clone's Mission set to mission.
+    // Inserts clones of source's objectives and gives them the mission.
     void InsertClones(std::list<CMissionObjective*>::iterator where,
                       MissionObjectiveList const* source, CMissionObject* mission);
-    // CreateMissionObjective, push_back when created; returns the object.
+    // Null for an unknown type.
     CMissionObjective* Add(MissionObjectiveType type, CMissionObject* mission);
-    // Delete and unlink the first element, if any.
     void PopFront();
-    // The first element's GetType, 0 when empty.
+    // 0 when the list is empty.
     MissionObjectiveType GetFrontType();
-    // The first element, null when empty.
+    // Null when the list is empty.
     CMissionObjective* GetFront();
 
     std::list<CMissionObjective*> const& GetObjectives() const { return m_Objectives; }
@@ -286,13 +258,10 @@ private:
 
 class CMissionPlayer;
 
-// The derived objective list: the base plus Owner. Held by CMissionPlayer (its objectives and
-// its sent list) and by DestroyMission. Copy construction and assignment are the implicit ones
-// (base part, then Owner); no user destructor.
+// An objective list that knows its player.
 class MissionOwnedObjectiveList : public MissionObjectiveList
 {
 public:
-    // Null at first; the player constructor stores the player itself in its objective list.
-    // Nothing reads it except to copy it.
+    // The player that owns the list, or null.
     CMissionPlayer* Owner = nullptr;
 };

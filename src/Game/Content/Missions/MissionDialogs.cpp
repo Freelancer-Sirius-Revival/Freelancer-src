@@ -16,8 +16,7 @@
 
 std::map<unsigned int, MissionDialog> g_MissionDialogs;
 
-// The id of the previous line starts at 0 and carries over from speaker to
-// speaker.
+// The id of the previous line carries over from speaker to speaker.
 // Retail: 0x06ef2380
 void MissionDialog::Load(INIReader* reader)
 {
@@ -28,7 +27,6 @@ void MissionDialog::Load(INIReader* reader)
         {
             FixedString<0x30> speakerName;
             speakerName = reader->GetValueString(0);
-            // A new speaker is inserted with an empty vector and found again.
             std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess>::iterator
                 it = Speakers.find(speakerName);
             if (it == Speakers.end())
@@ -43,7 +41,7 @@ void MissionDialog::Load(INIReader* reader)
             line.Target = reader->GetValueString(1);
             line.Comm.Key = prevLineID;
             line.Comm.TextID = pub::GetNicknameID(reader->GetValueString(2));
-            line.Comm.TargetID = 0;   // StartMissionDialog writes it
+            line.Comm.TargetID = 0;
             line.First = !IsSetID(prevLineID);
             it->second.push_back(line);
             prevLineID = line.Comm.TextID;
@@ -57,8 +55,8 @@ void MissionDialog::Load(INIReader* reader)
     }
 }
 
-// Queue each speaker's lines even if a target is missing. The last line marked First
-// with a resolved target supplies the opening comm.
+// The lines are queued even when a target is missing. The last line marked First with a found
+// target is the opening comm.
 // Retail: 0x06ef2610
 bool MissionDialog::Start(unsigned int const* playerID)
 {
@@ -81,10 +79,8 @@ bool MissionDialog::Start(unsigned int const* playerID)
         std::vector<SpaceObjPendingComm> comms;
         for (MissionDialogLine& line : lines)
         {
-            // The target. "Player" is the ship of the player whose ship has the resolved id,
-            // else of the mission's player; any other name must be a ship or solar of the
-            // system. A miss clears result; the line keeps its old target id and its
-            // first-line part is skipped.
+            // "Player" is the player with the found ship, else the mission's player. Without a
+            // target the line keeps its old target id.
             unsigned int lineTargetID = System->FindObjectIDByName(&line.Target, ControllerID);
             bool targetFound = false;
             if (line.Target == "Player")
@@ -113,7 +109,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
                 if (line.First)
                 {
                     // A missing player state keeps the previous speaker; a player without a
-                    // ship, or a missing object, sets it null. Both clear result.
+                    // ship or a missing object sets it to null.
                     unsigned int speakerID = System->FindObjectIDByName(&line.Speaker, ControllerID);
                     if (line.Speaker == "Player")
                     {
@@ -144,8 +140,6 @@ bool MissionDialog::Start(unsigned int const* playerID)
             comms.push_back(line.Comm);
         }
 
-        // The speaker object of this map entry (same resolution as the target) gets the
-        // comms as its PendingComms; a miss clears result.
         unsigned int ownerID = System->FindObjectIDByName(&speakerName, ControllerID);
         CContentSpaceObj* owner = nullptr;
         if (speakerName == "Player")
@@ -166,8 +160,6 @@ bool MissionDialog::Start(unsigned int const* playerID)
             result = false;
     }
 
-    // The first line from its speaker; PLAYER_TARGET_COMM_DURATION when the target is a player's
-    // ship, else 0.5f.
     if (speaker == nullptr)
         return result;
     float duration = 0.5f;

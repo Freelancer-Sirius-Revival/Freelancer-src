@@ -1,6 +1,4 @@
-// CMissionObject::LoadMission and the [Msn*] records it fills: the constructors and
-// copies of MissionLoot, MissionSolar, MissionMetaBehaviorList, CMissionShip and MissionShipGroup,
-// with the value readers of each section.
+// CMissionObject::LoadMission and the [Msn*] records it fills.
 //
 // Retail: Content.dll.
 
@@ -24,10 +22,6 @@
 #include <cstring>
 #include <string.h>
 
-// ---------------------------------------------------------------------------------------
-// LoadMission and its records
-// ---------------------------------------------------------------------------------------
-
 // Constants local to this file.
 namespace
 {
@@ -42,8 +36,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // [MsnLoot] stores the orientation as w, x, y, z. The quaternion can have a length
-    // other than one, so normalize it before building the rotation matrix.
+    // The quaternion is w, x, y, z and need not have the length 1.
     void ReadMissionOrientation(INIReader* reader, Matrix* outMatrix)
     {
         float const y = reader->GetValueFloat(2);
@@ -64,7 +57,6 @@ namespace
         *outMatrix = QuaternionToMatrix(quat);
     }
 
-    // [MsnLoot] values, written into the list's new last record.
     void LoadMissionLootValues(INIReader* reader, MissionLoot* loot)
     {
         while (reader->ReadValue())
@@ -130,9 +122,7 @@ namespace
         }
     }
 
-    // The [MsnSolar] orientation key has its own normalisation, which differs in x87
-    // order: the sum runs W^2 + Z^2 + Y^2 + X^2 and 1 / length is stored as float before the
-    // products.
+    // The same for [MsnSolar] and ship records.
     void ReadMissionSolarOrientation(INIReader* reader, Matrix* outMatrix)
     {
         float const y = reader->GetValueFloat(2);
@@ -150,8 +140,6 @@ namespace
         *outMatrix = QuaternionToMatrix(quat);
     }
 
-    // [MsnSolar] values. The nickname, faction, archetype, loadout, base and label keys read the
-    // value with the no-index GetValueString.
     void LoadMissionSolarValues(INIReader* reader, MissionSolar* solar)
     {
         while (reader->ReadValue())
@@ -179,7 +167,6 @@ namespace
             }
             else if (reader->IsValue("pilot"))
             {
-                // Only when GetPilotPersonality succeeds.
                 unsigned int pilotID = CreateID(reader->GetValueString(0));
                 if (GetPilotPersonality(&pilotID, &solar->PilotPersonality))
                     solar->Pilot = true;
@@ -226,7 +213,7 @@ namespace
 
 } // namespace
 
-// Load each npc_ship_file into the mission's own ship archetype table.
+// The files named by npc_ship_file fill the mission's own ship archetype table.
 void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -255,10 +242,6 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
 
 namespace
 {
-    // The values of one [MsnShip]/[MsnFormation] section into group, the new last
-    // record of groups. The template ship slot is appended first and current is that
-    // slot; "formation" and "ship" drop it (current = null). A key that writes through current
-    // after them dereferences null.
     // Retail: 0x06f18eb0
     void LoadMissionShipValues(INIReader* reader, MissionShipGroup* group,
                                std::list<MissionShipGroup>* groups)
@@ -288,13 +271,11 @@ namespace
             }
             else if (reader->IsValue("init_objectives"))
             {
-                // Only while InitMetaBehavior is empty.
                 if (current->InitMetaBehavior.IsEmpty())
                     current->InitObjectives.ID = CreateID(reader->GetValueString(0));
             }
             else if (reader->IsValue("init_metabehavior"))
             {
-                // Only while InitObjectives is empty.
                 if (current->InitObjectives.IsEmpty())
                     current->InitMetaBehavior.ID = CreateID(reader->GetValueString(0));
             }
@@ -306,7 +287,6 @@ namespace
             }
             else if (reader->IsValue("cargo"))
             {
-                // A failed GetGoodID skips the key; the count is read as a float.
                 unsigned int goodID;
                 if (pub::GetGoodID(goodID, reader->GetValueString(0)) == 0)
                 {
@@ -328,7 +308,6 @@ namespace
             }
             else if (reader->IsValue("system"))
             {
-                // Only a found record is stored.
                 unsigned int systemID;
                 if (pub::GetSystemID(systemID, reader->GetValueString(0)) == 0)
                 {
@@ -343,7 +322,6 @@ namespace
             }
             else if (reader->IsValue("rel_pos"))
             {
-                // The heading is in degrees.
                 group->RelPos = true;
                 group->RelPosHeading = reader->GetValueFloat(0) * DEGREES_TO_RADIANS_FLOAT;
                 group->RelPosObj = reader->GetValueString(1);
@@ -352,7 +330,6 @@ namespace
             }
             else if (reader->IsValue("orientation"))
             {
-                // The [MsnSolar] normalisation, not the [MsnLoot] one.
                 group->OrientationFlag = true;
                 Matrix rotation;
                 ReadMissionSolarOrientation(reader, &rotation);
@@ -360,7 +337,6 @@ namespace
             }
             else if (reader->IsValue("arrival_obj"))
             {
-                // Every slot's radius is zeroed.
                 for (CMissionShip& ship : group->Ships)
                     ship.Radius = 0.0f;
                 group->ArrivalObj = reader->GetValueString(0);
@@ -385,8 +361,6 @@ namespace
                 }
                 FixedString<0x30> shipName;
                 shipName = reader->GetValueString(0);
-                // The first record of groups with that name (strcmp) gives a copy of its first
-                // slot, then leaves the list.
                 std::list<MissionShipGroup>::iterator it = groups->begin();
                 for (; it != groups->end(); ++it)
                 {
@@ -405,7 +379,6 @@ namespace
     }
 } // namespace
 
-// The template LoadMission appends.
 MissionLoot::MissionLoot()
     : SpaceObjID(0)
     , RelPos(false)
@@ -421,7 +394,6 @@ MissionLoot::MissionLoot()
     RelPosOffset = {0.0f, 0.0f, 0.0f};
 }
 
-// The template LoadMission appends.
 MissionSolar::MissionSolar()
     : SpaceObjID(0)
     , SpawnState(MISSION_OBJECT_UNSPAWNED)
@@ -440,7 +412,6 @@ MissionSolar::MissionSolar()
     Nickname.Clear();
     MatrixSetIdentity(Orientation);
     Position = {0.0f, 0.0f, 0.0f};
-    // The accessories are left as they are.
     SpaceCostume.PartIDs[COSTUME_HEAD] = 0;
     SpaceCostume.PartIDs[COSTUME_BODY] = 0;
     SpaceCostume.PartIDs[COSTUME_LEFT_HAND] = 0;
@@ -448,9 +419,6 @@ MissionSolar::MissionSolar()
     SpaceCostume.AccessoryCount = 0;
 }
 
-// MissionDirectiveList's bodies are in ObjListDirective.h.
-
-// The same body as the directive list copy.
 // Retail: 0x06f20230
 MissionMetaBehaviorList::MissionMetaBehaviorList(MissionMetaBehaviorList const& other)
     : Items(other.Items)
@@ -465,7 +433,6 @@ MissionMetaBehaviorList::~MissionMetaBehaviorList()
         behavior->Release();
 }
 
-// The template LoadMissionShipValues appends.
 CMissionShip::CMissionShip()
     : Jumper(false)
     , OriginalJumpFlag(false)
@@ -484,7 +451,6 @@ CMissionShip::CMissionShip()
 // Retail: 0x06ed2a60
 CMissionShip::CMissionShip(CMissionShip const& other) = default;
 
-// Release the previous guide before taking a reference to the source guide.
 // Retail: 0x06ed34e0
 CMissionShip& CMissionShip::operator=(CMissionShip const& other)
 {
@@ -499,7 +465,6 @@ CMissionShip& CMissionShip::operator=(CMissionShip const& other)
     InitObjectives = other.InitObjectives;
     Directives = other.Directives;
     InitMetaBehavior = other.InitMetaBehavior;
-    // No same-pointer test. The handle's raw stores do not touch the count.
     if (Guide.Pointer != nullptr)
         Guide.Pointer->Release();
     Guide = other.Guide.Pointer;
@@ -512,8 +477,6 @@ CMissionShip& CMissionShip::operator=(CMissionShip const& other)
     return *this;
 }
 
-// The body releases and clears the guide; the member handle is null by the time
-// it is destroyed.
 // Retail: 0x06ed2c20
 CMissionShip::~CMissionShip()
 {
@@ -555,7 +518,6 @@ void CMissionObject::LoadMission(INIReader* reader)
     {
         if (reader->IsHeader("MsnLoot"))
         {
-            // The keys write the new last record.
             MissionLoots.push_back(MissionLoot());
             LoadMissionLootValues(reader, &MissionLoots.back());
         }
@@ -571,7 +533,6 @@ void CMissionObject::LoadMission(INIReader* reader)
         }
         else if (reader->IsHeader("MsnRandEnc"))
         {
-            // A local record, copied to the end of RandEncs when the section is done.
             MissionRandEnc record;
             while (reader->ReadValue())
             {
@@ -582,9 +543,7 @@ void CMissionObject::LoadMission(INIReader* reader)
                 }
                 else if (reader->IsValue("encounter_type"))
                 {
-                    // "TL_Attack" / "SP_Attack" replace both objects and the populator reads the
-                    // rest of the section into the parameters. Any other type
-                    // keeps the objects.
+                    // The populator reads the rest of the section into the parameters.
                     char const* type = reader->GetValueString(0);
                     char const* paramsName = nullptr;
                     char const* populatorName = nullptr;
@@ -614,7 +573,6 @@ void CMissionObject::LoadMission(INIReader* reader)
                         CreateRandEncPopulator(populatorName, &record.Populator.Pointer);
                         record.Populator->Parse(reader, record.Params);
                     }
-                    // For every type.
                     record.Params->Labels.push_back(record.NicknameID.ID);
                     record.Params->Labels.push_back(ID_MISSION_RANDOM_ENCOUNTER);
                     record.Params->ControllerID = ControllerID;
@@ -625,7 +583,7 @@ void CMissionObject::LoadMission(INIReader* reader)
         }
         else if (reader->IsHeader("ObjList"))
         {
-            // A duplicate id keeps the first list.
+            // Of two lists with one id the first is kept.
             MissionDirectiveList directives;
             IDString nickname;
             nickname.Clear();
@@ -635,7 +593,7 @@ void CMissionObject::LoadMission(INIReader* reader)
         }
         else if (reader->IsHeader("MetaBehavior"))
         {
-            // A duplicate id keeps the first list.
+            // Of two lists with one id the first is kept.
             MissionMetaBehaviorList objects;
             IDString nickname;
             nickname.Clear();
@@ -645,8 +603,8 @@ void CMissionObject::LoadMission(INIReader* reader)
         }
         else if (reader->IsHeader("Dialog"))
         {
-            // The first value is read without a test and must be "nickname", else the section
-            // is skipped. A duplicate id keeps the first dialog.
+            // The first value must be "nickname", else the section is skipped. Of two dialogs
+            // with one id the first is kept.
             reader->ReadValue();
             if (reader->IsValue("nickname"))
             {
@@ -665,8 +623,7 @@ void CMissionObject::LoadMission(INIReader* reader)
         }
         else if (reader->IsHeader("NNObjective"))
         {
-            // A mission without a player record has no objective list; the section is
-            // skipped.
+            // Without a player record there is no list for the objectives.
             CMissionPlayer* const player = GetFirstPlayer();
             if (player != nullptr)
                 LoadNNObjective(reader, this, &player->GetObjectives());

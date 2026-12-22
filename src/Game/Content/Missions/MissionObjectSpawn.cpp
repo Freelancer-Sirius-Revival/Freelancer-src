@@ -28,8 +28,7 @@
 
 namespace
 {
-    // Use the voice's first supported gender for a random name. A missing voice
-    // or a voice without either role leaves the choice to the faction.
+    // A random name uses the first gender the voice has; without one the faction chooses.
     void SetMissionNpcName(CMissionShip const& ship, MsnNpc const& npc, NpcNameParams& name,
                            CContentNpcShipParams& params)
     {
@@ -68,7 +67,8 @@ namespace
             CreateMsnNpcReputation(&npc, &params.ReputationHandle);
     }
 
-    // A missing head selects a full faction costume. The voice has a separate fallback.
+    // A costume without a head is replaced by one of the faction. The voice is replaced
+    // separately.
     void SetMissionNpcAppearance(MsnNpc const& npc, CostumeGender gender, CContentNpcShipParams& params)
     {
         params.Voice = npc.Voice;
@@ -89,8 +89,8 @@ namespace
     }
 } // namespace
 
-// rel_pos uses the player or a named NPC as the origin. A missing anchor leaves
-// the offset in world coordinates.
+// rel_pos is relative to the player or a named NPC. Without that object the offset is in world
+// coordinates.
 void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float radius, Transform& placement)
 {
     TransformSetIdentity(placement);
@@ -122,12 +122,13 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
             PlaceFacingAnchor(&anchor, &group.RelPosHeading, &group.RelPosRange, &placement);
         else
         {
-            // With this flag, rel_pos leaves the initial identity rotation intact.
+            // rel_pos leaves the rotation at identity.
             GetRelativeSpawnPosition(anchor, group.RelPosHeading, group.RelPosRange, placement.translation);
         }
     }
 
-    // Check clearance in the player's current system, even for an explicit group system.
+    // The clearance is checked in the player's system, even when the group names another
+    // system.
     if (FindContentPlayerState(PlayerID) == nullptr)
         return;
     CSystemInfo* const playerSystem = PlayerState->GetSystemRecord();
@@ -145,7 +146,7 @@ void CMissionObject::ResolveShipPlacement(MissionShipGroup const& group, float r
     placement.translation = position;
 }
 
-// init_metabehavior replaces init_objectives with its first guide.
+// init_metabehavior replaces init_objectives.
 void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, CContentNpcShipParams& params)
 {
     std::map<unsigned int, MissionDirectiveList>::iterator objectives = ObjLists.find(ship.InitObjectives.ID);
@@ -161,7 +162,6 @@ void CMissionObject::SetInitialShipOrders(CMissionShip const& ship, CContentNpcS
     if (params.GuideDesc == guide)
         return;
 
-    // Assigning a raw guide to the handle does not acquire a reference.
     if (params.GuideDesc != nullptr)
         params.GuideDesc->Release();
     params.GuideDesc = guide;
@@ -206,8 +206,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         Transform placement;
         ResolveShipPlacement(*group, ship.Radius, placement);
 
-        // Only slot zero can move the formation origin. If skipped, the group's
-        // original transform remains in effect.
+        // Only the first ship moves the origin of the formation.
         if (&ship == &group->Ships.front())
             formationOrigin = placement;
 
@@ -228,7 +227,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         params.Priority = ship.Priority;
         params.HitPoints = ship.HitPoints;
 
-        // NPC_SHIP_CREATED looks up the first slot with this nickname.
+        // NPC_SHIP_CREATED reads the flag from the first ship with this nickname.
         CMissionShip* const named = FindMissionShip(&params.Nickname);
         if (named != nullptr)
             named->Jumper = ship.Jumper;
@@ -256,7 +255,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         system->CreateNpcShips(&blocks, dockTarget, nullptr);
 }
 
-// Spawn in the player's current system and restore the saved flags for this nickname.
+// Spawns in the player's system and applies the saved flags of this nickname.
 // Retail: 0x06f169a0
 bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 {
@@ -266,23 +265,19 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     if (system == nullptr)
         return false;
 
-    // The SolarInfo template.
     pub::SpaceObj::SolarInfo info;
     std::memset(&info, 0, sizeof(info));
     info.HitPts = -1;
 
-    // The record's id is its nickname id.
+    // The solar's id is the id of its nickname.
     std::strcpy(info.Nickname, solar->Nickname.Data);
     solar->SpaceObjID = pub::GetNicknameID(info.Nickname);
     info.ControllerID = ControllerID;
     info.SolarArchID = solar->ArchetypeID;
     info.SystemID = system->GetSystemID();
 
-    // A solar with a positive radius whose record position is taken moves to an empty spot.
-    // The gender starts as the system record pointer, or as POS_SEL_3D_VOLUME after the
-    // GetEmptyPos branch. PickGender overwrites it only when the faction has voices, so
-    // otherwise PickSpaceCostume compares this leftover (a heap pointer or 3) with the costume
-    // genders (0/1/2) and never matches.
+    // A solar with a radius moves to an empty spot when its place is taken. When the faction
+    // has no voice, genderSlot keeps a value that matches no gender.
     int genderSlot = (int)reinterpret_cast<uintptr_t>(system);
     Vector position = solar->Position;
     if (solar->Radius > 0.0f)
@@ -312,7 +307,6 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     info.CostumeBody = solar->SpaceCostume.PartIDs[COSTUME_BODY];
     info.CostumeLeftHand = solar->SpaceCostume.PartIDs[COSTUME_LEFT_HAND];
     info.CostumeRightHand = solar->SpaceCostume.PartIDs[COSTUME_RIGHT_HAND];
-    // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY.
     info.CostumeAccessoryCount = (int)solar->SpaceCostume.AccessoryCount;
     if (info.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
         info.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
@@ -326,7 +320,6 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     }
     pub::Reputation::SetAffiliation(info.VibeGroupID, solar->Faction);
 
-    // No head or no voice: the faction's picks, starting from genderSlot (see above).
     if (!IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]) || !IsSetID(solar->VoiceID))
     {
         CFactionProps* faction = GetFactionProps(&solar->Faction);
@@ -336,8 +329,6 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
             int const gender = faction->PickGender(&picked) ? (int)picked : genderSlot;
             if (!IsSetID(solar->SpaceCostume.PartIDs[COSTUME_HEAD]))
             {
-                // info's costume fields go through a Costume copy. The pick writes it only on
-                // success, so the round trip leaves info as it was otherwise.
                 Costume infoCostume;
                 infoCostume.PartIDs[COSTUME_HEAD] = info.CostumeHead;
                 infoCostume.PartIDs[COSTUME_BODY] = info.CostumeBody;
@@ -378,7 +369,6 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     for (unsigned int labelID : solar->LabelIDs)
         LabelObjects.insert(std::make_pair(labelID, solar->SpaceObjID));
 
-    // [Invulnerables] rows of this nickname (strcmp).
     for (MissionInvulnerable const& invulnerable : Invulnerables)
     {
         if (std::strcmp(solar->Nickname.Data, invulnerable.Nickname.Data) != 0)
@@ -387,7 +377,6 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
                                      invulnerable.MaxHPLoss);
     }
 
-    // [Decloaked] rows of this nickname.
     for (FixedString<0x30> const& decloakedName : DecloakedNames)
     {
         if (std::strcmp(solar->Nickname.Data, decloakedName.Data) != 0)
@@ -397,7 +386,6 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
         pub::SpaceObj::ActivateEquipment(solar->SpaceObjID, &equipInfo);
     }
 
-    // A [MarkObj] name equal to the nickname.
     std::list<FixedString<0x30>>::iterator markIt = MarkObjNames.begin();
     for (; markIt != MarkObjNames.end(); ++markIt)
     {
@@ -411,7 +399,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     return true;
 }
 
-// Apply the offset in world coordinates. A missing relative anchor prevents the spawn.
+// The offset is in world coordinates. Without its object the loot is not spawned.
 // Retail: 0x06f16fa0
 void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 {
@@ -427,7 +415,6 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     int result;
     if (loot->RelPos)
     {
-        // The anchor; none: nothing is created.
         unsigned int const anchor = GetLabelObjectID(&loot->RelPosObj);
         if (!IsSetID(anchor))
             return;
@@ -459,17 +446,14 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     }
 }
 
-// Spawn all matching records and return the last result.
 // Retail: 0x06f171e0
 bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform const* placement)
 {
     bool result = false;
     for (MissionSolar& solar : MissionSolars)
     {
-        // Every record of that nickname, not only the first.
         if (_stricmp(solar.Nickname.Data, name->Data) != 0)
             continue;
-        // A given placement replaces the record's transform for the spawn only.
         Vector const savedPosition = solar.Position;
         Matrix const savedOrientation = solar.Orientation;
         if (placement != nullptr)
@@ -484,7 +468,6 @@ bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform 
     return result;
 }
 
-// The cached player state is not null-tested.
 // Retail: 0x06f171a0
 void CMissionObject::DestroyMissionObjects()
 {
@@ -495,7 +478,6 @@ void CMissionObject::DestroyMissionObjects()
         system->DestroyMissionObjects();
 }
 
-// The NPC goes into NpcObjects; its [Invulnerables] and [Decloaked] rows are applied.
 void CMissionObject::RegisterNpc(CContentNpcShip* const* npcParms)
 {
     CContentNpcShip* npc = *npcParms;

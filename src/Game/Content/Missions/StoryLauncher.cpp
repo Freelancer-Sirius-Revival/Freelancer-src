@@ -27,8 +27,8 @@ namespace
         unsigned int m_ControllerID;
     };
 
-    // Fills g_SpecificNpcs from missions\specific_npc.ini; neither the open nor
-    // LoadNpcCharacterDesc is result-tested, and a repeated nickname keeps the first.
+    // Fills g_SpecificNpcs from missions\specific_npc.ini. Of two NPCs with one nickname the
+    // first is kept.
     // Retail: 0x06ea6ff0
     CStoryLauncher::CStoryLauncher(unsigned int const* controllerID)
         : m_ControllerID(*controllerID)
@@ -48,14 +48,12 @@ namespace
         }
     }
 
-    // Empties the process-wide table g_SpecificNpcs.
     // Retail: 0x06ea7350
     CStoryLauncher::~CStoryLauncher()
     {
         g_SpecificNpcs.clear();
     }
 
-    // PLAYER_LOGIN carries the player id.
     // Retail: 0x06ea6f50
     void CStoryLauncher::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
     {

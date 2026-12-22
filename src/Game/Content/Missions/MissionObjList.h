@@ -1,20 +1,10 @@
 // The [ObjList] directives: the commands a mission ini or a guide gives an NPC ship (goto,
-// dock, formation, ...), one class per directive type.
-//
-// LoadObjList reads an [ObjList] section into a list of directives; CreateObjListDirective
-// builds one directive per type; CContentShipBase runs them one after the other through
-// Execute. The guides build them through the factory and the setters below. Every class
-// derives from CObjListDirective (ObjListDirective.h) and embeds one pub::AI op. Each class is
-// named after the [ObjList] key that creates it.
+// dock, formation, ...), one class per [ObjList] key. The ship runs them one after the other
+// through Execute; a directive whose object does not exist is finished at once.
 //
 // Retail: Content.dll.
 
 #pragma once
-
-// Members the factory does not write (the goto directives' m_FailTextID,
-// CObjListSetPriority::m_Priority) start at 0; Parse writes them before any reader runs. The
-// guide directives' m_FailTextID starts at DEFAULT_FAIL_TEXT_ID, the text a guide built without
-// a script line gives.
 
 #include "ObjListDirective.h"
 #include "Common/PubAI.h"
@@ -25,15 +15,13 @@
 
 class INIReader;
 class CContentShipBase;
-struct Formation;            // Formations.h
+struct Formation;
 
-// *out = a new directive of the given type (OBJLIST_AVOIDANCE .. OBJLIST_WAIT_FOR_PLAYER_MANEUVER
-// and OBJLIST_TRACTOR_BEAM; any other type gives null); returns *out != null.
+// False, with *out null, for a type without a class.
 bool __cdecl CreateObjListDirective(ObjListDirectiveType type, CObjListDirective** out);
 
-// Reads one [ObjList] section. *outNickname is CreateID("") first, then the "nickname" key;
-// every directive key appends a new directive (its name is the whole line, then its Parse) to
-// list, which holds one reference on it.
+// Appends a new directive for every directive key; the list holds one reference on each.
+// *outNickname is the id of the "nickname" key.
 void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
                          unsigned int* outNickname);
 
@@ -62,7 +50,7 @@ public:
     pub::AI::CDirectiveDelayOp Op;
 };
 
-// "Idle": the ship idles. Parse is the base's.
+// "Idle": the ship idles.
 class CObjListIdle : public CObjListDirective
 {
 public:
@@ -88,12 +76,11 @@ public:
 
     pub::AI::CDirectiveGotoOp Op;
 private:
-    // The text the mission fails with when the player does not follow this ship
-    // (GUIDE_NOT_FOLLOWED, CContentNpcShip::OnCommLineDone); DEFAULT_FAIL_TEXT_ID is the
-    // default text. The same member in GotoSpline, GotoVec, Follow, Guide and GuideShip.
-    int m_FailTextID = 0;                             // Parse: 1, value 9
-    FixedString<0x30> m_TargetName;                        // -> Op.TargetID
-    FixedString<0x30> m_ObjectName;                        // -> Op.TetherObjectID
+    // The mission fails with this text when the player does not follow the ship;
+    // DEFAULT_FAIL_TEXT_ID stands for the default text.
+    int m_FailTextID = 0;
+    FixedString<0x30> m_TargetName;
+    FixedString<0x30> m_ObjectName;
 };
 
 // "GotoSpline": the ship flies along a spline of four points.
@@ -109,8 +96,8 @@ public:
 
 private:
     pub::AI::CDirectiveGotoOp m_Op;
-    int m_FailTextID = 0;                             // Parse: 1, value 20
-    FixedString<0x30> m_ObjectName;                        // -> m_Op.TetherObjectID
+    int m_FailTextID = 0;
+    FixedString<0x30> m_ObjectName;
 };
 
 // "GotoVec": the ship flies to a point.
@@ -121,8 +108,8 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() override;
-    // Goes to *destination without flying through it; objectID becomes the tether object
-    // only when it holds an id value.
+    // Goes to the point without flying through it. The object becomes the tether object when
+    // the id is set.
     void SetDestination(Vector const* destination, float range, float maxSpeed,
                         unsigned int objectID, bool noCruise, bool cruise);
 
@@ -130,8 +117,8 @@ public:
 
     pub::AI::CDirectiveGotoOp Op;
 private:
-    int m_FailTextID = 0;                             // Parse: 1, value 11
-    FixedString<0x30> m_ObjectName;                        // -> Op.TetherObjectID
+    int m_FailTextID = 0;
+    FixedString<0x30> m_ObjectName;
 };
 
 // "Trail": the ship trails a target at a distance.
@@ -148,7 +135,7 @@ public:
 
 private:
     pub::AI::CDirectiveTrailOp m_Op;
-    FixedString<0x30> m_TargetName;                        // -> m_Op.TargetID
+    FixedString<0x30> m_TargetName;
 };
 
 // "Follow": the ship follows a target at an offset.
@@ -163,8 +150,8 @@ public:
     int GetFailTextID() const override { return m_FailTextID; }
 
 private:
-    int m_FailTextID = 0;                             // Parse: 1 (no value)
-    FixedString<0x30> m_TargetName;                        // -> m_Op.TargetID
+    int m_FailTextID = 0;
+    FixedString<0x30> m_TargetName;
     pub::AI::CDirectiveFollowOp m_Op;
 };
 
@@ -185,8 +172,8 @@ public:
 
 private:
     pub::AI::CDirectiveGuideOp m_Op;
-    int m_FailTextID = DEFAULT_FAIL_TEXT_ID;          // Parse: 1, value 19
-    FixedString<0x30> m_TargetName;                        // -> m_Op.GotoParams.TetherObjectID
+    int m_FailTextID = DEFAULT_FAIL_TEXT_ID;
+    FixedString<0x30> m_TargetName;                        // the ship that follows
 };
 
 // "GuideShip": the ship leads a target to an object while the target follows it.
@@ -202,9 +189,9 @@ public:
 
 private:
     pub::AI::CDirectiveGuideOp m_Op;
-    int m_FailTextID = DEFAULT_FAIL_TEXT_ID;          // Parse: 1, value 17
-    FixedString<0x30> m_ObjectName;                        // -> m_Op.GotoParams.TargetID
-    FixedString<0x30> m_TargetName;                        // -> m_Op.GotoParams.TetherObjectID
+    int m_FailTextID = DEFAULT_FAIL_TEXT_ID;
+    FixedString<0x30> m_ObjectName;                        // the destination
+    FixedString<0x30> m_TargetName;                        // the ship that follows
 };
 
 // "Face": the ship turns to face an object or a point.
@@ -218,7 +205,7 @@ public:
 
 private:
     pub::AI::CDirectiveFaceOp m_Op;
-    FixedString<0x30> m_TargetName;                        // -> m_Op.TargetID
+    FixedString<0x30> m_TargetName;
 };
 
 // "SetLifeTime": sets the lifetime of the ship and its formation mates.
@@ -245,9 +232,8 @@ private:
     ScriptPriority m_Priority = SCRIPT_PRIORITY_ALWAYS_EXECUTE;
 };
 
-// "StayInRange" and "StayOutOfRange": keep the ship and its formation mates inside or outside
-// a box, a sphere, or a sphere around a named object. The two classes differ only in the
-// value Parse gives m_Op.ZoneInvertMode first (INVERT_NORMAL / INVERT_INVERTED).
+// "StayInRange" and "StayOutOfRange": keep the ship and its formation mates inside or outside a
+// box, a sphere, or a sphere around a named object.
 class CObjListStayInRange : public CObjListDirective
 {
 public:
@@ -255,12 +241,12 @@ public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
     ObjListDirectiveType GetType() override;
-    // A sphere of the given radius around *center, not inverted.
+    // The ship stays inside the sphere.
     void SetSphere(Vector const* center, float radius);
 
 private:
     pub::AI::CSetZoneBehaviorParams m_Op;
-    FixedString<0x30> m_ObjectName;                        // -> m_Op.TargetID
+    FixedString<0x30> m_ObjectName;
 };
 
 class CObjListStayOutOfRange : public CObjListDirective
@@ -273,7 +259,7 @@ public:
 
 private:
     pub::AI::CSetZoneBehaviorParams m_Op;
-    FixedString<0x30> m_ObjectName;                        // -> m_Op.TargetID
+    FixedString<0x30> m_ObjectName;
 };
 
 // "MakeNewFormation": forms a formation of the ship and the named ships.
@@ -287,7 +273,7 @@ public:
 private:
     Formation* m_Formation = nullptr;
     std::vector<FixedString<0x30>> m_MemberNames;
-    bool m_AddFollowers = false;                      // "ADD_FOLLOWERS"
+    bool m_AddFollowers = false;
 };
 
 // "FollowPlayer": the named ships follow the ship at the offsets of their formation slots.
@@ -303,7 +289,7 @@ private:
     std::vector<FixedString<0x30>> m_MemberNames;
 };
 
-// "BreakFormation": the ship leaves its formation. Parse is the base's.
+// "BreakFormation": the ship leaves its formation.
 class CObjListBreakFormation : public CObjListDirective
 {
 public:
@@ -311,8 +297,7 @@ public:
     ObjListDirectiveType GetType() override;
 };
 
-// "CancelObjective": cancels the ship's directives, or takes it out of its formation. Parse
-// is the base's.
+// "CancelObjective": cancels the ship's directives, or takes it out of its formation.
 class CObjListCancelObjective : public CObjListDirective
 {
 public:
@@ -332,7 +317,7 @@ public:
 
     pub::AI::CDirectiveDockOp Op;
 private:
-    FixedString<0x30> m_ObjectName;                        // -> Op.TetherObjectID
+    FixedString<0x30> m_ObjectName;
 };
 
 // "InstantTradelane": puts the ship into a trade lane at once.
@@ -341,7 +326,7 @@ class CObjListInstantTradelane : public CObjListDirective
 public:
     bool Execute(CContentShipBase* ship) override;
     void Parse(INIReader* reader) override;
-    // OBJLIST_DOCK (same body as CObjListDock::GetType).
+    // Returns OBJLIST_DOCK.
     ObjListDirectiveType GetType() override;
     void SetLane(unsigned int const* tradeLaneID, float offset,
                  unsigned int const* nextRingID);
@@ -375,12 +360,11 @@ public:
     ObjListDirectiveType GetType() override;
 
 private:
-    // BehaviorName points at m_BehaviorName.
     pub::AI::CDirectiveWaitForPlayerManeuverOp m_Op;
     char m_BehaviorName[0x20];
 };
 
-// A tractor beam on one target. No [ObjList] key creates it; Parse is the base's.
+// A tractor beam on one target. No [ObjList] key creates it.
 class CObjListTractorBeam : public CObjListDirective
 {
 public:

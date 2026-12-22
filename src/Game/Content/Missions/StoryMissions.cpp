@@ -1,9 +1,5 @@
-// The story mission controllers Mission_01a, Mission_01b, Mission_02..13 and GenericMission,
-// and the factory function CreateInstance calls for each.
-//
-// Each class derives from the script mission CMissionScript (MissionScript.h), sets its
-// chapter numbers and loads its mission ini; a few add their own message handling or save
-// block (Mission_01a, Mission_01b, Mission_13).
+// The story missions Mission_01a, Mission_01b, Mission_02 to Mission_13 and GenericMission, and
+// the factory function of each. Each class sets its chapter numbers and loads its mission ini.
 //
 // Retail: Content.dll.
 
@@ -28,28 +24,22 @@
 #include <new>
 #include <string.h>
 
-// Mission_01a..Mission_13 / GenericMission over CMissionScript (MissionScript.h), whose base
-// is CMissionObject (MissionObject.h).
-
 // Types and helpers local to this file.
 namespace
 {
-    // Constants local to this file.
-    // The mission states Mission_01a and Mission_01b start in; neither is a
-    // MISSION_STATE_* value, so ApplyDesiredMissionState only records them.
+    // Start states without a MISSION_STATE_* value, which ApplyDesiredMissionState only
+    // records.
     constexpr int MISSION01A_START_STATE = 3;
     constexpr int MISSION01B_START_STATE = 4;
 
-    // Base ids looked up by the Mission_01a ctor.
     unsigned int s_Li0101BaseID = 0;
     unsigned int s_Li0102BaseID = 0;
 
-    // GenericMission: a script mission whose ini path comes from the story save.
+    // A script mission whose ini path comes from the save.
     class CGenericMission : public CMissionScript
     {
     public:
-        // Only CStory::OnLoad creates a GenericMission, so the parms are a
-        // CStoryOnLoadCreateParms; the path is not validated.
+        // parms is a CStoryOnLoadCreateParms; only CStory::OnLoad creates this mission.
         // Retail: 0x06ea1220
         CGenericMission(unsigned int const* controllerID, CStoryMissionCreateParms const* parms)
             : CMissionScript(controllerID, parms)
@@ -68,12 +58,11 @@ namespace
         void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
-        // Once-flag: set when the player first enters Li01_01_Base; gates the
-        // [Mission01aSave] block.
+        // Set when the player first enters Li01_01_Base. The save has a [Mission01aSave] block
+        // only then.
         bool m_BaseEnterHandled;
     };
 
-    // The heartbeat is set to MISSION_HEARTBEAT_INTERVAL again here.
     // Retail: 0x06ea1880
     CMission01a::CMission01a(unsigned int const* controllerID,
                              CStoryMissionCreateParms const* parms)
@@ -89,7 +78,7 @@ namespace
         pub::GetBaseID(s_Li0102BaseID, "Li01_02_Base");
     }
 
-    // Apply the pending state on the first entry to Li01_01_Base. Only then save the state.
+    // The first entry to Li01_01_Base applies the pending state.
     // Retail: 0x06ea1b60
     void CMission01a::HandleMissionMessage(pub::Controller::Message messageID,
                                            void const* messageParms)
@@ -167,8 +156,7 @@ namespace
     private:
         void LoadSuccessState(INIReader* reader);
 
-        // Once-flag: set by BASE_ENTER after the group join, by PLAYER_LOAD and by
-        // LoadSuccessState.
+        // Set by the first BASE_ENTER or by a load.
         bool m_BaseEnterHandled;
     };
 
@@ -272,10 +260,9 @@ namespace
         }
     }
 
-    // One of the chapters Mission_02 .. Mission_12: the joined chapter, save description and mission INI.
+    // The data of one chapter mission.
     struct StoryChapterRow
     {
-        // The original also lists the unused start chapter and title string ID.
         StoryChapter JoinedChapter;
         unsigned int JoinSaveStringID;
         char const* INIPath;
@@ -296,7 +283,6 @@ namespace
         {STORY_CHAPTER_MISSION12_ACCEPTED, 0x81b0, "Missions\\M12\\m12.ini"},
     };
 
-    // Mission_02 .. Mission_12.
     class CChapterMission : public CMissionScript
     {
     public:
@@ -321,7 +307,6 @@ namespace
             LoadMissionINI("Missions\\M13\\m13.ini");
         }
 
-        // Calls the CMissionScript body directly.
         // Retail: 0x06ea5b50
         void OnMissionSucceed() override
         {

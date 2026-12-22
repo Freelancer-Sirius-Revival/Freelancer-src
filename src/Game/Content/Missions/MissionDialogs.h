@@ -1,10 +1,8 @@
 // Mission dialogs: a mission ini's [Dialog] section as spoken comm lines between ship objects.
 //
-// The section (read by CMissionObject::LoadMission) becomes one MissionDialog in the global
-// map g_MissionDialogs under CreateID of its nickname. Act_StartDialog starts one through
-// StartMissionDialog: every speaker object gets its lines as pending comms
-// (CContentSpaceObj::PendingComms, one sent when the line before it ends), and the first line
-// is sent at once. CMissionScript::EndMission empties the map.
+// The section becomes one MissionDialog in g_MissionDialogs. Act_StartDialog starts it: every
+// speaker gets its lines as pending comms, each sent when the line before it ends, and the
+// first line is sent at once.
 //
 // Retail: Content.dll.
 
@@ -20,26 +18,21 @@
 class INIReader;
 struct CSystemInfo;
 
-// The duration of a mission comm whose receiver is a player's ship (Act_SendComm,
-// Act_EtherComm and a dialog's first line); other comms take 0.5f.
+// The duration of a mission comm to a player's ship; other comms take 0.5f.
 constexpr float PLAYER_TARGET_COMM_DURATION = 1.0f;
 
-// One "line = speaker, target, line nickname" value of a [Dialog] section, an element of its
-// speaker's vector (appended by MissionDialog::Load).
+// One "line = speaker, target, line nickname" value of a [Dialog] section.
 struct MissionDialogLine
 {
-    FixedString<0x30> Speaker;                        // value 0 (the speaker's map key)
-    FixedString<0x30> Target;                         // value 1 (empty when absent)
-    // The first line of the section (the id before it is not set);
-    // StartMissionDialog sends this line at once.
+    FixedString<0x30> Speaker;
+    FixedString<0x30> Target;                         // empty when absent
+    // The first line of the section, sent at once.
     bool First;
-    // The pending comm the speaker gets: Key = the id of the line before this one in the
-    // section (0 for the first), TextID = pub::GetNicknameID of value 2, TargetID = the target's
-    // SpaceObj id (written by StartMissionDialog).
+    // Its Key is the id of the line before this one, 0 for the first.
     SpaceObjPendingComm Comm;
 };
 
-// The speaker map's order: the key chars compared byte by byte, unsigned (strcmp < 0).
+// Sorts by the bytes of the name, unsigned.
 struct MissionDialogSpeakerLess
 {
     bool operator()(FixedString<0x30> const& a, FixedString<0x30> const& b) const
@@ -48,29 +41,22 @@ struct MissionDialogSpeakerLess
     }
 };
 
-// One dialog: the value of a g_MissionDialogs entry.
 struct MissionDialog
 {
-    // The rest of a [Dialog] section. "line" values go to the speaker's
-    // vector (the speaker added on first use), each one keyed on the id of the line before it;
-    // "system" sets System (FindSystemInfo of pub::GetSystemID); other values are skipped.
     void Load(INIReader* reader);
-    // False when the player is in another system than the dialog's.
-    // Without a system nothing happens (true). Otherwise every speaker (by name: a mission
-    // object, or "Player") gets its lines as pending comms, each line's target is resolved,
-    // and the first line is sent from its speaker (duration PLAYER_TARGET_COMM_DURATION when it
-    // goes to a player's ship, else 0.5f). False when any speaker or target was not found.
+    // False when the player is in another system than the dialog, or when a speaker or target
+    // was not found. A dialog without a system does nothing.
     bool Start(unsigned int const* playerID);
 
-    unsigned int ControllerID;                    // the mission's controller, for FindObjectIDByName
+    unsigned int ControllerID;                    // of the mission
     // Speaker name -> its lines in section order.
     std::map<FixedString<0x30>, std::vector<MissionDialogLine>, MissionDialogSpeakerLess> Speakers;
-    CSystemInfo* System;                          // "system" (null when absent)
+    CSystemInfo* System;                          // null when absent
 };
 
-// Dialog nickname id -> dialog. Inserted by CMissionObject::LoadMission (a duplicate id keeps
-// the first dialog); erased whole by CMissionScript::EndMission.
+// By the id of the nickname; of two dialogs with one id the first is kept. Emptied when the
+// mission ends.
 extern std::map<unsigned int, MissionDialog> g_MissionDialogs;
 
-// Start of the dialog *dialogID, false when there is none.
+// False when there is no such dialog.
 bool __cdecl StartMissionDialog(unsigned int const* dialogID, unsigned int const* playerID);

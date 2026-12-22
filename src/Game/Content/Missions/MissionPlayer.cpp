@@ -9,10 +9,6 @@
 #include "Server/Pub.h"
 #include "Resources/StringIDs.h"
 
-// ---------------------------------------------------------------------------------------
-// CMissionPlayer
-// ---------------------------------------------------------------------------------------
-
 CMissionPlayer::CMissionPlayer(unsigned int playerID, CMissionObject* mission)
     : m_PlayerID(playerID)
     , m_Mission(mission)
@@ -61,7 +57,6 @@ void CMissionPlayer::SendObjectives()
 
     m_Mission->ObjectiveResendTimer = 0.0f;
 
-    // Visible objectives whose BuildDescription succeeds.
     unsigned int count = 0;
     for (CMissionObjective* objective : m_Objectives.GetObjectives())
     {
@@ -79,9 +74,6 @@ void CMissionPlayer::SendObjectives()
         return;
     }
 
-    // Every element starts active. The fill loop below writes one entry per visible objective
-    // without the BuildDescription test, so it would write past the array if a
-    // BuildDescription failed above (every override returns true).
     pub::Player::MissionObjective* sent = new pub::Player::MissionObjective[count];
     for (unsigned int slot = 0; slot < count; ++slot)
         sent[slot].Type = NN_OBJECTIVE_ACTIVE;
@@ -95,7 +87,6 @@ void CMissionPlayer::SendObjectives()
         }
         if (!m_ForceResendObjectives && (objective->Objective.Type & OBJECTIVE_REQUEST_PENDING) != 0)
         {
-            // Already sent (IsSame on a kept clone)?
             bool known = false;
             for (CMissionObjective* keptObjective : m_SentObjectives.GetObjectives())
             {
@@ -107,8 +98,6 @@ void CMissionPlayer::SendObjectives()
             }
             if (known)
             {
-                // Clear OBJECTIVE_KEEP_REQUESTS if set; else the history request, and then
-                // OBJECTIVE_KEEP_PENDING if set, otherwise the pending request.
                 unsigned int type = objective->Objective.Type;
                 if ((type & OBJECTIVE_KEEP_REQUESTS) != 0)
                 {
@@ -127,7 +116,6 @@ void CMissionPlayer::SendObjectives()
             }
             else
             {
-                // Keep a clone in m_SentObjectives.
                 objective->Objective.Type &= ~(unsigned int)OBJECTIVE_KEEP_PENDING;
                 CMissionObjective* kept = objective->Clone();
                 m_SentObjectives.PushBack(kept);
@@ -154,7 +142,6 @@ void CMissionPlayer::ClearObjectives()
     m_Objectives.Clear();
 }
 
-// temp is destroyed before backup; both delete their elements.
 // Retail: 0x06f1cee0
 void CMissionPlayer::SendPlaceholderObjective()
 {

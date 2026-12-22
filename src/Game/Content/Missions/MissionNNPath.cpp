@@ -35,17 +35,12 @@ namespace
     DecompExtended::Registration s_NNPathKeysRegistration(NN_PATH_KEYS);
 } // namespace
 
-// ---------------------------------------------------------------------------------------
-// MissionNNPath
-// ---------------------------------------------------------------------------------------
-
 // Only the latest timer id can trigger a path update.
 void MissionNNPath::StartTimer()
 {
     unsigned int const id = g_ContentNextUniqueID;
     g_ContentNextUniqueID = id + 1;
     m_TimerID = id;
-    // The interval of the path updates, in seconds.
     constexpr float NN_PATH_TIMER_SECONDS = 1.0f;
     pub::Controller::TimerExpired timer;
     timer.TimerID = id;
@@ -151,7 +146,6 @@ NNPathState MissionNNPath::HandleMessage(pub::Controller::Message messageID, voi
     }
 
     case Message::TIMER_EXPIRED:
-        // This path's timer, not while docked.
         if (static_cast<pub::Controller::TimerExpired const*>(messageParms)->TimerID != m_TimerID ||
             m_State == NN_PATH_SUSPENDED)
             return m_State;
@@ -201,13 +195,8 @@ void MissionNNPath::Load(INIReader* reader, CMissionObject* mission)
     m_Mission = mission;
 }
 
-// In the path's system with a ship, the target is the label's object (resolved once;
-// GetLocation runs even for 0); elsewhere it is the next gate (GetNextHopConnectionObject) and
-// the destination its position (GetConnectionPosition). The path search uses the target
-// radius plus the configured margin.
-// One leg or none left in the path's system switches to m_TargetIDs and, the first time,
-// NN_PATH_ARRIVED. BuildPathObjectives builds the objectives (types OBJECTIVE_STATE_LISTED,
-// OBJECTIVE_STATE_NO_NUMBER, OBJECTIVE_STATE_LISTED).
+// In the path's system the target is the labelled object, elsewhere the next gate on the way.
+// With at most one leg left in the path's system the objectives use m_TargetIDs.
 // Retail: 0x06f1c530
 void MissionNNPath::Rebuild()
 {
@@ -219,7 +208,7 @@ void MissionNNPath::Rebuild()
         return;
 
     unsigned int target = 0;
-    // The destination stays zero when GetConnectionPosition finds no connection.
+    // Zero when no connection is found.
     Vector destination = {0.0f, 0.0f, 0.0f};
     bool const hasShip = owner->PlayerState->GetShipObject() != nullptr;
     if (system->GetSystemID() == m_SystemID)
@@ -252,7 +241,6 @@ void MissionNNPath::Rebuild()
     m_Objectives.Clear();
     m_Legs.clear();
     float const radius = m_TargetRadius + s_NavPathTargetMargin;
-    // The BuildNNPath result is not read.
     Vector playerPosition;
     BuildNNPath(system, owner->PlayerState->GetPosition(&playerPosition), &destination, &m_Legs,
                 &radius);
@@ -272,8 +260,8 @@ void MissionNNPath::Rebuild()
                                OBJECTIVE_STATE_LISTED, nullptr);
 }
 
-// Send the full requested count. Failed descriptions leave active entries with empty text
-// at the end of the array.
+// An objective whose description cannot be built leaves an active entry with an empty text at
+// the end of the array.
 // Retail: 0x06f1c7c0
 void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
 {
@@ -305,7 +293,6 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
             type = OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED;
             m_State = NN_PATH_TIMER_RUNNING;
         }
-        // Every objective but the first is unnumbered.
         objective->Objective.Type = index != 0 ? (unsigned int)OBJECTIVE_STATE_NO_NUMBER : type;
         sent[(size_t)index].Type = objective->Objective.Type;
         sent[(size_t)index].Description = objective->Objective.Description;
@@ -317,7 +304,6 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
                                       m_Mission->MissionType, m_Mission->MissionOffer);
 }
 
-// The list's Owner is left alone.
 // Retail: 0x06f1c990
 void MissionNNPath::Reset()
 {
