@@ -34,13 +34,6 @@ CEquipmentObj::CEquipmentObj(Class objectClass)
 {
 }
 
-// Retail: 0x06292d40
-CEquipmentObj::CEquipmentObj(CEquipmentObj const& other)
-    : CObject(other)
-{
-    // No fields of its own.
-}
-
 // Retail: 0x06292f30
 CEquipmentObj::~CEquipmentObj()
 {

@@ -191,49 +191,6 @@ void AnimScriptRef::Release()
     }
 }
 
-// The base copy constructors run first, then the CShip fields are copied. The watcher vectors
-// are copied exact-size with the watcher copy constructor, as std::vector does.
-// Retail: 0x06287bb0
-CShip::CShip(CShip const& other)
-    : CEqObj(other)
-    , PhySys::CController(other)
-    // The CSteering / CNudgeEngine / CStrafeEngine copy constructors do not retarget
-    // m_OwnerShip to this. ActionDB's implicit copy is a two-dword copy. m_FormationLeader
-    // re-watches the other ship's leader.
-    , m_FormationLeader(other.m_FormationLeader)
-    , m_FormationFollowers(other.m_FormationFollowers)
-    , m_FollowLeader(other.m_FollowLeader)
-    , m_FollowFollowers(other.m_FollowFollowers)
-    , m_Targeters(other.m_Targeters)
-    , m_Target(other.m_Target)
-    , m_BayAnim(other.m_BayAnim)
-    , m_Steering(other.m_Steering)
-    , m_NudgeEngine(other.m_NudgeEngine)
-    , m_StrafeEngine(other.m_StrafeEngine)
-    , m_Actions(other.m_Actions)
-{
-    GroupID = other.GroupID;
-    FormationOffset = other.FormationOffset;
-    m_FormationSpeed = other.m_FormationSpeed;
-    m_FollowOffset = other.m_FollowOffset;
-    m_JumpedOut = other.m_JumpedOut;
-    m_AtmosphereSolar = other.m_AtmosphereSolar;
-    m_GroupNameID = other.m_GroupNameID;
-    m_SubTargetIndex = other.m_SubTargetIndex;
-
-    m_Throttle = other.m_Throttle;
-    m_ThrustPower = other.m_ThrustPower;
-    m_MaxThrustPower = other.m_MaxThrustPower;
-    m_BayDoorCounter = other.m_BayDoorCounter;
-    m_BayState = other.m_BayState;
-    m_TradelaneSpeed = other.m_TradelaneSpeed;
-    m_UsingTradelane = other.m_UsingTradelane;
-    m_IsPlayer = other.m_IsPlayer;
-    m_AngularDragFactor = other.m_AngularDragFactor;
-    m_GunStatsDirty = other.m_GunStatsDirty;
-    m_GunStats = other.m_GunStats;
-}
-
 // Release active actions before stopping the bay and docking animations.
 // Retail: 0x062b09b0
 CShip::~CShip()

@@ -24,9 +24,6 @@ struct COMMON_API ShipGunStats
     {
     }
 
-    // User-declared so that no implicit move members are generated and exported.
-    ShipGunStats& operator=(ShipGunStats const&) = default;
-
     int ActiveGunCount;
     float AvgMuzzleVelocity;      // the launchers' muzzle velocity over active guns, averaged
     float MaxMunitionRange;       // farthest active non-seeker gun's CEGun::GetMunitionRange()
@@ -60,9 +57,6 @@ struct COMMON_API CShip : public CEqObj, public PhySys::CController
     };
 
     CShip();
-    // Exported; delegates to the CEqObj and PhySys::CController copy constructors (see
-    // Ship.cpp).
-    CShip(CShip const& other);
     virtual ~CShip();
 
     CShip& operator=(CShip const&) = delete;

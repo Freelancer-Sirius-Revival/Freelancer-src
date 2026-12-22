@@ -45,9 +45,6 @@ constexpr double BARREL_AIM_DISTANCE = 1.0e10;
 class COMMON_API CELauncher : public CAttachedEquip
 {
 public:
-    // Memberwise copy through CAttachedEquip(other) plus m_Projectile, m_RefireElapsed and
-    // m_Barrels.
-    CELauncher(CELauncher const& other);
     virtual ~CELauncher();
 
     virtual bool Update(float dt, unsigned flags) override;
@@ -163,7 +160,6 @@ public:
 
     CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype const* arch,
           bool missionFlag);
-    CEGun(CEGun const& other);
     virtual ~CEGun();
 
     virtual bool Update(float dt, unsigned flags) override;
@@ -248,8 +244,6 @@ class COMMON_API CEMineDropper : public CELauncher
 public:
     CEMineDropper(CEqObj* ownerObj, unsigned short equipID, Archetype::CMineDropperArchetype const* arch,
                   bool missionFlag);
-    // Adds no fields: plain CELauncher(other).
-    CEMineDropper(CEMineDropper const& other);
     virtual ~CEMineDropper();
     static CEMineDropper* __cdecl Cast(CEquip* equip);  // retail: cast
     static CEMineDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
@@ -268,7 +262,6 @@ class COMMON_API CECounterMeasureDropper : public CELauncher
 public:
     CECounterMeasureDropper(CEqObj* ownerObj, unsigned short equipID,
                             Archetype::CCounterMeasureDropperArchetype const* arch, bool missionFlag);
-    CECounterMeasureDropper(CECounterMeasureDropper const& other);
     virtual ~CECounterMeasureDropper();
 
     // If functioning, CObject::NO_COUNTERMEASURE_AI is not set in flags, and the archetype's

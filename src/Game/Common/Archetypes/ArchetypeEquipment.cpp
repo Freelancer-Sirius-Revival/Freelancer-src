@@ -34,7 +34,7 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // Shared prefix copy for the "inherit=" donor copy: the defaulted
+        // Shared prefix copy for the "inherit=" donor copy:
         // CEquipmentArchetype::operator=, which runs CRootArchetype::operator= first (Companion
         // Release + AddRef) and then the equipment fields. The donor copy's later Release of the
         // donor Companion only balances because of that AddRef; a plain store would destroy the
@@ -116,7 +116,6 @@ namespace Archetype
             }
 
             case A_CLASS_SHIELD_GENERATOR:
-                // CShieldGeneratorArchetype::operator='s body.
                 (CShieldGeneratorArchetype&)record = (CShieldGeneratorArchetype const&)donor;
                 break;
 
@@ -146,7 +145,6 @@ namespace Archetype
             }
 
             case A_CLASS_GUN:
-                // CGunArchetype::operator='s body.
                 (CGunArchetype&)record = (CGunArchetype const&)donor;
                 break;
 
@@ -547,21 +545,6 @@ namespace Archetype
         return true;
     }
 
-    // Also exported as the CCargoPodArchetype and CShieldArchetype operator=: the
-    // CEquipmentArchetype part, then the attached-equipment fields. No self test.
-    // Retail: 0x0626df50
-    CAttachedEquipmentArchetype& CAttachedEquipmentArchetype::operator=(CAttachedEquipmentArchetype const& other)
-    {
-        CEquipmentArchetype::operator=(other);
-        SeparationExplosion = other.SeparationExplosion;
-        DebrisType = other.DebrisType;
-        ChildImpulse = other.ChildImpulse;
-        ParentImpulse = other.ParentImpulse;
-        HPChild = other.HPChild;
-        Toughness = other.Toughness;
-        return *this;
-    }
-
 
     CPowerArchetype::CPowerArchetype(ICliObj* companion)
         : CEquipmentArchetype(companion)
@@ -754,15 +737,6 @@ namespace Archetype
     bool CArmorArchetype::IsAttached() const
     {
         return s_ArmorIsAttached;
-    }
-
-    // No self test.
-    // Retail: 0x0626dd20
-    CArmorArchetype& CArmorArchetype::operator=(CArmorArchetype const& other)
-    {
-        CEquipmentArchetype::operator=(other);
-        HitPtsScale = other.HitPtsScale;
-        return *this;
     }
 
     CShieldArchetype::CShieldArchetype(ICliObj* companion)
@@ -1104,15 +1078,6 @@ namespace Archetype
         return (HPAttachmentType)s_AttachedFXHPType;
     }
 
-    // Also used by the "inherit=" donor copy for CLootCrateArchetype (same bare
-    // equipment shape). No self test.
-    // Retail: 0x0626daa0
-    CAttachedFXEquipArchetype& CAttachedFXEquipArchetype::operator=(CAttachedFXEquipArchetype const& other)
-    {
-        CEquipmentArchetype::operator=(other);
-        return *this;
-    }
-
     CInternalFXEquipArchetype::CInternalFXEquipArchetype(ICliObj* companion)
         : CEquipmentArchetype(companion)
     {
@@ -1246,19 +1211,6 @@ namespace Archetype
     HPAttachmentType CCloakingDeviceArchetype::GetHPType() const
     {
         return (HPAttachmentType)s_CloakingDeviceHPType;
-    }
-
-    // Used by the "inherit=" donor copy. No self test.
-    // Retail: 0x0626e0a0
-    CCloakingDeviceArchetype& CCloakingDeviceArchetype::operator=(CCloakingDeviceArchetype const& other)
-    {
-        CAttachedEquipmentArchetype::operator=(other);
-        PowerUsage = other.PowerUsage;
-        CloakInTime = other.CloakInTime;
-        CloakOutTime = other.CloakOutTime;
-        CloakInFX = other.CloakInFX;
-        CloakOutFX = other.CloakOutFX;
-        return *this;
     }
 
     CCommodityArchetype::CCommodityArchetype(ICliObj* companion)

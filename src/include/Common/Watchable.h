@@ -42,8 +42,6 @@ struct COMMON_API CWatchable  // retail: Watchable
 struct COMMON_API CCommReferrable  // retail: CommReferrable
 {
     CCommReferrable();
-    CCommReferrable(const CCommReferrable& other);
-    CCommReferrable& operator=(const CCommReferrable& other);
 
     // True when m_MsgIDPrefix is not empty.
     virtual bool HasVoiceInfo() const;
@@ -113,11 +111,6 @@ struct Watcher : public BaseWatcher
     {
         if (object != nullptr)
             SetPointer(WatchableOf(object));
-    }
-
-    Watcher(Watcher const& other)
-        : BaseWatcher(other)
-    {
     }
 
     Watcher& operator=(Watcher const&) = delete;

@@ -21,10 +21,7 @@ namespace Async
     {
     public:
         CAction(bool deleteWhenDone = false);
-        CAction(CAction const& other);
-
-        // No copy assignment is exported; deleting it keeps the compiler from generating and
-        // exporting one, and from declaring move members.
+        CAction(CAction const&) = delete;
         CAction& operator=(CAction const&) = delete;
 
         // The work body AddWork runs.

@@ -262,11 +262,8 @@ namespace PhySys
     {
     public:
         CController();
-        CController(CController const& other);
         // Overrides IVP_Controller's virtual destructor.
         virtual ~CController();
-
-        CController& operator=(CController const& other);
 
         static void __cdecl Register(CController* ctrl, CObject* object);
         static void __cdecl UnRegister(CController* ctrl);

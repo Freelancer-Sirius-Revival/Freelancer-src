@@ -62,32 +62,9 @@ CFuseAction::CFuseAction()
 {
 }
 
-// Retail: 0x062bd460
-CFuseAction::CFuseAction(CFuseAction const& other)
-    : m_AtT(other.m_AtT)
-    , m_AtTEnd(other.m_AtTEnd)
-    , m_RefCount(other.m_RefCount)
-    , m_Triggered(other.m_Triggered)
-    , m_TriggeredSubObjs(other.m_TriggeredSubObjs)
-{
-}
-
 // Retail: 0x062bd400
 CFuseAction::~CFuseAction()
 {
-}
-
-// Retail: 0x062bd4e0
-CFuseAction& CFuseAction::operator=(CFuseAction const& other)
-{
-    // Scalars unconditionally, the vector only when it is a different object.
-    m_AtT = other.m_AtT;
-    m_AtTEnd = other.m_AtTEnd;
-    m_RefCount = other.m_RefCount;
-    m_Triggered = other.m_Triggered;
-    if (&m_TriggeredSubObjs != &other.m_TriggeredSubObjs)
-        m_TriggeredSubObjs = other.m_TriggeredSubObjs;
-    return *this;
 }
 
 // Retail: 0x062bee90

@@ -94,8 +94,6 @@ public:
     virtual ~CTextRenderContext();
 
     CTextRenderContext();
-    CTextRenderContext(const CTextRenderContext& other);
-    CTextRenderContext& operator=(const CTextRenderContext& other);
 
     // Attribute management
     const TextRenderAttributes& GetCurrentAttributes();  // retail: get_current_attributes
@@ -192,10 +190,7 @@ class COMMON_API CDeviceTRC : public CTextRenderContext  // retail: DeviceTRC
 public:
     CDeviceTRC();
     CDeviceTRC(HDC dc);
-    CDeviceTRC(const CDeviceTRC& other);
     virtual ~CDeviceTRC();
-
-    CDeviceTRC& operator=(const CDeviceTRC& other);
 
     // One cached GDI font: an entry of s_Font. s_Font is 32 styles x 8 bold/italic/underline
     // combinations, row-major, so a font index is (Style << 3) | Combo. Each entry keeps its

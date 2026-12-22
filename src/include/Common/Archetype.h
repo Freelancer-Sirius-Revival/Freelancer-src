@@ -30,9 +30,6 @@ struct IFileSystem;
 // and the health.
 struct COMMON_API CollisionGroupDesc
 {
-    // User-declared so that no implicit move members are generated and exported.
-    CollisionGroupDesc& operator=(CollisionGroupDesc const&) = default;
-
     unsigned short ID;
     unsigned short Pad02;
     float Health;                 // relative
@@ -52,9 +49,6 @@ namespace SubObjectID
     class COMMON_API CollGroupIDMaker  // retail: CollGroupIdMaker
     {
     public:
-        // User-declared so that no implicit move members are generated and exported.
-        CollGroupIDMaker& operator=(CollGroupIDMaker const&) = default;
-
         CollGroupIDMaker();
         unsigned short CreateGroupID();
         void Reset();
@@ -66,9 +60,6 @@ namespace SubObjectID
     class COMMON_API EquipIDMaker  // retail: EquipIdMaker
     {
     public:
-        // User-declared so that no implicit move members are generated and exported.
-        EquipIDMaker& operator=(EquipIDMaker const&) = default;
-
         EquipIDMaker();
         unsigned short CreateEquipID();
         void Reset();
@@ -80,9 +71,6 @@ namespace SubObjectID
     class COMMON_API ShieldIDMaker  // retail: ShieldIdMaker
     {
     public:
-        // User-declared so that no implicit move members are generated and exported.
-        ShieldIDMaker& operator=(ShieldIDMaker const&) = default;
-
         ShieldIDMaker();
         unsigned short CreateShieldID();
         void Reset();
@@ -110,8 +98,7 @@ extern template class COMMON_API std::list<CollisionGroupDesc>;
 
 class INIReader;
 
-// Holder of a StringAlloc'd (StringCache-interned) string. Only Clear() is exported (no
-// class-level export, so no operator=). Clear() stores the StringCache pool's shared empty
+// Holder of a StringAlloc'd (StringCache-interned) string. Only Clear() is exported. Clear() stores the StringCache pool's shared empty
 // string -- the pointer StringAlloc(null or "") also returns -- so it is defined next to the
 // pool in StringCache.cpp.
 struct CacheString
@@ -395,7 +382,6 @@ namespace Archetype
     {
         // ShieldArch and Hardpoint cleared, EquipID = SUBOBJ_ID_NONE, empty vector.
         ShieldLink();
-        ShieldLink& operator=(ShieldLink const&) = default;
 
         IDString ShieldArch;                 // value 0
         unsigned short EquipID;               // numbered from CEqObjArchetype::ShieldIDNext
@@ -408,10 +394,6 @@ namespace Archetype
     {
         // Clears Hardpoint, then Arch.
         DamageObjInfo();
-        // Copies both members. User-provided because it is exported, and an implicit trivial copy
-        // constructor would not be exported.
-        DamageObjInfo(DamageObjInfo const& other);
-        DamageObjInfo& operator=(DamageObjInfo const&) = default;
 
         CacheString Hardpoint;
         IDString Arch;

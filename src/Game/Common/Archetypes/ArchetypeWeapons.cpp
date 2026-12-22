@@ -133,20 +133,6 @@ namespace Archetype
         return A_CLASS_LAUNCHER;
     }
 
-    // No self test.
-    // Retail: 0x0626e8d0
-    CLauncherArchetype& CLauncherArchetype::operator=(CLauncherArchetype const& other)
-    {
-        CAttachedEquipmentArchetype::operator=(other);
-        DamagePerFire = other.DamagePerFire;
-        PowerUsage = other.PowerUsage;
-        RefireDelay = other.RefireDelay;
-        MuzzleVelocity = other.MuzzleVelocity;
-        ProjectileArchetype = other.ProjectileArchetype;
-        UseAnimation = other.UseAnimation;
-        return *this;
-    }
-
     CGunArchetype::CGunArchetype(ICliObj* companion)
         : CLauncherArchetype(companion)
         , DispersionAngle(0.0f)
@@ -413,19 +399,6 @@ namespace Archetype
         return A_CLASS_PROJECTILE;
     }
 
-    // No self test.
-    // Retail: 0x0626f250
-    CProjectileArchetype& CProjectileArchetype::operator=(CProjectileArchetype const& other)
-    {
-        CEquipmentArchetype::operator=(other);
-        Lifetime = other.Lifetime;
-        OwnerSafeTime = other.OwnerSafeTime;
-        RequiresAmmo = other.RequiresAmmo;
-        ForceGunOri = other.ForceGunOri;
-        LootAppearance = other.LootAppearance;
-        return *this;
-    }
-
     CMunitionArchetype::CMunitionArchetype(ICliObj* companion)
         : CProjectileArchetype(companion)
         , HullDamage(0.0f)
@@ -627,26 +600,6 @@ namespace Archetype
         return HP_TYPE_MUNITION;
     }
 
-    // Used by the "inherit=" donor copy. No self test.
-    // Retail: 0x0626f3e0
-    CMunitionArchetype& CMunitionArchetype::operator=(CMunitionArchetype const& other)
-    {
-        CProjectileArchetype::operator=(other);
-        HullDamage = other.HullDamage;
-        EnergyDamage = other.EnergyDamage;
-        WeaponType = other.WeaponType;
-        Motor = other.Motor;
-        Seeker = other.Seeker;
-        TimeToLock = other.TimeToLock;
-        SeekerRange = other.SeekerRange;
-        SeekerFovCos = other.SeekerFovCos;
-        MaxAngularVelocity = other.MaxAngularVelocity;
-        DetonationDistSq = other.DetonationDistSq;
-        HPType = other.HPType;
-        CruiseDisruptor = other.CruiseDisruptor;
-        return *this;
-    }
-
     CMineArchetype::CMineArchetype(ICliObj* companion)
         : CProjectileArchetype(companion)
         , LinearDrag(0.0f)
@@ -719,19 +672,6 @@ namespace Archetype
         return HP_TYPE_MUNITION;
     }
 
-    // Used by the "inherit=" donor copy. No self test.
-    // Retail: 0x0626f5f0
-    CMineArchetype& CMineArchetype::operator=(CMineArchetype const& other)
-    {
-        CProjectileArchetype::operator=(other);
-        LinearDrag = other.LinearDrag;
-        DetonationDist = other.DetonationDist;
-        SeekDist = other.SeekDist;
-        Acceleration = other.Acceleration;
-        TopSpeed = other.TopSpeed;
-        return *this;
-    }
-
     CCounterMeasureArchetype::CCounterMeasureArchetype(ICliObj* companion)
         : CProjectileArchetype(companion)
         , LinearDrag(0.0f)
@@ -780,17 +720,6 @@ namespace Archetype
     AClassType CCounterMeasureArchetype::GetClassType() const
     {
         return A_CLASS_COUNTER_MEASURE;
-    }
-
-    // Used by the "inherit=" donor copy. No self test.
-    // Retail: 0x0626f790
-    CCounterMeasureArchetype& CCounterMeasureArchetype::operator=(CCounterMeasureArchetype const& other)
-    {
-        CProjectileArchetype::operator=(other);
-        LinearDrag = other.LinearDrag;
-        Range = other.Range;
-        DiversionPctg = other.DiversionPctg;
-        return *this;
     }
 
     // Retail: 0x0626c9a0

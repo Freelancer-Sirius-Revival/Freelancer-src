@@ -69,32 +69,6 @@ DamageList::DamageList()
 {
 }
 
-// Retail: 0x06280fc0
-DamageList::DamageList(DamageList const& other)
-    : Entries(other.Entries)
-    , Count(other.Count)
-    , Destroyed(other.Destroyed)
-    , Cause(other.Cause)
-    , InflictorID(other.InflictorID)
-    , InflictorOwner(other.InflictorOwner)
-{
-}
-
-// Retail: 0x06281070
-DamageList& DamageList::operator=(DamageList const& other)
-{
-    if (this != &other)
-    {
-        Entries = other.Entries;
-        Count = other.Count;
-        Destroyed = other.Destroyed;
-        Cause = other.Cause;
-        InflictorID = other.InflictorID;
-        InflictorOwner = other.InflictorOwner;
-    }
-    return *this;
-}
-
 DamageList::~DamageList()
 {
     // std::list's own destructor frees the nodes.

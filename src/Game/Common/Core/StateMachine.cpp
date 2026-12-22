@@ -105,17 +105,6 @@ CStateMachineMessage::CStateMachineMessage(float time, unsigned int type, unsign
 {
 }
 
-// Retail: 0x06333330
-CStateMachineMessage::CStateMachineMessage(const CStateMachineMessage& other)
-    : MessageType(other.MessageType)
-    , Sender(other.Sender)
-    , Receiver(other.Receiver)
-    , DeliveryState(other.DeliveryState)
-    , DeliveryTime(other.DeliveryTime)
-    , Delivered(other.Delivered)
-{
-}
-
 // Retail: 0x06332ee0
 CStateMachineMessage::~CStateMachineMessage()
 {

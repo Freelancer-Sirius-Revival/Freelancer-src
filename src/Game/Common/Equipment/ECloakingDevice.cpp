@@ -71,15 +71,6 @@ CECloakingDevice::CECloakingDevice(CEqObj* ownerObj, unsigned short equipID,
     m_CloakTimer = CloakArch()->CloakOutTime;
 }
 
-// Retail: 0x06292fb0
-CECloakingDevice::CECloakingDevice(CECloakingDevice const& other)
-    : CAttachedEquip(other)
-    , m_CloakTimer(other.m_CloakTimer)
-    , m_FadeTarget(other.m_FadeTarget)
-    , m_BaselineState(other.m_BaselineState)
-{
-}
-
 // Retail: 0x06294520
 CECloakingDevice::~CECloakingDevice()
 {

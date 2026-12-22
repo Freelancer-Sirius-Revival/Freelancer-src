@@ -463,12 +463,6 @@ INIReader::INIReader()
     m_BiniFlag = false;
 }
 
-// Memberwise, in declaration order.
-// Retail: 0x062634f0
-INIReader::INIReader(INIReader const& other) = default;
-// Retail: 0x06263650
-INIReader& INIReader::operator=(INIReader const& other) = default;
-
 // Retail: 0x06263860
 INIReader::~INIReader()
 {
@@ -498,8 +492,7 @@ bool INIReader::Open(char const* path, bool fatal)
     {
         // A failed Init falls through to the text path with the local's handles already
         // given away (so the text map gets no view).
-        m_Bini.FileMap::operator=(temp);
-        temp.ForgetHandles();
+        temp.HandoffTo(m_Bini);
         if (m_Bini.Init())
         {
             m_BiniFlag = true;

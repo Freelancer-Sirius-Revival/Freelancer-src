@@ -93,10 +93,6 @@ protected:
     explicit CEqObj(Class objectClass = CLASS_EQ_OBJ);
 
 public:
-    // Exported because the class is, but nothing in any module calls it. A member-by-member
-    // copy.
-    CEqObj(CEqObj const& other);
-
 protected:
     // CShip::Init and CSolar::Init reach Init through the qualified base call.
     virtual ~CEqObj();
@@ -314,7 +310,6 @@ public:
     struct COMMON_API DockAnimInfo
     {
         DockAnimInfo();
-        DockAnimInfo& operator=(DockAnimInfo const&) = default;
 
         bool OpenRequested;
         int AnimChannel;                                   // NO_ANIM_SCRIPT if none/failed

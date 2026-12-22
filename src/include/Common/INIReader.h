@@ -15,8 +15,6 @@
 #include <cmath>
 #include <string>
 
-
-
 #include "Common/VectorOps.h"
 
 #include "Common/StringCache.h"
@@ -80,10 +78,8 @@ struct COMMON_API FileMap
     // Close(), then the string destructor.
     ~FileMap();
 
-    // Copy (or assign) m_FileName, then the handles, view, size and cursor verbatim. The OS
-    // handles are aliased, not duplicated.
-    FileMap(FileMap const& other);
-    FileMap& operator=(FileMap const& other);
+    FileMap(FileMap const&) = delete;
+    FileMap& operator=(FileMap const&) = delete;
 
     bool Open(char const* path);  // retail: open
     bool OpenMemory(void const* buffer, unsigned int bytes);  // retail: open_memory
@@ -105,14 +101,6 @@ struct COMMON_API FileMap
     // Inline reads of the view and the raw cursor (Tell returns 0 without a view).
     char* GetView() const { return m_View; }
     unsigned int GetCursor() const { return m_Cursor; }
-    // The handles were copied to another map: forget them without closing (view, mapping,
-    // file handle, in this order).
-    void ForgetHandles()
-    {
-        m_View = nullptr;
-        m_MappingHandle = nullptr;
-        m_FileHandle = reinterpret_cast<HANDLE>(-1);  // INVALID_HANDLE_VALUE
-    }
 
 protected:
     std::string m_FileName;
@@ -142,8 +130,6 @@ struct COMMON_API LineParser32
     unsigned int ReadTerminator(char* dest, char term);  // retail: read_terminator
     unsigned int ReadTerminator2(char* dest, char termA, char termB);  // retail: read_terminator2
 
-    LineParser32& operator=(LineParser32 const& other);
-
     // True while the read position is inside the line.
     bool HasMore() const { return m_Position < m_Length; }
     // The character at the read position (no bounds check; see HasMore).
@@ -163,9 +149,7 @@ private:
 struct COMMON_API TextFile32 : public FileMap
 {
     TextFile32();
-    TextFile32(TextFile32 const& other);
     ~TextFile32();
-    TextFile32& operator=(TextFile32 const& other);
 
     unsigned int GetLineNum() const;  // retail: get_line_num
     bool ReadLine(LineParser32& line);  // retail: read_line
@@ -214,11 +198,6 @@ public:
 
     COMMON_API INIReader();
     COMMON_API ~INIReader();
-
-    // Memberwise copy / assignment of every member in declaration order -- both FileMaps included, so the copy aliases the source's open
-    // OS mappings (see FileMap's own copy note).
-    COMMON_API INIReader(INIReader const& other);
-    COMMON_API INIReader& operator=(INIReader const& other);
 
     COMMON_API bool Open(char const* path, bool fatal);  // retail: open
     COMMON_API bool OpenMemory(char const* buffer, unsigned int bytes);  // retail: open_memory

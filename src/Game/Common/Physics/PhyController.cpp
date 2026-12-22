@@ -19,29 +19,10 @@ PhySys::CController::CController()
 {
 }
 
-// A shallow copy; the core array is shared, not duplicated.
-// Retail: 0x0627ccf0
-PhySys::CController::CController(CController const& other)
-{
-    m_Cores.memsize = other.m_Cores.memsize;
-    m_Cores.n_elems = other.m_Cores.n_elems;
-    m_Cores.elems = other.m_Cores.elems;
-}
-
 // Retail: 0x06285b90
 PhySys::CController::~CController()
 {
     UnRegister(this);
-}
-
-// The same shallow copy, no self test.
-// Retail: 0x0627cd30
-PhySys::CController& PhySys::CController::operator=(CController const& other)
-{
-    m_Cores.memsize = other.m_Cores.memsize;
-    m_Cores.n_elems = other.m_Cores.n_elems;
-    m_Cores.elems = other.m_Cores.elems;
-    return *this;
 }
 
 // Losing any controlled core detaches the controller from all of them.
@@ -125,4 +106,3 @@ void PhySys::CController::Rotate(Vector const& torque, float dt)
     Vector const copy = torque;
     core->push_core_angular_ws(&copy, dt);
 }
-

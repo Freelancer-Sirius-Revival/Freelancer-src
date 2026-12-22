@@ -62,9 +62,6 @@ struct COMMON_API CGuided : public CMunition
 public:
     struct COMMON_API CreateParms : CProjectile::CreateParms
     {
-        // User-declared so that no implicit move members are generated and exported.
-        CreateParms& operator=(CreateParms const&) = default;
-
         IObjRW* Target = nullptr;
         unsigned short SubTarget = 0;
     };

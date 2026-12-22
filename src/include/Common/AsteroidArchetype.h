@@ -13,14 +13,10 @@ namespace Archetype
     struct COMMON_API CAsteroidArchetype : public CRootArchetype  // retail: Asteroid
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CAsteroidArchetype& operator=(CAsteroidArchetype const&) = default;
-
         explicit CAsteroidArchetype(ICliObj* companion = nullptr);
 
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
-
 
         float GetDetectRadius() const { return DetectRadius; }  // retail: get_detect_radius
         float GetRechargeTime() const { return RechargeTime; }  // retail: get_recharge_time
@@ -36,9 +32,6 @@ namespace Archetype
     struct COMMON_API CDynamicAsteroidArchetype : public CRootArchetype  // retail: DynamicAsteroid
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CDynamicAsteroidArchetype& operator=(CDynamicAsteroidArchetype const&) = default;
-
         explicit CDynamicAsteroidArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type

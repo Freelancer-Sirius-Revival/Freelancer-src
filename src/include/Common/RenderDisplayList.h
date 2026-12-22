@@ -45,7 +45,6 @@ public:
     virtual ~CRDLNode();
 
     CRDLNode();
-    CRDLNode(const CRDLNode& other);
 
     virtual CRDLNode* Clone() const = 0;
     virtual void Execute(CTextRenderContext& ctx, bool draw) = 0;
@@ -98,7 +97,6 @@ class COMMON_API CNullNode : public CRDLNode  // retail: NullNode
 {
 public:
     CNullNode();
-    CNullNode(const CNullNode& other);
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -118,9 +116,6 @@ class COMMON_API CTRANode : public CRDLNode  // retail: TRANode
 public:
     CTRANode();
     CTRANode(const TextRenderAttributes& attrs, unsigned int mask, unsigned int defaultMask);
-    CTRANode(const CTRANode& other);
-
-    CTRANode& operator=(const CTRANode& other);
 
     // retail: set_attributes
     void SetAttributes(const TextRenderAttributes& attrs, unsigned int mask);
@@ -158,14 +153,11 @@ class COMMON_API CTextNode : public CRDLNode  // retail: TextNode
 {
 public:
     CTextNode();
-    CTextNode(const CTextNode& other);
     // len < 0 means "the whole string" in both constructors, SetText overloads and the
     // basic_string AppendText; the pointer forms measure with wcslen.
     CTextNode(const std::wstring& text, int len);
     CTextNode(const wchar_t* text, int len);
     ~CTextNode();
-
-    CTextNode& operator=(const CTextNode& other);
 
     void SetText(const std::wstring& text, int len);      // retail: set_text
     void SetText(const wchar_t* text, int len);           // retail: set_text
@@ -194,7 +186,6 @@ class COMMON_API CTextPtrNode : public CRDLNode  // retail: TextPtrNode
 {
 public:
     CTextPtrNode();
-    CTextPtrNode(const CTextPtrNode& other);
     CTextPtrNode(const wchar_t* text, int len);
 
     void SetText(const wchar_t* text, int len);  // retail: set_text
@@ -229,9 +220,6 @@ public:
 
     CAttribStackNode();
     explicit CAttribStackNode(Op op);
-    CAttribStackNode(const CAttribStackNode& other);
-
-    CAttribStackNode& operator=(const CAttribStackNode& other);
 
     // Non-const.
     Op GetOperation();  // retail: get_operation
@@ -257,12 +245,9 @@ class COMMON_API CImageNode : public CRDLNode  // retail: ImageNode
 {
 public:
     CImageNode();
-    CImageNode(const CImageNode& other);
     // The node holds a pointer to the image.
     explicit CImageNode(CTextRenderContext::CTextImage const* img);
     virtual ~CImageNode();
-
-    CImageNode& operator=(const CImageNode& other);
 
     // retail: get_image
     CTextRenderContext::CTextImage const* GetImage();
@@ -289,9 +274,6 @@ class COMMON_API CPositionNode : public CRDLNode  // retail: PositionNode
 {
 public:
     CPositionNode();
-    CPositionNode(const CPositionNode& other);
-
-    CPositionNode& operator=(const CPositionNode& other);
 
     // Two floats, stored raw.
     void SetPos(float h, float v);  // retail: set_pos
@@ -331,7 +313,6 @@ class COMMON_API CParagraphNode : public CRDLNode  // retail: ParagraphNode
 {
 public:
     CParagraphNode();
-    CParagraphNode(const CParagraphNode& other);
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -349,12 +330,9 @@ public:
 class COMMON_API CJustifyNode : public CRDLNode  // retail: JustifyNode
 {
 public:
-    CJustifyNode(const CJustifyNode& other);
     // The defaulted argument produces the exported default constructor closure (which calls this
     // with 0).
     explicit CJustifyNode(TextJustify mode = TEXT_JUSTIFY_LEFT);
-
-    CJustifyNode& operator=(const CJustifyNode& other);
 
     TextJustify GetJustify();  // retail: get_justify
     void SetJustify(TextJustify mode);  // retail: set_justify
@@ -379,11 +357,8 @@ class COMMON_API CClipNode : public CRDLNode  // retail: ClipNode
 {
 public:
     CClipNode();
-    CClipNode(const CClipNode& other);
     // Copies the four RECT members in order.
     explicit CClipNode(tagRECT const& rect);
-
-    CClipNode& operator=(const CClipNode& other);
 
     // Takes a single RECT reference.
     void SetRect(tagRECT const& rect);  // retail: set_rect
@@ -411,10 +386,7 @@ class COMMON_API CStyleNode : public CRDLNode  // retail: StyleNode
 {
 public:
     CStyleNode();
-    CStyleNode(const CStyleNode& other);
     explicit CStyleNode(unsigned short id);
-
-    CStyleNode& operator=(const CStyleNode& other);
 
     // Non-const.
     unsigned short GetStyleID();  // retail: get_style_id
@@ -440,7 +412,6 @@ class COMMON_API CRDLRefNode : public CRDLNode  // retail: RDLRefNode
 {
 public:
     CRDLRefNode(RenderDisplayList& ref);
-    CRDLRefNode(const CRDLRefNode& other);
 
     // The member is a reference, which also deletes the implicit copy assignment; no operator=
     // is exported.
@@ -514,9 +485,6 @@ private:
 class COMMON_API StyleCollection
 {
 public:
-    // User-declared so that no implicit move members are generated and exported.
-    StyleCollection& operator=(StyleCollection const&) = default;
-
     // The registry value type; nothing of it is exported. Used exactly as a RenderDisplayList
     // (GetStyle returns it as one, SetStyle walks its list), so it is modelled as the list
     // itself.
@@ -570,7 +538,6 @@ class COMMON_API CBinaryRDLReader  // retail: BinaryRDLReader
 {
 public:
     CBinaryRDLReader();
-    CBinaryRDLReader(const CBinaryRDLReader& other);
 
     // retail: read_buffer
     virtual bool ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned int size);
@@ -586,7 +553,6 @@ class COMMON_API CBinaryRDLWriter  // retail: BinaryRDLWriter
 {
 public:
     CBinaryRDLWriter();
-    CBinaryRDLWriter(const CBinaryRDLWriter& other);
 
     // outSize receives the bytes written -- on failure, the bytes of the records that did
     // fit. Server.dll hands it straight to IServerImpl::SubmitChat.
@@ -605,7 +571,6 @@ class COMMON_API CXMLReader  // retail: XMLReader
 {
 public:
     CXMLReader();
-    CXMLReader(const CXMLReader& other);
     // No destructor: the virtual functions are exactly the three below.
 
     // Same SAX wiring as ReadFile, but wraps (buffer, size) in a BSTR and calls
@@ -626,7 +591,6 @@ class COMMON_API CXMLWriter  // retail: XMLWriter
 {
 public:
     CXMLWriter();
-    CXMLWriter(const CXMLWriter& other);
     // No destructor: the virtual functions are exactly the two below.
 
     // Concrete, always false.

@@ -419,12 +419,6 @@ CInternalEquip::CInternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned sho
 {
 }
 
-// Retail: 0x062949e0
-CInternalEquip::CInternalEquip(CInternalEquip const& other)
-    : CEquip(other)
-{
-}
-
 // Retail: 0x0629f2f0
 CInternalEquip::~CInternalEquip()
 {
@@ -459,14 +453,6 @@ CExternalEquip::CExternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned sho
 {
     m_HardpointName.Clear();
     m_ConnectionIndex = (int)INVALID_INSTANCE_INDEX;
-}
-
-// Retail: 0x06292800
-CExternalEquip::CExternalEquip(CExternalEquip const& other)
-    : CEquip(other)
-    , m_HardpointName(other.m_HardpointName)
-    , m_ConnectionIndex(other.m_ConnectionIndex)
-{
 }
 
 // Retail: 0x0629ed10

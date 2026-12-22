@@ -64,20 +64,6 @@ CAttachedEquip::CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned sho
     m_HitPts = CEquip::GetMaxHitPoints();
 }
 
-// Retail: 0x06292a70
-CAttachedEquip::CAttachedEquip(CAttachedEquip const& other)
-    : CExternalEquip(other)
-    , m_Attachment(other.m_Attachment)
-    , m_Debris(other.m_Debris)
-    , m_HitPts(other.m_HitPts)
-    , m_Fate(other.m_Fate)
-    , m_BoundsValid(other.m_BoundsValid)
-    , m_BoundRadius(other.m_BoundRadius)
-    , m_BoundCenter(other.m_BoundCenter)
-{
-    // A raw field copy, no AddRef on m_Attachment, m_Debris or m_Arch.
-}
-
 // Retail: 0x06293160
 CAttachedEquip::~CAttachedEquip()
 {

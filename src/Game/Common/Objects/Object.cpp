@@ -162,27 +162,6 @@ CObject::CObject(Class objectClass)
     RefCount = 0;
 }
 
-// Retail: 0x0627ce00
-CObject::CObject(CObject const& other)
-    : CEngineObject(other)
-    , ObjectClass(other.ObjectClass)
-    , PhysicsSystemID(other.PhysicsSystemID)
-    , BodyPtr(other.BodyPtr)
-    , PhyPart(other.PhyPart)
-    , SurfaceManager(other.SurfaceManager)
-    , GolemController(other.GolemController)
-    , PartMap(other.PartMap)
-    , PhysicsControlMode(other.PhysicsControlMode)
-    , Phantoms(other.Phantoms)
-    , CollisionStateMgr(other.CollisionStateMgr)
-    , Archetype(other.Archetype)
-    , Advisors(other.Advisors)
-    , RefCount(other.RefCount)
-{
-    // The containers are deep-copied; the archetype is not AddRef'd and RefCount is the
-    // source's live count.
-}
-
 // Remove the object from searches before dismantling physics.
 // Retail: 0x062af440
 CObject::~CObject()

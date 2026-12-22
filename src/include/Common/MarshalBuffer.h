@@ -31,11 +31,8 @@ public:
     MPCritSec();
     ~MPCritSec();
 
-    // A memberwise copy of the whole object, the CRITICAL_SECTION bytes and m_Initialized
-    // included. That aliases the OS critical section between the two
-    // objects: whichever copy is destroyed first invalidates the other. Nothing in the decomp
-    // copies a live MPCritSec.
-    MPCritSec& operator=(MPCritSec const& other);
+    MPCritSec(MPCritSec const&) = delete;
+    MPCritSec& operator=(MPCritSec const&) = delete;
 
     // Both are no-ops while g_SinglePlayer is set.
     void Lock();  // retail: lock
@@ -57,7 +54,6 @@ class COMMON_API MarshalBuffer
 {
 public:
     MarshalBuffer();
-    MarshalBuffer& operator=(const MarshalBuffer& other);
 
     void Clear();  // retail: clear
 

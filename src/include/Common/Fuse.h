@@ -61,10 +61,7 @@ class COMMON_API CFuseAction  // retail: FuseAction
 {
 public:
     CFuseAction();
-    CFuseAction(CFuseAction const& other);
     virtual ~CFuseAction();
-
-    CFuseAction& operator=(CFuseAction const& other);
 
     // Called by the CFuse copy constructor; the result becomes the clone's action. Every
     // freelancer.exe override is `new <same class>` plus CopyArchProperties from *this. The name
@@ -159,9 +156,6 @@ protected:
 class COMMON_API FuseDB
 {
 public:
-    // User-declared so that no implicit move members are generated and exported.
-    FuseDB& operator=(FuseDB const&) = default;
-
     static void __cdecl AddFuseINIFile(char const* path);
     static void __cdecl Shutdown();
 

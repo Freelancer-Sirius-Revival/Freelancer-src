@@ -54,8 +54,6 @@ namespace
 
 // Retail: 0x06325ee0
 CBinaryRDLReader::CBinaryRDLReader() {}
-// Retail: 0x06325ef0
-CBinaryRDLReader::CBinaryRDLReader(const CBinaryRDLReader&) {}
 
 // Record types 0, 3 and anything above RDL_RECORD_STYLE clear ok; parsing continues. A record
 // with Length 0 is skipped, including a paragraph emitted by WriteBuffer.
@@ -226,8 +224,6 @@ bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize
 
 // Retail: 0x06325f00
 CBinaryRDLWriter::CBinaryRDLWriter() {}
-// Retail: 0x06325f10
-CBinaryRDLWriter::CBinaryRDLWriter(const CBinaryRDLWriter&) {}
 
 // Per node, all seven type queries are made before any test, in this order: CTRANode,
 // CPositionNode, CTextNode, CRDLRefNode, CParagraphNode, CStyleNode, CTextPtrNode; the first

@@ -198,26 +198,6 @@ CNonPhysAttachment::CNonPhysAttachment()
     m_CachedShieldFlag = 0;
 }
 
-// Retail: 0x06292c00
-CNonPhysAttachment::CNonPhysAttachment(const CNonPhysAttachment& other)
-{
-    m_EngineInstanceID = other.m_EngineInstanceID;
-    m_HPCRC = other.m_HPCRC;
-    m_Collisions = other.m_Collisions;
-    m_CachedShieldFlag = other.m_CachedShieldFlag;
-}
-
-// Retail: 0x06292c30
-CNonPhysAttachment& CNonPhysAttachment::operator=(const CNonPhysAttachment& other)
-{
-    // No self test.
-    m_EngineInstanceID = other.m_EngineInstanceID;
-    m_HPCRC = other.m_HPCRC;
-    m_Collisions = other.m_Collisions;
-    m_CachedShieldFlag = other.m_CachedShieldFlag;
-    return *this;
-}
-
 // Retail: 0x06292bf0
 CNonPhysAttachment::~CNonPhysAttachment()
 {
@@ -378,13 +358,6 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
 CPhysAttachment::CPhysAttachment()
 {
     m_EquipObject = nullptr;
-}
-
-// Retail: 0x06292cc0
-CPhysAttachment::CPhysAttachment(const CPhysAttachment& other)
-{
-    // A shallow pointer copy, no AddRef.
-    m_EquipObject = other.m_EquipObject;
 }
 
 // Retail: 0x06293d00

@@ -1,5 +1,5 @@
-// CBaseOp and the CDirective*Op classes of the pub::AI interface: default and copy constructors
-// and Validate(), and the CSetFlagParams, CSetPersonalityParams and CSetZoneBehaviorParams
+// CBaseOp and the CDirective*Op classes of the pub::AI interface: constructors and
+// Validate(), and the CSetFlagParams, CSetPersonalityParams and CSetZoneBehaviorParams
 // records.
 //
 // The declarations are in DirectiveOps.h.
@@ -55,9 +55,6 @@ CBaseOp::CBaseOp(OpType type)
 {
 }
 
-// Retail: 0x062a8760
-CBaseOp::CBaseOp(CBaseOp const&) = default;
-
 // ============================================================================
 // Directive operations
 // ============================================================================
@@ -81,8 +78,6 @@ CDirectiveGotoOp::CDirectiveGotoOp()
     , DisableAvoidance(0)
 {
 }
-
-CDirectiveGotoOp::CDirectiveGotoOp(CDirectiveGotoOp const&) = default;
 
 // Check for conflicting destinations and cruise settings. The behavior checks GotoKind later.
 // Retail: 0x062daea0
@@ -112,8 +107,6 @@ CDirectiveFollowOp::CDirectiveFollowOp()
 {
 }
 
-CDirectiveFollowOp::CDirectiveFollowOp(CDirectiveFollowOp const&) = default;
-
 bool CDirectiveFollowOp::Validate()
 {
     return TargetID != 0;
@@ -129,9 +122,6 @@ CDirectiveFaceOp::CDirectiveFaceOp()
     , KillEngine(1)
 {
 }
-
-// Retail: 0x062a8b70
-CDirectiveFaceOp::CDirectiveFaceOp(CDirectiveFaceOp const&) = default;
 
 // Retail: 0x062dafe0
 bool CDirectiveFaceOp::Validate()
@@ -149,8 +139,6 @@ CDirectiveStrafeOp::CDirectiveStrafeOp()
 {
 }
 
-CDirectiveStrafeOp::CDirectiveStrafeOp(CDirectiveStrafeOp const&) = default;
-
 bool CDirectiveStrafeOp::Validate()
 {
     return TargetID != 0;
@@ -165,8 +153,6 @@ CDirectiveTrailOp::CDirectiveTrailOp()
 {
 }
 
-CDirectiveTrailOp::CDirectiveTrailOp(CDirectiveTrailOp const&) = default;
-
 bool CDirectiveTrailOp::Validate()
 {
     return TargetID != 0;
@@ -177,8 +163,6 @@ CDirectiveRamOp::CDirectiveRamOp()
     , TargetID(0)
 {
 }
-
-CDirectiveRamOp::CDirectiveRamOp(CDirectiveRamOp const&) = default;
 
 bool CDirectiveRamOp::Validate()
 {
@@ -192,8 +176,6 @@ CDirectiveTractorBeamOp::CDirectiveTractorBeamOp()
 {
 }
 
-CDirectiveTractorBeamOp::CDirectiveTractorBeamOp(CDirectiveTractorBeamOp const&) = default;
-
 bool CDirectiveTractorBeamOp::Validate()
 {
     return TargetID != 0;
@@ -203,8 +185,6 @@ CDirectiveFormationOp::CDirectiveFormationOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_FORMATION_OP)
 {
 }
-
-CDirectiveFormationOp::CDirectiveFormationOp(CDirectiveFormationOp const&) = default;
 
 // Retail: 0x0627a710
 bool CDirectiveFormationOp::Validate()
@@ -217,8 +197,6 @@ CDirectiveEvadeOp::CDirectiveEvadeOp()
     , ThreatID(0)
 {
 }
-
-CDirectiveEvadeOp::CDirectiveEvadeOp(CDirectiveEvadeOp const&) = default;
 
 // Retail: 0x062db1a0
 bool CDirectiveEvadeOp::Validate()
@@ -233,8 +211,6 @@ CDirectiveDrasticEvadeOp::CDirectiveDrasticEvadeOp()
     , Duration(1.0f)
 {
 }
-
-CDirectiveDrasticEvadeOp::CDirectiveDrasticEvadeOp(CDirectiveDrasticEvadeOp const&) = default;
 
 // Retail: 0x0627a710
 bool CDirectiveDrasticEvadeOp::Validate()
@@ -253,8 +229,6 @@ CDirectiveDockOp::CDirectiveDockOp()
     , TetherCruiseRatio(0.0f)
 {
 }
-
-CDirectiveDockOp::CDirectiveDockOp(CDirectiveDockOp const&) = default;
 
 // Retail: 0x062db100
 bool CDirectiveDockOp::Validate()
@@ -276,8 +250,6 @@ CDirectiveLaunchOp::CDirectiveLaunchOp()
 {
 }
 
-CDirectiveLaunchOp::CDirectiveLaunchOp(CDirectiveLaunchOp const&) = default;
-
 // Retail: 0x062db160
 bool CDirectiveLaunchOp::Validate()
 {
@@ -296,8 +268,6 @@ CDirectiveInstantTradelaneOp::CDirectiveInstantTradelaneOp()
 {
 }
 
-CDirectiveInstantTradelaneOp::CDirectiveInstantTradelaneOp(CDirectiveInstantTradelaneOp const&) = default;
-
 bool CDirectiveInstantTradelaneOp::Validate()
 {
     return TradeLaneID != 0;
@@ -309,8 +279,6 @@ CDirectiveDelayOp::CDirectiveDelayOp()
 {
 }
 
-CDirectiveDelayOp::CDirectiveDelayOp(CDirectiveDelayOp const&) = default;
-
 // Retail: 0x062db1d0
 bool CDirectiveDelayOp::Validate()
 {
@@ -321,8 +289,6 @@ CDirectiveCancelOp::CDirectiveCancelOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_CANCEL_OP)
 {
 }
-
-CDirectiveCancelOp::CDirectiveCancelOp(CDirectiveCancelOp const&) = default;
 
 // Retail: 0x0627a710
 bool CDirectiveCancelOp::Validate()
@@ -338,8 +304,6 @@ CDirectiveWaitForShip::CDirectiveWaitForShip()
 {
 }
 
-CDirectiveWaitForShip::CDirectiveWaitForShip(CDirectiveWaitForShip const&) = default;
-
 // Retail: 0x062db270
 bool CDirectiveWaitForShip::Validate()
 {
@@ -352,8 +316,6 @@ CDirectiveWaitForPlayerManeuverOp::CDirectiveWaitForPlayerManeuverOp()
 {
 }
 
-CDirectiveWaitForPlayerManeuverOp::CDirectiveWaitForPlayerManeuverOp(CDirectiveWaitForPlayerManeuverOp const&) = default;
-
 // Retail: 0x062db230
 bool CDirectiveWaitForPlayerManeuverOp::Validate()
 {
@@ -365,8 +327,6 @@ CDirectiveIdleOp::CDirectiveIdleOp()
     : CBaseOp(OP_TYPE_DIRECTIVE_IDLE_OP)
 {
 }
-
-CDirectiveIdleOp::CDirectiveIdleOp(CDirectiveIdleOp const&) = default;
 
 // Retail: 0x0627a710
 bool CDirectiveIdleOp::Validate()
@@ -388,8 +348,6 @@ CDirectiveGuideOp::CDirectiveGuideOp()
 {
 }
 
-CDirectiveGuideOp::CDirectiveGuideOp(CDirectiveGuideOp const&) = default;
-
 // Retail: 0x062db350
 bool CDirectiveGuideOp::Validate()
 {
@@ -409,9 +367,6 @@ CSetFlagParams::CSetFlagParams()
 {
 }
 
-// Retail: 0x062a89e0
-CSetFlagParams::CSetFlagParams(CSetFlagParams const&) = default;
-
 // Retail: 0x062dae10
 bool CSetFlagParams::Validate()
 {
@@ -428,9 +383,6 @@ CSetPersonalityParams::CSetPersonalityParams()
     , Value()
 {
 }
-
-// Retail: 0x062a8930
-CSetPersonalityParams::CSetPersonalityParams(CSetPersonalityParams const&) = default;
 
 // Retail: 0x062dad50
 bool CSetPersonalityParams::Validate()
@@ -450,9 +402,6 @@ CSetZoneBehaviorParams::CSetZoneBehaviorParams()
     , Radius(0.0f)
 {
 }
-
-// Retail: 0x062a8980
-CSetZoneBehaviorParams::CSetZoneBehaviorParams(CSetZoneBehaviorParams const&) = default;
 
 // Clearing a zone bypasses the radius and center checks for all shapes.
 // Retail: 0x062dad90

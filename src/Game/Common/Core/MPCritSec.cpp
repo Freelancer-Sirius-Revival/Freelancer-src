@@ -34,16 +34,6 @@ MPCritSec::~MPCritSec()
     }
 }
 
-// A copy of both members, no self-assignment test. See the header comment for the aliasing
-// caveat this reproduces.
-// Retail: 0x06261d70
-MPCritSec& MPCritSec::operator=(MPCritSec const& other)
-{
-    m_CriticalSection = other.m_CriticalSection;
-    m_Initialized = other.m_Initialized;
-    return *this;
-}
-
 // A no-op in single player.
 // Retail: 0x06304780
 void MPCritSec::Lock()

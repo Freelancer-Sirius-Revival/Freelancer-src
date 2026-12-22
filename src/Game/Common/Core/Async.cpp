@@ -20,14 +20,6 @@ namespace Async
         m_Event = nullptr;
     }
 
-    // Copies both fields, the event handle included.
-    // Retail: 0x062fd420
-    CAction::CAction(CAction const& other)
-    {
-        m_DeleteWhenDone = other.m_DeleteWhenDone;
-        m_Event = other.m_Event;
-    }
-
     // Retail: 0x062fd540
     CAction::~CAction()
     {

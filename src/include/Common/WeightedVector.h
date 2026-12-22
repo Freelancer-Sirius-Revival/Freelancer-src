@@ -25,30 +25,12 @@ public:
     // Empty vector.
     WeightedVector() {}
 
-    // A buffer of exactly other's size, every pair copied.
-    WeightedVector(WeightedVector const& other) : Items(other.Items) {}
-
     // reserve(ids.size()), then every id appended in order with weight 1.0.
     explicit WeightedVector(std::vector<T> const& ids)
     {
         Items.reserve(ids.size());
         for (unsigned index = 0; index < ids.size(); ++index)
             Items.push_back(std::pair<T, float>(ids[index], 1.0f));
-    }
-
-    ~WeightedVector() {}
-
-    // Not std::vector's operator=: erase everything, reserve(other.size()), then append every
-    // pair of other. `v = v` leaves v as it is.
-    WeightedVector const& operator=(WeightedVector const& other)
-    {
-        if (this == &other)
-            return *this;
-        Items.clear();
-        Items.reserve(other.Items.size());
-        for (unsigned index = 0; index < other.Items.size(); ++index)
-            Items.push_back(other.Items[index]);
-        return *this;
     }
 
     // Erase everything, reserve(ids.size()), append every id with weight 1.0.

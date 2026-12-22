@@ -23,23 +23,9 @@ IAction::IAction()
     Next = nullptr;
 }
 
-// Retail: 0x06287730
-IAction::IAction(IAction const& other)
-{
-    Next = other.Next;
-}
-
 // Retail: 0x0629ff20
 IAction::~IAction()
 {
-}
-
-// Retail: 0x06287760
-IAction& IAction::operator=(IAction const& other)
-{
-    // No self test.
-    Next = other.Next;
-    return *this;
 }
 
 // Retail: 0x062fd560
@@ -75,15 +61,6 @@ ActionDB::ActionDB()
 ActionDB::~ActionDB()
 {
     Free();
-}
-
-// Both lists now own the same actions, risking double deletion. The old list is abandoned.
-// Retail: 0x06280ee0
-ActionDB& ActionDB::operator=(ActionDB const& other)
-{
-    m_Head = other.m_Head;
-    m_Tail = other.m_Tail;
-    return *this;
 }
 
 // Append the action as supplied. The caller must pass an unlinked action.

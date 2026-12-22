@@ -16,7 +16,6 @@ public:
     // Activates the power plant.
     CEPower(CEqObj* ownerObj, unsigned short equipID, Archetype::CPowerArchetype const* arch,
             bool missionFlag);
-    CEPower(CEPower const& other);
     virtual ~CEPower();
 
     // When functioning, adds charge rate * dt to the owner's power, capped at the maximum, and on
@@ -42,9 +41,7 @@ class COMMON_API CPhysControllerEquip : public PhySys::CController
 {
 public:
     CPhysControllerEquip();
-    CPhysControllerEquip(CPhysControllerEquip const& other);
     virtual ~CPhysControllerEquip();
-    CPhysControllerEquip& operator=(CPhysControllerEquip const& other);
 
     virtual bool EnableController() = 0;
     // Unregisters the controller if it is registered. Returns the enabled flag, which is then
@@ -87,7 +84,6 @@ public:
     // enables the controller if activation succeeds.
     CEEngine(CShip* ownerShip, unsigned short equipID, Archetype::CEngineArchetype const* arch,
              bool missionFlag);
-    CEEngine(CEEngine const& other);
     virtual ~CEEngine();
 
     static CEEngine* __cdecl Cast(CEquip* equip);  // retail: cast

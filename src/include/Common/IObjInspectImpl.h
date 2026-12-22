@@ -24,10 +24,8 @@
 class SystemManager;
 class PathfindManager; // PathfindManager.h
 
-
 #include "IObjInspect.h"
 #include "Ship.h"
-
 
 // `Watchable` is IObjRW's third base, so the object a watcher target belongs to is a downcast
 // of that target to IObjRW; null stays null. Defined after IObjRW below.
@@ -293,9 +291,7 @@ inline void CShip::SetFormationLeader(IObjRW* leader)
 struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
 {
     IObjInspectImpl();
-    IObjInspectImpl(IObjInspectImpl const& other);
     virtual ~IObjInspectImpl();
-    IObjInspectImpl& operator=(IObjInspectImpl const& other);
 
     // IObjInspect implementation — delegates to the CBase's CObject
     int GetToughness() const override;  // retail: get_toughness
@@ -439,4 +435,3 @@ public:
     // The delegate-cast helpers (CSimple / CShip / CEqObj by ObjectClass mask) are file-local
     // functions in IObjInspectImpl.cpp.
 };
-

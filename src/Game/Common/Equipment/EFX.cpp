@@ -46,11 +46,6 @@ CELightEquip::CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::
         CEquip::Activate(true);
 }
 
-CELightEquip::CELightEquip(CELightEquip const& other)
-    : CExternalEquip(other)
-{
-}
-
 // Retail: 0x0629f210
 CELightEquip::~CELightEquip()
 {
@@ -75,11 +70,6 @@ CEAttachedFX::CEAttachedFX(CEqObj* ownerObj, unsigned short equipID,
                            Archetype::CAttachedFXEquipArchetype const* archObj,
                            bool missionFlag)
     : CExternalEquip(EQUIP_TYPE_ATTACHED_FX, ownerObj, equipID, archObj, missionFlag)
-{
-}
-
-CEAttachedFX::CEAttachedFX(CEAttachedFX const& other)
-    : CExternalEquip(other)
 {
 }
 
@@ -128,12 +118,6 @@ CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
     DALib::g_Anim->EvalPlayback(m_Anim.Index, PLAY_FLAG_LOOP, CHANNEL_TIME_RESUME, 1.0f,
                                0.0f, 1.0f, 1.0f, nullptr);
     AnimDB::Add(m_Anim.Index);
-}
-
-CEInternalFX::CEInternalFX(CEInternalFX const& other)
-    : CInternalEquip(other)
-    , m_Anim(other.m_Anim)
-{
 }
 
 // Retail: 0x0629fda0

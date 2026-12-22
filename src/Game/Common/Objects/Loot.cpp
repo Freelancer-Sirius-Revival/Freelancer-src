@@ -36,21 +36,6 @@ CLoot::CLoot(Class objectClass)
     m_TypeBits = OBJ_LOOT;
 }
 
-// Retail: 0x0629d530
-CLoot::CLoot(CLoot const& other)
-    : CSimple(other)
-    , m_OwnerID(other.m_OwnerID)
-    , m_NameID(other.m_NameID)
-    , m_ContentsArch(other.m_ContentsArch)
-    , m_Units(other.m_Units)
-    , m_ContentsHitPts(other.m_ContentsHitPts)
-    , m_OwnerSafeTime(other.m_OwnerSafeTime)
-    , m_CanAITractor(other.m_CanAITractor)
-    , m_Temporary(other.m_Temporary)
-    , Field_0x100(other.Field_0x100)
-{
-}
-
 CLoot::~CLoot()
 {
 }

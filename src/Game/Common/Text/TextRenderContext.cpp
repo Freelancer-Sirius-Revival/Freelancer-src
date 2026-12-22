@@ -42,35 +42,6 @@ CTextRenderContext::CTextRenderContext()
     m_OriginV = 0;
 }
 
-// Retail: 0x06324e90
-CTextRenderContext::CTextRenderContext(const CTextRenderContext& other)
-    : m_StateStack(other.m_StateStack)
-    , m_AttrStack(other.m_AttrStack)
-    , m_CurrentAttrs(other.m_CurrentAttrs)
-    , m_DefaultAttrs(other.m_DefaultAttrs)
-{
-    m_PosV = other.m_PosV;
-    m_PosH = other.m_PosH;
-    m_OriginV = other.m_OriginV;
-    m_OriginH = other.m_OriginH;
-}
-
-// Retail: 0x06324f60
-CTextRenderContext& CTextRenderContext::operator=(const CTextRenderContext& other)
-{
-    // VC6 list::operator= on each list, same result as std::list's. No self-assignment test
-    // beyond the lists'.
-    m_StateStack = other.m_StateStack;
-    m_AttrStack = other.m_AttrStack;
-    m_CurrentAttrs = other.m_CurrentAttrs;
-    m_DefaultAttrs = other.m_DefaultAttrs;
-    m_PosV = other.m_PosV;
-    m_PosH = other.m_PosH;
-    m_OriginV = other.m_OriginV;
-    m_OriginH = other.m_OriginH;
-    return *this;
-}
-
 // Retail: 0x06327c90
 CTextRenderContext::~CTextRenderContext()
 {
@@ -277,25 +248,8 @@ CDeviceTRC::CDeviceTRC(HDC dc)
     m_ClipRect.bottom = 0;
 }
 
-// Retail: 0x063250f0
-CDeviceTRC::CDeviceTRC(const CDeviceTRC& other)
-    : CTextRenderContext(other)
-{
-    m_MHdc = other.m_MHdc;
-    m_ClipRect = other.m_ClipRect;
-}
-
 CDeviceTRC::~CDeviceTRC()
 {
-}
-
-// Retail: 0x06325200
-CDeviceTRC& CDeviceTRC::operator=(const CDeviceTRC& other)
-{
-    CTextRenderContext::operator=(other);
-    m_MHdc = other.m_MHdc;
-    m_ClipRect = other.m_ClipRect;
-    return *this;
 }
 
 // Constants local to this file.

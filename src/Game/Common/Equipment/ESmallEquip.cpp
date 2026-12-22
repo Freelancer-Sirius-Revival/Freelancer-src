@@ -42,11 +42,6 @@ CEArmor::CEArmor(CEqObj* ownerObj, unsigned short equipID, Archetype::CArmorArch
     Activate(true);
 }
 
-CEArmor::CEArmor(CEArmor const& other)
-    : CInternalEquip(other)
-{
-}
-
 // Retail: 0x062951d0
 CEArmor::~CEArmor()
 {
@@ -65,12 +60,6 @@ CECargoPod::CECargoPod(CEqObj* ownerObj, unsigned short equipID, Archetype::CCar
 {
     m_Cargo = nullptr;
     Activate(true);
-}
-
-CECargoPod::CECargoPod(CECargoPod const& other)
-    : CAttachedEquip(other)
-    , m_Cargo(other.m_Cargo)
-{
 }
 
 // Retail: 0x062958f0
@@ -125,12 +114,6 @@ CERepairDroid::CERepairDroid(CEqObj* ownerObj, unsigned short equipID,
     m_HitPts = 0.0f;
 }
 
-CERepairDroid::CERepairDroid(CERepairDroid const& other)
-    : CInternalEquip(other)
-    , m_HitPts(other.m_HitPts)
-{
-}
-
 // Retail: 0x0629fbf0
 CERepairDroid::~CERepairDroid()
 {
@@ -173,11 +156,6 @@ CERepairDroid const* __cdecl CERepairDroid::Cast(CEquip const* equip)
 CETradeLaneEquip::CETradeLaneEquip(CEqObj* ownerObj, unsigned short equipID,
                                    Archetype::CTradeLaneEquipArchetype const* archObj, bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_TRADE_LANE, ownerObj, equipID, archObj, missionFlag)
-{
-}
-
-CETradeLaneEquip::CETradeLaneEquip(CETradeLaneEquip const& other)
-    : CInternalEquip(other)
 {
 }
 

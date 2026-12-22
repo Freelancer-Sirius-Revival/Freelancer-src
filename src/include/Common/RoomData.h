@@ -103,8 +103,6 @@ struct COMMON_API RoomCameraInfo
 struct COMMON_API SetpointInfo
 {
     SetpointInfo();
-    // Name copied as a pointer, Frame copied, SetpointProperties copy constructor.
-    SetpointInfo(SetpointInfo const& other);
     ~SetpointInfo();
     // No operator= is exported; RoomData keeps setpoints as SetpointInfo*.
     SetpointInfo& operator=(SetpointInfo const& other) = delete;
@@ -213,8 +211,6 @@ struct COMMON_API RoomLightInfo
     RoomLightInfo();
     ~RoomLightInfo();
 
-    RoomLightInfo& operator=(RoomLightInfo const& other);
-
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
@@ -239,8 +235,6 @@ struct COMMON_API RoomPropInfo
     // operator= (a plain copy) is exported, but no copy constructor (the implicit trivial one is
     // not exported).
     ~RoomPropInfo();
-
-    RoomPropInfo& operator=(RoomPropInfo const& other);
 
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
@@ -267,7 +261,6 @@ struct COMMON_API RoomPropInfo
 struct COMMON_API ExhaustNozzleInfo
 {
     ExhaustNozzleInfo();
-    ExhaustNozzleInfo& operator=(ExhaustNozzleInfo const& other);
 
     bool GetHardpointOffsetNS(Transform& out) const;  // retail: GetHardpointOffset_NS
 
@@ -388,12 +381,7 @@ class COMMON_API RoomData
 {
 public:
     RoomData();
-    // Memberwise. Strings and record pointers are copied as pointers (the copy shares them
-    // with other); the camera goes through RoomCameraInfo's implicit copy in the copy
-    // constructor and through RoomCameraInfo::operator= in the assignment.
-    RoomData(RoomData const& other) = default;
     ~RoomData();
-    RoomData& operator=(RoomData const& other) = default;
 
     // ReadFromINI(FilePath) unless Loaded, then Loaded = true.
     void Load();  // retail: load

@@ -85,22 +85,6 @@ CSolar::CSolar(Class objectClass)
     m_ParentNickname.Clear();
 }
 
-// Calls the CEqObj copy constructor, then copies the CSolar fields. m_GateAnim's handle is
-// copied raw.
-// Retail: 0x0629a860
-CSolar::CSolar(CSolar const& other)
-    : CEqObj(other), m_Nickname(other.m_Nickname), m_Destructible(other.m_Destructible),
-      m_Dynamic(other.m_Dynamic),
-      m_AtmosphereRange(other.m_AtmosphereRange), m_Loadout(other.m_Loadout), m_DestSystem(other.m_DestSystem),
-      m_DestGate(other.m_DestGate), m_GateAnimDirection(other.m_GateAnimDirection),
-      m_GateAnim(other.m_GateAnim), m_GateAnimState(other.m_GateAnimState),
-      m_GateAnimTimer(other.m_GateAnimTimer), m_ContinualAnims(other.m_ContinualAnims),
-      m_PrevRing(other.m_PrevRing), m_NextRing(other.m_NextRing),
-      m_TradelaneSpaceNameID(other.m_TradelaneSpaceNameID), m_VisitValue(other.m_VisitValue),
-      m_ParentNickname(other.m_ParentNickname)
-{
-}
-
 // FlushAnimations' body, then the vibe release; the AnimScriptRef member destructors then stop
 // and destroy the scripts.
 // Retail: 0x062b7420

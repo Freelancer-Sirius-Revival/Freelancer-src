@@ -40,9 +40,6 @@ enum ExcludeObjectType
 // The exclusion data of one zone inside an asteroid field.
 struct COMMON_API AsteroidExclusionZone
 {
-    // User-declared so that no implicit move members are generated and exported.
-    AsteroidExclusionZone& operator=(AsteroidExclusionZone const&) = default;
-
     Universe::IZone const* ZonePtr;
     // Despite the name, a per-frame proximity cache: UpdateDist() overwrites it with (distance
     // to the observer minus zone radius)^2, or 0 inside the zone or for an unknown shape, and
@@ -72,9 +69,6 @@ struct COMMON_API AsteroidExclusionZone
 // The exclusion data of one zone inside a nebula: its distance, fog range and shell mesh.
 struct COMMON_API NebulaExclusionZone
 {
-    // User-declared so that no implicit move members are generated and exported.
-    NebulaExclusionZone& operator=(NebulaExclusionZone const&) = default;
-
     Universe::IZone const* ZonePtr;
     // As in AsteroidExclusionZone, a per-frame proximity cache: UpdateDist() overwrites it with
     // the squared distance to the zone shell (0 inside it), and

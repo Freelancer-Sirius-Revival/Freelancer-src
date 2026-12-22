@@ -56,16 +56,6 @@ CEShieldGenerator::CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
     CEquip::Activate(true);
 }
 
-// m_LinkedShield is copied raw, not re-linked into the shield's generator list (as in
-// CEShield's copy ctor).
-// Retail: 0x0629bc50
-CEShieldGenerator::CEShieldGenerator(CEShieldGenerator const& other)
-    : CAttachedEquip(other)
-{
-    m_LinkedShield = other.m_LinkedShield;
-    m_LastUpdateTime = other.m_LastUpdateTime;
-}
-
 // Retail: 0x0629cdb0
 CEShieldGenerator::~CEShieldGenerator()
 {
@@ -187,22 +177,6 @@ CEShield::CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldA
     m_Fate = (int)DamageEntry::SubObjFate::DISAPPEAR;
 
     Activate(true);
-}
-
-// Retail: 0x0629ba70
-CEShield::CEShield(CEShield const& other)
-    : CAttachedEquip(other)
-{
-    // The generators are copied without re-linking them to the new shield.
-    m_Online = other.m_Online;
-    m_CurrentHitPoints = other.m_CurrentHitPoints;
-    m_OfflineEndTime = other.m_OfflineEndTime;
-    m_Gens = other.m_Gens;
-    m_DominantGenArch = other.m_DominantGenArch;
-    m_OfflineThreshold = other.m_OfflineThreshold;
-    m_OfflineRebuildTime = other.m_OfflineRebuildTime;
-    m_MaxHitPoints = other.m_MaxHitPoints;
-    m_IntruderChecker = other.m_IntruderChecker;
 }
 
 // Retail: 0x0629bf00

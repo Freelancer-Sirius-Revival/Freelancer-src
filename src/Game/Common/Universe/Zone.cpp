@@ -481,11 +481,6 @@ CZone::CZone()
     m_IDsInfo = 0;
 }
 
-// Memberwise, the mesh handle and loot pointer included -- so every copy's destructor releases
-// them again. InsertZone uses the moving constructor below.
-// Retail: 0x0633e3f0
-CZone::CZone(CZone const& other) = default;
-
 CZone::CZone(CZone&& other)
     : CZone(static_cast<CZone const&>(other))
 {

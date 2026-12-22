@@ -31,9 +31,6 @@ public:
     // The vector reserve that LoadBodyparts calls with a count of 16. A friend free function
     // (CostumeDescriptions.cpp), so that this exported class exports no extra member.
     friend void DetailSwitchTableReserve(DetailSwitchTable& target, std::size_t count);
-    // Memberwise copy and assignment.
-    DetailSwitchTable(DetailSwitchTable const&) = default;
-    DetailSwitchTable& operator=(DetailSwitchTable const&) = default;
     ~DetailSwitchTable() = default;
 
     // Interpolate between descending keys. An empty table or a missing bracket
@@ -72,9 +69,7 @@ enum CostumeGender : int
 struct COMMON_API Bodypart  // retail: bodypart
 {
     Bodypart();
-    Bodypart(Bodypart const& other) = default;
     ~Bodypart() = default;
-    Bodypart& operator=(Bodypart const& other) = default;
 
     // retail: init
     void Init(char const* nickname, char const* mesh, int sex,
@@ -104,9 +99,7 @@ struct COMMON_API Bodypart  // retail: bodypart
 struct COMMON_API Accessory  // retail: accessory
 {
     Accessory();
-    Accessory(Accessory const& other) = default;
     ~Accessory() = default;
-    Accessory& operator=(Accessory const& other) = default;
 
     // retail: init
     void Init(char const* nickname, char const* mesh, char const* accessoryHardpoint,
@@ -225,12 +218,6 @@ class COMMON_API CostumeDescriptions
 public:
     CostumeDescriptions();
     ~CostumeDescriptions();
-
-    // Memberwise. Borrowed pointers inside the copied records (Bodypart::SwitchTable /
-    // PetalAnimations, CostumeEntry::Parts / Accessories) keep pointing into the source
-    // object.
-    CostumeDescriptions(CostumeDescriptions const&) = default;
-    CostumeDescriptions& operator=(CostumeDescriptions const&) = default;
 
     void LoadBodyparts(char const* path);  // retail: load_bodyparts
     // Resolves references against the body parts and accessories already loaded.

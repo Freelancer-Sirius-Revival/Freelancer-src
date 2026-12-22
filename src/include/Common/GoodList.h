@@ -35,9 +35,6 @@ struct CGoodDescList;
 // ---------------------------------------------------------------------------
 struct COMMON_API GoodDesc
 {
-    // User-declared so that no implicit move members are generated and exported.
-    GoodDesc& operator=(GoodDesc const&) = default;
-
     GoodDesc() : GoodID(0), Count(-1), Price(1.0f), Field_0x0c(1.0f) {}
 
     // Class-scope allocation through malloc / free.
@@ -214,12 +211,6 @@ class COMMON_API GoodInfoList
 public:
     GoodInfoList();
     ~GoodInfoList();
-
-    // Memberwise copies: the list is copied node by node (the pointers,
-    // not the CGoodInfo objects) and both maps are copied. Shallow: the copy shares the
-    // CGoodInfo objects with its source.
-    GoodInfoList(GoodInfoList const& other) = default;
-    GoodInfoList& operator=(GoodInfoList const& other) = default;
 
     void Load(char const* relPath);  // retail: load
     void Destroy();  // retail: destroy

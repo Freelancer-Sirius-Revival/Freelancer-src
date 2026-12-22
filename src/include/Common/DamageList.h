@@ -81,9 +81,6 @@ struct COMMON_API DamageEntry
     };
 
     DamageEntry();
-    // Common.dll exports operator= but no copy constructor; the implicit trivial copy
-    // constructor is not exported. The user-declared operator= also keeps move members away.
-    DamageEntry& operator=(DamageEntry const&) = default;
 
     bool operator==(DamageEntry const& other) const;
     bool operator!=(DamageEntry const& other) const;
@@ -114,8 +111,6 @@ extern template class COMMON_API std::list<DamageEntry>;
 struct COMMON_API DamageList
 {
     DamageList();
-    DamageList(DamageList const&);
-    DamageList& operator=(DamageList const&);
     ~DamageList();
 
     // retail: add_damage_entry

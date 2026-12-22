@@ -113,7 +113,6 @@ public:
     // unconditionally.
     COMMON_API CStateMachineMessage(float deliveryTime, unsigned int type, unsigned int sender,
                                    unsigned int receiver, int state);
-    COMMON_API CStateMachineMessage(const CStateMachineMessage& other);
     COMMON_API virtual ~CStateMachineMessage();
     // retail: clone
     COMMON_API virtual CStateMachineMessage* Clone() const;

@@ -80,18 +80,6 @@ CEEngine::CEEngine(CShip* ownerObj, unsigned short equipID, Archetype::CEngineAr
         DisableController();
 }
 
-// Retail: 0x06295a40
-CEEngine::CEEngine(CEEngine const& other)
-    : CInternalEquip(other)
-    , CPhysControllerEquip(other)
-    , m_Nozzles(other.m_Nozzles)
-{
-    m_LastWakeThrottle = other.m_LastWakeThrottle;
-    m_CruiseRampElapsed = other.m_CruiseRampElapsed;
-    m_CruiseChargeTimeElapsed = other.m_CruiseChargeTimeElapsed;
-    m_CruiseActive = other.m_CruiseActive;
-}
-
 // Calls Destroy. The CPhysControllerEquip destructor then disables the controller if it is
 // enabled.
 // Retail: 0x06295e40

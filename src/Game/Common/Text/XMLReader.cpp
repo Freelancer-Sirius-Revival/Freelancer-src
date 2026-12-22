@@ -572,7 +572,6 @@ namespace
 } // namespace
 
 CXMLReader::CXMLReader() {}
-CXMLReader::CXMLReader(const CXMLReader&) {}
 
 // ============================================================================
 // CXMLReader::ReadBuffer / ReadFile drive MSXML2's SAXXMLReader COM object (not a DOM
@@ -743,7 +742,6 @@ bool CXMLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned
 }
 
 CXMLWriter::CXMLWriter() {}
-CXMLWriter::CXMLWriter(const CXMLWriter&) {}
 
 // Always fails.
 // Retail: 0x0632c0b0

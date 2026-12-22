@@ -167,10 +167,6 @@ protected:
     explicit CObject(Class objectClass = CLASS_OBJECT);
 
 public:
-    // Copies every field; the containers are deep-copied. The CSimple-family copy constructors
-    // delegate to it.
-    CObject(CObject const& other);
-
 protected:
     // Protected: objects die through Release().
     virtual ~CObject();
@@ -346,7 +342,6 @@ class COMMON_API CEquipmentObj : public CObject
 {
 public:
     explicit CEquipmentObj(Class objectClass = CLASS_EQUIPMENT_OBJ);
-    CEquipmentObj(CEquipmentObj const& other);
     virtual ~CEquipmentObj();
 
     CEquipmentObj& operator=(CEquipmentObj const&) = delete;

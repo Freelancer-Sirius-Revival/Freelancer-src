@@ -16,10 +16,6 @@ class COMMON_API CEShieldGenerator : public CAttachedEquip
 public:
     CEShieldGenerator(CEqObj* ownerObj, unsigned short equipID,
                       Archetype::CShieldGeneratorArchetype const* arch, bool missionFlag);
-    // Memberwise copy, then m_LinkedShield as a raw pointer (not re-linked: the shield's
-    // generator list still points at the original, as in CEShield's copy ctor) plus
-    // m_LastUpdateTime.
-    CEShieldGenerator(CEShieldGenerator const& other);
     virtual ~CEShieldGenerator();
 
     virtual bool IsFunctioning() const override;
@@ -73,8 +69,6 @@ class COMMON_API CEShield : public CAttachedEquip
 public:
     CEShield(CEqObj* ownerObj, unsigned short equipID, Archetype::CShieldArchetype const* arch,
              bool missionFlag);
-    // Memberwise copy, base level first.
-    CEShield(CEShield const& other);
     virtual ~CEShield();
 
     virtual bool GetEquipDesc(EquipDesc& desc) const;

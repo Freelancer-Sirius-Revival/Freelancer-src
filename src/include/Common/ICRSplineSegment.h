@@ -15,9 +15,6 @@
 // Its methods touch only its own fields.
 struct COMMON_API ICRSplineSegment
 {
-    // User-declared so that no implicit move members are generated and exported.
-    ICRSplineSegment& operator=(ICRSplineSegment const&) = default;
-
     Vector P0;             // neighbor control point before the segment
     Vector P1;              // segment start -- CalculateSplineVector(0) == P1
     Vector P2;              // segment end   -- CalculateSplineVector(1) == P2

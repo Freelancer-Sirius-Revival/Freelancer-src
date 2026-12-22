@@ -68,7 +68,6 @@ MarketGoodInfo::MarketGoodInfo()
 {
 }
 
-// The copy constructor and operator= are defaulted in the header.
 // Retail: 0x06264980
 BaseData::BaseData()
     : BaseID(0)
@@ -279,7 +278,6 @@ namespace
     BaseDataList* s_BaseDataList = nullptr;
 } // namespace
 
-// Copy ctor / operator= are defaulted.
 // Retail: 0x06265450
 BaseDataList::BaseDataList()
 {

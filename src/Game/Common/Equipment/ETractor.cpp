@@ -84,16 +84,6 @@ CETractor::CETractor(CShip* ownerObj, unsigned short equipID, Archetype::CTracto
     }
 }
 
-// Retail: 0x0629d9a0
-CETractor::CETractor(CETractor const& other)
-    : CInternalEquip(other)
-    , m_HPXform(other.m_HPXform)
-    , m_Arms(other.m_Arms)
-{
-    // The vector<TractorArm> copy is TractorArm(TractorArm const&) per arm. Each copied arm's
-    // Owner still points at the source CETractor.
-}
-
 // Retail: 0x0629e170
 CETractor::~CETractor()
 {

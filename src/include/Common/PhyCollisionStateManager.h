@@ -35,10 +35,7 @@ namespace PhySys
     {
     public:
         explicit CPhyCollisionStateManager(CObject* object);
-        CPhyCollisionStateManager(CPhyCollisionStateManager const& other);
         ~CPhyCollisionStateManager();
-
-        CPhyCollisionStateManager& operator=(CPhyCollisionStateManager const& other);
 
         void EnableCollisions(bool enable, bool immediate);  // retail: enable_collisions
         // Tests detection alone. A temporary phantom can still prevent physical contact.
@@ -78,14 +75,8 @@ class COMMON_API CSphereIntruderChecker : public PhySys::CObjectCB  // retail: S
 public:
     // The list's default constructor.
     CSphereIntruderChecker();
-    // The list's copy constructor (a fresh head, every element appended in order).
-    CSphereIntruderChecker(CSphereIntruderChecker const& other);
     // The list's destructor (CObjectCB has no destructor).
     ~CSphereIntruderChecker();
-
-    // `if (&m_Intruders != &other.m_Intruders) m_Intruders = other.m_Intruders` (the list
-    // assignment: overwrite in place, erase the excess, append the rest).
-    CSphereIntruderChecker& operator=(CSphereIntruderChecker const& other);
 
     // Clear the list, probe a sphere phantom of radius at center in system
     // systemID with this as its listener, drop adjacent duplicates, copy the result into out.

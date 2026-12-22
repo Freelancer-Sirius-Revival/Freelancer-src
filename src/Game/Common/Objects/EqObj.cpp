@@ -98,32 +98,6 @@ CEqObj::CEqObj(Class objectClass)
     BehaviorIndex = -1;
 }
 
-// Copies member by member in declaration order; m_DockingPoints is copied at its exact size.
-// Retail: 0x062872c0
-CEqObj::CEqObj(CEqObj const& other)
-    : CSimple(other)
-    , m_EquipManager(other.m_EquipManager)
-    , m_VibeID(other.m_VibeID)
-    , m_SpaceCostume(other.m_SpaceCostume)
-    , VoiceID(other.VoiceID)
-    , m_CloakPercent(other.m_CloakPercent)
-    , m_ArchGroups(other.m_ArchGroups)
-    , m_WeaponsOffline(other.m_WeaponsOffline)
-    , m_DockingBaseID(other.m_DockingBaseID)
-    , m_DockingPointBaseID(other.m_DockingPointBaseID)
-    , m_Notify(other.m_Notify)
-    , m_ExplosionDmgCached(other.m_ExplosionDmgCached)
-    , m_ExplosionDmgRadius(other.m_ExplosionDmgRadius)
-    , m_ExplosionDmgCenter(other.m_ExplosionDmgCenter)
-    , m_DockingPoints(other.m_DockingPoints)
-    , m_ControlExclusion(other.m_ControlExclusion)
-    , m_BehaviorMgr(other.m_BehaviorMgr)
-    , m_Power(other.m_Power)
-    , m_MaxPower(other.m_MaxPower)
-    , BehaviorIndex(other.BehaviorIndex)
-{
-}
-
 // Disable collision and equipment controllers before releasing behavior and equipment.
 // Retail: 0x062a9190
 CEqObj::~CEqObj()

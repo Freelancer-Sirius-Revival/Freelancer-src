@@ -474,6 +474,5 @@ float EquipDescList::GetCargoSpaceOccupied() const
 template class COMMON_API std::list<EquipDesc>;
 template class COMMON_API std::vector<EquipDesc>;
 
-// WeightedVector<unsigned int>: three ctors, the dtor, two operator=, GetSumOfWeights and the
-// const and non-const Pick are exported.
+// Exports the members of WeightedVector<unsigned int>.
 template class COMMON_API WeightedVector<unsigned int>;

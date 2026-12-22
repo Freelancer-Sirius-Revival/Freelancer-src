@@ -36,34 +36,6 @@ TractorArm::TractorArm(CETractor* ownerTractor)
     // TargetWatch default-constructs unlinked.
 }
 
-// Retail: 0x0629d890
-TractorArm::TractorArm(TractorArm const& other)
-    : Owner(other.Owner)
-    , State(other.State)
-    , PullOffset(other.PullOffset)
-    , Timer(other.Timer)
-    , ErrorCode(other.ErrorCode)
-{
-    // The target is relinked through the CLoot round trip (watchable to CLoot and back, each
-    // step tested).
-    CLoot* target = other.GetTarget();
-    if (target != nullptr)
-        TargetWatch.Set(LootWatchable(target));
-}
-
-// Retail: 0x0629d920
-TractorArm& TractorArm::operator=(TractorArm const& other)
-{
-    // Same CLoot round trip as the copy ctor.
-    Owner = other.Owner;
-    State = other.State;
-    TargetWatch.Set(LootWatchable(other.GetTarget()));
-    PullOffset = other.PullOffset;
-    Timer = other.Timer;
-    ErrorCode = other.ErrorCode;
-    return *this;
-}
-
 // The BaseWatcher member destructor unwatches the target.
 // Retail: 0x0629dbd0
 TractorArm::~TractorArm()

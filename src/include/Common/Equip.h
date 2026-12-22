@@ -112,7 +112,6 @@ struct AnimScriptRef
         : Index(NO_ANIM_SCRIPT)
     {
     }
-    AnimScriptRef(AnimScriptRef const& other) = default;
     AnimScriptRef& operator=(AnimScriptRef const&) = delete;
     ~AnimScriptRef();
 
@@ -222,9 +221,7 @@ public:
     static void* operator new(size_t size) noexcept;
     static void operator delete(void* block);
 
-    // CEquip and its derived classes export no copy assignment (the copy constructors are
-    // exported). Deleting it keeps the compiler from generating and exporting one, and from
-    // declaring move members.
+    CEquip(CEquip const&) = delete;
     CEquip& operator=(CEquip const&) = delete;
 
     virtual bool IsActive() const;
@@ -290,8 +287,6 @@ class COMMON_API CInternalEquip : public CEquip
 public:
     CInternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
                    Archetype::CEquipmentArchetype const* arch, bool missionFlag);
-    // Adds no fields: CEquip(other).
-    CInternalEquip(CInternalEquip const& other);
     virtual ~CInternalEquip();
 
     virtual bool GetEquipDesc(EquipDesc& desc) const override;
@@ -309,8 +304,6 @@ class COMMON_API CExternalEquip : public CEquip
 public:
     CExternalEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
                    Archetype::CEquipmentArchetype const* arch, bool missionFlag);
-    // Memberwise copy, base level first (same shape as CAttachedEquip's).
-    CExternalEquip(CExternalEquip const& other);
     virtual ~CExternalEquip();
 
     virtual bool GetEquipDesc(EquipDesc& desc) const override;
@@ -365,8 +358,6 @@ class COMMON_API CNonPhysAttachment : public CAttachmentObj
 {
 public:
     CNonPhysAttachment();
-    CNonPhysAttachment(const CNonPhysAttachment& other);
-    CNonPhysAttachment& operator=(const CNonPhysAttachment& other);
     virtual ~CNonPhysAttachment();
 
     virtual long GetRootIndex() const;
@@ -388,7 +379,6 @@ class COMMON_API CPhysAttachment : public CAttachmentObj
 {
 public:
     CPhysAttachment();
-    CPhysAttachment(const CPhysAttachment& other);
     virtual ~CPhysAttachment();
 
     virtual long GetRootIndex() const;
@@ -409,8 +399,6 @@ class COMMON_API CAttachedEquip : public CExternalEquip
 public:
     CAttachedEquip(unsigned typeBits, CEqObj* ownerObj, unsigned short equipID,
                    Archetype::CEquipmentArchetype const* arch, bool missionFlag);
-    // Memberwise copy, base level first. Nothing in Common.dll calls it.
-    CAttachedEquip(CAttachedEquip const& other);
     virtual ~CAttachedEquip();
 
     virtual bool Update(float dt, unsigned flags) override;
@@ -474,8 +462,6 @@ class COMMON_API CECargo : public CInternalEquip
 public:
     CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipmentArchetype const* arch,
             bool missionFlag);
-    // Memberwise copy through CInternalEquip(other) plus m_CargoPod, m_HitPts and m_Count.
-    CECargo(CECargo const& other);
     virtual ~CECargo();
 
     virtual bool IsDestroyed() const override;
@@ -516,9 +502,6 @@ constexpr unsigned ALL_EQUIP_TYPES = 0xFFFFFFFF;
 class COMMON_API EquipTraverser  // retail: CEquipTraverser
 {
 public:
-    // User-declared so that no implicit move members are generated and exported.
-    EquipTraverser& operator=(EquipTraverser const&) = default;
-
     EquipTraverser();
     explicit EquipTraverser(int typeMask);
     EquipTraverser(int typeMask, bool includeDestroyed);

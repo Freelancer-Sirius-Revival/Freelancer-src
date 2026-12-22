@@ -30,9 +30,6 @@ namespace Timing
     struct COMMON_API Delta
     {
     public:
-        // User-declared so that no implicit move members are generated and exported.
-        Delta& operator=(Delta const&) = default;
-
         Delta();
 
         void Init();  // retail: init

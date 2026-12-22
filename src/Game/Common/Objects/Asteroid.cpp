@@ -29,18 +29,6 @@ CAsteroid::CAsteroid()
     m_OwnerField = nullptr;
 }
 
-// Retail: 0x062a22f0
-CAsteroid::CAsteroid(CAsteroid const& other)
-    : CSimple(other)
-{
-    m_AsteroidID = other.m_AsteroidID;
-    m_CubeID = other.m_CubeID;
-    m_Mine = other.m_Mine;
-    m_InstantKill = other.m_InstantKill;
-    m_SystemID = other.m_SystemID;
-    m_OwnerField = other.m_OwnerField;
-}
-
 // Retail: 0x062a2880
 CAsteroid::~CAsteroid()
 {
@@ -132,12 +120,6 @@ void CAsteroid::SetSystem(unsigned int systemID)
 // Retail: 0x062a29f0
 CDynamicAsteroid::CDynamicAsteroid()
     : CObject(CLASS_DYNAMIC_ASTEROID)
-{
-}
-
-// Retail: 0x062a25f0
-CDynamicAsteroid::CDynamicAsteroid(CDynamicAsteroid const& other)
-    : CObject(other)
 {
 }
 

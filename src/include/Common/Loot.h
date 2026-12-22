@@ -23,8 +23,6 @@ public:
     };
 
     explicit CLoot(Class objectClass = CLASS_LOOT);
-    // CSimple's copy, then CLoot's own fields.
-    CLoot(CLoot const& other);
     virtual ~CLoot();
 
     CLoot& operator=(CLoot const&) = delete;

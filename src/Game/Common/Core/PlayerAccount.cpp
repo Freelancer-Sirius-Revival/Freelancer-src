@@ -128,13 +128,6 @@ CPlayerAccount::CPlayerAccount()
 {
 }
 
-// Copies the two pointers. Both destructors still release the hashes.
-CPlayerAccount::CPlayerAccount(const CPlayerAccount& other)
-    : m_HashName(other.m_HashName)
-    , m_HashVerify(other.m_HashVerify)
-{
-}
-
 // Retail: 0x06306280
 CPlayerAccount::~CPlayerAccount()
 {

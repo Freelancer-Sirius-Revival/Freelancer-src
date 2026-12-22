@@ -65,7 +65,6 @@ public:
         float   EvadeDodgeDirectionWeightDown;
 
         EvadeDodgeUseStruct();
-        EvadeDodgeUseStruct& operator=(EvadeDodgeUseStruct const& other);
     };
 
     // The [EvadeBreakBlock] settings.
@@ -88,7 +87,6 @@ public:
         float EvadeBreakReverseDistance;
 
         EvadeBreakUseStruct();
-        EvadeBreakUseStruct& operator=(EvadeBreakUseStruct const& other);
     };
 
     // The [BuzzHeadTowardBlock] settings.
@@ -121,7 +119,6 @@ public:
         float   BuzzSlideIntervalTimeVariancePercent;
 
         BuzzHeadTowardUseStruct();
-        BuzzHeadTowardUseStruct& operator=(BuzzHeadTowardUseStruct const& other);
     };
 
     // The [BuzzPassByBlock] settings.
@@ -142,7 +139,6 @@ public:
         float   BuzzPassByRollThrottle;
 
         BuzzPassByUseStruct();
-        BuzzPassByUseStruct& operator=(BuzzPassByUseStruct const& other);
     };
 
     // The [TrailBlock] settings.
@@ -158,7 +154,6 @@ public:
         float   TrailDistance;
 
         TrailUseStruct();
-        TrailUseStruct& operator=(TrailUseStruct const& other);
     };
 
     // The [StrafeBlock] settings.
@@ -169,7 +164,6 @@ public:
         float StrafeTurnThrottle;
 
         StrafeUseStruct();
-        StrafeUseStruct& operator=(StrafeUseStruct const& other);
     };
 
     // The [EngineKillBlock] settings.
@@ -182,7 +176,6 @@ public:
         float EngineKillMaxTargetDistance;
 
         EngineKillUseStruct();
-        EngineKillUseStruct& operator=(EngineKillUseStruct const& other);
     };
 
     // The [RepairBlock] settings.
@@ -196,7 +189,6 @@ public:
         float UseHullRepairPostDelay;
 
         RepairUseStruct();
-        RepairUseStruct& operator=(RepairUseStruct const& other);
     };
 
     // The [GunBlock] settings.
@@ -226,7 +218,6 @@ public:
         float   AutoTurretBurstIntervalVariancePercent;
 
         GunUseStruct();
-        GunUseStruct& operator=(GunUseStruct const& other);
     };
 
     // The [MineBlock] settings.
@@ -236,7 +227,6 @@ public:
         float MineLaunchRange;
 
         MineUseStruct();
-        MineUseStruct& operator=(MineUseStruct const& other);
     };
 
     // The [MissileBlock] settings.
@@ -252,7 +242,6 @@ public:
         float   AntiCruiseMissileIntervalTime;
 
         MissileUseStruct();
-        MissileUseStruct& operator=(MissileUseStruct const& other);
     };
 
     // The [DamageReactionBlock] settings. operator= copies all seventeen floats. Field_0x3c and
@@ -279,7 +268,6 @@ public:
         float Field_0x40;
 
         DamageReactionStruct();
-        DamageReactionStruct& operator=(DamageReactionStruct const& other);
     };
 
     // The [MissileReactionBlock] settings.
@@ -291,7 +279,6 @@ public:
         float EvadeMissileDistance;
 
         MissileReactionStruct();
-        MissileReactionStruct& operator=(MissileReactionStruct const& other);
     };
 
     // The [CountermeasureBlock] settings (Content reads them inline).
@@ -301,7 +288,6 @@ public:
         float CountermeasureUnactiveTime;
 
         CountermeasureUseStruct();
-        CountermeasureUseStruct& operator=(CountermeasureUseStruct const& other);
     };
 
     // The [FormationBlock] settings.
@@ -337,7 +323,6 @@ public:
         uint8_t  LeaderMakesMeTougher;
 
         FormationUseStruct();
-        FormationUseStruct& operator=(FormationUseStruct const& other);
     };
 
     // The [JobBlock] settings. The toughness fields hold a ToughnessType (unknown text gives
@@ -434,7 +419,6 @@ public:
         uint8_t  ForceAttackFormationSet;  // set to 1 with the key
 
         JobStruct();
-        JobStruct& operator=(JobStruct const& other);
     };
 
     EvadeDodgeUseStruct     EvadeDodgeParams;
@@ -455,7 +439,6 @@ public:
     JobStruct               JobParams;
 
     Personality();
-    Personality& operator=(Personality const& other);
 
     // The hostile share of the nearby combat power that a ToughnessType stands for; 0.5f for
     // any other value.

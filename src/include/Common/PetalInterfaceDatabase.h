@@ -40,11 +40,6 @@ public:
     PetalInterfaceDatabase();
     ~PetalInterfaceDatabase();
 
-    // Both exported: memberwise copies of the seven maps, PetalRecord::Mesh
-    // included (a deep std::string copy).
-    PetalInterfaceDatabase(PetalInterfaceDatabase const&) = default;
-    PetalInterfaceDatabase& operator=(PetalInterfaceDatabase const&) = default;
-
     void LoadFromINI(char const* relPath);  // retail: load_from_ini
     void Destroy();  // retail: destroy
 

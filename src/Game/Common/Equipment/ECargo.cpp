@@ -45,15 +45,6 @@ CECargo::CECargo(CEqObj* ownerObj, unsigned short equipID, Archetype::CEquipment
     CEquip::Activate(false);   // non-virtual
 }
 
-// Retail: 0x06295380
-CECargo::CECargo(CECargo const& other)
-    : CInternalEquip(other)
-    , m_CargoPod(other.m_CargoPod)
-    , m_HitPts(other.m_HitPts)
-    , m_Count(other.m_Count)
-{
-}
-
 // Retail: 0x062954b0
 CECargo::~CECargo()
 {

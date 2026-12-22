@@ -32,9 +32,6 @@ class RenderDisplayList;
 // ============================================================================
 struct COMMON_API Rect
 {
-    // User-declared so that no implicit move members are generated and exported.
-    Rect& operator=(Rect const&) = default;
-
     int Left;
     int Top;
     int RectWidth;

@@ -87,36 +87,6 @@ ScanList::ScanList()
 {
 }
 
-// The BaseWatcher copy constructor, per entry. A target that names no object
-// counts as none.
-// Retail: 0x062948b0
-ScanList::ScanList(ScanList const& other)
-    : m_Count(other.m_Count)
-    , m_Capacity(other.m_Capacity)
-{
-    for (int index = 0; index < ENTRY_CAPACITY; ++index)
-    {
-        CWatchable const* srcWatched = other.m_Entries[index].Target();
-        if (IsLiveWatchable(srcWatched))
-            m_Entries[index].Set(srcWatched);
-    }
-}
-
-// Re-links every entry through its watched object so live targets stay linked and empty slots clear.
-// Retail: 0x06294960
-ScanList& ScanList::operator=(ScanList const& other)
-{
-    for (int index = 0; index < ENTRY_CAPACITY; ++index)
-    {
-        // The source's object, converted back to its Watchable; a target that names no object
-        // gives null.
-        m_Entries[index].Set(ObjRwFromWatchable(other.m_Entries[index].Target()));
-    }
-    m_Count = other.m_Count;
-    m_Capacity = other.m_Capacity;
-    return *this;
-}
-
 // Only the bookkeeping; the entries keep their watch links until overwritten.
 // Retail: 0x062c2660
 void ScanList::Reset()

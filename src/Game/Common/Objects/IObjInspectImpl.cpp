@@ -36,7 +36,7 @@
 // The class masks include derived types. GetTarget and GetSubtarget require exact matches.
 
 // ============================================================================
-// IObjInspectImpl — ctor / dtor / operator=
+// IObjInspectImpl — constructor and destructor
 // ============================================================================
 
 // Retail: 0x062befa0
@@ -45,27 +45,11 @@ IObjInspectImpl::IObjInspectImpl()
     // The base constructors do all the work.
 }
 
-// Retail: 0x062befd0
-IObjInspectImpl::IObjInspectImpl(IObjInspectImpl const& other)
-    : IObjRW()
-    , CBase(other)
-{
-    // The copy starts with an empty watcher chain.
-}
-
 // Retail: 0x062bf070
 IObjInspectImpl::~IObjInspectImpl()
 {
     // Only the base destructors (~CBase, then ~CWatchable, which unlinks every watcher of this
     // instance).
-}
-
-// Retail: 0x062bf030
-IObjInspectImpl& IObjInspectImpl::operator=(IObjInspectImpl const& other)
-{
-    // Keeps this instance's own watcher chain intact.
-    CBase::operator=(other);
-    return *this;
 }
 
 // ============================================================================

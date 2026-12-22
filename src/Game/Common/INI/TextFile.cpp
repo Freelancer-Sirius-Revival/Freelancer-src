@@ -35,31 +35,6 @@ FileMap::~FileMap()
     Close();
 }
 
-// Shares the source's view and handles. Closing either map invalidates the other.
-// Retail: 0x06262ac0
-FileMap::FileMap(FileMap const& other)
-    : m_FileName(other.m_FileName)
-    , m_FileHandle(other.m_FileHandle)
-    , m_MappingHandle(other.m_MappingHandle)
-    , m_View(other.m_View)
-    , m_Size(other.m_Size)
-    , m_Cursor(other.m_Cursor)
-{
-}
-
-// Retail: 0x06262c00
-FileMap& FileMap::operator=(FileMap const& other)
-{
-    // Nothing previously held by `this` is closed.
-    m_FileName = other.m_FileName;
-    m_FileHandle = other.m_FileHandle;
-    m_MappingHandle = other.m_MappingHandle;
-    m_View = other.m_View;
-    m_Size = other.m_Size;
-    m_Cursor = other.m_Cursor;
-    return *this;
-}
-
 // Unmaps a file view or frees the copy made by OpenMemory.
 // Retail: 0x06262630
 void FileMap::Close()
@@ -431,16 +406,6 @@ unsigned int LineParser32::ReadTerminator2(char* dest, char termA, char termB)
     return count;
 }
 
-// Retail: 0x06263010
-LineParser32& LineParser32::operator=(LineParser32 const& other)
-{
-    // No self check.
-    memmove(m_Buffer, other.m_Buffer, sizeof(m_Buffer));
-    m_Length = other.m_Length;
-    m_Position = other.m_Position;
-    return *this;
-}
-
 // ---------------------------------------------------------------------------------------------
 // TextFile32 (FileMap + line counter)
 // ---------------------------------------------------------------------------------------------
@@ -451,25 +416,10 @@ TextFile32::TextFile32()
 {
 }
 
-// Retail: 0x06263070
-TextFile32::TextFile32(TextFile32 const& other)
-    : FileMap(other)
-    , LineNum(other.LineNum)
-{
-}
-
 // Retail: 0x06263310
 TextFile32::~TextFile32()
 {
     // The same body as the FileMap destructor.
-}
-
-// Retail: 0x062631b0
-TextFile32& TextFile32::operator=(TextFile32 const& other)
-{
-    FileMap::operator=(other);
-    LineNum = other.LineNum;
-    return *this;
 }
 
 // Retail: 0x06263030

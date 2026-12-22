@@ -23,8 +23,7 @@
 // MakeVector or the operator helpers); coefficients, lengths, dots and times stay double. A
 // float temporary below is a deliberate rounding to float.
 //
-// The copy constructor, operator=, CalcError, GetSample and the two Normalize
-// members are inline in Common/DeadReckonedVector.h.
+// CalcError, GetSample and the two Normalize members are inline in Common/DeadReckonedVector.h.
 // ============================================================================
 
 // Constants local to this file.

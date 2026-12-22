@@ -154,9 +154,8 @@ void __cdecl PhySys::RCEnd(CSimple* object)
     }
 }
 
-// Eight members of CRemotePhysicsSimulation (GetSimulationTime, CalcPositionError,
-// GetSampleCount, GetLatestUpdate, GetSample, SetLogging, the copy constructor and operator=)
-// are inline in Common/RemotePhysics.h.
+// GetSimulationTime, CalcPositionError, GetSampleCount, GetLatestUpdate, GetSample and SetLogging
+// of CRemotePhysicsSimulation are inline in Common/RemotePhysics.h.
 
 // ============================================================================
 // CRemotePhysicsSimulation -- the seven members Common.dll exports and Server.dll
@@ -229,8 +228,6 @@ CRemotePhysicsSimulation::CRemotePhysicsSimulation()
 {
     Reset();
 }
-
-// The copy constructor and operator= are inline in Common/RemotePhysics.h.
 
 // The class owns no heap memory.
 // Retail: 0x06291d50

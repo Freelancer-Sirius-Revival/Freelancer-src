@@ -13,9 +13,7 @@ class COMMON_API CSteering : public CPhysControllerEquip
 {
 public:
     CSteering();
-    CSteering(CSteering const& other);
     virtual ~CSteering();
-    CSteering& operator=(CSteering const& other);
 
     virtual bool EnableController() override;
 
@@ -50,9 +48,7 @@ class COMMON_API CNudgeEngine : public CPhysControllerEquip
 {
 public:
     CNudgeEngine();
-    CNudgeEngine(CNudgeEngine const& other);
     virtual ~CNudgeEngine();
-    CNudgeEngine& operator=(CNudgeEngine const& other);
 
     virtual bool EnableController() override;
 
@@ -85,9 +81,7 @@ class COMMON_API CStrafeEngine : public CPhysControllerEquip
 {
 public:
     CStrafeEngine();
-    CStrafeEngine(CStrafeEngine const& other);
     virtual ~CStrafeEngine();
-    CStrafeEngine& operator=(CStrafeEngine const& other);
 
     virtual bool EnableController() override;
 

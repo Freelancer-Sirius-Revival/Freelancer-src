@@ -34,9 +34,6 @@ enum TransactionType
 // indexes 1 and 2) have no known reader; their names rest on the INI order and the defaults.
 struct COMMON_API MarketGoodInfo
 {
-    // User-declared so that no implicit move members are generated and exported.
-    MarketGoodInfo& operator=(MarketGoodInfo const&) = default;
-
     MarketGoodInfo();
 
     unsigned GoodID;
@@ -57,9 +54,7 @@ class COMMON_API BaseData
 {
 public:
     BaseData();
-    BaseData(BaseData const& other) = default;
     ~BaseData();
-    BaseData& operator=(BaseData const& other) = default;
 
     unsigned GetBaseID() const;  // retail: get_base_id
     float GetPriceVariance() const;  // retail: get_price_variance
@@ -99,9 +94,7 @@ class COMMON_API BaseDataList
 {
 public:
     BaseDataList();
-    BaseDataList(BaseDataList const& other) = default;
     ~BaseDataList();
-    BaseDataList& operator=(BaseDataList const& other) = default;
 
     void Load();  // retail: load
     // An unknown base name leaves the preceding base selected for subsequent goods.

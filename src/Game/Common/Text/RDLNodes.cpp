@@ -30,10 +30,6 @@ CRDLNode::CRDLNode()
 {
 }
 
-CRDLNode::CRDLNode(const CRDLNode& other)
-{
-}
-
 CRDLNode::~CRDLNode()
 {
 }
@@ -106,8 +102,6 @@ void CStyleNode::Update(float) {}
 // --- CNullNode ---
 
 CNullNode::CNullNode() : CRDLNode() {}
-CNullNode::CNullNode(const CNullNode& other) : CRDLNode(other) {}
-
 // Every Clone() below is a VC6 new-expression: MSVCRT operator new returns null on failure and
 // the constructor is skipped -- `new (std::nothrow)`.
 // Retail: 0x06328630
@@ -146,24 +140,6 @@ CTRANode::CTRANode(const TextRenderAttributes& attrs, unsigned int mask, unsigne
     m_Mask = mask;
     m_Attrs.Packed = attrs.Packed & mask;
     m_DefaultMask = defaultMask;
-}
-
-// Retail: 0x06325490
-CTRANode::CTRANode(const CTRANode& other) : CRDLNode(other)
-{
-    m_Attrs = other.m_Attrs;
-    m_Mask = other.m_Mask;
-    m_DefaultMask = other.m_DefaultMask;
-}
-
-// Retail: 0x063254c0
-CTRANode& CTRANode::operator=(const CTRANode& other)
-{
-    // No self test.
-    m_Attrs = other.m_Attrs;
-    m_Mask = other.m_Mask;
-    m_DefaultMask = other.m_DefaultMask;
-    return *this;
 }
 
 // Retail: 0x063286a0
@@ -241,11 +217,6 @@ CTextNode::CTextNode() : CRDLNode()
 {
 }
 
-// Retail: 0x06325540
-CTextNode::CTextNode(const CTextNode& other) : CRDLNode(other), m_Text(other.m_Text)
-{
-}
-
 // Retail: 0x06328770
 CTextNode::CTextNode(const std::wstring& text, int len) : CRDLNode()
 {
@@ -270,13 +241,6 @@ CTextNode::CTextNode(const wchar_t* text, int len) : CRDLNode()
 // Retail: 0x063289f0
 CTextNode::~CTextNode()
 {
-}
-
-// Retail: 0x063256c0
-CTextNode& CTextNode::operator=(const CTextNode& other)
-{
-    m_Text = other.m_Text;
-    return *this;
 }
 
 // Retail: 0x06328a40
@@ -434,13 +398,6 @@ CTextPtrNode::CTextPtrNode() : CRDLNode()
     m_TextLen = 0;
 }
 
-// Retail: 0x06325890
-CTextPtrNode::CTextPtrNode(const CTextPtrNode& other) : CRDLNode(other)
-{
-    m_TextPtr = other.m_TextPtr;
-    m_TextLen = other.m_TextLen;
-}
-
 // Retail: 0x06329320
 CTextPtrNode::CTextPtrNode(const wchar_t* text, int len) : CRDLNode()
 {
@@ -539,19 +496,6 @@ CAttribStackNode::CAttribStackNode() : CRDLNode() { m_Operation = OP_NONE; }
 // Retail: 0x063294c0
 CAttribStackNode::CAttribStackNode(Op op) : CRDLNode() { m_Operation = op; }
 
-CAttribStackNode::CAttribStackNode(const CAttribStackNode& other) : CRDLNode(other)
-{
-    m_Operation = other.m_Operation;
-}
-
-// Retail: 0x06325980
-CAttribStackNode& CAttribStackNode::operator=(const CAttribStackNode& other)
-{
-    // No self test.
-    m_Operation = other.m_Operation;
-    return *this;
-}
-
 // Retail: 0x062d1ad0
 CAttribStackNode::Op CAttribStackNode::GetOperation()
 {
@@ -604,8 +548,6 @@ bool CAttribStackNode::SplitAtSize(const CTextRenderContext&, int, unsigned int,
 // --- CImageNode ---
 
 CImageNode::CImageNode() : CRDLNode() { m_Img = nullptr; }
-CImageNode::CImageNode(const CImageNode& other) : CRDLNode(other) { m_Img = other.m_Img; }
-
 // Retail: 0x063295f0
 CImageNode::CImageNode(CTextRenderContext::CTextImage const* img) : CRDLNode() { m_Img = img; }
 
@@ -613,14 +555,6 @@ CImageNode::CImageNode(CTextRenderContext::CTextImage const* img) : CRDLNode() {
 // Retail: 0x06329610
 CImageNode::~CImageNode()
 {
-}
-
-// Retail: 0x06325980
-CImageNode& CImageNode::operator=(const CImageNode& other)
-{
-    // No self test.
-    m_Img = other.m_Img;
-    return *this;
 }
 
 // Retail: 0x063296c0
@@ -675,25 +609,6 @@ bool CImageNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLN
 CPositionNode::CPositionNode() : CRDLNode()
 {
     m_RelH = false; m_RelV = false; m_PosV = 0.0f; m_PosH = 0.0f;
-}
-
-CPositionNode::CPositionNode(const CPositionNode& other) : CRDLNode(other)
-{
-    m_RelH = other.m_RelH;
-    m_RelV = other.m_RelV;
-    m_PosV = other.m_PosV;
-    m_PosH = other.m_PosH;
-}
-
-// Retail: 0x06325a20
-CPositionNode& CPositionNode::operator=(const CPositionNode& other)
-{
-    // No self test.
-    m_RelH = other.m_RelH;
-    m_RelV = other.m_RelV;
-    m_PosV = other.m_PosV;
-    m_PosH = other.m_PosH;
-    return *this;
 }
 
 // Retail: 0x06329720
@@ -773,8 +688,6 @@ bool CPositionNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CR
 // --- CParagraphNode ---
 
 CParagraphNode::CParagraphNode() : CRDLNode() {}
-CParagraphNode::CParagraphNode(const CParagraphNode& other) : CRDLNode(other) {}
-
 // Retail: 0x063298b0
 CRDLNode* CParagraphNode::Clone() const { return new (std::nothrow) CParagraphNode(*this); }
 
@@ -807,19 +720,6 @@ CJustifyNode::CJustifyNode(TextJustify mode) : CRDLNode()
 {
     m_JustifyMode = mode;
 }
-CJustifyNode::CJustifyNode(const CJustifyNode& other) : CRDLNode(other)
-{
-    m_JustifyMode = other.m_JustifyMode;
-}
-
-// Retail: 0x06325980
-CJustifyNode& CJustifyNode::operator=(const CJustifyNode& other)
-{
-    // No self test.
-    m_JustifyMode = other.m_JustifyMode;
-    return *this;
-}
-
 // Retail: 0x062d1ad0
 TextJustify CJustifyNode::GetJustify()
 {
@@ -868,25 +768,6 @@ CClipNode::CClipNode(tagRECT const& rect) : CRDLNode()
     m_ClipRect.bottom = rect.bottom;
 }
 
-CClipNode::CClipNode(const CClipNode& other) : CRDLNode(other)
-{
-    m_ClipRect.left = other.m_ClipRect.left;
-    m_ClipRect.top = other.m_ClipRect.top;
-    m_ClipRect.right = other.m_ClipRect.right;
-    m_ClipRect.bottom = other.m_ClipRect.bottom;
-}
-
-// Retail: 0x06325b40
-CClipNode& CClipNode::operator=(const CClipNode& other)
-{
-    // No self test.
-    m_ClipRect.left = other.m_ClipRect.left;
-    m_ClipRect.top = other.m_ClipRect.top;
-    m_ClipRect.right = other.m_ClipRect.right;
-    m_ClipRect.bottom = other.m_ClipRect.bottom;
-    return *this;
-}
-
 // Retail: 0x06329970
 void CClipNode::SetRect(tagRECT const& rect)
 {
@@ -933,19 +814,6 @@ CStyleNode::CStyleNode(unsigned short id) : CRDLNode()
 {
     m_StyleID = id;
 }
-CStyleNode::CStyleNode(const CStyleNode& other) : CRDLNode(other)
-{
-    m_StyleID = other.m_StyleID;
-}
-
-// Retail: 0x06325b90
-CStyleNode& CStyleNode::operator=(const CStyleNode& other)
-{
-    // No self test.
-    m_StyleID = other.m_StyleID;
-    return *this;
-}
-
 // Retail: 0x06329a30
 unsigned short CStyleNode::GetStyleID() { return m_StyleID; }
 // Retail: 0x06329a40
@@ -975,12 +843,6 @@ bool CStyleNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLN
 
 // Retail: 0x06325df0
 CRDLRefNode::CRDLRefNode(RenderDisplayList& ref) : CRDLNode(), m_List(ref)
-{
-}
-
-// Copies the reference (the same list, not a copy of it).
-// Retail: 0x06325e10
-CRDLRefNode::CRDLRefNode(const CRDLRefNode& other) : CRDLNode(other), m_List(other.m_List)
 {
 }
 

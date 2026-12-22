@@ -145,9 +145,6 @@ class COMMON_API EquipDescList
 {
 public:
     EquipDescList();
-    // Deep-copies the list node by node. Declared `= default` explicitly since EquipDescList also
-    // declares a destructor.
-    EquipDescList(EquipDescList const& other) = default;
     ~EquipDescList();
 
     // When combinable and an existing element matches desc's ArchID, Mission, Owner and

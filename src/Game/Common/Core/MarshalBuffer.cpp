@@ -44,19 +44,6 @@ MarshalBuffer::MarshalBuffer()
 {
 }
 
-// A raw copy, no self-assignment check.
-// Retail: 0x06263b40
-MarshalBuffer& MarshalBuffer::operator=(const MarshalBuffer& other)
-{
-    m_BufferBase = other.m_BufferBase;
-    m_BufferSize = other.m_BufferSize;
-    m_Cursor = other.m_Cursor;
-    m_Remaining = other.m_Remaining;
-    m_NumWritten = other.m_NumWritten;
-    m_ReadMode = other.m_ReadMode;
-    return *this;
-}
-
 // Retail: 0x063127f0
 void MarshalBuffer::Clear()
 {

@@ -66,21 +66,6 @@ CCommReferrable::CCommReferrable()
     m_MsgIDPrefix.Data[0] = '\0';
 }
 
-// The whole FixedString<64> block-copied.
-// Retail: 0x06261080
-CCommReferrable::CCommReferrable(const CCommReferrable& other)
-{
-    m_MsgIDPrefix = other.m_MsgIDPrefix;
-}
-
-// FixedString<64>::operator=(other.m_MsgIDPrefix.Data); no self check.
-// Retail: 0x062610a0
-CCommReferrable& CCommReferrable::operator=(const CCommReferrable& other)
-{
-    m_MsgIDPrefix = other.m_MsgIDPrefix.Data;
-    return *this;
-}
-
 // Consumes only the message prefix and leaves other keys for the caller.
 // Retail: 0x0632e7b0
 bool CCommReferrable::ReadCommINIData(INIReader& reader)

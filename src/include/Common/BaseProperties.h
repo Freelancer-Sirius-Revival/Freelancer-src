@@ -134,7 +134,7 @@ class COMMON_API MissionVendorProperties
 {
 public:
     MissionVendorProperties();
-    MissionVendorProperties(MissionVendorProperties const& other);
+    MissionVendorProperties(MissionVendorProperties const& other) = default;
     ~MissionVendorProperties();
     MissionVendorProperties& operator=(MissionVendorProperties const& other);
 
@@ -170,7 +170,7 @@ class COMMON_API MissionVendorAcceptanceInfo  // retail: MissionVendorAcceptance
 {
 public:
     MissionVendorAcceptanceInfo();
-    MissionVendorAcceptanceInfo(MissionVendorAcceptanceInfo const& other);
+    MissionVendorAcceptanceInfo(MissionVendorAcceptanceInfo const& other) = default;
     ~MissionVendorAcceptanceInfo();
     MissionVendorAcceptanceInfo& operator=(MissionVendorAcceptanceInfo const& other);
 
@@ -316,9 +316,6 @@ struct COMMON_API AmbientScriptInfo
 {
     AmbientScriptInfo();
     ~AmbientScriptInfo();
-    // Nothing assigns an AmbientScriptInfo. Without this the implicit copy assignment of a
-    // COMMON_API struct is exported. The implicit copy constructor is not exported, so it is left
-    // as is.
     AmbientScriptInfo& operator=(AmbientScriptInfo const&) = delete;
 
     void Clear();  // retail: clear
@@ -336,9 +333,7 @@ struct COMMON_API AmbientScriptInfo
 struct COMMON_API CBaseHint  // retail: BaseHint
 {
     CBaseHint();
-    CBaseHint(CBaseHint const& other);
     virtual ~CBaseHint();
-    CBaseHint& operator=(CBaseHint const& other);
 
     virtual unsigned Serialize(unsigned char** outBuf) = 0;
     virtual void UnSerialize(unsigned char* buf, unsigned size) = 0;
@@ -355,7 +350,7 @@ protected:
 struct COMMON_API CCostumeHint : public CBaseHint  // retail: CostumeHint
 {
     CCostumeHint();
-    CCostumeHint(CCostumeHint const& other);
+    CCostumeHint(CCostumeHint const& other) = default;
     virtual ~CCostumeHint();
     CCostumeHint& operator=(CCostumeHint const& other);
 
@@ -381,9 +376,7 @@ private:
 struct COMMON_API CBase
 {
     CBase();
-    CBase(CBase const& other);
     virtual ~CBase();
-    CBase& operator=(CBase const& other);
 
     void Cobject(CObject* obj);  // retail: cobject
     CObject* Cobject() const;  // retail: cobject

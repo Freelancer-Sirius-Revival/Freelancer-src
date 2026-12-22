@@ -32,7 +32,6 @@ public:
     };
 
     CAsteroid();
-    CAsteroid(CAsteroid const& other);
     virtual ~CAsteroid();
 
     CAsteroid& operator=(CAsteroid const&) = delete;
@@ -89,7 +88,6 @@ public:
     };
 
     CDynamicAsteroid();
-    CDynamicAsteroid(CDynamicAsteroid const& other);
     virtual ~CDynamicAsteroid();
 
     CDynamicAsteroid& operator=(CDynamicAsteroid const&) = delete;

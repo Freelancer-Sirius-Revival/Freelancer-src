@@ -33,9 +33,6 @@ struct CObject;
 // One entry of the option table SelectOptionFromString searches: a name and its value.
 struct COMMON_API OptionSpec  // retail: option_spec
 {
-    // User-declared so that no implicit move members are generated and exported.
-    OptionSpec& operator=(OptionSpec const&) = default;
-
     char const* Name;
     unsigned long Value;
 };
@@ -217,4 +214,3 @@ struct ViewRect;
 // retail: get_projected_bounding_box
 COMMON_API long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, float radius, ViewRect* rect, float& outZ);
 COMMON_API void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vector& outAngular1, Vector& outAngular2);
-

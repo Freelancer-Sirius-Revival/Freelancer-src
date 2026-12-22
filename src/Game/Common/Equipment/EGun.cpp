@@ -280,25 +280,6 @@ CEGun::CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype 
     m_TargetPointAge = FLT_MAX;
 }
 
-// Retail: 0x06296d00
-CEGun::CEGun(CEGun const& other)
-    : CELauncher(other)
-    , m_Yaw(other.m_Yaw)
-    , m_Pitch(other.m_Pitch)
-    , m_TurretFrame(other.m_TurretFrame)
-    , m_LockWatcher()
-    , m_LockSubID(other.m_LockSubID)
-    , m_TargetPoint(other.m_TargetPoint)
-    , m_TargetPointAge(other.m_TargetPointAge)
-    , m_LockElapsed(other.m_LockElapsed)
-{
-    // The watcher starts empty and is linked into the same target's watcher chain as
-    // other's.
-    CSimple* otherTarget = DecodeLockWatchable(other.m_LockWatcher.Target());
-    if (otherTarget != nullptr)
-        m_LockWatcher.Set(EncodeLockWatchable(otherTarget));
-}
-
 // Retail: 0x06297070
 CEGun::~CEGun()
 {

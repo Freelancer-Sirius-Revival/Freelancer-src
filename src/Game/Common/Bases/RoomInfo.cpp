@@ -311,15 +311,6 @@ SetpointInfo::SetpointInfo()
     Frame.SetIdentity();
 }
 
-// Name is copied as a pointer: the copy shares it with other.
-// Retail: 0x062612d0
-SetpointInfo::SetpointInfo(SetpointInfo const& other)
-    : Name(other.Name)
-    , Frame(other.Frame)
-    , Props(other.Props)
-{
-}
-
 // Retail: 0x062736c0
 SetpointInfo::~SetpointInfo()
 {
@@ -492,19 +483,6 @@ void RoomLightInfo::Clear()
     Type = 0;
 }
 
-// Retail: 0x06261290
-RoomLightInfo& RoomLightInfo::operator=(RoomLightInfo const& other)
-{
-    // A plain copy, no self-assignment check.
-    Frame = other.Frame;
-    Direction.x = other.Direction.x;
-    Direction.y = other.Direction.y;
-    Direction.z = other.Direction.z;
-    D3d = other.D3d;
-    Type = other.Type;
-    return *this;
-}
-
 // Nothing to free.
 // Retail: 0x062a8920
 void RoomLightInfo::Destroy()
@@ -533,27 +511,6 @@ RoomPropInfo::RoomPropInfo()
 RoomPropInfo::~RoomPropInfo()
 {
     Destroy();
-}
-
-// Retail: 0x062612b0
-RoomPropInfo& RoomPropInfo::operator=(RoomPropInfo const& other)
-{
-    // A plain copy, strings as raw pointers (shared); the old strings are not freed.
-    TemplateName = other.TemplateName;
-    Name = other.Name;
-    Category = other.Category;
-    Frame = other.Frame;
-    LitAmbient = other.LitAmbient;
-    LitDynamic = other.LitDynamic;
-    Fog = other.Fog;
-    RoomMain = other.RoomMain;
-    LightGroup = other.LightGroup;
-    Layer = other.Layer;
-    RenderType = other.RenderType;
-    Loadout = other.Loadout;
-    PriorityID = other.PriorityID;
-    RunningLights = other.RunningLights;
-    return *this;
 }
 
 // Retail: 0x062735b0
@@ -592,15 +549,6 @@ ExhaustNozzleInfo::ExhaustNozzleInfo()
     , ParentInstance(0)
 {
     memset(&Offset, 0, sizeof(Offset));
-}
-
-ExhaustNozzleInfo& ExhaustNozzleInfo::operator=(ExhaustNozzleInfo const& other)
-{
-    SubObjID = other.SubObjID;
-    Index = other.Index;
-    ParentInstance = other.ParentInstance;
-    Offset = other.Offset;
-    return *this;
 }
 
 // out is left untouched when there is no subobject.

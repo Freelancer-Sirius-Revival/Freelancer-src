@@ -65,12 +65,6 @@ CEMineDropper::CEMineDropper(CEqObj* ownerObj, unsigned short equipID,
 {
 }
 
-// Retail: 0x06296af0
-CEMineDropper::CEMineDropper(CEMineDropper const& other)
-    : CELauncher(other)
-{
-}
-
 CEMineDropper::~CEMineDropper()
 {
     // The work is in ~CELauncher.
@@ -107,11 +101,6 @@ CECounterMeasureDropper::CECounterMeasureDropper(CEqObj* ownerObj, unsigned shor
                                                  Archetype::CCounterMeasureDropperArchetype const* archObj,
                                                  bool missionFlag)
     : CELauncher(EQUIP_TYPE_CM_DROPPER, ownerObj, equipID, archObj, missionFlag)
-{
-}
-
-CECounterMeasureDropper::CECounterMeasureDropper(CECounterMeasureDropper const& other)
-    : CELauncher(other)
 {
 }
 

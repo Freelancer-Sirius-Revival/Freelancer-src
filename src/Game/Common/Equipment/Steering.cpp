@@ -49,13 +49,6 @@ CPhysControllerEquip::CPhysControllerEquip()
 {
 }
 
-// Retail: 0x06286e70
-CPhysControllerEquip::CPhysControllerEquip(CPhysControllerEquip const& other)
-    : PhySys::CController(other)
-    , m_ControllerEnabled(other.m_ControllerEnabled)
-{
-}
-
 // A direct DisableController call when the controller is registered, then ~CController.
 // Retail: 0x06287870
 CPhysControllerEquip::~CPhysControllerEquip()
@@ -64,15 +57,6 @@ CPhysControllerEquip::~CPhysControllerEquip()
     {
         DisableController();
     }
-}
-
-// Retail: 0x06280ad0
-CPhysControllerEquip& CPhysControllerEquip::operator=(CPhysControllerEquip const& other)
-{
-    // No self test.
-    PhySys::CController::operator=(other);
-    m_ControllerEnabled = other.m_ControllerEnabled;
-    return *this;
 }
 
 // Only the first registration wakes the controller. An enabled controller keeps its object.
@@ -119,29 +103,9 @@ CSteering::CSteering()
     m_AxisThrottle = {0.0f, 0.0f, 0.0f};
 }
 
-// Retail: 0x06287810
-CSteering::CSteering(CSteering const& other)
-    : CPhysControllerEquip(other)
-    , m_OwnerShip(other.m_OwnerShip)
-    , m_Active(other.m_Active)
-    , m_AxisThrottle(other.m_AxisThrottle)
-{
-}
-
 // Retail: 0x06287870
 CSteering::~CSteering()
 {
-}
-
-// Retail: 0x06287950
-CSteering& CSteering::operator=(CSteering const& other)
-{
-    // No self test.
-    CPhysControllerEquip::operator=(other);
-    m_OwnerShip = other.m_OwnerShip;
-    m_Active = other.m_Active;
-    m_AxisThrottle = other.m_AxisThrottle;
-    return *this;
 }
 
 // Retail: 0x062ad330
@@ -282,29 +246,9 @@ CNudgeEngine::CNudgeEngine()
     m_CurrentNudge = {0.0f, 0.0f, 0.0f};
 }
 
-// Retail: 0x062878f0
-CNudgeEngine::CNudgeEngine(CNudgeEngine const& other)
-    : CPhysControllerEquip(other)
-    , m_OwnerShip(other.m_OwnerShip)
-    , m_Active(other.m_Active)
-    , m_CurrentNudge(other.m_CurrentNudge)
-{
-}
-
 // Retail: 0x06287870
 CNudgeEngine::~CNudgeEngine()
 {
-}
-
-// Retail: 0x06287950
-CNudgeEngine& CNudgeEngine::operator=(CNudgeEngine const& other)
-{
-    // No self test.
-    CPhysControllerEquip::operator=(other);
-    m_OwnerShip = other.m_OwnerShip;
-    m_Active = other.m_Active;
-    m_CurrentNudge = other.m_CurrentNudge;
-    return *this;
 }
 
 // Retail: 0x062ad330
@@ -400,27 +344,9 @@ CStrafeEngine::CStrafeEngine()
 {
 }
 
-// Retail: 0x06287a00
-CStrafeEngine::CStrafeEngine(CStrafeEngine const& other)
-    : CPhysControllerEquip(other)
-    , m_OwnerShip(other.m_OwnerShip)
-    , m_CurrentStrafe(other.m_CurrentStrafe)
-{
-}
-
 // Retail: 0x06287870
 CStrafeEngine::~CStrafeEngine()
 {
-}
-
-// Retail: 0x06287a50
-CStrafeEngine& CStrafeEngine::operator=(CStrafeEngine const& other)
-{
-    // No self test.
-    CPhysControllerEquip::operator=(other);
-    m_OwnerShip = other.m_OwnerShip;
-    m_CurrentStrafe = other.m_CurrentStrafe;
-    return *this;
 }
 
 // Retail: 0x062ad330

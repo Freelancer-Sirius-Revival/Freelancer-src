@@ -23,7 +23,6 @@ class COMMON_API CBaseOp  // retail: BaseOp
 {
 public:
     CBaseOp(OpType type);
-    CBaseOp(CBaseOp const& other);
 
     virtual bool Validate() = 0;
 
@@ -36,7 +35,6 @@ public:
     uint32_t Priority;
 
 protected:
-    CBaseOp& operator=(CBaseOp const& other) = default;
 };
 
 // ============================================================================
@@ -112,8 +110,6 @@ public:
     uint8_t DisableAvoidance;     // 0
 
     CDirectiveGotoOp();
-    CDirectiveGotoOp(CDirectiveGotoOp const& other);
-    CDirectiveGotoOp& operator=(CDirectiveGotoOp const& other) = default;
 
     bool Validate() override;  // retail: validate
 };
@@ -131,8 +127,6 @@ public:
     float  EngageRange;            // 400.0  CFollowBehavior's readiness range
 
     CDirectiveFollowOp();
-    CDirectiveFollowOp(CDirectiveFollowOp const& other);
-    CDirectiveFollowOp& operator=(CDirectiveFollowOp const& other) = default;
 
     bool Validate() override;  // retail: validate
 };
@@ -151,7 +145,6 @@ public:
     uint8_t  KillEngine;          // 1  CFaceBehavior: SetEngineActive(KillEngine == 0) on engage
 
     CDirectiveFaceOp();
-    CDirectiveFaceOp(CDirectiveFaceOp const& other);
     CDirectiveFaceOp& operator=(CDirectiveFaceOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -163,7 +156,6 @@ public:
     Uint   TargetID;               // 0      object to strafe past (Validate: != 0)
 
     CDirectiveStrafeOp();
-    CDirectiveStrafeOp(CDirectiveStrafeOp const& other);
     CDirectiveStrafeOp& operator=(CDirectiveStrafeOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -180,7 +172,6 @@ public:
     float  Field_0x18;
 
     CDirectiveTrailOp();
-    CDirectiveTrailOp(CDirectiveTrailOp const& other);
     CDirectiveTrailOp& operator=(CDirectiveTrailOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -192,7 +183,6 @@ public:
     Uint   TargetID;               // 0      object to ram
 
     CDirectiveRamOp();
-    CDirectiveRamOp(CDirectiveRamOp const& other);
     CDirectiveRamOp& operator=(CDirectiveRamOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -207,7 +197,6 @@ public:
     uint8_t Field_0x10;
 
     CDirectiveTractorBeamOp();
-    CDirectiveTractorBeamOp(CDirectiveTractorBeamOp const& other);
     CDirectiveTractorBeamOp& operator=(CDirectiveTractorBeamOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -219,7 +208,6 @@ public:
     // No fields beyond CBaseOp.
 
     CDirectiveFormationOp();
-    CDirectiveFormationOp(CDirectiveFormationOp const& other);
     CDirectiveFormationOp& operator=(CDirectiveFormationOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -231,7 +219,6 @@ public:
     Uint   ThreatID;               // 0      threat to evade
 
     CDirectiveEvadeOp();
-    CDirectiveEvadeOp(CDirectiveEvadeOp const& other);
     CDirectiveEvadeOp& operator=(CDirectiveEvadeOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -251,7 +238,6 @@ public:
     float    Duration;
 
     CDirectiveDrasticEvadeOp();
-    CDirectiveDrasticEvadeOp(CDirectiveDrasticEvadeOp const& other);
     CDirectiveDrasticEvadeOp& operator=(CDirectiveDrasticEvadeOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -274,8 +260,6 @@ public:
     float    TetherCruiseRatio;    // 0.0    > 0: the cruise speed ratio near the tether
 
     CDirectiveDockOp();
-    CDirectiveDockOp(CDirectiveDockOp const& other);
-    CDirectiveDockOp& operator=(CDirectiveDockOp const& other) = default;
 
     bool Validate() override;  // retail: validate
 };
@@ -290,7 +274,6 @@ public:
     ::TerminalType TerminalType;
 
     CDirectiveLaunchOp();
-    CDirectiveLaunchOp(CDirectiveLaunchOp const& other);
     CDirectiveLaunchOp& operator=(CDirectiveLaunchOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -305,7 +288,6 @@ public:
     float SpawnOffset;  // metres along the lane from TradeLaneID
 
     CDirectiveInstantTradelaneOp();
-    CDirectiveInstantTradelaneOp(CDirectiveInstantTradelaneOp const& other);
     CDirectiveInstantTradelaneOp& operator=(CDirectiveInstantTradelaneOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -317,7 +299,6 @@ public:
     float  DelaySeconds;           // 0.0    (Validate: != 0.0)
 
     CDirectiveDelayOp();
-    CDirectiveDelayOp(CDirectiveDelayOp const& other);
     CDirectiveDelayOp& operator=(CDirectiveDelayOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -329,7 +310,6 @@ public:
     // No fields beyond CBaseOp.
 
     CDirectiveCancelOp();
-    CDirectiveCancelOp(CDirectiveCancelOp const& other);
     CDirectiveCancelOp& operator=(CDirectiveCancelOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -343,7 +323,6 @@ public:
     uint32_t Field_0x10;
 
     CDirectiveWaitForShip();
-    CDirectiveWaitForShip(CDirectiveWaitForShip const& other);
     CDirectiveWaitForShip& operator=(CDirectiveWaitForShip const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -357,7 +336,6 @@ public:
     char const* BehaviorName;
 
     CDirectiveWaitForPlayerManeuverOp();
-    CDirectiveWaitForPlayerManeuverOp(CDirectiveWaitForPlayerManeuverOp const& other);
     CDirectiveWaitForPlayerManeuverOp& operator=(CDirectiveWaitForPlayerManeuverOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -369,7 +347,6 @@ public:
     // No fields beyond CBaseOp.
 
     CDirectiveIdleOp();
-    CDirectiveIdleOp(CDirectiveIdleOp const& other);
     CDirectiveIdleOp& operator=(CDirectiveIdleOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -392,7 +369,6 @@ public:
     float   GuideRange;            // 400.0 OnEvaluateReadiness's range to the escort
 
     CDirectiveGuideOp();
-    CDirectiveGuideOp(CDirectiveGuideOp const& other);
     CDirectiveGuideOp& operator=(CDirectiveGuideOp const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -409,7 +385,6 @@ struct COMMON_API CSetFlagParams : public CBaseOp  // retail: SetFlagParams
     uint8_t  Enabled;               // 0
 
     CSetFlagParams();
-    CSetFlagParams(CSetFlagParams const& other);
     CSetFlagParams& operator=(CSetFlagParams const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -429,7 +404,6 @@ struct COMMON_API CSetPersonalityParams : public CBaseOp  // retail: SetPersonal
     Personality Value;
 
     CSetPersonalityParams();
-    CSetPersonalityParams(CSetPersonalityParams const& other);
     CSetPersonalityParams& operator=(CSetPersonalityParams const& other) = delete;
 
     bool Validate() override;  // retail: validate
@@ -466,7 +440,6 @@ struct COMMON_API CSetZoneBehaviorParams : public CBaseOp  // retail: SetZoneBeh
     float   Radius;                // 0.0    (Validate: != 0.0)
 
     CSetZoneBehaviorParams();
-    CSetZoneBehaviorParams(CSetZoneBehaviorParams const& other);
     CSetZoneBehaviorParams& operator=(CSetZoneBehaviorParams const& other) = delete;
 
     bool Validate() override;  // retail: validate

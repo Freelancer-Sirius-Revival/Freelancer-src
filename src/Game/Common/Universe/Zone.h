@@ -17,10 +17,8 @@ class INIReader;
 struct CZone : Universe::IZone  // retail: ZONE
 {
     CZone();
-    // Member-wise copy.
-    CZone(CZone const& other);
-    // Member-wise copy that takes over the mesh handle and the loot record: other keeps neither,
-    // so only the new zone releases them.
+    // Takes over the mesh handle and the loot record: other keeps neither, so only the new zone
+    // releases them.
     CZone(CZone&& other);
     // Non-virtual.
     // Releases the mesh handle through DALib::g_Engine and frees
@@ -68,6 +66,10 @@ struct CZone : Universe::IZone  // retail: ZONE
     void ReadZoneValues(INIReader& reader);
 
 private:
+    // Used by the move constructor only: two copies would both release the mesh handle and the
+    // loot record.
+    CZone(CZone const& other) = default;
+
     // ClassifyPoint's box case, returned unrounded like ClassifyPoint.
     double ClassifyBox(Vector const& point) const;
 };

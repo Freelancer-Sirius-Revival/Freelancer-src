@@ -115,9 +115,6 @@ namespace CmnAsteroid
                 Arch->Release();
         }
 
-        AsteroidCubeArchEntry(AsteroidCubeArchEntry const&) = default;
-        AsteroidCubeArchEntry& operator=(AsteroidCubeArchEntry const&) = default;
-
         Archetype::CAsteroidArchetype* Arch;
         // Per-axis placement offset of this rock within the cube: INI values 1/2/3, clamped
         // to [-1,1], then pre-scaled by half the field's cube size at Load() time (see the

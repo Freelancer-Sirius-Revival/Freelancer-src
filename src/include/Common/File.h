@@ -20,9 +20,7 @@ public:
     ~File();            // Close()
 
     File(File const&) = delete;
-
-    // The copy shares the source's FILE*.
-    File& operator=(File const&);
+    File& operator=(File const&) = delete;
 
     // A null or empty path skips the body; otherwise the path is copied into
     // m_Name (truncated to fit), fopen(m_Name, "rb"), and on success m_Length = file size,

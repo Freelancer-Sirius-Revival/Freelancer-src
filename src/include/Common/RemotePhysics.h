@@ -24,7 +24,7 @@
 // A Common.dll class; Server.dll imports it. Common.dll exports all sixteen members.
 // Server.dll and freelancer.exe each export their own copy of eight inline members
 // (GetSimulationTime, CalcPositionError, GetSampleCount, GetLatestUpdate, GetSample,
-// SetLogging, the copy constructor and operator=) plus their own vftable. The three modules'
+// SetLogging and the implicit copy functions) plus their own vftable. The three modules'
 // copies of the eight are identical. The other seven members exist only in Common.dll.
 //
 // The decomp mirrors this with a class-level SHARED_INLINE_API (dllexport in Common, Server
@@ -38,50 +38,12 @@ class SHARED_INLINE_API CRemotePhysicsSimulation
 public:
     CRemotePhysicsSimulation();                                                  // Common only
 
-    // Memberwise copy: each embedded CDeadReckonedVector through its own copy constructor,
-    // then the trailing members.
-    CRemotePhysicsSimulation(const CRemotePhysicsSimulation& other)
-        : m_PositionDRV(other.m_PositionDRV)
-        , m_OrientAxisXDRV(other.m_OrientAxisXDRV)
-        , m_OrientAxisYDRV(other.m_OrientAxisYDRV)
-        , m_Velocity(other.m_Velocity)
-        , m_BlendFromVelocity(other.m_BlendFromVelocity)
-        , m_BlendToVelocity(other.m_BlendToVelocity)
-        , m_Orientation(other.m_Orientation)
-        , m_ProjectedPosition(other.m_ProjectedPosition)
-        , m_SampleCount(other.m_SampleCount)
-        , m_SimulationTime(other.m_SimulationTime)
-        , m_ConvergeWindow(other.m_ConvergeWindow)
-        , m_SyncBackoff(other.m_SyncBackoff)
-        , m_Logging(other.m_Logging)
-    {
-    }
-
     virtual ~CRemotePhysicsSimulation();                                         // Common only
     // Feeds one network sample to the three
     // dead-reckoning sub-objects: the position verbatim, then the orientation's first two
     // basis columns from QuaternionToMatrix. Common only.
     virtual void RemoteUpdate(Vector const& position, Quaternion const& orientation,
                               double timestamp);
-
-    // Memberwise assignment; no self-assignment test.
-    CRemotePhysicsSimulation& operator=(const CRemotePhysicsSimulation& other)
-    {
-        m_PositionDRV = other.m_PositionDRV;
-        m_OrientAxisXDRV = other.m_OrientAxisXDRV;
-        m_OrientAxisYDRV = other.m_OrientAxisYDRV;
-        m_Velocity = other.m_Velocity;
-        m_BlendFromVelocity = other.m_BlendFromVelocity;
-        m_BlendToVelocity = other.m_BlendToVelocity;
-        m_Orientation = other.m_Orientation;
-        m_ProjectedPosition = other.m_ProjectedPosition;
-        m_SampleCount = other.m_SampleCount;
-        m_SimulationTime = other.m_SimulationTime;
-        m_ConvergeWindow = other.m_ConvergeWindow;
-        m_SyncBackoff = other.m_SyncBackoff;
-        m_Logging = other.m_Logging;
-        return *this;
-    }
 
     // The accessors below read the position sub-object's fields directly.
 

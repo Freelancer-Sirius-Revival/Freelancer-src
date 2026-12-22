@@ -32,21 +32,6 @@ MissionVendorProperties::MissionVendorProperties()
     Clear();
 }
 
-// Memberwise.
-// Retail: 0x06308d10
-MissionVendorProperties::MissionVendorProperties(MissionVendorProperties const& other)
-    : Key(other.Key)
-    , BaseID(other.BaseID)
-    , OfferID(other.OfferID)
-    , OfferKind(other.OfferKind)
-    , MissionClass(other.MissionClass)
-    , Title(other.Title)
-    , Description(other.Description)
-    , Briefing(other.Briefing)
-    , Reward(other.Reward)
-{
-}
-
 // Retail: 0x0631a890
 MissionVendorProperties::~MissionVendorProperties()
 {
@@ -175,16 +160,6 @@ void MissionVendorProperties::Unmarshal(MarshalBuffer* buf)
 MissionVendorAcceptanceInfo::MissionVendorAcceptanceInfo()
 {
     Clear();
-}
-
-// Memberwise.
-// Retail: 0x06308da0
-MissionVendorAcceptanceInfo::MissionVendorAcceptanceInfo(MissionVendorAcceptanceInfo const& other)
-    : Key(other.Key)
-    , TargetID(other.TargetID)
-    , Accepted(other.Accepted)
-    , Reason(other.Reason)
-{
 }
 
 // Retail: 0x0631aeb0
@@ -671,14 +646,6 @@ CCostumeHint::CCostumeHint()
     m_Kind = LOAD_HINT_KIND_COSTUME;
 }
 
-// All thirteen Costume dwords are copied (not count-bounded).
-// Retail: 0x06311280
-CCostumeHint::CCostumeHint(CCostumeHint const& other)
-    : CBaseHint(other)
-    , m_Cost(other.m_Cost)
-{
-}
-
 CCostumeHint::~CCostumeHint()
 {
 }
@@ -728,22 +695,8 @@ CBaseHint::CBaseHint()
 {
 }
 
-// Retail: 0x063111f0
-CBaseHint::CBaseHint(CBaseHint const& other)
-    : m_Kind(other.m_Kind)
-{
-}
-
 CBaseHint::~CBaseHint()
 {
-}
-
-// No self test.
-// Retail: 0x06325980
-CBaseHint& CBaseHint::operator=(CBaseHint const& other)
-{
-    m_Kind = other.m_Kind;
-    return *this;
 }
 
 // ---------------------------------------------------------------------------
@@ -756,22 +709,9 @@ CBase::CBase()
 {
 }
 
-// Retail: 0x062a8260
-CBase::CBase(CBase const& other)
-    : m_Object(other.m_Object)
-{
-}
-
 // Retail: 0x062a82f0
 CBase::~CBase()
 {
-}
-
-// Retail: 0x06325980
-CBase& CBase::operator=(CBase const& other)
-{
-    m_Object = other.m_Object;
-    return *this;
 }
 
 void CBase::Cobject(CObject* obj)

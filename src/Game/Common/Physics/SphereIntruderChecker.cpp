@@ -20,26 +20,9 @@ CSphereIntruderChecker::CSphereIntruderChecker()
 {
 }
 
-// Retail: 0x063324a0
-CSphereIntruderChecker::CSphereIntruderChecker(CSphereIntruderChecker const& other)
-    : m_Intruders(other.m_Intruders)
-{
-}
-
 // Retail: 0x06332610
 CSphereIntruderChecker::~CSphereIntruderChecker()
 {
-}
-
-// The list assignment, skipped for self-assignment.
-// Retail: 0x06332530
-CSphereIntruderChecker& CSphereIntruderChecker::operator=(CSphereIntruderChecker const& other)
-{
-    if (&m_Intruders != &other.m_Intruders)
-    {
-        m_Intruders = other.m_Intruders;
-    }
-    return *this;
 }
 
 // push_back.
@@ -85,4 +68,3 @@ void CSphereIntruderChecker::CheckSphere(unsigned systemID, Vector const& center
         out = m_Intruders;
     }
 }
-

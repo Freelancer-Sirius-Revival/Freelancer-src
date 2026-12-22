@@ -143,14 +143,11 @@ private:
 };
 
 // Cursor for ArchGroupManager::Traverse(): an "at start" flag plus the current position. The
-// position is the current group's map key, because a std::map iterator is not trivially
-// copyable in Debug builds and would add exported copy, destructor and move members. The
-// defaulted copy assignment below keeps the implicit move members from being declared.
+// position is the current group's map key.
 class COMMON_API ArchGrpTraverser  // retail: CArchGrpTraverser
 {
 public:
     ArchGrpTraverser();
-    ArchGrpTraverser& operator=(ArchGrpTraverser const&) = default;
     void Restart();
 
 private:

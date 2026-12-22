@@ -36,16 +36,6 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
         m_CollisionType = (unsigned char)arch->PhantomPhysics;
 }
 
-// The padding is not copied.
-// Retail: 0x06280aa0
-PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CPhyCollisionStateManager const& other)
-    : m_OwnerObject(other.m_OwnerObject)
-    , m_IntruderCount(other.m_IntruderCount)
-    , m_IntruderTime(other.m_IntruderTime)
-    , m_CollisionType(other.m_CollisionType)
-{
-}
-
 // Retail: 0x062814f0
 PhySys::CPhyCollisionStateManager::~CPhyCollisionStateManager()
 {
@@ -57,18 +47,6 @@ PhySys::CPhyCollisionStateManager::~CPhyCollisionStateManager()
     if (phantom == nullptr)
         return;
     phantom->remove_listener_phantom(this);
-}
-
-// No self test, padding not copied.
-// Retail: 0x06280ad0
-PhySys::CPhyCollisionStateManager& PhySys::CPhyCollisionStateManager::operator=(
-    CPhyCollisionStateManager const& other)
-{
-    m_OwnerObject = other.m_OwnerObject;
-    m_IntruderCount = other.m_IntruderCount;
-    m_IntruderTime = other.m_IntruderTime;
-    m_CollisionType = other.m_CollisionType;
-    return *this;
 }
 
 // Immediate activation lets an ordinary body detect overlaps as a phantom until clear.
@@ -306,4 +284,3 @@ int PhySys::CPhyCollisionStateManager::GetIntrudingCobjs(bool root, CheapSet<COb
 
     return out.Num();
 }
-

@@ -16,8 +16,6 @@ class COMMON_API CPlayerTradeOffer
 {
 public:
     CPlayerTradeOffer();
-    CPlayerTradeOffer(CPlayerTradeOffer const& other);
-    CPlayerTradeOffer& operator=(CPlayerTradeOffer const& other);
     virtual ~CPlayerTradeOffer();
 
     unsigned int GetTargetPlayerID();

@@ -44,8 +44,6 @@ namespace Archetype
     public:
         // Copies the nickname, then stores the same defaults as Reset, with empty containers.
         explicit Explosion(IDString const& nickname);
-        // User-declared so that no implicit move members are generated and exported.
-        Explosion& operator=(Explosion const&) = default;
         void Reset();  // retail: reset
 
         // Process values, from the "process" key's tokens (Explosion::read).

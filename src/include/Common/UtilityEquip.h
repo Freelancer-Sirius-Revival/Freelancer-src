@@ -73,8 +73,6 @@ class COMMON_API CETractor : public CInternalEquip
 public:
     CETractor(CShip* ownerShip, unsigned short equipID, Archetype::CTractorArchetype const* arch,
               bool missionFlag);
-    // Copies the CInternalEquip fields, then the transform, the flag and the arm array.
-    CETractor(CETractor const& other);
     virtual ~CETractor();
 
     virtual bool Update(float dt, unsigned flags) override;
@@ -116,8 +114,6 @@ public:
     enum Mode { MODE_OFF = 0, MODE_REACHING = 1, MODE_HOLDING = 2 };
 
     explicit TractorArm(CETractor* ownerTractor);
-    TractorArm(TractorArm const& other);
-    TractorArm& operator=(TractorArm const& other);
     ~TractorArm();
 
     Mode GetMode() const { return (Mode)State; }
@@ -163,9 +159,6 @@ struct COMMON_API ScanList
     };
 
     ScanList();
-    // Per-entry watcher copy, then m_Count and m_Capacity.
-    ScanList(ScanList const& other);
-    ScanList& operator=(ScanList const& other);
 
     bool Add(IObjRW* obj);  // retail: add
     void Remove(IObjRW* obj);  // retail: remove
@@ -237,8 +230,6 @@ class COMMON_API CEArmor : public CInternalEquip
 public:
     CEArmor(CEqObj* ownerObj, unsigned short equipID, Archetype::CArmorArchetype const* arch,
             bool missionFlag);
-    // Adds no fields: a plain CInternalEquip copy.
-    CEArmor(CEArmor const& other);
     virtual ~CEArmor();
     Archetype::CArmorArchetype const* ArmorArch() const;
     static CEArmor* __cdecl Cast(CEquip* equip);  // retail: cast
@@ -250,8 +241,6 @@ class COMMON_API CECargoPod : public CAttachedEquip
 public:
     CECargoPod(CEqObj* ownerObj, unsigned short equipID, Archetype::CCargoPodArchetype const* arch,
                bool missionFlag);
-    // Memberwise copy through the CAttachedEquip copy plus m_Cargo.
-    CECargoPod(CECargoPod const& other);
     virtual ~CECargoPod();
 
     // Links the two objects: m_Cargo = cargo, and the cargo's CargoPod = this.
@@ -280,8 +269,6 @@ class COMMON_API CELightEquip : public CExternalEquip
 public:
     CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::CLightArchetype const* arch,
                  bool missionFlag);
-    // Same copy shape as CExternalEquip's (adds no fields).
-    CELightEquip(CELightEquip const& other);
     virtual ~CELightEquip();
 
     static CELightEquip* __cdecl Cast(CEquip* equip);  // retail: cast
@@ -297,8 +284,6 @@ class COMMON_API CEAttachedFX : public CExternalEquip
 public:
     CEAttachedFX(CEqObj* ownerObj, unsigned short equipID,
                  Archetype::CAttachedFXEquipArchetype const* arch, bool missionFlag);
-    // Same copy shape as CExternalEquip's (adds no fields).
-    CEAttachedFX(CEAttachedFX const& other);
     virtual ~CEAttachedFX();
 
     static CEAttachedFX* __cdecl Cast(CEquip* equip);  // retail: cast
@@ -315,7 +300,6 @@ class COMMON_API CEInternalFX : public CInternalEquip
 public:
     CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
                  Archetype::CInternalFXEquipArchetype const* arch, bool missionFlag);
-    CEInternalFX(CEInternalFX const& other);
     virtual ~CEInternalFX();
     // Releases m_Anim (AnimDB::Rem + AnimScriptRef::Release, as the destructor does) before
     // calling CEquip::Destroy().
@@ -339,7 +323,6 @@ class COMMON_API CETradeLaneEquip : public CInternalEquip
 public:
     CETradeLaneEquip(CEqObj* ownerObj, unsigned short equipID,
                      Archetype::CTradeLaneEquipArchetype const* arch, bool missionFlag);
-    CETradeLaneEquip(CETradeLaneEquip const& other);
     virtual ~CETradeLaneEquip();
 
     static CETradeLaneEquip* __cdecl Cast(CEquip* equip);  // retail: cast
@@ -355,7 +338,6 @@ class COMMON_API CERepairDroid : public CInternalEquip
 public:
     CERepairDroid(CEqObj* ownerObj, unsigned short equipID,
                   Archetype::CRepairDroidArchetype const* arch, bool missionFlag);
-    CERepairDroid(CERepairDroid const& other);
     virtual ~CERepairDroid();
     virtual float GetHitPoints() const;
     // Stores hit; at or below 0.0f calls Activate(false).
@@ -374,8 +356,6 @@ class COMMON_API CECloakingDevice : public CAttachedEquip
 public:
     CECloakingDevice(CEqObj* ownerObj, unsigned short equipID,
                      Archetype::CCloakingDeviceArchetype const* arch, bool missionFlag);
-    // Memberwise copy, base level first.
-    CECloakingDevice(CECloakingDevice const& other);
     virtual ~CECloakingDevice();
 
     virtual bool Update(float dt, unsigned flags) override;

@@ -233,13 +233,6 @@ namespace Archetype
         Arch.Clear();
     }
 
-    // Retail: 0x06280ee0
-    DamageObjInfo::DamageObjInfo(DamageObjInfo const& other)
-        : Hardpoint(other.Hardpoint)
-        , Arch(other.Arch)
-    {
-    }
-
     // Retail: 0x0626c6c0
     ShieldLink::ShieldLink()
     {

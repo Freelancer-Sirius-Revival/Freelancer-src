@@ -10,8 +10,6 @@ struct COMMON_API CSolar : public CEqObj
 {
 public:
     explicit CSolar(Class objectClass = CLASS_SOLAR);
-    // Exported. CEqObj(other), then every CSolar field in declaration order.
-    CSolar(CSolar const& other);
     virtual ~CSolar();
 
     CSolar& operator=(CSolar const&) = delete;

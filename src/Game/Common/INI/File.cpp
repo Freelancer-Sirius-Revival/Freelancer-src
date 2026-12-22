@@ -203,6 +203,3 @@ char const* File::GetName() const
 {
     return m_Name;
 }
-
-// Retail: 0x06262e10
-File& File::operator=(File const& other) = default;

@@ -14,9 +14,6 @@
 class COMMON_API Csys
 {
 public:
-    // User-declared so that no implicit move members are generated and exported.
-    Csys& operator=(Csys const&) = default;
-
     // Empty (no identity). Call SetIdentity / CsysIdentity.
     Csys();
 
@@ -85,7 +82,6 @@ COMMON_API Matrix __cdecl RotateMatrix(Vector const& anglesDegrees);
 
 // Euler angles in DEGREES (pitch = x, yaw = y, roll = z), converted with 0.017453292f.
 COMMON_API Matrix __cdecl EulerMatrix(Vector const& anglesDegrees);
-
 
 // Largest absolute component difference across both position and orientation.
 COMMON_API float __cdecl CsysError(Csys const& a, Csys const& b);  // retail: Csys_error

@@ -132,15 +132,6 @@ CELauncher::CELauncher(unsigned typeBits, CEqObj* ownerObj, unsigned short equip
     }
 }
 
-// Retail: 0x062969d0
-CELauncher::CELauncher(CELauncher const& other)
-    : CAttachedEquip(other)
-    , m_Projectile(other.m_Projectile)
-    , m_RefireElapsed(other.m_RefireElapsed)
-{
-    memcpy(m_Barrels, other.m_Barrels, sizeof(m_Barrels));
-}
-
 // Retail: 0x06299380
 CELauncher::~CELauncher()
 {

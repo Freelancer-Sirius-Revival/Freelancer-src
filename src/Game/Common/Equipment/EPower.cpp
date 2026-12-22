@@ -43,12 +43,6 @@ CEPower::CEPower(CEqObj* ownerObj, unsigned short equipID, Archetype::CPowerArch
     CEquip::Activate(true);
 }
 
-// Retail: 0x06294a90
-CEPower::CEPower(CEPower const& other)
-    : CInternalEquip(other)
-{
-}
-
 // Retail: 0x0629f3b0
 CEPower::~CEPower()
 {

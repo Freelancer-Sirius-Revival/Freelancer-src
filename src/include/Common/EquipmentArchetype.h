@@ -14,9 +14,6 @@ namespace Archetype
     struct COMMON_API CEquipmentArchetype : public CRootArchetype  // retail: Equipment
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CEquipmentArchetype& operator=(CEquipmentArchetype const&) = default;
-
         explicit CEquipmentArchetype(ICliObj* companion = nullptr);
 
         virtual bool Read(INIReader& reader);  // retail: read
@@ -42,9 +39,6 @@ namespace Archetype
     struct COMMON_API CLootCrateArchetype : public CEquipmentArchetype  // retail: LootCrate
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CLootCrateArchetype& operator=(CLootCrateArchetype const&) = default;
-
         explicit CLootCrateArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
     };
@@ -60,9 +54,6 @@ namespace Archetype
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual bool IsAttached() const;  // retail: is_attached
-
-        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
-        CAttachedEquipmentArchetype& operator=(CAttachedEquipmentArchetype const& other);
 
         IDString SeparationExplosion;
         IDString DebrisType;
@@ -82,9 +73,6 @@ namespace Archetype
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
-        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
-        CLauncherArchetype& operator=(CLauncherArchetype const& other);
-
         float DamagePerFire;
         float PowerUsage;
         float RefireDelay;
@@ -97,9 +85,6 @@ namespace Archetype
     struct COMMON_API CPowerArchetype : public CEquipmentArchetype  // retail: Power
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CPowerArchetype& operator=(CPowerArchetype const&) = default;
-
         explicit CPowerArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
@@ -115,9 +100,6 @@ namespace Archetype
     struct COMMON_API CEngineArchetype : public CEquipmentArchetype  // retail: Engine
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CEngineArchetype& operator=(CEngineArchetype const&) = default;
-
         explicit CEngineArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
@@ -145,20 +127,12 @@ namespace Archetype
         // [Equipment] armor_is_attached of decomp_extended.ini, false by default.
         virtual bool IsAttached() const;
 
-        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read, also for
-        // CRepairDroidArchetype, CRepairKitArchetype and CShieldBatteryArchetype (the same
-        // shape: one field after the equipment base).
-        CArmorArchetype& operator=(CArmorArchetype const& other);
-
         float HitPtsScale;   // hit_pts_scale, default 1
     };
 
     struct COMMON_API CShieldArchetype : public CAttachedEquipmentArchetype  // retail: Shield
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CShieldArchetype& operator=(CShieldArchetype const&) = default;
-
         explicit CShieldArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
     };
@@ -191,9 +165,6 @@ namespace Archetype
     struct COMMON_API CThrusterArchetype : public CAttachedEquipmentArchetype  // retail: Thruster
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CThrusterArchetype& operator=(CThrusterArchetype const&) = default;
-
         explicit CThrusterArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual bool Read(INIReader& reader);  // retail: read
@@ -236,9 +207,6 @@ namespace Archetype
     struct COMMON_API CMineDropperArchetype : public CLauncherArchetype  // retail: MineDropper
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CMineDropperArchetype& operator=(CMineDropperArchetype const&) = default;
-
         explicit CMineDropperArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
@@ -249,9 +217,6 @@ namespace Archetype
     struct COMMON_API CCounterMeasureDropperArchetype : public CLauncherArchetype
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CCounterMeasureDropperArchetype& operator=(CCounterMeasureDropperArchetype const&) = default;
-
         explicit CCounterMeasureDropperArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
@@ -264,9 +229,6 @@ namespace Archetype
     struct COMMON_API CScannerArchetype : public CEquipmentArchetype  // retail: Scanner
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CScannerArchetype& operator=(CScannerArchetype const&) = default;
-
         explicit CScannerArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
@@ -281,9 +243,6 @@ namespace Archetype
     struct COMMON_API CLightArchetype : public CEquipmentArchetype  // retail: Light
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CLightArchetype& operator=(CLightArchetype const&) = default;
-
         explicit CLightArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
@@ -297,9 +256,6 @@ namespace Archetype
     struct COMMON_API CTractorArchetype : public CEquipmentArchetype  // retail: Tractor
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CTractorArchetype& operator=(CTractorArchetype const&) = default;
-
         explicit CTractorArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
@@ -313,9 +269,6 @@ namespace Archetype
     struct COMMON_API CCargoPodArchetype : public CAttachedEquipmentArchetype  // retail: CargoPod
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CCargoPodArchetype& operator=(CCargoPodArchetype const&) = default;
-
         explicit CCargoPodArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
@@ -330,10 +283,6 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         // [Equipment] attached_fx_hp_type of decomp_extended.ini, HP_TYPE_NONE by default.
         virtual HPAttachmentType GetHPType() const;
-
-        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read, also for
-        // CLootCrateArchetype (the same bare equipment shape).
-        CAttachedFXEquipArchetype& operator=(CAttachedFXEquipArchetype const& other);
     };
 
     // Archetype of internal effect equipment, with a use animation.
@@ -341,9 +290,6 @@ namespace Archetype
     struct COMMON_API CInternalFXEquipArchetype : public CEquipmentArchetype
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CInternalFXEquipArchetype& operator=(CInternalFXEquipArchetype const&) = default;
-
         explicit CInternalFXEquipArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
@@ -355,9 +301,6 @@ namespace Archetype
     struct COMMON_API CRepairDroidArchetype : public CEquipmentArchetype  // retail: RepairDroid
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CRepairDroidArchetype& operator=(CRepairDroidArchetype const&) = default;
-
         explicit CRepairDroidArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
@@ -379,9 +322,6 @@ namespace Archetype
         // [Equipment] cloaking_device_hp_type of decomp_extended.ini, HP_TYPE_NONE by default.
         virtual HPAttachmentType GetHPType() const;
 
-        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
-        CCloakingDeviceArchetype& operator=(CCloakingDeviceArchetype const& other);
-
         float PowerUsage;      // power_usage
         float CloakInTime;     // cloakin_time
         float CloakOutTime;    // cloakout_time
@@ -393,9 +333,6 @@ namespace Archetype
     struct COMMON_API CCommodityArchetype : public CEquipmentArchetype  // retail: Commodity
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CCommodityArchetype& operator=(CCommodityArchetype const&) = default;
-
         explicit CCommodityArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
@@ -417,9 +354,6 @@ namespace Archetype
     struct COMMON_API CRepairKitArchetype : public CEquipmentArchetype  // retail: RepairKit
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CRepairKitArchetype& operator=(CRepairKitArchetype const&) = default;
-
         explicit CRepairKitArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
@@ -433,9 +367,6 @@ namespace Archetype
     struct COMMON_API CShieldBatteryArchetype : public CEquipmentArchetype  // retail: ShieldBattery
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CShieldBatteryArchetype& operator=(CShieldBatteryArchetype const&) = default;
-
         explicit CShieldBatteryArchetype(ICliObj* companion = nullptr);
         virtual bool Read(INIReader& reader);  // retail: read
         virtual AClassType GetClassType() const;  // retail: get_class_type
@@ -451,9 +382,6 @@ namespace Archetype
     struct COMMON_API CTradeLaneEquipArchetype : public CEquipmentArchetype
     {
     public:
-        // User-declared so that no implicit move assignment is generated and exported.
-        CTradeLaneEquipArchetype& operator=(CTradeLaneEquipArchetype const&) = default;
-
         explicit CTradeLaneEquipArchetype(ICliObj* companion = nullptr);
         virtual AClassType GetClassType() const;  // retail: get_class_type
     };
@@ -469,10 +397,6 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         // LootAppearance, or this when there is none.
         virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
-
-        // The "inherit=" donor copy does not use it (the munition, mine and counter-measure
-        // assignments do its work themselves); it is exported.
-        CProjectileArchetype& operator=(CProjectileArchetype const& other);
 
         float Lifetime;
         float OwnerSafeTime;              // default -1
@@ -508,9 +432,6 @@ namespace Archetype
 
         bool IsGuided() const { return Seeker != SEEKER_NONE; }  // retail: is_guided
 
-        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
-        CMunitionArchetype& operator=(CMunitionArchetype const& other);
-
         float HullDamage;                 // damage / hull_damage
         float EnergyDamage;
         IDString WeaponType;
@@ -538,9 +459,6 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
-        CMineArchetype& operator=(CMineArchetype const& other);
-
         float LinearDrag;
         float DetonationDist;             // not squared
         float SeekDist;
@@ -558,9 +476,6 @@ namespace Archetype
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
         virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
-
-        // Used by the "inherit=" donor copy in CEquipmentArchetype::Read.
-        CCounterMeasureArchetype& operator=(CCounterMeasureArchetype const& other);
 
         float LinearDrag;
         float Range;

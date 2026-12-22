@@ -25,8 +25,6 @@ namespace pub { namespace AI {
 // Personality nested structs
 // ============================================================================
 
-// operator= copies member by member (all plain data, no pointers).
-
 // Retail: 0x062da5b0
 Personality::EvadeDodgeUseStruct::EvadeDodgeUseStruct()
     : EvadeActivateRange(500.0f)
@@ -54,8 +52,6 @@ Personality::EvadeDodgeUseStruct::EvadeDodgeUseStruct()
 {
 }
 
-Personality::EvadeDodgeUseStruct& Personality::EvadeDodgeUseStruct::operator=(EvadeDodgeUseStruct const& other) = default;
-
 // Retail: 0x062da620
 Personality::EvadeBreakUseStruct::EvadeBreakUseStruct()
     : EvadeBreakTime(3.0f)
@@ -75,8 +71,6 @@ Personality::EvadeBreakUseStruct::EvadeBreakUseStruct()
     , EvadeBreakReverseDistance(150.0f)
 {
 }
-
-Personality::EvadeBreakUseStruct& Personality::EvadeBreakUseStruct::operator=(EvadeBreakUseStruct const& other) = default;
 
 // Retail: 0x062da670
 Personality::BuzzHeadTowardUseStruct::BuzzHeadTowardUseStruct()
@@ -107,8 +101,6 @@ Personality::BuzzHeadTowardUseStruct::BuzzHeadTowardUseStruct()
 {
 }
 
-Personality::BuzzHeadTowardUseStruct& Personality::BuzzHeadTowardUseStruct::operator=(BuzzHeadTowardUseStruct const& other) = default;
-
 // Retail: 0x062da6e0
 Personality::BuzzPassByUseStruct::BuzzPassByUseStruct()
     : BuzzPassByStyleWeightStraightBy(0.0f)
@@ -126,8 +118,6 @@ Personality::BuzzPassByUseStruct::BuzzPassByUseStruct()
 {
 }
 
-Personality::BuzzPassByUseStruct& Personality::BuzzPassByUseStruct::operator=(BuzzPassByUseStruct const& other) = default;
-
 // Retail: 0x062da720
 Personality::TrailUseStruct::TrailUseStruct()
     : TrailLockConeAngle(PI_FLOAT / 6.0f)
@@ -140,8 +130,6 @@ Personality::TrailUseStruct::TrailUseStruct()
 {
 }
 
-Personality::TrailUseStruct& Personality::TrailUseStruct::operator=(TrailUseStruct const& other) = default;
-
 // Retail: 0x062da750
 Personality::StrafeUseStruct::StrafeUseStruct()
     : StrafeRunAwayDistance(150.0f)
@@ -149,8 +137,6 @@ Personality::StrafeUseStruct::StrafeUseStruct()
     , StrafeTurnThrottle(1.0f)
 {
 }
-
-Personality::StrafeUseStruct& Personality::StrafeUseStruct::operator=(StrafeUseStruct const& other) = default;
 
 // Retail: 0x062da770
 Personality::EngineKillUseStruct::EngineKillUseStruct()
@@ -162,8 +148,6 @@ Personality::EngineKillUseStruct::EngineKillUseStruct()
 {
 }
 
-Personality::EngineKillUseStruct& Personality::EngineKillUseStruct::operator=(EngineKillUseStruct const& other) = default;
-
 // Retail: 0x062da7a0
 Personality::RepairUseStruct::RepairUseStruct()
     : UseShieldRepairPreDelay(2.0f)
@@ -174,9 +158,6 @@ Personality::RepairUseStruct::RepairUseStruct()
     , UseHullRepairPostDelay(1.0f)
 {
 }
-
-// Retail: 0x06263b40
-Personality::RepairUseStruct& Personality::RepairUseStruct::operator=(RepairUseStruct const& other) = default;
 
 // Retail: 0x062da7d0
 Personality::GunUseStruct::GunUseStruct()
@@ -199,16 +180,12 @@ Personality::GunUseStruct::GunUseStruct()
 {
 }
 
-Personality::GunUseStruct& Personality::GunUseStruct::operator=(GunUseStruct const& other) = default;
-
 // Retail: 0x062da830
 Personality::MineUseStruct::MineUseStruct()
     : MineLaunchConeAngle(PI_FLOAT / 8.0f)
     , MineLaunchRange(400.0f)
 {
 }
-
-Personality::MineUseStruct& Personality::MineUseStruct::operator=(MineUseStruct const& other) = default;
 
 // Retail: 0x062da850
 Personality::MissileUseStruct::MissileUseStruct()
@@ -222,8 +199,6 @@ Personality::MissileUseStruct::MissileUseStruct()
     , AntiCruiseMissileIntervalTime(5.0f)
 {
 }
-
-Personality::MissileUseStruct& Personality::MissileUseStruct::operator=(MissileUseStruct const& other) = default;
 
 // Retail: 0x062da890
 Personality::DamageReactionStruct::DamageReactionStruct()
@@ -247,9 +222,6 @@ Personality::DamageReactionStruct::DamageReactionStruct()
 {
 }
 
-// Retail: 0x062a8850
-Personality::DamageReactionStruct& Personality::DamageReactionStruct::operator=(DamageReactionStruct const& other) = default;
-
 // Retail: 0x062da8e0
 Personality::MissileReactionStruct::MissileReactionStruct()
     : EvadeBreakMissileReactionTime(0.0f)
@@ -259,16 +231,12 @@ Personality::MissileReactionStruct::MissileReactionStruct()
 {
 }
 
-Personality::MissileReactionStruct& Personality::MissileReactionStruct::operator=(MissileReactionStruct const& other) = default;
-
 // Retail: 0x062da900
 Personality::CountermeasureUseStruct::CountermeasureUseStruct()
     : CountermeasureActiveTime(1.0f)
     , CountermeasureUnactiveTime(0.0f)
 {
 }
-
-Personality::CountermeasureUseStruct& Personality::CountermeasureUseStruct::operator=(CountermeasureUseStruct const& other) = default;
 
 // Retail: 0x062da910
 Personality::FormationUseStruct::FormationUseStruct()
@@ -299,8 +267,6 @@ Personality::FormationUseStruct::FormationUseStruct()
     , LeaderMakesMeTougher(0)
 {
 }
-
-Personality::FormationUseStruct& Personality::FormationUseStruct::operator=(FormationUseStruct const& other) = default;
 
 // The rest of AttackPreferences, WaitForLeaderTarget and ScanForCargo
 // start at zero.
@@ -333,9 +299,6 @@ Personality::JobStruct::JobStruct()
     AttackPreferences[1].ShipClass = ATTACK_CLASS_END;
 }
 
-// Retail: 0x062a8890
-Personality::JobStruct& Personality::JobStruct::operator=(JobStruct const& other) = default;
-
 // ============================================================================
 // Personality
 // ============================================================================
@@ -363,11 +326,6 @@ Personality::Personality()
     , JobParams()
 {
 }
-
-// No user copy constructor: the implicit one is a bitwise copy.
-
-// Retail: 0x062a88b0
-Personality& Personality::operator=(Personality const& other) = default;
 
 // Retail: 0x062a8780
 float Personality::GetToughnessRatio(int toughness)

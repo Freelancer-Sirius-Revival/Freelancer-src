@@ -29,8 +29,6 @@ class CEquip;
 struct COMMON_API IAction
 {
     IAction();
-    IAction(IAction const& other);
-    IAction& operator=(IAction const& other);
 
     static void* operator new(size_t size);
     static void operator delete(void* ptr);
@@ -44,8 +42,7 @@ struct COMMON_API IAction
 
     virtual ~IAction();
 
-    // ActionDB's singly-linked list link. Zeroed by the constructor, copied by the copy
-    // constructor and operator=.
+    // ActionDB's singly-linked list link. Zeroed by the constructor.
     IAction* Next;
 };
 
@@ -55,8 +52,8 @@ struct COMMON_API ActionDB
 public:
     ActionDB();
     ~ActionDB();
-    // Shallow copy. Both lists now own the same actions.
-    ActionDB& operator=(ActionDB const& other);
+    ActionDB(ActionDB const&) = delete;
+    ActionDB& operator=(ActionDB const&) = delete;
 
     // Takes ownership of an unlinked action.
     void Add(IAction* action);  // retail: add
