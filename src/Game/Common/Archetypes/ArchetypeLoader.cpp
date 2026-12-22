@@ -1,5 +1,6 @@
 ﻿// The loaders of the archetype INI files and Archetype::Free.
-// Retail: Common.dll, Common\Archetype.cpp.
+// Retail: Common.dll, Common\Archetype.cpp (LoadSimples through Free and the map teardowns;
+// LoadExplosion and FreeExplosions).
 
 #include "Common/Archetype.h"
 #include "Common/AsteroidArchetype.h"

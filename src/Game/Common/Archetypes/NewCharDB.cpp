@@ -45,6 +45,7 @@ NewChar::CDatabase::~CDatabase()
     Shutdown();
 }
 
+// Of two entries with the same nickname the first one stays. False only if the file cannot be opened.
 // Retail: 0x063149d0
 bool NewChar::CDatabase::Load(char const* path)
 {

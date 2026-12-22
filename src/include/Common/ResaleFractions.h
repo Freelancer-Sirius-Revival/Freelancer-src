@@ -1,7 +1,7 @@
 // The resale fractions of ships and used equipment, the [Economy] keys of decomp_extended.ini.
 //
 // The client calculates prices with them and the server the worth of a player for its cheat test,
-// so both need the same values.
+// so both need the same values. Each module has its own copy of the variables.
 
 #pragma once
 
