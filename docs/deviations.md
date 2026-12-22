@@ -533,7 +533,7 @@ Guards of this kind, one row per fix:
 | rpclocal.dll, RemoteClient.dll and RemoteServer.dll, packet creation | The packet factory returns error 5 when it cannot allocate a packet. | The allocation throws and the affected game or server stops. A failed allocation while decoding a field still returns error 5. |
 | IMEUI.dll, `LoadAppearanceString` | `LoadStringW` gets a capacity of 2048 for a buffer of 1024 wide characters. A long appearance string overruns it. | The call gets the capacity in wide characters. |
 | IMEUI.dll, `Caret::UpdateCaret` | A visible caret updated before `SetBlink` reads an uninitialised flag. | Blinking starts off. |
-| XImage.dll, `RegisterBigImage` | A failed allocation passes a null factory to the component manager and calls `Release` on it. | The factory stays unregistered. |
+| XImage.dll, registration of the big image factory | A failed allocation passes a null factory to the component manager and calls `Release` on it. | The factory stays unregistered. |
 | SoundManager.dll, `CreateArchetypePcm`, `CreateArchetypeFromSource`, `CreateArchetypeFromWav` | On allocation failure the loader fills or releases a null archetype. | It logs the failure and returns `NO_ARCHETYPE_ID`. |
 | Common.dll, `CRemotePhysicsSimulation` | Before `SetLogging`, `Tracef` and copies of the simulation read an uninitialised flag. | Logging starts off. |
 | Common.dll, `CostumeDescriptions::LoadCostumes` | A nickname of 1024 bytes or more overruns the buffer for warning messages. | Warnings use the first 1023 bytes. The full name determines the costume ID. |

@@ -267,7 +267,7 @@ Comments in the original file mention `Alchemy.maxVertices` / `Alchemy.maxIndice
 
 ## 11. `[Deformable]`
 
-Read by `CDeformableObject::ApplyCreateInstanceInit` ([Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L708)) with the retail integer parser.
+Read by `CDeformable::InitializeFromDescriptor` ([Deformable.cpp](../../src/Engine/Deformable2/Deformable.cpp#L708)) with the retail integer parser.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|

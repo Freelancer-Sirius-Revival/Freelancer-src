@@ -17,7 +17,7 @@
 class CDacomComponentFactory : public IComponentFactory
 {
 public:
-    explicit CDacomComponentFactory(const char* name) : m_RefCount(1), Name(name) {}
+    explicit CDacomComponentFactory(const char* name) : m_RefCount(1), m_Name(name) {}
     virtual ~CDacomComponentFactory() = default;
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
@@ -45,14 +45,12 @@ protected:
     template <class DescriptorType>
     bool Accepts(const ComponentDesc* desc) const
     {
-        return desc->Size == sizeof(DescriptorType) && std::strcmp(desc->InterfaceName, Name) == 0;
+        return desc->Size == sizeof(DescriptorType) && std::strcmp(desc->InterfaceName, m_Name) == 0;
     }
 
 private:
     unsigned long m_RefCount;
-
-protected:
-    const char* Name;
+    const char* m_Name;
 };
 
 // True when the class has a member function InitializeFromDescriptor.

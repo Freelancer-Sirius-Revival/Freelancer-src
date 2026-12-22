@@ -4,9 +4,9 @@ Deformable2 implements the skeletons, animation, deformable meshes and materials
 
 ## Component and dependencies
 
-`CDeformableObject` inherits the `IDeformable` and `IEngineComponent` implementations from `CDeformable`. The outer QueryInterface, AddRef and Release go to the controlling component. The nested `CDeformableInner : IDAComponent` serves the non-delegating side of aggregation. The factory creates the component. `IDeformable::Create` creates a separate `CDeformInstance` with parts and a queue of animation and IK events.
+`CDeformable` implements `IDeformable` and `IEngineComponent`. Its base `CAggregatedComponent` forwards QueryInterface, AddRef and Release to the controlling component and holds the inner unknown for the non-delegating side of aggregation. The factory (`CComponentFactoryOf`) creates the component. `IDeformable::Create` creates a separate `CDeformInstance` with parts and a queue of animation and IK events.
 
-The constructor acquires the system container and the engine. Initialisation connects the render pipeline (`IRenderPipeline`), the material library, the VB and IB managers, animation, channels and the RendComp renderer. `CDeformable::Initialize` keeps its references to the render pipeline, the material library and the VB and IB managers. It releases the animation, channel and renderer references right after each query, and `ApplyCreateInstanceInit` does the same with the engine, so `g_Engine`, `g_Animation`, `g_Channel` and `g_Renderer` are borrowed pointers.
+The constructor acquires the system container and the engine. Initialisation connects the render pipeline (`IRenderPipeline`), the material library, the VB and IB managers, animation, channels and the RendComp renderer. `CDeformable::Initialize` keeps its references to the render pipeline, the material library and the VB and IB managers. It releases the animation, channel and renderer references right after each query, and `InitializeFromDescriptor` does the same with the engine, so `g_Engine`, `g_Animation`, `g_Channel` and `g_Renderer` are borrowed pointers.
 
 ## Loading parts and meshes
 
