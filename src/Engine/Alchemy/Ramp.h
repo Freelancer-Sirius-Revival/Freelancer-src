@@ -201,88 +201,93 @@ namespace AlchemyImpl
         int m_Capacity;
     };
 
-    // A keyed single-value ramp. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys and one
-    // reference; m_InvSpan, the cached segment and the interpolator start at zero until
-    // AddKey / SetMode write them. The factory then calls Initialize.
-    // Retail: alchemy.dll, class FxRampSingle.
-    class CRampSingle final : public IRampSingle
+    // What the single-value ramp and the colour ramp share: the keys, the mode with its
+    // interpolator and the cached segment. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys
+    // and one reference; SetMode and AddKey must run before the first evaluation.
+    template <typename TraitsType>
+    class CKeyedRamp : public TraitsType::CInterface
     {
     public:
-        typedef float (*InterpolatorFn)(float a, float b, float t);
-
-        CRampSingle();
+        typedef typename TraitsType::CInterface Interface;
+        typedef typename TraitsType::CValue Value;
+        typedef Value (*InterpolatorFn)(Value a, Value b, float t);
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
 
         Genresult DACOM_API Reset() override;
-        Genresult DACOM_API CopyFrom(IRampSingle* other) override;
-        int DACOM_API AddKey(float time, const float* value) override;
         Genresult DACOM_API RemoveKey(int index) override;
-        double DACOM_API Eval(float time) override;
         Genresult DACOM_API GetKeyTime(int index, float* out) override;
-        Genresult DACOM_API GetKeyValue(int index, float* out) override;
         Genresult DACOM_API SetKeyTime(int index, float time, int* outNewIndex) override;
-        Genresult DACOM_API SetKeyValue(int index, const float* value) override;
         unsigned long DACOM_API GetMode() override;
         Genresult DACOM_API SetMode(unsigned long mode) override;
         int DACOM_API GetKeyCount() override;
-        Genresult DACOM_API Initialize(ComponentDesc* desc) override;
+
+    protected:
+        CKeyedRamp();
+        virtual ~CKeyedRamp() = default;
+
+        // Inserts after keys of the same time; returns the index.
+        int InsertKey(float time, Value value);
+        // The ramp must have a key.
+        Value EvalValue(float time);
+
+        RampKeyVector<Value> m_Keys;
 
     private:
-        // After a key edit, cache the first segment and its reciprocal duration.
-        // A missing or zero-length segment has a reciprocal of zero.
+        // After a key edit: the first segment and the reciprocal of its duration, 0 for a
+        // missing segment or one without duration.
         void ResetEvalCache();
 
         unsigned long m_Mode;
-        RampKeyVector<float> m_Keys;
         float m_InvSpan;
         int m_CachedSegment;
         InterpolatorFn m_Interpolator;
         unsigned long m_RefCount;
     };
 
-    // CRampSingle's layout and search over packed colours.
-    // Retail: alchemy.dll, class FxRampColor.
-    class CRampColor final : public IRampColor
+    struct RampSingleTraits
+    {
+        typedef IRampSingle CInterface;
+        typedef float CValue;
+        static const char* IID() { return IID_IRampSingle; }
+    };
+
+    // The values are packed colours.
+    struct RampColorTraits
+    {
+        typedef IRampColor CInterface;
+        typedef unsigned long CValue;
+        static const char* IID() { return IID_IRampColor; }
+    };
+
+    // Retail: alchemy.dll, class FxRampSingle.
+    class CRampSingle final : public CKeyedRamp<RampSingleTraits>
     {
     public:
-        typedef unsigned long (*InterpolatorFn)(unsigned long a, unsigned long b, float t);
+        Genresult DACOM_API CopyFrom(IRampSingle* other) override;
+        int DACOM_API AddKey(float time, const float* value) override;
+        double DACOM_API Eval(float time) override;
+        Genresult DACOM_API GetKeyValue(int index, float* out) override;
+        Genresult DACOM_API SetKeyValue(int index, const float* value) override;
+        Genresult DACOM_API Initialize(ComponentDesc* desc) override;
+    };
 
-        CRampColor();
-
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
-
-        Genresult DACOM_API Reset() override;
+    // Retail: alchemy.dll, class FxRampColor.
+    class CRampColor final : public CKeyedRamp<RampColorTraits>
+    {
+    public:
         Genresult DACOM_API CopyFrom(IRampColor* other) override;
         int DACOM_API AddKey(float time, const float* rgb) override;
-        Genresult DACOM_API RemoveKey(int index) override;
         float* DACOM_API EvalRGB(float* out, float time) override;
         unsigned long DACOM_API EvalPacked(float time) override;
-        Genresult DACOM_API GetKeyTime(int index, float* out) override;
         Genresult DACOM_API GetKeyRGB(int index, float* out) override;
-        Genresult DACOM_API SetKeyTime(int index, float time, int* outNewIndex) override;
         Genresult DACOM_API SetKeyRGB(int index, const float* rgb) override;
-        unsigned long DACOM_API GetMode() override;
-        Genresult DACOM_API SetMode(unsigned long mode) override;
-        int DACOM_API GetKeyCount() override;
         int DACOM_API AddKeyPacked(float time, const unsigned long* packed) override;
         Genresult DACOM_API GetKeyPacked(int index, unsigned long* out) override;
         Genresult DACOM_API SetKeyPacked(int index, const unsigned long* packed) override;
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
-
-    private:
-        void ResetEvalCache();
-
-        unsigned long m_Mode;
-        RampKeyVector<unsigned long> m_Keys;
-        float m_InvSpan;
-        int m_CachedSegment;
-        InterpolatorFn m_Interpolator;
-        unsigned long m_RefCount;
     };
 
     // A Hermite-keyed curve with loop behaviour before and after its keys (interface in
@@ -357,33 +362,31 @@ namespace AlchemyImpl
         unsigned long m_RefCount;
     };
 
-    // One class template for the two scalar nested ramps (see INestedSingleRamp in
-    // AlchemyInternal.h): FxRampSingleRamp and FxAnimatedSingleRamp are the same bodies
-    // compiled twice over a different child class. Both explicit instantiations live in
-    // Ramp.cpp. Every constructor sets mode RAMP_MODE_EASE_IN_OUT; the keys are
-    // {float Time; child*}.
+    // What the three ramps of ramps share. Each key is {float Time; child*} and holds a
+    // reference to its child. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys and one
+    // reference.
     template <typename TraitsType>
-    class CNestedSingleRamp final : public TraitsType::CInterface
+    class CNestedRamp : public TraitsType::CInterface
     {
     public:
+        typedef typename TraitsType::CInterface Interface;
+        // The interface CopyFrom takes, the child as the key methods pass it, and the child.
+        typedef typename TraitsType::CSource Source;
+        typedef typename TraitsType::CKeyValue KeyValue;
         typedef typename TraitsType::CChild Child;
-
-        CNestedSingleRamp();
-        ~CNestedSingleRamp();
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
 
         Genresult DACOM_API Reset() override;
-        Genresult DACOM_API CopyFrom(INestedSingleRamp* other) override;
-        int DACOM_API AddKey(float time, IDAComponent* child) override;
+        Genresult DACOM_API CopyFrom(Source* other) override;
+        int DACOM_API AddKey(float time, KeyValue* child) override;
         Genresult DACOM_API RemoveKey(int index) override;
-        double DACOM_API Eval(float outerTime, float innerTime) override;
         Genresult DACOM_API GetKeyTime(int index, float* out) override;
-        Genresult DACOM_API GetKeyValue(int index, IDAComponent** out) override;
+        Genresult DACOM_API GetKeyValue(int index, KeyValue** out) override;
         Genresult DACOM_API SetKeyTime(int index, float time, int* outNewIndex) override;
-        Genresult DACOM_API SetKeyValue(int index, IDAComponent* child) override;
+        Genresult DACOM_API SetKeyValue(int index, KeyValue* child) override;
         unsigned long DACOM_API GetMode() override;
         Genresult DACOM_API SetMode(unsigned long mode) override;
         int DACOM_API GetKeyCount() override;
@@ -391,34 +394,56 @@ namespace AlchemyImpl
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
         Genresult DACOM_API CreateKeyValue(IDAComponent** out) override;
 
-    private:
-        // Release every stored child (the resize-to-0 half of Reset, and the teardown of
-        // Release at zero).
-        void ReleaseChildren();
+    protected:
+        CNestedRamp();
+        virtual ~CNestedRamp();
 
         unsigned long m_Mode;
         RampKeyVector<Child*> m_Keys;
+
+    private:
+        // The callers free or discard the keys afterwards.
+        void ReleaseChildren();
+
         unsigned long m_RefCount;
     };
 
     struct RampSingleRampTraits
     {
         typedef IRampSingleRamp CInterface;
+        typedef INestedSingleRamp CSource;
+        typedef IDAComponent CKeyValue;
         typedef IRampSingle CChild;
         static const char* IID() { return IID_IRampSingleRamp; }
         static const char* KeyFactoryName() { return "FxRampSingle"; }
-        static double EvalChild(IRampSingle* child, float time) { return child->Eval(time); }
-        static void CopyChild(IRampSingle* dst, IRampSingle* src) { dst->CopyFrom(src); }
     };
 
     struct AnimatedSingleRampTraits
     {
         typedef IAnimatedSingleRamp CInterface;
+        typedef INestedSingleRamp CSource;
+        typedef IDAComponent CKeyValue;
         typedef IFxAnimatedSingle CChild;
         static const char* IID() { return IID_IAnimatedSingleRamp; }
         static const char* KeyFactoryName() { return "FxAnimatedSingle"; }
-        static double EvalChild(IFxAnimatedSingle* child, float time) { return child->Eval(time); }
-        static void CopyChild(IFxAnimatedSingle* dst, IFxAnimatedSingle* src) { dst->CopyFrom(src); }
+    };
+
+    struct RampColorRampTraits
+    {
+        typedef IRampColorRamp CInterface;
+        typedef IRampColorRamp CSource;
+        typedef IRampColor CKeyValue;
+        typedef IRampColor CChild;
+        static const char* IID() { return IID_IRampColorRamp; }
+        static const char* KeyFactoryName() { return "FxRampColor"; }
+    };
+
+    // The two scalar nested ramps (see INestedSingleRamp in AlchemyInternal.h).
+    template <typename TraitsType>
+    class CNestedSingleRamp final : public CNestedRamp<TraitsType>
+    {
+    public:
+        double DACOM_API Eval(float outerTime, float innerTime) override;
     };
 
     typedef CNestedSingleRamp<RampSingleRampTraits> CRampSingleRamp;
@@ -426,41 +451,12 @@ namespace AlchemyImpl
     extern template class CNestedSingleRamp<RampSingleRampTraits>;
     extern template class CNestedSingleRamp<AnimatedSingleRampTraits>;
 
-    // The CRampSingleRamp layout over IRampColor children.
     // Retail: alchemy.dll, class FxRampColorRamp.
-    class CRampColorRamp final : public IRampColorRamp
+    class CRampColorRamp final : public CNestedRamp<RampColorRampTraits>
     {
     public:
-        CRampColorRamp();
-        ~CRampColorRamp();
-
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
-
-        Genresult DACOM_API Reset() override;
-        Genresult DACOM_API CopyFrom(IRampColorRamp* other) override;
-        int DACOM_API AddKey(float time, IRampColor* child) override;
-        Genresult DACOM_API RemoveKey(int index) override;
         float* DACOM_API EvalRGB(float* out, float outerTime, float innerTime) override;
         unsigned long DACOM_API EvalPacked(float outerTime, float innerTime) override;
-        Genresult DACOM_API GetKeyTime(int index, float* out) override;
-        Genresult DACOM_API GetKeyValue(int index, IRampColor** out) override;
-        Genresult DACOM_API SetKeyTime(int index, float time, int* outNewIndex) override;
-        Genresult DACOM_API SetKeyValue(int index, IRampColor* child) override;
-        unsigned long DACOM_API GetMode() override;
-        Genresult DACOM_API SetMode(unsigned long mode) override;
-        int DACOM_API GetKeyCount() override;
-        Genresult DACOM_API GetKeyFactoryName(const char** out) override;
-        Genresult DACOM_API Initialize(ComponentDesc* desc) override;
-        Genresult DACOM_API CreateKeyValue(IDAComponent** out) override;
-
-    private:
-        void ReleaseChildren();
-
-        unsigned long m_Mode;
-        RampKeyVector<IRampColor*> m_Keys;
-        unsigned long m_RefCount;
     };
 
     // The nested ramps' CreateKeyValue tail: DACOM_Acquire() then

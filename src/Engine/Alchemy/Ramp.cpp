@@ -159,69 +159,16 @@ namespace AlchemyImpl
         return true;
     }
 
-    // ---- CRampSingle interpolators ((a, b, t) -> value) --------------------------------
+    // ---- The interpolators of the single-value and the colour ramp --------------------------
+    // The Retail lines give the FxRampSingle body.
 
-    // Entry 0: step.
-    // Retail: 0x06242970
-    static float RampSingleStep(float a, float /*B*/, float /*T*/)
+    static float Blend(float a, float b, float weight)
     {
-        return a;
+        return a + (b - a) * weight;
     }
-
-    // Retail: 0x06242980
-    static float RampSingleLinear(float a, float b, float t)
-    {
-        return a + (b - a) * t;
-    }
-
-    // Retail: 0x062429a0
-    static float RampSingleEaseIn(float a, float b, float t)
-    {
-        return a + (b - a) * (t * t);
-    }
-
-    // Retail: 0x062429c0
-    static float RampSingleEaseOut(float a, float b, float t)
-    {
-        return a + (b - a) * EaseOutWeight(t);
-    }
-
-    // Retail: 0x06242ac0
-    static float RampSingleSmooth(float a, float b, float t)
-    {
-        return a + (b - a) * SmoothWeight(t);
-    }
-
-    // Entry 5: ease-in when the value rises (a < b), so a flat ramp's mode 5 is the
-    // opposite of the nested ramps' RAMP_MODE_EASE_IN_WHEN_FALLING.
-    // Retail: 0x06242a20
-    static float RampSingleEaseByRise(float a, float b, float t)
-    {
-        if (a < b)
-            return RampSingleEaseIn(a, b, t);
-        return RampSingleEaseOut(a, b, t);
-    }
-
-    // Entry 6: the same with the operands swapped.
-    // Retail: 0x06242a70
-    static float RampSingleEaseByFall(float a, float b, float t)
-    {
-        if (b < a)
-            return RampSingleEaseIn(a, b, t);
-        return RampSingleEaseOut(a, b, t);
-    }
-
-    // By mode. SetMode refuses a mode above 6.
-    typedef float (*RampSingleInterpolatorFn)(float a, float b, float t);
-    static const RampSingleInterpolatorFn RAMP_SINGLE_INTERPOLATORS[RAMP_MODE_COUNT] = {
-        RampSingleStep,   RampSingleLinear,     RampSingleEaseIn,     RampSingleEaseOut,
-        RampSingleSmooth, RampSingleEaseByRise, RampSingleEaseByFall,
-    };
-
-    // ---- CRampColor interpolators ((a, b, t) -> 0x00RRGGBB) ------------------------------
 
     // Blends each channel from a to b with weight, which becomes a whole number of 255ths.
-    static unsigned long RampColorBlend(unsigned long a, unsigned long b, float weight)
+    static unsigned long Blend(unsigned long a, unsigned long b, float weight)
     {
         const int w = (int)((double)weight * 255.0);
         unsigned long result = 0;
@@ -235,57 +182,60 @@ namespace AlchemyImpl
         return result;
     }
 
-    // Entry 0: step, the whole dword including its top byte.
-    // Retail: 0x06241cc0
-    static unsigned long RampColorStep(unsigned long a, unsigned long /*B*/, float /*T*/)
+    // Retail: 0x06242970
+    template <typename ValueType>
+    static ValueType InterpolateStep(ValueType a, ValueType /*B*/, float /*T*/)
     {
         return a;
     }
 
-    // Entry 1: weight = t.
-    // Retail: 0x06241cd0
-    static unsigned long RampColorLinear(unsigned long a, unsigned long b, float t)
+    // Retail: 0x06242980
+    template <typename ValueType>
+    static ValueType InterpolateLinear(ValueType a, ValueType b, float t)
     {
-        return RampColorBlend(a, b, t);
+        return Blend(a, b, t);
     }
 
-    // Entry 2: weight = t * t.
-    // Retail: 0x06241d50
-    static unsigned long RampColorEaseIn(unsigned long a, unsigned long b, float t)
+    // Retail: 0x062429a0
+    template <typename ValueType>
+    static ValueType InterpolateEaseIn(ValueType a, ValueType b, float t)
     {
-        return RampColorBlend(a, b, t * t);
+        return Blend(a, b, t * t);
     }
 
-    // Entry 3: weight = 1 - (1 - t)^2.
-    // Retail: 0x06241de0
-    static unsigned long RampColorEaseOut(unsigned long a, unsigned long b, float t)
+    // Retail: 0x062429c0
+    template <typename ValueType>
+    static ValueType InterpolateEaseOut(ValueType a, ValueType b, float t)
     {
-        return RampColorBlend(a, b, EaseOutWeight(t));
+        return Blend(a, b, EaseOutWeight(t));
     }
 
-    // Entry 5: unsigned compare of the packed dwords; ease-in when b is the larger, as in
-    // the single ramp's entry 5.
-    // Retail: 0x06241f10
-    static unsigned long RampColorEaseByRise(unsigned long a, unsigned long b, float t)
+    // Eases in when the value rises, the opposite of the nested ramps'
+    // RAMP_MODE_EASE_IN_WHEN_FALLING. Colours are compared as packed numbers.
+    // Retail: 0x06242a20
+    template <typename ValueType>
+    static ValueType InterpolateEaseByRise(ValueType a, ValueType b, float t)
     {
-        if (a < b)
-            return RampColorEaseIn(a, b, t);
-        return RampColorEaseOut(a, b, t);
+        return a < b ? InterpolateEaseIn(a, b, t) : InterpolateEaseOut(a, b, t);
     }
 
-    // Entry 6: the same with the operands swapped.
-    // Retail: 0x06241fc0
-    static unsigned long RampColorEaseByFall(unsigned long a, unsigned long b, float t)
+    // Retail: 0x06242a70
+    template <typename ValueType>
+    static ValueType InterpolateEaseByFall(ValueType a, ValueType b, float t)
     {
-        if (b < a)
-            return RampColorEaseIn(a, b, t);
-        return RampColorEaseOut(a, b, t);
+        return b < a ? InterpolateEaseIn(a, b, t) : InterpolateEaseOut(a, b, t);
     }
 
-    // Entry 4: the weight is rounded to the nearest 255th, not truncated, and the two shares
+    // Retail: 0x06242ac0
+    static float InterpolateSmooth(float a, float b, float t)
+    {
+        return Blend(a, b, SmoothWeight(t));
+    }
+
+    // The weight is rounded to the nearest 255th, not truncated, and the two shares
     // of a channel are truncated one by one.
     // Retail: 0x06242230
-    static unsigned long RampColorSmooth(unsigned long a, unsigned long b, float t)
+    static unsigned long InterpolateSmooth(unsigned long a, unsigned long b, float t)
     {
         const unsigned long weightB = (unsigned long)std::lrint(SmoothWeight(t) * 255.0f);
         const unsigned long weightA = 255 - weightB;
@@ -300,11 +250,11 @@ namespace AlchemyImpl
         return result;
     }
 
-    // By mode, as the single ramp's.
-    typedef unsigned long (*RampColorInterpolatorFn)(unsigned long a, unsigned long b, float t);
-    static const RampColorInterpolatorFn RAMP_COLOR_INTERPOLATORS[RAMP_MODE_COUNT] = {
-        RampColorStep,   RampColorLinear,     RampColorEaseIn,     RampColorEaseOut,
-        RampColorSmooth, RampColorEaseByRise, RampColorEaseByFall,
+    // By mode. SetMode refuses a mode above 6.
+    template <typename ValueType>
+    static ValueType (*const INTERPOLATORS[RAMP_MODE_COUNT])(ValueType a, ValueType b, float t) = {
+        InterpolateStep,   InterpolateLinear,     InterpolateEaseIn,     InterpolateEaseOut,
+        InterpolateSmooth, InterpolateEaseByRise, InterpolateEaseByFall,
     };
 
     // A channel above 1 or below 0 is not clamped and changes its neighbours.
@@ -323,25 +273,24 @@ namespace AlchemyImpl
         out[2] = (float)(packed & PACKED_CHANNEL_MASK) / 255.0f;
     }
 
-    // ---- CRampSingle ---------------------------------------------------------------------
+    // ---- CKeyedRamp ------------------------------------------------------------------------
+    // The Retail lines give the FxRampSingle body.
 
-    // Mode RAMP_MODE_EASE_IN_OUT, empty keys, one reference. m_InvSpan, the cached segment
-    // and the interpolator start at zero; every construction runs SetMode and AddKey before
-    // any Eval.
-    CRampSingle::CRampSingle()
+    template <typename TraitsType>
+    CKeyedRamp<TraitsType>::CKeyedRamp()
         : m_Mode(RAMP_MODE_EASE_IN_OUT), m_InvSpan(0.0f), m_CachedSegment(0),
           m_Interpolator(nullptr), m_RefCount(1)
     {
     }
 
-    // Answers to "1.11_IRampSingle" and "1.11_IDAComponent".
     // Retail: 0x0620a950
-    Genresult DACOM_API CRampSingle::QueryInterface(const char* iid, void** out)
+    template <typename TraitsType>
+    Genresult DACOM_API CKeyedRamp<TraitsType>::QueryInterface(const char* iid, void** out)
     {
-        if (Iids::EqualNoNullTest(iid, IID_IRampSingle) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
+        if (Iids::EqualNoNullTest(iid, TraitsType::IID()) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
-            *out = static_cast<IRampSingle*>(this);
+            *out = static_cast<Interface*>(this);
             return GR_OK;
         }
         *out = nullptr;
@@ -349,16 +298,16 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0620aa00
-    unsigned long DACOM_API CRampSingle::AddRef()
+    template <typename TraitsType>
+    unsigned long DACOM_API CKeyedRamp<TraitsType>::AddRef()
     {
         ++m_RefCount;
         return m_RefCount;
     }
 
-    // Guarded decrement; at zero the count is set to 1, then the keys are destroyed and
-    // the object freed.
     // Retail: 0x0620aa10
-    unsigned long DACOM_API CRampSingle::Release()
+    template <typename TraitsType>
+    unsigned long DACOM_API CKeyedRamp<TraitsType>::Release()
     {
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
@@ -366,14 +315,100 @@ namespace AlchemyImpl
         return 0;
     }
 
-    // Resize the keys to 0 and free the buffer when its capacity is non-zero. The mode,
-    // m_InvSpan, the cache and the interpolator are untouched.
+    // Removes the keys; the mode stays.
     // Retail: 0x06208c50
-    Genresult DACOM_API CRampSingle::Reset()
+    template <typename TraitsType>
+    Genresult DACOM_API CKeyedRamp<TraitsType>::Reset()
     {
         m_Keys.Free();
         return GR_OK;
     }
+
+    template <typename TraitsType>
+    void CKeyedRamp<TraitsType>::ResetEvalCache()
+    {
+        m_CachedSegment = 0;
+        m_InvSpan = InverseSpan(m_Keys, 0);
+    }
+
+    template <typename TraitsType>
+    int CKeyedRamp<TraitsType>::InsertKey(float time, Value value)
+    {
+        const int index = m_Keys.UpperBound(time);
+        m_Keys.InsertAt(index, time, value);
+        ResetEvalCache();
+        return index;
+    }
+
+    template <typename TraitsType>
+    typename CKeyedRamp<TraitsType>::Value CKeyedRamp<TraitsType>::EvalValue(float time)
+    {
+        int index;
+        if (!FindCachedSegment(m_Keys, time, m_CachedSegment, m_InvSpan, index))
+            return m_Keys.At(index).Value;
+        const float t = (time - m_Keys.At(index).Time) * m_InvSpan;
+        return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, t);
+    }
+
+    // No bounds check.
+    // Retail: 0x06208d80
+    template <typename TraitsType>
+    Genresult DACOM_API CKeyedRamp<TraitsType>::RemoveKey(int index)
+    {
+        m_Keys.EraseAt(index);
+        ResetEvalCache();
+        return GR_OK;
+    }
+
+    // Retail: 0x06208e00
+    template <typename TraitsType>
+    Genresult DACOM_API CKeyedRamp<TraitsType>::GetKeyTime(int index, float* out)
+    {
+        *out = m_Keys.At(index).Time;
+        return GR_OK;
+    }
+
+    // Retail: 0x06208e40
+    template <typename TraitsType>
+    Genresult DACOM_API CKeyedRamp<TraitsType>::SetKeyTime(int index, float time, int* outNewIndex)
+    {
+        const int newIndex = m_Keys.Reposition(index, time);
+        ResetEvalCache();
+        *outNewIndex = newIndex;
+        return GR_OK;
+    }
+
+    // Retail: 0x06209110
+    template <typename TraitsType>
+    unsigned long DACOM_API CKeyedRamp<TraitsType>::GetMode()
+    {
+        return m_Mode;
+    }
+
+    // Retail: 0x06242880
+    template <typename TraitsType>
+    Genresult DACOM_API CKeyedRamp<TraitsType>::SetMode(unsigned long mode)
+    {
+        // A mode byte above 6 from a modded or damaged .ale names no interpolator; the ramp
+        // keeps its current mode.
+        if (mode > RAMP_MODE_EASE_IN_WHEN_RISING)
+            return GR_GENERIC;
+        m_Mode = mode;
+        m_Interpolator = INTERPOLATORS<Value>[mode];
+        return GR_OK;
+    }
+
+    // Retail: 0x06209120
+    template <typename TraitsType>
+    int DACOM_API CKeyedRamp<TraitsType>::GetKeyCount()
+    {
+        return m_Keys.Count();
+    }
+
+    template class CKeyedRamp<RampSingleTraits>;
+    template class CKeyedRamp<RampColorTraits>;
+
+    // ---- CRampSingle ---------------------------------------------------------------------
 
     // Retail: 0x06242810
     Genresult DACOM_API CRampSingle::CopyFrom(IRampSingle* other)
@@ -392,62 +427,23 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    void CRampSingle::ResetEvalCache()
-    {
-        m_CachedSegment = 0;
-        m_InvSpan = InverseSpan(m_Keys, 0);
-    }
-
-    // Inserts after keys of equal time (see UpperBound); returns the index.
     // Retail: 0x06208c90
     int DACOM_API CRampSingle::AddKey(float time, const float* value)
     {
-        const int index = m_Keys.UpperBound(time);
-        m_Keys.InsertAt(index, time, *value);
-        ResetEvalCache();
-        return index;
-    }
-
-    // No bounds check.
-    // Retail: 0x06208d80
-    Genresult DACOM_API CRampSingle::RemoveKey(int index)
-    {
-        m_Keys.EraseAt(index);
-        ResetEvalCache();
-        return GR_OK;
+        return InsertKey(time, *value);
     }
 
     // No guard for an empty ramp.
     // Retail: 0x06242b10
     double DACOM_API CRampSingle::Eval(float time)
     {
-        int index;
-        if (!FindCachedSegment(m_Keys, time, m_CachedSegment, m_InvSpan, index))
-            return m_Keys.At(index).Value;
-        const float t = (time - m_Keys.At(index).Time) * m_InvSpan;
-        return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, t);
-    }
-
-    // Retail: 0x06208e00
-    Genresult DACOM_API CRampSingle::GetKeyTime(int index, float* out)
-    {
-        *out = m_Keys.At(index).Time;
-        return GR_OK;
+        return EvalValue(time);
     }
 
     // Retail: 0x06208e20
     Genresult DACOM_API CRampSingle::GetKeyValue(int index, float* out)
     {
         *out = m_Keys.At(index).Value;
-        return GR_OK;
-    }
-
-    // Retail: 0x06208e40
-    Genresult DACOM_API CRampSingle::SetKeyTime(int index, float time, int* outNewIndex)
-    {
-        const int newIndex = m_Keys.Reposition(index, time);
-        ResetEvalCache();
-        *outNewIndex = newIndex;
         return GR_OK;
     }
 
@@ -459,33 +455,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Retail: 0x06209110
-    unsigned long DACOM_API CRampSingle::GetMode()
-    {
-        return m_Mode;
-    }
-
-    // See RAMP_SINGLE_INTERPOLATORS.
-    // Retail: 0x06242880
-    Genresult DACOM_API CRampSingle::SetMode(unsigned long mode)
-    {
-        // A mode byte above 6 from a modded or damaged .ale names no interpolator; the ramp
-        // keeps its current mode.
-        if (mode > RAMP_MODE_EASE_IN_WHEN_RISING)
-            return GR_GENERIC;
-        m_Mode = mode;
-        m_Interpolator = RAMP_SINGLE_INTERPOLATORS[mode];
-        return GR_OK;
-    }
-
-    // LastIndex + 1.
-    // Retail: 0x06209120
-    int DACOM_API CRampSingle::GetKeyCount()
-    {
-        return m_Keys.Count();
-    }
-
-    // Called only by the factory.
     // Retail: 0x06209210
     Genresult DACOM_API CRampSingle::Initialize(ComponentDesc* /*Desc*/)
     {
@@ -497,52 +466,6 @@ namespace AlchemyImpl
     }
 
     // ---- CRampColor ----------------------------------------------------------------------
-
-    // Mode RAMP_MODE_EASE_IN_OUT, empty keys, one reference.
-    CRampColor::CRampColor()
-        : m_Mode(RAMP_MODE_EASE_IN_OUT), m_InvSpan(0.0f), m_CachedSegment(0),
-          m_Interpolator(nullptr), m_RefCount(1)
-    {
-    }
-
-    // Answers to "1.11_IRampColor" and "1.11_IDAComponent".
-    // Retail: 0x0620aa50
-    Genresult DACOM_API CRampColor::QueryInterface(const char* iid, void** out)
-    {
-        if (Iids::EqualNoNullTest(iid, IID_IRampColor) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            AddRef();
-            *out = static_cast<IRampColor*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    // Retail: 0x0620ab00
-    unsigned long DACOM_API CRampColor::AddRef()
-    {
-        ++m_RefCount;
-        return m_RefCount;
-    }
-
-    // The CRampSingle Release shape.
-    // Retail: 0x0620ab10
-    unsigned long DACOM_API CRampColor::Release()
-    {
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        delete this;
-        return 0;
-    }
-
-    // Resize the keys to 0 and free the buffer when its capacity is non-zero.
-    // Retail: 0x062092d0
-    Genresult DACOM_API CRampColor::Reset()
-    {
-        m_Keys.Free();
-        return GR_OK;
-    }
 
     // The packed value round-trips through RGB floats.
     // Retail: 0x06241ae0
@@ -562,57 +485,23 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    void CRampColor::ResetEvalCache()
-    {
-        m_CachedSegment = 0;
-        m_InvSpan = InverseSpan(m_Keys, 0);
-    }
-
-    // Pack the RGB floats (RampPackRGB), then the AddKeyPacked body.
     // Retail: 0x062098e0
     int DACOM_API CRampColor::AddKey(float time, const float* rgb)
     {
-        const unsigned long packed = RampPackRGB(rgb);
-        const int index = m_Keys.UpperBound(time);
-        m_Keys.InsertAt(index, time, packed);
-        ResetEvalCache();
-        return index;
+        return InsertKey(time, RampPackRGB(rgb));
     }
 
-    // The CRampSingle RemoveKey body.
-    // Retail: 0x06209400
-    Genresult DACOM_API CRampColor::RemoveKey(int index)
-    {
-        m_Keys.EraseAt(index);
-        ResetEvalCache();
-        return GR_OK;
-    }
-
-    // Calls the virtual EvalPacked.
     // Retail: 0x06242410
     float* DACOM_API CRampColor::EvalRGB(float* out, float time)
     {
-        const unsigned long packed = EvalPacked(time);
-        RampUnpackRGB(packed, out);
+        RampUnpackRGB(EvalValue(time), out);
         return out;
     }
 
-    // As CRampSingle::Eval, over packed values.
     // Retail: 0x062424b0
     unsigned long DACOM_API CRampColor::EvalPacked(float time)
     {
-        int index;
-        if (!FindCachedSegment(m_Keys, time, m_CachedSegment, m_InvSpan, index))
-            return m_Keys.At(index).Value;
-        const float t = (time - m_Keys.At(index).Time) * m_InvSpan;
-        return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, t);
-    }
-
-    // Retail: 0x06209480
-    Genresult DACOM_API CRampColor::GetKeyTime(int index, float* out)
-    {
-        *out = m_Keys.At(index).Time;
-        return GR_OK;
+        return EvalValue(time);
     }
 
     // The stored packed value unpacked into three floats.
@@ -623,16 +512,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The CRampSingle SetKeyTime body.
-    // Retail: 0x062094c0
-    Genresult DACOM_API CRampColor::SetKeyTime(int index, float time, int* outNewIndex)
-    {
-        const int newIndex = m_Keys.Reposition(index, time);
-        ResetEvalCache();
-        *outNewIndex = newIndex;
-        return GR_OK;
-    }
-
     // Retail: 0x06209a70
     Genresult DACOM_API CRampColor::SetKeyRGB(int index, const float* rgb)
     {
@@ -640,38 +519,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Retail: 0x06209790
-    unsigned long DACOM_API CRampColor::GetMode()
-    {
-        return m_Mode;
-    }
-
-    // See RAMP_COLOR_INTERPOLATORS.
-    // Retail: 0x06241b50
-    Genresult DACOM_API CRampColor::SetMode(unsigned long mode)
-    {
-        // As CRampSingle::SetMode: a mode above 6 keeps the current mode.
-        if (mode > RAMP_MODE_EASE_IN_WHEN_RISING)
-            return GR_GENERIC;
-        m_Mode = mode;
-        m_Interpolator = RAMP_COLOR_INTERPOLATORS[mode];
-        return GR_OK;
-    }
-
-    // Retail: 0x062097a0
-    int DACOM_API CRampColor::GetKeyCount()
-    {
-        return m_Keys.Count();
-    }
-
-    // The AddKey body over a caller-packed value.
     // Retail: 0x06209310
     int DACOM_API CRampColor::AddKeyPacked(float time, const unsigned long* packed)
     {
-        const int index = m_Keys.UpperBound(time);
-        m_Keys.InsertAt(index, time, *packed);
-        ResetEvalCache();
-        return index;
+        return InsertKey(time, *packed);
     }
 
     // Retail: 0x062094a0
@@ -688,7 +539,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Called only by the factory.
     // Retail: 0x06209890
     Genresult DACOM_API CRampColor::Initialize(ComponentDesc* /*Desc*/)
     {
@@ -699,29 +549,25 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // ---- Nested scalar ramps (FxRampSingleRamp, FxAnimatedSingleRamp) ---------------------
-    // The Retail lines below give the FxRampSingleRamp body.
+    // ---- CNestedRamp -----------------------------------------------------------------------
+    // The Retail lines give the FxRampSingleRamp body.
 
-    // Mode RAMP_MODE_EASE_IN_OUT, empty keys, one reference.
     // Retail: 0x06207490
     template <typename TraitsType>
-    CNestedSingleRamp<TraitsType>::CNestedSingleRamp() : m_Mode(RAMP_MODE_EASE_IN_OUT), m_RefCount(1)
+    CNestedRamp<TraitsType>::CNestedRamp() : m_Mode(RAMP_MODE_EASE_IN_OUT), m_RefCount(1)
     {
     }
 
-    // Release's teardown: every stored child released, then the buffer freed by the key
-    // container's destructor.
     // Retail: 0x0620cf20
     template <typename TraitsType>
-    CNestedSingleRamp<TraitsType>::~CNestedSingleRamp()
+    CNestedRamp<TraitsType>::~CNestedRamp()
     {
         ReleaseChildren();
     }
 
     template <typename TraitsType>
-    void CNestedSingleRamp<TraitsType>::ReleaseChildren()
+    void CNestedRamp<TraitsType>::ReleaseChildren()
     {
-        // Per key: release a non-null child. The callers free or discard the keys after.
         const int last = m_Keys.LastIndex();
         for (int index = 0; index <= last; ++index)
         {
@@ -731,15 +577,14 @@ namespace AlchemyImpl
         }
     }
 
-    // "1.11_IRampSingleRamp" / "1.11_IAnimatedSingleRamp", then "1.11_IDAComponent".
     // Retail: 0x0620ad40
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::QueryInterface(const char* iid, void** out)
+    Genresult DACOM_API CNestedRamp<TraitsType>::QueryInterface(const char* iid, void** out)
     {
         if (Iids::EqualNoNullTest(iid, TraitsType::IID()) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
         {
             AddRef();
-            *out = static_cast<typename TraitsType::CInterface*>(this);
+            *out = static_cast<Interface*>(this);
             return GR_OK;
         }
         *out = nullptr;
@@ -748,16 +593,15 @@ namespace AlchemyImpl
 
     // Retail: 0x0620adf0
     template <typename TraitsType>
-    unsigned long DACOM_API CNestedSingleRamp<TraitsType>::AddRef()
+    unsigned long DACOM_API CNestedRamp<TraitsType>::AddRef()
     {
         ++m_RefCount;
         return m_RefCount;
     }
 
-    // The CRampSingle Release shape.
     // Retail: 0x0620ae00
     template <typename TraitsType>
-    unsigned long DACOM_API CNestedSingleRamp<TraitsType>::Release()
+    unsigned long DACOM_API CNestedRamp<TraitsType>::Release()
     {
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
@@ -765,21 +609,20 @@ namespace AlchemyImpl
         return 0;
     }
 
-    // Releases every child and frees the buffer. The mode is untouched.
+    // Removes the keys; the mode stays.
     // Retail: 0x062074f0
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::Reset()
+    Genresult DACOM_API CNestedRamp<TraitsType>::Reset()
     {
         ReleaseChildren();
         m_Keys.Free();
         return GR_OK;
     }
 
-    // The mode is written directly (not through SetMode); each key is deep-copied through a
-    // fresh child from CreateKeyValue.
+    // Copies the children too.
     // Retail: 0x06207530
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::CopyFrom(INestedSingleRamp* other)
+    Genresult DACOM_API CNestedRamp<TraitsType>::CopyFrom(Source* other)
     {
         Reset();
         m_Mode = other->GetMode();
@@ -787,12 +630,13 @@ namespace AlchemyImpl
         for (int index = 0; index < count; ++index)
         {
             float time = 0.0f;
-            IDAComponent* source = nullptr;
-            IDAComponent* copy = nullptr;
+            KeyValue* source = nullptr;
+            IDAComponent* created = nullptr;
             other->GetKeyTime(index, &time);
             other->GetKeyValue(index, &source);
-            CreateKeyValue(&copy);
-            TraitsType::CopyChild(static_cast<Child*>(copy), static_cast<Child*>(source));
+            CreateKeyValue(&created);
+            Child* const copy = static_cast<Child*>(created);
+            copy->CopyFrom(static_cast<Child*>(source));
             AddKey(time, copy);
             copy->Release();
             source->Release();
@@ -800,11 +644,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Inserts after keys of equal time; the stored copy AddRefs a non-null child. No eval
-    // cache in the nested ramps.
+    // Inserts after keys of equal time.
     // Retail: 0x06207650
     template <typename TraitsType>
-    int DACOM_API CNestedSingleRamp<TraitsType>::AddKey(float time, IDAComponent* child)
+    int DACOM_API CNestedRamp<TraitsType>::AddKey(float time, KeyValue* child)
     {
         Child* typed = static_cast<Child*>(child);
         const int index = m_Keys.UpperBound(time);
@@ -816,7 +659,7 @@ namespace AlchemyImpl
 
     // Retail: 0x062076f0
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::RemoveKey(int index)
+    Genresult DACOM_API CNestedRamp<TraitsType>::RemoveKey(int index)
     {
         Child* child = m_Keys.At(index).Value;
         if (child != nullptr)
@@ -825,25 +668,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Each key's value is its child's Eval at innerTime. No guard for an empty ramp.
-    // Retail: 0x06207740
-    template <typename TraitsType>
-    double DACOM_API CNestedSingleRamp<TraitsType>::Eval(float outerTime, float innerTime)
-    {
-        int index;
-        const bool blend = FindSegment(m_Keys, outerTime, index);
-        const float floor = (float)TraitsType::EvalChild(m_Keys.At(index).Value, innerTime);
-        if (!blend || m_Mode == RAMP_MODE_STEP)
-            return floor;
-
-        const float next = (float)TraitsType::EvalChild(m_Keys.At(index + 1).Value, innerTime);
-        const float weight = NestedWeight(m_Mode, SegmentShare(m_Keys, outerTime, index), floor, next);
-        return floor * (1.0f - weight) + next * weight;
-    }
-
     // Retail: 0x06207880
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyTime(int index, float* out)
+    Genresult DACOM_API CNestedRamp<TraitsType>::GetKeyTime(int index, float* out)
     {
         *out = m_Keys.At(index).Time;
         return GR_OK;
@@ -851,7 +678,7 @@ namespace AlchemyImpl
 
     // Retail: 0x062078a0
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyValue(int index, IDAComponent** out)
+    Genresult DACOM_API CNestedRamp<TraitsType>::GetKeyValue(int index, KeyValue** out)
     {
         Child* child = m_Keys.At(index).Value;
         *out = child;
@@ -863,8 +690,7 @@ namespace AlchemyImpl
     // not change.
     // Retail: 0x062078c0
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::SetKeyTime(int index, float time,
-                                                               int* outNewIndex)
+    Genresult DACOM_API CNestedRamp<TraitsType>::SetKeyTime(int index, float time, int* outNewIndex)
     {
         *outNewIndex = m_Keys.Reposition(index, time);
         return GR_OK;
@@ -872,7 +698,7 @@ namespace AlchemyImpl
 
     // Retail: 0x06207b70
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::SetKeyValue(int index, IDAComponent* child)
+    Genresult DACOM_API CNestedRamp<TraitsType>::SetKeyValue(int index, KeyValue* child)
     {
         Child* typed = static_cast<Child*>(child);
         Child*& slot = m_Keys.At(index).Value;
@@ -889,15 +715,14 @@ namespace AlchemyImpl
 
     // Retail: 0x06207bb0
     template <typename TraitsType>
-    unsigned long DACOM_API CNestedSingleRamp<TraitsType>::GetMode()
+    unsigned long DACOM_API CNestedRamp<TraitsType>::GetMode()
     {
         return m_Mode;
     }
 
-    // A plain store, no interpolator table.
     // Retail: 0x06207bc0
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::SetMode(unsigned long mode)
+    Genresult DACOM_API CNestedRamp<TraitsType>::SetMode(unsigned long mode)
     {
         m_Mode = mode;
         return GR_OK;
@@ -905,149 +730,58 @@ namespace AlchemyImpl
 
     // Retail: 0x06207bd0
     template <typename TraitsType>
-    int DACOM_API CNestedSingleRamp<TraitsType>::GetKeyCount()
+    int DACOM_API CNestedRamp<TraitsType>::GetKeyCount()
     {
         return m_Keys.Count();
     }
 
     // Retail: 0x06209b40
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyFactoryName(const char** out)
+    Genresult DACOM_API CNestedRamp<TraitsType>::GetKeyFactoryName(const char** out)
     {
         *out = TraitsType::KeyFactoryName();
         return GR_OK;
     }
 
-    // Called by the factories.
     // Retail: 0x062074e0
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::Initialize(ComponentDesc* /*Desc*/)
+    Genresult DACOM_API CNestedRamp<TraitsType>::Initialize(ComponentDesc* /*Desc*/)
     {
         Reset();
         return GR_OK;
     }
 
-    // GetKeyFactoryName(&name), then CreateRampKeyValue.
     // Retail: 0x06207be0
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::CreateKeyValue(IDAComponent** out)
+    Genresult DACOM_API CNestedRamp<TraitsType>::CreateKeyValue(IDAComponent** out)
     {
         const char* name = nullptr;
         GetKeyFactoryName(&name);
         return CreateRampKeyValue(name, out);
     }
 
+    template class CNestedRamp<RampColorRampTraits>;
+
+    // ---- The evaluation of the nested ramps -------------------------------------------------
+
+    // Each key's value is its child's Eval at innerTime. No guard for an empty ramp.
+    // Retail: 0x06207740
+    template <typename TraitsType>
+    double DACOM_API CNestedSingleRamp<TraitsType>::Eval(float outerTime, float innerTime)
+    {
+        int index;
+        const bool blend = FindSegment(this->m_Keys, outerTime, index);
+        const float floor = (float)this->m_Keys.At(index).Value->Eval(innerTime);
+        if (!blend || this->m_Mode == RAMP_MODE_STEP)
+            return floor;
+
+        const float next = (float)this->m_Keys.At(index + 1).Value->Eval(innerTime);
+        const float weight = NestedWeight(this->m_Mode, SegmentShare(this->m_Keys, outerTime, index), floor, next);
+        return floor * (1.0f - weight) + next * weight;
+    }
+
     template class CNestedSingleRamp<RampSingleRampTraits>;
     template class CNestedSingleRamp<AnimatedSingleRampTraits>;
-
-    // ---- CRampColorRamp -------------------------------------------------------------------
-
-    // Mode RAMP_MODE_EASE_IN_OUT, empty keys, one reference.
-    // Retail: 0x062108b0
-    CRampColorRamp::CRampColorRamp() : m_Mode(RAMP_MODE_EASE_IN_OUT), m_RefCount(1)
-    {
-    }
-
-    // Children released, buffer freed.
-    CRampColorRamp::~CRampColorRamp()
-    {
-        ReleaseChildren();
-    }
-
-    void CRampColorRamp::ReleaseChildren()
-    {
-        // Per key: release a non-null child. The callers free or discard the keys after.
-        const int last = m_Keys.LastIndex();
-        for (int index = 0; index <= last; ++index)
-        {
-            IRampColor* child = m_Keys.At(index).Value;
-            if (child != nullptr)
-                child->Release();
-        }
-    }
-
-    // "1.11_IRampColorRamp", then "1.11_IDAComponent".
-    // Retail: 0x0620ae40
-    Genresult DACOM_API CRampColorRamp::QueryInterface(const char* iid, void** out)
-    {
-        if (Iids::EqualNoNullTest(iid, IID_IRampColorRamp) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            AddRef();
-            *out = static_cast<IRampColorRamp*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    // Retail: 0x0620aef0
-    unsigned long DACOM_API CRampColorRamp::AddRef()
-    {
-        ++m_RefCount;
-        return m_RefCount;
-    }
-
-    // Retail: 0x0620af00
-    unsigned long DACOM_API CRampColorRamp::Release()
-    {
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        delete this;
-        return 0;
-    }
-
-    // Retail: 0x06207ca0
-    Genresult DACOM_API CRampColorRamp::Reset()
-    {
-        ReleaseChildren();
-        m_Keys.Free();
-        return GR_OK;
-    }
-
-    // The nested CopyFrom body over colour children.
-    // Retail: 0x06207ce0
-    Genresult DACOM_API CRampColorRamp::CopyFrom(IRampColorRamp* other)
-    {
-        Reset();
-        m_Mode = other->GetMode();
-        const int count = other->GetKeyCount();
-        for (int index = 0; index < count; ++index)
-        {
-            float time = 0.0f;
-            IRampColor* source = nullptr;
-            IDAComponent* copy = nullptr;
-            other->GetKeyTime(index, &time);
-            other->GetKeyValue(index, &source);
-            CreateKeyValue(&copy);
-            IRampColor* typedCopy = static_cast<IRampColor*>(copy);
-            typedCopy->CopyFrom(source);
-            AddKey(time, typedCopy);
-            copy->Release();
-            source->Release();
-        }
-        return GR_OK;
-    }
-
-    // The nested AddKey body over colour children.
-    // Retail: 0x06207e00
-    int DACOM_API CRampColorRamp::AddKey(float time, IRampColor* child)
-    {
-        const int index = m_Keys.UpperBound(time);
-        m_Keys.InsertAt(index, time, child);
-        if (child != nullptr)
-            child->AddRef();
-        return index;
-    }
-
-    // Retail: 0x06207ea0
-    Genresult DACOM_API CRampColorRamp::RemoveKey(int index)
-    {
-        IRampColor* child = m_Keys.At(index).Value;
-        if (child != nullptr)
-            child->Release();
-        m_Keys.EraseAt(index);
-        return GR_OK;
-    }
 
     // As CNestedSingleRamp::Eval over colours. The two modes that depend on the direction
     // compare the channel sums.
@@ -1086,88 +820,7 @@ namespace AlchemyImpl
         };
         const float weight = NestedWeight(m_Mode, SegmentShare(m_Keys, outerTime, index), channelSum(floor),
                                           channelSum(next));
-        return RampColorBlend(floor, next, weight);
-    }
-
-    // Retail: 0x062080f0
-    Genresult DACOM_API CRampColorRamp::GetKeyTime(int index, float* out)
-    {
-        *out = m_Keys.At(index).Time;
-        return GR_OK;
-    }
-
-    // AddRef unchecked.
-    // Retail: 0x06208110
-    Genresult DACOM_API CRampColorRamp::GetKeyValue(int index, IRampColor** out)
-    {
-        IRampColor* child = m_Keys.At(index).Value;
-        *out = child;
-        child->AddRef();
-        return GR_OK;
-    }
-
-    // Retail: 0x06208130
-    Genresult DACOM_API CRampColorRamp::SetKeyTime(int index, float time, int* outNewIndex)
-    {
-        *outNewIndex = m_Keys.Reposition(index, time);
-        return GR_OK;
-    }
-
-    // The nested SetKeyValue body over colour children.
-    // Retail: 0x062083e0
-    Genresult DACOM_API CRampColorRamp::SetKeyValue(int index, IRampColor* child)
-    {
-        IRampColor*& slot = m_Keys.At(index).Value;
-        if (slot == child)
-            return GR_OK;
-
-        if (slot != nullptr)
-            slot->Release();
-        slot = child;
-        if (child != nullptr)
-            child->AddRef();
-        return GR_OK;
-    }
-
-    // Retail: 0x06208420
-    unsigned long DACOM_API CRampColorRamp::GetMode()
-    {
-        return m_Mode;
-    }
-
-    // Retail: 0x06208430
-    Genresult DACOM_API CRampColorRamp::SetMode(unsigned long mode)
-    {
-        m_Mode = mode;
-        return GR_OK;
-    }
-
-    // Retail: 0x06208440
-    int DACOM_API CRampColorRamp::GetKeyCount()
-    {
-        return m_Keys.Count();
-    }
-
-    // Retail: 0x06209b50
-    Genresult DACOM_API CRampColorRamp::GetKeyFactoryName(const char** out)
-    {
-        *out = "FxRampColor";
-        return GR_OK;
-    }
-
-    // Retail: 0x06207c90
-    Genresult DACOM_API CRampColorRamp::Initialize(ComponentDesc* /*Desc*/)
-    {
-        Reset();
-        return GR_OK;
-    }
-
-    // Retail: 0x06208450
-    Genresult DACOM_API CRampColorRamp::CreateKeyValue(IDAComponent** out)
-    {
-        const char* name = nullptr;
-        GetKeyFactoryName(&name);
-        return CreateRampKeyValue(name, out);
+        return Blend(floor, next, weight);
     }
 
     // ---- Free helpers ---------------------------------------------------------------------
@@ -1181,7 +834,6 @@ namespace AlchemyImpl
         return manager->CreateInstance(&desc, reinterpret_cast<void**>(out));
     }
 
-    // The allocation is not null-checked.
     // Retail: 0x06208bc0
     void MakeRampSingle(float value, IRampSingle** out)
     {
@@ -1191,7 +843,6 @@ namespace AlchemyImpl
         *out = ramp;
     }
 
-    // The same over CRampColor.
     // Retail: 0x06209240
     void MakeRampColor(const float* rgb, IRampColor** out)
     {
@@ -1205,22 +856,12 @@ namespace AlchemyImpl
     // Retail: 0x06210900
     void MakeAnimatedSingleRamp(float weight, INestedSingleRamp** out)
     {
-        CAnimatedSingleRamp* const ramp = new CAnimatedSingleRamp();
-        struct ChildReference
-        {
-            CFXAnimatedSingle* Child;
-            ~ChildReference() noexcept(false)
-            {
-                if (Child != nullptr)
-                    Child->Release();
-            }
-        };
-        ChildReference childReference = {nullptr};
         CFXAnimatedSingle* const child = new CFXAnimatedSingle();
         child->SetWeight(weight);
-        childReference.Child = child;
+        CAnimatedSingleRamp* const ramp = new CAnimatedSingleRamp();
         ramp->AddKey(0.0f, child);
         *out = ramp;
+        child->Release();
     }
 
     void MakeRampSingleRamp(float value, INestedSingleRamp** out)
@@ -1233,7 +874,6 @@ namespace AlchemyImpl
         child->Release();
     }
 
-    // The colour twin.
     void MakeRampColorRamp(const float* rgb, IRampColorRamp** out)
     {
         IRampColor* child = nullptr;
@@ -1281,7 +921,6 @@ namespace AlchemyImpl
         return m_RefCount;
     }
 
-    // The CRampSingle Release shape.
     // Retail: 0x0620ac10
     unsigned long DACOM_API CFXAnimatedSingle::Release()
     {
