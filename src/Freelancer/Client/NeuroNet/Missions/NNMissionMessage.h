@@ -69,6 +69,8 @@ private:
     bool m_PausedGame;               // Create paused the game (NNModalPauseGame); ctor false
 
 private:
+    void ShowScannerName();
+
     CNNMissionMessage(CNNMissionMessage const&) = delete;
     CNNMissionMessage& operator=(CNNMissionMessage const&) = delete;
 };

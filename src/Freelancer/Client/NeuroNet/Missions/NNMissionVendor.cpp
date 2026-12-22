@@ -112,6 +112,31 @@ namespace
         pane->AppendContent(text);
         pane->SetScrollOrigin(0, 0);
     }
+
+    int CountOffers(MirrorPropertyBucket<MissionVendorProperties>* bucket)
+    {
+        int count = 0;
+        MetaNode<MissionVendorProperties>* node = nullptr;
+        while (bucket->List.Traverse(node, true))
+            ++count;
+        return count;
+    }
+
+    // The text that says why the board is empty, 0 for a reason without one.
+    unsigned NoMissionsIDs()
+    {
+        if (GetPlayerShipArchetypeID() == 0)
+            return IDS_FUNCTION_NEEDS_SHIP;
+        switch (g_MissionVendorNoMissionsReason)
+        {
+        case MV_EMPTY_REASON_NONE: return IDS_NO_MISSIONS_COME_BACK_LATER;
+        case MV_EMPTY_REASON_REPUTATION: return IDS_NO_MISSIONS_REPUTATION;
+        case MV_EMPTY_REASON_LEVEL: return IDS_NO_MISSIONS_LEVEL;
+        case MV_EMPTY_REASON_TOO_MANY_PLAYERS: return IDS_NO_MISSIONS_TOO_MANY_PLAYERS;
+        case MV_EMPTY_REASON_CREATE_FAILED: return IDS_NO_MISSIONS_COME_BACK_LATER;
+        default: return 0;
+        }
+    }
 } // namespace
 
 // Retail: 0x0048b2e0
@@ -205,33 +230,10 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     // The offers are counted for the base LoadOffers lists, GetClientLocationCurrentBase.
     MirrorPropertyBucket<MissionVendorProperties>* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
-    int count = 0;
-    MetaNode<MissionVendorProperties>* node = nullptr;
-    while (bucket->List.Traverse(node, true))
-        ++count;
-
-    if (count == 0)
+    if (CountOffers(bucket) == 0)
     {
-        // Why there is nothing to offer.
         m_NoMissions = true;
-        unsigned ids = 0;
-        if (GetPlayerShipArchetypeID() == 0)
-        {
-            ids = IDS_FUNCTION_NEEDS_SHIP;
-        }
-        else
-        {
-            // Any other reason keeps 0.
-            switch (g_MissionVendorNoMissionsReason)
-            {
-            case MV_EMPTY_REASON_NONE: ids = IDS_NO_MISSIONS_COME_BACK_LATER; break;
-            case MV_EMPTY_REASON_REPUTATION: ids = IDS_NO_MISSIONS_REPUTATION; break;
-            case MV_EMPTY_REASON_LEVEL: ids = IDS_NO_MISSIONS_LEVEL; break;
-            case MV_EMPTY_REASON_TOO_MANY_PLAYERS: ids = IDS_NO_MISSIONS_TOO_MANY_PLAYERS; break;
-            case MV_EMPTY_REASON_CREATE_FAILED: ids = IDS_NO_MISSIONS_COME_BACK_LATER; break;
-            default: break;
-            }
-        }
+        unsigned const ids = NoMissionsIDs();
         Vector const position = {-0.54f, -0.01f, m_BasePosition.z};
         CreateTextControl("MissionVendorNoMissions", "SubHeader", &position, nullptr, 1.055f, 0.03f,
                           2.0f, ids, FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -405,15 +407,12 @@ void CNNMissionVendor::LoadOffers()
     // The offers of the base the player is in.
     MirrorPropertyBucket<MissionVendorProperties>* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
-    int count = 0;
-    MetaNode<MissionVendorProperties>* node = nullptr;
-    while (bucket->List.Traverse(node, true))
-        ++count;
+    int const count = CountOffers(bucket);
 
     m_Offers = new MissionVendorProperties[count];
     m_OfferCount = count;
 
-    node = nullptr;
+    MetaNode<MissionVendorProperties>* node = nullptr;
     for (int index = 0; index < count; ++index)
     {
         bucket->List.Traverse(node, true);

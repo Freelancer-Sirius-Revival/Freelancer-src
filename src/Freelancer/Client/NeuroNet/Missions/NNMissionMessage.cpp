@@ -180,6 +180,37 @@ CNNMissionMessage::~CNNMissionMessage()
     }
 }
 
+// A scanner that is still present and passes the CLASS_SIMPLE test gives its pilot name as the
+// title.
+void CNNMissionMessage::ShowScannerName()
+{
+    CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
+    if (scanner == nullptr)
+        return;
+    CBase const* const base = scanner;
+    CObject const* const object = base->Cobject();
+    if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
+        return;
+
+    // The name's buffer is freed on every way out.
+    struct PilotName
+    {
+        HUDWideText Name;
+        ~PilotName()
+        {
+            if (Name.Text != nullptr)
+                free(Name.Text);
+        }
+    };
+    PilotName pilot = {{nullptr, 0}};
+    GetShipPilotNameWhole(object, &pilot.Name);
+    if (pilot.Name.Text != nullptr && pilot.Name.Text[0] != 0)
+    {
+        wcscpy(g_NNTextScratchB, pilot.Name.Text);
+        m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
+    }
+}
+
 // Only a mission pop-up can pause flight. Its destructor resumes a game paused here.
 // Retail: 0x0048a4c0
 bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
@@ -307,34 +338,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                                          nullptr, 0.26f, captionHeight, captionFontScale, IDS_CANCEL,
                                          FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
 
-        // A scanner that is still present and passes the CLASS_SIMPLE test gives its pilot
-        // name as the title.
-        CClientGameobj* const scanner = ClientObjDB_FindObject(s_NNMissionMessageScanner, ANY_GAMEOBJ_KIND);
-        if (scanner != nullptr)
-        {
-            CBase const* const base = scanner;
-            CObject const* const object = base->Cobject();
-            if (object != nullptr && IsObjectClass(object, CObject::CLASS_SIMPLE))
-            {
-                // The name's buffer is freed on every way out of the block.
-                struct PilotName
-                {
-                    HUDWideText Name;
-                    ~PilotName()
-                    {
-                        if (Name.Text != nullptr)
-                            free(Name.Text);
-                    }
-                };
-                PilotName pilot = {{nullptr, 0}};
-                GetShipPilotNameWhole(object, &pilot.Name);
-                if (pilot.Name.Text != nullptr && pilot.Name.Text[0] != 0)
-                {
-                    wcscpy(g_NNTextScratchB, pilot.Name.Text);
-                    m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-                }
-            }
-        }
+        ShowScannerName();
     }
 
     Vector const textOffset = {-0.39f, 0.276f,

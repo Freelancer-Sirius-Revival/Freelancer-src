@@ -81,6 +81,55 @@ namespace
     constexpr unsigned int SECTOR_ZONE_LIMIT = 0x40;
     constexpr unsigned int SECTOR_INDEX_MASK = 7;
     constexpr unsigned int SECTOR_COLUMN_SHIFT = 3;
+
+    // Up to MAX_ESCAPE_DIGITS decimal digits at src, which moves behind them, as an index byte.
+    unsigned char ReadEscapeIndex(wchar_t const*& src)
+    {
+        wchar_t digits[MAX_ESCAPE_DIGITS + 1];
+        int digitCount = 0;
+        while (*src >= L'0' && *src <= L'9' && digitCount < MAX_ESCAPE_DIGITS)
+        {
+            digits[digitCount] = *src;
+            ++src;
+            ++digitCount;
+        }
+        digits[digitCount] = L'\0';
+        return (unsigned char)MsvcrtWtoi(digits);
+    }
+
+    // The digit of a "v<digit>" at src, which moves behind it; -1 without one. The digit is the
+    // LOW BYTE of the next wchar, compared signed.
+    int ReadEscapeOverride(wchar_t const*& src)
+    {
+        if (*src != L'v')
+            return -1;
+        signed char const next = (signed char)(src[1] & 0xff);
+        if (next < '0' || next > '9')
+            return -1;
+        src += 2;
+        return next - '0';
+    }
+
+    // The name of a zone. A zone below SECTOR_ZONE_LIMIT is a sector -- IDS_SECTOR_PREFIX,
+    // IDS_BLANK, the row digit and the column letter (letter first with g_SectorLetterFirst);
+    // anything else is the zone's own ids. An override (>= 0) selects an alternative prefix or name.
+    void AppendZoneName(wchar_t** cursor, wchar_t* end, unsigned int zone, int override)
+    {
+        if (zone >= SECTOR_ZONE_LIMIT)
+        {
+            AppendIDsStringOrWarn(cursor, end, override < 0 ? zone : zone + override * 200 + 0x11349);
+            return;
+        }
+
+        unsigned int const digitIDs = (zone & SECTOR_INDEX_MASK) + IDS_ZERO;
+        unsigned int const letterIDs =
+            ((zone >> SECTOR_COLUMN_SHIFT) & SECTOR_INDEX_MASK) + IDS_SECTOR_COLUMN_A;
+        AppendIDsStringOrWarn(cursor, end,
+                              override < 0 ? IDS_SECTOR_PREFIX : (unsigned)(override * 200 + 0x50fa0));
+        AppendIDsStringOrWarn(cursor, end, IDS_BLANK);
+        AppendIDsStringOrWarn(cursor, end, g_SectorLetterFirst ? letterIDs : digitIDs);
+        AppendIDsStringOrWarn(cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
+    }
 } // namespace
 
 // Expand percent escapes by tag and index. The banner omits M values that the mission log includes.
@@ -128,29 +177,8 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             continue;
         }
 
-        // Up to MAX_ESCAPE_DIGITS decimal digits after the code, _wtoi'd into the byte index.
-        wchar_t digits[MAX_ESCAPE_DIGITS + 1];
-        int digitCount = 0;
-        while (*src >= L'0' && *src <= L'9' && digitCount < MAX_ESCAPE_DIGITS)
-        {
-            digits[digitCount] = *src;
-            ++src;
-            ++digitCount;
-        }
-        digits[digitCount] = L'\0';
-        unsigned char const index = (unsigned char)MsvcrtWtoi(digits);
-
-        // "v<digit>" -- the digit is the LOW BYTE of the next wchar, compared signed.
-        int override = -1;
-        if (*src == L'v')
-        {
-            signed char const next = (signed char)(src[1] & 0xff);
-            if (next >= '0' && next <= '9')
-            {
-                override = next - '0';
-                src += 2;
-            }
-        }
+        unsigned char const index = ReadEscapeIndex(src);
+        int const override = ReadEscapeOverride(src);
 
         FmtStr::Val const* found = nullptr;
         switch (ch)
@@ -210,45 +238,9 @@ int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool inc
             break;
 
         case L'Z':
-            // A zone id below SECTOR_ZONE_LIMIT is a sector -- IDS_SECTOR_PREFIX, IDS_BLANK, the
-            // row digit and the column letter (letter first with g_SectorLetterFirst); anything
-            // else is the zone's own ids.
             found = FmtStrFindValue(fmt, index, FmtStr::TAG_ZONE_ID);
             if (found != nullptr)
-            {
-                unsigned int const zone = found->Value;
-                unsigned int const digitIDs = (zone & SECTOR_INDEX_MASK) + IDS_ZERO;
-                unsigned int const letterIDs =
-                    ((zone >> SECTOR_COLUMN_SHIFT) & SECTOR_INDEX_MASK) + IDS_SECTOR_COLUMN_A;
-                if (override < 0)
-                {
-                    if (zone >= SECTOR_ZONE_LIMIT)
-                    {
-                        AppendIDsStringOrWarn(&cursor, end, zone);
-                    }
-                    else
-                    {
-                        AppendIDsStringOrWarn(&cursor, end, IDS_SECTOR_PREFIX);
-                        AppendIDsStringOrWarn(&cursor, end, IDS_BLANK);
-                        AppendIDsStringOrWarn(&cursor, end, g_SectorLetterFirst ? letterIDs : digitIDs);
-                        AppendIDsStringOrWarn(&cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
-                    }
-                }
-                else
-                {
-                    if (zone >= SECTOR_ZONE_LIMIT)
-                    {
-                        AppendIDsStringOrWarn(&cursor, end, zone + override * 200 + 0x11349);
-                    }
-                    else
-                    {
-                        AppendIDsStringOrWarn(&cursor, end, override * 200 + 0x50fa0);
-                        AppendIDsStringOrWarn(&cursor, end, IDS_BLANK);
-                        AppendIDsStringOrWarn(&cursor, end, g_SectorLetterFirst ? letterIDs : digitIDs);
-                        AppendIDsStringOrWarn(&cursor, end, g_SectorLetterFirst ? digitIDs : letterIDs);
-                    }
-                }
-            }
+                AppendZoneName(&cursor, end, found->Value, override);
             break;
 
         case L'I':
@@ -432,6 +424,78 @@ void StoryStarReset()
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Queue and record the result of a mission, under a heading by type where there is one. A
+    // random mission's result also resets the banner.
+    void RecordMissionResult(FmtStr const* text, int type)
+    {
+        // The heading, by type.
+        FmtStr heading;
+        switch (type)
+        {
+        case MISSION_MSG_FAILURE:
+            // Use the failure heading for a blank template.
+            heading.BeginMadLib(text->GetMadLibID() == 1 ? IDS_MISSION_RESULT_FAILURE
+                                                         : text->GetMadLibID());
+            break;
+        case MISSION_MSG_SUCCESS:
+            // Use the success heading for a blank template.
+            heading.BeginMadLib(text->GetMadLibID() == 1 ? IDS_MISSION_RESULT_SUCCESS
+                                                         : text->GetMadLibID());
+            break;
+        case MISSION_MSG_RANDOM_FAILURE:
+        case MISSION_MSG_RANDOM_SUCCESS:
+            StoryStarReset();
+            if (type == MISSION_MSG_RANDOM_SUCCESS)
+                heading.BeginMadLib(IDS_MISSION_RESULT_SUCCESS);
+            break;
+        }
+
+        // With a heading, it is queued and recorded (the message itself is recorded first for
+        // a random mission's result); without one the message is queued and recorded.
+        if (heading.GetMadLibID() != 0)
+        {
+            StoryStarPushPending(&heading);
+            if (type == MISSION_MSG_RANDOM_FAILURE || type == MISSION_MSG_RANDOM_SUCCESS)
+                StoryStarAddHistory(text);
+            StoryStarAddHistory(&heading);
+        }
+        else
+        {
+            StoryStarPushPending(text);
+            StoryStarAddHistory(text);
+        }
+    }
+
+    // Open the mission log with the recovery choices (load a game, respawn).
+    void ForceMissionLogOpen()
+    {
+        if (!SinglePlayer() && Win3DAnyCaptured())
+        {
+            // A control holds the mouse in multiplayer: NN_MainButton opens it on its own later.
+            g_NNMainButton->SetForceMissionLog(true);
+            SetClientMouseCursorDrawFlag(1);
+            return;
+        }
+        SetLetterboxTarget(0.0f, 3.0f);
+        SetClientMouseCursorDrawFlag(1);
+        MouseSetCursor("Arrow", false);
+        // An open story star goes, and NN_MainButton drops its panel.
+        if (g_NNStoryStar != nullptr)
+        {
+            CWin3D::Reparent(g_NNStoryStar, nullptr);
+            CWin3D::DeleteTree(g_NNStoryStar);
+            g_NNMainButton->ResetPanel();
+        }
+        g_NNMainButton->SetForceMissionLog(true);
+        g_NNScreenUp = false;
+        HUDPostCommand(USER_STORY_STAR, false);
+        g_NNScreenUp = true;
+    }
+} // namespace
+
 // Route each message to the banner, history or both. Mission failure and ship loss force the log open.
 // Retail: 0x004b9c60
 void StoryStarOnMissionMessage(FmtStr const* text, int type)
@@ -463,79 +527,12 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
     }
     else
     {
-        // The heading, by type.
-        FmtStr heading;
-        switch (type)
-        {
-        case MISSION_MSG_FAILURE:
-            // Use the failure heading for a blank template.
-            heading.BeginMadLib(text->GetMadLibID() == 1 ? IDS_MISSION_RESULT_FAILURE
-                                                         : text->GetMadLibID());
-            break;
-        case MISSION_MSG_SUCCESS:
-            // Use the success heading for a blank template.
-            heading.BeginMadLib(text->GetMadLibID() == 1 ? IDS_MISSION_RESULT_SUCCESS
-                                                         : text->GetMadLibID());
-            break;
-        case MISSION_MSG_RANDOM_FAILURE:
-        case MISSION_MSG_RANDOM_SUCCESS:
-            // StoryStarReset's work, written out; a success then begins IDS_MISSION_RESULT_SUCCESS,
-            // a failure nothing.
-            if (!g_NNStoryStarKeepPending)
-            {
-                g_StoryStarPending.clear();
-                g_StoryStarHasLastObjective = false;
-            }
-            if (g_MissionObjectiveWindow != nullptr)
-            {
-                CWin3D::Reparent(g_MissionObjectiveWindow, nullptr);
-                CWin3D::DeleteTree(g_MissionObjectiveWindow);
-            }
-            if (type == MISSION_MSG_RANDOM_SUCCESS)
-                heading.BeginMadLib(IDS_MISSION_RESULT_SUCCESS);
-            break;
-        }
-
-        // With a heading, it is queued and recorded (the message itself is recorded first for
-        // a random mission's result); without one the message is queued and recorded.
-        if (heading.GetMadLibID() != 0)
-        {
-            StoryStarPushPending(&heading);
-            if (type == MISSION_MSG_RANDOM_FAILURE || type == MISSION_MSG_RANDOM_SUCCESS)
-                StoryStarAddHistory(text);
-            StoryStarAddHistory(&heading);
-        }
-        else
-        {
-            StoryStarPushPending(text);
-            StoryStarAddHistory(text);
-        }
+        RecordMissionResult(text, type);
     }
 
     // A failure and a lost ship bring the mission log up.
-    if (type != MISSION_MSG_FAILURE && type != MISSION_MSG_SHIP_LOST)
-        return;
-    if (!SinglePlayer() && Win3DAnyCaptured())
-    {
-        // A control holds the mouse in multiplayer: NN_MainButton opens it on its own later.
-        g_NNMainButton->SetForceMissionLog(true);
-        SetClientMouseCursorDrawFlag(1);
-        return;
-    }
-    SetLetterboxTarget(0.0f, 3.0f);
-    SetClientMouseCursorDrawFlag(1);
-    MouseSetCursor("Arrow", false);
-    // An open story star goes, and NN_MainButton drops its panel.
-    if (g_NNStoryStar != nullptr)
-    {
-        CWin3D::Reparent(g_NNStoryStar, nullptr);
-        CWin3D::DeleteTree(g_NNStoryStar);
-        g_NNMainButton->ResetPanel();
-    }
-    g_NNMainButton->SetForceMissionLog(true);
-    g_NNScreenUp = false;
-    HUDPostCommand(USER_STORY_STAR, false);
-    g_NNScreenUp = true;
+    if (type == MISSION_MSG_FAILURE || type == MISSION_MSG_SHIP_LOST)
+        ForceMissionLogOpen();
 }
 
 // Reveal and resolve each queued objective before comparing its displayed text with the previous one.
@@ -1386,6 +1383,33 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t control, uintptr_t param3)
     return 1;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Whether entry reads like the marker of a waypoint of the current best path.
+    bool MatchesCurrentWaypoint(FmtStr const* entry)
+    {
+        int const waypointCount = BestPathGetWaypointCount();
+        for (int index = 0; index < waypointCount; ++index)
+        {
+            BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
+            if (waypoint == nullptr)
+                continue;
+            // Both formatted without 'M' values into the two halves of
+            // g_NNTextScratchA.
+            FmtStr marker(waypoint->Marker);
+            StoryStarResolveIDs(&marker);
+            int const half = g_NNTextScratchCapacity / 2;
+            FormatFmtStrMadLib(&marker, g_NNTextScratchA, half, false);
+            wchar_t* const second = g_NNTextScratchA + half;
+            FormatFmtStrMadLib(entry, second, half, false);
+            if (wcscmp(second, g_NNTextScratchA) == 0)
+                return true;
+        }
+        return false;
+    }
+} // namespace
+
 // Split starred log lines from objectives. Highlight the newest objective matching a route waypoint.
 // Retail: 0x004bc2a0
 void CNNStoryStar::RebuildHistoryText()
@@ -1423,30 +1447,7 @@ void CNNStoryStar::RebuildHistoryText()
                 // (TEXT_STYLE_BODY).
                 if (g_NNTextScratchB[0] == LOG_LINE_MARKER)
                     continue;
-                bool match = false;
-                if (!currentFound)
-                {
-                    int const waypointCount = BestPathGetWaypointCount();
-                    for (int index = 0; index < waypointCount; ++index)
-                    {
-                        BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
-                        if (waypoint == nullptr)
-                            continue;
-                        // Both formatted without 'M' values into the two halves of
-                        // g_NNTextScratchA.
-                        FmtStr marker(waypoint->Marker);
-                        StoryStarResolveIDs(&marker);
-                        int const half = g_NNTextScratchCapacity / 2;
-                        FormatFmtStrMadLib(&marker, g_NNTextScratchA, half, false);
-                        wchar_t* const second = g_NNTextScratchA + half;
-                        FormatFmtStrMadLib(entry, second, half, false);
-                        if (wcscmp(second, g_NNTextScratchA) == 0)
-                        {
-                            match = true;
-                            break;
-                        }
-                    }
-                }
+                bool const match = !currentFound && MatchesCurrentWaypoint(entry);
                 if (match)
                 {
                     currentFound = true;
