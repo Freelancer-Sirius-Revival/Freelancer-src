@@ -94,8 +94,6 @@ HRESULT __stdcall CGunConnectMsg::Parse()
             return result;
         }
     }
-    if (value != nullptr)
-        GunFree(value);
     return result;
 }
 
@@ -197,9 +195,7 @@ Failed:
     return result;
 }
 
-// When Random fails after AppGUID was found, AppGUID - a pointer into the document - is passed
-// to GunFree. Its header word is two characters of the text, never a valid tag, so nothing is
-// freed.
+// AppGUID points into the document. The blobs are copies the message owns.
 // Retail: 0x1000d280
 HRESULT __stdcall CGunConInfoMsg::Parse()
 {
@@ -235,8 +231,6 @@ HRESULT __stdcall CGunConInfoMsg::Parse()
 Failed:
     if (keyValue != nullptr)
         GunFreeBlob(GetDocument() != nullptr, keyValue);
-    if (guidValue != nullptr)
-        GunFree(guidValue);
     if (randomValue != nullptr)
         GunFreeBlob(GetDocument() != nullptr, randomValue);
     return result;

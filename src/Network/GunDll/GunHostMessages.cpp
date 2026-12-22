@@ -240,30 +240,25 @@ HRESULT __stdcall CGunPageMsg::Parse()
         return GUN_E_MISSINGOBJECT;
     HRESULT result = CGunMessageCx::Parse();
     if (result < 0)
-        goto Failed;
+        return result;
     result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_VID, &vidValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
-        goto Failed;
+        return result;
     result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_PAGE_NO, &pageValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
-        goto Failed;
+        return result;
     result = GetDocument()->GetAttrInt(ROOT_NODE, GUN_ATTR_NUM, &numValue);
     if (result != GUN_E_ATTRIBUTENOTFOUND && result < 0)
-        goto Failed;
+        return result;
     result = GetDocument()->GetAttr(ROOT_NODE, GUN_ATTR_STR, &strValue);
     if (result == GUN_E_ATTRIBUTENOTFOUND)
         result = S_OK;
     else if (result < 0)
-        goto Failed;
+        return result;
     m_Vid = vidValue;
     m_Str = strValue;
     m_PageNo = pageValue;
     m_Num = numValue;
-    return result;
-
-Failed:
-    if (strValue != nullptr)
-        GunFree(strValue);
     return result;
 }
 
