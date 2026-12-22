@@ -90,11 +90,16 @@ namespace
         return (unsigned int)index;
     }
 
-    // One CRC step: crc = table[fold(ch) ^ (crc & 0xff)] ^ (crc >> 8).
+    // One CRC step over a byte.
+    unsigned int StepCRCByte(unsigned int crc, unsigned int byte)
+    {
+        return CRC32_TABLE[byte ^ (crc & 0xFF)] ^ (crc >> 8);
+    }
+
+    // One CRC step over the lower-cased character.
     unsigned int StepCRC(unsigned int crc, char ch)
     {
-        const unsigned int index = FoldCRCChar(ch) ^ (crc & 0xFF);
-        return CRC32_TABLE[index] ^ (crc >> 8);
+        return StepCRCByte(crc, FoldCRCChar(ch));
     }
 
     // The fold table of the exported stricmp (unsigned index, ASCII only).
@@ -816,6 +821,16 @@ unsigned long __cdecl DACOM_CRC::GetCRC32(const char* str)
     unsigned int crc = CRC_SEED;
     for (const char* cursor = str; *cursor != '\0'; ++cursor)
         crc = StepCRC(crc, *cursor);
+    return ~crc;
+}
+
+unsigned long __cdecl DACOM_CRC::GetCaseSensitiveCRC32(const char* str)
+{
+    if (str == nullptr)
+        return 0;
+    unsigned int crc = CRC_SEED;
+    for (const char* cursor = str; *cursor != '\0'; ++cursor)
+        crc = StepCRCByte(crc, (unsigned char)*cursor);
     return ~crc;
 }
 

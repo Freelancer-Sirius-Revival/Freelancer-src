@@ -142,6 +142,8 @@ namespace DACOM_CRC
     unsigned long __cdecl GetCRC32(const char* str);
     // The same over [begin, end); begin == end returns 0. No module calls it.
     unsigned long __cdecl GetCRC32(const char* begin, const char* end);
+    // CRC-32 over the name as it is spelled, with the same table; null gives 0.
+    unsigned long __cdecl GetCaseSensitiveCRC32(const char* str);
     // Continues a prior GetCRC32/GetContinuedCRC32 result over another string (null str ->
     // initialCRC unchanged; GetContinuedCRC32(0, s) == GetCRC32(s)).
     unsigned long __cdecl GetContinuedCRC32(unsigned long initialCRC, const char* str);

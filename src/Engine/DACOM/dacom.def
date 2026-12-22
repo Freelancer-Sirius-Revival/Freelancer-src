@@ -13,3 +13,4 @@ EXPORTS
 ; Decomp additions (DACOM.h).
     DACOM_FatalError @8
     DACOM_SetFatalErrorDisplay @11
+    ?GetCaseSensitiveCRC32@DACOM_CRC@@YAKPBD@Z @14
