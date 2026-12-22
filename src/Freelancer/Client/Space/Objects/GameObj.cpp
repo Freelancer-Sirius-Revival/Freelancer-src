@@ -472,21 +472,19 @@ void CClientGameobj::Destroy(DestroyType destroyType)
     g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "Invalid DestroyType!");
 }
 
-// The speed is the length of the hit position in world space, not the relative velocity. It only
-// selects the effect.
+// The damage only selects the effect and its sound.
 // Retail: 0x00539cd0
 void CClientGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact,
                                            void const*, CClientGameobj* other,
                                            void const*)
 {
-    Vector const* const hit = &contact->Point;
-    float const speed = sqrtf(hit->x * hit->x + hit->y * hit->y + hit->z * hit->z);
+    float const speed = Length(contact->RelativeVelocity);
     float const otherMass = other->GetMass();
     float const myMass = GetMass();
     float const damage = Collision::CalcCollisionDamage(speed, myMass, otherMass);
     EffectArch* const effect =
         Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(m_Object), damage);
-    SpawnSurfaceHitEffect(other->GetID(), effect, hit, &contact->SurfaceNormal, nullptr);
+    SpawnSurfaceHitEffect(other->GetID(), effect, &contact->Point, &contact->SurfaceNormal, nullptr);
 }
 
 // The effect on the surface depends on the hull damage. The splash is a random effect of the
