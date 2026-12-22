@@ -648,14 +648,13 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
     *out = nearest;
 }
 
-// The base must have a record.
 // Retail: 0x06f6cb60
 bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* baseID)
 {
     unsigned int affiliation = 0;
     pub::Reputation::GetAffiliation(*reputation, affiliation);
     CContentBase* base = FindContentBaseInfo(baseID);
-    return base->FindFaction(affiliation) != nullptr;
+    return base != nullptr && base->FindFaction(affiliation) != nullptr;
 }
 
 // The lanes win a tie with the direct flight. Only the direct flight tests whether the

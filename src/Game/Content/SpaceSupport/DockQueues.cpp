@@ -1057,7 +1057,6 @@ void __cdecl DropPlayersLockedOutOfGate(unsigned int const* shipID, unsigned int
     }
 }
 
-// The target must have a base with a record, or none.
 // Retail: 0x06f6cb20
 bool __cdecl IsGroupAtDockBase(unsigned int const* group, unsigned int const* objectID)
 {
@@ -1066,7 +1065,7 @@ bool __cdecl IsGroupAtDockBase(unsigned int const* group, unsigned int const* ob
     if (baseID == 0)
         return false;
     CContentBase* base = FindContentBaseInfo(&baseID);
-    return base->FindFaction(*group) != nullptr;
+    return base != nullptr && base->FindFaction(*group) != nullptr;
 }
 
 // Retail: 0x06f6cb90
