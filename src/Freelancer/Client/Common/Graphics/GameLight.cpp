@@ -206,7 +206,7 @@ CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[
 }
 
 Light::CAnimationArch::CAnimationArch()
-    : COwnerList<AnimFrame>(), NameLen(0), KeyBuffers(true)
+    : COwnerList<AnimFrame>(), KeyBuffers(true)
 {
     Name[0] = '\0';
 }
@@ -243,14 +243,9 @@ void LightAnimationLoad(char const* path)
             {
                 char const* const value = reader.GetValueString();
                 if (value == nullptr)
-                {
-                    anim->NameLen = 0;
                     anim->Name[0] = '\0';
-                }
                 else
-                {
-                    anim->NameLen = CopyBoundedString(anim->Name, sizeof(anim->Name), value);
-                }
+                    CopyBoundedString(anim->Name, sizeof(anim->Name), value);
             }
             else if (reader.IsValue("frame"))
             {

@@ -200,7 +200,6 @@ namespace Archetype
     private:
         IDString m_OpenSound;        // open_sound
         IDString m_CloseSound;       // close_sound
-        unsigned m_ShapeNameLen;
         char m_ShapeNameText[32];     // shape_name
         unsigned m_IDsInfo;           // infocard_ids / ids_info
         bool m_AnimatedTextures; // animated_textures

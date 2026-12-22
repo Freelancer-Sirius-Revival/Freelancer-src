@@ -44,34 +44,29 @@ namespace
     };
     FXMeshFactoryAtExit s_FXMeshFactoryAtExit;
 
-    // FXMeshPathFormat's destination: a length and 32 characters.
-    struct FXMeshPath
-    {
-        unsigned Length;
-        char Text[32];
-    };
+    // The size of FXMeshPathFormat's destination.
+    constexpr size_t FX_MESH_PATH_SIZE = 32;
 
     char const FX_MESH_PATH_FORMAT[] = "fx\\misc\\%s.3db";
 
     // The longest mesh name whose path, with its terminator, fits the 32 characters of
     // FXMeshPathFormat's buffer: 19.
-    const size_t FX_MESH_NAME_MAX = sizeof(FXMeshPath::Text) - (sizeof(FX_MESH_PATH_FORMAT) - 2);
+    const size_t FX_MESH_NAME_MAX = FX_MESH_PATH_SIZE - (sizeof(FX_MESH_PATH_FORMAT) - 2);
 
     // vsprintf into a 0x20-byte local (unbounded).
     // Retail: 0x004f6ac0
-    void FXMeshPathFormat(FXMeshPath* out, char const* format, ...)
+    void FXMeshPathFormat(char (&out)[FX_MESH_PATH_SIZE], char const* format, ...)
     {
-        char buffer[sizeof(FXMeshPath::Text)];
+        char buffer[FX_MESH_PATH_SIZE];
         va_list args;
         va_start(args, format);
         vsprintf(buffer, format, args);
         va_end(args);
         size_t length = strlen(buffer);
-        if (length >= sizeof(out->Text))
-            length = sizeof(out->Text) - 1;
-        memcpy(out->Text, buffer, length);
-        out->Text[length] = '\0';
-        out->Length = (unsigned)length;
+        if (length >= sizeof(out))
+            length = sizeof(out) - 1;
+        memcpy(out, buffer, length);
+        out[length] = '\0';
     }
 
     // A render state saved on construction and restored on destruction; CFLFXMesh::Render
@@ -278,22 +273,20 @@ namespace
         if (mesh == nullptr)
             return GR_OK;
 
-        FXMeshPath path;
-        path.Length = 0;
-        path.Text[0] = '\0';
+        char path[FX_MESH_PATH_SIZE];
         // "fx\misc\%s.3db" is formatted with the appearance's mesh name: "TLRtube" gives
         // "fx\misc\TLRtube.3db". A null name, or one longer than FX_MESH_NAME_MAX
         // characters, formats as a null pointer, "(null)", and its load fails.
         char const* name = static_cast<char const*>(meshName);
         if (name != nullptr && strlen(name) > FX_MESH_NAME_MAX)
             name = nullptr;
-        FXMeshPathFormat(&path, FX_MESH_PATH_FORMAT, name);
+        FXMeshPathFormat(path, FX_MESH_PATH_FORMAT, name);
 
         // CMeshHolder::Load resolves the file's material library before it creates the mesh
         // archetype: an old-format mesh (Mesh and Face_groups nodes, as in tlrtube.3db) looks
         // up its face groups' materials once, while it loads. A file that does not open, or
         // one that gives no instance, returns 0 with *out untouched; the new mesh is released.
-        if (!mesh->Load(path.Text, nullptr) || !mesh->HasInstance())
+        if (!mesh->Load(path, nullptr) || !mesh->HasInstance())
         {
             mesh->Release();
             return GR_OK;

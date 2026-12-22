@@ -202,10 +202,9 @@ float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3
 // "DIRECTIONAL"->3, anything else logs an FDUMP error and returns -1.
 EngineLightType EngineLightParseType(char const* text);
 
-// The {length, text} buffer Init fills from a C string (at most 0x7F characters).
+// The text buffer Init fills from a C string (at most 0x7F characters).
 struct FLightCurveName
 {
-    unsigned Len;
     char Text[0x80];
 
     FLightCurveName* Init(char const* source);

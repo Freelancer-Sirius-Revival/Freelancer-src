@@ -36,18 +36,7 @@ namespace
     // TexShape::SetRect constants.
     float const ZERO = 0.0f;
     float const ONE = 1.0f;
-    float const HALF = 0.5f;
     float const UV_INSET = 0.01f;
-
-    // A SetRect corner component that is taken from the rect.
-    float const CORNER_FROM_RECT = -1.0f;
-
-    // A [Shape] lower_right names its last pixel; the corner stored is one pixel further.
-    float const LOWER_RIGHT_PIXEL_SPAN = 1.0f;
-
-    // A [Texture] dim value: x, y, w, h, then the optional corners.
-    unsigned const DIM_RECT_VALUE_COUNT = 4;
-    unsigned const DIM_VALUE_COUNT = 8;
 
     // A texture group before LoadTextureGroup sets it.
     int const NO_TEXTURE_GROUP = -1;
@@ -159,10 +148,9 @@ void TextureRef::SetTexture(void* value)
 }
 
 
-// Derive the inset UV rectangle and the scale and offset about its centre.
+// Derive the inset UV rectangle.
 // Retail: 0x004256c0
-void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, float upperLeftV,
-                        float lowerRightU, float lowerRightV)
+void TexShape::SetRect(float x, float y, float w, float h)
 {
     // The out block starts at zero, so a failed call reads 0.
     TextureFrame frame = {};
@@ -208,51 +196,13 @@ void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, flo
     v1 = (bottom - UV_INSET) / textureHeight;
     PixelW = (int)w;
     PixelH = (int)h;
-
-    // A negative corner means "take it from the rect".
-    if (upperLeftU < ZERO)
-        upperLeftU = x;
-    if (upperLeftV < ZERO)
-        upperLeftV = y;
-    if (lowerRightU < ZERO)
-        lowerRightU = right;
-    if (lowerRightV < ZERO)
-        lowerRightV = bottom;
-
-    // An odd pixel width puts the centre on a half-pixel. The correction applies to U only --
-    // V gets no matching term.
-    float const spanU = lowerRightU - upperLeftU;
-    float const spanV = lowerRightV - upperLeftV;
-    int oddSpan = (int)spanU & (int)0x80000001;
-    if (oddSpan < 0)
-        oddSpan = ((oddSpan - 1) | (int)0xfffffffe) + 1;
-    float const halfPixelU = (oddSpan == 1) ? HALF : ZERO;
-
-    // The divisors fall back to 1 so a degenerate rect cannot divide by zero.
-    float const divW = (w == ZERO) ? ONE : w;
-    float const divH = (h == ZERO) ? ONE : h;
-    float const halfW = divW * HALF;
-    float const halfH = divH * HALF;
-    float const invHalfW = ONE / halfW;
-    float const invHalfH = ONE / halfH;
-
-    float const centerX = x + halfW;
-    float const centerY = y + halfH;
-    float const midU = upperLeftU + spanU * HALF + halfPixelU;
-    float const midV = upperLeftV + spanV * HALF;
-
-    ScaleU = invHalfW * spanU * HALF;
-    ScaleV = invHalfH * spanV * HALF;
-    OffsetU = (midU - centerX) * invHalfW;
-    OffsetV = (midV - centerY) * invHalfH;
 }
 
 // The rect over the whole texture; nothing without a texture.
 void TexShape::SetFullRect()
 {
     if (Texture != nullptr)
-        SetRect(0.f, 0.f, 0.f, 0.f, CORNER_FROM_RECT, CORNER_FROM_RECT, CORNER_FROM_RECT,
-                CORNER_FROM_RECT);
+        SetRect(0.f, 0.f, 0.f, 0.f);
 }
 
 // ------------------------------------------------------------------------ ShapeDB
@@ -547,17 +497,8 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             }
             else
             {
-                // The last four read 0.0 when empty.
-                float values[DIM_VALUE_COUNT];
-                for (unsigned index = 0; index < DIM_RECT_VALUE_COUNT; ++index)
-                    values[index] = reader.GetValueFloat(index);
-                for (unsigned index = DIM_RECT_VALUE_COUNT; index < DIM_VALUE_COUNT; ++index)
-                {
-                    values[index] =
-                        reader.IsValueEmpty(index) ? 0.f : reader.GetValueFloat(index);
-                }
-                currentShape->SetRect(values[0], values[1], values[2], values[3],
-                                      values[4], values[5], values[6], values[7]);
+                currentShape->SetRect(reader.GetValueFloat(0), reader.GetValueFloat(1),
+                                      reader.GetValueFloat(2), reader.GetValueFloat(3));
                 currentShape = nullptr;
             }
         }
@@ -583,10 +524,6 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
     float y = 0.f;
     float w = 0.f;
     float h = 0.f;
-    float upperLeftU = CORNER_FROM_RECT;
-    float upperLeftV = CORNER_FROM_RECT;
-    float lowerRightU = CORNER_FROM_RECT;
-    float lowerRightV = CORNER_FROM_RECT;
 
     while (reader.ReadValue())
     {
@@ -619,16 +556,9 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
         {
             h = reader.GetValueFloat(0);
         }
-        else if (reader.IsValue("upper_left"))
+        else if (reader.IsValue("upper_left") || reader.IsValue("lower_right"))
         {
-            upperLeftU = reader.GetValueFloat(0);
-            upperLeftV = reader.GetValueFloat(1);
-        }
-        else if (reader.IsValue("lower_right"))
-        {
-            // The last pixel given, the edge after it stored.
-            lowerRightU = reader.GetValueFloat(0) + LOWER_RIGHT_PIXEL_SPAN;
-            lowerRightV = reader.GetValueFloat(1) + LOWER_RIGHT_PIXEL_SPAN;
+            // Known keys whose values nothing uses.
         }
         else if (reader.IsValue("dim"))
         {
@@ -636,10 +566,6 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
             y = reader.GetValueFloat(1);
             w = reader.GetValueFloat(2);
             h = reader.GetValueFloat(3);
-            upperLeftU = reader.GetValueFloat(4);
-            upperLeftV = reader.GetValueFloat(5);
-            lowerRightU = reader.GetValueFloat(6);
-            lowerRightV = reader.GetValueFloat(7);
         }
         else
         {
@@ -673,8 +599,7 @@ void ShapeDB::ReadShapeSection(INIReader& reader, LoadState& state)
             shape->Texture = state.CurrentTexture;
             state.Library->CreatePlaybackGroup(state.CurrentTexture, nullptr);
             shape->SetFullRect();
-            shape->SetRect(x, y, w, h, upperLeftU, upperLeftV, lowerRightU,
-                           lowerRightV);
+            shape->SetRect(x, y, w, h);
         }
     }
 }

@@ -350,7 +350,6 @@ CRoomRuntime::CRoomRuntime()
 
     m_BaseID = 0;
     m_RoomID = 0;
-    m_LocationBase = nullptr;
     m_Room = nullptr;
 
     for (unsigned index = 0; index < RoomData::ANIMATION_SLOTS; ++index)
@@ -1602,7 +1601,6 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
     // The room load.
     runtime->m_RoomID = room->RoomID;
     runtime->m_BaseID = room->BaseID;
-    runtime->m_LocationBase = LookupClientLocationBase(runtime->m_BaseID);
     runtime->m_Room = room;
     runtime->m_MainInstance = ROOM_OBJECT_NO_INSTANCE;
     runtime->m_MainScript = ANIM_SCRIPT_NONE;

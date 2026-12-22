@@ -23,9 +23,11 @@
 //   file        = fx\efx.txm        name       = <shape>
 //   name        = <texture>         shape_name = <shape>
 //   texture_name= <texture>         x / y / w / h = <float>
-//   shape_name  = <shape>           upper_left  = u, v
-//   tex_shape   = <texture+shape>   lower_right = u, v   (each +1)
-//   dim         = x,y,w,h[,ul,lr]   dim = x,y,w,h,ulu,ulv,lru,lrv
+//   shape_name  = <shape>           dim        = x,y,w,h
+//   tex_shape   = <texture+shape>
+//   dim         = x,y,w,h
+//
+// The corners upper_left, lower_right and the values of dim after the fourth have no effect.
 
 #include "Common/FixedString.h"
 
@@ -74,16 +76,9 @@ struct TexShape : TextureRef
     float v1;
     int PixelW;    // (int)w
     int PixelH;    // (int)h
-    float ScaleU;
-    float ScaleV;
-    float OffsetU;
-    float OffsetV;
 
-    // Recompute the UV rect and the centred scale/offset from a pixel (or
-    // normalised) rect plus an optional explicit upper-left / lower-right pair. Negative
-    // upper-left / lower-right components mean "derive from the rect".
-    void SetRect(float x, float y, float w, float h, float upperLeftU, float upperLeftV,
-                 float lowerRightU, float lowerRightV);
+    // Recompute the UV rect from a pixel (or normalised) rect.
+    void SetRect(float x, float y, float w, float h);
     void SetFullRect();
 };
 

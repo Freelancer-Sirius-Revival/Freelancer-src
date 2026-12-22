@@ -1186,8 +1186,7 @@ namespace Archetype
     }
 
     CCliSolarArchetype::CCliSolarArchetype()
-        : m_ShapeNameLen(0)
-        , m_IDsInfo(0)
+        : m_IDsInfo(0)
         , m_AnimatedTextures(false)
     {
         m_OpenSound.Clear();
@@ -1202,7 +1201,6 @@ namespace Archetype
             len = sizeof(m_ShapeNameText) - 1;
         memcpy(m_ShapeNameText, src, len);
         m_ShapeNameText[len] = '\0';
-        m_ShapeNameLen = len;
     }
 
     // An explicit empty shape_name clears the default nav map texture name.
@@ -1217,7 +1215,6 @@ namespace Archetype
             char const* text = reader->GetValueString();
             if (text == nullptr)
             {
-                m_ShapeNameLen = 0;
                 m_ShapeNameText[0] = '\0';
                 return true;
             }
@@ -1227,7 +1224,6 @@ namespace Archetype
                 len += 1;
             memcpy(m_ShapeNameText, text, len);
             m_ShapeNameText[len] = '\0';
-            m_ShapeNameLen = len;
             return true;
         }
 
@@ -1276,7 +1272,6 @@ namespace Archetype
             len += 1;
         memcpy(m_ShapeNameText, donorSolar->m_ShapeNameText, len);
         m_ShapeNameText[len] = '\0';
-        m_ShapeNameLen = len;
 
         m_IDsInfo = donorSolar->m_IDsInfo;
         m_AnimatedTextures = donorSolar->m_AnimatedTextures;

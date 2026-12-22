@@ -260,7 +260,6 @@ private:
 
     unsigned m_BaseID;                   // the room load's base argument
     unsigned m_RoomID;                    // the room load's room argument
-    BaseData* m_LocationBase;             // the BaseData of m_BaseID
     RoomData* m_Room;
     // -1 from the room load, then LoadProps takes them from the prop marked as the room's main
     // prop: its engine instance and its main script.

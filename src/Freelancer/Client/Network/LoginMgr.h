@@ -52,10 +52,8 @@ struct ServerInfo
     int Ping;
     int LastResponseTime;           // timeGetTime of the last enum reply
     int EnumAttempts;
-    int ResponseCount;              // raised by every enum reply for a known server
     bool EnumInFlight;                // cleared on every copy into m_PendingDirectServers
     bool Lan;                // ServerFilter key
-    int MissedPingCount;
     std::wstring Name;              // "MP Connect: Server %S"
     std::wstring Description;        // L"" in single player
     std::string ServerSig;
@@ -176,8 +174,7 @@ public:
     // With the internet list picked (g_InternetServerList) and no Gun yet: a CGunWrapper on
     // "gundll.dll" for m_ListServerHost:m_ListServerPort, request count 0. Always true.
     bool CreateGun();
-    // Without a connected browser: m_ServerListRequestPending set and false. With one:
-    // m_ServerListRequestPending cleared and, the first time only (m_ServerListPage == 0),
+    // Without a connected browser: false. With one, the first time only (m_ServerListPage == 0):
     // RequestPage(SERVER_LIST_VIEW_ID, 0, 0, 0, 0) and m_ServerListPage + 1 -> true.
     bool RequestServerList();
     // LAN enumeration, LAN entries aging out (ping SERVER_PING_NO_ANSWER after 5 s, dropped
@@ -280,7 +277,6 @@ private:
     CGunWrapper* m_Gun;
     bool m_ServerListChanged;
     unsigned int m_ServerListPage;
-    bool m_ServerListRequestPending;
     FLoginHistory m_Logins;
     unsigned int m_InFlightDirectEnums;
 };

@@ -52,7 +52,6 @@ namespace Light
         // ~COwnerList<AnimFrame>.
         virtual ~CAnimationArch();
 
-        unsigned NameLen;          // CopyBoundedString's return
         char Name[0x20];           // "name"; GameLightFindAnimByName stricmps it
         // malloc'd copies of the frame list that bound lights have handed back
         // (BindAnimKeys, CGameLight::AnimDetach and the CGameLight destructor append,

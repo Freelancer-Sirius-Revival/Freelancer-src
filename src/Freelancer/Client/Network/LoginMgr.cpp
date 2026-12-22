@@ -282,13 +282,11 @@ namespace
         server.Name = info.Name;
         server.PlayerCount = info.PlayerCount;
         server.MaxPlayers = info.MaxPlayers;
-        ++server.ResponseCount;
         // Unsigned minimum.
         if ((unsigned int)info.Ping < (unsigned int)server.Ping)
         {
             server.Ping = info.Ping;
         }
-        server.MissedPingCount = 0;
         server.LastResponseTime = info.LastResponseTime;
         server.Version = info.Version;
         server.Lan = info.Lan;
@@ -303,10 +301,8 @@ ServerInfo::ServerInfo()
     , Ping(SERVER_PING_PENDING)
     , LastResponseTime(0)
     , EnumAttempts(0)
-    , ResponseCount(0)
     , EnumInFlight(false)
     , Lan(false)
-    , MissedPingCount(0)
     , PlayerCount(0)
     , MaxPlayers(0)
     , Version(0)
@@ -492,7 +488,6 @@ CLoginMgr::CLoginMgr()
     , m_Gun(nullptr)
     , m_ServerListChanged(false)
     , m_ServerListPage(0)
-    , m_ServerListRequestPending(false)
     , m_InFlightDirectEnums(0)
 {
     m_SelectCharacterName[0] = L'\0';
@@ -1068,14 +1063,12 @@ bool CLoginMgr::RequestServerList()
     if (m_Gun != nullptr && m_Gun->GetBrowser() != nullptr &&
         m_Gun->GetStatus() == IGunConnection::STATUS_CONNECTED)
     {
-        m_ServerListRequestPending = false;
         if (m_ServerListPage != 0)
             return false;
         m_Gun->GetBrowser()->RequestPage(SERVER_LIST_VIEW_ID, 0, 0, nullptr, 0);
         ++m_ServerListPage;
         return true;
     }
-    m_ServerListRequestPending = true;
     return false;
 }
 

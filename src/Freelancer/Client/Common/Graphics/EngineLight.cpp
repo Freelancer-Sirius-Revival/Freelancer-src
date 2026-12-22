@@ -572,7 +572,6 @@ void MatrixSetColumn2(Matrix* matrix9, Vector const* vec3)
 // Retail: 0x00411f00
 FLightCurveName* FLightCurveName::Init(char const* source)
 {
-    this->Len = 0;
     Text[0] = '\0';
     if (source == nullptr)
         return this;
@@ -581,7 +580,6 @@ FLightCurveName* FLightCurveName::Init(char const* source)
         length = sizeof(Text) - 1;
     memcpy(Text, source, length);
     Text[length] = '\0';
-    this->Len = length;
     return this;
 }
 
