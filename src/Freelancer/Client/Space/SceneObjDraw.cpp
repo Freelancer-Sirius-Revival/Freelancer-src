@@ -13,7 +13,6 @@
 #include "Space/Effects/BeamEffect.h"
 #include "Space/Objects/ClientSolarGameobj.h"
 #include "Common/Geometry.h"
-#include "Common/Heap.h"
 #include "Common/Solar.h"
 #include "Space/Objects/ClientShipGameobj.h"
 #include "Common/CliArch.h"
@@ -67,10 +66,8 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <list>
-#include <new>
 #include <vector>
 #include <windows.h>
 
@@ -189,19 +186,14 @@ namespace
     DecompExtended::Registration s_SceneDrawKeysRegistration(SCENE_DRAW_KEYS);
 
     // The queue's nodes: an abstract base and four leaves, each with Draw and GetCategory.
-    // Allocation is ZItemAlloc by size; release is plain free() (ClearBuckets,
-    // SpaceDrawQueueRelease) -- there is no destructor, and nothing ever returns a node to
-    // either Heap. The drain calls Draw. The draw queue never calls GetCategory; it returns the
-    // item's DrawCategory.
-    enum DrawNodeKind : uintptr_t
-    {
-        DRAW_NODE_GAMEOBJ = 0,
-        DRAW_NODE_ASTEROID_FAR = 1,
-        DRAW_NODE_TEXTURE_PANEL_PIECE = 2,
-    };
+    // The drain calls Draw. The draw queue never calls GetCategory; it returns the item's
+    // DrawCategory.
+    //
     // The abstract queue node: the sort key and the drawn object.
     struct CFZItem
     {
+        CFZItem(float distSq, void* object) : DistSq(distSq), Object(object) {}
+        virtual ~CFZItem() = default;
         virtual void Draw(CSpaceCamera* cam) = 0;
         virtual DrawCategory GetCategory() = 0;
         float DistSq;           // sort key
@@ -211,6 +203,7 @@ namespace
     // A nebula node; Object is the StarSys nebula.
     struct CFZItemNebula final : CFZItem
     {
+        CFZItemNebula(float distSq, CNebulaEffect* nebula) : CFZItem(distSq, nebula) {}
         // The nebula's DrawFogShell(cam), then its DrawExteriorBitsPass(cam).
         void Draw(CSpaceCamera* cam) override;
         // DRAW_CATEGORY_OTHER.
@@ -222,6 +215,10 @@ namespace
     // A game object node.
     struct CFZItemGameObject final : CFZItem
     {
+        CFZItemGameObject(float distSq, IObjInspect* inspect, unsigned lodWord)
+            : CFZItem(distSq, inspect), LODWord(lodWord)
+        {
+        }
         // Submit the cached LOD and discard the returned one.
         void Draw(CSpaceCamera* cam) override;
         // The object's ClientGameobjKind: SHIP -> DRAW_CATEGORY_SHIP, SOLAR ->
@@ -237,6 +234,10 @@ namespace
     // An asteroid field node.
     struct CFZItemAsteroidField final : CFZItem
     {
+        CFZItemAsteroidField(float distSq, CliAsteroid* field, unsigned piece)
+            : CFZItem(distSq, field), LODWord(piece)
+        {
+        }
         // The field's far-piece draw for (cam, LODWord).
         void Draw(CSpaceCamera* cam) override;
         // DRAW_CATEGORY_OTHER.
@@ -249,6 +250,10 @@ namespace
     // A planet ring node (the object is the ring's CTexturePanels).
     struct CFZItemPlanetRing final : CFZItem
     {
+        CFZItemPlanetRing(float distSq, CTexturePanels* panels, unsigned piece)
+            : CFZItem(distSq, panels), LODWord(piece)
+        {
+        }
         // The panels' DrawPiece(cam, LODWord), reached through TexturePanelsDrawPiece
         // (TexturePanels.h).
         void Draw(CSpaceCamera* cam) override;
@@ -259,26 +264,9 @@ namespace
         unsigned LODWord;       // piece index
     };
 
-    struct DrawBucket
-    {
-        std::vector<CFZItem*> Nodes;
-    };
+    // The queued nodes of each draw bucket.
+    std::vector<CFZItem*> s_Buckets[DRAW_BUCKET_COUNT];
 
-    // The node heaps by size.
-    Heap s_DrawNodeHeap(sizeof(CFZItemGameObject), -1);
-    Heap s_DrawNodeHeap12(sizeof(CFZItemNebula), -1);
-    // The five bucket vectors.
-    DrawBucket s_Buckets[DRAW_BUCKET_COUNT];
-
-    // Retail: 0x0051ec80
-    void* ZItemAlloc(size_t size)
-    {
-        if (size == sizeof(CFZItemNebula))
-            return s_DrawNodeHeap12.Malloc();
-        if (size == sizeof(CFZItemGameObject))
-            return s_DrawNodeHeap.Malloc();
-        return malloc(size);
-    }
     // The field enclosure; the selected field object; its radius squared; the best score.
     FieldEnclosure s_FieldEnclosure = FIELD_ENCLOSURE_NONE;
     CNebulaEffect* s_FieldController = nullptr;
@@ -310,42 +298,22 @@ namespace
         return IsWatcherLive(gc->GetWatched());
     }
 
-    // For each of the five bucket vectors: free() every pointer (null included) then erase the
-    // whole range (the storage stays). The nodes came from Heap::Malloc, which on an empty free
-    // list is malloc(m_ElementSize), and nothing ever pushes onto those free lists, so free() is
-    // the matching release.
+    // Delete the queued nodes of every bucket. The buckets keep their storage.
     // Retail: 0x0051ed20
     void ClearBuckets()
     {
-        for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
+        for (std::vector<CFZItem*>& nodes : s_Buckets)
         {
-            DrawBucket& buck = s_Buckets[b];
-            for (size_t i = 0; i < buck.Nodes.size(); ++i)
-                free(buck.Nodes[i]);
-            buck.Nodes.clear();
+            for (CFZItem* const node : nodes)
+                delete node;
+            nodes.clear();
         }
     }
 
-    // push_back of node onto DRAW_BUCKET_DISTANT. The pointer is appended as given, null too.
-    // Retail: 0x0051f140
-    void ZItemQueuePushBucket2(CFZItem* node)
-    {
-        s_Buckets[DRAW_BUCKET_DISTANT].Nodes.push_back(node);
-    }
-
-    // SelectFieldControllers' nebula node push; the pointer -- null when the heap failed --
-    // goes to DRAW_BUCKET_DISTANT.
+    // Queue a nebula in DRAW_BUCKET_DISTANT.
     void PushNebulaZItem(float score, CNebulaEffect* nebula)
     {
-        void* const mem = ZItemAlloc(sizeof(CFZItemNebula));
-        CFZItem* node = nullptr;
-        if (mem != nullptr)
-        {
-            node = new (mem) CFZItemNebula();
-            node->DistSq = score;
-            node->Object = nebula;
-        }
-        ZItemQueuePushBucket2(node);
+        s_Buckets[DRAW_BUCKET_DISTANT].push_back(new CFZItemNebula(score, nebula));
     }
 
     // The square of the distance from the camera to the surface of the nebula's zone; 0 inside.
@@ -407,10 +375,8 @@ void CGameCamera::SelectFieldControllers()
     ICamera* const camera = AsCamera(this);
 
     // The StarSys nebula list.
-    std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
-    for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
+    for (CNebulaEffect* const field : StarSysNebulaList())
     {
-        CNebulaEffect* const field = *it;
         float const score = NebulaDistanceScore(field, camera);
 
         // Once a controller level is set, every further nebula is deferred with its score.
@@ -794,51 +760,6 @@ namespace
                              (unsigned)count, camera, &pos->x);
     }
 
-    // EnqueueObject's node push: the pointer -- null too, when the heap failed -- is appended to
-    // bucket vector bucket (DRAW_BUCKET_*).
-    void PushNode(unsigned bucket, IObjInspect* inspect, float distSq, unsigned lodWord)
-    {
-        void* const mem = s_DrawNodeHeap.Malloc();
-        CFZItem* node = nullptr;
-        if (mem != nullptr)
-        {
-            CFZItemGameObject* const gameObjectItem = new (mem) CFZItemGameObject();
-            gameObjectItem->DistSq = distSq;
-            gameObjectItem->Object = inspect;
-            gameObjectItem->LODWord = lodWord;
-            node = gameObjectItem;
-        }
-        s_Buckets[bucket].Nodes.push_back(node);
-    }
-
-    // The asteroid field / planet ring node pushes of EnqueueAsteroidFarHelpers and
-    // EnqueueTexturePanelPieces; the pointer -- null when the heap failed -- is appended to
-    // DRAW_BUCKET_NEAR or DRAW_BUCKET_DISTANT, as each site picks; kind picks the node class.
-    void PushTypedNode(unsigned bucket, DrawNodeKind kind, void* object, float distSq,
-                       unsigned pieceOrLOD)
-    {
-        void* const mem = ZItemAlloc(sizeof(CFZItemAsteroidField));
-        CFZItem* node = nullptr;
-        if (mem != nullptr)
-        {
-            if (kind == DRAW_NODE_ASTEROID_FAR)
-            {
-                CFZItemAsteroidField* const fieldItem = new (mem) CFZItemAsteroidField();
-                fieldItem->LODWord = pieceOrLOD;
-                node = fieldItem;
-            }
-            else
-            {
-                CFZItemPlanetRing* const ringItem = new (mem) CFZItemPlanetRing();
-                ringItem->LODWord = pieceOrLOD;
-                node = ringItem;
-            }
-            node->DistSq = distSq;
-            node->Object = object;
-        }
-        s_Buckets[bucket].Nodes.push_back(node);
-    }
-
     // An object beyond the draw range: only a solar outside every nebula, and only outside a
     // field's core, goes to DRAW_BUCKET_DISTANT.
     void EnqueueDistantSolar(CClientGameobj* go, CSpaceCamera* cam, float distSq)
@@ -865,7 +786,7 @@ namespace
         if (go->GetNebula(&fogFactor) != nullptr)
             return;
 
-        PushNode(DRAW_BUCKET_DISTANT, go, distSq, lod);
+        s_Buckets[DRAW_BUCKET_DISTANT].push_back(new CFZItemGameObject(distSq, go, lod));
     }
 
     // Choose the draw bucket from distance, nebula enclosure and the Nomad flag.
@@ -977,7 +898,7 @@ namespace
                 bucket += DRAW_BUCKET_NOMAD_OFFSET;
         }
 
-        PushNode(bucket, go, distSq, lod);
+        s_Buckets[bucket].push_back(new CFZItemGameObject(distSq, go, lod));
     }
 
     // The ObjDB bucket head for managerKind, then every Gameobj down the list to EnqueueObject.
@@ -1193,8 +1114,8 @@ namespace
 
     void SortBuckets()
     {
-        for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
-            SortBucketNodes(s_Buckets[b].Nodes);
+        for (std::vector<CFZItem*>& nodes : s_Buckets)
+            SortBucketNodes(nodes);
     }
 
     // Re-push the Win3D perspective from the camera before each drain, read in this order.
@@ -1410,16 +1331,14 @@ namespace
     {
         CameraApplyPerspective(cam);
 
-        std::vector<CFZItem*>& nodes = s_Buckets[bucket].Nodes;
-        size_t const count = nodes.size();
-        for (size_t i = 0; i < count; ++i)
+        for (CFZItem* const node : s_Buckets[bucket])
         {
             if (toggleDepthRs)
             {
                 DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
                 DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
             }
-            nodes[i]->Draw(cam);
+            node->Draw(cam);
             DALib::g_MaterialBatcher->FlushAll(true);
         }
         if (toggleDepthRs)
@@ -1433,7 +1352,7 @@ namespace
     // Retail: 0x0051f8d0
     void DrainBucket2Special(CSpaceCamera* cam)
     {
-        if (s_Buckets[DRAW_BUCKET_DISTANT].Nodes.empty())
+        if (s_Buckets[DRAW_BUCKET_DISTANT].empty())
             return;
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         pipe->SetRenderState(D3DRS_ZENABLE, 0);
@@ -1589,9 +1508,9 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 // >= RangeSq or unordered to DRAW_BUCKET_DISTANT, strictly below to
                 // DRAW_BUCKET_NEAR.
                 if (score < c->RangeSq)
-                    PushTypedNode(DRAW_BUCKET_NEAR, DRAW_NODE_ASTEROID_FAR, field, score, 0);
+                    s_Buckets[DRAW_BUCKET_NEAR].push_back(new CFZItemAsteroidField(score, field, 0));
                 else
-                    PushTypedNode(DRAW_BUCKET_DISTANT, DRAW_NODE_ASTEROID_FAR, field, score, 0);
+                    s_Buckets[DRAW_BUCKET_DISTANT].push_back(new CFZItemAsteroidField(score, field, 0));
                 return;
             }
 
@@ -1624,8 +1543,8 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 // RangeSq strictly below DistSq -> DRAW_BUCKET_DISTANT.
                 if ((double)c->RangeSq < distSq)
                 {
-                    PushTypedNode(DRAW_BUCKET_DISTANT, DRAW_NODE_ASTEROID_FAR, field, (float)distSq,
-                                  (unsigned)piece);
+                    s_Buckets[DRAW_BUCKET_DISTANT].push_back(
+                        new CFZItemAsteroidField((float)distSq, field, (unsigned)piece));
                     continue;
                 }
 
@@ -1635,8 +1554,8 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                     distSq = ((double)c->NearThresh - distSq) *
                                  (double)ASTEROID_NEAR_SCORE_SCALE +
                              c->NearThresh;
-                PushTypedNode(DRAW_BUCKET_NEAR, DRAW_NODE_ASTEROID_FAR, field, (float)distSq,
-                              (unsigned)piece);
+                s_Buckets[DRAW_BUCKET_NEAR].push_back(
+                    new CFZItemAsteroidField((float)distSq, field, (unsigned)piece));
             }
         },
         &ctx);
@@ -1669,9 +1588,9 @@ void CGameCamera::EnqueueTexturePanelPieces()
 
             // Below the threshold -> DRAW_BUCKET_NEAR, else (or unordered) DRAW_BUCKET_DISTANT.
             if (score < thresh)
-                PushTypedNode(DRAW_BUCKET_NEAR, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, score, 0);
+                s_Buckets[DRAW_BUCKET_NEAR].push_back(new CFZItemPlanetRing(score, panels, 0));
             else
-                PushTypedNode(DRAW_BUCKET_DISTANT, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, score, 0);
+                s_Buckets[DRAW_BUCKET_DISTANT].push_back(new CFZItemPlanetRing(score, panels, 0));
             continue;
         }
 
@@ -1705,8 +1624,8 @@ void CGameCamera::EnqueueTexturePanelPieces()
             // Strictly past the threshold -> DRAW_BUCKET_DISTANT.
             if (distSq > (double)thresh)
             {
-                PushTypedNode(DRAW_BUCKET_DISTANT, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, (float)distSq,
-                              (unsigned)piece);
+                s_Buckets[DRAW_BUCKET_DISTANT].push_back(
+                    new CFZItemPlanetRing((float)distSq, panels, (unsigned)piece));
                 continue;
             }
 
@@ -1716,8 +1635,8 @@ void CGameCamera::EnqueueTexturePanelPieces()
             double nearValue = 0.0;
             if (!(distSq < radiusSq))
                 nearValue = distSq - radiusSq;
-            PushTypedNode(DRAW_BUCKET_NEAR, DRAW_NODE_TEXTURE_PANEL_PIECE, panels, (float)nearValue,
-                          (unsigned)piece);
+            s_Buckets[DRAW_BUCKET_NEAR].push_back(
+                new CFZItemPlanetRing((float)nearValue, panels, (unsigned)piece));
         }
     }
 }
@@ -2127,19 +2046,8 @@ float GetSpaceFieldRadiusSq()
     return s_FieldRadiusSq;
 }
 
-// Release queued nodes while retaining the bucket vectors' storage.
 // Retail: 0x0051fbc0
 void SpaceDrawQueueRelease()
 {
-    // Heap::Shrink on both heaps; then, per bucket vector, free() every pointer and erase the
-    // whole range. The vectors' storage is not released.
-    s_DrawNodeHeap.Shrink();
-    s_DrawNodeHeap12.Shrink();
-    for (unsigned b = 0; b < DRAW_BUCKET_COUNT; ++b)
-    {
-        DrawBucket& buck = s_Buckets[b];
-        for (size_t i = 0; i < buck.Nodes.size(); ++i)
-            free(buck.Nodes[i]);
-        buck.Nodes.clear();
-    }
+    ClearBuckets();
 }

@@ -76,6 +76,5 @@ CNebulaEffect* GetSpaceFieldController();
 FieldEnclosure GetSpaceFieldEnclosure();
 float GetSpaceFieldRadiusSq();
 
-// The draw queue's teardown: Heap::Shrink on the two node heaps, free() every queued node and
-// empty the five bucket vectors.
+// The draw queue's teardown: delete every queued node.
 void SpaceDrawQueueRelease();
