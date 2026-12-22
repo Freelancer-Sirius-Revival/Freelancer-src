@@ -629,8 +629,8 @@ void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 // Retail: 0x0052c080
 void CClientImpulseAction::CopyArchProperties(CClientImpulseAction const& other)
 {
-    // The hardpoint is not copied, so a burning fuse looks for a hardpoint without a name.
     CFuseAction::CopyArchProperties(other);
+    m_Hardpoint = other.m_Hardpoint;
     m_Force = other.m_Force;
     m_Radius = other.m_Radius;
     m_PosOffset = other.m_PosOffset;
