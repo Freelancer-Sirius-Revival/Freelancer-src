@@ -7,7 +7,6 @@
 #include "FXEffectObject.h"
 
 #include "Shared.h"
-#include "Decomp/BitCast.h"
 
 #include <cmath>
 #include <cstdint>
@@ -29,9 +28,6 @@ namespace AlchemyImpl
     // ALERec16::Kind: a node made from a node-library prototype, or an FxNode group.
     constexpr unsigned long ALE_REC_KIND_PROTOTYPE = 0;
     constexpr unsigned long ALE_REC_KIND_GROUP = 1;
-
-    // The centre distance up to which merging two bounding spheres leaves the centre in place.
-    constexpr double SPHERE_MERGE_MIN_DISTANCE = 1e-6;
 
     // Every instance of an effect meets the same faults of its archetype; each is reported
     // once per effect and node ids.
@@ -439,47 +435,7 @@ namespace AlchemyImpl
                 continue;
             ++sphereCount;
 
-            // Volatile float stores keep the float rounding points.
-            const volatile float dx = (float)((double)nodeSphere.Center.x - sphere->Center.x);
-            const volatile float dy = (float)((double)nodeSphere.Center.y - sphere->Center.y);
-            const double dzWide = (double)nodeSphere.Center.z - sphere->Center.z;
-            const volatile float dz = (float)dzWide;
-            const double dot = (dzWide * dz + (double)dy * dy) + (double)dx * dx;
-            const volatile float dotStored = (float)dot;
-            const float dotForBits = dotStored;
-            const std::uint32_t dotBits = BitCast<std::uint32_t>(dotForBits);
-            const std::uint32_t seedBits = INV_SQRT_SEED - (std::uint32_t)((std::int32_t)dotBits >> 1);
-            const float seed = BitCast<float>(seedBits);
-            const double seedSquared = (double)seed * seed;
-            const double correction = 1.5 - (seedSquared * dot) * 0.5;
-            const volatile float distance = (float)((correction * seed) * dot);
-
-            if ((double)distance + sphere->Radius < nodeSphere.Radius)
-            {
-                *sphere = nodeSphere;
-            }
-            else if (!((double)nodeSphere.Radius + distance < sphere->Radius))
-            {
-                const double newRadius =
-                    (((double)nodeSphere.Radius + sphere->Radius) + distance) * 0.5;
-                // An ordered <= epsilon skips; unordered continues.
-                if (!((double)distance <= SPHERE_MERGE_MIN_DISTANCE))
-                {
-                    const double reciprocal = 1.0 / distance;
-                    const double normalX = (double)dx * reciprocal;
-                    const volatile float normalY = (float)(reciprocal * dy);
-                    const volatile float normalZ = (float)((double)dz * reciprocal);
-                    const double offset = newRadius - sphere->Radius;
-                    const volatile float offsetStored = (float)offset;
-                    const double shiftX = offset * normalX;
-                    const double shiftY = (double)normalY * offsetStored;
-                    const volatile float shiftZ = (float)((double)normalZ * offsetStored);
-                    sphere->Center.x = (float)(shiftX + sphere->Center.x);
-                    sphere->Center.y = (float)(shiftY + sphere->Center.y);
-                    sphere->Center.z = (float)((double)shiftZ + sphere->Center.z);
-                }
-                sphere->Radius = (float)newRadius;
-            }
+            MergeBoundingSphere(*sphere, nodeSphere);
         }
         return sphereCount != 0 ? GR_OK : GR_GENERIC;
     }
