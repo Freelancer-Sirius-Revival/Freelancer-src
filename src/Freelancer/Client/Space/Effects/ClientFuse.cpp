@@ -724,11 +724,9 @@ void CClientImpulseAction::PushNearbyDebris() const
     CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
     while (go != nullptr)
     {
-        // Null unless its class has CObject::CLASS_OBJECT.
-        CObject* obj = go->GetObject();
-        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_OBJECT))
-            obj = nullptr;
-        PushAway(obj, pos);
+        CObject* const obj = GetEffectObject(go);
+        if (obj != nullptr)
+            PushAway(obj, pos);
         go = go->GetListNext();
     }
 }
