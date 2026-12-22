@@ -6,12 +6,9 @@
 #include "Ramp.h"
 
 #include "Shared.h"
-#include "FXBillboardAppearance.h"
-#include "MathKernels.h"
 #include "Decomp/BitCast.h"
 
-#include <xmmintrin.h>
-
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <new>
@@ -24,23 +21,15 @@ namespace AlchemyImpl
         // The modes RAMP_MODE_STEP..RAMP_MODE_EASE_IN_WHEN_RISING.
         constexpr unsigned long RAMP_MODE_COUNT = RAMP_MODE_EASE_IN_WHEN_RISING + 1;
 
-        // A packed colour 0x00RRGGBB: the channel shifts, the masks and the channel count.
+        // A packed colour is 0x00RRGGBB.
         constexpr int PACKED_RED_SHIFT = 16;
         constexpr int PACKED_GREEN_SHIFT = 8;
         constexpr int PACKED_CHANNEL_BITS = 8;
         constexpr unsigned long PACKED_CHANNEL_MASK = 0xFF;
-        constexpr unsigned long PACKED_RED_MASK = 0xFF0000;
-        constexpr unsigned long PACKED_GREEN_MASK = 0xFF00;
         constexpr int PACKED_COLOR_CHANNELS = 3;
 
-        // The largest channel value, which is also the full blend weight. A channel blend
-        // multiplies by a weight of 0..PACKED_CHANNEL_MAX and shifts right by
-        // BLEND_WEIGHT_BITS.
-        constexpr int PACKED_CHANNEL_MAX = 0xFF;
-        constexpr int BLEND_WEIGHT_BITS = 8;
-
-        // The signed 16-bit saturation of the smooth blend's channel sum.
-        constexpr int SIGNED_WORD_MAX = 0x7FFF;
+        // 1/255 rounded up, so that packing an unpacked channel gives the same byte.
+        constexpr float PACKED_CHANNEL_SCALE = 0.003921568859368563f;
 
         // The smallest key span ComputeSlopes divides by.
         constexpr float MIN_KEY_SPAN = 0.0001f;
@@ -72,65 +61,145 @@ namespace AlchemyImpl
 
     // ---- Shared helpers ---------------------------------------------------------------
 
-    // MSVCRT ftol: truncation toward zero of the x87 value, low 32 bits of the 64-bit
-    // result (a NaN or an out-of-range value gives 0x80000000'00000000, low half 0).
-    // The value arrives unrounded from the x87 stack; the process runs at 53-bit
-    // precision control, so it takes a double.
-    static long RampFtol(double value)
+    // The weight of the ease-out modes.
+    static float EaseOutWeight(float t)
     {
-        return (long)(long long)value;
+        return 1.0f - (1.0f - t) * (1.0f - t);
     }
 
-    // The ramp constants; RAMP_INV255 is 1/255 rounded up to float.
-    static const float RAMP_ONE = 1.0f;
-    static const float RAMP_THREE = 3.0f;
-    static const float RAMP255 = 255.0f;
-    static const float RAMP_INV255 = 0.003921568859368563f;
+    // The weight of the ease-in-out mode.
+    static float SmoothWeight(float t)
+    {
+        return (3.0f - 2.0f * t) * t * t;
+    }
+
+    // The nested ramps' weight of the next key at the share t of the way from the floor key,
+    // which has the value floor, to the next one. Unknown modes blend linearly.
+    static float NestedWeight(unsigned long mode, float t, float floor, float next)
+    {
+        switch (mode)
+        {
+        case RAMP_MODE_EASE_IN:
+            return t * t;
+        case RAMP_MODE_EASE_OUT:
+            return EaseOutWeight(t);
+        case RAMP_MODE_EASE_IN_OUT:
+            return SmoothWeight(t);
+        case RAMP_MODE_EASE_IN_WHEN_FALLING:
+            return next < floor ? t * t : EaseOutWeight(t);
+        case RAMP_MODE_EASE_IN_WHEN_RISING:
+            return floor < next ? t * t : EaseOutWeight(t);
+        default:
+            return t;
+        }
+    }
+
+    // Finds the key that applies at time. True when the ramp blends from it to the next key,
+    // false when its value alone applies.
+    template <typename ValueType>
+    static bool FindSegment(RampKeyVector<ValueType>& keys, float time, int& index)
+    {
+        const int last = keys.LastIndex();
+        index = 0;
+        if (time <= keys.At(0).Time || last == 0)
+            return false;
+        if (time >= keys.At(last).Time)
+        {
+            index = last;
+            return false;
+        }
+
+        while (index < last && !(time < keys.At(index + 1).Time))
+            ++index;
+        if (index == last)
+        {
+            ReportOuterTimeOutsideKeys(time);
+            return false;
+        }
+        return true;
+    }
+
+    // The share of the way from the key index to the next key at time.
+    template <typename ValueType>
+    static float SegmentShare(RampKeyVector<ValueType>& keys, float time, int index)
+    {
+        const float start = keys.At(index).Time;
+        return (time - start) / (keys.At(index + 1).Time - start);
+    }
+
+    // 1 / the time between the key index and the next one; 0 when there is none.
+    template <typename ValueType>
+    static float InverseSpan(RampKeyVector<ValueType>& keys, int index)
+    {
+        if (index >= keys.LastIndex())
+            return 0.0f;
+        const float span = keys.At(index + 1).Time - keys.At(index).Time;
+        return span == 0.0f ? 0.0f : 1.0f / span;
+    }
+
+    // As FindSegment, for the flat ramps: the search starts at the cached segment, whose
+    // inverse span is cached too.
+    template <typename ValueType>
+    static bool FindCachedSegment(RampKeyVector<ValueType>& keys, float time, int& cachedSegment,
+                                  float& invSpan, int& index)
+    {
+        index = 0;
+        if (time <= keys.At(0).Time)
+            return false;
+        index = keys.LastIndex();
+        if (time >= keys.At(index).Time)
+            return false;
+
+        index = cachedSegment;
+        while (time < keys.At(index).Time)
+            --index;
+        while (keys.At(index + 1).Time < time)
+            ++index;
+        if (index != cachedSegment)
+        {
+            cachedSegment = index;
+            invSpan = InverseSpan(keys, index);
+        }
+        return true;
+    }
 
     // ---- CRampSingle interpolators ((a, b, t) -> value) --------------------------------
-    // All but entry 4 compute in double and return the unrounded value.
 
     // Entry 0: step.
     // Retail: 0x06242970
-    static double RampSingleStep(float a, float /*B*/, float /*T*/)
+    static float RampSingleStep(float a, float /*B*/, float /*T*/)
     {
         return a;
     }
 
     // Retail: 0x06242980
-    static double RampSingleLinear(float a, float b, float t)
+    static float RampSingleLinear(float a, float b, float t)
     {
-        return ((double)b - a) * t + a;
+        return a + (b - a) * t;
     }
 
     // Retail: 0x062429a0
-    static double RampSingleEaseIn(float a, float b, float t)
+    static float RampSingleEaseIn(float a, float b, float t)
     {
-        return ((double)b - a) * ((double)t * t) + a;
+        return a + (b - a) * (t * t);
     }
 
     // Retail: 0x062429c0
-    static double RampSingleEaseOut(float a, float b, float t)
+    static float RampSingleEaseOut(float a, float b, float t)
     {
-        const double oneMinusT = (double)RAMP_ONE - t;
-        const double w = (double)RAMP_ONE - oneMinusT * oneMinusT;
-        return ((double)b - a) * w + a;
+        return a + (b - a) * EaseOutWeight(t);
     }
 
-    // Entry 4: all single precision, so this one returns a float-rounded value.
     // Retail: 0x06242ac0
-    static double RampSingleSmooth(float a, float b, float t)
+    static float RampSingleSmooth(float a, float b, float t)
     {
-        const float w = (t * -2.0f + 3.0f) * t * t;
-        const float result = (b - a) * w + a;
-        return result;
+        return a + (b - a) * SmoothWeight(t);
     }
 
     // Entry 5: ease-in when the value rises (a < b), so a flat ramp's mode 5 is the
-    // opposite of the nested ramps' RAMP_MODE_EASE_IN_WHEN_FALLING. Equal and unordered take
-    // the ease-out body.
+    // opposite of the nested ramps' RAMP_MODE_EASE_IN_WHEN_FALLING.
     // Retail: 0x06242a20
-    static double RampSingleEaseByRise(float a, float b, float t)
+    static float RampSingleEaseByRise(float a, float b, float t)
     {
         if (a < b)
             return RampSingleEaseIn(a, b, t);
@@ -139,7 +208,7 @@ namespace AlchemyImpl
 
     // Entry 6: the same with the operands swapped.
     // Retail: 0x06242a70
-    static double RampSingleEaseByFall(float a, float b, float t)
+    static float RampSingleEaseByFall(float a, float b, float t)
     {
         if (b < a)
             return RampSingleEaseIn(a, b, t);
@@ -147,7 +216,7 @@ namespace AlchemyImpl
     }
 
     // By mode. SetMode refuses a mode above 6.
-    typedef double (*RampSingleInterpolatorFn)(float a, float b, float t);
+    typedef float (*RampSingleInterpolatorFn)(float a, float b, float t);
     static const RampSingleInterpolatorFn RAMP_SINGLE_INTERPOLATORS[RAMP_MODE_COUNT] = {
         RampSingleStep,   RampSingleLinear,     RampSingleEaseIn,     RampSingleEaseOut,
         RampSingleSmooth, RampSingleEaseByRise, RampSingleEaseByFall,
@@ -155,24 +224,19 @@ namespace AlchemyImpl
 
     // ---- CRampColor interpolators ((a, b, t) -> 0x00RRGGBB) ------------------------------
 
-    // The channel blend of every entry but 0 and 4: W = ftol(w * 255), then per channel
-    // ((b - a) * W >> 8) + a with an arithmetic shift, masked back into R (<<16), G (<<8)
-    // and B; the top byte comes out 0.
-    static unsigned long RampColorBlend(unsigned long a, unsigned long b, double weight)
+    // Blends each channel from a to b with weight, which becomes a whole number of 255ths.
+    static unsigned long RampColorBlend(unsigned long a, unsigned long b, float weight)
     {
-        const long w = RampFtol(weight * RAMP255);
-        const long redA = (long)((a >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK);
-        const long greenA = (long)((a >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK);
-        const long blueA = (long)(a & PACKED_CHANNEL_MASK);
-        const long redB = (long)((b >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK);
-        const long greenB = (long)((b >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK);
-        const long blueB = (long)(b & PACKED_CHANNEL_MASK);
-        const long red = (((redB - redA) * w) >> BLEND_WEIGHT_BITS) + redA;
-        const long green = (((greenB - greenA) * w) >> BLEND_WEIGHT_BITS) + greenA;
-        const long blue = (((blueB - blueA) * w) >> BLEND_WEIGHT_BITS) + blueA;
-        return (((unsigned long)red << PACKED_RED_SHIFT) & PACKED_RED_MASK) |
-               (((unsigned long)green << PACKED_GREEN_SHIFT) & PACKED_GREEN_MASK) |
-               ((unsigned long)blue & PACKED_CHANNEL_MASK);
+        const int w = (int)((double)weight * 255.0);
+        unsigned long result = 0;
+        for (int channel = 0; channel < PACKED_COLOR_CHANNELS; ++channel)
+        {
+            const int shift = channel * PACKED_CHANNEL_BITS;
+            const int from = (int)((a >> shift) & PACKED_CHANNEL_MASK);
+            const int to = (int)((b >> shift) & PACKED_CHANNEL_MASK);
+            result |= (unsigned long)((((to - from) * w) >> PACKED_CHANNEL_BITS) + from) << shift;
+        }
+        return result;
     }
 
     // Entry 0: step, the whole dword including its top byte.
@@ -193,15 +257,14 @@ namespace AlchemyImpl
     // Retail: 0x06241d50
     static unsigned long RampColorEaseIn(unsigned long a, unsigned long b, float t)
     {
-        return RampColorBlend(a, b, (double)t * t);
+        return RampColorBlend(a, b, t * t);
     }
 
     // Entry 3: weight = 1 - (1 - t)^2.
     // Retail: 0x06241de0
     static unsigned long RampColorEaseOut(unsigned long a, unsigned long b, float t)
     {
-        const double oneMinusT = (double)RAMP_ONE - t;
-        return RampColorBlend(a, b, (double)RAMP_ONE - oneMinusT * oneMinusT);
+        return RampColorBlend(a, b, EaseOutWeight(t));
     }
 
     // Entry 5: unsigned compare of the packed dwords; ease-in when b is the larger, as in
@@ -223,34 +286,20 @@ namespace AlchemyImpl
         return RampColorEaseOut(a, b, t);
     }
 
-    // Entry 4: weight = (t * -2 + 3) * t * t * 255, converted to an integer rounded to
-    // nearest, not truncated. Per channel (b * weight) and (a * (255 - weight)) keep their low
-    // 16 bits and shift right 8, add with signed 16-bit saturation and pack with unsigned 8-bit
-    // saturation. The alpha channel has both weights 0, so the top byte comes out 0.
+    // Entry 4: the weight is rounded to the nearest 255th, not truncated, and the two shares
+    // of a channel are truncated one by one.
     // Retail: 0x06242230
     static unsigned long RampColorSmooth(unsigned long a, unsigned long b, float t)
     {
-        const float weight = (t * -2.0f + 3.0f) * t * t * RAMP255;
-        const int w = _mm_cvtss_si32(_mm_set_ss(weight));
-        const unsigned short weightB = (unsigned short)w;
-        const unsigned short weightA = (unsigned short)(PACKED_CHANNEL_MAX - weightB);
+        const unsigned long weightB = (unsigned long)std::lrint(SmoothWeight(t) * 255.0f);
+        const unsigned long weightA = 255 - weightB;
         unsigned long result = 0;
         for (int channel = 0; channel < PACKED_COLOR_CHANNELS; ++channel)
         {
             const int shift = channel * PACKED_CHANNEL_BITS;
-            const unsigned int byteA = (a >> shift) & PACKED_CHANNEL_MASK;
-            const unsigned int byteB = (b >> shift) & PACKED_CHANNEL_MASK;
-            const unsigned int partB = (unsigned short)(byteB * weightB) >> BLEND_WEIGHT_BITS;
-            const unsigned int partA = (unsigned short)(byteA * weightA) >> BLEND_WEIGHT_BITS;
-            int sum = (int)(short)partB +
-                      (int)(short)partA;
-            if (sum > SIGNED_WORD_MAX)
-                sum = SIGNED_WORD_MAX;
-            if (sum < 0)
-                sum = 0;
-            if (sum > PACKED_CHANNEL_MAX)
-                sum = PACKED_CHANNEL_MAX;
-            result |= (unsigned long)sum << shift;
+            const unsigned long shareA = ((a >> shift) & PACKED_CHANNEL_MASK) * weightA >> PACKED_CHANNEL_BITS;
+            const unsigned long shareB = ((b >> shift) & PACKED_CHANNEL_MASK) * weightB >> PACKED_CHANNEL_BITS;
+            result |= (shareA + shareB) << shift;
         }
         return result;
     }
@@ -262,28 +311,20 @@ namespace AlchemyImpl
         RampColorSmooth, RampColorEaseByRise, RampColorEaseByFall,
     };
 
-    // The float-to-packed conversion AddKey and SetKeyRGB inline: G, R, B each
-    // ftol(c * 255), combined as ((R << 8 | G) << 8) | B with no masking, so an
-    // out-of-range channel bleeds into its neighbours.
+    // A channel above 1 or below 0 is not clamped and changes its neighbours.
     static unsigned long RampPackRGB(const float* rgb)
     {
-        const unsigned long green =
-            (unsigned long)RampFtol((double)rgb[1] * RAMP255);
-        const unsigned long red =
-            (unsigned long)RampFtol((double)rgb[0] * RAMP255);
-        unsigned long packed = green | (red << PACKED_CHANNEL_BITS);
-        packed <<= PACKED_CHANNEL_BITS;
-        const unsigned long blue =
-            (unsigned long)RampFtol((double)rgb[2] * RAMP255);
-        return packed | blue;
+        const unsigned long red = (unsigned long)(int)((double)rgb[0] * 255.0);
+        const unsigned long green = (unsigned long)(int)((double)rgb[1] * 255.0);
+        const unsigned long blue = (unsigned long)(int)((double)rgb[2] * 255.0);
+        return red << PACKED_RED_SHIFT | green << PACKED_GREEN_SHIFT | blue;
     }
 
-    // GetKeyRGB / EvalRGB: each byte as a float times RAMP_INV255.
     static void RampUnpackRGB(unsigned long packed, float* out)
     {
-        out[0] = (float)((packed >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK) * RAMP_INV255;
-        out[1] = (float)((packed >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK) * RAMP_INV255;
-        out[2] = (float)(packed & PACKED_CHANNEL_MASK) * RAMP_INV255;
+        out[0] = (float)((packed >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK) * PACKED_CHANNEL_SCALE;
+        out[1] = (float)((packed >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK) * PACKED_CHANNEL_SCALE;
+        out[2] = (float)(packed & PACKED_CHANNEL_MASK) * PACKED_CHANNEL_SCALE;
     }
 
     // ---- CRampSingle ---------------------------------------------------------------------
@@ -357,16 +398,8 @@ namespace AlchemyImpl
 
     void CRampSingle::ResetEvalCache()
     {
-        // Only an exactly-zero span skips the divide (unordered divides).
         m_CachedSegment = 0;
-        m_InvSpan = 0.0f;
-        if (m_Keys.Count() > 1)
-        {
-            // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double span = (double)m_Keys.At(1).Time - m_Keys.At(0).Time;
-            if (!(span == 0.0))
-                m_InvSpan = (float)((double)RAMP_ONE / span);
-        }
+        m_InvSpan = InverseSpan(m_Keys, 0);
     }
 
     // Inserts after keys of equal time (see UpperBound); returns the index.
@@ -388,55 +421,15 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // No guard for an empty ramp: key 0 is read unconditionally. Every
-    // compare is ordered: an unordered time falls through to the cached segment.
+    // No guard for an empty ramp.
     // Retail: 0x06242b10
     double DACOM_API CRampSingle::Eval(float time)
     {
-        if (time <= m_Keys.At(0).Time)
-            return m_Keys.At(0).Value;
-        const int last = m_Keys.LastIndex();
-        if (time >= m_Keys.At(last).Time)
-            return m_Keys.At(last).Value;
-
-        int index = m_CachedSegment;
-        bool recompute = false;
-        if (time < m_Keys.At(index).Time)
-        {
-            --index;
-            m_CachedSegment = index;
-            while (time < m_Keys.At(index).Time)
-            {
-                --index;
-                m_CachedSegment = index;
-            }
-            recompute = true;
-        }
-        else if (m_Keys.At(index + 1).Time < time)
-        {
-            ++index;
-            m_CachedSegment = index;
-            while (m_Keys.At(index + 1).Time < time)
-            {
-                ++index;
-                m_CachedSegment = index;
-            }
-            recompute = true;
-        }
-        if (recompute)
-        {
-            // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double span =
-                (double)m_Keys.At(index + 1).Time - m_Keys.At(index).Time;
-            if (span == 0.0)
-                m_InvSpan = 0.0f;
-            else
-                m_InvSpan = (float)((double)RAMP_ONE / span);
-        }
-        const float u =
-            (float)(((double)time - m_Keys.At(index).Time) * m_InvSpan);
-        // The interpolator's ST0 is returned as it is.
-        return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, u);
+        int index;
+        if (!FindCachedSegment(m_Keys, time, m_CachedSegment, m_InvSpan, index))
+            return m_Keys.At(index).Value;
+        const float t = (time - m_Keys.At(index).Time) * m_InvSpan;
+        return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, t);
     }
 
     // Retail: 0x06208e00
@@ -576,14 +569,7 @@ namespace AlchemyImpl
     void CRampColor::ResetEvalCache()
     {
         m_CachedSegment = 0;
-        m_InvSpan = 0.0f;
-        if (m_Keys.Count() > 1)
-        {
-            // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double span = (double)m_Keys.At(1).Time - m_Keys.At(0).Time;
-            if (!(span == 0.0))
-                m_InvSpan = (float)((double)RAMP_ONE / span);
-        }
+        m_InvSpan = InverseSpan(m_Keys, 0);
     }
 
     // Pack the RGB floats (RampPackRGB), then the AddKeyPacked body.
@@ -615,53 +601,15 @@ namespace AlchemyImpl
         return out;
     }
 
-    // CRampSingle::Eval's search and cache over packed values.
+    // As CRampSingle::Eval, over packed values.
     // Retail: 0x062424b0
     unsigned long DACOM_API CRampColor::EvalPacked(float time)
     {
-        if (time <= m_Keys.At(0).Time)
-            return m_Keys.At(0).Value;
-        const int last = m_Keys.LastIndex();
-        if (time >= m_Keys.At(last).Time)
-            return m_Keys.At(last).Value;
-
-        int index = m_CachedSegment;
-        bool recompute = false;
-        if (time < m_Keys.At(index).Time)
-        {
-            --index;
-            m_CachedSegment = index;
-            while (time < m_Keys.At(index).Time)
-            {
-                --index;
-                m_CachedSegment = index;
-            }
-            recompute = true;
-        }
-        else if (m_Keys.At(index + 1).Time < time)
-        {
-            ++index;
-            m_CachedSegment = index;
-            while (m_Keys.At(index + 1).Time < time)
-            {
-                ++index;
-                m_CachedSegment = index;
-            }
-            recompute = true;
-        }
-        if (recompute)
-        {
-            // The span stays on the x87 stack; only the quotient is stored as a float.
-            const double span =
-                (double)m_Keys.At(index + 1).Time - m_Keys.At(index).Time;
-            if (span == 0.0)
-                m_InvSpan = 0.0f;
-            else
-                m_InvSpan = (float)((double)RAMP_ONE / span);
-        }
-        const float u =
-            (float)(((double)time - m_Keys.At(index).Time) * m_InvSpan);
-        return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, u);
+        int index;
+        if (!FindCachedSegment(m_Keys, time, m_CachedSegment, m_InvSpan, index))
+            return m_Keys.At(index).Value;
+        const float t = (time - m_Keys.At(index).Time) * m_InvSpan;
+        return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, t);
     }
 
     // Retail: 0x06209480
@@ -881,72 +829,20 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Each key's value is its child's Eval. No eval cache and no empty-ramp guard; all
-    // compares are ordered. Step holds the floor key. Otherwise evaluate the next key first,
-    // then the floor key, and divide by the span without a zero guard. Unknown modes
-    // blend linearly.
+    // Each key's value is its child's Eval at innerTime. No guard for an empty ramp.
     // Retail: 0x06207740
     template <typename TraitsType>
     double DACOM_API CNestedSingleRamp<TraitsType>::Eval(float outerTime, float innerTime)
     {
-        if (outerTime <= m_Keys.At(0).Time)
-            return TraitsType::EvalChild(m_Keys.At(0).Value, innerTime);
-        const int last = m_Keys.LastIndex();
-        if (last + 1 == 1)
-            return TraitsType::EvalChild(m_Keys.At(0).Value, innerTime);
-        if (outerTime >= m_Keys.At(last).Time)
-            return TraitsType::EvalChild(m_Keys.At(last).Value, innerTime);
+        int index;
+        const bool blend = FindSegment(m_Keys, outerTime, index);
+        const float floor = (float)TraitsType::EvalChild(m_Keys.At(index).Value, innerTime);
+        if (!blend || m_Mode == RAMP_MODE_STEP)
+            return floor;
 
-        int index = 0;
-        while (index < last && !(outerTime < m_Keys.At(index + 1).Time))
-            ++index;
-        // The last key has no next key to blend towards.
-        if (index == last)
-        {
-            ReportOuterTimeOutsideKeys(outerTime);
-            return TraitsType::EvalChild(m_Keys.At(last).Value, innerTime);
-        }
-
-        if (m_Mode == RAMP_MODE_STEP)
-            return TraitsType::EvalChild(m_Keys.At(index).Value, innerTime);
-
-        // The next value is rounded to float; the floor value, u and w stay on the x87
-        // stack, hence double here.
-        const float nextValue = (float)TraitsType::EvalChild(m_Keys.At(index + 1).Value, innerTime);
-        const double floorValue = TraitsType::EvalChild(m_Keys.At(index).Value, innerTime);
-        const double floorTime = m_Keys.At(index).Time;
-        const double u = ((double)outerTime - floorTime) /
-                         ((double)m_Keys.At(index + 1).Time - floorTime);
-        const double one = RAMP_ONE;
-
-        double w = u;
-        switch (m_Mode)
-        {
-        case RAMP_MODE_EASE_IN:
-            w = u * u;
-            break;
-        case RAMP_MODE_EASE_OUT:
-            w = one - (one - u) * (one - u);
-            break;
-        case RAMP_MODE_EASE_IN_OUT:
-            w = u * (((double)RAMP_THREE - (u + u)) * u);
-            break;
-        case RAMP_MODE_EASE_IN_WHEN_FALLING:
-            if (nextValue < floorValue)
-                w = u * u;
-            else
-                w = one - (one - u) * (one - u);
-            break;
-        case RAMP_MODE_EASE_IN_WHEN_RISING:
-            if (floorValue < nextValue)
-                w = u * u;
-            else
-                w = one - (one - u) * (one - u);
-            break;
-        default:
-            break;
-        }
-        return floorValue * (one - w) + (double)nextValue * w;
+        const float next = (float)TraitsType::EvalChild(m_Keys.At(index + 1).Value, innerTime);
+        const float weight = NestedWeight(m_Mode, SegmentShare(m_Keys, outerTime, index), floor, next);
+        return floor * (1.0f - weight) + next * weight;
     }
 
     // Retail: 0x06207880
@@ -1157,187 +1053,44 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The nested Eval search over colour children (EvalRGB). RAMP_MODE_EASE_IN_WHEN_FALLING
-    // and RAMP_MODE_EASE_IN_WHEN_RISING compare channel sums ((r + g) + b).
+    // As CNestedSingleRamp::Eval over colours. The two modes that depend on the direction
+    // compare the channel sums.
     // Retail: 0x06207ef0
     float* DACOM_API CRampColorRamp::EvalRGB(float* out, float outerTime, float innerTime)
     {
-        if (outerTime <= m_Keys.At(0).Time)
-        {
-            m_Keys.At(0).Value->EvalRGB(out, innerTime);
+        int index;
+        const bool blend = FindSegment(m_Keys, outerTime, index);
+        m_Keys.At(index).Value->EvalRGB(out, innerTime);
+        if (!blend || m_Mode == RAMP_MODE_STEP)
             return out;
-        }
-        const int last = m_Keys.LastIndex();
-        if (last + 1 == 1)
-        {
-            m_Keys.At(0).Value->EvalRGB(out, innerTime);
-            return out;
-        }
-        if (outerTime >= m_Keys.At(last).Time)
-        {
-            m_Keys.At(last).Value->EvalRGB(out, innerTime);
-            return out;
-        }
-
-        int index = 0;
-        while (index < last && !(outerTime < m_Keys.At(index + 1).Time))
-            ++index;
-        // The last key has no next key to blend towards.
-        if (index == last)
-        {
-            ReportOuterTimeOutsideKeys(outerTime);
-            m_Keys.At(last).Value->EvalRGB(out, innerTime);
-            return out;
-        }
-
-        if (m_Mode == RAMP_MODE_STEP)
-        {
-            m_Keys.At(index).Value->EvalRGB(out, innerTime);
-            return out;
-        }
 
         float next[3];
-        float floor[3];
         m_Keys.At(index + 1).Value->EvalRGB(next, innerTime);
-        m_Keys.At(index).Value->EvalRGB(floor, innerTime);
-        // u, w and 1 - w stay on the x87 stack.
-        const double floorTime = m_Keys.At(index).Time;
-        const double u = ((double)outerTime - floorTime) /
-                         ((double)m_Keys.At(index + 1).Time - floorTime);
-        const double one = RAMP_ONE;
-
-        // RAMP_MODE_LINEAR and every mode above RAMP_MODE_EASE_IN_WHEN_RISING blend with
-        // w = u.
-        double w = u;
-        switch (m_Mode)
-        {
-        case RAMP_MODE_EASE_IN:
-            w = u * u;
-            break;
-        case RAMP_MODE_EASE_OUT:
-            w = one - (one - u) * (one - u);
-            break;
-        case RAMP_MODE_EASE_IN_OUT:
-            w = u * (((double)RAMP_THREE - (u + u)) * u);
-            break;
-        case RAMP_MODE_EASE_IN_WHEN_FALLING:
-        {
-            // Ease-in only when sumFloor > sumNext (unordered takes ease-out).
-            const double sumNext = ((double)next[0] + next[1]) + next[2];
-            const double sumFloor = ((double)floor[0] + floor[1]) + floor[2];
-            if (sumFloor > sumNext)
-                w = u * u;
-            else
-                w = one - (one - u) * (one - u);
-            break;
-        }
-        case RAMP_MODE_EASE_IN_WHEN_RISING:
-        {
-            // The sums computed in the other order: ease-in only when sumNext > sumFloor.
-            const double sumFloor = ((double)floor[0] + floor[1]) + floor[2];
-            const double sumNext = ((double)next[0] + next[1]) + next[2];
-            if (sumNext > sumFloor)
-                w = u * u;
-            else
-                w = one - (one - u) * (one - u);
-            break;
-        }
-        default:
-            break;
-        }
-
-        // The three floor * (1 - w) and the first two next * w products are stored as
-        // floats; next[2] * w stays on the x87 stack until its add.
-        const double oneMinusW = one - w;
-        const float floorPart0 = (float)(floor[0] * oneMinusW);
-        const float floorPart1 = (float)(floor[1] * oneMinusW);
-        const float floorPart2 = (float)(floor[2] * oneMinusW);
-        const float nextPart0 = (float)(next[0] * w);
-        const float nextPart1 = (float)(next[1] * w);
-        const double nextPart2 = next[2] * w;
-        out[0] = (float)((double)nextPart0 + floorPart0);
-        out[1] = (float)((double)nextPart1 + floorPart1);
-        out[2] = (float)(nextPart2 + floorPart2);
+        const float weight = NestedWeight(m_Mode, SegmentShare(m_Keys, outerTime, index),
+                                          out[0] + out[1] + out[2], next[0] + next[1] + next[2]);
+        for (int channel = 0; channel < 3; ++channel)
+            out[channel] = out[channel] * (1.0f - weight) + next[channel] * weight;
         return out;
     }
 
-    // The same search with child->EvalPacked(innerTime). Weights the two children by the eased
-    // segment position, from floor to next, as EvalRGB does (EN-021). The original weights them
-    // by ftol(innerTime * 255), not the segment's u, with no mode switch, and blends from next
-    // towards floor.
+    // As EvalRGB over packed colours (EN-021).
     // Retail: 0x06241320
     unsigned long DACOM_API CRampColorRamp::EvalPacked(float outerTime, float innerTime)
     {
-        if (outerTime <= m_Keys.At(0).Time)
-            return m_Keys.At(0).Value->EvalPacked(innerTime);
-        const int last = m_Keys.LastIndex();
-        if (last + 1 == 1)
-            return m_Keys.At(0).Value->EvalPacked(innerTime);
-        if (outerTime >= m_Keys.At(last).Time)
-            return m_Keys.At(last).Value->EvalPacked(innerTime);
-
-        int index = 0;
-        while (index < last && !(outerTime < m_Keys.At(index + 1).Time))
-            ++index;
-        // The last key has no next key to blend towards.
-        if (index == last)
-        {
-            ReportOuterTimeOutsideKeys(outerTime);
-            return m_Keys.At(last).Value->EvalPacked(innerTime);
-        }
-
-        if (m_Mode == RAMP_MODE_STEP)
-            return m_Keys.At(index).Value->EvalPacked(innerTime);
+        int index;
+        const bool blend = FindSegment(m_Keys, outerTime, index);
+        const unsigned long floor = m_Keys.At(index).Value->EvalPacked(innerTime);
+        if (!blend || m_Mode == RAMP_MODE_STEP)
+            return floor;
 
         const unsigned long next = m_Keys.At(index + 1).Value->EvalPacked(innerTime);
-        const unsigned long floor = m_Keys.At(index).Value->EvalPacked(innerTime);
-        const long redNext = (long)((next >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK);
-        const long greenNext = (long)((next >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK);
-        const long blueNext = (long)(next & PACKED_CHANNEL_MASK);
-        const long redFloor = (long)((floor >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK);
-        const long greenFloor = (long)((floor >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK);
-        const long blueFloor = (long)(floor & PACKED_CHANNEL_MASK);
-        // The segment position of outerTime with the mode easing, as EvalRGB computes it;
-        // the span cannot be 0 here (the search ends with t(i) <= outerTime < t(i+1)).
-        // RAMP_MODE_EASE_IN_WHEN_FALLING and RAMP_MODE_EASE_IN_WHEN_RISING compare the
-        // byte sums where EvalRGB compares float sums.
-        const double floorTime = m_Keys.At(index).Time;
-        const double u = ((double)outerTime - floorTime) /
-                         ((double)m_Keys.At(index + 1).Time - floorTime);
-        const double one = RAMP_ONE;
-        double eased = u;
-        switch (m_Mode)
-        {
-        case RAMP_MODE_EASE_IN:
-            eased = u * u;
-            break;
-        case RAMP_MODE_EASE_OUT:
-            eased = one - (one - u) * (one - u);
-            break;
-        case RAMP_MODE_EASE_IN_OUT:
-            eased = u * (((double)RAMP_THREE - (u + u)) * u);
-            break;
-        case RAMP_MODE_EASE_IN_WHEN_FALLING:
-        case RAMP_MODE_EASE_IN_WHEN_RISING:
-        {
-            const long sumNext = redNext + greenNext + blueNext;
-            const long sumFloor = redFloor + greenFloor + blueFloor;
-            const bool easeIn = (m_Mode == RAMP_MODE_EASE_IN_WHEN_FALLING)
-                                    ? (sumFloor > sumNext)
-                                    : (sumNext > sumFloor);
-            eased = easeIn ? u * u : one - (one - u) * (one - u);
-            break;
-        }
-        default:
-            break;
-        }
-        const long weight = RampFtol(eased * RAMP255);
-        const long red = (((redNext - redFloor) * weight) >> BLEND_WEIGHT_BITS) + redFloor;
-        const long green = (((greenNext - greenFloor) * weight) >> BLEND_WEIGHT_BITS) + greenFloor;
-        const long blue = (((blueNext - blueFloor) * weight) >> BLEND_WEIGHT_BITS) + blueFloor;
-        return (((unsigned long)red << PACKED_RED_SHIFT) & PACKED_RED_MASK) |
-               (((unsigned long)green << PACKED_GREEN_SHIFT) & PACKED_GREEN_MASK) |
-               ((unsigned long)blue & PACKED_CHANNEL_MASK);
+        const auto channelSum = [](unsigned long color) {
+            return (float)(((color >> PACKED_RED_SHIFT) & PACKED_CHANNEL_MASK) +
+                           ((color >> PACKED_GREEN_SHIFT) & PACKED_CHANNEL_MASK) + (color & PACKED_CHANNEL_MASK));
+        };
+        const float weight = NestedWeight(m_Mode, SegmentShare(m_Keys, outerTime, index), channelSum(floor),
+                                          channelSum(next));
+        return RampColorBlend(floor, next, weight);
     }
 
     // Retail: 0x062080f0
@@ -1782,233 +1535,111 @@ namespace AlchemyImpl
         return insert;
     }
 
-    // m_LoopType = 0; then for every adjacent pair (prev, cur):
-    //   dt and dv are stored as float; only dt < 1e-4 (ordered) is clamped to 1e-4f.
-    //   half = dv / (dt * 0.5) stays on the x87 stack.
-    //   RAMP_MODE_STEP: prev.OutSlope = the step marker.
-    //   RAMP_MODE_LINEAR: both slopes = dv / dt.
-    //   RAMP_MODE_EASE_IN: prev.OutSlope = 0, cur.InSlope = half.
-    //   RAMP_MODE_EASE_OUT: prev.OutSlope = half, cur.InSlope = 0.
-    //   RAMP_MODE_EASE_IN_OUT: both 0.
-    //   RAMP_MODE_EASE_IN_WHEN_FALLING: prev.Value <= cur.Value (or unordered) -> as
-    //     RAMP_MODE_EASE_OUT, greater -> as RAMP_MODE_EASE_IN.
-    //   RAMP_MODE_EASE_IN_WHEN_RISING: prev.Value >= cur.Value (or unordered) -> as
-    //     RAMP_MODE_EASE_OUT, less -> as RAMP_MODE_EASE_IN.
-    //   Other modes leave the pair alone.
+    // Sets the slopes of every segment as mode says and m_LoopType to 0. A segment that eases
+    // starts or ends with slope 0 and has twice its mean slope at the other end. Unknown modes
+    // leave the slopes alone.
     // Retail: 0x06246550
     void CFXAnimatedSingle::Track::ComputeSlopes(unsigned long mode)
     {
         m_LoopType = 0;
-        const int count = (int)m_Keys.size();
-        int curIndex = 1;
-        while (curIndex < count)
+        for (size_t index = 1; index < m_Keys.size(); ++index)
         {
-            Key& prev = m_Keys[curIndex - 1];
-            Key& cur = m_Keys[curIndex];
-            float dt = cur.Time - prev.Time;
-            const float dv = cur.Value - prev.Value;
-            if (dt < MIN_KEY_SPAN)
-                dt = MIN_KEY_SPAN;
-            const double half = (double)dv / ((double)dt * 0.5f);
-            switch (mode)
+            Key& prev = m_Keys[index - 1];
+            Key& cur = m_Keys[index];
+            const float slope = (cur.Value - prev.Value) / std::max<float>(cur.Time - prev.Time, MIN_KEY_SPAN);
+
+            unsigned long segmentMode = mode;
+            if (mode == RAMP_MODE_EASE_IN_WHEN_FALLING)
+                segmentMode = prev.Value > cur.Value ? RAMP_MODE_EASE_IN : RAMP_MODE_EASE_OUT;
+            else if (mode == RAMP_MODE_EASE_IN_WHEN_RISING)
+                segmentMode = prev.Value < cur.Value ? RAMP_MODE_EASE_IN : RAMP_MODE_EASE_OUT;
+
+            switch (segmentMode)
             {
             case RAMP_MODE_STEP:
-                BitCopy(prev.OutSlope, STEP_SLOPE_BITS); // tested as an integer
+                prev.OutSlope = BitCast<float>(STEP_SLOPE_BITS);
                 break;
             case RAMP_MODE_LINEAR:
-            {
-                const float slope = (float)((double)dv / dt);
-                cur.InSlope = slope;
                 prev.OutSlope = slope;
+                cur.InSlope = slope;
                 break;
-            }
             case RAMP_MODE_EASE_IN:
                 prev.OutSlope = 0.0f;
-                cur.InSlope = (float)half;
+                cur.InSlope = slope * 2.0f;
                 break;
             case RAMP_MODE_EASE_OUT:
-                prev.OutSlope = (float)half;
+                prev.OutSlope = slope * 2.0f;
                 cur.InSlope = 0.0f;
                 break;
             case RAMP_MODE_EASE_IN_OUT:
                 prev.OutSlope = 0.0f;
                 cur.InSlope = 0.0f;
                 break;
-            case RAMP_MODE_EASE_IN_WHEN_FALLING:
-                if (prev.Value > cur.Value)
-                {
-                    prev.OutSlope = 0.0f;
-                    cur.InSlope = (float)half;
-                }
-                else
-                {
-                    prev.OutSlope = (float)half;
-                    cur.InSlope = 0.0f;
-                }
-                break;
-            case RAMP_MODE_EASE_IN_WHEN_RISING:
-                if (prev.Value < cur.Value)
-                {
-                    prev.OutSlope = 0.0f;
-                    cur.InSlope = (float)half;
-                }
-                else
-                {
-                    prev.OutSlope = (float)half;
-                    cur.InSlope = 0.0f;
-                }
-                break;
             default:
                 break;
             }
-            ++curIndex;
         }
     }
 
-    // Hermite segment, result unrounded. span stays on the x87 stack; u is stored as float.
-    // All bits set in a->OutSlope mean step.
+    // A cubic Hermite segment, or a step (STEP_SLOPE_BITS).
     // Retail: 0x06246950
-    double CFXAnimatedSingle::EvalSegment(const Key* a, const Key* b, float time)
+    float CFXAnimatedSingle::EvalSegment(const Key* a, const Key* b, float time)
     {
         if (a->Time == time)
             return a->Value;
         if (b->Time == time)
             return b->Value;
-        const double span = (double)b->Time - a->Time;
-        const float u = (float)(((double)time - a->Time) / span);
-        const unsigned long outBits = BitCast<unsigned long>(a->OutSlope);
-        if (outBits == STEP_SLOPE_BITS)
+        if (BitCast<unsigned long>(a->OutSlope) == STEP_SLOPE_BITS)
             return a->Value;
-        const double u2 = (double)u * u;
-        const double u3 = u * u2;
-        const double twoU3 = u3 + u3;
-        const double threeU2 = u2 * 3.0f;
-        const double tangents = (((u3 - (u2 + u2)) + u) * a->OutSlope * span) +
-                                ((u3 - u2) * b->InSlope * span);
-        const double withA = tangents + ((twoU3 - threeU2) + 1.0f) * a->Value;
-        return withA + (threeU2 - twoU3) * b->Value;
+
+        const float span = b->Time - a->Time;
+        const float t = (time - a->Time) / span;
+        const float weight = SmoothWeight(t);
+        const float outTangent = t * (t - 1.0f) * (t - 1.0f) * a->OutSlope * span;
+        const float inTangent = t * t * (t - 1.0f) * b->InSlope * span;
+        return a->Value * (1.0f - weight) + b->Value * weight + outTangent + inTangent;
     }
 
-    // m_LoopType's low nibble rules before the first key, its high nibble after the last:
-    // 0 holds the end value, LOOP_BEFORE_REPEAT / LOOP_AFTER_REPEAT cycle,
-    // LOOP_BEFORE_REPEAT_OFFSET / LOOP_AFTER_REPEAT_OFFSET cycle with a value offset,
-    // LOOP_BEFORE_OSCILLATE / LOOP_AFTER_OSCILLATE ping-pong, LOOP_BEFORE_LINEAR /
-    // LOOP_AFTER_LINEAR extrapolate along the end slope.
-    //   One key: only LOOP_BEFORE_LINEAR (before) or LOOP_AFTER_LINEAR (after) goes on to
-    //   the general path. The track must have keys. rel = time - t0 is
-    //   kept on the x87 stack for fmod but rounded to float for q. The lookup guesses
-    //   ftol((time - t0) / span * last) and steps from there.
+    // Before the first and after the last key the loop type decides (AnimatedSingleLoop). The
+    // track must have keys.
     // Retail: 0x062469f0
-    double CFXAnimatedSingle::Track::Eval(float time)
+    float CFXAnimatedSingle::Track::Eval(float time)
     {
-        const int count = (int)m_Keys.size();
-        const Key* const begin = m_Keys.data();
-        const unsigned long loop = m_LoopType;
-        if (count == 1)
-        {
-            if (time == begin[0].Time)
-                return begin[0].Value;
-            if (time < begin[0].Time && (loop & LOOP_BEFORE_LINEAR) == 0)
-                return begin[0].Value;
-            if (time > begin[0].Time && (loop & LOOP_AFTER_LINEAR) == 0)
-                return begin[0].Value;
-        }
-
-        const int last = count - 1;
-        const Key* const lastKey = begin + last;
-        const float t0 = begin[0].Time;
-        const float v0 = begin[0].Value;
-        const float tl = lastKey->Time;
-        const float vl = lastKey->Value;
-        const float span = tl - t0;
+        const Key& first = m_Keys.front();
+        const Key& last = m_Keys.back();
+        const float span = last.Time - first.Time;
         float offset = 0.0f;
 
-        if (time < t0)
+        const bool before = time < first.Time;
+        if (before || time > last.Time)
         {
-            const unsigned long mode = loop & LOOP_BEFORE_MASK;
-            if (mode == 0)
-                return v0;
-            const double rel = (double)time - t0;
-            const float relF = (float)rel;
-            const float fm = (float)std::fmod(rel, (double)span);
-            double q = (double)relF / span;
-            if (q < 0.0f)
-                q = q - 1.0f;
-            const float n = (float)RampFtol(q);
-            switch (mode)
-            {
-            case LOOP_BEFORE_REPEAT:
-                time = static_cast<float>((double)fm + tl);
-                break;
-            case LOOP_BEFORE_REPEAT_OFFSET:
-                time = static_cast<float>((double)fm + tl);
-                offset = static_cast<float>(((double)vl - v0) * n);
-                break;
-            case LOOP_BEFORE_OSCILLATE:
-                if ((RampFtol(n) & 1) == 0)
-                    time = static_cast<float>((double)fm + tl);
-                else
-                    time = static_cast<float>((double)t0 - fm);
-                break;
-            case LOOP_BEFORE_LINEAR:
-                return v0 - ((double)t0 - time) * begin[0].InSlope;
-            default:
-                break;
-            }
-        }
-        else if (time > tl)
-        {
-            const unsigned long mode = loop & LOOP_AFTER_MASK;
-            if (mode == 0)
-                return vl;
-            const double rel = (double)time - t0;
-            const float relF = (float)rel;
-            const float fm = (float)std::fmod(rel, (double)span);
-            double q = (double)relF / span;
-            if (q < 0.0f)
-                q = q - 1.0f;
-            const float n = (float)RampFtol(q);
-            switch (mode)
-            {
-            case LOOP_AFTER_REPEAT:
-                time = static_cast<float>((double)fm + t0);
-                break;
-            case LOOP_AFTER_REPEAT_OFFSET:
-                time = static_cast<float>((double)fm + t0);
-                offset = static_cast<float>(((double)vl - v0) * n);
-                break;
-            case LOOP_AFTER_OSCILLATE:
-                if ((RampFtol(n) & 1) == 0)
-                    time = static_cast<float>((double)fm + t0);
-                else
-                    time = static_cast<float>((double)tl - fm);
-                break;
-            case LOOP_AFTER_LINEAR:
-                return vl - ((double)tl - time) * lastKey->OutSlope;
-            default:
-                break;
-            }
-        }
+            const Key& end = before ? first : last;
+            const unsigned long loop = (before ? m_LoopType : m_LoopType >> LOOP_AFTER_SHIFT) & LOOP_MODE_MASK;
+            if (loop == LOOP_LINEAR)
+                return end.Value + (time - end.Time) * (before ? end.InSlope : end.OutSlope);
+            if (loop == LOOP_HOLD || span <= 0.0f)
+                return end.Value;
 
-        const long guess = RampFtol(((double)time - t0) / span * last);
-        const Key* probe = begin + guess;
-        const Key* segmentA = nullptr;
-        const Key* segmentB = nullptr;
-        if (probe->Time > time)
-        {
-            while (probe > begin && !(probe->Time < time))
-                --probe;
-            segmentA = probe;
-            segmentB = probe + 1;
+            // The whole cycles away from the keys, negative before them, and the time left over.
+            const double elapsed = (double)time - first.Time;
+            const int cycle = (int)(before ? elapsed / span - 1.0 : elapsed / span);
+            const float rest = (float)std::fmod(elapsed, (double)span);
+            const bool mirrored = loop == LOOP_OSCILLATE && (cycle & 1) != 0;
+            if (mirrored)
+                time = end.Time - rest;
+            else
+                time = (before ? last.Time : first.Time) + rest;
+            if (loop == LOOP_REPEAT_OFFSET)
+                offset = (last.Value - first.Value) * (float)cycle;
         }
-        else
-        {
-            while (probe <= lastKey && !(probe->Time > time))
-                ++probe;
-            segmentA = probe - 1;
-            segmentB = probe;
-        }
-        return EvalSegment(segmentA, segmentB, time) + offset;
+        // Also for a time that is not a number.
+        if (!(time < last.Time))
+            return last.Value + offset;
+
+        const Key* segment = m_Keys.data();
+        while (segment[1].Time <= time)
+            ++segment;
+        return EvalSegment(segment, segment + 1, time) + offset;
     }
 
     // ---- CFXAnimatedTransform -------------------------------------------------------------
@@ -2148,118 +1779,53 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-#pragma float_control(except, on, push)
-    // DEGREES_TO_RADIANS_FLOAT is pi/180 as a float. cos c uses the unrounded angle, sin c the
-    // float-rounded one; cos a / cos b are stored as float, sin a / sin b stay on the x87
-    // stack. Each element is stored as float through the native x87 kernels.
-    // Retail: 0x06243c50
-    void CFXAnimatedTransform::BuildEulerRotation3X3(float* out9, const float& angleA,
-                                                     const float& angleB, const float& angleC)
+    // Turns the two rows into each other by angle degrees.
+    static void RotateRows(Matrix& matrix, int rowA, int rowB, float angle)
     {
-        const double radC = (double)angleC * DEGREES_TO_RADIANS_FLOAT;
-        out9[1] = 0.0f;
-        out9[4] = 1.0f;
-        out9[5] = 0.0f;
-        out9[7] = 0.0f;
-        float radCf;
-        StoreAlchemyFpuFloat(radCf, radC);
-        const double cosC = ComputeAlchemyFpuCosineAndClear(radC, out9[3]);
-        const double radCfExt = radCf;
-        const double sinC = ComputeAlchemyFpuSine(radCfExt);
-        StoreAlchemyFpuFloat(out9[0], cosC);
-        StoreAlchemyFpuFloat(out9[2], sinC);
-        StoreAlchemyFpuFloat(out9[6], -sinC);
-        StoreAlchemyFpuFloat(out9[8], cosC);
-
-        const double radA = (double)angleA * DEGREES_TO_RADIANS_FLOAT;
-        float cosA;
-        StoreAlchemyFpuFloat(cosA, ComputeAlchemyFpuCosine(radA));
-        const double sinA = ComputeAlchemyFpuSine(radA);
+        const float cosine = std::cos(angle * DEGREES_TO_RADIANS_FLOAT);
+        const float sine = std::sin(angle * DEGREES_TO_RADIANS_FLOAT);
         for (int column = 0; column < 3; ++column)
         {
-            const double row1 = out9[3 + column];
-            StoreAlchemyFpuFloat(out9[3 + column],
-                                 (double)cosA * row1 - sinA * out9[6 + column]);
-            StoreAlchemyFpuFloat(out9[6 + column],
-                                 (double)cosA * out9[6 + column] + row1 * sinA);
-        }
-
-        const double radB = (double)angleB * DEGREES_TO_RADIANS_FLOAT;
-        float cosB;
-        StoreAlchemyFpuFloat(cosB, ComputeAlchemyFpuCosine(radB));
-        const double sinB = ComputeAlchemyFpuSine(radB);
-        for (int column = 0; column < 3; ++column)
-        {
-            const double row0 = out9[column];
-            StoreAlchemyFpuFloat(out9[column],
-                                 (double)cosB * row0 - sinB * out9[3 + column]);
-            StoreAlchemyFpuFloat(out9[3 + column],
-                                 (double)cosB * out9[3 + column] + row0 * sinB);
+            const float a = matrix.e[rowA][column];
+            const float b = matrix.e[rowB][column];
+            matrix.e[rowA][column] = cosine * a - sine * b;
+            matrix.e[rowB][column] = cosine * b + sine * a;
         }
     }
 
-    // The ramp's outer time is timeA. Rotation children are evaluated in the order Y, Z, X,
-    // then BuildEulerRotation3X3(out; X, Z, Y).
+    // Retail: 0x06243c50
+    void CFXAnimatedTransform::BuildEulerRotation3X3(Matrix& out, float angleX, float angleY, float angleZ)
+    {
+        MatrixSetIdentity(out);
+        RotateRows(out, 2, 0, angleY);
+        RotateRows(out, 1, 2, angleX);
+        RotateRows(out, 0, 1, angleZ);
+    }
+
+    // Scale first, then rotation, then translation. Channels at their default are skipped in
+    // groups of three.
     // Retail: 0x06243a60
-    void DACOM_API CFXAnimatedTransform::Evaluate(float timeA, float timeB,
-                                                  Transform* out)
+    void DACOM_API CFXAnimatedTransform::Evaluate(float timeA, float timeB, Transform* out)
     {
         TransformSetIdentity(*out);
-
-        if (m_ChannelFlags == CHANNEL_ALL_IDENTITY)
-            return;
+        const auto channel = [&](int index) { return (float)m_Children[index]->Eval(timeA, timeB); };
 
         if ((m_ChannelFlags & CHANNEL_ROTATE_MASK) != CHANNEL_ROTATE_MASK)
-        {
-            CAnimatedSingleRamp* const rotateYChild = m_Children[CHANNEL_ROTATE_Y];
-            CAnimatedSingleRamp* const rotateZChild = m_Children[CHANNEL_ROTATE_Z];
-            CAnimatedSingleRamp* const rotateXChild = m_Children[CHANNEL_ROTATE_X];
-            float rotateY;
-            float rotateZ;
-            float rotateX;
-            StoreAlchemyFpuFloat(rotateY, ForwardAppearanceSingleEval(rotateYChild, timeA, timeB));
-            StoreAlchemyFpuFloat(rotateZ, ForwardAppearanceSingleEval(rotateZChild, timeA, timeB));
-            StoreAlchemyFpuFloat(rotateX, ForwardAppearanceSingleEval(rotateXChild, timeA, timeB));
-            BuildEulerRotation3X3(&out->rotation.e[0][0], rotateX, rotateZ, rotateY);
-        }
+            BuildEulerRotation3X3(out->rotation, channel(CHANNEL_ROTATE_X), channel(CHANNEL_ROTATE_Y),
+                                  channel(CHANNEL_ROTATE_Z));
 
-        // Scale on a local identity's diagonal; the 3DMathEngine (created on first use)
-        // composes scale * out.
         if ((m_ChannelFlags & CHANNEL_SCALE_MASK) != CHANNEL_SCALE_MASK)
         {
-            Transform scaleXform;
-            TransformSetIdentity(scaleXform);
-            StoreAlchemyFpuFloat(scaleXform.rotation.e[0][0],
-                                 ForwardAppearanceSingleEval(m_Children[CHANNEL_SCALE_X], timeA, timeB));
-            StoreAlchemyFpuFloat(scaleXform.rotation.e[1][1],
-                                 ForwardAppearanceSingleEval(m_Children[CHANNEL_SCALE_Y], timeA, timeB));
-            StoreAlchemyFpuFloat(scaleXform.rotation.e[2][2],
-                                 ForwardAppearanceSingleEval(m_Children[CHANNEL_SCALE_Z], timeA, timeB));
-
-            CI3DMathEngine* math = Shared3DMath();
-            Transform composed;
-            math->MulTransform(
-                composed,
-                scaleXform,
-                *out);
-            *out = composed;
+            const float scales[] = {channel(CHANNEL_SCALE_X), channel(CHANNEL_SCALE_Y), channel(CHANNEL_SCALE_Z)};
+            for (int row = 0; row < 3; ++row)
+            {
+                for (int column = 0; column < 3; ++column)
+                    out->rotation.e[row][column] *= scales[row];
+            }
         }
 
-        if ((m_ChannelFlags & CHANNEL_TRANSLATE_MASK) == CHANNEL_TRANSLATE_MASK)
-            return;
-
-        // Translation children are evaluated in the order Z, Y, X.
-        CAnimatedSingleRamp* const translateZChild = m_Children[CHANNEL_TRANSLATE_Z];
-        CAnimatedSingleRamp* const translateYChild = m_Children[CHANNEL_TRANSLATE_Y];
-        CAnimatedSingleRamp* const translateXChild = m_Children[CHANNEL_TRANSLATE_X];
-        float translateZ;
-        float translateY;
-        StoreAlchemyFpuFloat(translateZ, ForwardAppearanceSingleEval(translateZChild, timeA, timeB));
-        StoreAlchemyFpuFloat(translateY, ForwardAppearanceSingleEval(translateYChild, timeA, timeB));
-        StoreAlchemyFpuFloat(out->translation.x, ForwardAppearanceSingleEval(translateXChild, timeA, timeB));
-        out->translation.y = translateY;
-        out->translation.z = translateZ;
+        if ((m_ChannelFlags & CHANNEL_TRANSLATE_MASK) != CHANNEL_TRANSLATE_MASK)
+            out->translation = {channel(CHANNEL_TRANSLATE_X), channel(CHANNEL_TRANSLATE_Y), channel(CHANNEL_TRANSLATE_Z)};
     }
-#pragma float_control(pop)
 
 } // namespace AlchemyImpl

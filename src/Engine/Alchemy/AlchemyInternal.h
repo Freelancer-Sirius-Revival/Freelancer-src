@@ -517,10 +517,8 @@ namespace AlchemyImpl
     //   "FxRampSingleRamp"     IRampSingleRamp      T = IRampSingle*
     //   "FxRampColorRamp"      IRampColorRamp       T = IRampColor*
     //   "FxAnimatedSingleRamp" IAnimatedSingleRamp  T = IFxAnimatedSingle*
-    // The float evaluators return the x87 result unrounded (the process runs at 53-bit
-    // precision) and callers keep computing on it, so those methods return double. Every
-    // method is DACOM_API, since caller and callee are both ours. The concrete classes are
-    // in Ramp.h.
+    // Every method is DACOM_API, since caller and callee are both ours. The concrete classes
+    // are in Ramp.h.
 
     // A keyed float ramp ("FxRampSingle").
     struct IRampSingle : IDAComponent
@@ -640,16 +638,13 @@ namespace AlchemyImpl
     // end value.
     enum AnimatedSingleLoop : unsigned long
     {
-        LOOP_BEFORE_MASK = 0xF,
-        LOOP_BEFORE_REPEAT = 0x1,
-        LOOP_BEFORE_REPEAT_OFFSET = 0x2,
-        LOOP_BEFORE_OSCILLATE = 0x3,
-        LOOP_BEFORE_LINEAR = 0x4,
-        LOOP_AFTER_MASK = 0xF0,
-        LOOP_AFTER_REPEAT = 0x10,
-        LOOP_AFTER_REPEAT_OFFSET = 0x20,
-        LOOP_AFTER_OSCILLATE = 0x30,
-        LOOP_AFTER_LINEAR = 0x40
+        LOOP_HOLD = 0,
+        LOOP_REPEAT = 1,
+        LOOP_REPEAT_OFFSET = 2,
+        LOOP_OSCILLATE = 3,
+        LOOP_LINEAR = 4,
+        LOOP_MODE_MASK = 0xF,
+        LOOP_AFTER_SHIFT = 4
     };
 
     // IAnimatedTransform::GetChannelFlags: one bit per child ramp (0..2 translate X/Y/Z,

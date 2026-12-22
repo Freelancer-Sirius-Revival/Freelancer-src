@@ -168,15 +168,14 @@ namespace AlchemyImpl
         static constexpr float GROWTH_FRACTION = 0.1f;
 
         // When count + 1 exceeds m_Capacity, the new capacity is
-        // count + max(1, ftol(count * GROWTH_FRACTION)) (multiplied on the x87 stack), and
+        // count + max(1, count * GROWTH_FRACTION, truncated), and
         // the old buffer (m_Capacity keys) is copied over and freed.
         void Grow()
         {
             const int currentCount = m_LastIndex + 1;
             if (currentCount + 1 <= m_Capacity)
                 return;
-            const double scaled = (double)currentCount * (double)GROWTH_FRACTION;
-            int step = (int)(long long)scaled;
+            int step = (int)((double)currentCount * GROWTH_FRACTION);
             if (step <= 1)
                 step = 1;
             const int newCapacity = currentCount + step;
@@ -209,8 +208,7 @@ namespace AlchemyImpl
     class CRampSingle final : public IRampSingle
     {
     public:
-        // Returns the unrounded x87 value (53-bit precision control), hence double.
-        typedef double (*InterpolatorFn)(float a, float b, float t);
+        typedef float (*InterpolatorFn)(float a, float b, float t);
 
         CRampSingle();
 
@@ -319,7 +317,7 @@ namespace AlchemyImpl
             int InsertKey(const Key& key);
             int SetKeyTime(int index, float newTime);
             void ComputeSlopes(unsigned long mode);
-            double Eval(float time);
+            float Eval(float time);
         };
 
         // Weight 1.0f, no track, one reference.
@@ -352,7 +350,7 @@ namespace AlchemyImpl
         // Allocate the track on the first AddKey.
         void EnsureTrack();
 
-        static double EvalSegment(const Key* a, const Key* b, float time);
+        static float EvalSegment(const Key* a, const Key* b, float time);
 
         float m_Weight;
         Track* m_Track;
@@ -585,10 +583,8 @@ namespace AlchemyImpl
         // Translate X/Y/Z, Rotate X/Y/Z (degrees), Scale X/Y/Z.
         static const float s_ChannelDefaults[CHANNEL_COUNT];
 
-        // The rotation into a 3x3 block from three angles in degrees (Evaluate passes
-        // rotate X, rotate Z, rotate Y).
-        static void BuildEulerRotation3X3(float* out9, const float& angleA,
-                                         const float& angleB, const float& angleC);
+        // The rotation by three angles in degrees: about y first, then x, then z.
+        static void BuildEulerRotation3X3(Matrix& out, float angleX, float angleY, float angleZ);
 
         unsigned long m_RefCount;
         unsigned long m_PackedModes;
