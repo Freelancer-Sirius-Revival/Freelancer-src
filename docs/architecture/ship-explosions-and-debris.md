@@ -173,7 +173,7 @@ In multiplayer the death of a player's ship also sends the group message `PLAYER
 
 ## Fuses on server and client
 
-The server and the client read the same files of `[Data] fuses` in `freelancer.ini`: `FX/fuse.ini` and 15 files for capital ships, Freeport 7 and other solars. Each keeps the first fuse of each name. The keys are listed in [fuse files](../ini/server.md#fuse-files) and [client fuses](../ini/client-world-fx-effects.md#5-client-fuses-data-fuses).
+The server and the client read the same files of `[Data] fuses` in `freelancer.ini`: `FX/fuse.ini` and 15 files for capital ships, Freeport 7 and other solars. Each keeps the first fuse of each name. See the [keys of fuses](../ini/client-world-fx-effects.md#5-fuses-data-fuses).
 
 The server lights a fuse and sends `BURNFUSE` to every player whose client has the object ([[CStarSystem::BroadcastFuse]]). [[IClientImpl::SendServerBurnFuse]] lights the client's copy with [[CClientEquippedObj::LightFuse]]. The client does not test hit point thresholds during play. When it creates an object, [[EquippedObjScanFuseIgnitions]] lights each fuse whose threshold is at or above the object's current hit points, so an object that comes into view damaged shows its fire effects.
 

@@ -2,32 +2,17 @@
 
 The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` for world data, controllers, characters and game rules. Single player runs the same `Server.dll` inside the client. See [DACOM settings](engine-dacom.md), the [shared data file list](freelancer-ini.md) and [INI parsing rules](parsers.md) for settings shared with other modules.
 
-`ServerControl.SetINIPath(<path of FLServer.exe>)` looks for `freelancer.ini` and `SrvLocal-freelancer.ini` beside `FLServer.exe` ([ServerControl.cpp:103](../../src/FLServer/ServerControl.cpp#L103)). `DALib::Startup(NULL, "DACOMsrv.ini")` ([FLServerApp.cpp:595](../../src/FLServer/FLServerApp.cpp#L595)) loads `DACOMsrv.ini` from the working directory. `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp:755](../../src/Game/Server/IServerImpl.cpp#L755)). In single player, the client supplies the path to its own `freelancer.ini`.
-
----
-
-## `DACOMsrv.ini` (FLServer only)
-
-[`FLServer.exe`](../../src/FLServer/FLServerApp.cpp#L595) loads [`DACOMsrv.ini`](engine-dacom.md#13-dacomsrvini-server) from its working directory. If DACOM fails to initialise, the server does not start.
+`ServerControl.SetINIPath(<path of FLServer.exe>)` looks for `freelancer.ini` and `SrvLocal-freelancer.ini` beside `FLServer.exe` ([ServerControl.cpp](../../src/FLServer/ServerControl.cpp)). `DALib::Startup` ([FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp)) loads [`DACOMsrv.ini`](engine-dacom.md#13-dacomsrvini-server) from the working directory; if DACOM fails to initialise, the server does not start. `Server.dll` receives the `freelancer.ini` path from the host in `SStartupInfo.IniPath` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)). In single player, the client supplies the path to its own `freelancer.ini`.
 
 ---
 
 ## `freelancer.ini` as read by `FLServer.exe`
 
-`CFLServerApp::ReadFreelancerINI` is called twice at startup, first for `freelancer.ini` and then for `SrvLocal-freelancer.ini` (a missing file is silently skipped), so values in the second file override the first ([FLServerApp.cpp:599](../../src/FLServer/FLServerApp.cpp#L599), [reader L803](../../src/FLServer/FLServerApp.cpp#L803)). Only the sections below are read here; the rest of the file (`[Data]`, `[Initial MP DLLs]`, ...) is read later by `Server.dll`.
-
-| Section | Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `[Freelancer]` | `Data path` | str (whole value) | none | Data directory; opened with `DALib::OpenData` as the game's data root (`DALib::g_DataFileSystem`). The file in `bin\` spells it `data path`; matching is case-insensitive. | [L816](../../src/FLServer/FLServerApp.cpp#L816) |
-| `[Freelancer]` | `AppGUID` | GUID text `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}` | all zero | `FLServer.exe` uses this GUID only to connect to the list server. It must match the GUID of the session the list server hosts (the stock value is `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`). Parsed by `ParseGUID` (the all-zero text gives a zero GUID). | [L821](../../src/FLServer/FLServerApp.cpp#L821) |
-| `[ListServer]` | `hostname` | str (whole value) | `localhost` | Host name or address of the Gun list server. [`gundll.dll`](../re/gundll.md) uses it to report the game server. To switch list servers on the same port, change only this key. | [L832](../../src/FLServer/FLServerApp.cpp#L832) |
-| `[ListServer]` | `port` | float truncated to int (`[0]`) | 39304 (0x9988) | UDP port of the list server (DirectPlay 8). Not range-checked; the library uses its low 16 bits. | [L836](../../src/FLServer/FLServerApp.cpp#L836) |
-| `[Server]` | `death_penalty` | - | - | The original and the decomp ignore `death_penalty`. The commented `name` and `description` keys in `bin\freelancer.ini` also have no effect. Set those values in the startup dialog. | [L847](../../src/FLServer/FLServerApp.cpp#L847) |
-| `[Resources]` | `DLL` | str (whole value) | none | Resource DLL loaded with `LoadLibraryA` and registered for string lookup (`AddResourceDll`). Repeated keys load several. | [L854](../../src/FLServer/FLServerApp.cpp#L854) |
+`CFLServerApp::ReadFreelancerINI` in [FLServerApp.cpp](../../src/FLServer/FLServerApp.cpp) reads `[Freelancer] Data path` and `AppGUID`, `[ListServer]` and `[Resources]`. It reads `freelancer.ini` first and then `SrvLocal-freelancer.ini` (skipped if missing), so the second file overrides the first. The page of [freelancer.ini](freelancer-ini.md) describes the keys and their defaults on the server.
 
 ### Other startup configuration that is not INI
 
-* **Command line** ([FLServerCommandLineInfo.cpp:48](../../src/FLServer/FLServerCommandLineInfo.cpp#L48)). Start each switch with `-` or `/`. Letters are case-insensitive. The server logs and ignores invalid values.
+* **Command line** ([FLServerCommandLineInfo.cpp](../../src/FLServer/FLServerCommandLineInfo.cpp)). Start each switch with `-` or `/`. Letters are case-insensitive. The server logs and ignores invalid values.
 
   | Switch | Argument | Effect (default) |
   |---|---|---|
@@ -42,52 +27,21 @@ The dedicated server uses `FLServer.exe` for startup settings and `Server.dll` f
   | `X` | `+` (or none) / `-` | Unmask / mask FPU exceptions (default masked). |
   | `C` | none | Accept the saved server configuration without showing the startup dialog. (Also falls through into the "unknown switch" message, as in the original.) |
 
-* **`FLServer.cfg`** in the user-data directory is a **binary** file written by the startup dialog (version 3; server name, description, password as wide strings, flags for new players / internet reporting / PvP, `MaxPlayers` int). Values: max players 1..128 (dialog default 16), server name up to 32 characters, description up to 128, password up to 16 ([ServerConfigDlg.cpp:63](../../src/FLServer/ServerConfigDlg.cpp#L63)). It is not an INI file.
-* **`motd.dat`** in the user-data directory: UTF-16 text (at most 0x13FF characters) shown to players on login; read by the server thread ([FLServerApp.cpp:366](../../src/FLServer/FLServerApp.cpp#L366)).
+* **`FLServer.cfg`** in the user-data directory is a **binary** file written by the startup dialog (version 3; server name, description, password as wide strings, flags for new players / internet reporting / PvP, `MaxPlayers` int). Values: max players 1..128 (dialog default 16), server name up to 32 characters, description up to 128, password up to 16 ([ServerConfigDlg.cpp](../../src/FLServer/ServerConfigDlg.cpp)). It is not an INI file.
+* **`motd.dat`** in the user-data directory: UTF-16 text (at most 0x13FF characters) shown to players on login; read by the server thread.
 
 ---
 
 ## `freelancer.ini` as read by `Server.dll`
 
-`IServerImpl::Startup` ([IServerImpl.cpp:126](../../src/Game/Server/IServerImpl.cpp#L126)) runs, in order, with the ini path it was given:
+`IServerImpl::Startup` ([IServerImpl.cpp](../../src/Game/Server/IServerImpl.cpp)) runs, in order, with the ini path it was given:
 
 1. `DataConfig::Startup(iniPath)` - reads every `[Data]` key ([freelancer-ini.md](freelancer-ini.md)); if it fails the following steps are skipped and `Startup` returns false.
-2. `Server_ReadWorldIni(iniPath)` - `[Freelancer] initial_world`.
-3. `Server_LoadInitialDlls(iniPath)` - `[Initial SP DLLs]` / `[Initial MP DLLs]`.
+2. `Server_ReadWorldIni(iniPath)` - [`[Freelancer] initial_world`](freelancer-ini.md#freelancer).
+3. `Server_LoadInitialDlls(iniPath)` - [`[Initial SP DLLs]`](freelancer-ini.md#initial-sp-dlls-and-initial-mp-dlls) in single player, `[Initial MP DLLs]` in multiplayer.
 4. Multiplayer only: `Server_LoadWorldState()` - reads the initial-world file named in step 2.
 
-### `[Freelancer] initial_world`
-
-Source: [IServerImpl.cpp:755](../../src/Game/Server/IServerImpl.cpp#L755).
-
-| Key | Type | Default | Meaning | Source |
-|---|---|---|---|---|
-| `initial_world` | str (whole value, up to 259 chars) | empty | File name of the initial world, relative to the data directory (`bin\freelancer.ini` uses `InitialWorld.ini`). The first occurrence wins; later ones are ignored. Used by `Server_LoadWorldState` (multiplayer startup) and by the restart-file creation (see below). | [L762](../../src/Game/Server/IServerImpl.cpp#L762) |
-
-### `[Initial SP DLLs]` and `[Initial MP DLLs]`
-
-Source: [Dlls.cpp:327](../../src/Game/Server/Dlls.cpp#L327).
-
-The server reads `[Initial SP DLLs]` in single player and `[Initial MP DLLs]` in multiplayer. Each section lists the controller DLLs in creation order. The stock configuration uses `Content.dll` for missions, AI and population.
-
-| Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|
-| `path` | str (whole value, up to 259 chars) | empty | Directory prepended to relative controller DLL names (`pub::DLLLoadLibrary`). Remains set for the whole session. | [L355](../../src/Game/Server/Dlls.cpp#L355) |
-| `DLL` | `[0]` DLL file, `[1]` exported interface name, `[2]` priority | none | One controller per line; repeated keys create controllers in file order. `[0]` and `[1]` are copied with a 259-character limit, `[2]` with a 31-character limit. `[2]` is one of `HIGHEST` (0), `ABOVE_NORMAL` (1), `NORMAL` (2), `BELOW_NORMAL` (3), `LOWEST` (4), case-insensitive. **A missing or unknown priority keeps the priority of the previous `DLL` line** (HIGHEST/0 for the first line). The priority orders the controllers in the dispatch list. | [L363](../../src/Game/Server/Dlls.cpp#L363) |
-
-Example (synthetic):
-
-```ini
-[Initial MP DLLs]
-path = .
-DLL = Content.dll, GameSupport, HIGHEST
-DLL = Content.dll, SpaceSupport, NORMAL
-DLL = Content.dll, SpacePop, LOWEST   ; priority tokens, comments after ';'
-```
-
 ### `[Time]` and reputation in `InitialWorld.ini` / save files
-
-Source: [IServerImpl.cpp:87](../../src/Game/Server/IServerImpl.cpp#L87), [L778](../../src/Game/Server/IServerImpl.cpp#L778).
 
 `Server_LoadWorldState` (multiplayer) opens `<data directory>\<initial_world>`. `Server_LoadSinglePlayerState` (single player, after a character is selected) uses the open reader of the character save file. Both perform the same three steps:
 
@@ -101,27 +55,27 @@ A missing initial-world file is not reported at the open call.
 
 ## System and base files on the server
 
-* `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and pass the reader (or one reader per zone) to it; they read no key themselves ([PubMisc.cpp:576](../../src/Game/Server/PubMisc.cpp#L576), [L592](../../src/Game/Server/PubMisc.cpp#L592), [L376](../../src/Game/Server/Pub.cpp#L376)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
-* **Multiplayer system load** (`CStarSystem::Load`, [StarSystem.cpp:146](../../src/Game/Server/Space/StarSystem.cpp#L146)): the system file is opened and every `[Object]` section is created as a solar via `CSolar::ReadObj` (keys in [archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#system-file-object-sections-through-the-solar-archetypes-csolarreadobj)). In single player the server reuses the solars and asteroid fields the client already built and reads nothing from the system file.
+* `pub::BuildSystemReader` / `pub::BuildBaseReader` / `pub::System::EnumerateZones` only **open** the system file or base file for the calling controller DLL and pass the reader (or one reader per zone) to it; they read no key themselves ([PubMisc.cpp](../../src/Game/Server/PubMisc.cpp)). The system file path is `universe.ini` `[system] file` made absolute against the universe directory (an unopenable file logs "missing System file"); the base file path is the data directory plus `[Base] file` (no message when it cannot be opened). See [systems-and-bases.md](systems-and-bases.md).
+* **Multiplayer system load** (`CStarSystem::Load`, [StarSystem.cpp](../../src/Game/Server/Space/StarSystem.cpp)): the system file is opened and every `[Object]` section is created as a solar via `CSolar::ReadObj` ([keys](world-data.md#25-object)). In single player the server reuses the solars and asteroid fields the client already built and reads nothing from the system file.
 
 ### Asteroid fields on the server
 
-`SrvAsteroidSystem::Load` ([SrvAsteroid.cpp:225](../../src/Game/Server/Space/SrvAsteroid.cpp#L225), multiplayer system load only) reads every `[Asteroids]` section of the system file:
+`SrvAsteroidSystem::Load` ([SrvAsteroid.cpp](../../src/Game/Server/Space/SrvAsteroid.cpp), multiplayer system load only) reads every `[Asteroids]` section of the system file:
 
-| Key | Type | Default | Meaning | Source |
-|---|---|---|---|---|
-| `file` | str (whole value, up to 255 chars) | empty | Asteroid-field file, relative to the data directory. | [L244](../../src/Game/Server/Space/SrvAsteroid.cpp#L244) |
-| `zone` | str (whole value, up to 63 chars) | empty | Nickname of the zone the field fills. | [L252](../../src/Game/Server/Space/SrvAsteroid.cpp#L252) |
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `file` | str (whole value, up to 255 chars) | empty | Asteroid-field file, relative to the data directory. |
+| `zone` | str (whole value, up to 63 chars) | empty | Nickname of the zone the field fills. |
 
 The server silently skips sections missing either value. If `zone` names a zone outside this system or one that does not exist, the server logs an error and skips the field.
 
-[`SrvAsteroidField::Load`](../../src/Game/Server/Space/SrvAsteroid.cpp#L348) truncates `cube_size` and `fill_dist` to integers. The original server also truncates `empty_cube_frequency`, so `0.5` becomes 0. The decomp [preserves the fraction](../retail_bugs_fixed.md) so the server and client agree on which cubes are empty (GA-074).
+[`SrvAsteroidField::Load`](../../src/Game/Server/Space/SrvAsteroid.cpp) truncates `cube_size` and `fill_dist` to integers. The original server also truncates `empty_cube_frequency`, so `0.5` becomes 0. The decomp [preserves the fraction](../retail_bugs_fixed.md) so the server and client agree on which cubes are empty (GA-074).
 
-| Key | Type | Default | Meaning | Source |
-|---|---|---|---|---|
-| `cube_size` | int | 250 (or the field's current size) | Edge length of a grid cube. | [L364](../../src/Game/Server/Space/SrvAsteroid.cpp#L364) |
-| `fill_dist` | int | 0 | Distance around the player within which cubes are populated. | [L366](../../src/Game/Server/Space/SrvAsteroid.cpp#L366) |
-| `empty_cube_frequency` | float | 0 | Fraction of cubes left empty. | [L368](../../src/Game/Server/Space/SrvAsteroid.cpp#L368) |
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `cube_size` | int | 250 (or the field's current size) | Edge length of a grid cube. |
+| `fill_dist` | int | 0 | Distance around the player within which cubes are populated. |
+| `empty_cube_frequency` | float | 0 | Fraction of cubes left empty. |
 
 `AsteroidField::Load` reads the file again for `[Cube]`, `[Exclusion Zones]` and `[LootableZone]` ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md#asteroid-field-files-asteroidfieldload)).
 
@@ -129,60 +83,7 @@ The server silently skips sections missing either value. If `zone` names a zone 
 
 ## Fuse files
 
-The repeated `[Data] fuses` keys (`bin\freelancer.ini`: `fx\fuse.ini` and `fx\fuse_*.ini`) are queued by `DataConfig` and loaded by `ServerFuseDB::LoadFile` in list order ([ServerFuse.cpp:1116](../../src/Game/Server/ServerFuse.cpp#L1116)); the client loads the same files with its own reader ([client-world-fx-effects.md](client-world-fx-effects.md)). Fuses are referenced by nickname from the `fuse` keys of ship/solar archetypes and collision groups ([archetypes-ships-solars-asteroids.md](archetypes-ships-solars-asteroids.md)).
-
-[Each `[fuse]`](../../src/Game/Server/ServerFuse.cpp#L80) includes the action sections up to the next `[fuse]`. The server keeps the first definition of each name, sorts actions by `at_t` and skips unknown sections.
-
-### `[fuse]`
-
-Source: [Fuse.cpp:261](../../src/Game/Common/Archetypes/Fuse.cpp#L261).
-
-| Key | Type | Default | Meaning | Source |
-|---|---|---|---|---|
-| `name` | id (whole value) | 0 | Fuse nickname. | [L271](../../src/Game/Common/Archetypes/Fuse.cpp#L271) |
-| `lifetime` | float | -1.0 | Duration of the fuse in seconds; the burn position advances by `dt / lifetime`. Not validated (a value of 0 or less is used as is). | [L273](../../src/Game/Common/Archetypes/Fuse.cpp#L273) |
-| `death_fuse` | bool | false | While a death fuse burns on an object, hits from the world (collision, gun, missile, mine, explosion, zone damage) destroy neither the object nor its collision groups. Fuse damage still does. | [L275](../../src/Game/Common/Archetypes/Fuse.cpp#L275) |
-
-### Keys of every action section
-
-| Key | Type | Default | Meaning | Source |
-|---|---|---|---|---|
-| `at_t` | float `[0]`, optional float `[1]` | -1.0 (unset) | Trigger position along the fuse timeline (0..1 of the lifetime). With a second value the position is a **random** value between the two, picked when the fuse ignites. | [Fuse.cpp:184](../../src/Game/Common/Archetypes/Fuse.cpp#L184) |
-
-### Action sections
-
-Each section reads `at_t` plus the keys below; unknown keys are ignored. Names are case-insensitive unless a comparison is called out as case-sensitive.
-
-| Section | Key | Type | Default | Meaning / allowed values | Source |
-|---|---|---|---|---|---|
-| `[ignite_fuse]` | `fuse` | id (whole value) | 0 | Fuse to light. | [L210](../../src/Game/Server/ServerFuse.cpp#L210) |
-| | `fuse_t` | float | 0.0 | Start position given to the lit fuse. | [L212](../../src/Game/Server/ServerFuse.cpp#L212) |
-| `[destroy_root]` | - | - | - | No own keys; destroys the object. | [L266](../../src/Game/Server/ServerFuse.cpp#L266) |
-| `[damage_root]` | `damage_type` | `absolute` or other | can kill | `absolute` (case-insensitive) means the damage cannot kill the object; any other text means it can. | [L306](../../src/Game/Server/ServerFuse.cpp#L306) |
-| | `hitpoints` | int | 0 | Hit points removed. | [L314](../../src/Game/Server/ServerFuse.cpp#L314) |
-| `[destroy_group]` | `group_name` | cstr | empty | Collision-group name (`obj` of a `[CollisionGroup]`); the text `random` (case-insensitive) picks a random living group. | [L368](../../src/Game/Server/ServerFuse.cpp#L368) |
-| | `fate` | `debris` \| `disappear` | 0 | Case-sensitive, at most 31 chars. `debris` = 2, `disappear` = 3; any other value leaves 0. | [L372](../../src/Game/Server/ServerFuse.cpp#L372) |
-| `[damage_group]` | `group_name` | cstr | empty | As above (no `random` handling). | [L475](../../src/Game/Server/ServerFuse.cpp#L475) |
-| | `damage_type` | `absolute` or other | can kill | `absolute` (case-sensitive here) = cannot kill. | [L479](../../src/Game/Server/ServerFuse.cpp#L479) |
-| | `hitpoints` | int | 0 | Hit points removed. | [L489](../../src/Game/Server/ServerFuse.cpp#L489) |
-| `[destroy_hp_attachment]` | `hardpoint` | cstr | empty | Hardpoint whose attachment is destroyed; `random` (case-insensitive) picks one. | [L546](../../src/Game/Server/ServerFuse.cpp#L546) |
-| | `fate` | `debris` \| `disappear` \| `loot` | 0 | Case-sensitive: `debris` = 2, `disappear` = 3, `loot` = 5; others leave 0. | [L550](../../src/Game/Server/ServerFuse.cpp#L550) |
-| `[damage_hp_attachment]` | `hardpoint` | cstr | empty | Hardpoint whose attachment is damaged. | [L661](../../src/Game/Server/ServerFuse.cpp#L661) |
-| | `damage_type` | `absolute` or other | can kill | `absolute` (case-sensitive) = cannot kill. | [L665](../../src/Game/Server/ServerFuse.cpp#L665) |
-| | `hitpoints` | int | 0 | Hit points removed. | [L675](../../src/Game/Server/ServerFuse.cpp#L675) |
-| `[impulse]` | `hardpoint` | cstr | empty | Hardpoint the impulse is applied at. | [L736](../../src/Game/Server/ServerFuse.cpp#L736) |
-| | `force` | float | 0.0 | Impulse magnitude. | [L740](../../src/Game/Server/ServerFuse.cpp#L740) |
-| | `radius` | float | 0.0 | Radius of effect. | [L744](../../src/Game/Server/ServerFuse.cpp#L744) |
-| | `damage` | float | 0.0 | Damage dealt. | [L748](../../src/Game/Server/ServerFuse.cpp#L748) |
-| | `pos_offset` | float x3 | 0, 0, 0 | Offset from the hardpoint. | [L752](../../src/Game/Server/ServerFuse.cpp#L752) |
-| `[tumble]` | `ang_drag_scale` | float | 1.0 | Scale of angular drag while tumbling. | [L860](../../src/Game/Server/ServerFuse.cpp#L860) |
-| | `turn_throttle_x`, `_y`, `_z` | float `[0]` low, float `[1]` high | 0..1 | Random range of the turn input on that axis. | [L864](../../src/Game/Server/ServerFuse.cpp#L864), [L869](../../src/Game/Server/ServerFuse.cpp#L869), [L874](../../src/Game/Server/ServerFuse.cpp#L874) |
-| | `throttle` | float `[0]` low, float `[1]` high | 0, 0 | Random range of the throttle. | [L879](../../src/Game/Server/ServerFuse.cpp#L879) |
-| | `engine_kill` | bool | false | Engine is disabled. | [L884](../../src/Game/Server/ServerFuse.cpp#L884) |
-| `[make_invincible]` | `turn_on` | bool | true | Switch invincibility on or off. | [L996](../../src/Game/Server/ServerFuse.cpp#L996) |
-| `[dump_cargo]` | `origin_hardpoint` | cstr (`[0]`) | empty | Hardpoint cargo is ejected from. | [L1050](../../src/Game/Server/ServerFuse.cpp#L1050) |
-
-(The `Tumble` clone of an action keeps the constructor's turn-throttle ranges; this only matters to code that copies fuses.)
+`ServerFuseDB::LoadFile` in [ServerFuse.cpp](../../src/Game/Server/ServerFuse.cpp) reads the files of the `[Data] fuses` keys. See [fuses](client-world-fx-effects.md#5-fuses-data-fuses) for the actions of client and server.
 
 ---
 
@@ -193,5 +94,5 @@ Character saves, `Restart.fl`, `AutoSave.fl`, the new-character templates (`NewC
 See [save files and templates](saves-and-initial-world.md) for the `[Player]` keys, file encoding and template placeholders.
 
 - **Locations.** The server stores character saves under `<user data>\Accts[\MultiPlayer]\<account directory>`. Single player also stores the restart file and autosave there. Templates are in the directory of the executable. See [save locations and overrides](saves-and-initial-world.md).
-- **Reading `[Player]`.** `PlayerData::LoadSaveRecord` ([CharacterFile.cpp:334](../../src/Game/Server/CharacterFile.cpp#L334)) reads only `[Player]` sections (passing the reader on to controllers via `PLAYER_LOAD`); `PlayerDB::ReadCharacterName` ([PlayerDB.cpp:1186](../../src/Game/Server/PlayerDB.cpp#L1186)) scans only `name` from the first `[Player]` section to populate the character list.
-- **New-character templates.** `PlayerData::CreateNewCharacter` ([CharacterFile.cpp:1513](../../src/Game/Server/CharacterFile.cpp#L1513)) fills placeholders from `[Data] NewCharDB` ([world-data.md](world-data.md)). If all four lookups fail (faction, package, home base and pilot), the server creates no file. An unreadable or `FLSG` template leaves an empty file. `PlayerDB::CreateRestartFile` ([PlayerDB.cpp:1331](../../src/Game/Server/PlayerDB.cpp#L1331)) copies `NewPlayer.fl` to `Restart.fl` and appends the initial-world file.
+- **Reading `[Player]`.** `PlayerData::LoadSaveRecord` ([CharacterFile.cpp](../../src/Game/Server/CharacterFile.cpp)) reads only `[Player]` sections (passing the reader on to controllers via `PLAYER_LOAD`); `PlayerDB::ReadCharacterName` ([PlayerDB.cpp](../../src/Game/Server/PlayerDB.cpp)) scans only `name` from the first `[Player]` section to populate the character list.
+- **New-character templates.** `PlayerData::CreateNewCharacter` fills placeholders from `[Data] NewCharDB` ([world-data.md](world-data.md)). If all four lookups fail (faction, package, home base and pilot), the server creates no file. An unreadable or `FLSG` template leaves an empty file. `PlayerDB::CreateRestartFile` copies `NewPlayer.fl` to `Restart.fl` and appends the initial-world file.
