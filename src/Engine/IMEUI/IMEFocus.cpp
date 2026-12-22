@@ -451,8 +451,6 @@ const IMEUIAPPEARANCE* IMEFocus::GetDefaultAppearance()
     memset(&s_DefaultAppearance, 0, sizeof(s_DefaultAppearance));
     s_DefaultAppearanceReady = true;
     HMODULE module = LoadLibraryW(L"ImeUi.dll");
-    if (module == nullptr)
-        module = LoadLibraryA("ImeUi.dll");
     s_DefaultAppearance.SymbolFont = &s_SymbolFont;
     s_DefaultAppearance.SymbolOnColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_SYMBOL_ON_COLOR));
     s_DefaultAppearance.SymbolOffColor = ParseAppearanceNumber(LoadAppearanceString(module, APPEARANCE_STRING_SYMBOL_OFF_COLOR));

@@ -39,13 +39,6 @@ namespace
     constexpr int FLAG_TEXT_LIMIT = TEXT_SIZE - 2;
     // The "if" nesting ReadBlock accepts, below this depth.
     constexpr int MAX_IF_DEPTH = 0x10;
-
-    // Windows builds that tell the versions apart.
-    constexpr DWORD NT5_MAJOR_VERSION = 5;   // Windows 2000 and Windows XP
-    constexpr DWORD WIN_XP_BUILD = 2600;
-    constexpr DWORD WIN95_BUILD = 950;
-    constexpr DWORD WIN98_BUILD = 1998;
-    constexpr DWORD WIN98_SE_BUILD = 2222;
 } // namespace
 
 // Types and helpers local to this file.
@@ -606,30 +599,8 @@ bool MgsdbDatabase::ReadIfKey(unsigned long* current, int* kind)
             }
             else if (Match("os"))
             {
-                OSVERSIONINFOA version;
-                version.dwOSVersionInfoSize = sizeof(version);
-#pragma warning(push)
-#pragma warning(disable : 4996)
-                GetVersionExA(&version);
-#pragma warning(pop)
-                if (version.dwPlatformId == VER_PLATFORM_WIN32_NT)
-                {
-                    *current = MGSDB_OS_WIN_XP;
-                    if (version.dwMajorVersion == NT5_MAJOR_VERSION &&
-                        version.dwBuildNumber < WIN_XP_BUILD)
-                        *current = MGSDB_OS_WIN2K;
-                }
-                else
-                {
-                    // Windows 95, 98 and Me keep the build number in the low word.
-                    *current = MGSDB_OS_WIN_ME;
-                    if ((version.dwBuildNumber & 0xFFFF) < WIN98_SE_BUILD + 1)
-                        *current = MGSDB_OS_WIN98_SE;
-                    if ((version.dwBuildNumber & 0xFFFF) < WIN98_BUILD + 1)
-                        *current = MGSDB_OS_WIN98;
-                    if ((version.dwBuildNumber & 0xFFFF) < WIN95_BUILD + 1)
-                        *current = MGSDB_OS_WIN95;
-                }
+                // The database knows no later Windows than XP.
+                *current = MGSDB_OS_WIN_XP;
                 *kind = MGSDB_KIND_OS;
                 m_Cursor += strlen("os");
             }

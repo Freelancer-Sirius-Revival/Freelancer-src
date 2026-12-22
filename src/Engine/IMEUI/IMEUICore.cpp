@@ -84,12 +84,6 @@ namespace
     // The composition bounds until IMEUI_SetFontAppearance sets the input box's.
     constexpr LONG DEFAULT_BOUNDS_WIDTH = 640;
     constexpr LONG DEFAULT_BOUNDS_HEIGHT = 480;
-    // Windows 95 is 4.0; a later 4.x version (Windows 98, Me) has the wide IME functions.
-    constexpr DWORD WINDOWS_95_MAJOR_VERSION = 4;
-    constexpr DWORD WINDOWS_95_MINOR_VERSION = 0;
-    // Windows XP is 5.1; the IME status window is opened again only from XP with a service pack.
-    constexpr DWORD WINDOWS_XP_MAJOR_VERSION = 5;
-    constexpr DWORD WINDOWS_XP_MINOR_VERSION = 1;
 
     // The opaque alpha byte of a composition background drawn at IME_SUPPORT_DRAW_COMPOSITION.
     constexpr DWORD COLOR_OPAQUE_ALPHA = 0xff000000;
@@ -146,9 +140,6 @@ namespace
         MODIFIER_SHIFT = 2,
         MODIFIER_COUNT = 3,
     };
-
-    // IMEUI_SetActive's test of the IME status window before it is made.
-    constexpr int DEFAULT_WINDOW_SUPPORT_UNKNOWN = -1;
 } // namespace
 
 // Global variables
@@ -182,10 +173,7 @@ PfnSendkeyFn g_SendKey = NULL;
 namespace
 {
     void SendComposition();
-    bool s_UnicodeWindow = true;
-    bool s_UnicodeIME = true;
     bool s_CapturedContextFlag = false;
-    OSVERSIONINFOA s_Version = { sizeof(OSVERSIONINFOA) };
     DWORD s_CodePage = 0;
     BYTE s_LeadBytes[256] = {};
     const wchar_t* s_LanguageSymbol = LANGUAGE_SYMBOL_LATIN;
@@ -197,7 +185,6 @@ namespace
     void SetupReadingApi();
     DWORD AllocateCandidates(HIMC context, DWORD index, CANDIDATELIST** output);
     void FormatCandidate(wchar_t* destination, int number, const wchar_t* source);
-    LONG GetComposition(HIMC context, DWORD kind, void* output, DWORD capacity);
     void SendKey(unsigned key, unsigned count);
     void RemoveComposition(HWND window, bool all, int newLength);
     void ResetComposition();
@@ -296,9 +283,6 @@ namespace
 bool IMEUI_Initialize(HWND window, bool disabled)
 {
     g_MessageWindow = window;
-    #pragma warning(suppress: 4996) // The platform branch uses GetVersionExA.
-    GetVersionExA(&s_Version);
-    s_UnicodeIME = s_Version.dwPlatformId == VER_PLATFORM_WIN32_NT || s_Version.dwMajorVersion > WINDOWS_95_MAJOR_VERSION || (s_Version.dwMajorVersion == WINDOWS_95_MAJOR_VERSION && s_Version.dwMinorVersion > WINDOWS_95_MINOR_VERSION);
     HMODULE library = LoadLibraryA("imm32.dll");
     if (!library)
     {
@@ -311,7 +295,6 @@ bool IMEUI_Initialize(HWND window, bool disabled)
     s_UnlockImcc = reinterpret_cast<PfnUnlockimccFn>(GetProcAddress(library, "ImmUnlockIMCC"));
     s_ImmDisableTextFrameService = reinterpret_cast<PfnImmdisabletextframeserviceFn>(GetProcAddress(library, "ImmDisableTextFrameService"));
     if (s_ImmDisableTextFrameService) s_ImmDisableTextFrameService(ALL_THREADS_OF_PROCESS);
-    s_UnicodeWindow = s_Version.dwPlatformId == VER_PLATFORM_WIN32_NT || IsWindowUnicode(window);
     g_Initialized = true;
     if (!s_CapturedContextFlag)
     {
@@ -531,7 +514,7 @@ void IMEUI_FinalizeString(bool sendMsg)
 // Helpers local to this file.
 namespace
 {
-    // Prefer the input box callback. The ANSI fallback also sends the terminating byte.
+    // To the input box callback, or to the window when there is none.
     void SendComposition()
     {
         if (g_SendChar)
@@ -539,17 +522,10 @@ namespace
             for (int index = 0; g_Composition[index]; ++index)
                 g_SendChar(g_Composition[index]);
         }
-        else if (s_UnicodeWindow)
+        else
         {
             for (int index = 0; g_Composition[index]; ++index)
                 SendMessageW(g_Window, WM_CHAR, g_Composition[index], 0);
-        }
-        else
-        {
-            char bytes[512];
-            int count = WideCharToMultiByte(IMEUI_GetCodePage(), 0, g_Composition, -1, bytes, sizeof(bytes), NULL, NULL);
-            for (int index = 0; index < count; ++index)
-                SendMessageA(g_Window, WM_CHAR, (unsigned char)bytes[index], 0);
         }
     }
 } // namespace
@@ -744,14 +720,11 @@ namespace
             record = *reinterpret_cast<BYTE**>(privateObject + CHS42_TYPING_RECORD_SLOT);
             if (record)
             {
-                // The Unicode record on Windows NT, the ANSI one otherwise.
-                bool nt = s_Version.dwPlatformId == VER_PLATFORM_WIN32_NT;
-                text.Length = *reinterpret_cast<unsigned*>(
-                    record + (nt ? offsetof(IMETypingInfoW, Length) : offsetof(IMETypingInfoA, Length)));
-                text.Error = *reinterpret_cast<unsigned*>(
-                    record + (nt ? offsetof(IMETypingInfoW, Error) : offsetof(IMETypingInfoA, Error)));
-                text.Characters = record + offsetof(IMETypingInfoW, Reading);
-                text.Unicode = nt;
+                const IMETypingInfoW* typing = reinterpret_cast<const IMETypingInfoW*>(record);
+                text.Length = typing->Length;
+                text.Error = typing->Error;
+                text.Characters = typing->Reading;
+                text.Unicode = true;
             }
             break;
         case IME_ID_CHT_5_0:
@@ -1133,7 +1106,7 @@ namespace
         wchar_t text[MAX_COMPSTRING_SIZE];
         if (messageData & GCS_RESULTSTR)
         {
-            DWORD size = GetComposition(context, GCS_RESULTSTR, text, MAX_COMPSTRING_SIZE);
+            DWORD size = ImmGetCompositionStringW(context, GCS_RESULTSTR, text, MAX_COMPSTRING_SIZE);
             // An IMM error (negative) gives an empty string.
             if ((LONG)size < 0)
                 size = 0;
@@ -1146,14 +1119,14 @@ namespace
         }
         if (messageData & GCS_COMPSTR)
         {
-            DWORD size = GetComposition(context, GCS_COMPSTR, text, MAX_COMPSTRING_SIZE);
+            DWORD size = ImmGetCompositionStringW(context, GCS_COMPSTR, text, MAX_COMPSTRING_SIZE);
             if ((LONG)size < 0)
                 size = 0;
             text[(size & ~1u) / 2] = 0;
             int length = (int)wcslen(text);
             RemoveComposition(g_Window, false, length);
             wcscpy(g_Composition, text);
-            LONG attributeSize = GetComposition(context, GCS_COMPATTR, s_CompositionAttributes, MAX_COMPSTRING_SIZE);
+            LONG attributeSize = ImmGetCompositionStringW(context, GCS_COMPATTR, s_CompositionAttributes, MAX_COMPSTRING_SIZE);
             // The terminator stays inside the array: no attributes on an IMM error, the last
             // one cut when the IMM fills the whole array.
             if (attributeSize < 0)
@@ -1180,7 +1153,7 @@ namespace
                     if (s_HorizontalReading) AssembleReading();
                 }
             }
-            g_ClientCaret = GetComposition(context, GCS_CURSORPOS, NULL, 0);
+            g_ClientCaret = ImmGetCompositionStringW(context, GCS_CURSORPOS, NULL, 0);
             g_CompositionCursor = g_ClientCaret;
             if (g_SupportLevel == IME_SUPPORT_SEND_COMPOSITION)
             {
@@ -1508,81 +1481,20 @@ namespace
     // Return the byte size of a wide candidate list. The caller owns the malloc buffer.
     DWORD AllocateCandidates(HIMC context, DWORD index, CANDIDATELIST** output)
     {
-        DWORD size = s_UnicodeIME ? ImmGetCandidateListW(context, index, NULL, 0) : ImmGetCandidateListA(context, index, NULL, 0);
+        DWORD size = ImmGetCandidateListW(context, index, NULL, 0);
         if (!size) return 0;
         CANDIDATELIST* list = static_cast<CANDIDATELIST*>(malloc(size));
-        if (s_UnicodeIME)
-        {
-            *output = list;
-            return ImmGetCandidateListW(context, index, list, size);
-        }
         if (!list) return 0;
-        DWORD result = ImmGetCandidateListA(context, index, list, size);
-        if (!result)
+        size = ImmGetCandidateListW(context, index, list, size);
+        if (!size)
         {
             free(list);
             return 0;
         }
-        DWORD unicodeSize = list->dwOffset[0];
-        for (DWORD candidateIndex = 0; candidateIndex < list->dwCount; ++candidateIndex)
-        {
-            const char* text = reinterpret_cast<const char*>(list) + list->dwOffset[candidateIndex];
-            unicodeSize += MultiByteToWideChar(s_CodePage, 0, text, -1, NULL, 0) * 2;
-        }
-        CANDIDATELIST* converted = static_cast<CANDIDATELIST*>(malloc(unicodeSize));
-        *output = converted;
-        memcpy(converted, list, list->dwOffset[0]);
-        wchar_t* next = reinterpret_cast<wchar_t*>(reinterpret_cast<BYTE*>(converted) + list->dwOffset[0]);
-        for (DWORD candidateIndex = 0; candidateIndex < list->dwCount; ++candidateIndex)
-        {
-            converted->dwOffset[candidateIndex] = (DWORD)(reinterpret_cast<BYTE*>(next) - reinterpret_cast<BYTE*>(converted));
-            const char* text = reinterpret_cast<const char*>(list) + list->dwOffset[candidateIndex];
-            next += MultiByteToWideChar(s_CodePage, 0, text, -1, next, 256);
-        }
-        free(list);
-        return unicodeSize;
+        *output = list;
+        return size;
     }
 
-    // String results count bytes. The ANSI converter takes capacity in wide characters.
-    LONG GetComposition(HIMC context, DWORD kind, void* output, DWORD capacity)
-    {
-        if (s_UnicodeIME) return ImmGetCompositionStringW(context, kind, output, capacity);
-        char bytes[512];
-        LONG result = ImmGetCompositionStringA(context, kind, bytes, sizeof(bytes));
-        if (kind == GCS_CURSORPOS) return (DWORD)result >> 1;
-        if (kind == GCS_COMPATTR)
-        {
-            if (result < 0)
-                return result;
-            char text[512];
-            LONG textResult = ImmGetCompositionStringA(context, GCS_COMPSTR, text, sizeof(text));
-            if (!textResult) textResult = ImmGetCompositionStringA(context, GCS_RESULTSTR, text, sizeof(text));
-            if (!textResult) return result;
-            BYTE* next = static_cast<BYTE*>(output);
-            // At most capacity attributes are written.
-            for (unsigned index = 0;
-                 index < (unsigned)result && (DWORD)(next - static_cast<BYTE*>(output)) < capacity;
-                 ++index)
-            {
-                *next++ = (BYTE)bytes[index];
-                if (s_LeadBytes[(BYTE)text[index]]) ++index;
-            }
-            return (LONG)(next - static_cast<BYTE*>(output));
-        }
-        if ((kind == GCS_COMPSTR || kind == GCS_RESULTSTR) && result)
-        {
-            // A negative result is an IMM error; a full buffer loses its last byte to the
-            // terminator.
-            if (result < 0)
-                return 0;
-            if (result >= (LONG)sizeof(bytes))
-                result = sizeof(bytes) - 1;
-            bytes[result] = 0;
-            LONG converted = MultiByteToWideChar(s_CodePage, 0, bytes, -1, static_cast<wchar_t*>(output), capacity);
-            result = converted ? converted * 2 - 2 : 0;
-        }
-        return result;
-    }
     void UpdateReadingOrientation(DWORD id)
     {
         DWORD layout = (DWORD)reinterpret_cast<UINT_PTR>(g_KeyboardLayout);
@@ -1630,15 +1542,12 @@ namespace
 void IMEUI_SetActive(bool inactive)
 {
     static bool previousInactive = true;
-    static int defaultWindowSupported = DEFAULT_WINDOW_SUPPORT_UNKNOWN;
     static DWORD savedFloatingFlags = 0;
     bool transition = previousInactive || inactive;
     previousInactive = inactive;
     if (!transition) return;
-    if (defaultWindowSupported == DEFAULT_WINDOW_SUPPORT_UNKNOWN)
-        defaultWindowSupported = s_Version.dwPlatformId == VER_PLATFORM_WIN32_NT && s_Version.dwMajorVersion >= WINDOWS_XP_MAJOR_VERSION && (s_Version.dwMinorVersion > WINDOWS_XP_MINOR_VERSION || (s_Version.dwMinorVersion == WINDOWS_XP_MINOR_VERSION && lstrlenA(s_Version.szCSDVersion) != 0));
     HWND imeWindow = ImmGetDefaultIMEWnd(g_Window);
-    if (imeWindow && inactive && defaultWindowSupported) SendMessageA(imeWindow, WM_IME_CONTROL, IMC_OPENSTATUSWINDOW, 0);
+    if (imeWindow && inactive) SendMessageA(imeWindow, WM_IME_CONTROL, IMC_OPENSTATUSWINDOW, 0);
     if (SUCCEEDED(CoInitialize(NULL)))
     {
         ITfLangBarMgr* manager = NULL;

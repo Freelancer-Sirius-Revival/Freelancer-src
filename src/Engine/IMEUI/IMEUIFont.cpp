@@ -1,42 +1,17 @@
 // Implementation of CImeUiFont: creating the GDI font from a LOGFONT, measuring text, and drawing
 // through the owning input box.
 //
-// IMEUI_GetTextExtent picks the wide or the multi-byte GDI call by Windows platform.
-//
 // Retail: imeui.dll, class CImeUiFont.
 
 #include "IMEUIFont.h"
 #include <cstring>
 #include <cwchar>
-#include <vector>
 
 // Caret prefixes use an explicit count, not NUL termination.
 // Retail: 0x067120f0
 BOOL IMEUI_GetTextExtent(HDC dc, const wchar_t* text, int count, SIZE* size)
 {
-    static bool checked = false;
-    static bool windowsNt = false;
-    if (!checked)
-    {
-        checked = true;
-        OSVERSIONINFOW version;
-        version.dwOSVersionInfoSize = sizeof(version);
-        #pragma warning(suppress: 4996) // The platform branch uses GetVersionExW.
-        GetVersionExW(&version);
-        windowsNt = version.dwPlatformId == VER_PLATFORM_WIN32_NT;
-    }
-    if (windowsNt)
-        return GetTextExtentPoint32W(dc, text, count, size);
-    int const byteCount = WideCharToMultiByte(CP_ACP, 0, text, count, nullptr, 0, nullptr, nullptr);
-    if (byteCount == 0)
-    {
-        if (text == nullptr || *text != 0)
-            return FALSE;
-        return GetTextExtentPoint32A(dc, "", 0, size);
-    }
-    std::vector<char> buffer(byteCount);
-    WideCharToMultiByte(CP_ACP, 0, text, count, buffer.data(), byteCount, nullptr, nullptr);
-    return GetTextExtentPoint32A(dc, buffer.data(), byteCount, size);
+    return GetTextExtentPoint32W(dc, text, count, size);
 }
 
 CImeUiFont::CImeUiFont(IMEInputBox* owner)
