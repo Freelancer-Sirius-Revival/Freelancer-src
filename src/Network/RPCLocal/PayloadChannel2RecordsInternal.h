@@ -19,12 +19,10 @@
 // ===========================================================================
 // Channel-2 payload structures (server -> client).
 //
-// Sender and receiver as for channel 1. Two conventions differ from channel 1:
-//   1. For one family of types the literal 1 that replaces the session id is passed by
-//      reference, because the method takes uint const&; those senders also dereference
-//      their own first argument. Each codec notes which convention its type uses.
-//   2. Five types (0x02, 0x06, 0x0a, 0x21, 0x22) deliver out of file-static storage instead of a
-//      stack struct (not re-entrant).
+// Sender and receiver as for channel 1. One convention differs from channel 1: for one family
+// of types the literal 1 that replaces the session id is passed by reference, because the
+// method takes uint const&; those senders also dereference their own first argument. Each
+// codec notes which convention its type uses.
 // ===========================================================================
 
 // --- shared shapes -------------------------------------------------------
@@ -73,8 +71,8 @@ struct PayloadServerSetHullStatus
 };
 
 // ch2 0x06 FLPACKET_SERVER_DESTROYOBJECT.
-// The receiver delivers through file statics, writing the second field as a zero-extended
-// dword. ServerDestroyObjectInfo is in IClientArgs.h.
+// The receiver zero-extends the second field to a dword. ServerDestroyObjectInfo is in
+// IClientArgs.h.
 struct PayloadServerDestroyObject
 {
     unsigned int ObjectID;
@@ -84,9 +82,8 @@ struct PayloadServerDestroyObject
 // ch2 0x07 FLPACKET_SERVER_LAUNCH. The payload is the argument record ServerLaunchInfo
 // (IClientArgs.h, built by Server.dll's IServerImpl::PlayerLaunch).
 
-// ch2 0x0a FLPACKET_SERVER_ACTIVATEOBJECT. The receiver delivers through file statics. The
-// payload is the argument struct, so PayloadServerActivateObject is declared in
-// IClientArgs.h.
+// ch2 0x0a FLPACKET_SERVER_ACTIVATEOBJECT. The payload is the argument struct, so
+// PayloadServerActivateObject is declared in IClientArgs.h.
 
 // ch2 0x0b FLPACKET_SERVER_LAND. Three dwords, order preserved: the payload is
 // ServerLandInfo (IClientArgs.h) as it stands.
@@ -215,8 +212,8 @@ struct PayloadServerConnectResponse
 // ServerCharSelectVerifiedInfo (IClientArgs.h); its Field_0x04 is not copied and is delivered
 // as zero.
 
-// ch2 0x22 FLPACKET_SERVER_SYSTEM_SWITCH_IN. The receiver delivers through a file static.
-// The payload is the argument struct; PayloadServerSystemSwitchIn is in IClientArgs.h.
+// ch2 0x22 FLPACKET_SERVER_SYSTEM_SWITCH_IN. The payload is the argument struct;
+// PayloadServerSystemSwitchIn is in IClientArgs.h.
 
 // ch2 0x2a FLPACKET_SERVER_ADJUSTATTITUDE. The payload is the
 // argument struct; PayloadServerAdjustAttitude is in IClientArgs.h.

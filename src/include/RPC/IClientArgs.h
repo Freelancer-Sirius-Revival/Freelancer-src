@@ -66,8 +66,7 @@ struct PayloadServerActivateObject
 
 // ---------------------------------------------------------------------------
 // IClient::SendServerSystemSwitchIn, FLPACKET_SERVER_SYSTEM_SWITCH_IN (channel 2, opcode
-// 0x22). The sender writes the fields in struct order; the receiver copies all nine dwords
-// into a file-static block and passes its address.
+// 0x22). The payload is this struct as it stands.
 //
 // Its only builder is Server.dll's CStarSystem::ArriveShip: the ship's id, the jump object's
 // GetTypeBits() (0 when there is none), *Pos, and MatrixToQuaternion(*Orient).
@@ -360,10 +359,8 @@ struct ServerSetGroupFeelingsInfo
 // IClient::SendServerSystemSwitchOut, FLPACKET_SERVER_SYSTEM_SWITCH_OUT (channel 2, opcode
 // 0x21).
 //
-// rpclocal's sender copies the two dwords into the packet and its receiver spills them into a
-// file-static pair. Server.dll's builder puts the object id at +0x00 and the destination at +0x04;
-// freelancer.exe reads them as the ship and the gate. The payload is this struct as it
-// stands.
+// Server.dll's builder puts the object id at +0x00 and the destination at +0x04; freelancer.exe
+// reads them as the ship and the gate. The payload is this struct as it stands.
 // ---------------------------------------------------------------------------
 struct ServerSystemSwitchOutInfo
 {
@@ -397,9 +394,8 @@ static_assert(sizeof(ServerLandInfo) == 0x0c, "LAND argument struct 0x0c");
 // ---------------------------------------------------------------------------
 // IClient::SendServerDestroyObject, FLPACKET_SERVER_DESTROYOBJECT (channel 2, opcode 0x06).
 // CObserver builds it with the whole destroy kind; the senders put the object id and the
-// kind's low byte on the wire; the receivers zero-extend that byte into a file-static record
-// and pass its address, and freelancer.exe reads the whole dword. The wire shape is
-// PayloadServerDestroyObject (PayloadChannel2RecordsInternal.h).
+// kind's low byte on the wire; the receivers zero-extend that byte, and freelancer.exe reads the
+// whole dword. The wire shape is PayloadServerDestroyObject (PayloadChannel2RecordsInternal.h).
 // ---------------------------------------------------------------------------
 struct ServerDestroyObjectInfo
 {

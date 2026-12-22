@@ -10,7 +10,7 @@
 // One type, three modules. Observer hands a ship or solar record by reference
 // to IClient::SendServerCreateShip (CREATESHIP) / SendServerCreateSolar
 // (CREATESOLAR), rpclocal's marshaller reads it back field by field, and
-// rpclocal's receiver delivers its own static copy to the client's IClient.
+// rpclocal's receiver delivers its own copy to the client's IClient.
 // The same struct is compiled into both DLLs from this header with inline
 // members: every module that constructs one gets its own copy. Nothing is
 // exported, and nothing here is a binary interface of the original: the two
@@ -89,9 +89,8 @@ struct CEqObjCreateInfo
         Orientation = {0.0f, 0.0f, 0.0f, 0.0f};
     }
 
-    // Not virtual: Clear() is the only virtual member. In rpclocal it also tears
-    // down the two receiver statics at exit. The lists, the DamageList and the
-    // EquipDescVector members destroy themselves here.
+    // Not virtual: Clear() is the only virtual member. The lists, the DamageList
+    // and the EquipDescVector members destroy themselves here.
     ~CEqObjCreateInfo()
     {
     }
@@ -220,8 +219,7 @@ struct CShipCreateInfo : CEqObjCreateInfo
     }
 
     // The base Clear(), then the ship fields; Velocity and AngularVelocity keep
-    // their values. rpclocal's CREATESHIP receiver runs the same body after
-    // delivering the record.
+    // their values.
     virtual void Clear() override
     {
         CEqObjCreateInfo::Clear();

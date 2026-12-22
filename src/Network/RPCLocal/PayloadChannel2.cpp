@@ -23,13 +23,10 @@
 // Channel 2 is one-way: rpclocal's IClient (called by Server.dll) serializes, and
 // IServerImpl::HandlePacket deserializes into the real IClient in freelancer.exe. Each layout
 // is read from the sender (the IClient method), the receiver (the channel-2 case of
-// IServerImpl::HandlePacket) and the registry size. Where the sender permutes the argument
-// struct (LAUNCH, CREATEMINE, SETREMOVEITEM) the receiver's permutation is its strict inverse.
+// IServerImpl::HandlePacket) and the registry size.
 //
-// Two conventions channel 1 does not use (see PayloadChannel2RecordsInternal.h):
-//   * the "1" that replaces the session id is passed by reference where the slot takes
-//     uint const&;
-//   * five types deliver out of file-static storage instead of a stack temporary.
+// One convention channel 1 does not use (see PayloadChannel2RecordsInternal.h): the "1" that
+// replaces the session id is passed by reference where the slot takes uint const&.
 
 // ---------------------------------------------------------------------------
 // Shared helpers. The block writers (RPCCopyBlock) and strlen (RPCStringLength) are in
@@ -1776,8 +1773,7 @@ void DeliverSendComm(const CServerSendCommPacket& packet, IClient* client,
 // tail on SinglePlayer().
 // ===========================================================================
 // Both records are the types Server.dll builds (CSolarCreateInfo / CShipCreateInfo,
-// CreateInfo.h). Each receiver's destination is a function-local static, cleared (not
-// rebuilt) after every client call.
+// CreateInfo.h).
 
 } // namespace
 

@@ -115,7 +115,7 @@ struct PayloadClientGFGoodBuy
 //
 // The sender zeroes the payload, wcscpy's LoginInfo's AccountName and Password into the two
 // wchar_t[256] fields and puts the low byte of CreateFlag behind them. The
-// receiver wcsncpy's them into a file-static LoginInfo (caps 0x28 and 0x10 wide
+// receiver wcsncpy's them into a LoginInfo (caps 0x28 and 0x10 wide
 // characters), NUL-terminates both and stores the flag byte.
 //
 // Bytes past each string's NUL are zero.
