@@ -273,7 +273,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_launch_camera.ini
 [[CSpaceApp::UpdateSpaceDocking]] switches back to the player camera in the first frame in which the ship's control exclusion no longer has the cinematic bit, unless a mission script holds the camera:
 
 :::excerpt CSpaceApp::UpdateSpaceDocking
-from: if \(m_SpaceReady != 0\)
+from: if \(m_SpaceReady\)
 to: SwitchCameraMode\("player", nullptr\);
 caption: The launch camera ends when CLaunchAction clears the control exclusion.
 :::

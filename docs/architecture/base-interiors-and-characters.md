@@ -148,7 +148,7 @@ The client receives each character as a record from the server and places it wit
 
 :::excerpt CreatePlacedCharacter
 from: if \(props.NameAnsi != nullptr
-to: return CreateCharacterObject\(props, nullptr, -1, room, 1, frame\);
+to: return CreateCharacterObject\(props, nullptr, NO_CHARACTER_PLACEMENT, room, true, frame\);
 caption: A named placement, or the first free placement of the player's type and posture
 :::
 

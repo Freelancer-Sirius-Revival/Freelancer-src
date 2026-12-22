@@ -211,10 +211,10 @@ stage: s08
 
 The inside fade rises from 0 at the surface to 1 at a depth of `near` + `distance`. The edge patches fade out while it rises from 0.5 to 1. At 1 the client draws neither fill sheets nor edge patches.
 
-:::excerpt CNebulaEffect::Update
-from: float const depth = \(float\)\(\(double\)len - zone->GetRadiusAlong\(dir\)\);
-to: m_InsideFade = \(float\)\(inside / fogSpan\);
-caption: Update computes the depth relative to the zone surface and the inside fade.
+:::excerpt CNebulaEffect::UpdateInsideFade
+from: float const depth =
+to: m_InsideFade = -depth / fogSpan;
+caption: UpdateInsideFade computes the depth relative to the zone surface and the inside fade.
 :::
 
 [[NebulaClouds::DrawClouds]] draws the `[Clouds]` puffs around the camera as quads in one blended draw with depth writes off. `puff_count` sets their number, `puff_radius` their size and `puff_max_alpha` their opacity. The opacity is 0 outside the zone and rises to `puff_max_alpha` at an inside fade of 0.1. `near_fade_distance = a, b` hides a puff nearer than a along the camera direction and fades it in between a and b.

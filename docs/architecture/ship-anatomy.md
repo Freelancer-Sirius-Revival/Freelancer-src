@@ -236,7 +236,7 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_ship_anatomy.ini
 With `root_health_proxy = true`, `DamageGroup` also passes the original damage, before these reductions, to the hull. Raising `PLAYER_COLLISION_GROUP_HIT_PTS_SCALE` therefore protects the wing but not the hull.
 
 :::excerpt CSrvEqObj::DamageGroup
-from: A root-health-proxy group
+from: if \(group->IsRootHealthProxy\(\)
 to: return destroyed;
 caption: DamageHull receives the incoming damage before the wing's reductions.
 :::

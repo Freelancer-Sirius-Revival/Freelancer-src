@@ -214,7 +214,7 @@ The server simulates missiles and torpedoes of all shooters; for a player shot, 
 [[CSrvGuided::OnCollision]] reports direct hits on objects without an owner player and skips hits on player-owned objects. For these, the owner's client reports the hit through [[CClientGuidedGameobj::ReportCollisionToServer]], which in multiplayer reports only hits on objects of the local player. [[AntiCheat::AcceptMunitionCollision]] accepts such a report and logs it as observed when the attacker carries no launcher of the munition; the launcher can have been destroyed while the missile flew.
 
 :::excerpt CSrvGuided::OnCollision
-from: A player-owned object
+from: GetOwnerPlayer\(\) != 0
 to: return;
 caption: The server skips missile hits on player-owned objects; the owner's client reports them.
 :::

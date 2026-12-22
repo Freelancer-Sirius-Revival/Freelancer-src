@@ -186,10 +186,10 @@ For an item that is not on the weapons or equipment tab, [[CNNInventory::ToggleE
 
 On the server, [[PlayerData::ModifyEquipment]] finds the item by its inventory ID and sets hardpoint, count, health and the equipped flag, but not the archetype. An engine is therefore replaced by a second inventory item, and the unequipped engine stays in the cargo hold.
 
-:::excerpt CNNInventory::ToggleEquip
+:::excerpt CNNInventory::ToggleInternalItem
 from: if \(otherArch->GetClassType
-to: other->SetEquipped\(false\)
-caption: ToggleEquip skips items of another class and unequips the rest. It does not compare hardpoints.
+to: SetItemEquipped\(&other, false\)
+caption: ToggleInternalItem, which ToggleEquip calls for internal equipment, skips items of another class and unequips the rest. It does not compare hardpoints.
 :::
 
 ```mermaid

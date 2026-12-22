@@ -123,7 +123,7 @@ The scale depends on the distance between the two positions the caller passes. T
 
 :::excerpt CRemotePhysicsSimulation::CheckForSync
 from: if \(m_SimulationTime > m_SyncBackoff\)
-to: blendScale = 10.0;
+to: blendScale = MAX_BLEND_SCALE;
 caption: The backoff test and the distance scale of the tolerances
 :::
 
@@ -349,7 +349,7 @@ The server's copy moves about 190 m backwards within 0.1 s. The other clients re
 In multiplayer `PlayerLaunch` creates the copy at [[LaunchPathStart]], the start of the client's launch path: 240 m behind the launch point on the ship's z axis at a docking ring, 150 m ahead of it at a ring with `docking_camera = 0`, the launch point at any other object. `LAUNCH` still carries the launch point. Only the start position of the server's copy and the coordinates in the observers' `CREATESHIP` change; packet order and layout are unchanged.
 
 :::excerpt Server::IServerImpl::PlayerLaunch
-from: LAUNCH above carries the launch point
+from: In multiplayer the ship on the server starts
 to: ClientLaunchStart\(sys
 caption: LAUNCH keeps the launch point; the server's copy starts at the start of the client's launch path.
 :::

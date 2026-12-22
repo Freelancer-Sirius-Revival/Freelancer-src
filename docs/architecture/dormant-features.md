@@ -198,7 +198,7 @@ Without a physics collision entry, the ship has no collisions and no local ray h
 
 :::excerpt src/Freelancer/Client/Common/Graphics/FLFXMesh.cpp
 from: char const\* name = static_cast<char const\*>\(meshName\);
-to: FXMeshPathFormat\(&path, FX_MESH_PATH_FORMAT, name\);
+to: FXMeshPathFormat\(path, FX_MESH_PATH_FORMAT, name\);
 caption: The effect mesh factory formats the path with the appearance's mesh name.
 :::
 
@@ -335,7 +335,7 @@ These features lack code or data in both the original and the decomp.
 [[NebulaLightning::Draw]] returns while the countdown is negative. [[NebulaLightning::LoadINI]] sets the countdown to `gap` times a random factor between -1.5 and -0.8, and no code changes it, so a positive `gap` draws nothing. With a `gap` of 0 or less, NaN or no `gap` key, the original continues and reads the null texture, which crashes the client (XS-009 in [retail_bugs_fixed.md](../retail_bugs_fixed.md)). The decomp also returns while the texture is null.
 
 :::excerpt NebulaLightning::Draw
-from: Nothing unless Active
+from: if \(!Active
 to: return;
 caption: NebulaLightning::Draw returns while the flash is inactive, the countdown is negative or the texture is null.
 :::

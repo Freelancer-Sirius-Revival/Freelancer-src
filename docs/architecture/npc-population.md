@@ -115,7 +115,7 @@ An encounter file lists the arrival methods of each formation (`arrival = all, -
 For a heartbeat spawn, [[PlaceCruising]] rejects points inside any population exclusion sphere or within 2,500 m of any player. The point must also clear every ship by about 300 m. A formation with `behavior = patrol_path` is placed on the zone's [patrol path](#/guide/system-anatomy?section=patrol-paths).
 
 :::excerpt PlaceCruising
-from: radius = \(float\)\(\(double\)rand\(\) \* RAND_SCALE \* 50\.0 \+ s_SpawnRadius\);
+from: radius = \(float\)\(\(double\)rand\(\) \* RAND_SCALE \* SPAWN_RADIUS_JITTER \+ s_SpawnRadius\);
 to: spheres\.push_back\(around\);
 caption: Cruise formations spawn between 2,500 and 2,550 m from the player's predicted position on a heartbeat.
 :::

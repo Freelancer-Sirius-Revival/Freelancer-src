@@ -177,7 +177,7 @@ caption: Server.dll obtains the client interface before loading data, controller
 
 :::excerpt src/Engine/RP9/RP9.cpp
 from: BOOL APIENTRY DllMain
-to: s_Factory->Release
+to: DACOM_REGISTER_PRIORITY_LOWER
 caption: RP9.dll registers the render pipeline factory as DirectX9. The pipeline itself is created later.
 :::
 

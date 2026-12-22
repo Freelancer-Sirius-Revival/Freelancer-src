@@ -117,7 +117,7 @@ From the moment a mission player comes within 10,000 m of a battle position unti
 [[CSpacePop::PopulateArrival]] repeats the test, and each `SpawnRequest` receives the sphere list so that new ships are placed outside every sphere.
 
 :::excerpt CSpacePop::PopulateZones
-from: The position must be outside every exclusion sphere of the system
+from: std::vector<SpacePopExclusionSphere> const spheres
 to: return;
 caption: PopulateZones returns before any spawn request when the player position is inside a sphere.
 :::
@@ -132,8 +132,8 @@ The decomp adds a `SystemID` field to `SpacePopExclusionSphere`.
 - [[SpacePopAddExclusionSphere]] and `SpacePopRemoveExclusionSphere` compare the system ID in addition to centre and radius when they search for an existing record.
 
 :::excerpt CRmVignetteMachine::HandlePreBattle
-from: A player within 10000: the population is kept out
-to: m_AreaReached = 1;
+from: No other ships appear around the battle
+to: m_AreaReached = true;
 caption: The 10,000 m trigger of the target position adds a sphere with the system ID of the mission.
 :::
 
@@ -234,7 +234,7 @@ caption: The nickname rule sets Lawful only when IsExclusionZone returns false.
 :::
 
 :::excerpt src/Game/Content/Universe/SystemZoneEnumerator.cpp
-from: A zone that cuts an exclusion out of an asteroid field or a nebula
+from: A zone that is cut out of an asteroid field or a nebula
 to: return ContainsNoCase\(nickname, "exclusion"\);
 caption: IsExclusionZone tests the property flags first, then the nickname.
 :::

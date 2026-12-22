@@ -141,7 +141,7 @@ Manhattan is within the draw range and in bucket 0. Its surface is drawn after t
 
 ### Planet surface and atmosphere
 
-[[CSphereAnim::Draw]] projects six cube faces onto a sphere and draws the face that faces the camera most and its visible neighbours: four faces here, 1,024 triangles each. [[CMasked2DetailMapMaterial::Submit]] draws each face twice, with different alpha test and blending.
+[[CSphereAnim::Draw]] projects six cube faces onto a sphere and draws the face that faces the camera most and its visible neighbours: four faces here, 1,024 triangles each. The material `Masked2DetailMapMaterial` ([[CDetailPassMaterial::Submit]]) draws each face twice, with different alpha test and blending.
 
 | Draws | Material pass | Depth test | Depth writes | Blending |
 |---|---|---|---|---|
@@ -233,9 +233,9 @@ flowchart TD
 
 [[CRenderManager::RenderInstance]] reads the transform and extent of the instance from [[EngBase::CEngineObject]]. With `DRAW_PICK_SWITCH`, it converts the view depth into a distance and selects the mesh from the `LODranges` that [[CRenderManager::SetArchetypeLODRange]] stores. It calls the selected mesh plugin and repeats this for each child instance.
 
-:::excerpt CRenderManager::RenderInstance
+:::excerpt CRenderManager::DrawSelectedLOD
 from: if \(\(flags & DRAW_KEEP_CURRENT\) != 0\)
-to: drawMatrix, extra\);
+to: entry->Plugin->RenderInstance
 caption: The caller keeps the current mesh, takes the first one, or lets RendComp select a level of detail.
 :::
 

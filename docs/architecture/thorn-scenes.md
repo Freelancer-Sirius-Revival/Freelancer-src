@@ -165,8 +165,8 @@ The `MOTION_PATH` entity `Path_shot1` has `path_type = "CV_CROrientationSplinePa
 
 :::excerpt CThornPathEvent::StillRunning
 from: const float percent = EvaluateControlBackedCurve
-to: position = worldPosition;
-caption: TickPathAnim converts a point on Path_shot1 from path coordinates to system coordinates.
+to: position = TransformPoint
+caption: StillRunning converts a point on Path_shot1 from path coordinates to system coordinates.
 :::
 
 :::media media/thorn-scenes/path.png

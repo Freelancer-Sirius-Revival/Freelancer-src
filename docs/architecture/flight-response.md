@@ -97,8 +97,8 @@ flowchart LR
 `m_SmoothedSpeed` follows the ship's speed but rises by at most `m_AccelerationLimit` (40 m/s², more while the slack is large). `m_SpeedSlack` accumulates (speed - `m_SmoothedSpeed`) × frame time and does not go below 0. When the thruster starts, the slack grows and moves the camera farther back than the table states; once `m_SmoothedSpeed` overtakes the speed, the slack returns to 0. With `chase_look_ahead_time = 0` the camera keeps only this slack.
 
 :::excerpt CThirdPersonCamera::TrackSpeed
-from: const double slackSum
-to: return \(float\)\(lookAheadBase \+ m_SpeedSlack\);
+from: m_SpeedSlack = std::max
+to: return speed \* s_ChaseLookAheadTime
 caption: m_SpeedSlack grows while the speed rises faster than m_AccelerationLimit and returns to 0 once m_SmoothedSpeed overtakes the speed.
 :::
 
@@ -115,8 +115,8 @@ recipe: tools/harnesses/fl_probe/scenarios/scene_flight_response.ini
 
 The turn rate is the remaining angle divided by the frame time. `camera_angular_acceleration` caps its increase per frame, and `camera_angular_slerp_multiplier` caps the fraction of the remaining angle covered in one frame. The original applies both caps per frame, so the camera follows faster at higher frame rates. The decomp multiplies both by 60 × frame time in seconds, which is 1 at 60 fps ([CB-174](../retail_bugs_fixed.md#cb-174)).
 
-:::excerpt CThirdPersonCamera::TurnAndPlace
-from: const float frameScale = 60\.0f \* deltaSeconds;
+:::excerpt CThirdPersonCamera::LimitTurn
+from: const float frameScale
 to: m_PrevAngularRate = \(float\)rate;
 caption: Both turn limits are scaled to the frame time before the turn rate and the slerp fraction are capped.
 :::

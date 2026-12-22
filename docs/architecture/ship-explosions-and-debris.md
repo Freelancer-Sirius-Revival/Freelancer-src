@@ -92,7 +92,7 @@ A hit builds a damage list. When the list sets the hull to 0 hit points or a col
 - the object's weapons are offline (a static solar in multiplayer, see [Solars](#/guide/ship-explosions-and-debris?section=solars)).
 
 :::excerpt CSrvEqObj::ApplyDamageList
-from: A burning death fuse holds off world damage
+from: A burning death fuse destroys the object itself later
 to: Destroy\(DESTROY_FUSE, damage.InflictorID\);
 caption: The destroy test after the damage entries are applied
 :::
@@ -140,7 +140,7 @@ When [[CSrvEqObj::LightFuse]] lights the first fuse with a `[destroy_root]` acti
 When [[CSrvEqObj::Destroy]] is called for the first time on an object that no player owns, with the kind `DESTROY_FUSE`, it sends `DEATH_FUSE_LIT`. [[CGcsCombatHandler::HandleMessage]] in Content.dll queues the ship's death conversation and returns its length. When the length is above 0, `Destroy` lights the fuse `death_comm` with that lifetime and returns without destroying the ship.
 
 :::excerpt CSrvEqObj::Destroy
-from: An AI object killed outright
+from: The controllers set how long the fuse burns
 to: return false;
 caption: An NPC killed with a death conversation gets the death_comm fuse.
 :::
@@ -198,7 +198,7 @@ The clients see the results of server actions through `DAMAGEOBJECT` and `DESTRO
 [[CSrvEqObj::Explode]] reads the `explosion_arch` of the destroyed object. It applies a blast only when `radius` is above 0.0001 and `impulse`, `hull_damage` or `energy_damage` is above 0.0001.
 
 :::excerpt CSrvEqObj::Explode
-from: if \(!\(\(double\)blast->Radius > 0.0001\)\)
+from: An explosion needs a radius and an effect
 to: GetOwnerSystem\(\)->Explode\(event\);
 caption: Blast conditions and the explosion event of a destroyed object
 :::
@@ -255,7 +255,7 @@ Equipment that a fuse destroys with `fate = loot` and the cargo of `[dump_cargo]
 
 :::excerpt IClientImpl::SendServerDestroyObject
 from: if \(IsPlayerShipID\(info.ObjectID\)\)
-to: go->Destroy\(\(int\)destroyType\);
+to: go->Destroy\(\(DestroyType\)destroyType\);
 caption: The player's ship arms the death camera. Every object explodes or vanishes.
 :::
 
@@ -323,7 +323,7 @@ A [[CClientDebrisGameobj]] carries a piece until it explodes or vanishes. The `[
 | `vanishing` (default) | The piece is removed. After a draw pass has found the piece outside the view or beyond its LOD distance ([[CClientDebrisGameobj::PickLOD]]), [[CClientDebrisGameobj::Update]] also removes it as soon as its remaining time is below the difference of the two `lifetime` values. |
 
 :::excerpt CClientDebrisGameobj::Update
-from: int const method = m_DeathMethod;
+from: DebrisDeathMethod const method = m_DeathMethod;
 to: MarkForRemoval\(true\);
 caption: The lifetime countdown of a debris piece
 :::
