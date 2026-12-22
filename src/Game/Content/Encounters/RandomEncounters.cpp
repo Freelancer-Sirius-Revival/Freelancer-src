@@ -37,7 +37,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -344,20 +343,18 @@ bool __cdecl CreateRandEncPopulator(char const* name, CRandEncPopulator** out)
 // Helpers local to this file.
 namespace
 {
-    // nameAsNumber writes the address of the name instead of the name.
+    // nameAsNumber writes the id of the formation instead of its text.
     void DumpRandEncFormations(FILE* file, CRandEncParams* params, char const* header,
                                bool nameAsNumber)
     {
         for (RandEncFormation const& formation : params->Formations)
         {
-            char const* const name = formation.Nickname.GetString();
             if (nameAsNumber)
-                std::fprintf(file, header,
-                             (unsigned int)reinterpret_cast<std::uintptr_t>(name),
-                             (double)formation.ParsedWeight, formation.MinCount, formation.MaxCount);
-            else
-                std::fprintf(file, header, name, (double)formation.ParsedWeight,
+                std::fprintf(file, header, formation.Nickname.ID, (double)formation.ParsedWeight,
                              formation.MinCount, formation.MaxCount);
+            else
+                std::fprintf(file, header, formation.Nickname.GetString(),
+                             (double)formation.ParsedWeight, formation.MinCount, formation.MaxCount);
             for (RandEncShipChoice const& choice : formation.ShipChoices)
             {
                 IDString classID;
@@ -639,9 +636,9 @@ namespace
 
     // The values after the name: weight, smallest and largest number of ships, then pairs of ship
     // class and weight. Unknown and empty classes are left out. For a lane attack a pair without
-    // a weight is skipped too.
+    // a weight is skipped too. classNumbers: the classes are ids, as Dump writes them.
     void ParseRandEncFormationValues(INIReader* reader, CRandEncParams* params,
-                                     RandEncFormation* formation, bool laneRules)
+                                     RandEncFormation* formation, bool laneRules, bool classNumbers)
     {
         formation->ParsedWeight = reader->GetValueFloat(1);
         formation->MinCount = reader->GetValueInt(2);
@@ -649,7 +646,11 @@ namespace
         for (unsigned int index = 4; !reader->IsValueEmpty(index); index += 2)
         {
             unsigned int classID = 0;
-            if (laneRules)
+            if (classNumbers)
+            {
+                classID = (unsigned int)reader->GetValueInt(index);
+            }
+            else if (laneRules)
             {
                 classID = CreateID(reader->GetValueString(index));
             }
@@ -900,8 +901,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     return true;
 }
 
-// The formation names are written as addresses, so a saved lane attack cannot find its formations
-// again.
+// saved_formation has the ids of the formation and of its ship classes.
 // Retail: 0x06f81d50
 void CRandEncTLParams::Dump(FILE* file)
 {
@@ -1133,9 +1133,10 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
             else if (reader->IsValue("formation") || reader->IsValue("saved_formation"))
             {
                 // saved_formation has ids instead of names.
+                bool const savedIDs = reader->IsValue("saved_formation");
                 RandEncFormation formation;
                 formation.Nickname.Clear();
-                if (reader->IsValue("formation"))
+                if (!savedIDs)
                 {
                     formation.Nickname.ID = CreateID(reader->GetValueString(0));
                     unsigned int const formationID = CreateID(reader->GetValueString(0));
@@ -1148,7 +1149,7 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
                         (unsigned int)reader->GetValueInt(0);
                     formation.FormationArch = FindFormation(&formationID);
                 }
-                ParseRandEncFormationValues(reader, lane, &formation, true);
+                ParseRandEncFormationValues(reader, lane, &formation, true, savedIDs);
             }
             else if (reader->IsValue("orientation"))
             {
@@ -1357,7 +1358,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
                 formation.Nickname.ID = CreateID(reader->GetValueString(0));
                 unsigned int const formationID = CreateID(reader->GetValueString(0));
                 formation.FormationArch = FindFormation(&formationID);
-                ParseRandEncFormationValues(reader, space, &formation, false);
+                ParseRandEncFormationValues(reader, space, &formation, false, false);
             }
             else if (reader->IsValue("formation_position"))
             {
