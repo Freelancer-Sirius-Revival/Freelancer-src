@@ -24,7 +24,6 @@
 IServerImpl::IServerImpl() : m_PacketFactory(nullptr) {}
 IServerImpl::IServerImpl(const IServerImpl& other) { m_PacketFactory = other.m_PacketFactory; }
 IServerImpl& IServerImpl::operator=(const IServerImpl& other) { m_PacketFactory = other.m_PacketFactory; return *this; }
-void IServerImpl::GetServerStats(ServerStats& stats) {}
 
 // The packet owns its copy of all hardpoint IDs.
 // Retail: 0x06bd8140
@@ -125,10 +124,6 @@ void IServerImpl::Update()
 }
 
 void IServerImpl::ElapseTime(float dt)
-{
-}
-
-void IServerImpl::SetActiveConnection(FLConnection conn)
 {
 }
 

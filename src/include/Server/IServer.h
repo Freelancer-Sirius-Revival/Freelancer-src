@@ -14,8 +14,7 @@
 #include <list>
 
 // The server interface. Each IServerImpl (src/include/Server/IServerImpl.h,
-// src/include/RPC/IServerImpl.h) adds PushToServer as its own virtual after these methods;
-// GetServerStats is a non-virtual IServerImpl member.
+// src/include/RPC/IServerImpl.h) adds PushToServer as its own virtual after these methods.
 //
 // The session ID is implicit in single player. Its position in the interface varies by
 // method. For example, GoTradelane takes it first and PlayerLaunch takes it last.
@@ -60,9 +59,6 @@ struct IServer
 
     // Step physics and subsystems by dt seconds, then run heartbeats and timers.
     virtual void ElapseTime(float dt) = 0;
-
-    // Does nothing in both modules.
-    virtual void SetActiveConnection(FLConnection conn) = 0;
 
     // rpclocal's body returns true.
     virtual bool SwapConnections(FLConnection connA, FLConnection connB) = 0;

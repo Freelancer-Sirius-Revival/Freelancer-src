@@ -112,8 +112,6 @@ private:
     // nothing enters it, in this module or in freelancer.exe.
     // The original has a connected flag here that OnDisconnect and DisConnect clear; nothing
     // reads it.
-    // The original has the active connection here, which its SetActiveConnection override
-    // stores for a value below FLConnection::REMOTE; nothing reads it.
 };
 
 extern "C" __declspec(dllexport) CRemoteServerImpl g_Server;

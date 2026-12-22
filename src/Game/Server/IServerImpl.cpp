@@ -218,9 +218,6 @@ void IServerImpl::ElapseTime(float dt)
     Server_ExpireTimers(dt);
 }
 
-// A no-op.
-// Retail: 0x06ce1050
-void IServerImpl::SetActiveConnection(FLConnection /*conn*/) {}
 // Returns true.
 // Retail: 0x06d519e0
 bool IServerImpl::SwapConnections(FLConnection /*conn_a*/, FLConnection /*conn_b*/) { return true; }

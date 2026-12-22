@@ -283,10 +283,6 @@ void IServerImpl::ElapseTime(float dt)
 }
 
 // === Connection swap ===
-// Retail: 0x06d8eae0
-void IServerImpl::SetActiveConnection(FLConnection conn)
-{
-}
 // Always true, never forwarded.
 // Retail: 0x06d8f3f0
 bool IServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
@@ -316,15 +312,9 @@ void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
     s_ServerInterface->DisConnect(sessionID, type);
     RPCSession().Connected = false;
 }
-// The same shared empty function as SetActiveConnection. A no-op.
+// A no-op.
 // Retail: 0x06d8eae0
 void IServerImpl::OnConnect(unsigned int /*sessionID*/)
-{
-}
-// The same shared empty function (export ordinal 38, public NON-virtual): the
-// out-parameter is never written.
-// Retail: 0x06d8eae0
-void IServerImpl::GetServerStats(ServerStats& /*stats*/)
 {
 }
 

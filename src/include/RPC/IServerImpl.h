@@ -1,26 +1,12 @@
-// rpclocal.dll's public ABI: IServerImpl, the g_Client and g_Server data exports and the four
-// Get*Interface factories.
+// rpclocal.dll's public interface: IServerImpl, the g_Client and g_Server data exports and the
+// four Get*Interface factories.
 //
-// rpclocal.dll exports 113 names. IServerImpl here is a different struct of the same name as
-// Server.dll's (Server/IServerImpl.h).
+// Server.dll exports a different IServerImpl (Server/IServerImpl.h), which RemoteClient also uses.
+// This one is used by rpclocal and RemoteServer. The two declarations must never meet in one
+// translation unit.
 //
 // Retail: rpclocal.dll, class IServerImpl.
 
-// The 113 exports are what `__declspec(dllexport)` on a class produces, plus five C names:
-// the constructors and operator= of IClient (IClient.h) and IServerImpl, the IClient vtable
-// and both IServerImpl vtables, 98 IServerImpl members (the IServer methods, PushToServer,
-// SubmitChat and the four non-virtual GetServerStats, HandleCharacterInfo,
-// HandleDamageObject and HandlePacket), the data objects Client and Server, and the four
-// Get*Interface factories. Without a .def the linker numbers exports by name in ASCII
-// order, so matching the name set matches the ordinals too.
-//
-// Every declaration below is written so that it mangles to the original's decorated name;
-// that is what fixes `struct` here, ChatID, ServerStats, and `class` for CDAPacket,
-// EquipDescList, CDAPCharacterInfo and CDAPDamageSpaceObj.
-//
-// Server.dll exports a different IServerImpl (IServerImpl.h), also used by
-// RemoteClient. This proxy declaration is used by rpclocal and RemoteServer;
-// the two IServerImpl declarations must never meet in one translation unit.
 #pragma once
 
 #include "Server/Pub.h"
@@ -66,7 +52,6 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
     void Shutdown() override;
     void Update() override;
     void ElapseTime(float dt) override;
-    void SetActiveConnection(FLConnection conn) override;
     bool SwapConnections(FLConnection connA, FLConnection connB) override;
     void Connect(const char* serverName, const wchar_t* password) override;
     void DisConnect(unsigned int sessionID, FLConnection type) override;
@@ -155,8 +140,6 @@ struct RPCLOCAL_API IServerImpl : public IServer, public IChatServer
     void SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID) override;
 
     // --- non-virtual exports ---
-    // Empty.
-    void GetServerStats(ServerStats& stats);
     // The FLPACKET_SERVER_CHARACTERINFO receiver; HandlePacket calls it with (packet, real
     // client, 1).
     bool HandleCharacterInfo(CDAPCharacterInfo* packet, IClient* client, unsigned int clientID);

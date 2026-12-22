@@ -194,12 +194,9 @@ virtual void SendCommonJettisonCargo(unsigned int clientID, const JettisonCargoI
     // RemoteClient.dll: CDPServer ctor, BeginHosting(port), SetMaxPlayers.
     // Server.dll passes both from StartupInfo.
     virtual bool Startup(unsigned int maxPlayers, unsigned int port) = 0;
-    // In rpclocal a stub that does nothing. The same code backs three exported rpclocal
-    // names: IServerImpl::GetServerStats (not virtual), IServerImpl::OnConnect and
-    // IServerImpl::SetActiveConnection; the IClient role is IServer::OnConnect's, hence the
-    // name. Incoming FLPACKET_SERVER_CONNECTRESPONSE (channel 2, opcode 0x01) is delivered to
-    // this method by IServerImpl::HandlePacket; freelancer.exe forwards the id to
-    // CLoginMgr::OnConnectResponse.
+    // In rpclocal a stub that does nothing. IServerImpl::HandlePacket delivers an incoming
+    // FLPACKET_SERVER_CONNECTRESPONSE (channel 2, opcode 0x01) to this method; freelancer.exe
+    // forwards the id to CLoginMgr::OnConnectResponse.
     virtual void OnConnect(unsigned int clientID) = 0;
 
     // FLPACKET_SERVER_LOGINRESPONSE (channel 2, opcode 0x02)
