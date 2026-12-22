@@ -18,6 +18,7 @@
 #include <list>
 #include <map>
 #include <string>
+#include <vector>
 
 // ============================================================================
 // CaseInsensitiveCharTraits / CaseInsensitiveWcharTraits -- case-insensitive string traits
@@ -101,9 +102,9 @@ class SERVER_API PlayerDB
 {
 public:
     PlayerDB();
-    PlayerDB(const PlayerDB& other);
+    PlayerDB(const PlayerDB&) = delete;
     ~PlayerDB();
-    PlayerDB& operator=(const PlayerDB& other);
+    PlayerDB& operator=(const PlayerDB&) = delete;
 
     void Init(unsigned int maxPlayers, bool allowNewPlayers);  // retail: init
     void Free();  // retail: free
@@ -112,14 +113,14 @@ public:
     unsigned int GetServerID();
     const char* GetServerSig();
     bool IsValid(const unsigned int& id);  // retail: is_valid
-    // The first reference is the player id (range-checked against m_MaxPlayers
+    // The first reference is the player id (range-checked against the slot count
     // and the slot's client id), the second the ship flid.
     // retail: is_valid_ship_owner
     bool IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid);
     // The caller supplies a valid one-based session ID.
     PlayerData& operator[](const unsigned int& id);
     // Pass null to start or the previous slot to continue. Only occupied slots are returned.
-    PlayerData* TraverseActive(PlayerData* current) const;  // retail: traverse_active
+    PlayerData* TraverseActive(PlayerData* current);  // retail: traverse_active
     LoginStatus Login(const LoginInfo& info, unsigned int sessionID);  // retail: login
     void Logout(unsigned int sessionID);  // retail: logout
     void LogoutAll();  // retail: logout_all
@@ -167,16 +168,14 @@ private:
     LoginStatus LoadUserData(const LoginInfo& info, unsigned int sessionID);
     unsigned int ToIndex(unsigned int sessionID);  // retail: to_index
 
-    // Member order follows the original's. m_PlayerArray to m_PlayerArrayEnd is the slot
-    // array; m_ServerID is read by sscanf(sig, "%x") from the server account's signature;
-    // m_AllowNewPlayers (from the startup info) gates account creation.
-    PlayerData* m_PlayerArray;
-    unsigned int m_MaxPlayers;
+    // One slot for each session: slot n - 1 belongs to session id n.
+    std::vector<PlayerData> m_PlayerSlots;
+    // Read by sscanf(sig, "%x") from the server account's signature.
     unsigned int m_ServerID;
+    // From the startup info; gates account creation.
     bool m_AllowNewPlayers;
     // What GetServerSig goes through.
     CPlayerAccount m_ServerAccount;
-    PlayerData* m_PlayerArrayEnd;
     std::wstring m_Motd;
     // Account lookup maps, ordered by the case-insensitive traits' compare like the
     // std::less keys. Values are bare CAccount*; the name map owns them (PlayerDB::~PlayerDB

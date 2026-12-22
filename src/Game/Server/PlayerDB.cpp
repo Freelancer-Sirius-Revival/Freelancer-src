@@ -387,11 +387,8 @@ namespace
 // Retail: 0x06d50b10
 PlayerDB::PlayerDB()
 {
-    m_PlayerArray = nullptr;
-    m_MaxPlayers = 0;
     m_ServerID = 0;
     m_AllowNewPlayers = false;
-    m_PlayerArrayEnd = nullptr;
 }
 
 // The account name map owns the accounts. The character ID map only borrows them.
@@ -401,11 +398,8 @@ PlayerDB::~PlayerDB()
     Free();
 
     // The name map owns its CAccount objects.
-    std::map<CaseInsensitiveWString, CAccount*>::iterator it = m_AccountNameMap.begin();
-    for (; it != m_AccountNameMap.end(); ++it)
-    {
-        delete it->second;
-    }
+    for (auto const& [name, account] : m_AccountNameMap)
+        delete account;
     m_AccountNameMap.clear();
     // The character-id map only borrows the same pointers.
     m_CharacterIDMap.clear();
@@ -415,10 +409,9 @@ PlayerDB::~PlayerDB()
 // Retail: 0x06d50e40
 void PlayerDB::Free()
 {
-    delete[] m_PlayerArray;
-    m_PlayerArray = nullptr;
-    m_PlayerArrayEnd = nullptr;
-    m_MaxPlayers = 0;
+    // One by one from the end: the destructor of a slot reaches the other slots through g_Players.
+    while (!m_PlayerSlots.empty())
+        m_PlayerSlots.pop_back();
 }
 
 // The lookup helpers the rest of Server.dll calls. PlayerDB_GetPlayer is null for an
@@ -436,45 +429,6 @@ PlayerSlot* __cdecl PlayerDB_GetPlayer(unsigned int sessionID)
 unsigned int __cdecl PlayerDB_GetMaxPlayers()
 {
     return g_Players.GetMaxPlayerCount();
-}
-
-// PlayerDB::PlayerDB(const PlayerDB&) -- exported but never called inside Server.dll. A
-// SHALLOW copy of the slot array; the CPlayerAccount's hash pointers are shared (its own
-// copy ctor does that); MOTD and both containers deep-copied.
-// Retail: 0x06ce1ae0
-PlayerDB::PlayerDB(const PlayerDB& other)
-    : m_ServerAccount(other.m_ServerAccount)
-{
-    m_PlayerArray = other.m_PlayerArray;
-    m_MaxPlayers = other.m_MaxPlayers;
-    m_ServerID = other.m_ServerID;
-    m_AllowNewPlayers = other.m_AllowNewPlayers;
-    m_PlayerArrayEnd = other.m_PlayerArrayEnd;
-    m_Motd = other.m_Motd;
-    m_CharacterIDMap = other.m_CharacterIDMap;
-    m_AccountNameMap = other.m_AccountNameMap;
-}
-
-// PlayerDB::operator= -- exported but never called internally. It does NOT free the
-// existing slot array; it overwrites the pointers, then assigns the rest under a
-// self-assignment check.
-// Retail: 0x06ce1c50
-PlayerDB& PlayerDB::operator=(const PlayerDB& other)
-{
-    m_PlayerArray = other.m_PlayerArray;
-    m_MaxPlayers = other.m_MaxPlayers;
-    m_ServerID = other.m_ServerID;
-    m_AllowNewPlayers = other.m_AllowNewPlayers;
-    m_PlayerArrayEnd = other.m_PlayerArrayEnd;
-    if (this != &other)
-    {
-        // Copies the two hash pointers, never the vtable pointer.
-        m_ServerAccount = other.m_ServerAccount;
-        m_Motd = other.m_Motd;
-        m_CharacterIDMap = other.m_CharacterIDMap;
-        m_AccountNameMap = other.m_AccountNameMap;
-    }
-    return *this;
 }
 
 // The UNDOCK: BaseDB::ExitLocation / UnloadBase, then CurrentBase and
@@ -497,7 +451,7 @@ void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID)
 
 unsigned int PlayerDB::GetMaxPlayerCount()
 {
-    return m_MaxPlayers;
+    return (unsigned int)m_PlayerSlots.size();
 }
 
 unsigned int PlayerDB::GetServerID()
@@ -515,21 +469,21 @@ const char* PlayerDB::GetServerSig()
 // Retail: 0x06ce1a00
 bool PlayerDB::IsValid(const unsigned int& id)
 {
-    if (id == 0 || id - 1 >= m_MaxPlayers) return false;
+    if (id == 0 || id - 1 >= m_PlayerSlots.size()) return false;
     // The client-id field doubles as the slot-occupied flag.
-    return m_PlayerArray[id - 1].ClientID != 0;
+    return m_PlayerSlots[id - 1].ClientID != 0;
 }
 
 // Retail: 0x06ce1a40
 bool PlayerDB::IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid)
 {
     if (!IsValid(playerID)) return false;
-    return m_PlayerArray[playerID - 1].ShipObjectID == shipFlid;
+    return m_PlayerSlots[playerID - 1].ShipObjectID == shipFlid;
 }
 
 PlayerData& PlayerDB::operator[](const unsigned int& id)
 {
-    return m_PlayerArray[id - 1];
+    return m_PlayerSlots[id - 1];
 }
 
 unsigned int PlayerDB::ToIndex(unsigned int sessionID)
@@ -660,13 +614,7 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
 {
     Free();
     m_AllowNewPlayers = allowNewPlayers;
-    m_MaxPlayers = maxPlayers;
-    if (maxPlayers > 0)
-    {
-        // PlayerData::PlayerData runs over every slot; no per-slot wipe follows.
-        m_PlayerArray = new PlayerData[maxPlayers];
-    }
-    m_PlayerArrayEnd = m_PlayerArray ? (m_PlayerArray + maxPlayers) : nullptr;
+    m_PlayerSlots = std::vector<PlayerData>(maxPlayers);
     InitServerAccount(m_ServerAccount, m_ServerID);
     if (IsMPServer() && s_AccountRootDir[0] != 0)
     {
@@ -689,12 +637,11 @@ void PlayerDB::Init(unsigned int maxPlayers, bool allowNewPlayers)
         }
 
         std::list<CAccount*> replacedAccounts;
-        std::list<std::string>::const_iterator dirIt = accountDirs.begin();
-        for (; dirIt != accountDirs.end(); ++dirIt)
+        for (std::string const& directory : accountDirs)
         {
             char accountDir[MAX_PATH];
             _makepath_s(accountDir, sizeof(accountDir), nullptr, s_AccountRootDir,
-                        dirIt->c_str(), nullptr);
+                        directory.c_str(), nullptr);
 
             CAccount* account = new CAccount();
             account->InitFromFolder(accountDir);
@@ -1232,8 +1179,8 @@ CAccount* PlayerDB::FindAccountFromClientID(unsigned int clientID)
 {
     // clientID is range-tested. The original indexes the slot with no bounds check.
     if (clientID == 0) return nullptr;
-    if (clientID > m_MaxPlayers || !m_PlayerArray) return nullptr;
-    return m_PlayerArray[clientID - 1].Account;
+    if (clientID > m_PlayerSlots.size()) return nullptr;
+    return m_PlayerSlots[clientID - 1].Account;
 }
 
 // FindAccountFromCharacterName -- the hashed character id "XX-XXXXXXXX.fl" looked up in
@@ -1372,7 +1319,7 @@ void PlayerDB::ReadCharacterName(const char* filePath, CaseInsensitiveWString& o
 LoginStatus PlayerDB::Login(const LoginInfo& info, unsigned int sessionID)
 {
     const wchar_t* loginName = info.AccountName;
-    if (!m_PlayerArray) return LOGIN_NO_ACCOUNT;
+    if (m_PlayerSlots.empty()) return LOGIN_NO_ACCOUNT;
 
     PlayerData* current = TraverseActive(nullptr);
     while (current != nullptr)
@@ -1390,13 +1337,11 @@ LoginStatus PlayerDB::Login(const LoginInfo& info, unsigned int sessionID)
 
 // Starts at the first slot for a null cursor, otherwise just after the previous slot.
 // Retail: 0x06d53360
-PlayerData* PlayerDB::TraverseActive(PlayerData* current) const
+PlayerData* PlayerDB::TraverseActive(PlayerData* current)
 {
-    if (!m_PlayerArray) return nullptr;
-    // Walks to m_PlayerArrayEnd, the end pointer Init stores, not to a bound
-    // recomputed from m_MaxPlayers.
-    PlayerData* start = (current == nullptr) ? m_PlayerArray : current + 1;
-    for (PlayerData* slot = start; slot < m_PlayerArrayEnd; ++slot)
+    PlayerData* const end = m_PlayerSlots.data() + m_PlayerSlots.size();
+    PlayerData* start = (current == nullptr) ? m_PlayerSlots.data() : current + 1;
+    for (PlayerData* slot = start; slot < end; ++slot)
     {
         if (slot->ClientID != 0) return slot;
     }
@@ -1452,7 +1397,7 @@ LoginStatus PlayerDB::LoadUserData(const LoginInfo& info, unsigned int sessionID
             return LOGIN_NO_ACCOUNT;
     }
 
-    return m_PlayerArray[sessionID - 1].LoginAccount(accountDir, info,
+    return m_PlayerSlots[sessionID - 1].LoginAccount(accountDir, info,
                                                       sessionID);
 }
 
@@ -1613,7 +1558,7 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
     }
 
     // The slot is indexed directly. sessionID must already pass IsValid.
-    PlayerData* player = &m_PlayerArray[sessionID - 1];
+    PlayerData* player = &m_PlayerSlots[sessionID - 1];
     CAccount* account = player->Account;
     // A slot whose login found no account (LoginAccount sets ClientID before the outcome is
     // known) has nowhere to put the character; the request fails.
@@ -1646,9 +1591,9 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
 // Retail: 0x06d54340
 void PlayerDB::Cleanup(unsigned int sessionID)
 {
-    if (sessionID == 0 || sessionID > m_MaxPlayers || !m_PlayerArray) return;
+    if (sessionID == 0 || sessionID > m_PlayerSlots.size()) return;
 
-    PlayerData& slot = m_PlayerArray[sessionID - 1];
+    PlayerData& slot = m_PlayerSlots[sessionID - 1];
 
     PlayerDB_LeaveSystem(slot, sessionID);
     PlayerDB_LeaveBase(slot, sessionID);
@@ -1672,8 +1617,8 @@ void PlayerDB::Cleanup(unsigned int sessionID)
 // Retail: 0x06d543c0
 void PlayerDB::Logout(unsigned int sessionID)
 {
-    if (sessionID == 0 || sessionID > m_MaxPlayers || !m_PlayerArray) return;
-    PlayerData& slot = m_PlayerArray[sessionID - 1];
+    if (sessionID == 0 || sessionID > m_PlayerSlots.size()) return;
+    PlayerData& slot = m_PlayerSlots[sessionID - 1];
 
     // (1) MP only: the save-game writer (PlayerData::AutoSave, CharacterFile.cpp) --
     //     flush this session's character to disk before tearing the slot down. Its own
@@ -1718,10 +1663,10 @@ void PlayerDB::Logout(unsigned int sessionID)
     //     (FLPACKET_SERVER_PLAYERLIST), when this session actually picked a character.
     if (!IsMPServer() || slot.SelectedCharacter.IsValid())
     {
-        for (unsigned int other = 1; other <= m_MaxPlayers; ++other)
+        for (unsigned int other = 1; other <= m_PlayerSlots.size(); ++other)
         {
             if (other == sessionID) continue;
-            if (m_PlayerArray[other - 1].ClientID == 0) continue;
+            if (m_PlayerSlots[other - 1].ClientID == 0) continue;
             g_ClientInterface->SendServerPlayerListRemove(other, sessionID);
         }
     }
@@ -1759,8 +1704,8 @@ void PlayerDB::LogoutAll()
 // Retail: 0x06d54640
 const wchar_t* PlayerDB::GetActiveCharacterName(unsigned int sessionID) const
 {
-    if (sessionID == 0 || sessionID > m_MaxPlayers || !m_PlayerArray) return nullptr;
-    const PlayerData& slot = m_PlayerArray[sessionID - 1];
+    if (sessionID == 0 || sessionID > m_PlayerSlots.size()) return nullptr;
+    const PlayerData& slot = m_PlayerSlots[sessionID - 1];
     if (slot.ClientID == 0) return nullptr;
     if (IsMPServer() && !slot.SelectedCharacter.IsValid()) return nullptr;
     return slot.GetCharacterName();
@@ -1770,10 +1715,8 @@ const wchar_t* PlayerDB::GetActiveCharacterName(unsigned int sessionID) const
 unsigned int PlayerDB::CountPlayersInSystem(int systemID)
 {
     unsigned int count = 0;
-    if (!m_PlayerArray) return 0;
-    for (unsigned int index = 0; index < m_MaxPlayers; ++index)
+    for (PlayerData const& slot : m_PlayerSlots)
     {
-        const PlayerData& slot = m_PlayerArray[index];
         if (slot.ClientID != 0 && (int)slot.SystemID == systemID)
         {
             count++;
@@ -1788,9 +1731,9 @@ void PlayerDB::SetMOTD(std::wstring& message)
 {
     m_Motd = message;
 
-    for (unsigned int index = 1; index <= m_MaxPlayers; ++index)
+    for (unsigned int index = 1; index <= m_PlayerSlots.size(); ++index)
     {
-        if (m_PlayerArray[index - 1].ClientID != 0)
+        if (m_PlayerSlots[index - 1].ClientID != 0)
         {
             g_ClientInterface->SendServerMiscObjUpdateMotd(index, message);
         }
@@ -1801,7 +1744,7 @@ void PlayerDB::SetMOTD(std::wstring& message)
 unsigned int PlayerDB::GetGroupID(unsigned int playerID)
 {
     if (!IsValid(playerID)) return 0;
-    CPlayerGroup* groupPtr = m_PlayerArray[playerID - 1].Group;
+    CPlayerGroup* groupPtr = m_PlayerSlots[playerID - 1].Group;
     if (groupPtr != nullptr)
     {
         return groupPtr->GetID();
