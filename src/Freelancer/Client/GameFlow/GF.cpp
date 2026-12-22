@@ -381,7 +381,7 @@ namespace
         void Resize(int width, int height) override;
         bool Init(int param) override;
         void Destroy() override;
-        int Update(float deltaSeconds) override;
+        ClientState Update(float deltaSeconds) override;
 
     private:
         // All three start at 0.
@@ -519,7 +519,7 @@ namespace
 
     // The first update enters the base. Frame timing comes from the client clock.
     // Retail: 0x004372e0
-    int CGF::Update(float deltaSeconds)
+    ClientState CGF::Update(float deltaSeconds)
     {
         (void)deltaSeconds;
         CGF* const state = this;

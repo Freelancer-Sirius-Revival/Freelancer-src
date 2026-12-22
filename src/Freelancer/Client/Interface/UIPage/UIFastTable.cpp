@@ -581,7 +581,7 @@ void CUIFastTable::SetLayoutFlag(bool flag)
 
 // Changing modes discards the old tips and assigns each new entry a distinct hover key.
 // Retail: 0x0058d5e0
-void CUIFastTable::SetTipMode(int mode)
+void CUIFastTable::SetTipMode(UITableTipMode mode)
 {
     if (mode == m_TipMode)
         return;

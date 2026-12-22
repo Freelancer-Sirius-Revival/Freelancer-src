@@ -84,7 +84,7 @@ enum Win3DKeyState : unsigned char
 struct Win3DMouseEvent
 {
     int Button;
-    int Action;
+    Win3DMouseAction Action;
 };
 
 // The message ids ProcessMessage carries between windows. Several panels relay them unchanged

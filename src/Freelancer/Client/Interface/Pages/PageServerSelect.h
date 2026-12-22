@@ -16,6 +16,7 @@
 
 #include "Network/LoginMgr.h"
 #include "Interface/ServerFilter.h"
+#include "Interface/Pages/MenuNavState.h"
 #include "Interface/UIPage/UIFastTable.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
@@ -89,7 +90,7 @@ public:
 private:
     UIPageDesc m_Desc;                       // MENU_STATE_SERVER_SELECT loads it
 public:
-    int Result;                              // the next CIntroFocus state
+    MenuState Result;                        // the next CIntroFocus state
 private:
     CUITextMsgButton* m_Connect;                // "Connect"
     CUITextMsgButton* m_MainMenu;               // "MainMenu"

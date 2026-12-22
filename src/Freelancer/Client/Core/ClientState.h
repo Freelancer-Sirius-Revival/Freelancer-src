@@ -43,7 +43,7 @@ extern ClientState g_PendingClientStateID;
 // (NN_LoadSave).
 void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave);
 // Inlined in the frame: a queued state (g_PendingClientStateID) replaces stateID and is cleared.
-int ConsumePendingClientState(int stateID);
+ClientState ConsumePendingClientState(ClientState stateID);
 
 // The call NN_Prompt's modal loops and ServerFilterDialog's inline: g_ClientGlobals.CurrentState->Update
 // with the frame time when there is a state, the answer dropped.

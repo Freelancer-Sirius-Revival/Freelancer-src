@@ -113,7 +113,7 @@ namespace
     struct MainColumnSlot
     {
         unsigned LabelIDs;
-        int Command;
+        MenuState Command;
     };
 
     MainColumnSlot const MAIN_COLUMN_SLOTS[CTypeSelect::BUTTON_COUNT] = {
@@ -165,7 +165,7 @@ namespace
     DecompExtended::Registration s_MainMenuKeysRegistration(MAIN_MENU_KEYS);
 
     // Whether the main column shows the entry of command.
-    bool MainColumnSlotShown(int command)
+    bool MainColumnSlotShown(MenuState command)
     {
         if (command == MENU_STATE_NEW_GAME || command == MENU_STATE_LOAD_GAME)
             return s_ShowSinglePlayerButtons;
@@ -308,7 +308,7 @@ bool MenuNavState::StartSinglePlayer()
 
 // Enter one state. Changing CurrentState here queues another entry in the same Update.
 // Retail: 0x005743a0
-void MenuNavState::EnterState(int state)
+void MenuNavState::EnterState(MenuState state)
 {
     RefreshLoadingProgress();
 
@@ -703,9 +703,9 @@ void MenuNavState::ReturnFromGame()
 // Finish pending transitions before polling the page. A frame that entered a state still
 // updates sound but skips the intro scene.
 // Retail: 0x00573eb0
-int MenuNavState::Update(float deltaSeconds)
+ClientState MenuNavState::Update(float deltaSeconds)
 {
-    int transitionCode = CLIENT_STATE_STAY;
+    ClientState transitionCode = CLIENT_STATE_STAY;
     bool didEnter = false;
 
     // Leave the old state, enter the new one, until it settles.
@@ -713,7 +713,7 @@ int MenuNavState::Update(float deltaSeconds)
     {
         didEnter = true;
         RefreshLoadingProgress();
-        int const leaving = PrevState;
+        MenuState const leaving = PrevState;
 
         if (leaving == MENU_STATE_SERVER_SELECT)
         {
@@ -737,7 +737,7 @@ int MenuNavState::Update(float deltaSeconds)
     case MENU_STATE_MAIN_MENU:
     {
         // NextState is not cleared here -- EnterMainMenu clears it.
-        int const next = GetTypeSelect().NextState;
+        MenuState const next = GetTypeSelect().NextState;
         if (next != MENU_STATE_NONE)
         {
             CurrentState = next;
@@ -1120,7 +1120,7 @@ namespace
             m_Nav.LogoImage.Release();
         }
 
-        int Update(float deltaSeconds) override
+        ClientState Update(float deltaSeconds) override
         {
             // The whole CIntroFocus frame, the scene step and the draw included. The column's
             // mouse input arrives through the Win3D manager, not through this method.

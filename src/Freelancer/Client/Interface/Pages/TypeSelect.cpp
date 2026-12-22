@@ -441,7 +441,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
         // Start the slide-out unless one is running.
         if (m_Animating)
             return false;
-        m_PendingCommand = (int)command;
+        m_PendingCommand = (MenuState)command;
         m_Phase = 0;
         m_Animating = true;
         m_AnimTime = SLIDE_OUT_START;
@@ -487,7 +487,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
         // The slide-out of MENU_STATE_LOAD_GAME.
         if (m_Animating)
             return false;
-        m_PendingCommand = (int)command;
+        m_PendingCommand = (MenuState)command;
         m_Phase = 0;
         m_Animating = true;
         m_AnimTime = SLIDE_OUT_START;
@@ -500,7 +500,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned command, unsigned /*para
         return true;
 
     case MENU_STATE_FLASHER:
-        NextState = (int)command;
+        NextState = (MenuState)command;
         return true;
 
     default:

@@ -10,6 +10,7 @@
 // Result and clears it; CIntroFocus::Destroy calls Destroy.
 
 #include "Common/RenderDisplayList.h"
+#include "Interface/Pages/MenuNavState.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
@@ -57,7 +58,7 @@ public:
 private:
     UIPageDesc m_Desc;              // MENU_STATE_ACCOUNT_SELECT loads it
 public:
-    int Result;                    // the next CIntroFocus state
+    MenuState Result;              // the next CIntroFocus state
 private:
     double m_SlideT;                 // Create -1.5; 0..2 while in, 0..-0.9 while leaving
     bool m_Leaving;

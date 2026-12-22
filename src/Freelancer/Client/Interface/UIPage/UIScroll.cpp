@@ -838,7 +838,7 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     Win3DGetMouseRay(&ray);
     Vector const local = RayToLocalViaHUD(&ray);
     m_DragPart = SCROLL_PART_NONE;
-    int const kind = event->Action;
+    Win3DMouseAction const kind = event->Action;
     bool const press = kind == WIN3D_MOUSE_PRESS || kind == WIN3D_MOUSE_DOUBLE_CLICK;
     if (!press && m_Parent != nullptr)
     {

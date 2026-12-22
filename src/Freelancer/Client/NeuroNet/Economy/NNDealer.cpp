@@ -1220,11 +1220,11 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
                 return 0;
             m_Ship.ShipView->CollectHPTypes(hardpoint.Value);
             NNItemFilter const filter = NNItemFilterMode(item->ArchID);
-            int group = 0;
+            ShipViewHPGroup group = SHIP_VIEW_HP_WEAPONS;
             if (filter == NN_FILTER_WEAPONS)
-                group = 0;
+                group = SHIP_VIEW_HP_WEAPONS;
             else if (filter == NN_FILTER_EQUIPMENT)
-                group = 1;
+                group = SHIP_VIEW_HP_EQUIPMENT;
             else
                 return 0;
             if (!m_Ship.ShipView->HasHPTypeGroup(group))
@@ -1244,11 +1244,11 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             return 0;
         m_Ship.ShipView->CollectHPTypes(hardpoint.Value);
         NNItemFilter const filter = NNItemFilterMode(item->ArchID);
-        int group = 0;
+        ShipViewHPGroup group = SHIP_VIEW_HP_WEAPONS;
         if (filter == NN_FILTER_WEAPONS)
-            group = 0;
+            group = SHIP_VIEW_HP_WEAPONS;
         else if (filter == NN_FILTER_EQUIPMENT)
-            group = 1;
+            group = SHIP_VIEW_HP_EQUIPMENT;
         else
             return 0;
         if (!m_Ship.ShipView->HasHPTypeGroup(group))

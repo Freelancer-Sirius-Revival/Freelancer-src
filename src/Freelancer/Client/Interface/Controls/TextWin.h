@@ -34,7 +34,7 @@ public:
     void SetFont(char const* fontName, float scale);
 
     void SetEnabled(bool value) { m_Enabled = value; }
-    void SetHorizontalAlign(unsigned value) { m_HorizontalAlign = value; }
+    void SetHorizontalAlign(FontAlign value) { m_HorizontalAlign = value; }
 
 protected:
     FontString m_Text;
@@ -59,7 +59,7 @@ protected:
     // to 1; nothing reads it.
     // The original has two bytes here that the main menu buttons set to 1; nothing reads them.
     bool m_Enabled;         // Draw: idle / pulse colour, else m_ColorInactive
-    unsigned m_HorizontalAlign;       // FontAlign of the FontString draw origin
+    FontAlign m_HorizontalAlign;      // of the FontString draw origin
 
 private:
     CTextWin(CTextWin const&) = delete;

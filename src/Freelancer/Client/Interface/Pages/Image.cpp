@@ -142,9 +142,8 @@ namespace
             Close();
         }
 
-        // A MappedFileResult.
         // Retail: 0x005658d0
-        int Open(char const* path, unsigned long findHandle)
+        MappedFileResult Open(char const* path, unsigned long findHandle)
         {
             FileSystemDesc desc;
             desc.Init(path, "FileSystem");
@@ -389,7 +388,7 @@ bool CUIImage::LoadTGA(char const* path)
     bool result = false;
     {
         ImageMappedFile mapped(subFs);
-        if (mapped.Open(path, NO_FILE_HANDLE) >= 0)
+        if (mapped.Open(path, NO_FILE_HANDLE) == MAPPED_FILE_OK)
         {
             unsigned char const* const header =
                 static_cast<unsigned char const*>(mapped.View);

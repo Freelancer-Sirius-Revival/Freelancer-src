@@ -36,6 +36,9 @@ struct IInputEvent
     virtual bool OnMouseWheel(unsigned param1, unsigned wParam, unsigned packed) = 0;
 };
 
+// The client state ids (ClientState.h).
+enum ClientState : int;
+
 // IEnvironment::GetEnvironmentType's answers.
 enum EnvironmentType : int
 {
@@ -66,5 +69,5 @@ struct IEnvironment : public IInputEvent
     // Leaves the state.
     virtual void Destroy() = 0;
     // One frame; the answer is the next state id (CLIENT_STATE_STAY = stay).
-    virtual int Update(float deltaSeconds) = 0;
+    virtual ClientState Update(float deltaSeconds) = 0;
 };

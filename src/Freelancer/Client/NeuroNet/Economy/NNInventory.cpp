@@ -1681,11 +1681,11 @@ void CNNInventory::DropOnHardpoint(char const* name)
             return;
         m_Ship.ShipView->CollectHPTypes(hardpoint.Value);
         NNItemFilter const filter = NNItemFilterMode(item->ArchID);
-        int group = 0;
+        ShipViewHPGroup group = SHIP_VIEW_HP_WEAPONS;
         if (filter == NN_FILTER_WEAPONS)
-            group = 0;
+            group = SHIP_VIEW_HP_WEAPONS;
         else if (filter == NN_FILTER_EQUIPMENT)
-            group = 1;
+            group = SHIP_VIEW_HP_EQUIPMENT;
         else
             return;
         if (!m_Ship.ShipView->HasHPTypeGroup(group))
@@ -1705,11 +1705,11 @@ void CNNInventory::DropOnHardpoint(char const* name)
         return;
     m_Ship.ShipView->CollectHPTypes(hardpoint.Value);
     NNItemFilter const filter = NNItemFilterMode(item->ArchID);
-    int group = 0;
+    ShipViewHPGroup group = SHIP_VIEW_HP_WEAPONS;
     if (filter == NN_FILTER_WEAPONS)
-        group = 0;
+        group = SHIP_VIEW_HP_WEAPONS;
     else if (filter == NN_FILTER_EQUIPMENT)
-        group = 1;
+        group = SHIP_VIEW_HP_EQUIPMENT;
     else
         return;
     if (!m_Ship.ShipView->HasHPTypeGroup(group))
@@ -2158,9 +2158,9 @@ void CNNInventory::SelectHardpoint(char const* name)
     EquipDesc* const savedItem = first;
     NNItemFilter const savedMode = m_Mode;
     m_Ship.ShipView->CollectHPTypes(name);
-    if (m_Ship.ShipView->HasHPTypeGroup(0))
+    if (m_Ship.ShipView->HasHPTypeGroup(SHIP_VIEW_HP_WEAPONS))
         SetMode(NN_FILTER_WEAPONS, true);
-    else if (m_Ship.ShipView->HasHPTypeGroup(1))
+    else if (m_Ship.ShipView->HasHPTypeGroup(SHIP_VIEW_HP_EQUIPMENT))
         SetMode(NN_FILTER_EQUIPMENT, true);
     else if (m_Ship.ShipView->HasHPType(HP_TYPE_COMMODITY))
         SetMode(NN_FILTER_CARGO_BAY, true);
@@ -3472,7 +3472,8 @@ void CNNInventory::AddHardpointRows(ItemListState& rows)
         bool showToggle = false;
         bool equipped = false;
         bool mission = false;
-        NNItemFilter const rowMode = (entry->Group == 1) ? NN_FILTER_EQUIPMENT : NN_FILTER_WEAPONS;
+        NNItemFilter const rowMode =
+            (entry->Group == SHIP_VIEW_HP_EQUIPMENT) ? NN_FILTER_EQUIPMENT : NN_FILTER_WEAPONS;
 
         CacheString hardpoint;
         hardpoint.Value = StringAlloc(entry->Name.c_str(), false);
@@ -3805,7 +3806,8 @@ EquipDesc* CNNInventory::GetSelectedItem()
             ShipViewHPEntry const* const entry = m_Ship.ShipView->GetHardpointListEntry(index);
             if (entry == nullptr)
                 continue;
-            NNItemFilter const rowMode = (entry->Group == 1) ? NN_FILTER_EQUIPMENT : NN_FILTER_WEAPONS;
+            NNItemFilter const rowMode =
+                (entry->Group == SHIP_VIEW_HP_EQUIPMENT) ? NN_FILTER_EQUIPMENT : NN_FILTER_WEAPONS;
             if (!allModes && rowMode != m_Mode)
                 continue;
             CacheString hardpoint;

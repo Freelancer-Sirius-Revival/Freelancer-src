@@ -33,13 +33,21 @@ namespace Archetype
     struct CEquipmentArchetype;
 }
 
+// What a hardpoint takes, by its hp type (HasHPTypeGroup).
+enum ShipViewHPGroup : int
+{
+    SHIP_VIEW_HP_WEAPONS = 0,
+    SHIP_VIEW_HP_EQUIPMENT = 1, // shield generators and thrusters
+    SHIP_VIEW_HP_OTHER = 2,     // cargo pods, commodities, internal items and munitions
+};
+
 // One row of the hardpoint list BuildHardpointList builds.
 struct ShipViewHPEntry
 {
     int IDs;          // the hp-type caption IDS
     std::string Name; // the hardpoint name
     int SortKey;      // the caption table row while sorting; 0 in the stored copy
-    int Group;        // HasHPTypeGroup's grouping of the hp type (0 / 1 / 2)
+    ShipViewHPGroup Group; // the group of the hp type
     int ClassValue;        // ShipViewHPTypeClass of the hp type (0..9)
 };
 
@@ -126,7 +134,7 @@ public:
     // m_HPTypes = the hp types whose legal hardpoints include hpName.
     void CollectHPTypes(char const* hpName);
     // Does any hp type in m_HPTypes fall in group.
-    bool HasHPTypeGroup(int group) const;
+    bool HasHPTypeGroup(ShipViewHPGroup group) const;
     // The Init fields one at a time.
     void SetViewSize(float const* newViewSize);
     void SetRotSpeed(Vector const* newRotSpeed);

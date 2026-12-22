@@ -136,19 +136,20 @@ namespace
 
     int const HP_CAPTION_COUNT = (int)(sizeof(SHIP_VIEW_HP_TYPE_CAPTIONS) / sizeof(HPTypeCaption));
 
-    // The grouping switch HasHPTypeGroup and BuildHardpointList each inline: 2 for
-    // HP_TYPE_CARGO_POD and anything outside HP_TYPE_GUN..HP_TYPE_FREIGHTER_SHIELD_SPECIAL10;
-    // 1 for HP_TYPE_SHIELD_GENERATOR..HP_TYPE_THRUSTER and the shield specials; 0 otherwise.
-    int HPTypeGroup(int hpType)
+    // The grouping switch HasHPTypeGroup and BuildHardpointList each inline: SHIP_VIEW_HP_OTHER
+    // for HP_TYPE_CARGO_POD and anything outside HP_TYPE_GUN..HP_TYPE_FREIGHTER_SHIELD_SPECIAL10;
+    // SHIP_VIEW_HP_EQUIPMENT for HP_TYPE_SHIELD_GENERATOR..HP_TYPE_THRUSTER and the shield specials;
+    // SHIP_VIEW_HP_WEAPONS otherwise.
+    ShipViewHPGroup HPTypeGroup(int hpType)
     {
         if (hpType < HP_TYPE_GUN || hpType > HP_TYPE_FREIGHTER_SHIELD_SPECIAL10)
-            return 2;
+            return SHIP_VIEW_HP_OTHER;
         if (hpType == HP_TYPE_CARGO_POD)
-            return 2;
+            return SHIP_VIEW_HP_OTHER;
         if ((hpType >= HP_TYPE_SHIELD_GENERATOR && hpType <= HP_TYPE_THRUSTER) ||
             hpType >= HP_TYPE_FIGHTER_SHIELD_SPECIAL1)
-            return 1;
-        return 0;
+            return SHIP_VIEW_HP_EQUIPMENT;
+        return SHIP_VIEW_HP_WEAPONS;
     }
 
     IRenderPipeline* ShipViewPipeline()
@@ -1379,7 +1380,7 @@ void CShipViewControl::CollectHPTypes(char const* hpName)
 }
 
 // Retail: 0x00586800
-bool CShipViewControl::HasHPTypeGroup(int group) const
+bool CShipViewControl::HasHPTypeGroup(ShipViewHPGroup group) const
 {
     for (size_t index = 0; index < m_HPTypes.size(); ++index)
     {

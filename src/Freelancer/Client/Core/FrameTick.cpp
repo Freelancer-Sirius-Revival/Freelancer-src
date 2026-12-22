@@ -81,7 +81,7 @@ namespace
     void UpdateClientState(double deltaSeconds, bool serverChanged)
     {
         IEnvironment* currentState = g_ClientGlobals.CurrentState;
-        int nextState = CLIENT_STATE_STAY;
+        ClientState nextState = CLIENT_STATE_STAY;
         bool returnToMenu = false;
         if (serverChanged && g_Server == nullptr && currentState != GetIntroFocusState())
         {

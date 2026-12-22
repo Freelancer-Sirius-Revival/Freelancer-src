@@ -11,6 +11,7 @@
 // Update copies the command into NextState once the buttons are gone.
 
 #include "Interface/EventHandler.h"
+#include "Interface/Pages/MenuNavState.h"
 #include "Interface/Controls/TextWin.h"
 #include "Interface/Win3D.h"
 
@@ -67,10 +68,10 @@ public:
     void SetStatic(int index, CWin3D* value) { m_Statics[index] = value; }
     void SetVersion(CWin3D* value) { m_Version = value; }
     void SetAnimTime(double value) { m_AnimTime = value; }
-    void SetPendingCommand(int value) { m_PendingCommand = value; }
+    void SetPendingCommand(MenuState value) { m_PendingCommand = value; }
     void SetAnimating(bool value) { m_Animating = value; }
 
-    int NextState;                    // polled by MenuNavState::Update in MENU_STATE_MAIN_MENU
+    MenuState NextState;              // polled by MenuNavState::Update in MENU_STATE_MAIN_MENU
 private:
     CTextMsgButton m_Buttons[BUTTON_COUNT];
     CWin3D* m_Statics[BUTTON_COUNT];     // the "bImg" StaticControls
@@ -80,7 +81,7 @@ private:
     unsigned m_PollIntervalMs;          // 1000 (Create)
     unsigned m_LastPollMs;              // timeGetTime of the last probe
     double m_AnimTime;
-    int m_PendingCommand;
+    MenuState m_PendingCommand;
     bool m_Animating;
     int m_Phase;                        // frames spent hidden after the slide-out
 

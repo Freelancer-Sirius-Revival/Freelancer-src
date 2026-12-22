@@ -667,7 +667,7 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned param2, unsigne
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
-        int direction = CHAR_SELECT_LEAVE_NONE;
+        CharacterSelectLeave direction = CHAR_SELECT_LEAVE_NONE;
         switch (param2)
         {
         case CHAR_SELECT_CMD_MAIN_MENU:

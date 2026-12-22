@@ -42,7 +42,7 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     void Resize(int width, int height) override;
     bool Init(int param) override;
     void Destroy() override;
-    int Update(float deltaSeconds) override;
+    ClientState Update(float deltaSeconds) override;
 
     // CEventHandler: the command ids Init registers.
     bool OnEvent(unsigned msgID) override;

@@ -147,7 +147,7 @@ CPageCharacterCreate::~CPageCharacterCreate()
 }
 
 // Retail: 0x005602a0
-int CPageCharacterCreate::GetResult() const
+MenuState CPageCharacterCreate::GetResult() const
 {
     return m_Result;
 }

@@ -15,6 +15,7 @@
 // CharacterID) as the UIFastTable payload.
 
 #include "Server/CharacterSet.h"
+#include "Interface/Pages/MenuNavState.h"
 #include "Interface/UIPage/UIFastTable.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
@@ -99,7 +100,7 @@ public:
 
     UIPageDesc const& GetDesc() const { return m_Desc; }
     UIPageDesc& GetDesc() { return m_Desc; }
-    int GetResult() const { return m_Result; }
+    MenuState GetResult() const { return m_Result; }
     void SetCurrentCharacter(CharacterID const& value) { m_CurrentCharacter = value; }
     CharacterID const& GetSelectedCharacter() const { return m_SelectedCharacter; }
     bool GetLoadRequested() const { return m_LoadRequested; }
@@ -108,7 +109,7 @@ public:
 private:
     CharacterID m_CurrentCharacter;
     UIPageDesc m_Desc;                        // MENU_STATE_CHARACTER_SELECT loads it
-    int m_Result;                              // the next CIntroFocus state
+    MenuState m_Result;                        // the next CIntroFocus state
     CUIFastTable* m_CharacterTable;             // "CharacterTable"
     CUIScroll* m_CharacterScroll;               // "CharacterScroll"
     CUITextMsgButton* m_LoadCharacter;          // "LoadCharacter"
@@ -148,7 +149,7 @@ private:
     Vector m_DetailsBoxHome;
     double m_SlideT;                           // Create -1.0; 0..2 in, 0..-0.9 leaving
     bool m_Leaving;
-    int m_LeaveDirection;                      // a CharacterSelectLeave
+    CharacterSelectLeave m_LeaveDirection;
     bool m_LoadRequested;            // the MenuNavState::Update poll reads it
     bool m_IntroBaseLeft;            // the MenuNavState::Update poll sets it
 

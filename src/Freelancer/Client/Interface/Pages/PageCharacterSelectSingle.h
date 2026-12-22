@@ -15,6 +15,7 @@
 
 #include "Common/RenderDisplayList.h"
 #include "Server/CharacterSet.h"
+#include "Interface/Pages/MenuNavState.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
@@ -78,7 +79,7 @@ public:
 
     UIPageDesc const& GetDesc() const { return m_Desc; }
     UIPageDesc& GetDesc() { return m_Desc; }
-    int GetResult() const { return m_Result; }
+    MenuState GetResult() const { return m_Result; }
     CharacterID const& GetSelectedCharacter() const { return m_SelectedCharacter; }
     bool GetLoadRequested() const { return m_LoadRequested; }
     void SetIntroBaseLeft(bool value) { m_IntroBaseLeft = value; }
@@ -88,7 +89,7 @@ public:
 
 private:
     UIPageDesc m_Desc;                     // MENU_STATE_SINGLE_CHARACTER_SELECT loads it
-    int m_Result;                           // the next CIntroFocus state
+    MenuState m_Result;                     // the next CIntroFocus state
     CUIRichTextWin* m_CharacterMoney;        // "CharacterMoney"
     CUIRichTextWin* m_CharacterRank;         // "CharacterRank"
     CUIRichTextWin* m_CharacterLocation;     // "CharacterLocation"

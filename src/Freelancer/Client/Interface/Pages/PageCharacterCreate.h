@@ -16,6 +16,7 @@
 // CLoginMgr::CreateNewCharacter sends it.
 
 #include "Common/RenderDisplayList.h"
+#include "Interface/Pages/MenuNavState.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
@@ -61,7 +62,7 @@ public:
     // USER_CANCEL leaves back to the character list.
     bool OnEvent(unsigned msgID) override;
 
-    int GetResult() const;
+    MenuState GetResult() const;
     // The descriptor loaded from fullPath; on success Create(0, 0),
     // whose result is not tested, and true.
     bool Load(char const* fullPath);
@@ -71,7 +72,7 @@ private:
     UIPageDesc m_Desc;
     // The next CIntroFocus state (MENU_STATE_SERVER_SELECT or
     // MENU_STATE_BACK_TO_CHARACTER_SELECT).
-    int m_Result;
+    MenuState m_Result;
     CreateCharacterInfo* m_Selection;
     // The original holds a pointer to g_CharacterCreateSelection.FactionIndex here that nothing
     // reads.

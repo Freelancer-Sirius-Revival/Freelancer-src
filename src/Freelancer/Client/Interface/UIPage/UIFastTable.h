@@ -231,7 +231,7 @@ public:
     void SetLayoutFlag(bool flag);
     // A UITableTipMode: TABLE_TIP_SINGLE (the base record), TABLE_TIP_COLUMN, TABLE_TIP_ROW or
     // TABLE_TIP_CELL.
-    void SetTipMode(int mode);
+    void SetTipMode(UITableTipMode mode);
     // TABLE_TIP_ROW only.
     ToolTipHoverInfo* GetRowTip(unsigned row);
     // TABLE_TIP_CELL only.
@@ -279,7 +279,7 @@ private:
     bool m_BorderRight;
     bool m_RowHighlights;
     unsigned m_HeaderRows;
-    int m_TipMode;
+    UITableTipMode m_TipMode;
     std::vector<UIFastTableTip> m_Tips;
     int m_CellMarginX;
     int m_CellMarginY;

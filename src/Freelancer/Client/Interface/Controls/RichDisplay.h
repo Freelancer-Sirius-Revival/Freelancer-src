@@ -80,7 +80,7 @@ public:
     void ScrollToEnd();
     void ScrollToTop();
     void SetKeepScrolledToEnd(bool keep);
-    void SetAlignMode(int mode);
+    void SetAlignMode(RichTextAlign mode);
     void SetSkipUpload(bool skip);
     // Build the "ScrollV_%d" CUIScroll beside the text.
     CUIScroll* CreateScrollBarV();
@@ -120,7 +120,7 @@ protected:
     bool m_DrawFrame;
     ColorRGBA8 m_FrameColor;
     bool m_AutoScrollbar;
-    int m_AlignMode;
+    RichTextAlign m_AlignMode;
     ToolTipHoverInfo m_HoverInfo;
     bool m_ToolTipEnabled;
     bool m_NeverHit;
@@ -245,7 +245,7 @@ public:
     void Activate();
     void Deactivate(bool hide);
     // 0 as typed, 1 upper case, 2 lower case.
-    void SetCaseMode(int mode);
+    void SetCaseMode(RichTextCase mode);
     void SetFilterIsAllowList(bool allowList);
     // Insert count characters into the filter set, last one first.
     void AddFilterChars(wchar_t const* chars, int count);
@@ -282,7 +282,7 @@ protected:
     bool m_FixedStyleFlag;
     RenderDisplayList m_FixedStyle;
     bool m_PasswordMode;
-    int m_CaseMode;
+    RichTextCase m_CaseMode;
     int m_MaxLength;                      // 0 = no limit
     std::set<wchar_t> m_FilterChars;
     wchar_t m_ReplacementChar;

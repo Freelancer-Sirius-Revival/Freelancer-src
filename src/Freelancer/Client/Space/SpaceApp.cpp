@@ -1015,7 +1015,7 @@ void CSpaceApp::HandleFinishedCamera()
 
 // Pausing single player stops simulation while audio and the pause menu keep updating.
 // Retail: 0x0054b000
-int CSpaceApp::Update(float deltaSeconds)
+ClientState CSpaceApp::Update(float deltaSeconds)
 {
     if (GetActiveCamera() == nullptr)
         return CLIENT_STATE_MENU;

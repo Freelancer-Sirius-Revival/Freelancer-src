@@ -53,7 +53,7 @@ namespace
         void Resize(int width, int height) override;
         bool Init(int param) override;
         void Destroy() override;
-        int Update(float deltaSeconds) override;
+        ClientState Update(float deltaSeconds) override;
 
     private:
         // The exit both Destroy and Update take.
@@ -237,7 +237,7 @@ namespace
 
     // Check the route on entry. After Continue, keep drawing until the UI sounds finish.
     // Retail: 0x0043d360
-    int CMissionBriefing::Update(float deltaSeconds)
+    ClientState CMissionBriefing::Update(float deltaSeconds)
     {
         CMissionBriefing* const state = this;
 

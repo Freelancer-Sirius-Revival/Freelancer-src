@@ -620,7 +620,7 @@ namespace
         HUD_HIDE_CURSOR = 2, // the cursor hidden too
         HUD_HIDE_STEP_COUNT = 3
     };
-    int s_HudHideStep = HUD_HIDE_NONE;
+    HudHideStep s_HudHideStep = HUD_HIDE_NONE;
     int s_SavedHudOption = 1;
     int s_SavedInterfaceOption = 1;
     int s_SavedDrawMouseOption = 1;
@@ -628,7 +628,7 @@ namespace
     // The next step of the hide key.
     void AdvanceHudHideStep()
     {
-        s_HudHideStep = (s_HudHideStep + 1) % HUD_HIDE_STEP_COUNT;
+        s_HudHideStep = (HudHideStep)((s_HudHideStep + 1) % HUD_HIDE_STEP_COUNT);
         if (s_HudHideStep == HUD_HIDE_HUD)
         {
             s_SavedHudOption = GetGameOption(GAME_OPT_HUD);

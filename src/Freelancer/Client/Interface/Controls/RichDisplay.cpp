@@ -611,7 +611,7 @@ void CBaseRichTextWin::SetKeepScrolledToEnd(bool keep)
 }
 
 // Retail: 0x00579a60
-void CBaseRichTextWin::SetAlignMode(int mode)
+void CBaseRichTextWin::SetAlignMode(RichTextAlign mode)
 {
     // Only the surface flag is raised.
     m_AlignMode = mode;
@@ -1826,7 +1826,7 @@ void CRichTextEditWin::Deactivate(bool hide)
 }
 
 // Retail: 0x0057c840
-void CRichTextEditWin::SetCaseMode(int mode)
+void CRichTextEditWin::SetCaseMode(RichTextCase mode)
 {
     m_CaseMode = mode;
 }

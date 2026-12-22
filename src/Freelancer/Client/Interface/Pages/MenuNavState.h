@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "Core/ClientState.h"
 #include "Server/IServerTypes.h"
 #include "Image.h"
 
@@ -65,8 +66,8 @@ enum IntroMode : int
 // character, the logo and the active page.
 struct MenuNavState
 {
-    int CurrentState;
-    int PrevState;
+    MenuState CurrentState;
+    MenuState PrevState;
     // The character the next state works on: MENU_STATE_NEW_GAME copies the new-game record's
     // id here, the character-select polls copy the page's pick; MENU_STATE_ENTER_GAME selects
     // it when PickedCharacterValid is set.
@@ -89,10 +90,10 @@ struct MenuNavState
     bool StartSinglePlayer();
 
     // Enters one MenuState: builds its page or runs its step.
-    void EnterState(int state);
+    void EnterState(MenuState state);
 
     // The CIntroFocus frame. Returns the client-state code (0 = stay).
-    int Update(float deltaSeconds);
+    ClientState Update(float deltaSeconds);
 
     // The active page destroyed and dropped (Destroy on it when there is one).
     void ReleaseActivePage();

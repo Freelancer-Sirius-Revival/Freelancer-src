@@ -203,7 +203,7 @@ void QueueLoadGameCharacter(CharacterID const* charID, bool skipAutosave)
         g_Server->CharacterSkipAutosave(GetPlayerConnectionID());
 }
 
-int ConsumePendingClientState(int stateID)
+ClientState ConsumePendingClientState(ClientState stateID)
 {
     if (g_PendingClientStateID != CLIENT_STATE_STAY)
     {
