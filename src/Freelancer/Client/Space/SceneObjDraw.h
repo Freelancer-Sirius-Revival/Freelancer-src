@@ -1,5 +1,4 @@
-// The in-space scene draw: the space-object mesh draw walk, the light grid, the object lighting
-// and LOD pick, the draw queue, and the far-clip globals.
+// Draws the scene in space, and lights its objects.
 //
 // Retail: freelancer.exe, Client\space\Gamecam.cpp and Gameobj.cpp.
 
@@ -10,71 +9,62 @@
 struct CSpaceCamera;
 struct ICamera;
 struct CNebulaEffect;
-struct CEngineLight; // Common/Graphics/EngineLight.h
+struct CEngineLight;
 struct IObjInspect;
 class CClientGameobj;
 class CClientEquippedObj;
 
 
-// 1.0 - the generic effect perf.
 double SpaceEffectPerfOneMinus();
 
-// The StarSys per-object lighting: ambient (with the containing nebula's lerp and fog), then
-// the nearby lights. Set includeDynamicLights to admit dynamic sources.
+// Sets the ambient light, the fog of nebula (can be null) and the nearby lights. fogFactor is the
+// part of the nebula's ambient colour.
 void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
                               float fogFactor, bool includeDynamicLights);
 
-// The instance value can hold an environment map name or the bits of a cloak opacity.
-// DALib::g_Engine queried for IFLAppearance, then SetInstanceValue(instID, value) /
-// GetOverrideMaterial(index, out); true when the call returned >= 0, false when the query
-// failed.
+// value is an environment map name or the bits of a cloak opacity. False when the engine has no
+// IFLAppearance or refuses.
 bool SetAppearanceInstanceValue(InstanceIndex instID, void* value);
 bool GetAppearanceOverrideMaterial(unsigned long index, void** out);
 
-// The layerFlags bits CGameCamera::DrawScene tests (the in-space frame passes SCENE_LAYER_ALL).
+// The layers of CGameCamera::DrawScene. Most also have an option of their own.
 enum SceneLayer
 {
-    SCENE_LAYER_ALL = 0xffff,       // every layer
-    SCENE_LAYER_BACKGROUND = 0x1,   // the background star sphere
-    SCENE_LAYER_SHIPS = 0x20,       // the ships' gameobj list (with option SHIPS)
-    SCENE_LAYER_SOLARS = 0x40,      // every large solar
-    SCENE_LAYER_PROJECTILES = 0x80, // guided, mine and countermeasure lists (with option PROJECTILES)
-    SCENE_LAYER_EFFECTS = 0x100,    // the effects pass
-    SCENE_LAYER_DEBRIS = 0x400,     // the debris list (with option DEBRIS)
-    SCENE_LAYER_LOOT = 0x800        // the loot list (with option DEBRIS)
+    SCENE_LAYER_ALL = 0xffff,
+    SCENE_LAYER_BACKGROUND = 0x1,   // star sphere
+    SCENE_LAYER_SHIPS = 0x20,
+    SCENE_LAYER_SOLARS = 0x40,      // planets, suns and other large solars
+    SCENE_LAYER_PROJECTILES = 0x80, // missiles, mines and countermeasures
+    SCENE_LAYER_EFFECTS = 0x100,
+    SCENE_LAYER_DEBRIS = 0x400,
+    SCENE_LAYER_LOOT = 0x800
 };
 
-// Collect up to maxSlots lights by descending range. Set includeDynamicLights to admit
-// dynamic sources.
+// Up to maxSlots lights, the longest range first.
 int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
                              bool includeDynamicLights);
 
-// The far plane of the passes that draw distant solars, the star sphere and asteroid bands, and
-// of the LOD pick of distant solars ([Space] distant_far_plane of decomp_extended.ini, 250000).
+// Meters. Distant solars, the star sphere and asteroid bands are drawn up to here ([Space]
+// distant_far_plane).
 extern float g_DistantFarPlane;
 
-// Default draw range / far clip: draw range 40000, far clip 41000 ([Space] default_draw_range
-// of decomp_extended.ini and that plus 1000).
+// Sets the draw range of [Space] default_draw_range.
 void SpaceResetFarClip();
 
-// [SystemInfo] space_farclip: far clip = max(farClip, 1000) (NaN kept), draw range = that -
-// 1000.
+// [SystemInfo] space_farclip, at least 1000. The draw range is 1000 less.
 void SpaceSetFarClip(float farClip);
 
-// How far the camera is inside the field controller (GetSpaceFieldEnclosure).
+// How far the camera is inside the nebula that controls the scene.
 enum FieldEnclosure
 {
-    FIELD_ENCLOSURE_NONE = 0,    // the camera is in no nebula
-    FIELD_ENCLOSURE_PARTIAL = 1, // the controller's zone is only partly around the camera
-    FIELD_ENCLOSURE_INSIDE = 2   // fully inside it
+    FIELD_ENCLOSURE_NONE = 0,
+    FIELD_ENCLOSURE_PARTIAL = 1,
+    FIELD_ENCLOSURE_INSIDE = 2
 };
 
-// The field controller (a nebula) CGameCamera::SelectFieldControllers picked for the current
-// camera, how far the camera is inside it and its radius squared. Read by the particle
-// visibility test.
+// The nebula that controls the scene, null without one.
 CNebulaEffect* GetSpaceFieldController();
 FieldEnclosure GetSpaceFieldEnclosure();
 float GetSpaceFieldRadiusSq();
 
-// The draw queue's teardown: delete every queued node.
 void SpaceDrawQueueRelease();

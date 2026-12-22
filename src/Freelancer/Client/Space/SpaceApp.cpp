@@ -1,7 +1,5 @@
-// SpaceApp, the in-flight client state: init, per-frame update, camera ini load, death and
-// static camera arming, and the pending land / jump requests.
-//
-// The class is declared in SpaceApp.h, together with the free functions.
+// The client while the player flies: start, frames, cameras, and the pending requests to land or
+// jump.
 //
 // Retail: freelancer.exe, Client\space\space.cpp (class SpaceApp).
 
@@ -80,8 +78,7 @@
 // Helpers local to this file.
 namespace
 {
-    // The turret view switches the ship's auto level off while it is up ([TurretView]
-    // suspend_auto_level).
+    // [TurretView] suspend_auto_level
     bool s_TurretViewSuspendsAutoLevel = false;
 
     const DecompExtended::Key SPACE_APP_KEYS[] = {
@@ -94,33 +91,26 @@ namespace
 
     DecompExtended::Registration s_SpaceAppKeysRegistration(SPACE_APP_KEYS);
 
-    // Landing and jump callbacks can request a state change during the simulation.
     ClientState s_SpaceNextState = CLIENT_STATE_STAY;
 
-    // The base a landing ship asked for (SetPendingLandBase). ProcessPendingSystemSwitch reads
-    // it (the base recorded, the location cleared, next state CLIENT_STATE_BASE, then zeroed).
+    // The base of a landing that is over. 0 for none.
     unsigned s_PendingLandBase = 0;
 
-    // The system a jumping ship asked for (SetPendingJumpSystem). ProcessPendingSystemSwitch
-    // consumes and zeroes it.
+    // The system of a jump that is over. 0 for none.
     unsigned s_PendingJumpSystem = 0;
 
-    // The radius around the camera in which a solar makes the death camera's surroundings
-    // crowded: its drift is then limited to DEATH_CROWDED_MAX_DRIFT_SPEED, else
-    // DEATH_OPEN_MAX_DRIFT_SPEED.
+    // The death camera is slower with a solar this near. In meters and meters per second.
     constexpr float DEATH_CROWDED_RADIUS = 50.0f;
     constexpr float DEATH_CROWDED_MAX_DRIFT_SPEED = 100.0f;
     constexpr float DEATH_OPEN_MAX_DRIFT_SPEED = 200.0f;
 
-    // Docking requires a ship. Shutdown also accepts other equipment-bearing objects.
+    // Null when the class of the player's object does not fit.
     CEqObj* PlayerEqObj(CObject::Class objectClass)
     {
         CBase const* const base = static_cast<IObjInspectImpl*>(GetPlayerObjRW());
         return base != nullptr ? ObjectCast<CEqObj>(base->Cobject(), objectClass) : nullptr;
     }
 
-    // The docking port's camera hardpoint "HPDockCam" + ('A' + portIndex), read through the
-    // port's GetHardpoint; true when that answers 0.
     // Retail: 0x00543f00
     bool GetDockCameraCsys(IObjRW const* port, int portIndex, Transform* csys)
     {
@@ -130,13 +120,13 @@ namespace
     }
 } // namespace
 
-// Restore the player view after launch and take control when docking starts.
+// Gives the view back to the player after a launch, and starts the docking view.
 // Retail: 0x0054b230
 void CSpaceApp::UpdateSpaceDocking()
 {
     if (m_SpaceReady)
     {
-        // A script can retain the camera after the launch cinematic ends.
+        // A script can keep the camera after the launch.
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
         if (eqObj != nullptr && !eqObj->IsControlExcluded(CONTROL_EXCLUSION_CINEMATIC))
         {
@@ -147,10 +137,9 @@ void CSpaceApp::UpdateSpaceDocking()
     }
     else if (!m_DockingPending)
     {
-        // The object the active camera watches; null when nothing is watched.
         CGameCamera* const cam = GetActiveCamera();
         IObjRW* const watchedObjRW = WatchedObject(cam->GetWatched());
-        // The camera must be watching exactly the player's ship.
+        // Only while the camera watches the player's ship.
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
         if (eqObj != nullptr && watchedObjRW == GetPlayerObjRW())
         {
@@ -162,9 +151,6 @@ void CSpaceApp::UpdateSpaceDocking()
         }
     }
 
-    // While docking with a player object, the ship Gameobj's jump state steers m_DockingActive:
-    // raised once the state leaves JUMP_STATE_NONE, and when it is back at JUMP_STATE_NONE with
-    // m_DockingActive raised both flags drop.
     IObjRW* const playerObjRW = GetPlayerObjRW();
     if (!m_DockingPending || playerObjRW == nullptr)
         return;
@@ -185,19 +171,15 @@ void CSpaceApp::UpdateSpaceDocking()
     }
 }
 
-// The player's ship has a docking port: make it invincible, set the docking camera to the port's
-// camera hardpoint, leave the rear and turret views, show the letterbox and take control from the
-// player.
 void CSpaceApp::BeginDocking(CEqObj* eqObj, IObjRW const* port, int portIndex)
 {
-    // With the server connection shut down there is no one to tell.
     IServer* const server = GetLocalServerInterface();
     if (server != nullptr)
     {
         server->SPRequestInvincibility(static_cast<CSimple*>(eqObj)->GetID(), true,
                                        INVINCIBILITY_DOCKING, GetPlayerConnectionID());
     }
-    // The port's type (skipped without a port) tested for a docking ring or station.
+    // Only rings and stations have a docking camera.
     unsigned portType = 0;
     if (port != nullptr)
         port->GetType(portType);
@@ -207,11 +189,9 @@ void CSpaceApp::BeginDocking(CEqObj* eqObj, IObjRW const* port, int portIndex)
         TransformSetIdentity(dockCsys);
         if (GetDockCameraCsys(port, portIndex, &dockCsys))
         {
-            // The docking camera takes the port's camera hardpoint.
             SetDockingCameraTransform(&dockCsys);
         }
     }
-    // HUD_Status is not null-tested.
     if (GetHUDStatus()->RearView)
         HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
     if (GetHUDStatus()->TurretView)
@@ -224,7 +204,6 @@ void CSpaceApp::BeginDocking(CEqObj* eqObj, IObjRW const* port, int portIndex)
     eqObj->SetControlExclusion(CONTROL_EXCLUSION_CINEMATIC);
 }
 
-// The in-flight client state, a global with a constructor and a destructor.
 CSpaceApp g_SpaceApp;
 
 // Retail: 0x00549300
@@ -235,7 +214,6 @@ CSpaceApp::CSpaceApp()
     m_PlayerLostHandled = false;
     m_LeaveRequested = false;
 
-    // The player ship watcher unhooked when it holds something.
     ClearPlayerShipWatcher();
 
     m_DockingPending = false;
@@ -249,9 +227,6 @@ CSpaceApp::CSpaceApp()
 // Retail: 0x00548f30
 CSpaceApp::~CSpaceApp()
 {
-    // Member destruction runs m_Docking, m_Static, m_Script, m_Death, m_RearView, m_Turret,
-    // m_ThirdPerson, m_FirstPerson, then the CEventHandler base. Each HUD camera destroys its
-    // CEventHandler base before CGameCamera's watcher.
 }
 
 // Retail: 0x0054bd30
@@ -260,21 +235,17 @@ IEnvironment* GetSpaceState()
     return &g_SpaceApp;
 }
 
-// Environment type ENVIRONMENT_SPACE.
 // Retail: 0x004b5010
 EnvironmentType CSpaceApp::GetEnvironmentType()
 {
     return ENVIRONMENT_SPACE;
 }
 
-// Empty (InitializeEngine calls it).
 // Retail: 0x00401e90
 void CSpaceApp::PreInit()
 {
 }
 
-// With an active camera: a local rectangle {0, 0, width - 1, height - 1} handed to the
-// camera's ApplyViewport. No active camera: nothing.
 // Retail: 0x0054a540
 void CSpaceApp::Resize(int width, int height)
 {
@@ -289,9 +260,7 @@ void CSpaceApp::Resize(int width, int height)
     active->ApplyViewport(viewRect);
 }
 
-// OnEvent's rear-view release. Only when the rear-view camera is the active one does the view go
-// back: to "turret" when the turret view is still up, else to "player" -- each only when
-// m_CameraReady is up. Then CHUD_Status::UpdateSpecialModeCaptions.
+// Back to the turret view when that is still on, else to the view of the player.
 void CSpaceApp::RestoreViewAfterRear()
 {
     if (m_ActiveCamera == &m_RearView)
@@ -310,17 +279,16 @@ void CSpaceApp::RestoreViewAfterRear()
     GetHUDStatus()->UpdateSpecialModeCaptions();
 }
 
-// Handle view changes. In single player, Cancel can skip directly to the dock target.
+// False when the event was not used.
 // Retail: 0x0054a580
 bool CSpaceApp::OnEvent(unsigned msgID)
 {
-    // Handled ids: the five cases below; every other id answers false.
     CHUD_Status* status = nullptr;
 
     switch (msgID)
     {
     case USER_COCKPIT_CAMERA_MODE:
-        // The first/third-person toggle, refused while the mouse pick is blocked.
+        // Between first and third person.
         if (HUDIsMousePickBlocked())
             return false;
         if (m_PlayerPreference == SPACE_CAMERA_FIRST_PERSON)
@@ -339,18 +307,15 @@ bool CSpaceApp::OnEvent(unsigned msgID)
             SetGameSessionFlags(SESSION_FIRST_PERSON, true);
             return true;
         }
-        // Any other preference -- consumed, nothing done.
         return true;
 
     case USER_AUTO_TURRET:
-        // The turret view toggle, refused while the mouse pick is blocked.
         if (HUDIsMousePickBlocked())
             return false;
         status = GetHUDStatus();
         status->TurretView = !status->TurretView;
         if (GetHUDStatus()->TurretView)
         {
-            // The player's behaviour manager drops its steering direction.
             IBehaviorManager* const manager =
                 GetBehaviorManager(GetPlayerObjRW());
             if (manager != nullptr)
@@ -364,7 +329,6 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         {
             if (s_TurretViewSuspendsAutoLevel)
                 SetPlayerAutoLevel(PlayerStart::g_AutoLevel);
-            // The look-rotate camera reset, then "player".
             HUDPostCommand(USER_LOOK_ROTATE_CAMERA_RESET, false);
             if (m_CameraReady)
                 SwitchCameraMode("player", nullptr);
@@ -373,8 +337,8 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         return true;
 
     case USER_REARVIEW_CAMERA_MODE:
-        // The rear view follows the key (the command record's key-down byte). With the mouse
-        // pick blocked only a rear view already up gets through (to be released).
+        // The rear view is on while the key is down. While the HUD takes no mouse pick, the view
+        // can only be turned off.
         if (HUDIsMousePickBlocked() && !GetHUDStatus()->RearView)
             return false;
         GetHUDStatus()->RearView = HUDCommandRecord()->KeyDown;
@@ -401,8 +365,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
     }
 }
 
-// Single player only, while docking: the player ship's docking port (the answer of GetDockingPort
-// unread), that port's dock target, and when it names one IServer::Dock.
+// In single player Cancel ends the docking at once.
 bool CSpaceApp::SkipToDockTarget()
 {
     if (!SinglePlayer())
@@ -438,7 +401,6 @@ void CSpaceApp::LoadCamerasINI()
 
     while (reader.ReadHeader())
     {
-        // [WinCamera] is the Win3D camera; the rest are the controller's own.
         CSpaceCamera* camera = nullptr;
         if (reader.IsHeader("WinCamera"))
             camera = Win3DGetCamera();
@@ -460,7 +422,6 @@ void CSpaceApp::LoadCamerasINI()
             continue;
         }
 
-        // Every entry to the camera's SetProperty.
         while (reader.ReadValue())
         {
             const char* const name = reader.GetNamePtr();
@@ -475,20 +436,17 @@ void CSpaceApp::LoadCamerasINI()
     }
 }
 
-// Start the death camera at the listener and limit drift near solar objects.
+// Starts at the camera that is also the sound listener.
 // Retail: 0x0054b900
 void CSpaceApp::ArmDeathCamera()
 {
-    // The death camera is g_SpaceApp's m_Death.
     CDeathCamera* const death = &g_SpaceApp.m_Death;
 
-    // The client ObjDB's spatial bucket for OBJ_SOLAR_NO_WAYPOINT_MASK.
     ISpatialPartition* const bucket =
         GetClientObjDB()->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
     bool crowded = false;
     if (bucket != nullptr)
     {
-        // Everything within DEATH_CROWDED_RADIUS of the active camera's position.
         Geometry::Sphere query;
         const Vector* const cameraPos = AsCamera(g_SpaceApp.m_ActiveCamera)->GetPosition();
         query.center = *cameraPos;
@@ -498,8 +456,6 @@ void CSpaceApp::ArmDeathCamera()
         result.Count = 0;
         if (SpatialFill(bucket, &query, &result) != 0)
         {
-            // Something close -- the rear view and the turret view closed when up, and the
-            // drift limited.
             if (GetHUDStatus()->RearView)
                 HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
             if (GetHUDStatus()->TurretView)
@@ -509,7 +465,6 @@ void CSpaceApp::ArmDeathCamera()
         }
         else
         {
-            // Nothing close -- only the rear view is closed.
             if (GetHUDStatus()->RearView)
                 HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
         }
@@ -517,13 +472,10 @@ void CSpaceApp::ArmDeathCamera()
     if (!crowded)
         death->MaxDriftSpeed = DEATH_OPEN_MAX_DRIFT_SPEED;
 
-    // A first-person view goes to "third_person" on the player's object first.
     death->DriftDamping = 0.5f;
     if (g_SpaceApp.m_ActiveCamera == &g_SpaceApp.m_FirstPerson)
         SwitchCameraMode("third_person", GetPlayerObjRW());
 
-    // The listener camera's transform into the death camera's World, its 3x3
-    // into the shake matrix, its position into the drift accumulator.
     CSpaceCamera* const listener = static_cast<CSpaceCamera*>(GetClientSoundListenerObject());
     const Transform listenerXform = AsCamera(listener)->GetTransform();
     CSpaceCamera* const deathBase = death;
@@ -539,14 +491,13 @@ void CSpaceApp::ArmDeathCamera()
     if (eqObj != nullptr && !eqObj->IsControlExcluded(CONTROL_EXCLUSION_FLIGHT))
         eqObj->SetControlExclusion(CONTROL_EXCLUSION_FLIGHT);
 
-    // The player's object is re-read.
     SwitchCameraMode("death", GetPlayerObjRW());
 }
 
 // Retail: 0x0054bb50
 void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
 {
-    // The transform and the view-dirty flag are written before the guard.
+    // Stored also without a running space client.
     CSpaceCamera* const staticObject = &g_SpaceApp.m_Static;
     staticObject->MarkViewDirty();
     staticObject->WorldXform.rotation = csys->rotation;
@@ -579,15 +530,14 @@ void SetPendingJumpSystem(unsigned const* systemID)
 // Helpers local to this file.
 namespace
 {
-    // A jump takes priority and leaves any pending landing for a later frame.
+    // A jump comes first. A landing then waits for a later frame.
     // Retail: 0x0054a940
     void ProcessPendingSystemSwitch()
     {
         if (s_PendingJumpSystem != 0)
         {
-            // A jump into a system this client does not have (a gate or hole whose goto names
-            // a system missing from the client's data) leaves space as for a server that did not
-            // answer.
+            // The destination of the gate is missing in the client's data. The player leaves
+            // space as if the server did not answer.
             if (Universe::GetSystem(s_PendingJumpSystem) == nullptr)
             {
                 g_Fdump(FDUMP_ERROR,
@@ -602,7 +552,6 @@ namespace
                 return;
             }
 
-            // The player's object when its class has bit 0 set, else null.
             IObjRW* const playerRW = GetPlayerObjRW();
             CObject* object = nullptr;
             if (playerRW != nullptr)
@@ -617,12 +566,10 @@ namespace
 
             RefreshLoadingProgress();
 
-            // The re-make parameters: the defaults with the object's mass and inertia.
             PhySys::CreateParms parms;
             parms.Mass = object->GetMass();
             parms.HasInertia = 1;
 
-            // The moment of inertia when the object has a body, else zero.
             Vector inertia;
             if (object->BodyPtr != nullptr)
             {
@@ -634,27 +581,20 @@ namespace
             }
             parms.Inertia = inertia;
 
-            // The collision state, the dampings and the collision group name (strcpy, unbounded)
-            // off the object as it is now.
             parms.EnableCollisions = PhySys::GetCollisionState(object) ? 1 : 0;
             Vector angularDamping = parms.AngularDamping;
             PhySys::GetDamping(object, parms.LinearDamping, angularDamping);
             parms.AngularDamping = angularDamping;
             strcpy(parms.Name, PhySys::GetCollisionGroup(object));
 
-            // Out of the physics, out of the old system with the player gameobj, the new system
-            // recorded and entered.
             object->UnmakePhysical();
             StarSysLeave(playerRW);
             SetPlayerStarSystemID(s_PendingJumpSystem);
             StarSysEnter(s_PendingJumpSystem);
 
-            // Back into the physics in the new system, radius 0.
             parms.SystemID = s_PendingJumpSystem;
             object->RemakePhysical(parms, 0.0f);
 
-            // The server is told the switch-out is complete. With the server connection shut down
-            // there is no one to tell.
             IServer* const server = GetLocalServerInterface();
             if (server != nullptr)
                 server->SystemSwitchOutComplete(GetPlayerShipID(), GetPlayerConnectionID());
@@ -663,8 +603,6 @@ namespace
             return;
         }
 
-        // A landing ship's base: next state CLIENT_STATE_BASE (enter the base), and the request
-        // consumed.
         if (s_PendingLandBase == 0)
             return;
 
@@ -674,11 +612,9 @@ namespace
         s_PendingLandBase = 0;
     }
 
-    // The head of the space connect (CSpaceApp::Init): loads the jump effect ini and the solar
-    // star archetypes before the system enter. The system INI load itself is in StarSys.cpp.
+    // Needed before the client enters the system.
     bool LoadSpaceSceneSlice()
     {
-        // The jump-gate FX INI (JumpGateEffect / JumpShipEffect sections).
         JumpEffectINILoad();
         LoadSolarStarArchINI();
         RefreshLoadingProgress();
@@ -689,8 +625,6 @@ namespace
 // Types and helpers local to this file.
 namespace
 {
-    // A local of CSpaceApp::Init: a pointer to a flag that is raised on construction and
-    // dropped on scope exit.
     struct ScopedFlag
     {
         explicit ScopedFlag(bool* flag)
@@ -711,8 +645,7 @@ namespace
         bool* Flag;
     };
 
-    // The server did not answer: single player raises the quit request (leave the frame loop),
-    // multiplayer g_ServerDisconnected.
+    // The server did not answer: single player quits, multiplayer disconnects.
     void QuitOrDisconnect()
     {
         if (SinglePlayer())
@@ -722,17 +655,14 @@ namespace
     }
 } // namespace
 
-// Wait for ship creation before loading the system and for launch after camera setup.
+// Creates the ship once the server has answered, then waits for its launch. A missing answer
+// quits the game or disconnects, but the result is true then, too.
 // Retail: 0x0054ab40
 bool CSpaceApp::Init(int)
 {
-    // The argument is never read.
-
-    // m_InitInProgress raised for the whole init (IsInitInProgress reads it) and dropped by the
-    // guard's destructor on every exit, the exception path included.
+    // Cleared at every exit, also by an exception.
     ScopedFlag initInProgress(&m_InitInProgress);
 
-    // The loading screen, the NN system.
     LoadingScreenStart();
     NNSystemInit(true);
     RefreshLoadingProgress();
@@ -745,7 +675,6 @@ bool CSpaceApp::Init(int)
     ClearPlayerCreateShipResponse();
     WaitForServerResponse(GetPlayerCreateShipAnsweredByte(), 5.0f, 60.0f);
 
-    // No answer -- leave space; next state CLIENT_STATE_STAY, return true.
     if (!*GetPlayerCreateShipAnsweredByte())
     {
         QuitOrDisconnect();
@@ -753,9 +682,8 @@ bool CSpaceApp::Init(int)
         return true;
     }
 
-    // Without a ship archetype the client can resolve (none, or one the server made up), the
-    // client leaves space as for a server that did not answer. The original faults in
-    // SpawnPlayerShip there.
+    // Without the archetype of the ship in the client's data the player leaves space as if the
+    // server did not answer.
     if (Archetype::GetShip(GetPlayerShipArchetypeID()) == nullptr)
     {
         QuitOrDisconnect();
@@ -763,12 +691,9 @@ bool CSpaceApp::Init(int)
         return true;
     }
 
-    // LoadSpaceSceneSlice loads the jump effects and the solar star archetypes.
     RefreshLoadingProgress();
     LoadSpaceSceneSlice();
 
-    // lightanim.ini, the fuse DB, the gate tunnels from [Data] gateTunnels, and the category-1
-    // sound arches.
     {
         char lightAnimPath[MAX_PATH];
         GetFileSysPath(lightAnimPath, "fx\\lightanim.ini", nullptr);
@@ -786,18 +711,14 @@ bool CSpaceApp::Init(int)
     StarSysEnter(GetPlayerStarSystemID());
     RefreshLoadingProgress();
 
-    // The result is dropped.
     SpawnPlayerShip();
 
-    // The local server's update.
     RefreshLoadingProgress();
     GetLocalServerInterface()->Update();
     RefreshLoadingProgress();
 
-    // The cockpit ini and the four cockpit camera loaders.
     InitPlayerCockpitSlice();
 
-    // No camera installed, then the cockpit shake amount reset to 0.
     m_DockingPending = false;
     RefreshLoadingProgress();
     InstallCamera(nullptr, false);
@@ -807,13 +728,11 @@ bool CSpaceApp::Init(int)
     LoadCamerasINI();
     RefreshLoadingProgress();
 
-    // Fade in from a covered screen.
     FadeIn(true);
 
     m_PlayerLostHandled = false;
     m_LeaveRequested = false;
 
-    // Registered on the event handler, in this order.
     {
         const unsigned eventIDs[] = {USER_NEXT_OBJECT, USER_PREV_OBJECT, USER_CANCEL,
                                      USER_COCKPIT_CAMERA_MODE, USER_REARVIEW_CAMERA_MODE_OFF,
@@ -822,12 +741,10 @@ bool CSpaceApp::Init(int)
             RegisterEvent(eventIDs[index]);
     }
 
-    // The system-arrival caption.
     RefreshLoadingProgress();
     NNArrivalTextShowSystemNow();
 
-    // SESSION_FIRST_PERSON -> first person; otherwise the preference stays (the
-    // ctor's third person, or the last choice).
+    // Otherwise the last choice of the player stays.
     m_SpaceReady = true;
     if (TestGameSessionFlags(SESSION_FIRST_PERSON))
         m_PlayerPreference = SPACE_CAMERA_FIRST_PERSON;
@@ -835,13 +752,11 @@ bool CSpaceApp::Init(int)
     if (m_ActiveCamera == nullptr)
         SwitchCameraMode("player", nullptr);
 
-    // No launch answer -- leave space.
     WaitForServerResponse(GetPlayerLaunchAcknowledgedByte(), 5.0f, 60.0f);
     if (!*GetPlayerLaunchAcknowledgedByte())
         QuitOrDisconnect();
 
-    // Outside single player, or with chat in single player (Decomp-only), the chat window is
-    // shown.
+    // Single player shows the chat only when it is allowed there.
     s_SpaceNextState = CLIENT_STATE_STAY;
     if (ChatWindowAllowed())
         ChatShowMsgWin(true);
@@ -850,14 +765,14 @@ bool CSpaceApp::Init(int)
     return s_SpaceNextState == CLIENT_STATE_STAY;
 }
 
-// Advance objects before the camera follows the player's new position.
+// Objects move before the camera follows the player.
 void CSpaceApp::UpdateSpaceSimulation(float deltaSeconds)
 {
     s_SpaceNextState = CLIENT_STATE_STAY;
     ClientObjDB_UpdateAll(deltaSeconds);
     AnimDB::Update(deltaSeconds);
     PhySys::Update(StarSysGetActiveSystemID(), deltaSeconds);
-    // The client moves beams after physics. The dedicated server moves them first.
+    // The client moves beams after the physics.
     ClientObjDB_MoveBeams(deltaSeconds);
     ClientObjDB_ProcessCollisions();
 
@@ -877,7 +792,7 @@ void CSpaceApp::UpdateSpaceSimulation(float deltaSeconds)
     TickMaterialAnimationPlayback(deltaSeconds);
 }
 
-// Mouse flight samples the cursor here, after physics, for the next simulation update.
+// Mouse flight reads the cursor after the physics, for the next frame.
 void CSpaceApp::DrawSpaceFrame(float deltaSeconds)
 {
     Win3DImmedBatchReset();
@@ -905,7 +820,7 @@ void CSpaceApp::DrawSpaceFrame(float deltaSeconds)
     }
 }
 
-// Return control to the player, or report the lost ship once the death camera finishes.
+// Back to the view of the player, or the message that his ship is lost.
 void CSpaceApp::HandleFinishedCamera()
 {
     CGameCamera* const camera = GetActiveCamera();
@@ -925,7 +840,7 @@ void CSpaceApp::HandleFinishedCamera()
     }
 }
 
-// Pausing single player stops simulation while audio and the pause menu keep updating.
+// A pause in single player stops the simulation, but not the sound and the menu.
 // Retail: 0x0054b000
 ClientState CSpaceApp::Update(float deltaSeconds)
 {
@@ -945,8 +860,7 @@ ClientState CSpaceApp::Update(float deltaSeconds)
         EndClientRenderScene();
     }
 
-    // Reap after drawing, even when the renderer skipped the scene. The pause state
-    // may have changed while the interface was running.
+    // After the drawing, also when nothing was drawn. The menu can have changed the pause.
     ClientObjDB_Reap();
     if (!ShouldSkipLocalServerTick())
         ClientObjDB_UpdateRemotePhysics(deltaSeconds);
@@ -969,27 +883,20 @@ ClientState CSpaceApp::Update(float deltaSeconds)
     return s_SpaceNextState;
 }
 
-// Detach the cameras and leave the system before releasing shared scene resources.
+// The cameras and the system go before the resources of the scene.
 // Retail: 0x0054aec0
 void CSpaceApp::Destroy()
 {
-    // Drop the space accelerator group the init registered.
     UnregisterAcceleratorGroup("IDR_SPACE");
 
-    // Drop every registration of this event handler.
     UnregisterAllEvents();
 
-    // The engine-instance table reset.
     ResetEngineInstanceCache();
 
-    // Every character script's reference count back to 0 and a fresh IAnimation2 script for
-    // the gf\CharacterInfo.cpp database.
     CharacterInfoDB::ResetScripts();
 
-    // Deactivate the active camera.
     InstallCamera(nullptr, false);
 
-    // The first-person camera's parts released, the empty OnDisconnect on three others.
     ReleaseCameraParts();
 
     HUDElementListShutdown();
@@ -1012,34 +919,27 @@ void CSpaceApp::Destroy()
 
     CObject::ShrinkHeaps();
 
-    // The draw node heaps and draw queues released.
     SpaceDrawQueueRelease();
 
     ClientFuseDB::Clear();
 
-    // The jump-effect descriptors freed.
     JumpEffectDescsClear();
 
     ClearSolarStarArchShapes();
 
-    // Virtual-delete every gate tunnel.
     GateTunnelsClear();
 
     EffectTypeListKillAll();
 
     LightGridReset();
-    // Drop one reference on every GameLight, virtual-delete at zero.
     CGameLight::ReleaseAll();
 
     GameLightHeapShrink();
     LightAnimationFreeAll();
 
-    // Every sound stopped, the live-source leak warning.
     StopAllClientSounds();
-    // Unload the sound arches by category mask.
     UnloadClientSoundArchesByCategory(1);
 
-    // The NN system teardown.
     NNSystemShutdown();
 }
 
@@ -1047,9 +947,7 @@ void CSpaceApp::Destroy()
 void CSpaceApp::Shutdown()
 {
     StarSysLeaveWithoutPlayer();
-    // Destroy runs even when the atexit teardown already ran it on the current state.
     Destroy();
     CObject::ShrinkHeaps();
-    // The draw queue released again.
     SpaceDrawQueueRelease();
 }

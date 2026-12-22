@@ -1,5 +1,4 @@
-// The vector behind the player's group: clear, push_back, size and bounds-checked at. Declared
-// in PlayerGroup.h.
+// The object ids of the player's group.
 //
 // Retail: freelancer.exe, the formation member list.
 
@@ -10,8 +9,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // A vector of object ids. Read by CHUD_ContactList and the HUD target through the count and
-    // id getters; IClientImpl::SendServerMiscObjUpdateFormation clears and fills it.
     struct FormationMemberList
     {
         std::vector<unsigned> Items;
@@ -19,7 +16,6 @@ namespace
     FormationMemberList s_FormationMembers;
 } // namespace
 
-// clear() without releasing storage.
 // Retail: 0x004c5680
 void ClearFormationMembers()
 {
@@ -38,8 +34,7 @@ unsigned GetFormationMemberCount()
     return (unsigned)s_FormationMembers.Items.size();
 }
 
-// Out of range gives 0. A negative int converts to an unsigned above any size,
-// so the one unsigned compare covers both bounds.
+// 0 for an index out of range.
 // Retail: 0x004c58b0
 unsigned GetFormationMemberID(unsigned index)
 {

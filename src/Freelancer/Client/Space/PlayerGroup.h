@@ -1,14 +1,11 @@
-// The player's group: the queue of object ids IClientImpl::SendServerMiscObjUpdateFormation
-// fills and the HUD target and CHUD_ContactList read as the members of the player's group.
+// The object ids of the player's group. The server sends the whole list.
 //
 // Retail: freelancer.exe, the formation member list.
 
 #pragma once
 
-// clear and push_back on the vector.
 void ClearFormationMembers();
 void AddFormationMember(unsigned objectID);
-// size() and bounds-checked at() (0 out of range). The HUD target's formation test reads the
-// entries as object ids of the player's group.
+// 0 for an index out of range.
 unsigned GetFormationMemberCount();
 unsigned GetFormationMemberID(unsigned index);

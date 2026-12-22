@@ -1,9 +1,4 @@
-// The player ship spawn and the space-connect prelude: the create-ship and launch handshake
-// flags, the player's waypoint list and the mission offer answer state.
-//
-// The spawn builds the player's Ship game object (CClientShipGameobj): Create, CShip::Init from
-// the character-select globals, the ObjDB registration ClientObjDB_RegisterGameobj(go, true)
-// and the player ship watcher on it.
+// Creates the player's ship, and holds its ids, the waypoints and the answer to a mission offer.
 //
 // Retail: freelancer.exe, player ship spawn and space-connect prelude.
 
@@ -16,16 +11,13 @@ struct CWatchable;
 
 class CClientShipGameobj;
 
-// One of the player's 99 waypoint records. SystemID is the waypoint's star system (the HUD
-// compares it with the player's system, the nav map passes the current ISystem's id);
-// ObjectID is the object the waypoint sits on, 0 for none (the ObjDB lookup and the target
-// command in the HUD).
+// A waypoint of the player. ObjectID is the object at the waypoint, 0 for none.
 struct PlayerWaypointRecord
 {
     Vector Pos;
     unsigned SystemID;
     unsigned ObjectID;
-    int AutoID;          // largest id + 1 at insert time
+    int AutoID;          // the largest id in the list + 1
 };
 
 int GetPlayerWaypointCount();
@@ -34,51 +26,37 @@ void ResetPlayerWaypoints();
 void RemovePlayerWaypoint(int index);
 int GetPlayerWaypointMaxID();
 bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID);
-// The object id IClientImpl::SendCommonRequestBestPath gives its last waypoint. Its only
-// writer is RequestPlayerBestPath below.
+// The object id for the last waypoint of a best path.
 unsigned GetPlayerWaypointTailTag();
-// Stores tag as the tail tag and asks the server for a best path from -> to
-// (IServer::RequestBestPath, 0x34 bytes: the player vibe, 2, from, the player's system, to,
-// toSystemID).
+// Asks the server for the best path. tag is the id of the object at the destination, 0 for none.
 void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, unsigned toSystemID);
 
-// The multiplayer group mission-offer answer. The sequence is the GFScriptSequence showing the
-// offer (the sequence stores itself there when it asks a type-3 offer in multiplayer; its
-// OnMissionOfferAnswered closes the offer dialog and clears it). The answered value is non-zero
-// once the server answered; the acceptor id is the connection id of the player whose answer it
-// is.
+// The answer of the group to a mission offer in multiplayer. answered is not 0 once the server
+// has sent it, acceptorID is the connection id of the player who answered. The sequence shows the
+// offer and closes its dialog when the answer arrives.
 struct GFScriptSequence;
 void ResetMissionOfferAnswer();
-void SetMissionOfferAnswer(unsigned answered, unsigned acceptorID);   // IClientImpl::SendServerMiscObjUpdateMission
+void SetMissionOfferAnswer(unsigned answered, unsigned acceptorID);
 unsigned GetMissionOfferAnswered();
 unsigned GetMissionOfferAcceptorID();
 GFScriptSequence* GetMissionOfferSequence();
 void SetMissionOfferSequence(GFScriptSequence* sequence);
 
-float GetPlayerShipHoldSize();    // 0 if no ship archetype yet
+float GetPlayerShipHoldSize();    // 0 without a ship archetype
 unsigned GetPlayerCharacterID();
-// IClientImpl::SendServerRequestCreateShipResp (REQUESTCREATESHIPRESP): marks the answer
-// arrived and stores result and characterID. The waiter on the answer is CSpaceApp::Init.
 void SetPlayerCreateShipResponse(bool result, unsigned characterID);
-// id is set (IsSetID) and equals the ship id the spawn stores.
+// False for the id 0.
 bool IsPlayerShipID(unsigned id);
-// The ship id itself -- read directly by the system-switch step, which hands it to
-// IServer::SystemSwitchOutComplete.
 unsigned GetPlayerShipID();
 unsigned GetPlayerConnectionID();
-// Writers outside the spawn code: CLoginMgr::OnConnectResponse, the disconnect path in
-// ServerConnect.cpp (store 0) and IClientImpl::DisconnectClient (store 0).
 void SetPlayerConnectionID(unsigned id);
-// The watched pointer of the player ship watcher: the player gameobj's watchable, or null once
-// that gameobj is gone. GetPlayerObjRW turns it back into the IObjRW.
+// Null once the ship is gone.
 CWatchable* GetPlayerShipWatcher();
-// The CSpaceApp ctor's step on the player ship watcher: unhook it when it holds something.
 void ClearPlayerShipWatcher();
-// Cleared by the spawn before IServer::PlayerLaunch, set by the IClient launch handler, waited
-// on by the space init.
+// SpawnPlayerShip clears it, the launch message of the server sets it, and the space init waits
+// for it.
 void SetPlayerLaunchAcknowledged(bool acknowledged);
-// The space init's side of the create-ship and launch answers: both create-ship values cleared
-// after IServer::RequestCreateShip, and the addresses of the two flags the wait loop waits on.
+// The space init waits for the two flags.
 void ClearPlayerCreateShipResponse();
 bool* GetPlayerCreateShipAnsweredByte();
 bool* GetPlayerLaunchAcknowledgedByte();

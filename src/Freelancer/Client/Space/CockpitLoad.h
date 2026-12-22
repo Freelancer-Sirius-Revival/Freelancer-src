@@ -1,5 +1,4 @@
-// The cockpit half of the in-flight init: loading the player ship's cockpit ini and the HUD
-// elements, and the "IDR_COCKPIT" resource-string loading flag.
+// Loads the cockpit ini of the player's ship and the HUD elements.
 //
 // Retail: freelancer.exe, Client\space\space.cpp (the in-flight init and the ship LoadSystem
 // stub).
@@ -8,15 +7,10 @@
 
 #include <cstddef>
 
-// The cockpit mesh is not loaded here: the first-person camera's ini loader
-// (FirstPersonCamera.cpp) loads it into the camera's own mesh holder.
-
-// Part of the in-flight init: resolve the player ship's cockpit ini (or the
-// "cockpits\cockpit.ini" fallback with a warning), run the four cockpit camera loaders over it
-// and load the HUD elements. The rest of the init is CSpaceApp::Init.
+// Reads the cockpit cameras and the HUD elements. A ship without a cockpit ini uses
+// cockpits\cockpit.ini. Always returns true.
 bool InitPlayerCockpitSlice();
 
-// Read by CHUD_Button::Update (the button is visible only while it is set). Set around the
-// "IDR_COCKPIT" resource-string-table load/unload (GameCam.cpp).
+// True while the "IDR_COCKPIT" strings are loaded. The HUD buttons are visible only then.
 void SetCockpitResourceStringLoading(bool loading);
 bool IsCockpitResourceStringLoading();

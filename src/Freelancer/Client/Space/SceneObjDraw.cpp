@@ -1,7 +1,5 @@
-// The in-space scene draw: the light grid, the per-object lighting, the draw queue that sorts
-// and drains the objects far to near, and CGameCamera::DrawScene.
-//
-// The declarations are in SceneObjDraw.h.
+// Draws the scene in space: lights the objects, sorts them from far to near and draws them, the
+// nebula and the effects.
 //
 // Retail: freelancer.exe, Client\space\Gamecam.cpp (scene draw) and Gameobj.cpp (object draw).
 
@@ -73,23 +71,21 @@
 // Constants local to this file.
 namespace
 {
-    // The defaults of [Space] distant_far_plane and object_query_range.
     constexpr float DEFAULT_DISTANT_FAR_PLANE = 250000.0f;
     constexpr float DEFAULT_OBJECT_QUERY_RANGE = 150000.0f;
 
-    // The far clip lies this far beyond the draw range; it is also the smallest far clip.
+    // The far clip is this much farther than the draw range, and never nearer than this.
     constexpr float FAR_CLIP_MARGIN = 1000.0f;
 
-    // The draw queue's buckets: near objects, objects inside the controlling nebula, distant
-    // objects (drawn first, at the distant far plane), and the Nomad objects of the first two,
-    // DRAW_BUCKET_NOMAD_OFFSET buckets up.
+    // The near bucket, the objects in the nebula that controls the scene, and distant objects,
+    // which are drawn first. The Nomad objects of the first two are DRAW_BUCKET_NOMAD_OFFSET
+    // higher.
     constexpr unsigned DRAW_BUCKET_NEAR = 0;
     constexpr unsigned DRAW_BUCKET_IN_FIELD = 1;
     constexpr unsigned DRAW_BUCKET_DISTANT = 2;
     constexpr unsigned DRAW_BUCKET_NOMAD_OFFSET = 3;
     constexpr unsigned DRAW_BUCKET_COUNT = 5;
 
-    // A queue node's GetCategory.
     enum DrawCategory : int
     {
         DRAW_CATEGORY_SHIP = 0,
@@ -97,33 +93,30 @@ namespace
         DRAW_CATEGORY_OTHER = 2,
     };
 
-    // The solar types of the celestial bodies: with option PLANETS off they are not drawn, and
-    // without a star sphere their distance is taken from the surface.
+    // Not drawn with the option PLANETS off. Without a star sphere their distance is measured
+    // from the surface.
     constexpr unsigned CELESTIAL_BODY_TYPES = OBJ_MOON | OBJ_PLANET | OBJ_SUN;
 
-    // An object in a nebula other than the controlling one is dropped above this fog factor.
+    // An object in another nebula with more fog than this is not drawn.
     constexpr double OTHER_NEBULA_MAX_FOG_FACTOR = 0.25;
 
-    // An asteroid field nearer than this fraction of the draw range scores as that distance;
-    // a piece within it is pushed out by ASTEROID_NEAR_SCORE_SCALE of the remainder.
+    // An asteroid field nearer than this part of the draw range is sorted as if it were at that
+    // distance. Its pieces are moved back by ASTEROID_NEAR_SCORE_SCALE of the rest.
     constexpr float ASTEROID_NEAR_RANGE_FRACTION = 0.25f;
     constexpr float ASTEROID_NEAR_SCORE_SCALE = 0.05f;
 
-    // A planet ring is near within the draw range less this margin; a one-piece ring scores
-    // at least PLANET_RING_MIN_SCORE.
+    // A planet ring counts as near up to the draw range less this margin. In meters.
     constexpr float PLANET_RING_NEAR_MARGIN = 5000.0f;
     constexpr float PLANET_RING_MIN_SCORE = 1.0f;
 
-    // The longest effect step of one frame, in seconds.
+    // Seconds.
     constexpr float EFFECT_MAX_STEP_SECONDS = 0.1f;
 
-    // SpaceEffectsDrawFrame's type index for every type.
     constexpr int EFFECT_TYPE_ALL = -1;
 
-    // EffectPerfOneMinus() at or above this value lets dynamic lights light an object.
+    // Below this value of EffectPerfOneMinus() dynamic lights do not light objects.
     constexpr double FULL_EFFECT_PERF = 0.999;
 
-    // The light grid nodes CollectNearbyLights gathers and the lights it sorts.
     constexpr int MAX_COLLECTED_LIGHT_NODES = 0x101;
     constexpr int MAX_SORTED_LIGHTS = 0x100;
 } // namespace
@@ -134,16 +127,13 @@ float g_DistantFarPlane = DEFAULT_DISTANT_FAR_PLANE;
 namespace
 {
     constexpr unsigned OBJ_DB_TYPE_MASK = OBJ_SOLAR_NO_WAYPOINT_MASK;
-    // The ObjDB fill query radius.
     float s_ObjDBFillRange = DEFAULT_OBJECT_QUERY_RANGE;
-    // DistSq threshold for the near/far bucket bit.
+    // Objects nearer than 200 m go to the near or the field bucket.
     constexpr float NEAR_BUCKET_DIST_SQ = 40000.0f;
-    // The draw range SpaceResetFarClip sets.
     constexpr float DEFAULT_DRAW_RANGE = 40000.0f;
     float s_DefaultDrawRange = DEFAULT_DRAW_RANGE;
-    // The draw range (SpaceResetFarClip's default); the distance gate in EnqueueObject.
     float s_SpaceDrawRange = DEFAULT_DRAW_RANGE;
-    // Whether a field controller's far plane is cut back to the far clip.
+    // The far plane of a nebula is at most the far clip.
     bool s_ClampFieldFarPlane = true;
 
     const DecompExtended::Key SCENE_DRAW_KEYS[] = {
@@ -179,44 +169,32 @@ namespace
 
     DecompExtended::Registration s_SceneDrawKeysRegistration(SCENE_DRAW_KEYS);
 
-    // The queue's nodes: an abstract base and four leaves, each with Draw and GetCategory.
-    // The drain calls Draw. The draw queue never calls GetCategory; it returns the item's
-    // DrawCategory.
-    //
-    // The abstract queue node: the sort key and the drawn object.
     struct CFZItem
     {
         CFZItem(float distSq, void* object) : DistSq(distSq), Object(object) {}
         virtual ~CFZItem() = default;
         virtual void Draw(CSpaceCamera* cam) = 0;
         virtual DrawCategory GetCategory() = 0;
-        float DistSq;           // sort key
-        void* Object;           // Gameobj* / CNebulaEffect* / FCliAsteroid* / CTexturePanels*
+        float DistSq;           // squared distance
+        void* Object;           // the type depends on the class
     };
 
-    // A nebula node; Object is the StarSys nebula.
     struct CFZItemNebula final : CFZItem
     {
         CFZItemNebula(float distSq, CNebulaEffect* nebula) : CFZItem(distSq, nebula) {}
-        // The nebula's DrawFogShell(cam), then its DrawExteriorBitsPass(cam).
         void Draw(CSpaceCamera* cam) override;
-        // DRAW_CATEGORY_OTHER.
         // Retail: 0x00517320
         DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
         CNebulaEffect* Nebula() const { return static_cast<CNebulaEffect*>(Object); }
     };
 
-    // A game object node.
     struct CFZItemGameObject final : CFZItem
     {
         CFZItemGameObject(float distSq, IObjInspect* inspect, unsigned lodWord)
             : CFZItem(distSq, inspect), LODWord(lodWord)
         {
         }
-        // Submit the cached LOD and discard the returned one.
         void Draw(CSpaceCamera* cam) override;
-        // The object's ClientGameobjKind: SHIP -> DRAW_CATEGORY_SHIP, SOLAR ->
-        // DRAW_CATEGORY_SOLAR, anything else -> DRAW_CATEGORY_OTHER.
         DrawCategory GetCategory() override;
         CClientGameobj* Gameobj() const
         {
@@ -225,74 +203,56 @@ namespace
         unsigned LODWord;       // packed LOD
     };
 
-    // An asteroid field node.
     struct CFZItemAsteroidField final : CFZItem
     {
         CFZItemAsteroidField(float distSq, CliAsteroid* field, unsigned piece)
             : CFZItem(distSq, field), LODWord(piece)
         {
         }
-        // The field's far-piece draw for (cam, LODWord).
         void Draw(CSpaceCamera* cam) override;
-        // DRAW_CATEGORY_OTHER.
         // Retail: 0x00517320
         DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
         CliAsteroid* Field() const { return static_cast<CliAsteroid*>(Object); }
-        unsigned LODWord;       // piece index
+        unsigned LODWord;
     };
 
-    // A planet ring node (the object is the ring's CTexturePanels).
     struct CFZItemPlanetRing final : CFZItem
     {
         CFZItemPlanetRing(float distSq, CTexturePanels* panels, unsigned piece)
             : CFZItem(distSq, panels), LODWord(piece)
         {
         }
-        // The panels' DrawPiece(cam, LODWord), reached through TexturePanelsDrawPiece
-        // (TexturePanels.h).
         void Draw(CSpaceCamera* cam) override;
-        // DRAW_CATEGORY_OTHER.
         // Retail: 0x00517320
         DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
         CTexturePanels* Panels() const { return static_cast<CTexturePanels*>(Object); }
-        unsigned LODWord;       // piece index
+        unsigned LODWord;
     };
 
-    // The queued nodes of each draw bucket.
     std::vector<CFZItem*> s_Buckets[DRAW_BUCKET_COUNT];
 
-    // The field enclosure; the selected field object; its radius squared; the best score.
+    // The nebula that controls the scene.
     FieldEnclosure s_FieldEnclosure = FIELD_ENCLOSURE_NONE;
     CNebulaEffect* s_FieldController = nullptr;
     float s_FieldRadiusSq = 0.0f;
-    // Seeded at load to the default draw range squared.
+    // Squared distance.
     float s_FieldBestScore = DEFAULT_DRAW_RANGE * DEFAULT_DRAW_RANGE;
-    // The live star list lives in StarSphere.cpp (GetStarSphereList), filled from the solar ini
-    // reader's "star" key.
 
-    // The pass's far plane, written only by the scene draw and read back by EnqueueObject and
-    // the drain.
     float s_DrawCtxZFar = DEFAULT_DISTANT_FAR_PLANE;
-    // SpaceResetFarClip sets the far clip FAR_CLIP_MARGIN beyond the draw range.
     float s_SpaceDrawFar = FAR_CLIP_MARGIN + DEFAULT_DRAW_RANGE;
 
-    // Effect type live lists: g_EffectTypeBuckets in EffectTypeBucket.cpp.
-
-    // The [Ambient] color bytes, and the working copy after the AMBIENT option add. Both are
-    // StarSys globals (StarSys.cpp); StarSysApplyObjectLighting below reads and writes them.
+    // The [Ambient] colour, and the same after the option AMBIENT.
     unsigned char (&g_AmbientBaseRGB)[3] = g_StarSysAmbientRGB;
     unsigned char (&g_AmbientWorkRGB)[3] = g_StarSysAmbientWorkRGB;
-    // The lerped ambient when the object's nebula supplies RGB.
+    // The ambient colour in a nebula with a colour of its own.
     unsigned char s_AmbientLerpRGB[3] = {0, 0, 0};
 
     bool CameraHasWatchedObject(CSpaceCamera* cam)
     {
-        // The scene draw's head: the camera's watcher set, and the object it yields non-null.
         CGameCamera* gc = static_cast<CGameCamera*>(cam);
         return IsWatcherLive(gc->GetWatched());
     }
 
-    // Delete the queued nodes of every bucket. The buckets keep their storage.
     // Retail: 0x0051ed20
     void ClearBuckets()
     {
@@ -304,14 +264,12 @@ namespace
         }
     }
 
-    // Queue a nebula in DRAW_BUCKET_DISTANT.
     void PushNebulaZItem(float score, CNebulaEffect* nebula)
     {
         s_Buckets[DRAW_BUCKET_DISTANT].push_back(new CFZItemNebula(score, nebula));
     }
 
-    // The square of the distance from the camera to the zone's surface, at least minScore, which is
-    // also the score inside the zone.
+    // The square of the distance to the surface of the zone, at least minScore.
     float ZoneSurfaceScore(Universe::IZone const* zone, Vector const& camPos, float minScore)
     {
         Vector const toZone = zone->GetPos() - camPos;
@@ -321,18 +279,16 @@ namespace
     }
 } // namespace
 
-// Pick a nebula to control the scene and queue the others for the distant pass.
-// A fully enclosing nebula clears the queue and ends the search.
+// Picks the nebula that controls the scene; the others are drawn with the distant objects. A
+// nebula that encloses the camera completely ends the search.
 // Retail: 0x0051b730
 void CGameCamera::SelectFieldControllers()
 {
-    // Best score = the draw range squared (stored float).
     s_FieldBestScore = s_SpaceDrawRange * s_SpaceDrawRange;
     s_FieldController = nullptr;
     s_FieldEnclosure = FIELD_ENCLOSURE_NONE;
     s_FieldRadiusSq = 0.0f;
 
-    // [EFFECTS] and NEBULA.
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_NEBULA) == 0)
@@ -340,12 +296,10 @@ void CGameCamera::SelectFieldControllers()
 
     ICamera* const camera = AsCamera(this);
 
-    // The StarSys nebula list.
     for (CNebulaEffect* const field : StarSysNebulaList())
     {
         float const score = ZoneSurfaceScore(field->GetZone(), *camera->GetPosition(), 0.0f);
 
-        // Once a controller level is set, every further nebula is deferred with its score.
         if (s_FieldEnclosure != FIELD_ENCLOSURE_NONE)
         {
             PushNebulaZItem(score, field);
@@ -354,7 +308,6 @@ void CGameCamera::SelectFieldControllers()
 
         const float enclose = field->ZoneExteriorFactor(camera->GetPosition());
 
-        // Fully inside: quality 2, the queue emptied, done.
         if (enclose >= 1.0f)
         {
             s_FieldEnclosure = FIELD_ENCLOSURE_INSIDE;
@@ -365,8 +318,8 @@ void CGameCamera::SelectFieldControllers()
             return;
         }
 
-        // Strictly above 0 (ordered) -- partial: the previous controller is deferred with
-        // the best score, this one becomes it at quality 1.
+        // Partly inside: this nebula takes over, and the one before is drawn with the distant
+        // objects.
         if (enclose > 0.0f)
         {
             if (s_FieldController != nullptr)
@@ -378,8 +331,7 @@ void CGameCamera::SelectFieldControllers()
             continue;
         }
 
-        // Outside -- a score strictly below the best (>= and unordered are deferred)
-        // replaces it, deferring the previous controller.
+        // Outside: the nearest nebula controls the scene.
         if (!(score < s_FieldBestScore))
         {
             PushNebulaZItem(score, field);
@@ -392,8 +344,7 @@ void CGameCamera::SelectFieldControllers()
     }
 }
 
-    // Query DALib::g_Engine for IFLAppearance; a failed query still releases a non-null local.
-    // Then SetInstanceValue.
+    // False also when the engine has no IFLAppearance.
     // Retail: 0x00533880
     bool SetAppearanceInstanceValue(InstanceIndex instID, void* value)
     {
@@ -410,7 +361,6 @@ void CGameCamera::SelectFieldControllers()
         return ok;
     }
 
-    // The same shape as SetAppearanceInstanceValue around GetOverrideMaterial.
     // Retail: 0x00533930
     bool GetAppearanceOverrideMaterial(unsigned long index, void** out)
     {
@@ -430,17 +380,12 @@ void CGameCamera::SelectFieldControllers()
 // Helpers local to this file.
 namespace
 {
-    // RemoveAppearanceInstanceValue is in ClientEquipFX.cpp.
-
-    // 1.0 - the generic effect perf.
     // Retail: 0x004f70c0
     double EffectPerfOneMinus()
     {
         return 1.0 - GetPerfGenericEffectPerf();
     }
 
-    // The light grid's static initialiser; LightGridStaticInit is in GameLight.cpp with the
-    // grid.
     bool const LIGHT_GRID_STATIC_INIT = LightGridStaticInit();
 
 } // namespace
@@ -448,13 +393,9 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The screen-quad list key the effects pass flushes; it starts at -1 and nothing else
-    // writes it. -1 is the "current list" key: the container of the current material key is
-    // flushed.
     unsigned long s_EffectsListKey = 0xffffffff;
 
-    // A null node returns 0. The node itself goes first when it holds a payload, then the
-    // children in order (signed compares); each writes after what is already collected.
+    // Writes the nodes with a light and returns their number. outSlot must have room for all.
     // Retail: 0x00538200
     int LightTreeCollect(LightGridNode** outSlot, LightGridNode* node, int const* query)
     {
@@ -486,9 +427,8 @@ namespace
         return count;
     }
 
-    // Insert the payload by binary search on the range (descending), unless a payload of the same
-    // light is already listed. The count stops at MAX_SORTED_LIGHTS; an insertion point at the full
-    // count is dropped.
+    // Descending by range, each light once. With MAX_SORTED_LIGHTS in the list the light with the
+    // shortest range drops out.
     void InsertLightByRange(LightGridPayload** sorted, int& sortedCount, LightGridPayload* pay)
     {
         for (int j = 0; j < sortedCount; ++j)
@@ -518,12 +458,13 @@ namespace
         }
     }
 
-    // Gather distinct lights by descending range. Apply the slot limit before the 3D test.
+    // The lights with the longest range first. With more than maxSlots lights in reach, lights
+    // that a later test removes still use up slots.
     // Retail: 0x00537f40
     int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
                             bool includeDynamicLights)
     {
-        // The query's first two dwords are never written or read.
+        // Elements 0 and 1 are not used.
         int const ix = (int)pos3[0];
         int const iz = (int)pos3[2];
         int const ir = (int)radius;
@@ -532,9 +473,6 @@ namespace
         query[3] = iz;
         query[4] = ir;
 
-        // The root first when it holds a payload, then LightTreeCollect into its children in the
-        // same order as the recursion. The scratch array holds MAX_COLLECTED_LIGHT_NODES slots
-        // and none of the appends is bounded.
         LightGridNode* scratch[MAX_COLLECTED_LIGHT_NODES];
         int collected = 0;
         if (g_LightGridRoot.Payload != nullptr)
@@ -559,7 +497,6 @@ namespace
                 collected += LightTreeCollect(scratch + collected, g_LightGridRoot.Child[2], query);
         }
 
-        // Every payload of every collected node.
         LightGridPayload* sorted[MAX_SORTED_LIGHTS];
         int sortedCount = 0;
         for (int i = 0; i < collected; ++i)
@@ -568,8 +505,7 @@ namespace
                 InsertLightByRange(sorted, sortedCount, pay);
         }
 
-        // Skip dynamic lights unless requested. Keep lights whose squared XZ distance is below
-        // (range + radius)^2.
+        // The distance is measured in the xz plane.
         int filterCount = 0;
         for (int i = 0; i < sortedCount; ++i)
         {
@@ -588,7 +524,6 @@ namespace
             }
         }
 
-        // Compacted in place through AffectsPoint on each kept light.
         int outCount = 0;
         for (int i = 0; i < filterCount; ++i)
         {
@@ -602,16 +537,11 @@ namespace
         return outCount;
     }
 
-    // FogApplyColorAndRange is in NebulaEffect.cpp and EngineLightApplyList in EngineLight.cpp.
-
-    // The most lights that light one object. The graphics device can lower it
-    // (DeviceLightLimit).
+    // The graphics device can lower the limit (DeviceLightLimit).
     constexpr int MAX_OBJECT_LIGHTS = 10;
-    // The active lights every device with hardware vertex processing offers.
     constexpr int USUAL_DEVICE_LIGHTS = 8;
 
-    // The number of lights that light one object ([Lighting] object_light_count of
-    // decomp_extended.ini).
+    // [Lighting] object_light_count
     int s_ObjectLightCount = MAX_OBJECT_LIGHTS;
 
     const DecompExtended::Key LIGHTING_KEYS[] = {
@@ -626,9 +556,6 @@ namespace
 
     DecompExtended::Registration s_LightingKeysRegistration(LIGHTING_KEYS);
 
-    // The number of lights the graphics device can have active at once, at most
-    // MAX_OBJECT_LIGHTS. RP9.dll is asked until it has started on a device; until then, and
-    // with another renderer, the limit is USUAL_DEVICE_LIGHTS.
     int DeviceLightLimit()
     {
         static int s_Limit = 0;
@@ -655,8 +582,7 @@ namespace
         return s_Limit;
     }
 
-    // nebula is the containing nebula, fogFactor the float lerp factor; camera is handed on to
-    // the light list.
+    // fogFactor is the part of the nebula's ambient colour.
     // Retail: 0x005554d0
     void StarSysApplyObjectLighting(Vector const* pos, float radius, ICamera* camera,
                                     CNebulaEffect* nebula, float fogFactor,
@@ -681,17 +607,14 @@ namespace
             g_AmbientWorkRGB[c] = (unsigned char)sum;
         }
 
-        // No nebula -> straight to the tail.
         unsigned char const* ambientPtr = g_AmbientWorkRGB;
         if (nebula != nullptr)
         {
 
-            // The nebula's ambient bytes, or null (which skips the lerp but not the fog block).
             unsigned char const* const src = nebula->GetAmbientBytes();
             if (src != nullptr)
             {
-                // Per channel: (src - work) * fogFactor + work + 0.5, truncated. No clamp: the low
-                // byte of the truncated int is kept.
+                // Not clamped: only the low byte is kept.
                 for (int c = 0; c < 3; ++c)
                 {
                     int const work = (int)g_AmbientWorkRGB[c];
@@ -701,8 +624,7 @@ namespace
                 ambientPtr = s_AmbientLerpRGB;
             }
 
-            // FogApplyColorAndRange with the arguments evaluated right to left: the fog end for
-            // a position, the fog start, the fog colour.
+            // FogFactor returns the fog end for a position.
             float const fogEnd = nebula->FogFactor(pos);
             float const fogStart = nebula->GetFogStart();
             ColorRGB fogColor;
@@ -710,7 +632,6 @@ namespace
             FogApplyColorAndRange(fogRGB, fogStart, fogEnd);
         }
 
-        // The shared tail: the ambient, the nearby lights, the light list.
         EngineLightSetAmbientRGBBytes(ambientPtr);
 
         CEngineLight* lightSlots[MAX_OBJECT_LIGHTS] = {};
@@ -721,8 +642,7 @@ namespace
                              (unsigned)count, camera, &pos->x);
     }
 
-    // An object beyond the draw range: only a solar outside every nebula, and only outside a
-    // field's core, goes to DRAW_BUCKET_DISTANT.
+    // Beyond the draw range only solars outside of every nebula are drawn.
     void EnqueueDistantSolar(CClientGameobj* go, CSpaceCamera* cam, float distSq)
     {
         if (go->GetManagerKind() != ClientGameobjKind::SOLAR)
@@ -730,8 +650,7 @@ namespace
         if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
             return;
 
-        // The LOD pick (no cached LOD) against the distant far plane, then the plane back to
-        // the pass's far.
+        // The distant far plane counts for the LOD.
         cam->SetNearFar(AsCamera(cam)->GetZNear(), g_DistantFarPlane);
         unsigned lod = 0;
         go->PickLOD(&lod, cam, nullptr);
@@ -742,7 +661,6 @@ namespace
         if ((short)(lod >> 16) >= LOD_GROUP_CULLED)
             return;
 
-        // GetNebula must give null.
         float fogFactor = 0.0f;
         if (go->GetNebula(&fogFactor) != nullptr)
             return;
@@ -750,7 +668,7 @@ namespace
         s_Buckets[DRAW_BUCKET_DISTANT].push_back(new CFZItemGameObject(distSq, go, lod));
     }
 
-    // Choose the draw bucket from distance, nebula enclosure and the Nomad flag.
+    // Picks the bucket by distance, nebula and the Nomad flag of the archetype.
     // Retail: 0x0051f2c0
     void EnqueueObject(CClientGameobj* go, CSpaceCamera* cam)
     {
@@ -764,8 +682,7 @@ namespace
             return;
         }
 
-        // A solar whose narrowed CSolar (null read unchecked) is a celestial body
-        // (CELESTIAL_BODY_TYPES) with no star sphere: distSq -= r * r, stored float.
+        // Measured from the surface.
         if (go->GetManagerKind() == ClientGameobjKind::SOLAR)
         {
             CObject* const obj = go->GetObject();
@@ -779,7 +696,7 @@ namespace
             }
         }
 
-        // Only the controlling nebula's fog factor affects the enclosure tests below.
+        // The fog of another nebula does not count for the tests below.
         unsigned bucket = DRAW_BUCKET_NEAR;
         if (s_FieldController != nullptr)
         {
@@ -789,14 +706,12 @@ namespace
             float controllerFogFactor;
             if (nebula != s_FieldController)
             {
-                // Another nebula -- above OTHER_NEBULA_MAX_FOG_FACTOR is dropped.
                 if (enclose > OTHER_NEBULA_MAX_FOG_FACTOR)
                     return;
                 controllerFogFactor = 0.0f;
             }
             else
             {
-                // This controller's enclosure -- strictly above 0 picks DRAW_BUCKET_IN_FIELD.
                 controllerFogFactor = enclose;
                 if (enclose > 0.0f)
                     bucket = DRAW_BUCKET_IN_FIELD;
@@ -804,7 +719,6 @@ namespace
 
             if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
             {
-                // Above (or unordered) goes on.
                 if (controllerFogFactor <= 0.0f)
                     return;
             }
@@ -815,13 +729,11 @@ namespace
             }
             else
             {
-                // controllerFogFactor below 1.0f (or unordered) goes on.
                 if (controllerFogFactor >= 1.0f && distSq > s_FieldRadiusSq)
                     return;
             }
         }
 
-        // The LOD pick, no cached LOD.
         unsigned lod = 0;
         go->PickLOD(&lod, cam, nullptr);
         if ((unsigned short)lod < SPHERE_STRADDLING)
@@ -829,11 +741,9 @@ namespace
         if ((short)(lod >> 16) >= LOD_GROUP_CULLED)
             return;
 
-        // >= and unordered keep the bucket.
         if (distSq < NEAR_BUCKET_DIST_SQ)
             bucket = (s_FieldEnclosure != FIELD_ENCLOSURE_NONE) ? DRAW_BUCKET_IN_FIELD : DRAW_BUCKET_NEAR;
 
-        // A CEqObj whose archetype has Nomad set goes DRAW_BUCKET_NOMAD_OFFSET buckets up.
         CObject* const obj = go->GetObject();
         if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
         {
@@ -846,7 +756,6 @@ namespace
         s_Buckets[bucket].push_back(new CFZItemGameObject(distSq, go, lod));
     }
 
-    // The ObjDB bucket head for managerKind, then every Gameobj down the list to EnqueueObject.
     // Retail: 0x0051f7d0
     void EnqueueByManagerKind(ClientGameobjKind managerKind, CSpaceCamera* cam)
     {
@@ -855,8 +764,6 @@ namespace
             EnqueueObject(go, cam);
     }
 
-    // The insertion-sort threshold of the MSVC6 std::sort, and the sorted nodes that guard its
-    // final insertion pass.
     constexpr int SORT_INSERT_THRESHOLD = 17;
     constexpr int SORT_GUARD_COUNT = SORT_INSERT_THRESHOLD - 1;
 
@@ -865,7 +772,6 @@ namespace
         return node->DistSq;
     }
 
-    // Median of three nodes by DistSq, for SortRangeIntrosort and SortBucketNodes.
     CFZItem* MedianOfThree(CFZItem* firstNode, CFZItem* midNode,
                                   CFZItem* lastNode)
     {
@@ -895,8 +801,7 @@ namespace
         return pivot;
     }
 
-    // Hoare-style partition, DistSq descending (far first).
-    // Pivot is a node object*; returns the split iterator.
+    // Descending by distance. Returns the start of the second part.
     // Retail: 0x0051fd90
     CFZItem** PartitionDescending(CFZItem** first, CFZItem** last,
                                          CFZItem* pivot)
@@ -920,9 +825,7 @@ namespace
         return first;
     }
 
-    // Guarded insertion for [first, last): rotate-to-front when key > *first.
-    // Used for n < SORT_INSERT_THRESHOLD and for the first SORT_GUARD_COUNT of the introsort
-    // finish.
+    // For [first, last), descending. *first can be moved.
     void InsertionSortGuarded(CFZItem** first, CFZItem** last)
     {
         if (first == last)
@@ -953,8 +856,7 @@ namespace
         }
     }
 
-    // Unguarded insertion from first to last (the final pass after the first SORT_GUARD_COUNT
-    // are sorted).
+    // Needs a node before first that is not nearer than any in the range.
     void InsertionSortUnguarded(CFZItem** first, CFZItem** last)
     {
         for (CFZItem** next = first; next != last; ++next)
@@ -972,7 +874,7 @@ namespace
         }
     }
 
-    // Recursive introsort body; leaves runs < SORT_INSERT_THRESHOLD for the top finish.
+    // Leaves runs shorter than SORT_INSERT_THRESHOLD unsorted.
     // Retail: 0x0051fc90
     void SortRangeIntrosort(CFZItem** first, CFZItem** last)
     {
@@ -1003,7 +905,7 @@ namespace
                 ++left;
             }
 
-            // Recurse on the smaller partition; iterate on the larger.
+            // The smaller part by recursion.
             if ((left - first) < (last - left))
             {
                 SortRangeIntrosort(first, left);
@@ -1017,8 +919,7 @@ namespace
         }
     }
 
-    // Sort far to near. Partition large ranges, then use the first SORT_GUARD_COUNT sorted
-    // nodes as a guard for the final insertion pass.
+    // From far to near. The first SORT_GUARD_COUNT nodes stop the final insertion pass.
     // Retail: 0x0051eda0
     void SortBucketNodes(std::vector<CFZItem*>& nodes)
     {
@@ -1063,7 +964,6 @@ namespace
             SortBucketNodes(nodes);
     }
 
-    // Re-push the Win3D perspective from the camera before each drain, read in this order.
     // Retail: 0x00422910
     void CameraApplyPerspective(CSpaceCamera* cam)
     {
@@ -1074,12 +974,7 @@ namespace
         Win3DSetPerspective(fovY, aspect, zNear, zFar);
     }
 
-    // The gate tunnel draw, frame and layer strips are CGateTunnel::Draw / BuildFrame /
-    // EmitLayer in GateTunnel.cpp.
-
-    // CEffectBase::FreezeToWorld lives in EffectBase.cpp.
-
-    // Save the next link before updating each effect, since the current one can be released.
+    // The next link is saved first, because an effect can be released.
     // Retail: 0x004f7810
     void EffectTypeBucketWalk(CSpaceCamera* cam, float dt, int typeIndex)
     {
@@ -1092,32 +987,25 @@ namespace
 
             if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) != 0)
             {
-                // Already dead: unlink + release (the count drops; released at <= 0).
                 effect->UnlinkFromTypeListAndRelease();
                 continue;
             }
 
-            // EngineIndex == -1 -> translation += Dt * velocity.
             if (effect->EngineIndex == -1)
                 effect->ApplyFrozenVelocity(dt);
 
-            // The update / visibility step.
             bool const updateOk = effect->UpdateVisibility(dt, cam);
 
-            // The type's EXIST_OFFSCREEN info.
             EffectTypeInfo const* const info =
                 EffectTypeInfoByIndex(effect->EffectTypeID);
             if (!info->VisibilityOffscreen && !updateOk)
             {
-                // The type-list link.
                 effect->LinkToTypeList();
                 effect->FreezeToWorld();
                 effect->EffectFlags |= (unsigned)EFFECT_FLAG_DEACTIVATED;
             }
             else
             {
-                // TickDraw; BuildGeometry only when both it and the UpdateVisibility result are
-                // true.
                 bool const drawOk =
                     effect->TickDraw(dt, cam);
                 if (drawOk && updateOk)
@@ -1126,8 +1014,6 @@ namespace
                 }
             }
 
-            // A dead effect goes straight to the unlink; a live one asks IsAlive and is
-            // unlinked only when that returns false.
             if ((effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
             {
                 if (effect->IsAlive())
@@ -1137,7 +1023,7 @@ namespace
         }
     }
 
-    // Draw one Alchemy type during a jump. A negative type draws all types and batches beams.
+    // Draws the effects of one type, or of all types with a negative typeIndex.
     // Retail: 0x004f7480
     void SpaceEffectsDrawFrame(CSpaceCamera* cam, float dt, int typeIndex)
     {
@@ -1146,7 +1032,6 @@ namespace
 
         CameraApplyPerspective(cam);
 
-        // Two render-state savers: D3DRS_ZFUNC -> D3DCMP_LESSEQUAL, D3DRS_DITHERENABLE -> 0.
         IRenderPipeline* const pipe = DALib::g_Pipeline;
         int savedDepthFunc = 0;
         int savedDitherEnable = 0;
@@ -1194,9 +1079,6 @@ namespace
             }
         }
 
-        // typeIndex < 0 (signed) walks the types from EFT_CODE_PROJ_EFFECT on. With live beams
-        // and the "code_beam" shape both present the vertex batch is reset first, and
-        // EffectVertexBatch::Flush flushes it after the walk.
         if (typeIndex < 0)
         {
             if (g_BeamEffectLiveCount != 0 && g_BeamEffectTexture != nullptr)
@@ -1212,7 +1094,6 @@ namespace
             }
         }
 
-        // Two more savers: D3DRS_ZFUNC -> D3DCMP_LESSEQUAL, D3DRS_ZWRITEENABLE -> 0.
         int savedInnerDepthFunc = 0;
         pipe->GetRenderState(D3DRS_ZFUNC, &savedInnerDepthFunc);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
@@ -1225,7 +1106,6 @@ namespace
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, savedDepthWrite);
         pipe->SetRenderState(D3DRS_ZFUNC, savedInnerDepthFunc);
 
-        // The sort kind is a literal, not the beam flag.
         DALib::g_MaterialBatcher->SetBinSortKind(
             1, reinterpret_cast<void*>((uintptr_t)BATCH_SORT_ASCENDING));
 
@@ -1236,7 +1116,6 @@ namespace
     // Retail: 0x0051f7a0
     void CFZItemGameObject::Draw(CSpaceCamera* cam)
     {
-        // The out LOD SubmitDraw writes is never read.
         unsigned outLOD = 0;
         Gameobj()->SubmitDraw(&outLOD, cam, LODWord, nullptr, nullptr);
     }
@@ -1270,7 +1149,6 @@ namespace
         Panels()->DrawPiece(cam, (int)LODWord);
     }
 
-    // Flush after every node. The distant pass disables depth tests and writes for each draw.
     // Retail: 0x0051f810
     void DrainBucket(CSpaceCamera* cam, unsigned bucket, bool toggleDepthRs)
     {
@@ -1293,7 +1171,7 @@ namespace
         }
     }
 
-    // The far drain of DRAW_BUCKET_DISTANT at the distant far plane.
+    // Without depth test, at the distant far plane.
     // Retail: 0x0051f8d0
     void DrainBucket2Special(CSpaceCamera* cam)
     {
@@ -1306,8 +1184,8 @@ namespace
         DrainBucket(cam, DRAW_BUCKET_DISTANT, true);
     }
 
-    // The near drain around the field controller. Every near/far switch is SetNearFar with far
-    // = g_DistantFarPlane or the pass far plane (s_DrawCtxZFar).
+    // Draws the buckets around the fog of the nebula. The fog and the parts outside of it use the
+    // distant far plane.
     // Retail: 0x0051f950
     void DrainMeshAndAsteroids(CSpaceCamera* cam)
     {
@@ -1319,7 +1197,6 @@ namespace
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 
-        // Any field enclosure -> the in-field path.
         if (s_FieldEnclosure == FIELD_ENCLOSURE_NONE)
         {
             if (s_FieldController != nullptr)
@@ -1332,7 +1209,6 @@ namespace
                 s_FieldController->DrawExteriorBitsPass(cam);
                 cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
             }
-            // The TexturePanels list, then the asteroid fields.
             DrainBucket(cam, DRAW_BUCKET_NEAR, false);
             TexturePanelsDrawAll(cam);
             CliAsteroidTickFields(cam);
@@ -1343,7 +1219,6 @@ namespace
         DrainBucket(cam, DRAW_BUCKET_NEAR, false);
         DrainBucket(cam, DRAW_BUCKET_NEAR + DRAW_BUCKET_NOMAD_OFFSET, false);
 
-        // Partial enclosure.
         if (s_FieldEnclosure == FIELD_ENCLOSURE_PARTIAL)
         {
             cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
@@ -1353,7 +1228,7 @@ namespace
 
         s_FieldController->DrawFogOverlay(cam);
 
-        // Read the burnthrough scale before the two factors of the billboard intensity.
+        // The suns shine through the fog.
         for (CStarSphere* const star : GetStarSphereList())
         {
             float const burnthroughScale = s_FieldController->GetSunBurnthroughScaler();
@@ -1377,10 +1252,8 @@ namespace
     }
 } // namespace
 
-// Every CliAsteroid field of the registry becomes asteroid field nodes. A one-piece field is
-// one node scored by its zone's exterior distance; a multi-piece field is one node per piece
-// that survives the camera's sphere test. Near go to DRAW_BUCKET_NEAR, far to
-// DRAW_BUCKET_DISTANT.
+// A field in one piece is sorted by the distance of its zone, else each visible piece is sorted
+// by itself.
 // Retail: 0x0051ba20
 void CGameCamera::EnqueueAsteroidFarHelpers()
 {
@@ -1400,7 +1273,6 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
         float NearThresh;
     } ctx = {this, rangeSq, nearThresh};
 
-    // The registry's node payload is read unchecked, as CliAsteroidForEach does.
     CliAsteroidForEach(
         [](CliAsteroid* field, void* raw) {
 
@@ -1413,8 +1285,6 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
             {
                 float const score = ZoneSurfaceScore(zone, *localCam->GetPosition(), c->NearThresh);
 
-                // >= RangeSq or unordered to DRAW_BUCKET_DISTANT, strictly below to
-                // DRAW_BUCKET_NEAR.
                 if (score < c->RangeSq)
                     s_Buckets[DRAW_BUCKET_NEAR].push_back(new CFZItemAsteroidField(score, field, 0));
                 else
@@ -1422,19 +1292,16 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 return;
             }
 
-            // A count <= 0 enqueues nothing.
             Vector const* const camPos = localCam->GetPosition();
             Transform const* const viewXform =
                 localCam->GetViewTransform();
             for (int piece = 0; piece < pieces; ++piece)
             {
-                // GetPiecePos's result is not tested.
                 Vector piecePos = {};
                 field->GetPiecePos(piece, &piecePos.x);
 
                 Vector viewPoint = TransformPoint(*viewXform, piecePos);
 
-                // The piece radius; a sphere class below 3 skips the piece.
                 float const radius = field->GetPieceRadius(piece);
                 unsigned short const classValue =
                     (unsigned short)localCam->ClassifySphere(&viewPoint, radius);
@@ -1444,7 +1311,6 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                 Vector const offset = piecePos - *camPos;
                 float distSq = Dot(offset, offset);
 
-                // RangeSq strictly below DistSq -> DRAW_BUCKET_DISTANT.
                 if (c->RangeSq < distSq)
                 {
                     s_Buckets[DRAW_BUCKET_DISTANT].push_back(
@@ -1452,7 +1318,6 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
                     continue;
                 }
 
-                // Only NearThresh strictly above distSq rescales. Then DRAW_BUCKET_NEAR.
                 if (c->NearThresh > distSq)
                     distSq = c->NearThresh + (c->NearThresh - distSq) * ASTEROID_NEAR_SCORE_SCALE;
                 s_Buckets[DRAW_BUCKET_NEAR].push_back(
@@ -1462,11 +1327,8 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
         &ctx);
 }
 
-// Every TexturePanels instance of the list becomes planet ring nodes. A one-piece ring is one
-// node scored by its zone's exterior distance; a multi-piece ring is one node per piece that
-// survives the camera's sphere test. Near pieces go to DRAW_BUCKET_NEAR, far ones to
-// DRAW_BUCKET_DISTANT. The
-// CTexturePanels methods are called directly, not virtually.
+// A ring in one piece is sorted by the distance of its zone, else each visible piece is sorted by
+// itself.
 // Retail: 0x0051be10
 void CGameCamera::EnqueueTexturePanelPieces()
 {
@@ -1476,7 +1338,6 @@ void CGameCamera::EnqueueTexturePanelPieces()
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
 
-    // The TexturePanels list.
     for (CTexturePanels* const panels : TexturePanelsList())
     {
         Universe::IZone const* const zone = panels->GetZone();
@@ -1486,7 +1347,6 @@ void CGameCamera::EnqueueTexturePanelPieces()
         {
             float const score = ZoneSurfaceScore(zone, *GetPosition(), PLANET_RING_MIN_SCORE);
 
-            // Below the threshold -> DRAW_BUCKET_NEAR, else (or unordered) DRAW_BUCKET_DISTANT.
             if (score < thresh)
                 s_Buckets[DRAW_BUCKET_NEAR].push_back(new CFZItemPlanetRing(score, panels, 0));
             else
@@ -1498,7 +1358,6 @@ void CGameCamera::EnqueueTexturePanelPieces()
         Transform const* const viewXform = GetViewTransform();
         for (int piece = 0; piece < pieces; ++piece)
         {
-            // A null centre is only reported -- it is read through anyway.
             float const radius = panels->GetPieceRadius(piece);
             Vector const* const center = panels->GetPieceCenter(piece);
             if (center == nullptr)
@@ -1507,7 +1366,6 @@ void CGameCamera::EnqueueTexturePanelPieces()
                       "ring piece returned null position pointer");
             }
 
-            // A sphere class below 3 (unsigned) skips the piece.
             Vector viewCenter = TransformPoint(*viewXform, *center);
             unsigned short const classValue =
                 (unsigned short)ClassifySphere(&viewCenter, radius);
@@ -1517,7 +1375,6 @@ void CGameCamera::EnqueueTexturePanelPieces()
             Vector const offset = *center - *camPos;
             float const distSq = Dot(offset, offset);
 
-            // Strictly past the threshold -> DRAW_BUCKET_DISTANT.
             if (distSq > thresh)
             {
                 s_Buckets[DRAW_BUCKET_DISTANT].push_back(
@@ -1525,8 +1382,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
                 continue;
             }
 
-            // Otherwise DRAW_BUCKET_NEAR with the distance past the piece
-            // radius (radius^2 subtracted), 0 when inside it.
+            // Measured from the surface of the piece, 0 inside it.
             float const nearValue = std::max<float>(distSq - radius * radius, 0.0f);
             s_Buckets[DRAW_BUCKET_NEAR].push_back(
                 new CFZItemPlanetRing(nearValue, panels, (unsigned)piece));
@@ -1534,11 +1390,11 @@ void CGameCamera::EnqueueTexturePanelPieces()
     }
 }
 
-// Use the physical radius for lighting but centre the search on the object's position.
+// Lights the object by its physical radius, but around its position and not the centre of the
+// radius. Planets, suns and jump holes get no dynamic lights.
 // Retail: 0x00539b40
 void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
 {
-    // The unrounded performance setting determines whether dynamic lights can contribute.
     Vector center;
     float const radius = GetPhysicalRadiusAndCenter(center);
 
@@ -1556,21 +1412,18 @@ void CClientGameobj::UpdateDrawLighting(CSpaceCamera* camera)
 
 double SpaceEffectPerfOneMinus()
 {
-    // The body is EffectPerfOneMinus above.
     return EffectPerfOneMinus();
 }
 
 void SpaceApplyObjectLighting(Vector const* pos3, float radius, ICamera* camera, CNebulaEffect* nebula,
                               float fogFactor, bool includeDynamicLights)
 {
-    // The body is StarSysApplyObjectLighting above.
     StarSysApplyObjectLighting(pos3, radius, camera, nebula, fogFactor, includeDynamicLights);
 }
 
 // Helpers local to this file.
 namespace
 {
-    // On the Ship's JumpShipEffect object: the gate tunnel, when there is one, draws for cam.
     // Retail: 0x00504890
     void JumpShipEffectDrawTunnel(JumpShipEffect* jumpFX, CSpaceCamera* cam)
     {
@@ -1579,14 +1432,12 @@ namespace
             tunnel->Draw(cam);
     }
 
-    // The JumpShipEffect's Color: the descriptor's colour bytes.
     // Retail: 0x00504880
     unsigned char const* JumpShipEffectColor(JumpShipEffect* jumpFX)
     {
         return jumpFX->Color;
     }
 
-    // The object DB's spatial bucket filled around the camera position out to s_ObjDBFillRange.
     void EnqueueNearbyObjects(CSpaceCamera* cam)
     {
         ISpatialPartition* const bucket =
@@ -1604,8 +1455,7 @@ namespace
             {
                 for (unsigned index = 0; index < result.Count; ++index)
                 {
-                    // A hit that is a CClientGameobj and not one of the large solars (walked
-                    // below) goes to EnqueueObject.
+                    // EnqueueLargeSolars adds the large solars.
                     CClientGameobj* const go = dynamic_cast<CClientGameobj*>(
                         static_cast<IObjRW*>(result.Items[index]));
                     if (go != nullptr && !ClientObjDB_IsLargeSolar(go))
@@ -1614,8 +1464,7 @@ namespace
             }
         }
 
-        // Then the HUD "Waypoint" item's watched object, one at most. Reached also when the
-        // bucket or its fill came back empty.
+        // The object of the waypoint can be outside of the query range.
         int const waypointObjects = CHUD_Waypoint::GetObjectCount();
         for (int index = 0; index < waypointObjects; ++index)
         {
@@ -1625,8 +1474,7 @@ namespace
         }
     }
 
-    // Every large solar; with PLANETS off, a celestial body (CELESTIAL_BODY_TYPES) is left out. The
-    // narrowed solar pointer is read without a test.
+    // Without celestial bodies when the option PLANETS is off.
     void EnqueueLargeSolars(CSpaceCamera* cam)
     {
         size_t it = 0;
@@ -1644,14 +1492,12 @@ namespace
         }
     }
 
-    // The walks by ClientGameobjKind -- each one behind its own option read: SCENE_LAYER_SHIPS +
-    // SHIPS -> SHIP; SCENE_LAYER_PROJECTILES + PROJECTILES -> GUIDED, MINE, COUNTER_MEASURE;
-    // SCENE_LAYER_LOOT + DEBRIS -> LOOT; SCENE_LAYER_DEBRIS + DEBRIS -> DEBRIS.
+    // Each kind needs its layer and its option.
     void EnqueueObjectKinds(unsigned layerFlags, CSpaceCamera* cam)
     {
         if ((layerFlags & SCENE_LAYER_SHIPS) != 0 && GetGameOption(GAME_OPT_SHIPS) != 0)
             EnqueueByManagerKind(ClientGameobjKind::SHIP, cam);
-        const unsigned projectileLayer = layerFlags & SCENE_LAYER_PROJECTILES; // kept across the calls
+        const unsigned projectileLayer = layerFlags & SCENE_LAYER_PROJECTILES;
         if (projectileLayer != 0 && GetGameOption(GAME_OPT_PROJECTILES) != 0)
             EnqueueByManagerKind(ClientGameobjKind::GUIDED, cam);
         if (projectileLayer != 0)
@@ -1667,7 +1513,6 @@ namespace
             EnqueueByManagerKind(ClientGameobjKind::DEBRIS, cam);
     }
 
-    // The effects of every type out to the pass's far plane, fogged by the field controller.
     void DrawEffectsLayer(CSpaceCamera* cam, float farValue)
     {
         CEngineLight::ClearRegisteredList();
@@ -1676,7 +1521,6 @@ namespace
         {
             if (s_FieldEnclosure != FIELD_ENCLOSURE_NONE)
             {
-                // FogApplyColorAndRange with a black fog colour; the fog end is evaluated first.
                 ColorRGB rgb = {0.0f, 0.0f, 0.0f};
                 const float fogEnd = s_FieldController->FogFactor(AsCamera(cam)->GetPosition());
                 const float fogStart = s_FieldController->GetFogStart();
@@ -1686,7 +1530,6 @@ namespace
             {
                 Win3DDisable(WIN3D_FOG);
             }
-            // Back to the pass's far plane.
             cam->SetNearFar(AsCamera(cam)->GetZNear(), farValue);
             SpaceEffectsDrawFrame(cam, (float)GetClientFrameTimeCapped(), EFFECT_TYPE_ALL);
             Win3DDisable(WIN3D_FOG);
@@ -1700,18 +1543,14 @@ void CGameCamera::DrawJumpTunnel(CClientShipGameobj* ship)
     s_FieldController = nullptr;
     SetNearFar(camera->GetZNear(), s_SpaceDrawFar);
 
-    // Anything but equal (NaN included) re-applies the base half FOV.
     if (camera->GetHalfFovXDeg() != m_BaseHalfFovXDeg)
         SetHalfFovX(m_BaseHalfFovXDeg);
 
-    // The jump effect is used unchecked.
     JumpShipEffectDrawTunnel(ship->GetJumpEffect(), this);
 
-    // The player's own draw -- the Ship's SubmitDraw override.
     unsigned lod = MakeLodWord(0, LOD_GROUP_NONE);
     ship->SubmitDraw(&lod, this, lod, nullptr, nullptr);
 
-    // The frame time is read afresh for each call.
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
     {
         SpaceEffectsDrawFrame(this, (float)GetClientFrameTimeCapped(), EFT_JUMP_EFFECTS);
@@ -1742,7 +1581,7 @@ void CGameCamera::UpdateClearColor()
     SetClearColor(clearColor);
 }
 
-// Draw the jump tunnel separately. Ordinary frames sort objects by distance within each pass.
+// During a jump only the tunnel and the player's ship are drawn.
 // Retail: 0x0051c200
 void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
 {
@@ -1750,8 +1589,6 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
     ICamera* const camera = AsCamera(cam);
     IRenderPipeline* const pipe = DALib::g_Pipeline;
 
-    // The player's jump state JUMP_STATE_JUMP_OUT_TUNNEL or JUMP_STATE_JUMP_IN_TUNNEL takes the
-    // jump arm. The state is read without a class test.
     IObjRW* const playerRW = GetPlayerObjRW();
     if (playerRW != nullptr)
     {
@@ -1765,12 +1602,10 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
         }
     }
 
-    // ClearBuckets empties the queue; SelectFieldControllers picks the field controller.
     ClearBuckets();
     SelectFieldControllers();
 
-    // Outside a field's core, the far helpers enqueue against the
-    // distant far plane, which then drops back to the far clip.
+    // Asteroid fields and rings are visible up to the distant far plane.
     if (s_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
     {
         cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
@@ -1779,9 +1614,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
         cam->SetNearFar(camera->GetZNear(), s_SpaceDrawFar);
     }
 
-    // The pass's far plane -- the far clip, or inside a field's core the controller's
-    // FogFarClamp (handed the far clip, which it ignores); only a strictly larger value is cut
-    // back (with s_ClampFieldFarPlane).
+    // Inside a nebula its fog sets the far plane.
     float farValue;
     if (s_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
     {
@@ -1794,7 +1627,6 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
             farValue = s_SpaceDrawFar;
     }
 
-    // The queue keeps it.
     cam->SetNearFar(camera->GetZNear(), farValue);
     s_DrawCtxZFar = farValue;
 
@@ -1813,8 +1645,6 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
     SortBuckets();
     pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
 
-    // The background star sphere, unless the camera sits fully inside a nebula, BACKGROUND is
-    // off, or SCENE_LAYER_BACKGROUND is clear.
     if (s_FieldEnclosure != FIELD_ENCLOSURE_INSIDE && GetGameOption(GAME_OPT_BACKGROUND_GROUP) != 0 && (layerFlags & SCENE_LAYER_BACKGROUND) != 0)
         StarSphereDraw(cam);
 
@@ -1824,7 +1654,6 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
     if ((layerFlags & SCENE_LAYER_EFFECTS) != 0)
     {
         DrawEffectsLayer(cam, farValue);
-        // Empty on the first-person camera.
         ScaleEnvironmentEffects();
     }
 
@@ -1834,11 +1663,10 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
     cam->ClearCut();
 }
 
-// Draw the HUD after the scene, clearing depth first when the HUD option is enabled.
+// The HUD is drawn over the scene, so the depth is cleared first.
 // Retail: 0x0051b250
 void CHUDCamera::DrawSceneAndHUD(unsigned layerFlags, unsigned param2)
 {
-    // The in-space frame passes SCENE_LAYER_ALL, 0.
     if (!CameraHasWatchedObject(this))
         return;
 
@@ -1847,17 +1675,13 @@ void CHUDCamera::DrawSceneAndHUD(unsigned layerFlags, unsigned param2)
     if (GetGameOption(GAME_OPT_HUD) != 0)
         ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
 
-    // A direct (non-virtual) call of CHUDCamera::DrawScene, which reads only CGameCamera
-    // fields. Its two arguments are never read.
     CHUDCamera::DrawScene(layerFlags, param2);
 }
 
-// Draw the suns before the cockpit or mark them occluded deep inside a nebula.
+// Draws the suns before the cockpit. Inside a nebula they are hidden.
 // Retail: 0x0051c970
 void CSpaceCamera::EnvFXBeginCockpitPass()
 {
-    // Only with EFFECTS_GROUP, SUN and SUN_EFFECTS all on, in that order, each result tested
-    // before the next is read.
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_SUN) == 0)
@@ -1865,8 +1689,6 @@ void CSpaceCamera::EnvFXBeginCockpitPass()
     if (GetGameOption(GAME_OPT_SUN_EFFECTS) == 0)
         return;
 
-    // Every entry of the star list. Fully inside a field (with g_SunHiddenByNebula) the entry's
-    // zone occlusion is set to 1.0f; otherwise it draws with (camera, 1.0f).
     for (CStarSphere* const star : GetStarSphereList())
     {
         if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE && g_SunHiddenByNebula)
@@ -1880,12 +1702,10 @@ void CSpaceCamera::EnvFXBeginCockpitPass()
     }
 }
 
-// Draw the flares after the cockpit without repeating the nebula enclosure test.
+// Draws the flares after the cockpit.
 // Retail: 0x0051c9e0
 void CSpaceCamera::EnvFXEndCockpitPass()
 {
-    // The same three option tests, then DrawFlare with (camera, 1.0f) on every entry -- no
-    // field-quality branch here.
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_SUN) == 0)
@@ -1908,7 +1728,6 @@ int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const*
 // Retail: 0x00410130
 void SpaceResetFarClip()
 {
-    // Allow FAR_CLIP_MARGIN between the draw range and the far clip.
     s_SpaceDrawRange = s_DefaultDrawRange;
     s_SpaceDrawFar = FAR_CLIP_MARGIN + s_DefaultDrawRange;
 }
@@ -1916,8 +1735,6 @@ void SpaceResetFarClip()
 // Retail: 0x00410150
 void SpaceSetFarClip(float farClip)
 {
-    // farClip is kept when it is > FAR_CLIP_MARGIN (or unordered); otherwise it becomes
-    // FAR_CLIP_MARGIN.
     if (farClip < FAR_CLIP_MARGIN)
         farClip = FAR_CLIP_MARGIN;
     s_SpaceDrawFar = farClip;

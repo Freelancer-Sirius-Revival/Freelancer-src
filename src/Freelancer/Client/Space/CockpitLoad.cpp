@@ -1,7 +1,4 @@
-// The cockpit half of the in-flight init: resolves the player ship's cockpit ini, runs the
-// cockpit camera loaders over it and loads the HUD elements.
-//
-// The declarations are in CockpitLoad.h.
+// Loads the cockpit ini of the player's ship and the HUD elements.
 //
 // Retail: freelancer.exe, Client\space\space.cpp (the in-flight init).
 
@@ -27,14 +24,12 @@
 // Helpers local to this file.
 namespace
 {
-    // The fallback when the ship archetype names no cockpit.
     const char DEFAULT_COCKPIT_INI_REL[] = "cockpits\\cockpit.ini";
 
     bool s_CockpitResourceStringLoading = false;
 
 
-    // The archetype of the ship behind the IObjRW. The object counts only when it is a
-    // CLASS_SHIP; with no ship the result is null.
+    // Null without a ship.
     // Retail: 0x00543350
     Archetype::CRootArchetype* ShipArchetypeOf(IObjRW* objRW)
     {
@@ -51,12 +46,10 @@ namespace
 
 bool InitPlayerCockpitSlice()
 {
-    // The player's IObjRW from the player ship watcher, or null.
     IObjRW* const objRW = ObjRwFromWatchable(GetPlayerShipWatcher());
 
-    // Only the first character is tested. The player's ship is missing when a packet the local
-    // server update hands over (just after the spawn) removes it; the default cockpit is then
-    // loaded.
+    // The ship can be missing when a packet of the local server removed it just after the spawn.
+    // The default cockpit is loaded then.
     Archetype::CRootArchetype* const arch = ShipArchetypeOf(objRW);
     const char* const cockpitPath =
         arch != nullptr ? static_cast<Archetype::CCliShipArchetype*>(arch->Companion)->CockpitINI.Value
@@ -74,12 +67,11 @@ bool InitPlayerCockpitSlice()
         GetFileSysPath(fullPath, cockpitPath, nullptr);
     }
 
-    // The first-person loader is what loads the cockpit mesh.
+    // The first-person camera also loads the cockpit mesh.
     CSpaceApp::LoadCockpitCameras(fullPath);
 
     LoadHUDElementsFromINI();
 
-    // The rest of the in-flight init continues in CSpaceApp::Init (SpaceApp.cpp).
     return true;
 }
 

@@ -1,7 +1,4 @@
-// The cinematic letterbox: setting the target, per-frame update for a space camera and for the
-// room camera, and the queries.
-//
-// The globals and the mechanism are described in Letterbox.h.
+// The black bars above and below the picture of a cutscene.
 //
 // Retail: freelancer.exe, the letterbox functions.
 
@@ -21,17 +18,14 @@
 // Helpers local to this file.
 namespace
 {
-    // No bars at start, and the usual slide speed.
     float       s_LetterboxAmount = LETTERBOX_AMOUNT_NONE;
     float       s_LetterboxTarget = LETTERBOX_AMOUNT_NONE;
     float       s_LetterboxSpeed = LETTERBOX_SLIDE_SPEED;
     bool        s_LetterboxAnimating = false;
-    // ONE slot shared by both updates: the space camera update and the room camera update
-    // store and compare the same pointer, so switching between the two kinds of camera also
-    // counts as a camera change.
+    // Shared by the space and the room camera, so a change between the two also counts as a new
+    // camera.
     void const* s_LetterboxLastCamera = nullptr;
 
-    // The cinema aspect the bars converge on.
     float s_CinemaAspect = 1.85f;
 
     const DecompExtended::Key LETTERBOX_KEYS[] = {
@@ -44,25 +38,17 @@ namespace
 
     DecompExtended::Registration s_LetterboxKeysRegistration(LETTERBOX_KEYS);
 
-    // pi/360 (float) and 180/pi (double), the two constants the room camera update turns the
-    // half-angle into a tangent and back with.
     const float PI_OVER360 = 0.008726646192371845f;
     const double RAD_TO_DEG = 57.29577791868205;
 
-    // Read as signed ints: the surface size ApplyGameWindowLayout records, not the requested
-    // display mode.
     void GetSurfaceSize(int* outWidth, int* outHeight)
     {
         *outWidth = (int)g_RenderSurfaceWidth;
         *outHeight = (int)g_RenderSurfaceHeight;
     }
 
-    // The head both updates share.
-    // Returns true whenever the amount was animating on entry, whether or not it has now
-    // arrived. Arriving is NOT a return -- every path falls through to the camera part, which
-    // is what re-applies the viewport on every tick of the slide.
-    //
-    // The arrival test compares the unrounded value with the target.
+    // True when the amount was moving, also in the frame in which it arrives. The viewport must
+    // be set in that frame, too.
     bool StepLetterboxAmount(float deltaSeconds)
     {
         if (!s_LetterboxAnimating)
@@ -72,7 +58,6 @@ namespace
         {
             const double sum = (double)s_LetterboxSpeed * deltaSeconds + s_LetterboxAmount;
             s_LetterboxAmount = (float)sum;
-            // Still less, or unordered, keeps the animation going.
             if (!(sum >= s_LetterboxTarget))
                 return true;
             s_LetterboxAmount = s_LetterboxTarget;
@@ -81,20 +66,17 @@ namespace
         {
             const double difference = s_LetterboxAmount - (double)s_LetterboxSpeed * deltaSeconds;
             s_LetterboxAmount = (float)difference;
-            // Still greater, or unordered, keeps the animation going.
             if (!(difference <= s_LetterboxTarget))
                 return true;
             s_LetterboxAmount = s_LetterboxTarget;
         }
-        // else: equal, or unordered -- the flag is simply dropped.
 
         s_LetterboxAnimating = false;
         return true;
     }
 
-    // Advance the amount and remember cam. True when cam needs the viewport of the current
-    // amount: while the bars slide and after a change of the camera. A null camera only advances
-    // the amount.
+    // True when cam needs a new viewport: while the bars move and after a change of the camera.
+    // Without a camera only the amount advances.
     bool StepLetterbox(void const* cam, float deltaSeconds)
     {
         const bool stepped = StepLetterboxAmount(deltaSeconds);
@@ -105,7 +87,7 @@ namespace
         return stepped || cameraChanged;
     }
 
-    // The picture between the bars, in pixels of the surface.
+    // The picture between the bars, in pixels.
     Rect GetLetterboxBounds()
     {
         int width = 0;
@@ -122,12 +104,10 @@ namespace
     }
 } // namespace
 
-// An opaque fade hides the transition, so the next viewport uses the final amount.
 // Retail: 0x0041a0f0
 void SetLetterboxTarget(float target, float speed)
 {
-    // The fade test comes FIRST and assigns the TARGET to the amount, not the
-    // other way round -- so a covered screen gets the finished bars immediately.
+    // Behind a closed fade the bars jump to their end.
     if (IsFadeOpaque())
         s_LetterboxAmount = target;
 
@@ -135,8 +115,6 @@ void SetLetterboxTarget(float target, float speed)
     s_LetterboxSpeed = speed;
     s_LetterboxAnimating = true;
 
-    // The camera is forgotten, so the very next update reapplies the viewport even when the
-    // amount landed on its target above and nothing is left to animate.
     s_LetterboxLastCamera = nullptr;
 }
 
@@ -149,7 +127,6 @@ void ForgetLetterboxCamera()
 // Retail: 0x0041a3e0
 bool IsLetterboxVisible()
 {
-    // Strictly positive.
     return s_LetterboxAmount > 0.0f;
 }
 
@@ -165,7 +142,7 @@ float GetLetterboxTarget()
     return s_LetterboxTarget;
 }
 
-// Interpolate the aspect ratio before rounding each bar's height to whole pixels.
+// In pixels.
 int GetLetterboxBarHeight(float amount)
 {
     int width = 0;
@@ -176,14 +153,12 @@ int GetLetterboxBarHeight(float amount)
     const double aspect = (s_CinemaAspect - surfaceAspect) * amount + surfaceAspect;
     const double bars = (height - width / aspect) * 0.5 + 0.5;
 
-    // floor then conversion to int, so the +0.5 above makes it round-half-up rather than a
-    // truncation. On a surface wider than s_CinemaAspect the formula goes negative and the
-    // "bars" would grow the viewport past the surface; such a surface gets no bars.
+    // Rounded to the nearest pixel. A picture wider than s_CinemaAspect gives a negative value
+    // and gets no bars.
     const int barHeight = (int)floor(bars);
     return barHeight > 0 ? barHeight : 0;
 }
 
-// A camera change reapplies the bars even after the animation stops.
 // Retail: 0x0041a420
 void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
 {
@@ -192,23 +167,19 @@ void UpdateLetterbox(CSpaceCamera* cam, float deltaSeconds)
 
     const ViewRect view = RectToViewRect(GetLetterboxBounds());
 
-    // The flag argument is dead.
     cam->SetViewportEx(&view.Left, 0);
 }
 
-// Rebuild the room projection from the previous horizontal angle and the cropped viewport.
+// Keeps the horizontal angle.
 // Retail: 0x0041a140
 void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
 {
-    // The room camera has no two-argument viewport setter, so the viewport and
-    // the projection fields are rebuilt inline.
     if (!StepLetterbox(cam, deltaSeconds))
         return;
 
     const Rect bounds = GetLetterboxBounds();
     const ViewRect view = RectToViewRect(bounds);
 
-    // Read BEFORE the viewport is stored.
     const float halfFovXDeg = cam->GetHalfFovXDeg();
 
     cam->m_Viewport[0] = view.Left;
@@ -216,14 +187,12 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
     cam->m_Viewport[2] = view.Right;
     cam->m_Viewport[3] = view.Bottom;
 
-    // Half extents from the edges, NO +1.
     cam->m_HalfWidth = (float)(cam->m_Viewport[2] - cam->m_Viewport[0]) * 0.5f;
     cam->m_HalfHeight = (float)(cam->m_Viewport[3] - cam->m_Viewport[1]) * 0.5f;
 
     const double tanX = tan(halfFovXDeg * 2.0 * PI_OVER360);
-    // Hor+ widescreen, as in RoomCamera.cpp: m_HalfFovXDeg keeps the 4:3 angle; the full-width
-    // rectangle widens m_TanHalfFovX and the X plane, so the bars only crop height (the
-    // original uses tanX itself).
+    // m_HalfFovXDeg is the angle of a 4:3 picture. A wider picture shows more at the sides, and
+    // the bars only take away height.
     const double tanXWide = tanX * WidescreenHorPlusScale(bounds.RectWidth);
     cam->m_TanHalfFovX = (float)tanXWide;
     cam->m_HalfFovXDeg = (float)(atan2(tanX, 1.0) * RAD_TO_DEG);
@@ -231,11 +200,9 @@ void CRoomCamera::UpdateLetterbox(CRoomCamera* cam, float deltaSeconds)
 
     cam->m_XScale = cam->m_HalfWidth / cam->m_TanHalfFovX;
 
-    // The aspect is the RECTANGLE's, not the edges'; it stays unrounded for the division below.
     const double aspect = (double)bounds.RectWidth / bounds.RectHeight;
     cam->m_Aspect = (float)aspect;
 
-    // tanY from the stored tanX.
     const double tanY = cam->m_TanHalfFovX / aspect;
     cam->m_TanHalfFovY = (float)tanY;
     cam->m_HalfFovYDeg = (float)(atan2(tanY, 1.0) * RAD_TO_DEG);

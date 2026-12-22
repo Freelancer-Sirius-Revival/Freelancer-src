@@ -1,13 +1,8 @@
-// CSpaceApp: the in-flight client state, one global object (handed out by GetSpaceState) with
-// a constructor and a destructor. Also declares the accessor of the state and the pending land
-// / jump / dock-entry requests the space frame consumes.
+// The client while the player flies. GetSpaceState returns the only object.
 //
 // Retail: freelancer.exe, Client\space\space.cpp, class SpaceApp.
 
 #pragma once
-
-// The eight cameras; SwitchCameraMode picks among them, InstallCamera installs one into
-// m_ActiveCamera.
 
 #include "Core/IEnvironment.h"
 #include "Interface/EventHandler.h"
@@ -22,7 +17,7 @@
 
 #include <stddef.h>
 
-struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceApp
+struct CSpaceApp : public IEnvironment, public CEventHandler
 {
     CSpaceApp();
     ~CSpaceApp();
@@ -35,92 +30,66 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     void Destroy() override;
     ClientState Update(float deltaSeconds) override;
 
-    // CEventHandler: the command ids Init registers.
     bool OnEvent(unsigned msgID) override;
 
-    // The in-flight camera controller. These work on the static instance g_SpaceApp.
-
-    // The in-flight init opens the cockpit ini once and runs all four cockpit camera
-    // loaders over it, in the order m_FirstPerson, m_ThirdPerson, m_Turret, m_RearView. Returns
-    // false when any of them complained (a missing file, or an aspect that is not 4:3).
+    // Reads all four cockpit cameras. False when the file is missing or a camera has an aspect
+    // that is not 4:3.
     static bool LoadCockpitCameras(const char* cockpitINIPath);
 
-    // modeName is one of "player", "first_person", "third_person", "turret", "rearview",
-    // "death", "script", "static", "docking"; anything else selects nothing and returns null.
-    // Returns the selected camera.
+    // Names: "player", "first_person", "third_person", "turret", "rearview", "death", "script",
+    // "static", "docking". Returns null for another name.
     static CGameCamera* SwitchCameraMode(const char* modeName, IObjRW* attachTarget);
 
-    // The camera SwitchCameraMode last selected, or null before the first successful switch.
     static CGameCamera* GetActiveCamera();
 
-    // The camera for one of SwitchCameraMode's names, null for any other value.
+    // Null for another value.
     static CGameCamera* CameraForSlot(SpaceCameraMode slot);
 
-    // Raises the active camera's cut, when there is an active camera -- the same flag a hard cut
-    // raises (InstallCamera).
+    // Marks the view as changed at once, as after a switch of the camera.
     static void RaiseActiveCameraCut();
 
-    // m_CameraReady, the "controller exists" flag SpaceSendCommand tests first. Set by the space
-    // init, cleared by the space teardown.
+    // True from Init to Destroy.
     static bool IsCameraControllerReady();
 
-    // m_InitInProgress, raised at the head of the space init and dropped on each of its exits.
-    // The HUD draws test it first and skip the frame while the space init is running.
+    // True while Init runs. The HUD is not drawn then.
     static bool IsInitInProgress();
 
-    // Whether the sound listener is the docking camera.
     static bool IsDockingCameraCurrent();
 
-    // The guarded front door to SwitchCameraMode, and what the cameras themselves call when they
-    // want to hand the view back. The guard is m_CameraReady (raised by the space init, dropped
-    // by the teardown).
+    // Does nothing without a running space client.
     static void RequestCameraMode(const char* modeName);
 
-    // The ship's docking code hands the docking camera its fixed transform (orientation then
-    // position), raises its view-dirty flag and, when the controller exists, switches to
-    // "docking".
+    // Also switches to the docking camera.
     static void SetDockingCameraTransform(const Transform* csys);
 
-    // Arms the docking fade countdown on the docking camera; FDUMPs an ERROR when that camera is
-    // not the active one, then arms it regardless.
+    // Starts the fade of the docking camera. Another active camera gives an error line.
     static void BeginDockingCameraSequence(float seconds);
 
-    // Points the script camera at object under scriptName from transform (null keeps the stored
-    // one), switches to "script" when the controller exists, and raises the latch below.
+    // Lets the script scriptName watch object. Without transform the camera stays where it is.
     static void SetupScriptCamera(IObjRW* object, const Transform* transform, const char* scriptName);
 
-    // m_ScriptCameraLatch: set by SetupScriptCamera, cleared by the space frame, the
-    // teardown and the ctor.
     static bool GetScriptCameraLatch();
 
-    // Deactivates the outgoing camera and drops the sound listener; for a new camera, attaches it
-    // to the player, activates it with the window's client rect or the surface size, takes the
-    // fog colour at its position as its clear colour and clears; makes it active and the sound
-    // listener; raises its cut when the view jumps. Passing null deactivates. force reinstalls
-    // even when the camera is already the active one.
+    // Null removes the active camera. With force a camera that is already active starts again.
     static void InstallCamera(CGameCamera* newCam, bool force);
 
-    // The camera block of the space teardown: the first-person camera releases its cockpit
-    // mesh; the calls on the other three cockpit cameras do nothing.
+    // Frees the cockpit mesh.
     static void ReleaseCameraParts();
 
-    // The player's ship was destroyed -- arm the death camera from the listener camera's
-    // transform and switch to it.
+    // After the loss of the player's ship.
     static void ArmDeathCamera();
 
-    // The static camera's Csys and view-dirty flag, then "static" when the
-    // controller is up.
+    // Also switches to the static camera.
     static void SetStaticCameraTransform(const Transform* csys);
 
 private:
-    // OnEvent's rear-view release and its USER_CANCEL case.
     void RestoreViewAfterRear();
     bool SkipToDockTarget();
 
-    bool               m_CameraReady;        // set by Init, cleared by Destroy
-    bool               m_PlayerLostHandled;  // the ship-lost message already posted
-    bool               m_LeaveRequested;     // the frame returns CLIENT_STATE_MENU
-    bool               m_InitInProgress;     // read by IsInitInProgress
+    bool               m_CameraReady;
+    bool               m_PlayerLostHandled;  // the message about the lost ship is shown
+    bool               m_LeaveRequested;     // the next frame returns CLIENT_STATE_MENU
+    bool               m_InitInProgress;
     CFirstPersonCamera m_FirstPerson;
     CThirdPersonCamera m_ThirdPerson;
     CTurretCamera      m_Turret;
@@ -130,27 +99,20 @@ private:
     CStaticCamera      m_Static;
     CDockingCamera     m_Docking;
     CGameCamera*       m_ActiveCamera;
-    // SPACE_CAMERA_FIRST_PERSON or SPACE_CAMERA_THIRD_PERSON, the camera "player" selects
-    // (ctor third person).
+    // First or third person, for the view "player".
     SpaceCameraMode    m_PlayerPreference;
-    // Raised by SetupScriptCamera (a script camera was set up) and read by
-    // GetScriptCameraLatch; the frame drops it when the view returns to "player", and
-    // UpdateSpaceDocking keeps the camera where it is while it is up.
     bool               m_ScriptCameraLatch;
-    bool               m_SpaceReady;         // set by Init, dropped once the launch ends
+    bool               m_SpaceReady;         // from Init to the end of the launch
     bool               m_DockingPending;
     bool               m_DockingActive;
 
 private:
-    // Reads cameras.ini and hands every entry of [WinCamera] (the Win3D camera),
-    // [CockpitCamera], [ThirdPersonCamera], [TurretCamera], [RearViewCamera], [DeathCamera] to
-    // that camera's SetProperty.
+    // Hands the values of cameras.ini to the cameras.
     void LoadCamerasINI();
     void UpdateSpaceSimulation(float deltaSeconds);
     void DrawSpaceFrame(float deltaSeconds);
     void HandleFinishedCamera();
 
-    // The launch / docking camera state (m_ScriptCameraLatch..m_DockingActive).
     void UpdateSpaceDocking();
     void BeginDocking(CEqObj* eqObj, IObjRW const* port, int portIndex);
 
@@ -158,21 +120,15 @@ private:
     CSpaceApp& operator=(CSpaceApp const&) = delete;
 };
 
-// The in-flight client state (SpaceApp.cpp).
 extern CSpaceApp g_SpaceApp;
 
-// The in-space client state, an IEnvironment.
 struct CSpaceApp;
 
 IEnvironment* GetSpaceState();
 
-// Stores the base a landing ship asked for.
 void SetPendingLandBase(unsigned const* baseID);
 
-// Stores the system a jumping ship asked for. The space frame consumes it.
 void SetPendingJumpSystem(unsigned const* systemID);
 
-// The player's ship landed on a dock the ObjDB knows: the base recorded, the location cleared,
-// and the space frame's next state set to CLIENT_STATE_DOCKED. baseID is the dock's
-// CEqObj::m_DockingPointBaseID.
+// The player enters the base of a dock in this system. baseID is the dock's GetDockTarget().
 void EnterBaseFromDock(unsigned const* baseID);

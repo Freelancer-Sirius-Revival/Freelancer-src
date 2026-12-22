@@ -1,6 +1,4 @@
-// The player behaviour command forwarders and the player ship lookup.
-//
-// The declarations are in PlayerBehavior.h.
+// Commands from the player to the behavior of his ship, and mouse flight.
 //
 // Retail: freelancer.exe, the player behaviour command family and GetPlayerObjRW.
 
@@ -23,7 +21,7 @@
 #include "Letterbox.h"
 #include "Interface/Win3D.h"
 
-// Whether mouse flight steers the ship in the turret view ([TurretView] mouse_flies_ship).
+// [TurretView] mouse_flies_ship
 bool g_TurretViewMouseFliesShip = false;
 
 float g_PlayerKeyRoll = 0.0f;
@@ -31,59 +29,45 @@ float g_PlayerKeyRoll = 0.0f;
 // Helpers local to this file.
 namespace
 {
-    // The clamped throttle is kept here rather than on any object, and GetLastPlayerThrottle
-    // both refreshes and returns it.
     float s_PlayerThrottle = 0.0f;
 
-    // See the mouse-flight lock toggle section in the header.
     bool s_MouseFlightLocked = false;
 
-    // UpdateMouseFlightDirection's own state.
-    float s_MouseFlightHoldTimer = 0.0f;    // seconds accumulated this hold
-    bool s_MouseFlightEngaged = false;      // hold threshold reached during steering
-    bool s_MouseFlightButtonTrigger = false;// OnMouseFlightRawMessage's one-shot
-    float s_MouseFlightOriginX = 0.0f;      // cursor X latched at timer==0
-    // Cursor Y latched at timer==0 (the same invert-aware reading as every other cursor Y below).
+    float s_MouseFlightHoldTimer = 0.0f;    // seconds
+    bool s_MouseFlightEngaged = false;      // the ship is steered now
+    bool s_MouseFlightButtonTrigger = false;// an unclaimed press of the left button since the last flight
+    float s_MouseFlightOriginX = 0.0f;
     float s_MouseFlightOriginY = 0.0f;
 
-    // The hold threshold.
+    // Seconds.
     constexpr float MOUSE_FLIGHT_HOLD_THRESHOLD = 0.25f;
 
-    // Moving the cursor more than MOUSE_FLIGHT_CANCEL_RADIUS pixels at a render surface
-    // MOUSE_FLIGHT_REFERENCE_WIDTH pixels wide (scaled by the width) ends the hold at once.
+    // A cursor that moves farther than this ends the delay at once. In pixels for a surface that
+    // is MOUSE_FLIGHT_REFERENCE_WIDTH wide.
     constexpr double MOUSE_FLIGHT_REFERENCE_WIDTH = 800.0;
     constexpr double MOUSE_FLIGHT_CANCEL_RADIUS = 50.0;
 
-    // The bit of GetClientMouseButtons() for the left button (Mouse.cpp).
     constexpr unsigned MOUSE_BUTTON_LEFT = 0x1;
 
-    // The throttle range.
     constexpr float PLAYER_THROTTLE_MIN = -1.0f;
     constexpr float PLAYER_THROTTLE_MAX = 1.0f;
 
-    // Apply inversion using the lock and hold state at the time of each cursor reading.
+    // Inverts the reading while the mouse steers or the delay is over.
     int MouseFlightAdjustedCursorY(int rawCursorY)
     {
         bool const lockOrHoldReady =
             (!NNMainButtonHasActivePanel() && s_MouseFlightLocked) ||
             (s_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD);
-        // The created surface height.
         if (lockOrHoldReady && GetGameOption(GAME_OPT_INVERSE_MOUSE) != 0)
             return (int)g_RenderSurfaceHeight - rawCursorY;
         return rawCursorY;
     }
 
-    // The lines every function in this family opens with.
     IBehaviorManager* PlayerBehaviorManager()
     {
-        // The result goes straight into GetBehaviorManager, null included -- Common's own entry
-        // test is what turns a missing ship into a null manager.
         return GetBehaviorManager(GetPlayerObjRW());
     }
 
-    // Shared preamble of GetPlayerEngineCruiseActive / GetPlayerEngineIsActive: the player's CEqObj read directly (not
-    // through GetBehaviorManager), class-tested as a ship. The object is reached through its
-    // CBase sub-object, null tested.
     CEqObj* GetPlayerShipEqObj()
     {
         IObjRW* const objRW = GetPlayerObjRW();
@@ -101,7 +85,6 @@ namespace
         return eqObj;
     }
 
-    // Shared tail of GetPlayerEngineCruiseActive / GetPlayerEngineIsActive: the player's engine equipment, or null.
     CEEngine* GetPlayerEngineEquip()
     {
         CEqObj* const ship = GetPlayerShipEqObj();
@@ -112,8 +95,8 @@ namespace
         return CEEngine::Cast(eq);
     }
 
-    // IBehaviorManager::UpdateCurrentBehaviorDirection, unless the direction is not zero and the
-    // rear view is up, or the turret view is up and turretViewBlocks is set. NaN is not zero.
+    // Only a zero direction gets through in the rear view and, with turretViewBlocks, in the
+    // turret view.
     void SetDirectionUnlessViewBlocks(float x, float y, float z, bool turretViewBlocks)
     {
         bool const dirIsZero = (x == 0.0f) && (y == 0.0f);
@@ -129,10 +112,10 @@ namespace
         manager->UpdateCurrentBehaviorDirection(dir);
     }
 
-    // SetPlayerCruise(false) also sets the throttle to 0 ([Cruise] zero_throttle_on_exit).
+    // [Cruise] zero_throttle_on_exit
     bool s_ZeroThrottleOnCruiseExit = false;
 
-    // Whether mouse flight keeps the roll of the roll keys ([Controls] roll_in_mouse_flight).
+    // [Controls] roll_in_mouse_flight
     bool s_RollInMouseFlight = true;
 
     const DecompExtended::Key PLAYER_BEHAVIOR_KEYS[] = {
@@ -158,7 +141,6 @@ namespace
 // Retail: 0x0054baf0
 IObjRW* GetPlayerObjRW()
 {
-    // A null watchable yields a null object.
     return ObjRwFromWatchable(GetPlayerShipWatcher());
 }
 
@@ -228,11 +210,9 @@ void SetPlayerEngageEngine(bool on)
         manager->UpdateCurrentBehaviorEngageEngine(on);
 }
 
-// Clamp the requested throttle and cancel cruise at exactly zero.
 // Retail: 0x004c7af0
 void SetPlayerThrottle(float throttle)
 {
-    // The argument is stored first, unclamped.
     s_PlayerThrottle = throttle;
 
     if (throttle < PLAYER_THROTTLE_MIN)
@@ -244,16 +224,14 @@ void SetPlayerThrottle(float throttle)
     if (manager != nullptr)
         manager->UpdateCurrentBehaviorThrottle(s_PlayerThrottle);
 
-    // A zero throttle (ordered equal only) cancels cruise.
     if (s_PlayerThrottle == 0.0f && manager != nullptr)
         manager->UpdateCurrentBehaviorCruise(false);
 }
 
-// Refresh the cached throttle from the ship, returning zero if the ship is gone.
+// Reads the throttle from the ship first. 0 without a ship.
 // Retail: 0x004c7a00
 float GetLastPlayerThrottle()
 {
-    // GetThrottle's result is discarded.
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return 0.0f;
@@ -268,7 +246,6 @@ void SetPlayerBehaviorDirectionGated(float x, float y, float z)
     SetDirectionUnlessViewBlocks(x, y, z, g_TurretViewKeysTurnCamera);
 }
 
-// Decomp-only.
 CShip* GetPlayerShipObject()
 {
     return static_cast<CShip*>(GetPlayerShipEqObj());
@@ -318,7 +295,6 @@ void ToggleMouseFlightLock()
 // Retail: 0x004c80f0
 void OnMouseFlightRawMessage(unsigned msg)
 {
-    // WM_LBUTTONDOWN only.
     if (msg == WM_LBUTTONDOWN)
         s_MouseFlightButtonTrigger = true;
 }
@@ -326,7 +302,6 @@ void OnMouseFlightRawMessage(unsigned msg)
 // Helpers local to this file.
 namespace
 {
-    // Reset the hold; when mouse flight was steering, the ship also stops turning.
     void ReleaseMouseFlight()
     {
         s_MouseFlightHoldTimer = 0.0f;
@@ -340,14 +315,15 @@ namespace
         if (manager == nullptr)
             return;
 
-        // With roll_in_mouse_flight a held roll key keeps rolling.
+        // A roll key that is held down keeps rolling.
         Vector zero;
         zero = {0.0f, 0.0f, s_RollInMouseFlight ? g_PlayerKeyRoll : 0.0f};
         manager->UpdateCurrentBehaviorDirection(zero);
     }
 } // namespace
 
-// Steer from the cursor after a hold. Dragging beyond the radius ends the delay early.
+// Once per frame. Steers towards the cursor after the button was down for the time of the
+// threshold.
 // Retail: 0x004c7cb0
 void UpdateMouseFlightDirection()
 {
@@ -355,15 +331,12 @@ void UpdateMouseFlightDirection()
     IBehaviorManager* const shipBehavior =
         (shipEqObj != nullptr) ? shipEqObj->GetBehaviorInterface() : nullptr;
 
-    // The behavior manager's allow-user-steering flag.
     bool suppressMouseFlight = false;
     if (shipBehavior != nullptr)
     {
         suppressMouseFlight = !shipBehavior->GetAllowUserSteering();
     }
 
-    // The cinematic letterbox, or riding a tradelane, forces the reset path below regardless of
-    // the flag above.
     if (IsLetterboxVisible() ||
         (shipEqObj != nullptr && static_cast<CShip*>(shipEqObj)->IsUsingTradelane()))
     {
@@ -381,7 +354,7 @@ void UpdateMouseFlightDirection()
     if (!(s_MouseFlightButtonTrigger || s_MouseFlightLocked))
         return;
 
-    // Not engaged yet and something under the mouse: the timer goes back to zero.
+    // Over a control the delay starts again.
     if (!s_MouseFlightEngaged && Win3DGetHover() != nullptr)
     {
         s_MouseFlightHoldTimer = 0.0f;
@@ -393,15 +366,13 @@ void UpdateMouseFlightDirection()
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
 
-    // Only an ordered-equal zero timer latches the origin.
+    // The delay starts here.
     if (s_MouseFlightHoldTimer == 0.0f)
     {
         s_MouseFlightOriginX = (float)cursorX;
         s_MouseFlightOriginY = (float)MouseFlightAdjustedCursorY(cursorY);
     }
 
-    // The sum is stored as float; the unrounded sum is compared (less or unordered goes to the
-    // cancel-radius test).
     double const holdSum = GetClientFrameTimeCapped() + s_MouseFlightHoldTimer;
     s_MouseFlightHoldTimer = (float)holdSum;
 
@@ -412,8 +383,6 @@ void UpdateMouseFlightDirection()
         float const halfH = (int)g_RenderSurfaceHeight * 0.5f;
         float const normY = (MouseFlightAdjustedCursorY(cursorY) - halfH) / halfH;
 
-        // The mouse path's own copy of the gate; the turret view blocks it unless mouse flight
-        // flies the ship there. The roll is zero, or the roll keys' with roll_in_mouse_flight.
         SetDirectionUnlessViewBlocks(normX, normY, s_RollInMouseFlight ? g_PlayerKeyRoll : 0.0f,
                                      !g_TurretViewMouseFliesShip);
 
@@ -421,7 +390,6 @@ void UpdateMouseFlightDirection()
         return;
     }
 
-    // Below the threshold. A cursor outside the cancel radius sets the timer to the threshold.
     float const deltaX = cursorX - s_MouseFlightOriginX;
     float const deltaY = MouseFlightAdjustedCursorY(cursorY) - s_MouseFlightOriginY;
     double const cancelRadius =
@@ -433,8 +401,8 @@ void UpdateMouseFlightDirection()
 
 bool MouseFlightUsesCursor()
 {
-    // A panel can suspend mouse flight without clearing the toggle. The hold timer
-    // also resets when a cutscene, trade lane or autopilot takes over steering.
+    // Looks at the timer, too, because the lock stays on while a cutscene, trade lane or the
+    // autopilot steers.
     if (g_NNScreenUp || IsClientServerTickPaused() || NNMainButtonHasActivePanel())
         return false;
     return s_MouseFlightHoldTimer > 0.0f && (s_MouseFlightLocked || IsMouseFlightHoldThresholdReached());

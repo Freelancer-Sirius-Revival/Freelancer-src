@@ -1,6 +1,4 @@
-// Landing and jump-out actions drive the ship through its physics controller.
-//
-// The class is declared in ActionLand.h.
+// The landing and the jump out: both move the ship from its physics controller.
 //
 // Retail: freelancer.exe, Client\space\ship.cpp.
 
@@ -20,29 +18,23 @@
 // Helpers local to this file.
 namespace
 {
-    // The eased fraction's cap.
     constexpr float JUMP_OUT_MAX_FRACTION = 1.0f;
 
-    // The landing run's length in seconds (the Ship's land request hands the same constant to
-    // the docking camera).
+    // Seconds. CClientShipGameobj::RequestLand passes the same time to the docking camera.
     constexpr float LAND_SECONDS = 3.0f;
-    // The speed gained per second of the run.
     constexpr float LAND_ACCELERATION = 50.0f;
-    // The speed cap.
     constexpr float LAND_MAX_SPEED = 100.0f;
 } // namespace
 
-// Disable collisions and take control of the ship for the approach.
+// Until the end of the landing the ship has no collisions and no other control.
 // Retail: 0x00542b70
 CAction_Land::CAction_Land(CClientShipGameobj* shipGameobj, CEqObj* dock)
 {
-    // With no Ship nothing else is written.
     m_Elapsed = 0.0f;
     m_Gameobj = shipGameobj;
     if (m_Gameobj == nullptr)
         return;
 
-    // None of the calls below tests the narrowed CShip.
     CObject* const object = m_Gameobj->GetObject();
     CShip* const ship = ObjectCast<CShip>(object, CObject::CLASS_SHIP);
 
@@ -50,13 +42,12 @@ CAction_Land::CAction_Land(CClientShipGameobj* shipGameobj, CEqObj* dock)
     ship->EnableCollisionsR(false);
     ship->SetControlExclusion(CONTROL_EXCLUSION_ALL);
 
-    // Launch point 0: the position is dropped, the orientation kept.
+    // Only the orientation of launch point 0 is used.
     m_BaseID = dock->GetDockTarget();
     Vector launchPos;
     dock->LaunchPos(launchPos, m_Orient, 0);
 
-    // Columns 0 and 2 negated -- the launch orientation turned half way round its Y axis,
-    // facing into the dock.
+    // Turned half way around the y axis, into the dock.
     m_Orient.e[0][0] = -m_Orient.e[0][0];
     m_Orient.e[1][0] = -m_Orient.e[1][0];
     m_Orient.e[2][0] = -m_Orient.e[2][0];
@@ -83,21 +74,19 @@ char const* CAction_Land::GetID() const
     return "Land";
 }
 
-// Queue the player's base transition or remove a remote ship when the approach ends.
+// At the end the player enters the base and any other ship is removed.
 // Retail: 0x00542da0
 bool CAction_Land::Update(float dt)
 {
-    // The clock advances even with no Ship.
     m_Elapsed += dt;
     if (m_Gameobj == nullptr)
         return true;
 
-    // Without a docking camera the landing ends at once; with one it waits for the run (below
-    // 3 or unordered keeps waiting).
+    // Without a docking camera the landing ends at once.
     if (!m_NoDockingCamera && !(m_Elapsed >= LAND_SECONDS))
         return true;
 
-    // The player's Ship asks the space frame for the base; any other Ship is removed. The action stays on the list either way.
+    // The action stays in the list in both cases.
     if (static_cast<IObjRW*>(m_Gameobj) == GetPlayerObjRW())
         SetPendingLandBase(&m_BaseID);
     else
@@ -105,18 +94,16 @@ bool CAction_Land::Update(float dt)
     return true;
 }
 
-// Follow the reversed launch direction while keeping the ship's own orientation.
+// Moves the ship into the dock. It keeps its own orientation.
 // Retail: 0x00542e10
 void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>*)
 {
-    // coreList is never read.
     if (m_Gameobj == nullptr)
         return;
 
-    // Fetched before the tests.
     CObject* const object = const_cast<CObject*>(m_Gameobj->Cobject());
 
-    // Only a docking-camera landing, and only during the run (unordered stops).
+    // Only a landing with a docking camera moves the ship.
     if (m_NoDockingCamera)
         return;
     if (!(m_Elapsed < LAND_SECONDS))
@@ -126,13 +113,11 @@ void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
     if (runSpeed > LAND_MAX_SPEED)
         runSpeed = LAND_MAX_SPEED;
 
-    // Along the negated column 2 of the dock-facing orientation.
     float const dt = eventSim->delta_time;
     float const stepX = (-m_Orient.e[0][2] * runSpeed) * dt;
     float const stepY = (-m_Orient.e[1][2] * runSpeed) * dt;
     float const stepZ = (runSpeed * -m_Orient.e[2][2]) * dt;
 
-    // Beamed with its own orientation, not attached.
     Vector const& position = m_Gameobj->GetPosition();
     Vector newPosition;
     newPosition.z = stepZ + position.z;
@@ -141,7 +126,6 @@ void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
     object->BeamObject(newPosition, object->GetOrientation(), false);
 }
 
-// Without a gate effect, both endpoints use the ship's current frame.
 // Retail: 0x00542f10
 CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* ship, float duration, unsigned gateType)
 {
@@ -151,8 +135,6 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* ship, float duration, unsig
     m_Duration = duration;
     m_GateType = gateType;
 
-    // Only a ship whose object is a CLASS_EQ_OBJ; otherwise the rest of the object stays
-    // unwritten.
     if (m_Ship == nullptr)
         return;
     CObject* const object = m_Ship->GetObject();
@@ -164,8 +146,8 @@ CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* ship, float duration, unsig
     Vector zeroAxis = {0.0f, 0.0f, 0.0f};
     static_cast<IObjAffect*>(m_Ship)->SetAxisThrottle(zeroAxis);
 
-    // Both frames start as the ship's transform. With a jump effect the end frame is its gate
-    // hardpoint frame instead.
+    // The end is the gate hardpoint of the jump effect. Without an effect the ship stays where it
+    // is.
     Transform startXform;
     Transform endXform;
     Transform const& shipXform = m_Ship->GetTransform();
@@ -195,25 +177,20 @@ char const* CAction_JumpOut::GetID() const
     return "JumpOut";
 }
 
-// Keep the controller awake until a physics step runs past the jump duration.
+// Keeps the controller awake until the time of the jump is over.
 // Retail: 0x00543190
 bool CAction_JumpOut::Update(float)
 {
-    // The action stays until the controller has marked it done (re-read after
-    // the wakeup).
     if (!m_Done)
         PhySys::CController::Wakeup();
     return !m_Done;
 }
 
-// Ease the ship toward the gate hardpoint. Jump holes preserve the initial heading.
+// Moves the ship to the gate hardpoint.
 // Retail: 0x005431c0
 void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
                                               IVP_U_Vector<IVP_Core>*)
 {
-    // coreList is never read.
-
-    // Past the duration (compared unrounded) the action is done and nothing moves.
     double const clock = (double)eventSim->delta_time + m_Elapsed;
     m_Elapsed = (float)clock;
     if (clock > m_Duration)
@@ -222,13 +199,13 @@ void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
         return;
     }
 
-    // Eased to t * t, stored as a float.
+    // Starts slowly.
     double const fraction = clock / m_Duration;
     float eased = (float)(fraction * fraction);
     if (eased > JUMP_OUT_MAX_FRACTION)
         eased = JUMP_OUT_MAX_FRACTION;
 
-    // A jump hole (OBJ_JUMP_HOLE) keeps the start orientation.
+    // In a jump hole the ship keeps its orientation.
     Quaternion rotation;
     if ((m_GateType & OBJ_JUMP_HOLE) != 0)
     {
@@ -244,7 +221,6 @@ void CAction_JumpOut::do_simulation_controller(IVP_Event_Sim* eventSim,
     position.y = (m_EndPosition.y - m_StartPosition.y) * eased + m_StartPosition.y;
     position.z = (m_EndPosition.z - m_StartPosition.z) * eased + m_StartPosition.z;
 
-    // Only a CShip is beamed, not attached.
     if (m_Ship == nullptr)
         return;
     CObject* const object = m_Ship->GetObject();

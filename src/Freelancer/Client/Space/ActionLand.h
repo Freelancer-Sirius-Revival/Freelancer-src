@@ -1,6 +1,5 @@
-// CAction_Land: the IAction a client Ship's action list runs after the Ship asked to land on a
-// dock (CClientShipGameobj::RequestLand). It also rides the ship's physics as a
-// PhySys::CController and flies the ship into the dock for three seconds.
+// The actions of a ship that lands on a dock (CClientShipGameobj::RequestLand) or jumps out of
+// the system (BeginJumpOut). Each is also a controller of the ship's physics.
 //
 // Retail: freelancer.exe, Client\space\ship.cpp.
 
@@ -16,64 +15,53 @@ class CClientGameobj;
 class CClientShipGameobj;
 struct CEqObj;
 
-struct CAction_Land : public IAction, public PhySys::CController  // retail: Action_Land
+struct CAction_Land : public IAction, public PhySys::CController
 {
 public:
-    // dock is the dock's object as a CEqObj.
     CAction_Land(CClientShipGameobj* shipGameobj, CEqObj* dock);
     ~CAction_Land() override;
 
-    // "Land".
     char const* GetID() const override;
-    // Always true: the action list never drops it.
+    // Always returns true, so the action stays in the list.
     bool Update(float dt) override;
 
 protected:
-    // Called by the physics on every simulation step.
     void do_simulation_controller(IVP_Event_Sim* eventSim,
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    CClientGameobj* m_Gameobj;   // the landing Ship gameobj (the ctor's first argument)
-    unsigned m_BaseID;           // the dock's GetDockTarget()
-    float m_Elapsed;             // 0 at construction, + dt every update
-    float m_Speed;               // |velocity| at construction
-    bool m_NoDockingCamera;     // !dock->Eqobjarch()->DockingCamera
-    Matrix m_Orient;             // the dock's launch orientation, columns 0 and 2 negated
+    CClientGameobj* m_Gameobj;
+    unsigned m_BaseID;           // the base to land on
+    float m_Elapsed;
+    float m_Speed;               // the speed of the ship at the start
+    bool m_NoDockingCamera;     // the dock's archetype has no docking camera
+    Matrix m_Orient;             // into the dock
 };
 
-// CAction_JumpOut: the IAction the Ship's jump out (CClientShipGameobj::BeginJumpOut) puts on
-// its action list. As a PhySys::CController it swings the ship from where it was to the gate's
-// jump-out hardpoint over the gate's JumpOutTime, easing in (t squared), then marks itself done;
-// its update keeps the controller awake until then and drops the action after.
+// Moves the ship to the jump-out hardpoint of the gate. The way grows with the square of the
+// time.
 struct CAction_JumpOut : public IAction, public PhySys::CController
 {
 public:
-    // duration is the ship effect's JumpOutTime and gateType the gate solar's type (0
-    // without a gate).
+    // duration is the JumpOutTime of the jump effect. gateType is 0 without a gate.
     CAction_JumpOut(CClientShipGameobj* ship, float duration, unsigned gateType);
     ~CAction_JumpOut() override;
 
-    // "JumpOut".
     char const* GetID() const override;
-    // dt is not read.
     bool Update(float dt) override;
 
 protected:
-    // Called by the physics on every simulation step.
     void do_simulation_controller(IVP_Event_Sim* eventSim,
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    unsigned m_GateType;              // OBJ_JUMP_HOLE: keep the start orientation (no slerp)
-    float m_Elapsed;                  // 0 at construction, + delta_time every sim step
+    unsigned m_GateType;              // with OBJ_JUMP_HOLE the ship keeps its orientation
+    float m_Elapsed;
     float m_Duration;
     CClientShipGameobj* m_Ship;
-    Quaternion m_StartRotation;      // the ship's orientation at construction
-    Vector m_StartPosition;           // the ship's position at construction
-    Quaternion m_EndRotation;        // the jump effect's gate hardpoint orientation (else the ship's)
-    Vector m_EndPosition;             // the jump effect's gate hardpoint position (else the ship's)
-    bool m_Done;                     // set once m_Elapsed passes m_Duration
+    Quaternion m_StartRotation;
+    Vector m_StartPosition;
+    Quaternion m_EndRotation;        // the gate hardpoint, or the ship without a jump effect
+    Vector m_EndPosition;
+    bool m_Done;
 };
-
-// CClientShipGameobj::RequestLand is declared in Objects/ClientShipGameobj.h.
