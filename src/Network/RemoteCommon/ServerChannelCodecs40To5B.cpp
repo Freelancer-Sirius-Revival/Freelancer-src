@@ -524,7 +524,7 @@ namespace
     void RPCServerSendCommExpand(unsigned char encoded, float* value)
     {
         const int widened = (int)encoded;
-        *value = static_cast<float>(widened * RPC_SERVER_SEND_COMM_EXPAND);
+        *value = (float)(widened * RPC_SERVER_SEND_COMM_EXPAND);
     }
 } // namespace
 

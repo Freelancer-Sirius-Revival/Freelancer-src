@@ -402,7 +402,7 @@ int CTrailBehavior::OnUpdate()
     // The point is behind the leader. Forward is negative z.
     if (!OwnShipIsPlayer(sys))
         m_TrailDistance = TrailParamsOf(sys).TrailDistance;
-    m_TrailOffset = static_cast<float>(
+    m_TrailOffset = (float)(
         (double)Behavior_GetObjectExtent(leader) + m_TrailDistance);
 
     Matrix const leaderRotation = leader->GetTransform().rotation;

@@ -66,13 +66,13 @@ void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
                 theta = LIGHT_PI_DOUBLE;
             target->Theta = (float)theta;
             const float phi = theta * CUTOFF_WIDEN < PI_FLOAT
-                ? static_cast<float>(theta * CUTOFF_WIDEN) : PI_FLOAT;
+                ? (float)(theta * CUTOFF_WIDEN) : PI_FLOAT;
             target->Phi = phi;
         }
     }
-    const float red = static_cast<float>(source->Color[0] * (double)COLOR_SCALE);
-    const float green = static_cast<float>(source->Color[1] * (double)COLOR_SCALE);
-    const float blue = static_cast<float>(source->Color[2] * (double)COLOR_SCALE);
+    const float red = (float)source->Color[0] * COLOR_SCALE;
+    const float green = (float)source->Color[1] * COLOR_SCALE;
+    const float blue = (float)source->Color[2] * COLOR_SCALE;
     target->Diffuse[0] = red;
     target->Diffuse[1] = green;
     target->Diffuse[2] = blue;
@@ -92,8 +92,8 @@ void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
     {
         target->Attenuation[0] = 1.0f;
         target->Attenuation[1] = 0.0f;
-        target->Attenuation[2] = static_cast<float>(1.0 / ((double)range * range * 0.25));
-        target->Range = static_cast<float>((double)range + range);
+        target->Attenuation[2] = 1.0f / (range * range * 0.25f);
+        target->Range = range + range;
     }
 }
 

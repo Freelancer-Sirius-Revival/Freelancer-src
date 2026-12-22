@@ -1163,34 +1163,19 @@ Genresult DACOM_API CSoundManager::GetOrientationSpace(Vector* front, Vector* up
 // Retail: 0x06ee25f0
 Genresult DACOM_API CSoundManager::GetOrientationMatrix(Matrix* out9)
 {
-    // Right comes from the stored m_Front / m_Up; SOUND_FLAG_RIGHT_HANDED picks the operand
-    // order. Each term is a product of two floats (exact) and one subtraction, rounded
-    // once to float. Column-major out: [0/3/6] Right (Z scaled), [1/4/7] Up, [2/5/8] Front.
+    // The columns are right, up and front.
     Vector spaceFront;
     Vector spaceUp;
     GetOrientationSpace(&spaceFront, &spaceUp);
-    const double fx = m_Front.x;
-    const double fy = m_Front.y;
-    const double fz = m_Front.z;
-    const double ux = m_Up.x;
-    const double uy = m_Up.y;
-    const double uz = m_Up.z;
-    Vector right;
-    if ((m_Flags & SOUND_FLAG_RIGHT_HANDED) != 0)
-    {
-        right = {static_cast<float>(uz * fy - fz * uy), static_cast<float>(fz * ux - uz * fx), static_cast<float>(fx * uy - ux * fy)};
-    }
-    else
-    {
-        right = {static_cast<float>(uy * fz - fy * uz), static_cast<float>(fx * uz - fz * ux), static_cast<float>(fy * ux - fx * uy)};
-    }
+    Vector const right = (m_Flags & SOUND_FLAG_RIGHT_HANDED) != 0 ? Cross(m_Front, m_Up)
+                                                                  : Cross(m_Up, m_Front);
     out9->e[0][0] = right.x;
     out9->e[0][1] = spaceUp.x;
     out9->e[0][2] = spaceFront.x;
     out9->e[1][0] = right.y;
     out9->e[1][1] = spaceUp.y;
     out9->e[1][2] = spaceFront.y;
-    out9->e[2][0] = static_cast<float>((double)m_CoordScale * right.z);
+    out9->e[2][0] = (float)m_CoordScale * right.z;
     out9->e[2][1] = spaceUp.z;
     out9->e[2][2] = spaceFront.z;
     return GR_OK;

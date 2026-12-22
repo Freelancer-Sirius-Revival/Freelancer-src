@@ -531,9 +531,9 @@ void TexturePlayback::Advance(float milliseconds)
 
         const double remainder = std::fmod(roundedNext, *duration);
         if (reflection == REFLECT_AT_START)
-            seconds = static_cast<float>(-remainder);
+            seconds = (float)(-remainder);
         else
-            seconds = static_cast<float>(*duration - remainder);
+            seconds = (float)(*duration - remainder);
         *direction = -*direction;
         break;
     }
