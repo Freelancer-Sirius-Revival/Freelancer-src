@@ -396,15 +396,16 @@ namespace
 // Eight rows of {bold, italic, underline} flags, indexed bold | italic<<1 | underline<<2.
 struct RichFontCombination
 {
-    unsigned char Bold;
-    unsigned char Italic;
-    unsigned char Underline;
+    bool Bold;
+    bool Italic;
+    bool Underline;
 };
 // Helpers local to this file.
 namespace
 {
     const RichFontCombination FONT_COMBINATIONS[SUB_ENTRIES_PER_FONT] = {
-        {0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {0, 0, 1}, {1, 0, 1}, {0, 1, 1}, {1, 1, 1},
+        {false, false, false}, {true, false, false}, {false, true, false}, {true, true, false},
+        {false, false, true},  {true, false, true},  {false, true, true},  {true, true, true},
     };
 
     // The font scale (screen height / 768) InitializeRichText sets.

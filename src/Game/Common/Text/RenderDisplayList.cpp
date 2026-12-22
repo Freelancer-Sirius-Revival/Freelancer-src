@@ -58,13 +58,13 @@ namespace
         RdlListNode* End;
     };
 
-    // One line entry: its VisualSize, its content and a tag byte (1 = paragraph end, not
+    // One line entry: its VisualSize, its content and a tag (true = paragraph end, not
     // emitted).
     struct LayoutLineEntry
     {
         VisualSize Size;
         CRDLNode* Content;
-        unsigned char ParagraphEnd;
+        bool ParagraphEnd;
     };
 } // namespace
 
@@ -205,7 +205,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
                 LayoutLineEntry entry;
                 node->GetVisualSize(ctx, entry.Size);
                 entry.Content = node;
-                entry.ParagraphEnd = 1;
+                entry.ParagraphEnd = true;
                 line.push_back(entry);
                 node = nullptr;
             }
@@ -326,7 +326,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
         RdlListNode* const outSentinel = outRdl.GetNodeList();
         for (std::list<LayoutLineEntry>::const_iterator it = line.begin(); it != line.end(); ++it)
         {
-            if (it->ParagraphEnd == 0)
+            if (!it->ParagraphEnd)
             {
                 if (it->Size.Width > 0)
                 {

@@ -171,7 +171,7 @@ namespace
 
         // An unordered distance counts as touching.
         // Retail: 0x0632f3f0
-        int Classify(Vector const& p, float radius) const
+        BspSide Classify(Vector const& p, float radius) const
         {
             double const s = SignedDistance(p);
             if (s > radius)
@@ -192,7 +192,7 @@ namespace
     };
 
     // The side test of SpatialSplit::ClassifyEntries: ((p.y*n.y + p.x*n.x) + n.z*p.z) - d.
-    int ClassifyYXZ(SpatialPlane const& plane, SpatialEntry const& entry)
+    BspSide ClassifyYXZ(SpatialPlane const& plane, SpatialEntry const& entry)
     {
         double const s = (((double)entry.Position.y * plane.Normal.y +
                            (double)entry.Position.x * plane.Normal.x) +
