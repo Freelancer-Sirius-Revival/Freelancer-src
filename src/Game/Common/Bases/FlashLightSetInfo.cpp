@@ -141,7 +141,8 @@ void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* ro
     {
         for (long step = 0; step < m_NumLineLights; ++step)
         {
-            float const t = (float)((double)step / (m_NumLineLights - 1));
+            // A single light is at the start of the line, as the first of several.
+            float const t = m_NumLineLights > 1 ? (float)((double)step / (m_NumLineLights - 1)) : 0.0f;
             m_FinalFrames[m_Cursor] = CsysInterpolate(m_LightFrames[0], m_LightFrames[1], t);
             ++m_Cursor;
         }

@@ -320,7 +320,7 @@ Each block appends a flashlight group (`Mode` 1 for `FlashlightSet`, 2 for `Flas
 | `scale`, `gap`, `blink`, `endpause` | float | 0 | `[0]`. |
 | `hardpoint` | string | none | Repeatable; appends a hardpoint name. `hardpoint` and `setpoint` share one counter and a 64-slot array that is not bounds-checked. |
 | `setpoint` | string | none | Repeatable; appends a setpoint name (shares the counter with `hardpoint`). |
-| `numlights` | int | 0 | `[0]` truncated. Accepted in `[FlashlightLine]` only. |
+| `numlights` | int | 0 | `[0]` truncated, at most 64. A single light is at the start of the line. Accepted in `[FlashlightLine]` only. |
 
 ---
 
