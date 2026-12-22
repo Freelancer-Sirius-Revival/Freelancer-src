@@ -448,19 +448,11 @@ void WeaponGroups::AddHardpoint(int id, char const* hardpoint)
     SendToServer();
 }
 
-// Looks only at the ids below the number of groups.
 // Retail: 0x004f6380
 void WeaponGroups::RemoveHardpoint(char const* hardpoint)
 {
-    int const count = (int)m_Groups.size();
-    for (int groupID = 0; groupID < count; ++groupID)
+    for (WeaponGroup* const group : m_Groups)
     {
-        int const index = FindGroupIndex(groupID);
-        if (index == NO_WEAPON_GROUP_INDEX)
-        {
-            continue;
-        }
-        WeaponGroup* const group = m_Groups[index];
         int nameCount = (int)group->Hardpoints.size();
         for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
