@@ -87,11 +87,11 @@ bool Formation::GetSlotTransform(unsigned int index, Vector* outPosition,
     return true;
 }
 
-// The index is not checked.
+// False for an index without a slot.
 // Retail: 0x06efccd0
 bool Formation::IsPlayerSlot(int index) const
 {
-    return Slots.data()[index].PlayerSlot;
+    return index >= 0 && index < (int)Slots.size() && Slots[index].PlayerSlot;
 }
 
 // One [Formation] block whose header is already matched. Values: nickname, pos
