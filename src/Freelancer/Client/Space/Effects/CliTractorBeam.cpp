@@ -136,13 +136,11 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
     Win3DApplyCamera(AsCamera(cam));
 
     // The drawn-arm count is tested against ARM_DRAW_LIMIT before every arm.
-    std::vector<TractorArm> const& arms = tractor->GetTractorArms();
     int drawn = 0;
-    for (size_t armIndex = 0; armIndex < arms.size(); ++armIndex)
+    for (TractorArm const& arm : tractor->GetTractorArms())
     {
         if (drawn > ARM_DRAW_LIMIT)
             break;
-        TractorArm const& arm = arms[armIndex];
 
         // The watcher's target and the CLoot that holds it (GetTarget); either null skips the
         // arm without counting it.

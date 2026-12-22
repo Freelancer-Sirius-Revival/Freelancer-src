@@ -108,10 +108,9 @@ namespace
             Loadout::Map const* const map = Loadout::Get(info->LoadoutID);
             if (map != nullptr)
             {
-                for (std::vector<EquipDesc>::const_iterator it = map->Items.begin();
-                     it != map->Items.end(); ++it)
+                for (EquipDesc const& item : map->Items)
                 {
-                    out.AddEquipmentItem(*it, false);
+                    out.AddEquipmentItem(item, false);
                 }
             }
         }
@@ -1291,13 +1290,12 @@ void IClientImpl::SendServerDamageObject(unsigned int /*clientID*/, unsigned int
     {
         return;
     }
-    for (std::list<DamageEntry>::const_iterator it = damage.Entries.begin();
-         it != damage.Entries.end(); ++it)
+    for (DamageEntry const& entry : damage.Entries)
     {
-        unsigned short const id = it->SubObjID;
+        unsigned short const id = entry.SubObjID;
         if (SubObjectID::IsEquipID(id))
         {
-            if (it->Fate != DamageEntry::SubObjFate::NONE)
+            if (entry.Fate != DamageEntry::SubObjFate::NONE)
             {
                 RemovePlayerEquip(id, REMOVE_WHOLE_STACK);
                 continue;

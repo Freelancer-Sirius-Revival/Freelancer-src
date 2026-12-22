@@ -96,12 +96,11 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* solar)
     IDString wanted = Solar->JumpEffectID;
     if (wanted.IsEmpty())
         wanted.ID = CreateID("jump_effect_default");
-    for (std::list<JumpEffectDesc>::iterator it = s_JumpEffectDescs.begin();
-         it != s_JumpEffectDescs.end(); ++it)
+    for (JumpEffectDesc& desc : s_JumpEffectDescs)
     {
-        if (wanted.ID == it->Nickname.ID)
+        if (wanted.ID == desc.Nickname.ID)
         {
-            Desc = &*it;
+            Desc = &desc;
             break;
         }
     }

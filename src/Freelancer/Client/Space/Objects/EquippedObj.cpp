@@ -918,9 +918,9 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
     if (tractor == nullptr)
         return OBJ_RESULT_NOT_FOUND;
     int accepted = 0;
-    for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
+    for (IObjRW* const target : targets)
     {
-        if (tractor->AddTarget(TractorLootOf(*it)) == TRACTOR_OK)
+        if (tractor->AddTarget(TractorLootOf(target)) == TRACTOR_OK)
             ++accepted;
     }
     if (accepted <= 0)
@@ -933,8 +933,8 @@ int CClientEquippedObj::TractorAll(unsigned short const* equipID,
     TractorObjectsInfo info;
     info.ObjectID = GetID();
     info.TractorEquipID = *equipID;
-    for (std::vector<IObjRW*>::const_iterator it = targets.begin(); it != targets.end(); ++it)
-        info.TargetIDs.push_back((*it)->GetID());
+    for (IObjRW* const target : targets)
+        info.TargetIDs.push_back(target->GetID());
     GetLocalServerInterface()->TractorObjects(GetPlayerConnectionID(), info);
     return 0;
 }

@@ -973,9 +973,8 @@ CGateTunnel* GateTunnelFind(IDString const* id)
 {
     // The id is read once. No test of id or of an element.
     unsigned const wanted = id->ID;
-    for (size_t index = 0; index < g_GateTunnels.size(); ++index)
+    for (CGateTunnel* const tunnel : g_GateTunnels)
     {
-        CGateTunnel* const tunnel = g_GateTunnels[index];
         if (tunnel->GetID().ID == wanted)
             return tunnel;
     }
@@ -993,12 +992,8 @@ void CGateTunnel::SetShip(CClientShipGameobj* ship)
 // Retail: 0x004fe180
 void GateTunnelsClear()
 {
-    // Every non-null entry deleted, the bounds re-read after each.
-    for (size_t index = 0; index < g_GateTunnels.size(); ++index)
-    {
-        CGateTunnel* const tunnel = g_GateTunnels[index];
+    for (CGateTunnel* const tunnel : g_GateTunnels)
         delete tunnel;
-    }
     g_GateTunnels.clear();
 }
 

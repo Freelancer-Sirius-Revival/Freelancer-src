@@ -32,6 +32,7 @@
 #include "Common/EngineEquip.h"
 #include "Common/Ship.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdarg>
 #include <cstddef>
@@ -343,20 +344,8 @@ namespace
         while (go != nullptr)
         {
             CClientGameobj* const next = go->GetListNext();
-            bool keepFlag = false;
-            if (keep != nullptr)
-            {
-                std::list<CClientGameobj*>::const_iterator it = keep->begin();
-                for (; it != keep->end(); ++it)
-                {
-                    if (*it == go)
-                    {
-                        keepFlag = true;
-                        break;
-                    }
-                }
-            }
-            if (!keepFlag)
+            bool const kept = keep != nullptr && std::find(keep->begin(), keep->end(), go) != keep->end();
+            if (!kept)
             {
                 UnlinkGameobj(go);
                 if (deleteFlag)
@@ -482,15 +471,10 @@ void ClientObjDB_Unregister(CClientGameobj* go)
     if (kind == ClientGameobjKind::SOLAR)
     {
         s_ClientObjDB.Lists[(int)ClientGameobjKind::SOLAR].UnlinkGameobj(go);
-        std::vector<CClientGameobj*>::iterator large = s_LargeSolars.begin();
-        for (; large != s_LargeSolars.end(); ++large)
-        {
-            if (*large == go)
-            {
-                s_LargeSolars.erase(large);
-                break;
-            }
-        }
+        std::vector<CClientGameobj*>::iterator const large =
+            std::find(s_LargeSolars.begin(), s_LargeSolars.end(), go);
+        if (large != s_LargeSolars.end())
+            s_LargeSolars.erase(large);
 
         // The partition is missing in a system without solars at load (a solar created later
         // is not added to it) and between ClientObjDB_FreeSpatial and the next rebuild.
@@ -646,9 +630,8 @@ CClientGameobj* ClientObjDB_LargeSolarNext(size_t* it)
 bool ClientObjDB_IsLargeSolar(CClientGameobj const* go)
 {
     // A null entry ends the walk with false.
-    for (size_t index = 0; index < s_LargeSolars.size(); ++index)
+    for (CClientGameobj const* const entry : s_LargeSolars)
     {
-        CClientGameobj const* const entry = s_LargeSolars[index];
         if (entry == nullptr)
             return false;
         if (entry == go)
@@ -696,12 +679,11 @@ namespace
         long inst = part->GetIndex();
         if (part->SurfaceManager != nullptr)
         {
-            for (std::vector<PartMapEntry>::const_iterator entry = part->PartMap.begin();
-                 entry != part->PartMap.end(); ++entry)
+            for (PartMapEntry const& entry : part->PartMap)
             {
-                if (entry->PartID == partID)
+                if (entry.PartID == partID)
                 {
-                    inst = entry->EngineInstanceID;
+                    inst = entry.EngineInstanceID;
                     break;
                 }
             }
@@ -864,10 +846,8 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
     if (SinglePlayer())
         return;
 
-    std::list<RemotePhysBlock*>::iterator it = s_RemotePhysBlocks.begin();
-    for (; it != s_RemotePhysBlocks.end(); ++it)
+    for (RemotePhysBlock* const block : s_RemotePhysBlocks)
     {
-        RemotePhysBlock* const block = *it;
         // The sum is formed in double.
         block->ElapsedTime = (double)dt + block->ElapsedTime;
         CShip* const ship = block->Ship;
@@ -982,10 +962,8 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
         bool keepFlag = false;
         if (keep != nullptr)
         {
-            std::list<CClientGameobj*>::const_iterator keepIt = keep->begin();
-            for (; keepIt != keep->end(); ++keepIt)
+            for (CClientGameobj* const keepGo : *keep)
             {
-                CClientGameobj* const keepGo = *keepIt;
                 CShip* const keepShip = keepGo != nullptr ? NarrowShip(keepGo) : nullptr;
                 if (keepShip == (*it)->Ship)
                 {

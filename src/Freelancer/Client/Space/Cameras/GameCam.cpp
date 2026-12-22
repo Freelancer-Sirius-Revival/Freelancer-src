@@ -566,17 +566,16 @@ namespace
         s_NamedZonesSystem = systemID;
         if (announce)
         {
-            for (std::set<unsigned>::const_iterator it = s_NamedZonesInside.begin();
-                 it != s_NamedZonesInside.end(); ++it)
+            for (unsigned const zoneID : s_NamedZonesInside)
             {
-                Universe::IZone const* const zone = Universe::GetZone(*it);
-                if (inside.count(*it) == 0 && zone != nullptr)
+                Universe::IZone const* const zone = Universe::GetZone(zoneID);
+                if (inside.count(zoneID) == 0 && zone != nullptr)
                     ShowZoneCaption(DecompStrings::ZONE_LEAVING, zone->GetName());
             }
-            for (std::set<unsigned>::const_iterator it = inside.begin(); it != inside.end(); ++it)
+            for (unsigned const zoneID : inside)
             {
-                Universe::IZone const* const zone = Universe::GetZone(*it);
-                if (s_NamedZonesInside.count(*it) == 0 && zone != nullptr)
+                Universe::IZone const* const zone = Universe::GetZone(zoneID);
+                if (s_NamedZonesInside.count(zoneID) == 0 && zone != nullptr)
                     ShowZoneCaption(DecompStrings::ZONE_ENTERING, zone->GetName());
             }
         }

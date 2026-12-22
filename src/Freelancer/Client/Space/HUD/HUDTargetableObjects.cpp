@@ -571,10 +571,9 @@ CHUDTargetableObjects::~CHUDTargetableObjects()
     m_ToughnessText.ClearContents();
 
     // Every name label emptied, then the whole map erased.
-    for (std::map<unsigned, HUDNameLabel>::iterator it = m_NameLabels.begin();
-         it != m_NameLabels.end(); ++it)
+    for (std::pair<unsigned const, HUDNameLabel>& label : m_NameLabels)
     {
-        it->second.Text.ClearContents();
+        label.second.Text.ClearContents();
     }
     m_NameLabels.clear();
 

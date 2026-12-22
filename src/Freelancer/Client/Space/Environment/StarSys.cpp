@@ -529,37 +529,34 @@ namespace
     // Retail: 0x00554ce0
     void ReleaseSystemPreloads()
     {
-        for (std::list<Archetype::CRootArchetype*>::iterator it = s_PreloadArchetypes.begin();
-             it != s_PreloadArchetypes.end(); ++it)
-            (*it)->Release();
+        for (Archetype::CRootArchetype* const archetype : s_PreloadArchetypes)
+            archetype->Release();
         s_PreloadArchetypes.clear();
 
-        for (std::list<unsigned>::iterator it = s_PreloadSounds.begin();
-             it != s_PreloadSounds.end(); ++it)
+        for (unsigned const soundID : s_PreloadSounds)
         {
             IDString snd;
-            snd.ID = *it;
+            snd.ID = soundID;
             UnloadClientSoundArch(&snd);
         }
         s_PreloadSounds.clear();
 
-        for (std::list<StarSysVoiceLine>::iterator it = s_PreloadVoices.begin();
-             it != s_PreloadVoices.end(); ++it)
+        for (StarSysVoiceLine const& line : s_PreloadVoices)
         {
-            CVoiceProfile* const voice = LookupClientVoice(it->VoiceID);
+            CVoiceProfile* const voice = LookupClientVoice(line.VoiceID);
             if (voice == nullptr)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice %s is invalid\n", __FILE__, __LINE__,
-                      FormatLogID(it->VoiceID));
+                      FormatLogID(line.VoiceID));
                 continue;
             }
-            CVoiceMsg* const msg = voice->FindMessage(it->MsgID);
+            CVoiceMsg* const msg = voice->FindMessage(line.MsgID);
             if (msg != nullptr)
                 msg->Release();
             else
                 g_Fdump(FDUMP_WARNING,
                       "%s(%d) : *** WARNING: Voice message %s is invalid for voice %s\n",
-                      __FILE__, __LINE__, FormatLogID(it->MsgID), FormatLogID(it->VoiceID));
+                      __FILE__, __LINE__, FormatLogID(line.MsgID), FormatLogID(line.VoiceID));
         }
         s_PreloadVoices.clear();
     }
@@ -814,10 +811,8 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
                 return hint;
             }
         }
-        for (std::list<CNebulaEffect*>::iterator it = s_Nebulae.begin(); it != s_Nebulae.end();
-             ++it)
+        for (CNebulaEffect* const nebula : s_Nebulae)
         {
-            CNebulaEffect* const nebula = *it;
             float const factor = nebula->ZoneExteriorFactor(pos);
             if (factor > 0.0f)
             {
@@ -916,9 +911,8 @@ void StarSysEnter(unsigned systemID)
     StarSysLoadINI(path);
     RefreshLoadingProgress();
 
-    for (std::list<Archetype::CRootArchetype*>::iterator it = s_ObjectArchetypes.begin();
-         it != s_ObjectArchetypes.end(); ++it)
-        (*it)->Release();
+    for (Archetype::CRootArchetype* const archetype : s_ObjectArchetypes)
+        archetype->Release();
     s_ObjectArchetypes.clear();
     RefreshLoadingProgress();
 
@@ -930,9 +924,8 @@ void StarSysEnter(unsigned systemID)
             static_cast<CSimple*>(obj)->Connect(GetClientObjDB());
     }
 
-    for (std::list<Archetype::CRootArchetype*>::iterator it = s_KeepAliveRoots.begin();
-         it != s_KeepAliveRoots.end(); ++it)
-        (*it)->Release();
+    for (Archetype::CRootArchetype* const archetype : s_KeepAliveRoots)
+        archetype->Release();
     s_KeepAliveRoots.clear();
 }
 
@@ -984,8 +977,8 @@ void StarSysLeave(IObjRW* player)
     RefreshLoadingProgress();
     StarSphereDestroyAll();
 
-    for (std::list<CNebulaEffect*>::iterator it = s_Nebulae.begin(); it != s_Nebulae.end(); ++it)
-        NebulaDestroy(*it);
+    for (CNebulaEffect* const nebula : s_Nebulae)
+        NebulaDestroy(nebula);
     s_Nebulae.clear();
 
     TexturePanelsDestroyAll();
@@ -1161,9 +1154,8 @@ void StarSysUpdate(float dt)
         // Every nebula's Update with (camera, dt).
         if (GetGameOption(GAME_OPT_NEBULA) != 0 && !s_Nebulae.empty())
         {
-            for (std::list<CNebulaEffect*>::iterator it = s_Nebulae.begin();
-                 it != s_Nebulae.end(); ++it)
-                (*it)->Update(camera, dt);
+            for (CNebulaEffect* const nebula : s_Nebulae)
+                nebula->Update(camera, dt);
         }
         TexturePanelsUpdateAll(camera, dt);
     }
@@ -1181,10 +1173,9 @@ void StarSysUpdate(float dt)
 // Retail: 0x00553660
 bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID)
 {
-    for (std::list<StarSysVoiceLine>::iterator it = s_PreloadVoices.begin();
-         it != s_PreloadVoices.end(); ++it)
+    for (StarSysVoiceLine const& line : s_PreloadVoices)
     {
-        if (it->MsgID == msgID && it->VoiceID == voiceID)
+        if (line.MsgID == msgID && line.VoiceID == voiceID)
             return true;
     }
     return false;

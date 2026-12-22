@@ -2131,12 +2131,11 @@ void CHUDTarget::SelectNextSubTarget()
     int const wanted = m_SubTargetCursor;
     unsigned short key = SUBOBJ_ID_NONE;
     int index = 0;
-    for (std::map<unsigned short, long>::const_iterator it = m_SubTargets.begin();
-         it != m_SubTargets.end(); ++it)
+    for (std::pair<unsigned short const, long> const& subTarget : m_SubTargets)
     {
         if (index == wanted)
         {
-            key = it->first;
+            key = subTarget.first;
             break;
         }
         ++index;
@@ -2170,12 +2169,11 @@ void CHUDTarget::SelectPreviousSubTarget()
     int const wanted = m_SubTargetCursor;
     unsigned short key = SUBOBJ_ID_NONE;
     int index = 0;
-    for (std::map<unsigned short, long>::const_iterator it = m_SubTargets.begin();
-         it != m_SubTargets.end(); ++it)
+    for (std::pair<unsigned short const, long> const& subTarget : m_SubTargets)
     {
         if (index == wanted)
         {
-            key = it->first;
+            key = subTarget.first;
             break;
         }
         ++index;

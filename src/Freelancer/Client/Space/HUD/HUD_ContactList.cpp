@@ -1848,10 +1848,9 @@ void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
     // WatchListed set.
     bool deadWatcher = false;
     std::list<BaseWatcher> const& watchList = GameobjWatchList();
-    for (std::list<BaseWatcher>::const_iterator watchIt = watchList.begin(); watchIt != watchList.end();
-         ++watchIt)
+    for (BaseWatcher const& watcher : watchList)
     {
-        IObjRW* const watched = WatchedObject(*watchIt);
+        IObjRW* const watched = WatchedObject(watcher);
         if (watched == nullptr)
         {
             deadWatcher = true;
@@ -1889,11 +1888,11 @@ void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
             continue;
         }
         bool listed = false;
-        for (std::list<HUDContactEntry>::iterator it = m_Contacts.begin(); it != m_Contacts.end(); ++it)
+        for (HUDContactEntry& entry : m_Contacts)
         {
-            if (it->Object() == watched)
+            if (entry.Object() == watched)
             {
-                it->WatchListed = true;
+                entry.WatchListed = true;
                 listed = true;
                 break;
             }

@@ -478,12 +478,11 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
 {
     // The cache first, matched case-sensitively. strlen runs on every entry, so a null name
     // with a non-empty cache faults here.
-    for (std::vector<HUDStatusHPRow>::const_iterator it = m_HPRowCache.begin();
-         it != m_HPRowCache.end(); ++it)
+    for (HUDStatusHPRow const& cached : m_HPRowCache)
     {
-        if (it->Hardpoint.compare(0, it->Hardpoint.size(), hardpoint, std::strlen(hardpoint)) == 0)
+        if (cached.Hardpoint.compare(0, cached.Hardpoint.size(), hardpoint, std::strlen(hardpoint)) == 0)
         {
-            return it->Row;
+            return cached.Row;
         }
     }
 
@@ -532,9 +531,9 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
     for (int row = 0; row < rowCount; ++row)
     {
         int const type = ShipViewHPTypeTableType(row);
-        for (int index = 0; index < (int)types.size(); ++index)
+        for (int const matchedType : types)
         {
-            if (type == types[index] && type > bestType)
+            if (type == matchedType && type > bestType)
             {
                 bestType = type;
                 bestRow = row;

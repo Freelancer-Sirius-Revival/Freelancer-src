@@ -518,9 +518,8 @@ void CommVoice::StopStatic()
 // Retail: 0x004caae0
 void CommVoice::StopLines()
 {
-    for (size_t index = 0; index < m_Lines.size(); ++index)
+    for (CommLine& line : m_Lines)
     {
-        CommLine& line = m_Lines[index];
         if (line.Msg != nullptr && line.Acquired)
         {
             line.Msg->Release();
@@ -1052,10 +1051,10 @@ void CommChannel::CreatePortrait(Costume const& costume, CVoiceProfile* profile)
     DALib::g_Deform->SetPoseOri(m_Body->GetDeformable(), &pose.rotation);
 
     // One pass over the voice's scripts.
-    std::list<std::string>& scripts = profile->GetScripts();
-    for (std::list<std::string>::iterator it = scripts.begin(); it != scripts.end(); ++it)
+    std::list<std::string> const& scripts = profile->GetScripts();
+    for (std::string const& script : scripts)
     {
-        char const* const scriptName = it->c_str();
+        char const* const scriptName = script.c_str();
         int const playbackSlot = AssignScriptSlot(m_Body, scriptName);
         if (playbackSlot == -1)
             continue;
@@ -1088,9 +1087,9 @@ void CommChannel::CreatePortrait(Costume const& costume, CVoiceProfile* profile)
     m_Body->StopAnimations();
 
     // The second pass.
-    for (std::list<std::string>::iterator it = scripts.begin(); it != scripts.end(); ++it)
+    for (std::string const& script : scripts)
     {
-        char const* const scriptName = it->c_str();
+        char const* const scriptName = script.c_str();
         int const playbackSlot = AssignScriptSlot(m_Body, scriptName);
         if (playbackSlot == -1)
             continue;

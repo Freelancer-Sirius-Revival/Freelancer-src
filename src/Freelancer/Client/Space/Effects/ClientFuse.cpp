@@ -123,8 +123,8 @@ bool CClientFuse::Read(INIReader& reader)
 void CClientFuse::BindHost(CClientGameobj* newHost)
 {
     m_Host = newHost;
-    for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end(); ++it)
-        static_cast<CClientFuseAction*>(it->second)->SetHost(newHost);
+    for (std::pair<float const, CFuseAction*> const& entry : m_Actions)
+        static_cast<CClientFuseAction*>(entry.second)->SetHost(newHost);
 }
 
 // ---------------------------------------------------------------------------
@@ -823,9 +823,9 @@ CClientFuse* ClientFuseDB::Find(unsigned fuseID)
 void ClientFuseDB::Clear()
 {
     // Virtual-delete every non-null prototype, then erase all nodes.
-    for (std::map<unsigned, CClientFuse*>::iterator it = s_Fuses.begin(); it != s_Fuses.end(); ++it)
+    for (std::pair<unsigned const, CClientFuse*> const& entry : s_Fuses)
     {
-        delete it->second;
+        delete entry.second;
     }
     s_Fuses.clear();
 }
@@ -834,8 +834,8 @@ void ClientFuseDB::Clear()
 void ClientFuseDB::LoadAll()
 {
     // One LoadFile per path in FuseDB::s_FuseINIFiles.
-    for (std::list<FixedString<260>>::iterator it = s_FuseINIFiles.begin(); it != s_FuseINIFiles.end(); ++it)
-        LoadFile(it->Data);
+    for (FixedString<260> const& path : s_FuseINIFiles)
+        LoadFile(path.Data);
 }
 
 // Retail: 0x0052a7d0

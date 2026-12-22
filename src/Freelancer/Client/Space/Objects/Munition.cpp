@@ -854,20 +854,19 @@ void CClientLootGameobj::ApplyDamageList(DamageList const& damage)
     // Multiplayer only.
     if (SinglePlayer())
         return;
-    for (std::list<DamageEntry>::const_iterator it = damage.Entries.begin();
-         it != damage.Entries.end(); ++it)
+    for (DamageEntry const& entry : damage.Entries)
     {
-        if (it->SubObjID == SUBOBJ_ID_ROOT)
+        if (entry.SubObjID == SUBOBJ_ID_ROOT)
         {
-            ObjectCast<CSimple>(m_Object, CObject::CLASS_LOOT)->SetHitPts(it->HitPts);
+            ObjectCast<CSimple>(m_Object, CObject::CLASS_LOOT)->SetHitPts(entry.HitPts);
             continue;
         }
         // Any other entry: only a value above 0 becomes the contents' hit points; 0, below and
         // NaN cost a unit and refill from the contents archetype's hit_pts.
         CLoot* const loot = ObjectCast<CLoot>(m_Object, CObject::CLASS_LOOT);
-        if (it->HitPts > 0.0f)
+        if (entry.HitPts > 0.0f)
         {
-            loot->SetContentsHitPts(it->HitPts);
+            loot->SetContentsHitPts(entry.HitPts);
         }
         else
         {

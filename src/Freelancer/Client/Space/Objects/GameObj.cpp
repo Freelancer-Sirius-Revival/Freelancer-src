@@ -993,15 +993,15 @@ void ExplosionArchAddRef(Archetype::Explosion const* expl)
 {
     if (expl == nullptr)
         return;
-    for (size_t index = 0; index < expl->Effects.size(); ++index)
+    for (Archetype::ExplosionEffect const& effect : expl->Effects)
     {
-        EffectArch* const fx = FindEffectArch(&expl->Effects[index].FX.ID);
+        EffectArch* const fx = FindEffectArch(&effect.FX.ID);
         if (fx != nullptr)
             fx->AddRef(1);
     }
-    for (size_t index = 0; index < expl->InnardsDebrisObjects.size(); ++index)
+    for (unsigned const debrisID : expl->InnardsDebrisObjects)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(expl->InnardsDebrisObjects[index]);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(debrisID);
         if (simple != nullptr)
             simple->Load();
     }
@@ -1014,15 +1014,15 @@ void ExplosionArchRelease(Archetype::Explosion const* expl)
     // Archetype::CRootArchetype::Release is Common's function, not a virtual call.
     if (expl == nullptr)
         return;
-    for (size_t index = 0; index < expl->Effects.size(); ++index)
+    for (Archetype::ExplosionEffect const& effect : expl->Effects)
     {
-        EffectArch* const fx = FindEffectArch(&expl->Effects[index].FX.ID);
+        EffectArch* const fx = FindEffectArch(&effect.FX.ID);
         if (fx != nullptr)
             fx->Release();
     }
-    for (size_t index = 0; index < expl->InnardsDebrisObjects.size(); ++index)
+    for (unsigned const debrisID : expl->InnardsDebrisObjects)
     {
-        Archetype::CRootArchetype* const simple = Archetype::GetSimple(expl->InnardsDebrisObjects[index]);
+        Archetype::CRootArchetype* const simple = Archetype::GetSimple(debrisID);
         if (simple != nullptr)
             simple->Release();
     }

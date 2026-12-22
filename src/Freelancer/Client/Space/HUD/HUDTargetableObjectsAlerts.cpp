@@ -206,10 +206,8 @@ void CHUDTargetableObjects::DrawLeadMarkers()
     // A cross on every marker whose object is still there: 6 pixels of the 640-wide unit on the
     // player's target, 2 on a fighter, freighter, gunboat, cruiser, transport, mining ship,
     // guided munition or mine, none otherwise; a zero size draws nothing (NaN draws).
-    for (std::list<HUDLeadMarker>::iterator it = m_LeadMarkers.begin(); it != m_LeadMarkers.end();
-         ++it)
+    for (HUDLeadMarker const& marker : m_LeadMarkers)
     {
-        HUDLeadMarker const& marker = *it;
         IObjRW* const object = WatchedObject(marker.Target);
         if (object == nullptr)
             continue;
@@ -283,10 +281,8 @@ void CHUDTargetableObjects::UpdateAimPoint()
     // of the cursor (0.003 for the player's target, else 0.002 -- compared against the squared
     // distance), nearer than the depth to beat.
     HUDLeadMarker const* best = nullptr;
-    for (std::list<HUDLeadMarker>::iterator it = m_LeadMarkers.begin(); it != m_LeadMarkers.end();
-         ++it)
+    for (HUDLeadMarker const& marker : m_LeadMarkers)
     {
-        HUDLeadMarker const& marker = *it;
         IObjRW* const object = WatchedObject(marker.Target);
         float const screenLimitSq = (object->GetID() == playerTargetID) ? TARGET_LEAD_MARK_PICK_SQ
                                                                            : LEAD_MARK_PICK_SQ;

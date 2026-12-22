@@ -735,9 +735,8 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
 
     Transform view = *camera->GetViewTransform();
 
-    for (int index = 0; index < (int)m_Slots.size(); ++index)
+    for (CCliDynamicAsteroidGameobj* const go : m_Slots)
     {
-        CCliDynamicAsteroidGameobj* const go = m_Slots[index];
         if (go == nullptr || !go->m_Active)
             continue;
         if (go->m_Alpha <= VISIBLE_ALPHA)
@@ -752,7 +751,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
 
         // PIPELINE_STATE_VIEWSPACE_LIGHTS set -> the combined modelview; otherwise world and
         // view apart.
-        Transform world = m_Slots[index]->GetTransform();
+        Transform world = go->GetTransform();
         int modelviewFlag = 1;
         pipe->GetPipelineState(Render::PIPELINE_STATE_VIEWSPACE_LIGHTS, &modelviewFlag);
         if (modelviewFlag != 0)
@@ -768,7 +767,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
 
         // Not below 1.0 (NaN included) -> the opaque states every time; below 1.0 -> the blend
         // states, once until an opaque slot resets the flag.
-        material.Diffuse.a = m_Slots[index]->m_Alpha;
+        material.Diffuse.a = go->m_Alpha;
         if (!(material.Diffuse.a < 1.0f))
         {
             ApplyRsTable(pipe, RS_ASTEROID_OPAQUE);
@@ -790,12 +789,12 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
                                      (unsigned int)m_MeshIndices.size(), 0);
 
         // The particle's intensity follows the alpha.
-        if (m_Slots[index]->m_Companion.Effect != nullptr)
+        if (go->m_Companion.Effect != nullptr)
         {
-            static_cast<CParticleEffect*>(m_Slots[index]->m_Companion.Effect)
+            static_cast<CParticleEffect*>(go->m_Companion.Effect)
                 ->SetIntensity(material.Diffuse.a);
         }
-        m_Slots[index]->SweepEffects();
+        go->SweepEffects();
     }
 
     pipe->SetRenderState(D3DRS_ALPHAREF, savedAlphaRef);
