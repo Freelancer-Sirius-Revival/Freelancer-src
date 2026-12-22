@@ -252,6 +252,7 @@ public:
     void DestroyAllArchetypes();
     void StopInstancesForArch(int archID);
     void ClearAttached();
+    void StopAllInstances();
     SoundInstanceList::iterator FindInstanceByKey(const void* playKey);
     SoundInstance* CreateInstanceFromKey(ISoundSource* playKey);
     bool IsAttached(ISoundSource* playKey);

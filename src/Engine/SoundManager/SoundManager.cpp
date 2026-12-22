@@ -1339,11 +1339,23 @@ void CSoundManager::DestroyAllArchetypes()
     m_Archetypes.clear();
 }
 
+// Releasing a source can delete it, and the source then calls DetachPlayKey. ClearAttached and StopAllInstances
+// therefore empty the manager's list before they release anything.
 void CSoundManager::ClearAttached()
 {
-    for (ISoundSource* const source : m_AttachedSources)
+    std::list<ISoundSource*> detached;
+    detached.swap(m_AttachedSources);
+    for (ISoundSource* const source : detached)
         source->Release();
-    m_AttachedSources.clear();
+}
+
+void CSoundManager::StopAllInstances()
+{
+    SoundInstanceList stopped;
+    EnterCriticalSection(&s_InstanceLock);
+    stopped.swap(s_Instances);
+    SetEvent(s_MixerEvent);
+    LeaveCriticalSection(&s_InstanceLock);
 }
 
 SoundInstanceList::iterator CSoundManager::FindInstanceByKey(const void* playKey)
@@ -2003,31 +2015,23 @@ Genresult DACOM_API CSoundManager::DetachPlayKey(ISoundSource* playKey)
         SetEvent(s_MixerEvent);
         LeaveCriticalSection(&s_InstanceLock);
     }
-    for (auto it = m_AttachedSources.begin(); it != m_AttachedSources.end();)
-    {
-        if (*it != playKey)
-        {
-            ++it;
-            continue;
-        }
+    // The last Release can delete the source, which then calls this function again.
+    const size_t previousCount = m_AttachedSources.size();
+    m_AttachedSources.remove(playKey);
+    for (size_t removed = previousCount - m_AttachedSources.size(); removed > 0; --removed)
         playKey->Release();
-        it = m_AttachedSources.erase(it);
-    }
     return GR_OK;
 }
 
 // Retail: 0x06ee33b0
 Genresult DACOM_API CSoundManager::ReplaceAttachedList(void** keys, unsigned long count)
 {
-    // count == 0 destroys every instance under the lock. A null key returns -1 at
+    // count == 0 stops every instance. A null key returns -1 at
     // once, leaving the keys already appended attached. No test on the key array pointer.
     ClearAttached();
     if (count == 0)
     {
-        EnterCriticalSection(&s_InstanceLock);
-        s_Instances.clear();
-        SetEvent(s_MixerEvent);
-        LeaveCriticalSection(&s_InstanceLock);
+        StopAllInstances();
         return GR_OK;
     }
     for (unsigned long index = 0; index < count; ++index)
@@ -2424,9 +2428,7 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
         CloseHandle(s_NotifyThread);
         s_NotifyThread = nullptr;
     }
-    EnterCriticalSection(&s_InstanceLock);
-    s_Instances.clear();
-    LeaveCriticalSection(&s_InstanceLock);
+    StopAllInstances();
     // Shutdown drops the attached sources without releasing them.
     m_AttachedSources.clear();
     DestroyAllArchetypes();
