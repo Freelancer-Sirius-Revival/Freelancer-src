@@ -640,6 +640,29 @@ long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long mes
     return result;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The answer to a ping: LINK_QUALITY_FULL minus the saturation, clamped to 1.0 and scaled to
+    // 0..255.
+    unsigned char LinkQualityByte(double saturation)
+    {
+        if (saturation > 1.0)
+            saturation = 1.0;
+        return (unsigned char)(LINK_QUALITY_FULL - (long)(saturation * 255.0));
+    }
+
+    // Removes a closed connection's proxy from the gate and the list and deletes it.
+    void DeleteProxy(CDPClientProxy* proxy)
+    {
+        s_ConnectionGate.Closed(proxy);
+        EnterCriticalSection(&s_ClientProxiesCs);
+        s_ClientProxies.remove(proxy);
+        LeaveCriticalSection(&s_ClientProxiesCs);
+        delete proxy;
+    }
+} // namespace
+
 // Dispatch queued messages before applying login deadlines so pending logins count.
 // Update the surviving proxies' send histories last.
 // Retail: 0x065c4940
@@ -660,15 +683,7 @@ void CDPServer::DispatchMsgs()
         {
             if (msg->Size == PING_MESSAGE_SIZE)
             {
-                // Ping-quality response: echo back a byte derived from the proxy's link
-                // saturation.
-                // The saturation clamped to 1.0, scaled to 0..255, and
-                // LINK_QUALITY_FULL minus that.
-                double saturation = proxy->GetLinkSaturation();
-                if (saturation > 1.0)
-                    saturation = 1.0;
-                const unsigned char quality =
-                    (unsigned char)(LINK_QUALITY_FULL - (long)(saturation * 255.0));
+                const unsigned char quality = LinkQualityByte(proxy->GetLinkSaturation());
                 DPN_BUFFER_DESC bufferDesc{sizeof(quality), (unsigned char*)(&quality)};
                 DPNHANDLE asyncHandle = 0;
                 if (m_Server != nullptr)
@@ -688,24 +703,12 @@ void CDPServer::DispatchMsgs()
             s_ConnectionGate.Created(proxy);
             break;
         case MSG_CONNECT_ABORTED:
-        {
-            s_ConnectionGate.Closed(proxy);
-            EnterCriticalSection(&s_ClientProxiesCs);
-            s_ClientProxies.remove(proxy);
-            LeaveCriticalSection(&s_ClientProxiesCs);
-            delete proxy;
+            DeleteProxy(proxy);
             break;
-        }
         case MSG_PLAYER_DESTROYED:
-        {
             proxy->OnDisconnect();
-            s_ConnectionGate.Closed(proxy);
-            EnterCriticalSection(&s_ClientProxiesCs);
-            s_ClientProxies.remove(proxy);
-            LeaveCriticalSection(&s_ClientProxiesCs);
-            delete proxy;
+            DeleteProxy(proxy);
             break;
-        }
         default:
             break;
         }

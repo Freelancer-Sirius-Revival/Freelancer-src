@@ -64,6 +64,27 @@ bool CDPClientProxy::Send(void* data, unsigned long size)
     return true;
 }
 
+// Types and helpers local to this file.
+namespace
+{
+    struct SendBlock
+    {
+        unsigned char* Data;
+        unsigned long Size;
+    };
+
+    // Points block at its deflated form in output when that is not larger.
+    void DeflateBlock(DPNetCodec& codec, SendBlock& block, unsigned char* output, unsigned long capacity)
+    {
+        if (codec.Compress(block.Data, block.Size, output, capacity) &&
+            codec.GetLastCompressedSize() <= block.Size)
+        {
+            block.Data = output;
+            block.Size = codec.GetLastCompressedSize();
+        }
+    }
+} // namespace
+
 // Sends the queue in blocks. Messages are packed whole into a batch of up to 0x400 bytes; a
 // message that does not fit sends the batch first, a message larger than a whole batch goes out
 // on its own. A block goes out deflated when that is not larger, raw otherwise; nothing on the
@@ -82,97 +103,82 @@ bool CDPClientProxy::SendMsgs()
 
     m_SendQueue.Lock();
     // An empty queue sends nothing and keeps m_LastActivityTime.
-    if (m_SendQueue.PeekNextMsg() != nullptr)
+    if (m_SendQueue.PeekNextMsg() == nullptr)
     {
-        m_LastActivityTime = timeGetTime();
+        m_SendQueue.Unlock();
+        return true;
+    }
+    m_LastActivityTime = timeGetTime();
 
-        unsigned long batchSize = 0;
-        unsigned char batch[BATCH_SIZE];
-        unsigned char compressedBatch[COMPRESSED_BATCH_SIZE];
+    unsigned long batchSize = 0;
+    unsigned char batch[BATCH_SIZE];
+    unsigned char compressedBatch[COMPRESSED_BATCH_SIZE];
 
-        // The connection is tested before every peek.
-        while (m_Connected)
+    // The connection is tested before every peek.
+    while (m_Connected)
+    {
+        CDPMessage* const msg = m_SendQueue.PeekNextMsg();
+        if (msg == nullptr)
+            break;
+
+        if (msg->Size + batchSize <= BATCH_SIZE)
         {
-            CDPMessage* const msg = m_SendQueue.PeekNextMsg();
-            if (msg == nullptr)
-                break;
+            // It fits: append it to the batch.
+            memcpy(batch + batchSize, msg->Data, msg->Size);
+            batchSize += msg->Size;
+            m_QueuedBytes -= (int)msg->Size;
+            m_QueuedCount--;
+        }
+        else if (batchSize != 0)
+        {
+            // It does not fit: send the batch. The message stays queued and is
+            // taken again against the empty batch.
+            SendBlock block = {batch, batchSize};
+            DeflateBlock(codec, block, compressedBatch, sizeof(compressedBatch));
+            m_Connected = m_Owner->SendTo(this, block.Data, block.Size);
+            batchSize = 0;
+            continue;
+        }
+        else
+        {
+            // Larger than a whole batch: the message goes out on its own. Its
+            // counters drop before anything is sent.
+            m_QueuedBytes -= (int)msg->Size;
+            m_QueuedCount--;
 
-            if (msg->Size + batchSize <= BATCH_SIZE)
+            SendBlock block = {msg->Data, msg->Size};
+            unsigned char* compressedMsg = nullptr;
+            // MAX_DECOMPRESSED_SIZE bytes or more: raw, without the empty batch.
+            if (msg->Size < DPNetCodec::MAX_DECOMPRESSED_SIZE)
             {
-                // It fits: append it to the batch.
-                memcpy(batch + batchSize, msg->Data, msg->Size);
-                batchSize += msg->Size;
-                m_QueuedBytes -= (int)msg->Size;
-                m_QueuedCount--;
+                // zlib asks for 0.1% + 12 bytes more than the input; 1% + 13 are allowed.
+                const unsigned long compressedMsgCapacity = msg->Size * 101 / 100 + 13;
+                compressedMsg = (unsigned char*)(malloc(compressedMsgCapacity));
+
+                // The empty batch is sent here (batchSize is 0 on this path): a zero-length
+                // send, made even when the malloc failed, whose result the next send
+                // overwrites.
+                m_Connected = m_Owner->SendTo(this, batch, 0);
+
+                if (compressedMsg != nullptr)
+                    DeflateBlock(codec, block, compressedMsg, compressedMsgCapacity);
             }
-            else if (batchSize != 0)
-            {
-                // It does not fit: send the batch. The message stays queued and is
-                // taken again against the empty batch.
-                if (codec.Compress(batch, batchSize, compressedBatch, sizeof(compressedBatch)) &&
-                    codec.GetLastCompressedSize() <= batchSize)
-                    m_Connected = m_Owner->SendTo(this, compressedBatch, codec.GetLastCompressedSize());
-                else
-                    m_Connected = m_Owner->SendTo(this, batch, batchSize);
-                batchSize = 0;
-                continue;
-            }
-            else
-            {
-                // Larger than a whole batch: the message goes out on its own. Its
-                // counters drop before anything is sent.
-                m_QueuedBytes -= (int)msg->Size;
-                m_QueuedCount--;
-
-                if (msg->Size < DPNetCodec::MAX_DECOMPRESSED_SIZE)
-                {
-                    // zlib asks for 0.1% + 12 bytes more than the input; 1% + 13 are allowed.
-                    const unsigned long compressedMsgCapacity = msg->Size * 101 / 100 + 13;
-                    unsigned char* const compressedMsg = (unsigned char*)(malloc(compressedMsgCapacity));
-
-                    // The empty batch is sent here (batchSize is 0 on this path): a zero-length
-                    // send, made even when the malloc failed, whose result the next send
-                    // overwrites.
-                    m_Connected = m_Owner->SendTo(this, batch, 0);
-
-                    if (compressedMsg != nullptr)
-                    {
-                        // Deflated when that is not larger, raw otherwise.
-                        if (codec.Compress(msg->Data, msg->Size, compressedMsg, compressedMsgCapacity) &&
-                            codec.GetLastCompressedSize() <= msg->Size)
-                            m_Connected = m_Owner->SendTo(this, compressedMsg, codec.GetLastCompressedSize());
-                        else
-                            m_Connected = m_Owner->SendTo(this, msg->Data, msg->Size);
-                        free(compressedMsg);
-                    }
-                    else
-                    {
-                        // No buffer: raw.
-                        m_Connected = m_Owner->SendTo(this, msg->Data, msg->Size);
-                    }
-                }
-                else
-                {
-                    // MAX_DECOMPRESSED_SIZE bytes or more: raw, without the empty batch.
-                    m_Connected = m_Owner->SendTo(this, msg->Data, msg->Size);
-                }
-            }
-
-            // The message leaves the queue whether or not its send succeeded.
-            m_SendQueue.GetNextMsg();
-            free(msg->Data);
-            delete msg;
+            m_Connected = m_Owner->SendTo(this, block.Data, block.Size);
+            free(compressedMsg);
         }
 
-        // The rest of the batch, if the proxy is still connected.
-        if (m_Connected && batchSize != 0)
-        {
-            if (codec.Compress(batch, batchSize, compressedBatch, sizeof(compressedBatch)) &&
-                codec.GetLastCompressedSize() <= batchSize)
-                m_Connected = m_Owner->SendTo(this, compressedBatch, codec.GetLastCompressedSize());
-            else
-                m_Connected = m_Owner->SendTo(this, batch, batchSize);
-        }
+        // The message leaves the queue whether or not its send succeeded.
+        m_SendQueue.GetNextMsg();
+        free(msg->Data);
+        delete msg;
+    }
+
+    // The rest of the batch, if the proxy is still connected.
+    if (m_Connected && batchSize != 0)
+    {
+        SendBlock block = {batch, batchSize};
+        DeflateBlock(codec, block, compressedBatch, sizeof(compressedBatch));
+        m_Connected = m_Owner->SendTo(this, block.Data, block.Size);
     }
     m_SendQueue.Unlock();
     // True on every path past the connection test, whatever the sends returned.

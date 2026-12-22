@@ -94,6 +94,84 @@ namespace
     }
 } // namespace
 
+// Helpers local to this file.
+namespace
+{
+    // Reads iniPath, else DACOM.INI in the cwd if readable, else DACOM.INI next to DALib.dll.
+    Genresult LoadINIConfig(const char* iniPath)
+    {
+        if (iniPath != nullptr)
+            return DALib::g_Dacom->SetINIConfig(iniPath, 0);
+        if (_access("DACOM.INI", ACCESS_READ) == 0)
+            return DALib::g_Dacom->SetINIConfig("DACOM.INI", 0);
+
+        char modulePath[MAX_PATH];
+        char drive[0x44];
+        char dir[0x100];
+        char iniFile[0x100];
+        GetModuleFileNameA(s_Module, modulePath, MAX_PATH);
+        _splitpath(modulePath, drive, dir, nullptr, nullptr);
+        _makepath(iniFile, drive, dir, "DACOM.INI", nullptr);
+        return DALib::g_Dacom->SetINIConfig(iniFile, 0);
+    }
+
+    // Null when a step fails. The SystemContainer instance is released only once ISystemContainer
+    // was obtained from it; it leaks on every earlier failure.
+    ISystemContainer* CreateSystemContainer()
+    {
+        AggregatedComponentDesc desc = {sizeof(AggregatedComponentDesc), "SystemContainer", nullptr, nullptr,
+                                        nullptr};
+        IDAComponent* system = nullptr;
+        if (DALib::g_Dacom->CreateInstance(&desc, (void**)(&system)) != GR_OK)
+            return nullptr;
+        IAggregateComponent* aggregate = nullptr;
+        if (system->QueryInterface(IID_IAggregateComponent, (void**)(&aggregate)) != GR_OK)
+            return nullptr;
+        const Genresult initResult = aggregate->Initialize();
+        aggregate->Release();
+        ISystemContainer* container = nullptr;
+        if (initResult == GR_OK &&
+            system->QueryInterface(IID_ISystemContainer, (void**)(&container)) == GR_OK)
+            system->Release();
+        return container;
+    }
+
+    // Starts the sound manager and the streamer. False when one of them fails to start.
+    bool StartSoundDevices(HWND hwnd)
+    {
+        // A sound device that fails to start is shut down and dropped.
+        bool started = true;
+        if (DALib::g_Sound != nullptr && DALib::g_Sound->StartupDevice(hwnd, SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT) != GR_OK)
+        {
+            started = false;
+            DALib::g_Sound->ShutdownDevice();
+            ReleaseGlobal(DALib::g_Sound);
+        }
+
+        // The DirectSound reference is released last, and its count too lands in
+        // s_LastReleaseCount.
+        if (DALib::g_Streamer != nullptr)
+        {
+            IDirectSound* directSound = nullptr;
+            if (DALib::g_Sound != nullptr)
+                DALib::g_Sound->GetDirectSound(&directSound);
+
+            StreamerInitDesc desc = {};
+            desc.Size = sizeof(StreamerInitDesc);
+            desc.DirectSound = directSound;
+            desc.Window = hwnd;
+            if (DALib::g_Streamer->InitializeDevice(&desc) == 0)
+            {
+                started = false;
+                ReleaseGlobal(DALib::g_Streamer);
+            }
+            if (directSound != nullptr)
+                s_LastReleaseCount = directSound->Release();
+        }
+        return started;
+    }
+} // namespace
+
 // Load the system interfaces before the engine. A missing container still allows
 // engine creation, and the host decides whether to continue after an audio failure.
 // Retail: 0x065c1160
@@ -106,59 +184,14 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
         return false;
     }
 
-    // An explicit path, else DACOM.INI in the cwd if readable, else DACOM.INI next to DALib.dll.
-    Genresult iniResult;
-    if (iniPath != nullptr)
-    {
-        iniResult = g_Dacom->SetINIConfig(iniPath, 0);
-    }
-    else if (_access("DACOM.INI", ACCESS_READ) == 0)
-    {
-        iniResult = g_Dacom->SetINIConfig("DACOM.INI", 0);
-    }
-    else
-    {
-        char modulePath[MAX_PATH];
-        char drive[0x44];
-        char dir[0x100];
-        char iniFile[0x100];
-        GetModuleFileNameA(s_Module, modulePath, MAX_PATH);
-        _splitpath(modulePath, drive, dir, nullptr, nullptr);
-        _makepath(iniFile, drive, dir, "DACOM.INI", nullptr);
-        iniResult = g_Dacom->SetINIConfig(iniFile, 0);
-    }
-    if (iniResult != GR_OK)
+    if (LoadINIConfig(iniPath) != GR_OK)
     {
         DebugPrint("ERROR: creating DACOM with INI file\n");
         return false;
     }
 
-    // The SystemContainer instance is released only once ISystemContainer was obtained from it;
-    // it leaks on every earlier failure.
     bool result = true;
-    ISystemContainer* container = nullptr;
-    {
-        AggregatedComponentDesc desc = {sizeof(AggregatedComponentDesc), "SystemContainer", nullptr, nullptr,
-                                        nullptr};
-        IDAComponent* system = nullptr;
-        if (g_Dacom->CreateInstance(&desc, (void**)(&system)) ==
-            GR_OK)
-        {
-            IAggregateComponent* aggregate = nullptr;
-            if (system->QueryInterface(IID_IAggregateComponent, (void**)(&aggregate)) ==
-                GR_OK)
-            {
-                const Genresult initResult = aggregate->Initialize();
-                aggregate->Release();
-                if (initResult == GR_OK &&
-                    system->QueryInterface(IID_ISystemContainer, (void**)(&container)) ==
-                        GR_OK)
-                {
-                    system->Release();
-                }
-            }
-        }
-    }
+    ISystemContainer* const container = CreateSystemContainer();
 
     if (container != nullptr)
     {
@@ -181,37 +214,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
         container->QueryInterface(IID_IMatAnimLibrary, (void**)(&g_MatAnimLibrary));
         container->QueryInterface(IID_IVMeshLibrary, (void**)(&g_VMeshLibrary));
 
-        // A sound device that fails to start is shut down and dropped.
-        bool audioFailed = false;
-        if (g_Sound != nullptr && g_Sound->StartupDevice(hwnd, SOUND_FLAG_HW2D | SOUND_FLAG_HW3D | SOUND_FLAG_RIGHT_HANDED | SOUND_FLAG_ALG_LIGHT) != GR_OK)
-        {
-            audioFailed = true;
-            g_Sound->ShutdownDevice();
-            ReleaseGlobal(g_Sound);
-        }
-
-        // The DirectSound reference is released last, and its count too lands in
-        // s_LastReleaseCount.
-        if (g_Streamer != nullptr)
-        {
-            IDirectSound* directSound = nullptr;
-            if (g_Sound != nullptr)
-                g_Sound->GetDirectSound(&directSound);
-
-            StreamerInitDesc desc = {};
-            desc.Size = sizeof(StreamerInitDesc);
-            desc.DirectSound = directSound;
-            desc.Window = hwnd;
-            if (g_Streamer->InitializeDevice(&desc) == 0)
-            {
-                audioFailed = true;
-                ReleaseGlobal(g_Streamer);
-            }
-            if (directSound != nullptr)
-                s_LastReleaseCount = directSound->Release();
-        }
-
-        if (audioFailed)
+        if (!StartSoundDevices(hwnd))
             result = g_CriticalWarningFn(CRITICAL_WARNING_SOUND_INIT_FAILED, nullptr);
     }
 

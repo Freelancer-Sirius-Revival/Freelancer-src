@@ -394,76 +394,36 @@ unsigned long CDPClient::GetSendQueueSize()
     return numMsgs;
 }
 
-// DirectPlay8 IO-thread callback. Only queues into m_IncomingMsgs and updates the ping globals;
-// all higher-level dispatch happens on the game thread in DispatchMsgs.
-// Retail: 0x065c19d0
-long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messageID, void* msgData)
+// Helpers local to this file.
+namespace
 {
-    CDPClient* self = static_cast<CDPClient*>(userContext);
-    long result = 0;
-
-    switch (messageID)
+    // False for a host enumeration answer that is not queued.
+    bool IsUsableHostResponse(const DPNMSG_ENUM_HOSTS_RESPONSE* msg)
     {
-    case DPN_MSGID_ASYNC_OP_COMPLETE:
-    {
-        if (self == nullptr)
-            break;
-        const DPNMSG_ASYNC_OP_COMPLETE* const msg = static_cast<DPNMSG_ASYNC_OP_COMPLETE*>(msgData);
-        if (msg->hAsyncOp == self->m_EnumHostsHandle)
-            self->m_EnumHostsHandle = 0;
-        break;
-    }
-    case DPN_MSGID_CONNECT_COMPLETE:
-    {
-        if (self == nullptr)
-            break;
-        s_LastMsgReceivedTime = timeGetTime();
-        const DPNMSG_CONNECT_COMPLETE* const msg = static_cast<DPNMSG_CONNECT_COMPLETE*>(msgData);
-        CDPMessage* const message = new CDPMessage();
-        message->Owner = self;
-        message->Type = MSG_CONNECT_COMPLETE;
-        message->ConnectResult = msg->hResultCode;
-        self->m_IncomingMsgs.Add(message);
-        break;
-    }
-    case DPN_MSGID_ENUM_HOSTS_RESPONSE:
-    {
-        // Queue owns the response/descriptor copies and references released by DispatchMsgs.
-        if (self == nullptr)
-            break;
-
         // DEVIATION (deviations.md "DALib: IPv6 host enumeration answers dropped"): the 2003
         // DirectPlay 8.1 TCP/IP provider was IPv4-only. The current dpnet.dll also answers over
         // IPv6, and a link-local fe80:: sender (no scope id) in the server list can be neither
         // parsed (inet_addr) nor connected to. Such answers are not queued; the IPv4 answer of
         // the same host arrives on the next enumeration retry.
-        {
-            const DPNMSG_ENUM_HOSTS_RESPONSE* const peek = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msgData);
-            wchar_t senderHost[0x400];
-            DWORD senderHostSize = sizeof(senderHost);
-            DWORD senderHostType = DPNA_DATATYPE_STRING;
-            if (peek->pAddressSender != nullptr &&
-                SUCCEEDED(peek->pAddressSender->GetComponentByName(L"hostname", senderHost,
-                                                                   &senderHostSize, &senderHostType)) &&
-                wcschr(senderHost, L':') != nullptr)
-                break;
-        }
+        wchar_t senderHost[0x400];
+        DWORD senderHostSize = sizeof(senderHost);
+        DWORD senderHostType = DPNA_DATATYPE_STRING;
+        if (msg->pAddressSender != nullptr &&
+            SUCCEEDED(msg->pAddressSender->GetComponentByName(L"hostname", senderHost,
+                                                              &senderHostSize, &senderHostType)) &&
+            wcschr(senderHost, L':') != nullptr)
+            return false;
 
         // Like the IPv6 answers above, an answer without a descriptor or session name is not
         // queued (the original runs wcslen on a null session name).
-        {
-            const DPNMSG_ENUM_HOSTS_RESPONSE* const answer =
-                static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msgData);
-            if (answer->pApplicationDescription == nullptr ||
-                answer->pApplicationDescription->pwszSessionName == nullptr)
-                break;
-        }
+        return msg->pApplicationDescription != nullptr &&
+               msg->pApplicationDescription->pwszSessionName != nullptr;
+    }
 
-        CDPMessage* const message = new CDPMessage();
-        message->Owner = self;
-        message->Type = MSG_ENUM_HOSTS_RESPONSE;
-
-        const DPNMSG_ENUM_HOSTS_RESPONSE* const msg = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msgData);
+    // A copy with its own response data and application description, and a reference to the sender's
+    // address.
+    DPNMSG_ENUM_HOSTS_RESPONSE* CopyHostResponse(const DPNMSG_ENUM_HOSTS_RESPONSE* msg)
+    {
         msg->pAddressSender->AddRef();
 
         DPNMSG_ENUM_HOSTS_RESPONSE* const copy =
@@ -506,8 +466,56 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         desc->pvApplicationReservedData = nullptr;
         desc->dwApplicationReservedDataSize = 0;
         copy->pApplicationDescription = desc;
+        return copy;
+    }
+} // namespace
 
-        message->HostResponse = copy;
+// DirectPlay8 IO-thread callback. Only queues into m_IncomingMsgs and updates the ping globals;
+// all higher-level dispatch happens on the game thread in DispatchMsgs.
+// Retail: 0x065c19d0
+long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messageID, void* msgData)
+{
+    CDPClient* self = static_cast<CDPClient*>(userContext);
+    long result = 0;
+
+    switch (messageID)
+    {
+    case DPN_MSGID_ASYNC_OP_COMPLETE:
+    {
+        if (self == nullptr)
+            break;
+        const DPNMSG_ASYNC_OP_COMPLETE* const msg = static_cast<DPNMSG_ASYNC_OP_COMPLETE*>(msgData);
+        if (msg->hAsyncOp == self->m_EnumHostsHandle)
+            self->m_EnumHostsHandle = 0;
+        break;
+    }
+    case DPN_MSGID_CONNECT_COMPLETE:
+    {
+        if (self == nullptr)
+            break;
+        s_LastMsgReceivedTime = timeGetTime();
+        const DPNMSG_CONNECT_COMPLETE* const msg = static_cast<DPNMSG_CONNECT_COMPLETE*>(msgData);
+        CDPMessage* const message = new CDPMessage();
+        message->Owner = self;
+        message->Type = MSG_CONNECT_COMPLETE;
+        message->ConnectResult = msg->hResultCode;
+        self->m_IncomingMsgs.Add(message);
+        break;
+    }
+    case DPN_MSGID_ENUM_HOSTS_RESPONSE:
+    {
+        // Queue owns the response/descriptor copies and references released by DispatchMsgs.
+        if (self == nullptr)
+            break;
+
+        const DPNMSG_ENUM_HOSTS_RESPONSE* const msg = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msgData);
+        if (!IsUsableHostResponse(msg))
+            break;
+
+        CDPMessage* const message = new CDPMessage();
+        message->Owner = self;
+        message->Type = MSG_ENUM_HOSTS_RESPONSE;
+        message->HostResponse = CopyHostResponse(msg);
         self->m_IncomingMsgs.Add(message);
         break;
     }
