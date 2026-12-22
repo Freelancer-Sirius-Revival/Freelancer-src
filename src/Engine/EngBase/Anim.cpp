@@ -314,8 +314,7 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
 }
 
 // Creates a stopped channel for each track, sharing the track's archetype. A track without a
-// channel, or with a channel of an unknown type, gets a null slot, which BindTracks removes
-// (docs/deviations.md, guards).
+// channel, or with a channel of an unknown type, gets a null slot, which BindTracks removes.
 // Retail: 0x06611f90
 void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
 {

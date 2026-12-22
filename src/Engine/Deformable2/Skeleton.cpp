@@ -229,6 +229,7 @@ bool FLODHolder::AttachSkeleton(Skeleton* skel)
     }
 
     skel = m_Skeleton;
+    // Drawing and the release of the part need a root bone.
     if (skel->BoneCount == 0)
         return false;
     m_BoneSlots = new CBoneRuntime[(size_t)skel->BoneCount];

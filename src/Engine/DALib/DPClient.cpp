@@ -376,10 +376,9 @@ namespace
 {
     bool IsUsableHostResponse(const DPNMSG_ENUM_HOSTS_RESPONSE* msg)
     {
-        // DEVIATION (deviations.md "DALib: IPv6 host enumeration answers dropped"): the current
-        // dpnet.dll also answers over IPv6. The game can neither read such an address (inet_addr)
-        // nor connect to a link-local one without its zone. The same host answers over IPv4 as
-        // well.
+        // The current dpnet.dll also answers over IPv6 (docs/deviations.md, "Windows
+        // compatibility"). The game can neither read such an address (inet_addr) nor connect to a
+        // link-local one without its zone. The same host answers over IPv4 as well.
         wchar_t senderHost[0x400];
         DWORD senderHostSize = sizeof(senderHost);
         DWORD senderHostType = DPNA_DATATYPE_STRING;

@@ -373,6 +373,8 @@ struct SphereGeometry
 
     // Two levels double the number of cells in each direction. An odd level adds a vertex in the
     // centre of each cell and has four triangles for each cell instead of two.
+    // Each vertex is calculated in double and rounded to float once. A coordinate can differ from
+    // the original's by one rounding step.
     // Retail: 0x06c2c690
     void Tessellate(float radius, int level)
     {

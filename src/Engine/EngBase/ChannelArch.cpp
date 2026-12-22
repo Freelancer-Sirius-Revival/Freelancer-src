@@ -399,7 +399,7 @@ unsigned char* CChannelArchetypeObject::DecompressFrames(const unsigned char* sr
     const PackedLayout layout(m_Flags);
     if (!CheckPackedFlags(m_Flags, layout))
     {
-        // Packed frames with invalid flags are kept as they are (docs/deviations.md, guards).
+        // Packed frames with invalid flags are kept as they are, in a block of their own.
         const unsigned long size = m_FrameCount * m_Stride;
         auto* frames = static_cast<unsigned char*>(std::malloc(size));
         if (frames != nullptr)

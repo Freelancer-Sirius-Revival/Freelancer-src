@@ -126,7 +126,7 @@ float DACOM_API CAnimationObject::GetNamedDuration(void* scriptHandle, const cha
     AnimNameEntry* entry = FindAnimName(script, DACOM_CRC::GetCRC32(name));
     if (entry == nullptr)
         return NO_ANIMATION_TIME;
-    // An animation without a channel has the duration -1 (docs/deviations.md, guards).
+    // An animation without a channel has the duration -1.
     float duration = NO_ANIMATION_TIME;
     if (entry->LongestChannel != nullptr)
         entry->LongestChannel->GetDuration(&duration);
@@ -493,7 +493,6 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
         return INVALID_CHANNEL_KEY;
     if (!IsTypedChannelType(type))
     {
-        // The call fails (docs/deviations.md, guards).
         FdumpAt(FDUMP_FATAL, __FILE__, __LINE__, "Unknown data type!\n");
         return INVALID_CHANNEL_KEY;
     }

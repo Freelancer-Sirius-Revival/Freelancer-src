@@ -87,8 +87,8 @@ HRESULT MoviePlayer::Play(HWND window, bool fullscreen, const char* path)
     return hr;
 }
 
-// The graph gets no site, so the WM ASF Reader cannot ask for a certificate authorizer (see
-// deviations.md, "movie.dll: no authorizer for the Windows Media reader").
+// The graph gets no site, so the WM ASF Reader cannot ask for a certificate authorizer. The reader
+// needs one only for protected content; the intro movies play without it.
 HRESULT MoviePlayer::BuildGraph(const char* path)
 {
     HRESULT hr = CoCreateInstance(CLSID_FILTER_GRAPH, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&m_Graph));

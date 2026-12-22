@@ -129,7 +129,7 @@ BOOL CFLServerView::OnPreparePrinting(CPrintInfo* info)
 
 // Deactivates an in-place item of this view. The base OnDestroy releases m_lpRichEditOle without
 // clearing it, and GetInPlaceActiveItem then calls through that pointer, so one more reference
-// keeps the object alive (deviations.md: "FLServer: IRichEditOle reference across OnDestroy").
+// keeps the object alive.
 // Retail: 0x0040e170
 void CFLServerView::OnDestroy()
 {

@@ -1,7 +1,7 @@
 // Decomp-only: support for surfaces wider than 4:3. The original keeps the horizontal angle of a
 // camera, so a wide surface loses picture at the top and bottom. Here the stored angle is the one
 // of a 4:3 surface with the same height, and the camera shows more at the sides ("Hor+"). See
-// docs/deviations.md (WIDESCREEN).
+// docs/deviations.md, "Widescreen".
 
 #pragma once
 

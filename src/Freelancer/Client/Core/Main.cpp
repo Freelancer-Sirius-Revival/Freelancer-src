@@ -762,8 +762,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
     __try
     {
         // Another client is only noted here. The decision comes after the change of the folder,
-        // when freelancer.ini can be read (deviations.md, "Client: single-instance guard can be
-        // switched off in freelancer.ini").
+        // when freelancer.ini can be read (allow_multiple_instances, docs/developer_switches.md).
         HANDLE mutex = CreateMutexA(nullptr, FALSE, "FreelancerClient");
         const bool otherClient = mutex == nullptr || GetLastError() == ERROR_ALREADY_EXISTS;
 

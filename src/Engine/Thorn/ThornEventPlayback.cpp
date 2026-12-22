@@ -172,6 +172,9 @@ bool CThornPropertyAnimEvent::Start(ThornScene& scene, int timeMs)
     return true;
 }
 
+// The result is rounded to float. The original keeps it in an x87 register for camera, spatial, audio
+// and floor height events. At the 24-bit precision of the game both are equal. At a higher precision
+// a camera value below 2048 can differ by up to 1.2e-4, with directed rounding by 2.4e-4.
 float CThornPropertyAnimEvent::EvaluateProgress(int timeMs, bool noPeriodWrap)
 {
     const ThornEventDesc& own = *GetDesc();

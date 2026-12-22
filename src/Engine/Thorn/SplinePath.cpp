@@ -540,7 +540,7 @@ namespace
             return GR_OK;
         }
 
-        // Without points the path stays empty (docs/deviations.md, guards).
+        // Without points the path stays empty.
         // Retail: 0x06f350d0
         Genresult LoadPointsInternal(const Vector* points, int count)
         {

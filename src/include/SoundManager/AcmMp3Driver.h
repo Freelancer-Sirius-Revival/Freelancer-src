@@ -57,7 +57,7 @@ inline BOOL CALLBACK AcmDriverSearchCallback(HACMDRIVERID driverID, DWORD_PTR in
     details.cbStruct = sizeof(details);
     if (acmDriverDetailsA(driverID, &details, 0) != 0)
         return TRUE;
-    // SOUND-ACM-DECODE-ONLY (docs/deviations.md): current Windows has only this decoder.
+    // Current Windows has only this decoder (docs/deviations.md, "Windows compatibility").
     if (std::strcmp(search->LongName, details.szLongName) != 0 &&
         std::strcmp(details.szLongName, "Fraunhofer IIS MPEG Layer-3 Codec (decode only)") != 0)
         return TRUE;
