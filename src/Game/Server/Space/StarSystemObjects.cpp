@@ -77,16 +77,15 @@ bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
 // Retail: 0x06d08a40
 void CStarSystem::CreateLoot(unsigned int sourceObjID, LootCreateKind mode, FLootRecord const* records, int count)
 {
-    ServerLootDesc* const items =
-        static_cast<ServerLootDesc*>(operator new((size_t)count * sizeof(ServerLootDesc)));
-    for (int index = 0; index < count; ++index)
-        items[index].Init();
+    std::vector<ServerLootDesc> items((size_t)count);
+    for (ServerLootDesc& item : items)
+        item.Init();
 
     // The CREATELOOT request every player view gets at the end.
     ServerCreateLootRequest request = {};
     request.OwnerID = sourceObjID;
     request.Kind = mode;
-    request.Items = items;
+    request.Items = items.data();
     request.Count = (unsigned char)count;
 
     std::vector<CSrvGameObject*> spawned;
@@ -98,7 +97,7 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, LootCreateKind mode, FLoo
         spawned.reserve((size_t)(count >= 0 ? count : 0));
 
         FLootRecord const* record = records;
-        ServerLootDesc* item = items;
+        ServerLootDesc* item = items.data();
         for (unsigned int left = (unsigned int)count; left != 0; --left)
         {
             ::CSrvLoot* const obj = new ::CSrvLoot();
@@ -156,8 +155,6 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, LootCreateKind mode, FLoo
         CSrvGameObject* const* const last = first + spawned.size();
         view.CreateLootForPlayer(&request, first, last);
     }
-
-    operator delete(items);
 }
 
 // One mine per launch record, from CSrvMineDropper::Launch.

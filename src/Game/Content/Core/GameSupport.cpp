@@ -390,8 +390,8 @@ namespace
         int groupsOffset =
             (int)(shipTypeCount * sizeof(PlayerStatsShipKills) + sizeof(PlayerStatsHeader));
         int blockSize = groupsOffset + groupCount * (int)sizeof(Reputation::Relation);
-        unsigned char* data = static_cast<unsigned char*>(operator new(blockSize));
-        PlayerStatsHeader* block = reinterpret_cast<PlayerStatsHeader*>(data);
+        std::vector<unsigned char> data(blockSize);
+        PlayerStatsHeader* block = reinterpret_cast<PlayerStatsHeader*>(data.data());
         PlayerStatsShipKills* const shipKills = reinterpret_cast<PlayerStatsShipKills*>(block + 1);
 
         state->CopyShipTypesKilled(shipKills);
@@ -437,8 +437,7 @@ namespace
         for (int index = 0; index < groupCount; ++index)
             groupOut[index] = groups.Feelings[index];
 
-        pub::Player::ReturnPlayerStats(*playerID, data, blockSize);
-        operator delete(data);
+        pub::Player::ReturnPlayerStats(*playerID, data.data(), blockSize);
     }
 
     // Message::TRADELANE_ENTER: a ship entered a trade lane; it travels to the lane's last ring

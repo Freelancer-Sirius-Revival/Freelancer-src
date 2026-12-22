@@ -182,29 +182,22 @@ void CStarSystem::Load()
         }
     }
 
-    // The BSP spatial partition over the solars. The array is sized by CountType (which
-    // filters) but filled for EVERY node of the list (which does not).
-    int const solarCount = (int)m_Solars.CountType(ALL_OBJECT_TYPES);
+    // The BSP spatial partition over the solars.
     m_Spatial = NewSpatial("BSP");
     if (m_Spatial != nullptr)
     {
-        SpatialEntry* const entries = static_cast<SpatialEntry*>(
-            ::operator new((size_t)solarCount * sizeof(SpatialEntry)));
-        SpatialEntry* out = entries;
-        SystemListNode* node = nullptr;
-        for (;;)
+        std::vector<SpatialEntry> entries;
+        entries.reserve(m_Solars.CountType(ALL_OBJECT_TYPES));
+        for (SystemListNode* node = m_Solars.m_Head; node != nullptr; node = node->Next)
         {
-            node = (node == nullptr) ? m_Solars.m_Head : node->Next;
-            if (node == nullptr)
-                break;
             CSrvGameObject* const obj = node->Data;
-            out->Object = static_cast<IObjRW*>(obj);
-            out->Position = obj->GetPosition();
-            out->Radius = obj->Cobject()->GetRadius();
-            ++out;
+            SpatialEntry entry;
+            entry.Object = static_cast<IObjRW*>(obj);
+            entry.Position = obj->GetPosition();
+            entry.Radius = obj->Cobject()->GetRadius();
+            entries.push_back(entry);
         }
-        m_Spatial->AddArray(entries, (unsigned)solarCount);
-        ::operator delete(entries);
+        m_Spatial->AddArray(entries.data(), (unsigned)entries.size());
     }
 
     Loaded = true;
@@ -457,38 +450,33 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
         // observer's per-object path is the one that copies the loot's owner).
         std::vector<CSrvGameObject*> lootObjs;
         lootObjs.reserve(lootCount);
-        ServerLootDesc* const descs = static_cast<ServerLootDesc*>(
-            ::operator new(sizeof(ServerLootDesc) * lootCount));
-        if (descs == nullptr)
-            return;
-        unsigned int filled = 0;
+        std::vector<ServerLootDesc> descs;
+        descs.reserve(lootCount);
         for (SystemListNode* lootNode = lootHead; lootNode != nullptr;
              lootNode = lootNode->Next)
         {
-            if (filled >= lootCount)
+            if (descs.size() >= lootCount)
                 break;
             CSrvGameObject* const obj = lootNode->Data;
             CObject* const raw = obj->Cobj();
             CLoot* const loot = ObjectCast<CLoot>(raw, CObject::CLASS_LOOT);
-            ServerLootDesc* const desc = &descs[filled];
-            std::memset(desc, 0, sizeof(*desc));
-            ServerLootDescFill(desc, loot);
-            desc->MarkedBy = obj->IsMarkedBy(sessionID);
+            ServerLootDesc desc = {};
+            ServerLootDescFill(&desc, loot);
+            desc.MarkedBy = obj->IsMarkedBy(sessionID);
+            descs.push_back(desc);
             lootObjs.push_back(obj);
-            ++filled;
         }
 
         ServerCreateLootRequest req;
         req.OwnerID = 0;
         req.Kind = LOOT_CREATE_EXISTING;
-        req.Items = descs;
-        req.Count = (unsigned char)filled;
+        req.Items = descs.data();
+        req.Count = (unsigned char)descs.size();
 
-        if (filled > 0)
+        if (!descs.empty())
         {
             view->CreateLootForPlayer(&req, &lootObjs[0], &lootObjs[0] + lootObjs.size());
         }
-        ::operator delete(descs);
     }
     else
     {

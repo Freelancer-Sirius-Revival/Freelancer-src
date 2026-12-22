@@ -41,6 +41,7 @@
 #include <cstdarg>
 #include <cstdlib>
 #include <list>
+#include <vector>
 #include <cstring>
 
 #pragma comment(lib, "winmm.lib")
@@ -305,8 +306,8 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     info.Rank = 0;
     info.RelationCount = 0;
     info.VibeHandle = slot.RepVibe;
-    info.Relations = static_cast< ::Reputation::Relation*>(
-        ::operator new(::Reputation::GroupCount() * sizeof(::Reputation::Relation)));
+    std::vector< ::Reputation::Relation> relations(::Reputation::GroupCount());
+    info.Relations = relations.data();
     wchar_t const* vibeName = nullptr;
     ::Reputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
                             info.RelationCount, info.Relations, info.NameA,
@@ -347,8 +348,6 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     ::Reputation::Vibe::GetAffiliation(affiliationVibe, affiliation, false);
 
     g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, slot.ShipObjectID, affiliation);
-
-    ::operator delete(info.Relations);
 }
 
 // A no-op in Server.dll; rpclocal's version sends FLPACKET_CLIENT_REQUESTNEWCHARINFO.

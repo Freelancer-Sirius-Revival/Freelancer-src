@@ -1268,8 +1268,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     // Keep the rank and relations until the multiplayer record has been refreshed.
     unsigned int const groupCount = GlobalReputation::GroupCount();
-    GlobalReputation::Relation* const relations = static_cast<GlobalReputation::Relation*>(
-        operator new(groupCount * sizeof(GlobalReputation::Relation)));
+    std::vector<GlobalReputation::Relation> relations(groupCount);
     unsigned int affiliation = NO_AFFILIATION;
     unsigned int rank = 0;
     unsigned char relationCount = 0;
@@ -1279,7 +1278,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         wchar_t const* displayName = nullptr;
 
         GlobalReputation::Vibe::Get(RepVibe, affiliation, rank, relationCount,
-                                    relations, name1, name2, displayName);
+                                    relations.data(), name1, name2, displayName);
 
         // A missing reputation record gives an empty name and no group entries.
         {
@@ -1386,7 +1385,6 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Error writing %s\n",
               __FILE__, __LINE__, writePath);
         _unlink(writePath);
-        operator delete(relations);
         return false;
     }
 
@@ -1397,14 +1395,12 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         g_Fdump(FDUMP_WARNING, "*** WARNING: Failed to replace %s (Windows error %lu)\n",
                 savePath, GetLastError());
         _unlink(tempPath);
-        operator delete(relations);
         return false;
     }
 
     if (!SinglePlayer())
-        UpdateSavedCharacter(savedPos, savedOrient, rank, relations, relationCount);
+        UpdateSavedCharacter(savedPos, savedOrient, rank, relations.data(), relationCount);
 
-    operator delete(relations);
     return true;
 }
 

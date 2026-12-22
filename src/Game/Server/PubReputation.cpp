@@ -111,8 +111,8 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
         info.Rank = 0;
         info.RelationCount = 0;
         info.VibeHandle = *vibeHandle;
-        info.Relations = static_cast< ::Reputation::Relation*>(
-            ::operator new(GlobalReputation::GroupCount() * sizeof(GlobalReputation::Relation)));
+        std::vector<GlobalReputation::Relation> relations(GlobalReputation::GroupCount());
+        info.Relations = relations.data();
         wchar_t const* vibeName = nullptr;
         GlobalReputation::Vibe::Get(info.VibeHandle, info.Affiliation, info.Rank,
                                     info.RelationCount, info.Relations, info.NameA,
@@ -130,7 +130,6 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
         {
             g_ClientInterface->SendServerSetReputation(active->ClientID, info);
         }
-        ::operator delete(info.Relations);
         return;
     }
 

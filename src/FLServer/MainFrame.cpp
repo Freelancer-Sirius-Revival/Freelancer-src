@@ -22,6 +22,7 @@
 #include <string.h>
 #include <limits.h>
 #include <algorithm>
+#include <vector>
 
 // Constants local to this file.
 namespace
@@ -82,16 +83,15 @@ namespace
 			return false;
 		}
 		DWORD bytes = GetFileSize(file, NULL);
-		char* buffer = (bytes != INVALID_FILE_SIZE && bytes != 0) ? (char*)malloc(bytes) : NULL;
+		std::vector<char> text(bytes != INVALID_FILE_SIZE ? bytes : 0);
 		DWORD bytesRead = 0;
-		bool read = buffer != NULL && ReadFile(file, buffer, bytes, &bytesRead, NULL) != FALSE &&
+		bool read = !text.empty() && ReadFile(file, text.data(), bytes, &bytesRead, NULL) != FALSE &&
 			bytesRead == bytes;
 		CloseHandle(file);
 
 		// OpenMemory keeps its own copy of the text.
 		INIReader reader;
-		bool open = read && reader.OpenMemory(buffer, bytes);
-		free(buffer);
+		bool open = read && reader.OpenMemory(text.data(), bytes);
 		if (!open || !reader.ReadHeader())
 		{
 			return false;

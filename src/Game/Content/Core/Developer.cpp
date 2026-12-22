@@ -12,6 +12,7 @@
 
 #include <stdlib.h>
 #include <windows.h>
+#include <vector>
 
 // Helpers local to this file.
 namespace
@@ -39,19 +40,16 @@ namespace
         if (file == INVALID_HANDLE_VALUE)
             return;
         DWORD const bytes = GetFileSize(file, nullptr);
-        char* const buffer = (bytes != INVALID_FILE_SIZE && bytes != 0)
-                                 ? static_cast<char*>(malloc(bytes))
-                                 : nullptr;
+        std::vector<char> text(bytes != INVALID_FILE_SIZE ? bytes : 0);
         DWORD bytesRead = 0;
-        bool const read = buffer != nullptr &&
-                           ReadFile(file, buffer, bytes, &bytesRead, nullptr) != FALSE &&
+        bool const read = !text.empty() &&
+                           ReadFile(file, text.data(), bytes, &bytesRead, nullptr) != FALSE &&
                            bytesRead == bytes;
         CloseHandle(file);
 
         // OpenMemory keeps its own copy of the text.
         INIReader reader;
-        bool const open = read && reader.OpenMemory(buffer, bytes);
-        free(buffer);
+        bool const open = read && reader.OpenMemory(text.data(), bytes);
         if (!open)
             return;
         if (!reader.ReadHeader())
