@@ -250,7 +250,7 @@ double BearingAngleToPoint(IObjInspect const* self, Vector const& comparisonPoin
 // normalize(-forward).
 //
 //   * If forward is near-zero (|forward|^2 < 0.0001), out becomes
-//     the all-zero matrix.
+//     reference.
 //   * If upHint is supplied and is not within ~2.56 degrees of parallel to Z
 //     (|dot(upHint,Z)| < 0.999): Right = normalize(cross(upHint, Z)), and
 //     Up' = cross(Z, Right), not re-normalized.

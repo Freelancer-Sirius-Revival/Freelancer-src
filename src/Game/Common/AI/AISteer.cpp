@@ -24,8 +24,8 @@ namespace
 {
     // A direction shorter than this is not normalised: it becomes zero.
     constexpr float MIN_DIRECTION_LENGTH = 0.01f;
-    // BuildOrientationBasis: a forward vector with a squared length below this gives an
-    // unset matrix; an up hint whose cosine with the forward axis reaches the bound is not used.
+    // BuildOrientationBasis: a forward vector with a squared length below this gives the
+    // reference frame; an up hint whose cosine with the forward axis reaches the bound is not used.
     constexpr double MIN_FORWARD_LENGTH_SQUARED = 0.0001;
     constexpr double UP_HINT_PARALLEL_COSINE = 0.999;
     // Two unit vectors whose cosine reaches this count as parallel.
@@ -106,12 +106,11 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
 
     Vector zRaw = -forward;
 
-    // A very short forward vector takes the early exit before any matrix entries
-    // have been assigned. The default Matrix constructor leaves them uninitialized.
+    // A very short forward vector gives no direction: the result is the reference frame.
     double const zRawSq = ((double)zRaw.y * zRaw.y + (double)zRaw.z * zRaw.z) + (double)zRaw.x * zRaw.x;
     if (zRawSq < MIN_FORWARD_LENGTH_SQUARED)
     {
-        out = result;
+        out = reference;
         return;
     }
 
