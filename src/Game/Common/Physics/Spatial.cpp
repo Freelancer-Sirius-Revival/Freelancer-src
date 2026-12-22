@@ -1,5 +1,4 @@
-// Spatial partitions: NewSpatial and FreeSpatial, CBspPartition, CLinearPartition and the pool
-// every BSP node is allocated from.
+// Spatial partitions: NewSpatial and FreeSpatial, CBspPartition and CLinearPartition.
 //
 // The partitions answer sphere, frustum and ray queries over a set of objects. The classes are
 // declared in Spatial.h.
@@ -12,9 +11,8 @@
 #include "DACOM/CallDacomStricmp.h"
 
 #include <cmath>
-#include <cstdlib>
 #include <cstring>
-#include <list>
+#include <memory>
 #include <vector>
 
 #include "Math/X87Trig.h"
@@ -131,7 +129,6 @@ namespace
 
     int const BSP_LEAF_CAPACITY = 8;
     int const BSP_INVALID_SCORE = 9999;
-    unsigned const BSP_NODES_PER_BLOCK = 200;
     int const BSP_OPPOSITE_SIDE_MASK = BSP_BEYOND ^ BSP_BEHIND;
 
     // A valid split leaves at least two groups occupied.
@@ -469,7 +466,7 @@ namespace
     struct SpatialNode
     {
         SpatialPlane Plane;
-        SpatialNode* Children[BSP_SIDE_COUNT];
+        std::unique_ptr<SpatialNode> Children[BSP_SIDE_COUNT];
         SpatialEntry Slots[BSP_LEAF_CAPACITY];
 
         bool HasFreeSlot() const { return Slots[BSP_LEAF_CAPACITY - 1].Object == nullptr; }
@@ -504,6 +501,13 @@ namespace
             return true;
         }
 
+        // Puts a new, empty node on the side and returns it.
+        SpatialNode* AddChild(int side)
+        {
+            Children[side] = std::make_unique<SpatialNode>();
+            return Children[side].get();
+        }
+
         // The node holding object, searching this node's used slots and then the
         // three children depth first.
         // Retail: 0x0632f140
@@ -517,11 +521,11 @@ namespace
                     return this;
                 }
             }
-            for (int child = 0; child < BSP_SIDE_COUNT; ++child)
+            for (std::unique_ptr<SpatialNode> const& child : Children)
             {
-                if (Children[child] != nullptr)
+                if (child != nullptr)
                 {
-                    SpatialNode* const found = Children[child]->FindObject(object);
+                    SpatialNode* const found = child->FindObject(object);
                     if (found != nullptr)
                     {
                         return found;
@@ -532,143 +536,6 @@ namespace
         }
     };
 
-    // The zeroed node every new node is copied from, built on first use.
-    SpatialNode const& SpatialNodeTemplate()
-    {
-        static SpatialNode const templateObject = []()
-        {
-            SpatialNode node;
-            memset(&node, 0, sizeof(node));
-            return node;
-        }();
-        return templateObject;
-    }
-
-    // The one list every BSP node of every partition lives in. Nodes are carved from 200-node
-    // malloc blocks (BuyNode) and go back onto a free chain when erased; the blocks are
-    // released only when the list is destroyed at exit.
-    class SpatialNodeList
-    {
-    public:
-        SpatialNodeList();
-        ~SpatialNodeList();
-
-        // Append a copy of the template and return its value.
-        SpatialNode* PushBack();
-
-        // Unlink the list node whose value is node, if any, and chain it onto the free nodes.
-        void Erase(SpatialNode* node);
-
-    private:
-        struct FListNode
-        {
-            FListNode* Next;    // also the free-chain link
-            FListNode* Prev;
-            SpatialNode Value;
-        };
-
-        // One malloc block of m_Blocks.
-        struct Block
-        {
-            FListNode* Memory; // BSP_NODES_PER_BLOCK nodes
-        };
-
-        FListNode* BuyNode();
-
-        std::list<Block> m_Blocks;
-        FListNode* m_FreeNodes;
-        FListNode* m_Head;
-    };
-
-    // Retail: 0x0632e850
-    SpatialNodeList::SpatialNodeList()
-        : m_FreeNodes(nullptr), m_Head(nullptr)
-    {
-        m_Head = BuyNode();
-        m_Head->Next = m_Head;
-        m_Head->Prev = m_Head;
-    }
-
-    // Retail: 0x06331950
-    SpatialNodeList::~SpatialNodeList()
-    {
-        // Every node, then the head, goes onto the free chain; then the blocks are freed.
-        FListNode* node = m_Head->Next;
-        while (node != m_Head)
-        {
-            FListNode* const next = node->Next;
-            node->Prev->Next = node->Next;
-            node->Next->Prev = node->Prev;
-            node->Next = m_FreeNodes;
-            m_FreeNodes = node;
-            node = next;
-        }
-        m_Head->Next = m_FreeNodes;
-        m_FreeNodes = m_Head;
-        for (std::list<Block>::iterator it = m_Blocks.begin(); it != m_Blocks.end(); ++it)
-        {
-            if (it->Memory != nullptr)
-                free(it->Memory);
-        }
-        m_Blocks.clear();
-    }
-
-    // Take a node from the free list, allocating a whole block when the list is empty.
-    // Retail: 0x06332140
-    SpatialNodeList::FListNode* SpatialNodeList::BuyNode()
-    {
-        if (m_FreeNodes == nullptr)
-        {
-            Block block;
-            block.Memory = nullptr;
-            m_Blocks.push_back(block);
-            Block& added = m_Blocks.back();
-            unsigned const bytes = (unsigned)sizeof(FListNode) * BSP_NODES_PER_BLOCK;
-            added.Memory = static_cast<FListNode*>(malloc(bytes));
-            for (unsigned index = 0; index < BSP_NODES_PER_BLOCK; ++index)
-            {
-                FListNode* const node = &added.Memory[index];
-                node->Next = m_FreeNodes;
-                m_FreeNodes = node;
-            }
-        }
-        FListNode* const node = m_FreeNodes;
-        if (node != nullptr)
-        {
-            m_FreeNodes = node->Next;
-        }
-        return node;
-    }
-
-    // Retail: 0x0632f9b0
-    SpatialNode* SpatialNodeList::PushBack()
-    {
-        SpatialNode const& templateObject = SpatialNodeTemplate();
-        FListNode* const node = BuyNode();
-        node->Next = m_Head;
-        node->Prev = m_Head->Prev;
-        m_Head->Prev = node;
-        node->Prev->Next = node;
-        node->Value = templateObject;
-        return &m_Head->Prev->Value;
-    }
-
-    void SpatialNodeList::Erase(SpatialNode* value)
-    {
-        for (FListNode* node = m_Head->Next; node != m_Head; node = node->Next)
-        {
-            if (&node->Value != value)
-                continue;
-
-            node->Prev->Next = node->Next;
-            node->Next->Prev = node->Prev;
-            node->Next = m_FreeNodes;
-            m_FreeNodes = node;
-            return;
-        }
-    }
-
-    SpatialNodeList s_SpatialNodes;
 } // namespace
 
 // ============================================================================
@@ -749,22 +616,13 @@ public:
 struct CBspPartition : public ISpatialPartition  // retail: BspPartition
 {
 private:
-    SpatialNode* m_Root;
+    std::unique_ptr<SpatialNode> m_Root;
 
 public:
-    CBspPartition() : m_Root(nullptr) {}
-
-    // The same teardown as Clear.
-    // Retail: 0x06331890
-    virtual ~CBspPartition() override
-    {
-        Release();
-    }
-
     // Retail: 0x0632eed0
     virtual void Clear() override
     {
-        Release();
+        m_Root.reset();
     }
 
     virtual void Remove(void* object) override;
@@ -775,8 +633,6 @@ public:
     virtual int QueryRay(SpatialRay const* ray, SpatialQueryResult* result) override;
 
 private:
-    void Release();
-    void FreeNode(SpatialNode* node);
     void InsertWalk(SpatialNode* node, SpatialEntry const* entry);
     void InsertSplit(SpatialNode* node, SpatialEntry const* entry);
     SpatialPlane SplitEntries(std::vector<SpatialEntry> const& entries, std::vector<SpatialEntry>& touching,
@@ -865,40 +721,6 @@ namespace
     }
 } // namespace
 
-void CBspPartition::Release()
-{
-    if (m_Root == nullptr)
-    {
-        return;
-    }
-    if (m_Root->IsSplit())
-    {
-        for (int child = 0; child < BSP_SIDE_COUNT; ++child)
-        {
-            FreeNode(m_Root->Children[child]);
-        }
-    }
-    s_SpatialNodes.Erase(m_Root);
-    m_Root = nullptr;
-}
-
-// Retail: 0x0632efa0
-void CBspPartition::FreeNode(SpatialNode* node)
-{
-    if (node == nullptr)
-    {
-        return;
-    }
-    if (node->IsSplit())
-    {
-        for (int child = 0; child < BSP_SIDE_COUNT; ++child)
-        {
-            FreeNode(node->Children[child]);
-        }
-    }
-    s_SpatialNodes.Erase(node);
-}
-
 // Remove the first match without rebalancing the tree.
 // Retail: 0x0632f060
 void CBspPartition::Remove(void* object)
@@ -914,7 +736,7 @@ void CBspPartition::Remove(void* object)
     {
         if (m_Root->Slots[index].Object == object)
         {
-            node = m_Root;
+            node = m_Root.get();
             break;
         }
     }
@@ -950,7 +772,7 @@ void CBspPartition::Remove(void* object)
 // Retail: 0x0632f1b0
 void CBspPartition::Add(SpatialEntry const* entry)
 {
-    SpatialNode* node = m_Root;
+    SpatialNode* node = m_Root.get();
     if (node != nullptr)
     {
         if (node->IsSplit())
@@ -969,16 +791,14 @@ void CBspPartition::Add(SpatialEntry const* entry)
             {
                 SpatialEntry& slot = node->Slots[index];
                 int const side = node->Plane.Classify(slot.Position, slot.Radius);
-                SpatialNode* child = node->Children[side];
+                SpatialNode* child = node->Children[side].get();
                 if (child != nullptr)
                 {
                     InsertSplit(child, &slot);
                 }
                 else
                 {
-                    child = s_SpatialNodes.PushBack();
-                    node->Children[side] = child;
-                    child->AddEntry(slot);
+                    node->AddChild(side)->AddEntry(slot);
                 }
                 slot.Object = nullptr;
             }
@@ -989,8 +809,8 @@ void CBspPartition::Add(SpatialEntry const* entry)
 
     // The first root is a split node on the plane x = 0 (normal (1,0,0) normalised in place,
     // distance (z + y + x) * 0).
-    node = s_SpatialNodes.PushBack();
-    m_Root = node;
+    m_Root = std::make_unique<SpatialNode>();
+    node = m_Root.get();
     node->Plane.Normal.x = 1.0f;
     node->Plane.Normal.y = 0.0f;
     node->Plane.Normal.z = 0.0f;
@@ -1032,12 +852,10 @@ void CBspPartition::InsertWalk(SpatialNode* node, SpatialEntry const* entry)
     {
         // Written out in place: ((n.y*p.y + n.z*p.z) + p.x*n.x) - d, the same value as Classify.
         int const side = node->Plane.Classify(entry->Position, entry->Radius);
-        SpatialNode* child = node->Children[side];
+        SpatialNode* child = node->Children[side].get();
         if (child == nullptr)
         {
-            child = s_SpatialNodes.PushBack();
-            node->Children[side] = child;
-            child->AddEntry(*entry);
+            node->AddChild(side)->AddEntry(*entry);
             return;
         }
         if (!child->IsSplit())
@@ -1114,31 +932,27 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
             {
                 SpatialEntry& slot = node->Slots[index];
                 int const side = node->Plane.Classify(slot.Position, slot.Radius);
-                SpatialNode* child = node->Children[side];
+                SpatialNode* child = node->Children[side].get();
                 if (child != nullptr)
                 {
                     InsertSplit(child, &slot);
                 }
                 else
                 {
-                    child = s_SpatialNodes.PushBack();
-                    node->Children[side] = child;
-                    child->AddEntry(slot);
+                    node->AddChild(side)->AddEntry(slot);
                 }
                 slot.Object = nullptr;
             }
         }
 
         int const side = node->Plane.Classify(entry->Position, entry->Radius);
-        SpatialNode* child = node->Children[side];
+        SpatialNode* child = node->Children[side].get();
         if (child != nullptr)
         {
             node = child;
             continue;
         }
-        child = s_SpatialNodes.PushBack();
-        node->Children[side] = child;
-        child->AddEntry(*entry);
+        node->AddChild(side)->AddEntry(*entry);
         return;
     }
 }
@@ -1233,7 +1047,7 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
     {
         return;
     }
-    m_Root = s_SpatialNodes.PushBack();
+    m_Root = std::make_unique<SpatialNode>();
     if (all.size() <= BSP_LEAF_CAPACITY)
     {
         for (size_t index = 0; index < all.size(); ++index)
@@ -1249,19 +1063,15 @@ void CBspPartition::AddArray(SpatialEntry const* entries, unsigned count)
     m_Root->Plane = SplitEntries(all, touching, beyond, behind);
     for (size_t index = 0; index < touching.size(); ++index)
     {
-        InsertWalk(m_Root, &touching[index]);
+        InsertWalk(m_Root.get(), &touching[index]);
     }
     if (!beyond.empty())
     {
-        SpatialNode* const child = s_SpatialNodes.PushBack();
-        m_Root->Children[BSP_BEYOND] = child;
-        Build(child, beyond);
+        Build(m_Root->AddChild(BSP_BEYOND), beyond);
     }
     if (!behind.empty())
     {
-        SpatialNode* const child = s_SpatialNodes.PushBack();
-        m_Root->Children[BSP_BEHIND] = child;
-        Build(child, behind);
+        Build(m_Root->AddChild(BSP_BEHIND), behind);
     }
 }
 
@@ -1340,29 +1150,23 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     {
         SpatialEntry const& entry = touching[index];
         int const side = node->Plane.Classify(entry.Position, entry.Radius);
-        SpatialNode* child = node->Children[side];
+        SpatialNode* child = node->Children[side].get();
         if (child != nullptr)
         {
             InsertSplit(child, &entry);
         }
         else
         {
-            child = s_SpatialNodes.PushBack();
-            node->Children[side] = child;
-            child->AddEntry(entry);
+            node->AddChild(side)->AddEntry(entry);
         }
     }
     if (!beyond.empty())
     {
-        SpatialNode* const child = s_SpatialNodes.PushBack();
-        node->Children[BSP_BEYOND] = child;
-        Build(child, beyond);
+        Build(node->AddChild(BSP_BEYOND), beyond);
     }
     if (!behind.empty())
     {
-        SpatialNode* const child = s_SpatialNodes.PushBack();
-        node->Children[BSP_BEHIND] = child;
-        Build(child, behind);
+        Build(node->AddChild(BSP_BEHIND), behind);
     }
 }
 
@@ -1404,7 +1208,7 @@ int CBspPartition::QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryRe
 // Retail: 0x063315b0
 int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result)
 {
-    SpatialNode* node = m_Root;
+    SpatialNode* node = m_Root.get();
     while (node != nullptr)
     {
         if (!node->IsSplit())
@@ -1430,18 +1234,18 @@ int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResul
         double const s = DotZyx(sphere->center, node->Plane.Normal) - node->Plane.Distance;
         if (s > sphere->radius)
         {
-            QuerySphereNode(node->Children[BSP_BEYOND], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEYOND].get(), sphere, result);
         }
         else if (s < -(double)sphere->radius)
         {
-            QuerySphereNode(node->Children[BSP_BEHIND], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEHIND].get(), sphere, result);
         }
         else
         {
-            QuerySphereNode(node->Children[BSP_BEYOND], sphere, result);
-            QuerySphereNode(node->Children[BSP_BEHIND], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEYOND].get(), sphere, result);
+            QuerySphereNode(node->Children[BSP_BEHIND].get(), sphere, result);
         }
-        node = node->Children[BSP_TOUCHING];
+        node = node->Children[BSP_TOUCHING].get();
     }
     return (int)result->Count;
 }
@@ -1479,18 +1283,18 @@ void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* s
                           (double)node->Plane.Normal.x * sphere->center.x) - node->Plane.Distance;
         if (s > sphere->radius)
         {
-            QuerySphereNode(node->Children[BSP_BEYOND], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEYOND].get(), sphere, result);
         }
         else if (s < -(double)sphere->radius)
         {
-            QuerySphereNode(node->Children[BSP_BEHIND], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEHIND].get(), sphere, result);
         }
         else
         {
-            QuerySphereNode(node->Children[BSP_BEYOND], sphere, result);
-            QuerySphereNode(node->Children[BSP_BEHIND], sphere, result);
+            QuerySphereNode(node->Children[BSP_BEYOND].get(), sphere, result);
+            QuerySphereNode(node->Children[BSP_BEHIND].get(), sphere, result);
         }
-        node = node->Children[BSP_TOUCHING];
+        node = node->Children[BSP_TOUCHING].get();
     }
 }
 
@@ -1499,7 +1303,7 @@ void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* s
 // Retail: 0x06330e70
 int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
 {
-    SpatialNode* const node = m_Root;
+    SpatialNode* const node = m_Root.get();
     if (node == nullptr)
     {
         return (int)result->Count;
@@ -1525,7 +1329,7 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
 
     if (node->Children[BSP_TOUCHING] != nullptr)
     {
-        QueryRayNode(node->Children[BSP_TOUCHING], ray, result);
+        QueryRayNode(node->Children[BSP_TOUCHING].get(), ray, result);
     }
     Vector hit;
     int side = BSP_TOUCHING;
@@ -1533,7 +1337,7 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
     {
         if (node->Children[side] != nullptr)
         {
-            QueryRayNode(node->Children[side], ray, result);
+            QueryRayNode(node->Children[side].get(), ray, result);
         }
         return (int)result->Count;
     }
@@ -1549,7 +1353,7 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
         nearRay.Length = (float)(std::sqrt(((double)toHit.z * toHit.z +
                                                     (double)toHit.x * toHit.x) +
                                                    (double)toHit.y * toHit.y));
-        QueryRayNode(node->Children[side], &nearRay, result);
+        QueryRayNode(node->Children[side].get(), &nearRay, result);
     }
     if (node->Children[other] == nullptr)
         return (int)result->Count;
@@ -1559,7 +1363,7 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
     farRay.Origin = hit;
     farRay.Direction = ray->Direction;
     farRay.Length = ray->Length;
-    QueryRayNode(node->Children[other], &farRay, result);
+    QueryRayNode(node->Children[other].get(), &farRay, result);
     return (int)result->Count;
 }
 
@@ -1591,7 +1395,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
 
         if (node->Children[BSP_TOUCHING] != nullptr)
         {
-            QueryRayNode(node->Children[BSP_TOUCHING], ray, result);
+            QueryRayNode(node->Children[BSP_TOUCHING].get(), ray, result);
         }
         double const s = DotZyx(ray->Origin, node->Plane.Normal) - node->Plane.Distance;
         double const dn = ((double)ray->Direction.z * node->Plane.Normal.z +
@@ -1621,13 +1425,13 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
         }
         if (!crosses)
         {
-            node = node->Children[side];
+            node = node->Children[side].get();
             continue;
         }
 
         Vector const hit = AddVectors(ray->Origin, Scale(ray->Direction, t));
         int const other = side ^ BSP_OPPOSITE_SIDE_MASK;
-        SpatialNode* const nearChild = node->Children[side];
+        SpatialNode* const nearChild = node->Children[side].get();
         if (nearChild != nullptr)
         {
             // Unrounded differences on the x87 stack; only the length is stored.
@@ -1640,7 +1444,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
             nearRay.Length = (float)(std::sqrt((dz * dz + dx * dx) + dy * dy));
             QueryRayNode(nearChild, &nearRay, result);
         }
-        SpatialNode* const farChild = node->Children[other];
+        SpatialNode* const farChild = node->Children[other].get();
         if (farChild == nullptr)
         {
             return;
