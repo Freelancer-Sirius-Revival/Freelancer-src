@@ -1066,12 +1066,7 @@ CActSetInitialPlayerPos::CActSetInitialPlayerPos(CMissionScript* mission)
 void CActSetInitialPlayerPos::Parse(INIReader& reader)
 {
     m_Position = reader.GetVector();
-    Quaternion rotation;
-    rotation.z = reader.GetValueFloat(6);
-    rotation.y = reader.GetValueFloat(5);
-    rotation.x = reader.GetValueFloat(4);
-    rotation.w = reader.GetValueFloat(3);
-    m_Orientation = QuaternionToMatrix(rotation);
+    m_Orientation = QuaternionToMatrix(ReadQuaternion(reader, 3));
 }
 
 // Retail: 0x06ecdad0
@@ -2096,10 +2091,7 @@ CActSetOrient::CActSetOrient(CMissionScript* mission)
 void CActSetOrient::Parse(INIReader& reader)
 {
     m_Label = reader.GetValueString(0);
-    m_Orientation.w = reader.GetValueFloat(1);
-    m_Orientation.x = reader.GetValueFloat(2);
-    m_Orientation.y = reader.GetValueFloat(3);
-    m_Orientation.z = reader.GetValueFloat(4);
+    m_Orientation = ReadQuaternion(reader, 1);
 }
 
 // Retail: 0x06ec9470
@@ -2124,18 +2116,20 @@ void CActSetOrient::Execute()
 // Helpers local to this file.
 namespace
 {
-    Quaternion NormalizeQuaternion(float w, float x, float y, float z)
+    // Reads w, x, y, z from the value index first on. They need not have the length 1.
+    Matrix ReadOrientation(INIReader& reader, unsigned int first)
     {
-        double const scale = 1.0 / std::sqrt((double)w * w +
-                                              (double)x * x +
-                                              (double)y * y +
-                                              (double)z * z);
-        Quaternion result;
-        result.w = (float)(scale * w);
-        result.x = (float)(scale * x);
-        result.y = (float)(scale * y);
-        result.z = (float)(scale * z);
-        return result;
+        Quaternion const read = ReadQuaternion(reader, first);
+        double const scale = 1.0 / std::sqrt((double)read.w * read.w +
+                                              (double)read.x * read.x +
+                                              (double)read.y * read.y +
+                                              (double)read.z * read.z);
+        Quaternion unit;
+        unit.w = (float)(scale * read.w);
+        unit.x = (float)(scale * read.x);
+        unit.y = (float)(scale * read.y);
+        unit.z = (float)(scale * read.z);
+        return QuaternionToMatrix(unit);
     }
 
     void ParseRelocation(INIReader& reader, FixedString<0x30>* label, Transform* placement)
@@ -2144,12 +2138,7 @@ namespace
         placement->translation = reader.GetVector(1);
         if (reader.IsValueEmpty(4))
             return;
-        float const quatZ = reader.GetValueFloat(7);
-        float const quatY = reader.GetValueFloat(6);
-        float const quatX = reader.GetValueFloat(5);
-        float const quatW = reader.GetValueFloat(4);
-        Quaternion const rotation = NormalizeQuaternion(quatW, quatX, quatY, quatZ);
-        placement->rotation = QuaternionToMatrix(rotation);
+        placement->rotation = ReadOrientation(reader, 4);
     }
 } // namespace
 
@@ -2340,12 +2329,7 @@ CActStaticCam::CActStaticCam(CMissionScript* mission)
 void CActStaticCam::Parse(INIReader& reader)
 {
     m_Camera.translation = reader.GetVector();
-    float const quatZ = reader.GetValueFloat(6);
-    float const quatY = reader.GetValueFloat(5);
-    float const quatX = reader.GetValueFloat(4);
-    float const quatW = reader.GetValueFloat(3);
-    Quaternion const rotation = NormalizeQuaternion(quatW, quatX, quatY, quatZ);
-    m_Camera.rotation = QuaternionToMatrix(rotation);
+    m_Camera.rotation = ReadOrientation(reader, 3);
     if (!reader.IsValueEmpty(7))
         m_Fov = reader.GetValueFloat(7);
     if (!reader.IsValueEmpty(8))
@@ -2799,16 +2783,6 @@ void CActSetVibeShipToLbl::Execute()
 // Helpers local to this file.
 namespace
 {
-    void ParseSpawnRotation(INIReader& reader, int first, Matrix* out)
-    {
-        float const z = reader.GetValueFloat(first + 3);
-        float const y = reader.GetValueFloat(first + 2);
-        float const x = reader.GetValueFloat(first + 1);
-        float const w = reader.GetValueFloat(first);
-        Quaternion const rotation = NormalizeQuaternion(w, x, y, z);
-        *out = QuaternionToMatrix(rotation);
-    }
-
     std::list<MissionShipGroup>::iterator FindShipGroup(CMissionScript* script,
                                                          FixedString<0x30> const* name)
     {
@@ -2915,7 +2889,7 @@ void CActSpawnShip::Parse(INIReader& reader)
     if (reader.IsValueEmpty(5))
         return;
     m_Orientation = true;
-    ParseSpawnRotation(reader, 5, &m_Placement.rotation);
+    m_Placement.rotation = ReadOrientation(reader, 5);
 }
 
 // "no_ol" keeps the record's objectives; an empty name also keeps its placement.
@@ -3027,7 +3001,7 @@ namespace
         if (reader.IsValueEmpty(4))
             return;
         *orientation = true;
-        ParseSpawnRotation(reader, 4, &placement->rotation);
+        placement->rotation = ReadOrientation(reader, 4);
     }
 } // namespace
 

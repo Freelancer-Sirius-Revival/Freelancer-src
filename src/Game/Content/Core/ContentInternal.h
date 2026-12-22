@@ -63,6 +63,10 @@ bool ContentMissionsCannotFail();
 // relativePath is below the data path.
 bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader);
 
+// Reads w, x, y, z from the value index first on, not normalized. 0, 0, 0, 0 is no orientation: it
+// gives 1, 0, 0, 0 and an error in the log.
+Quaternion ReadQuaternion(INIReader& reader, unsigned int first);
+
 void GetRelativeSpawnPosition(Transform const& anchor, float heading, float range, Vector& position);
 // Turns out so that its positive Z axis points away from the anchor.
 void __cdecl PlaceFacingAnchor(Transform const* anchor, float const* heading, float const* range,

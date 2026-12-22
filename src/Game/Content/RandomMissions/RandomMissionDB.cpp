@@ -465,12 +465,8 @@ void __cdecl LoadSolarFormations(INIReader* reader)
                 if (!reader->IsValueEmpty(5))
                 {
                     // Values 5 to 8 are a quaternion (w, x, y, z), which is normalized here.
-                    Quaternion quat;
-                    quat.w = reader->GetValueFloat(5);
-                    quat.x = reader->GetValueFloat(6);
-                    quat.y = reader->GetValueFloat(7);
-                    float const lastZ = reader->GetValueFloat(8);
-                    double const sum = (double)lastZ * lastZ +
+                    Quaternion quat = ReadQuaternion(*reader, 5);
+                    double const sum = (double)quat.z * quat.z +
                                        (double)quat.y * quat.y +
                                        (double)quat.x * quat.x +
                                        (double)quat.w * quat.w;
@@ -478,7 +474,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
                     quat.w = (float)(quat.w * invLength);
                     quat.x = (float)(quat.x * invLength);
                     quat.y = (float)(quat.y * invLength);
-                    quat.z = (float)(invLength * lastZ);
+                    quat.z = (float)(invLength * quat.z);
 
                     slot.Orientation = QuaternionToMatrix(quat);
                 }

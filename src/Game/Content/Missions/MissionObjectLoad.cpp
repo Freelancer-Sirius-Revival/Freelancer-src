@@ -39,20 +39,16 @@ namespace
     // The quaternion is w, x, y, z and need not have the length 1.
     void ReadMissionOrientation(INIReader* reader, Matrix* outMatrix)
     {
-        float const y = reader->GetValueFloat(2);
-        float const x = reader->GetValueFloat(1);
-        float const w = reader->GetValueFloat(0);
-        float const z = reader->GetValueFloat(3);
-
-        double const length = std::sqrt((double)w * w + (double)x * x +
-                                        (double)y * y + (double)z * z);
+        Quaternion const read = ReadQuaternion(*reader, 0);
+        double const length = std::sqrt((double)read.w * read.w + (double)read.x * read.x +
+                                        (double)read.y * read.y + (double)read.z * read.z);
         double const inverse = 1.0 / length;
 
         Quaternion quat;
-        quat.w = (float)(w * inverse);
-        quat.x = (float)(x * inverse);
-        quat.y = (float)(y * inverse);
-        quat.z = (float)(z * inverse);
+        quat.w = (float)(read.w * inverse);
+        quat.x = (float)(read.x * inverse);
+        quat.y = (float)(read.y * inverse);
+        quat.z = (float)(read.z * inverse);
 
         *outMatrix = QuaternionToMatrix(quat);
     }
@@ -125,18 +121,15 @@ namespace
     // The same for [MsnSolar] and ship records.
     void ReadMissionSolarOrientation(INIReader* reader, Matrix* outMatrix)
     {
-        float const y = reader->GetValueFloat(2);
-        float const x = reader->GetValueFloat(1);
-        float const w = reader->GetValueFloat(0);
-        float const z = reader->GetValueFloat(3);
-        double const sum = (double)w * w + (double)z * z +
-                           (double)y * y + (double)x * x;
+        Quaternion const read = ReadQuaternion(*reader, 0);
+        double const sum = (double)read.w * read.w + (double)read.z * read.z +
+                           (double)read.y * read.y + (double)read.x * read.x;
         float const inverse = (float)(1.0 / std::sqrt(sum));
         Quaternion quat;
-        quat.w = (float)((double)w * inverse);
-        quat.x = (float)((double)inverse * x);
-        quat.y = (float)((double)inverse * y);
-        quat.z = (float)((double)inverse * z);
+        quat.w = (float)((double)read.w * inverse);
+        quat.x = (float)((double)inverse * read.x);
+        quat.y = (float)((double)inverse * read.y);
+        quat.z = (float)((double)inverse * read.z);
         *outMatrix = QuaternionToMatrix(quat);
     }
 
@@ -657,8 +650,7 @@ void CMissionObject::LoadMission(INIReader* reader)
         {
             // The first value must be "nickname", else the section is skipped. Of two dialogs
             // with one id the first is kept.
-            reader->ReadValue();
-            if (reader->IsValue("nickname"))
+            if (reader->ReadValue() && reader->IsValue("nickname"))
             {
                 unsigned int dialogID = CreateID(reader->GetValueString(0));
                 MissionDialog dialog;

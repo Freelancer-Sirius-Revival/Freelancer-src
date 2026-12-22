@@ -1,4 +1,4 @@
-// OpenContentDataINI and PlaceFacingAnchor.
+// OpenContentDataINI, ReadQuaternion and PlaceFacingAnchor.
 //
 // Retail: Content.dll.
 
@@ -21,6 +21,23 @@ bool __cdecl OpenContentDataINI(char const* relativePath, INIReader* reader)
     dataFileSystem->GetFileSysPath(dataDir, MAX_PATH);
     _makepath(fullPath, nullptr, dataDir, relativePath, nullptr);
     return reader->Open(fullPath, false);
+}
+
+Quaternion ReadQuaternion(INIReader& reader, unsigned int first)
+{
+    Quaternion quat;
+    quat.w = reader.GetValueFloat(first);
+    quat.x = reader.GetValueFloat(first + 1);
+    quat.y = reader.GetValueFloat(first + 2);
+    quat.z = reader.GetValueFloat(first + 3);
+    if (quat.w != 0.0f || quat.x != 0.0f || quat.y != 0.0f || quat.z != 0.0f)
+        return quat;
+
+    g_Fdump(FDUMP_ERROR,
+            "%s(%d) : *** ERROR: %s: [%s] %s: the orientation is 0, 0, 0, 0; 1, 0, 0, 0 is used\n",
+            __FILE__, __LINE__, reader.GetFileName(), reader.GetHeaderPtr(), reader.GetLinePtr());
+    quat.w = 1.0f;
+    return quat;
 }
 
 void GetRelativeSpawnPosition(Transform const& anchor, float heading, float range, Vector& position)
