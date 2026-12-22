@@ -312,10 +312,6 @@ MSVC_TOLERANCE_ARGS = [
     # (sizeof(CClientGameobj::m_HitEffects) in a static_assert of GameObj.cpp,
     # CliAsteroidMed.cpp and RoomControl.cpp); clang does.
     "-fno-access-control",
-    # MSVC accepts __declspec(naked) on member functions (the FastDot assembly routines of
-    # X86Math.cpp); clang allows it on non-member functions only. The empty __declspec()
-    # that remains is valid, and the explorer records no attributes.
-    "-Dnaked=",
 ]
 
 # Translation units that still do not parse cleanly, with the reason. `extract` prints

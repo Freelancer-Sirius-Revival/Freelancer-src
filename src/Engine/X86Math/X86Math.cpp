@@ -1,13 +1,15 @@
 // The 3DMathEngine component: matrix, transform, quaternion and vector operations behind
 // CI3DMathEngine, with a fast reciprocal square root table.
 //
-// One object serves both CI3DMathEngine and the component factory (two vtables). Results follow
-// fixed x87 operation orders, so several functions use inline assembly. The ABI is
+// One object serves both CI3DMathEngine and the component factory (two vtables). The module is
+// compiled for the x87 unit, and the results reach physics: the order of the products and sums
+// and the places where a value is rounded to float are part of the result. The ABI is
 // src/include/X86Math/X86Math.h and Math3D.h; docs/re/x86math.md describes how callers obtain the engine.
 //
 // Retail: x86math.dll.
 
 #include "X86Math/X86Math.h"
+#include "Decomp/BitCast.h"
 
 #include <cmath>
 #include <cstddef>
@@ -55,23 +57,16 @@ namespace
     // Reciprocal square root mantissa bytes.
     unsigned char s_InvSqrtTable[INV_SQRT_TABLE_SIZE];
 
-    // Called from DllMain. Fills every entry: the x87 square root, 1.0 in double divided by it,
-    // rounded to float, then (bits + INV_SQRT_BYTE_ROUNDING) >> INV_SQRT_BYTE_SHIFT.
+    // Called from DllMain. Fills every entry: 1.0 divided by the square root in double, rounded to
+    // float, then (bits + INV_SQRT_BYTE_ROUNDING) >> INV_SQRT_BYTE_SHIFT.
     // Retail: 0x06f71010
     void BuildInvSqrtTable()
     {
-        const double one = 1.0;
         for (unsigned int index = 0; index < INV_SQRT_TABLE_SIZE; ++index)
         {
-            unsigned int bits = (index | INV_SQRT_SAMPLE_HIGH_BITS) << INV_SQRT_INDEX_SHIFT;
-            unsigned int recipBits = 0;
-            __asm
-            {
-                fld dword ptr [bits]
-                fsqrt
-                fdivr qword ptr [one]
-                fstp dword ptr [recipBits]
-            }
+            const float sample = BitCast<float>((index | INV_SQRT_SAMPLE_HIGH_BITS) << INV_SQRT_INDEX_SHIFT);
+            const float reciprocalRoot = (float)(1.0 / std::sqrt((double)sample));
+            const unsigned int recipBits = BitCast<unsigned int>(reciprocalRoot);
             s_InvSqrtTable[index] =
                 (unsigned char)((recipBits + INV_SQRT_BYTE_ROUNDING) >> INV_SQRT_BYTE_SHIFT);
         }
@@ -102,6 +97,7 @@ namespace
 
     // Body shared by Rotate and TransformMatrix, on x87. Each component is stored before the
     // next one reads the source, also when dst aliases source.
+    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
     // Retail: 0x06f71830
     void MulVecByMatrix(Vector& dst, const Matrix& mat, const Vector& source)
     {
@@ -145,6 +141,7 @@ namespace
 
     // Shared InverseRotate/TransposeTransform body. Each
     // output float is stored before the next component reads the source.
+    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
     // Retail: 0x06f718f0
     void MulVecByTranspose(Vector& dst, const Matrix& mat, const Vector& source)
     {
@@ -211,485 +208,6 @@ namespace
         dst.e[0][2] = (source.e[0][1] * source.e[1][2] - source.e[0][2] * source.e[1][1]) * scale;
         dst.e[1][2] = -(source.e[0][0] * source.e[1][2] - source.e[0][2] * source.e[1][0]) * scale;
         dst.e[2][2] = (source.e[0][0] * source.e[1][1] - source.e[0][1] * source.e[1][0]) * scale;
-    }
-
-    // Dot product with one matrix row. Each coefficient is classed as zero, one or other, and
-    // the class triple picks one of FAST_DOT_KERNEL_COUNT kernels that skip the needless multiplies and adds.
-    // Only TransformListMatrix and TransformListXform use it. A kernel takes the vector and
-    // leaves its result on the x87 stack.
-    struct FastDot
-    {
-        float a;
-        float b;
-        float c;
-        float (FastDot::*kernel)(const Vector* vec);
-        int savedOps;
-
-        float FastDotZZZ(const Vector* vec);
-        float FastDotZZO(const Vector* vec);
-        float FastDotZZG(const Vector* vec);
-        float FastDotZOZ(const Vector* vec);
-        float FastDotZOO(const Vector* vec);
-        float FastDotZOG(const Vector* vec);
-        float FastDotZGZ(const Vector* vec);
-        float FastDotZGO(const Vector* vec);
-        float FastDotZGG(const Vector* vec);
-        float FastDotOZZ(const Vector* vec);
-        float FastDotOZO(const Vector* vec);
-        float FastDotOZG(const Vector* vec);
-        float FastDotOOZ(const Vector* vec);
-        float FastDotOOO(const Vector* vec);
-        float FastDotOOG(const Vector* vec);
-        float FastDotOGZ(const Vector* vec);
-        float FastDotOGO(const Vector* vec);
-        float FastDotOGG(const Vector* vec);
-        float FastDotGZZ(const Vector* vec);
-        float FastDotGZO(const Vector* vec);
-        float FastDotGZG(const Vector* vec);
-        float FastDotGOZ(const Vector* vec);
-        float FastDotGOO(const Vector* vec);
-        float FastDotGOG(const Vector* vec);
-        float FastDotGGZ(const Vector* vec);
-        float FastDotGGO(const Vector* vec);
-        float FastDotGGG(const Vector* vec);
-    };
-
-    typedef float (FastDot::*FastDotKernel)(const Vector* vec);
-
-    // The class of a row coefficient: one digit of the kernel index, zero (Z), one (O) or
-    // general (G).
-    enum LaneClass
-    {
-        LANE_ZERO = 0,
-        LANE_ONE = 1,
-        LANE_GENERAL = 2,
-        LANE_CLASS_COUNT = 3
-    };
-
-    // One kernel per class triple.
-    constexpr int FAST_DOT_KERNEL_COUNT = LANE_CLASS_COUNT * LANE_CLASS_COUNT * LANE_CLASS_COUNT;
-
-    // The kernels are used when the three rows together save at least this many operations.
-    constexpr int FAST_DOT_MIN_SAVED_OPS = 4;
-
-    LaneClass ClassifyLane(float x)
-    {
-        if (x == 0.0f)
-            return LANE_ZERO;
-        if (x == 1.0f)
-            return LANE_ONE;
-        return LANE_GENERAL;
-    }
-
-    // All three coefficients are zero: the result is +0.0.
-    __declspec(naked) float FastDot::FastDotZZZ(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            fldz
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotZZO(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotZZG(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.c
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotZOZ(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.y
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotZOO(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fadd dword ptr [eax]Vector.y
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotZOG(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.c
-            fadd dword ptr [eax]Vector.y
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotZGZ(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.b
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotZGO(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.b
-            fadd dword ptr [eax]Vector.z
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotZGG(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.c
-            fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.b
-            faddp st(1), st
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotOZZ(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.x
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotOZO(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fadd dword ptr [eax]Vector.x
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotOZG(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.c
-            fadd dword ptr [eax]Vector.x
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotOOZ(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.y
-            fadd dword ptr [eax]Vector.x
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotOOO(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fadd dword ptr [eax]Vector.y
-            fadd dword ptr [eax]Vector.x
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotOOG(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.c
-            fadd dword ptr [eax]Vector.y
-            fadd dword ptr [eax]Vector.x
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotOGZ(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.b
-            fadd dword ptr [eax]Vector.x
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotOGO(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.b
-            fadd dword ptr [eax]Vector.z
-            fadd dword ptr [eax]Vector.x
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotOGG(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.c
-            fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.b
-            faddp st(1), st
-            fadd dword ptr [eax]Vector.x
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotGZZ(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.a
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotGZO(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.a
-            fadd dword ptr [eax]Vector.z
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotGZG(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.c
-            fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.a
-            faddp st(1), st
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotGOZ(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.a
-            fadd dword ptr [eax]Vector.y
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotGOO(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.a
-            fadd dword ptr [eax]Vector.z
-            fadd dword ptr [eax]Vector.y
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotGOG(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.c
-            fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.a
-            faddp st(1), st
-            fadd dword ptr [eax]Vector.y
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotGGZ(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.b
-            fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.a
-            faddp st(1), st
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotGGO(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.b
-            fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.a
-            faddp st(1), st
-            fadd dword ptr [eax]Vector.z
-            ret 4
-        }
-    }
-    __declspec(naked) float FastDot::FastDotGGG(const Vector* /*Vec*/)
-    {
-        __asm
-        {
-            mov eax, dword ptr [esp + 4]
-            fld dword ptr [eax]Vector.z
-            fmul dword ptr [ecx]FastDot.c
-            fld dword ptr [eax]Vector.y
-            fmul dword ptr [ecx]FastDot.b
-            faddp st(1), st
-            fld dword ptr [eax]Vector.x
-            fmul dword ptr [ecx]FastDot.a
-            faddp st(1), st
-            ret 4
-        }
-    }
-
-    const FastDotKernel FAST_DOT_KERNELS[FAST_DOT_KERNEL_COUNT] = {
-        &FastDot::FastDotZZZ, &FastDot::FastDotZZO, &FastDot::FastDotZZG, &FastDot::FastDotZOZ,
-        &FastDot::FastDotZOO, &FastDot::FastDotZOG, &FastDot::FastDotZGZ, &FastDot::FastDotZGO,
-        &FastDot::FastDotZGG, &FastDot::FastDotOZZ, &FastDot::FastDotOZO, &FastDot::FastDotOZG,
-        &FastDot::FastDotOOZ, &FastDot::FastDotOOO, &FastDot::FastDotOOG, &FastDot::FastDotOGZ,
-        &FastDot::FastDotOGO, &FastDot::FastDotOGG, &FastDot::FastDotGZZ, &FastDot::FastDotGZO,
-        &FastDot::FastDotGZG, &FastDot::FastDotGOZ, &FastDot::FastDotGOO, &FastDot::FastDotGOG,
-        &FastDot::FastDotGGZ, &FastDot::FastDotGGO, &FastDot::FastDotGGG};
-
-    const int FAST_DOT_SAVED_OPS[FAST_DOT_KERNEL_COUNT] = {5, 5, 4, 5, 4, 3, 4, 3, 2, 5, 4, 3, 4, 3, 2, 3, 2, 1, 4, 3, 2, 3, 2, 1, 2, 1, 0};
-
-    // The kernel's result is stored straight to dst.
-    void StoreKernelPlain(FastDot& dot, const Vector* src, float* dst)
-    {
-        *dst = (dot.*dot.kernel)(src);
-    }
-
-    void StoreKernelAdd(FastDot& dot, const Vector* src, float* dst, const float* addend)
-    {
-        *dst = (dot.*dot.kernel)(src) + *addend;
-    }
-
-    // Select the row's kernel and the number of arithmetic operations it saves per vector.
-    // Retail: 0x06f71af0
-    void BindFastDot(FastDot& dot, float a, float b, float c)
-    {
-        dot.a = a;
-        dot.b = b;
-        dot.c = c;
-        const int kernelID = ClassifyLane(a) * (LANE_CLASS_COUNT * LANE_CLASS_COUNT) +
-                             ClassifyLane(b) * LANE_CLASS_COUNT + ClassifyLane(c);
-        dot.savedOps = FAST_DOT_SAVED_OPS[kernelID];
-        dot.kernel = FAST_DOT_KERNELS[kernelID];
-    }
-
-    // Use specialized kernels only when the three rows together save at least four operations.
-    void TransformListFast(Vector* dst, const Matrix& mat, const Vector* source, int count,
-                           const Vector* translation)
-    {
-        FastDot row0;
-        FastDot row1;
-        FastDot row2;
-        BindFastDot(row0, mat.e[0][0], mat.e[0][1], mat.e[0][2]);
-        BindFastDot(row1, mat.e[1][0], mat.e[1][1], mat.e[1][2]);
-        BindFastDot(row2, mat.e[2][0], mat.e[2][1], mat.e[2][2]);
-
-        const Vector* end = source + count;
-        const Vector* src = source;
-        Vector* out = dst;
-
-        if (row0.savedOps + row1.savedOps + row2.savedOps < FAST_DOT_MIN_SAVED_OPS)
-        {
-            while (src < end)
-            {
-                const float x = src->x;
-                const float y = src->y;
-                const float z = src->z;
-                if (translation != nullptr)
-                {
-                    // Row 0 adds X/Z/Y. Rows 1 and 2 add Z/Y/X.
-                    // Each destination is written before reading the next row.
-                    out->x = ((x * mat.e[0][0] + z * mat.e[0][2]) +
-                              y * mat.e[0][1]) + translation->x;
-                    out->y = ((z * mat.e[1][2] + y * mat.e[1][1]) +
-                              x * mat.e[1][0]) + translation->y;
-                    out->z = ((z * mat.e[2][2] + y * mat.e[2][1]) +
-                              x * mat.e[2][0]) + translation->z;
-                }
-                else
-                {
-                    // Z/Y/X addition order, one final float store.
-                    *out = {(z * mat.e[0][2] + y * mat.e[0][1]) + x * mat.e[0][0],
-                            (z * mat.e[1][2] + y * mat.e[1][1]) + x * mat.e[1][0],
-                            (z * mat.e[2][2] + y * mat.e[2][1]) + x * mat.e[2][0]};
-                }
-                ++src;
-                ++out;
-            }
-            return;
-        }
-
-        if (translation != nullptr)
-        {
-            while (src < end)
-            {
-                StoreKernelAdd(row0, src, &out->x, &translation->x);
-                StoreKernelAdd(row1, src, &out->y, &translation->y);
-                StoreKernelAdd(row2, src, &out->z, &translation->z);
-                ++src;
-                ++out;
-            }
-            return;
-        }
-
-        while (src < end)
-        {
-            StoreKernelPlain(row0, src, &out->x);
-            StoreKernelPlain(row1, src, &out->y);
-            StoreKernelPlain(row2, src, &out->z);
-            ++src;
-            ++out;
-        }
     }
 } // namespace
 
@@ -770,6 +288,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
     // Retail: 0x06f716f0
     Genresult DACOM_API MulTransform(Transform& dst, const Transform& a, const Transform& b) override
     {
@@ -898,6 +417,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
     // Retail: 0x06f71670
     Genresult DACOM_API MulMatrix(Matrix& dst, const Matrix& a, const Matrix& b) override
     {
@@ -966,6 +486,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
     // Retail: 0x06f71890
     Genresult DACOM_API TransformXform(Vector& dst, const Transform& xform, const Vector& source) override
     {
@@ -1045,15 +566,13 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
-    // An exact zero translation selects the matrix path, which has its own addition order.
+    // The list functions apply the function for one vector to each entry of source.
     // Retail: 0x06f71fb0
     Genresult DACOM_API TransformListXform(Vector* dst, const Transform& xform, const Vector* source,
                                            int count) override
     {
-        if (xform.translation.x == 0.0f && xform.translation.y == 0.0f && xform.translation.z == 0.0f)
-            return TransformListMatrix(dst, xform.rotation, source, count);
-
-        TransformListFast(dst, xform.rotation, source, count, &xform.translation);
+        for (int index = 0; index < count; ++index)
+            TransformXform(dst[index], xform, source[index]);
         return GR_OK;
     }
 
@@ -1061,34 +580,30 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
     Genresult DACOM_API TransformListMatrix(Vector* dst, const Matrix& mat, const Vector* source,
                                             int count) override
     {
-        TransformListFast(dst, mat, source, count, nullptr);
+        for (int index = 0; index < count; ++index)
+            MulVecByMatrix(dst[index], mat, source[index]);
         return GR_OK;
     }
 
     Genresult DACOM_API TransposeTransformList(Vector* dst, const Matrix& mat, const Vector* source,
                                                int count) override
     {
-        Matrix transposed;
-        TransposeMatrix(transposed, mat);
-        return TransformListMatrix(dst, transposed, source, count);
+        for (int index = 0; index < count; ++index)
+            MulVecByTranspose(dst[index], mat, source[index]);
+        return GR_OK;
     }
 
-    // Rotate the negative translation once for the whole list.
     Genresult DACOM_API InverseTransformList(Vector* dst, const Transform& xform, const Vector* source,
                                              int count) override
     {
-        Vector negTranslation = {-xform.translation.x, -xform.translation.y, -xform.translation.z};
-        Vector invTranslation;
-        MulVecByTranspose(invTranslation, xform.rotation, negTranslation);
-
-        Transform inverse;
-        TransposeMatrix(inverse.rotation, xform.rotation);
-        inverse.translation = invTranslation;
-        return TransformListXform(dst, inverse, source, count);
+        for (int index = 0; index < count; ++index)
+            InverseTransform(dst[index], xform, source[index]);
+        return GR_OK;
     }
 
     // A positive trace gives the scalar component first. Otherwise start with the largest
     // diagonal entry to avoid dividing by a near-zero scalar for a half turn.
+    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
     // Retail: 0x06f72290
     Genresult DACOM_API MatrixToQuaternion(Quaternion& dst, const Matrix& source) override
     {
@@ -1199,107 +714,40 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
-    // Scale products by two divided by the quaternion's squared length.
+    // Scale products by two divided by the quaternion's squared length. The products held as
+    // float are rounded, the others are not. All reads of quat precede the first write.
     // Retail: 0x06f723c0
     Genresult DACOM_API QuaternionToMatrix(Matrix& dst, const Quaternion& quat) override
     {
-        // S, Xs and selected products stay on x87; the
-        // asymmetric float scratch stores are part of the arithmetic contract.
-        float scratch[5];
-        float zs;
-        const float one = 1.0f;
-        const float two = 2.0f;
-        __asm
-        {
-            mov eax, quat
-            lea edx, scratch
-            fld dword ptr [eax]Quaternion.z
-            fld dword ptr [eax]Quaternion.y
-            fld dword ptr [eax]Quaternion.x
-            fld dword ptr [eax]Quaternion.w
-            fld st(0)
-            fmul st(0), st(1)
-            fld st(2)
-            fmul st(0), st(3)
-            faddp st(1), st(0)
-            fld st(3)
-            fmul st(0), st(4)
-            faddp st(1), st(0)
-            fld st(4)
-            fmul st(0), st(5)
-            faddp st(1), st(0)
-            fdivr two
-            fstp st(4)
-            fstp st(0)
-            fstp st(0)
-            fstp st(0)
-            fld st(0)
-            fmul dword ptr [eax]Quaternion.x
-            fld st(1)
-            fmul dword ptr [eax]Quaternion.y
-            fstp dword ptr [edx]
-            fxch st(1)
-            fmul dword ptr [eax]Quaternion.z
-            fstp zs
-            fld st(0)
-            fmul dword ptr [eax]Quaternion.w
-            fstp dword ptr [edx + 0ch]
-            fld dword ptr [edx]
-            fmul dword ptr [eax]Quaternion.w
-            fstp dword ptr [edx + 8]
-            fld zs
-            fmul dword ptr [eax]Quaternion.w
-            fstp dword ptr [edx + 4]
-            fmul dword ptr [eax]Quaternion.x
-            fld dword ptr [edx]
-            fmul dword ptr [eax]Quaternion.x
-            fld zs
-            fmul dword ptr [eax]Quaternion.x
-            fld dword ptr [edx]
-            fmul dword ptr [eax]Quaternion.y
-            fstp dword ptr [edx + 10h]
-            fld zs
-            fmul dword ptr [eax]Quaternion.y
-            fstp dword ptr [edx]
-            fld zs
-            fmul dword ptr [eax]Quaternion.z
-            fld dword ptr [edx + 10h]
-            // Every quaternion input read precedes the first output write.
-            mov eax, dst
-            fadd st(0), st(1)
-            fsubr one
-            fstp dword ptr [eax]
-            fld st(2)
-            fsub dword ptr [edx + 4]
-            fstp dword ptr [eax + 4]
-            fld st(1)
-            fadd dword ptr [edx + 8]
-            fstp dword ptr [eax + 8]
-            fxch st(2)
-            fadd dword ptr [edx + 4]
-            fstp dword ptr [eax + 0ch]
-            fxch st(1)
-            fadd st(0), st(2)
-            fsubr one
-            fstp dword ptr [eax + 10h]
-            fld dword ptr [edx]
-            fsub dword ptr [edx + 0ch]
-            fstp dword ptr [eax + 14h]
-            fsub dword ptr [edx + 8]
-            fstp dword ptr [eax + 18h]
-            fld dword ptr [edx]
-            fadd dword ptr [edx + 0ch]
-            fstp dword ptr [eax + 1ch]
-            fld dword ptr [edx + 10h]
-            fadd st(0), st(1)
-            fsubr one
-            fstp dword ptr [eax + 20h]
-            fstp st(0)
-        }
+        const double scale = 2.0 / ((((double)quat.w * quat.w + (double)quat.x * quat.x) + (double)quat.y * quat.y) +
+                                    (double)quat.z * quat.z);
+        const double xs = scale * quat.x;
+        const float ys = (float)(scale * quat.y);
+        const float zs = (float)(scale * quat.z);
+        const float wx = (float)(xs * quat.w);
+        const float wy = (float)((double)ys * quat.w);
+        const float wz = (float)((double)zs * quat.w);
+        const double xx = xs * quat.x;
+        const double xy = (double)ys * quat.x;
+        const double xz = (double)zs * quat.x;
+        const float yy = (float)((double)ys * quat.y);
+        const float yz = (float)((double)zs * quat.y);
+        const double zz = (double)zs * quat.z;
+
+        dst.e[0][0] = (float)(1.0 - (yy + zz));
+        dst.e[0][1] = (float)(xy - wz);
+        dst.e[0][2] = (float)(xz + wy);
+        dst.e[1][0] = (float)(xy + wz);
+        dst.e[1][1] = (float)(1.0 - (zz + xx));
+        dst.e[1][2] = (float)((double)yz - wx);
+        dst.e[2][0] = (float)(xz - wy);
+        dst.e[2][1] = (float)((double)yz + wx);
+        dst.e[2][2] = (float)(1.0 - (yy + xx));
         return GR_OK;
     }
 
     // Blend toward b or -b according to the dot product, then normalize the linear blend.
+    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
     // Retail: 0x06f724d0
     Genresult DACOM_API QuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, float t) override
     {
