@@ -123,6 +123,14 @@ namespace
     // For a category outside the key groups.
     std::vector<KeyRow> const NN_PREFERENCES_EMPTY_ROWS;
 
+    // The largest value of the key map's scroll bar. The value is the command in the first row,
+    // so the last page ends with the last command.
+    int LastFirstKeyRow(std::vector<KeyRow> const& rows)
+    {
+        int const count = (int)rows.size();
+        return count > PREF_KEY_ROWS ? count - PREF_KEY_ROWS : 0;
+    }
+
     // Keys that cannot be bound.
     int const FORBIDDEN_KEYS[] = {
         VK_SHIFT, VK_CONTROL, VK_MENU, VK_ESCAPE, VK_F1, WIN3D_MOUSE_LEFT, VK_LWIN, VK_RWIN
@@ -434,6 +442,7 @@ void CNNPreferences::SetRowsHidden(bool hide)
 {
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
+        int const commandCount = (int)GetCurGroupRows().size();
         for (int index = 0; index < PREF_KEY_ROWS; ++index)
         {
             if (hide)
@@ -451,17 +460,30 @@ void CNNPreferences::SetRowsHidden(bool hide)
             {
                 m_KeyBtnRows[index]->ShowAndActivate();
                 m_KeyAltBtnRows[index]->ShowAndActivate();
-                m_CommandRows[index]->ShowAndActivate();
-                m_KeyRows[index]->ShowAndActivate();
-                m_KeyAltRows[index]->ShowAndActivate();
                 m_StaticRows[index]->ShowAndActivate();
                 m_KeyRows[index]->SetClickable(true);
                 m_KeyAltRows[index]->SetClickable(true);
+                // A row past the last command still has the texts of another group.
+                if (index < commandCount)
+                {
+                    m_CommandRows[index]->ShowAndActivate();
+                    m_KeyRows[index]->ShowAndActivate();
+                    m_KeyAltRows[index]->ShowAndActivate();
+                }
+                else
+                {
+                    m_CommandRows[index]->HideAndDeactivate();
+                    m_KeyRows[index]->HideAndDeactivate();
+                    m_KeyAltRows[index]->HideAndDeactivate();
+                }
             }
         }
         if (!hide)
         {
-            m_KeyScroll->ShowAndActivate();
+            if (commandCount > PREF_KEY_ROWS)
+                m_KeyScroll->ShowAndActivate();
+            else
+                m_KeyScroll->HideAndDeactivate();
             m_StaticRows[PREF_KEY_ROWS]->ShowAndActivate();
             return;
         }
@@ -1116,7 +1138,7 @@ void CNNPreferences::SelectGroup(int group)
     m_CurGroup = group;
     m_KeyScroll->SetScrollValue(0);
     int count = (int)GetCurGroupRows().size();
-    m_KeyScroll->SetScrollRange(0, count - 1);
+    m_KeyScroll->SetScrollRange(0, LastFirstKeyRow(GetCurGroupRows()));
     for (int index = 0; index < PREF_KEY_ROWS; ++index)
     {
         count = (int)GetCurGroupRows().size();
@@ -2965,7 +2987,7 @@ void CNNPreferences::CreateKeyMapControls()
     LoadKeyList(KEY_LIST_PATH);
     Vector const scrollPosition = {0.415f, 0.135f, -1.0f};
     m_KeyScroll = CreateUIScroll("keymap_scroll", &scrollPosition, 0.015f, 0.39f, 0,
-                                 (int)m_KeyGroups[0].size(), PREF_KEY_ROWS, WIN_VERTICAL);
+                                 LastFirstKeyRow(m_KeyGroups[0]), PREF_KEY_ROWS, WIN_VERTICAL);
 
     char name[0x100];
     for (int group = 0; group < KEY_GROUP_COUNT; ++group)
