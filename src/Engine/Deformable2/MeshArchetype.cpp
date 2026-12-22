@@ -37,6 +37,42 @@ namespace
     void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot);
     void DropFileSystem(IFileSystem** slot);
     void NegateVec3(const Vector* source, Vector* dest);
+
+    // LoadDeformMesh logs the name of the mesh after this.
+    void ReportBadTable(const char* tableName)
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:Deformable: the table '%s' does not fit the mesh\n",
+                __FILE__, __LINE__, tableName);
+    }
+
+    bool HasElements(const UtfNodeView& node, unsigned int count, unsigned int elementBytes)
+    {
+        return count == 0 || (node.Data<void>() != nullptr && node.Size() / elementBytes >= count);
+    }
+
+    bool AreIndicesBelow(const unsigned long* indices, int count, unsigned long limit)
+    {
+        for (int index = 0; index < count; ++index)
+        {
+            if (indices[index] >= limit)
+                return false;
+        }
+        return true;
+    }
+
+    // Each vertex needs at least one entry that is not used up, and all vertices together at most
+    // pairCount.
+    bool AreBoneCountsUsable(const unsigned long* boneCounts, int vertexCount, unsigned int pairCount)
+    {
+        unsigned int left = pairCount;
+        for (int index = 0; index < vertexCount; ++index)
+        {
+            if (left == 0 || boneCounts[index] > left)
+                return false;
+            left -= boneCounts[index];
+        }
+        return true;
+    }
 } // namespace
 
 // Helpers local to this file.
@@ -109,7 +145,6 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
         return false;
 
     const int count = ReadGroupCount(fs);
-    m_FaceGroups.resize((size_t)count);
     if (count == 0)
     {
         fs->OpenNode(PARENT_NODE);
@@ -122,7 +157,8 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
     {
         for (;;)
         {
-            FaceGroup* group = &m_FaceGroups[m_FaceGroupCount];
+            m_FaceGroups.emplace_back();
+            FaceGroup* group = &m_FaceGroups.back();
             IFileSystem* child = nullptr;
             DropFileSystem(&child);
             FileSystemDesc childDesc;
@@ -251,6 +287,13 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
         const Vector* normals = normalNode.Data<Vector>();
 
         const unsigned int vertexCount = (unsigned int)(pointNode.Size() / sizeof(Vector));
+        if (!HasElements(normalNode, vertexCount, sizeof(Vector)) ||
+            !HasElements(pointNode, vertexCount, sizeof(Vector)))
+        {
+            ReportBadTable("Vertex_normals");
+            fs->OpenNode(PARENT_NODE);
+            return false;
+        }
         this->m_VertexCount = (int)vertexCount;
         m_Vertices = new DeformVertex[vertexCount];
         for (unsigned int index = 0; index < vertexCount; ++index)
@@ -266,6 +309,13 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
     unsigned long uvCount = 0;
     if (ReadUtfArray(fs, "UV0", &m_UVData, &uvCount))
         m_UVCount = (int)uvCount;
+    if (m_UVData != nullptr && (uvIndexCount < (unsigned long)m_PointIndexCount ||
+                                !AreIndicesBelow(m_UVIndices, m_PointIndexCount, uvCount)))
+    {
+        ReportBadTable("UV0_indices");
+        fs->OpenNode(PARENT_NODE);
+        return false;
+    }
 
     {
         UtfNodeView countNode(fs, "Point_bone_count");
@@ -276,6 +326,15 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
         const unsigned long* weights = weightNode.Data<unsigned long>();
 
         const unsigned int pairCount = (unsigned int)(idNode.Size() >> 2);
+        if (!HasElements(countNode, m_VertexCount, sizeof(unsigned long)) ||
+            !HasElements(idNode, pairCount, sizeof(unsigned long)) ||
+            !HasElements(weightNode, pairCount, sizeof(unsigned long)) ||
+            !AreBoneCountsUsable(boneCounts, m_VertexCount, pairCount))
+        {
+            ReportBadTable("Point_bone_count");
+            fs->OpenNode(PARENT_NODE);
+            return false;
+        }
         m_SkinPairs = new SkinPair[pairCount];
         for (unsigned int index = 0; index < pairCount; ++index)
         {
@@ -327,6 +386,16 @@ bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
             maxDvNode.Data<unsigned long>(),
         };
         m_UVDeformCount = (int)(boneIDNode.Size() >> 2);
+        const UtfNodeView* const nodes[9] = {&boneIDNode, &vertexCountNode, &planeNode, &xToUNode, &yToVNode,
+                                             &minDuNode, &maxDuNode, &minDvNode, &maxDvNode};
+        for (const UtfNodeView* node : nodes)
+        {
+            if (HasElements(*node, m_UVDeformCount, sizeof(unsigned long)))
+                continue;
+            ReportBadTable("UV_bone_id");
+            fs->OpenNode(PARENT_NODE);
+            return false;
+        }
         if (m_UVDeformCount != 0)
         {
             m_UVDeform = new UVDeformRecord[(unsigned int)m_UVDeformCount];
@@ -349,9 +418,54 @@ bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
     return true;
 }
 
+bool CMeshArchetype::AreTablesUsable(const FLODHolder* holder) const
+{
+    if (!AreIndicesBelow(m_PointIndices, m_PointIndexCount, m_VertexCount))
+    {
+        ReportBadTable("Point_indices");
+        return false;
+    }
+    for (const FaceGroup& group : m_FaceGroups)
+    {
+        if (group.IndexCount != 0 && group.IndexMax >= (unsigned long)m_PointIndexCount)
+        {
+            ReportBadTable("Face_groups");
+            return false;
+        }
+    }
+    const int boneCount = holder->GetSkeleton()->BoneCount;
+    for (int vertex = 0; vertex < m_VertexCount; ++vertex)
+    {
+        const SkinVertex& skin = m_SkinTable[vertex];
+        // The first bone is used even with a count of 0.
+        for (int index = 0; index == 0 || index < skin.BoneCount; ++index)
+        {
+            if (skin.Pairs[index].BoneID < 0 || skin.Pairs[index].BoneID >= boneCount)
+            {
+                ReportBadTable("Bone_id_chain");
+                return false;
+            }
+        }
+    }
+    for (int index = 0; index < m_UVDeformCount; ++index)
+    {
+        if (m_UVDeform[index].BoneID < 0 || m_UVDeform[index].BoneID >= boneCount)
+        {
+            ReportBadTable("UV_bone_id");
+            return false;
+        }
+    }
+    return true;
+}
+
+bool CMeshArchetype::FitsSkeleton(const FLODHolder* holder) const
+{
+    return m_BoneVerts.size() == (size_t)holder->GetSkeleton()->BoneCount;
+}
+
 void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder)
 {
-    const int boneCount = holder->GetBindCursor();
+    const int boneCount = holder->GetSkeleton()->BoneCount;
     m_BoneVerts.resize((size_t)boneCount);
 
     unsigned int vertex = 0;
@@ -384,6 +498,8 @@ bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
     if (!LoadGeometry(fs))
         return false;
     if (!LoadUVDeformTables(fs))
+        return false;
+    if (!AreTablesUsable(holder))
         return false;
     BindUVBoneIDsToFaceGroups();
     BuildVertexRemap();

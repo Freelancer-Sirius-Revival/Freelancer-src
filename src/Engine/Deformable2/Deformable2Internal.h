@@ -140,6 +140,8 @@ public:
     virtual bool Skin(FLODHolder* holder, DeformVBDesc* vb, bool force);
     virtual bool GetBoundSphere(float* outRadius, Vector* outCenter);
     virtual bool Draw(ICamera* camera, DeformPart* part) = 0;
+    // False for a mesh that was loaded for a skeleton with another number of bones.
+    virtual bool FitsSkeleton(const FLODHolder* holder) const;
     virtual ~CDeformMesh();
 
     void AddRef();
@@ -158,8 +160,12 @@ struct CMeshArchetype : CDeformMesh
     bool Skin(FLODHolder* holder, DeformVBDesc* vb, bool force) override;
     bool GetBoundSphere(float* outRadius, Vector* outCenter) override;
     bool Draw(ICamera* camera, DeformPart* part) override;
+    bool FitsSkeleton(const FLODHolder* holder) const override;
 
 private:
+    // Logs the first problem of the loaded tables. The mesh is not used then.
+    bool AreTablesUsable(const FLODHolder* holder) const;
+
     void FitBoundSphere();
     void EnlargeBoundSphere();
 

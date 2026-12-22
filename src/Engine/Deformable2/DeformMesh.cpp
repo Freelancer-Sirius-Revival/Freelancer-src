@@ -26,15 +26,16 @@ namespace
     std::map<unsigned long, CDeformMesh*> s_MeshCache;
 } // namespace
 
-// The caller releases the mesh. A mesh that is loaded already keeps its value of skinned. A file
-// without the tables of a .dfm mesh is tried as a VMesh.
+// The caller releases the mesh. A mesh that is loaded already keeps its value of skinned. Two files
+// can have the same name and different skeletons; the later one replaces the other in the cache. A
+// file without the tables of a .dfm mesh is tried as a VMesh.
 // Retail: 0x065f26f0
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
                             bool skinned)
 {
     const unsigned long key = DACOM_CRC::GetCRC32(name);
     std::map<unsigned long, CDeformMesh*>::iterator found = s_MeshCache.find(key);
-    if (found != s_MeshCache.end())
+    if (found != s_MeshCache.end() && found->second->FitsSkeleton(holder))
     {
         CDeformMesh* cached = found->second;
         cached->AddRef();
@@ -99,7 +100,9 @@ int CDeformMesh::Release()
     const int remaining = m_RefCount;
     if (remaining > 0)
         return remaining;
-    s_MeshCache.erase(m_NameCRC);
+    std::map<unsigned long, CDeformMesh*>::iterator cached = s_MeshCache.find(m_NameCRC);
+    if (cached != s_MeshCache.end() && cached->second == this)
+        s_MeshCache.erase(cached);
     delete this;
     return remaining;
 }
@@ -133,6 +136,11 @@ bool CDeformMesh::Skin(FLODHolder* /*Holder*/, DeformVBDesc* /*Vb*/,
 bool CDeformMesh::GetBoundSphere(float* /*OutRadius*/, Vector* /*OutCenter*/)
 {
     return false;
+}
+
+bool CDeformMesh::FitsSkeleton(const FLODHolder* /*holder*/) const
+{
+    return true;
 }
 
 // Retail: 0x065f8ce0
