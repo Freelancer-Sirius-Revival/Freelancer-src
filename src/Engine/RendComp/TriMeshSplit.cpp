@@ -1,5 +1,4 @@
-// The vertex compaction of the TriMesh archetype into private or shared descriptors. Declared in
-// TriMeshArch.h.
+// Gives a face group its own vertices for an edit and puts the vertices together again.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
@@ -9,10 +8,6 @@
 #include <cstring>
 #include <memory>
 #include <vector>
-
-// ---------------------------------------------------------------------------------------
-// Vertex compaction (private / shared descriptors)
-// ---------------------------------------------------------------------------------------
 
 // Constants local to this file.
 namespace
@@ -24,7 +19,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // Every entry equal to the sentinel is renumbered 0, 1, 2, ... in order.
+    // Gives the entries that are equal to sentinel the numbers 0, 1, 2 and so on.
     // Retail: 0x06c26c40
     void TriMeshDenseMap(long* map, long count, long sentinel)
     {
@@ -39,7 +34,6 @@ namespace
         }
     }
 
-    // Each entry starts at -1 until a referenced vertex or stream element marks it for compaction.
     std::unique_ptr<long[]> TriMeshNewMap(unsigned long count)
     {
         std::unique_ptr<long[]> map(new long[count]);
@@ -47,7 +41,6 @@ namespace
         return map;
     }
 
-    // Remap vertex indices and stream elements separately. The destination packs elements without padding.
     // Retail: 0x06c26c70
     void TriMeshCompactStream(const RpVertexStream* source, long sourceVertexCount, RpVertexStream* dest,
                               unsigned long destVertexCount, unsigned long destElementCount,
@@ -75,12 +68,12 @@ namespace
         }
     }
 
-    // 0 after compacting into dest, -1 when every vertex and element is used.
+    // Copies only the vertices and elements that the groups use. Returns -1, without writing dest,
+    // when they use all.
     // Retail: 0x06c26700
     int TriMeshCompactInto(TriMeshGroup** list, int groupCount, const RpVertexSrcDesc* source,
                            RpVertexSrcDesc* dest)
     {
-        // A stream the descriptor does not have gets no map.
         std::unique_ptr<long[]> vertexMap = TriMeshNewMap(source->SrcCount);
         std::unique_ptr<long[]> elementMaps[STREAM_COUNT];
         unsigned long elementsUsed[STREAM_COUNT] = {};
@@ -154,8 +147,6 @@ namespace
     }
 } // namespace
 
-// The shared descriptor is copied when TriMeshCompactInto returns -1 (every shared vertex is
-// used and nothing was written).
 // Retail: 0x06c27aa0
 void TriMeshGroup::PrivatizeVertices()
 {
@@ -168,7 +159,6 @@ void TriMeshGroup::PrivatizeVertices()
         TriMeshDescCopy(SharedVertices, Vertices);
 }
 
-// Keep edits local to the selected group.
 // Retail: 0x06c26610
 int CTriMeshArch::PrivatizeCursorGroup()
 {
@@ -177,7 +167,7 @@ int CTriMeshArch::PrivatizeCursorGroup()
     return 0;
 }
 
-// Compact the groups still using the shared descriptor. Free its streams if every group is private.
+// When no group is left with the shared vertices, they are freed.
 // Retail: 0x06c26630
 int CTriMeshArch::ShareGroupVertices(bool all)
 {
@@ -210,8 +200,7 @@ int CTriMeshArch::ShareGroupVertices(bool all)
 // Helpers local to this file.
 namespace
 {
-    // Copies count elements of bytes bytes from source (at sourceStride) to dest + (offset + i) *
-    // destStride -- the element loops of CompactVertices.
+    // offset is in elements.
     void TriMeshAppendElements(unsigned char* dest, unsigned long destStride, unsigned long offset,
                                const unsigned char* source, unsigned long sourceStride, unsigned long count,
                                unsigned long bytes)
@@ -220,7 +209,6 @@ namespace
             std::memcpy(dest + (element + offset) * destStride, source + sourceStride * element, bytes);
     }
 
-    // The index loops of CompactVertices: dest[vertexOffset + v] = source[v] + elementOffset.
     void TriMeshAppendIndices(unsigned long* dest, unsigned long vertexOffset, const unsigned long* source,
                               unsigned long vertexCount, unsigned long elementOffset)
     {
@@ -231,8 +219,8 @@ namespace
     }
 } // namespace
 
-// Combine private groups only when all formats and flags agree. A lone group transfers its
-// streams directly to the archetype.
+// Puts the vertices of all groups together when they have the same format. The vertices of a single
+// group are moved.
 // Retail: 0x06c25140
 int CTriMeshArch::CompactVertices()
 {
@@ -270,7 +258,7 @@ int CTriMeshArch::CompactVertices()
         return 0;
     }
 
-    // The position stream is always made; another stream when the groups have elements of it.
+    // A stream without elements is left out, but not the positions.
     const RpVertexSrcDesc* firstDesc = first->Vertices;
     Vertices.Flags = firstDesc->Flags;
     Vertices.SrcFvf = firstDesc->SrcFvf;

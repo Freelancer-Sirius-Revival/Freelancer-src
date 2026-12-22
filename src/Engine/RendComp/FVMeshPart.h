@@ -1,5 +1,4 @@
-// The VMesh part archetype class CFVMeshPart and its three interface faces (IMeshRead, IMatHookUp,
-// IRenderableMesh), shared by the part code and the VMesh render plugin.
+// The archetype of a VMesh part.
 //
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMPartArch.cpp.
 
@@ -12,7 +11,6 @@
 
 class CFVMeshPart;
 
-// The IMeshRead face.
 class CFVMeshPartMesh : public IMeshRead
 {
 public:
@@ -39,7 +37,6 @@ public:
     int DACOM_API GetFaceGroupIndexCount(MeshIndexSelector selector, unsigned long* out) override;
 };
 
-// The IMatHookUp face.
 class CFVMeshPartHook : public IMatHookUp
 {
 public:
@@ -55,7 +52,6 @@ public:
     int DACOM_API HookUpMaterials() override;
 };
 
-// The IRenderableMesh face.
 class CFVMeshPartRenderable : public IRenderableMesh
 {
 public:
@@ -74,7 +70,7 @@ public:
     int DACOM_API CopyIndices(unsigned short** dest, int count) override;
 };
 
-// The VMesh part archetype. The plugin hands its address out as the LOD handle.
+// The plugin uses its address as the handle.
 class CFVMeshPart : public IVMeshPart
 {
 public:
@@ -85,12 +81,10 @@ public:
     const VmeshRef* Ref() const { return m_Ref; }
     const RpVertexSrcDesc* VertexDesc() const { return &m_VertexDesc; }
 
-    // The facegroup selection of the IMeshRead face.
     bool HasSelection() const { return m_Cursor >= 0; }
     int SelectFacegroup(int index);
     static constexpr int NO_FACE_GROUP = -1;
     void ClearSelection() { m_Cursor = NO_FACE_GROUP; }
-    // The selected facegroup's index in the mesh data, its record and its material.
     unsigned int SelectedGroupIndex() const;
     const VmeshFacegroup& SelectedFacegroup() const;
     IMaterial* SelectedMaterial() const;
@@ -99,11 +93,11 @@ private:
     CFVMeshPartMesh m_Mesh;
     CFVMeshPartHook m_Hook;
     CFVMeshPartRenderable m_Renderable;
-    int m_Cursor;                 // selected facegroup, -1 = none
-    int m_UseCount;               // counted by Create/DestroyMeshInstance
+    int m_Cursor;                 // the open face group, or NO_FACE_GROUP
+    int m_UseCount;               // number of instances
     VmeshData* m_Data;
-    VmeshRef* m_Ref;             // the VMeshRef leaf, owned
-    RpVertexSrcDesc m_VertexDesc;       // built by the first HookUp
+    VmeshRef* m_Ref;             // the leaf, owned
+    RpVertexSrcDesc m_VertexDesc;
 
 public:
     CFVMeshPart();

@@ -1,5 +1,5 @@
-// The VMeshLibrary component (IVMeshLibrary): loads VMeshData for the caller and packs them
-// into shared vertex/index buffer groups (VmeshGroup) that are created on demand.
+// The VMeshLibrary component: loads mesh data and puts meshes with the same vertex format into
+// shared buffers, which are created when they are needed.
 //
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMeshLibrary.cpp.
 
@@ -12,25 +12,18 @@
 #include <map>
 #include <new>
 
-// ---------------------------------------------------------------------------------------
-// Shared vertex/index buffer group.
-// ---------------------------------------------------------------------------------------
-
-// DestroyVB(&m_VertexBuffer).
 // Retail: 0x06c2d480
 void VmeshGroup::DestroyVB()
 {
     g_Services.VertexBuffer->DestroyVB(&m_VertexBuffer);
 }
 
-// DestroyIB(&m_IndexBuffer).
 // Retail: 0x06c2d490
 void VmeshGroup::DestroyIB()
 {
     g_Services.IndexBuffer->DestroyIB(&m_IndexBuffer);
 }
 
-// m_Fvf = 0, then both buffers.
 // Retail: 0x06c2d460
 void VmeshGroup::ReleaseBuffers()
 {
@@ -39,8 +32,7 @@ void VmeshGroup::ReleaseBuffers()
     DestroyIB();
 }
 
-// Already a member -> true. The first member fixes the FVF; a different FVF -> false.
-// Totals grow before the old group lets go.
+// The first mesh decides the vertex format. False for another format.
 // Retail: 0x06c2d330
 bool VmeshGroup::Add(VmeshData* data)
 {
@@ -69,7 +61,7 @@ bool VmeshGroup::Add(VmeshData* data)
     return sameFvf;
 }
 
-// Return the remaining count. Removing the last mesh releases both buffers and deletes the group.
+// Returns the number of meshes left. The last one deletes the group.
 // Retail: 0x06c2d3b0
 int VmeshGroup::Remove(VmeshData* data)
 {
@@ -111,9 +103,7 @@ int VmeshGroup::Remove(VmeshData* data)
     return result;
 }
 
-// A VB that still selects is kept. Otherwise it is rebuilt for m_VertexTotal vertices and
-// every member copies its vertices in at a running base; a failed copy stops the walk.
-// Returns the final SelectVB result (or the create failure).
+// Creates the buffer again when it is lost, and copies the vertices of all meshes into it.
 // Retail: 0x06c2d4a0
 int VmeshGroup::EnsureVB()
 {
@@ -158,8 +148,7 @@ int VmeshGroup::EnsureVB()
 // Helpers local to this file.
 namespace
 {
-    // Copies the indices of one mesh, facegroup-relative ones as mesh indices. Returns the end of the
-    // copy.
+    // Returns the end of the copy. The indices become relative to the mesh.
     unsigned short* CopyMeshIndices(unsigned short* dest, const VmeshDataHeader* header)
     {
         const VmeshFacegroup* facegroups = header->Facegroups();
@@ -184,8 +173,7 @@ namespace
     }
 } // namespace
 
-// Rebuild the shared index buffer on selection failure. Convert facegroup-relative indices to
-// mesh indices and leave the base vertex for SelectIB.
+// Creates the buffer again when it is lost. baseVertex is only passed to SelectIB.
 // Retail: 0x06c2d5a0
 int VmeshGroup::EnsureIB(unsigned long baseVertex)
 {
@@ -223,11 +211,7 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
     return g_Services.IndexBuffer->SelectIB(m_IndexBuffer, baseVertex, 0, 0);
 }
 
-// ---------------------------------------------------------------------------------------
-// VMeshLibrary aggregate.
-// ---------------------------------------------------------------------------------------
-
-// The handle Load returns: a list of VmeshData, each entry holding a reference.
+// What Load returns. The list holds references.
 typedef std::list<VmeshData*> VmeshDataList;
 
 class CFVMeshLibrary final
@@ -257,8 +241,8 @@ IDAComponent* CFVMeshLibrary::FindInterface(const char* iid)
     return nullptr;
 }
 
-// Group successive meshes by vertex format. The returned list holds one reference per mesh
-// until Unload, including meshes already in the CRC cache.
+// The result holds a reference to each mesh until Unload. Meshes that follow each other with the
+// same vertex format share a group.
 void* DACOM_API CFVMeshLibrary::Load(IFileSystem* file, int lodFilter)
 {
     VmeshDataList* list = nullptr;

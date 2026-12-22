@@ -1,7 +1,4 @@
-// The VMesh part archetype (IVMeshPart: claim, hook-up to materials, prepare, draw).
-//
-// The classes are declared in FVMeshPart.h; the VMesh render plugin that creates and draws the part
-// is in FVMeshPlugin.cpp.
+// The archetype of a VMesh part: its file, its materials and the drawing.
 //
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMPartArch.cpp.
 
@@ -26,12 +23,11 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The longest file path the claim log prints.
+    // A longer path is cut.
     constexpr unsigned long PATH_CHARS = MAX_PATH;
 
-    // A part whose VMeshRef names mesh data that is not loaded has no vertices, faces or
-    // materials. Its face-group, triangle and index queries are refused, and the mesh data
-    // id is reported once.
+    // Without the mesh data the part can only refuse all questions about faces. This is logged
+    // once for each number.
     void ReportMissingMeshData(const VmeshRef* ref)
     {
         static std::set<unsigned long> s_Reported;
@@ -44,7 +40,6 @@ namespace
     }
 } // namespace
 
-// The vertex descriptor is left as allocated.
 // Retail: 0x06c30920
 CFVMeshPart::CFVMeshPart()
     : m_Cursor(NO_FACE_GROUP)
@@ -57,7 +52,6 @@ CFVMeshPart::CFVMeshPart()
     m_Renderable.SetOwner(this);
 }
 
-// The part's materials and its mesh data reference go, then the VMeshRef records.
 CFVMeshPart::~CFVMeshPart()
 {
     m_Mesh.CloseFaceGroup();
@@ -77,9 +71,7 @@ CFVMeshPart::~CFVMeshPart()
     delete[] m_Ref;
 }
 
-// Exact compares, no AddRef. "1.11_IVMeshLibrary" -> this; IMeshRead and IDAComponent -> m_Mesh;
-// IMatHookUp -> m_Hook; IRenderableMesh -> m_Renderable. A miss returns -1 and leaves out
-// alone.
+// The caller gets no reference.
 // Retail: 0x06c31d10
 Genresult DACOM_API CFVMeshPart::QueryInterface(const char* iid, void** out)
 {
@@ -111,7 +103,7 @@ Genresult DACOM_API CFVMeshPart::QueryInterface(const char* iid, void** out)
     return GR_GENERIC;
 }
 
-// The part is not reference counted.
+// Not reference counted.
 // Retail: 0x06c2b100
 unsigned long DACOM_API CFVMeshPart::AddRef()
 {
@@ -142,15 +134,13 @@ const VmeshFacegroup* CFVMeshPart::Facegroups() const
     return m_Data->Header->Facegroups();
 }
 
-// Select a facegroup; a selection already open, or an index past the part's count (unsigned),
-// -> -1.
+// Fails while another face group is open.
 int CFVMeshPart::SelectFacegroup(int index)
 {
     if (m_Cursor >= 0)
         return -1;
     if ((unsigned int)index >= m_Ref->FacegroupCount)
         return -1;
-    // Every face-group query of the selection reads the mesh data.
     if (m_Data == nullptr)
     {
         ReportMissingMeshData(m_Ref);
@@ -175,14 +165,12 @@ IMaterial* CFVMeshPart::SelectedMaterial() const
     return m_Data->Materials[SelectedGroupIndex()];
 }
 
-// The channel test on the VMeshData header FVF.
 // Retail: 0x06c31160
 bool CFVMeshPart::ChannelPresent(unsigned int channelID) const
 {
     return VMeshChannelPresent(m_Data->Header->Fvf, channelID);
 }
 
-// Sum of IndexCount / 3 (signed division) over the part's facegroups.
 // Retail: 0x06c31110
 int CFVMeshPart::TriangleCount() const
 {
@@ -201,7 +189,7 @@ int CFVMeshPart::TriangleCount() const
     return total;
 }
 
-// A readable VMeshRef is enough to claim the part. Material lookup can fail independently.
+// Succeeds also when the materials are not found.
 int CFVMeshPart::Claim(IFileSystem* file)
 {
     FileSystemDesc desc;
@@ -209,8 +197,8 @@ int CFVMeshPart::Claim(IFileSystem* file)
     const int handle = file->OpenByDesc(&desc);
     if (handle != (int)NO_FILE_HANDLE)
     {
-        // A VMeshRef shorter than one record is not read. The buffer is rounded up to whole
-        // records, so it holds every byte the read writes.
+        // A file shorter than one record is not read. The buffer has space for all bytes of a
+        // longer one.
         const unsigned long size = file->GetSize((unsigned long)handle, 0);
         if (size >= sizeof(VmeshRef))
         {
@@ -241,7 +229,7 @@ int CFVMeshPart::Claim(IFileSystem* file)
     return 0;
 }
 
-// Resolve the mesh once by CRC. Each failed material lookup keeps that facegroup's old material.
+// A face group keeps its old material when the new one is not found.
 int CFVMeshPart::HookUp()
 {
     bool failed = false;
@@ -294,9 +282,6 @@ int CFVMeshPart::HookUp()
     return 0;
 }
 
-// The group's VB must select (VmeshGroup::EnsureVB); the listing gets {VB, FVF, base vertex +
-// VmeshRef::VertexStart}; the IB is made current with that base vertex (VmeshGroup::EnsureIB)
-// and the scratch gets {IB, start index + IndexStart}.
 // Retail: 0x06c31950
 bool DACOM_API CFVMeshPart::Prepare(VBListing* listing, IBScratch* scratch)
 {
@@ -319,8 +304,7 @@ bool DACOM_API CFVMeshPart::Prepare(VBListing* listing, IBScratch* scratch)
     return result >= 0;
 }
 
-// Submit each facegroup through the shared buffers. Even a group without a material consumes
-// its share of the index range.
+// A face group without a material is not drawn, but its indices count.
 // Retail: 0x06c319e0
 bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned long flags,
                                 const Transform* xform, IMaterial* override)
@@ -399,10 +383,6 @@ bool DACOM_API CFVMeshPart::Draw(ICamera* camera, InstanceIndex inst, unsigned l
     return true;
 }
 
-// ---------------------------------------------------------------------------------------
-// IMeshRead face. Every body reaches the part through m_Owner.
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06c31e00
 Genresult DACOM_API CFVMeshPartMesh::QueryInterface(const char* iid, void** out)
 {
@@ -420,7 +400,6 @@ unsigned long DACOM_API CFVMeshPartMesh::Release()
     return m_Owner->Release();
 }
 
-// Facegroup count of the part.
 // Retail: 0x06c30a00
 int DACOM_API CFVMeshPartMesh::GetFaceGroupCount(int* out)
 {
@@ -434,7 +413,6 @@ int DACOM_API CFVMeshPartMesh::OpenFaceGroup(int index)
     return m_Owner->SelectFacegroup(index);
 }
 
-// Close the selection through CloseFaceGroupChannels and UnlockFaceGroupChannels.
 // Retail: 0x06c30a50
 int DACOM_API CFVMeshPartMesh::CloseFaceGroup()
 {
@@ -446,7 +424,6 @@ int DACOM_API CFVMeshPartMesh::CloseFaceGroup()
     return 0;
 }
 
-// The VMeshData header's PrimitiveType.
 // Retail: 0x06c30ae0
 int DACOM_API CFVMeshPartMesh::GetFaceGroupPrimitiveType(unsigned int* out)
 {
@@ -456,7 +433,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupPrimitiveType(unsigned int* out)
     return 0;
 }
 
-// The selected facegroup's material, AddRef'd when present.
+// The caller releases the material.
 // Retail: 0x06c30b10
 int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterial(IMaterial** out)
 {
@@ -469,7 +446,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterial(IMaterial** out)
     return 0;
 }
 
-// Channel present -> 0, absent -> -8.
+// GR_NOT_FOUND when the vertices do not have the channel.
 // Retail: 0x06c30c10
 int DACOM_API CFVMeshPartMesh::OpenFaceGroupChannels(unsigned long flags)
 {
@@ -484,7 +461,7 @@ int DACOM_API CFVMeshPartMesh::CloseFaceGroupChannels()
     return m_Owner->HasSelection() ? 0 : -1;
 }
 
-// This only checks channel availability. The caller reads directly from the loaded mesh.
+// Only checks that the channel exists; the caller reads the mesh data directly.
 int DACOM_API CFVMeshPartMesh::LockFaceGroupChannels(unsigned long mask)
 {
     if (!m_Owner->HasSelection())
@@ -497,7 +474,6 @@ int DACOM_API CFVMeshPartMesh::UnlockFaceGroupChannels()
     return m_Owner->HasSelection() ? 0 : -1;
 }
 
-// The interleaved channel over the part's vertex range.
 // Retail: 0x06c30c60
 int DACOM_API CFVMeshPartMesh::GetFaceGroupData(MeshChannel channel, MeshStreamView* out)
 {
@@ -507,7 +483,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupData(MeshChannel channel, MeshStreamV
                                   m_Owner->Ref()->VertexCount, channel, out) ? 0 : -1;
 }
 
-// The part starts at IndexStart. Its facegroups occupy consecutive runs of indices.
+// The face groups of a part follow each other from IndexStart.
 // Retail: 0x06c30d90
 int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(MeshChannel /*channel*/, MeshIndexView* out)
 {
@@ -532,7 +508,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(MeshChannel /*channel*/, Mesh
     return 0;
 }
 
-// VMesh only supplies face indices.
+// There are no edge indices.
 // Retail: 0x06c30d10
 int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(MeshIndexSelector selector, unsigned long* out)
 {
@@ -543,10 +519,6 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(MeshIndexSelector selector
     *out = m_Owner->SelectedFacegroup().IndexCount;
     return 0;
 }
-
-// ---------------------------------------------------------------------------------------
-// IMatHookUp face.
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06c31e10
 Genresult DACOM_API CFVMeshPartHook::QueryInterface(const char* iid, void** out)
@@ -571,10 +543,6 @@ int DACOM_API CFVMeshPartHook::HookUpMaterials()
     return m_Owner->HookUp();
 }
 
-// ---------------------------------------------------------------------------------------
-// IRenderableMesh face.
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06c31e20
 Genresult DACOM_API CFVMeshPartRenderable::QueryInterface(const char* iid, void** out)
 {
@@ -592,7 +560,6 @@ unsigned long DACOM_API CFVMeshPartRenderable::Release()
     return m_Owner->Release();
 }
 
-// VmeshRef::VertexCount.
 // Retail: 0x06c30e80
 int DACOM_API CFVMeshPartRenderable::GetVertexCount(int* out)
 {
@@ -612,7 +579,6 @@ int DACOM_API CFVMeshPartRenderable::CopyVertexData(void* dest, unsigned int fvf
     return result;
 }
 
-// VmeshRef::IndexCount.
 // Retail: 0x06c30f70
 int DACOM_API CFVMeshPartRenderable::GetIndexCount(int* out)
 {

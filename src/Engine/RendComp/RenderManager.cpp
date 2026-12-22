@@ -1,9 +1,6 @@
-// CRenderManager, the renderer component (IEngineComponent and IRenderer2): loads the mesh
-// plugins listed in [RenderManager], hands each new archetype to the first plugin that claims
-// it, and forwards instance, geometry and LOD calls to the owning plugin.
-//
-// Instances share their archetype's FLODSet. MultiLevel supplies the Level<N> nodes and
-// Switch2 supplies the distances used by FLODSet::Pick.
+// The renderer. It loads the plugins of [RenderManager], gives each archetype to the first plugin
+// that can read it, picks the level of detail and passes the drawing on. The level of detail
+// belongs to the archetype, so all its instances share it.
 //
 // Retail: RendComp.dll, Src\RendComp\RenderMgr.cpp.
 
@@ -25,7 +22,6 @@
 #include <utility>
 #include <vector>
 
-// The archetype map.
 typedef std::map<int, FLODSet> ArchetypeMap;
 
 // Constants local to this file.
@@ -53,11 +49,9 @@ namespace
         return (int)handle;
     }
 
-    // The horizontal view tangent the level of detail is picked with. The client's Hor+ cameras
-    // keep the 4:3 half-angle of the same height and widen the frustum on a screen wider than
-    // 4:3; such a camera gets the tangent of its stored angle, so that a wide screen picks the
-    // levels a 4:3 screen of the same height picks. A frustum counts as widened only in a
-    // viewport wider than 4:3 and with a tangent above the stored angle's by more than rounding.
+    // The tangent of half the view angle for picking the level of detail. On a screen wider than
+    // 4:3 the client widens the angle; the level of detail is then picked as on a 4:3 screen of
+    // the same height.
     double LodViewTangent(const int* viewport, double viewTangent, float halfFovXDeg)
     {
         const long long width = (long long)viewport[VIEWPORT_RIGHT] - viewport[VIEWPORT_LEFT] + 1;
@@ -70,8 +64,6 @@ namespace
         return viewTangent;
     }
 
-    // The largest of the matrix's three axis lengths; the cull radius and the LOD distance scale
-    // with it.
     float LargestAxisLength(const Transform& m)
     {
         const float len2 = (float)(std::sqrt((double)m.rotation.e[2][2] * m.rotation.e[2][2] +
@@ -88,9 +80,8 @@ namespace
         return (larger < len2) ? len2 : larger;
     }
 
-    // The matrix the plugin draws with: mat as given when there is none or DRAW_MATRIX_READY is
-    // set; otherwise mat with the offset rotation and the conjugation by world that the flags ask
-    // for, built in composed. Those two flags are then cleared and DRAW_MATRIX_READY is set.
+    // Applies DRAW_ROTATE_OFFSET and DRAW_CONJUGATE to mat, clears them and sets
+    // DRAW_MATRIX_READY. Returns mat itself when there is nothing to do.
     const Transform* ComposeDrawMatrix(const Transform* mat, const Transform* world,
                                        unsigned long& flags, Transform& composed)
     {
@@ -121,9 +112,8 @@ namespace
         return &composed;
     }
 
-    // The instance's extent sphere (a radius below 0.001 counts as 1) in view space: depth gets
-    // the distance of its centre along the view axis, and the result is its rank against the
-    // camera frustum, SPHERE_INSIDE with DRAW_NO_CULL.
+    // Returns the SphereClass of the instance. depth receives the distance of its centre along the
+    // view axis.
     int CullRank(ICamera* camera, InstanceIndex inst, const Transform* world, float scale,
                  unsigned long flags, float& depth)
     {
@@ -199,7 +189,7 @@ private:
     ArchetypeMap m_Archetypes;
     IDAComponent* m_Parent;     // from the creation descriptor's SystemContainer
     bool m_PluginsLoaded;
-    std::vector<IRenderComponent*> m_Plugins; // in [RenderManager] order
+    std::vector<IRenderComponent*> m_Plugins; // in the order of [RenderManager]
 
 public:
     FLODSet* FindSet(ArchetypeIndex archetype);
@@ -215,8 +205,7 @@ public:
     void UnloadPlugins();
 };
 
-// Drop both arrays, then CurrentLOD = 0 and LODCount = count; a non-zero count gets count
-// empty entries and count + 1 switch floats, which the vector zero-fills.
+// All levels are empty after this.
 // Retail: 0x06c31f30
 void FLODSet::Resize(int count)
 {
@@ -233,8 +222,6 @@ void FLODSet::Resize(int count)
     LODRanges.assign((size_t)count + 1, 0.0f);
 }
 
-// Resize to the source's count, copy every entry and switch value (the last
-// switch value too, only when the count is positive), then the flag byte.
 // Retail: 0x06c31eb0
 void FLODSet::Assign(const FLODSet& src)
 {
@@ -253,8 +240,7 @@ void FLODSet::Assign(const FLODSet& src)
     RootLODSelection = src.RootLODSelection;
 }
 
-// Distance < 0 (ordered) -> none. Otherwise the first LOD whose upper switch value
-// LODRanges[i + 1] is >= distance (an unordered compare never matches); none -> null.
+// Null when the distance is negative or behind the last level.
 // Retail: 0x06c32040
 FLODEntry* FLODSet::Pick(float distance)
 {
@@ -268,7 +254,6 @@ FLODEntry* FLODSet::Pick(float distance)
     return nullptr;
 }
 
-// The engine pointer is zeroed here; it is a borrowed pointer, see Initialize.
 // Retail: 0x06c32090
 CRenderManager::CRenderManager()
     : m_Parent(nullptr)
@@ -309,7 +294,6 @@ IDAComponent* CRenderManager::FindInterface(const char* iid)
     return nullptr;
 }
 
-// Release every plugin, first to last, then empty the list.
 // Retail: 0x06c33bf0
 void CRenderManager::UnloadPlugins()
 {
@@ -319,7 +303,7 @@ void CRenderManager::UnloadPlugins()
     m_PluginsLoaded = false;
 }
 
-// Load in profile order. This order determines which plugin claims each mesh.
+// The order decides which plugin gets a mesh that several can read.
 // Retail: 0x06c33a10
 int CRenderManager::LoadPlugins()
 {
@@ -328,7 +312,6 @@ int CRenderManager::LoadPlugins()
     IProfileParser* parser = nullptr;
     if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)(&parser)) < 0)
     {
-        // The message ends in "\n" (unlike the section-not-found one below).
         FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                 "RenderMgr: load_engine_components: unable to acquire IID_IProfileParser\n");
         ReleaseIf(parser);
@@ -372,7 +355,6 @@ int CRenderManager::LoadPlugins()
     return 0;
 }
 
-// Acquire the render interfaces before loading plugins. Only a borrowed engine pointer remains.
 int DACOM_API CRenderManager::Initialize()
 {
     if (m_Parent == nullptr)
@@ -409,8 +391,7 @@ FLODSet* CRenderManager::FindSet(ArchetypeIndex archetype)
     return &found->second;
 }
 
-// The instance's archetype, INVALID_ARCHETYPE_INDEX when it has none. The engine's handle is
-// released at once.
+// INVALID_ARCHETYPE_INDEX when the instance has none.
 ArchetypeIndex CRenderManager::InstanceArchetype(InstanceIndex inst)
 {
     const ArchetypeIndex arch = g_Services.Engine->GetInstanceArchetype(inst);
@@ -419,8 +400,8 @@ ArchetypeIndex CRenderManager::InstanceArchetype(InstanceIndex inst)
     return arch;
 }
 
-// Switch2 gives one more boundary than there are levels. Keep the last claim at each level
-// and unwind earlier levels in reverse order on failure.
+// Reads the levels Level0, Level1, ... and the distances between them. When a level fails, all are
+// destroyed again.
 // Retail: 0x06c33c50
 int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
 {
@@ -444,8 +425,7 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
     const int switchHandle = child->OpenByDesc(&switchDesc);
     if (switchHandle != (int)NO_FILE_HANDLE)
     {
-        // Whole floats are read; a leaf whose size is no multiple of 4 (damaged model) has its
-        // trailing bytes left unread.
+        // A damaged file can have a size that is not a multiple of 4; the rest is ignored.
         switchData.resize(child->GetSize((unsigned long)switchHandle, 0) / sizeof(float));
         unsigned long readOut = 0;
         if (!switchData.empty() &&
@@ -485,8 +465,7 @@ int CRenderManager::MultiLevel(int id, IFileSystem* fileArg)
             failed = true;
             break;
         }
-        // Every plugin is asked and the last claim is kept; the handle a later claim replaces
-        // is destroyed. WalkPlugins stops at the first.
+        // Unlike WalkPlugins, the last plugin that can read the level gets it.
         for (IRenderComponent* plugin : m_Plugins)
         {
             void* claimed = plugin->Claim(level);
@@ -529,8 +508,7 @@ void __cdecl RendCompSetSingleLodDistance(float distance)
     g_SingleLodDistance = distance;
 }
 
-// The first plugin in list order that claims the file becomes the only LOD, switch
-// {0, g_SingleLodDistance}.
+// A model with one level goes to the first plugin that can read it.
 // Retail: 0x06c33fe0
 int CRenderManager::WalkPlugins(int id, IFileSystem* file)
 {
@@ -553,7 +531,6 @@ int CRenderManager::WalkPlugins(int id, IFileSystem* file)
     return -1;
 }
 
-// MultiLevel, then the single-LOD plugin walk; when both fail the entry is erased again.
 // Retail: 0x06c32520
 int DACOM_API CRenderManager::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
 {
@@ -570,7 +547,7 @@ int DACOM_API CRenderManager::CreateArchetype(ArchetypeIndex archetype, IFileSys
     return 0;
 }
 
-// Clone each plugin handle after copying the ranges. A failed clone leaves a null handle.
+// The copy has a null handle where a plugin cannot copy.
 int DACOM_API CRenderManager::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
     ArchetypeMap::iterator source = m_Archetypes.find(ArchetypeKey(oldArchetype));
@@ -591,7 +568,6 @@ int DACOM_API CRenderManager::DuplicateArchetype(ArchetypeIndex newArchetype, Ar
     return 0;
 }
 
-// Returns 0.
 // Retail: 0x06c327a0
 int DACOM_API CRenderManager::DestroyArchetype(ArchetypeIndex archetype)
 {
@@ -620,7 +596,7 @@ int DACOM_API CRenderManager::QueryArchetype(ArchetypeIndex archetype, const cha
     return entry.Plugin->QueryHandle(entry.Handle, iid, out);
 }
 
-// Create all levels, rolling back earlier ones in reverse order on the first failure.
+// When a level fails, the earlier ones are destroyed again.
 int DACOM_API CRenderManager::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
     FLODSet* set = FindSet(archetype);
@@ -652,7 +628,6 @@ int DACOM_API CRenderManager::DestroyInstance(InstanceIndex instance)
     return 0;
 }
 
-// Advance every plugin, including those outside the current LOD.
 // Retail: 0x06c32a40
 int DACOM_API CRenderManager::UpdateInstance(InstanceIndex instance, float seconds)
 {
@@ -678,7 +653,6 @@ int DACOM_API CRenderManager::QueryInstance(InstanceIndex instance, const char* 
     return entry.Plugin->QueryMeshInstance(instance, entry.Handle, iid, out);
 }
 
-// Advance all mesh instances in each plugin.
 // Retail: 0x06c324f0
 int DACOM_API CRenderManager::Notify(float seconds)
 {
@@ -687,7 +661,6 @@ int DACOM_API CRenderManager::Notify(float seconds)
     return 0;
 }
 
-// Select the level by distance and ask its plugin.
 int DACOM_API CRenderManager::QueryGeometry(ArchetypeIndex id, float lod, void* queryMode,
                                             void* flags, void* /*param5*/, int* out, void* /*param7*/)
 {
@@ -713,7 +686,6 @@ int DACOM_API CRenderManager::GetBounds(ArchetypeIndex id, float lod, float* out
     return entry->Plugin->GetBounds(entry->Handle, out) ? 1 : 0;
 }
 
-// As GetBounds.
 // Retail: 0x06c333d0
 int DACOM_API CRenderManager::GetCentroid(ArchetypeIndex id, float lod, void* out)
 {
@@ -726,8 +698,8 @@ int DACOM_API CRenderManager::GetCentroid(ArchetypeIndex id, float lod, void* ou
     return entry->Plugin->GetCentroid(entry->Handle, static_cast<Vector*>(out)) ? 1 : 0;
 }
 
-// Cull the instance, select its archetype's current LOD and merge the child visibility ranks.
-// Children can still draw when the parent is outside the frustum.
+// Children are drawn also when the parent is out of view. Returns the SphereClass of the instance
+// with its children.
 // Retail: 0x06c32a80
 int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst, float threshold, unsigned long flags,
                                     const Transform* mat, void* extra)
@@ -749,10 +721,8 @@ int DACOM_API CRenderManager::RenderInstance(void* cameraArg, InstanceIndex inst
     return MergeChildRanks(camera, inst, threshold, flags, drawMatrix, extra, rank);
 }
 
-// Draw the LOD the flags select (the current one, the first one, or the one for the view
-// distance) and make it the archetype's current LOD. When none is selected the current LOD
-// becomes LODCount and the rank SPHERE_OUTSIDE; an instance without a render archetype keeps
-// its rank.
+// Picks the level that the flags ask for, makes it the current one and draws it. Returns
+// SPHERE_OUTSIDE when the instance is too far away.
 int CRenderManager::DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float threshold,
                                     unsigned long flags, float scale, float depth,
                                     const Transform* drawMatrix, void* extra, int rank)
@@ -779,7 +749,7 @@ int CRenderManager::DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float t
         const float halfFovXDeg = camera->GetHalfFovXDeg();
         const int* viewport = camera->GetViewport();
         const float halfWidth = (float)((viewport[VIEWPORT_RIGHT] - viewport[VIEWPORT_LEFT] + 1) / 2);
-        const float xScale = (float)(camera->GetXScaleOverNear()); // rounded to float
+        const float xScale = (float)(camera->GetXScaleOverNear());
         const double zNear = camera->GetZNear();
         const double viewTangent = LodViewTangent(
             viewport, (double)halfWidth / (zNear * xScale), halfFovXDeg);
@@ -799,8 +769,7 @@ int CRenderManager::DrawSelectedLOD(ICamera* camera, InstanceIndex inst, float t
     return rank;
 }
 
-// Each child draws with the same arguments; a child rank that differs from the running rank
-// merges into the larger one, capped at SPHERE_STRADDLING.
+// A child that differs from its parent makes the result at most SPHERE_STRADDLING.
 int CRenderManager::MergeChildRanks(ICamera* camera, InstanceIndex inst, float threshold,
                                     unsigned long flags, const Transform* drawMatrix, void* extra,
                                     int rank)
@@ -839,7 +808,7 @@ int DACOM_API CRenderManager::GetInstanceCurrentLOD(InstanceIndex inst, int* out
     return GetArchetypeCurrentLOD(arch, out);
 }
 
-// A successful bind changes the shared archetype selection. LODCount clears it and still returns -1.
+// The level changes for all instances of the archetype. LODCount selects no level and returns -1.
 int DACOM_API CRenderManager::SetInstanceLOD(InstanceIndex inst, int index)
 {
     const ArchetypeIndex arch = InstanceArchetype(inst);
@@ -884,7 +853,7 @@ int DACOM_API CRenderManager::GetArchetypeCurrentLOD(ArchetypeIndex id, int* out
     return 0;
 }
 
-// LODCount means no level is selected. The signed test has no lower bound.
+// LODCount selects no level.
 // Retail: 0x06c33670
 int DACOM_API CRenderManager::SetArchetypeLOD(ArchetypeIndex id, int index)
 {
@@ -907,7 +876,7 @@ int DACOM_API CRenderManager::GetArchetypeLODRange(ArchetypeIndex id, int index,
     return 0;
 }
 
-// Each boundary is shared with the adjacent level. Reject reversed or unordered endpoints.
+// The two distances also belong to the neighbouring levels.
 // Retail: 0x06c33800
 int DACOM_API CRenderManager::SetArchetypeLODRange(ArchetypeIndex id, int index, float nearDistance,
                                                    float farDistance)
@@ -942,7 +911,6 @@ int DACOM_API CRenderManager::SetInstanceLODRange(InstanceIndex inst, int index,
     return SetArchetypeLODRange(arch, index, nearDistance, farDistance);
 }
 
-// Ask the plugin of LOD lodIndex.
 // Retail: 0x06c332b0
 int DACOM_API CRenderManager::QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
                                                  void* flags, void* /*param5*/, int* out, void* /*param7*/)

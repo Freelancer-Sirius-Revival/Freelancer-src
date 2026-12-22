@@ -1,9 +1,4 @@
-// The TriMesh render plugin: CTriMeshAnim, the animated instance of a TriMesh archetype with its
-// material and UV animation, CTriMeshPlugin, the plugin that creates and draws them, and the
-// TriMesh factory's CreateInstance.
-//
-// The plugin's base classes are declared in RenderPlugin.h. The TriMesh archetype data is
-// declared in TriMeshArch.h and loaded in TriMeshArch.cpp.
+// The TriMesh plugin and its instances, which can animate their texture coordinates.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp.
 
@@ -40,15 +35,13 @@ namespace
 {
     Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out);
 
-    // MSVCRT _ftol: truncation towards zero into a 64-bit integer; the callers keep the low
-    // 32 bits.
+    // Cuts off the fraction and keeps the low 32 bits.
     unsigned long TriMeshFtol(double value)
     {
         return (unsigned long)((long long)value);
     }
 } // namespace
 
-// Animated TriMesh instance with material and UV-animation facets.
 class CTriMeshAnim : public IMeshEdit
 {
 public:
@@ -69,7 +62,7 @@ public:
             return m_Owner->QueryInterface(iid, out);
         }
 
-        // Returns 1.
+        // Not reference counted.
         // Retail: 0x06c27670
         unsigned long DACOM_API AddRef() override
         {
@@ -81,7 +74,6 @@ public:
             return 1;
         }
 
-        // Forwards to the live archetype's HookUpMaterials.
         // Retail: 0x06c29830
         int DACOM_API HookUpMaterials() override
         {
@@ -106,7 +98,7 @@ public:
             return m_Owner->QueryInterface(iid, out);
         }
 
-        // Returns 1.
+        // Not reference counted.
         // Retail: 0x06c27690
         unsigned long DACOM_API AddRef() override
         {
@@ -118,8 +110,7 @@ public:
             return 1;
         }
 
-        // Advance the instance's UVs in seconds. Subtract at most one period and reserve the last
-        // frame as the interpolation endpoint.
+        // dt is in seconds. The last frame is only the end point of the interpolation.
         void AdvanceUVAnimation(float dt) override
         {
             CTriMeshAnim* anim = m_Owner;
@@ -181,8 +172,8 @@ private:
     CHookFacet m_HookFacet;
     CAnimFacet m_AnimFacet;
     CTriMeshArch* m_MeshLive;
-    RpVertexStream* m_UVTrack;     // TriMeshStreamCopy copy of the UV0 stream
-    float m_Clock;                  // UV0_anim clock
+    RpVertexStream* m_UVTrack;     // the animated texture coordinates, or null
+    float m_Clock;                  // seconds in the animation
     InstanceIndex m_InstID;
 
 public:
@@ -197,8 +188,6 @@ public:
     {
     }
 
-    // An archetype with UV0_anim lookup entries also gets a track copied from its texcoord-0
-    // stream with SrcCount entries (TriMeshStreamCopy).
     // Retail: 0x06c29310
     void Init(CTriMeshArch* mesh, InstanceIndex instID)
     {
@@ -211,7 +200,6 @@ public:
         }
     }
 
-    // A track is freed with TriMeshStreamFree.
     // Retail: 0x06c29360
     int Reset()
     {
@@ -226,8 +214,8 @@ public:
         return 0;
     }
 
-    // Temporarily substitute the instance UV stream. The batcher must copy animated vertices
-    // before the archetype's stream is restored.
+    // Animated texture coordinates replace those of the archetype during the call, so the batcher
+    // must copy the vertices.
     int Draw(ICamera* camera, unsigned long flags, const void* extraXform, IMaterial* extra)
     {
         if (m_MeshLive == nullptr || m_InstID == INVALID_INSTANCE_INDEX)
@@ -239,7 +227,6 @@ public:
         CTriMeshArch* arch = m_MeshLive;
         RpVertexSrcDesc* desc = &arch->Vertices;
         unsigned long drawFlags = flags | MATERIAL_SUBMIT_KEEP_VERTICES | MATERIAL_SUBMIT_KEEP_INDICES;
-        // The archetype's texcoord-0 stream, saved while the instance's UV0 track is drawn.
         RpVertexStream savedUV0 = {};
         if (m_UVTrack != nullptr)
         {
@@ -332,7 +319,7 @@ public:
         return GR_GENERIC;
     }
 
-    // Returns 1.
+    // The plugin owns the object.
     // Retail: 0x06c2b100
     unsigned long DACOM_API AddRef() override
     {
@@ -344,7 +331,6 @@ public:
         return 1;
     }
 
-    // Forward reads and edits to the live archetype.
     int DACOM_API ResetMesh() override
     {
         return m_MeshLive->ResetMesh();
@@ -467,7 +453,7 @@ CTriMeshAnim* CTriMeshArch::CreateInstance(InstanceIndex instID)
 class CTriMeshPlugin : public CMeshPlugin<CTriMeshAnim>
 {
 private:
-    int m_Tristrips; // Initialize fills it, Claim passes it on
+    int m_Tristrips;
 
 public:
     CTriMeshPlugin()
@@ -475,7 +461,7 @@ public:
     {
     }
 
-    // Instances still mapped are reported, not freed.
+    // Logs the instances that are left; it does not delete them.
     // Retail: 0x06c21080
     ~CTriMeshPlugin()
     {
@@ -486,7 +472,6 @@ public:
         });
     }
 
-    // [TriMesh] Tristrips, on by default.
     // Retail: 0x06c211a0
     Genresult InitializeFromDescriptor(const RenderPluginDesc* desc)
     {
@@ -497,7 +482,6 @@ public:
         return GR_OK;
     }
 
-    // The clone is CTriMeshArch::Clone.
     // Retail: 0x06c214d0
     void* DACOM_API CloneHandle(void* handle) override
     {
@@ -509,7 +493,7 @@ public:
         return clone;
     }
 
-    // All TriMesh levels of an instance share the animation and extent created by the first level.
+    // All levels of detail of an instance share one object. The first one sets the extent.
     bool DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
         if (!IsValidHandle(handle))
@@ -525,7 +509,6 @@ public:
         return true;
     }
 
-    // Advance the instance's UV animation.
     void DACOM_API UpdateMeshInstance(InstanceIndex instID, float seconds) override
     {
         CTriMeshAnim* anim = FindInstance(instID);
@@ -533,7 +516,6 @@ public:
             anim->AdvanceUVAnimation(seconds);
     }
 
-    // As UpdateMeshInstance, for every instance.
     void DACOM_API UpdateMeshInstances(float seconds) override
     {
         ForEachInstance([seconds](InstanceIndex /*instID*/, CTriMeshAnim* anim) {
@@ -551,7 +533,6 @@ public:
         return (TriMeshAnimQueryInterface(anim, iid, out) >= 0) ? GR_OK : GR_GENERIC;
     }
 
-    // Switch the instance to the chosen LOD.
     // Retail: 0x06c21a00
     bool DACOM_API BindMeshInstance(InstanceIndex instID, void* handle) override
     {
@@ -575,7 +556,6 @@ public:
         return nullptr;
     }
 
-    // Deletes the archetype; there is no reference count.
     // Retail: 0x06c21510
     void DACOM_API DestroyHandle(void* handle) override
     {
@@ -583,7 +563,6 @@ public:
             delete static_cast<CTriMeshArch*>(handle);
     }
 
-    // Query 0 / 2 = triangle count, 3 = vertex count.
     // Retail: 0x06c215a0
     bool DACOM_API QueryGeometry(void* handle, int query, unsigned long flags, int* out) override
     {
@@ -599,7 +578,6 @@ public:
         return true;
     }
 
-    // The GetBox result is not checked.
     // Retail: 0x06c21620
     bool DACOM_API GetBounds(void* handle, float* out) override
     {
@@ -609,7 +587,6 @@ public:
         return true;
     }
 
-    // The GetCenter result is not checked.
     // Retail: 0x06c219a0
     bool DACOM_API GetCentroid(void* handle, Vector* out) override
     {
@@ -619,7 +596,7 @@ public:
         return true;
     }
 
-    // Draw the mesh previously bound to the instance, translating draw flags to material flags.
+    // Draws the archetype of the last BindMeshInstance.
     bool DACOM_API RenderInstance(ICamera* camera, InstanceIndex inst, unsigned long flags,
                                   const Transform* xform, IMaterial* override) override
     {

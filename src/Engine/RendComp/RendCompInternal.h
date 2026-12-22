@@ -1,9 +1,4 @@
-// Internal declarations of the renderer module: the render plugin and LOD set records, the
-// shared VMesh data, group and key types, and the shared helper
-// and global declarations (render pipeline, material library accessors).
-//
-// The TriMesh types are in TriMeshArch.h. The public interfaces are in src/include/RendComp/RendComp.h.
-//
+// The records and helper functions that the sources of the renderer share.
 // Retail: RendComp.dll.
 
 #pragma once
@@ -33,14 +28,12 @@ enum MeshBoxIndex : int
     MESH_BOX_COUNT = 6,
 };
 
-// A plugin's LOD handle is valid unless it is null.
 inline bool IsValidHandle(const void* handle)
 {
     return handle != nullptr;
 }
 
-// The far end of the one LOD range WalkPlugins gives an archetype a plugin claims
-// (RendCompSetSingleLodDistance).
+// The distance up to which a model with one level of detail is drawn.
 extern float g_SingleLodDistance;
 
 // Each registers one component; called by DllMain in this order. RegisterVMesh also registers the VMesh library
@@ -52,32 +45,28 @@ void RegisterVMesh();          // FVMeshPlugin.cpp
 void RegisterVMeshLibrary();   // FVMeshLibrary.cpp
 void RegisterVMeshWire();      // FVMeshWire.cpp
 
-// The 0x10 descriptor RenderManager's plugin loader (LoadPlugins) hands DACOM CreateInstance
-// for every [RenderManager] name. The VMesh factory requires exactly this size, and Parent and
-// Engine non-null. InterfaceName is the [RenderManager] line, cut at the first tab/space/';'.
+// What the renderer gives a plugin's factory.
 struct RenderPluginDesc : ComponentDesc
 {
-    IDAComponent* Parent;       // the RenderManager's system container (m_Parent)
-    IEngine* Engine;            // g_Services.Engine
+    IDAComponent* Parent;
+    IEngine* Engine;
 };
 
-// One LOD of a render archetype {handle, plugin}, seeded {null, null} by FLODSet::Resize.
-// The plugin pointer is a raw copy of the RenderManager plugin list value (no AddRef).
+// One level of detail. The plugin is not owned.
 struct FLODEntry
 {
     void* Handle;
     IRenderComponent* Plugin;
 };
 
-// The value of RenderManager's archetype map. Entries holds LODCount entries, LODRanges
-// LODCount + 1 switch distances (Resize).
+// The levels of an archetype. LODRanges has the LODCount + 1 distances between them.
 struct FLODSet
 {
     std::vector<FLODEntry> Entries;
     int LODCount;
     int CurrentLOD;
-    bool RootLODSelection;             // bit 0 of Set/GetArchetypeRootLODSelection
-    std::vector<float> LODRanges;      // Get/SetArchetypeLODRange, Pick
+    bool RootLODSelection;
+    std::vector<float> LODRanges;
 
     FLODSet() : LODCount(0), CurrentLOD(0), RootLODSelection(false) {}
 
@@ -88,24 +77,23 @@ struct FLODSet
 
 struct VmeshGroup;
 
-// The vertex and face data of one .vms mesh, built by VMeshDataLoad.
+// The mesh data of one .vms file, shared by all parts that use it.
 struct VmeshData
 {
-    unsigned long CRC;          // DACOM_CRC::GetCRC32(Name)
-    char* Name;                 // _strdup of the .vms directory name (case kept)
-    IMaterial** Materials;      // one per facegroup, zeroed (VMeshDataLoad)
-    void* VertexBuffer;         // the group's VB (VmeshGroup::EnsureVB)
-    unsigned long Fvf;          // the group's FVF
-    unsigned long BaseVertex;   // first vertex of this mesh inside the group VB
-    void* IndexBuffer;          // the group's IB (VmeshGroup::EnsureIB)
-    unsigned long StartIndex;   // first index of this mesh inside the group IB
-    VmeshData* Next;           // group list
+    unsigned long CRC;
+    char* Name;                 // the name of the .vms file
+    IMaterial** Materials;      // one for each face group
+    void* VertexBuffer;         // of the group
+    unsigned long Fvf;
+    unsigned long BaseVertex;   // of this mesh in the buffer of the group
+    void* IndexBuffer;          // of the group
+    unsigned long StartIndex;   // of this mesh in the buffer of the group
+    VmeshData* Next;
     VmeshData* Prev;
     VmeshGroup* Group;
     int RefCount;
-    VmeshDataHeader* Header;   // the whole VMeshData leaf, owned
+    VmeshDataHeader* Header;   // the whole leaf, owned
 
-    // Defined in VmeshData.cpp.
     explicit VmeshData(const char* name);
     ~VmeshData();
 
@@ -113,18 +101,18 @@ struct VmeshData
     int Release();
 };
 
-// VmeshDataHeader::Flags bit shared by the loader and the index buffer builder.
+// Bit of VmeshDataHeader::Flags.
 static const int VMESH_FACEGROUP_RELATIVE_INDICES = 1;
 
-// Shared-buffer group.
+// Meshes with the same vertex format, which share a vertex and an index buffer.
 struct VmeshGroup
 {
     int GetCount() const { return m_Count; }
 
 private:
-    unsigned long m_VertexTotal;  // sum of member Header->Vertices
-    unsigned long m_IndexTotal;   // sum of member Header->Indices
-    unsigned long m_Fvf;          // 0 until the first member is added
+    unsigned long m_VertexTotal;
+    unsigned long m_IndexTotal;
+    unsigned long m_Fvf;          // 0 before the first mesh
     void* m_VertexBuffer;
     void* m_IndexBuffer;
     VmeshData* m_First;
@@ -136,13 +124,12 @@ public:
     void DestroyVB();
     void DestroyIB();
 
-    // Defined in FVMeshLibrary.cpp.
     void ReleaseBuffers();
 
-    // Defined in FVMeshLibrary.cpp.
+    // False when the mesh has another vertex format.
     bool Add(VmeshData* data);
 
-    // Defined in FVMeshLibrary.cpp.
+    // Returns the number of meshes left. The last one deletes the group.
     int Remove(VmeshData* data);
 
     int EnsureIB(unsigned long baseVertex);
@@ -150,13 +137,12 @@ public:
 
 void ReleaseIf(IDAComponent* object);
 
-// Return borrowed pointers to the camera and instance transforms.
+// The outputs are borrowed.
 void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
                          const Transform** outCameraView, const Transform** outWorld);
 void VectorNegate3(const Vector* src, Vector* dest);
 Matrix* TransposeXform3X3(const Transform* src, Matrix* dest);
 
-// VMeshData layer (src/Engine/RendComp/VmeshData.cpp).
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);
 VmeshData* VMeshDataFind(const NameKey* key);
 
@@ -164,18 +150,15 @@ struct MeshStreamView;
 
 bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID);
 int VMeshChannelByteOffset(unsigned long fvf, unsigned int channelID);
-// For a whole mesh (vertexStart 0, vertexCount Header->Vertices) or a VmeshRef's range: false
-// and out untouched when the channel is absent.
+// False, without writing out, when the vertices do not have the channel.
 bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexStart,
                             unsigned long vertexCount, unsigned int channelID,
                             MeshStreamView* out);
-// The vertex-source descriptor of a vertex range.
 void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexStart,
                           unsigned long vertexCount, RpVertexSrcDesc* out);
 
-// The interfaces the module loads and draws with. CRenderManager::Initialize fills the record and
-// its destructor releases it. VMeshLibrary is a system component that DALib creates before the
-// engine creates the manager, so the record is the module's and not the manager's.
+// The interfaces of the module. CRenderManager::Initialize fills the record and its destructor
+// releases it. The mesh library also uses it and is created before the manager.
 struct RendCompServices
 {
     IRenderPipeline* Pipeline;
@@ -184,7 +167,7 @@ struct RendCompServices
     IRPVertexBuffer* VertexBuffer;
     IVertexBufferManager* VBManager;
     IMaterialLibrary* MaterialLibrary;
-    IEngine* Engine; // borrowed: the engine holds the manager
+    IEngine* Engine; // borrowed: the engine owns the manager
 };
 
 extern RendCompServices g_Services;

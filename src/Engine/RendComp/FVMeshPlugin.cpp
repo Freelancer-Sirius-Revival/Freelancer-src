@@ -1,7 +1,4 @@
-// The VMesh render plugin: an IRenderComponent that hands a VMesh part out as its LOD handle and
-// draws it, and the factory that creates the plugin.
-//
-// The part archetype is declared in FVMeshPart.h and implemented in FVMeshPart.cpp.
+// The VMesh plugin. Its handle is a CFVMeshPart.
 //
 // Retail: RendComp.dll, the VMesh render plugin.
 
@@ -18,7 +15,7 @@
 #include <cstring>
 #include <new>
 
-// The VMesh parts are shared by all their instances, so the plugin keeps no object per instance.
+// All instances share the part, so the plugin has no object for each instance.
 class CFVMeshPlugin : public CRenderPluginBase
 {
 public:
@@ -28,11 +25,10 @@ public:
     }
 
 private:
-    CFVMeshPart* m_Bound;          // set by BindMeshInstance
+    CFVMeshPart* m_Bound;          // the part to draw
 
 public:
 
-    // Return the new part as the LOD handle. DestroyHandle owns its deletion.
     void* DACOM_API Claim(IFileSystem* file) override
     {
         if (file->OpenNode("VMeshPart") == 0)
@@ -47,7 +43,7 @@ public:
         return part;
     }
 
-    // The part clone is not implemented: a NOTICE and no handle.
+    // Not implemented; returns null.
     // Retail: 0x06c2d7e0
     void* DACOM_API CloneHandle(void* /*handle*/) override
     {
@@ -55,7 +51,6 @@ public:
         return nullptr;
     }
 
-    // A valid handle is destroyed.
     // Retail: 0x06c2d820
     void DACOM_API DestroyHandle(void* handle) override
     {
@@ -63,7 +58,7 @@ public:
             delete static_cast<CFVMeshPart*>(handle);
     }
 
-    // Count this use of the shared part and supply its bounds only for a nonpositive instance radius.
+    // The part gives its extent to an instance that has none.
     bool DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
         if (!IsValidHandle(handle))
@@ -71,8 +66,7 @@ public:
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         part->IncrementUseCount();
         part->AddRef();
-        // The handle argument doubles as the radius out-parameter, so the start value is the
-        // handle's bits.
+        // The start value is used when the engine does not know the instance.
         float radius;
         BitCopy(radius, handle);
         Vector center;
@@ -86,7 +80,8 @@ public:
         return true;
     }
 
-    // The last use of this part releases the group's buffers. Other parts can rebuild them on demand.
+    // Without instances the buffers of the whole group are released. The other parts create them
+    // again when they are drawn.
     void DACOM_API DestroyMeshInstance(InstanceIndex /*instID*/, void* handle) override
     {
         if (!IsValidHandle(handle))
@@ -108,7 +103,6 @@ public:
         return QueryHandle(handle, iid, out);
     }
 
-    // Query 3 gives the vertices, queries 0 and 2 the triangles.
     bool DACOM_API QueryGeometry(void* handle, int query, unsigned long flags, int* outCount) override
     {
         if (!IsValidHandle(handle))
@@ -125,7 +119,6 @@ public:
         return true;
     }
 
-    // Copies VmeshRef::Bounds (6 dwords).
     // Retail: 0x06c2d8f0
     bool DACOM_API GetBounds(void* handle, float* out) override
     {
@@ -144,9 +137,7 @@ public:
         return true;
     }
 
-    // Draw the part bound by BindMeshInstance (the handle argument is not read) with the
-    // flag word translated: 0x4000 clear -> MATERIAL_SUBMIT_COMPUTE_DEPTH, 0x1000 -> 2,
-    // DRAW_NO_VERTEX_COPY -> 0x80.
+    // Draws the part of the last BindMeshInstance.
     // Retail: 0x06c2da10
     bool DACOM_API RenderInstance(ICamera* camera, InstanceIndex inst, unsigned long flags,
                                   const Transform* xform, IMaterial* override) override

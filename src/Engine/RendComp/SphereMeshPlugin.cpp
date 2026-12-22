@@ -1,8 +1,5 @@
-// The SphereMesh render plugin: the sphere archetype with its material hooks (CSphereHandle),
-// the animated instance (CSphereAnim), CSphereMeshPlugin, which creates and draws them, and the
-// SphereMesh factory's CreateInstance.
-//
-// CSphereMeshPlugin's base classes are declared in RenderPlugin.h.
+// The SphereMesh plugin for planets and suns: the sphere file, the instance with its faces and
+// atmosphere, and the plugin.
 //
 // Retail: RendComp.dll, Src\RendComp\SphereMesh\SphereMeshArchetype.cpp.
 
@@ -28,10 +25,6 @@
 #include <string>
 #include <vector>
 
-// ---------------------------------------------------------------------------------------
-// SphereMesh (FDUMP path Src\RendComp\SphereMesh\SphereMeshArchetype.cpp).
-// ---------------------------------------------------------------------------------------
-
 // Constants local to this file.
 namespace
 {
@@ -40,7 +33,6 @@ namespace
     constexpr float NO_SPHERE_RADIUS = -1.0f;
     constexpr double SPHERE_CORNER_LIMIT = 0.57735026918962573;
 
-    // Face order in SPHERE_FACE_NORMALS.
     enum SphereFace : int
     {
         SPHERE_FACE_POSITIVE_Z = 0,
@@ -56,7 +48,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // A 4-byte leaf; only an exact 4-byte read stores.
+    // False when the file is not exactly 4 bytes long.
     template <typename ValueType>
     bool SphereReadValue(IFileSystem* file, const char* name, ValueType* out)
     {
@@ -77,7 +69,7 @@ namespace
         return read;
     }
 
-    // A material name leaf: at most 0x3F bytes, lowercased. False when it does not read whole.
+    // In lower case, at most 0x3F characters.
     bool SphereReadName(IFileSystem* file, const char* name, std::string* out)
     {
         FileSystemDesc desc;
@@ -103,18 +95,17 @@ namespace
     }
 } // namespace
 
-// Sphere archetype: the radius, the atmosphere scale and the materials the sphere file names.
+// What the sphere file contains.
 class CSphereHandle : public IMatHookUp
 {
 private:
-    float m_Radius;                 // "Radius"; -1.0f after a reset
-    // 1.0f, or parameter 8 of an AtmosphereMaterial in the seventh material slot.
+    float m_Radius;                 // -1 before the file is read
+    // From the atmosphere material, or 1.
     float m_Scale;
-    // One entry per "Sides": the lowercased "M%d" name (empty where it did not load) and the
-    // material HookUpMaterials found for it (null on a miss).
+    // One name and material for each side; empty or null when it is missing.
     std::vector<std::string> m_MaterialNames;
     std::vector<IMaterial*> m_Materials;
-    IMaterialLibrary* m_Library;    // the load's library, AddRef'd
+    IMaterialLibrary* m_Library;
 
 public:
     // Retail: 0x06c2a950
@@ -125,7 +116,6 @@ public:
     {
     }
 
-    // The reset, then the library released.
     // Retail: 0x06c2a970
     ~CSphereHandle()
     {
@@ -152,7 +142,6 @@ public:
         m_MaterialNames.clear();
     }
 
-    // Read the radius and material names, find the materials, then the atmosphere scale.
     // Retail: 0x06c2aa50
     int Load(IFileSystem* file, IMaterialLibrary* library)
     {
@@ -193,8 +182,7 @@ public:
         return 0;
     }
 
-    // An AtmosphereMaterial in the seventh slot with more than eight parameters gives the scale
-    // in parameter 8.
+    // The parameter 8 of an AtmosphereMaterial in the seventh place is the scale.
     void ReadAtmosphereScale()
     {
         if (m_Materials.size() <= ATMOSPHERE_MATERIAL_SLOT || m_Materials[ATMOSPHERE_MATERIAL_SLOT] == nullptr)
@@ -212,7 +200,7 @@ public:
         value.Type = MATERIAL_PARAM_NONE;
         value.Integer = 0;
         candidate->GetParameterValue(ATMOSPHERE_SCALE_PARAMETER, &value);
-        BitCopy(m_Scale, value.Floats[0]); // a pointer for types 5-7
+        BitCopy(m_Scale, value.Floats[0]);
         if (value.Type == MATERIAL_PARAM_STRING || value.Type == MATERIAL_PARAM_TEXTURE_NAME)
         {
             if (value.Text != nullptr)
@@ -227,7 +215,7 @@ public:
         }
     }
 
-    // No AddRef; *out is left untouched on a miss.
+    // The caller gets no reference.
     // Retail: 0x06c2b020
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
@@ -239,7 +227,7 @@ public:
         return GR_GENERIC;
     }
 
-    // Returns 1.
+    // Not reference counted.
     // Retail: 0x06c2b100
     unsigned long DACOM_API AddRef() override
     {
@@ -278,9 +266,8 @@ public:
 namespace
 {
     int const SPHERE_CORNER_COUNT = 8;
-    // 1/sqrt(3): the cube corners lie at +-k on each axis.
+    // 1 / sqrt(3): a corner of the cube on the unit sphere.
     float const SPHERE_CORNER = 0.57735026f;
-    // The corner indices of each cube face.
     int const SPHERE_FACE_CORNERS[SPHERE_FACE_COUNT][4] = {
         {0, 3, 4, 7}, {0, 1, 4, 5}, {1, 2, 5, 6}, {2, 3, 6, 7}, {0, 1, 2, 3}, {4, 5, 6, 7}};
     Vector const SPHERE_FACE_NORMALS[SPHERE_FACE_COUNT] = {
@@ -292,8 +279,7 @@ namespace
         {SPHERE_CORNER, -SPHERE_CORNER, SPHERE_CORNER},   {SPHERE_CORNER, -SPHERE_CORNER, -SPHERE_CORNER},
         {-SPHERE_CORNER, -SPHERE_CORNER, -SPHERE_CORNER}, {-SPHERE_CORNER, -SPHERE_CORNER, SPHERE_CORNER}};
 
-    // The turn of the positive-Z face patch onto a face (identity for face 0). Face 2 uses a float
-    // angle for the sine and a double angle for the cosine.
+    // Turns the patch from the positive Z side of the cube to the face.
     Transform SphereFaceRotation(int face)
     {
         const float halfPi = (float)(PI_DOUBLE * 0.5);
@@ -333,14 +319,12 @@ namespace
         const float s = (float)sinValue;
         if (!aboutX)
         {
-            // [c 0 s; 0 1 0; -s 0 c]
             out.rotation.e[0][0] = c;
             out.rotation.e[0][2] = s;
             out.rotation.e[2][0] = -s;
             out.rotation.e[2][2] = c;
             return out;
         }
-        // [1 0 0; 0 c -s; 0 s c]
         out.rotation.e[1][1] = c;
         out.rotation.e[1][2] = -s;
         out.rotation.e[2][1] = s;
@@ -352,12 +336,10 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The positive-Z face of the cube: its corners (-x, -y), (+x, -y), (-x, +y), (+x, +y).
     Vector const SPHERE_PATCH_CORNERS[4] = {
         {-SPHERE_CORNER, -SPHERE_CORNER, SPHERE_CORNER}, {SPHERE_CORNER, -SPHERE_CORNER, SPHERE_CORNER},
         {-SPHERE_CORNER, SPHERE_CORNER, SPHERE_CORNER},  {SPHERE_CORNER, SPHERE_CORNER, SPHERE_CORNER}};
 
-    // The unit vector towards (1 - t) * from + t * to.
     Vector SphereLerpUnit(const Vector& from, const Vector& to, double t)
     {
         const double x = from.x * (1.0 - t) + to.x * t;
@@ -367,7 +349,6 @@ namespace
         return {(float)(x * inverse), (float)(y * inverse), (float)(z * inverse)};
     }
 
-    // A stream over count elements of elementBytes each.
     void SphereSetStream(RpVertexStream& stream, const void* base, unsigned int elementBytes,
                          unsigned long count)
     {
@@ -378,22 +359,20 @@ namespace
     }
 } // namespace
 
-// The face patch: the positive-Z face of the cube projected onto the sphere, which every face of
-// the sphere draws, turned. The vertices are rows from the -y edge to the +y edge, each from the
-// -x edge to the +x edge.
+// The positive Z side of a cube, moved out to the sphere. The other faces are drawn with the same
+// patch, turned. The rows go from -y to +y, the vertices of a row from -x to +x.
 struct SphereGeometry
 {
     std::vector<Vector> Positions;
     std::vector<Vector> Normals;
-    std::vector<float> TexCoords;          // (s, t) per vertex
-    std::vector<unsigned short> Indices;   // the submit context's Indices
+    std::vector<float> TexCoords;
+    std::vector<unsigned short> Indices;
 
     unsigned long VertexCount() const { return (unsigned long)Positions.size(); }
     unsigned long IndexCount() const { return (unsigned long)Indices.size(); }
 
-    // Level 2h is a grid of 2^h cells per side with two triangles per cell. Level 2h + 1 adds a
-    // row of cell centres between each pair of grid rows and four triangles per cell around its
-    // centre.
+    // Two levels double the number of cells in each direction. An odd level adds a vertex in the
+    // centre of each cell and has four triangles for each cell instead of two.
     // Retail: 0x06c2c690
     void Tessellate(float radius, int level)
     {
@@ -447,8 +426,7 @@ struct SphereGeometry
         Indices.push_back((unsigned short)c);
     }
 
-    // Two triangles per cell P (row, column), Q = P + width below it: (P, P+1, Q), (P+1, Q+1, Q)
-    // when row + column is odd, else (P, Q+1, Q), (P, P+1, Q+1).
+    // Two triangles for each cell. The diagonal alternates like the fields of a chess board.
     void AddGridCells(int n, int width)
     {
         for (int row = 0; row < n; ++row)
@@ -471,9 +449,8 @@ struct SphereGeometry
         }
     }
 
-    // Four triangles per cell round its centre M: (A, A+1, M), (A+1, C+1, M), (C+1, C, M),
-    // (C, A, M), with A the cell's top-left vertex and C the vertex below A. A grid row and the
-    // centre row after it take rows vertices together.
+    // Four triangles around the centre of each cell. rows is the number of vertices in a row and
+    // the centre row after it.
     void AddCentredCells(int n, int width, int rows)
     {
         for (int cellRow = 0; cellRow < n; ++cellRow)
@@ -492,7 +469,6 @@ struct SphereGeometry
     }
 };
 
-// Sphere instance with a material-hook facet.
 class CSphereAnim : public ISphereMesh
 {
 public:
@@ -513,7 +489,7 @@ public:
             return m_Owner->QueryInterface(iid, out);
         }
 
-        // Returns 1.
+        // Not reference counted.
         // Retail: 0x06c27670
         unsigned long DACOM_API AddRef() override
         {
@@ -533,9 +509,8 @@ public:
     };
 
 private:
-    // What the draw finds from the camera: the unit direction from the centre to the camera, the
-    // inverse distance, the face turned most towards the camera (-1 when none is) and the cube
-    // corners, of which the best face's four are turned by the world rotation.
+    // The sphere as the camera sees it. BestFace is the face turned most towards the camera, or
+    // -1. Only its corners are turned by the rotation of the world.
     struct FaceView
     {
         Vector ToCamera;
@@ -547,24 +522,19 @@ private:
     CHook m_Hook;
     enum SphereFlag : unsigned long { SPHERE_REBUILD_REQUESTED = 2 };
     unsigned long m_Flags;
-    // Archetype radius (Set/GetRadius); the tessellation radius.
     float m_Radius;
     CSphereHandle* m_Arch;
     InstanceIndex m_InstID;
-    // 1.5f (Set/GetLODDistanceScale); the exe's level_of_detail option writes it. The level does
-    // not depend on the distance, so nothing else reads it.
+    // Set by the client's option level_of_detail, without effect.
     float m_LODDistanceScale;
-    // m_LevelMin: removed, the level does not depend on the distance.
-    int m_LevelMax;                 // 9, the tessellation level (Set/GetMaxTessellationLevel)
-    int m_CachedLevel;              // -1, level of the current tessellation (UpdateLevel)
-    // References to the archetype's materials: face f draws with m_Materials[f % size], the
-    // atmosphere with m_Materials[ATMOSPHERE_MATERIAL_SLOT].
+    int m_LevelMax;                 // the tessellation level
+    int m_CachedLevel;              // of the present patch, or -1
+    // The instance holds references. The last place is for the atmosphere.
     std::vector<IMaterial*> m_Materials;
-    SphereGeometry m_Geometry;      // the face patch every face draws
-    RpVertexSrcDesc m_Desc;        // the patch streams (UpdateLevel); zeroed by the constructor
+    SphereGeometry m_Geometry;
+    RpVertexSrcDesc m_Desc;
 
 public:
-    // Ends with Init(nullptr, -1).
     // Retail: 0x06c2b110
     CSphereAnim()
         : m_Hook(this)
@@ -596,7 +566,7 @@ public:
         m_Desc.Tex[0].Base = nullptr;
     }
 
-    // Borrow the archetype and hold a reference to each of its materials.
+    // arch is borrowed; each material gets a reference.
     // Retail: 0x06c2b230
     void Init(CSphereHandle* arch, InstanceIndex instID)
     {
@@ -621,7 +591,6 @@ public:
         }
     }
 
-    // Refresh the instance's materials from the archetype even after a failed material lookup.
     int HookUpMaterials()
     {
         if (m_Arch == nullptr)
@@ -639,14 +608,13 @@ public:
         return 0;
     }
 
-    // A seventh material is the atmosphere.
+    // The seventh material is the atmosphere.
     bool HasAtmosphere() const
     {
         return m_Materials.size() > ATMOSPHERE_MATERIAL_SLOT;
     }
 
-    // Always use the finest subdivision level (the original lowers it with distance). Rebuild
-    // the face patch when the level changed or a rebuild was requested.
+    // Freelancer 1.1 lowers the level with the distance; here it is always the finest.
     // Retail: 0x06c2c430
     void UpdateLevel()
     {
@@ -664,8 +632,6 @@ public:
         m_Flags &= ~SPHERE_REBUILD_REQUESTED;
     }
 
-    // The camera's direction and inverse distance, the face turned most towards the camera, and
-    // that face's corners turned by the world rotation.
     FaceView ViewOf(ICamera* camera, const Transform* world) const
     {
         FaceView view;
@@ -708,8 +674,7 @@ public:
         return view;
     }
 
-    // Marks the best face's corners that lie more than the threshold towards the camera; the
-    // threshold is limit, at most k. The surface tests in float, the atmosphere in double.
+    // Only for the corners of the best face. limit is the radius divided by the distance.
     template <typename Real>
     static void MarkVisibleCorners(const FaceView& view, double limit, bool visible[SPHERE_CORNER_COUNT])
     {
@@ -726,7 +691,6 @@ public:
         }
     }
 
-    // The best face is drawn, and every face with a visible corner.
     static bool FaceDrawn(int face, int bestFace, const bool visible[SPHERE_CORNER_COUNT])
     {
         if (face == bestFace)
@@ -739,7 +703,7 @@ public:
         return false;
     }
 
-    // Copy the patch vertices into vertex memory; a failed lock gives a listing without a buffer.
+    // The listing has no buffer when the lock fails.
     VBListing CopyVerticesToPipeline()
     {
         VertexMemoryLock lock;
@@ -753,8 +717,7 @@ public:
         return lock.Listing;
     }
 
-    // Submit the face patch turned onto a face with the face's material. An override draws in its
-    // place and the face's material becomes the replaced one.
+    // With an override the material of the face becomes the replaced one.
     void SubmitSurfaceFace(int face, const Transform* world, const Transform* view,
                            IMaterial* override, MaterialSubmitContext& context)
     {
@@ -787,8 +750,7 @@ public:
         context.World = nullptr;
     }
 
-    // The atmosphere material over the faces its own visibility test (in double, against the
-    // scaled radius) passes. The face transform reaches the material only through the context.
+    // The atmosphere is larger than the surface, so it can have more visible faces.
     void SubmitAtmosphere(const FaceView& view, const Transform* world, MaterialSubmitContext& context)
     {
         IMaterial* atmosphere = m_Materials[ATMOSPHERE_MATERIAL_SLOT];
@@ -813,9 +775,7 @@ public:
         context.World = nullptr;
     }
 
-    // Draw the face turned most towards the camera and its neighbours with a visible corner, then
-    // the atmosphere. A material override replaces every face material and suppresses the
-    // atmosphere. A sphere without material slots (no "Sides") is not drawn.
+    // An override replaces all materials of the faces and leaves the atmosphere out.
     bool Draw(ICamera* camera, IMaterial* override)
     {
         if (m_Arch == nullptr || m_InstID == INVALID_INSTANCE_INDEX || m_Materials.empty())
@@ -824,7 +784,7 @@ public:
         const Transform* world =
             static_cast<const Transform*>(g_Services.Engine->GetInstanceTransform(m_InstID));
         const FaceView faces = ViewOf(camera, world);
-        // A camera at the centre (or a transform that is not a number) faces no face.
+        // The camera is in the centre of the sphere.
         if (faces.BestFace < 0)
             return false;
         bool visible[SPHERE_CORNER_COUNT] = {};
@@ -852,7 +812,7 @@ public:
         return true;
     }
 
-    // No AddRef; *out is left untouched on a miss.
+    // The caller gets no reference.
     // Retail: 0x06c2c230
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
@@ -869,7 +829,7 @@ public:
         return GR_GENERIC;
     }
 
-    // Returns 1 -- the plugin's instance map owns the object.
+    // The plugin owns the object.
     // Retail: 0x06c2b100
     unsigned long DACOM_API AddRef() override
     {
@@ -925,7 +885,7 @@ public:
         return 0;
     }
 
-    // Schedule a rebuild on the next draw even though the result is -1.
+    // Returns -1 although the patch is rebuilt with the next draw.
     // Retail: 0x06c2c360
     int DACOM_API RequestRebuild(void* /*param1*/) override
     {
@@ -940,7 +900,6 @@ public:
         return 0;
     }
 
-    // An index outside the materials fails (-1).
     // Retail: 0x06c2c390
     int DACOM_API SetMaterial(int index, IMaterial* material) override
     {
@@ -955,7 +914,7 @@ public:
         return 0;
     }
 
-    // A valid empty slot succeeds with null. The caller releases any returned material.
+    // The caller releases the material. An empty place gives null and is no error.
     // Retail: 0x06c2c3e0
     int DACOM_API GetMaterial(int index, IMaterial** out) override
     {
@@ -982,9 +941,6 @@ public:
         return (anim->QueryInterface(iid, out) >= 0) ? GR_OK : GR_GENERIC;
     }
 
-    // At refcount 0 only the map nodes are erased and the plugin freed; the instances in the
-    // map are not released or freed, and nothing is reported.
-    // Set the scaled bounds before checking for another LOD that already owns this instance.
     bool DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) override
     {
         if (!IsValidHandle(handle))
@@ -994,14 +950,14 @@ public:
         if (anim == nullptr)
             return false;
         anim->Init(sphere, instID);
-        // Radius < 0.0f (unordered included) -> extent = Radius, else Scale * Radius.
+        // A negative radius is not scaled.
         Vector center = {0.0f, 0.0f, 0.0f};
         float extent = sphere->Radius();
         if (0.0f <= sphere->Radius())
             extent = sphere->Scale() * sphere->Radius();
         g_Services.Engine->SetInstanceExtent(instID, INSTANCE_EXTENT_SELF, extent, &center);
-        // An instID already mapped (a model whose LOD levels name the sphere plugin twice) keeps
-        // its old instance, and the new one is freed.
+        // A model can name the sphere in several levels of detail. The first one keeps the
+        // instance.
         if (AddInstance(instID, anim) != anim)
             delete anim;
         return true;
@@ -1018,7 +974,6 @@ public:
         return nullptr;
     }
 
-    // Deletes the archetype; there is no reference count.
     // Retail: 0x06c29b90
     void DACOM_API DestroyHandle(void* handle) override
     {
@@ -1026,7 +981,7 @@ public:
             delete static_cast<CSphereHandle*>(handle);
     }
 
-    // The archetype reports zero geometry. Tessellation belongs to the instance.
+    // Always 0.
     bool DACOM_API QueryGeometry(void* handle, int query, unsigned long flags, int* out) override
     {
         if (!IsValidHandle(handle))
@@ -1037,7 +992,7 @@ public:
         return true;
     }
 
-    // Include the atmosphere scale. A negative or unordered radius gives an empty box.
+    // With the atmosphere. A negative radius gives an empty box.
     bool DACOM_API GetBounds(void* handle, float* out) override
     {
         if (!IsValidHandle(handle))
@@ -1063,7 +1018,6 @@ public:
         return true;
     }
 
-    // The centre is the origin.
     // Retail: 0x06c29f40
     bool DACOM_API GetCentroid(void* handle, Vector* out) override
     {
@@ -1073,7 +1027,7 @@ public:
         return true;
     }
 
-    // The sphere draws at its instance transform; the extra transform is not used.
+    // The extra transform is ignored.
     bool DACOM_API RenderInstance(ICamera* camera, InstanceIndex inst, unsigned long /*flags*/,
                                   const Transform* /*xform*/, IMaterial* override) override
     {
@@ -1083,7 +1037,6 @@ public:
         return anim->Draw(camera, override);
     }
 
-    // The sphere plugin binds nothing.
     // Retail: 0x06c29ff0
     bool DACOM_API BindMeshInstance(InstanceIndex /*inst*/, void* /*handle*/) override
     {

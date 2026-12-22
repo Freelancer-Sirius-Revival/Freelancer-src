@@ -1,6 +1,5 @@
-// The base classes of the mesh render plugins: CRenderPluginBase holds the IRenderComponent
-// plumbing all three plugins share, CMeshPlugin adds the per-instance map with its last-hit cache
-// for the plugins that keep an object per instance (TriMesh, SphereMesh).
+// The base classes of the mesh plugins. CMeshPlugin is for plugins that keep an object for each
+// instance.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMesh.cpp.
 
@@ -19,12 +18,12 @@ enum GeometryQueryMode : int
     GEOMETRY_QUERY_VERTICES = 3
 };
 
-// Only this combination of query flags lets the plugin write a count.
+// QueryGeometry answers only this combination of query flags.
 constexpr int GEOMETRY_QUERY_FORMAT_MASK = 0xFFF;
 constexpr int GEOMETRY_QUERY_COUNT_FORMAT = 3;
 constexpr int GEOMETRY_QUERY_COUNT_REQUIRED = 0x4000;
 
-// VMesh and TriMesh translate renderer flags into material submission flags.
+// Draw flags, and the submit flag that they become.
 constexpr int DRAW_SKIP_DEPTH_COMPUTATION = 0x4000;
 constexpr int MESH_SUBMIT_NO_VERTEX_COPY = 0x80;
 
@@ -62,13 +61,11 @@ public:
         return desc->Parent != nullptr && desc->Engine != nullptr ? GR_OK : GR_INVALID_PARMS;
     }
 
-    // The handle is not cloned.
     void* DACOM_API CloneHandle(void* /*handle*/) override
     {
         return nullptr;
     }
 
-    // Invalid handle -> -1, else the handle object's QueryInterface.
     Genresult DACOM_API QueryHandle(void* handle, const char* iid, void** out) override
     {
         if (!IsValidHandle(handle))
@@ -86,15 +83,14 @@ public:
     }
 };
 
-// A mesh plugin that keeps one InstanceType object per engine instance. The objects are created
-// by the plugin's CreateMeshInstance and deleted by DestroyMeshInstance; the map's destructor only
-// frees its nodes.
+// The plugin's CreateMeshInstance makes the objects, DestroyMeshInstance deletes them. The
+// destructor does not delete those that are left.
 template <typename InstanceType>
 class CMeshPlugin : public CRenderPluginBase
 {
 private:
     std::map<InstanceIndex, InstanceType*> m_Instances;
-    // The last instance found, so that the calls of one draw find it without a map search.
+    // The result of the last search.
     InstanceIndex m_LastHitKey;
     InstanceType* m_LastHit;
 
@@ -105,7 +101,6 @@ public:
     {
     }
 
-    // Delete the instance and drop it from the map. Both destructors reset the instance.
     void DACOM_API DestroyMeshInstance(InstanceIndex instID, void* /*handle*/) override
     {
         InstanceType* object = FindInstance(instID);
@@ -121,7 +116,6 @@ public:
     }
 
 protected:
-    // The cached instance first, else a map search that caches a hit. A miss keeps the cache.
     InstanceType* FindInstance(InstanceIndex instID)
     {
         if (m_LastHit != nullptr && m_LastHitKey == instID)
@@ -134,8 +128,7 @@ protected:
         return m_LastHit;
     }
 
-    // Map the object to the instance unless the instance is mapped already. Returns the mapped
-    // object, which becomes the cached one.
+    // An instance that already has an object keeps it. Returns the object of the instance.
     InstanceType* AddInstance(InstanceIndex instID, InstanceType* object)
     {
         std::pair<typename std::map<InstanceIndex, InstanceType*>::iterator, bool> inserted =
@@ -145,7 +138,6 @@ protected:
         return m_LastHit;
     }
 
-    // function(instance, object) for every mapped instance, in instance order.
     template <typename FunctionType>
     void ForEachInstance(FunctionType function)
     {

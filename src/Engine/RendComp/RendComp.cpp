@@ -23,8 +23,7 @@ void ReleaseIf(IDAComponent* object)
         object->Release();
 }
 
-// Return the original view and world pointers for material submission. The extra transform
-// only affects the combined modelview sent with view-space lighting.
+// The extra transform changes only what is set for lighting in view space.
 void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
                          const Transform** outCameraView, const Transform** outWorld)
 {

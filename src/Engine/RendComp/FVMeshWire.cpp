@@ -1,5 +1,4 @@
-// The VMeshWire component: archetypes that hold the wire (line) data of a mesh and draw it
-// as lines through IRPDraw.
+// The VMeshWire component: keeps the lines of a mesh and draws them.
 //
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMeshWire.cpp.
 
@@ -34,7 +33,7 @@ public:
         return m_Blob;
     }
 
-    // Use the shared mesh vertices with the wire's own indices in the scratch buffer.
+    // Uses the vertices of the mesh data and its own indices.
     int DACOM_API Draw() override
     {
         NameKey key;
@@ -62,7 +61,7 @@ public:
         return draw->DrawIndexedPrimitive(D3DPT_LINELIST, 0, m_Blob->NumVertices, startIndex, m_Blob->Count);
     }
 
-    // The VMeshData header for the blob's CRC, or 0.
+    // Null when the mesh data is not loaded.
     // Retail: 0x06c2f7e0
     void* DACOM_API GetMeshData() override
     {
@@ -80,7 +79,7 @@ public:
 class CFVMeshWire final : public CAggregatedComponent<CFVMeshWire, IEngineComponent>
 {
 private:
-    // Stored instances retain their own references.
+    // The map holds references.
     std::map<int, CVmeshWireInstance*> m_Archetypes;
 
 public:
@@ -108,7 +107,6 @@ public:
         m_Archetypes.clear();
     }
 
-    // Erases the key; its value is released.
     void EraseArchetype(int key)
     {
         std::map<int, CVmeshWireInstance*>::iterator it = m_Archetypes.find(key);
@@ -136,14 +134,12 @@ public:
         return 0;
     }
 
-    // Empty. Returns 0.
     // Retail: 0x06c2fb50
     int DACOM_API DestroyInstance(InstanceIndex /*Instance*/) override
     {
         return 0;
     }
 
-    // Empty. Returns 0.
     // Retail: 0x06c2da60
     int DACOM_API UpdateInstance(InstanceIndex /*Instance*/, float /*deltaSeconds*/) override
     {
@@ -218,9 +214,7 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
     return result;
 }
 
-// Look up the OLD archetype; on a hit the NEW key shares its wrapper
-// (the previous value released, the shared one AddRef'd). The blob is not copied. Returns 0 on
-// either path.
+// The copy shares the lines of the old archetype.
 // Retail: 0x06c2fa20
 int DACOM_API CFVMeshWire::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
@@ -241,7 +235,6 @@ int DACOM_API CFVMeshWire::DuplicateArchetype(ArchetypeIndex newArchetype, Arche
     return 0;
 }
 
-// A present key is erased (its wrapper released). Returns 0.
 // Retail: 0x06c2f900
 int DACOM_API CFVMeshWire::DestroyArchetype(ArchetypeIndex archetype)
 {
@@ -249,8 +242,7 @@ int DACOM_API CFVMeshWire::DestroyArchetype(ArchetypeIndex archetype)
     return 0;
 }
 
-// Only "1.11_IVMeshWire" (exact 16-byte compare); a
-// wrong IID or an unknown archetype returns -1 with out untouched. A hit AddRefs the wrapper.
+// The caller releases the object. On an error *out is unchanged.
 // Retail: 0x06c2fac0
 int DACOM_API CFVMeshWire::QueryArchetype(ArchetypeIndex archetype, const char* name, void** out)
 {
@@ -265,8 +257,6 @@ int DACOM_API CFVMeshWire::QueryArchetype(ArchetypeIndex archetype, const char* 
     return 0;
 }
 
-// The instance's archetype (INVALID_ARCHETYPE_INDEX -> -1), the handle released again, then
-// this component's own QueryArchetype.
 // Retail: 0x06c2fb60
 int DACOM_API CFVMeshWire::QueryInstance(InstanceIndex instance, const char* iid, void** out)
 {

@@ -1,6 +1,4 @@
-// The face group records of the TriMesh archetype (TriMeshGroup): the vertex stream table, the
-// stream and descriptor helpers, and the group members that allocate, copy, rebase and convert a group.
-// Declared in TriMeshArch.h.
+// The face groups and vertex streams of a TriMesh.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
@@ -13,11 +11,6 @@
 #include <cstring>
 #include <vector>
 
-// ---------------------------------------------------------------------------------------
-// Streams and descriptors
-// ---------------------------------------------------------------------------------------
-
-// Delete the element and index arrays, zero all five dwords.
 // Retail: 0x06c23dc0
 void TriMeshStreamFree(RpVertexStream* stream)
 {
@@ -30,8 +23,6 @@ void TriMeshStreamFree(RpVertexStream* stream)
     stream->Count = 0;
 }
 
-// ByteSize / Stride / Count copied; the elements (Count * Stride bytes) and the index array
-// (indexCount dwords) duplicated when present.
 // Retail: 0x06c24c60
 void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest, unsigned long indexCount)
 {
@@ -115,7 +106,6 @@ RpVertexStream* TriMeshGroup::ChannelStream(unsigned long channel)
     return (ExtraStreams != nullptr) ? &ExtraStreams[extra] : nullptr;
 }
 
-// Free the five streams, then zero the whole descriptor.
 // Retail: 0x06c23f90
 void TriMeshDescFree(RpVertexSrcDesc* desc)
 {
@@ -124,7 +114,6 @@ void TriMeshDescFree(RpVertexSrcDesc* desc)
     std::memset(desc, 0, sizeof(RpVertexSrcDesc));
 }
 
-// Flags, SrcFvf and SrcCount copied, each stream duplicated with SrcCount indices.
 // Retail: 0x06c29190
 void TriMeshDescCopy(const RpVertexSrcDesc* source, RpVertexSrcDesc* dest)
 {
@@ -144,7 +133,6 @@ RpVertexSrcDesc* TriMeshDescNew()
 // Helpers local to this file.
 namespace
 {
-    // False when a requested channel has no index array.
     // Retail: 0x06c29250
     bool TriMeshDescHasIndexArrays(const RpVertexSrcDesc* desc, unsigned long channels)
     {
@@ -157,10 +145,6 @@ namespace
         return true;
     }
 } // namespace
-
-// ---------------------------------------------------------------------------------------
-// Face groups
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06c276a0
 void TriMeshGroup::Initialize()
@@ -190,8 +174,6 @@ TriMeshGroup* TriMeshGroupNew()
     return group;
 }
 
-// With no extra streams yet, a zeroed block of four counts and a zeroed block of four
-// streams.
 // Retail: 0x06c29000
 void TriMeshGroup::AllocateExtraStreams()
 {
@@ -214,7 +196,7 @@ void TriMeshGroup::FreeExtraStreams()
     ExtraStreams = nullptr;
 }
 
-// count ushorts and, with angles, count / 2 floats.
+// angles can be null; there is one angle for two indices.
 // Retail: 0x06c27910
 void TriMeshGroup::SetEdges(unsigned long count, const unsigned short* indices, const float* angles)
 {
@@ -251,7 +233,7 @@ void TriMeshGroup::SetIndices(unsigned long count, const unsigned short* source)
     IndexCount = count;
 }
 
-// Restore absolute vertex indices before editing or remapping the group.
+// Gives the indices of the file again.
 // Retail: 0x06c27a20
 void TriMeshGroup::Unrebase()
 {
@@ -263,15 +245,14 @@ void TriMeshGroup::Unrebase()
     MinIndex = 0;
 }
 
-// Unrebase, then MinIndex/MaxIndex seeded from the first and the last index, widened over
-// every index, and MinIndex subtracted.
+// Makes the smallest index 0, because Direct3D wants to know the used range of vertices.
 // Retail: 0x06c279a0
 void TriMeshGroup::Rebase()
 {
     Unrebase();
     unsigned short* indices = this->Indices;
     const unsigned long count = IndexCount;
-    // A group without indices (modded or damaged model) has the range 0..0.
+    // A damaged model can have no indices.
     if (count == 0)
     {
         MinIndex = 0;
@@ -294,7 +275,7 @@ void TriMeshGroup::Rebase()
         indices[index] = (unsigned short)(indices[index] - (unsigned short)MinIndex);
 }
 
-// Free only private vertex streams. Shared streams belong to the archetype.
+// Shared vertices belong to the archetype.
 // Retail: 0x06c27720
 void TriMeshGroup::ReleaseResources()
 {
@@ -315,7 +296,6 @@ void TriMeshGroup::ReleaseResources()
     }
 }
 
-// Duplicate private streams and index arrays. Keep shared vertices and retain the material.
 // Retail: 0x06c27780
 void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
 {
@@ -363,7 +343,6 @@ void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
         FreeExtraStreams();
 }
 
-// The copy constructor: Initialize, then CopyFrom.
 // Retail: 0x06c276e0
 TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source)
 {
@@ -372,7 +351,6 @@ TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source)
     return group;
 }
 
-// Copy the primitive type and material binding for a split group with separate geometry.
 // Retail: 0x06c27a50
 void TriMeshGroup::CopyHeader(const TriMeshGroup* source)
 {
@@ -389,7 +367,6 @@ void TriMeshGroup::CopyHeader(const TriMeshGroup* source)
     MaterialContext = source->MaterialContext;
 }
 
-// Vertex channels require index arrays. The edge channels use their own storage.
 // Retail: 0x06c28f50
 bool TriMeshGroup::HasChannels(unsigned long channels) const
 {
@@ -406,14 +383,13 @@ bool TriMeshGroup::HasChannels(unsigned long channels) const
     return TriMeshDescHasIndexArrays(Vertices, channels);
 }
 
-// A type-5 strip becomes a type-4 list. Degenerate triangles are
-// dropped, odd strip positions swap the last two corners.
+// Leaves out triangles without area and keeps the side that they show.
 // Retail: 0x06c29090
 void TriMeshGroup::ConvertStripToList()
 {
     if (Type != D3DPT_TRIANGLESTRIP)
         return;
-    // A strip of fewer than three indices (damaged model) becomes an empty list.
+    // A damaged model can have fewer than three indices.
     const unsigned long triangleSlots = (IndexCount > 2) ? IndexCount - 2 : 0;
     std::vector<unsigned short> list(triangleSlots * 3);
     const unsigned short* strip = Indices;

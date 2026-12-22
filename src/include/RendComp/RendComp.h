@@ -1,8 +1,4 @@
-// The public ABI of RendComp.dll: the documented interface ids, the component names and the
-// on-disk records of its meshes.
-//
-// Method names describe observed behavior; the slot order is unchanged. See docs/re/render.md.
-//
+// The interfaces of the renderer and the file records of its meshes. See docs/re/render.md.
 // Retail: RendComp.dll.
 
 #pragma once
@@ -18,33 +14,26 @@ static const char* const NAME_SPHERE_MESH = "SphereMesh";
 static const char* const NAME_VMESH_LIBRARY = "VMeshLibrary";
 static const char* const NAME_VMESH_WIRE = "VMeshWire";
 
-// IEngineComponent is declared in src/include/EngBase/EngBase.h.
-
-// The flags of IRenderer2::RenderInstance that g_RenderManager's RenderInstance acts on, and
-// DRAW_NO_VERTEX_COPY, which only the plugins read. The plugins' RenderInstance take further
-// bits (0x1000, 0x4000) that are only passed on. The client sets 0x200 too, which nothing in
-// RendComp reads.
+// Flags of IRenderer2::RenderInstance. Other bits are passed on to the plugins.
 enum RenderInstanceFlag
 {
-    DRAW_PICK_SWITCH = 0x08,     // pick the LOD by distance (FLODSet::Pick)
-    DRAW_ROTATE_OFFSET = 0x10,   // rotate the matrix offset by its own 3x3
-    DRAW_CONJUGATE = 0x20,      // matrix := World * matrix * World^-1
-    DRAW_MATRIX_READY = 0x40,    // the matrix is used as given
-    DRAW_KEEP_CURRENT = 0x80,    // draw the current LOD
-    DRAW_NO_CULL = 0x100,        // skip ICamera ClassifySphere, rank 4
-    DRAW_NO_CHILDREN = 0x2000,   // do not recurse into child instances
-    // Passed on to the plugins: the TriMesh plugin then draws without copying the vertices
-    // into vertex memory (its part flag 0x80).
+    DRAW_PICK_SWITCH = 0x08,     // pick the level of detail by distance
+    DRAW_ROTATE_OFFSET = 0x10,   // rotate the offset of the matrix by the matrix
+    DRAW_CONJUGATE = 0x20,      // the matrix is relative to the world: world * matrix * inverse world
+    DRAW_MATRIX_READY = 0x40,    // the matrix is used as it is
+    DRAW_KEEP_CURRENT = 0x80,    // draw the current level of detail
+    DRAW_NO_CULL = 0x100,        // draw also outside the view
+    DRAW_NO_CHILDREN = 0x2000,   // leave out the child instances
+    // The TriMesh plugin draws from its own vertices.
     DRAW_NO_VERTEX_COPY = 0x8000,
 };
 
-// ICamera is declared in ICamera.h.
 struct ICamera;
 
 struct IRenderer2 : IDAComponent
 {
 
-    // Choose an LOD by distance and pass the same float bits to its plugin.
+    // lod is a distance.
     virtual int DACOM_API QueryGeometry(ArchetypeIndex id, float lod, void* queryMode, void* flags,
                                         void* param5, int* out, void* param7) = 0;
     virtual int DACOM_API GetBounds(ArchetypeIndex id, float lod, float* out) = 0;
@@ -66,12 +55,12 @@ struct IRenderer2 : IDAComponent
                                               float* outFarDistance) = 0;
     virtual int DACOM_API SetInstanceLODRange(InstanceIndex inst, int index, float nearDistance,
                                               float farDistance) = 0;
-    // Select an explicit index and pass the bits of 1.0f as the plugin's LOD.
+    // lodIndex is the number of the level.
     virtual int DACOM_API QueryGeometryAtLOD(ArchetypeIndex id, void* lodIndex, void* queryMode,
                                              void* flags, void* param5, int* out, void* param7) = 0;
     virtual int DACOM_API SetArchetypeRootLODSelection(ArchetypeIndex id, void* param2,
                                                        unsigned long flags) = 0;
-    // Change the selection on the instance's shared archetype.
+    // The selection belongs to the archetype and so changes all its instances.
     virtual int DACOM_API SetInstanceRootLODSelection(InstanceIndex id, void* param2,
                                                       void* flags) = 0;
     virtual int DACOM_API GetArchetypeRootLODSelection(ArchetypeIndex key, void* param2,
@@ -80,34 +69,31 @@ struct IRenderer2 : IDAComponent
                                                       unsigned long* out) = 0;
 };
 
-// A mesh plugin of the RenderManager. A handle is the plugin's archetype for one LOD level.
+// A mesh plugin. A handle is the plugin's archetype for one level of detail.
 struct IRenderComponent : IDAComponent
 {
-    // The handle for the LOD level in file; null when the plugin does not claim it.
+    // Null when the plugin cannot read the file.
     virtual void* DACOM_API Claim(IFileSystem* file) = 0;
-    // A copy of the handle's archetype; null when the plugin does not copy.
+    // Null when the plugin cannot copy.
     virtual void* DACOM_API CloneHandle(void* handle) = 0;
     virtual void DACOM_API DestroyHandle(void* handle) = 0;
     virtual Genresult DACOM_API QueryHandle(void* handle, const char* iid, void** out) = 0;
     virtual bool DACOM_API CreateMeshInstance(InstanceIndex instID, void* handle) = 0;
     virtual void DACOM_API DestroyMeshInstance(InstanceIndex instID, void* handle) = 0;
-    // Advance the instance's animation by seconds.
+    // Advances the animation.
     virtual void DACOM_API UpdateMeshInstance(InstanceIndex instID, float seconds) = 0;
     virtual Genresult DACOM_API QueryMeshInstance(InstanceIndex instID, void* handle, const char* iid,
                                                   void** out) = 0;
     virtual void DACOM_API UpdateMeshInstances(float seconds) = 0;
-    // The triangle count (query 0 or 2) or the vertex count (query 3) into *outCount; false
-    // for a query the plugin does not answer.
+    // query 0 or 2 asks for the triangles, 3 for the vertices. False for another query.
     virtual bool DACOM_API QueryGeometry(void* handle, int query, unsigned long flags, int* outCount) = 0;
     virtual bool DACOM_API GetBounds(void* handle, float* out) = 0;
     virtual bool DACOM_API GetCentroid(void* handle, Vector* out) = 0;
-    // Draw the instance at the LOD the last BindMeshInstance chose.
+    // Draws the level of the last BindMeshInstance.
     virtual bool DACOM_API RenderInstance(ICamera* camera, InstanceIndex inst, unsigned long flags,
                                           const Transform* xform, IMaterial* override) = 0;
     virtual bool DACOM_API BindMeshInstance(InstanceIndex inst, void* handle) = 0;
 };
-
-// IMeshRead and IMeshEdit — see Render/IMesh.h (shared with FLMaterialsInternal.h).
 
 struct IMatHookUp : IDAComponent
 {
@@ -119,7 +105,7 @@ struct IRenderableMesh : IDAComponent
     virtual int DACOM_API GetVertexCount(int* out) = 0;
     virtual int DACOM_API CopyVertexData(void* dest, unsigned int fvf, unsigned int startVertex, unsigned int vertexCount) = 0;
     virtual int DACOM_API GetIndexCount(int* out) = 0;
-    // Pass the exact count reported by GetIndexCount. TriMesh copies only the first group.
+    // count must be the result of GetIndexCount. A TriMesh copies only its first face group.
     virtual int DACOM_API CopyIndices(unsigned short** dest, int count) = 0;
 };
 
@@ -127,18 +113,16 @@ struct VmeshRef;
 struct VmeshDataHeader;
 struct VmeshFacegroup;
 
-// VMesh archetype facet queried as IID_IVMeshLibrary.
-// The library component exposes a different facet for the same IID.
+// The part interface of a VMesh. IID_IVMeshLibrary asks a part for this interface and the library
+// for IVMeshLibrary.
 struct IVMeshPart : IDAComponent
 {
-    // Draw every facegroup of the part.
     virtual bool DACOM_API Draw(ICamera* camera, InstanceIndex inst, unsigned long flags,
                                 const Transform* xform, IMaterial* override) = 0;
-    // Make the group VB/IB current; fills a VB listing {VB, FVF, base vertex} and an IB scratch
-    // {IB, start index}.
+    // Selects the buffers and returns the place of the part in them. False when that fails.
     virtual bool DACOM_API Prepare(VBListing* listing, IBScratch* scratch) = 0;
     virtual VmeshRef* DACOM_API GetRef() = 0;
-    virtual VmeshDataHeader* DACOM_API GetHeader() = 0;     // 0 without data
+    virtual VmeshDataHeader* DACOM_API GetHeader() = 0;     // null without data
 };
 
 struct ISphereMesh : IDAComponent
@@ -160,31 +144,25 @@ struct ITriMeshAnim : IDAComponent
     virtual void AdvanceUVAnimation(float dt) = 0;
 };
 
-// The g_VMeshLibrary loading face (DALib / MaterialLib::Load).
 struct IVMeshLibrary : IDAComponent
 {
     virtual void* DACOM_API Load(IFileSystem* file, int lodFilter) = 0;
     virtual void DACOM_API Unload(void* handle) = 0;
 };
 
-// IVMeshWire — see Render/IMesh.h (shared with FLMaterialsInternal.h).
-
-// VMeshData leaf header. Facegroups (0xC each) follow at +0x10, then Indices ushorts, then the
-// vertices (stride from Fvf). +0x01..+0x03 are unread.
+// The start of a VMeshData leaf. The face groups, the indices and the vertices follow.
 #pragma pack(push, 1)
 struct VmeshDataHeader
 {
-    // +0x00 bit0 set = facegroup-relative indices (VmeshGroup::EnsureIB);
-    // clear = "mesh in old format" (VMeshDataLoad refuses it)
+    // Bit 0: the indices are relative to their face group. Older files without it are not loaded.
     unsigned char Flags;
-    unsigned char Unread01[3];  // +0x01..+0x03 unread
-    unsigned long PrimitiveType; // +0x04 IMaterial::Submit PrimType, IMeshRead GetFaceGroupPrimitiveType
-    unsigned short FaceGroups;  // +0x08
-    unsigned short Indices;     // +0x0A
-    unsigned short Fvf;         // +0x0C
-    unsigned short Vertices;    // +0x0E
+    unsigned char Unread01[3];
+    unsigned long PrimitiveType; // D3DPRIMITIVETYPE
+    unsigned short FaceGroups;
+    unsigned short Indices;
+    unsigned short Fvf;
+    unsigned short Vertices;
 
-    // The arrays that follow the header in the leaf.
     const VmeshFacegroup* Facegroups() const;
     VmeshFacegroup* Facegroups();
     const unsigned short* IndexArray() const;
@@ -193,44 +171,42 @@ struct VmeshDataHeader
     unsigned char* VertexArray();
 };
 
-// VMeshRef record 0x3C. +0x00 unread. +0x04 is the VMeshData CRC.
+// The VMeshRef leaf: a part of the mesh data with the number CRC.
 struct VmeshRef
 {
-    unsigned long Field_0x00;   // +0x00 unread
-    unsigned long CRC;          // +0x04 VMeshData key (CFVMeshPart::HookUp)
-    unsigned short VertexStart; // +0x08 VMeshFillChannelRecord / CFVMeshPart::Prepare
-    unsigned short VertexCount; // +0x0A
-    unsigned short IndexStart;  // +0x0C CFVMeshPart::Prepare / Draw
-    unsigned short IndexCount;  // +0x0E IRenderableMesh GetIndexCount / CopyIndices
-    unsigned short FacegroupStart; // +0x10
-    unsigned short FacegroupCount; // +0x12
-    unsigned long Bounds[6];    // +0x14 bounding box, copied out whole by IRenderComponent GetBounds
-    Vector Center;              // +0x2C (CreateMeshInstance / GetCentroid)
-    float Radius;               // +0x38 (CreateMeshInstance / SetInstanceExtent)
+    unsigned long Field_0x00;   // not used
+    unsigned long CRC;          // of the name of the .vms file
+    unsigned short VertexStart;
+    unsigned short VertexCount;
+    unsigned short IndexStart;
+    unsigned short IndexCount;
+    unsigned short FacegroupStart;
+    unsigned short FacegroupCount;
+    unsigned long Bounds[6];    // bounding box
+    Vector Center;
+    float Radius;
 };
 
-// Facegroup 0xC (header +0x10 + 12 * index).
 struct VmeshFacegroup
 {
-    unsigned long MaterialCRC;  // +0x00 IMaterialLibrary FindMaterialByCRC key (CFVMeshPart::HookUp)
-    unsigned short VertexBegin; // +0x04 added onto each index (VmeshGroup::EnsureIB), Submit Start
-    unsigned short VertexEnd;   // +0x06 Submit Count = End - Begin + 1 (CFVMeshPart::Draw)
-    unsigned short IndexCount;  // +0x08
-    unsigned short Field_0x0a;  // +0x0A
+    unsigned long MaterialCRC;
+    unsigned short VertexBegin; // added to the indices of the group
+    unsigned short VertexEnd;   // included
+    unsigned short IndexCount;
+    unsigned short Field_0x0a;
 };
 
-// VWireData header 0x10 before the index array. +0x00/+0x02 unread.
+// The start of a VWireData leaf; the indices follow.
 struct VwireDataHeader
 {
-    unsigned short Field_0x00;  // +0x00
-    unsigned short Field_0x02;  // +0x02
-    unsigned long CRC;          // +0x04 VMeshData key (GetMeshData / Draw)
-    unsigned short IBBias;      // +0x08 added to VmeshData::BaseVertex for SelectIB (Draw)
-    unsigned short RemapCount;  // +0x0A unread in RendComp (the exe part cache reads it)
-    unsigned short Count;       // +0x0C index count: CopyIndices and the draw count
-    unsigned short NumVertices; // +0x0E IRPDraw numVertices
+    unsigned short Field_0x00;
+    unsigned short Field_0x02;
+    unsigned long CRC;          // of the mesh data
+    unsigned short IBBias;      // first vertex in the mesh data
+    unsigned short RemapCount;  // read by the client
+    unsigned short Count;       // indices
+    unsigned short NumVertices;
 
-    // The Count indices that follow the header in the leaf.
     const unsigned short* IndexArray() const
     {
         return reinterpret_cast<const unsigned short*>(this + 1);

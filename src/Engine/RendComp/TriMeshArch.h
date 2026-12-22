@@ -1,5 +1,5 @@
-// Declarations of the TriMesh archetype: the vertex stream table, face groups and the UV
-// animation state of a TriMesh instance.
+// The archetype of a TriMesh: its vertices, face groups and texture animation, with the functions
+// that edit them.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
@@ -30,8 +30,7 @@ enum MeshLockSlot : int
     MESH_LOCK_COUNT = 10,
 };
 
-// The five vertex streams of a RpVertexSrcDesc, in the order Load reads them; the first five
-// MeshLockSlot values follow the same order.
+// The order in which the file is read. The first five MeshLockSlot values are the same.
 enum VertexStreamKind : int
 {
     STREAM_POSITION,
@@ -42,9 +41,7 @@ enum VertexStreamKind : int
     STREAM_COUNT
 };
 
-// Per-stream facts: the mesh channel bit, the UTF leaves of the pool and of its corner indices,
-// the element size, the FVF bits a present stream clears and sets, and the bits a removed stream
-// leaves set (the texture count of the remaining set).
+// How a vertex stream is stored in the file and in the vertex format.
 struct VertexStreamInfo
 {
     unsigned long Channel;
@@ -60,25 +57,22 @@ extern const VertexStreamInfo VERTEX_STREAMS[STREAM_COUNT];
 
 const RpVertexStream& StreamOf(const RpVertexSrcDesc& desc, VertexStreamKind kind);
 RpVertexStream& StreamOf(RpVertexSrcDesc& desc, VertexStreamKind kind);
-// The stream of one channel bit; null for the edge and extra channels.
+// Null for an edge or extra channel.
 RpVertexStream* StreamOfChannel(RpVertexSrcDesc& desc, unsigned long channel);
-// Whether an FVF has the stream: its bit, or for a texture set a large enough texture count.
 bool FvfHasStream(unsigned long fvf, VertexStreamKind kind);
-// The extra stream (0 to 3) of an extra channel bit; -1 for any other channel.
+// -1 for another channel.
 int ExtraStreamIndex(unsigned long channel);
 
-// CTriMeshArch::m_Flags.
 enum TriMeshArchFlag : unsigned long
 {
     TRI_MESH_ARCH_LOADED = 0x1,
     TRI_MESH_ARCH_SPHERE_CACHED = 0x2,
     TRI_MESH_ARCH_BOX_CACHED = 0x4,
-    // GetCenter records and tests it.
     TRI_MESH_ARCH_CENTER_CACHED = 0x8
 };
 
-// Draw can reuse a vertex listing through the first two buckets.
-// After each later bucket's submission it discards the listing.
+// The groups are drawn in this order. After a group of the third bucket or later, the next groups
+// cannot use the shared vertices in video memory.
 enum TriMeshBucket : int
 {
     TRI_BUCKET_OPAQUE = 0,
@@ -89,7 +83,6 @@ enum TriMeshBucket : int
     TRI_BUCKET_COUNT = 5
 };
 
-// One face group starts as an unbound triangle list.
 struct TriMeshGroup
 {
     static constexpr unsigned long EXTRA_STREAM_COUNT = 4;
@@ -108,43 +101,40 @@ struct TriMeshGroup
 
     void AllocateExtraStreams();
     void FreeExtraStreams();
-    // The stream a lockable channel indexes: a stream of Vertices, or the extra stream of an
-    // extra channel (null while the group has no extra streams). Null for other channels.
+    // Null when the group does not have the channel.
     RpVertexStream* ChannelStream(unsigned long channel);
 
-    unsigned long Type;             // D3D primitive type: 4 list, 5 strip
-    unsigned long MaterialCRC;         // CRC of the lower-cased "Material_name"
-    IMaterial* Material;               // bound by the hook-up (HookUpMaterials)
-    // IMeshEdit Get/SetFaceGroupMaterialContext; Draw passes it into the submit context's
-    // MaterialContext.
+    unsigned long Type;             // D3DPT_TRIANGLELIST or D3DPT_TRIANGLESTRIP
+    unsigned long MaterialCRC;         // of the name in lower case
+    IMaterial* Material;
+    // Data of the material, set by the editor of the mesh.
     void* MaterialContext;
-    unsigned long MinIndex;            // Rebase: smallest raw index, subtracted out
-    unsigned long MaxIndex;            // Rebase: largest raw index
-    unsigned short* Indices;           // "Face_indices" / "Tristrip_indices", rebased
+    unsigned long MinIndex;            // smallest index in the file; it is subtracted from Indices
+    unsigned long MaxIndex;            // largest index in the file
+    unsigned short* Indices;
     unsigned long IndexCount;
-    unsigned short* EdgeIndices;       // "Edge_indices" (position indices)
-    float* EdgeAngles;                 // "Edge_angles", EdgeCount / 2 entries
-    unsigned long EdgeCount;         // number of endpoint indices, two per edge
-    RpVertexSrcDesc* Vertices;        // the vertex source this group draws from
-    RpVertexSrcDesc* SharedVertices;  // the archetype's Vertices; == Vertices when shared
-    unsigned long* ExtraIndexCounts;   // AllocateExtraStreams: per extra stream count
-    RpVertexStream* ExtraStreams;     // four streams, mesh channels 0x4000..
-    unsigned long Bucket;              // hook-up sort key 0..4 (IMaterial flags)
+    unsigned short* EdgeIndices;       // two for each edge, into the positions
+    float* EdgeAngles;                 // one for each edge
+    unsigned long EdgeCount;         // number of edge indices
+    RpVertexSrcDesc* Vertices;
+    RpVertexSrcDesc* SharedVertices;  // those of the archetype
+    unsigned long* ExtraIndexCounts;
+    RpVertexStream* ExtraStreams;     // for the channels MESH_CHANNEL_EXTRA0 to EXTRA3
+    unsigned long Bucket;              // TriMeshBucket
 };
 
-// The UV0 animation block of the archetype (zeroed by the constructor and the reset).
+// The animation of the texture coordinates. The texts are the names in the file.
 struct TriMeshUVAnim
 {
-    unsigned long LookupCount;  // "UV0_anim_lookup" entries
-    long* Lookup;               // vertex slot per entry, -1 = skip
+    unsigned long LookupCount;  // "UV0_anim_lookup"
+    long* Lookup;               // the vertex of each entry, or -1
     unsigned long FrameCount;   // "UV0_frame_count"
-    float* Frames;              // "UV0_anim": LookupCount (u, v) pairs per frame
+    float* Frames;              // "UV0_anim": u and v for each entry and frame
     float Fps;                  // "UV0_fps"
     unsigned long Interpolate;  // "UV0_interpolate"
-    float Period;               // (FrameCount - 1) / Fps
+    float Period;               // seconds
 };
 
-// Group-level helpers.
 TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source);
 void TriMeshStreamFree(RpVertexStream* stream);
 void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest,
@@ -159,8 +149,6 @@ class CTriMeshAnim;
 class CTriMeshArch : public IMeshEdit
 {
 public:
-    // The IMatHookUp facet. QueryInterface forwards to the archetype; AddRef and Release
-    // return 1.
     class CHookFacet : public IMatHookUp
     {
     private:
@@ -175,8 +163,6 @@ public:
         int DACOM_API HookUpMaterials() override;
     };
 
-    // The IRenderableMesh facet. QueryInterface forwards to the archetype; AddRef and Release
-    // return 1.
     class CRenderableFacet : public IRenderableMesh
     {
     private:
@@ -203,22 +189,22 @@ private:
     CRenderableFacet m_RenderableFacet;
     std::vector<TriMeshGroup*> m_Groups;
 public:
-    RpVertexSrcDesc Vertices;             // the shared vertex source (Load, CompactVertices)
+    RpVertexSrcDesc Vertices;             // shared by the face groups
 private:
     TriMeshUVAnim m_UVAnim;
-    // TriMeshArchFlag: bit0 loaded, bit1 sphere cached, bit2 box cached, bit3 centroid computed.
+    // TriMeshArchFlag bits.
     unsigned long m_Flags;
-    char m_Name[MAX_PATH];                      // the node path
+    char m_Name[MAX_PATH];                      // the path in the file system
     Vector m_Center;
     float m_Box[MESH_BOX_COUNT];
     Vector m_SphereCenter;
-    float m_SphereRadius;                    // -1.0f after a reset
-    // The edit cursor, an index into m_Groups; m_Cursor == m_Groups.size() means none is open.
+    float m_SphereRadius;                    // -1 when not computed
+    // The open face group; m_Groups.size() when none is open.
     size_t m_Cursor;
-    unsigned long m_LockedMask;              // channels locked by LockFaceGroupChannels
-    unsigned short* m_Locked[MESH_LOCK_COUNT];            // per-channel locked index copies
+    unsigned long m_LockedMask;
+    unsigned short* m_Locked[MESH_LOCK_COUNT];            // copies of the indices of the locked channels
     bool m_Editing;
-    IMaterialLibrary* m_MaterialLibrary;     // set by Load
+    IMaterialLibrary* m_MaterialLibrary;
     IRenderPipeline* m_Pipeline;
     IVertexBufferManager* m_VBManager;
 
@@ -232,7 +218,6 @@ public:
 
     bool CursorAtEnd() const { return m_Cursor == m_Groups.size(); }
 
-    // Non-interface members.
     int Reset();
     int Load(IFileSystem* file, IRenderPipeline* pipeline, IVertexBufferManager* vbManager,
              IMaterialLibrary* library, int tristrips);
@@ -250,12 +235,10 @@ public:
     int PrivatizeCursorGroup();
     int ShareGroupVertices(bool all);
 
-    // IDAComponent.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    // IMeshRead.
     int DACOM_API GetFaceGroupCount(int* out) override;
     int DACOM_API OpenFaceGroup(int index) override;
     int DACOM_API CloseFaceGroup() override;
@@ -269,7 +252,6 @@ public:
     int DACOM_API GetFaceGroupIndices(MeshChannel channel, MeshIndexView* out) override;
     int DACOM_API GetFaceGroupIndexCount(MeshIndexSelector selector, unsigned long* out) override;
 
-    // IMeshEdit.
     int DACOM_API OpenFaceGroupForEdit(int index) override;
     int DACOM_API ResetMesh() override;
     int DACOM_API RefreshMaterials(unsigned long flags) override;
@@ -284,6 +266,5 @@ public:
     int DACOM_API AddFaceGroupChannels(unsigned long flags) override;
     int DACOM_API RemoveFaceGroupChannels(unsigned long flags) override;
 
-    // Defined in TriMesh.cpp.
     CTriMeshAnim* CreateInstance(InstanceIndex instID);
 };

@@ -1,5 +1,4 @@
-// VMeshData, the vertex and face data of a .vms mesh: loading the "VMeshData" leaf of a file
-// system, and the cache that shares one VmeshData per name CRC between users.
+// The mesh data of a .vms file. Data with the same name is loaded once and shared.
 //
 // Retail: RendComp.dll, Src\RendComp\VMesh\VMeshData.cpp.
 
@@ -21,13 +20,9 @@ namespace
     void VMeshDataMapErase(VmeshData* data);
 } // namespace
 
-// ---------------------------------------------------------------------------------------
-// VMeshData.
-// ---------------------------------------------------------------------------------------
-
 namespace
 {
-    // The leaf holds its header and the facegroups, indices and vertices the header counts.
+    // False when the leaf is shorter than its header says.
     bool VMeshDataLeafFits(const unsigned char* bytes, unsigned long size)
     {
         if (size < sizeof(VmeshDataHeader))
@@ -39,9 +34,7 @@ namespace
     }
 } // namespace
 
-// A CRC hit is AddRef'd and returned. Otherwise the "VMeshData" leaf of the given (per-.vms)
-// file system is read whole; a failed open or read, or a leaf too short for what its header
-// counts, is an ERROR and 0. Old-format leaves (flag bit 0 clear) are refused with a WARNING.
+// The caller releases the data. Null when the leaf is missing, too short or in the old format.
 // Retail: 0x06c2dd20
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
 {
@@ -101,7 +94,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     return data;
 }
 
-// The parts release the individual materials before the material array is freed.
+// The parts release the materials.
 // Retail: 0x06c2df00
 VmeshData::~VmeshData()
 {
@@ -139,7 +132,6 @@ int VmeshData::AddRef()
     return RefCount;
 }
 
-// At <= 0 the object is destroyed; returns the decremented count.
 // Retail: 0x06c2dff0
 int VmeshData::Release()
 {
@@ -152,7 +144,6 @@ int VmeshData::Release()
     return count;
 }
 
-// Channel sizes and FVF masks.
 struct VmeshFvfChannel
 {
     unsigned int ChannelID;
@@ -163,7 +154,6 @@ struct VmeshFvfChannel
 // Constants local to this file.
 namespace
 {
-    // The VMesh position mask only includes the three low position bits.
     constexpr int VMESH_POSITION_MASK = 0xE;
     const VmeshFvfChannel FVF_CHANNEL_TABLE[] = {
         {MESH_CHANNEL_POSITION, VMESH_POSITION_MASK, sizeof(Vector)},
@@ -178,7 +168,7 @@ namespace
         (unsigned int)(sizeof(FVF_CHANNEL_TABLE) / sizeof(FVF_CHANNEL_TABLE[0]));
 } // namespace
 
-// Texture channels test the number of coordinate sets. Other channels use a bit mask.
+// The texture channels depend on the number of texture sets.
 bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID)
 {
     bool present = false;
@@ -199,8 +189,7 @@ bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID)
     return present;
 }
 
-// Absent channel -> 0; otherwise the element sizes of every present channel that precedes it
-// in the table.
+// 0 when the channel is missing.
 // Retail: 0x06c31280
 int VMeshChannelByteOffset(unsigned long fvf, unsigned int channelID)
 {
@@ -232,8 +221,6 @@ namespace
     }
 } // namespace
 
-// Vertices start after the facegroups and the index array (VmeshDataHeader::VertexArray); a
-// VmeshRef's range adds VertexStart * stride.
 // Retail: 0x06c2e020
 bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexStart,
                             unsigned long vertexCount, unsigned int channelID,
@@ -269,8 +256,7 @@ namespace
     }
 } // namespace
 
-// A zeroed descriptor with the position, normal, two texcoord and diffuse streams that are
-// present, the interleaved flag, the FVF and the vertex count.
+// Streams that the vertices do not have stay empty.
 // Retail: 0x06c2e510
 void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexStart,
                           unsigned long vertexCount, RpVertexSrcDesc* out)
@@ -289,11 +275,11 @@ void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexSta
 // Variables local to this file.
 namespace
 {
-    // Mesh data indexed by CRC.
+    // By the CRC of the name.
     std::map<unsigned long, VmeshData*> s_VmeshDataMap;
 } // namespace
 
-// Look up by CRC alone. The returned mesh is borrowed.
+// Uses only the CRC. The data is borrowed.
 // Retail: 0x06c2e720
 VmeshData* VMeshDataFind(const NameKey* key)
 {
@@ -306,14 +292,12 @@ VmeshData* VMeshDataFind(const NameKey* key)
 // Helpers local to this file.
 namespace
 {
-    // Map[data->CRC] = data (an existing node keeps its key and gets the new value).
     // Retail: 0x06c2e780
     void VMeshDataMapInsert(VmeshData* data)
     {
         s_VmeshDataMap[data->CRC] = data;
     }
 
-    // Erase every node keyed by data->CRC.
     // Retail: 0x06c2e8b0
     void VMeshDataMapErase(VmeshData* data)
     {

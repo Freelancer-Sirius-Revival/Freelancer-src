@@ -1,7 +1,4 @@
-// The TriMesh archetype (CTriMeshArch): reading the mesh from its UTF file (vertex streams,
-// corner indices), the COM faces, the face group editing interface (open a group, set its
-// material and indices, lock channels), edge angles and the bounding queries. Declared in
-// TriMeshArch.h.
+// The TriMesh archetype: reading the file, editing the face groups, and the bounds.
 //
 // Retail: RendComp.dll, Src\RendComp\TriMesh\TriMeshArchetype.cpp.
 
@@ -13,12 +10,10 @@
 #include <cstring>
 #include <memory>
 
-// UTF readers.
-
 // Constants local to this file.
 namespace
 {
-    // Render flags used to group materials by vertex listing reuse.
+    // Flags of the materials: whether a group can use the shared vertices in video memory.
     constexpr int MATERIAL_FORBIDS_LISTING_REUSE = 0x1;
     constexpr int MATERIAL_ALLOWS_LISTING_REUSE = 0x8;
     constexpr float NO_BOUNDING_SPHERE = -1.0f;
@@ -29,8 +24,7 @@ namespace
 {
     const Genresult TRI_MESH_READ_FAILED = (Genresult)E_FAIL;
 
-    // At most size - 1 bytes; success needs the read to report exactly that many, and then
-    // terminates the string.
+    // A longer text is cut to size - 1 characters. Fails when the file cannot be read.
     // Retail: 0x06c249d0
     Genresult TriMeshReadString(IFileSystem* file, const char* name, unsigned long size, char* buffer)
     {
@@ -55,7 +49,7 @@ namespace
         return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
 
-    // Four bytes; only an exact 4-byte read stores.
+    // Fails when the file is not exactly 4 bytes long.
     // Retail: 0x06c271f0
     Genresult TriMeshReadInt(IFileSystem* file, const char* name, unsigned long* out)
     {
@@ -78,7 +72,6 @@ namespace
         return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
 
-    // TriMeshReadInt for a float.
     // Retail: 0x06c27390
     Genresult TriMeshReadFloat(IFileSystem* file, const char* name, float* out)
     {
@@ -101,10 +94,8 @@ namespace
         return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
 
-    // Reads a leaf of whole elements of elementBytes bytes (a multiple of the ElementType size)
-    // into a new ElementType array; trailing bytes of a damaged leaf are not read. True after a
-    // good read, with the array and the element count handed out (the read length is not
-    // checked); otherwise the outputs are unchanged.
+    // Reads a file of elements of elementBytes bytes; an incomplete last element is ignored. The
+    // caller owns the array. False leaves the outputs unchanged.
     template<typename ElementType>
     bool TriMeshReadLeaf(IFileSystem* file, const char* name, unsigned long elementBytes,
                          ElementType** outData, unsigned long* outCount)
@@ -131,7 +122,6 @@ namespace
         return read;
     }
 
-    // A leaf of single ElementType values.
     template<typename ElementType>
     bool TriMeshReadArray(IFileSystem* file, const char* name, unsigned long* outCount,
                           ElementType** outData)
@@ -139,10 +129,6 @@ namespace
         return TriMeshReadLeaf(file, name, sizeof(ElementType), outData, outCount);
     }
 } // namespace
-
-// ---------------------------------------------------------------------------------------
-// Construction, reset, destruction
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06c22440
 CTriMeshArch::CTriMeshArch()
@@ -163,7 +149,6 @@ CTriMeshArch::CTriMeshArch()
     ResetMesh();
 }
 
-// Free the mesh data before releasing the three interfaces.
 // Retail: 0x06c22550
 CTriMeshArch::~CTriMeshArch()
 {
@@ -176,7 +161,7 @@ CTriMeshArch::~CTriMeshArch()
         m_MaterialLibrary->Release();
 }
 
-// Close the edit before freeing the groups, shared streams and UV animation. Keep the interfaces.
+// Keeps the interfaces.
 // Retail: 0x06c23ea0
 int CTriMeshArch::Reset()
 {
@@ -206,11 +191,7 @@ int CTriMeshArch::Reset()
     return 0;
 }
 
-// ---------------------------------------------------------------------------------------
-// IDAComponent
-// ---------------------------------------------------------------------------------------
-
-// Exact compares, no AddRef; a miss leaves out untouched.
+// The caller gets no reference.
 // Retail: 0x06c26530
 Genresult DACOM_API CTriMeshArch::QueryInterface(const char* iid, void** out)
 {
@@ -242,7 +223,7 @@ Genresult DACOM_API CTriMeshArch::QueryInterface(const char* iid, void** out)
     return GR_GENERIC;
 }
 
-// Returns 1. The archetype is not reference counted.
+// Not reference counted.
 // Retail: 0x06c2b100
 unsigned long DACOM_API CTriMeshArch::AddRef()
 {
@@ -288,8 +269,8 @@ unsigned long DACOM_API CTriMeshArch::CRenderableFacet::Release()
     return 1;
 }
 
-// Resolve materials by CRC and reorder groups by render flags. Preserve order within each
-// bucket and place unbound groups last, even if a lookup failed.
+// Also sorts the face groups by TriMeshBucket. A group whose material is not found has none after
+// this.
 // Retail: 0x06c262a0
 int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
 {
@@ -355,7 +336,6 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
     return failed ? -1 : 0;
 }
 
-// The shared descriptor's SrcCount.
 // Retail: 0x06c23df0
 int DACOM_API CTriMeshArch::CRenderableFacet::GetVertexCount(int* out)
 {
@@ -369,11 +349,10 @@ int DACOM_API CTriMeshArch::CRenderableFacet::CopyVertexData(void* dest, unsigne
     return (int)(m_Owner->m_VBManager->CopyVertexData(dest, fvf, &m_Owner->Vertices, startVertex, vertexCount));
 }
 
-// The first group's index count.
 // Retail: 0x06c23e80
 int DACOM_API CTriMeshArch::CRenderableFacet::GetIndexCount(int* out)
 {
-    // A mesh without face groups (modded or damaged model) has no indices.
+    // A damaged model can have no face groups.
     if (m_Owner->m_Groups.empty())
     {
         *out = 0;
@@ -384,11 +363,10 @@ int DACOM_API CTriMeshArch::CRenderableFacet::GetIndexCount(int* out)
     return 0;
 }
 
-// Copy only the first group's rebased indices. The caller must request its exact count.
+// count must be the result of GetIndexCount.
 // Retail: 0x06c23e40
 int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest, int count)
 {
-    // A mesh without face groups has no indices to copy.
     if (m_Owner->m_Groups.empty())
         return -1;
     TriMeshGroup* first = m_Owner->m_Groups.data()[0];
@@ -398,17 +376,12 @@ int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest,
     return 0;
 }
 
-// ---------------------------------------------------------------------------------------
-// IMeshRead and IMeshEdit
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06c225f0
 int DACOM_API CTriMeshArch::ResetMesh()
 {
     return Reset();
 }
 
-// The hook-up result is dropped.
 // Retail: 0x06c22620
 int DACOM_API CTriMeshArch::RefreshMaterials(unsigned long /*Flags*/)
 {
@@ -445,7 +418,7 @@ int CTriMeshArch::SelectFaceGroup(int index, bool editing)
     return 0;
 }
 
-// Apply locked changes while the cursor is valid. An edit also compacts the vertex streams.
+// After an edit the vertices of all groups are put together again.
 // Retail: 0x06c226f0
 int DACOM_API CTriMeshArch::CloseFaceGroup()
 {
@@ -462,7 +435,6 @@ int DACOM_API CTriMeshArch::CloseFaceGroup()
     return 0;
 }
 
-// The new group of type primitiveType is appended.
 // Retail: 0x06c22740
 int DACOM_API CTriMeshArch::AddFaceGroup(unsigned int primitiveType)
 {
@@ -480,7 +452,6 @@ int DACOM_API CTriMeshArch::AddFaceGroup(unsigned int primitiveType)
     return 0;
 }
 
-// An index outside the list fails (-1). The removed group is freed as Reset does.
 // Retail: 0x06c227a0
 int DACOM_API CTriMeshArch::RemoveFaceGroup(int index)
 {
@@ -507,7 +478,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupPrimitiveType(unsigned int* out)
     return 0;
 }
 
-// A group without a CRC hands out null.
+// The caller releases the material.
 // Retail: 0x06c22830
 int DACOM_API CTriMeshArch::GetFaceGroupMaterial(IMaterial** out)
 {
@@ -526,8 +497,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterial(IMaterial** out)
     return 0;
 }
 
-// The old material is released once and the new one AddRef'd once: the group holds one
-// reference (ReleaseResources releases once).
+// The group holds one reference.
 // Retail: 0x06c22880
 int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
 {
@@ -565,7 +535,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupMaterialContext(void* context)
     return 0;
 }
 
-// Make the selected group private for editing only if all channels are present.
+// In an edit the group gets its own vertices.
 // Retail: 0x06c229c0
 int DACOM_API CTriMeshArch::OpenFaceGroupChannels(unsigned long flags)
 {
@@ -586,8 +556,7 @@ int DACOM_API CTriMeshArch::CloseFaceGroupChannels()
 // Constants local to this file.
 namespace
 {
-    // The vertex channels in stream order, then the four extra channels; the edge channels lock
-    // after them.
+    // The edge channels are locked after these.
     const int LOCKABLE_CHANNEL_COUNT = STREAM_COUNT + (int)TriMeshGroup::EXTRA_STREAM_COUNT;
 
     unsigned long LockableChannel(int index)
@@ -598,7 +567,7 @@ namespace
     }
 } // namespace
 
-// Skip channels already locked. A failure leaves earlier locks in place.
+// When a channel cannot be locked, the earlier ones stay locked.
 // Retail: 0x06c22a20
 int DACOM_API CTriMeshArch::LockFaceGroupChannels(unsigned long mask)
 {
@@ -646,7 +615,7 @@ int DACOM_API CTriMeshArch::UnlockFaceGroupChannels()
     return 0;
 }
 
-// Edge indices refer to the position stream. Edge angles have one float per pair of indices.
+// For the edge indices this gives the positions that they refer to.
 // Retail: 0x06c22d50
 int DACOM_API CTriMeshArch::GetFaceGroupData(MeshChannel channel, MeshStreamView* out)
 {
@@ -673,7 +642,6 @@ int DACOM_API CTriMeshArch::GetFaceGroupData(MeshChannel channel, MeshStreamView
 // Helpers local to this file.
 namespace
 {
-    // Pack the elements contiguously; the stream's stride is the element size.
     void TriMeshStreamWrite(RpVertexStream* stream, const unsigned char* src, unsigned long srcStride,
                             unsigned long size, unsigned long count)
     {
@@ -702,7 +670,7 @@ namespace
     }
 } // namespace
 
-// Changing the position count discards both edge arrays before copying the new positions.
+// Another number of positions deletes the edges.
 // Retail: 0x06c22fe0
 int DACOM_API CTriMeshArch::SetFaceGroupData(MeshChannel channel, const MeshStreamView& source)
 {
@@ -745,7 +713,7 @@ namespace
     }
 } // namespace
 
-// Edge indices come directly from the group. Other channels return temporary lock storage.
+// Other channels must be locked.
 // Retail: 0x06c23650
 int DACOM_API CTriMeshArch::GetFaceGroupIndices(MeshChannel channel, MeshIndexView* out)
 {
@@ -766,7 +734,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndices(MeshChannel channel, MeshIndexVi
     return 0;
 }
 
-// Replace the entire locked channel copy. UnlockChannel writes it back to the stream.
+// UnlockFaceGroupChannels writes the indices back.
 // Retail: 0x06c237c0
 int DACOM_API CTriMeshArch::SetFaceGroupIndices(MeshChannel channel, const unsigned short* indices, int count)
 {
@@ -808,7 +776,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndexCount(MeshIndexSelector selector, u
     return -1;
 }
 
-// Discard edges even if the requested index count is unchanged.
+// Always deletes the edges.
 // Retail: 0x06c235a0
 int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(MeshIndexSelector selector, int count)
 {
@@ -832,7 +800,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(MeshIndexSelector selector, i
     return 0;
 }
 
-// Allocate missing index arrays. A request for edge channels fails after the other changes.
+// Edge channels cannot be added. Asking for them returns -1, but the other channels are added.
 // Retail: 0x06c23970
 int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
 {
@@ -880,7 +848,6 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
     return result;
 }
 
-// Keep the edge count while either the index or angle array survives.
 // Retail: 0x06c23bd0
 int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
 {
@@ -931,15 +898,9 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
     return result;
 }
 
-// ---------------------------------------------------------------------------------------
-// Loader
-// ---------------------------------------------------------------------------------------
-
 // Helpers local to this file.
 namespace
 {
-    // A "*_indices" leaf of corner dwords. A good read sets SrcCount and the stream's index
-    // array.
     void TriMeshReadCornerIndices(IFileSystem* file, const char* name, RpVertexSrcDesc* desc,
                                   RpVertexStream* stream)
     {
@@ -968,11 +929,9 @@ namespace
     }
 } // namespace
 
-// Reads the vertex streams and the UV animation of the open Geometry node.
 void CTriMeshArch::LoadGeometry(IFileSystem* file)
 {
-    // Each pool, then its corner indices, in table order. The position stream is always
-    // described; another stream only when its pool has elements.
+    // A stream without elements is left out, but not the positions.
     for (int index = 0; index < STREAM_COUNT; ++index)
     {
         const VertexStreamKind kind = (VertexStreamKind)index;
@@ -1002,14 +961,13 @@ void CTriMeshArch::LoadGeometry(IFileSystem* file)
         TriMeshReadLeaf(file, "UV0_anim", 2 * sizeof(float), &m_UVAnim.Frames, &frameEntries);
         TriMeshReadFloat(file, "UV0_fps", &m_UVAnim.Fps);
         TriMeshReadInt(file, "UV0_interpolate", &m_UVAnim.Interpolate);
-        // FrameCount - 1 is converted as an unsigned 32-bit value.
         m_UVAnim.Period = (float)(
             (double)((unsigned long)(m_UVAnim.FrameCount - 1)) /
             (double)m_UVAnim.Fps);
     }
 }
 
-// Reads the groups of the open Face_groups node. Triangle strips become lists when tristrips is 0.
+// With tristrips 0, triangle strips become lists.
 void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
 {
     unsigned long groupCount = 0;
@@ -1055,8 +1013,7 @@ void CTriMeshArch::LoadFaceGroups(IFileSystem* file, int tristrips)
     }
 }
 
-// Read the shared geometry before the face groups. Material resolution can fail without
-// preventing the mesh from loading.
+// Succeeds also when the materials are not found.
 // Retail: 0x06c23fd0
 int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
                        IVertexBufferManager* vbManager,
@@ -1089,12 +1046,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* pipeline,
     return 0;
 }
 
-// ---------------------------------------------------------------------------------------
-// Clone
-// ---------------------------------------------------------------------------------------
-
-// Copy geometry and cached bounds, redirecting shared groups to the clone's streams.
-// The UV animation and pipeline interfaces retain their constructor defaults.
+// The copy has no texture animation and no interfaces.
 // Retail: 0x06c24aa0
 int CTriMeshArch::Clone(CTriMeshArch** out)
 {
@@ -1124,11 +1076,7 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
     return 0;
 }
 
-// ---------------------------------------------------------------------------------------
-// Channel locking (Lock/UnlockFaceGroupChannels)
-// ---------------------------------------------------------------------------------------
-
-// Expand rebased face indices into a temporary 16-bit channel index for each corner.
+// Makes a copy of the channel's indices, one for each corner of the triangles.
 // Retail: 0x06c25e30
 int CTriMeshArch::LockChannel(unsigned long channel)
 {
@@ -1146,7 +1094,7 @@ int CTriMeshArch::LockChannel(unsigned long channel)
     return 0;
 }
 
-// In edit mode scatter the corner indices back in order, then rebase the group and free the copy.
+// In an edit the indices are written back.
 // Retail: 0x06c26000
 int CTriMeshArch::UnlockChannel(unsigned long channel)
 {
@@ -1168,7 +1116,6 @@ int CTriMeshArch::UnlockChannel(unsigned long channel)
     return 0;
 }
 
-// m_Locked[MESH_LOCK_EDGE_ANGLES] holds 0, 1, 2, ...
 // Retail: 0x06c261b0
 int CTriMeshArch::LockEdgeAngles()
 {
@@ -1190,11 +1137,6 @@ int CTriMeshArch::UnlockEdgeAngles()
     return 0;
 }
 
-// ---------------------------------------------------------------------------------------
-// Counts, bounds
-// ---------------------------------------------------------------------------------------
-
-// Triangles over every group (a strip counts IndexCount - 2, a list IndexCount / 3).
 // Retail: 0x06c26220
 int CTriMeshArch::TriangleCount()
 {
@@ -1210,8 +1152,7 @@ int CTriMeshArch::TriangleCount()
     return (int)total;
 }
 
-// Vertices over every group -- a private descriptor's SrcCount each time, the
-// shared descriptor's once.
+// Vertices that groups share count once.
 // Retail: 0x06c26260
 int CTriMeshArch::VertexCount()
 {
@@ -1231,7 +1172,6 @@ int CTriMeshArch::VertexCount()
     return (int)total;
 }
 
-// Cache the extrema of the shared position stream. An empty stream returns an uncached zero box.
 // Retail: 0x06c25790
 int CTriMeshArch::GetBox(float* out)
 {
@@ -1276,8 +1216,7 @@ int CTriMeshArch::GetBox(float* out)
     return 0;
 }
 
-// Every vertex is summed and TRI_MESH_ARCH_CENTER_CACHED is tested. The original returns the
-// first vertex and tests TRI_MESH_ARCH_SPHERE_CACHED.
+// The average of all vertices. The original returns the first vertex.
 // Retail: 0x06c25d40
 int CTriMeshArch::GetCenter(Vector* out)
 {
@@ -1301,7 +1240,6 @@ int CTriMeshArch::GetCenter(Vector* out)
             m_Center.y = point[1] + m_Center.y;
             m_Center.z = point[2] + m_Center.z;
         }
-        // The count converts unsigned; 1 / count stays in double (x87).
         const double scale = 1.0 / (double)count;
         m_Center.x = (float)(scale * m_Center.x);
         m_Center.y = (float)(scale * m_Center.y);
@@ -1312,8 +1250,7 @@ int CTriMeshArch::GetCenter(Vector* out)
     return 0;
 }
 
-// Start at the bounding box midpoint with half the longest span. Grow and shift the sphere
-// for each outside point in stream order.
+// Starts with the sphere around the longest side of the box and grows it for each point outside.
 // Retail: 0x06c258c0
 int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
 {
@@ -1342,7 +1279,6 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
         for (unsigned long index = 1; index < count; ++index)
         {
             const float* point = points + index * 3;
-            // Only a strictly smaller (ordered) value takes the new minimum.
             if (point[0] < points[minX * 3])
                 minX = index;
             else if (point[0] > points[maxX * 3])
@@ -1362,9 +1298,7 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
         const float sumX = points[minX * 3] + points[maxX * 3];
         const float sumY = points[maxY * 3 + 1] + points[minY * 3 + 1];
         const float sumZ = points[maxZ * 3 + 2] + points[minZ * 3 + 2];
-        // Each product of 0.5f stored as float.
         m_SphereCenter = {0.5f * sumX, 0.5f * sumY, 0.5f * sumZ};
-        // The largest extent, ties going to the later operand.
         const float largerXY = (extentX > extentY) ? extentX : extentY;
         const float largest = (largerXY > extentZ) ? largerXY : extentZ;
         const double radius = (double)largest * 0.5;
@@ -1373,14 +1307,12 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
         for (unsigned long index = 0; index < count; ++index)
         {
             const float* point = points + index * 3;
-            // Delta = Point - Centre, stored as float.
             const float deltaX = point[0] - m_SphereCenter.x;
             const float deltaY = point[1] - m_SphereCenter.y;
             const float deltaZ = point[2] - m_SphereCenter.z;
             const double distanceSquared = (double)deltaY * deltaY +
                                            (double)deltaZ * deltaZ +
                                            (double)deltaX * deltaX;
-            // A point that is not outside (or unordered) is skipped.
             if (!(distanceSquared > (double)radiusSquared))
                 continue;
             const double distance = std::sqrt(distanceSquared);
@@ -1389,8 +1321,6 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
             m_SphereRadius = (float)newRadius;
             radiusSquared = (float)(newRadius * newRadius);
             const float toward = (float)((double)distanceFloat - newRadius);
-            // Point * (d - r') plus Centre * r', then each component times 1 / d; every step is
-            // stored as float.
             const float partX = toward * point[0];
             const float partY = toward * point[1];
             const float partZ = toward * point[2];
