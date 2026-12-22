@@ -12,9 +12,7 @@
 
 struct ToolTipHoverInfo;
 
-// Every site that builds one constructs the caption buffer and the FontString, and tears the
-// record down through Destroy() (or its inlined body) on the normal and the unwind path. The
-// rest of the record is written by each site; until then it is zero.
+// Each site that builds one writes its fields; until then they are zero.
 struct ToolTipHoverInfo
 {
     ToolTipHoverInfo()
@@ -22,8 +20,8 @@ struct ToolTipHoverInfo
           WorldPos{0.0f, 0.0f, 0.0f}, HalfExtents{0.0f, 0.0f, 0.0f}, Live(false)
     {
     }
-    // The FontString member destructor that follows finds it already empty.
-    ~ToolTipHoverInfo() { Destroy(); }
+    // Frees the caption. Defined in CargoBarControl.cpp.
+    ~ToolTipHoverInfo();
     ToolTipHoverInfo(ToolTipHoverInfo const&) = delete;
     ToolTipHoverInfo& operator=(ToolTipHoverInfo const&) = delete;
 
@@ -39,9 +37,6 @@ struct ToolTipHoverInfo
     // IDs -1, IDsAlt 0, AuxField 0, the caption emptied when it has a non-empty buffer, Live false.
     // WorldPos / HalfExtents / Text are untouched.
     void Reset();
-
-    // The record's destructor: Text, then the caption buffer. Defined in CargoBarControl.cpp.
-    void Destroy();
 };
 
 // Guarded forward to the ToolTip singleton's UpdateFromHover.

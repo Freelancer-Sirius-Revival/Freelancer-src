@@ -181,10 +181,6 @@ CBaseRichTextWin::CBaseRichTextWin()
 // Retail: 0x00579620
 CBaseRichTextWin::~CBaseRichTextWin()
 {
-    // The hover record is torn down here because the members below it are released by hand in
-    // this body. ~ToolTipHoverInfo then finds it empty.
-    m_HoverInfo.Destroy();
-
     if (m_Image != nullptr)
     {
         m_Image->Release();

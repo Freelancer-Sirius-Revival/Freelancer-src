@@ -14,6 +14,7 @@
 #include "Decomp/BitCast.h"
 
 #include <stddef.h>
+#include <string>
 
 class CNNTextControl : public CWinControl
 {
@@ -157,8 +158,7 @@ private:
     int m_TypedCount;
     float m_TypeElapsed;              // ctor 0; TEXT_PROP_TYPEWRITER resets it to 0
     float m_TypeInterval;             // ctor 0.05f; TEXT_PROP_TYPEWRITER: b * 0.001f
-    wchar_t* m_PendingText;           // the typewriter's full text (free()d)
-    unsigned m_PendingCapacity;
+    std::wstring m_PendingText;       // the typewriter's full text
     bool m_TopLeftAnchor;   // Init's last argument; when clear, WIN_PROP_OFFSET re-centres
     bool m_Blink;                    // WIN_PROP_BLINK; Update's colour blink runs
     bool m_BlinkPhase;                // toggled once per whole second of blink time

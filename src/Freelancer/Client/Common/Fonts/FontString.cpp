@@ -60,21 +60,6 @@ unsigned NumberPackColor(unsigned char alpha, unsigned source);
 // face still referenced then is not deleted.
 std::map<unsigned, NumberFace*> s_NumberFaceMap;
 
-wchar_t* AllocWideBytes(unsigned byteCount)
-{
-    return static_cast<wchar_t*>(std::malloc(byteCount));
-}
-
-wchar_t* ReallocWide(wchar_t* p, unsigned byteCount)
-{
-    return static_cast<wchar_t*>(std::realloc(p, byteCount));
-}
-
-void FreeWide(wchar_t* p)
-{
-    std::free(p);
-}
-
 enum BreakKind
 {
     WRAP_BREAK_NONE = -1,
@@ -126,49 +111,18 @@ WrapChunk MeasureWrapChunk(IFont* font, wchar_t const* text, float widthLeft)
     return chunk;
 }
 
-// Copy a line into its buffer, which is grown when the text does not fit.
-void StoreWrappedLine(wchar_t*& line, unsigned& capacity, wchar_t const* text)
-{
-    unsigned const len = (unsigned)wcslen(text);
-    unsigned const need = len + 1;
-    if (need > capacity)
-    {
-        if (line != nullptr)
-        {
-            line = ReallocWide(line, need * sizeof(wchar_t));
-        }
-        else
-        {
-            line = AllocWideBytes(need * sizeof(wchar_t));
-            line[0] = L'\0';
-        }
-        capacity = need;
-    }
-    wcsncpy(line, text, len);
-    line[len] = L'\0';
-}
-
-// Greedy word-wrap via IFont::GetGlyphAdvance. The lines come as two parallel arrays, text and
-// capacity. Nothing is null-tested.
+// Greedy word-wrap via IFont::GetGlyphAdvance. Line breaks are not part of the lines; lines past
+// maxLines are left out.
 // Retail: 0x00418180
-int FontStringWordWrap(IFont* font, wchar_t const* text, float maxWidth,
-                       wchar_t** linePtrs, unsigned* lineCaps, int* outCount, int maxLines)
+std::vector<std::wstring> FontStringWordWrap(IFont* font, std::wstring const& text, float maxWidth,
+                                             unsigned maxLines)
 {
-    // The length is signed.
-    int remain = (int)wcslen(text);
-    int lineCount = 0;
-    if (remain <= 0)
+    std::vector<std::wstring> lines;
+    wchar_t const* cursor = text.c_str();
+    int remain = (int)text.length();
+    while (remain > 0 && lines.size() < maxLines)
     {
-        *outCount = lineCount;
-        return lineCount;
-    }
-    wchar_t const* cursor = text;
-    wchar_t lineBuf[0x1000];
-
-    // Every line is measured and consumed even past maxLines; only the store is skipped.
-    do
-    {
-        wchar_t* out = lineBuf;
+        std::wstring line;
         bool lineDone = false;
         bool firstChunk = true;
         float widthLeft = maxWidth;
@@ -179,91 +133,26 @@ int FontStringWordWrap(IFont* font, wchar_t const* text, float maxWidth,
             // An overflow chunk after the first is left for the next line.
             if (firstChunk || chunk.Break != WRAP_BREAK_OVERFLOW)
             {
-                for (int left = chunk.Length; left > 0; --left)
+                for (int index = 0; index < chunk.Length; ++index)
                 {
-                    wchar_t const ch = *cursor;
+                    wchar_t const ch = cursor[index];
                     if (ch != L'\r' && ch != L'\n')
-                    {
-                        *out = ch;
-                        ++out;
-                    }
-                    ++cursor;
+                        line.push_back(ch);
                 }
+                cursor += chunk.Length;
+                remain -= chunk.Length;
                 widthLeft = (float)((double)widthLeft - (double)chunk.Width);
-                remain = remain - chunk.Length;
-                *out = L'\0';
             }
-            if (chunk.Break != WRAP_BREAK_SPACE)
-            {
-                lineDone = true;
-            }
+            lineDone = chunk.Break != WRAP_BREAK_SPACE;
             firstChunk = false;
         } while (!lineDone);
 
-        // Signed compare.
-        if (lineCount >= maxLines)
-            continue;
-
-        StoreWrappedLine(linePtrs[lineCount], lineCaps[lineCount], lineBuf);
-        ++lineCount;
-    } while (remain > 0);
-
-    *outCount = lineCount;
-    return lineCount;
-}
-
-// A child slot's copy constructor run in place.
-// Retail: 0x00418f10
-void ChildSlotCopyConstruct(FontStringChildSlot* dest, FontStringChildSlot const& source)
-{
-    if (dest == nullptr)
-        return;
-    dest->Child = source.Child;
-    dest->Kind = source.Kind;
-    if (dest->Child != nullptr)
-        dest->Child->AddRef();
+        lines.push_back(line);
+    }
+    return lines;
 }
 
 } // namespace
-
-// When growing the buffer, acquire all new slot references before releasing the old ones.
-// Retail: 0x00418610
-void FontString::InsertChildrenAtEnd(unsigned count, FontStringChildSlot const& value)
-{
-    FontStringChildSlot* const oldFirst = m_ChildBegin;
-    FontStringChildSlot* const oldLast = m_ChildEnd;
-    unsigned const room = (unsigned)(m_ChildCap - oldLast);
-    if (room < count)
-    {
-        unsigned const size = (oldFirst != nullptr) ? (unsigned)(oldLast - oldFirst) : 0;
-        unsigned grow = count;
-        if (oldFirst != nullptr && grow < size)
-            grow = size;
-        int newCap = (int)(grow + size);
-        if (newCap < 0)
-            newCap = 0;
-        FontStringChildSlot* const newBuf = static_cast<FontStringChildSlot*>(
-            operator new[]((unsigned)newCap * sizeof(FontStringChildSlot)));
-        FontStringChildSlot* out = newBuf;
-        for (FontStringChildSlot* it = oldFirst; it != oldLast; ++it, ++out)
-            ChildSlotCopyConstruct(out, *it);
-        for (unsigned index = 0; index < count; ++index, ++out)
-            ChildSlotCopyConstruct(out, value);
-        for (FontStringChildSlot* it = oldFirst; it != oldLast; ++it)
-        {
-            if (it->Child != nullptr)
-                it->Child->Release();
-        }
-        operator delete[](oldFirst);
-        m_ChildCap = newBuf + newCap;
-        m_ChildEnd = (oldFirst == nullptr) ? newBuf + count : newBuf + size + count;
-        m_ChildBegin = newBuf;
-        return;
-    }
-    for (unsigned index = 0; index < count; ++index)
-        ChildSlotCopyConstruct(oldLast + index, value);
-    m_ChildEnd = oldLast + count;
-}
 
 // The glyph grid back to the free-page pool (textures kept).
 void CFontStringChild::FreeGlyphList()
@@ -273,46 +162,6 @@ void CFontStringChild::FreeGlyphList()
         FontAtlasFreePages(m_GlyphHead);
     }
 }
-
-// Helpers local to this file.
-namespace
-{
-void ReleaseChildSlot(FontStringChildSlot& slot)
-{
-    if (slot.Child == nullptr)
-    {
-        return;
-    }
-    slot.Child->Release();
-    slot.Child = nullptr;
-}
-
-// A child slot held by value on the stack: the argument InsertChildrenAtEnd copies from. Built
-// as {child, kind} with the child AddRef'd when non-null; the destructor releases a non-null
-// child on both the normal and the unwind path (EnsureChild, Rebuild).
-struct FontStringChildTemp
-{
-    FontStringChildTemp(CFontStringElement* child, FontChildKind kind)
-    {
-        Slot.Child = child;
-        Slot.Kind = kind;
-        if (Slot.Child != nullptr)
-            Slot.Child->AddRef();
-    }
-
-    // Retail: 0x00414790
-    ~FontStringChildTemp()
-    {
-        ReleaseChildSlot(Slot);
-    }
-
-    FontStringChildTemp(FontStringChildTemp const&) = delete;
-    FontStringChildTemp& operator=(FontStringChildTemp const&) = delete;
-
-    FontStringChildSlot Slot;
-};
-
-} // namespace
 
 // ---------------------------------------------------------------------------
 // The {Text, Capacity} wide-string head (HUDWideText)
@@ -359,9 +208,7 @@ void HUDWideText::Free()
 
 // Retail: 0x004147a0
 CFontStringChild::CFontStringChild()
-    : m_Text(nullptr)
-    , m_Capacity(0)
-    , m_Font(nullptr)
+    : m_Font(nullptr)
     , m_RefCount(1)
     , m_GlyphHead(nullptr)
     , m_CachedW(0)
@@ -376,7 +223,6 @@ CFontStringChild::CFontStringChild()
 CFontStringChild::~CFontStringChild()
 {
     FreeGlyphList();
-    FreeWide(m_Text);
 }
 
 // Retail: 0x00414860
@@ -419,54 +265,21 @@ IFont* CFontStringChild::GetFont() const
 // Retail: 0x004313f0
 wchar_t const* CFontStringChild::GetText() const
 {
-    return m_Text;
+    return m_Text.c_str();
 }
 
 // Invalidate the glyph grid only if the text changes. A null string compares equal to L"".
 // Retail: 0x00414920
 void CFontStringChild::SetText(wchar_t const* text)
 {
-    wchar_t const* incoming = text;
-    if (m_Text == incoming)
-    {
-        return;
-    }
-    wchar_t const* left = TextOrEmpty(incoming);
-    wchar_t const* right = TextOrEmpty(m_Text);
-    if (wcscmp(left, right) == 0)
+    wchar_t const* const newText = TextOrEmpty(text);
+    if (m_Text == newText)
     {
         return;
     }
 
     FreeGlyphList();
-
-    if (incoming == nullptr)
-    {
-        if (m_Text != nullptr && m_Text[0] != L'\0')
-        {
-            m_Text[0] = L'\0';
-        }
-        m_LayoutGen = 0;
-        return;
-    }
-
-    size_t const len = wcslen(incoming);
-    unsigned const need = (unsigned)(len + 1);
-    if (need > m_Capacity)
-    {
-        if (m_Text != nullptr)
-        {
-            m_Text = ReallocWide(m_Text, need * sizeof(wchar_t));
-        }
-        else
-        {
-            m_Text = AllocWideBytes(need * sizeof(wchar_t));
-            m_Text[0] = L'\0';
-        }
-        m_Capacity = need;
-    }
-    wcsncpy(m_Text, incoming, len);
-    m_Text[len] = L'\0';
+    m_Text = newText;
     m_LayoutGen = 0;
 }
 
@@ -481,9 +294,8 @@ int* CFontStringChild::GetSize(int* outWH)
         m_LayoutGen = g_FontLayoutGeneration;
         if (m_Font != nullptr)
         {
-            // The text pointer goes as it is (CFontImp measures a null string as 0 x 0).
             int measure[2];
-            m_Font->MeasureString(measure, m_Text, FONT_LENGTH_TO_NUL);
+            m_Font->MeasureString(measure, m_Text.c_str(), FONT_LENGTH_TO_NUL);
             if (measure[0] != m_CachedW || measure[1] != m_CachedH)
             {
                 FreeGlyphList();
@@ -521,7 +333,7 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
 
     if (GetGameOption(GAME_OPT_TEXT) == 0)
         return;
-    if (m_Text == nullptr || m_Text[0] == L'\0')
+    if (m_Text.empty())
         return;
 
     // The shadow offset -- 2 above an 800-wide surface (signed), else 1.
@@ -667,165 +479,46 @@ void CFontStringChild::Paint(void* origin, float trimLeft, float trimRight)
 // ---------------------------------------------------------------------------
 
 // Retail: 0x004144b0
-void FontString::Construct()
-{
-    m_Text = nullptr;
-    m_Capacity = 0;
-    m_MaxLines = FONT_NO_LINE_LIMIT;
-    m_ChildBegin = nullptr;
-    m_ChildEnd = nullptr;
-    m_ChildCap = nullptr;
-    FontIface = nullptr;
-    m_ExtentW = 0;
-    m_ExtentH = 0;
-    m_LayoutGen = 0;
-    m_ScaleKey = FONT_NO_SCALE_KEY;
-    m_MultiLine = false;
-}
+FontString::FontString() = default;
 
-// Release text and child references while retaining the slot buffer and cached extent.
+// Retail: 0x00444e50
+FontString::~FontString() = default;
+
 // Retail: 0x004144f0
 void FontString::ClearContents()
 {
-    if (m_Text != nullptr)
-    {
-        FreeWide(m_Text);
-        m_Text = nullptr;
-        m_Capacity = 0;
-    }
-    if (m_ChildBegin != nullptr)
-    {
-        FontStringChildSlot* it = m_ChildBegin;
-        FontStringChildSlot* end = m_ChildEnd;
-        while (it != end)
-        {
-            if (it->Child != nullptr)
-            {
-                ReleaseChildSlot(*it);
-            }
-            ++it;
-        }
-        m_ChildEnd = m_ChildBegin;
-    }
+    m_Text.clear();
+    m_Children.clear();
     m_LayoutGen = 0;
-}
-
-// vector<child slot>::_Destroy. The slots themselves are not cleared.
-// Retail: 0x00445dc0
-void FontStringChildSlotsDestroy(FontStringChildSlot* first, FontStringChildSlot* last)
-{
-    FontStringChildSlot* it = first;
-    for (; it != last; ++it)
-    {
-        if (it->Child == nullptr)
-            continue;
-        it->Child->Release();
-    }
-}
-
-// Retail: 0x00445d70
-void FontString::ChildVectorDestroy()
-{
-    FontStringChildSlotsDestroy(m_ChildBegin, m_ChildEnd);
-    operator delete[](m_ChildBegin);
-    m_ChildBegin = nullptr;
-    m_ChildEnd = nullptr;
-    m_ChildCap = nullptr;
-}
-
-// ClearContents, then ChildVectorDestroy and the text buffer freed.
-// Retail: 0x00444e50
-void FontString::Destroy()
-{
-    ClearContents();
-    ChildVectorDestroy();
-    if (m_Text != nullptr)
-    {
-        FreeWide(m_Text);
-        m_Text = nullptr;
-        m_Capacity = 0;
-    }
 }
 
 // Retail: 0x004ea670
 void FontString::SetFont(IFont* font)
 {
-    // The size is re-read each pass; the kind byte is not read.
     if (FontIface == font)
         return;
     FontIface = font;
-    for (unsigned index = 0;
-         m_ChildBegin != nullptr && index < (unsigned)(m_ChildEnd - m_ChildBegin);
-         ++index)
-    {
-        m_ChildBegin[index].Child->BindFont(FontIface);
-    }
+    for (FontStringChildSlot const& child : m_Children)
+        child->BindFont(FontIface);
     m_LayoutGen = 0;
 }
 
 // Retail: 0x00415860
 void FontString::SetText(wchar_t const* text)
 {
-    if (this->m_Text == text)
-    {
-        return;
-    }
-    wchar_t const* left = TextOrEmpty(text);
-    wchar_t const* right = TextOrEmpty(this->m_Text);
-    if (wcscmp(left, right) == 0)
+    wchar_t const* const newText = TextOrEmpty(text);
+    if (m_Text == newText)
     {
         return;
     }
 
-    // A non-empty old text is freed, then the child vector is erased whole
-    // (erase(begin, end)).
-    if (this->m_Text != nullptr && this->m_Text[0] != L'\0')
+    // The children of an old text go; a number child, which has no text, stays until the next
+    // layout.
+    if (!m_Text.empty())
     {
-        FreeWide(this->m_Text);
-        this->m_Text = nullptr;
-        m_Capacity = 0;
-        FontStringChildSlot* it = m_ChildBegin;
-        FontStringChildSlot* end = m_ChildEnd;
-        while (it != end)
-        {
-            if (it->Child != nullptr)
-            {
-                ReleaseChildSlot(*it);
-            }
-            ++it;
-        }
-        m_ChildEnd = m_ChildBegin;
-        m_LayoutGen = 0;
+        m_Children.clear();
     }
-
-    if (text != nullptr)
-    {
-        size_t const len = wcslen(text);
-        unsigned const need = (unsigned)(len + 1);
-        if (need > m_Capacity)
-        {
-            // Neither allocation result is null-tested.
-            if (this->m_Text == nullptr)
-            {
-                this->m_Text = AllocWideBytes(need * sizeof(wchar_t));
-                this->m_Text[0] = L'\0';
-            }
-            else
-            {
-                this->m_Text = ReallocWide(this->m_Text, need * sizeof(wchar_t));
-            }
-            m_Capacity = need;
-        }
-        wcsncpy(this->m_Text, text, len);
-        this->m_Text[len] = L'\0';
-        m_LayoutGen = 0;
-        return;
-    }
-
-    if (this->m_Text != nullptr && this->m_Text[0] != L'\0')
-    {
-        this->m_Text[0] = L'\0';
-    }
+    m_Text = newText;
     m_LayoutGen = 0;
 }
 
@@ -857,134 +550,53 @@ void FontString::SetScale(float worldSize, float viewDepth)
 // Retail: 0x00414640
 CFontStringElement* FontString::EnsureChild(unsigned index, FontChildKind kind)
 {
-    CFontStringElement* result = nullptr;
-    bool reuse = false;
-
-    if (m_ChildBegin != nullptr && index < (unsigned)(m_ChildEnd - m_ChildBegin))
+    if (index < m_Children.size() && m_Children[index].GetKind() == kind)
     {
-        FontStringChildSlot& slot = m_ChildBegin[index];
-        if (slot.Kind == kind)
-        {
-            result = slot.Child;
-            reuse = result != nullptr;
-        }
-        else
-        {
-            slot.Child->Release();
-            slot.Child = nullptr;
-        }
+        return m_Children[index].GetChild();
     }
 
-    if (!reuse)
-    {
-        if (kind != FONT_CHILD_TEXT)
-            result = new CNumberStringChild();
-        else
-            result = new CFontStringChild();
-        result->BindFont(FontIface);
-    }
+    CFontStringElement* child = nullptr;
+    if (kind == FONT_CHILD_NUMBER)
+        child = new CNumberStringChild();
+    else
+        child = new CFontStringChild();
+    child->BindFont(FontIface);
 
-    // The size is re-read. The kind byte of a replaced child of the other kind stays as it was.
-    if (m_ChildBegin != nullptr && index < (unsigned)(m_ChildEnd - m_ChildBegin))
-    {
-        m_ChildBegin[index].Child = result;
-        return result;
-    }
-
-    // Otherwise one slot is appended at the END whatever index is; after the temporary and the
-    // final Release the vector keeps the single reference the constructor gave.
-    {
-        FontStringChildTemp temp(result, kind);
-        InsertChildrenAtEnd(1, temp.Slot);
-    }
-    result->Release();
-    return result;
+    FontStringChildSlot slot(child, kind);
+    if (index < m_Children.size())
+        m_Children[index] = std::move(slot);
+    else
+        m_Children.push_back(std::move(slot));
+    return child;
 }
 
 // Create one text child per wrapped line and return the line count.
-int FontString::CreateWrappedChildren()
+size_t FontString::CreateWrappedChildren()
 {
     // The line limit and the wrap width are both read unsigned.
-    int const LINE_CAPACITY = 1024;
-    unsigned maxLines = (unsigned)m_MaxLines;
-    if (maxLines >= LINE_CAPACITY)
-    {
-        maxLines = LINE_CAPACITY;
-    }
-    wchar_t* linePtrs[LINE_CAPACITY];
-    unsigned lineCaps[LINE_CAPACITY];
-    for (int i = 0; i < LINE_CAPACITY; ++i)
-    {
-        linePtrs[i] = nullptr;
-        lineCaps[i] = 0;
-    }
     float const wrapWidth = (float)(double)(unsigned)m_ScaleKey;
-    int lineCount = 0;
-    FontStringWordWrap(FontIface, m_Text, wrapWidth, linePtrs, lineCaps, &lineCount,
-                       (int)maxLines);
-
-    // Trailing spaces cut, never below one character.
-    for (int i = 0; i < lineCount; ++i)
+    std::vector<std::wstring> lines =
+        FontStringWordWrap(FontIface, m_Text, wrapWidth, (unsigned)m_MaxLines);
+    for (unsigned index = 0; index < lines.size(); ++index)
     {
-        CFontStringElement* const child =
-            EnsureChild((unsigned)i, FONT_CHILD_TEXT);
-        wchar_t* const line = linePtrs[i];
-        size_t len = wcslen(line);
-        while (len > 1 && line[len - 1] == L' ')
-        {
-            --len;
-            line[len] = L'\0';
-        }
-        child->SetText(line);
+        // Trailing spaces cut, never below one character.
+        std::wstring& line = lines[index];
+        while (line.length() > 1 && line.back() == L' ')
+            line.pop_back();
+        EnsureChild(index, FONT_CHILD_TEXT)->SetText(line.c_str());
     }
-
-    // Free every allocated line buffer.
-    for (int i = 0; i < LINE_CAPACITY; ++i)
-    {
-        if (linePtrs[i] != nullptr)
-        {
-            FreeWide(linePtrs[i]);
-            linePtrs[i] = nullptr;
-            lineCaps[i] = 0;
-        }
-    }
-    return lineCount;
+    return lines.size();
 }
 
-// Release the surplus child slots or append empty ones.
-void FontString::ResizeChildren(unsigned count)
-{
-    // The {0, 0} value is a stack temporary.
-    FontStringChildTemp emptySlot(nullptr, FONT_CHILD_TEXT);
-    unsigned const used = (m_ChildBegin == nullptr)
-                              ? 0
-                              : (unsigned)(m_ChildEnd - m_ChildBegin);
-    if (used < count)
-    {
-        InsertChildrenAtEnd(count - used, emptySlot.Slot);
-    }
-    else if (m_ChildBegin != nullptr && count < used)
-    {
-        for (unsigned i = count; i < used; ++i)
-        {
-            ReleaseChildSlot(m_ChildBegin[i]);
-        }
-        m_ChildEnd = m_ChildBegin + count;
-    }
-}
-
-// Set the extents to the widest child (unsigned compare) and the summed heights. The children
-// are not null-checked.
+// Set the extents to the widest child (unsigned compare) and the summed heights.
 void FontString::MeasureChildren()
 {
     m_ExtentW = 0;
     m_ExtentH = 0;
-    for (unsigned i = 0; m_ChildBegin != nullptr &&
-                         i < (unsigned)(m_ChildEnd - m_ChildBegin);
-         ++i)
+    for (FontStringChildSlot const& child : m_Children)
     {
         int size[2] = {0, 0};
-        m_ChildBegin[i].Child->GetSize(size);
+        child->GetSize(size);
         if ((unsigned)m_ExtentW < (unsigned)size[0])
         {
             m_ExtentW = size[0];
@@ -1000,13 +612,12 @@ void FontString::Rebuild()
 {
     m_LayoutGen = g_FontLayoutGeneration;
 
-    wchar_t const* text = this->m_Text;
-    if (text == nullptr || text[0] == L'\0' || FontIface == nullptr)
+    if (m_Text.empty() || FontIface == nullptr)
     {
         return;
     }
 
-    int lineCount = 0;
+    size_t lineCount = 0;
 
     if (m_MultiLine)
     {
@@ -1015,14 +626,15 @@ void FontString::Rebuild()
     else
     {
         // IFont::ProbeString: anything that fits gives one line with the whole text.
-        if (FontIface->ProbeString(m_ScaleKey, text, FONT_LENGTH_TO_NUL) > 0)
+        if (FontIface->ProbeString(m_ScaleKey, m_Text.c_str(), FONT_LENGTH_TO_NUL) > 0)
         {
             lineCount = 1;
-            EnsureChild(0, FONT_CHILD_TEXT)->SetText(this->m_Text);
+            EnsureChild(0, FONT_CHILD_TEXT)->SetText(m_Text.c_str());
         }
     }
 
-    ResizeChildren((unsigned)lineCount);
+    // The children of further lines go.
+    m_Children.erase(m_Children.begin() + lineCount, m_Children.end());
     MeasureChildren();
 }
 
@@ -1045,11 +657,7 @@ int FontString::ChildCount()
     {
         Rebuild();
     }
-    if (m_ChildBegin == nullptr)
-    {
-        return 0;
-    }
-    return (int)(m_ChildEnd - m_ChildBegin);
+    return (int)m_Children.size();
 }
 
 // The child's size, the box alignment, then the child's Paint with a local origin.
@@ -1130,28 +738,13 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float trimLeft, float 
         self->Rebuild();
     }
 
-    // The count is taken once; each pass re-checks the vector bounds and a null child.
-    int count = 0;
-    if (self->m_ChildBegin != nullptr)
+    for (size_t i = 0; i < self->m_Children.size(); ++i)
     {
-        count = (int)(self->m_ChildEnd - self->m_ChildBegin);
-    }
-    for (int i = 0; i < count; ++i)
-    {
-        if (self->m_ChildBegin == nullptr ||
-            (unsigned)i >= (unsigned)(self->m_ChildEnd - self->m_ChildBegin))
-        {
-            continue;
-        }
-        CFontStringElement* const child = self->m_ChildBegin[i].Child;
-        if (child == nullptr)
-        {
-            continue;
-        }
+        CFontStringElement* const child = self->m_Children[i].GetChild();
         // Line i sits at y + h * i, the product read unsigned.
         int size[2] = {0, 0};
         child->GetSize(size);
-        unsigned const lineOffset = (unsigned)(size[1] * i);
+        unsigned const lineOffset = (unsigned)size[1] * i;
         x = savedX;
         y = (float)((double)lineOffset + (double)savedY);
         DrawChildAligned(child, trimLeft, trimRight);
@@ -1162,25 +755,10 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float trimLeft, float 
 // Retail: 0x004159a0
 void FontString::SetNumberText(char const* format)
 {
-    // Only a non-empty wide text is dropped (with the children).
-    if (m_Text != nullptr && m_Text[0] != L'\0')
+    if (!m_Text.empty())
     {
-        FreeWide(m_Text);
-        m_Text = nullptr;
-        m_Capacity = 0;
-        for (FontStringChildSlot* it = m_ChildBegin; it != m_ChildEnd; ++it)
-        {
-            if (it->Child != nullptr)
-            {
-                ReleaseChildSlot(*it);
-            }
-        }
-        m_ChildEnd = m_ChildBegin;
-        m_LayoutGen = 0;
+        ClearContents();
     }
-    // Only CNumberStringChild implements Printf.
-    // A stale FONT_CHILD_NUMBER tag cannot leave a text child here. Every path that
-    // empties non-empty text releases its children first.
     CNumberStringChild* const child = static_cast<CNumberStringChild*>(EnsureChild(0, FONT_CHILD_NUMBER));
     child->Printf(format);
     MeasureChildren();
@@ -1201,42 +779,6 @@ char const NUMBER_GLYPH_CHARS[NUMBER_GLYPH_COUNT] = "-.0123456789MK%/";
 // Printf maps the terminator to the last slot and unknown bytes to slot 0 ('-').
 unsigned char s_NumberGlyphMap[0x100];
 bool s_NumberGlyphMapBuilt = false;
-
-// A null source clears a non-empty string; otherwise len (-1: wcslen) characters are copied
-// after growing the buffer to len + 1 (realloc, or malloc with the first character zeroed), and
-// [len] = 0.
-// Retail: 0x00413df0
-void AssignWideCount(wchar_t*& text, unsigned& capacity, wchar_t const* source, unsigned len)
-{
-    if (source == nullptr)
-    {
-        if (text != nullptr && text[0] != L'\0')
-        {
-            text[0] = L'\0';
-        }
-        return;
-    }
-    if (len == WIDE_LENGTH_TO_NUL)
-    {
-        len = (unsigned)wcslen(source);
-    }
-    unsigned const need = len + 1;
-    if (need > capacity)
-    {
-        if (text != nullptr)
-        {
-            text = ReallocWide(text, need * sizeof(wchar_t));
-        }
-        else
-        {
-            text = AllocWideBytes(need * sizeof(wchar_t));
-            text[0] = L'\0';
-        }
-        capacity = need;
-    }
-    wcsncpy(text, source, len);
-    text[len] = L'\0';
-}
 
 } // namespace
 
@@ -1260,15 +802,14 @@ FontAtlasPage* CFontStringChild::EnsurePages(bool skipSizeCheck)
 namespace
 {
 
-// The glyph CFontStringChild of a face: a new CFontStringChild, the face key, AssignText with
-// the glyph text (so 17 characters, capacity 18), then EnsurePages; a grid that is still empty
-// releases the CFontStringChild again.
+// The glyph CFontStringChild of a face: the glyph text in the face's font, rasterized. When that
+// gives no pages, the face stays without one.
 void NumberFaceCreateGlyph(NumberFace* face)
 {
     CFontStringChild* const glyph = new CFontStringChild();
     face->Glyph = glyph;
     glyph->BindFont(face->FontKey);
-    glyph->AssignText(NUMBER_GLYPH_TEXT, NUMBER_GLYPH_COUNT);
+    glyph->SetText(NUMBER_GLYPH_TEXT);
     if (glyph->EnsurePages(false) == nullptr)
     {
         glyph->Release();
@@ -1276,20 +817,10 @@ void NumberFaceCreateGlyph(NumberFace* face)
     }
 }
 
-// The advance / texture table of a face from its glyph CFontStringChild and its first page:
-// IFont::GetCharWidths over the glyph text with the text's capacity (18) as the count. The
-// widths go into a buffer of the capacity and the first 17 are kept.
-void NumberFaceBuildTable(NumberFace* face, CFontStringChild* glyph, FontAtlasPage* page)
+// The advance / texture table of a face from its font and the first page of its glyphs.
+void NumberFaceBuildTable(NumberFace* face, FontAtlasPage* page)
 {
-    IFont* const font = glyph->GetFont();
-    wchar_t const* const text = glyph->GetText();
-    std::vector<int> widths(
-        glyph->GetCapacity() > NUMBER_GLYPH_COUNT ? glyph->GetCapacity() : NUMBER_GLYPH_COUNT, 0);
-    font->GetCharWidths(text, (int)glyph->GetCapacity(), widths.data());
-    for (unsigned index = 0; index < NUMBER_GLYPH_COUNT && index < glyph->GetCapacity(); ++index)
-    {
-        face->Advance[index] = widths[index];
-    }
+    face->FontKey->GetCharWidths(NUMBER_GLYPH_TEXT, NUMBER_GLYPH_COUNT, face->Advance);
 
     // UsedH read unsigned, PageH signed; kept in double for the loop.
     double const vRatio = (double)page->UsedH /
@@ -1336,42 +867,7 @@ void NumberFace::Rebuild()
     {
         return;
     }
-    NumberFaceBuildTable(this, currentGlyph, page);
-}
-
-// vector<char>::insert at the end: with no spare capacity a new buffer of size + max(1, size)
-// (1 for an empty vector), the old bytes copied, the old buffer freed; else in place.
-// Retail: 0x00418890
-void CNumberStringChild::AppendGlyph(unsigned char glyph)
-{
-    unsigned const spare = (unsigned)(m_GlyphEnd - m_GlyphLast);
-    if (spare < 1)
-    {
-        unsigned const size = m_GlyphFirst == nullptr
-                                  ? 0
-                                  : (unsigned)(m_GlyphLast - m_GlyphFirst);
-        unsigned grow = 1;
-        if (m_GlyphFirst != nullptr && size > 1)
-        {
-            grow = size;
-        }
-        unsigned const newCapacity = size + grow;
-        unsigned char* const newFirst = static_cast<unsigned char*>(::operator new(newCapacity));
-        unsigned char* out = newFirst;
-        for (unsigned char* in = m_GlyphFirst; in != m_GlyphLast; ++in)
-        {
-            *out = *in;
-            ++out;
-        }
-        *out = glyph;
-        ::operator delete(m_GlyphFirst);
-        m_GlyphFirst = newFirst;
-        m_GlyphLast = newFirst + size + 1;
-        m_GlyphEnd = newFirst + newCapacity;
-        return;
-    }
-    *m_GlyphLast = glyph;
-    ++m_GlyphLast;
+    NumberFaceBuildTable(this, page);
 }
 
 // Helpers local to this file.
@@ -1390,24 +886,26 @@ unsigned NumberPackColor(unsigned char alpha, unsigned source)
 
 } // namespace
 
+// Retail: 0x00413df0
 void HUDWideText::Assign(wchar_t const* source, unsigned len)
 {
-    // AssignWideCount on a free-standing {Text, Capacity} head (CPageCharacterSelectSingle's
-    // ShowDetails, and CNNEditControl's copies of the text before each change).
-    AssignWideCount(Text, Capacity, source, len);
-}
-
-void CFontStringChild::AssignText(wchar_t const* source, unsigned len)
-{
-    AssignWideCount(m_Text, m_Capacity, source, len);
+    if (source == nullptr)
+    {
+        Clear();
+        return;
+    }
+    if (len == WIDE_LENGTH_TO_NUL)
+    {
+        len = (unsigned)wcslen(source);
+    }
+    Reserve(len + 1);
+    wcsncpy(Text, source, len);
+    Text[len] = L'\0';
 }
 
 // Retail: 0x00414d10
 CNumberStringChild::CNumberStringChild()
-    : m_GlyphFirst(nullptr)
-    , m_GlyphLast(nullptr)
-    , m_GlyphEnd(nullptr)
-    , m_Font(nullptr)
+    : m_Font(nullptr)
     , m_RefCount(1)
     , m_Color(FONT_SHADOW_COLOR)
     , m_Shadow(true)
@@ -1421,12 +919,10 @@ CNumberStringChild::CNumberStringChild()
 // Retail: 0x004154f0
 CNumberStringChild::~CNumberStringChild()
 {
-    // The face first, then the glyph vector.
     if (m_FaceCache != nullptr)
     {
         NumberFaceRelease(m_FaceCache);
     }
-    ::operator delete(m_GlyphFirst);
 }
 
 // Retail: 0x00414f70
@@ -1515,9 +1011,8 @@ int* CNumberStringChild::GetSize(int* outWH)
             int glyphSize[2] = {0, 0};
             glyph->GetSize(glyphSize);
             m_Height = glyphSize[1];
-            for (unsigned char* it = m_GlyphFirst; it != m_GlyphLast; ++it)
+            for (unsigned char const index : m_Glyphs)
             {
-                unsigned const index = *it;
                 // Measuring a glyph string can leave the face stale.
                 m_FaceCache->Rebuild();
                 m_Width += m_FaceCache->Advance[index];
@@ -1566,35 +1061,9 @@ void CNumberStringChild::Printf(char const* format, ...)
     char buffer[NUMBER_TEXT_CAPACITY + 1];
     va_list args;
     va_start(args, format);
-    int const count = MsvcrtNumericVsnprintf(buffer, NUMBER_TEXT_CAPACITY, format, args);
+    MsvcrtNumericVsnprintf(buffer, NUMBER_TEXT_CAPACITY, format, args);
     va_end(args);
     buffer[NUMBER_TEXT_CAPACITY] = '\0';
-
-    // reserve(count); the old bytes are copied one by one.
-    unsigned const capacity =
-        m_GlyphFirst == nullptr ? 0 : (unsigned)(m_GlyphEnd - m_GlyphFirst);
-    if (count >= 0 && capacity < (unsigned)count)
-    {
-        unsigned char* const newFirst =
-            static_cast<unsigned char*>(::operator new((size_t)count));
-        unsigned char* out = newFirst;
-        for (unsigned char* in = m_GlyphFirst; in != m_GlyphLast; ++in)
-        {
-            *out = *in;
-            ++out;
-        }
-        unsigned const size =
-            m_GlyphFirst == nullptr ? 0 : (unsigned)(m_GlyphLast - m_GlyphFirst);
-        ::operator delete(m_GlyphFirst);
-        m_GlyphEnd = newFirst + count;
-        m_GlyphLast = newFirst + size;
-        m_GlyphFirst = newFirst;
-    }
-
-    if (m_GlyphFirst != nullptr)
-    {
-        m_GlyphLast = m_GlyphFirst;
-    }
 
     if (!s_NumberGlyphMapBuilt)
     {
@@ -1608,9 +1077,10 @@ void CNumberStringChild::Printf(char const* format, ...)
 
     // The byte is zero-extended for the map index (the original sign-extended it, so a byte
     // >= 0x80 read before the map).
+    m_Glyphs.clear();
     for (char const* it = buffer; *it != '\0'; ++it)
     {
-        AppendGlyph(s_NumberGlyphMap[(unsigned char)(*it)]);
+        m_Glyphs.push_back(s_NumberGlyphMap[(unsigned char)(*it)]);
     }
 
     m_LayoutGen = 0;
@@ -1621,7 +1091,7 @@ void CNumberStringChild::Printf(char const* format, ...)
 void CNumberStringChild::Paint(void* origin, float, float)
 {
     // Only the origin is read; the two trailing arguments are not.
-    if (m_GlyphFirst == nullptr || m_GlyphLast == m_GlyphFirst)
+    if (m_Glyphs.empty())
     {
         return;
     }
@@ -1687,9 +1157,8 @@ void CNumberStringChild::Paint(void* origin, float, float)
 
     // The pen starts at the unclipped X0.
     float penX = x0;
-    for (unsigned char* it = m_GlyphFirst; it != m_GlyphLast; ++it)
+    for (unsigned char const index : m_Glyphs)
     {
-        unsigned const index = *it;
         // NumberFace::Rebuild on a stale face, before and after the advance read.
         if (face->LayoutGen != g_FontLayoutGeneration)
         {

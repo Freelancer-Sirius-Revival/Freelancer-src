@@ -467,10 +467,8 @@ bool CFontStringChild::Rasterize(bool skipSizeCheck)
             clip.right = (LONG)tileW;
             clip.bottom = (LONG)tileH;
 
-            UINT const length =
-                m_Text != nullptr ? (UINT)wcslen(m_Text) : 0;
-            if (ExtTextOutW(s_AtlasDc, -srcX, -srcY, ETO_OPAQUE, &clip, m_Text, length,
-                            nullptr) == FALSE)
+            if (ExtTextOutW(s_AtlasDc, -srcX, -srcY, ETO_OPAQUE, &clip, m_Text.c_str(),
+                            (UINT)m_Text.length(), nullptr) == FALSE)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
                       __FILE__, __LINE__,

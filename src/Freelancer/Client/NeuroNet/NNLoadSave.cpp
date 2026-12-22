@@ -728,7 +728,7 @@ void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float dept
     {
         if (times.Items[row] == nullptr)
             continue;
-        times.Font->MeasureString(extent, times.Items[row]->GetTextBuffer(), -1);
+        times.Font->MeasureString(extent, times.Items[row]->GetText(), -1);
         if (extent[0] > widest)
             widest = extent[0];
     }
@@ -754,7 +754,7 @@ void FitSaveListColumns(CUIListBoxBase& names, CUIListBoxBase& times, float dept
     {
         if (names.Items[row] == nullptr)
             continue;
-        wchar_t const* const name = names.Items[row]->GetTextBuffer();
+        wchar_t const* const name = names.Items[row]->GetText();
         names.Font->MeasureString(extent, name, -1);
         if (extent[0] > available)
         {

@@ -53,11 +53,9 @@ void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text)
     info->Caption.Assign(text, (unsigned)wcslen(text));
 }
 
-// ~ToolTipHoverInfo releases the text before the caption buffer.
 // Retail: 0x00444ee0
-void ToolTipHoverInfo::Destroy()
+ToolTipHoverInfo::~ToolTipHoverInfo()
 {
-    Text.Destroy();
     Caption.Free();
 }
 

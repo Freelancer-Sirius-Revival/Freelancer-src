@@ -61,52 +61,6 @@ namespace
     }
 } // namespace
 
-// Populate an empty string. The copy owns its text buffer and shares each child by reference.
-void FontString::CopyFrom(FontString const* other)
-{
-    m_Text = nullptr;
-    m_Capacity = 0;
-    if (other->m_Text != nullptr)
-    {
-        unsigned const length = (unsigned)wcslen(other->m_Text);
-        unsigned const need = length + 1;
-        m_Text = static_cast<wchar_t*>(malloc(need * sizeof(wchar_t)));
-        m_Capacity = need;
-        wcsncpy(m_Text, other->m_Text, length);
-        m_Text[length] = L'\0';
-    }
-    m_MaxLines = other->m_MaxLines;
-
-    // A zero count still allocates. Each slot copies the pointer and the kind byte and
-    // AddRefs a set pointer.
-    int count = 0;
-    if (other->m_ChildBegin != nullptr)
-        count = (int)(other->m_ChildEnd - other->m_ChildBegin);
-    if (count < 0)
-        count = 0;
-    FontStringChildSlot* const buffer = static_cast<FontStringChildSlot*>(
-        operator new[]((unsigned)count * sizeof(FontStringChildSlot)));
-    for (int index = 0; index < count; ++index)
-    {
-        FontStringChildSlot const& from = other->m_ChildBegin[index];
-        FontStringChildSlot& to = buffer[index];
-        to.Child = from.Child;
-        to.Kind = from.Kind;
-        if (to.Child != nullptr)
-            to.Child->AddRef();
-    }
-    m_ChildBegin = buffer;
-    m_ChildEnd = buffer + count;
-    m_ChildCap = buffer + count;
-
-    FontIface = other->FontIface;
-    m_ExtentW = other->m_ExtentW;
-    m_ExtentH = other->m_ExtentH;
-    m_LayoutGen = other->m_LayoutGen;
-    m_ScaleKey = other->m_ScaleKey;
-    m_MultiLine = other->m_MultiLine;
-}
-
 CWinfactory<CUIFastTable> g_UIFastTableFactory("UIFastTable");
 
 CWinfactory<CUIScrollTable> g_UIScrollTableFactory("UIScrollTable");
@@ -206,7 +160,7 @@ UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
     Info.IDs = other.Info.IDs;
     Info.IDsAlt = other.Info.IDsAlt;
     Info.Caption.Assign(other.Info.Caption.Text, WIDE_LENGTH_TO_NUL);
-    Info.Text.CopyFrom(&other.Info.Text);
+    Info.Text = other.Info.Text;
     Info.AuxField = other.Info.AuxField;
     for (int axis = 0; axis < 3; ++axis)
     {

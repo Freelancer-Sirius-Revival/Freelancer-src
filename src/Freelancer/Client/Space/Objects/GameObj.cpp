@@ -247,10 +247,6 @@ CClientGameobj::~CClientGameobj()
     m_SoundsEnd = nullptr;
     m_SoundsCap = nullptr;
 
-    // The font string's own destructor, called explicitly to keep its order against the
-    // hand-written teardowns around it; ~FontString then runs on an empty string.
-    m_HUDLabel.Destroy();
-
     // ~GameobjEffectList then runs as a member, after ~FontString and before ~ActionDB.
 }
 

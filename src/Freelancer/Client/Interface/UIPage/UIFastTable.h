@@ -147,8 +147,7 @@ struct UIFastTableTip
     // SetTipMode's prototype: ToolTipHoverInfo::Reset.
     UIFastTableTip();
 
-    // A deep copy of the caption, the FontString copied member by member (text deep-copied,
-    // child slots copied with an AddRef each), then the rest.
+    // The copy has its own caption.
     UIFastTableTip(UIFastTableTip const& other);
 
     ToolTipHoverInfo Info;

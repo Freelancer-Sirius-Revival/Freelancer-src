@@ -97,8 +97,6 @@ namespace
 CNNTextControl::CNNTextControl()
 {
     m_OverrideColour = {0, 0, 0, 0};
-    m_PendingText = nullptr;
-    m_PendingCapacity = 0;
     m_BlinkColourOn = {0, 0, 0, 0};
     m_BlinkColourOff = {0, 0, 0, 0};
     m_Width = 0.0f;
@@ -127,8 +125,7 @@ CNNTextControl::CNNTextControl()
     if (s_TextControlTypingCount < 0)
         s_TextControlTypingCount = 0;
 
-    m_FontString = static_cast<FontString*>(::operator new(sizeof(FontString)));
-    m_FontString->Construct();
+    m_FontString = new FontString;
     m_CachedPlacementValid = false;
     m_UseCachedPlacement = false;
     m_InCaptureList = false;
@@ -140,27 +137,11 @@ CNNTextControl::CNNTextControl()
 CNNTextControl::~CNNTextControl()
 {
     EndTyping();
-    m_FontString->ClearContents();
-
-    // The FontString's own destructor (ClearContents again; the clear left no child).
-    FontString* const string = m_FontString;
-    if (string != nullptr)
-    {
-        string->ClearContents();
-        string->FreeChildBuffer();
-        ::operator delete(string);
-    }
-    m_FontString = nullptr;
+    delete m_FontString;
 
     if (m_InCaptureList)
         CWin3D::RemoveCapture(this);
 
-    if (m_PendingText != nullptr)
-    {
-        free(m_PendingText);
-        m_PendingText = nullptr;
-        m_PendingCapacity = 0;
-    }
 }
 
 // Resolve the parent hardpoint and set the label dimensions before loading its text.
@@ -405,21 +386,9 @@ void CNNTextControl::Update()
 void CNNTextControl::AdvanceTypewriter()
 {
     // An empty pending text takes a copy of the FontString's text.
-    if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
-    {
-        wchar_t const* const source = m_FontString->GetText();
-        if (source != nullptr)
-        {
-            unsigned const len = (unsigned)wcslen(source);
-            HUDWideText pending = {m_PendingText, m_PendingCapacity};
-            pending.Reserve(len + 1);
-            m_PendingText = pending.Text;
-            m_PendingCapacity = pending.Capacity;
-            wcsncpy(m_PendingText, source, len);
-            m_PendingText[len] = L'\0';
-        }
-    }
-    if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
+    if (m_PendingText.empty())
+        m_PendingText = m_FontString->GetText();
+    if (m_PendingText.empty())
         return;
 
     // An elapsed time of exactly 0 starts the run (the looped typing sound), which takes
@@ -436,7 +405,7 @@ void CNNTextControl::AdvanceTypewriter()
     }
     m_TypeElapsed = (float)(GetClientFrameTimeCapped() +
                                      (double)m_TypeElapsed);
-    int const length = (int)wcslen(m_PendingText);
+    int const length = (int)m_PendingText.length();
     while (m_TypeElapsed > m_TypeInterval)
     {
         m_TypeElapsed = m_TypeElapsed - m_TypeInterval;
@@ -458,7 +427,7 @@ void CNNTextControl::EndTyping()
     --s_TextControlTypingCount;
     if (s_TextControlTypingCount <= 0)
         StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
-    StoreText(m_PendingText);
+    StoreText(m_PendingText.c_str());
 }
 
 // The sum of the times is stored as a float but compared (with TEXT_BLINK_SECONDS) at full
@@ -673,14 +642,9 @@ void CNNTextControl::Draw()
 void CNNTextControl::ShowTypedText()
 {
     // An empty pending text takes the FontString's text.
-    if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
-    {
-        HUDWideText pending = {m_PendingText, m_PendingCapacity};
-        pending.Assign(m_FontString->GetText(), 0xffffffff);
-        m_PendingText = pending.Text;
-        m_PendingCapacity = pending.Capacity;
-    }
-    if (m_PendingText == nullptr || m_PendingText[0] == L'\0')
+    if (m_PendingText.empty())
+        m_PendingText = m_FontString->GetText();
+    if (m_PendingText.empty())
         return;
 
     // Past MAX_TYPED_CHARACTERS (unsigned) the run is cut there: the typewriter goes off
@@ -692,12 +656,10 @@ void CNNTextControl::ShowTypedText()
         EndTyping();
     }
     // The first m_TypedCount characters become the text shown.
-    wchar_t typed[MAX_TYPED_CHARACTERS + 1];
-    wcsncpy(typed, m_PendingText, (size_t)m_TypedCount);
-    typed[m_TypedCount] = L'\0';
+    std::wstring const typed = m_PendingText.substr(0, (size_t)m_TypedCount);
     float const typedDepth = Placement.translation.z + Offset.z;
     m_FontString->SetScale(m_Width, typedDepth);
-    m_FontString->SetText(typed);
+    m_FontString->SetText(typed.c_str());
 }
 
 void CNNTextControl::SetDrawColour()
@@ -777,8 +739,6 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
     case TEXT_PROP_GET_TEXT:
         return reinterpret_cast<intptr_t>(m_FontString->GetText());
     case TEXT_PROP_GET_LENGTH:
-        if (m_FontString->GetText() == nullptr)
-            return 0;
         return (intptr_t)wcslen(m_FontString->GetText());
     case TEXT_PROP_GET_LINE_COUNT:
         return m_LineCount;
@@ -800,8 +760,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
         m_Typewriter = false;
         m_TypedCount = 1;
         m_TypeElapsed = 0.0f;
-        if (m_PendingText != nullptr && m_PendingText[0] != L'\0')
-            m_PendingText[0] = L'\0';
+        m_PendingText.clear();
         // param2 == 1 turns the typewriter on with param3 (unsigned) milliseconds per step.
         if (param2 == 1)
         {
@@ -824,8 +783,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
     }
 
     // TEXT_PROP_SET_TEXT and TEXT_PROP_SET_IDS: a non-empty pending text is emptied.
-    if (m_PendingText != nullptr && m_PendingText[0] != L'\0')
-        m_PendingText[0] = L'\0';
+    m_PendingText.clear();
     return 0;
 }
 
@@ -860,22 +818,13 @@ void CNNEditControl::RemoveCursor()
     if (!m_CursorShown)
         return;
 
-    // A non-empty copy of the text loses its last character and goes back in through
-    // SetText.
-    HUDWideText copy = {nullptr, 0};
-    copy.Assign(m_FontString->GetText(), 0xffffffff);
-    if (copy.Text != nullptr)
+    std::wstring text = m_FontString->GetText();
+    if (!text.empty())
     {
-        size_t const len = wcslen(copy.Text);
-        if ((int)len > 0)
-        {
-            if (copy.Capacity > (unsigned)(len - 1))
-                copy.Text[len - 1] = L'\0';
-            StoreText(copy.Text);
-        }
+        text.pop_back();
+        StoreText(text.c_str());
     }
     m_CursorShown = false;
-    copy.Free();
 }
 
 // Blink by adding or removing a literal cursor character before the normal text update.
@@ -898,17 +847,9 @@ void CNNEditControl::Update()
                                              (double)EDIT_BLINK_SECONDS);
             if (!m_CursorShown)
             {
-                // The text plus '|' (a null text gives just the cursor).
-                HUDWideText copy = {nullptr, 0};
-                copy.Assign(m_FontString->GetText(), 0xffffffff);
-                unsigned const len =
-                    copy.Text != nullptr ? (unsigned)wcslen(copy.Text) : 0;
-                copy.Reserve(len + 2);
-                wcsncpy(&copy.Text[len], EDIT_CURSOR, 1);
-                copy.Text[len + 1] = L'\0';
-                StoreText(copy.Text);
+                std::wstring const text = std::wstring(m_FontString->GetText()) + EDIT_CURSOR;
+                StoreText(text.c_str());
                 m_CursorShown = true;
-                copy.Free();
             }
             else
             {
@@ -959,17 +900,9 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0)
         return true;
 
-    // With a maximum, a text already that long takes nothing more. A control whose text was
-    // never set (or set to null) has no copy, which counts as empty.
-    if (m_MaxLength > 0)
-    {
-        HUDWideText copy = {nullptr, 0};
-        copy.Assign(m_FontString->GetText(), 0xffffffff);
-        int const len = copy.Text != nullptr ? (int)wcslen(copy.Text) : 0;
-        copy.Free();
-        if (len + 1 > m_MaxLength)
-            return true;
-    }
+    // With a maximum, a text already that long takes nothing more.
+    if (m_MaxLength > 0 && (int)wcslen(m_FontString->GetText()) + 1 > m_MaxLength)
+        return true;
 
     // The key's low byte as a one-byte UTF-8 string, widened by MultiByteToWideChar.
     char narrow[2] = {(char)(key & 0xff), '\0'};
@@ -980,16 +913,9 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     RemoveCursor();
     m_CursorTimer = 0.0f;
 
-    HUDWideText copy = {nullptr, 0};
-    copy.Assign(m_FontString->GetText(), 0xffffffff);
-    unsigned const len = copy.Text != nullptr ? (unsigned)wcslen(copy.Text) : 0;
-    copy.Reserve(len + 2);
-    wcsncpy(&copy.Text[len], wide, 1);
-    copy.Text[len + 1] = L'\0';
-
-    StoreText(copy.Text);
+    std::wstring const text = std::wstring(m_FontString->GetText()) + wide[0];
+    StoreText(text.c_str());
     ReportText(m_FontString->GetText(), false);
-    copy.Free();
     return true;
 }
 
@@ -998,21 +924,13 @@ void CNNEditControl::EraseLastCharacter()
     RemoveCursor();
     m_CursorTimer = 0.0f;
 
-    HUDWideText copy = {nullptr, 0};
-    copy.Assign(m_FontString->GetText(), 0xffffffff);
-    int len = 0;
-    if (copy.Text != nullptr)
+    std::wstring text = m_FontString->GetText();
+    if (!text.empty())
     {
-        len = (int)wcslen(copy.Text);
-        if (len > 0)
-        {
-            if (copy.Capacity > (unsigned)(len - 1))
-                copy.Text[len - 1] = L'\0';
-            StoreText(copy.Text);
-        }
+        text.pop_back();
+        StoreText(text.c_str());
     }
-    ReportText(len > 1 ? m_FontString->GetText() : nullptr, false);
-    copy.Free();
+    ReportText(text.empty() ? nullptr : m_FontString->GetText(), false);
 }
 
 void CNNEditControl::ReportText(wchar_t const* text, bool enter)
