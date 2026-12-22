@@ -1,11 +1,9 @@
-// The BaseSupport controller, the news loader and the mission vendor offer refresh.
-//
-// CreateInstance("BaseSupport") builds the CBaseSupport controller. Declarations are in
-// BaseSupport.h.
+// The BaseSupport controller: news, mission vendor offers and the answers of bar characters for
+// docked players; and the loader of the news table.
 //
 // Retail: Content.dll.
 
-// First, so that the static IDs are initialised before g_NewsItems and g_BaseVisits.
+// Included first, so that the static ids are initialised before g_NewsItems and g_BaseVisits.
 #include "Core/StaticIDs.h"
 
 #include "BaseSupport.h"
@@ -25,24 +23,18 @@
 #include <cstring>
 #include <new>
 
-// Refusal text of a mission vendor offer while the player's group is already on a mission.
+// Refuses a mission vendor offer while the player's group is on a mission.
 constexpr unsigned int ALREADY_ON_MISSION_STRID = 0x730;
-
-// ---------------------------------------------------------------------------------------
-// News (missions\news.ini)
-// ---------------------------------------------------------------------------------------
 
 std::vector<NewsItem> g_NewsItems;
 
 // Helpers local to this file.
 namespace
 {
-    // The values of one [NewsItem] section.
     // Retail: 0x06eb40c0
     void __cdecl LoadNewsItemValues(INIReader* reader, NewsItem* item)
     {
-        // One stage value shared by both "rank" lookups and kept across values. It starts at 0,
-        // which an unknown first rank name keeps (every rank in news.ini is a table name).
+        // An unknown stage name repeats the stage before it, or gives stage 0.
         StoryChapter stageValue = STORY_CHAPTER_BASE_RANK;
 
         while (reader->ReadValue())
@@ -71,7 +63,6 @@ namespace
             }
             else if (reader->IsValue("icon"))
             {
-                // Each compare re-reads the value; no match leaves Icon alone.
                 if (_stricmp(reader->GetValueString(), "critical") == 0)
                     item->Desc.Icon = NEWS_ICON_CRITICAL;
                 else if (_stricmp(reader->GetValueString(), "world") == 0)
@@ -116,7 +107,6 @@ namespace
     }
 } // namespace
 
-// Runs after the three FmtStr default ctors.
 // Retail: 0x06eb5f50
 void NewsBroadcastDescription::Init()
 {
@@ -140,7 +130,7 @@ NewsItem::NewsItem()
     Desc.Init();
 }
 
-// The StringAlloc'd strings are not freed.
+// Audio and Logo are not freed.
 // Retail: 0x06eb4680
 NewsItem::~NewsItem()
 {
@@ -163,15 +153,9 @@ void __cdecl LoadNewsItems(INIReader* reader)
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// BaseSupport
-// ---------------------------------------------------------------------------------------
-
 // Types and helpers local to this file.
 namespace
 {
-    // The BaseSupport controller: base visits, news, vendor offers and the bar characters'
-    // answers of docked players.
     struct CBaseSupport : IDLL
     {
     public:
@@ -179,12 +163,10 @@ namespace
         ~CBaseSupport() override;
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
-        // The long cases of HandleMessage.
         void OnBaseEnter(pub::Controller::BaseMessage const* msg);
         void OnMissionResponse(pub::Controller::MissionResponseMessage const* msg);
     };
 
-    // No heartbeat is registered.
     // Retail: 0x06eb4ad0
     CBaseSupport::CBaseSupport()
     {
@@ -197,10 +179,7 @@ namespace
         UnloadGenericScripts();
     }
 
-    // The "start the script of every character in the player's room" walk, shared by
-    // HandleMessage (GF_OBJ_SELECT, LOCATION_ENTER, PLAYER_MISSION_CHANGED, the
-    // MISSION_RESPONSE tail). Base and room are null-tested; the iterator is advanced after
-    // the call and end() is re-read each pass.
+    // Restarts the scripts of every character in the player's room.
     void StartRoomCharacterScripts(CContentPlayerState* state)
     {
         CContentBase* base = state->GetBaseRecord();
@@ -215,9 +194,7 @@ namespace
             StartBarCharacterScript(it);
     }
 
-    // Called for GF_OBJ_SELECT: a rumor was told. Every other character of the room offering
-    // the same rumor (IDs[0]) loses its offer; each of them, the teller included, restarts
-    // its script. The base is not null-tested, the room is.
+    // The other characters of the room that offer the same rumor lose their offer.
     // Retail: 0x06eb4a00
     void __cdecl OnRumorTold(CContentPlayerState* state, BarCharacterList::iterator teller)
     {
@@ -241,16 +218,13 @@ namespace
         }
     }
 
-    // Build vendor offers for players with a ship and publish news for the current stage.
+    // A player without a ship gets no mission offers.
     void CBaseSupport::OnBaseEnter(pub::Controller::BaseMessage const* msg)
     {
         CContentPlayerState* state = FindContentPlayerState(msg->PlayerID);
         CContentBase* base = FindContentBaseInfo(&msg->BaseID);
-        // No visit is recorded for a player Content has no state for or a base it has no
-        // record of.
         if (state == nullptr || base == nullptr)
             return;
-        // 0 when the query fails.
         unsigned int shipID = 0;
         pub::Player::GetShipID(msg->PlayerID, shipID);
         BaseVisit visit;
@@ -259,7 +233,6 @@ namespace
         unsigned int const baseID = base->BaseID;
         for (NewsItem& item : g_NewsItems)
         {
-            // Signed stage bounds.
             if (std::find(item.Bases.begin(), item.Bases.end(), baseID) == item.Bases.end())
                 continue;
             int const stage = (int)state->GetMissionNumber();
@@ -269,12 +242,10 @@ namespace
             unsigned long const handle = pub::GF::NewsBroadcastCreate(item.Desc);
             visit.NewsHandles.push_back(handle);
         }
-        // The offers are copied without a reference; a second record for the player is
-        // dropped.
+        // The visit takes over the offers of the local copy.
         g_BaseVisits.insert(std::pair<unsigned int const, BaseVisit>(msg->PlayerID, visit));
     }
 
-    // Route accepted offers by vendor or character ID and refresh the room scripts.
     void CBaseSupport::OnMissionResponse(pub::Controller::MissionResponseMessage const* msg)
     {
         if (!msg->Accepted)
@@ -282,8 +253,7 @@ namespace
         CContentPlayerState* state = FindContentPlayerState(msg->PlayerID);
         if (msg->Kind == pub::Controller::MISSION_OFFER_VENDOR)
         {
-            // A vendor offer. The answer of a player who is not on a base or has no state is
-            // ignored.
+            // An answer can arrive after the player has left the base.
             std::map<unsigned int, BaseVisit>::iterator visit =
                 g_BaseVisits.find(msg->PlayerID);
             if (visit == g_BaseVisits.end() || state == nullptr)
@@ -324,7 +294,7 @@ namespace
                                                  msg->PlayerID);
                 if (accept)
                 {
-                    // No ReleaseMission here, only Release.
+                    // The mission belongs to its controller now.
                     pub::GF::MissionVendorOfferDestroy(&offer->VendorHandle);
                     offer->Data.Loader->Release();
                     offers.erase(offer);
@@ -333,9 +303,7 @@ namespace
         }
         else if (msg->Kind == pub::Controller::MISSION_OFFER_BAR_CHARACTER)
         {
-            // A bar character's offer. A client can send the answer when its player has no
-            // state, is not on a base or is in a room without characters; the answer is then
-            // ignored, as for a vendor offer.
+            // An answer can arrive after the player has left the base or the room.
             if (state == nullptr)
                 return;
             CContentBase* base = state->GetBaseRecord();
@@ -363,8 +331,6 @@ namespace
         StartRoomCharacterScripts(state);
     }
 
-    // News and vendor offers live for the base visit. Room changes and conversations
-    // can restart character scripts during the visit.
     // Retail: 0x06eb4ba0
     void CBaseSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
@@ -376,12 +342,10 @@ namespace
 
         case pub::Controller::Message::BASE_EXIT:
         {
-            // A player left a base.
             pub::Controller::BaseMessage const* msg =
                 static_cast<pub::Controller::BaseMessage const*>(parms);
             CContentBase* base = FindContentBaseInfo(&msg->BaseID);
             std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(msg->PlayerID);
-            // A player without a visit record still reaches the base test.
             if (visit != g_BaseVisits.end())
             {
                 for (unsigned long& handle : visit->second.NewsHandles)
@@ -398,7 +362,6 @@ namespace
 
         case pub::Controller::Message::GF_OBJ_SELECT:
         {
-            // The player talked to a bar character.
             pub::Controller::BarCharacterSelectMessage const* select =
                 static_cast<pub::Controller::BarCharacterSelectMessage const*>(parms);
             CContentPlayerState* state = FindContentPlayerState(select->PlayerID);
@@ -419,7 +382,6 @@ namespace
                 break;
             }
             state->AddRumor((unsigned int)character->Offer.Rumor->IDs[0]);
-            // To controller 0.
             pub::Controller::RumorHeardMessage rumorMsg;
             rumorMsg.PlayerID = select->PlayerID;
             rumorMsg.Role = character->Role.Data;
@@ -432,9 +394,7 @@ namespace
         case pub::Controller::Message::LOCATION_ENTER:
         case pub::Controller::Message::PLAYER_MISSION_CHANGED:
         {
-            // One body for both messages: the player's room restarts. The read through
-            // LocationMessage serves PLAYER_MISSION_CHANGED too: PlayerMissionChangedMessage
-            // holds its PlayerID at the same place.
+            // Both messages start with the player id.
             unsigned int const playerID =
                 static_cast<pub::Controller::LocationMessage const*>(parms)->PlayerID;
             CContentPlayerState* state = FindContentPlayerState(playerID);

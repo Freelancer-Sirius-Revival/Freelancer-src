@@ -1,12 +1,9 @@
-// Loaders for the generic bar scripts and the GCS exclusions, and the bar behavior builder.
-//
-// The bar behavior builder BuildBarBehavior and its script-set helpers (fed by the bar
-// character and its offer from BaseDB) are at the end. See GenericScripts.h.
+// Loaders of the generic bar scripts and the voice exclusions, and the behavior of bar
+// characters. See GenericScripts.h.
 //
 // Retail: Content.dll.
 
-// First, so that the static IDs are initialised before g_GcsExclusions and
-// g_GenericScripts.
+// Included first, so that the static ids are initialised before the tables below.
 #include "Core/StaticIDs.h"
 
 #include "GenericScripts.h"
@@ -26,7 +23,6 @@
 #include <cstdlib>
 #include <cstring>
 
-// Initialised in this order: g_GcsExclusions, then g_GenericScripts.
 std::map<unsigned int, std::vector<std::string>> g_GcsExclusions;
 std::vector<std::string>
     g_GenericScripts[GSEG_COUNT * GENERIC_SCRIPT_GENDER_COUNT * GENERIC_SCRIPT_POSTURE_COUNT];
@@ -34,11 +30,9 @@ std::vector<std::string>
 // Types and helpers local to this file.
 namespace
 {
-    // The slot count of g_GenericScripts.
     int const GENERIC_SCRIPT_SLOTS = (int)(sizeof(g_GenericScripts) / sizeof(g_GenericScripts[0]));
 
-    // The reputation with a bar character's faction from which it offers missions and
-    // rumours.
+    // The reputation with a bar character's faction from which it makes offers.
     float s_BarOfferMinReputation = 0.0f;
 
     const DecompExtended::Key GENERIC_SCRIPT_KEYS[] = {
@@ -58,8 +52,6 @@ namespace
         char const* Name;
     };
 
-    // 0x42 {value, name} pairs read only by LoadGenericScripts; every value equals its
-    // index.
     GenericScriptSegment const GENERIC_SCRIPT_SEGMENTS[GSEG_COUNT] = {
         {GSEG_FIDGET, "FIDGET"}, {GSEG_A01AG, "A01aG"}, {GSEG_A02AG, "A02aG"},
         {GSEG_A02CG, "A02cG"}, {GSEG_A02DG, "A02dG"}, {GSEG_A02EB, "A02eB"},
@@ -85,7 +77,7 @@ namespace
         {GSEG_W03BB, "W03bB"}, {GSEG_W04BP, "W04bP"}, {GSEG_W04CP, "W04cP"},
     };
 
-    // _memicmp over the shorter length, then shorter < longer.
+    // Case-insensitive.
     // Retail: 0x06f02aa0
     int CompareScriptNames(std::string const& left, std::string const& right)
     {
@@ -98,8 +90,7 @@ namespace
         return left.size() != right.size() ? 1 : 0;
     }
 
-    // The pick idiom of PickGenericScript: a list of one is taken without calling rand;
-    // otherwise rand() * count / 0x8000.
+    // Does not call rand for a single value.
     unsigned int PickIndex(unsigned int count)
     {
         if (count - 1 == 0)
@@ -120,7 +111,6 @@ void __cdecl LoadGenericScripts(char const* path)
         if (!reader.IsHeader("GenericScripts"))
             continue;
 
-        // Fresh defaults per section.
         int gender = GENERIC_SCRIPT_GENDER_COUNT;
         int posture = GENERIC_SCRIPT_POSTURE_COUNT;
         GenericScriptSegmentType segment = GSEG_COUNT;
@@ -150,9 +140,8 @@ void __cdecl LoadGenericScripts(char const* path)
             else if (reader.IsValue("script"))
             {
                 std::string script(reader.GetValueString());
-                // The defaults (gender 2, posture 2, segment GSEG_COUNT for a missing or unknown
-                // set_segment) can give a slot past the end of the table; such a script is left
-                // out.
+                // Without a valid gender, posture or set_segment the index can lie outside the
+                // table; the script is then left out.
                 int const slot = posture + GENERIC_SCRIPT_POSTURE_COUNT *
                                                (gender + GENERIC_SCRIPT_GENDER_COUNT * segment);
                 if (slot >= GENERIC_SCRIPT_SLOTS)
@@ -192,7 +181,6 @@ char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeG
     std::map<unsigned int, std::vector<std::string>>::iterator excluded = g_GcsExclusions.find(voiceID);
     if (excluded != g_GcsExclusions.end())
     {
-        // Candidates = the scripts this voice is not excluded from.
         std::vector<std::vector<std::string>::iterator> candidates;
         candidates.reserve(scripts.size());
         for (std::vector<std::string>::iterator script = scripts.begin(); script != scripts.end(); ++script)
@@ -200,7 +188,6 @@ char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeG
             bool excludedFlag = false;
             for (std::string const& excludedName : excluded->second)
             {
-                // Case-insensitive string compare (traits compare = _memicmp).
                 if (CompareScriptNames(*script, excludedName) == 0)
                 {
                     excludedFlag = true;
@@ -252,10 +239,6 @@ void CharacterBehaviorDescription::AppendText(char const* text, unsigned int val
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// The bar behavior builder.
-// ---------------------------------------------------------------------------------------
-
 // Helpers local to this file.
 namespace
 {
@@ -266,8 +249,8 @@ namespace
         RM_OFFER_HARD = 1
     };
 
-    // A vendor describes a job as easy, suitable or hard relative to the
-    // player's stage. The tolerance is halfway between difficulty steps.
+    // A job counts as easy or hard when it differs from the player's stage by more than half a
+    // difficulty step.
     constexpr float RM_OFFER_DIFFICULTY_TOLERANCE = (RM_DIFFICULTY_STEP - 1.0f) * 0.5f + 1.0f;
 
     // Retail: 0x06f4b050
@@ -281,8 +264,7 @@ namespace
         return RM_OFFER_SUITABLE;
     }
 
-    // The "trader" / "shipdealer" / "equipment" stricmp chain: the roles that sell
-    // something.
+    // The roles that sell something.
     bool IsShopRole(BarCharacter const* character)
     {
         char const* role = character->Role.Data;
@@ -295,8 +277,7 @@ namespace
         return _stricmp("bartender", character->Role.Data) == 0;
     }
 
-    // A generic script of segment for the character's gender and voice, appended with
-    // value.
+    // Adds a script of the segment that fits the character's gender and voice.
     // Retail: 0x06f00b10
     void AppendGenericScript(CharacterBehaviorDescription* behavior, GenericScriptSegmentType segment,
                              BarCharacter const* character, SetpointPosture posture, ScriptEntryKind value)
@@ -306,8 +287,7 @@ namespace
                              value);
     }
 
-    // The bribe text -- mad-lib TextIDs with the bribe's group, its price, then up to three
-    // hostile groups until the first -1.
+    // The text gets the group, the price and up to three hostile groups.
     // Retail: 0x06f019c0
     void FormatBribeOfferText(FmtStr* text, CBarBribeOffer const* bribe)
     {
@@ -320,27 +300,24 @@ namespace
             text->AppendRepGroup(bribe->IDs[index]);
     }
 
-    // Mad-lib texts of a knowledge offer: the description around the info text and the
-    // name around the offer text and price.
+    // Mad libs of a know offer: the text it sells, and the question with the price.
     constexpr unsigned int KNOW_OFFER_DESC_STRID = 0x3efe;
     constexpr unsigned int KNOW_OFFER_NAME_STRID = 0x3efd;
 
-    // The knowledge texts: the description with the info text, the name with the offer text
-    // and the price.
     // Retail: 0x06f01a30
     void FormatKnowOfferText(CharacterBehaviorDescription* behavior, BaseNpcKnow const* know)
     {
         behavior->DescFmtStr.BeginMadLib(KNOW_OFFER_DESC_STRID);
         behavior->DescFmtStr.AppendString((unsigned int)know->InfoIDs);
-        // Stands for a choice among name texts, of which there is one. The draw is made because
-        // the random numbers after it depend on it.
+        // There is only one question text. The draw stays because the random numbers after it
+        // depend on it.
         rand();
         behavior->NameFmtStr.BeginMadLib(KNOW_OFFER_NAME_STRID);
         behavior->NameFmtStr.AppendString((unsigned int)know->OfferIDs);
         behavior->NameFmtStr.AppendInt((unsigned int)know->Price);
     }
 
-    // Check eligibility before adding offer lines. Only single player rates the difficulty.
+    // Only single player rates the difficulty of the job.
     // Retail: 0x06f00870
     void BuildMissionOfferScripts(BarCharacter const* character,
                                   CharacterBehaviorDescription* behavior, SetpointPosture posture,
@@ -348,7 +325,6 @@ namespace
     {
         behavior->DialogType = DIALOG_MISSION;
         AppendGenericScript(behavior, GSEG_F01JG, character, posture, SCRIPT_ENTRY_PLAIN);
-        // A player already on a mission.
         if (IsSetID(state->GetLiveMission()))
         {
             AppendGenericScript(behavior, GSEG_F04FG, character, posture, SCRIPT_ENTRY_PLAIN);
@@ -357,7 +333,6 @@ namespace
 
         FmtStr reason;
         CBarMissionOffer const* offer = static_cast<CBarMissionOffer const*>(character->Offer.Object);
-        // The code starts as the posture, so a code left unwritten is the posture.
         int code = posture;
         if (!offer->GetData().Loader->CanAccept(offer->GetData().Mission, &reason, &code))
         {
@@ -386,11 +361,9 @@ namespace
         AppendGenericScript(behavior, GSEG_F07CP, character, posture, SCRIPT_ENTRY_DECLINE);
         AppendGenericScript(behavior, pub::SinglePlayer() ? GSEG_F10BR : GSEG_F10BRM, character, posture, SCRIPT_ENTRY_DECLINE);
         AppendGenericScript(behavior, GSEG_F04FG, character, posture, SCRIPT_ENTRY_OFFER_TAKEN);
-        // The mission's description.
         behavior->NameFmtStr = offer->GetData().Mission->Description;
     }
 
-    // The bartender's scripts. vnpcTalkCount is compared unsigned.
     // Retail: 0x06f01420
     void BuildBartenderScripts(CharacterBehaviorDescription* behavior,
                                BarCharacter const* character, SetpointPosture posture,
@@ -421,8 +394,7 @@ namespace
         AppendGenericScript(behavior, GSEG_D05BP, character, posture, SCRIPT_ENTRY_PLAIN);
     }
 
-    // The scripts of a character with a vnpc record. False only while its mission is
-    // active, which ends the builder without offer scripts.
+    // False while the character's own mission is active; it then gets no offer scripts.
     // Retail: 0x06f011f0
     bool BuildVnpcScripts(CharacterBehaviorDescription* behavior, BarCharacter const* character,
                           SetpointPosture posture, unsigned int vnpcTalkCount)
@@ -436,7 +408,6 @@ namespace
             return result;
         }
 
-        // Not found -> VNPC_MISSION_NONE.
         CContentPlayerState* state = FindContentPlayerState(character->PlayerID);
         VnpcMissionState missionState = VNPC_MISSION_NONE;
         if (!state->FindVnpcMissionState(state->GetBaseRecord()->BaseID, &character->Nickname.ID,
@@ -467,7 +438,6 @@ namespace
         return result;
     }
 
-    // The scripts of the character's offer. The price tests are unsigned.
     // Retail: 0x06f01600
     void BuildOfferScripts(BarCharacter const* character, CharacterBehaviorDescription* behavior,
                            SetpointPosture posture, CContentPlayerState* state, bool vnpc, BarOfferKind offerKind)
@@ -486,7 +456,6 @@ namespace
             AppendGenericScript(behavior, GSEG_F07AP, character, posture, SCRIPT_ENTRY_ACCEPT);
             AppendGenericScript(behavior, GSEG_F07CP, character, posture, SCRIPT_ENTRY_DECLINE);
             CBarBribeOffer const* bribe = static_cast<CBarBribeOffer const*>(character->Offer.Object);
-            // The cash starts as the posture.
             int cash = posture;
             pub::Player::InspectCash(character->PlayerID, cash);
             AppendGenericScript(behavior,
@@ -520,7 +489,6 @@ namespace
                 break;
             }
             AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_OFFER);
-            // The cash starts as the bits of the character pointer.
             int cash = (int)reinterpret_cast<intptr_t>(character);
             pub::Player::InspectCash(character->PlayerID, cash);
             if ((unsigned int)cash < (unsigned int)know->Price)
@@ -549,7 +517,7 @@ namespace
             AppendGenericScript(behavior, GSEG_C01AR, character, posture, SCRIPT_ENTRY_OFFER);
             AppendGenericScript(behavior, GSEG_F09BP, character, posture, SCRIPT_ENTRY_PLAIN);
             AppendGenericScript(behavior, GSEG_F10AR, character, posture, SCRIPT_ENTRY_PLAIN);
-            // No bound on the eight slots (the data never fills them).
+            // Up to eight ids, ended by a 0.
             BaseNpcRumor const* rumor = character->Offer.Rumor;
             behavior->DescFmtStr.BeginMadLib((unsigned int)rumor->IDs[0]);
             for (int const* id = &rumor->IDs[1]; *id != 0; ++id)
@@ -581,22 +549,19 @@ namespace
         return pub::GF::CharacterBehaviorCreate(*behavior);
     }
 
-    // The chances (percent) of BuildBarBehavior's optional script sets: in single player the
-    // D01aN D02aP D04 D05aP greeting instead of D01aN D02aPm, the bartender's W02aF, and the
-    // A01aG A02dG lines before an offer.
+    // Chances in percent of the longer greeting (single player only), of a bartender's W02aF
+    // and of the lines before an offer.
     constexpr unsigned int LONG_GREETING_CHANCE_PERCENT = 25;
     constexpr unsigned int W02AF_CHANCE_PERCENT = 20;
     constexpr unsigned int OFFER_INTRO_CHANCE_PERCENT = 20;
 
-    // The "rand() * 101 / 32768" roll of BuildBarBehavior.
+    // 0 to 100.
     int RollPercent()
     {
         return RandomIndex(101);
     }
 
-    // The behavior of a bar character -- generic scripts by role, then the vnpc and offer
-    // scripts -- created through pub::GF::CharacterBehaviorCreate; -1 when no script was
-    // added.
+    // Creates the behavior of a bar character. -1 when no script fits.
     // Retail: 0x06f00b90
     unsigned long BuildBarBehavior(BarCharacter const* character)
     {
@@ -620,8 +585,6 @@ namespace
         pub::GF::GetCharacterPlacementPosture(character->RoomID, character->Placement, posture);
         unsigned int const vnpcTalkCount =
             state->GetVnpcTalkCount(state->GetBaseRecord()->BaseID, character->Nickname.ID);
-        // Status ignored: the attitude stays 0 when the query fails. An unordered attitude does
-        // not count as friendly.
         int const reputation = state->GetReputation();
         unsigned int const affiliation = character->Affiliation;
         float attitude = 0.0f;
@@ -670,7 +633,6 @@ namespace
                     AppendGenericScript(&behavior, GSEG_D02APM, character, posture, SCRIPT_ENTRY_PLAIN);
                 }
                 AppendGenericScript(&behavior, GSEG_D06AG, character, posture, SCRIPT_ENTRY_PLAIN);
-                // The player state is looked up again.
                 CContentBase const* base =
                     FindContentPlayerState(character->PlayerID)->GetBaseRecord();
                 AppendGenericScript(&behavior,
@@ -728,9 +690,7 @@ void __cdecl StartBarCharacterScript(BarCharacterList::iterator character)
 void __cdecl LoadGcsExclusions(char const* path)
 {
     INIReader reader;
-    // One value for the whole load, written only by pub::GetVoiceID, which leaves it
-    // untouched for an empty name -- an empty "voice" reuses the previous voice's id. It
-    // starts at 0.
+    // An empty "voice" repeats the voice before it, also across sections.
     unsigned int voiceID = 0;
     if (!OpenContentDataINI(path, &reader))
         return;
@@ -740,7 +700,7 @@ void __cdecl LoadGcsExclusions(char const* path)
         if (!reader.IsHeader("GCS_Exclusions"))
             continue;
 
-        // A "script" before any "voice" of the section belongs to no voice and is left out.
+        // Scripts before the first "voice" of a section are ignored.
         std::map<unsigned int, std::vector<std::string>>::iterator current = g_GcsExclusions.end();
         while (reader.ReadValue())
         {

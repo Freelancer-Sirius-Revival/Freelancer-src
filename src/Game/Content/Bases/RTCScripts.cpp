@@ -1,12 +1,11 @@
-// Loader for the [CharacterEncounter] RTC scripts and the code of the script object declared
-// in RTCScripts.h.
+// The loader of the [CharacterEncounter] scripts declared in RTCScripts.h.
 //
 // Retail: Content.dll.
 
 #include "RTCScripts.h"
 
 #include "Core/ContentInternal.h"
-#include "Core/StaticIDs.h"   // the unit's static IDs
+#include "Core/StaticIDs.h"
 #include "NPCs/NpcArchetypes.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
@@ -15,7 +14,6 @@
 #include <cstring>
 #include <stdlib.h>
 
-// LocationID and BaseID are left unset.
 // Retail: 0x06ed4420
 CharacterEncounter::CharacterEncounter()
     : Autoplay(false)
@@ -38,8 +36,8 @@ char const* CharacterEncounter::FindActionText(CharacterEncounterActionType type
     return nullptr;
 }
 
-// Resolve placements as they occur, using the room set by the preceding Location.
-// A successful open counts as success even for an empty file.
+// The spots are looked up in the room of the "Location" line before them. An empty file also
+// counts as loaded.
 // Retail: 0x06ed44a0
 bool CharacterEncounter::Load(char const* path)
 {
@@ -53,7 +51,6 @@ bool CharacterEncounter::Load(char const* path)
         {
             while (reader.ReadValue())
             {
-                // The action record's type is written only by the action keys below.
                 CharacterEncounterAction action;
                 bool actionFlag = true;
                 if (reader.IsValue("Location"))
@@ -152,7 +149,7 @@ bool CharacterEncounter::Load(char const* path)
             {
                 if (reader.IsValue("actor"))
                 {
-                    // Unless a character is already set, the specific NPC of the same name.
+                    // "actor" also gives the character unless one is already set.
                     role.Role = reader.GetValueString();
                     if (role.Character == nullptr)
                     {
@@ -169,7 +166,7 @@ bool CharacterEncounter::Load(char const* path)
                 }
                 else if (reader.IsValue("npc"))
                 {
-                    // Replaces any earlier character.
+                    // "npc" replaces the character of "actor".
                     unsigned int const key = CreateID(reader.GetValueString());
                     NpcCharacterDescMap::const_iterator it = g_SpecificNpcs.find(key);
                     if (it != g_SpecificNpcs.end())

@@ -1,7 +1,5 @@
-// Loot properties (missions\lootprops.ini, [mLootProps] and [PhantomLoot]).
-//
-// Both loot loaders are called from the game-table loader (LoadContentGameTables,
-// GameTables.cpp) with an open INIReader.
+// Loot properties (missions\lootprops.ini): [mLootProps] for the cargo and equipment of a
+// destroyed ship, [PhantomLoot] for goods it did not carry.
 //
 // Retail: Content.dll.
 
@@ -13,15 +11,14 @@
 
 class INIReader;
 
-// [mLootProps] record.
+// One [mLootProps] section.
 struct FLootProps
 {
-    IDString Nickname;                                       // CreateID(nickname)
-    float DropChance;                                        // drop_properties[0] * 0.01
-    // drop_properties values 1..5, named after the SpaceSupport loot code: the item count
-    // that may drop is (worth - MinWorth) / WorthPerUnit (capped at the count; the count
-    // itself for a 0 divisor) + BonusCount, at most MaxCandidates and the count; each
-    // candidate drops with DropChance, at most MaxDrops.
+    IDString Nickname;
+    float DropChance;                                        // 0 to 1
+    // drop_properties values 1 to 5. (worth - MinWorth) / WorthPerUnit + BonusCount items can
+    // drop, at most MaxCandidates and at most the items present. Each drops with DropChance, up
+    // to MaxDrops. A WorthPerUnit of 0 counts all items.
     int MinWorth;                                             // below it nothing drops
     int WorthPerUnit;
     int BonusCount;
@@ -29,29 +26,26 @@ struct FLootProps
     int MaxDrops;
 };
 
-// [PhantomLoot] record.
+// One [PhantomLoot] section.
 struct PhantomLoot
 {
-    IDString Nickname;                                       // CreateID(nickname)
-    int ToughnessMin;                                        // toughness_range[0]
-    int ToughnessMax;                                         // toughness_range[1], -1 -> INT_MAX
-    float PercentChance;                                      // percent_chance * 0.01
-    int NumToDropMin;                                         // num_to_drop[0]
-    int NumToDropMax;                                         // num_to_drop[1]
+    IDString Nickname;
+    int ToughnessMin;                                        // "toughness_range"
+    int ToughnessMax;                                         // INT_MAX for -1
+    float PercentChance;                                      // 0 to 1
+    int NumToDropMin;                                         // "num_to_drop"
+    int NumToDropMax;
 };
 
-// Append one record per [mLootProps] section.
 void __cdecl LoadLootProps(INIReader* reader);
-// Append one record per [PhantomLoot] section.
 void __cdecl LoadPhantomLoot(INIReader* reader);
 
-// First record whose nickname is "default_commodity", or null.
+// "default_commodity", or null.
 FLootProps* __cdecl FindDefaultCommodityLootProps();
-// First record whose nickname is "default_equipment", or null.
+// "default_equipment", or null.
 FLootProps* __cdecl FindDefaultEquipmentLootProps();
-// First record whose nickname is *nickname, or null.
+// Null for an unknown nickname.
 FLootProps* __cdecl FindLootProps(unsigned int const* nickname);
 
-// Every [PhantomLoot] record whose toughness_range holds *toughness (signed, both ends
-// inclusive), appended to out in file order.
+// Appends every [PhantomLoot] whose toughness range holds *toughness, both ends included.
 void __cdecl CollectPhantomLoot(int const* toughness, std::vector<PhantomLoot const*>* out);

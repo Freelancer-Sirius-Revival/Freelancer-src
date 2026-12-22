@@ -1,11 +1,8 @@
 // The mbases.ini loader and the base code declared in BaseDB.h.
 //
-// The GF_NPC record parsers are in BaseNpcRecords.cpp, the bar characters, bar offers and
-// bar scenes in BarCharacters.cpp.
-//
 // Retail: Content.dll.
 
-// First, so that the static IDs are initialised before s_ContentBases.
+// Included first, so that the static ids are initialised before s_ContentBases.
 #include "Core/StaticIDs.h"
 
 #include "BaseDB.h"
@@ -26,12 +23,9 @@
 // Helpers local to this file.
 namespace
 {
-    // The base table, keyed by base id.
+    // By base id.
     std::map<unsigned int, CContentBase> s_ContentBases;
 
-    // Clamp of a "misn" difficulty (values 1 and 2) to [0, g_RmMaxDifficulty] in the x87
-    // compare order: an unordered value passes the low test and becomes the maximum at the
-    // high one.
     float ClampMissionDifficulty(float value)
     {
         float low = (value < 0.0f) ? 0.0f : value;
@@ -40,10 +34,6 @@ namespace
         return (value < 0.0f) ? 0.0f : value;
     }
 } // namespace
-
-// ---------------------------------------------------------------------------------------
-// GF_NPC
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06ea7f60
 bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
@@ -76,7 +66,6 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
         }
         else if (reader->IsValue("rumor") || reader->IsValue("rumor_type2"))
         {
-            // The whole record is zeroed first.
             BaseNpcRumor rumor;
             memset(&rumor, 0, sizeof(rumor));
             if (rumor.Parse(reader))
@@ -94,10 +83,6 @@ bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
     return npc->Desc.IsComplete();
 }
 
-// ---------------------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------------------
-
 CBaseFixture::CBaseFixture()
     : Npc(nullptr), Placement(0)
 {
@@ -105,7 +90,6 @@ CBaseFixture::CBaseFixture()
     Role.Clear();
 }
 
-// The copy inside the BaseRoom copy: other's pointers copied, AddRef each.
 BaseFixtureList::BaseFixtureList(BaseFixtureList const& other)
     : Fixtures(other.Fixtures)
 {
@@ -113,9 +97,7 @@ BaseFixtureList::BaseFixtureList(BaseFixtureList const& other)
         fixture->AddRef();
 }
 
-// Release every own element and erase them, then -- unless self-assigned -- copy other's
-// pointers, then AddRef every element now held. A self-assignment therefore leaves the
-// list empty.
+// Assigning a list to itself empties it.
 // Retail: 0x06f20230
 BaseFixtureList& BaseFixtureList::operator=(BaseFixtureList const& other)
 {
@@ -127,7 +109,6 @@ BaseFixtureList& BaseFixtureList::operator=(BaseFixtureList const& other)
     return *this;
 }
 
-// Release every element, then free the nodes.
 // Retail: 0x06eacbf0
 BaseFixtureList::~BaseFixtureList()
 {
@@ -147,10 +128,6 @@ void BaseFixtureList::Clear()
         fixture->Release();
     Fixtures.clear();
 }
-
-// ---------------------------------------------------------------------------------------
-// CContentBase
-// ---------------------------------------------------------------------------------------
 
 bool g_BaseMissionTypesInSinglePlayer = true;
 bool g_BaseMissionTypesInMultiplayer = true;
@@ -211,7 +188,6 @@ void CContentBase::LoadFactions(INIReader* reader)
                 }
                 else if (reader->IsValue("npc"))
                 {
-                    // Unique insert (find, push_back when absent).
                     unsigned int npcID = CreateID(reader->GetValueString());
                     std::vector<unsigned int>::iterator it = faction.Npcs.begin();
                     for (; it != faction.Npcs.end(); ++it)
@@ -223,7 +199,6 @@ void CContentBase::LoadFactions(INIReader* reader)
                         faction.Npcs.push_back(npcID);
                 }
             }
-            // A copy carrying Weight is inserted. The local's own Weight is never written.
             BaseFaction element(faction);
             element.Weight = weight;
             Factions.push_back(element);
@@ -235,8 +210,7 @@ void CContentBase::LoadFactions(INIReader* reader)
     } while (reader->ReadHeader());
 }
 
-// Find this base's [MBase] in missions\mBases.ini; the next ReadHeader then starts
-// on the section after its nickname line.
+// Finds the [MBase] section of this base. The next ReadHeader returns the section after it.
 void CContentBase::FindBaseSection(INIReader* reader) const
 {
     if (!OpenContentDataINI("missions\\mBases.ini", reader))
@@ -294,9 +268,8 @@ void CContentBase::LoadRoom(INIReader* reader)
         Rooms.push_back(room);
 }
 
-// Every [BaseFaction] npc takes the faction as its affiliation. An npc with no [GF_NPC]
-// is left out of the faction, so that the bar population (BasePop) only draws NPCs that
-// exist.
+// Gives the npcs of each faction its affiliation. An npc without a [GF_NPC] leaves the faction,
+// because BasePop needs a record for every npc it draws.
 void CContentBase::AssignNpcFactions()
 {
     for (BaseFaction& faction : Factions)
@@ -354,8 +327,6 @@ void CContentBase::Load(INIReader* reader)
         }
         else if (current->IsHeader("GF_NPC"))
         {
-            // An npc with no nickname, body, voice or individual_name cannot be shown or
-            // speak; it is left out, and the rooms and factions that name it skip it.
             BaseNpc npc;
             IDString nickname;
             nickname.Clear();
@@ -424,7 +395,7 @@ BaseFaction* CContentBase::FindFaction(unsigned int group)
     return nullptr;
 }
 
-// Load factions for every known base now. The rooms and NPCs load on demand.
+// The rooms and characters are read when the first player enters the base.
 // Retail: 0x06eab790
 void __cdecl BuildContentBases()
 {
@@ -457,7 +428,7 @@ void __cdecl BuildContentBases()
     }
 }
 
-// Rebuild from the game data. Saved base nicknames are read and discarded.
+// The save adds nothing to the game data.
 // Retail: 0x06eabf40
 void __cdecl LoadDynBaseInfo(INIReader* reader)
 {
@@ -486,17 +457,14 @@ void __cdecl UnloadContentBases()
     s_ContentBases.clear();
 }
 
-// Writes nothing.
 // Retail: 0x06eac090
 void __cdecl SaveContentBases(FILE* /*File*/)
 {
 }
 
-// Declared in BarCharacters.h with the bar code (BarCharacters.cpp); the definition stays here
-// so that its static initialiser keeps its place in this TU.
+// Defined here to keep the order of the static initialisers.
 std::map<int, CContentBase*> g_BarSceneBases;
 
-// CContentRefObject (ContentRef.h) is defined here.
 // Retail: 0x06eacd40
 unsigned int CContentRefObject::AddRef()
 {
@@ -525,16 +493,13 @@ CSystemInfo* CContentBase::GetSystemInfo() const
 // Types and helpers local to this file.
 namespace
 {
-    // The object enumerator of CContentBase::FindDockObject: the nickname id and position of
-    // the first object that docks with BaseID.
+    // Finds the first object that docks with BaseID.
     struct CBaseDockObjectFinder : public pub::System::CSysObjEnumerator
     {
         unsigned int BaseID = 0;
         Vector* OutPosition = nullptr;
         unsigned int* OutNickname = nullptr;
 
-        // DockWith != base -> go on; else nickname id (pub::GetNicknameID of the record's
-        // name), position, stop.
         // Retail: 0x06eac560
         bool OnObject(pub::System::SysObj const* object) override
         {
@@ -556,8 +521,7 @@ unsigned int CContentBase::FindDockObject(Vector* outPosition) const
     finder.OutPosition = outPosition;
     finder.OutNickname = &nickname;
 
-    // A base that no system lists has no system record; it then has no dock object, as when
-    // the enumeration finds none.
+    // A base outside every system has no dock object.
     unsigned int systemID;
     CSystemInfo* system = nullptr;
     if (pub::GetSystem(systemID, BaseID) == 0)
@@ -579,7 +543,6 @@ int CContentBase::GetRoomDensity(unsigned int roomID) const
     return 0;
 }
 
-// The count is 0 when the first Market call fails.
 // Retail: 0x06eaa0f0
 void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
 {
@@ -601,8 +564,6 @@ void CContentBase::GetCommoditiesForSale(std::vector<BaseCommodity>* out) const
     }
 }
 
-// As GetCommoditiesForSale over the goods in demand; Count is
-// pub::Market::GetMinInventory(BaseID, good), 0 on a failure.
 // Retail: 0x06eaa250
 void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
 {
@@ -626,8 +587,8 @@ void CContentBase::GetCommoditiesInDemand(std::vector<BaseCommodity>* out) const
     }
 }
 
-// Skip reserved placements and reuse roles held by this player. Only new characters
-// receive a fresh offer and script.
+// Reserved placements are skipped. A character the player already sees in the role is reused
+// with its offer.
 // Retail: 0x06eaa3e0
 void CContentBase::OnPlayerEnter(unsigned int playerID)
 {
@@ -636,7 +597,6 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
         std::list<CBaseFixture*>& fixtures = room.Fixtures.Fixtures;
         for (CBaseFixture* placedFixture : fixtures)
         {
-            // A counted local reference, released at the end of the iteration.
             RefHandle<CBaseFixture> fixture;
             fixture = placedFixture;
             if (fixture != nullptr)
@@ -654,8 +614,6 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
                 }
                 else
                 {
-                    // The player's character in this role is reused: one more use, one more
-                    // visit reference.
                     for (BarCharacterList::iterator it = state.Characters.begin();
                          it != state.Characters.end(); ++it)
                     {
@@ -679,7 +637,6 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
             desc.PlayerID = playerID;
             desc.Affiliation = npc->Desc.Affiliation;
             desc.IndividualName = npc->Desc.IndividualName;
-            // The count is cut to the accessory slots.
             desc.Appearance.CopyFrom(&npc->Desc.Appearance);
             desc.Voice = npc->Desc.Voice;
             desc.RoomID = room.RoomID;
@@ -689,14 +646,12 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
             desc.Nickname = npc->Desc.Nickname;
 
             BarCharacterList::iterator character = AddBarCharacter(&desc);
-            // The find always succeeds: AddBarCharacter has just created the state.
             RoomStates.find(room.RoomID)->second.CharacterRefs.push_back(character);
 
             BarOffer offer;
             npc->ChooseOffer(&offer, FindContentPlayerState(playerID));
             character->Offer = offer;
             StartBarCharacterScript(character);
-            // The handle releases the fixture here.
         }
     }
 }

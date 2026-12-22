@@ -1,32 +1,24 @@
-// The mission offers a bar character or a mission vendor makes from random missions. The code is
-// in MissionVendorOffers.cpp.
+// The missions that bar characters and mission vendors offer.
 //
 // Retail: Content.dll.
 
 #pragma once
 
-struct BaseNpcMission;         // BaseDB.h
-struct BarMissionOfferData;    // BarCharacters.h
-struct CContentPlayerState;     // ContentPlayerState.h
+struct BaseNpcMission;
+struct BarMissionOfferData;
+struct CContentPlayerState;
 
-// A loader for mission->Type into out, then up to five attempts to build a random mission
-// for player at baseID for group, each at a new difficulty (PickRmMissionDifficulty); a
-// difficulty of 0.0 gives false at once. True when the loader was made and the last
-// attempt succeeded. out keeps the loader either way, and on false it still has to be
-// released.
+// A random mission for the player from a base and a reputation group. False when none was
+// found; out can hold a loader even then, which the caller releases.
 bool __cdecl CreateBarMissionOffer(BaseNpcMission const* mission, CContentPlayerState* player,
                                    unsigned int baseID, unsigned int group,
                                    BarMissionOfferData* out);
 
-struct BaseVisit;              // BaseSupport.h
-struct CContentBase;            // BaseDB.h
+struct BaseVisit;
+struct CContentBase;
 
-// The mission vendor offers of base for state into visit->VendorOffers. The factions of the
-// base that the player is not hostile to get num_offers random missions; each becomes a
-// pub::GF::MissionVendorOfferCreate offer. The reason of an empty vendor goes to
-// pub::GF::ReportWhyMissionVendorEmpty.
+// Fills visit->VendorOffers with missions of the base's factions that are not hostile to the
+// player. An empty vendor tells the player the reason.
 void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
                                       CContentPlayerState* state);
-// Every offer gets pub::GF::MissionVendorOfferDestroy and its loader's ReleaseMission (the
-// mission) and Release; then the list is emptied.
 void __cdecl ClearMissionVendorOffers(BaseVisit* visit);

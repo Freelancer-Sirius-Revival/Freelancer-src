@@ -1,11 +1,10 @@
-// Loot property loaders and lookups declared in LootProps.h. The bar and vendor mission offer
-// builders are in MissionVendorOffers.cpp.
+// Loot property loaders and lookups declared in LootProps.h.
 //
 // Retail: Content.dll.
 
 #include "LootProps.h"
-#include "Core/StaticIDs.h"   // the unit's static IDs
-#include "Core/DefaultID.h"   // the unit's static CreateID("default")
+#include "Core/StaticIDs.h"
+#include "Core/DefaultID.h"
 #include "Common/INIReader.h"
 
 #include <climits>
@@ -14,17 +13,13 @@
 // Helpers local to this file.
 namespace
 {
-    // The [mLootProps] records.
     std::vector<FLootProps> s_LootProps;
 
     unsigned int const ID_DEFAULT_COMMODITY = CreateID("default_commodity");
     unsigned int const ID_DEFAULT_EQUIPMENT = CreateID("default_equipment");
 
-    // The [PhantomLoot] records.
     std::vector<PhantomLoot> s_PhantomLoots;
 
-    // Shared body of FindDefaultCommodityLootProps / FindDefaultEquipmentLootProps /
-    // FindLootProps: linear scan.
     FLootProps* FindLootPropsByID(unsigned int id)
     {
         for (int index = 0; index < (int)s_LootProps.size(); ++index)

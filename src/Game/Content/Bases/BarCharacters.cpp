@@ -1,5 +1,5 @@
 // The bar characters, their offers and the bar scenes declared in BarCharacters.h, and the
-// offer choice of a GF_NPC (BaseNpc::ChooseOffer).
+// choice of an offer (BaseNpc::ChooseOffer).
 //
 // Retail: Content.dll.
 
@@ -29,35 +29,30 @@ int g_BarCharacterCount = 0;
 // Types and helpers local to this file.
 namespace
 {
-    // The next bar scene id, post-incremented by CContentBase::CreateBarScene only.
     int s_BarSceneNextID = 1;
     constexpr CostumeGender BAR_GENDER_UNSET = (CostumeGender)-1;
 
-    // The weights of BaseNpc::ChooseOffer's offer kinds; a rumor weighs its GetWeight.
+    // The chances of the offer kinds against each other; a rumor has its own weight.
     constexpr float MISSION_OFFER_WEIGHT = 30.0f;
     constexpr float BRIBE_OFFER_WEIGHT = 20.0f;
     constexpr float KNOW_OFFER_WEIGHT = 15.0f;
 
-    // A bribe costs its cost times the feeling shortfall times this.
+    // A bribe costs its cost times the missing reputation times this.
     constexpr double BRIBE_PRICE_FACTOR = 10.0;
 
-    // {kind, weight} of BaseNpc::ChooseOffer's choice vector.
     struct BarOfferChoice
     {
         BarOfferKind Kind;
         float Weight;
     };
 
-    // {rumor, weight} of BaseNpc::ChooseOffer's rumor pick.
     struct BarRumorChoice
     {
         BaseNpcRumor const* Rumor;
         float Weight;
     };
 
-    // The weights are summed in x87 extended precision (double here); only a sum equal to 0
-    // returns end(). The pick is float(rand() * 2^-15 * float(sum)); the first element whose
-    // running sum is >= the pick is taken, end() when none is.
+    // The end when the weights add up to 0.
     // Retail: 0x06eace60
     template <typename ChoiceType>
     typename std::vector<ChoiceType>::const_iterator PickWeighted(std::vector<ChoiceType> const& choices)
@@ -84,8 +79,7 @@ namespace
         return choices.end();
     }
 
-    // The random-element idiom of BaseNpc::ChooseOffer: a vector of one is taken without
-    // calling rand; otherwise index rand() * size / 0x8000.
+    // Does not call rand for a single value.
     template <typename T>
     typename std::vector<T>::const_iterator PickRandom(std::vector<T> const& values)
     {
@@ -97,8 +91,8 @@ namespace
         return values.begin() + RandomIndex(count);
     }
 
-    // base minus the feeling of reputation towards group; pub::Reputation::GetReputation
-    // leaves 0 on failure.
+    // base minus the feeling of reputation towards group. The feeling is 0 for an unknown
+    // group.
     // Retail: 0x06f50ea0
     float GetFeelingShortfall(int reputation, unsigned int group, float base)
     {
@@ -121,7 +115,6 @@ BarOffer::BarOffer(BarOffer const& other)
         Object->AddRef();
 }
 
-// A self-assignment leaves the offer empty.
 // Retail: 0x06ea8cd0
 BarOffer& BarOffer::operator=(BarOffer const& other)
 {
@@ -183,7 +176,6 @@ BarCharacter::BarCharacter()
     ++g_BarCharacterCount;
 }
 
-// Member-wise; the copy counts like the ctor.
 // Retail: 0x06eb15b0
 BarCharacter::BarCharacter(BarCharacter const& other)
     : UseCount(other.UseCount), Behavior(other.Behavior),
@@ -204,10 +196,8 @@ BarCharacter::~BarCharacter()
 // Retail: 0x06ea7d20
 void BarCharacter::Create(BarCharacterDesc const* desc)
 {
-    // The accessory slots past the count are zero.
     CharacterDescription character = {};
     character.RoomID = desc->RoomID;
-    // The count is cut to the accessory slots.
     character.Cost.CopyFrom(&desc->Appearance);
 
     CostumeGender gender;
@@ -219,7 +209,7 @@ void BarCharacter::Create(BarCharacterDesc const* desc)
 
     if (desc->Fidget.Length == 0)
     {
-        // A failed lookup leaves UNSET, which picks the seated scripts.
+        // Without a known posture the seated scripts are used.
         SetpointPosture posture = SETPOINT_POSTURE_UNSET;
         pub::GF::GetCharacterPlacementPosture(desc->RoomID, desc->Placement, posture);
         character.Script = PickFidgetScript(Gender, posture);
@@ -262,7 +252,6 @@ void BarCharacter::SetOffer(BarOffer const* newOffer)
     Offer = *newOffer;
 }
 
-// BAR_OFFER_RUMOR and BAR_OFFER_NONE return true untouched.
 // Retail: 0x06ea8d50
 bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 {
@@ -270,8 +259,6 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
     {
     case BAR_OFFER_KNOW:
     {
-        // The cash starts as the bits of the state pointer, so a failed InspectCash compares
-        // the price against the pointer bits. The compare is unsigned.
         int cash = (int)reinterpret_cast<intptr_t>(state);
         pub::Player::InspectCash(state->GetPlayerID(), cash);
         if ((unsigned int)cash < (unsigned int)Know->Price)
@@ -304,8 +291,6 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
 
     case BAR_OFFER_BRIBE:
     {
-        // The cash starts as the bits of the character pointer, so a failed InspectCash
-        // compares the price against the pointer bits.
         CBarBribeOffer* bribe = static_cast<CBarBribeOffer*>(Object);
         int cash = (int)reinterpret_cast<intptr_t>(character);
         pub::Player::InspectCash(state->GetPlayerID(), cash);
@@ -402,7 +387,6 @@ BarCharacterList::iterator CContentBase::AddBarCharacter(BarCharacterDesc const*
     return state->second.Characters.begin();
 }
 
-// A role carried into the next scene can stay in the room even at zero uses.
 // Retail: 0x06ea94c0
 void CContentBase::RemoveBarCharacter(int /*sceneID*/, BarCharacterList::iterator character,
                                       std::vector<RTCScriptRole> const* keepRoles)
@@ -412,7 +396,6 @@ void CContentBase::RemoveBarCharacter(int /*sceneID*/, BarCharacterList::iterato
 
     if (keepRoles != nullptr)
     {
-        // Case-sensitive.
         for (RTCScriptRole const& keptRole : *keepRoles)
         {
             if (strcmp(keptRole.Role.Data, character->Role.Data) == 0)
@@ -420,7 +403,6 @@ void CContentBase::RemoveBarCharacter(int /*sceneID*/, BarCharacterList::iterato
         }
     }
 
-    // The character lives in its room's state, so the find always succeeds.
     BaseRoomState& state = RoomStates.find(character->RoomID)->second;
     if (character->Offer.Kind != BAR_OFFER_NONE)
     {
@@ -438,7 +420,7 @@ void CContentBase::RemoveBarCharacter(int /*sceneID*/, BarCharacterList::iterato
 void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
 {
     bool keepFirst = false;
-    // A scene whose script has no roles has no characters. The compare is case-sensitive.
+    // Case-sensitive.
     if (keepRoles != nullptr && keepRoles->begin() != keepRoles->end() &&
         Characters.begin() != Characters.end())
     {
@@ -453,7 +435,6 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
         }
     }
 
-    // The first character loses the scene's behavior.
     if (Characters.begin() != Characters.end() && !keepFirst)
     {
         BarCharacter& first = **Characters.begin();
@@ -467,8 +448,7 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
         Base->RemoveBarCharacter(SceneID, character, keepRoles);
     Characters.clear();
 
-    // The room state is missing when the base has been unloaded before the scene ends; the
-    // scene then has no locks to release.
+    // The room state is gone when the base was unloaded before the scene ended.
     BaseRoomState* state = Base->FindRoomState(&RoomID);
     if (state == nullptr)
     {
@@ -492,8 +472,8 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
     Placements.clear();
 }
 
-// Bind the roles in reverse so the first character receives the complete cast.
-// A named role can reuse a character already in the room for this player.
+// The roles are handled in reverse order, so the behavior of the first one knows all
+// characters.
 // Retail: 0x06ea9640
 int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int playerID,
                                  unsigned int controllerID)
@@ -527,7 +507,6 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
     behavior.IDArrayCount = 0;
     behavior.RelocateLocationID = script->RelocateLocationID;
     behavior.NameFmtStr.BeginMadLib((unsigned int)script->MissionTextID);
-    // Only the offer text pointer is tested.
     behavior.DialogType = script->FindActionText(ENCOUNTER_ACTION_OFFER) != nullptr ? DIALOG_MISSION : DIALOG_STORY;
     behavior.Filter = playerID;
     behavior.OfferID = controllerID;
@@ -562,13 +541,11 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
         }
         else
         {
-            // The description from the role's specific NPC record.
             BarCharacterDesc desc;
             NpcCharacterDesc const* npc = role->Character;
             desc.PlayerID = playerID;
             desc.IndividualName = npc->IndividualName;
             desc.Affiliation = npc->Affiliation;
-            // The count is cut to the accessory slots.
             desc.Appearance.CopyFrom(&npc->Appearance);
             desc.RoomID = script->LocationID;
             desc.Voice = npc->Voice;
@@ -576,7 +553,6 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
             desc.Role = role->Role.Data;
             desc.Fidget = role->Fidget.c_str();
 
-            // As AddBarCharacter, via operator[] here.
             BarCharacter newCharacter;
             newCharacter.Create(&desc);
             behavior.StringArray[index] = role->Role.Data;
@@ -589,8 +565,7 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
         ++behavior.IDArrayCount;
         if (index == 0)
         {
-            // The scene's behavior goes to the first role's character, whose offer is
-            // dropped.
+            // The first character plays the scene and loses its offer.
             unsigned long const handle = pub::GF::CharacterBehaviorCreate(behavior);
             character->Offer = BarOffer();
             character->SetBehavior(handle);
@@ -642,8 +617,8 @@ bool CContentBase::FindBarCharacter(BarCharacterList::iterator* outCharacter,
     return false;
 }
 
-// Choose the offer kind first. Only the strongest rumor contributes to that draw.
-// If rumors win, draw again among all eligible rumors.
+// The kind is drawn first, with only the strongest rumor counted; a rumor is then drawn among
+// all that fit.
 // Retail: 0x06ea8370
 void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
 {
@@ -651,8 +626,6 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     std::vector<BarOfferChoice> choices;
     choices.reserve(5);
 
-    // A mission when the game mode allows mission_type (the MP flag is tested outside
-    // single player, the SP flag inside it).
     bool missionsEnabled;
     if (!pub::SinglePlayer() && g_BaseMissionTypesInMultiplayer)
         missionsEnabled = true;
@@ -712,8 +685,6 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     if (choices.empty())
         return;
 
-    // The weights are all positive and the pick is below their sum, so an element is always
-    // found.
     std::vector<BarOfferChoice>::const_iterator chosen = PickWeighted(choices);
     if (chosen == choices.end())
         return;
@@ -724,7 +695,6 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     {
         std::vector<BaseNpcMission>::const_iterator mission = PickRandom(Missions);
         unsigned int playerID = player->GetPlayerID();
-        // 0 (no offer) when the query fails.
         unsigned int shipID = 0;
         pub::Player::GetShipID(playerID, shipID);
         if (mission == Missions.end() || shipID == 0)
@@ -739,7 +709,6 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         }
         else
         {
-            // The loader is null only when its allocation fails.
             offerData.Loader->ReleaseMission(offerData.Mission);
             offerData.Loader->Release();
         }
@@ -747,9 +716,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     }
     case BAR_OFFER_BRIBE:
     {
-        // A random offered bribe of a local copy (not offered ones are erased and the pick
-        // repeats). The bribe choice exists only when some bribe is offered, so the loop ends
-        // before the copy is empty.
+        // Draws again until a bribe fits. At least one does, else the kind could not be drawn.
         std::vector<BaseNpcBribe> candidates(Bribes);
         std::vector<BaseNpcBribe>::const_iterator pick = PickRandom(candidates);
         while (!pick->IsOffered(player))
@@ -773,8 +740,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     }
     case BAR_OFFER_KNOW:
     {
-        // Pick from a copy until an offer qualifies. For duplicates, keep the first
-        // matching entry in Knows. At least one offer qualifies.
+        // As for bribes. Of equal entries the first one in Knows is used.
         std::vector<BaseNpcKnow> candidates(Knows);
         std::vector<BaseNpcKnow>::const_iterator pick = PickRandom(candidates);
         while (!pick->IsOffered(player, feeling))
@@ -789,8 +755,6 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
                 match->OfferIDs == pick->OfferIDs && match->RepLevel == pick->RepLevel)
                 break;
         }
-        // The scan's pointer as is (end() when nothing matched; the pick is a copy of a
-        // Knows element, so a match always exists).
         out->Know = Knows.data() + (match - Knows.begin());
         out->Kind = BAR_OFFER_KNOW;
         break;

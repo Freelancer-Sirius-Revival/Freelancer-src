@@ -1,8 +1,4 @@
-// Parsers and offer tests of the GF_NPC "bribe" / "know" / "rumor" records of
-// missions\mbases.ini.
-//
-// The record types are in BaseDB.h; their loader (LoadBaseNpc) is in BaseDB.cpp. The unit
-// opens with its own static IDs, which are StaticIDs.h.
+// Parsers and offer tests of the "bribe", "know" and "rumor" lines of a [GF_NPC].
 //
 // Retail: Content.dll.
 
@@ -19,7 +15,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Read only by BaseNpcKnow::IsOffered and BaseNpcRumor::GetWeight.
 float g_BaseNpcRepThresholds[BASE_NPC_REP_LEVEL_COUNT] = { 0.0f, 0.2f, 0.4f, 0.6f };
 
 float g_BarBribeTargetReputation = 0.6f;
@@ -56,10 +51,10 @@ namespace
     DecompExtended::Registration s_BarNpcKeysRegistration(BAR_NPC_KEYS);
 } // namespace
 
-// Weight of a rumor whose stage window lies inside the story (starts after the first stage
-// and ends before STORY_CHAPTER_COMPLETE).
+// The weight of a rumor that belongs to a part of the story: it starts after the first stage
+// and ends before STORY_CHAPTER_COMPLETE.
 constexpr int STORY_WINDOW_RUMOR_WEIGHT = 64;
-// Weight per level of any other rumor: (level + 1) times this.
+// The weight of any other rumor is (level + 1) times this.
 constexpr int RUMOR_WEIGHT_PER_LEVEL = 5;
 
 // Retail: 0x06ed41c0
@@ -74,7 +69,6 @@ bool BaseNpcBribe::Parse(INIReader* reader)
     return true;
 }
 
-// The GetReputation result is ignored, and an unordered feeling is not offered.
 // Retail: 0x06ed4160
 bool BaseNpcBribe::IsOffered(CContentPlayerStateBase const* player) const
 {
@@ -84,7 +78,6 @@ bool BaseNpcBribe::IsOffered(CContentPlayerStateBase const* player) const
     return feeling < g_BarBribeTargetReputation;
 }
 
-// An unordered feeling is not offered.
 // Retail: 0x06ed3f90
 bool BaseNpcKnow::IsOffered(CContentPlayerState const* player, float feeling) const
 {
@@ -106,8 +99,8 @@ bool BaseNpcKnow::Parse(INIReader* reader)
 // Retail: 0x06ed4010
 bool BaseNpcRumor::Parse(INIReader* reader)
 {
-    // The stage starts as the bits of the reader pointer: a name missing from the table
-    // leaves the reader pointer bits, and a missing second name repeats the first result.
+    // An unknown first stage name leaves a number that is no stage. An unknown second name
+    // repeats the first stage.
     int stage = (int)reinterpret_cast<intptr_t>(reader);
     stage = FindContentStageValue(reader->GetValueString(0), stage);
     FromStage = stage;
@@ -115,8 +108,7 @@ bool BaseNpcRumor::Parse(INIReader* reader)
     ToStage = stage;
     RepLevel = reader->GetValueInt(2);
 
-    // The ids after the eighth have no slot and are ignored; missions\mbases.ini never
-    // gives more than one id.
+    // Ids after the eighth are ignored.
     constexpr unsigned int FIRST_ID_VALUE = 3;
     unsigned int index = FIRST_ID_VALUE;
     while (index < FIRST_ID_VALUE + sizeof(IDs) / sizeof(IDs[0]) && !reader->IsValueEmpty(index))
@@ -127,7 +119,6 @@ bool BaseNpcRumor::Parse(INIReader* reader)
     return true;
 }
 
-// Stage bounds are signed; the rumor test is unsigned.
 // Retail: 0x06ed4100
 int BaseNpcRumor::GetWeight(CContentPlayerState const* player, float feeling) const
 {

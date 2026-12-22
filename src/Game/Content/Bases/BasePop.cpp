@@ -1,7 +1,5 @@
-// The BasePop controller: when a player enters a base room it fills the room with the bar
-// characters of the base's GF_NPCs, and it removes them again when the player leaves.
-//
-// The SpacePop controller is in SpaceSupport/SpacePop.cpp.
+// The BasePop controller: fills a base room with bar characters when a player enters it and
+// removes them when the player leaves.
 //
 // Retail: Content.dll.
 
@@ -28,9 +26,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // The BasePop controller: bar characters for the rooms players enter.
     class CBasePop;
-    // The BasePop instance is process-wide.
     CBasePop* s_BasePopInstance = nullptr;
 
     class CBasePop : public IDLL
@@ -42,12 +38,11 @@ namespace
         bool HasPlayer(unsigned int playerID) const { return m_PlayerNpcs.find(playerID) != m_PlayerNpcs.end(); }
 
     private:
-        // Player id -> the bar characters BasePop created for that player's room visit. The
-        // destructor only destroys this map.
+        // Player id -> the characters created for the room the player is in.
         std::map<unsigned int, std::vector<BarCharacterList::iterator>> m_PlayerNpcs;
     };
 
-    // The tokens of a placement name CollectBasePopPlacements has matched so far.
+    // The part of a placement name found so far.
     enum PlacementNameState
     {
         MATCHED_NONE = 0,
@@ -57,10 +52,8 @@ namespace
         MATCHED_A = 4,
     };
 
-    // out receives the index of every character placement of the room whose name, split at
-    // '\' and '/' (strtok on a _strdup copy), holds the tokens "zg", "npc", one starting
-    // with 'm' (tolower) and "a" in this order (stricmp; other tokens are skipped); each
-    // placement is added once, at the "a".
+    // Collects the placements for BasePop: those whose name holds the parts "zg", "npc", one
+    // starting with 'm', and "a", in this order. '\' and '/' separate the parts.
     // Retail: 0x06eb4720
     void CollectBasePopPlacements(unsigned int roomID, std::vector<int>* out)
     {
@@ -101,8 +94,7 @@ namespace
         }
     }
 
-    // Used twice in SpawnBasePopCharacters: an element uniformly -- none: the end (no rand); one: the
-    // first (no rand); otherwise (rand() * n) / 32768 (signed division).
+    // Null for an empty vector. Does not call rand for a single value.
     template <typename T>
     T* PickUniform(std::vector<T>* values)
     {
@@ -114,11 +106,8 @@ namespace
         return values->data() + RandomIndex(count);
     }
 
-    // A bar character of npc for player on placement of roomID -- the description from the
-    // GF_NPC (its nickname's string as the role, no fidget), created at the front of the room
-    // (CContentBase::AddBarCharacter), given the GF_NPC's offer for the player
-    // (BaseNpc::ChooseOffer / BarCharacter::SetOffer) and its script
-    // (StartBarCharacterScript).
+    // Creates a bar character for the player with an offer and a script. Its role is the
+    // nickname of the npc.
     // Retail: 0x06eb2b10
     BarCharacterList::iterator CreateBasePopCharacter(CContentPlayerState* player,
                                                        CContentBase* base, unsigned int roomID,
@@ -128,13 +117,11 @@ namespace
         desc.PlayerID = player->GetPlayerID();
         desc.Affiliation = npc->Desc.Affiliation;
         desc.IndividualName = npc->Desc.IndividualName;
-        // The count is cut to the accessory slots.
         desc.Appearance.CopyFrom(&npc->Desc.Appearance);
         desc.Voice = npc->Desc.Voice;
         desc.RoomID = roomID;
         desc.Placement = placement;
         desc.Nickname = npc->Desc.Nickname;
-        // The nickname's string, clamped to 31 characters (null -> empty).
         desc.Role = npc->Desc.Nickname.GetString();
 
         BarCharacterList::iterator character = base->AddBarCharacter(&desc);
@@ -145,9 +132,8 @@ namespace
         return character;
     }
 
-    // Fill the room up to its character_density (less
-    // the player's characters already there) with GF_NPCs of the base's factions, each on a
-    // placement of placements (used placements are removed); the created characters go to out.
+    // Adds characters until the room has its character_density. The characters the player
+    // already sees count too.
     // Retail: 0x06eb2ca0
     void SpawnBasePopCharacters(std::vector<int>* placements, CContentPlayerState* player,
                                 CContentBase* base, unsigned int roomID,
@@ -162,9 +148,7 @@ namespace
             return;
         out->reserve(wanted);
 
-        // A copy of the factions without the ones of weight <= 0 (NaN stays) or with no
-        // GF_NPC; each kept faction's GF_NPCs lose the ones whose room list is non-empty and
-        // lacks roomID.
+        // The factions with a weight, each with its npcs that may be in this room.
         std::vector<BaseFaction> factions = base->Factions;
         std::vector<BaseFaction>::iterator faction = factions.begin();
         while (faction != factions.end())
@@ -189,9 +173,7 @@ namespace
             faction = factions.erase(faction);
         }
 
-        // A faction by weight, one of its GF_NPCs and a placement uniformly;
-        // the character is created, the placement and the GF_NPC are used up (an emptied
-        // faction is dropped).
+        // Each npc and each placement is used once.
         while (!factions.empty() && wanted > 0 && !placements->empty())
         {
             BaseFaction* picked = PickByWeight(
@@ -208,7 +190,6 @@ namespace
             if (npcs->empty())
                 factions.erase(factions.begin() + (picked - factions.data()));
         }
-        // Only after the draw (the early returns above skip it).
         ReleaseRmDestSystems();
     }
 
@@ -216,12 +197,10 @@ namespace
     CBasePop::CBasePop(unsigned int controllerID)
     {
         pub::Controller::SetHeartbeatInterval(controllerID, pub::Controller::HEARTBEAT_OFF);
-        // A second BasePop takes over s_BasePopInstance.
         s_BasePopInstance = this;
     }
 
-    // Track only the extra characters spawned for this room visit. Base fixtures
-    // remain until the player leaves the base.
+    // The characters of the room fixtures stay until the player leaves the base.
     // Retail: 0x06eb30d0
     void CBasePop::HandleMessage(pub::Controller::Message messageID, void const* parms)
     {
@@ -238,7 +217,7 @@ namespace
             std::vector<int> placements;
             CollectBasePopPlacements(msg->LocationID, &placements);
 
-            // Placements the player already has a character or a lock on are dropped.
+            // Skips placements where the player already has a character or a reservation.
             unsigned int roomID = msg->LocationID;
             BaseRoomState* roomState = base->FindRoomState(&roomID);
             if (roomState != nullptr)
@@ -254,8 +233,6 @@ namespace
                 }
             }
 
-            // The characters, kept per player when there are any (insert: an existing entry
-            // stays as it is).
             std::vector<BarCharacterList::iterator> characters;
             SpawnBasePopCharacters(&placements, state, base, msg->LocationID, &characters);
             if (!characters.empty())
@@ -267,7 +244,6 @@ namespace
                 m_PlayerNpcs.find(msg->PlayerID);
             if (found == m_PlayerNpcs.end())
                 return;
-            // Neither the state nor its base is tested.
             CContentBase* base = FindContentPlayerState(msg->PlayerID)->GetBaseRecord();
             for (BarCharacterList::iterator character : found->second)
             {
@@ -281,8 +257,6 @@ namespace
     }
 } // namespace
 
-// True when the BasePop instance exists and tracks
-// room NPCs for this player.
 // Retail: 0x06eb3390
 bool __cdecl BasePopHasPlayer(unsigned int playerID)
 {

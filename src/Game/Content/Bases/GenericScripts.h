@@ -1,8 +1,5 @@
-// Generic bar scripts (scripts\gcs\genericScripts.ini, [GenericScripts]) and the per-voice GCS
-// exclusions (scripts\GCS\GCSExcl.ini, [GCS_Exclusions]).
-//
-// A generic script is a set of segments a bar character plays; the bar behavior builder that
-// turns a character and its offer into a behavior is in GenericScripts.cpp.
+// The generic bar scripts (scripts\gcs\genericScripts.ini), the scripts a voice must not play
+// (scripts\gcs\GCSExcl.ini) and the behavior of a bar character built from them.
 //
 // Retail: Content.dll.
 
@@ -16,10 +13,9 @@
 #include <string>
 #include <vector>
 
-struct CharacterBehaviorDescription;   // IObjInspectImpl.h
+struct CharacterBehaviorDescription;
 
-// The [GenericScripts] set_segment names: the {value, name} table that LoadGenericScripts
-// matches (stricmp); each value is its index.
+// The parts of a bar conversation, named by "set_segment".
 enum GenericScriptSegmentType
 {
     GSEG_FIDGET = 0x00,
@@ -88,36 +84,28 @@ enum GenericScriptSegmentType
     GSEG_W03BB = 0x3f,
     GSEG_W04BP = 0x40,
     GSEG_W04CP = 0x41,
-    GSEG_COUNT = 0x42,   // also the loader's "no segment" default
+    GSEG_COUNT = 0x42,   // also stands for no segment
 };
 
-// The genders and postures of the generic script lists: gender 0 "male", 1 any other;
-// posture 0 "stand", 1 any other.
+// Gender 0 is "male", posture 0 is "stand"; any other value counts as 1.
 constexpr int GENERIC_SCRIPT_GENDER_COUNT = 2;
 constexpr int GENERIC_SCRIPT_POSTURE_COUNT = 2;
 
-// Vectors of script names, index posture + 2 * (gender + 2 * segment) (GSEG_COUNT segments x
-// 2 genders x 2 postures).
+// Script names. Index: posture + 2 * (gender + 2 * segment).
 extern std::vector<std::string>
     g_GenericScripts[GSEG_COUNT * GENERIC_SCRIPT_GENDER_COUNT * GENERIC_SCRIPT_POSTURE_COUNT];
 
-// Voice id -> script names that voice must not play.
+// Voice id -> names of the scripts the voice must not play.
 extern std::map<unsigned int, std::vector<std::string>> g_GcsExclusions;
 
-// Fill g_GenericScripts from the given ini (BaseSupport ctor).
 void __cdecl LoadGenericScripts(char const* path);
-// Clear every g_GenericScripts vector (BaseSupport dtor).
 void __cdecl UnloadGenericScripts();
-// Fill g_GcsExclusions from the given ini (LoadContentGameTables).
 void __cdecl LoadGcsExclusions(char const* path);
 
-// A random script of the (segment, gender, posture) list that voiceID is not excluded
-// from; null when there is none. GENDER_MALE selects the "male" lists, posture 0 the
-// "stand" lists.
+// A random script that voiceID may play, or null.
 char const* __cdecl PickGenericScript(GenericScriptSegmentType segment, CostumeGender gender,
                                        SetpointPosture posture, unsigned int voiceID);
-// PickGenericScript(GSEG_FIDGET, gender, posture, 0).
 char const* __cdecl PickFidgetScript(CostumeGender gender, SetpointPosture posture);
 
-// A character on a placement gets the behavior built for it from its role and offer.
+// Builds the behavior of a character from its role and offer and starts it.
 void __cdecl StartBarCharacterScript(BarCharacterList::iterator character);

@@ -1,10 +1,8 @@
-// The BasePop controller's entry point that BaseSupport uses.
-//
-// The controller is implemented in BasePop.cpp.
+// Declares the one function of the BasePop controller (BasePop.cpp) that BaseSupport uses.
 //
 // Retail: Content.dll.
 
 #pragma once
 
-// True when the BasePop instance tracks room NPCs for this player.
+// True when BasePop put characters into the room the player is in.
 bool __cdecl BasePopHasPlayer(unsigned int playerID);

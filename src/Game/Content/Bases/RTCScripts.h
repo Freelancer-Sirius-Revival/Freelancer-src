@@ -1,8 +1,5 @@
-// The [CharacterEncounter] RTC script of a bar scene.
-//
-// This is the object that a mission's Act_AddRTC / Mission_01b / OnBaseEnter start
-// (CMissionScript::StartRTCScript) and hand to the base's scene creator
-// (CContentBase::CreateBarScene).
+// The RTC script of a bar scene: a [CharacterEncounter] ini. CMissionScript::StartRTCScript
+// starts it and CContentBase::CreateBarScene puts its characters into the room.
 //
 // Retail: Content.dll.
 
@@ -13,7 +10,7 @@
 
 #include <vector>
 
-// CharacterEncounterAction::Type, the key of the [CharacterEncounter] line.
+// The key of an action line.
 enum CharacterEncounterActionType
 {
     ENCOUNTER_ACTION_GREET = 0,     // "greet"
@@ -22,49 +19,40 @@ enum CharacterEncounterActionType
     ENCOUNTER_ACTION_OFFER = 3,     // "offer"
     ENCOUNTER_ACTION_DECISION = 4,  // "decision"
     ENCOUNTER_ACTION_ACCEPT = 5,    // "accept"
-    ENCOUNTER_ACTION_DECLINE = 6    // "decline" / "reject"
+    ENCOUNTER_ACTION_DECLINE = 6    // "decline" or "reject"
 };
 
-// CharacterEncounter::Actions element.
 struct CharacterEncounterAction
 {
     CharacterEncounterActionType Type;
     FixedString<0x40> Text;     // its value (max 0x40)
 };
 
-// The RTC script object: the room, the roles, the reserved spots and the action texts of
-// one [CharacterEncounter] script.
+// The script of one bar scene.
 struct CharacterEncounter
 {
-    // [CharacterEncounter] Location: pub::GF::FindLocation(BaseID, room). Not set by the
-    // ctor.
+    // The room of "Location"; not set without that key.
     unsigned int LocationID;
-    // [CharacterEncounter] Location: pub::GetBaseID(base). Not set by the ctor either; also
-    // the default base of relocate_player / start_room.
+    // The base of "Location"; not set without that key.
     unsigned int BaseID;
-    bool Autoplay;                                 // autoplay
-    std::vector<RTCScriptRole> Roles;              // one per [Char] section
-    std::vector<int> ReservedSpots;                 // [Reserve] spot placements
-    // mission_text_id (the second GetValueInt(0)); CMissionScript::StartRTCScript re-copies
-    // LoadedMissionTextID into it when the player has no live mission.
+    bool Autoplay;
+    std::vector<RTCScriptRole> Roles;
+    std::vector<int> ReservedSpots;                 // placements from [Reserve]
+    // 0 when the script offers no mission.
     int MissionTextID;
-    int LoadedMissionTextID;                        // mission_text_id (the first read)
-    // relocate_player: pub::GF::GetSpaceflightLocation() for "Spaceflight", otherwise
-    // FindLocation(base, room).
+    int LoadedMissionTextID;                        // MissionTextID as read from the ini
+    // "relocate_player": where the player goes after the script; also the location of space.
     unsigned int RelocateLocationID;
-    unsigned int StartRoomLocationID;               // start_room: FindLocation(base, room)
-    // Set when the script starts; Cnd_RTCDone compares it with RTCDoneMessage::RtcID.
+    unsigned int StartRoomLocationID;               // "start_room"
+    // Names this run of the script in RTCDoneMessage; 0 before the start.
     unsigned int SequenceID;
-    std::vector<CharacterEncounterAction> Actions; // greet / walkup / action / ...
+    std::vector<CharacterEncounterAction> Actions;
 
-    // Autoplay false, the three vectors empty, the text ids and SequenceID zero.
-    // LocationID and BaseID are unset.
     CharacterEncounter();
 
-    // OpenContentDataINI, then every [CharacterEncounter] / [Reserve] / [Char] section.
-    // Returns whether the file opened.
+    // False when the file cannot be opened.
     bool Load(char const* path);
 
-    // The Text.Data of the first action of type, or null.
+    // The value of the first action of this type, or null.
     char const* FindActionText(CharacterEncounterActionType type) const;
 };
