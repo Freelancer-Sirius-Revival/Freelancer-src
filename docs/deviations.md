@@ -650,7 +650,7 @@ The DirectPlay server and peer transports, the host glue, the asynchronous conne
 
 Other recognised types use a generic 0x3c-byte message. It retains the type code, ready flag, parsed document and original header (none, Cx, or Cx and HR). Fields after the header read as zero. Missing or malformed fields do not cause the class-specific rejection of the original, and serialisation writes only `<Element header />`. MHostData (`0xC100`) skips shared record pool initialisation. DsRegisterServer and DsAddServerEv (`0xA104`, `0xA300`) skip `CLSIDFromString`.
 
-Neither game reader uses those extra fields. DALib's `CGunWrapper::Read` (`0x065c5b30`) returns 0 for other types. `CLoginMgr::Read` (`0x005ab590`) handles only PageRes (`0x7204`). See the [gundll reference](re/gundll.md).
+Neither game reader uses those extra fields. DALib's `CGunWrapper::Read` (`0x065c5b30`) returns 0 for other types. `CLoginMgr::Read` (`0x005ab590`) handles only PageRes (`0x7204`). See [gundll.dll in the game](re/list_server_protocol.md#gundlldll-in-the-game).
 
 Module: gundll.dll (`src/include/GunDll/GunDll.h`, `src/Network/GunDll/GunConnection.cpp`, `GunHost.cpp`, `GunBrowser.cpp`, `GunMessages.cpp`, `MessageFactory.cpp`, `GunDP8Client.cpp`).
 

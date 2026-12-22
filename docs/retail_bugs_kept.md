@@ -53,7 +53,7 @@ block size (GA-043, section 2.5, `0x1b POP_UP_DIALOG`), the missing relation cou
 
 ## List server compatibility
 
-The rebuilt [list server library](re/gundll.md) preserves the original response handling and
+The rebuilt [list server library](re/list_server_protocol.md#gundlldll-in-the-game) preserves the original response handling and
 retry timing. Most of these bugs show only in a long session or with an unexpected list
 server response.
 

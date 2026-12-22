@@ -1,21 +1,19 @@
 # List server protocol
 
-This page documents the messages that [gundll.dll](gundll.md) sends to and accepts from a list server, for contributors who change the library and for anyone who writes a list server.
+This page documents the messages that `gundll.dll` sends to and accepts from a list server, for contributors who change the library and for anyone who writes a list server.
 
-The dedicated server (`FLServer.exe`) registers with a list server. The game client requests the server list. Both use the same handshake. The original and rebuilt libraries use the same wire format. The decomp's [list server](../listserver.md) implements this protocol. Statements marked **inferred** describe likely behaviour of the original list server based on the client code. See [Protocol assumptions](#protocol-assumptions) for the limits of that evidence.
-
-Addresses in this page are those of the original `gundll.dll` unless another module is named.
+The dedicated server (`FLServer.exe`) registers with a list server. The game client requests the server list. Both use the same handshake. The original and rebuilt libraries use the same wire format. The decomp's [list server](../listserver.md) implements this protocol. Statements marked **inferred** describe likely behaviour of the original list server based on the client code. See [Protocol assumptions](#protocol-assumptions).
 
 ## Transport
 
 - **DirectPlay 8, client and server, over UDP.** The library creates an `IDirectPlay8Client` and connects through the TCP/IP service provider (`CLSID_DP8SP_TCPIP {EBFE7BA0-628D-11D2-AE0F-006097B01411}`). The list server is a DirectPlay 8 server (`IDirectPlay8Server`) of a client/server session. There is no traffic outside DirectPlay; the library opens a UDP socket only to find a free local port, and closes it at once.
 - **Host and port.** Both programs take them from `freelancer.ini`, section `[ListServer]`, keys `hostname` and `port` (see [freelancer-ini.md](../ini/freelancer-ini.md)). The `freelancer.ini` in `bin\` names port 2300. The host text is converted to UTF-16 in the ANSI code page (at most 64 characters) and given to DirectPlay as the address component `hostname`, so DirectPlay resolves names. The local port is any free UDP port.
 - **Application.** The connection request specifies the application GUID `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`: the client has it built in, the dedicated server takes `[Freelancer] AppGUID` of `freelancer.ini`, which is this GUID in the stock file. The instance GUID is `GUID_NULL`. A list server hosts its session with this application GUID; any session name.
-- **Connect parameters** (`0x10030610`): application description of 0x48 bytes with `DPNSESSION_CLIENT_SERVER`, no password, no security descriptor, no credentials, no user connect data, asynchronous. The library sets no DirectPlay capabilities: connect retries, keep-alives and the time-out of a dead link are DirectPlay's defaults.
+- **Connect parameters:** application description of 0x48 bytes with `DPNSESSION_CLIENT_SERVER`, no password, no security descriptor, no credentials, no user connect data, asynchronous. The library sets no DirectPlay capabilities: connect retries, keep-alives and the time-out of a dead link are DirectPlay's defaults.
 - **Accepting.** Accept every connect without a password. Send no reply data with the accept: the client reads connect reply data as transport records and messages, and hands such messages to the game before the "connected" event. A refused connect reaches the game as `E_ACCESSDENIED` (status 4), any other connect failure as `0xC1120401`.
 - **One message per DirectPlay message.** A message is one XML element as UTF-8 text with a terminating NUL byte. There is no binary header and no length field. Several elements in one DirectPlay message are not split: the client reads the first and ignores the rest.
 - **Sending.** The client sends every message with `DPNSEND_GUARANTEED | DPNSEND_NOCOPY`, normal priority, no time-out. A list server sends guaranteed as well (inferred: the client has no retransmission or ordering of its own).
-- **Size.** The client reads the size of a received DirectPlay message as 16 bits (`0x1002fc44`). A message must therefore be shorter than 65,536 bytes, NUL included; keep messages well below that. The client converts the text to UTF-16 and parses it in one buffer; it sends nothing larger itself (the dedicated server's HostData is below 1.5 KB). On the server side, `dwMaxRecvMsgSize` of DirectPlay 9's `DPN_CAPS_EX` (`IDirectPlay8Server::SetCaps`) makes DirectPlay discard a larger message as it arrives, without assembling it; the connection stays and the message never reaches the server's handler.
+- **Size.** The client reads the size of a received DirectPlay message as 16 bits. A message must therefore be shorter than 65,536 bytes, NUL included; keep messages well below that. The client converts the text to UTF-16 and parses it in one buffer; it sends nothing larger itself (the dedicated server's HostData is below 1.5 KB). On the server side, `dwMaxRecvMsgSize` of DirectPlay 9's `DPN_CAPS_EX` (`IDirectPlay8Server::SetCaps`) makes DirectPlay discard a larger message as it arrives, without assembling it; the connection stays and the message never reaches the server's handler.
 - **Two-byte prefix.** The client reads the first two bytes of a message as a little-endian 16-bit number. A value below 1000 marks a transport record (below), any other value application data, which runs to the end of the message. Any text that starts with `<` and a letter gives a value above 1000. A message must have at least two bytes, the last of which is NUL; a message without the NUL at its end is dropped.
 - **Transport records.** Values below 1000 belong to the library's transport: type 0 is an 8-byte latency probe, type 1 a clock record (an 8-byte head and data). A list server needs none of them and sends none. The original client never returns from a message that holds a record of type 2 to 999 or a clock record whose offset and length fields add up to `0xfff8`, nor from a message of one byte; it hangs the game's thread (see [retail_bugs_fixed.md](../retail_bugs_fixed.md)).
 - **End of a connection.** The client ends a connection with DirectPlay's `Close`; the server sees the player leave. DirectPlay's keep-alives detect a lost link.
@@ -81,7 +79,7 @@ The key size must be 384 to 1024 bits. The client imports the key with "Microsof
 
 ### 3. ConInfo (client)
 
-The client, in this order (`0x100070b0`):
+The client, in this order:
 
 1. opens the per-user CryptoAPI key container "Gun2Key" of the Base provider (`PROV_RSA_FULL`), creating it when it does not exist;
 2. imports the server's key (`CryptImportKey`);
@@ -215,3 +213,35 @@ The client code establishes which responses it accepts. The following details of
 - That the original server sent clock records; nothing in the client waits for them. A server that sends no transport record works with both libraries.
 - What the original server answered to requests of other services, and which `HR` it used to refuse.
 - Whether the original server decrypted `CdKey`. The key name the game sends is the constant `CD-KEY`, so it carries no information.
+
+## gundll.dll in the game
+
+`src/Network/GunDll` holds the library, `src/include/GunDll/GunDll.h` its interfaces and `Protocol.h` the names and codes. `CGunWrapper` (`src/Engine/DALib/GunWrapper.cpp`) loads the library from the program's folder and creates the connection object. Once the status is 2 it asks for `IGunHost`, which registers a server, and `IGunBrowser`, which requests the list.
+
+| Status | Meaning |
+|---|---|
+| 0 | `Connect` was not called |
+| 1 | Connecting, or waiting for the handshake. There is no time-out. |
+| 2 | Connected |
+| 3 | Disconnected |
+| 4 | Failed; `GetLastError` returns the result |
+
+- **Threads.** The caller's thread runs everything except DirectPlay's message handler, which copies a message into the queue of the library. On the client this is the main thread, in `FLServer.exe` the list thread. `DispatchQueue` handles the queued messages and calls `Read` of the caller for each one except `ConnectRes`, `ConInfoRes` and `HostDataRes`.
+- **`Read`.** The message is deleted after `Read` returns. A negative result ends this `DispatchQueue` call, and the remaining messages wait for the next one. `Read` can send requests, but must not release the last reference to the object.
+- **Reconnects.** `CGunWrapper::Update` connects again in status 3 and 4. It waits 10 s only after a `Connect` that fails before any network traffic.
+- **Dedicated server.** `GunThreadProc` (`src/FLServer/FLServerApp.cpp`) runs once a second while the server is published. It registers the server once per connection. In status 3 it replaces the wrapper, and after 13 hours it connects and registers again.
+- **Client.** `CLoginMgr` (`src/Freelancer/Client/Network/LoginMgr.cpp`) runs the queue in its `Update`.
+
+`src/Network/GunDll/GunMessageTable.h` has one row for each message class. `MessageFactory.cpp` creates the classes that Freelancer uses and a generic message with the type code and the header for all others. [Unused list server interfaces and messages](../deviations.md#unused-list-server-interfaces-and-messages) lists what the library does not build. [Kept bugs](../retail_bugs_kept.md) and [network hardening](../network_hardening.md#list-server-library-and-server-list) describe how it handles unexpected answers.
+
+## Choices of listserver.exe
+
+The protocol leaves these points to the server. The decomp's [list server](../listserver.md) does the following:
+
+- It creates a 1024-bit RSA key pair in memory at each start and sends a new `Random` with each `ConnectRes`.
+- It decrypts `CdKey` and does not answer a `ConInfo` with another text than `CD-KEY`. The check does not authenticate the client. `AppGuid`, `Locale` and `ProtoVer` are ignored.
+- It reads item 0 of `HostData` and ignores player items. It keeps every property of the item, but a row shows only four. An entry has the address of its connection.
+- A row has the number of the entry in column 0 and an empty text for a missing property.
+- Pages are in the order of registration. Page 0 starts a pass, and the next page number continues after the last row. Any other page number gets no rows. An entry that stays listed appears once in a pass.
+- `Cnt` is the number of rows, `Vid` the value of the request, `VIdx` the number of rows already sent and `VTotal` the number of listed entries. `Num` and `Str` are ignored.
+- It does not answer message types that Freelancer does not send.

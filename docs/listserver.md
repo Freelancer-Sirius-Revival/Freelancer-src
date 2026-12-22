@@ -2,8 +2,9 @@
 
 This page documents `listserver.exe`, the decomp's optional list server, for its operators and
 for contributors. Dedicated servers register with it so players can find them in the Internet
-server browser. Its [protocol](re/list_server_protocol.md) works with the original `gundll.dll`
-and the rebuilt library in `src\Network\GunDll`.
+server browser. It works with the original `gundll.dll` and the rebuilt one. The
+[list server protocol](re/list_server_protocol.md#choices-of-listserverexe) documents the
+messages and how this server answers them.
 
 Build `src\ListServer` and run the console program from `bin\`, `bin_debug\` or `binasan\`.
 
@@ -17,8 +18,8 @@ Enable DirectPlay under Windows Features > Legacy Components. Allow incoming UDP
 on the selected port (default 2300) and configure port forwarding if needed. The list
 server does not use UPnP.
 
-The server reads `listserver.ini` beside the executable and uses the defaults below if the
-file is missing. An explicit `-ini` path must exist. Command-line `-port` overrides the file.
+The server reads `listserver.ini` beside the executable, if it exists. An explicit `-ini` path
+must exist. Command-line `-port` overrides the file.
 
 The console displays the log. Set `log` to save a copy. QuickEdit is disabled while the
 server runs because selecting text would pause logging and block the server. Press Ctrl+C
@@ -81,36 +82,15 @@ nonnumeric values for numeric settings. It logs both cases.
 | `[Pages]` | `max_rows_per_page` | 40 | 1..500 | rows of one page |
 | `[Pages]` | `max_page_bytes` | 16000 | 8192..60000 | bytes of one page |
 
-**Default listserver.ini**
+A key that is missing in the file takes its default, so the file needs only the keys you change:
 
 ```
 [Server]
 port = 2300
-bind =
-log =
-max_log_megabytes = 64
-signed_session = 1
+log = listserver.log
 
 [Limits]
-max_connections = 1000
-max_connections_per_address = 16
-max_entries = 1000
-max_entries_per_address = 10
-identity_hold_seconds = 900
-handshake_seconds = 20
-idle_seconds = 120
-max_message_bytes = 8192
-window_seconds = 10
-max_messages_per_window = 100
-max_pages_per_window = 60
-max_properties = 16
-max_property_chars = 127
-max_send_queue_bytes = 65536
-max_queued_bytes = 16777216
-
-[Pages]
-max_rows_per_page = 40
-max_page_bytes = 16000
+max_connections_per_address = 32
 ```
 
 `max_connections_per_address` must be above the number of game programs that share one public address and use the list at the same time (players behind one router).
@@ -138,7 +118,7 @@ close a connection earlier:
 | `max_connections`, `max_connections_per_address` | when DirectPlay reports the connect | the connect is refused; the library reports `E_ACCESSDENIED` (status 4) and the game connects again |
 | `max_message_bytes` | by DirectPlay, as the message arrives | DirectPlay discards the message without assembling it; the connection stays |
 | `max_messages_per_window` | per message | the connection is closed |
-| a message that is not one NUL-terminated UTF-8 text of one element, or does not follow the reader's rules (below) | per message | the message is counted and not answered |
+| a message that is not one NUL-terminated UTF-8 text of one element in the format below | per message | counted, not answered |
 | unsupported message type | per message | counted, not answered |
 | `Connect`, `ConInfo`, `HostData`, `Page` in the wrong state | per message | counted, not answered |
 | a key exchange that does not give the key name `CD-KEY` | at `ConInfo` | no answer; the connection is closed at the handshake deadline |
@@ -153,7 +133,7 @@ close a connection earlier:
 
 The dedicated server ignores the `HR` result in `HostDataRes`, so it shows no sign of a failed registration.
 
-The reader of received messages accepts the subset of XML the library writes: one root element at the first byte, double-quoted values with the four entities `&quot;` `&amp;` `&lt;` `&gt;`, empty-element tags, end tags that repeat the start tag's name exactly, whitespace between attributes, around `=`, between child elements and after the root. It refuses everything else, including comments, declarations, numeric character references, single quotes, a raw `<` in a value, text inside an element, more than four levels of elements, more than 64 elements and more than 63 attributes on one element. It does not recurse.
+The server accepts only the [text format](re/list_server_protocol.md#text-format) that the library writes. It also refuses text inside an element, a raw `<` in a value, more than four levels of elements, more than 64 elements and more than 63 attributes on one element.
 
 ## List server logging
 
@@ -174,28 +154,8 @@ log and starts a new file. The log contains these entries:
 - `connect from <address> refused: limit <name>`, at most one line a second, with the number of refusals not logged since;
 - on stopping, the totals of the run.
 
-The log uses the same character substitutions as the server list.
-
-## Protocol implementation
-
-- **Addresses.** The server listens on IPv4 adapters because the game expects dotted IPv4 addresses. Each row uses the registering connection's address as reported by DirectPlay.
-- **Key generation.** At startup the server creates a 1024-bit RSA key pair in memory with "Microsoft Base Cryptographic Provider v1.0" and `CRYPT_VERIFYCONTEXT`. The provider imports the client's `SIMPLEBLOB` without a named key container. Each `ConnectRes` includes four fresh bytes from `CryptGenRandom` in `Random`.
-- **Key exchange.** The server unwraps the session key from `ConInfo`'s `Random` and decrypts `CdKey`. The expected text is `CD-KEY` followed by NUL. The check confirms the key exchange but does not authenticate the connection. It ignores `AppGuid`, `Locale`, `ProtoVer` and the server's own `Random`.
-- **Replies.** `ConInfoRes` sets `Time="0"`. Each response echoes the request's `Cx` in lower-case hexadecimal with a `0x` prefix.
-- **Registration.** Item 0 of `HostData` represents the server. `New` sets its properties, `Mod` updates them and `Del` removes the entry. An empty value removes a property. The list server ignores player items and updates for missing entries. It stores all properties within the configured limits and displays four in each row.
-- **Lifetime.** Entries remain until DirectPlay closes the connection. A reconnect creates a separate entry because public signatures and IDs cannot establish ownership. [Server identities](#server-identities) explains which entry appears while both connections exist.
-- **Text.** Messages must be valid UTF-8. Each property can contain up to `max_property_chars` UTF-16 characters, with a library limit of 127. The server replaces control characters (U+0000..U+001F, U+007F..U+009F), line and paragraph separators (U+2028, U+2029) and bidirectional controls (U+061C, U+200E, U+200F, U+202A..U+202E, U+2066..U+2069) with spaces. `GameOpts` requires printable ASCII because the client converts it using the C locale. Outgoing values use the protocol's four escape entities.
-- **Rows.** Each row has six attributes, including empty values for missing properties. Column 0 gives the entry number. The client reads columns 1 to 5 in this order, as in `<Row A="E" A="GName" A="GameDesc" A="GameV" A="GameOpts" A="address" />`.
-- **Pages.** Entries appear in registration order, oldest first, subject to
-  [identity reservations](#server-identities). Each page respects `max_rows_per_page` and
-  `max_page_bytes`. Page 0 starts a pass. The next consecutive page continues after
-  the last row. Other page numbers return no rows.
-  - Each continuously listed entry appears exactly once. Removed or hidden entries disappear
-    from subsequent pages. Newly visible entries appear if their position is still ahead of
-    the current row. New registrations go to the end.
-  - `Cnt` gives the current row count, `Vid` echoes the request, `VIdx` counts rows already
-    sent and `VTotal` counts all listed entries. The server ignores `Num` and `Str`.
-- **Transport.** The server sends messages without transport or clock records.
+In the log and in the server list, control characters, line and paragraph separators and
+characters that change the text direction are replaced with spaces.
 
 ## Server identities
 
@@ -228,7 +188,5 @@ Shorter reservations reduce that delay for servers with dynamic addresses.
 
 - Server registrations last only for the current session. After a restart or an expired
   reservation, the first registration can claim the identity.
-- The server counts requests for accounts, friends, chat rooms, news, `ViewList`, `HdrRow`
-  and `RowPg` without replying. Freelancer never sends these requests.
 - The service supports IPv4 only and has no NAT traversal or administration interface.
 - The per-address limit controls simultaneous connections only. It does not limit new connection attempts per second.

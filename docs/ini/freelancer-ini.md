@@ -63,7 +63,7 @@ Decomp-only section. How to enable the keys, which process reads each key and wh
 
 | Key | Type | Default | Meaning / allowed values |
 |---|---|---|---|
-| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP of the list server ("GUN") that multiplayer servers report to and clients query. Both programs pass it to the list server library [`gundll.dll`](../re/gundll.md), which does not authenticate the list server, so a replacement list server on the same port needs only this key changed. |
+| `hostname` | string | client `FLListServer2`; server `localhost` | Host name or IP of the list server ("GUN") that multiplayer servers report to and clients query. Both programs pass it to the list server library [`gundll.dll`](../re/list_server_protocol.md#gundlldll-in-the-game), which does not authenticate the list server, so a replacement list server on the same port needs only this key changed. |
 | `port` | int | client `28810` (0x708a); server `39304` (0x9988) | List-server port (UDP, DirectPlay 8). The fraction is dropped. Not range-checked; the library uses the low 16 bits. |
 
 ## `[Login]`
