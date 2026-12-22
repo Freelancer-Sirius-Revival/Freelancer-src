@@ -1,8 +1,4 @@
-// The exclusion zones: AsteroidExclusionZone, NebulaExclusionZone and their managers.
-//
-// An exclusion zone ties a universe zone to an asteroid field or a nebula and changes how the
-// field is filled inside it (billboards, dynamic asteroids, empty cube frequency; for a nebula,
-// its shell zone). The managers keep the zones and update their distance to the observer.
+// The exclusion zones of asteroid fields and nebulas and their managers.
 //
 // Retail: Common.dll, Common\ExclusionZoneMgr.cpp.
 
@@ -19,29 +15,20 @@
 // Constants local to this file.
 namespace
 {
-    // A zone's squared distance until the first UpdateDist call: far away.
+    // Until the first UpdateDist.
     constexpr float FAR_AWAY_DIST_SQ = 10000000.0f;
-    // EmptyCubeFrequency, BillboardCount and FogFar before a value is set, and the frequency
-    // reported when no zone overrides it.
     constexpr float NO_VALUE = -1.0f;
-    // The default client asteroid exclusion distance, squared (2000 m).
+    // In metres, squared.
     constexpr float DEFAULT_MAX_CLI_DIST_SQ = 2000.0f * 2000.0f;
-    // The default dynamic asteroid exclusion distance, squared (500 m).
+    // In metres, squared.
     constexpr float DEFAULT_MAX_DYN_DIST_SQ = 500.0f * 500.0f;
-    // IsInExclusionZone with nearOnly: zones farther than this squared distance end the search.
+    // For nearOnly.
     constexpr float NEAR_ONLY_DIST_SQ = 10.0f;
-    // IsInExclusionZone: the immersion a zone must exceed to count.
     constexpr float MIN_IMMERSION = 1.0e-5f;
 } // namespace
 
-// ===========================================================================
-// Exclusion namespace
-// ===========================================================================
-
 namespace Exclusion
 {
-// --- AsteroidExclusionZone ---
-
 // Retail: 0x062bc480
 AsteroidExclusionZone::AsteroidExclusionZone()
     : ZonePtr(nullptr)
@@ -53,7 +40,6 @@ AsteroidExclusionZone::AsteroidExclusionZone()
 {
 }
 
-// Cache the squared distance outside the sphere or ellipsoid along the observer's radius.
 // Retail: 0x062bc4a0
 void AsteroidExclusionZone::UpdateDist(const Vector& pos)
 {
@@ -71,13 +57,12 @@ void AsteroidExclusionZone::UpdateDist(const Vector& pos)
 
     if (shape == Universe::ZONE_SHAPE_SPHERE)
     {
-        // Summed in (z, y, x) order.
+        // The order of the sum differs from the ellipsoid's.
         len = (float)(sqrt(((double)dz * dz + (double)dy * dy) + (double)dx * dx));
         radius = ZonePtr->GetRadius();
     }
     else if (shape == Universe::ZONE_SHAPE_ELLIPSOID)
     {
-        // Summed in (z, x, y) order, unlike the sphere case. No zero-length test.
         len = (float)(sqrt(((double)dz * dz + (double)dx * dx) + (double)dy * dy));
         double const inv = 1.0f / (double)len;
         Vector dir;
@@ -92,7 +77,6 @@ void AsteroidExclusionZone::UpdateDist(const Vector& pos)
         return;
     }
 
-    // Unordered (NaN) takes the square branch.
     double const dist = len - radius;
     if (dist < 0.0)
         MaxDistSq = 0.0f;
@@ -111,18 +95,15 @@ Universe::IZone const* AsteroidExclusionZone::GetZone()
     return ZonePtr;
 }
 
-// Store the zone even when its centre lies outside the parent.
+// False when the centre of zone is outside parent. The zone is set all the same.
 // Retail: 0x062bc620
 bool AsteroidExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone const* parent)
 {
-    // An unordered immersion compares false.
     ZonePtr = zone;
     if (zone == nullptr)
         return false;
     return parent->GetImmersion(zone->GetPos()) > 0.0f;
 }
-
-// --- NebulaExclusionZone ---
 
 // Retail: 0x062bcbc0
 NebulaExclusionZone::NebulaExclusionZone()
@@ -156,12 +137,9 @@ void NebulaExclusionZone::SetFogFar(float farValue)
     FogFar = farValue;
 }
 
-// Cache the squared distance to the sphere, with zero for an observer inside.
 // Retail: 0x062bcbf0
 void NebulaExclusionZone::UpdateDist(const Vector& pos)
 {
-    // The deltas stay in double; only the length is rounded to float.
-    // Unordered takes the square branch.
     if (ZonePtr == nullptr)
         return;
 
@@ -177,11 +155,10 @@ void NebulaExclusionZone::UpdateDist(const Vector& pos)
         MaxDistSq = (float)(dist * dist);
 }
 
-// Report invalid shapes and partial immersion, but accept any positive centre immersion.
+// Logs a zone with a wrong shape or outside the nebula. The zone is set all the same.
 // Retail: 0x062bcc90
 bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone const* parent)
 {
-    // Neither zone is null-checked.
     ZonePtr = zone;
 
     if (zone->GetShape() != Universe::ZONE_SHAPE_SPHERE)
@@ -191,16 +168,12 @@ bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone c
             __FILE__, __LINE__, zone->GetID());
     }
 
-    // A float copy is kept for the return test; the 1.0 test runs on the unrounded x87 value.
     double const immersion = parent->GetImmersion(zone->GetPos());
     float const inside = (float)immersion;
 
-    // 1.0 and above returns at once; below 1.0 or unordered reports first.
     if (immersion >= 1.0)
         return inside > 0.0f;
 
-    // The two zone ids are printed as IDString text ("0x..."). The original passed them as
-    // uints for the two %s, which is undefined behaviour.
     IDString parentID;
     parentID.ID = parent->GetID();
     IDString zoneID;
@@ -229,7 +202,6 @@ void NebulaExclusionZone::SetZoneShellName(const char* name)
 // Helpers local to this file.
 namespace
 {
-    // The comparison of the zone sort: the closer zone goes first (unordered compares false).
     struct ZoneCloser
     {
         template <typename ZoneType>
@@ -240,10 +212,7 @@ namespace
     };
 } // namespace
 
-// --- CAsteroidExclusionZoneMgr ---
-
 CAsteroidExclusionZoneMgr::CAsteroidExclusionZoneMgr()
-    // Squared distances; the setters square their argument.
     : m_MaxCliDist(DEFAULT_MAX_CLI_DIST_SQ)
     , m_MaxDynDist(DEFAULT_MAX_DYN_DIST_SQ)
 {
@@ -274,7 +243,6 @@ bool CAsteroidExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType 
     }
 }
 
-// Keep the new zone even when SetZone reports that its centre lies outside the parent.
 // Retail: 0x062bbde0
 void CAsteroidExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::IZone const* parent)
 {
@@ -282,7 +250,6 @@ void CAsteroidExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe:
     back()->SetZone(zone, parent);
 }
 
-// Order zones nearest first so the distance-limited searches can stop early.
 // Retail: 0x062bbfe0
 void CAsteroidExclusionZoneMgr::Sort(Vector const* observer)
 {
@@ -300,7 +267,6 @@ AsteroidExclusionZone* CAsteroidExclusionZoneMgr::back()
 // Retail: 0x062bc3d0
 int CAsteroidExclusionZoneMgr::GetMaxBillboardCount()
 {
-    // -1 when none is above 0.
     int maxCount = -1;
     for (AsteroidExclusionZone const* zone : m_Zones)
     {
@@ -311,11 +277,10 @@ int CAsteroidExclusionZoneMgr::GetMaxBillboardCount()
     return maxCount;
 }
 
-// Turn positive whole billboard counts into fractions of the field total.
+// From a number of billboards to a part of totalCount.
 // Retail: 0x062bc420
 void CAsteroidExclusionZoneMgr::NormalizeBillboardDensity(int totalCount)
 {
-    // No zero test of totalCount; the count is truncated before scaling.
     float const inverse = (float)(1.0 / (double)totalCount);
     for (AsteroidExclusionZone* zone : m_Zones)
     {
@@ -328,24 +293,20 @@ void CAsteroidExclusionZoneMgr::NormalizeBillboardDensity(int totalCount)
 // Retail: 0x062a2b70
 void CAsteroidExclusionZoneMgr::SetMaxCliasteroidExclusionDistance(float dist)
 {
-    // Squared: compared directly against AsteroidExclusionZone::MaxDistSq.
     m_MaxCliDist = dist * dist;
 }
 
 // Retail: 0x062a2b80
 void CAsteroidExclusionZoneMgr::SetMaxDynamicasteroidExclusionDistance(float dist)
 {
-    // Squared, as in SetMaxCliasteroidExclusionDistance.
     m_MaxDynDist = dist * dist;
 }
 
-// A containing zone can change the empty cube frequency without excluding the asteroid.
 // Retail: 0x062bc200
 bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* outFrequency)
 {
-    // The zones are sorted by distance, so the scan stops at the first one
-    // beyond m_MaxCliDist. A negative or unordered EmptyCubeFrequency excludes
-    // outright; otherwise the last containing zone's value is reported.
+    // The list is sorted, so the first zone beyond the limit ends the search. Of several
+    // frequencies the last counts.
     *outFrequency = NO_VALUE;
     for (AsteroidExclusionZone* zone : m_Zones)
     {
@@ -361,7 +322,7 @@ bool CAsteroidExclusionZoneMgr::IsCliasteroidExcluded(const Vector& pos, float* 
     return false;
 }
 
-// Apply the same frequency overrides as the client check at every distance.
+// As IsCliasteroidExcluded, without a distance limit.
 // Retail: 0x062bc270
 bool CAsteroidExclusionZoneMgr::IsCmnasteroidExcluded(const Vector& pos, float* outFrequency)
 {
@@ -378,7 +339,6 @@ bool CAsteroidExclusionZoneMgr::IsCmnasteroidExcluded(const Vector& pos, float* 
     return false;
 }
 
-// Keep the first positive density override but continue looking for a complete exclusion.
 // Retail: 0x062bc2d0
 bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* outDensity)
 {
@@ -403,7 +363,7 @@ bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* ou
     return false;
 }
 
-// Stop at the first zone beyond the observer's dynamic asteroid range.
+// The list is sorted, so the first zone beyond the limit ends the search.
 // Retail: 0x062bc370
 bool CAsteroidExclusionZoneMgr::IsDynamicAsteroidExcluded(const Vector& pos)
 {
@@ -416,8 +376,6 @@ bool CAsteroidExclusionZoneMgr::IsDynamicAsteroidExcluded(const Vector& pos)
     }
     return false;
 }
-
-// --- CNebulaExclusionZoneMgr ---
 
 // Retail: 0x062bc660
 CNebulaExclusionZoneMgr::CNebulaExclusionZoneMgr()
@@ -435,7 +393,6 @@ CNebulaExclusionZoneMgr::~CNebulaExclusionZoneMgr()
 // Retail: 0x062bc840
 bool CNebulaExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue)
 {
-    // outValue is not touched.
     (void)outValue;
     if (type != EOT_NEBULA)
         return false;
@@ -447,11 +404,10 @@ bool CNebulaExclusionZoneMgr::IsExcluded(const Vector& pos, ExcludeObjectType ty
     return false;
 }
 
-// Append the zone before validation. Errors leave it in the manager.
+// Logs mistakes in the data. The zone is added all the same.
 // Retail: 0x062bc720
 void CNebulaExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::IZone const* parent)
 {
-    // An unordered edge fraction reports too.
     m_Zones.push_back(new NebulaExclusionZone());
     bool const inside = back()->SetZone(zone, parent);
     if (!(zone->GetEdgeFraction() > 0.0f))
@@ -467,12 +423,9 @@ void CNebulaExclusionZoneMgr::push_back(Universe::IZone const* zone, Universe::I
     }
 }
 
-// Refresh squared distances and sort nearest first for the nearOnly search.
 // Retail: 0x062bc890
 void CNebulaExclusionZoneMgr::Sort(Vector const* observer)
 {
-    // NebulaExclusionZone::UpdateDist inlined with two differences: the deltas are rounded to
-    // float and summed in (y, z, x) order.
     Vector const& observerPos = *observer;
     for (NebulaExclusionZone* zone : m_Zones)
     {
@@ -498,8 +451,6 @@ NebulaExclusionZone* CNebulaExclusionZoneMgr::back()
     return m_Zones.back();
 }
 
-// Return the first zone above the immersion threshold. The nearOnly cutoff is the fixed
-// NEAR_ONLY_DIST_SQ, independent of SetMaxDistance.
 // Retail: 0x062bcb40
 bool CNebulaExclusionZoneMgr::IsInExclusionZone(const Vector& pos,
                                                 NebulaExclusionZone** outZone,
@@ -511,7 +462,6 @@ bool CNebulaExclusionZoneMgr::IsInExclusionZone(const Vector& pos,
     {
         if (nearOnly && zone->MaxDistSq > NEAR_ONLY_DIST_SQ)
             return false;
-        // Compared unrounded.
         double const inside = zone->ZonePtr->GetImmersion(pos);
         if (inside > MIN_IMMERSION)
         {
@@ -526,7 +476,6 @@ bool CNebulaExclusionZoneMgr::IsInExclusionZone(const Vector& pos,
 // Retail: 0x062a2b70
 void CNebulaExclusionZoneMgr::SetMaxDistance(float dist)
 {
-    // Squared, as in SetMaxCliasteroidExclusionDistance.
     m_MaxDist = dist * dist;
 }
 

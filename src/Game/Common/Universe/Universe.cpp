@@ -1,11 +1,5 @@
-// The universe: the load of the universe INI and the Universe:: API over the systems, bases,
-// zones and jump gates.
-//
-// Startup reads the universe file and every system file into the system, base, zone and gate
-// maps; Shutdown clears them. The accessors (GetSystem, GetBase, GetZone, FirstZone /
-// NextZone, GetFirst* / GetNext*, GetGateSystem, the archetype id lookups) read those maps.
-// CSystem is in UniverseSystem.cpp, CBase in UniverseBase.cpp, CZone in
-// Zone.cpp.
+// Loads universe.ini and the system files, and has the functions that find systems, bases, zones
+// and gates.
 //
 // Retail: Common.dll, Common\Systems.cpp.
 
@@ -44,9 +38,7 @@ using CmnUniverse::CSystem;
 // Constants local to this file.
 namespace
 {
-    // LoadSystemObjectPool: the object pool's capacity before a system file is read.
     constexpr size_t SYSTEM_OBJECT_POOL_RESERVE = 300;
-    // ReadSystemFileObject: each coordinate of an [Object] without a pos key.
     constexpr float NO_POS_COORDINATE = -0.1f;
 } // namespace
 
@@ -58,12 +50,11 @@ namespace
     int s_UniverseRefCount = 0;
     IFileSystem* s_UniverseDirFs = nullptr;
 
-    // ReadSystemObject: a next_ring line sets the object's visit value to 1.
+    // For [NavMap] tradelane_rings_visited.
     bool s_TradeLaneRingsVisited = false;
-    // ReadSystemObject: a star line sets the visit value to 1 after the whole section;
-    // otherwise at the star line, so that a later visit line wins.
+    // For [NavMap] star_forces_visit. When off, a visit line after the star line counts.
     bool s_StarForcesVisit = true;
-    // CZone::ReadZoneValues takes a drag_modifier above 0 and below 1.
+    // For [Zones] allow_drag_modifier_below_one.
     bool s_AllowDragModifierBelowOne = false;
 
     const DecompExtended::Key UNIVERSE_KEYS[] = {
@@ -86,36 +77,29 @@ namespace
 
     DecompExtended::Registration s_UniverseKeysRegistration(UNIVERSE_KEYS);
 
-
-    // The universe tables: the system, base and zone maps and the gate map. The records sit by
-    // value in the map nodes, copied from a stack record through an {id, record} pair
-    // (LoadUniverseINI).
     std::map<unsigned, CSystem> s_Systems;
     std::map<unsigned, CBase> s_Bases;
     std::map<unsigned, CZone> s_Zones;
     std::map<unsigned, unsigned> s_GateSystems;
 
-    // The GetFirst/GetNext walks. Each iterator starts value-initialised (a null node) and is
-    // written only by those four functions, so a GetNext before any GetFirst dereferences it.
+    // The positions of GetFirst and GetNext.
     std::map<unsigned, CSystem>::iterator s_SystemWalk;
     std::map<unsigned, CBase>::iterator s_BaseWalk;
 } // namespace
 
 namespace CmnUniverse
 {
-    // The shared [Object] record pool of ISystem::GetObjectCount / GetSystemObject.
+    // The objects of one system, see ISystem::GetObjectCount.
     std::vector<Universe::SystemObject> g_SystemObjectPool;
-    // The CSystem whose file the pool currently holds. Never reset.
+    // The system whose objects are loaded.
     CSystem const* g_SystemObjectPoolOwner = nullptr;
 }
 
 // Types and helpers local to this file.
 namespace
 {
-    // Locals of LoadUniverseINI that outlive one INI section, because they are never
-    // re-initialised per section: the stack CSystem's position (a [System] without
-    // pos / real_pos keeps the previous block's) and the [Object] nickname (an object without a
-    // nickname key uses the previous object's). Both start at zero.
+    // Values that a section takes from the one before it when its key is missing: the position of a
+    // [System], and the nickname of an [Object].
     struct UniverseLoadCarry
     {
         Vector SystemPos;
@@ -133,8 +117,7 @@ namespace
         s_UniverseDirFs = nullptr;
     }
 
-    // The four erases Startup, LoadUniverseINI and Shutdown make, in this order. Strings are
-    // StringCache pointers and are never freed. The walk iterators are reset too.
+    // The iterators must not point into the cleared maps.
     void ClearUniverseTables()
     {
         s_SystemWalk = s_Systems.end();
@@ -145,8 +128,7 @@ namespace
         s_GateSystems.clear();
     }
 
-    // Inlined in Startup: a DOS file system rooted at the universe directory. DALib::g_Dacom is
-    // not null-checked. The Desc layout is asserted in ReadFile.h.
+    // A file system with the folder of universe.ini as its root.
     void CreateUniverseDirFs(char const* directory)
     {
         FileSystemDesc desc;
@@ -158,23 +140,21 @@ namespace
         s_UniverseDirFs = (result == GR_OK) ? static_cast<IFileSystem*>(object) : nullptr;
     }
 
-    // The first seconds_per_day value sets the rate of the game clock.
+    // Only the first seconds_per_day counts.
     void ReadTimeBlock(INIReader& reader)
     {
         while (reader.ReadValue())
         {
             if (reader.IsValue("seconds_per_day"))
             {
-                // Divide by the unrounded value from the INI.
                 g_DaysPerSecond = 1.0 / reader.GetValueFloat(0);
                 break;
             }
         }
     }
 
-    // LoadUniverseINI's [System] value loop. The "file" key parses that system's own ini on the
-    // spot, so its zones and connections are loaded with whatever nickname the block has set by
-    // then as their system id.
+    // The file key loads the system file at once. nickname must stand before it, because zones and
+    // objects get the id of the system.
     void ReadSystemValues(INIReader& reader, CSystem& record, UniverseLoadCarry& carry)
     {
         while (reader.ReadValue())
@@ -187,7 +167,6 @@ namespace
             }
             else if (record.ReadCommINIData(reader))
             {
-                // msg_id_prefix -> CCommReferrable::m_MsgIDPrefix.
             }
             else if (reader.IsValue("file"))
             {
@@ -212,11 +191,10 @@ namespace
             }
             else if (reader.IsValue("links"))
             {
-                // Recognised; the value is not read.
+                // Not used.
             }
             else if (reader.IsValue("pos"))
             {
-                // z is 0.0 when value 2 is empty.
                 record.Pos.x = reader.GetValueFloat(0);
                 record.Pos.y = reader.GetValueFloat(1);
                 if (reader.IsValueEmpty(2))
@@ -231,9 +209,7 @@ namespace
         }
     }
 
-    // LoadUniverseINI after the [System] value loop. A unique insert (no overwrite);
-    // the pair is destroyed before the collision error. The msg_id_prefix check runs either
-    // way.
+    // The first system with an id is kept.
     void InsertSystem(CSystem& record)
     {
         if (!IsSetID(record.NicknameID))
@@ -256,8 +232,7 @@ namespace
             }
         }
 
-        // A system without msg_id_prefix is an error unless it is one of the listed
-        // story/tutorial systems (exact, case-sensitive match). "St03" is listed twice.
+        // These systems of the story and the tutorial need no msg_id_prefix.
         if (record.GetMsgIDPrefix().Length != 0)
             return;
 
@@ -321,8 +296,7 @@ namespace
         return Universe::ZONE_SHAPE_INVALID;
     }
 
-    // The path copy of LoadUniverseINI / LoadSystemObjectPool without the universe directory
-    // file system. The copy stops at the end of the buffer.
+    // A path that is too long is cut.
     void CopyRelPath(char* dest, char const* relFile)
     {
         unsigned index = 0;
@@ -343,14 +317,14 @@ namespace
 
 } // namespace
 
-// LoadUniverseINI's [Zone] value loop; the system id is not set here.
+// Does not set SystemID.
 void CZone::ReadZoneValues(INIReader& reader)
 {
     while (reader.ReadValue())
     {
         if (reader.IsValue("nickname") || reader.IsValue("name"))
         {
-            // The zone stores only the ID. The log index keeps the nickname.
+            // The nickname is only for the log.
             m_NicknameID = CreateNicknameID(reader.GetValueString());
         }
         else if (reader.IsValue("pos"))
@@ -380,12 +354,10 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("mesh"))
         {
-            // The result is dropped.
             Archetype::LoadMesh(reader.GetValueString(0), &m_MeshHandle, nullptr);
         }
         else if (reader.IsValue("edge_fraction"))
         {
-            // Compared unrounded; unordered clamps to 1.0.
             double const value = reader.GetValueFloat(0);
             if (value < 0.0)
                 m_EdgeFraction = 0.0f;
@@ -405,11 +377,9 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("drag_modifier"))
         {
-            // The error test uses the UNROUNDED value (unordered passes); the later tests
-            // read the stored float.
+            // The test uses the value before the rounding to float.
             double const unrounded = reader.GetValueFloat(0);
             float const value = (float)unrounded;
-            // With s_AllowDragModifierBelowOne the lower limit is 0 (excluded).
             if (s_AllowDragModifierBelowOne ? !(unrounded > 0.0) : unrounded < 1.0)
             {
                 char const* const fileName = reader.GetFileName();
@@ -437,7 +407,6 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("damage"))
         {
-            // The flag test uses the unrounded value.
             double const value = reader.GetValueFloat(0);
             m_Damage = (float)value;
             if (value > 0.0)
@@ -445,7 +414,6 @@ void CZone::ReadZoneValues(INIReader& reader)
         }
         else if (reader.IsValue("interference"))
         {
-            // The flag test uses the unrounded value; unordered sets it.
             double const value = reader.GetValueFloat(0);
             m_Interference = (float)value;
             if (value != 0.0)
@@ -492,10 +460,8 @@ void CZone::ReadZoneValues(INIReader& reader)
 
 namespace
 {
-    // LoadUniverseINI after the [Zone] value loop. Returns the map's zone, or null when it was
-    // not inserted (empty id, or a duplicate: no overwrite, no error), which decides whether it
-    // goes onto its CSystem's zone list. The map's zone takes over the mesh handle from record,
-    // so the handle is released once, by whichever zone holds it last.
+    // Null when the zone has no nickname or its id exists already. The zone in the map owns the
+    // mesh handle then.
     Universe::IZone* InsertZone(CZone& record)
     {
         if (record.GetNicknameID() == 0)
@@ -509,7 +475,7 @@ namespace
         return &inserted.first->second;
     }
 
-    // Also inlined in ReadSystemObject.
+    // 0 for an unknown base.
     // Retail: 0x0633bb20
     unsigned LookupObjectBaseID(char const* nickname)
     {
@@ -525,7 +491,6 @@ namespace
 
     unsigned SolarGateTypeFromObjectType(unsigned objectType)
     {
-        // Inlined in LoadUniverseINI.
         if ((objectType & OBJ_JUMP_GATE) != 0)
             return Universe::SOLAR_GATE_JUMP_GATE;
         if ((objectType & OBJ_JUMP_HOLE) != 0)
@@ -535,7 +500,6 @@ namespace
         return Universe::SOLAR_GATE_NONE;
     }
 
-    // Read one [Object] section of a system file into a pool record.
     // Retail: 0x06336380
     void ReadSystemObject(Universe::SystemObject& record, INIReader& reader)
     {
@@ -545,7 +509,6 @@ namespace
         {
             if (reader.IsValue("nickname"))
             {
-                // FixedString assignment (null -> empty).
                 record.Nickname = reader.GetValueString();
             }
             else if (reader.IsValue("next_ring"))
@@ -612,8 +575,7 @@ namespace
 
     void BuildSystemFilePath(char* fullPath, char const* relFile)
     {
-        // Inlined in LoadUniverseINI and LoadSystemObjectPool. No absolute-path test (unlike
-        // GetFileSysPath).
+        // relFile is always relative to the folder of universe.ini.
         if (s_UniverseDirFs != nullptr)
         {
             char root[PATH_CHARS];
@@ -630,8 +592,7 @@ namespace
 
 namespace CmnUniverse
 {
-    // Refill the shared object pool from one system file. Returns false when
-    // the file does not open (the pool is left empty).
+    // False when the file cannot be opened. The list of objects is empty then.
     // Retail: 0x06336750
     bool LoadSystemObjectPool(char const* relFile)
     {
@@ -661,8 +622,7 @@ namespace CmnUniverse
 // Helpers local to this file.
 namespace
 {
-    // LoadUniverseINI: one [Object] section of a system file during the universe load. Only
-    // the keys below are read here; the full record is ReadSystemObject's job.
+    // Reads the keys for gates and bases. ReadSystemObject reads the whole object.
     void ReadSystemFileObject(INIReader& reader, CSystem& system, UniverseLoadCarry& carry)
     {
         unsigned nicknameID = 0;
@@ -674,7 +634,6 @@ namespace
         bool sawGoto = false;
         Vector pos = {NO_POS_COORDINATE, NO_POS_COORDINATE, NO_POS_COORDINATE};
 
-        // The nickname the previous [Object] left behind.
         unsigned carriedNickname = carry.ObjectNickname;
         while (reader.ReadValue())
         {
@@ -705,8 +664,8 @@ namespace
             }
             else if (reader.IsValue("goto"))
             {
-                // Keyed by the nickname read so far in this object, else the carried one;
-                // inserted without overwrite.
+                // goto uses the nickname read so far, or the one of the object before. The first
+                // entry of an id is kept.
                 gotoID = CreateID(reader.GetValueString(0));
                 s_GateSystems.insert(std::pair<unsigned, unsigned>(carriedNickname, gotoID));
                 sawGoto = true;
@@ -717,7 +676,6 @@ namespace
 
         if (sawGoto)
         {
-            // A connection record onto the system's connection list.
             IDString archName;
             archName.ID = archetypeID;
             unsigned gateType = Universe::SOLAR_GATE_NONE;
@@ -735,7 +693,6 @@ namespace
             system.AddConnection(connection);
         }
 
-        // An object that names a base updates that base.
         if (!IsSetID(baseID))
             return;
         std::map<unsigned, CBase>::iterator found = s_Bases.find(baseID);
@@ -745,8 +702,7 @@ namespace
                   baseID);
             return;
         }
-        // Only when the base's strid_name equals this object's ids_name; SetSpaceObjectID takes
-        // the carried nickname and SetSpaceObjectVisit the visit byte.
+        // Only an object with the name of the base is its place in space.
         Universe::IBase& base = found->second;
         if (base.GetStridName() != idsName)
             return;
@@ -754,8 +710,7 @@ namespace
         base.SetSpaceObjectVisit(visit);
     }
 
-    // The system-file half of LoadUniverseINI: every [Object] vibe is allocated first, then
-    // the file is re-read. A file that does not open is skipped silently.
+    // The reputations of all objects are loaded first. A file that cannot be opened is skipped.
     void LoadSystemFile(CSystem& system, char const* relFile, UniverseLoadCarry& carry)
     {
         char fullPath[PATH_CHARS];
@@ -772,11 +727,10 @@ namespace
         {
             if (reader.IsHeader("Zone"))
             {
-                // The reader state is taken at the header, before any value is read.
+                // At the header, before the values are read.
                 Universe::SystemZone entry;
                 reader.GetState(entry.ReaderState);
 
-                // The system id is the CSystem's nickname id so far.
                 CZone stack;
                 stack.SystemID = system.NicknameID;
                 stack.ReadZoneValues(reader);
@@ -895,7 +849,7 @@ namespace
         }
     }
 
-    // LoadUniverseINI after the [Base] value loop: a unique insert (no overwrite).
+    // The first base with an id is kept.
     void InsertBase(CBase const& record)
     {
         if (!IsSetID(record.NicknameID))
@@ -918,9 +872,8 @@ namespace
         }
     }
 
-    // Returns the system map's size, 0 when the file does not open. It also drives the
-    // reputation Vibe static store, so every Vibe allocated while the universe loads is a
-    // static entry.
+    // Returns the number of systems. The reputations loaded here stay until the universe is loaded
+    // again.
     // Retail: 0x06337250
     unsigned LoadUniverseINI(char const* fullPath)
     {
@@ -945,8 +898,6 @@ namespace
             }
             else if (reader.IsHeader("System"))
             {
-                // The stack CSystem's position still holds the previous block's (see
-                // UniverseLoadCarry).
                 CSystem stack;
                 stack.Pos = carry.SystemPos;
                 ReadSystemValues(reader, stack, carry);
@@ -961,7 +912,6 @@ namespace
             }
         }
 
-        // Only on the opened path.
         Reputation::Vibe::EndStaticLoad();
 
         return (unsigned)s_Systems.size();
@@ -1004,8 +954,8 @@ namespace Archetype
 
 namespace Universe
 {
-    // Only the first reference loads the universe. Success reflects the directory file system,
-    // even if the universe file yielded no systems.
+    // Only the first call loads. True when the folder of universe.ini exists, also without a
+    // system.
     // Retail: 0x06337060
     bool __cdecl Startup(char const* relPath)
     {
@@ -1038,7 +988,7 @@ namespace Universe
         return s_UniverseDirFs != nullptr;
     }
 
-    // Release the tables, static reputations and directory file system on the last reference.
+    // Every Startup needs its Shutdown. The last one frees the data.
     // Retail: 0x0633bd80
     void __cdecl Shutdown()
     {
@@ -1083,11 +1033,9 @@ namespace Universe
         return &found->second;
     }
 
-    // Resolve a path relative to the universe directory, or copy it verbatim without a directory.
     // Retail: 0x0633c650
     void __cdecl GetFilename(char* dest, char const* relPath)
     {
-        // No argument checks.
         if (s_UniverseDirFs != nullptr)
         {
             char root[PATH_CHARS];
@@ -1098,8 +1046,6 @@ namespace Universe
         strcpy(dest, relPath);
     }
 
-    // Post-increment walks -- the element under the walk is returned and the walk moves to
-    // its in-order successor before the return.
     // Retail: 0x0633c030
     ISystem* __cdecl GetFirstSystem()
     {
@@ -1153,7 +1099,6 @@ namespace Universe
         return &found->second;
     }
 
-    // The same post-increment walks over the base map.
     // Retail: 0x0633c230
     IBase* __cdecl GetFirstBase()
     {
@@ -1178,7 +1123,6 @@ namespace Universe
     // Retail: 0x0633c310
     IZone const* __cdecl GetZone(unsigned nicknameID)
     {
-        // The id is not tested with IsSetID.
         std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
         if (found == s_Zones.end())
         {
@@ -1189,7 +1133,6 @@ namespace Universe
         return &found->second;
     }
 
-    // Zone names are global.
     // Retail: 0x0633c380
     IZone const* __cdecl GetZone(char const* nickname)
     {
@@ -1229,7 +1172,6 @@ namespace Universe
         return &found->second;
     }
 
-    // Walk one system's zones in file order, independently of the global system cursor.
     // Retail: 0x0633c4f0
     IZone const* __cdecl FirstZone(unsigned systemID)
     {
@@ -1241,7 +1183,6 @@ namespace Universe
         return found->second.GetZoneList().front().Zone;
     }
 
-    // Look up the current zone by ID in its system's list and return the following entry.
     // Retail: 0x0633c550
     IZone const* __cdecl NextZone(IZone const* current)
     {
@@ -1272,7 +1213,6 @@ namespace Universe
     // Retail: 0x0633c5e0
     unsigned __cdecl GetGateSystem(unsigned nicknameID)
     {
-        // The gate map: object id -> goto system.
         std::map<unsigned, unsigned>::iterator found = s_GateSystems.find(nicknameID);
         if (found == s_GateSystems.end())
         {
@@ -1282,5 +1222,3 @@ namespace Universe
         return found->second;
     }
 }
-
-// NewSpatial / FreeSpatial and the spatial partitions live in Spatial.cpp.

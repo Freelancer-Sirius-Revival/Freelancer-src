@@ -1,8 +1,4 @@
-// FrustumCull and SphereCull, the culling of a zone against a view frustum or a sphere, with the
-// plane, quaternion and ellipsoid helpers they use.
-//
-// Declared in Geometry.h (namespace Geometry). A non-ellipsoid zone is culled as its bounding
-// sphere; an ellipsoid is tested against the frustum planes and the swept far cap.
+// FrustumCull and SphereCull, which tell whether a zone is outside a view frustum or a sphere.
 //
 // Retail: Common.dll, Common\Systems.cpp.
 
@@ -15,10 +11,6 @@
 // Helpers local to this file.
 namespace
 {
-    // ------------------------------------------------------------------------------------
-    // Frustum / sphere culling: FrustumCull, SphereCull and their helpers.
-    // ------------------------------------------------------------------------------------
-
     enum FrustumPlane : unsigned
     {
         FRUSTUM_NEAR = 0,
@@ -32,10 +24,8 @@ namespace
 
     float const CULL_HALF = 0.5f;
 
-    // The number of steps of FrustumCull's far-cap sweep, re-read on every iteration.
     int s_FrustumCapSteps = 5;
 
-    // Column 0 / 1 / 2 of the frustum matrix.
     Vector FrustumColumn(Geometry::Frustum const& frustum, int column)
     {
         Matrix const& rotation = frustum.xform.rotation;
@@ -50,8 +40,7 @@ namespace
 
 } // namespace
 
-// d is computed from the unrounded normalised components. No guard:
-// a zero normal gives inf * 0.
+// n does not need the length 1.
 // Retail: 0x0632f8b0
 void CullPlane::Set(Vector const& point, Vector const& n)
 {
@@ -71,7 +60,7 @@ void CullPlane::Set(Vector const& point, Vector const& n)
 // Helpers local to this file.
 namespace
 {
-    // Convert the rotation in radians, normalising the axis as part of the sine scale.
+    // angle is in radians. axis does not need the length 1.
     // Retail: 0x0633d150
     void CullQuatFromAxisAngle(Quaternion& quat, Vector const& axis, float angle)
     {
@@ -85,11 +74,6 @@ namespace
         quat.z = scale * axis.z;
     }
 
-    // v rotated by quat,
-    //   out = (2w^2 - 1) v + 2 (q . v) q - 2w (v x q)
-    // with these float stores: (v x q).z, 2w, the x term of 2w (v x q), the y and z
-    // terms of 2 (q . v) q, the three (2w^2 - 1) v products and the z sum are floats; the rest
-    // stays on the stack.
     // Retail: 0x0633d040
     Vector CullQuatRotate(Quaternion const& quat, Vector const& v)
     {
@@ -120,9 +104,6 @@ namespace
                           (float)((double)sumZ - spinZ));
     }
 
-    // CullQuatFromAxisAngle and CullQuatRotate in one body but with its own float stores --
-    // each term vector is rounded to float, and the dot is summed x, y, z (CullQuatRotate
-    // sums z, y, x).
     // Retail: 0x0633d5d0
     Vector CullRotateAboutAxis(Vector const& v, Vector const& axis, float angle)
     {
@@ -154,7 +135,7 @@ namespace
     }
 } // namespace
 
-// Build the inward-facing plane. An invalid index passes a zero normal to Set.
+// The normal points into the frustum.
 // Retail: 0x0633cc20
 CullPlane Geometry::Frustum::GetPlane(unsigned index) const
 {
@@ -206,8 +187,6 @@ CullPlane Geometry::Frustum::GetPlane(unsigned index) const
 // Types and helpers local to this file.
 namespace
 {
-    // The result of ZoneEllipsoid::PlaneSide, and the side a sphere is classified on in
-    // FrustumCullsSphere.
     enum PlaneSide
     {
         PLANE_SIDE_STRADDLE = 0,
@@ -216,8 +195,6 @@ namespace
     };
 } // namespace
 
-// Which side of plane the ellipsoid lies -- PLANE_SIDE_STRADDLE when it straddles (or
-// unordered), PLANE_SIDE_BEHIND behind, PLANE_SIDE_FRONT in front.
 // Retail: 0x0633cb50
 int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
 {
@@ -245,9 +222,7 @@ int ZoneEllipsoid::PlaneSide(CullPlane const& plane) const
 // Helpers local to this file.
 namespace
 {
-    // True when the sphere lies wholly on the outer side of one of the six sides. The sides
-    // follow Geometry::Frustum::GetPlane, except that the left, right and bottom normals
-    // use CullRotateAboutAxis.
+    // The sphere is completely outside one of the planes.
     // Retail: 0x0633d1e0
     bool FrustumCullsSphere(Geometry::Frustum const& frustum, Geometry::Sphere const& sphere)
     {
@@ -316,9 +291,7 @@ namespace
 
 } // namespace
 
-// On a frame whose dim holds half extents: the signed squared distance from point to the box
-// surface, negative inside. Inside on all three axes, the axis with
-// the largest excess is snapped to the surface. The z coordinate stays on the stack.
+// Negative inside. dim has half of the size.
 // Retail: 0x0633daa0
 double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
 {
@@ -380,8 +353,7 @@ double ZoneFrame::BoxSignedDistanceSq(Vector const& point) const
     return value;
 }
 
-// point's distance outside the surface. dy is rounded to float, dx / dz are not. Within
-// NEAR_CENTRE_LENGTH of the centre the result is -(smallest radius).
+// Negative inside.
 // Retail: 0x0633dd10
 double ZoneEllipsoid::SignedDistance(Vector const& point) const
 {
@@ -403,7 +375,6 @@ double ZoneEllipsoid::SignedDistance(Vector const& point) const
 // Helpers local to this file.
 namespace
 {
-    // The ellipsoid FrustumCull and SphereCull build from a zone.
     ZoneEllipsoid CullEllipsoid(Universe::IZone const& zone)
     {
         ZoneEllipsoid ellipsoid;
@@ -414,12 +385,10 @@ namespace
         return ellipsoid;
     }
 
-    // One step of FrustumCull's far-cap sweep: true when the ellipsoid lies in front of the
-    // step's plane.
+    // True when the ellipsoid is outside the plane of the step.
     bool CapStepCulls(ZoneEllipsoid const& ellipsoid, Vector const& center, float sweep, int step, bool horizontal)
     {
         double const angle = ((double)step * sweep) / s_FrustumCapSteps;
-        // One rounding each (negation is exact).
         float const sin = X87SinF(angle);
         float const negCos = -X87CosF(angle);
         Vector const dir = horizontal ? MakeVector(sin, 0.0f, negCos) : MakeVector(0.0f, sin, negCos);
@@ -429,11 +398,8 @@ namespace
     }
 } // namespace
 
-// True when the zone lies outside the frustum. A non-ellipsoid is culled as its bounding
-// sphere (FrustumCullsSphere). An ellipsoid behind any side culls; otherwise, unless it
-// straddles the far side, it stays. When exactly one of the left / right sides straddles,
-// planes turned step by step around the far edge on that side are tried; the same for top /
-// bottom afterwards.
+// True when the zone is outside. An ellipsoid that crosses only the far plane and one side plane is
+// also tested against planes between these two.
 // Retail: 0x0633c6d0
 bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const* zone)
 {
@@ -530,8 +496,7 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
     return false;
 }
 
-// Cull a sphere that misses the zone or merely touches it. The shape is asked again before
-// each test.
+// True when the sphere does not touch the zone.
 // Retail: 0x0633d770
 bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* zone)
 {
@@ -561,8 +526,7 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
 
     if (zone->GetShape() == Universe::ZONE_SHAPE_CYLINDER)
     {
-        // Measured as a box of half extents {size.x, size.y * 0.5, size.x}; GetSize is called
-        // three times.
+        // A cylinder counts as a box.
         float const dimX = zone->GetSize().x;
         float const dimZ = zone->GetSize().x;
         float const dimY = (float)((double)(zone->GetSize().y) * 0.5);
@@ -584,7 +548,6 @@ bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* z
         return !(value < radius * radius);
     }
 
-    // Every other shape: the zone's bounding sphere.
     float const zoneRadius = zone->GetRadius();
     Vector const zonePos = zone->GetPos();
     double const dx = (double)sphere.center.x - zonePos.x;

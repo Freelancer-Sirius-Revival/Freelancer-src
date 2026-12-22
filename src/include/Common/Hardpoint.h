@@ -1,8 +1,4 @@
-// The hardpoint lookups of an engine instance: FindHardpoint and its object and parent space
-// variants, HardpointToWorld, and CHardpointSummary, the enumeration of all the hardpoints of an
-// instance. The record they fill, HardpointInfo, is in EngBase/HardpointInfo.h.
-//
-// Implemented in Objects/Hierarchy.cpp.
+// Finds the hardpoints of an engine instance and its parts by name, and lists them all.
 //
 // Retail: Common.dll.
 
@@ -16,31 +12,21 @@
 #include <string>
 #include <vector>
 
-// ---------------------------------------------------------------------------
-// Hardpoint lookup.
-// The shared core walks the engine instance tree: the engine turns the handle into an
-// instance, the hardpoint store answers a {name, CRC32} query against it, the instance is
-// released, and its children are enumerated for the recursion. On a hit the handle of the
-// node it was found on comes back through outHandle.
-// ---------------------------------------------------------------------------
+// outHandle receives the part that has the hardpoint.
 
-// The search with the info discarded.
 COMMON_API bool __cdecl FindHardpoint(long handle, char const* name, long& outHandle);
-// Object space: the info comes back exactly as the hardpoint store holds it.
+// In the space of the part that has the hardpoint.
 // retail: FindHardpoint_OS
 COMMON_API bool __cdecl FindHardpointOS(long handle, char const* name, long& outHandle,
                                          HardpointInfo& outInfo);
-// Parent space: as FindHardpointOS, then walked back up to the handle the caller asked about.
+// In the space of handle.
 // retail: FindHardpoint_PS
 COMMON_API bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
                                          HardpointInfo& outInfo);
-// Composes the hardpoint's frame with the instance's world transform, in place.
+// From the space of handle to world space.
 COMMON_API void __cdecl HardpointToWorld(long handle, HardpointInfo& info);
 
-// ---------------------------------------------------------------------------
-// CHardpointSummary — runtime hardpoint enumeration from compound instances
-// ---------------------------------------------------------------------------
-// What CHardpointSummary::FindName answers for a name the summary does not have.
+// FindName found nothing.
 constexpr int NO_HARDPOINT = -1;
 
 class COMMON_API CHardpointSummary  // retail: HardpointSummary
@@ -51,14 +37,14 @@ public:
 
     void Clear();  // retail: destroy
     int AnalyzeInstance(long instance);  // retail: analyze_instance
-    // Invalidates instance handles but keeps the names and hardpoint frames.
+    // Keeps the names and frames.
     void ExpireInstance();  // retail: expire_instance
 
     int GetCount() const;  // retail: get_count
     char const* GetName(int index) const;  // retail: get_name
     HardpointInfo const& GetInfo(int index) const;  // retail: get_info
     long GetInstance(int index) const;  // retail: get_instance
-    // All three name lookups take the last case-insensitive match.
+    // Without case. Of several hardpoints with one name the last counts.
     int FindName(char const* name) const;  // retail: find_name
     long FindNameInstance(char const* name) const;  // retail: find_name_instance
     HardpointInfo const* GetInfoByName(char const* name) const;  // retail: get_info_by_name
@@ -68,7 +54,7 @@ private:
     {
         std::string Name;
         HardpointInfo Info;
-        long Instance;      // the part that carries the hardpoint
+        long Instance;      // the part that has the hardpoint
     };
 
     struct FillContext;

@@ -1,5 +1,4 @@
-// Declarations shared by Universe.cpp (loader, Universe:: API, registries), UniverseSystem.cpp
-// (CSystem) and UniverseBase.cpp (CBase). Internal to Common.dll, none of it exported.
+// The classes behind Universe::ISystem and Universe::IBase, for Common.dll only.
 
 #pragma once
 
@@ -13,10 +12,7 @@
 
 namespace CmnUniverse
 {
-    // A star system: Universe::ISystem, CCommReferrable (msg_id_prefix) and the connection
-    // and zone lists (the decomp keeps the scalars on ISystem, see its comment). The universe
-    // loader builds one on the stack per [System] block of universe.ini and copies it into
-    // the system map by value.
+    // A star system.
     // Retail: Common.dll, struct SYSTEM
     struct CSystem : public Universe::ISystem, public CCommReferrable
     {
@@ -53,19 +49,17 @@ namespace CmnUniverse
         float GetNavMapScale() const override;
         unsigned GetSpaceMusic() const override;
 
-        // Non-virtual read of the zone list (GetZones is the virtual one).
         std::list<Universe::SystemZone> const& GetZoneList() const { return m_Zones; }
         void AddConnection(Universe::SystemConnection const& connection) { m_Connections.push_back(connection); }
         void AddZone(Universe::SystemZone const& zone) { m_Zones.push_back(zone); }
         void SetSpaceMusicID(unsigned value) { m_SpaceMusicID = value; }
 
     private:
-        // The lazy zone-tree build at the head of GetZoneTree and the zone queries.
+        // Builds the tree at the first call.
         ISpatialPartition* BuildZoneTree() const;
     };
 
-    // A base of the universe: Universe::IBase's implementation. Every function is a single
-    // load or store of the field named in Universe.h.
+    // A base.
     // Retail: Common.dll, struct BASE
     struct CBase : public Universe::IBase
     {
@@ -100,8 +94,7 @@ namespace CmnUniverse
         void SetSpaceObjectVisit(unsigned char newVisit) override;
     };
 
-    // The shared [Object] record pool of ISystem::GetObjectCount / GetSystemObject and the
-    // CSystem whose file it holds; with their loader, defined in Universe.cpp.
+    // The objects of one system and the system they belong to (Universe.cpp).
     extern std::vector<Universe::SystemObject> g_SystemObjectPool;
     extern CSystem const* g_SystemObjectPoolOwner;
     bool LoadSystemObjectPool(char const* relFile);

@@ -1,7 +1,4 @@
-// The asteroid and nebula exclusion zones and their managers (Exclusion::CExclusionZoneMgr and
-// its two derived classes).
-//
-// Implemented in Universe/ExclusionZoneMgr.cpp.
+// The exclusion zones of asteroid fields and nebulas and their managers.
 //
 // Retail: Common.dll, namespace Exclusion.
 
@@ -15,72 +12,52 @@
 #include <string>
 #include <vector>
 
-// ---------------------------------------------------------------------------
-// Exclusion namespace classes
-// ---------------------------------------------------------------------------
-
-// Freelancer.exe's inlined copy of CAsteroidExclusionZoneMgr::SetMaxCliasteroidExclusionDistance
-// (defined in CliAsteroid.cpp; befriended below, not exported).
+// The copy of SetMaxCliasteroidExclusionDistance in CliAsteroid.cpp.
 struct CliAsteroidExclusionInline;
 
 namespace Exclusion
 {
 
-// The object kinds CExclusionZoneMgr::IsExcluded tests.
+// What IsExcluded tests.
 enum ExcludeObjectType
 {
     EOT_CLI_ASTEROID       = 0,
     EOT_CMN_ASTEROID       = 1,
     EOT_BILLBOARD         = 2,
     EOT_DYNAMIC_ASTEROID   = 3,
-    // The only kind CNebulaExclusionZoneMgr::IsExcluded answers.
     EOT_NEBULA             = 4,
 };
 
-// The exclusion data of one zone inside an asteroid field.
+// An exclusion zone of an asteroid field.
 struct COMMON_API AsteroidExclusionZone
 {
     Universe::IZone const* ZonePtr;
-    // Despite the name, a per-frame proximity cache: UpdateDist() overwrites it with (distance
-    // to the observer minus zone radius)^2, or 0 inside the zone or for an unknown shape, and
-    // CAsteroidExclusionZoneMgr::IsCliasteroidExcluded / IsDynamicAsteroidExcluded compare it
-    // against m_MaxCliDist / m_MaxDynDist. The constructor sets 1e7, "far away" until the
-    // first UpdateDist call.
+    // The squared distance from the observer to the surface, 0 inside. Set by UpdateDist.
     float         MaxDistSq;
-    unsigned char ExcludeBillboards; // read by IsBillboardExcluded
-    // Gates the immersion test of IsDynamicAsteroidExcluded; set by the exclusion-zone parsing
-    // of AsteroidField::Load.
+    unsigned char ExcludeBillboards;
     unsigned char ExcludeDynamicAsteroids;
-    // "empty_cube_frequency" of the [Exclusion Zones] entry (AsteroidField::Load stores it when
-    // >= 0). IsCliasteroidExcluded / IsCmnasteroidExcluded hand it out when it is >= 0.
-    float         EmptyCubeFrequency; // default -1.0f
-    // "billboard_count" (AsteroidField::Load stores the value truncated to an integer when
-    // > 0); NormalizeBillboardDensity rescales it, IsBillboardExcluded hands it out.
-    float         BillboardCount;     // default -1.0f
+    // empty_cube_frequency. A value from 0 up does not exclude asteroids but changes their number.
+    float         EmptyCubeFrequency; // -1: not set
+    // billboard_count, after NormalizeBillboardDensity as a part of all billboards.
+    float         BillboardCount;     // -1: not set
 
     AsteroidExclusionZone();
-    // Empty, but exported.
     ~AsteroidExclusionZone();
     void UpdateDist(const Vector& pos);  // retail: update_dist
     bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
     Universe::IZone const* GetZone();  // retail: get_zone
 };
 
-// The exclusion data of one zone inside a nebula: its distance, fog range and shell mesh.
+// An exclusion zone of a nebula.
 struct COMMON_API NebulaExclusionZone
 {
     Universe::IZone const* ZonePtr;
-    // As in AsteroidExclusionZone, a per-frame proximity cache: UpdateDist() overwrites it with
-    // the squared distance to the zone shell (0 inside it), and
-    // CNebulaExclusionZoneMgr::IsInExclusionZone reads it back (MaxDistSq > 10.0f ends a near
-    // scan). The constructor sets 1e7, "far away" until the first UpdateDist call.
+    // The squared distance from the observer to the surface, 0 inside. Set by UpdateDist.
     float         MaxDistSq;
-    // "fog_far" from the nebula INI; Freelancer.exe stores it inline.
-    float         FogFar;             // default -1.0f
-    IDString     ZoneShellName;      // CreateID of the "zone_shell" mesh name
+    float         FogFar;             // fog_far; -1: not set
+    IDString     ZoneShellName;      // the mesh, from zone_shell
 
     NebulaExclusionZone();
-    // Empty, but exported.
     ~NebulaExclusionZone();
     void UpdateDist(const Vector& pos);  // retail: update_dist
     bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
@@ -88,14 +65,10 @@ struct COMMON_API NebulaExclusionZone
     float GetFogFar();  // retail: get_fog_far
     void SetFogFar(float farValue);  // retail: set_fog_far
 
-    // GetZoneShellName returns ZoneShellName by value; SetZoneShellName stores CreateID(name)
-    // into it.
     IDString GetZoneShellName();  // retail: get_zone_shell_name
     void SetZoneShellName(const char* name);  // retail: set_zone_shell_name
 };
 
-// The abstract base of both managers. Its destructor is not virtual. Nothing of this class is
-// exported, so it carries no COMMON_API (C4275 on the exported managers is expected).
 class CExclusionZoneMgr  // retail: ExclusionZoneMgr
 {
 public:
@@ -110,17 +83,16 @@ protected:
 #pragma warning(push)
 #pragma warning(disable : 4275)
 
-// The exclusion zones of an asteroid field, sorted by distance to the observer.
 // retail: AsteroidExclusionZoneMgr
 class COMMON_API CAsteroidExclusionZoneMgr : public CExclusionZoneMgr
 {
 public:
-    // Not virtual.
     ~CAsteroidExclusionZoneMgr();
     void push_back(Universe::IZone const* zone, Universe::IZone const* parent) override;
     // retail: is_excluded
     bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) override;
-    // UpdateDist(*observer) on every zone, then the zones sorted by MaxDistSq.
+    // Updates the distances to observer and puts the nearest zone first. The tests with a distance
+    // limit need this order.
     void Sort(Vector const* observer) override;  // retail: sort
 
     CAsteroidExclusionZoneMgr();
@@ -136,41 +108,34 @@ public:
     void SetMaxDynamicasteroidExclusionDistance(float dist);
 
 private:
-    // Freelancer.exe inlines SetMaxCliasteroidExclusionDistance: the distance stays on the
-    // x87 stack, is squared there and rounded to float once when stored. The exported setter
-    // takes a float, which rounds the distance before squaring; the exe's copy reaches
-    // m_MaxCliDist through this friend instead. No export and no Common behaviour change.
+    // freelancer.exe squares the distance before the rounding to float, the exported function after
+    // it. The results differ in the last bit.
     friend struct ::CliAsteroidExclusionInline;
 
     // retail: is_cliasteroid_excluded
     bool IsCliasteroidExcluded(const Vector& pos, float* outFrequency);
     // retail: is_cmnasteroid_excluded
     bool IsCmnasteroidExcluded(const Vector& pos, float* outFrequency);
-    // A later full exclusion takes precedence over the first positive density override.
+    // An exclusion wins over a density. Of several densities the first counts.
     // retail: is_billboard_excluded
     bool IsBillboardExcluded(const Vector& pos, float* outDensity);
     bool IsDynamicAsteroidExcluded(const Vector& pos);  // retail: is_dynamic_asteroid_excluded
 
     std::vector<AsteroidExclusionZone*> m_Zones;    // owned
-    // Both hold squared distances (compared directly against AsteroidExclusionZone::MaxDistSq,
-    // itself squared). The setters square their argument before storing.
-    float                   m_MaxCliDist;           // default 4000000.0f (2000^2)
-    float                   m_MaxDynDist;           // default 250000.0f (500^2)
+    // Squared distances.
+    float                   m_MaxCliDist;           // 2000 m
+    float                   m_MaxDynDist;           // 500 m
 };
 
-// The exclusion zones of a nebula, sorted by distance to the observer; one distance limit
-// only.
 // retail: NebulaExclusionZoneMgr
 class COMMON_API CNebulaExclusionZoneMgr : public CExclusionZoneMgr
 {
 public:
-    // Not virtual. The class still has a vptr because IsExcluded /
-    // push_back / Sort are virtual.
     ~CNebulaExclusionZoneMgr();
     void push_back(Universe::IZone const* zone, Universe::IZone const* parent) override;
     // retail: is_excluded
     bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) override;
-    // UpdateDist inlined on every zone with a ZonePtr, then the zones sorted by MaxDistSq.
+    // Updates the distances to observer and puts the nearest zone first.
     void Sort(Vector const* observer) override;  // retail: sort
 
     CNebulaExclusionZoneMgr();
@@ -178,7 +143,7 @@ public:
     CNebulaExclusionZoneMgr& operator=(const CNebulaExclusionZoneMgr&) = delete;
 
     NebulaExclusionZone* back();
-    // nearOnly uses a fixed squared distance of 10, independent of SetMaxDistance.
+    // nearOnly tests only zones less than sqrt(10) m away.
     // retail: is_in_exclusion_zone
     bool IsInExclusionZone(const Vector& pos, NebulaExclusionZone** outZone,
                               float* outImmersion, bool nearOnly);
@@ -186,8 +151,7 @@ public:
 
 private:
     std::vector<NebulaExclusionZone*> m_Zones;      // owned
-    // Squared distance (SetMaxDistance squares its argument). Starts at 0.0f. Nothing in Common
-    // reads it.
+    // A squared distance. Not used.
     float                 m_MaxDist;
 };
 

@@ -1,16 +1,7 @@
-// CZone: the Universe::IZone implementation (a system zone), and the segment clip functions of
-// the zone shapes that CZone::Intersect calls.
+// CZone, a zone of a star system, and the tests of its shapes.
 //
-// A zone has a shape (sphere, ellipsoid, box, cylinder, ring or mesh), a transform, properties
-// and an immersion test for a point. Declared in Zone.h.
-//
-// Floating point: x87 at 53-bit precision, rounded only where a float is stored. Intermediate
-// values are double, a value stored to a float local is a float, and the functions whose result
-// other functions consume in-register (GetImmersion, GetDistance, GetRadiusAlong,
-// ClassifyPoint) return double. Comparisons are written (`!(a >= b)` and the like) so that the
-// branch an unordered (NaN) operand takes is fixed.
-//
-// The frustum and sphere culling is in ZoneCull.cpp.
+// Drag and damage depend on the results, on the client and on the server. The order of the
+// operations and the places where a value is rounded to float decide the last bit.
 //
 // Retail: Common.dll, Common\Systems.cpp, struct ZONE.
 
@@ -23,28 +14,23 @@
 // Constants local to this file.
 namespace
 {
-    // The clip parameter before any hit: past the segment's end (1).
+    // No hit yet: behind the end of the segment, which is 1.
     constexpr float NO_HIT_T = 2.0f;
-    // GetImmersion: an edge fraction below this gives full immersion inside the zone.
+    // A smaller edge fraction gives a zone without a soft edge.
     constexpr double MIN_EDGE_FRACTION = 1.0e-4;
-    // InZone, InZoneXZ: a point whose squared distance to the centre is below this is inside.
+    // A point this close to the centre is always inside.
     constexpr float NEAR_CENTRE_DIST_SQ = 1.0e-4f;
-    // A delta shorter than this is not normalised: it has no direction.
+    // A shorter vector has no direction.
     constexpr float MIN_DIRECTION_LENGTH = 1.0e-4f;
-    // GetRadiusAlong, box: a direction component at most this does not limit the radius.
+    // A smaller component of the direction does not limit the radius.
     constexpr float MIN_AXIS_COMPONENT = 1.0e-4f;
-    // GetRadiusAlong, box: the radius along an axis the direction does not limit.
     constexpr float NO_LIMIT_RADIUS = 1.0e10f;
-    // ClassifyPoint: a surface radius at most this classifies the point as 0.
     constexpr float MIN_CLASSIFY_RADIUS = 1.0e-4f;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // The clip functions' shared tail (cylinder, ring, box): Start + (End - Start) * T. The x
-    // product is stored as a float before the add, y stays on the stack, and z's difference is
-    // stored as a float before the multiply.
     void WriteClipPoint(ZoneSegment const& segment, float t, Vector& out)
     {
         double const deltaX = (double)segment.End.x - segment.Start.x;
@@ -56,7 +42,7 @@ namespace
         out.z = (float)((double)deltaZ * t + segment.Start.z);
     }
 
-    // Use the entry point, or the exit when starting inside. The exit can lie past the end.
+    // The point of entry, or of exit when start is inside. The exit can lie behind end.
     // Retail: 0x06334ac0
     bool ClipSegmentSphere(Geometry::Sphere const& sphere, ZoneSegment const& segment, Vector& out)
     {
@@ -75,8 +61,7 @@ namespace
 
         if (!(disc > 0.0f))
         {
-            // Tangent. The 0 test uses the unrounded t, the 1 test the float; z's product is
-            // stored as a float.
+            // The line touches the sphere.
             double const t = -(b / a);
             float const roundedT = (float)t;
             if (!(t >= 0.0))
@@ -107,10 +92,7 @@ namespace
         return true;
     }
 
-    // The ellipsoid clip. Both ends go into the ellipsoid's local frame
-    // (InverseRotateVector), are divided per axis by the radii, clipped against the unit
-    // sphere, and a hit is scaled back, rotated (RotateVector) and moved to the
-    // ellipsoid.
+    // The segment is scaled so that the ellipsoid is a sphere of radius 1.
     // Retail: 0x06334d10
     bool ClipSegmentEllipsoid(ZoneFrame const& ellipsoid, ZoneSegment const& segment, Vector& out)
     {
@@ -120,7 +102,6 @@ namespace
                                          segment.End.z - ellipsoid.xform.translation.z);
         Vector const localEnd = InverseRotateVector(ellipsoid.xform.rotation, endRel);
 
-        // The inverses stay on the stack; only the end's z uses the float-rounded inverse.
         double const invX = 1.0 / ellipsoid.dim[0];
         double const invY = 1.0 / ellipsoid.dim[1];
         double const invZ = 1.0 / ellipsoid.dim[2];
@@ -146,11 +127,7 @@ namespace
         return hit;
     }
 
-    // One side-wall pass of the cylinder and ring clips: the roots of the circle equation in
-    // the local XZ plane, kept only when inside the height band. tBest is the best parameter
-    // so far (NO_HIT_T on entry to the first pass) and is also the upper limit here. dy is kept on
-    // the stack for the t1 height test and rounded to float for the following t2 test; when
-    // t1 does not count, the t2 test recomputes it unrounded.
+    // The side wall of a cylinder or ring. tBest is the nearest hit so far and only gets smaller.
     void ClipSideWall(float a, double b, double disc, Vector const& localStart, Vector const& localEnd,
                       float halfH, float& tBest)
     {
@@ -191,8 +168,7 @@ namespace
             tBest = roundedT;
     }
 
-    // A cap plane of the cylinder / ring at local height where num = +-halfH - localStart.y. The > 0
-    // test uses the unrounded t, the tBest test its float.
+    // The crossing with the plane of a cap. num is the height of the cap minus that of the start.
     bool CapCrossing(float num, float dirY, Vector const& localStart, float dxF, float dzF,
                      float tBest, float& outT, double& outRadialSq)
     {
@@ -212,7 +188,7 @@ namespace
         return true;
     }
 
-    // The cylinder clip, dim = {radius, height}.
+    // dim is the radius and the height.
     // Retail: 0x06334f30
     bool ClipSegmentCylinder(ZoneFrame const& cylinder, ZoneSegment const& segment, Vector& out)
     {
@@ -238,7 +214,7 @@ namespace
 
         ClipSideWall(a, b, disc, localStart, localEnd, halfH, tBest);
 
-        // The two caps, with the segment direction in local space.
+        // The caps.
         Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
                                         segment.End.z - segment.Start.z);
         Vector const localDir = InverseRotateVector(cylinder.xform.rotation, along);
@@ -263,7 +239,7 @@ namespace
         return true;
     }
 
-    // The ring clip, dim = {outer radius, inner radius, height}.
+    // dim is the outer radius, the inner radius and the height.
     // Retail: 0x06335440
     bool ClipSegmentRing(ZoneFrame const& ring, ZoneSegment const& segment, Vector& out)
     {
@@ -274,7 +250,6 @@ namespace
                                          segment.End.z - ring.xform.translation.z);
         Vector const localEnd = InverseRotateVector(ring.xform.rotation, endRel);
 
-        // The outer wall, as in the cylinder.
         float const halfH = (float)((double)(ring.dim[2]) * 0.5);
         float tBest = NO_HIT_T;
         double const dx = (double)localEnd.x - localStart.x;
@@ -289,12 +264,10 @@ namespace
         double const outerDisc = b * b - ((c0 - outer * outer) * a) * 4.0f;
         ClipSideWall(a, b, outerDisc, localStart, localEnd, halfH, tBest);
 
-        // The inner wall with the same b and c0, limited by tBest.
         double const inner = ring.dim[1];
         double const innerDisc = b * b - ((c0 - inner * inner) * a) * 4.0f;
         ClipSideWall(a, b, innerDisc, localStart, localEnd, halfH, tBest);
 
-        // The caps count between the two radii.
         Vector const along = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
                                         segment.End.z - segment.Start.z);
         Vector const localDir = InverseRotateVector(ring.xform.rotation, along);
@@ -320,8 +293,6 @@ namespace
         return true;
     }
 
-    // The face point of the box clip, built in three steps: q = localEnd - localStart, q = q * t,
-    // p = localStart + q, each rounded to float.
     Vector BoxFacePoint(Vector const& localStart, Vector const& localEnd, float t)
     {
         Vector const q = MakeVector(localEnd.x - localStart.x, localEnd.y - localStart.y,
@@ -330,7 +301,7 @@ namespace
         return MakeVector(localStart.x + scaled.x, localStart.y + scaled.y, localStart.z + scaled.z);
     }
 
-    // The box clip, dim = the full size.
+    // dim is the whole size.
     // Retail: 0x06335b10
     bool ClipSegmentBox(ZoneFrame const& box, ZoneSegment const& segment, Vector& out)
     {
@@ -341,8 +312,7 @@ namespace
                                          segment.End.z - box.xform.translation.z);
         Vector const localEnd = InverseRotateVector(box.xform.rotation, endRel);
 
-        // A start inside the box returns the start in the box's local frame, not in world
-        // space. x compares the unrounded half extent.
+        // For a start inside the box out is the start in the space of the box, not in world space.
         double const halfX = (double)(box.dim[0]) * 0.5;
         float const halfXF = (float)halfX;
         float const halfYF = (float)((double)(box.dim[1]) * 0.5);
@@ -359,7 +329,7 @@ namespace
         Vector const localDir = InverseRotateVector(box.xform.rotation, along);
         float tBest = NO_HIT_T;
 
-        // X faces. t is not compared with tBest.
+        // The x faces. Any hit counts.
         {
             double num = 0.0;
             bool face = false;
@@ -382,7 +352,7 @@ namespace
             }
         }
 
-        // Y faces: as X, but the unrounded t must be below tBest.
+        // The y faces.
         {
             double num = 0.0;
             bool face = false;
@@ -409,8 +379,7 @@ namespace
             }
         }
 
-        // Z faces. The +Z face adds the q * t products on the stack to localStart and stores the point;
-        // the -Z face stores x and keeps y on the stack.
+        // The z faces.
         if (localDir.z > 0.0f)
         {
             double const num = -(double)halfZF - localStart.z;
@@ -451,7 +420,6 @@ namespace
             }
         }
 
-        // Only the upper bound: there is no lower-bound test in the box clip.
         if (!(tBest <= 1.0f))
             return false;
         WriteClipPoint(segment, tBest, out);
@@ -497,11 +465,10 @@ CZone::~CZone()
         free(m_OwnedLootEntry);
 }
 
-// Fade from full immersion to zero across the outer edge fraction of the zone.
+// From 1 to 0 in the outer part that the edge fraction gives.
 // Retail: 0x0633ac30
 double CZone::GetImmersion(Vector const& point) const
 {
-    // Outside the bounding sphere the answer is 0.
     float const dx = point.x - m_Transform.translation.x;
     float const dy = point.y - m_Transform.translation.y;
     float const dz = point.z - m_Transform.translation.z;
@@ -510,7 +477,6 @@ double CZone::GetImmersion(Vector const& point) const
     if (radius * radius < distSq)
         return 0.0;
 
-    // The 1.0 test uses the unrounded value, the ramp its float.
     double const value = ClassifyPoint(point);
     float const valueF = (float)value;
     if (value >= 1.0)
@@ -520,7 +486,7 @@ double CZone::GetImmersion(Vector const& point) const
         return 1.0;
     if (m_EdgeFraction < MIN_EDGE_FRACTION)
         return 1.0;
-    return (1.0 - valueF) / m_EdgeFraction; // left on the stack
+    return (1.0 - valueF) / m_EdgeFraction;
 }
 
 // Retail: 0x062d1ad0
@@ -559,8 +525,8 @@ unsigned CZone::GetShape() const
     return m_Shape;
 }
 
-// Helpers of InZone and InZoneXZ. local is a point in the zone's frame; height is its distance
-// from the middle plane of the zone, or 0 when the height does not count.
+// local is a point in the space of the zone. height is its distance from the middle plane, or 0
+// when the height does not count.
 namespace
 {
     bool IsInCylinder(Vector const& size, Vector const& local, double height, float margin)
@@ -608,16 +574,12 @@ long CZone::GetMeshHandle() const
     return m_MeshHandle;
 }
 
-// Cache the bounding sphere radius on first use.
 // Retail: 0x06339100
 float CZone::GetRadius() const
 {
-    // m_CachedRadius is returned unless it is below 0.0f (a NaN is returned too).
     if (!(m_CachedRadius < 0.0f))
         return m_CachedRadius;
 
-    // The sums and square roots stay on the stack and are rounded once when stored to
-    // m_CachedRadius.
     double const x = m_Size.x;
     double const y = m_Size.y;
     double const z = m_Size.z;
@@ -656,11 +618,10 @@ float CZone::GetRadius() const
     return m_CachedRadius;
 }
 
-// Treat points near the centre as inside before checking the bounding sphere or shape.
+// A point near the centre is always inside.
 // Retail: 0x06339220
 bool CZone::InZone(Vector const& point, float margin) const
 {
-    // z's difference is multiplied unrounded by its own float rounding.
     float const dx = point.x - m_Transform.translation.x;
     float const dy = point.y - m_Transform.translation.y;
     double const dzExact = (double)point.z - m_Transform.translation.z;
@@ -670,7 +631,6 @@ bool CZone::InZone(Vector const& point, float margin) const
     if (distSq < NEAR_CENTRE_DIST_SQ)
         return true;
 
-    // The bounding-sphere test uses the float-rounded distance.
     double const reach = (double)(GetRadius()) + margin;
     if (!(distSqF < reach * reach))
         return false;
@@ -693,7 +653,7 @@ bool CZone::InZone(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_BOX:
     {
-        // Signed squared distance to the surface (negative inside) against margin^2.
+        // The squared distance to the surface, negative inside.
         ZoneFrame frame = GetZoneFrame(*this);
         frame.dim[0] = m_Size.x * 0.5f;
         frame.dim[1] = m_Size.y * 0.5f;
@@ -727,7 +687,6 @@ bool CZone::InZone(Vector const& point, float margin) const
     }
 
     case Universe::ZONE_SHAPE_MESH:
-        // Both outcomes of the mesh-handle test return false.
         return false;
 
     default:
@@ -736,8 +695,7 @@ bool CZone::InZone(Vector const& point, float margin) const
     }
 }
 
-// Ignore height in the bounding sphere test. The box and rotated shapes can still use
-// the point's Y coordinate in their local frame.
+// The box takes the height of the point into account when the zone is rotated.
 // Retail: 0x06339670
 bool CZone::InZoneXZ(Vector const& point, float margin) const
 {
@@ -771,8 +729,6 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_BOX:
     {
-        // As InZone, but the frame's position has y = 0 and the squared distance sums
-        // (dy^2 + dz^2) + dx^2.
         ZoneFrame frame = GetZoneFrame(*this);
         frame.xform.translation.y = 0.0f;
         frame.dim[0] = m_Size.x * 0.5f;
@@ -794,7 +750,6 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
 
     case Universe::ZONE_SHAPE_CYLINDER:
     {
-        // The height test is |0.0| - margin: the height never excludes the point.
         Vector const delta = Vec3Sub(point, m_Transform.translation);
         Vector const local = InverseRotateVector(m_Transform.rotation, delta);
         return IsInCylinder(m_Size, local, 0.0, margin);
@@ -816,8 +771,8 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
     }
 }
 
-// Return a signed distance, negative inside. Rings and unsupported shapes measure from
-// the centre to the surface, and cylinders use their enclosing box.
+// Negative inside. For a ring and an unknown shape it is the distance from the centre to the
+// surface, and a cylinder counts as a box.
 // Retail: 0x06339b00
 double CZone::GetDistance(Vector const& point) const
 {
@@ -834,8 +789,6 @@ double CZone::GetDistance(Vector const& point) const
     case Universe::ZONE_SHAPE_CYLINDER:
     case Universe::ZONE_SHAPE_BOX:
     {
-        // The cylinder is measured as a box of half extents {m_Size.x, m_Size.y * 0.5,
-        // m_Size.x}.
         ZoneFrame frame = GetZoneFrame(*this);
         if (m_Shape == Universe::ZONE_SHAPE_CYLINDER)
         {
@@ -877,13 +830,11 @@ double CZone::GetDistance(Vector const& point) const
             return -ellipsoid.MinRadius();
         VecScaleInPlace(delta, (float)(1.0 / lengthF));
         Vector const local = InverseRotateVector(ellipsoid.GetOrientation(), delta);
-        return lengthF - ellipsoid.RadiusAlong(local); // left on the stack
+        return lengthF - ellipsoid.RadiusAlong(local);
     }
 
     default:
     {
-        // The length of GetSurfacePoint's result relative to m_Transform.translation, negative when InZone says
-        // the point is inside. Measured from the zone centre, not from point.
         Vector const surface = GetSurfacePoint(point);
         Vector const delta = Vec3Sub(surface, m_Transform.translation);
         float const length = (float)(sqrt(((double)delta.z * delta.z +
@@ -896,7 +847,6 @@ double CZone::GetDistance(Vector const& point) const
     }
 }
 
-// The radius along a world direction, returned as double (CZone consumes it in-register).
 // Retail: 0x06339ff0
 double CZone::GetRadiusAlong(Vector const& direction) const
 {
@@ -916,7 +866,6 @@ double CZone::GetRadiusAlong(Vector const& direction) const
 
     case Universe::ZONE_SHAPE_BOX:
     {
-        // x and z are stored as floats, y stays on the stack.
         Vector const local = InverseRotateVector(m_Transform.rotation, direction);
         double const absX = fabs((double)local.x);
         float const alongX = (absX > MIN_AXIS_COMPONENT) ? (float)(m_Size.x / absX) : NO_LIMIT_RADIUS;
@@ -948,8 +897,8 @@ double CZone::GetRadiusAlong(Vector const& direction) const
     }
 }
 
-// Project from the zone centre, except for boxes and rings. Boxes clamp to a face and
-// rings project from the middle circle.
+// For a box the nearest point of the surface, for a ring the point in the direction from the middle
+// circle of the ring, else in the direction from the centre.
 // Retail: 0x0633a290
 Vector CZone::GetSurfacePoint(Vector const& point) const
 {
@@ -968,8 +917,6 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
 
     if (m_Shape == Universe::ZONE_SHAPE_RING)
     {
-        // The nearest point on the ring's middle circle plus the tube direction scaled to the
-        // surface.
         Vector const delta = Vec3Sub(point, m_Transform.translation);
         Vector const local = InverseRotateVector(m_Transform.rotation, delta);
         Vector rim = MakeVector(local.x, 0.0f, local.z);
@@ -993,7 +940,7 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
         return Vec3Add(m_Transform.translation, world);
     }
 
-    // Every other shape: the centre when the point is within MIN_DIRECTION_LENGTH of it.
+    // A point near the centre gives the centre.
     Vector delta = Vec3Sub(point, m_Transform.translation);
     double const length = VecLength(delta);
     if (length < MIN_DIRECTION_LENGTH)
@@ -1006,7 +953,6 @@ Vector CZone::GetSurfacePoint(Vector const& point) const
     return Vec3Add(offset, m_Transform.translation);
 }
 
-// The small-radius tail returns a local zeroed at entry, not the float length: 0.0.
 // Retail: 0x0633a6e0
 double CZone::ClassifyPoint(Vector const& point) const
 {
@@ -1017,7 +963,6 @@ double CZone::ClassifyPoint(Vector const& point) const
     double radius = 0.0;
     if (m_Shape == Universe::ZONE_SHAPE_RING)
     {
-        // The offset from the ring's middle circle and the surface scale along it.
         Vector const delta = Vec3Sub(point, m_Transform.translation);
         Vector const local = InverseRotateVector(m_Transform.rotation, delta);
         double const midRadius = ((double)m_Size.y + m_Size.x) * 0.5;
@@ -1028,7 +973,6 @@ double CZone::ClassifyPoint(Vector const& point) const
         double const rimZ = local.z * scale;
         Vector tube = MakeVector(local.x - rimX, local.y - rimY,
                                  (float)((double)local.z - rimZ));
-        // The length is summed twice (same value): once stored as float, once kept for the test.
         double const tubeLength = sqrt(((double)tube.y * tube.y + (double)tube.z * tube.z) +
                                        (double)tube.x * tube.x);
         lengthF = (float)tubeLength;
@@ -1055,8 +999,8 @@ double CZone::ClassifyPoint(Vector const& point) const
     return lengthF / radius;
 }
 
-// The box tail of ClassifyPoint: the squared distance to the surface (negative inside) as a
-// float, then (v + r^2) / r^2 with r = GetRadius().
+// Not the ratio of distances as for the other shapes: 1 plus the squared distance to the surface
+// divided by the squared radius.
 double CZone::ClassifyBox(Vector const& point) const
 {
     ZoneFrame frame = GetZoneFrame(*this);
@@ -1078,7 +1022,7 @@ double CZone::ClassifyBox(Vector const& point) const
     return (valueF + radiusSq) / radiusSq;
 }
 
-// Clip against the selected shape. For a start inside a box the result is in local space.
+// For a start inside a box outHit is in the space of the box.
 // Retail: 0x0633aa40
 bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) const
 {
@@ -1102,7 +1046,6 @@ bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) co
         return ClipSegmentBox(frame, segment, outHit);
 
     case Universe::ZONE_SHAPE_CYLINDER:
-        // The third dimension is left as it was; the cylinder clip does not read it.
         frame.dim[0] = m_Size.x;
         frame.dim[1] = m_Size.y;
         return ClipSegmentCylinder(frame, segment, outHit);
@@ -1117,7 +1060,7 @@ bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) co
         break;
 
     default:
-        // Reported, then treated as the sphere case.
+        // Counts as a sphere.
         ZoneTypeNotSupported(__FILE__, __LINE__);
         break;
     }
@@ -1134,9 +1077,7 @@ float CZone::GetEdgeFraction() const
     return m_EdgeFraction;
 }
 
-// m_PhysicalEffect is computed once and cached. A zone has a physical effect when its drag
-// modifier is not 1 (the loader keeps it at 1 or above unless [Zones]
-// allow_drag_modifier_below_one is set), or when it has interference or damage.
+// Drag other than 1, interference or damage.
 // Retail: 0x0633ad10
 bool CZone::HasPhysicalEffect() const
 {
@@ -1213,7 +1154,6 @@ IDString CZone::GetMusic() const
     return result;
 }
 
-// Write both outputs even when the spacedust flag is clear.
 // Retail: 0x0633adb0
 bool CZone::GetSpacedust(char const*& outSpacedust, int& outMaxParticles) const
 {
@@ -1246,7 +1186,6 @@ int CZone::GetIDsInfo() const
     return m_IDsInfo;
 }
 
-// Take ownership of the new entry after freeing the old one.
 // Retail: 0x0633aea0
 void CZone::SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry)
 {
@@ -1258,7 +1197,6 @@ void CZone::SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry)
     m_OwnedLootEntry = lootEntry;
 }
 
-// Preserve the zone's mandatory visit bit on every write.
 // Retail: 0x0633ae70
 void CZone::SetVisit(unsigned char newVisit)
 {

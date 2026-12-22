@@ -1,7 +1,4 @@
-// CBase: the Universe::IBase implementation, one base of the universe.
-//
-// Plain accessors for its nickname, system, file, ship and terrain ids and the visit state of its
-// space object. Records are created by the loader in Universe.cpp.
+// CBase, a base of the universe.
 //
 // Retail: Common.dll, Common\Systems.cpp.
 
@@ -28,10 +25,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
-
-// ============================================================================
-// CBase -- Universe::IBase's implementation
-// ============================================================================
 
 namespace CmnUniverse
 {

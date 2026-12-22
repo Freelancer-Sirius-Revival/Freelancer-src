@@ -1,8 +1,4 @@
-// CSystem: the Universe::ISystem implementation, one star system.
-//
-// Accessors for its identity, position, zones, connections and objects, the zone tree and the
-// zone queries by point or sphere (smallest zone, zone properties), plus its visit state, nav
-// map scale and space music. Records are created by the loader in Universe.cpp.
+// CSystem, a star system with the searches for its zones.
 //
 // Retail: Common.dll, Common\Systems.cpp.
 
@@ -30,20 +26,11 @@
 #include <string.h>
 #include <vector>
 
-// ============================================================================
-// CSystem -- Universe::ISystem's implementation
-// ============================================================================
-
 namespace CmnUniverse
 {
-    // The smallest-zone queries below always call IZone::InZone with margin 0.
-
-    // The starting "best radius" of the smallest-zone queries.
+    // Larger than every zone.
     float const NO_ZONE_RADIUS = 1.0e20f;
-    // The radius of the query sphere around the point of GetSmallestZoneAt and
-    // GetSmallestPhysicalZoneAt.
     constexpr float POINT_QUERY_RADIUS = 0.1f;
-    // The radius of the query sphere around the point of GetSmallestZoneWithPropertiesAt.
     constexpr float PROPERTY_QUERY_RADIUS = 1.0f;
 
     CSystem::CSystem()
@@ -57,8 +44,7 @@ namespace CmnUniverse
         IDsInfo = 0;
         Visit = 0;
         NavMapScale = 1.0f;
-        // Pos is not written here; LoadUniverseINI gives the stack CSystem the previous block's
-        // position (UniverseLoadCarry).
+        // Pos is not set: a [System] without pos has the position of the one before it.
     }
 
     // Retail: 0x0633aee0
@@ -74,7 +60,6 @@ namespace CmnUniverse
         return NicknameID;
     }
 
-    // The communications base owns the prefix.
     // Retail: 0x0633afa0
     FixedString<64> const& CSystem::GetMsgIDPrefix() const
     {
@@ -111,7 +96,7 @@ namespace CmnUniverse
         return &m_Zones;
     }
 
-    // Index the zones by their bounding spheres in file order on the first query.
+    // The order of the zones in the file decides which of two zones with the same radius counts.
     ISpatialPartition* CSystem::BuildZoneTree() const
     {
         if (m_Spatial == nullptr)
@@ -123,7 +108,7 @@ namespace CmnUniverse
             {
                 Universe::IZone const* zone = it->Zone;
                 SpatialEntry entry;
-                entry.Radius = zone->GetRadius();               // radius first
+                entry.Radius = zone->GetRadius();
                 entry.Position = zone->GetPos();
                 entry.Object = const_cast<Universe::IZone*>(zone);
                 SpatialAddObject(m_Spatial, &entry);
@@ -132,16 +117,13 @@ namespace CmnUniverse
         return m_Spatial;
     }
 
-    // Build the zone tree on first use and return it.
     // Retail: 0x0633b030
     ISpatialPartition* CSystem::GetZoneTree() const
     {
         return BuildZoneTree();
     }
 
-    // Property flags at a sphere. Zones whose flags carry any of ZONE_PROP_OBJECT_ZONE are
-    // exclusive -- only the smallest-radius one of them counts (ties keep the first); all other
-    // zones' flags are OR-ed together.
+    // Of two object zones with the same radius the first counts.
     // Retail: 0x0633b0c0
     unsigned CSystem::GetSphereProperties(Geometry::Sphere const* query) const
     {
@@ -153,7 +135,7 @@ namespace CmnUniverse
 
         unsigned combined = 0;
         unsigned exclusiveFlags = 0;
-        float exclusiveRadius = 0.0f;              // only read once exclusiveFlags != 0
+        float exclusiveRadius = 0.0f;
         unsigned index = 0;
         for (; index < result.Count; ++index)
         {
@@ -180,7 +162,6 @@ namespace CmnUniverse
         return combined | exclusiveFlags;
     }
 
-    // Combine every overlapping zone's flags, including all overlapping object zones.
     // Retail: 0x0633b230
     unsigned CSystem::GetNestedProperties(Geometry::Sphere const* query) const
     {
@@ -201,7 +182,6 @@ namespace CmnUniverse
         return combined;
     }
 
-    // The smallest-radius zone containing point.
     // Retail: 0x0633b350
     Universe::IZone const* CSystem::GetSmallestZoneAt(Vector const* point) const
     {
@@ -236,8 +216,6 @@ namespace CmnUniverse
         return best;
     }
 
-    // As GetSmallestZoneAt for physical zones; the radius test comes before the
-    // containment test.
     // Retail: 0x0633b4b0
     Universe::IZone const* CSystem::GetSmallestPhysicalZoneAt(Vector const* point) const
     {
@@ -274,8 +252,6 @@ namespace CmnUniverse
         return best;
     }
 
-    // As GetSmallestPhysicalZoneAt with a property filter and a query radius of
-    // PROPERTY_QUERY_RADIUS.
     // Retail: 0x0633b620
     Universe::IZone const* CSystem::GetSmallestZoneWithPropertiesAt(Vector const* point, unsigned mask) const
     {
@@ -318,7 +294,6 @@ namespace CmnUniverse
         return (int)m_Connections.size();
     }
 
-    // Returns true when it copied, as GetSystemObject does.
     // Retail: 0x0633b7b0
     bool CSystem::GetConnection(unsigned index, Universe::SystemConnection* out) const
     {
@@ -328,7 +303,6 @@ namespace CmnUniverse
         return true;
     }
 
-    // Reloads the shared object pool unless it already holds this system.
     // Retail: 0x0633b7f0
     int CSystem::GetObjectCount() const
     {
@@ -340,8 +314,6 @@ namespace CmnUniverse
         return (int)g_SystemObjectPool.size();
     }
 
-    // GetObjectCount is called virtually, so it reloads the pool when
-    // needed.
     // Retail: 0x0633b840
     bool CSystem::GetSystemObject(unsigned index, Universe::SystemObject* out) const
     {
@@ -396,4 +368,3 @@ namespace CmnUniverse
         return m_SpaceMusicID;
     }
 }
-

@@ -1,14 +1,11 @@
-// Helpers shared by Zone.cpp and ZoneCull.cpp: the zone geometry records (segment, frame,
-// ellipsoid), the vector helpers and the ellipsoid radius helpers.
-//
-// Private to those two files. The functions are inline.
+// The shapes and vector functions that Zone.cpp and ZoneCull.cpp share.
 //
 // Retail: Common.dll, Common\Systems.cpp.
 
 #pragma once
 
 #include "Zone.h"
-#include "Common/Archetype.h" // CacheString
+#include "Common/Archetype.h"
 
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
@@ -23,30 +20,25 @@
 
 char const ZONE_TYPE_NOT_SUPPORTED[] = "PCI - zone type not supported!\n";
 
-// A point closer than this to an ellipsoid's centre has no direction; its distance is the
-// negative smallest radius (CZone::GetDistance, ZoneEllipsoid::SignedDistance).
+// A point this close to the centre has no direction. Its distance is the smallest radius, negative.
 constexpr double NEAR_CENTRE_LENGTH = 1.0e-4;
-// ZoneEllipsoid::RadiusAlong: a radius product at most this gives the radius 0.
 constexpr double MIN_ELLIPSOID_PRODUCT = 1.0e-4;
 
-// The segment every clip function takes: {start, end}.
 struct ZoneSegment
 {
     Vector Start;
     Vector End;
 };
 
-// A plane as CullPlane::Set builds it: unit normal, then the offset along it.
+// Normal has the length 1. d is the distance of the plane from the origin.
 struct CullPlane
 {
     Vector Normal;
     float d;
 
-    // The plane through point with normal n (ZoneCull.cpp).
     void Set(Vector const& point, Vector const& n);
 };
 
-// The ellipsoid the zone distance, radius and cull functions work on.
 struct ZoneEllipsoid
 {
 private:
@@ -59,15 +51,13 @@ public:
     Matrix const& GetOrientation() const { return m_Orientation; }
     Vector const& GetPos() const { return m_Pos; }
 
-    // The orientation, then the position.
     void SetFrame(Matrix const& orientation, Vector const& pos)
     {
         m_Orientation = orientation;
         m_Pos = pos;
     }
 
-    // Each column of the matrix copy is scaled by that axis's squared radius
-    // (r*r kept on the x87 stack).
+    // m_Scaled has each axis multiplied by its squared radius.
     void SetRadii(Vector const& radii)
     {
         m_Scaled = m_Orientation;
@@ -82,7 +72,6 @@ public:
         }
     }
 
-    // The smallest radius.
     float MinRadius() const
     {
         float const r0 = m_Radius[0];
@@ -99,7 +88,7 @@ public:
         return r2;
     }
 
-    // The ellipsoid's radius along a unit local direction.
+    // dir has the length 1.
     double RadiusAlong(Vector const& dir) const
     {
         double const a = (double)(m_Radius[0]) * m_Radius[0];
@@ -115,15 +104,12 @@ public:
         return sqrt(product) / sum;
     }
 
-    // Which side of plane the ellipsoid lies (ZoneCull.cpp).
     int PlaneSide(CullPlane const& plane) const;
 
-    // point's distance outside the surface (ZoneCull.cpp).
+    // Negative inside.
     double SignedDistance(Vector const& point) const;
 };
 
-
-// {x, y, z}.
 inline Vector MakeVector(float x, float y, float z)
 {
     Vector result;
@@ -133,37 +119,31 @@ inline Vector MakeVector(float x, float y, float z)
     return result;
 }
 
-// a - b, per component, float stores.
 inline Vector Vec3Sub(Vector const& a, Vector const& b)
 {
     return MakeVector(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
-// a + b, per component, float stores.
 inline Vector Vec3Add(Vector const& a, Vector const& b)
 {
     return MakeVector(a.x + b.x, a.y + b.y, a.z + b.z);
 }
 
-// v * s, per component, float stores.
 inline Vector Vec3Scale(Vector const& v, float s)
 {
     return MakeVector(s * v.x, s * v.y, s * v.z);
 }
 
-// sqrt((x*x + y*y) + z*z), left on the stack.
 inline double VecLength(Vector const& v)
 {
     return sqrt(((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z);
 }
 
-// (x*x + y*y) + z*z, left on the stack.
 inline double VecLengthSq(Vector const& v)
 {
     return ((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z;
 }
 
-// Each component *= s, float stores.
 inline void VecScaleInPlace(Vector& v, float s)
 {
     v.x = s * v.x;
@@ -171,13 +151,12 @@ inline void VecScaleInPlace(Vector& v, float s)
     v.z = s * v.z;
 }
 
-// ZoneFrame::ClampPointToBoxSurface on a frame whose dim holds the half extents.
+// dim has half of the size.
 inline bool ClampToBoxSurface(ZoneFrame& frame, Vector const& src, Vector& dst)
 {
     return frame.ClampPointToBoxSurface(&src, &dst);
 }
 
-// The frame every shape builds from the zone (its orientation and position).
 inline ZoneFrame GetZoneFrame(Universe::IZone const& zone)
 {
     ZoneFrame frame;
@@ -194,8 +173,7 @@ inline void ZoneTypeNotSupported(const char* file, int line)
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", file, line, ZONE_TYPE_NOT_SUPPORTED);
 }
 
-// The ring's surface scale along a unit tube direction w, inlined in GetSurfacePoint and
-// ClassifyPoint.
+// From the middle of the ring's cross section to its surface. w has the length 1.
 inline double RingSurfaceScale(Vector const& size, Vector const& w)
 {
     double const halfH = (double)size.z * 0.5;

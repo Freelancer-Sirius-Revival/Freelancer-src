@@ -1,10 +1,4 @@
-// CZone: the one implementation of Universe::IZone in Common.dll (a zone of a star system).
-//
-// Common-internal: nothing outside Common.dll constructs, destroys or names a CZone; other
-// modules see IZone only (Universe.h). The universe loader builds one on its stack per [Zone]
-// block and copies it by value into the zone map. The zone's data is on IZone (see the comment
-// on IZone), so CZone adds no members.
-// Bodies are in src/Game/Common/Universe/Zone.cpp.
+// CZone, a zone of a star system.
 //
 // Retail: Common.dll, struct ZONE.
 
@@ -17,12 +11,8 @@ class INIReader;
 struct CZone : Universe::IZone  // retail: ZONE
 {
     CZone();
-    // Takes over the mesh handle and the loot record: other keeps neither, so only the new zone
-    // releases them.
+    // Takes the mesh handle and the loot record from other.
     CZone(CZone&& other);
-    // Non-virtual.
-    // Releases the mesh handle through DALib::g_Engine and frees
-    // the owned loot record; the population buffer goes with IZone::m_Population.
     ~CZone();
 
     double GetImmersion(Vector const& point) const override;
@@ -62,14 +52,12 @@ struct CZone : Universe::IZone  // retail: ZONE
     void SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry) override;
     void SetVisit(unsigned char newVisit) override;
 
-    // The [Zone] block's values (Universe.cpp); the system id is not set here.
+    // The keys of a [Zone]. SystemID is not set.
     void ReadZoneValues(INIReader& reader);
 
 private:
-    // Used by the move constructor only: two copies would both release the mesh handle and the
-    // loot record.
+    // A copy would release the mesh handle and the loot record a second time.
     CZone(CZone const& other) = default;
 
-    // ClassifyPoint's box case, returned unrounded like ClassifyPoint.
     double ClassifyBox(Vector const& point) const;
 };
