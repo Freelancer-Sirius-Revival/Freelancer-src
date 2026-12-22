@@ -94,9 +94,12 @@ namespace
     constexpr unsigned DRAW_BUCKET_COUNT = 5;
 
     // A queue node's GetCategory.
-    constexpr int DRAW_CATEGORY_SHIP = 0;
-    constexpr int DRAW_CATEGORY_SOLAR = 1;
-    constexpr int DRAW_CATEGORY_OTHER = 2;
+    enum DrawCategory : int
+    {
+        DRAW_CATEGORY_SHIP = 0,
+        DRAW_CATEGORY_SOLAR = 1,
+        DRAW_CATEGORY_OTHER = 2,
+    };
 
     // The solar types of the celestial bodies: with option PLANETS off they are not drawn, and
     // without a star sphere their distance is taken from the surface.
@@ -189,7 +192,7 @@ namespace
     // Allocation is ZItemAlloc by size; release is plain free() (ClearBuckets,
     // SpaceDrawQueueRelease) -- there is no destructor, and nothing ever returns a node to
     // either Heap. The drain calls Draw. The draw queue never calls GetCategory; it returns the
-    // item's category (game objects: ship 0, solar 1; everything else 2).
+    // item's DrawCategory.
     enum DrawNodeKind : uintptr_t
     {
         DRAW_NODE_GAMEOBJ = 0,
@@ -200,7 +203,7 @@ namespace
     struct CFZItem
     {
         virtual void Draw(CSpaceCamera* cam) = 0;
-        virtual int GetCategory() = 0;
+        virtual DrawCategory GetCategory() = 0;
         float DistSq;           // sort key
         void* Object;           // Gameobj* / CNebulaEffect* / FCliAsteroid* / CTexturePanels*
     };
@@ -212,7 +215,7 @@ namespace
         void Draw(CSpaceCamera* cam) override;
         // DRAW_CATEGORY_OTHER.
         // Retail: 0x00517320
-        int GetCategory() override { return DRAW_CATEGORY_OTHER; }
+        DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
         CNebulaEffect* Nebula() const { return static_cast<CNebulaEffect*>(Object); }
     };
 
@@ -223,7 +226,7 @@ namespace
         void Draw(CSpaceCamera* cam) override;
         // The object's ClientGameobjKind: SHIP -> DRAW_CATEGORY_SHIP, SOLAR ->
         // DRAW_CATEGORY_SOLAR, anything else -> DRAW_CATEGORY_OTHER.
-        int GetCategory() override;
+        DrawCategory GetCategory() override;
         CClientGameobj* Gameobj() const
         {
             return static_cast<CClientGameobj*>(static_cast<IObjInspect*>(Object));
@@ -238,7 +241,7 @@ namespace
         void Draw(CSpaceCamera* cam) override;
         // DRAW_CATEGORY_OTHER.
         // Retail: 0x00517320
-        int GetCategory() override { return DRAW_CATEGORY_OTHER; }
+        DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
         CliAsteroid* Field() const { return static_cast<CliAsteroid*>(Object); }
         unsigned LODWord;       // piece index
     };
@@ -251,7 +254,7 @@ namespace
         void Draw(CSpaceCamera* cam) override;
         // DRAW_CATEGORY_OTHER.
         // Retail: 0x00517320
-        int GetCategory() override { return DRAW_CATEGORY_OTHER; }
+        DrawCategory GetCategory() override { return DRAW_CATEGORY_OTHER; }
         CTexturePanels* Panels() const { return static_cast<CTexturePanels*>(Object); }
         unsigned LODWord;       // piece index
     };
@@ -1376,7 +1379,7 @@ namespace
     }
 
     // Retail: 0x0051f780
-    int CFZItemGameObject::GetCategory()
+    DrawCategory CFZItemGameObject::GetCategory()
     {
         ClientGameobjKind const managerKind =
             Gameobj()->GetManagerKind();
