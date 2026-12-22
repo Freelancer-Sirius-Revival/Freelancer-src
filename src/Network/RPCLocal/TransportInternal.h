@@ -22,7 +22,7 @@ class IChatServer;
 
 // freelancer.exe calls IServerImpl, which queues packets of channel 1 or 3 for the server.
 // Server.dll calls the client proxy, which queues packets of channel 1 or 2 for the client.
-// IServerImpl::Update empties both queues. See docs/re/rpclocal.md.
+// IServerImpl::Update empties both queues. See docs/re/server.md.
 
 // The session's packet factory, created on the first call. The caller gets no reference.
 CPacketFactory* RPCGetPacketFactory();

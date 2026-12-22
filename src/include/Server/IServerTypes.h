@@ -349,7 +349,7 @@ struct SetManeuverInfo // retail: XSetManeuver
     unsigned int ManeuverID;
 };
 
-// The base of the packets (RPC/Packet.h; docs/re/rpclocal.md).
+// The base of the packets (RPC/Packet.h; docs/re/server.md).
 class CDAPacket;
 
 class EquipDescList;

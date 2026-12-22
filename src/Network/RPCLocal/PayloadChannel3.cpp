@@ -20,7 +20,7 @@
 // A value that the packet carries wider or narrower than the argument is cut or widened without a
 // test. GFREQUESTSHIPINFO is registered, but nothing sends it and it has no codec.
 //
-// The packets and their numbers are listed in docs/re/rpclocal.md.
+// RPC/Packet.h lists the packets and their numbers.
 
 // Helpers local to this file.
 namespace

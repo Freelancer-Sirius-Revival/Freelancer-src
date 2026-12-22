@@ -2,7 +2,7 @@
 
 This page lists, for contributors who change a packet class or a codec, the packet fields that the original encoders and decoders handle inconsistently and what the decomp does in each case. Original and rebuilt clients and servers must agree on every byte of a packet, so the decomp keeps these encodings and checks malformed packets in the receivers.
 
-[Single-player RPC](rpclocal.md) passes packet pointers between the client and server. The original `rpclocal.dll` also contains field encoders and decoders. The decomp [omits the unused local codecs](../deviations.md#local-rpc-packet-encoding). Multiplayer uses the remote DLLs' own codecs.
+[Single-player RPC](server.md#in-single-player) passes packet pointers between the client and server. The original `rpclocal.dll` also contains field encoders and decoders. The decomp [omits the unused local codecs](../deviations.md#local-rpc-packet-encoding). Multiplayer uses the remote DLLs' own codecs.
 
 - Unqualified addresses refer to the original `rpclocal.dll`. See `Containers.cpp`, `Transport.cpp` and `PayloadChannel*.cpp` under `src/Network/RPCLocal/` for the local packet classes.
 - Channel 1 is `FLPACKET_COMMON_*` (both directions), channel 2 is `FLPACKET_SERVER_*` (server to client), and channel 3 is `FLPACKET_CLIENT_*` (client to server).

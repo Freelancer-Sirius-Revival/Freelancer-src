@@ -212,7 +212,7 @@ sequenceDiagram
   %% anchor Sys -> CSystemContainer::LoadSystemComponents
 ```
 
-[re/dacom.md](../re/dacom.md) and [re/system.md](../re/system.md) document registration and lookup in detail, and [cross_dll_protocol.md](../cross_dll_protocol.md) the interface calls between modules.
+[re/dacom.md](../re/dacom.md) documents registration and lookup in detail, and [cross_dll_protocol.md](../cross_dll_protocol.md) the interface calls between modules.
 
 ### Server rendering components
 
@@ -277,10 +277,10 @@ The game holds one [[IServer]] pointer. Its 92 methods include `Startup`, `Updat
 | `IServer` | [[Server::IServerImpl]] in `Server.dll` | [[rpclocal::IServerImpl]] in `rpclocal.dll`, in the game's process | [[CRemoteServerImpl]] in `remoteserver.dll`, in the game's process |
 | `IClient` | [[IClientImpl]] in `freelancer.exe` | [[CLocalClientProxy]] in `rpclocal.dll`, in the game's process | [[CClientImpl]] in `RemoteClient.dll`, in the server's process |
 
-Both proxies use the same packet numbers and channels: channel 1 carries messages valid in either direction, channel 2 server messages and channel 3 client messages ([re/rpclocal.md](../re/rpclocal.md)).
+Both proxies use the same packet numbers and channels: channel 1 carries messages valid in either direction, channel 2 server messages and channel 3 client messages ([packets](../re/server.md#packets)).
 
 - **Single player.** Most requests enter a queue as packet pointers. [[rpclocal::IServerImpl::Update]] first delivers the queued replies to [[IClientImpl]], then [[RPCClientPump]] delivers the queued requests to `Server.dll`. A request queued before `Update` therefore reaches the server in the same frame, and its reply reaches the game in the next frame's `Update`. `Startup`, `Connect`, `DisConnect`, `Shutdown` and `ElapseTime` call `Server.dll` directly.
-- **Multiplayer.** [[CRemoteServerImpl::PushToServer]] encodes each request and sends it at once through DALib's DirectPlay client, which compresses it with zlib. On the next server tick, [[HandleClientPacket]] dispatches the matching `IServer` call. [[CClientImpl::PushToClient]] encodes and sends the reply. On the next client frame, [[CRemoteServerImpl::DecodeReceivedPackets]] decodes it and calls [[IClientImpl]]. [Server security](../security.md) documents the checks that `FLServer.exe` applies to these packets.
+- **Multiplayer.** [[CRemoteServerImpl::PushToServer]] encodes each request and sends it at once and uncompressed through DALib's DirectPlay client. On the next server tick, [[HandleClientPacket]] dispatches the matching `IServer` call. [[CClientImpl::PushToClient]] encodes the reply and queues it; [DALib sends the queue in compressed blocks](../re/server.md#sending-on-the-server). On the next client frame, [[CRemoteServerImpl::DecodeReceivedPackets]] decodes it and calls [[IClientImpl]]. [Server security](../security.md) documents the checks that `FLServer.exe` applies to these packets.
 
 The diagram shows two independent calls: a weapon fire request from the game to the server, and a ship creation message from the server to the game.
 

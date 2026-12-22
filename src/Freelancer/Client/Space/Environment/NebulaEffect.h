@@ -1,5 +1,5 @@
 // The nebula renderable (CNebulaEffect) with its cloud, puff and zone
-// components. See docs/re/freelancer.md (Space section).
+// components.
 //
 // Retail: freelancer.exe, Client\Space\Nebula.cpp.
 

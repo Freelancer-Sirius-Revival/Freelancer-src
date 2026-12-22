@@ -1,7 +1,7 @@
 // The options of the debug menu. Freelancer 1.1 does not contain the menu, so an option keeps its
 // default unless `option = <name>, <value>` in [Developer] of freelancer.ini (DeveloperSwitches.h)
 // or a key of decomp_extended.ini ([Hud] hide_key, [TargetPanel] switch_to_target_toggles_top_down)
-// changes it. See docs/re/freelancer.md.
+// changes it.
 //
 // Retail: freelancer.exe, the option table.
 
