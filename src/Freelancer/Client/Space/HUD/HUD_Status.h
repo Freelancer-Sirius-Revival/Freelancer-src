@@ -1,4 +1,4 @@
-// Declarations of the player-status panel (CHUD_Status) and the accessors of its one instance.
+// [Status]: the status panel.
 //
 // Retail: freelancer.exe, Client\Space\HUD_Status.cpp.
 
@@ -20,24 +20,19 @@ class INIReader;
 class CHUD_Status;
 class CNNTextControl;
 
-// The one CHUD_Status, set by its constructor and cleared by its destructor. Readers do not
-// test it for null.
+// Null when hud.ini has no [Status]. Most callers do not test it.
 CHUD_Status* GetHUDStatus();
 
-// TurretView / RearView of the one CHUD_Status.
 bool HUDStatusIsTurretView();
 bool HUDStatusIsRearView();
 
-// In the turret view the steering keys turn the camera and the keyboard's steering direction is
-// refused (SetPlayerBehaviorDirectionGated); cleared, they steer the ship there. [TurretView]
-// steering_keys_turn_camera of decomp_extended.ini; defined in HUD_Status.cpp.
+// The steering keys turn the camera in the turret view, not the ship ([TurretView]
+// steering_keys_turn_camera).
 extern bool g_TurretViewKeysTurnCamera;
 
-// The player-status panel ([Status] section): the weapon list, the repair and battery counts,
-// the special-mode captions, the panel's expand / collapse animation and its command handler.
+// Weapon list, nanobots and batteries, captions of the flight modes, and the commands for all of
+// them.
 
-// The heap caption CHUD_Status::m_Caption (the HUDWideText that HUDBuildObjectCaption fills).
-// The constructor zeroes both words; the destructor frees the text and zeroes them again.
 struct HUDStatusCaption : HUDWideText
 {
     HUDStatusCaption();
@@ -48,18 +43,17 @@ private:
     HUDStatusCaption& operator=(HUDStatusCaption const&) = delete;
 };
 
-// One row of the status panel's weapon list (RebuildWeaponList).
+// A row of the weapon list.
 struct HUDStatusWeapon
 {
-    unsigned short SubID;   // the launcher's equipment id
-    int AmmoCount;          // CELauncher::GetAmmoCount
-    int IDsName;            // the launcher archetype's IDsName
-    bool Active;           // CEquip::IsActive
-    std::string Hardpoint;  // the launcher's hardpoint name
-    int SortKey;            // FindHardpointRow(Hardpoint): the ShipView hp-type table row
+    unsigned short SubID;
+    int AmmoCount;
+    int IDsName;
+    bool Active;
+    std::string Hardpoint;  // name of the hardpoint
+    int SortKey;            // from FindHardpointRow
 };
 
-// One entry of FindHardpointRow's hardpoint -> hp-type-row cache.
 struct HUDStatusHPRow
 {
     std::string Hardpoint;
@@ -69,140 +63,104 @@ struct HUDStatusHPRow
 int const HUD_WEAPON_ROWS = 10;
 
 
-class CHUD_Status : public CHUDTargetBase, public CButtonScaler  // retail: HUD_Status
+class CHUD_Status : public CHUDTargetBase, public CButtonScaler
 {
 public:
-    // The reader is not read.
     explicit CHUD_Status(INIReader& reader);
     ~CHUD_Status() override;
 
-    // CHUDItem::SetTarget, then the view object and the weapon groups' ship.
     void SetTarget(IObjRW* newTarget) override;
-    // Open (mover, then scaler) or close (scaler, then mover).
+    // Starts the animation that opens or closes the panel.
     void ToggleExpanded() override;
-    // SetVisible(!hide) on the weapon rows and the scroll bar (while m_ShowWeaponList), then on
-    // m_ViewPanel and m_CloseButton.
     void HideExpandedControls(bool hide) override;
 
-    // A press of WIN3D_MOUSE_LEFT on a sub-target toggles that launcher; every event is
-    // consumed.
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // The close button, weapon-row clicks and the scroll bar; everything except the close
-    // button goes on to CHUDTargetBase::SetProperty.
     intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
-    // The second and the last stage of ToggleExpanded's open / close.
+    // Next step of the animation.
     void OnMoveFinished() override;
     void OnScaleFinished() override;
 
-    // Toggle launcher subID and update the ship's temporary selection or current group.
     void ToggleLauncher(unsigned short subID);
 
-    // Build the panel's controls.
     bool Create(CWin3D* newParent, void* data) override;
     void Draw() override;
     void PostDraw() override;
 
-    // Rebuild m_Weapons, clamp m_WeaponTopRow and colour the visible
-    // rows (the active launcher's colour, pulsed under the cursor). Called by Draw.
     void RefreshWeaponRows();
 
-    // The session-flag and mouse-flight latches, the special-mode captions,
-    // After CHUDTargetBase::Update, refresh the ship-state bytes, repair and battery
-    // counts, loot button and rows at the configured interval.
     void Update() override;
 
-    // Show / hide and word the two special-mode captions for the
-    // turret view, the rear view, mouse flight and the tradelane.
+    // Turret view, rear view, mouse flight.
     void UpdateSpecialModeCaptions();
 
-    // The nanobot and shield-battery counts of the player's equipment list, capped at 999, into
-    // m_RepairCountText / m_BatteryCountText.
     void UpdateRepairBatteryCounts();
 
-    // True when the player ship, out of cruise and of a tradelane and allowed user steering,
-    // has loot within 1000 m that it has cargo room for.
+    // Loot that fits into the hold lies in range, and the ship is not in cruise or in a trade
+    // lane.
     bool IsLootInReach();
 
-    // RebuildWeaponList, clamp m_WeaponTopRow, fill and show up to 10
-    // rows from it, size the scroll bar, hide the rest.
     void ShowWeaponRows();
 
-    // The status panel's commands: afterburner, auto-level / avoidance, the panel and list toggles, fire
-    // weapon 1..10, select / fire / store weapon groups 1..6, missiles / torpedoes / cruise
-    // disruptors, mines, countermeasures, nanobots, batteries and tractor-all. False while
-    // there is no server, the HUD may not pick, or the player is not a ship; true otherwise
-    // for every id of its switch.
+    // False without a server or a ship, or while the interface has the mouse.
     bool OnEvent(unsigned msgID) override;
 
-    // The kind of FireSeekerGuns.
     enum SeekerKind
     {
         SEEKER_MISSILE = 0,
         SEEKER_TORPEDO = 1,
         SEEKER_CRUISE_DISRUPTOR = 2
     };
-    // Fire the player's seeker-munition guns of one kind in a single FireWeapons call at the
-    // targetable-objects aim point: SEEKER_MISSILE (neither of the others), SEEKER_TORPEDO
-    // (mounted on a torpedo hardpoint type), SEEKER_CRUISE_DISRUPTOR.
+    // Fires all launchers of this kind at the aim point.
     void FireSeekerGuns(SeekerKind kind);
 
-    // Fire weapon group `group` at the aim point: every active launcher (null id list) when
-    // group is m_ActiveWeaponGroup, else the group's launchers.
+    // Fires at the aim point.
     void FireWeaponGroup(int group);
 
-    // Every loot within 1000 m, ordered by value (volume 0 first, then nanobots / batteries,
-    // then by good price), handed to the ship's tractor.
     void TractorInAllLoot();
 
-    // Rebuild m_Weapons from the player ship's guns, mine droppers and countermeasure
-    // droppers, ordered by SortKey, then by hardpoint name (case-insensitive).
+    // Sorted by hardpoint type, then by hardpoint name.
     void RebuildWeaponList();
 
-    // The ShipView hp-type table row of the highest hp type the player ship's archetype allows
-    // on hardpoint; cached per name in m_HPRowCache. 0 when nothing fits.
+    // Row of the table of hardpoint types, 0 when nothing fits.
     int FindHardpointRow(char const* hardpoint);
 
 
 private:
     bool m_PendingWeaponGroupInit;
-    // Selected group (0..5), or -1 for a temporary selection. Only a selected
-    // group can use the ship's active launchers in place of its stored list.
+    // 0 to 5, or -1 when the active weapons are no stored group.
     int m_ActiveWeaponGroup;
-    CWinControl* m_WeaponText[HUD_WEAPON_ROWS];        // "WeaponText%d" (Create)
-    CNNTextControl* m_WeaponNumberText[HUD_WEAPON_ROWS]; // "WeaponNumberText%d"
-    CNNTextControl* m_AmmoText[HUD_WEAPON_ROWS];       // "AmmoText%d"
-    CWinControl* m_CloseButton;       // "StatusCloseButton"
+    CWinControl* m_WeaponText[HUD_WEAPON_ROWS];
+    CNNTextControl* m_WeaponNumberText[HUD_WEAPON_ROWS];
+    CNNTextControl* m_AmmoText[HUD_WEAPON_ROWS];
+    CWinControl* m_CloseButton;
     float m_RefreshTimer;
     std::vector<HUDStatusWeapon> m_Weapons;
-    CWinControl* m_MinimizedFrame;    // "StatusMinimizedFrame"
-    // HideExpandedControls touches the weapon rows while set.
+    CWinControl* m_MinimizedFrame;
+    // The open panel shows the weapons.
     bool m_ShowWeaponList;
     bool m_LastShowWeaponList;
-    CWinControl* m_RepairButton;      // "HudRepairButton"
-    CWinControl* m_RepairCountText;   // "RepairCountText"
-    CWinControl* m_UseBatteryButton;  // "UseBatteryButton"
-    CWinControl* m_BatteryCountText;  // "BatteryCountText"
+    CWinControl* m_RepairButton;
+    CWinControl* m_RepairCountText;
+    CWinControl* m_UseBatteryButton;
+    CWinControl* m_BatteryCountText;
 public:
-    // The turret view is up. Flipped by the space state's command switch, not by OnEvent. Read
-    // by CHUD_Steer::Render, ClientShipGameobj.cpp, UpdateSpecialModeCaptions and OnEvent
-    // USER_REMAPPABLE_LEFT..USER_REMAPPABLE_DOWN.
+    // Changed by the space state (SpaceApp.cpp).
     bool TurretView;
-    // The rear view is up -- the key-down byte of the USER_REARVIEW_CAMERA_MODE record,
-    // cleared by USER_REARVIEW_CAMERA_MODE_OFF (the same switch).
+    // Changed by the space state while the key is held.
     bool RearView;
 private:
-    CWinControl* m_SpecialModeText;       // "SpecialModeText"
-    CWinControl* m_SpecialModeTextCancel; // "SpecialModeTextCancel"
-    CUIScroll* m_WeaponListScroll;    // "WeaponListScroll"
-    int m_WeaponTopRow;              // first m_Weapons row shown
+    CWinControl* m_SpecialModeText;
+    CWinControl* m_SpecialModeTextCancel;
+    CUIScroll* m_WeaponListScroll;
+    int m_WeaponTopRow;              // first visible row
     bool m_PendingExpandedSync;
     bool m_DockingOrTradeLaneCaption;
-    HUDStatusCaption m_Caption;     // filled by HUDBuildObjectCaption (Update)
-    CWinControl* m_LootButton;        // "LootButton"
+    HUDStatusCaption m_Caption;
+    CWinControl* m_LootButton;
     std::vector<HUDStatusHPRow> m_HPRowCache;
 
-    // One shared digit per group, drawn beside each visible row that belongs to it.
+    // Shared by all rows.
     FontString m_GroupDigits[WEAPON_GROUP_COUNT];
     unsigned m_RowGroups[HUD_WEAPON_ROWS] = {};
     int m_GroupOrder[WEAPON_GROUP_COUNT] = {0, 1, 2, 3, 4, 5};

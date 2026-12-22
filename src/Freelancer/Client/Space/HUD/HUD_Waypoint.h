@@ -1,8 +1,6 @@
-// CHUD_Waypoint / [Waypoint]: the waypoint the player flies to, either one of the player's own
-// waypoints (the list in PlayerSpawn.h) or a point of the current best path (BestPath.h). The
-// point is a client-side Solar ("waypoint" archetype, nickname "waypoint_target<n>") that the
-// element spawns, targets, spins and scales, and replaces with the next point once the ship
-// gets within 150 m.
+// [Waypoint]: the waypoint the player flies to, from the player's own list (PlayerSpawn.h) or
+// from the best path (BestPath.h). A solar that only the client knows marks it in space. When the
+// ship arrives, the next one follows.
 //
 // Retail: freelancer.exe, class HUD_Waypoint.
 
@@ -17,63 +15,48 @@ class INIReader;
 class Vector;
 struct IObjRW;
 
-class CHUD_Waypoint : public CHUDItem, public CWinControl  // retail: HUD_Waypoint
+class CHUD_Waypoint : public CHUDItem, public CWinControl
 {
 public:
-    // The reader is not read.
     explicit CHUD_Waypoint(INIReader& reader);
     ~CHUD_Waypoint() override;
 
-    // Keep, advance or drop the waypoint, spin it.
     void Render(CSpaceCamera* camera, float deltaSeconds) override;
 
-    // SetOffset(0, 0, -1), SetPosition(Placement.translation), CWin3D::Create.
     bool Create(CWin3D* newParent, void* data) override;
-    // Shown only with the cursor drawn, the HUD options on and a player ship; the child walk
-    // only then.
     void Update() override;
-    // The show half of Update, then CWin3D's inactive walk.
     void UpdateInactive() override;
 
-    // Make pos the waypoint: user / index / id say which list entry it is. The same entry at
-    // (within 2 m) the same place only re-targets it; otherwise the old waypoint Solar is
-    // released and a new one is spawned and targeted.
+    // Marks this position and targets it. user is true for a waypoint of the player. index and id
+    // are those of its list.
     void SetWaypoint(Vector const* pos, bool user, int index, int id);
-    // With a live waypoint: its list and index, true.
+    // False without a waypoint.
     bool GetWaypointEntry(bool* outUser, int* outIndex);
-    // A live waypoint within 2 m of Pos on every axis. Called by the
-    // contact list.
+    // The active waypoint lies within 2 m on each axis.
     bool IsWaypointAt(Vector const* pos);
-    // Returns m_Scale.
     float GetScale() const;
-    // The waypoint Solar's IObjRW, or null.
+    // Null without a waypoint.
     IObjRW* GetWaypointObject() const;
-    // Returns m_Active.
     bool IsActive() const;
 
     BaseWatcher const& GetWaypoint() const { return m_Waypoint; }
     BaseWatcher& GetWaypoint() { return m_Waypoint; }
 
-    // The live CHUD_Waypoint, or null.
+    // Null when there is none.
     static CHUD_Waypoint* GetInstance();
 
-    // The player's waypoint list was emptied: with a live, active waypoint and a player ship,
-    // clear the ship's target (IObjAffect::SetTarget(nullptr, SUBOBJ_ID_NONE, player
-    // connection)).
+    // Clears the target of the ship when it is the waypoint.
     static void OnPlayerWaypointsCleared();
 
-    // 1 when the waypoint has a Solar, else 0.
+    // 0 or 1.
     static int GetObjectCount();
-    // Object objectIndex of that list: the waypoint Solar for 0, null otherwise.
+    // Null for every index except 0.
     static IObjRW* GetObjectAt(int objectIndex);
 
-    // Make best-path point index the waypoint: target the object its record names, else put
-    // the waypoint at the record's position. Render calls it with 0 when a best-path waypoint
-    // is lost.
+    // Flies to this point of the best path.
     static void SelectBestPath(int index);
 
-    // Make the player's waypoint index the waypoint: a waypoint on an object targets that
-    // object; otherwise SetWaypoint(&Pos, true, index, AutoID).
+    // Flies to this waypoint of the player.
     static void SelectPlayerWaypoint(int index);
 
 private:
@@ -82,15 +65,15 @@ private:
     void OnWaypointReached();
     void SpinWaypoint(float deltaSeconds);
 
-    BaseWatcher m_Waypoint;          // the waypoint Solar
-    int m_SpawnCounter;              // -1; "waypoint_target%d" uses it, then ++
-    float m_SpinAngle;               // degrees, += 250 * deltaSeconds in Render
-    bool m_User;                    // true: a player waypoint, false: a best-path point
-    int m_Index;                     // the entry's index in its list
-    float m_Scale;                   // 1.0; 0 inside 15 m, distance / 100 inside 100 m
-    bool m_Reached;                 // the "objective_reached" latch
-    int m_ID;                        // -1; the player waypoint's AutoID
-    bool m_Active;                  // the waypoint is targeted
+    BaseWatcher m_Waypoint;
+    int m_SpawnCounter;              // number in the nickname of the next object
+    float m_SpinAngle;               // degrees
+    bool m_User;                    // false for a point of the best path
+    int m_Index;                     // in its list
+    float m_Scale;                   // 1, or less within 100 m
+    bool m_Reached;                 // the arrival was reported
+    int m_ID;                        // AutoID of a waypoint of the player
+    bool m_Active;                  // the waypoint is the player's target
 
 private:
     CHUD_Waypoint(CHUD_Waypoint const&) = delete;

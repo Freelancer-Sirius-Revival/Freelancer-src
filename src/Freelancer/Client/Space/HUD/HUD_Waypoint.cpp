@@ -1,6 +1,4 @@
-// The waypoint element: spawns, targets, spins and replaces the waypoint solar the player flies
-// to.
-//
+// The object in space that marks the waypoint the player flies to.
 // The class is declared in HUD_Waypoint.h.
 //
 // Retail: freelancer.exe, class HUD_Waypoint.
@@ -44,7 +42,6 @@ namespace
 
     unsigned const VOICE_OBJECTIVE_REACHED = CreateID("objective_reached");
 
-    // DEGREES_TO_RADIANS_FLOAT is pi / 180 rounded to float; SAME_SPOT_AXIS is a double.
     float const SCALE_ZERO_DISTANCE = 15.0f;
     float const SCALE_FULL_DISTANCE = 100.0f;
     float const SCALE_PER_METER = 0.01f;
@@ -52,7 +49,6 @@ namespace
     float const SPIN_DEG_PER_SECOND = 250.0f;
     double const SAME_SPOT_AXIS = 2.0;
 
-    // The keys of [Waypoint].
     float s_ReachedDistance = 150.0f;
     float s_InactiveReachedDistance = 300.0f;
 
@@ -72,20 +68,17 @@ namespace
 
     DecompExtended::Registration s_WaypointKeysRegistration(WAYPOINT_KEYS);
 
-    // The NN voice queue (NNMessaging.cpp).
     void QueueWaypointVoice(unsigned voiceID)
     {
         NNVoiceEnqueue(voiceID, false);
     }
 
-    // The client gameobj behind a watched IObjRW.
     CClientGameobj* AsGameobj(IObjRW* obj)
     {
         return static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(obj));
     }
 
-    // The release sequence of the waypoint Solar: with a watched waypoint,
-    // MarkForRemoval(true), then the watcher dropped.
+    // Removes the object of the waypoint from the world.
     void ReleaseWaypointObject(BaseWatcher& watcher)
     {
         IObjRW* const obj = WatchedObject(watcher);
@@ -95,7 +88,6 @@ namespace
         watcher.Set(nullptr);
     }
 
-    // sqrt(dz*dz + dy*dy + dx*dx).
     double Distance(Vector const& a, Vector const& b)
     {
         double const dx = (double)a.x - b.x;
@@ -104,7 +96,6 @@ namespace
         return sqrt(dz * dz + dy * dy + dx * dx);
     }
 
-    // SetWaypoint's summation order: sqrt(dx*dx + dy*dy + dz*dz).
     double DistanceXFirst(Vector const& a, Vector const& b)
     {
         double const dx = (double)a.x - b.x;
@@ -113,9 +104,8 @@ namespace
         return sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    // The first player waypoint of the player's system within s_InactiveReachedDistance (300 m)
-    // counts as reached: it and every entry before it are removed. A waypoint in another system at
-    // the same coordinates is not reached.
+    // Removes the first waypoint of the player within s_InactiveReachedDistance, with all before
+    // it. Only in this system.
     void RemoveReachedPlayerWaypoints(IObjRW* player)
     {
         int const count = GetPlayerWaypointCount();
@@ -153,7 +143,6 @@ CHUD_Waypoint::CHUD_Waypoint(INIReader& /*reader*/)
     , m_ID(-1)
     , m_Active(false)
 {
-    // Create's steps run here, with CWin3D::Create called directly.
     s_HUDWaypoint = this;
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);
@@ -194,7 +183,6 @@ void CHUD_Waypoint::Update()
 // Retail: 0x004d6140
 void CHUD_Waypoint::UpdateInactive()
 {
-    // The same body as CHUD_CruiseProgress::UpdateInactive.
     if (GetClientMouseCursorDrawFlag() && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
@@ -202,8 +190,8 @@ void CHUD_Waypoint::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
-// Check arrival against the targeted waypoint or, with no active target, the first
-// nearby player waypoint in this system. Spin any surviving waypoint object.
+// When the player's target is the waypoint, it is checked for arrival, otherwise the player's
+// waypoints nearby.
 // Retail: 0x004f3de0
 void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
 {
@@ -224,9 +212,8 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
     SpinWaypoint(deltaSeconds);
 }
 
-// Set the scale of the targeted waypoint and register the arrival. Without the player's target on
-// it the waypoint stops being active. False when its list no longer has it: it is then dropped, a
-// best-path one replaced by the route's first point.
+// False when the waypoint is no longer in its list. The first point of the route then takes the
+// place of one of the route.
 bool CHUD_Waypoint::UpdateActiveWaypoint(IObjRW* player)
 {
     IObjRW* target = nullptr;
@@ -245,8 +232,7 @@ bool CHUD_Waypoint::UpdateActiveWaypoint(IObjRW* player)
         return false;
     }
 
-    // The distance from the waypoint to the player sets the scale -- 0 inside 15 m,
-    // dist * 0.01 below 100 m (NaN keeps 1).
+    // The mark is smaller nearby and invisible within 15 m.
     double const dist = Distance(player->GetPosition(), target->GetPosition());
     if (dist < SCALE_ZERO_DISTANCE)
     {
@@ -262,7 +248,6 @@ bool CHUD_Waypoint::UpdateActiveWaypoint(IObjRW* player)
     return true;
 }
 
-// Whether the list the waypoint comes from still has it.
 bool CHUD_Waypoint::IsWaypointListed()
 {
     if (m_User)
@@ -276,8 +261,6 @@ bool CHUD_Waypoint::IsWaypointListed()
         return false;
     }
 
-    // A best-path record in the player's system lies within 4 m (squared 16) of the
-    // waypoint Solar.
     int const count = BestPathGetWaypointCount();
     Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
     for (int i = 0; i < count; ++i)
@@ -289,7 +272,6 @@ bool CHUD_Waypoint::IsWaypointListed()
             continue;
         if (GetPlayerStarSystemID() != recordSystem)
             continue;
-        // Float differences, then dy^2 + dz^2 + dx^2 strictly below 16.
         Vector const offset = recordPos - waypointPos;
         double const sq = (double)offset.y * offset.y + (double)offset.z * offset.z +
                           (double)offset.x * offset.x;
@@ -299,8 +281,7 @@ bool CHUD_Waypoint::IsWaypointListed()
     return false;
 }
 
-// Announce the arrival. A player waypoint is removed with every entry before it, and the entry
-// after it becomes the waypoint.
+// The voice reports the arrival. After a waypoint of the player the next one of the list follows.
 void CHUD_Waypoint::OnWaypointReached()
 {
     m_Reached = true;
@@ -308,27 +289,24 @@ void CHUD_Waypoint::OnWaypointReached()
     if (!m_User)
         return;
 
-    // Remove at the same index each time. Later entries shift into that slot.
+    // The later entries move up, so the index stays the same.
     if (m_Index >= 0)
     {
         for (int left = m_Index + 1; left != 0; --left)
             RemovePlayerWaypoint(m_Index);
     }
     ReleaseWaypointObject(m_Waypoint);
-    // The entry now at m_Index becomes the waypoint.
     PlayerWaypointRecord* const next = GetPlayerWaypoint(m_Index);
     if (next != nullptr)
         SetWaypoint(&next->Pos, true, m_Index, next->AutoID);
 }
 
-// Spin the waypoint Solar about its Y axis.
 void CHUD_Waypoint::SpinWaypoint(float deltaSeconds)
 {
     if (WatchedObject(m_Waypoint) == nullptr)
         return;
     m_SpinAngle += deltaSeconds * SPIN_DEG_PER_SECOND;
 
-    // Into the CObject's orientation when it is a CSimple.
     IObjRW* const obj = WatchedObject(m_Waypoint);
     if (obj == nullptr)
         return;
@@ -340,12 +318,11 @@ void CHUD_Waypoint::SpinWaypoint(float deltaSeconds)
     object->SetOrientation(RotationY(m_SpinAngle * DEGREES_TO_RADIANS_FLOAT));
 }
 
-// Reuse a matching waypoint or replace it with a client solar. A newly placed marker
-// within 100 metres starts with its arrival already recorded.
+// Makes the object, or only targets it again when it is there already. Within 100 m the voice
+// does not report the arrival.
 // Retail: 0x004f42e0
 void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, int newID)
 {
-    // The same entry, and its Solar strictly within 2 m on every axis -- just target it again.
     IObjRW* const current = WatchedObject(m_Waypoint);
     if (current != nullptr && newUser == m_User && newIndex == m_Index &&
         newID == m_ID)
@@ -362,38 +339,33 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
         }
     }
 
-    // Drop the old Solar, remember the entry.
     ReleaseWaypointObject(m_Waypoint);
     m_User = newUser;
     m_Index = newIndex;
     m_ID = newID;
 
-    // The "waypoint" solar archetype, loaded, and its companion's Load(0).
     IDString archName;
     archName.ID = CreateID("waypoint");
     Archetype::CSolarArchetype* const arch = Archetype::GetSolar(Archetype::GetSolarID(archName));
     arch->Load();
     arch->Companion->Load(0);
 
-    // CSolar::CreateParms on the stack: the CEqObj part through SetDefaults, then the CSolar
-    // part cleared.
     CSolar::CreateParms parms;
     parms.SetDefaults();
     parms.NicknameSrc.Clear();
     parms.VisitValue = 0;
-    parms.ParentNicknameID = 0;                                     // IDString::Clear
+    parms.ParentNicknameID = 0;
     parms.Destructible = 0;
     parms.Dynamic = 0;
     parms.DestSystem = 0;
-    parms.DestGateID = 0;                                           // IDString::Clear
+    parms.DestGateID = 0;
     parms.PrevRing = 0;
     parms.NextRing = 0;
     parms.TradelaneSpaceNameID = 0;
     parms.AtmosphereRange = 0.0f;
     parms.DockWithBaseID = 0;
 
-    // Nickname "waypoint_target<old counter>", the counter incremented; the id goes into ID,
-    // the nickname and the reputation group, which gets an entry and affiliation -1.
+    // Each object has a nickname of its own.
     char nickname[0x80];
     int const suffix = m_SpawnCounter;
     parms.ObjDB = GetClientObjDB();
@@ -407,7 +379,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     Reputation::Vibe::Alloc(repGroup);
     Reputation::Vibe::SetAffiliation(repGroup, NO_AFFILIATION, false);
 
-    // The name is mad-lib ids IDS_WAYPOINT with no values, the second name empty; no infocard.
+    // The name is "Waypoint".
     FmtStr name;
     FmtStr name2;
     name.BeginMadLib(IDS_WAYPOINT);
@@ -416,8 +388,6 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
 
     parms.Pos = *pos;
 
-    // A client Solar, created, CSolar::Init on its CObject when that is a solar (called on
-    // whatever that yields, null included), then registered.
     CClientSolarGameobj* const solar = new CClientSolarGameobj();
     solar->Create(arch);
     CObject* const solarObject = static_cast<CBase*>(solar)->Cobject();
@@ -431,12 +401,11 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
 
     SpaceSendSetTarget(solar->GetID(), SUBOBJ_ID_NONE);
 
-    // Watch it; live, not reached yet.
     m_Waypoint.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(solar)));
     m_Active = true;
     m_Reached = false;
 
-    // Already within 100 m (at most 100) counts as reached.
+    // So close that the voice need not report the arrival.
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
@@ -456,11 +425,10 @@ bool CHUD_Waypoint::GetWaypointEntry(bool* outUser, int* outIndex)
     return true;
 }
 
-// Test the active waypoint against a two-metre tolerance on each axis separately.
+// Within 2 m on each axis.
 // Retail: 0x004f4b90
 bool CHUD_Waypoint::IsWaypointAt(Vector const* pos)
 {
-    // SetWaypoint's same-spot test.
     if (WatchedObject(m_Waypoint) == nullptr || !m_Active)
         return false;
     Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
@@ -488,7 +456,7 @@ bool CHUD_Waypoint::IsActive() const
     return m_Active;
 }
 
-// Clear the player's target only while the HUD still has an active waypoint object.
+// Clears the target of the player when it is the waypoint.
 // Retail: 0x004f4cd0
 void CHUD_Waypoint::OnPlayerWaypointsCleared()
 {
@@ -519,8 +487,7 @@ IObjRW* CHUD_Waypoint::GetObjectAt(int objectIndex)
     return s_HUDWaypoint->GetWaypointObject();
 }
 
-// Initialise the equipped-object portion of the waypoint's creation parameters.
-// A zero accessory count leaves the accessory IDs unused.
+// AccessoryCount 0 leaves the ids of the accessories undefined.
 // Retail: 0x004f4930
 void CEqObj::CreateParms::SetDefaults()
 {
@@ -540,19 +507,16 @@ void CEqObj::CreateParms::SetDefaults()
     SpaceCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
     SpaceCostume.AccessoryCount = 0;
     VoiceID = 0;
-    // The equipment and arch group lists are already empty from their std constructors.
-    // SpaceCostume's accessory ids are not written.
 }
 
-// Target the route object directly when available, otherwise create a marker at its position.
+// Targets the object of the point, or marks its position when it has none.
 // Retail: 0x004cef30
 void CHUD_Waypoint::SelectBestPath(int pointIndex)
 {
-    if (pointIndex >= BestPathGetWaypointCount())                  // signed
+    if (pointIndex >= BestPathGetWaypointCount())
         return;
     BestPathWaypoint* const record = BestPathGetWaypoint(pointIndex);
 
-    // A record that names an object -- target it.
     IObjRW* const obj = record->ResolveObject();
     if (obj != nullptr)
     {
@@ -560,30 +524,26 @@ void CHUD_Waypoint::SelectBestPath(int pointIndex)
         return;
     }
 
-    // Otherwise its position becomes the waypoint (the system is not read; the instance is not
-    // tested for null).
     Vector pos;
     unsigned system = 0;
     if (record->ResolvePosition(&pos, &system))
         s_HUDWaypoint->SetWaypoint(&pos, false, pointIndex, pointIndex);
 }
 
-// Object waypoints target the object directly. Position markers keep the waypoint's AutoID.
+// Targets the object of the waypoint, or marks its position when it has none.
 // Retail: 0x004ceeb0
 void CHUD_Waypoint::SelectPlayerWaypoint(int index)
 {
-    if (index >= GetPlayerWaypointCount())                   // signed
+    if (index >= GetPlayerWaypointCount())
         return;
     PlayerWaypointRecord* const record = GetPlayerWaypoint(index);
 
-    // A waypoint on an object -- target it.
     if (record->ObjectID != 0)
     {
         SpaceSendSetTarget(record->ObjectID, SUBOBJ_ID_NONE);
         return;
     }
 
-    // Otherwise its position becomes the waypoint.
     s_HUDWaypoint->SetWaypoint(&record->Pos, true, index, record->AutoID);
 }
 

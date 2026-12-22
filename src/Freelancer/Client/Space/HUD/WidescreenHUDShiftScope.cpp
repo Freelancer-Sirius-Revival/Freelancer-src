@@ -1,8 +1,5 @@
-// Corner-window shear for the in-flight HUD on a widescreen surface.
-//
-// The mechanism and the list of windows are described in WidescreenHUDShiftScope.h.
-//
-// Decomp-only: the in-flight HUD's corner windows at the edges of a widescreen surface; nothing
+// Decomp-only: moves the windows in the corners to the edges of a wide screen. See
+// WidescreenHUDShiftScope.h.
 // here exists in retail.
 
 #include "WidescreenHUDShiftScope.h"
@@ -27,15 +24,13 @@
 // Helpers local to this file.
 namespace
 {
-    // The shift on the Win3D camera now, and the camera state it replaced.
+    // The present shift, and the camera without it.
     float s_HUDShift = 0.0f;
     float s_BaseScreenCenterX = 0.0f;
     Matrix s_BaseView = {};
     Vector s_BaseViewPos = {};
 
-    // Children that stay centred inside a shifted window: CHUD_Status's special-mode captions
-    // (HUD_Status.cpp) span the whole screen from x = -0.513; CNNMainButton's
-    // "ScaledBackground" grows into the frame of the centred NeuroNet screen.
+    // These stay in the middle, although their window is moved.
     bool IsCentredChild(CWin3D const* object)
     {
         return strcmp(object->GetName(), "SpecialModeText") == 0 ||
@@ -43,7 +38,7 @@ namespace
                strcmp(object->GetName(), "ScaledBackground") == 0;
     }
 
-    // Search the object and its ancestors up to, but excluding, the root.
+    // wanted is object or one of its parents below root.
     bool ChainContains(CWin3D const* object, CWin3D const* root, CWin3D const* wanted)
     {
         if (wanted == nullptr)
@@ -56,10 +51,8 @@ namespace
         return false;
     }
 
-    // The NeuroNet buttons (top right). The bar sits at the edge; a button that opens a panel
-    // flies from the bar into the header of the centred NeuroNet screen (the panel window is
-    // reparented under it, NNMainButton.cpp), so its share of the shift runs out
-    // with the move, and a closing one gets it back on the way home. Returns that share.
+    // Part of the shift of a NeuroNet button. A button that opens a panel flies from the edge to
+    // the middle and loses the shift on its way; a closing one gets it back.
     float NeuroNetShare(CNNMainButton const* main, CWin3D const* object)
     {
         CButtonMover const* const mover = main;
@@ -70,8 +63,7 @@ namespace
         return 1.0f;
     }
 
-    // The signed share of the spare width object moves by: +1 right, -1 left, 0 not in a corner
-    // window (root is object's root).
+    // 1 moves to the right, -1 to the left, 0 not at all.
     float CornerShare(CWin3D const* root, CWin3D const* object)
     {
         if (strcmp(root->GetName(), "HUD_Status") == 0)
@@ -83,7 +75,6 @@ namespace
         if (CNNMainButton const* const main = dynamic_cast<CNNMainButton const*>(root))
             return NeuroNetShare(main, object);
 
-        // The main menu column: the buttons to the left, the "Version" caption to the right.
         if (dynamic_cast<CTypeSelect const*>(root) == nullptr)
             return 0.0f;
 
@@ -100,12 +91,11 @@ namespace
         cam->ViewXform.rotation = s_BaseView;
         cam->ViewXform.translation = s_BaseViewPos;
         cam->ScreenCenterX = s_BaseScreenCenterX;
-        // Rebuilt from the untouched world transform on the next read, in case the camera
-        // moved while it was shifted.
+        // The camera can have moved in the meantime.
         cam->MarkViewDirty();
     }
 
-    // Restore the original camera before applying a nested shift. Shifts are absolute pixels.
+    // shiftPx is not added to the present shift.
     void SetShift(float shiftPx)
     {
         CSpaceCamera* const cam = Win3DGetCamera();
@@ -115,23 +105,20 @@ namespace
         if (shiftPx == 0.0f)
             return;
 
-        // The view is rebuilt first when dirty, then kept clean while sheared: v = V*w + T with
-        // the rows as output components, so x' = x - s*z is row 0 minus s times
-        // row 2. A point at depth d = -z moves s*d sideways, which XScale (pixels per unit at
-        // depth 1) turns into shiftPx on screen at every depth.
+        // Moves a point by an amount that grows with its depth, so that all points move by
+        // shiftPx on the screen.
         cam->GetViewTransform();
         s_BaseView = cam->ViewXform.rotation;
         s_BaseViewPos = cam->ViewXform.translation;
         s_BaseScreenCenterX = cam->ScreenCenterX;
 
         cam->ShearView((double)shiftPx / cam->XScale);
-        // Project and Unproject go through the world transform and the screen centre.
+        // For projections that do not use the view matrix.
         cam->ScreenCenterX += shiftPx;
     }
 
-    // The world-space immediate batch and the montage buttons are flushed at the end of the
-    // frame with whatever view is current then; what was queued under the outgoing state goes
-    // out now.
+    // Queued parts are drawn with the camera of the flush, so they must be drawn before the
+    // camera changes.
     void FlushQueuedWin3DBatches()
     {
         Win3DImmedBatchFlushAll();
@@ -155,7 +142,7 @@ float WidescreenHUDShiftPixelsFor(CWin3D const* object)
     float const share = CornerShare(root, object);
     if (share == 0.0f)
         return 0.0f;
-    // Half of the width the 4:3 interface leaves free, in whole pixels.
+    // Half of the width beside the 4:3 interface, in whole pixels.
     double const spare = (g_RenderSurfaceWidth - WidescreenEquivalentSurfaceWidth()) * 0.5;
     if (!(spare >= 1.0))
         return 0.0f;
@@ -167,8 +154,7 @@ float WidescreenHUDCurrentShift()
     return s_HUDShift;
 }
 
-// Apply the same shear to a model-view supplied directly by a control. Leave out
-// untouched when the camera is unshifted.
+// For a control that supplies its matrix itself.
 bool WidescreenHUDShearModelview(Transform const* in, Transform* out)
 {
     if (s_HUDShift == 0.0f)
@@ -186,8 +172,6 @@ bool WidescreenHUDShearModelview(Transform const* in, Transform* out)
 
 void WidescreenHUDCursorRay(Vector* outRay)
 {
-    // The mouse-move ray of the Win3D input handler: the cursor onto the near
-    // plane, through the camera orientation, normalised.
     int cursorX = 0;
     int cursorY = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
@@ -199,7 +183,7 @@ void WidescreenHUDCursorRay(Vector* outRay)
         NormalizeX87(*outRay);
 }
 
-// Flush pending draws under the old camera. Input-only scopes skip the renderer.
+// Queued parts belong to the camera before the shift. With draw false nothing is drawn.
 WidescreenHUDShiftScope::WidescreenHUDShiftScope(float shiftPx, bool drawIn)
     : m_PreviousShift(s_HUDShift)
     , m_Draw(drawIn)

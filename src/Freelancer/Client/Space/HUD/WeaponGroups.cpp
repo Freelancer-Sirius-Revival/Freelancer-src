@@ -1,7 +1,4 @@
-// The player's weapon groups: group and hardpoint bookkeeping, and the text exchange with the
-// server.
-//
-// The class is declared in WeaponGroups.h.
+// The weapon groups of the player, and their text for the server.
 //
 // Retail: freelancer.exe, the weapon groups object.
 
@@ -28,22 +25,17 @@ WeaponGroups g_WeaponGroups;
 // Helpers local to this file.
 namespace
 {
-    // The size of SendToServer's line buffer.
     const size_t WEAPON_GROUP_LINE_SIZE = 0x1f0;
 
-    // True when SendToServer's line "wg = %d, %s\n" for id and a name of nameLength characters,
-    // with its terminator, fits that buffer.
     bool WeaponGroupLineFits(int id, size_t nameLength)
     {
         char number[16];
         int const numberLength = sprintf(number, "%d", id);
-        // The format's own characters and the terminator.
         size_t const fixedChars = sizeof("wg = , \n");
         return fixedChars + (size_t)numberLength + nameLength <= WEAPON_GROUP_LINE_SIZE;
     }
 
-    // The name at cursor, spaces dropped, up to a control character. Moves cursor and left past
-    // the name and the control characters after it.
+    // Without the spaces. Moves cursor and left to the start of the next line.
     std::string ReadGroupName(unsigned char const*& cursor, int& left)
     {
         std::string name;
@@ -74,7 +66,6 @@ WeaponGroups::WeaponGroups()
 // Retail: 0x004f5410
 WeaponGroups::~WeaponGroups()
 {
-    // Then the member destructors.
     DeleteGroups();
 }
 
@@ -112,7 +103,6 @@ CObject* WeaponGroups::GetShipObject() const
 // Retail: 0x004f5520
 void WeaponGroups::SetShip(IObjRW* newShip)
 {
-    // Watches the ship's CWatchable (null stays null).
     m_Ship.Set(newShip);
 }
 
@@ -130,8 +120,7 @@ int WeaponGroups::FindGroupIndex(int id) const
     return NO_WEAPON_GROUP_INDEX;
 }
 
-// Use the same case-insensitive hardpoint names as Activate. A save can list groups
-// out of order or omit empty slots.
+// The names are compared without case, as in Activate.
 unsigned WeaponGroups::GetGroupMask(char const* hardpoint) const
 {
     unsigned mask = 0;
@@ -151,15 +140,12 @@ unsigned WeaponGroups::GetGroupMask(char const* hardpoint) const
     return mask;
 }
 
-// Replace the group's hardpoint list and send all groups even if no ship is watched.
 // Retail: 0x004f5580
 void WeaponGroups::StoreActive(int id)
 {
     WeaponGroup* const group = FindOrAddGroup(id);
     group->Hardpoints.clear();
 
-    // The watched CEqObj's launchers; the hardpoint is read before IsActive; an
-    // active one's name is appended.
     CObject* const object = GetShipObject();
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_EQ_OBJ))
     {
@@ -178,11 +164,10 @@ void WeaponGroups::StoreActive(int id)
         }
     }
 
-    // Every exit sends.
     SendToServer();
 }
 
-// Resolve hardpoint names against the current ship in equipment traversal order.
+// In the order of the equipment, not of the names in the group.
 // Retail: 0x004f5790
 int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
 {
@@ -207,14 +192,10 @@ int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
     {
         char const* const hardpoint =
             static_cast<CExternalEquip*>(equip)->GetParentHPName().Value;
-        // The first matching name stores the id; a mismatch with the output already full moves
-        // on to the next launcher.
         for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
+            if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) == 0)
             {
-                // At most maxIDs are stored. The original tests found against maxIDs only on a
-                // mismatch.
                 if (found < maxIDs)
                 {
                     outIDs[found] = equip->GetID();
@@ -232,8 +213,8 @@ int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
     return found;
 }
 
-// Toggle launchers to match the group and retarget newly active guns. A missing group
-// switches all active launchers off.
+// The guns of the group also aim at the target of the ship. Without this group all weapons are
+// switched off.
 // Retail: 0x004f5920
 void WeaponGroups::Activate(int id)
 {
@@ -248,7 +229,6 @@ void WeaponGroups::Activate(int id)
 
     if (index == NO_WEAPON_GROUP_INDEX)
     {
-        // No such group -- toggle every active launcher off.
         CEquip* equip = eqObj->GetEquipManager().Traverse(walk);
         while (equip != nullptr)
         {
@@ -272,7 +252,7 @@ void WeaponGroups::Activate(int id)
         bool inGroup = false;
         for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
+            if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) == 0)
             {
                 inGroup = true;
                 break;
@@ -282,8 +262,6 @@ void WeaponGroups::Activate(int id)
         {
             SpaceSendActivateItem(equip->GetID(), ACTIVATE_SUB_OP_TOGGLE);
 
-            // The watched ship; a launcher that is active now and is a gun is aimed at the ship's
-            // target.
             CObject* const watched = GetShipObject();
             CShip* const shipObject = ObjectCast<CShip>(watched, CObject::CLASS_SHIP);
             if (equip->IsActive() && CEGun::Cast(equip) != nullptr && m_Ship.Target() != nullptr)
@@ -304,13 +282,12 @@ void WeaponGroups::Activate(int id)
     }
 }
 
-// Send one line per hardpoint and a final blank line. The byte count excludes the terminator.
+// One line per hardpoint and an empty line at the end. The length does not count the terminator.
 // Retail: 0x004f5c20
 void WeaponGroups::SendToServer()
 {
     m_Text.erase(0, std::string::npos);
 
-    // One line per hardpoint, groups in list order.
     int const count = (int)m_Groups.size();
     for (int index = 0; index < count; ++index)
     {
@@ -325,28 +302,23 @@ void WeaponGroups::SendToServer()
     }
     m_Text.append("\n", 1);
 
-    // IServer::SetWeaponGroup with the player connection and the text's strlen.
     char const* const data = m_Text.c_str();
     g_Server->SetWeaponGroup(GetPlayerConnectionID(),
                              reinterpret_cast<unsigned char*>(const_cast<char*>(data)),
                              (int)std::strlen(data));
 }
 
-// Discard the previous groups before reading the bounded text. A partial parse leaves
-// the groups already read in place.
+// Stops at the first line it does not understand and keeps the groups read so far.
 // Retail: 0x004f5e50
 void WeaponGroups::ReadFromServer(char const* data, int size)
 {
     DeleteGroups();
 
-    // Lines "<digits> , <name>" -- every compare is unsigned; a control character (below ' ')
-    // where a digit or a comma is expected ends the parse, and one inside a name ends that name
-    // (the control run after it is skipped).
+    // Each line has the form "wg = <id>, <hardpoint>".
     unsigned char const* cursor = reinterpret_cast<unsigned char const*>(data);
     int left = size;
     while (left > 0)
     {
-        // To the first digit.
         while (left > 0)
         {
             unsigned char const charValue = *cursor;
@@ -379,7 +351,6 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
 
         if (stoppedOnDigitEnd)
         {
-            // To the comma.
             bool atComma = false;
             while (left > 0)
             {
@@ -398,7 +369,6 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
             }
             if (atComma)
             {
-                // Past the commas and spaces.
                 while (left > 0)
                 {
                     unsigned char const charValue = *cursor;
@@ -414,9 +384,7 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
 
         std::string const name = ReadGroupName(cursor, left);
 
-        // The group with this id (appended when missing) gets the name. A name whose line would
-        // not fit SendToServer's fixed-size line buffer is not stored. The original stores it
-        // and overruns that buffer.
+        // A name that is too long for the line buffer of SendToServer is left out.
         WeaponGroup* const group = FindOrAddGroup(id);
         if (WeaponGroupLineFits(id, name.size()))
         {
@@ -451,7 +419,7 @@ void WeaponGroups::SetCurrent(int group)
     m_Current = group;
 }
 
-// Send the empty list to the server without changing the current group ID.
+// The number of the current group stays.
 // Retail: 0x004f6190
 void WeaponGroups::Clear()
 {
@@ -471,7 +439,7 @@ void WeaponGroups::AddHardpoint(int id, char const* hardpoint)
     int const nameCount = (int)group->Hardpoints.size();
     for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
     {
-        if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) == 0) // DACOM stricmp
+        if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) == 0)
         {
             return;
         }
@@ -480,12 +448,10 @@ void WeaponGroups::AddHardpoint(int id, char const* hardpoint)
     SendToServer();
 }
 
-// Search IDs from zero up to the group count. Sparse higher IDs are skipped, and the
-// list is sent even if no name matched.
+// Looks only at the ids below the number of groups.
 // Retail: 0x004f6380
 void WeaponGroups::RemoveHardpoint(char const* hardpoint)
 {
-    // The group count is read once; ids 0 .. count - 1 are looked up afresh.
     int const count = (int)m_Groups.size();
     for (int groupID = 0; groupID < count; ++groupID)
     {
@@ -498,10 +464,9 @@ void WeaponGroups::RemoveHardpoint(char const* hardpoint)
         int nameCount = (int)group->Hardpoints.size();
         for (int nameIndex = 0; nameIndex < nameCount; ++nameIndex)
         {
-            if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) != 0) // DACOM stricmp
+            if (_stricmp(group->Hardpoints[nameIndex].c_str(), hardpoint) != 0)
                 continue;
 
-            // The same index is looked at again.
             group->Hardpoints.erase(group->Hardpoints.begin() + nameIndex);
             --nameCount;
             --nameIndex;

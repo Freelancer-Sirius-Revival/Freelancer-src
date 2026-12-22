@@ -1,49 +1,38 @@
-// The in-flight HUD's corner windows pushed out to the edges of a widescreen surface.
-//
-// Decomp-only: the job retail-era HudShift did by patching the exe.
+// Decomp-only: moves the windows in the corners to the edges of a wide screen.
 
 #pragma once
 
-// Under Hor+ (Widescreen.h) the Win3D interface keeps a 4:3 layout in the middle of the
-// surface. The windows stay at their world positions; what moves is the picture:
-// while a corner window is drawn, updated or offered the mouse, the Win3D camera
-// is sheared so that every point, whatever its depth, lands shiftPx pixels to
-// the side -- the view transform gets x' = x + s * depth (s = shiftPx / XScale) and the
-// screen centre moves by shiftPx, so meshes (whose view the material batcher captures at
-// submission), Project / Unproject (text, screen quads, sub-viewports) and mouse rays all
-// agree. Nothing in a window's own placement code changes.
+// The interface has a 4:3 layout in the middle of a wide screen (Widescreen.h). The windows keep
+// their positions in the world. While a window from a corner is drawn, updated or tested for the
+// mouse, the camera of the interface is sheared: every point moves sideways by the same number of
+// pixels, whatever its depth. Drawing, text and mouse rays then agree.
 //
-// The windows: CHUD_Status and the NeuroNet buttons (CNNMainButton; a button flying into a
-// centred NeuroNet screen loses its shift with the move, and the panel under it has none) to
-// the right; CHUDTarget, CHUD_ContactList and the comm window (CHUD_Receiver) to the
-// left; the main menu column (CTypeSelect) to the left with its "Version" caption to the right.
-// Children that belong to the centre (CHUD_Status's special-mode captions, CNNMainButton's
-// "ScaledBackground") stay in the middle. The Win3D walks and the Draw of the common controls
-// (CWinControl, CNNButtonControl, CNNStaticControl, CNNTextControl) each set the shift of the object
-// they handle, so owners that walk their children themselves still get it right.
+// To the right: CHUD_Status and the NeuroNet buttons. To the left: CHUDTarget, CHUD_ContactList,
+// CHUD_Receiver and the column of the main menu, whose "Version" text goes to the right. The
+// captions of the flight modes and "ScaledBackground" stay in the middle.
+//
+// Each control sets the shift for itself, so this also works for owners that draw their children
+// themselves.
 
 #include "Math/Math3D.h"
 
 struct CWin3D;
 
-// The pixel shift for object: that of its root window, 0 for anything else, for an excluded
-// child, or on a surface not wider than 4:3.
+// In pixels. 0 for all other objects and on a 4:3 screen.
 float WidescreenHUDShiftPixelsFor(CWin3D const* object);
 
-// The shift currently applied to the Win3D camera (0 outside any scope).
+// In pixels, 0 without a shift.
 float WidescreenHUDCurrentShift();
 
-// While a shift is applied: out = in with the shift's shear in front (row 0 minus s times
-// row 2, the same as the Win3D view gets), for modelviews bound without a camera; false (out
-// untouched) when no shift is applied. A flat matrix (z rows zero) comes out unchanged.
+// Shears a matrix that is used without the camera. False and out unchanged when there is no
+// shift.
 bool WidescreenHUDShearModelview(Transform const* in, Transform* out);
 
-// The mouse ray for the cursor through the Win3D camera as it is now (shifted or not).
+// Through the camera as it is now.
 void WidescreenHUDCursorRay(Vector* outRay);
 
-// Applies shiftPx to the Win3D camera for the scope's lifetime and puts the previous shift
-// back on exit. draw: also hand the camera to the pipeline on each change and flush the
-// world-space immediate batches drawn under the outgoing state first.
+// Shifts the camera until the end of the scope. draw also draws the parts that are queued, on
+// each change.
 class WidescreenHUDShiftScope
 {
 public:
