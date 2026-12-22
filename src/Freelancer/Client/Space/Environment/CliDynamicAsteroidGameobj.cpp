@@ -679,7 +679,7 @@ void CliDynamicAsteroid::Draw(CSpaceCamera* cam, bool* ambientDone, CliAsteroid*
         // Once per frame for the whole field.
         if (!*ambientDone)
         {
-            field->LightAround(cam, ASTEROID_LIGHT_AHEAD);
+            field->LightAround(cam, ASTEROID_LIGHT_BEHIND);
             *ambientDone = true;
         }
 

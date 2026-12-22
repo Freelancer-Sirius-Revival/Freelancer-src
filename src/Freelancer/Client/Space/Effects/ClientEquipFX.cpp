@@ -670,13 +670,15 @@ namespace
         if (!collapse->IsEmpty())
         {
             m_CollapseSound = LookupClientSoundArch(collapse);
-            m_CollapseSound->Acquire();
+            if (m_CollapseSound != nullptr)
+                m_CollapseSound->Acquire();
         }
         IDString const* const rebuilt = &gen->GetRebuiltSound();
         if (!rebuilt->IsEmpty())
         {
             m_RebuiltSound = LookupClientSoundArch(rebuilt);
-            m_RebuiltSound->Acquire();
+            if (m_RebuiltSound != nullptr)
+                m_RebuiltSound->Acquire();
         }
     }
 
@@ -1391,13 +1393,15 @@ namespace
         if (!operating->IsEmpty())
         {
             m_OperatingEffect = FindEffectArch(&operating->ID);
-            m_OperatingEffect->AddRef(1);
+            if (m_OperatingEffect != nullptr)
+                m_OperatingEffect->AddRef(1);
         }
         IDString const* const complete = &comp->GetCompleteSound();
         if (!complete->IsEmpty())
         {
             m_CompleteSound = LookupClientSoundArch(complete);
-            m_CompleteSound->Acquire();
+            if (m_CompleteSound != nullptr)
+                m_CompleteSound->Acquire();
         }
     }
 

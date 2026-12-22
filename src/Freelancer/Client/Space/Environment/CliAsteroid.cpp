@@ -840,7 +840,7 @@ void CliAsteroid::DrawFarPiece(CSpaceCamera* cam, int pieceIndex)
 // Applies the lights near the point to the renderer and raises the ambient light by
 // ambient_increase.
 // Retail: 0x00522700
-void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
+void CliAsteroid::LightAround(CSpaceCamera* cam, float distance)
 {
     ICamera* const camera = AsCamera(cam);
 
@@ -861,7 +861,7 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
     }
 
     Vector const point =
-        *camera->GetPosition() + GetMatrixColumn(*camera->GetOrientation(), 2) * scale;
+        *camera->GetPosition() + GetMatrixColumn(*camera->GetOrientation(), 2) * distance;
     SpaceApplyObjectLighting(&point, LIGHT_AROUND_RADIUS, cam, m_FogNebula, fogFactor, true);
 
     unsigned char ambient[3];
@@ -1380,7 +1380,7 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
         GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0 &&
         m_Billboard.NearCamera(camPos))
     {
-        LightAround(cam, ASTEROID_LIGHT_AHEAD);
+        LightAround(cam, ASTEROID_LIGHT_BEHIND);
         ambientDone = true;
         m_Billboard.Draw(cam, m_ExclusionMgr, Exclusion::EOT_BILLBOARD);
     }
@@ -1391,7 +1391,7 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
     {
         if (!ambientDone)
         {
-            LightAround(cam, ASTEROID_LIGHT_AHEAD);
+            LightAround(cam, ASTEROID_LIGHT_BEHIND);
             ambientDone = true;
         }
         DrawNearField(cam);

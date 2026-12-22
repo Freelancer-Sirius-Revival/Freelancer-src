@@ -46,10 +46,9 @@ namespace
     // The light of the tunnel: its range, and the part of its direction that is not random.
     float const LIGHT_RANGE = 500000.0f;
     float const LIGHT_DIR_Y = -5.0f;
-    // The part of the path that is drawn, relative to the ship. The path parameter grows in the
-    // direction of flight, so the first value lies ahead of the ship and the second one behind it.
-    float const LAYER_WINDOW_BEHIND = 0.1f;
-    float const LAYER_WINDOW_AHEAD = -0.01f;
+    // The part of the path that is drawn, relative to the ship.
+    float const LAYER_WINDOW_AHEAD = 0.1f;
+    float const LAYER_WINDOW_BEHIND = -0.01f;
     float const LIGHT_DIR_WEIGHT = 6.0f;
     // The ship looks at the point of the path this far ahead.
     float const SHIP_LOOK_AHEAD = 0.02f;
@@ -524,7 +523,7 @@ void CGateTunnel::Draw(CSpaceCamera* camera)
     for (int index = 0; index < m_LayerCount; ++index)
     {
         m_NumTSteps = -m_NumTSteps;
-        EmitLayer(LAYER_WINDOW_BEHIND, LAYER_WINDOW_AHEAD, &m_Layers[index], index);
+        EmitLayer(LAYER_WINDOW_AHEAD, LAYER_WINDOW_BEHIND, &m_Layers[index], index);
         m_NumTSteps = -m_NumTSteps;
     }
 
@@ -793,6 +792,13 @@ void CGateTunnel::LoadINI(char const* path)
         }
         else if (reader.IsHeader("layer"))
         {
+            if (tunnel == nullptr)
+            {
+                g_Fdump(FDUMP_ERROR,
+                      "%s(%d) : *** ERROR: %s has a [layer] before the first [gate_tunnel]; ignored\n",
+                      __FILE__, __LINE__, path);
+                continue;
+            }
             tunnel->ReadLayerSection(reader);
         }
     }

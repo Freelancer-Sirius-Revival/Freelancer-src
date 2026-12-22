@@ -11,8 +11,4 @@ struct CStaticCamera : CGameCamera
     bool Activate(int const* viewRect4) override;
     void Deactivate() override;
     bool HandleCommand(SpaceCommand* command) override;
-
 };
-
-// The controller constructor's step for this camera: the CGameCamera constructor, nothing more.
-void StaticCameraConstruct(CStaticCamera* cam);

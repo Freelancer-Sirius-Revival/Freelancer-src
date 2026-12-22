@@ -282,8 +282,8 @@ public:
     // 1 for an unknown piece.
     float GetPieceRadius(int pieceIndex);
 
-    // Lights the field at the point scale metres behind the camera.
-    void LightAround(CSpaceCamera* cam, float scale);
+    // Lights the field at the point distance metres behind the camera.
+    void LightAround(CSpaceCamera* cam, float distance);
 
     // Creates and removes asteroids and fades the bands. The first call looks for the nebula of the
     // field.
@@ -402,8 +402,8 @@ extern unsigned const RS_ASTEROID_BLEND[11];
 // D3DRS_ALPHAREF
 constexpr int ASTEROID_ALPHA_REF_BLEND = 5;
 constexpr int ASTEROID_ALPHA_REF_OPAQUE = 0x7f;
-// LightAround collects the lights around a point this far behind the camera.
-constexpr float ASTEROID_LIGHT_AHEAD = 100.0f;
+// For LightAround.
+constexpr float ASTEROID_LIGHT_BEHIND = 100.0f;
 // cube_size without the key.
 constexpr int ASTEROID_DEFAULT_CUBE_SIZE = 250;
 // No exclusion zone sets a distance.

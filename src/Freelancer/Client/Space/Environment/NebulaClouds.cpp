@@ -557,23 +557,23 @@ namespace
                                          D3DTSS_ALPHAARG1, D3DTA_TEXTURE,
                                          D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    void LockPuffVertices(int vertTotal, VertexMemoryLock& desc, BillboardVertexCursor& posCursor,
+    bool LockPuffVertices(int vertTotal, VertexMemoryLock& desc, BillboardVertexCursor& posCursor,
                           BillboardVertexCursor& diffCursor, BillboardVertexCursor& uvCursor)
     {
         if (DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, (unsigned int)vertTotal,
-                                                   &desc) == GR_OK)
-        {
-            unsigned const fvf = (unsigned)desc.Listing.Fvf;
-            unsigned char* const base = static_cast<unsigned char*>(desc.Vertices);
-            int const stride = (int)FvfStride(fvf);
-            unsigned const colorOffset = FvfPositionSize(fvf) + FvfNormalSize(fvf);
-            posCursor.Ptr = base;
-            posCursor.Stride = stride;
-            diffCursor.Ptr = base + colorOffset;
-            diffCursor.Stride = stride;
-            uvCursor.Ptr = base + colorOffset + FvfColorSize(fvf);
-            uvCursor.Stride = stride;
-        }
+                                                   &desc) != GR_OK)
+            return false;
+        unsigned const fvf = (unsigned)desc.Listing.Fvf;
+        unsigned char* const base = static_cast<unsigned char*>(desc.Vertices);
+        int const stride = (int)FvfStride(fvf);
+        unsigned const colorOffset = FvfPositionSize(fvf) + FvfNormalSize(fvf);
+        posCursor.Ptr = base;
+        posCursor.Stride = stride;
+        diffCursor.Ptr = base + colorOffset;
+        diffCursor.Stride = stride;
+        uvCursor.Ptr = base + colorOffset + FvfColorSize(fvf);
+        uvCursor.Stride = stride;
+        return true;
     }
 } // namespace
 
@@ -697,8 +697,9 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         // One lock for all puffs.
         if (!locked)
         {
-            locked = true;
-            LockPuffVertices(vertTotal, desc, posCursor, diffCursor, uvCursor);
+            locked = LockPuffVertices(vertTotal, desc, posCursor, diffCursor, uvCursor);
+            if (!locked)
+                break;
         }
 
         TexShape const* const shape = m_PuffShapes[puff.ShapeIndex];

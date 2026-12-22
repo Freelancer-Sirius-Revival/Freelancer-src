@@ -555,6 +555,9 @@ Guards of this kind, one row per fix:
 | freelancer.exe, `CHUDTargetableObjects::DrawTargetCaption` | A name of 248 or more characters is written past the text buffer. | The text is cut to the buffer. |
 | freelancer.exe, `CommVoice::Play` | A negative number in the text that gives the order of comm lines reads before the list of lines. | The number is skipped with a warning. |
 | freelancer.exe, `CSpaceApp::Update` | When the server removes the player's ship in the frame of a system switch, the switch reads a null ship. | The switch is dropped with a warning. |
+| freelancer.exe, effects of shield generators and tractor beams | An unknown name in `shield_collapse_sound`, `shield_rebuilt_sound`, `tractor_complete_snd` or `operating_effect` crashes the game when the ship is loaded. | The effect has no sound or picture. The log names an unknown sound. |
+| freelancer.exe, `CGateTunnel::LoadINI` | A `[layer]` before the first `[gate_tunnel]` uses a null tunnel. | The section is skipped. The log names the file. |
+| freelancer.exe, `NebulaClouds::DrawClouds` | When the vertex buffer cannot be locked, the clouds are written to a null address. | The clouds are not drawn in this frame. |
 | freelancer.exe, `FormatFmtStrMadLib` | A template that begins with a number, or that has no text, leaves the text of the last use in front of the result. | The buffer is empty at the start. |
 | Server.dll, loading a player file | An `equip` or `cargo` line that names no equipment, for example after a mod removed the item, stays in the loadout. The ship dealer of the client then reads a null archetype. | The item is left out. The log names the line. |
 | DACOM.dll, `CFCOManager::LoadConfiguration` | A relative `DllPath` starting with a dot can loop forever or read past the string. The directory and value together can overflow the path buffer. | The loader consumes complete path components, keeps names such as `.mods` and reserves room for both strings. |
