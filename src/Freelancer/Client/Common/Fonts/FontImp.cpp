@@ -293,7 +293,7 @@ void CFontImp::RefreshScale(bool ratioTarget)
 // Retail: 0x00415a80
 bool CFontImp::Init(FontDesc const& desc)
 {
-    // The DC first, see the destructor.
+    // A second call replaces the DC and the font. The DC goes first, see the destructor.
     if (m_Dc != nullptr)
         DeleteDC(m_Dc);
     if (m_Font != nullptr)

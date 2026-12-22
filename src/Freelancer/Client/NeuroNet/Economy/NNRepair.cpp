@@ -446,6 +446,7 @@ void CNNRepair::AddCollisionGroupItems(Archetype::CShipArchetype const* ship, fl
         int cost = 0;
         if (ship != nullptr)
         {
+            // The save or the server can name a group that the ship does not have.
             Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.ID);
             if (group == nullptr)
                 continue;

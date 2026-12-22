@@ -66,6 +66,8 @@ long __stdcall CGunWrapper::Read(Gun2::GUNQueueMessage* /*message*/)
     return 0;
 }
 
+// Releases on the calling thread. At the exit of the process another thread would wait for the
+// loader lock, and the process would not end.
 // Retail: 0x065c5920
 CGunWrapper::~CGunWrapper()
 {

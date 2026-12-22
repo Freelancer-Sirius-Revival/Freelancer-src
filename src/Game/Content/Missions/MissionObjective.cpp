@@ -127,6 +127,7 @@ void CMissionObjective::SaveType56(FILE* file, int repInstance, unsigned int sys
     fprintf(file, "%u, ", (unsigned int)repInstance);
     fprintf(file, "%d, ", marker.TextIDs);
     fprintf(file, "%u, ", marker.SystemID);
+    // In the order in which ParseType56 reads them.
     fprintf(file, "%f, %f, %f ", (double)marker.Position.z,
             (double)marker.Position.y, (double)marker.Position.x);
     fprintf(file, "END");

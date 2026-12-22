@@ -83,6 +83,8 @@ namespace
     float const MAIN_COLUMN_POS_Y0 = 0.155000001f;
     float const MAIN_COLUMN_POS_Y_STEP = 0.081500001f;
     float const MAIN_COLUMN_BOX_WIDTH = 0.25f;
+    // The part that lights up and takes the click. With the height of the font instead, the boxes
+    // would overlap at a high resolution.
     float const MAIN_COLUMN_BOX_HEIGHT = 0.03f;
 
     // Longest step of the scene, the scripts and the room objects.

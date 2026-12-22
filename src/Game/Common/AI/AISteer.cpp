@@ -78,7 +78,8 @@ namespace
     }
 } // namespace
 
-// reference gives the roll if upHint is null or too close to forward.
+// reference gives the roll if upHint is null or too close to forward. A forward that is almost
+// zero gives reference.
 // Retail: 0x062e1f40
 void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& forward, Vector const* upHint)
 {

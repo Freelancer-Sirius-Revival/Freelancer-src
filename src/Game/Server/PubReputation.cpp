@@ -53,6 +53,7 @@ namespace
 } // namespace
 
 // The search starts after the last id given out, so that a freed id is not used again soon.
+// NO_VIBE_ID when all ids are in use.
 // Retail: 0x06d45b60
 unsigned int Server_VibeID_Alloc()
 {

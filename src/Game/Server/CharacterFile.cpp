@@ -1336,6 +1336,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
         SystemID = record.SystemID;
     }
 
+    // The number of ids is limited, so the id of the last character is given back.
     if (RepVibe != NO_VIBE_ID)
         pub::Reputation::Free(RepVibe);
     RepVibe = (int)Server_VibeID_Alloc();

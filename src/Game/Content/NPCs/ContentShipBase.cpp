@@ -322,6 +322,7 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
     for (CObjListDirective* directive : items)
         directive->AddRef();
 
+    // GetType is no test for a Dock directive: InstantTradelane returns the same type.
     CObjListDock* dock = items.empty() ? nullptr : dynamic_cast<CObjListDock*>(items.front());
     if (dock != nullptr)
     {

@@ -566,7 +566,7 @@ SERVER_API int __cdecl GetCenterOfMass(const unsigned int& objIDRef, Vector& out
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return PUB_RESULT_NOT_FOUND;
-    // GA-204 in docs/retail_bugs_fixed.md.
+    // Null when the object is no CSimple.
     CObject* cobj = obj->Cobj();
     if (cobj == nullptr) return PUB_RESULT_NOT_FOUND;
     outCenter = cobj->GetCenterOfMass();
