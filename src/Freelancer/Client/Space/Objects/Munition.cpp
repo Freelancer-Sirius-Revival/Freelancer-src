@@ -439,7 +439,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, bool useLookDir)
                 }
             }
 
-            m_EffectList.Insert(&this->m_Companion);
+            m_EffectList.Insert(m_Companion);
         }
     }
 

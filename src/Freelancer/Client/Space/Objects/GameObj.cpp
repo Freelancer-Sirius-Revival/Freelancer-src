@@ -175,13 +175,9 @@ namespace
 
 // Retail: 0x005392d0
 CClientGameobj::CClientGameobj(ClientGameobjKind kind)
-    // The effect list is a member; from here on an exception destroys it through
-    // ~GameobjEffectList.
-    : m_EffectList((unsigned char)(int)kind)
 {
     // m_ListNext / m_ListPrev, m_CachedAttitude and m_WatchListed are not written: the ObjDB
     // link, GetCachedAttitude and the derived constructors set them.
-    unsigned char const kindByte = (unsigned char)(int)kind;
     m_ManagerKind = kind;
 
     // Only the low nibble of the flag byte is cleared; the rest keeps whatever the allocation
@@ -193,10 +189,6 @@ CClientGameobj::CClientGameobj(ClientGameobjKind kind)
     m_ExplosionArch = nullptr;
     // m_HUDLabel: FontString's own constructor, run as a member.
     m_HUDLabelSurfaceWidth = 0;
-    m_SoundAllocatorByte = kindByte;
-    m_SoundsBegin = nullptr;
-    m_SoundsEnd = nullptr;
-    m_SoundsCap = nullptr;
     m_FactionChecked = false;
     m_AttitudeCountdown = ATTITUDE_COUNTDOWN_UNSET;
     m_HitEffects[0] = nullptr;
@@ -210,15 +202,12 @@ CClientGameobj::~CClientGameobj()
 {
     m_HUDLabel.ClearContents();
 
-    // The count is taken once; a null begin counts as empty.
-    int const soundCount = (m_SoundsBegin == nullptr) ? 0 : (int)(m_SoundsEnd - m_SoundsBegin);
-    for (int index = 0; index < soundCount; ++index)
+    for (GameobjSound const& sound : m_Sounds)
     {
-        ISoundSource* const source = m_SoundsBegin[index].Source;
-        if (source == nullptr)
+        if (sound.Source == nullptr)
             continue;
-        source->Stop();
-        m_SoundsBegin[index].Source->Release();
+        sound.Source->Stop();
+        sound.Source->Release();
     }
 
     for (int index = 0; index < HIT_EFFECT_SLOT_COUNT; ++index)
@@ -243,12 +232,6 @@ CClientGameobj::~CClientGameobj()
         m_Object->Release();
     }
 
-    ::operator delete(m_SoundsBegin);
-    m_SoundsBegin = nullptr;
-    m_SoundsEnd = nullptr;
-    m_SoundsCap = nullptr;
-
-    // ~GameobjEffectList then runs as a member, after ~FontString and before ~ActionDB.
 }
 
 // Retail: 0x00524e70
@@ -656,22 +639,19 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
     if (soundArch == nullptr || GetClientSoundArchLinked(soundArch) == nullptr)
         return;
 
-    int const count = (m_SoundsBegin == nullptr) ? 0 : (int)(m_SoundsEnd - m_SoundsBegin);
     ISoundSource* voice = nullptr;
 
     // The first entry keyed to sourceID whose voice's archetype has the id of this
     // archetype's link.
-    int index = 0;
-    for (index = 0; index < count; ++index)
+    for (GameobjSound const& entry : m_Sounds)
     {
-        GameobjSound* const entry = &m_SoundsBegin[index];
-        if (entry->SourceID != sourceID)
+        if (entry.SourceID != sourceID)
             continue;
-        Archetype::ISound* const voiceArch = GetClientSoundSourceArch(entry->Source);
+        Archetype::ISound* const voiceArch = GetClientSoundSourceArch(entry.Source);
         Archetype::ISound* const linked = GetClientSoundArchLinked(soundArch);
         if (GetClientSoundArchID(voiceArch) == GetClientSoundArchID(linked))
         {
-            voice = entry->Source;
+            voice = entry.Source;
             break;
         }
     }
@@ -679,20 +659,18 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
     // Otherwise the first idle voice is taken over for sourceID.
     if (voice == nullptr)
     {
-        for (index = 0; index < count; ++index)
+        for (GameobjSound& entry : m_Sounds)
         {
-            GameobjSound* const entry = &m_SoundsBegin[index];
-            if (!entry->Source->IsActive())
+            if (!entry.Source->IsActive())
             {
-                voice = entry->Source;
-                entry->SourceID = sourceID;
+                voice = entry.Source;
+                entry.SourceID = sourceID;
                 break;
             }
         }
     }
 
-    // Otherwise a new Source3D posed on this object's engine instance, appended to the pool --
-    // a vector insert at the end, growing by max(size, 1).
+    // Otherwise a new Source3D posed on this object's engine instance, appended to the pool.
     if (voice == nullptr)
     {
         voice = CreateClientSoundSource3D();
@@ -704,28 +682,7 @@ void CClientGameobj::PlayHitSound(unsigned sourceID, Archetype::ISound* soundArc
         GameobjSound added;
         added.SourceID = sourceID;
         added.Source = voice;
-        if (m_SoundsCap - m_SoundsEnd < 1)
-        {
-            int const size = (m_SoundsBegin == nullptr) ? 0 : (int)(m_SoundsEnd - m_SoundsBegin);
-            int const grow = (m_SoundsBegin == nullptr || size <= 1) ? 1 : size;
-            int newCapacity = size + grow;
-            if (newCapacity < 0)
-                newCapacity = 0;
-            GameobjSound* const block = static_cast<GameobjSound*>(
-                ::operator new((size_t)newCapacity * sizeof(GameobjSound)));
-            for (int copy = 0; copy < size; ++copy)
-                block[copy] = m_SoundsBegin[copy];
-            block[size] = added;
-            ::operator delete(m_SoundsBegin);
-            m_SoundsCap = block + newCapacity;
-            m_SoundsEnd = block + size + 1;
-            m_SoundsBegin = block;
-        }
-        else
-        {
-            *m_SoundsEnd = added;
-            ++m_SoundsEnd;
-        }
+        m_Sounds.push_back(added);
     }
 
     // A voice already playing is rewound; an idle one starts on the archetype.
@@ -998,12 +955,11 @@ void CClientSimpleGameobj::ApplyDamageList(DamageList const& damage)
     // sets the CSimple's hit points.
     if (SinglePlayer())
         return;
-    for (std::list<DamageEntry>::const_iterator it = damage.Entries.begin();
-         it != damage.Entries.end(); ++it)
+    for (DamageEntry const& entry : damage.Entries)
     {
-        if (it->SubObjID != SUBOBJ_ID_ROOT)
+        if (entry.SubObjID != SUBOBJ_ID_ROOT)
             continue;
-        ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetHitPts(it->HitPts);
+        ObjectCast<CSimple>(m_Object, CObject::CLASS_SIMPLE)->SetHitPts(entry.HitPts);
     }
 }
 

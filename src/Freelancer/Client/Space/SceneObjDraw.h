@@ -15,7 +15,6 @@ struct IObjInspect;
 class CClientGameobj;
 class CClientEquippedObj;
 
-struct GameobjEffectList; // Objects/GameObj.h
 
 // 1.0 - the generic effect perf, left unrounded on the FPU.
 double SpaceEffectPerfOneMinus();

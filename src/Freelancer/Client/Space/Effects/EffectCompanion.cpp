@@ -1,6 +1,6 @@
 // The effect companion (an effect, its sound and its light kept as one record) and the game
-// object's effect list of companions: insert, remove, sweep, clear, the part detach, the
-// payload copy, the list destructors and erase, the list constructor and the stop helper.
+// object's effect list of companions: insert, remove, sweep, clear, the part detach and the stop
+// helper.
 //
 // EffectCompanion is declared in EffectBase.h, the list in Objects/GameObj.h, the two Cli*
 // helpers in CliLauncher.h.
@@ -18,264 +18,119 @@
 #include "Common/Hierarchy.h"
 #include "SoundManager/SoundManager.h"
 
-#include <new>
-
-// Append a copy with its own references to the effect, sound and light.
-// Retail: 0x004fcea0
-void GameobjEffectListStorage::Insert(void const* payload)
+// Retail: 0x004fd480
+GameobjEffectList::Entry::Entry(EffectCompanion const& source)
 {
-    // The owner's constructor allocates the head (GameobjEffectListStorage).
-    int& countRef = m_Count;
-
-    EffectListNode* head = m_Head;
-    EffectListNode* oldPrev = head->Prev;
-    EffectListNode* node =
-        static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));
-    node->Next = head;
-    if (oldPrev == nullptr)
-        oldPrev = node;
-    node->Prev = oldPrev;
-    head->Prev = node;
-    node->Prev->Next = node;
-
-    CliEffectListCopyPayload(&node->Companion, static_cast<EffectCompanion const*>(payload));
-    ++countRef;
+    Companion.Init(source.EffectArchetype, source.Effect, source.Sound, source.Light);
 }
 
-// Stop the first matching companion and clear both copies. Sweep unlinks the empty node.
-// Retail: 0x004fcef0
-bool GameobjEffectListStorage::Remove(EffectCompanion* payload)
+// Retail: 0x004fcea0
+void GameobjEffectList::Insert(EffectCompanion const& companion)
 {
-    // The node is cleared but not unlinked.
-    EffectListNode* const head = m_Head;
+    m_Entries.emplace_back(companion);
+}
 
-    for (EffectListNode* cursor = head->Next; cursor != head; cursor = cursor->Next)
+// Retail: 0x004fcef0
+bool GameobjEffectList::Remove(EffectCompanion* companion)
+{
+    for (Entry& entry : m_Entries)
     {
-        if (cursor->Companion.Effect != payload->Effect || cursor->Companion.Sound != payload->Sound ||
-            cursor->Companion.Light != payload->Light)
+        if (entry.Companion.Effect != companion->Effect || entry.Companion.Sound != companion->Sound ||
+            entry.Companion.Light != companion->Light)
             continue;
 
-        // Clear node-owned copies first.
-        EffectCompanion nodeSlots = {cursor->Companion.EffectArchetype, cursor->Companion.Sound,
-                                      cursor->Companion.Effect, cursor->Companion.Light};
-        if (nodeSlots.Effect != nullptr)
-        {
-            nodeSlots.Effect->Release();
-            cursor->Companion.Effect = nullptr;
-        }
-        if (nodeSlots.Sound != nullptr)
-        {
-            nodeSlots.Sound->Release();
-            cursor->Companion.Sound = nullptr;
-        }
-        if (nodeSlots.Light != nullptr)
-        {
-            nodeSlots.Light->Release();
-            cursor->Companion.Light = nullptr;
-        }
-        cursor->Companion.EffectArchetype = nullptr;
-
-        CliEffectCompanionArmStop(payload);
-        payload->Clear();
+        entry.Companion.Clear();
+        CliEffectCompanionArmStop(companion);
+        companion->Clear();
         return true;
     }
     return false;
 }
 
-// Walks from the sentinel's next until the node is the sentinel again. A node whose particle
-// is live (non-null, EFFECT_FLAG_DEACTIVATED clear) is kept. So is one whose sound's IsActive
-// returns true, and one whose light's anim keys are null. Every other node is unlinked,
-// its companion cleared, the node freed and the count decremented. A kept node with a
-// particle gets EFFECT_FLAG_LIVE and LinkToTypeList. No test of the list or the sentinel.
+// Helpers local to this file.
+namespace
+{
+    // A particle that is not deactivated, a sound that plays or a light without animation keys.
+    bool IsCompanionAlive(EffectCompanion const& companion)
+    {
+        if (companion.Effect != nullptr && (companion.Effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
+            return true;
+        if (companion.Sound != nullptr && companion.Sound->IsActive())
+            return true;
+        return companion.Light != nullptr && companion.Light->GetAnim().Keys == nullptr;
+    }
+} // namespace
+
 // Retail: 0x004fd040
 void GameobjEffectList::Sweep()
 {
-    EffectListNode* node = m_Head->Next;
-    while (node != m_Head)
+    std::list<Entry>::iterator it = m_Entries.begin();
+    while (it != m_Entries.end())
     {
-        EffectCompanion* const companion = &node->Companion;
-        bool keep = companion->Effect != nullptr && (companion->Effect->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0;
-        if (!keep && companion->Sound != nullptr && companion->Sound->IsActive())
-            keep = true;
-        if (!keep && companion->Light != nullptr && companion->Light->GetAnim().Keys == nullptr)
-            keep = true;
-
-        if (!keep)
+        if (!IsCompanionAlive(it->Companion))
         {
-            EffectListNode* const next = node->Next;
-            node->Prev->Next = next;
-            node->Next->Prev = node->Prev;
-            companion->Clear();
-            ::operator delete(node);
-            --m_Count;
-            node = next;
+            it = m_Entries.erase(it);
             continue;
         }
 
-        if (companion->Effect != nullptr)
+        if (it->Companion.Effect != nullptr)
         {
-            companion->Effect->EffectFlags |= EFFECT_FLAG_LIVE;
-            companion->Effect->LinkToTypeList();
+            it->Companion.Effect->EffectFlags |= EFFECT_FLAG_LIVE;
+            it->Companion.Effect->LinkToTypeList();
         }
-        node = node->Next;
+        ++it;
     }
 }
 
-// The type filter controls which effects stop. Both passes together remove every node.
+// The type filter controls which effects stop. Every entry leaves the list.
 // Retail: 0x004fd0d0
-void GameobjEffectListStorage::Clear(EffectType effectType)
+void GameobjEffectList::Clear(EffectType effectType)
 {
-    // The owner's constructor allocates the head.
-    EffectListNode* const head = m_Head;
-    int& countRef = m_Count;
-
-    // Pass 1. With a filter (effectType != EFT_NONE), a node whose EffectArchetype is null or whose
-    // arch has another EffectType is skipped. Every other node is stopped and released.
-    for (EffectListNode* node = head->Next; node != head; node = node->Next)
+    // With a filter, an effect without an arch or of another type is not stopped, only released.
+    for (Entry& entry : m_Entries)
     {
-        if (effectType != EFT_NONE)
-        {
-            if (node->Companion.EffectArchetype == nullptr ||
-                node->Companion.EffectArchetype->EffectType != effectType)
-                continue;
-        }
-        CliEffectCompanionArmStop(&node->Companion);
-        node->Companion.Clear();
+        EffectArch const* const arch = entry.Companion.EffectArchetype;
+        if (effectType == EFT_NONE || (arch != nullptr && arch->EffectType == effectType))
+            entry.Companion.StopAndClear();
     }
-
-    // Pass 2: erase every node, filtered or not (the clear is a no-op for those pass 1 cleared).
-    EffectListNode* node = head->Next;
-    while (node != head)
-    {
-        EffectListNode* const next = node->Next;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        node->Companion.Clear();
-        ::operator delete(node);
-        --countRef;
-        node = next;
-    }
+    m_Entries.clear();
 }
 
 // Transfer live effects on the detached subtree to the new owner or stop them in place.
 // Retail: 0x004fd230
-void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwner)
+void GameobjEffectList::DetachPart(long partIndex, CClientGameobj* newOwner)
 {
-    // Every effect node attached to partIndex or one of its descendants leaves this list: with
-    // newOwner, one that is still alive moves to the end of newOwner's list; everything else
-    // is stopped and released.
-    EffectListNode* const* const headSlot = &m_Head;
-    int& countRef = m_Count;
-
-    EffectListNode* next = (*headSlot)->Next;
-    while (next != *headSlot)
+    std::list<Entry>::iterator it = m_Entries.begin();
+    while (it != m_Entries.end())
     {
-        EffectListNode* const node = next;
-        next = node->Next;
-        EffectCompanion* const companion = &node->Companion;
-        CEffectBase* const particle = companion->Effect;
-        ISoundSource* const sound = companion->Sound;
+        EffectCompanion& companion = it->Companion;
 
-        // The node's engine instance: the particle's EngineIndex, else the sound's attach
-        // handle. A node with neither, or with INVALID_INSTANCE_INDEX, stays. A node that holds
-        // only a light stays where it is, as one with nothing (the original reads the particle's
-        // EngineIndex through null there and faults).
-        long instIndex = 0;
-        if (particle != nullptr)
-            instIndex = particle->EngineIndex;
-        else if (sound != nullptr)
-            instIndex = sound->GetAttachHandle();
+        // The engine instance: the particle's EngineIndex, else the sound's attach handle. An
+        // entry with neither, or with INVALID_INSTANCE_INDEX, stays; so does one that holds only
+        // a light.
+        long instIndex = INVALID_INSTANCE_INDEX;
+        if (companion.Effect != nullptr)
+            instIndex = companion.Effect->EngineIndex;
+        else if (companion.Sound != nullptr)
+            instIndex = companion.Sound->GetAttachHandle();
+        if (instIndex == INVALID_INSTANCE_INDEX || !IsDescendant(partIndex, instIndex))
+        {
+            ++it;
+            continue;
+        }
+
+        if (newOwner != nullptr && IsCompanionAlive(companion))
+        {
+            newOwner->InsertEffect(&companion);
+            if (companion.Effect != nullptr)
+                companion.Effect->SetOwner(newOwner);
+        }
         else
-            continue;
-        if (instIndex == INVALID_INSTANCE_INDEX)
-            continue;
-
-        if (!IsDescendant(partIndex, instIndex))
-            continue;
-
-        bool moved = false;
-        if (newOwner != nullptr)
         {
-            // Still alive: a particle without EFFECT_FLAG_DEACTIVATED, else an active sound, else
-            // a light with no animation keys.
-            bool alive = false;
-            if (particle != nullptr && (particle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
-                alive = true;
-            else if (sound != nullptr && sound->IsActive() != 0)
-                alive = true;
-            else if (companion->Light != nullptr &&
-                     companion->Light->GetAnim().Keys == nullptr)
-                alive = true;
-
-            if (alive)
-            {
-                // At the end of newOwner's list, then the particle's owner watcher.
-                newOwner->m_EffectList.InsertBefore(newOwner->m_EffectList.m_Head, companion);
-                if (particle != nullptr)
-                    particle->SetOwner(newOwner);
-                moved = true;
-            }
+            companion.StopAndClear();
         }
-
-        if (!moved)
-        {
-            CliEffectCompanionArmStop(companion);
-            companion->Clear();
-        }
-
-        // Unlink; the clear drops this node's references after a move.
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        companion->Clear();
-        ::operator delete(node);
-        --countRef;
+        it = m_Entries.erase(it);
     }
-}
-
-// A new node linked in before where, the payload copied in with its
-// references taken, ++count. A node with a null Prev links to itself.
-// Retail: 0x004fd420
-EffectListNode* GameobjEffectListStorage::InsertBefore(EffectListNode* where,
-                                                       EffectCompanion const* payload)
-{
-    int& countRef = m_Count;
-    EffectListNode* const node =
-        static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));
-    node->Next = where;
-    EffectListNode* prev = where->Prev;
-    if (prev == nullptr)
-        prev = node;
-    node->Prev = prev;
-    where->Prev = node;
-    node->Prev->Next = node;
-    CliEffectListCopyPayload(&node->Companion, payload);
-    ++countRef;
-    return node;
-}
-
-// Retail: 0x004fd480
-void CliEffectListCopyPayload(EffectCompanion* dstSlots, EffectCompanion const* srcSlots)
-{
-    // The companion copy constructor run as a placement new. A null destination does nothing.
-    if (dstSlots == nullptr)
-        return;
-
-    dstSlots->EffectArchetype = srcSlots->EffectArchetype;
-    dstSlots->Sound = srcSlots->Sound;
-    dstSlots->Effect = srcSlots->Effect;
-    dstSlots->Light = srcSlots->Light;
-
-    if (dstSlots->Effect != nullptr)
-    {
-        dstSlots->Effect->AddRef();
-    }
-    if (dstSlots->Sound != nullptr)
-    {
-        // The sound's IDAComponent::AddRef; no test of the vtable.
-        dstSlots->Sound->AddRef();
-    }
-    if (dstSlots->Light != nullptr)
-        dstSlots->Light->AddRef();
 }
 
 // Retail: 0x00502d90
@@ -328,34 +183,7 @@ void EffectCompanion::StopAndClear()
 // Retail: 0x005393e0
 GameobjEffectList::~GameobjEffectList()
 {
-    // Clear(EFT_NONE), then the storage destructor (the base), which also runs when Clear throws.
     Clear(EFT_NONE);
-}
-
-// Retail: 0x0053aa40
-GameobjEffectListStorage::~GameobjEffectListStorage()
-{
-    EffectListNode* const listHead = m_Head;
-    EffectListNode* node = listHead->Next;
-    while (node != listHead)
-        node = Erase(node);
-    ::operator delete(m_Head);
-    m_Head = nullptr;
-    m_Count = 0;
-}
-
-// Retail: 0x0053aab0
-EffectListNode* GameobjEffectListStorage::Erase(EffectListNode* where)
-{
-    // Next is read before the unlink; the companion teardown is EffectCompanion::Clear.
-    EffectListNode* const node = where;
-    EffectListNode* const next = node->Next;
-    node->Prev->Next = node->Next;
-    node->Next->Prev = node->Prev;
-    node->Companion.Clear();
-    ::operator delete(node);
-    --m_Count;
-    return next;
 }
 
 void CliEffectCompanionArmStop(EffectCompanion* companion)
@@ -382,15 +210,4 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
         light->AnimDetach();
         GameLightVirtualDisable(companion->Light);
     }
-}
-
-GameobjEffectListStorage::GameobjEffectListStorage(unsigned char allocatorByte)
-{
-    m_AllocatorByte = allocatorByte;
-    EffectListNode* const newHead =
-        static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));
-    newHead->Next = newHead;
-    newHead->Prev = newHead;
-    m_Head = newHead;
-    m_Count = 0;
 }

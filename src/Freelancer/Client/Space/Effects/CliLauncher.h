@@ -26,7 +26,6 @@
 #include <vector>
 
 class CClientGameobj;     // Objects/GameObj.h
-struct GameobjEffectListStorage; // Objects/GameObj.h
 struct IObjAffect; // IObjInspectImpl.h
 class CClientBeamGameobj; // Objects/Munition.h
 struct CParticleEffect;   // ParticleEffect.h
@@ -184,6 +183,3 @@ class CClientEquippedObj; // Objects/EquippedObj.h
 // The stop sequence that precedes a companion clear: particle Kill, sound SetPose(-1,
 // identity) and Stop, light AnimDetach then disable.
 void CliEffectCompanionArmStop(EffectCompanion* companion);
-
-// Copies the four pointers and adds a reference to the effect, the sound and the light.
-void CliEffectListCopyPayload(EffectCompanion* dst, EffectCompanion const* src);

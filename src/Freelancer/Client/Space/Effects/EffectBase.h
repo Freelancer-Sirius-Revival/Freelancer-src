@@ -126,15 +126,6 @@ struct EffectCompanion
     void StopAndClear();
 };
 
-// The node of the game object's effect list (a std::list node): the links and a copy of one
-// companion.
-struct EffectListNode
-{
-    EffectListNode* Next;
-    EffectListNode* Prev;
-    EffectCompanion Companion;
-};
-
 // Size 0x84 from the effect pool; any other size from malloc.
 void* EffectAlloc(unsigned size);
 

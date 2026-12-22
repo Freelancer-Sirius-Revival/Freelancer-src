@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <list>
 #include <map>
+#include <vector>
 
 enum AttitudeClass : int;  // Environment/StarSys.h
 enum EffectType : int;     // Effects/EffectTypes.h
@@ -99,59 +100,45 @@ constexpr unsigned MakeLodWord(unsigned sphereClass, LodDistanceGroup group)
     return sphereClass | ((unsigned)group << 16);
 }
 
-// The game object's effect list: a list of effect companions {arch, sound, particle or beam,
-// light}. The bodies are in Effects/EffectCompanion.cpp.
-//
-// Two layers: GameobjEffectListStorage is the bare list; GameobjEffectList is the member whose
-// destructor clears the list and then runs the storage's destructor. A half-built
-// CClientGameobj unwinds through that destructor, so the list is a real sub-object.
-struct GameobjEffectListStorage
+// The effects of a game object, in the order they were added. The bodies are in
+// Effects/EffectCompanion.cpp.
+class GameobjEffectList
 {
-    explicit GameobjEffectListStorage(unsigned char allocatorByte);
-    ~GameobjEffectListStorage();
-    GameobjEffectListStorage(GameobjEffectListStorage const&) = delete;
-    GameobjEffectListStorage& operator=(GameobjEffectListStorage const&) = delete;
+public:
+    GameobjEffectList() = default;
+    // Stops and releases every effect.
+    ~GameobjEffectList();
+    GameobjEffectList(GameobjEffectList const&) = delete;
+    GameobjEffectList& operator=(GameobjEffectList const&) = delete;
 
-    // Unlink where, release its companion, free the node; returns the next node.
-    EffectListNode* Erase(EffectListNode* where);
-
-    // A new node at the end with a copy of payload, ++count.
-    // payload: [0] arch, [1] sound, [2] particle or beam, [3] light.
-    void Insert(void const* payload);
-    // The node holding payload's effect, sound and light: its references dropped, payload
-    // stopped and cleared; true when found. The node is not unlinked.
-    bool Remove(EffectCompanion* payload);
-    // Stop and release every node's companion (or, unless effectType is EFT_NONE, only the nodes
-    // whose arch is non-null and has that EFT_* type), then erase every node.
+    // Append a copy of companion with its own references.
+    void Insert(EffectCompanion const& companion);
+    // The entry with companion's effect, sound and light: its references dropped, companion
+    // stopped and cleared; true when found. The empty entry stays until the next Sweep.
+    bool Remove(EffectCompanion* companion);
+    // Stop and release every companion (or, unless effectType is EFT_NONE, only those whose arch
+    // has that EFT_* type), then erase every entry.
     void Clear(EffectType effectType);
-    // Every node whose engine instance is partIndex or a descendant leaves the list: with
+    // Every entry whose engine instance is partIndex or a descendant leaves the list: with
     // newOwner, a still-alive one is moved to the end of newOwner's list; the rest are stopped
     // and released.
     void DetachPart(long partIndex, CClientGameobj* newOwner);
-
-private:
-    unsigned char m_AllocatorByte; // the constructor copies the kind's low byte here
-
-protected:
-    EffectListNode* m_Head;       // sentinel node; next and prev point at itself
-    int m_Count;
-
-private:
-    // A new node before where with a copy of payload, ++count.
-    EffectListNode* InsertBefore(EffectListNode* where, EffectCompanion const* payload);
-};
-
-struct GameobjEffectList : public GameobjEffectListStorage
-{
-    explicit GameobjEffectList(unsigned char allocatorByte)
-        : GameobjEffectListStorage(allocatorByte)
-    {
-    }
-    ~GameobjEffectList();
-
-    // Sweep the effect list: dead companions are cleared and their nodes freed, live particles
-    // re-armed.
+    // Dead companions leave the list, live particles are re-armed.
     void Sweep();
+
+private:
+    // A companion that holds references of its own.
+    struct Entry
+    {
+        EffectCompanion Companion;
+
+        explicit Entry(EffectCompanion const& source);
+        ~Entry() { Companion.Clear(); }
+        Entry(Entry const&) = delete;
+        Entry& operator=(Entry const&) = delete;
+    };
+
+    std::list<Entry> m_Entries;
 };
 
 // One entry of CClientGameobj's hit-sound voice pool: the destructor stops and releases the
@@ -256,7 +243,7 @@ public:
     // Explode at pos (null = GetPosition()) through CAction_Explode and m_Actions.Add, or
     // MarkForRemoval(true) when there is no explosion.
     virtual void Explode(Vector const* pos);
-    // The hit sound. sourceID keys the per-source voice pool (m_SoundsBegin); soundArch is an
+    // The hit sound. sourceID keys the per-source voice pool (m_Sounds); soundArch is an
     // EffectArch's SndEffect (its linked archetype tested first).
     virtual void PlayHitSound(unsigned sourceID, Archetype::ISound* soundArch, Vector const* pos);
     // Empty.
@@ -302,10 +289,10 @@ public:
     void SetWatchListed(bool value) { m_WatchListed = value ? 1 : 0; }
     // Appends Action to the object's action list.
     void AddAction(IAction* action) { m_Actions.Add(action); }
-    // RemoveEffect clears the matching companion but leaves its node linked for the sweep.
+    // RemoveEffect clears the matching companion but leaves its empty entry for the sweep.
     // ClearEffects takes an effect type, or EFT_NONE for all effects.
-    void InsertEffect(void const* payload) { m_EffectList.Insert(payload); }
-    bool RemoveEffect(EffectCompanion* payload) { return m_EffectList.Remove(payload); }
+    void InsertEffect(EffectCompanion const* companion) { m_EffectList.Insert(*companion); }
+    bool RemoveEffect(EffectCompanion* companion) { return m_EffectList.Remove(companion); }
     void ClearEffects(EffectType effectType) { m_EffectList.Clear(effectType); }
     void SweepEffects() { m_EffectList.Sweep(); }
 
@@ -369,10 +356,7 @@ protected:
     unsigned char m_Flags;
     FontString m_HUDLabel;
     int m_HUDLabelSurfaceWidth;          // render width when the label was cached
-    unsigned char m_SoundAllocatorByte;  // the constructor copies the kind's low byte here
-    GameobjSound* m_SoundsBegin;
-    GameobjSound* m_SoundsEnd;
-    GameobjSound* m_SoundsCap;
+    std::vector<GameobjSound> m_Sounds;  // the voices of PlayHitSound
     CParticleEffect* m_HitEffects[3];    // SpawnSurfaceHitEffect fills them
     AttitudeClass m_CachedAttitude;      // GetCachedAttitude
     int m_AttitudeCountdown;             // constructor -1
@@ -416,10 +400,6 @@ public:
     // CObject::Alloc(objectClass) into m_Object, arch->CreateInstance, DALib::g_Engine
     // UpdateInstance(the instance, 0, 0). The object is not opened here.
     void CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch);
-
-private:
-    // DetachPart moves a live node into the new owner's list.
-    friend struct GameobjEffectListStorage;
 };
 
 // Debris and explosion effects accept any CObject subclass.
