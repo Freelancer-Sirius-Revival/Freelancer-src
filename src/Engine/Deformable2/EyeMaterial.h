@@ -98,38 +98,14 @@ protected:
     Genresult UpdateTranslucency();
 };
 
-// The inner (non-delegating) unknown of CEyeMaterial.
-class CEyeMaterial;
-
-struct CEyeMaterialInner : IDAComponent
-{
-private:
-    unsigned long m_RefCount;  // 1 at construction
-    CEyeMaterial* m_Owner;
-
-public:
-    // The live inner unknown: one reference, pointing at its object.
-    void Init(CEyeMaterial* owner)
-    {
-        m_RefCount = 1;
-        m_Owner = owner;
-    }
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-};
-
 // The EyeMaterial component: the material base with its parameter table, the bone-driven eye UV
-// offset and aggregation.
-class CEyeMaterial : public CEyeMaterialImpl
+// offset.
+class CEyeMaterial final : public CAggregatedComponent<CEyeMaterial, CEyeMaterialImpl>
 {
 public:
-    CEyeMaterial();
+    // IMaterial only.
+    IDAComponent* FindInterface(const char* iid);
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
@@ -139,22 +115,7 @@ public:
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API InnerAddRef() override;
     unsigned long DACOM_API InnerRelease() override;
-
-private:
-    IDAComponent* m_Controlling;  // the descriptor's outer, or &m_Inner when that is null
-    CEyeMaterialInner m_Inner;
-
-public:
-    // The aggregate wiring: an outer controls the object and receives the inner unknown;
-    // without one the inner unknown controls it.
-    void AttachController(IDAComponent* outer, IDAComponent** innerOut)
-    {
-        m_Controlling = outer != nullptr ? outer : &m_Inner;
-        if (outer != nullptr)
-            *innerOut = &m_Inner;
-    }
 };
 
-bool RegisterEyeMaterialFactory();
-// Registers the factory, then maps "^eye*" materials to it.
+// Registers the EyeMaterial component, then maps "^eye*" materials to it.
 void BindEyeMaterials(IMaterialLibrary* materialLib);

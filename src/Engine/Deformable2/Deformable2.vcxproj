@@ -50,8 +50,10 @@
     <ClInclude Include="EyeMaterial.h" />
     <ClInclude Include="DeformMath.h" />
     <ClInclude Include="DeformFile.h" />
+    <ClInclude Include="..\..\include\DACOM\AggregatedComponent.h" />
     <ClInclude Include="..\..\include\DACOM\DACOM.h" />
     <ClInclude Include="..\..\include\DACOM\DacomComponentFactory.h" />
+    <ClInclude Include="..\..\include\DACOM\DacomInnerUnknown.h" />
     <ClInclude Include="..\..\include\DACOM\ProfileValue.h" />
     <ClInclude Include="..\..\include\Render\PixelFormat.h" />
     <ClInclude Include="..\..\include\Render\FvfSize.h" />

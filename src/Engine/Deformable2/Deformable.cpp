@@ -67,7 +67,7 @@ IRenderer2* g_Renderer = nullptr;
 // Variables local to this file.
 namespace
 {
-    // The system container, held from ApplyCreateInstanceInit to the component's destruction.
+    // The system container, held from InitializeFromDescriptor to the component's destruction.
     IDAComponent* s_System = nullptr;
 } // namespace
 
@@ -92,18 +92,6 @@ namespace
 CDeformable::CDeformable()
 {
     ZeroModuleInterfaceCaches();
-}
-
-// Retail: 0x065f2510
-unsigned long DACOM_API CDeformableObject::AddRef()
-{
-    return m_Controlling->AddRef();
-}
-
-// Retail: 0x065f2520
-unsigned long DACOM_API CDeformableObject::Release()
-{
-    return m_Controlling->Release();
 }
 
 // Retail: 0x065f1e50
@@ -146,7 +134,6 @@ namespace
     }
 } // namespace
 
-// Called by the factory's failure path and the inner Release, always right before delete.
 // Retail: 0x065f18d0
 CDeformable::~CDeformable()
 {
@@ -167,7 +154,7 @@ namespace
 
 // Retain the system container, read the skin update interval and cache a borrowed engine.
 // Retail: 0x065f1900
-Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
+Genresult CDeformable::InitializeFromDescriptor(EngineComponentDesc* desc)
 {
     s_System = desc->SystemContainer;
     if (s_System == nullptr)
@@ -506,26 +493,14 @@ Genresult DACOM_API CDeformable::GetBoundSphere(void* instance, float* outRadius
     return GR_OK;
 }
 
-// The factory of the Deformable component; its IDAComponent methods are CDacomComponentFactory's.
-struct CDeformableComponentFactory : CDacomComponentFactory
-{
-    using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
-};
-
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason != DLL_PROCESS_ATTACH)
         return TRUE;
 
     DisableThreadLibraryCalls(instance);
-    ICOManager* dacom = DACOM_Acquire();
-
-    CDeformableComponentFactory* factory = new CDeformableComponentFactory(DEFORMABLE_COMPONENT_NAME);
-    dacom->RegisterComponent(factory, DEFORMABLE_COMPONENT_NAME,
-                             DACOM_REGISTER_PRIORITY_HIGHER);
-    factory->Release();
-    dacom->Release();
+    RegisterComponentFactory<CComponentFactoryOf<CDeformable, IDeformable, EngineComponentDesc>>(
+        DEFORMABLE_COMPONENT_NAME, DACOM_REGISTER_PRIORITY_HIGHER);
     return TRUE;
 }
 
@@ -583,106 +558,14 @@ int DACOM_API CDeformable::Notify(float /*deltaSeconds*/)
     return 0;
 }
 
-// --- factory ---
-
-// Retail: 0x065f22f0
-Genresult DACOM_API CDeformableComponentFactory::CreateInstance(ComponentDesc* desc, void** out)
-{
-    if (desc->Size != sizeof(EngineComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    EngineComponentDesc* extended = static_cast<EngineComponentDesc*>(desc);
-
-    CDeformableObject* object =
-        new (std::nothrow) CDeformableObject();
-    if (object == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-
-    // The CDeformable constructor has zeroed the module caches.
-    object->m_Inner.Init(object);
-    IDAComponent* const innerUnknown = &object->m_Inner;
-
-    if (extended->Outer == nullptr)
-        object->m_Controlling = innerUnknown;
-    else
-    {
-        object->m_Controlling = extended->Outer;
-        *extended->InnerOut = innerUnknown;
-    }
-
-    const Genresult initResult = object->ApplyCreateInstanceInit(extended);
-    if (initResult != GR_OK)
-    {
-        if (extended->InnerOut != nullptr)
-            *extended->InnerOut = nullptr;
-        delete object;
-        *out = nullptr;
-        return initResult;
-    }
-
-    *out = object;
-    return GR_OK;
-}
-
-// --- CDeformableInner, the inner IDAComponent ---
-
 // IEngineComponent also supplies the aggregate's Initialize method.
 // Retail: 0x065f2400
-Genresult DACOM_API CDeformableInner::QueryInterface(const char* iid, void** out)
+IDAComponent* CDeformable::FindInterface(const char* iid)
 {
-    IDAComponent* face;
-    if (std::strcmp(iid, IID_DEFORMABLE_SHORT) == 0)
-        face = static_cast<IDeformable*>(m_Owner);
-    else if (std::strcmp(iid, IID_ENGINE_COMPONENT_SHORT) == 0)
-        face = static_cast<IEngineComponent*>(m_Owner);
-    else if (std::strcmp(iid, IID_IDeformable) == 0)
-        face = static_cast<IDeformable*>(m_Owner);
-    else if (std::strcmp(iid, IID_IEngineComponent) == 0 ||
-             std::strcmp(iid, IID_IAggregateComponent) == 0)
-        face = static_cast<IEngineComponent*>(m_Owner);
-    else
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    face->AddRef();
-    *out = face;
-    return GR_OK;
-}
-
-// Retail: 0x065fe060
-unsigned long DACOM_API CDeformableInner::AddRef()
-{
-    m_RefCount += 1;
-    return m_RefCount;
-}
-
-// The owner is destroyed through ~CDeformable and delete.
-// Retail: 0x065f24c0
-unsigned long DACOM_API CDeformableInner::Release()
-{
-    if (m_RefCount > 0)
-        m_RefCount -= 1;
-    if (m_RefCount != 0)
-        return m_RefCount;
-    m_RefCount = 1;
-    CDeformableObject* object = m_Owner;
-    delete object;
-    return 0;
-}
-
-// --- IDeformable: QueryInterface, AddRef and Release delegate to the controlling unknown ---
-
-// No tests.
-// Retail: 0x065f2500
-Genresult DACOM_API CDeformableObject::QueryInterface(const char* iid, void** out)
-{
-    IDAComponent* controlling = this->m_Controlling;
-    return controlling->QueryInterface(iid, out);
+    if (std::strcmp(iid, IID_IDeformable) == 0 || std::strcmp(iid, IID_DEFORMABLE_SHORT) == 0)
+        return static_cast<IDeformable*>(this);
+    if (std::strcmp(iid, IID_IEngineComponent) == 0 || std::strcmp(iid, IID_ENGINE_COMPONENT_SHORT) == 0 ||
+        std::strcmp(iid, IID_IAggregateComponent) == 0)
+        return static_cast<IEngineComponent*>(this);
+    return nullptr;
 }

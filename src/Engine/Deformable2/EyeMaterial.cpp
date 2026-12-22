@@ -814,45 +814,6 @@ MaterialParamTarget __thiscall CEyeMaterialImpl::GetParameterAddress(unsigned lo
 }
 
 // =============================================================================================
-// CEyeMaterialInner
-// =============================================================================================
-
-// Retail: 0x06600910
-Genresult DACOM_API CEyeMaterialInner::QueryInterface(const char* iid, void** out)
-{
-    if (std::strcmp(iid, IID_IMaterial) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    IMaterial* material = m_Owner;
-    material->AddRef();
-    *out = material;
-    return GR_OK;
-}
-
-// Retail: 0x065fe060
-unsigned long DACOM_API CEyeMaterialInner::AddRef()
-{
-    m_RefCount += 1;
-    return m_RefCount;
-}
-
-// Reaching 0 re-arms the count to 1 and deletes the owner.
-// Retail: 0x066009d0
-unsigned long DACOM_API CEyeMaterialInner::Release()
-{
-    if (m_RefCount > 0)
-        m_RefCount -= 1;
-    if (m_RefCount != 0)
-        return m_RefCount;
-    m_RefCount = 1;
-    delete m_Owner;
-    return 0;
-}
-
-// =============================================================================================
 // CEyeMaterial
 // =============================================================================================
 
@@ -925,28 +886,10 @@ namespace
     }
 } // namespace
 
-CEyeMaterial::CEyeMaterial()
-    : m_Controlling(nullptr)
+// Retail: 0x06600910
+IDAComponent* CEyeMaterial::FindInterface(const char* iid)
 {
-    m_Inner.Init(this);
-}
-
-// Retail: 0x06600a00
-Genresult DACOM_API CEyeMaterial::QueryInterface(const char* iid, void** out)
-{
-    return m_Controlling->QueryInterface(iid, out);
-}
-
-// Retail: 0x06600a10
-unsigned long DACOM_API CEyeMaterial::AddRef()
-{
-    return m_Controlling->AddRef();
-}
-
-// Retail: 0x06600a20
-unsigned long DACOM_API CEyeMaterial::Release()
-{
-    return m_Controlling->Release();
+    return std::strcmp(iid, IID_IMaterial) == 0 ? this : nullptr;
 }
 
 // Translate the first texture using the eye bone's Z axis in parent space. Count only
@@ -1147,83 +1090,23 @@ MaterialParamTarget __thiscall CEyeMaterial::GetParameterAddress(unsigned long i
 
 Genresult DACOM_API CEyeMaterial::InnerQueryInterface(const char* iid, void** out)
 {
-    return m_Inner.QueryInterface(iid, out);
+    return GetInnerUnknown()->QueryInterface(iid, out);
 }
 
 unsigned long DACOM_API CEyeMaterial::InnerAddRef()
 {
-    return m_Inner.AddRef();
+    return GetInnerUnknown()->AddRef();
 }
 
 unsigned long DACOM_API CEyeMaterial::InnerRelease()
 {
-    return m_Inner.Release();
+    return GetInnerUnknown()->Release();
 }
 
-// =============================================================================================
-// Factory
-// =============================================================================================
-
-// Types and helpers local to this file.
-namespace
-{
-    struct CEyeMaterialFactory : CDacomComponentFactory
-    {
-        using CDacomComponentFactory::CDacomComponentFactory;
-        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
-    };
-} // namespace
-
-// Retail: 0x065fe070
-Genresult DACOM_API CEyeMaterialFactory::CreateInstance(ComponentDesc* desc, void** out)
-{
-    if (desc->Size != sizeof(AggregatedComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
-    {
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-    AggregatedComponentDesc* const aggregate = static_cast<AggregatedComponentDesc*>(desc);
-    CEyeMaterial* const object = new (std::nothrow) CEyeMaterial();
-    if (object == nullptr)
-    {
-        *out = nullptr;
-        return GR_OUT_OF_MEMORY;
-    }
-    IDAComponent* const outer = aggregate->Outer;
-    object->AttachController(outer, aggregate->InnerOut);
-
-    const Genresult result = object->InitializeFromDescriptor(desc);
-    if (result == GR_OK)
-    {
-        *out = static_cast<IMaterial*>(object);
-        return GR_OK;
-    }
-    if (aggregate->InnerOut != nullptr)
-        *aggregate->InnerOut = nullptr;
-    delete object;
-    *out = nullptr;
-    return result;
-}
-
-// The RegisterEyeMaterialFactory result is dropped; no test.
 // Retail: 0x065fdfb0
 void BindEyeMaterials(IMaterialLibrary* materialLib)
 {
-    RegisterEyeMaterialFactory();
-    materialLib->AddMapRule(MAP_RULE_NAME, EYE_MATERIAL_PATTERN,
-                                                       EYE_MATERIAL_NAME);
-}
-
-// Report allocation failure only. The component manager's result is ignored.
-// Retail: 0x065fdfd0
-bool RegisterEyeMaterialFactory()
-{
-    CEyeMaterialFactory* const factory = new (std::nothrow) CEyeMaterialFactory(EYE_MATERIAL_NAME);
-    if (factory == nullptr)
-        return false;
-    ICOManager* const dacom = DACOM_Acquire();
-    dacom->RegisterComponent(factory, EYE_MATERIAL_NAME,
-                             DACOM_REGISTER_PRIORITY_HIGHER);
-    factory->Release();
-    return true;
+    RegisterComponentFactory<CComponentFactoryOf<CEyeMaterial, IMaterial>>(EYE_MATERIAL_NAME,
+                                                                           DACOM_REGISTER_PRIORITY_HIGHER);
+    materialLib->AddMapRule(MAP_RULE_NAME, EYE_MATERIAL_PATTERN, EYE_MATERIAL_NAME);
 }

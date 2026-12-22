@@ -10,6 +10,7 @@
 #pragma once
 
 #include "DACOM/DACOM.h"
+#include "DACOM/AggregatedComponent.h"
 #include "DACOM/DacomComponentFactory.h"
 #include "ReadFile/ReadFile.h"
 #include "DeformFile.h"
@@ -260,11 +261,16 @@ private:
 
 // The EyeMaterial classes live in EyeMaterial.h/.cpp.
 
-// Shared implementation and its concrete DACOM aggregate wrapper.
-struct CDeformable : IDeformable, IEngineComponent
+// The Deformable component.
+struct CDeformable final : CAggregatedComponent<CDeformable, IDeformable, IEngineComponent>
 {
     CDeformable();
     ~CDeformable();
+
+    // IDeformable, IEngineComponent and IAggregateComponent.
+    IDAComponent* FindInterface(const char* iid);
+
+    Genresult InitializeFromDescriptor(EngineComponentDesc* desc);
 
     Genresult DACOM_API Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* sinkContext,
                                 void* param5) override;
@@ -306,46 +312,6 @@ struct CDeformable : IDeformable, IEngineComponent
     int DACOM_API UpdateInstance(InstanceIndex instance, float deltaSeconds) override;
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
     int DACOM_API Notify(float deltaSeconds) override;
-};
-
-// Nondelegating unknown owned by the concrete aggregate.
-struct CDeformableObject;
-
-struct CDeformableInner : IDAComponent
-{
-private:
-    unsigned long m_RefCount;
-    CDeformableObject* m_Owner;
-
-public:
-    // The live inner unknown: one reference, pointing at its object.
-    void Init(CDeformableObject* owner)
-    {
-        m_RefCount = 1;
-        m_Owner = owner;
-    }
-
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-};
-
-// The Deformable component object the factory creates.
-struct CDeformableObject : CDeformable
-{
-private:
-    IDAComponent* m_Controlling; // descriptor outer or the inner unknown
-    CDeformableInner m_Inner;
-
-    // The factory wires the inner unknown and the controlling unknown.
-    friend struct CDeformableComponentFactory;
-
-public:
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    unsigned long DACOM_API AddRef() override;
-    unsigned long DACOM_API Release() override;
-
-    Genresult ApplyCreateInstanceInit(EngineComponentDesc* desc);
 };
 
 // One bone of a skeleton: Archetype holds the bone's engine archetype handle, BoneToRoot its
@@ -712,7 +678,7 @@ private:
 // ---- File-scope helpers shared between the Deformable2 source files -----------------------
 
 // Deformable.cpp. The module's interfaces: the component constructor zeroes them,
-// ApplyCreateInstanceInit sets g_Engine and Initialize the others. A held interface keeps its
+// InitializeFromDescriptor sets g_Engine and Initialize the others. A held interface keeps its
 // reference until the component releases its render caches; a borrowed one is released right
 // after its query and stays valid while EngBase lives.
 extern IEngine* g_Engine;                    // borrowed
