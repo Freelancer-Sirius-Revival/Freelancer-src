@@ -7,48 +7,18 @@
 #pragma once
 
 #include "AlchemyInternal.h"
-#include "DACOM/DacomInnerUnknown.h"
+#include "DACOM/AggregatedComponent.h"
 #include "Shared.h"
 
 namespace AlchemyImpl
 {
-    class CFXRuntime;
-
-    class CFXRuntimeAggregate final : public IAggregateComponent
+    class CFXRuntime final : public CAggregatedComponent<CFXRuntime, IFxRuntime, IAggregateComponent>
     {
     public:
-        explicit CFXRuntimeAggregate(CFXRuntime* outer) : m_Outer(outer) {}
+        // IFxRuntime and IAggregateComponent.
+        IDAComponent* FindInterface(const char* iid);
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
-        Genresult DACOM_API Initialize() override
-        {
-            return GR_OK;
-        }
-
-    private:
-        CFXRuntime* m_Outer;
-    };
-
-    class CFXRuntime final : public IFxRuntime
-    {
-    public:
-        CFXRuntime()
-            : m_Aggregate(this), m_Inner(this), m_Controller(&m_Inner)
-        {
-        }
-
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
-
-        void SetController(IDAComponent* outerUnknown)
-        {
-            m_Controller = outerUnknown != nullptr ? outerUnknown : &m_Inner;
-        }
-        IDAComponent* InnerUnknown() { return &m_Inner; }
-        Genresult InitializeFromFactory(ComponentDesc*) { return GR_OK; }
+        Genresult DACOM_API Initialize() override { return GR_OK; }
 
         Genresult DACOM_API BindAlchemy(IAlchemy* alchemy) override;
         Genresult DACOM_API BindUnknown(void* value) override;
@@ -58,18 +28,6 @@ namespace AlchemyImpl
         Genresult DACOM_API GetEffectLibrary(void** out) override;
         Genresult DACOM_API BindMeshFactory(IFxMeshFactory* factory) override;
         Genresult DACOM_API GetMeshFactory(void** out) override;
-
-    private:
-        friend class CDacomInnerUnknown<CFXRuntime>;
-        // The inner unknown's QueryInterface and its destruction of the object at a count of 0.
-        Genresult NonDelegatingQueryInterface(const char* iid, void** out);
-        void DestroyFromInner();
-
-        CFXRuntimeAggregate m_Aggregate;
-        CDacomInnerUnknown<CFXRuntime> m_Inner;
-        IDAComponent* m_Controller;
-        // All four bindings are borrowed module globals. The getters take a reference
-        // and reload the binding after AddRef.
     };
 
 } // namespace AlchemyImpl

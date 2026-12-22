@@ -13,7 +13,7 @@ namespace AlchemyImpl
     class CFXRectAppearance final : public CFXBillboardAppearance
     {
     public:
-        CFXRectAppearance(const char* primaryIID, const char* factoryName);
+        CFXRectAppearance();
 
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
 

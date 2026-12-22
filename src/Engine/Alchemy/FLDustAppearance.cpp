@@ -28,8 +28,8 @@ namespace AlchemyImpl
 
     // m_ViewXform starts as identity, m_LastDt at 0.05, the camera position and step at 0.
     // Retail: 0x0620f4e0
-    CFLDustAppearance::CFLDustAppearance(const char* primaryIID, const char* factoryName)
-        : CFXBillboardAppearance(primaryIID, factoryName, &DUST_CLASS),
+    CFLDustAppearance::CFLDustAppearance()
+        : CFXBillboardAppearance("FLDustAppearance", &DUST_CLASS),
           m_LastDt(0.05f), m_LastCameraStep(0.0f), m_Fade(0.0f)
     {
         FillIdentity3X3(&m_ViewXform.rotation);
@@ -39,7 +39,7 @@ namespace AlchemyImpl
 
     CFXBillboardAppearance* CFLDustAppearance::NewNode() const
     {
-        return new (std::nothrow) CFLDustAppearance(m_PrimaryIID, m_FactoryName);
+        return new (std::nothrow) CFLDustAppearance();
     }
 
     // Retail: 0x0620fb70

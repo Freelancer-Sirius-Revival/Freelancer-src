@@ -261,8 +261,8 @@ namespace AlchemyImpl
 
     // ---- CFXGravityField -------------------------------------------------
 
-    CFXGravityField::CFXGravityField(const char* primaryIID, const char* factoryName)
-        : CGenericFXObjectBase(primaryIID, factoryName), m_GravityPropertySet(nullptr), m_Gravity(0.0f)
+    CFXGravityField::CFXGravityField()
+        : CGenericFXObjectBase(IID_IFxField, "FxGravityField"), m_GravityPropertySet(nullptr), m_Gravity(0.0f)
     {
         m_GravityStep.x = 0.0f;
         m_GravityStep.y = 0.0f;
@@ -282,7 +282,7 @@ namespace AlchemyImpl
     // Retail: 0x062234e0
     Genresult DACOM_API CFXGravityField::CloneNode(IDAComponent** out)
     {
-        CFXGravityField* const node = new CFXGravityField(m_PrimaryIID, m_FactoryName);
+        CFXGravityField* const node = new CFXGravityField();
         node->InitNodeFromArchetype(this);
         node->m_GravityPropertySet = m_GravityPropertySet;
         *out = node;
@@ -336,8 +336,8 @@ namespace AlchemyImpl
 
     // ---- CFXAirField -------------------------------------------------------
 
-    CFXAirField::CFXAirField(const char* primaryIID, const char* factoryName)
-        : CGenericFXObjectBase(primaryIID, factoryName), m_AirPropertySet(nullptr),
+    CFXAirField::CFXAirField()
+        : CGenericFXObjectBase(IID_IFxField, "FxAirField"), m_AirPropertySet(nullptr),
           m_Magnitude(0.0f), m_Blend(0.0f)
     {
         m_WindVelocity.x = 0.0f;
@@ -358,7 +358,7 @@ namespace AlchemyImpl
     // Retail: 0x062141c0
     Genresult DACOM_API CFXAirField::CloneNode(IDAComponent** out)
     {
-        CFXAirField* const node = new CFXAirField(m_PrimaryIID, m_FactoryName);
+        CFXAirField* const node = new CFXAirField();
         node->InitNodeFromArchetype(this);
         node->m_AirPropertySet = m_AirPropertySet;
         node->m_WindVelocity = m_WindVelocity;
@@ -416,8 +416,8 @@ namespace AlchemyImpl
 
     // ---- CFXRadialField ------------------------------------------------------
 
-    CFXRadialField::CFXRadialField(const char* primaryIID, const char* factoryName)
-        : CGenericFXObjectBase(primaryIID, factoryName), m_RadialPropertySet(nullptr),
+    CFXRadialField::CFXRadialField()
+        : CGenericFXObjectBase(IID_IFxField, "FxRadialField"), m_RadialPropertySet(nullptr),
           m_Magnitude(0.0f), m_Blend(0.0f), m_DistScale(0.0f)
     {
         m_FieldOrigin.x = 0.0f;
@@ -437,7 +437,7 @@ namespace AlchemyImpl
     // Retail: 0x06236360
     Genresult DACOM_API CFXRadialField::CloneNode(IDAComponent** out)
     {
-        CFXRadialField* const node = new CFXRadialField(m_PrimaryIID, m_FactoryName);
+        CFXRadialField* const node = new CFXRadialField();
         node->InitNodeFromArchetype(this);
         node->m_RadialPropertySet = m_RadialPropertySet;
         *out = node;
@@ -513,8 +513,8 @@ namespace AlchemyImpl
 
     // ---- CFXTurbulenceField --------------------------------------------------
 
-    CFXTurbulenceField::CFXTurbulenceField(const char* primaryIID, const char* factoryName)
-        : CGenericFXObjectBase(primaryIID, factoryName), m_TurbulencePropertySet(nullptr),
+    CFXTurbulenceField::CFXTurbulenceField()
+        : CGenericFXObjectBase(IID_IFxField, "FxTurbulenceField"), m_TurbulencePropertySet(nullptr),
           m_Blend(0.0f), m_Magnitude(0.0f)
     {
     }
@@ -531,7 +531,7 @@ namespace AlchemyImpl
     // Retail: 0x0623d640
     Genresult DACOM_API CFXTurbulenceField::CloneNode(IDAComponent** out)
     {
-        CFXTurbulenceField* const node = new CFXTurbulenceField(m_PrimaryIID, m_FactoryName);
+        CFXTurbulenceField* const node = new CFXTurbulenceField();
         node->InitNodeFromArchetype(this);
         node->m_TurbulencePropertySet = m_TurbulencePropertySet;
         *out = node;
@@ -586,8 +586,8 @@ namespace AlchemyImpl
 
     // ---- CFXCollideField -----------------------------------------------------
 
-    CFXCollideField::CFXCollideField(const char* primaryIID, const char* factoryName)
-        : CGenericFXObjectBase(primaryIID, factoryName), m_CollidePropertySet(nullptr),
+    CFXCollideField::CFXCollideField()
+        : CGenericFXObjectBase(IID_IFxField, "FxCollideField"), m_CollidePropertySet(nullptr),
           m_Reflect(0.0f), m_UpdateDt(0.0f)
     {
         m_Normal = {0.0f, 0.0f, 0.0f};
@@ -607,7 +607,7 @@ namespace AlchemyImpl
     // Retail: 0x06219e10
     Genresult DACOM_API CFXCollideField::CloneNode(IDAComponent** out)
     {
-        CFXCollideField* const node = new CFXCollideField(m_PrimaryIID, m_FactoryName);
+        CFXCollideField* const node = new CFXCollideField();
         node->InitNodeFromArchetype(this);
         // The source's non-owning cache is reloaded after the helper returns.
         node->m_CollidePropertySet = m_CollidePropertySet;
@@ -619,7 +619,7 @@ namespace AlchemyImpl
     // Retail: 0x0620e510
     Genresult DACOM_API CFLBeamField::CloneNode(IDAComponent** out)
     {
-        CFLBeamField* const node = new (std::nothrow) CFLBeamField(m_PrimaryIID, m_FactoryName);
+        CFLBeamField* const node = new (std::nothrow) CFLBeamField();
         // The allocation fails when memory is exhausted.
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;
@@ -714,8 +714,8 @@ namespace AlchemyImpl
 
     // ---- CFLDustField --------------------------------------------------------
 
-    CFLDustField::CFLDustField(const char* primaryIID, const char* factoryName)
-        : CGenericFXObjectBase(primaryIID, factoryName), m_DustPropertySet(nullptr),
+    CFLDustField::CFLDustField()
+        : CGenericFXObjectBase(IID_IFxField, "FLDustField"), m_DustPropertySet(nullptr),
           m_Radius(0.0f), m_RadiusSq(0.0f)
     {
     }
@@ -732,7 +732,7 @@ namespace AlchemyImpl
     // Retail: 0x06212b00
     Genresult DACOM_API CFLDustField::CloneNode(IDAComponent** out)
     {
-        CFLDustField* const node = new CFLDustField(m_PrimaryIID, m_FactoryName);
+        CFLDustField* const node = new CFLDustField();
         node->InitNodeFromArchetype(this);
         node->m_DustPropertySet = m_DustPropertySet;
         *out = node;

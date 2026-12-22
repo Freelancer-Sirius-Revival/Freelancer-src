@@ -73,7 +73,6 @@ namespace AlchemyImpl
     void FdumpAlchemyError(const char* file, int line, const char* message);
     void FdumpAlchemyWarning(const char* file, int line, const char* message);
     void FdumpDrawContextError(const char* file, int line, const char* message);
-    bool NameEqual(const char* left, const char* right);
 
     // Defined in GenericFXObjectBase.h, which includes this header.
     class CGenericFXObjectBase;

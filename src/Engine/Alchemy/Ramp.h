@@ -187,6 +187,7 @@ namespace AlchemyImpl
         Genresult DACOM_API GetKeyValue(int index, float* out) override;
         Genresult DACOM_API SetKeyValue(int index, const float* value) override;
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
+        Genresult InitializeFromDescriptor(ComponentDesc* desc) { return Initialize(desc); }
     };
 
     // Retail: alchemy.dll, class FxRampColor.
@@ -203,6 +204,7 @@ namespace AlchemyImpl
         Genresult DACOM_API GetKeyPacked(int index, unsigned long* out) override;
         Genresult DACOM_API SetKeyPacked(int index, const unsigned long* packed) override;
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
+        Genresult InitializeFromDescriptor(ComponentDesc* desc) { return Initialize(desc); }
     };
 
     // A Hermite-keyed curve with loop behaviour before and after its keys (interface in

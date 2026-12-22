@@ -119,7 +119,7 @@ namespace AlchemyImpl
     class CFXGravityField final : public CGenericFXObjectBase
     {
     public:
-        CFXGravityField(const char* primaryIID, const char* factoryName);
+        CFXGravityField();
 
         const char* DACOM_API GetFXFactoryName() override
         {
@@ -154,7 +154,7 @@ namespace AlchemyImpl
     class CFXAirField final : public CGenericFXObjectBase
     {
     public:
-        CFXAirField(const char* primaryIID, const char* factoryName);
+        CFXAirField();
 
         const char* DACOM_API GetFXFactoryName() override
         {
@@ -191,7 +191,7 @@ namespace AlchemyImpl
     class CFXRadialField final : public CGenericFXObjectBase
     {
     public:
-        CFXRadialField(const char* primaryIID, const char* factoryName);
+        CFXRadialField();
 
         const char* DACOM_API GetFXFactoryName() override
         {
@@ -230,7 +230,7 @@ namespace AlchemyImpl
     class CFXTurbulenceField final : public CGenericFXObjectBase
     {
     public:
-        CFXTurbulenceField(const char* primaryIID, const char* factoryName);
+        CFXTurbulenceField();
 
         const char* DACOM_API GetFXFactoryName() override
         {
@@ -267,7 +267,7 @@ namespace AlchemyImpl
     class CFXCollideField final : public CGenericFXObjectBase
     {
     public:
-        CFXCollideField(const char* primaryIID, const char* factoryName);
+        CFXCollideField();
 
         // Reads the cached set pointer, which CreatePropertySet stores before the base
         // adopts the set.
@@ -307,8 +307,8 @@ namespace AlchemyImpl
     class CFLBeamField final : public CGenericFXObjectBase
     {
     public:
-        CFLBeamField(const char* primaryIID, const char* factoryName)
-            : CGenericFXObjectBase(primaryIID, factoryName)
+        CFLBeamField()
+            : CGenericFXObjectBase(IID_IFxField, "FLBeamField")
         {
         }
 
@@ -322,7 +322,7 @@ namespace AlchemyImpl
     class CFLDustField final : public CGenericFXObjectBase
     {
     public:
-        CFLDustField(const char* primaryIID, const char* factoryName);
+        CFLDustField();
 
         // Reads the cached set pointer, which CreatePropertySet stores before the base
         // adopts the set.

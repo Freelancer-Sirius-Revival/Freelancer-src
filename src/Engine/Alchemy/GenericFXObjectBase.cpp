@@ -123,7 +123,7 @@ namespace AlchemyImpl
     // Called by every node factory right after construction (a non-zero
     // result destroys the node). CreatePropertySet creates the set.
     // Retail: 0x0623fde0
-    Genresult CGenericFXObjectBase::InitializeFromFactory(const ComponentDesc* desc)
+    Genresult CGenericFXObjectBase::InitializeFromDescriptor(const ComponentDesc* desc)
     {
         CreatePropertySet();
         if (desc == nullptr)
@@ -307,7 +307,7 @@ namespace AlchemyImpl
     // Retail: 0x0623fc90
     Genresult DACOM_API CFXNode::CloneNode(IDAComponent** out)
     {
-        CFXNode* const node = new CFXNode(m_PrimaryIID, m_FactoryName);
+        CFXNode* const node = new CFXNode();
         node->InitNodeFromArchetype(this);
         *out = node;
         return GR_OK;

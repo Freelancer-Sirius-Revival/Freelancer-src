@@ -14,14 +14,14 @@
 
 namespace AlchemyImpl
 {
-    CFXRectAppearance::CFXRectAppearance(const char* primaryIID, const char* factoryName)
-        : CFXBillboardAppearance(primaryIID, factoryName, &RECT_CLASS)
+    CFXRectAppearance::CFXRectAppearance()
+        : CFXBillboardAppearance("FxRectAppearance", &RECT_CLASS)
     {
     }
 
     CFXBillboardAppearance* CFXRectAppearance::NewNode() const
     {
-        return new (std::nothrow) CFXRectAppearance(m_PrimaryIID, m_FactoryName);
+        return new (std::nothrow) CFXRectAppearance();
     }
 
     // A particle's radius is the longer side of its rectangle.

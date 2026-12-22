@@ -87,12 +87,6 @@ namespace AlchemyImpl
         g_Fdump(FDUMP_ERROR, FDUMP_ERROR_FMT, file, line, message);
     }
 
-    // Neither name may be null.
-    bool NameEqual(const char* left, const char* right)
-    {
-        return std::strcmp(left, right) == 0;
-    }
-
     IAlchemy* g_EffectAlchemy = nullptr;
     IFxNodeLibrary* g_EffectNodeLibrary = nullptr;
     // The runtime borrows the client's factory. GetMeshFactory returns an owned reference.

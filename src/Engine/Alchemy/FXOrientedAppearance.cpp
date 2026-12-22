@@ -14,14 +14,14 @@
 
 namespace AlchemyImpl
 {
-    CFXOrientedAppearance::CFXOrientedAppearance(const char* primaryIID, const char* factoryName)
-        : CFXBillboardAppearance(primaryIID, factoryName, &ORIENTED_CLASS)
+    CFXOrientedAppearance::CFXOrientedAppearance()
+        : CFXBillboardAppearance("FxOrientedAppearance", &ORIENTED_CLASS)
     {
     }
 
     CFXBillboardAppearance* CFXOrientedAppearance::NewNode() const
     {
-        return new (std::nothrow) CFXOrientedAppearance(m_PrimaryIID, m_FactoryName);
+        return new (std::nothrow) CFXOrientedAppearance();
     }
 
     // A particle's radius is the longer side of its quad.

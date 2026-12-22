@@ -51,8 +51,8 @@ namespace AlchemyImpl
         };
     } // namespace
 
-    CFXParticleAppearance::CFXParticleAppearance(const char* primaryIID, const char* factoryName)
-        : CGenericFXObjectBase(primaryIID, factoryName), m_ParticlePropertySet(nullptr)
+    CFXParticleAppearance::CFXParticleAppearance()
+        : CGenericFXObjectBase(IID_IFxAppearance, "FxParticleAppearance"), m_ParticlePropertySet(nullptr)
     {
     }
 
@@ -88,7 +88,7 @@ namespace AlchemyImpl
     // Retail: 0x0622f480
     Genresult DACOM_API CFXParticleAppearance::CloneNode(IDAComponent** out)
     {
-        CFXParticleAppearance* const node = new (std::nothrow) CFXParticleAppearance(m_PrimaryIID, m_FactoryName);
+        CFXParticleAppearance* const node = new (std::nothrow) CFXParticleAppearance();
         // The allocation fails when memory is exhausted.
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;

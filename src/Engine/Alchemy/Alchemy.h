@@ -7,7 +7,7 @@
 #pragma once
 
 #include "AlchemyInternal.h"
-#include "DACOM/DacomInnerUnknown.h"
+#include "DACOM/AggregatedComponent.h"
 #include "AlDrawContext.h"
 #include "AppearancePool.h"
 #include "Shared.h"
@@ -19,37 +19,22 @@ namespace AlchemyImpl
     // g_RenderPipeline.
     void ApplyParticleDrawRenderState();
 
-    class CAlchemy final : public IAlchemy
+    class CAlchemy final : public CAggregatedComponent<CAlchemy, IAlchemy>
     {
     public:
         // DLL-global callbacks set by SetUpdateCallback / SetFilterCallback.
         using UpdateCallbackFn = void(__cdecl*)(unsigned long, void*, unsigned long);
         using FilterCallbackFn = IDAComponent*(__cdecl*)(void*, void*);
 
-        CAlchemy()
-            : m_Inner(this), m_Controller(&m_Inner), m_InitNode(nullptr)
-        {
-            m_SavedRsCullMode = 0;
-            m_SavedRsAlphaBlend = 0;
-            m_SavedRsSrcBlend = 0;
-            m_SavedRsDestBlend = 0;
-            m_SavedRsLighting = 0;
-            m_SavedRsZWriteEnable = 0;
-        }
+        CAlchemy() = default;
         CAlchemy(const CAlchemy&) = delete;
         CAlchemy& operator=(const CAlchemy&) = delete;
 
-        ~CAlchemy() noexcept(false);
+        ~CAlchemy();
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
-
-        void SetController(IDAComponent* outerUnknown)
-        {
-            m_Controller = outerUnknown != nullptr ? outerUnknown : &m_Inner;
-        }
-        IDAComponent* InnerUnknown() { return &m_Inner; }
+        // IAlchemy, also as the node library.
+        IDAComponent* FindInterface(const char* iid);
+        Genresult InitializeFromDescriptor(AggregatedComponentDesc* desc) { return Initialize(desc); }
 
         Genresult DACOM_API LoadNodeLibrary(IFileSystem* filesys) override;
         Genresult DACOM_API SaveNodeLibrary(IFileSystem* filesys) override;
@@ -126,11 +111,6 @@ namespace AlchemyImpl
         }
 
     private:
-        friend class CDacomInnerUnknown<CAlchemy>;
-        // The inner unknown's QueryInterface and its destruction of the object at a count of 0.
-        Genresult NonDelegatingQueryInterface(const char* iid, void** out);
-        void DestroyFromInner();
-
         Genresult AcquirePipelineInterfaces(ComponentDesc* desc);
         void BindInitFXNode();
         // Shared submit walk used by SubmitNode/SubmitChildNodes.
@@ -138,16 +118,14 @@ namespace AlchemyImpl
         // The descendant walk of UpdateNodes. deltaBits carries the frame time as float bits.
         void WalkNodeChainFlagDispatch(void* deltaBits, IDAComponent* node);
 
-        CDacomInnerUnknown<CAlchemy> m_Inner;
-        IDAComponent* m_Controller;
         NodePrototypeRegistry m_NodeRegistry;
-        IDAComponent* m_InitNode;
-        int m_SavedRsCullMode;
-        int m_SavedRsAlphaBlend;
-        int m_SavedRsSrcBlend;
-        int m_SavedRsDestBlend;
-        int m_SavedRsLighting;
-        int m_SavedRsZWriteEnable;
+        IDAComponent* m_InitNode = nullptr;
+        int m_SavedRsCullMode = 0;
+        int m_SavedRsAlphaBlend = 0;
+        int m_SavedRsSrcBlend = 0;
+        int m_SavedRsDestBlend = 0;
+        int m_SavedRsLighting = 0;
+        int m_SavedRsZWriteEnable = 0;
     };
 
 } // namespace AlchemyImpl

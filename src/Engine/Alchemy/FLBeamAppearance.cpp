@@ -49,14 +49,14 @@ namespace AlchemyImpl
         }
     } // namespace
 
-    CFLBeamAppearance::CFLBeamAppearance(const char* primaryIID, const char* factoryName)
-        : CFXBillboardAppearance(primaryIID, factoryName, &BEAM_CLASS), m_RibbonParity(false)
+    CFLBeamAppearance::CFLBeamAppearance()
+        : CFXBillboardAppearance("FLBeamAppearance", &BEAM_CLASS), m_RibbonParity(false)
     {
     }
 
     CFXBillboardAppearance* CFLBeamAppearance::NewNode() const
     {
-        return new (std::nothrow) CFLBeamAppearance(m_PrimaryIID, m_FactoryName);
+        return new (std::nothrow) CFLBeamAppearance();
     }
 
     // The new particle goes to the front of the list.

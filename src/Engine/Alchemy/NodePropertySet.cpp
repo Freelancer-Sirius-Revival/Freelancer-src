@@ -164,14 +164,6 @@ namespace AlchemyImpl
         return IID_IFxNode;
     }
 
-    // Retail: 0x0623f8d0
-    Genresult CFXNodePropertySet::Initialize(const ComponentDesc* /*Desc*/)
-    {
-        m_Transform->Reset();
-        m_Name.Assign(nullptr);
-        return GR_OK;
-    }
-
     // After the base set: an empty list, then EffectScaleRamp, a CRampSingleRamp holding
     // one CRampSingle with the key 1.0 at time 0.
     // Retail: 0x06243ff0

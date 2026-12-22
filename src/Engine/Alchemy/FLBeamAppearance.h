@@ -14,7 +14,7 @@ namespace AlchemyImpl
     class CFLBeamAppearance final : public CFXBillboardAppearance
     {
     public:
-        CFLBeamAppearance(const char* primaryIID, const char* factoryName);
+        CFLBeamAppearance();
 
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;

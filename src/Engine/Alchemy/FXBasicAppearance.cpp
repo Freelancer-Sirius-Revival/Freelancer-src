@@ -47,14 +47,14 @@ namespace AlchemyImpl
         }
     } // namespace
 
-    CFXBasicAppearance::CFXBasicAppearance(const char* primaryIID, const char* factoryName)
-        : CFXBillboardAppearance(primaryIID, factoryName, &BASIC_CLASS)
+    CFXBasicAppearance::CFXBasicAppearance()
+        : CFXBillboardAppearance("FxBasicAppearance", &BASIC_CLASS)
     {
     }
 
     CFXBillboardAppearance* CFXBasicAppearance::NewNode() const
     {
-        return new (std::nothrow) CFXBasicAppearance(m_PrimaryIID, m_FactoryName);
+        return new (std::nothrow) CFXBasicAppearance();
     }
 
     // Retail: 0x06216090

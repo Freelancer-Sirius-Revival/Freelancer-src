@@ -187,8 +187,8 @@ namespace AlchemyImpl
 
     // ---- CFXEmitterBase ------------------------------------------------------
 
-    CFXEmitterBase::CFXEmitterBase(const char* primaryIID, const char* factoryName)
-        : CGenericFXObjectBase(primaryIID, factoryName),
+    CFXEmitterBase::CFXEmitterBase(const char* factoryName)
+        : CGenericFXObjectBase(IID_IFxEmitter, factoryName),
           m_LastEmitTime(0.0f),
           m_Pressure(0.0f),
           m_InitLifeSpan(0.0f),
@@ -434,8 +434,8 @@ namespace AlchemyImpl
 
     // ---- CFXConeEmitter -------------------------------------------------------
 
-    CFXConeEmitter::CFXConeEmitter(const char* primaryIID, const char* factoryName)
-        : CFXEmitterBase(primaryIID, factoryName),
+    CFXConeEmitter::CFXConeEmitter()
+        : CFXEmitterBase("FxConeEmitter"),
           m_MinSpreadRad(0.0f),
           m_SpreadRangeRad(0.0f),
           m_MinRadius(0.0f),
@@ -453,7 +453,7 @@ namespace AlchemyImpl
     // Retail: 0x0621b890
     Genresult DACOM_API CFXConeEmitter::CloneNode(IDAComponent** out)
     {
-        CFXConeEmitter* const node = new CFXConeEmitter(m_PrimaryIID, m_FactoryName);
+        CFXConeEmitter* const node = new CFXConeEmitter();
         node->InitNodeFromArchetype(this);
         *out = node;
         return GR_OK;
@@ -515,8 +515,8 @@ namespace AlchemyImpl
 
     // ---- CFXCubeEmitter -------------------------------------------------------
 
-    CFXCubeEmitter::CFXCubeEmitter(const char* primaryIID, const char* factoryName)
-        : CFXEmitterBase(primaryIID, factoryName),
+    CFXCubeEmitter::CFXCubeEmitter()
+        : CFXEmitterBase("FxCubeEmitter"),
           m_MinSpreadRad(0.0f),
           m_SpreadRangeRad(0.0f),
           m_Width(0.0f),
@@ -535,7 +535,7 @@ namespace AlchemyImpl
     // Retail: 0x0621d220
     Genresult DACOM_API CFXCubeEmitter::CloneNode(IDAComponent** out)
     {
-        CFXCubeEmitter* const node = new CFXCubeEmitter(m_PrimaryIID, m_FactoryName);
+        CFXCubeEmitter* const node = new CFXCubeEmitter();
         node->InitNodeFromArchetype(this);
         *out = node;
         return GR_OK;
@@ -604,8 +604,8 @@ namespace AlchemyImpl
 
     // ---- CFXSphereEmitter -----------------------------------------------------
 
-    CFXSphereEmitter::CFXSphereEmitter(const char* primaryIID, const char* factoryName)
-        : CFXEmitterBase(primaryIID, factoryName), m_MinRadius(0.0f), m_RadiusRange(0.0f)
+    CFXSphereEmitter::CFXSphereEmitter()
+        : CFXEmitterBase("FxSphereEmitter"), m_MinRadius(0.0f), m_RadiusRange(0.0f)
     {
     }
 
@@ -619,7 +619,7 @@ namespace AlchemyImpl
     // Retail: 0x0623ba50
     Genresult DACOM_API CFXSphereEmitter::CloneNode(IDAComponent** out)
     {
-        CFXSphereEmitter* const node = new CFXSphereEmitter(m_PrimaryIID, m_FactoryName);
+        CFXSphereEmitter* const node = new CFXSphereEmitter();
         node->InitNodeFromArchetype(this);
         *out = node;
         return GR_OK;

@@ -16,7 +16,7 @@ namespace AlchemyImpl
     //
     // A node's authored properties live in a separate refcounted object, the property set
     // ("descriptor"). Every node class has its own set class, created by the node's
-    // CreatePropertySet, which InitializeFromFactory calls on every factory creation. The
+    // CreatePropertySet, which InitializeFromDescriptor calls on every factory creation. The
     // clone base (InitNodeFromArchetype) copies the pointer, so the archetype and all its
     // clones share ONE set. The .ale reader writes into it, the per-frame updates read
     // from it.
@@ -177,10 +177,6 @@ namespace AlchemyImpl
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
-
-        // The descriptor is not read: transform Reset, Node_Name emptied. Called by the set
-        // factories only.
-        virtual Genresult Initialize(const ComponentDesc* desc);
 
         // Not GetClassName: <windows.h> defines that name as a macro.
         const FXHashedName& GetNodeClassName() const { return m_ClassName; }

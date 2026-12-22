@@ -556,9 +556,8 @@ namespace AlchemyImpl
 
     // ---- CFXBillboardAppearance ----
 
-    CFXBillboardAppearance::CFXBillboardAppearance(const char* primaryIID, const char* factoryName,
-                                                   const BillboardClass* billboardClass)
-        : CGenericFXObjectBase(primaryIID, factoryName), m_Class(billboardClass)
+    CFXBillboardAppearance::CFXBillboardAppearance(const char* factoryName, const BillboardClass* billboardClass)
+        : CGenericFXObjectBase(IID_IFxAppearance, factoryName), m_Class(billboardClass)
     {
     }
 

@@ -36,8 +36,8 @@ namespace AlchemyImpl
     } // namespace
 
     // Retail: 0x06224a40
-    CFXMeshAppearance::CFXMeshAppearance(const char* primaryIID, const char* factoryName)
-        : CGenericFXObjectBase(primaryIID, factoryName), m_MeshPropertySet(nullptr)
+    CFXMeshAppearance::CFXMeshAppearance()
+        : CGenericFXObjectBase(IID_IFxAppearance, "FxMeshAppearance"), m_MeshPropertySet(nullptr)
     {
     }
 
@@ -69,7 +69,7 @@ namespace AlchemyImpl
     // Retail: 0x06224a90
     Genresult DACOM_API CFXMeshAppearance::CloneNode(IDAComponent** out)
     {
-        CFXMeshAppearance* const node = new CFXMeshAppearance(m_PrimaryIID, m_FactoryName);
+        CFXMeshAppearance* const node = new CFXMeshAppearance();
         node->InitAppearanceFromArchetype(this);
         node->m_MeshPropertySet = m_MeshPropertySet;
         *out = node;

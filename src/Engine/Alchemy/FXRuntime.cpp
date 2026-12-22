@@ -8,55 +8,14 @@
 
 namespace AlchemyImpl
 {
-    Genresult DACOM_API CFXRuntimeAggregate::QueryInterface(const char* iid, void** out)
-    {
-        return m_Outer->QueryInterface(iid, out);
-    }
-
-    unsigned long DACOM_API CFXRuntimeAggregate::AddRef() { return m_Outer->AddRef(); }
-
-    unsigned long DACOM_API CFXRuntimeAggregate::Release() { return m_Outer->Release(); }
-
     // Retail: 0x062043a0
-    Genresult CFXRuntime::NonDelegatingQueryInterface(const char* iid, void** out)
+    IDAComponent* CFXRuntime::FindInterface(const char* iid)
     {
-        // Only IFxRuntime and IAggregateComponent are listed.
         if (Iids::EqualNoNullTest(iid, IID_IFxRuntime))
-        {
-            IFxRuntime* const interfaceObject = this;
-            interfaceObject->AddRef();
-            *out = interfaceObject;
-            return GR_OK;
-        }
+            return static_cast<IFxRuntime*>(this);
         if (Iids::EqualNoNullTest(iid, IID_IAggregateComponent))
-        {
-            IAggregateComponent* const interfaceObject = &m_Aggregate;
-            interfaceObject->AddRef();
-            *out = interfaceObject;
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    void CFXRuntime::DestroyFromInner()
-    {
-        delete this;
-    }
-
-    Genresult DACOM_API CFXRuntime::QueryInterface(const char* iid, void** out)
-    {
-        return m_Controller->QueryInterface(iid, out);
-    }
-
-    unsigned long DACOM_API CFXRuntime::AddRef()
-    {
-        return m_Controller->AddRef();
-    }
-
-    unsigned long DACOM_API CFXRuntime::Release()
-    {
-        return m_Controller->Release();
+            return static_cast<IAggregateComponent*>(this);
+        return nullptr;
     }
 
     // Raw store, no AddRef / no Release of the previous value.

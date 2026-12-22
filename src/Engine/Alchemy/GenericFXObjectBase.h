@@ -311,7 +311,7 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        // The node's property set. Never null once the node went through InitializeFromFactory or InitNodeFromArchetype. The property
+        // The node's property set. Never null once the node went through InitializeFromDescriptor or InitNodeFromArchetype. The property
         // protocol is the set's (IFxNodePropertySet, NodePropertySet.h); each node class's
         // CreatePropertySet builds its own set class.
         CFXNodePropertySet* NodePropertySet() const { return m_PropertySet; }
@@ -320,7 +320,7 @@ namespace AlchemyImpl
         // set (CreatePropertySet), give it the class name (the creation descriptor's
         // InterfaceName, hashed), then m_Duration = the set's life span. A null descriptor
         // FDUMPs "you should set DACOMDESC for create FxNode" and skips the name.
-        Genresult InitializeFromFactory(const ComponentDesc* desc);
+        Genresult InitializeFromDescriptor(const ComponentDesc* desc);
 
         // One slot; last wins. No emit.
         Genresult DACOM_API AssociateAppearance(IDAComponent* appearance) override;
@@ -417,7 +417,7 @@ namespace AlchemyImpl
 
         const char* m_PrimaryIID;
         const char* m_FactoryName;
-        // One pointer holding one reference. Null until InitializeFromFactory or
+        // One pointer holding one reference. Null until InitializeFromDescriptor or
         // InitNodeFromArchetype.
         CFXNodePropertySet* m_PropertySet;
         IDAComponent* m_AssociatedAppearance;
@@ -454,7 +454,7 @@ namespace AlchemyImpl
         PooledParticle* m_InstanceListHead;
         PooledParticle* m_InstanceListTail;
 
-        // The constructor seeds m_Age = 0 and m_Duration = 100.0f; InitializeFromFactory /
+        // The constructor seeds m_Age = 0 and m_Duration = 100.0f; InitializeFromDescriptor /
         // InitNodeFromArchetype then copy Node_LifeSpan (default 3.0f) into m_Duration.
         float m_Age;
         float m_Duration;
@@ -482,8 +482,8 @@ namespace AlchemyImpl
     class CFXNode final : public CGenericFXObjectBase
     {
     public:
-        CFXNode(const char* primaryIID, const char* factoryName)
-            : CGenericFXObjectBase(primaryIID, factoryName)
+        CFXNode()
+            : CGenericFXObjectBase(IID_IFxNode, FX_NODE_FACTORY)
         {
         }
 

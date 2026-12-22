@@ -53,7 +53,9 @@ namespace AlchemyImpl
         // two-sphere merge). See MergeNodeBoundsSphere.
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
         Genresult DACOM_API GetBoundComponent(void** out) override;
+        // desc is an FXEffectCreateDesc, although its Size is that of a ComponentDesc.
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
+        Genresult InitializeFromDescriptor(ComponentDesc* desc) { return Initialize(desc); }
 
         void BindArchetype(IFxEffectArchetype* archetype);
 

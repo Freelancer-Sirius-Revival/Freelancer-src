@@ -13,7 +13,7 @@ namespace AlchemyImpl
     class CFXMeshAppearance final : public CGenericFXObjectBase
     {
     public:
-        CFXMeshAppearance(const char* primaryIID, const char* factoryName);
+        CFXMeshAppearance();
 
         // The mesh emit-one. Asks the bound IFxMeshFactory for the particle's IFxMesh; see
         // the body.

@@ -163,72 +163,21 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x06201190
-    CAlchemy::~CAlchemy() noexcept(false)
+    CAlchemy::~CAlchemy()
     {
-        struct InitNodeOwner
-        {
-            CAlchemy* Owner;
-
-            void Release()
-            {
-                CAlchemy* current = Owner;
-                Owner = nullptr;
-                if (current->m_InitNode != nullptr)
-                {
-                    current->m_InitNode->Release();
-                    current->m_InitNode = nullptr;
-                }
-            }
-
-            ~InitNodeOwner() noexcept(false)
-            {
-                if (Owner != nullptr)
-                    Release();
-            }
-        } initNodeOwner{this};
-
-        // Submit the m_InitNode child chain before releasing the node or the node-library
-        // storage. SubmitNodeChain keeps the cached sibling, child-first tagging, global
-        // callback and detach.
-        SubmitNodeChain(AsFXNode(m_InitNode)->GetFirstChild());
-        initNodeOwner.Release();
+        // Without the render pipeline's interfaces the initialization ends before it creates the node.
+        if (m_InitNode != nullptr)
+            SubmitNodeChain(AsFXNode(m_InitNode)->GetFirstChild());
+        ReleaseDescriptorSlot(m_InitNode);
     }
 
     // Retail: 0x06204260
-    Genresult CAlchemy::NonDelegatingQueryInterface(const char* iid, void** out)
+    IDAComponent* CAlchemy::FindInterface(const char* iid)
     {
-        // Resolve against the owner, then AddRef the selected
-        // delegating interface before publishing it.
         if (Iids::EqualNoNullTest(iid, IID_IAlchemy) || Iids::EqualNoNullTest(iid, IID_IFxNodeLibrary) ||
             Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            IAlchemy* const interfaceObject = this;
-            interfaceObject->AddRef();
-            *out = interfaceObject;
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    void CAlchemy::DestroyFromInner()
-    {
-        delete this;
-    }
-
-    Genresult DACOM_API CAlchemy::QueryInterface(const char* iid, void** out)
-    {
-        return m_Controller->QueryInterface(iid, out);
-    }
-
-    unsigned long DACOM_API CAlchemy::AddRef()
-    {
-        return m_Controller->AddRef();
-    }
-
-    unsigned long DACOM_API CAlchemy::Release()
-    {
-        return m_Controller->Release();
+            return this;
+        return nullptr;
     }
 
     // Retail: 0x062023b0
@@ -416,8 +365,8 @@ namespace AlchemyImpl
     {
         // Creates a CFXNode and names it. The node keeps its creation reference, the second
         // argument is ignored and nothing is handed back.
-        CFXNode* const node = new (std::nothrow) CFXNode(IID_IFxNode, FX_NODE_FACTORY);
-        node->InitializeFromFactory(nullptr);
+        CFXNode* const node = new (std::nothrow) CFXNode();
+        node->InitializeFromDescriptor(nullptr);
         node->SetInstanceName(name);
         return GR_OK;
     }

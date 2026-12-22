@@ -14,7 +14,7 @@ namespace AlchemyImpl
     class CFXBasicAppearance final : public CFXBillboardAppearance
     {
     public:
-        CFXBasicAppearance(const char* primaryIID, const char* factoryName);
+        CFXBasicAppearance();
 
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
 

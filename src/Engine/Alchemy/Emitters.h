@@ -116,7 +116,7 @@ namespace AlchemyImpl
     public:
         // The same for the cone, cube and sphere: the emit state zeroed,
         // m_ResetEmitHistory = 1, m_EmitterXform = identity, m_IsEmitterNode = 1.
-        CFXEmitterBase(const char* primaryIID, const char* factoryName);
+        CFXEmitterBase(const char* factoryName);
 
         // Swap the associated appearance (Release old, AddRef new), always set
         // m_ResetEmitHistory = 1, then AddEmitterRef on the (possibly unchanged) appearance
@@ -159,7 +159,7 @@ namespace AlchemyImpl
     class CFXConeEmitter final : public CFXEmitterBase
     {
     public:
-        CFXConeEmitter(const char* primaryIID, const char* factoryName);
+        CFXConeEmitter();
 
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
@@ -183,7 +183,7 @@ namespace AlchemyImpl
     class CFXCubeEmitter final : public CFXEmitterBase
     {
     public:
-        CFXCubeEmitter(const char* primaryIID, const char* factoryName);
+        CFXCubeEmitter();
 
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
@@ -208,7 +208,7 @@ namespace AlchemyImpl
     class CFXSphereEmitter final : public CFXEmitterBase
     {
     public:
-        CFXSphereEmitter(const char* primaryIID, const char* factoryName);
+        CFXSphereEmitter();
 
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API CloneNode(IDAComponent** out) override;

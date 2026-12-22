@@ -14,7 +14,7 @@ namespace AlchemyImpl
     class CFLDustAppearance final : public CFXBillboardAppearance
     {
     public:
-        CFLDustAppearance(const char* primaryIID, const char* factoryName);
+        CFLDustAppearance();
 
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
         Genresult DACOM_API UpdateNode(float dt) override;

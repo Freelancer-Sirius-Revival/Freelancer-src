@@ -13,7 +13,7 @@ namespace AlchemyImpl
     class CFXPerpAppearance final : public CFXBillboardAppearance
     {
     public:
-        CFXPerpAppearance(const char* primaryIID, const char* factoryName);
+        CFXPerpAppearance();
 
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;

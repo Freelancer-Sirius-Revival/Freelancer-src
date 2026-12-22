@@ -13,7 +13,7 @@ namespace AlchemyImpl
     class CFXOrientedAppearance final : public CFXBillboardAppearance
     {
     public:
-        CFXOrientedAppearance(const char* primaryIID, const char* factoryName);
+        CFXOrientedAppearance();
 
         Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) override;
         Genresult DACOM_API DrawOrEnqueue() override;

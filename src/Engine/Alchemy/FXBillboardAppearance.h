@@ -15,7 +15,7 @@
 // Each appearance's properties live in its property set (AlchemyInternal.h): the six
 // billboards in a CAppearanceRampDescriptor behind CFXBillboardPropertySet's table-driven
 // getters, particle and mesh in their own sets. CreatePropertySet creates the set (run by
-// InitializeFromFactory); clones share the archetype's.
+// InitializeFromDescriptor); clones share the archetype's.
 //
 // Particle list: each node has one list, CGenericFXObjectBase::m_InstanceListHead /
 // m_InstanceListTail / m_LiveInstanceCount, filled by SpawnListParticle from SpawnParticle
@@ -101,8 +101,7 @@ namespace AlchemyImpl
     class CFXBillboardAppearance : public CGenericFXObjectBase
     {
     public:
-        CFXBillboardAppearance(const char* primaryIID, const char* factoryName,
-                               const BillboardClass* billboardClass);
+        CFXBillboardAppearance(const char* factoryName, const BillboardClass* billboardClass);
 
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;

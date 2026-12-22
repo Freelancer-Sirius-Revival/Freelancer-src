@@ -28,7 +28,7 @@ namespace AlchemyImpl
     class CFXParticleAppearance final : public CGenericFXObjectBase
     {
     public:
-        CFXParticleAppearance(const char* primaryIID, const char* factoryName);
+        CFXParticleAppearance();
 
         // Death effects, then the shared compose.
         Genresult DACOM_API ComposeNodeTransform(void* deltaBits, const Transform* parent) override;
