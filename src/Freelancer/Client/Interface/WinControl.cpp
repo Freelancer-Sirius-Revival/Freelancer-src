@@ -343,11 +343,6 @@ void CWinControl::SaveINI(FILE* /*File*/)
 {
 }
 
-// Retail: 0x0053e4a0
-void CWinControl::Slot30(unsigned /*param1*/)
-{
-}
-
 // Add the offset change to child attachments before reapplying the control's position.
 // Retail: 0x005a0250
 void CWinControl::SetOffset(float x, float y, float z)

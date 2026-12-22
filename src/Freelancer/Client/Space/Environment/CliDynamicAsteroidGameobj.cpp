@@ -226,17 +226,6 @@ void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
     m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, &copy));
 }
 
-unsigned short* CCliDynamicAsteroidGameobj::Slot111(unsigned short* out, unsigned param2,
-                                                    unsigned param3, unsigned param4,
-                                                    unsigned param5)
-{
-    (void)param2;
-    (void)param3;
-    (void)param4;
-    (void)param5;
-    return CliAsteroidSlot111Body(out);
-}
-
 // Reset orientation and randomise movement and spin before the manager restores collisions.
 // Retail: 0x00525200
 void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,

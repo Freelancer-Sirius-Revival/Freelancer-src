@@ -53,8 +53,6 @@ public:
     // --- new virtual functions ---
     // Rebuild the buttons for the room just entered.
     virtual void OnLocationEntered();
-    // Empty.
-    virtual void Slot46(unsigned param1);
 
     // --- CButtonMover / CButtonScaler ---
     void OnMoveFinished() override;

@@ -148,12 +148,6 @@ CRoomObject::~CRoomObject()
     }
 }
 
-// Retail: 0x0044fd00
-bool CRoomObject::Slot1()
-{
-    return false;
-}
-
 // Retail: 0x00444050
 bool CRoomObject::UsesRoomAmbient()
 {

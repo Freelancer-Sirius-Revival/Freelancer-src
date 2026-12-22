@@ -37,9 +37,6 @@ public:
     // Deactivate, collisions off, the companion's effect dropped, then the explosion (process
     // must be PROCESS_NONE) at pos or GetPosition().
     void Explode(Vector const* pos) override;
-    // CCliMedAsteroidGameobj's body (CliAsteroidSlot111Body).
-    virtual unsigned short* Slot111(unsigned short* out, unsigned param2, unsigned param3,
-                                    unsigned param4, unsigned param5);
 
     // Beam the object to pos with an identity orientation and give it a random
     // velocity (up to maxVelocity per axis, square-biased) and a random angular velocity (up to

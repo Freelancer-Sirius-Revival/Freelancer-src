@@ -74,7 +74,7 @@ enum JumpState : int
     JUMP_STATE_ARRIVED = 5,        // the arrival caption
 };
 
-// CClientGameobj::m_Flags bits. Bit 1 (Slot88 / Slot89) has no known meaning.
+// CClientGameobj::m_Flags bits.
 enum GameobjFlag : unsigned char
 {
     GAMEOBJ_FLAG_DEAD = 0x1,             // IsDead; set by MarkForRemoval
@@ -194,10 +194,6 @@ public:
     // Bit 0 of m_Flags = value; then, when there is an object,
     // CObject::EnableCollisionsR(false), whatever value was.
     virtual void MarkForRemoval(bool value);
-    // Bit 1 of m_Flags.
-    virtual bool Slot88() const;
-    // Bit 1 of m_Flags = value.
-    virtual void Slot89(bool value);
     // CreateOfClass(CLASS_OBJECT, arch). CClientSimpleGameobj, CClientEquippedObj and the
     // projectile classes make it pure again.
     virtual void Create(Archetype::CRootArchetype* arch);
@@ -369,8 +365,7 @@ protected:
     float m_NebulaFogFactor;             // its fog factor; both feed the object lighting
     // PostCreateInit resolves it; the destructor releases it
     Archetype::Explosion* m_ExplosionArch;
-    // bit 0 IsDead / MarkForRemoval, bit 1 Slot88 / Slot89, bit 2 IsExploding,
-    // bit 3 marks the cached contact label as valid
+    // GameobjFlag bits
     unsigned char m_Flags;
     FontString m_HUDLabel;
     int m_HUDLabelSurfaceWidth;          // render width when the label was cached

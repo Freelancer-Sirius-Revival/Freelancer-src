@@ -439,11 +439,6 @@ void CNavBar::OnLocationEntered()
     Refresh();
 }
 
-// Retail: 0x0053e4a0
-void CNavBar::Slot46(unsigned /*param1*/)
-{
-}
-
 // Retail: 0x0043e050
 void CNavBar::Refresh()
 {

@@ -289,18 +289,6 @@ void CClientGameobj::MarkForRemoval(bool value)
         m_Object->EnableCollisionsR(false);
 }
 
-// Retail: 0x00524e40
-bool CClientGameobj::Slot88() const
-{
-    return ((m_Flags >> 1) & 1) != 0;
-}
-
-// Retail: 0x00539c40
-void CClientGameobj::Slot89(bool value)
-{
-    m_Flags = (unsigned char)((m_Flags & ~2u) | (((unsigned)value << 1) & 2));
-}
-
 // Retail: 0x005396f0
 void CClientGameobj::Create(Archetype::CRootArchetype* arch)
 {

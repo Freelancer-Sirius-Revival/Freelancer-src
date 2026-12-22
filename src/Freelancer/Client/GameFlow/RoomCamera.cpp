@@ -425,16 +425,6 @@ bool CRoomCamera::SetProperty(char const* /*Key*/, char const* /*Value*/)
     return false;
 }
 
-void DACOM_API CRoomCamera::Slot20()
-{
-    // A placeholder; see RoomCamera.h.
-}
-
-void DACOM_API CRoomCamera::Slot21()
-{
-    // A placeholder; see RoomCamera.h.
-}
-
 // Retail: 0x00556b70
 void CRoomCamera::SetPosition(Vector const* pos3)
 {

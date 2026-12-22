@@ -54,8 +54,6 @@ struct CRoomObject
 {
     explicit CRoomObject(CRoomRuntime* owner);
     virtual ~CRoomObject();
-    // Answers false. Nothing calls it; its purpose is not known.
-    virtual bool Slot1();
     virtual bool UsesRoomAmbient();
     virtual void SetFloorHeight(float value);
     virtual float GetFloorHeight();

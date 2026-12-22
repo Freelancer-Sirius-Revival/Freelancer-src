@@ -297,11 +297,9 @@ public:
     // Read the [BaseFrame] ini at path, then build every other section's class_name through
     // the factory with this as the parent.
     virtual void LoadINI(char const* path);
-    // No-ops. SaveINI's argument is a FILE*: the one override seen, CNavBar's, fprintf's its
-    // [NavBar] section into it (the counterpart of LoadINI). Slot30 is a no-op in every
-    // CWinControl, and its purpose is not known.
+    // A no-op; CNavBar's override fprintf's its [NavBar] section into file (the counterpart of
+    // LoadINI).
     virtual void SaveINI(FILE* file);
-    virtual void Slot30(unsigned param1);
     virtual void SetOffset(float x, float y, float z);
     virtual void CaptureMouse();
     virtual void ReleaseMouse();
