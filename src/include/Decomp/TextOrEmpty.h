@@ -1,7 +1,4 @@
-// TextOrEmpty: a C string, or "" (L"" for a wide one) when the pointer is null.
-//
-// For the places that pass a possibly-null name or message on to code that needs a string. The
-// pointer is read once per call.
+// TextOrEmpty: the text, or "" when the pointer is null.
 
 #pragma once
 

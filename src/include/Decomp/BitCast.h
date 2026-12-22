@@ -1,14 +1,7 @@
-// BitCast and BitCopy: the bits of a value read or stored as another type of the same size (a
-// float's bits as an integer, an integer's bits as a float), without converting the value.
-//
-// BitCast is spelled like std::bit_cast, which the project's C++17 does not have. With an integer
-// result the bits are exact. With a float result the value is returned as a float, and the
-// compiler may move it through the x87 unit, which changes the bits of a signalling NaN: use it
-// only for bits that are a float value (a constant, the result of bit arithmetic on a float).
-//
-// BitCopy stores the bits into an existing object and is exact for every bit pattern: use it
-// where a float object receives bits that may be anything (an integer or a pointer kept in a
-// float slot, a field read from a file or a packet).
+// BitCast and BitCopy: the bits of a value as another type of the same size, for example the bits
+// of a float as an integer. Use BitCast to a float only for bits that are a normal float value:
+// the x87 unit can change the bits of a signalling NaN. BitCopy is exact for all bits; use it to
+// store an integer or a pointer in a float, or a field of a file or packet.
 
 #pragma once
 

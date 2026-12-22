@@ -1,22 +1,13 @@
-// MsvcrtAtoi and MsvcrtWtoi: atoi and _wtoi with the 32-bit wraparound of the system MSVCRT.DLL.
-//
-// The atoi, atol and _wtoi of the system MSVCRT.DLL are the classic loops that skip whitespace,
-// take one optional sign and accumulate total = 10 * total + digit with no overflow check. The
-// UCRT the decomp links saturates instead. Data files store 32-bit hash ids in decimal
-// (ShipArchetype = 2806013121), which read back correctly only through the wrap. The behaviour of
-// the system msvcrt.dll is listed below.
+// MsvcrtAtoi and MsvcrtWtoi: atoi and _wtoi with the overflow of the system's msvcrt.dll, which
+// wraps around at 32 bits. The C runtime of the decomp stops at the largest number instead. Data
+// files hold 32-bit hash IDs in decimal (ShipArchetype = 2806013121), which are read correctly
+// only with the wrap.
 
 #pragma once
 
-// The system msvcrt.dll, over every byte / every BMP code unit:
-//   atoi/atol: "2806013121" -> -1488954175, "4294967296" -> 0, "-2806013121" -> 1488954175,
-//              "99999999999" -> 1215752191. Whitespace is exactly 0x09-0x0d and 0x20;
-//              digits are exactly '0'-'9' (atol is the same function: long is 32-bit).
-//   _wtoi/_wtol: same wrap, no length limit. Whitespace is 0x09-0x0d, 0x20, 0xa0, 0x1680,
-//              0x180e, 0x2000-0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000. Digits are the
-//              18 ten-digit runs of the CRT's _wchartodigit (ASCII, Arabic-Indic, ...,
-//              Mongolian, fullwidth), 180 code units in all.
-// Both helpers use explicit tables so the result does not depend on the process locale.
+// "2806013121" gives -1488954175 and "4294967296" gives 0. White space is 0x09-0x0d and 0x20, for
+// wide characters also the other spaces of Unicode. Digits are '0' to '9', for wide characters
+// also the digits of 17 other scripts. The result does not depend on the locale.
 
 inline int MsvcrtAtoi(char const* text)
 {
@@ -28,7 +19,7 @@ inline int MsvcrtAtoi(char const* text)
     if (c == '-' || c == '+')
         c = (unsigned char)(*++text);
 
-    // Unsigned accumulation gives the same bits as the 32-bit signed wrap without UB.
+    // Unsigned, because a signed overflow is undefined in C++.
     unsigned int total = 0;
     while (c >= '0' && c <= '9')
     {
@@ -41,7 +32,7 @@ inline int MsvcrtAtoi(char const* text)
     return (int)total;
 }
 
-// The CRT's _wchartodigit: value 0-9, or -1 when the code unit is not a decimal digit.
+// -1 when c is not a digit.
 inline int MsvcrtWideCharToDigit(wchar_t c)
 {
     static unsigned short const digitZeros[] = {
@@ -67,7 +58,6 @@ inline bool MsvcrtIsWideSpace(wchar_t c)
            code == 0x2029 || code == 0x202f || code == 0x205f || code == 0x3000;
 }
 
-// Use msvcrt.dll's wide spaces and decimal digits with the same wrap as MsvcrtAtoi.
 inline int MsvcrtWtoi(wchar_t const* text)
 {
     wchar_t c = *text;

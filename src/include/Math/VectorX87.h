@@ -1,6 +1,5 @@
-// Squared length, length and normalise of a Vector, with double
-// intermediates in one fixed operand order. Callers that keep a result unrounded hold it as
-// double; callers that store it round once.
+// Length and normalization with double intermediates in a fixed order of the terms, for callers
+// that need the unrounded result.
 
 #pragma once
 
@@ -8,20 +7,17 @@
 
 #include "Math/Math3D.h"
 
-// (x*x + y*y) + z*z.
 inline double LengthSquaredX87(Vector const& v)
 {
     return ((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z;
 }
 
-// sqrt((x*x + y*y) + z*z), unrounded.
 inline double LengthX87(Vector const& v)
 {
     return std::sqrt(LengthSquaredX87(v));
 }
 
-// v scaled by the unrounded 1 / LengthX87(v), each component rounded once. No zero test: a
-// zero vector divides by zero.
+// v must not be the zero vector. Each component is rounded once.
 inline void NormalizeX87(Vector& v)
 {
     double const inv = 1.0 / LengthX87(v);

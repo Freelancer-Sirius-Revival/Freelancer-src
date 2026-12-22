@@ -1,18 +1,11 @@
-// Vc6Sort: the std::sort of Visual C++ 6, for the places whose order of equal elements, or
-// whose comparison that is not a strict weak order, must come out as with that sort.
-//
-// Median-of-three quicksort while a range holds more than 16 elements, then an insertion sort
-// of the first 16 and an unguarded insert of every later element. The algorithm is not stable:
-// the order it leaves equal elements in, and the result of a comparison that is not transitive
-// or treats some elements as unordered, follow from these exact steps. The current CRT's
-// std::sort orders such elements differently. less(a, b) is true when a goes first. Elements
-// are copied with their copy constructor and assigned with their operator=.
+// Vc6Sort: std::sort of Visual C++ 6, for places where the order of equal elements matters or where
+// the comparison is not a strict weak order. Do not change the steps: that order follows from them.
+// less(a, b) is true when a goes first.
 
 #pragma once
 
 namespace Vc6Sort
 {
-    // The median of three by less.
     template <class T, class PredType>
     T Median(T const& a, T const& b, T const& c, PredType less)
     {
@@ -21,8 +14,6 @@ namespace Vc6Sort
         return less(a, c) ? a : (less(b, c) ? c : b);
     }
 
-    // Advance first past elements below pivot, step last back past elements above it; stop
-    // when they meet (last <= first), else swap the two and go on.
     template <class T, class PredType>
     T* UnguardedPartition(T* first, T* last, T const& pivot, PredType less)
     {
@@ -42,8 +33,8 @@ namespace Vc6Sort
         }
     }
 
-    // Shift the elements above value up by one until one is not above it, then store value.
-    // An element that value does not go before must exist in front of last.
+    // Moves value down to its place. There must be an element in front of it that value does not go
+    // before.
     template <class T, class PredType>
     void UnguardedInsert(T* last, T value, PredType less)
     {
@@ -57,8 +48,6 @@ namespace Vc6Sort
         *last = value;
     }
 
-    // An element that goes before the first moves to the front (the range shifted up by one);
-    // any other goes through UnguardedInsert.
     template <class T, class PredType>
     void InsertionSort(T* first, T* last, PredType less)
     {
@@ -80,10 +69,7 @@ namespace Vc6Sort
         }
     }
 
-    // While more than 16 elements remain, partition around the median of the first, middle
-    // ((last - first) / 2) and last element; recurse into the right side when it is not longer
-    // than the left one (last - mid <= mid - first), else into the left one, and loop on the
-    // other side.
+    // Quicksort until 16 or fewer elements are left in a range.
     template <class T, class PredType>
     void SortRange(T* first, T* last, PredType less)
     {
@@ -106,8 +92,6 @@ namespace Vc6Sort
         }
     }
 
-    // std::sort: 16 or fewer -> InsertionSort; otherwise SortRange, InsertionSort of the first
-    // 16, and UnguardedInsert of every element after them.
     template <class T, class PredType>
     void Sort(T* first, T* last, PredType less)
     {

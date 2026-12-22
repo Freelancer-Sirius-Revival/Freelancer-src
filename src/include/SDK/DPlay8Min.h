@@ -1,10 +1,6 @@
-// Self-contained minimal DirectPlay 8 COM definitions: the GUIDs, the interface vtables, the
-// structures and the message ids that DALib's network classes, the list server library
-// (src/Network/GunDll) and the list server (src/listserver) use. The list server defines the few
-// DirectPlay 9 values it needs beside them.
-//
-// The GUIDs, structure layouts, message ids and method order are binary-compatible with
-// Microsoft's DirectPlay 8 (dpnet.dll).
+// The parts of DirectPlay 8 that DALib, the list server library (src/Network/GunDll) and the list
+// server (src/listserver) use. GUIDs, structures, message ids and the order of the methods are
+// those of Microsoft's dpnet.dll and must not change.
 //
 // Decomp-only: stands in for the DirectX 8 SDK header dplay8.h, which the Windows SDK does not ship.
 
@@ -67,9 +63,7 @@ typedef HRESULT (WINAPI* PFNDPNMESSAGEHANDLER)(PVOID pvUserContext, DWORD dwMess
 #define DPNSUCCESS_PENDING ((HRESULT)0x0015800EL)
 #endif
 
-// The two connect failures the client tells apart (ConnectHandshake.cpp): the SDK's
-// MAKE_DPNHRESULT(0x410) / (0x610). The client reports them with IDS_ERR_WRONG_PASSWORD and
-// IDS_ERR_SERVER_FULL.
+// The server refused the connection; the server ended the session.
 #ifndef DPNERR_HOSTREJECTEDCONNECTION
 #define DPNERR_HOSTREJECTEDCONNECTION ((HRESULT)0x80158260L)
 #endif
@@ -103,7 +97,6 @@ typedef HRESULT (WINAPI* PFNDPNMESSAGEHANDLER)(PVOID pvUserContext, DWORD dwMess
 #define DPNSESSION_REQUIREPASSWORD  0x00000080UL
 #endif
 
-// CancelAsyncOperation flags
 #ifndef DPNCANCEL_ALL_OPERATIONS
 #define DPNCANCEL_CONNECT          0x0001UL
 #define DPNCANCEL_ENUM             0x0002UL
@@ -111,13 +104,12 @@ typedef HRESULT (WINAPI* PFNDPNMESSAGEHANDLER)(PVOID pvUserContext, DWORD dwMess
 #define DPNCANCEL_ALL_OPERATIONS   0x8000UL
 #endif
 
-// Close flag of DirectPlay 9: the connection is dropped at once, the remote side is told with
-// hard-disconnect frames, and Close does not wait for a graceful disconnect.
+// Drops the connection at once and tells the remote side (DirectPlay 9).
 #ifndef DPNCLOSE_IMMEDIATE
 #define DPNCLOSE_IMMEDIATE         0x0001UL
 #endif
 
-// Send / SendTo flags. DPNSEND_COALESCE is the DirectPlay 9 SDK's value.
+// DPNSEND_COALESCE is from DirectPlay 9.
 #ifndef DPNSEND_GUARANTEED
 #define DPNSEND_NOCOPY             0x0001UL
 #define DPNSEND_NOCOMPLETE         0x0002UL
@@ -130,31 +122,29 @@ typedef HRESULT (WINAPI* PFNDPNMESSAGEHANDLER)(PVOID pvUserContext, DWORD dwMess
 #define DPNSEND_COALESCE           0x0100UL
 #endif
 
-// GetSendQueueInfo priority flags.
 #ifndef DPNGETSENDQUEUEINFO_PRIORITY_NORMAL
 #define DPNGETSENDQUEUEINFO_PRIORITY_NORMAL 0x0001UL
 #define DPNGETSENDQUEUEINFO_PRIORITY_HIGH   0x0002UL
 #define DPNGETSENDQUEUEINFO_PRIORITY_LOW    0x0004UL
 #endif
 
-// DPN_APPLICATION_DESC::dwFlags bits beyond the two above. NOENUMS and FAST_SIGNED are DirectPlay 9's.
+// More bits of DPN_APPLICATION_DESC::dwFlags. NOENUMS and FAST_SIGNED are from DirectPlay 9.
 #ifndef DPNSESSION_NODPNSVR
 #define DPNSESSION_NODPNSVR        0x0040UL
 #define DPNSESSION_NOENUMS         0x0100UL
 #define DPNSESSION_FAST_SIGNED     0x0200UL
 #endif
 
-// EnumHosts flag: no broadcast when the host address has no host name.
+// For EnumHosts: no broadcast when the address has no host name.
 #ifndef DPNENUMHOSTS_NOBROADCASTFALLBACK
 #define DPNENUMHOSTS_NOBROADCASTFALLBACK 0x0002UL
 #endif
 
-// The device address that Host was given is not valid.
 #ifndef DPNERR_INVALIDDEVICEADDRESS
 #define DPNERR_INVALIDDEVICEADDRESS ((HRESULT)0x80158320L)
 #endif
 
-// Value of an address's "traversalmode" component: no NAT traversal.
+// For the address component "traversalmode": no NAT traversal.
 #ifndef DPNA_TRAVERSALMODE_NONE
 #define DPNA_TRAVERSALMODE_NONE    0UL
 #endif
@@ -182,7 +172,6 @@ typedef HRESULT (WINAPI* PFNDPNMESSAGEHANDLER)(PVOID pvUserContext, DWORD dwMess
 #define DPN_MSGID_SEND_COMPLETE             (DPN_MSGID_OFFSET | 0x0014UL)
 #define DPN_MSGID_TERMINATE_SESSION         (DPN_MSGID_OFFSET | 0x0016UL)
 
-// Forward declarations
 struct IDirectPlay8Address;
 struct IDirectPlay8Client;
 struct IDirectPlay8Server;

@@ -1,36 +1,16 @@
-// Trigonometry on the x87 unit, with separate float and double results.
+// Trigonometry with the x87 instructions, as float (...F) and as double.
 //
-// This header exists only in the decomp.
+// Decomp-only: no retail counterpart.
 
 #pragma once
 
-// The original Common.dll never imports the CRT's sin, cos, tan, atan or atan2 helpers: each
-// call is inlined as one x87 instruction, with no range reduction and no SSE2 path. The UCRT
-// sin/cos/tan/atan/atan2 the decomp would otherwise call dispatch to an SSE2 implementation
-// whenever MXCSR and the x87 exception masks are at their defaults, so their last bits differ
-// from the x87 instruction. These helpers execute the instruction itself.
+// The functions of the C runtime can use SSE2 and then differ in the last bits. Physics, files and
+// packets depend on these bits, so the code calls these functions instead.
 //
-// Rounding: the x87 trigonometry instructions ignore the precision control and return a 64-bit
-// significand. The result is rounded exactly once, to the width the original stores it at:
-//   - the plain names return double: the original keeps the result on the x87 stack (the
-//     decomp's convention for a value the original keeps on the stack is double);
-//   - the ...F names return float, stored straight from the register: the original stores the
-//     result to a float right after the instruction. Never write (float)X87Sin(a) for such a
-//     site: that rounds 80 -> 53 -> 24 bits where the original rounds 80 -> 24 once.
-// The argument is passed as double. Every argument in the original is a float load or an x87
-// product / quotient. Where the precision control rounds such a value to 24 or 53 bits a double
-// holds it exactly. Inside the physics step (IVP_Sim_Unit_Manager::simulate_variable_time_step
-// runs with a 64-bit significand) the original keeps an intermediate value at 64 bits in the
-// register, where the decomp holds it in a double (53 bits): an angle that comes out of a trig
-// call inside the step can differ from the original's in the last bits.
-//
-// For acos and asin the x87 unit computes sqrt((1 + x) * (1 - x)) at the current precision.
-// FPATAN then takes the two arguments in opposite orders. At 24-bit precision the intermediate
-// rounding can change the result even after a store to float.
-//
-// There is no fallback for out-of-range operands (|x| >= 2^63).
+// Each function rounds the exact x87 result once. Never write (float)X87Sin(a) where the result is
+// kept as a float: that rounds twice. Use X87SinF(a).
+// Angles must be below 2^63.
 
-// sin, rounded once to double.
 inline double X87Sin(double angle)
 {
     double result;
@@ -43,7 +23,6 @@ inline double X87Sin(double angle)
     return result;
 }
 
-// sin, rounded once to float.
 inline float X87SinF(double angle)
 {
     float result;
@@ -56,7 +35,6 @@ inline float X87SinF(double angle)
     return result;
 }
 
-// cos, rounded once to double.
 inline double X87Cos(double angle)
 {
     double result;
@@ -69,7 +47,6 @@ inline double X87Cos(double angle)
     return result;
 }
 
-// cos, rounded once to float.
 inline float X87CosF(double angle)
 {
     float result;
@@ -82,7 +59,6 @@ inline float X87CosF(double angle)
     return result;
 }
 
-// tan, rounded once to double (the 1.0 the instruction also pushes is dropped).
 inline double X87Tan(double angle)
 {
     double result;
@@ -96,7 +72,6 @@ inline double X87Tan(double angle)
     return result;
 }
 
-// atan(x) as VC6 inlines it (atan2 of x over 1.0), rounded once to double.
 inline double X87Atan(double x)
 {
     double result;
@@ -110,7 +85,6 @@ inline double X87Atan(double x)
     return result;
 }
 
-// atan(x), rounded once to float.
 inline float X87AtanF(double x)
 {
     float result;
@@ -124,7 +98,7 @@ inline float X87AtanF(double x)
     return result;
 }
 
-// acos for x in [-1, 1], rounded once to double.
+// x from -1 to 1.
 inline double X87Acos(double x)
 {
     double result;
@@ -144,7 +118,7 @@ inline double X87Acos(double x)
     return result;
 }
 
-// acos for x in [-1, 1], rounded once to float.
+// x from -1 to 1.
 inline float X87AcosF(double x)
 {
     float result;
@@ -164,7 +138,7 @@ inline float X87AcosF(double x)
     return result;
 }
 
-// asin for x in [-1, 1], rounded once to double.
+// x from -1 to 1.
 inline double X87Asin(double x)
 {
     double result;
@@ -183,7 +157,7 @@ inline double X87Asin(double x)
     return result;
 }
 
-// asin for x in [-1, 1], rounded once to float.
+// x from -1 to 1.
 inline float X87AsinF(double x)
 {
     float result;
@@ -202,8 +176,6 @@ inline float X87AsinF(double x)
     return result;
 }
 
-// atan2(y, x) as VC6 inlines it (atan of y / x, quadrant from both signs), rounded once to
-// double.
 inline double X87Atan2(double y, double x)
 {
     double result;
@@ -217,8 +189,6 @@ inline double X87Atan2(double y, double x)
     return result;
 }
 
-// atan2(y, x) as VC6 inlines it (atan of y / x, quadrant from both signs), rounded once to
-// float.
 inline float X87Atan2F(double y, double x)
 {
     float result;
