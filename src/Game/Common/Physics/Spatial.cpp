@@ -49,7 +49,7 @@ namespace
     // count kept by Add and Remove, none of them read.
 
     // Retail: 0x062c47a0
-    double Dot(Vector const& a, Vector const& b)
+    double DotZyx(Vector const& a, Vector const& b)
     {
         return ((double)a.z * b.z + (double)a.y * b.y) + (double)a.x * b.x;
     }
@@ -463,7 +463,7 @@ namespace
         Normal.y = (float)(sum.y * inv2);
         Normal.z = (float)(sum.z * inv2);
         NormalizeX87(Normal);
-        Distance = (float)(Dot(centroid, Normal));
+        Distance = (float)(DotZyx(centroid, Normal));
     }
 
     // A node is a split node while its normal has unit length
@@ -857,7 +857,7 @@ namespace
             return true;
         }
         DivideByLength(delta, dist);
-        double const proj = Dot(ray->Direction, delta);
+        double const proj = DotZyx(ray->Direction, delta);
         if (proj < 0.0)
         {
             return false;
@@ -1180,7 +1180,7 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
         candidate.Normal.x = (float)(candidate.Normal.x * inv);
         candidate.Normal.y = (float)(candidate.Normal.y * inv);
         candidate.Normal.z = (float)(candidate.Normal.z * inv);
-        candidate.Distance = (float)(Dot(candidate.Normal, centroid));
+        candidate.Distance = (float)(DotZyx(candidate.Normal, centroid));
 
         unsigned counts[BSP_SIDE_COUNT] = { 0, 0, 0 };
         for (size_t other = 0; other < entries.size(); ++other)
@@ -1431,7 +1431,7 @@ int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResul
             }
             break;
         }
-        double const s = Dot(sphere->center, node->Plane.Normal) - node->Plane.Distance;
+        double const s = DotZyx(sphere->center, node->Plane.Normal) - node->Plane.Distance;
         if (s > sphere->radius)
         {
             QuerySphereNode(node->Children[BSP_BEYOND], sphere, result);
@@ -1597,7 +1597,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
         {
             QueryRayNode(node->Children[BSP_TOUCHING], ray, result);
         }
-        double const s = Dot(ray->Origin, node->Plane.Normal) - node->Plane.Distance;
+        double const s = DotZyx(ray->Origin, node->Plane.Normal) - node->Plane.Distance;
         double const dn = ((double)ray->Direction.z * node->Plane.Normal.z +
                            (double)ray->Direction.y * node->Plane.Normal.y) +
                           (double)ray->Direction.x * node->Plane.Normal.x;

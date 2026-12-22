@@ -1,5 +1,5 @@
 // The 3D math types every module shares (Vector, Matrix, Transform and Quaternion), the
-// angle constants and the seed of the fast inverse square root.
+// arithmetic of Vector, the angle constants and the seed of the fast inverse square root.
 //
 // The 3DMathEngine interface (X86Math.h), the engine and render interfaces and Common's exported
 // classes are all spelled in terms of them. Matrix is 3x3 row-major, Transform is Matrix then
@@ -8,6 +8,8 @@
 // Retail: Common.dll, classes Vector, Matrix and Transform.
 
 #pragma once
+
+#include <cmath>
 
 // Angle constants, one per value and type. Most of the code computes with pi rounded to float,
 // also inside double expressions, where the float constant is widened; the double constants are
@@ -81,6 +83,47 @@ public:
         return r;
     }
 };
+
+// Vector arithmetic with every result rounded to float. Where a packet, a file, an integer
+// conversion or the physics needs unrounded results or a fixed order of the terms, use
+// Math/VectorX87.h or write the terms out.
+
+inline Vector operator+(Vector const& a, Vector const& b)
+{
+    return {a.x + b.x, a.y + b.y, a.z + b.z};
+}
+
+inline Vector operator-(Vector const& a, Vector const& b)
+{
+    return {a.x - b.x, a.y - b.y, a.z - b.z};
+}
+
+inline Vector operator*(Vector const& v, float s)
+{
+    return {v.x * s, v.y * s, v.z * s};
+}
+
+inline float Dot(Vector const& a, Vector const& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+inline Vector Cross(Vector const& a, Vector const& b)
+{
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+
+inline float Length(Vector const& v)
+{
+    return std::sqrt(Dot(v, v));
+}
+
+// v with length 1. A zero vector, and one with a NaN, gives the zero vector.
+inline Vector Normalize(Vector const& v)
+{
+    float const length = Length(v);
+    return length > 0.0f ? v * (1.0f / length) : Vector{0.0f, 0.0f, 0.0f};
+}
 
 class Matrix
 {
