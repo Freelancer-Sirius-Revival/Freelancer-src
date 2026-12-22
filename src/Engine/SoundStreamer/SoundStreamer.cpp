@@ -617,7 +617,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
     // A null allocation is dereferenced.
     StreamingSound* stream = static_cast<StreamingSound*>(calloc(1, sizeof(StreamingSound)));
     stream->Construct(name, fileSystem);
-    stream->SetLoop((unsigned char)((flags & STREAM_CREATE_LOOP) != 0));
+    stream->SetLoop((flags & STREAM_CREATE_LOOP) != 0);
     if (!stream->LoadWav(m_DirectSound, m_Gain))
     {
         char readMsg[FDUMP_TEXT_SIZE];

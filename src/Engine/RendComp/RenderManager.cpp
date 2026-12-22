@@ -249,7 +249,7 @@ public:
     int MultiLevel(int id, IFileSystem* file);
     int WalkPlugins(int id, IFileSystem* file);
     int LoadPlugins();
-    int UnloadPlugins();
+    void UnloadPlugins();
     int SetParentFromDesc(EngineComponentDesc* desc);
 };
 
@@ -420,13 +420,12 @@ unsigned long DACOM_API CRenderManager::CInner::Release()
 
 // Release every plugin, first to last, then empty the list.
 // Retail: 0x06c33bf0
-int CRenderManager::UnloadPlugins()
+void CRenderManager::UnloadPlugins()
 {
     for (IRenderComponent* plugin : m_Plugins)
         plugin->Release();
     m_Plugins.clear();
     m_PluginsLoaded = false;
-    return 0;
 }
 
 // Load in profile order. This order determines which plugin claims each mesh.

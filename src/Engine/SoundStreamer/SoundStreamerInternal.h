@@ -87,7 +87,7 @@ enum StreamerThreadFlag
 struct StreamingSound
 {
     unsigned long GetState() const { return m_State; }
-    void SetLoop(unsigned char value) { m_Loop = value; }
+    void SetLoop(bool value) { m_Loop = value; }
     unsigned short GetPcmBlock() const { return m_PcmFormat.nBlockAlign; }
     unsigned long GetBytesPerSec() const { return m_BytesPerSec; }
 
@@ -105,8 +105,8 @@ private:
     ACMSTREAMHEADER m_AcmHeader;
     unsigned long m_State;
     // The original has a byte here that LoadWav sets and tests; LoadWav runs once per stream.
-    unsigned char m_Loop;
-    unsigned char m_WantPlay;
+    bool m_Loop;
+    bool m_WantPlay;
     // The original has a byte here for a mapping of its own; nothing uses it.
     long m_Volume;
     long m_Pan;
@@ -156,15 +156,15 @@ public:
     long QueryBufferVolume();
     long QueryBufferPan();
     unsigned char* PeekMapped(unsigned long offset, unsigned long size);
-    unsigned char MapFileView();
+    bool MapFileView();
     unsigned long GetPlayCursor();
     unsigned long GetBufferedBytes();
     unsigned long ComputeLockFree(unsigned long* lock1, unsigned long* lock2);
-    unsigned char LockBufferRegion(unsigned long want);
+    bool LockBufferRegion(unsigned long want);
     unsigned long TrimEncoderDelay(unsigned char* dest, unsigned long count);
     unsigned long UnlockAdvance(unsigned long used1, unsigned long used2);
     void PrepareAcmSource(unsigned long want);
-    unsigned char AcmConvertBlock(void* dest, unsigned long destBytes);
+    bool AcmConvertBlock(void* dest, unsigned long destBytes);
     void ReopenAcmStream();
     void SilenceLocked();
     void AdvanceSourceOrDrain(unsigned long used);
@@ -172,10 +172,10 @@ public:
     void FillAcmBlock(unsigned long want);
     void Fill(unsigned long want);
     void PrefillAndPlay();
-    unsigned char Pump();
+    bool Pump();
     // Helpers of the members named.
     unsigned long PcmFrameBytes();          // used by TrimEncoderDelay and AcmConvertBlock
-    unsigned char DecodeHeapExhausted();    // used by AdvanceSourceOrDrain and Pump
+    bool DecodeHeapExhausted();             // used by AdvanceSourceOrDrain and Pump
     void OpenNestedWavFile();               // used by LoadWav
     unsigned long CopyHeapIntoLocks(unsigned long lock1, unsigned long lock2); // twice in FillAcmBlock
 };

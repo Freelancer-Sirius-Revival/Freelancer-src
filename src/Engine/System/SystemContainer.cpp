@@ -83,8 +83,8 @@ private:
     ComponentNode* m_Tail;
     CDacomInnerUnknown<CSystemContainer> m_Inner;
     IDAComponent* m_Controlling;
-    unsigned long m_Aggregated;
-    unsigned long m_Loaded;
+    bool m_Aggregated;
+    bool m_Loaded;
 };
 
 // QueryInterface (*out = 0, then an exact compare with "1.11_IComponentFactory"), AddRef and
@@ -168,7 +168,7 @@ void CSystemContainer::DestroyFromInner()
 // CreateInstance constructs it on calloc'd memory: m_Inner's count 1 and outer this,
 // m_Controlling = &m_Inner; m_Head, m_Tail, m_Aggregated and m_Loaded are calloc zeros.
 CSystemContainer::CSystemContainer()
-    : m_Head(nullptr), m_Tail(nullptr), m_Inner(this), m_Controlling(&m_Inner), m_Aggregated(0), m_Loaded(0)
+    : m_Head(nullptr), m_Tail(nullptr), m_Inner(this), m_Controlling(&m_Inner), m_Aggregated(false), m_Loaded(false)
 {
 }
 
@@ -219,7 +219,7 @@ Genresult DACOM_API CSystemContainer::Initialize()
                     m_Head = node->Next;
                 ReleaseNodeInner(node);
                 delete node;
-                if (m_Aggregated != 0)
+                if (m_Aggregated)
                     return result;
                 node = m_Head;
                 previous = nullptr;
@@ -255,7 +255,7 @@ Genresult DACOM_API CSystemContainer::Shutdown()
 // Retail: 0x06f111e0
 Genresult DACOM_API CSystemContainer::LoadSystemComponents()
 {
-    if (m_Loaded != 0)
+    if (m_Loaded)
         return GR_OK;
 
     IProfileParser* parser = nullptr;
@@ -323,9 +323,9 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                                    desc.Value != nullptr ? desc.Value : EMPTY_EXTRA, status));
             }
 
-            if (m_Aggregated == 0)
+            if (!m_Aggregated)
                 Initialize();
-            m_Loaded = 1;
+            m_Loaded = true;
         }
     }
 
@@ -347,7 +347,7 @@ Genresult DACOM_API CSystemContainer::UnloadSystemComponents()
         m_Head = next;
     }
     m_Tail = nullptr;
-    m_Loaded = 0;
+    m_Loaded = false;
     return GR_OK;
 }
 
@@ -398,7 +398,7 @@ Genresult CSystemContainer::BindOuter(AggregatedComponentDesc* desc)
     {
         m_Controlling = desc->Outer;
         *desc->InnerOut = &m_Inner;
-        m_Aggregated = 1;
+        m_Aggregated = true;
     }
     return GR_OK;
 }
