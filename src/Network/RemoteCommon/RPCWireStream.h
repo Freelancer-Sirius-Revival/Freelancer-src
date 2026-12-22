@@ -11,12 +11,12 @@
 
 #include "RPC/Packet.h"
 #include "Common/Archetype.h"
+#include <climits>
 #include <cstring>
-#include <intrin.h> // __movsd, __movsb (PutReserved)
 #include <list>
+#include <new>
 
 struct FmtStr;
-class Vector;
 
 // The per-packet statistics of the encoded and decoded packets, written to the factory's
 // statistics file.
@@ -121,35 +121,12 @@ public:
         return true;
     }
 
-    // PLAYER_TRADE may count a DWORD conditionally while physically accessing it
-    // in both directions. These operations do not introduce a synthetic check.
+    // PLAYER_TRADE and POP_UP_DIALOG count bytes apart from the copy: Reserve counts, the uncounted
+    // operations copy and move MarshalPtr.
     bool Reserve(unsigned int width, unsigned int error) { return Advance(width, error); }
-    // Encode-only copy into a span reserved by a separate Reserve (e.g. SAVEGAME): take the
-    // destination once, copy forward the whole DWORDs then the remaining bytes as string moves
-    // (exact even when source and destination overlap), then move MarshalPtr past the span. A
-    // zero width performs no access.
-    void PutReserved(const void* value, unsigned int width)
-    {
-        unsigned char* const destination = m_Packet.MarshalPtr;
-        const unsigned int dwordBytes = width & ~(sizeof(unsigned long) - 1);
-        __movsd(reinterpret_cast<unsigned long*>(destination),
-            static_cast<const unsigned long*>(value), width / sizeof(unsigned long));
-        __movsb(destination + dwordBytes,
-            static_cast<const unsigned char*>(value) + dwordBytes, width % sizeof(unsigned long));
-        m_Packet.MarshalPtr = destination + width;
-    }
-
-    // Variable-length encode block: reserve, then the copy of PutReserved. Fixed scalar fields
-    // use Put.
-    bool PutBlock(const void* value, unsigned int width)
-    {
-        if (!Advance(width, PACKET_ENCODE_OVERFLOW)) return false;
-        PutReserved(value, width);
-        return true;
-    }
     void PutUncounted(const void* value, unsigned int width)
     {
-        std::memcpy(m_Packet.MarshalBuffer(), value, width);
+        if (width != 0) std::memcpy(m_Packet.MarshalBuffer(), value, width);
         m_Packet.MarshalPtr += width;
     }
     void GetUncounted(void* value, unsigned int width)
@@ -158,31 +135,11 @@ public:
         m_Packet.MarshalPtr += width;
     }
 
-    // A plain float assignment; the decoders copy the float as an integer (docs/deviations.md,
-    // "Float copies through the x87 stack are plain assignments").
-    bool PutFloat(const float& value)
-    {
-        if (!Advance(sizeof(value), PACKET_ENCODE_OVERFLOW)) return false;
-        unsigned char* const cached = m_Packet.MarshalPtr;
-        *reinterpret_cast<float*>(cached) = value;
-        m_Packet.MarshalPtr = cached + sizeof(value);
-        return true;
-    }
-
     bool Get(void* value, unsigned int width)
     {
         if (!Advance(width, PACKET_DECODE_OVERRUN)) return false;
         if (width != 0) std::memcpy(value, m_Packet.MarshalBuffer(), width);
         m_Packet.MarshalPtr += width;
-        return true;
-    }
-
-    // Some FIREWEAPON fields move the read pointer only after the x87 store, others before it;
-    // this keeps that order for an unmasked floating-point exception.
-    bool GetBeforePointerCommit(void* value, unsigned int width)
-    {
-        if (!Advance(width, PACKET_DECODE_OVERRUN)) return false;
-        std::memcpy(value, m_Packet.MarshalBuffer(), width);
         return true;
     }
 
@@ -234,9 +191,27 @@ inline bool RPCWireFits(const CDAPacket& packet, unsigned int size)
 // of the process (StringAlloc). The decoders fail a hardpoint block above this size.
 const unsigned int RPC_HARDPOINT_MAX_SIZE = 0x100;
 
-// A Vector and a Quaternion on the wire: three and four floats, the quaternion w first.
-const unsigned int RPC_WIRE_VECTOR_SIZE = 3 * sizeof(float);
-const unsigned int RPC_WIRE_QUATERNION_SIZE = 4 * sizeof(float);
+// Reads count elements into a new block, which the caller owns. The room is tested before the allocation; a block
+// that does not fit leaves data as it was. A failed allocation returns PACKET_NO_MEMORY with MarshalError at zero.
+template<typename T>
+inline unsigned int RPCWireDecodeBlock(CDAPacket& packet, RPCWireStream& stream,
+    unsigned int count, T*& data)
+{
+    if (count > UINT_MAX / sizeof(T) || !RPCWireFits(packet, count * sizeof(T)))
+    {
+        packet.MarshalError = PACKET_DECODE_OVERRUN;
+        return packet.MarshalError;
+    }
+    data = static_cast<T*>(::operator new(count * sizeof(T), std::nothrow));
+    if (data == nullptr) return PACKET_NO_MEMORY;
+    if (!stream.Get(data, count * sizeof(T))) return packet.MarshalError;
+    return 0;
+}
+
+// Reads a hardpoint name of size bytes, its terminator included. The receivers read the name as a C string, so a name
+// whose last byte is not 0 fails.
+unsigned int RPCWireDecodeHardpoint(CDAPacket& packet, RPCWireStream& stream,
+    unsigned int size, char*& hardpoint);
 
 // The caller has already initialized stream for packet. These helpers never
 // reset marshal state; error handling and ownership remain with each caller.
@@ -250,28 +225,14 @@ unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
     const std::list<CollisionGroupDesc>& groups);
 unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stream,
     std::list<CollisionGroupDesc>& groups);
-bool RPCWirePutVector(RPCWireStream& stream, const Vector& value);
 
 template<typename T>
 inline unsigned int RPCWireEncodeScalar(CDAPacket& packet, const T& value,
     unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength)
 {
-    // A failed reservation returns PACKET_ENCODE_OVERFLOW without rewriting the sticky
-    // MarshalError.
     RPCWireStream stream(packet, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&value, sizeof(T))) return PACKET_ENCODE_OVERFLOW;
-    return stream.FinishEncodeSuccess(outLength);
-}
-
-template<>
-inline unsigned int RPCWireEncodeScalar<float>(CDAPacket& packet, const float& value,
-    unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength)
-{
-    // REQHULLSTATUS: the float goes through the x87 stack into the destination.
-    RPCWireStream stream(packet, bufferHolder, capacity);
-    stream.PutHeader();
-    if (!stream.PutFloat(value)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -304,15 +265,10 @@ public:
     {
         return RPCWireDecodeScalar(*this, Value, buffer, size, outLength);
     }
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CScalarPacket>(outPacket);
-    }
     T Value;
 };
 
-// Each field has its own cursor reservation and can be committed before a later
-// field fails. Pointer lists describe native scalar fields, never object layout.
+// A field is counted and copied before the next one is tested. The pointer lists name scalar fields.
 unsigned int RPCWireEncodeDwords(CDAPacket& packet, const unsigned int* const* fields,
     unsigned int fieldCount, unsigned char** bufferHolder, unsigned int capacity,
     unsigned int* outLength);
@@ -340,10 +296,6 @@ public:
         unsigned int* fields[2] = { &First, &Second };
         return RPCWireDecodeDwords(*this, fields, 2u, buffer, size, outLength);
     }
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CDwordPairPacket>(outPacket);
-    }
     // Fields appear in wire order. Their meaning depends on the packet ID.
     unsigned int First;
     unsigned int Second;
@@ -369,10 +321,6 @@ public:
         unsigned int* fields[3] = { &First, &Second, &Third };
         return RPCWireDecodeDwords(*this, fields, 3u, buffer, size, outLength);
     }
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CDwordTriplePacket>(outPacket);
-    }
     // Fields appear in wire order. Their meaning depends on the packet ID.
     unsigned int First;
     unsigned int Second;
@@ -396,10 +344,6 @@ public:
         unsigned int* fields[4] = { &First, &Second, &Third, &Fourth };
         return RPCWireDecodeDwords(*this, fields, 4u, buffer, size, outLength);
     }
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CDwordQuadPacket>(outPacket);
-    }
     // Fields appear in wire order. Their meaning depends on the packet ID.
     unsigned int First;
     unsigned int Second;
@@ -412,8 +356,4 @@ class CEmptyPacket : public CDAPacket
 {
 public:
     CEmptyPacket() : CDAPacket(id) {}
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CEmptyPacket>(outPacket);
-    }
 };

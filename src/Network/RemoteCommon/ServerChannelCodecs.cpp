@@ -24,7 +24,7 @@ namespace
     const double RPC_SERVER_INVERSE_127 = 1.0 / 127.0;
 } // namespace
 
-// float * double 127.0, truncated to 64 bits (MSVCRT _ftol; here __ftol2), low byte.
+// float * double 127.0, truncated to 64 bits, low byte.
 unsigned char RPCServerQuantize127(const float* value)
 {
     return (unsigned char)(__int64)(*value * RPC_SERVER_SCALE_127);
@@ -46,7 +46,7 @@ namespace
     const double RPC_SERVER_SCALE_255 = 255.0;
     const double RPC_SERVER_INVERSE_255 = 1.0 / 255.0;
 
-    // float * double 255.0, truncating _ftol, low byte (equipment and collision health).
+    // float * double 255.0, truncated to 64 bits, low byte (equipment and collision health).
     unsigned char RPCServerQuantize255(const float* value)
     {
         return (unsigned char)(__int64)(*value * RPC_SERVER_SCALE_255);
@@ -60,8 +60,8 @@ namespace
     }
 
     // The hull byte: the int hit points are rounded to a float before the divide by
-    // GetArchMaxHitPts (widened to double, exact), then * 255.0, _ftol, low byte. A zero maximum
-    // divides to an infinity whose _ftol result (0x8000000000000000) has a low byte of 0.
+    // GetArchMaxHitPts (widened to double, exact), then * 255.0, truncated, low byte. A zero maximum
+    // divides to an infinity whose truncated result (0x8000000000000000) has a low byte of 0.
     unsigned char RPCServerQuantizeHull(int hitPts, unsigned int archetypeID)
     {
         const float points = (float)hitPts;
@@ -70,7 +70,7 @@ namespace
             (__int64)(points / (double)maxHitPts * RPC_SERVER_SCALE_255));
     }
 
-    // The inverse: max * (zero-extended byte * 1/255), _ftol; the low dword is stored.
+    // The inverse: max * (zero-extended byte * 1/255), truncated; the low dword is stored.
     int RPCServerExpandHull(unsigned char encoded, unsigned int archetypeID)
     {
         const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
@@ -206,7 +206,7 @@ namespace
             // The low byte of the size goes out, then the whole size's worth of bytes.
             const unsigned char length = (unsigned char)record->HardpointSize;
             if (!stream.Put(&length, sizeof(length))) return false;
-            return stream.PutBlock(record->Hardpoint, record->HardpointSize);
+            return stream.Put(record->Hardpoint, record->HardpointSize);
         }
         return stream.Put(&code, sizeof(code));
     }
@@ -229,11 +229,10 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
     const unsigned char idCount = (unsigned char)fields.Costume.Count;
     if (!stream.Put(&idCount, sizeof(idCount))) return PACKET_ENCODE_OVERFLOW;
     // Count dwords as one block.
-    if (!stream.PutBlock(fields.Costume.IDs,
+    if (!stream.Put(fields.Costume.IDs,
             (unsigned int)fields.Costume.Count * sizeof(*fields.Costume.IDs)))
         return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&fields.VoiceID, sizeof(fields.VoiceID))) return PACKET_ENCODE_OVERFLOW;
-    // One 12-byte check, then an integer copy.
     if (!stream.Put(&fields.Position, sizeof(fields.Position))) return PACKET_ENCODE_OVERFLOW;
     // All four bytes are computed first, x, y, z, w (memory order is w first), and only then
     // checked and written one by one.
@@ -281,7 +280,7 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
         if (!stream.Put(&health, sizeof(health))) return PACKET_ENCODE_OVERFLOW;
     }
     if (!SinglePlayer()) return 0;
-    // The damage list only travels in single player; HitPts goes through x87.
+    // The damage list only travels in single player.
     const unsigned int damageCount = (unsigned int)fields.Damage.Entries.size();
     if (!stream.Put(&damageCount, sizeof(damageCount))) return PACKET_ENCODE_OVERFLOW;
     for (std::list<DamageEntry>::const_iterator entry = fields.Damage.Entries.begin();
@@ -289,7 +288,7 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
     {
         if (!stream.Put(&entry->SubObjID, sizeof(entry->SubObjID))) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&entry->Fate, sizeof(entry->Fate))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutFloat(entry->HitPts)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&entry->HitPts, sizeof(entry->HitPts))) return PACKET_ENCODE_OVERFLOW;
     }
     return 0;
 }
@@ -355,21 +354,7 @@ namespace
             if (!stream.Get(&length, sizeof(length))) return packet.MarshalError;
             record->HardpointSize = (unsigned short)length;
             if (record->HardpointSize == 0) return 0;
-            // The room is tested before allocating.
-            if (!RPCWireFits(packet, record->HardpointSize)) packet.MarshalError = PACKET_DECODE_OVERRUN;
-            if (packet.MarshalError != 0) return packet.MarshalError;
-            record->Hardpoint = static_cast<char*>(
-                ::operator new(record->HardpointSize, std::nothrow));
-            if (record->Hardpoint == nullptr) return PACKET_NO_MEMORY;
-            if (!stream.Get(record->Hardpoint, record->HardpointSize)) return packet.MarshalError;
-            // StringAlloc (in RPCServerCreateObjectRead) copies the hardpoint to its terminator,
-            // so a hardpoint whose last byte is not 0 fails.
-            if (record->Hardpoint[record->HardpointSize - 1] != '\0')
-            {
-                packet.MarshalError = PACKET_DECODE_OVERRUN;
-                return packet.MarshalError;
-            }
-            return 0;
+            return RPCWireDecodeHardpoint(packet, stream, record->HardpointSize, record->Hardpoint);
         }
         unsigned char code = 0;
         if (!stream.Get(&code, sizeof(code))) return packet.MarshalError;
@@ -427,16 +412,10 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
     fields.Costume.Count = (int)idCount;
     if (fields.Costume.Count != 0)
     {
-        const unsigned int bytes = (unsigned int)fields.Costume.Count * sizeof(*fields.Costume.IDs);
-        // The room is tested before allocating.
-        if (!RPCWireFits(*this, bytes)) MarshalError = PACKET_DECODE_OVERRUN;
-        if (MarshalError != 0) return MarshalError;
-        fields.Costume.IDs = static_cast<unsigned int*>(::operator new(bytes, std::nothrow));
-        if (fields.Costume.IDs == nullptr) return PACKET_NO_MEMORY;
-        if (!stream.Get(fields.Costume.IDs, bytes)) return MarshalError;
+        const unsigned int result = RPCWireDecodeBlock(*this, stream, (unsigned int)fields.Costume.Count, fields.Costume.IDs);
+        if (result != 0) return result;
     }
     if (!stream.Get(&fields.VoiceID, sizeof(fields.VoiceID))) return MarshalError;
-    // One 12-byte check, then an integer copy.
     if (!stream.Get(&fields.Position, sizeof(fields.Position))) return MarshalError;
     // The four bytes are read first, then sign-extended and stored x, y, z, w.
     unsigned char quatX = 0;
@@ -510,13 +489,11 @@ unsigned int CDAPacket::DecodeCreateObject(RPCWireStream& stream,
         DamageEntry& linked = fields.Damage.Entries.back();
         if (!stream.Get(&linked.SubObjID, sizeof(linked.SubObjID))) return MarshalError;
         if (!stream.Get(&linked.Fate, sizeof(linked.Fate))) return MarshalError;
-        if (!stream.Get(&linked.HitPts, sizeof(linked.HitPts))) return MarshalError;     // integer move
+        if (!stream.Get(&linked.HitPts, sizeof(linked.HitPts))) return MarshalError;
     }
     return 0;
 }
 
-// Every store is an integer move except the equipment records' health (x87 inside the record
-// builder).
 // Retail: 0x06b382f0
 void RPCServerCreateObjectFill(const CEqObjCreateInfo* info,
     RPCServerCreateObjectFields* fields)
@@ -624,7 +601,7 @@ void RPCServerCreateObjectRead(const RPCServerCreateObjectFields* fields,
     info->Position.x = fields->Position.x;
     info->Position.y = fields->Position.y;
     info->Position.z = fields->Position.z;
-    // An identity quaternion is built in place, then overwritten with integer moves.
+    // An identity quaternion is built in place, then overwritten.
     info->Orientation.w = 1.0f;
     info->Orientation.z = 0.0f;
     info->Orientation.y = 0.0f;

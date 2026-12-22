@@ -23,7 +23,6 @@ CServerBurnFusePacket::CServerBurnFusePacket()
     : CDAPacket(FLPACKET_SERVER_BURNFUSE), SourceID(0), ObjectID(0), FuseID(0), SubObjID(SUBOBJ_ID_NONE),
       AtT(0.0f), Lifetime(-1.0f), Lit(0) {}
 
-// Both floats are moved as floats.
 // Retail: 0x06bf8420 (RemoteServer), 0x06b62240 (RemoteClient)
 unsigned int CServerBurnFusePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -34,13 +33,12 @@ unsigned int CServerBurnFusePacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&ObjectID, sizeof(ObjectID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&FuseID, sizeof(FuseID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&SubObjID, sizeof(SubObjID))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutFloat(AtT)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutFloat(Lifetime)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&AtT, sizeof(AtT))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&Lifetime, sizeof(Lifetime))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Lit, sizeof(Lit))) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// The floats are integer moves here.
 // Retail: 0x06bf8620 (RemoteServer), 0x06b62440 (RemoteClient)
 unsigned int CServerBurnFusePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
@@ -99,7 +97,7 @@ unsigned int CServerSetMissionMessagePacket::Encode(unsigned char** bufferHolder
     stream.PutHeader();
     if (!stream.Put(&Type, sizeof(Type))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&TextSize, sizeof(TextSize))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutBlock(TextData, TextSize)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(TextData, TextSize)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -198,7 +196,6 @@ CServerSetCameraPacket::CServerSetCameraPacket() : CDAPacket(FLPACKET_SERVER_SET
     Orientation.z = 0.0f;
 }
 
-// Position and Orientation as integer copies, the two floats moved as floats.
 // Retail: 0x06bf4000 (RemoteServer), 0x06b5f7b0 (RemoteClient)
 unsigned int CServerSetCameraPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -207,12 +204,11 @@ unsigned int CServerSetCameraPacket::Encode(unsigned char** bufferHolder,
     stream.PutHeader();
     if (!stream.Put(&Position, sizeof(Position))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Orientation, sizeof(Orientation))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutFloat(Fov)) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutFloat(Aspect)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&Fov, sizeof(Fov))) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&Aspect, sizeof(Aspect))) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// All integer copies.
 // Retail: 0x06bf41e0 (RemoteServer), 0x06b5f990 (RemoteClient)
 unsigned int CServerSetCameraPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
@@ -258,7 +254,6 @@ CServerFormationUpdatePacket::CServerFormationUpdatePacket()
     Offset = {0.0f, 0.0f, 0.0f};
 }
 
-// Offset as an integer copy.
 // Retail: 0x06bfa330 (RemoteServer), 0x06b63d60 (RemoteClient)
 unsigned int CServerFormationUpdatePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -286,7 +281,6 @@ CServerObjectCargoUpdatePacket::CServerObjectCargoUpdatePacket()
     : CDAPacket(FLPACKET_SERVER_OBJECTCARGOUPDATE), ObjectID(0), ArchID(0), EquipID(0), Count(1), Status(1.0f),
       Mission(0) {}
 
-// Status is moved as a float.
 // Retail: 0x06bfb4c0 (RemoteServer), 0x06b64040 (RemoteClient)
 unsigned int CServerObjectCargoUpdatePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -297,7 +291,7 @@ unsigned int CServerObjectCargoUpdatePacket::Encode(unsigned char** bufferHolder
     if (!stream.Put(&ArchID, sizeof(ArchID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&EquipID, sizeof(EquipID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Count, sizeof(Count))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutFloat(Status)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&Status, sizeof(Status))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Mission, sizeof(Mission))) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -317,7 +311,6 @@ unsigned int CServerObjectCargoUpdatePacket::Decode(const unsigned char* buffer,
 }
 
 // --- 0x57 SET_MUSIC ---
-// The float is moved as a float.
 // Retail: 0x06bfba30 (RemoteServer), 0x06b645b0 (RemoteClient)
 unsigned int CServerSetMusicPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -329,7 +322,7 @@ unsigned int CServerSetMusicPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&BattleMusic, sizeof(BattleMusic))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&OverrideMusic, sizeof(OverrideMusic))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&NoLoop, sizeof(NoLoop))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutFloat(Fade)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&Fade, sizeof(Fade))) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -380,12 +373,11 @@ unsigned int CServerLoadHintPacket::Encode(unsigned char** bufferHolder,
     stream.PutHeader();
     if (!stream.Put(&Size, sizeof(Size))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Kind, sizeof(Kind))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutBlock(Data, Size)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(Data, Size)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// The body is checked without moving the cursor (PACKET_DECODE_OVERRUN), and a failed
-// allocation returns PACKET_NO_MEMORY. A block already held is overwritten.
+// A block already held is overwritten.
 // Retail: 0x06bdbdf0
 unsigned int CServerLoadHintPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
@@ -393,11 +385,8 @@ unsigned int CServerLoadHintPacket::Decode(const unsigned char* buffer,
     RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (!stream.Get(&Size, sizeof(Size))) return MarshalError;
     if (!stream.Get(&Kind, sizeof(Kind))) return MarshalError;
-    if (!RPCWireFits(*this, Size)) MarshalError = PACKET_DECODE_OVERRUN;
-    if (MarshalError != 0) return MarshalError;
-    Data = static_cast<unsigned char*>(::operator new(Size, std::nothrow));
-    if (Data == nullptr) return PACKET_NO_MEMORY;
-    if (!stream.Get(Data, Size)) return MarshalError;
+    const unsigned int result = RPCWireDecodeBlock(*this, stream, Size, Data);
+    if (result != 0) return result;
     return stream.Finish(outLength, false);
 }
 
@@ -406,7 +395,7 @@ unsigned int CServerLoadHintPacket::Decode(const unsigned char* buffer,
 // Helpers local to this file.
 namespace
 {
-    // The field-wise copy of PayloadServerSetDirective. Every field by integer moves;
+    // The field-wise copy of PayloadServerSetDirective;
     // the padding after DockApproachCleared and after GotoDisableAvoidance is never written.
     void RPCServerCopyDirectiveFields(void* destination, const void* source)
     {
@@ -466,9 +455,8 @@ unsigned int CServerSetDirectivePacket::Encode(unsigned char** bufferHolder,
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Reserve(sizeof(Directive), PACKET_ENCODE_OVERFLOW)) return PACKET_ENCODE_OVERFLOW;
-    unsigned char* cached = MarshalBuffer();
-    RPCServerCopyDirectiveFields(cached, &Directive);
-    SetMarshalBuffer(cached + sizeof(Directive));
+    RPCServerCopyDirectiveFields(MarshalBuffer(), &Directive);
+    SetMarshalBuffer(MarshalBuffer() + sizeof(Directive));
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -533,7 +521,7 @@ unsigned int CServerPlayerListPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&count, sizeof(count))) return PACKET_ENCODE_OVERFLOW;
     if (count != 0)
     {
-        if (!stream.PutBlock(Name, (unsigned int)count * sizeof(wchar_t))) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(Name, (unsigned int)count * sizeof(wchar_t))) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
@@ -648,7 +636,7 @@ CServerSendCommPacket::~CServerSendCommPacket()
 // The costume omits both hands. The accessory loop is bounded by the
 // signed count alone, re-read each pass: counts above 8 read on past AccessoryIDs into the
 // fields that follow and, from 15 on, past the packet. The TextIDs loop
-// is bounded by the signed byte. The quantized byte is computed before its reservation.
+// is bounded by the signed byte.
 // Retail: 0x06bf9370 (RemoteServer), 0x06b63190 (RemoteClient)
 unsigned int CServerSendCommPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -685,9 +673,8 @@ unsigned int CServerSendCommPacket::Encode(unsigned char** bufferHolder,
 }
 
 // With the costume byte set: part ids 2 and 3 zeroed, and the accessory loop bounded by
-// AccessoryCount re-read each pass; counts 9..255 fail. A held TextIDs array is replaced by
-// new((signed) count * 4); that size is checked without moving the cursor, and a failed new
-// returns PACKET_NO_MEMORY. The last byte is expanded into Duration.
+// AccessoryCount re-read each pass; counts 9..255 fail. A held TextIDs array is replaced.
+// The last byte is expanded into Duration.
 // Retail: 0x06bf9690 (RemoteServer), 0x06b634b0 (RemoteClient)
 unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
@@ -736,18 +723,11 @@ unsigned int CServerSendCommPacket::Decode(const unsigned char* buffer,
         MarshalError = PACKET_DECODE_OVERRUN;
         return MarshalError;
     }
-    const unsigned int textIDBytes = (unsigned int)(int)TextCount * sizeof(*TextIDs);
-    // The size is checked without moving the cursor, and a failed allocation returns
-    // PACKET_NO_MEMORY.
-    if (!RPCWireFits(*this, textIDBytes)) MarshalError = PACKET_DECODE_OVERRUN;
-    if (MarshalError != 0) return MarshalError;
-    if (TextIDs != nullptr) ::operator delete(TextIDs);
-    TextIDs = static_cast<unsigned int*>(::operator new(textIDBytes, std::nothrow));
-    if (TextIDs == nullptr) return PACKET_NO_MEMORY;
-    for (int index = 0; index < (int)TextCount; ++index)
-    {
-        if (!stream.Get(&TextIDs[index], sizeof(TextIDs[index]))) return MarshalError;
-    }
+    unsigned int* textIDs = nullptr;
+    const unsigned int result = RPCWireDecodeBlock(*this, stream, (unsigned int)(int)TextCount, textIDs);
+    if (result != 0) return result;
+    ::operator delete(TextIDs);
+    TextIDs = textIDs;
     unsigned short lowWord = 0;
     if (!stream.Get(&lowWord, sizeof(lowWord))) return MarshalError;
     PermutationIDs = lowWord;
@@ -833,7 +813,7 @@ void CServerMiscObjUpdatePacket::AddID(unsigned int id)
 }
 
 // The same in both DLLs. The text length is the low word of the string's length, and that
-// many characters are copied (the reservation is made for 0 as well); the id loop walks the
+// many characters are copied (a length of 0 as well); the id loop walks the
 // vector, not IDCount.
 // Retail: 0x06bfa8e0 (RemoteServer), 0x06b45aa0 (RemoteClient)
 unsigned int CServerMiscObjUpdatePacket::Encode(unsigned char** bufferHolder,
@@ -863,7 +843,7 @@ unsigned int CServerMiscObjUpdatePacket::Encode(unsigned char** bufferHolder,
     {
         const unsigned short length = (unsigned short)Text.size();
         if (!stream.Put(&length, sizeof(length))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutBlock(Text.c_str(), (unsigned int)length * sizeof(wchar_t)))
+        if (!stream.Put(Text.c_str(), (unsigned int)length * sizeof(wchar_t)))
             return PACKET_ENCODE_OVERFLOW;
     }
     if ((Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
@@ -978,8 +958,7 @@ CServerCreateSolarPacket::~CServerCreateSolarPacket()
     if (NameA != nullptr) ::operator delete(NameA);
 }
 
-// The block helper's return is discarded; its sticky error stops the first byte. The
-// Attitude byte is quantized after Affiliation is written and before its own reservation.
+// The block helper's return is discarded; its sticky error stops the first byte.
 // Retail: 0x06bf8820 (RemoteServer), 0x06b62640 (RemoteClient)
 unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -995,9 +974,9 @@ unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
         const unsigned char quantized = RPCServerQuantize127(&Attitude);
         if (!stream.Put(&quantized, sizeof(quantized))) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&NameASize, sizeof(NameASize))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutBlock(NameA, NameASize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(NameA, NameASize)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&NameBSize, sizeof(NameBSize))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutBlock(NameB, NameBSize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(NameB, NameBSize)) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }

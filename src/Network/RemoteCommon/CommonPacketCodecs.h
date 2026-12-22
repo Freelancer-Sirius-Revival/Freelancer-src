@@ -44,10 +44,6 @@ class CCommonBufferPacket : public CCommonBufferPacketBase
 {
 public:
     CCommonBufferPacket() : CCommonBufferPacketBase(id, terminatePayloadData) {}
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CCommonBufferPacket>(outPacket);
-    }
 };
 
 using CSetWeaponGroupPacket = CCommonBufferPacket<FLPACKET_COMMON_SET_WEAPON_GROUP, true>;
@@ -67,10 +63,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CUpdateObjectPacket>(outPacket);
-    }
     // SPObjUpdateInfo::State on the way to the server; freelancer.exe stores it as the ship's
     // BehaviorIndex.
     unsigned char State;
@@ -90,10 +82,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CPlayerTradePacket>(outPacket);
-    }
     // Fields coexist; a variant would discard untouched decode state.
     unsigned int Action;
     int Reason;
@@ -115,10 +103,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CChatMsgPacket>(outPacket);
-    }
     unsigned int TargetID; // the receiving player's chat id on the way to a client
     // IChatClient::SendCommonChatMsg's 2nd chat id: the other end of the message (the sending
     // player, the target on the copy echoed back to the sender, a channel or a source id such
@@ -137,10 +121,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CPopUpDialogPacket>(outPacket);
-    }
     unsigned int TitleSize;
     unsigned char* TitleData;
     unsigned int TextSize;
@@ -276,7 +256,7 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
+        // Every failed write returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&m_ObjectID, sizeof(m_ObjectID))) return PACKET_ENCODE_OVERFLOW;
@@ -321,7 +301,7 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
+        // Every failed write returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&m_ObjectID, sizeof(m_ObjectID))) return PACKET_ENCODE_OVERFLOW;
@@ -368,7 +348,7 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
+        // Every failed write returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&m_ObjectID, sizeof(m_ObjectID))) return PACKET_ENCODE_OVERFLOW;
@@ -458,7 +438,7 @@ public:
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override
     {
-        // Every failed reservation returns PACKET_ENCODE_OVERFLOW.
+        // Every failed write returns PACKET_ENCODE_OVERFLOW.
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&ShipID, sizeof(ShipID))) return PACKET_ENCODE_OVERFLOW;

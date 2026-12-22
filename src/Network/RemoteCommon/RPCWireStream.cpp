@@ -5,8 +5,6 @@
 
 #include "RPCWireStream.h"
 #include "Common/FmtStr.h"
-#include "Math/Math3D.h"
-#include "Decomp/BitCast.h"
 
 // Retail: 0x06b347e0
 unsigned int RPCGetFlattenedFmtStrSize(const FmtStr& text)
@@ -37,7 +35,7 @@ unsigned int RPCWireEncodeCollisionGroups(RPCWireStream& stream,
         it != groups.end(); ++it)
     {
         if (!stream.Put(&it->ID, sizeof(it->ID))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutFloat(it->Health)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&it->Health, sizeof(it->Health))) return PACKET_ENCODE_OVERFLOW;
     }
     return 0;
 }
@@ -61,18 +59,6 @@ unsigned int RPCWireDecodeCollisionGroups(CDAPacket& packet, RPCWireStream& stre
     return 0;
 }
 
-bool RPCWirePutVector(RPCWireStream& stream, const Vector& value)
-{
-    if (!stream.Reserve(RPC_WIRE_VECTOR_SIZE, PACKET_ENCODE_OVERFLOW)) return false;
-    // An integer copy, no x87.
-    unsigned int bits[3];
-    bits[0] = BitCast<unsigned int>(value.x);
-    bits[1] = BitCast<unsigned int>(value.y);
-    bits[2] = BitCast<unsigned int>(value.z);
-    stream.PutReserved(bits, sizeof(bits));
-    return true;
-}
-
 unsigned int RPCWireEncodeDwords(CDAPacket& packet, const unsigned int* const* fields,
     unsigned int fieldCount, unsigned char** bufferHolder, unsigned int capacity,
     unsigned int* outLength)
@@ -94,18 +80,7 @@ unsigned int RPCWireDecodeDwords(CDAPacket& packet, unsigned int* const* fields,
     RPCWireStream stream(packet, const_cast<unsigned char*>(buffer), size);
     for (unsigned int index = 0; index < fieldCount; ++index)
     {
-        if (index + 1 < fieldCount)
-        {
-            // The read pointer moves on before every field but the last is stored; the last
-            // field is stored before the pointer moves.
-            unsigned int value;
-            if (!stream.Get(&value, sizeof(value))) return packet.MarshalError;
-            *fields[index] = value;
-        }
-        else
-        {
-            if (!stream.Get(fields[index], sizeof(*fields[index]))) return packet.MarshalError;
-        }
+        if (!stream.Get(fields[index], sizeof(*fields[index]))) return packet.MarshalError;
     }
     return stream.Finish(outLength, false);
 }
@@ -116,23 +91,25 @@ unsigned int RPCWireDecodeOwnedBlock(CDAPacket& packet, RPCWireStream& stream,
     unsigned int& blockSize, unsigned char*& data)
 {
     if (!stream.Get(&blockSize, sizeof(blockSize))) return packet.MarshalError;
-    // The room for the block is tested without moving the cursor before the allocation.
-    if (!RPCWireFits(packet, blockSize))
+    const unsigned int result = RPCWireDecodeBlock(packet, stream, blockSize, data);
+    if (result == PACKET_NO_MEMORY) blockSize = 0;
+    return result;
+}
+
+unsigned int RPCWireDecodeHardpoint(CDAPacket& packet, RPCWireStream& stream,
+    unsigned int size, char*& hardpoint)
+{
+    if (size > RPC_HARDPOINT_MAX_SIZE)
     {
         packet.MarshalError = PACKET_DECODE_OVERRUN;
         return packet.MarshalError;
     }
-    data = static_cast<unsigned char*>(::operator new(blockSize, std::nothrow));
-    if (data == nullptr)
+    const unsigned int result = RPCWireDecodeBlock(packet, stream, size, hardpoint);
+    if (result != 0) return result;
+    if (size != 0 && hardpoint[size - 1] != '\0')
     {
-        blockSize = 0;
-        return PACKET_NO_MEMORY; // MarshalError remains zero; each caller handles this return.
+        packet.MarshalError = PACKET_DECODE_OVERRUN;
+        return packet.MarshalError;
     }
-    if (!stream.Reserve(blockSize, PACKET_DECODE_OVERRUN)) return packet.MarshalError;
-    // A zero-size copy touches neither pointer (RemoteServer may get null from operator new(0));
-    // allocation is still unconditional.
-    if (blockSize != 0)
-        std::memcpy(data, packet.MarshalBuffer(), blockSize);
-    stream.CommitReadPointer(blockSize);
     return 0;
 }

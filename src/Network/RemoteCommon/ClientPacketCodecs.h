@@ -28,10 +28,6 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void CopyDescription(const wchar_t* source, unsigned int count);
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CSaveGamePacket>(outPacket);
-    }
     CharacterID CharID;
     // The constructor zeroes both.
     wchar_t* Description;
@@ -48,10 +44,6 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void CopyData(const unsigned char* source, unsigned int size);
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CTradeResponsePacket>(outPacket);
-    }
     unsigned int DataSize;
     unsigned char* Data;
 };
@@ -64,10 +56,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CMissionResponsePacket>(outPacket);
-    }
     // IServer::MissionResponse's arguments: OfferKind (MissionOfferKind) says what OfferID
     // identifies.
     unsigned int OfferID;
@@ -99,10 +87,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CMunitionCollisionPacket>(outPacket);
-    }
     // The fields of SPMunitionCollisionInfo.
     unsigned int ProjectileArchID;
     unsigned int AttackerID;
@@ -119,10 +103,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CObjectCollisionPacket>(outPacket);
-    }
     // The fields of SPObjCollisionInfo; the wire sends the target's pair first.
     unsigned int SourceID;
     unsigned short SourceSubObjID;
@@ -139,10 +119,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CBadlandsObjectCollisionPacket>(outPacket);
-    }
     // The fields of SPBadLandsObjCollisionInfo.
     unsigned int BadLandsObjID;
     unsigned short SubObjID;
@@ -157,10 +133,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CMineAsteroidPacket>(outPacket);
-    }
     unsigned int SystemID;
     Vector Position;
     unsigned int LootID;
@@ -176,10 +148,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CSetManeuverPacket>(outPacket);
-    }
     // The fields of SetManeuverInfo.
     unsigned int ShipFrom;
     unsigned int ObjectID;
@@ -194,10 +162,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestEventPacket>(outPacket);
-    }
     // IServer::RequestEvent's arguments: event type, object, target, second id and flag.
     unsigned char EventType;
     unsigned int ShipID;
@@ -214,10 +178,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestCancelPacket>(outPacket);
-    }
     // IServer::RequestCancel's arguments: event type, object and target.
     unsigned char EventType;
     unsigned int ShipID;
@@ -231,20 +191,12 @@ class CRequestEquipmentPacket : public CServerEquipListPacketBase
 {
 public:
     CRequestEquipmentPacket() : CServerEquipListPacketBase(FLPACKET_CLIENT_REQEQUIPMENT) {}
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestEquipmentPacket>(outPacket);
-    }
 };
 
 class CRequestCargoPacket : public CServerEquipListPacketBase
 {
 public:
     CRequestCargoPacket() : CServerEquipListPacketBase(FLPACKET_CLIENT_REQCARGO) {}
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestCargoPacket>(outPacket);
-    }
 };
 
 class CRequestCollisionGroupsPacket : public CDAPacket
@@ -255,10 +207,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestCollisionGroupsPacket>(outPacket);
-    }
     // Partial nodes are value-initialized.
     std::list<CollisionGroupDesc> Groups;
 };
@@ -270,10 +218,6 @@ class CRequestDifficultyScalePacket : public CScalarPacket<FLPACKET_CLIENT_REQDI
 {
 public:
     CRequestDifficultyScalePacket() { Value = 1.0f; }
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestDifficultyScalePacket>(outPacket);
-    }
 };
 
 class CRequestRemoveItemPacket : public CDAPacket
@@ -284,10 +228,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestRemoveItemPacket>(outPacket);
-    }
     unsigned int EquipID;
     int Count;
 };
@@ -300,10 +240,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestUseItemPacket>(outPacket);
-    }
     unsigned int ObjectID;
     unsigned short ItemID;
     unsigned short Count;
@@ -317,10 +253,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestInvincibilityPacket>(outPacket);
-    }
     unsigned int ShipID;
     unsigned char Reason;
     unsigned char Invincible;
@@ -360,10 +292,6 @@ public:
     {
         return DecodeFields(ArchID, buffer, size, outLength);
     }
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestAddItemPacket>(outPacket);
-    }
     unsigned int ArchID;
 };
 
@@ -381,10 +309,6 @@ public:
     {
         return DecodeFields(EquipID, buffer, size, outLength);
     }
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestModifyItemPacket>(outPacket);
-    }
     unsigned int EquipID;
 };
 
@@ -398,10 +322,6 @@ class CRequestLaunchPacket : public CScalarPacket<FLPACKET_CLIENT_REQUESTLAUNCH,
 {
 public:
     void Dump(std::ostream& out) const override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CRequestLaunchPacket>(outPacket);
-    }
 };
 
 class CClientInfoRequestPacketBase : public CDAPacket
@@ -420,10 +340,6 @@ class CClientInfoRequestPacket : public CClientInfoRequestPacketBase
 {
 public:
     CClientInfoRequestPacket() : CClientInfoRequestPacketBase(packetTypeID) {}
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CClientInfoRequestPacket>(outPacket);
-    }
 };
 using CRequestBaseInfoPacket = CClientInfoRequestPacket<FLPACKET_CLIENT_REQUESTBASEINFO>;
 using CRequestLocationInfoPacket = CClientInfoRequestPacket<FLPACKET_CLIENT_REQUESTLOCATIONINFO>;
@@ -443,10 +359,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CDebugCreateShipPacket>(outPacket);
-    }
 
     // The meaning of the numbered fields is not known. The packet is never copied to the
     // wire as a whole.
@@ -482,10 +394,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CDebugLoadSystemPacket>(outPacket);
-    }
     char* Data;
     unsigned int DataSize;
 };
@@ -498,10 +406,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CDebugDestroyObjectPacket>(outPacket);
-    }
     unsigned int Field_0x00; // codec-only: DBGDESTROYOBJECT has no sender in release and its receiver FDUMPs
     unsigned short Field_0x04; // codec-only: DBGDESTROYOBJECT has no sender in release and its receiver FDUMPs
 };
@@ -514,10 +418,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CDebugConsolePacket>(outPacket);
-    }
     unsigned int Field_0x00; // codec-only: DBGCONSOLE has no sender in release and its receiver FDUMPs
     unsigned char Command[128];
 };
@@ -531,10 +431,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CDebugRelocateShipPacket>(outPacket);
-    }
     unsigned int Field_0x00; // codec-only: DBGRELOCATE_SHIP has no sender in release and its receiver FDUMPs
     Vector Position;
 };
@@ -547,10 +443,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CDebugFreeSystemPacket>(outPacket);
-    }
 };
 
 class CCharacterIDPacketBase : public CDAPacket
@@ -569,10 +461,6 @@ class CCharacterIDPacket : public CCharacterIDPacketBase
 {
 public:
     CCharacterIDPacket() : CCharacterIDPacketBase(id) {}
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CCharacterIDPacket>(outPacket);
-    }
 };
 using CSelectCharacterPacket = CCharacterIDPacket<FLPACKET_CLIENT_SELECTCHARACTER>;
 using CDestroyCharacterPacket = CCharacterIDPacket<FLPACKET_CLIENT_DESTROYCHAR>;
@@ -586,10 +474,6 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CCreateNewCharacterPacket>(outPacket);
-    }
     // The sender's buffer of 64 wchar_t. The decoder copies at most 24.
     wchar_t Name[64];
     unsigned int FactionID;
@@ -607,10 +491,6 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CClientLoginPacket>(outPacket);
-    }
     wchar_t AccountName[256];
     wchar_t Password[256]; // LoginInfo::Password
     unsigned char CreateFlag;

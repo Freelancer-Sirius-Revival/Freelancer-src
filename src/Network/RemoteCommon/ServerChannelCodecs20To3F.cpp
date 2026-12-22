@@ -43,7 +43,6 @@ unsigned int CServerRequestCreateShipRespPacket::Decode(const unsigned char* buf
 }
 
 // --- 0x2a ADJUSTATTITUDE ---
-// The float is moved as a float on encode and as an integer on decode.
 // Retail: 0x06bf21b0 (RemoteServer), 0x06b5e230 (RemoteClient)
 unsigned int CServerAdjustAttitudePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -51,7 +50,7 @@ unsigned int CServerAdjustAttitudePacket::Encode(unsigned char** bufferHolder,
     RPCWireStream stream(*this, bufferHolder, capacity);
     stream.PutHeader();
     if (!stream.Put(&VibeHandle, sizeof(VibeHandle))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutFloat(Attitude)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&Attitude, sizeof(Attitude))) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -84,7 +83,6 @@ CServerCreateCounterPacket::CServerCreateCounterPacket() : CDAPacket(FLPACKET_SE
     AngularVelocity = {0.0f, 0.0f, 0.0f};
 }
 
-// The quaternion and the three vectors are integer copies.
 // Retail: 0x06bf1c40 (RemoteServer), 0x06b5dcc0 (RemoteClient)
 unsigned int CServerCreateCounterPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -133,9 +131,6 @@ CServerCreateGuidedPacket::CServerCreateGuidedPacket() : CDAPacket(FLPACKET_SERV
     Orientation.z = 0.0f;
 }
 
-// The small id is computed before its reservation; all four orientation bytes are
-// quantized, x, y, z, w, after the Position commit and before the first of their one-byte
-// reservations.
 // Retail: 0x06bef7e0 (RemoteServer), 0x06b5c310 (RemoteClient)
 unsigned int CServerCreateGuidedPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -205,7 +200,6 @@ CServerSystemSwitchInPacket::CServerSystemSwitchInPacket() : CDAPacket(FLPACKET_
     Orientation.z = 0.0f;
 }
 
-// The vector and the quaternion are integer copies.
 // Retail: 0x06bf08a0 (RemoteServer), 0x06b5d3d0 (RemoteClient)
 unsigned int CServerSystemSwitchInPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -242,7 +236,6 @@ CServerExplodeAsteroidMinePacket::CServerExplodeAsteroidMinePacket()
     std::memset(&Position, 0, sizeof(Position));
 }
 
-// Position is an integer copy.
 // Retail: 0x06bdb9a0 (RemoteServer), 0x06b42c90 (RemoteClient)
 unsigned int CServerExplodeAsteroidMinePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -332,7 +325,6 @@ void CServerSetAddItemPacket::SetHardpoint(const char* source, unsigned int leng
     HardpointSize = size;
 }
 
-// Health is moved as a float.
 // Retail: 0x06bee740 (RemoteServer), 0x06b3c850 (RemoteClient)
 unsigned int CServerSetAddItemPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -342,20 +334,18 @@ unsigned int CServerSetAddItemPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&ArchID, sizeof(ArchID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&ID, sizeof(ID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Count, sizeof(Count))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutFloat(Health)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(&Health, sizeof(Health))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Equipped, sizeof(Equipped))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Mission, sizeof(Mission))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&AddResult, sizeof(AddResult))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&HardpointSize, sizeof(HardpointSize))) return PACKET_ENCODE_OVERFLOW;
     if (HardpointSize != 0)
     {
-        if (!stream.PutBlock(Hardpoint, HardpointSize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(Hardpoint, HardpointSize)) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// Health is moved as an integer here. The hardpoint block is checked without moving the cursor
-// (PACKET_DECODE_OVERRUN), and a failed allocation returns PACKET_NO_MEMORY.
 // Retail: 0x06bee9c0 (RemoteServer), 0x06b3cad0 (RemoteClient)
 unsigned int CServerSetAddItemPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
@@ -371,26 +361,8 @@ unsigned int CServerSetAddItemPacket::Decode(const unsigned char* buffer,
     if (!stream.Get(&HardpointSize, sizeof(HardpointSize))) return MarshalError;
     if (HardpointSize != 0)
     {
-        // One block could fill StringAlloc's pool, so a hardpoint block above
-        // RPC_HARDPOINT_MAX_SIZE fails.
-        if (HardpointSize > RPC_HARDPOINT_MAX_SIZE)
-        {
-            MarshalError = PACKET_DECODE_OVERRUN;
-            return MarshalError;
-        }
-        // The room is tested before the allocation.
-        if (!RPCWireFits(*this, HardpointSize)) MarshalError = PACKET_DECODE_OVERRUN;
-        if (MarshalError != 0) return MarshalError;
-        Hardpoint = static_cast<char*>(::operator new(HardpointSize, std::nothrow));
-        if (Hardpoint == nullptr) return PACKET_NO_MEMORY;
-        if (!stream.Get(Hardpoint, HardpointSize)) return MarshalError;
-        // StringAlloc (RemoteServer's receiver) runs strlen on the hardpoint, so one whose last
-        // byte is not 0 fails.
-        if (Hardpoint[HardpointSize - 1] != '\0')
-        {
-            MarshalError = PACKET_DECODE_OVERRUN;
-            return MarshalError;
-        }
+        const unsigned int result = RPCWireDecodeHardpoint(*this, stream, HardpointSize, Hardpoint);
+        if (result != 0) return result;
     }
     return stream.Finish(outLength, false);
 }
@@ -441,14 +413,12 @@ unsigned int CServerRequestSpaceScriptPacket::Encode(unsigned char** bufferHolde
     if (!stream.Put(&NameSize, sizeof(NameSize))) return PACKET_ENCODE_OVERFLOW;
     if (NameSize != 0)
     {
-        if (!stream.PutBlock(Name, NameSize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(Name, NameSize)) return PACKET_ENCODE_OVERFLOW;
     }
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// The name block is tested against the received block before anything is allocated, the
-// previous Name is freed and the name is copied into a block the packet owns (null gives
-// PACKET_NO_MEMORY), as RemoteClient's decoder does.
+// The name replaces a previous one.
 // Retail: 0x06bf48f0
 unsigned int CServerRequestSpaceScriptPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
@@ -460,15 +430,16 @@ unsigned int CServerRequestSpaceScriptPacket::Decode(const unsigned char* buffer
     {
         // The name must lie inside the received block and fit the receiver's name record
         // (REQUEST_SPACE_SCRIPT_NAME_SIZE bytes with the terminator); its last byte must be 0.
-        if (NameSize > REQUEST_SPACE_SCRIPT_NAME_SIZE || !RPCWireFits(*this, NameSize))
+        if (NameSize > REQUEST_SPACE_SCRIPT_NAME_SIZE)
         {
             MarshalError = PACKET_DECODE_OVERRUN;
             return MarshalError;
         }
-        if (Name != nullptr) ::operator delete(Name);
-        Name = static_cast<char*>(::operator new(NameSize, std::nothrow));
-        if (Name == nullptr) return PACKET_NO_MEMORY;
-        if (!stream.Get(Name, NameSize)) return MarshalError;
+        char* name = nullptr;
+        const unsigned int result = RPCWireDecodeBlock(*this, stream, NameSize, name);
+        if (result != 0) return result;
+        ::operator delete(Name);
+        Name = name;
         if (Name[NameSize - 1] != '\0')
         {
             MarshalError = PACKET_DECODE_OVERRUN;
@@ -521,7 +492,7 @@ unsigned int CServerReplaceMissionObjectivePacket::Encode(unsigned char** buffer
     if (!stream.Put(&MissionID, sizeof(MissionID))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&ObjectiveIndex, sizeof(ObjectiveIndex))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&TextSize, sizeof(TextSize))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutBlock(TextData, TextSize)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(TextData, TextSize)) return PACKET_ENCODE_OVERFLOW;
     return stream.FinishEncodeSuccess(outLength);
 }
 
@@ -597,9 +568,9 @@ unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHol
     if (!stream.Put(&Count, sizeof(Count))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&MissionType, sizeof(MissionType))) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Title.Size, sizeof(Title.Size))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutBlock(Title.Data, Title.Size)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(Title.Data, Title.Size)) return PACKET_ENCODE_OVERFLOW;
     if (!stream.Put(&Description.Size, sizeof(Description.Size))) return PACKET_ENCODE_OVERFLOW;
-    if (!stream.PutBlock(Description.Data, Description.Size)) return PACKET_ENCODE_OVERFLOW;
+    if (!stream.Put(Description.Data, Description.Size)) return PACKET_ENCODE_OVERFLOW;
     if (Count != 0)
     {
         for (std::list<RPCServerMissionObjectiveRecord*>::const_iterator it = Objectives.begin();
@@ -608,7 +579,7 @@ unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHol
             const RPCServerMissionObjectiveRecord* record = *it;
             if (!stream.Put(&record->State, sizeof(record->State))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record->Size, sizeof(record->Size))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.PutBlock(record->Data, record->Size)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(record->Data, record->Size)) return PACKET_ENCODE_OVERFLOW;
         }
     }
     return stream.FinishEncodeSuccess(outLength);
@@ -692,8 +663,7 @@ void CServerCreateLootPacket::AddLoot(const RPCServerLootRecord& record)
 }
 
 // The list size goes out as a byte; when that byte is zero no record is written, otherwise
-// the walk covers the whole list. Each small id is computed before its reservation.
-// Velocity and Orientation travel only in single player.
+// the walk covers the whole list. Velocity and Orientation travel only in single player.
 // Retail: 0x06bddfd0 (RemoteServer), 0x06b442a0 (RemoteClient)
 unsigned int CServerCreateLootPacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)
@@ -713,11 +683,11 @@ unsigned int CServerCreateLootPacket::Encode(unsigned char** bufferHolder,
             if (!stream.Put(&record.LootID, sizeof(record.LootID))) return PACKET_ENCODE_OVERFLOW;
             const unsigned short contentsID = Archetype::LargeIDToSmallID(record.ContentsNickname);
             if (!stream.Put(&contentsID, sizeof(contentsID))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.PutFloat(record.ContentsHitPts)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.ContentsHitPts, sizeof(record.ContentsHitPts))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record.Units, sizeof(record.Units))) return PACKET_ENCODE_OVERFLOW;
             const unsigned short containerID = Archetype::LargeIDToSmallID(record.ContainerNickname);
             if (!stream.Put(&containerID, sizeof(containerID))) return PACKET_ENCODE_OVERFLOW;
-            if (!stream.PutFloat(record.HitPts)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&record.HitPts, sizeof(record.HitPts))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record.NameOverride, sizeof(record.NameOverride))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&record.Position, sizeof(record.Position))) return PACKET_ENCODE_OVERFLOW;
             if (SinglePlayer())
@@ -733,7 +703,7 @@ unsigned int CServerCreateLootPacket::Encode(unsigned char** bufferHolder,
 }
 
 // Per record a zeroed record is appended first, then the fields are read straight into the
-// node, so a field failure leaves it in the list. Floats are integer copies.
+// node, so a field failure leaves it in the list.
 // Retail: 0x06bde430 (RemoteServer), 0x06b44700 (RemoteClient)
 unsigned int CServerCreateLootPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
@@ -913,7 +883,7 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
         const unsigned char length = (unsigned char)DisplayNameLength;
         if (!stream.Put(&length, sizeof(length))) return PACKET_ENCODE_OVERFLOW;
         // The shift doubles the length to bytes.
-        if (!stream.PutBlock(DisplayName, (unsigned int)DisplayNameLength << 1))
+        if (!stream.Put(DisplayName, (unsigned int)DisplayNameLength << 1))
         {
             return PACKET_ENCODE_OVERFLOW;
         }
@@ -921,13 +891,13 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
     if (((unsigned char)MaskNames & Flags) != 0)
     {
         if (!stream.Put(&NameA.Size, sizeof(NameA.Size))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutBlock(NameA.Data, NameA.Size)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(NameA.Data, NameA.Size)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&NameB.Size, sizeof(NameB.Size))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutBlock(NameB.Data, NameB.Size)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(NameB.Data, NameB.Size)) return PACKET_ENCODE_OVERFLOW;
     }
     if (IsMPServer())
     {
-        if (!stream.PutFloat(Attitude)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&Attitude, sizeof(Attitude))) return PACKET_ENCODE_OVERFLOW;
     }
     else if (relationCount != 0)
     {
@@ -945,7 +915,7 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
             it != Relations.end(); ++it)
         {
             const Reputation::Relation* relation = *it;
-            if (!stream.PutFloat(relation->Feeling)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&relation->Feeling, sizeof(relation->Feeling))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&relation->GroupID, sizeof(relation->GroupID))) return PACKET_ENCODE_OVERFLOW;
         }
     }
@@ -955,8 +925,8 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
 // Affiliation is -1 when its bit is clear. In single player: the display name (signed byte
 // length; the room is tested before allocating), the two FmtStr blocks (results discarded),
 // then the relations; a failed
-// allocation of the name or of a relation fails the packet. Otherwise Attitude as an
-// integer copy. 0 is stored over MarshalError at the end, so a failed block still decodes
+// allocation of the name or of a relation fails the packet. Otherwise Attitude.
+// 0 is stored over MarshalError at the end, so a failed block still decodes
 // as success. Reproduced on purpose.
 // Retail: 0x06bdda60 (RemoteServer), 0x06b3f290 (RemoteClient)
 unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
@@ -1090,7 +1060,7 @@ unsigned int CServerSetGroupFeelingsPacket::Encode(unsigned char** bufferHolder,
     if (!stream.Put(&NameSize, sizeof(NameSize))) return PACKET_ENCODE_OVERFLOW;
     if (NameSize > 0) // unsigned
     {
-        if (!stream.PutBlock(Name, NameSize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(Name, NameSize)) return PACKET_ENCODE_OVERFLOW;
     }
     if ((unsigned short)Relations.size() > 0)
     {
@@ -1099,16 +1069,15 @@ unsigned int CServerSetGroupFeelingsPacket::Encode(unsigned char** bufferHolder,
         {
             const Reputation::Relation* relation = *it;
             if (relation == nullptr) continue;
-            if (!stream.PutFloat(relation->Feeling)) return PACKET_ENCODE_OVERFLOW;
+            if (!stream.Put(&relation->Feeling, sizeof(relation->Feeling))) return PACKET_ENCODE_OVERFLOW;
             if (!stream.Put(&relation->GroupID, sizeof(relation->GroupID))) return PACKET_ENCODE_OVERFLOW;
         }
     }
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// The name: the room is tested first, and a failed allocation returns PACKET_NO_MEMORY. Then a
-// u16 count the encoder never writes (reproduced on purpose) and per
-// relation a new record linked before its fields are read, so the packet owns partial records.
+// The name, then a u16 count the encoder never writes (reproduced on purpose) and per relation a
+// new record linked before its fields are read, so the packet owns partial records.
 // Retail: 0x06bdd150 (RemoteServer), 0x06b43b10 (RemoteClient)
 unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
@@ -1124,11 +1093,8 @@ unsigned int CServerSetGroupFeelingsPacket::Decode(const unsigned char* buffer,
     }
     if (NameSize > 0)
     {
-        if (!RPCWireFits(*this, NameSize)) MarshalError = PACKET_DECODE_OVERRUN;
-        if (MarshalError != 0) return MarshalError;
-        Name = static_cast<char*>(::operator new(NameSize, std::nothrow));
-        if (Name == nullptr) return PACKET_NO_MEMORY;
-        if (!stream.Get(Name, NameSize)) return MarshalError;
+        const unsigned int result = RPCWireDecodeBlock(*this, stream, NameSize, Name);
+        if (result != 0) return result;
     }
     unsigned short count;
     if (!stream.Get(&count, sizeof(count))) return MarshalError;
@@ -1164,8 +1130,7 @@ CServerCreateMinePacket::CServerCreateMinePacket() : CDAPacket(FLPACKET_SERVER_C
     OwnerPlayer = 0;
 }
 
-// The small id is computed before its reservation; the last three blocks (integer copies)
-// go out only in single player.
+// The last three blocks go out only in single player.
 // Retail: 0x06bf16c0 (RemoteServer), 0x06b5d740 (RemoteClient)
 unsigned int CServerCreateMinePacket::Encode(unsigned char** bufferHolder,
     unsigned int capacity, unsigned int* outLength)

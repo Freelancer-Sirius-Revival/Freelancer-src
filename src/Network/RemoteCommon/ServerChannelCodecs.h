@@ -31,7 +31,7 @@ struct FmtStr;
 // The length-prefixed block decoder and the FmtStr flattened size are RPCWireStream.h's
 // RPCWireDecodeOwnedBlock and RPCGetFlattenedFmtStrSize.
 
-// Attitude component quantizer: the float times double 127.0, truncated to 64 bits (_ftol),
+// Attitude component quantizer: the float times double 127.0, truncated to 64 bits,
 // low byte. Expand sign-extends the byte, multiplies it by double 1/127 and stores a float.
 // Used by CREATEGUIDED; the same constants as COMMON UPDATEOBJECT.
 unsigned char RPCServerQuantize127(const float* value);
@@ -163,27 +163,18 @@ public:
         RPCWireStream stream(*this, bufferHolder, capacity);
         stream.PutHeader();
         if (!stream.Put(&this->Size, sizeof(this->Size))) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutBlock(this->Data, this->Size)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(this->Data, this->Size)) return PACKET_ENCODE_OVERFLOW;
         return stream.FinishEncodeSuccess(outLength);
     }
-    // Reads the size, checks the body against the limit without moving the cursor
-    // (PACKET_DECODE_OVERRUN), allocates (PACKET_NO_MEMORY on failure), then reads and copies
-    // the body. A block already held is overwritten, not freed.
+    // A block already held is overwritten, not freed.
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override
     {
         RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
         if (!stream.Get(&this->Size, sizeof(this->Size))) return MarshalError;
-        if (!RPCWireFits(*this, this->Size)) MarshalError = PACKET_DECODE_OVERRUN;
-        if (MarshalError != 0) return MarshalError;
-        this->Data = static_cast<unsigned char*>(::operator new(this->Size, std::nothrow));
-        if (this->Data == nullptr) return PACKET_NO_MEMORY;
-        if (!stream.Get(this->Data, this->Size)) return MarshalError;
+        const unsigned int result = RPCWireDecodeBlock(*this, stream, this->Size, this->Data);
+        if (result != 0) return result;
         return stream.Finish(outLength, false);
-    }
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CServerBlobPacket>(outPacket);
     }
 };
 

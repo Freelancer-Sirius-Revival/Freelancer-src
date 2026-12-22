@@ -10,7 +10,6 @@
 #include "ServerChannelCodecs.h"
 #include "Common/EquipDesc.h"
 #include <new>
-#include "Decomp/BitCast.h"
 
 // --- equipment list (0x24 SETEQUIPMENT, 0x25 SETCARGO) ---
 
@@ -176,9 +175,9 @@ unsigned int CServerEquipListPacketBase::Decode(const unsigned char* buffer,
     return stream.Finish(outLength, false);
 }
 
-// Wire: u16 count (list size truncated), then per record in list order: Count, Health (x87),
+// Wire: u16 count (list size truncated), then per record in list order: Count, Health,
 // ArchID, u16 ID, byte Equipped, byte Mission, u16 HardpointSize, HardpointSize raw bytes. The
-// walk covers the whole list, not the truncated count. A failed reservation returns
+// walk covers the whole list, not the truncated count. A failed write returns
 // PACKET_ENCODE_OVERFLOW without rewriting the sticky MarshalError.
 // Retail: 0x06becfb0
 unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream)
@@ -199,21 +198,20 @@ unsigned int CServerEquipListPacketBase::EncodeEquipment(RPCWireStream& stream)
     {
         const RPCEquipWireRecord* record = *it;
         if (!stream.Put(&record->Count, 4)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutFloat(record->Health)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(&record->Health, sizeof(record->Health))) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&record->ArchID, 4)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&record->ID, 2)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&record->Equipped, 1)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&record->Mission, 1)) return PACKET_ENCODE_OVERFLOW;
         if (!stream.Put(&record->HardpointSize, 2)) return PACKET_ENCODE_OVERFLOW;
-        if (!stream.PutBlock(record->Hardpoint, record->HardpointSize)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.Put(record->Hardpoint, record->HardpointSize)) return PACKET_ENCODE_OVERFLOW;
     }
     return 0;
 }
 
 // The decoded records are appended to whatever handle the packet already has. A record whose
 // allocation fails fails the packet (PACKET_NO_MEMORY). A record is linked before its fields
-// are read, so the packet frees it when a field fails. The hardpoint body is bounds-checked
-// before the cursor moves, and a failed allocation returns PACKET_NO_MEMORY.
+// are read, so the packet frees it when a field fails.
 // Retail: 0x06bed1f0 (RemoteServer), 0x06b4fb10 (RemoteClient)
 unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream)
 {
@@ -246,26 +244,9 @@ unsigned int CServerEquipListPacketBase::DecodeEquipment(RPCWireStream& stream)
         if (!stream.Get(&record->Equipped, 1)) return MarshalError;
         if (!stream.Get(&record->Mission, 1)) return MarshalError;
         if (!stream.Get(&record->HardpointSize, 2)) return MarshalError;
-        // The receivers intern the name for the life of the process, so a hardpoint block above
-        // RPC_HARDPOINT_MAX_SIZE fails.
-        if (record->HardpointSize > RPC_HARDPOINT_MAX_SIZE)
-        {
-            MarshalError = PACKET_DECODE_OVERRUN;
-            return MarshalError;
-        }
-        if (!RPCWireFits(*this, record->HardpointSize)) MarshalError = PACKET_DECODE_OVERRUN;
-        if (MarshalError != 0) return MarshalError;
-        record->Hardpoint = static_cast<char*>(::operator new(record->HardpointSize, std::nothrow));
-        if (record->Hardpoint == nullptr) return PACKET_NO_MEMORY;
-        if (!stream.Get(record->Hardpoint, record->HardpointSize)) return MarshalError;
-        // A hardpoint without a terminator is refused with the decoder's overrun error:
-        // RPCServerEquipHandle::AppendCopy would copy it to the first zero byte past both blocks
-        // and StringAlloc would run strlen on it.
-        if (record->HardpointSize != 0 && record->Hardpoint[record->HardpointSize - 1] != '\0')
-        {
-            MarshalError = PACKET_DECODE_OVERRUN;
-            return MarshalError;
-        }
+        const unsigned int result =
+            RPCWireDecodeHardpoint(*this, stream, record->HardpointSize, record->Hardpoint);
+        if (result != 0) return result;
     }
     return 0;
 }

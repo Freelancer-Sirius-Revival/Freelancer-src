@@ -14,19 +14,11 @@ class CConnectResponsePacket : public CScalarPacket<FLPACKET_SERVER_CONNECTRESPO
 {
 public:
     void Dump(std::ostream& out) const override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CConnectResponsePacket>(outPacket);
-    }
 };
 class CLoginResponsePacket : public CScalarPacket<FLPACKET_SERVER_LOGINRESPONSE, unsigned char>
 {
 public:
     void Dump(std::ostream& out) const override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CLoginResponsePacket>(outPacket);
-    }
 };
 
 // ===== SERVER 0x01..0x1f =====
@@ -46,10 +38,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CDAPDamageSpaceObj>(outPacket);
-    }
     // The sender's copy into Damage and the receiver's copy out of it are both
     // DamageList::operator= (list overwrite/insert/erase, then the byte and three dwords of
     // the tail).
@@ -66,10 +54,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CServerDestroyObjectPacket>(outPacket);
-    }
     unsigned int ObjectID;
     // A DestroyType value (DESTROY_VANISH, DESTROY_FUSE, DESTROY_TRACTORED), sent as a byte:
     // the kind CObserver::OnObjectDestroyed gets.
@@ -77,8 +61,8 @@ public:
 };
 
 // 0x07 FLPACKET_SERVER_LAUNCH. The constructor leaves the three leading dwords unset, zeroes
-// the position and seeds the identity quaternion {w=1,0,0,0}. Wire: three dwords, position (one 12-byte
-// reservation), orientation (one 16-byte reservation), all integer copies.
+// the position and seeds the identity quaternion {w=1,0,0,0}. Wire: three dwords, position,
+// orientation.
 class CServerLaunchPacket : public CDAPacket
 {
 public:
@@ -88,10 +72,6 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CServerLaunchPacket>(outPacket);
-    }
     unsigned int ShipID;
     unsigned int LaunchObjID;
     unsigned int LaunchPosIndex;
@@ -100,8 +80,7 @@ public:
 };
 
 // 0x08 FLPACKET_SERVER_CHARSELECTVERIFIED. The constructor writes no payload field. Wire:
-// dword, then the double, moved through the x87 stack on encode and as two integer dwords on
-// decode.
+// dword, then the double.
 class CServerCharSelectVerifiedPacket : public CDAPacket
 {
 public:
@@ -111,10 +90,6 @@ public:
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
     void Dump(std::ostream& out) const override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CServerCharSelectVerifiedPacket>(outPacket);
-    }
     unsigned int RepInstance; // Dump label "RepInstance"
     double Time;              // Dump label "time"
 };
@@ -129,10 +104,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CServerActivateObjectPacket>(outPacket);
-    }
     unsigned int ObjectID;
     unsigned char Activate; // Raw native byte, never normalized.
     unsigned int ActivateParam; // Activate-state index (IClientArgs.h).
@@ -179,10 +150,6 @@ public:
         unsigned int* outLength) override;
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
         unsigned int* outLength) override;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CServerCreateShipPacket>(outPacket);
-    }
     RPCServerCreateObjectFields Object;
     unsigned char UsingTradelane;       // <- CShipCreateInfo::UsingTradelane
     Vector Velocity;                     // <- Velocity
@@ -296,10 +263,6 @@ public:
     void Dump(std::ostream& out) const override;
     // Appends a deep copy of every non-null record to dest.
     void CopyRecordsTo(std::list<RPCServerCharacterRecord*>& dest) const;
-    static int Factory(CDAPacket** outPacket)
-    {
-        return RPCPacketFactory<CDAPCharacterInfo>(outPacket);
-    }
     unsigned int SaveFailureCount;                   // CharacterSet::SaveFailureCount
     std::list<RPCServerCharacterRecord*> Records;
 };
