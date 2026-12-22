@@ -695,11 +695,7 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
     }
 
     IObjRW* const player = GetPlayerObjRW();
-    Vector const& playerPos = player->GetPosition();
-    double const dx = (double)playerPos.x - world->x;
-    double const dy = (double)playerPos.y - world->y;
-    double const dz = (double)playerPos.z - world->z;
-    double const distance = std::sqrt(dx * dx + dz * dz + dy * dy);
+    double const distance = LengthX87(player->GetPosition() - *world);
     *outDistance = (float)distance;
     if (!onScreen)
         return false;
@@ -937,12 +933,7 @@ void CHUDTargetableObjects::PickRayContact(IObjRW* player)
         return;
     Vector rayCenter;
     float const rayRadius = rayTarget->GetPhysicalRadiusR(rayCenter);
-    Vector const& playerPos = player->GetPosition();
-    double const dx = (double)rayCenter.x - playerPos.x;
-    double const dy = (double)rayCenter.y - playerPos.y;
-    double const dz = (double)rayCenter.z - playerPos.z;
-    double const ratio = std::sqrt(dx * dx + dz * dz + dy * dy) / rayRadius;
-    if (!(ratio < RAY_PICK_MAX_RADII))
+    if (!(LengthX87(rayCenter - player->GetPosition()) / rayRadius < RAY_PICK_MAX_RADII))
         return;
 
     // A part of a station counts as the station.

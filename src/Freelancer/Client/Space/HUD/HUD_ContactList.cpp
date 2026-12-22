@@ -376,10 +376,7 @@ namespace
             return 0.0f;
         }
         PlayerWaypointRecord* const record = GetPlayerWaypoint(index);
-        double const dx = (double)record->Pos.x - s_ContactPlayerPos.x;
-        double const dy = (double)record->Pos.y - s_ContactPlayerPos.y;
-        double const dz = (double)record->Pos.z - s_ContactPlayerPos.z;
-        float distance = (float)sqrt(dz * dz + dy * dy + dx * dx);
+        float distance = (float)LengthX87(record->Pos - s_ContactPlayerPos);
         if (record->ObjectID == 0)
         {
             return distance;
@@ -414,14 +411,7 @@ namespace
         {
             return 0.0f;
         }
-        double const dx = (double)pos.x - s_ContactPlayerPos.x;
-        double const dy = (double)pos.y - s_ContactPlayerPos.y;
-        double const dz = (double)pos.z - s_ContactPlayerPos.z;
-        float const dxF = (float)dx;
-        float const dyF = (float)dy;
-        float const dzF = (float)dz;
-        float distance = (float)sqrt(dz * dzF + (double)dyF * dyF +
-                                     (double)dxF * dxF);
+        float distance = (float)LengthX87(pos - s_ContactPlayerPos);
         IObjRW* const resolved = waypoint->ResolveObject();
         if (resolved == nullptr)
         {
@@ -688,10 +678,7 @@ HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW* obj, float distance, 
         {
             Vector center;
             float const radius = watched->Cobject()->GetPhysicalRadiusR(center);
-            double const dx = (double)center.x - s_ContactPlayerPos.x;
-            double const dy = (double)center.y - s_ContactPlayerPos.y;
-            double const dz = (double)center.z - s_ContactPlayerPos.z;
-            Distance = (float)(sqrt(dz * dz + dy * dy + dx * dx) - radius);
+            Distance = (float)(LengthX87(center - s_ContactPlayerPos) - radius);
             if (Distance < 0.0f)
             {
                 Distance = 0.0f;
@@ -1403,14 +1390,11 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
             continue;
         }
         // Players also outside of the range.
-        Vector const offset = ship->GetPosition() - playerPos;
         IObjRW* const gameobjRw = gameobj;
         bool inRange = false;
         if (gameobjRw != player)
         {
-            double const distSq = (double)offset.y * offset.y + (double)offset.z * offset.z +
-                                  (double)offset.x * offset.x;
-            inRange = distSq < rangeSq;
+            inRange = LengthSquaredX87(ship->GetPosition() - playerPos) < rangeSq;
         }
         if (!inRange && (!ship->IsPlayer() || gameobjRw == player))
         {
@@ -1593,23 +1577,11 @@ void CHUD_ContactList::AddNearbySolars(Vector const& playerPos, bool limited, fl
         {
             continue;
         }
-        if (limited)
+        if (limited && IsSurfaceBeyond(gameobj, playerPos, rangeLimit))
         {
-            Vector center;
-            float const radius = gameobj->Cobject()->GetPhysicalRadiusR(center);
-            double const dx = (double)center.x - playerPos.x;
-            double const dy = (double)center.y - playerPos.y;
-            double const dz = (double)center.z - playerPos.z;
-            double const gap = fabs(sqrt(dx * dx + dy * dy + dz * dz) - radius);
-            if (gap > rangeLimit)
-            {
-                continue;
-            }
+            continue;
         }
-        double const dx = (double)simple->GetPosition().x - playerPos.x;
-        double const dy = (double)simple->GetPosition().y - playerPos.y;
-        double const dz = (double)simple->GetPosition().z - playerPos.z;
-        double const distSq = dx * dx + dy * dy + dz * dz;
+        double const distSq = LengthSquaredX87(simple->GetPosition() - playerPos);
         AddSolarByType(simple, gameobj, distSq, m_FilterMode == CONTACT_FILTER_LOOT || m_FilterMode == CONTACT_FILTER_ALL);
     }
 }

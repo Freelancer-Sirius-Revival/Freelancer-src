@@ -29,6 +29,7 @@
 #include "Common/Universe.h"
 
 #include "DACOM/DACOM.h"
+#include "Math/VectorX87.h"
 #include "Space/Cameras/SpaceCamera.h"
 
 #include <math.h>
@@ -90,18 +91,7 @@ namespace
 
     double Distance(Vector const& a, Vector const& b)
     {
-        double const dx = (double)a.x - b.x;
-        double const dy = (double)a.y - b.y;
-        double const dz = (double)a.z - b.z;
-        return sqrt(dz * dz + dy * dy + dx * dx);
-    }
-
-    double DistanceXFirst(Vector const& a, Vector const& b)
-    {
-        double const dx = (double)a.x - b.x;
-        double const dy = (double)a.y - b.y;
-        double const dz = (double)a.z - b.z;
-        return sqrt(dx * dx + dy * dy + dz * dz);
+        return LengthX87(a - b);
     }
 
     // Removes the first waypoint of the player within s_InactiveReachedDistance, with all before
@@ -272,10 +262,7 @@ bool CHUD_Waypoint::IsWaypointListed()
             continue;
         if (GetPlayerStarSystemID() != recordSystem)
             continue;
-        Vector const offset = recordPos - waypointPos;
-        double const sq = (double)offset.y * offset.y + (double)offset.z * offset.z +
-                          (double)offset.x * offset.x;
-        if (sq < BEST_PATH_MATCH_SQ)
+        if (LengthSquaredX87(recordPos - waypointPos) < BEST_PATH_MATCH_SQ)
             return true;
     }
     return false;
@@ -410,7 +397,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     if (player != nullptr)
     {
         Vector const& waypointPos = WatchedObject(m_Waypoint)->GetPosition();
-        if (DistanceXFirst(player->GetPosition(), waypointPos) <= SCALE_FULL_DISTANCE)
+        if (Distance(player->GetPosition(), waypointPos) <= SCALE_FULL_DISTANCE)
             m_Reached = true;
     }
 }

@@ -53,6 +53,7 @@
 #include "Space/Letterbox.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"
+#include "Math/VectorX87.h"
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
 
@@ -1372,13 +1373,8 @@ bool CHUD_Status::IsLootInReach()
     CClientGameobj* loot = ClientObjDB_GetKindHead(&kind);
     while (loot != nullptr)
     {
-        Vector const& playerPos = player->GetPosition();
-        Vector const& lootPos = static_cast<IObjRW*>(loot)->GetPosition();
-        double const dx = (double)lootPos.x - playerPos.x;
-        double const dy = (double)lootPos.y - playerPos.y;
-        double const dz = (double)lootPos.z - playerPos.z;
-        double const distanceSquared = dx * dx + dz * dz + dy * dy;
-        if (distanceSquared < s_TractorAllRangeSquared)
+        Vector const offset = static_cast<IObjRW*>(loot)->GetPosition() - player->GetPosition();
+        if (LengthSquaredX87(offset) < s_TractorAllRangeSquared)
         {
             CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(loot));
             CObject* lootObject = nullptr;
@@ -1707,13 +1703,8 @@ void CHUD_Status::TractorInAllLoot()
     CClientGameobj* item = ClientObjDB_GetKindHead(&kind);
     while (item != nullptr)
     {
-        Vector const& playerPos = player->GetPosition();
-        Vector const& itemPos = static_cast<IObjRW*>(item)->GetPosition();
-        Vector const offset = itemPos - playerPos;
-        double const distanceSquared = (double)offset.y * offset.y +
-                                       (double)offset.z * offset.z +
-                                       (double)offset.x * offset.x;
-        if (distanceSquared < s_TractorAllRangeSquared)
+        Vector const offset = static_cast<IObjRW*>(item)->GetPosition() - player->GetPosition();
+        if (LengthSquaredX87(offset) < s_TractorAllRangeSquared)
         {
             loot.insert(loot.end(), static_cast<IObjRW*>(item));
         }

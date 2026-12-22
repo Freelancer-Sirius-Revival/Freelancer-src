@@ -20,6 +20,7 @@
 #include "Space/PlayerBehavior.h"
 #include "Space/Environment/StarSys.h"
 #include "HUDTargetBase.h"
+#include "Math/VectorX87.h"
 #include "HUDTargetableObjectsInternal.h"
 
 #include <cfloat>
@@ -108,12 +109,8 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
 
         result.Object = GetRoot(hit.Object);
         result.Instance = instance;
-        Vector const* const cameraPos = camera->GetPosition();
         result.Point = hit.Point;
-        double const dx = (double)hit.Point.x - cameraPos->x;
-        double const dy = (double)hit.Point.y - cameraPos->y;
-        double const dz = (double)hit.Point.z - cameraPos->z;
-        result.Distance = (float)std::sqrt(dz * dz + dy * dy + dx * dx);
+        result.Distance = (float)LengthX87(hit.Point - *camera->GetPosition());
         break;
     }
 
@@ -128,10 +125,7 @@ CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, f
     Vector direction;
     camera->Unproject(&direction, screenX, screenY);
 
-    double const length = std::sqrt((double)direction.y * direction.y +
-                                    (double)direction.z * direction.z +
-                                    (double)direction.x * direction.x);
-    double const scale = s_PickRayLength / length;
+    double const scale = s_PickRayLength / LengthX87(direction);
     direction.x = (float)(direction.x * scale);
     direction.y = (float)(direction.y * scale);
     direction.z = (float)(direction.z * scale);
@@ -246,12 +240,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         {
             IObjRW* const nearObject = nearGameobj;
             m_PickID = nearObject->GetID();
-            Vector const* const cameraPos = camera->GetPosition();
-            Vector const& nearPos = nearObject->GetPosition();
-            double const dx = (double)nearPos.x - cameraPos->x;
-            double const dy = (double)nearPos.y - cameraPos->y;
-            double const dz = (double)nearPos.z - cameraPos->z;
-            hostileLimitSq = (float)(dz * dz + dx * dx + dy * dy);
+            hostileLimitSq = (float)LengthSquaredX87(nearObject->GetPosition() - *camera->GetPosition());
         }
     }
 
@@ -259,12 +248,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     if (hostile == nullptr)
         return m_PickID != 0;
 
-    Vector const* const cameraPos = camera->GetPosition();
-    Vector const& hostilePos = hostile->GetPosition();
-    double const dx = (double)hostilePos.x - cameraPos->x;
-    double const dy = (double)hostilePos.y - cameraPos->y;
-    double const dz = (double)hostilePos.z - cameraPos->z;
-    if (dz * dz + dy * dy + dx * dx < hostileLimitSq)
+    if (LengthSquaredX87(hostile->GetPosition() - *camera->GetPosition()) < hostileLimitSq)
     {
         m_PickID = hostile->GetID();
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
@@ -324,11 +308,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
     {
         Vector center;
         float const radius = object->GetPhysicalRadiusR(center);
-        Vector const offset = center - playerShip->GetPosition();
-        double const length = std::sqrt((double)offset.y * offset.y +
-                                        (double)offset.z * offset.z +
-                                        (double)offset.x * offset.x);
-        if (std::fabs(length - radius) > range)
+        if (std::fabs(LengthX87(center - playerShip->GetPosition()) - radius) > range)
             outOfRange = true;
     }
 
@@ -346,12 +326,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
             {
                 Vector center;
                 float const radius = object->GetPhysicalRadiusR(center);
-                Vector const& shipPos = playerShip->GetPosition();
-                double const dx = (double)center.x - shipPos.x;
-                double const dy = (double)center.y - shipPos.y;
-                double const dz = (double)center.z - shipPos.z;
-                double const ratio = std::sqrt(dz * dz + dy * dy + dx * dx) / radius;
-                if (ratio < RAY_PICK_MAX_RADII)
+                if (LengthX87(center - playerShip->GetPosition()) / radius < RAY_PICK_MAX_RADII)
                     *outID = simple->GetID();
             }
         }

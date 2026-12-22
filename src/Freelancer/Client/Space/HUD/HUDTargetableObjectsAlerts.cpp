@@ -103,12 +103,7 @@ namespace
     {
         Vector direction;
         camera->Unproject(&direction, (float)cursorX, (float)cursorY);
-        double const invLength = 1.0 / std::sqrt((double)direction.y * direction.y +
-                                                 (double)direction.z * direction.z +
-                                                 (double)direction.x * direction.x);
-        direction.x = (float)(direction.x * invLength);
-        direction.y = (float)(direction.y * invLength);
-        direction.z = (float)(direction.z * invLength);
+        NormalizeX87(direction);
         return direction;
     }
 } // namespace
@@ -271,10 +266,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
         double const screenDistSq = dy * dy + dx * dx;
         if (!(screenDistSq < screenLimitSq))
             continue;
-        Vector const offset = marker.LeadWorld - *camera->GetPosition();
-        double const depthSq = (double)offset.z * offset.z +
-                               (double)offset.y * offset.y +
-                               (double)offset.x * offset.x;
+        double const depthSq = LengthSquaredX87(marker.LeadWorld - *camera->GetPosition());
         if (!(depthSq < bestDepthSq))
             continue;
         bestScreenDistSq = (float)screenDistSq;
@@ -301,11 +293,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
 
         // Otherwise the weapons aim at the mouse, at the distance of the mark.
         Vector const direction = CursorRayDirection(camera, cursorX, cursorY);
-        Vector const* const cameraPos = camera->GetPosition();
-        double const dx = (double)best->LeadWorld.x - cameraPos->x;
-        double const dy = (double)best->LeadWorld.y - cameraPos->y;
-        double const dz = (double)best->LeadWorld.z - cameraPos->z;
-        double const distance = std::sqrt(dz * dz + dy * dy + dx * dx);
+        double const distance = LengthX87(best->LeadWorld - *camera->GetPosition());
         Vector reach;
         reach.x = (float)(direction.x * distance);
         reach.y = (float)(direction.y * distance);
@@ -386,12 +374,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
                 continue;
             if (player->GetID() != missileTarget->GetID())
                 continue;
-            Vector const& missilePos = missile->GetPosition();
-            Vector const& playerPos = player->GetPosition();
-            double const dx = (double)playerPos.x - missilePos.x;
-            double const dy = (double)playerPos.y - missilePos.y;
-            double const dz = (double)playerPos.z - missilePos.z;
-            double const distanceSq = dz * dz + dy * dy + dx * dx;
+            double const distanceSq = LengthSquaredX87(player->GetPosition() - missile->GetPosition());
             if (!(distanceSq < nearestSq))
                 continue;
             nearestSq = (float)distanceSq;
