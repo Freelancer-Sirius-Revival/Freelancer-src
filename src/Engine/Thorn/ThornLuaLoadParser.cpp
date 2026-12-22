@@ -878,6 +878,34 @@ namespace
             ConvertCompactLight(&descriptor->Light);
     }
 
+    // The low byte of a number field, 0 when the field is missing.
+    unsigned char ReadOptionalByte(lua_Object table, const char* key)
+    {
+        const lua_Object value = GetFieldOrNil(table, key);
+        return lua_isnil(value) == 0 ? (unsigned char)LuaNumberToInt(value) : 0;
+    }
+
+    // Records the handle of the entity that is being loaded under its name.
+    void PublishEntityHandle(const char* name)
+    {
+        // The shared handle is read after map[] and before the key is destroyed.
+        std::string key;
+        key.assign(name);
+        int& publishedHandle = s_LuaEntityHandles[key];
+        publishedHandle = s_Load.EntityHandle;
+    }
+
+    void ReadUserProperties(lua_Object table)
+    {
+        const lua_Object userProperties = GetFieldOrNil(table, "userprops");
+        if (lua_istable(userProperties) != 0)
+        {
+            lua_pushobject(userProperties);
+            lua_pushcfunction(&ForeachUserProp);
+            lua_callfunction(lua_getglobal(const_cast<char*>("foreach")));
+        }
+    }
+
     // Publish the handle before reading userprops so their callbacks can find this entity.
     // Retail: 0x06f28a60
     void ForeachEntity()
@@ -909,18 +937,9 @@ namespace
             if (std::strcmp(templateName, "NULL") == 0)
                 templateName = const_cast<char*>("");
         }
-        unsigned char ltGroup = 0;
-        unsigned char sortGroup = 0;
-        unsigned char userFlags = 0;
-        const lua_Object lt = GetFieldOrNil(table, "lt_grp");
-        if (lua_isnil(lt) == 0)
-            ltGroup = (unsigned char)LuaNumberToInt(lt);
-        const lua_Object sort = GetFieldOrNil(table, "srt_grp");
-        if (lua_isnil(sort) == 0)
-            sortGroup = (unsigned char)LuaNumberToInt(sort);
-        const lua_Object user = GetFieldOrNil(table, "usr_flg");
-        if (lua_isnil(user) == 0)
-            userFlags = (unsigned char)LuaNumberToInt(user);
+        const unsigned char ltGroup = ReadOptionalByte(table, "lt_grp");
+        const unsigned char sortGroup = ReadOptionalByte(table, "srt_grp");
+        const unsigned char userFlags = ReadOptionalByte(table, "usr_flg");
 
         {
             ParsedEntityPersistOwner persist;
@@ -985,22 +1004,8 @@ namespace
                 descriptor->UsrFlg = userFlags;
                 LoadEntitySpatialDesc(table, descriptor);
                 s_Load.Engine->AddEntity(descriptor, &s_Load.EntityHandle);
-                {
-                    // Name is read before the key is built; the shared handle is
-                    // read after map[] and before the key is destroyed.
-                    const char* publishedName = descriptor->Name;
-                    std::string key;
-                    key.assign(publishedName);
-                    int& publishedHandle = s_LuaEntityHandles[key];
-                    publishedHandle = s_Load.EntityHandle;
-                }
-                const lua_Object userProperties = GetFieldOrNil(table, "userprops");
-                if (lua_istable(userProperties) != 0)
-                {
-                    lua_pushobject(userProperties);
-                    lua_pushcfunction(&ForeachUserProp);
-                    lua_callfunction(lua_getglobal(const_cast<char*>("foreach")));
-                }
+                PublishEntityHandle(descriptor->Name);
+                ReadUserProperties(table);
                 s_Load.EntityHandle = THORN_NO_ENTITY;
                 // No descriptor unwind owner exists after typed construction.
                 delete descriptor;

@@ -107,6 +107,32 @@ namespace
         out->y = (to->y - from->y) * *u + from->y;
         out->z = differenceZ * *u + from->z;
     }
+
+    // Part of BuildAxisFrame: writes the vector to the column of the axis, whatever its sign, and
+    // marks the column. An unset axis writes nothing.
+    void WriteAxisColumn(Matrix* out9, unsigned axis, const Vector* vector, bool (&written)[3])
+    {
+        int column;
+        switch (axis)
+        {
+        case THORN_AXIS_X:
+        case THORN_AXIS_NEG_X:
+            column = 0;
+            break;
+        case THORN_AXIS_Y:
+        case THORN_AXIS_NEG_Y:
+            column = 1;
+            break;
+        case THORN_AXIS_Z:
+        case THORN_AXIS_NEG_Z:
+            column = 2;
+            break;
+        default:
+            return;
+        }
+        WriteColumn(out9, column, vector);
+        written[column] = true;
+    }
 } // namespace
 
 Genresult SceneMathMulTransform(CI3DMathEngine* math, Transform* out, const Transform* a, const Transform* b)
@@ -192,44 +218,11 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
         ThornMath::Normalize(side);
     }
 
-    bool col0 = false;
-    bool col1 = false;
-    switch (frontAxis)
-    {
-    case THORN_AXIS_X:
-    case THORN_AXIS_NEG_X:
-        WriteColumn(out9, 0, &dir);
-        col0 = true;
-        break;
-    case THORN_AXIS_Y:
-    case THORN_AXIS_NEG_Y:
-        WriteColumn(out9, 1, &dir);
-        col1 = true;
-        break;
-    case THORN_AXIS_Z:
-    case THORN_AXIS_NEG_Z:
-        WriteColumn(out9, 2, &dir);
-        break;
-    }
-    switch (upAxis)
-    {
-    case THORN_AXIS_X:
-    case THORN_AXIS_NEG_X:
-        WriteColumn(out9, 0, &orthoUp);
-        col0 = true;
-        break;
-    case THORN_AXIS_Y:
-    case THORN_AXIS_NEG_Y:
-        WriteColumn(out9, 1, &orthoUp);
-        col1 = true;
-        break;
-    case THORN_AXIS_Z:
-    case THORN_AXIS_NEG_Z:
-        WriteColumn(out9, 2, &orthoUp);
-        break;
-    }
+    bool written[3] = {};
+    WriteAxisColumn(out9, frontAxis, &dir, written);
+    WriteAxisColumn(out9, upAxis, &orthoUp, written);
 
-    if (!col0)
+    if (!written[0])
     {
         Vector colY;
         Vector colZ;
@@ -242,7 +235,7 @@ void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, u
         WriteColumn(out9, 0, &colX);
         return;
     }
-    if (col1)
+    if (written[1])
     {
         Vector colX;
         Vector colY;
