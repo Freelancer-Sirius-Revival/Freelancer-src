@@ -47,8 +47,9 @@ namespace
         bool ReadName(size_t maxLength, std::string* name);
         // A double-quoted value; the cursor is on the opening quote.
         bool ReadValue(std::string* value, const char** error);
+        // Attributes of a start tag through '>' or '/>'; sets *outEmpty for '/>'.
+        bool ReadAttributes(XMLElement* element, bool* outEmpty, const char** error);
 
-        size_t GetAt() const { return m_At; }
         void Advance() { ++m_At; }
 
     private:
@@ -126,6 +127,58 @@ namespace
                 *error = "unknown entity";
                 return false;
             }
+        }
+    }
+
+    // Attributes of a start tag through '>' or '/>'; sets *outEmpty for '/>'.
+    bool Cursor::ReadAttributes(XMLElement* element, bool* outEmpty, const char** error)
+    {
+        *outEmpty = false;
+        for (;;)
+        {
+            const size_t before = m_At;
+            SkipSpace();
+            const char character = Peek();
+            if (character == '/')
+            {
+                Advance();
+                if (Peek() != '>')
+                {
+                    *error = "'/' without '>'";
+                    return false;
+                }
+                Advance();
+                *outEmpty = true;
+                return true;
+            }
+            if (character == '>')
+            {
+                Advance();
+                return true;
+            }
+            // An attribute needs whitespace in front of it.
+            XMLAttribute attribute;
+            if (m_At == before || !ReadName(XML_MAX_ATTRIBUTE_NAME, &attribute.Name))
+            {
+                *error = "bad attribute name";
+                return false;
+            }
+            SkipSpace();
+            if (Peek() != '=')
+            {
+                *error = "attribute without '='";
+                return false;
+            }
+            Advance();
+            SkipSpace();
+            if (!ReadValue(&attribute.Value, error))
+                return false;
+            if (element->Attributes.size() == XML_MAX_ATTRIBUTES)
+            {
+                *error = "too many attributes";
+                return false;
+            }
+            element->Attributes.push_back(std::move(attribute));
         }
     }
 } // namespace
@@ -234,52 +287,8 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
             return false;
         }
         bool empty = false;
-        for (;;)
-        {
-            const size_t before = cursor.GetAt();
-            cursor.SkipSpace();
-            const char character = cursor.Peek();
-            if (character == '/')
-            {
-                cursor.Advance();
-                if (cursor.Peek() != '>')
-                {
-                    *error = "'/' without '>'";
-                    return false;
-                }
-                cursor.Advance();
-                empty = true;
-                break;
-            }
-            if (character == '>')
-            {
-                cursor.Advance();
-                break;
-            }
-            // An attribute needs whitespace in front of it.
-            XMLAttribute attribute;
-            if (cursor.GetAt() == before || !cursor.ReadName(XML_MAX_ATTRIBUTE_NAME, &attribute.Name))
-            {
-                *error = "bad attribute name";
-                return false;
-            }
-            cursor.SkipSpace();
-            if (cursor.Peek() != '=')
-            {
-                *error = "attribute without '='";
-                return false;
-            }
-            cursor.Advance();
-            cursor.SkipSpace();
-            if (!cursor.ReadValue(&attribute.Value, error))
-                return false;
-            if (element.Attributes.size() == XML_MAX_ATTRIBUTES)
-            {
-                *error = "too many attributes";
-                return false;
-            }
-            element.Attributes.push_back(std::move(attribute));
-        }
+        if (!cursor.ReadAttributes(&element, &empty, error))
+            return false;
         document->Elements.push_back(std::move(element));
         if (empty)
             rootDone = depth == 0;
