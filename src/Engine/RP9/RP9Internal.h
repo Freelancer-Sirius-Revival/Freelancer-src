@@ -484,11 +484,20 @@ public:
     // every path.
     void ApplyDeviceCaps(const Rp9Caps8* caps);
     void ApplyMgsdbFlags(MgsdbDatabase* db);
+    void ForcePipelineState(int id, unsigned long value);
     void ApplyAbilityOverrides();
     unsigned long QueryVidMem();
     D3DFORMAT PickDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBufferFormat, int* wantedZ,
                               int* wantedS);
     bool CheckTextureFormat(unsigned int format, unsigned long usage, D3DRESOURCETYPE rType);
+    // The parts of CreateBuffers.
+    D3DFORMAT PickBackBufferFormat(D3DFORMAT displayFormat, int bits);
+    void SetSwapParameters(const RenderMode* desc, D3DPRESENT_PARAMETERS* present);
+    D3DMULTISAMPLE_TYPE PickMultiSampleType(D3DFORMAT backBuffer, D3DFORMAT depth, BOOL windowed);
+    HRESULT OpenDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present);
+    HRESULT CreateScratchIndexBuffer();
+    // The client area of the output window relative to the adapter's monitor.
+    void GetOutputClientRect(RECT* outRect);
     unsigned int PrimCountFromVerts(unsigned long prim, unsigned int count);
     void EnumAdapters();
     // Shared lifetime checks retain the diagnostic and source line of each caller.
@@ -533,6 +542,8 @@ public:
                                                 unsigned int gBits, unsigned int bBits,
                                                 unsigned int alphaBits);
     unsigned int FormatClassKeyFromPfID(unsigned int pfID);
+    void AddDefaultFormatClasses();
+    void ApplyFormatClassLine(char* line);
     void PopulateFormatCatalog();
 
     // The aggregate wiring: without an outer the inner unknown is the outer; with one, the

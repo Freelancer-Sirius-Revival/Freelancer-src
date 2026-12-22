@@ -120,6 +120,9 @@ private:
     bool ReadVendorDevice();
     bool ReadTrailingApplyToAll();
     bool ReadBlock(MgsdbRecordSet* target);
+    // The parts of ReadBlock.
+    bool ReadDetailLimit();
+    bool ReadPropertySetUse(MgsdbRecordSet* target);
 
     char* m_Buffer;
     const char* m_Cursor;

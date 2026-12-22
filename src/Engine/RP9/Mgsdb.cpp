@@ -1068,6 +1068,71 @@ bool MgsdbDatabase::ReadTrailingApplyToAll()
     return true;
 }
 
+// Reads a MaxOverallGraphicDetail line and replays the records of that detail into the live set when
+// the live set's detail is higher. False after an error.
+bool MgsdbDatabase::ReadDetailLimit()
+{
+    m_Cursor += strlen("MaxOverallGraphicDetail");
+    SkipWhite();
+    if (*m_Cursor != '=')
+    {
+        SetError("Expecting '=', didn't get it");
+        return false;
+    }
+    ++m_Cursor;
+    SkipWhite();
+    const unsigned long maximum = ReadNumber();
+    if (maximum == BAD_NUMBER)
+    {
+        SetError("MaxOverallGraphicDetail did not specify a number!");
+        return false;
+    }
+    char detail[0x10];
+    memset(detail, 0, sizeof(detail));
+    detail[0] = '0';
+    char maxText[0x10];
+    sprintf(maxText, "%d", (int)maximum);
+    if (!m_Records->Find("OverallGraphicDetail", detail, sizeof(detail)) ||
+        (unsigned long)MsvcrtAtoi(detail) <= maximum)
+        return true;
+
+    std::map<std::string, MgsdbRecordSet*>::iterator it =
+        m_DetailSets.find(std::string(maxText));
+    if (it == m_DetailSets.end())
+    {
+        SetError("Unrecognized graphic detail");
+        return false;
+    }
+    MgsdbReplay(m_Records, it->second);
+    return true;
+}
+
+// Reads a propertyset line of a block and replays the set it names into target. False after an
+// error.
+bool MgsdbDatabase::ReadPropertySetUse(MgsdbRecordSet* target)
+{
+    m_Cursor += strlen("propertyset");
+    SkipWhite();
+    if (*m_Cursor != '=')
+    {
+        SetError("Missing =");
+        return false;
+    }
+    ++m_Cursor;
+    const char* quoted = ReadQuoted();
+    if (quoted == nullptr)
+        return false;
+    std::map<std::string, MgsdbRecordSet*>::iterator it =
+        m_PropertySets.find(std::string(quoted));
+    if (it == m_PropertySets.end())
+    {
+        SetError("Unrecognized property set");
+        return false;
+    }
+    MgsdbReplay(target, it->second);
+    return true;
+}
+
 // A false outer condition suppresses nested flags and property sets. MaxOverallGraphicDetail
 // still applies to the live set even inside a skipped block.
 // Retail: 0x06d27198
@@ -1096,38 +1161,8 @@ bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
             break;
         if (Match("MaxOverallGraphicDetail"))
         {
-            m_Cursor += strlen("MaxOverallGraphicDetail");
-            SkipWhite();
-            if (*m_Cursor != '=')
-            {
-                SetError("Expecting '=', didn't get it");
+            if (!ReadDetailLimit())
                 return false;
-            }
-            ++m_Cursor;
-            SkipWhite();
-            const unsigned long maximum = ReadNumber();
-            if (maximum == BAD_NUMBER)
-            {
-                SetError("MaxOverallGraphicDetail did not specify a number!");
-                return false;
-            }
-            char detail[0x10];
-            memset(detail, 0, sizeof(detail));
-            detail[0] = '0';
-            char maxText[0x10];
-            sprintf(maxText, "%d", (int)maximum);
-            if (!m_Records->Find("OverallGraphicDetail", detail, sizeof(detail)) ||
-                (unsigned long)MsvcrtAtoi(detail) <= maximum)
-                continue;
-
-            std::map<std::string, MgsdbRecordSet*>::iterator it =
-                m_DetailSets.find(std::string(maxText));
-            if (it == m_DetailSets.end())
-            {
-                SetError("Unrecognized graphic detail");
-                return false;
-            }
-            MgsdbReplay(m_Records, it->second);
             continue;
         }
         if (Match("if"))
@@ -1172,25 +1207,8 @@ bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
             continue;
         if (Match("propertyset"))
         {
-            m_Cursor += strlen("propertyset");
-            SkipWhite();
-            if (*m_Cursor != '=')
-            {
-                SetError("Missing =");
+            if (!ReadPropertySetUse(target))
                 return false;
-            }
-            ++m_Cursor;
-            const char* quoted = ReadQuoted();
-            if (quoted == nullptr)
-                return false;
-            std::map<std::string, MgsdbRecordSet*>::iterator it =
-                m_PropertySets.find(std::string(quoted));
-            if (it == m_PropertySets.end())
-            {
-                SetError("Unrecognized property set");
-                return false;
-            }
-            MgsdbReplay(target, it->second);
             continue;
         }
         const char* message = ReadFlag(target);

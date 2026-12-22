@@ -393,6 +393,24 @@ namespace
         ReleaseStartupParser(&parser);
     }
 
+    bool ProfileHasKey(ICOManager* dacom, IProfileParser* held, const char* section, const char* key)
+    {
+        bool found = false;
+        IProfileParser* parser = nullptr;
+        if (AcquireStartupParser(dacom, held, &parser))
+        {
+            void* handle = parser->OpenSection(section, IProfileParser::OPEN_SECTION_FLAGS);
+            if (handle != nullptr)
+            {
+                if (parser->GetString(handle, key, s_ProfileProbeBuf, sizeof(s_ProfileProbeBuf)) != 0)
+                    found = true;
+                parser->CloseSection(handle);
+            }
+        }
+        ReleaseStartupParser(&parser);
+        return found;
+    }
+
     struct DepthFormatRow
     {
         D3DFORMAT Format;
@@ -1081,6 +1099,33 @@ unsigned long CDirectX9::QueryVidMem()
     return best;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Enters the render state with the value 0 into the map of default states.
+    void ForceRenderStateOff(Rp9PropertyMap& states, int id, const char* name, unsigned long defaultValue)
+    {
+        Rp9Property& state = states[id];
+        state.Name = name;
+        state.ID = id;
+        state.DefaultValue = defaultValue;
+        state.Value = 0;
+        state.Enabled = true;
+    }
+} // namespace
+
+// Sets a pipeline state that has a default and removes the default.
+void CDirectX9::ForcePipelineState(int id, unsigned long value)
+{
+    Rp9PipelineStateSlot& slot = m_PipelineStates[id];
+    if (slot.HasDefault != 0)
+    {
+        slot.Overridden = 1;
+        slot.Value = value;
+    }
+    slot.HasDefault = 0;
+}
+
 // ApplyDeviceCaps' MGSDB part, after the database's Load succeeded: one DACOM-CRC lookup per
 // quirk flag, each with its own NOTICE.
 void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
@@ -1095,27 +1140,9 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
     if (MgsdbHasFlag(db, "NoAlphaTest"))
     {
         Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "MGS: ALPHA TEST DISALED", __FILE__);
-        // Three default render states forced into m_RenderStateMap: {name, id, default, value,
-        // enabled}.
-        Rp9PropertyMap& states = m_RenderStateMap;
-        Rp9Property& alphaTest = states[D3DRS_ALPHATESTENABLE];
-        alphaTest.Name = "ALPHATESTENABLE";
-        alphaTest.ID = D3DRS_ALPHATESTENABLE;
-        alphaTest.DefaultValue = 0;
-        alphaTest.Value = 0;
-        alphaTest.Enabled = true;
-        Rp9Property& alphaRef = states[D3DRS_ALPHAREF];
-        alphaRef.Name = "ALPHAREF";
-        alphaRef.ID = D3DRS_ALPHAREF;
-        alphaRef.DefaultValue = 0;
-        alphaRef.Value = 0;
-        alphaRef.Enabled = true;
-        Rp9Property& alphaFunc = states[D3DRS_ALPHAFUNC];
-        alphaFunc.Name = "ALPHAFUNC";
-        alphaFunc.ID = D3DRS_ALPHAFUNC;
-        alphaFunc.DefaultValue = D3DCMP_ALWAYS;
-        alphaFunc.Value = 0;
-        alphaFunc.Enabled = true;
+        ForceRenderStateOff(m_RenderStateMap, D3DRS_ALPHATESTENABLE, "ALPHATESTENABLE", 0);
+        ForceRenderStateOff(m_RenderStateMap, D3DRS_ALPHAREF, "ALPHAREF", 0);
+        ForceRenderStateOff(m_RenderStateMap, D3DRS_ALPHAFUNC, "ALPHAFUNC", D3DCMP_ALWAYS);
         m_RenderStates.DisableEntry(D3DRS_ALPHATESTENABLE);
         m_RenderStates.DisableEntry(D3DRS_ALPHAREF);
         m_RenderStates.DisableEntry(D3DRS_ALPHAFUNC);
@@ -1128,13 +1155,7 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
     if (MgsdbHasFlag(db, "DefaultBltNotFlip"))
     {
         Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "MGS: SCREEN FLIP DISABLED", __FILE__);
-        Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP];
-        if (slot.HasDefault != 0)
-        {
-            slot.Overridden = 1;
-            slot.Value = 1;
-        }
-        slot.HasDefault = 0;
+        ForcePipelineState(Render::PIPELINE_STATE_BROKEN_FLIP, 1);
     }
     if (MgsdbHasFlag(db, "NoParallelism"))
     {
@@ -1167,35 +1188,17 @@ void CDirectX9::ApplyMgsdbFlags(MgsdbDatabase* db)
     if (MgsdbHasFlag(db, "Bad8888"))
     {
         Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "MGS: 32 BIT TEXTURES DISABLED", __FILE__);
-        Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT];
-        if (slot.HasDefault != 0)
-        {
-            slot.Overridden = 1;
-            slot.Value = 0;
-        }
-        slot.HasDefault = 0;
+        ForcePipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, 0);
     }
     if (MgsdbHasFlag(db, "FL_BAD_DXTN"))
     {
         Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "MGS: DTXN USAGE DISABLED", __FILE__);
-        Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_TEXTURE_ALLOW_DXT];
-        if (slot.HasDefault != 0)
-        {
-            slot.Overridden = 1;
-            slot.Value = 0;
-        }
-        slot.HasDefault = 0;
+        ForcePipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW_DXT, 0);
     }
     if (MgsdbHasFlag(db, "FL_BAD_MOD2X"))
     {
         Rp9Fdump(FDUMP_NOTICE, __LINE__, "NOTICE", "MGS: MOD2X USAGE DISABLED", __FILE__);
-        Rp9PipelineStateSlot& slot = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_MOD2X];
-        if (slot.HasDefault != 0)
-        {
-            slot.Overridden = 1;
-            slot.Value = 1;
-        }
-        slot.HasDefault = 0;
+        ForcePipelineState(Render::PIPELINE_STATE_BROKEN_MOD2X, 1);
     }
     if (MgsdbHasFlag(db, "FL_BAD_ENVMAP"))
     {
@@ -1477,11 +1480,8 @@ unsigned int CDirectX9::FormatClassKeyFromPfID(unsigned int pfID)
     return pfID;
 }
 
-// Populate format candidates in profile order; retain the documented malformed-line behavior.
-void CDirectX9::PopulateFormatCatalog()
+void CDirectX9::AddDefaultFormatClasses()
 {
-    ClearFormatCatalog();
-
     const unsigned int KEY_DAOP = MAKEFOURCC('D', 'A', 'O', 'P');
     const unsigned int KEY_DAOT = MAKEFOURCC('D', 'A', 'O', 'T');
     const unsigned int KEY_DAA1 = MAKEFOURCC('D', 'A', 'A', '1');
@@ -1542,6 +1542,69 @@ void CDirectX9::PopulateFormatCatalog()
     node = FindOrInsertFormatClass(KEY_DXT5);
     AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x20, 8, 8, 8, 8));
     AppendFormatCandidate(node, ResolvePixelFormatByComponents(0x10, 4, 4, 4, 4));
+}
+
+// Replaces the candidates of the format class a [TextureFormatClasses] line names, or clears the
+// catalog for "clear".
+void CDirectX9::ApplyFormatClassLine(char* line)
+{
+    char* semicolon = strchr(line, ';');
+    if (semicolon != nullptr)
+        *semicolon = '\0';
+    char* cursor = line;
+    while (*cursor != '\0' && (*cursor == ' ' || *cursor == '\t'))
+        ++cursor;
+    char* tokenStart = cursor;
+    if (_strnicmp(cursor, "clear", 3) == 0)
+    {
+        ClearFormatCatalog();
+        return;
+    }
+    // The key is the four bytes at the token, little-endian, whatever
+    // they are (bytes past a short token are stale buffer content).
+    unsigned int key = 0;
+    memcpy(&key, tokenStart, sizeof(key));
+    FormatClassNode* overrideNode = FindOrInsertFormatClass(key);
+    if (overrideNode == nullptr)
+        return;
+    if (overrideNode->Count != 0)
+        ClearFormatClassCandidates(overrideNode);
+    while (*cursor != '\0' && *cursor != '=')
+        ++cursor;
+    // Stepped past unconditionally, also when the scan stopped at the terminator.
+    ++cursor;
+    while (*cursor != '\0')
+    {
+        while (*cursor != '\0' && (*cursor == ' ' || *cursor == '\t'))
+            ++cursor;
+        char* valueStart = cursor;
+        while (*cursor != '\0' && *cursor != ',')
+            ++cursor;
+        if (*cursor != '\0')
+        {
+            *cursor = '\0';
+            ++cursor;
+        }
+        if (valueStart == cursor)
+            continue;
+
+        int bpp = 0, r = 0, g = 0, b = 0, a = 0;
+        sscanf(valueStart, "%d:%d:%d:%d:%d", &bpp, &r, &g, &b, &a);
+        AppendFormatCandidate(
+            overrideNode,
+            ResolvePixelFormatByComponents(
+                (unsigned int)bpp, (unsigned int)r,
+                (unsigned int)g, (unsigned int)b,
+                (unsigned int)a));
+    }
+}
+
+// Populate format candidates in profile order; retain the documented malformed-line behavior.
+void CDirectX9::PopulateFormatCatalog()
+{
+    ClearFormatCatalog();
+
+    AddDefaultFormatClasses();
 
     IProfileParser* parser = nullptr;
     if (DACOM_Acquire()->QueryInterface(IID_IProfileParser, (void**)(&parser)) >= 0)
@@ -1549,63 +1612,15 @@ void CDirectX9::PopulateFormatCatalog()
         void* section = parser->OpenSection("TextureFormatClasses", IProfileParser::OPEN_SECTION_FLAGS);
         if (section != nullptr)
         {
-            // The extra zeroed byte keeps the unconditional step past the '=' search (below)
-            // inside the array for a line of FORMAT_CLASS_LINE_SIZE - 1 characters without '='.
+            // The extra zeroed byte keeps ApplyFormatClassLine's unconditional step past the '='
+            // search inside the array for a line of FORMAT_CLASS_LINE_SIZE - 1 characters without '='.
             char line[FORMAT_CLASS_LINE_SIZE + 1];
             line[FORMAT_CLASS_LINE_SIZE] = '\0';
             int lineIndex = 0;
             while (parser->ReadLine(section, lineIndex, line, FORMAT_CLASS_LINE_SIZE) != 0)
             {
                 ++lineIndex;
-                char* semicolon = strchr(line, ';');
-                if (semicolon != nullptr)
-                    *semicolon = '\0';
-                char* cursor = line;
-                while (*cursor != '\0' && (*cursor == ' ' || *cursor == '\t'))
-                    ++cursor;
-                char* tokenStart = cursor;
-                if (_strnicmp(cursor, "clear", 3) == 0)
-                {
-                    ClearFormatCatalog();
-                    continue;
-                }
-                // The key is the four bytes at the token, little-endian, whatever
-                // they are (bytes past a short token are stale buffer content).
-                unsigned int key = 0;
-                memcpy(&key, tokenStart, sizeof(key));
-                FormatClassNode* overrideNode = FindOrInsertFormatClass(key);
-                if (overrideNode == nullptr)
-                    continue;
-                if (overrideNode->Count != 0)
-                    ClearFormatClassCandidates(overrideNode);
-                while (*cursor != '\0' && *cursor != '=')
-                    ++cursor;
-                // Stepped past unconditionally, also when the scan stopped at the terminator.
-                ++cursor;
-                while (*cursor != '\0')
-                {
-                    while (*cursor != '\0' && (*cursor == ' ' || *cursor == '\t'))
-                        ++cursor;
-                    char* valueStart = cursor;
-                    while (*cursor != '\0' && *cursor != ',')
-                        ++cursor;
-                    if (*cursor != '\0')
-                    {
-                        *cursor = '\0';
-                        ++cursor;
-                    }
-                    if (valueStart == cursor)
-                        continue;
-
-                    int bpp = 0, r = 0, g = 0, b = 0, a = 0;
-                    sscanf(valueStart, "%d:%d:%d:%d:%d", &bpp, &r, &g, &b, &a);
-                    AppendFormatCandidate(
-                        overrideNode,
-                        ResolvePixelFormatByComponents(
-                            (unsigned int)bpp, (unsigned int)r,
-                            (unsigned int)g, (unsigned int)b,
-                            (unsigned int)a));
-                }
+                ApplyFormatClassLine(line);
             }
             parser->CloseSection(section);
         }
@@ -2138,21 +2153,7 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
     for (Rp9PropertyMap::iterator it = abilities.begin(); it != abilities.end(); ++it)
     {
         Rp9Property& ability = it->second;
-        int found = -1;
-        IProfileParser* parser = nullptr;
-        if (AcquireStartupParser(dacom, m_Parser, &parser))
-        {
-            void* handle = parser->OpenSection(m_LastSection, IProfileParser::OPEN_SECTION_FLAGS);
-            if (handle != nullptr)
-            {
-                if (parser->GetString(handle, ability.Name, s_ProfileProbeBuf,
-                                      sizeof(s_ProfileProbeBuf)) != 0)
-                    found = 0;
-                parser->CloseSection(handle);
-            }
-        }
-        ReleaseStartupParser(&parser);
-        if (found >= 0)
+        if (ProfileHasKey(dacom, m_Parser, m_LastSection, ability.Name))
         {
             ability.Enabled = true;
             ReadProfileNumber(dacom, m_Parser, m_LastSection, ability.Name, ability.DefaultValue,
@@ -2352,6 +2353,187 @@ Genresult DACOM_API CDirectX9::SelectMode(const RenderMode* mode, unsigned int* 
     return GR_OK;
 }
 
+// The display's format when bits is -1 or the display's own bits, else the first of pfenum 0..8
+// with those bits that the adapter offers as a render target. D3DFMT_UNKNOWN when there is none.
+D3DFORMAT CDirectX9::PickBackBufferFormat(D3DFORMAT displayFormat, int bits)
+{
+    if (bits == -1 || bits == (int)(PixelFormatBitsPerPixel(PfIndex((unsigned int)displayFormat))))
+        return displayFormat;
+    for (int pf = 0; pf < TEXTURE_FORMAT_X8R8G8B8 + 1; ++pf)
+    {
+        if ((int)(PixelFormatBitsPerPixel((unsigned int)pf)) != bits)
+            continue;
+        const D3DFORMAT candidate = (D3DFORMAT)(PfToD3d((unsigned int)pf));
+        if (m_D3D->CheckDeviceFormat(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), displayFormat,
+                                     D3DUSAGE_RENDERTARGET, D3DRTYPE_SURFACE, candidate) >= 0)
+            return candidate;
+    }
+    return D3DFMT_UNKNOWN;
+}
+
+// Windowed, BackBufferCount, SwapEffect and PresentationInterval for the requested mode.
+void CDirectX9::SetSwapParameters(const RenderMode* desc, D3DPRESENT_PARAMETERS* present)
+{
+    // SwapEffect and PresentInterval are computed in D3D8 values; the D3D9 present parameters
+    // are derived from them at the end. Without vertical sync the interval is 0, which presents at
+    // once in a window and in full screen.
+    const int interval = s_VSync ? desc->Interval : 0;
+    const unsigned long bltNotFlip = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP].Value;
+    BOOL windowed = TRUE;
+    UINT backBufferCount = 1;
+    UINT presentInterval = 0;
+    DWORD swapEffect = D3DSWAPEFFECT_FORCE_DWORD;
+    if (desc->Fullscreen == 0)
+    {
+        if (desc->SwapFlip && bltNotFlip == 0 && interval != 0)
+            swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
+        else
+            swapEffect = D3DSWAPEFFECT_COPY;
+    }
+    else
+    {
+        windowed = FALSE;
+        if (desc->SwapFlip && bltNotFlip == 0)
+        {
+            backBufferCount = (UINT)(desc->BufferCount - 1);
+            swapEffect = D3DSWAPEFFECT_FLIP;
+        }
+        else if (interval == 0)
+            swapEffect = D3DSWAPEFFECT_COPY;
+        else
+            swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
+        switch ((unsigned int)interval)
+        {
+        case 0:
+            presentInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
+            break;
+        case 1:
+            presentInterval = D3DPRESENT_INTERVAL_ONE;
+            break;
+        case 2:
+            presentInterval = D3DPRESENT_INTERVAL_TWO;
+            break;
+        case 3:
+            presentInterval = D3DPRESENT_INTERVAL_THREE;
+            break;
+        case 4:
+            presentInterval = D3DPRESENT_INTERVAL_FOUR;
+            break;
+        default:
+            break;
+        }
+    }
+    // D3D9 translation:
+    //  - D3DSWAPEFFECT_COPY_VSYNC does not exist: it becomes COPY presented on the vertical
+    //    blank (PresentationInterval ONE in a window; in full screen the interval computed above,
+    //    which is never IMMEDIATE on this path).
+    //  - A windowed D3D8 COPY presents at once (D3D8 windowed swap chains do not wait for the
+    //    vertical blank and FullScreen_PresentationInterval must be DEFAULT); D3D9's windowed
+    //    DEFAULT interval waits, so IMMEDIATE keeps D3D8's behaviour.
+    //  - Full screen: FullScreen_PresentationInterval is D3D9's PresentationInterval, same bits.
+    D3DSWAPEFFECT swapEffect9 = (D3DSWAPEFFECT)(swapEffect);
+    UINT presentInterval9 = presentInterval;
+    if (windowed != FALSE)
+    {
+        if (swapEffect == D3D8_SWAP_EFFECT_COPY_VSYNC)
+        {
+            swapEffect9 = D3DSWAPEFFECT_COPY;
+            presentInterval9 = D3DPRESENT_INTERVAL_ONE;
+        }
+        else
+            presentInterval9 = D3DPRESENT_INTERVAL_IMMEDIATE;
+    }
+    else if (swapEffect == D3D8_SWAP_EFFECT_COPY_VSYNC)
+        swapEffect9 = D3DSWAPEFFECT_COPY;
+    present->Windowed = windowed;
+    present->BackBufferCount = backBufferCount;
+    present->SwapEffect = swapEffect9;
+    present->PresentationInterval = presentInterval9;
+}
+
+// The highest sample count up to s_MultiSampleCount that the adapter offers for the back buffer
+// and the depth format. A lockable back buffer takes none.
+D3DMULTISAMPLE_TYPE CDirectX9::PickMultiSampleType(D3DFORMAT backBuffer, D3DFORMAT depth, BOOL windowed)
+{
+    if (s_MultiSampleCount < D3DMULTISAMPLE_2_SAMPLES ||
+        (m_SwapFlags & SWAP_FLAG_LOCKABLE_BACKBUFFER) != 0)
+        return D3DMULTISAMPLE_NONE;
+    for (unsigned long count = s_MultiSampleCount; count >= D3DMULTISAMPLE_2_SAMPLES; --count)
+    {
+        const D3DMULTISAMPLE_TYPE candidate = (D3DMULTISAMPLE_TYPE)count;
+        if (m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
+                                              backBuffer, windowed, candidate, nullptr) < 0 ||
+            m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
+                                              depth, windowed, candidate, nullptr) < 0)
+            continue;
+        if (count != s_MultiSampleCount)
+            g_Fdump(FDUMP_WARNING,
+                    "RP9: %lu samples per pixel are not available for this display mode; "
+                    "%lu are used\n",
+                    s_MultiSampleCount, count);
+        return candidate;
+    }
+    g_Fdump(FDUMP_WARNING,
+            "RP9: %lu samples per pixel are not available for this display mode; the "
+            "picture is drawn without multisampling\n",
+            s_MultiSampleCount);
+    return D3DMULTISAMPLE_NONE;
+}
+
+// Creates the device and applies its caps.
+HRESULT CDirectX9::OpenDevice(HWND hwnd, D3DPRESENT_PARAMETERS* present)
+{
+    HRESULT hr = D3D_OK;
+    // A failed CreateDevice with a HARDWARE/MIXED bit (0xc0) set is retried with
+    // SOFTWARE_VERTEXPROCESSING (0x20).
+    HWND focus = GetAncestor(hwnd, GA_ROOT);
+    for (;;)
+    {
+        hr = m_D3D->CreateDevice(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), focus,
+                                m_CreateFlags, present, &m_Device);
+        if (hr >= 0 ||
+            (m_CreateFlags & (D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_MIXED_VERTEXPROCESSING)) == 0)
+            break;
+        m_CreateFlags = (m_CreateFlags & ~(D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_MIXED_VERTEXPROCESSING)) |
+                       D3DCREATE_SOFTWARE_VERTEXPROCESSING;
+    }
+    if (hr < 0)
+    {
+        FdumpHr("create_device: %s", hr, __LINE__, __FILE__);
+        return hr;
+    }
+    // ApplyDeviceCaps (abilities + MGSDB flags), on the D3D8-shaped caps.
+    D3DCAPS9 caps9;
+    memset(&caps9, 0, sizeof(caps9));
+    hr = m_Device->GetDeviceCaps(&caps9);
+    if (hr < 0)
+    {
+        FdumpHr("create_device_caps: %s", hr, __LINE__, __FILE__);
+        return hr;
+    }
+    Rp9Caps8 caps;
+    Rp9Caps8FromCaps9(caps9, &caps);
+    ApplyDeviceCaps(&caps);
+    return hr;
+}
+
+HRESULT CDirectX9::CreateScratchIndexBuffer()
+{
+    Rp9IB* scratchWrapper = &m_ScratchIB;
+    ReleaseIBGPU(scratchWrapper);
+    scratchWrapper->Capacity = SCRATCH_IB_INDEX_COUNT;
+    scratchWrapper->Cursor = 0;
+    const HRESULT hr = m_Device->CreateIndexBuffer(SCRATCH_IB_INDEX_COUNT * sizeof(unsigned short),
+                                    scratchWrapper->Flags, D3DFMT_INDEX16, D3DPOOL_DEFAULT,
+                                    &scratchWrapper->GPU, nullptr);
+    if (hr < 0)
+    {
+        FdumpIBCreate(hr, SCRATCH_IB_INDEX_COUNT * sizeof(unsigned short));
+        FdumpHr("create_buffers_index_create: %s", hr, __LINE__, __FILE__);
+    }
+    return hr;
+}
+
 // Release the previous default-pool resources before choosing the mode. Create or reset the
 // device and save the resulting mode for recovery.
 // Retail: 0x06d08811
@@ -2415,31 +2597,9 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
             }
         }
     }
-    // No back-buffer format yet: bits -1 or equal to the display's -> the display format; else
-    // the first of pfenum 0..8 with those bits that passes CheckDeviceFormat as a render
-    // target. Still none -> -1.
     const unsigned int displayPf = PfIndex((unsigned int)display.Format);
     if (backBuffer == D3DFMT_UNKNOWN)
-    {
-        if (desc->ColorBpp == -1 || desc->ColorBpp == (int)(PixelFormatBitsPerPixel(displayPf)))
-            backBuffer = display.Format;
-        else
-        {
-            for (int pf = 0; pf < TEXTURE_FORMAT_X8R8G8B8 + 1; ++pf)
-            {
-                if ((int)(PixelFormatBitsPerPixel((unsigned int)pf)) != desc->ColorBpp)
-                    continue;
-                const D3DFORMAT candidate = (D3DFORMAT)(PfToD3d((unsigned int)pf));
-                if (m_D3D->CheckDeviceFormat(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
-                                            display.Format, D3DUSAGE_RENDERTARGET,
-                                            D3DRTYPE_SURFACE, candidate) >= 0)
-                {
-                    backBuffer = candidate;
-                    break;
-                }
-            }
-        }
-    }
+        backBuffer = PickBackBufferFormat(display.Format, desc->ColorBpp);
     if (backBuffer == D3DFMT_UNKNOWN)
         return GR_GENERIC;
     // Depth bits wanted = DepthBpp (-1 -> the back buffer's colour bits), stencil =
@@ -2452,162 +2612,28 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
     if (depth == D3DFMT_UNKNOWN)
         return GR_GENERIC;
 
-    // SwapEffect and PresentInterval are computed in D3D8 values; the D3D9 present parameters
-    // are derived from them below. Without vertical sync the interval is 0, which presents at
-    // once in a window and in full screen.
-    const int interval = s_VSync ? desc->Interval : 0;
-    const unsigned long bltNotFlip = m_PipelineStates[Render::PIPELINE_STATE_BROKEN_FLIP].Value;
-    BOOL windowed = TRUE;
-    UINT backBufferCount = 1;
-    UINT presentInterval = 0;
-    DWORD swapEffect = D3DSWAPEFFECT_FORCE_DWORD;
-    if (desc->Fullscreen == 0)
-    {
-        if (desc->SwapFlip && bltNotFlip == 0 && interval != 0)
-            swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
-        else
-            swapEffect = D3DSWAPEFFECT_COPY;
-    }
-    else
-    {
-        windowed = FALSE;
-        if (desc->SwapFlip && bltNotFlip == 0)
-        {
-            backBufferCount = (UINT)(desc->BufferCount - 1);
-            swapEffect = D3DSWAPEFFECT_FLIP;
-        }
-        else if (interval == 0)
-            swapEffect = D3DSWAPEFFECT_COPY;
-        else
-            swapEffect = D3D8_SWAP_EFFECT_COPY_VSYNC;
-        switch ((unsigned int)interval)
-        {
-        case 0:
-            presentInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
-            break;
-        case 1:
-            presentInterval = D3DPRESENT_INTERVAL_ONE;
-            break;
-        case 2:
-            presentInterval = D3DPRESENT_INTERVAL_TWO;
-            break;
-        case 3:
-            presentInterval = D3DPRESENT_INTERVAL_THREE;
-            break;
-        case 4:
-            presentInterval = D3DPRESENT_INTERVAL_FOUR;
-            break;
-        default:
-            break;
-        }
-    }
-    // The D3DPRESENT_PARAMETERS. D3D9 translation:
-    //  - D3DSWAPEFFECT_COPY_VSYNC does not exist: it becomes COPY presented on the vertical
-    //    blank (PresentationInterval ONE in a window; in full screen the interval computed above,
-    //    which is never IMMEDIATE on this path).
-    //  - A windowed D3D8 COPY presents at once (D3D8 windowed swap chains do not wait for the
-    //    vertical blank and FullScreen_PresentationInterval must be DEFAULT); D3D9's windowed
-    //    DEFAULT interval waits, so IMMEDIATE keeps D3D8's behaviour.
-    //  - Full screen: FullScreen_PresentationInterval is D3D9's PresentationInterval, same bits.
-    //  - MultiSampleQuality (D3D9 only) = 0 with D3DMULTISAMPLE_NONE.
-    D3DSWAPEFFECT swapEffect9 = (D3DSWAPEFFECT)(swapEffect);
-    UINT presentInterval9 = presentInterval;
-    if (windowed != FALSE)
-    {
-        if (swapEffect == D3D8_SWAP_EFFECT_COPY_VSYNC)
-        {
-            swapEffect9 = D3DSWAPEFFECT_COPY;
-            presentInterval9 = D3DPRESENT_INTERVAL_ONE;
-        }
-        else
-            presentInterval9 = D3DPRESENT_INTERVAL_IMMEDIATE;
-    }
-    else if (swapEffect == D3D8_SWAP_EFFECT_COPY_VSYNC)
-        swapEffect9 = D3DSWAPEFFECT_COPY;
-    // Multisampling (s_MultiSampleCount): the highest count up to it that the adapter offers for
-    // the back buffer and the depth format, with the discard swap effect it needs; a lockable
-    // back buffer takes none.
-    D3DMULTISAMPLE_TYPE multiSample = D3DMULTISAMPLE_NONE;
-    if (s_MultiSampleCount >= D3DMULTISAMPLE_2_SAMPLES &&
-        (m_SwapFlags & SWAP_FLAG_LOCKABLE_BACKBUFFER) == 0)
-    {
-        for (unsigned long count = s_MultiSampleCount; count >= D3DMULTISAMPLE_2_SAMPLES; --count)
-        {
-            const D3DMULTISAMPLE_TYPE candidate = (D3DMULTISAMPLE_TYPE)count;
-            if (m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
-                                                  backBuffer, windowed, candidate, nullptr) >= 0 &&
-                m_D3D->CheckDeviceMultiSampleType(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType),
-                                                  depth, windowed, candidate, nullptr) >= 0)
-            {
-                multiSample = candidate;
-                break;
-            }
-        }
-        if (multiSample == D3DMULTISAMPLE_NONE)
-            g_Fdump(FDUMP_WARNING,
-                    "RP9: %lu samples per pixel are not available for this display mode; the "
-                    "picture is drawn without multisampling\n",
-                    s_MultiSampleCount);
-        else
-        {
-            swapEffect9 = D3DSWAPEFFECT_DISCARD;
-            if ((unsigned long)multiSample != s_MultiSampleCount)
-                g_Fdump(FDUMP_WARNING,
-                        "RP9: %lu samples per pixel are not available for this display mode; "
-                        "%lu are used\n",
-                        s_MultiSampleCount, (unsigned long)multiSample);
-        }
-    }
     D3DPRESENT_PARAMETERS present;
     memset(&present, 0, sizeof(present));
     present.BackBufferWidth = (UINT)desc->Width;
     present.BackBufferHeight = (UINT)desc->Height;
     present.BackBufferFormat = backBuffer;
-    present.BackBufferCount = backBufferCount;
-    present.MultiSampleType = multiSample;
+    SetSwapParameters(desc, &present);
+    present.MultiSampleType = PickMultiSampleType(backBuffer, depth, present.Windowed);
     present.MultiSampleQuality = 0;
-    present.SwapEffect = swapEffect9;
+    if (present.MultiSampleType != D3DMULTISAMPLE_NONE)
+        present.SwapEffect = D3DSWAPEFFECT_DISCARD;
     present.hDeviceWindow = hwnd;
-    present.Windowed = windowed;
     present.EnableAutoDepthStencil = TRUE;
     present.AutoDepthStencilFormat = depth;
     // D3DPRESENTFLAG_LOCKABLE_BACKBUFFER is 1 in both versions.
     present.Flags =
         (m_SwapFlags & SWAP_FLAG_LOCKABLE_BACKBUFFER) != 0 ? D3DPRESENTFLAG_LOCKABLE_BACKBUFFER : 0;
     present.FullScreen_RefreshRateInHz = 0;
-    present.PresentationInterval = presentInterval9;
     if (m_Device == nullptr)
     {
-        // A failed CreateDevice with a HARDWARE/MIXED bit (0xc0) set is retried with
-        // SOFTWARE_VERTEXPROCESSING (0x20).
-        HWND focus = GetAncestor(hwnd, GA_ROOT);
-        for (;;)
-        {
-            hr = m_D3D->CreateDevice(m_AdapterIndex, (D3DDEVTYPE)(m_DeviceType), focus,
-                                    m_CreateFlags, &present, &m_Device);
-            if (hr >= 0 ||
-                (m_CreateFlags & (D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_MIXED_VERTEXPROCESSING)) == 0)
-                break;
-            m_CreateFlags = (m_CreateFlags & ~(D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_MIXED_VERTEXPROCESSING)) |
-                           D3DCREATE_SOFTWARE_VERTEXPROCESSING;
-        }
+        hr = OpenDevice(hwnd, &present);
         if (hr < 0)
-        {
-            FdumpHr("create_device: %s", hr, __LINE__, __FILE__);
             return (Genresult)(hr);
-        }
-        // ApplyDeviceCaps (abilities + MGSDB flags), on the D3D8-shaped caps.
-        D3DCAPS9 caps9;
-        memset(&caps9, 0, sizeof(caps9));
-        hr = m_Device->GetDeviceCaps(&caps9);
-        if (hr < 0)
-        {
-            FdumpHr("create_device_caps: %s", hr, __LINE__, __FILE__);
-            return (Genresult)(hr);
-        }
-        Rp9Caps8 caps;
-        Rp9Caps8FromCaps9(caps9, &caps);
-        ApplyDeviceCaps(&caps);
     }
     else
     {
@@ -2619,21 +2645,9 @@ Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, 
         }
     }
 
-    // The inline scratch index buffer.
-    Rp9IB* scratchWrapper = &m_ScratchIB;
-    ReleaseIBGPU(scratchWrapper);
-    scratchWrapper->Capacity = SCRATCH_IB_INDEX_COUNT;
-    scratchWrapper->Cursor = 0;
-    hr = m_Device->CreateIndexBuffer(SCRATCH_IB_INDEX_COUNT * sizeof(unsigned short),
-                                    scratchWrapper->Flags, D3DFMT_INDEX16, D3DPOOL_DEFAULT,
-                                    &scratchWrapper->GPU, nullptr);
+    hr = CreateScratchIndexBuffer();
     if (hr < 0)
-        FdumpIBCreate(hr, SCRATCH_IB_INDEX_COUNT * sizeof(unsigned short));
-    if (hr < 0)
-    {
-        FdumpHr("create_buffers_index_create: %s", hr, __LINE__, __FILE__);
         return (Genresult)(hr);
-    }
 
     m_DeviceReady |= DEVICE_READY_BUFFERS;
     m_DisplayPfIndex = displayPf;

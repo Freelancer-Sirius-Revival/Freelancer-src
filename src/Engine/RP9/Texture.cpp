@@ -596,6 +596,68 @@ Genresult DACOM_API CDirectX9::GetTextureStageTexture(int stage, RpTextureHandle
     return GR_OK;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The image format the file name's extension stands for. False, with a warning, when there is
+    // none.
+    bool FindImageFileFormat(const char* fileName, D3DXIMAGE_FILEFORMAT* outFormat)
+    {
+        struct PrintScreenFormat
+        {
+            const char* Extension;
+            D3DXIMAGE_FILEFORMAT Format;
+        };
+        const PrintScreenFormat formats[] = {
+            {".BMP", D3DXIFF_BMP}, {".JPG", D3DXIFF_JPG}, {".TGA", D3DXIFF_TGA},
+            {".PNG", D3DXIFF_PNG}, {".DDS", D3DXIFF_DDS}, {".PPM", D3DXIFF_PPM},
+            {".DIB", D3DXIFF_DIB},
+        };
+        const char* extension = strrchr(fileName, '.');
+        if (extension != nullptr)
+        {
+            for (const PrintScreenFormat& format : formats)
+            {
+                if (_stricmp(extension, format.Extension) == 0)
+                {
+                    *outFormat = format.Format;
+                    return true;
+                }
+            }
+        }
+        char text[0x2000];
+        _snprintf(text, sizeof(text), "couldnt find appropriate extension for %s", fileName);
+        text[sizeof(text) - 1] = '\0';
+        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", text, __FILE__);
+        return false;
+    }
+} // namespace
+
+void CDirectX9::GetOutputClientRect(RECT* outRect)
+{
+    // SetRect from the mode size with m_Hwnd, or from m_WindowX/Y/W/H with m_WindowOverride when
+    // that is set; then GetClientRect overwrites it and MapWindowPoints maps it to the screen. The
+    // front buffer copy holds the adapter's monitor only, so the rect is moved by that monitor's
+    // top left corner (0, 0 on the main monitor).
+    HWND window = nullptr;
+    if (m_WindowOverride == nullptr)
+    {
+        window = m_Hwnd;
+        SetRect(outRect, 0, 0, m_Mode.Width, m_Mode.Height);
+    }
+    else
+    {
+        window = m_WindowOverride;
+        SetRect(outRect, m_WindowX, m_WindowY, m_WindowX + m_WindowW, m_WindowY + m_WindowH);
+    }
+    GetClientRect(window, outRect);
+    MapWindowPoints(window, nullptr, reinterpret_cast<POINT*>(outRect), 2);
+    MONITORINFO monitor;
+    monitor.cbSize = sizeof(monitor);
+    if (GetMonitorInfoA(m_D3D->GetAdapterMonitor(m_AdapterIndex), &monitor))
+        OffsetRect(outRect, -monitor.rcMonitor.left, -monitor.rcMonitor.top);
+}
+
 // Capture the adapter's front buffer and crop to the client area in windowed mode.
 // Retail: 0x06d13d70
 Genresult DACOM_API CDirectX9::PrintScreen(void* parentFileSystem, const char* fileName)
@@ -615,40 +677,9 @@ Genresult DACOM_API CDirectX9::PrintScreen(void* parentFileSystem, const char* f
         Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", "filename not specified", __FILE__);
         return GR_INVALID_PARMS;
     }
-    // The extension table's ids are D3DXIMAGE_FILEFORMAT.
-    char text[0x2000];
-    const char* extension = strrchr(fileName, '.');
-    if (extension == nullptr || *extension == '\0')
-    {
-        _snprintf(text, sizeof(text), "couldnt find appropriate extension for %s", fileName);
-        text[sizeof(text) - 1] = '\0';
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", text, __FILE__);
+    D3DXIMAGE_FILEFORMAT format;
+    if (!FindImageFileFormat(fileName, &format))
         return GR_GENERIC;
-    }
-    struct PrintScreenFormat
-    {
-        const char* Extension;
-        unsigned long Format;
-    };
-    const PrintScreenFormat formats[] = {
-        {".BMP", D3DXIFF_BMP}, {".JPG", D3DXIFF_JPG}, {".TGA", D3DXIFF_TGA},
-        {".PNG", D3DXIFF_PNG}, {".DDS", D3DXIFF_DDS}, {".PPM", D3DXIFF_PPM},
-        {".DIB", D3DXIFF_DIB},
-    };
-    const int FORMAT_COUNT = _countof(formats);
-    int formatIndex = 0;
-    for (formatIndex = 0; formatIndex < FORMAT_COUNT; ++formatIndex)
-    {
-        if (_stricmp(extension, formats[formatIndex].Extension) == 0)
-            break;
-    }
-    if (formatIndex >= FORMAT_COUNT)
-    {
-        _snprintf(text, sizeof(text), "couldnt find appropriate extension for %s", fileName);
-        text[sizeof(text) - 1] = '\0';
-        Rp9Fdump(FDUMP_WARNING, __LINE__, "WARNING", text, __FILE__);
-        return GR_GENERIC;
-    }
     D3DDISPLAYMODE mode;
     HRESULT hr = m_D3D->GetAdapterDisplayMode(m_AdapterIndex, &mode);
     if (hr < 0)
@@ -683,38 +714,15 @@ Genresult DACOM_API CDirectX9::PrintScreen(void* parentFileSystem, const char* f
         }
         return (Genresult)(hr);
     }
-    // Windowed (m_Mode.Fullscreen == 0): the source rect is the window's client area in screen
-    // coordinates: SetRect from the mode size with m_Hwnd, or from m_WindowX/Y/W/H with
-    // m_WindowOverride when that is set; then GetClientRect overwrites it and
-    // MapWindowPoints(window, 0, rect, 2) maps it. The front buffer copy holds the adapter's
-    // monitor only, so the rect is moved by that monitor's top left corner (0, 0 on the main
-    // monitor). Fullscreen passes no rect.
+    // Windowed: only the client area is saved. Fullscreen passes no rect.
     RECT clientRect;
     RECT* sourceRect = nullptr;
     if (m_Mode.Fullscreen == 0)
     {
         sourceRect = &clientRect;
-        HWND window = nullptr;
-        if (m_WindowOverride == nullptr)
-        {
-            window = m_Hwnd;
-            SetRect(&clientRect, 0, 0, m_Mode.Width, m_Mode.Height);
-        }
-        else
-        {
-            window = m_WindowOverride;
-            SetRect(&clientRect, m_WindowX, m_WindowY, m_WindowX + m_WindowW, m_WindowY + m_WindowH);
-        }
-        GetClientRect(window, sourceRect);
-        MapWindowPoints(window, nullptr, reinterpret_cast<POINT*>(sourceRect), 2);
-        MONITORINFO monitor;
-        monitor.cbSize = sizeof(monitor);
-        if (GetMonitorInfoA(m_D3D->GetAdapterMonitor(m_AdapterIndex), &monitor))
-            OffsetRect(sourceRect, -monitor.rcMonitor.left, -monitor.rcMonitor.top);
+        GetOutputClientRect(sourceRect);
     }
-    hr = Rp9SaveSurfaceToFileA(fileName,
-                               (D3DXIMAGE_FILEFORMAT)(formats[formatIndex].Format),
-                               surface, nullptr, sourceRect);
+    hr = Rp9SaveSurfaceToFileA(fileName, format, surface, nullptr, sourceRect);
     if (hr < 0)
     {
         FdumpHr("print_screen_save_surface: %s", hr, __LINE__, __FILE__);
