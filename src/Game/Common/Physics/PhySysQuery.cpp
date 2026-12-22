@@ -685,6 +685,20 @@ void __cdecl PhySys::GetCollisions(unsigned systemID, CollisionEvent const*& beg
     end = collisions.data() + collisions.size();
 }
 
+void PhySys_ForgetCollisions(CObject const* object)
+{
+    for (auto& [systemID, system] : g_PhysicalSystems)
+    {
+        for (PhySys::CollisionEvent& event : system.Collisions)
+        {
+            if (event.ObjectA == object)
+                event.ObjectA = nullptr;
+            if (event.ObjectB == object)
+                event.ObjectB = nullptr;
+        }
+    }
+}
+
 // Retail: 0x06288960
 bool __cdecl PhySys::AnyActive()
 {

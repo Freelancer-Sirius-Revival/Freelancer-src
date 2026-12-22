@@ -159,6 +159,9 @@ CObject::CObject(Class objectClass)
 CObject::~CObject()
 {
     RemoveFromClassList(this);
+    // Equipment with a body of its own can be destroyed while the collisions are processed.
+    if (BodyPtr != nullptr)
+        PhySys_ForgetCollisions(this);
     if (m_EngineInstanceID != INVALID_INSTANCE_INDEX)
         DALib::g_Engine->DestroyInstance(m_EngineInstanceID);
     // DetachPhantom removes the entry.

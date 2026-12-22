@@ -8,6 +8,9 @@
 
 struct IObjDB;
 
+// Sets the object to null in the collisions of the last step.
+void PhySys_ForgetCollisions(CObject const* object);
+
 namespace CmnCobject
 {
     // The database must be connected to a system.

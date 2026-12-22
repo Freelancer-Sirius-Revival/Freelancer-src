@@ -1067,6 +1067,10 @@ void CStarSystem::ProcessCollisions()
 
     for (PhySys::CollisionEvent const* event = begin; event != end; ++event)
     {
+        // An earlier collision can destroy an object of this one.
+        if (event->ObjectA == nullptr || event->ObjectB == nullptr)
+            continue;
+
         CSrvGameObject* objA;
         unsigned short subA;
         ResolveCollisionSide(event->ObjectA, event->PartIDA, &objA, &subA);

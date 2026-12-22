@@ -192,7 +192,7 @@ namespace PhySys
     };
 
     // A collision of the last step. For object B the signs of SurfaceNormal and RelativeVelocity are
-    // opposite.
+    // opposite. An object that was deleted since is null.
     struct CollisionEvent
     {
         CObject* ObjectA;

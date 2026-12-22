@@ -674,6 +674,10 @@ void ClientObjDB_ProcessCollisions()
 
     for (PhySys::CollisionEvent const* event = begin; event != end; ++event)
     {
+        // An earlier collision can destroy an object of this one.
+        if (event->ObjectA == nullptr || event->ObjectB == nullptr)
+            continue;
+
         CClientGameobj* goA = nullptr;
         unsigned short subA = 0;
         ResolveCollisionSide(event->ObjectA, event->PartIDA, &goA, &subA);
