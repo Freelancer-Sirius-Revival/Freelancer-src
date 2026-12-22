@@ -1,22 +1,15 @@
-// The inner (non-delegating) unknown that an aggregatable DACOM object embeds: a reference count
+// The inner (non-delegating) unknown that a component with an outer component embeds: a reference count
 // and the owner pointer, created with a count of 1.
 //
-// Retail: every aggregatable DACOM object carries its own copy (Thorn's spline path and script
-// engine, alchemy's CAlchemy and CFXRuntime, luaprofile's Lua object, system's container).
+// Retail: every such component carries its own copy.
 
 #pragma once
 
 #include "DACOM.h"
 
-// While the owner is not aggregated the inner unknown is also its controlling unknown; an
-// aggregating caller receives it as the inner. The owner supplies two members:
+// CAggregatedComponent (AggregatedComponent.h) wires it to a component. The owner supplies two members:
 //   Genresult NonDelegatingQueryInterface(const char* iid, void** out)   its own interfaces;
 //   void DestroyFromInner()                                              frees the owner.
-// The methods:
-//   QueryInterface  the owner's NonDelegatingQueryInterface.
-//   AddRef          ++m_RefCount, returned.
-//   Release         At zero, restore the count to one before destroying the owner, if present.
-//                   Return zero after teardown.
 template <typename Owner>
 class CDacomInnerUnknown final : public IDAComponent
 {
@@ -37,9 +30,7 @@ public:
     {
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
-        Owner* const owner = m_Owner;
-        if (owner != nullptr)
-            owner->DestroyFromInner();
+        m_Owner->DestroyFromInner();
         return 0;
     }
 

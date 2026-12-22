@@ -123,7 +123,7 @@ namespace
         if (factory == nullptr)
             return false;
         ICOManager* manager = DACOM_Acquire();
-        manager->RegisterComponent(factory, factory->Name, DACOM_REGISTER_PRIORITY_HIGHER);
+        manager->RegisterComponent(factory, name, DACOM_REGISTER_PRIORITY_HIGHER);
         factory->Release();
         return true;
     }
