@@ -89,28 +89,6 @@ namespace AlchemyImpl
         InterfaceType* Pointer = nullptr;
     };
 
-    // The owner of a library's heap map while the map is torn down: on destruction a storage
-    // pointer that is still set is cleared and handed to Owner::DestroyMapStorage.
-    template <typename Owner, typename Map>
-    struct MapStorageOwner
-    {
-        MapStorageOwner(Owner* owner, Map* storage) : OwningObject(owner), Storage(storage) {}
-        ~MapStorageOwner() noexcept(false)
-        {
-            if (Storage != nullptr)
-            {
-                Map* current = Storage;
-                Storage = nullptr;
-                OwningObject->DestroyMapStorage(current);
-            }
-        }
-        MapStorageOwner(const MapStorageOwner&) = delete;
-        MapStorageOwner& operator=(const MapStorageOwner&) = delete;
-
-        Owner* OwningObject;
-        Map* Storage;
-    };
-
     // Runs a member function of the owner on destruction unless Dismiss was called.
     template <typename OwnerType>
     struct MemberCleanup

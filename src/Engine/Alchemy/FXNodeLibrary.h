@@ -1,6 +1,6 @@
 // The node library registry shared by CAlchemy's embedded IFxNodeLibrary and the standalone
-// g_FXNodeLibrary component: an unsigned-key map owns the node prototypes, and the nodes' own
-// Next/Prev links form the borrowed insertion-order list used for enumeration and saving.
+// g_FXNodeLibrary component. A map by name hash owns the node prototypes, and a list keeps the
+// order in which they were inserted, in which they are enumerated and saved.
 //
 // Retail: alchemy.dll, Src\Alchemy\FxNodeLibrary.cpp.
 
@@ -8,24 +8,23 @@
 
 #include "AlchemyInternal.h"
 #include "Shared.h"
+
 #include <map>
+#include <vector>
 
 namespace AlchemyImpl
 {
     using ::IFxNodeLibrary;
 
-
     class NodePrototypeRegistry
     {
     public:
-        NodePrototypeRegistry()
-            : m_Entries(new PrototypeMap), m_MapOwner(this, m_Entries),
-              m_Count(0), m_Head(nullptr), m_Tail(nullptr) {}
-        ~NodePrototypeRegistry() noexcept(false);
+        NodePrototypeRegistry() = default;
         NodePrototypeRegistry(const NodePrototypeRegistry&) = delete;
         NodePrototypeRegistry& operator=(const NodePrototypeRegistry&) = delete;
 
-        IDAComponent* Find(unsigned long hash);
+        // Null when no prototype has the hash.
+        IGenericFx* Find(unsigned long hash) const;
         Genresult FindWithRef(unsigned long hash, IDAComponent** out);
         Genresult Insert(IFxNodeLibrary* library, const char* name, IDAComponent* node,
                          unsigned long* outHash);
@@ -41,20 +40,10 @@ namespace AlchemyImpl
         // untouched.
         Genresult CreateByHash(unsigned long hash, IDAComponent** out);
         void Clear();
-        void Destroy();
 
     private:
-        IDAComponent* UnlinkPrototype(IDAComponent* node);
-        using PrototypeMap = std::map<unsigned long, ComReference<IDAComponent>>;
-        friend struct MapStorageOwner<NodePrototypeRegistry, PrototypeMap>;
-        void DetachPrototypes();
-        void ClearMapEntries(PrototypeMap* storage);
-        void DestroyMapStorage(PrototypeMap* storage);
-        PrototypeMap* m_Entries;
-        MapStorageOwner<NodePrototypeRegistry, PrototypeMap> m_MapOwner;
-        unsigned long m_Count;
-        IDAComponent* m_Head;
-        IDAComponent* m_Tail;
+        std::map<unsigned long, ComReference<IGenericFx>> m_Prototypes;
+        std::vector<IGenericFx*> m_InsertionOrder;
     };
 
     class CFXNodeLibrary final : public IFxNodeLibrary
@@ -66,8 +55,6 @@ namespace AlchemyImpl
         }
         CFXNodeLibrary(const CFXNodeLibrary&) = delete;
         CFXNodeLibrary& operator=(const CFXNodeLibrary&) = delete;
-
-        ~CFXNodeLibrary() noexcept(false);
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; }

@@ -93,15 +93,6 @@ namespace AlchemyImpl
         return std::strcmp(left, right) == 0;
     }
 
-    // The node library lookup's tail: the found entry's prototype is cloned
-    // (IGenericFx::CloneNode) into out, with no QueryInterface, and that result is
-    // returned as is.
-    Genresult InstantiateFromNodeLibPrototype(IDAComponent* prototype, IDAComponent** out)
-    {
-        return AsFXNode(prototype)->CloneNode(out);
-    }
-
-
     IAlchemy* g_EffectAlchemy = nullptr;
     IFxNodeLibrary* g_EffectNodeLibrary = nullptr;
     // The runtime borrows the client's factory. GetMeshFactory returns an owned reference.

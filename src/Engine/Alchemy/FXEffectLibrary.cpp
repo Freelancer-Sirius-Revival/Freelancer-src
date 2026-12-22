@@ -11,8 +11,8 @@
 #include "FXEffectObject.h"
 #include "Decomp/BitCast.h"
 
+#include <algorithm>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <new>
 
@@ -20,11 +20,6 @@ namespace AlchemyImpl
 {
     // The UTF folder of the effect library file.
     static const char ALE_NODE_NAME[] = "ALEffectLib";
-
-    CFXEffectLibrary::~CFXEffectLibrary() noexcept(false)
-    {
-        DetachEffectList();
-    }
 
     // Retail: 0x062229f0
     Genresult DACOM_API CFXEffectLibrary::QueryInterface(const char* iid, void** out)
@@ -46,8 +41,7 @@ namespace AlchemyImpl
         // teardown and operator delete.
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
-        this->~CFXEffectLibrary();
-        ::operator delete(this);
+        delete this;
         return 0;
     }
 
@@ -59,20 +53,15 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The unsigned-key map owns archetypes; each stable map
-    // record also carries borrowed Next/Prev links for insertion-order iteration.
-    // Temporary smart-pointer copies preserve the individual reference calls.
     // Retail: 0x0621fd50
     Genresult DACOM_API CFXEffectLibrary::InsertArchetype(IFxEffectArchetype* archetype,
                                                           unsigned long* outHash)
     {
         const unsigned long hash = g_EffectAlchemy->HashNodeName(archetype->GetName());
-        ComReference<IFxEffectArchetype> existing;
-        if (FindByHash(hash, &existing.Pointer) >= 0)
+        IFxEffectArchetype* const existing = Find(hash);
+        if (existing != nullptr)
         {
-            const char* newName = archetype->GetName();
-            const char* existingName = existing.Pointer->GetName();
-            if (std::strcmp(existingName, newName) != 0)
+            if (std::strcmp(existing->GetName(), archetype->GetName()) != 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                       __FILE__, __LINE__, "Different name generates same Hash");
@@ -81,61 +70,19 @@ namespace AlchemyImpl
         }
         if (outHash != nullptr)
             *outHash = hash;
-        ALELibEntry* inserted = nullptr;
-        {
-            ComReference<IFxEffectArchetype> owner(archetype);
-            {
-                ALELibEntry pair(owner);
-                ArchetypeMap::iterator position = m_Entries->lower_bound(hash);
-                if (position == m_Entries->end() || position->first != hash)
-                {
-                    ArchetypeMap::iterator entry = m_Entries->emplace_hint(position, hash, pair);
-                    inserted = &entry->second;
-                }
-            }
-        }
-        if (inserted == nullptr)
-            return GR_GENERIC;
-        inserted->Next = nullptr;
-        if (m_Tail != nullptr)
-        {
-            m_Tail->Next = inserted;
-            inserted->Prev = m_Tail;
-        }
-        else
-        {
-            inserted->Prev = nullptr;
-            m_Head = inserted;
-        }
-        m_Tail = inserted;
-        ++m_EntryCount;
+        m_Archetypes.emplace(hash, ComReference<IFxEffectArchetype>(archetype));
+        m_InsertionOrder.push_back(archetype);
         return GR_OK;
     }
 
     // Retail: 0x0621ff90
     Genresult DACOM_API CFXEffectLibrary::RemoveByHash(unsigned long hash)
     {
-        ArchetypeMap::iterator found = m_Entries->find(hash);
-        if (found == m_Entries->end())
+        const auto entry = m_Archetypes.find(hash);
+        if (entry == m_Archetypes.end())
             return GR_GENERIC;
-        ALELibEntry* entry = &found->second;
-        ALELibEntry* prev = entry->Prev;
-        ALELibEntry* next = entry->Next;
-        if (prev != nullptr)
-            prev->Next = next;
-        else
-            m_Head = next;
-        if (next != nullptr)
-            next->Prev = prev;
-        else
-            m_Tail = prev;
-        entry->Prev = nullptr;
-        entry->Next = nullptr;
-        {
-            ArchetypeMap::node_type removed = m_Entries->extract(found);
-            removed.mapped().Reference.Reset();
-        }
-        --m_EntryCount;
+        m_InsertionOrder.erase(std::find(m_InsertionOrder.begin(), m_InsertionOrder.end(), entry->second.Pointer));
+        m_Archetypes.erase(entry);
         return GR_OK;
     }
 
@@ -179,11 +126,10 @@ namespace AlchemyImpl
         chunk.OpenChunk(filesys, ALE_NODE_NAME, true);
         const unsigned long versionBits = ALE_VERSION11_BITS;
         chunk.WriteBytes(&versionBits, sizeof(versionBits));
-        chunk.WriteBytes(&m_EntryCount, sizeof(m_EntryCount));
-        ALELibEntry* entry = m_Head;
-        while (entry != nullptr)
+        const unsigned long count = (unsigned long)m_InsertionOrder.size();
+        chunk.WriteBytes(&count, sizeof(count));
+        for (IFxEffectArchetype* archetype : m_InsertionOrder)
         {
-            IFxEffectArchetype* archetype = entry->Reference.Pointer;
             chunk.WriteString(archetype->GetName());
             ALEEffectHeader header;
             archetype->GetHeader16(&header);
@@ -205,7 +151,6 @@ namespace AlchemyImpl
                 archetype->GetRec8((unsigned long)index, &rec);
                 chunk.WriteBytes(&rec, sizeof(rec));
             }
-            entry = entry->Next;
         }
         chunk.OpenNode(ALE_LEAVE_NODE);
         chunk.CloseChunk();
@@ -289,8 +234,8 @@ namespace AlchemyImpl
     // Retail: 0x06220600
     Genresult DACOM_API CFXEffectLibrary::ClearEffects()
     {
-        m_EntryCount = 0;
-        ClearEffectList();
+        m_InsertionOrder.clear();
+        m_Archetypes.clear();
         return GR_OK;
     }
 
@@ -299,12 +244,10 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXEffectLibrary::EnumerateArchetypes(EffectLibraryEnumCallback callback,
                                                             void* context)
     {
-        ALELibEntry* entry = m_Head;
-        while (entry != nullptr)
+        for (IFxEffectArchetype* archetype : m_InsertionOrder)
         {
-            if (callback(entry->Reference.Pointer, context) != 0)
+            if (callback(archetype, context) != 0)
                 break;
-            entry = entry->Next;
         }
         return GR_OK;
     }
@@ -314,13 +257,18 @@ namespace AlchemyImpl
     // Retail: 0x06220760
     Genresult DACOM_API CFXEffectLibrary::FindByHash(unsigned long hash, IFxEffectArchetype** out)
     {
-        ArchetypeMap::iterator entry = m_Entries->find(hash);
-        if (entry == m_Entries->end())
+        IFxEffectArchetype* const found = Find(hash);
+        if (found == nullptr)
             return GR_GENERIC;
-        IFxEffectArchetype* found = entry->second.Reference.Pointer;
-        *out = found;
         found->AddRef();
+        *out = found;
         return GR_OK;
+    }
+
+    IFxEffectArchetype* CFXEffectLibrary::Find(unsigned long hash) const
+    {
+        const auto entry = m_Archetypes.find(hash);
+        return entry == m_Archetypes.end() ? nullptr : entry->second.Pointer;
     }
 
     // Return the original name or a borrowed pointer into the shared suffix buffer.
@@ -331,7 +279,7 @@ namespace AlchemyImpl
         char base[0x100];
         char ext[0x20];
         int suffix = 0;
-        while (ContainsHash(HashNameCRC(currentName)))
+        while (Find(HashNameCRC(currentName)) != nullptr)
         {
             if (suffix == 0)
             {
@@ -364,54 +312,9 @@ namespace AlchemyImpl
     Genresult DACOM_API CFXEffectLibrary::RemapAllRec16FieldD(unsigned long oldID,
                                                                unsigned long newID)
     {
-        ALELibEntry* entry = m_Head;
-        while (entry != nullptr)
-        {
-            entry->Reference.Pointer->RemapRec16FieldD(oldID, newID);
-            entry = entry->Next;
-        }
+        for (IFxEffectArchetype* archetype : m_InsertionOrder)
+            archetype->RemapRec16FieldD(oldID, newID);
         return GR_OK;
-    }
-
-    unsigned char CFXEffectLibrary::ContainsHash(unsigned long hash) const
-    {
-        return m_Entries->find(hash) != m_Entries->end() ? 1 : 0;
-    }
-
-    void CFXEffectLibrary::DetachEffectList()
-    {
-        while (m_Head != nullptr)
-        {
-            ALELibEntry* entry = m_Head;
-            m_Head = entry->Next;
-            entry->Next = nullptr;
-            entry->Prev = nullptr;
-        }
-        m_Tail = nullptr;
-    }
-
-    // Release archetypes in descending hash order before erasing the map entries.
-    void CFXEffectLibrary::ClearMapEntries(ArchetypeMap* storage)
-    {
-        for (ArchetypeMap::reverse_iterator entry = storage->rbegin();
-             entry != storage->rend(); ++entry)
-        {
-            entry->second.Reference.Reset();
-        }
-        storage->clear();
-    }
-
-    void CFXEffectLibrary::DestroyMapStorage(ArchetypeMap* storage)
-    {
-        ClearMapEntries(storage);
-        delete storage;
-        m_Entries = nullptr;
-    }
-
-    void CFXEffectLibrary::ClearEffectList()
-    {
-        DetachEffectList();
-        ClearMapEntries(m_Entries);
     }
 
 } // namespace AlchemyImpl

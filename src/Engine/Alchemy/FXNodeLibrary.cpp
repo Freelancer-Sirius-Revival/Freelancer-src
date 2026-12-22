@@ -9,10 +9,9 @@
 #include "Shared.h"
 #include "GenericFXObjectBase.h"
 
+#include <algorithm>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
-#include <new>
 #include <string>
 
 namespace AlchemyImpl
@@ -20,32 +19,13 @@ namespace AlchemyImpl
     // The UTF folder of the node library file.
     static const char NODE_LIB_NAME[] = "AlchemyNodeLibrary";
 
-    // Types and helpers local to this file.
-    namespace
+    IGenericFx* NodePrototypeRegistry::Find(unsigned long hash) const
     {
-        template <typename InterfaceType>
-        struct LoadedInterfaceReference
-        {
-            LoadedInterfaceReference() : Value(nullptr) {}
-            ~LoadedInterfaceReference()
-            {
-                if (Value != nullptr)
-                    Value->Release();
-            }
-            LoadedInterfaceReference(const LoadedInterfaceReference&) = delete;
-            LoadedInterfaceReference& operator=(const LoadedInterfaceReference&) = delete;
-
-            InterfaceType* Value;
-        };
-    } // namespace
-
-    IDAComponent* NodePrototypeRegistry::Find(unsigned long hash)
-    {
-        PrototypeMap::iterator entry = m_Entries->find(hash);
-        return entry == m_Entries->end() ? nullptr : entry->second.Pointer;
+        const auto entry = m_Prototypes.find(hash);
+        return entry == m_Prototypes.end() ? nullptr : entry->second.Pointer;
     }
 
-    // Write prototypes in sibling order. A failed write leaves the return code at GR_OK.
+    // The result is GR_OK even when a write fails.
     Genresult NodePrototypeRegistry::Save(IFileSystem* filesys)
     {
         ALEChunk chunk;
@@ -55,13 +35,10 @@ namespace AlchemyImpl
         chunk.OpenChunk(filesys, NODE_LIB_NAME, true);
         const unsigned long versionBits = ALE_VERSION11_BITS;
         chunk.WriteBytes(&versionBits, sizeof(versionBits));
-        chunk.WriteBytes(&m_Count, sizeof(m_Count));
-        IDAComponent* node = m_Head;
-        while (node != nullptr)
-        {
-            WriteNodeLibProperties(&chunk, node);
-            node = AsFXNode(node)->GetNextSibling();
-        }
+        const unsigned long count = (unsigned long)m_InsertionOrder.size();
+        chunk.WriteBytes(&count, sizeof(count));
+        for (IGenericFx* prototype : m_InsertionOrder)
+            WriteNodeLibProperties(&chunk, prototype);
         chunk.OpenNode(ALE_LEAVE_NODE);
         chunk.CloseChunk();
         return GR_OK;
@@ -105,19 +82,17 @@ namespace AlchemyImpl
 
     Genresult NodePrototypeRegistry::CreateByHash(unsigned long hash, IDAComponent** out)
     {
-        IDAComponent* prototype = Find(hash);
-        if (prototype == nullptr)
-            return GR_ALE_CREATE_FAIL;
-        return InstantiateFromNodeLibPrototype(prototype, out);
+        IGenericFx* const prototype = Find(hash);
+        return prototype == nullptr ? GR_ALE_CREATE_FAIL : prototype->CloneNode(out);
     }
 
     Genresult NodePrototypeRegistry::FindWithRef(unsigned long hash, IDAComponent** out)
     {
-        PrototypeMap::iterator entry = m_Entries->find(hash);
-        if (entry == m_Entries->end())
+        IGenericFx* const prototype = Find(hash);
+        if (prototype == nullptr)
             return GR_ALE_CREATE_FAIL;
-        *out = entry->second.Pointer;
-        entry->second.Pointer->AddRef();
+        prototype->AddRef();
+        *out = prototype;
         return GR_OK;
     }
 
@@ -143,132 +118,38 @@ namespace AlchemyImpl
         AsFXNode(node)->SetInstanceName(name);
         if (outHash != nullptr)
             *outHash = hash;
-        bool inserted = false;
-        {
-            ComReference<IDAComponent> owner(node);
-            {
-                ComReference<IDAComponent> pair(owner);
-                PrototypeMap::iterator position = m_Entries->lower_bound(hash);
-                if (position == m_Entries->end() || position->first != hash)
-                {
-                    m_Entries->emplace_hint(position, hash, pair);
-                    inserted = true;
-                }
-            }
-        }
-        if (!inserted)
+        IGenericFx* const prototype = AsFXNode(node);
+        if (!m_Prototypes.emplace(hash, ComReference<IGenericFx>(prototype)).second)
             return GR_GENERIC;
-
-        AsFXNode(node)->SetNextSibling(nullptr);
-        if (m_Tail != nullptr)
-        {
-            AsFXNode(m_Tail)->SetNextSibling(node);
-            AsFXNode(node)->SetPrevSibling(m_Tail);
-        }
-        else
-        {
-            AsFXNode(node)->SetPrevSibling(nullptr);
-            m_Head = node;
-        }
-        m_Tail = node;
-        ++m_Count;
+        m_InsertionOrder.push_back(prototype);
         return GR_OK;
     }
 
-    IDAComponent* NodePrototypeRegistry::UnlinkPrototype(IDAComponent* node)
-    {
-        IDAComponent* prev = AsFXNode(node)->GetPrevSibling();
-        IDAComponent* next = AsFXNode(node)->GetNextSibling();
-        if (prev != nullptr)
-            AsFXNode(prev)->SetNextSibling(next);
-        else
-            m_Head = next;
-        if (next != nullptr)
-            AsFXNode(next)->SetPrevSibling(prev);
-        else
-            m_Tail = prev;
-        AsFXNode(node)->SetPrevSibling(nullptr);
-        AsFXNode(node)->SetNextSibling(nullptr);
-        return next;
-    }
-
-    // Hash zero cannot be removed individually. Unlink the prototype before releasing it.
+    // Hash 0 cannot be removed.
     Genresult NodePrototypeRegistry::Remove(unsigned long hash)
     {
-        PrototypeMap::iterator entry = m_Entries->find(hash);
-        if (entry == m_Entries->end() || entry->first == 0)
+        const auto entry = m_Prototypes.find(hash);
+        if (entry == m_Prototypes.end() || hash == 0)
             return GR_GENERIC;
-        UnlinkPrototype(entry->second.Pointer);
-        {
-            PrototypeMap::node_type removed = m_Entries->extract(entry);
-            removed.mapped().Reset();
-        }
-        --m_Count;
+        m_InsertionOrder.erase(std::find(m_InsertionOrder.begin(), m_InsertionOrder.end(), entry->second.Pointer));
+        m_Prototypes.erase(entry);
         return GR_OK;
     }
 
     Genresult NodePrototypeRegistry::Enumerate(NodeLibraryEnumCallback callback, void* context)
     {
-        IDAComponent* node = m_Head;
-        while (node != nullptr)
+        for (IGenericFx* prototype : m_InsertionOrder)
         {
-            if (callback(node, context) != 0)
+            if (callback(prototype, context) != 0)
                 break;
-            node = AsFXNode(node)->GetNextSibling();
         }
         return GR_OK;
     }
 
-    NodePrototypeRegistry::~NodePrototypeRegistry() noexcept(false)
-    {
-        if (m_MapOwner.Storage != nullptr)
-            Destroy();
-    }
-
-    void NodePrototypeRegistry::Destroy()
-    {
-        // Map-only ownership is consumed before the detachment callbacks.
-        // m_Entries remains published until all releases and deletion succeed.
-        MapStorageOwner<NodePrototypeRegistry, PrototypeMap> storage(this, m_MapOwner.Storage);
-        m_MapOwner.Storage = nullptr;
-        DetachPrototypes();
-    }
-
-    void NodePrototypeRegistry::DetachPrototypes()
-    {
-        while (m_Head != nullptr)
-        {
-            IDAComponent* node = m_Head;
-            m_Head = AsFXNode(node)->GetNextSibling();
-            AsFXNode(node)->SetNextSibling(nullptr);
-            AsFXNode(node)->SetPrevSibling(nullptr);
-        }
-        m_Tail = nullptr;
-    }
-
-    // Drop references in descending hash order before erasing the prototypes.
-    void NodePrototypeRegistry::ClearMapEntries(PrototypeMap* storage)
-    {
-        for (PrototypeMap::reverse_iterator entry = storage->rbegin();
-             entry != storage->rend(); ++entry)
-        {
-            entry->second.Reset();
-        }
-        storage->clear();
-    }
-
-    void NodePrototypeRegistry::DestroyMapStorage(PrototypeMap* storage)
-    {
-        ClearMapEntries(storage);
-        delete storage;
-        m_Entries = nullptr;
-    }
-
     void NodePrototypeRegistry::Clear()
     {
-        DetachPrototypes();
-        ClearMapEntries(m_Entries);
-        m_Count = 0;
+        m_InsertionOrder.clear();
+        m_Prototypes.clear();
     }
 
     // The shared embedded/standalone loader retains one IFxNode and
@@ -304,13 +185,13 @@ namespace AlchemyImpl
                 break;
             FixColideFieldAlias(name);
 
-            LoadedInterfaceReference<IDAComponent> created;
-            LoadedInterfaceReference<IGenericFx> fx;
+            ComReference<IDAComponent> created;
+            ComReference<IGenericFx> fx;
             ComponentDesc desc;
             desc.Size = sizeof(desc);
             desc.InterfaceName = name;
             result = DACOM_Acquire()->CreateInstance(
-                &desc, reinterpret_cast<void**>(&created.Value));
+                &desc, reinterpret_cast<void**>(&created.Pointer));
             if (result < 0)
             {
                 const std::string message = std::string("Unable to create instance of node \"") +
@@ -320,8 +201,8 @@ namespace AlchemyImpl
                 break;
             }
 
-            result = created.Value->QueryInterface(
-                IID_IFxNode, reinterpret_cast<void**>(&fx.Value));
+            result = created.Pointer->QueryInterface(
+                IID_IFxNode, reinterpret_cast<void**>(&fx.Pointer));
             if (result < 0)
             {
                 const std::string message = std::string("DACOM class \"") + name +
@@ -331,18 +212,18 @@ namespace AlchemyImpl
                 break;
             }
 
-            LoadedInterfaceReference<IFxNodePropertySet> set;
-            fx.Value->GetPropertySet(&set.Value);
-            ReadNodeLibProperties(&chunk, set.Value, versionBits);
+            ComReference<IFxNodePropertySet> set;
+            fx.Pointer->GetPropertySet(&set.Pointer);
+            ReadNodeLibProperties(&chunk, set.Pointer, versionBits);
             const char* currentName = nullptr;
-            set.Value->GetPropName(NODE_NAME_HASH, &currentName);
+            set.Pointer->GetPropName(NODE_NAME_HASH, &currentName);
             if (currentName == nullptr || currentName[0] == '\0')
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                       __FILE__, __LINE__, "This node has empty name. Alchemy give new name for this node.");
                 currentName = "unnamed";
                 unsigned long suffix = 0;
-                while (m_Entries->find(library->HashNodeName(currentName)) != m_Entries->end())
+                while (Find(library->HashNodeName(currentName)) != nullptr)
                 {
                     // The inline loader starts from the fixed literal "unnamed":
                     // every collision retains this base and an empty extension.
@@ -351,17 +232,15 @@ namespace AlchemyImpl
                     std::sprintf(g_ResolvedName, "unnamed#%d", (int)suffix);
                     currentName = g_ResolvedName;
                 }
-                set.Value->SetPropName(NODE_NAME_HASH, currentName);
-                set.Value->GetPropName(NODE_NAME_HASH, &currentName);
+                set.Pointer->SetPropName(NODE_NAME_HASH, currentName);
+                set.Pointer->GetPropName(NODE_NAME_HASH, &currentName);
             }
-            result = library->InsertNode(currentName, fx.Value, nullptr);
+            result = library->InsertNode(currentName, fx.Pointer, nullptr);
         }
         filesys->OpenNode(ALE_LEAVE_NODE);
         chunk.CloseChunk();
         return result;
     }
-
-    CFXNodeLibrary::~CFXNodeLibrary() noexcept(false) {}
 
     // Retail: 0x0622afe0
     Genresult DACOM_API CFXNodeLibrary::QueryInterface(const char* iid, void** out)
@@ -385,8 +264,7 @@ namespace AlchemyImpl
         // before the teardown.
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
-        this->~CFXNodeLibrary();
-        ::operator delete(this);
+        delete this;
         return 0;
     }
 

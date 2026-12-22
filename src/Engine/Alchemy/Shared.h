@@ -75,10 +75,6 @@ namespace AlchemyImpl
     void FdumpDrawContextError(const char* file, int line, const char* message);
     bool NameEqual(const char* left, const char* right);
 
-    // A node library lookup's hit: the prototype's IGenericFx::CloneNode. The entry's name
-    // is the instance-name key, not a DACOM class name.
-    Genresult InstantiateFromNodeLibPrototype(IDAComponent* prototype, IDAComponent** out);
-
     // Defined in GenericFXObjectBase.h, which includes this header.
     class CGenericFXObjectBase;
 

@@ -192,7 +192,6 @@ namespace AlchemyImpl
         // callback and detach.
         SubmitNodeChain(AsFXNode(m_InitNode)->GetFirstChild());
         initNodeOwner.Release();
-        m_NodeRegistry.Destroy();
     }
 
     // Retail: 0x06204260

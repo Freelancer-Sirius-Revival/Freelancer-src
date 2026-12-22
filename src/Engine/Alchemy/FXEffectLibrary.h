@@ -6,7 +6,9 @@
 #pragma once
 
 #include "AlchemyInternal.h"
+
 #include <map>
+#include <vector>
 
 namespace AlchemyImpl
 {
@@ -14,14 +16,11 @@ namespace AlchemyImpl
     {
     public:
         CFXEffectLibrary()
-            : m_RefCount(1), m_Entries(new ArchetypeMap), m_MapOwner(this, m_Entries),
-              m_Head(nullptr), m_Tail(nullptr), m_EntryCount(0)
+            : m_RefCount(1)
         {
         }
         CFXEffectLibrary(const CFXEffectLibrary&) = delete;
         CFXEffectLibrary& operator=(const CFXEffectLibrary&) = delete;
-
-        ~CFXEffectLibrary() noexcept(false);
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
@@ -46,31 +45,14 @@ namespace AlchemyImpl
         }
 
     private:
-        struct ALELibEntry
-        {
-            explicit ALELibEntry(const ComReference<IFxEffectArchetype>& value)
-                : Next(nullptr), Prev(nullptr), Reference(value) {}
-            ALELibEntry* Next;
-            ALELibEntry* Prev;
-            ComReference<IFxEffectArchetype> Reference;
-        };
-
-        using ArchetypeMap = std::map<unsigned long, ALELibEntry>;
-        friend struct MapStorageOwner<CFXEffectLibrary, ArchetypeMap>;
-
-        unsigned char ContainsHash(unsigned long hash) const;
-
-        void ClearEffectList();
-        void DetachEffectList();
-        void ClearMapEntries(ArchetypeMap* storage);
-        void DestroyMapStorage(ArchetypeMap* storage);
+        // Null when no archetype has the hash.
+        IFxEffectArchetype* Find(unsigned long hash) const;
 
         unsigned long m_RefCount;
-        ArchetypeMap* m_Entries;
-        MapStorageOwner<CFXEffectLibrary, ArchetypeMap> m_MapOwner;
-        ALELibEntry* m_Head;
-        ALELibEntry* m_Tail;
-        unsigned long m_EntryCount;
+        // By the hash of the name.
+        std::map<unsigned long, ComReference<IFxEffectArchetype>> m_Archetypes;
+        // The order of enumeration and of the saved file.
+        std::vector<IFxEffectArchetype*> m_InsertionOrder;
     };
 
 } // namespace AlchemyImpl
