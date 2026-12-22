@@ -54,11 +54,7 @@ namespace AlchemyImpl
         void OnPropertySetChanged() override;
 
     private:
-        static void ForwardEffectFloat(IFxEffect* effect,
-                                       Genresult (DACOM_API IFxEffect::*method)(float),
-                                       const float& value);
-        void ForwardChildFloat(Genresult (DACOM_API IFxEffect::*method)(float),
-                               const float& value);
+        void SetChildValue(Genresult (DACOM_API IFxEffect::*method)(float), float value);
 
         CFXParticleAppearancePropertySet* ParticleProps() const
         {
@@ -69,7 +65,7 @@ namespace AlchemyImpl
         CFXParticleAppearancePropertySet* m_ParticlePropertySet;
 
         // Move, orient, hand the life effect its transform.
-        __declspec(noinline) void IntegrateRecord(PooledParticle* record, const float& dt);
+        void IntegrateRecord(PooledParticle* record, float dt);
         // On the node's list: unlink, tear the record down (inside
         // ReleaseAppearancePoolItem) and give it back to the pool. Returns the next record.
         PooledParticle* EraseRecord(PooledParticle* record);

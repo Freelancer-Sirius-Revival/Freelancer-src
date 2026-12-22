@@ -8,7 +8,6 @@
 #include "FXEffectObject.h"
 #include "AlDrawContext.h"
 #include "FXBillboardAppearance.h"
-#include "FXParticleAppearance.h"
 #include "Emitters.h"
 #include "Shared.h"
 
@@ -99,29 +98,5 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The callers compare a field through x87, then forward its raw bits.
-    __declspec(noinline) void CFXParticleAppearance::ForwardEffectFloat(
-        IFxEffect* effect, Genresult (DACOM_API IFxEffect::*method)(float),
-        const float& value)
-    {
-        (effect->*method)(value);
-    }
-
-    // The callers first store through x87 in their own translation unit, then pass the
-    // original parameter by reference to this pure forwarding walk.
-    __declspec(noinline) void CFXParticleAppearance::ForwardChildFloat(
-        Genresult (DACOM_API IFxEffect::*method)(float), const float& value)
-    {
-        PooledParticle* record = m_InstanceListHead;
-        while (record != nullptr)
-        {
-            ParticleAppRecord* const r = static_cast<ParticleAppRecord*>(record);
-            if (r->LifeEffect != nullptr)
-                (r->LifeEffect->*method)(value);
-            if (r->DeathEffect != nullptr)
-                (r->DeathEffect->*method)(value);
-            record = record->Next;
-        }
-    }
 }
 #pragma float_control(pop)

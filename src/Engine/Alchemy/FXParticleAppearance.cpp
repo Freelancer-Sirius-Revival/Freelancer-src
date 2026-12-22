@@ -9,8 +9,6 @@
 #include "FXEffectObject.h"
 
 #include "Shared.h"
-#include "MathKernels.h"
-#include "Decomp/BitCast.h"
 
 #include <cmath>
 #include <cstdint>
@@ -35,34 +33,13 @@ namespace AlchemyImpl
         // blend growing by dt plus SMOOTH_ROTATION_BLEND_STEP each update.
         constexpr float SMOOTH_ROTATION_MIN_SPEED = 0.5f;
         constexpr float SMOOTH_ROTATION_BLEND_STEP = 0.01f;
-        // UseDynamicRotation's twist about z: about -pi/4 (-0.7853981573134661), slightly
-        // off the true -pi/4. Double bits.
-        constexpr unsigned long long DYNAMIC_ROTATION_TWIST_BITS = 0xbfe921fb51000000ull;
+        // UseDynamicRotation's further turn about z in that case: -pi/2.
+        constexpr float DYNAMIC_ROTATION_TWIST = -1.5707963f;
     } // namespace
 
     // Helpers local to this file.
     namespace
     {
-        // The compare raises INVALID for quiet NaNs and still treats unordered as
-        // unequal. Plain != compiles to a quiet compare, so keep ordered relational
-        // comparisons. Release /O2 reverses constant/field operands and x87 condition flags
-        // without this scope.
-#pragma optimize("", off)
-#pragma float_control(except, on, push)
-        __declspec(noinline) bool IsNonunitParticleField(const float& value)
-        {
-            return value <= 1.0f ? value < 1.0f : true;
-        }
-
-        // Preserve the cleared DeathEffect at the reciprocal's FP exception point.
-        __declspec(noinline) void InitializeParticleReciprocal(ParticleAppRecord& record)
-        {
-            record.DeathEffect = nullptr;
-            record.InvDuration = 1.0f / record.Duration;
-        }
-#pragma float_control(pop)
-#pragma optimize("", on)
-
         // The class table, walked after the base table.
         const NodePropertyRow PARTICLE_PROPERTY_ROWS[] = {
             {"ParticleApp_LifeName", PARTICLE_LIFE_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
@@ -253,161 +230,23 @@ namespace AlchemyImpl
             bool ReleaseOnDestruction;
         };
 
-        CI3DMathEngine* ParticleMath()
+        // The rotation by angle about axis; the identity for a zero axis.
+        Quaternion RotationAboutAxis(const Vector& axis, float angle)
         {
-            CI3DMathEngine* math = Shared3DMath();
-            return math;
+            const Vector v = Normalize(axis) * std::sin(angle * 0.5f);
+            return {std::cos(angle * 0.5f), v.x, v.y, v.z};
         }
-
-        // Preserve aliased inputs until the service returns.
-        // Retail: 0x062307f0
-        void MultiplyParticleQuaternions(Quaternion& out, const Quaternion& a,
-            const Quaternion& b)
-        {
-            Quaternion product;
-            ParticleMath()->MulQuat(product, a, b);
-            out = product;
-        }
-
-#pragma optimize("", off)
-#pragma float_control(except, on, push)
-        // The Newton terms retain lengthSquared; only the integer seed sees its float store.
-        __declspec(noinline) double ParticleInverseSqrt(const double& lengthSquared)
-        {
-            const float roundedLengthSquared = (float)lengthSquared;
-            return AppearanceInverseLength(lengthSquared, roundedLengthSquared);
-        }
-
-        // Retains the complete XYZ sum through its square root.
-        // Retail: 0x06230690
-        __declspec(noinline) double ParticleAxisLength(const float* axis)
-        {
-            const double z = axis[2];
-            const double y = axis[1];
-            const double x = axis[0];
-            const double squareX = x * x;
-            const double squareY = y * y;
-            const double sumXy = squareX + squareY;
-            const double squareZ = z * z;
-            const double lengthSquared = sumXy + squareZ;
-            return ComputeAlchemyFpuSquareRoot(lengthSquared);
-        }
-
-        // All three Z/Y/X products are calculated before the X/Y/Z stores.
-        __declspec(noinline) void ScaleParticleQuaternionVector(Quaternion& out,
-            const float* axis, const float& scale)
-        {
-            const double z = (double)scale * axis[2];
-            const double y = (double)scale * axis[1];
-            const double x = (double)scale * axis[0];
-            StoreAlchemyFpuFloat(out.x, x);
-            StoreAlchemyFpuFloat(out.y, y);
-            StoreAlchemyFpuFloat(out.z, z);
-        }
-#pragma float_control(pop)
-#pragma optimize("", on)
-
-        double ParticleTwistAngle()
-        {
-            return BitCast<double>(DYNAMIC_ROTATION_TWIST_BITS);
-        }
-
-        // One sphere of GetBoundingSphere's merge, after the first: out grows to hold child.
-        // inlineLength selects the death-effect shape (an inline (y*y + z*z) + x*x sum,
-        // rounded to float) over the life-effect shape (x*x + y*y + z*z); the arithmetic is
-        // otherwise the same.
-#pragma optimize("", off)
-#pragma float_control(except, on, push)
-        __declspec(noinline) void MergeParticleSphere(BoundingSphere* out,
-                                                       const BoundingSphere* child,
-                                                       bool inlineLength)
-        {
-            // Z/Y/X are calculated before the three X/Y/Z float stores.
-            const double differenceZ = (double)child->Center.z - out->Center.z;
-            const double differenceY = (double)child->Center.y - out->Center.y;
-            const double differenceX = (double)child->Center.x - out->Center.x;
-            float d[3];
-            StoreAlchemyFpuFloat(d[0], differenceX);
-            StoreAlchemyFpuFloat(d[1], differenceY);
-            StoreAlchemyFpuFloat(d[2], differenceZ);
-            double lenSq;
-            if (inlineLength)
-            {
-                const double squareY = (double)d[1] * d[1];
-                const double squareZ = (double)d[2] * d[2];
-                const double sumYz = squareY + squareZ;
-                const double squareX = (double)d[0] * d[0];
-                const float roundedLength = (float)(sumYz + squareX);
-                lenSq = roundedLength;
-            }
-            else
-            {
-                const double z = d[2];
-                const double y = d[1];
-                const double x = d[0];
-                const double squareX = x * x;
-                const double squareY = y * y;
-                const double sumXy = squareX + squareY;
-                const double squareZ = z * z;
-                lenSq = sumXy + squareZ;
-            }
-            const double dist = ParticleInverseSqrt(lenSq) * lenSq;
-            const volatile float roundedDist = (float)dist;
-            // Containment only for an ordered less on the unrounded sum.
-            if (dist + out->Radius < child->Radius)
-            {
-                *out = *child;
-                return;
-            }
-            // Returns only for an ordered less, using the stored distance.
-            if ((double)child->Radius + roundedDist < out->Radius)
-                return;
-            const float newRadius = (float)(
-                (((double)child->Radius + roundedDist) + out->Radius) * 0.5);
-            // An ordered less-or-equal skips the shift; unordered shifts.
-            if (!((double)roundedDist <= BOUNDS_MERGE_MIN_DISTANCE))
-            {
-                const double inv = 1.0 / roundedDist;
-                StoreAlchemyFpuFloat(d[0], inv * d[0]);
-                StoreAlchemyFpuFloat(d[1], inv * d[1]);
-                StoreAlchemyFpuFloat(d[2], inv * d[2]);
-                const float step = (float)((double)newRadius - out->Radius);
-                const double productZ = (double)step * d[2];
-                const double productY = (double)step * d[1];
-                const double productX = (double)step * d[0];
-                float offset[3];
-                StoreAlchemyFpuFloat(offset[0], productX);
-                StoreAlchemyFpuFloat(offset[1], productY);
-                StoreAlchemyFpuFloat(offset[2], productZ);
-                StoreAlchemyFpuFloat(out->Center.x, (double)offset[0] + out->Center.x);
-                StoreAlchemyFpuFloat(out->Center.y, (double)offset[1] + out->Center.y);
-                StoreAlchemyFpuFloat(out->Center.z, (double)offset[2] + out->Center.z);
-            }
-            out->Radius = newRadius;
-        }
-#pragma float_control(pop)
-#pragma optimize("", on)
     } // namespace
 
     // Moves the record and poses its life effect (SetTransform).
-    //   UseDynamicRotation: orient along the velocity (fast rsqrt; |N.y| <
-    //     DYNAMIC_ROTATION_MAX_ABS_Y picks the axis, otherwise a -pi/4 twist about z is
-    //     applied).
-    //   SmoothRotation: speed < SMOOTH_ROTATION_MIN_SPEED slerps towards identity by
-    //     (dt + Blend) + SMOOTH_ROTATION_BLEND_STEP,
-    //     else by speed * dt, clamped to 1; Blend is zeroed first.
-#pragma float_control(except, on, push)
+    //   UseDynamicRotation: turns the effect's y axis into the flight direction.
+    //   SmoothRotation: follows that rotation by speed * dt of the way, and turns back
+    //     towards identity below SMOOTH_ROTATION_MIN_SPEED.
     // Retail: 0x0622ff00
-    __declspec(noinline) void CFXParticleAppearance::IntegrateRecord(PooledParticle* record,
-                                                                 const float& dt)
+    void CFXParticleAppearance::IntegrateRecord(PooledParticle* record, float dt)
     {
         ParticleAppRecord* const r = AsParticleRecord(record);
-        const volatile float stepZ = (float)((double)dt * record->Vel.z);
-        const volatile float stepY = (float)((double)dt * record->Vel.y);
-        const volatile float stepX = (float)((double)dt * record->Vel.x);
-        record->Pos.x = (float)((double)stepX + record->Pos.x);
-        record->Pos.y = (float)((double)stepY + record->Pos.y);
-        record->Pos.z = (float)((double)stepZ + record->Pos.z);
+        record->Pos += record->Vel * dt;
 
         Transform m;
         FillIdentity3X3(&m.rotation);
@@ -416,103 +255,46 @@ namespace AlchemyImpl
         const unsigned long flags = ParticleProps()->GetFlags();
         if ((flags & PARTICLE_FLAG_USE_DYNAMIC_ROTATION) != 0)
         {
-            Vector n = record->Vel;
-            const float lenSqA = (float)(
-                ((double)n.z * n.z + (double)n.x * n.x) +
-                (double)n.y * n.y);
-            const double roundedNormalLength = lenSqA;
-            const double invLen = ParticleInverseSqrt(roundedNormalLength);
-            StoreAlchemyFpuFloat(n.x, (double)n.x * invLen);
-            StoreAlchemyFpuFloat(n.y, (double)n.y * invLen);
-            const double nz = invLen * n.z;
-            const volatile double speedZ = record->Vel.z;
-            const volatile double speedY = record->Vel.y;
-            const volatile double speedX = record->Vel.x;
-            const double squareX = speedX * speedX;
-            const double squareY = speedY * speedY;
-            const double sumXy = squareX + squareY;
-            const double squareZ = speedZ * speedZ;
-            const double lenSqB = sumXy + squareZ;
-            const float speed = (float)(ParticleInverseSqrt(lenSqB) * lenSqB);
-
-            Quaternion q;
-            // At or past the limit, or unordered, takes the other axis.
-            if (std::fabs((double)n.y) < DYNAMIC_ROTATION_MAX_ABS_Y)
+            const Vector n = Normalize(record->Vel);
+            if (std::fabs(n.y) < DYNAMIC_ROTATION_MAX_ABS_Y)
             {
-                const float axis[3] = {(float)nz, 0.0f, -n.x};
-                const double half = std::acos((double)n.y) * 0.5;
-                const volatile float storedHalf = (float)half;
-                const float sine = (float)ComputeAlchemyFpuSine(half);
-                const float scale = (float)((double)sine / ParticleAxisLength(axis));
-                const double roundedHalf = storedHalf;
-                const float cosine = (float)ComputeAlchemyFpuCosine(roundedHalf);
-                q.w = cosine;
-                ScaleParticleQuaternionVector(q, axis, scale);
+                r->VelQuat = RotationAboutAxis({n.z, 0.0f, -n.x}, std::acos(n.y));
             }
             else
             {
-                const float axis[3] = {0.0f, (float)(-nz), n.y};
-                const double half = std::acos((double)n.x) * 0.5;
-                const volatile float storedHalf = (float)half;
-                const float sine = (float)ComputeAlchemyFpuSine(half);
-                const float scale = (float)((double)sine / ParticleAxisLength(axis));
-                Quaternion q1;
-                const double roundedHalf = storedHalf;
-                const float cosine = (float)ComputeAlchemyFpuCosine(roundedHalf);
-                q1.w = cosine;
-                ScaleParticleQuaternionVector(q1, axis, scale);
-                const float twistAxis[3] = {0.0f, 0.0f, 1.0f};
-                const double twist = ParticleTwistAngle();
-                const float twistSine = (float)ComputeAlchemyFpuSine(twist);
-                const float twistScale = (float)(
-                    (double)twistSine / ParticleAxisLength(twistAxis));
-                Quaternion q2;
-                const float twistCosine = (float)ComputeAlchemyFpuCosine(twist);
-                q2.w = twistCosine;
-                ScaleParticleQuaternionVector(q2, twistAxis, twistScale);
-                MultiplyParticleQuaternions(q, q1, q2);
+                const Quaternion turn = RotationAboutAxis({0.0f, -n.z, n.y}, std::acos(n.x));
+                const Quaternion twist = RotationAboutAxis({0.0f, 0.0f, 1.0f}, DYNAMIC_ROTATION_TWIST);
+                Shared3DMath()->MulQuat(r->VelQuat, turn, twist);
             }
-            r->VelQuat = q;
             r->Blend = 0.0f;
 
-            Matrix rotation;
-            // The class cache is reloaded after the MulQuat callback.
-            if ((ParticleProps()->GetFlags() & PARTICLE_FLAG_SMOOTH_ROTATION) != 0)
+            if ((flags & PARTICLE_FLAG_SMOOTH_ROTATION) != 0)
             {
-                // A faster record (or unordered speed) takes Speed * Dt.
+                const float speed = Length(record->Vel);
                 if (speed < SMOOTH_ROTATION_MIN_SPEED)
                 {
-                    r->VelQuat.w = 1.0f;
-                    r->VelQuat.x = 0.0f;
-                    r->VelQuat.y = 0.0f;
-                    r->VelQuat.z = 0.0f;
-                    // The step goes through its bits so the add reads it as a float.
-                    r->Blend = ((double)dt + r->Blend) +
-                        (double)BitCast<float>(BitCast<unsigned int>(SMOOTH_ROTATION_BLEND_STEP));
+                    r->VelQuat = {1.0f, 0.0f, 0.0f, 0.0f};
+                    r->Blend = dt + SMOOTH_ROTATION_BLEND_STEP;
                 }
                 else
                 {
-                    r->Blend = (double)speed * dt;
+                    r->Blend = speed * dt;
                 }
                 if (r->Blend > 1.0f)
                     r->Blend = 1.0f;
                 Quaternion slerped;
-                ParticleMath()->QuatSlerp(slerped, r->BlendQuat, r->VelQuat, r->Blend);
+                Shared3DMath()->QuatSlerp(slerped, r->BlendQuat, r->VelQuat, r->Blend);
                 r->BlendQuat = slerped;
-                ParticleMath()->QuaternionToMatrix(rotation,
-                    r->BlendQuat);
+                Shared3DMath()->QuaternionToMatrix(m.rotation, r->BlendQuat);
             }
             else
             {
-                ParticleMath()->QuaternionToMatrix(rotation,
-                    r->VelQuat);
+                Shared3DMath()->QuaternionToMatrix(m.rotation, r->VelQuat);
             }
-            m.rotation = rotation;
         }
 
         r->LifeEffect->SetTransform(FX_TRANSFORM_LOCAL, &m);
     }
-#pragma float_control(pop)
 
     // Unlinks the record and yields the next one; ReleaseAppearancePoolItem's particle
     // branch tears down LifeEffect and DeathEffect and returns the record to g_PoolParticle.
@@ -577,7 +359,8 @@ namespace AlchemyImpl
             record->LifeEffect = held.Value;
             if (held.Value != nullptr)
                 held.Value->AddRef();
-            InitializeParticleReciprocal(*record);
+            record->DeathEffect = nullptr;
+            record->InvDuration = 1.0f / duration;
             AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, record);
             held.Reset();
 
@@ -593,10 +376,10 @@ namespace AlchemyImpl
             tail->Blend = 0.0f;
             IntegrateRecord(m_InstanceListTail, 0.0f);
 
-            if (IsNonzeroParticleField(m_AppearanceOuterTime))
-                ForwardEffectFloat(child.Value, &IFxEffect::SetOuterTime, m_AppearanceOuterTime);
-            if (IsNonunitParticleField(m_LODInput))
-                ForwardEffectFloat(child.Value, &IFxEffect::SetLODInput, m_LODInput);
+            if (m_AppearanceOuterTime != 0.0f)
+                child.Value->SetOuterTime(m_AppearanceOuterTime);
+            if (m_LODInput != 1.0f)
+                child.Value->SetLODInput(m_LODInput);
         }
         return GR_OK;
     }
@@ -607,7 +390,7 @@ namespace AlchemyImpl
     // Retail: 0x06230370
     Genresult DACOM_API CFXParticleAppearance::UpdateNode(float dt)
     {
-        m_Age = (float)((double)dt + m_Age);
+        m_Age += dt;
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
         ApplyFieldsToPool(this, true);
@@ -618,8 +401,8 @@ namespace AlchemyImpl
             ParticleAppRecord* const r = AsParticleRecord(record);
             if (record->Age <= record->Duration)
             {
-                record->Age = dt + record->Age;
-                if (!(record->Age > record->Duration))
+                record->Age += dt;
+                if (record->Age <= record->Duration)
                     IntegrateRecord(record, dt);
                 else if (r->LifeEffect->IsFinished(FX_NODE_CLASS_ALL) == 0)
                     r->LifeEffect->DestroyNodes(FX_NODE_CLASS_EMITTER);
@@ -668,14 +451,12 @@ namespace AlchemyImpl
                     {
                         Transform m;
                         TransformSetIdentity(m);
-                        // Position dwords copied without conversion.
                         m.translation = record->Pos;
                         r->DeathEffect->SetTransform(FX_TRANSFORM_LOCAL, &m);
-                        if (IsNonzeroParticleField(m_AppearanceOuterTime))
-                            ForwardEffectFloat(r->DeathEffect, &IFxEffect::SetOuterTime,
-                                               m_AppearanceOuterTime);
-                        if (IsNonunitParticleField(m_LODInput))
-                            ForwardEffectFloat(r->DeathEffect, &IFxEffect::SetLODInput, m_LODInput);
+                        if (m_AppearanceOuterTime != 0.0f)
+                            r->DeathEffect->SetOuterTime(m_AppearanceOuterTime);
+                        if (m_LODInput != 1.0f)
+                            r->DeathEffect->SetLODInput(m_LODInput);
                     }
                 }
                 record = record->Next;
@@ -683,63 +464,56 @@ namespace AlchemyImpl
         }
         return CGenericFXObjectBase::ComposeNodeTransform(deltaBits, parent);
     }
-    // m_AppearanceOuterTime, then the original argument to each life/death effect
-    // (SetOuterTime).
+    // Calls method with value on every life and death effect.
+    void CFXParticleAppearance::SetChildValue(Genresult (DACOM_API IFxEffect::*method)(float), float value)
+    {
+        for (PooledParticle* record = m_InstanceListHead; record != nullptr; record = record->Next)
+        {
+            ParticleAppRecord* const r = AsParticleRecord(record);
+            if (r->LifeEffect != nullptr)
+                (r->LifeEffect->*method)(value);
+            if (r->DeathEffect != nullptr)
+                (r->DeathEffect->*method)(value);
+        }
+    }
+
     // Retail: 0x0622f8b0
     Genresult DACOM_API CFXParticleAppearance::SetNodeOuterTime(float outerTime)
     {
         m_AppearanceOuterTime = outerTime;
-        ForwardChildFloat(&IFxEffect::SetOuterTime, outerTime);
+        SetChildValue(&IFxEffect::SetOuterTime, outerTime);
         return GR_OK;
     }
 
-    // m_LODInput, then SetLODInput on each child with the original argument.
     // Retail: 0x0622f960
     Genresult DACOM_API CFXParticleAppearance::SetNodeLODInput(float lodInput)
     {
         m_LODInput = lodInput;
-        ForwardChildFloat(&IFxEffect::SetLODInput, lodInput);
+        SetChildValue(&IFxEffect::SetLODInput, lodInput);
         return GR_OK;
     }
 
-    // Every child effect's sphere (GetBoundingSphere) that answers 0 is
-    // merged (MergeParticleSphere); none at all -> -1.
+    // The sphere around the spheres of all life and death effects.
     // Retail: 0x0622fa10
     Genresult DACOM_API CFXParticleAppearance::GetBoundingSphere(BoundingSphere* outSphere)
     {
-        unsigned long merged = 0;
-        PooledParticle* record = m_InstanceListHead;
-        while (record != nullptr)
+        bool found = false;
+        for (PooledParticle* record = m_InstanceListHead; record != nullptr; record = record->Next)
         {
             ParticleAppRecord* const r = AsParticleRecord(record);
-            BoundingSphere child;
-            if (r->LifeEffect != nullptr && r->LifeEffect->GetBoundingSphere(&child) == GR_OK)
+            for (IFxEffect* const effect : {r->LifeEffect, r->DeathEffect})
             {
-                if (merged == 0)
-                {
-                    *outSphere = child;
-                }
+                BoundingSphere child;
+                if (effect == nullptr || effect->GetBoundingSphere(&child) != GR_OK)
+                    continue;
+                if (found)
+                    MergeBoundingSphere(*outSphere, child);
                 else
-                {
-                    MergeParticleSphere(outSphere, &child, false);
-                }
-                ++merged;
-            }
-            if (r->DeathEffect != nullptr && r->DeathEffect->GetBoundingSphere(&child) == GR_OK)
-            {
-                if (merged == 0)
-                {
                     *outSphere = child;
-                }
-                else
-                {
-                    MergeParticleSphere(outSphere, &child, true);
-                }
-                ++merged;
+                found = true;
             }
-            record = record->Next;
         }
-        return merged == 0 ? GR_GENERIC : GR_OK;
+        return found ? GR_OK : GR_GENERIC;
     }
 
 } // namespace AlchemyImpl
