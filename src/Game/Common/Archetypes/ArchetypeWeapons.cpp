@@ -158,107 +158,10 @@ namespace Archetype
         , AzimuthValid(false)
         , ElevationValid(false)
         , AutoTurret(false)
-        , HPGunTypesBegin(nullptr)
-        , HPGunTypesEnd(nullptr)
-        , HPGunTypesCap(nullptr)
         , RangeCached(false)
         , CachedMunitionRange(0.0f)
     {
     }
-
-    // Retail: 0x0626ea00
-    CGunArchetype::CGunArchetype(CGunArchetype const& other)
-        : CLauncherArchetype(other)
-        , DispersionAngle(other.DispersionAngle)
-        , TurnRate(other.TurnRate)
-        , AzimuthMin(other.AzimuthMin)
-        , AzimuthMax(other.AzimuthMax)
-        , ElevationMin(other.ElevationMin)
-        , ElevationMax(other.ElevationMax)
-        , AzimuthValid(other.AzimuthValid)
-        , ElevationValid(other.ElevationValid)
-        , AutoTurret(other.AutoTurret)
-        , RangeCached(other.RangeCached)
-        , CachedMunitionRange(other.CachedMunitionRange)
-    {
-        CopyConstructHPTypes(HPGunTypesBegin, HPGunTypesEnd, HPGunTypesCap,
-                             other.HPGunTypesBegin, other.HPGunTypesEnd);
-    }
-
-    // Retail: 0x0626ebe0
-    CGunArchetype& CGunArchetype::operator=(CGunArchetype const& other)
-    {
-        // No self test except around the array.
-        CEquipmentArchetype::operator=(other);
-        SeparationExplosion = other.SeparationExplosion;
-        DebrisType = other.DebrisType;
-        ChildImpulse = other.ChildImpulse;
-        ParentImpulse = other.ParentImpulse;
-        HPChild = other.HPChild;
-        Toughness = other.Toughness;
-        DamagePerFire = other.DamagePerFire;
-        PowerUsage = other.PowerUsage;
-        RefireDelay = other.RefireDelay;
-        MuzzleVelocity = other.MuzzleVelocity;
-        ProjectileArchetype = other.ProjectileArchetype;
-        UseAnimation = other.UseAnimation;
-        DispersionAngle = other.DispersionAngle;
-        TurnRate = other.TurnRate;
-        AzimuthMin = other.AzimuthMin;
-        AzimuthMax = other.AzimuthMax;
-        ElevationMin = other.ElevationMin;
-        ElevationMax = other.ElevationMax;
-        AzimuthValid = other.AzimuthValid;
-        ElevationValid = other.ElevationValid;
-        AutoTurret = other.AutoTurret;
-        if (this != &other)
-        {
-            AssignHPTypes(HPGunTypesBegin, HPGunTypesEnd, HPGunTypesCap,
-                          other.HPGunTypesBegin, other.HPGunTypesEnd);
-        }
-        RangeCached = other.RangeCached;
-        CachedMunitionRange = other.CachedMunitionRange;
-        return *this;
-    }
-
-    // Retail: 0x0626ee50
-    CGunArchetype::~CGunArchetype()
-    {
-        // Frees the hp-type array before the base destructors run.
-        free(HPGunTypesBegin);
-    }
-
-    // Helpers local to this file.
-    namespace
-    {
-        // The hp_gun_type push, a vector<unsigned> push_back: when full it grows by
-        // the current size (by 1 when empty or below 2), else it appends in place. Mirrors
-        // PushShieldHPType in ArchetypeEquipment.cpp.
-        void PushGunHPType(CGunArchetype& weapon, unsigned value)
-        {
-            if (weapon.HPGunTypesEnd == weapon.HPGunTypesCap)
-            {
-                unsigned oldSize = weapon.HPGunTypesBegin != nullptr
-                                       ? (unsigned)(weapon.HPGunTypesEnd - weapon.HPGunTypesBegin)
-                                       : 0;
-                unsigned growth = (weapon.HPGunTypesBegin == nullptr || oldSize < 2) ? 1 : oldSize;
-                unsigned newCount = oldSize + growth;
-                unsigned* newBuf = static_cast<unsigned*>(malloc(newCount * sizeof(unsigned)));
-                if (weapon.HPGunTypesBegin != nullptr)
-                    memcpy(newBuf, weapon.HPGunTypesBegin, oldSize * sizeof(unsigned));
-                newBuf[oldSize] = value;
-                free(weapon.HPGunTypesBegin);
-                weapon.HPGunTypesBegin = newBuf;
-                weapon.HPGunTypesEnd = newBuf + oldSize + 1;
-                weapon.HPGunTypesCap = newBuf + newCount;
-            }
-            else
-            {
-                *weapon.HPGunTypesEnd = value;
-                weapon.HPGunTypesEnd += 1;
-            }
-        }
-    } // namespace
 
     // Keep the movement limits in degrees and convert dispersion and turn rate to radians.
     // Retail: 0x062f63d0
@@ -321,7 +224,7 @@ namespace Archetype
         {
             unsigned hpType = 0;
             if (TryLookupHPType(reader.GetValueString(index), &hpType))
-                PushGunHPType(*this, hpType);
+                HPGunTypes.push_back(hpType);
             index += 1;
         }
         return true;
@@ -379,18 +282,15 @@ namespace Archetype
             HP_TYPE_TURRET_SPECIAL10, HP_TYPE_TORPEDO_SPECIAL1, HP_TYPE_TORPEDO_SPECIAL2,
             HP_TYPE_NONE};
 
-        unsigned count = (HPGunTypesBegin != nullptr)
-                             ? (unsigned)(HPGunTypesEnd - HPGunTypesBegin)
-                             : 0;
-        if (count == 0)
+        if (HPGunTypes.empty())
         {
             if (index >= 0 && index < (int)_countof(EMPTY_GUN_HP_TYPES))
                 return EMPTY_GUN_HP_TYPES[index];
             return HP_TYPE_NONE;
         }
         // index == count answers HP_TYPE_NONE, as every other out-of-range index does.
-        if (index >= 0 && (unsigned)index < count)
-            return (HPAttachmentType)HPGunTypesBegin[index];
+        if (index >= 0 && (unsigned)index < HPGunTypes.size())
+            return (HPAttachmentType)HPGunTypes[index];
         return HP_TYPE_NONE;
     }
 
@@ -956,9 +856,6 @@ namespace Archetype
     {
         // Falls back to 23 (the default table's real entries) when the hp_gun_type list is
         // empty.
-        int count = (HPGunTypesBegin != nullptr)
-                        ? (int)(HPGunTypesEnd - HPGunTypesBegin)
-                        : 0;
-        return count != 0 ? count : DEFAULT_GUN_HP_COUNT;
+        return !HPGunTypes.empty() ? (int)HPGunTypes.size() : DEFAULT_GUN_HP_COUNT;
     }
 }

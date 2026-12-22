@@ -171,44 +171,6 @@ namespace Archetype
             return true;
         }
 
-        // The hp-type arrays of CShieldGeneratorArchetype and CGunArchetype are three pointers
-        // over a malloc'd block (the owners' destructors free it).
-
-        // The vector copy of the CShieldGeneratorArchetype and CGunArchetype copy constructors:
-        // a block of exactly size() elements -- an empty source
-        // still gets a block.
-        void CopyConstructHPTypes(unsigned*& begin, unsigned*& end, unsigned*& cap,
-                                  unsigned const* srcBegin, unsigned const* srcEnd)
-        {
-            unsigned const count = srcBegin == nullptr ? 0 : (unsigned)(srcEnd - srcBegin);
-            begin = static_cast<unsigned*>(malloc(count * sizeof(unsigned)));
-            unsigned index = 0;
-            for (; index < count; ++index)
-                begin[index] = srcBegin[index];
-            end = begin + count;
-            cap = end;
-        }
-
-        // The vector assignment of the CShieldGeneratorArchetype and CGunArchetype operator=,
-        // not used for self-assignment. Within capacity the elements are overwritten in place;
-        // otherwise a block of exactly count elements is allocated.
-        void AssignHPTypes(unsigned*& begin, unsigned*& end, unsigned*& cap,
-                           unsigned const* srcBegin, unsigned const* srcEnd)
-        {
-            unsigned const count = srcBegin == nullptr ? 0 : (unsigned)(srcEnd - srcBegin);
-            unsigned const capacity = begin == nullptr ? 0 : (unsigned)(cap - begin);
-            if (count > capacity)
-            {
-                free(begin);
-                begin = static_cast<unsigned*>(malloc(count * sizeof(unsigned)));
-                cap = begin + count;
-            }
-            unsigned index = 0;
-            for (; index < count; ++index)
-                begin[index] = srcBegin[index];
-            end = begin + count;
-        }
-
         // ICliObj AddRef / Release, for the companion AddRef / Inherit / Release sequence of the
         // equipment "inherit=" donor copy (CEquipmentArchetype::Read).
         void CliObjAddRef(ICliObj* companion)

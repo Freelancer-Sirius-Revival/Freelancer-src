@@ -169,12 +169,6 @@ namespace Archetype
     {
     public:
         explicit CShieldGeneratorArchetype(ICliObj* companion = nullptr);
-        // Memberwise; the hp_shield_type array is copied into a block of exactly its size.
-        CShieldGeneratorArchetype(CShieldGeneratorArchetype const& other);
-        // CRootArchetype::operator= and every scalar, then a vector assignment of the
-        // hp_shield_type array (capacity kept when it suffices).
-        CShieldGeneratorArchetype& operator=(CShieldGeneratorArchetype const& other);
-        virtual ~CShieldGeneratorArchetype();
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
@@ -191,11 +185,7 @@ namespace Archetype
         float RebuildPowerDraw;
         float OfflineThreshold;
         float OfflineRebuildTime;
-        // malloc'd [begin, end, cap) array of hp_shield_type ids, growing by doubling. The
-        // destructor frees HPShieldTypesBegin.
-        unsigned* HPShieldTypesBegin;
-        unsigned* HPShieldTypesEnd;
-        unsigned* HPShieldTypesCap;
+        std::vector<unsigned> HPShieldTypes;   // hp_shield_type, in the order of the line
     };
 
     struct COMMON_API CThrusterArchetype : public CAttachedEquipmentArchetype  // retail: Thruster
@@ -218,13 +208,6 @@ namespace Archetype
     {
     public:
         explicit CGunArchetype(ICliObj* companion = nullptr);
-        // Memberwise; the hp_gun_type array is copied into a block of exactly its size.
-        CGunArchetype(CGunArchetype const& other);
-        // CRootArchetype::operator= and every scalar, then a vector assignment of the
-        // hp_gun_type array (capacity kept when it suffices), then RangeCached and
-        // CachedMunitionRange.
-        CGunArchetype& operator=(CGunArchetype const& other);
-        ~CGunArchetype();
         virtual bool Read(INIReader& reader);  // retail: read
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
         virtual AClassType GetClassType() const;  // retail: get_class_type
@@ -243,11 +226,7 @@ namespace Archetype
         bool AzimuthValid;
         bool ElevationValid;
         bool AutoTurret;
-        // malloc'd [begin, end, cap) array of hp_gun_type ids, growing by doubling. The
-        // destructor frees HPGunTypesBegin.
-        unsigned* HPGunTypesBegin;
-        unsigned* HPGunTypesEnd;
-        unsigned* HPGunTypesCap;
+        std::vector<unsigned> HPGunTypes;      // hp_gun_type, in the order of the line
         mutable bool RangeCached;              // GetMunitionRange() memoized flag
         mutable float CachedMunitionRange;      // GetMunitionRange() cached result
 

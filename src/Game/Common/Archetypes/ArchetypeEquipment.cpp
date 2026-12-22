@@ -785,95 +785,9 @@ namespace Archetype
         , RebuildPowerDraw(0.0f)
         , OfflineThreshold(0.0f)
         , OfflineRebuildTime(0.0f)
-        , HPShieldTypesBegin(nullptr)
-        , HPShieldTypesEnd(nullptr)
-        , HPShieldTypesCap(nullptr)
     {
         ShieldType.Clear();
     }
-
-    // Retail: 0x0626e5d0
-    CShieldGeneratorArchetype::~CShieldGeneratorArchetype()
-    {
-        // Frees the hp-type array before the base destructors run.
-        free(HPShieldTypesBegin);
-    }
-
-
-    // Retail: 0x0626e240
-    CShieldGeneratorArchetype::CShieldGeneratorArchetype(CShieldGeneratorArchetype const& other)
-        : CAttachedEquipmentArchetype(other)
-        , HPType(other.HPType)
-        , ShieldType(other.ShieldType)
-        , RegenerationRate(other.RegenerationRate)
-        , MaxCapacity(other.MaxCapacity)
-        , ConstantPowerDraw(other.ConstantPowerDraw)
-        , RebuildPowerDraw(other.RebuildPowerDraw)
-        , OfflineThreshold(other.OfflineThreshold)
-        , OfflineRebuildTime(other.OfflineRebuildTime)
-    {
-        // The base parts and the own scalars are copied, then the array.
-        CopyConstructHPTypes(HPShieldTypesBegin, HPShieldTypesEnd, HPShieldTypesCap,
-                             other.HPShieldTypesBegin, other.HPShieldTypesEnd);
-    }
-
-    // Retail: 0x0626e3c0
-    CShieldGeneratorArchetype& CShieldGeneratorArchetype::operator=(CShieldGeneratorArchetype const& other)
-    {
-        // No self test except around the array.
-        CEquipmentArchetype::operator=(other);
-        SeparationExplosion = other.SeparationExplosion;
-        DebrisType = other.DebrisType;
-        ChildImpulse = other.ChildImpulse;
-        ParentImpulse = other.ParentImpulse;
-        HPChild = other.HPChild;
-        Toughness = other.Toughness;
-        HPType = other.HPType;
-        ShieldType = other.ShieldType;
-        RegenerationRate = other.RegenerationRate;
-        MaxCapacity = other.MaxCapacity;
-        ConstantPowerDraw = other.ConstantPowerDraw;
-        RebuildPowerDraw = other.RebuildPowerDraw;
-        OfflineThreshold = other.OfflineThreshold;
-        OfflineRebuildTime = other.OfflineRebuildTime;
-        if (this != &other)
-        {
-            AssignHPTypes(HPShieldTypesBegin, HPShieldTypesEnd, HPShieldTypesCap,
-                          other.HPShieldTypesBegin, other.HPShieldTypesEnd);
-        }
-        return *this;
-    }
-
-    // Helpers local to this file.
-    namespace
-    {
-        // The hp_shield_type push, a vector<unsigned> push_back: when full it grows
-        // by the current size (by 1 when empty or below 2), else it appends in place.
-        void PushShieldHPType(CShieldGeneratorArchetype& gen, unsigned value)
-        {
-            if (gen.HPShieldTypesEnd == gen.HPShieldTypesCap)
-            {
-                unsigned oldSize = gen.HPShieldTypesBegin != nullptr
-                                       ? (unsigned)(gen.HPShieldTypesEnd - gen.HPShieldTypesBegin)
-                                       : 0;
-                unsigned growth = (gen.HPShieldTypesBegin == nullptr || oldSize < 2) ? 1 : oldSize;
-                unsigned newCount = oldSize + growth;
-                unsigned* newBuf = static_cast<unsigned*>(malloc(newCount * sizeof(unsigned)));
-                if (gen.HPShieldTypesBegin != nullptr)
-                    memcpy(newBuf, gen.HPShieldTypesBegin, oldSize * sizeof(unsigned));
-                newBuf[oldSize] = value;
-                free(gen.HPShieldTypesBegin);
-                gen.HPShieldTypesBegin = newBuf;
-                gen.HPShieldTypesEnd = newBuf + oldSize + 1;
-                gen.HPShieldTypesCap = newBuf + newCount;
-            }
-            else
-            {
-                *gen.HPShieldTypesEnd = value;
-                gen.HPShieldTypesEnd += 1;
-            }
-        }
-    } // namespace
 
     // An unknown hp_type selects the elite generator. Skip unknown entries in hp_shield_type.
     // Retail: 0x062f5980
@@ -944,7 +858,7 @@ namespace Archetype
         {
             unsigned value = 0;
             if (TryLookupHPType(reader.GetValueString(index), &value))
-                PushShieldHPType(*this, value);
+                HPShieldTypes.push_back(value);
             index += 1;
         }
         return true;
@@ -1480,10 +1394,7 @@ namespace Archetype
     {
         // Falls back to 34, the size of the default table, when the hp_shield_type list is
         // empty.
-        if (HPShieldTypesBegin == nullptr)
-            return DEFAULT_SHIELD_HP_COUNT;
-        int count = (int)(HPShieldTypesEnd - HPShieldTypesBegin);
-        return count != 0 ? count : DEFAULT_SHIELD_HP_COUNT;
+        return !HPShieldTypes.empty() ? (int)HPShieldTypes.size() : DEFAULT_SHIELD_HP_COUNT;
     }
 
     // Retail: 0x062f5e40
@@ -1510,18 +1421,14 @@ namespace Archetype
             HP_TYPE_FREIGHTER_SHIELD_SPECIAL7,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL8,
             HP_TYPE_FREIGHTER_SHIELD_SPECIAL9,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL10};
 
-        unsigned count = (HPShieldTypesBegin != nullptr)
-                             ? (unsigned)(HPShieldTypesEnd - HPShieldTypesBegin)
-                             : 0;
-        if (count == 0)
+        if (HPShieldTypes.empty())
         {
             if (index >= 0 && index < DEFAULT_SHIELD_HP_COUNT)
                 return DEFAULT_SHIELD_HP_TYPES[index];
             return HP_TYPE_NONE;
         }
-        // The range stops at count, like CGunArchetype::GetHPTypeByIndex.
-        if (index >= 0 && (unsigned)index < count)
-            return (HPAttachmentType)HPShieldTypesBegin[index];
+        if (index >= 0 && (unsigned)index < HPShieldTypes.size())
+            return (HPAttachmentType)HPShieldTypes[index];
         return HP_TYPE_NONE;
     }
 }

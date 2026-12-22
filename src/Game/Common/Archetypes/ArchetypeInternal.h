@@ -32,13 +32,6 @@ namespace Archetype
         // "loot_appearance" key: out = LookupLootAppearance(value), true; any other key false.
         bool ReadLootAppearance(INIReader& reader, CEquipmentArchetype*& out);
 
-        // The vector<unsigned> copy constructor / operator= of the CShieldGeneratorArchetype
-        // and CGunArchetype hp-type arrays, kept as malloc'd {begin, end, cap} blocks.
-        void CopyConstructHPTypes(unsigned*& begin, unsigned*& end, unsigned*& cap,
-                                  unsigned const* srcBegin, unsigned const* srcEnd);
-        void AssignHPTypes(unsigned*& begin, unsigned*& end, unsigned*& cap,
-                           unsigned const* srcBegin, unsigned const* srcEnd);
-
         // ICliObj AddRef / Release on a companion; null skips.
         void CliObjAddRef(ICliObj* companion);
         void CliObjRelease(ICliObj* companion);
