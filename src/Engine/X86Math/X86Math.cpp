@@ -95,92 +95,30 @@ namespace
         return y;
     }
 
-    // Body shared by Rotate and TransformMatrix, on x87. Each component is stored before the
-    // next one reads the source, also when dst aliases source.
-    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
+    // a0 * b0 + a1 * b1 + a2 * b2, added from the left and not rounded to float.
+    inline double SumOfProducts(float a0, float b0, float a1, float b1, float a2, float b2)
+    {
+        return ((double)a0 * b0 + (double)a1 * b1) + (double)a2 * b2;
+    }
+
+    // Body shared by Rotate and TransformMatrix. Each component is stored before the next one
+    // reads the source, also when dst aliases source.
     // Retail: 0x06f71830
     void MulVecByMatrix(Vector& dst, const Matrix& mat, const Vector& source)
     {
-        float* resultVector = &dst.x;
-        const float* matrixValues = &mat.e[0][0];
-        const float* sourceVector = &source.x;
-        __asm
-        {
-            mov ecx, matrixValues
-            mov eax, sourceVector
-            mov edx, resultVector
-            fld dword ptr [ecx + 8]
-            fmul dword ptr [eax]Vector.z
-            fld dword ptr [ecx + 4]
-            fmul dword ptr [eax]Vector.y
-            faddp st(1), st(0)
-            fld dword ptr [ecx]
-            fmul dword ptr [eax]Vector.x
-            faddp st(1), st(0)
-            fstp dword ptr [edx]Vector.x
-            fld dword ptr [ecx + 014h]
-            fmul dword ptr [eax]Vector.z
-            fld dword ptr [ecx + 0ch]
-            fmul dword ptr [eax]Vector.x
-            faddp st(1), st(0)
-            fld dword ptr [ecx + 010h]
-            fmul dword ptr [eax]Vector.y
-            faddp st(1), st(0)
-            fstp dword ptr [edx]Vector.y
-            fld dword ptr [ecx + 020h]
-            fmul dword ptr [eax]Vector.z
-            fld dword ptr [ecx + 018h]
-            fmul dword ptr [eax]Vector.x
-            faddp st(1), st(0)
-            fld dword ptr [ecx + 01ch]
-            fmul dword ptr [eax]Vector.y
-            faddp st(1), st(0)
-            fstp dword ptr [edx]Vector.z
-        }
+        dst.x = (float)SumOfProducts(mat.e[0][2], source.z, mat.e[0][1], source.y, mat.e[0][0], source.x);
+        dst.y = (float)SumOfProducts(mat.e[1][2], source.z, mat.e[1][0], source.x, mat.e[1][1], source.y);
+        dst.z = (float)SumOfProducts(mat.e[2][2], source.z, mat.e[2][0], source.x, mat.e[2][1], source.y);
     }
 
     // Shared InverseRotate/TransposeTransform body. Each
     // output float is stored before the next component reads the source.
-    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
     // Retail: 0x06f718f0
     void MulVecByTranspose(Vector& dst, const Matrix& mat, const Vector& source)
     {
-        float* resultVector = &dst.x;
-        const float* matrixValues = &mat.e[0][0];
-        const float* sourceVector = &source.x;
-        __asm
-        {
-            mov ecx, matrixValues
-            mov eax, sourceVector
-            mov edx, resultVector
-            fld dword ptr [ecx + 018h]
-            fmul dword ptr [eax]Vector.z
-            fld dword ptr [ecx + 0ch]
-            fmul dword ptr [eax]Vector.y
-            faddp st(1), st(0)
-            fld dword ptr [ecx]
-            fmul dword ptr [eax]Vector.x
-            faddp st(1), st(0)
-            fstp dword ptr [edx]Vector.x
-            fld dword ptr [ecx + 01ch]
-            fmul dword ptr [eax]Vector.z
-            fld dword ptr [ecx + 4]
-            fmul dword ptr [eax]Vector.x
-            faddp st(1), st(0)
-            fld dword ptr [ecx + 010h]
-            fmul dword ptr [eax]Vector.y
-            faddp st(1), st(0)
-            fstp dword ptr [edx]Vector.y
-            fld dword ptr [ecx + 020h]
-            fmul dword ptr [eax]Vector.z
-            fld dword ptr [ecx + 8]
-            fmul dword ptr [eax]Vector.x
-            faddp st(1), st(0)
-            fld dword ptr [ecx + 014h]
-            fmul dword ptr [eax]Vector.y
-            faddp st(1), st(0)
-            fstp dword ptr [edx]Vector.z
-        }
+        dst.x = (float)SumOfProducts(mat.e[2][0], source.z, mat.e[1][0], source.y, mat.e[0][0], source.x);
+        dst.y = (float)SumOfProducts(mat.e[2][1], source.z, mat.e[0][1], source.x, mat.e[1][1], source.y);
+        dst.z = (float)SumOfProducts(mat.e[2][2], source.z, mat.e[0][2], source.x, mat.e[1][2], source.y);
     }
 
     void TransposeMatrix(Matrix& dst, const Matrix& source)
@@ -288,185 +226,43 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
-    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
+    // Rows and translation interleave in a fixed order. Input words are read after each output
+    // store, also when the arguments alias.
     // Retail: 0x06f716f0
     Genresult DACOM_API MulTransform(Transform& dst, const Transform& a, const Transform& b) override
     {
-        // Rows and translation interleave in a fixed order, with a fixed x87 sum order.
-        // Input words are read after each output store, also when the arguments alias.
-        float* resultTransform = &dst.rotation.e[0][0];
-        const float* leftTransform = &a.rotation.e[0][0];
-        const float* rightTransform = &b.rotation.e[0][0];
-        __asm
-        {
-            mov eax, leftTransform
-            mov ecx, rightTransform
-            mov edx, resultTransform
-            fld dword ptr [eax]
-            fmul dword ptr [ecx]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 0ch]
-            faddp st(1), st(0)
-            fld dword ptr [ecx + 018h]
-            fmul dword ptr [eax + 8]
-            faddp st(1), st(0)
-            fstp dword ptr [edx]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 010h]
-            fld dword ptr [ecx + 01ch]
-            fmul dword ptr [eax + 8]
-            faddp st(1), st(0)
-            fld dword ptr [ecx + 4]
-            fmul dword ptr [eax]
-            faddp st(1), st(0)
-            fstp dword ptr [edx + 4]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 014h]
-            fld dword ptr [ecx + 020h]
-            fmul dword ptr [eax + 8]
-            faddp st(1), st(0)
-            fld dword ptr [ecx + 8]
-            fmul dword ptr [eax]
-            faddp st(1), st(0)
-            fstp dword ptr [edx + 8]
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx]Transform.translation.y
-            fld dword ptr [ecx]Transform.translation.z
-            fmul dword ptr [eax + 8]
-            faddp st(1), st(0)
-            fld dword ptr [ecx]Transform.translation.x
-            fmul dword ptr [eax]
-            faddp st(1), st(0)
-            fadd dword ptr [eax]Transform.translation.x
-            fstp dword ptr [edx]Transform.translation.x
-            fld dword ptr [eax + 010h]
-            fmul dword ptr [ecx + 0ch]
-            fld dword ptr [eax + 0ch]
-            fmul dword ptr [ecx]
-            faddp st(1), st(0)
-            fld dword ptr [eax + 014h]
-            fmul dword ptr [ecx + 018h]
-            faddp st(1), st(0)
-            fstp dword ptr [edx + 0ch]
-            fld dword ptr [eax + 014h]
-            fmul dword ptr [ecx + 01ch]
-            fld dword ptr [eax + 010h]
-            fmul dword ptr [ecx + 010h]
-            faddp st(1), st(0)
-            fld dword ptr [eax + 0ch]
-            fmul dword ptr [ecx + 4]
-            faddp st(1), st(0)
-            fstp dword ptr [edx + 010h]
-            fld dword ptr [eax + 014h]
-            fmul dword ptr [ecx + 020h]
-            fld dword ptr [eax + 010h]
-            fmul dword ptr [ecx + 014h]
-            faddp st(1), st(0)
-            fld dword ptr [eax + 0ch]
-            fmul dword ptr [ecx + 8]
-            faddp st(1), st(0)
-            fstp dword ptr [edx + 014h]
-            fld dword ptr [ecx]Transform.translation.z
-            fmul dword ptr [eax + 014h]
-            fld dword ptr [ecx]Transform.translation.y
-            fmul dword ptr [eax + 010h]
-            faddp st(1), st(0)
-            fld dword ptr [ecx]Transform.translation.x
-            fmul dword ptr [eax + 0ch]
-            faddp st(1), st(0)
-            fadd dword ptr [eax]Transform.translation.y
-            fstp dword ptr [edx]Transform.translation.y
-            fld dword ptr [eax + 01ch]
-            fmul dword ptr [ecx + 0ch]
-            fld dword ptr [eax + 020h]
-            fmul dword ptr [ecx + 018h]
-            faddp st(1), st(0)
-            fld dword ptr [ecx]
-            fmul dword ptr [eax + 018h]
-            faddp st(1), st(0)
-            fstp dword ptr [edx + 018h]
-            fld dword ptr [eax + 020h]
-            fmul dword ptr [ecx + 01ch]
-            fld dword ptr [eax + 01ch]
-            fmul dword ptr [ecx + 010h]
-            faddp st(1), st(0)
-            fld dword ptr [ecx + 4]
-            fmul dword ptr [eax + 018h]
-            faddp st(1), st(0)
-            fstp dword ptr [edx + 01ch]
-            fld dword ptr [eax + 020h]
-            fmul dword ptr [ecx + 020h]
-            fld dword ptr [eax + 01ch]
-            fmul dword ptr [ecx + 014h]
-            faddp st(1), st(0)
-            fld dword ptr [ecx + 8]
-            fmul dword ptr [eax + 018h]
-            faddp st(1), st(0)
-            fstp dword ptr [edx + 020h]
-            fld dword ptr [eax + 020h]
-            fmul dword ptr [ecx]Transform.translation.z
-            fld dword ptr [eax + 01ch]
-            fmul dword ptr [ecx]Transform.translation.y
-            faddp st(1), st(0)
-            fld dword ptr [ecx]Transform.translation.x
-            fmul dword ptr [eax + 018h]
-            faddp st(1), st(0)
-            fadd dword ptr [eax]Transform.translation.z
-            fstp dword ptr [edx]Transform.translation.z
-        }
+        Matrix& result = dst.rotation;
+        const Matrix& left = a.rotation;
+        const Matrix& right = b.rotation;
+        const Vector& offset = b.translation;
+        result.e[0][0] = (float)SumOfProducts(left.e[0][0], right.e[0][0], left.e[0][1], right.e[1][0], right.e[2][0], left.e[0][2]);
+        result.e[0][1] = (float)SumOfProducts(left.e[0][1], right.e[1][1], right.e[2][1], left.e[0][2], right.e[0][1], left.e[0][0]);
+        result.e[0][2] = (float)SumOfProducts(left.e[0][1], right.e[1][2], right.e[2][2], left.e[0][2], right.e[0][2], left.e[0][0]);
+        dst.translation.x = (float)(SumOfProducts(left.e[0][1], offset.y, offset.z, left.e[0][2], offset.x, left.e[0][0]) +
+                                    a.translation.x);
+        result.e[1][0] = (float)SumOfProducts(left.e[1][1], right.e[1][0], left.e[1][0], right.e[0][0], left.e[1][2], right.e[2][0]);
+        result.e[1][1] = (float)SumOfProducts(left.e[1][2], right.e[2][1], left.e[1][1], right.e[1][1], left.e[1][0], right.e[0][1]);
+        result.e[1][2] = (float)SumOfProducts(left.e[1][2], right.e[2][2], left.e[1][1], right.e[1][2], left.e[1][0], right.e[0][2]);
+        dst.translation.y = (float)(SumOfProducts(offset.z, left.e[1][2], offset.y, left.e[1][1], offset.x, left.e[1][0]) +
+                                    a.translation.y);
+        result.e[2][0] = (float)SumOfProducts(left.e[2][1], right.e[1][0], left.e[2][2], right.e[2][0], right.e[0][0], left.e[2][0]);
+        result.e[2][1] = (float)SumOfProducts(left.e[2][2], right.e[2][1], left.e[2][1], right.e[1][1], right.e[0][1], left.e[2][0]);
+        result.e[2][2] = (float)SumOfProducts(left.e[2][2], right.e[2][2], left.e[2][1], right.e[1][2], right.e[0][2], left.e[2][0]);
+        dst.translation.z = (float)(SumOfProducts(left.e[2][2], offset.z, left.e[2][1], offset.y, offset.x, left.e[2][0]) +
+                                    a.translation.z);
         return GR_OK;
     }
 
-    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
+    // When the arguments alias, each result write is visible to the reads after it.
     // Retail: 0x06f71670
     Genresult DACOM_API MulMatrix(Matrix& dst, const Matrix& a, const Matrix& b) override
     {
-        // x87 loop in a fixed product, add and store order; when the arguments alias, each
-        // result write is visible to the reads after it.
-        float* resultMatrix = &dst.e[0][0];
-        const float* leftMatrix = &a.e[0][0];
-        const float* rightMatrix = &b.e[0][0];
-        __asm
+        for (int row = 0; row < 3; ++row)
         {
-            mov edx, resultMatrix
-            mov ecx, rightMatrix
-            mov edi, leftMatrix
-            mov esi, edx
-            sub esi, edi
-            lea eax, [edi + 4]
-            mov edi, 3
-        MatrixRowLoop:
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx + 18h]
-            fld dword ptr [ecx + 0ch]
-            fmul dword ptr [eax]
-            add eax, 0ch
-            add edx, 0ch
-            dec edi
-            faddp st(1), st(0)
-            fld dword ptr [eax - 10h]
-            fmul dword ptr [ecx]
-            faddp st(1), st(0)
-            fstp dword ptr [edx - 0ch]
-            fld dword ptr [ecx + 4]
-            fmul dword ptr [eax - 10h]
-            fld dword ptr [eax - 8]
-            fmul dword ptr [ecx + 1ch]
-            faddp st(1), st(0)
-            fld dword ptr [ecx + 10h]
-            fmul dword ptr [eax - 0ch]
-            faddp st(1), st(0)
-            fstp dword ptr [esi + eax - 0ch]
-            fld dword ptr [ecx + 8]
-            fmul dword ptr [eax - 10h]
-            fld dword ptr [eax - 8]
-            fmul dword ptr [ecx + 20h]
-            faddp st(1), st(0)
-            fld dword ptr [ecx + 14h]
-            fmul dword ptr [eax - 0ch]
-            faddp st(1), st(0)
-            fstp dword ptr [edx - 4]
-            jnz MatrixRowLoop
+            const float* left = a.e[row];
+            dst.e[row][0] = (float)SumOfProducts(left[2], b.e[2][0], b.e[1][0], left[1], left[0], b.e[0][0]);
+            dst.e[row][1] = (float)SumOfProducts(b.e[0][1], left[0], left[2], b.e[2][1], b.e[1][1], left[1]);
+            dst.e[row][2] = (float)SumOfProducts(b.e[0][2], left[0], left[2], b.e[2][2], b.e[1][2], left[1]);
         }
         return GR_OK;
     }
@@ -486,51 +282,18 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
-    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
+    // The translation is added before the sum is rounded; each component is stored before the
+    // next source read.
     // Retail: 0x06f71890
     Genresult DACOM_API TransformXform(Vector& dst, const Transform& xform, const Vector& source) override
     {
-        // The translation is added while each dot product is still in extended precision,
-        // then that component is stored before the next source read.
-        float* resultVector = &dst.x;
-        const float* transformValues = &xform.rotation.e[0][0];
-        const float* sourceVector = &source.x;
-        __asm
-        {
-            mov eax, transformValues
-            mov ecx, sourceVector
-            mov edx, resultVector
-            fld dword ptr [eax + 8]
-            fmul dword ptr [ecx]Vector.z
-            fld dword ptr [eax + 4]
-            fmul dword ptr [ecx]Vector.y
-            faddp st(1), st(0)
-            fld dword ptr [eax]
-            fmul dword ptr [ecx]Vector.x
-            faddp st(1), st(0)
-            fadd dword ptr [eax]Transform.translation.x
-            fstp dword ptr [edx]Vector.x
-            fld dword ptr [eax + 14h]
-            fmul dword ptr [ecx]Vector.z
-            fld dword ptr [eax + 0ch]
-            fmul dword ptr [ecx]Vector.x
-            faddp st(1), st(0)
-            fld dword ptr [eax + 10h]
-            fmul dword ptr [ecx]Vector.y
-            faddp st(1), st(0)
-            fadd dword ptr [eax]Transform.translation.y
-            fstp dword ptr [edx]Vector.y
-            fld dword ptr [eax + 20h]
-            fmul dword ptr [ecx]Vector.z
-            fld dword ptr [eax + 18h]
-            fmul dword ptr [ecx]Vector.x
-            faddp st(1), st(0)
-            fld dword ptr [eax + 1ch]
-            fmul dword ptr [ecx]Vector.y
-            faddp st(1), st(0)
-            fadd dword ptr [eax]Transform.translation.z
-            fstp dword ptr [edx]Vector.z
-        }
+        const Matrix& mat = xform.rotation;
+        dst.x = (float)(SumOfProducts(mat.e[0][2], source.z, mat.e[0][1], source.y, mat.e[0][0], source.x) +
+                        xform.translation.x);
+        dst.y = (float)(SumOfProducts(mat.e[1][2], source.z, mat.e[1][0], source.x, mat.e[1][1], source.y) +
+                        xform.translation.y);
+        dst.z = (float)(SumOfProducts(mat.e[2][2], source.z, mat.e[2][0], source.x, mat.e[2][1], source.y) +
+                        xform.translation.z);
         return GR_OK;
     }
 
@@ -602,115 +365,39 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
     }
 
     // A positive trace gives the scalar component first. Otherwise start with the largest
-    // diagonal entry to avoid dividing by a near-zero scalar for a half turn.
-    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
+    // diagonal entry to avoid dividing by a near-zero scalar for a half turn. A NaN fails each of
+    // the three comparisons. Only the four destination writes round to float; they keep their
+    // order for a source that aliases the output.
     // Retail: 0x06f72290
     Genresult DACOM_API MatrixToQuaternion(Quaternion& dst, const Matrix& source) override
     {
-        const Matrix* sourceMatrix = &source;
-        Quaternion* destinationQuat = &dst;
-        const float zero = 0.0f;
-        const float one = 1.0f;
-        const float half = 0.5f;
-        static const int nextAxis[3] = {1, 2, 0};
-        // The trace, root and reciprocal stay on x87; only the four destination writes round
-        // to float. Each of the three comparisons takes the not-greater branch, which includes
-        // unordered. Each branch keeps its own store and read order for an aliased source and
-        // output.
-        __asm
+        const double trace = ((double)source.e[1][1] + source.e[0][0]) + source.e[2][2];
+        if (trace > 0.0)
         {
-            mov ecx, sourceMatrix
-            mov edi, destinationQuat
-            fld dword ptr [ecx + 10h]
-            fadd dword ptr [ecx]
-            fadd dword ptr [ecx + 20h]
-            fcom zero
-            fnstsw ax
-            and eax, 4100h
-            jnz MatrixQuatNotPositive
-            fadd one
-            fsqrt
-            fld half
-            fmul st(0), st(1)
-            fstp dword ptr [edi]Quaternion.w
-            fdivr half
-            fld dword ptr [ecx + 1ch]
-            fsub dword ptr [ecx + 14h]
-            fmul st(0), st(1)
-            fstp dword ptr [edi]Quaternion.x
-            fld dword ptr [ecx + 8]
-            fsub dword ptr [ecx + 18h]
-            fmul st(0), st(1)
-            fstp dword ptr [edi]Quaternion.y
-            fld dword ptr [ecx + 0ch]
-            fsub dword ptr [ecx + 4]
-            fmul st(0), st(1)
-            fstp dword ptr [edi]Quaternion.z
-            fstp st(0)
-            jmp MatrixQuatDone
-        MatrixQuatNotPositive:
-            fstp st(0)
-            fld dword ptr [ecx + 10h]
-            fcomp dword ptr [ecx]
-            xor edx, edx
-            fnstsw ax
-            and eax, 4100h
-            jnz MatrixQuatSecondDiagonal
-            mov edx, 1
-        MatrixQuatSecondDiagonal:
-            fld dword ptr [ecx + 20h]
-            mov eax, edx
-            shl eax, 4
-            fcomp dword ptr [ecx + eax]
-            fnstsw ax
-            and eax, 4100h
-            jnz MatrixQuatIndices
-            mov edx, 2
-        MatrixQuatIndices:
-            mov eax, dword ptr nextAxis[edx * 4]
-            mov esi, dword ptr nextAxis[eax * 4]
-            mov ebx, esi
-            shl ebx, 4
-            fld dword ptr [ecx + ebx]
-            mov ebx, eax
-            shl ebx, 4
-            fadd dword ptr [ecx + ebx]
-            mov ebx, edx
-            shl ebx, 4
-            fsubr dword ptr [ecx + ebx]
-            fadd one
-            fsqrt
-            fld half
-            fmul st(0), st(1)
-            fstp dword ptr [edi + edx * 4]Quaternion.x
-            fdivr half
-            lea ebx, [esi + esi * 2]
-            add ebx, eax
-            fld dword ptr [ecx + ebx * 4]
-            lea ebx, [eax + eax * 2]
-            add ebx, esi
-            fsub dword ptr [ecx + ebx * 4]
-            fmul st(0), st(1)
-            fstp dword ptr [edi]Quaternion.w
-            lea ebx, [edx + edx * 2]
-            add ebx, eax
-            fld dword ptr [ecx + ebx * 4]
-            lea ebx, [eax + eax * 2]
-            add ebx, edx
-            fadd dword ptr [ecx + ebx * 4]
-            fmul st(0), st(1)
-            fstp dword ptr [edi + eax * 4]Quaternion.x
-            lea ebx, [edx + edx * 2]
-            add ebx, esi
-            fld dword ptr [ecx + ebx * 4]
-            lea ebx, [esi + esi * 2]
-            add ebx, edx
-            fadd dword ptr [ecx + ebx * 4]
-            fmul st(0), st(1)
-            fstp dword ptr [edi + esi * 4]Quaternion.x
-            fstp st(0)
-        MatrixQuatDone:
+            const double root = std::sqrt(trace + 1.0);
+            dst.w = (float)(0.5 * root);
+            const double scale = 0.5 / root;
+            dst.x = (float)(((double)source.e[2][1] - source.e[1][2]) * scale);
+            dst.y = (float)(((double)source.e[0][2] - source.e[2][0]) * scale);
+            dst.z = (float)(((double)source.e[1][0] - source.e[0][1]) * scale);
+            return GR_OK;
         }
+
+        static const int NEXT_AXIS[3] = {1, 2, 0};
+        int i = source.e[1][1] > source.e[0][0] ? 1 : 0;
+        if (source.e[2][2] > source.e[i][i])
+            i = 2;
+        const int j = NEXT_AXIS[i];
+        const int k = NEXT_AXIS[j];
+
+        float* const axes = &dst.x;
+        const double root =
+            std::sqrt(((double)source.e[i][i] - ((double)source.e[k][k] + source.e[j][j])) + 1.0);
+        axes[i] = (float)(0.5 * root);
+        const double scale = 0.5 / root;
+        dst.w = (float)(((double)source.e[k][j] - source.e[j][k]) * scale);
+        axes[j] = (float)(((double)source.e[i][j] + source.e[j][i]) * scale);
+        axes[k] = (float)(((double)source.e[i][k] + source.e[k][i]) * scale);
         return GR_OK;
     }
 
@@ -746,114 +433,34 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
-    // Blend toward b or -b according to the dot product, then normalize the linear blend.
-    // In assembly: the compiler orders the operands itself, and a signalling NaN then gives another NaN.
+    // Blend toward b or -b according to the dot product, then normalize the linear blend. A NaN
+    // dot product blends toward b. Inputs may alias dst.
     // Retail: 0x06f724d0
     Genresult DACOM_API QuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, float t) override
     {
-        // Normalized linear interpolation with fixed x87 terms, component store order and NaN
-        // hemisphere selection. Inputs may alias dst. t is read from its own stack slot at each
-        // multiply, so the word the caller pushed reaches the multiplies unchanged.
-        static const float zero = 0.0f;
-        static const float one = 1.0f;
-        __asm
+        const double dot = SumOfProducts(a.y, b.y, a.x, b.x, b.z, a.z) + (double)a.w * b.w;
+        if (dot < 0.0)
         {
-            lea esi, t
-            mov ecx, a
-            mov edx, b
-            fld dword ptr [ecx]Quaternion.y
-            fmul dword ptr [edx]Quaternion.y
-            fld dword ptr [ecx]Quaternion.x
-            fmul dword ptr [edx]Quaternion.x
-            faddp st(1), st(0)
-            fld dword ptr [edx]Quaternion.z
-            fmul dword ptr [ecx]Quaternion.z
-            faddp st(1), st(0)
-            fld dword ptr [ecx]Quaternion.w
-            fmul dword ptr [edx]Quaternion.w
-            faddp st(1), st(0)
-            fcomp zero
-            fnstsw ax
-            test ah, 05h
-            mov eax, dst
-            // Less=01h (odd parity) falls through. Nonnegative=00h and
-            // unordered=05h (even parity) take the forward branch.
-            jp QuatForwardHemisphere
-            fld dword ptr [ecx]Quaternion.w
-            fadd dword ptr [edx]Quaternion.w
-            fmul dword ptr [esi]
-            fsubr dword ptr [ecx]Quaternion.w
-            fstp dword ptr [eax]Quaternion.w
-            fld dword ptr [ecx]Quaternion.x
-            fadd dword ptr [edx]Quaternion.x
-            fmul dword ptr [esi]
-            fsubr dword ptr [ecx]Quaternion.x
-            fstp dword ptr [eax]Quaternion.x
-            fld dword ptr [ecx]Quaternion.y
-            fadd dword ptr [edx]Quaternion.y
-            fmul dword ptr [esi]
-            fsubr dword ptr [ecx]Quaternion.y
-            fstp dword ptr [eax]Quaternion.y
-            fld dword ptr [edx]Quaternion.z
-            fadd dword ptr [ecx]Quaternion.z
-            fmul dword ptr [esi]
-            fsubr dword ptr [ecx]Quaternion.z
-            jmp QuatNormalize
-        QuatForwardHemisphere:
-            fld dword ptr [edx]Quaternion.w
-            fsub dword ptr [ecx]Quaternion.w
-            fmul dword ptr [esi]
-            fadd dword ptr [ecx]Quaternion.w
-            fstp dword ptr [eax]Quaternion.w
-            fld dword ptr [edx]Quaternion.x
-            fsub dword ptr [ecx]Quaternion.x
-            fmul dword ptr [esi]
-            fadd dword ptr [ecx]Quaternion.x
-            fstp dword ptr [eax]Quaternion.x
-            fld dword ptr [edx]Quaternion.y
-            fsub dword ptr [ecx]Quaternion.y
-            fmul dword ptr [esi]
-            fadd dword ptr [ecx]Quaternion.y
-            fstp dword ptr [eax]Quaternion.y
-            fld dword ptr [edx]Quaternion.z
-            fsub dword ptr [ecx]Quaternion.z
-            fmul dword ptr [esi]
-            fadd dword ptr [ecx]Quaternion.z
-        QuatNormalize:
-            fstp dword ptr [eax]Quaternion.z
-            fld dword ptr [eax]Quaternion.z
-            fld dword ptr [eax]Quaternion.y
-            fld dword ptr [eax]Quaternion.x
-            fld dword ptr [eax]Quaternion.w
-            fld st(0)
-            fmul st(0), st(1)
-            fld st(2)
-            fmul st(0), st(3)
-            faddp st(1), st(0)
-            fld st(3)
-            fmul st(0), st(4)
-            faddp st(1), st(0)
-            fld st(4)
-            fmul st(0), st(5)
-            faddp st(1), st(0)
-            fsqrt
-            fstp st(4)
-            fstp st(0)
-            fstp st(0)
-            fstp st(0)
-            fdivr one
-            fld st(0)
-            fmul dword ptr [eax]Quaternion.w
-            fstp dword ptr [eax]Quaternion.w
-            fld st(0)
-            fmul dword ptr [eax]Quaternion.x
-            fstp dword ptr [eax]Quaternion.x
-            fld st(0)
-            fmul dword ptr [eax]Quaternion.y
-            fstp dword ptr [eax]Quaternion.y
-            fmul dword ptr [eax]Quaternion.z
-            fstp dword ptr [eax]Quaternion.z
+            dst.w = (float)(a.w - ((double)a.w + b.w) * t);
+            dst.x = (float)(a.x - ((double)a.x + b.x) * t);
+            dst.y = (float)(a.y - ((double)a.y + b.y) * t);
+            dst.z = (float)(a.z - ((double)b.z + a.z) * t);
         }
+        else
+        {
+            dst.w = (float)(((double)b.w - a.w) * t + a.w);
+            dst.x = (float)(((double)b.x - a.x) * t + a.x);
+            dst.y = (float)(((double)b.y - a.y) * t + a.y);
+            dst.z = (float)(((double)b.z - a.z) * t + a.z);
+        }
+
+        const double length = std::sqrt((((double)dst.w * dst.w + (double)dst.x * dst.x) + (double)dst.y * dst.y) +
+                                        (double)dst.z * dst.z);
+        const double scale = 1.0 / length;
+        dst.w = (float)(scale * dst.w);
+        dst.x = (float)(scale * dst.x);
+        dst.y = (float)(scale * dst.y);
+        dst.z = (float)(scale * dst.z);
         return GR_OK;
     }
 

@@ -682,7 +682,7 @@ Code: `src/Engine/RendComp/SphereMeshPlugin.cpp` (`SphereGeometry::Tessellate`, 
 
 Results and exception flags are the same as in the original except in the following cases of unusual inputs, precision settings or exception handling. The compiler generates the x87 instructions from C++ expressions (`/arch:IA32`) in the original order of operations, but the instructions can differ.
 
-- A signalling NaN meets another NaN in one operation (Thorn vector, quaternion and interpolation helpers, the curve tangents): the resulting NaN can have another payload or sign. Arithmetic, Lua numbers and `atof` produce only quiet NaNs.
+- A signalling NaN meets another NaN in one operation (Thorn vector, quaternion and interpolation helpers, the curve tangents, x86math's matrix and quaternion functions): the resulting NaN can have another payload or sign. Arithmetic, Lua numbers and `atof` produce only quiet NaNs.
 - Under a 24-bit precision control, a count of 2^31 or more: Shading `PlaybackDuration` (the frame count), `GetLightDoubleProbe` (the index). The counts are sizes of containers in a 32-bit process.
 - A Thorn curve value beyond the float range or below the normal float range: the original returns it in an x87 register with its full exponent, the decomp as a float (infinity, zero or a subnormal).
 - A Thorn quaternion exp of a vector whose length is beyond the float range (a spline orientation's squad control): the vector part is another value, but the result is NaN in both.

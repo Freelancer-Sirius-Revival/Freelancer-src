@@ -35,7 +35,7 @@ The name is compared bytewise with `"3DMathEngine"` (13 bytes). `QueryInterface`
 - **The list functions** (`TransformListXform`, `TransformListMatrix`, `TransposeTransformList`, `InverseTransformList`) apply the function for one vector to each entry. No module calls them.
 - **`QuatSlerp`** is a normalised lerp (nlerp) and not Shoemake slerp. For `dot >= 0` it computes the lerp `A + T*(B-A)`. Otherwise it computes `A - T*(A+B)` (lerp towards `-B`). The normalisation uses `FSQRT` and `FDIVR 1.0`, and does not use the table-based `InvSqrt`. A zero length is not checked.
 - `MatrixToQuaternion` and `QuaternionToMatrix` use the standard formulas (trace, or the largest diagonal). `MatrixToQuaternion` chooses the branch with an x87 comparison, including unordered values. Rounding to `float` happens only when the results are written.
-- Seven functions stay in inline assembly: the bodies of `Rotate`/`TransformMatrix` and `InverseRotate`/`TransposeTransform`, then `TransformXform`, `MulTransform`, `MulMatrix`, `MatrixToQuaternion` and `QuatSlerp`. In C++ with `double` temporaries they give the same bits at 24 and 53 bit precision, with one exception: when a signalling NaN and another NaN meet in one operation, the compiler's order of the operands decides which NaN comes out.
+- The decomp has no inline assembly: C++ with `double` temporaries gives the same bits at 24 and 53 bit precision. The one exception is an operation where a signalling NaN meets another NaN; the compiler's order of the operands decides which NaN comes out.
 
 ## Differences in the decomp
 
