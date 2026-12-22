@@ -26,6 +26,7 @@
 
 class CClientGameobj;
 class INIReader;
+struct CObject;
 struct EffectArch; // VisEffectArch.h
 
 // ---------------------------------------------------------------------------
@@ -185,6 +186,12 @@ private:
     // The effect companion {archetype, sound, effect, light} that CliCreateEffectOneShot fills
     // and the host's RemoveEffect / EffectCompanion::Clear release. Constructed zero.
     EffectCompanion m_Companion;
+
+    // Trigger()'s steps.
+    bool ResolveHardpoint(StartEffectHardpoint const& entry, long& outEngineIndex,
+                          Transform& outLocal) const;
+    bool PickHardpoint(long& outEngineIndex, Transform& outLocal) const;
+    void StartOnHost();
 };
 
 // ---------------------------------------------------------------------------
@@ -212,6 +219,10 @@ private:
     float m_Force;           // "force"
     float m_Radius;          // "radius"
     Vector m_PosOffset;      // "pos_offset"
+
+    // Trigger()'s steps.
+    void PushAway(CObject* obj, Vector const& pos) const;
+    void PushNearbyDebris() const;
 };
 
 // ---------------------------------------------------------------------------

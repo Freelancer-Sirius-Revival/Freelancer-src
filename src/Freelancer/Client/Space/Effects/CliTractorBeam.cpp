@@ -68,6 +68,31 @@ namespace
     {
         return static_cast<CETractor*>(self->GetOwner()->GetEquip());
     }
+
+    // The point on the line from source along toLoot, `reach` away from source -- unscaled when
+    // |toLoot|^2 is exactly 0. z keeps its product unrounded into the sum; x and y are rounded
+    // first.
+    Vector PointOnLootShell(Vector const& source, float const (&toLoot)[3], float reach)
+    {
+        double const lootDistanceSq = (double)toLoot[1] * toLoot[1] +
+                                      (double)toLoot[2] * toLoot[2] +
+                                      (double)toLoot[0] * toLoot[0];
+        float shellX = toLoot[0];
+        float shellY = toLoot[1];
+        double shellZ = toLoot[2];
+        if (lootDistanceSq != 0.0)
+        {
+            double const scale = reach / sqrt(lootDistanceSq);
+            shellX = (float)(toLoot[0] * scale);
+            shellY = (float)(toLoot[1] * scale);
+            shellZ = toLoot[2] * scale;
+        }
+        Vector point;
+        point.x = shellX + source.x;
+        point.y = shellY + source.y;
+        point.z = (float)(shellZ + source.z);
+        return point;
+    }
 } // namespace
 
 // Retail: 0x005133b0
@@ -160,27 +185,9 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         Vector endPoint = {tip.x, tip.y, tip.z};
         float const excess = tipDistance - reach;
 
-        // Strictly past the shell (not NaN) the end stops on it -- unscaled when |toLoot|^2 is
-        // exactly 0. z keeps its product unrounded into the sum; x and y are rounded first.
+        // Strictly past the shell (not NaN) the end stops on it.
         if (excess > 0.0f)
-        {
-            double const lootDistanceSq = (double)toLoot[1] * toLoot[1] +
-                                          (double)toLoot[2] * toLoot[2] +
-                                          (double)toLoot[0] * toLoot[0];
-            float shellX = toLoot[0];
-            float shellY = toLoot[1];
-            double shellZ = toLoot[2];
-            if (lootDistanceSq != 0.0)
-            {
-                double const scale = reach / sqrt(lootDistanceSq);
-                shellX = (float)(toLoot[0] * scale);
-                shellY = (float)(toLoot[1] * scale);
-                shellZ = toLoot[2] * scale;
-            }
-            endPoint.x = shellX + source.x;
-            endPoint.y = shellY + source.y;
-            endPoint.z = (float)(shellZ + source.z);
-        }
+            endPoint = PointOnLootShell(source, toLoot, reach);
 
         // Two draws: the first (rounded) moves y, the second (unrounded) moves x.
         float const jitterY = (float)RandomScaled(END_JITTER);

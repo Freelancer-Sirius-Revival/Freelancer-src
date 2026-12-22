@@ -19,6 +19,7 @@
 #include <vector>
 
 class CClientShipGameobj; // Objects/ClientShipGameobj.h
+class INIReader;
 struct CGameLight;        // GameLight.h
 struct CSpaceCamera;      // SpaceCamera.h
 
@@ -181,6 +182,14 @@ private:
     GateTunnelState m_State;
     CGameLight* m_Light;
     Vector m_LightDirection;
+
+    // Update()'s steps.
+    void MoveShipAlongPath(float dt);
+    void FlickerLight();
+
+    // LoadINI()'s sections.
+    void ReadTunnelSection(INIReader& reader);
+    void ReadLayerSection(INIReader& reader);
 
 public:
     // m_Ship = ship.

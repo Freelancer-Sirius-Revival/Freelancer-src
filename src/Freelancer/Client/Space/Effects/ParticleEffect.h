@@ -53,6 +53,9 @@ protected:
 private:
     IDAComponent* m_FXNode;
 
+    // A step of UpdateVisibility().
+    bool HiddenWithWatchedObject(ICamera* camera) const;
+
 protected:
     float m_Radius;              // from EffectTypeInfo.Radius
 
@@ -185,6 +188,10 @@ struct CCliEffectFactory
     // FindEffectArch(id).
     bool CreateWorldEffectFromID(IDString const* id, Transform const* xform,
                                  Vector const* velocity, EffectCompanion* companionOut) const;
+
+private:
+    void CreateParts(EffectArch const* effectArch, CEffectBase*& outParticle,
+                     ISoundSource*& outSound, CGameLight*& outLight) const;
 };
 
 struct CStandardCliEffectFactory : CCliEffectFactory

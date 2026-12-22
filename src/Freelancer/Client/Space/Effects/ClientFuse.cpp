@@ -36,11 +36,11 @@ namespace
         return MathEngineCached(s_FuseMath);
     }
 
-    // CClientImpulseAction::Trigger's minimum radius / force and its "on top of the point"
+    // CClientImpulseAction's minimum radius / force and its "on top of the point"
     // distance.
     double const IMPULSE_MINIMUM = 0.0001;
 
-    // CStartEffectAction::Trigger's "ROOT" hardpoint name, StringAlloc'd (not temporary) by a
+    // CStartEffectAction's "ROOT" hardpoint name, StringAlloc'd (not temporary) by a
     // static initializer.
     char* s_FuseRootHardpoint = StringAlloc("ROOT", false);
 
@@ -480,111 +480,100 @@ int CStartEffectAction::UnLoad()
     return CFuseAction::UnLoad();
 }
 
+// The engine index and the frame relative to it of one hardpoint entry; false when the host has no
+// such hardpoint. A failed search can still write outEngineIndex.
+bool CStartEffectAction::ResolveHardpoint(StartEffectHardpoint const& entry, long& outEngineIndex,
+                                          Transform& outLocal) const
+{
+    if (_stricmp(entry.Hardpoint.Value, s_FuseRootHardpoint) == 0)
+    {
+        // "ROOT": the host's own index, the entry's frame as the local transform.
+        outEngineIndex = GetHost()->GetIndex();
+        outLocal.rotation = entry.Orientation;
+        outLocal.translation = entry.PosOffset;
+        return true;
+    }
+
+    // The handle FindHardpointOS returns becomes the engine index.
+    HardpointInfo info;
+    if (!FindHardpointOS(GetHost()->GetIndex(), entry.Hardpoint.Value, outEngineIndex, info))
+        return false;
+
+    // The offset turned by the hardpoint's orientation, plus its position.
+    Vector turned;
+    FuseMath()->TransformMatrix(turned, info.Orient, entry.PosOffset);
+    outLocal.translation.x = turned.x + info.Position.x;
+    outLocal.translation.y = turned.y + info.Position.y;
+    outLocal.translation.z = turned.z + info.Position.z;
+    // Rotation = hardpoint orientation * entry orientation.
+    Matrix rotation;
+    FuseMath()->MulMatrix(rotation, info.Orient, entry.Orientation);
+    outLocal.rotation = rotation;
+    return true;
+}
+
+// The first hardpoint entry that resolves, searched once around the list from a random start; the
+// host's root when there are no entries. False when none resolves.
+bool CStartEffectAction::PickHardpoint(long& outEngineIndex, Transform& outLocal) const
+{
+    int const count = (int)m_Hardpoints.size();
+    if (count == 0)
+    {
+        outEngineIndex = GetHost()->GetIndex();
+        return true;
+    }
+
+    // A random start, rand() * count / (RAND_MAX + 1) (signed division rounding toward zero).
+    int const start = (std::rand() * count) / (RAND_MAX + 1);
+    int index = start;
+    do
+    {
+        if (ResolveHardpoint(m_Hardpoints[index], outEngineIndex, outLocal))
+            return true;
+        ++index;
+        if (index == count)
+            index = 0;
+    } while (index != start);
+    return false;
+}
+
+// Start the effect at the picked hardpoint, attached to the host or as a world one-shot.
+void CStartEffectAction::StartOnHost()
+{
+    long engineIndex = INVALID_INSTANCE_INDEX;
+    Transform local;
+    TransformSetIdentity(local);
+    if (!PickHardpoint(engineIndex, local))
+        return;
+
+    if (m_Attached && engineIndex != INVALID_INSTANCE_INDEX)
+    {
+        // Attached: a non-empty m_Effect is looked up again (not m_EffectArch) and started
+        // on the host's effect list with m_Companion; the result is unused.
+        if (!m_Effect.IsEmpty())
+        {
+            CliCreateEffectOneShot(FindEffectArch(&m_Effect.ID), GetHost(),
+                                   (int)engineIndex, &local, &m_Companion);
+        }
+        return;
+    }
+
+    Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(engineIndex);
+    Transform world;
+    FuseMath()->MulTransform(world, *instanceXform, local);
+    // Taken before the id test.
+    Vector const velocity = GetHost()->GetVelocity();
+    // A world one-shot moving with the host, no companion out.
+    if (!m_Effect.IsEmpty())
+        CliCreateEffectWorldOneShot(FindEffectArch(&m_Effect.ID), &world, &velocity, nullptr);
+}
+
 // Search once from a random hardpoint. Only attached effects retain a companion.
 // Retail: 0x0052bb00
 void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
-    {
-        long engineIndex = INVALID_INSTANCE_INDEX;
-        Transform local;
-        TransformSetIdentity(local);
-        bool found = false;
-
-        // No hardpoints -> the host's root.
-        int const count = (int)m_Hardpoints.size();
-        if (count == 0)
-        {
-            engineIndex = GetHost()->GetIndex();
-            found = true;
-        }
-        else
-        {
-            // A random start, rand() * count / (RAND_MAX + 1) (signed division rounding toward
-            // zero).
-            int const start = (std::rand() * count) / (RAND_MAX + 1);
-            int index = start;
-            for (;;)
-            {
-                StartEffectHardpoint const& entry = m_Hardpoints[index];
-                if (_stricmp(entry.Hardpoint.Value, s_FuseRootHardpoint) == 0)
-                {
-                    // "ROOT": the host's own index, the entry's frame as the local transform.
-                    engineIndex = GetHost()->GetIndex();
-                    local.rotation = entry.Orientation;
-                    local.translation = entry.PosOffset;
-                    found = true;
-                }
-                else
-                {
-                    // The handle FindHardpointOS returns becomes the engine index.
-                    HardpointInfo info;
-                    if (FindHardpointOS(GetHost()->GetIndex(), entry.Hardpoint.Value, engineIndex,
-                                         info))
-                    {
-                        // The offset turned by the hardpoint's orientation, plus its position.
-                        Vector turned;
-                        FuseMath()->TransformMatrix(turned,
-                                                    info.Orient,
-                                                    entry.PosOffset);
-                        local.translation.x = turned.x + info.Position.x;
-                        local.translation.y = turned.y + info.Position.y;
-                        local.translation.z = turned.z + info.Position.z;
-                        // Rotation = hardpoint orientation * entry orientation.
-                        Matrix rotation;
-                        FuseMath()->MulMatrix(rotation,
-                                              info.Orient,
-                                              entry.Orientation);
-                        local.rotation = rotation;
-                        found = true;
-                    }
-                }
-
-                // Back at the start with nothing found goes straight to the tail; otherwise a
-                // found entry ends the search.
-                ++index;
-                if (index == count)
-                    index = 0;
-                if (index == start)
-                {
-                    if (!found)
-                    {
-                        CFuseAction::Trigger(sourceID, subObjID);
-                        return;
-                    }
-                    break;
-                }
-                if (found)
-                    break;
-            }
-        }
-
-        if (m_Attached && engineIndex != INVALID_INSTANCE_INDEX)
-        {
-            // Attached: a non-empty m_Effect is looked up again (not m_EffectArch) and started
-            // on the host's effect list with m_Companion; the result is unused.
-            if (!m_Effect.IsEmpty())
-            {
-                CliCreateEffectOneShot(FindEffectArch(&m_Effect.ID), GetHost(),
-                                       (int)engineIndex, &local, &m_Companion);
-            }
-        }
-        else if (found)
-        {
-            Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
-                engineIndex);
-            Transform world;
-            FuseMath()->MulTransform(world, *instanceXform, local);
-            // Taken before the id test.
-            Vector const velocity = GetHost()->GetVelocity();
-            // A world one-shot moving with the host, no companion out.
-            if (!m_Effect.IsEmpty())
-            {
-                CliCreateEffectWorldOneShot(FindEffectArch(&m_Effect.ID), &world, &velocity,
-                                            nullptr);
-            }
-        }
-    }
+        StartOnHost();
 
     // The CFuseAction::Trigger tail.
     CFuseAction::Trigger(sourceID, subObjID);
@@ -670,81 +659,86 @@ bool CClientImpulseAction::Read(INIReader& reader)
     return true;
 }
 
+// Push the object away from the point by the force, falling to 0 at the radius.
+void CClientImpulseAction::PushAway(CObject* obj, Vector const& pos) const
+{
+    // The offset from the impulse point in floats; its length summed in double, rounded to
+    // float.
+    float const dz = obj->GetPosition().z - pos.z;
+    float const dy = obj->GetPosition().y - pos.y;
+    float const dx = obj->GetPosition().x - pos.x;
+    Vector impulse = {dx, dy, dz};
+    float const distance = (float)(
+        std::sqrt((double)dx * (double)dx +
+                  (double)dy * (double)dy +
+                  (double)dz * (double)dz));
+
+    if (!(m_Force > 0.0f && distance < m_Radius))
+        return;
+
+    // A distance below 1e-4 pushes straight up by the force.
+    if ((double)distance < IMPULSE_MINIMUM)
+    {
+        impulse = {0.0f, m_Force, 0.0f};
+    }
+    else
+    {
+        // (1 - d / radius) * force / d, kept double.
+        double const scale =
+            (1.0 - (double)distance / (double)m_Radius) *
+            (double)m_Force / (double)distance;
+        impulse.x = (float)((double)dx * scale);
+        impulse.y = (float)((double)dy * scale);
+        impulse.z = (float)((double)dz * scale);
+    }
+    // Only an object with a physics body.
+    if (obj->BodyPtr != nullptr)
+        PhySys::LinearImpulse(obj, impulse, 1.0f);
+}
+
+// Push every Debris game object away from the host's hardpoint plus pos_offset.
+void CClientImpulseAction::PushNearbyDebris() const
+{
+    // FindHardpointPS here, not FindHardpointOS.
+    long hpHandle = -1;
+    HardpointInfo info;
+    if (!FindHardpointPS(GetHost()->GetIndex(), m_Hardpoint.Value, hpHandle, info))
+        return;
+
+    // Into world space on the host's index (not the handle).
+    HardpointToWorld(GetHost()->GetIndex(), info);
+
+    // pos_offset through the TRANSPOSED hardpoint orientation, plus its position.
+    Vector turned;
+    FuseMath()->TransposeTransform(turned, info.Orient, m_PosOffset);
+    Vector pos;
+    pos.x = turned.x + info.Position.x;
+    pos.y = turned.y + info.Position.y;
+    pos.z = turned.z + info.Position.z;
+
+    // Radius and force must both be strictly above 1e-4 (NaN fails).
+    if (!((double)m_Radius > IMPULSE_MINIMUM && (double)m_Force > IMPULSE_MINIMUM))
+        return;
+
+    ClientGameobjKind kind = ClientGameobjKind::DEBRIS;
+    CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
+    while (go != nullptr)
+    {
+        // Null unless its class has CObject::CLASS_OBJECT.
+        CObject* obj = go->GetObject();
+        if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_OBJECT))
+            obj = nullptr;
+        PushAway(obj, pos);
+        go = go->GetListNext();
+    }
+}
+
 // Push nearby debris away from the offset hardpoint with linear distance falloff.
 // Retail: 0x0052c0c0
 void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
-    {
-        // FindHardpointPS here, not FindHardpointOS.
-        long hpHandle = -1;
-        HardpointInfo info;
-        if (FindHardpointPS(GetHost()->GetIndex(), m_Hardpoint.Value, hpHandle, info))
-        {
-            // Into world space on the host's index (not the handle).
-            HardpointToWorld(GetHost()->GetIndex(), info);
-
-            // pos_offset through the TRANSPOSED hardpoint orientation, plus its position.
-            Vector turned;
-            FuseMath()->TransposeTransform(turned, info.Orient,
-                                           m_PosOffset);
-            Vector pos;
-            pos.x = turned.x + info.Position.x;
-            pos.y = turned.y + info.Position.y;
-            pos.z = turned.z + info.Position.z;
-
-            // Radius and force must both be strictly above 1e-4 (NaN fails).
-            if ((double)m_Radius > IMPULSE_MINIMUM &&
-                (double)m_Force > IMPULSE_MINIMUM)
-            {
-                // The Debris bucket.
-                ClientGameobjKind kind = ClientGameobjKind::DEBRIS;
-                CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
-                while (go != nullptr)
-                {
-                    // Null unless its class has CObject::CLASS_OBJECT.
-                    CObject* obj = go->GetObject();
-                    if (obj == nullptr || !IsObjectClass(obj, CObject::CLASS_OBJECT))
-                        obj = nullptr;
-
-                    // The offset from the impulse point in floats; its length summed in double,
-                    // rounded to float.
-                    float const dz = obj->GetPosition().z - pos.z;
-                    float const dy = obj->GetPosition().y - pos.y;
-                    float const dx = obj->GetPosition().x - pos.x;
-                    Vector impulse = {dx, dy, dz};
-                    float const distance = (float)(
-                        std::sqrt((double)dx * (double)dx +
-                                  (double)dy * (double)dy +
-                                  (double)dz * (double)dz));
-
-                    if (m_Force > 0.0f && distance < m_Radius)
-                    {
-                        // A distance below 1e-4 pushes straight up by the force.
-                        if ((double)distance < IMPULSE_MINIMUM)
-                        {
-                            impulse = {0.0f, m_Force, 0.0f};
-                        }
-                        else
-                        {
-                            // (1 - d / radius) * force / d, kept double.
-                            double const scale =
-                                (1.0 - (double)distance / (double)m_Radius) *
-                                (double)m_Force / (double)distance;
-                            impulse.x = (float)((double)dx * scale);
-                            impulse.y = (float)((double)dy * scale);
-                            impulse.z = (float)((double)dz * scale);
-                        }
-                        // Only an object with a physics body.
-                        if (obj->BodyPtr != nullptr)
-                            PhySys::LinearImpulse(obj, impulse, 1.0f);
-                    }
-
-                    go = go->GetListNext();
-                }
-            }
-        }
-    }
+        PushNearbyDebris();
 
     // The CFuseAction::Trigger tail.
     CFuseAction::Trigger(sourceID, subObjID);

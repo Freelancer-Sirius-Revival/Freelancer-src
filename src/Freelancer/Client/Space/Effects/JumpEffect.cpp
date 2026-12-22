@@ -203,6 +203,47 @@ JumpShipEffectDesc* JumpShipEffectDescGet()
     return s_JumpShipEffectDesc;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Replace the ship descriptor by the one of the [JumpShipEffect] section the reader is in.
+    void ReadJumpShipEffectSection(INIReader& reader)
+    {
+        if (s_JumpShipEffectDesc != nullptr)
+        {
+            delete s_JumpShipEffectDesc;
+            s_JumpShipEffectDesc = nullptr;
+        }
+        s_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
+
+        // Each key stores with no test of the descriptor; IDs[0] is never written here.
+        while (reader.ReadValue())
+        {
+            if (reader.IsValue("jump_out_effect"))
+            {
+                s_JumpShipEffectDesc->IDs[JUMP_EFFECT_OUT].ID = CreateID(reader.GetValueString());
+            }
+            else if (reader.IsValue("jump_in_effect"))
+            {
+                s_JumpShipEffectDesc->IDs[JUMP_EFFECT_IN].ID = CreateID(reader.GetValueString());
+            }
+            else if (reader.IsValue("jump_done_effect_player"))
+            {
+                s_JumpShipEffectDesc->IDs[JUMP_EFFECT_DONE_PLAYER].ID = CreateID(reader.GetValueString());
+            }
+            else if (reader.IsValue("jump_done_effect_nonplayer"))
+            {
+                s_JumpShipEffectDesc->IDs[JUMP_EFFECT_DONE_NONPLAYER].ID = CreateID(reader.GetValueString());
+            }
+            else
+            {
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
+                      "UNKNOWN jump ship effect parameter");
+            }
+        }
+    }
+} // namespace
+
 // Append gate descriptors and replace the ship descriptor on each ship section.
 // Retail: 0x005020a0
 void JumpEffectINILoad()
@@ -348,38 +389,7 @@ void JumpEffectINILoad()
         }
         else if (reader.IsHeader("JumpShipEffect"))
         {
-            if (s_JumpShipEffectDesc != nullptr)
-            {
-                delete s_JumpShipEffectDesc;
-                s_JumpShipEffectDesc = nullptr;
-            }
-            s_JumpShipEffectDesc = new (std::nothrow) JumpShipEffectDesc();
-
-            // Each key stores with no test of the descriptor; IDs[0] is never written here.
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("jump_out_effect"))
-                {
-                    s_JumpShipEffectDesc->IDs[JUMP_EFFECT_OUT].ID = CreateID(reader.GetValueString());
-                }
-                else if (reader.IsValue("jump_in_effect"))
-                {
-                    s_JumpShipEffectDesc->IDs[JUMP_EFFECT_IN].ID = CreateID(reader.GetValueString());
-                }
-                else if (reader.IsValue("jump_done_effect_player"))
-                {
-                    s_JumpShipEffectDesc->IDs[JUMP_EFFECT_DONE_PLAYER].ID = CreateID(reader.GetValueString());
-                }
-                else if (reader.IsValue("jump_done_effect_nonplayer"))
-                {
-                    s_JumpShipEffectDesc->IDs[JUMP_EFFECT_DONE_NONPLAYER].ID = CreateID(reader.GetValueString());
-                }
-                else
-                {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
-                          "UNKNOWN jump ship effect parameter");
-                }
-            }
+            ReadJumpShipEffectSection(reader);
         }
     }
 }

@@ -74,6 +74,57 @@ CAction_Explode::~CAction_Explode()
 {
 }
 
+// The impulse reaches the player's ship unless it is the one exploding, then every Debris and
+// dynamic asteroid Gameobj.
+void CAction_Explode::ApplyImpulses()
+{
+    CClientGameobj* const player = PlayerGameobj();
+    if (player != nullptr)
+    {
+        unsigned const ownerID = m_Gameobj->GetID();
+        if (player->GetID() != ownerID)
+            ApplyImpulse(player);
+    }
+    ApplyImpulseToKind(ClientGameobjKind::DEBRIS);
+    ApplyImpulseToKind(ClientGameobjKind::DYNAMIC_ASTEROID);
+}
+
+void CAction_Explode::ApplyImpulseToKind(ClientGameobjKind kind)
+{
+    CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
+    while (go != nullptr)
+    {
+        ApplyImpulse(go);
+        go = go->GetListNext();
+    }
+}
+
+// A blast whose radius reaches the player's (other) ship's physical sphere flashes the HUD
+// damage indicator towards it (FlashTowardsPoint does not read the radius).
+void CAction_Explode::FlashDamageIndicator() const
+{
+    CClientGameobj* const player = PlayerGameobj();
+    if (player == nullptr)
+        return;
+    unsigned const playerID = player->GetID();
+    if (playerID == m_Gameobj->GetID())
+        return;
+
+    float playerRadius = 0.0f;
+    Vector playerCenter;
+    player->GetPhysicalRadius(playerRadius, playerCenter);
+    float const reach = playerRadius + m_Arch->Radius;
+    float const dx = m_Pos.x - playerCenter.x;
+    float const dy = m_Pos.y - playerCenter.y;
+    float const dz = m_Pos.z - playerCenter.z;
+    // Summed dx, dz, dy; strictly greater only.
+    if (!(reach * reach > dx * dx + dz * dz + dy * dy))
+        return;
+    CHUD_DamageIndicator* const indicator = GetHUDDamageIndicator();
+    if (indicator != nullptr)
+        indicator->FlashTowardsPoint(&m_Pos, m_Arch->Radius);
+}
+
 // Apply the blast and HUD flash immediately, then run effects due at time zero.
 // Retail: 0x005361e0
 CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGameobj* gameobj,
@@ -81,62 +132,11 @@ CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGame
 {
     CAction_Explode* const action = new CAction_Explode(arch, gameobj, *pos);
 
-    // The impulse reaches the player's ship unless it is the one exploding, then every Debris
-    // and dynamic asteroid Gameobj.
     if (arch->Impulse > 0.0f)
-    {
-        CClientGameobj* const player = PlayerGameobj();
-        if (player != nullptr)
-        {
-            unsigned const ownerID = gameobj->GetID();
-            if (player->GetID() != ownerID)
-                action->ApplyImpulse(player);
-        }
-        ClientGameobjKind kind = ClientGameobjKind::DEBRIS;
-        CClientGameobj* go = ClientObjDB_GetKindHead(&kind);
-        while (go != nullptr)
-        {
-            action->ApplyImpulse(go);
-            go = go->GetListNext();
-        }
-        kind = ClientGameobjKind::DYNAMIC_ASTEROID;
-        go = ClientObjDB_GetKindHead(&kind);
-        while (go != nullptr)
-        {
-            action->ApplyImpulse(go);
-            go = go->GetListNext();
-        }
-    }
+        action->ApplyImpulses();
 
-    // A damaging blast whose radius reaches the player's (other) ship's physical sphere flashes
-    // the HUD damage indicator towards it (FlashTowardsPoint does not read the radius).
     if (arch->HullDamage > 0.0f || arch->EnergyDamage > 0.0f)
-    {
-        CClientGameobj* const player = PlayerGameobj();
-        if (player != nullptr)
-        {
-            unsigned const playerID = player->GetID();
-            if (playerID != gameobj->GetID())
-            {
-                float playerRadius = 0.0f;
-                Vector playerCenter;
-                player->GetPhysicalRadius(playerRadius, playerCenter);
-                float const reach = playerRadius + arch->Radius;
-                float const dx = action->m_Pos.x - playerCenter.x;
-                float const dy = action->m_Pos.y - playerCenter.y;
-                float const dz = action->m_Pos.z - playerCenter.z;
-                // Summed dx, dz, dy; strictly greater only.
-                if (reach * reach > dx * dx + dz * dz + dy * dy)
-                {
-                    CHUD_DamageIndicator* const indicator = GetHUDDamageIndicator();
-                    if (indicator != nullptr)
-                    {
-                        indicator->FlashTowardsPoint(&action->m_Pos, arch->Radius);
-                    }
-                }
-            }
-        }
-    }
+        action->FlashDamageIndicator();
 
     // The first update, with no time passed.
     action->Update(0.0f);

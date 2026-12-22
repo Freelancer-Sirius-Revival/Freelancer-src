@@ -16,6 +16,7 @@
 #include <vector>
 
 class CClientGameobj;
+enum class ClientGameobjKind : int; // GameObj.h
 struct CObject;
 struct DebrisArch;
 namespace Archetype { struct ExplosionDebrisType; }  // Explosion.h
@@ -47,6 +48,10 @@ private:
     // Push the target's object away from m_Pos when its centre of mass is
     // inside the explosion radius.
     void ApplyImpulse(CClientGameobj* target);
+    // Create()'s steps: the impulse on every object it reaches, and the HUD flash.
+    void ApplyImpulses();
+    void ApplyImpulseToKind(ClientGameobjKind kind);
+    void FlashDamageIndicator() const;
     // Split the Gameobj's engine instance tree into pieces and fly each one off
     // as a Debris gameobj (PROCESS_SHATTER).
     void Shatter();

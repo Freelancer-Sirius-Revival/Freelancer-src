@@ -10,6 +10,7 @@
 
 #include <cstddef>
 
+class CClientShipGameobj; // ClientShipGameobj.h
 struct GoTradelaneInfo;
 
 // One node per ring and travel direction. Approaching ships drive the glow.
@@ -78,6 +79,7 @@ private:
     void PlayExitEffects(CClientGameobj* ship, bool announce);
     // The next ring of the lane in the node's direction, or null.
     CClientGameobj* NextRingGameobj();
+    void MoveShipToNextRing(CClientShipGameobj* ship, CClientGameobj* nextRing);
 };
 
 // The HpRightLane (forward) / HpLeftLane position of the ring, cached on the first call for

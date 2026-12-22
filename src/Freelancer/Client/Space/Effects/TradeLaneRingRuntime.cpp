@@ -647,6 +647,31 @@ void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
     PushShipID(ship->GetID());
 }
 
+// Hand a rider that passed this ring to the node of nextRing, or end its ride. nextRing is null at
+// the end of the lane.
+void TradeLaneRingRuntime::MoveShipToNextRing(CClientShipGameobj* ship, CClientGameobj* nextRing)
+{
+    ship->TradeLaneRing = nullptr;
+    // Treat a missing lane effect on the next ring as the end of the lane.
+    TradeLaneRingRuntime* const newRing =
+        (nextRing != nullptr) ? FindOrCreate(nextRing, Forward, true) : nullptr;
+    if (newRing != nullptr)
+    {
+        if ((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_TRAVEL_FX) != 0 && ship == TlPlayerGameobj())
+            ship->AddTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
+        newRing->AssignShipToRing(ship);
+    }
+    else if (nextRing != nullptr)
+    {
+        // A splash played instead of an exit cue, so stop the travel effects here.
+        ShipLeaveRingEffects(ship);
+    }
+    else
+    {
+        ship->ResetTradeLaneFlags();
+    }
+}
+
 // Approaching ships light the ring. Riders trigger splash or exit cues and change
 // nodes when they cross the ring plane.
 // Retail: 0x005163e0
@@ -732,25 +757,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         if (positiveZ != approachPositiveZ)
         {
             EraseShipNode(node);
-            ship->TradeLaneRing = nullptr;
-            // Treat a missing lane effect on the next ring as the end of the lane.
-            TradeLaneRingRuntime* const newRing =
-                (nextRing != nullptr) ? FindOrCreate(nextRing, Forward, true) : nullptr;
-            if (newRing != nullptr)
-            {
-                if ((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_TRAVEL_FX) != 0 && ship == TlPlayerGameobj())
-                    ship->AddTradeLaneShipFlags(TRADE_LANE_FLAG_TUNNEL_FX);
-                newRing->AssignShipToRing(ship);
-            }
-            else if (nextRing != nullptr)
-            {
-                // A splash played instead of an exit cue, so stop the travel effects here.
-                ShipLeaveRingEffects(ship);
-            }
-            else
-            {
-                ship->ResetTradeLaneFlags();
-            }
+            MoveShipToNextRing(ship, nextRing);
         }
         node = next;
     }

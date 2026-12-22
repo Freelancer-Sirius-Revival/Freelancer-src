@@ -77,6 +77,42 @@ namespace
         double const v = (double)scale * (double)component * BYTE_SCALE;
         return (unsigned char)(long)v;
     }
+
+    // The V span of the beam's head texture: ball {0, 0.5}, else {0.5, 1}.
+    void GetHeadTextureSpan(BeamEffectArch const* arch, float& outV0, float& outV1)
+    {
+        if (arch->UVModeV == BeamEffectArch::HEAD_TEXTURE_BALL)
+        {
+            outV0 = 0.0f;
+            outV1 = HALF;
+        }
+        else
+        {
+            outV0 = HALF;
+            outV1 = ONE;
+        }
+    }
+
+    // The V span of the beam's trail texture: thin {0, 0.45}, else {0.55, 1}.
+    void GetTrailTextureSpan(BeamEffectArch const* arch, float& outV0, float& outV1)
+    {
+        if (arch->UVModeU == BeamEffectArch::TRAIL_TEXTURE_THIN)
+        {
+            outV0 = 0.0f;
+            outV1 = UV_U_ALT1;
+        }
+        else
+        {
+            outV0 = UV_U_ALT0;
+            outV1 = ONE;
+        }
+    }
+
+    // Append a vertex at the point with the batch's current colour and UV; returns its index.
+    unsigned short AppendPoint(EffectVertexBatch* batch, Vector const& point)
+    {
+        return (unsigned short)batch->Append(point.x, point.y, point.z);
+    }
 } // namespace
 
 void EffectVertexBatch::SetColorScaled(float scale, float r, float g, float b)
@@ -392,33 +428,14 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
     EffectMath()->TransformXform(xfStart, *worldXform, startZ);
     EffectMath()->TransformXform(xfEnd, *worldXform, endZ);
 
-    // UV endpoints from UVModeV / UVModeU.
     float uvV0;
     float uvV1;
-    if (arch->UVModeV == BeamEffectArch::HEAD_TEXTURE_BALL)
-    {
-        uvV0 = 0.0f;
-        uvV1 = HALF;
-    }
-    else
-    {
-        uvV0 = HALF;
-        uvV1 = ONE;
-    }
+    GetHeadTextureSpan(arch, uvV0, uvV1);
     float const uvVMid = (uvV0 + uvV1) * (float)HALF;
 
     float uvU0;
     float uvU1;
-    if (arch->UVModeU == BeamEffectArch::TRAIL_TEXTURE_THIN)
-    {
-        uvU0 = 0.0f;
-        uvU1 = UV_U_ALT1; // 0.45
-    }
-    else
-    {
-        uvU0 = UV_U_ALT0; // 0.55
-        uvU1 = ONE;
-    }
+    GetTrailTextureSpan(arch, uvU0, uvU1);
 
     float const scale0 = intensity * arch->IntensityScale0;
     float const scale1 = intensity * arch->IntensityScale1;
@@ -428,27 +445,22 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
     batch->SetColorScaled(scale0, arch->ColorOuterR, arch->ColorOuterG, arch->ColorOuterB);
     batch->SetU(UV_CORE);
     batch->SetV(uvVMid);
-    unsigned short const i0 =
-        (unsigned short)batch->Append(worldT.x, worldT.y, worldT.z);
+    unsigned short const i0 = AppendPoint(batch, worldT);
 
     batch->SetColorScaled(scale0, arch->ColorTipR, arch->ColorTipG, arch->ColorTipB);
     batch->SetU(HALF);
     batch->SetV(uvV0);
-    unsigned short const i1 = (unsigned short)(
-        batch->Append(xfTipPosX.x, xfTipPosX.y, xfTipPosX.z));
+    unsigned short const i1 = AppendPoint(batch, xfTipPosX);
 
     batch->SetV(uvV1);
-    unsigned short const i2 = (unsigned short)(
-        batch->Append(xfTipPosY.x, xfTipPosY.y, xfTipPosY.z));
+    unsigned short const i2 = AppendPoint(batch, xfTipPosY);
 
     batch->SetU(ONE);
     batch->SetV(uvV1);
-    unsigned short const i3 = (unsigned short)(
-        batch->Append(xfTipNegX.x, xfTipNegX.y, xfTipNegX.z));
+    unsigned short const i3 = AppendPoint(batch, xfTipNegX);
 
     batch->SetV(uvV0);
-    unsigned short const i4 = (unsigned short)(
-        batch->Append(xfTipNegY.x, xfTipNegY.y, xfTipNegY.z));
+    unsigned short const i4 = AppendPoint(batch, xfTipNegY);
 
     // Second structure (NOT a tip-radius mirror): nearR XY arms + local-Z start/end, scale1,
     // UVs from UVModeU. The tip fan's indices are pushed AFTER these vertices.
@@ -460,33 +472,26 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
     batch->SetColorScaled(scale1, arch->ColorOuterR, arch->ColorOuterG, arch->ColorOuterB);
     batch->SetU(0.0f);
     batch->SetV(uvU0);
-    unsigned short const a0 =
-        (unsigned short)batch->Append(worldT.x, worldT.y, worldT.z);
+    unsigned short const a0 = AppendPoint(batch, worldT);
 
     batch->SetColorScaled(scale1, arch->ColorCoreR, arch->ColorCoreG, arch->ColorCoreB);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
-    unsigned short const a1 = (unsigned short)(
-        batch->Append(xfStart.x, xfStart.y, xfStart.z));
+    unsigned short const a1 = AppendPoint(batch, xfStart);
 
     batch->SetColorScaled(scale1, arch->ColorMidR, arch->ColorMidG, arch->ColorMidB);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
-    unsigned short const a2 = (unsigned short)(
-        batch->Append(xfEnd.x, xfEnd.y, xfEnd.z));
+    unsigned short const a2 = AppendPoint(batch, xfEnd);
 
     batch->SetColorScaled(scale1, arch->ColorTipR, arch->ColorTipG, arch->ColorTipB);
     batch->SetU(UV_MID);
     batch->SetV(uvU0);
-    unsigned short const a3 = (unsigned short)(
-        batch->Append(xfPosX.x, xfPosX.y, xfPosX.z));
+    unsigned short const a3 = AppendPoint(batch, xfPosX);
 
-    unsigned short const a4 = (unsigned short)(
-        batch->Append(xfNegX.x, xfNegX.y, xfNegX.z));
-    unsigned short const a5 = (unsigned short)(
-        batch->Append(xfPosY.x, xfPosY.y, xfPosY.z));
-    unsigned short const a6 = (unsigned short)(
-        batch->Append(xfNegY.x, xfNegY.y, xfNegY.z));
+    unsigned short const a4 = AppendPoint(batch, xfNegX);
+    unsigned short const a5 = AppendPoint(batch, xfPosY);
+    unsigned short const a6 = AppendPoint(batch, xfNegY);
 
     // All indices (tip, then second).
     batch->EnsureIndices(3);
@@ -622,34 +627,15 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
     VecAdd(&sum, &tmp, &midLocal);
     EffectMath()->TransformXform(xfNearNegYMid, *worldXform, sum);
 
-    // head_texture ball -> V {0, 0.5}, else {0.5, 1}, and the midpoint (in double);
-    // trail_texture thin -> {0, 0.45}, else {0.55, 1}.
+    // The midpoint is taken in double.
     float uvV0;
     float uvV1;
-    if (arch->UVModeV == BeamEffectArch::HEAD_TEXTURE_BALL)
-    {
-        uvV0 = 0.0f;
-        uvV1 = HALF;
-    }
-    else
-    {
-        uvV0 = HALF;
-        uvV1 = ONE;
-    }
+    GetHeadTextureSpan(arch, uvV0, uvV1);
     float const uvVMid = (float)(((double)uvV0 + uvV1) * 0.5);
 
     float uvU0;
     float uvU1;
-    if (arch->UVModeU == BeamEffectArch::TRAIL_TEXTURE_THIN)
-    {
-        uvU0 = 0.0f;
-        uvU1 = UV_U_ALT1;
-    }
-    else
-    {
-        uvU0 = UV_U_ALT0;
-        uvU1 = ONE;
-    }
+    GetTrailTextureSpan(arch, uvU0, uvU1);
 
     // head_brightness and trail_brightness times the intensity.
     float const scale0 = intensity * arch->IntensityScale0;
@@ -659,67 +645,54 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
     batch->SetColorScaled(scale0, arch->ColorOuterR, arch->ColorOuterG, arch->ColorOuterB);
     batch->SetU(UV_CORE);
     batch->SetV(uvVMid);
-    unsigned short const i0 =
-        (unsigned short)batch->Append(worldT.x, worldT.y, worldT.z);
+    unsigned short const i0 = AppendPoint(batch, worldT);
 
     batch->SetColorScaled(scale0, arch->ColorTipR, arch->ColorTipG, arch->ColorTipB);
     batch->SetU(HALF);
     batch->SetV(uvV0);
-    unsigned short const i1 = (unsigned short)(
-        batch->Append(xfTipPosX.x, xfTipPosX.y, xfTipPosX.z));
+    unsigned short const i1 = AppendPoint(batch, xfTipPosX);
     // V stays uvV0 here.
     batch->SetU(ONE);
     batch->SetV(uvV0);
-    unsigned short const i2 = (unsigned short)(
-        batch->Append(xfTipPosY.x, xfTipPosY.y, xfTipPosY.z));
+    unsigned short const i2 = AppendPoint(batch, xfTipPosY);
     batch->SetU(ONE);
     batch->SetV(uvV1);
-    unsigned short const i3 = (unsigned short)(
-        batch->Append(xfTipNegX.x, xfTipNegX.y, xfTipNegX.z));
+    unsigned short const i3 = AppendPoint(batch, xfTipNegX);
     batch->SetU(HALF);
     batch->SetV(uvV1);
-    unsigned short const i4 = (unsigned short)(
-        batch->Append(xfTipNegY.x, xfTipNegY.y, xfTipNegY.z));
+    unsigned short const i4 = AppendPoint(batch, xfTipNegY);
 
     // Tube, trail_brightness.
     batch->SetColorScaled(scale1, arch->ColorOuterR, arch->ColorOuterG, arch->ColorOuterB);
     batch->SetU(0.0f);
     batch->SetV(uvU1);
-    unsigned short const a0 =
-        (unsigned short)batch->Append(worldT.x, worldT.y, worldT.z);
+    unsigned short const a0 = AppendPoint(batch, worldT);
 
     batch->SetColorScaled(scale1, arch->ColorCoreR, arch->ColorCoreG, arch->ColorCoreB);
     batch->SetU(UV_MID);
     batch->SetV(uvU0);
-    unsigned short const a1 = (unsigned short)(
-        batch->Append(xfStart.x, xfStart.y, xfStart.z));
+    unsigned short const a1 = AppendPoint(batch, xfStart);
 
     // outter_color, U 0.25, the second trail V: the nearR ring.
     batch->SetColorScaled(scale1, arch->ColorTipR, arch->ColorTipG, arch->ColorTipB);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
-    unsigned short const a2 = (unsigned short)(
-        batch->Append(xfNearPosX.x, xfNearPosX.y, xfNearPosX.z));
-    unsigned short const b0 = (unsigned short)(
-        batch->Append(xfNearNegX.x, xfNearNegX.y, xfNearNegX.z));
-    unsigned short const b1 = (unsigned short)(
-        batch->Append(xfNearPosY.x, xfNearPosY.y, xfNearPosY.z));
-    unsigned short const b2 = (unsigned short)(
-        batch->Append(xfNearNegY.x, xfNearNegY.y, xfNearNegY.z));
+    unsigned short const a2 = AppendPoint(batch, xfNearPosX);
+    unsigned short const b0 = AppendPoint(batch, xfNearNegX);
+    unsigned short const b1 = AppendPoint(batch, xfNearPosY);
+    unsigned short const b2 = AppendPoint(batch, xfNearNegY);
 
     // sec_core_color, U 0, the first trail V: mid.
     batch->SetColorScaled(scale1, arch->ColorBand1R, arch->ColorBand1G, arch->ColorBand1B);
     batch->SetU(0.0f);
     batch->SetV(uvU0);
-    unsigned short const b3 = (unsigned short)(
-        batch->Append(xfMid.x, xfMid.y, xfMid.z));
+    unsigned short const b3 = AppendPoint(batch, xfMid);
 
     // tail_color, U 0.25, the second trail V: mid + end.
     batch->SetColorScaled(scale1, arch->ColorMidR, arch->ColorMidG, arch->ColorMidB);
     batch->SetU(UV_MID);
     batch->SetV(uvU1);
-    unsigned short const b4 = (unsigned short)(
-        batch->Append(xfEndMid.x, xfEndMid.y, xfEndMid.z));
+    unsigned short const b4 = AppendPoint(batch, xfEndMid);
 
     // SetColor with the float-rounded products trail_brightness * sec_outter_color, U 0.25,
     // the first trail V: the ring pushed forward to mid.
@@ -727,14 +700,10 @@ void CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float 
                     scale1 * arch->ColorBand2B);
     batch->SetV(uvU0);
     batch->SetU(UV_MID);
-    unsigned short const c0 = (unsigned short)(
-        batch->Append(xfNearPosXMid.x, xfNearPosXMid.y, xfNearPosXMid.z));
-    unsigned short const c1 = (unsigned short)(
-        batch->Append(xfNearNegXMid.x, xfNearNegXMid.y, xfNearNegXMid.z));
-    unsigned short const c2 = (unsigned short)(
-        batch->Append(xfNearPosYMid.x, xfNearPosYMid.y, xfNearPosYMid.z));
-    unsigned short const c3 = (unsigned short)(
-        batch->Append(xfNearNegYMid.x, xfNearNegYMid.y, xfNearNegYMid.z));
+    unsigned short const c0 = AppendPoint(batch, xfNearPosXMid);
+    unsigned short const c1 = AppendPoint(batch, xfNearNegXMid);
+    unsigned short const c2 = AppendPoint(batch, xfNearPosYMid);
+    unsigned short const c3 = AppendPoint(batch, xfNearNegYMid);
 
     batch->PushTriangle(i0, i1, i2);
     batch->PushTriangle(i0, i3, i2);

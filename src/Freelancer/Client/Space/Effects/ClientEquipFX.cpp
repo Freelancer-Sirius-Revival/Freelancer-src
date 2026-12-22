@@ -1234,6 +1234,13 @@ namespace
         void SetActiveSounds(bool deactivating);
         // ENGINE_CRUISE_STATE_CHANGED, the new cruise state.
         void SetCruiseState(CruiseState state);
+        // SetCruiseState()'s steps.
+        void StartIdleLoops();
+        void StopNormalSounds();
+        void PlayDisruptEffect();
+        // UpdateSound()'s steps.
+        void UpdateRumble(ISoundSource* rumble);
+        void UpdateCharacterLoop(ISoundSource* loop, float throttle, float dt);
         // ARCH_GROUP_DESTROYED: every emitter re-seated on the nozzles that are left.
         void RepositionSounds();
         // push_back of an empty slot; returns the new slot.
@@ -2397,6 +2404,52 @@ namespace
         CliEngineRestartEmitter(snd[ENGINE_SOUND_CHARACTER_START]);
     }
 
+    // Start the rumble and the character loop unless they play.
+    void CCliEngineEquipFX::StartIdleLoops()
+    {
+        ISoundSource** const snd = m_SoundEmitters;
+        if (snd[ENGINE_SOUND_RUMBLE] != nullptr && !snd[ENGINE_SOUND_RUMBLE]->IsActive())
+            CliEngineStartEmitter(snd[ENGINE_SOUND_RUMBLE]);
+        if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr && !snd[ENGINE_SOUND_CHARACTER_LOOP]->IsActive())
+            CliEngineStartEmitter(snd[ENGINE_SOUND_CHARACTER_LOOP]);
+    }
+
+    // Stop the rumble, the character start, the character loop and the kill sound.
+    void CCliEngineEquipFX::StopNormalSounds()
+    {
+        ISoundSource** const snd = m_SoundEmitters;
+        if (snd[ENGINE_SOUND_RUMBLE] != nullptr)
+            snd[ENGINE_SOUND_RUMBLE]->Stop();
+        if (snd[ENGINE_SOUND_CHARACTER_START] != nullptr)
+            snd[ENGINE_SOUND_CHARACTER_START]->Stop();
+        if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr)
+            snd[ENGINE_SOUND_CHARACTER_LOOP]->Stop();
+        if (snd[ENGINE_SOUND_KILL] != nullptr)
+            snd[ENGINE_SOUND_KILL]->Stop();
+    }
+
+    // With a backfire effect, one one-shot per nozzle whose hardpoint resolves (one frame shared
+    // by the loop), no companion. The nozzle vector is read without a class test.
+    void CCliEngineEquipFX::PlayDisruptEffect()
+    {
+        if (m_CruiseDisruptEffect == nullptr)
+            return;
+        Transform xform;
+        TransformSetIdentity(xform);
+        std::vector<ExhaustNozzleInfo> const& nozzles =
+            static_cast<CEEngine*>(m_Equip)->NozzleInfos();
+        for (std::vector<ExhaustNozzleInfo>::const_iterator cur = nozzles.begin();
+             cur != nozzles.end(); ++cur)
+        {
+            if (cur->GetHardpointOffsetNS(xform))
+            {
+                CliCreateEffectOneShot(m_CruiseDisruptEffect, m_Host,
+                                       (int)cur->ParentInstance,
+                                       &xform, nullptr);
+            }
+        }
+    }
+
     // ENGINE_CRUISE_STATE_CHANGED, the new cruise state. The old one is m_CruiseState.
     // Retail: 0x00528560
     void CCliEngineEquipFX::SetCruiseState(CruiseState state)
@@ -2424,11 +2477,7 @@ namespace
                 if (snd[ENGINE_SOUND_CRUISE_START] != nullptr)
                     snd[ENGINE_SOUND_CRUISE_START]->Stop();
             }
-            // Rumble and character loop started when idle.
-            if (snd[ENGINE_SOUND_RUMBLE] != nullptr && !snd[ENGINE_SOUND_RUMBLE]->IsActive())
-                CliEngineStartEmitter(snd[ENGINE_SOUND_RUMBLE]);
-            if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr && !snd[ENGINE_SOUND_CHARACTER_LOOP]->IsActive())
-                CliEngineStartEmitter(snd[ENGINE_SOUND_CHARACTER_LOOP]);
+            StartIdleLoops();
             break;
         }
         case CRUISE_STATE_DISRUPTED:
@@ -2449,55 +2498,19 @@ namespace
                 if (snd[ENGINE_SOUND_CRUISE_BACKFIRE] != nullptr)
                     CliEngineRestartEmitter(snd[ENGINE_SOUND_CRUISE_BACKFIRE]);
             }
-            if (snd[ENGINE_SOUND_RUMBLE] != nullptr && !snd[ENGINE_SOUND_RUMBLE]->IsActive())
-                CliEngineStartEmitter(snd[ENGINE_SOUND_RUMBLE]);
-            if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr && !snd[ENGINE_SOUND_CHARACTER_LOOP]->IsActive())
-                CliEngineStartEmitter(snd[ENGINE_SOUND_CHARACTER_LOOP]);
-            // With a backfire effect, one one-shot per nozzle whose hardpoint resolves (one
-            // frame shared by the loop), no companion. The nozzle vector is read without a
-            // class test.
-            if (m_CruiseDisruptEffect == nullptr)
-                break;
-            Transform xform;
-            TransformSetIdentity(xform);
-            std::vector<ExhaustNozzleInfo> const& nozzles =
-                static_cast<CEEngine*>(m_Equip)->NozzleInfos();
-            for (std::vector<ExhaustNozzleInfo>::const_iterator cur = nozzles.begin();
-                 cur != nozzles.end(); ++cur)
-            {
-                if (cur->GetHardpointOffsetNS(xform))
-                {
-                    CliCreateEffectOneShot(m_CruiseDisruptEffect, m_Host,
-                                           (int)cur->ParentInstance,
-                                           &xform, nullptr);
-                }
-            }
+            StartIdleLoops();
+            PlayDisruptEffect();
             break;
         }
         case CRUISE_STATE_CHARGING:
-            // Stop rumble, character start, character loop and kill; restart cruise start.
-            if (snd[ENGINE_SOUND_RUMBLE] != nullptr)
-                snd[ENGINE_SOUND_RUMBLE]->Stop();
-            if (snd[ENGINE_SOUND_CHARACTER_START] != nullptr)
-                snd[ENGINE_SOUND_CHARACTER_START]->Stop();
-            if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr)
-                snd[ENGINE_SOUND_CHARACTER_LOOP]->Stop();
-            if (snd[ENGINE_SOUND_KILL] != nullptr)
-                snd[ENGINE_SOUND_KILL]->Stop();
+            StopNormalSounds();
             if (snd[ENGINE_SOUND_CRUISE_START] != nullptr)
                 CliEngineRestartEmitter(snd[ENGINE_SOUND_CRUISE_START]);
             break;
         case CRUISE_STATE_CHARGED:
-            // The same four stops, the cruise loop started with no IsActive test. Only the state
-            // is stored: this arm returns without resetting m_CruiseTime.
-            if (snd[ENGINE_SOUND_RUMBLE] != nullptr)
-                snd[ENGINE_SOUND_RUMBLE]->Stop();
-            if (snd[ENGINE_SOUND_CHARACTER_START] != nullptr)
-                snd[ENGINE_SOUND_CHARACTER_START]->Stop();
-            if (snd[ENGINE_SOUND_CHARACTER_LOOP] != nullptr)
-                snd[ENGINE_SOUND_CHARACTER_LOOP]->Stop();
-            if (snd[ENGINE_SOUND_KILL] != nullptr)
-                snd[ENGINE_SOUND_KILL]->Stop();
+            // The cruise loop is started with no IsActive test. Only the state is stored: this arm
+            // returns without resetting m_CruiseTime.
+            StopNormalSounds();
             if (snd[ENGINE_SOUND_CRUISE_LOOP] != nullptr)
                 CliEngineStartEmitter(snd[ENGINE_SOUND_CRUISE_LOOP]);
             m_CruiseState = state;
@@ -2642,110 +2655,185 @@ namespace
     float const ENGINE_FX_FULL = 1.0f;
     double const ENGINE_RUMBLE_MIN_SPEED = 0.001;
 
+    // The exhaust intensity for a throttle. In cruise with charge time elapsed and an archetype
+    // cruise_charge_time > 0 it blends toward 1:
+    // throttle * MAX_ENGINE_FX_THROTTLE + (elapsed / charge) * (1 - MAX_ENGINE_FX_THROTTLE);
+    // charge time 0 gives the throttle itself; otherwise throttle * MAX_ENGINE_FX_THROTTLE.
+    float ExhaustIntensity(CEEngine const* engine, float throttle)
+    {
+        double const maxFX = (double)EngineEquipConsts::g_MaxEngineFXThrottle;
+        if (!engine->IsCruiseEngaged())
+            return (float)((double)throttle * maxFX);
+
+        float const elapsed = engine->GetCruiseChargeTimeElapsed();
+        if (!(elapsed > 0.0f))
+            return (float)((double)throttle * maxFX);
+
+        float const charge = engine->EngineArch()->CruiseChargeTime;
+        if (!(charge > 0.0f))
+            return throttle;
+
+        double const blend = (double)throttle * maxFX +
+                             ((double)elapsed / (double)charge) * ((double)ENGINE_FX_FULL - maxFX);
+        return (float)blend;
+    }
+
     // Use the new throttle for sound and blend in cruise charge for both exhaust effects.
     // Retail: 0x00528020
     bool CCliEngineEquipFX::Update(float dt)
     {
         // Nothing but the base's answer without an equipment.
-        if (m_Equip != nullptr)
+        if (m_Equip == nullptr)
+            return CClientEquip::Update(dt);
+
+        CShip const* ship = nullptr;
+        if (m_Host != nullptr && m_Host->GetObject() != nullptr &&
+            IsObjectClass(m_Host->GetObject(), CObject::CLASS_SHIP))
         {
-            CShip const* ship = nullptr;
-            if (m_Host != nullptr && m_Host->GetObject() != nullptr &&
-                IsObjectClass(m_Host->GetObject(), CObject::CLASS_SHIP))
-            {
-                ship = static_cast<CShip const*>(m_Host->GetObject());
-            }
-            CEEngine const* const engine = static_cast<CEEngine const*>(m_Equip);
-
-            // The target throttle: 0 while the engine is off, 1 in cruise, else the ship's
-            // throttle (read with no test of the ship).
-            double target = 0.0;
-            if (m_Equip->IsActive())
-            {
-                if (engine->IsCruiseEngaged())
-                    target = (double)ENGINE_FX_FULL;
-                else
-                    target = (double)ship->GetThrottle();
-            }
-
-            // Step m_FXThrottle toward the target by at most dt * MAX_DELTA_FX_THROTTLE. The
-            // difference and the step are stored as floats; the compare uses the unrounded step.
-            // Otherwise the sign of the difference (NaN subtracts) picks m_FXThrottle +/- step.
-            float const diff =
-                (float)((target - (double)m_FXThrottle) * (double)dt);
-            double const stepX87 = (double)dt *
-                                   (double)EngineEquipConsts::g_MaxDeltaFXThrottle;
-            float const step = (float)stepX87;
-            float newThrottle = 0.0f;
-            if (stepX87 > (double)std::fabs(diff))
-                newThrottle = (float)target;
-            else if (diff > 0.0f)
-                newThrottle = (float)((double)step + (double)m_FXThrottle);
-            else
-                newThrottle = (float)((double)m_FXThrottle - (double)step);
-
-            // Unchanged counts the steady time up by dt; any change (or NaN) resets it.
-            if (newThrottle == m_FXThrottle)
-                m_ThrottleSteadyTime = (float)((double)dt + (double)m_ThrottleSteadyTime);
-            else
-                m_ThrottleSteadyTime = 0.0f;
-
-            // The exhaust intensity. In cruise with charge time elapsed and an archetype
-            // cruise_charge_time > 0 it blends toward 1:
-            // New * MAX_ENGINE_FX_THROTTLE + (elapsed / charge) * (1 - MAX_ENGINE_FX_THROTTLE);
-            // charge time 0 gives New itself; otherwise New * MAX_ENGINE_FX_THROTTLE.
-            float intensity = 0.0f;
-            double const maxFX = (double)EngineEquipConsts::g_MaxEngineFXThrottle;
-            if (engine->IsCruiseEngaged())
-            {
-                float const elapsed = engine->GetCruiseChargeTimeElapsed();
-                if (elapsed > 0.0f)
-                {
-                    float const charge = engine->EngineArch()->CruiseChargeTime;
-                    if (charge > 0.0f)
-                    {
-                        double const blend =
-                            (double)newThrottle * maxFX +
-                            ((double)elapsed / (double)charge) *
-                                ((double)ENGINE_FX_FULL - maxFX);
-                        intensity = (float)blend;
-                    }
-                    else
-                    {
-                        intensity = newThrottle;
-                    }
-                }
-                else
-                {
-                    intensity = (float)((double)newThrottle * maxFX);
-                }
-            }
-            else
-            {
-                intensity = (float)((double)newThrottle * maxFX);
-            }
-
-            // Every nozzle particle gets the intensity, floored at 0 (NaN gives 0).
-            for (CliEngineNozzleSlot* slot = m_Nozzles.First(); slot != m_Nozzles.Last(); ++slot)
-            {
-                if (slot->FlameFX != nullptr)
-                {
-                    float const value = (intensity > 0.0f) ? intensity : 0.0f;
-                    CParticleEffect* const effect = slot->FlameFX;
-                    effect->SetIntensity(value);
-                }
-                if (slot->TrailFX != nullptr)
-                {
-                    float const value = (intensity > 0.0f) ? intensity : 0.0f;
-                    CParticleEffect* const effect = slot->TrailFX;
-                    effect->SetIntensity(value);
-                }
-            }
-
-            UpdateSound(newThrottle, dt);
-            m_FXThrottle = newThrottle;
+            ship = static_cast<CShip const*>(m_Host->GetObject());
         }
+        CEEngine const* const engine = static_cast<CEEngine const*>(m_Equip);
+
+        // The target throttle: 0 while the engine is off, 1 in cruise, else the ship's
+        // throttle (read with no test of the ship).
+        double target = 0.0;
+        if (m_Equip->IsActive())
+        {
+            if (engine->IsCruiseEngaged())
+                target = (double)ENGINE_FX_FULL;
+            else
+                target = (double)ship->GetThrottle();
+        }
+
+        // Step m_FXThrottle toward the target by at most dt * MAX_DELTA_FX_THROTTLE. The
+        // difference and the step are stored as floats; the compare uses the unrounded step.
+        // Otherwise the sign of the difference (NaN subtracts) picks m_FXThrottle +/- step.
+        float const diff =
+            (float)((target - (double)m_FXThrottle) * (double)dt);
+        double const stepX87 = (double)dt *
+                               (double)EngineEquipConsts::g_MaxDeltaFXThrottle;
+        float const step = (float)stepX87;
+        float newThrottle = 0.0f;
+        if (stepX87 > (double)std::fabs(diff))
+            newThrottle = (float)target;
+        else if (diff > 0.0f)
+            newThrottle = (float)((double)step + (double)m_FXThrottle);
+        else
+            newThrottle = (float)((double)m_FXThrottle - (double)step);
+
+        // Unchanged counts the steady time up by dt; any change (or NaN) resets it.
+        if (newThrottle == m_FXThrottle)
+            m_ThrottleSteadyTime = (float)((double)dt + (double)m_ThrottleSteadyTime);
+        else
+            m_ThrottleSteadyTime = 0.0f;
+
+        float const intensity = ExhaustIntensity(engine, newThrottle);
+
+        // Every nozzle particle gets the intensity, floored at 0 (NaN gives 0).
+        for (CliEngineNozzleSlot* slot = m_Nozzles.First(); slot != m_Nozzles.Last(); ++slot)
+        {
+            if (slot->FlameFX != nullptr)
+            {
+                float const value = (intensity > 0.0f) ? intensity : 0.0f;
+                CParticleEffect* const effect = slot->FlameFX;
+                effect->SetIntensity(value);
+            }
+            if (slot->TrailFX != nullptr)
+            {
+                float const value = (intensity > 0.0f) ? intensity : 0.0f;
+                CParticleEffect* const effect = slot->TrailFX;
+                effect->SetIntensity(value);
+            }
+        }
+
+        UpdateSound(newThrottle, dt);
+        m_FXThrottle = newThrottle;
         return CClientEquip::Update(dt);
+    }
+
+    // Start or stop the rumble by the host's speed, which also sets its pitch and attenuation.
+    void CCliEngineEquipFX::UpdateRumble(ISoundSource* rumble)
+    {
+        // The rumble plays only above 0.001 (unrounded; NaN stops it) and off a
+        // tradelane.
+        bool usingTradelane = false;
+        m_Host->IsUsingTradelane(&usingTradelane);
+        Vector const velocity = m_Host->GetVelocity();
+        double const speedX87 = std::sqrt((double)velocity.x * velocity.x +
+                                          (double)velocity.y * velocity.y +
+                                          (double)velocity.z * velocity.z);
+        float const speed = (float)speedX87;
+        if (speedX87 > ENGINE_RUMBLE_MIN_SPEED && !usingTradelane)
+        {
+            // An idle rumble restarts on its stashed archetype.
+            if (rumble->IsActive() == 0)
+                rumble->Start(GetClientEquipSoundEmitterArch(rumble), 0);
+
+            // Speed relative to full engine or thruster speed; with the [AUDIO] option at 2, capped at 1
+            // (NaN takes 1).
+            float ratio = (float)((double)speed /
+                                             (double)m_RumbleReferenceSpeed);
+            if (GetGameOption(GAME_OPT_AUDIO_GROUP) == 2 && !(ratio < ENGINE_FX_FULL))
+                ratio = ENGINE_FX_FULL;
+
+            // Pitch and attenuation interpolated across the companion's int ranges.
+            Archetype::CCliEngineArchetype const* const ranges = static_cast<Archetype::CCliEngineArchetype const*>(
+                (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr);
+            int const pitchSpan = ranges->GetRumblePitchRange()[1] - ranges->GetRumblePitchRange()[0];
+            rumble->SetPitch((float)(
+                (double)pitchSpan * (double)ratio +
+                (double)ranges->GetRumblePitchRange()[0]));
+            int const attenSpan = ranges->GetRumbleAttenRange()[1] - ranges->GetRumbleAttenRange()[0];
+            rumble->SetAttenuation((float)(
+                (double)attenSpan * (double)ratio +
+                (double)ranges->GetRumbleAttenRange()[0]));
+        }
+        else if (rumble->IsActive() != 0)
+        {
+            rumble->Stop();
+        }
+    }
+
+    // Keep the character loop playing, its pitch at the throttle and its attenuation following how
+    // long the throttle has been steady.
+    void CCliEngineEquipFX::UpdateCharacterLoop(ISoundSource* loop, float throttle, float dt)
+    {
+        if (loop->IsActive() == 0)
+            loop->Start(GetClientEquipSoundEmitterArch(loop), 0);
+        if (loop->IsActive() != 0)
+        {
+            Archetype::CCliEngineArchetype const* const ranges = static_cast<Archetype::CCliEngineArchetype const*>(
+                (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr);
+            int const pitchSpan =
+                ranges->GetCharacterPitchRange()[1] - ranges->GetCharacterPitchRange()[0];
+            loop->SetPitch((float)(
+                (double)pitchSpan * (double)throttle +
+                (double)ranges->GetCharacterPitchRange()[0]));
+        }
+
+        // The attenuation offset. Before THROTTLE_STEADY_TIME (NaN counts as steady) it
+        // climbs by dt * DELTA_THROTTLE_ATTEN_MOD_CHANGING, capped at 0; once steady it moves
+        // by dt * DELTA_THROTTLE_ATTEN_MOD_STEADY, floored at -THROTTLE_ATTEN_MOD_RANGE.
+        double mod = 0.0;
+        if (m_ThrottleSteadyTime < EngineEquipConsts::g_ThrottleSteadyTime)
+        {
+            mod = (double)dt *
+                      (double)EngineEquipConsts::g_DeltaThrottleAttenModChanging +
+                  (double)m_AttenMod;
+            if (0.0 < mod)
+                mod = 0.0;
+        }
+        else
+        {
+            mod = (double)dt *
+                      (double)EngineEquipConsts::g_DeltaThrottleAttenModSteady +
+                  (double)m_AttenMod;
+            double const floorValue = -(double)EngineEquipConsts::g_ThrottleAttenModRange;
+            if (floorValue > mod)
+                mod = floorValue;
+        }
+        m_AttenMod = (float)mod;
+        loop->SetAttenuation(m_AttenMod);
     }
 
     // Speed controls rumble and throttle controls the character loop. Cruise has its own fade.
@@ -2763,86 +2851,10 @@ namespace
         if (!engine->IsCruiseEngaged())
         {
             if (rumble != nullptr)
-            {
-                // The rumble plays only above 0.001 (unrounded; NaN stops it) and off a
-                // tradelane.
-                bool usingTradelane = false;
-                m_Host->IsUsingTradelane(&usingTradelane);
-                Vector const velocity = m_Host->GetVelocity();
-                double const speedX87 = std::sqrt((double)velocity.x * velocity.x +
-                                                  (double)velocity.y * velocity.y +
-                                                  (double)velocity.z * velocity.z);
-                float const speed = (float)speedX87;
-                if (speedX87 > ENGINE_RUMBLE_MIN_SPEED && !usingTradelane)
-                {
-                    // An idle rumble restarts on its stashed archetype.
-                    if (rumble->IsActive() == 0)
-                        rumble->Start(GetClientEquipSoundEmitterArch(rumble), 0);
-
-                    // Speed relative to full engine or thruster speed; with the [AUDIO] option at 2, capped at 1
-                    // (NaN takes 1).
-                    float ratio = (float)((double)speed /
-                                                     (double)m_RumbleReferenceSpeed);
-                    if (GetGameOption(GAME_OPT_AUDIO_GROUP) == 2 && !(ratio < ENGINE_FX_FULL))
-                        ratio = ENGINE_FX_FULL;
-
-                    // Pitch and attenuation interpolated across the companion's int ranges.
-                    Archetype::CCliEngineArchetype const* const ranges = static_cast<Archetype::CCliEngineArchetype const*>(
-                        (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr);
-                    int const pitchSpan = ranges->GetRumblePitchRange()[1] - ranges->GetRumblePitchRange()[0];
-                    rumble->SetPitch((float)(
-                        (double)pitchSpan * (double)ratio +
-                        (double)ranges->GetRumblePitchRange()[0]));
-                    int const attenSpan = ranges->GetRumbleAttenRange()[1] - ranges->GetRumbleAttenRange()[0];
-                    rumble->SetAttenuation((float)(
-                        (double)attenSpan * (double)ratio +
-                        (double)ranges->GetRumbleAttenRange()[0]));
-                }
-                else if (rumble->IsActive() != 0)
-                {
-                    rumble->Stop();
-                }
-            }
-
-            // The character loop; without one, nothing more.
-            if (characterLoop == nullptr)
-                return;
-            if (characterLoop->IsActive() == 0)
-                characterLoop->Start(GetClientEquipSoundEmitterArch(characterLoop), 0);
-            if (characterLoop->IsActive() != 0)
-            {
-                Archetype::CCliEngineArchetype const* const ranges = static_cast<Archetype::CCliEngineArchetype const*>(
-                    (m_Equip != nullptr) ? m_Equip->EquipArch()->Companion : nullptr);
-                int const pitchSpan =
-                    ranges->GetCharacterPitchRange()[1] - ranges->GetCharacterPitchRange()[0];
-                characterLoop->SetPitch((float)(
-                    (double)pitchSpan * (double)throttle +
-                    (double)ranges->GetCharacterPitchRange()[0]));
-            }
-
-            // The attenuation offset. Before THROTTLE_STEADY_TIME (NaN counts as steady) it
-            // climbs by dt * DELTA_THROTTLE_ATTEN_MOD_CHANGING, capped at 0; once steady it moves
-            // by dt * DELTA_THROTTLE_ATTEN_MOD_STEADY, floored at -THROTTLE_ATTEN_MOD_RANGE.
-            double mod = 0.0;
-            if (m_ThrottleSteadyTime < EngineEquipConsts::g_ThrottleSteadyTime)
-            {
-                mod = (double)dt *
-                          (double)EngineEquipConsts::g_DeltaThrottleAttenModChanging +
-                      (double)m_AttenMod;
-                if (0.0 < mod)
-                    mod = 0.0;
-            }
-            else
-            {
-                mod = (double)dt *
-                          (double)EngineEquipConsts::g_DeltaThrottleAttenModSteady +
-                      (double)m_AttenMod;
-                double const floorValue = -(double)EngineEquipConsts::g_ThrottleAttenModRange;
-                if (floorValue > mod)
-                    mod = floorValue;
-            }
-            m_AttenMod = (float)mod;
-            characterLoop->SetAttenuation(m_AttenMod);
+                UpdateRumble(rumble);
+            // Without a character loop, nothing more.
+            if (characterLoop != nullptr)
+                UpdateCharacterLoop(characterLoop, throttle, dt);
             return;
         }
 

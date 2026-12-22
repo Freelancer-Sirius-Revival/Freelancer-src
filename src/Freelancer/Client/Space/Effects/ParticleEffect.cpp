@@ -36,7 +36,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <cstring>
 #include <new>
 
 // Helpers local to this file.
@@ -324,6 +323,57 @@ void CParticleEffect::SetIntensity(float intensity)
     ForwardAlchemyEffectFloat(fx, &IFxEffect::SetOuterTime, value);
 }
 
+// Whether the watched ship or solar hides the effect: it is fully cloaked, or another nebula
+// than the camera's (or the fog between them) lies in between.
+bool CParticleEffect::HiddenWithWatchedObject(ICamera* camera) const
+{
+    // A watched ship or solar gameobj.
+    CClientGameobj* const watched = static_cast<CClientGameobj*>(WatchedObject());
+    if (watched == nullptr || (watched->GetManagerKind() != ClientGameobjKind::SHIP &&
+                               watched->GetManagerKind() != ClientGameobjKind::SOLAR))
+        return false;
+
+    // A fully cloaked equipped object hides the effect (NaN does not).
+    CObject const* const obj = watched->Cobject();
+    if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ) &&
+        static_cast<CEqObj const*>(obj)->GetCloakPercentage() >= 1.0f)
+        return true;
+
+    // Only with a field controller.
+    CNebulaEffect* const field = GetSpaceFieldController();
+    if (field == nullptr)
+        return false;
+    float fogFactor = 0.0f;
+    CNebulaEffect* const nebula = watched->GetNebula(&fogFactor);
+    if (nebula == nullptr)
+    {
+        // Outside every field while the camera is fully inside one.
+        if (GetSpaceFieldEnclosure() == FIELD_ENCLOSURE_INSIDE)
+            return true;
+    }
+    else
+    {
+        // Inside another field than the camera's.
+        if (nebula != field)
+            return true;
+
+        Transform world;
+        GetWorldTransform(&world);
+        const Vector* const camPos = camera->GetPosition();
+
+        // Each difference is rounded to a float, the sum is unrounded; only strictly
+        // beyond the field radius hides the effect.
+        float const dx = world.translation.x - camPos->x;
+        float const dy = world.translation.y - camPos->y;
+        float const dz = world.translation.z - camPos->z;
+        double const distSq = ((double)dz * dz + (double)dy * dy) +
+                              (double)dx * dx;
+        if (distSq > (double)GetSpaceFieldRadiusSq())
+            return true;
+    }
+    return false;
+}
+
 // Cloak and nebula checks can hide an effect before the camera and LOD tests run.
 // Retail: 0x004f86c0
 bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
@@ -334,50 +384,8 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 
     ICamera* const camIface = AsCamera(cam);
 
-    // A watched ship or solar gameobj.
-    CClientGameobj* const watched = static_cast<CClientGameobj*>(WatchedObject());
-    if (watched != nullptr && (watched->GetManagerKind() == ClientGameobjKind::SHIP || watched->GetManagerKind() == ClientGameobjKind::SOLAR))
-    {
-        // A fully cloaked equipped object hides the effect (NaN does not).
-        CObject const* const obj = watched->Cobject();
-        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ) &&
-            static_cast<CEqObj const*>(obj)->GetCloakPercentage() >= 1.0f)
-            return false;
-
-        // Only with a field controller.
-        CNebulaEffect* const field = GetSpaceFieldController();
-        if (field != nullptr)
-        {
-            float fogFactor = 0.0f;
-            CNebulaEffect* const nebula = watched->GetNebula(&fogFactor);
-            if (nebula == nullptr)
-            {
-                // Outside every field while the camera is fully inside one.
-                if (GetSpaceFieldEnclosure() == FIELD_ENCLOSURE_INSIDE)
-                    return false;
-            }
-            else
-            {
-                // Inside another field than the camera's.
-                if (nebula != field)
-                    return false;
-
-                Transform world;
-                GetWorldTransform(&world);
-                const Vector* const camPos = camIface->GetPosition();
-
-                // Each difference is rounded to a float, the sum is unrounded; only strictly
-                // beyond the field radius hides the effect.
-                float const dx = world.translation.x - camPos->x;
-                float const dy = world.translation.y - camPos->y;
-                float const dz = world.translation.z - camPos->z;
-                double const distSq = ((double)dz * dz + (double)dy * dy) +
-                                      (double)dx * dx;
-                if (distSq > (double)GetSpaceFieldRadiusSq())
-                    return false;
-            }
-        }
-    }
+    if (HiddenWithWatchedObject(camIface))
+        return false;
 
     // Below the perf level (or unordered) returns the visibility bit untouched.
     if (!(Priority >= GetPerfGenericEffectPerf()))
@@ -798,6 +806,81 @@ bool CreateEffectCompanionAlive(EffectCompanion const* companion)
     return false;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Start each part with the archetype's settings. A part that does not start is released and
+    // set to null.
+    void StartParts(EffectArch* effectArch, CEffectBase*& particle, ISoundSource*& sound,
+                    CGameLight*& light)
+    {
+        if (particle != nullptr)
+        {
+            if (!particle->Start(effectArch))
+            {
+                particle->Release();
+                particle = nullptr;
+            }
+        }
+        if (sound != nullptr)
+        {
+            sound->SetLooping((effectArch->Flags & EFFECT_ARCH_FLAG_LOOPING) != 0);
+            if (effectArch->SndEffect == nullptr ||
+                !sound->Start(effectArch->SndEffect, 0))
+            {
+                sound->Release();
+                sound = nullptr;
+            }
+        }
+        if (light != nullptr)
+        {
+            light->SetType(LIGHT_POINT, true);
+            unsigned char const rgb[3] = {effectArch->LgtColorR, effectArch->LgtColorG,
+                                          effectArch->LgtColorB};
+            light->SetColorBytes(rgb);
+            light->SetRadius(effectArch->LgtRadius);
+            if (!light->Enable())
+            {
+                light->Release();
+                light = nullptr;
+            }
+            else if (effectArch->LgtEffectLen != 0)
+            {
+                Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->LgtEffect);
+                if (anim != nullptr)
+                    light->AttachAnim(anim, effectArch->LgtRangeScale,
+                                      effectArch->LgtTimeScale, 0.0f);
+            }
+        }
+    }
+
+    // Release the parts that exist.
+    void ReleaseParts(CEffectBase* particle, ISoundSource* sound, CGameLight* light)
+    {
+        if (particle != nullptr)
+            particle->Release();
+        if (sound != nullptr)
+            sound->Release();
+        if (light != nullptr)
+            light->Release();
+    }
+} // namespace
+
+// Create the parts the archetype and the options call for; the others stay null.
+void CCliEffectFactory::CreateParts(EffectArch const* effectArch, CEffectBase*& outParticle,
+                                    ISoundSource*& outSound, CGameLight*& outLight) const
+{
+    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->VisEffect != nullptr &&
+        effectArch->VisEffect->Nickname[0] != '\0')
+    {
+        outParticle = CreateParticle();
+    }
+    if (effectArch->SndEffect != nullptr)
+        outSound = CreateSound();
+    if (effectArch->LgtRadius > 0.0f)
+        outLight = CreateLight();
+}
+
 bool CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* listOwner,
                             int engineIndex, Transform const* localXform,
                             EffectCompanion* companionOut)
@@ -818,16 +901,7 @@ bool CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGam
     CEffectBase* particle = nullptr;
     ISoundSource* sound = nullptr;
     CGameLight* light = nullptr;
-
-    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->VisEffect != nullptr &&
-        effectArch->VisEffect->Nickname[0] != '\0')
-    {
-        particle = CreateParticle();
-    }
-    if (effectArch->SndEffect != nullptr)
-        sound = CreateSound();
-    if (effectArch->LgtRadius > 0.0f)
-        light = CreateLight();
+    CreateParts(effectArch, particle, sound, light);
 
     // listOwner is a CliProjectile or a CClientGameobj.
     if (particle != nullptr)
@@ -837,44 +911,7 @@ bool CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGam
     if (light != nullptr && localXform != nullptr)
         light->AttachLocalXform(engineIndex, localXform);
 
-    if (particle != nullptr)
-    {
-        if (!particle->Start(effectArch))
-        {
-            particle->Release();
-            particle = nullptr;
-        }
-    }
-    if (sound != nullptr)
-    {
-        sound->SetLooping((effectArch->Flags & EFFECT_ARCH_FLAG_LOOPING) != 0);
-        if (effectArch->SndEffect == nullptr ||
-            !sound->Start(effectArch->SndEffect, 0))
-        {
-            sound->Release();
-            sound = nullptr;
-        }
-    }
-    if (light != nullptr)
-    {
-        light->SetType(LIGHT_POINT, true);
-        unsigned char const rgb[3] = {effectArch->LgtColorR, effectArch->LgtColorG,
-                                      effectArch->LgtColorB};
-        light->SetColorBytes(rgb);
-        light->SetRadius(effectArch->LgtRadius);
-        if (!light->Enable())
-        {
-            light->Release();
-            light = nullptr;
-        }
-        else if (effectArch->LgtEffectLen != 0)
-        {
-            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->LgtEffect);
-            if (anim != nullptr)
-                light->AttachAnim(anim, effectArch->LgtRangeScale,
-                                  effectArch->LgtTimeScale, 0.0f);
-        }
-    }
+    StartParts(effectArch, particle, sound, light);
 
     EffectCompanion localCompanion;
     localCompanion.EffectArchetype = effectArch;
@@ -884,39 +921,17 @@ bool CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGam
 
     if (!CreateEffectCompanionAlive(&localCompanion))
     {
-        if (particle != nullptr)
-            particle->Release();
-        if (sound != nullptr)
-            sound->Release();
-        if (light != nullptr)
-            light->Release();
+        ReleaseParts(particle, sound, light);
         return false;
     }
 
     if (companionOut != nullptr)
-    {
-        std::memset(companionOut, 0, sizeof(*companionOut));
-        companionOut->EffectArchetype = effectArch;
-        companionOut->Sound = sound;
-        companionOut->Effect = particle;
-        companionOut->Light = light;
-        if (particle != nullptr)
-            particle->AddRef();
-        if (sound != nullptr)
-            sound->AddRef();
-        if (light != nullptr)
-            light->AddRef();
-    }
+        companionOut->Init(effectArch, particle, sound, light);
 
     if (listOwner != nullptr)
         listOwner->InsertEffect(&localCompanion);
 
-    if (particle != nullptr)
-        particle->Release();
-    if (sound != nullptr)
-        sound->Release();
-    if (light != nullptr)
-        light->Release();
+    ReleaseParts(particle, sound, light);
     return true;
 }
 
@@ -942,16 +957,7 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
     CEffectBase* particle = nullptr;
     ISoundSource* sound = nullptr;
     CGameLight* light = nullptr;
-
-    if (GetGameOption(GAME_OPT_PARTICLES) != 0 && effectArch->VisEffect != nullptr &&
-        effectArch->VisEffect->Nickname[0] != '\0')
-    {
-        particle = CreateParticle();
-    }
-    if (effectArch->SndEffect != nullptr)
-        sound = CreateSound();
-    if (effectArch->LgtRadius > 0.0f)
-        light = CreateLight();
+    CreateParts(effectArch, particle, sound, light);
 
     if (particle != nullptr)
         particle->LocalXform = *localXform;
@@ -983,44 +989,7 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
     }
 
     // The factory's class decides (a CCameraParticles for the camera-particles factory).
-    if (particle != nullptr)
-    {
-        if (!particle->Start(effectArch))
-        {
-            particle->Release();
-            particle = nullptr;
-        }
-    }
-    if (sound != nullptr)
-    {
-        sound->SetLooping((effectArch->Flags & EFFECT_ARCH_FLAG_LOOPING) != 0);
-        if (effectArch->SndEffect == nullptr ||
-            !sound->Start(effectArch->SndEffect, 0))
-        {
-            sound->Release();
-            sound = nullptr;
-        }
-    }
-    if (light != nullptr)
-    {
-        light->SetType(LIGHT_POINT, true);
-        unsigned char const rgb[3] = {effectArch->LgtColorR, effectArch->LgtColorG,
-                                      effectArch->LgtColorB};
-        light->SetColorBytes(rgb);
-        light->SetRadius(effectArch->LgtRadius);
-        if (!light->Enable())
-        {
-            light->Release();
-            light = nullptr;
-        }
-        else if (effectArch->LgtEffectLen != 0)
-        {
-            Light::CAnimationArch* anim = GameLightFindAnimByName(effectArch->LgtEffect);
-            if (anim != nullptr)
-                light->AttachAnim(anim, effectArch->LgtRangeScale,
-                                  effectArch->LgtTimeScale, 0.0f);
-        }
-    }
+    StartParts(effectArch, particle, sound, light);
 
     EffectCompanion localCompanion;
     localCompanion.EffectArchetype = effectArch;
@@ -1030,37 +999,15 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
 
     if (!CreateEffectCompanionAlive(&localCompanion))
     {
-        if (particle != nullptr)
-            particle->Release();
-        if (sound != nullptr)
-            sound->Release();
-        if (light != nullptr)
-            light->Release();
+        ReleaseParts(particle, sound, light);
         return false;
     }
 
     if (companionOut != nullptr)
-    {
-        std::memset(companionOut, 0, sizeof(*companionOut));
-        companionOut->EffectArchetype = effectArch;
-        companionOut->Sound = sound;
-        companionOut->Effect = particle;
-        companionOut->Light = light;
-        if (particle != nullptr)
-            particle->AddRef();
-        if (sound != nullptr)
-            sound->AddRef();
-        if (light != nullptr)
-            light->AddRef();
-    }
+        companionOut->Init(effectArch, particle, sound, light);
 
     // No list insert (unlike CreateEffectOneShotOn).
-    if (particle != nullptr)
-        particle->Release();
-    if (sound != nullptr)
-        sound->Release();
-    if (light != nullptr)
-        light->Release();
+    ReleaseParts(particle, sound, light);
     return true;
 }
 

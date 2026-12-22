@@ -93,6 +93,15 @@ namespace
         v->y = (float)(invLength * v->y);
         v->z = (float)(invLength * v->z);
     }
+
+    // The line's three byte values as a colour, read index 2, 1, 0, each times 1/255.
+    Vector ReadByteColor(INIReader& reader)
+    {
+        float const blue = (float)((double)reader.GetValueInt(2) * INV255);
+        float const green = (float)((double)reader.GetValueInt(1) * INV255);
+        float const red = (float)((double)reader.GetValueInt(0) * INV255);
+        return {red, green, blue};
+    }
 } // namespace
 
 GateTunnelList g_GateTunnels;
@@ -469,6 +478,170 @@ void CGateTunnel::RebuildColorOffsets(int shift)
     m_ColorOffsetB.Randomize(m_NumSplineControlPoints, m_MinRGB.z, m_MaxRGB.z, 0, 0);
 }
 
+// Advance m_Phase by the ramped speed and place the ship on the path, turned along it.
+void CGateTunnel::MoveShipAlongPath(float dt)
+{
+    // The speed ramp, capped at 1 (NaN kept); the divide uses the unrounded clock.
+    double const clock = (double)dt + m_SpeedClock;
+    m_SpeedClock = (float)clock;
+    double ratio = clock / m_TimeToMaxSpeed;
+    if (1.0 < ratio)
+        ratio = 1.0;
+
+    // The segment index truncates the unrounded phase times (Count - 1).
+    double const newPhase =
+        (ratio * ((double)m_MaxSpeed - m_MinSpeed) + m_MinSpeed) * dt + m_Phase;
+    m_Phase = (float)newPhase;
+    int const segmentIndex = (int)((double)(m_NumSplineControlPoints - 1) * newPhase);
+
+    // Near the end of the path everything scrolls and the ship moves back three segments.
+    int const limit = m_NumSplineControlPoints - SCROLL_PAD - SCROLL_HEAD - 1;
+    if (segmentIndex >= limit)
+    {
+        RebuildPath(SCROLL_SHIFT);
+        m_Rotation.Scroll(SCROLL_SHIFT);
+        m_Radius.Scroll(SCROLL_SHIFT);
+        RebuildColorOffsets(SCROLL_SHIFT);
+        m_Brightness.Scroll(SCROLL_SHIFT);
+
+        double const segments = (double)(m_NumSplineControlPoints - 1);
+        m_Phase = (float)(m_Phase - (double)limit / segments +
+                                   3.0 / segments);
+    }
+
+    Transform const* const world = &m_Frame;
+
+    // The ship's point on the path (sampled Z, Y, X).
+    float const ahead = (float)((double)SHIP_LOOK_AHEAD + m_Phase);
+    float const here = m_Phase;
+    Vector local;
+    local.z = (float)m_PathZ.Sample(here);
+    local.y = (float)m_PathY.Sample(here);
+    local.x = (float)m_PathX.Sample(here);
+    Vector point;
+    HUDTransformPoint(world, &point, &local);
+    m_ShipPosition = point;
+
+    local.z = (float)m_PathZ.Sample(ahead);
+    local.y = (float)m_PathY.Sample(ahead);
+    local.x = (float)m_PathX.Sample(ahead);
+    Vector aheadPoint;
+    HUDTransformPoint(world, &aheadPoint, &local);
+
+    Vector dir;
+    dir.x = aheadPoint.x - m_ShipPosition.x;
+    dir.y = aheadPoint.y - m_ShipPosition.y;
+    dir.z = aheadPoint.z - m_ShipPosition.z;
+    double const invDirLength = 1.0 / LengthX87(dir);
+    dir.x = (float)(dir.x * invDirLength);
+    dir.y = (float)(dir.y * invDirLength);
+    dir.z = (float)(dir.z * invDirLength);
+
+    // The back axis n = -dir.
+    Vector back;
+    back.x = -dir.x;
+    back.y = -dir.y;
+    back.z = -dir.z;
+
+    // n x (0, 1, 0), negated -- the right axis (the zero products are kept).
+    Vector cross;
+    cross.x = (float)((double)back.y * 0.0 - back.z);
+    cross.y = (float)((double)back.z * 0.0 -
+                                 (double)back.x * 0.0);
+    cross.z = (float)(back.x - (double)back.y * 0.0);
+    Vector right;
+    right.x = -cross.x;
+    right.y = -cross.y;
+    right.z = -cross.z;
+
+    // up = n x right.
+    Vector up;
+    up.x = (float)((double)right.z * back.y -
+                              (double)right.y * back.z);
+    up.y = (float)((double)back.z * right.x -
+                              (double)right.z * back.x);
+    up.z = (float)((double)right.y * back.x -
+                              (double)back.y * right.x);
+
+    // The columns of m_ShipOrientation, each normalised.
+    double const invRight = 1.0 / LengthX87(right);
+    m_ShipOrientation.e[0][0] = (float)(right.x * invRight);
+    m_ShipOrientation.e[1][0] = (float)(right.y * invRight);
+    m_ShipOrientation.e[2][0] = (float)(right.z * invRight);
+    double const invUp = 1.0 / LengthX87(up);
+    m_ShipOrientation.e[0][1] = (float)(up.x * invUp);
+    m_ShipOrientation.e[1][1] = (float)(up.y * invUp);
+    m_ShipOrientation.e[2][1] = (float)(up.z * invUp);
+    double const invBack = 1.0 / LengthX87(back);
+    m_ShipOrientation.e[0][2] = (float)(back.x * invBack);
+    m_ShipOrientation.e[1][2] = (float)(back.y * invBack);
+    m_ShipOrientation.e[2][2] = (float)(back.z * invBack);
+
+    // The ship's CObject is beamed there when it is a CLASS_SHIP. The original calls
+    // through null for any other object.
+    if (m_Ship != nullptr)
+    {
+        CObject* const obj = m_Ship->GetObject();
+        if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SHIP))
+            obj->BeamObject(m_ShipPosition, m_ShipOrientation, false);
+    }
+}
+
+// Give the enabled tunnel light a random brightness and a jittered direction.
+void CGateTunnel::FlickerLight()
+{
+    ColorRGB colour = {0.8f, 0.8f, 1.0f};
+    float const randA = (float)((double)rand() * RAND_HALF_UNIT);
+    double const dim =
+        1.0 - (double)rand() * randA * (double)RAND_HALF_UNIT;
+    colour.r = (float)(colour.r * dim);
+    colour.g = (float)(colour.g * dim);
+    colour.b = (float)(colour.b * dim);
+
+    // Truncated and clamped to [0, 255], packed with alpha 0xff.
+    ColorRGB scaled;
+    ScaleVec3(&scaled.r, &colour.r, 255.0f);
+    int blue = (int)scaled.b;
+    if (blue < 0)
+        blue = 0;
+    else if (blue > 0xff)
+        blue = 0xff;
+    int green = (int)scaled.g;
+    if (green < 0)
+        green = 0;
+    else if (green > 0xff)
+        green = 0xff;
+    int red = (int)scaled.r;
+    if (red < 0)
+        red = 0;
+    else if (red > 0xff)
+        red = 0xff;
+    unsigned char const packed[4] = {(unsigned char)red,
+                                     (unsigned char)green,
+                                     (unsigned char)blue, 0xff};
+    m_Light->SetColorBytes(packed);
+
+    // Direction weighted by LIGHT_DIR_WEIGHT plus three fresh
+    // [-1, 1) draws (the first goes to z, rounded to a float, the second to y, the third
+    // to x), normalised as (x*x + y*y) + z*z.
+    m_LightDirection.x = (float)((double)LIGHT_DIR_WEIGHT * m_LightDirection.x);
+    m_LightDirection.y = (float)((double)LIGHT_DIR_WEIGHT * m_LightDirection.y);
+    m_LightDirection.z = (float)((double)LIGHT_DIR_WEIGHT * m_LightDirection.z);
+    double const randZ = (double)rand() * RAND_HALF_UNIT;
+    double const randY = (double)rand() * RAND_HALF_UNIT;
+    double const jitterX = (double)rand() * RAND_HALF_UNIT * 2.0 - 1.0;
+    double const jitterY = randY * 2.0 - 1.0;
+    float const jitterZ = (float)(randZ * 2.0 - 1.0);
+    m_LightDirection.x = (float)(jitterX + m_LightDirection.x);
+    m_LightDirection.y = (float)(jitterY + m_LightDirection.y);
+    m_LightDirection.z = (float)((double)jitterZ + m_LightDirection.z);
+    NormalizeInPlace(&m_LightDirection,
+                     (double)m_LightDirection.x * m_LightDirection.x +
+                         (double)m_LightDirection.y * m_LightDirection.y +
+                         (double)m_LightDirection.z * m_LightDirection.z);
+    m_Light->SetDirection(&m_LightDirection);
+}
+
 // Move the ship along the spline during transit and arrival. Texture scrolling starts at jump-out.
 // Retail: 0x004ff3c0
 void CGateTunnel::Update(float dt)
@@ -477,167 +650,10 @@ void CGateTunnel::Update(float dt)
         return;
 
     if (m_State == GATE_TUNNEL_STATE_IN_TUNNEL || m_State == GATE_TUNNEL_STATE_JUMP_IN)
-    {
-        // The speed ramp, capped at 1 (NaN kept); the divide uses the unrounded clock.
-        double const clock = (double)dt + m_SpeedClock;
-        m_SpeedClock = (float)clock;
-        double ratio = clock / m_TimeToMaxSpeed;
-        if (1.0 < ratio)
-            ratio = 1.0;
+        MoveShipAlongPath(dt);
 
-        // The segment index truncates the unrounded phase times (Count - 1).
-        double const newPhase =
-            (ratio * ((double)m_MaxSpeed - m_MinSpeed) + m_MinSpeed) * dt + m_Phase;
-        m_Phase = (float)newPhase;
-        int const segmentIndex = (int)((double)(m_NumSplineControlPoints - 1) * newPhase);
-
-        // Near the end of the path everything scrolls and the ship moves back three segments.
-        int const limit = m_NumSplineControlPoints - SCROLL_PAD - SCROLL_HEAD - 1;
-        if (segmentIndex >= limit)
-        {
-            RebuildPath(SCROLL_SHIFT);
-            m_Rotation.Scroll(SCROLL_SHIFT);
-            m_Radius.Scroll(SCROLL_SHIFT);
-            RebuildColorOffsets(SCROLL_SHIFT);
-            m_Brightness.Scroll(SCROLL_SHIFT);
-
-            double const segments = (double)(m_NumSplineControlPoints - 1);
-            m_Phase = (float)(m_Phase - (double)limit / segments +
-                                       3.0 / segments);
-        }
-
-        Transform const* const world = &m_Frame;
-
-        // The ship's point on the path (sampled Z, Y, X).
-        float const ahead = (float)((double)SHIP_LOOK_AHEAD + m_Phase);
-        float const here = m_Phase;
-        Vector local;
-        local.z = (float)m_PathZ.Sample(here);
-        local.y = (float)m_PathY.Sample(here);
-        local.x = (float)m_PathX.Sample(here);
-        Vector point;
-        HUDTransformPoint(world, &point, &local);
-        m_ShipPosition = point;
-
-        local.z = (float)m_PathZ.Sample(ahead);
-        local.y = (float)m_PathY.Sample(ahead);
-        local.x = (float)m_PathX.Sample(ahead);
-        Vector aheadPoint;
-        HUDTransformPoint(world, &aheadPoint, &local);
-
-        Vector dir;
-        dir.x = aheadPoint.x - m_ShipPosition.x;
-        dir.y = aheadPoint.y - m_ShipPosition.y;
-        dir.z = aheadPoint.z - m_ShipPosition.z;
-        double const invDirLength = 1.0 / LengthX87(dir);
-        dir.x = (float)(dir.x * invDirLength);
-        dir.y = (float)(dir.y * invDirLength);
-        dir.z = (float)(dir.z * invDirLength);
-
-        // The back axis n = -dir.
-        Vector back;
-        back.x = -dir.x;
-        back.y = -dir.y;
-        back.z = -dir.z;
-
-        // n x (0, 1, 0), negated -- the right axis (the zero products are kept).
-        Vector cross;
-        cross.x = (float)((double)back.y * 0.0 - back.z);
-        cross.y = (float)((double)back.z * 0.0 -
-                                     (double)back.x * 0.0);
-        cross.z = (float)(back.x - (double)back.y * 0.0);
-        Vector right;
-        right.x = -cross.x;
-        right.y = -cross.y;
-        right.z = -cross.z;
-
-        // up = n x right.
-        Vector up;
-        up.x = (float)((double)right.z * back.y -
-                                  (double)right.y * back.z);
-        up.y = (float)((double)back.z * right.x -
-                                  (double)right.z * back.x);
-        up.z = (float)((double)right.y * back.x -
-                                  (double)back.y * right.x);
-
-        // The columns of m_ShipOrientation, each normalised.
-        double const invRight = 1.0 / LengthX87(right);
-        m_ShipOrientation.e[0][0] = (float)(right.x * invRight);
-        m_ShipOrientation.e[1][0] = (float)(right.y * invRight);
-        m_ShipOrientation.e[2][0] = (float)(right.z * invRight);
-        double const invUp = 1.0 / LengthX87(up);
-        m_ShipOrientation.e[0][1] = (float)(up.x * invUp);
-        m_ShipOrientation.e[1][1] = (float)(up.y * invUp);
-        m_ShipOrientation.e[2][1] = (float)(up.z * invUp);
-        double const invBack = 1.0 / LengthX87(back);
-        m_ShipOrientation.e[0][2] = (float)(back.x * invBack);
-        m_ShipOrientation.e[1][2] = (float)(back.y * invBack);
-        m_ShipOrientation.e[2][2] = (float)(back.z * invBack);
-
-        // The ship's CObject is beamed there when it is a CLASS_SHIP. The original calls
-        // through null for any other object.
-        if (m_Ship != nullptr)
-        {
-            CObject* const obj = m_Ship->GetObject();
-            if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_SHIP))
-                obj->BeamObject(m_ShipPosition, m_ShipOrientation, false);
-        }
-    }
-
-    // An enabled tunnel light flickers in colour and direction.
     if (m_Light != nullptr && (m_Light->GetFlags() & LIGHT_FLAG_ENABLED) != 0)
-    {
-        ColorRGB colour = {0.8f, 0.8f, 1.0f};
-        float const randA = (float)((double)rand() * RAND_HALF_UNIT);
-        double const dim =
-            1.0 - (double)rand() * randA * (double)RAND_HALF_UNIT;
-        colour.r = (float)(colour.r * dim);
-        colour.g = (float)(colour.g * dim);
-        colour.b = (float)(colour.b * dim);
-
-        // Truncated and clamped to [0, 255], packed with alpha 0xff.
-        ColorRGB scaled;
-        ScaleVec3(&scaled.r, &colour.r, 255.0f);
-        int blue = (int)scaled.b;
-        if (blue < 0)
-            blue = 0;
-        else if (blue > 0xff)
-            blue = 0xff;
-        int green = (int)scaled.g;
-        if (green < 0)
-            green = 0;
-        else if (green > 0xff)
-            green = 0xff;
-        int red = (int)scaled.r;
-        if (red < 0)
-            red = 0;
-        else if (red > 0xff)
-            red = 0xff;
-        unsigned char const packed[4] = {(unsigned char)red,
-                                         (unsigned char)green,
-                                         (unsigned char)blue, 0xff};
-        m_Light->SetColorBytes(packed);
-
-        // Direction weighted by LIGHT_DIR_WEIGHT plus three fresh
-        // [-1, 1) draws (the first goes to z, rounded to a float, the second to y, the third
-        // to x), normalised as (x*x + y*y) + z*z.
-        m_LightDirection.x = (float)((double)LIGHT_DIR_WEIGHT * m_LightDirection.x);
-        m_LightDirection.y = (float)((double)LIGHT_DIR_WEIGHT * m_LightDirection.y);
-        m_LightDirection.z = (float)((double)LIGHT_DIR_WEIGHT * m_LightDirection.z);
-        double const randZ = (double)rand() * RAND_HALF_UNIT;
-        double const randY = (double)rand() * RAND_HALF_UNIT;
-        double const jitterX = (double)rand() * RAND_HALF_UNIT * 2.0 - 1.0;
-        double const jitterY = randY * 2.0 - 1.0;
-        float const jitterZ = (float)(randZ * 2.0 - 1.0);
-        m_LightDirection.x = (float)(jitterX + m_LightDirection.x);
-        m_LightDirection.y = (float)(jitterY + m_LightDirection.y);
-        m_LightDirection.z = (float)((double)jitterZ + m_LightDirection.z);
-        NormalizeInPlace(&m_LightDirection,
-                         (double)m_LightDirection.x * m_LightDirection.x +
-                             (double)m_LightDirection.y * m_LightDirection.y +
-                             (double)m_LightDirection.z * m_LightDirection.z);
-        m_Light->SetDirection(&m_LightDirection);
-    }
+        FlickerLight();
 
     // Every layer's texture scrolls.
     for (int index = 0; index < m_LayerCount; ++index)
@@ -997,6 +1013,126 @@ void GateTunnelsClear()
     g_GateTunnels.clear();
 }
 
+// Read the values of the [gate_tunnel] section the reader is in and build the curves.
+void CGateTunnel::ReadTunnelSection(INIReader& reader)
+{
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("nickname"))
+            m_ID.ID = CreateID(reader.GetValueString());
+        else if (reader.IsValue("write_depth_buffer"))
+        {
+            // Only an exact 0 clears it (NaN sets it).
+            m_WriteDepthBuffer = reader.GetValueFloat(0) != 0.0f;
+        }
+        else if (reader.IsValue("num_spline_control_points"))
+            m_NumSplineControlPoints = (int)reader.GetValueFloat(0);
+        else if (reader.IsValue("x_range"))
+            m_XRange = reader.GetValueFloat(0);
+        else if (reader.IsValue("y_range"))
+            m_YRange = reader.GetValueFloat(0);
+        else if (reader.IsValue("z_range"))
+            m_ZRange = reader.GetValueFloat(0);
+        else if (reader.IsValue("min_radius"))
+            m_MinRadius = reader.GetValueFloat(0);
+        else if (reader.IsValue("max_radius"))
+            m_MaxRadius = reader.GetValueFloat(0);
+        else if (reader.IsValue("far_radius_factor"))
+            m_FarRadiusFactor = reader.GetValueFloat(0);
+        else if (reader.IsValue("min_speed"))
+            m_MinSpeed = reader.GetValueFloat(0);
+        else if (reader.IsValue("max_speed"))
+            m_MaxSpeed = reader.GetValueFloat(0);
+        else if (reader.IsValue("time_to_max_speed"))
+            m_TimeToMaxSpeed = reader.GetValueFloat(0);
+        else if (reader.IsValue("num_t_steps"))
+            m_NumTSteps = reader.GetValueFloat(0);
+        else if (reader.IsValue("num_s_steps"))
+            m_NumSSteps = reader.GetValueFloat(0);
+        else if (reader.IsValue("min_rotation"))
+            m_MinRotation = reader.GetValueFloat(0);
+        else if (reader.IsValue("max_rotation"))
+            m_MaxRotation = reader.GetValueFloat(0);
+        else if (reader.IsValue("min_rgb"))
+            m_MinRGB = ReadByteColor(reader);
+        else if (reader.IsValue("max_rgb"))
+            m_MaxRGB = ReadByteColor(reader);
+        // Any other key is ignored.
+    }
+
+    // With control points, every curve is built now.
+    if (m_NumSplineControlPoints > 0)
+    {
+        RebuildPath(0);
+        m_Radius.Randomize(m_NumSplineControlPoints, m_MinRadius, m_MaxRadius, 0, 0);
+        m_Rotation.Randomize(m_NumSplineControlPoints, m_MinRotation, m_MaxRotation, PATH_ZEROED_HEAD, 0);
+        RebuildColorOffsets(0);
+        m_Brightness.Randomize(m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
+    }
+}
+
+// Add a layer from the values of the [layer] section the reader is in.
+void CGateTunnel::ReadLayerSection(INIReader& reader)
+{
+    // A third layer is refused.
+    if (m_LayerCount >= 2)
+    {
+        g_Fdump(FDUMP_WARNING,
+              "%s(%d) : *** WARNING: more than two layers specified in gate tunnel %s",
+              __FILE__, __LINE__, m_ID.GetLogString());
+        return;
+    }
+
+    // The next layer, with its defaults.
+    GateTunnelLayer* const layer = &m_Layers[m_LayerCount];
+    ++m_LayerCount;
+    layer->Color = {0.5f, 0.5f, 0.5f};
+    layer->NearAlpha = 1.0f;
+    layer->RadiusFactor = 1.0f;
+    layer->FarAlpha = 0.0f;
+    layer->UOffset = 0.0f;
+    layer->VOffset = 0.0f;
+    layer->Du = 0.09f;
+    layer->Dv = 0.07f;
+    layer->VScale = 10.0f;
+
+    while (reader.ReadValue())
+    {
+        // "color" is its own test, not part of the else-if chain.
+        if (reader.IsValue("color"))
+            layer->Color = ReadByteColor(reader);
+        if (reader.IsValue("near_alpha"))
+            layer->NearAlpha = reader.GetValueFloat(0);
+        else if (reader.IsValue("far_alpha"))
+            layer->FarAlpha = reader.GetValueFloat(0);
+        else if (reader.IsValue("radius_factor"))
+            layer->RadiusFactor = reader.GetValueFloat(0);
+        else if (reader.IsValue("u_offset"))
+            layer->UOffset = reader.GetValueFloat(0);
+        else if (reader.IsValue("v_offset"))
+            layer->VOffset = reader.GetValueFloat(0);
+        else if (reader.IsValue("du"))
+            layer->Du = reader.GetValueFloat(0);
+        else if (reader.IsValue("dv"))
+            layer->Dv = reader.GetValueFloat(0);
+        else if (reader.IsValue("v_scale"))
+            layer->VScale = reader.GetValueFloat(0);
+        else if (reader.IsValue("texture"))
+        {
+            // The ShapeDB lookup warns on a miss itself, and this file warns too.
+            TexShape* const shape = g_EffectShapeDB.Find(reader.GetValueString());
+            if (shape != nullptr)
+                layer->Texture.SetTexture(shape->Texture);
+            else
+            {
+                g_Fdump(FDUMP_WARNING,
+                      "%s(%d) : *** WARNING: Couldn't find Effect shape %s for the Gate Tunnel",
+                      __FILE__, __LINE__, reader.GetValueString());
+            }
+        }
+    }
+}
+
 // Append each tunnel and assign up to two following layers to it.
 // Retail: 0x004fe1c0
 void CGateTunnel::LoadINI(char const* path)
@@ -1010,150 +1146,14 @@ void CGateTunnel::LoadINI(char const* path)
     {
         if (reader.IsHeader("gate_tunnel"))
         {
-            // Null on failure; the keys below write through it unchecked.
+            // Null on failure; the section reader is called on it unchecked.
             tunnel = new (std::nothrow) CGateTunnel();
-            while (reader.ReadValue())
-            {
-                if (reader.IsValue("nickname"))
-                    tunnel->m_ID.ID = CreateID(reader.GetValueString());
-                else if (reader.IsValue("write_depth_buffer"))
-                {
-                    // Only an exact 0 clears it (NaN sets it).
-                    tunnel->m_WriteDepthBuffer = reader.GetValueFloat(0) != 0.0f;
-                }
-                else if (reader.IsValue("num_spline_control_points"))
-                    tunnel->m_NumSplineControlPoints = (int)reader.GetValueFloat(0);
-                else if (reader.IsValue("x_range"))
-                    tunnel->m_XRange = reader.GetValueFloat(0);
-                else if (reader.IsValue("y_range"))
-                    tunnel->m_YRange = reader.GetValueFloat(0);
-                else if (reader.IsValue("z_range"))
-                    tunnel->m_ZRange = reader.GetValueFloat(0);
-                else if (reader.IsValue("min_radius"))
-                    tunnel->m_MinRadius = reader.GetValueFloat(0);
-                else if (reader.IsValue("max_radius"))
-                    tunnel->m_MaxRadius = reader.GetValueFloat(0);
-                else if (reader.IsValue("far_radius_factor"))
-                    tunnel->m_FarRadiusFactor = reader.GetValueFloat(0);
-                else if (reader.IsValue("min_speed"))
-                    tunnel->m_MinSpeed = reader.GetValueFloat(0);
-                else if (reader.IsValue("max_speed"))
-                    tunnel->m_MaxSpeed = reader.GetValueFloat(0);
-                else if (reader.IsValue("time_to_max_speed"))
-                    tunnel->m_TimeToMaxSpeed = reader.GetValueFloat(0);
-                else if (reader.IsValue("num_t_steps"))
-                    tunnel->m_NumTSteps = reader.GetValueFloat(0);
-                else if (reader.IsValue("num_s_steps"))
-                    tunnel->m_NumSSteps = reader.GetValueFloat(0);
-                else if (reader.IsValue("min_rotation"))
-                    tunnel->m_MinRotation = reader.GetValueFloat(0);
-                else if (reader.IsValue("max_rotation"))
-                    tunnel->m_MaxRotation = reader.GetValueFloat(0);
-                else if (reader.IsValue("min_rgb"))
-                {
-                    // Three byte values, read index 2, 1, 0, each times 1/255.
-                    float const blue = (float)(
-                        (double)reader.GetValueInt(2) * INV255);
-                    float const green = (float)(
-                        (double)reader.GetValueInt(1) * INV255);
-                    float const red = (float)(
-                        (double)reader.GetValueInt(0) * INV255);
-                    tunnel->m_MinRGB = {red, green, blue};
-                }
-                else if (reader.IsValue("max_rgb"))
-                {
-                    float const blue = (float)(
-                        (double)reader.GetValueInt(2) * INV255);
-                    float const green = (float)(
-                        (double)reader.GetValueInt(1) * INV255);
-                    float const red = (float)(
-                        (double)reader.GetValueInt(0) * INV255);
-                    tunnel->m_MaxRGB = {red, green, blue};
-                }
-                // Any other key is ignored.
-            }
-
-            // With control points, every curve is built now.
-            if (tunnel->m_NumSplineControlPoints > 0)
-            {
-                tunnel->RebuildPath(0);
-                tunnel->m_Radius.Randomize(tunnel->m_NumSplineControlPoints, tunnel->m_MinRadius,
-                                         tunnel->m_MaxRadius, 0, 0);
-                tunnel->m_Rotation.Randomize(tunnel->m_NumSplineControlPoints, tunnel->m_MinRotation,
-                                           tunnel->m_MaxRotation, PATH_ZEROED_HEAD, 0);
-                tunnel->RebuildColorOffsets(0);
-                tunnel->m_Brightness.Randomize(tunnel->m_NumSplineControlPoints, BRIGHTNESS_MIN, BRIGHTNESS_MAX, 0, 0);
-            }
-
+            tunnel->ReadTunnelSection(reader);
             g_GateTunnels.push_back(tunnel);
         }
         else if (reader.IsHeader("layer"))
         {
-            // A third layer is refused.
-            if (tunnel->m_LayerCount >= 2)
-            {
-                g_Fdump(FDUMP_WARNING,
-                      "%s(%d) : *** WARNING: more than two layers specified in gate tunnel %s",
-                      __FILE__, __LINE__, tunnel->m_ID.GetLogString());
-                continue;
-            }
-
-            // The next layer, with its defaults.
-            GateTunnelLayer* const layer = &tunnel->m_Layers[tunnel->m_LayerCount];
-            ++tunnel->m_LayerCount;
-            layer->Color = {0.5f, 0.5f, 0.5f};
-            layer->NearAlpha = 1.0f;
-            layer->RadiusFactor = 1.0f;
-            layer->FarAlpha = 0.0f;
-            layer->UOffset = 0.0f;
-            layer->VOffset = 0.0f;
-            layer->Du = 0.09f;
-            layer->Dv = 0.07f;
-            layer->VScale = 10.0f;
-
-            while (reader.ReadValue())
-            {
-                // "color" is its own test, not part of the else-if chain.
-                if (reader.IsValue("color"))
-                {
-                    float const blue = (float)(
-                        (double)reader.GetValueInt(2) * INV255);
-                    float const green = (float)(
-                        (double)reader.GetValueInt(1) * INV255);
-                    float const red = (float)(
-                        (double)reader.GetValueInt(0) * INV255);
-                    layer->Color = {red, green, blue};
-                }
-                if (reader.IsValue("near_alpha"))
-                    layer->NearAlpha = reader.GetValueFloat(0);
-                else if (reader.IsValue("far_alpha"))
-                    layer->FarAlpha = reader.GetValueFloat(0);
-                else if (reader.IsValue("radius_factor"))
-                    layer->RadiusFactor = reader.GetValueFloat(0);
-                else if (reader.IsValue("u_offset"))
-                    layer->UOffset = reader.GetValueFloat(0);
-                else if (reader.IsValue("v_offset"))
-                    layer->VOffset = reader.GetValueFloat(0);
-                else if (reader.IsValue("du"))
-                    layer->Du = reader.GetValueFloat(0);
-                else if (reader.IsValue("dv"))
-                    layer->Dv = reader.GetValueFloat(0);
-                else if (reader.IsValue("v_scale"))
-                    layer->VScale = reader.GetValueFloat(0);
-                else if (reader.IsValue("texture"))
-                {
-                    // The ShapeDB lookup warns on a miss itself, and this file warns too.
-                    TexShape* const shape = g_EffectShapeDB.Find(reader.GetValueString());
-                    if (shape != nullptr)
-                        layer->Texture.SetTexture(shape->Texture);
-                    else
-                    {
-                        g_Fdump(FDUMP_WARNING,
-                              "%s(%d) : *** WARNING: Couldn't find Effect shape %s for the Gate Tunnel",
-                              __FILE__, __LINE__, reader.GetValueString());
-                    }
-                }
-            }
+            tunnel->ReadLayerSection(reader);
         }
     }
 }
