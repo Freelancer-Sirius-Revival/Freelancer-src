@@ -1,5 +1,4 @@
-// The node property sets: the property kinds and rows, IFxNodePropertySet, FXHashedName
-// and the node, own and appearance property sets.
+// The property sets of the effect nodes.
 //
 // Not standalone: included from AlchemyInternal.h, whose includes and earlier declarations it
 // relies on.
@@ -14,63 +13,42 @@
 namespace AlchemyImpl
 {
     // ---- Node property sets ---------------------------------------------------------------
-    //
-    // A node's authored properties live in a separate refcounted object, the property set
-    // ("descriptor"). Every node class has its own set class, created by the node's
-    // CreatePropertySet, which InitializeFromDescriptor calls on every factory creation. The
-    // clone base (InitNodeFromArchetype) copies the pointer, so the archetype and all its
-    // clones share ONE set. The .ale reader writes into it, the per-frame updates read
-    // from it.
-    //
-    // IFxNodePropertySet is the property protocol: typed get / set pairs keyed by the
-    // property hash, the instance name, and an enumeration of the class's property table.
-    // Unsupported accesses return GR_ALE_CREATE_FAIL. The class name is read-only.
-    // The set's Initialize is called only by the set factories (the live
-    // "FxNodePropertySet" one). GetPropertySet hands the set out AddRef'd, and the .ale
-    // reader / writer call the protocol through it.
-    //
-    // Each set is one C++ object (CFXNodePropertySet and its derived classes): the interface
-    // is its IFxNodePropertySet base, the bodies are its virtual overrides, the data its
-    // members.
+    // The properties of a node are in an object of their own, the property set. A node and all its
+    // clones share one set. The .ale reader writes the properties, and the nodes read them every
+    // frame. A property is found by the hash of its name. A getter or setter of the wrong kind
+    // returns GR_ALE_CREATE_FAIL.
 
-    // The kind of a node property (NodePropertyRow::Kind), which is also the type word of a
-    // property in an ALE node-library stream (ReadNodeLibProperties, WriteNodeLibProperties):
-    // the getter / setter pair of IFxNodePropertySet it selects is in the name.
-    // FX_PROP_SINGLE_RAMP..FX_PROP_ANIMATED_SINGLE are also the stream's version 1.0
-    // spellings of FX_PROP_SINGLE_RAMP_RAMP..FX_PROP_ANIMATED_SINGLE_RAMP (RemapNodeLibKind).
+    // The kind of a property. Files store these numbers. In .ale version 1.0, FX_PROP_SINGLE_RAMP,
+    // FX_PROP_COLOR_RAMP and FX_PROP_ANIMATED_SINGLE stand for the ramps of these
+    // (RemapNodeLibKind).
     enum FXPropKind : unsigned long
     {
-        FX_PROP_BOOL = 0x1,                 // GetPropBool / SetPropBool
-        FX_PROP_INT = 0x2,                  // GetPropInt / SetPropInt
-        FX_PROP_FLOAT = 0x3,                // GetPropFloat / SetPropFloat
-        FX_PROP_SINGLE_RAMP = 0x100,         // GetPropSingleRamp
-        FX_PROP_COLOR_RAMP = 0x101,          // GetPropColorRamp
-        FX_PROP_ANIMATED_SINGLE = 0x102,     // GetPropAnimatedSingle
-        FX_PROP_NAME = 0x103,               // GetPropName / SetPropName
-        FX_PROP_PAIR = 0x104,               // GetPropPair / SetPropPair
-        FX_PROP_TRANSFORM = 0x105,          // GetPropTransform
-        FX_PROP_SINGLE_RAMP_RAMP = 0x200,     // GetPropSingleRampRamp
-        FX_PROP_COLOR_RAMP_RAMP = 0x201,      // GetPropColorRampRamp
-        FX_PROP_ANIMATED_SINGLE_RAMP = 0x202  // GetPropAnimatedSingleRamp
+        FX_PROP_BOOL = 0x1,
+        FX_PROP_INT = 0x2,
+        FX_PROP_FLOAT = 0x3,
+        FX_PROP_SINGLE_RAMP = 0x100,
+        FX_PROP_COLOR_RAMP = 0x101,
+        FX_PROP_ANIMATED_SINGLE = 0x102,
+        FX_PROP_NAME = 0x103,
+        FX_PROP_PAIR = 0x104,
+        FX_PROP_TRANSFORM = 0x105,
+        FX_PROP_SINGLE_RAMP_RAMP = 0x200,
+        FX_PROP_COLOR_RAMP_RAMP = 0x201,
+        FX_PROP_ANIMATED_SINGLE_RAMP = 0x202
     };
 
-    // One row of a property-set table (name, hash, kind, min, max).
-    // Declared ahead of the interface, which enumerates rows.
     struct NodePropertyRow;
 
-    // The enumeration callback: a non-zero return stops the walk and is what the walk
-    // returns.
+    // A result other than 0 ends the enumeration, which returns it.
     typedef int (*NodePropertyRowCallback)(const NodePropertyRow* row, void* context);
 
-    // "1.11_IFxNodePropertySet". Private to alchemy.dll: nothing outside it names the
-    // interface.
     struct IFxNodePropertySet : IDAComponent
     {
         virtual Genresult DACOM_API SetInstanceName(const char* name) = 0;
         virtual Genresult DACOM_API GetInstanceName(const char** out) = 0;
-        // The Node_Name CRC.
         virtual Genresult DACOM_API GetInstanceNameHash(unsigned long* out) = 0;
-        // FX_PROP_TRANSFORM, the transform AddRef'd.
+        // The getters of ramps and transforms return the set's own object with a reference; the
+        // caller changes it in place.
         virtual Genresult DACOM_API GetPropTransform(unsigned long hash,
                                                      IAnimatedTransform** out) = 0;
         virtual Genresult DACOM_API GetPropBool(unsigned long hash, unsigned char* out) = 0;
@@ -82,28 +60,24 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API GetPropPair(unsigned long hash, unsigned long* out2) = 0;
         virtual Genresult DACOM_API SetPropPair(unsigned long hash,
                                                 const unsigned long* in2) = 0;
-        // FX_PROP_COLOR_RAMP / FX_PROP_SINGLE_RAMP / FX_PROP_ANIMATED_SINGLE:
-        // GR_ALE_CREATE_FAIL in every set class.
+        // No set has properties of these three kinds.
         virtual Genresult DACOM_API GetPropColorRamp(unsigned long hash, IRampColor** out) = 0;
         virtual Genresult DACOM_API GetPropSingleRamp(unsigned long hash, IRampSingle** out) = 0;
         virtual Genresult DACOM_API GetPropAnimatedSingle(unsigned long hash,
                                                           IFxAnimatedSingle** out) = 0;
         virtual Genresult DACOM_API GetPropName(unsigned long hash, const char** out) = 0;
         virtual Genresult DACOM_API SetPropName(unsigned long hash, const char* name) = 0;
-        // FX_PROP_COLOR_RAMP_RAMP / FX_PROP_SINGLE_RAMP_RAMP / FX_PROP_ANIMATED_SINGLE_RAMP:
-        // the set's own ramp AddRef'd into *out (the reader Resets it and fills it in place).
         virtual Genresult DACOM_API GetPropColorRampRamp(unsigned long hash,
                                                          IRampColorRamp** out) = 0;
         virtual Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
                                                           INestedSingleRamp** out) = 0;
         virtual Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                               INestedSingleRamp** out) = 0;
-        // The class's rows, base table first.
+        // The rows of the base class come first.
         virtual int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) = 0;
     };
 
-    // One row of a property-set table (name, hash, kind, min, max). Each class appends its
-    // own table to the base set's. Minimum / Maximum are authoring bounds, not defaults.
+    // A property as an editor sees it. Minimum and Maximum do not limit the value.
     struct NodePropertyRow
     {
         const char* Name;
@@ -113,12 +87,10 @@ namespace AlchemyImpl
         float Maximum;
     };
 
-    // The unbounded row limit the tables hold (FLT_MAX; its negation for signed rows).
+    // No upper limit; negated, no lower limit.
     const float NODE_PROPERTY_ROW_MAX = FLT_MAX;
 
-    // A string with its name CRC: the set's Node_ClassName and Node_Name, the particle
-    // set's life / death names, the mesh set's mesh name. In Assign, length == capacity
-    // reallocates, and every path ends with Hash = HashNameCRC(Buffer).
+    // A string with the CRC of its name.
     struct FXHashedName
     {
         unsigned long Hash;
@@ -138,20 +110,15 @@ namespace AlchemyImpl
         FXHashedName& operator=(const FXHashedName&) = delete;
     };
 
-    // The base set. The beam field's set is this class as it stands; FxNode's own set is
-    // CFXNodeOwnPropertySet below.
+    // The properties every node has. The beam field uses this class as it is.
     class CFXNodePropertySet : public CCountedComponent<CFXNodePropertySet, IFxNodePropertySet>
     {
     public:
         CFXNodePropertySet();
         virtual ~CFXNodePropertySet();
 
-        // The table QueryInterface every set class has. The tables hold the class's IID
-        // (PrimaryIID) then "1.11_IDAComponent", all at offset 0.
-        // The set of the class (PrimaryIID).
         IDAComponent* FindInterface(const char* iid);
 
-        // The base set's bodies. See NodePropertySet.cpp.
         Genresult DACOM_API SetInstanceName(const char* text) override;
         Genresult DACOM_API GetInstanceName(const char** out) override;
         Genresult DACOM_API GetInstanceNameHash(unsigned long* out) override;
@@ -177,25 +144,23 @@ namespace AlchemyImpl
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
-        // Not GetClassName: <windows.h> defines that name as a macro.
+        // <windows.h> defines GetClassName as a macro.
         const FXHashedName& GetNodeClassName() const { return m_ClassName; }
         void AssignNodeClassName(const char* text) { m_ClassName.Assign(text); }
         IAnimatedTransform* GetTransform() const { return m_Transform; }
         float GetLifeSpan() const { return m_LifeSpan; }
 
     private:
-        FXHashedName m_ClassName;      // Node_ClassName (read-only)
+        FXHashedName m_ClassName;      // Node_ClassName, read-only
         IAnimatedTransform* m_Transform; // Node_Transform
         FXHashedName m_Name;            // Node_Name
-        float m_LifeSpan;                // Node_LifeSpan, 3.0f at construction
+        float m_LifeSpan;                // Node_LifeSpan in seconds, 3.0 at first
 
     protected:
-        // The first IID of the class's QI table: "1.11_IFxNodePropertySet" in every set
-        // class but FxNode's own.
+        // The interface ID that FindInterface accepts besides IDAComponent.
         virtual const char* PrimaryIID() const;
 
-        // Stops at the row whose hash is 0 or at the first non-zero result. EnumerateProps is
-        // the same walk over the base table.
+        // Ends at the row with hash 0 or at the first result other than 0.
         static int WalkPropertyRows(const NodePropertyRow* rows, NodePropertyRowCallback callback,
                                     void* context);
 
@@ -205,33 +170,23 @@ namespace AlchemyImpl
         CFXNodePropertySet& operator=(const CFXNodePropertySet&) = delete;
     };
 
-    // FxNode's own set: created by CFXNode::CreatePropertySet and by the
-    // "FxNodePropertySet" factory. Its bodies are the base set's; its QueryInterface
-    // answers to "1.11_IFxNode" and "1.11_IDAComponent" -- a set that does not answer to
-    // "1.11_IFxNodePropertySet".
+    // The set of FxNode. It answers to the ID of IFxNode, not to that of IFxNodePropertySet.
     class CFXNodeOwnPropertySet final : public CFXNodePropertySet
     {
     protected:
         const char* PrimaryIID() const override;
     };
 
-    // The appearance base set, under all eight appearance sets: an empty list and
-    // Appearance_LODCurve, a CRampSingleRamp with one CRampSingle key 1.0, handed out by
-    // GetPropSingleRampRamp.
+    // The base of the property sets of all appearances: Appearance_LODCurve, 1.0 at first.
     class CFXAppearancePropertySet : public CFXNodePropertySet
     {
     public:
         CFXAppearancePropertySet();
         ~CFXAppearancePropertySet() override;
 
-        // Appearance_LODCurve. Every appearance set's FX_PROP_SINGLE_RAMP_RAMP getter ends
-        // here. The appearance set's EnumerateProps is the base walk, so it is not
-        // overridden.
         Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
                                                   INestedSingleRamp** out) override;
 
-        // The original also holds a list here that nothing in alchemy.dll populates or
-        // reads; it is left out.
         INestedSingleRamp* EffectScaleRamp; // Appearance_LODCurve
     };
 }

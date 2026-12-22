@@ -1,7 +1,3 @@
-// The method bodies of the node property sets: FXHashedName, CFXNodePropertySet with the base
-// set's property table and protocol, CFXAppearancePropertySet, CAppearanceRampDescriptor and the
-// constructors of the particle and mesh appearance sets.
-//
 // Retail: alchemy.dll, Src\ALIL\ImpFxNode.cpp and ImpFxAppearance.cpp.
 
 #include "GenericFXObjectBase.h"
@@ -16,12 +12,9 @@ namespace AlchemyImpl
     // Types and helpers local to this file.
     namespace
     {
-        // The base set's hashes (the table below); NODE_CLASS_NAME_HASH and NODE_NAME_HASH
-        // are in Shared.h.
         const unsigned long NODE_LIFE_SPAN_HASH = 0xF27FDE7D;
         const unsigned long NODE_TRANSFORM_HASH = 0xE13A59A1;
 
-        // The base set's property table (walked by EnumerateProps).
         const NodePropertyRow NODE_PROPERTY_ROWS[] = {
             {"Node_ClassName", NODE_CLASS_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
             {"Node_Name", NODE_NAME_HASH, FX_PROP_NAME, 0.0f, 0.0f},
@@ -44,8 +37,7 @@ namespace AlchemyImpl
 
     void FXHashedName::ReleaseBuffer()
     {
-        // The name teardown leaves its pointer and scalar fields untouched before
-        // Transform::Release. Only disarm the later automatic member destructor.
+        // The destructor of CFXNodePropertySet releases the names first.
         if (!m_BufferReleased)
         {
             delete[] Buffer;
@@ -53,7 +45,6 @@ namespace AlchemyImpl
         }
     }
 
-    // The buffer is always owned once allocated.
     // Retail: 0x06209c50
     void FXHashedName::Assign(const char* text)
     {
@@ -66,7 +57,6 @@ namespace AlchemyImpl
         }
         else if (text != Buffer)
         {
-            // Reuse only when length < capacity (signed compare).
             Length = (unsigned long)std::strlen(text);
             if (!((long)Length < (long)Capacity))
             {
@@ -79,10 +69,6 @@ namespace AlchemyImpl
         Hash = HashNameCRC(Buffer);
     }
 
-    // ---- Property sets ----
-
-    // m_LifeSpan = 3.0f; a new CFXAnimatedTransform keeps its creation reference, then
-    // Reset; last, the name cleared and its CRC taken.
     // Retail: 0x0623f7b0
     CFXNodePropertySet::CFXNodePropertySet() : m_Transform(nullptr), m_LifeSpan(3.0f)
     {
@@ -97,8 +83,6 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(m_Transform);
     }
 
-    // The same table walk in every set class; every row's offset is 0, so a hit returns
-    // this.
     IDAComponent* CFXNodePropertySet::FindInterface(const char* iid)
     {
         if (Iids::EqualNoNullTest(iid, PrimaryIID()) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
@@ -111,14 +95,11 @@ namespace AlchemyImpl
         return IID_IFxNodePropertySet;
     }
 
-    // FxNode's own set answers to "1.11_IFxNode" and "1.11_IDAComponent".
     const char* CFXNodeOwnPropertySet::PrimaryIID() const
     {
         return IID_IFxNode;
     }
 
-    // After the base set: an empty list, then EffectScaleRamp, a CRampSingleRamp holding
-    // one CRampSingle with the key 1.0 at time 0.
     // Retail: 0x06243ff0
     CFXAppearancePropertySet::CFXAppearancePropertySet()
         : EffectScaleRamp(nullptr)
@@ -131,8 +112,7 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(EffectScaleRamp);
     }
 
-    // The billboard builders zero Flags and TextureCRC and seed the blend pair
-    // {D3DBLEND_SRCALPHA, D3DBLEND_ONE}; each class's builder in FXBillboardAppearance.cpp then builds its ramps.
+    // The values are those of every billboard class; its BuildDescriptor adds the ramps.
     CAppearanceRampDescriptor::CAppearanceRampDescriptor()
         : Flags(0), TextureCRC(0), AlphaRamp(nullptr), ColorRamp(nullptr),
           PrimarySizeRamp(nullptr), TexFrameRamp(nullptr), AxisOverrideRamp(nullptr),
@@ -142,7 +122,6 @@ namespace AlchemyImpl
         BlendInfo[1] = D3DBLEND_ONE;
     }
 
-    // Releases each ramp and the transform.
     CAppearanceRampDescriptor::~CAppearanceRampDescriptor()
     {
         ReleaseDescriptorSlot(AlphaRamp);
@@ -155,7 +134,6 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(LocalTransform);
     }
 
-    // Both names assigned "" and hashed, m_Flags = 0.
     // Retail: 0x0622f550
     CFXParticleAppearancePropertySet::CFXParticleAppearancePropertySet() : m_Flags(0)
     {
@@ -163,8 +141,6 @@ namespace AlchemyImpl
         m_DeathName.Assign("");
     }
 
-    // ParticleTransform: a new CFXAnimatedTransform that keeps its creation reference; no
-    // Reset, unlike the base set's.
     // Retail: 0x06224710
     CFXMeshAppearancePropertySet::CFXMeshAppearancePropertySet()
         : MeshID(0), UseParticleTransform(0), ParticleTransform(nullptr)
@@ -178,9 +154,6 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(ParticleTransform);
     }
 
-    // ---- The base set's property protocol (FxNode's own set has the same bodies) ----
-
-    // GR_ALE_CREATE_FAIL: the base set has no bool or int property.
     Genresult DACOM_API CFXNodePropertySet::GetPropBool(unsigned long /*Hash*/, unsigned char* /*Out*/)
     {
         return GR_ALE_CREATE_FAIL;
@@ -219,7 +192,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // GR_ALE_CREATE_FAIL: the base set has no pair property.
     Genresult DACOM_API CFXNodePropertySet::GetPropPair(unsigned long /*Hash*/, unsigned long* /*Out2*/)
     {
         return GR_ALE_CREATE_FAIL;
@@ -231,7 +203,6 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // GR_ALE_CREATE_FAIL in every set class.
     Genresult DACOM_API CFXNodePropertySet::GetPropColorRamp(unsigned long /*Hash*/, IRampColor** /*Out*/)
     {
         return GR_ALE_CREATE_FAIL;
@@ -249,7 +220,6 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // Both names are borrowed from the shared property set.
     // Retail: 0x0623f9a0
     Genresult DACOM_API CFXNodePropertySet::GetPropName(unsigned long hash, const char** out)
     {
@@ -266,7 +236,7 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // Only the instance name is writable here. The factory supplies the class name.
+    // The class name is read-only.
     // Retail: 0x0623f9e0
     Genresult DACOM_API CFXNodePropertySet::SetPropName(unsigned long hash, const char* text)
     {
@@ -284,7 +254,6 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // GR_ALE_CREATE_FAIL: the base set has no nested ramp.
     Genresult DACOM_API CFXNodePropertySet::GetPropColorRampRamp(unsigned long /*Hash*/,
                                                          IRampColorRamp** /*Out*/)
     {
@@ -313,7 +282,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The base table.
     // Retail: 0x0623f960
     int DACOM_API CFXNodePropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                      void* context)
@@ -321,7 +289,6 @@ namespace AlchemyImpl
         return WalkPropertyRows(NODE_PROPERTY_ROWS, callback, context);
     }
 
-    // Node_Name's assignment, buffer and CRC.
     Genresult DACOM_API CFXNodePropertySet::SetInstanceName(const char* text)
     {
         m_Name.Assign(text);
@@ -340,7 +307,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Stop at the zero hash or return the first nonzero callback result.
     // Retail: 0x0623f920
     int CFXNodePropertySet::WalkPropertyRows(const NodePropertyRow* rows,
                                                NodePropertyRowCallback callback, void* context)

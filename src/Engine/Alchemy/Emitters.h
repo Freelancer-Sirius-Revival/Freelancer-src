@@ -1,6 +1,5 @@
-// The three generic emitters (CFXConeEmitter, CFXCubeEmitter, CFXSphereEmitter): their property
-// sets, the shared emitter base CFXEmitterBase (lifetime and particle spawning) and the
-// per-shape samplers.
+// The three emitters. They differ in the shape in which particles start. Their properties are
+// ramps, which UpdateNode evaluates once per frame.
 //
 // Retail: alchemy.dll.
 
@@ -8,31 +7,15 @@
 
 #include "GenericFXObjectBase.h"
 
-// Each emitter is one CGenericFXObjectBase-derived class.
-//
-// Per frame: CAlchemy::UpdateNodes calls IGenericFx::UpdateNode on every node. For an
-// emitter that is the per-type update: evaluate the shape properties at (outer time,
-// dt + age), cache them, then run the shared emitter body CFXEmitterBase::UpdateEmitter,
-// which ticks the lifetime and spawns particles through the per-type sampler
-// (EmitParticle below).
-//
-// Properties live in the emitter's property set (made by CreatePropertySet and shared
-// with clones): the emitter part built by CFXEmitterPropertySet and the shape part by the
-// per-type set. Every value but InitialParticles is a ramp with a default key, evaluated
-// by the update. The sets below hold them; the reader fills the ramps in place through
-// the getters.
 namespace AlchemyImpl
 {
-    // The emitter part of every emitter's property set; the values after each member are
-    // its property name and default.
+    // The properties of every emitter, with their defaults.
     class CFXEmitterPropertySet : public CFXNodePropertySet
     {
     public:
         CFXEmitterPropertySet();
         ~CFXEmitterPropertySet() override;
 
-        // Emitter_InitialParticles (int), Emitter_LODCurve, the six animated ramps, and
-        // the enumeration (the base rows, then the emitter rows).
         Genresult DACOM_API GetPropInt(unsigned long hash, unsigned long* out) override;
         Genresult DACOM_API SetPropInt(unsigned long hash, unsigned long value) override;
         Genresult DACOM_API GetPropSingleRampRamp(unsigned long hash,
@@ -48,37 +31,31 @@ namespace AlchemyImpl
         INestedSingleRamp* EmitCountRamp;        // Emitter_EmitCount, 0
         INestedSingleRamp* VelocityApproachRamp; // Emitter_VelocityApproach, 0
         unsigned long InitialParticles;          // Emitter_InitialParticles, 0
-        INestedSingleRamp* LODCurveRamp;         // Emitter_LODCurve (single-ramp ramp), 1
+        INestedSingleRamp* LODCurveRamp;         // Emitter_LODCurve, 1
     };
 
-    // The cone emitter's property set.
     class CFXConeEmitterPropertySet final : public CFXEmitterPropertySet
     {
     public:
         CFXConeEmitterPropertySet();
         ~CFXConeEmitterPropertySet() override;
 
-        // The four shape ramps, else the emitter set's; the enumeration adds the cone rows
-        // after the emitter rows.
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
 
         INestedSingleRamp* MinRadiusRamp; // ConeEmitter_MinRadius, 0
         INestedSingleRamp* MaxRadiusRamp; // ConeEmitter_MaxRadius, 1
-        INestedSingleRamp* MinSpreadRamp; // ConeEmitter_MinSpread, 0 (deg)
-        INestedSingleRamp* MaxSpreadRamp; // ConeEmitter_MaxSpread, 0 (deg)
+        INestedSingleRamp* MinSpreadRamp; // ConeEmitter_MinSpread, 0 degrees
+        INestedSingleRamp* MaxSpreadRamp; // ConeEmitter_MaxSpread, 0 degrees
     };
 
-    // The cube emitter's property set.
     class CFXCubeEmitterPropertySet final : public CFXEmitterPropertySet
     {
     public:
         CFXCubeEmitterPropertySet();
         ~CFXCubeEmitterPropertySet() override;
 
-        // The five shape ramps, else the emitter set's; the enumeration adds the cube rows
-        // after the emitter rows.
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
@@ -86,19 +63,16 @@ namespace AlchemyImpl
         INestedSingleRamp* WidthRamp;     // CubeEmitter_Width, 5
         INestedSingleRamp* HeightRamp;    // CubeEmitter_Height, 5
         INestedSingleRamp* DepthRamp;     // CubeEmitter_Depth, 5
-        INestedSingleRamp* MinSpreadRamp; // CubeEmitter_MinSpread, 0 (deg)
-        INestedSingleRamp* MaxSpreadRamp; // CubeEmitter_MaxSpread, 15 (deg)
+        INestedSingleRamp* MinSpreadRamp; // CubeEmitter_MinSpread, 0 degrees
+        INestedSingleRamp* MaxSpreadRamp; // CubeEmitter_MaxSpread, 15 degrees
     };
 
-    // The sphere emitter's property set.
     class CFXSphereEmitterPropertySet final : public CFXEmitterPropertySet
     {
     public:
         CFXSphereEmitterPropertySet();
         ~CFXSphereEmitterPropertySet() override;
 
-        // The two shape ramps, else the emitter set's; the enumeration adds the sphere rows
-        // after the emitter rows.
         Genresult DACOM_API GetPropAnimatedSingleRamp(unsigned long hash,
                                                       INestedSingleRamp** out) override;
         int DACOM_API EnumerateProps(NodePropertyRowCallback callback, void* context) override;
@@ -114,16 +88,11 @@ namespace AlchemyImpl
     class CFXEmitterBase : public CGenericFXObjectBase
     {
     public:
-        // The same for the cone, cube and sphere: the emit state zeroed,
-        // m_ResetEmitHistory = 1, m_EmitterXform = identity, m_IsEmitterNode = 1.
         CFXEmitterBase(const char* factoryName);
 
-        // Swap the associated appearance (Release old, AddRef new), always set
-        // m_ResetEmitHistory = 1, then AddEmitterRef on the (possibly unchanged) appearance
-        // when it is set. Returns 0.
+        // Also counts this emitter at the appearance (AddEmitterRef) and starts the emission anew.
         Genresult DACOM_API AssociateAppearance(IDAComponent* appearance) override;
-        // With an appearance associated and the new flags negative (dead), call its
-        // ReleaseEmitterRef first; then store.
+        // An emitter that dies releases its hold on the appearance first (ReleaseEmitterRef).
         Genresult DACOM_API SetNodeFlags(unsigned long flags) override;
 
     protected:
@@ -132,28 +101,27 @@ namespace AlchemyImpl
             return static_cast<CFXEmitterPropertySet*>(m_PropertySet);
         }
 
-        // Called by each per-type update with the frame dt.
+        // Adds dt to the age and spawns the particles that are due.
         Genresult UpdateEmitter(float dt);
         long AddKeyedBursts(CFXEmitterPropertySet* set, long emitCount) const;
 
-        // The per-type sampler: spawn one particle. ageOffset = how long ago inside this
-        // frame it was emitted, posOffset = the emitter-motion compensation (emitter-local),
-        // inheritedVelocity = the emitter's own velocity share.
+        // Spawns one particle of the shape. ageOffset is its age at the end of the frame, posOffset
+        // is where the emitter was at that time, both in the space of the emitter, as is
+        // inheritedVelocity.
         virtual void EmitParticle(float ageOffset, const Vector& posOffset, const Vector& inheritedVelocity) = 0;
 
-        // The common tail of all three samplers: moves the sampled particle by ageOffset along
-        // its velocity, brings it into the appearance's space (m_EmitterXform) and spawns it
-        // when TestParticleSpawn accepts it.
+        // Moves the particle by ageOffset along its velocity, transforms it into the appearance's
+        // space and spawns it unless a field ends its life at once.
         void SubmitParticle(const Vector& pos, const Vector& velocity, float ageOffset, const Vector& posOffset,
                             const Vector& inheritedVelocity);
 
-        Vector m_PrevNodePos;        // world translation at the last emit
-        float m_LastEmitTime;        // age at which emission was last settled
-        float m_Pressure;            // Emitter_Pressure, this frame
-        float m_InitLifeSpan;        // Emitter_InitLifeSpan, this frame
-        bool m_ResetEmitHistory; // set by the constructor / AssociateAppearance
-        Transform m_EmitterXform;    // this node in the appearance's frame
-        float m_EmitFraction;        // fractional particle carry-over
+        Vector m_PrevNodePos;        // world position at the last emission
+        float m_LastEmitTime;        // age up to which particles were emitted
+        float m_Pressure;
+        float m_InitLifeSpan;
+        bool m_ResetEmitHistory; // the next update has no previous position and time
+        Transform m_EmitterXform;    // this node in the appearance's space
+        float m_EmitFraction;        // the part of a particle that is still due
     };
 
     class CFXConeEmitter final : public CFXEmitterBase

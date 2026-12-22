@@ -1,8 +1,3 @@
-// The shared emitter body and the three generic emitters (cone, cube, sphere): property
-// evaluation, lifetime, and particle spawning. Declared in Emitters.h.
-//
-// The properties are the ramps of the emitter's property set (shared with clones).
-//
 // Retail: alchemy.dll.
 
 #include "Emitters.h"
@@ -19,33 +14,31 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // The sphere emitter places its particles this much closer to the centre. A dust field ends
-        // every particle outside its radius, and the dust effects give both the same radius.
+        // A sphere emitter places its particles a little inside its radius. A dust field ends every
+        // particle outside of its own radius, and the dust effects give both the same one.
         const float SPHERE_RADIUS_SCALE = 0.999f;
 
-        // Emitter property hashes (see the property tables below).
-        const unsigned long EMITTER_INITIAL_PARTICLES_HASH = 0x0F9A9D52;  // int
+        // The CRCs of the property names.
+        const unsigned long EMITTER_INITIAL_PARTICLES_HASH = 0x0F9A9D52;
         const unsigned long EMITTER_FREQUENCY_HASH = 0x023C350C;
         const unsigned long EMITTER_MAX_PARTICLES_HASH = 0xF5042852;
-        const unsigned long EMITTER_EMIT_COUNT_HASH = 0xE7221F95;         // keyed bursts
+        const unsigned long EMITTER_EMIT_COUNT_HASH = 0xE7221F95;
         const unsigned long EMITTER_INIT_LIFE_SPAN_HASH = 0x0A635880;
         const unsigned long EMITTER_PRESSURE_HASH = 0x0AB180C5;
         const unsigned long EMITTER_VELOCITY_APPROACH_HASH = 0x0681233E;
 
-        // Shape properties (the per-type property sets).
         const unsigned long CONE_MIN_RADIUS_HASH = 0x1C73D16B;
         const unsigned long CONE_MAX_RADIUS_HASH = 0xF636F07F;
-        const unsigned long CONE_MIN_SPREAD_HASH = 0x100E7F55;   // degrees
-        const unsigned long CONE_MAX_SPREAD_HASH = 0xFA4B5E41;   // degrees
+        const unsigned long CONE_MIN_SPREAD_HASH = 0x100E7F55;
+        const unsigned long CONE_MAX_SPREAD_HASH = 0xFA4B5E41;
         const unsigned long CUBE_WIDTH_HASH = 0xFD22A11C;
         const unsigned long CUBE_HEIGHT_HASH = 0xEFB0F8CF;
         const unsigned long CUBE_DEPTH_HASH = 0x14B74EB2;
-        const unsigned long CUBE_MIN_SPREAD_HASH = 0xE282006B;   // degrees
-        const unsigned long CUBE_MAX_SPREAD_HASH = 0x08C7217F;   // degrees
+        const unsigned long CUBE_MIN_SPREAD_HASH = 0xE282006B;
+        const unsigned long CUBE_MAX_SPREAD_HASH = 0x08C7217F;
         const unsigned long SPHERE_MIN_RADIUS_HASH = 0xF231FF60;
         const unsigned long SPHERE_MAX_RADIUS_HASH = 0x1874DE74;
 
-        // The property tables the sets enumerate ({name, hash, kind, min, max}).
         const NodePropertyRow EMITTER_PROPERTY_ROWS[] = {
             {"Emitter_LODCurve", EMITTER_LOD_CURVE_HASH, FX_PROP_SINGLE_RAMP_RAMP, 0.0f, 1.0f},
             {"Emitter_InitialParticles", EMITTER_INITIAL_PARTICLES_HASH, FX_PROP_INT, 0.0f, 1000.0f},
@@ -83,7 +76,7 @@ namespace AlchemyImpl
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
 
-        // Return a reference to the shared ramp.
+        // *out receives a reference.
         Genresult HandOutRamp(INestedSingleRamp* ramp, INestedSingleRamp** out)
         {
             *out = ramp;
@@ -91,7 +84,8 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        // The direction spread radians off the y axis, turned about it by azimuth.
+        // The direction at the angle spread from the y axis, turned about that axis by azimuth. In
+        // radians.
         Vector SpreadDirection(float azimuth, float spread)
         {
             const float sine = std::sin(spread);
@@ -101,8 +95,6 @@ namespace AlchemyImpl
 
     // ---- Emitter property sets ------------------------------------------------
 
-    // After the base set: six one-key FxAnimatedSingleRamps, InitialParticles = 0, and a
-    // one-key FxRampSingleRamp for the LOD curve.
     // Retail: 0x062455b0
     CFXEmitterPropertySet::CFXEmitterPropertySet()
         : FrequencyRamp(nullptr), MaxParticlesRamp(nullptr), InitLifeSpanRamp(nullptr),
@@ -129,7 +121,6 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(LODCurveRamp);
     }
 
-    // Four FxAnimatedSingleRamps keyed 0, 1, 0, 0.
     // Retail: 0x0621b490
     CFXConeEmitterPropertySet::CFXConeEmitterPropertySet()
         : MinRadiusRamp(nullptr), MaxRadiusRamp(nullptr), MinSpreadRamp(nullptr),
@@ -149,7 +140,6 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(MaxSpreadRamp);
     }
 
-    // Five FxAnimatedSingleRamps keyed 5, 5, 5, 0, 15.
     // Retail: 0x0621cdd0
     CFXCubeEmitterPropertySet::CFXCubeEmitterPropertySet()
         : WidthRamp(nullptr), HeightRamp(nullptr), DepthRamp(nullptr), MinSpreadRamp(nullptr),
@@ -171,7 +161,6 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(MaxSpreadRamp);
     }
 
-    // The minimum radius keyed 0, the maximum keyed 1.
     CFXSphereEmitterPropertySet::CFXSphereEmitterPropertySet()
         : m_MinRadiusRamp(nullptr), m_MaxRadiusRamp(nullptr)
     {
@@ -196,7 +185,6 @@ namespace AlchemyImpl
           m_EmitFraction(0.0f)
     {
         m_PrevNodePos = {0.0f, 0.0f, 0.0f};
-        // Identity rotation, zero translation.
         FillIdentity3X3(&m_EmitterXform.rotation);
         m_EmitterXform.translation = {0.0f, 0.0f, 0.0f};
         m_IsEmitterNode = true;
@@ -248,7 +236,6 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // The base rows; a non-zero result is returned, else the emitter rows.
     // Retail: 0x062458f0
     int DACOM_API CFXEmitterPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                         void* context)
@@ -259,7 +246,7 @@ namespace AlchemyImpl
         return WalkPropertyRows(EMITTER_PROPERTY_ROWS, callback, context);
     }
 
-    // Even rebinding the same appearance resets emission history and adds an emitter reference.
+    // Also when the appearance stays the same.
     // Retail: 0x06245b50
     Genresult DACOM_API CFXEmitterBase::AssociateAppearance(IDAComponent* appearance)
     {
@@ -280,7 +267,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Drop the appearance's emitter count before marking the emitter dead.
     // Retail: 0x06245bb0
     Genresult DACOM_API CFXEmitterBase::SetNodeFlags(unsigned long flags)
     {
@@ -290,7 +276,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Keyed bursts (EmitCountRamp): every key with m_LastEmitTime <= time <= m_Age adds its count.
+    // Adds the value of every key of Emitter_EmitCount between the last emission and now.
     long CFXEmitterBase::AddKeyedBursts(CFXEmitterPropertySet* set, long emitCount) const
     {
         IDAComponent* keyObject = nullptr;
@@ -309,20 +295,17 @@ namespace AlchemyImpl
             float value[3] = { 0.0f, 0.0f, 0.0f };
             if (keys->GetKeyValue((int)keyIndex, value) != GR_OK)
                 continue;
-            // The sum stays in double before the truncation.
             emitCount = (long)((double)emitCount + value[0]);
         }
         keys->Release();
         return emitCount;
     }
 
-    // Combine continuous emission and keyed bursts, then carry fractional particles across updates.
     // Retail: 0x06245bf0
     Genresult CFXEmitterBase::UpdateEmitter(float dt)
     {
         TickLifetime(dt);
 
-        // A dead appearance or a dead emitter drops the association.
         if (m_AssociatedAppearance == nullptr)
             return GR_OK;
         IGenericFx* const appearance = AsFXNode(m_AssociatedAppearance);
@@ -347,8 +330,6 @@ namespace AlchemyImpl
         const float elapsed = (float)elapsedExact;
         long emitCount = (long)(elapsedExact * frequency);
 
-        // First frame after construction / re-association: InitialParticles is
-        // added (unsigned) and the previous position reset to the current translation.
         if (m_ResetEmitHistory)
         {
             m_ResetEmitHistory = false;
@@ -359,7 +340,7 @@ namespace AlchemyImpl
 
         emitCount = AddKeyedBursts(set, emitCount);
 
-        // The level of detail scales the number of particles; the fraction left over waits
+        // The level of detail scales the number of particles. The fraction that is left over waits
         // for the next frame.
         const double fractionExact =
             set->LODCurveRamp->Eval(m_AppearanceOuterTime, m_LODInput) * emitCount + m_EmitFraction;
@@ -368,7 +349,7 @@ namespace AlchemyImpl
         const float emitNowF = (float)emitNow;
         m_EmitFraction = m_EmitFraction - emitNowF;
 
-        // Nothing to emit; a frequency of exactly 0 settles the history at m_Age.
+        // With a frequency of 0 the time without particles does not count later.
         if (emitNow == 0)
         {
             if (frequency == 0.0f)
@@ -376,11 +357,11 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        // How far the emitter moved since the last emit, in this frame's local space.
+        // How far the emitter moved since the last emission, in its own space.
         Vector posOffset = InverseTransformPoint(m_NodeWorldXform, m_PrevNodePos);
         m_PrevNodePos = m_NodeWorldXform.translation;
 
-        // The particles inherit the share of the emitter's velocity VelocityApproach gives.
+        // The particles take over a share of the emitter's velocity (Emitter_VelocityApproach).
         Vector inheritedVelocity = {0.0f, 0.0f, 0.0f};
         if (elapsed > 0.0f)
         {
@@ -388,17 +369,16 @@ namespace AlchemyImpl
             inheritedVelocity = posOffset * (-approach / elapsed);
         }
 
-        // No motion compensation when the appearance shares this emitter's parent.
+        // Particles whose appearance has the same parent move along with the emitter.
         if (appearance->GetAttachParent() == m_AttachParent)
             posOffset = {0.0f, 0.0f, 0.0f};
 
-        // The particles are spread evenly over the elapsed time and the emitter's way.
+        // Spreads the particles over the time and over the way of the emitter.
         const float share = 1.0f / emitNowF;
         const Vector posStep = posOffset * share;
         const float timeStep = elapsed * share;
         float ageOffset = elapsed;
 
-        // At most MaxParticles live particles.
         const float maxParticles =
             (float)set->MaxParticlesRamp->Eval(m_AppearanceOuterTime, m_Age);
         unsigned long liveCount = 0;
@@ -449,7 +429,6 @@ namespace AlchemyImpl
         AdoptPropertySet(new CFXConeEmitterPropertySet());
     }
 
-    // A new cone emitter set up from this one by InitNodeFromArchetype.
     // Retail: 0x0621b890
     Genresult DACOM_API CFXConeEmitter::CloneNode(IDAComponent** out)
     {
@@ -459,7 +438,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The shape ramps; otherwise the emitter set's.
     // Retail: 0x0621c030
     Genresult DACOM_API CFXConeEmitterPropertySet::GetPropAnimatedSingleRamp(
         unsigned long hash, INestedSingleRamp** out)
@@ -475,7 +453,6 @@ namespace AlchemyImpl
         return CFXEmitterPropertySet::GetPropAnimatedSingleRamp(hash, out);
     }
 
-    // The emitter rows, then the cone rows.
     // Retail: 0x0621c0e0
     int DACOM_API CFXConeEmitterPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                             void* context)
@@ -486,7 +463,6 @@ namespace AlchemyImpl
         return WalkPropertyRows(CONE_PROPERTY_ROWS, callback, context);
     }
 
-    // The shape values are sampled at age + dt (float), then UpdateEmitter.
     // Retail: 0x0621b9d0
     Genresult DACOM_API CFXConeEmitter::UpdateNode(float dt)
     {
@@ -531,7 +507,6 @@ namespace AlchemyImpl
         AdoptPropertySet(new CFXCubeEmitterPropertySet());
     }
 
-    // The clone shares the prototype's property set.
     // Retail: 0x0621d220
     Genresult DACOM_API CFXCubeEmitter::CloneNode(IDAComponent** out)
     {
@@ -541,7 +516,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The shape ramps; otherwise the emitter set's.
     // Retail: 0x0621d080
     Genresult DACOM_API CFXCubeEmitterPropertySet::GetPropAnimatedSingleRamp(
         unsigned long hash, INestedSingleRamp** out)
@@ -559,7 +533,6 @@ namespace AlchemyImpl
         return CFXEmitterPropertySet::GetPropAnimatedSingleRamp(hash, out);
     }
 
-    // The emitter rows, then the cube rows.
     // Retail: 0x0621d8c0
     int DACOM_API CFXCubeEmitterPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                             void* context)
@@ -570,7 +543,6 @@ namespace AlchemyImpl
         return WalkPropertyRows(CUBE_PROPERTY_ROWS, callback, context);
     }
 
-    // Sample the shape at age + dt before advancing the emitter.
     // Retail: 0x0621d360
     Genresult DACOM_API CFXCubeEmitter::UpdateNode(float dt)
     {
@@ -587,8 +559,7 @@ namespace AlchemyImpl
         return UpdateEmitter(dt);
     }
 
-    // Direction as the cone; the three extent draws come in the
-    // order height (y), width (x), depth (z).
+    // The random numbers for the position are drawn in the order y, x, z.
     // Retail: 0x0621d430
     void CFXCubeEmitter::EmitParticle(float ageOffset, const Vector& posOffset, const Vector& inheritedVelocity)
     {
@@ -615,7 +586,6 @@ namespace AlchemyImpl
         AdoptPropertySet(new CFXSphereEmitterPropertySet());
     }
 
-    // The clone shares the prototype's property set.
     // Retail: 0x0623ba50
     Genresult DACOM_API CFXSphereEmitter::CloneNode(IDAComponent** out)
     {
@@ -625,7 +595,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The shape ramps; otherwise the emitter set's.
     // Retail: 0x0623c210
     Genresult DACOM_API CFXSphereEmitterPropertySet::GetPropAnimatedSingleRamp(
         unsigned long hash, INestedSingleRamp** out)
@@ -637,7 +606,6 @@ namespace AlchemyImpl
         return CFXEmitterPropertySet::GetPropAnimatedSingleRamp(hash, out);
     }
 
-    // The emitter rows, then the sphere rows.
     // Retail: 0x0623c290
     int DACOM_API CFXSphereEmitterPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                               void* context)
@@ -648,7 +616,6 @@ namespace AlchemyImpl
         return WalkPropertyRows(SPHERE_PROPERTY_ROWS, callback, context);
     }
 
-    // Sample the shape at age + dt before advancing the emitter.
     // Retail: 0x0623bcf0
     Genresult DACOM_API CFXSphereEmitter::UpdateNode(float dt)
     {
@@ -660,7 +627,7 @@ namespace AlchemyImpl
         return UpdateEmitter(dt);
     }
 
-    // The three direction draws come in the order y, x, z.
+    // The random numbers for the direction are drawn in the order y, x, z.
     // Retail: 0x0623bd60
     void CFXSphereEmitter::EmitParticle(float ageOffset, const Vector& posOffset, const Vector& inheritedVelocity)
     {

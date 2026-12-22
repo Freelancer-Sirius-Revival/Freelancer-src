@@ -1,6 +1,3 @@
-// The keyed ramps: key access, evaluation by interpolation mode for single and colour values,
-// nested ramps, the animated single and the transform composer. Declared in Ramp.h.
-//
 // Retail: alchemy.dll.
 
 #include "Ramp.h"
@@ -17,29 +14,26 @@ namespace AlchemyImpl
     // Constants local to this file.
     namespace
     {
-        // The modes RAMP_MODE_STEP..RAMP_MODE_EASE_IN_WHEN_RISING.
         constexpr unsigned long RAMP_MODE_COUNT = RAMP_MODE_EASE_IN_WHEN_RISING + 1;
 
-        // A packed colour is 0x00RRGGBB.
         constexpr int PACKED_RED_SHIFT = 16;
         constexpr int PACKED_GREEN_SHIFT = 8;
         constexpr int PACKED_CHANNEL_BITS = 8;
         constexpr unsigned long PACKED_CHANNEL_MASK = 0xFF;
         constexpr int PACKED_COLOR_CHANNELS = 3;
 
-        // The smallest key span ComputeSlopes divides by.
+        // The shortest time between two keys that ComputeSlopes divides by.
         constexpr float MIN_KEY_SPAN = 0.0001f;
 
-        // An animated single key's OutSlope with all bits set marks a step segment.
+        // The OutSlope of a key that holds its value until the next key.
         constexpr unsigned long STEP_SLOPE_BITS = 0xFFFFFFFF;
     } // namespace
 
     // Helpers local to this file.
     namespace
     {
-        // A nested ramp's segment search ends on the last key only when the outer time or a
-        // key time is not a number. The first such evaluation is reported; the ramp then
-        // answers the last key's value.
+        // The search for a segment fails only when a time is not a number. This is reported once,
+        // and the ramp then has the value of its last key.
         void ReportOuterTimeOutsideKeys(float outerTime)
         {
             static bool s_Reported = false;
@@ -54,22 +48,18 @@ namespace AlchemyImpl
         }
     } // namespace
 
-    // ---- Shared helpers ---------------------------------------------------------------
-
-    // The weight of the ease-out modes.
     static float EaseOutWeight(float t)
     {
         return 1.0f - (1.0f - t) * (1.0f - t);
     }
 
-    // The weight of the ease-in-out mode.
     static float SmoothWeight(float t)
     {
         return (3.0f - 2.0f * t) * t * t;
     }
 
-    // The nested ramps' weight of the next key at the share t of the way from the floor key,
-    // which has the value floor, to the next one. Unknown modes blend linearly.
+    // The share of the next key in the result, for the share t of the way from the key with the
+    // value floor to the key with the value next. Unknown modes blend linearly.
     static float NestedWeight(unsigned long mode, float t, float floor, float next)
     {
         switch (mode)
@@ -89,8 +79,7 @@ namespace AlchemyImpl
         }
     }
 
-    // Finds the key that applies at time. True when the ramp blends from it to the next key,
-    // false when its value alone applies.
+    // Finds the key for time. True when the ramp blends from it to the next key.
     template <typename ValueType>
     static bool FindSegment(RampKeyVector<ValueType>& keys, float time, int& index)
     {
@@ -114,7 +103,6 @@ namespace AlchemyImpl
         return true;
     }
 
-    // The share of the way from the key index to the next key at time.
     template <typename ValueType>
     static float SegmentShare(RampKeyVector<ValueType>& keys, float time, int index)
     {
@@ -122,7 +110,7 @@ namespace AlchemyImpl
         return (time - start) / (keys.At(index + 1).Time - start);
     }
 
-    // 1 / the time between the key index and the next one; 0 when there is none.
+    // 0 for the last key.
     template <typename ValueType>
     static float InverseSpan(RampKeyVector<ValueType>& keys, int index)
     {
@@ -132,8 +120,7 @@ namespace AlchemyImpl
         return span == 0.0f ? 0.0f : 1.0f / span;
     }
 
-    // As FindSegment, for the flat ramps: the search starts at the cached segment, whose
-    // inverse span is cached too.
+    // FindSegment for the flat ramps. The search starts at the segment of the last evaluation.
     template <typename ValueType>
     static bool FindCachedSegment(RampKeyVector<ValueType>& keys, float time, int& cachedSegment,
                                   float& invSpan, int& index)
@@ -159,14 +146,13 @@ namespace AlchemyImpl
     }
 
     // ---- The interpolators of the single-value and the colour ramp --------------------------
-    // The Retail lines give the FxRampSingle body.
 
     static float Blend(float a, float b, float weight)
     {
         return a + (b - a) * weight;
     }
 
-    // Blends each channel from a to b with weight, which becomes a whole number of 255ths.
+    // weight is reduced to a whole number of 255ths.
     static unsigned long Blend(unsigned long a, unsigned long b, float weight)
     {
         const int w = (int)((double)weight * 255.0);
@@ -209,8 +195,8 @@ namespace AlchemyImpl
         return Blend(a, b, EaseOutWeight(t));
     }
 
-    // Eases in when the value rises, the opposite of the nested ramps'
-    // RAMP_MODE_EASE_IN_WHEN_FALLING. Colours are compared as packed numbers.
+    // The function of RAMP_MODE_EASE_IN_WHEN_FALLING, although it eases in when the value rises.
+    // Colours are compared as packed numbers.
     // Retail: 0x06242a20
     template <typename ValueType>
     static ValueType InterpolateEaseByRise(ValueType a, ValueType b, float t)
@@ -231,8 +217,7 @@ namespace AlchemyImpl
         return Blend(a, b, SmoothWeight(t));
     }
 
-    // The weight is rounded to the nearest 255th, not truncated, and the two shares
-    // of a channel are truncated one by one.
+    // Unlike in the other modes, the weight is rounded, not truncated.
     // Retail: 0x06242230
     static unsigned long InterpolateSmooth(unsigned long a, unsigned long b, float t)
     {
@@ -249,14 +234,14 @@ namespace AlchemyImpl
         return result;
     }
 
-    // By mode. SetMode refuses a mode above 6.
+    // By RampMode.
     template <typename ValueType>
     static ValueType (*const INTERPOLATORS[RAMP_MODE_COUNT])(ValueType a, ValueType b, float t) = {
         InterpolateStep,   InterpolateLinear,     InterpolateEaseIn,     InterpolateEaseOut,
         InterpolateSmooth, InterpolateEaseByRise, InterpolateEaseByFall,
     };
 
-    // A channel above 1 or below 0 is not clamped and changes its neighbours.
+    // A channel below 0 or above 1 changes the other channels.
     static unsigned long RampPackRGB(const float* rgb)
     {
         const unsigned long red = (unsigned long)(int)((double)rgb[0] * 255.0);
@@ -273,7 +258,6 @@ namespace AlchemyImpl
     }
 
     // ---- CKeyedRamp ------------------------------------------------------------------------
-    // The Retail lines give the FxRampSingle body.
 
     template <typename TraitsType>
     CKeyedRamp<TraitsType>::CKeyedRamp()
@@ -291,7 +275,6 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    // Removes the keys; the mode stays.
     // Retail: 0x06208c50
     template <typename TraitsType>
     Genresult DACOM_API CKeyedRamp<TraitsType>::Reset()
@@ -325,7 +308,6 @@ namespace AlchemyImpl
         return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, t);
     }
 
-    // No bounds check.
     // Retail: 0x06208d80
     template <typename TraitsType>
     Genresult DACOM_API CKeyedRamp<TraitsType>::RemoveKey(int index)
@@ -364,8 +346,7 @@ namespace AlchemyImpl
     template <typename TraitsType>
     Genresult DACOM_API CKeyedRamp<TraitsType>::SetMode(unsigned long mode)
     {
-        // A mode byte above 6 from a modded or damaged .ale names no interpolator; the ramp
-        // keeps its current mode.
+        // An unknown mode comes from a modded or damaged .ale file. The ramp keeps its mode.
         if (mode > RAMP_MODE_EASE_IN_WHEN_RISING)
             return GR_GENERIC;
         m_Mode = mode;
@@ -408,7 +389,6 @@ namespace AlchemyImpl
         return InsertKey(time, *value);
     }
 
-    // No guard for an empty ramp.
     // Retail: 0x06242b10
     double DACOM_API CRampSingle::Eval(float time)
     {
@@ -422,7 +402,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // No eval-cache reset.
     // Retail: 0x062090f0
     Genresult DACOM_API CRampSingle::SetKeyValue(int index, const float* value)
     {
@@ -442,7 +421,6 @@ namespace AlchemyImpl
 
     // ---- CRampColor ----------------------------------------------------------------------
 
-    // The packed value round-trips through RGB floats.
     // Retail: 0x06241ae0
     Genresult DACOM_API CRampColor::CopyFrom(IRampColor* other)
     {
@@ -479,7 +457,6 @@ namespace AlchemyImpl
         return EvalValue(time);
     }
 
-    // The stored packed value unpacked into three floats.
     // Retail: 0x062099f0
     Genresult DACOM_API CRampColor::GetKeyRGB(int index, float* out)
     {
@@ -525,7 +502,6 @@ namespace AlchemyImpl
     }
 
     // ---- CNestedRamp -----------------------------------------------------------------------
-    // The Retail lines give the FxRampSingleRamp body.
 
     // Retail: 0x0620ad40
     template <typename TraitsType>
@@ -536,7 +512,6 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    // Removes the keys; the mode stays.
     // Retail: 0x062074f0
     template <typename TraitsType>
     Genresult DACOM_API CNestedRamp<TraitsType>::Reset()
@@ -570,7 +545,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Inserts after keys of equal time.
     // Retail: 0x06207650
     template <typename TraitsType>
     int DACOM_API CNestedRamp<TraitsType>::AddKey(float time, KeyValue* child)
@@ -669,9 +643,6 @@ namespace AlchemyImpl
 
     template class CNestedRamp<RampColorRampTraits>;
 
-    // ---- The evaluation of the nested ramps -------------------------------------------------
-
-    // Each key's value is its child's Eval at innerTime. No guard for an empty ramp.
     // Retail: 0x06207740
     template <typename TraitsType>
     double DACOM_API CNestedSingleRamp<TraitsType>::Eval(float outerTime, float innerTime)
@@ -690,8 +661,7 @@ namespace AlchemyImpl
     template class CNestedSingleRamp<RampSingleRampTraits>;
     template class CNestedSingleRamp<AnimatedSingleRampTraits>;
 
-    // As CNestedSingleRamp::Eval over colours. The two modes that depend on the direction
-    // compare the channel sums.
+    // The modes that depend on the direction compare the sums of the channels.
     // Retail: 0x06207ef0
     float* DACOM_API CRampColorRamp::EvalRGB(float* out, float outerTime, float innerTime)
     {
@@ -710,7 +680,7 @@ namespace AlchemyImpl
         return out;
     }
 
-    // As EvalRGB over packed colours (EN-021).
+    // See EN-021.
     // Retail: 0x06241320
     unsigned long DACOM_API CRampColorRamp::EvalPacked(float outerTime, float innerTime)
     {
@@ -729,8 +699,6 @@ namespace AlchemyImpl
                                           channelSum(next));
         return Blend(floor, next, weight);
     }
-
-    // ---- Free helpers ---------------------------------------------------------------------
 
     Genresult CreateRampKeyValue(const char* name, IDAComponent** out)
     {
@@ -759,7 +727,6 @@ namespace AlchemyImpl
         *out = ramp;
     }
 
-    // A fresh CAnimatedSingleRamp holding one fresh CFXAnimatedSingle at time 0.
     // Retail: 0x06210900
     void MakeAnimatedSingleRamp(float weight, INestedSingleRamp** out)
     {
@@ -797,7 +764,6 @@ namespace AlchemyImpl
     {
     }
 
-    // {"1.11_IAnimatedSingle", "1.11_IDAComponent"}.
     // Retail: 0x0620ab50
     IDAComponent* CFXAnimatedSingle::FindInterface(const char* iid)
     {
@@ -806,8 +772,7 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    // With a track, erase every key; the buffer is kept.
-    // The loop type and the weight are untouched.
+    // The loop type and the weight stay.
     // Retail: 0x06242ec0
     Genresult DACOM_API CFXAnimatedSingle::Reset()
     {
@@ -816,8 +781,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The time scratch slot is not re-zeroed per key; SetLoopType's failure
-    // is ignored.
     // Retail: 0x06242f30
     Genresult DACOM_API CFXAnimatedSingle::CopyFrom(IFxAnimatedSingle* other)
     {
@@ -842,7 +805,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 0 without a track, else the key count.
     // Retail: 0x06243000
     int DACOM_API CFXAnimatedSingle::GetKeyCount()
     {
@@ -865,7 +827,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // A new track with loop type 0 and no keys.
     // Retail: 0x06243280
     void CFXAnimatedSingle::EnsureTrack()
     {
@@ -888,8 +849,7 @@ namespace AlchemyImpl
         return m_Track->InsertKey(key);
     }
 
-    // The insertion index is the first key with key.Time <= its time (unordered keeps
-    // scanning), so a new key lands before keys of the same time.
+    // Unlike in the ramps, a new key comes before the keys of the same time.
     // Retail: 0x06246780
     int CFXAnimatedSingle::Track::InsertKey(const Key& key)
     {
@@ -901,7 +861,6 @@ namespace AlchemyImpl
         return index;
     }
 
-    // No track check and no bounds check.
     // Retail: 0x06243080
     Genresult DACOM_API CFXAnimatedSingle::RemoveKey(int index)
     {
@@ -914,14 +873,12 @@ namespace AlchemyImpl
     {
         if (m_Track == nullptr)
             return m_Weight;
-        // Reset, RemoveKey or a keyless .ale block can leave the track without keys; it then
-        // evaluates as no track.
+        // A track can be without keys after Reset or RemoveKey, or when the .ale file has none.
         if (m_Track->m_Keys.empty())
             return m_Weight;
         return m_Track->Eval(time);
     }
 
-    // No bounds check.
     // Retail: 0x06243100
     Genresult DACOM_API CFXAnimatedSingle::GetKeyTime(int index, float* out)
     {
@@ -1002,7 +959,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The factory runs it right after construction.
     // Retail: 0x06242f20
     Genresult DACOM_API CFXAnimatedSingle::Initialize(ComponentDesc* /*Desc*/)
     {
@@ -1010,9 +966,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The scan continues while newTime < key time or unordered. A stop right after index
-    // updates the time in place; otherwise the key is erased and re-inserted as InsertKey
-    // does. No bounds check.
+    // Changes the time in place when the key keeps its position, otherwise removes and inserts it.
+    // Returns the new index.
     // Retail: 0x06246660
     int CFXAnimatedSingle::Track::SetKeyTime(int index, float newTime)
     {
@@ -1046,9 +1001,8 @@ namespace AlchemyImpl
         return insert;
     }
 
-    // Sets the slopes of every segment as mode says and m_LoopType to 0. A segment that eases
-    // starts or ends with slope 0 and has twice its mean slope at the other end. Unknown modes
-    // leave the slopes alone.
+    // A segment that eases has slope 0 at one end and twice its mean slope at the other. Unknown
+    // modes leave the slopes as they are.
     // Retail: 0x06246550
     void CFXAnimatedSingle::Track::ComputeSlopes(unsigned long mode)
     {
@@ -1092,7 +1046,7 @@ namespace AlchemyImpl
         }
     }
 
-    // A cubic Hermite segment, or a step (STEP_SLOPE_BITS).
+    // A cubic Hermite segment, or the value of a until b.
     // Retail: 0x06246950
     float CFXAnimatedSingle::EvalSegment(const Key* a, const Key* b, float time)
     {
@@ -1111,8 +1065,7 @@ namespace AlchemyImpl
         return a->Value * (1.0f - weight) + b->Value * weight + outTangent + inTangent;
     }
 
-    // Before the first and after the last key the loop type decides (AnimatedSingleLoop). The
-    // track must have keys.
+    // Before the first and after the last key the loop type decides (AnimatedSingleLoop).
     // Retail: 0x062469f0
     float CFXAnimatedSingle::Track::Eval(float time)
     {
@@ -1131,7 +1084,8 @@ namespace AlchemyImpl
             if (loop == LOOP_HOLD || span <= 0.0f)
                 return end.Value;
 
-            // The whole cycles away from the keys, negative before them, and the time left over.
+            // How often the time span of the keys fits in between, negative before the keys, and
+            // the rest.
             const double elapsed = (double)time - first.Time;
             const int cycle = (int)(before ? elapsed / span - 1.0 : elapsed / span);
             const float rest = (float)std::fmod(elapsed, (double)span);
@@ -1156,12 +1110,11 @@ namespace AlchemyImpl
     // ---- CFXAnimatedTransform -------------------------------------------------------------
 
     const float CFXAnimatedTransform::s_ChannelDefaults[CFXAnimatedTransform::CHANNEL_COUNT] = {
-        0.0f, 0.0f, 0.0f, // Translate X/Y/Z
-        0.0f, 0.0f, 0.0f, // Rotate X/Y/Z (degrees)
-        1.0f, 1.0f, 1.0f, // Scale X/Y/Z
+        0.0f, 0.0f, 0.0f,
+        0.0f, 0.0f, 0.0f,
+        1.0f, 1.0f, 1.0f,
     };
 
-    // Each channel gets an empty CAnimatedSingleRamp; Reset gives each its default key.
     // Retail: 0x062434c0
     CFXAnimatedTransform::CFXAnimatedTransform() : m_PackedModes(DEFAULT_PACKED_MODES), m_ChannelFlags(0)
     {
@@ -1170,7 +1123,6 @@ namespace AlchemyImpl
         Reset();
     }
 
-    // The QI table walk over {"1.11_IAnimatedTransform", "1.11_IDAComponent"}.
     // Retail: 0x0620b910
     IDAComponent* CFXAnimatedTransform::FindInterface(const char* iid)
     {
@@ -1214,7 +1166,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // No bounds test.
     // Retail: 0x06243830
     Genresult DACOM_API CFXAnimatedTransform::GetChild(unsigned long index, IDAComponent** out)
     {
@@ -1223,9 +1174,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // A channel's bit is set when every key still equals its default (s_ChannelDefaults;
-    // unordered counts as different). Examines every key of the channel (EN-022); the original
-    // reads key 0 on every pass.
+    // Sets the bit of every channel whose keys all have the identity value (EN-022).
     // Retail: 0x06243850
     Genresult DACOM_API CFXAnimatedTransform::UpdateChannelFlags()
     {
@@ -1276,7 +1225,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Turns the two rows into each other by angle degrees.
+    // Turns two rows of matrix by angle degrees.
     static void RotateRows(Matrix& matrix, int rowA, int rowB, float angle)
     {
         const float cosine = std::cos(angle * DEGREES_TO_RADIANS_FLOAT);
@@ -1299,8 +1248,7 @@ namespace AlchemyImpl
         RotateRows(out, 0, 1, angleZ);
     }
 
-    // Scale first, then rotation, then translation. Channels at their default are skipped in
-    // groups of three.
+    // Scale first, then rotation, then translation.
     // Retail: 0x06243a60
     void DACOM_API CFXAnimatedTransform::Evaluate(float timeA, float timeB, Transform* out)
     {

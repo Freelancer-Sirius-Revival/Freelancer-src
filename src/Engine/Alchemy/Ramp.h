@@ -1,8 +1,5 @@
-// The keyed ramps: single-value and colour ramps with their key container, the nested ramps,
-// the animated single, and the IAnimatedTransform composer.
-//
-// The five keyed-ramp classes and their interfaces are described under "Keyed ramps" in
-// AlchemyInternal.h.
+// The ramps and curves of the effect properties, and the animated transform. Their interfaces are
+// in AlchemyInternal.h.
 //
 // Retail: alchemy.dll.
 
@@ -18,12 +15,10 @@
 
 namespace AlchemyImpl
 {
-    // The ramp interpolation mode (SetMode / GetMode, and CFXAnimatedSingle::ComputeSlopes):
-    // the weight between two keys is U (linear), U*U (ease-in), 1-(1-U)^2 (ease-out) or
-    // U*U*(3-2U) (ease-in-out); modes 5 / 6 pick ease-in when the value falls / rises
-    // across the segment and ease-out otherwise. The nested ramps blend any other mode
-    // linearly. The flat ramps' interpolator tables swap 5 and 6 (entry 5 eases in on a
-    // rise).
+    // How a ramp goes from one key to the next. EASE_IN is u*u, EASE_OUT is 1 - (1 - u)^2 and
+    // EASE_IN_OUT is u*u*(3 - 2u), with u the share of the segment. The last two modes use EASE_IN
+    // when the value changes in the direction they name, and EASE_OUT otherwise; CRampSingle and
+    // CRampColor confuse the two directions.
     enum RampMode : unsigned long
     {
         RAMP_MODE_STEP = 0,
@@ -82,8 +77,8 @@ namespace AlchemyImpl
             m_Keys.clear();
         }
 
-        // Gives the key a new time and moves it to its place in the order; returns its new index. A key that
-        // moves passes the keys that have the new time.
+        // Gives the key a new time and moves it to its place in the order. Returns its new index. A
+        // key that moves passes the keys that have the new time.
         int Reposition(int index, float newTime)
         {
             const auto key = m_Keys.begin() + index;
@@ -118,9 +113,8 @@ namespace AlchemyImpl
         std::vector<Key> m_Keys;
     };
 
-    // What the single-value ramp and the colour ramp share: the keys, the mode with its
-    // interpolator and the cached segment. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys
-    // and one reference; SetMode and AddKey must run before the first evaluation.
+    // What the single-value ramp and the colour ramp share. SetMode and AddKey must be called
+    // before the first evaluation.
     template <typename TraitsType>
     class CKeyedRamp : public CCountedComponent<CKeyedRamp<TraitsType>, typename TraitsType::CInterface>
     {
@@ -144,7 +138,6 @@ namespace AlchemyImpl
     protected:
         CKeyedRamp();
 
-        // Inserts after keys of the same time; returns the index.
         int InsertKey(float time, Value value);
         // The ramp must have a key.
         Value EvalValue(float time);
@@ -152,8 +145,7 @@ namespace AlchemyImpl
         RampKeyVector<Value> m_Keys;
 
     private:
-        // After a key edit: the first segment and the reciprocal of its duration, 0 for a
-        // missing segment or one without duration.
+        // Call it after every change of a key.
         void ResetEvalCache();
 
         unsigned long m_Mode;
@@ -169,7 +161,6 @@ namespace AlchemyImpl
         static const char* IID() { return IID_IRampSingle; }
     };
 
-    // The values are packed colours.
     struct RampColorTraits
     {
         typedef IRampColor CInterface;
@@ -207,15 +198,11 @@ namespace AlchemyImpl
         Genresult InitializeFromDescriptor(ComponentDesc* desc) { return Initialize(desc); }
     };
 
-    // A Hermite-keyed curve with loop behaviour before and after its keys (interface in
-    // AlchemyInternal.h, IFxAnimatedSingle). The key track's methods are Track's; the
-    // segment evaluator is a private static.
+    // A Hermite curve with its own behaviour before the first and after the last key.
     // Retail: alchemy.dll, class FxAnimatedSingle.
     class CFXAnimatedSingle final : public CCountedComponent<CFXAnimatedSingle, IFxAnimatedSingle>
     {
     public:
-        // The 16-byte key record. The value triple the key slots take and return is
-        // {Value, InSlope, OutSlope}.
         struct Key
         {
             float Value;
@@ -224,11 +211,9 @@ namespace AlchemyImpl
             float OutSlope;  // all bits set marks a step
         };
 
-        // The key track, allocated on the first AddKey: m_LoopType (low nibble: behaviour
-        // before the first key, high nibble: after the last) and the keys.
+        // The keys and the loop type. A curve gets a track with its first key.
         struct Track
         {
-            // The track is the curve's own key store; the curve's slots edit it directly.
             friend class CFXAnimatedSingle;
 
         private:
@@ -242,7 +227,6 @@ namespace AlchemyImpl
             float Eval(float time);
         };
 
-        // Weight 1.0f, no track, one reference.
         CFXAnimatedSingle();
         CFXAnimatedSingle(const CFXAnimatedSingle&) = delete;
         CFXAnimatedSingle& operator=(const CFXAnimatedSingle&) = delete;
@@ -267,7 +251,6 @@ namespace AlchemyImpl
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
     private:
-        // Allocate the track on the first AddKey.
         void EnsureTrack();
 
         static float EvalSegment(const Key* a, const Key* b, float time);
@@ -276,14 +259,13 @@ namespace AlchemyImpl
         std::unique_ptr<Track> m_Track;
     };
 
-    // What the three ramps of ramps share. The value of a key is another ramp, the child. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys and one
-    // reference.
+    // What the three ramps of ramps share. The value of a key is another ramp, the child, of which
+    // the ramp holds a reference.
     template <typename TraitsType>
     class CNestedRamp : public CCountedComponent<CNestedRamp<TraitsType>, typename TraitsType::CInterface>
     {
     public:
         typedef typename TraitsType::CInterface Interface;
-        // The interface CopyFrom takes, the child as the key methods pass it, and the child.
         typedef typename TraitsType::CSource Source;
         typedef typename TraitsType::CKeyValue KeyValue;
         typedef typename TraitsType::CChild Child;
@@ -344,7 +326,6 @@ namespace AlchemyImpl
         static const char* KeyFactoryName() { return "FxRampColor"; }
     };
 
-    // The two scalar nested ramps (see INestedSingleRamp in AlchemyInternal.h).
     template <typename TraitsType>
     class CNestedSingleRamp final : public CNestedRamp<TraitsType>
     {
@@ -365,26 +346,19 @@ namespace AlchemyImpl
         unsigned long DACOM_API EvalPacked(float outerTime, float innerTime) override;
     };
 
-    // The nested ramps' CreateKeyValue tail: DACOM_Acquire() then
-    // ICOManager::CreateInstance({8, name}, out); its result is returned as is.
+    // Creates a component of the class name through DACOM.
     Genresult CreateRampKeyValue(const char* name, IDAComponent** out);
 
-    // The descriptor / property builders' one-key ramp helpers. Each hands its
-    // construction reference to *out.
+    // Ramps with one key at time 0. *out receives the only reference.
     void MakeRampSingle(float value, IRampSingle** out);
     void MakeRampColor(const float* rgb, IRampColor** out);
     void MakeAnimatedSingleRamp(float weight, INestedSingleRamp** out);
-    // The one-key nested scalar ramp every descriptor builder repeats inline.
     void MakeRampSingleRamp(float value, INestedSingleRamp** out);
-    // The colour twin.
     void MakeRampColorRamp(const float* rgb, IRampColorRamp** out);
 
-    // Composes an animated Translate(3)+Rotate(3)+Scale(3) from 9 fixed per-channel
-    // CAnimatedSingleRamp children (interface in AlchemyInternal.h).
     class CFXAnimatedTransform final : public CCountedComponent<CFXAnimatedTransform, IAnimatedTransform>
     {
     public:
-        // The channels, each the index of its child.
         static const unsigned long CHANNEL_TRANSLATE_X = 0;
         static const unsigned long CHANNEL_TRANSLATE_Y = 1;
         static const unsigned long CHANNEL_TRANSLATE_Z = 2;
@@ -402,8 +376,7 @@ namespace AlchemyImpl
 
         IDAComponent* FindInterface(const char* iid);
 
-        // Rebuilds every channel to a single default key and sets
-        // m_ChannelFlags = CHANNEL_ALL_IDENTITY.
+        // Every channel gets one key with its identity value.
         Genresult DACOM_API Reset() override;
 
         Genresult DACOM_API CopyFrom(IAnimatedTransform* other) override;
@@ -423,8 +396,7 @@ namespace AlchemyImpl
             return m_ChannelFlags == CHANNEL_ALL_IDENTITY ? 1 : 0;
         }
 
-        // Packs 3 nibbles, no masking on write: a caller value above MODE_MASK bleeds into
-        // the adjacent nibble.
+        // A mode above MODE_MASK also changes the next mode.
         Genresult DACOM_API SetPackedModes(unsigned long highMode, unsigned long middleMode,
                                            unsigned long lowMode) override
         {
@@ -432,7 +404,6 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        // Unpacks the same 3 nibbles (top/mid/low), masked with MODE_MASK on read.
         Genresult DACOM_API GetPackedModes(unsigned long* highMode, unsigned long* middleMode,
                                            unsigned long* lowMode) override
         {
@@ -445,14 +416,12 @@ namespace AlchemyImpl
         void DACOM_API Evaluate(float timeA, float timeB, Transform* out) override;
 
     private:
-        // The width and mask of one packed mode.
         static const unsigned long MODE_BITS = 4;
         static const unsigned long MODE_MASK = 0xF;
-        // The packed modes of a new transform: high 4, middle 3, low 5. What the modes
-        // select is not known.
+        // The modes are saved in the file. Their meaning is not known.
         static const unsigned long DEFAULT_PACKED_MODES = 0x435;
 
-        // Translate X/Y/Z, Rotate X/Y/Z (degrees), Scale X/Y/Z.
+        // In the order of the channels.
         static const float s_ChannelDefaults[CHANNEL_COUNT];
 
         // The rotation by three angles in degrees: about y first, then x, then z.

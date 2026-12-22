@@ -1,8 +1,6 @@
-// Internal types of the effects module: particle pools and draw context, the particle vertex,
-// node property sets and their interfaces, the ALE file chunk, IGenericFx (the node interface
-// of emitters, fields and appearances), the keyed ramp interfaces, and effect node records.
-//
-// The cross-DLL contracts are in src/include/Alchemy/Alchemy.h.
+// Internal types of the effects module: property sets, the reader of .ale files, IGenericFx (the
+// interface of the effect nodes) and the ramp interfaces. The interfaces that other modules use are
+// in src/include/Alchemy/Alchemy.h.
 //
 // Retail: alchemy.dll.
 
@@ -22,8 +20,6 @@
 
 namespace AlchemyImpl
 {
-    // Declared at global scope in src/include/Alchemy/Alchemy.h so that DALib's exported
-    // ::IAlchemy* / ::IFxRuntime* / ::IFxEffectLibrary* mean the same type as these.
     using ::ALERec16;
     using ::ALERec8;
     using ::IFxEffectArchetype;
@@ -32,8 +28,8 @@ namespace AlchemyImpl
     using ::IFxEffectLibrary;
     using ::IFxEffect;
 
-    // The descriptor CFXEffectLibrary::CreateEffect hands IFxEffect::Initialize: Size is 8,
-    // InterfaceName is "FxEffect"; Initialize reads the members without testing either.
+    // What CFXEffectLibrary::CreateEffect passes to IFxEffect::Initialize. Size is that of a
+    // ComponentDesc.
     struct FXEffectCreateDesc : ComponentDesc
     {
         IFxEffectArchetype* Archetype;
@@ -95,13 +91,8 @@ namespace AlchemyImpl
 
 namespace AlchemyImpl
 {
-    // The six billboard appearance sets (basic, rect, perp, oriented, dust, beam) share
-    // CAppearanceRampDescriptor. Each class maps its own hashes onto its fields
-    // (FXBillboardAppearance.cpp; AlphaRamp is BasicApp_Alpha in all six sets, LocalTransform
-    // is used by oriented and beam); the ramp kinds differ per class.
-    // CAppearanceRampDescriptor::Flags: the bits the bool properties of the six billboard
-    // classes set (the flag tables of FXBillboardAppearance.cpp); the names are the property
-    // names. A bit is only meaningful in the classes whose table lists it.
+    // CAppearanceRampDescriptor::Flags. A bit has a meaning only in the classes named beside it.
+    // The names are those of the .ale properties.
     enum AppearanceFlag : unsigned long
     {
         APP_FLAG_TRI_TEXTURE = 0x1,                  // BasicApp_TriTexture (basic)
@@ -132,11 +123,9 @@ namespace AlchemyImpl
         ~CAppearanceRampDescriptor() override;
 
         unsigned long Flags;
-        // BasicApp_TexName: the set stores only DACOM_CRC::GetCRC32(name) (in all six
-        // billboard sets); the getter hands out "???".
+        // The CRC of BasicApp_TexName. The name itself is not kept; the property reads as "???".
         unsigned long TextureCRC;
-        // BasicApp_BlendInfo: {5, 2} (D3DBLEND_SRCALPHA, D3DBLEND_ONE) from every
-        // builder. SetPropPair replaces both blend factors.
+        // BasicApp_BlendInfo: source and destination blend factor (D3DBLEND).
         unsigned long BlendInfo[2];
         INestedSingleRamp* AlphaRamp;
         IRampColorRamp* ColorRamp;
@@ -148,9 +137,7 @@ namespace AlchemyImpl
         IAnimatedTransform* LocalTransform;
     };
 
-    // CFXParticleAppearance's set: two hashed strings that start as "", ParticleApp_LifeName
-    // and ParticleApp_DeathName, and the flags, zero at first: ParticleApp_UseDynamicRotation
-    // bit 0, ParticleApp_SmoothRotation bit 1.
+    // The set of CFXParticleAppearance.
     class CFXParticleAppearancePropertySet : public CFXAppearancePropertySet
     {
     public:
@@ -173,9 +160,7 @@ namespace AlchemyImpl
         unsigned long m_Flags;
     };
 
-    // CFXMeshAppearance's set: MeshApp_MeshId (int, 0), MeshApp_MeshName (hashed string, ""),
-    // MeshApp_UseParticleTransform (byte, 0) and MeshApp_ParticleTransform (a default
-    // FxAnimatedTransform).
+    // The set of CFXMeshAppearance.
     class CFXMeshAppearancePropertySet : public CFXAppearancePropertySet
     {
     public:
@@ -197,7 +182,7 @@ namespace AlchemyImpl
         IAnimatedTransform* ParticleTransform;
     };
 
-    // No QI: the caller supplies its live FileSystem interface.
+    // One folder or file of a .ale file, open for reading or writing. The file system is borrowed.
     struct ALEChunk
     {
     public:
@@ -225,20 +210,22 @@ namespace AlchemyImpl
 
         int WriteBytes(const void* buffer, unsigned long size);
 
-        // Read a 16-bit byte count and the string. For odd lengths the pad read supplies the result.
+        // Skips the padding byte of a string with an odd length. Returns the result of the last
+        // read.
         int ReadString(char* buffer, unsigned long maxChars);
 
-        // uint16 (strlen+1 or 0) + bytes + odd pad.
+        // A 16-bit length with the terminator, or 0 for an empty string, the characters, and a
+        // padding byte when the length is odd.
         int WriteString(const char* text);
     };
 
-    // IGenericFx::GetNodeFlags / SetNodeFlags (the node flags).
+    // IGenericFx::GetNodeFlags and SetNodeFlags.
     enum FXNodeFlag : unsigned long
     {
-        NODE_FLAG_LIFETIME_OVER = 0x1,   // TickLifetime: age > duration
-        NODE_FLAG_SKIP_NODE_ANIM = 0x2,   // skip the Node_Transform animation in the compose
-        NODE_FLAG_LOCAL_XFORM_SET = 0x4,  // the raw transform was set from outside
-        NODE_FLAG_WORLD_XFORM_SET = 0x8,  // the composed transform was set from outside
+        NODE_FLAG_LIFETIME_OVER = 0x1,   // the age is above the duration
+        NODE_FLAG_SKIP_NODE_ANIM = 0x2,   // Node_Transform is not evaluated
+        NODE_FLAG_LOCAL_XFORM_SET = 0x4,  // the local transform was set from outside
+        NODE_FLAG_WORLD_XFORM_SET = 0x8,  // the world transform was set from outside; it lasts for one compose
         NODE_FLAG_DEAD = 0x80000000    // IsNodeDead
     };
 
@@ -249,181 +236,120 @@ namespace AlchemyImpl
         Vector Vel;
     };
 
-    // The node interface (IFxNode) returned by QI. The property protocol (IFxNodePropertySet,
-    // reached through GetPropertySet) is not on this interface: see CFXNodePropertySet
-    // (NodePropertySet.h) and CGenericFXObjectBase's GetProp* / SetProp* (GenericFXObjectBase.h).
+    // The interface of the nodes: emitters, appearances, fields and groups. Their properties are
+    // reached through GetPropertySet.
     struct IGenericFx : IDAComponent
     {
-        // Clone this node: a new object of the class, the class's copy base and the class's
-        // set cache. The property set is shared with this node, not created.
+        // The new node shares the property set of this one.
         virtual Genresult DACOM_API CloneNode(IDAComponent** out) = 0;
-        // The node-transform compose: the shared node-base body or a class override (the
-        // mesh). The shared body never reads the first argument.
+        // deltaBits is not used.
         virtual Genresult DACOM_API ComposeNodeTransform(void* deltaBits,
                                                          const Transform* parent) = 0;
-        // The per-node update. The shared default is TickLifetime. Overrides: the mesh,
-        // CFLBeamAppearance, and the cone, cube and sphere emitters (each ends in the shared
-        // emitter body).
         virtual Genresult DACOM_API UpdateNode(float dt) = 0;
-        // The per-node draw (CAlchemy::DrawNodes). The shared default returns 0; each
-        // appearance has its own draw, and the particle appearance's returns 0.
         virtual Genresult DACOM_API DrawOrEnqueue() = 0;
-        // The sign bit of the node flags, i.e. "this node is dead". Identical on every node
-        // class. The flag is in the low byte of the result.
+        // Only the low byte of the result counts.
         virtual Genresult DACOM_API IsNodeDead() = 0;
-        // The node flags. CAlchemy's update walk reads bit 0 (lifetime expired) through it.
         virtual Genresult DACOM_API GetNodeFlags(unsigned long* out) = 0;
-        // The emitters override it: when the new flags are negative they first tell a bound
-        // appearance to drop its emitter count (ReleaseEmitterRef).
+        // An emitter that dies also releases its hold on its appearance (ReleaseEmitterRef).
         virtual Genresult DACOM_API SetNodeFlags(unsigned long flags) = 0;
         virtual IDAComponent* DACOM_API GetAttachParent() = 0;
         virtual IDAComponent* DACOM_API GetFirstChild() = 0;
         virtual IDAComponent* DACOM_API GetPrevSibling() = 0;
         virtual IDAComponent* DACOM_API GetNextSibling() = 0;
         virtual int DACOM_API GetSortKey() = 0;
-        // The node-transform cache accessors, shared node-base bodies:
-        //   index 0 = the composed world transform (set ORs NODE_FLAG_WORLD_XFORM_SET, which
-        //             makes the next compose keep it instead of recomputing),
-        //   index 1 = the raw local transform (set ORs NODE_FLAG_LOCAL_XFORM_SET),
-        //   any other index -> 0xfffffffe, nothing written.
-        // The setter copies 12 floats in; the getter hands out the slot's address.
+        // index: FX_TRANSFORM_WORLD or FX_TRANSFORM_LOCAL; GR_INVALID_PARMS for any other. A
+        // transform that was set is kept by the compose, the world transform for one frame.
+        // GetNodeTransform returns the address of the node's own transform.
         virtual Genresult DACOM_API SetNodeTransform(unsigned long index,
                                                      const Transform* source) = 0;
         virtual Genresult DACOM_API GetNodeTransform(unsigned long index,
                                                      Transform** outSlot) = 0;
-        // Shared by every node class: age += dt; flag bit 0 once age > duration, strictly.
-        // It belongs to the node sub-object, which the decomp folds into this interface.
+        // Adds dt to the age. Sets NODE_FLAG_LIFETIME_OVER once the age is above the duration.
         virtual Genresult DACOM_API TickLifetime(float dt) = 0;
         virtual Genresult DACOM_API SetParent(IDAComponent* parent) = 0;
         virtual Genresult DACOM_API SetFirstChild(IDAComponent* child) = 0;
         virtual Genresult DACOM_API SetPrevSibling(IDAComponent* prev) = 0;
         virtual Genresult DACOM_API SetNextSibling(IDAComponent* next) = 0;
-        // Three float get/set pairs on the node block, identical on every node class: the
-        // ramp "outer" time every property evaluation passes first, the age and the
-        // duration. The setters take the float by value; CFXEffectObject's SetOuterTime,
-        // SetAge and SetLODInput forward their value to every node (SetNodeOuterTime,
-        // SetNodeAge, SetNodeLODInput).
+        // The outer time is the first argument of every ramp of ramps.
         virtual Genresult DACOM_API GetNodeOuterTime(float* out) = 0;
         virtual Genresult DACOM_API SetNodeOuterTime(float outerTime) = 0;
         virtual Genresult DACOM_API GetNodeAge(float* out) = 0;
         virtual Genresult DACOM_API SetNodeAge(float age) = 0;
-        // The node's duration.
         virtual Genresult DACOM_API GetSubtreeDuration(float* outSeconds) = 0;
-        // Stores the duration.
         virtual Genresult DACOM_API SetNodeDuration(float value) = 0;
-        // The factory name of the node's property set. The beam fill compares it against
-        // "FLBeamField".
+        // The class name, such as "FLBeamField".
         virtual const char* DACOM_API GetFXFactoryName() = 0;
-        // The node's instance name. Every node class forwards them to its property set.
-        // Readers: FindNode (GetInstanceNameHash) and the node library's Insert
-        // (GetInstanceName).
+        // The name belongs to the property set, which clones share.
         virtual Genresult DACOM_API GetInstanceNameHash(unsigned long* out) = 0;
         virtual Genresult DACOM_API GetInstanceName(const char** out) = 0;
         virtual Genresult DACOM_API SetInstanceName(const char* name) = 0;
-        // The .ale reader and writer receive an owned reference to the node's property set.
+        // *out receives a reference.
         virtual Genresult DACOM_API GetPropertySet(IFxNodePropertySet** out) = 0;
-        // A float of the node block, 1.0 after the node-base initialisation. The only known
-        // reader is the emitter body, which evaluates Emitter_LODCurve at (outer time, this
-        // value), hence the name. The setter is reached from IFxEffect::SetLODInput.
+        // The second argument of the LOD curves; 1.0 at first.
         virtual Genresult DACOM_API GetNodeLODInput(float* out) = 0;
         virtual Genresult DACOM_API SetNodeLODInput(float lodInput) = 0;
-        // Writes the node's sphere. Every appearance body writes centre and radius;
-        // CFXEffectObject merges the spheres of its nodes.
+        // GR_NOT_IMPLEMENTED for a node without a sphere.
         virtual Genresult DACOM_API GetBoundingSphere(BoundingSphere* outSphere) = 0;
-        // "Is an appearance / emitter / field": three bytes of the node block. The node-base
-        // initialisation zeroes all three; the shared appearance init, the three emitter
-        // constructors and the seven field constructors each set one. IFxEffect::IsFinished
-        // and DestroyNodes select them with the flag bits 4/1/2.
         virtual Genresult DACOM_API GetIsAppearance(unsigned char* out) = 0;
         virtual Genresult DACOM_API GetIsEmitter(unsigned char* out) = 0;
         virtual Genresult DACOM_API GetIsField(unsigned char* out) = 0;
         virtual Genresult DACOM_API AssociateAppearance(IDAComponent* appearance) = 0;
-        // On a field: the closing call of a field pass, after BeginField and the
-        // per-particle ApplyFieldToVel. Every field's body returns 0 (gravity, air, radial,
-        // beam field).
+        // Fields: ends what BeginField began.
         virtual Genresult DACOM_API EndField() = 0;
-        // On an appearance: fill this appearance's particles into the draw context the batch
-        // flush (FlushAppearanceBatches) has already begun; called for every appearance in a
-        // batch list, between the head's BeginBatchedDraw and EndBatchedDraw.
-        // CFXBasicAppearance increments g_DrawCounters[DRAW_COUNTER_BASIC], then picks one of two fills by
-        // APP_FLAG_QUAD_TEXTURE.
+        // Appearances: adds the particles to the draw that BeginBatchedDraw of the first appearance
+        // in the batch list has begun.
         virtual Genresult DACOM_API FillBatchedGeometry() = 0;
         virtual Genresult DACOM_API AssociateField(IDAComponent* field) = 0;
-        // Erase one entry of the associated-field vector.
         virtual Genresult DACOM_API RemoveField(IDAComponent* field) = 0;
-        // On every appearance: BeginField on every associated field. Bracketed with
-        // EndFields around the emitter's spawn loop.
+        // Appearances: begins every associated field. The emitter calls it before it spawns
+        // particles, and EndFields after that.
         virtual Genresult DACOM_API BeginFields() = 0;
-        // The emitter samplers call it with the same (spawn, age, duration) they then pass
-        // to SpawnParticle, and skip SpawnParticle when it returns negative.
+        // Negative when the fields kill the particle in its first frame. Such a particle is not
+        // spawned.
         virtual Genresult DACOM_API TestParticleSpawn(const ParticleSpawn* spawn, float age,
                                                       float duration) = 0;
-        // The spawn. age and duration land in the particle record, so the caller can seed a
-        // non-zero initial age.
+        // age can be above 0 for a particle that was due within the frame.
         virtual Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age,
                                                   float duration) = 0;
-        // The closing half of the BeginFields pass: EndField on every associated field.
         virtual Genresult DACOM_API EndFields() = 0;
-        // Increment / decrement the appearance's emitter count, identical on all eight
-        // appearance classes. The emitter increments it when it binds the appearance
-        // (AssociateAppearance) and decrements it when the emitter dies (SetNodeFlags); the
-        // appearance update only lets the appearance expire once this count and its
-        // particle list are both empty.
+        // How many living emitters feed the appearance. It expires only when there are none and it
+        // has no particles.
         virtual Genresult DACOM_API AddEmitterRef() = 0;
         virtual Genresult DACOM_API ReleaseEmitterRef() = 0;
         virtual Genresult DACOM_API GetLiveInstanceCount(unsigned long* out) = 0;
-        // Each appearance has its own body.
         virtual Genresult DACOM_API GetQueuedVertCount(unsigned long* out) = 0;
-        // Each appearance has its own body.
         virtual Genresult DACOM_API GetQueuedIndexCount(unsigned long* out) = 0;
-        // The associated fields: count and indexed getter. On success the getter writes the
-        // field and AddRefs it; an invalid index reports -1 without changing out.
         virtual Genresult DACOM_API GetAssociatedFieldCount(unsigned long* out) = 0;
+        // *out receives a reference. An index that is too high gives GR_GENERIC and leaves *out as
+        // it is.
         virtual Genresult DACOM_API GetAssociatedFieldAt(unsigned long index,
                                                         IDAComponent** out) = 0;
         virtual Genresult DACOM_API SetLiveInstanceCount(unsigned long count) = 0;
-        // appearance is the appearance whose particles this field is about to act on. The Begin
-        // bodies that need a transform (gravity, air, radial, collide) take this field's
-        // transform relative to it through CGenericFXObjectBase::ComputeRelativeTransform.
+        // Fields: prepares the pass over the particles of appearance.
         virtual void DACOM_API BeginField(IDAComponent* appearance) = 0;
-        // The per-particle apply of a field pass, with the particle's position, velocity and
-        // age.
         virtual void DACOM_API ApplyFieldToVel(Vector* pos, Vector* vel, float* age) = 0;
         virtual IDAComponent* DACOM_API GetAssociatedField() = 0;
-        // The billboard property set the draws read, the node's shared
-        // CAppearanceRampDescriptor. Only the six billboard appearances have one; every other
-        // node returns nullptr. No reference is added.
+        // Null for a node that is no billboard appearance. Adds no reference.
         virtual const CAppearanceRampDescriptor* DACOM_API GetAppearanceRampDescriptor() = 0;
 
-        // The "OuterTime" every appearance ramp Eval passes first; the same storage as
-        // Get/SetNodeOuterTime.
+        // The same value as the outer time of the node.
         virtual float DACOM_API GetAppearanceOuterTime() = 0;
         virtual Genresult DACOM_API SetAppearanceOuterTime(float time) = 0;
 
         virtual Genresult DACOM_API EmitOne(const ParticleSpawn* spawn, float age,
                                             float duration) = 0;
 
-        // On the four batched appearances (basic, rect, perp, beam). FlushAppearanceBatches
-        // calls them on the head of each list: begin with the list's summed vertex and index
-        // counts, then FillBatchedGeometry on every member, then end-and-draw.
+        // Appearances with a batch list: the first one in the list begins and ends the draw for all
+        // of them. The counts are the sums over the list.
         virtual Genresult DACOM_API BeginBatchedDraw(unsigned long verts,
                                                      unsigned long indices) = 0;
         virtual Genresult DACOM_API EndBatchedDraw() = 0;
     };
 
     // ---- Keyed ramps ----------------------------------------------------------------------
-    // Five keyed-ramp classes, each with its own key type. Every one embeds the same key
-    // container: {Data, LastIndex (count - 1, -1 when empty), Capacity}, holding 8-byte
-    // {float Time; T Value} keys sorted by Time; AddKey inserts after keys of equal time.
-    //   "FxRampSingle"         IRampSingle          T = float
-    //   "FxRampColor"          IRampColor           T = 0x00RRGGBB
-    //   "FxRampSingleRamp"     IRampSingleRamp      T = IRampSingle*
-    //   "FxRampColorRamp"      IRampColorRamp       T = IRampColor*
-    //   "FxAnimatedSingleRamp" IAnimatedSingleRamp  T = IFxAnimatedSingle*
-    // Every method is DACOM_API, since caller and callee are both ours. The concrete classes
-    // are in Ramp.h.
+    // The keys are ordered by time; a new key comes after the keys of the same time.
 
-    // A keyed float ramp ("FxRampSingle").
+    // "FxRampSingle".
     struct IRampSingle : IDAComponent
     {
         virtual Genresult DACOM_API Reset() = 0;
@@ -442,8 +368,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
     };
 
-    // FxRampColor: the FxRampSingle shape with a packed 0x00RRGGBB value (bytes: B, G, R,
-    // then a zero top byte).
+    // "FxRampColor". A packed colour is 0x00RRGGBB.
     struct IRampColor : IDAComponent
     {
         virtual Genresult DACOM_API Reset() = 0;
@@ -467,13 +392,9 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
     };
 
-    // The method shape FxRampSingleRamp and FxAnimatedSingleRamp share: keys of
-    // {float Time; child*}. The two differ only in the child class and in the child method
-    // Eval calls (IRampSingle::Eval or IFxAnimatedSingle::Eval).
-    // The appearance descriptors hold either kind in the same field (the perp set builds
-    // TexFrameRamp and the rect set CommonTexFrameRamp with the same builder), and the draw
-    // fills only call Eval on them, so the field type is this base. The child travels as
-    // IDAComponent*; each class casts it to its own child type.
+    // A ramp whose key values are ramps themselves: the children are evaluated at the inner time,
+    // and the results are blended at the outer time. A child must be of the class that
+    // GetKeyFactoryName names.
     struct INestedSingleRamp : IDAComponent
     {
         virtual Genresult DACOM_API Reset() = 0;
@@ -482,7 +403,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API RemoveKey(int index) = 0;
         virtual double DACOM_API Eval(float outerTime, float innerTime) = 0;
         virtual Genresult DACOM_API GetKeyTime(int index, float* out) = 0;
-        // AddRefs the child.
+        // *out receives a reference.
         virtual Genresult DACOM_API GetKeyValue(int index, IDAComponent** out) = 0;
         virtual Genresult DACOM_API SetKeyTime(int index, float time,
                                                int* outNewIndex) = 0;
@@ -495,21 +416,17 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API CreateKeyValue(IDAComponent** out) = 0;
     };
 
-    // FxRampSingleRamp: a ramp of IRampSingle children; GetKeyFactoryName gives
-    // "FxRampSingle".
+    // "FxRampSingleRamp", with IRampSingle children.
     struct IRampSingleRamp : INestedSingleRamp
     {
     };
 
-    // FxAnimatedSingleRamp: a ramp of IFxAnimatedSingle children; GetKeyFactoryName gives
-    // "FxAnimatedSingle".
+    // "FxAnimatedSingleRamp", with IFxAnimatedSingle children.
     struct IAnimatedSingleRamp : INestedSingleRamp
     {
     };
 
-    // FxRampColorRamp: the FxRampSingleRamp shape with IRampColor* children. Two
-    // evaluators: EvalRGB blends the children's RGB floats, EvalPacked blends their packed
-    // colours (weighting by innerTime, see the class).
+    // "FxRampColorRamp", with IRampColor children.
     struct IRampColorRamp : IDAComponent
     {
         virtual Genresult DACOM_API Reset() = 0;
@@ -520,7 +437,7 @@ namespace AlchemyImpl
                                          float innerTime) = 0;
         virtual unsigned long DACOM_API EvalPacked(float outerTime, float innerTime) = 0;
         virtual Genresult DACOM_API GetKeyTime(int index, float* out) = 0;
-        // AddRefs the child.
+        // *out receives a reference.
         virtual Genresult DACOM_API GetKeyValue(int index, IRampColor** out) = 0;
         virtual Genresult DACOM_API SetKeyTime(int index, float time,
                                                int* outNewIndex) = 0;
@@ -533,12 +450,10 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API CreateKeyValue(IDAComponent** out) = 0;
     };
 
-    // The loop type of an FxAnimatedSingle track (CFXAnimatedSingle::Track::Eval): the low
-    // nibble is the behaviour before the first key, the high nibble the behaviour after the
-    // last one.
-    // Repeat wraps the time, RepeatOffset also adds the first-to-last value difference per
-    // wrap, Oscillate mirrors every other wrap, Linear extends the end slope; 0 holds the
-    // end value.
+    // The loop type of an IFxAnimatedSingle: the low four bits apply before the first key, the high
+    // four bits after the last one. Hold keeps the value of the end key, Repeat starts again,
+    // RepeatOffset also adds the difference between last and first value each time, Oscillate runs
+    // every second pass backwards, Linear continues with the slope of the end key.
     enum AnimatedSingleLoop : unsigned long
     {
         LOOP_HOLD = 0,
@@ -550,9 +465,8 @@ namespace AlchemyImpl
         LOOP_AFTER_SHIFT = 4
     };
 
-    // IAnimatedTransform::GetChannelFlags: one bit per child ramp (0..2 translate X/Y/Z,
-    // 3..5 rotate X/Y/Z, 6..8 scale X/Y/Z), set while the channel is left at its identity
-    // value (CFXAnimatedTransform::Evaluate skips the group whose bits are all set).
+    // One bit per channel, set while the channel has its identity value: translation x, y, z,
+    // rotation x, y, z, scale x, y, z.
     enum AnimatedTransformChannel : unsigned long
     {
         CHANNEL_TRANSLATE_MASK = 0x7,
@@ -561,10 +475,8 @@ namespace AlchemyImpl
         CHANNEL_ALL_IDENTITY = 0x1FF
     };
 
-    // An animated float ("1.11_IAnimatedSingle"): a weight (the value while no key exists,
-    // 1.0f at construction) and a lazily allocated key track (the loop type, then 16-byte
-    // keys {float Value; float Time; float inSlope; float outSlope} sorted by Time). The
-    // "value triple" the key methods take and return is {Value, inSlope, outSlope}.
+    // A curve ("1.11_IAnimatedSingle"). Without keys it has the value of its weight, 1.0 at first.
+    // The key methods take and return three floats: value, slope before the key and slope after it.
     struct IFxAnimatedSingle : IDAComponent
     {
         virtual Genresult DACOM_API Reset() = 0;
@@ -580,22 +492,17 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API SetKeyTime(int index, float time,
                                                int* outNewIndex) = 0;
         virtual Genresult DACOM_API SetKeyValue(int index, const float* value) = 0;
-        // "Failed to set non-zero loop type", an FDUMP of the node-library reader, names
-        // this method.
+        // AnimatedSingleLoop; the loop before the first key in the low four bits, after the last
+        // key in the next four.
         virtual Genresult DACOM_API SetLoopType(unsigned long loopType) = 0;
         virtual Genresult DACOM_API GetLoopType(unsigned long* out) = 0;
-        // Recomputes every key's slopes for a mode 0..6 and zeroes the loop type.
+        // mode is a RampMode. Also sets the loop type to LOOP_HOLD.
         virtual Genresult DACOM_API ComputeSlopes(unsigned long mode) = 0;
         virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
     };
 
-    // IAnimatedTransform ("1.11_IAnimatedTransform"): composes an animated
-    // Translate(3)+Rotate(3)+Scale(3) into a 3x4 transform (out12[0..8] rows, out12[9..11]
-    // translation). The concrete class is CFXAnimatedTransform (Ramp.h/.cpp): packed modes
-    // (3 nibbles, default 0x435), channel flags (bit i = channel i still at its default;
-    // 0x1FF = IsIdentity) and nine FxAnimatedSingleRamp children ([0..2] Translate X/Y/Z,
-    // [3..5] Rotate X/Y/Z in degrees, [6..8] Scale X/Y/Z) with the defaults
-    // {0,0,0, 0,0,0, 1,1,1}. SetPackedModes does not mask its inputs.
+    // Nine channels with a ramp each: translation x, y, z, rotation x, y, z in degrees, scale x, y,
+    // z.
     struct IAnimatedTransform : IDAComponent
     {
         virtual Genresult DACOM_API Reset() = 0;

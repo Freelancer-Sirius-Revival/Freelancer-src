@@ -1,6 +1,3 @@
-// The field leaves: typed property sets and the behaviour of each field on particle velocity.
-// Declared in Fields.h.
-//
 // Retail: alchemy.dll.
 
 #include "Fields.h"
@@ -20,7 +17,7 @@ namespace AlchemyImpl
     // Types and helpers local to this file.
     namespace
     {
-        // The defaults the property-set constructors key their ramps with.
+        // The values of the properties that a .ale file does not set.
         constexpr float DEFAULT_GRAVITY = 9.8f;
         constexpr float DEFAULT_AIR_APPROACH = 1.0f;
         constexpr float DEFAULT_AIR_MAGNITUDE = 1.0f;
@@ -34,25 +31,22 @@ namespace AlchemyImpl
         constexpr float DEFAULT_COLLIDE_HEIGHT = 10.0f;
         constexpr float DEFAULT_DUST_RADIUS = 60.1f;
 
-        // The air, radial and turbulence fields move a velocity towards their target by
-        // dt * approach * APPROACH_BLEND_RATE per update, at most all the way.
+        // Per second: a velocity takes over the share dt * approach * APPROACH_BLEND_RATE of its
+        // target.
         constexpr float APPROACH_BLEND_RATE = 4.0f;
 
-        // CFXRadialField::UpdateNode: the smallest radius.
         constexpr float RADIAL_MIN_RADIUS = 0.001f;
 
-        // CFXDustField::ApplyFieldToVel: below the plane, the part of the squared radius
-        // beyond which a particle fades out.
+        // The share of the squared radius beyond which a particle in the lower half fades out.
         constexpr float DUST_FADE_START = 0.8f;
 
-        // CFXCollideField::BeginField's scale of the unit plane normal into m_ScaledNormal.
+        // How far below its plane the collide field reaches.
         const float COLLIDE_NORMAL_SCALE = 5.0f;
 
-        // CFXCollideField::ApplyFieldToVel's post-impact speed gate -- below it only the
-        // impact position is written, the velocity is not reflected.
+        // A slower particle is only moved to the plane, not reflected.
         const float COLLIDE_SPEED_EPSILON = 0.001f;
 
-        // Field property-name hashes (the names of the rows below).
+        // The CRCs of the property names.
         const unsigned long GRAVITY_FIELD_GRAVITY_HASH = 0xE02B8BD4;
         const unsigned long AIR_FIELD_MAGNITUDE_HASH = 0xE5E3524C;
         const unsigned long AIR_FIELD_APPROACH_HASH = 0x10423CEB;
@@ -65,14 +59,12 @@ namespace AlchemyImpl
         const unsigned long COLLIDE_FIELD_REFLECTIVITY_HASH = 0xF2468210;
         const unsigned long COLLIDE_FIELD_WIDTH_HASH = 0x138BDB51;
         const unsigned long COLLIDE_FIELD_HEIGHT_HASH = 0x11336C98;
-        // The second hash each collide ramp answers to in GetPropAnimatedSingleRamp; the
-        // names behind them are not known.
+        // Second hashes of the three collide properties. Their names are not known.
         const unsigned long COLLIDE_FIELD_REFLECTIVITY_ALIAS_HASH = 0xE462B789;
         const unsigned long COLLIDE_FIELD_WIDTH_ALIAS_HASH = 0x061AAF28;
         const unsigned long COLLIDE_FIELD_HEIGHT_ALIAS_HASH = 0x16FF3474;
         const unsigned long SPHERE_EMITTER_MAX_RADIUS_HASH = 0x1874DE74;
 
-        // The field sets' property tables, each enumerated after the base rows.
         const NodePropertyRow GRAVITY_PROPERTY_ROWS[] = {
             {"GravityField_Gravity", GRAVITY_FIELD_GRAVITY_HASH, FX_PROP_ANIMATED_SINGLE_RAMP, 0.0f, NODE_PROPERTY_ROW_MAX},
             {nullptr, 0, 0, 0.0f, 1.0f},
@@ -105,7 +97,7 @@ namespace AlchemyImpl
             {nullptr, 0, 0, 0.0f, 1.0f},
         };
 
-        // A ramp getter's hit: *out = the ramp, AddRef'd, GR_OK.
+        // *out receives a reference.
         Genresult HandOutFieldRamp(INestedSingleRamp* ramp, INestedSingleRamp** out)
         {
             *out = ramp;
@@ -116,7 +108,6 @@ namespace AlchemyImpl
 
     // ---- Field property sets ------------------------------------------------
 
-    // A one-key CAnimatedSingleRamp of 9.8.
     CFXGravityFieldPropertySet::CFXGravityFieldPropertySet() : m_GravityRamp(nullptr)
     {
         MakeAnimatedSingleRamp(DEFAULT_GRAVITY, &m_GravityRamp);
@@ -127,7 +118,6 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(m_GravityRamp);
     }
 
-    // Two one-key CAnimatedSingleRamps.
     CFXAirFieldPropertySet::CFXAirFieldPropertySet() : m_ApproachRamp(nullptr), m_MagnitudeRamp(nullptr)
     {
         MakeAnimatedSingleRamp(DEFAULT_AIR_APPROACH, &m_ApproachRamp);
@@ -140,8 +130,7 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(m_MagnitudeRamp);
     }
 
-    // Three one-key CAnimatedSingleRamps, then a CRampSingleRamp whose child ramp runs
-    // 1.0 -> 0.001 in mode 3 (ease-out).
+    // By default the attenuation falls from 1 to 0.001 between the node and the radius.
     // Retail: 0x06235f50
     CFXRadialFieldPropertySet::CFXRadialFieldPropertySet()
         : MagnitudeRamp(nullptr), ApproachRamp(nullptr), RadiusRamp(nullptr), FalloffRamp(nullptr)
@@ -167,7 +156,6 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(FalloffRamp);
     }
 
-    // Two one-key CAnimatedSingleRamps.
     CFXTurbulenceFieldPropertySet::CFXTurbulenceFieldPropertySet()
         : m_ApproachRamp(nullptr), m_MagnitudeRamp(nullptr)
     {
@@ -181,7 +169,6 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(m_MagnitudeRamp);
     }
 
-    // Three one-key CAnimatedSingleRamps.
     // Retail: 0x06219a30
     CFXCollideFieldPropertySet::CFXCollideFieldPropertySet()
         : m_ReflectRamp(nullptr), m_WidthRamp(nullptr), m_HeightRamp(nullptr)
@@ -198,7 +185,6 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(m_HeightRamp);
     }
 
-    // A one-key CAnimatedSingleRamp of DEFAULT_DUST_RADIUS.
     // Retail: 0x06212810
     CFXDustFieldPropertySet::CFXDustFieldPropertySet() : m_RadiusRamp(nullptr)
     {
@@ -228,8 +214,6 @@ namespace AlchemyImpl
         AdoptPropertySet(set);
     }
 
-    // The base state comes from InitNodeFromArchetype; the borrowed set cache is copied
-    // after it.
     // Retail: 0x062234e0
     Genresult DACOM_API CFXGravityField::CloneNode(IDAComponent** out)
     {
@@ -249,7 +233,6 @@ namespace AlchemyImpl
         return HandOutFieldRamp(m_GravityRamp, out);
     }
 
-    // The base rows, then the gravity rows.
     // Retail: 0x06223d70
     int DACOM_API CFXGravityFieldPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                              void* context)
@@ -260,7 +243,6 @@ namespace AlchemyImpl
         return WalkPropertyRows(GRAVITY_PROPERTY_ROWS, callback, context);
     }
 
-    // m_Gravity = Gravity * dt.
     // Retail: 0x06223dd0
     Genresult DACOM_API CFXGravityField::UpdateNode(float dt)
     {
@@ -270,7 +252,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The down vector in the appearance's space, cached in m_GravityStep.
     // Retail: 0x062241a0
     void DACOM_API CFXGravityField::BeginField(IDAComponent* appearance)
     {
@@ -304,8 +285,6 @@ namespace AlchemyImpl
         AdoptPropertySet(set);
     }
 
-    // As gravity's, plus -- the only clone that copies node state -- the
-    // BeginField-time m_WindVelocity.
     // Retail: 0x062141c0
     Genresult DACOM_API CFXAirField::CloneNode(IDAComponent** out)
     {
@@ -328,7 +307,6 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // The base rows, then the air rows.
     // Retail: 0x06214750
     int DACOM_API CFXAirFieldPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                          void* context)
@@ -350,7 +328,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // As gravity's, with (0, m_Magnitude, 0) cached in m_WindVelocity.
     // Retail: 0x06214bf0
     void DACOM_API CFXAirField::BeginField(IDAComponent* appearance)
     {
@@ -384,7 +361,6 @@ namespace AlchemyImpl
         m_RadialPropertySet = set;
     }
 
-    // Cache the shared property set after the base node takes its reference.
     // Retail: 0x06236360
     Genresult DACOM_API CFXRadialField::CloneNode(IDAComponent** out)
     {
@@ -417,7 +393,6 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // The base rows, then the radial rows.
     // Retail: 0x062369d0
     int DACOM_API CFXRadialFieldPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                             void* context)
@@ -428,7 +403,6 @@ namespace AlchemyImpl
         return WalkPropertyRows(RADIAL_PROPERTY_ROWS, callback, context);
     }
 
-    // ApplyFieldToVel negates the magnitude at its one use.
     // Retail: 0x06236450
     Genresult DACOM_API CFXRadialField::UpdateNode(float dt)
     {
@@ -442,7 +416,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The field origin in the appearance's space, cached in m_FieldOrigin.
     // Retail: 0x06236ea0
     void DACOM_API CFXRadialField::BeginField(IDAComponent* appearance)
     {
@@ -451,7 +424,6 @@ namespace AlchemyImpl
         m_FieldOrigin = TransformPoint(xform, Vector{0.0f, 0.0f, 0.0f});
     }
 
-    // Blend toward a radial velocity. The attenuation ramp takes the distance in units of radius.
     // Retail: 0x06236d90
     void DACOM_API CFXRadialField::ApplyFieldToVel(Vector* pos, Vector* vel, float* /*age*/)
     {
@@ -478,7 +450,6 @@ namespace AlchemyImpl
         AdoptPropertySet(set);
     }
 
-    // Cache the shared property set after the base node takes its reference.
     // Retail: 0x0623d640
     Genresult DACOM_API CFXTurbulenceField::CloneNode(IDAComponent** out)
     {
@@ -500,7 +471,6 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // The base rows, then the turbulence rows.
     // Retail: 0x0623df40
     int DACOM_API CFXTurbulenceFieldPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                                 void* context)
@@ -522,8 +492,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Blends the velocity towards a random direction with a random speed up to m_Magnitude. The
-    // first draw is y, the second x.
+    // The first random number is for y, the second for x.
     // Retail: 0x0623e370
     void DACOM_API CFXTurbulenceField::ApplyFieldToVel(Vector* /*pos*/, Vector* vel, float* /*age*/)
     {
@@ -554,24 +523,20 @@ namespace AlchemyImpl
         AdoptPropertySet(set);
     }
 
-    // Cache the shared property set after the base node takes its reference.
     // Retail: 0x06219e10
     Genresult DACOM_API CFXCollideField::CloneNode(IDAComponent** out)
     {
         CFXCollideField* const node = new CFXCollideField();
         node->InitNodeFromArchetype(this);
-        // The source's non-owning cache is reloaded after the helper returns.
         node->m_CollidePropertySet = m_CollidePropertySet;
         *out = node;
         return GR_OK;
     }
 
-    // The constructor and InitNodeFromArchetype, nothing else.
     // Retail: 0x0620e510
     Genresult DACOM_API CFLBeamField::CloneNode(IDAComponent** out)
     {
         CFLBeamField* const node = new (std::nothrow) CFLBeamField();
-        // The allocation fails when memory is exhausted.
         if (node == nullptr)
             return GR_OUT_OF_MEMORY;
         node->InitNodeFromArchetype(this);
@@ -579,7 +544,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Each ramp answers to its table hash and to one alias hash.
     // Retail: 0x06219cb0
     Genresult DACOM_API CFXCollideFieldPropertySet::GetPropAnimatedSingleRamp(
         unsigned long hash, INestedSingleRamp** out)
@@ -593,7 +557,6 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // The base rows, then the collide rows.
     // Retail: 0x0621a720
     int DACOM_API CFXCollideFieldPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                              void* context)
@@ -604,7 +567,6 @@ namespace AlchemyImpl
         return WalkPropertyRows(COLLIDE_PROPERTY_ROWS, callback, context);
     }
 
-    // m_Reflect = Eval(CollideField_Reflectivity), m_UpdateDt = dt.
     // Retail: 0x0621a780
     Genresult DACOM_API CFXCollideField::UpdateNode(float dt)
     {
@@ -614,7 +576,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The field in the appearance's space; the plane normal, corner and scaled normal follow.
     // Retail: 0x0621ab20
     void DACOM_API CFXCollideField::BeginField(IDAComponent* appearance)
     {
@@ -626,8 +587,6 @@ namespace AlchemyImpl
         m_ScaledNormal = m_Normal * COLLIDE_NORMAL_SCALE;
     }
 
-    // Sweep from a point five units along the normal to the particle's predicted position.
-    // On impact move to the plane before testing whether to reflect the velocity.
     // Retail: 0x0621a0e0
     void DACOM_API CFXCollideField::ApplyFieldToVel(Vector* pos, Vector* vel, float* /*age*/)
     {
@@ -656,12 +615,11 @@ namespace AlchemyImpl
         const Vector reflected = m_Normal * (2.0f * Dot(direction, m_Normal)) - direction;
         *vel = reflected * -(speed * m_Reflect);
 
-        // Back up along the reflected velocity for the remaining fraction of the step.
+        // Goes back along the new velocity for the rest of the frame.
         *pos -= *vel * ((1.0f - hitTime) * m_UpdateDt);
     }
 
     // ---- CFLBeamField --------------------------------------------------------
-    // No overrides: BeginField and ApplyFieldToVel are no-ops, as the inherited ones are.
 
     // ---- CFLDustField --------------------------------------------------------
 
@@ -679,7 +637,6 @@ namespace AlchemyImpl
         AdoptPropertySet(set);
     }
 
-    // Cache the shared property set after the base node takes its reference.
     // Retail: 0x06212b00
     Genresult DACOM_API CFLDustField::CloneNode(IDAComponent** out)
     {
@@ -699,7 +656,6 @@ namespace AlchemyImpl
         return HandOutFieldRamp(m_RadiusRamp, out);
     }
 
-    // The base rows, then the dust rows.
     // Retail: 0x062136f0
     int DACOM_API CFXDustFieldPropertySet::EnumerateProps(NodePropertyRowCallback callback,
                                                           void* context)
@@ -719,8 +675,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Outside the radius a particle's age becomes FLT_MAX, which ends it. Inside, its age follows
-    // its height in the field and fades towards the edge of the lower half.
     // Retail: 0x06212c90
     void DACOM_API CFLDustField::ApplyFieldToVel(Vector* pos, Vector* /*vel*/, float* age)
     {

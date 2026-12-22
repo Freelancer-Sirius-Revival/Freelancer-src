@@ -1,6 +1,6 @@
-// The seven generic fields (CFXGravityField, CFXAirField, CFXRadialField, CFXTurbulenceField,
-// CFXCollideField, CFLDustField, CFLBeamField): their property sets and the leaf classes. The beam
-// uses the inherited no-op field methods. The others act on particle velocity, position or age.
+// The seven fields. A field changes the velocity, position or age of the particles of the
+// appearances it is associated with. Their properties are ramps, which UpdateNode evaluates once
+// per frame.
 //
 // Retail: alchemy.dll.
 
@@ -10,12 +10,6 @@
 
 namespace AlchemyImpl
 {
-    // Every field's properties are ramps held by its property set, evaluated once per
-    // frame in the field's UpdateNode into node floats that BeginField / ApplyFieldToVel
-    // read. The sets below hold them (shared with clones); the reader fills the ramps in
-    // place through the getters.
-
-    // Property set of CFXGravityField.
     class CFXGravityFieldPropertySet final : public CFXNodePropertySet
     {
     public:
@@ -30,7 +24,6 @@ namespace AlchemyImpl
         INestedSingleRamp* m_GravityRamp; // GravityField_Gravity, default 9.8
     };
 
-    // Property set of CFXAirField.
     class CFXAirFieldPropertySet final : public CFXNodePropertySet
     {
     public:
@@ -47,7 +40,6 @@ namespace AlchemyImpl
         INestedSingleRamp* m_MagnitudeRamp; // AirField_Magnitude, default 1.0
     };
 
-    // Property set of CFXRadialField.
     class CFXRadialFieldPropertySet final : public CFXNodePropertySet
     {
     public:
@@ -62,10 +54,9 @@ namespace AlchemyImpl
         INestedSingleRamp* MagnitudeRamp; // RadialField_Magnitude, default 10
         INestedSingleRamp* ApproachRamp;  // RadialField_Approach, default 0.3
         INestedSingleRamp* RadiusRamp;    // RadialField_Radius, default 50
-        INestedSingleRamp* FalloffRamp;   // RadialField_Attenuation (FX_PROP_SINGLE_RAMP_RAMP)
+        INestedSingleRamp* FalloffRamp;   // RadialField_Attenuation, over the distance divided by the radius
     };
 
-    // Property set of CFXTurbulenceField.
     class CFXTurbulenceFieldPropertySet final : public CFXNodePropertySet
     {
     public:
@@ -82,7 +73,6 @@ namespace AlchemyImpl
         INestedSingleRamp* m_MagnitudeRamp; // TurbulenceField_Magnitude, default 10
     };
 
-    // Property set of CFXCollideField.
     class CFXCollideFieldPropertySet final : public CFXNodePropertySet
     {
     public:
@@ -99,7 +89,6 @@ namespace AlchemyImpl
         INestedSingleRamp* m_HeightRamp;  // CollideField_Height, default 10
     };
 
-    // Property set of CFLDustField.
     class CFXDustFieldPropertySet final : public CFXNodePropertySet
     {
     public:
@@ -114,8 +103,7 @@ namespace AlchemyImpl
         INestedSingleRamp* m_RadiusRamp; // "SphereEmitter_MaxRadius", default 60.1
     };
 
-    // Gravity field: adds the gravity vector, turned into the appearance's space by
-    // BeginField, to every particle velocity.
+    // Accelerates every particle along the down vector of the node.
     class CFXGravityField final : public CGenericFXObjectBase
     {
     public:
@@ -144,13 +132,12 @@ namespace AlchemyImpl
             return m_GravityPropertySet;
         }
 
-        CFXGravityFieldPropertySet* m_GravityPropertySet; // non-owning cache of the adopted set
-        float m_Gravity;  // Eval(GravityField_Gravity) * dt
-        Vector m_GravityStep;   // the down vector in the appearance's space, from BeginField
+        CFXGravityFieldPropertySet* m_GravityPropertySet; // m_PropertySet by its own type
+        float m_Gravity;  // the change of the velocity in this frame
+        Vector m_GravityStep;   // the down vector in the appearance's space
     };
 
-    // Air field: blends every particle velocity toward a constant wind along the field's
-    // +Y axis, turned into the appearance's space by BeginField.
+    // Moves the velocity of every particle towards a wind along the +y axis of the node.
     class CFXAirField final : public CGenericFXObjectBase
     {
     public:
@@ -179,15 +166,14 @@ namespace AlchemyImpl
             return m_AirPropertySet;
         }
 
-        CFXAirFieldPropertySet* m_AirPropertySet; // non-owning cache of the adopted set
+        CFXAirFieldPropertySet* m_AirPropertySet; // m_PropertySet by its own type
         float m_Magnitude;
-        float m_Blend;     // min(dt * approach * APPROACH_BLEND_RATE, 1)
-        Vector m_WindVelocity;    // the wind vector in the appearance's space, from BeginField
+        float m_Blend;     // the share of the wind that a velocity takes over in this frame, at most 1
+        Vector m_WindVelocity;    // the wind in the appearance's space
     };
 
-    // Radial field: blends velocity toward a radial vector from the field origin,
-    // scaled by the magnitude and by the RadialField_Attenuation ramp over the distance
-    // relative to the radius.
+    // Moves the velocity of every particle towards one that points away from the node, scaled by
+    // the attenuation.
     class CFXRadialField final : public CGenericFXObjectBase
     {
     public:
@@ -216,17 +202,15 @@ namespace AlchemyImpl
             return m_RadialPropertySet;
         }
 
-        CFXRadialFieldPropertySet* m_RadialPropertySet; // non-owning cache of the adopted set
+        CFXRadialFieldPropertySet* m_RadialPropertySet; // m_PropertySet by its own type
         Vector m_FieldOrigin;
-        // Values UpdateNode stores for ApplyFieldToVel: the magnitude, the blend and 1 / radius.
-        // The original also kept the approach rate, which only UpdateNode used.
         float m_Magnitude;
         float m_Blend;
         float m_DistScale;
     };
 
-    // Turbulence field: blends every particle velocity toward a random direction times a
-    // random fraction of the magnitude. BeginField is the inherited no-op.
+    // Moves the velocity of every particle towards a random direction, with a random part of the
+    // magnitude as its speed.
     class CFXTurbulenceField final : public CGenericFXObjectBase
     {
     public:
@@ -254,23 +238,21 @@ namespace AlchemyImpl
             return m_TurbulencePropertySet;
         }
 
-        CFXTurbulenceFieldPropertySet* m_TurbulencePropertySet; // non-owning cache of the adopted set
-        float m_Blend;     // min(dt * approach * APPROACH_BLEND_RATE, 1)
+        CFXTurbulenceFieldPropertySet* m_TurbulencePropertySet; // m_PropertySet by its own type
+        float m_Blend;     // the share of the random velocity that a velocity takes over in this frame, at most 1
         float m_Magnitude;
     };
 
-    // Collide field: a plane through the field's local point (1, 0, 1) with the local +Y
-    // axis as normal, cached in the appearance's space by BeginField. ApplyFieldToVel sweeps
-    // each particle over one update with a 5-unit margin along the normal; on a crossing it
-    // moves the particle to the crossing point, reflects the velocity direction scaled by
-    // -speed * reflectivity, and steps back by (1 - T) * dt along the new velocity.
+    // Acts on particles up to COLLIDE_NORMAL_SCALE units below a plane, which goes through the
+    // point (1, 0, 1) of the node and has the node's +y axis as its normal. Such a particle is
+    // moved to the plane and its velocity is reflected. The plane has no borders: the width and the
+    // height are not used.
     class CFXCollideField final : public CGenericFXObjectBase
     {
     public:
         CFXCollideField();
 
-        // Reads the cached set pointer, which CreatePropertySet stores before the base
-        // adopts the set.
+        // CreatePropertySet stores m_CollidePropertySet before the base class has the set.
         const char* DACOM_API GetFXFactoryName() override
         {
             return m_CollidePropertySet->GetNodeClassName().Buffer;
@@ -294,16 +276,15 @@ namespace AlchemyImpl
             return m_CollidePropertySet;
         }
 
-        CFXCollideFieldPropertySet* m_CollidePropertySet; // non-owning cache of the adopted set
-        float m_Reflect;  // Eval(CollideField_Reflectivity), this frame
-        float m_UpdateDt; // the dt of the last update (ApplyFieldToVel's sweep time)
-        Vector m_Normal;         // unit plane normal
-        Vector m_Corner;         // the field's local point (1, 0, 1) in the appearance's space
-        Vector m_ScaledNormal;   // m_Normal * COLLIDE_NORMAL_SCALE
+        CFXCollideFieldPropertySet* m_CollidePropertySet; // m_PropertySet by its own type
+        float m_Reflect;
+        float m_UpdateDt; // seconds
+        Vector m_Normal;         // length 1, in the appearance's space
+        Vector m_Corner;         // a point of the plane, in the appearance's space
+        Vector m_ScaledNormal;
     };
 
-    // Beam field: no field behaviour. BeginField and ApplyFieldToVel are the inherited
-    // no-ops, and the inherited CreatePropertySet builds the base property set.
+    // Has no effect of its own. The beam appearance looks for it by its class name.
     class CFLBeamField final : public CGenericFXObjectBase
     {
     public:
@@ -315,17 +296,15 @@ namespace AlchemyImpl
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
     };
 
-    // Dust field: kills particles outside a sphere of the radius ramp's value (age set to
-    // FLT_MAX); inside, the age becomes 10 * (1 - (R - z) / 2R) * fade, where fade drops
-    // from 1 to 0 across the outer 20% of R^2 on the z < 0 side. Its one ramp reuses the
-    // sphere emitter's property name "SphereEmitter_MaxRadius".
+    // Ends the life of particles outside a sphere around the node. Inside, it sets their age from
+    // their height in the sphere, reduced near the border of the lower half. Its radius is a
+    // property with the name of a sphere emitter's, SphereEmitter_MaxRadius.
     class CFLDustField final : public CGenericFXObjectBase
     {
     public:
         CFLDustField();
 
-        // Reads the cached set pointer, which CreatePropertySet stores before the base
-        // adopts the set.
+        // CreatePropertySet stores m_DustPropertySet before the base class has the set.
         const char* DACOM_API GetFXFactoryName() override
         {
             return m_DustPropertySet->GetNodeClassName().Buffer;
@@ -348,11 +327,9 @@ namespace AlchemyImpl
             return m_DustPropertySet;
         }
 
-        CFXDustFieldPropertySet* m_DustPropertySet; // non-owning cache of the adopted set
-        float m_Radius;          // Eval(radius ramp), this frame
-        float m_RadiusSq;        // Radius^2 (float)
-        // The original also kept the field's transform in the appearance's space (written by
-        // its BeginField) and the dt of the last update; nothing read them.
+        CFXDustFieldPropertySet* m_DustPropertySet; // m_PropertySet by its own type
+        float m_Radius;
+        float m_RadiusSq;
     };
 
 } // namespace AlchemyImpl

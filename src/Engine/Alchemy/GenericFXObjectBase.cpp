@@ -1,7 +1,4 @@
-// The method bodies of CGenericFXObjectBase (shared COM and tree machinery) and the trivial
-// FxNode leaf. The field and emitter leaves are in Fields.cpp and Emitters.cpp, the appearance
-// leaves in one file each (FXBillboardAppearance.cpp and the files it names), the property sets
-// in NodePropertySet.cpp and FXTextureWrapper in FXTextureWrapper.cpp.
+// The base of the effect nodes, and FxNode.
 //
 // Retail: alchemy.dll, Src\ALIL\ImpFxNode.cpp and ImpFxAppearance.cpp.
 
@@ -21,7 +18,7 @@ namespace AlchemyImpl
     // Constants local to this file.
     namespace
     {
-        // TestParticleSpawn refuses a particle that would live shorter than this (seconds).
+        // Seconds. A particle with a shorter life is not spawned.
         constexpr float MIN_SPAWN_DURATION = 0.01f;
     } // namespace
 
@@ -44,31 +41,26 @@ namespace AlchemyImpl
     // ---- CGenericFXObjectBase ----
 
     CGenericFXObjectBase::CGenericFXObjectBase(const char* primaryIID, const char* factoryName)
-        : // The node base members.
+        :
           m_NodeFlags(0), m_PrimaryIID(primaryIID), m_FactoryName(factoryName),
           m_PropertySet(nullptr),
           m_AssociatedAppearance(nullptr),
           m_AttachParent(nullptr), m_FirstChild(nullptr), m_PrevSibling(nullptr),
           m_NextSibling(nullptr), m_LiveInstanceCount(0),
           m_LODInput(1.0f), m_IsAppearanceNode(false), m_IsEmitterNode(false), m_IsFieldNode(false),
-          // The appearance members.
           m_EmitterRefCount(0),
           m_InstanceListHead(nullptr), m_InstanceListTail(nullptr),
           m_Age(0.0f), m_Duration(100.0f), m_AppearanceOuterTime(0.0f),
           m_Descriptor(nullptr)
     {
-        // The raw and the composed transform both start as identity.
         TransformSetIdentity(m_NodeLocalXform);
         TransformSetIdentity(m_NodeWorldXform);
-        // The appearance and field tags follow the primary interface; CFXEmitterBase sets
-        // m_IsEmitterNode.
         if (Iids::EqualNoNullTest(m_PrimaryIID, IID_IFxAppearance))
             m_IsAppearanceNode = true;
         if (Iids::EqualNoNullTest(m_PrimaryIID, IID_IFxField))
             m_IsFieldNode = true;
     }
 
-    // Return particles before releasing the texture, field references and shared property set.
     // Retail: 0x06219070
     CGenericFXObjectBase::~CGenericFXObjectBase() noexcept(false)
     {
@@ -83,24 +75,19 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(m_PropertySet);
     }
 
-    // CFLBeamField's set creator: a base set whose QueryInterface answers
-    // "1.11_IFxNodePropertySet". Every other node class overrides this.
+    // The set of CFLBeamField.
     // Retail: 0x06244fb0
     void CGenericFXObjectBase::CreatePropertySet()
     {
         AdoptPropertySet(new CFXNodePropertySet());
     }
 
-    // FxNode's set creator: the same base set, answering to FxNode's interfaces
-    // (CFXNodeOwnPropertySet).
     // Retail: 0x0623ff00
     void CFXNode::CreatePropertySet()
     {
         AdoptPropertySet(new (std::nothrow) CFXNodeOwnPropertySet());
     }
 
-    // The tail every creator shares: Release the old set, store the new one with AddRef,
-    // Release the creation reference, cache the set.
     void CGenericFXObjectBase::AdoptPropertySet(CFXNodePropertySet* set)
     {
         if (m_PropertySet != set)
@@ -119,8 +106,6 @@ namespace AlchemyImpl
     {
     }
 
-    // Called by every node factory right after construction (a non-zero
-    // result destroys the node). CreatePropertySet creates the set.
     // Retail: 0x0623fde0
     Genresult CGenericFXObjectBase::InitializeFromDescriptor(const ComponentDesc* desc)
     {
@@ -138,8 +123,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Every node class's QueryInterface is the same table walk (e.g. the gravity field's
-    // over "1.11_IFxField", "1.11_IFxNode", "1.11_IDAComponent").
     IDAComponent* CGenericFXObjectBase::FindInterface(const char* iid)
     {
         if (Iids::EqualNoNullTest(iid, m_PrimaryIID) ||
@@ -149,7 +132,6 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    // Calls the virtual TickLifetime.
     // Retail: 0x06240180
     Genresult DACOM_API CGenericFXObjectBase::UpdateNode(float dt)
     {
@@ -157,7 +139,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Index 0 -> world transform, 1 -> local transform.
     // Retail: 0x062400b0
     Genresult DACOM_API CGenericFXObjectBase::GetNodeTransform(unsigned long index,
                                                                Transform** outSlot)
@@ -175,7 +156,7 @@ namespace AlchemyImpl
         return GR_INVALID_PARMS;
     }
 
-    // A world override lasts one compose. A local override stays active until its flag clears.
+    // The world transform is kept for one compose, the local transform until its flag is cleared.
     // Retail: 0x062400f0
     Genresult DACOM_API CGenericFXObjectBase::SetNodeTransform(unsigned long index,
                                                                const Transform* source)
@@ -195,17 +176,8 @@ namespace AlchemyImpl
         return GR_INVALID_PARMS;
     }
 
-    // The first argument is never read; every branch takes the parent from the second.
-    // anim is the property set's Node_Transform; Mul is MultiplyTransforms.
-    //   NODE_FLAG_WORLD_XFORM_SET set              -> clear it, keep the world transform set
-    //                                                 from outside.
-    //   NODE_FLAG_LOCAL_XFORM_SET clear, skipped   -> local = identity, world = *parent.
-    //   NODE_FLAG_LOCAL_XFORM_SET clear, animated  -> local = Evaluate(...),
-    //                                                 world = Mul(parent, local).
-    //   NODE_FLAG_LOCAL_XFORM_SET set, skipped     -> world = Mul(parent, local).
-    //   NODE_FLAG_LOCAL_XFORM_SET set, animated    -> world = Mul(Mul(parent, local), Evaluate(...)).
-    // Skipped means NODE_FLAG_SKIP_NODE_ANIM is set or the animation is identity; IsIdentity
-    // is not called when NODE_FLAG_SKIP_NODE_ANIM is set.
+    // With m_NodeLocalXform set from outside, the animation is applied after it; otherwise the
+    // animation is the local transform. A world transform set from outside is kept once.
     // Retail: 0x062401a0
     Genresult DACOM_API CGenericFXObjectBase::ComposeNodeTransform(void* /*deltaBits*/,
                                                                    const Transform* parent)
@@ -249,7 +221,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // *out = inverse(other's world transform) * this world transform.
     // Retail: 0x0623ffb0
     Genresult CGenericFXObjectBase::ComputeRelativeTransform(IDAComponent* other, Transform* out)
     {
@@ -261,8 +232,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The appearance clone constructors then copy the set cache, which
-    // OnPropertySetChanged does here.
     // Retail: 0x0623fc30
     void CGenericFXObjectBase::InitNodeFromArchetype(CGenericFXObjectBase* archetype)
     {
@@ -272,14 +241,12 @@ namespace AlchemyImpl
             m_PropertySet->Release();
             m_PropertySet = nullptr;
         }
-        // The archetype's reference is reloaded after the Release callback.
         m_PropertySet = archetype->m_PropertySet;
         if (m_PropertySet != nullptr)
             m_PropertySet->AddRef();
         OnPropertySetChanged();
     }
 
-    // InitNodeFromArchetype, then the field array assigned.
     // Retail: 0x06244120
     void CGenericFXObjectBase::InitAppearanceFromArchetype(CGenericFXObjectBase* archetype)
     {
@@ -287,7 +254,6 @@ namespace AlchemyImpl
         m_AssociatedFields = archetype->m_AssociatedFields;
     }
 
-    // A new FxNode initialised from this archetype.
     // Retail: 0x0623fc90
     Genresult DACOM_API CFXNode::CloneNode(IDAComponent** out)
     {
@@ -297,7 +263,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The lifetime bit is set only when Age > Duration (equal skips).
     // Retail: 0x06240150
     Genresult DACOM_API CGenericFXObjectBase::TickLifetime(float dt)
     {
@@ -309,7 +274,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Append to the instance list only when a free pool slot is available.
+    // Does nothing when the pool is full.
     Genresult DACOM_API CGenericFXObjectBase::EmitOne(const ParticleSpawn* spawn, float age,
                                                         float duration)
     {
@@ -319,8 +284,6 @@ namespace AlchemyImpl
         void* poolItem = EmitOneParticle(pool, this, spawn, age, duration);
         if (poolItem == nullptr)
             return GR_GENERIC;
-        // Link onto this instance's list here: EmitOneParticle (AppearancePool.cpp) only sees
-        // an opaque owner.
         PooledParticle* particle = static_cast<PooledParticle*>(poolItem);
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
         ++m_LiveInstanceCount;
@@ -333,7 +296,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Each of the eight appearances has its own pair; these bodies are never reached.
     Genresult DACOM_API CGenericFXObjectBase::GetQueuedVertCount(unsigned long* out)
     {
         *out = 0;
@@ -365,8 +327,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Each field's BeginField with the appearance alone. (The radial blend that needs dt
-    // is in CFXRadialField::UpdateNode.)
     // Retail: 0x06244580
     Genresult DACOM_API CGenericFXObjectBase::BeginFields()
     {
@@ -375,10 +335,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // The emitter calls it before SpawnParticle and spawns only when it is not negative.
-    // duration < MIN_SPAWN_DURATION returns GR_GENERIC. One spawn/age copy lives
-    // across the whole field walk; the fields are borrowed from the array, no
-    // QueryInterface. ApplyFieldToVel takes the position and the age.
+    // Lets the fields act on a copy of the particle. Negative when the age is then above the
+    // duration, or when the duration is below MIN_SPAWN_DURATION.
     // Retail: 0x062445c0
     Genresult DACOM_API CGenericFXObjectBase::TestParticleSpawn(const ParticleSpawn* spawn, float age, float duration)
     {
@@ -405,8 +363,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Cache the successor, unlink, decrement the item's owning node count when present,
-    // and return the item to its pool.
+    // Returns the next particle.
     // Retail: 0x0620b7d0
     PooledParticle* CGenericFXObjectBase::EraseListParticle(AppearancePool* pool,
                                                             PooledParticle* particle)
@@ -425,8 +382,7 @@ namespace AlchemyImpl
     PooledParticle* CGenericFXObjectBase::CreateListParticle(AppearancePool* pool, const ParticleSpawn* spawn,
                                                              float age, float duration)
     {
-        // A pool of size 0 (a poolSize of 0 in the Alchemy INI) has no particle to give up or
-        // to allocate.
+        // The poolSize in the INI file can be 0.
         if (pool->Capacity == 0)
             return nullptr;
         if (pool->FreeCount == 0)
@@ -454,13 +410,12 @@ namespace AlchemyImpl
         return particle;
     }
 
-    // The first associated field, borrowed (no AddRef); separate from GetAssociatedFieldAt.
+    // Adds no reference.
     IDAComponent* DACOM_API CGenericFXObjectBase::GetAssociatedField()
     {
         return m_AssociatedFields.empty() ? nullptr : m_AssociatedFields.front().Pointer;
     }
 
-    // The error branch does not write out; the valid branch writes before AddRef and has no null-field guard.
     // Retail: 0x06244510
     Genresult DACOM_API CGenericFXObjectBase::GetAssociatedFieldAt(unsigned long index,
                                                                 IDAComponent** out)
@@ -498,8 +453,6 @@ namespace AlchemyImpl
 
     unsigned long CGenericFXObjectBase::ResolveLiveInstanceCount() const
     {
-        // The per-instance count, not a pool-wide one. The appearances read it raw for
-        // the count and multiply it by 4 and 6 for their queued vertex and index counts.
         return m_LiveInstanceCount;
     }
 
