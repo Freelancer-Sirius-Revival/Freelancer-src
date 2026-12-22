@@ -1,8 +1,4 @@
-// The create-info builders used by CObserver::Update and CStarSystem::AddPlayer (ship, solar,
-// loot and guided records) and ServerLootDesc::Init, the loot record's constructor.
-//
-// The create-info constructors, destructor and Clear() are inline in CreateInfo.h, which
-// also documents the records.
+// Fills the create records of IClient (CreateInfo.h).
 //
 // Retail: Server.dll.
 
@@ -23,8 +19,7 @@
 // Helpers local to this file.
 namespace
 {
-    // A costume's accessory count, cut to the COSTUME_ACCESSORY_CAPACITY slots of the costume
-    // and of the create record; a negative (high-bit) count gives 0.
+    // At most COSTUME_ACCESSORY_CAPACITY; 0 for a negative count.
     int ClampAccessoryCount(unsigned count)
     {
         if ((int)count < 0)
@@ -35,10 +30,7 @@ namespace
     }
 } // namespace
 
-// CEqObjCreateInfo / CShipCreateInfo / CSolarCreateInfo's ctor, dtor and Clear() are INLINE
-// in CreateInfo.h.
-
-// Copies the current equipment and collision groups. Shield damage stays out of the record.
+// Damage of the shield is not in the record.
 // Retail: 0x06d07690
 void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 {
@@ -62,17 +54,13 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 
     ship->GetCollisionGroupDescription(info->CollisionGroups);
 
-    // A float; rpclocal's encoder quantizes it.
     info->Throttle = ship->GetThrottle();
 
-    // The costume: four part ids, the count, then exactly `count` accessories.
     info->VibeGroupID = (int)ship->GetVibe();
     info->CostumeHead = ship->GetSpaceCostume().PartIDs[COSTUME_HEAD];
     info->CostumeBody = ship->GetSpaceCostume().PartIDs[COSTUME_BODY];
     info->CostumeLeftHand = ship->GetSpaceCostume().PartIDs[COSTUME_LEFT_HAND];
     info->CostumeRightHand = ship->GetSpaceCostume().PartIDs[COSTUME_RIGHT_HAND];
-    // A count above the accessory slots (a costume with more accessories in the data) is cut
-    // to COSTUME_ACCESSORY_CAPACITY; a negative count gives no accessories.
     info->CostumeAccessoryCount = ClampAccessoryCount(ship->GetSpaceCostume().AccessoryCount);
     for (int index = 0; index < info->CostumeAccessoryCount; ++index)
         info->CostumeAccessory[index] = ship->GetSpaceCostume().AccessoryIDs[index];
@@ -81,18 +69,13 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     info->GroupNameID = ship->GetGroupNameID();
     info->OwnerPlayer = ship->GetOwnerPlayer();
     info->DockingBaseID = ship->GetBase();
-    // The multiplayer group id.
     info->GroupID = ship->GroupID;
 
-    // ftol: truncated toward zero.
     info->HitPts = (int)ship->GetHitPts();
 
-    // GetRank reads the ship's reputation through its vibe ID.
     Reputation::Vibe::GetRank(info->VibeGroupID, info->ReputationRank);
 }
 
-// Fills a CSolarCreateInfo from a solar. The ship fill minus everything ship-specific, plus
-// two solar bytes.
 // Retail: 0x06d07950
 void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 {
@@ -109,7 +92,6 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 
     solar->GetCollisionGroupDescription(info->CollisionGroups);
 
-    // As in the ship fill.
     info->VibeGroupID = (int)solar->GetVibe();
     info->CostumeHead = solar->GetSpaceCostume().PartIDs[COSTUME_HEAD];
     info->CostumeBody = solar->GetSpaceCostume().PartIDs[COSTUME_BODY];
@@ -125,11 +107,9 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
     info->Destructible = solar->IsDestructible();
     info->Dynamic = solar->IsDynamic();
 
-    // ftol.
     info->HitPts = (int)solar->GetHitPts();
 }
 
-// Fills a ServerLootDesc from a loot object.
 // Retail: 0x06d07b90
 void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
 {
@@ -144,11 +124,9 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
     Archetype::CRootArchetype const* const container = loot->GetArchetype();
     desc->ContainerNickname = container->GetID();
 
-    // Kept as a FLOAT here, unlike CShipCreateInfo::HitPts, which ftol's it.
     desc->HitPts = loot->GetHitPts();
 
-    // The name travels only as an OVERRIDE of the contents' own IDsName; otherwise the
-    // field keeps what the caller left (zeroed).
+    // Only a name that differs from that of the contents is sent.
     unsigned int const name = loot->GetName();
     if (name != (unsigned int)contents->IDsName)
         desc->NameOverride = name;
@@ -159,7 +137,7 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
     desc->Temporary = (unsigned char)(loot->IsLootTemporary() ? 1 : 0);
 }
 
-// The shared CREATECOUNTER / CREATEMINE builder.
+// For countermeasures and mines.
 // Retail: 0x06d07c80
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
                                              CProjectile* projectile)
@@ -178,7 +156,6 @@ void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
     info->Velocity = projectile->GetVelocity();
 }
 
-// The CREATEGUIDED builder.
 // Retail: 0x06d07d40
 void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* guided)
 {
@@ -197,7 +174,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     info->SubObjID = SUBOBJ_ID_NONE;
 }
 
-// ServerLootDesc's constructor. Position, orientation and velocity are left alone.
+// Leaves position, orientation and velocity as they are.
 // Retail: 0x06d08e80
 void ServerLootDesc::Init()
 {

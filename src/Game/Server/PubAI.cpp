@@ -1,6 +1,5 @@
-// The pub::AI exports: submitting states and directives to an AI object's behavior manager, and
-// reading and setting its personality, maneuvers, scan response, forced target and formation
-// state.
+// The functions of pub::AI: states and directives for an AI ship, its personality, maneuvers,
+// scan response, forced targets and formation.
 //
 // Retail: Server.dll, namespace pub::AI.
 
@@ -45,23 +44,17 @@
 namespace pub
 {
 
-// ===========================================================================
-// pub::AI exports
-// ===========================================================================
 namespace AI
 {
 
-// OpRtype values. The functions below return the literal values:
-//   0  SubmitState: personality applied / zone cleared
-//   1  SubmitDirective: accepted (sent to the player's client, or set on the AI)
-//   2  SubmitDirective: the AI already has a current directive
-//   4  bad id (both), and every SubmitState zone / flag / unknown-op exit
-//   5  op failed Validate(), no object, not a CSimple, or no behavior for this op
-// (IBehaviorManager::SetDirectivePriority in Common adds 1 and 3.)
+// Results:
+// 0 SubmitState: the personality is set
+// 1 SubmitDirective: accepted
+// 2 SubmitDirective: the AI still has a directive
+// 4 bad id; SubmitState also returns it after every other state
+// 5 invalid directive, no such object, or not supported for it
+// SetDirectivePriority also returns 3.
 
-// SubmitDirective builds the IDirectiveInfo: the DirectiveInfoKind, Priority =
-// CBaseOp::Priority, BehaviorID (-1 until a branch sets it). Common's own builders use the
-// same three words (e.g. LaunchAction.cpp).
 static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned int priority,
                                                unsigned int behaviorID)
 {
@@ -72,9 +65,7 @@ static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned 
     return dir;
 }
 
-// CSetZoneBehaviorParams builds a PathfindManager::UserZone for the manager's
-// PathfindManager; CSetFlagParams sets one of two flags. Zone and flag ops, and unknown ops,
-// return 4.
+// Zones and flags take effect although the result is 4.
 // Retail: 0x06d5c8d0
 SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
 {
@@ -87,7 +78,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
     {
         CSetPersonalityParams* params = static_cast<CSetPersonalityParams*>(op);
         behavior->SetStateGraph(params->StateGraphID, false);
-        // -1 means "leave the callback as it is".
+        // KEEP_CALLBACK leaves the callback as it is.
         if (params->DirectiveCallbackObject != reinterpret_cast<CDirectiveCallback*>(KEEP_CALLBACK))
         {
             behavior->SetDirectiveCallback(params->DirectiveCallbackObject);
@@ -108,9 +99,8 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
         CSetZoneBehaviorParams* params = static_cast<CSetZoneBehaviorParams*>(op);
         PathfindManager* pathfind = behavior->GetPathfind();
 
-        // The inline ctor sets the box's rotation = identity, its centre = 0 (PathfindManager.h).
         PathfindManager::UserZone zone;
-        // The fields a zone kind does not use stay zero.
+        // A kind of zone uses only some of the fields.
         zone.Mode = CSetZoneBehaviorParams::ZONE_SPHERE;
         zone.Invert = 0;
         zone.TargetPoint = {0.0f, 0.0f, 0.0f};
@@ -137,8 +127,6 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
         }
         else if (params->Mode == CSetZoneBehaviorParams::ZONE_BOX)
         {
-            // Center = (max + min) * 0.5f, each component stored to float before use;
-            // extents = |min - center|.
             zone.Mode = CSetZoneBehaviorParams::ZONE_BOX;
             float const centerX = (params->BoxMax.x + params->BoxMin.x) * 0.5f;
             float const centerY = (params->BoxMax.y + params->BoxMin.y) * 0.5f;
@@ -154,7 +142,7 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
             zone.Radius = params->Radius;
             zone.TargetKey = params->TargetID;
         }
-        // Every kind, known or not, is submitted.
+        // Also an unknown kind.
         pathfind->SubmitUserZone(zone);
         return (OpRtype)4;
     }
@@ -164,20 +152,17 @@ SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
     CSetFlagParams* params = static_cast<CSetFlagParams*>(op);
     if (params->FlagID == SET_FLAG_OBSTACLE_AVOIDANCE)
     {
-        // PathfindManager's obstacle avoidance flag.
         behavior->GetPathfind()->SetObstacleAvoidanceEnabled(params->Enabled);
     }
     else if (params->FlagID == SET_FLAG_FIRE_CONTROL)
     {
-        // The gun groups' "fire control active" flag that AIFireControl.cpp tests.
         behavior->GetSys()->GunGroups.SetEnabled(params->Enabled);
     }
     return (OpRtype)4;
 
 }
 
-// Op type -> behavior id pairs of SubmitDirective's AI branch, in test order. A match builds a
-// DIRECTIVE_INFO_BEHAVIOR info with the id before SetCurrentDirective.
+// The behavior of each directive for an AI ship.
 struct SubmitDirectiveBehavior
 {
     OpType Operation;
@@ -199,9 +184,7 @@ static const SubmitDirectiveBehavior SUBMIT_DIRECTIVE_BEHAVIORS[] = {
     { OP_TYPE_DIRECTIVE_TRACTOR_BEAM_OP,       BEHAVIOR_LOOT },
 };
 
-// The object must be a CSimple with an object database. When its owner player passes
-// PlayerDB::IsValidShipOwner (a live slot whose ship is this object), the directive goes
-// to that player's client (player branch); otherwise to the AI.
+// A directive for the ship of a player goes to his client. Otherwise the AI gets it.
 // Retail: 0x06d5cbb0
 SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
 {
@@ -220,11 +203,7 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
 
     if (g_Players.IsValidShipOwner(ownerPlayer, flid))
     {
-        // Player branch. Each of the six supported kinds default-constructs the record
-        // (DockPortIndex = -1, GotoMode = GOTO_KIND_NONE, the rest 0), fills its fields,
-        // stores the kind and sends SendServerSetDirective; every send returns 1. Any other
-        // op returns 5 with no send. The padding is zero (rpclocal's marshal zeroes it
-        // again).
+        // The client of a player supports six directives.
         PayloadServerSetDirective info = {};
         info.DockPortIndex = NO_DOCK_PORT;
         info.GotoMode = GOTO_KIND_NONE;
@@ -266,7 +245,6 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
         }
         else if (op->OperationType == OP_TYPE_DIRECTIVE_GOTO_OP)
         {
-            // The only kind that fills the goto fields (the others leave them zero).
             CDirectiveGotoOp* directiveGotoOp = static_cast<CDirectiveGotoOp*>(op);
             info.GotoMode = directiveGotoOp->GotoKind;
             info.GotoDestination = directiveGotoOp->Destination;
@@ -289,9 +267,6 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
         }
         else
         {
-            // Trail, Strafe, Face, Ram, TractorBeam, Evade, DrasticEvade, Launch,
-            // InstantTradelane, Formation, Guide, WaitForShip, WaitForPlayerManeuver and the
-            // Set*Params ops.
             return OP_R_TYPE_INVALID;
         }
 
@@ -299,12 +274,11 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
         return OP_R_TYPE_ACCEPTED;
     }
 
-    // AI branch.
     IBehaviorManager* behavior = GetBehaviorManager(obj);
 
     if (op->OperationType == OP_TYPE_DIRECTIVE_WAIT_FOR_PLAYER_MANEUVER_OP)
     {
-        // A maneuver directive with the named behaviour; an unknown name returns 5.
+        // BehaviorName selects the maneuver.
         CDirectiveWaitForPlayerManeuverOp* wait = static_cast<CDirectiveWaitForPlayerManeuverOp*>(op);
         int const behaviorID = BehaviorTypes::GetBehaviorID(wait->BehaviorName);
         if (behaviorID == BEHAVIOR_NONE) return OP_R_TYPE_INVALID;
@@ -315,13 +289,12 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
 
     if (op->OperationType == OP_TYPE_DIRECTIVE_CANCEL_OP)
     {
-        // The callee's result is ignored.
         behavior->SetCurrentDirective(Server_MakeDirectiveInfo(DIRECTIVE_INFO_CANCEL, op->Priority,
                                                            (unsigned int)BEHAVIOR_NONE), op);
         return OP_R_TYPE_ACCEPTED;
     }
 
-    // A current directive blocks every other op.
+    // Only a cancel replaces a current directive.
     DirectiveInfoKind const currentKind = behavior->GetCurrentDirective()->Kind;
     if (currentKind != DIRECTIVE_INFO_CANCEL) return OP_R_TYPE_DIRECTIVE_BUSY;
 
@@ -339,7 +312,6 @@ SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
     return result;
 }
 
-// No flid mask test.
 // Retail: 0x06d5db70
 SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePriority priority)
 {
@@ -350,7 +322,7 @@ SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePrio
     return behavior->SetDirectivePriority(priority);
 }
 
-// Returns the current behaviour index, or -1 if the object or manager is missing.
+// -1 without an AI.
 // Retail: 0x06d5dbb0
 SERVER_API int __cdecl GetBehaviorID(unsigned int flid)
 {
@@ -373,7 +345,6 @@ SERVER_API int __cdecl GetStateGraphID(unsigned int flid)
     return graph->ID;
 }
 
-// No flid mask test.
 // Retail: 0x06d5dc20
 SERVER_API bool __cdecl GetPersonality(unsigned int flid, Personality& outPersonality)
 {
@@ -385,7 +356,7 @@ SERVER_API bool __cdecl GetPersonality(unsigned int flid, Personality& outPerson
     return true;
 }
 
-// The callee's bool is dropped: true whenever the behavior exists.
+// true for every AI, also when the maneuver does not exist.
 // Retail: 0x06d5dc60
 SERVER_API bool __cdecl EnableManeuver(unsigned int flid, int maneuverID, bool enable)
 {
@@ -397,7 +368,6 @@ SERVER_API bool __cdecl EnableManeuver(unsigned int flid, int maneuverID, bool e
     return true;
 }
 
-// The callee's result is returned.
 // Retail: 0x06d5dca0
 SERVER_API bool __cdecl EnableAllManeuvers(unsigned int flid)
 {
@@ -408,7 +378,7 @@ SERVER_API bool __cdecl EnableAllManeuvers(unsigned int flid)
     return behavior->EnableAllManeuvers();
 }
 
-// As EnableManeuver: the callee's bool is dropped.
+// true for every AI.
 // Retail: 0x06d5dcd0
 SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock)
 {
@@ -420,9 +390,8 @@ SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock)
     return true;
 }
 
-// The object looked up is the second argument. A player-owned target gets
-// IClient::SendServerScanNotify and SCAN_RESP_NEUTRAL; otherwise the AI answers. No null
-// test on Csimple().
+// The answer of the target. The client of a player is told about the scan and the answer is
+// neutral.
 // Retail: 0x06d5dd10
 SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, unsigned int goodID)
 {
@@ -439,8 +408,7 @@ SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsign
     return behavior->GetScanResponse();
 }
 
-// No message and no flid mask. The target manager is SystemManager::Targeting
-// (SystemManager.h); its SubmitForcedTarget appends to an 8-entry id array.
+// The AI has at most 8 forced targets.
 // Retail: 0x06d5ddc0
 SERVER_API bool __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int targetID)
 {
@@ -453,7 +421,6 @@ SERVER_API bool __cdecl SubmitForcedTarget(unsigned int shipID, unsigned int tar
     return system->Targeting.SubmitForcedTarget(targetID);
 }
 
-// Returns false when the ship or its AI targeting manager is unavailable.
 // Retail: 0x06d5de00
 SERVER_API bool __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int targetID)
 {
@@ -466,7 +433,7 @@ SERVER_API bool __cdecl RemoveForcedTarget(unsigned int shipID, unsigned int tar
     return system->Targeting.RemoveForcedTarget(targetID);
 }
 
-// Resolves playerID as an object ID before updating the AI targeting manager.
+// playerID is the id of a ship.
 // Retail: 0x06d5de40
 SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int playerID, int minRep, int maxRep)
 {
@@ -480,7 +447,7 @@ SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int playerID, int minRep, i
     return true;
 }
 
-// Sends the formation list only to the client that owns a player ship.
+// Only for the ship of a player.
 static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int> const& ids)
 {
     CObject const* const cobj = obj->Cobject();
@@ -494,16 +461,9 @@ static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int>
     g_ClientInterface->SendServerMiscObjUpdateFormation(shipCobj->GetOwnerPlayer(), ids);
 }
 
-// Arguments: the ship changing formation, its new leader (may be 0), its offset. Returns
-// FORMATION_RTYPE_NOT_FOUND when the ship does not resolve, else FORMATION_RTYPE_OK.
-// Outside SP an unchanged leader returns early. Outside SP, before the change the old
-// leader's formation is broadcast (old leader id only when it has followers, every
-// follower id except the ship's; the ship still receives it), and after the change the
-// new leader's (leader id always, no exclusion). Receivers are the followers and the
-// leader whose Cobject() is a player CShip, via SendServerMiscObjUpdateFormation.
-// The old leader drops the ship unless it is the ship (compared by GetID); the new leader
-// adds it unless it is the ship (compared by pointer).
-// Only the first 16 followers are read and told.
+// leaderFlid 0 leaves the formation. In multiplayer the players of the old and the new formation
+// get the new member lists, and the same leader changes nothing. At most 16 followers are
+// handled.
 // Retail: 0x06d5d7a0
 SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset)
 {
@@ -563,7 +523,6 @@ SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, un
     return FORMATION_RTYPE_OK;
 }
 
-// Forwards to IBehaviorManager::RefreshStateGraph.
 // Retail: 0x06d5db40
 SERVER_API void __cdecl RefreshStateGraph(unsigned int flid)
 {

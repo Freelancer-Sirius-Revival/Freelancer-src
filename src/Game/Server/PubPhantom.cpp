@@ -1,5 +1,4 @@
-// The pub::Phantom exports (trigger volumes), the Server-side phantom record, and the pump that
-// turns phantom enter and exit callbacks into controller events.
+// pub::Phantom: volumes that tell the controllers when an object enters or leaves.
 //
 // Retail: Server.dll, namespace pub::Phantom.
 
@@ -39,14 +38,8 @@
 #include <list>
 #include <cwchar>
 
-// ===========================================================================
-// pub::Phantom exports and the Server-side phantom record.
-//
-// One CServerPhantom per phantom: a PhySys::CObjectCB handed to PhySys::CreatePhantom as
-// the PhantomParms listener. The pub::Phantom handle is that record. Every live record sits
-// on a global list. s_PhantomPumpBusy is set while Server_PumpPhantomEvents dispatches;
-// every pub::Phantom export returns PUB_RESULT_BUSY while it is set.
-// ===========================================================================
+// A handle of pub::Phantom is a CServerPhantom. While the events are sent, all functions return
+// PUB_RESULT_BUSY.
 // Types and helpers local to this file.
 namespace
 {
@@ -54,12 +47,9 @@ namespace
 class CServerPhantom : public PhySys::CObjectCB
 {
 public:
-    // A CSimple whose type bits share a bit with TypeMask has its id appended to Entered.
     void Added(CObject* obj) override;
-    // The same test, onto Left.
     void Deleted(CObject* obj) override;
 
-    // PhySys::CreatePhantom (box or sphere) storing the PhySys handle in PhyHandle.
     void CreatePhysics(PhySys::PhantomParms const& parms, Vector const& size)
     {
         PhySys::CreatePhantom(parms, size, PhyHandle);
@@ -76,7 +66,6 @@ public:
     void* PhyHandle = nullptr;
     unsigned int SystemID = 0;
 private:
-    // The implicit destructor frees Left, then Entered.
 };
 
 // Retail: 0x06cffed0
@@ -100,7 +89,6 @@ void CServerPhantom::Deleted(CObject* obj)
 std::list<CServerPhantom*> s_Phantoms;
 bool s_PhantomPumpBusy = false;
 
-// The linear search every export opens with.
 std::list<CServerPhantom*>::iterator FindPhantom(void* handle)
 {
     std::list<CServerPhantom*>::iterator it = s_Phantoms.begin();
@@ -111,8 +99,7 @@ std::list<CServerPhantom*>::iterator FindPhantom(void* handle)
 
 } // namespace
 
-// Called once per server physics tick. With the busy latch set, dispatches PHANTOM_ENTER /
-// PHANTOM_EXIT with a PhantomMessage for every queued id, emptying both lists.
+// Sends PHANTOM_ENTER and PHANTOM_EXIT for the objects since the last call.
 // Retail: 0x06cffdc0
 void Server_PumpPhantomEvents()
 {
@@ -144,12 +131,10 @@ void Server_PumpPhantomEvents()
 namespace pub
 {
 
-// pub::Phantom exports; the record, the global list and the event pump are above.
 namespace Phantom
 {
 
-// The box overload. Size components must be > 0 (NaN rejected). CreatePhantom's result is
-// not tested. PhantomParms bytes that are not set stay zero.
+// A box. All sides must be greater than 0.
 // Retail: 0x06cfbe20
 SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const Vector& pos,
                               const Matrix& orient, unsigned int typeMask, void*& outHandle)
@@ -176,8 +161,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     return 0;
 }
 
-// The sphere overload. As the box version with an identity orientation; radius must be
-// > 0 (NaN rejected).
+// A sphere. The radius must be greater than 0.
 // Retail: 0x06cfc020
 SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector& center,
                               unsigned int typeMask, void*& outHandle)
@@ -202,7 +186,6 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
     return 0;
 }
 
-// A handle not on the global list -> PUB_RESULT_NOT_FOUND.
 // Retail: 0x06cfbcd0
 SERVER_API int __cdecl Destroy(void* handle)
 {
@@ -215,7 +198,7 @@ SERVER_API int __cdecl Destroy(void* handle)
     return 0;
 }
 
-// Toggles collision detection without removing the phantom or its queued events.
+// Events that are waiting are still sent.
 // Retail: 0x06cfbfd0
 SERVER_API int __cdecl SetActive(void* handle, bool active)
 {
@@ -226,8 +209,7 @@ SERVER_API int __cdecl SetActive(void* handle, bool active)
     return 0;
 }
 
-// A missing object is PUB_RESULT_NOT_FOUND, a missing handle -3. The CObject is taken under the
-// CLASS_OBJECT test, not null-tested after.
+// -3 for an unknown handle, -1 when the physics refuses.
 // Retail: 0x06cfc1e0
 SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle)
 {
@@ -243,7 +225,7 @@ SERVER_API int __cdecl Attach(const unsigned int& objID, void* handle)
     return 0;
 }
 
-// Keeps the phantom registered and returns -1 if physics cannot detach it.
+// -1 when the physics refuses.
 // Retail: 0x06cfc270
 SERVER_API int __cdecl Detach(void* handle)
 {

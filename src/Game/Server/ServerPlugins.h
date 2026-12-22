@@ -1,8 +1,6 @@
-// The server's host of the plugin interface (hosts LOCAL_SERVER and DEDICATED_SERVER,
-// Decomp/PluginServer.h): attaching and detaching the plugins, the hook sites and the server
-// functions a plugin calls.
+// The plugins of the server (Decomp/PluginServer.h): attaching, detaching and the hooks.
 //
-// Decomp-only: no retail counterpart.
+// Decomp-only.
 
 #pragma once
 
@@ -12,40 +10,35 @@
 
 class IChatClient;
 
-// Attaches the plugins of the server (IServerImpl::Startup, once the data configuration is read):
-// host LOCAL_SERVER in single player, DEDICATED_SERVER otherwise.
+// The configuration must be read. The host is LOCAL_SERVER in single player, otherwise
+// DEDICATED_SERVER.
 void ServerPluginsAttach();
 
-// Detaches them (IServerImpl::Shutdown).
 void ServerPluginsDetach();
 
-// The chat interface the server sends through: chatClient behind the CHAT_DELIVER hooks. Null
-// for null.
+// Puts the CHAT_DELIVER hooks in front of chatClient. null gives null.
 IChatClient* ServerPluginsWrapChatClient(IChatClient* chatClient);
 
-// The end of IServerImpl::Startup: STARTUP_COMPLETE runs.
+// The STARTUP_COMPLETE hooks.
 void ServerPluginsStartupComplete(bool result);
 
-// IServerImpl::Update: UPDATE runs at step.
+// The UPDATE hooks.
 void ServerPluginsUpdate(DecompHookStep step);
 
-// IServerImpl::OnConnect: CONNECT runs at step.
+// The CONNECT hooks.
 void ServerPluginsConnect(unsigned int clientID, DecompHookStep step);
 
-// One chat line passing IServerImpl::SubmitChat: the SUBMIT_CHAT payload and the decoded text
-// it points to.
+// A line of chat and its text for the SUBMIT_CHAT hooks.
 struct ServerPluginsChatLine
 {
     DecompServerSubmitChatArgs Args;
     wchar_t Text[CHAT_TEXT_CAPACITY];
 };
 
-// Fills line and runs the BEFORE hooks of SUBMIT_CHAT; the text is decoded only when a plugin
-// has a SUBMIT_CHAT hook and the payload is display list records (isText). Returns true when a
-// hook dropped the line; line.Args.Skipped is set then. line.Args.Target is the target the line
-// goes to.
+// Runs the SUBMIT_CHAT hooks. true when one of them dropped the line. A hook can change
+// line.Args.Target. The text is only decoded when there is a hook and isText is true.
 bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, unsigned long size,
                                    void const* data, ChatID target, int systemID, bool isText);
 
-// The AFTER hooks of SUBMIT_CHAT for a line ServerPluginsSubmitChatBefore filled, dropped or not.
+// Also call it for a dropped line.
 void ServerPluginsSubmitChatAfter(ServerPluginsChatLine& line);

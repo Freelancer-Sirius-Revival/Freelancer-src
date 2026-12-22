@@ -1,5 +1,5 @@
-// PlayerData, the record of one connected client: login and teardown, the character list,
-// select and delete, visits, the cheat detectors, equipment, cash and trade requests.
+// PlayerData, the record of one connected client: login, characters, visits, tests for cheats,
+// equipment, cash and trade requests.
 //
 // Retail: Server.dll, Server\PlayerDB.cpp (class PlayerData).
 
@@ -45,26 +45,24 @@ namespace
     constexpr float USED_PRICE_ROUNDING = 0.4999989867f;
 } // namespace
 
-// The keys of decomp_extended.ini this file reads.
+// From decomp_extended.ini.
 namespace
 {
     constexpr double DEFAULT_MAX_DISTANCE_FROM_ORIGIN = 750000.0;
     constexpr int DEFAULT_MAX_CASH = 999999999;
 
-    // The squared distance from the system origin a player ship may reach in multiplayer
-    // ([Server] max_distance_from_origin).
+    // [Server] max_distance_from_origin, squared
     double s_MaxDistanceFromOriginSq = DEFAULT_MAX_DISTANCE_FROM_ORIGIN * DEFAULT_MAX_DISTANCE_FROM_ORIGIN;
 
-    // The cash ceiling ([Economy] max_cash): GetCash, SetCash and AdjustCash clamp to it,
-    // and every arithmetic path in TotalEquipmentValue saturates at it.
+    // [Economy] max_cash
     int s_MaxCash = DEFAULT_MAX_CASH;
 
-    // In single player, LoginAccount loads an existing Restart.fl ([Saves]
-    // reuse_restart_file); off, it skips the file and writes it anew.
+    // [Saves] reuse_restart_file: single player loads an existing Restart.fl. Otherwise the file
+    // is written again at each login.
     bool s_ReuseRestartFile = false;
 
-    // ShouldQueueVisit counts the visit flags stored for a wreck ([Loot] wreck_loot_once);
-    // off, a stored visit counts as VISIT_SHIPS alone.
+    // [Loot] wreck_loot_once: the stored flags of a wreck count. Otherwise a visited wreck gives
+    // its loot again.
     bool s_WreckLootOnce = true;
 
     const DecompExtended::Key PLAYER_DATA_KEYS[] = {
@@ -101,8 +99,7 @@ namespace
     DecompExtended::Registration s_PlayerDataKeysRegistration(PLAYER_DATA_KEYS);
 } // namespace
 
-// Outside single player, IClient::PushToClient(ClientID, a null packet). RemoteClient's
-// PushToClient takes a null packet as the order to disconnect that client.
+// Disconnects the client in multiplayer.
 // Retail: 0x06d48d20
 void PlayerData::SendClientNullPacket()
 {
@@ -110,12 +107,8 @@ void PlayerData::SendClientNullPacket()
     g_ClientInterface->PushToClient(ClientID, nullptr);
 }
 
-// PlayerData::LoginAccount -- a locked account returns LOGIN_ACCOUNT_LOCKED, a banned one
-// LOGIN_BANNED. The name copy is an unbounded wcscpy.
-// LOGIN_NO_CHARACTER unless the directory is accessible; every saved character loaded
-// (LoadSavedCharacter) makes it LOGIN_ACCEPTED. In single player a missing Restart.fl is
-// created and loaded; in MP the login is logged and the account's directory path stored.
-// The account is looked up a second time at the end (CreateAccount may have inserted it).
+// Loads all saved characters of the account. Single player creates a missing Restart.fl.
+// The account must exist in multiplayer: Account is not tested before its folder is stored.
 // Retail: 0x06d48e80
 LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& info,
                                         unsigned int sessionID)
@@ -152,8 +145,6 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
             int findResult = 0;
             while (findResult == 0)
             {
-                // Without s_ReuseRestartFile, single player leaves the old Restart.fl for
-                // the new one written below.
                 bool const skip = !s_ReuseRestartFile && SinglePlayer() &&
                                   _stricmp(findData.name, restartName) == 0;
                 if (!skip && LoadSavedCharacter(accountDir, findData.name))
@@ -165,7 +156,7 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
                 findResult = _findnext(findHandle, &findData);
             }
         }
-        _findclose(findHandle);                                             // also for -1
+        _findclose(findHandle);
 
         if (SinglePlayer())
         {
@@ -200,28 +191,18 @@ LoginStatus PlayerData::LoginAccount(const char* accountDir, const LoginInfo& in
     return result;
 }
 
-// PlayerData::Teardown -- the prologue that touches other slots and subsystems, then the
-// field wipe.
-//  (a) the OUTBOUND trade request (TradeRequestPartner): a stop-trade-request notice to
-//      the partner with g_Players[ClientID].ShipObjectID (indexed by client id, NOT
-//      session id), and our id pulled out of the partner's inbound list;
-//  (b) every INBOUND request: a requester whose own TradeRequestPartner is set gets the
-//      same notification and its TradeRequestPartner cleared; then the list is erased;
-//  (c) the reputation vibe freed (-1, not 0, is the empty sentinel);
-//  (d) the CAccount marked logged out (ClientID = 0);
-//  (e) SubObjectID::EquipIDMaker::Reset on EquipIDGenerator.
+// Ends the trade requests, frees the reputation and the account, and clears the slot.
 // Retail: 0x06d49230
 void PlayerData::Teardown()
 {
     PlayerDB& db = g_Players;
 
-    // (a) No bounds checks anywhere.
+    // The request of this player.
     if (TradeRequestPartner != 0)
     {
         unsigned int const partner = TradeRequestPartner;
         g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(partner,
                                                                   db[ClientID].ShipObjectID);
-        // A list remove(value): EVERY node equal to our client id goes.
         std::vector<unsigned int>& partnerInbound = db[partner].InboundTradeRequests;
         for (size_t index = 0; index < partnerInbound.size();)
         {
@@ -238,7 +219,7 @@ void PlayerData::Teardown()
         TradeRequestPartner = 0;
     }
 
-    // (b) Each node's session indexes Players raw.
+    // The requests of other players.
     for (size_t index = 0; index < InboundTradeRequests.size(); ++index)
     {
         PlayerData& requesterSlot = db[InboundTradeRequests[index]];
@@ -249,14 +230,12 @@ void PlayerData::Teardown()
     }
     InboundTradeRequests.clear();
 
-    // (c)
     if (RepVibe != NO_VIBE_ID)
     {
         pub::Reputation::Free(RepVibe);
         RepVibe = NO_VIBE_ID;
     }
 
-    // The field wipe. AccountName and both costumes get the 0xcd fill.
     std::memset(AccountName, CLEARED_SLOT_BYTE, sizeof(AccountName));
     SavedCharacters.clear();
     ShipArchetype = 0;
@@ -268,7 +247,6 @@ void PlayerData::Teardown()
     std::memset(&BaseCostume, CLEARED_SLOT_BYTE, sizeof(BaseCostume));
     InitialPos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(InitialOrnt);
-    // 0x29a (666), the fill value.
     Cash = TEARDOWN_CASH;
     NumKills = 0;
     NumMissionSuccesses = 0;
@@ -278,14 +256,13 @@ void PlayerData::Teardown()
     ClientID = 0;
     CheatReported = false;
 
-    // (d) Account itself is NOT cleared.
+    // Account itself stays.
     CAccount* account = Account;
     if (account != nullptr)
     {
         account->ClientID = 0;
     }
 
-    // (e) Reset stores 0x21.
     EquipIDGenerator.Reset();
 
     SystemID = 0;
@@ -299,13 +276,13 @@ void PlayerData::Teardown()
     ExitedBaseID = 0;
     StartingRing.ID = CreateID("NO WHERE");
     SelectedCharacter.Invalidate();
-    // GroupMissionID is left alone.
+    // GroupMissionID stays.
     Group = nullptr;
     GroupMissionSetBy = 0;
     VisitMap.clear();
-    // Not touched: RankLevel, MoneyNeededToNextRank, TotalEarned, the equipment
-    // snapshot, WeaponGroupName, MissionLog, InterfaceState, the pending
-    // visits vector, DifficultyScale, TradeOffer, GroupMissionID.
+    // Some fields keep their values: RankLevel, MoneyNeededToNextRank, TotalEarned, the equipment
+    // snapshot, WeaponGroupName, MissionLog, InterfaceState, the pending visits, DifficultyScale,
+    // TradeOffer and GroupMissionID.
 }
 
 // Retail: 0x06d494f0
@@ -340,15 +317,12 @@ PlayerData::PlayerData()
         Voice[index] = '\0';
     for (size_t index = 0; index < sizeof(AccountName) / sizeof(AccountName[0]); ++index)
         AccountName[index] = L'\0';
-    // Zero Vector, identity 3x3.
     InitialPos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(InitialOrnt);
 }
 
-// PlayerData::CheckPositionBound -- outside single player, a live ship whose squared
-// distance from the origin is strictly greater than s_MaxDistanceFromOriginSq (equal or
-// unordered passes) is destroyed and false returned. The squared distance is summed in
-// double.
+// Destroys the ship of a multiplayer player who is too far from the origin of the system, and
+// returns false.
 // Retail: 0x06d498f0
 bool PlayerData::CheckPositionBound(Vector const* position)
 {
@@ -370,8 +344,7 @@ bool PlayerData::CheckPositionBound(Vector const* position)
 // Helpers local to this file.
 namespace
 {
-    // The character list's sort order. True when newObject goes BEFORE
-    // existing: Restart.fl first, then AutoSave.fl, then the more recent save.
+    // Restart.fl comes first, then AutoSave.fl, then the latest save.
     // Retail: 0x06d49960
     bool CharacterInfoGoesBefore(CharacterSet::CharacterInfo const& newObject,
                                   CharacterSet::CharacterInfo const& existing)
@@ -391,7 +364,7 @@ namespace
     }
 } // namespace
 
-// Saves and leaves the selected multiplayer character before building the sorted list.
+// Saves the selected multiplayer character, and the player leaves the world.
 // Retail: 0x06d499c0
 void PlayerData::BuildCharacterSet(CharacterSet& out)
 {
@@ -399,7 +372,6 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
     {
         AutoSave();
 
-        // The session id is the slot's own ClientID.
         unsigned int const sessionID = ClientID;
         PlayerData& owner = g_Players[sessionID];
 
@@ -422,7 +394,6 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
     sprintf(restartName, "%s.fl", g_RestartFileName);
     sprintf(autoSaveName, "%s.fl", "AutoSave");
 
-    // Every record, in key order.
     for (auto const& [characterID, saved] : SavedCharacters)
     {
         CharacterSet::CharacterInfo* info = new CharacterSet::CharacterInfo();
@@ -436,7 +407,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         info->TimestampLow = saved.TimestampLow;
         info->TimestampHigh = saved.TimestampHigh;
 
-        // The autosave's description becomes L"" and its strid AUTOSAVE_DESCRIP_STRID.
+        // The client shows the text of the id.
         if (info->IsAutoSave)
         {
             info->Description = L"";
@@ -459,8 +430,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         info->BaseCostume.CopyFrom(&saved.BaseCostume);
         info->ComCostume.CopyFrom(&saved.ComCostume);
 
-        // Sorted insert: linked after the node before the first one it goes before;
-        // running off the end appends.
+        // Inserts by CharacterInfoGoesBefore.
         MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
         MetaNode<CharacterSet::CharacterInfo>* previous = nullptr;
         bool placed = false;
@@ -478,16 +448,14 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
             out.Characters.Append(info);
     }
 
-    // The failed-save counter travels with the list and is reset.
     out.SaveFailureCount = SaveFailureCount;
     SaveFailureCount = 0;
 }
 
-// Deselects the current character before checking whether the save can be deleted.
+// false for Restart.fl, which cannot be deleted. The selected character is deselected first.
 // Retail: 0x06d49f60
 bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
 {
-    // Deleting the selected character deselects it first.
     if (SelectedCharacter == id)
         DeselectCharacter(sessionID);
 
@@ -497,13 +465,11 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
         return false;
     PlayerData::SavedCharacter& record = it->second;
 
-    // Restart.fl is never deleted.
     char restartName[sizeof(record.FileName)];
     sprintf(restartName, "%s.fl", g_RestartFileName);
     if (_stricmp(record.FileName, restartName) == 0)
         return false;
 
-    // <accts>\<account dir>\<file name>: the account hash in MP, wcstombs in SP.
     char accountDirName[MAX_PATH];
     if (IsMPServer())
     {
@@ -518,7 +484,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
     char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, record.FileName, nullptr);
 
-    // Lower-cases the RECORD's own file name, in place.
+    // record.FileName changes too.
     _strlwr(record.FileName);
 
     CaseInsensitiveString characterKey(record.FileName);
@@ -536,7 +502,7 @@ bool PlayerData::DestroyCharacter(CharacterID const& id, unsigned int sessionID)
     return true;
 }
 
-// Only a multiplayer server requires an explicit selection.
+// Always true outside a multiplayer server.
 // Retail: 0x06d4a1e0
 bool PlayerData::HasSelectedCharacter() const
 {
@@ -548,11 +514,10 @@ bool PlayerData::HasSelectedCharacter() const
 // Constants local to this file.
 namespace
 {
-    // GetCharacterName's fallback; otherwise the result aliases the vibe's own name buffer.
     const wchar_t CHAT_BAD_NAME[] = L">>>BAD   NAME<<<";
 } // namespace
 
-// Borrows the reputation name or returns the static fallback.
+// Belongs to the reputation of the player.
 // Retail: 0x06d4eda0
 const wchar_t* PlayerData::GetCharacterName() const
 {
@@ -563,13 +528,9 @@ const wchar_t* PlayerData::GetCharacterName() const
     return displayName;
 }
 
-// PlayerData::ReloadShipData -- the name is from the FDUMP text. In single player it
-// FDUMPs and execution CONTINUES. Restores the base hull status
-// and collision groups from the selected character's record (operator[], so a missing
-// record is inserted default), keeps the record's mounted base equipment plus every
-// unmounted shield battery / repair kit / munition / mine / countermeasure currently
-// carried, and writes that list back to the slot and to
-// both of the record's lists.
+// After a death: the ship comes back with the hull and the mounted equipment of the last save on
+// a base, and keeps what it carries of shield batteries, repair kits, ammunition, mines and
+// countermeasures. The result is also the new state of the saved character. Multiplayer only.
 // Retail: 0x06d4a200
 void PlayerData::ReloadShipData()
 {
@@ -601,8 +562,7 @@ void PlayerData::ReloadShipData()
         if (cur->Equipped)
             continue;
         Archetype::CEquipmentArchetype const* const arch = Archetype::GetEquipment(cur->ArchID);
-        // An item whose archetype does not exist (an id from a save file or a client report)
-        // is not kept.
+        // The id comes from a save or a client and can be unknown.
         if (arch == nullptr)
             continue;
         Archetype::AClassType const aClassType = arch->GetClassType();
@@ -622,10 +582,7 @@ void PlayerData::ReloadShipData()
     record.Equipment = Equipment;
 }
 
-// PlayerData::DeselectCharacter -- leaving the world without logging out: logout's system /
-// base / trade teardown, the player-list removal and PLAYER_LOGIN, then the selection is
-// dropped. `this` is only read for SelectedCharacter; everything else goes through
-// g_Players[sessionID].
+// The player leaves the world without a logout. Multiplayer only.
 // Retail: 0x06d4a4a0
 void PlayerData::DeselectCharacter(unsigned int sessionID)
 {
@@ -638,7 +595,7 @@ void PlayerData::DeselectCharacter(unsigned int sessionID)
     PlayerDB_LeaveSystem(owner, sessionID);
     PlayerDB_LeaveBase(owner, sessionID);
 
-    // Vestigial, as in Cleanup / Logout.
+    // Never true, as in PlayerDB::Cleanup.
     unsigned int const systemField = owner.SystemID;
     if (IsSetID(systemField))
     {
@@ -667,10 +624,8 @@ void PlayerData::DeselectCharacter(unsigned int sessionID)
     SelectedCharacter.Buffer[0] = '\0';
 }
 
-// PlayerData::SelectCharacter -- the head and the MP-only front; the shared tail is
-// PlayerData::LoadSelectedCharacter
-// (CharacterFile.cpp). g_Players[sessionID] is recomputed from the argument rather than
-// using `this`.
+// In multiplayer the player first leaves the world with the old character, then he and the other
+// players get each other's names, groups, ranks and systems.
 // Retail: 0x06d4a5d0
 bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
 {
@@ -688,7 +643,6 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
         if (g_Players.IsValid(sessionID) && owner.Group != nullptr)
             ownGroupID = owner.Group->GetID();
 
-        // Only when a character is already selected.
         if (SelectedCharacter.Buffer[0] != '\0')
         {
             PlayerDB_LeaveSystem(owner, sessionID);
@@ -704,12 +658,12 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
             if (owner.TradeOffer != nullptr)
                 GetServerInterface()->TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
 
-            // Re-selecting the same character skips the player-list removal.
+            // Selecting the same character again does not remove the player from the lists.
             if (id != SelectedCharacter)
             {
                 Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
 
-                // The cached group id drops to 0.
+                // The player leaves the group.
                 if (owner.Group != nullptr)
                 {
                     owner.Group->HandleClientLogout(sessionID);
@@ -734,14 +688,13 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
 
         wchar_t const* const recordName = record.Name.c_str();
 
-        // The reputation / player-list exchange with every other session.
         unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
         for (unsigned int other = 1; other <= maxPlayers; ++other)
         {
             if (!g_Players.IsValid(other))
                 continue;
             PlayerData& otherSlot = g_Players[other];
-            // On an MP server, only sessions that have picked a character.
+            // Players without a character are not in the lists.
             if (IsMPServer() && otherSlot.SelectedCharacter.Buffer[0] == '\0')
                 continue;
 
@@ -753,7 +706,6 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
             if (otherSlot.Group != nullptr)
                 otherGroupID = otherSlot.Group->GetID();
 
-            // Tell the selecting session about everyone else.
             if (other != sessionID)
             {
                 wchar_t const* otherName = otherSlot.GetCharacterName();
@@ -765,8 +717,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
                                                                   otherSlot.SystemID);
             }
 
-            // Tell session `other` (the selecting one included) about the new character,
-            // from the RECORD.
+            // Also to the player himself.
             g_ClientInterface->SendServerPlayerListAdd(other, recordName, sessionID, false);
             g_ClientInterface->SendServerMiscObjUpdatePlayerGroup(other, sessionID, ownGroupID);
             g_ClientInterface->SendServerMiscObjUpdateRank(other, sessionID,
@@ -778,7 +729,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
     return LoadSelectedCharacter(record, sessionID);
 }
 
-// Ignore pending visits so one drop cannot suppress the remaining items on the wreck.
+// Pending visits do not count: otherwise the first dropped item would block the others of the
+// wreck.
 // Retail: 0x06d4b200
 bool PlayerData::ShouldQueueVisit(unsigned int solarID, unsigned char flags) const
 {
@@ -808,14 +760,13 @@ void PlayerData::MergeVisitFlags(unsigned int id, unsigned char visitFlags)
     VisitMap[id] |= visitFlags;
 }
 
-// CPlayerGroup and pub::Player::SetMsnID always write both, mission first.
 void PlayerData::SetGroupMission(unsigned int missionID, unsigned int setBy)
 {
     GroupMissionID = missionID;
     GroupMissionSetBy = setBy;
 }
 
-// A recorded drop adds the equipment bit to the solar's initial visit flags.
+// The visit also gets VISIT_EQUIPMENT.
 // Retail: 0x06d4b450
 void PlayerData::FlushPendingVisits()
 {
@@ -826,16 +777,8 @@ void PlayerData::FlushPendingVisits()
     PendingVisits.clear();
 }
 
-// PlayerData::CheckForCheats -- the gate at the top of the save/land record writer
-// (SerializeToFile). Outside single player and unless the CheatReported latch is set, a
-// player in a base is checked by four detectors, in this order:
-//   CHEAT_REASON_EXCEEDS_SHIP_SPECS      EquipmentExceedsShipSpecs
-//   CHEAT_REASON_NOT_SOLD_ON_BASE        EquipmentNotSoldOnBase
-//   CHEAT_REASON_SHIP_RELATED            TotalEquipmentValue (price of the whole
-//                                        EquipDescList against TotalEarned)
-//   CHEAT_REASON_SHIP_CAPACITY_EXCEEDED  HoldOverCapacity
-// A hit reports, sets the latch and sends IClient::PushToClient(ClientID, null). `true`
-// means the caller must stop (latch already set, or a cheat just reported).
+// The tests before a save, for a multiplayer player on a base. true means: do not save. A hit is
+// reported once and disconnects the player.
 
 // Helpers local to this file.
 namespace
@@ -843,7 +786,7 @@ namespace
 
     HPAttachmentType const* GunSpecialChain(unsigned int& outCount)
     {
-        // In store order.
+        // The best comes first.
         static HPAttachmentType const CHAIN[] = {
             HP_TYPE_GUN_SPECIAL10, HP_TYPE_TURRET_SPECIAL10,
             HP_TYPE_GUN_SPECIAL9,  HP_TYPE_TURRET_SPECIAL9,
@@ -859,8 +802,7 @@ namespace
         return CHAIN;
     }
 
-    // Index of type in chain, or count when type is not in it -- including type == 0 ("the
-    // hull has no special hardpoint of this family").
+    // The place in the chain, or count when type is not in it.
     unsigned int HPChainRank(HPAttachmentType const* chain, unsigned int count, HPAttachmentType type)
     {
         for (unsigned int index = 0; index < count; ++index)
@@ -871,7 +813,7 @@ namespace
         return count;
     }
 
-    // The first chain entry the hull declares.
+    // The best type of the hull, or HP_TYPE_NONE.
     HPAttachmentType BestLegalHP(Archetype::CShipArchetype const& hull, HPAttachmentType const* chain,
                                  unsigned int count)
     {
@@ -885,7 +827,7 @@ namespace
 
     HPAttachmentType const* ShieldSpecialChain(unsigned int& outCount)
     {
-        // In store order.
+        // The best comes first.
         static HPAttachmentType const CHAIN[] = {
             HP_TYPE_FIGHTER_SHIELD_SPECIAL10, HP_TYPE_ELITE_SHIELD_SPECIAL10, HP_TYPE_FREIGHTER_SHIELD_SPECIAL10,
             HP_TYPE_FIGHTER_SHIELD_SPECIAL9,  HP_TYPE_ELITE_SHIELD_SPECIAL9,  HP_TYPE_FREIGHTER_SHIELD_SPECIAL9,
@@ -901,8 +843,7 @@ namespace
         return CHAIN;
     }
 
-    // The per-archetype tally, inlined three times in EquipmentNotSoldOnBase: a node only
-    // contributes when its Count is > 0 and < 1000000.
+    // Items with an invalid count do not count.
     int CountArchInList(std::list<EquipDesc> const& items, unsigned int archID)
     {
         int total = 0;
@@ -917,8 +858,7 @@ namespace
         return total;
     }
 
-    // The ship package the base sells (transaction type 0 or 2) whose hull is this ship
-    // archetype, or null.
+    // The ship package with this hull that the base sells, or null.
     CGoodInfo const* BaseShipPackage(BaseData const& data, unsigned int shipArch)
     {
         for (auto const& [goodID, marketGood] : data.Market)
@@ -931,8 +871,7 @@ namespace
                 continue;
             if (good->Category != (unsigned)GOOD_CATEGORY_SHIP)
                 continue;
-            // A ship package without a hull line (modded goods data) names no hull good and
-            // sells no ship.
+            // A package can name no hull in a modified goods file.
             CGoodInfo const* hull = GoodList::FindByID(good->HullGoodID);
             if (hull == nullptr)
                 continue;
@@ -942,10 +881,9 @@ namespace
         return nullptr;
     }
 
-    // The client's dealers credit an item at its full price when its good is stackable or the
-    // item is of their commodity filter (NNItemFilterMode: an archetype with a name whose
-    // hardpoint type is none, commodity or cargo pod, or beyond the known types; the random
-    // missions' loot is one), and at the used fraction otherwise.
+    // The dealers of the client pay the full price for stackable goods and for everything in
+    // their commodity filter (NNItemFilterMode), and the used price for the rest. This must match
+    // the client.
     bool ValuedAtFullPrice(unsigned int archID)
     {
         if (ArchIsCombinable(archID))
@@ -960,7 +898,6 @@ namespace
 
 } // namespace
 
-// The x87 compare makes the cheat strictly-greater.
 // Retail: 0x06d4faa0
 bool PlayerData::HoldOverCapacity() const
 {
@@ -970,14 +907,8 @@ bool PlayerData::HoldOverCapacity() const
     return Equipment.GetCargoSpaceOccupied() > hull->HoldSize;
 }
 
-// The player's whole NET WORTH: cash plus every equipment item priced at the current base
-// as the client's dealers credit it (ValuedAtFullPrice: Count * (int)price; otherwise
-// (int)(Resale::g_UsedEquipmentFraction * price + 0.4999989867f) * Count), plus
-// Resale::g_ShipFraction of the hull's price, every add saturating at s_MaxCash. Worth more
-// than TotalEarned is the cheat.
-// Prices come from pub::Market::GetPrice: the base's stored price
-// ((float)(int)(Price * price_mult), computed at load) on a hit, the nominal CGoodInfo price
-// on a miss.
+// The cash and the value of the ship and its equipment at this base, as the dealers of the client
+// pay for them. The sum stops at s_MaxCash. A value above TotalEarned is a cheat.
 // Retail: 0x06d4faf0
 int PlayerData::TotalEquipmentValue() const
 {
@@ -1005,7 +936,6 @@ int PlayerData::TotalEquipmentValue() const
             value = (int)(Resale::g_UsedEquipmentFraction * price + USED_PRICE_ROUNDING) * item.Count;
         }
 
-        // Either side over the ceiling pins the running total AT the ceiling.
         if (value > s_MaxCash || total > s_MaxCash)
         {
             total = s_MaxCash;
@@ -1026,9 +956,7 @@ int PlayerData::TotalEquipmentValue() const
         if (shipGood != nullptr)
         {
             float hullPrice = 0.0f;
-            // CGoodInfo::ID is the good's OWN id (the market map key,
-            // BaseDataList::LoadMarketData); FindByShipArch returns the
-            // `shiphull` good, which carries the price.
+            // the good of the hull, not the ship package
             pub::Market::GetPrice(CurrentBase, shipGood->ID, hullPrice);
             hullValue = (int)(Resale::g_ShipFraction * hullPrice);
             if (hullValue > s_MaxCash)
@@ -1041,13 +969,8 @@ int PlayerData::TotalEquipmentValue() const
     return total + hullValue;
 }
 
-// Reason 3, "Equipment exceeds ship specs". Two chains of HPAttachmentType: (fighter,
-// elite, freighter) shield-special 10 down to 1, and (gun, turret) special 10 down to 1.
-// An item's INDEX in the chain is its rank; a SMALLER index is a better hardpoint. The
-// hull's budget is the first chain entry GetLegalHps accepts (none: the chain length,
-// worse than anything). Cargo-bay
-// items and unknown archetypes are skipped; a shield generator ranks its hp type, a gun
-// the MAXIMUM of its hp types; beating the hull's rank is cheating.
+// The best hardpoint type of each shield generator and gun must not be better than the best one
+// of the hull. Cargo and unknown equipment are skipped.
 // Retail: 0x06d50120
 bool PlayerData::EquipmentExceedsShipSpecs() const
 {
@@ -1069,7 +992,7 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
 
     for (EquipDesc const& item : Equipment)
     {
-        // Compares the interned Hardpoint POINTER.
+        // by address; hardpoint names are shared strings
         if (item.Hardpoint.Value == cargoBayHP.Value)
             continue;
 
@@ -1106,27 +1029,14 @@ bool PlayerData::EquipmentExceedsShipSpecs() const
     return false;
 }
 
-// Reason 2, "Ship or Equipment not sold on base". The market map is the base's
-// BaseData::Market.
-// Step 1 -- only when the ship archetype differs from the landing snapshot: the base
-// must sell a ship good (GOOD_CATEGORY_SHIP) whose hull good is this archetype, else
-// cheat. On a hit that good's AddonLow list (the default slot; not AddonMid or
-// AddonHigh) is copied.
-// Step 2 -- copy the live EquipDescList; when the ship DID match the snapshot, drop
-// every item the snapshot already knew about.
-// Step 3 -- every survivor must have an archetype (else cheat) and either be sold here
-// (transaction type 0 or 2, the same test pub::Market::GetCommoditiesForSale applies)
-// or not exceed the snapshot's count -- unless the ship changed AND the new ship's addon
-// list contains it. A surplus up to the item's count in the AddonLow lists of the ship
-// packages bought during this visit (AntiCheat::PackageCountThisVisit) came with them: the
-// ship dealer carries a package's equipment over to the next ship bought, and to the ship
-// the player flies when he buys it again.
+// A new ship must be sold here. Every item must be on board since the landing, be sold here,
+// belong to the new ship or come from a ship package bought during this visit. The dealer moves
+// the equipment of a package to the next ship.
 // Retail: 0x06d4fd20
 bool PlayerData::EquipmentNotSoldOnBase() const
 {
     if (CurrentBase == 0)
         return false;
-    // Only FindBase's result is tested (a miss FDUMPs inside it).
     BaseEntry* base = GetBaseDB()->FindBase(CurrentBase);
     if (base == nullptr)
         return false;
@@ -1134,7 +1044,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const
 
     bool const shipUnchanged = (EquipSnapshotArch == ShipArchetype);
 
-    // Stays empty when the ship did not change.
+    // Empty when the ship did not change.
     std::list<EquipDesc> shipAddons;
 
     if (!shipUnchanged)
@@ -1172,7 +1082,7 @@ bool PlayerData::EquipmentNotSoldOnBase() const
                 (it->second.Type == TRANSACTION_BUY_AND_SELL ||
                  it->second.Type == TRANSACTION_SALE_ONLY))
             {
-                continue; // sold here
+                continue;
             }
         }
 
@@ -1181,12 +1091,9 @@ bool PlayerData::EquipmentNotSoldOnBase() const
         if (onBoard <= accounted)
             continue;
 
-        // The ship packages bought during this visit account for the surplus up to their
-        // count.
         if (onBoard - accounted <= AntiCheat::PackageCountThisVisit(ClientID, archID))
             continue;
 
-        // With the ship changed, an item of the new ship's addon list passes as well.
         if (!shipUnchanged && CountArchInList(shipAddons, archID) > 0)
             continue;
         return true;
@@ -1195,17 +1102,16 @@ bool PlayerData::EquipmentNotSoldOnBase() const
     return false;
 }
 
-// A reported session stays blocked from saving until teardown.
+// After a hit the player cannot save until the logout.
 bool PlayerData::CheckForCheats()
 {
     if (SinglePlayer())
         return false;
 
-    // One report per session.
     if (CheatReported)
         return true;
 
-    // The whole check needs a base to price against.
+    // the prices need a base
     if (CurrentBase == 0)
         return false;
 
@@ -1237,21 +1143,16 @@ bool PlayerData::CheckForCheats()
     }
 
     ReportCheat(reason);
-    // A second line with the worth over the earned cash and the items without a source.
+    // Writes a second line with details.
     AntiCheat::ReportDetector(*this, reasonName, (long long)TotalEquipmentValue() - (long long)TotalEarned);
     CheatReported = true;
 
-    // PushToClient(ClientID, NULL).
     if (!SinglePlayer())
         ::g_ClientInterface->PushToClient(ClientID, nullptr);
     return true;
 }
 
-// ===========================================================================
-// PlayerData's equipment-list family -- SetShipArch, LoadEquipment, AddEquipment,
-// RemoveEquipment, ModifyEquipment and SnapshotEquipment. Four of the six open with the MP
-// gate `!IsMPServer() || SelectedCharacter[0] != 0`.
-// ===========================================================================
+// In multiplayer the equipment changes only with a selected character.
 bool PlayerData::EquipGateOpen() const
 {
     if (!IsMPServer())
@@ -1259,23 +1160,17 @@ bool PlayerData::EquipGateOpen() const
     return SelectedCharacter.IsValid();
 }
 
-// CollisionGroups is the hull's undamaged collision group list
-// (GetUndamagedCollisionGroupList).
+// CollisionGroups gets the undamaged groups of the new ship. An unknown ship changes nothing.
 // Retail: 0x06d4ec10
 void PlayerData::SetShipArch(unsigned int shipArch)
 {
-    // A non-zero archetype that does not resolve aborts the whole call, notifications
-    // included.
     if (shipArch != 0 && Archetype::GetShip(shipArch) == nullptr)
         return;
 
-    // Only when the archetype changes: the list is emptied (even when the archetype will
-    // not resolve below), then refilled.
     if (ShipArchetype != shipArch)
     {
         CollisionGroups.clear();
 
-        // The low 30 bits, not the whole dword.
         if (IsSetID(shipArch))
         {
             Archetype::CShipArchetype* const arch = Archetype::GetShip(shipArch);
@@ -1291,17 +1186,14 @@ void PlayerData::SetShipArch(unsigned int shipArch)
         }
     }
 
-    // The store and both notifications are unconditional.
     ShipArchetype = shipArch;
 
-    // FLPACKET_SERVER_SETSHIPARCH.
     g_ClientInterface->SendServerSetShipArch(ClientID, shipArch);
-    // PLAYER_SHIP_ARCH_SET here, NOT the PLAYER_WORTH_CHANGED every other member of this
-    // family broadcasts.
+    // Not PLAYER_WORTH_CHANGED as in the other functions.
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SHIP_ARCH_SET, &ClientID);
 }
 
-// Updates an existing item and reports the worth change to controllers only.
+// The client is not told.
 // Retail: 0x06d4f170
 void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count,
                                   float health, bool equipped)
@@ -1320,30 +1212,26 @@ void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint
         return;
     }
 
-    // Four setters; no SetArchID here.
     item->SetHardpoint(hardpoint);
     item->SetCount(count);
     item->SetStatus(health);
     item->SetEquipped(equipped);
 
-    // No IClient packet on this path, only the controller broadcast.
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
 }
 
-// PlayerData::SetRelativeHealth -- the first argument is a FLOAT: the arch-group damage
-// walker stores CSimple::GetRelativeHealth's result straight into it.
+// notify tells the client.
 // Retail: 0x06d4ed10
 void PlayerData::SetRelativeHealth(float relativeHealth, bool notify)
 {
     RelativeHealth = relativeHealth;
-    // FLPACKET_SERVER_SETHULLSTATUS; the health crosses as its raw bits.
     if (notify)
     {
         g_ClientInterface->SendServerSetHullStatus(ClientID, relativeHealth);
     }
 }
 
-// Assigns missing IDs before sending the replacement equipment list to the client.
+// Items without an id get one. The client gets the whole list.
 // Retail: 0x06d4eeb0
 void PlayerData::LoadEquipment(EquipDescList const& newList)
 {
@@ -1352,7 +1240,6 @@ void PlayerData::LoadEquipment(EquipDescList const& newList)
 
     Equipment = newList;
 
-    // Every element that arrived carrying SUBOBJ_ID_NONE gets a fresh id.
     for (EquipDesc& item : Equipment)
     {
         if (item.ID == SUBOBJ_ID_NONE)
@@ -1361,20 +1248,19 @@ void PlayerData::LoadEquipment(EquipDescList const& newList)
         }
     }
 
-    // FLPACKET_SERVER_SETEQUIPMENT.
     EquipDescVector wire(Equipment);
     g_ClientInterface->SendServerSetEquipment(ClientID, wire);
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
 }
 
-// SubObjectID::EquipIDMaker::CreateEquipID PRE-increments, so the first id after a Reset
-// (0x21) is 0x22.
+// The first id is 0x22.
 unsigned short PlayerData::NextEquipID()
 {
     return EquipIDGenerator.CreateEquipID();
 }
 
-// Reuses the matching cargo stack's ID for combinable goods outside mission cargo.
+// Stackable goods that do not belong to a mission join a stack on board and return its id.
+// SUBOBJ_ID_NONE when the item is refused.
 // Retail: 0x06d4efc0
 unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& hardpoint,
                                          int count, float health, bool equipped,
@@ -1388,8 +1274,7 @@ unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& 
 
     if (ArchIsCombinable(archID) && !mission)
     {
-        // The combinable flag is set BEFORE it is known whether a stack was found, so a
-        // miss still adds combinable; it just gets a fresh id.
+        // Also without a stack on board.
         combine = true;
         EquipDesc const* existing = Equipment.FindMatchingCargo(archID, 0, 1.0f);
         if (existing != nullptr)
@@ -1406,7 +1291,6 @@ unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& 
         equipID = NextEquipID();
     }
 
-    // The six setters. Mission is a plain byte store.
     EquipDesc desc;
     desc.SetArchID(archID);
     desc.SetID(equipID);
@@ -1418,7 +1302,6 @@ unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& 
 
     int const combined = Equipment.AddEquipmentItem(desc, combine);
 
-    // FLPACKET_SERVER_SETADDITEM. The client id goes BY VALUE here.
     if (notify)
     {
         g_ClientInterface->SendServerSetAddItem(ClientID, combined, desc);
@@ -1428,7 +1311,8 @@ unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& 
     return equipID;
 }
 
-// The notify flag controls only the client packet. Controllers also hear about failed removals.
+// notify only affects the client. The controllers get their message even when nothing was
+// removed.
 // Retail: 0x06d4f100
 void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify)
 {
@@ -1437,7 +1321,6 @@ void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify)
 
     int const result = Equipment.RemoveEquipmentItem(id, count);
 
-    // FLPACKET_SERVER_SETREMOVEITEM.
     if (notify)
     {
         g_ClientInterface->SendServerSetRemoveItem(ClientID, result, id, count);
@@ -1446,8 +1329,7 @@ void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify)
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
 }
 
-// PlayerData::RemoveCargo -- find the matching cargo (a miss FDUMPs and returns), then
-// RemoveEquipment.
+// Nothing happens when the player does not have the cargo.
 // Retail: 0x06d4f260
 void PlayerData::RemoveCargo(unsigned int archID, int count, float health, bool notify)
 {
@@ -1462,7 +1344,7 @@ void PlayerData::RemoveCargo(unsigned int archID, int count, float health, bool 
     RemoveEquipment(found->ID, count, notify);
 }
 
-// PlayerData::SetCollisionGroups -- no gate and no controller broadcast.
+// The controllers are not told.
 // Retail: 0x06d4f320
 void PlayerData::SetCollisionGroups(std::list<CollisionGroupDesc> const& groups)
 {
@@ -1472,9 +1354,7 @@ void PlayerData::SetCollisionGroups(std::list<CollisionGroupDesc> const& groups)
     g_ClientInterface->SendServerSetCollisionGroups(ClientID, CollisionGroups);
 }
 
-// ===========================================================================
-// PlayerData::SetCollisionGroupHealth. health is the group's relative health.
-// ===========================================================================
+// health is relative. An unknown group is ignored.
 // Retail: 0x06d4f430
 void PlayerData::SetCollisionGroupHealth(unsigned short groupID, float health)
 {
@@ -1486,10 +1366,9 @@ void PlayerData::SetCollisionGroupHealth(unsigned short groupID, float health)
             return;
         }
     }
-    // An absent id falls off the end of the walk with no diagnostic at all.
 }
 
-// PlayerData::GetCash -- clamped on the way out, never written back.
+// Between 0 and s_MaxCash.
 // Retail: 0x06d4f460
 int PlayerData::GetCash() const
 {
@@ -1501,7 +1380,7 @@ int PlayerData::GetCash() const
     return cash;
 }
 
-// PlayerData::SetCash -- the MP selected-character gate, then clamp and store.
+// Limits the amount to 0..s_MaxCash. In multiplayer only with a selected character.
 // Retail: 0x06d4f480
 void PlayerData::SetCash(int cash)
 {
@@ -1516,8 +1395,7 @@ void PlayerData::SetCash(int cash)
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_WORTH_CHANGED, &ClientID);
 }
 
-// PlayerData::AdjustCash -- TotalEarned is bumped BEFORE the MP gate.
-// pub::Player::AdjustCash inlines it with true.
+// countEarned adds the amount to TotalEarned, even when the cash does not change.
 // Retail: 0x06d4f4e0
 void PlayerData::AdjustCash(int amount, bool countEarned)
 {
@@ -1541,7 +1419,7 @@ void PlayerData::ResetTotalEarned()
     TotalEarned = TotalEquipmentValue();
 }
 
-// Keeps the ship and its equipment as they were on base entry for subsequent comparisons.
+// The state at the landing, for EquipmentNotSoldOnBase.
 // Retail: 0x06d4fc30
 void PlayerData::SnapshotEquipment()
 {
@@ -1549,10 +1427,7 @@ void PlayerData::SnapshotEquipment()
     EquipSnapshot = Equipment;
 }
 
-// PlayerData::SetTradeRequest -- called only from IServerImpl::RequestTrade.
-// CancelTradeRequest(true), then -- only when the TARGET slot has a client (no range check
-// on the id) -- MY client id appended to its inbound list, TradeRequestPartner = target
-// and the request-trade notice to the target.
+// Replaces an earlier request. targetID is not tested.
 // Retail: 0x06d50920
 void PlayerData::SetTradeRequest(unsigned int targetID)
 {
@@ -1567,16 +1442,14 @@ void PlayerData::SetTradeRequest(unsigned int targetID)
     g_ClientInterface->SendCommonPlayerTradeRequestTrade(targetID, ShipObjectID);
 }
 
-// PlayerData::CancelTradeRequest -- tells the OUTBOUND partner (TradeRequestPartner) the
-// request is gone, optionally removes MY client id from the partner's inbound list, and
-// clears TradeRequestPartner.
+// dropPartnerEntry also removes the request from the list of the partner.
 // Retail: 0x06d50a40
 void PlayerData::CancelTradeRequest(bool dropPartnerEntry)
 {
     if (TradeRequestPartner == 0)
         return;
 
-    // MY ship object id, not the partner's.
+    // the ship of this player
     g_ClientInterface->SendCommonPlayerTradeStopTradeRequest(TradeRequestPartner,
                                                                 ShipObjectID);
 
@@ -1600,7 +1473,6 @@ void PlayerData::CancelTradeRequest(bool dropPartnerEntry)
     TradeRequestPartner = 0;
 }
 
-// PlayerData::TerminateTrade -- four call sites, one of them StarSystem::OnObjectDestroyed.
 // Retail: 0x06d50af0
 void PlayerData::TerminateTrade()
 {

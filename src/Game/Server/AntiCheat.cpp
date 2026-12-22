@@ -39,7 +39,6 @@
 #include <string>
 #include <vector>
 
-// The keys of decomp_extended.ini this file reads, and the state of each session.
 namespace
 {
     constexpr double DEFAULT_MARGIN_PERCENT = 100.0;
@@ -50,17 +49,16 @@ namespace
     constexpr int MAX_REPORTED_ITEM_CHARS = 400;
     constexpr double RATE_GRACE_SECONDS = 1.0;
 
-    // Measured values are logged at all ([AntiCheat] log_measured).
+    // [AntiCheat] log_measured: measured values are logged.
     bool s_LogMeasured = true;
-    // How far a measured value may exceed the server's value before it is logged, in percent.
+    // In percent above the value of the server.
     double s_HitRateMargin = DEFAULT_MARGIN_PERCENT;
     double s_HitRangeMargin = DEFAULT_MARGIN_PERCENT;
     double s_MiningRateMargin = DEFAULT_MARGIN_PERCENT;
     double s_SpeedMargin = DEFAULT_MARGIN_PERCENT;
     double s_TeleportMargin = DEFAULT_MARGIN_PERCENT;
     double s_TradeDistanceMargin = DEFAULT_MARGIN_PERCENT;
-    // How far a mined asteroid may lie from the reporting ship and outside its loot zone
-    // ([AntiCheat] mining_report_distance).
+    // [AntiCheat] mining_report_distance: from the ship and from the loot zone.
     float s_MiningReportDistance = DEFAULT_MINING_REPORT_DISTANCE;
 
     const DecompExtended::Key ANTI_CHEAT_KEYS[] = {
@@ -113,62 +111,62 @@ namespace
 
     DecompExtended::Registration s_AntiCheatKeysRegistration(ANTI_CHEAT_KEYS);
 
-    // Seconds over which hit and mining reports are counted.
+    // Hits and mining reports are counted over this time, in seconds.
     const double RATE_WINDOW = 10.0;
-    // Seconds after a change of a session's system, base or ship in which a report naming the
-    // old one is accepted or ignored without a line.
+    // For this time after a change of system, base or ship, reports about the old one are not
+    // logged. In seconds.
     const double LOCATION_GRACE = 10.0;
-    // Seconds after a launch, a jump or a trade lane in which the ship's motion is not measured.
+    // For this time after a launch, a jump or a trade lane the motion is not measured. In
+    // seconds.
     const double MOTION_QUIET = 10.0;
-    // Seconds over which the average speed is measured.
+    // The average speed is measured over this time, in seconds.
     const double SPEED_WINDOW = 2.0;
-    // Position reports kept for the speed measure, and the client time a kept report is at
-    // least apart from the one before.
+    // Reports kept for the speed, and the least time between two of them in seconds of the
+    // client.
     const size_t MAX_MOTION_SAMPLES = 64;
     const double MIN_SAMPLE_STEP = 0.05;
-    // Metres a position report may stray beyond cruise speed times the time since the last one.
+    // A position may be this far beyond cruise speed times the elapsed time.
     const double TELEPORT_SLACK = 50.0;
-    // Metres a hit may lie beyond the gun's range or the hit object's radius, for lag.
+    // A hit may be this far beyond the range of the gun and the radius of the object, because of
+    // the delay of the network.
     const double RANGE_SLACK = 100.0;
-    // The default of the client's [Trade] max_distance: the distance up to which it trades.
+    // The default of [Trade] max_distance.
     const double TRADE_DISTANCE = 1500.0;
-    // Seconds before a higher hull health within which a cash request makes it a repair.
+    // A repair needs a cash request within this time before it, in seconds.
     const double REPAIR_PAYMENT_WINDOW = 5.0;
-    // The default of the client's [Market] max_good_price, the highest unit price it charges.
+    // The default of [Market] max_good_price of the client.
     const float CLIENT_MAX_GOOD_PRICE = 9999999.0f;
-    // The rounding term of the client's used-equipment price.
+    // The client adds it to the price of used equipment before it cuts the fraction.
     const double USED_PRICE_ROUNDING = 0.4999989867210388;
-    // The squared length an orientation quaternion lies within.
+    // Limits of a valid orientation.
     const double MIN_QUATERNION_LENGTH_SQ = 0.81;
     const double MAX_QUATERNION_LENGTH_SQ = 1.21;
-    // Seconds after a package's cash request within which the market purchase of its ammo
-    // counts as part of it. The client sends both at once; a later purchase of that ammo is the
-    // player's own.
+    // Ammo bought within this time after the payment of a package belongs to it, in seconds.
     const double AMMO_PURCHASE_WINDOW = 2.0;
-    // Lines one session may write per second; the rest are counted and summed up in one line.
+    // Lines per second and session; one line gives the number of the others.
     const unsigned int LINES_PER_SECOND = 5;
 
-    // A purchase the server saw (GFGoodBuy) and whose cash request it expects next.
+    // A purchase whose cash request is still to come.
     struct PendingBuy
     {
         bool Active = false;
-        // At the player's base, not a ship, a count the client can send.
+        // The server can compute the price: a good for sale at the player's base, no ship.
         bool Contained = false;
-        // The good comes with an ammo package.
+        // The good comes with ammo.
         bool Package = false;
         unsigned int BaseID = 0;
         unsigned int GoodID = 0;
         unsigned int Count = 0;
     };
 
-    // The ammo of a package whose launcher the cash request paid. The client buys it from the
-    // market right after the cash request and then adds it; it is charged when it is added.
+    // Ammo that comes with a launcher. The client buys it after the payment of the launcher and
+    // then adds it; it is charged when it is added.
     struct PendingAmmo
     {
         bool Active = false;
-        // The market purchase of the ammo was seen.
+        // The purchase has arrived.
         bool Bought = false;
-        // When the launcher's cash request arrived.
+        // When the launcher was paid.
         double PaidAt = 0.0;
         unsigned int ArchID = 0;
         unsigned int GoodID = 0;
@@ -176,8 +174,8 @@ namespace
         int MaxCount = 0;
     };
 
-    // A sale: the client's cash claim, then GFGoodSell, then the item's removal. The claim is
-    // held until the removal pays it.
+    // A sale. The client sends the cash request, then GFGoodSell, then the removal of the item.
+    // The money is held until the removal.
     struct PendingSale
     {
         bool Active = false;
@@ -196,15 +194,14 @@ namespace
 
     struct SessionState
     {
-        // Hits so far per check.
+        // By the name of the test.
         std::map<std::string, unsigned int> Hits;
-        // The second of the server clock lines were last written in, their count, and the lines
-        // held back since.
+        // The line limit: the current second, its lines and those that were left out.
         long long LineSecond = -1;
         unsigned int LinesInSecond = 0;
         unsigned int Suppressed = 0;
 
-        // The system, base and ship last seen, the ones before, and when they changed.
+        // The current and the previous place and ship, with the time of the change.
         unsigned int KnownSystemID = 0;
         unsigned int KnownBaseID = 0;
         unsigned int PreviousSystemID = 0;
@@ -213,18 +210,17 @@ namespace
         unsigned int PreviousShipID = 0;
         double ShipChangedAt = 0.0;
 
-        // The munition archetypes of every launcher the ship carried since its launch.
+        // What the launchers of the ship can fire, also those lost since the launch.
         std::set<unsigned int> Munitions;
-        // Server times of hit reports of the own ship's shots and of mining reports.
+        // Times of the server: hits by the own ship and mining reports.
         std::deque<double> HitTimes;
         std::deque<double> MiningTimes;
 
-        // Position reports of the ship (client time), and when motion is measured again.
+        // Positions with the time of the client, and when the measure starts again.
         std::deque<MotionSample> Motion;
         bool InLane = false;
         double MotionQuietUntil = 0.0;
-        // An admin teleport the server carried out and whose arrival report it expects: the
-        // target and when it was sent.
+        // The ship was moved by an admin and its new position is still to come.
         bool TeleportPending = false;
         Vector TeleportTarget = {0.0f, 0.0f, 0.0f};
         double TeleportAt = 0.0;
@@ -232,9 +228,9 @@ namespace
         PendingBuy Buy;
         PendingAmmo Ammo;
         PendingSale Sale;
-        // When the client last sent a cash request in a base.
+        // The last cash request on a base.
         double LastPaymentAt = NO_PAYMENT_TIME;
-        // The ship packages bought during the current base visit: good id, purchases.
+        // The ship packages bought since the landing, with their number.
         std::map<unsigned int, unsigned int> VisitPackages;
     };
 
@@ -245,7 +241,7 @@ namespace
         return g_ElapsedTimeAccum;
     }
 
-    // Printable ASCII only: a name the client chose cannot break or forge a log line.
+    // Only printable ASCII, so that a name cannot forge a line of the log.
     std::string Narrow(wchar_t const* text)
     {
         std::string out;
@@ -258,7 +254,6 @@ namespace
         return out;
     }
 
-    // The character and account name of a player, as the cheat report gives them.
     void PlayerNames(PlayerData const& player, std::string& character, std::string& account)
     {
         FmtStr nameA;
@@ -282,8 +277,7 @@ namespace
                 account.c_str(), sessionID, text);
     }
 
-    // Starts a new second of the session's line budget; the lines held back in the last one are
-    // summed up in one line.
+    // Starts a new second and writes how many lines the last one has left out.
     void StartLineSecond(SessionState& state, unsigned int sessionID)
     {
         long long const second = (long long)std::floor(Now());
@@ -300,7 +294,7 @@ namespace
         PrintLine(sessionID, "log_limit", text);
     }
 
-    // Writes a line within the session's budget of LINES_PER_SECOND.
+    // Writes the line unless LINES_PER_SECOND is reached.
     void WriteLine(unsigned int sessionID, char const* check, char const* text)
     {
         SessionState& state = s_Sessions[sessionID];
@@ -314,7 +308,7 @@ namespace
         PrintLine(sessionID, check, text);
     }
 
-    // Counts a hit of check and writes the first one and every 100th after it.
+    // Writes the first hit of a test and then every 100th.
     void Report(char const* kind, unsigned int sessionID, char const* check, char const* format,
                 va_list args)
     {
@@ -330,7 +324,7 @@ namespace
         WriteLine(sessionID, check, text);
     }
 
-    // A report a stock client cannot send.
+    // For reports that a client without changes cannot send.
     void ReportImpossible(unsigned int sessionID, char const* check, char const* format, ...)
     {
         va_list args;
@@ -339,7 +333,7 @@ namespace
         va_end(args);
     }
 
-    // A value over what the server computes; the report is kept.
+    // For values above those of the server. The report is accepted.
     void ReportMeasured(unsigned int sessionID, char const* check, char const* format, ...)
     {
         if (!s_LogMeasured)
@@ -350,7 +344,7 @@ namespace
         va_end(args);
     }
 
-    // A report the server keeps and only records.
+    // For reports that are accepted and only logged.
     void ReportObserved(unsigned int sessionID, char const* check, char const* format, ...)
     {
         va_list args;
@@ -359,7 +353,7 @@ namespace
         va_end(args);
     }
 
-    // True once the player's system and base have stayed the same for LOCATION_GRACE seconds.
+    // Whether the player has been in the same place for LOCATION_GRACE seconds.
     bool LocationSettled(SessionState& state, PlayerData const& player)
     {
         double const now = Now();
@@ -373,8 +367,7 @@ namespace
         return now - state.LocationChangedAt >= LOCATION_GRACE;
     }
 
-    // True when shipID is the player's ship, or the one it had until less than LOCATION_GRACE
-    // seconds ago (a report sent just before the ship died or landed).
+    // Whether shipID is the player's ship or was it until a few seconds ago.
     bool IsRecentShip(SessionState& state, PlayerData const& player, unsigned int shipID)
     {
         if (state.KnownShipID != player.ShipObjectID)
@@ -388,8 +381,7 @@ namespace
         return shipID == state.PreviousShipID && Now() - state.ShipChangedAt < LOCATION_GRACE;
     }
 
-    // The player owning obj, as the client tests it: an object that is no CSimple counts as the
-    // sender's.
+    // An object that is no CSimple belongs to the sender, as in the client.
     unsigned int OwnerOf(CSrvGameObject const* obj, unsigned int sessionID)
     {
         CSimple const* const simple = obj->Csimple();
@@ -409,8 +401,8 @@ namespace
         return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
     }
 
-    // A station can have no render extent on the server. Its physical bounds include
-    // attached parts and need not be centred on the model origin.
+    // A station can have no radius for display on the server. The physical bounds include
+    // attached parts, and their centre can differ from the position.
     double HitObjectRadius(CObject const& object, Vector& center)
     {
         if (object.BodyPtr != nullptr)
@@ -425,8 +417,8 @@ namespace
         return radius > 0.0f && std::isfinite(radius) ? radius : 0.0;
     }
 
-    // Adds the munitions of every launcher obj carries (destroyed ones included) to munitions
-    // and returns the projectiles per second they fire together.
+    // Adds the munitions of all launchers, also destroyed ones, and returns their shots per
+    // second.
     double ScanLaunchers(CSrvGameObject const* obj, std::set<unsigned int>& munitions)
     {
         CEqObj* const eqobj = obj->Ceqobj();
@@ -450,7 +442,7 @@ namespace
         return rate;
     }
 
-    // The longest range of obj's guns that fire munitionID; 0 when no gun fires it.
+    // The longest range of the guns that fire the munition, 0 for none.
     double GunRange(CSrvGameObject const* obj, unsigned int munitionID)
     {
         CEqObj* const eqobj = obj->Ceqobj();
@@ -474,7 +466,7 @@ namespace
         return range;
     }
 
-    // Logs when more reports arrived within RATE_WINDOW than perSecond allows.
+    // Logs more reports within RATE_WINDOW than perSecond allows.
     void MeasureRate(std::deque<double>& times, double perSecond, double margin, unsigned int sessionID,
                      char const* check)
     {
@@ -484,16 +476,15 @@ namespace
             times.pop_front();
         if (perSecond <= 0.0)
             return;
-        // One second more for reports that arrive together.
+        // One second more, for reports that arrive together.
         double const allowed = (RATE_WINDOW + RATE_GRACE_SECONDS) * perSecond * (1.0 + margin / 100.0);
         if ((double)times.size() > allowed)
             ReportMeasured(sessionID, check, "%u reports in %.0f s, %.1f allowed", (unsigned int)times.size(),
                            RATE_WINDOW, allowed);
     }
 
-    // The unit price the stock client charges at baseID for goodID, when the server can compute
-    // it: the base has no price variance (the client's price is then the stored price, truncated)
-    // and the price lies within the client's limits.
+    // The price that the client charges, if the server can compute it: the base must not have a
+    // price variance.
     bool ContainedUnitPrice(PlayerData const& player, unsigned int baseID, unsigned int goodID, int& price)
     {
         if (baseID == 0 || baseID != player.CurrentBase)
@@ -514,7 +505,7 @@ namespace
         return true;
     }
 
-    // The base's price of the good of archetype archID, 0 when it has none.
+    // 0 without a price.
     double ArchPrice(unsigned int baseID, unsigned int archID)
     {
         CGoodInfo const* const good = GoodList::FindByArchetype(archID);
@@ -526,11 +517,9 @@ namespace
         return (double)value;
     }
 
-    // The most a ship purchase can raise the balance by: the full value of the old hull and of
-    // the old loadout at the base's prices, and of the new package's equipment, which the
-    // dealer credits when it stays with the dealer. The resale fractions count at least 1. At a
-    // base with a price variance v the client's prices reach the stored price times 1 + |v|, so
-    // the prices count that much.
+    // The most that the purchase of a ship can add to the cash: the full value of the old ship,
+    // its equipment and the equipment of the new one, which the dealer can keep. A variance of
+    // the prices at the base is added.
     double ShipTradeBound(PlayerData const& player, CGoodInfo const& package)
     {
         unsigned int const baseID = player.CurrentBase;
@@ -555,12 +544,10 @@ namespace
         return bound;
     }
 
-    // What a sale pays when its item is removed. A removal whose item, good or count differ
-    // from the sale GFGoodSell announced, or a sale at another base, is logged and pays the
-    // claim, and so does a sale the server cannot price. Otherwise a stackable item sells at
-    // the full price. Any other item sells at the full price or, when the client counts it as
-    // used, at the used price scaled by its health; the server does not know which, so it pays
-    // the claim up to the higher of the two at full health.
+    // What a sale pays. A stackable item gets its full price. For any other item the server does
+    // not know whether the client counts it as used, so it pays the claim, up to the higher of
+    // the two prices. When the removed item does not fit the sale, or the price is unknown, it
+    // logs that and pays the claim.
     int SaleAmount(PlayerData& player, PendingSale const& sale, unsigned short equipID, int count,
                    unsigned int sessionID)
     {
@@ -594,8 +581,7 @@ namespace
         return amount;
     }
 
-    // Ends a held sale payment that no sale completed: it is not paid, and logged with what
-    // ended it.
+    // A sale whose item was not removed is not paid.
     void DropSale(SessionState& state, unsigned int sessionID, char const* cause)
     {
         PendingSale const sale = state.Sale;
@@ -605,7 +591,7 @@ namespace
         ReportObserved(sessionID, "cash_no_sale", "claimed %d, not paid: %s", sale.Claim, cause);
     }
 
-    // The player's own state, or null outside multiplayer or for a session without a player.
+    // null in single player and for a session without a player.
     SessionState* MultiplayerState(unsigned int sessionID)
     {
         if (SinglePlayer())
@@ -615,7 +601,7 @@ namespace
         return &s_Sessions[sessionID];
     }
 
-    // The session whose packet is being handled, when it has a player.
+    // The client whose packet is being handled, 0 for none.
     unsigned int Sender()
     {
         if (SinglePlayer())
@@ -696,8 +682,8 @@ bool AcceptObjCollision(SPObjCollisionInfo const& info, CSrvGameObject* target, 
 {
     if (SinglePlayer())
         return true;
-    // The stock client sends this only for objects it owns, with a damage computed from speeds
-    // and masses (finite, not negative).
+    // A client without changes sends this only for its own objects and with a damage that is
+    // finite and not negative.
     unsigned int const owner = OwnerOf(target, sessionID);
     float const damage = info.Damage;
     if (owner != sessionID)
@@ -736,8 +722,8 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
         return true;
     PlayerData& player = g_Players[sessionID];
 
-    // A stock client reports the hits of its own ship's shots, and missile hits on objects it
-    // owns.
+    // A client without changes reports hits of its own ship, and missiles that hit its own
+    // objects.
     bool const ownShipAttacks = info.AttackerID == player.ShipObjectID;
     unsigned int const victimOwner = OwnerOf(victim, sessionID);
     if (!ownShipAttacks && victimOwner != sessionID)
@@ -750,8 +736,7 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
 
     if (!ownShipAttacks)
     {
-        // Another object's missile: that object should carry a launcher of it. Its launcher may
-        // have been destroyed and removed while the missile flew, so this is only recorded.
+        // The launcher of the missile can have been destroyed meanwhile, so this is only logged.
         CSrvGameObject const* const attacker = Server_LookupGameObject(info.AttackerID);
         if (attacker == nullptr || attacker->Ceqobj() == nullptr)
             return true;
@@ -778,8 +763,8 @@ bool AcceptMunitionCollision(SPMunitionCollisionInfo const& info, CSrvGameObject
 
     MeasureRate(state->HitTimes, rate, s_HitRateMargin, sessionID, "hit_rate");
 
-    // The hit object's surface against the gun's range, and the reported impact point against
-    // the hit object, both as the server holds the objects.
+    // Compares the distance to the hit object with the range of the gun, and the point of the hit
+    // with the object.
     double const range = GunRange(ship, info.ProjectileArchID);
     CObject const* const shipObj = ship->Cobj();
     CObject const* const victimObj = victim->Cobj();
@@ -812,9 +797,8 @@ bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned 
         return false;
     PlayerData& player = g_Players[sessionID];
 
-    // A stock client reports from space, in the system it flies in. Reports sent before the
-    // server moved the player (a forced landing in another system) still name the old system
-    // for a few seconds; they are handled as before, in the system they name.
+    // The player must be in space in this system. After the server has moved the player, reports
+    // about the old system are accepted for a few seconds.
     bool const settled = LocationSettled(*state, player);
     bool const inSpaceHere = !IsSetID(player.CurrentBase) && systemID == player.SystemID;
     bool const lateReport = !settled && systemID == state->PreviousSystemID && systemID != 0;
@@ -831,7 +815,7 @@ bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned 
         return false;
     }
 
-    // The mined asteroid flies near the camera, so near the ship.
+    // The client creates asteroids only near the ship.
     CSrvGameObject const* const ship = IsSetID(player.ShipObjectID)
                                            ? Server_LookupGameObject(player.ShipObjectID)
                                            : nullptr;
@@ -846,9 +830,8 @@ bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned 
         }
     }
 
-    // A lootable zone of the system near the position drops this loot. The client's count is
-    // min + roll * (max - min) / detail scale with a detail scale of at least 0.5, so it lies
-    // within min and 2 * max - min.
+    // A zone near the position must drop this loot. The client computes min + roll * (max - min)
+    // / detail with a detail of at least 0.5, so the count is between min and 2 * max - min.
     for (Universe::IZone const* zone = Universe::FirstZone(systemID); zone != nullptr;
          zone = Universe::NextZone(zone))
     {
@@ -886,7 +869,7 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject* obj, unsigned 
         return false;
     PlayerData& player = g_Players[sessionID];
 
-    // The stock client sends the position of its own ship only.
+    // A client without changes sends only its own ship.
     CObject const* const cobj = obj->Cobj();
     unsigned int const owner = OwnerOf(obj, 0);
     if (cobj == nullptr || !IsObjectClass(cobj, CObject::CLASS_SHIP) || owner != sessionID)
@@ -904,15 +887,13 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject* obj, unsigned 
         return false;
     }
 
-    // Speed and position jumps, against cruise speed. Not in a trade lane, nor in the seconds
-    // after a launch, a lane, a jump or a landing.
+    // Not in a trade lane and not shortly after a launch, a jump or a landing.
     bool const settled = LocationSettled(*state, player);
     double const now = Now();
     double const bound = (double)EngineEquipConsts::g_CruisingSpeed;
 
-    // The first report near the target of an admin teleport starts the measure again, so the
-    // jump is not logged. Reports from before the jump are measured as usual; after
-    // LOCATION_GRACE seconds without the arrival the expectation is dropped.
+    // After an admin teleport the measure starts again at the first position near the target. The
+    // wait ends after LOCATION_GRACE seconds.
     if (state->TeleportPending)
     {
         double const elapsed = now - state->TeleportAt;
@@ -937,7 +918,7 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject* obj, unsigned 
     if (!state->Motion.empty())
     {
         double const dt = time - state->Motion.back().Time;
-        // The client's clock starts again with every ship; a pause starts the measure again.
+        // The clock of the client starts again with every ship.
         if (!(dt > 0.0) || dt > RATE_WINDOW)
             state->Motion.clear();
     }
@@ -949,7 +930,7 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject* obj, unsigned 
         double const allowed = bound * dt * (1.0 + s_TeleportMargin / 100.0) + TELEPORT_SLACK;
         if (step > allowed)
             ReportMeasured(sessionID, "teleport", "%.0f m in %.2f s, %.0f m allowed", step, dt, allowed);
-        // A report too soon after the kept one is measured but not kept.
+        // Too soon after the last one: measured, but not kept.
         if (dt < MIN_SAMPLE_STEP)
             return true;
     }
@@ -959,7 +940,7 @@ bool AcceptObjUpdate(SPObjUpdateInfo const& info, CSrvGameObject* obj, unsigned 
     state->Motion.push_back(sample);
     if (state->Motion.size() > MAX_MOTION_SAMPLES)
         state->Motion.pop_front();
-    // The oldest sample kept is the newest one at least SPEED_WINDOW old.
+    // Keeps the newest sample that is at least SPEED_WINDOW old as the first one.
     while (state->Motion.size() > 2 && time - state->Motion[1].Time >= SPEED_WINDOW)
         state->Motion.pop_front();
     MotionSample const& first = state->Motion.front();
@@ -984,8 +965,7 @@ unsigned int QueuedDockBase(unsigned int baseID, unsigned int sessionID)
         IsSetID(shipID) ? SysDB_LookupSystem(player.SystemID) : nullptr;
     if (system != nullptr)
     {
-        // The dock queue of a solar holds the ship from the dock request until it lands; the
-        // server lands it once it is inside the docking sphere.
+        // A solar has the ship in its dock queue from the request until the landing.
         std::list<CSrvGameObject*> solars;
         system->CollectDockableSolars(solars, 0);
         for (CSrvGameObject const* object : solars)
@@ -1026,8 +1006,7 @@ void ObserveCompletion(char const* check, unsigned int objectID)
     PlayerData& player = g_Players[sender];
     if (objectID == player.ShipObjectID)
         return;
-    // The client completes the launches and jumps of every ship it shows, all in its system;
-    // shortly after the server moved the player, they may come from the old one.
+    // The client reports the launches and jumps of all ships in its system.
     if (!LocationSettled(s_Sessions[sender], player))
         return;
     CSrvGameObject* obj = nullptr;
@@ -1060,7 +1039,6 @@ void ObserveHullStatus(unsigned int sessionID, float oldHealth, float newHealth)
         return;
     if (!(newHealth > oldHealth + REPAIR_HEALTH_TOLERANCE))
         return;
-    // A repair or a ship purchase sends its cash request first, whatever the amount.
     if (Now() - state->LastPaymentAt <= REPAIR_PAYMENT_WINDOW)
         return;
     ReportObserved(sessionID, "repair", "hull %.3f to %.3f with no cash request", (double)oldHealth,
@@ -1083,7 +1061,7 @@ void MeasureTradeDistance(unsigned int sessionID, CSrvGameObject* ownShip, CSrvG
 
 void ReportDetector(PlayerData const& player, char const* reason, long long surplus)
 {
-    // The archetypes the player has more of than at base entry.
+    // What the player has more of than at the landing.
     std::map<unsigned int, long long> counts;
     for (EquipDesc const& item : player.Equipment)
         counts[item.ArchID] += item.Count;
@@ -1134,8 +1112,7 @@ void OnGoodBuy(GFGoodBuyInfo const& info, unsigned int sessionID)
     PlayerData& player = g_Players[sessionID];
     DropSale(*state, sessionID, "a purchase followed");
 
-    // The ammo of a package just paid for, bought right after the cash request: its count
-    // limits the count to be charged.
+    // The ammo of a package that has just been paid: its count limits what is charged.
     if (state->Ammo.Active && !state->Ammo.Bought && info.GoodID == state->Ammo.GoodID &&
         info.BaseID == state->Ammo.BaseID && Now() - state->Ammo.PaidAt <= AMMO_PURCHASE_WINDOW)
     {
@@ -1191,10 +1168,8 @@ bool CashChange(int& delta, unsigned int sessionID)
     DropSale(*state, sessionID, "another cash request followed");
     state->LastPaymentAt = Now();
 
-    // The cash request right after a purchase the server can price: the unit price times the
-    // count, as the client computes it. The ammo of a package is charged when it is added, at
-    // the count added, so nothing is held: a sequence that stops before the ammo arrives has
-    // paid for the launcher only.
+    // The payment of a purchase whose price the server knows. Ammo of a package is charged when
+    // it is added.
     if (buy.Active && buy.Contained)
     {
         int price = 0;
@@ -1227,8 +1202,7 @@ bool CashChange(int& delta, unsigned int sessionID)
         return true;
     }
 
-    // A gain is a sale's payment. The client sends GFGoodSell and the sold item's removal right
-    // after it; the removal pays it (OnRemoveItem).
+    // The payment of a sale. OnRemoveItem pays it.
     if (delta <= 0)
         return true;
     state->Sale.Active = true;
@@ -1248,8 +1222,7 @@ bool AcceptSetCash(int& cash, unsigned int sessionID)
     DropSale(*state, sessionID, "a ship purchase followed");
     state->LastPaymentAt = Now();
 
-    // The stock client sets its cash only when it buys a ship, right after the purchase of the
-    // ship package at the player's base.
+    // A client without changes sets the cash only when it buys a ship.
     CGoodInfo const* const package = buy.Active ? GoodList::FindByID(buy.GoodID) : nullptr;
     if (package == nullptr || package->Category != (unsigned)GOOD_CATEGORY_SHIP || buy.BaseID == 0 ||
         buy.BaseID != player.CurrentBase)
@@ -1257,8 +1230,7 @@ bool AcceptSetCash(int& cash, unsigned int sessionID)
         ReportImpossible(sessionID, "set_cash", "cash %d outside a ship purchase", cash);
         return false;
     }
-    // The purchase is taken: its package's equipment has a source at this base until the
-    // visit ends (PackageCountThisVisit).
+    // The equipment of the package counts as bought here until the player leaves the base.
     ++state->VisitPackages[package->ID];
     double const bound = (double)player.GetCash() + ShipTradeBound(player, *package);
     if ((double)cash <= bound)
@@ -1279,7 +1251,7 @@ void OnAddItem(unsigned int archID, int count, unsigned int sessionID)
     if (!state->Ammo.Active)
         return;
     PendingAmmo const ammo = state->Ammo;
-    // The ammo's add follows its purchase at once; any other add ends the package.
+    // Ammo comes directly after its purchase, so any other item ends the package.
     state->Ammo = PendingAmmo();
     if (!ammo.Bought)
         return;
@@ -1289,7 +1261,7 @@ void OnAddItem(unsigned int archID, int count, unsigned int sessionID)
     int price = 0;
     if (!ContainedUnitPrice(player, ammo.BaseID, ammo.GoodID, price))
         return;
-    // Ammo beyond the purchase is added unpaid, as any item the client adds.
+    // Ammo beyond the purchase is not charged.
     int const charged = count < ammo.MaxCount ? count : ammo.MaxCount;
     long long const cost = (long long)price * (long long)charged;
     if (cost <= 0 || cost > (long long)INT_MAX)

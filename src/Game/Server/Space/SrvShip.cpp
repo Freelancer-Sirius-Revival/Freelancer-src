@@ -1,7 +1,4 @@
-// CSrvShip, the server wrapper for a ship: creation, per-frame update, zone damage, launch and
-// jump-in, throttle and strafe input, jettison of cargo, and formation and follow leaders.
-//
-// The class is declared in SrvGameObject.h.
+// CSrvShip: ships on the server.
 //
 // Retail: Server.dll, Server\space\ship.cpp, class Ship.
 
@@ -32,11 +29,9 @@ namespace
     constexpr float ZONE_DAMAGE_MIN_RATIO = 0.01f;
 } // namespace
 
-// The keys of decomp_extended.ini this file reads.
 namespace
 {
-    // ApplyDamageRatio divides the zone damage to the hull by the armour's HitPtsScale
-    // ([Damage] armor_reduces_zone_damage).
+    // [Damage] armor_reduces_zone_damage
     bool s_ArmorReducesZoneDamage = true;
 
     const DecompExtended::Key SHIP_KEYS[] = {
@@ -68,13 +63,9 @@ CSrvShip::CSrvShip()
 // Retail: 0x06d00f70
 CSrvShip::~CSrvShip()
 {
-    // Drops this ship from the dock-exited ship list.
     ShipForgetDockExited(this);
 
-    // Drain the dock queue through CSrvEqObj::DestroyNotify.
     DestroyNotify();
-
-    // m_Jettison is destroyed after this body and before ~CSrvEqObj.
 }
 
 // Retail: 0x06d01040
@@ -99,7 +90,6 @@ CShip* CSrvShip::Cship() const
     return static_cast<CShip*>(obj);
 }
 
-// CheckFuses is CSrvEqObj's, called directly.
 // Retail: 0x06d010e0
 void CSrvShip::SetEquipState(EquipState const& state)
 {
@@ -108,7 +98,7 @@ void CSrvShip::SetEquipState(EquipState const& state)
     m_EquipStateData = state.Data;
 }
 
-// Latched once by m_LaunchInvincible.
+// Further calls do nothing until LaunchComplete.
 // Retail: 0x06d01110
 void CSrvShip::ApplyLaunchInvincibility()
 {
@@ -123,8 +113,8 @@ void CSrvShip::ApplyLaunchInvincibility()
     SetInvincible(cmd);
 }
 
-// Waits for more than a second and over 1% of total hit points in damage.
-// Applying damage clears the amount but leaves the elapsed time running.
+// Applies the damage of the zone when it is more than 1% of all hit points, but not in the first
+// second. The time is never reset.
 // Retail: 0x06d01150
 void CSrvShip::TickZoneDamage(float dt)
 {
@@ -134,7 +124,6 @@ void CSrvShip::TickZoneDamage(float dt)
     if (IsInvincible())
         return;
 
-    // The zone CSimple::UpdateZones cached; GetDamage is the zone's damage rate.
     Universe::IZone* const zone = simple->GetCurrentZone();
     if (zone != nullptr)
     {
@@ -164,8 +153,8 @@ void CSrvShip::TickZoneDamage(float dt)
     m_AccumulatedDamage = 0.0f;
 }
 
-// Spreads zone damage across hull, attached equipment and groups. A ratio above
-// one marks the ship destroyed immediately.
+// ratio is the part of its hit points that each part of the ship loses. true when something is
+// destroyed.
 // Retail: 0x06d012e0
 bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
 {
@@ -173,7 +162,6 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
 
     if (ratio > 1.0f)
     {
-        // Through Ceqobj(); DamageHull's result is ignored.
         DamageHull(Ceqobj()->GetHitPts(), damage);
         damage.Destroyed = true;
         return true;
@@ -181,12 +169,10 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
 
     bool anyDestroyed = false;
 
-    // The hull share skips the armour division without s_ArmorReducesZoneDamage.
     if (DamageHullScaled(static_cast<CSimple*>(raw)->GetMaxHitPts() * ratio,
                          s_ArmorReducesZoneDamage, damage))
         anyDestroyed = true;
 
-    // Equipment pass only while the list does not say destroyed.
     if (!damage.Destroyed)
     {
         EquipTraverser walk(EQUIP_MASK_ATTACHED_NO_SHIELD);
@@ -199,7 +185,6 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
         }
     }
 
-    // Re-read.
     if (!damage.Destroyed)
     {
         ArchGrpTraverser walk;
@@ -207,7 +192,6 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
         for (ArchGroup* group = groups.Traverse(walk); group != nullptr;
              group = groups.Traverse(walk))
         {
-            // The product is formed on the unrounded max and rounded once.
             if (DamageGroup(group, (float)(group->GetMaxHitPoints() * ratio), damage))
                 anyDestroyed = true;
         }
@@ -216,7 +200,7 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
     return anyDestroyed;
 }
 
-// A docked ship waits for departure instead of updating cargo and zone damage.
+// A ship that leaves through a dock object only waits until it is gone.
 // Retail: 0x06d01450
 bool CSrvShip::Update(float dt)
 {
@@ -225,7 +209,6 @@ bool CSrvShip::Update(float dt)
 
     if (DockedObjID == 0)
     {
-        // CObject::Update goes through m_Object.
         CObject* const raw = m_Object;
         CSimple* simple = ObjectCast<CSimple>(raw, CObject::CLASS_SIMPLE);
 
@@ -237,14 +220,13 @@ bool CSrvShip::Update(float dt)
         {
             m_Object->Update(dt, CObject::UPDATE_DUMB);
         }
-        // else: owned + single player skips CObject::Update.
+        // In single player the client updates the ship of the player.
 
         TickJettison(dt);
         TickZoneDamage(dt);
         return true;
     }
 
-    // Dock-exit arm: m_Object, no class test.
     CObject* const dockedObj = m_Object;
     if (SinglePlayer())
     {
@@ -255,11 +237,9 @@ bool CSrvShip::Update(float dt)
         return true;
     }
 
-    // Multiplayer: nothing to do while the CShip is a player's.
     if (static_cast<CShip*>(dockedObj)->IsPlayer())
         return true;
 
-    // Leave unless <= 0.
     m_DockExitTimer -= dt;
     if (!(m_DockExitTimer <= 0.0f))
         return true;
@@ -271,8 +251,7 @@ bool CSrvShip::Update(float dt)
     return true;
 }
 
-// Ejects one stack at a time. After the last clearance delay, closes the bay once
-// for each emptied stack.
+// Drops one item after the other. The bay closes some time after the last one.
 // Retail: 0x06d01550
 void CSrvShip::TickJettison(float dt)
 {
@@ -280,12 +259,9 @@ void CSrvShip::TickJettison(float dt)
     {
         if (m_JettisonTimer == 0.0f)
             return;
-        // Return while it is still > 0 (or unordered).
         m_JettisonTimer = m_JettisonTimer - dt;
         if (!(m_JettisonTimer <= 0.0f))
             return;
-        // The owed bay closes on the raw CShip (CloseBay's float result is
-        // dropped).
         while (m_PendingBayCloses > 0)
         {
             static_cast<CShip*>(m_Object)->CloseBay();
@@ -295,7 +271,6 @@ void CSrvShip::TickJettison(float dt)
         return;
     }
 
-    // Only a running timer counts down; clamped to 0 once it is <= 0.
     if (m_JettisonTimer != 0.0f)
     {
         m_JettisonTimer = m_JettisonTimer - dt;
@@ -322,7 +297,6 @@ void CSrvShip::TickJettison(float dt)
     record.ContentsHitPts = desc.Health * contents->HitPts;
     Archetype::CEquipmentArchetype* const lootArch = contents->GetLootAppearance();
     record.Arch = lootArch;
-    // Same nickname -> the contents' hit points, else the loot archetype's own.
     if (lootArch->Nickname.ID == contents->Nickname.ID)
         record.HitPts = record.ContentsHitPts;
     else
@@ -333,9 +307,7 @@ void CSrvShip::TickJettison(float dt)
 
     ComputeJettisonLaunch(&record.Position, &record.Orientation, &record.Velocity);
 
-    // The spin: two rand() draws, each rand() * 2^-15 * 0.8 - 0.4 in double with
-    // the float constants widened, stored as a float; the first scales the
-    // orientation's column 0, the second its column 2.
+    // Spins it around the X and Z axes.
     Matrix const& m = record.Orientation;
     float const a = (float)(
         (double)((float)rand() * RAND_SCALE_FLOAT) *
@@ -352,7 +324,6 @@ void CSrvShip::TickJettison(float dt)
 
     desc.SetCount(count - record.Count);
 
-    // An emptied stack is dropped, and one more bay close is owed.
     if (desc.Count == 0)
     {
         ++m_PendingBayCloses;
@@ -362,16 +333,13 @@ void CSrvShip::TickJettison(float dt)
     m_JettisonTimer = CShip::JETTISON_CLEARANCE_TIME;
 }
 
-// Uses the direction between the bay hardpoints, or the ship's negative Y axis.
-// The ejected cargo also inherits the ship's velocity.
+// From the bay, or below the ship when the model has no bay hardpoints.
 // Retail: 0x06d01860
 void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel)
 {
     Archetype::CShipArchetype const* const arch =
         static_cast<Archetype::CShipArchetype const*>(m_Object->GetArchetype());
 
-    // Both bay hardpoints (HPBaySurface, HPBayExternal) must exist on the engine
-    // instance.
     long surface = 0;
     long external = 0;
     Vector dir;
@@ -381,14 +349,12 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
         HardpointPosition(surface, arch->HPBaySurface.Value, outPos, outOrient);
         Vector externalPos;
         HardpointPosition(external, arch->HPBayExternal.Value, &externalPos, nullptr);
-        // Exterior minus surface.
         dir.x = externalPos.x - outPos->x;
         dir.y = externalPos.y - outPos->y;
         dir.z = externalPos.z - outPos->z;
     }
     else
     {
-        // The raw object's position and orientation; minus column 1.
         *outPos = m_Object->GetPosition();
         *outOrient = m_Object->GetOrientation();
         dir = {-outOrient->e[0][1], -outOrient->e[1][1], -outOrient->e[2][1]};
@@ -396,11 +362,10 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
 
     *outVel = dir;
 
-    // 0.75 to 1.25 times g_JettisonedCargoVelocity, in double.
+    // 0.75 to 1.25
     double const speed =
         ((double)((float)rand() * RAND_SCALE_FLOAT) * LOOT_JITTER_RANGE + LOOT_JITTER_MIN) *
         (double)g_JettisonedCargoVelocity;
-    // The scale speed / |outVel| is stored as a float.
     double const length = sqrt(
         ((double)outVel->x * outVel->x + (double)outVel->y * outVel->y) +
         (double)outVel->z * outVel->z);
@@ -415,7 +380,7 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
     outVel->z = velocity.z + outVel->z;
 }
 
-// Player ships obtain IDs from their player record instead.
+// Only for ships without a player: his ids come from PlayerData.
 // Retail: 0x06d01c30
 unsigned short CSrvShip::AllocateEquipID()
 {
@@ -429,11 +394,6 @@ unsigned short CSrvShip::AllocateEquipID()
     return m_EquipIDs.CreateEquipID();
 }
 
-// ---------------------------------------------------------------------------
-// CSrvShip's CSrvGameObject / CSrvEqObj overrides and its IObjAffect methods.
-// ---------------------------------------------------------------------------
-
-// CSrvGameObject's body is called directly.
 // Retail: 0x06d01a60
 void CSrvShip::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 {
@@ -441,7 +401,7 @@ void CSrvShip::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
     DockedObjID = 0;
 }
 
-// A cruise disruptor takes an AI ship out of cruise before damage is applied.
+// A cruise disruptor takes an AI ship out of cruise.
 // Retail: 0x06d01a10
 void CSrvShip::ApplyDamageList(DamageList& damage)
 {
@@ -450,10 +410,7 @@ void CSrvShip::ApplyDamageList(DamageList& damage)
     CSrvEqObj::ApplyDamageList(damage);
 }
 
-// CSrvEqObj's body is called directly and its result returned on every path.
-// When g_DeathCommFuse is lit, every follower in CShip's formation and follow
-// lists that is not a player gets EVENT_OBJECT_DYING with this ship's id: "my
-// leader's death fuse is lit".
+// The AI followers hear that the death fuse of their leader burns.
 // Retail: 0x06d01a90
 bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
                       unsigned short subObjID, float atT, float lifetime)
@@ -464,11 +421,8 @@ bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
     if (fuseID.ID != g_DeathCommFuse.ID)
         return lit;
 
-    // m_Object as CShip, no test.
     CShip* const raw = static_cast<CShip*>(m_Object);
 
-    // The entry is read again for the Cobject() call, and the ship's own id is
-    // fetched per follower.
     auto notifyFollower = [this](ObjRWWatcher const& entry)
     {
         IObjRW* const follower = entry.Get();
@@ -489,7 +443,6 @@ bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
         behavior->OnEvent(&fuseEvent);
     };
 
-    // The end of each vector is re-read after every entry.
     for (std::vector<ObjRWWatcher>::const_iterator entry = raw->GetFormationFollowerSlots().begin();
          entry != raw->GetFormationFollowerSlots().end(); ++entry)
         notifyFollower(*entry);
@@ -499,7 +452,7 @@ bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
     return lit;
 }
 
-// CSrvEqObj's body directly, then every queued jettison item appended.
+// Also the cargo that waits for the bay.
 // Retail: 0x06d01c90
 void CSrvShip::CollectDroppableEquip(std::vector<EquipDesc>& out)
 {
@@ -508,10 +461,8 @@ void CSrvShip::CollectDroppableEquip(std::vector<EquipDesc>& out)
         out.push_back(item);
 }
 
-// A m_PendingRequest hears the result first and is dropped when it answers
-// false; with none, the client is told (owner player read unguarded) and
-// m_DockInUse becomes
-// (requestType == REQUEST_EVENT_DOCK && response == DOCK_HOST_RESPONSE_BUSY).
+// The request ends when the callback returns false. Without a callback the client gets the
+// answer, and only a busy dock keeps the request open.
 // Retail: 0x06d01e80
 void CSrvShip::RequestReturned(RequestEventType requestType, int response, int extra)
 {
@@ -551,7 +502,7 @@ int CSrvShip::SetNudgeVec(Vector const& nudgeVec)
     return 0;
 }
 
-// Strafing switches an inactive engine on first. Always returns 0.
+// Switches the engine on first.
 // Retail: 0x06d01f90
 int CSrvShip::SetStrafeDir(StrafeDir dir)
 {
@@ -559,8 +510,7 @@ int CSrvShip::SetStrafeDir(StrafeDir dir)
     if (raw->GetStrafeDir() == dir)
         return 0;
     CEquip* const engine = raw->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
-    // A ship without an engine skips the switch. The original switches the engine on
-    // without a null test.
+    // Freelancer 1.1 crashes without an engine.
     if (engine != nullptr && !engine->IsActive())
     {
         unsigned short const engineID = engine->GetID();
@@ -570,8 +520,7 @@ int CSrvShip::SetStrafeDir(StrafeDir dir)
     return 0;
 }
 
-// Lifts the launch grant ApplyLaunchInvincibility made and
-// sends LAUNCH_COMPLETE to the controller.
+// Ends the protection of ApplyLaunchInvincibility.
 // Retail: 0x06d02000
 int CSrvShip::LaunchComplete(unsigned baseObjID)
 {
@@ -590,8 +539,7 @@ int CSrvShip::LaunchComplete(unsigned baseObjID)
     return 0;
 }
 
-// Sends JUMP_IN_COMPLETE to the controller, then lifts the
-// INVINCIBILITY_DOCKING grant.
+// Also ends the protection of the jump.
 // Retail: 0x06d02070
 int CSrvShip::JumpInComplete(unsigned systemID)
 {
@@ -606,14 +554,11 @@ int CSrvShip::JumpInComplete(unsigned systemID)
     return 0;
 }
 
-// The jettison request. CARGO_JETTISONED goes to the controller first; a stack
-// in a cargo pod is dropped by destroying the pod (LOOT fate,
-// CARGO_POD_JETTISON cause); otherwise the desc is queued for the bay, the bay
-// opened (its float result dropped), and the system told.
+// Cargo in a pod goes with its pod; other cargo leaves through the bay.
 // Retail: 0x06d020d0
 int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
 {
-    (void)sourceClient;   // never read
+    (void)sourceClient;
     if (GetOwnerSystem() == nullptr)
         return OBJ_RESULT_REFUSED;
     if (IsDestroyed())
@@ -624,7 +569,6 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
     if (cargo == nullptr)
         return OBJ_RESULT_NOT_FOUND;
 
-    // Unsigned min.
     unsigned int amount = (unsigned int)count;
     if (!(amount < cargo->GetCount()))
         amount = cargo->GetCount();
@@ -640,7 +584,6 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
     CEquip* const pod = cargo->GetCargoPod();
     if (pod != nullptr)
     {
-        // InflictorOwner is read through the unguarded CSimple cast.
         DamageList damage;
         damage.Cause = DamageCause::CARGO_POD_JETTISON;
         damage.InflictorID = GetID();
@@ -664,9 +607,8 @@ int CSrvShip::JettisonCargo(unsigned short equipID, int count, int sourceClient)
     return 0;
 }
 
-// Single player with a source client goes straight to the notification
-// (NotifySetTarget with SUBOBJ_ID_NONE as the equip); the server's own
-// unchanged request is not announced.
+// In single player the client has done it already. The server does not announce the same target
+// again.
 // Retail: 0x06d02340
 int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
@@ -696,8 +638,7 @@ int CSrvShip::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClie
     return 0;
 }
 
-// Engaging cruise from the server switches the thrusters off first. Announced
-// through NotifyCruise.
+// When the server starts cruise, the thrusters go off.
 // Retail: 0x06d02410
 int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
 {
@@ -713,8 +654,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
         bool changed = false;
         CEEngine* const engine =
             CEEngine::Cast(static_cast<CEqObj*>(m_Object)->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE));
-        // A ship without an engine is refused. The original uses the engine without a null
-        // test.
+        // Freelancer 1.1 crashes without an engine.
         if (engine == nullptr)
             return OBJ_RESULT_REFUSED;
         if (engine->IsCruiseEngaged() != engage)
@@ -733,8 +673,7 @@ int CSrvShip::ToggleCruise(bool engage, bool instant, int sourceClient)
     return 0;
 }
 
-// The server's own request to activate is refused (OBJ_RESULT_REFUSED) under cruise and
-// switches an inactive engine on. Announced through NotifyThrusters.
+// The server cannot use the thrusters during cruise. It switches the engine on first.
 // Retail: 0x06d02500
 int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
 {
@@ -751,8 +690,7 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
         bool changed = false;
         CEqObj* const raw = static_cast<CEqObj*>(m_Object);
         CEquip* const engine = raw->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
-        // A ship without an engine is refused. The original uses the engine without a null
-        // test.
+        // Freelancer 1.1 crashes without an engine.
         if (engine == nullptr)
             return OBJ_RESULT_REFUSED;
         bool const cruiseActive = static_cast<CEEngine*>(engine)->IsCruiseEngaged();
@@ -787,9 +725,7 @@ int CSrvShip::ToggleThrusters(bool activate, int sourceClient)
     return result;
 }
 
-// m_PendingRequest and m_DockInUse are set before the type is looked at; an
-// unknown type clears m_DockInUse but m_PendingRequest keeps the callback. For
-// a dock request the padding after NoTimeout is zero. Every path returns 0.
+// Ignored while another request is open. callback is kept until the request ends.
 // Retail: 0x06d02670
 int CSrvShip::RequestEvent(RequestEventType requestType, unsigned const* targetID, unsigned const* secondID,
                   bool noTimeout, CRequestCB* callback)
@@ -801,7 +737,7 @@ int CSrvShip::RequestEvent(RequestEventType requestType, unsigned const* targetI
 
     if (requestType == REQUEST_EVENT_DOCK)
     {
-        // Value-initialised, so that the padding after NoTimeout is zero as well.
+        // the padding must be 0, too
         pub::Controller::DockRequestMessage msg = pub::Controller::DockRequestMessage();
         msg.ShipID = GetID();
         msg.DockTargetID = *targetID;
@@ -833,7 +769,7 @@ int CSrvShip::RequestEvent(RequestEventType requestType, unsigned const* targetI
     return 0;
 }
 
-// Every path ends by lifting the INVINCIBILITY_DOCKING grant.
+// Also ends the protection of the jump.
 // Retail: 0x06d027a0
 int CSrvShip::RequestCancel(RequestEventType requestType, unsigned const* targetID, int param3)
 {
@@ -872,7 +808,6 @@ int CSrvShip::RequestCancel(RequestEventType requestType, unsigned const* target
     return 0;
 }
 
-// Broadcast the initial pair of rings once the ship accepts the order.
 // Retail: 0x06d028c0
 int CSrvShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* secondRing,
                        bool midLane, float spawnOffset)
@@ -886,8 +821,6 @@ int CSrvShip::GoTradelane(IObjInspect const* entranceRing, IObjInspect const* se
     return 0;
 }
 
-// The exit ring is read before the entrance ring; announced through
-// NotifyStopTradelane.
 // Retail: 0x06d02880
 int CSrvShip::StopTradelane()
 {
@@ -900,7 +833,7 @@ int CSrvShip::StopTradelane()
     return 0;
 }
 
-// Written into the raw CShip, then the same client update as SetFormationLeader.
+// The client of a player is told.
 // Retail: 0x06d02940
 FormationRtype CSrvShip::SetFormationOffset(Vector const& offset)
 {
@@ -916,8 +849,7 @@ FormationRtype CSrvShip::SetFormationOffset(Vector const& offset)
     return FORMATION_RTYPE_OK;
 }
 
-// A player's ship (owner player read unguarded) then tells its client the new
-// leader and offset.
+// The client of a player is told.
 // Retail: 0x06d029c0
 FormationRtype CSrvShip::SetFormationLeader(IObjRW* leader)
 {
@@ -935,7 +867,6 @@ FormationRtype CSrvShip::SetFormationLeader(IObjRW* leader)
     return FORMATION_RTYPE_OK;
 }
 
-// This and the formation and follow forwarders below return the CShip method's result.
 // Retail: 0x06d02a50
 FormationRtype CSrvShip::AddFormationFollower(IObjRW* follower)
 {

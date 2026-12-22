@@ -1,7 +1,4 @@
-// The CSrvMine object wrapper: creation, arming, update, its simulation controller and
-// damage. CSrvGuided's two damage overrides do the same.
-//
-// The class is declared in src/Game/Server/Space/SrvGameObject.h.
+// CSrvMine: a mine, which can seek its target.
 //
 // Retail: Server.dll, class Mine.
 
@@ -24,8 +21,7 @@ namespace
 {
     constexpr float UNLIMITED_ACCELERATION = -1.0f;
 
-    // The object types a mine reacts to: ships, and every solar but moons, planets, suns
-    // and waypoints.
+    // Ships and solars, but no moons, planets, suns or waypoints
     const unsigned int MINE_INTRUDER_TYPES =
         OBJ_SHIP_MASK | (OBJ_SOLAR_NO_WAYPOINT_MASK & ~(OBJ_MOON | OBJ_PLANET | OBJ_SUN));
 } // namespace
@@ -66,13 +62,11 @@ bool CSrvMine::Create(Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(CObject::CLASS_MINE);
 
-    // Before Open, so the decomp's CSimple::Open scaffold finds a valid instance and does
-    // nothing.
+    // Open needs the engine instance.
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
 
-    // Open goes through the CSimple narrowing, not null-tested.
     CObject* narrowed = m_Object;
     if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_SIMPLE))
         narrowed = nullptr;
@@ -88,13 +82,11 @@ bool CSrvMine::Find(unsigned int const& id)
     return false;
 }
 
-// Uses SeekDist for the phantom even when only DetonationDist is positive.
+// A mine that does not seek also takes SeekDist as the radius: with SeekDist 0 it notices
+// nothing.
 // Retail: 0x06cf3560
 void CSrvMine::Arm()
 {
-    // A seeking mine (SeekDist > 0) registers its controller and uses SeekDist as the
-    // phantom radius. A non-seeking mine with DetonationDist > 0 also
-    // takes SeekDist as the radius.
     Archetype::CMineArchetype const* const arch =
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
     float radius;
@@ -110,11 +102,9 @@ void CSrvMine::Arm()
         radius = arch->SeekDist;
     }
 
-    // Only a radius of exactly zero (ordered) makes no phantom.
     if (radius == 0.0f)
         return;
 
-    // The listener is the CObjectCB base.
     PhySys::PhantomParms parms;
     parms.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
     parms.PhysicalUnmoveable = 0;
@@ -128,19 +118,16 @@ void CSrvMine::Arm()
     PhySys::AttachPhantom(m_Object, m_Phantom);
 }
 
-// An expired mine vanishes. Otherwise the closest intruder or a recorded touch
-// can trigger detonation.
 // Retail: 0x06cf36a0
 bool CSrvMine::Update(float dt)
 {
     if (!CSrvGameObject::Update(dt))
         return false;
 
-    // Not null-tested.
     CMine* const cm = Cmine();
     cm->Update(dt, CObject::UPDATE_DEFAULT);
 
-    // A spent lifetime (below zero, or NaN) removes the mine quietly.
+    // the lifetime is over
     if (!(cm->GetLifetime() >= 0.0f))
     {
         Destroy(DESTROY_VANISH, 0);
@@ -152,12 +139,11 @@ bool CSrvMine::Update(float dt)
 
         if (m_IntruderCount != 0)
         {
-            // The owner is exempt only while the owner-safe time runs.
+            // the owner is safe for a time
             unsigned int exempt = 0;
             if (cm->IsOwnerSafe())
                 exempt = cm->GetOwner();
 
-            // Closest intruder of MINE_INTRUDER_TYPES; its position lands in m_Target.
             CSimple* closest = nullptr;
             PhySys::GetClosestPhantomIntruderPos(m_Phantom, MINE_INTRUDER_TYPES, exempt, closest,
                                                  m_Target);
@@ -169,7 +155,6 @@ bool CSrvMine::Update(float dt)
                     (double)arch->DetonationDist *
                     (double)arch->DetonationDist);
 
-                // Summed z, x, then y in double precision; strictly inside detonates.
                 Vector const& pos = GetPosition();
                 double const dx = (double)m_Target.x - (double)pos.x;
                 double const dy = (double)m_Target.y - (double)pos.y;
@@ -195,7 +180,6 @@ bool CSrvMine::Update(float dt)
         }
         else
         {
-            // Empty phantom: a touch latched by Added() detonates now.
             m_Seeking = false;
             m_Target.z = 0.0f;
             m_Target.y = 0.0f;
@@ -208,15 +192,13 @@ bool CSrvMine::Update(float dt)
     return !IsDestroyed();
 }
 
-// Credits the explosion to the mine's owner only on a fuse kill.
+// Only DESTROY_FUSE sets off the explosion. The damage counts for the owner of the mine.
 // Retail: 0x06cf3870
 bool CSrvMine::Destroy(DestroyType kind, unsigned int objID)
 {
-    // CSrvGameObject's Destroy; its result is not used.
     CSrvGameObject::Destroy(kind, objID);
 
-    // Only a real kill blows up, and only with an explosion that has a radius and some
-    // effect above 0.0001.
+    // An explosion needs a radius and an effect.
     if (kind != DESTROY_FUSE)
         return true;
 
@@ -231,7 +213,6 @@ bool CSrvMine::Destroy(DestroyType kind, unsigned int objID)
          (double)explosion->HullDamage > EXPLOSION_THRESHOLD ||
          (double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
     {
-        // The inflictor is the mine's owner; the CMine narrowing is not null-tested.
         ExplosionDamageEvent blast;
         blast.ExplodingObjID = GetID();
         blast.InflictorID = Cmine()->GetOwner();
@@ -245,9 +226,6 @@ bool CSrvMine::Destroy(DestroyType kind, unsigned int objID)
     return true;
 }
 
-// ---------------------------------------------------------------------------
-// The phantom callback for an object that enters it.
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf3990
 void CSrvMine::Added(CObject* obj)
 {
@@ -255,15 +233,14 @@ void CSrvMine::Added(CObject* obj)
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
     if (arch->SeekDist > 0.0f)
     {
-        // A seeking mine counts CSimple roots as intruders.
+        // A seeking mine counts the objects inside.
         CObject* const root = GetRoot(obj);
         if (root != nullptr && IsObjectClass(root, CObject::CLASS_SIMPLE))
             ++m_IntruderCount;
         return;
     }
 
-    // A non-seeking mine latches a CSimple root that touches it, unless it is the owner
-    // (narrowing not null-tested) while the owner-safe time still runs.
+    // Another mine explodes in the next update. The owner is safe for a time.
     CObject* const root = GetRoot(obj);
     if (root == nullptr || !IsObjectClass(root, CObject::CLASS_SIMPLE))
         return;
@@ -277,13 +254,9 @@ void CSrvMine::Added(CObject* obj)
     m_TriggerObjID = toucher->GetID();
 }
 
-// ---------------------------------------------------------------------------
-// The phantom callback for an object that leaves it.
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf3a50
 void CSrvMine::Deleted(CObject* obj)
 {
-    // Only a seeking mine counts intruders.
     Archetype::CMineArchetype const* const arch =
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
     if (!(arch->SeekDist > 0.0f))
@@ -293,15 +266,12 @@ void CSrvMine::Deleted(CObject* obj)
         --m_IntruderCount;
 }
 
-// ---------------------------------------------------------------------------
-// The physics controller callback: a seeking mine accelerates toward its target.
-// ---------------------------------------------------------------------------
+// Physics step: accelerates toward the target up to TopSpeed.
 // Retail: 0x06cf3aa0
 void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
     (void)coreList;
 
-    // Nothing unless update found a target.
     if (!m_Seeking)
         return;
 
@@ -312,7 +282,6 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     dir.y = (float)((double)m_Target.y - (double)pos.y);
     dir.x = (float)((double)m_Target.x - (double)pos.x);
 
-    // No zero-length test.
     double const lengthSq = ((double)dir.z * (double)dir.z +
                              (double)dir.y * (double)dir.y) +
                             (double)dir.x * (double)dir.x;
@@ -321,14 +290,11 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     dir.y = (float)((double)dir.y * inverse);
     dir.z = (float)((double)dir.z * inverse);
 
-    // The speed already along it.
     float const speed = (float)(
         ((double)dir.z * (double)velocity.z +
          (double)velocity.y * (double)dir.y) +
         (double)velocity.x * (double)dir.x);
 
-    // What is missing to TopSpeed; stored as a float but the unrounded difference is
-    // tested.
     Archetype::CMineArchetype const* const arch =
         static_cast<Archetype::CMineArchetype const*>(m_Object->GetArchetype());
     double const missing = (double)arch->TopSpeed - (double)speed;
@@ -339,7 +305,6 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     if (!(arch->TopSpeed > delta))
         delta = arch->TopSpeed;
 
-    // Also capped at Acceleration * dt, unless Acceleration is exactly -1.0f.
     float const dt = eventSim->delta_time;
     if (!(arch->Acceleration == UNLIMITED_ACCELERATION))
     {
@@ -348,13 +313,12 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
             delta = (float)cap;
     }
 
-    // Drag-compensated push.
+    // makes up for the drag
     double const dragDt = ((double)arch->LinearDrag / (double)arch->Mass) *
                           (double)dt;
     double const k = ((double)delta + (double)speed) * dragDt +
                      (double)delta;
 
-    // Written straight into the physics core's linear velocity.
     IVP_Real_Object* const body = static_cast<IVP_Real_Object*>(m_Object->BodyPtr);
     Vector& coreSpeed = body->core->Speed;
     coreSpeed.x = (float)((double)dir.x * k + (double)coreSpeed.x);
@@ -362,9 +326,7 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     coreSpeed.z = (float)((double)dir.z * k + (double)coreSpeed.z);
 }
 
-// ---------------------------------------------------------------------------
-// Any sub-object hit destroys the projectile.
-// ---------------------------------------------------------------------------
+// Any hit destroys the mine.
 // Retail: 0x06cf4230
 void CSrvMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
@@ -372,11 +334,10 @@ void CSrvMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
     damage.Destroyed = true;
 }
 
-// Seeking munitions destroy the mine outright. Other hits use the normal damage rules.
+// Munitions that seek destroy the mine at once.
 // Retail: 0x06cf4240
 void CSrvMine::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
-    // A seeker munition always kills.
     if (hit.Munition->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
     {
         damage.Destroyed = true;

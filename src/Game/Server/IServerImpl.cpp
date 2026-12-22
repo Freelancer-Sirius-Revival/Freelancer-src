@@ -1,10 +1,5 @@
-// The non-space half of IServerImpl, the interface the network layer calls into the
-// server: Startup, Shutdown, Update and ElapseTime, login and connection handling, character
-// select, create and delete, base and location enter and exit, goods buy and sell, equipment
-// and cash requests, and save game.
-//
-// The class is declared in IServerImpl.h; the in-space requests are in
-// IServerS.cpp.
+// The first part of IServerImpl: start and shutdown, login, characters, bases, trade and saves.
+// The requests from space are in IServerS.cpp.
 //
 // Retail: Server.dll, class IServerImpl.
 
@@ -46,30 +41,23 @@
 
 #pragma comment(lib, "winmm.lib")
 
-// Accessed by SendGroupID/SendSystemID in PlayerDB.cpp.
 IClient* g_ClientInterface = nullptr;
-// The IChatClient half of rpclocal's Client object; CPlayerGroup's group/chat senders
-// call its single method (see PlayerGroup.cpp). Nothing writes it after Startup, so it
-// outlives Shutdown with its stale value.
+// Stays set after Shutdown.
 IChatClient* g_ChatClientInterface = nullptr;
 // Constants and variables local to this file.
 namespace
 {
     constexpr float MAX_DIFFICULTY_SCALE = 2.0f;
 
-    // The server clock is two doubles plus this Delta; the server time is
-    // g_ElapsedTimeAccum + g_ServerTimeBase. g_ElapsedTimeAccum is the running sum
-    // ElapseTime adds ReadDt() into, never reset; g_ServerTimeBase is the base a loaded game
-    // or world file sets (Server_LoadSinglePlayerState, Server_LoadWorldState) and Startup
-    // zeroes.
+    // The time of the server in seconds is g_ElapsedTimeAccum + g_ServerTimeBase.
+    // g_ElapsedTimeAccum counts since the process was started and is never reset; the base comes
+    // from the save or the world file.
     Timing::Delta s_TimingDelta;
 } // namespace
 double g_ElapsedTimeAccum = 0.0;
 double g_ServerTimeBase = 0.0;
 
-// Server_SaveSinglePlayerState -- the writer half of Server_LoadSinglePlayerState (below);
-// only called by PlayerData::SerializeToFile, in single player. The clock sum is narrowed
-// to float.
+// Writes [Time], the feelings and what the controllers add. Single player only.
 // Retail: 0x06d447c0
 void Server_SaveSinglePlayerState(ISave* writer)
 {
@@ -82,8 +70,7 @@ void Server_SaveSinglePlayerState(ISave* writer)
 // Helpers local to this file.
 namespace
 {
-    // Reads the server clock ([Time] seconds, 0 without it) and the feelings, then lets the
-    // controllers read their part.
+    // Reads [Time] and the feelings, then the controllers read their sections.
     void Server_LoadState(INIReader& reader)
     {
         INIReader::State saved;
@@ -106,20 +93,15 @@ namespace
     }
 } // namespace
 
-// Server_LoadSinglePlayerState -- called only by the CharacterSelect worker
-// (PlayerData::LoadSelectedCharacter) in single player, on the reader it opened over the
-// selected character file. The ReadValue result is ignored.
 // Retail: 0x06d44810
 void Server_LoadSinglePlayerState(INIReader& reader)
 {
     Server_LoadState(reader);
 }
 
-// The counter block GetServerStats copies out. Startup zero-fills it; Login bumps
-// LoginSuccessCount / LoginFailCount, PlayerDB::Logout LogoutCount (PlayerDB.cpp),
-// AbortMission AbortMissionCount, EqObj's destroy PlayerDeathCount.
+// Counted since the start of the server.
 ServerStats g_ServerStats = {};
-// [Freelancer] initial_world. PlayerDB::CreateRestartFile reads it too.
+// [Freelancer] initial_world.
 char g_InitialWorldPath[MAX_PATH] = {0};
 
 // Helpers local to this file.
@@ -129,14 +111,11 @@ namespace
     void Server_LoadWorldState();
 } // namespace
 
-// IServerImpl and the exported object g_Server are declared in
-// src/include/Server/IServerImpl.h; g_Server is defined at the end of this file.
-
-// Starts the client session even if data configuration fails and Startup returns false.
+// The client interface starts even when the configuration has failed.
 // Retail: 0x06d44b70
 bool IServerImpl::Startup(const StartupInfo& info)
 {
-    g_ServerTimeBase = 0.0;             // the base only; g_ElapsedTimeAccum is not reset
+    g_ServerTimeBase = 0.0;             // g_ElapsedTimeAccum is not reset
     s_TimingDelta.Start();
     srand(timeGetTime());
     RefreshLoadingProgress();
@@ -144,25 +123,21 @@ bool IServerImpl::Startup(const StartupInfo& info)
         return false;
     g_Players.Init(info.MaxPlayers, info.AllowNewPlayers);
     RefreshLoadingProgress();
-    // The module path; the INI path goes to DataConfig below.
     Server_LoadClientDll(info.ModulePath);
     g_ClientInterface = Server_GetLoadedClientInterface();
-    // Decomp-only: chat to the clients passes the plugins' CHAT_DELIVER hooks.
+    // Decomp-only: chat for the clients passes the hooks of the plugins.
     g_ChatClientInterface = ServerPluginsWrapChatClient(Server_GetLoadedChatClientInterface());
     RefreshLoadingProgress();
     memset(&g_ServerStats, 0, sizeof(g_ServerStats));
-    // DataConfig::Startup returns 0 on success (DataConfig.cpp keeps that
-    // convention); a failure skips the whole init block and is what Startup returns.
-    // DataConfig::Startup and Server_ReadWorldINI take the INI path.
+    // 0 is success.
     const bool configOk = (DataConfig::Startup(info.INIPath, nullptr, nullptr) == 0);
     if (configOk)
     {
-        // Decomp-only: the plugins of the server, once decomp_extended.ini is read.
+        // Decomp-only: needs decomp_extended.ini.
         ServerPluginsAttach();
         Server_ReadWorldINI(info.INIPath);
         Server_LoadInitialDlls(info.INIPath);
         RefreshLoadingProgress();
-        // Multiplayer only.
         if (!SinglePlayer())
             Server_LoadWorldState();
         RefreshLoadingProgress();
@@ -171,18 +146,16 @@ bool IServerImpl::Startup(const StartupInfo& info)
         Server_PlayerSubsystemInit(info.AllowPvp);
         RefreshLoadingProgress();
     }
-    // Session init, reached on both paths.
     g_ClientInterface->Startup(info.MaxPlayers, info.Port);
     RefreshLoadingProgress();
-    // Decomp-only.
     ServerPluginsStartupComplete(configOk);
     return configOk;
 }
 
-// Logs players out while the controllers and client interface are still available.
+// The players must be logged out while the controllers and the client interface still work.
 void IServerImpl::Shutdown()
 {
-    // Decomp-only: the plugins go first, while everything they use is still there.
+    // Decomp-only: the plugins come first, while everything they use still exists.
     ServerPluginsDetach();
     g_Players.LogoutAll();
     Server_CleanupPhysics();
@@ -192,7 +165,6 @@ void IServerImpl::Shutdown()
     DataConfig::Shutdown();
     if (g_ClientInterface)
     {
-        // Tears the real client interface down.
         g_ClientInterface->Shutdown();
         Server_FreeClientDll();
         g_ClientInterface = nullptr;
@@ -200,16 +172,15 @@ void IServerImpl::Shutdown()
     g_Players.Free();
 }
 
-// RemoteClient dispatches incoming requests here. Single player drains its queues in rpclocal.
+// Handles the packets of the clients; for RemoteClient that is where the requests arrive.
 void IServerImpl::Update()
 {
-    // Decomp-only: the plugins' UPDATE hooks.
     ServerPluginsUpdate(DECOMP_HOOK_BEFORE);
     g_ClientInterface->Update();
     ServerPluginsUpdate(DECOMP_HOOK_AFTER);
 }
 
-// The server clock advances by measured time. Simulation and timers use the supplied step.
+// The clock of the server uses the measured time, all others use dt.
 void IServerImpl::ElapseTime(float dt)
 {
     double realDt = s_TimingDelta.ReadDt();
@@ -225,14 +196,12 @@ void IServerImpl::ElapseTime(float dt)
 
 void IServerImpl::Connect(const char* serverName, const wchar_t* password) {}
 
-// IServerImpl::DisConnect -- only the masked ids are tested; the second call of each pair
-// re-reads the id. `type` is ignored.
+// The player leaves the room and the base before the logout.
 // Retail: 0x06d44fd0
 void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
 {
     (void)type;
     if (!g_Players.IsValid(sessionID)) return;
-    // Calls through the global object rather than `this`.
     if (IsSetID(g_Players[sessionID].CurrentLocation))
     {
         g_Server.LocationInfoRequest(g_Players[sessionID].CurrentLocation, sessionID, false);
@@ -246,22 +215,18 @@ void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type)
     g_Players.Logout(sessionID);
 }
 
-// IServerImpl::OnConnect -- sends the message of the day to the new session, with no null
-// test on the interface. PlayerDB::SetMOTD sends the same to every connected session.
 // Retail: 0x06d45090
 void IServerImpl::OnConnect(unsigned int sessionID)
 {
-    // Decomp-only: the plugins' CONNECT hooks.
     ServerPluginsConnect(sessionID, DECOMP_HOOK_BEFORE);
     g_ClientInterface->SendServerMiscObjUpdateMotd(sessionID, g_Players.GetMOTD());
     ServerPluginsConnect(sessionID, DECOMP_HOOK_AFTER);
 }
 
-// On success, notifies controllers before sending the login response and counting it.
+// The controllers know the player before the client gets the answer.
 void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
 {
-    // Outside single player, a slot that already has a client (ClientID set) is a
-    // duplicate login and is dropped.
+    // A second login of the same session is ignored.
     bool isSP = SinglePlayer();
     if (!isSP)
     {
@@ -271,7 +236,6 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID)
     LoginStatus const result = g_Players.Login(info, sessionID);
     if (result == LOGIN_ACCEPTED) AntiCheat::ResetSession(sessionID);
     if (result == LOGIN_ACCEPTED) Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
-    // FLPACKET_SERVER_LOGINRESPONSE; the status byte travels by reference.
     g_ClientInterface->SendServerLoginResponse(sessionID, result);
     if (result == LOGIN_ACCEPTED)
     {
@@ -289,28 +253,23 @@ void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty)
 
     CharacterSet set;
 
-    // Only when the bool is false does the slot fill it (PlayerData::BuildCharacterSet);
-    // with the bool set (CreateNewCharacter's failure path), the list goes out empty.
+    // sendEmpty is the answer to a failed creation.
     if (!sendEmpty)
         g_Players[sessionID].BuildCharacterSet(set);
 
-    // FLPACKET_SERVER_CHARACTERINFO.
     g_ClientInterface->SendServerCharacterInfo(sessionID, set);
 }
 
-// Broadcasts the loaded reputation before system entry and selection confirmation.
+// The reputation must reach all players before the player enters the system.
 void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
 
-    // The worker PlayerData::SelectCharacter; a miss or a failed load ends here.
     if (!slot.SelectCharacter(charID, sessionID)) return;
-    // Every selected character starts with empty check state, also one selected again
-    // without a new login.
+    // Also when the character is selected again without a login.
     AntiCheat::ResetSession(sessionID);
 
-    // The SETREPUTATION argument. Attitude starts at zero.
     ServerSetReputationInfo info;
     info.Attitude = 0.0f;
     info.Affiliation = 0;
@@ -329,31 +288,30 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     }
     else
     {
-        wcscpy(info.DisplayName, vibeName);                          // unbounded
+        wcscpy(info.DisplayName, vibeName);                          // names of new characters have at most
+                                                                     // 23 characters; a longer one in an
+                                                                     // edited file would not fit
     }
 
-    // To every active slot.
     for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
          active = g_Players.TraverseActive(active))
     {
         g_ClientInterface->SendServerSetReputation(active->ClientID, info);
     }
 
-    // Value-initialised: arrivalObjID and position are zero.
+    // ArrivalObjID and Position stay 0.
     pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
     enterEvent.SystemID = slot.SystemID;
     enterEvent.OtherSystemID = 0;
     enterEvent.PlayerID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
 
-    // The time is the server clock sum.
     ServerCharSelectVerifiedInfo verified;
     verified.VibeHandle = info.VibeHandle;
     verified.Field_0x04 = 0;
     verified.ServerTime = g_ElapsedTimeAccum + g_ServerTimeBase;
     g_ClientInterface->SendServerCharSelectVerified(sessionID, verified);
 
-    // The result code is not tested.
     int affiliationVibe = slot.RepVibe;
     unsigned int affiliation = NO_AFFILIATION;
     ::Reputation::Vibe::GetAffiliation(affiliationVibe, affiliation, false);
@@ -361,16 +319,14 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
     g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, slot.ShipObjectID, affiliation);
 }
 
-// A no-op in Server.dll; rpclocal's version sends FLPACKET_CLIENT_REQUESTNEWCHARINFO.
 // Retail: 0x06ce1050
 void IServerImpl::NewCharacterInfoReq(unsigned int /*session_id*/) {}
 
-// Sends the refreshed character list on success and an empty list on failure.
+// Sends the new list, or an empty one on a failure.
 // Retail: 0x06d45670
 void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID)
 {
-    // A session nobody logged into is refused, as in the sibling methods. The original
-    // reaches the account through a null or stale pointer here.
+    // A session without a login is refused.
     if (!g_Players.IsValid(sessionID)) return;
     if (g_Players.CreateNewCharacter(info, sessionID))
     {
@@ -382,13 +338,12 @@ void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned i
     }
 }
 
-// Refreshes the list even when deletion fails.
+// Sends the list even when the character was not deleted.
 void IServerImpl::DestroyCharacter(const CharacterID& charID, unsigned int sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
 
-    // The result is ignored.
     player->DestroyCharacter(charID, sessionID);
 
     CharacterInfoReq(sessionID, false);
@@ -402,9 +357,7 @@ void IServerImpl::CharacterSkipAutosave(unsigned int sessionID)
     player->SkipNextAutosave();
 }
 
-// The in-base request family. Every member but ReqHullStatus gates on
-// `SinglePlayer() || EnteredBaseID != 0` (an unmasked test of the base BaseEnter wrote)
-// on a slot indexed raw: no PlayerDB::IsValid, no client-id test.
+// Changes of ship and equipment. In multiplayer they are ignored unless the player is on a base.
 
 // Retail: 0x06d17300
 void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID)
@@ -412,8 +365,7 @@ void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID)
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     g_Players[sessionID].SetShipArch(archID);
 }
-// ReqHullStatus -- the one member of the family that validates the session first. The
-// x87 clamp keeps NaN (only a true `< 0` is zeroed).
+// Negative values become 0.
 // Retail: 0x06d17340
 void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID)
 {
@@ -437,18 +389,14 @@ void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sess
     g_Players[sessionID].LoadEquipment(equipment);
 }
 
-// ReqCargo is empty, like Connect: the packet is dead on the server side, with no
-// EquipDescList change and no broadcast. Cargo state arrives through ReqAddItem /
-// ReqRemoveItem / ReqEquipment.
+// Does nothing: cargo comes with ReqAddItem, ReqRemoveItem and ReqEquipment.
 // Retail: 0x06d28880
 void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID)
 {
     (void)cargo;
     (void)sessionID;
 }
-// ReqAddItem -- PlayerData::AddEquipment with a local CacheString. hardpoint goes to
-// StringAlloc unchecked (StringAlloc maps null to its empty string). The ammo of a package
-// just bought is charged once it is added (AntiCheat::OnAddItem).
+// The client gets the id of the new item.
 // Retail: 0x06d17460
 void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
                     bool mounted, unsigned int sessionID)
@@ -460,8 +408,7 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
                                                                      /*mission*/false, /*notify*/true);
     AntiCheat::OnAddItem(archID, equipID != 0 ? count : 0, sessionID);
 }
-// ReqRemoveItem -- PlayerData::RemoveEquipment without the notification: the client asked
-// for the removal and already knows. A sale's cash is settled before the item goes.
+// The client has removed the item already, so it is not told. A sale is paid before.
 // Retail: 0x06d174e0
 void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID)
 {
@@ -479,8 +426,8 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
     g_Players[sessionID].ModifyEquipment(equipID, hp, count, health, mounted);
 }
 
-// In multiplayer only a ship purchase sets the cash, up to the cap AntiCheat::AcceptSetCash
-// computes; any other request is ignored.
+// In multiplayer the cash can only be set by the purchase of a ship, up to a limit
+// (AntiCheat::AcceptSetCash).
 // Retail: 0x06d175a0
 void IServerImpl::ReqSetCash(int cash, unsigned int sessionID)
 {
@@ -489,29 +436,24 @@ void IServerImpl::ReqSetCash(int cash, unsigned int sessionID)
     g_Players[sessionID].SetCash(cash);
 }
 
-// In multiplayer the cash request of a purchase the server can price is replaced by the
-// server's amount, and a sale's payment waits for the sold item's removal
-// (AntiCheat::CashChange).
+// In multiplayer the server computes the amount of a purchase itself, and a sale is paid when the
+// item is removed (AntiCheat::CashChange).
 // Retail: 0x06d175e0
 void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID)
 {
-    // AdjustCash without adding to TotalEarned.
     if (!SinglePlayer() && g_Players[sessionID].EnteredBaseID == 0) return;
     if (!AntiCheat::CashChange(delta, sessionID)) return;
     g_Players[sessionID].AdjustCash(delta, false);
 }
 
-// IServerImpl::BaseEnter -- the system change is keyed on ExitedBaseID rather than on
-// comparing systems; SYSTEM_ENTER carries the same SystemEnterMessage CharacterSelect and
-// RequestCreateShip send. Outside single player: ResetTotalEarned, then SnapshotEquipment, and
-// the visit's ship purchases start empty (AntiCheat::OnBaseEnter).
+// Landing on another base than the one left last counts as a change of the system. In multiplayer
+// the test for cheats starts again from this ship and equipment.
 // Retail: 0x06d17630
 void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
-    // The request is ignored until a character is selected. The original enters the base
-    // with no character loaded, and Content then uses a player state it has not made.
+    // Without a character Content has no state for the player.
     if (!slot.HasSelectedCharacter()) return;
     if (IsSetID(slot.EnteredBaseID)) return;
 
@@ -526,7 +468,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
         pub::Controller::SystemExitMessage leaveEvent = { oldSystem, newSystem, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &leaveEvent);
         slot.SystemID = newSystem;
-        // Value-initialised: arrivalObjID and position are zero.
+        // ArrivalObjID and Position stay 0.
         pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
         enterEvent.SystemID = newSystem;
         enterEvent.OtherSystemID = oldSystem;
@@ -551,7 +493,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
     }
 }
 
-// IServerImpl::BaseExit -- the base id is compared raw against EnteredBaseID.
+// A player who is not on this base is disconnected in multiplayer.
 // Retail: 0x06d177b0
 void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID)
 {
@@ -583,7 +525,7 @@ void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID)
     g_Players[sessionID].EnteredBaseID = 0;
 }
 
-// IServerImpl::LocationEnter -- a FindLocation miss FDUMPs inside BaseDB.
+// Ignored when the player is in a room already or not on a base.
 // Retail: 0x06d17970
 void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
 {
@@ -597,8 +539,7 @@ void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
     Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_ENTER, &roomEvent);
 }
 
-// IServerImpl::LocationExit -- the id is compared raw. BaseDB::ExitLocation tears down
-// the player's room character. LocationInfoRequest(..., false) ends the subscription.
+// A player who is not in this room is disconnected in multiplayer.
 // Retail: 0x06d17a10
 void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID)
 {
@@ -616,32 +557,28 @@ void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID)
     g_Players[sessionID].CurrentLocation = 0;
 }
 
-// IServerImpl::BaseInfoRequest -- full == true subscribes the session, false unsubscribes
-// it.
+// full starts the updates of the base, otherwise they stop.
 // Retail: 0x06d17ad0
 void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
-    // A subscribe is honoured only for the base the player is in (raw compare, no
-    // IsSetID test).
+    // Only for the base where the player is.
     if (full && baseID != player->CurrentBase) return;
 
-    // The accessor returns a static's address, so this test never fails.
     GetBaseDB()->BaseInfo(sessionID, baseID, full);
 }
-// IServerImpl::LocationInfoRequest -- a room miss FDUMPs and returns.
 // Retail: 0x06d17b40
 void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sessionID, bool full)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
-    // Unmasked compare.
+    // Only for the room where the player is.
     if (full && locationID != player->CurrentLocation) return;
 
     GetBaseDB()->LocationInfo(sessionID, locationID, full);
 }
-// IServerImpl::GFObjSelect -- slot indexed raw, no session validation at all.
+// The session is not tested.
 // Retail: 0x06d45710
 void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID)
 {
@@ -651,8 +588,6 @@ void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID)
     pub::Controller::BarCharacterSelectMessage selectEvent = { objectID, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_OBJ_SELECT, &selectEvent);
 }
-// GFGoodVaporized -- no session test; the struct's three fields plus the session id go
-// out as GF_GOOD_VAPORIZED. What the fields mean is not known.
 // Retail: 0x06d17c30
 void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int sessionID)
 {
@@ -660,7 +595,6 @@ void IServerImpl::GFGoodVaporized(const GFGoodVaporizedInfo& info, unsigned int 
                                                        info.Field_0x08, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_VAPORIZED, &msgData);
 }
-// Accepted is a single byte; the padding after it stays unwritten.
 // Retail: 0x06d45770
 void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::MissionOfferKind offerKind,
                                  bool accepted, unsigned int sessionID)
@@ -672,8 +606,7 @@ void IServerImpl::MissionResponse(unsigned int offerID, pub::Controller::Mission
     message.PlayerID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::MISSION_RESPONSE, &message);
 }
-// TradeResponse -- no session or size test. TRADE_RESPONSE carries a TradeResponseInfo's
-// members followed by the session id; the padding after Field_0x08 is never written.
+// The session and the size are not tested.
 // Retail: 0x06d45840
 void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned int sessionID)
 {
@@ -684,8 +617,7 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
 
     struct TradeResponseMessage
     {
-        // Field_0x00 and Field_0x04 are copied from TradeResponseInfo; no client builds the info
-        // and no controller reads TRADE_RESPONSE.
+        // Not read by any controller.
         int Field_0x00;
         int Field_0x04;
         bool Field_0x08;
@@ -697,13 +629,13 @@ void IServerImpl::TradeResponse(const unsigned char* data, int size, unsigned in
     message.Field_0x00 = info.Field_0x00;
     message.Field_0x08 = info.Field_0x08;
     message.Field_0x04 = info.Field_0x04;
-    message.OfferedGoods = info.OfferedGoods;                     // appending operator=
+    message.OfferedGoods = info.OfferedGoods;                     // adds the goods to the empty list
     message.RequestedGoods = info.RequestedGoods;
     message.SessionID = sessionID;
     Server_ControllerDispatch(0, pub::Controller::Message::TRADE_RESPONSE, &message);
 }
 
-// GFGoodBuy -- no session test. The purchase is noted for the cash request that follows.
+// The cash request comes next.
 // Retail: 0x06d17bb0
 void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)
 {
@@ -712,7 +644,7 @@ void IServerImpl::GFGoodBuy(const GFGoodBuyInfo& info, unsigned int sessionID)
                                                  info.Count, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::GF_GOOD_BUY, &msgData);
 }
-// GFGoodSell -- no session test. The sale is noted for the item's removal that follows.
+// The removal of the item comes next.
 // Retail: 0x06d17bf0
 void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID)
 {
@@ -725,16 +657,14 @@ void IServerImpl::GFGoodSell(const GFGoodSellInfo& info, unsigned int sessionID)
 void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description,
                   unsigned int sessionID)
 {
-    // Single player only, a live session, and not in a ship (no in-base exception), then
-    // PlayerData::SaveGame with a zero descrip_strid.
+    // Single player only, and not in space.
     if (!SinglePlayer()) return;
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     if (IsSetID(player->ShipObjectID)) return;
     player->SaveGame(charID.Buffer, description, 0);
 }
-// MissionSaveB -- single player only, a live session, then PlayerData::MissionSave; the
-// mission id is the save's descrip_strid.
+// Single player only. missionID is the description of the save.
 // Retail: 0x06d45a30
 void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID)
 {
@@ -744,7 +674,6 @@ void IServerImpl::MissionSaveB(unsigned int sessionID, unsigned long missionID)
     player->MissionSave((unsigned int)missionID);
 }
 
-// InterfaceItemUsed -- no session test.
 // Retail: 0x06d457b0
 void IServerImpl::InterfaceItemUsed(unsigned int sessionID, unsigned int itemID)
 {
@@ -763,34 +692,27 @@ void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID)
     Server_ControllerDispatch(0, pub::Controller::Message::RTC_DONE, &msgData);
 }
 
-// ReqDifficultyScale -- single player only; clamps to [0.0, 2.0] and stores it in
-// DifficultyScale.
+// Single player only; between 0 and 2.
 // Retail: 0x06d45a90
 void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID)
 {
     if (!SinglePlayer()) return;
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
-    // The tests are written as negations: below, equal or unordered takes the 0.0f arm;
-    // not-below or unordered then takes the 2.0f arm.
+    // NaN becomes 0.
     if (!(scale > 0.0f)) scale = 0.0f;
     if (!(scale < MAX_DIFFICULTY_SCALE)) scale = MAX_DIFFICULTY_SCALE;
     player->DifficultyScale = scale;
 }
-// Ignores `this` and reads PlayerDB::m_ServerID through g_Players; IServerImpl embeds no
-// PlayerDB.
 // Retail: 0x06d453d0
 unsigned int IServerImpl::GetServerID() { return g_Players.GetServerID(); }
-// The signature of g_Players' server account (CPlayerAccount::GetAccountNameSigChar).
 // Retail: 0x06d453e0
 const char* IServerImpl::GetServerSig() { return g_Players.GetServerSig(); }
 
-// PushToServer -- a no-op in Server.dll. IServerImpl's own virtual, not an IServer
-// override. The packet queue lives in rpclocal's IServerImpl::PushToServer.
 // Retail: 0x06ce1050
 void IServerImpl::PushToServer(CDAPacket* /*packet*/) {}
 
-// Recounts active slots for this snapshot and clears the reserved fields.
+// Counts the players now.
 // Retail: 0x06d45af0
 void IServerImpl::GetServerStats(ServerStats& outStats)
 {
@@ -811,7 +733,6 @@ void IServerImpl::GetServerStats(ServerStats& outStats)
 // Helpers local to this file.
 namespace
 {
-    // Reads [Freelancer] initial_world from freelancer.ini.
     // Retail: 0x06d448d0
     void Server_ReadWorldINI(const char* configPath)
     {
@@ -825,8 +746,6 @@ namespace
             {
                 if (!reader.IsValue("initial_world"))
                     continue;
-                // The copy truncates at the buffer size. Reading stops once the value is
-                // found.
                 const char* val = reader.GetValueString();
                 strncpy_s(g_InitialWorldPath, sizeof(g_InitialWorldPath), val, _TRUNCATE);
                 return;
@@ -834,8 +753,7 @@ namespace
         }
     }
 
-    // Server_LoadWorldState -- the MP twin of Server_LoadSinglePlayerState over the
-    // initial_world file; the open result is not tested.
+    // Reads the time and the feelings from initial_world. Multiplayer only.
     // Retail: 0x06d44ca0
     void Server_LoadWorldState()
     {
@@ -851,10 +769,9 @@ namespace
     }
 } // namespace
 
-// See StarSystem.h.
 bool g_AllowPvp = true;
 
-// Server_FormatTString256 -- the vsprintf into the local buffer is unbounded.
+// The text must be shorter than 256 characters; this is not tested.
 // Retail: 0x06d5f040
 void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...)
 {
@@ -871,18 +788,13 @@ void Server_FormatTString256(FixedString<256>* out, char const* fmt, ...)
     out->Length = len;
 }
 
-// g_Server -- the exported IServerImpl object, undecorated, so it is an extern "C" data
-// symbol. FLServer.exe and RemoteClient.dll import it by name and call members on it
-// directly; the other translation units of Server.dll reach it through
-// GetServerInterface()/GetChatServerInterface() (same dynamic type, same member). Declared in
-// src/include/Server/IServerImpl.h.
+// Exported for FLServer.exe and RemoteClient.dll.
 extern "C" SERVER_API IServerImpl g_Server;
 IServerImpl g_Server;
 
 extern "C" {
     // Retail: 0x06d44760
     SERVER_API IServer* __cdecl GetServerInterface() { return &g_Server; }
-    // Server + 4, the IChatServer subobject (second base).
     // Retail: 0x06d44770
     SERVER_API void* __cdecl GetChatServerInterface()
     {

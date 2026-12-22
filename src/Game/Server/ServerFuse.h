@@ -1,17 +1,7 @@
-// CServerFuse, CServerFuseAction and its subclasses: Server.dll's fuse database and the actions a
-// fuse performs (ignite, destroy or damage the root, a group or a hardpoint attachment, impulse,
-// tumble, make invincible, dump cargo).
+// The fuses of the server: CServerFuse and its actions, read from the fuse files. The client has
+// its own in Freelancer/Client/Space/Effects/ClientFuse.h.
 //
-// Common.dll owns only the CFuse and CFuseAction base classes and the list of fuse ini paths
-// (FuseDB::s_FuseINIFiles). Server.dll reads those files itself into its own map of
-// CServerFuse prototypes, creating one subclass per action section. A CSrvEqObj ignites a fuse
-// by copying the prototype into its own burn list and binding itself to the actions.
-// The freelancer.exe counterpart of this file is
-// src/Freelancer/Client/Space/Effects/ClientFuse.h.
-//
-// Every damage Trigger builds its DamageList the same way: cause DamageCause::FUSE, inflictor
-// = the source id, inflictor owner = the source object's owner player when the owner sits in a
-// CStarSystem that knows the source as a ship.
+// An object that lights a fuse gets a copy of it.
 //
 // Retail: Server.dll, classes ServerFuse, ServerFuseAction and subclasses.
 
@@ -26,40 +16,30 @@
 
 class CSrvEqObj;
 
-// ---------------------------------------------------------------------------
-// CServerFuse: a fuse prototype read from the fuse ini files, or a burning copy of one on
-// its owning object.
-// ---------------------------------------------------------------------------
+// A fuse from the files or a burning copy.
 class CServerFuse : public CFuse  // retail: ServerFuse
 {
 public:
-    // No [destroy_root] section yet.
     CServerFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
-    // CFuse's destructor only.
     ~CServerFuse() override;
 
-    // Reads through the action sections and leaves the next [fuse] header for the caller.
+    // Stops at the header of the next [fuse].
     bool Read(INIReader& reader);
-    // Stores the owning object in every action.
+    // For all actions.
     void SetOwner(CSrvEqObj* newOwner);
 
     bool HasDestroyRoot() const { return m_HasDestroyRoot; }
 
 private:
-    // Set by Read when a [destroy_root] section is met; read by CSrvEqObj::LightFuse to
-    // decide whether igniting this fuse kills the object.
+    // Lighting such a fuse means the death of the object.
     bool m_HasDestroyRoot;
 };
 
-// ---------------------------------------------------------------------------
-// CServerFuseAction: a CFuseAction with the owning object. Abstract, like CFuseAction.
-// ---------------------------------------------------------------------------
+// An action that knows the object with the fuse.
 class CServerFuseAction : public CFuseAction  // retail: ServerFuseAction
 {
 public:
-    // No owner yet.
     CServerFuseAction();
-    // Only the CFuseAction teardown (the sub-object vector is freed).
     ~CServerFuseAction() override;
 
     CSrvEqObj* GetOwner() const { return m_Owner; }
@@ -69,14 +49,9 @@ private:
     CSrvEqObj* m_Owner;
 };
 
-// Every action subclass below except CDestroyRootAction adds a virtual CopyArchProperties
-// overload that copies the archetype part of another instance of the same class
-// (CFuseAction::CopyArchProperties + the subclass fields); Clone calls it on the fresh
-// object.
+// CopyArchProperties copies the values from the file, not the state.
 
-// ---------------------------------------------------------------------------
-// CIgniteFuseAction: [ignite_fuse], lights another fuse on the owner.
-// ---------------------------------------------------------------------------
+// [ignite_fuse] lights another fuse.
 class CIgniteFuseAction : public CServerFuseAction  // retail: IgniteFuseAction
 {
 public:
@@ -85,7 +60,7 @@ public:
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
-    // Clears the trigger flag and unlights the other fuse on this sub-object.
+    // Also puts out the other fuse.
     void UnTrigger(unsigned short subObjID) override;
 
 protected:
@@ -93,14 +68,11 @@ protected:
     virtual void CopyArchProperties(CIgniteFuseAction const& other);
 
 private:
-    IDString m_FuseID; // "fuse"
-    float m_FuseT;      // "fuse_t"
+    IDString m_FuseID; // fuse
+    float m_FuseT;      // fuse_t
 };
 
-// ---------------------------------------------------------------------------
-// CDestroyRootAction: [destroy_root], destroys the owner. No overload of its own: the clone
-// copies through CFuseAction::CopyArchProperties directly.
-// ---------------------------------------------------------------------------
+// [destroy_root] destroys the object.
 class CDestroyRootAction : public CServerFuseAction  // retail: DestroyRootAction
 {
 public:
@@ -111,9 +83,7 @@ public:
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
 };
 
-// ---------------------------------------------------------------------------
-// CDamageRootAction: [damage_root], damages the owner's hull.
-// ---------------------------------------------------------------------------
+// [damage_root] damages the hull.
 class CDamageRootAction : public CServerFuseAction  // retail: DamageRootAction
 {
 public:
@@ -128,15 +98,12 @@ protected:
     virtual void CopyArchProperties(CDamageRootAction const& other);
 
 private:
-    int m_Hitpoints;    // "hitpoints"
-    // "damage_type": stricmp "absolute" -> 0, anything else -> 1; the canKill argument of
-    // the damage call.
+    int m_Hitpoints;    // hitpoints
+    // damage_type; false for "absolute"
     bool m_CanKill;
 };
 
-// ---------------------------------------------------------------------------
-// CDestroyGroupAction: [destroy_group], destroys a named (or random) group of the owner.
-// ---------------------------------------------------------------------------
+// [destroy_group] destroys a collision group, or a random one.
 class CDestroyGroupAction : public CServerFuseAction  // retail: DestroyGroupAction
 {
 public:
@@ -153,13 +120,11 @@ protected:
 private:
     void PickLivingGroup();
 
-    CacheString m_GroupName; // "group_name"
-    DamageEntry::SubObjFate m_Fate; // "fate": "debris" -> SEPARATED, "disappear" -> DISAPPEAR
+    CacheString m_GroupName; // group_name
+    DamageEntry::SubObjFate m_Fate; // fate: debris, disappear
 };
 
-// ---------------------------------------------------------------------------
-// CDamageGroupAction: [damage_group], damages a named group of the owner.
-// ---------------------------------------------------------------------------
+// [damage_group] damages a collision group.
 class CDamageGroupAction : public CServerFuseAction  // retail: DamageGroupAction
 {
 public:
@@ -174,17 +139,13 @@ protected:
     virtual void CopyArchProperties(CDamageGroupAction const& other);
 
 private:
-    CacheString m_GroupName; // "group_name"
-    int m_Hitpoints;         // "hitpoints"
-    // "damage_type": exact "absolute" -> 0, anything else -> 1; the canKill argument of
-    // the damage call.
+    CacheString m_GroupName; // group_name
+    int m_Hitpoints;         // hitpoints
+    // damage_type; false for "absolute"
     bool m_CanKill;
 };
 
-// ---------------------------------------------------------------------------
-// CDestroyHardpointAttachmentAction: [destroy_hp_attachment], destroys the equip on a named
-// (or random) hardpoint of the owner.
-// ---------------------------------------------------------------------------
+// [destroy_hp_attachment] destroys the equipment on a hardpoint, or on a random one.
 // retail: DestroyHardpointAttachmentAction
 class CDestroyHardpointAttachmentAction : public CServerFuseAction
 {
@@ -200,15 +161,11 @@ protected:
     virtual void CopyArchProperties(CDestroyHardpointAttachmentAction const& other);
 
 private:
-    CacheString m_Hardpoint; // "hardpoint"
-    DamageEntry::SubObjFate m_Fate; // "fate": "debris" -> SEPARATED, "disappear" -> DISAPPEAR,
-                                    // "loot" -> FUSE_LOOT
+    CacheString m_Hardpoint; // hardpoint
+    DamageEntry::SubObjFate m_Fate; // fate: debris, disappear, loot
 };
 
-// ---------------------------------------------------------------------------
-// CDamageHardpointAttachmentAction: [damage_hp_attachment], damages the equip on a named
-// hardpoint of the owner.
-// ---------------------------------------------------------------------------
+// [damage_hp_attachment] damages the equipment on a hardpoint.
 // retail: DamageHardpointAttachmentAction
 class CDamageHardpointAttachmentAction : public CServerFuseAction
 {
@@ -224,16 +181,13 @@ protected:
     virtual void CopyArchProperties(CDamageHardpointAttachmentAction const& other);
 
 private:
-    CacheString m_Hardpoint; // "hardpoint"
-    int m_Hitpoints;         // "hitpoints"
-    // "damage_type": exact "absolute" -> 0, anything else -> 1; the canKill argument of
-    // the damage call.
+    CacheString m_Hardpoint; // hardpoint
+    int m_Hitpoints;         // hitpoints
+    // damage_type; false for "absolute"
     bool m_CanKill;
 };
 
-// ---------------------------------------------------------------------------
-// CImpulseAction: [impulse], an explosion at a hardpoint of the owner.
-// ---------------------------------------------------------------------------
+// [impulse] is an explosion at a hardpoint.
 class CImpulseAction : public CServerFuseAction  // retail: ImpulseAction
 {
 public:
@@ -248,16 +202,14 @@ protected:
     virtual void CopyArchProperties(CImpulseAction const& other);
 
 private:
-    CacheString m_Hardpoint; // "hardpoint"
-    float m_Force;           // "force"
-    float m_Radius;          // "radius"
-    float m_Damage;          // "damage"
-    Vector m_PosOffset;      // "pos_offset" in the hardpoint's frame
+    CacheString m_Hardpoint; // hardpoint
+    float m_Force;           // force
+    float m_Radius;          // radius
+    float m_Damage;          // damage
+    Vector m_PosOffset;      // pos_offset, in the frame of the hardpoint
 };
 
-// ---------------------------------------------------------------------------
-// CTumbleAction: [tumble], sets a non-player ship spinning with random throttles.
-// ---------------------------------------------------------------------------
+// [tumble] spins a ship without a pilot.
 class CTumbleAction : public CServerFuseAction  // retail: TumbleAction
 {
 public:
@@ -274,18 +226,16 @@ protected:
 private:
     void TumbleShip();
 
-    float m_AngDragScale;      // "ang_drag_scale" (1.0f by default)
-    // "turn_throttle_x/y/z": value 0 goes to m_TurnThrottleLow, value 1 to m_TurnThrottleHigh.
-    Vector m_TurnThrottleLow;  // (0, 0, 0 by default)
-    Vector m_TurnThrottleHigh; // (1, 1, 1 by default)
-    float m_ThrottleLow;       // "throttle" value 0
-    float m_ThrottleHigh;      // "throttle" value 1
-    bool m_EngineKill;        // "engine_kill"
+    float m_AngDragScale;      // ang_drag_scale
+    // turn_throttle_x, turn_throttle_y, turn_throttle_z: lowest and highest value
+    Vector m_TurnThrottleLow;
+    Vector m_TurnThrottleHigh;
+    float m_ThrottleLow;       // throttle, first value
+    float m_ThrottleHigh;      // throttle, second value
+    bool m_EngineKill;        // engine_kill
 };
 
-// ---------------------------------------------------------------------------
-// CMakeInvincibleAction: [make_invincible], turns the owner's fuse invincibility on or off.
-// ---------------------------------------------------------------------------
+// [make_invincible]
 class CMakeInvincibleAction : public CServerFuseAction  // retail: MakeInvincibleAction
 {
 public:
@@ -300,12 +250,10 @@ protected:
     virtual void CopyArchProperties(CMakeInvincibleAction const& other);
 
 private:
-    bool m_TurnOn; // "turn_on" (1 by default)
+    bool m_TurnOn; // turn_on
 };
 
-// ---------------------------------------------------------------------------
-// CDumpCargoAction: [dump_cargo], dumps the owner's cargo from a hardpoint.
-// ---------------------------------------------------------------------------
+// [dump_cargo] drops the cargo at a hardpoint.
 class CDumpCargoAction : public CServerFuseAction  // retail: DumpCargoAction
 {
 public:
@@ -320,13 +268,10 @@ protected:
     virtual void CopyArchProperties(CDumpCargoAction const& other);
 
 private:
-    CacheString m_OriginHardpoint; // "origin_hardpoint"
+    CacheString m_OriginHardpoint; // origin_hardpoint
 };
 
-// ---------------------------------------------------------------------------
-// The server's fuse prototype database, keyed by the fuse nickname id. Derives from FuseDB
-// to read the protected path list.
-// ---------------------------------------------------------------------------
+// All fuses by nickname id. The database owns them.
 class ServerFuseDB : public FuseDB
 {
 public:
@@ -340,7 +285,6 @@ private:
     static std::map<unsigned, CServerFuse*> s_Fuses;
 };
 
-// "random" interned once at load time: the group / hardpoint name the CDestroyGroupAction
-// and CDestroyHardpointAttachmentAction Trigger bodies compare against with stricmp.
+// "random" as a group or hardpoint name.
 extern char const* g_RandomGroupName;
 extern char const* g_RandomHardpointName;

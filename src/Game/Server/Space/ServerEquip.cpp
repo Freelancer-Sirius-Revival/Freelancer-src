@@ -1,8 +1,4 @@
-// The server-side equipment wrappers: CServerEquip and its subclasses CSrvThruster,
-// CSrvTractor, CSrvGun, CSrvLauncher, CSrvMineDropper, CSrvCounterMeasureDropper and
-// CSrvRepairDroid, which a CSrvEqObj creates for its equipment.
-//
-// The classes are declared in SrvGameObject.h.
+// CServerEquip and its subclasses: the equipment on the server that acts on its own.
 //
 // Retail: Server.dll, class ServerEquip and subclasses.
 
@@ -29,8 +25,8 @@ namespace
 // Keys local to this file.
 namespace
 {
-    // CSrvLauncher::UseAmmo takes one round per projectile ([Fixes] ammo_per_barrel); off, one
-    // per shot.
+    // [Fixes] ammo_per_barrel: UseAmmo takes one round for each projectile instead of one for
+    // each shot.
     bool s_FixAmmoPerBarrel = true;
 
     const DecompExtended::Key AMMO_FIX_KEYS[] = {
@@ -45,11 +41,6 @@ namespace
     DecompExtended::Registration s_AmmoFixKeysRegistration(AMMO_FIX_KEYS);
 } // namespace
 
-// ---------------------------------------------------------------------------
-// CServerEquip family
-// ---------------------------------------------------------------------------
-
-// ConnectServerEquip.
 // Retail: 0x06ced2d0
 CServerEquip::CServerEquip(CEquip* equip, CSrvEqObj* owner)
     : m_Equip(equip)
@@ -65,8 +56,7 @@ CServerEquip::~CServerEquip()
         m_Equip->NotifyDisconnecting(this);
 }
 
-// Only EQUIP_DESTROYING (the equip is going away); no null
-// test on the held equip.
+// The equipment goes away.
 // Retail: 0x06ced360
 void CServerEquip::Notify(Event code, void* param)
 {
@@ -77,7 +67,7 @@ void CServerEquip::Notify(Event code, void* param)
     m_Equip = nullptr;
 }
 
-// dt is not read.
+// false when the equipment is gone.
 // Retail: 0x06ced350
 bool CServerEquip::Update(float dt)
 {
@@ -90,23 +80,19 @@ CSrvThruster::CSrvThruster(CEquip* equip, CSrvEqObj* owner)
 {
 }
 
-// Only AI owners switch off their thrusters here when power runs out.
+// Without power an AI switches the thrusters off. A player does it himself.
 // Retail: 0x06ced380
 void CSrvThruster::Notify(Event code, void* param)
 {
     (void)param;
     if (code == NOT_ENOUGH_POWER)
     {
-        // An AI-owned object (OwnerPlayer read through the unguarded narrowing)
-        // switches its thrusters off through the owner's ToggleThrusters with both
-        // arguments 0. A player's object ignores the event.
         if (GetOwner()->Csimple()->GetOwnerPlayer() == 0)
             GetOwner()->ToggleThrusters(false, 0);
         return;
     }
     if (code == EQUIP_DESTROYING)
     {
-        // The same as CServerEquip::Notify.
         m_Equip->NotifyDisconnecting(this);
         m_Equip = nullptr;
     }
@@ -117,24 +103,22 @@ CSrvTractor::CSrvTractor(CEquip* equip, CSrvEqObj* owner)
 {
 }
 
-// When the arm's timer expires, collect as much of the remaining loot as the ship can hold.
+// The tractor beam has reached the loot. The ship takes as much as it can hold.
 // Retail: 0x06d06a40
 void CSrvTractor::Notify(Event code, void* param)
 {
-    // TractorArm::Update's consume timer ran out; param is the TractorArm.
+    // param is the TractorArm
     if (code == TRACTOR_ARM_ACQUIRE_TIME_UP)
     {
         CLoot* const target = static_cast<TractorArm*>(param)->GetTarget();
         if (target != nullptr)
         {
-            // The owner's CShip, not null-tested before the call.
             CObject* const raw = (GetOwner() != nullptr) ? GetOwner()->GetCObject() : nullptr;
             CShip* const shipCobj = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
 
             int const space = shipCobj->GetSpaceForCargoType(target->ContentsArch());
             if (space != 0)
             {
-                // The mask only matches CSrvLoot::GetTypeBits.
                 CSrvGameObject* const lootObj = GetOwner()->GetOwnerSystem()->FindObject(target->GetID(), OBJ_LOOT);
                 if (lootObj != nullptr && !lootObj->IsDestroyed())
                 {
@@ -145,7 +129,6 @@ void CSrvTractor::Notify(Event code, void* param)
         }
     }
 
-    // Always the base body.
     CServerEquip::Notify(code, param);
 }
 
@@ -156,7 +139,7 @@ CSrvRepairDroid::CSrvRepairDroid(CEquip* equip, CSrvEqObj* owner)
 {
 }
 
-// After more than two seconds on a target, spend the droid's hit points to repair it.
+// Every two seconds the droid repairs one target and pays with its own hit points.
 // Retail: 0x06ced3f0
 bool CSrvRepairDroid::Update(float dt)
 {
@@ -172,13 +155,11 @@ bool CSrvRepairDroid::Update(float dt)
     if (m_TargetID == SUBOBJ_ID_NONE)
         return true;
 
-    // Only past 2.0f; the timer keeps counting otherwise.
     m_RepairTimer = dt + m_RepairTimer;
     if (!(m_RepairTimer > REPAIR_INTERVAL_SECONDS))
         return true;
 
-    // A failed lookup, or a target already at 1.0f or above (unordered too), drops
-    // the target.
+    // the target is gone or intact
     float relative = 0.0f;
     if (!droid->GetOwner()->GetSubObjRelativeHealth(m_TargetID, relative) || !(relative < 1.0f))
     {
@@ -187,34 +168,27 @@ bool CSrvRepairDroid::Update(float dt)
         return true;
     }
 
-    // A DamageCause::REPAIR_DROID list from this droid's owner.
     DamageList repair;
     repair.Cause = DamageCause::REPAIR_DROID;
     repair.InflictorID = GetOwner()->GetID();
     repair.InflictorOwner = GetOwner()->Csimple()->GetOwnerPlayer();
 
-    // Failing the hit-point lookup, the target is dropped.
     float current = 0.0f;
     if (droid->GetOwner()->GetSubObjHitPts(m_TargetID, current))
     {
-        // The droid pays for the repair out of its own hit points: amount =
-        // RepairRate * timer, the droid's rest floored at 0 (GetHitPoints
-        // re-read for the store).
+        // The droid pays for the repair.
         float const amount = static_cast<CERepairDroid*>(droid)->RepairDroidArch()->RepairRate * m_RepairTimer;
         float droidHitPts = 0.0f;
         if (droid->GetHitPoints() - amount > 0.0f)
             droidHitPts = droid->GetHitPoints() - amount;
         repair.AddDamageEntry(droid->GetID(), droidHitPts, DamageEntry::SubObjFate::NONE);
 
-        // The target's max: current / relative when the relative health is
-        // above 0, else GetSubObjMaxHitPts.
         float maxHitPts = 0.0f;
         if (relative > 0.0f)
             maxHitPts = current / relative;
         else
             droid->GetOwner()->GetSubObjMaxHitPts(m_TargetID, maxHitPts);
 
-        // Capped at the max (>= and unordered take the max).
         double const repaired = (double)amount + current;
         float newHitPts = maxHitPts;
         if (repaired < maxHitPts)
@@ -232,16 +206,13 @@ bool CSrvRepairDroid::Update(float dt)
     return true;
 }
 
-// Picks the lowest relative health among attached equipment other than shields and
-// all archetype groups.
+// The equipment or collision group with the lowest relative health. Shields are left out.
 // Retail: 0x06ced6a0
 unsigned short CSrvRepairDroid::PickTarget() const
 {
     float lowest = 1.0f;
     unsigned short best = SUBOBJ_ID_NONE;
 
-    // The equip owner's attached, non-shield equipment: a
-    // relative health strictly below the best so far wins.
     CEqObj* const ce = m_Equip->GetOwner();
     EquipTraverser walk;
     EquipManager const& equipment = ce->GetEquipManager();
@@ -251,7 +222,6 @@ unsigned short CSrvRepairDroid::PickTarget() const
             continue;
         if (item->GetType() == EQUIP_TYPE_SHIELD)
             continue;
-        // Compared unrounded; only the winner is rounded to float.
         double const relative = item->GetRelativeHealth();
         if (relative < lowest)
         {
@@ -260,7 +230,6 @@ unsigned short CSrvRepairDroid::PickTarget() const
         }
     }
 
-    // Then every arch group the same way.
     ArchGrpTraverser groups;
     ArchGroupManager const& groupManager = ce->GetArchGroups();
     for (ArchGroup const* group = groupManager.Traverse(groups); group != nullptr;
@@ -276,16 +245,13 @@ unsigned short CSrvRepairDroid::PickTarget() const
     return best;
 }
 
-// The launcher wrappers share the last damage time.
 CSrvLauncher::CSrvLauncher(CEquip* equip, CSrvEqObj* owner)
     : CServerEquip(equip, owner)
     , LastDamageTime(0.0)
 {
 }
 
-// Shared by the mine and countermeasure droppers; sourceClient is not read. The
-// barrels' average world position plus their average direction scaled to 1e10
-// over its length (the scale unrounded, on the x87), handed to Fire.
+// Fires straight ahead: the aim is far away in the average direction of the barrels.
 // Retail: 0x06ced7a0
 bool CSrvLauncher::FireForward(int sourceClient)
 {
@@ -315,7 +281,7 @@ bool CSrvLauncher::UseAmmo()
 
     CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
 
-    // Outside single player the ammunition must be there and is paid for.
+    // In multiplayer the server checks the ammunition.
     if (!SinglePlayer())
     {
         if (!launcher->AmmoNeedsMet())
@@ -323,9 +289,7 @@ bool CSrvLauncher::UseAmmo()
         launcher->ConsumeFireResources();
     }
 
-    // A player's current ship with an ammunition-using projectile loses rounds of it from the
-    // player's cargo (no notify): one per shot, or with s_FixAmmoPerBarrel one per barrel, as
-    // many as the launcher fires.
+    // The ammunition of a player also leaves his cargo.
     unsigned int const ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
     unsigned int const ownerID = GetOwner()->GetID();
     if (!g_Players.IsValid(ownerPlayer))
@@ -376,7 +340,6 @@ bool CSrvMineDropper::FireUnchecked(Vector const& target)
 // Helpers local to this file.
 namespace
 {
-    // Fills the per-shot part of a launch record from one ProjLaunchInfo.
     void SrvLauncherCopyLaunchInfo(ServerLaunchRecord& record, ProjLaunchInfo const& info)
     {
         record.Position = info.Pos;
@@ -399,7 +362,6 @@ void CSrvMineDropper::Launch(Vector const& target)
     record.Arch = static_cast<CEMineDropper*>(m_Equip)->MineArch();
     record.EquipID = m_Equip->GetID();
 
-    // CStarSystem::CreateMine per shot, the system re-read each time.
     for (ProjLaunchInfo const& shot : shots)
     {
         SrvLauncherCopyLaunchInfo(record, shot);
@@ -412,15 +374,13 @@ CSrvCounterMeasureDropper::CSrvCounterMeasureDropper(CEquip* equip, CSrvEqObj* o
 {
 }
 
-// Only AI owners respond to an incoming missile by firing the dropper here.
+// An AI answers a missile with a countermeasure.
 // Retail: 0x06cedb30
 void CSrvCounterMeasureDropper::Notify(Event code, void* param)
 {
     (void)param;
     if (code == INCOMING_MISSILE_DETECTED)
     {
-        // An AI owner drops a countermeasure through its own FireWeapons:
-        // count 1, no target position, client -1.
         if (GetOwner()->Csimple()->GetOwnerPlayer() != 0)
             return;
         unsigned short const equipID = m_Equip->GetID();
@@ -429,7 +389,6 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
     }
     if (code == EQUIP_DESTROYING)
     {
-        // The same as CServerEquip::Notify.
         m_Equip->NotifyDisconnecting(this);
         m_Equip = nullptr;
     }
@@ -459,9 +418,6 @@ bool CSrvCounterMeasureDropper::FireUnchecked(Vector const& target)
     return true;
 }
 
-// CSrvMineDropper::Launch with the countermeasure archetype
-// (CECounterMeasureDropper::CounterMeasureArch) and
-// CStarSystem::CreateCounterMeasure.
 // Retail: 0x06cedc30
 void CSrvCounterMeasureDropper::Launch(Vector const& target)
 {
@@ -488,7 +444,7 @@ CSrvGun::CSrvGun(CEquip* equip, CSrvEqObj* owner)
 {
 }
 
-// The server creates guided rounds in both modes and bullets only in multiplayer.
+// Guided munitions are created in both modes, bullets only in multiplayer.
 // Retail: 0x06cedd90
 bool CSrvGun::Fire(Vector const& target)
 {
@@ -501,8 +457,6 @@ bool CSrvGun::Fire(Vector const& target)
         return false;
     launcher->ConsumeFireResources();
 
-    // A seeking munition goes out as guided missiles; anything else as
-    // bullets, and only outside single player.
     if (static_cast<CEGun*>(m_Equip)->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
     {
         LaunchGuided(target);
@@ -513,12 +467,10 @@ bool CSrvGun::Fire(Vector const& target)
     return true;
 }
 
-// Fires in world space. A multiplayer notification for a locked target uses that
-// target's local coordinates.
+// In multiplayer the clients get the aim relative to the target, if there is one.
 // Retail: 0x06cede30
 bool CSrvGun::FireForward(int sourceClient)
 {
-    // The base aim, but summed (z^2 + y^2) + x^2 here.
     CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
     Vector const position = launcher->GetAvgBarrelPosWS();
     Vector direction = launcher->GetAvgBarrelDirWS();
@@ -539,8 +491,6 @@ bool CSrvGun::FireForward(int sourceClient)
     if (system == nullptr)
         return fired;
 
-    // Outside single player, a locked target turns the aim point into the
-    // target's frame.
     if (!SinglePlayer())
     {
         CSimple* lockTarget = nullptr;
@@ -559,8 +509,7 @@ bool CSrvGun::FireForward(int sourceClient)
     return fired;
 }
 
-// No bullets here: only a seeking munition is
-// launched after UseAmmo.
+// A shot reported by a client. Creates only guided munitions; the client creates its own bullets.
 // Retail: 0x06cee000
 bool CSrvGun::FireUnchecked(Vector const& target)
 {
@@ -577,14 +526,12 @@ void CSrvGun::LaunchBullets(Vector const& target)
     std::vector<ProjLaunchInfo> shots;
     static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);
 
-    // The system is read once here.
     CStarSystem* const system = GetOwner()->GetOwnerSystem();
     ServerBulletRecord record = {};
     record.OwnerID = GetOwner()->GetID();
     record.Arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
     record.EquipID = m_Equip->GetID();
 
-    // CStarSystem::CreateBullet per shot.
     for (ProjLaunchInfo const& shot : shots)
     {
         record.Position = shot.Pos;
@@ -608,8 +555,6 @@ void CSrvGun::LaunchGuided(Vector const& target)
     record.Arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
     record.EquipID = m_Equip->GetID();
 
-    // Per shot: the lock target's id or 0, its sub-object, and
-    // CStarSystem::CreateGuided (system re-read each time).
     for (ProjLaunchInfo const& shot : shots)
     {
         SrvLauncherCopyLaunchInfo(record, shot);

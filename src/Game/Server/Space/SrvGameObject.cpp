@@ -1,9 +1,5 @@
-// CSrvGameObject, the base of Server.dll's IObjRW wrappers: destroy and destroy notification,
-// entering and leaving a star system, collisions and damage (invincibility, damage lists),
-// relative health, formation and follow leaders, and the request entry points (thrusters, cruise,
-// tradelane, targeting, items) that CSrvEqObj and CSrvShip override.
-//
-// The class is declared in SrvGameObject.h.
+// CSrvGameObject, the base of the server objects: destruction, changing the system, collisions
+// and damage. Most IObjAffect functions are only refused here.
 //
 // Retail: Server.dll, Server\space\Gameobj.cpp, class GameObject.
 
@@ -23,12 +19,6 @@
 #include "Server/Pub.h"
 #include "../ServerInternal.h"
 
-// ---------------------------------------------------------------------------
-// CSrvGameObject
-// ---------------------------------------------------------------------------
-
-// The IObjRW and IObjInspectImpl part is built by the base initialiser; this sets
-// CSrvGameObject's own state.
 // Retail: 0x06cee360
 CSrvGameObject::CSrvGameObject()
     : m_LastDamageTime(0.0)
@@ -42,21 +32,18 @@ CSrvGameObject::CSrvGameObject()
     m_PendingDamage.Cause = DamageCause::PENDING;
 }
 
-// Release the reference owned by this wrapper. Alloc returns one reference,
-// and Find adds one.
+// The wrapper owns one reference.
 // Retail: 0x06cee4a0
 CSrvGameObject::~CSrvGameObject()
 {
     m_Object->Release();
 }
 
-// The system sees zero hit points before DestroyNotify sets the destroyed flag.
 // Retail: 0x06cee630
 bool CSrvGameObject::Destroy(DestroyType kind, unsigned int objID)
 {
     Csimple()->SetHitPts(0.0f);
 
-    // Only kind is passed on; objID is unused. m_OwnerSystem is not null-tested.
     m_OwnerSystem->OnObjectDestroyed(this, kind);
     (void)objID;
 
@@ -64,20 +51,18 @@ bool CSrvGameObject::Destroy(DestroyType kind, unsigned int objID)
     return true;
 }
 
-// Marks the wrapper destroyed. Player objects in single player stay connected.
+// In single player the ship of the player stays connected.
 // Retail: 0x06cee670
 void CSrvGameObject::DestroyNotify()
 {
     m_Destroyed = true;
 
-    // In single player an object owned by a player stays connected.
     if (SinglePlayer())
     {
         if (Csimple()->GetOwnerPlayer() != 0)
             return;
     }
 
-    // CSimple::Disconnect with m_OwnerSystem as the IObjDB.
     Csimple()->Disconnect(m_OwnerSystem);
 }
 
@@ -87,60 +72,46 @@ bool CSrvGameObject::IsDestroyed() const
     return m_Destroyed;
 }
 
-// ---------------------------------------------------------------------------
-// CSrvGameObject's own virtual functions, EnterSystem to IsDamageBlocked.
-// ---------------------------------------------------------------------------
-
-// Restores the physics body when given transfer data and starts remote correction
-// for player objects in multiplayer.
+// parms is the physics state from LeaveSystem, or null. In multiplayer the client of a player
+// controls his objects.
 // Retail: 0x06cee6e0
 void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 {
     m_OwnerSystem = sys;
 
-    // Uses the unguarded m_Object.
     if (parms != nullptr)
         m_Object->RemakePhysical(*parms, 0.0f);
 
-    // Outside single player a player-owned object is put under remote
-    // correction.
     if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
     {
         Quaternion const orientation = MatrixToQuaternion(m_Object->GetOrientation());
 
-        // Angular velocity is fetched before velocity, both from the raw Object.
         CSimple* const simple = Csimple();
         Vector const angularVelocity = m_Object->GetAngularVelocity();
         Vector const velocity = m_Object->GetVelocity();
         PhySys::RCBegin(simple, m_Object->GetPosition(), velocity, orientation, angularVelocity);
     }
 
-    // Connect(sys) unless a player's object in single player.
     if (SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
         return;
     Csimple()->Connect(sys);
 }
 
-// Notifies the system and saves any requested physics state before removing the body.
+// outParms (can be null) receives the physics state for EnterSystem.
 // Retail: 0x06cee810
 void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 {
-    // Every physics read below goes through the unguarded m_Object.
     CObject* const raw = m_Object;
 
-    // Every ship and solar of the system hears that this object is leaving (their
-    // OnObjectLeftSystem).
     m_OwnerSystem->NotifyObjectLeft(Csimple()->GetID());
 
     if (!SinglePlayer() && Csimple()->GetOwnerPlayer() != 0)
         PhySys::RCEnd(Csimple());
 
-    // The caller's CreateParms, from the live body.
     if (outParms != nullptr)
     {
         outParms->Mass = raw->GetMass();
         outParms->HasInertia = 1;
-        // BodyPtr picks the IVP moment of inertia or a zero vector.
         Vector inertia;
         if (raw->BodyPtr != nullptr)
             inertia = PhySys::GetMomentOfInertia(raw);
@@ -152,8 +123,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
         outParms->EnableCollisions = PhySys::GetCollisionState(raw) ? 1 : 0;
         PhySys::GetDamping(raw, outParms->LinearDamping,
                            outParms->AngularDamping);
-        // Unbounded byte copy of the collision group name into Name, terminator
-        // included.
+        // Copied without a limit: the name is an object id in radix 24 and fits.
         char const* src = PhySys::GetCollisionGroup(raw);
         char* dst = outParms->Name;
         char ch;
@@ -166,18 +136,14 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 
     raw->UnmakePhysical();
 
-    // disconnect unless a player's object in single player; m_OwnerSystem is
-    // cleared either way.
     if (!(SinglePlayer() && Csimple()->GetOwnerPlayer() != 0))
         Csimple()->Disconnect(m_OwnerSystem);
     m_OwnerSystem = nullptr;
 }
 
-// Forwards the departure to the behavior manager without a gate ID.
 // Retail: 0x06cee980
 void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
 {
-    // Only a CEqObj does anything.
     CObject* const obj = m_Object;
     if (obj == nullptr)
         return;
@@ -197,7 +163,6 @@ void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
     behavior->OnEvent(&event);
 }
 
-// The float argument is ignored.
 // Retail: 0x06cee9e0
 bool CSrvGameObject::Update(float dt)
 {
@@ -205,17 +170,15 @@ bool CSrvGameObject::Update(float dt)
     return !IsDestroyed();
 }
 
-// Computes damage to the other object. Its owner handles player-owned objects.
+// Damages the other object, unless it belongs to a player: his client reports that.
 // Retail: 0x06cee9f0
 void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 {
-    // Nothing for an id-less partner or a player-owned partner.
     if (hit.Other->GetID() == 0)
         return;
     if (hit.Other->Csimple()->GetOwnerPlayer() != 0)
         return;
 
-    // The partner's velocity is fetched first.
     Vector const otherVelocity = hit.Other->GetVelocity();
     Vector const ownVelocity = GetVelocity();
     float const rx = ownVelocity.x - otherVelocity.x;
@@ -224,13 +187,11 @@ void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 
     float const ownMass = GetMass();
     float const otherMass = hit.Other->GetMass();
-    // Squares, sum and square root stay on the x87 stack; one rounding to float.
     float const speed = (float)sqrt(((double)rx * rx
                                                  + (double)rz * rz)
                                                 + (double)ry * ry);
     float const amount = Collision::CalcCollisionDamage(speed, otherMass, ownMass);
 
-    // The record CStarSystem::CollisionDamage reads.
     CollisionDamageInfo record;
     record.SourceID = GetID();
     record.SourceSubObjID = hit.SubObjID;
@@ -254,12 +215,10 @@ void CSrvGameObject::MunitionHit(MunitionImpact const& hit, DamageList& damage)
         DamageHull(hit.Munition->HullDamage, damage);
 }
 
-// Selects one of three damage bands after subtracting the object's squared radius
-// from the squared distance between centres.
+// Full damage within a third of the radius, 2/3 within two thirds, 1/3 up to the radius.
 // Retail: 0x06ceeb80
 void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
-    // Inner bands are the squares of 2/3 and 1/3 of the radius.
     float const radius = blast.ExplosionArch->Radius;
     float const radius2 = radius * radius;
     float const band2 = radius2 * EXPLOSION_MIDDLE_RADIUS_SQUARED_SCALE;
@@ -268,7 +227,6 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
     Vector center;
     float const objRadius = m_Object->GetPhysicalRadiusR(center);
 
-    // The differences and the result are doubles. The summation order is z, x, y.
     double const dx = (double)blast.Position.x - center.x;
     double const dy = (double)blast.Position.y - center.y;
     double const dz = (double)blast.Position.z - center.z;
@@ -276,7 +234,6 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
     if (!(dist2 > 0.0))
         dist2 = 0.0;
 
-    // Each band is a strict "<" (>= and unordered skip).
     int factor;
     if (dist2 < band3)
         factor = EXPLOSION_FULL_DAMAGE_BAND;
@@ -287,22 +244,20 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
     else
         return;
 
-    // One rounding to float at the end.
     float const resistance = m_Object->GetArchetype()->ExplosionResistance;
     float const amount = (float)(
         (((double)factor * EXPLOSION_DAMAGE_PER_BAND) * blast.ExplosionArch->HullDamage) * resistance);
     DamageHull(amount, damage);
 }
 
-// Queues a hull change against the previous entry, if any. Returns true only for
-// a new entry that destroys the hull.
+// true when this entry destroys the hull.
 // Retail: 0x06ceec90
 bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
 {
     if (amount == 0.0f)
         return false;
 
-    // What the list already says, else the hull.
+    // earlier entries of the list count
     float current = damage.GetHitPtsLeft(SUBOBJ_ID_ROOT);
     if (current < 0.0f)
         current = Csimple()->GetHitPts();
@@ -315,16 +270,13 @@ bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
     }
     else if (amount < 0.0f)
     {
-        // A negative amount zeroes the hull.
+        // negative damage destroys the hull
         newHitPts = 0.0f;
     }
 
-    // Invincibility floor: the hull may not go below (1 - m_MaxHPLoss) of
-    // its maximum. Already below it -> unchanged; crossing it -> clamped onto it.
+    // A protected object keeps at least (1 - GetMaxHPLoss()) of the hull.
     if (IsDamageBlocked(damage))
     {
-        // maxHitPts and floor are stored floats; 1/maxHitPts stays on the x87 stack for
-        // both products, so it is a double here.
         float const maxHitPts = Csimple()->GetMaxHitPts();
         float const floor = 1.0f - GetMaxHPLoss();
         double const invMax = 1.0 / (double)maxHitPts;
@@ -369,14 +321,7 @@ float CSrvGameObject::GetMaxHPLoss() const
     return m_MaxHPLoss;
 }
 
-// ---------------------------------------------------------------------------
-// A DamageList of every sub-object whose relative health is below statusCeiling.
-//
-// CSrvEqObj overrides it and calls this one first. The base only reports the hull
-// (SUBOBJ_ID_ROOT).
-//
-// The entry is added only when health is strictly below the ceiling; equal and NaN both
-// skip. That is why the observer's 2.0f means "everything".
+// Lists the parts whose relative health is below statusCeiling. 2.0 lists everything.
 // Retail: 0x06ceee20
 void CSrvGameObject::GetDamageList(DamageList& out, float statusCeiling) const
 {
@@ -389,11 +334,11 @@ void CSrvGameObject::GetDamageList(DamageList& out, float statusCeiling) const
                          DamageEntry::SubObjFate::NONE);
 }
 
-// Broadcasts the updated hull before processing destruction, then flushes pending damage.
+// A call inside a damage callback works, but writes an error. The clients are told before the
+// object is destroyed.
 // Retail: 0x06ceee70
 void CSrvGameObject::ApplyDamageList(DamageList& damage)
 {
-    // Re-entry is reported, not refused.
     if (IsInDamageCallback())
     {
         g_Fdump(FDUMP_ERROR,
@@ -405,8 +350,6 @@ void CSrvGameObject::ApplyDamageList(DamageList& damage)
 
     SetInDamageCallback(true);
 
-    // Only a non-empty list: every SUBOBJ_ID_ROOT entry goes through ApplyRootDamage,
-    // then the system broadcast.
     if (damage.Count != 0)
     {
         for (DamageEntry const& entry : damage.Entries)
@@ -435,10 +378,8 @@ bool CSrvGameObject::IsInDamageCallback() const
     return m_InDamageCallback;
 }
 
-// The flush SetInDamageCallback and SetRelativeHealth share: a fresh DamageList gets a
-// copy of m_PendingDamage's entries and scalar fields; m_PendingDamage's entries are
-// erased (Count back to 0), and the copy goes through ApplyDamageList.
-// m_PendingDamage.Destroyed is never reset, so every later flush carries the destroy again.
+// pending is emptied before its entries are applied, so that new ones can arrive.
+// pending.Destroyed stays set.
 void CSrvGameObject::FlushPendingDamage(DamageList& pending)
 {
     DamageList local;
@@ -453,18 +394,17 @@ void CSrvGameObject::FlushPendingDamage(DamageList& pending)
     ApplyDamageList(local);
 }
 
-// Leaving the callback applies any health changes queued during it.
+// false applies the damage that was queued inside the callback.
 // Retail: 0x06ceefa0
 void CSrvGameObject::SetInDamageCallback(bool in)
 {
     m_InDamageCallback = in;
-    // Flush only when clearing, and only with a non-empty m_PendingDamage.
     if (in || m_PendingDamage.Count == 0)
         return;
     FlushPendingDamage(m_PendingDamage);
 }
 
-// Causes below DAMAGE_CAUSE_WORLD_END use separate protection flags for player and non-player damage.
+// Causes from DAMAGE_CAUSE_WORLD_END up are never blocked.
 // Retail: 0x06cef0b0
 bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
 {
@@ -475,23 +415,20 @@ bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
     return IsInvincible();
 }
 
-// Replaces commands of the same type and combines the remaining protection flags
-// and loss limits with the new command.
+// Replaces the command of the same type. One command is enough for protection; the smallest
+// MaxHPLoss counts.
 // Retail: 0x06cef0f0
 void CSrvGameObject::SetInvincible(Invincibility const& cmd)
 {
-    // The command's own values start the reduction.
     m_Invincible = cmd.Protect;
     m_InvincibleToPlayers = cmd.FromPlayers;
     m_MaxHPLoss = cmd.MaxHPLoss;
 
-    // One pass over every node, no early exit.
     bool newFlag = true;
     for (Invincibility& known : m_Invincibilities)
     {
         if (known.Type == cmd.Type)
         {
-            // Replaced, not folded (its new values already are).
             known = cmd;
             newFlag = false;
             continue;
@@ -500,7 +437,6 @@ void CSrvGameObject::SetInvincible(Invincibility const& cmd)
             m_Invincible = known.Protect;
         if (!m_InvincibleToPlayers)
             m_InvincibleToPlayers = known.FromPlayers;
-        // Takes the node's value on <= or unordered: the minimum.
         float const current = m_MaxHPLoss;
         float const node = known.MaxHPLoss;
         m_MaxHPLoss = (node > current) ? current : node;
@@ -510,7 +446,6 @@ void CSrvGameObject::SetInvincible(Invincibility const& cmd)
         m_Invincibilities.push_back(cmd);
 }
 
-// m_Object, or null unless it is a CSimple.
 CObject* CSrvGameObject::Cobj() const
 {
     CObject* obj = m_Object;
@@ -527,16 +462,14 @@ unsigned int CSrvGameObject::GetTypeBits() const
     return Csimple()->GetType();
 }
 
-// Defers the hull change until the current damage callback finishes.
+// Inside a damage callback the change waits for its end.
 // Retail: 0x06cef1e0
 void CSrvGameObject::SetRelativeHealth(float relative)
 {
     m_PendingDamage.AddDamageEntry(SUBOBJ_ID_ROOT, Csimple()->GetMaxHitPts() * relative,
                                    DamageEntry::SubObjFate::NONE);
-    // > and unordered skip.
     if (relative <= 0.0f)
         m_PendingDamage.Destroyed = true;
-    // Applied at once unless inside a callback.
     if (IsInDamageCallback())
         return;
     FlushPendingDamage(m_PendingDamage);
@@ -635,14 +568,13 @@ int CSrvGameObject::GoTradelane(IObjInspect const*, IObjInspect const*, bool, fl
 // Retail: 0x06cef390
 int CSrvGameObject::StopTradelane() { return OBJ_RESULT_NOT_SUPPORTED; }
 
-// Ship creation opens the object after creating its engine instance.
+// Creates the engine instance before Open.
 bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(objectClass);
 
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
-    // As in CSrvLoot::Create and CSrvMine::Create.
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
 
     m_Object->Open(arch);
@@ -650,18 +582,13 @@ bool CSrvGameObject::CreateOfClass(CObject::Class objectClass, Archetype::CRootA
     return m_Object != nullptr;
 }
 
-// CSrvShip's find sequence: the same shape with CObject::Find instead of
-// CObject::Alloc, no archetype and no engine touch.
 bool CSrvGameObject::FindOfClass(CObject::Class objectClass, unsigned int const& id)
 {
     m_Object = CObject::Find(id, objectClass);
     return m_Object != nullptr;
 }
 
-// ---------------------------------------------------------------------------
-// IObjAffect -- CSrvGameObject's own entries are error stubs (OBJ_RESULT_NOT_SUPPORTED,
-// FORMATION_RTYPE_REFUSED or 0). The real bodies are CSrvShip's and CSrvEqObj's overrides.
-// ---------------------------------------------------------------------------
+// Not supported by the base class. CSrvEqObj and CSrvShip override most of these.
 // Retail: 0x06cef3a0
 int CSrvGameObject::SetThrottle(float) { return OBJ_RESULT_NOT_SUPPORTED; }
 
@@ -680,11 +607,9 @@ int CSrvGameObject::LaunchComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; 
 // Retail: 0x06cef3a0
 int CSrvGameObject::JumpInComplete(unsigned) { return OBJ_RESULT_NOT_SUPPORTED; }
 
-// See the declaration for why the element is a player id.
 // Retail: 0x06cef3b0
 void CSrvGameObject::MarkForPlayer(unsigned int playerID, MarkObjMode markType)
 {
-    // The search runs before markType is looked at and stops on the first match.
     std::list<unsigned int>::iterator it = m_MarkedByPlayers.begin();
     while (it != m_MarkedByPlayers.end() && *it != playerID)
         ++it;

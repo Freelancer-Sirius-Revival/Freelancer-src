@@ -1,9 +1,7 @@
-// The in-space half of IServerImpl: weapons fire, equipment, cruise and thruster activation,
-// targeting, tradelanes, docking, jettison and mining, player-to-player trade, hail and comm,
-// and the single-player collision and object-update reports (SP*).
+// The second part of IServerImpl: the requests of players in space, and trade between players.
+// The start and the bases are in IServerImpl.cpp.
 //
-// The class is declared in IServerImpl.h; startup, login and base requests are in
-// IServerImpl.cpp.
+// A client can name any object. So the functions first test that it is the ship of the sender.
 //
 // Retail: Server.dll, Server\space\IServerS.cpp, class IServerImpl.
 
@@ -49,20 +47,19 @@ constexpr double MIN_MUNITION_HIT_HEALTH = 0.0001;
 constexpr float DOCK_QUEUE_STEP_SECONDS = 0.2f;
 constexpr unsigned int MP_RANK_UNAVAILABLE = 0xffffffff;
 
-// One entry of the block RequestGroupPositions sends (SendCommonRequestGroupPositions), after
-// a dword count of the entries. The client reads it as NavMapGroupMember.
+// The answer to RequestGroupPositions is a 4-byte count and then these entries. The client reads
+// them as NavMapGroupMember.
 struct GroupPositionEntry
 {
-    Vector Position;         // +0x00 zero when the ship lookup fails; unwritten when in a base
-    unsigned int BaseID;     // +0x0c zero when the member has a ship
-    unsigned int SystemID;   // +0x10
-    unsigned int RepVibe;    // +0x14 PlayerData::RepVibe
+    Vector Position;         // zero without a ship; not set for a member on a base
+    unsigned int BaseID;     // 0 when the member has a ship
+    unsigned int SystemID;
+    unsigned int RepVibe;
 };
 static_assert(sizeof(GroupPositionEntry) == 0x18, "GroupPositionEntry is 0x18 bytes");
 
-// Where the owner's client has a ship that launches from the object launchObjID of sys when the
-// launch starts, for a ship placed at shipPos with orientation shipOrient (LaunchPathStart).
-// Without a launch object the client starts the ship at shipPos.
+// The place where the client starts a ship that launches from launchObjID. Without a launch
+// object it is shipPos.
 Vector ClientLaunchStart(CStarSystem* sys, unsigned int launchObjID, Vector const& shipPos,
                          Matrix const& shipOrient)
 {
@@ -75,26 +72,24 @@ Vector ClientLaunchStart(CStarSystem* sys, unsigned int launchObjID, Vector cons
     return LaunchPathStart(*launchEq, shipPos, shipOrient);
 }
 
-// Decomp-only: a move of a player's ship to another system without a gate
-// (Server_MovePlayerShip). It waits from the SYSTEM_SWITCH_OUT sent to the client until the
-// client reports the switch with SystemSwitchOutComplete.
+// Decomp-only: a move to another system without a gate. It waits until the client reports the
+// switch.
 struct PendingSystemMove
 {
     unsigned int ShipID;
     unsigned int SystemID;
     Vector Position;
     Matrix Orientation;
-    unsigned long long SentTicks;  // GetTickCount64 when the SYSTEM_SWITCH_OUT was sent
+    unsigned long long SentTicks;  // GetTickCount64
 };
 
-// Decomp-only: the moves that wait for their client, by session id.
+// Decomp-only: by session id.
 std::map<unsigned int, PendingSystemMove> s_PendingSystemMoves;
 
-// Decomp-only: a move the client has not reported within this time is dropped.
+// Decomp-only: an older move is dropped.
 unsigned long long const PENDING_SYSTEM_MOVE_TIMEOUT_MS = 60000;
 
-// Decomp-only: the session's pending move, or null when it has none or it is older than the
-// timeout.
+// Decomp-only.
 PendingSystemMove const* FindPendingSystemMove(unsigned int sessionID)
 {
     std::map<unsigned int, PendingSystemMove>::const_iterator const entry =
@@ -106,8 +101,7 @@ PendingSystemMove const* FindPendingSystemMove(unsigned int sessionID)
     return &entry->second;
 }
 
-// The first half of a system switch: the SHIP_LEFT_SYSTEM message with gateID, the ship out
-// of sys with its transit parameters in outParms, the player out of sys and into destSys.
+// The ship and the player leave sys. outParms gets the state of the ship.
 void SwitchShipOut(unsigned int sessionID, CSrvGameObject* ship, CStarSystem* sys,
                    unsigned int gateID, CStarSystem* destSys, PhySys::CreateParms& outParms)
 {
@@ -119,19 +113,16 @@ void SwitchShipOut(unsigned int sessionID, CSrvGameObject* ship, CStarSystem* sy
     shipLeft.SystemID = sys->GetSystemInfo()->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &shipLeft);
 
-    // RemoveShip fills the transit parameters from the body.
     sys->RemoveShip(ship, &outParms);
     sys->PlayerSwitchedOut(sessionID, destSystemID);
     destSys->AddPlayer(sessionID);
 }
 
-// The second half: the ship into destSys at pos and orient, the arrival sent to the clients
-// (through arrival, which may be null), the player's system and the SYSTEM_ENTER message.
+// The ship appears in destSys and the clients are told. arrival can be null.
 void SwitchShipIn(PlayerSlot* player, unsigned int sessionID, CSrvGameObject* ship,
                   CStarSystem* sys, CStarSystem* destSys, PhySys::CreateParms& parms,
                   CSrvGameObject* arrival, Vector const& pos, Matrix const& orient)
 {
-    // ArriveShip is handed the possibly-null arrival object.
     destSys->AddShip(ship, &parms, pos, orient);
     destSys->ArriveShip(ship, arrival, pos, orient);
 
@@ -146,9 +137,7 @@ void SwitchShipIn(PlayerSlot* player, unsigned int sessionID, CSrvGameObject* sh
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &systemEnter);
 }
 
-// Decomp-only: completes the session's pending move of Server_MovePlayerShip for a client that
-// reports a switch without a gate. The ship arrives without an arrival object, so its client
-// places it with AirlockIn; no autosave follows.
+// Decomp-only: the client has reported a switch without a gate. There is no automatic save.
 void CompletePendingSystemMove(PlayerSlot* player, unsigned int sessionID, CSrvGameObject* ship,
                                CStarSystem* sys)
 {
@@ -171,43 +160,36 @@ void CompletePendingSystemMove(PlayerSlot* player, unsigned int sessionID, CSrvG
 
 } // namespace
 
-// The player's ship has finished the jump-out animation at a gate/hole; move it into the
-// destination system at the arrival object.
+// The jump animation at the gate has ended on the client. The ship goes to the other system.
 // Retail: 0x06cef600
 void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sessionID)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
-    // Not in a base, in a ship.
     if (IsSetID(player->CurrentBase)) return;
     if (!IsSetID(player->ShipObjectID)) return;
-    // Only the session's own ship is taken. The original reads any object the session owns
-    // as a ship, its mines, missiles and countermeasures included.
+    // Freelancer 1.1 also accepts mines, missiles and countermeasures of the session.
     if (shipID != player->ShipObjectID) return;
 
-    // A miss or a null system (in transit) ends it. obj is not null-tested.
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     if (!Server_FindObject(shipID, obj, sys)) return;
     if (sys == nullptr) return;
 
-    // The object's CSimple must be owned by this session.
     CObject* const shipRaw = obj->GetCObject();
     CSimple* const shipSimple = ObjectCast<CSimple>(shipRaw, CObject::CLASS_SIMPLE);
     if (shipSimple->GetOwnerPlayer() != sessionID) return;
 
-    // The gate is the ship's DockedObjID (read with no class test; CompleteDock stores the
-    // jump object's id right after its controller message), found among the jump gates,
-    // airlock gates and jump holes; its CObject must be a CSolar.
+    // CompleteDock has stored the gate in DockedObjID.
     CSrvShip* const dockedShip = static_cast<CSrvShip*>(obj);
     CSrvGameObject* const gate = sys->FindObject(dockedShip->DockedObjID, OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
     if (gate == nullptr)
     {
-        // Decomp-only: without a gate, a move of Server_MovePlayerShip to another system.
+        // Decomp-only.
         CompletePendingSystemMove(player, sessionID, obj, sys);
         return;
     }
-    // Decomp-only: a jump through a gate ends any pending move.
+    // Decomp-only.
     s_PendingSystemMoves.erase(sessionID);
     CObject* const gateRaw = gate->GetCObject();
     if (gateRaw == nullptr) return;
@@ -217,9 +199,8 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     unsigned int const destSystemID = gateSolar->GetDestSystem();
     IDString destGate = gateSolar->GetDestGate();
 
-    // A gate that leads to a system that does not exist leaves the ship mid-jump with nowhere
-    // to arrive. Single player cannot go on; in multiplayer the player is disconnected (the
-    // character keeps its last save) and the server goes on.
+    // The gate leads to a system that does not exist: the game cannot go on. In multiplayer only
+    // this player is disconnected, and his last save stays.
     CStarSystem* const destSys = SysDB_LookupSystem(destSystemID);
     if (destSys == nullptr)
     {
@@ -239,12 +220,10 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
         return;
     }
 
-    // The transit CreateParms, the defaults; RemoveShip fills it from the body.
     PhySys::CreateParms parms;
     SwitchShipOut(sessionID, obj, sys, dockedShip->DockedObjID, destSys, parms);
 
-    // The arrival object picks the spot; without one, an FDUMP, the origin and the
-    // identity orientation, and the SYSTEM_ENTER message names no arrival object.
+    // Without an arrival object the ship arrives at the origin.
     Vector pos;
     Matrix orient;
     CSrvGameObject* const arrival = destSys->FindSolar(&destGate.ID);
@@ -268,8 +247,8 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     player->AutoSave();
 }
 
-// Reserves the ship id in CreatedShipID (which PlayerLaunch checks) and answers with
-// SendServerRequestCreateShipResp. Without a FLIDMaker, flid and flag are 0.
+// Reserves the id of the next ship; PlayerLaunch tests it. A second request gets the same id. 0
+// when there is no id.
 // Retail: 0x06cef9e0
 void IServerImpl::RequestCreateShip(unsigned int sessionID)
 {
@@ -292,13 +271,10 @@ void IServerImpl::RequestCreateShip(unsigned int sessionID)
     g_ClientInterface->SendServerRequestCreateShipResp(sessionID, created, flid);
 }
 
-// Passes the base object ID to the ship. Both IDs come from the launch report.
+// Neither id is tested against the session.
 // Retail: 0x06cefaa0
 void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID)
 {
-    // rpclocal serializes both arguments, so neither is an implicit session id; baseObjID
-    // goes to IObjAffect::LaunchComplete (CSrvShip::LaunchComplete sends it as the first
-    // field of its controller message). No controller message of its own.
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     AntiCheat::ObserveCompletion("launch_complete", objectID);
@@ -307,12 +283,10 @@ void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID)
     static_cast<IObjAffect*>(obj)->LaunchComplete(baseObjID);
 }
 
-// Passes the arrival system ID to the ship for its jump completion event.
+// Neither id is tested against the session.
 // Retail: 0x06cefae0
 void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID)
 {
-    // As LaunchComplete, with IObjAffect::JumpInComplete (CSrvShip::JumpInComplete sends
-    // systemID in its controller message).
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     AntiCheat::ObserveCompletion("jump_in_complete", objectID);
@@ -321,26 +295,23 @@ void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID)
     static_cast<IObjAffect*>(obj)->JumpInComplete(systemID);
 }
 
-// Sends the launch point to the client before creating the server ship with its reserved ID.
+// The client is told the launch point before the ship is created.
 // Retail: 0x06cefb20
 void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
-    // Not in a ship, and shipID must be the ship RequestCreateShip reserved.
-    if (IsSetID(player->ShipObjectID)) return; // Already in ship
-    if (!IsSetID(player->CreatedShipID)) return; // No ship reserved
-    if (shipID != player->CreatedShipID) return; // Ship ID mismatch
+    if (IsSetID(player->ShipObjectID)) return; // is in a ship already
+    if (!IsSetID(player->CreatedShipID)) return; // has not called RequestCreateShip
+    if (shipID != player->CreatedShipID) return;
 
     CStarSystem* const sys = SysDB_LookupSystem(player->SystemID);
     if (sys == nullptr) return;
-    // A ship archetype that does not resolve (ReqShipArch accepts 0) refuses the launch,
-    // before the player joins the system. The original loads the hull without a test.
+    // ReqShipArch accepts 0. Freelancer 1.1 crashes here.
     if (Archetype::GetShip(player->GetShipArchetype()) == nullptr) return;
 
     sys->AddPlayer(sessionID);
 
-    // PLAYER_LAUNCH with ExitedBaseID (the base the session just left).
     pub::Controller::PlayerLaunchMessage playerLaunch = { sessionID, player->ExitedBaseID };
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LAUNCH, &playerLaunch);
 
@@ -353,7 +324,6 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     Archetype::CShipArchetype* const shipArch = Archetype::GetShip(req.ArchetypeNickname);
     shipArch->Load();
 
-    // The result is not tested. hpPos starts at zero.
     Vector hpPos = {0.0f, 0.0f, 0.0f};
     HardpointPositionLocal(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
 
@@ -365,7 +335,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     Matrix launchOrient = QuaternionToMatrix(req.Orientation);
     Vector const hpOffset = RotateVector(launchOrient, hpPos);
 
-    // The ship's origin sits HpMount behind the launch point (float per component).
+    // The hardpoint HpMount is at the launch point.
     req.Position.x = req.Position.x - hpOffset.x;
     req.Position.y = req.Position.y - hpOffset.y;
     req.Position.z = req.Position.z - hpOffset.z;
@@ -387,17 +357,15 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
         g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, shipID, affiliation);
     }
 
-    // LAUNCH above carries the launch point. In multiplayer the server's copy starts where the
-    // owner's client starts the launch, so that the client's first position report continues
-    // from the copy's place (GA-211).
+    // In multiplayer the ship on the server starts where the client starts its own, so that the
+    // first position from the client continues from there (GA-211).
     if (!SinglePlayer())
         req.Position = ClientLaunchStart(sys, launchObjID, req.Position, launchOrient);
 
     req.ObjID = shipID;
     req.OwnerPlayer = sessionID;
 
-    // The com_ costume; the accessory loop count is signed. A count above the accessory
-    // slots is cut to COSTUME_ACCESSORY_CAPACITY.
+    // Too many accessories are cut.
     req.VibeGroupID = player->RepVibe;
     req.CostumeHead = player->ComCostume.PartIDs[COSTUME_HEAD];
     req.CostumeBody = player->ComCostume.PartIDs[COSTUME_BODY];
@@ -423,12 +391,9 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     ::CSrvShip* const newShip = sys->CreateShip(req);
     shipArch->Release();
 
-    // Launched from an object: launch invincibility on the new wrapper (not null-tested).
     if (launchObjID != 0)
         newShip->ApplyLaunchInvincibility();
 
-    // Single player: the orientation matrix again and BeamObject on the wrapper's raw
-    // object under the CLASS_OBJECT test -- called whatever that test yields.
     if (SinglePlayer())
     {
         launchOrient = QuaternionToMatrix(req.Orientation);
@@ -453,9 +418,8 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     Server_ControllerDispatch(0, pub::Controller::Message::SPACE_ENTER, &spaceEnter);
 }
 
-// An update from a session without a player, of an object other than the sender's ship, with
-// values that are not valid (AntiCheat::AcceptObjUpdate) or outside the position bound is
-// dropped; the rest goes to CStarSystem::SPObjUpdate.
+// Multiplayer only. Drops invalid values, the ship of somebody else, and a position outside of
+// max_distance_from_origin.
 // Retail: 0x06cf0620
 void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID)
 {
@@ -467,14 +431,13 @@ void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionI
     if (!AntiCheat::AcceptObjUpdate(info, obj, sessionID)) return;
     if (g_Players.IsValid(sessionID))
     {
-        // The bound check reads only the position (PlayerData.h).
         if (!g_Players[sessionID].CheckPositionBound(&info.Position))
             return;
     }
     system->SPObjUpdate(info, sessionID);
 }
 
-// Passes the impact to the system containing the struck object.
+// Ignored when the player has no ship or a dead one, or when AntiCheat refuses the hit.
 // Retail: 0x06cf06c0
 void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsigned int sessionID)
 {
@@ -482,7 +445,6 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsig
     if (!player) return;
     if (!IsSetID(player->ShipObjectID)) return;
     double const health = (double)player->GetRelativeHealth();
-    // x87 compare against 0.0001: an unordered health continues.
     if (health < MIN_MUNITION_HIT_HEALTH || health == MIN_MUNITION_HIT_HEALTH) return;
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
@@ -495,9 +457,7 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsig
     sys->MunitionCollision(info);
 }
 
-// Looks up the target and hands the collision on as the CollisionDamageInfo record
-// CSrvGameObject::OnCollision builds on the server side. In multiplayer the target must be
-// the sender's own object.
+// In multiplayer only for the own ship of the sender.
 // Retail: 0x06cf0750
 void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int sessionID)
 {
@@ -518,7 +478,7 @@ void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int se
     sys->CollisionDamage(record, obj);
 }
 
-// In multiplayer the destroyed object must be the sender's own.
+// In multiplayer only for the own ship of the sender.
 // Retail: 0x06cf0790
 void IServerImpl::SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info, unsigned int sessionID)
 {
@@ -533,23 +493,20 @@ void IServerImpl::SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info,
     sys->BadlandsCollision(info);
 }
 
-// No controller message. In multiplayer the report must fit the sender's place and a
-// lootable zone (AntiCheat::AcceptMineAsteroid).
+// In multiplayer the position and the loot must fit (AntiCheat::AcceptMineAsteroid).
 // Retail: 0x06cf07d0
 void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID,
                       unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID)
 {
     CStarSystem* const system = SysDB_LookupSystem(systemID);
-    // A system id that names no system of the universe is ignored. The original calls
-    // SpawnMinedLoot on the lookup's result without a test.
+    // Freelancer 1.1 crashes for an unknown system.
     if (system == nullptr) return;
     if (!AntiCheat::AcceptMineAsteroid(systemID, position, lootID, secondaryLoot, quantity, sessionID))
         return;
     system->SpawnMinedLoot(position, lootID, secondaryLoot, (int)quantity);
 }
 
-// Only the found flag is tested. All three arguments are serialized by rpclocal -- no
-// session id; in multiplayer the sender is recorded when the ship is not its own.
+// The ship of another player is only recorded, not refused.
 // Retail: 0x06cf0800
 void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID)
 {
@@ -560,8 +517,7 @@ void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int 
     Server_ControllerDispatch(0, pub::Controller::Message::HAIL, &msgData);
 }
 
-// The system comes from the listener's object, else the speaker's. When neither resolves,
-// the system id is 0.
+// The system of the listener, or else of the speaker, or 0.
 // Retail: 0x06cf0850
 void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
                                CommResult result)
@@ -579,7 +535,6 @@ void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, 
     Server_ControllerDispatch(0, pub::Controller::Message::COMM_COMPLETE, &msgData);
 }
 
-// IObjAffect::RequestEvent with no CRequestCB. sessionID is not read. No controller message.
 // Retail: 0x06cf08e0
 void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, bool noTimeout, unsigned int sessionID)
 {
@@ -591,7 +546,6 @@ void IServerImpl::RequestEvent(RequestEventType eventType, unsigned int objectID
                                                  noTimeout, nullptr);
 }
 
-// IObjAffect::RequestCancel. sessionID is not read. No controller message.
 // Retail: 0x06cf0930
 void IServerImpl::RequestCancel(RequestEventType eventType, unsigned int objectID, unsigned int targetID,
                                 unsigned long param4, unsigned int sessionID)
@@ -641,9 +595,7 @@ void IServerImpl::ActivateThrusters(unsigned int playerID, const ActivateThruste
     static_cast<IObjAffect*>(obj)->ToggleThrusters(info.Activate, (int)playerID);
 }
 
-// The ship id is read from the raw slot with no PlayerDB::IsValid; the SYSTEM out is
-// tested, not the object. The controller message and SendCommonGoTradeLane are
-// CStarSystem::NotifyGoTradelane's work.
+// Only for the own ship of the sender. The other players are told.
 // Retail: 0x06cf0a90
 void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info)
 {
@@ -659,7 +611,7 @@ void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info
                              info.MidLane, 0.0f);
 }
 
-// As GoTradelane, ending in CStarSystem::NotifyStopTradelane.
+// Only for the own ship of the sender.
 // Retail: 0x06cf0af0
 void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, unsigned int tradelaneRing1, unsigned int tradelaneRing2)
 {
@@ -674,7 +626,7 @@ void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, uns
     sys->NotifyStopTradelane(shipID, tradelaneRing1, tradelaneRing2);
 }
 
-// The loop count is signed; missing targets are skipped.
+// Unknown targets are skipped.
 // Retail: 0x06cf0b50
 void IServerImpl::TractorObjects(unsigned int playerID, const TractorObjectsInfo& info)
 {
@@ -697,7 +649,7 @@ void IServerImpl::TractorObjects(unsigned int playerID, const TractorObjectsInfo
                                            (int)playerID);
 }
 
-// A missing target is passed on as null.
+// An unknown target clears the target.
 // Retail: 0x06cf0c70
 void IServerImpl::SetTarget(unsigned int playerID, const SetTargetInfo& info)
 {
@@ -719,7 +671,7 @@ void IServerImpl::SetTarget(unsigned int playerID, const SetTargetInfo& info)
                     (int)playerID);
 }
 
-// Ends any open trade before the ship attempts to jettison cargo.
+// Ends the trade of the player.
 // Retail: 0x06cf0d50
 void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& info)
 {
@@ -734,10 +686,7 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& 
                                            (int)playerID);
 }
 
-// Ends any open trade before forwarding the requested hardpoints and aim position.
-// A plain ship command is carried out only for the sender's own ship
-// (PlayerDB::IsValidShipOwner) and ignored otherwise. The original acts on whatever object a
-// client names.
+// Ends the trade of the player. Freelancer 1.1 lets a client fire the weapons of any object.
 
 // Retail: 0x06cf0dc0
 void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info)
@@ -759,15 +708,12 @@ namespace
 {
     constexpr char WEAPON_GROUP_PREFIX[] = "wg = ";
     constexpr int WEAPON_GROUP_PREFIX_LENGTH = sizeof(WEAPON_GROUP_PREFIX) - 1;
-    constexpr int WEAPON_GROUP_LINE_SIZE = 0x1f0; // includes newline and terminator
+    constexpr int WEAPON_GROUP_LINE_SIZE = 0x1f0; // with '\n' and the terminator
     constexpr int MAX_INT_DIGITS = 10;
 
-    // True when text has the shape of the weapon-group block a stock client sends
-    // (WeaponGroups::SendToServer): zero or more lines
-    // "wg = <int>, <hardpoint>\n", each at most 0x1ee characters before its '\n' (the client's own
-    // 0x1f0-byte line buffer), then one empty line. A hardpoint name may hold any byte but the
-    // control characters below 0x20 and 0x7f. Such a text puts only `wg` keys into the character
-    // file.
+    // Tests for the text a client sends: lines "wg = <int>, <hardpoint>\n", each shorter than
+    // WEAPON_GROUP_LINE_SIZE and without control characters, and an empty line at the end. The
+    // text goes into the save as it is, so another text could add its own keys there.
     bool Server_IsWeaponGroupText(const char* text)
     {
         const char* line = text;
@@ -797,30 +743,27 @@ namespace
     }
 } // namespace
 
-// Keeps the previous groups unless the text matches the client's save format.
+// An invalid text leaves the old groups.
 // Retail: 0x06cf0e40
 void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, int size)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
-    // The text is assigned with strlen of the whole buffer, with no bound from `size`. The
-    // old groups stay unless the text has the stock shape. The original stores any text, and
-    // the save writes it into the [Player] section as it is.
+    // data must have a terminator; size is not used. Freelancer 1.1 stores any text.
     (void)size;
     if (!Server_IsWeaponGroupText(reinterpret_cast<const char*>(data)))
         return;
     player->SetWeaponGroupName(reinterpret_cast<const char*>(data));
 }
 
-// A VisitedStateHeader, then VisitedStateEntry records merged into the visit map.
+// Sets flags in the visit map; none can be cleared. data is a VisitedStateHeader and its entries.
 // Retail: 0x06cf0e90
 void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, int dataLen)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
 
-    // A block shorter than its count says is refused. The original reads the count and its
-    // records without looking at dataLen.
+    // Freelancer 1.1 reads behind the end of a short block.
     if (dataLen < (int)sizeof(VisitedStateHeader)) return;
     const VisitedStateHeader* const header = reinterpret_cast<const VisitedStateHeader*>(data);
     int count = header->Count;
@@ -830,21 +773,17 @@ void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, i
     const VisitedStateEntry* entry = reinterpret_cast<const VisitedStateEntry*>(header + 1);
     for (int i = 0; i < count; i++, ++entry)
     {
-        // OR the flags into the visited MAP (PlayerData::VisitMap), not the pending queue
-        // (see PlayerData.h).
         player->MergeVisitFlags(entry->ID, entry->VisitFlags);
     }
 }
 
-// Packs the request's cookie, positions and system ids into REQUEST_BEST_PATH. No test on
-// `data`.
+// The controllers compute the path.
 // Retail: 0x06cf0f00
 void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, int dataLen)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
-    // A block shorter than the client's request is refused. The original reads the fields
-    // without looking at dataLen.
+    // Freelancer 1.1 does not test the length.
     if (dataLen < (int)sizeof(BestPathRequest)) return;
 
     const BestPathRequest* const request = reinterpret_cast<const BestPathRequest*>(data);
@@ -858,7 +797,6 @@ void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, i
     Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_BEST_PATH, &msgData);
 }
 
-// Validates the player and sends REQUEST_PLAYER_STATS.
 // Retail: 0x06cf0fa0
 void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data, int dataLen)
 {
@@ -868,7 +806,7 @@ void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data
     Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_PLAYER_STATS, &sessionID);
 }
 
-// Unconditional.
+// sessionID is not tested.
 // Retail: 0x06cf0ff0
 void IServerImpl::PopUpDialog(unsigned int sessionID, PopUpButton button)
 {
@@ -876,10 +814,7 @@ void IServerImpl::PopUpDialog(unsigned int sessionID, PopUpButton button)
     Server_ControllerDispatch(0, pub::Controller::Message::POP_UP_DIALOG, &msgData);
 }
 
-// The reply buffer is a count of the OTHER members followed by one GroupPositionEntry
-// each, sent as FLPACKET_COMMON_REQUEST_GROUP_POSITIONS. The buffer is handed over:
-// rpclocal's sender marks the packet as owning it. The request payload (data/size) is not
-// read.
+// Sends the positions of the other members. The client interface takes over the buffer.
 // Retail: 0x06cf1020
 void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* data, int size)
 {
@@ -890,7 +825,7 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
     CPlayerGroup* group = player->Group;
     if (!group)
     {
-        // A bare 4-byte block holding 0, handed over as above.
+        // without a group: a count of 0
         unsigned int* empty = static_cast<unsigned int*>(::operator new(sizeof(unsigned int)));
         *empty = 0;
         g_ClientInterface->SendCommonRequestGroupPositions(
@@ -899,10 +834,8 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
     }
 
     unsigned int count = group->GetMemberCount();
-    // Signed test.
     unsigned int others = ((int)count > 0) ? (count - 1) : count;
     unsigned int bufSize = others * sizeof(GroupPositionEntry) + sizeof(others);
-    // Not initialised.
     unsigned char* buf = static_cast<unsigned char*>(::operator new(bufSize));
     *reinterpret_cast<unsigned int*>(buf) = others;
 
@@ -911,7 +844,6 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
     {
         unsigned int memberID = group->GetMember(i);
         if (memberID == sessionID) continue;
-        // g_Players[memberID] is indexed directly, no logged-in test.
         PlayerSlot* member = &g_Players[memberID];
         entry->SystemID = member->SystemID;
         entry->RepVibe = (unsigned int)member->RepVibe;
@@ -932,7 +864,7 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
         }
         else
         {
-            // Only baseID is written; position stays as operator new left it.
+            // Position is not set.
             entry->BaseID = member->CurrentBase;
         }
         ++entry;
@@ -944,18 +876,14 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
 // Helpers local to this file.
 namespace
 {
-// The widest text the save writer (Server_FormatMissionLogEntry) makes of an entry's header
-// ("%u, %u": mad-lib id, node count) and of one node (", %u, %u, %u": value, tag, flags),
-// and the line it writes into (the save writer's 0x1000-byte buffer).
+// The greatest length of the text that Server_FormatMissionLogEntry writes for a header and for a
+// node.
 const unsigned int LOG_ENTRY_HEADER_TEXT = 10 + 2 + 5;
 const unsigned int LOG_NODE_TEXT = 2 + 10 + 2 + 5 + 2 + 3;
 
-// Walks one flattened FmtStr (FmtStr::Flatten: an FmtStrFlat header, then per node the
-// FmtValFlat tag and flags and a 4-byte value, the nav-marker block for TAG_NAV_MARKER, or for
-// TAG_FMT_STR a nested flattened FmtStr) within size bytes.
-// Returns the bytes it takes, or 0 when it does not fit, nests deeper than depth, holds a
-// nav marker in multiplayer (the save writer would store its pointer), or would format to
-// more than the save writer's line holds; text carries the formatted length.
+// The size of a flattened FmtStr in data, or 0 when it is invalid: too long for size, nested
+// deeper than depth, a nav marker in multiplayer (the save would store its address), or a text
+// that does not fit into a line of the save. text counts the length of that text.
 unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int size,
                                         unsigned int& text, unsigned int depth)
 {
@@ -1003,18 +931,15 @@ unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int 
 }
 } // namespace
 
-// The player validation plus PlayerData::ApplyMissionLogUpdate on the mission log; no
-// controller message. Op 0 clears the log; op 1 reads a signed count of entries and
-// inserts each BEFORE begin() (push_front); any other op does nothing.
+// Operation 0 clears the log, 1 adds entries in front.
 // Retail: 0x06cf11c0
 void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int dataLen)
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
 
-    // The request is refused when the header and the entries do not fit in dataLen, an entry
-    // nests deeper than Common's reader admits, holds a nav marker in multiplayer, or would
-    // not fit the save writer's line. The original reads them without looking at dataLen.
+    // The entries come from the client and must be tested before they are used. Freelancer 1.1
+    // does not test them.
     if (dataLen < (int)sizeof(MissionLogDataHeader)) return;
     const MissionLogDataHeader* const header = reinterpret_cast<const MissionLogDataHeader*>(data);
     if (header->Type == MISSION_LOG_DATA_ONE_FMTSTR)
@@ -1034,20 +959,16 @@ void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int
     player->ApplyMissionLogUpdate(data, dataLen);
 }
 
-// Stores *data as the player's interface state. Nothing tests `data`.
 // Retail: 0x06cf1210
 void IServerImpl::SetInterfaceState(unsigned int sessionID, unsigned char* data, int dataLen)
 {
     if (!g_Players.IsValid(sessionID)) return;
-    // A block shorter than the dword is refused. The original reads the dword without
-    // looking at dataLen.
+    // Freelancer 1.1 does not test the length.
     if (dataLen < (int)sizeof(unsigned int)) return;
     g_Players[sessionID].SetInterfaceState(*reinterpret_cast<unsigned int*>(data));
 }
 
-// FLPACKET_COMMON_REQUEST_RANK_LEVEL with a 4-byte block holding the rank level in single
-// player, else 0xffffffff. The block is handed over: rpclocal's sender marks the packet
-// as owning it.
+// 0xffffffff in multiplayer. The client interface takes over the block.
 // Retail: 0x06cf1260
 void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, int dataLen)
 {
@@ -1066,8 +987,7 @@ void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, 
         sessionID, reinterpret_cast<unsigned char*>(rankBlock), sizeof(*rankBlock));
 }
 
-// Only the scanner's owner session is honoured; the original never reads the session.
-// CARGO_SCANNED with a TWO-dword payload.
+// Freelancer 1.1 does not test the owner of the scanner.
 // Retail: 0x06cf12e0
 void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID,
                      unsigned int sessionID)
@@ -1077,8 +997,7 @@ void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int&
     Server_ControllerDispatch(0, pub::Controller::Message::CARGO_SCANNED, &msgData);
 }
 
-// Only the item owner's session is honoured; the original has no session test. Trade is
-// terminated only when UseItem returns 0.
+// Ends the trade when an item was used. Freelancer 1.1 does not test the owner.
 // Retail: 0x06cf1310
 void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID)
 {
@@ -1094,9 +1013,7 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID
     g_Players[sessionID].TerminateTrade();
 }
 
-// Raw (unmasked) ship id compare. Turning invincibility on is honoured only for
-// INVINCIBILITY_DOCKING (the ship is in some dockable solar's dock queue) or
-// INVINCIBILITY_CAMERA.
+// A player can only become invincible while he waits for a dock or during a camera scene.
 // Retail: 0x06cf1380
 void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
                                 InvincibilityReason reason, unsigned int sessionID)
@@ -1148,8 +1065,7 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, bool invincible,
     obj->SetInvincible(cmd);
 }
 
-// The behavior manager's OnEvent gets EVENT_SET_MANEUVER with the info. Every early out
-// skips the single-player message as well.
+// For an object with an AI. In single player the controllers are told too.
 // Retail: 0x06cf1540
 void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& info)
 {
@@ -1178,10 +1094,9 @@ void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& inf
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_MANEUVER, &msgData);
 }
 
-// rpclocal serializes baseID only, so the session is the second argument. In single player
-// the ship lands at baseID. In multiplayer, where the stock client never sends this, it lands
-// at the base of the dock queue that holds it once the ship is inside that port's docking
-// sphere (CSrvEqObj::IsShipReadyToLand); before that the request is ignored and logged.
+// Single player lands on baseID. In multiplayer, where the original client does not send this,
+// the ship lands only on the base it is docking with, and only when it is inside the docking
+// sphere of its port.
 // Retail: 0x06cf15f0
 void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID)
 {
@@ -1195,10 +1110,10 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     Server_LandPlayer(queuedBaseID, sessionID);
 }
 
-// The base is entered later, by the client's own BaseEnter after FLPACKET_SERVER_LAND.
+// The client enters the base later with BaseEnter. sessionID is not tested.
 void Server_LandPlayer(unsigned int baseID, unsigned int sessionID)
 {
-    // No validation of sessionID. A ship in transit between systems (no system) is not landed.
+    // A ship in a jump is in no system.
     PlayerData& slot = g_Players[sessionID];
     CSrvGameObject* shipObj = nullptr;
     CStarSystem* system = nullptr;
@@ -1214,15 +1129,14 @@ void Server_LandPlayer(unsigned int baseID, unsigned int sessionID)
     Universe::IBase const* const base = Universe::GetBase(baseID);
     if (base == nullptr) return;
 
-    // The land flag is always set.
     bool const land = true;
     system->QueueDock(shipObj, nullptr, &baseID, &land);
 
-    // A base in the player's current system is landed by the next regular update.
+    // the next update lands the ship
     if (base->SystemID == slot.SystemID) return;
 
-    // Otherwise update the ship's system right now with 0.2f: the dock queue is
-    // processed, the LAND goes out and the player leaves that system.
+    // The base is in another system. The update lands the ship now, and the player changes the
+    // system.
     system->Update(DOCK_QUEUE_STEP_SECONDS);
 
     g_Players[sessionID].FlushPendingVisits();
@@ -1235,7 +1149,6 @@ void Server_LandPlayer(unsigned int baseID, unsigned int sessionID)
 
     g_Players[sessionID].SystemID = leaveEvent.ToSystemID;
 
-    // Value-initialised: arrivalObjID and position are zero.
     pub::Controller::SystemEnterMessage enterEvent = pub::Controller::SystemEnterMessage();
     enterEvent.SystemID = leaveEvent.ToSystemID;
     enterEvent.OtherSystemID = system->GetSystemInfo()->NicknameID;
@@ -1243,11 +1156,7 @@ void Server_LandPlayer(unsigned int baseID, unsigned int sessionID)
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
 }
 
-// Trade system. The offers are Common.dll's CPlayerTradeOffer (PlayerTradeOffer.h), used
-// through its accessors.
-
-// Only the TARGET is validated; a live offer on the source is terminated and execution
-// falls through. Neither side's TradeRequestPartner is written here.
+// Ends the present trade of sessionID, which is not tested.
 // Retail: 0x06cf1780
 void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID)
 {
@@ -1268,9 +1177,9 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID)
         return;
     }
 
-    PlayerSlot* const player = &g_Players[sessionID];            // raw
+    PlayerSlot* const player = &g_Players[sessionID];
     if (player->TradeOffer != nullptr)
-        TerminateTrade(sessionID, TRADE_END_INTERRUPTED); // falls through
+        TerminateTrade(sessionID, TRADE_END_INTERRUPTED);
 
     if (target->TradeOffer != nullptr)
     {
@@ -1297,7 +1206,7 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID)
     g_ClientInterface->SendCommonPlayerTradeInitiateTrade(targetID, g_Players[sessionID].ShipObjectID);
 }
 
-// The partner slot is indexed raw; the requester is always notified, offer or not.
+// The player is told even without a trade.
 // Retail: 0x06cf1990
 void IServerImpl::TerminateTrade(unsigned int sessionID, TradeEndReason reason)
 {
@@ -1322,9 +1231,8 @@ void IServerImpl::TerminateTrade(unsigned int sessionID, TradeEndReason reason)
     g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, reason);
 }
 
-// Notify the partner immediately. Once both accept, check money as unsigned, match
-// each offer against a copy of the giver's cargo and check both holds. Only then
-// exchange cash and cargo and synchronise both ships.
+// When both have accepted, the money, the cargo and the free space of both are tested before
+// anything is exchanged.
 // Retail: 0x06cf1a40
 void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
 {
@@ -1337,7 +1245,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
 
     unsigned int const partnerID = offer->GetTargetPlayerID();
     PlayerSlot& own = g_Players[sessionID];
-    PlayerSlot& partner = g_Players[partnerID];                                 // raw
+    PlayerSlot& partner = g_Players[partnerID];
     g_ClientInterface->SendCommonPlayerTradeAcceptTrade(partnerID, own.ShipObjectID, accepted);
 
     CPlayerTradeOffer* const partnerOffer = partner.TradeOffer;
@@ -1395,12 +1303,9 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
         partnerCargo.RemoveEquipmentItem(hit->ID, it->Count);
     }
 
-    // The x87 difference is taken in double: both operands are floats, so the
-    // subtraction is exact before the truncation to int.
     int const ownOfferVolume = (int)offer->GetList().GetCargoSpaceOccupied();
     int const partnerOfferVolume = (int)partnerOffer->GetList().GetCargoSpaceOccupied();
-    // The trade ends (reason 3, as for cargo that does not match) when a side has no hull or
-    // no ship in space. The original reads both hulls and both ships without a test.
+    // Freelancer 1.1 crashes when one side has no ship in space.
     Archetype::CShipArchetype* const ownShipArch = Archetype::GetShip(own.GetShipArchetype());
     if (ownShipArch == nullptr)
     {
@@ -1465,7 +1370,7 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted)
     TerminateTrade(sessionID, TRADE_END_COMPLETED);
 }
 
-// Any change clears both sides' Accepted and is echoed to both players.
+// Takes back both acceptances.
 // Retail: 0x06cf2010
 void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money)
 {
@@ -1488,7 +1393,7 @@ void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money)
         offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, money);
 }
 
-// As SetTradeMoney. The AddEquipmentItem result is dropped.
+// Takes back both acceptances.
 // Retail: 0x06cf20e0
 void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip)
 {
@@ -1511,7 +1416,7 @@ void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip)
         offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, equip);
 }
 
-// A missing stack still clears both acceptances and sends the deletion to both players.
+// Takes back both acceptances, also when the item is not in the offer.
 // Retail: 0x06cf21c0
 void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip)
 {
@@ -1537,7 +1442,7 @@ void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip)
         offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, equip);
 }
 
-// A reciprocal request starts the trade. Otherwise record the request for the partner.
+// Starts the trade when the other player has asked for it already.
 // Retail: 0x06cf22c0
 void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetID)
 {
@@ -1554,7 +1459,6 @@ void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetID)
     g_Players[sessionID].SetTradeRequest(targetID);
 }
 
-// PlayerData::CancelTradeRequest with the partner-list unlink on.
 // Retail: 0x06cf2350
 void IServerImpl::StopTradeRequest(unsigned int sessionID)
 {
@@ -1564,19 +1468,17 @@ void IServerImpl::StopTradeRequest(unsigned int sessionID)
     g_Players[sessionID].CancelTradeRequest(true);
 }
 
-// Forwards to IClient::DumpPacketStats when the client interface is set.
 // Retail: 0x06cf23b0
 void IServerImpl::DumpPacketStats(const char* name)
 {
     if (g_ClientInterface) g_ClientInterface->DumpPacketStats(name);
 }
 
-// A LAUNCH packet without a launch object tells the client, which places its own ship there;
-// the server's copy moves with pub::SpaceObj::Relocate. The cheat checks expect the jump.
-// Used by the chat command /teleport and the plugin interface (MovePlayer).
-// Decomp-only: a move to another system (systemID not 0 and not the ship's system) waits for the
-// client: SYSTEM_SWITCH_OUT names the system instead of a gate, and SystemSwitchOutComplete
-// places the ship (CompletePendingSystemMove).
+// The client is told with LAUNCH without a launch object, or for another system with
+// SYSTEM_SWITCH_OUT, which then names the system instead of a gate. SystemSwitchOutComplete ends
+// such a move.
+//
+// Decomp-only.
 bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix const* orientation,
                            unsigned int systemID)
 {
@@ -1596,8 +1498,7 @@ bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix
     Matrix const rotation = orientation != nullptr ? *orientation : ship->Cobj()->GetOrientation();
     if (systemID != 0 && systemID != player.SystemID)
     {
-        // Not while the ship leaves through a dock or gate, nor while another move waits; the
-        // system must exist.
+        // not while the ship uses a dock or gate or waits for another move
         if (static_cast<CSrvShip*>(ship)->DockedObjID != 0 ||
             FindPendingSystemMove(playerID) != nullptr || SysDB_LookupSystem(systemID) == nullptr)
         {

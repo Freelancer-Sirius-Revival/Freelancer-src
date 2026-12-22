@@ -1,7 +1,5 @@
-// The character-file family: the parser that reads a saved character into the slot's record
-// container, the login-scan and post-save wrappers around it, the save wrappers, the serializer
-// they end in (SerializeToFile and its helpers), and the record-to-live-slot copy that
-// CharacterSelect runs.
+// Reads and writes the character files and copies a saved character into a player slot. The
+// parser fills PlayerData::SavedCharacters; only the selection of a character changes the slot.
 //
 // Retail: Server.dll, Server\PlayerDB.cpp, class PlayerData.
 
@@ -25,7 +23,7 @@
 #include "Server/IServerTypes.h"
 #include "DACOM/DACOM.h"
 #include "RPC/IClient.h"
-#include "Decomp/MsvcrtCompat.h"          // MsvcrtAtoi (the wrapping MSVCRT.DLL atoi)
+#include "Decomp/MsvcrtCompat.h"
 #include "ServerInternal.h"
 #include "Space/SrvGameObject.h"
 #include "Resources/StringIDs.h"
@@ -45,24 +43,10 @@
 #include <utility>
 #include <vector>
 
-// The character-file entry points of Server.dll: PlayerData members, declared in
-// PlayerData.h. Server-internal, not exported.
-//
-// The writer they all end in is PlayerData::SerializeToFile, below, after
-// PlayerData::SkipNextAutosave.
-
-// Nothing parses onto the live slot: the parser fills the record in the SavedCharacters
-// map (PlayerData::SavedCharacter), keyed by file name, and CharacterSelect copies that
-// record onto the slot later.
-//
-// The head and multiplayer-only front of character selection are
-// PlayerData::SelectCharacter (PlayerData.cpp); its tail is
-// PlayerData::LoadSelectedCharacter below, and ApplySavedCharacter its record-to-slot copy.
 // Constants and helpers local to this file.
 namespace
 {
 
-// The fields of one value of a `log` line: data, type tag, flags.
 unsigned int const MISSION_LOG_VALUE_FIELDS = 3;
 
 constexpr float FULL_FEELING_REPLACEMENT = 0.95f;
@@ -71,9 +55,7 @@ constexpr unsigned int DEFAULT_INTERFACE = 3;
 constexpr int MAX_SAVE_NAME_ATTEMPTS = 200;
 constexpr int AUTOSAVE_DESCRIPTION_CHARS = 512;
 
-// ---------------------------------------------------------------------------
-// Returns the number of characters copied, excluding the terminator.
-// ---------------------------------------------------------------------------
+// Returns the characters copied, without the terminator.
 // Retail: 0x06d03cf0
 unsigned int CopyBoundedString(char* dst, unsigned int size, char const* src)
 {
@@ -87,17 +69,13 @@ unsigned int CopyBoundedString(char* dst, unsigned int size, char const* src)
     return length;
 }
 
-// CSaveFileBuffer (a SaveGame with a closing destructor) and SaveGame's methods
-// (ReadTail, Encode) are in SaveGame.h/.cpp.
-
 } // namespace
 
 // Types and helpers local to this file.
 namespace
 {
 
-// The {Costume*, CostumeDescriptions const*} pair the parser keeps for each of its two
-// costumes (ComCostume, BaseCostume).
+// One of the two costumes and the tables for its parts.
 struct CostumeTarget
 {
     Costume* Target;
@@ -108,9 +86,7 @@ struct CostumeTarget
     unsigned int FindAccessoryID(char const* name, char const* file) const;
 };
 
-// ---------------------------------------------------------------------------
-// A miss or a part whose ID is 0 both warn and return 0.
-// ---------------------------------------------------------------------------
+// 0 and a warning for an unknown part.
 // Retail: 0x06d48c80
 unsigned int CostumeTarget::FindPartID(int typeID, char const* name, char const* file) const
 {
@@ -126,9 +102,7 @@ unsigned int CostumeTarget::FindPartID(int typeID, char const* name, char const*
     return id;
 }
 
-// ---------------------------------------------------------------------------
-// Warns and returns zero for a missing accessory or one with ID zero.
-// ---------------------------------------------------------------------------
+// 0 and a warning for an unknown accessory.
 // Retail: 0x06d48cd0
 unsigned int CostumeTarget::FindAccessoryID(char const* name, char const* file) const
 {
@@ -144,13 +118,8 @@ unsigned int CostumeTarget::FindAccessoryID(char const* name, char const* file) 
     return id;
 }
 
-// ---------------------------------------------------------------------------
-// One `log` line back into a FmtStr -- the inverse of the writer
-// Server_FormatMissionLogEntry ("%u, %u" then ", %u, %u, %u" per Val, recursing for
-// TAG_FMT_STR). A value needs three fields; a count past the fields the line holds ends the
-// entry there. A TAG_NAV_MARKER value's payload is a pointer the writer printed, so it gets
-// an empty NavMarker of its own.
-// ---------------------------------------------------------------------------
+// Reads what Server_FormatMissionLogEntry has written. The entry ends when the line has no more
+// fields. A nav marker is written as a pointer, so it gets an empty NavMarker.
 // Retail: 0x06d4ca60
 FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index)
 {
@@ -176,7 +145,7 @@ FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index)
         void* dataPointer = reinterpret_cast<void*>((intptr_t)data);
         if ((short)tag == FmtStr::TAG_FMT_STR)
         {
-            // The Val below owns it (FmtStr::Val::~Val deletes a TAG_FMT_STR subtree).
+            // The Val owns it.
             dataPointer = new FmtStr(ReadMissionLogEntry(reader, index));
         }
         else if ((short)tag == FmtStr::TAG_NAV_MARKER)
@@ -185,7 +154,7 @@ FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index)
                   "%s(%d) : *** ERROR: %s: a log line holds a nav marker for text 0x%08x, "
                   "which a character file cannot restore; the marker is left empty\n",
                   __FILE__, __LINE__, reader.GetFileName(), madLibID);
-            // The Val below owns it (FmtStr::Val::~Val deletes a TAG_NAV_MARKER block).
+            // The Val owns it.
             dataPointer = new FmtStr::NavMarker();
         }
         FmtStr::Val* node = new FmtStr::Val((unsigned short)tag, dataPointer, flags);
@@ -194,11 +163,8 @@ FmtStr ReadMissionLogEntry(INIReader& reader, unsigned int& index)
     return FmtStr(local);
 }
 
-// ---------------------------------------------------------------------------
-// The Reputation::CRepGroupCB the parser builds for `group` / `initial_rep`: it holds
-// the record and the player's own group id. Execute stores a feeling of 1.0 or more (or
-// unordered) as 0.95f.
-// ---------------------------------------------------------------------------
+// Gets the feeling of each group towards the group of the player. A feeling of 1.0 or more
+// becomes 0.95.
 struct CRepGroupRelationsCB : public ::Reputation::CRepGroupCB
 {
 private:
@@ -224,7 +190,6 @@ public:
     }
 };
 
-// FixedString<16> from an INI string, the way every rep-group key builds it.
 FixedString<16> MakeGroupName(char const* text)
 {
     FixedString<16> name;
@@ -234,9 +199,7 @@ FixedString<16> MakeGroupName(char const* text)
     return name;
 }
 
-// The costume keys, one call per costume (com_ costume on the suffix, base costume on
-// the whole name). The keys are compared with the terminator counted: an exact,
-// case-sensitive match, unlike the INI IsValue keys. False when nothing matched.
+// One key of a costume without its prefix. Case matters here. false for another key.
 bool LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* suffix,
                     char const* file)
 {
@@ -275,7 +238,6 @@ bool LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* 
     {
         unsigned int const id =
             holder.FindAccessoryID(reader.GetValueString(), file);
-        // A costume holds COSTUME_ACCESSORY_CAPACITY accessories; further lines are left out.
         if (holder.Target->AccessoryCount >= COSTUME_ACCESSORY_CAPACITY)
         {
             g_Fdump(FDUMP_ERROR,
@@ -285,7 +247,7 @@ bool LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* 
                   reader.GetNamePtr(), reader.GetValueString());
             return true;
         }
-        holder.Target->AddAccessory(id); // an id of 0 (the miss above) is appended too
+        holder.Target->AddAccessory(id); // also an id of 0
         return true;
     }
     if (strcmp(suffix, "costume") == 0)
@@ -296,8 +258,7 @@ bool LoadCostumeKey(INIReader& reader, CostumeTarget const& holder, char const* 
     return false;
 }
 
-// `equip` / `base_equip` / `cargo` / `base_cargo`: the read result is ignored, and the
-// id comes from the record's EquipIDGenerator.
+// For `equip`, `cargo` and the same keys with `base_`.
 void LoadEquipKey(INIReader& reader, PlayerData::SavedCharacter& record,
                   EquipDescList& list, bool cargo)
 {
@@ -310,7 +271,7 @@ void LoadEquipKey(INIReader& reader, PlayerData::SavedCharacter& record,
     item.SetID(record.EquipIDGenerator.CreateEquipID());
 }
 
-// `collision_group` / `base_collision_group`.
+// For `collision_group` and `base_collision_group`.
 void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record,
                            std::list<CollisionGroupDesc>& groups)
 {
@@ -322,7 +283,7 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record
               __FILE__, __LINE__, name.Value);
         return;
     }
-    // The ship exists: LoadSaveRecord stops at a ship_archetype that names none.
+    // Not null: a character with an unknown ship is refused before.
     Archetype::CShipArchetype const* ship = Archetype::GetShip(record.ShipArchetype);
     Archetype::CollisionGroup const* group = ship->GetGroupByName(name);
     if (group == nullptr)
@@ -331,7 +292,7 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record
               __FILE__, __LINE__, name.Value, ship->Nickname.GetLogString());
         return;
     }
-    // Only an existing node is updated; no match adds nothing.
+    // An unknown group is ignored.
     for (CollisionGroupDesc& entry : groups)
     {
         if (entry.ID == group->ID)
@@ -344,8 +305,7 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record
 
 } // namespace
 
-// The account directory name: Server_AccountDirName's "%02x-%08x" hash in MP, the
-// narrowed wide account name in SP (wcstombs(out, AccountName, 0x104)).
+// A hash in multiplayer, the account name in single player.
 void PlayerData::BuildAccountDirName(char* out) const
 {
     if (IsMPServer())
@@ -359,7 +319,6 @@ void PlayerData::BuildAccountDirName(char* out) const
     }
 }
 
-// <accts>\<account dir>.
 void PlayerData::BuildAccountDir(char* out) const
 {
     char accountDirName[MAX_PATH];
@@ -367,9 +326,8 @@ void PlayerData::BuildAccountDir(char* out) const
     _makepath(out, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
 }
 
-// ===========================================================================
-// Reads [Player] into the saved record. Character selection applies it to the live slot.
-// ===========================================================================
+// Reads [Player] into record. false without a [Player] section or for a character that cannot be
+// loaded.
 // Retail: 0x06d47120
 bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& record)
 {
@@ -386,7 +344,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
     fread(magic, 1, sizeof(magic), buffer.File);
     if (memcmp(magic, SERVER_FLS1_MAGIC, sizeof(magic)) == 0)
     {
-        // Encrypted: reopen binary, read from offset 4, decode in place.
+        // Encoded with FLS1.
         fclose(buffer.File);
         buffer.File = fopen(path, "rb");
         if (buffer.File == nullptr)
@@ -396,12 +354,11 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
     }
     else if (memcmp(magic, "FLSG", sizeof(magic)) == 0)
     {
-        // Refused; ~CSaveFileBuffer closes the file.
+        // FLSG cannot be read.
         return false;
     }
     else
     {
-        // Plain text.
         buffer.ReadTail(0);
     }
 
@@ -418,7 +375,6 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
         if (!reader.IsHeader("Player"))
             continue;
 
-        // ---- per-[Player] reset ----------------------------------------------
         record.Position = {0.0f, 0.0f, 0.0f};
         for (int row = 0; row < 3; ++row)
             for (int col = 0; col < 3; ++col)
@@ -426,7 +382,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
         sawPlayer = true;
         record.SystemID = 0;
         record.BaseID = 0;
-        record.LocationID = 0;             // LastBaseID is NOT reset
+        record.LocationID = 0;             // LastBaseID is not reset
         record.Description = L"";
         record.DescripStrID = 0;
         record.Money = DEFAULT_MONEY;
@@ -438,7 +394,6 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
 
         while (reader.ReadValue())
         {
-            // Block comments; the depth test is signed.
             if (reader.IsValue("/*"))
                 ++commentDepth;
             else if (reader.IsValue("*/"))
@@ -481,8 +436,8 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
             }
             if (reader.IsValue("ship_archetype"))
             {
-                // MSVCRT.DLL atoi wraps mod 2^32, so a hash id above INT_MAX
-                // round-trips; the UCRT atoi would clamp it to 0x7fffffff.
+                // Ids are written as unsigned numbers, which the atoi of the UCRT would limit to
+                // 0x7fffffff.
                 record.ShipArchetype =
                     (unsigned int)MsvcrtAtoi(reader.GetValueString());
                 if (record.ShipArchetype == 0)
@@ -491,7 +446,6 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                     nickname.ID = CreateID(reader.GetValueString());
                     record.ShipArchetype = Archetype::GetShipID(nickname);
                 }
-                // A character whose ship does not exist cannot be played; it is not loaded.
                 Archetype::CShipArchetype const* ship = Archetype::GetShip(record.ShipArchetype);
                 if (ship == nullptr)
                 {
@@ -550,7 +504,6 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
             }
             if (reader.IsValue("group") || reader.IsValue("initial_rep"))
             {
-                // Rebuild the relations from every group's feeling towards this one.
                 FixedString<16> const groupName = MakeGroupName(reader.GetValueString());
                 CRepGroupRelationsCB callback;
                 callback.SetRecord(&record);
@@ -561,7 +514,6 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
             }
             if (reader.IsValue("rep_group"))
             {
-                // An empty value resolves "".
                 FixedString<16> const groupName = reader.IsValueEmpty(0)
                     ? MakeGroupName("")
                     : MakeGroupName(reader.GetValueString(0));
@@ -592,7 +544,6 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                 continue;
             }
 
-            // The costume keys, on the raw key name.
             {
                 char const* const keyName = reader.GetNamePtr();
                 char const* const file = reader.GetFileName();
@@ -605,7 +556,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                     continue;
             }
 
-            // MSVCRT ftol on the unrounded double: 64-bit truncation, low dword stored.
+            // Cuts the fraction and keeps the low 32 bits.
             if (reader.IsValue("money"))
             {
                 record.Money = (int)(long long)reader.GetValueFloat(0);
@@ -662,7 +613,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
             }
             else if (reader.IsValue("wg"))
             {
-                // The whole raw line.
+                // The line as it is.
                 record.WeaponGroups.append(reader.GetLinePtr());
                 record.WeaponGroups.append("\n");
             }
@@ -693,17 +644,13 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
         }
     }
 
-    // "Deck2" folds back to "Deck".
+    // "Deck2" is the same room as "Deck".
     if (MakeLocationID(record.BaseID, "Deck2") == record.LocationID)
         record.LocationID = MakeLocationID(record.BaseID, "Deck");
 
-    // ~CSaveFileBuffer closes the file.
     return sawPlayer;
 }
 
-// ===========================================================================
-// PlayerData::LoadSavedCharacter -- login scan: one file into its record.
-// ===========================================================================
 // Retail: 0x06d48d50
 bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName)
 {
@@ -728,13 +675,10 @@ bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName)
     return false;
 }
 
-// ===========================================================================
-// PlayerData::ReloadSavedCharacter -- the post-save reload.
-// ===========================================================================
 // Retail: 0x06d4b5a0
 void PlayerData::ReloadSavedCharacter(char const* fileName)
 {
-    // No ".fl" extension in MP.
+    // In multiplayer fileName has its extension.
     char keyName[MAX_PATH];
     _makepath(keyName, nullptr, nullptr, fileName, IsMPServer() ? nullptr : "fl");
 
@@ -758,16 +702,13 @@ void PlayerData::ReloadSavedCharacter(char const* fileName)
         SavedCharacters.erase(it);
 }
 
-// ===========================================================================
-// PlayerData::SaveGame -- a named save, or the search for a free "SaveXXXX" name.
-// ===========================================================================
 // Retail: 0x06d4c800
 bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned int descripStrID)
 {
     std::string fileName;
     if (name[0] != '\0')
     {
-        // The name is copied up to the buffer's size and terminated, then cut at the first '.'.
+        // The extension is cut off.
         char copy[0x200];
         strncpy(copy, name, sizeof(copy) - 1);
         copy[sizeof(copy) - 1] = '\0';
@@ -781,13 +722,12 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
         char accountDir[MAX_PATH];
         BuildAccountDir(accountDir);
 
-        // Up to 200 probes of <dir>\Save%04x.fl from rand() (extension kept even in
-        // MP). A name is free when GetFileAttributesA fails with ERROR_FILE_NOT_FOUND.
+        // Tries up to 200 names; without a free one the name is empty.
         int seed = rand();
         for (int attempt = 1; ; ++attempt)
         {
             char candidate[0x20];
-            sprintf(candidate, "Save%04x", (int)(short)seed); // sign-extended
+            sprintf(candidate, "Save%04x", (int)(short)seed);
             char probe[MAX_PATH];
             _makepath(probe, nullptr, accountDir, candidate, "fl");
             if (GetFileAttributesA(probe) == INVALID_FILE_ATTRIBUTES &&
@@ -798,7 +738,7 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
             }
             ++seed;
             if (!(attempt < MAX_SAVE_NAME_ATTEMPTS))
-                break;                                                   // name stays ""
+                break;
         }
     }
 
@@ -811,9 +751,6 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
     return false;
 }
 
-// ===========================================================================
-// PlayerData::MissionSave -- a save, then a copy to AutoSave.fl.
-// ===========================================================================
 // Retail: 0x06d4c600
 bool PlayerData::MissionSave(unsigned int descripStrID)
 {
@@ -825,17 +762,14 @@ bool PlayerData::MissionSave(unsigned int descripStrID)
     char accountDir[MAX_PATH];
     _makepath(accountDir, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
 
-    // Extension kept even in MP.
     char destination[MAX_PATH];
     _makepath(destination, nullptr, accountDir, "AutoSave", "fl");
 
-    // The just-written save is copied to AutoSave.fl.
     return CopyFileA(g_ServerLastSavePath, destination, FALSE) != 0;
 }
 
-// ===========================================================================
-// Multiplayer updates the selected file. Only single player observes the skip flag.
-// ===========================================================================
+// Multiplayer writes the file of the selected character. Single player asks the base and the skip
+// flag.
 // Retail: 0x06d4c430
 bool PlayerData::AutoSave()
 {
@@ -844,12 +778,10 @@ bool PlayerData::AutoSave()
         if (!SelectedCharacter.IsValid() || SystemID == 0)
             return false;
 
-        // No end() test: CharacterSelect stores SelectedCharacter only after its own find
-        // succeeded, so a record always exists.
+        // The record exists as long as the character is selected.
         std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
             SavedCharacters.find(SelectedCharacter);
 
-        // "<date> <time>".
         char time[0x10];
         char date[0x10];
         wchar_t description[AUTOSAVE_DESCRIPTION_CHARS];
@@ -860,7 +792,6 @@ bool PlayerData::AutoSave()
         return SerializeToFile(it->second.FileName, description, 0);
     }
 
-    // Single player.
     bool allowed = true;
     if (IsSetID(CurrentBase))
     {
@@ -876,9 +807,6 @@ bool PlayerData::AutoSave()
     return false;
 }
 
-// ===========================================================================
-// PlayerData::SkipNextAutosave -- the one-shot skip latch.
-// ===========================================================================
 // Retail: 0x06d4c5f0
 void PlayerData::SkipNextAutosave()
 {
@@ -887,20 +815,11 @@ void PlayerData::SkipNextAutosave()
 
 namespace GlobalReputation = ::Reputation;
 
-// ===========================================================================
-// The save-file writer: Server_WriteCostume, Server_FormatMissionLogEntry and
-// PlayerData::SerializeToFile.
-// ===========================================================================
-
 // Helpers local to this file.
 namespace
 {
-    // Writes one "<prefix><part>" key per body part via GetPartName; a zero part id, a
-    // missed part or a null name skips the line. Note the body/head slot swap below. The
-    // prefix is "" for the worn costume and "com_" for the comm costume; Server.dll has no
-    // literal "com_body". The writer is a CSaveGameWriter. One "<prefix>accessory" key per
-    // known accessory follows so saved characters keep their accessories (older builds and
-    // the original read these lines too).
+    // Writes the parts and accessories of a costume. Unknown ones and those with id 0 are left
+    // out. prefix is "" or "com_".
     // Retail: 0x06d46930
     void Server_WriteCostume(ISave& save, char const* prefix, Costume const& cost)
     {
@@ -946,12 +865,10 @@ namespace
         }
     }
 
-    // The recursive formatter for one FmtStr `log =` line: "id, count" then
-    // ", data, tag, flags" per Val.
-    // A nested FmtStr (TAG_FMT_STR, 33) follows a bare ',' with no space, as in saved character
-    // files (`..., 33, 0,327682, 2, ...`).
-    // The destination is SerializeToFile's 0x1000-byte stack buffer. Neither its size, nor a null
-    // subtree on a TAG_FMT_STR node, nor the chain against the count taken first is checked.
+    // Writes "id, count" and ", value, tag, flags" for each value. A nested text (TAG_FMT_STR)
+    // follows its value after a "," without a space, as in the files of Freelancer 1.1. out must
+    // have room for the text: the size is not tested here but in IServerImpl::SetMissionLog
+    // (LOG_LINE_SIZE).
     // Retail: 0x06d4cc20
     void Server_FormatMissionLogEntry(char* out, FmtStr const& entry)
     {
@@ -961,16 +878,14 @@ namespace
 
         sprintf(out, "%u, %u", entry.GetMadLibID(), count);
 
-        // Runs count times, following Val::Next unchecked.
         FmtStr::Val const* node = entry.GetHead();
         for (int remaining = count; remaining > 0; --remaining)
         {
             sprintf(out + strlen(out), ", %u, %u, %u",
-                    node->Value,   // the raw payload dword, whatever the tag
+                    node->Value,   // the 32 bits as they are, also for a pointer
                     (unsigned int)node->TypeTag,
                     (unsigned int)node->Flags);
 
-            // TAG_FMT_STR = nested FmtStr (FmtStr.h): bare ',' then recurse after it.
             if (node->TypeTag == FmtStr::TAG_FMT_STR)
             {
                 char* const tail = out + strlen(out);
@@ -981,7 +896,7 @@ namespace
         }
     }
 
-    // Current and last-base loadouts use the same fields with different key names.
+    // lastBase uses the keys base_equip and base_cargo and leaves out mission items.
     void WriteLoadout(FILE* out, EquipDescList const& items, bool lastBase)
     {
         for (EquipDesc const& item : items)
@@ -997,7 +912,7 @@ namespace
             char line[512];
             if (!item.Equipped)
             {
-                // Leave the health field empty for undamaged cargo.
+                // No health for undamaged cargo.
                 if (item.Health == 1.0f)
                     sprintf(line, "%u, %d, , , %d", nicknameID, item.Count, item.Mission ? 1 : 0);
                 else
@@ -1017,7 +932,7 @@ namespace
         fprintf(out, "\n");
     }
 
-    // Respawn data contains every group. The live ship only needs damaged ones.
+    // The live ship has only its damaged groups.
     void WriteCollisionGroups(FILE* out, Archetype::CShipArchetype* ship,
                               std::list<CollisionGroupDesc> const& groups, bool lastBase)
     {
@@ -1037,8 +952,8 @@ namespace
         }
     }
 
-    // The loader expects Euler angles in degrees. Keep the different rounding points
-    // of the three axes so that saving a ship in space produces the same text.
+    // Angles in degrees. The rounding differs between the axes, so that the text is the same as
+    // in Freelancer 1.1.
     void WriteShipRotation(FILE* out, Matrix const& m)
     {
         double const degPerRad = 57.2957763671875f;
@@ -1073,8 +988,8 @@ namespace
     }
 } // namespace
 
-// When docked, record the loadout used to respawn a multiplayer character.
-// In space, save the latest client sample when the remote controller has one.
+// On a base: also stores the ship and equipment with which a multiplayer character starts again.
+// In space: the position from the last report of the client.
 void PlayerData::WriteSaveLocation(FILE* out, Vector& savedPos, Matrix& savedOrient)
 {
     if (ShipObjectID == 0 && !IsSetID(CurrentBase))
@@ -1106,8 +1021,8 @@ void PlayerData::WriteSaveLocation(FILE* out, Vector& savedPos, Matrix& savedOri
     }
     else
     {
-        // A reused ID can refer to a non-ship. With no remote controller the position stays
-        // at zero, even when the object exists.
+        // The id can belong to another object by now. Without a remote controller the position
+        // stays 0.
         CObject const* const ship = ObjectCast<CObject>(liveObj->Cobject(), CObject::CLASS_SHIP);
         IVP_Controller* const controller = ship != nullptr
             ? static_cast<IVP_Controller*>(ship->GolemController) : nullptr;
@@ -1161,7 +1076,7 @@ void PlayerData::WriteRespawnShip(FILE* out)
     WriteLoadout(out, baseRecord.BaseEquipment, true);
 }
 
-// Refresh the selected character with the same position, rank and relations written to disk.
+// Keeps SavedCharacters equal to the file.
 void PlayerData::UpdateSavedCharacter(Vector const& savedPos, Matrix const& savedOrient,
                                       unsigned int rank, GlobalReputation::Relation const* relations,
                                       unsigned char relationCount)
@@ -1203,7 +1118,7 @@ void PlayerData::UpdateSavedCharacter(Vector const& savedPos, Matrix const& save
         record.Relations.push_back(relations[i]);
 }
 
-// Multiplayer writes temp.fl first. Single player writes directly to the requested file.
+// Multiplayer writes temp.fl first and then replaces the file.
 // Retail: 0x06d4ccd0
 bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* description,
                                    unsigned int descripStrID)
@@ -1214,7 +1129,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     if (!SinglePlayer() && RelativeHealth <= 0.0f)
         ReloadShipData();
 
-    // Commit new discoveries before writing the visit map.
+    // The visits must be complete before they are written.
     FlushPendingVisits();
     char accountDir[MAX_PATH];
     BuildAccountDir(accountDir);
@@ -1226,8 +1141,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     char const* const writePath = SinglePlayer() ? savePath : tempPath;
 
-    // Close reads back through the same handle. Text mode converts CRLF to LF on that
-    // read, so encrypted saves use LF while plain text saves retain CRLF.
+    // Close reads the file again in text mode, so an encoded file has LF and a plain one CRLF.
     CSaveGameWriter writer;
     if (!writer.Open(writePath))
     {
@@ -1236,7 +1150,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         return false;
     }
 
-    // PlayerData::MissionSave copies the file named here to AutoSave.fl afterwards.
+    // MissionSave copies this file.
     SafeStrcpy(g_ServerLastSavePath, MAX_PATH, writePath);
 
     FILE* const out = writer.File;
@@ -1255,7 +1169,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     fprintf(out, "\n");
 
-    // `tstamp`: the high FILETIME half is printed first, no space after the comma.
+    // The high half of the FILETIME comes first.
     {
         SYSTEMTIME sysTime;
         FILETIME fileTime;
@@ -1266,7 +1180,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         fprintf(out, "%s = %s\n", "tstamp", tstampBuf);
     }
 
-    // Keep the rank and relations until the multiplayer record has been refreshed.
+    // Needed again for the record below.
     unsigned int const groupCount = GlobalReputation::GroupCount();
     std::vector<GlobalReputation::Relation> relations(groupCount);
     unsigned int affiliation = NO_AFFILIATION;
@@ -1280,7 +1194,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         GlobalReputation::Vibe::Get(RepVibe, affiliation, rank, relationCount,
                                     relations.data(), name1, name2, displayName);
 
-        // A missing reputation record gives an empty name and no group entries.
+        // Without a reputation the name is empty.
         {
             char hexBuf[2048];
             WideToHex((displayName != nullptr) ? displayName : L"", hexBuf);
@@ -1330,7 +1244,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         fprintf(out, "%s = %s\n", "system", sys->Nickname.Value);
     }
 
-    // Docked saves have no transform. Use zeros for both fields in the cached record.
+    // Stay 0 on a base.
     Vector savedPos = { 0.0f, 0.0f, 0.0f };
     Matrix savedOrient(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     WriteSaveLocation(out, savedPos, savedOrient);
@@ -1341,12 +1255,11 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     if (!SinglePlayer())
         WriteRespawnShip(out);
 
-    // WeaponGroupName already contains complete INI lines.
+    // Complete lines.
     fprintf(out, "%s", WeaponGroupName.c_str());
 
     fprintf(out, "\n");
 
-    // `visit`: one line per entry of the committed VisitMap.
     for (auto const& [solarID, visitFlags] : VisitMap)
     {
         char visitBuf[64];
@@ -1356,7 +1269,6 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     fprintf(out, "\n");
 
-    // `log`: one line per MissionLog FmtStr.
     for (FmtStr const& entry : MissionLog)
     {
         char logText[LOG_LINE_SIZE];
@@ -1370,7 +1282,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
 
     fprintf(out, "\n");
 
-    // Mission controllers append their sections before the single-player story state.
+    // Before the state of single player, because this order is that of the file.
     pub::Controller::PlayerSaveMessage saveEvent;
     saveEvent.PlayerID = ClientID;
     saveEvent.File = out;
@@ -1386,8 +1298,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
         return false;
     }
 
-    // The previous character is replaced in one operation before the in-memory character is
-    // updated. The original deletes it first and ignores a failed rename.
+    // Replaces the file in one step, so that a failure does not lose the character.
     if (!SinglePlayer() && !MoveFileExA(tempPath, savePath, MOVEFILE_REPLACE_EXISTING))
     {
         g_Fdump(FDUMP_WARNING, "*** WARNING: Failed to replace %s (Windows error %lu)\n",
@@ -1402,9 +1313,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
     return true;
 }
 
-// ===========================================================================
-// Restores the live slot and rebuilds its reputation. A saved base determines the system.
-// ===========================================================================
+// Copies the record into the slot and creates the reputation again. The base gives the system.
 void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
                                        unsigned int sessionID)
 {
@@ -1420,7 +1329,6 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
         SystemID = record.SystemID;
     }
 
-    // The rep vibe is rebuilt.
     if (RepVibe != NO_VIBE_ID)
         pub::Reputation::Free(RepVibe);
     RepVibe = (int)Server_VibeID_Alloc();
@@ -1432,13 +1340,10 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
                             record.Relations.empty() ? nullptr : &record.Relations[0],
                             emptyName, emptyName, record.Name.c_str());
 
-    // The com_ costume: four parts, the count (cut to the slots), then only `count`
-    // accessory ids.
     ComCostume.CopyFrom(&record.ComCostume);
 
     CopyBoundedString(Voice, sizeof(Voice), record.Voice.Data);
 
-    // The base costume, same shape.
     BaseCostume.CopyFrom(&record.BaseCostume);
 
     InitialPos = record.Position;
@@ -1470,11 +1375,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
     InterfaceState = record.InterfaceValue;
 }
 
-// ===========================================================================
-// PlayerData::SendVisitedState.
-// Block: VisitedStateHeader, then one VisitedStateEntry per visit. Sent through
-// IClient::SendCommonSetVisitedState; rpclocal's sender keeps and frees the block.
-// ===========================================================================
+// Sends a VisitedStateHeader and one VisitedStateEntry for each visit. rpclocal frees the block.
 // Retail: 0x06d4b520
 void PlayerData::SendVisitedState(unsigned int sessionID)
 {
@@ -1493,7 +1394,7 @@ void PlayerData::SendVisitedState(unsigned int sessionID)
     g_ClientInterface->SendCommonSetVisitedState(sessionID, static_cast<unsigned char*>(block), size);
 }
 
-// The serialized size of one log entry.
+// The size of an entry in a mission log message.
 // Retail: 0x06d50850
 int FmtStr::MissionLogEntrySize() const
 {
@@ -1510,9 +1411,7 @@ int FmtStr::MissionLogEntrySize() const
     return size;
 }
 
-// IServerImpl::SetMissionLog's worker. Op 0 clears the log;
-// op 1 reads a signed count of entries and inserts each before begin() (push_front); any other
-// op does nothing. The block must already be checked.
+// data must have been tested before.
 // Retail: 0x06d505a0
 void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen)
 {
@@ -1535,11 +1434,7 @@ void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen)
     }
 }
 
-// ===========================================================================
-// PlayerData::SendMissionLog.
-// MissionLogDataHeader {1, entry count}, then the entries. IClient::SendCommonSetMissionLog
-// gets the running offset, not `size`; rpclocal keeps and frees the block.
-// ===========================================================================
+// Sends a MissionLogDataHeader and the entries. rpclocal frees the block.
 // Retail: 0x06d50740
 void PlayerData::SendMissionLog(unsigned int sessionID)
 {
@@ -1558,22 +1453,15 @@ void PlayerData::SendMissionLog(unsigned int sessionID)
     g_ClientInterface->SendCommonSetMissionLog(sessionID, block, (unsigned int)offset);
 }
 
-// ===========================================================================
-// PlayerData::LoadSelectedCharacter -- the second half of character selection, where
-// the SP and MP paths join. The record is the one found in SavedCharacters.
-// ===========================================================================
 bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
                                          unsigned int sessionID)
 {
-    // <accts>\<account dir>\<record file name>.
     char accountDir[MAX_PATH];
     BuildAccountDir(accountDir);
     char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, record.FileName, nullptr);
 
-    // The file is read again with the same FLS1 / FLSG / plain three-way as
-    // LoadSaveRecord. OpenMemory runs on every path, over an empty buffer when fopen
-    // failed or the file is FLSG.
+    // Reads the file again for the controllers. When it cannot be read, the reader is empty.
     CSaveFileBuffer buffer;
     INIReader reader;
     buffer.File = fopen(path, "rt");
@@ -1599,7 +1487,6 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
     reader.OpenMemory(buffer.Contents.c_str(),
                        (unsigned int)buffer.Contents.size());
 
-    // Single player only: [Time], feelings and the LOAD_GAME broadcast.
     if (SinglePlayer())
         Server_LoadSinglePlayerState(reader);
 
@@ -1607,8 +1494,7 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
 
     SendVisitedState(sessionID);
 
-    // rpclocal's sender leaves the not-owned flag clear, so the string's own buffer goes
-    // out as is.
+    // The packet copies the text.
     char const* const weaponGroups = WeaponGroupName.c_str();
     g_ClientInterface->SendCommonSetWeaponGroup(sessionID,
                                                  reinterpret_cast<const unsigned char*>(weaponGroups),
@@ -1616,13 +1502,12 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
 
     SendMissionLog(sessionID);
 
-    // A 4-byte block holding InterfaceState; the packet takes it over.
+    // The packet takes over the block.
     unsigned int* const interfaceBlock = static_cast<unsigned int*>(::operator new(sizeof(unsigned int)));
     *interfaceBlock = InterfaceState;
     g_ClientInterface->SendCommonSetInterfaceState(sessionID,
                                                     reinterpret_cast<unsigned char*>(interfaceBlock), sizeof(*interfaceBlock));
 
-    // The PLAYER_LOAD broadcast hands the controllers the open reader.
     pub::Controller::PlayerLoadMessage event;
     event.PlayerID = sessionID;
     event.Reader = &reader;
@@ -1636,17 +1521,13 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
     return true;
 }
 
-// ===========================================================================
-// PlayerData::CreateNewCharacter -- new-character template expansion.
-// Writes <account dir>\<name hash>.fl from (MP)NewCharacter.fl with the %%...%% placeholders
-// substituted from NewChar::g_TheDB.
-// ===========================================================================
+// Writes the file of a new character: the template NewCharacter.fl or MPNewCharacter.fl next to
+// the exe with its %%...%% texts replaced by the choices of the player (NewChar::g_TheDB).
 // Helpers local to this file.
 namespace
 {
 
-// <accounts root>\<account dir> for an account name (the Server_AccountDirName hash in
-// MP, wcstombs in SP).
+// The account folder: a hash in multiplayer, the account name in single player.
 // Retail: 0x06d464f0
 void BuildAccountDirForName(char* out, wchar_t const* accountName)
 {
@@ -1660,15 +1541,13 @@ void BuildAccountDirForName(char* out, wchar_t const* accountName)
 
 } // namespace
 
-// Expands the character template and reloads the new file into SavedCharacters.
 // Retail: 0x06d4b790
 bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
 {
     char accountDir[MAX_PATH];
     BuildAccountDirForName(accountDir, AccountName);
 
-    // The file name is the Server_AccountDirName hash of the new character's name, in SP
-    // too.
+    // A hash of the character's name, also in single player.
     char hashName[MAX_PATH];
     Server_AccountDirName(hashName, info.Name);
     std::string fileName(hashName);
@@ -1678,15 +1557,13 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
     char path[MAX_PATH];
     _makepath(path, nullptr, accountDir, hashName, "fl");
 
-    // NewChar::g_TheDB's finders (Common.dll's Load fills [Faction], [Package], [Pilot]
-    // and every faction `base`).
     NewChar::IDatabase const* database = NewChar::g_TheDB;
     NewCharFaction const* faction = database->FindFaction(info.FactionID);
     NewCharPackage const* package = database->FindPackage(info.PackageID);
     NewCharExtra const* homeBase = database->FindExtra(info.BaseID);
     NewCharPilot const* pilot = database->FindPilot(info.PilotID);
 
-    // Only all four missing returns early with no file.
+    // Only when all four are missing no file is written.
     if (faction == nullptr && package == nullptr && homeBase == nullptr && pilot == nullptr)
         return false;
 
@@ -1695,7 +1572,6 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
         CSaveGameWriter writer;
         if (writer.Open(path))
         {
-            // The template beside the exe.
             char modulePath[MAX_PATH];
             GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
             char drive[_MAX_DRIVE];
@@ -1708,7 +1584,6 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
             CSaveFileBuffer templateObject;
             INIReader reader;
 
-            // The same FLS1 / FLSG / plain three-way LoadSaveRecord uses.
             bool opened = false;
             templateObject.File = fopen(templatePath, "rt");
             if (templateObject.File != nullptr)
@@ -1728,8 +1603,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
                 }
                 else if (memcmp(magic, "FLSG", sizeof(magic)) != 0)
                 {
-                    // Plain text. "FLSG" skips to the finalize, the file left open
-                    // until teardown.
+                    // FLSG cannot be read.
                     templateObject.ReadTail(0);
                     opened = true;
                 }
@@ -1739,14 +1613,12 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
             {
                 reader.OpenMemory(templateObject.Contents.c_str(),
                                    (unsigned int)templateObject.Contents.size());
-                // Any one missing: result stays false, but the (empty) output is
-                // still finalized below.
+                // When one is missing the file stays empty and the result is false.
                 if (faction != nullptr && package != nullptr && homeBase != nullptr &&
                     pilot != nullptr)
                 {
                     FILE* const out = writer.File;
-                    // This is never cleared between keys: a key with no values prints
-                    // whatever the previous key joined. It starts as "".
+                    // A key without values repeats the text of the key before it.
                     char joined[0x400];
                     joined[0] = '\0';
                     while (reader.ReadHeader())
@@ -1757,11 +1629,9 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
                             char const* const key = reader.GetNamePtr();
                             if (_stricmp(key, "%%Package%%") == 0)
                             {
-                                // Ship, then the loadout.
                                 fprintf(out, "%s = %s\n", "ship_archetype", package->Ship.c_str());
                                 Loadout::Map const* map =
                                     Loadout::Get(Loadout::GetID(package->Loadout.c_str()));
-                                // An unknown loadout leaves the new character without equipment.
                                 if (map == nullptr)
                                 {
                                     g_Fdump(FDUMP_WARNING,
@@ -1772,7 +1642,6 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
                                 }
                                 for (EquipDesc const& item : map->Items)
                                 {
-                                    // An unknown archetype is skipped.
                                     Archetype::CEquipmentArchetype const* equipment =
                                         Archetype::GetEquipment(item.ArchID);
                                     if (equipment == nullptr)
@@ -1792,7 +1661,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
                                 continue;
                             }
 
-                            // Every value, substituted, joined with ", ".
+                            // Joins the values with ", ".
                             int const count = (int)reader.GetNumParameters();
                             for (int index = 0; index < count; ++index)
                             {
@@ -1832,8 +1701,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
                                     }
                                     else if (_stricmp(value, "%%Home_System%%") == 0)
                                     {
-                                        // A missing base or system keeps the literal
-                                        // placeholder.
+                                        // The text stays when the base or system is unknown.
                                         Universe::IBase const* base = Universe::GetBase(info.BaseID);
                                         if (base != nullptr)
                                         {
@@ -1878,7 +1746,6 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info)
                       Server_LogName(AccountName).c_str(), path);
             }
         }
-        // The writer's destructor finds its FILE* already null.
     }
     return result;
 }

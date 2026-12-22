@@ -1,5 +1,4 @@
-// The pub::Reputation exports and the vibe-id allocator they use: allocating and freeing a vibe,
-// affiliation, reputation and attitude between vibes and groups, group names and enumeration.
+// pub::Reputation, and the ids of the reputations (vibes).
 //
 // Retail: Server.dll, namespace pub::Reputation.
 
@@ -42,10 +41,6 @@
 
 namespace GlobalReputation = ::Reputation;
 
-// ===========================================================================
-// pub::Reputation exports
-// ===========================================================================
-
 // Constants and variables local to this file.
 namespace
 {
@@ -53,13 +48,11 @@ namespace
     constexpr unsigned int VIBE_ID_COUNT = 4096;
     constexpr unsigned int VIBE_IDS_PER_WORD = 32;
 
-    // The vibe ID bitmap and the last allocated index.
     unsigned int s_VibeBitmap[VIBE_ID_COUNT / VIBE_IDS_PER_WORD] = {};
     unsigned int s_VibeBitmapHint = 0;
 } // namespace
 
-// Start after the last allocated ID. A nonzero hint is excluded from the scan.
-// Slot zero is always a candidate on wraparound.
+// The search starts after the last id given out, so that a freed id is not used again soon.
 // Retail: 0x06d45b60
 unsigned int Server_VibeID_Alloc()
 {
@@ -94,12 +87,8 @@ namespace
 namespace pub
 {
 
-// Both branches send FLPACKET_SERVER_SETREPUTATION with a ServerSetReputationInfo
-// (IClientArgs.h).
-// SP: Vibe::Get fills the record and it goes to every active player.
-// MP: only to sessionID itself (not the slot's client id), with AttitudeTowards the
-// player's vibe.
-// The record's remaining fields start at zero.
+// Single player sends the whole reputation to the player. Multiplayer sends only the attitude, to
+// sessionID.
 // Retail: 0x06d5f130
 static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID)
 {
@@ -119,7 +108,8 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
                                     info.NameB, vibeName);
         if (vibeName != nullptr)
         {
-            wcscpy(info.DisplayName, vibeName);                         // unbounded
+            wcscpy(info.DisplayName, vibeName);                         // Names of characters have at most
+                                                                        // 23 characters.
         }
         else
         {
@@ -153,12 +143,11 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
 namespace Reputation
 {
 
-// Server_VibeID_Alloc, Vibe::Alloc, Vibe::SetName, Server_NotifyRepChange.
+// Returns the result of Vibe::Alloc.
 // Retail: 0x06d5f0f0
 SERVER_API int __cdecl Alloc(int& vibeHandle, const FmtStr& nameFmtstr, const FmtStr& nicknameFmtstr)
 {
     vibeHandle = (int)Server_VibeID_Alloc();
-    // A non-zero Vibe::Alloc result skips SetName and the notify.
     VibeResult const result = GlobalReputation::Vibe::Alloc(vibeHandle);
     if (result != VIBE_RESULT_OK)
         return result;
@@ -168,7 +157,7 @@ SERVER_API int __cdecl Alloc(int& vibeHandle, const FmtStr& nameFmtstr, const Fm
     return result;
 }
 
-// Release the bitmap slot even if the vibe was missing. An out-of-range index throws.
+// vibeHandle must be in the range of the ids.
 // Retail: 0x06d5f3e0
 SERVER_API int __cdecl Free(const int& vibeHandle)
 {
@@ -177,7 +166,7 @@ SERVER_API int __cdecl Free(const int& vibeHandle)
     return result;
 }
 
-// NO_AFFILIATION on failure.
+// NO_AFFILIATION for an unknown vibe.
 // Retail: 0x06d5f400
 SERVER_API int __cdecl GetAffiliation(const int& vibeHandle, unsigned int& outAffiliation)
 {
@@ -187,7 +176,7 @@ SERVER_API int __cdecl GetAffiliation(const int& vibeHandle, unsigned int& outAf
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Only single player receives a notification.
+// Only the client of a single player is told.
 // Retail: 0x06d5f430
 SERVER_API int __cdecl SetAffiliation(const int& vibeHandle, const unsigned int& affiliation)
 {
@@ -200,7 +189,7 @@ SERVER_API int __cdecl SetAffiliation(const int& vibeHandle, const unsigned int&
     return PUB_RESULT_NOT_FOUND;
 }
 
-// The vibe overload.
+// Of a vibe towards a group.
 // Retail: 0x06d5f470
 SERVER_API int __cdecl SetReputation(const int& vibeHandle, const unsigned int& groupID, float value)
 {
@@ -212,7 +201,7 @@ SERVER_API int __cdecl SetReputation(const int& vibeHandle, const unsigned int& 
     return 0;
 }
 
-// The vibe overload.
+// Of a vibe towards a group.
 // Retail: 0x06d5f4b0
 SERVER_API int __cdecl GetReputation(const int& vibeHandle, const unsigned int& groupID, float& outValue)
 {
@@ -222,9 +211,7 @@ SERVER_API int __cdecl GetReputation(const int& vibeHandle, const unsigned int& 
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Returns 0, or -3 when either vibe is unknown; the attitude is then 0. Vibe's -2 (first vibe
-// unknown) and -3 (second vibe unknown) both come out as -3. For the second case the original
-// returns the address of outAttitude.
+// -3 and an attitude of 0 when one of the vibes is unknown.
 // Retail: 0x06d5f4e0
 SERVER_API int __cdecl GetAttitude(const int& vibe1, const int& vibe2, float& outAttitude)
 {
@@ -234,9 +221,7 @@ SERVER_API int __cdecl GetAttitude(const int& vibe1, const int& vibe2, float& ou
     return -3;
 }
 
-// Returns 0, or -3 when either vibe is unknown: Vibe's -2 (first vibe unknown) and -3 (second
-// vibe unknown) both come out as -3. For the second case the original returns the raw bits of
-// attitude (0 for 0.0f). Outside SP, the target vibe's client session is notified.
+// -3 when one of the vibes is unknown. In multiplayer the player of vibe2 is told.
 // Retail: 0x06d5f520
 SERVER_API int __cdecl SetAttitude(const int& vibe1, const int& vibe2, float attitude)
 {
@@ -256,7 +241,7 @@ SERVER_API int __cdecl SetAttitude(const int& vibe1, const int& vibe2, float att
     return -3;
 }
 
-// Converts the unsigned rank to float and writes zero on failure.
+// 0 for an unknown vibe.
 // Retail: 0x06d5f590
 SERVER_API int __cdecl GetRank(const int& vibeHandle, float& outRank)
 {
@@ -271,14 +256,12 @@ SERVER_API int __cdecl GetRank(const int& vibeHandle, float& outRank)
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Outside SP, when the vibe has a client (a client id with a value bit set) and the rank
-// actually changed, every active player gets SendServerMiscObjUpdateRank; the interface is
-// not null-tested.
+// In multiplayer all players get the new rank of a player.
 // Retail: 0x06d5f5e0
 SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank)
 {
     unsigned int clientID = 0;
-    // The old rank lookup uses the client ID. The write below uses the vibe handle.
+    // Bug of Freelancer 1.1: looks up the old rank by the client id instead of the vibe.
     unsigned int oldRank;
     if (!SinglePlayer())
     {
@@ -289,7 +272,7 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank)
             GlobalReputation::Vibe::GetRank(rankLookupID, oldRank);
         }
     }
-    unsigned newRank = (unsigned)(int)rank;                             // truncated
+    unsigned newRank = (unsigned)(int)rank;
     VibeResult const result = GlobalReputation::Vibe::SetRank(vibeHandle, newRank);
     if (result != VIBE_RESULT_OK) return PUB_RESULT_NOT_FOUND;
     if (!IsSetID(clientID) || newRank == oldRank)
@@ -303,7 +286,7 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank)
     return 0;
 }
 
-// The name is copied into a local FixedString<16> (at most 15 chars) for GetID.
+// The name has at most 15 characters.
 // Retail: 0x06d5f6a0
 SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
 {
@@ -326,7 +309,6 @@ SERVER_API int __cdecl GetReputationGroup(unsigned int& outID, const char* name)
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Returns the two formatted names and discards the wide display name.
 // Retail: 0x06d5f730
 SERVER_API int __cdecl GetName(const int& vibeHandle, FmtStr& outNameFmta, FmtStr& outNameFmtb)
 {
@@ -336,7 +318,7 @@ SERVER_API int __cdecl GetName(const int& vibeHandle, FmtStr& outNameFmta, FmtSt
     return PUB_RESULT_NOT_FOUND;
 }
 
-// The group-pair overload.
+// Between two groups.
 // Retail: 0x06d5f760
 SERVER_API int __cdecl GetReputation(const unsigned int& groupA, const unsigned int& groupB, float& outValue)
 {
@@ -346,7 +328,7 @@ SERVER_API int __cdecl GetReputation(const unsigned int& groupA, const unsigned 
     return PUB_RESULT_NOT_FOUND;
 }
 
-// The group-pair overload. Applies value - current via AffectRelation.
+// Between two groups.
 // Retail: 0x06d5f7a0
 SERVER_API int __cdecl SetReputation(const unsigned int& groupA, const unsigned int& groupB, float value)
 {
@@ -362,7 +344,7 @@ SERVER_API int __cdecl SetReputation(const unsigned int& groupA, const unsigned 
     return 0;
 }
 
-// The out-param is written on failure too.
+// outNameID is INVALID_GROUP_NAME_ID on a failure.
 // Retail: 0x06d5f810
 SERVER_API int __cdecl GetGroupName(const unsigned int& groupID, unsigned int& outNameID)
 {
@@ -372,7 +354,7 @@ SERVER_API int __cdecl GetGroupName(const unsigned int& groupID, unsigned int& o
     return PUB_RESULT_NOT_FOUND;
 }
 
-// As GetGroupName.
+// outNameID is INVALID_GROUP_NAME_ID on a failure.
 // Retail: 0x06d5f840
 SERVER_API int __cdecl GetShortGroupName(const unsigned int& groupID, unsigned int& outNameID)
 {
@@ -382,8 +364,7 @@ SERVER_API int __cdecl GetShortGroupName(const unsigned int& groupID, unsigned i
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Always returns 0. Vibe's failures (-2 unknown vibe, -3 unknown group) come out as 0 with a
-// feeling of 0.
+// Always returns 0; an unknown vibe or group gives a feeling of 0.
 // Retail: 0x06d5f870
 SERVER_API int __cdecl GetGroupFeelingsTowards(const int& vibeHandle, const unsigned int& groupID, float& outFeeling)
 {
@@ -391,8 +372,7 @@ SERVER_API int __cdecl GetGroupFeelingsTowards(const int& vibeHandle, const unsi
     return 0;
 }
 
-// The name overload; outRep is written unconditionally. The id goes to FindSolarRep as a
-// stack IDString.
+// Of a solar by its nickname. NO_VIBE_ID on a failure.
 // Retail: 0x06d5f8a0
 SERVER_API int __cdecl GetReputation(int& outRep, const char* name)
 {
@@ -404,7 +384,7 @@ SERVER_API int __cdecl GetReputation(int& outRep, const char* name)
     return PUB_RESULT_NOT_FOUND;
 }
 
-// The IDString overload; outRep is written unconditionally.
+// Of a solar. NO_VIBE_ID on a failure.
 // Retail: 0x06d5f8e0
 SERVER_API int __cdecl GetReputation(int& outRep, const IDString& id)
 {
@@ -414,8 +394,7 @@ SERVER_API int __cdecl GetReputation(int& outRep, const IDString& id)
     return PUB_RESULT_NOT_FOUND;
 }
 
-// A stack adapter for Common's Reputation::Enumerate; it dereferences the group id and
-// calls the CEnumerator's Execute with it by value. Always returns 0.
+// Always returns 0.
 // Retail: 0x06d5f910
 SERVER_API int __cdecl EnumerateGroups(CEnumerator& enumerator)
 {

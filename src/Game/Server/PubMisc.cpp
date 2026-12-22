@@ -1,6 +1,5 @@
-// The miscellaneous pub:: exports: id and nickname lookups (goods, ships, loadouts, systems,
-// bases, locations), good and ship properties, ini readers for a system or base, server time,
-// timers, and pub::Audio.
+// The other pub functions: ids and names, properties of goods and ships, readers for the files of
+// systems and bases, server time, timers and pub::Audio.
 //
 // Retail: Server.dll, Server\pubMisc.cpp.
 
@@ -44,27 +43,26 @@ namespace
     constexpr unsigned int SAVE_AUTOMATIC = 1;
     constexpr int LOADOUT_NAME_BUFFER_MISSING = -2;
 
-    // A timer set with pub::SetTimer.
+    // See pub::SetTimer.
     struct Timer
     {
-        unsigned int TargetController;        // flid
-        pub::Controller::TimerExpired Expired; // the message sent when the timer fires
+        unsigned int TargetController;        // by controller id
+        pub::Controller::TimerExpired Expired;
         float RemainingTime;                   // seconds
     };
 
-    // In the order the timers were set.
     std::list<Timer> s_Timers;
 } // namespace
 
-// Collects expired timers before dispatch. Timers added by callbacks wait for the next tick.
+// At most 128 timers expire in one tick. A timer that is set by a receiver waits for the next
+// tick.
 // Retail: 0x06d5df60
 void Server_ExpireTimers(float dt)
 {
     unsigned int const MAX_EXPIRED_PER_TICK = 128;
     std::list<Timer> expired;
 
-    // Advance every timer even when the delivery batch is full. A timer at exactly
-    // zero waits until its remaining time becomes negative.
+    // All timers advance. A timer expires when its time is below 0.
     std::list<Timer>::iterator next = s_Timers.begin();
     while (next != s_Timers.end())
     {
@@ -73,7 +71,7 @@ void Server_ExpireTimers(float dt)
         if (expired.size() < MAX_EXPIRED_PER_TICK && timer->RemainingTime < 0.0f)
         {
             expired.splice(expired.end(), s_Timers, timer);
-            // Filling the 128th entry warns once (the message text says 64).
+            // The text says 64.
             if (expired.size() == MAX_EXPIRED_PER_TICK)
             {
                 FixedString<256> text;
@@ -89,21 +87,15 @@ void Server_ExpireTimers(float dt)
 
     for (Timer const& timer : expired)
     {
-        // Delivered to the timer's own controller, not broadcast.
         Server_ControllerDispatch(timer.TargetController, pub::Controller::Message::TIMER_EXPIRED,
                                   &timer.Expired);
     }
 }
 
-// ===========================================================================
-// pub global functions
-// ===========================================================================
-
 namespace pub
 {
 
-// GetMsgIDPrefix comes from the good's CCommReferrable part; an empty prefix still
-// returns 0.
+// The prefix can be empty.
 // Retail: 0x06d5e050
 SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID,
                                                    FixedString<64>& outPrefix)
@@ -116,7 +108,7 @@ SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID,
     return 0;
 }
 
-// As the good version, on the ship's CCommReferrable part.
+// The prefix can be empty.
 // Retail: 0x06d5e0d0
 SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID,
                                                    FixedString<64>& outPrefix)
@@ -129,8 +121,7 @@ SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID,
     return 0;
 }
 
-// GetMsgIDPrefix comes from the system's CCommReferrable part; an empty prefix still
-// returns 0.
+// The prefix can be empty.
 // Retail: 0x06d5e160
 SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(unsigned int systemID, FixedString<64>& outPrefix)
 {
@@ -149,11 +140,7 @@ SERVER_API bool __cdecl SinglePlayer()
     return ::SinglePlayer();
 }
 
-// ===========================================================================
-// pub:: archetype utility functions
-// ===========================================================================
-
-// Returns the ship archetype's hit points truncated to whole points.
+// Truncated. objID is a ship archetype.
 // Retail: 0x06d5e1f0
 SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& outHealth)
 {
@@ -163,7 +150,6 @@ SERVER_API int __cdecl GetFullHealth(const unsigned int& objID, unsigned int& ou
     Archetype::CShipArchetype* shipArch = Archetype::GetShip(objID);
     if (shipArch != nullptr)
     {
-        // Truncated to 64 bits; the low dword is stored.
         outHealth = (unsigned int)(long long)shipArch->HitPts;
         return 0;
     }
@@ -182,12 +168,7 @@ SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& objID, unsigned int&
     return IsSetID(stridValue) ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
-// ===========================================================================
-// pub:: utility batch 2
-// ===========================================================================
-
-// 0 found, PUB_RESULT_NOT_FOUND load failed, -3 hardpoint not found.
-// The engine index starts as the archetype id, not -1.
+// -3 when the ship has no such hardpoint. The ship must exist.
 // Retail: 0x06d5e270
 SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
                                      Vector& outPos, Matrix& outRot)
@@ -200,7 +181,6 @@ SERVER_API int __cdecl FindHardpoint(char const* name, unsigned int shipArchID,
         return PUB_RESULT_NOT_FOUND;
 
     bool found = HardpointPositionLocal(engineIndex, name, &outPos, &outRot);
-    // IEngine::ReleaseHandle straight on DALib::g_Engine.
     DALib::g_Engine->ReleaseHandle(engineIndex);
     return found ? 0 : -3;
 }
@@ -221,7 +201,7 @@ SERVER_API int __cdecl GetShipID(unsigned int& outShipID, char const* shipName)
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Looks up the object type on a ship archetype.
+// objID is a ship archetype.
 // Retail: 0x06d5e330
 SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType)
 {
@@ -238,7 +218,7 @@ SERVER_API int __cdecl GetType(const unsigned int& objID, unsigned int& outType)
     return result;
 }
 
-// GetType over Archetype::GetSolar.
+// objID is a solar archetype.
 // Retail: 0x06d5e370
 SERVER_API int __cdecl GetSolarType(const unsigned int& objID, unsigned int& outType)
 {
@@ -255,7 +235,7 @@ SERVER_API int __cdecl GetSolarType(const unsigned int& objID, unsigned int& out
     return result;
 }
 
-// GetFullHealth over solars.
+// Truncated. objID is a solar archetype.
 // Retail: 0x06d5e3b0
 SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP)
 {
@@ -265,7 +245,6 @@ SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP)
     Archetype::CSolarArchetype* solarArch = Archetype::GetSolar(objID);
     if (solarArch != nullptr)
     {
-        // Truncated to 64 bits, low dword stored.
         outHP = (int)(long long)solarArch->HitPts;
         return 0;
     }
@@ -273,7 +252,6 @@ SERVER_API int __cdecl GetMaxHitPoints(const unsigned int& objID, int& outHP)
     return result;
 }
 
-// Reads volume and mass from the equipment archetype associated with the good.
 // Retail: 0x06d5e3f0
 SERVER_API int __cdecl GetGoodProperties(const unsigned int& goodID, float& outVolume, float& outMass)
 {
@@ -302,7 +280,7 @@ SERVER_API int __cdecl IsCommodity(const unsigned int& goodID, bool& outCommodit
     return 0;
 }
 
-// HoldSize is truncated to an integer.
+// Truncated.
 // Retail: 0x06d5e480
 SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned int& outSize)
 {
@@ -316,8 +294,7 @@ SERVER_API int __cdecl GetCargoHoldSize(const unsigned int& shipArchID, unsigned
     return 0;
 }
 
-// It rejects an output buffer whose first byte is already 0, and strncpy adds no forced
-// terminator.
+// outBuffer must not start with '\0', and the result can lack the terminator.
 // Retail: 0x06d5e4d0
 SERVER_API int __cdecl GetLoadoutName(const unsigned int& loadoutID, char* outBuffer, int maxLen)
 {
@@ -388,7 +365,6 @@ SERVER_API int __cdecl GetGoodID(unsigned int& outID, const char* nickname)
     return IsSetID(id) ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
-// The zero test is unmasked.
 // Retail: 0x06d5e7d0
 SERVER_API int __cdecl TranslateArchToGood(const unsigned int& archID, unsigned int& outGoodID)
 {
@@ -399,7 +375,7 @@ SERVER_API int __cdecl TranslateArchToGood(const unsigned int& archID, unsigned 
     return IsSetID(goodID) ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
-// Hashes the nickname without looking up a voice record.
+// Does not test whether the voice exists.
 // Retail: 0x06d5e800
 SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname)
 {
@@ -409,7 +385,7 @@ SERVER_API int __cdecl GetVoiceID(unsigned int& outID, const char* nickname)
     return 0;
 }
 
-// outID is written on a miss too.
+// 0 in outID for an unknown costume.
 // Retail: 0x06d5e830
 SERVER_API int __cdecl GetCostumeID(int& outID, const char* nickname)
 {
@@ -429,7 +405,7 @@ SERVER_API IFileSystem* __cdecl GetDataPath()
     return DALib::g_DataFileSystem;
 }
 
-// Returns server time in game days, including the loaded time base.
+// In game days.
 // Retail: 0x06d5e890
 SERVER_API int __cdecl GetTime(double& outTime)
 {
@@ -437,17 +413,15 @@ SERVER_API int __cdecl GetTime(double& outTime)
     return 0;
 }
 
-// Returns the same server clock in seconds.
+// In seconds.
 // Retail: 0x06d5e8b0
 SERVER_API int __cdecl GetRwTime(double& outTime)
 {
-    // Raw seconds, no g_DaysPerSecond scale.
     outTime = g_ElapsedTimeAccum + g_ServerTimeBase;
     return 0;
 }
 
-// It does not resume Common's iterator: it restarts at GetFirstSystem and steps past the
-// system matching outID.
+// The system after outID; 0 gives the first. Changes the position of Universe::GetNextSystem.
 // Retail: 0x06d5e8c0
 SERVER_API bool __cdecl NextSystemID(unsigned int& outID)
 {
@@ -468,7 +442,7 @@ SERVER_API bool __cdecl NextSystemID(unsigned int& outID)
     return true;
 }
 
-// The NextSystemID walk over bases.
+// The base after outID; 0 gives the first. Changes the position of Universe::GetNextBase.
 // Retail: 0x06d5e910
 SERVER_API bool __cdecl NextBaseID(unsigned int& outID)
 {
@@ -512,7 +486,6 @@ SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, unsig
     return PUB_RESULT_NOT_FOUND;
 }
 
-// An unknown base returns PUB_RESULT_INVALID_ARGUMENT, not PUB_RESULT_NOT_FOUND.
 // Retail: 0x06d5e9d0
 SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname)
 {
@@ -526,7 +499,7 @@ SERVER_API int __cdecl GetBaseID(unsigned int& outID, const char* nickname)
     return 0;
 }
 
-// Closes the current reader even if the system lookup fails.
+// Closes the reader first, also on a failure.
 // Retail: 0x06d5ea10
 SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& systemID)
 {
@@ -543,7 +516,7 @@ SERVER_API int __cdecl BuildSystemReader(INIReader& reader, const unsigned int& 
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Unlike BuildSystemReader, no FDUMP on a missing file.
+// Closes the reader first. A missing file is not logged.
 // Retail: 0x06d5eab0
 SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& baseID)
 {
@@ -560,7 +533,7 @@ SERVER_API int __cdecl BuildBaseReader(INIReader& reader, const unsigned int& ba
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Returns the needed size when the buffer is too small, 0 on success and on a miss.
+// 0 on success and for an unknown system; the size needed when the buffer is too small.
 // Retail: 0x06d5eb60
 SERVER_API unsigned int __cdecl GetSystemNickname(char* outBuffer, unsigned int maxLen, const unsigned int& systemID)
 {
@@ -600,7 +573,7 @@ SERVER_API int __cdecl GetBaseStridName(unsigned int& outStrid, const unsigned i
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Tries all seven fixed room names; the loop does not stop early when the output is full.
+// Only rooms with one of these names are found.
 // Retail: 0x06d5ec50
 SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* const outLocations, unsigned int maxCount, unsigned int& outCount)
 {
@@ -637,7 +610,7 @@ SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned in
     return 0;
 }
 
-// Walks every base, leaving Common's base iterator exhausted.
+// Changes the position of Universe::GetNextBase.
 // Retail: 0x06d5ed60
 SERVER_API int __cdecl GetBases(const unsigned int& systemID, unsigned int* const outBases, unsigned int maxCount, unsigned int& outCount)
 {
@@ -670,8 +643,6 @@ SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& 
 
 } // namespace pub
 
-// pub::SetTimer's body: appends a timer. Only timeout < 0 is checked
-// (PUB_RESULT_INVALID_ARGUMENT); the flid is not.
 extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int timerID,
                                                  unsigned int userData, float timeout)
 {
@@ -683,9 +654,7 @@ extern "C" int __cdecl Server_ControllerSetTimer(unsigned int flid, unsigned int
 namespace pub
 {
 
-// Only timeout < 0 is rejected (PUB_RESULT_INVALID_ARGUMENT); the flid is not validated.
-// Nothing is sent now; TIMER_EXPIRED goes to that one controller when Server_ExpireTimers expires
-// the timer.
+// The controller gets TIMER_EXPIRED after timeout seconds. Its id is not tested.
 // Retail: 0x06d5ee00
 SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::TimerExpired& timer, float timeout)
 {
@@ -702,18 +671,13 @@ SERVER_API unsigned short __cdecl MakeID(const char* nickname)
     return ::MakeID(nickname);
 }
 
-// ===========================================================================
-// pub::Audio exports
-// ===========================================================================
-
 namespace Audio
 {
 
-// No validation; SendServerSetMusic with the Tryptich unpacked field by field.
 // Retail: 0x06d5eec0
 SERVER_API int __cdecl SetMusic(unsigned int playerID, const Tryptich& track)
 {
-    // FadeBits holds the fade's float bits.
+    // the bits of a float
     float fade;
     memcpy(&fade, &track.FadeBits, sizeof(fade));
     g_ClientInterface->SendServerSetMusic(playerID, track.SpaceMusic, track.DangerMusic, track.BattleMusic,
@@ -737,7 +701,7 @@ SERVER_API int __cdecl PlaySoundEffect(unsigned int playerID, unsigned int sound
 
 } // namespace Audio
 
-// Other levels print nothing.
+// Other levels are ignored.
 // Retail: 0x06d5ef40
 SERVER_API void __cdecl DebugPrint(const char* msg, PubDebugLevel level)
 {
@@ -753,9 +717,8 @@ SERVER_API void __cdecl DebugPrint(const char* msg, PubDebugLevel level)
     }
 }
 
-// Single player only. saveType 1 is the autosave (PlayerData::AutoSave); anything else
-// goes to PlayerData::MissionSave with saveType itself as the descrip_strid. The slot is
-// not validated. Always returns 0.
+// Single player only. saveType 1 saves automatically; another value is the string id of the
+// description. playerID is not tested.
 // Retail: 0x06d5efa0
 SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType)
 {
@@ -769,7 +732,7 @@ SERVER_API int __cdecl Save(unsigned int playerID, unsigned int saveType)
     return 0;
 }
 
-// Clears the scale and returns -1 for an unknown system.
+// -1 and a scale of 0 for an unknown system.
 // Retail: 0x06d5f000
 SERVER_API int __cdecl GetNavMapScale(unsigned int systemID, float& outScale)
 {

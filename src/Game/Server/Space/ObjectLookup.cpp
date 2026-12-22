@@ -1,6 +1,5 @@
-// Server-wide object lookup and transit: Server_FindObject and Server_FindLiveObject with their
-// lookup cache, the table of objects in transit between systems, the queue of ships that have
-// exited a dock, and the teardown steps that PlayerDB::Cleanup and Logout share.
+// Finds objects and systems by id. Also the objects between two systems and the launch position
+// of a player.
 //
 // Retail: Server.dll, Server\space\ServerSpace.cpp.
 
@@ -35,7 +34,6 @@ namespace
     constexpr float LAUNCH_OFFSET_RADII = 2.2f;
 } // namespace
 
-// Called only from IServerImpl::Startup.
 // Retail: 0x06cfffd0
 void Server_PlayerSubsystemInit(bool allowPvp)
 {
@@ -46,8 +44,6 @@ void Server_PlayerSubsystemInit(bool allowPvp)
 
 CStarSystem* g_LookupCacheSystem = nullptr;
 
-// Called only by IServerImpl::Shutdown. Only the system half of the
-// lookup cache is cleared; the watcher half is left as it is.
 // Retail: 0x06cffff0
 void Server_CleanupPhysics()
 {
@@ -56,18 +52,10 @@ void Server_CleanupPhysics()
     g_LookupCacheSystem = nullptr;
 }
 
-// The first of the two teardown steps PlayerDB::Cleanup and PlayerDB::Logout share: leaving
-// the system (the second leaves the base).
+// The player leaves his system. In single player the system is unloaded.
 //
-// CStarSystem::RemovePlayer, flush the pending visits, SYSTEM_EXIT when the player's
-// SystemID was set, and in single player the last player out unloads the system
-// (SYSTEM_UNLOADED, CStarSystem::Unload).
-//
-// A system id with no g_SysMap entry is possible: the player's SystemID can come from
-// IBase::SystemID, a bare CreateID of the base's `system` key that Common never checks
-// against the system list. Then the player leaves the system without a system object: the
-// visits are flushed and SYSTEM_EXIT names the id itself; the steps on the system object are
-// skipped and the miss is logged.
+// The system can be unknown, because the "system" key of a base in universe.ini is not tested.
+// Then only the visits are stored and SYSTEM_EXIT is sent.
 // Retail: 0x06d00010
 void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
 {
@@ -77,7 +65,6 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
         return;
     }
 
-    // A key above the id is a miss too.
     SysDB::SysMapType::iterator it = SysDB::g_SysMap.lower_bound(systemID);
     if (it == SysDB::g_SysMap.end() || systemID < it->first)
     {
@@ -90,7 +77,6 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
     }
     else
     {
-        // The player's system id names no system of universe.ini (see above).
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Player %u leaves system %s, which does not exist; check the "
               "base's system key in universe.ini\n",
@@ -109,7 +95,6 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
-    // Single player: the last player out turns the system off.
     if (!SinglePlayer() || system == nullptr || !system->Loaded)
         return;
     system->Loaded = false;
@@ -118,9 +103,7 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID)
     system->Unload();
 }
 
-// ---------------------------------------------------------------------------
-// The dock-exited ship list (SrvGameObject.h).
-// ---------------------------------------------------------------------------
+// The ships that left a dock in this update.
 std::list<CSrvShip*> g_DockExitedShips;
 
 // Retail: 0x06d00130
@@ -129,8 +112,7 @@ void ShipQueueDockExited(CSrvShip* exitedShip)
     g_DockExitedShips.push_back(exitedShip);
 }
 
-// Every matching node is removed -- the walk does not stop at
-// the first match.
+// Removes all entries of the ship.
 // Retail: 0x06d00180
 void ShipForgetDockExited(CSrvShip* exitedShip)
 {
@@ -144,7 +126,7 @@ void ShipForgetDockExited(CSrvShip* exitedShip)
     }
 }
 
-// Deliver trigger-volume events and dock departures after all occupied systems have advanced.
+// Sends the events of the phantoms and the undocked ships after all systems were updated.
 // Retail: 0x06d001d0
 void Server_UpdateSpace(float dt)
 {
@@ -158,13 +140,13 @@ void Server_UpdateSpace(float dt)
         pub::Controller::ShipLeftSystemMessage event;
         event.SystemID = exited->GetOwnerSystem()->GetSystemInfo()->NicknameID;
         event.ShipID = exited->GetID();
-        event.GateID = exited->DockedObjID;                       // the dock object
+        event.GateID = exited->DockedObjID;
         Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &event);
     }
     g_DockExitedShips.clear();
 }
 
-// Look up a system in g_SysMap by id.
+// null for an unknown system.
 // Retail: 0x06d00280
 CStarSystem* SysDB_LookupSystem(unsigned int systemID)
 {
@@ -174,16 +156,14 @@ CStarSystem* SysDB_LookupSystem(unsigned int systemID)
     return nullptr;
 }
 
-// ---------------------------------------------------------------------------
-// The objects between systems and the object lookup by id. See SrvGameObject.h.
-// ---------------------------------------------------------------------------
+// The objects between two systems.
 
 std::list<InTransitObject> g_InTransitObjects;
 
-// Server_FindObject's one-entry lookup cache -- see StarSystem.h.
+// The object found last. See StarSystem.h.
 BaseWatcher g_LookupCacheObject;
 
-// The cache's system half is left alone.
+// Ends the transit. false when the object is not in transit.
 // Retail: 0x06d00380
 bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms)
 {
@@ -196,7 +176,7 @@ bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms)
     outParms = it->Parms;
     g_InTransitObjects.erase(it);
 
-    // Set(nullptr) is SetPointer(0): something is watched on this path.
+    // the cached system is wrong for it now
     CWatchable const* const watched = g_LookupCacheObject.Target();
     if (watched != nullptr &&
         static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched)) == obj)
@@ -204,7 +184,7 @@ bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms)
     return true;
 }
 
-// OBJECT_DESTROYED with every field 0 but the id, then the object is deleted.
+// Tells the controllers and deletes the object.
 // Retail: 0x06d00410
 bool Server_DestroyInTransit(CSrvGameObject* obj)
 {
@@ -245,8 +225,7 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
     g_InTransitObjects.push_back(entry);
 }
 
-// See StarSystem.h. Forgets the lookup cache when it holds objID
-// (the cached object's CSimple id read unguarded).
+// Call it before the object goes away or changes the system.
 // Retail: 0x06d005d0
 void Server_LookupCacheForget(unsigned int const& objID)
 {
@@ -261,9 +240,8 @@ void Server_LookupCacheForget(unsigned int const& objID)
     g_LookupCacheSystem = nullptr;
 }
 
-// The cache first, then the cached system, then the in-transit list (no break: the LAST
-// match stays, with outSys 0), then every other system in g_SysMap order. On a miss outSys
-// keeps what the cached-system step wrote. A hit refreshes the cache.
+// Also finds destroyed objects that still exist, and objects between two systems; for those
+// outSys is null.
 // Retail: 0x06d006c0
 bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSystem*& outSys)
 {
@@ -321,7 +299,7 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
     return true;
 }
 
-// A destroyed object counts as missing; outSys is left as written.
+// A destroyed object is not found.
 // Retail: 0x06d00630
 bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem*& outSys)
 {
@@ -331,9 +309,8 @@ bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem
     return false;
 }
 
-// Returns the wrapper even for objects in transit between systems. A destroyed object
-// can still be found until it leaves the lists. Call Server_LookupLiveObject to exclude
-// destroyed objects.
+// Also finds objects between two systems and destroyed ones that still exist. See
+// Server_LookupLiveObject.
 CSrvGameObject* Server_LookupGameObject(unsigned int objID)
 {
     CSrvGameObject* obj = nullptr;
@@ -342,9 +319,7 @@ CSrvGameObject* Server_LookupGameObject(unsigned int objID)
     return obj;
 }
 
-// Look an object up by flid through Server_FindObject and reject it when destroyed
-// (CSrvGameObject::IsDestroyed). Not related to the local player. The CObject's class is
-// not tested here. Declared in SrvGameObject.h.
+// null for a destroyed object.
 // Retail: 0x06d00670
 CSrvGameObject* Server_LookupLiveObject(unsigned int flid)
 {
@@ -354,16 +329,12 @@ CSrvGameObject* Server_LookupLiveObject(unsigned int flid)
     return obj;
 }
 
-// The launch point of a player's ship.
-// - Leaving a base: the first dockable solar of that base. A docking ring
-//   (OBJ_DOCKING_RING) is kind 1; otherwise FREE_TERMINAL_REQUEST asks for a free terminal
-//   through the g_ReportedFreeTerminal mailbox (-1 read back as 0). No ring at all FDUMPs
-//   and places the ship 2.2 radii out from the base, facing away from the origin; a base
-//   with no object in the system launches at the origin.
-// - Otherwise the StartingRing solar, kind from its docking-ring type bit; or, with no
-//   ring, the slot's initial position and orientation, which a StartingRing that names no
-//   solar also gets.
-// The system must not be null.
+// After a base: a docking ring or a free terminal of it, or else a point outside of the base. A
+// base without an object in the system gives the origin.
+//
+// Otherwise: the starting ring, or else the initial position of the player.
+//
+// The system of the player must exist.
 // Retail: 0x06d00830
 void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int* outKind,
                               Vector* outPos, Quaternion* outOrient)
@@ -387,8 +358,6 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             CObject* const baseRaw = (base != nullptr) ? base->GetCObject() : nullptr;
             CSimple* const baseSimple = ObjectCast<CSimple>(baseRaw, CObject::CLASS_SIMPLE);
 
-            // A base with no object in its system gives no launch point: the ship starts at
-            // the system's origin with the identity orientation.
             if (baseSimple == nullptr)
             {
                 unsigned int const baseID = g_Players[playerID].ExitedBaseID;
@@ -406,7 +375,6 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             }
             Vector const& basePos = baseSimple->GetPosition();
 
-            // x87: each component stored as a float.
             Vector dir;
             dir.x = -basePos.x;
             dir.y = -basePos.y;
@@ -422,7 +390,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             Vector center;
             float const radius = baseSimple->GetPhysicalRadiusR(center);
 
-            // Two scalings, each rounded to float.
+            // The point is 2.2 radii from the base, toward the origin of the system.
             Vector scaled;
             scaled.x = (float)((double)radius * dir.x);
             scaled.y = (float)((double)radius * dir.y);
@@ -477,8 +445,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         CSrvGameObject* const found = system->FindSolar(&startingRing.ID);
         CObject* const foundRaw = (found != nullptr) ? found->GetCObject() : nullptr;
         CSolar* const solar = ObjectCast<CSolar>(foundRaw, CObject::CLASS_SOLAR);
-        // A starting ring that is no solar of the system is passed over: the ship launches at
-        // the slot's initial position.
+        // The initial position is used.
         if (solar != nullptr)
         {
             *outObjID = solar->GetID();

@@ -1,4 +1,4 @@
-// The pub::Zone, pub::System and pub::Market exports and pub::ReportFreeTerminal.
+// The functions of pub::Zone, pub::System and pub::Market, and pub::ReportFreeTerminal.
 //
 // Retail: Server.dll.
 
@@ -48,7 +48,7 @@ namespace
 {
     constexpr ZoneShape INVALID_ZONE_SHAPE = (ZoneShape)0;
 
-    // Systems already reported to have more connections than a ConnectionEnumerator holds.
+    // Each is reported once.
     std::set<unsigned int> s_ReportedFullConnectionSystems;
 } // namespace
 
@@ -62,9 +62,6 @@ SERVER_API int __cdecl ReportFreeTerminal(int terminalIndex)
     return 0;
 }
 
-// ===========================================================================
-// pub::Zone exports
-// ===========================================================================
 namespace Zone
 {
 
@@ -97,7 +94,7 @@ SERVER_API unsigned int __cdecl GetSystem(unsigned int zoneID)
     return 0;
 }
 
-// The out-parameter is a reference to a const pointer, set to the zone's population weights.
+// The weights belong to the zone.
 // Retail: 0x06cfb990
 SERVER_API int __cdecl GetPopulation(unsigned int zoneID, const WeightedVector<unsigned int>*& outPopulation)
 {
@@ -112,7 +109,7 @@ SERVER_API int __cdecl GetPopulation(unsigned int zoneID, const WeightedVector<u
     return PUB_RESULT_NOT_FOUND;
 }
 
-// No id-mask guard.
+// The origin for an unknown zone.
 // Retail: 0x06cfb9d0
 SERVER_API Vector __cdecl GetPos(unsigned int zoneID)
 {
@@ -135,7 +132,6 @@ SERVER_API int __cdecl GetOrientation(const unsigned int& zoneID, Matrix& outMat
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Returns the zone's cached per-shape radius.
 // Retail: 0x06cfba60
 SERVER_API float __cdecl GetRadius(unsigned int zoneID)
 {
@@ -170,7 +166,7 @@ SERVER_API int __cdecl GetShape(unsigned int zoneID, ZoneShape& outShape)
     return PUB_RESULT_NOT_FOUND;
 }
 
-// No zone -> 1.0 (outside).
+// 1.0 (outside) for an unknown zone.
 // Retail: 0x06cfbb10
 SERVER_API float __cdecl ClassifyPoint(unsigned int zoneID, const Vector& point)
 {
@@ -193,7 +189,7 @@ SERVER_API bool __cdecl InZone(unsigned int zoneID, const Vector& point, float m
     return false;
 }
 
-// Signed (negative inside), not clamped.
+// Negative inside.
 // Retail: 0x06cfbb70
 SERVER_API float __cdecl GetDistance(unsigned int zoneID, const Vector& point)
 {
@@ -228,7 +224,7 @@ SERVER_API int __cdecl GetProperties(unsigned int zoneID, unsigned long& outProp
     return PUB_RESULT_NOT_FOUND;
 }
 
-// An existing zone without loot succeeds with cleared IDs and zero counts.
+// 0 with empty ids and counts for a zone without loot.
 // Retail: 0x06cfbc10
 SERVER_API int __cdecl GetLootableInfo(unsigned int zoneID, IDString& outAsteroidLoot,
                                         IDString& outDynamicLoot, int& outDifficulty,
@@ -242,8 +238,6 @@ SERVER_API int __cdecl GetLootableInfo(unsigned int zoneID, IDString& outAsteroi
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     if (zone == nullptr)
         return PUB_RESULT_NOT_FOUND;
-    // The zone's CmnAsteroid::LootableZoneEntry ("[LootableZone]"). A null record still
-    // returns 0.
     CmnAsteroid::LootableZoneEntry const* const loot = zone->GetLootableInfo();
     if (loot == nullptr)
         return 0;
@@ -269,15 +263,10 @@ SERVER_API int __cdecl GetName(unsigned int zoneID, unsigned int& outNameID)
 
 } // namespace Zone
 
-// ===========================================================================
-// pub::System exports
-// ===========================================================================
 namespace System
 {
 
-// No id mask test (that lives inside AddPlayer); a miss returns -1, not PUB_RESULT_NOT_FOUND.
-// CStarSystem::AddPlayer(0) loads the system and then falls out because the session id is
-// zero.
+// Loads the system without a player. -1 for an unknown system.
 // Retail: 0x06cface0
 SERVER_API int __cdecl LoadSystem(const unsigned int& systemID)
 {
@@ -290,7 +279,7 @@ SERVER_API int __cdecl LoadSystem(const unsigned int& systemID)
     return 0;
 }
 
-// Looks the solar up with CStarSystem::FindSolar; outID is written only on success.
+// -3 when the system has no such solar. outID is set only on success.
 // Retail: 0x06cfb260
 SERVER_API int __cdecl Find(const unsigned int& systemID, const char* name, unsigned int& outID)
 {
@@ -315,7 +304,7 @@ SERVER_API int __cdecl GetName(unsigned int systemID, unsigned int& outNameID)
     return 0;
 }
 
-// ISystem::GetNestedProperties with a zero-radius sphere at the position.
+// The combined property flags of the zones at the position.
 // Retail: 0x06cfb880
 SERVER_API int __cdecl GetNestedProperties(const unsigned int& systemID, const Vector& position, unsigned long& outProps)
 {
@@ -328,10 +317,8 @@ SERVER_API int __cdecl GetNestedProperties(const unsigned int& systemID, const V
     return 0;
 }
 
-// GetConnection's (always false) result is not read. CONN_TYPE_ALL takes every record,
-// CONN_TYPE_JUMP_GATE / CONN_TYPE_JUMP_HOLE only that GateType, any other type none.
-// Appended at [Count]; a record that finds the arrays full is left out, and the system is
-// logged the first time.
+// Appends to the enumerator. Connections without space are left out, with one line in the log for
+// each system.
 // Retail: 0x06cfb170
 SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, ConnectionEnumerator& enumerator, ConnectionType connectionType)
 {
@@ -377,8 +364,7 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID, Connec
     return 0;
 }
 
-// Each record becomes a SysObj (no forced terminator on the two names).
-// OnObject returning false stops the walk.
+// Stops when OnObject returns false. The names in the SysObj can lack the terminator.
 // Retail: 0x06cfb2e0
 SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnumerator& enumerator)
 {
@@ -410,8 +396,7 @@ SERVER_API int __cdecl EnumerateObjects(const unsigned int& systemID, CSysObjEnu
     return result;
 }
 
-// Opens the system file and, for every zone-list entry, restores the reader state and
-// calls OnZone with the zone id and the reader.
+// The reader stands at the section of the zone.
 // Retail: 0x06cfad60
 SERVER_API int __cdecl EnumerateZones(const unsigned int& systemID, CZoneEnumerator& enumerator)
 {
@@ -437,8 +422,7 @@ SERVER_API int __cdecl EnumerateZones(const unsigned int& systemID, CZoneEnumera
     return result;
 }
 
-// CStarSystem::ScanObjects: the third parameter is the buffer capacity, the sixth the type
-// mask. No id mask test.
+// See CStarSystem::ScanObjects.
 // Retail: 0x06cfad10
 SERVER_API int __cdecl ScanObjects(const unsigned int& systemID, unsigned int* const buffer,
                                     unsigned int maxResults, const Vector& position, float radius,
@@ -451,8 +435,7 @@ SERVER_API int __cdecl ScanObjects(const unsigned int& systemID, unsigned int* c
     return 0;
 }
 
-// The Vector overload: a sphere query on the zone tree with a 0x800-entry result buffer;
-// the maxZones bound is tested before each hit.
+// The zones that touch the sphere, at most maxZones.
 // Retail: 0x06cfb640
 SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, float radius,
                                        unsigned int* const outZones, unsigned int maxZones,
@@ -483,8 +466,7 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Vector& position, fl
     return 0;
 }
 
-// The Transform overload. The floats are the frustum's angleX / angleY / distance. No radius
-// test in this overload; otherwise as the Vector overload with FrustumCull.
+// The same for a view frustum.
 // Retail: 0x06cfb760
 SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform,
                                           float angleX, float angleY, float distance,
@@ -519,18 +501,13 @@ SERVER_API int __cdecl InZones(unsigned int systemID, const Transform& transform
 
 } // namespace System
 
-// ===========================================================================
-// pub::Market exports
-// ===========================================================================
 namespace Market
 {
 
-// Base-specific exports use BaseDB::FindBase (a miss FDUMPs "Base %u is invalid") and a lookup in
-// the base's market map. Every failure returns PUB_RESULT_INVALID_ARGUMENT, never -1. Only
-// IsGoodInDemand, GetNumCommoditiesForSale and GetNumCommoditiesInDemand clear their out-parameter
-// before the bad-id check.
+// Functions with a base log an unknown base.
+// All failures return PUB_RESULT_INVALID_ARGUMENT.
 
-// MinInventory on a hit, 0 on a miss.
+// 0 for a good that the base does not trade.
 // Retail: 0x06d185c0
 SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID, int& outInv)
 {
@@ -544,8 +521,8 @@ SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID,
     return 0;
 }
 
-// Returns the stored price; Common computes and truncates it once at load time
-// (MarketGoodInfo, BaseData.h), nothing is recomputed here.
+// The price of the base, or the nominal price when the base does not trade the good. The good
+// must exist.
 // Retail: 0x06d18610
 SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float& outPrice)
 {
@@ -560,7 +537,6 @@ SERVER_API int __cdecl GetPrice(unsigned int baseID, unsigned int goodID, float&
         outPrice = it->second.Price;
         return 0;
     }
-    // A miss falls back to the nominal CGoodInfo::Price.
     outPrice = GoodList::FindByID(goodID)->Price;
     return 0;
 }
@@ -575,7 +551,6 @@ SERVER_API int __cdecl GetNominalPrice(unsigned int goodID, float& outPrice)
     return 0;
 }
 
-// Unlike its neighbours it does not screen the good id first.
 // Retail: 0x06d18690
 SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDist)
 {
@@ -585,7 +560,7 @@ SERVER_API int __cdecl GetGoodJumpDist(unsigned int goodID, unsigned int& outDis
     return 0;
 }
 
-// A good absent from the base's market returns success with outDemand set to false.
+// A good that the base does not trade is not in demand.
 // Retail: 0x06d186c0
 SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, bool& outDemand)
 {
@@ -604,8 +579,6 @@ SERVER_API int __cdecl IsGoodInDemand(unsigned int baseID, unsigned int goodID, 
     return 0;
 }
 
-// The two commodity filters. GoodList::FindByID gets the id out of the mapped value, not
-// the map key, and the good must be in the commodity category.
 static bool MarketGoodIsCommodity(MarketGoodInfo const& entry)
 {
     CGoodInfo const* info = GoodList::FindByID(entry.GoodID);
@@ -627,7 +600,7 @@ static bool MarketGoodInDemand(MarketGoodInfo const& entry)
 // Retail: 0x06d18710
 SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCount)
 {
-    *outCount = 0;   // before the id test, with no pointer test
+    *outCount = 0;
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
@@ -642,8 +615,7 @@ SERVER_API int __cdecl GetNumCommoditiesForSale(unsigned int baseID, int* outCou
     return 0;
 }
 
-// The cap is read from *outCount once; an over-cap good is skipped but the walk
-// continues. No pointer tests.
+// outCount: in the space of outGoods, out the number of ids written.
 // Retail: 0x06d18750
 SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* const outGoods,
                                              int* outCount)
@@ -669,7 +641,7 @@ SERVER_API int __cdecl GetCommoditiesForSale(unsigned int baseID, unsigned int* 
 // Retail: 0x06d18790
 SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCount)
 {
-    *outCount = 0;   // before the id test, with no pointer test
+    *outCount = 0;
     if (!IsSetID(baseID)) return PUB_RESULT_INVALID_ARGUMENT;
     BaseEntry* entry = GetBaseDB()->FindBase(baseID);
     if (!entry) return PUB_RESULT_INVALID_ARGUMENT;
@@ -684,7 +656,7 @@ SERVER_API int __cdecl GetNumCommoditiesInDemand(unsigned int baseID, int* outCo
     return 0;
 }
 
-// Reads the capacity from outCount and replaces it with the number of IDs written.
+// outCount: in the space of outGoods, out the number of ids written.
 // Retail: 0x06d187d0
 SERVER_API int __cdecl GetCommoditiesInDemand(unsigned int baseID, unsigned int* const outGoods,
                                               int* outCount)

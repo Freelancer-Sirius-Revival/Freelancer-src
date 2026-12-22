@@ -1,7 +1,6 @@
-// The server's host of the plugin interface (ServerPlugins.h): the table of server functions, the
-// chat delivery filter and the calls of the shared loader (Common/PluginHost.h).
+// The plugins of the server: the functions a plugin can call, and the hooks. See ServerPlugins.h.
 //
-// Decomp-only: no retail counterpart.
+// Decomp-only.
 
 #include "ServerPlugins.h"
 
@@ -23,14 +22,13 @@
 // Constants, types and helpers local to this file.
 namespace
 {
-    // The host the server's plugins run under; 0 while none is attached.
     constexpr DecompHost NO_PLUGIN_HOST = (DecompHost)0;
     DecompHost s_Host = NO_PLUGIN_HOST;
 
-    // The chat interface the server sends through, behind the filter.
+    // Behind the ChatDeliverFilter.
     IChatClient* s_ChatClient = nullptr;
 
-    // The server's chat interface with the CHAT_DELIVER hooks in front of it.
+    // Runs the CHAT_DELIVER hooks before each message.
     class ChatDeliverFilter : public IChatClient
     {
     public:
@@ -66,7 +64,7 @@ namespace
                DECOMP_SKIP;
     }
 
-    // The server functions of DecompServerApi.
+    // The functions of DecompServerApi.
 
     void __cdecl SendChat(unsigned int clientID, unsigned int sender, void const* rdl,
                           unsigned int size)
@@ -86,8 +84,7 @@ namespace
 
     unsigned int __cdecl NextPlayer(unsigned int clientID)
     {
-        // By client id rather than from the slot of clientID, so a player who has left during
-        // the walk does not end it.
+        // By client id, so that a walk goes on when a player leaves during it.
         unsigned int next = 0;
         for (PlayerData* slot = g_Players.TraverseActive(nullptr); slot != nullptr;
              slot = g_Players.TraverseActive(slot))
@@ -118,7 +115,7 @@ namespace
 
     int __cdecl SaveGame(unsigned int clientID, char const* fileName, wchar_t const* description)
     {
-        // A base name of the account's save folder.
+        // Only a name, so that the file stays in the folder of the account.
         if (fileName == nullptr || fileName[0] == '\0' || strchr(fileName, '\\') != nullptr ||
             strchr(fileName, '/') != nullptr || strchr(fileName, ':') != nullptr ||
             !g_Players.IsValid(clientID))
@@ -218,7 +215,7 @@ bool ServerPluginsSubmitChatBefore(ServerPluginsChatLine& line, ChatID sender, u
         return false;
     if (isText)
     {
-        // The reader's result is false for any styled list; the text is complete anyway.
+        // The result is false for text with a style, but the text is complete.
         CBinaryRDLReader reader;
         unsigned int ignored = 0;
         reader.ExtractTextFromBuffer(line.Text, sizeof(line.Text) / sizeof(line.Text[0]) - 1,

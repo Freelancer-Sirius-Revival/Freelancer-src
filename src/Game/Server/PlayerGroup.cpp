@@ -1,4 +1,4 @@
-// The exported CPlayerGroup class: membership, invites, group chat and group mission state.
+// CPlayerGroup: members, invitations, chat and mission of a group of players.
 //
 // Retail: Server.dll, class CPlayerGroup.
 
@@ -15,7 +15,7 @@
 #include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
-#include "DALib/MD5Hash.h"      // MD5HASH_API: Server exports its implicit members
+#include "DALib/MD5Hash.h"
 #include "ServerInternal.h"
 #include <windows.h>
 #include <cstdlib>
@@ -29,21 +29,12 @@
 #include <wchar.h>
 #include <stdarg.h>
 
-// Forward declaration for IClient (defined in IClient.h)
 class IClient;
 
-// Controller events go out through Server_ControllerDispatch (Dlls.cpp, Controller.h), the
-// broadcast to every controller.
-
-// ===========================================================================
-// CPlayerGroup class implementation
-// ===========================================================================
-
-// Every constructed group registers itself here under its ID.
+// All groups by id.
 CPlayerGroup::GroupMapType CPlayerGroup::s_GroupIDToGroupPtrMap;
 
-// The constructor pre-increments and the destructor gives the ID back when it was the
-// last one handed out.
+// The id of a deleted group is used again when it was the last one.
 unsigned int CPlayerGroup::s_UIGroupID = 0;
 
 // Retail: 0x06d5b320
@@ -74,22 +65,18 @@ CPlayerGroup* CPlayerGroup::FromGroupID(unsigned int groupID)
     return nullptr;
 }
 
-// Every member and the joiner learn about each other (BaseGroupMessage::MEMBER_JOINED). The
-// group's mission is the first member's non-zero GroupMissionID (and, in a separate scan,
-// GroupMissionSetBy); a joiner without a mission, or joining a group with one, takes the
-// group's, otherwise the joiner's mission goes to every member. Then the member is added,
-// the group id sent and stamped on the joiner's CShip, and the system told
-// (CStarSystem::SendGroupChange). There is no IsFull test: the group must not be full.
+// Tells the members and the new one about each other. The mission of the group goes to the new
+// member; a group without a mission takes over his. Does not test whether the group is full.
 // Retail: 0x06d5b610
 bool CPlayerGroup::AddMember(unsigned int playerID)
 {
-    PlayerData& joiner = g_Players[playerID];                                 // raw, no guard
+    PlayerData& joiner = g_Players[playerID];                                 // not tested
 
     std::set<unsigned int>::const_iterator it;
     for (it = m_Members.begin(); it != m_Members.end(); ++it)
     {
         GroupMsgPayload payload;
-        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;    // 6
+        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;
         payload.Param = playerID & CHAT_PLAYER_MASK;
         g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(*it), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
@@ -97,7 +84,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
     for (it = m_Members.begin(); it != m_Members.end(); ++it)
     {
         GroupMsgPayload payload;
-        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;    // 6
+        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_JOINED;
         payload.Param = *it & CHAT_PLAYER_MASK;
         g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(playerID), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
@@ -145,7 +132,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
     unsigned int joinEvent = playerID;
     Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_JOINED, &joinEvent);
 
-    // Stamp the group on the joiner's ship.
+    // The ship carries the id of its group.
     CSrvGameObject* const shipObj = Server_LookupGameObject(joiner.ShipObjectID);
     if (shipObj == nullptr)
         return true;
@@ -161,10 +148,7 @@ bool CPlayerGroup::AddMember(unsigned int playerID)
     return true;
 }
 
-// The controller event goes out BEFORE the erase; the remaining members get
-// BaseGroupMessage::MEMBER_LEFT, the leaver MEMBER_REMOVED_FROM_GROUP; the leaver's mission
-// is cleared and an empty objectives record sent; then the group id is cleared and
-// unstamped from the leaver's CShip as in AddMember.
+// The controllers are told while the player is still a member. He loses the mission of the group.
 // Retail: 0x06d5b920
 bool CPlayerGroup::DelMember(unsigned int playerID)
 {
@@ -176,20 +160,20 @@ bool CPlayerGroup::DelMember(unsigned int playerID)
     Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_LEFT, &leaveEvent);
     m_Members.erase(found);
 
-    PlayerData& leaver = g_Players[playerID];                                // raw, no guard
+    PlayerData& leaver = g_Players[playerID];                                // not tested
 
     std::set<unsigned int>::const_iterator it;
     for (it = m_Members.begin(); it != m_Members.end(); ++it)
     {
         GroupMsgPayload payload;
-        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_LEFT;      // 8
+        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_LEFT;
         payload.Param = playerID & CHAT_PLAYER_MASK;
         g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(*it), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
     }
     {
         GroupMsgPayload payload;
-        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_REMOVED_FROM_GROUP; // 7
+        payload.MsgType = (unsigned int)BaseGroupMessage::MEMBER_REMOVED_FROM_GROUP;
         payload.Param = playerID & CHAT_PLAYER_MASK;
         g_ChatClientInterface->SendCommonChatMsg(ChatIDForPlayer(playerID), ChatID(ChatAddress::GROUP_CONTROL),
                                                   sizeof(payload), &payload);
@@ -208,7 +192,6 @@ bool CPlayerGroup::DelMember(unsigned int playerID)
     g_Players.SendGroupID(playerID, 0);
     leaver.Group = nullptr;
 
-    // Clear the group on the leaver's ship.
     CSrvGameObject* const shipObj = Server_LookupGameObject(leaver.ShipObjectID);
     if (shipObj == nullptr)
         return true;
@@ -230,7 +213,7 @@ bool CPlayerGroup::IsMember(unsigned int playerID)
     return m_Members.find(playerID) != m_Members.end();
 }
 
-// Always true, no invite cap.
+// Always true.
 // Retail: 0x06d5bbf0
 bool CPlayerGroup::AddInvite(unsigned int playerID)
 {
@@ -256,19 +239,18 @@ bool CPlayerGroup::IsInvited(unsigned int playerID)
     return m_Invites.find(playerID) != m_Invites.end();
 }
 
-// GetMemberCount, GetInviteCount, GetID and IsFull are not const: const would change the
-// exported mangled name.
+// Not const, because that would change the exported names.
 // Retail: 0x06d5bb80
 unsigned int CPlayerGroup::GetMemberCount() { return (unsigned int)m_Members.size(); }
 // Retail: 0x06d5bcf0
 unsigned int CPlayerGroup::GetInviteCount() { return (unsigned int)m_Invites.size(); }
 // Retail: 0x06ce10f0
 unsigned int CPlayerGroup::GetID() { return m_GroupID; }
-// This exported query keeps the original limit of eight. Chat checks the configured limit.
+// Tests for eight members. The chat commands use the configured limit instead.
 // Retail: 0x06ce10e0
 bool CPlayerGroup::IsFull() { return m_Members.size() >= DEFAULT_GROUP_MEMBERS; }
 
-// An empty group deletes itself.
+// Deletes the group when it is empty.
 // Retail: 0x06d5bd60
 void CPlayerGroup::HandleClientLogout(unsigned int playerID)
 {
@@ -284,7 +266,7 @@ void CPlayerGroup::HandleClientLogout(unsigned int playerID)
     }
 }
 
-// The 8-byte control block to each member on the group-control channel.
+// Sends a control message of 8 bytes to every member.
 // Retail: 0x06d5bdc0
 void CPlayerGroup::SendGroup(BaseGroupMessage::Type msgType, unsigned int param)
 {
@@ -299,8 +281,7 @@ void CPlayerGroup::SendGroup(BaseGroupMessage::Type msgType, unsigned int param)
     }
 }
 
-// Text longer than the 0x400-wchar buffer is cut. The first int is the CStyleNode style
-// Server_SendStyledChat renders with, not a sender id.
+// A longer text is cut. style is a style of the chat, not a sender.
 // Retail: 0x06d5be60
 void CPlayerGroup::SendChat(int style, const wchar_t* msg, ...)
 {
@@ -318,7 +299,7 @@ void CPlayerGroup::SendChat(int style, const wchar_t* msg, ...)
     }
 }
 
-// msgType is the BYTE SIZE and msgData the encoded RDL buffer.
+// msgType is the size of msgData in bytes.
 // Retail: 0x06d5bf20
 void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData)
 {
@@ -330,8 +311,6 @@ void CPlayerGroup::DeliverChat(unsigned long msgType, const void* msgData)
     }
 }
 
-// FLPACKET_SERVER_SETMISSIONOBJECTIVES per member. MissionObjectives is the
-// ServerSetMissionObjectivesInfo record (IClientArgs.h).
 // Retail: 0x06d5bfd0
 void CPlayerGroup::SetMissionObjectives(MissionObjectives& objs)
 {
@@ -342,7 +321,6 @@ void CPlayerGroup::SetMissionObjectives(MissionObjectives& objs)
     }
 }
 
-// FLPACKET_SERVER_SET_MISSION_MESSAGE per member, the same shape as SetMissionObjectives.
 // Retail: 0x06d5c050
 void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo& msg)
 {
@@ -353,7 +331,7 @@ void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo& msg)
     }
 }
 
-// Appends member IDs in ascending order to the caller's existing list.
+// Appends to outMembers, in the order of the ids.
 // Retail: 0x06d5c0d0
 void CPlayerGroup::StoreMemberList(std::vector<unsigned int>& outMembers)
 {
@@ -364,7 +342,7 @@ void CPlayerGroup::StoreMemberList(std::vector<unsigned int>& outMembers)
     }
 }
 
-// PlayerData::AdjustCash(amount, true) on every member, indexed raw.
+// Every member gets the full amount.
 // Retail: 0x06d5c2b0
 void CPlayerGroup::RewardMembers(int amount)
 {
@@ -375,8 +353,7 @@ void CPlayerGroup::RewardMembers(int amount)
     }
 }
 
-// GetMissionID / GetMissionSetBy: the mission is not stored on the group; both return the
-// first member's non-zero GroupMissionID / GroupMissionSetBy, indexing g_Players raw.
+// The group has no mission field: this is the first mission found among its members.
 // Retail: 0x06d5c330
 unsigned int CPlayerGroup::GetMissionID()
 {
@@ -405,7 +382,6 @@ unsigned int CPlayerGroup::GetMissionSetBy()
     return 0;
 }
 
-// Every member's mission, then SendServerMiscObjUpdateMission. Raw g_Players index.
 // Retail: 0x06d5c430
 void CPlayerGroup::SetMissionID(unsigned int missionID, unsigned int setBy)
 {
@@ -418,7 +394,7 @@ void CPlayerGroup::SetMissionID(unsigned int missionID, unsigned int setBy)
     }
 }
 
-// Uses ascending player ID order and returns zero for an invalid index.
+// In the order of the ids. 0 for an invalid index.
 // Retail: 0x06d5c4c0
 unsigned int CPlayerGroup::GetMember(int index) const
 {

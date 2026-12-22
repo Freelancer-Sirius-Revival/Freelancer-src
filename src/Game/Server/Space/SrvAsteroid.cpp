@@ -1,5 +1,4 @@
-// The server's asteroid bookkeeping: per-system asteroid fields and cubes, and the objects that
-// stand in for live asteroids and mines (CSrvMedAsteroid, CSrvMedMine).
+// The live asteroids and mines of the asteroid fields on the server.
 //
 // Retail: Server.dll, Server\Space\SrvAsteroid.cpp.
 
@@ -24,21 +23,8 @@
 #include <list>
 #include <map>
 
-// ===========================================================================
-// SrvAsteroid -- the server's per-system asteroid bookkeeping.
-//
-// Three levels, all owned by the file-static map s_SrvAsteroidSystems:
-//   std::map<unsigned int, SrvAsteroidSystem>   one per loaded system
-//     SrvAsteroidSystem::m_Fields               one SrvAsteroidField per
-//                                               CmnAsteroid::AsteroidField
-//       SrvAsteroidField::Cubes                one SrvAsteroidCube per cube
-//                                               that reported changes
-//         SrvAsteroidCube::Objects             the server object standing in
-//                                               for each live asteroid/mine
-//
-// The server objects are CSrvMedAsteroid and CSrvMedMine, declared in SrvGameObject.h;
-// CStarSystem makes them (CreateMedAsteroid / CreateMedMine).
-// ===========================================================================
+// s_SrvAsteroidSystems has the systems that are loaded, a system has its fields, a field has the
+// cubes with live objects, and a cube has the server objects for them.
 
 namespace SrvAsteroid
 {
@@ -53,7 +39,7 @@ constexpr int DEFAULT_CUBE_SIZE = 250;
 
 } // namespace
 
-// A system that is loaded already only gains a reference.
+// Counts the references to the system.
 // Retail: 0x06d032b0
 void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path)
 {
@@ -69,7 +55,7 @@ void SrvAsteroid_LoadSystem(unsigned int systemID, const char* path)
     system.Load(path);
 }
 
-// Drops one reference; the last one erases the entry.
+// The last call frees the system.
 // Retail: 0x06d03410
 void SrvAsteroid_UnloadSystem(unsigned int systemID)
 {
@@ -81,13 +67,11 @@ void SrvAsteroid_UnloadSystem(unsigned int systemID)
     s_SrvAsteroidSystems.erase(it);
 }
 
-// The value of a field entry's cube map: one cube that reported changes and the server
-// objects standing in for its live asteroids and mines.
+// The live objects of one cube.
 struct SrvAsteroidCube
 {
-    unsigned int SystemID;                         // ApplyMarker looks it up in g_SysMap
-    // AsteroidMarker::AsteroidID -> the server object. SrvAsteroidField::Update erases the
-    // cubes whose map is empty.
+    unsigned int SystemID;
+    // By asteroid id. Cubes without objects are erased.
     std::map<unsigned long, CSrvGameObject*> Objects;
 
     SrvAsteroidCube()
@@ -95,7 +79,7 @@ struct SrvAsteroidCube
     {
     }
 
-    // DestroyNotify on every object, in map order.
+    // The objects delete themselves.
     // Retail: 0x06d048f0
     ~SrvAsteroidCube()
     {
@@ -106,11 +90,11 @@ struct SrvAsteroidCube
     void ApplyMarker(CmnAsteroid::AsteroidMarker const* marker);
 };
 
-// A field entry: one common asteroid field and the cubes of it that reported changes.
+// A field and its cubes with live objects.
 struct SrvAsteroidField
 {
     CmnAsteroid::AsteroidField* Field;
-    std::map<unsigned long, SrvAsteroidCube> Cubes;      // keyed by CubeID
+    std::map<unsigned long, SrvAsteroidCube> Cubes;      // by cube id
     int CubeSize;
     unsigned int SystemID;
 
@@ -121,7 +105,6 @@ struct SrvAsteroidField
     {
     }
 
-    // The cube map's destructor runs after this body.
     // Retail: 0x06d03fc0
     ~SrvAsteroidField()
     {
@@ -134,8 +117,6 @@ struct SrvAsteroidField
     void Update();
 };
 
-// The argument is the CStarSystem as an IObjDB; GetZoneDB gives its
-// Universe::ISystem, whose NicknameID keys the map.
 // Retail: 0x06d03480
 void SrvAsteroid_UpdateSystem(IObjDB* db)
 {
@@ -148,8 +129,8 @@ void SrvAsteroid_UpdateSystem(IObjDB* db)
         field->Update();
 }
 
-// Single player. No find first: an existing entry is kept and reused,
-// and its fields are mapped again.
+// Single player: uses the fields of the client. Do not call it twice for a system: the fields
+// would be there twice.
 // Retail: 0x06d03500
 void SrvAsteroid_MapSystem(unsigned int systemID)
 {
@@ -185,8 +166,7 @@ SrvAsteroidSystem::~SrvAsteroidSystem()
 namespace
 {
 
-// The same body is CopyBoundedString in CharacterFile.cpp.
-// SrvAsteroidSystem::Load handles a null value itself.
+// A longer text is cut.
 // Retail: 0x06d03cf0
 unsigned int SrvAsteroid_CopyBounded(char* dst, unsigned int size, char const* src)
 {
@@ -200,8 +180,7 @@ unsigned int SrvAsteroid_CopyBounded(char* dst, unsigned int size, char const* s
 
 } // namespace
 
-// Every [Asteroids] section with both a "file" and a "zone" becomes a field entry. A
-// section whose zone the system does not have is logged and left out.
+// Each [Asteroids] section with "file" and "zone".
 // Retail: 0x06d038c0
 void SrvAsteroidSystem::Load(const char* path)
 {
@@ -256,8 +235,7 @@ void SrvAsteroidSystem::Load(const char* path)
         if (fileLen == 0 || zoneLen == 0)
             continue;
 
-        // A field whose zone does not exist is left out: its exclusion zones and cubes are
-        // placed relative to the zone.
+        // the field is placed relative to its zone
         Universe::IZone const* zone = Universe::GetZone(zoneName);
         if (zone == nullptr)
         {
@@ -284,7 +262,6 @@ void SrvAsteroidSystem::Load(const char* path)
     }
 }
 
-// SrvAsteroidField::Update on every field entry.
 // Retail: 0x06d03d40
 void SrvAsteroidSystem::Update()
 {
@@ -298,7 +275,7 @@ void SrvAsteroidSystem::SetSysID(unsigned int systemID)
     m_SystemID = systemID;
 }
 
-// The previous pointer is NOT released.
+// The earlier system is not released.
 // Retail: 0x06d03d80
 void SrvAsteroidSystem::SetCmnSystem(CmnAsteroid::AsteroidSystem* sys)
 {
@@ -312,7 +289,6 @@ void SrvAsteroidSystem::SetCmnSystem(CmnAsteroid::AsteroidSystem* sys)
     m_SystemID = m_CmnSystem->GetSysID();
 }
 
-// Appends a server entry for every field. Each entry holds its own field reference.
 // Retail: 0x06d03db0
 void SrvAsteroidSystem::MapAsteroidFields()
 {
@@ -341,10 +317,8 @@ int SrvAsteroidSystem::Release()
     return --m_RefCount;
 }
 
-// path is the [Asteroids] "file" value.
-// [Field] cube_size / fill_dist are truncated to ints; empty_cube_frequency is kept as the
-// fraction the client's field reads, so server and clients leave the same cubes empty. With a
-// field set, the reader is rewound for AsteroidField::Load and the two values stored.
+// Reads [Field] of the file. empty_cube_frequency must be the same as on the client, so that both
+// leave the same cubes empty.
 // Retail: 0x06d04140
 void SrvAsteroidField::Load(char const* path)
 {
@@ -364,7 +338,6 @@ void SrvAsteroidField::Load(char const* path)
             continue;
         while (reader.ReadValue())
         {
-            // x87: the unrounded value is truncated to 64 bits and the low 32 bits kept.
             if (reader.IsValue("cube_size"))
                 CubeSize = (int)(long long)reader.GetValueFloat(0);
             else if (reader.IsValue("fill_dist"))
@@ -382,8 +355,7 @@ void SrvAsteroidField::Load(char const* path)
     Field->SetEmptyFreq(emptyFreq);
 }
 
-// Each changed marker is applied to its cube record (created on first sight); then every
-// record with no objects is erased.
+// Creates and destroys the objects of the cubes that have changed.
 // Retail: 0x06d04480
 void SrvAsteroidField::Update()
 {
@@ -417,7 +389,7 @@ void SrvAsteroidField::Update()
     }
 }
 
-// The previous field is not released.
+// The earlier field is not released.
 // Retail: 0x06d04810
 void SrvAsteroidField::SetField(CmnAsteroid::AsteroidField* field)
 {
@@ -429,9 +401,7 @@ void SrvAsteroidField::SetField(CmnAsteroid::AsteroidField* field)
     }
 }
 
-// An inactive cube destroys the marker's object; an active one with no object creates a
-// CSrvMedMine (armed with the archetype's detect radius, read through Cobject() with no class
-// narrowing) or a CSrvMedAsteroid, with no end check on the g_SysMap lookup.
+// Creates or destroys the object of an asteroid. The system must be loaded.
 // Retail: 0x06d04ab0
 void SrvAsteroidCube::ApplyMarker(CmnAsteroid::AsteroidMarker const* marker)
 {
@@ -465,11 +435,6 @@ void SrvAsteroidCube::ApplyMarker(CmnAsteroid::AsteroidMarker const* marker)
     }
 }
 
-// ---------------------------------------------------------------------------
-// CSrvMedAsteroid / CSrvMedMine. Declarations in
-// src/Game/Server/Space/SrvGameObject.h.
-// ---------------------------------------------------------------------------
-
 // Retail: 0x06d04ba0
 CSrvMedAsteroid::CSrvMedAsteroid()
 {
@@ -480,7 +445,6 @@ CSrvMedAsteroid::~CSrvMedAsteroid()
 {
 }
 
-// Always false.
 // Retail: 0x06d02cb0
 bool CSrvMedAsteroid::Create(Archetype::CRootArchetype* arch)
 {
@@ -488,7 +452,6 @@ bool CSrvMedAsteroid::Create(Archetype::CRootArchetype* arch)
     return false;
 }
 
-// Always false.
 // Retail: 0x06d02cb0
 bool CSrvMedMine::Create(Archetype::CRootArchetype* arch)
 {
@@ -503,7 +466,6 @@ bool CSrvMedAsteroid::Find(unsigned int const& id)
     return m_Object != nullptr;
 }
 
-// See CSrvMedAsteroid::Find (the same body).
 // Retail: 0x06d04c30
 bool CSrvMedMine::Find(unsigned int const& id)
 {
@@ -511,7 +473,7 @@ bool CSrvMedMine::Find(unsigned int const& id)
     return m_Object != nullptr;
 }
 
-// Empty.
+// Asteroids take no damage.
 // Retail: 0x06d28880
 void CSrvMedAsteroid::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
@@ -519,7 +481,6 @@ void CSrvMedAsteroid::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
     (void)damage;
 }
 
-// Empty.
 // Retail: 0x06d28880
 void CSrvMedAsteroid::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
@@ -527,7 +488,6 @@ void CSrvMedAsteroid::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     (void)damage;
 }
 
-// Empty.
 // Retail: 0x06d28880
 void CSrvMedAsteroid::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
@@ -535,7 +495,6 @@ void CSrvMedAsteroid::ExplosionHit(ExplosionDamageEvent const& blast, DamageList
     (void)damage;
 }
 
-// Empty. CSrvMedMine does NOT override it; it keeps CSrvGameObject::ApplyDamageList.
 // Retail: 0x06ce1050
 void CSrvMedAsteroid::ApplyDamageList(DamageList& damage)
 {
@@ -560,7 +519,7 @@ CSrvMedMine::~CSrvMedMine()
     PhySys::DestroyPhantom(m_Phantom);
 }
 
-// Empty.
+// Mines take no damage from hits.
 // Retail: 0x06d28880
 void CSrvMedMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
@@ -568,7 +527,6 @@ void CSrvMedMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
     (void)damage;
 }
 
-// Empty.
 // Retail: 0x06d28880
 void CSrvMedMine::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
@@ -576,7 +534,6 @@ void CSrvMedMine::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     (void)damage;
 }
 
-// Empty.
 // Retail: 0x06d28880
 void CSrvMedMine::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
@@ -584,9 +541,7 @@ void CSrvMedMine::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& da
     (void)damage;
 }
 
-// A phantom of the detect radius at the mine's position, listening through
-// the CObjectCB base, attached to the raw m_Object; then the explosion, offset and
-// recharge time from the archetype. Of the parms' Name only Name[0] is written.
+// Creates the volume that detects ships.
 // Retail: 0x06d04d60
 void CSrvMedMine::Arm(float detectRadius, unsigned int systemID)
 {
@@ -613,10 +568,7 @@ void CSrvMedMine::Arm(float detectRadius, unsigned int systemID)
     m_RechargeTimer = arch->RechargeTime;
 }
 
-// While an intruder is inside and the recharge timer has run out, the mine explodes (when
-// the explosion has a radius and any damage above 0.0001) and the mine-explosion packet
-// goes out; a failed explosion test skips only the explode call, not the packet or the
-// timer reset.
+// Explodes again after each recharge time as long as a ship is inside.
 // Retail: 0x06d04e50
 bool CSrvMedMine::Update(float dt)
 {
@@ -649,9 +601,7 @@ bool CSrvMedMine::Update(float dt)
     return !IsDestroyed();
 }
 
-// A ship root entering the phantom counts as an intruder; the
-// direction is from the mine to the ARGUMENT's own position (not its root), normalised with
-// no zero test.
+// Only ships count.
 // Retail: 0x06d04fb0
 void CSrvMedMine::Added(CObject* obj)
 {
@@ -676,7 +626,6 @@ void CSrvMedMine::Added(CObject* obj)
     ++m_IntruderCount;
 }
 
-// A ship root leaving the phantom lowers the intruder count.
 // Retail: 0x06d05070
 void CSrvMedMine::Deleted(CObject* obj)
 {

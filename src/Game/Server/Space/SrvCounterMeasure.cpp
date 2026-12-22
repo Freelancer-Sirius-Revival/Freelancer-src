@@ -1,7 +1,4 @@
-// The CSrvCounterMeasure object wrapper (a flare or decoy): creation, update, and diverting
-// nearby missiles. It has no fields of its own beyond those of CSrvGameObject.
-//
-// The class is declared in SrvGameObject.h.
+// CSrvCounterMeasure: a countermeasure that diverts missiles.
 //
 // Retail: Server.dll, class CounterMeasure.
 
@@ -14,17 +11,15 @@
 #include "EngBase/EngBase.h"
 #include "Common/Projectile.h"
 
-#include <cstdlib>   // rand
+#include <cstdlib>
 
 // Variables local to this file.
 namespace
 {
-    // The hit buffer DivertMissiles hands to FindSphereCollisions.
     int const MAX_COUNTERMEASURE_HITS = 30;
     CObject* s_CounterMeasureHits[MAX_COUNTERMEASURE_HITS];
 } // namespace
 
-// No field of its own is written.
 // Retail: 0x06ce6170
 CSrvCounterMeasure::CSrvCounterMeasure()
 {
@@ -53,7 +48,6 @@ bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
 
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, 0.0f);
 
-    // The CSimple narrowing is not null-tested.
     CObject* narrowed = m_Object;
     if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_SIMPLE))
         narrowed = nullptr;
@@ -62,7 +56,7 @@ bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
     return GetIndex() != INVALID_INSTANCE_INDEX;
 }
 
-// Always false.
+// Countermeasures cannot be found by id.
 // Retail: 0x06d02cb0
 bool CSrvCounterMeasure::Find(unsigned int const& id)
 {
@@ -76,22 +70,20 @@ bool CSrvCounterMeasure::Update(float dt)
     if (!CSrvGameObject::Update(dt))
         return false;
 
-    // Not null-tested.
     CCounterMeasure* const cm = Ccountermeasure();
     cm->Update(dt, CObject::UPDATE_DEFAULT);
 
-    // A spent lifetime (below zero, or unordered) destroys it quietly.
+    // also NaN
     if (!(cm->GetLifetime() >= 0.0f))
         Destroy(DESTROY_VANISH, 0);
 
     return !IsDestroyed();
 }
 
-// Rolls separately for each nearby missile from another owner. A tie diverts it too.
+// Each missile of another owner in range is diverted with the probability DiversionPctg.
 // Retail: 0x06ce6300
 void CSrvCounterMeasure::DivertMissiles()
 {
-    // The archetype's Range, read through the raw m_Object.
     Archetype::CCounterMeasureArchetype const* const arch =
         static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
     int const count = PhySys::FindSphereCollisions(GetOwnerSystem()->GetSystemInfo()->NicknameID,
@@ -100,13 +92,10 @@ void CSrvCounterMeasure::DivertMissiles()
 
     for (int index = 0; index < count; ++index)
     {
-        // Missiles (CGuided) only.
         CObject* const hit = s_CounterMeasureHits[index];
         if (hit == nullptr || !IsObjectClass(hit, CObject::CLASS_GUIDED))
             continue;
 
-        // Not a missile of this countermeasure's own owner (this side's narrowing is not
-        // null-tested).
         CCounterMeasure* const cm = Ccountermeasure();
         if (static_cast<CProjectile*>(hit)->GetOwner() == cm->GetOwner())
             continue;
@@ -115,10 +104,9 @@ void CSrvCounterMeasure::DivertMissiles()
         if (missile == nullptr)
             continue;
 
-        // 0..99, with MSVC's signed-division rounding.
+        // 0 to 99
         int const roll = (std::rand() * 100) / (RAND_MAX + 1);
 
-        // A roll above DiversionPctg keeps the target (the archetype is fetched again).
         Archetype::CCounterMeasureArchetype const* const rollArch =
             static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
         if (roll > rollArch->DiversionPctg)
@@ -129,15 +117,13 @@ void CSrvCounterMeasure::DivertMissiles()
     }
 }
 
-// Only a fuse kill can produce an explosion credited to the countermeasure's owner.
+// Only DESTROY_FUSE sets off the explosion.
 // Retail: 0x06ce63f0
 bool CSrvCounterMeasure::Destroy(DestroyType kind, unsigned int objID)
 {
-    // The base result is not used.
     CSrvGameObject::Destroy(kind, objID);
 
-    // Only a real kill blows up, and only with an explosion that has a radius and some
-    // effect above 0.0001.
+    // An explosion needs a radius and an effect.
     if (kind != DESTROY_FUSE)
         return true;
 
@@ -152,7 +138,6 @@ bool CSrvCounterMeasure::Destroy(DestroyType kind, unsigned int objID)
          (double)explosion->HullDamage > EXPLOSION_THRESHOLD ||
          (double)explosion->EnergyDamage > EXPLOSION_THRESHOLD))
     {
-        // The owner is read off the raw object with no narrowing.
         ExplosionDamageEvent blast;
         blast.ExplodingObjID = GetID();
         blast.InflictorID = static_cast<CProjectile*>(m_Object)->GetOwner();
@@ -166,7 +151,7 @@ bool CSrvCounterMeasure::Destroy(DestroyType kind, unsigned int objID)
     return true;
 }
 
-// Any hit destroys it; MunitionHit below has the same body.
+// Any hit destroys it.
 // Retail: 0x06cf4230
 void CSrvCounterMeasure::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {

@@ -1,9 +1,5 @@
-// The ini-writer object that the character serializer builds on its stack (CSaveGameWriter,
-// an ISave) and the "FLS1" container used by default in both game modes.
-//
-// The writer derives from CSaveGame first and ISave second. Nothing
-// outside Server.dll sees these classes (Common's Reputation::Save takes the ISave* only),
-// so their layout is not ABI.
+// CSaveGameWriter writes a save file, CSaveFileBuffer reads one. A save is plain text or an FLS1
+// file.
 //
 // Retail: Server.dll, classes SaveGame and SaveGame_Writer.
 
@@ -15,48 +11,35 @@
 
 #include "Server/ISave.h"
 
-// ---------------------------------------------------------------------------
-// CSaveGame: the { FILE*, std::string } pair every character-file reader and writer
-// works on. Non-polymorphic.
-//
-// It has no user destructor: destroying it frees the string and leaves the file open.
-// The closing destructor belongs to CSaveFileBuffer below.
-// ---------------------------------------------------------------------------
+// A file and its contents. The destructor does not close the file.
 struct CSaveGame // retail: SaveGame
 {
-    // An empty buffer and no file.
     CSaveGame();
 
-    // `if (File) { fclose(File); File = 0; }`.
     void CloseFile();
 
-    // fseek end, size = ftell - offset, fseek(offset), resize(size), fread through the
-    // writable pointer, resize(read).
+    // Reads from offset to the end.
     void ReadTail(long offset);
 
-    // The FLS1 cipher over the buffer (Server_FLS1Transform).
+    // Encodes or decodes.
     void Encode();
 
     FILE* File;
     std::string Contents;
 };
 
-// ---------------------------------------------------------------------------
-// CSaveGameWriter: the concrete writer, an ISave over a CSaveGame.
-// ---------------------------------------------------------------------------
 struct CSaveGameWriter : public CSaveGame, public ISave // retail: SaveGame_Writer
 {
 public:
     CSaveGameWriter();
 
-    // Runs Close(), then frees the path and the CSaveGame part.
+    // Calls Close.
     ~CSaveGameWriter();
 
-    // fopen(path, "w+t"), read/write text. It has to be readable: Close() reads the
-    // file back through this same handle before encoding it.
+    // Replaces the file.
     bool Open(char const* path);
 
-    // Report errors from the text stream and the optional FLS1 rewrite.
+    // Encodes the file when [Saves] encrypt_saves is set. false when a write failed.
     bool Close();
 
     FILE* GetFile() const override;
@@ -77,54 +60,36 @@ private:
     CSaveGameWriter& operator=(CSaveGameWriter const&);
 };
 
-// ---------------------------------------------------------------------------
-// The "FLS1" container.
-//
-// [Saves] encrypt_saves controls the final rewrite in both game modes.
-//
-// The four magic bytes are written without the trailing null.
-// ---------------------------------------------------------------------------
+// An FLS1 file is these four bytes without a terminator and then the encoded text.
 constexpr int SAVE_MAGIC_SIZE = 4;
-extern char const SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1];   // "FLS1"
+extern char const SERVER_FLS1_MAGIC[SAVE_MAGIC_SIZE + 1];
 
-// The stand-alone reading pair that the character-file readers keep on their stack.
-//
-// Unlike a plain CSaveGame, its destructor closes the file.
+// Closes the file.
 struct CSaveFileBuffer : public CSaveGame
 {
-    // Closes the file, then the base frees the string.
     ~CSaveFileBuffer()
     {
         CloseFile();
     }
 };
 
-// Per byte: data[i] ^= (key[i & 3] + (unsigned char)i) | 0x80, the add wrapping at 8 bits.
-// XOR, so the same routine encodes and decodes.
+// data[i] ^= (key[i & 3] + i) | 0x80 in 8 bits. The same function encodes and decodes.
 void Server_FLS1Transform(char* data, int length);
 
-// ---------------------------------------------------------------------------
-// The account-path helpers and the last-written-path global (PlayerDB.cpp), used by
-// the serializer and the save wrappers (CharacterFile.cpp).
-// ---------------------------------------------------------------------------
-
-// GetUserDataPath + "Accts" / "Accts\MultiPlayer" into a global 0x104 buffer, whose
-// address it returns.
+// The result is a static buffer.
 char const* Server_GetAccountsRoot();
 
-// The MP account directory name, "%02x-%08x".
+// "%02x-%08x": length and CRC of the lower-case name.
 void Server_AccountDirName(char* out, wchar_t const* accountName);
 
-// A CRC with width 31, poly 0x8005, reflected, XorIn/XorOut 0, over byteCount bytes.
-// Used for account directory names, character-ID file names and the account/password
-// file XOR keys (low 16 bits of the result).
+// Width 31, polynomial 0x8005, reflected, start value and final XOR 0, bytes swapped at the end.
+// Its low 16 bits are the key of the name and password files.
 unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCount);
 
-// The path PlayerData::SerializeToFile last opened for writing;
-// PlayerData::MissionSave copies it to AutoSave.fl.
+// The file that was written last.
 extern char g_ServerLastSavePath[MAX_PATH];
 
-// The base name of the restart save in an account folder, "Restart" ([Saves]
-// restart_file_name of decomp_extended.ini, defined in PlayerData.cpp).
+// Name of the restart save without the extension: [Saves] restart_file_name of
+// decomp_extended.ini.
 constexpr int RESTART_FILENAME_SIZE = 64;
 extern char g_RestartFileName[RESTART_FILENAME_SIZE];

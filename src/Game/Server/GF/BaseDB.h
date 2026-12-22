@@ -1,12 +1,8 @@
-// BaseDB: Server.dll's runtime base and room database, the game-framework records of every base
-// and room and the sessions subscribed to them.
+// BaseDB: the characters, behaviors, ambient scripts, mission offers and news of all bases and
+// rooms, and the sessions that get their updates.
 //
-// One static BaseDB; every live record (NPC characters, their script behaviours, ambient scripts,
-// mission-vendor offers, news broadcasts) is a heap CBroadcastRecord in a per-room or per-base
-// list, and a change to a record is pushed to every session in the list that passes the
-// record's session filter. The record classes keep the original names (see their `retail:`
-// notes); BaseEntry, RoomEntry, RecordList, SessionList and HandlePool are names given here.
-// Implemented in src/Game/Server/GF/BaseDB.cpp.
+// Each of them is a record in a list of its room or base. A new record is sent at once, a changed
+// one with the next update, to every session of the list that passes the filter of the record.
 //
 // Retail: Server.dll, Server\gf\BaseDB.cpp.
 
@@ -22,42 +18,28 @@ class BaseData;
 class RoomData;
 struct FmtStr;
 
-// ----------------------------------------------------------------------------
-// SessionList -- the ids of the sessions subscribed to a base or a room, each
-// a heap-allocated unsigned int the list owns. It holds a CMetaList instead of
-// deriving from one, so the payloads are freed outside the list's virtual
-// destructor; RecordList<T> below has the same shape.
-// ----------------------------------------------------------------------------
+// The sessions that get the updates of a base or room. The list owns the ids.
 class SessionList
 {
 public:
-    // An empty list that deletes its nodes instead of pooling them.
     SessionList()
         : m_List(false)
     {
     }
 
-    // Free(), then the list member's own destructor.
     ~SessionList() { Free(); }
 
-    // The room and base destructors call it before the member destructor runs.
-    // Deletes every payload, then pools or deletes every node
-    // and empties the list.
     void Free();
 
-    // Whether a node's payload equals sessionID. Payloads must not be null.
     bool Contains(unsigned int sessionID) const;
 
-    // The caller has already checked Contains before appending the new session.
+    // Does not test whether the session is in the list already.
     void Add(unsigned int sessionID);
 
-    // Find, delete the payload, unlink, pool-or-delete the node.
     void Remove(unsigned int sessionID);
 
-    // The list has no node.
     bool empty() const { return m_List.GetHead() == nullptr; }
 
-    // The record lists walk the sessions through their SessionList pointer.
     bool Traverse(MetaNode<unsigned int>*& node, bool forward) const
     {
         return m_List.Traverse(node, forward);
@@ -70,17 +52,8 @@ private:
     SessionList& operator=(SessionList const&) = delete;
 };
 
-// ----------------------------------------------------------------------------
-// CBroadcastRecord -- the abstract base of every game-framework record.
-// m_Filter is 0 for a record every session sees, else the one session the
-// record is visible to; Dirty is set by the creators and by
-// BaseDB::SetCharacterBehavior and cleared once a broadcast went out. Each
-// derived record holds its Common.dll properties object. SendUpdate marshals
-// the properties to a session, SendDestroy tells a session the record is gone
-// (owner id and key), Matches compares the record's key.
-// The destructors are not virtual: the record lists delete through the
-// concrete type.
-// ----------------------------------------------------------------------------
+// The base of all records. The destructor is not virtual: a record must be deleted with its own
+// type.
 class CBroadcastRecord  // retail: BroadcastRecord
 {
 public:
@@ -94,8 +67,8 @@ public:
     virtual void SendDestroy(unsigned int sessionID) = 0;
     virtual bool Matches(unsigned int const& key) const = 0;
 
-    // Whether the record's filter admits the session; a zero session id or a
-    // zero filter admits every pairing.
+    // Whether the session may see the record. A session of 0 sees all records, and a filter of 0
+    // lets all sessions pass.
     static bool SessionPasses(unsigned int sessionID, unsigned int recordFilter)
     {
         return sessionID == 0 || recordFilter == 0 || recordFilter == sessionID;
@@ -124,7 +97,7 @@ public:
     CharacterProperties Props;
 };
 
-// A character's script behaviour in a room.
+// What a character does.
 class CBehaviorRecord : public CBroadcastRecord  // retail: BehaviorRecord
 {
 public:
@@ -135,7 +108,6 @@ public:
     ScriptBehavior Props;
 };
 
-// An ambient script in a room.
 class CAmbientScriptRecord : public CBroadcastRecord  // retail: AmbientScriptRecord
 {
 public:
@@ -146,7 +118,6 @@ public:
     AmbientScriptProperties Props;
 };
 
-// A mission-vendor offer at a base.
 class CMissionComputerRecord : public CBroadcastRecord  // retail: MissionComputerRecord
 {
 public:
@@ -157,7 +128,6 @@ public:
     MissionVendorProperties Props;
 };
 
-// A news broadcast at a base.
 class CNewsBroadcastRecord : public CBroadcastRecord  // retail: NewsBroadcastRecord
 {
 public:
@@ -168,10 +138,8 @@ public:
     NewsBroadcastProperties Props;
 };
 
-// ----------------------------------------------------------------------------
-// RecordList<T> -- a list of heap records of one kind and a pointer to the
-// owning base's or room's session list, which the owner's Init() sets.
-// ----------------------------------------------------------------------------
+// The records of one kind. The list owns them; Sessions belongs to the room or base and must be
+// set first.
 template <typename T>
 class RecordList
 {
@@ -181,10 +149,8 @@ public:
     {
     }
 
-    // Clear(), then the list member's own destructor.
     ~RecordList() { Clear(); }
 
-    // Deletes every record and frees the nodes.
     void Clear()
     {
         MetaNode<T>* node = nullptr;
@@ -193,9 +159,7 @@ public:
         m_Records.Free();
     }
 
-    // The first record whose Matches(key) answers true, else return; SendDestroy to every session
-    // the record's filter admits; delete the record; unlink and pool-or-delete
-    // the node.
+    // Tells the sessions and deletes the record. Nothing happens for an unknown key.
     void Remove(unsigned int const& key)
     {
         MetaNode<T>* node = nullptr;
@@ -218,7 +182,6 @@ public:
         m_Records.Remove(node);
     }
 
-    // SendUpdate to every session the record's filter admits.
     void Broadcast(T* record) const
     {
         MetaNode<unsigned int>* session = nullptr;
@@ -243,7 +206,7 @@ public:
         }
     }
 
-    // New records go out immediately. Later edits wait for the base update.
+    // Takes over the record and sends it at once.
     void Add(T* record, unsigned int recordFilter)
     {
         record->SetFilter(recordFilter);
@@ -253,7 +216,7 @@ public:
         record->Dirty = false;
     }
 
-    // Unlinks the node from the record list and pools or deletes it (the record is not deleted).
+    // Does not delete the record.
     void RemoveNode(MetaNode<T>*& node) { m_Records.Remove(node); }
 
     CMetaList<T> const& GetRecords() const { return m_Records; }
@@ -267,20 +230,14 @@ private:
     RecordList& operator=(RecordList const&) = delete;
 };
 
-// The ambient-script list has one member of its own.
 class AmbientScriptList : public RecordList<CAmbientScriptRecord>
 {
 public:
-    // SendUpdate of every record the session passes, then the end of the
-    // room's ambient-script list.
+    // Sends all scripts of the room and the message at the end of the list.
     void SendAll(unsigned int sessionID, unsigned int roomID);
 };
 
-// ----------------------------------------------------------------------------
-// HandlePool -- a 4096-bit set of the handles in use and the last allocated
-// position. There are five, one per record kind (NPC characters, script
-// behaviours, ambient scripts, mission vendors, news broadcasts).
-// ----------------------------------------------------------------------------
+// Gives out the handles of one kind of record, at most 4096 at the same time.
 class HandlePool
 {
     static constexpr unsigned int CAPACITY = 4096;
@@ -292,15 +249,13 @@ public:
         return (m_Bits[position / HANDLES_PER_WORD] & (1u << (position % HANDLES_PER_WORD))) != 0;
     }
 
-    // An out-of-range position throws std::out_of_range.
+    // Throws std::out_of_range for a position outside the pool.
     void Set(unsigned int position, bool value);
 
-    // The shared player and NPC pool returns the bit index + 1, or -1 when every bit is
-    // taken.
+    // For characters: position + 1, or -1 without a free one.
     int Allocate();
 
-    // The same scan for the four other pools, returning the bit index itself,
-    // or 0xffffffff when every bit is taken.
+    // For the other kinds: the position, or NO_BASE_DB_HANDLE without a free one.
     unsigned int AllocateIndex();
 
 private:
@@ -308,38 +263,31 @@ private:
     unsigned int m_Last;
 };
 
-// ----------------------------------------------------------------------------
-// RoomEntry -- one per room of a base.
-// ----------------------------------------------------------------------------
 constexpr int NO_CHARACTER_PLACEMENT = -1;
 
 class RoomEntry
 {
 public:
-    // Members, then Init().
     RoomEntry();
     ~RoomEntry();
 
     void Init();
 
-    // The entering player's own character record.
+    // Creates the character of the player.
     void Enter(unsigned int sessionID);
 
-    // An NPC character; returns its handle.
     int CreateCharacter(CharacterProperties const& props, unsigned int recordFilter);
     unsigned int CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter);
     unsigned int CreateAmbientScript(AmbientScriptProperties const& props, unsigned int recordFilter);
 
     unsigned int GetCharacterOnPlacement(unsigned int sessionFilter, int placementIndex) const;
 
-    // Stores the base id, the room id and the room's data (BaseEntry::Load).
     void SetLocation(unsigned int baseID, unsigned int roomID, RoomData* data)
     {
         BaseID = baseID;
         RoomID = roomID;
         Data = data;
     }
-    // The ambient-script list sent to the session for this room.
     void SendAmbientScripts(unsigned int sessionID) { AmbientScripts.SendAll(sessionID, RoomID); }
 
     unsigned int BaseID;
@@ -355,20 +303,15 @@ private:
     RoomEntry& operator=(RoomEntry const&) = delete;
 };
 
-// ----------------------------------------------------------------------------
-// BaseEntry -- one per base.
-// ----------------------------------------------------------------------------
 class BaseEntry
 {
 public:
-    // Members, then Init().
     BaseEntry();
     ~BaseEntry();
 
     void Init();
     void Load(BaseData* source);
 
-    // Sends the session the base id and its start room.
     void SendStartRoom(unsigned int sessionID);
 
     unsigned int CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter);
@@ -378,7 +321,7 @@ public:
 
     unsigned int BaseID;
     BaseData* Data;
-    RoomEntry* Rooms;                                 // new[] array of NumRooms entries
+    RoomEntry* Rooms;                                 // new[] with NumRooms entries
     int NumRooms;
     RecordList<CMissionComputerRecord> MissionVendors;
     RecordList<CNewsBroadcastRecord> NewsBroadcasts;
@@ -389,9 +332,6 @@ private:
     BaseEntry& operator=(BaseEntry const&) = delete;
 };
 
-// ----------------------------------------------------------------------------
-// BaseDB -- the one database of every base and room (GetBaseDB()).
-// ----------------------------------------------------------------------------
 class BaseDB
 {
 public:
@@ -400,19 +340,19 @@ public:
 
     void Init();
     void Shutdown();
-    // Send changed records to players at the affected base or in the affected room.
+    // Sends the changes.
     void Update(float deltaTime);
 
-    // A miss FDUMPs and returns null.
+    // null and an error in the log for an unknown id.
     BaseEntry* FindBase(unsigned int id);
     RoomEntry* FindLocation(unsigned int id);
 
-    // LoadBase calls RoomData::Load on every room; UnloadBase checks the base id only.
+    // LoadBase reads the data of all rooms. UnloadBase does not free it.
     void LoadBase(unsigned int id);
     void UnloadBase(unsigned int id);
     void EnterLocation(unsigned int sessionID, unsigned int id);
     void ExitLocation(unsigned int sessionID, unsigned int id);
-    // A full request subscribes and sends the initial lists once. A partial request unsubscribes.
+    // full starts the updates and sends the lists; otherwise the updates stop.
     void BaseInfo(unsigned int sessionID, unsigned int id, bool full);
     void LocationInfo(unsigned int sessionID, unsigned int id, bool full);
 
@@ -432,21 +372,20 @@ public:
     void DestroyAmbientScript(unsigned long handle);
 
 private:
-    BaseEntry* m_Bases;                                    // new[] array of m_NumBases entries
+    BaseEntry* m_Bases;                                    // new[] with m_NumBases entries
     int m_NumBases;
-    std::map<unsigned int, BaseEntry*> m_BaseMap;          // base id -> base
-    std::map<unsigned int, RoomEntry*> m_LocationMap;      // room id -> room
-    std::map<unsigned int, RoomEntry*> m_CharacterMap;     // character handle -> room
-    std::map<unsigned int, RoomEntry*> m_BehaviorMap;      // behaviour handle -> room
-    std::map<unsigned int, BaseEntry*> m_MissionVendorMap; // offer handle -> base
-    std::map<unsigned int, BaseEntry*> m_NewsMap;          // broadcast handle -> base
-    std::map<unsigned int, RoomEntry*> m_AmbientScriptMap; // ambient handle -> room
+    std::map<unsigned int, BaseEntry*> m_BaseMap;          // by base id
+    std::map<unsigned int, RoomEntry*> m_LocationMap;      // by room id
+    std::map<unsigned int, RoomEntry*> m_CharacterMap;     // by handle
+    std::map<unsigned int, RoomEntry*> m_BehaviorMap;      // by handle
+    std::map<unsigned int, BaseEntry*> m_MissionVendorMap; // by handle
+    std::map<unsigned int, BaseEntry*> m_NewsMap;          // by handle
+    std::map<unsigned int, RoomEntry*> m_AmbientScriptMap; // by handle
 
     BaseDB(BaseDB const&) = delete;
     BaseDB& operator=(BaseDB const&) = delete;
 };
 
-// The one BaseDB.
 BaseDB* GetBaseDB();
 
 void Server_InitBases();

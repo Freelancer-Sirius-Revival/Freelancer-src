@@ -1,6 +1,4 @@
-// The pub::SpaceObj exports: creating ships, solars and loot, destroying objects, invincibility,
-// location, motion, mass and radius queries, impulses, comms, cargo and equipment, docking and
-// jump targets. Also the COwnerList<CargoDesc> export instantiation.
+// pub::SpaceObj: the functions for objects in space.
 //
 // Retail: Server.dll, Server\space\pubSpace.cpp.
 
@@ -37,13 +35,10 @@
 #include <cmath>
 #include <cstring>
 #include <vector>
-#include <cstdlib>     // rand, wcstombs
+#include <cstdlib>
 #include "Decomp/BitCast.h"
 
 namespace GlobalReputation = ::Reputation;
-
-// Dock / InstantDock / Launch / FormationResponse / LaneResponse follow the lookup with a
-// dynamic cast to the ship class.
 
 // Constants and variables local to this file.
 namespace
@@ -52,9 +47,9 @@ namespace
     constexpr float UNLIMITED_SCAN_RADIUS = -1.0f;
     constexpr int POSITION_ATTEMPTS_PER_RADIUS = 10;
     constexpr int SPACE_SCRIPTS_DISABLED = -4;
-    constexpr int INSTANT_DOCK_RESULT = -2; // also returned when docking succeeds
+    constexpr int INSTANT_DOCK_RESULT = -2; // also when the docking succeeds
 
-    // RequestSpaceScript sends the script to the client ([Missions] play_space_scripts).
+    // [Missions] play_space_scripts of decomp_extended.ini
     bool s_PlaySpaceScripts = true;
 
     const DecompExtended::Key PUB_SPACE_KEYS[] = {
@@ -74,10 +69,7 @@ namespace pub
 namespace SpaceObj
 {
 
-// Builds a CShipCreateRequest from the ShipInfo and hands it to CStarSystem::CreateShip
-// (return value unused). A ship archetype that does not exist gives -1 and no ship; an
-// unknown loadout is left out. The id is FLIDMaker::AllocateObjectID; a zero id leaves the
-// result at -1.
+// -1 when the ship archetype does not exist or there is no id. An unknown loadout is left out.
 // Retail: 0x06cf7c90
 SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& info)
 {
@@ -99,8 +91,7 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
     request.CostumeHead = info.CostumeHead;
     request.CostumeRightHand = info.CostumeRightHand;
     request.CostumeLeftHand = info.CostumeLeftHand;
-    // A count above the accessory slots (a caller's costume with more accessories) is cut to
-    // COSTUME_ACCESSORY_CAPACITY; a count <= 0 copies nothing.
+    // Too many accessories are cut.
     request.CostumeAccessoryCount = info.CostumeAccessoryCount;
     if (request.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
         request.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
@@ -122,7 +113,6 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
     Archetype::CShipArchetype* const shipArch = Archetype::GetShip(info.ShipArchID);
     if (shipArch == nullptr)
     {
-        // A ship whose archetype does not exist is not created.
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: Ship archetype 0x%08x does not exist; the ship is not created\n",
               __FILE__, __LINE__, info.ShipArchID);
@@ -136,7 +126,6 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
         Loadout::Map const* const loadoutMap = Loadout::Get(info.LoadoutID);
         if (loadoutMap == nullptr)
         {
-            // An unknown loadout is left out: the ship is created as one with no loadout.
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Loadout 0x%08x of a ship of archetype 0x%08x does not "
                   "exist; the ship is created without it\n",
@@ -170,9 +159,8 @@ SERVER_API int __cdecl Create(unsigned int& outID, const SpaceObj::ShipInfo& inf
     return result;
 }
 
-// The system lookup fails before the request exists. The id is CreateID(nickname), written
-// to outID before the archetype is touched. A solar archetype that does not exist and a null
-// result of CStarSystem::CreateSolar give -1.
+// The id is CreateID of the nickname. -1 when the archetype does not exist or the solar cannot be
+// created.
 // Retail: 0x06cf80d0
 SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInfo& solarInfo)
 {
@@ -198,7 +186,7 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
         request.CostumeHead = solarInfo.CostumeHead;
         request.CostumeRightHand = solarInfo.CostumeRightHand;
         request.CostumeLeftHand = solarInfo.CostumeLeftHand;
-        // As in Create: the count is cut to the accessory slots.
+        // Too many accessories are cut.
         request.CostumeAccessoryCount = solarInfo.CostumeAccessoryCount;
         if (request.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
             request.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
@@ -212,7 +200,6 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
         Archetype::CSolarArchetype* const solarArch = Archetype::GetSolar(solarInfo.SolarArchID);
         if (solarArch == nullptr)
         {
-            // A solar whose archetype does not exist is not created.
             g_Fdump(FDUMP_ERROR,
                   "%s(%d) : *** ERROR: Solar %s names archetype 0x%08x, which does not exist; "
                   "the solar is not created\n",
@@ -230,8 +217,7 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
     return result;
 }
 
-// One FLootRecord, handed to CStarSystem::CreateLoot in mode 4 with the LootInfo's
-// OwnerObjID as the source object. Contents that are no equipment give -1, no id and no loot.
+// -1 when the contents are no equipment.
 // Retail: 0x06cf84a0
 SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo& lootInfo)
 {
@@ -249,7 +235,6 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
 
     FLootRecord record = {};
 
-    // outID is written before the record is filled.
     unsigned int const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
     outID = lootID;
     record.ID = lootID;
@@ -258,7 +243,6 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
     record.ContentsHitPts = contents->HitPts;
     record.Count = (int)lootInfo.Units;
 
-    // The crate is the contents' loot appearance.
     Archetype::CEquipmentArchetype* const appearance = contents->GetLootAppearance();
     record.Arch = appearance;
     record.HitPts = (float)((double)appearance->HitPts *
@@ -277,8 +261,7 @@ SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo&
     return 0;
 }
 
-// An in-transit object (no system) goes to Server_DestroyInTransit and still returns
-// PUB_RESULT_NOT_FOUND.
+// Also destroys an object between two systems, but returns PUB_RESULT_NOT_FOUND for it.
 // Retail: 0x06cf85f0
 SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType)
 {
@@ -302,9 +285,8 @@ SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType)
     return result;
 }
 
-// maxHPLoss is the fraction of maximum hull hit points the object may lose.
-// Disabling protection resets the limit to 1. An in-transit object returns
-// PUB_RESULT_NOT_FOUND. The zero ID test uses the full value.
+// maxHPLoss is the part of the hull that the object can lose. invincible = false sets it back to
+// 1.
 // Retail: 0x06cf8700
 SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool playerCanDamage, float maxHPLoss)
 {
@@ -332,8 +314,7 @@ SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool p
     return 0;
 }
 
-// Sets both protection flags independently and keeps the supplied loss limit even
-// when invincible is clear.
+// Like SetInvincible, but maxHPLoss counts even without invincible.
 // Retail: 0x06cf87f0
 SERVER_API int __cdecl SetInvincible2(unsigned int objID, bool invincible, bool fromPlayers, float maxHPLoss)
 {
@@ -352,8 +333,7 @@ SERVER_API int __cdecl SetInvincible2(unsigned int objID, bool invincible, bool 
     return 0;
 }
 
-// The liveness half of Server_LookupLiveObject is the point; a plain lookup hit is not
-// enough.
+// 0 for an object that exists and is not destroyed.
 // Retail: 0x06cf8870
 SERVER_API int __cdecl ExistsAndAlive(unsigned int objID)
 {
@@ -363,7 +343,6 @@ SERVER_API int __cdecl ExistsAndAlive(unsigned int objID)
     return 0;
 }
 
-// Live lookup; the id test is unmasked.
 // Retail: 0x06cf88a0
 SERVER_API int __cdecl GetInvincible(unsigned int objID, bool& outFromPlayers, bool& outProtect,
                                      float& outMaxHPLoss)
@@ -379,9 +358,7 @@ SERVER_API int __cdecl GetInvincible(unsigned int objID, bool& outFromPlayers, b
     return 0;
 }
 
-// A DamageList with DamageCause::DRAIN_SHIELDS, filled by CSrvEqObj::DrainShields (a -1.0f
-// entry per shield) and applied by ApplyDamageList on the object the lookup returned,
-// without re-narrowing after the class test.
+// -1 for an object without equipment.
 // Retail: 0x06cf8930
 SERVER_API int __cdecl DrainShields(unsigned int objID)
 {
@@ -397,7 +374,6 @@ SERVER_API int __cdecl DrainShields(unsigned int objID)
     return 0;
 }
 
-// Live lookup. The orientation is the rotation of GetTransform.
 // Retail: 0x06cf8a80
 SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& outOrient)
 {
@@ -410,7 +386,6 @@ SERVER_API int __cdecl GetLocation(unsigned int objID, Vector& outPos, Matrix& o
     return 0;
 }
 
-// Live lookup.
 // Retail: 0x06cf8b20
 SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& outAngular)
 {
@@ -425,8 +400,7 @@ SERVER_API int __cdecl GetMotion(unsigned int objID, Vector& outLinear, Vector& 
     return 0;
 }
 
-// Live lookup. CEqObj only. outRep is written only on success; Content callers preset it
-// (often -1) and rely on that.
+// Not written on a failure: the callers rely on the value they have set before.
 // Retail: 0x06cf8ba0
 SERVER_API int __cdecl GetRep(unsigned int objID, int& outRep)
 {
@@ -440,7 +414,7 @@ SERVER_API int __cdecl GetRep(unsigned int objID, int& outRep)
     return 0;
 }
 
-// Echoes the vibe back when Vibe::Verify passes.
+// Tests the vibe and returns it.
 // Retail: 0x06cf8c00
 SERVER_API int __cdecl GetSolarRep(unsigned int vibeID, int& outRep)
 {
@@ -453,8 +427,7 @@ SERVER_API int __cdecl GetSolarRep(unsigned int vibeID, int& outRep)
     return PUB_RESULT_NOT_FOUND;
 }
 
-// Live lookup. CEqObj only; the id is the archetype's nickname id; the archetype is not
-// null-tested.
+// -1 for an object without equipment.
 // Retail: 0x06cf8c30
 SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, unsigned int& outArchID)
 {
@@ -469,7 +442,7 @@ SERVER_API int __cdecl GetSolarArchetypeID(unsigned int objID, unsigned int& out
     return 0;
 }
 
-// Archetype::GetSolar, the nickname string, a bounded copy as SafeStrcpy does.
+// -1 when outName is too short.
 // Retail: 0x06cf8ca0
 SERVER_API int __cdecl GetSolarArchetypeNickname(char* outName, int maxLen, unsigned int archID)
 {
@@ -488,8 +461,7 @@ SERVER_API int __cdecl GetSolarArchetypeNickname(char* outName, int maxLen, unsi
     return -1;
 }
 
-// Live lookup. Solars only (through Cobject()); the id test is unmasked. The parent
-// nickname id is the object id, so a second live lookup doubles as the existence check.
+// -1 for an object that is no solar.
 // Retail: 0x06cf8d00
 SERVER_API int __cdecl GetSolarParent(const unsigned int& objIDRef, unsigned int& outParentID)
 {
@@ -509,7 +481,7 @@ SERVER_API int __cdecl GetSolarParent(const unsigned int& objIDRef, unsigned int
     return 0;
 }
 
-// outType is zeroed before the id test, so every failure path returns it zeroed.
+// 0 on a failure.
 // Retail: 0x06cf8da0
 SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType)
 {
@@ -517,14 +489,13 @@ SERVER_API int __cdecl GetType(unsigned int objID, unsigned int& outType)
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return PUB_RESULT_NOT_FOUND;
-    // Csimple() is the CSimple class guard.
     CSimple* cs = obj->Csimple();
     if (cs == nullptr) return 0;
     outType = cs->GetType();
     return 0;
 }
 
-// The id is the system's nickname id; an in-transit object reports 0 and returns 0.
+// 0 for an object between two systems.
 // Retail: 0x06cf8e00
 SERVER_API int __cdecl GetSystem(unsigned int objID, unsigned int& outSystemID)
 {
@@ -538,7 +509,7 @@ SERVER_API int __cdecl GetSystem(unsigned int objID, unsigned int& outSystemID)
     return 0;
 }
 
-// Live lookup. GetIndex is the engine instance handle passed to HardpointPosition.
+// -3 when the object has no such hardpoint.
 // Retail: 0x06cf8e70
 SERVER_API int __cdecl GetHardpoint(const unsigned int& objIDRef, const char* hpName,
                                      Vector* outPos, Matrix* outOrient)
@@ -550,7 +521,6 @@ SERVER_API int __cdecl GetHardpoint(const unsigned int& objIDRef, const char* hp
     return ok ? 0 : -3;
 }
 
-// Live lookup. One GetPhysicalRadius call fills radius and centre.
 // Retail: 0x06cf8ed0
 SERVER_API int __cdecl GetRadius(const unsigned int& objIDRef, float& outRadius, Vector& outCenter)
 {
@@ -563,7 +533,7 @@ SERVER_API int __cdecl GetRadius(const unsigned int& objIDRef, float& outRadius,
     return 0;
 }
 
-// Live lookup. "Burn radius" is GetAtmosphereRange.
+// The range of the atmosphere.
 // Retail: 0x06cf8f60
 SERVER_API int __cdecl GetBurnRadius(const unsigned int& objIDRef, float& outRadius, Vector& outCenter)
 {
@@ -577,7 +547,6 @@ SERVER_API int __cdecl GetBurnRadius(const unsigned int& objIDRef, float& outRad
     return 0;
 }
 
-// Live lookup.
 // Retail: 0x06cf9000
 SERVER_API int __cdecl GetMass(const unsigned int& objIDRef, float& outMass)
 {
@@ -588,9 +557,7 @@ SERVER_API int __cdecl GetMass(const unsigned int& objIDRef, float& outMass)
     return 0;
 }
 
-// Live lookup. The centre of mass is CObject::GetCenterOfMass, not the IObjInspect one. outCenter
-// is written only on success; the PUB_RESULT_INVALID_ARGUMENT and PUB_RESULT_NOT_FOUND returns
-// leave the caller's value as it is.
+// Not written on a failure.
 // Retail: 0x06cf9040
 SERVER_API int __cdecl GetCenterOfMass(const unsigned int& objIDRef, Vector& outCenter)
 {
@@ -598,15 +565,14 @@ SERVER_API int __cdecl GetCenterOfMass(const unsigned int& objIDRef, Vector& out
     if (!IsSetID(objIDRef)) return PUB_RESULT_INVALID_ARGUMENT;
     CSrvGameObject* obj = Server_LookupLiveObject(objIDRef);
     if (!obj) return PUB_RESULT_NOT_FOUND;
-    // An object that is no CObject returns PUB_RESULT_NOT_FOUND without writing outCenter
-    // (docs/retail_bugs_fixed.md, GA-204). The original calls through the zeroed CObject.
+    // GA-204 in docs/retail_bugs_fixed.md.
     CObject* cobj = obj->Cobj();
     if (cobj == nullptr) return PUB_RESULT_NOT_FOUND;
     outCenter = cobj->GetCenterOfMass();
     return 0;
 }
 
-// The PhySys call is gated on the physics body (BodyPtr); returns 0 either way.
+// Returns 0 even when the object has no physics body.
 // Retail: 0x06cf90b0
 SERVER_API int __cdecl AddImpulse(const unsigned int& objIDRef, const Vector& impulse, const Vector& point)
 {
@@ -622,8 +588,7 @@ SERVER_API int __cdecl AddImpulse(const unsigned int& objIDRef, const Vector& im
     return 0;
 }
 
-// Live lookup. Ships only; CShip::GetTarget, then the target's GetID. A non-ship returns -1.
-// The original calls CShip::GetTarget on the zeroed narrowing there.
+// -1 for an object that is no ship. Freelancer 1.1 crashes there.
 // Retail: 0x06cf9120
 SERVER_API int __cdecl GetTarget(const unsigned int& objIDRef, unsigned int& outTargetID)
 {
@@ -640,9 +605,7 @@ SERVER_API int __cdecl GetTarget(const unsigned int& objIDRef, unsigned int& out
     return 0;
 }
 
-// The id test is unmasked. A plain lookup (Server_FindObject) miss is PUB_RESULT_NOT_FOUND; then
-// Server_LookupLiveObject, whose reject of a destroyed object is -3; a non-CEqObj keeps
-// the initial PUB_RESULT_INVALID_ARGUMENT.
+// -3 for a destroyed object, PUB_RESULT_INVALID_ARGUMENT for one without equipment.
 // Retail: 0x06cf91a0
 SERVER_API int __cdecl GetVoiceID(const unsigned int& objIDRef, unsigned int& outVoiceID)
 {
@@ -660,9 +623,8 @@ SERVER_API int __cdecl GetVoiceID(const unsigned int& objIDRef, unsigned int& ou
     return 0;
 }
 
-// The system comes from the target, else from the sender (it is the system that is kept
-// and tested, not the object). A CEqObj sender supplies the default voice and costume,
-// and whenever that branch is taken captionIDs is zeroed.
+// The players in the system of the target, or else of the sender, hear it. null in costume and 0
+// in voiceID take those of the sender.
 // Retail: 0x06cf9230
 SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
                                  unsigned int voiceID, const Costume* costume,
@@ -671,7 +633,7 @@ SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
                                  float duration, bool interrupt)
 {
     if (textIDs == nullptr) return PUB_RESULT_INVALID_ARGUMENT;
-    if (textCount <= 0) return PUB_RESULT_INVALID_ARGUMENT;  // signed
+    if (textCount <= 0) return PUB_RESULT_INVALID_ARGUMENT;
 
     CSrvGameObject* lookupObj = nullptr;
     CStarSystem* system = nullptr;
@@ -715,9 +677,7 @@ SERVER_API int __cdecl SendComm(unsigned int senderID, unsigned int targetID,
     return 0;
 }
 
-// No id guard: a failed lookup returns PUB_RESULT_NOT_FOUND. JettisonCargo; 0 on success, -3 when
-// it reports OBJ_RESULT_NOT_FOUND. The plain lookup: an object destroyed earlier in the same
-// update is still found.
+// Also for an object destroyed in this update. -3 when the equipment does not exist.
 // Retail: 0x06cf9390
 SERVER_API int __cdecl JettisonEquipment(const unsigned int& objID,
                                           const unsigned short& equipID, const int& quantity)
@@ -728,24 +688,19 @@ SERVER_API int __cdecl JettisonEquipment(const unsigned int& objID,
     return (result != OBJ_RESULT_NOT_FOUND) ? 0 : -3;
 }
 
-// SpaceObj::Dock calls SpaceObj::ActivateEquipment, which is defined further down this
-// file.
 SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef, EQInfo* eqInfo);
 
-// EQINFO_TYPE_CRUISE = ToggleCruise, EQINFO_TYPE_SCAN_CARGO = ScanCargo,
-// EQINFO_TYPE_CLOAK = the first cloak, EQINFO_TYPE_DOCKING_LIGHTS = every docking light.
-// The EquipmentRtype names are this code's own; the values (-5/-2/-1/0) are the
-// original's.
+// Cruise, cargo scan, cloak or docking lights.
 // Retail: 0x06cf93f0
 SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef, EQInfo* eqInfo)
 {
     if (!IsSetID(objIDRef)) return EQUIPMENT_RTYPE_BAD_TYPE;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
-    if (!Server_FindObject(objIDRef, obj, system))                     // system out unused
+    if (!Server_FindObject(objIDRef, obj, system))
         return EQUIPMENT_RTYPE_INVALID;
 
-    switch (eqInfo->Type) // unsigned > 3 -> -1
+    switch (eqInfo->Type)
     {
     case EQINFO_TYPE_CRUISE:
         if (eqInfo->Count != 1) return EQUIPMENT_RTYPE_INVALID;
@@ -795,7 +750,6 @@ SERVER_API EquipmentRtype __cdecl ActivateEquipment(const unsigned int& objIDRef
     }
 }
 
-// A lookup miss and a non-CEqObj both return PUB_RESULT_NOT_FOUND.
 // Retail: 0x06cf95f0
 SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerator& enumerator)
 {
@@ -807,9 +761,7 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
         return PUB_RESULT_NOT_FOUND;
     CEqObj* const ceq = static_cast<CEqObj*>(raw);
 
-    // NotifyCargo is fed straight from the CECargo: its good id, count and id. An item
-    // whose Arch2Good is 0 is skipped, and the walk never stops early (NotifyCargo returns
-    // void).
+    // Items without a good are left out.
     EquipTraverser walk(EQUIP_TYPE_CARGO);
     CEquip* item = ceq->GetEquipManager().Traverse(walk);
     while (item != nullptr)
@@ -824,7 +776,7 @@ SERVER_API int __cdecl EnumerateCargo(const unsigned int& objID, CCargoEnumerato
     return 0;
 }
 
-// HoldSize minus GetCargoHoldRemaining, unrounded, then truncated.
+// Rounded down. The object must be a ship.
 // Retail: 0x06cf96d0
 SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsigned int& outOccupied)
 {
@@ -840,8 +792,8 @@ SERVER_API int __cdecl GetCargoSpaceOccupied(const unsigned int& objIDRef, unsig
     return 0;
 }
 
-// Ships only. No scanner returns PUB_RESULT_NOT_FOUND like a failed lookup; a destroyed scanner
-// returns -3; outs untouched on both.
+// -1 for an object that is no ship, -3 for a destroyed scanner. The ranges are not written on a
+// failure.
 SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& radarRange, int& cargoScanRange)
 {
     if (!IsSetID(objID)) return PUB_RESULT_INVALID_ARGUMENT;
@@ -854,14 +806,13 @@ SERVER_API int __cdecl GetScannerRange(unsigned int objID, int& radarRange, int&
     CEScanner const* const scanner =
         static_cast<CEScanner const*>(cs->GetEquipManager().FindFirst(EQUIP_TYPE_SCANNER));
     if (scanner == nullptr) return PUB_RESULT_NOT_FOUND;
-    // CEquip::IsDestroyed, not IsFunctioning.
     if (scanner->IsDestroyed()) return -3;
     radarRange = (int)(long)scanner->GetRadarRange();
     cargoScanRange = (int)(long)scanner->GetCargoScanRange();
     return 0;
 }
 
-// Planets and suns only (CSolar).
+// From the surface. 0 for an object that is no solar.
 // Retail: 0x06cf9800
 SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& objID, float& outRange)
 {
@@ -875,13 +826,12 @@ SERVER_API int __cdecl GetAtmosphereRange(const unsigned int& objID, float& outR
         return 0;
     }
     CSolar* const cs = static_cast<CSolar*>(raw);
-    // A positive range is reported minus the object's radius.
     float const atmo = cs->GetAtmosphereRange();
     outRange = atmo > 0.0f ? atmo - cs->GetRadius() : atmo;
     return 0;
 }
 
-// Live lookup. CEqObj only; prefers GetDockTarget and falls back to GetBase.
+// The dock target, or else the base.
 // Retail: 0x06cf9880
 SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, unsigned int& outTarget)
 {
@@ -905,9 +855,7 @@ SERVER_API int __cdecl GetDockingTarget(const unsigned int& objIDRef, unsigned i
     return 0;
 }
 
-// A zero id returns PUB_RESULT_NOT_FOUND, not PUB_RESULT_INVALID_ARGUMENT. One size test
-// guards the index into the docking-sphere vector. Name is the sphere's hardpoint string, Type
-// its type.
+// -3 for an invalid index.
 // Retail: 0x06cf9900
 SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, TerminalInfo& outInfo)
 {
@@ -925,8 +873,7 @@ SERVER_API int __cdecl GetTerminalInfo(const unsigned int& objIDRef, int index, 
     return 0;
 }
 
-// Loot only; the good comes from CLoot::ContentsArch, not null-tested. A zero id returns
-// PUB_RESULT_NOT_FOUND.
+// -1 for an object that is no loot.
 // Retail: 0x06cf99a0
 SERVER_API int __cdecl GetGoodID(const unsigned int& objIDRef, unsigned int& outGoodID)
 {
@@ -941,7 +888,7 @@ SERVER_API int __cdecl GetGoodID(const unsigned int& objIDRef, unsigned int& out
     return 0;
 }
 
-// Good2Arch with no entry guard; the out-param is written on failure too.
+// 0 in outArchID for an unknown good.
 SERVER_API int __cdecl GetArchetypeID(const unsigned int& goodID, unsigned int& outArchID)
 {
     unsigned int arch = Good2Arch(goodID);
@@ -949,7 +896,7 @@ SERVER_API int __cdecl GetArchetypeID(const unsigned int& goodID, unsigned int& 
     return (arch != 0) ? 0 : PUB_RESULT_NOT_FOUND;
 }
 
-// Solars only, whose type bits lie within the jump gate, airlock gate and jump hole bits.
+// -1 for an object that is no gate or jump hole.
 // Retail: 0x06cf9a40
 SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int& outSystemID, unsigned int& outGateID)
 {
@@ -967,7 +914,7 @@ SERVER_API int __cdecl GetJumpTarget(const unsigned int& objIDRef, unsigned int&
     return 0;
 }
 
-// Deactivating an object whose type has OBJ_AIRLOCK_GATE set is a no-op returning 0.
+// An airlock gate cannot be deactivated; the result is still 0.
 // Retail: 0x06cf9ac0
 SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int param)
 {
@@ -981,9 +928,7 @@ SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int pa
     return owner->ActivateObject(obj, activate, (unsigned int)param) ? 0 : -3;
 }
 
-// One ServerRequestSpaceScriptInfo (IClientArgs.h) handed to
-// IClient::SendServerRequestSpaceScript for clientID (Content's Act_CallThorn passes the
-// mission's player id). Neither the client interface nor the name is tested.
+// Starts a cutscene on the client. scriptName must not be null.
 // Retail: 0x06cf9b40
 SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Vector& pos,
                                           RequestSpaceScriptCameraMode cameraMode, unsigned int clientID,
@@ -1000,13 +945,9 @@ SERVER_API int __cdecl RequestSpaceScript(const unsigned int& objIDRef, const Ve
     return 0;
 }
 
-// Negative or NaN radius/clearance -> PUB_RESULT_INVALID_ARGUMENT. Each outer pass scans up to
-// 1024 objects within R (falling back to a scan with radius -1.0f over the planets when nothing is
-// found), then tries up to 10 random offsets of radius R placed by selectionType; an offset
-// collides when (distance - object radius) - clearance <= 0. After 10 collisions R doubles and the
-// outer pass repeats. An invalid selectionType returns the current result
-// (PUB_RESULT_INVALID_ARGUMENT on the first pass). x87 arithmetic is reproduced in double (53-bit
-// precision control).
+// Tries random places at the distance startRadius, and doubles the distance after 10 attempts.
+// selectionType limits the directions. startRadius must be greater than 0: the search does not
+// end when a place at distance 0 is occupied.
 // Retail: 0x06cf9bd0
 SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transform& baseTransform,
                                    const float& startRadius, const float& clearance,
@@ -1106,7 +1047,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
                 double const dx = (double)outPos.x - other.x;
                 double const dy = (double)outPos.y - other.y;
                 double const dz = (double)outPos.z - other.z;
-                double const dist = std::sqrt((dz * dz + dy * dy) + dx * dx); // summed z, y, x
+                double const dist = std::sqrt((dz * dz + dy * dy) + dx * dx);
                 double const gap = (dist - (double)otherRadius)
                                    - (double)clearance;
                 if (gap <= 0.0)
@@ -1128,10 +1069,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
     return result;
 }
 
-// Any hit in the radius scan means not empty. Otherwise a second scan (radius -1.0f, the
-// planets) tests each live object's atmosphere range against the distance. An unknown
-// system returns -1 with outEmpty true. x87 arithmetic is reproduced in double (53-bit
-// precision control).
+// Also tests the atmospheres of the planets. -1 and outEmpty = true for an unknown system.
 // Retail: 0x06cfa060
 SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector& pos,
                                   const float& radius, bool& outEmpty)
@@ -1148,7 +1086,7 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
     if (nearbyCount == 0)
     {
         searchRadius = UNLIMITED_SCAN_RADIUS;
-        system = SysDB_LookupSystem(systemIDRef);                      // looked up again
+        system = SysDB_LookupSystem(systemIDRef);
         if (system != nullptr)
         {
             unsigned int const planetCount =
@@ -1164,7 +1102,7 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
                     if (obj != nullptr)
                     {
                         other = obj->GetPosition();
-                        obj->GetAtmosphereRange(otherRadius);          // return ignored
+                        obj->GetAtmosphereRange(otherRadius);
                     }
                 }
                 double const dx = (double)pos.x - other.x;
@@ -1185,8 +1123,7 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
     return 0;
 }
 
-// The arrival location comes from CSrvSolar::ChooseSystemArrivalLocation, called on
-// whatever the gate object is. An in-transit ship goes through Server_TakeInTransit.
+// The ship arrives at the gate. It can come from another system or from between two systems.
 // Retail: 0x06cfa220
 SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& gateID)
 {
@@ -1215,10 +1152,8 @@ SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& ga
     return 0;
 }
 
-// A zero system id parks the object in transit (Server_PushInTransit). Within the same
-// system the raw CObject (under the CLASS_OBJECT test, not null-tested after) is moved
-// with BeamObject. Otherwise it is added to the target system and a CShip gets
-// SetControlExclusion(0). Always returns 0 past the lookup.
+// systemID 0 keeps the object between two systems. A ship that changes the system can be
+// controlled again.
 // Retail: 0x06cfa370
 SERVER_API int __cdecl Relocate(const unsigned int& objID, const unsigned int& systemID,
                                  const Vector& pos, const Matrix& orient)
@@ -1259,8 +1194,8 @@ SERVER_API int __cdecl Relocate(const unsigned int& objID, const unsigned int& s
     return 0;
 }
 
-// Neither cast is tested. Across systems the ship is moved to the dock's system at the
-// origin with an identity orientation before CStarSystem::Launch.
+// launchObjID is the ship. When it is in another system, it is moved to the system of the dock
+// first. Both must have the right class.
 // Retail: 0x06cfa520
 SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned int& dockObjID,
                                int launchType)
@@ -1292,23 +1227,18 @@ SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned in
     return 0;
 }
 
-// No mask check, and a failed lookup returns 0 (not PUB_RESULT_INVALID_ARGUMENT or
-// PUB_RESULT_NOT_FOUND); otherwise the result of IObjAffect::RequestEvent.
+// 0 for an unknown object, otherwise the result of RequestEvent.
 // Retail: 0x06cfa6b0
 SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int& targetID)
 {
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return 0;
-    // The third argument is the address of four zero bytes.
     static unsigned const zeroSecondID = 0;
     return obj->RequestEvent(REQUEST_EVENT_DOCK, &targetID, &zeroSecondID, true, nullptr);
 }
 
-// A failed ship lookup still falls through to the host part; an object that is no ship
-// skips the request answer. For a CShip, every follower watcher with a behaviour manager
-// gets EVENT_DOCK_REQUEST while the target resolves. A host that is no CSrvEqObj (loot,
-// a munition, an asteroid) has no dock queue: the request is refused with -3.
-// DequeueDockRequest's bool is ignored.
+// The answer of a dock to a ship. The followers of the ship are told, too. -3 when targetID
+// cannot be a dock.
 // Retail: 0x06cfa6e0
 SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targetID,
                              int dockPort, DockHostResponse dockHostResponse)
@@ -1328,7 +1258,7 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
         EQInfo dockEquip;
         dockEquip.Type = EQINFO_TYPE_DOCKING_LIGHTS;
         dockEquip.On = dockHostResponse == DOCK_HOST_RESPONSE_PROCEED || dockHostResponse == DOCK_HOST_RESPONSE_BUSY;
-        ActivateEquipment(shipID, &dockEquip);                          // result ignored
+        ActivateEquipment(shipID, &dockEquip);
 
         if (dockHostResponse == DOCK_HOST_RESPONSE_BUSY) return result;
 
@@ -1346,8 +1276,6 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
                 CSrvGameObject* const target = Server_LookupLiveObject(targetID);
                 if (target == nullptr) continue;
 
-                // The behaviour manager reads the ship id, the target id, the target's type
-                // bits & 0x120 and the port flag.
                 BehaviorDockRequestEvent block;
                 memset(&block, 0, sizeof(block));
                 block.ShipID = shipID;
@@ -1381,10 +1309,8 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
     return 0;
 }
 
-// Past the mask checks it always returns -2. Server_FindLiveObject's result is ignored. An
-// object that is no ship, a host in transit (no owning system) and a dock port that is no
-// docking sphere of the host refuse the request. TERM_MOOR_SMALL/MEDIUM/LARGE are moors,
-// everything else lands.
+// Docks without a flight. INSTANT_DOCK_RESULT for all valid ids, also when the request is
+// refused.
 // Retail: 0x06cfa8d0
 SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned int& targetID,
                                     int dockPort)
@@ -1446,7 +1372,7 @@ SERVER_API int __cdecl FormationResponse(const unsigned int& objID, FormationRty
     return 0;
 }
 
-// FormationResponse with REQUEST_EVENT_TRADELANE.
+// The object must be a ship.
 // Retail: 0x06cfaa50
 SERVER_API int __cdecl LaneResponse(const unsigned int& objID, DockHostResponse response)
 {
@@ -1458,7 +1384,6 @@ SERVER_API int __cdecl LaneResponse(const unsigned int& objID, DockHostResponse 
     return 0;
 }
 
-// Live lookup. The id is tested against 0 unmasked.
 // Retail: 0x06cfaab0
 SERVER_API int __cdecl GetRelativeHealth(const unsigned int& objIDRef, float& outRatio)
 {
@@ -1470,7 +1395,7 @@ SERVER_API int __cdecl GetRelativeHealth(const unsigned int& objIDRef, float& ou
     return 0;
 }
 
-// The range tests reject NaN as well (unordered compares). The id test is unmasked.
+// ratio must be between 0 and 1.
 // Retail: 0x06cfaaf0
 SERVER_API int __cdecl SetRelativeHealth(const unsigned int& objIDRef, float ratio)
 {
@@ -1483,7 +1408,6 @@ SERVER_API int __cdecl SetRelativeHealth(const unsigned int& objIDRef, float rat
     return 0;
 }
 
-// Live lookup. One GetStatus call fills both outs.
 // Retail: 0x06cfab50
 SERVER_API int __cdecl GetHealth(const unsigned int& objIDRef, float& outCurrent, float& outMax)
 {
@@ -1495,7 +1419,6 @@ SERVER_API int __cdecl GetHealth(const unsigned int& objIDRef, float& outCurrent
     return 0;
 }
 
-// Live lookup. One GetShieldStatus call fills all three outs.
 // Retail: 0x06cfabb0
 SERVER_API int __cdecl GetShieldHealth(const unsigned int& objIDRef, float& outCurrent,
                                         float& outMax, bool& outActive)
@@ -1507,7 +1430,7 @@ SERVER_API int __cdecl GetShieldHealth(const unsigned int& objIDRef, float& outC
     return 0;
 }
 
-// Live lookup. Solars only.
+// -1 for an object that is no solar.
 // Retail: 0x06cfac00
 SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& objIDRef,
                                                 unsigned int& outNext, unsigned int& outPrev)
@@ -1525,8 +1448,7 @@ SERVER_API int __cdecl GetTradelaneNextAndPrev(const unsigned int& objIDRef,
     return 0;
 }
 
-// The id test is unmasked. CSrvEqObj::LightFuse is called on the looked-up wrapper
-// without re-narrowing.
+// The object must have equipment.
 // Retail: 0x06cfac70
 SERVER_API int __cdecl LightFuse(const unsigned int& objIDRef, const char* fuseName, float delay)
 {
@@ -1543,24 +1465,5 @@ SERVER_API int __cdecl LightFuse(const unsigned int& objIDRef, const char* fuseN
 } // namespace SpaceObj
 } // namespace pub
 
-// CDeadReckonedVector -- declared once, in DeadReckonedVector.h. Its members (copy
-// constructor, operator=, CalcError, GetSample, NormalizeProjectedPosition,
-// NormalizeTrackedPosition) are the header's inline bodies; this module defines nothing
-// for it.
-
-// CRemotePhysicsSimulation -- declared once in Pub.h; the class is Common.dll's.
-// The eight members every module gets (copy constructor, operator=, CalcPositionError,
-// GetLatestUpdate, GetSample, GetSampleCount, GetSimulationTime, SetLogging) are inline in
-// that header (SHARED_INLINE_API). The seven Common-only members resolve through
-// Common.lib, as Server.dll imports them; their only bodies are in
-// src/Game/Common/Physics/RemotePhysics.cpp. Do not add a body for any of them to this file.
-
-// COwnerList<pub::SpaceObj::CargoDesc> -- the template's members are defined in Pub.h.
-// This explicit instantiation makes Server.dll export the members the original exports:
-// the constructor, copy constructor, destructor, operator= and free. The vtable is the one
-// original export this cannot emit.
+// Exports the members of this template from the server.
 OWNERLIST_CARGODESC_EXPORTS
-
-// CMD5Hash, IClient, IServerImpl, CDeadReckonedVector, pub::AI::CContentCallback: their
-// Server.dll exports come from the declarations themselves (MD5HASH_API, RPC_ICLIENT_API,
-// SERVER_API, SHARED_INLINE_API). No linker /EXPORT aliases.

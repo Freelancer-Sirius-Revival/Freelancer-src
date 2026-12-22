@@ -1,12 +1,10 @@
-// CObjectList, the object list CStarSystem keeps per object kind: counting, the sphere
-// search, the lookup by id and the per-step update of the list's objects.
+// CObjectList: the objects of one kind in a system.
 //
 // Retail: Server.dll, class ObjectList.
 
 #include "SrvGameObject.h"
 #include "Server/StarSystem.h"
 
-// Counts the objects whose type bits intersect mask.
 // Retail: 0x06cf5130
 unsigned int CObjectList::CountType(unsigned int mask) const
 {
@@ -19,9 +17,7 @@ unsigned int CObjectList::CountType(unsigned int mask) const
     return count;
 }
 
-// Collects the ids of the matching objects within radius of pos. A negative radius takes
-// every matching object without a distance test. The squared radius is rounded to float;
-// the distance (dx*dx + dz*dz) + dy*dy stays in double (extended precision on the x87).
+// The ids of the objects within radius of pos, at most maxCount. A negative radius takes all.
 // Retail: 0x06cf5020
 unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int maxCount,
                                            Vector const* pos, float radius,
@@ -72,7 +68,6 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
     return count;
 }
 
-// The first node whose GetID() matches, or null.
 // Retail: 0x06cf4f00
 MetaNode<CSrvGameObject>* CObjectList::FindByID(unsigned int id) const
 {
@@ -88,7 +83,7 @@ MetaNode<CSrvGameObject>* CObjectList::FindByID(unsigned int id) const
     return node;
 }
 
-// Unlink expired objects immediately. The system deletes them after the other lists run.
+// Objects that have ended go to deferred. The system deletes them later.
 // Retail: 0x06cf4f40
 void CObjectList::Tick(float dt, CObjectList* deferred)
 {

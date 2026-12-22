@@ -1,4 +1,4 @@
-// The exported CAccount class: the account folder, forced logout and character names.
+// CAccount: the account folder, the names of its characters and the forced logout.
 //
 // Retail: Server.dll, class CAccount.
 
@@ -14,7 +14,7 @@
 #include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h"
-#include "DALib/MD5Hash.h"      // MD5HASH_API: Server.dll exports the class's implicit members
+#include "DALib/MD5Hash.h"      // MD5HASH_API: Server.dll exports the members of the class.
 #include "ServerInternal.h"
 #include <windows.h>
 #include <cstdlib>
@@ -30,12 +30,7 @@
 
 #pragma comment(lib, "winmm.lib")
 
-// Forward declaration for IClient (defined in IClient.h)
 class IClient;
-
-// ===========================================================================
-// CAccount class implementation
-// ===========================================================================
 
 // Retail: 0x06d567d0
 CAccount::CAccount()
@@ -54,9 +49,8 @@ CAccount::~CAccount()
 {
 }
 
-// Reads the name from the XOR-coded "name" file (constant key), then the "banned" and
-// "admin" marker files; an absent marker leaves the constructor's value. The folder is not
-// stored: DirectoryPath is written only at login (PlayerData::LoginAccount).
+// The file "name" holds the name, encoded with XOR; the files "banned" and "admin" only have to
+// exist. Does not store the folder: the login sets DirectoryPath.
 // Retail: 0x06d56940
 void CAccount::InitFromFolder(const char* folderPath)
 {
@@ -68,7 +62,6 @@ void CAccount::InitFromFolder(const char* folderPath)
         unsigned short raw[ACCOUNT_NAME_FILE_CHARS];
         wchar_t decoded[ACCOUNT_NAME_FILE_CHARS + 1];
         size_t const count = fread(raw, sizeof(raw[0]), ACCOUNT_NAME_FILE_CHARS, file);
-        // decoded has a spare slot for the terminator of a full 0x400-character read.
         decoded[count] = L'\0';
         fclose(file);
         unsigned short const xorKey = AccountNameFileXorKey();
@@ -94,7 +87,7 @@ void CAccount::InitFromFolder(const char* folderPath)
     }
 }
 
-// Disconnects the logged-in client. The stored id is not cleared.
+// ClientID stays set until the client has gone.
 // Retail: 0x06d56dd0
 void CAccount::ForceLogout()
 {
@@ -105,8 +98,7 @@ void CAccount::ForceLogout()
     g_ClientInterface->DisconnectClient(ClientID);
 }
 
-// The first list entry whose "<hash>.fl" matches charID (case-insensitive compare) has its
-// save file unlinked and is erased.
+// Deletes the file of the character and removes its name.
 // Retail: 0x06d56bd0
 void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID)
 {

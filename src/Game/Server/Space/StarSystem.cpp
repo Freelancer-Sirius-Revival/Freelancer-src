@@ -1,7 +1,6 @@
-// StarSystem, the server's runtime star system: construction and loading, adding and removing
-// players, the per-frame update, object lookups, unloading, and the SysDB table and stepping.
-// Object creation, destruction and collisions are in StarSystemObjects.cpp; docking, client
-// notifications and cargo are in StarSystemEvents.cpp.
+// CStarSystem: loading and unloading, players entering and leaving, the update, the search for
+// objects, and the table SysDB. StarSystemObjects.cpp has the objects, StarSystemEvents.cpp has
+// docking, the messages to the clients and cargo.
 //
 // Retail: Server.dll, Server\space\StarSys.cpp, class StarSystem.
 
@@ -57,8 +56,7 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // The radius round each player ship within which UpdateNearShips updates the system's
-    // objects ([Server] object_update_radius of decomp_extended.ini).
+    // [Server] object_update_radius of decomp_extended.ini
     float s_ObjectUpdateRadius = DEFAULT_OBJECT_UPDATE_RADIUS;
 
     const DecompExtended::Key STAR_SYSTEM_KEYS[] = {
@@ -73,9 +71,7 @@ namespace
 
     DecompExtended::Registration s_StarSystemKeysRegistration(STAR_SYSTEM_KEYS);
 
-    // The multiplayer collision filter CStarSystem::Init installs into
-    // PhySys::g_CollisionFilter. Collides when either side's client object is a munition (beam
-    // or guided: CLASS_MUNITION).
+    // In multiplayer only munitions collide on the server.
     // Retail: 0x06d06c30
     IVP_BOOL __cdecl StarSystem_MPCollisionFilter(IVP_Real_Object* a, IVP_Real_Object* b)
     {
@@ -105,11 +101,6 @@ namespace
     }
 } // namespace
 
-// ===========================================================================
-// StarSystem's constructors, destructor and SysDB init.
-// ===========================================================================
-
-// The ten CObjectLists get m_UseHeap = 1. The system info is set on the map's copy by Init.
 // Retail: 0x06d06ce0
 CStarSystem::CStarSystem()
     : m_SystemInfo(nullptr),
@@ -124,7 +115,6 @@ Universe::ISystem* __thiscall CStarSystem::GetZoneDB()
     return m_SystemInfo;
 }
 
-// The mask is ignored.
 // Retail: 0x06d06e90
 ISpatialPartition* __thiscall CStarSystem::GetBucket(unsigned typeMask)
 {
@@ -142,20 +132,17 @@ void CStarSystem::Init(unsigned int systemID)
     }
 }
 
-// Shares client solars and asteroid fields in single player. Multiplayer loads them from disk.
+// Single player uses the solars and asteroid fields of the client.
 // Retail: 0x06d06ed0
 void CStarSystem::Load()
 {
     if (Loaded)
         return;
 
-    // The system's nickname id.
     unsigned int const systemID = m_SystemInfo->NicknameID;
 
     PhySys::Startup(systemID);
 
-    // Single player wraps the solars the client already built and mirrors its asteroid
-    // fields.
     if (SinglePlayer())
     {
         LoadSolars();
@@ -166,11 +153,9 @@ void CStarSystem::Load()
         char systemINIPath[MAX_PATH];
         Universe::GetFilename(systemINIPath, m_SystemInfo->File.Value);
 
-        // Both results dropped.
         CmnAsteroid::Load(systemID);
         SrvAsteroid::SrvAsteroid_LoadSystem(systemID, systemINIPath);
 
-        // Every [Object] section goes to LoadObject, its result dropped.
         INIReader reader;
         if (reader.Open(systemINIPath, false))
         {
@@ -182,7 +167,6 @@ void CStarSystem::Load()
         }
     }
 
-    // The BSP spatial partition over the solars.
     m_Spatial = NewSpatial("BSP");
     if (m_Spatial != nullptr)
     {
@@ -202,19 +186,17 @@ void CStarSystem::Load()
 
     Loaded = true;
 
-    // "This system is now loaded".
     unsigned int eventData = systemID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_LOADED, &eventData);
 }
 
-// Clears Loaded before notifying controllers and releasing the system's objects.
+// Loaded is false before the controllers hear of it.
 // Retail: 0x06d07130
 void CStarSystem::Shutdown()
 {
     if (!Loaded)
         return;
 
-    // Cleared before the event goes out.
     Loaded = false;
 
     unsigned int systemID = m_SystemInfo->NicknameID;
@@ -223,7 +205,6 @@ void CStarSystem::Shutdown()
     Unload();
 }
 
-// Wraps the client's solars and retains a separate reference for each server wrapper.
 // Retail: 0x06d07170
 void CStarSystem::LoadSolars()
 {
@@ -232,7 +213,7 @@ void CStarSystem::LoadSolars()
     {
         do
         {
-            // The walk's own reference; AttachExisting takes the wrapper's.
+            // AttachExisting takes its own reference.
             obj->AddRef();
             ::CSrvSolar* const wrapper = new ::CSrvSolar();
 
@@ -256,46 +237,33 @@ void CStarSystem::LoadSolars()
           "failed to find any solar objects\n");
 }
 
-// ===========================================================================
-// Wrapper disposal during system unload.
-// Each list releases its objects before freeing its nodes.
-// ===========================================================================
-
 // Helpers local to this file.
 namespace
 {
-    // The per-object disposal: a delete through the wrapper's CBase sub-object, which
-    // destroys and frees the whole wrapper.
     void StarSystem_DeleteObject(CSrvGameObject* obj)
     {
         delete static_cast<CBase*>(obj);
     }
 } // namespace
 
-// Loads the system if needed, adds an observer and synchronises existing objects.
+// Loads the system when necessary. In multiplayer the player gets the solars at once; ships and
+// loot follow through his CObserver.
 // Retail: 0x06d07e20
 void CStarSystem::AddPlayer(unsigned int sessionID)
 {
-    // Tests for zero here, while Load()'s own guard compares against 1.
     if (!Loaded)
         Load();
 
-    // The id is tested with IsSetID, not against zero: an id with only the top two bits set is
-    // rejected too.
     if (!IsSetID(sessionID))
         return;
 
-    // The CObserver is built on the stack, copied to the back of the list and the temporary
-    // destroyed at the end of this block.
     {
         CObserver temp(sessionID);
         m_Players.push_back(temp);
     }
 
-    // The live element, kept for every pass below.
     CObserver* const view = &m_Players.back();
 
-    // The multiplayer-only head is SKIPPED in single player.
     bool const single = SinglePlayer();
 
     if (!single)
@@ -306,24 +274,20 @@ void CStarSystem::AddPlayer(unsigned int sessionID)
     SyncLootToPlayer(view, sessionID, single);
 }
 
-// AddPlayer's multiplayer solar pass: SendSystemID, then per solar its create or damage
-// list, reputation, gun targets and activation states.
+// The client has the static solars already and gets only their damage; dynamic solars are
+// created. Then follow the reputation, the gun targets and the activations.
 void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 {
-    // m_SystemInfo is read unguarded.
     g_Players.SendSystemID(sessionID, m_SystemInfo->NicknameID);
 
-    // Unchecked raw slot; read back only by the AttitudeTowards call below.
     int const playerRep = g_Players[sessionID].RepVibe;
 
-    // The walk is skipped when CountType finds nothing.
     SystemListNode* const solarHead = m_Solars.m_Head;
     if (m_Solars.CountType(ALL_OBJECT_TYPES) != 0)
     {
         for (SystemListNode* solarNode = solarHead; solarNode != nullptr;
              solarNode = solarNode->Next)
         {
-            // node->Data dereferenced unguarded.
             CSrvGameObject* const obj = solarNode->Data;
 
             CObject* raw = const_cast<CObject*>(obj->Cobject());
@@ -331,7 +295,6 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
 
             if (solar != nullptr && solar->IsDynamic())
             {
-                // A DYNAMIC solar gets CREATESOLAR and skips the damage list.
                 CSolarCreateInfo info;
                 CSolarCreateInfoFill(&info, solar);
                 info.MarkedBy = obj->IsMarkedBy(sessionID);
@@ -339,8 +302,6 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             }
             else
             {
-                // Everything else, a static solar included: its damage list, sent
-                // only when non-empty.
                 DamageList damage;
                 damage.SetCause(DamageCause::INITIAL_SYNC);
                 obj->GetDamageList(damage, 1.0f);
@@ -350,11 +311,9 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 }
             }
 
-            // The rest only for a solar, dynamic or not.
             if (solar == nullptr)
                 continue;
 
-            // SETREPUTATION for the solar's vibe.
             ServerSetReputationInfo rep;
             rep.Rank = 0;
             rep.Relations = nullptr;
@@ -367,8 +326,6 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                                                false);
             g_ClientInterface->SendServerSetReputation(sessionID, rep);
 
-            // Each functioning gun's target. No CEGun::Cast: the traverser's mask
-            // already selects guns.
             EquipTraverser walk(EQUIP_TYPE_GUN);
             for (CEquip* equip = solar->GetEquipManager().Traverse(walk);
                  equip != nullptr;
@@ -389,7 +346,6 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
                 g_ClientInterface->SendCommonSetTarget(sessionID, msg);
             }
 
-            // One ACTIVATEOBJECT per active entry.
             std::vector<bool> states;
             if (!solar->GetActivateState(states))
                 continue;
@@ -408,7 +364,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
     }
 }
 
-// Ships: single player sends CREATESHIP at once; multiplayer only tracks the live ones.
+// Single player sends the ships at once; in multiplayer the observer does it later.
 void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, bool single)
 {
     SystemListNode* shipNode = m_Ships.m_Head;
@@ -436,7 +392,6 @@ void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, boo
     }
 }
 
-// Loot, counted the same way; both branches return at once on a zero count.
 void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool single)
 {
     SystemListNode* const lootHead = m_Loot.m_Head;
@@ -446,8 +401,7 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
 
     if (single)
     {
-        // Single player: one CREATELOOT for all of it. OwnerID stays 0 here (the
-        // observer's per-object path is the one that copies the loot's owner).
+        // The owner of the loot is not sent here.
         std::vector<CSrvGameObject*> lootObjs;
         lootObjs.reserve(lootCount);
         std::vector<ServerLootDesc> descs;
@@ -494,12 +448,10 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
     }
 }
 
-// The first half of both system-exit entry points (PlayerSwitchedOut and
-// PlayerDB_LeaveSystem).
+// Also destroys the ships of the player.
 // Retail: 0x06d08740
 void CStarSystem::RemovePlayer(unsigned int sessionID)
 {
-    // (a) Remove this session's view (one match only).
     for (std::list<CObserver>::iterator view = m_Players.begin(); view != m_Players.end(); ++view)
     {
         if (view->GetPlayerID() != sessionID)
@@ -508,8 +460,6 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
         break;
     }
 
-    // (b) Destroy every live ship this session owns. The next node is read after the
-    //     destroy. Every object on this list is a CSimple.
     SystemListNode* node = nullptr;
     for (;;)
     {
@@ -525,13 +475,12 @@ void CStarSystem::RemovePlayer(unsigned int sessionID)
     }
 }
 
-// Flushes visits before announcing the exit. Single player also unloads the system.
+// Single player also unloads the system.
 // Retail: 0x06d087f0
 void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSystemID)
 {
     RemovePlayer(sessionID);
 
-    // The raw slot.
     g_Players[sessionID].FlushPendingVisits();
 
     if (destSystemID != 0)
@@ -543,7 +492,6 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
     }
 
-    // Single player: the system turns itself off.
     if (!SinglePlayer() || !Loaded)
         return;
 
@@ -553,11 +501,10 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
     Unload();
 }
 
-// Updates remote physics, then forwards the sample to observers other than the sender.
+// A client reports the position of an object. The other players get it.
 // Retail: 0x06d0bbc0
 void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionID)
 {
-    // Find the ship; its CSimple Id is read without a test on the (& 3) narrowing.
     CSimple* ship = nullptr;
     SystemListNode* node = nullptr;
     for (;;)
@@ -572,7 +519,6 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
 
     PhySys::RCSet(ship, info.Position, info.Orientation, info.Timestamp);
 
-    // The update narrows the timestamp to float.
     CommonUpdateObjectInfo rec;
     rec.ObjectID = info.ObjectID;
     rec.Orientation = info.Orientation;
@@ -581,7 +527,6 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
     BitCopy(rec.Throttle, info.Throttle);
     rec.State = info.State;
 
-    // Every player but the sender.
     for (CObserver& view : m_Players)
     {
         if (view.GetPlayerID() == sessionID)
@@ -590,9 +535,6 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
     }
 }
 
-// The `Server` export is the IServerImpl object, defined in IServerImpl.cpp.
-
-// The players whose id is not excludeID.
 // Retail: 0x06d0bcb0
 unsigned int CStarSystem::CountPlayers(unsigned int excludeID) const
 {
@@ -607,22 +549,20 @@ unsigned int CStarSystem::CountPlayers(unsigned int excludeID) const
     return count;
 }
 
-// Ships take the first slots in the output buffer. Solars fill the remaining space.
+// Ships first, then solars, at most maxCount ids.
 // Retail: 0x06d0bcd0
 unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCount, Vector const* pos,
                                       float radius, unsigned int typeMask)
 {
     unsigned int count = 0;
 
-    // Ships first.
     if ((typeMask & OBJ_SHIP_MASK) != 0)
         count = m_Ships.CollectInSphere(outIDs, maxCount, pos, radius, typeMask);
 
     if ((typeMask & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
         return count;
 
-    // A radius that is not strictly positive walks the solar list instead of the spatial
-    // bucket, into what is left of the buffer.
+    // The spatial partition needs a radius.
     if (!(radius > 0.0f))
     {
         count += m_Solars.CollectInSphere(outIDs + count, maxCount - count, pos, radius, typeMask);
@@ -633,8 +573,6 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
     if (bucket == nullptr)
         return count;
 
-    // Up to 2048 hits; the query's return value is not used, the count is read back from
-    // the block.
     Geometry::Sphere sphere;
     sphere.center = *pos;
     sphere.radius = radius;
@@ -643,7 +581,6 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
     found.Count = 0;
     bucket->QuerySphere(&sphere, &found);
 
-    // Each hit while the buffer has room; a non-zero GetType result skips it.
     for (unsigned int index = 0; index < found.Count; ++index)
     {
         if (count >= maxCount)
@@ -660,11 +597,8 @@ unsigned int CStarSystem::ScanObjects(unsigned int* outIDs, unsigned int maxCoun
     return count;
 }
 
-// Update's tail (after the per-player view update): consume Common's changed-affiliation
-// map (null while empty; the old affiliation is never read). A client in a ship is
-// announced to every view of this system that sees the ship; one without a ship gets
-// (client, 0, affiliation). The map is Common's single global, so the first system updated
-// in a frame consumes it and the others see null.
+// The map belongs to all systems: the first system in a frame empties it, so only its players
+// hear of the changes.
 void CStarSystem::SendChangedAffiliations()
 {
     std::map<unsigned int, unsigned int>* const changed =
@@ -700,8 +634,7 @@ void CStarSystem::SendChangedAffiliations()
     changed->clear();
 }
 
-// Players can share nearby objects and queue several docks at one solar. Keep the
-// first occurrence of each object so it advances once per step (GA-071).
+// Updates the solars near a player, and each only once (GA-071).
 void CStarSystem::UpdateNearShips(float step)
 {
     ISpatialPartition* const bucket = GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
@@ -745,7 +678,6 @@ void CStarSystem::UpdateNearShips(float step)
             IObjRW* const item = static_cast<IObjRW*>(scan.Items[index]);
             if (item == nullptr)
                 continue;
-            // Remove every later copy of the item (GA-071).
             for (int later = index + 1; later < count; ++later)
             {
                 if (scan.Items[later] != item)
@@ -767,7 +699,7 @@ void CStarSystem::UpdateNearShips(float step)
     }
 }
 
-// Expired objects stay on the deferred list until every object list has run.
+// Dead objects wait in m_Deferred until all lists have run.
 void CStarSystem::UpdateObjects(float step)
 {
     m_Ships.Tick(step, &m_Deferred);
@@ -783,8 +715,8 @@ void CStarSystem::UpdateObjects(float step)
     m_MedAsteroids.Tick(step, &m_Deferred);
 }
 
-// Multiplayer splits long intervals into steps of at most 200 ms. Each observer
-// receives the full interval once, even when no simulation step runs.
+// Multiplayer splits the time into steps of at most MAX_MP_STEP_SECONDS. The observers get the
+// whole time once.
 // Retail: 0x06d0be50
 unsigned int CStarSystem::Update(float dt)
 {
@@ -805,7 +737,7 @@ unsigned int CStarSystem::Update(float dt)
         if (!m_DockQueue.empty())
             ProcessDockQueue();
 
-        // Docking can remove the last player. Single player runs physics on the client.
+        // Docking can remove the last player. In single player the client runs the physics.
         if (!SinglePlayer() && !m_Players.empty())
             StepPhysics(step);
 
@@ -819,7 +751,7 @@ unsigned int CStarSystem::Update(float dt)
     return steps;
 }
 
-// Each removal invalidates the traversal position. Restart at the new head.
+// Remove makes the position invalid, so the search starts again.
 void CStarSystem::DeleteDeferredObjects()
 {
     SystemListNode* node = nullptr;
@@ -830,20 +762,17 @@ void CStarSystem::DeleteDeferredObjects()
     }
 }
 
-// Finish the dock requests before removing the players who landed.
+// All requests are finished before the players who have landed are removed.
 void CStarSystem::ProcessDockQueue()
 {
-    // The players whose ships land this step.
     std::list<unsigned int> landed;
 
-    // An entry queued during the walk is visited too.
     for (SystemDockEntry& entry : m_DockQueue)
     {
         CSrvGameObject* const obj = SystemDockEntry::WatchedObject(entry.Object);
         CSrvGameObject* const dockTarget = SystemDockEntry::WatchedObject(entry.Target);
 
-        // A ship deleted after it was queued (destroyed in the same step) has cleared its
-        // watcher; its entry is dropped.
+        // destroyed in the same step
         if (obj == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -853,8 +782,7 @@ void CStarSystem::ProcessDockQueue()
             continue;
         }
 
-        // The target's id, but only when its CEqObj has no docking base. Every producer
-        // passes a CEqObj-backed wrapper or no target.
+        // only for a target without a base
         unsigned int targetID = 0;
         if (dockTarget != nullptr)
         {
@@ -866,9 +794,6 @@ void CStarSystem::ProcessDockQueue()
 
         if (entry.Land)
         {
-            // Every player in the system is told (FLPACKET_SERVER_LAND, and the
-            // multiplayer autosave of the owner's slot). The object id is re-read for
-            // each view.
             for (CObserver& view : m_Players)
             {
                 unsigned int objID = obj->GetID();
@@ -885,7 +810,6 @@ void CStarSystem::ProcessDockQueue()
             unsigned int const owner = obj->Csimple()->GetOwnerPlayer();
             if (owner == 0)
             {
-                // Nobody owns it, it just goes.
                 obj->Destroy(DESTROY_VANISH, 0);
             }
             else
@@ -904,8 +828,6 @@ void CStarSystem::ProcessDockQueue()
         }
     }
 
-    // Every collected player leaves the system; in single player the system
-    // is also shut down.
     for (unsigned int playerID : landed)
     {
         RemovePlayer(playerID);
@@ -918,11 +840,8 @@ void CStarSystem::ProcessDockQueue()
     m_DockQueue.clear();
 }
 
-// Update's multiplayer step, while the system has players: the beams move, PhySys steps
-// the system, then the collision pass.
 void CStarSystem::StepPhysics(float curStep)
 {
-    // Every object on m_Beams is a beam.
     SystemListNode* beamNode = nullptr;
     while (m_Beams.Traverse(beamNode, true))
     {
@@ -938,7 +857,6 @@ void CStarSystem::StepPhysics(float curStep)
     ProcessCollisions();
 }
 
-// Matches the solar nickname ID in list order.
 // Retail: 0x06d0c7e0
 CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
 {
@@ -952,14 +870,13 @@ CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
         CSrvGameObject* const obj = node->Data;
         CObject const* const raw = obj->Cobject();
         CSolar const* const solar = ObjectCast<CSolar>(raw, CObject::CLASS_SOLAR);
-        // The solar list holds only solars.
         if (solar->GetNickname().ID == *nicknameID)
             found = obj;
     }
     return found;
 }
 
-// The lists in order, first hit wins. m_Beams is not searched.
+// Does not search m_Beams.
 // Retail: 0x06d0c840
 CSrvGameObject* CStarSystem::FindObject(unsigned int id)
 {
@@ -981,8 +898,7 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id)
     return (node != nullptr) ? node->Data : nullptr;
 }
 
-// A mask of -1 searches everything; otherwise the FIRST matching test picks
-// one list.
+// typeMask selects one list, the first that fits.
 // Retail: 0x06d0c8d0
 CSrvGameObject* CStarSystem::FindObject(unsigned int id, unsigned int typeMask)
 {
@@ -1013,7 +929,6 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id, unsigned int typeMask)
     return (node != nullptr) ? node->Data : nullptr;
 }
 
-// Forwards to FindObject.
 // Retail: 0x06d0dd40
 IObjRW* __thiscall CStarSystem::FindByID(unsigned const* objectID)
 {
@@ -1023,8 +938,6 @@ IObjRW* __thiscall CStarSystem::FindByID(unsigned const* objectID)
 // Helpers local to this file.
 namespace
 {
-    // Two passes over each list: pass 1 deletes every non-null Data (without clearing it),
-    // pass 2 frees the nodes and zeroes Head/Tail.
     void StarSystem_DeleteBlock(CObjectList& list)
     {
         SystemListNode* node = nullptr;
@@ -1048,11 +961,10 @@ namespace
     }
 } // namespace
 
-// Releases observers before objects, then shuts down physics after the asteroid fields.
+// The observers go before the objects, physics goes last.
 // Retail: 0x06d072c0
 void CStarSystem::Unload()
 {
-    // Every player view goes, front to back.
     m_Players.clear();
 
     StarSystem_DeleteBlock(m_Ships);
@@ -1062,7 +974,6 @@ void CStarSystem::Unload()
     StarSystem_DeleteBlock(m_Mines);
     StarSystem_DeleteBlock(m_CounterMeasures);
 
-    // m_Deferred: a forward traverse deleting every non-null Data, then Free.
     {
         SystemListNode* node = nullptr;
         while (m_Deferred.Traverse(node, true))
@@ -1072,7 +983,6 @@ void CStarSystem::Unload()
         m_Deferred.Free();
     }
 
-    // The solars, then the partition.
     StarSystem_DeleteBlock(m_Solars);
     if (m_Spatial != nullptr)
     {
@@ -1080,8 +990,6 @@ void CStarSystem::Unload()
         m_Spatial = nullptr;
     }
 
-    // Drop one reference on the asteroid system (result dropped), then the
-    // asteroid objects.
     unsigned int const systemID = m_SystemInfo->NicknameID;
     SrvAsteroid::SrvAsteroid_UnloadSystem(systemID);
     CmnAsteroid::Unload(systemID);
@@ -1090,10 +998,7 @@ void CStarSystem::Unload()
     PhySys::Shutdown(m_SystemInfo->NicknameID);
 }
 
-// SysDB initialization: a CStarSystem per Universe system, inserted as a copy of a
-// temporary and then Init()ed. The map holds the copy, so every entry's CObjectLists have
-// m_UseHeap = 0 (StarSystem.h). There is no "already initialised" latch, so it must run only
-// once.
+// Call it only once.
 // Retail: 0x06d0fb40
 void SysDB_Initialize()
 {
@@ -1111,18 +1016,12 @@ void SysDB_Initialize()
     }
 }
 
-// The map pair's destructor inlines it. The members go in reverse order: the ten
-// CObjectLists, the dock queue, then the player views. Nothing deletes the objects the lists
-// point at, and the partition is not freed here: Unload() does both. The order of the
-// CObjectLists against the two std::lists is not observable: each frees only its own nodes.
+// Unload must come first: it frees the objects and the spatial partition.
 // Retail: 0x06d10030
 CStarSystem::~CStarSystem()
 {
 }
 
-// SysDB teardown, called only by Server_CleanupPhysics: Shutdown on every loaded system,
-// then the inlined map erase(begin, end), i.e. ~CStarSystem per node. g_SysMap's own
-// destructor at exit is a different function.
 // Retail: 0x06d10200
 void SysDB_Shutdown()
 {
@@ -1133,7 +1032,6 @@ void SysDB_Shutdown()
     SysDB::g_SysMap.clear();
 }
 
-// Players share the system simulation but each has a separate observer.
 // Retail: 0x06d10320
 void Server_StepSystems(float dt)
 {
@@ -1152,18 +1050,13 @@ void Server_StepSystems(float dt)
         if (system != SysDB::g_SysMap.end())
             system->second.Update(dt);
 
-        // Update can run callbacks. Check the shared list again before appending.
+        // Update can run callbacks that have changed the list.
         if (std::find(steppedSystems.begin(), steppedSystems.end(), systemID) == steppedSystems.end())
             steppedSystems.push_back(systemID);
     }
     steppedSystems.clear();
 }
 
-// ===========================================================================
-// Server.dll data exports
-// ===========================================================================
-
-// SysDB::g_SysMap, the system table.
 namespace SysDB
 {
     SysMapType g_SysMap;

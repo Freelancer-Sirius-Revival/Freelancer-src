@@ -1,7 +1,4 @@
-// CSrvSolar, the server wrapper for a solar object (a station, planet, gate or other fixed object):
-// creation, update, destruction and damage, and the choice of arrival location.
-//
-// The class is declared in SrvGameObject.h.
+// CSrvSolar: solars on the server.
 //
 // Retail: Server.dll, Server\Space\Solar.cpp, class Solar.
 
@@ -21,15 +18,13 @@
 #include "Common/Solar.h"
 #include "Common/DecompExtended.h"
 
-// The keys of decomp_extended.ini this file reads.
 namespace
 {
     constexpr float FALLBACK_ARRIVAL_COORDINATE = 35000.0f;
 
-    // ChooseSystemArrivalLocation places a ship arriving through a jump gate or hole this
-    // far behind it ([JumpGate] arrival_distance_behind) ...
+    // [JumpGate] arrival_distance_behind
     float s_ArrivalDistanceBehind = 350.0f;
-    // ... on a ring of this radius round the gate's axis ([JumpGate] arrival_ring_radius).
+    // [JumpGate] arrival_ring_radius
     double s_ArrivalRingRadius = 500.0;
 
     const DecompExtended::Key SOLAR_KEYS[] = {
@@ -52,12 +47,9 @@ namespace
 
 CSrvSolar::~CSrvSolar()
 {
-    // CSrvSolar has no DestroyNotify of its own, so this is CSrvEqObj's;
-    // ~CSrvEqObj follows as the base destructor.
     DestroyNotify();
 }
 
-// AddRef on obj is not null-tested.
 // Retail: 0x06d02c20
 bool CSrvSolar::AttachExisting(CObject* obj)
 {
@@ -79,15 +71,11 @@ bool CSrvSolar::Create(Archetype::CRootArchetype* arch)
 // Retail: 0x06d02cb0
 bool CSrvSolar::Find(unsigned int const& id)
 {
-    // A CSrvSolar is never found by id. Single player wraps an existing CSolar
-    // through AttachExisting instead. CSrvShip's is the only CSrvEqObj-family
-    // Find that calls CObject::Find.
+    // Solars cannot be found by id.
     (void)id;
     return false;
 }
 
-// CSrvEqObj's body directly; the Csolar() result is not null-tested and
-// CObject::Update's result is dropped.
 // Retail: 0x06d02cc0
 bool CSrvSolar::Update(float dt)
 {
@@ -97,7 +85,6 @@ bool CSrvSolar::Update(float dt)
     return true;
 }
 
-// CSrvEqObj's body directly; on success the owning system drops the solar.
 // Retail: 0x06d02d10
 bool CSrvSolar::Destroy(DestroyType kind, unsigned int objID)
 {
@@ -107,8 +94,7 @@ bool CSrvSolar::Destroy(DestroyType kind, unsigned int objID)
     return true;
 }
 
-// A solar that is not destructible (read through the unguarded Csolar())
-// ignores a hit on its root; everything else is CSrvEqObj's.
+// The root of an indestructible solar takes no damage.
 // Retail: 0x06d02d40
 void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
@@ -117,9 +103,7 @@ void CSrvSolar::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
     CSrvEqObj::DamageSubObj(hit, damage);
 }
 
-// Tells the controller and the behavior of the solar about a hit that does no damage: an
-// ObjectDamagedMessage with full relative health as OBJECT_DAMAGED, then the same values as an
-// EVENT_DAMAGE_TAKEN behavior event.
+// Tells the controllers and the behavior about a hit without damage.
 void CSrvSolar::ReportHitWithoutDamage(DamageList const& damage)
 {
     ObjectDamagedMessage event = {};
@@ -150,8 +134,7 @@ void CSrvSolar::ReportHitWithoutDamage(DamageList const& damage)
     behavior->OnEvent(&damageEvent);
 }
 
-// A root hit on an indestructible solar does no hull damage: it is reported, and the munition's
-// EnergyDamage goes to the power plant.
+// A hit on the root of an indestructible solar only drains power.
 // Retail: 0x06d02d90
 void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
@@ -165,7 +148,6 @@ void CSrvSolar::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     DamagePower(hit.Munition->EnergyDamage, damage);
 }
 
-// An indestructible solar only reports the blast.
 // Retail: 0x06d02f20
 void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out)
 {
@@ -178,18 +160,12 @@ void CSrvSolar::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     ReportHitWithoutDamage(out);
 }
 
-// The type bits pick the branch:
-//   OBJ_JUMP_GATE or OBJ_JUMP_HOLE -- somewhere on a ring of s_ArrivalRingRadius,
-//     s_ArrivalDistanceBehind behind the solar. The solar's transform is copied
-//     whole. 2pi is the float value widened to double.
-//   OBJ_AIRLOCK_GATE -- in place, turned round: a half turn about the local Y
-//     axis with cos/sin(pi) on the x87 (pi is the float value widened to
-//     double), both rows from the old values.
-//   anything else -- FDUMP, {35000, 0, 35000} and identity.
+// At a jump gate or jump hole a random place on a ring behind it. At an airlock gate its own
+// place, turned by 180 degrees.
 // Retail: 0x06d03070
 void CSrvSolar::ChooseSystemArrivalLocation(CSrvGameObject* arriving, Vector& outPos, Matrix& outOrient)
 {
-    (void)arriving;   // never read
+    (void)arriving;
     unsigned int const typeBits = GetTypeBits();
 
     if ((typeBits & OBJ_JUMP_GATE) != 0 || (typeBits & OBJ_JUMP_HOLE) != 0)

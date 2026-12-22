@@ -1,5 +1,4 @@
-// SpaceObj_BuildTransportLoadout, the loadout builder for transports that pub::SpaceObj::Create
-// calls: it places cargo pods and cargo items on the ship's cargo hardpoints.
+// SpaceObj_BuildTransportLoadout: the cargo of transports.
 //
 // Retail: Server.dll, Server\SrvMisc.cpp.
 
@@ -29,10 +28,9 @@ namespace pub
 namespace SpaceObj
 {
 
-// With cargo-pod hardpoints only the first two cargo nodes are used: per node, each hardpoint
-// gets a mounted pod plus an unmounted cargo item of Count / hardpoint-count, and the last
-// element takes the remainder. A missing pod_appearance stops further additions.
-// Without pod hardpoints every node becomes one internal cargo item.
+// A ship with cargo pod hardpoints takes only the first two goods and spreads each over all these
+// hardpoints; the last one takes the rest. A good without pod_appearance ends it. A ship without
+// them takes all goods into its hold.
 // Retail: 0x06d5f990
 void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                                            SubObjectID::EquipIDMaker* idMaker,
@@ -60,8 +58,6 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
                       equipment->Nickname.GetLogString());
                 return;
             }
-            // Divided in double and truncated; both operands fit a double exactly, so this
-            // is the integer quotient.
             int const unitsPerHardpoint = (int)(
                 (double)desc->Count / (double)hardpointCount);
             int remainingUnits = (int)desc->Count;
@@ -90,7 +86,6 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
         return;
     }
 
-    // No cargo-pod hardpoint: every node.
     for (MetaNode<CargoDesc> const* node = cargo->GetHead(); node != nullptr; node = node->Next)
     {
         CargoDesc const* const desc = node->Data;
