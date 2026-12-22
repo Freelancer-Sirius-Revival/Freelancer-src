@@ -177,7 +177,7 @@ When the player opens the Internet server list, the client sends this request on
 | 4 | `GameOpts` | split at `:`: the ports (split at `,`), then max players, password, PvP, new players, server signature, server id. A text without the `:` fields, or a server id of -1, drops the entry |
 | 5 | the host's address | dotted IPv4 text, converted with `inet_addr` |
 
-- **Every row needs at least six attributes.** The original client reads columns 1 to 5 without testing the count; a shorter row, or a `<Row/>` without attributes (a null row), makes it read past the row or through a null pointer. The rebuilt client skips such rows ([network_hardening.md](../network_hardening.md)).
+- **Every row needs at least six attributes.** The original client reads columns 1 to 5 without testing the count; a shorter row, or a `<Row/>` without attributes (a null row), makes it read past the row or through a null pointer. The rebuilt client skips such rows.
 - The client de-duplicates entries by server signature and server id. It then asks each listed server directly over DirectPlay for its ping, player count and current settings; the list server takes no part in that.
 - **Page size and order** are the server's choice: `Num` is 0, and nothing in the client limits a page except the message size. Pages of 1 to 40 rows and of up to 16 KB work with the original and the rebuilt library and pass the game's reader.
 
@@ -232,7 +232,16 @@ The client code establishes which responses it accepts. The following details of
 - **Dedicated server.** `GunThreadProc` (`src/FLServer/FLServerApp.cpp`) runs once a second while the server is published. It registers the server once per connection. In status 3 it replaces the wrapper, and after 13 hours it connects and registers again.
 - **Client.** `CLoginMgr` (`src/Freelancer/Client/Network/LoginMgr.cpp`) runs the queue in its `Update`.
 
-`src/Network/GunDll/GunMessageTable.h` has one row for each message class. `MessageFactory.cpp` creates the classes that Freelancer uses and a generic message with the type code and the header for all others. The library does not build the HTTP, account, chat, friends and row helper interfaces of the original, for which `QueryInterface` returns `E_NOINTERFACE`, the DirectPlay server and peer transports, and the asynchronous connect. [Kept bugs](../retail_bugs_kept.md) and [network hardening](../network_hardening.md#list-server-library-and-server-list) describe how it handles unexpected answers.
+`src/Network/GunDll/GunMessageTable.h` has one row for each message class. `MessageFactory.cpp` creates the classes that Freelancer uses and a generic message with the type code and the header for all others. The library does not build the HTTP, account, chat, friends and row helper interfaces of the original, for which `QueryInterface` returns `E_NOINTERFACE`, the DirectPlay server and peer transports, and the asynchronous connect. [Network hardening](../network_hardening.md#list-server-library-and-server-list) lists the messages that the library refuses.
+
+### Unexpected answers
+
+The library handles these cases as Freelancer 1.1 does. A change would need a timer, or connections and messages that list servers written for Freelancer 1.1 do not expect.
+
+- **No answer in the handshake, or a failed key exchange.** The status stays 1. The server list of the client shows "connecting" and a dedicated server is not listed, until the list server closes the connection.
+- **An answer that is repeated or out of order.** `ConnectRes` and `ConInfoRes` act in every status. Messages of a closed connection that are still queued act on the next connection. In the worst case the list server refuses that handshake.
+- **An `HR` below 0.** The status becomes 4 and the connection stays open. The wrapper connects again at once, which closes the old connection. The end of the old connection sets status 3, so the wrapper connects once more ([rates](#list-server-compatibility-requirements), point 6).
+- **Changed settings and player counts.** The dedicated server does not report them, but the client asks each listed server directly.
 
 ## Choices of listserver.exe
 
