@@ -75,9 +75,7 @@ namespace
 // Retail: 0x06f4a9f0
 void __cdecl LoadRankDifficulties(INIReader* reader)
 {
-    // An unknown stage name takes the stage of the line before it. The first line has none, so
-    // its value is random.
-    int lastStage = (int)reinterpret_cast<intptr_t>(reader);
+    constexpr int UNKNOWN_STAGE = -1;
 
     while (reader->ReadHeader())
     {
@@ -93,8 +91,16 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
             record.Stage = 0;
             record.Difficulty = 0.0f;
 
-            lastStage = FindContentStageValue(reader->GetValueString(0), lastStage);
-            record.Stage = lastStage;
+            record.Stage = FindContentStageValue(reader->GetValueString(0), UNKNOWN_STAGE);
+            if (record.Stage == UNKNOWN_STAGE)
+            {
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s line %d: rank_diff names stage %s, which does not "
+                        "exist; the line is left out\n",
+                        __FILE__, __LINE__, reader->GetFileName(), reader->GetLineNum(),
+                        reader->GetValueString(0));
+                continue;
+            }
 
             float const value = reader->GetValueFloat(1);
             float const floor = (value < 0.0f) ? 0.0f : value;
@@ -107,6 +113,15 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
 
             s_RankDifficulties.push_back(record);
         }
+    }
+
+    if (s_RankDifficulties.empty())
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: missions\\RankDiff.ini has no valid rank_diff line; the "
+                "random mission difficulty is 0 at every stage\n",
+                __FILE__, __LINE__);
+        s_RankDifficulties.push_back({STORY_CHAPTER_BASE_RANK, 0.0f});
     }
 
     // The order of entries with the same stage decides which one GetRmStageDifficulty takes.
