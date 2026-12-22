@@ -99,7 +99,8 @@ bool CGcsLaunchConversation::IsValid()
     return m_System != nullptr;
 }
 
-// The formation leader answers for the group.
+// The formation leader answers for the group. A group whose leader has left the system through
+// a gate has none; then the hailed ship answers.
 // Retail: 0x06ee4cd0
 CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent const* event)
     : m_System(event->System)
@@ -110,7 +111,11 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
 
     CContentShipBase* leader = static_cast<CContentShipBase*>(m_Object);
     if (leader->GetFormationID() != NO_FORMATION_ID)
-        leader = FindFormationLeader(leader->GetFormationID());
+    {
+        CContentShipBase* const formationLeader = FindFormationLeader(leader->GetFormationID());
+        if (formationLeader != nullptr)
+            leader = formationLeader;
+    }
 
     int leaderRep = leader->ReputationHandle->GetReputation();
     int playerRep = m_Player->GetReputation();
