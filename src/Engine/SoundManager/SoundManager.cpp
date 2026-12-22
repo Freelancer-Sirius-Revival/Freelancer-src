@@ -217,20 +217,19 @@ namespace
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
     }
 
-    // The cursor steps one past the stop character (a NUL included).
+    // The cursor steps past the stop character, but not past the end of the text.
     unsigned long ParseGUIDField(const char*& cursor)
     {
         const char* field = cursor;
         while (*cursor != '\0' && IsGUIDHexDigit(*cursor))
             ++cursor;
-        ++cursor;
+        if (*cursor != '\0')
+            ++cursor;
         return strtoul(field, nullptr, 16);
     }
 
-    // The default id zeroes the GUID. Otherwise: skip to '{' and one past it (past the NUL when
-    // there is none); three hex-run fields (Data1 dword, Data2/Data3 word); then Data4 as eight
-    // two-character strtoul pairs, the cursor skipping one extra character after the second
-    // pair. No validation and no guards.
+    // Reads "{8-4-4-4-12}" hexadecimal digits. The default id and a text that ends too early give
+    // the zero GUID, which is the default device. Digits are not checked.
     // Retail: 0x06ee6fd0
     void ParseGUIDString(const char* text, GUID* out)
     {
@@ -242,10 +241,23 @@ namespace
         const char* cursor = text;
         while (*cursor != '\0' && *cursor != '{')
             ++cursor;
-        ++cursor;
+        if (*cursor != '\0')
+            ++cursor;
         const unsigned long data1 = ParseGUIDField(cursor);
         const unsigned long data2 = ParseGUIDField(cursor);
         const unsigned long data3 = ParseGUIDField(cursor);
+
+        // The two groups of Data4 and the character between them.
+        constexpr size_t DATA4_TEXT_LENGTH = 17;
+        if (strlen(cursor) < DATA4_TEXT_LENGTH)
+        {
+            Fdump(FDUMP_WARNING, __LINE__,
+                  "SoundManager: deviceID in [SoundManager] is not a complete GUID; the default "
+                  "device is used.\n");
+            memset(out, 0, sizeof(GUID));
+            return;
+        }
+
         unsigned char data4[8];
         char pair[3];
         pair[0] = cursor[0];
