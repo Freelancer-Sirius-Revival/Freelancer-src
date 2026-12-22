@@ -17,21 +17,18 @@ namespace
     constexpr int ALPHABET_EXCLAMATION = 62;
     constexpr int ALPHABET_DOT = 63;
 
-    // The 64-character coding: a character carries six bits, a group three bytes.
+    // A character carries six bits; four characters are three bytes.
     constexpr int CODING_BITS_PER_CHARACTER = 6;
     constexpr unsigned long CODING_CHARACTER_MASK = 0x3f;
     constexpr size_t CODING_GROUP_BYTES = 3;
 
-    // The lead byte of a four-byte UTF-8 sequence starts at 0xf0: a character above U+FFFF.
     constexpr unsigned char UTF8_FOUR_BYTE_LEAD = 0xf0;
 
-    // The longest decimal number of the protocol (32 bits) and the hexadecimal form: "0x" and at
-    // most eight digits.
+    // The hexadecimal form is "0x" and at most eight digits.
     constexpr size_t MAX_DECIMAL_DIGITS = 10;
     constexpr size_t HEX_PREFIX_CHARS = 2;
     constexpr size_t MAX_HEX_DIGITS = 8;
 
-    // A dotted IPv4 address: four numbers of at most three digits, each at most 255.
     constexpr int IPV4_PARTS = 4;
     constexpr int IPV4_MAX_PART_DIGITS = 3;
     constexpr int IPV4_MAX_PART = 255;
@@ -272,7 +269,7 @@ bool IsIPv4(const char* text)
     {
         int digits = 0;
         int number = 0;
-        // One digit more than a part may have is read, so that a longer number is refused.
+        // Reads one digit more than allowed, so that a longer number is refused.
         while (*cursor >= '0' && *cursor <= '9' && digits < IPV4_MAX_PART_DIGITS + 1)
         {
             number = number * 10 + (*cursor - '0');

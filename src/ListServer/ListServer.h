@@ -28,11 +28,11 @@ enum ConnectionState
 struct ClientConnection
 {
     DPNID Player;
-    unsigned long Number;       // running number in the log
+    unsigned long Number;       // running number for the log
     std::string Address;
     ConnectionState State;
-    DWORD Created;              // GetTickCount at the connect
-    DWORD LastActivity;         // the last message served
+    DWORD Created;              // GetTickCount
+    DWORD LastActivity;         // last message served
     unsigned long long Entry;   // serial of its host entry; 0 for none
 
     // The rate limits: counts since WindowStart.
@@ -41,14 +41,14 @@ struct ClientConnection
     unsigned long WindowPages;
     bool NoticeLogged;          // a refusal was logged in this window
 
-    // The pass over the list that pages 0, 1, 2, ... make.
+    // The pass over the list with pages 0, 1, 2, ...
     bool InPass;
     long NextPage;              // the PageNo that continues it
     unsigned long long Cursor;  // serial of the last row sent
     unsigned long RowsSent;
 
-    unsigned long UnknownType;  // messages of a type the server does not serve
-    unsigned long Malformed;    // messages that are not a well-formed text of a served type
+    unsigned long UnknownType;
+    unsigned long Malformed;
     unsigned long OutOfOrder;   // served types in the wrong state
     std::string CloseReason;
 };
@@ -59,9 +59,8 @@ public:
     ListServer(const ServerSettings& settings, Transport* transport, const KeyExchange* keys);
 
     void HandleEvent(const TransportEvent& event);
-    // Once a second: the handshake and idle deadlines, the end of identity holds.
+    // Once a second: the deadlines and the end of identity holds.
     void Tick();
-    // The totals of the run, for the log at the end.
     void LogTotals() const;
 
 private:
@@ -89,7 +88,6 @@ private:
     unsigned long long m_NextSerial = 1;
     unsigned long m_NextNumber = 1;
 
-    // Totals of the run.
     unsigned long m_Accepted = 0;
     unsigned long m_Registered = 0;
     unsigned long m_HostDataRefused = 0;

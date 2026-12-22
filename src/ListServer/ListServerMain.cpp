@@ -1,6 +1,6 @@
-// The list server's program: start-up, the main loop over the transport's events and the
-// once-a-second deadlines, and the clean shutdown on Ctrl+C or when the console closes. Exit code
-// 0 after a clean stop, 1 when the server cannot start, 2 for a bad command line.
+// The list server's program: start-up, the main loop and the clean shutdown on Ctrl+C or when the
+// console closes. Exit code 0 after a clean stop, 1 when the server cannot start, 2 for a bad
+// command line.
 //
 // Decomp-only: the original game has no list server program.
 
@@ -25,9 +25,8 @@ namespace
         EXIT_BAD_COMMAND_LINE = 2,
     };
 
-    // How long the console handler waits for the shutdown when the console closes.
+    // The wait for the shutdown when the console closes.
     constexpr DWORD CLOSE_WAIT_MILLISECONDS = 4000;
-    // The main loop wakes at least this often, and runs the deadlines once a second.
     constexpr DWORD WAKE_MILLISECONDS = 250;
     constexpr DWORD TICK_MILLISECONDS = 1000;
 } // namespace
@@ -35,10 +34,10 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    HANDLE s_StopEvent = nullptr;       // set by the console handler
+    HANDLE s_StopEvent = nullptr;
     HANDLE s_StoppedEvent = nullptr;    // set when the shutdown is complete
 
-    // Let the main thread stop the server. On console close, allow up to four seconds for cleanup.
+    // Runs on a thread of its own; the main thread stops the server.
     BOOL WINAPI HandleConsoleControl(DWORD type)
     {
         SetEvent(s_StopEvent);
@@ -48,8 +47,8 @@ namespace
         return TRUE;
     }
 
-    // QuickEdit off while the server runs: a selection in the console window would stop every
-    // console write, and with it every thread that logs.
+    // A selection in the console window (QuickEdit) would stop every console write, and with it
+    // every thread that logs.
     HANDLE s_ConsoleInput = INVALID_HANDLE_VALUE;
     DWORD s_ConsoleInputMode = 0;
     bool s_ConsoleModeSaved = false;

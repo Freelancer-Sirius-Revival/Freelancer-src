@@ -1,5 +1,5 @@
-// The list server's log. Console output goes through WriteConsoleW so that names in any script
-// show as they are; when the output is redirected the UTF-8 bytes are written unchanged.
+// The list server's log. The console gets UTF-16, so that names in any script are readable;
+// redirected output gets the UTF-8 bytes.
 //
 // Decomp-only: the original game has no list server program.
 
@@ -20,7 +20,6 @@
 namespace
 {
     const size_t MAX_EARLY_LINES = 64;
-    // Appended to an event line that is cut.
     const char CUT_MARK[] = "...";
 
     CRITICAL_SECTION s_LogLock;
@@ -30,16 +29,16 @@ namespace
     HANDLE s_LogFile = INVALID_HANDLE_VALUE;
     std::string s_LogPath;
     unsigned long long s_LogMaxBytes = 0;
-    unsigned long long s_LogBytes = 0;          // size of the current file
+    unsigned long long s_LogBytes = 0;
     bool s_LogOpened = false;
     std::vector<std::string> s_EarlyLines;      // lines written before OpenLog
     DWORD s_EventSecondStart = 0;
-    unsigned long s_EventLines = 0;             // event lines written in the current second
-    unsigned long s_EventsLeftOut = 0;          // event lines left out in the current second
+    unsigned long s_EventLines = 0;             // in the current second
+    unsigned long s_EventsLeftOut = 0;          // in the current second
 
     void EnsureLock()
     {
-        // The first line is written by the main thread before any other thread exists.
+        // The main thread writes the first line before any other thread exists.
         if (!s_LogLockReady)
         {
             InitializeCriticalSection(&s_LogLock);
@@ -66,8 +65,8 @@ namespace
         }
     }
 
-    // The file renamed to <file>.old and a new one started. When the rename fails the file is
-    // emptied instead, so that the log never takes more than two files of the limit.
+    // Renames the file to <file>.old and starts a new one. When the rename fails the file is
+    // emptied, so the log never takes more than two files of the limit.
     void RotateFile()
     {
         CloseHandle(s_LogFile);
@@ -91,7 +90,7 @@ namespace
         s_LogBytes += written;
     }
 
-    // Writes text with the time stamp; the caller holds s_LogLock.
+    // The caller holds s_LogLock.
     void WriteStamped(const char* text)
     {
         SYSTEMTIME time;
@@ -107,7 +106,7 @@ namespace
             s_EarlyLines.push_back(line);
     }
 
-    // Ends the budget's second when it is over, with one line for the event lines left out; the
+    // When the second is over, reports the event lines left out and starts a new budget. The
     // caller holds s_LogLock.
     void EndEventSecond(DWORD now, bool force)
     {
@@ -124,7 +123,7 @@ namespace
         s_EventsLeftOut = 0;
     }
 
-    // text cut to maxBytes on a UTF-8 character boundary, "..." appended when cut.
+    // Cuts on a UTF-8 character boundary and adds "...".
     void CutText(char* text, size_t maxBytes)
     {
         if (strlen(text) <= maxBytes)
@@ -136,7 +135,7 @@ namespace
     }
 } // namespace
 
-// Replay the early lines to the file only. They already went to the console.
+// The early lines already went to the console.
 bool OpenLog(const char* path, unsigned long long maxBytes)
 {
     EnsureLock();
@@ -213,7 +212,6 @@ void LogEvent(const char* format, ...)
     LeaveCriticalSection(&s_LogLock);
 }
 
-// Summarise omitted events when the second ends. This does no file flush.
 void FlushLog()
 {
     EnsureLock();

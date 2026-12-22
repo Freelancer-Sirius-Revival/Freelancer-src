@@ -1,9 +1,7 @@
 // The list server's side of the key exchange.
 //
-// The context is acquired with CRYPT_VERIFYCONTEXT: the key pair lives in memory only and nothing
-// is written to the user's key containers. The Base provider imports the client's SIMPLEBLOB (an
-// RC4 key of 40 bits, to which it adds the same eleven zero bytes of salt as the client's
-// provider) under such a key pair.
+// The key pair lives in memory only (CRYPT_VERIFYCONTEXT). The Base provider imports the client's
+// 40-bit RC4 key with the same eleven zero bytes of salt as the client's provider.
 //
 // Decomp-only: the original game has no list server program.
 
@@ -19,7 +17,6 @@ namespace
 {
     const unsigned char KEY_NAME[] = "CD-KEY";      // with its NUL: 7 bytes
 
-    // CryptGenKey takes the key length in the upper 16 bits of its flags.
     const DWORD GEN_KEY_LENGTH_SHIFT = 16;
     // 2^32 divided by the golden ratio (Knuth's multiplicative hash): spreads the tick count when
     // CryptGenRandom fails.

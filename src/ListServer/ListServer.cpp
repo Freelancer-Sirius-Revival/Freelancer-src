@@ -22,7 +22,6 @@
 // Helpers local to this file.
 namespace
 {
-    // The element name of Type: its first entry in Protocol.h's name table.
     constexpr const char* ElementName(GunMessageType type)
     {
         for (const GunMessageName& entry : GUN_MESSAGE_NAMES)
@@ -33,20 +32,19 @@ namespace
         return "";
     }
 
-    // The messages the server reads and the responses it writes.
-    constexpr const char* ELEMENT_CONNECT = ElementName(GUN_TYPE_CONNECT);               // Connect
-    constexpr const char* ELEMENT_CON_INFO = ElementName(GUN_TYPE_CON_INFO);             // ConInfo
-    constexpr const char* ELEMENT_HOST_DATA = ElementName(GUN_TYPE_HOST_DATA);           // HostData
-    constexpr const char* ELEMENT_PAGE = ElementName(GUN_TYPE_PAGE);                     // Page
-    constexpr const char* ELEMENT_CONNECT_RES = ElementName(GUN_TYPE_CONNECT_RES);       // ConnectRes
-    constexpr const char* ELEMENT_CON_INFO_RES = ElementName(GUN_TYPE_CON_INFO_RES);     // ConInfoRes
-    constexpr const char* ELEMENT_HOST_DATA_RES = ElementName(GUN_TYPE_HOST_DATA_RES);   // HostDataRes
-    constexpr const char* ELEMENT_PAGE_RES = ElementName(GUN_TYPE_PAGE_RES);             // PageRes
+    constexpr const char* ELEMENT_CONNECT = ElementName(GUN_TYPE_CONNECT);
+    constexpr const char* ELEMENT_CON_INFO = ElementName(GUN_TYPE_CON_INFO);
+    constexpr const char* ELEMENT_HOST_DATA = ElementName(GUN_TYPE_HOST_DATA);
+    constexpr const char* ELEMENT_PAGE = ElementName(GUN_TYPE_PAGE);
+    constexpr const char* ELEMENT_CONNECT_RES = ElementName(GUN_TYPE_CONNECT_RES);
+    constexpr const char* ELEMENT_CON_INFO_RES = ElementName(GUN_TYPE_CON_INFO_RES);
+    constexpr const char* ELEMENT_HOST_DATA_RES = ElementName(GUN_TYPE_HOST_DATA_RES);
+    constexpr const char* ELEMENT_PAGE_RES = ElementName(GUN_TYPE_PAGE_RES);
 
     const HRESULT HOSTDATA_INVALID = E_INVALIDARG;
     const HRESULT HOSTDATA_LIMIT = E_ACCESSDENIED;
     const size_t PAGE_HEAD_RESERVE = 160;   // bytes kept for the PageRes start and end tags
-    // The shortest message: one character and the NUL.
+    // One character and the NUL.
     const size_t MIN_MESSAGE_BYTES = 2;
 
     std::string Format(const char* format, ...)
@@ -70,7 +68,7 @@ namespace
         case DPNDESTROYPLAYERREASON_SESSIONTERMINATED:
             return "the session ended";
         default:
-            return "removed by the server";         // DPNDESTROYPLAYERREASON_HOSTDESTROYEDPLAYER
+            return "removed by the server";
         }
     }
 
@@ -84,8 +82,7 @@ namespace
         return nullptr;
     }
 
-    // The value of the first attribute of a child element (the form of binary values: the
-    // library reads the first attribute whatever its name).
+    // For binary values: the library reads the first attribute whatever its name.
     const std::string* FirstAttributeOfChild(const XMLMessage& document, int parent, const char* name)
     {
         const int child = FindChild(document, parent, name);
@@ -139,7 +136,6 @@ void ListServer::HandleConnected(const TransportEvent& event)
     LogEvent("connection %lu from %s accepted", connection.Number, connection.Address.c_str());
 }
 
-// Remove any remaining listing and report ignored messages before erasing the connection.
 void ListServer::HandleGone(const TransportEvent& event)
 {
     const auto found = m_Connections.find(event.Player);
@@ -161,7 +157,7 @@ void ListServer::HandleGone(const TransportEvent& event)
     m_Connections.erase(found);
 }
 
-// Count each message before parsing, then dispatch only messages valid in the current state.
+// Every message counts for the rate limit, also a malformed one.
 void ListServer::HandleReceived(ClientConnection& connection, const std::string& data)
 {
     if (connection.State == CONNECTION_CLOSING)
@@ -246,8 +242,9 @@ void ListServer::HandleConnect(ClientConnection& connection, const XMLMessage& d
     connection.LastActivity = GetTickCount();
 }
 
-// <ConInfo Cx Locale AppGuid><CdKey Val/><Random Val/></ConInfo>: the key exchange checked, then
-// ConInfoRes. A failed check leaves the connection unanswered until its handshake deadline.
+// <ConInfo Cx Locale AppGuid><CdKey Val/><Random Val/></ConInfo>: ConInfoRes when the key
+// exchange is right. Otherwise nothing is answered and the connection ends at its handshake
+// deadline.
 void ListServer::HandleConInfo(ClientConnection& connection, const XMLMessage& document)
 {
     const std::string* const cxText = FindAttribute(document, 0, GUN_ATTR_CX);
@@ -276,8 +273,8 @@ void ListServer::HandleConInfo(ClientConnection& connection, const XMLMessage& d
     connection.LastActivity = GetTickCount();
 }
 
-// Item 0 of a New or Mod list: its properties, every attribute but itemID. Items with other ids
-// (players) are not kept. False with a reason for a malformed list.
+// Reads the properties of item 0 of a New or Mod list: every attribute but itemID. Items with
+// other ids (players) are ignored. False with a reason for a malformed list.
 bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* found, std::vector<HostProperty>* properties,
                                   const char** why) const
 {
@@ -325,9 +322,8 @@ bool ListServer::ReadSessionItem(const XMLMessage& document, int list, bool* fou
     return true;
 }
 
-// <HostData Cx><HostData><New/><Mod/><Del/></HostData></HostData>: the connection's entry made,
-// changed or removed, all or nothing; then HostDataRes. A refused HostData changes nothing; the
-// client does not read the HR of HostDataRes.
+// <HostData Cx><HostData><New/><Mod/><Del/></HostData></HostData>: makes, changes or removes the
+// connection's entry, all or nothing, and answers HostDataRes. The client does not read its HR.
 void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& document)
 {
     const std::string* const cxText = FindAttribute(document, 0, GUN_ATTR_CX);
@@ -366,8 +362,8 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
         }
     }
 
-    // The entry as this message leaves it: New replaces item 0, Mod changes it (an empty value
-    // removes a property), Del of item 0 removes it.
+    // New replaces item 0, Mod changes it (an empty value removes a property), Del of item 0
+    // removes it.
     const auto current = connection.Entry != 0 ? m_Entries.find(connection.Entry) : m_Entries.end();
     bool exists = current != m_Entries.end();
     std::vector<HostProperty> result = exists ? current->second.Properties : std::vector<HostProperty>();
@@ -414,7 +410,6 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
     }
     else if (exists && current != m_Entries.end())
     {
-        // The number of properties that changed, for the log.
         unsigned long changed = 0;
         const std::vector<HostProperty>& before = current->second.Properties;
         for (const HostProperty& property : result)
@@ -428,7 +423,7 @@ void ListServer::HandleHostData(ClientConnection& connection, const XMLMessage& 
         entry.Properties = result;
         if (changed != 0)
             LogEvent("entry %llu changed by connection %lu (%lu properties)", connection.Entry, connection.Number, changed);
-        // A changed identity is given up and taken up again, as by a new registration.
+        // A changed identity counts as a new registration.
         const std::string* const gameOpts = FindProperty(result, "GameOpts");
         ServerIdentity identity;
         const bool hasIdentity = gameOpts != nullptr && ServerIdentityOf(*gameOpts, &identity);
@@ -509,9 +504,8 @@ void ListServer::AppendRow(std::string* out, const HostEntry& entry) const
 }
 
 // <Page Cx Vid PageNo Num Str/>: page 0 starts a pass over the listed entries in registration
-// order, the page after the last one answered continues it after the last row sent, any other page
-// number is answered with an empty page. An empty page ends the client's pass. Entries not listed
-// (their server identity is held by another address) are passed over.
+// order, the page after the last one answered continues it. Any other page number gets an empty
+// page, which ends the client's pass.
 void ListServer::HandlePage(ClientConnection& connection, const XMLMessage& document)
 {
     const std::string* const cxText = FindAttribute(document, 0, GUN_ATTR_CX);
@@ -585,7 +579,7 @@ void ListServer::HandlePage(ClientConnection& connection, const XMLMessage& docu
                                              rows + "</" + ELEMENT_PAGE_RES + ">");
 }
 
-// A refusal or limit in the log, at most once per connection and rate window.
+// Logs at most once per connection and rate window.
 void ListServer::Notice(ClientConnection& connection, const char* format, ...)
 {
     if (connection.NoticeLogged)
@@ -599,7 +593,7 @@ void ListServer::Notice(ClientConnection& connection, const char* format, ...)
     LogEvent("%s", text);
 }
 
-// Withdraw the listing now. HandleGone logs the reason and releases the connection later.
+// The entry goes at once; the connection goes in HandleGone.
 void ListServer::Close(ClientConnection& connection, const char* reason)
 {
     if (connection.State == CONNECTION_CLOSING)
@@ -611,7 +605,6 @@ void ListServer::Close(ClientConnection& connection, const char* reason)
     m_Transport->RemoveClient(connection.Player);
 }
 
-// Detach the identity while the entry is still in the registration map.
 void ListServer::RemoveEntry(ClientConnection& connection, const char* why)
 {
     const auto found = m_Entries.find(connection.Entry);
@@ -627,7 +620,7 @@ void ListServer::RemoveEntry(ClientConnection& connection, const char* why)
     connection.Entry = 0;
 }
 
-// Expire identity holds before checking deadlines. Registered hosts may stay idle.
+// A connection with a registered entry may stay idle.
 void ListServer::Tick()
 {
     m_Identities.Tick();

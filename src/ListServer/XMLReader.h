@@ -21,10 +21,10 @@
 
 const int XML_MAX_DEPTH = 4;                // HostData > HostData > New > Item
 const size_t XML_MAX_ELEMENTS = 64;
-const size_t XML_MAX_ATTRIBUTES = 63;       // as the list server library's reader
+const size_t XML_MAX_ATTRIBUTES = 63;       // the limit of the list server library's reader
 const size_t XML_MAX_ELEMENT_NAME = 126;
 const size_t XML_MAX_ATTRIBUTE_NAME = 127;
-// The index of no element: the parent of the root, a child that is not found.
+// The parent of the root, or a child that is not found.
 const int XML_NO_ELEMENT = -1;
 
 struct XMLAttribute
@@ -37,7 +37,7 @@ struct XMLElement
 {
     std::string Name;
     std::vector<XMLAttribute> Attributes;
-    int Parent;             // index in XMLMessage::Elements; XML_NO_ELEMENT for the root
+    int Parent;             // index in XMLMessage::Elements
 };
 
 struct XMLMessage
@@ -45,13 +45,13 @@ struct XMLMessage
     std::vector<XMLElement> Elements;       // in document order; the root first
 };
 
-// Parses length bytes of text (the message without its NUL). False with a short reason otherwise.
+// text is the message without its NUL. False with a short reason.
 bool ParseXML(const char* text, size_t length, XMLMessage* document, const char** error);
 
-// The first child of parent whose name matches; XML_NO_ELEMENT when there is none.
+// XML_NO_ELEMENT when there is none.
 int FindChild(const XMLMessage& document, int parent, const char* name);
-// The first attribute of element whose name matches; null when there is none.
+// Null when there is none.
 const std::string* FindAttribute(const XMLMessage& document, int element, const char* name);
 
-// Names compared without regard to the case of A to Z, as the list server library compares them.
+// Ignores the case of A to Z, as the list server library does.
 bool NameEquals(const std::string& name, const char* other);

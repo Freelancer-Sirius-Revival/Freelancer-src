@@ -25,7 +25,7 @@ struct HostProperty
     std::string Value;          // UTF-8, control characters replaced by spaces
 };
 
-// What the client's de-duplication compares: the text between the fifth and the sixth ':' of
+// What the client compares to drop duplicates: the text between the fifth and the sixth ':' of
 // gameOpts, and the number after the sixth as atoi reads it.
 struct ServerIdentity
 {
@@ -41,16 +41,15 @@ struct ServerIdentity
 
 struct HostEntry
 {
-    unsigned long long Serial;  // registration order; the first column of its row
-    std::string Address;        // the registering connection's IPv4 address as DirectPlay reports it
+    unsigned long long Serial;  // registration order; first column of its row
+    std::string Address;        // IPv4 address of the registering connection
     std::vector<HostProperty> Properties;   // of item 0, the session
-    bool HasIdentity;           // gameOpts carries an identity the client reads
+    bool HasIdentity;
     ServerIdentity Identity;
-    bool Listed;                // put into pages; false while another address holds the identity
+    bool Listed;                // false while another address holds the identity
 };
 
-// The identity a row with this gameOpts gives the client; false when the client drops such a row
-// (fewer than six ':' or an id of -1), which is no identity.
+// False when the client drops a row with this gameOpts (fewer than six ':' or an id of -1).
 bool ServerIdentityOf(const std::string& gameOpts, ServerIdentity* identity);
 
 class IdentityTable
@@ -58,11 +57,11 @@ class IdentityTable
 public:
     IdentityTable(const ServerSettings& settings, std::map<unsigned long long, HostEntry>* entries);
 
-    // Takes up an entry that registers or changes its identity: sets entry.Listed.
+    // Sets entry.Listed. For an entry that registers or whose identity has changed.
     void Attach(HostEntry& entry, unsigned long connectionNumber);
-    // Gives up an entry's identity (the entry goes, or its identity changes).
+    // For an entry that goes or whose identity is about to change.
     void Detach(const HostEntry& entry);
-    // Once a second: holds that ran out pass to the oldest remaining entry or end.
+    // Once a second: ends the holds that ran out.
     void Tick();
 
     unsigned long GetWithheldCount() const { return m_Withheld; }
@@ -73,9 +72,10 @@ private:
     struct Record
     {
         std::string Holder;                     // the holding address
-        std::set<unsigned long long> Entries;   // every entry with the identity, oldest first
+        std::set<unsigned long long> Entries;   // oldest first
         unsigned long HolderEntries;            // those of the holder
-        bool Held;                              // the holder has none; the hold runs since ReleasedAt
+        bool Held;                              // the holder has no entry left; the hold runs since
+                                                // ReleasedAt
         DWORD ReleasedAt;
     };
     typedef std::map<ServerIdentity, Record>::iterator RecordIterator;

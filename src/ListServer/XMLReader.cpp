@@ -29,7 +29,6 @@ namespace
         return character >= 'A' && character <= 'Z' ? (char)(character - 'A' + 'a') : character;
     }
 
-    // The reading position in the message.
     class Cursor
     {
     public:
@@ -43,11 +42,11 @@ namespace
                 ++m_At;
         }
 
-        // A name of at most maxLength characters starting with a letter.
+        // The first character must be a letter.
         bool ReadName(size_t maxLength, std::string* name);
-        // A double-quoted value; the cursor is on the opening quote.
+        // The cursor is on the opening quote.
         bool ReadValue(std::string* value, const char** error);
-        // Attributes of a start tag through '>' or '/>'; sets *outEmpty for '/>'.
+        // Reads through '>' or '/>'; '/>' sets *outEmpty.
         bool ReadAttributes(XMLElement* element, bool* outEmpty, const char** error);
 
         void Advance() { ++m_At; }
@@ -71,7 +70,6 @@ namespace
         return true;
     }
 
-    // A double-quoted value; the cursor is on the opening quote.
     bool Cursor::ReadValue(std::string* value, const char** error)
     {
         static const struct
@@ -130,7 +128,6 @@ namespace
         }
     }
 
-    // Attributes of a start tag through '>' or '/>'; sets *outEmpty for '/>'.
     bool Cursor::ReadAttributes(XMLElement* element, bool* outEmpty, const char** error)
     {
         *outEmpty = false;
@@ -218,13 +215,12 @@ const std::string* FindAttribute(const XMLMessage& document, int element, const 
     return nullptr;
 }
 
-// Store elements in start-tag order, with each parent given by index. Only whitespace and child
-// elements can occur between tags.
+// Elements are stored in the order of their start tags.
 bool ParseXML(const char* text, size_t length, XMLMessage* document, const char** error)
 {
     document->Elements.clear();
     Cursor cursor(text, length);
-    int open[XML_MAX_DEPTH];    // the elements whose start tag has been read, innermost last
+    int open[XML_MAX_DEPTH];    // elements whose end tag is missing, innermost last
     int depth = 0;
     bool rootDone = false;
     *error = "";
@@ -250,7 +246,7 @@ bool ParseXML(const char* text, size_t length, XMLMessage* document, const char*
         cursor.Advance();
         if (cursor.Peek() == '/')
         {
-            // An end tag: the start tag's name, exactly.
+            // The names must be equal, also in case.
             cursor.Advance();
             std::string name;
             if (depth == 0 || !cursor.ReadName(XML_MAX_ELEMENT_NAME, &name) || name != document->Elements[open[depth - 1]].Name)

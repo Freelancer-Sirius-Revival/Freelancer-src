@@ -1,13 +1,12 @@
 // The list server's transport over DirectPlay 8.
 //
-// The session: client/server, no password, no DPNSVR registration, no answers to enumeration
-// queries, DirectPlay's fast signing unless signed_session is 0, no NAT traversal (the operator
-// forwards the port), Freelancer's application GUID. Connects are accepted without reply data,
-// which the client would read as messages.
+// The session uses no password, no DPNSVR registration, no answers to enumeration queries and no
+// NAT traversal (the operator forwards the port). Connects are accepted without reply data, which
+// the client would read as messages.
 //
 // Decomp-only: the original game has no list server program.
 
-// This file holds the storage of the DirectPlay GUIDs that DPlay8Min.h declares.
+// This file defines the DirectPlay GUIDs that DPlay8Min.h declares.
 #define INITGUID
 
 #include "Transport.h"
@@ -26,18 +25,15 @@ const GUID FREELANCER_APP_GUID = {0xa690f026, 0x26f0, 0x4e57, {0xac, 0xa0, 0xec,
 namespace
 {
     const DWORD UNSIGNED_CONNECT_RETRIES = 2;
-    // AddComponent takes the value's address.
     const DWORD TRAVERSAL_NONE = DPNA_TRAVERSALMODE_NONE;
-    const size_t EVENT_OVERHEAD = 64;           // bytes counted per queued event
-    // Refused connects are logged at most once in this time.
+    const size_t EVENT_OVERHEAD = 64;           // counted per queued event
     const DWORD REFUSAL_LOG_INTERVAL_MILLISECONDS = 1000;
-    // The most local addresses LogListening asks DirectPlay for.
     const DWORD MAX_LOCAL_ADDRESSES = 64;
-    // The largest message, its NUL included: the client reads the size as 16 bits.
+    // With its NUL: the client reads the size as 16 bits.
     const size_t MAX_SEND_BYTES = 0xffff;
 
-    // DPN_CAPS_EX of DirectPlay 9: with MaxRecvMsgSize DirectPlay discards a larger message as it
-    // arrives, without assembling it, and never hands it to the handler; the connection stays.
+    // DPN_CAPS_EX of DirectPlay 9. DirectPlay discards a message larger than MaxRecvMsgSize as it
+    // arrives; the connection stays.
     struct CapsEx
     {
         DWORD Size;
@@ -54,13 +50,12 @@ namespace
         DWORD MaxHardDisconnectPeriod;
     };
 
-    // The IPv4 adapter GUIDs of DirectPlay's TCP/IP provider carry the adapter's address in bytes
-    // 4 to 7, each XORed with these bytes; the other bytes are the same for every IPv4 adapter.
-    // The GUID of an address that is not listed (the loopback address) is made the same way.
+    // The adapter GUIDs of DirectPlay's TCP/IP provider carry the IPv4 address in bytes 4 to 7,
+    // XORed with these bytes; the other bytes are the same for every IPv4 adapter. The GUID of an
+    // address that is not listed (loopback) is made the same way.
     const size_t ADDRESS_OFFSET = 4;
     const unsigned char ADDRESS_MASK[4] = {0x00, 0x7b, 0x97, 0x43};
-    // The common bytes as DirectPlay 9's provider has them, for a machine that lists no IPv4
-    // adapter.
+    // The common bytes for a machine that lists no IPv4 adapter.
     const GUID IPV4_ADAPTER_BASE = {0x4ce725f6, 0x0000, 0x0000, {0xba, 0x6f, 0x11, 0xf9, 0x65, 0xbc, 0x42, 0x99}};
 
     GUID AdapterGUID(const GUID& base, const unsigned char address[4])
@@ -92,7 +87,7 @@ namespace
         return true;
     }
 
-    // The "hostname" component of an address as ASCII text (an IP address).
+    // Gives the "hostname" component, an IP address.
     bool AddressText(IDirectPlay8Address* address, std::string* text)
     {
         wchar_t buffer[64] = {};
@@ -127,7 +122,7 @@ Transport::~Transport()
     DeleteCriticalSection(&m_Lock);
 }
 
-// The caller holds m_Lock. Wake the main thread only after recording the queued byte count.
+// The caller holds m_Lock.
 void Transport::Push(TransportEvent&& event, size_t bytes)
 {
     m_Events.push_back(std::move(event));
@@ -135,7 +130,7 @@ void Transport::Push(TransportEvent&& event, size_t bytes)
     SetEvent(m_Wake);
 }
 
-// Release the connection counts under m_Lock. The caller still owns the peer.
+// The caller holds m_Lock and still owns the peer.
 void Transport::Forget(const Peer* peer)
 {
     const auto found = m_AddressConnections.find(peer->Address);
@@ -144,7 +139,7 @@ void Transport::Forget(const Peer* peer)
     --m_Connections;
 }
 
-// One line per second at most; the refusals in between are counted and logged by Tick.
+// Logs one line per second at most; Tick logs the number of the others.
 void Transport::NoteRefusal(const std::string& address, const char* limit)
 {
     const DWORD now = GetTickCount();
@@ -170,7 +165,7 @@ void Transport::NoteRefusal(const std::string& address, const char* limit)
         LogEvent("connect from %s refused: limit %s", address.c_str(), limit);
 }
 
-// An accepted connection keeps its peer until DirectPlay reports an abort or player destruction.
+// The peer lives until DirectPlay reports an abort or the end of the player.
 HRESULT Transport::HandleIndicateConnect(DPNMSG_INDICATE_CONNECT* indicate)
 {
     std::string address;
@@ -248,7 +243,7 @@ void Transport::HandleReceive(const DPNMSG_RECEIVE* receive)
     LeaveCriticalSection(&m_Lock);
 }
 
-// DirectPlay invokes this on its threads. Queue player and message events for the main thread.
+// Runs on DirectPlay's threads.
 HRESULT WINAPI Transport::HandleMessage(void* context, DWORD id, void* message)
 {
     Transport* const self = static_cast<Transport*>(context);
@@ -307,7 +302,7 @@ HRESULT WINAPI Transport::HandleMessage(void* context, DWORD id, void* message)
     }
 }
 
-// The IPv4 adapters DirectPlay lists, and the GUID base for addresses it does not list.
+// base is for addresses that DirectPlay does not list.
 void Transport::ListIPv4Adapters(std::vector<GUID>* adapters, GUID* base)
 {
     *base = IPV4_ADAPTER_BASE;
@@ -352,7 +347,7 @@ void Transport::LogListening()
     }
 }
 
-// The settings must outlive the session. Stop also releases the server after partial startup.
+// settings must outlive the session. After a failure Stop releases what was created.
 bool Transport::Start(const ServerSettings& settings, std::string* error)
 {
     m_Settings = &settings;
@@ -374,8 +369,8 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
         *error = text;
         return false;
     }
-    // The receive limit; without signing also fewer repeats of the answer to a connect, which an
-    // unsigned session sends to any source address, forged or not.
+    // An unsigned session answers a connect from any source address, forged or not, so it repeats
+    // the answer less often.
     CapsEx caps = {};
     caps.Size = sizeof(caps);
     bool limited = false;
@@ -389,7 +384,7 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
     if (!limited)
         LogLine("DirectPlay takes no receive limit; a connection that sends a larger message is closed");
 
-    // Bind one adapter or all IPv4 adapters including loopback.
+    // One adapter, or all IPv4 adapters and loopback.
     std::vector<GUID> adapters;
     GUID base;
     ListIPv4Adapters(&adapters, &base);
@@ -427,9 +422,8 @@ bool Transport::Start(const ServerSettings& settings, std::string* error)
 
     DPN_APPLICATION_DESC desc = {};
     desc.dwSize = sizeof(desc);
-    // No enumeration answers (the library never enumerates); signing makes DirectPlay answer a
-    // connect once and keep no state until the client proves it got the answer, and signs every
-    // frame of a link.
+    // With signing DirectPlay answers a connect once and keeps no state until the client proves
+    // it got the answer, and signs every frame.
     desc.dwFlags = DPNSESSION_CLIENT_SERVER | DPNSESSION_NODPNSVR | DPNSESSION_NOENUMS | (settings.SignedSession ? DPNSESSION_FAST_SIGNED : 0);
     desc.guidApplication = FREELANCER_APP_GUID;
     wchar_t sessionName[] = L"Freelancer list server";
@@ -468,14 +462,13 @@ void Transport::Stop()
     LeaveCriticalSection(&m_Lock);
     if (notLogged != 0)
         LogLine("%lu more connects refused", notLogged);
-    // At once, with DirectPlay's hard disconnect frames to the clients: a graceful close waits for
-    // links whose peer no longer answers.
+    // A graceful close would wait for clients that no longer answer.
     m_Server->Close(DPNCLOSE_IMMEDIATE);
     m_Server->Release();
     m_Server = nullptr;
 }
 
-// Hand the entire queue to the main thread so it can process the batch outside m_Lock.
+// The events are handled outside m_Lock.
 void Transport::TakeEvents(std::vector<TransportEvent>* events)
 {
     events->clear();

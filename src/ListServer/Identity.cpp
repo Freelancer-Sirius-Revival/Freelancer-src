@@ -13,17 +13,18 @@
 // Constants local to this file.
 namespace
 {
-    // The ':' of gameOpts that start the server signature and the server id.
+    // The ':' of gameOpts before the server signature and before the server id.
     constexpr int SIGNATURE_COLON = 5;
     constexpr int SERVER_ID_COLON = 6;
-    // A server id of -1: the client drops the row.
+    // The client drops a row with this server id.
     constexpr unsigned int DROPPED_SERVER_ID = 0xffffffff;
 } // namespace
 
 bool ServerIdentityOf(const std::string& gameOpts, ServerIdentity* identity)
 {
-    // CLoginMgr::Read cuts the text at its first six ':': ports, max players, password, PvP, new
-    // players, then the signature up to the sixth ':' and the id after it (atoi, 32-bit wrap).
+    // The same reading as CLoginMgr::Read, which cuts the text at its first six ':': ports, max
+    // players, password, PvP, new players, then the signature and after the sixth ':' the id
+    // (atoi, 32-bit wrap).
     size_t fifth = 0;
     size_t sixth = 0;
     int colons = 0;
@@ -52,7 +53,6 @@ IdentityTable::IdentityTable(const ServerSettings& settings, std::map<unsigned l
 {
 }
 
-// Keep the page total in sync when an entry gains or loses its listing.
 void IdentityTable::SetListed(HostEntry& entry, bool listed)
 {
     if (entry.Listed == listed)
@@ -69,9 +69,8 @@ bool IdentityTable::HoldRanOut(const Record& record, DWORD now) const
     return now - record.ReleasedAt >= m_Settings.IdentityHoldSeconds * 1000;
 }
 
-// The holder's last entry with the identity went: the hold starts. A hold without an entry is kept
-// only while its address has fewer than max_entries_per_address of them and the table fewer than
-// max_entries; otherwise the identity passes at once. Holds are never pushed out by newer ones.
+// The holder's last entry with the identity went: the hold starts. When the address or the table
+// already has its maximum of holds without an entry, the identity passes at once instead.
 void IdentityTable::StartHold(RecordIterator record)
 {
     Record& data = record->second;
@@ -99,8 +98,8 @@ void IdentityTable::EndHold(Record& data)
     --m_Holds;
 }
 
-// The identity passes to the address of the oldest entry with it, whose entries are listed; the
-// record ends when no entry has the identity.
+// The identity passes to the address of the oldest entry with it, and that address's entries are
+// listed. The record ends when no entry has the identity.
 void IdentityTable::Pass(RecordIterator record)
 {
     Record& data = record->second;
@@ -127,7 +126,7 @@ void IdentityTable::Pass(RecordIterator record)
              previous.c_str(), data.Holder.c_str(), oldest.Serial);
 }
 
-// Resolve an expired hold first. Passing the identity can erase its record.
+// An expired hold ends first; Pass can erase the record.
 void IdentityTable::Attach(HostEntry& entry, unsigned long connectionNumber)
 {
     entry.Listed = true;
@@ -160,7 +159,7 @@ void IdentityTable::Attach(HostEntry& entry, unsigned long connectionNumber)
     LogEvent("entry %llu of connection %lu not listed: its server identity is held by %s", entry.Serial, connectionNumber, data.Holder.c_str());
 }
 
-// The caller keeps the entry alive while its identity changes or its listing ends.
+// The entry must still exist.
 void IdentityTable::Detach(const HostEntry& entry)
 {
     if (!entry.Listed)
@@ -170,7 +169,7 @@ void IdentityTable::Detach(const HostEntry& entry)
     const RecordIterator record = m_Records.find(entry.Identity);
     if (record == m_Records.end() || record->second.Entries.erase(entry.Serial) == 0)
         return;
-    // The holder's entries are the listed ones.
+    // HolderEntries counts only the entries of the holder.
     if (entry.Address == record->second.Holder && --record->second.HolderEntries == 0)
         StartHold(record);
 }
@@ -182,7 +181,6 @@ void IdentityTable::Tick()
     const DWORD now = GetTickCount();
     for (RecordIterator record = m_Records.begin(); record != m_Records.end();)
     {
-        // Pass erases at most this record.
         const RecordIterator next = std::next(record);
         if (record->second.Held && HoldRanOut(record->second, now))
             Pass(record);

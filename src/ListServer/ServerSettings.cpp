@@ -1,6 +1,5 @@
-// The list server's settings. Every number has a default and bounds in SETTING_TABLE; a value of
-// the ini file or the command line outside the bounds is clamped and reported, a value that is not
-// a number is ignored and reported.
+// The list server's settings. A value outside the bounds in SETTING_TABLE is clamped and
+// reported, a value that is not a number is ignored and reported.
 //
 // Decomp-only: the original game has no list server program.
 
@@ -43,7 +42,7 @@ namespace
 #define SETTING_ROW(section, key, field, defaultValue, lowest, highest) \
     {section, key, defaultValue, lowest, highest, &ServerSettings::field, nullptr}
 
-    // The port first: the command line's -port refers to it.
+    // The port must stay first (PORT_SETTING).
     const SettingDesc SETTING_TABLE[] = {
         SETTING_ROW("Server", "port", Port, 2300, 1, 65535),
         {"Server", "signed_session", 1, 0, 1, nullptr, &ServerSettings::SignedSession},
@@ -69,12 +68,9 @@ namespace
 
 #undef SETTING_ROW
 
-    // The row of the port in SETTING_TABLE.
     const size_t PORT_SETTING = 0;
-    // A number of the ini file or the command line has at most this many digits.
     const size_t MAX_COUNT_DIGITS = 9;
 
-    // A decimal number of at most nine digits; false for anything else.
     bool ParseCount(const char* text, unsigned long* value)
     {
         const size_t length = strlen(text);
@@ -89,7 +85,7 @@ namespace
         return true;
     }
 
-    // Sets a number from text, clamped to its bounds. origin names the source in the report.
+    // origin names the source in the report.
     void SetNumber(ServerSettings* settings, const SettingDesc& desc, const char* text, const char* origin)
     {
         unsigned long value = 0;
@@ -107,7 +103,7 @@ namespace
         desc.SetValue(*settings, value);
     }
 
-    // value with a trailing comment (';') and surrounding blanks removed.
+    // Removes a comment (';') and the blanks around the value.
     void Trim(char* value)
     {
         char* const comment = strchr(value, ';');
@@ -129,14 +125,13 @@ namespace
     }
 } // namespace
 
-// Apply the port override last, regardless of where -ini appears on the command line.
+// -port overrides the ini file wherever -ini stands on the command line.
 bool LoadSettings(int argCount, char** args, ServerSettings* settings)
 {
     memset(settings, 0, sizeof(*settings));
     for (const SettingDesc& desc : SETTING_TABLE)
         desc.SetValue(*settings, desc.DefaultValue);
 
-    // The program's folder, with its backslash.
     char folder[MAX_PATH] = "";
     const DWORD length = GetModuleFileNameA(nullptr, folder, MAX_PATH);
     if (length == 0 || length >= MAX_PATH)
@@ -163,8 +158,8 @@ bool LoadSettings(int argCount, char** args, ServerSettings* settings)
                 printf("listserver: the settings file path is too long or invalid: %s\n", args[index]);
                 return false;
             }
-            // A file named on the command line must exist: its defaults would listen on every
-            // adapter and the default port.
+            // A missing file would give the defaults, which listen on every adapter and the
+            // default port.
             if (GetFileAttributesA(settings->INIPath) == INVALID_FILE_ATTRIBUTES)
             {
                 printf("listserver: the settings file does not exist: %s\n", settings->INIPath);

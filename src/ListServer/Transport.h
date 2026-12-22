@@ -22,11 +22,11 @@
 
 enum TransportEventKind
 {
-    TRANSPORT_EVENT_CONNECTED,      // a client joined; Address is its IP address as text
+    TRANSPORT_EVENT_CONNECTED,      // Address is the client's IP address as text
     TRANSPORT_EVENT_RECEIVED,       // Data holds one message as received
-    TRANSPORT_EVENT_OVERSIZED,      // a message larger than max_message_bytes arrived (Size); not read
+    TRANSPORT_EVENT_OVERSIZED,      // a message larger than max_message_bytes (Size); not read
     TRANSPORT_EVENT_FLOODED,        // a message was dropped because the queue was full
-    TRANSPORT_EVENT_GONE,           // the client left or was removed (Reason: DPNDESTROYPLAYERREASON_*)
+    TRANSPORT_EVENT_GONE,           // Reason: DPNDESTROYPLAYERREASON_*
 };
 
 struct TransportEvent
@@ -46,7 +46,7 @@ struct TransportCounts
     unsigned long Dropped;          // messages dropped because the queue was full
 };
 
-// Freelancer's application GUID {A690F026-26F0-4E57-ACA0-ECF868E48D21}.
+// {A690F026-26F0-4E57-ACA0-ECF868E48D21}
 extern const GUID FREELANCER_APP_GUID;
 
 class Transport
@@ -56,26 +56,25 @@ public:
     ~Transport();
 
     bool Start(const ServerSettings& settings, std::string* error);
-    // Ends the session (every client is removed) and releases DirectPlay.
+    // Every client is removed.
     void Stop();
 
     // Signalled when events are waiting.
     HANDLE GetWakeEvent() const { return m_Wake; }
     void TakeEvents(std::vector<TransportEvent>* events);
 
-    // Sends text with its NUL as one guaranteed message (asynchronous, copied by DirectPlay).
+    // One guaranteed message with its NUL; asynchronous, DirectPlay copies the text.
     void Send(DPNID player, const std::string& text);
-    // Removes a client; its TRANSPORT_EVENT_GONE follows.
+    // The client's TRANSPORT_EVENT_GONE follows.
     void RemoveClient(DPNID player);
-    // The bytes waiting in DirectPlay's send queue for a client.
     unsigned long GetSendQueueBytes(DPNID player);
 
-    // Once a second: logs the count of refused connects not logged yet.
+    // Once a second: logs the number of refused connects not logged yet.
     void Tick();
     TransportCounts GetCounts();
 
 private:
-    // The player context of an accepted connect: its address, to count it down at the end.
+    // The player context of an accepted connect.
     struct Peer
     {
         std::string Address;

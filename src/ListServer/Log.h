@@ -13,15 +13,15 @@
 const unsigned long EVENT_LINES_PER_SECOND = 20;
 const unsigned long MAX_EVENT_LINE_BYTES = 400;
 
-// Opens the log file for appending; null or empty for the console only. maxBytes is the size at
-// which the file is renamed. Lines written before are copied into the file. False when the file
-// cannot be opened (the console still works).
+// Appends to the file; a null or empty path means the console only. maxBytes is the size at which
+// the file is renamed. Lines written before are copied into the file. False when the file cannot
+// be opened; the console still works.
 bool OpenLog(const char* path, unsigned long long maxBytes);
 void CloseLog();
 
-// One line without a budget (start-up, shutdown, errors), printf-style; the text is UTF-8.
+// Without a budget; for start-up, shutdown and errors. The text is UTF-8.
 void LogLine(const char* format, ...);
-// One event line, within the budget and cut at MAX_EVENT_LINE_BYTES.
+// Within the budget and cut at MAX_EVENT_LINE_BYTES.
 void LogEvent(const char* format, ...);
-// Once a second: reports the event lines left out in the last second.
+// Once a second: reports the event lines left out.
 void FlushLog();

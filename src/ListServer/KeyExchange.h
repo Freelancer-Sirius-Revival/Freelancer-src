@@ -1,6 +1,5 @@
 // The list server's side of the key exchange: one RSA key pair for all connections, made at
-// start-up in an ephemeral context of the Microsoft Base Cryptographic Provider, and the check of
-// the client's ConInfo (session key unwrapped, key name decrypted).
+// start-up, and the check of the client's ConInfo.
 //
 // Decomp-only: the original game has no list server program.
 
@@ -24,19 +23,18 @@ class KeyExchange
 public:
     ~KeyExchange();
 
-    // Creates the key pair. False with a reason when CryptoAPI refuses.
+    // False with a reason when CryptoAPI refuses.
     bool Start(std::string* error);
     void Stop();
 
-    // The PUBLICKEYBLOB of the key pair in the 64-character coding (the value of <RSAKey Val/>).
+    // The PUBLICKEYBLOB in the 64-character coding (the value of <RSAKey Val/>).
     const std::string& GetPublicKeyText() const { return m_PublicKeyText; }
 
-    // Four random bytes as a signed number (the Random of ConnectRes).
+    // The Random of ConnectRes.
     long GetRandom() const;
 
-    // ConInfo's check: the SIMPLEBLOB unwrapped with the private key, CdKey decrypted with the
-    // session key; true when the plain text is the game's key name "CD-KEY" with its NUL. why names
-    // the failing step otherwise.
+    // ConInfo's check: true when the CdKey, decrypted with the unwrapped session key, is the
+    // game's key name "CD-KEY" with its NUL. Otherwise why names the step that failed.
     bool CheckKeyName(const std::vector<unsigned char>& wrappedKey, const std::vector<unsigned char>& cdKey, const char** why) const;
 
 private:
