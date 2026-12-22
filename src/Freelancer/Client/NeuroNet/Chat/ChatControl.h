@@ -92,6 +92,12 @@ private:
 private:
     // RefreshCounts, then both lists filled from their first item over their row count.
     void RefreshAll();
+    // Creates the title of the pane at (x, paneY).
+    CRichTextWin* CreatePaneTitle(char const* name, float x, float paneY, RenderDisplayList& text);
+    // One channel's row of the broadcast list; current is the chat target.
+    void RenderBroadcastRow(unsigned row, ChatControlEntry const& entry, ChatID const& current);
+    // The private list's header row.
+    void RenderPrivateHeader();
 
     CChatControl(CChatControl const&) = delete;
     CChatControl& operator=(CChatControl const&) = delete;

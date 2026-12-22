@@ -213,6 +213,72 @@ namespace
             tableRow->Payload = local;
         }
     }
+
+    void AppendStyle(RenderDisplayList& text, unsigned short styleID)
+    {
+        CStyleNode style(styleID);
+        RdlAppendClone(text, style);
+    }
+
+    // Loads the title of one of the panel's three panes: the title style, then the text.
+    void LoadPaneTitle(RenderDisplayList& title, unsigned ids, wchar_t const* debugText)
+    {
+        AppendStyle(title, TEXT_STYLE_CHAT_PANE_TITLE);
+        LoadIDsTextIntoRdl(ids, title, debugText);
+    }
+
+    void AppendGap(RenderDisplayList& text)
+    {
+        CTextNode gap(CHAT_GAP, -1);
+        RdlAppendClone(text, gap);
+    }
+
+    void AppendImage(RenderDisplayList& text, CTextRenderContext::CTextImage* textImage)
+    {
+        CImageNode image(textImage);
+        RdlAppendClone(text, image);
+    }
+
+    // Empties a cell's text and starts it with its justification and style.
+    void StartCellText(RenderDisplayList& text, TextJustify mode, unsigned short styleID)
+    {
+        RdlClear(text);
+        {
+            CJustifyNode justify(mode);
+            RdlAppendClone(text, justify);
+        }
+        AppendStyle(text, styleID);
+    }
+
+    // The text style of a broadcast channel that is not selected.
+    unsigned short BroadcastChannelStyle(unsigned key)
+    {
+        if (key == CHAT_ID_SYSTEM.ID)
+            return TEXT_STYLE_CHAT_SYSTEM;
+        if (key == CHAT_ID_LOCAL.ID)
+            return TEXT_STYLE_CHAT_LOCAL;
+        if (key == CHAT_ID_GROUP.ID)
+            return TEXT_STYLE_CHAT_SYSTEM;
+        if (key == CHAT_ID_NONE.ID)
+            return TEXT_STYLE_CHAT_CONSOLE;
+        if (key == CHAT_ID_UNIVERSE.ID)
+            return TEXT_STYLE_CHAT_UNIVERSE;
+        return TEXT_STYLE_CHAT_PLAYER;
+    }
+
+    // The tool tip of a broadcast channel, 0 for a channel without one.
+    unsigned BroadcastChannelTip(unsigned key)
+    {
+        if (key == CHAT_ID_SYSTEM.ID)
+            return IDS_TIP_SYSTEM_CHAT_CHANNEL;
+        if (key == CHAT_ID_LOCAL.ID)
+            return IDS_TIP_LOCAL_CHAT_CHANNEL;
+        if (key == CHAT_ID_GROUP.ID)
+            return IDS_TIP_GROUP_CHAT_CHANNEL;
+        if (key == CHAT_ID_NONE.ID)
+            return IDS_TIP_CONSOLE_CHAT_CHANNEL;
+        return 0;
+    }
 } // namespace
 
 // The sequence every refresh site spells out inline.
@@ -256,6 +322,18 @@ CChatControl::~CChatControl()
 {
 }
 
+// A pane's title sits a title height above the pane, which is at (x, paneY).
+CRichTextWin* CChatControl::CreatePaneTitle(char const* name, float x, float paneY,
+                                            RenderDisplayList& text)
+{
+    Vector const attachOffset = {x, CHAT_TITLE_HEIGHT + paneY, 0.0f};
+    CRichTextWin* const title = CreateRichTextWin(name, 0.35f, CHAT_TITLE_HEIGHT, &attachOffset,
+                                                  RICH_TEXT_NO_AUTO_SCROLLBAR);
+    CRDLRefNode ref(text);
+    title->AppendNode(ref);
+    return title;
+}
+
 // Both lists keep a chat target on each row for selection changes.
 // Retail: 0x004670c0
 bool CChatControl::Create(CWin3D* newParent, void* data)
@@ -268,21 +346,9 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     Offset = {0.0f, 0.056f, 0.0f};
     SetMesh("Interface\\NeuroNet\\Chat\\CHAT_background.cmp", 0);
 
-    {
-        CStyleNode style(TEXT_STYLE_CHAT_PANE_TITLE);
-        RdlAppendClone(m_BroadcastTitleText, style);
-    }
-    LoadIDsTextIntoRdl(IDS_BROADCAST_CHANNELS, m_BroadcastTitleText, L"DEBUG - Broadcast Channels");
-    {
-        CStyleNode style(TEXT_STYLE_CHAT_PANE_TITLE);
-        RdlAppendClone(m_HistoryTitleText, style);
-    }
-    LoadIDsTextIntoRdl(IDS_CHAT_HISTORY, m_HistoryTitleText, L"DEBUG - Chat History");
-    {
-        CStyleNode style(TEXT_STYLE_CHAT_PANE_TITLE);
-        RdlAppendClone(m_PrivateTitleText, style);
-    }
-    LoadIDsTextIntoRdl(IDS_PRIVATE_CHANNELS, m_PrivateTitleText, L"DEBUG - Private Channels");
+    LoadPaneTitle(m_BroadcastTitleText, IDS_BROADCAST_CHANNELS, L"DEBUG - Broadcast Channels");
+    LoadPaneTitle(m_HistoryTitleText, IDS_CHAT_HISTORY, L"DEBUG - Chat History");
+    LoadPaneTitle(m_PrivateTitleText, IDS_PRIVATE_CHANNELS, L"DEBUG - Private Channels");
     LoadIDsTextIntoRdl(IDS_MP_NONE, m_NoneText, L"DEBUG - None");
 
     // The headers have no debug fallback.
@@ -385,28 +451,11 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     m_InactiveColorImage =
         m_PrivateList->GetDeviceTRC()->CreateImage("interface\\intro\\images\\InactiveColor.bmp");
 
-    // The three titles sit a title height above their panels.
-    {
-        Vector const attachOffset = {s_ChatBroadcastX, CHAT_TITLE_HEIGHT + CHAT_BROADCAST_Y, 0.0f};
-        m_BroadcastTitle = CreateRichTextWin("BroadcastTitle", 0.35f, CHAT_TITLE_HEIGHT, &attachOffset,
-                                             RICH_TEXT_NO_AUTO_SCROLLBAR);
-        CRDLRefNode ref(m_BroadcastTitleText);
-        m_BroadcastTitle->AppendNode(ref);
-    }
-    {
-        Vector const attachOffset = {-0.05f, CHAT_TITLE_HEIGHT + s_ChatHistoryY, 0.0f};
-        m_HistoryTitle = CreateRichTextWin("HistoryTitle", 0.35f, CHAT_TITLE_HEIGHT, &attachOffset,
-                                           RICH_TEXT_NO_AUTO_SCROLLBAR);
-        CRDLRefNode ref(m_HistoryTitleText);
-        m_HistoryTitle->AppendNode(ref);
-    }
-    {
-        Vector const attachOffset = {s_ChatPrivateX, CHAT_TITLE_HEIGHT + s_ChatPrivateY, 0.0f};
-        m_PrivateTitle = CreateRichTextWin("PrivateTitle", 0.35f, CHAT_TITLE_HEIGHT, &attachOffset,
-                                           RICH_TEXT_NO_AUTO_SCROLLBAR);
-        CRDLRefNode ref(m_PrivateTitleText);
-        m_PrivateTitle->AppendNode(ref);
-    }
+    m_BroadcastTitle =
+        CreatePaneTitle("BroadcastTitle", s_ChatBroadcastX, CHAT_BROADCAST_Y, m_BroadcastTitleText);
+    m_HistoryTitle = CreatePaneTitle("HistoryTitle", -0.05f, s_ChatHistoryY, m_HistoryTitleText);
+    m_PrivateTitle =
+        CreatePaneTitle("PrivateTitle", s_ChatPrivateX, s_ChatPrivateY, m_PrivateTitleText);
 
     if (g_ChatChannelTable != nullptr)
     {
@@ -468,8 +517,57 @@ void CChatControl::RefreshCounts()
     m_BroadcastList->SetItemCount(channels, 0);
 }
 
-// Disabled channels keep their place in the scrolling list. Their rows show the inactive style
-// and accept neither hover nor selection.
+// Shows one channel in a row of the broadcast list. A disabled channel's row shows the inactive
+// style and accepts neither hover nor selection.
+void CChatControl::RenderBroadcastRow(unsigned row, ChatControlEntry const& entry,
+                                      ChatID const& current)
+{
+    UIFastTableCell* cell = nullptr;
+    if (!m_BroadcastList->GetCell(row, 0, &cell))
+        return;
+
+    bool enabled = true;
+    RenderDisplayList& text = cell->Source;
+    if (entry.Key == current.ID)
+    {
+        StartCellText(text, TEXT_JUSTIFY_LEFT, TEXT_STYLE_ROW_SELECTED);
+    }
+    else
+    {
+        StartCellText(text, TEXT_JUSTIFY_LEFT, TEXT_STYLE_CHAT_PLAYER);
+        AppendStyle(text, BroadcastChannelStyle(entry.Key));
+        // The group channel is live only with group members.
+        if (entry.Key == CHAT_ID_GROUP.ID && g_ChatGroupControl != nullptr)
+            enabled = !g_ChatGroupControl->GetGroupMembers().empty();
+    }
+
+    ToolTipHoverInfo* const tip = m_BroadcastList->GetRowTip(row);
+    if (tip != nullptr)
+        tip->IDsAlt = (int)BroadcastChannelTip(entry.Key);
+
+    if (!enabled)
+        AppendStyle(text, TEXT_STYLE_DISABLED);
+    AppendGap(text);
+    if (!enabled)
+        AppendImage(text, m_InactiveColorImage);
+    else if (entry.Key == CHAT_ID_SYSTEM.ID)
+        AppendImage(text, m_SystemColorImage);
+    else if (entry.Key == CHAT_ID_GROUP.ID)
+        AppendImage(text, m_GroupColorImage);
+    AppendGap(text);
+    RdlAppendCopy(text, *entry.Name);
+
+    UIFastTableRow* const tableRow = m_BroadcastList->GetRow(row);
+    tableRow->Hoverable = enabled;
+    tableRow->Selectable = enabled;
+    tableRow->RowLine = true;
+    static_cast<CRowData*>(tableRow->Payload.Object)->ChatChannel = ChatID(entry.Key);
+    if (entry.Key == current.ID)
+        m_BroadcastList->SelectRow(row);
+    m_BroadcastList->InvalidateCell(row, 0);
+}
+
+// Disabled channels keep their place in the scrolling list.
 // Retail: 0x00465110
 void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
 {
@@ -507,120 +605,7 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
 
             ChatControlEntry const& entry =
                 entries[(size_t)firstItem + (size_t)row];
-            UIFastTableCell* cell = nullptr;
-            if (m_BroadcastList->GetCell(row, 0, &cell))
-            {
-                bool enabled = true;
-                RenderDisplayList& text = cell->Source;
-                RdlClear(text);
-                {
-                    CJustifyNode justify(TEXT_JUSTIFY_LEFT);
-                    RdlAppendClone(text, justify);
-                }
-
-                unsigned tipIDs = 0;
-                if (entry.Key == current.ID)
-                {
-                    CStyleNode style(TEXT_STYLE_ROW_SELECTED);
-                    RdlAppendClone(text, style);
-                }
-                else
-                {
-                    {
-                        CStyleNode style(TEXT_STYLE_CHAT_PLAYER);
-                        RdlAppendClone(text, style);
-                    }
-                    if (entry.Key == CHAT_ID_SYSTEM.ID)
-                    {
-                        CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
-                        RdlAppendClone(text, style);
-                    }
-                    else if (entry.Key == CHAT_ID_LOCAL.ID)
-                    {
-                        CStyleNode style(TEXT_STYLE_CHAT_LOCAL);
-                        RdlAppendClone(text, style);
-                    }
-                    else if (entry.Key == CHAT_ID_GROUP.ID)
-                    {
-                        {
-                            CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
-                            RdlAppendClone(text, style);
-                        }
-                        // The group channel is live only with group members.
-                        if (g_ChatGroupControl != nullptr)
-                            enabled = !g_ChatGroupControl->GetGroupMembers().empty();
-                    }
-                    else if (entry.Key == CHAT_ID_NONE.ID)
-                    {
-                        CStyleNode style(TEXT_STYLE_CHAT_CONSOLE);
-                        RdlAppendClone(text, style);
-                    }
-                    else if (entry.Key == CHAT_ID_UNIVERSE.ID)
-                    {
-                        CStyleNode style(TEXT_STYLE_CHAT_UNIVERSE);
-                        RdlAppendClone(text, style);
-                    }
-                    else
-                    {
-                        CStyleNode style(TEXT_STYLE_CHAT_PLAYER);
-                        RdlAppendClone(text, style);
-                    }
-                }
-
-                if (entry.Key == CHAT_ID_SYSTEM.ID)
-                    tipIDs = IDS_TIP_SYSTEM_CHAT_CHANNEL;
-                else if (entry.Key == CHAT_ID_LOCAL.ID)
-                    tipIDs = IDS_TIP_LOCAL_CHAT_CHANNEL;
-                else if (entry.Key == CHAT_ID_GROUP.ID)
-                    tipIDs = IDS_TIP_GROUP_CHAT_CHANNEL;
-                else if (entry.Key == CHAT_ID_NONE.ID)
-                    tipIDs = IDS_TIP_CONSOLE_CHAT_CHANNEL;
-                ToolTipHoverInfo* const tip = m_BroadcastList->GetRowTip(row);
-                if (tip != nullptr)
-                    tip->IDsAlt = (int)tipIDs;
-
-                if (!enabled)
-                {
-                    CStyleNode style(TEXT_STYLE_DISABLED);
-                    RdlAppendClone(text, style);
-                }
-                {
-                    CTextNode gap(CHAT_GAP, -1);
-                    RdlAppendClone(text, gap);
-                }
-                if (enabled)
-                {
-                    if (entry.Key == CHAT_ID_SYSTEM.ID)
-                    {
-                        CImageNode image(m_SystemColorImage);
-                        RdlAppendClone(text, image);
-                    }
-                    else if (entry.Key == CHAT_ID_GROUP.ID)
-                    {
-                        CImageNode image(m_GroupColorImage);
-                        RdlAppendClone(text, image);
-                    }
-                }
-                else
-                {
-                    CImageNode image(m_InactiveColorImage);
-                    RdlAppendClone(text, image);
-                }
-                {
-                    CTextNode gap(CHAT_GAP, -1);
-                    RdlAppendClone(text, gap);
-                }
-                RdlAppendCopy(text, *entry.Name);
-
-                UIFastTableRow* const tableRow = m_BroadcastList->GetRow(row);
-                tableRow->Hoverable = enabled;
-                tableRow->Selectable = enabled;
-                tableRow->RowLine = true;
-                static_cast<CRowData*>(tableRow->Payload.Object)->ChatChannel = ChatID(entry.Key);
-                if (entry.Key == current.ID)
-                    m_BroadcastList->SelectRow(row);
-                m_BroadcastList->InvalidateCell(row, 0);
-            }
+            RenderBroadcastRow(row, entry, current);
             ++row;
         } while (firstItem + (int)row < count);
     }
@@ -647,20 +632,10 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     if (m_PrivateList->GetCell(row, 0, &cell))
     {
         RenderDisplayList& text = cell->Source;
-        RdlClear(text);
-        {
-            CJustifyNode justify(TEXT_JUSTIFY_LEFT);
-            RdlAppendClone(text, justify);
-        }
-        {
-            CStyleNode style((unsigned short)(entry->Key == current.ID ? TEXT_STYLE_ROW_SELECTED : TEXT_STYLE_ROW));
-            RdlAppendClone(text, style);
-        }
+        StartCellText(text, TEXT_JUSTIFY_LEFT,
+                      (unsigned short)(entry->Key == current.ID ? TEXT_STYLE_ROW_SELECTED : TEXT_STYLE_ROW));
         if (!enabled)
-        {
-            CStyleNode style(TEXT_STYLE_DISABLED);
-            RdlAppendClone(text, style);
-        }
+            AppendStyle(text, TEXT_STYLE_DISABLED);
         RdlAppendCopy(text, *entry->Name);
         m_PrivateList->SetCellSpanToEnd(row, 0, true);
         m_PrivateList->InvalidateCell(row, 0);
@@ -697,15 +672,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     if (m_PrivateList->GetCell(detail, PRIVATE_COLUMN_GROUP, &cell))
     {
         RenderDisplayList& text = cell->Source;
-        RdlClear(text);
-        {
-            CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-            RdlAppendClone(text, justify);
-        }
-        {
-            CStyleNode style(detailStyle);
-            RdlAppendClone(text, style);
-        }
+        StartCellText(text, TEXT_JUSTIFY_CENTER, detailStyle);
         if (entry->Info->GroupID != 0)
         {
             swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->Info->GroupID);
@@ -724,15 +691,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     if (m_PrivateList->GetCell(detail, PRIVATE_COLUMN_RANK, &cell))
     {
         RenderDisplayList& text = cell->Source;
-        RdlClear(text);
-        {
-            CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-            RdlAppendClone(text, justify);
-        }
-        {
-            CStyleNode style(detailStyle);
-            RdlAppendClone(text, style);
-        }
+        StartCellText(text, TEXT_JUSTIFY_CENTER, detailStyle);
         swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->Info->Rank);
         {
             CTextNode value(buffer, -1);
@@ -745,15 +704,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     if (m_PrivateList->GetCell(detail, PRIVATE_COLUMN_SYSTEM, &cell))
     {
         RenderDisplayList& text = cell->Source;
-        RdlClear(text);
-        {
-            CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-            RdlAppendClone(text, justify);
-        }
-        {
-            CStyleNode style(detailStyle);
-            RdlAppendClone(text, style);
-        }
+        StartCellText(text, TEXT_JUSTIFY_CENTER, detailStyle);
         if (g_ChatSystemNameCache != nullptr)
         {
             CRDLRefNode system(*ChatGetSystemName(entry->Info->SystemID));
@@ -768,6 +719,32 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     detailRow->RowLine = false;
     detailRow->GroupID = row;
     static_cast<CRowData*>(detailRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
+}
+
+// The column titles in the private list's first row, the sort column's with its direction. The
+// cells are not invalidated.
+void CChatControl::RenderPrivateHeader()
+{
+    for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
+    {
+        UIFastTableCell* cell = nullptr;
+        if (!m_PrivateList->GetCell(0, column, &cell))
+            continue;
+        RenderDisplayList& text = cell->Source;
+        bool const sorted = column == m_SortColumn;
+        StartCellText(text, TEXT_JUSTIFY_CENTER,
+                      sorted ? TEXT_STYLE_CHAT_HEADER_SORTED : TEXT_STYLE_CHAT_HEADER);
+        {
+            CRDLRefNode header(m_Headers[column]);
+            RdlAppendClone(text, header);
+        }
+        if (sorted)
+            AppendImage(text, m_SortAscending[column] ? m_DownPipImage : m_UpPipImage);
+    }
+
+    UIFastTableRow* const headerRow = m_PrivateList->GetRow(0);
+    headerRow->Hoverable = false;
+    headerRow->Selectable = false;
 }
 
 // Keep the local player first and sort group members separately from other players.
@@ -825,39 +802,7 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         qsort(&entries[(size_t)groupCount + 1], (size_t)otherCount,
               sizeof(ChatControlEntry), compare);
 
-    // The header row. Its cells are not invalidated.
-    for (unsigned column = 0; column < PRIVATE_COLUMNS; ++column)
-    {
-        UIFastTableCell* cell = nullptr;
-        if (!m_PrivateList->GetCell(0, column, &cell))
-            continue;
-        RenderDisplayList& text = cell->Source;
-        RdlClear(text);
-        {
-            CJustifyNode justify(TEXT_JUSTIFY_CENTER);
-            RdlAppendClone(text, justify);
-        }
-        bool const sorted = column == m_SortColumn;
-        {
-            CStyleNode style(sorted ? TEXT_STYLE_CHAT_HEADER_SORTED : TEXT_STYLE_CHAT_HEADER);
-            RdlAppendClone(text, style);
-        }
-        {
-            CRDLRefNode header(m_Headers[column]);
-            RdlAppendClone(text, header);
-        }
-        if (sorted)
-        {
-            CImageNode pip(m_SortAscending[column] ? m_DownPipImage : m_UpPipImage);
-            RdlAppendClone(text, pip);
-        }
-    }
-
-    {
-        UIFastTableRow* const headerRow = m_PrivateList->GetRow(0);
-        headerRow->Hoverable = false;
-        headerRow->Selectable = false;
-    }
+    RenderPrivateHeader();
     m_PrivateList->ClearSelection();
 
     // Two table rows per entry from firstItem / 2.

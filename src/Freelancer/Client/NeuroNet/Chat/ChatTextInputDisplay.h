@@ -64,6 +64,8 @@ public:
     void SetCloseAfterSend(bool value) { m_CloseAfterSend = value; }
 
 private:
+    // Enter: remember, send and clear the typed line.
+    void SubmitLine();
     // Ctrl+Up / Ctrl+Down with [Chat] input_history_keys: the next older / newer sent line
     // that starts with the text left of the caret replaces the text; the caret stays.
     void RecallHistoryLine(bool back);
