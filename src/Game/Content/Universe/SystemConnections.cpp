@@ -63,11 +63,11 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, ConnectionType type, Syst
     std::list<std::list<unsigned int>> queue;
     std::list<unsigned int> neighbours;
     CollectOpenConnectionSystems(sourceSystemID, &neighbours, type);
-    for (std::list<unsigned int>::iterator it = neighbours.begin(); it != neighbours.end(); ++it)
+    for (unsigned int neighbourID : neighbours)
     {
         std::list<unsigned int> path;
         path.push_back(sourceSystemID);
-        path.push_back(*it);
+        path.push_back(neighbourID);
         queue.push_back(path);
     }
 
@@ -130,10 +130,10 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, ConnectionType type, Syst
 
         // Every open connection of the last system extends the path.
         CollectOpenConnectionSystems(lastSystemID, &next, type);
-        for (std::list<unsigned int>::iterator it = next.begin(); it != next.end(); ++it)
+        for (unsigned int nextID : next)
         {
             std::list<unsigned int> longer(path);
-            longer.push_back(*it);
+            longer.push_back(nextID);
             queue.push_back(longer);
         }
     }
@@ -143,9 +143,9 @@ void BuildSystemPathsFrom(unsigned int sourceSystemID, ConnectionType type, Syst
 bool HasSystemPathNames(std::list<unsigned int> const& path,
                         std::map<unsigned int, FixedString<0x10>> const& names)
 {
-    for (std::list<unsigned int>::const_iterator it = path.begin(); it != path.end(); ++it)
+    for (unsigned int systemID : path)
     {
-        if (names.find(*it) == names.end())
+        if (names.find(systemID) == names.end())
             return false;
     }
     return true;
@@ -158,21 +158,20 @@ bool HasSystemPathNames(std::list<unsigned int> const& path,
 void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable const& table,
                          std::map<unsigned int, FixedString<0x10>> const& names)
 {
-    for (SystemPathTable::const_iterator from = table.begin(); from != table.end(); ++from)
+    for (auto const& [fromID, pathsFrom] : table)
     {
         fprintf(file, "[SystemConnections]\n\n");
-        for (SystemPathsFrom::const_iterator to = from->second.begin(); to != from->second.end(); ++to)
+        for (auto const& [toID, path] : pathsFrom)
         {
             // The path runs from its source to its destination system.
-            if (!HasSystemPathNames(to->second, names))
+            if (!HasSystemPathNames(path, names))
                 continue;
-            fprintf(file, "Path = %s, %s", names.find(from->first)->second.Data,
-                    names.find(to->first)->second.Data);
+            fprintf(file, "Path = %s, %s", names.find(fromID)->second.Data,
+                    names.find(toID)->second.Data);
             if (writePathSystems)
             {
-                for (std::list<unsigned int>::const_iterator it = to->second.begin();
-                     it != to->second.end(); ++it)
-                    fprintf(file, ", %s", names.find(*it)->second.Data);
+                for (unsigned int pathSystemID : path)
+                    fprintf(file, ", %s", names.find(pathSystemID)->second.Data);
             }
             fprintf(file, "\n");
         }
@@ -408,13 +407,13 @@ void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsig
 int __cdecl CopyShortestPath(std::list<std::list<unsigned int>>* paths, std::list<unsigned int>* out)
 {
     int bestLength = -1;
-    for (std::list<std::list<unsigned int>>::iterator it = paths->begin(); it != paths->end(); ++it)
+    for (std::list<unsigned int> const& path : *paths)
     {
-        int const length = (int)it->size();
+        int const length = (int)path.size();
         if (bestLength != -1 && bestLength <= length)
             continue;
-        if (out != &*it)
-            *out = *it;
+        if (out != &path)
+            *out = path;
         bestLength = length;
     }
     return bestLength;
@@ -433,12 +432,12 @@ void __cdecl BuildSystemPathTables(bool write)
 
     std::map<unsigned int, CSystemInfo> const systems(g_SystemInfos);
 
-    for (std::map<unsigned int, CSystemInfo>::const_iterator it = systems.begin(); it != systems.end(); ++it)
-        BuildSystemPathsFrom(it->first, CONN_TYPE_ALL, &g_SystemPathsAll);
-    for (std::map<unsigned int, CSystemInfo>::const_iterator it = systems.begin(); it != systems.end(); ++it)
-        BuildSystemPathsFrom(it->first, CONN_TYPE_JUMP_GATE, &g_SystemPathsGate);
-    for (std::map<unsigned int, CSystemInfo>::const_iterator it = systems.begin(); it != systems.end(); ++it)
-        BuildSystemPathsFrom(it->first, CONN_TYPE_JUMP_HOLE, &g_SystemPathsHole);
+    for (auto const& [systemID, system] : systems)
+        BuildSystemPathsFrom(systemID, CONN_TYPE_ALL, &g_SystemPathsAll);
+    for (auto const& [systemID, system] : systems)
+        BuildSystemPathsFrom(systemID, CONN_TYPE_JUMP_GATE, &g_SystemPathsGate);
+    for (auto const& [systemID, system] : systems)
+        BuildSystemPathsFrom(systemID, CONN_TYPE_JUMP_HOLE, &g_SystemPathsHole);
 
     if (write)
         WriteSystemPathTables();

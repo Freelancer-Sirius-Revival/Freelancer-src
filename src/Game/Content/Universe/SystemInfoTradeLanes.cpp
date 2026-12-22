@@ -183,14 +183,15 @@ int CSystemInfo::RebuildTradeLanes()
 
     // The rings of every lane enter m_TradeLaneByRing and get their attack candidates; the
     // affiliation carries over from ring to ring when a lookup fails.
-    for (std::vector<TradeLane>::iterator lane = m_TradeLanes.begin(); lane != m_TradeLanes.end(); ++lane)
+    for (TradeLane& lane : m_TradeLanes)
     {
         unsigned int affiliation = NO_AFFILIATION;
         float laneMax = 0.0f;
-        for (std::vector<TradeLaneRing>::size_type ringIndex = 0; ringIndex < lane->Rings.size(); ++ringIndex)
+        for (std::vector<TradeLaneRing>::size_type ringIndex = 0; ringIndex < lane.Rings.size();
+             ++ringIndex)
         {
-            TradeLaneRing const ring = lane->Rings[ringIndex];
-            m_TradeLaneByRing[ring.ObjectID] = &*lane;
+            TradeLaneRing const ring = lane.Rings[ringIndex];
+            m_TradeLaneByRing[ring.ObjectID] = &lane;
             int rep = -1;
             pub::SpaceObj::GetSolarRep(ring.ObjectID, rep);
             pub::Reputation::GetAffiliation(rep, affiliation);
@@ -201,11 +202,10 @@ int CSystemInfo::RebuildTradeLanes()
 
             // The ring's largest weight, then the lane's; NaN never replaces.
             float ringMax = 0.0f;
-            for (std::vector<std::pair<SystemZone*, float>>::const_iterator it = found.Candidates.begin();
-                 it != found.Candidates.end(); ++it)
+            for (auto const& [zone, weight] : found.Candidates)
             {
-                if (ringMax < it->second)
-                    ringMax = it->second;
+                if (ringMax < weight)
+                    ringMax = weight;
             }
             if (ringMax > laneMax)
                 laneMax = ringMax;
@@ -216,9 +216,9 @@ int CSystemInfo::RebuildTradeLanes()
             entry.RingIndex = found.RingIndex;
             entry.Candidates = found.Candidates;
             entry.MaxWeight = ringMax;
-            lane->RingCandidates.insert(lane->RingCandidates.end(), 1, entry);
+            lane.RingCandidates.insert(lane.RingCandidates.end(), 1, entry);
         }
-        lane->MaxWeight = laneMax;
+        lane.MaxWeight = laneMax;
     }
     return (int)m_TradeLanes.size();
 }
@@ -245,9 +245,8 @@ void CSystemInfo::CollectRingCandidates(TradeLaneRing const* /*Ring*/, Vector co
     for (int pass = 0; pass < 2; ++pass)
     {
         std::vector<SystemZone*> const& zones = pass == 0 ? atShip : nearObject;
-        for (std::vector<SystemZone*>::const_iterator it = zones.begin(); it != zones.end(); ++it)
+        for (SystemZone* zone : zones)
         {
-            SystemZone* zone = *it;
             if (zone->Path == nullptr)
                 continue;
             float hostileFrom;
@@ -273,12 +272,10 @@ namespace
                                 WeightedVector<unsigned int>* out)
     {
         out->Items.clear();
-        for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
-                 source.Items.begin();
-             it != source.Items.end(); ++it)
+        for (std::pair<unsigned int, float> const& faction : source.Items)
         {
-            if ((GetFactionFeelingMask(it->first, affiliation) & FEELING_HOSTILE) != 0)
-                out->Items.push_back(*it);
+            if ((GetFactionFeelingMask(faction.first, affiliation) & FEELING_HOSTILE) != 0)
+                out->Items.push_back(faction);
         }
     }
 
@@ -336,11 +333,10 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
 
     // A destroyed ring (relative health equal to 0) stops it. A failed call leaves health
     // non-zero, so it goes on.
-    for (std::vector<TradeLaneRing>::iterator ring = theLane->Rings.begin();
-         ring != theLane->Rings.end(); ++ring)
+    for (TradeLaneRing const& ring : theLane->Rings)
     {
         float health = 1.0f;
-        pub::SpaceObj::GetRelativeHealth(ring->ObjectID, health);
+        pub::SpaceObj::GetRelativeHealth(ring.ObjectID, health);
         if (health == 0.0f)
             return;
     }
@@ -475,13 +471,12 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
         entry.FormationArch = FindFormation(&entry.Nickname.ID);
         entry.MinCount = 0;
         entry.MaxCount = 0;
-        for (std::vector<EncounterShip>::const_iterator line = formation->Ships.begin();
-             line != formation->Ships.end(); ++line)
+        for (EncounterShip const& line : formation->Ships)
         {
-            entry.MinCount += line->MinCount;
-            entry.MaxCount += line->MaxCount;
+            entry.MinCount += line.MinCount;
+            entry.MaxCount += line.MaxCount;
             RandEncShipChoice choice;
-            choice.ShipClasses = line->ShipClasses;
+            choice.ShipClasses = line.ShipClasses;
             choice.Weight = 1.0f;
             entry.ShipChoices.push_back(choice);
         }
@@ -572,31 +567,28 @@ void CSystemInfo::FindTradeLanesNear(Vector const* position, float radius,
 
     if (radius == -1.0f)
     {
-        for (std::vector<TradeLane>::iterator lane = m_TradeLanes.begin();
-             lane != m_TradeLanes.end(); ++lane)
+        for (TradeLane& lane : m_TradeLanes)
         {
-            TradeLane* lanePtr = &*lane;
             std::vector<TradeLane*>::iterator found = out->begin();
-            while (found != out->end() && *found != lanePtr)
+            while (found != out->end() && *found != &lane)
                 ++found;
             if (found == out->end())
-                out->push_back(lanePtr);
+                out->push_back(&lane);
         }
         return;
     }
 
     // The squared radius is stored as a float.
     float const radiusSquared = radius * radius;
-    for (std::vector<TradeLane>::iterator lane = m_TradeLanes.begin();
-         lane != m_TradeLanes.end(); ++lane)
+    for (TradeLane& lane : m_TradeLanes)
     {
         Vector closest;
-        double const distanceSq = DistanceSquaredToSegment(position, &lane->StartPosition,
-                                                           &lane->EndPosition, &closest);
+        double const distanceSq = DistanceSquaredToSegment(position, &lane.StartPosition,
+                                                           &lane.EndPosition, &closest);
         // Unordered skips.
         if (!(distanceSq < (double)radiusSquared))
             continue;
-        TradeLane* lanePtr = &*lane;
+        TradeLane* lanePtr = &lane;
         std::vector<TradeLane*>::iterator found = out->begin();
         while (found != out->end() && *found != lanePtr)
             ++found;
@@ -626,32 +618,30 @@ void CSystemInfo::FindTradeLaneRingListsNear(Vector const* position, float radiu
 
     if (radius == -1.0f)                          // as in FindTradeLanesNear
     {
-        for (std::vector<TradeLane>::iterator lane = m_TradeLanes.begin();
-             lane != m_TradeLanes.end(); ++lane)
+        for (TradeLane const& lane : m_TradeLanes)
         {
             std::vector<std::vector<TradeLaneRing>>::iterator found = out->begin();
-            while (found != out->end() && !SameFirstRing(*found, *lane))
+            while (found != out->end() && !SameFirstRing(*found, lane))
                 ++found;
             if (found == out->end())
-                out->push_back(lane->Rings);
+                out->push_back(lane.Rings);
         }
         return;
     }
 
     float const radiusSquared = radius * radius;
-    for (std::vector<TradeLane>::iterator lane = m_TradeLanes.begin();
-         lane != m_TradeLanes.end(); ++lane)
+    for (TradeLane const& lane : m_TradeLanes)
     {
         Vector closest;
-        double const distanceSq = DistanceSquaredToSegment(position, &lane->StartPosition,
-                                                           &lane->EndPosition, &closest);
+        double const distanceSq = DistanceSquaredToSegment(position, &lane.StartPosition,
+                                                           &lane.EndPosition, &closest);
         if (!(distanceSq < (double)radiusSquared))
             continue;
         std::vector<std::vector<TradeLaneRing>>::iterator found = out->begin();
-        while (found != out->end() && !SameFirstRing(*found, *lane))
+        while (found != out->end() && !SameFirstRing(*found, lane))
             ++found;
         if (found == out->end())
-            out->insert(out->end(), 1, lane->Rings);
+            out->insert(out->end(), 1, lane.Rings);
     }
 }
 
@@ -756,11 +746,11 @@ bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* 
 
     float nearestSq = -1.0f;
     Vector nearestPosition;
-    for (std::vector<unsigned int>::const_iterator ship = ships.begin(); ship != ships.end(); ++ship)
+    for (unsigned int shipID : ships)
     {
         Vector shipPosition;
         Matrix orientation;
-        pub::SpaceObj::GetLocation(*ship, shipPosition, orientation);
+        pub::SpaceObj::GetLocation(shipID, shipPosition, orientation);
         float const dx = position->x - shipPosition.x;
         float const dy = position->y - shipPosition.y;
         float const dz = position->z - shipPosition.z;
