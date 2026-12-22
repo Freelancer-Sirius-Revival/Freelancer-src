@@ -1,9 +1,9 @@
 // The screen-quad batcher: collects 2D quads per material key and flushes them to the render
 // pipeline in batches.
 //
-// A std::map holds one batch container per material-list key, each with free, live and current
-// node lists (nodes are pooled); a flush recycles the live nodes of the one container it is
-// asked for. The flush locks vertex memory through IVertexBufferManager (an FVF pool, never a
+// A std::map holds one batch container per material-list key, each with live batches, one of
+// them current, and free batches kept for reuse; a flush frees the live batches of the one
+// container it is asked for. The flush locks vertex memory through IVertexBufferManager (an FVF pool, never a
 // vertex buffer created mid-scene) and the index buffer as a scratch lock. The clip rectangle
 // and scales come from the camera; the 3D math engine is used lazily for TransformXform.
 //
@@ -62,11 +62,10 @@ int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, flo
                      float span);
 
 // Sets the material-list key. On a change only the active container pointer is nulled; the
-// previous key's container stays in the map with its queued nodes.
+// previous key's container stays in the map with its queued batches.
 void ScreenQuadSetMaterialKey(unsigned long key);
 
-// Clear the whole container map (every node destroyed) and restore the default key, nulling
-// the active container pointer only when the key changes.
+// Clear the whole container map, restore the default key and null the active container pointer.
 void ScreenQuadResetDrawBatchCache();
 
 // The default texture frame {no texture, u0 0, v0 0, u1 1.0f, v1 1.0f}, never written: a new
@@ -92,17 +91,16 @@ enum ScreenQuadBlend : int
 };
 
 // The texture frame (as ITextureLibrary2::GetTextureFrame fills it) copied into the
-// container's key; the current node kept when its texture matches, otherwise with find the
-// first live node that matches, otherwise a new node appended to the live list with the
-// texture, blend mode and empty buffers. The records go in through ScreenQuadAppendRecord.
+// container's key; the current batch kept when its texture matches, otherwise with find the
+// first live batch that matches, otherwise an empty batch with the texture and blend mode at
+// the end of the live ones. The records go in through ScreenQuadAppendRecord.
 void ScreenQuadBeginBatchFrame(TextureFrame const* frame, ScreenQuadBlend blendMode, bool find);
 
-// The record append after ScreenQuadBeginBatchFrame: past the capacity a new block of
-// count + 1 + 0x20 records, into the container's current node.
+// Append a record to the batch ScreenQuadBeginBatchFrame made current.
 void ScreenQuadAppendRecord(ScreenQuadRecord const& record);
 
 // One icon square of size (world units) around position through cam
-// (ScreenQuadProjectObjectExtent), in the current node with the container's UV rect: with
+// (ScreenQuadProjectObjectExtent), in the current batch with the container's UV rect: with
 // |angle| <= 1e-5 an axis-aligned record clipped to the viewport (ScreenQuadClip1D on both
 // axes), otherwise four rotated vertices, dropped whole when any falls outside the viewport.
 // argb is a D3DCOLOR.
@@ -125,7 +123,7 @@ bool ScreenQuadProjectObjectExtent(ICamera* cam, Vector const* position, float s
 extern unsigned long g_ScreenQuadCurrentListKey;
 
 // Render states forced for 2D screen quads (three saved-and-restored states, then fixed render
-// and texture stage states), then the nodes of ONE container drawn and moved to its free list:
+// and texture stage states), then the batches of one container drawn and set free:
 // the current container (created on demand) when key is g_ScreenQuadCurrentListKey, otherwise
 // the map entry for key when there is one. Then the material key goes back to the default.
 void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key);
