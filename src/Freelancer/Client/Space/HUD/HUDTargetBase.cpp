@@ -47,6 +47,7 @@
 
 #include <algorithm>
 #include <math.h>
+#include <set>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
@@ -896,6 +897,28 @@ unsigned HUDObjectKindIDs(unsigned typeBits)
     return (typeBits & OBJ_DESTROYABLE_DEPOT) != 0 ? (unsigned)IDS_DEPOT : 0u;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // The last ring in the direction of next_ring or prev_ring. Null when the client does not have
+    // a ring of the lane, or when the rings form a circle.
+    CSolar const* LastTradeRing(CSolar const* ring, bool forward)
+    {
+        std::set<CSolar const*> visited;
+        while (visited.insert(ring).second)
+        {
+            unsigned const nextID = forward ? ring->GetNextTradeRing() : ring->GetPrevTradeRing();
+            if (nextID == 0)
+                return ring;
+            CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(nextID, ANY_GAMEOBJ_KIND));
+            if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))
+                return nullptr;
+            ring = static_cast<CSolar const*>(next);
+        }
+        return nullptr;
+    }
+} // namespace
+
 // "A->B" in the direction in which the player looks at the ring.
 // Retail: 0x004e8d30
 bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
@@ -925,28 +948,13 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
         (playerPos.z * normalZ + playerPos.y * normalY + playerPos.x * normalX) + planeOffset >
         0.0f;
 
-    CSolar const* head = ring;
-    while (head->GetPrevTradeRing() != 0)
+    CSolar const* const head = LastTradeRing(ring, false);
+    CSolar const* const tail = LastTradeRing(ring, true);
+    if (head == nullptr || tail == nullptr)
     {
-        CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(head->GetPrevTradeRing(), ANY_GAMEOBJ_KIND));
-        if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))
-        {
-            return false;
-        }
-        head = static_cast<CSolar const*>(next);
+        return false;
     }
     unsigned first = head->GetTradelaneSpaceName();
-
-    CSolar const* tail = ring;
-    while (tail->GetNextTradeRing() != 0)
-    {
-        CObject* const next = HUDCObjectOf(ClientObjDB_FindObject(tail->GetNextTradeRing(), ANY_GAMEOBJ_KIND));
-        if (next == nullptr || !IsObjectClass(next, CObject::CLASS_SOLAR))
-        {
-            return false;
-        }
-        tail = static_cast<CSolar const*>(next);
-    }
     unsigned second = tail->GetTradelaneSpaceName();
     if (first == 0 || second == 0)
     {
