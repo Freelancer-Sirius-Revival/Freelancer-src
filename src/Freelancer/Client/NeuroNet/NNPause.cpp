@@ -190,12 +190,9 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
         rowStep = 0.096250005f;
     }
 
-    // Y = origin - i * step, kept in the x87 registers and stored once as float.
     for (int index = 0; index < count; ++index)
     {
-        float const rowY = (float)((double)rowOrigin -
-                                              (double)index *
-                                                  (double)rowStep);
+        float const rowY = rowOrigin - (float)index * rowStep;
         char name[0x100];
 
         sprintf(name, "PauseButtonBox%d", index);
@@ -213,8 +210,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
 
         // The caption sits 0.005 above its box.
         sprintf(name, "PauseButtonText%d", index);
-        float const textY = (float)((double)rowY +
-                                               (double)0.005f);
+        float const textY = rowY + 0.005f;
         Vector const textPosition = {0.000000010244548f, textY, -1.0f};
         m_ButtonText[index] = CreateTextControl(name, "ButtonText", &textPosition, nullptr, 0.27f,
                                                 0.03f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,

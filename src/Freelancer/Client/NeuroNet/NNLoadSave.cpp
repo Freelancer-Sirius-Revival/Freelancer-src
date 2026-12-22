@@ -68,7 +68,7 @@ namespace
     // modes; the list's height and text scale follow from the count.
     constexpr int SAVE_MODE_VISIBLE_ROWS = 16;
     constexpr int LOAD_MODE_VISIBLE_ROWS = 20;
-    constexpr double LIST_ROW_HEIGHT = 0.032538;
+    constexpr float LIST_ROW_HEIGHT = 0.032538f;
 
     // The longest save description the edit takes.
     constexpr int SAVE_NAME_MAX_CHARS = 30;
@@ -231,10 +231,9 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     for (int index = 0; index < INFO_COUNT; ++index)
         m_InfoValues[index]->SetText(EMPTY_TEXT);
 
-    // The height is computed in double and stored as float.
     m_VisibleRows =
         m_Mode == NN_LOAD_SAVE_MODE_SAVE ? SAVE_MODE_VISIBLE_ROWS : LOAD_MODE_VISIBLE_ROWS;
-    float const listHeight = (float)(LIST_ROW_HEIGHT * (double)m_VisibleRows);
+    float const listHeight = LIST_ROW_HEIGHT * (float)m_VisibleRows;
     float listY = 0.11f;
     if (m_Mode != NN_LOAD_SAVE_MODE_SAVE)
         listY = 0.21f;

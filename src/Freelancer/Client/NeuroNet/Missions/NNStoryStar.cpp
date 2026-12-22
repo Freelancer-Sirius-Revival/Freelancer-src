@@ -807,8 +807,7 @@ void StoryStarTick()
     // Nothing to show: the idle time runs.
     if (g_StoryStarPending.size() == 0 && g_StoryStarRankUp == 0)
     {
-        g_StoryStarIdleTime =
-            (float)(GetClientFrameTimeCapped() + (double)g_StoryStarIdleTime);
+        g_StoryStarIdleTime = (float)(GetClientFrameTimeCapped() + g_StoryStarIdleTime);
         return;
     }
 
@@ -944,13 +943,13 @@ void CMissionObjectiveWindow::Update()
         }
     }
 
-    // The frame time, capped at 0.05f (compared as a double), doubled while fading in.
-    double step = GetClientFrameTimeCapped();
-    if (step > 0.05)
-        step = (double)0.05f;
+    // The frame time, capped at 0.05, doubled while fading in.
+    float step = (float)GetClientFrameTimeCapped();
+    if (step > 0.05f)
+        step = 0.05f;
     if (m_FadingIn)
-        step = step + step;
-    m_Elapsed = (float)(step + (double)m_Elapsed);
+        step *= 2.0f;
+    m_Elapsed += step;
 
     // Holding until m_HoldTime is reached, then into the fade-out with the overshoot.
     if (m_Holding)
@@ -968,16 +967,16 @@ void CMissionObjectiveWindow::Update()
     if (m_FadingIn)
     {
         // Past BANNER_FADE_SECONDS the fade-in ends (the overshoot kept, holding starts) at full
-        // alpha; otherwise alpha * m_Elapsed, truncated.
-        double scale = (double)m_Elapsed;
+        // alpha.
+        float scale = m_Elapsed;
         if (m_Elapsed > BANNER_FADE_SECONDS)
         {
             m_Elapsed = m_Elapsed - BANNER_FADE_SECONDS;
             m_FadingIn = false;
             m_Holding = true;
-            scale = 1.0;
+            scale = 1.0f;
         }
-        newAlpha = (unsigned char)(int)((double)baseAlpha * scale);
+        newAlpha = (unsigned char)(baseAlpha * scale);
     }
     else
     {
@@ -990,10 +989,7 @@ void CMissionObjectiveWindow::Update()
             CWin3D::DeleteTree(this);
             return;
         }
-        // alpha minus alpha * m_Elapsed, truncated.
-        newAlpha = (unsigned char)(
-            baseAlpha - (unsigned char)(int)((double)baseAlpha *
-                                                                     (double)m_Elapsed));
+        newAlpha = (unsigned char)(baseAlpha * (1.0f - m_Elapsed));
     }
 
     colour.a = newAlpha;

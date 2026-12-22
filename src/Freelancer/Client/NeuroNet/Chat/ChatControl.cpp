@@ -69,7 +69,7 @@ namespace
     float s_ChatBroadcastX = -0.45f;
     float s_ChatPrivateWidth = 0.35f;
     float s_ChatPrivateX = -0.45f;
-    float s_ChatPrivateY = (float)((double)0.215f - 0.075 - (double)0.03f);
+    float s_ChatPrivateY = 0.215f - 0.075f - 0.03f;
     // The history pane's height in the panel; its title sits 0.03 above it.
     float s_ChatHistoryY = 0.215f;
 

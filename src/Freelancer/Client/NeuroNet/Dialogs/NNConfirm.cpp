@@ -50,12 +50,10 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     NNConfirmPayload const* const payload = static_cast<NNConfirmPayload const*>(data);
     wchar_t const* const question = payload->Text;
 
-    // The frame position, a component-wise sum.
-    float const base[3] = {-0.018f, 0.0f, -1.0f};
-    float const delta[3] = {0.02f, 0.015f, 0.0f};
+    Vector const base = {-0.018f, 0.0f, -1.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    Vector const framePosition = {base[0] + delta[0], base[1] + delta[1], base[2] + delta[2]};
+    Vector const framePosition = base + Vector{0.02f, 0.015f, 0.0f};
     CreateStaticControl(
         STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_COLORING | STATIC_FLAG_NO_CLEAR_RENDER,
         "Confirm_deleteBox", CONFIRM_FRAME_MESH, &framePosition, nullptr, &zero, &zero);
@@ -65,7 +63,7 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     float const YES_OFFSET_X = 0.085f;
     float const NO_OFFSET_X = 0.13f;
 
-    Vector const textPosition = {base[0] + TEXT_OFFSET_X, base[1] + ROW_OFFSET_Y, base[2]};
+    Vector const textPosition = base + Vector{TEXT_OFFSET_X, ROW_OFFSET_Y, 0.0f};
     m_Text = CreateTextControl("Confirm_delTxt", payload->Style, &textPosition, nullptr, 0.4f,
                                0.12f, 1.0f, IDS_ACCEPT, FONT_ALIGN_CENTER, NO_TOOL_TIP,
                                TEXT_ANCHOR_CENTER);
@@ -76,11 +74,11 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     m_Text->SetText(question);
 
     Vector const buttonExtents = {0.09f, 0.021f, 0.0f};
-    Vector const yesPosition = {base[0] - YES_OFFSET_X, base[1] - ROW_OFFSET_Y, base[2]};
+    Vector const yesPosition = base + Vector{-YES_OFFSET_X, -ROW_OFFSET_Y, 0.0f};
     m_YesBox = CreateWireButtonControl(WIRE_FLAGS_NONE, "Confirm_delBtnYes", nullptr, &yesPosition,
                                        &buttonExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
 
-    Vector const noPosition = {base[0] + NO_OFFSET_X, base[1] - ROW_OFFSET_Y, base[2]};
+    Vector const noPosition = base + Vector{NO_OFFSET_X, -ROW_OFFSET_Y, 0.0f};
     m_NoBox = CreateWireButtonControl(WIRE_FLAGS_NONE, "Confirm_delBtnNo", nullptr, &noPosition,
                                       &buttonExtents, NO_TOOL_TIP, NO_COMMAND, WIRE_EDGE_DEFAULT);
 

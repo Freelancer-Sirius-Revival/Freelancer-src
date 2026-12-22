@@ -510,10 +510,9 @@ namespace
 
     void AddHullAndShieldLines(CSimple const* simple)
     {
-        // The hull (IDS_HEALTH): hit / max * 100, truncated. The x87 divide and multiply
-        // are carried in double; only max is rounded to float.
+        // The hull (IDS_HEALTH): hit / max * 100, truncated.
         float const maxHitPts = simple->GetMaxHitPts();
-        int const hull = (int)((double)simple->GetHitPts() / (double)maxHitPts * 100.0);
+        int const hull = (int)((double)simple->GetHitPts() / maxHitPts * 100.0);
         AddLineText(IDS_HEALTH);
         FormatPercentLine(g_NNTextScratchA, hull);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
@@ -528,7 +527,7 @@ namespace
         // x87: skipped when not greater (or unordered).
         if (!(shieldMax > 0.0f))
             return;
-        int const shield = (int)((double)shieldCur / (double)shieldMax * 100.0);
+        int const shield = (int)((double)shieldCur / shieldMax * 100.0);
         AddLineText(IDS_SHIELD);
         FormatPercentLine(g_NNTextScratchA, shield);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);

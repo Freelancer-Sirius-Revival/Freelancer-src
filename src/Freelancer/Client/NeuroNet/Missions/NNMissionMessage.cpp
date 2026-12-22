@@ -405,10 +405,8 @@ void CNNMissionMessage::Update()
     if (!scannerOk)
         m_Elapsed = s_ScanNoticeSeconds;
 
-    // The sum is compared in double, before it is rounded to float.
-    double const sum = GetClientFrameTimeCapped() + (double)m_Elapsed;
-    m_Elapsed = (float)sum;
-    if (sum > (double)s_ScanNoticeSeconds)
+    m_Elapsed += (float)GetClientFrameTimeCapped();
+    if (m_Elapsed > s_ScanNoticeSeconds)
         CWin3D::DeleteTree(this);
 }
 

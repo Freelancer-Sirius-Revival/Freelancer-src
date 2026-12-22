@@ -214,13 +214,11 @@ void CNNPlayerInfo::CreateFactionRow(int row)
 {
     char controlName[0x80];
 
-    // The row's base Y, kept extended for the frame and stored as a float for the rest.
-    double const rowY = (double)(-0.01f) - (double)row * (double)0.068f;
-    float const roundedRowY = (float)rowY;
+    float const rowY = -0.01f - (float)row * 0.068f;
 
     sprintf(controlName, "PlayerInfoFactionFrame%d", row);
     {
-        Vector const position = {-0.231f, (float)(rowY + (double)0.149f), 0.0f};
+        Vector const position = {-0.231f, rowY + 0.149f, 0.0f};
         Vector const half = {0.173f, 0.034f, 0.0f};
         m_FactionFrames[row] = CreateWireButtonControl(
             WIRE_FLAGS_NONE, controlName, "ui_item_select", &position, &half, NO_TOOL_TIP,
@@ -229,14 +227,14 @@ void CNNPlayerInfo::CreateFactionRow(int row)
 
     sprintf(controlName, "PlayerInfoFactionName%d", row);
     {
-        Vector const position = {-0.22500001f, (float)((double)roundedRowY + (double)0.16f), 0.0f};
+        Vector const position = {-0.22500001f, rowY + 0.16f, 0.0f};
         m_FactionNames[row] = CreateTextControl(controlName, "ItemName", &position, nullptr,
                                                 0.358f, 0.04f, 1.5f, NO_TEXT, FONT_ALIGN_CENTER,
                                                 NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
     }
 
     // Shared by both bars.
-    float const barY = (float)((double)roundedRowY + (double)0.134f);
+    float const barY = rowY + 0.134f;
     Vector const half = {0.061f, 0.014f, 0.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
@@ -276,13 +274,11 @@ void CNNPlayerInfo::CreateStatRows()
     {
         if (ids == HEADING_GAP)
         {
-            y = (float)((double)y + (double)0.015f);
+            y += 0.015f;
         }
         else
         {
-            // Stored once as a float.
-            float const pairY = (float)(
-                (double)0.19f - (double)y - (double)0.03f);
+            float const pairY = 0.19f - y - 0.03f;
 
             sprintf(controlName, "PlayerInfoHeading%d", pair);
             Vector const headingPosition = {0.19f, pairY, 0.0f};
@@ -304,7 +300,7 @@ void CNNPlayerInfo::CreateStatRows()
             }
             else
             {
-                y = (float)((double)y + (double)0.03f);
+                y += 0.03f;
             }
             ++pair;
         }
@@ -512,17 +508,14 @@ void CNNPlayerInfo::Draw()
             continue;
         NNPlayerInfoFaction const& faction = m_Factions.data()[index];
 
-        // The unfriendly bar only when the attitude is below 0.0f; unordered
-        // takes the friendly one.
+        // The unfriendly bar only when the attitude is below 0.0f.
         CWinControl* bar = nullptr;
         if (faction.Attitude < 0.0f)
         {
             // The quad from X to the left end.
             bar = m_UnfriendlyBars[row];
             float const halfX = bar->HalfExtents.x;
-            float const x = (float)(
-                (double)halfX +
-                (double)(halfX + halfX) * (double)faction.Attitude);
+            float const x = halfX * (1.0f + 2.0f * faction.Attitude);
             DrawBarShade(bar, x, -halfX);
         }
         else
@@ -530,9 +523,7 @@ void CNNPlayerInfo::Draw()
             // The quad from -X to the right end.
             bar = m_FriendlyBars[row];
             float const halfX = bar->HalfExtents.x;
-            float const x = (float)(
-                (double)halfX -
-                (double)(halfX + halfX) * (double)faction.Attitude);
+            float const x = halfX * (1.0f - 2.0f * faction.Attitude);
             DrawBarShade(bar, -x, halfX);
         }
 
@@ -541,10 +532,8 @@ void CNNPlayerInfo::Draw()
                                nullptr, nullptr);
     }
 
-    // The sum is stored as a float but the compare uses the extended sum; once a second the
-    // server is asked for the stats (RequestPlayerStats with a zero dword).
-    double const timer =
-        GetClientFrameTimeCapped() + (double)m_StatsRequestTimer;
+    // Once a second the server is asked for the stats (RequestPlayerStats with a zero dword).
+    double const timer = GetClientFrameTimeCapped() + m_StatsRequestTimer;
     m_StatsRequestTimer = (float)timer;
     if (!(timer > STATS_REQUEST_INTERVAL_SECONDS))
         return;
@@ -570,8 +559,8 @@ void CNNPlayerInfo::SortFactions()
         {
             NNPlayerInfoFaction* const first = &m_Factions.data()[pair];
             NNPlayerInfoFaction* const second = &m_Factions.data()[pair + 1];
-            double firstKey = (double)first->Attitude;
-            double secondKey = (double)second->Attitude;
+            double firstKey = first->Attitude;
+            double secondKey = second->Attitude;
             if (first->GroupID == affiliation)
                 firstKey += OWN_FACTION_SORT_BONUS;
             if (second->GroupID == affiliation)

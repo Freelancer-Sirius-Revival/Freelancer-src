@@ -127,8 +127,8 @@ namespace
     // The vertical distance between two option rows.
     constexpr float OPTION_ROW_PITCH = 0.035f;
     // The key map's button and separator rows: the y of row 1 and the distance between rows.
-    constexpr double KEY_ROW_TOP_Y = 0.1745;
-    constexpr double KEY_ROW_PITCH = 0.059;
+    constexpr float KEY_ROW_TOP_Y = 0.1745f;
+    constexpr float KEY_ROW_PITCH = 0.059f;
 
     // The credits start below the window after this many empty paragraphs.
     constexpr int CREDITS_LEAD_IN_PARAGRAPHS = 20;
@@ -204,18 +204,11 @@ namespace
     {
         for (int step = PREF_PAGE_BUTTON_COUNT, index = 0; step > 0; --step, ++index)
         {
-            double const offset = step * SLIDE_BUTTON_STAGGER;
-            double const x = offset + anim;
+            double x = step * SLIDE_BUTTON_STAGGER + anim;
             if (x > 0.0)
-            {
-                SetPosition3(buttons[index], 0.0f, 0.0f, 0.0f);
-                SetPosition3(texts[index], 0.0f, 0.0f, 0.0f);
-            }
-            else
-            {
-                SetPosition3(buttons[index], (float)x, 0.0f, 0.0f);
-                SetPosition3(texts[index], (float)(offset + anim), 0.0f, 0.0f);
-            }
+                x = 0.0;
+            SetPosition3(buttons[index], (float)x, 0.0f, 0.0f);
+            SetPosition3(texts[index], (float)x, 0.0f, 0.0f);
         }
     }
 
@@ -865,7 +858,7 @@ void CNNPreferences::HandleOptionClick(CWin3D* source, std::vector<PrefOption> c
     {
         ApplyDefaults(options, true);
         PerfOption* const graphics = FindPerfOption("default_graphics");
-        SetSliderOption(IDS_DETAIL, (int)((double)graphics->Applied * PERCENT_PER_UNIT), NO_ROW);
+        SetSliderOption(IDS_DETAIL, (int)(graphics->Applied * PERCENT_PER_UNIT), NO_ROW);
         if (m_CurPage == PREF_PAGE_INTERFACE)
             SelectDefaultResolution();
         else
@@ -2050,7 +2043,7 @@ void CNNPreferences::ApplyPercent(int percent)
     ApplyDefaults(m_VideoOptions, false);
 
     if (percent == PERCENT_FROM_DEFAULT_GRAPHICS)
-        percent = (int)((double)FindPerfOption("default_graphics")->Applied * PERCENT_PER_UNIT);
+        percent = (int)(FindPerfOption("default_graphics")->Applied * PERCENT_PER_UNIT);
     SetSliderOption(IDS_DETAIL, percent, NO_ROW);
 
     SetPerfOptionValue(FindPerfOption("advanced_graphics"), 0.0f);
@@ -2081,7 +2074,7 @@ bool CNNPreferences::SeedGraphicsDefaults()
     if (advanced != nullptr)
         SetPerfOptionValue(advanced, 0.0f);
 
-    dialog->ApplyPercent((int)((double)score * PERCENT_PER_UNIT));
+    dialog->ApplyPercent((int)(score * PERCENT_PER_UNIT));
     delete dialog;
     return true;
 }
@@ -2106,13 +2099,13 @@ void CNNPreferences::ApplyDetailPreset(int value)
         }
         else
         {
-            double const scale = (double)SLIDER_PERCENT_MAX / (double)(entry.Maximum - entry.Minimum);
-            SetSliderOption(entry.ID, (int)(scale * (double)(value - entry.Minimum)), NO_ROW);
+            double const scale = (double)SLIDER_PERCENT_MAX / (entry.Maximum - entry.Minimum);
+            SetSliderOption(entry.ID, (int)(scale * (value - entry.Minimum)), NO_ROW);
         }
     }
     // general_graphics follows the preset.
     SetPerfOptionValue(FindPerfOption("general_graphics"),
-                       (float)((double)value * UNIT_PER_PERCENT));
+                       (float)(value * UNIT_PER_PERCENT));
     if (m_SeedMode)
     {
         RefreshRows(IDS_DETAIL);
@@ -2161,7 +2154,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
     PerfOption* const option = FindPerfOptionByIDs(id);
     if (option != nullptr && id != IDS_DIFFICULTY)
     {
-        float const scaled = (float)((double)value * UNIT_PER_PERCENT);
+        float const scaled = (float)(value * UNIT_PER_PERCENT);
         SetPerfOptionValue(option, scaled);
         // The paired options follow: sfx -> IDS_INTERFACE_VOLUME, music ->
         // IDS_AMBIANCE_VOLUME, asteroids -> IDS_NEBULA_DETAIL and IDS_SUN_EFFECTS.
@@ -2219,7 +2212,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
         case IDS_GAMMA:
         {
             // Gamma.
-            swprintf(text, _countof(text), L"%3.2f", (double)value * (double)0.01f);
+            swprintf(text, _countof(text), L"%3.2f", (float)value * 0.01f);
             if (row >= 0)
                 m_SmallText[row]->SetText(text);
             break;
@@ -2250,7 +2243,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             // DIFFICULTY_SCALE = value * 0.5, only when it differs from
             // PERF_SLOT_DIFFICULTY_SCALE; then the server hears of it. The option is not
             // null-tested.
-            float const scale = (float)((double)value * DIFFICULTY_SCALE_PER_LEVEL);
+            float const scale = (float)(value * DIFFICULTY_SCALE_PER_LEVEL);
             if (GetPerfOptionSlot(PERF_SLOT_DIFFICULTY_SCALE) != scale)
             {
                 SetPerfOptionValue(option, scale);
@@ -2323,7 +2316,7 @@ void CNNPreferences::SetToggleOption(int id, int value, int row)
     }
 
     // Only "greater than 0.999" is on.
-    bool const on = (double)value > TOGGLE_ON_THRESHOLD;
+    bool const on = value > TOGGLE_ON_THRESHOLD;
     PerfOption* const option = FindPerfOptionByIDs(id);
     if (option != nullptr)
     {
@@ -2551,9 +2544,8 @@ void CNNPreferences::Revert(bool apply)
                 RevertVideoMode(apply ? index : NO_ROW);
                 continue;
             }
-            // The scroll value is widened as a qword; equal skips.
             unsigned const scrollValue = (unsigned)(int)m_OptScroll[index]->GetValue();
-            if ((double)(long long)scrollValue == (double)m_Snapshot[index])
+            if ((float)scrollValue == m_Snapshot[index])
                 continue;
             int const restored = (int)m_Snapshot[index];
             if (apply)
@@ -2565,7 +2557,7 @@ void CNNPreferences::Revert(bool apply)
         if (!m_OptToggleText[index]->HasFlag(WIN3D_VISIBLE))
             continue;
         // "Less than 0.999" (and unordered) is off; the button and the option get the opposite.
-        bool const on = (double)m_Snapshot[index] >= TOGGLE_ON_THRESHOLD;
+        bool const on = m_Snapshot[index] >= TOGGLE_ON_THRESHOLD;
         int const state = on ? 0 : 1;
         m_OptToggle[index]->SetSecondState(!state);
         SetToggleOption(row.ID, state, apply ? index : NO_ROW);
@@ -2617,7 +2609,7 @@ void CNNPreferences::SetOptionRowGreyed(int index, bool greyed)
 // display mode.
 void CNNPreferences::MoveVideoModeCycleToRow(int index)
 {
-    float const y = (float)((double)(-index) * (double)OPTION_ROW_PITCH);
+    float const y = (float)-index * OPTION_ROW_PITCH;
     SetPosition3(m_VideoModeCycle, 0.0f, y, 0.0f);
     float const y2 = y + y;
     SetPosition3(m_VideoTextFrame, 0.0f, y2, 0.0f);
@@ -2692,7 +2684,7 @@ void CNNPreferences::ShowDifficultyRow(int index, PerfOption const* option)
 {
     float const applied = option->Applied;
     m_OptScroll[index]->SetScrollRange(0, MAX_DIFFICULTY_LEVEL);
-    int const level = (int)((double)applied + (double)applied);
+    int const level = (int)(applied * 2.0);
     m_OptScroll[index]->SetScrollValue(level);
     m_OptScroll[index]->ShowAndActivate();
     // The four names from IDS_DIFFICULTY_GOD_MODE. Any other level blanks the buffer.
@@ -2713,7 +2705,7 @@ void CNNPreferences::ShowSoundElementsRow(int index)
     m_OptScroll[index]->SetScrollValue((int)count);
     m_OptScroll[index]->ShowAndActivate();
     wchar_t countText[0x40];
-    swprintf(countText, _countof(countText), L"%1.0f", (double)count);
+    swprintf(countText, _countof(countText), L"%1.0f", count);
     m_SmallText[index]->SetText(countText);
     m_SmallText[index]->ShowAndActivate();
 }
@@ -2726,7 +2718,7 @@ void CNNPreferences::ShowDetailPresetRow(int index)
     if (!m_ApplyingPreset)
     {
         PerfOption* const general = FindPerfOption("general_graphics");
-        m_OptScroll[index]->SetScrollValue((int)((double)general->Applied * PERCENT_PER_UNIT));
+        m_OptScroll[index]->SetScrollValue((int)(general->Applied * PERCENT_PER_UNIT));
     }
     m_OptScroll[index]->ShowAndActivate();
     m_OptText[index]->SetWidth(0.185f);
@@ -2813,13 +2805,13 @@ void CNNPreferences::RefreshRows(int id)
         {
             if (row.Slider)
             {
-                m_OptScroll[index]->SetScrollValue((int)((double)option->Applied * PERCENT_PER_UNIT));
+                m_OptScroll[index]->SetScrollValue((int)(option->Applied * PERCENT_PER_UNIT));
                 m_OptScroll[index]->ShowAndActivate();
             }
             else
             {
                 // Only "greater than 0.999" is on.
-                bool const on = (double)option->Applied > TOGGLE_ON_THRESHOLD;
+                bool const on = option->Applied > TOGGLE_ON_THRESHOLD;
                 m_OptToggle[index]->SetSecondState(!on);
                 m_OptToggle[index]->ShowAndActivate();
                 GetIDsStringWWithRawFallback(on ? IDS_TIP_ENABLED : IDS_TIP_DISABLED, text, (int)_countof(text));
@@ -2836,7 +2828,7 @@ void CNNPreferences::RefreshRows(int id)
             if (option == nullptr)
                 break;
             wchar_t value[0x40];
-            swprintf(value, _countof(value), L"%3.2f", (double)option->Applied);
+            swprintf(value, _countof(value), L"%3.2f", option->Applied);
             m_SmallText[index]->SetText(value);
             m_SmallText[index]->ShowAndActivate();
             break;
@@ -2885,23 +2877,22 @@ void CNNPreferences::CreatePageColumn()
         step = 0.085f;
     }
 
-    // Row offsets are rounded before positioning the button and its caption.
     struct PageButton
     {
         PrefPage Page;
         char const* Button;
         char const* Caption;
         unsigned IDs;
-        double Offset;
+        float Offset;
     };
     unsigned const closeIDs = m_InGame ? IDS_RETURN_TO_GAME : IDS_OPTIONS_MAIN_MENU;
     PageButton const pages[] = {
-        {PREF_PAGE_INTERFACE, "interfaceButton", "InterfaceText", IDS_GENERAL, 0.0},
+        {PREF_PAGE_INTERFACE, "interfaceButton", "InterfaceText", IDS_GENERAL, 0.0f},
         {PREF_PAGE_KEY_MAP, "keymapButton", "keymapText", IDS_CONTROLS, step},
-        {PREF_PAGE_VIDEO, "VideoButton", "VideoText", IDS_PERFORMANCE, (float)((double)step + step)},
-        {PREF_PAGE_AUDIO, "AudioButton", "AudioText", IDS_AUDIO, (float)((double)step * 3.0)},
-        {PREF_PAGE_CREDITS, "CreditsButton", "CreditsText", IDS_CREDITS, (double)step * 4.0},
-        {PREF_PAGE_CLOSE, "MainMenuButton", "mainMenuText", closeIDs, (float)((double)step * 6.0)}
+        {PREF_PAGE_VIDEO, "VideoButton", "VideoText", IDS_PERFORMANCE, step * 2.0f},
+        {PREF_PAGE_AUDIO, "AudioButton", "AudioText", IDS_AUDIO, step * 3.0f},
+        {PREF_PAGE_CREDITS, "CreditsButton", "CreditsText", IDS_CREDITS, step * 4.0f},
+        {PREF_PAGE_CLOSE, "MainMenuButton", "mainMenuText", closeIDs, step * 6.0f}
     };
 
     // The captions sit above the buttons in the control list, so create all buttons first.
@@ -2912,19 +2903,19 @@ void CNNPreferences::CreatePageColumn()
     {
         if (entry.Page == PREF_PAGE_CREDITS && m_InGame)
             continue;
-        Vector const position = {columnX, (float)((double)columnY - entry.Offset), 0.0f};
+        Vector const position = {columnX, columnY - entry.Offset, 0.0f};
         Vector const* const extents = entry.Page == PREF_PAGE_KEY_MAP ? &keymapExtents : &buttonExtents;
         m_PageButtons[entry.Page] = CreateButtonControl(
             BUTTON_FLAGS_NONE, entry.Button, BUTTON_MESH, nullptr, "ui_select_item", nullptr,
             &position, nullptr, extents, NO_TOOL_TIP, NO_TOOL_TIP, NO_COMMAND);
     }
 
-    double const textBase = (double)columnY + 0.015;
+    float const textBase = columnY + 0.015f;
     for (PageButton const& entry : pages)
     {
         if (entry.Page == PREF_PAGE_CREDITS && m_InGame)
             continue;
-        Vector const position = {(float)((double)columnX - 0.13), (float)(textBase - entry.Offset), 0.0f};
+        Vector const position = {columnX - 0.13f, textBase - entry.Offset, 0.0f};
         m_PageTexts[entry.Page] = CreateTextControl(
             entry.Caption, "ButtonText", &position, nullptr, 0.258f, 0.03f, 1.25f, entry.IDs,
             FONT_ALIGN_CENTER, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -2939,13 +2930,13 @@ void CNNPreferences::CreateOptionRows()
     if (!m_InGame)
         rowY = 0.205f;
     LoadOptList(OPT_LIST_PATH);
-    float const scrollRowY = (float)((double)rowY + (double)0.007f);
+    float const scrollRowY = rowY + 0.007f;
 
     char name[0x100];
     for (int index = 0; index < PREF_OPTION_ROWS; ++index)
     {
-        float const offset = (float)((double)index * (double)OPTION_ROW_PITCH);
-        float const rowTextY = (float)((double)rowY - (double)offset);
+        float const offset = (float)index * OPTION_ROW_PITCH;
+        float const rowTextY = rowY - offset;
 
         sprintf(name, "opt_titleText %d", index);
         Vector const titleRow = {-0.03f, rowTextY, 0.0f};
@@ -2972,7 +2963,7 @@ void CNNPreferences::CreateOptionRows()
         m_OptToggle[index]->SetColour(g_NNPaletteGrey);
 
         sprintf(name, "opt_toggleText %d", index);
-        float const toggleTextY = (float)((double)rowTextY - (double)0.003f);
+        float const toggleTextY = rowTextY - 0.003f;
         Vector const toggleTextRow = {0.28f, toggleTextY, 0.0f};
         m_OptToggleText[index] = CreateTextControl(name, "SubHeader", &toggleTextRow, nullptr,
                                                    0.22f, 0.03f, 0.9f, NO_TEXT, FONT_ALIGN_END,
@@ -2981,7 +2972,7 @@ void CNNPreferences::CreateOptionRows()
         sprintf(name, "opt_scroll %d", index);
         Vector const scrollPosition = {
             0.19f,
-            (float)((double)scrollRowY - (double)offset),
+            scrollRowY - offset,
             -1.0f};
         m_OptScroll[index] = CreateUIScroll(name, &scrollPosition, 0.24f, 0.014f, 0, SLIDER_PERCENT_MAX, 1,
                                             WIN_HORIZONTAL);
@@ -2996,7 +2987,7 @@ void CNNPreferences::CreateOptionRows()
                                                TEXT_ANCHOR_CENTER);
 
         sprintf(name, "opt_scrollTextLeft %d", index);
-        float const scrollTextY = (float)((double)rowTextY + (double)0.017f);
+        float const scrollTextY = rowTextY + 0.017f;
         Vector const leftRow = {0.26f, scrollTextY, 0.0f};
         m_ScrollTextLeft[index] = CreateTextControl(name, "ToolTip", &leftRow, nullptr, 0.11f,
                                                     0.02f, 0.8f, NO_TEXT, FONT_ALIGN_START,
@@ -3087,9 +3078,7 @@ void CNNPreferences::CreateKeyMapControls()
     for (int group = 0; group < KEY_GROUP_COUNT; ++group)
     {
         sprintf(name, "IGroup_Btn_Row%d", group);
-        Vector const tabPosition = {
-            (float)((double)group * 0.175 - 0.03), 0.19f,
-            0.0f};
+        Vector const tabPosition = {(float)group * 0.175f - 0.03f, 0.19f, 0.0f};
         Vector const tabExtents = {0.07f, 0.015f, 0.0f};
         m_GroupButtons[group] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                         &tabPosition, &tabExtents, NO_TOOL_TIP,
@@ -3119,7 +3108,7 @@ void CNNPreferences::CreateKeyMapControls()
 
     for (int row = 0; row < PREF_KEY_ROWS; ++row)
     {
-        float const buttonY = (float)(KEY_ROW_TOP_Y - (double)(row - 1) * KEY_ROW_PITCH);
+        float const buttonY = KEY_ROW_TOP_Y - (float)(row - 1) * KEY_ROW_PITCH;
         Vector const rowExtents = {0.15f, 0.0295f, 0.0f};
 
         sprintf(name, "IBtn_Row%d", row);
@@ -3136,12 +3125,12 @@ void CNNPreferences::CreateKeyMapControls()
                                                        NO_COMMAND, WIRE_EDGE_DEFAULT);
         m_KeyAltBtnRows[row]->SetEdgeMask(0);
 
-        double const captionOffset = ((double)row + 0.5) * (double)0.0295f;
+        float const captionOffset = ((float)row + 0.5f) * 0.0295f;
 
         sprintf(name, "ICommand_Row%d", row);
         Vector const commandPosition = {
             -0.014f,
-            (float)((double)0.128f - captionOffset),
+            0.128f - captionOffset,
             0.0f};
         m_CommandRows[row] = CreateTextControl(name, "ItemName", &commandPosition, nullptr, 0.196f,
                                                0.03f, 1.1f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
@@ -3149,7 +3138,7 @@ void CNNPreferences::CreateKeyMapControls()
         m_CommandRows[row]->SetClickable(true);
         m_CommandRows[row]->SetHoverPulse(false);
 
-        float const keyY = (float)((double)0.133f - captionOffset);
+        float const keyY = 0.133f - captionOffset;
         sprintf(name, "IKey_Row%d", row);
         Vector const keyPosition = {0.17f, keyY, 0.0f};
         m_KeyRows[row] = CreateTextControl(name, "ItemName", &keyPosition, nullptr, 0.145f, 0.017f,
@@ -3180,7 +3169,7 @@ void CNNPreferences::CreateKeyMapControls()
         sprintf(name, "Istatics_Row%d", row);
         Vector const staticPosition = {
             0.287f,
-            (float)(KEY_ROW_TOP_Y - (double)(row - 1) * KEY_ROW_PITCH), -1.0f};
+            KEY_ROW_TOP_Y - (float)(row - 1) * KEY_ROW_PITCH, -1.0f};
         Vector const staticExtents = {0.53f, 0.0295f, 0.0f};
         m_StaticRows[row] = CreateWireStaticControl(WIRE_FLAGS_NONE, name, &staticPosition,
                                                     &staticExtents, NO_TOOL_TIP, WIRE_EDGE_TOP);

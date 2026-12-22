@@ -275,27 +275,22 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
                                                  IDS_TIP_ACCEPT_JOB, NO_COMMAND, WIRE_EDGE_DEFAULT);
     }
 
-    float const top[3] = {x - 0.39f, y + 0.36f, z};
+    Vector const top = {x - 0.39f, y + 0.36f, z};
     char name[0x100];
     for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
     {
-        // Subtracted at extended precision and stored once as float.
-        float const rowPos[3] = {
-            top[0],
-            (float)((double)top[1] -
-                               (double)row * (double)0.0615f),
-            top[2]};
+        Vector const rowPos = {top.x, top.y - (float)row * 0.0615f, top.z};
 
         sprintf(name, "MissionVendorSummaryIcon%d", row);
         {
-            Vector const position = {rowPos[0] - 0.125f, rowPos[1], rowPos[2]};
+            Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
             m_SummaryIcons[row] = CreateStaticControl(
                 STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, HEADLINE_ICON_MESH,
                 &position, nullptr, &zero, &zero);
         }
         sprintf(name, "MissionVendorIconFrame%d", row);
         {
-            Vector const position = {rowPos[0] - 0.125f, rowPos[1], rowPos[2]};
+            Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
             Vector const half = {0.03f, 0.03f, 0.0f};
             m_IconFrames[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                         &position, &half, IDS_TIP_SELECT_MISSION,
@@ -303,7 +298,7 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         }
         sprintf(name, "MissionVendorSummaryBox%d", row);
         {
-            Vector const position = {rowPos[0] + 0.185f, rowPos[1], rowPos[2]};
+            Vector const position = rowPos + Vector{0.185f, 0.0f, 0.0f};
             Vector const half = {0.245f, 0.031f, 0.0f};
             m_SummaryBoxes[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, nullptr, &position,
                                                           &half, IDS_TIP_SELECT_MISSION, NO_COMMAND,
@@ -311,21 +306,21 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         }
         sprintf(name, "MissionVendorSummaryDest%d", row);
         {
-            Vector const position = {rowPos[0] + 0.195f, rowPos[1] + 0.017f, rowPos[2]};
+            Vector const position = rowPos + Vector{0.195f, 0.017f, 0.0f};
             m_SummaryDests[row] = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
                                                     0.03f, 1.5f, NO_TEXT, FONT_ALIGN_START,
                                                     NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
         sprintf(name, "MissionVendorSummaryTitle%d", row);
         {
-            Vector const position = {rowPos[0] + 0.195f, rowPos[1] - 0.009f, rowPos[2]};
+            Vector const position = rowPos + Vector{0.195f, -0.009f, 0.0f};
             m_SummaryTitles[row] = CreateTextControl(name, "NewsMission", &position, nullptr, 0.49f,
                                                      0.03f, 1.5f, NO_TEXT, FONT_ALIGN_START,
                                                      NO_TOOL_TIP, TEXT_ANCHOR_CENTER);
         }
         sprintf(name, "MissionVendorSummaryReward%d", row);
         {
-            Vector const position = {rowPos[0] + 0.293f, rowPos[1] + 0.004f, rowPos[2]};
+            Vector const position = rowPos + Vector{0.293f, 0.004f, 0.0f};
             m_SummaryRewards[row] = CreateTextControl(name, "NewsMission", &position, nullptr,
                                                       0.27f, 0.03f, 1.5f, NO_TEXT, FONT_ALIGN_END,
                                                       NO_TOOL_TIP, TEXT_ANCHOR_CENTER);

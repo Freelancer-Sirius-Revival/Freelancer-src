@@ -88,7 +88,7 @@ namespace
     // LoadNews's passes: Autoselect, critical, breaking, the rest.
     constexpr int SORT_PASS_COUNT = 4;
     // How far a headline of one line moves down, so that it sits in the middle of its box.
-    constexpr double SINGLE_LINE_HEADLINE_DROP = 0.016;
+    constexpr float SINGLE_LINE_HEADLINE_DROP = 0.016f;
     // The ticker text's buffer, and the length BuildTicker repeats the items up to.
     constexpr int TICKER_BUFFER_CHARS = 0x400;
     constexpr int TICKER_MIN_CHARS = 128;
@@ -225,24 +225,22 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
                                             IDS_TIP_CLOSE_THE_NEWS_WINDOW, NO_TOOL_TIP, NO_COMMAND);
     }
 
-    float const top[3] = {x - 0.39f, y + 0.36f, z};
+    Vector const top = {x - 0.39f, y + 0.36f, z};
     char name[0x100];
     for (int row = 0; row < NEWS_ROWS; ++row)
     {
-        // Stored once as float; the product and the difference are exact in double.
-        float const rowY = (float)((double)top[1] -
-                                              (double)row * (double)0.0615f);
+        Vector const rowPos = {top.x, top.y - (float)row * 0.0615f, top.z};
 
         sprintf(name, "NewsHeadlineIcon%d", row);
         {
-            Vector const position = {top[0] - 0.125f, rowY, top[2]};
+            Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
             m_HeadlineIcons[row] = CreateStaticControl(
                 STATIC_FLAG_NO_WIRE_RENDER | STATIC_FLAG_NO_CLEAR_RENDER, name, HEADLINE_ICON_MESH,
                 &position, nullptr, &zero, &zero);
         }
         sprintf(name, "NewsHeadlineIconFrame%d", row);
         {
-            Vector const position = {top[0] - 0.125f, rowY, top[2]};
+            Vector const position = rowPos + Vector{-0.125f, 0.0f, 0.0f};
             Vector const half = {0.03f, 0.03f, 0.0f};
             m_IconFrames[row] = CreateWireButtonControl(WIRE_FLAGS_NONE, name, "ui_select_item",
                                                         &position, &half, IDS_TIP_SELECT_NEWS_STORY,
@@ -250,7 +248,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         }
         sprintf(name, "NewsHeadlineBox%d", row);
         {
-            Vector const position = {top[0] + 0.19f, rowY, top[2]};
+            Vector const position = rowPos + Vector{0.19f, 0.0f, 0.0f};
             Vector const half = {0.245f, 0.031f, 0.0f};
             m_HeadlineBoxes[row] = CreateWireButtonControl(
                 WIRE_FLAGS_NONE, name, nullptr, &position, &half, IDS_TIP_SELECT_NEWS_STORY,
@@ -258,9 +256,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         }
         sprintf(name, "NewsHeadlineHeadline%d", row);
         {
-            m_HeadlinePositions[row].x = top[0] - 0.045f;
-            m_HeadlinePositions[row].y = rowY + 0.036f;
-            m_HeadlinePositions[row].z = top[2];
+            m_HeadlinePositions[row] = rowPos + Vector{-0.045f, 0.036f, 0.0f};
             m_Headlines[row] = CreateTextControl(
                 name, "NewsMission", &m_HeadlinePositions[row], nullptr, 0.475f, 0.03f, 1.5f,
                 NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
@@ -399,15 +395,12 @@ void CNNNews::RefreshRows()
         item.Headline.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
         m_Headlines[row]->SetText(buffer);
 
-        // A headline of fewer than two lines (unsigned) moves 0.016 down. For each of Create's
-        // five m_HeadlinePositions the double difference rounds to the same float as the extended
-        // one.
-        Vector const* const stored = &m_HeadlinePositions[row];
-        Vector moved = {stored->x, stored->y, stored->z};
+        // A headline of fewer than two lines (unsigned) moves 0.016 down.
+        Vector moved = m_HeadlinePositions[row];
         unsigned const lines = (unsigned)(
             (m_Headlines[row]->GetFontString())->ChildCount());
         if (lines < 2)
-            moved.y = (float)((double)stored->y - SINGLE_LINE_HEADLINE_DROP);
+            moved.y -= SINGLE_LINE_HEADLINE_DROP;
         m_Headlines[row]->SetOwnOffset(moved);
 
         bool const selected = index == m_Selected;
@@ -526,8 +519,7 @@ void CNNNews::BuildTicker()
             if (type != TRANSACTION_SALE_ONLY && type != TRANSACTION_BUY_AND_SELL)
                 continue;
             unsigned const goodID = entry->Info.GoodID;
-            int const price = (int)(
-                floor((double)ClientMarketGetPrice(market, goodID)));
+            int const price = (int)floor(ClientMarketGetPrice(market, goodID));
             CGoodInfo const* const good = GoodList::FindByID(goodID);
             if (price <= 0)
                 continue;
@@ -575,14 +567,12 @@ void CNNNews::TickerShow(int start, float offset)
     if (m_TickerText.empty())
         return;
 
-    // Every value here is exact in double (an integer-valued float, integer widths, a 24-bit
-    // float times a small integer).
-    double x = -(double)offset;
+    double x = -offset;
     // Decomp-only: the ticker is interface, as wide as on a 4:3 surface of this height.
-    double const limit = WidescreenEquivalentSurfaceWidth() * (double)TICKER_WIDTH_FRACTION;
+    double const limit = WidescreenEquivalentSurfaceWidth() * TICKER_WIDTH_FRACTION;
 
     // Characters from start (wrapping) while fewer than TICKER_VIEW_CHARS are taken and x is
-    // below limit (unordered stops).
+    // below limit.
     int count = 0;
     do
     {
@@ -592,7 +582,7 @@ void CNNNews::TickerShow(int start, float offset)
         if (!(x < limit))
             break;
         m_TickerView[count] = m_TickerText[index];
-        x += (double)m_TickerWidths[index];
+        x += m_TickerWidths[index];
         ++count;
     } while (count < (int)m_TickerText.length());
 
@@ -643,29 +633,22 @@ void CNNNews::Draw()
 void CNNNews::Update()
 {
     // The frame time scrolls the ticker TICKER_PIXELS_PER_SECOND.
-    double const dt = GetClientFrameTimeCapped();
     if (!m_TickerText.empty())
     {
-        m_TickerScroll = (float)(dt * TICKER_PIXELS_PER_SECOND + (double)m_TickerScroll);
+        m_TickerScroll =
+            (float)(GetClientFrameTimeCapped() * TICKER_PIXELS_PER_SECOND + m_TickerScroll);
 
         // Whole characters scrolled past are dropped.
-        int width = m_TickerWidths[m_TickerIndex];
-        if ((double)m_TickerScroll >= (double)width)
+        while (m_TickerScroll >= m_TickerWidths[m_TickerIndex])
         {
-            do
-            {
-                m_TickerScroll = (float)((double)m_TickerScroll -
-                                                  (double)width);
-                ++m_TickerIndex;
-                if (!(m_TickerIndex < (int)m_TickerText.length()))
-                    m_TickerIndex = 0;
-                width = m_TickerWidths[m_TickerIndex];
-            } while ((double)width <= (double)m_TickerScroll);
+            m_TickerScroll -= m_TickerWidths[m_TickerIndex];
+            ++m_TickerIndex;
+            if (m_TickerIndex >= (int)m_TickerText.length())
+                m_TickerIndex = 0;
         }
 
         // The remainder rounded to whole pixels.
-        float const offset = (float)(
-            (int)floor((double)m_TickerScroll + 0.5));
+        float const offset = (float)floor(m_TickerScroll + 0.5);
         TickerShow(m_TickerIndex, offset);
     }
     CWin3D::Update();

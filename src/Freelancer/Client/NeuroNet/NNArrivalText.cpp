@@ -420,11 +420,11 @@ void CNNArrivalText::Update()
 
     if (!m_Caption->HasFlag(WIN3D_VISIBLE))
     {
-        // Hidden: unless one of those windows is up, the delay runs down (in double, stored as
-        // float) and a negative delay shows the caption.
+        // Hidden: unless one of those windows is up, the delay runs down and a negative
+        // delay shows the caption.
         if (g_MissionObjectiveWindow == nullptr && !HUDCommIsWindowOpen())
         {
-            Delay = (float)((double)Delay - GetClientFrameTimeCapped());
+            Delay -= (float)GetClientFrameTimeCapped();
             if (Delay < 0.0f)
                 m_Caption->ShowAndActivate();
         }
@@ -432,7 +432,7 @@ void CNNArrivalText::Update()
     else if (!m_Caption->IsTypewriter())
     {
         // Showing and fully typed: the hold time runs down the same way.
-        m_HoldTime = (float)((double)m_HoldTime - GetClientFrameTimeCapped());
+        m_HoldTime -= (float)GetClientFrameTimeCapped();
         if (m_HoldTime < 0.0f)
         {
             DestroySelf();
