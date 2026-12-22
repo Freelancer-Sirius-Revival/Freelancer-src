@@ -88,10 +88,7 @@ bool GFScriptSequenceSkipLatch()
 // Constants local to this file.
 namespace
 {
-    // The fixed-rate ducking of Setup / StopPlayback: -20 dB at 2.5 dB per second; 1e10 means
-    // "the ducking config".
-    float const SEQUENCE_DUCK_DB = -20.0f;
-    float const SEQUENCE_DUCK_RATE = 2.5f;
+    // The level and time of Setup's and StopPlayback's ducking that mean "the ducking config".
     float const USE_DUCKING_CONFIG = 1.0e10f;
 
     // GFScriptSequence::m_Current when no entry is current.
@@ -159,7 +156,6 @@ GFScriptSequence::GFScriptSequence()
       m_RestoreCamera(true),
       m_DuckAmbient(false),
       m_DuckMusic(false),
-      m_DuckSlow(false),
       m_SoundsUseFade(false),
       m_RestorePlayer(true),
       m_HoldTime(true),
@@ -363,8 +359,7 @@ void GFScriptSequence::StartEntry(int index)
     m_InfoClosed = false;
 }
 
-// The room ambience / music duck unless a script plays its own: at the fixed rate with
-// m_DuckSlow, else by the ducking config.
+// The room ambience / music duck by the ducking config unless a script plays its own.
 // Retail: 0x00455290
 void GFScriptSequence::Setup()
 {
@@ -400,30 +395,17 @@ void GFScriptSequence::Setup()
 
     if (m_DuckAmbient && !m_HasAmbient)
     {
-        if (m_DuckSlow)
-        {
-            FadeClientBackgroundAmbient(3, SEQUENCE_DUCK_DB, SEQUENCE_DUCK_RATE);
-            SetClientAudioFadeTargetRate(SEQUENCE_DUCK_DB, SEQUENCE_DUCK_RATE);
-        }
-        else
-        {
-            FadeClientBackgroundAmbient(3, USE_DUCKING_CONFIG, USE_DUCKING_CONFIG);
-            float downBy = 0.0f;
-            float downTime = 0.0f;
-            GetClientDuckingConfig(&downBy, nullptr, nullptr);
-            GetClientDuckingConfig(nullptr, &downTime, nullptr);
-            // Target down_by; rate |down_by - current| / down_time, or 1e6 when down_time is not
-            // above 0.
-            SetClientAudioFade(downBy, downTime > 0.0f ? downTime : 0.0f);
-        }
+        FadeClientBackgroundAmbient(3, USE_DUCKING_CONFIG, USE_DUCKING_CONFIG);
+        float downBy = 0.0f;
+        float downTime = 0.0f;
+        GetClientDuckingConfig(&downBy, nullptr, nullptr);
+        GetClientDuckingConfig(nullptr, &downTime, nullptr);
+        // Target down_by; rate |down_by - current| / down_time, or 1e6 when down_time is not
+        // above 0.
+        SetClientAudioFade(downBy, downTime > 0.0f ? downTime : 0.0f);
     }
     if (m_DuckMusic && !m_HasMusic)
-    {
-        if (m_DuckSlow)
-            FadeClientBackgroundMusic(3, SEQUENCE_DUCK_DB, SEQUENCE_DUCK_RATE);
-        else
-            FadeClientBackgroundMusic(3, USE_DUCKING_CONFIG, USE_DUCKING_CONFIG);
-    }
+        FadeClientBackgroundMusic(3, USE_DUCKING_CONFIG, USE_DUCKING_CONFIG);
     if (m_Letterbox)
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
@@ -484,26 +466,13 @@ void GFScriptSequence::StopPlayback(bool param1)
     bool const restoreMusic = m_DuckMusic && !moved;
     if (restoreAmbient)
     {
-        if (m_DuckSlow)
-        {
-            FadeClientBackgroundAmbient(3, 0.0f, SEQUENCE_DUCK_RATE);
-            SetClientAudioFadeTargetRate(0.0f, SEQUENCE_DUCK_RATE);
-        }
-        else
-        {
-            FadeClientBackgroundAmbient(3, 0.0f, USE_DUCKING_CONFIG);
-            float downTime = 0.0f;
-            GetClientDuckingConfig(nullptr, &downTime, nullptr);
-            SetClientAudioFade(0.0f, downTime > 0.0f ? downTime : 0.0f);
-        }
+        FadeClientBackgroundAmbient(3, 0.0f, USE_DUCKING_CONFIG);
+        float downTime = 0.0f;
+        GetClientDuckingConfig(nullptr, &downTime, nullptr);
+        SetClientAudioFade(0.0f, downTime > 0.0f ? downTime : 0.0f);
     }
     if (restoreMusic)
-    {
-        if (m_DuckSlow)
-            FadeClientBackgroundMusic(3, 0.0f, SEQUENCE_DUCK_RATE);
-        else
-            FadeClientBackgroundMusic(3, 0.0f, USE_DUCKING_CONFIG);
-    }
+        FadeClientBackgroundMusic(3, 0.0f, USE_DUCKING_CONFIG);
 
     if (m_RestoreCamera && !moved)
     {

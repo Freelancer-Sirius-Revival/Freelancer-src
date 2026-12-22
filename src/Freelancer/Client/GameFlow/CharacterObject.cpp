@@ -327,7 +327,6 @@ CharacterDesc::~CharacterDesc()
 
 CCharacterHotspot::CCharacterHotspot()
     : m_Character(nullptr)
-    , m_Offscreen(false)
 {
 }
 
@@ -349,7 +348,6 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
     if (GetProjectedBoundingSphere(camera, center, HOTSPOT_SPHERE_RADIUS, screenX, screenY,
                                    radius, depth) == 0)
     {
-        m_Offscreen = true;
         ScreenRect.Left = 0;
         ScreenRect.Top = 0;
         ScreenRect.RectWidth = 0;
@@ -358,7 +356,6 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
     }
 
     // The float shares are widened to double.
-    m_Offscreen = false;
     int const left = (int)floor((double)screenX -
                                             (double)radius *
                                                 (double)HOTSPOT_HALF_WIDTH_SHARE +

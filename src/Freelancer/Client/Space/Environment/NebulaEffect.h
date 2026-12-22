@@ -94,13 +94,9 @@ private:
     float m_FullVisibility;                      // visibility at full fade
     float m_BudgetVisibility;                    // visibility at the full puff budget
     float m_AcceptVisibility;                    // from here up a respawn skips the zone test
-    bool m_NoCloudBlend;                         // no_cloud_blend
-    bool m_ZWriteClouds;                         // zwrite_clouds
-    bool m_DisableClouds;                        // disable_clouds
-    bool m_DisableWisps;                         // disable_wisps
-    bool m_DisableLightningBolts;                // disable_lightning_bolts
+    // The original has a flag here for each of no_cloud_blend, zwrite_clouds, disable_clouds,
+    // disable_wisps, disable_lightning_bolts and disable_batcher; nothing reads them.
     bool m_DisableLightningFlash;                // disable_lightning_flash
-    bool m_DisableBatcher;                       // disable_batcher
 
 public:
     float GetPuffRadius() const { return m_PuffRadius; }

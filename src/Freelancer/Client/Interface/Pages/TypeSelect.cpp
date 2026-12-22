@@ -14,7 +14,6 @@
 #include "NeuroNet/Dialogs/NNPrompt.h"
 #include "NeuroNet/Chat/ChatInit.h"
 
-#include "Common/ErrorHandler.h"
 #include "Common/DecompExtended.h"
 #include "Resources/StringIDs.h"
 
@@ -57,21 +56,6 @@ namespace
 
     DecompExtended::Registration s_TypeSelectKeysRegistration(TYPE_SELECT_KEYS);
 
-    // The source file and the WARNING format every ErrorHandler::LogLastError call of Intro.cpp
-    // passes.
-    char s_IntroLastErrorFormat[] = "%s(%d) : WARNING:LastError:%s";
-
-    // DLLVERSIONINFO as the DllGetVersion probe fills it (cbSize = 0x14).
-    struct DllVersionInfo
-    {
-        DWORD Size;
-        DWORD Major;
-        DWORD Minor;
-        DWORD Build;
-        DWORD PlatformID;
-    };
-    typedef HRESULT(CALLBACK* DllGetVersionFn)(DllVersionInfo* info);
-
     // How far left of the centre the column rests; SLIDE_X is its x.
     float const COLUMN_REST_DISTANCE = 0.455000013f;
     float const SLIDE_X = -COLUMN_REST_DISTANCE;
@@ -98,38 +82,7 @@ namespace
     // The column's Multiplayer button, enabled while a multiplayer client exists.
     constexpr unsigned MULTIPLAYER_BUTTON = 2;
 
-    // The shdocvw.dll major version from which sensapi.dll has IsNetworkAlive.
-    constexpr DWORD MIN_SHDOCVW_MAJOR_VERSION = 5;
-
     CTypeSelect s_TypeSelect;
-
-    // The major version of shdocvw.dll, 0 when its DllGetVersion reports a failure. False when
-    // the DLL or its DllGetVersion is missing, or DllGetVersion returns E_FAIL.
-    bool ReadShDocVwMajorVersion(DWORD& outMajor)
-    {
-        outMajor = 0;
-        HMODULE const shDocVw = LoadLibraryA("shdocvw.dll");
-        if (shDocVw == nullptr)
-            return false;
-
-        HRESULT result = E_FAIL;
-        DllGetVersionFn const getVersion =
-            reinterpret_cast<DllGetVersionFn>(GetProcAddress(shDocVw, "DllGetVersion"));
-        if (getVersion != nullptr)
-        {
-            DllVersionInfo info;
-            info.Size = sizeof(DllVersionInfo);
-            info.Major = 0;
-            info.Minor = 0;
-            info.Build = 0;
-            info.PlatformID = 0;
-            result = getVersion(&info);
-            if (result >= 0)
-                outMajor = info.Major;
-        }
-        FreeLibrary(shDocVw);
-        return result != E_FAIL;
-    }
 } // namespace
 
 // Button index's slide position for the current m_AnimTime, used by both the slide-in and the
@@ -219,8 +172,6 @@ void CTextMsgButton::Init(CWin3D* newParent, wchar_t const* caption, float boxWi
 CTypeSelect::CTypeSelect()
     : NextState(MENU_STATE_NONE)
     , m_Version(nullptr)
-    , m_SensApi(nullptr)
-    , m_IsNetworkAlive(nullptr)
     , m_PollIntervalMs(0)
     , m_LastPollMs(0)
     , m_AnimTime(0.0)
@@ -235,14 +186,6 @@ CTypeSelect::CTypeSelect()
 // Retail: 0x005661b0
 CTypeSelect::~CTypeSelect()
 {
-    if (m_SensApi != nullptr)
-    {
-        if (!FreeLibrary(m_SensApi))
-            ErrorHandler::LogLastError(__FILE__, __LINE__, SEVERITY_LEVEL_WARNING,
-                                         s_IntroLastErrorFormat, GetLastError());
-        m_SensApi = nullptr;
-    }
-    m_IsNetworkAlive = nullptr;
 }
 
 // Only the presence of the multiplayer client matters.
@@ -250,25 +193,6 @@ bool CTypeSelect::ProbeMultiplayerAvailable()
 {
     // CDPClient::GetClient on g_LoginMgr's CDPClient base.
     return g_LoginMgr.GetClient() != nullptr;
-}
-
-void CTypeSelect::LoadNetworkAliveProbe()
-{
-    m_IsNetworkAlive = nullptr;
-    DWORD major;
-    if (!ReadShDocVwMajorVersion(major) || major < MIN_SHDOCVW_MAJOR_VERSION)
-        return;
-    m_SensApi = LoadLibraryA("sensapi.dll");
-    if (m_SensApi == nullptr)
-        return;
-    m_IsNetworkAlive =
-        reinterpret_cast<IsNetworkAliveFn>(GetProcAddress(m_SensApi, "IsNetworkAlive"));
-    if (m_IsNetworkAlive != nullptr)
-        return;
-    if (!FreeLibrary(m_SensApi))
-        ErrorHandler::LogLastError(__FILE__, __LINE__, SEVERITY_LEVEL_WARNING,
-                                     s_IntroLastErrorFormat, GetLastError());
-    m_SensApi = nullptr;
 }
 
 // Register the column and start polling for multiplayer availability once per second.
@@ -279,9 +203,6 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
-
-    if (m_SensApi == nullptr)
-        LoadNetworkAliveProbe();
 
     m_Buttons[MULTIPLAYER_BUTTON].SetEnabled(ProbeMultiplayerAvailable());
     m_PollIntervalMs = 1000;
@@ -294,14 +215,6 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
 void CTypeSelect::Destroy()
 {
     UnregisterAllEvents();
-    if (m_SensApi != nullptr)
-    {
-        if (!FreeLibrary(m_SensApi))
-            ErrorHandler::LogLastError(__FILE__, __LINE__, SEVERITY_LEVEL_WARNING,
-                                         s_IntroLastErrorFormat, GetLastError());
-        m_SensApi = nullptr;
-    }
-    m_IsNetworkAlive = nullptr;
     HideAndDeactivate();
 
     // Every child is destroyed; StaticControls are also deleted. The class name (<= 31 chars) is

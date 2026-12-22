@@ -139,7 +139,6 @@ void NebulaClouds::Construct()
     m_PuffCount = 0;
     m_Owner = nullptr;
     m_Loaded = false;
-    m_DisableBatcher = false;
 }
 
 // On the FPU: a = 1.0f - d; m_DetailCountScale = float(CLOUDS_MIN_DETAIL_COUNT_SCALE * a + d);
@@ -663,13 +662,8 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         m_Loaded = false;
     }
 
-    // Defaults; m_DisableWisps, m_DisableBatcher, m_LightningColor, m_LightningShapes and
-    // m_PuffShapes are left as they are.
-    m_ZWriteClouds = false;
-    m_NoCloudBlend = false;
+    // Defaults; m_LightningColor, m_LightningShapes and m_PuffShapes are left as they are.
     m_DisableLightningFlash = false;
-    m_DisableLightningBolts = false;
-    m_DisableClouds = false;
     m_Up.z = 0.0f;
     m_Up.x = 1.0f;
     m_Up.y = 1.0f;
@@ -829,34 +823,12 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
                 m_NearFadeStart = farValue;
             }
         }
-        else if (reader.IsValue("no_cloud_blend"))
-        {
-            m_NoCloudBlend = (int)reader.GetValueFloat(0) != 0;
-        }
-        else if (reader.IsValue("zwrite_clouds"))
-        {
-            m_ZWriteClouds = (int)reader.GetValueFloat(0) != 0;
-        }
-        else if (reader.IsValue("disable_clouds"))
-        {
-            m_DisableClouds = (int)reader.GetValueFloat(0) != 0;
-        }
-        else if (reader.IsValue("disable_wisps"))
-        {
-            m_DisableWisps = (int)reader.GetValueFloat(0) != 0;
-        }
         else if (reader.IsValue("disable_lightning_flash"))
         {
             m_DisableLightningFlash = (int)reader.GetValueFloat(0) != 0;
         }
-        else if (reader.IsValue("disable_lightning_bolts"))
-        {
-            m_DisableLightningBolts = (int)reader.GetValueFloat(0) != 0;
-        }
-        else if (reader.IsValue("disable_batcher"))
-        {
-            m_DisableBatcher = (int)reader.GetValueFloat(0) != 0;
-        }
+        // Keys without effect: no_cloud_blend, zwrite_clouds, disable_clouds, disable_wisps,
+        // disable_lightning_bolts and disable_batcher.
     }
 
     // With no puff shape no puff can be drawn.

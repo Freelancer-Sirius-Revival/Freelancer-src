@@ -412,7 +412,7 @@ size = 300, 800
 
 ### 4.3 `[Clouds]`
 
-[NebulaClouds::ParseINI, L594](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L594). All defaults are re-applied at the start of every `[Clouds]` section. Switch keys (`no_cloud_blend` ... `disable_batcher`) are floats truncated to int, 0 = off.
+[NebulaClouds::ParseINI, L594](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L594). All defaults are re-applied at the start of every `[Clouds]` section. The switch key `disable_lightning_flash` is a float truncated to int, 0 = off.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
@@ -434,13 +434,13 @@ size = 300, 800
 | `lightning_intensity` | float | 1.0 | Multiplier of `lightning_color` in a flash. 0 or less turns the flash colour off (`PuffDiffuse`). | [L757](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L757) |
 | `max_distance` | float | 1500 | Size in metres of the layer sphere, which has the radius R = `max_distance/2 + puff_radius` and a centre at least R ahead of the camera (`NebulaClouds::Update`). Puffs that leave the sphere are hidden and respawn on its surface. Puffs on the far side fade out between 0.7 R and R from the centre (`DrawClouds`). | [L761](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L761) |
 | `near_fade_distance` | float x2 | `50, 100` | Two depths in metres along the view direction: a puff nearer than the first is hidden, between the two it fades in (`DrawClouds`). If the second is smaller they are swapped and the warning "near_fade_distances are flipped" is logged. A first value above 0 also moves the centre of the layer sphere further ahead of the camera (`NebulaClouds::ParseINI`). | [L765](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L765) |
-| `no_cloud_blend` | switch | off | Read and stored; no code uses it. | [L780](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L780) |
-| `zwrite_clouds` | switch | off | Read and stored; no code uses it (`DrawClouds` always draws with depth writes off). | [L784](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L784) |
-| `disable_clouds` | switch | off | Read and stored; no code uses it. | [L788](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L788) |
-| `disable_wisps` | switch | not initialised by the loader | Read and stored; no code uses it. | [L792](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L792) |
+| `no_cloud_blend` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. | - |
+| `zwrite_clouds` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. `DrawClouds` always draws with depth writes off. | - |
+| `disable_clouds` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. | - |
+| `disable_wisps` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. | - |
 | `disable_lightning_flash` | switch | off | Non-zero stops puffs from taking `lightning_color` while they flash (`PuffDiffuse`). | [L796](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L796) |
-| `disable_lightning_bolts` | switch | off | Read and stored; no code uses it. | [L800](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L800) |
-| `disable_batcher` | switch | off | Read and stored; no code uses it. | [L804](../../src/Freelancer/Client/Space/Environment/NebulaClouds.cpp#L804) |
+| `disable_lightning_bolts` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. | - |
+| `disable_batcher` | switch | off | Ignored. The original stores it and no code uses it; the decomp does not read the key. | - |
 
 ### 4.4 `[Fog]`
 

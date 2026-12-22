@@ -62,8 +62,6 @@ public:
     // USER_CANCEL raises NN_Exit.
     bool OnEvent(unsigned msgID) override;
 
-    typedef BOOL(WINAPI* IsNetworkAliveFn)(LPDWORD flags);
-
     CTextMsgButton const* GetButtons() const { return m_Buttons; }
     CTextMsgButton* GetButtons() { return m_Buttons; }
     void SetStatic(int index, CWin3D* value) { m_Statics[index] = value; }
@@ -77,8 +75,7 @@ private:
     CTextMsgButton m_Buttons[BUTTON_COUNT];
     CWin3D* m_Statics[BUTTON_COUNT];     // the "bImg" StaticControls
     CWin3D* m_Version;                   // the "Version" TextControl
-    HMODULE m_SensApi;                  // sensapi.dll
-    IsNetworkAliveFn m_IsNetworkAlive;
+    // The original has sensapi.dll and its IsNetworkAlive here; nothing calls the function.
     unsigned m_PollIntervalMs;          // 1000 (Create)
     unsigned m_LastPollMs;              // timeGetTime of the last probe
     double m_AnimTime;
@@ -88,8 +85,6 @@ private:
 
     // The "is the network there" probe of Create and Update.
     bool ProbeMultiplayerAvailable();
-    // m_SensApi and m_IsNetworkAlive from sensapi.dll, both null when the system lacks them.
-    void LoadNetworkAliveProbe();
     // Button index and its mesh at their slide position for the current m_AnimTime.
     void PlaceColumnButton(unsigned index);
 };

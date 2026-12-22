@@ -69,21 +69,22 @@ struct CCharacterObject;
 class CCharacterHotspot : public CHotspot
 {
 public:
-    // CHotspot's constructor, then no character and not offscreen.
+    // CHotspot's constructor, then no character.
     CCharacterHotspot();
     // Only the CHotspot destructor.
     ~CCharacterHotspot() override;
 
     // The rectangle around the owner's engine instance
     // projected with radius 1.0: x - 0.6r, y - r, 1.2r wide, 2r high, each
-    // floor(v + 0.5); m_Offscreen cleared. Not projected: m_Offscreen set and the rectangle zero.
+    // floor(v + 0.5). Not projected: the rectangle is zero.
     void UpdateScreenRect(ICamera* camera);
 
     void SetCharacter(CCharacterObject* character) { m_Character = character; }
 
 private:
     CCharacterObject* m_Character;
-    bool m_Offscreen;
+    // The original has a flag here that UpdateScreenRect sets while the sphere is not projected;
+    // nothing reads it.
 };
 
 // CCharacterObject::m_ScriptState.
