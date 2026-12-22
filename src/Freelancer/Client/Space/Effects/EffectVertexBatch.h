@@ -9,8 +9,8 @@
 #pragma once
 
 #include <stddef.h>
+#include <vector>
 
-struct IRenderPipeline;
 struct ICamera;
 
 // One CPU vertex, stride 0x18, FVF XYZ|DIFFUSE|TEX1.
@@ -29,89 +29,58 @@ struct EffectVertex
 
 static_assert(sizeof(EffectVertex) == 0x18, "Effect vertex stride 0x18");
 
-// A vertex and index batch. Effect.cpp uses the global g_EffectVertexBatch.
+// A vertex and index batch. The effects fill g_EffectVertexBatch.
 struct EffectVertexBatch
 {
 private:
-    unsigned m_Type;                // D3DPRIMITIVETYPE; StaticInit writes D3DPT_POINTLIST
-    EffectVertex* m_Vertices;
-    int m_VertCount;
-    unsigned m_Fvf;                 // XYZ|DIFFUSE|TEX1
-    unsigned short* m_Indices;
-    int m_IndexCount;
-    IRenderPipeline* m_Pipeline;  // (AddRef'd during flush)
-    int m_Growth;                   // 0x80
-    unsigned m_VertCapacity;
-    unsigned m_IndexCapacity;
-    bool m_CloseLoop;              // the flush repeats vertex 0 at the end
+    unsigned m_Type;                // D3DPRIMITIVETYPE; D3DPT_POINTLIST at first
+    std::vector<EffectVertex> m_Vertices;
+    std::vector<unsigned short> m_Indices;
+    bool m_CloseLoop;              // DrawPrimitive repeats vertex 0 at the end
     bool m_StripMode;
     unsigned m_StripCounter;
-    unsigned char m_ColorR;         // (written to vertex r)
-    unsigned char m_ColorG;         // (vertex g)
-    unsigned char m_ColorB;         // (vertex b)
+    unsigned char m_ColorR;
+    unsigned char m_ColorG;
+    unsigned char m_ColorB;
     unsigned char m_ColorA;
     float m_U;
     float m_V;
 
-    // The index-buffer growth body of EnsureIndices, which the reset and push paths repeat
-    // inline. The allocation uses std::nothrow, and a null leaves the batch as it is. The old
-    // buffer is freed even when null.
-    void GrowIndexBuffer(unsigned extraWords);
-
 public:
+    // White, UV 0.
+    EffectVertexBatch();
+    ~EffectVertexBatch();
+    EffectVertexBatch(EffectVertexBatch const&) = delete;
+    EffectVertexBatch& operator=(EffectVertexBatch const&) = delete;
+
     void SetType(unsigned type) { m_Type = type; }
     void SetCloseLoop(bool closeLoop) { m_CloseLoop = closeLoop; }
     void SetStripMode(bool stripMode) { m_StripMode = stripMode; }
     void SetU(float u) { m_U = u; }
     void SetV(float v) { m_V = v; }
 
-    // One index appended without a capacity check; room must have been made.
-    void PushIndex(unsigned short index)
-    {
-        m_Indices[m_IndexCount] = index;
-        ++m_IndexCount;
-    }
-
-    // The vertex and index counts and the strip state zeroed; the buffers stay.
-    void ClearCounts();
-
     // The colour bytes of the beam builders: low byte of the truncated Scale * component * 255.0
     // for red, green and blue (no clamp), alpha 0xff. Defined in BeamEffect.cpp.
     void SetColorScaled(float scale, float r, float g, float b);
 
-    // The set-up of the chat background's stack batch: type D3DPT_TRIANGLELIST, empty buffers,
-    // DALib::g_Pipeline AddRef'd, growth 0x80, UV 0 and the chat background colour. Defined in
-    // ChatTextInputDisplay.cpp.
-    void InitChatBackground();
+    // The colour of the next vertices as bytes.
+    void SetColorBytes(unsigned char r, unsigned char g, unsigned char b, unsigned char a);
 
     // Draws the vertices unindexed with the batch's primitive type; a closed batch first repeats
     // its first vertex at the end. Nothing without vertices.
     void DrawPrimitive();
 
-    // Set-up and exit-time release of g_EffectVertexBatch.
-    static void StaticInit();
-    static void StaticShutdown();
-
     // The texture-stage and render-state tables, the code_beam texture, the camera's view as
     // the modelview, DrawIndexedPrimitiveUp of g_EffectVertexBatch, restore.
     static void Flush(ICamera* cam);
 
-    // The batch's destructor: release m_Pipeline and free both buffers.
-    void Destroy();
-
-    // Grow m_Vertices when m_VertCapacity <= m_VertCount (step m_Growth, stride 0x18).
-    void GrowVertices();
-
-    // Zero m_VertCount/m_IndexCount/strip state; ensure index capacity >= 1.
+    // Remove every vertex and index and leave strip and closed mode.
     void Reset();
 
     // Append one vertex from current Color/UV; returns new index (count-1).
     int Append(float x, float y, float z);
 
-    // Ensure m_IndexCapacity >= m_IndexCount + needed (growth m_Growth*3).
-    void EnsureIndices(int needed);
-
-    // Push one triangle (3 indices); grows as needed.
+    // Push one triangle (3 indices).
     void PushTriangle(unsigned short i0, unsigned short i1, unsigned short i2);
 
     // Push quad as two triangles (i0,i1,i2) + (i0,i2,i3).
@@ -124,5 +93,3 @@ public:
 // The Effect.cpp frame batch for beams and cross-billboards.
 extern EffectVertexBatch g_EffectVertexBatch;
 
-// Once-flag for the exit-time release (StaticShutdown).
-extern bool g_EffectVertexBatchDtorOnce;

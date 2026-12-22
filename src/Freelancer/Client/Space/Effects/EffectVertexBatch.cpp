@@ -1,7 +1,6 @@
 // The growable vertex and index batch the effect draw code fills, and its flush to the renderer.
 //
-// The batch is declared in EffectVertexBatch.h; this file also holds the batch's static init
-// and shutdown.
+// The batch is declared in EffectVertexBatch.h.
 //
 // Retail: freelancer.exe, Client\space\Effect.cpp.
 
@@ -11,36 +10,19 @@
 #include "BeamEffect.h"
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
+#include "Common/Fuse.h" // extern template of std::vector<unsigned short>, which Common.dll exports
 #include "Shading/Shading.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "X86Math/X86Math.h"
 
 #include <cstdint>
-#include <cstring>
-#include <new>
 
-EffectVertexBatch g_EffectVertexBatch = {};
-bool g_EffectVertexBatchDtorOnce = false;
+EffectVertexBatch g_EffectVertexBatch;
 
 // Types and helpers local to this file.
 namespace
 {
-    struct EffectVertexBatchAutoInit
-    {
-        EffectVertexBatchAutoInit()
-        {
-            EffectVertexBatch::StaticInit();
-        }
-        ~EffectVertexBatchAutoInit()
-        {
-            EffectVertexBatch::StaticShutdown();
-        }
-    };
-
-    EffectVertexBatchAutoInit s_EffectVertexBatchAutoInit;
-
     constexpr unsigned EFFECT_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-    constexpr int DEFAULT_GROWTH = 0x80;
 
     // SetTextureStageState stage 0: (type, value) pairs, ended by a 0 type.
     int const TSS_STAGE0[] = {
@@ -77,26 +59,7 @@ namespace
         0
     };
 
-    void BatchFree(void* ptr)
-    {
-        operator delete(ptr);
-    }
-
 } // namespace
-
-void EffectVertexBatch::GrowIndexBuffer(unsigned extraWords)
-{
-    unsigned short* newBuf = static_cast<unsigned short*>(operator new(
-        (size_t)(m_IndexCapacity + extraWords) * sizeof(unsigned short), std::nothrow));
-    if (newBuf == nullptr)
-        return;
-    if (m_Indices != nullptr)
-        std::memcpy(newBuf, m_Indices,
-                    (size_t)m_IndexCapacity * sizeof(unsigned short));
-    BatchFree(m_Indices);
-    m_Indices = newBuf;
-    m_IndexCapacity = m_IndexCapacity + extraWords;
-}
 
 // Helpers local to this file.
 namespace
@@ -135,102 +98,31 @@ namespace
 } // namespace
 
 // Retail: 0x004f9360
-void EffectVertexBatch::StaticInit()
+EffectVertexBatch::EffectVertexBatch()
+    : m_Type(D3DPT_POINTLIST)
+    , m_CloseLoop(false)
+    , m_StripMode(false)
+    , m_StripCounter(0)
+    , m_ColorR(0xff)
+    , m_ColorG(0xff)
+    , m_ColorB(0xff)
+    , m_ColorA(0xff)
+    , m_U(0.0f)
+    , m_V(0.0f)
 {
-    g_EffectVertexBatch.m_Vertices = nullptr;
-    g_EffectVertexBatch.m_VertCount = 0;
-    g_EffectVertexBatch.m_Indices = nullptr;
-    g_EffectVertexBatch.m_IndexCount = 0;
-    g_EffectVertexBatch.m_Pipeline = nullptr;
-    g_EffectVertexBatch.m_VertCapacity = 0;
-    g_EffectVertexBatch.m_IndexCapacity = 0;
-    g_EffectVertexBatch.m_CloseLoop = false;
-    g_EffectVertexBatch.m_StripMode = false;
-    g_EffectVertexBatch.m_StripCounter = 0;
-    g_EffectVertexBatch.m_Type = D3DPT_POINTLIST;
-    g_EffectVertexBatch.m_Fvf = EFFECT_FVF;
-    g_EffectVertexBatch.m_Growth = DEFAULT_GROWTH;
-    g_EffectVertexBatch.m_ColorA = 0xff;
-    g_EffectVertexBatch.m_ColorB = 0xff;
-    g_EffectVertexBatch.m_ColorG = 0xff;
-    g_EffectVertexBatch.m_ColorR = 0xff;
-    g_EffectVertexBatch.m_V = 0.0f;
-    g_EffectVertexBatch.m_U = 0.0f;
-}
-
-// Retail: 0x004f93f0
-void EffectVertexBatch::StaticShutdown()
-{
-    if (g_EffectVertexBatchDtorOnce)
-        return;
-    g_EffectVertexBatchDtorOnce = true;
-
-    if (g_EffectVertexBatch.m_Pipeline != nullptr)
-    {
-        g_EffectVertexBatch.m_Pipeline->Release();
-        g_EffectVertexBatch.m_Pipeline = nullptr;
-    }
-    if (g_EffectVertexBatch.m_Vertices != nullptr)
-    {
-        BatchFree(g_EffectVertexBatch.m_Vertices);
-        g_EffectVertexBatch.m_Vertices = nullptr;
-    }
-    if (g_EffectVertexBatch.m_Indices != nullptr)
-    {
-        BatchFree(g_EffectVertexBatch.m_Indices);
-        g_EffectVertexBatch.m_Indices = nullptr;
-    }
 }
 
 // Retail: 0x0046e9c0
-void EffectVertexBatch::Destroy()
-{
-    if (m_Pipeline != nullptr)
-    {
-        m_Pipeline->Release();
-        m_Pipeline = nullptr;
-    }
-    BatchFree(m_Vertices);
-    m_Vertices = nullptr;
-    BatchFree(m_Indices);
-    m_Indices = nullptr;
-}
-
-// Retail: 0x0046ecd0
-void EffectVertexBatch::GrowVertices()
-{
-    // Nothing while count < capacity (unsigned). Otherwise grow by m_Growth; a null
-    // from operator new (std::nothrow) leaves the batch untouched, and the old buffer
-    // is freed even when null.
-    if ((unsigned)m_VertCount < m_VertCapacity)
-        return;
-
-    EffectVertex* newBuf = static_cast<EffectVertex*>(operator new(
-        (size_t)((unsigned)m_Growth + m_VertCapacity) *
-            sizeof(EffectVertex),
-        std::nothrow));
-    if (newBuf == nullptr)
-        return;
-
-    if (m_Vertices != nullptr)
-        std::memcpy(newBuf, m_Vertices,
-                    (size_t)m_VertCapacity * sizeof(EffectVertex));
-    BatchFree(m_Vertices);
-    m_Vertices = newBuf;
-    m_VertCapacity = m_VertCapacity + (unsigned)m_Growth;
-}
+EffectVertexBatch::~EffectVertexBatch() = default;
 
 // Retail: 0x0046ebc0
 void EffectVertexBatch::Reset()
 {
-    m_VertCount = 0;
+    m_Vertices.clear();
+    m_Indices.clear();
     m_StripMode = false;
     m_CloseLoop = false;
     m_StripCounter = 0;
-    m_IndexCount = 0;
-    GrowVertices();
-    if (m_IndexCapacity < (unsigned)m_IndexCount + 1)
-        GrowIndexBuffer((unsigned)(m_Growth * 3));
 }
 
 // In strip mode, duplicate the first and third vertices before each fourth vertex.
@@ -241,72 +133,33 @@ int EffectVertexBatch::Append(float x, float y, float z)
     {
         if ((m_StripCounter & 3) == 3)
         {
-            m_VertCount = m_VertCount + 2;
-            GrowVertices();
-            EffectVertex* base = m_Vertices;
-            int const c = m_VertCount;
-            base[c - 2] = base[c - 5];
-            base[c - 1] = base[c - 3];
+            size_t const count = m_Vertices.size();
+            EffectVertex const first = m_Vertices[count - 3];
+            EffectVertex const third = m_Vertices[count - 1];
+            m_Vertices.push_back(first);
+            m_Vertices.push_back(third);
         }
         ++m_StripCounter;
     }
 
-    EffectVertex* vert = &m_Vertices[m_VertCount];
-    vert->r = m_ColorR;
-    vert->g = m_ColorG;
-    vert->b = m_ColorB;
-    vert->a = m_ColorA;
-    vert->u = m_U;
-    vert->v = m_V;
-    vert->x = x;
-    vert->y = y;
-    vert->z = z;
-    ++m_VertCount;
-    GrowVertices();
-    return m_VertCount - 1;
-}
-
-// Retail: 0x004fcb40
-void EffectVertexBatch::EnsureIndices(int needed)
-{
-    if (m_IndexCapacity >= (unsigned)(m_IndexCount + needed))
-        return;
-    GrowIndexBuffer((unsigned)(m_Growth * 3));
+    m_Vertices.push_back({x, y, z, m_ColorB, m_ColorG, m_ColorR, m_ColorA, m_U, m_V});
+    return (int)m_Vertices.size() - 1;
 }
 
 // Retail: 0x004fc9a0
 void EffectVertexBatch::PushTriangle(unsigned short i0, unsigned short i1, unsigned short i2)
 {
-    if (m_IndexCapacity < (unsigned)(m_IndexCount + 3))
-        GrowIndexBuffer((unsigned)(m_Growth * 3));
-
-    m_Indices[m_IndexCount] = i0;
-    ++m_IndexCount;
-    m_Indices[m_IndexCount] = i1;
-    ++m_IndexCount;
-    m_Indices[m_IndexCount] = i2;
-    ++m_IndexCount;
+    m_Indices.push_back(i0);
+    m_Indices.push_back(i1);
+    m_Indices.push_back(i2);
 }
 
 // Retail: 0x004fca50
 void EffectVertexBatch::PushQuad(unsigned short i0, unsigned short i1, unsigned short i2,
                                   unsigned short i3)
 {
-    if (m_IndexCapacity < (unsigned)(m_IndexCount + 6))
-        GrowIndexBuffer((unsigned)(m_Growth * 3));
-
-    m_Indices[m_IndexCount] = i0;
-    ++m_IndexCount;
-    m_Indices[m_IndexCount] = i1;
-    ++m_IndexCount;
-    m_Indices[m_IndexCount] = i2;
-    ++m_IndexCount;
-    m_Indices[m_IndexCount] = i0;
-    ++m_IndexCount;
-    m_Indices[m_IndexCount] = i2;
-    ++m_IndexCount;
-    m_Indices[m_IndexCount] = i3;
-    ++m_IndexCount;
+    PushTriangle(i0, i1, i2);
+    PushTriangle(i0, i2, i3);
 }
 
 // Retail: 0x004fc950
@@ -319,32 +172,25 @@ void EffectVertexBatch::SetColor(float r, float g, float b)
     m_ColorA = 0xff;
 }
 
-void EffectVertexBatch::ClearCounts()
+void EffectVertexBatch::SetColorBytes(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
 {
-    m_VertCount = 0;
-    m_StripMode = false;
-    m_CloseLoop = false;
-    m_StripCounter = 0;
-    m_IndexCount = 0;
+    m_ColorR = r;
+    m_ColorG = g;
+    m_ColorB = b;
+    m_ColorA = a;
 }
 
 void EffectVertexBatch::DrawPrimitive()
 {
-    int count = m_VertCount;
-    if (count == 0)
+    if (m_Vertices.empty())
         return;
 
     if (m_CloseLoop)
     {
-        m_Vertices[count] = m_Vertices[0];
-        ++count;
-        m_VertCount = count;
+        EffectVertex const first = m_Vertices.front();
+        m_Vertices.push_back(first);
     }
-    if (m_Pipeline != nullptr)
-    {
-        m_Pipeline->DrawPrimitive(m_Type, m_Fvf, m_Vertices,
-                                  (unsigned)count, nullptr);
-    }
+    DALib::g_Pipeline->DrawPrimitive(m_Type, EFFECT_FVF, m_Vertices.data(), (unsigned)m_Vertices.size(), nullptr);
 }
 
 // Works on g_EffectVertexBatch directly; DALib::g_Pipeline is re-read for every call.
@@ -376,27 +222,11 @@ void EffectVertexBatch::Flush(ICamera* cam)
     IRenderPipeline* const modelviewPipe = DALib::g_Pipeline;
     modelviewPipe->SetModelview(cam->GetViewTransform());
 
-    // The batch's pipeline reference is replaced.
-    if (batch->m_Pipeline != nullptr)
+    if (!batch->m_Indices.empty())
     {
-        batch->m_Pipeline->Release();
-        batch->m_Pipeline = nullptr;
-    }
-    IRenderPipeline* const taken = DALib::g_Pipeline;
-    if (taken != nullptr)
-    {
-        batch->m_Pipeline = taken;
-        taken->AddRef();
-    }
-
-    // No count or buffer test.
-    if (batch->m_Pipeline != nullptr)
-    {
-        batch->m_Pipeline->DrawIndexedPrimitiveUp(
-            D3DPT_TRIANGLELIST, batch->m_Fvf, batch->m_Vertices, (unsigned)batch->m_VertCount,
-            batch->m_Indices, (unsigned)batch->m_IndexCount, 0);
-        batch->m_Pipeline->Release();
-        batch->m_Pipeline = nullptr;
+        DALib::g_Pipeline->DrawIndexedPrimitiveUp(
+            D3DPT_TRIANGLELIST, EFFECT_FVF, batch->m_Vertices.data(), (unsigned)batch->m_Vertices.size(),
+            batch->m_Indices.data(), (unsigned)batch->m_Indices.size(), 0);
     }
 
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, savedLighting);

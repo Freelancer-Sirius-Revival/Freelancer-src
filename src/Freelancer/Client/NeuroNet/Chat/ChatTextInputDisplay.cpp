@@ -159,48 +159,9 @@ namespace
                                                  {D3DTSS_ALPHAARG1, D3DTA_TEXTURE}, {D3DTSS_ALPHAARG2, D3DTA_CURRENT},
                                                  {0, 0}};
 
-    // The quad's vertex colour, copied byte by byte into the batch.
+    // The quad's vertex colour.
     unsigned char const CHAT_BG_COLOR[4] = {0x00, 0x00, 0x80, 0xb0};
-
-    // The vertex batch ChatBackground::Draw builds on its stack.
-    struct ChatBgBatch
-    {
-        ChatBgBatch() { Batch.InitChatBackground(); }
-        // Retail: 0x0046e9c0
-        ~ChatBgBatch() { Batch.Destroy(); }
-
-        EffectVertexBatch Batch;
-
-    private:
-        ChatBgBatch(ChatBgBatch const&) = delete;
-        ChatBgBatch& operator=(ChatBgBatch const&) = delete;
-    };
 } // namespace
-
-void EffectVertexBatch::InitChatBackground()
-{
-    m_Type = 1;
-    m_Vertices = nullptr;
-    m_VertCount = 0;
-    m_Fvf = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-    m_Indices = nullptr;
-    m_IndexCount = 0;
-    m_Pipeline = DALib::g_Pipeline;
-    if (m_Pipeline != nullptr)
-        m_Pipeline->AddRef();
-    m_Growth = 0x80;
-    m_VertCapacity = 0;
-    m_IndexCapacity = 0;
-    m_CloseLoop = false;
-    m_StripMode = false;
-    m_StripCounter = 0;
-    m_V = 0.0f;
-    m_U = 0.0f;
-    m_ColorR = CHAT_BG_COLOR[0];
-    m_ColorG = CHAT_BG_COLOR[1];
-    m_ColorB = CHAT_BG_COLOR[2];
-    m_ColorA = CHAT_BG_COLOR[3];
-}
 
 // Retail: 0x0045e470
 bool ChatBackground::Draw(Transform const* placement, float width, float height)
@@ -259,35 +220,34 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
 
     DALib::g_Pipeline->SetModelview(placement);
 
-    ChatBgBatch local;
-    EffectVertexBatch* const batch = &local.Batch;
-    batch->Reset();
+    EffectVertexBatch batch;
+    batch.SetColorBytes(CHAT_BG_COLOR[0], CHAT_BG_COLOR[1], CHAT_BG_COLOR[2], CHAT_BG_COLOR[3]);
 
     // A triangle list in quad mode -- the batch turns the fourth vertex into two triangles. UV
     // repeats the tile over the box from (0, 0) to (width, -height).
     float const v1 = height / TileHeight;
-    batch->SetType(D3DPT_TRIANGLELIST);
-    batch->SetCloseLoop(false);
-    batch->SetStripMode(true);
-    batch->SetU(0.0f);
-    batch->SetV(v1);
-    batch->Append(0.0f, 0.0f, 0.0f);
+    batch.SetType(D3DPT_TRIANGLELIST);
+    batch.SetCloseLoop(false);
+    batch.SetStripMode(true);
+    batch.SetU(0.0f);
+    batch.SetV(v1);
+    batch.Append(0.0f, 0.0f, 0.0f);
 
-    batch->SetU(width / TileWidth);
-    batch->SetV(v1);
-    batch->Append(width, 0.0f, 0.0f);
+    batch.SetU(width / TileWidth);
+    batch.SetV(v1);
+    batch.Append(width, 0.0f, 0.0f);
 
-    batch->SetV(0.0f);
-    batch->SetU(width / TileWidth);
+    batch.SetV(0.0f);
+    batch.SetU(width / TileWidth);
     float const bottom = -height;
-    batch->Append(width, bottom, 0.0f);
+    batch.Append(width, bottom, 0.0f);
 
-    batch->SetU(0.0f);
-    batch->SetV(0.0f);
-    batch->Append(0.0f, bottom, 0.0f);
+    batch.SetU(0.0f);
+    batch.SetV(0.0f);
+    batch.Append(0.0f, bottom, 0.0f);
 
     // A closed batch repeats its first vertex at the end.
-    batch->DrawPrimitive();
+    batch.DrawPrimitive();
     return true;
 }
 

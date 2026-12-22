@@ -1329,17 +1329,14 @@ namespace
         }
 
         // typeIndex < 0 (signed) walks the types from EFT_CODE_PROJ_EFFECT on. With live beams
-        // and the "code_beam" shape both present the vertex batch is reset first (counts
-        // cleared, vertices grown, indices ensured), and EffectVertexBatch::Flush flushes it
-        // after the walk.
+        // and the "code_beam" shape both present the vertex batch is reset first, and
+        // EffectVertexBatch::Flush flushes it after the walk.
         if (typeIndex < 0)
         {
             if (g_BeamEffectLiveCount != 0 && g_BeamEffectTexture != nullptr)
             {
                 didBeamBatch = true;
-                g_EffectVertexBatch.ClearCounts();
-                g_EffectVertexBatch.GrowVertices();
-                g_EffectVertexBatch.EnsureIndices(1);
+                g_EffectVertexBatch.Reset();
             }
             for (int t = EFT_CODE_PROJ_EFFECT; t < EFFECT_TYPE_COUNT; ++t)
                 EffectTypeBucketWalk(cam, clampedDt, t);

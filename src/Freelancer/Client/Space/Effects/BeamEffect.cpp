@@ -477,10 +477,7 @@ void CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float
     unsigned short const a6 = AppendPoint(batch, xfNegY);
 
     // All indices (tip, then second).
-    batch->EnsureIndices(3);
-    batch->PushIndex(i0);
-    batch->PushIndex(i1);
-    batch->PushIndex(i2);
+    batch->PushTriangle(i0, i1, i2);
     batch->PushTriangle(i0, i3, i2);
     batch->PushTriangle(i0, i3, i4);
     batch->PushTriangle(i0, i1, i4);
