@@ -33,6 +33,7 @@
 #include <stddef.h>
 
 struct SpaceCommand; // SpaceCamera.h
+class CClientShipGameobj; // Objects/ClientShipGameobj.h
 
 // CGameCamera::m_Flags, read by CGameCamera::Clear().
 enum GameCameraFlag
@@ -106,6 +107,12 @@ private:
     void EnqueueAsteroidFarHelpers();
     // Every TexturePanels instance becomes draw nodes.
     void EnqueueTexturePanelPieces();
+    // The frame of a player ship inside a jump tunnel: the tunnel, the ship and the jump and
+    // engine effects. The jump effect's colour, when there is one, becomes the clear colour.
+    void DrawJumpTunnel(CClientShipGameobj* ship);
+    // The system's space_color becomes the clear colour, or the fog colour of the field
+    // controller when the camera is fully inside its field.
+    void UpdateClearColor();
 };
 
 // Adds a SECOND base (CEventHandler) with one virtual, OnEvent() (CHUDCamera's own is shared by

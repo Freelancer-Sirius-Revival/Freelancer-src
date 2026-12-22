@@ -1907,12 +1907,59 @@ namespace
     }
 } // namespace
 
+void CGameCamera::DrawJumpTunnel(CClientShipGameobj* ship)
+{
+    ICamera* const camera = AsCamera(this);
+    s_FieldController = nullptr;
+    SetNearFar(camera->GetZNear(), s_SpaceDrawFar);
+
+    // Anything but equal (NaN included) re-applies the base half FOV.
+    if (camera->GetHalfFovXDeg() != m_BaseHalfFovXDeg)
+        SetHalfFovX(m_BaseHalfFovXDeg);
+
+    // The jump effect is used unchecked.
+    JumpShipEffectDrawTunnel(ship->GetJumpEffect(), this);
+
+    // The player's own draw -- the Ship's SubmitDraw override.
+    unsigned lod = MakeLodWord(0, LOD_GROUP_NONE);
+    ship->SubmitDraw(&lod, this, lod, nullptr, nullptr);
+
+    // The frame time is read afresh for each call.
+    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
+    {
+        SpaceEffectsDrawFrame(this, (float)GetClientFrameTimeCapped(), EFT_JUMP_EFFECTS);
+        SpaceEffectsDrawFrame(this, (float)GetClientFrameTimeCapped(), EFT_ENGINE_FIRE);
+    }
+
+    unsigned char const* const rgb = JumpShipEffectColor(ship->GetJumpEffect());
+    if (rgb != nullptr)
+    {
+        SetFlags(GAME_CAMERA_CLEAR_COLOUR);
+        SetClearColor(rgb);
+    }
+}
+
+void CGameCamera::UpdateClearColor()
+{
+    unsigned char const* const spaceColor = StarSysSpaceColor();
+    unsigned char clearColor[3] = {spaceColor[0], spaceColor[1], spaceColor[2]};
+    if (s_FieldController != nullptr && s_FieldController->GetInsideFade() >= 1.0f)
+    {
+        ColorRGB fog;
+        s_FieldController->FillFogRGB(&fog);
+        clearColor[0] = (unsigned char)(long)((double)fog.r * 255.0f);
+        clearColor[1] = (unsigned char)(long)((double)fog.g * 255.0f);
+        clearColor[2] = (unsigned char)(long)((double)fog.b * 255.0f);
+    }
+    SetFlags(GAME_CAMERA_CLEAR_COLOUR);
+    SetClearColor(clearColor);
+}
+
 // Draw the jump tunnel separately. Ordinary frames sort objects by distance within each pass.
 // Retail: 0x0051c200
 void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
 {
     CSpaceCamera* cam = this;
-    CGameCamera* const gc = static_cast<CGameCamera*>(cam);
     ICamera* const camera = AsCamera(cam);
     IRenderPipeline* const pipe = DALib::g_Pipeline;
 
@@ -1925,40 +1972,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
             static_cast<CClientShipGameobj*>(playerRW);
         if (ship->GetJumpState() == JUMP_STATE_JUMP_OUT_TUNNEL || ship->GetJumpState() == JUMP_STATE_JUMP_IN_TUNNEL)
         {
-            s_FieldController = nullptr;
-            cam->SetNearFar(camera->GetZNear(), s_SpaceDrawFar);
-
-            // Anything but equal (NaN included) re-applies the base half FOV.
-            if (camera->GetHalfFovXDeg() != gc->m_BaseHalfFovXDeg)
-                cam->SetHalfFovX(gc->m_BaseHalfFovXDeg);
-
-            // The jump effect is used unchecked.
-            JumpShipEffectDrawTunnel(ship->GetJumpEffect(), cam);
-
-            // The player's own draw -- the Ship's SubmitDraw override.
-            unsigned lod = MakeLodWord(0, LOD_GROUP_NONE);
-            ship->SubmitDraw(&lod, cam, lod, nullptr, nullptr);
-
-            // The frame time is read afresh for each call.
-            if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
-            {
-                SpaceEffectsDrawFrame(cam, (float)GetClientFrameTimeCapped(), EFT_JUMP_EFFECTS);
-                SpaceEffectsDrawFrame(cam, (float)GetClientFrameTimeCapped(), EFT_ENGINE_FIRE);
-            }
-
-            // The jump effect's colour, when there is one, becomes the clear colour; the cut is
-            // cleared on both exits.
-            unsigned char const* const rgb = JumpShipEffectColor(ship->GetJumpEffect());
-            if (rgb != nullptr)
-            {
-                const unsigned char b2 = rgb[2];
-                const unsigned char b1 = rgb[1];
-                const unsigned char b0 = rgb[0];
-                gc->m_Flags = (unsigned char)(gc->m_Flags | GAME_CAMERA_CLEAR_COLOUR);
-                gc->m_ClearColor[0] = b0;
-                gc->m_ClearColor[1] = b1;
-                gc->m_ClearColor[2] = b2;
-            }
+            DrawJumpTunnel(ship);
             cam->ClearCut();
             return;
         }
@@ -2029,24 +2043,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
 
     pipe->SetRenderState(D3DRS_AMBIENT, -1);
 
-    // The clear colour -- the system's space_color, or, with a field controller whose
-    // GetInsideFade is >= 1.0f (ordered), its fog colour * 255.0f, truncated.
-    unsigned char const* const spaceColor = StarSysSpaceColor();
-    unsigned char clearR = spaceColor[0];
-    unsigned char clearG = spaceColor[1];
-    unsigned char clearB = spaceColor[2];
-    if (s_FieldController != nullptr && s_FieldController->GetInsideFade() >= 1.0f)
-    {
-        ColorRGB col;
-        s_FieldController->FillFogRGB(&col);
-        clearR = (unsigned char)(long)((double)col.r * 255.0f);
-        clearG = (unsigned char)(long)((double)col.g * 255.0f);
-        clearB = (unsigned char)(long)((double)col.b * 255.0f);
-    }
-    gc->m_Flags = (unsigned char)(gc->m_Flags | GAME_CAMERA_CLEAR_COLOUR);
-    gc->m_ClearColor[0] = clearR;
-    gc->m_ClearColor[1] = clearG;
-    gc->m_ClearColor[2] = clearB;
+    UpdateClearColor();
     cam->ClearCut();
 }
 
