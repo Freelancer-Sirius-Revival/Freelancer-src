@@ -41,6 +41,18 @@ namespace AlchemyImpl
                                  offset.z * offset.z <= TINY_AXIS_SQUARED;
             return axisIsY ? Vector{1.0f, 0.0f, 0.0f} : yAxis;
         }
+
+        // The direction across both the quad's axis and the flight. An axis that points exactly
+        // along the flight gives none; the z axis, or for a flight across x the x axis, is then
+        // used instead.
+        Vector QuadSide(const Vector& quadAxis, const Vector& direction)
+        {
+            const Vector side = Cross(quadAxis, direction);
+            if (Dot(side, side) != 0.0f)
+                return Normalize(side);
+            const Vector otherAxis = direction.x != 0.0f ? Vector{0.0f, 0.0f, 1.0f} : Vector{1.0f, 0.0f, 0.0f};
+            return Normalize(Cross(otherAxis, direction));
+        }
     } // namespace
 
     CFXPerpAppearance::CFXPerpAppearance(const char* primaryIID, const char* factoryName)
@@ -219,7 +231,7 @@ namespace AlchemyImpl
             if (frameLookup)
                 UpdateParticleFrame(m_Descriptor->TexFrameRamp, lifeShare, lastFrame, &frame);
 
-            const Vector normal = Normalize(Cross(axis, direction));
+            const Vector normal = QuadSide(axis, direction);
             axis = Cross(direction, normal);
             const Vector sum = (axis + normal) * halfSize;
             const Vector difference = (axis - normal) * halfSize;
