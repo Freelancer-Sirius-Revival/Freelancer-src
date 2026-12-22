@@ -1,45 +1,39 @@
-// The KnowledgeMap: the table loaded from interface\KnowledgeMap.ini that makes the player know
-// (set the visit flags of) the objects listed under a text's key when the text is read, such as
-// a mission offer, a news item or a NeuroNet caption.
+// The table of interface\KnowledgeMap.ini: a text that the player reads, such as a mission offer or
+// a news item, makes the places and factions known that the table lists for it.
 //
 // Retail: freelancer.exe.
 
 #pragma once
 
-// The file holds [KnowledgeMapTable] sections of `map = key, nickname, flags` lines. Knowing an
-// object sets its visit flags (IServer::SetVisitedState). The first line of a key lives in its
-// entry; every further line with the same key is a link in the entry's More list.
+// [KnowledgeMapTable] has lines "map = string id, nickname, visit flags". A string id can have
+// several lines.
 
 #include <forward_list>
 #include <map>
 
 struct FmtStr;
 
-// One further `map` line of a key.
 struct KnowledgeMapLink
 {
     unsigned ID;
     unsigned char Flags;
 };
 
-// The key's first line and the lines linked after it.
+// The first line of a string id and the others.
 struct KnowledgeMapEntry
 {
     unsigned ID;
     unsigned char Flags;
-    std::forward_list<KnowledgeMapLink> More; // newest line first
+    std::forward_list<KnowledgeMapLink> More; // in reverse order of the file
 };
 
 struct KnowledgeMap
 {
-    // Read interface\KnowledgeMap.ini into Entries.
     void Load();
-    // Every object listed under key gets its visit flags
-    // raised to include the line's flags (server notified).
+    // Adds the visit flags of every line of key and tells the server.
     void MarkKnown(unsigned key);
-    // The first line of the key text names: its mad-lib ids,
-    // else (in list order) a raw-ids value (marked known first), a system's / base's strid_name
-    // or a faction's name. True with *outID / *outFlags on a hit.
+    // Finds the first line for the text itself or for its first string, system, base or faction
+    // that has one.
     bool Resolve(FmtStr const* text, unsigned* outID, unsigned char* outFlags);
 
     std::map<unsigned, KnowledgeMapEntry> Entries;
@@ -47,15 +41,9 @@ struct KnowledgeMap
 
 extern KnowledgeMap* g_KnowledgeMap;
 
-// Make and load the singleton when there is none.
 void KnowledgeMapCreate();
-// Free the singleton.
 void KnowledgeMapDestroy();
-// MarkKnown(key) when the singleton exists.
 void KnowledgeMapReveal(unsigned key);
-// With the singleton: MarkKnown on text's mad-lib ids, then on every value: TAG_STRING the raw
-// ids, TAG_SYSTEM the system's strid_name, TAG_BASE the base's strid_name, TAG_REP_GROUP the
-// faction's name, TAG_ZONE_ID a found zone's name; a nested FmtStr (TAG_FMT_STR) recurses.
+// Makes everything known that text names, including nested texts.
 void KnowledgeMapRevealFmtStr(FmtStr const* text);
-// Resolve on the singleton; false without one.
 bool KnowledgeMapLookupFmtStr(FmtStr const* text, unsigned* outID, unsigned char* outFlags);

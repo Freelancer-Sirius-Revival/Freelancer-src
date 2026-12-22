@@ -1,5 +1,4 @@
-// The news vendor window: loading and sorting the news, Create, update, drawing, the ticker and
-// the button handling. See NNNews.h.
+// The news window of a bar.
 //
 // Retail: freelancer.exe, Client\nn\NN_NewsVendor.cpp, class NN_News.
 
@@ -51,7 +50,6 @@
 
 CWinfactory<CNNNews> g_NNNewsFactory("NN_News");
 
-// Helpers local to this file.
 namespace
 {
     char const NO_MATERIAL_IN_NEWS_VENDOR[] = "%s(%d) : *** ERROR: Cannot find material %s in News Vendor";
@@ -61,11 +59,9 @@ namespace
     char const VIDEO_SCREEN_MESH[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
     char const HEADLINE_ICON_MESH[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
 
-    // The ticker's text style and the font whose character widths BuildTicker takes. Nothing
-    // writes it.
     char const* s_NewsTickerStyle = "NewsTicker";
 
-    // The icon meshes by news category.
+    // Indexed by the category of the news, as are the tool tips.
     char const* const NEWS_ICON_MESHES[NEWS_ICON_COUNT] = {
         HEADLINE_ICON_MESH,
         "Interface\\NeuroNet\\NewsVendor\\NEWS_missioncriticalnews.3db",
@@ -75,24 +71,18 @@ namespace
         "Interface\\NeuroNet\\NewsVendor\\NEWS_faction.3db",
         "Interface\\NeuroNet\\NewsVendor\\NEWS_universe.3db",
     };
-    // The icons' tooltip ids by news category.
     int const NEWS_ICON_IDS[NEWS_ICON_COUNT] = {
         IDS_TIP_HEADLINE_NEWS, IDS_TIP_MISSION_CRITICAL_NEWS, IDS_TIP_WORLD_NEWS,
         IDS_TIP_MISSION_LEAD_NEWS, IDS_TIP_SYSTEM_NEWS, IDS_TIP_FACTION_NEWS,
         IDS_TIP_UNIVERSE_NEWS};
-    // The tooltip of an unknown category.
     int const NEWS_DEFAULT_ICON_IDS = 0x42b;
 
-    // The controls of one headline row: icon, icon frame, headline box, headline.
     constexpr int ROW_CONTROL_COUNT = 4;
-    // LoadNews's passes: Autoselect, critical, breaking, the rest.
+    // See LoadNews.
     constexpr int SORT_PASS_COUNT = 4;
-    // How far a headline of one line moves down, so that it sits in the middle of its box.
     constexpr float SINGLE_LINE_HEADLINE_DROP = 0.016f;
-    // The ticker text's buffer, and the length BuildTicker repeats the items up to.
     constexpr int TICKER_BUFFER_CHARS = 0x400;
-    constexpr int TICKER_MIN_CHARS = 128;
-    // The ticker's visible width as a fraction of the (4:3 equivalent) surface width.
+    constexpr int TICKER_MIN_CHARS = 128;  // the items are repeated up to this length
     constexpr float TICKER_WIDTH_FRACTION = 0.73125f;
     constexpr double TICKER_PIXELS_PER_SECOND = 50.0;
 
@@ -101,7 +91,7 @@ namespace
         return reinterpret_cast<uintptr_t>(pointer);
     }
 
-    // The icon mesh and tooltip ids of a news category, the default ones past the table.
+    // An unknown category gets the headline icon.
     void NewsIconFor(unsigned category, char const** outPath, int* outIDs)
     {
         *outPath = NEWS_ICON_MESHES[0];
@@ -125,7 +115,6 @@ CNNNews::CNNNews()
     , m_Clicked(0)
     , m_OpenSoundPlaying(false)
 {
-    // m_MaterialGroup is not written.
     m_OpenSound.Clear();
     m_VideoMaterial.Reset();
 }
@@ -141,8 +130,7 @@ CNNNews::~CNNNews()
     DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
 }
 
-// The control of a visible row (0..4) in one of the row columns; null for a row outside them,
-// which no child of the window is.
+// Null for a row that is not visible.
 CWinControl* CNNNews::RowControl(CWinControl* const (&column)[NEWS_ROWS], int row)
 {
     if (row < 0 || row >= NEWS_ROWS)
@@ -150,11 +138,10 @@ CWinControl* CNNNews::RowControl(CWinControl* const (&column)[NEWS_ROWS], int ro
     return column[row];
 }
 
-// Reading a story reveals objects named in its headline or body.
+// A place named in the headline or the text becomes known.
 void CNNNews::RevealSelected()
 {
-    // The selection lies past the list when the base has no news left: the server can remove
-    // news after the NavBar showed the news button.
+    // The server can remove the news of the base after the news button was shown.
     if (m_Selected < 0 || m_Selected >= (int)m_News.size())
         return;
     NewsBroadcastProperties const& item = m_News[m_Selected];
@@ -162,11 +149,9 @@ void CNNNews::RevealSelected()
     KnowledgeMapRevealFmtStr(&item.Text);
 }
 
-// Select and reveal the first story when the window opens, before the player clicks a headline.
 // Retail: 0x004a4250
 bool CNNNews::Create(CWin3D* newParent, void* data)
 {
-    // Extents, hit offset and the base position.
     HalfExtents = {0.43f, 0.3f, 0.0f};
     m_HitOffset = {0.0f, 0.033f, -1.0f};
     m_BasePosition = {0.0f, -0.1f, -1.498f};
@@ -175,7 +160,6 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     float const z = m_BasePosition.z;
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    // A zero offset is added here.
     {
         Vector const position = {x + 0.0f, y + 0.0f, z + 0.0f};
         m_Background = CreateStaticControl(
@@ -261,7 +245,6 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
                 name, "NewsMission", &m_HeadlinePositions[row], nullptr, 0.475f, 0.03f, 1.5f,
                 NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP, TEXT_ANCHOR_TOP_LEFT);
         }
-        // The headline goes multi-line.
         {
             FontString* const text = m_Headlines[row]->GetFontString();
             text->EnableMultiLine();
@@ -279,7 +262,6 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
                                      0.03f, 2.7f, NO_TEXT, FONT_ALIGN_START, NO_TOOL_TIP,
                                      TEXT_ANCHOR_CENTER);
     }
-    // Fixed x / y, the base's z.
     {
         Vector const position = {-0.535f, -0.111f, m_BasePosition.z};
         Vector const half = {0.03f, 0.03f, 0.0f};
@@ -287,7 +269,6 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
                                           "NewsStoryIcon", HEADLINE_ICON_MESH, &position, nullptr,
                                           &half, &zero);
     }
-    // The name goes through the buffer first.
     sprintf(name, "NewsStoryHeadline");
     {
         Vector const position = {x + 0.02f, y - 0.006f, z};
@@ -311,7 +292,6 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     ShowSelected();
     RevealSelected();
 
-    // The open sound is stopped if it is still going, then (re)started.
     PushCancelHandler(0);
     if (m_OpenSoundPlaying)
         StopClientSoundArch(LookupClientSoundArch(&m_OpenSound));
@@ -323,11 +303,10 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// Keep base order within each group. Autoselect takes priority over critical and then breaking news.
+// Within a group the order of the base stays.
 // Retail: 0x004a4fd0
 void CNNNews::LoadNews()
 {
-    // The news of the base the player is in.
     MirrorPropertyBucket<NewsBroadcastProperties>* const bucket =
         GetClientLocationBaseNews(GetClientLocationCurrentBase());
     int count = 0;
@@ -339,8 +318,6 @@ void CNNNews::LoadNews()
     m_News.reserve((size_t)count);
     std::vector<bool> taken((size_t)count);
 
-    // Four passes over the nodes in list order, each appending the not-yet-taken nodes that pass
-    // its test.
     for (int pass = 0; pass < SORT_PASS_COUNT; ++pass)
     {
         node = nullptr;
@@ -395,7 +372,6 @@ void CNNNews::RefreshRows()
         item.Headline.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
         m_Headlines[row]->SetText(buffer);
 
-        // A headline of fewer than two lines (unsigned) moves 0.016 down.
         Vector moved = m_HeadlinePositions[row];
         unsigned const lines = (unsigned)(
             (m_Headlines[row]->GetFontString())->ChildCount());
@@ -412,7 +388,6 @@ void CNNNews::RefreshRows()
             return;
     }
 
-    // The unused rows.
     for (; row < NEWS_ROWS; ++row)
     {
         CWinControl* const controls[ROW_CONTROL_COUNT] = {m_HeadlineIcons[row], m_IconFrames[row], m_HeadlineBoxes[row],
@@ -427,11 +402,10 @@ void CNNNews::RefreshRows()
     }
 }
 
-// Refresh the story and icon, reusing the video material when the logo is unchanged.
 // Retail: 0x004a5580
 void CNNNews::ShowSelected()
 {
-    // The selection lies past the list when the base has no news left (see RevealSelected).
+    // See RevealSelected.
     if (m_Selected == -1 || m_Selected >= (int)m_News.size())
         return;
 
@@ -440,7 +414,6 @@ void CNNNews::ShowSelected()
     item.Headline.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
     m_StoryHeadline->SetText(buffer);
 
-    // The item's text as the story.
     item.Text.Sprintf(buffer, (int)(sizeof(buffer) / sizeof(buffer[0])));
     {
         RenderDisplayList text;
@@ -453,7 +426,6 @@ void CNNNews::ShowSelected()
         m_StoryText->ClearContent();
         m_StoryText->AppendContent(text);
 
-        // The logo texture is swapped into "MV_vidmaterial" unless it already is.
         char const* const texture = m_News[m_Selected].GetLogoTexture();
         if (m_VideoTexture == nullptr || strcmp(texture, m_VideoTexture) != 0)
         {
@@ -467,7 +439,6 @@ void CNNNews::ShowSelected()
             m_VideoMaterial.Swap(m_VideoTexture, VIDEO_TEXTURE_LIBRARY);
         }
 
-        // Not shown or hidden here.
         char const* path = nullptr;
         int ids = 0;
         NewsIconFor(item.Icon, &path, &ids);
@@ -476,27 +447,23 @@ void CNNNews::ShowSelected()
     }
 }
 
-// Repeat breaking headlines and local commodity prices until the ticker has at least
-// TICKER_MIN_CHARS characters.
 // Retail: 0x004a5890
 void CNNNews::BuildTicker()
 {
     wchar_t tickerBuffer[TICKER_BUFFER_CHARS];
     wchar_t part[0x100];
-    wchar_t space[0x100];        // the headline separator shares it
+    wchar_t space[0x100];
     wchar_t separator[0x100];
     wchar_t number[0x100];
     tickerBuffer[0] = L'\0';
     int total = 0;
 
-    // The base's commodities (category 0).
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     std::list<ClientMarketGood const*> goods;
     ClientMarketCollectCategory(market, &goods, GOOD_CATEGORY_COMMODITY);
 
     do
     {
-        // Every Breaking news item, when it still fits.
         for (NewsBroadcastProperties const& item : m_News)
         {
             if (!item.Breaking)
@@ -511,8 +478,6 @@ void CNNNews::BuildTicker()
             total = length;
         }
 
-        // Every commodity the base trades (TRANSACTION_SALE_ONLY or TRANSACTION_BUY_AND_SELL)
-        // with a positive price and a name: "NAME price --- ", when it still fits.
         for (ClientMarketGood const* const entry : goods)
         {
             int const type = (int)entry->Info.Type;
@@ -533,7 +498,6 @@ void CNNNews::BuildTicker()
                 g_Fdump(FDUMP_WARNING, NO_STRING_FOR_GOOD, __FILE__, __LINE__, good->IDsName,
                       goodName.GetLogString());
             }
-            // wcslen is taken again every pass.
             for (size_t charValue = 0; charValue < wcslen(part); ++charValue)
                 part[charValue] = (wchar_t)towupper(part[charValue]);
             wcscpy(space, L" ");
@@ -551,7 +515,6 @@ void CNNNews::BuildTicker()
         }
     } while (total != 0 && total < TICKER_MIN_CHARS);
 
-    // A width per character from the ticker font.
     m_TickerText = tickerBuffer;
     m_TickerWidths.assign(m_TickerText.length(), 0);
     FindMenuFontImp(s_NewsTickerStyle)
@@ -560,7 +523,6 @@ void CNNNews::BuildTicker()
     TickerShow(0, 0.0f);
 }
 
-// Wrap at the end of the ticker and trim the first and last characters in pixels.
 // Retail: 0x004a5ca0
 void CNNNews::TickerShow(int start, float offset)
 {
@@ -568,11 +530,9 @@ void CNNNews::TickerShow(int start, float offset)
         return;
 
     double x = -offset;
-    // Decomp-only: the ticker is interface, as wide as on a 4:3 surface of this height.
+    // Not in Freelancer 1.1: the ticker keeps its width on a wide screen.
     double const limit = WidescreenEquivalentSurfaceWidth() * TICKER_WIDTH_FRACTION;
 
-    // Characters from start (wrapping) while fewer than TICKER_VIEW_CHARS are taken and x is
-    // below limit.
     int count = 0;
     do
     {
@@ -595,8 +555,7 @@ void CNNNews::TickerShow(int start, float offset)
 // Retail: 0x004a5d80
 void CNNNews::Draw()
 {
-    // The selected row draws above the hovered row when m_Clicked is set. An item
-    // scrolled out of the five rows highlights nothing.
+    // A row that is clicked is drawn over the one under the cursor.
     int const selectedRow = m_Selected - m_ScrollOffset;
     int const hoveredRow = m_Hovered - m_ScrollOffset;
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -618,7 +577,6 @@ void CNNNews::Draw()
             child->DrawLayer = NN_LAYER_CLICKED_ROW;
     }
 
-    // Only the box column is joined.
     CWireStaticControl::JoinColumn(m_HeadlineBoxes, NEWS_ROWS);
     m_Background->DrawLayer = NN_LAYER_BACKGROUND;
     m_StoryText->DrawLayer = NN_LAYER_DETAIL_TEXT;
@@ -628,17 +586,14 @@ void CNNNews::Draw()
     ButtonMontageEnsure();
 }
 
-// Scroll at TICKER_PIXELS_PER_SECOND and retain the fractional offset for the next frame.
 // Retail: 0x004a5e50
 void CNNNews::Update()
 {
-    // The frame time scrolls the ticker TICKER_PIXELS_PER_SECOND.
     if (!m_TickerText.empty())
     {
         m_TickerScroll =
             (float)(GetClientFrameTimeCapped() * TICKER_PIXELS_PER_SECOND + m_TickerScroll);
 
-        // Whole characters scrolled past are dropped.
         while (m_TickerScroll >= m_TickerWidths[m_TickerIndex])
         {
             m_TickerScroll -= m_TickerWidths[m_TickerIndex];
@@ -647,23 +602,20 @@ void CNNNews::Update()
                 m_TickerIndex = 0;
         }
 
-        // The remainder rounded to whole pixels.
+        // The text moves by whole pixels.
         float const offset = (float)floor(m_TickerScroll + 0.5);
         TickerShow(m_TickerIndex, offset);
     }
     CWin3D::Update();
 }
 
-// A click reveals the selected story. Scrolling also updates the hover state.
 // Retail: 0x004a4d60
 intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
-    // Every path returns 0.
     switch (msg)
     {
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
     {
-        // Closed from outside: no callback, no NavBar.
         CWin3D::DeleteTree(this);
         return 0;
     }
@@ -671,7 +623,6 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        // WIN_NOTIFY_SCROLL_VALUE falls through into the hover walk below.
         if (msg == WIN_NOTIFY_SCROLL_VALUE && param2 == PointerArg(m_Scroll) &&
             (int)param3 != m_ScrollOffset)
         {
@@ -679,8 +630,6 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             RefreshRows();
         }
 
-        // m_Hovered is written (WIN_NOTIFY_HIGHLIGHT) or cleared (anything else) on every pass
-        // until the control is found.
         int row = 0;
         for (; row < NEWS_ROWS; ++row)
         {
@@ -696,7 +645,6 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         if (row == NEWS_ROWS)
             return 0;
 
-        // The row's other wire button gets the same message.
         if (param2 != PointerArg(m_IconFrames[row]))
             m_IconFrames[row]->SetHighlighted(msg == WIN_NOTIFY_HIGHLIGHT);
         if (param2 != PointerArg(m_HeadlineBoxes[row]))
@@ -712,7 +660,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
             return 0;
         }
 
-        // A row clicked. No match leaves m_Clicked at -1 and selects m_ScrollOffset - 1.
+        // A click on another control selects the row above the first visible one.
         m_Clicked = -1;
         for (int row = 0; row < NEWS_ROWS; ++row)
         {
@@ -737,7 +685,6 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 // Retail: 0x004a5f40
 bool CNNNews::OnEvent(unsigned msgID)
 {
-    // USER_STACKABLE_CANCEL closes the window like the close button.
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
     CNavBar::CloseBarService(false);

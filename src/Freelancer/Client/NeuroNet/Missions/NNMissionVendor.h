@@ -1,13 +1,9 @@
-// The mission board of a base: the list of offered missions, the text of the selected one and
-// the accept button.
+// The mission board of a bar: the list of offered missions, the text of the selected one and the
+// button to accept it.
 //
 // Retail: freelancer.exe, Client\nn\NN_MissionVendor.cpp, class NN_MissionVendor.
 
 #pragma once
-
-// Up to five rows of the base's mission offers (the LocationController's MissionVendorProperties
-// bucket, copied once by LoadOffers), a scroll bar, the selected offer's text, its icon and a
-// video window whose material "MV_vidmaterial" gets the offer's icon texture swapped in.
 
 #include "Interface/EventHandler.h"
 #include "Common/Graphics/SwappedMaterial.h"
@@ -25,9 +21,7 @@ class MissionVendorProperties;
 class CRichTextWin;
 class CUIScroll;
 
-// Why the base has no offers (Create's no-missions text). Its only writer is the
-// GFMISSIONVENDORWHYEMPTY message, IClientImpl::SendServerGFMissionVendorWhyEmpty
-// (IClientImpl.cpp).
+// Why the board is empty. Set by the message GFMISSIONVENDORWHYEMPTY.
 extern MVEmptyReason g_MissionVendorNoMissionsReason;
 
 int const MISSION_VENDOR_ROWS = 5;
@@ -40,72 +34,57 @@ public:
     CNNMissionVendor();
     ~CNNMissionVendor() override;
 
-    // Every control, the offers, CWin3D's Create last.
     bool Create(CWin3D* newParent, void* data) override;
-    // CWin3D's Update, then a close requested by OnAcceptResult.
     void Update() override;
-    // Row layers and the two frame columns, then CWinControl's Draw.
     void Draw() override;
-    // Clicks (WIN_NOTIFY_CLICK), hover (WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT), scroll
-    // (WIN_NOTIFY_SCROLL_VALUE), close (WIN_PROP_CLOSE_FROM_OUTSIDE); returns 0.
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
-    // The CEventHandler face: USER_STACKABLE_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;
 
-    // The NavBar's service closed, then the window and its children deleted.
     void CloseWindow();
 
-    // The server's answer to an accept: an accepted offer closes the window at the next Update,
-    // otherwise the selection is cleared and the reason is shown.
+    // An accepted offer closes the board; otherwise the selection is cleared and the reason shown.
     static void OnAcceptResult(MissionVendorAcceptanceInfo const& result);
 
 private:
-    Vector m_BasePosition;                  // {0, -0.1, -1.498}, set by Create
-    bool m_CloseRequested;                  // OnAcceptResult -> Update
-    // MV_videoscreen.3db's material group; the ctor leaves it unwritten
+    Vector m_BasePosition;
+    bool m_CloseRequested;
+    // The materials of the screen that shows the picture.
     int m_MaterialGroup;
-    std::string m_VideoTexture;             // the swapped-in texture name
-    SwappedMaterial m_VideoMaterial;        // "MV_vidmaterial"
-    int m_ScrollOffset;                     // first offer in row 0
-    int m_Selected;                         // offer index, -1 none
-    FmtStr m_StatusText;                    // the full text without a selection
-    std::vector<MissionVendorProperties> m_Offers; // copy of the bucket
-    CWinControl* m_AcceptButton;            // "MissionVendorAcceptButton"
-    CWinControl* m_CloseButton;             // "MissionVendorCloseButton"
-    CWinControl* m_SummaryIcons[MISSION_VENDOR_ROWS];         // "MissionVendorSummaryIcon%d"
-    CWinControl* m_IconFrames[MISSION_VENDOR_ROWS];           // "MissionVendorIconFrame%d"
-    CWinControl* m_SummaryBoxes[MISSION_VENDOR_ROWS];         // "MissionVendorSummaryBox%d"
-    CWinControl* m_SummaryDests[MISSION_VENDOR_ROWS];         // "MissionVendorSummaryDest%d" (offer Title)
-    CWinControl* m_SummaryTitles[MISSION_VENDOR_ROWS];        // "MissionVendorSummaryTitle%d" (offer Description)
-    CWinControl* m_SummaryRewards[MISSION_VENDOR_ROWS];       // "MissionVendorSummaryReward%d"
-    CUIScroll* m_SummaryScroll;             // "MissionVendorSummaryScroll"
-    CWinControl* m_MissionDest;             // "MissionVendorMissionDest"
-    CWinControl* m_MissionTitle;            // "MissionVendorMissionTitle"
-    CWinControl* m_MissionReward;           // "MissionVendorMissionReward"
-    CRichTextWin* m_FullText;               // "MissionVendorMissionFullText"
-    CWinControl* m_MissionReject;           // "MissionVendorMissionReject"
-    int m_Hovered;                          // offer index under the mouse, -1 none
-    int m_Clicked;                          // row last clicked, -1 none
-    CWinControl* m_MissionIcon;             // "MissionVendorIcon"
-    CWinControl* m_Background;              // "MissionVendorBackground"
+    std::string m_VideoTexture;             // the texture in m_VideoMaterial
+    SwappedMaterial m_VideoMaterial;        // the screen that shows the picture of the offer
+    int m_ScrollOffset;                     // the offer in the first row
+    int m_Selected;                         // an index into m_Offers, -1 for none
+    FmtStr m_StatusText;                    // why the server refused the offer
+    std::vector<MissionVendorProperties> m_Offers;
+    CWinControl* m_AcceptButton;
+    CWinControl* m_CloseButton;
+    CWinControl* m_SummaryIcons[MISSION_VENDOR_ROWS];
+    CWinControl* m_IconFrames[MISSION_VENDOR_ROWS];
+    CWinControl* m_SummaryBoxes[MISSION_VENDOR_ROWS];
+    CWinControl* m_SummaryDests[MISSION_VENDOR_ROWS];         // show the title of the offer
+    CWinControl* m_SummaryTitles[MISSION_VENDOR_ROWS];        // show the description
+    CWinControl* m_SummaryRewards[MISSION_VENDOR_ROWS];
+    CUIScroll* m_SummaryScroll;
+    CWinControl* m_MissionDest;
+    CWinControl* m_MissionTitle;
+    CWinControl* m_MissionReward;
+    CRichTextWin* m_FullText;
+    CWinControl* m_MissionReject;
+    int m_Hovered;                          // an index into m_Offers, -1 for none
+    int m_Clicked;                          // a row, -1 for none
+    CWinControl* m_MissionIcon;
+    CWinControl* m_Background;
     bool m_NoMissions;
 
 private:
-    // Copy the current base's offers, rows from the top, select offer 0.
     void LoadOffers();
-    // Fill the five rows from m_ScrollOffset.
     void RefreshRows();
-    // Show the selected offer and update the video, or display the rejection in m_StatusText.
+    // Without a selection it shows m_StatusText.
     void ShowSelected();
-    // The selected offer's texture in the video window and its icon.
     void UpdateVideo();
-    // The string cleared, the swap released, the string cleared again, the swap's fields zeroed.
     void ResetVideo();
-    // The three KnowledgeMapRevealFmtStr calls on the selected offer (Create, a click,
-    // OnAcceptResult).
     void RevealSelectedOffer();
-    // The control of a row in a column of row controls, null for a row outside 0..4.
     static CWinControl* RowControl(CWinControl* const (&column)[MISSION_VENDOR_ROWS], int row);
 
     CNNMissionVendor(CNNMissionVendor const&) = delete;

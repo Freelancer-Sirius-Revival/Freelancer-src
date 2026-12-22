@@ -1,15 +1,9 @@
-// The news vendor of a base: five rows of the base's news, the selected item's headline and
-// story, its icon, a video window showing the item's logo and a ticker of flagged headlines and
-// the base's commodity prices.
+// The news window of a bar: the list of news, the story of the selected one with its picture, and a
+// ticker with breaking news and the commodity prices of the base.
 //
 // Retail: freelancer.exe, Client\nn\NN_NewsVendor.cpp, class NN_News.
 
 #pragma once
-
-// Five rows of the base's news (the LocationController's NewsBroadcastProperties bucket, copied
-// and sorted once by LoadNews), a scroll bar, the selected item's headline and story, its icon, a
-// video window whose material "MV_vidmaterial" gets the item's logo texture swapped in, and a
-// ticker scrolling the flagged headlines and the base's commodity prices.
 
 #include "Interface/EventHandler.h"
 #include "Common/Graphics/SwappedMaterial.h"
@@ -38,72 +32,59 @@ public:
     CNNNews();
     ~CNNNews() override;
 
-    // Every control, the news, the ticker, the open sound,
-    // CWin3D's Create last.
     bool Create(CWin3D* newParent, void* data) override;
-    // The ticker scrolled by the frame time, then CWin3D's Update.
     void Update() override;
-    // Row layers and the box column, CWinControl's Draw, then the button
-    // montage flushed.
     void Draw() override;
-    // Clicks (WIN_NOTIFY_CLICK), hover (WIN_NOTIFY_HIGHLIGHT / WIN_NOTIFY_UNHIGHLIGHT), scroll
-    // (WIN_NOTIFY_SCROLL_VALUE, which falls into the hover walk),
-    // close (WIN_PROP_CLOSE_FROM_OUTSIDE); returns 0.
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
-    // The CEventHandler face: USER_STACKABLE_CANCEL closes the window.
     bool OnEvent(unsigned msgID) override;
 
 private:
-    // The most ticker characters TickerShow puts on screen.
+    // The most characters that the ticker shows at once.
     static constexpr int TICKER_VIEW_CHARS = 0x100;
 
-    Vector m_BasePosition;                  // {0, -0.1, -1.498}, set by Create
+    Vector m_BasePosition;
     std::wstring m_TickerText;
-    std::vector<int> m_TickerWidths;        // width of each ticker character in pixels
-    float m_TickerScroll;                   // pixels into m_TickerText[m_TickerIndex]
-    int m_TickerIndex;                      // first character shown
-    wchar_t m_TickerView[TICKER_VIEW_CHARS + 2];    // the visible slice and its NUL
-    // MV_videoscreen.3db's material group; the ctor leaves it unwritten
+    std::vector<int> m_TickerWidths;        // in pixels, one per character
+    float m_TickerScroll;                   // in pixels from the left edge of m_TickerIndex
+    int m_TickerIndex;                      // the first visible character
+    wchar_t m_TickerView[TICKER_VIEW_CHARS + 2];
+    // The materials of the screen that shows the picture.
     int m_MaterialGroup;
-    char* m_VideoTexture;                   // MallocStrcpy of the swapped-in texture name
-    SwappedMaterial m_VideoMaterial;        // "MV_vidmaterial"
-    int m_ScrollOffset;                     // first item in row 0
-    int m_Selected;                         // item index, -1 none
-    std::vector<NewsBroadcastProperties> m_News; // sorted copy of the bucket
-    CNNButtonControl* m_CloseButton;        // "NewsCloseButton"
-    CNNTextControl* m_Ticker;               // "NewsTicker"
-    CNNStaticControl* m_HeadlineIcons[NEWS_ROWS];   // "NewsHeadlineIcon%d"
-    CWinControl* m_IconFrames[NEWS_ROWS];           // "NewsHeadlineIconFrame%d"
-    CWinControl* m_HeadlineBoxes[NEWS_ROWS];        // "NewsHeadlineBox%d"
-    CNNTextControl* m_Headlines[NEWS_ROWS];         // "NewsHeadlineHeadline%d"
-    Vector m_HeadlinePositions[NEWS_ROWS];          // each headline's position, from Create
-    CUIScroll* m_Scroll;                    // "NewsHeadlineScroll"
-    CNNTextControl* m_StoryHeadline;        // "NewsStoryHeadline"
-    CRichTextWin* m_StoryText;              // "NewsStoryText"
-    CNNStaticControl* m_StoryIcon;          // "NewsStoryIcon"
-    int m_Hovered;                          // item index under the mouse, -1 none
-    int m_Clicked;                          // row last clicked, -1 none
-    IDString m_OpenSound;                   // "news_vendor_open"
+    char* m_VideoTexture;                   // the texture in m_VideoMaterial; owned (malloc)
+    SwappedMaterial m_VideoMaterial;        // the screen that shows the picture of the story
+    int m_ScrollOffset;                     // the news in the first row
+    int m_Selected;                         // an index into m_News, -1 for none
+    std::vector<NewsBroadcastProperties> m_News;
+    CNNButtonControl* m_CloseButton;
+    CNNTextControl* m_Ticker;
+    CNNStaticControl* m_HeadlineIcons[NEWS_ROWS];
+    CWinControl* m_IconFrames[NEWS_ROWS];
+    CWinControl* m_HeadlineBoxes[NEWS_ROWS];
+    CNNTextControl* m_Headlines[NEWS_ROWS];
+    Vector m_HeadlinePositions[NEWS_ROWS];          // for headlines of two lines
+    CUIScroll* m_Scroll;
+    CNNTextControl* m_StoryHeadline;
+    CRichTextWin* m_StoryText;
+    CNNStaticControl* m_StoryIcon;
+    int m_Hovered;                          // an index into m_News, -1 for none
+    int m_Clicked;                          // a row, -1 for none
+    IDString m_OpenSound;
     bool m_OpenSoundPlaying;
-    CWinControl* m_Background;              // "NewsBackground"
+    CWinControl* m_Background;
 
 private:
-    // Copy the current base's news: Autoselect items first, then NEWS_ICON_CRITICAL ones, then
-    // Breaking ones, then the rest; rows from the top, item 0 selected.
+    // Copies the news of the base: first Autoselect, then NEWS_ICON_CRITICAL, then Breaking, then
+    // the rest.
     void LoadNews();
-    // Fill the five rows from m_ScrollOffset.
     void RefreshRows();
-    // The selected item's headline, story, logo texture and icon.
     void ShowSelected();
-    // The ticker text (flagged headlines, then commodity prices, repeated until
-    // at least 128 characters), its character widths, then TickerShow(0, 0).
+    // Joins the breaking headlines and the prices of the commodities, repeated until the text has
+    // TICKER_MIN_CHARS characters.
     void BuildTicker();
-    // The slice of the ticker that fits from start, shifted by offset.
+    // start is a character, offset the pixels of it that are already out of view.
     void TickerShow(int start, float offset);
-    // The two KnowledgeMapRevealFmtStr calls on the selected item (Create, a click).
     void RevealSelected();
-    // The control of a row in a column of row controls, null for a row outside 0..4.
     static CWinControl* RowControl(CWinControl* const (&column)[NEWS_ROWS], int row);
 
     CNNNews(CNNNews const&) = delete;

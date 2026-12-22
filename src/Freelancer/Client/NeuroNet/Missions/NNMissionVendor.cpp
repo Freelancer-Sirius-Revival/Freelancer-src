@@ -1,5 +1,4 @@
-// The mission board: Create, update, drawing and the accept and scroll handling. See
-// NNMissionVendor.h.
+// The mission board of a bar.
 //
 // Retail: freelancer.exe, Client\nn\NN_MissionVendor.cpp, class NN_MissionVendor.
 
@@ -44,7 +43,6 @@ CWinfactory<CNNMissionVendor> g_NNMissionVendorFactory("NN_MissionVendor");
 
 MVEmptyReason g_MissionVendorNoMissionsReason = MV_EMPTY_REASON_NONE;
 
-// Helpers local to this file.
 namespace
 {
     char const NO_MATERIAL_IN_VENDOR[] = "%s(%d) : *** ERROR: Cannot find material %s in vendor\n";
@@ -53,13 +51,12 @@ namespace
     char const VIDEO_SCREEN_MESH[] = "Interface\\NeuroNet\\MissionVendor\\MV_videoscreen.3db";
     char const HEADLINE_ICON_MESH[] = "Interface\\NeuroNet\\NewsVendor\\NEWS_headlineicon.3db";
 
-    // The tooltip ids of the seven icons, indexed by MissionVendorProperties::MissionClass.
+    // Indexed by MissionVendorProperties::MissionClass, as are the meshes. Class 0 has no tool tip.
     int const MISSION_VENDOR_ICON_IDS[MISSION_VENDOR_ICON_COUNT] = {
         0, IDS_MISSION_TYPE_KILL_SHIPS, IDS_MISSION_TYPE_DESTROY_INSTALLATION,
         IDS_MISSION_TYPE_ASSASSINATE, IDS_MISSION_TYPE_DESTROY_CONTRABAND,
         IDS_MISSION_TYPE_CAPTURE_PRISONER, IDS_MISSION_TYPE_TRACTOR_LOOT};
 
-    // The icon meshes by mission class.
     char const* const MISSION_ICON_MESHES[MISSION_VENDOR_ICON_COUNT] = {
         HEADLINE_ICON_MESH,
         "Interface\\NeuroNet\\MissionVendor\\MV_missiondestroy.3db",
@@ -70,9 +67,7 @@ namespace
         "Interface\\NeuroNet\\MissionVendor\\MV_missionretrieve.3db",
     };
 
-    // The length of the text buffers the offer texts are formatted into.
     constexpr int TEXT_BUFFER_CHARS = 0x400;
-    // The controls of one offer row: icon, icon frame, summary box, destination, title, reward.
     constexpr int ROW_CONTROL_COUNT = 6;
 
     uintptr_t PointerArg(void const* pointer)
@@ -80,7 +75,6 @@ namespace
         return reinterpret_cast<uintptr_t>(pointer);
     }
 
-    // The reward line of RefreshRows and ShowSelected.
     void FormatReward(MissionVendorProperties const& offer, wchar_t* buffer)
     {
         FmtStr reward;
@@ -96,7 +90,6 @@ namespace
         reward.Sprintf(buffer, TEXT_BUFFER_CHARS);
     }
 
-    // The full text of ShowSelected's two branches.
     void SetFullText(CRichTextWin* pane, wchar_t const* buffer)
     {
         RenderDisplayList text;
@@ -119,7 +112,7 @@ namespace
         return count;
     }
 
-    // The text that says why the board is empty, 0 for a reason without one.
+    // 0 when there is no text for the reason.
     unsigned NoMissionsIDs()
     {
         if (GetPlayerShipArchetypeID() == 0)
@@ -145,7 +138,6 @@ CNNMissionVendor::CNNMissionVendor()
     m_StatusText.Reset();
     m_VideoTexture.clear();
     m_VideoMaterial.Reset();
-    // m_MaterialGroup is not written.
     m_Clicked = 0;
     m_NoMissions = false;
     m_Hovered = -1;
@@ -159,8 +151,7 @@ CNNMissionVendor::~CNNMissionVendor()
     DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
 }
 
-// The control of a visible row (0..4) in one of the row columns; null for a row outside them,
-// which no child of the window is.
+// Null for a row that is not visible.
 CWinControl* CNNMissionVendor::RowControl(CWinControl* const (&column)[MISSION_VENDOR_ROWS], int row)
 {
     if (row < 0 || row >= MISSION_VENDOR_ROWS)
@@ -175,7 +166,7 @@ void CNNMissionVendor::ResetVideo()
     m_VideoMaterial.Reset();
 }
 
-// Reading the offer reveals places named in any of its three texts.
+// A place named in one of the three texts becomes known.
 void CNNMissionVendor::RevealSelectedOffer()
 {
     MissionVendorProperties const& offer = m_Offers[m_Selected];
@@ -184,7 +175,6 @@ void CNNMissionVendor::RevealSelectedOffer()
     KnowledgeMapRevealFmtStr(&offer.Briefing);
 }
 
-// An empty board shows only the reason. Otherwise show and reveal the first offer immediately.
 // Retail: 0x0048b6e0
 bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
 {
@@ -218,7 +208,6 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
                           TEXT_ANCHOR_TOP_LEFT);
     }
 
-    // The offers are counted for the base LoadOffers lists, GetClientLocationCurrentBase.
     MirrorPropertyBucket<MissionVendorProperties>* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     if (CountOffers(bucket) == 0)
@@ -332,7 +321,6 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         m_SummaryScroll = CreateUIScroll("MissionVendorSummaryScroll", &position, 0.019f, 0.317f, 0,
                                          5, MISSION_VENDOR_ROWS, WIN_VERTICAL);
     }
-    // The selected offer's lines.
     {
         Vector const position = {x - 0.493f, y + 0.0085f, z};
         m_MissionReject = CreateTextControl("MissionVendorMissionReject", "Normal", &position,
@@ -362,7 +350,6 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         m_FullText = CreateRichTextWin("MissionVendorMissionFullText", 1.08f, 0.27f, &position,
                                        RICH_TEXT_AUTO_SCROLLBAR);
     }
-    // Fixed x / y, the base's z.
     {
         Vector const position = {-0.535f, -0.111f, m_BasePosition.z};
         Vector const half = {0.03f, 0.03f, 0.0f};
@@ -382,11 +369,10 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// Keep a private copy of the base offers in their original order for the life of this board.
+// A copy, so that the board does not change while it is open.
 // Retail: 0x0048c770
 void CNNMissionVendor::LoadOffers()
 {
-    // The offers of the base the player is in.
     MirrorPropertyBucket<MissionVendorProperties>* const bucket =
         GetClientLocationBaseMissionOffers(GetClientLocationCurrentBase());
     m_Offers.clear();
@@ -415,7 +401,6 @@ void CNNMissionVendor::RefreshRows()
         for (int slot = 0; slot < ROW_CONTROL_COUNT; ++slot)
             controls[slot]->Show();
 
-        // An unknown class keeps path 0 and ids 0 (unsigned compare).
         char const* path = MISSION_ICON_MESHES[0];
         int ids = 0;
         if (offer.MissionClass < (unsigned)MISSION_VENDOR_ICON_COUNT)
@@ -427,7 +412,6 @@ void CNNMissionVendor::RefreshRows()
         m_IconFrames[row]->SetToolTipIDs(ids);
         m_SummaryBoxes[row]->SetToolTipIDs(ids);
 
-        // The offer's title and description.
         offer.Title.Sprintf(buffer, TEXT_BUFFER_CHARS);
         m_SummaryDests[row]->SetText(buffer);
         offer.Description.Sprintf(buffer, TEXT_BUFFER_CHARS);
@@ -445,7 +429,6 @@ void CNNMissionVendor::RefreshRows()
             break;
     }
 
-    // The unused rows.
     for (; row < MISSION_VENDOR_ROWS; ++row)
     {
         CWinControl* const controls[ROW_CONTROL_COUNT] = {m_SummaryIcons[row], m_IconFrames[row], m_SummaryBoxes[row],
@@ -462,14 +445,13 @@ void CNNMissionVendor::RefreshRows()
     }
 }
 
-// A rejected offer leaves the previous image in place and shows the reason in the text pane.
+// After a rejected offer the picture stays and the reason takes the place of the text.
 // Retail: 0x0048cce0
 void CNNMissionVendor::ShowSelected()
 {
     wchar_t buffer[TEXT_BUFFER_CHARS];
     if (m_Selected == -1)
     {
-        // The video is left as it is.
         m_MissionReject->SetTextIDs(IDS_MISSION_REJECTED);
         m_MissionDest->SetTextIDs(NO_TEXT);
         m_MissionTitle->SetTextIDs(NO_TEXT);
@@ -479,7 +461,6 @@ void CNNMissionVendor::ShowSelected()
         return;
     }
 
-    // m_Selected is not range-checked (a click below the last offer selects past the array).
     MissionVendorProperties const& offer = m_Offers[m_Selected];
     offer.Title.Sprintf(buffer, TEXT_BUFFER_CHARS);
     m_MissionDest->SetText(buffer);
@@ -528,8 +509,7 @@ void CNNMissionVendor::Draw()
 {
     if (!m_NoMissions)
     {
-        // The selected row draws above the hovered row when m_Clicked is set. An offer
-        // scrolled out of the five rows highlights nothing.
+        // A row that is clicked is drawn over the one under the cursor.
         int const selectedRow = m_Selected - m_ScrollOffset;
         int const hoveredRow = m_Hovered - m_ScrollOffset;
         for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -562,7 +542,6 @@ void CNNMissionVendor::Draw()
 // Retail: 0x0048d440
 void CNNMissionVendor::Update()
 {
-    // A close OnAcceptResult asked for.
     CWin3D::Update();
     if (m_CloseRequested)
     {
@@ -571,16 +550,14 @@ void CNNMissionVendor::Update()
     }
 }
 
-// Accept sends the selected offer to the server. The board stays open until a reply arrives.
+// The board stays open until the server has answered.
 // Retail: 0x0048c460
 intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
-    // Every path returns 0.
     switch (msg)
     {
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
     {
-        // Closed from outside: no callback, no NavBar.
         CWin3D::DeleteTree(this);
         return 0;
     }
@@ -596,9 +573,6 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
     case WIN_NOTIFY_HIGHLIGHT:
     case WIN_NOTIFY_UNHIGHLIGHT:
     {
-        // m_Hovered is written (highlight) or cleared (unhighlight) on every pass until the
-        // control is found, and unhighlight compares against row - m_ScrollOffset.
-        // Then the row's other wire button gets the same message.
         int row = 0;
         for (; row < MISSION_VENDOR_ROWS; ++row)
         {
@@ -628,7 +602,6 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
         }
         if (param2 == PointerArg(m_AcceptButton))
         {
-            // The window stays open until OnAcceptResult.
             if (m_Selected < 0)
                 return 0;
             MissionVendorProperties const& offer = m_Offers[m_Selected];
@@ -637,7 +610,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
             return 0;
         }
 
-        // A row clicked. No match leaves m_Clicked at -1 and selects m_ScrollOffset - 1.
+        // A click on another control selects the row above the first visible one.
         m_Clicked = -1;
         for (int row = 0; row < MISSION_VENDOR_ROWS; ++row)
         {
@@ -663,7 +636,6 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t param2, uintptr_t para
 // Retail: 0x0048d540
 bool CNNMissionVendor::OnEvent(unsigned msgID)
 {
-    // USER_STACKABLE_CANCEL closes the window like the close button.
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
     CNavBar::CloseBarService(false);
@@ -674,29 +646,25 @@ bool CNNMissionVendor::OnEvent(unsigned msgID)
 // Retail: 0x0048c720
 void CNNMissionVendor::CloseWindow()
 {
-    // The NavBar goes first.
     CNavBar::CloseBarService(false);
     CWin3D::DeleteTree(this);
 }
 
-// Defer closing an accepted offer to Update. A rejection clears the selection immediately.
+// The board closes in the next Update, not from inside of the message handler.
 // Retail: 0x0048d4a0
 void CNNMissionVendor::OnAcceptResult(MissionVendorAcceptanceInfo const& result)
 {
-    // The open mission board, found by class name.
     CNNMissionVendor* const window =
         static_cast<CNNMissionVendor*>(Win3DFindByClassName("NN_MissionVendor"));
     if (window == nullptr)
         return;
 
-    // Accepted: close at the next Update.
     if (result.Accepted)
     {
         window->m_CloseRequested = true;
         return;
     }
 
-    // Refused: no selection, the reason as the status text.
     window->m_Selected = -1;
     window->m_StatusText.Destroy();
     window->m_StatusText = result.Reason;

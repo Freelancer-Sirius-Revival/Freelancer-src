@@ -1,5 +1,4 @@
-// Loading, creating, destroying and querying the KnowledgeMap table, and revealing the objects
-// a text key lists. Declared in KnowledgeMap.h.
+// Loads and searches KnowledgeMap.ini.
 //
 // Retail: freelancer.exe.
 
@@ -19,10 +18,8 @@
 
 KnowledgeMap* g_KnowledgeMap = nullptr;
 
-// Helpers local to this file.
 namespace
 {
-    // The lookup every method shares: the entry under key, null on a miss.
     KnowledgeMapEntry const* KnowledgeFind(KnowledgeMap const* map, unsigned key)
     {
         std::map<unsigned, KnowledgeMapEntry>::const_iterator const it = map->Entries.find(key);
@@ -33,7 +30,6 @@ namespace
         return &it->second;
     }
 
-    // A text can reveal more information about a place the player already knows.
     void KnowledgeMarkLine(unsigned id, unsigned char flags)
     {
         unsigned char const known = GetPlayerVisitFlags(id);
@@ -41,7 +37,6 @@ namespace
     }
 } // namespace
 
-// Store the first mapping under its key and prepend subsequent mappings to its list.
 // Retail: 0x00459470
 void KnowledgeMap::Load()
 {
@@ -70,7 +65,7 @@ void KnowledgeMap::Load()
                 (unsigned char)(int)reader.GetValueFloat(2);
             if ((flags & VISIT_FACTION) != 0)
             {
-                // A faction (empty name for a missing value).
+                // With VISIT_FACTION the second value names a faction.
                 char const* const nickname = reader.GetValueString(1);
                 FixedString<16> name;
                 name.Length = 0;
@@ -101,7 +96,6 @@ void KnowledgeMap::Load()
     } while (reader.ReadHeader());
 }
 
-// Reveal the key's first mapping, then the remaining lines in reverse file order.
 // Retail: 0x00459210
 void KnowledgeMap::MarkKnown(unsigned key)
 {
@@ -117,7 +111,7 @@ void KnowledgeMap::MarkKnown(unsigned key)
     }
 }
 
-// Stop at the first matching key. Looking up a string token also reveals its objects.
+// A string token becomes known even when it is not the result.
 // Retail: 0x004592b0
 bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* outFlags)
 {
@@ -131,7 +125,6 @@ bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* o
             {
             case FmtStr::TAG_STRING:
                 key = val->Value;
-                // Marked known through g_KnowledgeMap (not this) first.
                 g_KnowledgeMap->MarkKnown(key);
                 break;
             case FmtStr::TAG_SYSTEM:
@@ -195,7 +188,6 @@ void KnowledgeMapReveal(unsigned key)
     }
 }
 
-// Reveal every mapped token, including zones and tokens inside nested text.
 // Retail: 0x00459950
 void KnowledgeMapRevealFmtStr(FmtStr const* text)
 {
@@ -205,7 +197,6 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
     }
     g_KnowledgeMap->MarkKnown(text->GetMadLibID());
 
-    // g_KnowledgeMap is re-read for every call.
     for (FmtStr::Val const* val = text->GetHead(); val != nullptr; val = val->Next)
     {
         switch (val->TypeTag)
@@ -233,7 +224,7 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
             g_KnowledgeMap->MarkKnown(key);
             break;
         }
-        case FmtStr::TAG_ZONE_ID: // only a zone that exists
+        case FmtStr::TAG_ZONE_ID:
         {
             Universe::IZone const* const zone = Universe::GetZone(val->Value);
             if (zone != nullptr)
@@ -242,7 +233,7 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
             }
             break;
         }
-        case FmtStr::TAG_FMT_STR: // a nested FmtStr
+        case FmtStr::TAG_FMT_STR:
             KnowledgeMapRevealFmtStr(val->Subtree);
             break;
         default:

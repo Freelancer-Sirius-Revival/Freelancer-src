@@ -1,5 +1,4 @@
-// The mission-objective table (g_BestPaths) and the accessors and server-message handlers that
-// read and change it. Declared in BestPath.h.
+// The mission objectives from the server and the route through them.
 //
 // Retail: freelancer.exe.
 
@@ -25,20 +24,17 @@
 
 std::map<unsigned, BestPath> g_BestPaths;
 
-// Helpers local to this file.
 namespace
 {
-    // The docking solar of the last base a record named.
+    // The object of the base that the last base marker named. It is searched for once per base, and
+    // only while the player is in the system of the base.
     BaseWatcher s_BestPathBaseWatcher;
-    // The star system of s_BestPathBaseID (0 until Universe::GetBase answers).
+    // 0 for a base that does not exist.
     unsigned s_BestPathBaseSystem = 0;
-    // The base id the watcher was resolved for.
     unsigned s_BestPathBaseID = 0;
-    // The client object database's solar list was searched for s_BestPathBaseID's solar.
     bool s_BestPathBaseSearched = false;
 
-    // The first solar of the client object database's solar list whose docking base is
-    // s_BestPathBaseID becomes the watched object.
+    // Watches the first solar at which a ship docks with the base.
     // Retail: 0x004c5090
     void SearchBaseSolar()
     {
@@ -47,7 +43,6 @@ namespace
         for (CClientGameobj* go = ClientObjDB_GetKindHead(&solarKind); go != nullptr;
              go = go->GetListNext())
         {
-            // Narrowed to a solar (the list holds only solars).
             CObject* const obj = go->GetObject();
             CEqObj* const solar = ObjectCast<CEqObj>(obj, CObject::CLASS_SOLAR);
             if (solar->GetBase() == s_BestPathBaseID)
@@ -58,9 +53,7 @@ namespace
         }
     }
 
-    // The object a base token names, for ResolveObject and ResolvePosition: a new base id
-    // empties the watcher and looks the base up; the solar is searched for only while the base
-    // is in the player's system. A base in another system returns the empty watcher at once.
+    // Null while the player is in another system than the base.
     IObjRW* ResolveBaseObject(unsigned baseID)
     {
         if (s_BestPathBaseID != baseID)
@@ -83,7 +76,6 @@ namespace
         return WatchedObject(s_BestPathBaseWatcher);
     }
 
-    // The first FmtStr::TAG_BASE or FmtStr::TAG_REP_INSTANCE token of the record's marker.
     FmtStr::Val const* FindObjectToken(BestPathWaypoint const* waypoint)
     {
         for (FmtStr::Val const* token = waypoint->Marker.GetHead(); token != nullptr; token = token->Next)
@@ -94,8 +86,6 @@ namespace
         return nullptr;
     }
 
-    // The object a base or rep-instance token names: a rep instance through
-    // ClientObjDB_FindEqObjByVibeID, a base through ResolveBaseObject.
     IObjRW* ResolveObjectToken(FmtStr::Val const* token)
     {
         unsigned const data = token->Value;
@@ -142,7 +132,7 @@ BestPath* BestPathGetFirst()
 // Retail: 0x004c5490
 int BestPathFirstIncompleteWaypoint()
 {
-    // Compare the entire state, including any outstanding request bits.
+    // A state with a request bit is not complete either.
     int const count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
@@ -165,7 +155,7 @@ bool BestPathHasText()
     return madLibID != 1 && madLibID != 0;
 }
 
-// Every token rotates the hash. Reputation instances and nav markers contribute no payload.
+// Objects and nav markers do not change the hash.
 // Retail: 0x004c5530
 unsigned BestPathWaypointHash(int index)
 {
@@ -177,7 +167,7 @@ unsigned BestPathWaypointHash(int index)
     {
         hash = (hash << 1) | (hash >> 31);
         if (token->TypeTag != FmtStr::TAG_REP_INSTANCE && token->TypeTag != FmtStr::TAG_NAV_MARKER)
-            hash += token->Value; // the raw payload, whatever the tag (TAG_FMT_STR adds the pointer)
+            hash += token->Value; // for a nested text this is its pointer
     }
     return hash;
 }
@@ -191,7 +181,7 @@ IObjRW* BestPathWaypoint::ResolveObject() const
     return ResolveObjectToken(token);
 }
 
-// Prefer the live object position and fall back to the first nav marker.
+// An object can move, so its position comes before that of a nav marker.
 // Retail: 0x004c52d0
 bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) const
 {
@@ -207,7 +197,6 @@ bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) cons
         }
     }
 
-    // Otherwise the system and position of the first FmtStr::TAG_NAV_MARKER token's block.
     for (FmtStr::Val const* token = Marker.GetHead(); token != nullptr; token = token->Next)
     {
         if (token->TypeTag != FmtStr::TAG_NAV_MARKER)
@@ -215,13 +204,13 @@ bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) cons
 
         FmtStr::NavMarker const* const block = token->Marker;
         *outSystem = block->SystemID;
-        BitCopy(*outPos, block->Position);   // marker data, copied bit for bit
+        BitCopy(*outPos, block->Position);
         return true;
     }
     return false;
 }
 
-// Invalidate the route and contact list, then consume the one-shot requests in waypoint order.
+// The requests of each waypoint are carried out once and in their order.
 // Retail: 0x004bcbf0
 void BestPathObjectivesChanged()
 {
@@ -234,7 +223,6 @@ void BestPathObjectivesChanged()
     int const count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
-        // BestPathGetWaypoint cannot fail for index < count.
         BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
         if ((waypoint->ObjectiveState & OBJECTIVE_REQUEST_RESET) != 0)
             StoryStarReset();
@@ -249,8 +237,7 @@ void BestPathObjectivesChanged()
 // Retail: 0x005a5b60
 void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
 {
-    // Only a record that exists changes: an unknown mission id or an index past the end is
-    // ignored.
+    // An unknown mission or index is ignored.
     std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
     if (it == g_BestPaths.end())
         return;
@@ -261,21 +248,19 @@ void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
     records[info->ObjectiveIndex].ObjectiveState = info->ObjectiveType;
 }
 
-// Clear the old route even when the new message leaves the player waypoints untouched.
+// The old route goes even when the message is ignored.
 // Retail: 0x005a5bc0
 void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 {
     g_BestPaths.clear();
 
-    // An empty title while the player has waypoints and a mission type of 7 or 8 returns at
-    // once, without BestPathObjectivesChanged.
+    // An empty objective does not replace the waypoints of the player.
     unsigned const titleMadLib = info->Title.GetMadLibID();
     if ((titleMadLib == 0 || titleMadLib == 1) && GetPlayerWaypointCount() > 0 &&
         (info->MissionType == RM_MISSION_TYPE_SCRIPTED ||
          info->MissionType == RM_MISSION_TYPE_UNKNOWN_8))
         return;
 
-    // No records: straight to BestPathObjectivesChanged with the map left empty.
     if (info->Count != 0)
     {
         std::pair<std::map<unsigned, BestPath>::iterator, bool> const inserted =
@@ -306,7 +291,6 @@ void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* info)
     std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
     if (it == g_BestPaths.end())
         return;
-    // Only a record that exists changes.
     if (info->ObjectiveIndex >= it->second.Waypoints.size())
         return;
     it->second.Waypoints.data()[info->ObjectiveIndex].ObjectiveState = info->State;

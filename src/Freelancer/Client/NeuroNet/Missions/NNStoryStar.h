@@ -1,23 +1,12 @@
-// The mission log and the mission-objective banner: the history list of log lines and objectives
-// (CNNStoryStar), the fading banner for new objectives (MissionObjectiveWindow) and the two
-// windows that fly the log icon to and from its button.
-//
-// Server messages reach the lists through StoryStarOnMissionMessage and StoryStarLoadHistory;
-// the main button's update ticks them (StoryStarTick).
+// The mission log, the banner that shows new objectives and the icon that flies between the banner
+// and its button.
 //
 // Retail: freelancer.exe, Client\nn\NN_StoryStar.cpp.
 
 #pragma once
 
-// The data model is two std::list<FmtStr>:
-//   the history (g_StoryStarHistory) -- the log the CNNStoryStar window lists; entries whose
-//                text starts with '*' are log lines, the others mission objectives;
-//   the pending list (g_StoryStarPending) -- objectives waiting to be shown by the
-//                CMissionObjectiveWindow banner.
-//
-// Four window classes live here: CNNStoryStar (the main button's mission-log panel),
-// CMissionObjectiveWindow (the fading objective banner), CMissionLogMoveToNNWindow (the log icon
-// flying to the button) and CMissionLogMoveFromNNWindow (the icon flying back out).
+// g_StoryStarHistory is the content of the log. g_StoryStarPending are the objectives that wait for
+// the banner.
 
 #include "Interface/Controls/ButtonMover.h"
 #include "Interface/WinControl.h"
@@ -30,24 +19,19 @@
 class CNNTextControl;
 class CRichTextWin;
 
-// Appends one ids string (via GetIDsStringWWithRawFallback) at *cursor, advancing it by the
-// copied wchar count; FDUMPs a warning on a lookup miss. If the copy exactly fills the buffer up
-// to end, the last wchar is overwritten with a NUL so a fully-packed buffer still comes out
-// terminated.
+// Appends a string and moves *cursor behind it. A string that is too long is cut off and *cursor is
+// then end.
 void AppendIDsStringOrWarn(wchar_t** cursor, wchar_t* end, unsigned int ids);
 
-// The first Val of fmt whose TypeTag is tag and whose Flags (the per-kind running index) is
-// index; null when there is none.
+// The value with this tag and index, null for none. The index counts the values of one tag.
 FmtStr::Val const* FmtStrFindValue(FmtStr const* fmt, unsigned char index, unsigned short tag);
 
-// The story star's own mad-lib formatter (not MiscUtil's FmtStr::Sprintf): fmt's template ids
-// expanded against its Val list into dest. "%<code>[digits][v<digit>]" escapes:
-// ! B F G I L M R S Z d s; 'M' only with includeMission. Returns the characters written,
-// terminator excluded. A zero template ID clears dest. Empty template text leaves it alone.
+// Formats fmt for the log. Escape codes are "%<code>[index][v<digit>]" with the codes ! B F G I L M
+// R S Z d s; M only counts with includeMission. Returns the length. dest stays as it was when the
+// template is empty.
 int FormatFmtStrMadLib(FmtStr const* fmt, wchar_t* dest, int destChars, bool includeMission);
 
-// ---------------------------------------------------------------------------------------------
-// CMissionObjectiveWindow: the fading banner that shows the front pending objective.
+// Shows the first pending objective for a few seconds.
 class CMissionObjectiveWindow : public CWinControl  // retail: MissionObjectiveWindow
 {
 public:
@@ -58,32 +42,26 @@ public:
     void Update() override;
     void Draw() override;
 
-    // The first pending objective into the text, new lines dropped; one other than
-    // IDS_NO_LAST_OBJECTIVE also becomes the "last objective".
+    // The objective is also kept for a repeat, except for IDS_NO_LAST_OBJECTIVE.
     void ShowFrontObjective();
 
 private:
-    float m_Elapsed;                  // time in the current phase
-    bool m_Holding;                  // fully shown until m_Elapsed reaches m_HoldTime
-    bool m_FadingIn;                 // ctor true
-    float m_HoldTime;                 // ctor 2.5f
-    // Set when another NeuroNet window cut the banner short; the pending objective then stays
-    // queued instead of being popped when the banner goes.
+    float m_Elapsed;                  // seconds in the current phase
+    bool m_Holding;                  // fully visible
+    bool m_FadingIn;
+    float m_HoldTime;                 // in seconds
+    // Another window ended the banner, so the objective stays in the queue.
     bool m_Interrupted;
-    CNNTextControl* m_Text;            // "MissionObjectiveText"
+    CNNTextControl* m_Text;
 
 private:
     CMissionObjectiveWindow(CMissionObjectiveWindow const&) = delete;
     CMissionObjectiveWindow& operator=(CMissionObjectiveWindow const&) = delete;
 };
 
-// ---------------------------------------------------------------------------------------------
-// CNNStoryStar: the mission-log window.
-//
-// Two layouts, chosen in Create by the main button's force-mission-log flag: normally a
-// close button and, in single player, the Mission / Log toggles over the history text; when
-// the flag is up (the player died) the load-game / main-menu buttons (single player) or respawn
-// / new player / new server (multiplayer) instead, with the game paused.
+// The window of the mission log. After the death of the player it is forced open: the game pauses
+// and buttons to load a game, respawn or leave replace the close button. In single player it can
+// switch between objectives and log lines.
 class CNNStoryStar : public CWinControl  // retail: NeuroNetStoryStar
 {
 public:
@@ -93,23 +71,18 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    // WIN_MSG_SHOW shows the window, WIN_MSG_HIDE tears it down
     bool ProcessMessage(unsigned msg, unsigned param2, unsigned param3) override;
-    // WIN_NOTIFY_CLICK: a button was clicked
     intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
-    // Switch the history text between the objectives (true) and the log (false), keeping each
-    // one's scroll position.
+    // true for the objectives, false for the log lines. Each page keeps its scroll position.
     void SetMissionMode(bool mission);
-    // Rebuild the history text from the history list.
     void RebuildHistoryText();
-    // "Load Autosave": reload the auto-save character.
     void LoadAutosave();
 
 private:
-    CWinControl* m_CloseButton;       // "StoryStarCloseButton"
-    CRichTextWin* m_HistoryText;       // "StoryStarHistoryText"
-    int m_HistoryShownCount;          // the history's size when the text was built
+    CWinControl* m_CloseButton;
+    CRichTextWin* m_HistoryText;
+    int m_HistoryShownCount;          // the size of the history when the text was built
     CWinControl* m_LoadAutosaveButton;
     CWinControl* m_LoadSavegameButton;
     CWinControl* m_MainMenuButton;
@@ -120,42 +93,39 @@ private:
     CWinControl* m_MissionText;
     CWinControl* m_LogButton;
     CWinControl* m_LogText;
-    bool m_MissionMode;              // ctor true
-    bool m_SavedCursorDrawFlag; // NNModalPauseGame's result
+    bool m_MissionMode;
+    bool m_SavedCursorDrawFlag;
     int m_MissionScrollY;
     int m_LogScrollY;
-    int m_PendingScrollY;             // applied by the next Draw, then -1
-    bool m_PausedGame;               // Create paused the game (NNModalPauseGame)
+    int m_PendingScrollY;             // set by the next Draw, -1 for none
+    bool m_PausedGame;
 
 private:
     CNNStoryStar(CNNStoryStar const&) = delete;
     CNNStoryStar& operator=(CNNStoryStar const&) = delete;
 };
 
-// ---------------------------------------------------------------------------------------------
-// CMissionLogMoveToNNWindow: the story-star icon ("DummyMissionLog") sliding from the middle of
-// the screen to the mission-log button; it deletes itself once the slide ends.
+// The icon flies from the middle of the screen to the mission log button. The window deletes itself
+// at the end.
 // retail: MissionLogMoveToNNWindow
 class CMissionLogMoveToNNWindow : public CWinControl, public CButtonMover
 {
 public:
     CMissionLogMoveToNNWindow();
-    // The mover's list freed, then the CWinControl dtor.
     ~CMissionLogMoveToNNWindow() override;
 
     bool Create(CWin3D* newParent, void* data) override;
-    // Shared with CMissionLogMoveFromNNWindow
     void Update() override;
 
 protected:
-    CWinControl* m_Icon;               // "DummyMissionLog"
+    CWinControl* m_Icon;
 
 private:
     CMissionLogMoveToNNWindow(CMissionLogMoveToNNWindow const&) = delete;
     CMissionLogMoveToNNWindow& operator=(CMissionLogMoveToNNWindow const&) = delete;
 };
 
-// CMissionLogMoveFromNNWindow: the same icon sliding back out of the button.
+// The icon flies out of the button to the middle.
 // retail: MissionLogMoveFromNNWindow
 class CMissionLogMoveFromNNWindow : public CMissionLogMoveToNNWindow
 {
@@ -165,50 +135,39 @@ public:
     bool Create(CWin3D* newParent, void* data) override;
 };
 
-// ---------------------------------------------------------------------------------------------
-// The data model.
-
-// The history (front = newest).
+// Newest first.
 extern std::list<FmtStr> g_StoryStarHistory;
-// The objectives waiting for the banner (front = shown next).
+// The next one first.
 extern std::list<FmtStr> g_StoryStarPending;
-// The last objective the banner showed (or the deferred one StoryStarPushPending keeps aside).
+// For StoryStarRequeueLastObjective.
 extern FmtStr g_StoryStarLastObjective;
-// g_StoryStarLastObjective holds something the button can re-show.
 extern bool g_StoryStarHasLastObjective;
-// The CMissionObjectiveWindow (its ctor sets it, its dtor clears it).
+// Null while the window is closed.
 extern CMissionObjectiveWindow* g_MissionObjectiveWindow;
-// The CNNStoryStar (its ctor sets it, its dtor clears it).
+// Null while the window is closed.
 extern CNNStoryStar* g_NNStoryStar;
-// Seconds with nothing to show (StoryStarTick); the banner's Create compares it with 0.5 to
-// decide whether the log icon flies back out.
+// Seconds without a banner.
 extern float g_StoryStarIdleTime;
-// A rank reached in single player not yet announced.
+// A new rank that was not announced yet, 0 for none.
 extern int g_StoryStarRankUp;
 
-// g_StoryStarRankUp = rank.
 void StoryStarSetRankUp(int rank);
-// g_StoryStarHasLastObjective = false.
 void StoryStarForgetLastObjective();
-// With a last objective, nothing pending and no banner: queue it again.
+// Shows the last objective again when no other one waits.
 void StoryStarRequeueLastObjective();
-// Unless g_NNStoryStarKeepPending, drop the pending objectives and the last objective flag;
-// then tear the banner down.
+// Removes the banner and, unless g_NNStoryStarKeepPending is set, the objectives.
 void StoryStarReset();
-// A mission message of kind type (the server's mission message; the lost-ship path).
+// type is a MISSION_MSG_* value.
 void StoryStarOnMissionMessage(FmtStr const* text, int type);
-// Queue an objective for the banner.
+// An objective with the same text as the last one is not added.
 void StoryStarPushPending(FmtStr const* text);
-// Keep only the log lines of the history, re-send it to the server in
-// single player, and drop the pending objectives.
+// Keeps only the log lines and removes the pending objectives.
 void StoryStarPruneHistory();
-// Add an entry to the front of the history (single player: send it).
+// An objective with the same text as the newest one is not added.
 void StoryStarAddHistory(FmtStr const* text);
-// Replace the history with the server's packed log: the header's record count, then the FmtStr
-// records, size bytes in all.
+// data is the log that the server packed: a MissionLogDataHeader and the texts.
 void StoryStarLoadHistory(unsigned char* data, int size);
-// Turn the game ids in text's values into ids-string ids in place.
+// Replaces the ids of objects, such as bases and factions, by the ids of their names.
 void StoryStarResolveIDs(FmtStr* text);
-// The per-frame driver: show the banner for the next pending objective (or the rank-up) when
-// no other NeuroNet window is in the way.
+// Opens the banner when an objective or a new rank waits and no other window is open.
 void StoryStarTick();
