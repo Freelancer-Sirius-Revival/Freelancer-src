@@ -1663,7 +1663,7 @@ void IClientImpl::SendCommonRequestBestPath(unsigned int /*clientID*/, const uns
     {
         return;
     }
-    g_NavMapNoBestPath = header->NoPath;
+    g_NavMapNoBestPath = header->NoPath != 0;
     ResetPlayerWaypoints();
     BestPathPoint const* point = reinterpret_cast<BestPathPoint const*>(data + sizeof(BestPathHeader));
     for (int index = 0; index < header->Count; ++index, ++point)

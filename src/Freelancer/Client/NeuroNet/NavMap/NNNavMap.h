@@ -46,6 +46,25 @@ namespace Universe
     struct IZone;
 }
 
+// NavMapItem::Kind. No item of kind 1 is created, but the type-mask gate of the draw and the
+// pick tests kinds 0 and 1 together.
+enum NavMapItemKind : int
+{
+    NAV_MAP_ITEM_SOLAR = 0,     // a system object (BuildSystemItems) or a universe-view star (NAV_star)
+    NAV_MAP_ITEM_UNUSED = 1,
+    NAV_MAP_ITEM_PLAYER = 2,    // the player marker (AddPlayerMarker, "NNM_SM_INFO_POSITION")
+    NAV_MAP_ITEM_WAYPOINT = 3,  // a waypoint marker (RefreshWaypointItems)
+    NAV_MAP_ITEM_BEST_PATH = 4   // a best-path stop marker
+};
+
+// NavMapJumpLink::Kind.
+enum NavMapLinkKind : int
+{
+    NAV_MAP_LINK_PLAIN = 0,     // drawn in the blue band colour
+    NAV_MAP_LINK_WAYPOINT = 1,  // both ends on the waypoint route
+    NAV_MAP_LINK_BEST_PATH = 2   // both ends on the best path (or the player's system)
+};
+
 // One map marker (a system on the universe view, a solar / zone / waypoint on the system
 // view). Created by AddItem and held by pointer in CNNNavMap::m_Items.
 struct NavMapItem
@@ -53,7 +72,7 @@ struct NavMapItem
     NavMapItem();
     ~NavMapItem();
 
-    int Kind;                   // AddItem's kind (NavMapItemKind)
+    NavMapItemKind Kind;        // AddItem's kind
     int Type;                   // AddItem's type (bit 2 = a universe-view system)
     CClientMeshHolder Mesh;     // "...\SpaceObjects\<name>.3db"
     Vector Position;            // AddItem's x, y, z
@@ -65,7 +84,7 @@ struct NavMapItem
     float Heading;              // AddItem's heading: the marker's heading in degrees
                                 // (AddPlayerMarker the player, BuildSystemItems moons / planets
                                 // facing the system centre; else 0)
-    unsigned char Shown;        // 1 at creation; universe view: visit bit 0
+    bool Shown;                 // true at creation; universe view: visit bit 0
     int StridName;              // AddItem's stridName (the system's or the object's ids_name)
     int IDsInfo;                // AddItem's idsInfo
     int Variant;                // 0. A star (NAV_MAP_ITEM_SOLAR): rand() * 7 >> 15, the
@@ -88,9 +107,9 @@ struct NavMapItem
     FontString* Label;          // heap FontString
     float LabelWidth;           // not written by the constructor; EnsureItemLabel: the label's
                                 // pixel width
-    unsigned char LabelStarred; // 0; EnsureItemLabel: the label text carries the "*" prefix
+    bool LabelStarred;          // false; EnsureItemLabel: the label text carries the "*" prefix
                                 // (copied from LabelCrowded when it changes)
-    unsigned char LabelCrowded; // 0; DrawItemLabel sets it on a placed label another one could
+    bool LabelCrowded;          // false; DrawItemLabel sets it on a placed label another one could
                                 // not fit beside, DrawLabels clears every one in the zoomed view
 
 private:
@@ -146,19 +165,8 @@ struct NavMapJumpLink
     NavMapItem* From;
     NavMapItem* To;
     // The original has a byte here, set to 1 at creation and never read.
-    unsigned char BothWays;    // set when the reverse pair is added
-    int Kind;                  // NavMapLinkKind
-};
-
-// NavMapItem::Kind. No item of kind 1 is created, but the type-mask gate of the draw and the
-// pick tests kinds 0 and 1 together.
-enum NavMapItemKind : int
-{
-    NAV_MAP_ITEM_SOLAR = 0,     // a system object (BuildSystemItems) or a universe-view star (NAV_star)
-    NAV_MAP_ITEM_UNUSED = 1,
-    NAV_MAP_ITEM_PLAYER = 2,    // the player marker (AddPlayerMarker, "NNM_SM_INFO_POSITION")
-    NAV_MAP_ITEM_WAYPOINT = 3,  // a waypoint marker (RefreshWaypointItems)
-    NAV_MAP_ITEM_BEST_PATH = 4   // a best-path stop marker
+    bool BothWays;             // set when the reverse pair is added
+    NavMapLinkKind Kind;
 };
 
 // NavMapItem::Variant of a universe-view star: the pulse tint picked at random, named by the
@@ -172,14 +180,6 @@ enum NavMapStarTint : int
     NAV_MAP_STAR_TINT_MAGENTA = 4,   // red and blue
     NAV_MAP_STAR_TINT_YELLOW = 5,    // red and green
     NAV_MAP_STAR_TINT_GREY = 6,      // all three at the pulse level
-};
-
-// NavMapJumpLink::Kind.
-enum NavMapLinkKind : int
-{
-    NAV_MAP_LINK_PLAIN = 0,     // drawn in the blue band colour
-    NAV_MAP_LINK_WAYPOINT = 1,  // both ends on the waypoint route
-    NAV_MAP_LINK_BEST_PATH = 2   // both ends on the best path (or the player's system)
 };
 
 // g_NavMapFilterMode: the filter buttons of SetFilterMode.
@@ -271,7 +271,7 @@ public:
     void BuildBaseList();
     // Bubble sort m_BaseEntries by base name (byBase) or by system name
     // then base name.
-    void SortBaseList(unsigned char byBase);
+    void SortBaseList(bool byBase);
     // The fifteen base-list rows from m_BaseListFirstRow and the scroll bar.
     void RefreshBaseList();
     // Arm or disarm the teleport click: m_TeleportArmed, the button's lit state and the
@@ -295,7 +295,7 @@ public:
     void BuildUniverseItems();
     // Create an item and push it on m_Items; null when the mesh file
     // does not exist.
-    NavMapItem* AddItem(int kind, int type, float x, float y, float z, float size,
+    NavMapItem* AddItem(NavMapItemKind kind, int type, float x, float y, float z, float size,
                          char const* meshName, int stridName, int idsInfo, float heading,
                          unsigned id, unsigned char visit);
     // Universe view only: rebuild m_JumpLinks from every shown system's
@@ -310,12 +310,12 @@ public:
     // The info title / text from the best path (or blanks) and the abort button.
     void RefreshMissionInfo();
     // Hide the zoom / info / waypoint / jump / select buttons and the option
-    // bridge; m_ObjectToolsShown = 0.
+    // bridge; m_ObjectToolsShown = false.
     void HideObjectTools();
     // The three objective rows from the player's waypoints or the best path.
     void RefreshObjectives();
     // Switch the filter mode (g_NavMapFilterMode) and the controls with it.
-    void SetFilterMode(int mode);
+    void SetFilterMode(NavMapFilterMode mode);
     // Rebuild m_MissionZoneIDs from the best path's 'Z' tokens and show / hide
     // the mission filter.
     void RefreshMissionZones();
@@ -356,7 +356,7 @@ public:
     void PlaceItems();
     // The first shown item whose pick circle holds mapPos (waypoint and best-path markers
     // skipped when skipWaypoints); null when none.
-    NavMapItem* ItemAt(Vector const* mapPos, unsigned char skipWaypoints);
+    NavMapItem* ItemAt(Vector const* mapPos, bool skipWaypoints);
     // The cursor's point on the map in map units; false when the cursor
     // is outside the screen rect or the view is not a NavMapView.
     bool MapPointUnderCursor(Vector* outMapPos);
@@ -368,7 +368,7 @@ public:
     int GroupMemberAt(Vector const* mapPos);
     // The zoomed map mesh (NAV_MAP_VIEW_SYSTEM_ZOOMED) or the flat one: scale, pan and
     // alpha.
-    void SetMapMeshTransform(int view, float alpha);
+    void SetMapMeshTransform(NavMapView view, float alpha);
     // The grid letters / numbers along the map's edges, following the pan /
     // zoom (and the transition), hidden outside the frame.
     void PlaceGridLabels();
@@ -387,7 +387,7 @@ public:
     // Open / close the side panels with the visibility of their controls.
     void SyncSidePanels();
     // Slide the side panels in (open) or out over 0.4 s.
-    void SlideSidePanels(unsigned char open);
+    void SlideSidePanels(bool open);
 
     // --- The frame's drawing (NNNavMapDraw.cpp) ---
     // See NNNavMapDraw.cpp. Sets m_DrawnOnce.
@@ -475,7 +475,7 @@ private:
                                             // (m_ZoomDistance + m_PanOffset.z) at the end of a
                                             // transition, 8.6 zoomed in)
     std::list<NavMapItem*> m_Items;
-    unsigned char m_InitialShowDone;        // InitialShow's latch
+    bool m_InitialShowDone;                 // InitialShow's latch
     float m_MapOrigin[3];                   // ctor {-0.234, -0.234, 0}
     Vector m_MapSize;                       // ctor {0.468, 0.468, 0}
     Vector m_ScreenRectMin;                 // ctor zero; Update: the map frame's top-left in
@@ -489,14 +489,14 @@ private:
                                             // units (x / y; Update's drag, clamped to half
                                             // m_MapSize) and, during a zoom, the distance
                                             // offset (z)
-    unsigned char m_Transition;             // ctor 0; a view transition runs
+    bool m_Transition;                      // ctor false; a view transition runs
     float m_TransitionEase;                 // Update: 0.5 - 0.5 cos(pi t / T)
     float m_TransitionTime;                 // t; ProcessMessage show: = m_TransitionDuration
     float m_TransitionDuration;             // T (0.4 s a view switch, 1.5 s a zoom)
     Vector m_TransitionDelta;               // ZoomToClick: the pan (and distance) to add
     Vector m_TransitionStart;               // ZoomToClick: m_PanOffset at the start
     float m_ZoomDistance;                   // ctor 1.0f; ZoomToClick: m_MapExtentX / m_ZoomScale
-    int m_TransitionView;                   // the NavMapView the transition ends in
+    NavMapView m_TransitionView;            // the view the transition ends in
     float m_MapExtentX;                     // ctor / universe view 112000.0f; the map's half
                                             // width in map units
     float m_MapExtentZ;                     // ctor / universe view 112000.0f; half height
@@ -509,9 +509,9 @@ private:
     static constexpr int WAYPOINT_SLOTS = 99;
     NavMapItem* m_WaypointItems[WAYPOINT_SLOTS];
     NavMapItem* m_BestPathItems[WAYPOINT_SLOTS];
-    int m_ViewMode;                         // NavMapView; ctor NAV_MAP_VIEW_SYSTEM
-    unsigned char m_MouseDown;              // ctor 0; MouseEvent arms a drag
-    unsigned char m_Dragging;               // ctor 0; the cursor moved > 4 px since then
+    NavMapView m_ViewMode;                  // ctor NAV_MAP_VIEW_SYSTEM
+    bool m_MouseDown;                       // ctor false; MouseEvent arms a drag
+    bool m_Dragging;                        // ctor false; the cursor moved > 4 px since then
     int m_DragMouseX;                       // the cursor when the drag last moved
     int m_DragMouseY;
     Universe::ISystem const* m_CurrentSystem; // ctor 0
@@ -537,7 +537,7 @@ private:
     bool m_TeleportArmed;
     Vector m_MeshPosition;                  // ctor {0, 0, -0.71}: the three map meshes
     Vector m_ZoomedMeshPosition;            // ctor {0, 0, -0.55}: m_ZoomedViewMapMesh origin in zoomed view
-    unsigned char m_ResourcesLoaded;        // LoadMapResources' latch
+    bool m_ResourcesLoaded;                 // LoadMapResources' latch
     // m_CachedBaseID while nothing is cached.
     static constexpr unsigned NO_CACHED_BASE = 0xffffffff;
     unsigned m_CachedBaseID;                // ctor NO_CACHED_BASE; CachedBasePosition's cache key
@@ -554,15 +554,15 @@ private:
     // star, else at once); kept until it is the current one. Written by SetProperty (the
     // ship / jump gate buttons, an objective row).
     Universe::ISystem const* m_PendingSystem;
-    unsigned char m_SystemViewPending;      // ctor 0; InitialShow 1: Update builds the system
+    bool m_SystemViewPending;               // ctor false; InitialShow sets it; Update builds the system
                                             // view once Draw has run
-    unsigned char m_DrawnOnce;              // ctor 0; InitialShow 0; Draw sets it
-    unsigned char m_DebugShowAll;           // ctor 0; bypasses visit checks for stars, objects, and zones
+    bool m_DrawnOnce;                       // ctor false; InitialShow clears it; Draw sets it
+    bool m_DebugShowAll;                    // ctor false; bypasses visit checks for stars, objects, and zones
     ShapeDB m_Shapes;                       // NavMapTextures.ini
     // DrawZoneOutlines draws only with it set; the original only stores the ctor's zero, so
     // the stock game never draws the outlines; here the ctor stores [Developer]
     // nav_map_zone_outlines.
-    unsigned char m_DrawZoneOutlines;
+    bool m_DrawZoneOutlines;
     CClientMeshHolder m_GroupMarkerMesh;    // NAV_playership.3db, loaded by DrawGroupMarkers
     // The original has a byte here that the constructor zeroes; nothing reads it.
     CWinControl* m_SystemNameText;          // "NavMapSystemName"
@@ -572,7 +572,7 @@ private:
     CWinControl* m_TeleportButton;          // "NavMapTeleportButton"
     CWinControl* m_TeleportText;            // "NavMapTeleportText"
     CWinControl* m_NoBestPathText;          // "NavMapNoBestPathText"
-    unsigned char m_ViewSwitch;             // ctor 0; the transition switches between the
+    bool m_ViewSwitch;                      // ctor false; the transition switches between the
                                             // universe and a system (text fades, no pan)
     CWinControl* m_PhysicalFilter;          // "NavMapPhysicalFilter"
     CWinControl* m_PoliticalFilter;         // "NavMapPoliticalFilter"
@@ -594,7 +594,7 @@ private:
     Vector m_ClickRayPos;
     float m_ClickU;
     float m_ClickV;
-    unsigned char m_ObjectToolsShown;       // ctor 0; HideObjectTools 0
+    bool m_ObjectToolsShown;                // ctor false; HideObjectTools clears it
     // The digits 0..9 AddPlayerMarker loads, drawn over the waypoint markers by Draw.
     static constexpr int DIGIT_MESHES = 10;
     CClientMeshHolder m_DigitMeshes[DIGIT_MESHES];
@@ -635,16 +635,16 @@ private:
     Vector m_CachedWaypointPos;
     unsigned m_CachedWaypointSystem;
     float m_BlinkTimer;                     // ctor 0; Update: wraps every second
-    unsigned char m_Blink;                  // ctor 0; toggled on each wrap
+    bool m_Blink;                           // ctor false; toggled on each wrap
     CWinControl* m_RightWindow;             // "NavMapRightWindow"
     CWinControl* m_LeftWindow;              // "NavMapLeftWindow"
-    unsigned char m_SidePanelsOpen;         // ctor 0; SlideSidePanels; HitTest's two extra boxes
+    bool m_SidePanelsOpen;                  // ctor false; SlideSidePanels; HitTest's two extra boxes
     float m_PulseTimer;                     // ctor 0; AnimateItems counts it down, then
                                             // re-arms it to 0.1..2.099 s
     int m_PulseIndex;                       // ctor -1; AnimateItems: the item (list index)
                                             // whose alpha pulses until the next re-arm
                                             // (every other star is opaque)
-    unsigned char m_BestPathObjectives;     // ctor 1: objectives from the best path (0 =
+    bool m_BestPathObjectives;              // ctor true: objectives from the best path (false =
                                             // the player's waypoints)
     TexShape* m_WaypathShape;               // "nav_waypathtexture"
     static constexpr int TRADE_LANE_FRAMES = 16;
@@ -659,7 +659,7 @@ private:
     CWinControl* m_NeutralFilter;           // "NavMapAllFilter"
     CWinControl* m_HostileFilter;           // "NavMapHostileFilter"
     CWinControl* m_FriendlyFilter;          // "NavMapFriendlyFilter"
-    unsigned char m_ItemClamped;            // ctor 0; PlaceItems' scratch: the last
+    bool m_ItemClamped;                     // ctor false; PlaceItems' scratch: the last
                                             // NAV_MAP_ITEM_PLAYER item was clamped to the map edge
     float m_NoBestPathTimer;                // ctor 0; Update: m_NoBestPathText stays 8 s
     float m_GroupPollTimer;                 // ctor 0; Update: group positions every g_NavMapGroupPollSeconds
@@ -699,7 +699,7 @@ private:
     int m_TerrainNumVertices[TERRAIN_PATCHES]; // its vertex count
     int m_TerrainStartIndex[TERRAIN_PATCHES]; // its first index
     int m_TerrainPatchIndexCount[TERRAIN_PATCHES]; // its index count
-    int m_TerrainPatchShape[TERRAIN_PATCHES]; // its m_TerrainShapes index (TerrainShape)
+    TerrainShape m_TerrainPatchShape[TERRAIN_PATCHES]; // its m_TerrainShapes index
     int m_TerrainPatchCount;
     int m_TerrainIndexCount;                // ctor 0
     // The interval at which BuildTerrainPatches and BuildZoneShading count their zones again
@@ -731,14 +731,14 @@ private:
     CWinControl* m_MissionBriefingText;     // "MissionBriefingText" (briefing only)
     CWinControl* m_ContinueButton;          // "NavMapContinueButton" (briefing only)
     CWinControl* m_ContinueText;            // "NavMapContinueText" (briefing only)
-    unsigned char m_Briefing;               // Create: the MissionBriefing state is active
+    bool m_Briefing;                        // Create: the MissionBriefing state is active
     static constexpr int SKIPPED_SYSTEMS = 4;
     unsigned m_SkipSystemIDs[SKIPPED_SYSTEMS]; // St02 / St03 / St03b / St02c
     CRichTextWin* m_InfoCard;               // "NavMapInfoCard"
     CWinControl* m_CloseInfocardButton;     // "NavMapCloseInfocardButton"
     CWinControl* m_CloseInfocardText;       // "NavMapCloseInfocardText"
-    int m_FilterModeBeforeInfoCard;         // ctor 0; the filter mode ShowInfoCard saves
-                                            // before the info card opens
+    NavMapFilterMode m_FilterModeBeforeInfoCard; // ctor NAV_MAP_FILTER_PHYSICAL; the mode
+                                            // ShowInfoCard saves before the info card opens
     float m_SystemScale;                    // ctor / universe view 1.0f; the navMapScale
     static constexpr int BASE_LIST_ROWS = 15;
     CWinControl* m_BaseTexts[BASE_LIST_ROWS];   // "NavMapBaseText%d"
@@ -746,8 +746,8 @@ private:
     CUIScroll* m_BaseListScroll;            // "NavMapBaseListScroll"
     CWinControl* m_BaseTitleText;           // "NavMapBaseTitleText"
     CWinControl* m_SystemTitleText;         // "NavMapSystemTitleText"
-    unsigned char m_BaseListByBase;         // ctor 1; SortBaseList's order (1 by base name,
-                                            // 0 by system then base) -- Draw colours the
+    bool m_BaseListByBase;                  // ctor true; SortBaseList's order (true: by base name,
+                                            // false: by system then base) -- Draw colours the
                                             // sorted column's title
     // The known-bases rows BuildBaseList fills.
     std::vector<NavMapBaseEntry> m_BaseEntries;
@@ -755,7 +755,7 @@ private:
     // BaseIndex / SystemIndex.
     std::vector<std::wstring> m_BaseNames;
     std::vector<std::wstring> m_SystemNames;
-    unsigned char m_BaseListBuilt;          // ctor 0; BuildBaseList's latch
+    bool m_BaseListBuilt;                   // ctor false; BuildBaseList's latch
     int m_BaseListFirstRow;                 // ctor 0; the scroll bar's row (WIN_NOTIFY_SCROLL_VALUE)
 
 private:
@@ -764,7 +764,7 @@ private:
     bool UpdateDrag();
     void UpdateScreenRect();
     bool UpdateMarkers();
-    bool UpdateTransition(float frameTime, unsigned char* rebuild);
+    bool UpdateTransition(float frameTime, bool* rebuild);
     void UpdateTimers();
 
     unsigned SnapToWaypointTarget();
@@ -798,19 +798,19 @@ private:
 };
 
 // --- Globals ---
-extern int g_NavMapFilterMode;              // NavMapFilterMode (SetFilterMode)
-extern int g_NavMapZoneFilter;              // NavMapZoneFilter
-extern unsigned char g_NavMapNoBestPath;    // 0 at start; the client's best-path answer stores
+extern NavMapFilterMode g_NavMapFilterMode; // set by SetFilterMode
+extern NavMapZoneFilter g_NavMapZoneFilter;
+extern bool g_NavMapNoBestPath;             // false at start; the client's best-path answer stores
                                             // its byte; Update shows m_NoBestPathText 8 s and
                                             // clears it
 extern unsigned g_NavMapRequestedSystem;    // the system InitialShow opens
 extern Vector g_NavMapRequestedPos;         // NavMapRequestFocus's focus point
-extern unsigned char g_NavMapRequestedPosFlag; // set with it; Update consumes it
+extern bool g_NavMapRequestedPosFlag;       // set with it; Update consumes it
 // {0.005, 0.048, 0}: the shift of the map's viewport against the window. UpdateScreenRect adds
 // [0] / [1] to both map corners before it projects them; nothing writes it.
 extern float g_NavMapScreenRectOffset[3];
-extern unsigned char g_NavMapRouteChanged;  // BestPath.cpp sets it, RefreshObjectives clears it
-extern unsigned char g_NavMapShowLabels;    // 1 at start; m_LabelButton's toggle
+extern bool g_NavMapRouteChanged;           // BestPath.cpp sets it, RefreshObjectives clears it
+extern bool g_NavMapShowLabels;             // true at start; m_LabelButton's toggle
 // Decomp-only, runtime values of the plugin interface (ClientValues.cpp): the universe view shows
 // the house labels; the political and patrol modes keep only the zone filter's band.
 extern bool g_NavMapHouseLabels;
@@ -886,8 +886,7 @@ Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID);
 // unless showAll, only visited ones (the visit map | the zone's own visit byte, bit 0; with
 // info also bit 3). Null when none.
 Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector const* pos,
-                                    unsigned char named, unsigned char info,
-                                    unsigned char showAll);
+                                    bool named, bool info, bool showAll);
 
 // With a pending g_NavMapRequestedSystem, post USER_NAV_MAP. Called at the end of
 // NN_MainButton's update.
@@ -917,4 +916,4 @@ void NavMapSetGroupPositions(void const* data, unsigned int size);
 // a system [Object] whose nickname hashes to id (its position). A hit sets
 // g_NavMapRequestedSystem (and, with a position, g_NavMapRequestedPos /
 // g_NavMapRequestedPosFlag).
-void NavMapRequestFocus(unsigned id, unsigned char zone);
+void NavMapRequestFocus(unsigned id, bool zone);

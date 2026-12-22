@@ -225,7 +225,7 @@ bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) cons
 // Retail: 0x004bcbf0
 void BestPathObjectivesChanged()
 {
-    g_NavMapRouteChanged = 1;
+    g_NavMapRouteChanged = true;
     g_HUDContactListRefreshRequested = 1;
     if (g_BestPaths.empty())
         return;

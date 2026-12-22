@@ -49,16 +49,16 @@
 #include "Decomp/DecompStrings.h"
 
 // --- Globals ---
-int g_NavMapFilterMode = NAV_MAP_FILTER_PHYSICAL;
-int g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_NEUTRAL;
-unsigned char g_NavMapNoBestPath = 0;
+NavMapFilterMode g_NavMapFilterMode = NAV_MAP_FILTER_PHYSICAL;
+NavMapZoneFilter g_NavMapZoneFilter = NAV_MAP_ZONE_FILTER_NEUTRAL;
+bool g_NavMapNoBestPath = false;
 std::vector<NavMapGroupMember> g_NavMapGroupPositions;
 unsigned g_NavMapRequestedSystem = 0;
 Vector g_NavMapRequestedPos = {0.0f, 0.0f, 0.0f};
-unsigned char g_NavMapRequestedPosFlag = 0;
+bool g_NavMapRequestedPosFlag = false;
 float g_NavMapScreenRectOffset[3] = {0.005f, 0.048f, 0.0f};
-unsigned char g_NavMapRouteChanged = 0;
-unsigned char g_NavMapShowLabels = 1;
+bool g_NavMapRouteChanged = false;
+bool g_NavMapShowLabels = true;
 // Decomp-only: switches of the console's show command (NNNavMap.h).
 bool g_NavMapHouseLabels = true;
 bool g_NavMapZoneBandFilter = true;
@@ -418,8 +418,8 @@ namespace
 NavMapItem::NavMapItem()
     : System(nullptr)
     , Label(nullptr)
-    , LabelStarred(0)
-    , LabelCrowded(0)
+    , LabelStarred(false)
+    , LabelCrowded(false)
 {
 }
 
@@ -453,18 +453,18 @@ CNNNavMap::CNNNavMap()
     m_HoveredObjective = NO_HOVERED_OBJECTIVE;
 
     m_ZoomScale = 1.0f;
-    m_InitialShowDone = 0;
+    m_InitialShowDone = false;
     m_PlayerItem = nullptr;
     m_ViewMode = NAV_MAP_VIEW_SYSTEM;
-    m_MouseDown = 0;
-    m_Dragging = 0;
+    m_MouseDown = false;
+    m_Dragging = false;
     m_TeleportArmed = false;
-    m_Transition = 0;
+    m_Transition = false;
     m_PendingSystem = nullptr;
-    m_SystemViewPending = 0;
-    m_DrawnOnce = 0;
+    m_SystemViewPending = false;
+    m_DrawnOnce = false;
     m_CurrentSystem = nullptr;
-    m_ObjectToolsShown = 0;
+    m_ObjectToolsShown = false;
     m_ObjectiveFirstRow = 0;
 
     for (int index = 0; index < WAYPOINT_SLOTS; ++index)
@@ -487,21 +487,21 @@ CNNNavMap::CNNNavMap()
     m_MapExtentX = 112000.0f;
     m_MapExtentZ = 112000.0f;
     m_BlinkTimer = 0.0f;
-    m_Blink = 0;
+    m_Blink = false;
     m_SolarTypeMask = NAV_MAP_SOLAR_TYPES;
-    m_ResourcesLoaded = 0;
-    m_DebugShowAll = 0;
+    m_ResourcesLoaded = false;
+    m_DebugShowAll = false;
     // freelancer.ini [Developer] nav_map_zone_outlines (0 when absent).
     m_DrawZoneOutlines = g_DevNavMapZoneOutlines;
-    m_ViewSwitch = 0;
-    m_SidePanelsOpen = 0;
+    m_ViewSwitch = false;
+    m_SidePanelsOpen = false;
     m_PulseTimer = 0;
     m_PulseIndex = -1;
     m_ZoomDistance = 1.0f;
-    m_BestPathObjectives = 1;
-    m_ItemClamped = 0;
+    m_BestPathObjectives = true;
+    m_ItemClamped = false;
 
-    g_NavMapNoBestPath = 0;
+    g_NavMapNoBestPath = false;
 
     m_TradeLaneCachePan = {0.0f, 0.0f, 0.0f};
     m_NoBestPathTimer = 0.0f;
@@ -524,7 +524,7 @@ CNNNavMap::CNNNavMap()
     m_ShadeCacheSystem = 0;
     m_ShadeCacheZoneFilter = -1;
     m_ShadeCacheFilterMode = -1;
-    m_Briefing = 0;
+    m_Briefing = false;
 
     // In multiplayer ask the server for the group positions.
     if (!SinglePlayer())
@@ -576,10 +576,10 @@ CNNNavMap::CNNNavMap()
 
     m_FilterModeBeforeInfoCard = NAV_MAP_FILTER_PHYSICAL;
     m_SystemScale = 1.0f;
-    g_NavMapRouteChanged = 0;
-    m_BaseListBuilt = 0;
+    g_NavMapRouteChanged = false;
+    m_BaseListBuilt = false;
     m_BaseListFirstRow = 0;
-    m_BaseListByBase = 1;
+    m_BaseListByBase = true;
 }
 
 // Free the remaining links and items and release the shared drawing interfaces.
@@ -660,7 +660,7 @@ bool CNNNavMap::HitTest(Vector const* ray)
 {
     if (CWinControl::HitTest(ray))
         return true;
-    if (m_SidePanelsOpen == 0)
+    if (!m_SidePanelsOpen)
         return false;
 
     Transform xform;
@@ -747,7 +747,7 @@ bool CNNNavMap::Create(CWin3D* newParent, void* data)
 
     // Briefing only -- no close button, the briefing text and the
     // continue button, and the USER_CANCEL event.
-    if (m_Briefing != 0)
+    if (m_Briefing)
     {
         m_CloseButton->HideAndDeactivate();
         {
@@ -1277,9 +1277,9 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
                 m_BaseListFilter->Show();
                 m_MineableFilter->Show();
 
-                unsigned char const noZones = m_MissionZoneIDs.empty() ? 1 : 0;
+                bool const noZones = m_MissionZoneIDs.empty();
                 m_MissionFilter->SetProperty(WIN_PROP_HIDE, noZones, 0);
-                if (noZones != 0 && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
+                if (noZones && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
                     SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
 
                 if (g_NavMapFilterMode == NAV_MAP_FILTER_POLITICAL || g_NavMapFilterMode == NAV_MAP_FILTER_PATROL)
@@ -1319,7 +1319,7 @@ bool CNNNavMap::ProcessMessage(unsigned msg, unsigned param2, unsigned param3)
 // Retail: 0x0049e190
 bool CNNNavMap::OnEvent(unsigned msgID)
 {
-    if (msgID == USER_CANCEL && m_Briefing != 0)
+    if (msgID == USER_CANCEL && m_Briefing)
     {
         RequestMissionBriefingContinue();
         ProcessMessage(WIN_MSG_HIDE, 0, 0);
@@ -1335,9 +1335,9 @@ bool CNNNavMap::OnEvent(unsigned msgID)
 // Retail: 0x00490cd0
 void CNNNavMap::LoadMapResources()
 {
-    if (m_ResourcesLoaded != 0)
+    if (m_ResourcesLoaded)
         return;
-    m_ResourcesLoaded = 1;
+    m_ResourcesLoaded = true;
 
     m_ZoomedMapMesh.LoadFromPath("Interface\\NeuroNet\\NavMap\\NewNavMap\\zoomedmap_liberty.3db", 0,
                                true);
@@ -1388,9 +1388,9 @@ void CNNNavMap::LoadMapResources()
 // Retail: 0x00491100
 void CNNNavMap::InitialShow()
 {
-    if (m_InitialShowDone != 0)
+    if (m_InitialShowDone)
         return;
-    m_InitialShowDone = 1;
+    m_InitialShowDone = true;
 
     LoadMapResources();
     m_PanOffset = {0.0f, 0.0f, 0.0f};
@@ -1407,8 +1407,8 @@ void CNNNavMap::InitialShow()
         {
             m_CurrentSystem = Universe::GetSystem(GetPlayerStarSystemID());
         }
-        m_DrawnOnce = 0;
-        m_SystemViewPending = 1;
+        m_DrawnOnce = false;
+        m_SystemViewPending = true;
 
         RefreshSystemName();
     }
@@ -1519,14 +1519,14 @@ void CNNNavMap::RefreshItemVisit(NavMapItem* item)
         return;
 
     item->Visit |= GetPlayerVisitFlags(item->ID);
-    item->Shown = (unsigned char)(item->Visit & VISIT_SHOWN);
-    if (m_DebugShowAll != 0)
-        item->Shown = 1;
+    item->Shown = (item->Visit & VISIT_SHOWN) != 0;
+    if (m_DebugShowAll)
+        item->Shown = true;
 }
 
 // The map owns the new item only if its mesh file exists.
 // Retail: 0x00491f90
-NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, float size,
+NavMapItem* CNNNavMap::AddItem(NavMapItemKind kind, int type, float x, float y, float z, float size,
                                      char const* meshName, int stridName, int idsInfo,
                                      float heading, unsigned id, unsigned char visit)
 {
@@ -1540,7 +1540,7 @@ NavMapItem* CNNNavMap::AddItem(int kind, int type, float x, float y, float z, fl
     item->Heading = heading;
     item->IDsInfo = idsInfo;
     item->ID = id;
-    item->Shown = 1;
+    item->Shown = true;
     item->Variant = 0;
     item->Ordinal = 0;
     item->RestSize = size;
@@ -1579,9 +1579,9 @@ void NavMapPostPendingOpen()
 
 // Save the focus for the next map opening. A system match only changes the system ID.
 // Retail: 0x004a2aa0
-void NavMapRequestFocus(unsigned id, unsigned char zoneFlag)
+void NavMapRequestFocus(unsigned id, bool zoneFlag)
 {
-    if (zoneFlag != 0)
+    if (zoneFlag)
     {
         // Every system's zone list.
         for (Universe::ISystem* system = Universe::GetFirstSystem(); system != nullptr;
@@ -1600,7 +1600,7 @@ void NavMapRequestFocus(unsigned id, unsigned char zoneFlag)
                 float const z = pos.z;
                 unsigned const systemID = system->GetID();
                 g_NavMapRequestedPos = {x, y, z};
-                g_NavMapRequestedPosFlag = 1;
+                g_NavMapRequestedPosFlag = true;
                 g_NavMapRequestedSystem = systemID;
                 return;
             }
@@ -1632,7 +1632,7 @@ void NavMapRequestFocus(unsigned id, unsigned char zoneFlag)
             float const z = object.Pos.z;
             unsigned const systemID = system->GetID();
             g_NavMapRequestedPos = {x, y, z};
-            g_NavMapRequestedPosFlag = 1;
+            g_NavMapRequestedPosFlag = true;
             g_NavMapRequestedSystem = systemID;
             return;
         }

@@ -332,7 +332,7 @@ void CNNNavMap::Draw()
     }
 
     // The briefing's three.
-    if (m_Briefing != 0)
+    if (m_Briefing)
     {
         m_MissionBriefingText->Draw();
         m_ContinueButton->Draw();
@@ -361,7 +361,7 @@ void CNNNavMap::Draw()
     // Flush the overlay batches while the panels slide, or while they
     // are shut with the clear-all button up.
     if (CButtonMover::IsActive() ||
-        (m_SidePanelsOpen == 0 && m_ClearAllWaypointsButton->HasFlag(WIN3D_VISIBLE)))
+        (!m_SidePanelsOpen && m_ClearAllWaypointsButton->HasFlag(WIN3D_VISIBLE)))
         Win3DFlushBeforeOverlayDraw();
 
     CWinControl::DrawStaticMesh();
@@ -386,7 +386,7 @@ void CNNNavMap::Draw()
     Win3DSetViewportRect(left, surfaceHeight - top - height, width, height, __FILE__, __LINE__);
     Win3DApplyCamera(AsCamera(&m_Camera));
 
-    int const filterMode = g_NavMapFilterMode;
+    NavMapFilterMode const filterMode = g_NavMapFilterMode;
     if (filterMode != NAV_MAP_FILTER_INFO_CARD && filterMode != NAV_MAP_FILTER_BASE_LIST && filterMode != NAV_MAP_FILTER_LEGEND)
     {
         // The map meshes by view -- the flat one on the universe view,
@@ -432,12 +432,12 @@ void CNNNavMap::Draw()
             for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
             {
                 NavMapItem* const item = *it;
-                if (item->Shown == 0)
+                if (!item->Shown)
                     continue;
 
                 // Out of a transition, the system view drops the small
                 // ones and the zoomed view the ones away from the pan.
-                if (m_Transition == 0)
+                if (!m_Transition)
                 {
                     if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
                     {
@@ -462,20 +462,20 @@ void CNNNavMap::Draw()
 
                 // Once drawn, the blink hides the player marker and the targeted star (a
                 // NAV_MAP_ITEM_SOLAR with the target's id).
-                if (m_DrawnOnce != 0)
+                if (m_DrawnOnce)
                 {
-                    if (item->Kind == NAV_MAP_ITEM_PLAYER && m_Blink != 0)
+                    if (item->Kind == NAV_MAP_ITEM_PLAYER && m_Blink)
                         continue;
-                    if (item->Kind == NAV_MAP_ITEM_SOLAR && m_Blink != 0 && item->ID == targetID)
+                    if (item->Kind == NAV_MAP_ITEM_SOLAR && m_Blink && item->ID == targetID)
                         continue;
                 }
 
                 // The waypoint and best-path markers are drawn with
                 // their numbers once drawn; an unlisted best-path stop not at all.
                 int const number = item->Variant;
-                if (m_DrawnOnce != 0 && item->Kind == NAV_MAP_ITEM_BEST_PATH && number == NavMapItem::UNLISTED_STOP)
+                if (m_DrawnOnce && item->Kind == NAV_MAP_ITEM_BEST_PATH && number == NavMapItem::UNLISTED_STOP)
                     continue;
-                if (m_DrawnOnce == 0 || (item->Kind != NAV_MAP_ITEM_WAYPOINT && item->Kind != NAV_MAP_ITEM_BEST_PATH))
+                if (!m_DrawnOnce || (item->Kind != NAV_MAP_ITEM_WAYPOINT && item->Kind != NAV_MAP_ITEM_BEST_PATH))
                 {
                     // The transform is read (unused), then the draw.
                     engine->GetInstanceTransform(item->Mesh.EngineInstance);
@@ -571,7 +571,7 @@ void CNNNavMap::Draw()
 
     // A view switch fades the zoomed map in (its alpha from the
     // transition's ease), the tint put back to white after.
-    if (m_ViewSwitch != 0)
+    if (m_ViewSwitch)
     {
         int const whole = (int)((double)m_TransitionEase *
                                            (double)NAV_MAP_COLOR_BYTE_SCALE);
@@ -595,13 +595,13 @@ void CNNNavMap::Draw()
 
     // The labels (not on the universe view, with the label toggle on),
     // then a flush when the option bridge shows.
-    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && g_NavMapShowLabels != 0)
+    if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && g_NavMapShowLabels)
         DrawLabels();
     if (m_OptionBridge->HasFlag(WIN3D_VISIBLE))
         Win3DFlushBeforeOverlayDraw();
 
     // The first drawn frame -- Update may now build the pending system view.
-    m_DrawnOnce = 1;
+    m_DrawnOnce = true;
 
     // The tool controls, then the grid letters and numbers.
     for (int index = 0; tools[index] != nullptr; ++index)
@@ -658,11 +658,11 @@ void CNNNavMap::Draw()
             scroll->Draw();
 
         // The two column titles -- the sorted one amber (m_BaseListByBase
-        // 1: bases), the other pulsed under the ray.
+        // set: bases), the other pulsed under the ray.
         if (m_BaseTitleText != nullptr && m_BaseTitleText->HasFlag(WIN3D_VISIBLE))
         {
             ColorRGBA8 colour = g_NNPaletteCyan;
-            if (m_BaseListByBase != 0)
+            if (m_BaseListByBase)
             {
                 colour = g_NNPaletteAmber;
             }
@@ -678,7 +678,7 @@ void CNNNavMap::Draw()
         if (m_SystemTitleText != nullptr && m_SystemTitleText->HasFlag(WIN3D_VISIBLE))
         {
             ColorRGBA8 colour = g_NNPaletteCyan;
-            if (m_BaseListByBase == 0)
+            if (!m_BaseListByBase)
             {
                 colour = g_NNPaletteAmber;
             }
@@ -694,7 +694,7 @@ void CNNNavMap::Draw()
     }
 
     // The legend's five labels, else the system's name outside the info-card / base-list modes.
-    int const modeNow = g_NavMapFilterMode;
+    NavMapFilterMode const modeNow = g_NavMapFilterMode;
     if (modeNow == NAV_MAP_FILTER_LEGEND)
     {
         for (int index = 0; index < LEGEND_LABELS; ++index)
@@ -749,7 +749,7 @@ void CNNNavMap::DrawJumpLinks()
 void CNNNavMap::DrawRouteLines()
 {
     // Only once Draw has run and not on the universe view.
-    if (m_DrawnOnce == 0 || m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
+    if (!m_DrawnOnce || m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
         return;
 
     // The line state, the waypath texture bound, white, one list.
@@ -770,7 +770,7 @@ void CNNNavMap::DrawRouteLines()
         NavMapItem* to = nullptr;
         if (index == -1)
         {
-            if (m_WaypointItems[0] == nullptr || m_WaypointItems[0]->Shown == 0)
+            if (m_WaypointItems[0] == nullptr || !m_WaypointItems[0]->Shown)
                 continue;
             unsigned const systemID = m_CurrentSystem->GetID();
             if (GetPlayerStarSystemID() != systemID)
@@ -784,7 +784,7 @@ void CNNNavMap::DrawRouteLines()
             if (from == nullptr)
                 continue;
             to = m_WaypointItems[index + 1];
-            if (to == nullptr || from->Shown == 0 || to->Shown == 0)
+            if (to == nullptr || !from->Shown || !to->Shown)
                 continue;
         }
         Vector fromPos = *from->Mesh.GetPosition();
@@ -803,7 +803,7 @@ void CNNNavMap::DrawRouteLines()
         NavMapItem* to = nullptr;
         if (index == -1)
         {
-            if (m_BestPathItems[0] == nullptr || m_BestPathItems[0]->Shown == 0)
+            if (m_BestPathItems[0] == nullptr || !m_BestPathItems[0]->Shown)
                 continue;
             from = m_PlayerItem;
             to = m_BestPathItems[0];
@@ -814,7 +814,7 @@ void CNNNavMap::DrawRouteLines()
             if (from == nullptr)
                 continue;
             to = m_BestPathItems[index + 1];
-            if (to == nullptr || from->Shown == 0 || to->Shown == 0)
+            if (to == nullptr || !from->Shown || !to->Shown)
                 continue;
         }
         Vector fromPos = *from->Mesh.GetPosition();
@@ -836,7 +836,7 @@ void CNNNavMap::DrawRouteLines()
 void CNNNavMap::DrawLabels()
 {
     // Not in the info-card / legend / base-list modes.
-    int const mode = g_NavMapFilterMode;
+    NavMapFilterMode const mode = g_NavMapFilterMode;
     if (mode == NAV_MAP_FILTER_LEGEND || mode == NAV_MAP_FILTER_INFO_CARD || mode == NAV_MAP_FILTER_BASE_LIST)
         return;
 
@@ -864,7 +864,7 @@ void CNNNavMap::DrawLabels()
     // The idle colour; while a transition runs into this view (or into
     // the universe view) its alpha byte fades out with the ease.
     ColorRGBA8 colour = g_NNPaletteCyan;
-    if (m_Transition != 0 && (m_TransitionView == NAV_MAP_VIEW_UNIVERSE || m_ViewMode == m_TransitionView))
+    if (m_Transition && (m_TransitionView == NAV_MAP_VIEW_UNIVERSE || m_ViewMode == m_TransitionView))
     {
         double const fade = (NAV_MAP_ONE - (double)m_TransitionEase) * NAV_MAP_BYTE_MAX;
         colour.a = (unsigned char)(int)fade; // truncated, low byte
@@ -873,10 +873,10 @@ void CNNNavMap::DrawLabels()
 
     // The zoomed view (or a transition into it) starts every label
     // uncrowded.
-    if ((m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE) || (m_Transition != 0 && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED))
+    if ((m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE) || (m_Transition && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED))
     {
         for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
-            (*it)->LabelCrowded = 0;
+            (*it)->LabelCrowded = false;
     }
 
     // Three passes over the named, shown objects (NAV_MAP_ITEM_SOLAR) by type --
@@ -888,7 +888,7 @@ void CNNNavMap::DrawLabels()
         for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
         {
             NavMapItem* const item = *it;
-            if (item->StridName == 0 || item->Shown == 0 || item->Kind != NAV_MAP_ITEM_SOLAR ||
+            if (item->StridName == 0 || !item->Shown || item->Kind != NAV_MAP_ITEM_SOLAR ||
                 ((unsigned)item->Type & passMasks[pass]) == 0)
                 continue;
             EnsureItemLabel(font, item);
@@ -927,7 +927,7 @@ void CNNNavMap::EnsureItemLabel(IFont* font, NavMapItem* item)
     item->LabelStarred = item->LabelCrowded;
     if (GetIDsStringWWithRawFallback((unsigned)item->StridName, name, (int)_countof(name)) == 0)
         name[0] = 0;
-    if (item->LabelStarred != 0)
+    if (item->LabelStarred)
     {
         wcscpy(g_NNTextScratchB, L"*");
         wcscat(g_NNTextScratchB, name);
@@ -957,7 +957,7 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
     float const depth = m_MapLabelOrigin.z;
 
     bool const zoomed = (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_UNIVERSE) ||
-                         (m_Transition != 0 && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED);
+                         (m_Transition && m_TransitionView == NAV_MAP_VIEW_SYSTEM_ZOOMED);
     float x = 0.0f;
     float y = 0.0f;
     if (zoomed)
@@ -1032,7 +1032,7 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
             if ((double)y + (double)height < (double)rect.y)
                 continue;
             if (rect.Item != nullptr)
-                rect.Item->LabelCrowded = 1;
+                rect.Item->LabelCrowded = true;
         }
         return;
     }
@@ -1239,7 +1239,7 @@ void CNNNavMap::DrawGroupMarkers()
     // a transition the ease between the start and end distances' values.
     double const ship = (double)m_ShipMarkerSize;
     double size = 0.0;
-    if (m_Transition != 0)
+    if (m_Transition)
     {
         double startDiv = (double)m_MapExtentX / (double)m_ZoomDistance * 0.5;
         if (startDiv < 1.0)

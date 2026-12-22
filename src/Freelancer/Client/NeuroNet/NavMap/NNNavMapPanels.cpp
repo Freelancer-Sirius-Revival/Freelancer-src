@@ -69,7 +69,7 @@ void CNNNavMap::BuildJumpLinks()
     for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
         NavMapItem* const from = *it;
-        if (from->Shown == 0 || (from->Type & OBJ_SUN) == 0)
+        if (!from->Shown || (from->Type & OBJ_SUN) == 0)
             continue;
 
         Universe::ISystem const* const system = from->System;
@@ -89,7 +89,7 @@ void CNNNavMap::BuildJumpLinks()
                  ++toIt)
             {
                 NavMapItem* const to = *toIt;
-                if (to->Shown == 0 || (to->Type & OBJ_SUN) == 0)
+                if (!to->Shown || (to->Type & OBJ_SUN) == 0)
                     continue;
                 if (to->System->GetID() == connection.GotoSystemID)
                     AddJumpLink(from, to);
@@ -111,7 +111,7 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
             return;
         if (existing->From == to && existing->To == from)
         {
-            existing->BothWays = 1;
+            existing->BothWays = true;
             return;
         }
     }
@@ -119,7 +119,7 @@ void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
     NavMapJumpLink* const link = static_cast<NavMapJumpLink*>(operator new(sizeof(NavMapJumpLink)));
     link->From = from;
     link->To = to;
-    link->BothWays = 0;
+    link->BothWays = false;
     link->Kind = NAV_MAP_LINK_PLAIN;
 
     // Both ends on the best path (a best-path waypoint's system, or the
@@ -293,11 +293,11 @@ void CNNNavMap::RefreshMissionInfo()
     }
 
     // The abort button is hidden for routes of kind 7 and 8.
-    unsigned char hideAbort = 1;
+    bool hideAbort = true;
     BestPath const* const first = BestPathGetFirst();
     if (first != nullptr && first->MissionType != RM_MISSION_TYPE_SCRIPTED &&
         first->MissionType != RM_MISSION_TYPE_UNKNOWN_8)
-        hideAbort = 0;
+        hideAbort = false;
     m_AbortMissionButton->SetProperty(WIN_PROP_HIDE, hideAbort, 0);
     m_AbortMissionText->SetProperty(WIN_PROP_HIDE, hideAbort, 0);
 }
@@ -314,17 +314,17 @@ void CNNNavMap::HideObjectTools()
     m_SelectObjectButton->Hide();
     m_ClearWaypointButton->Hide();
     m_OptionBridge->Hide();
-    m_ObjectToolsShown = 0;
+    m_ObjectToolsShown = false;
 }
 
 // Refresh the visible rows and scroll range from player waypoints or listed best-path stops.
 // Retail: 0x0049f7a0
 void CNNNavMap::RefreshObjectives()
 {
-    g_NavMapRouteChanged = 0;
+    g_NavMapRouteChanged = false;
     int row = 0;
 
-    if (m_BestPathObjectives == 0)
+    if (!m_BestPathObjectives)
     {
         // The player's waypoints -- the scroll range, and the first row
         // back to 0 when it ran past the end.
@@ -453,10 +453,10 @@ void CNNNavMap::RefreshObjectives()
 
 // Restore controls hidden by the previous mode before applying the new filter.
 // Retail: 0x004a0220
-void CNNNavMap::SetFilterMode(int mode)
+void CNNNavMap::SetFilterMode(NavMapFilterMode mode)
 {
     // The known-base rows (and their titles) are clickable only in the base-list mode.
-    uintptr_t const baseList = mode == NAV_MAP_FILTER_BASE_LIST ? 1 : 0;
+    bool const baseList = mode == NAV_MAP_FILTER_BASE_LIST;
     for (int index = 0; index < BASE_LIST_ROWS; ++index)
     {
         m_BaseTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, baseList, 0);
@@ -554,11 +554,11 @@ void CNNNavMap::RefreshMissionZones()
 
     // In the system view (and with no transition running) the mission
     // filter shows only with zones; the mission mode falls back to physical without them.
-    if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE || m_Transition != 0)
+    if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE || m_Transition)
         return;
 
-    unsigned char const noZones = m_MissionZoneIDs.empty() ? 1 : 0;
+    bool const noZones = m_MissionZoneIDs.empty();
     m_MissionFilter->SetProperty(WIN_PROP_HIDE, noZones, 0);
-    if (noZones != 0 && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
+    if (noZones && g_NavMapFilterMode == NAV_MAP_FILTER_MISSION)
         SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
 }

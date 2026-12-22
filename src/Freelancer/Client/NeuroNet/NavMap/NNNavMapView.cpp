@@ -81,7 +81,7 @@ namespace
 
 // Scale the pan by the current zoom and quantise the mesh alpha through a byte.
 // Retail: 0x004963d0
-void CNNNavMap::SetMapMeshTransform(int view, float alpha)
+void CNNNavMap::SetMapMeshTransform(NavMapView view, float alpha)
 {
     IEngine* const engine = DALib::g_Engine;
     double const zoom = (double)m_ZoomScale;
@@ -140,7 +140,7 @@ void CNNNavMap::PlaceGridLabels()
     float toX = 0.0f;
     float toY = 0.0f;
 
-    if (m_Transition != 0)
+    if (m_Transition)
     {
         ease = m_TransitionEase;
         if (m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
@@ -241,7 +241,7 @@ void CNNNavMap::ZoomToClick()
     m_TransitionTime = 0.0f;
     m_TransitionStart.x = m_PanOffset.x;
     m_TransitionStart.y = m_PanOffset.y;
-    m_Transition = 1;
+    m_Transition = true;
     m_TransitionView = NAV_MAP_VIEW_SYSTEM_ZOOMED;
     m_TransitionDuration = g_NavMapZoomInSeconds;
     m_TransitionStart.z = m_PanOffset.z;
@@ -292,16 +292,16 @@ void CNNNavMap::EnterSystemView()
     m_UniverseButton->Show();
 
     // The row hides with no system or one of the four hidden ones.
-    unsigned char hidden = 1;
+    bool hidden = true;
     if (m_CurrentSystem != nullptr)
     {
         unsigned const id = m_CurrentSystem->GetID();
-        hidden = 0;
+        hidden = false;
         for (int index = 0; index < SKIPPED_SYSTEMS; ++index)
         {
             if (m_SkipSystemIDs[index] == id)
             {
-                hidden = 1;
+                hidden = true;
                 break;
             }
         }
@@ -315,7 +315,7 @@ void CNNNavMap::EnterSystemView()
 
     // The mission filter needs mission zones (a null vector counts as
     // none).
-    unsigned const noMission = (m_MissionZoneIDs.empty() || hidden != 0) ? 1u : 0u;
+    bool const noMission = m_MissionZoneIDs.empty() || hidden;
     m_MissionFilter->SetProperty(WIN_PROP_HIDE, noMission, 0);
 
     // The political sub-filters only in the political and patrol modes.
@@ -445,37 +445,37 @@ void CNNNavMap::SyncSidePanels()
                                      m_AbortYesButton,          m_AbortYesText,
                                      m_AbortNoButton,           m_AbortNoText,
                                      nullptr};
-    unsigned char anyShown = 0;
+    bool anyShown = false;
     for (int index = 0; controls[index] != nullptr; ++index)
     {
         if (controls[index]->HasFlag(WIN3D_VISIBLE))
         {
-            anyShown = 1;
+            anyShown = true;
             break;
         }
     }
 
     // The objective rows (each null-tested), then the info text (not).
-    if (anyShown == 0)
+    if (!anyShown)
     {
         for (int index = 0; index < OBJECTIVE_ROWS; ++index)
         {
             CWinControl* const objective = m_MissionObjective[index];
             if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE))
             {
-                anyShown = 1;
+                anyShown = true;
                 break;
             }
             CWinControl* const text = m_ObjectiveText[index];
             if (text != nullptr && text->HasFlag(WIN3D_VISIBLE))
             {
-                anyShown = 1;
+                anyShown = true;
                 break;
             }
         }
     }
-    if (anyShown == 0 && m_InfoText->HasFlag(WIN3D_VISIBLE))
-        anyShown = 1;
+    if (!anyShown && m_InfoText->HasFlag(WIN3D_VISIBLE))
+        anyShown = true;
 
     if (anyShown != m_SidePanelsOpen)
         SlideSidePanels(anyShown);
@@ -483,7 +483,7 @@ void CNNNavMap::SyncSidePanels()
 
 // Move both panel backgrounds and their controls together over SIDE_PANEL_SLIDE_SECONDS.
 // Retail: 0x004a0a70
-void CNNNavMap::SlideSidePanels(unsigned char open)
+void CNNNavMap::SlideSidePanels(bool open)
 {
     if (open == m_SidePanelsOpen)
         return;
@@ -498,7 +498,7 @@ void CNNNavMap::SlideSidePanels(unsigned char open)
     Vector const leftIn = {0.657f, -0.23f, -0.22f};
     Vector const rightIn = {0.19f, -0.23f, -0.22f};
     Vector const rightOut = {0.585f, -0.23f, -0.22f};
-    if (open != 0)
+    if (open)
     {
         CButtonMover::AddButton(m_LeftWindow, &leftOut, &leftIn);
         CButtonMover::AddButton(m_RightWindow, &rightIn, &rightOut);
@@ -555,7 +555,7 @@ void CNNNavMap::SlideSidePanels(unsigned char open)
         NavMapSlide const& slide = slides[index];
         Vector const off = {slide.OffX, slide.y, 0.0f};
         Vector const on = {slide.OnX, slide.y, 0.0f};
-        if (open != 0)
+        if (open)
             CButtonMover::AddButton(slide.Control, &off, &on);
         else
             CButtonMover::AddButton(slide.Control, &on, &off);

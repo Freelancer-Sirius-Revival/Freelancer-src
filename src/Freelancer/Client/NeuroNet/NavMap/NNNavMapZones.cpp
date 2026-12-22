@@ -328,7 +328,7 @@ namespace
         return ((flags | own) & bit) != 0;
     }
 
-    bool ShadeZoneQualifies(Universe::IZone const* zone, int population, int filterMode,
+    bool ShadeZoneQualifies(Universe::IZone const* zone, int population, NavMapFilterMode filterMode,
                             std::vector<unsigned> const& missionZoneIDs, int missionZoneCount)
     {
         if (filterMode == NAV_MAP_FILTER_POLITICAL)
@@ -419,7 +419,7 @@ namespace
 void CNNNavMap::DrawZoneShading()
 {
     // Only in the political, patrol, mission and mineable modes.
-    int const mode = g_NavMapFilterMode;
+    NavMapFilterMode const mode = g_NavMapFilterMode;
     if (mode != NAV_MAP_FILTER_POLITICAL && mode != NAV_MAP_FILTER_PATROL && mode != NAV_MAP_FILTER_MISSION && mode != NAV_MAP_FILTER_MINEABLE)
         return;
     bool const rebuilt = BuildZoneShading();
@@ -485,7 +485,7 @@ bool CNNNavMap::BuildZoneShading()
             if (!ShadeZoneQualifies(zone, population, g_NavMapFilterMode, m_MissionZoneIDs,
                                     missionZoneCount))
                 continue;
-            if (m_DebugShowAll != 0 || IsZoneVisited(zone, VISIT_SHOWN))
+            if (m_DebugShowAll || IsZoneVisited(zone, VISIT_SHOWN))
                 ++count;
         }
         if (count == m_ShadeZoneCount)
@@ -514,7 +514,7 @@ bool CNNNavMap::BuildZoneShading()
         if (!ShadeZoneQualifies(zone, population, g_NavMapFilterMode, m_MissionZoneIDs,
                                 missionZoneCount))
             continue;
-        if (m_DebugShowAll == 0 && !IsZoneVisited(zone, VISIT_SHOWN))
+        if (!m_DebugShowAll && !IsZoneVisited(zone, VISIT_SHOWN))
             continue;
 
         // The population's feeling towards the player, weighted.
@@ -548,10 +548,10 @@ bool CNNNavMap::BuildZoneShading()
         // NAV_MAP_ZONE_FILTER_NEUTRAL: neither hostile nor friendly; NAV_MAP_ZONE_FILTER_HOSTILE: at
         // or below -0.6; NAV_MAP_ZONE_FILTER_FRIENDLY: at or above 0.6. Decomp-only: without
         // g_NavMapZoneBandFilter every zone stays.
-        int const mode = g_NavMapFilterMode;
+        NavMapFilterMode const mode = g_NavMapFilterMode;
         if (g_NavMapZoneBandFilter && (mode == NAV_MAP_FILTER_POLITICAL || mode == NAV_MAP_FILTER_PATROL))
         {
-            int const zoneFilter = g_NavMapZoneFilter;
+            NavMapZoneFilter const zoneFilter = g_NavMapZoneFilter;
             if (zoneFilter == NAV_MAP_ZONE_FILTER_NEUTRAL)
             {
                 if (!(feel > NAV_MAP_HOSTILE_FEEL))
@@ -631,7 +631,7 @@ bool CNNNavMap::BuildZoneShading()
             // caps as 16-point rings with their centres (38 points). In the zoomed view (or a
             // transition) the radius shrinks with the zoom.
             size.y = static_cast<float>((double)size.y * 0.5);
-            if (m_Transition != 0 || m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
+            if (m_Transition || m_ViewMode == NAV_MAP_VIEW_SYSTEM_ZOOMED)
             {
                 double const shrink = ((double)m_ZoomScale - 1.0) *
                                       (double)NAV_MAP_LANE_WIDTH_PER_ZOOM;
@@ -851,7 +851,7 @@ bool CNNNavMap::BuildTerrainPatches()
             Universe::IZone const* const zone = m_MapZones[(size_t)index];
             if ((zone->GetProperties() & (Universe::ZONE_PROP_OBJECT_ZONE | Universe::ZONE_PROP_NEBULA | Universe::ZONE_PROP_EXCLUSION_ZONE)) == 0)
                 continue;
-            if (m_DebugShowAll != 0 || IsZoneVisited(zone, VISIT_SHOWN))
+            if (m_DebugShowAll || IsZoneVisited(zone, VISIT_SHOWN))
                 ++count;
         }
         if (count == m_TerrainZoneCount)
@@ -869,7 +869,7 @@ bool CNNNavMap::BuildTerrainPatches()
     m_TerrainVertexCount = 0;
     m_TerrainIndexCount = 0;
     m_TerrainPatchCount = 0;
-    int previousShape = TERRAIN_SHAPE_NONE;
+    TerrainShape previousShape = TERRAIN_SHAPE_NONE;
     NavMapTexVertex* vertex = m_TerrainVertices;
 
     for (int zoneIndex = 0; zoneIndex < zoneCount; ++zoneIndex)
@@ -878,12 +878,12 @@ bool CNNNavMap::BuildTerrainPatches()
         unsigned long const properties = zone->GetProperties();
         if ((properties & (Universe::ZONE_PROP_OBJECT_ZONE | Universe::ZONE_PROP_NEBULA | Universe::ZONE_PROP_EXCLUSION_ZONE)) == 0)
             continue;
-        if (m_DebugShowAll == 0 && !IsZoneVisited(zone, VISIT_SHOWN))
+        if (!m_DebugShowAll && !IsZoneVisited(zone, VISIT_SHOWN))
             continue;
 
         // The terrain texture by the first property bit; a nebula
         // zone takes its fog colour, brightened by 1.5 and clamped to 1.
-        int shape = TERRAIN_SHAPE_NONE;
+        TerrainShape shape = TERRAIN_SHAPE_NONE;
         bool noJitter = false;
         float colour[3] = {0.0f, 0.0f, 0.0f};
         if ((properties & 0x40) != 0)
@@ -943,7 +943,7 @@ bool CNNNavMap::BuildTerrainPatches()
         // Opaque, fading with the zoom during a transition, faint in
         // the zoomed view.
         int alpha = 0xff;
-        if (m_Transition != 0)
+        if (m_Transition)
             alpha = (int)((double)NAV_MAP_TERRAIN_ALPHA_SPAN /
                                          (double)m_ZoomScale +
                                      (double)NAV_MAP_TERRAIN_ALPHA_BASE);
@@ -1241,7 +1241,7 @@ void CNNNavMap::DrawZoneOutlines()
 {
     // Nothing unless m_DrawZoneOutlines, which the constructor takes from the freelancer.ini
     // [Developer] switch nav_map_zone_outlines. The original only ever stores zero to it.
-    if (m_DrawZoneOutlines == 0)
+    if (!m_DrawZoneOutlines)
         return;
 
     // Model-view transform with the map rotation moved to the zone depth and bound as it is (no

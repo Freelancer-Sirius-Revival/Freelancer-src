@@ -625,7 +625,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
 
                 // The zone the player is in.
                 Universe::IZone const* const zone = NavMapZoneAt(
-                    system, &player->GetPosition(), 1, 0, 0);
+                    system, &player->GetPosition(), true, false, false);
                 if (zone != nullptr)
                 {
                     // Its name after two line breaks, then its ids_info after an empty

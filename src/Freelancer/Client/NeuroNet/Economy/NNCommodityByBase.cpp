@@ -662,7 +662,7 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t control, uintptr_t p
         // Read before the close.
         unsigned const id = g_CommodityByBaseRows[m_FirstRow + line].SpaceObjectID;
         Close();
-        NavMapRequestFocus(id, 0);
+        NavMapRequestFocus(id, false);
         return 1;
     }
     return 0;

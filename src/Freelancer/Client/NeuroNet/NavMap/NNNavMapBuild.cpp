@@ -160,7 +160,7 @@ void CNNNavMap::AddPlayerMarker()
     m_PlayerItem = AddItem(NAV_MAP_ITEM_PLAYER, 0, pos.x, pos.y, pos.z, m_ShipMarkerSize, "NNM_SM_INFO_POSITION",
                          IDS_NAV_MAP_PLAYER_SHIP, 0, heading, 0, 0);
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && m_CurrentSystem->GetID() != GetPlayerStarSystemID())
-        m_PlayerItem->Shown = 0;
+        m_PlayerItem->Shown = false;
 
     // The ten waypoint markers, tinted with the pulse palette
     // colour and scaled to 0.6.
