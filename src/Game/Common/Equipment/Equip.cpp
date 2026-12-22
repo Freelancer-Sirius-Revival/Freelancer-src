@@ -60,15 +60,16 @@ namespace
     // Leave room for both the equipment ID and the archetype nickname.
     char s_IdentifyEquipmentBuf[192];
 
-    // The traverser keeps the CEquip* and this rescans from begin() past it, which finds the
-    // next element while the list is unchanged between calls. If `after` was erased, that list
-    // ends.
-    CEquip* NextMatching(std::list<CEquip*> const& list, CEquip* after, unsigned typeMask,
+    // The first item after `after`, or from the start of the list when `after` is null. An item
+    // that is no longer in the list ends the walk of that list.
+    template <typename Iterator>
+    CEquip* FindMatching(Iterator position, Iterator end, CEquip* after, unsigned typeMask,
                          bool includeDestroyed)
     {
         bool skip = after != nullptr;
-        for (CEquip* equip : list)
+        for (; position != end; ++position)
         {
+            CEquip* equip = *position;
             if (skip)
             {
                 if (equip == after)
@@ -86,27 +87,57 @@ namespace
         return nullptr;
     }
 
-    // NextMatching back to front, for EquipManager::ReverseTraverse.
-    CEquip* PrevMatching(std::list<CEquip*> const& list, CEquip* before, unsigned typeMask,
-                        bool includeDestroyed)
+    // One of the two lists that a walk visits.
+    struct WalkedList
     {
-        bool skip = before != nullptr;
-        for (auto it = list.rbegin(); it != list.rend(); ++it)
+        std::list<CEquip*> const& Items;
+        unsigned TypeMask;      // the types the list can hold
+        int State;              // EquipTraverser::State while the walk is in this list
+
+        bool IsSkipped(EquipTraverser const& walk) const
         {
-            CEquip* equip = *it;
-            if (skip)
-            {
-                if (equip == before)
-                    skip = false;
-                continue;
-            }
-            if (equip == nullptr)
-                continue;
-            if ((typeMask & equip->GetType()) == 0)
-                continue;
-            if (!includeDestroyed && equip->IsDestroyed())
-                continue;
-            return equip;
+            return Items.empty() || (walk.TypeMask & TypeMask) == 0;
+        }
+
+        CEquip* FindNext(EquipTraverser const& walk, bool backwards) const
+        {
+            bool const includeDestroyed = walk.IncludeDestroyed != 0;
+            if (backwards)
+                return FindMatching(Items.rbegin(), Items.rend(), walk.Current, walk.TypeMask, includeDestroyed);
+            return FindMatching(Items.begin(), Items.end(), walk.Current, walk.TypeMask, includeDestroyed);
+        }
+    };
+
+    // The next item of the two lists. After the last one the walk is reset and can start again;
+    // it is not reset when both lists are empty.
+    CEquip* WalkLists(EquipTraverser& walk, WalkedList const& first, WalkedList const& second, bool backwards)
+    {
+        if (first.Items.empty() && second.Items.empty())
+            return nullptr;
+
+        if (walk.State == EquipTraverser::STATE_START)
+        {
+            walk.State = first.IsSkipped(walk) ? EquipTraverser::STATE_SECOND_LIST : first.State;
+            walk.Current = nullptr;
+        }
+        if (walk.State == first.State)
+        {
+            walk.Current = first.FindNext(walk, backwards);
+            if (walk.Current != nullptr)
+                return walk.Current;
+            walk.State = EquipTraverser::STATE_SECOND_LIST;
+        }
+        if (walk.State == EquipTraverser::STATE_SECOND_LIST)
+        {
+            walk.State = second.IsSkipped(walk) ? EquipTraverser::STATE_START : second.State;
+            walk.Current = nullptr;
+        }
+        if (walk.State == second.State)
+        {
+            walk.Current = second.FindNext(walk, backwards);
+            if (walk.Current != nullptr)
+                return walk.Current;
+            walk.State = EquipTraverser::STATE_START;
         }
         return nullptr;
     }
@@ -786,126 +817,19 @@ CEquip const* EquipManager::FindFirst(unsigned typeMask) const
     return const_cast<EquipManager*>(this)->Traverse(walk);
 }
 
-// Visit the external list first. Finishing the internal list resets the walk for reuse.
+// The external list first.
 CEquip* EquipManager::Traverse(EquipTraverser& walk)
 {
-    if (m_External.empty() && m_Internal.empty())
-        return nullptr;
-
-    for (;;)
-    {
-        switch (walk.State)
-        {
-        case EquipTraverser::STATE_START:
-            if (m_External.empty() || (walk.TypeMask & EXTERNAL_LIST_MASK) == 0)
-            {
-                walk.State = EquipTraverser::STATE_SECOND_LIST;
-                walk.Current = nullptr;
-                continue;
-            }
-            walk.State = EquipTraverser::STATE_EXTERNAL;
-            walk.Current = nullptr;
-            break;
-        case EquipTraverser::STATE_EXTERNAL:
-            break;
-        case EquipTraverser::STATE_SECOND_LIST:
-            if (m_Internal.empty() || (walk.TypeMask & INTERNAL_LIST_MASK) == 0)
-            {
-                walk.State = EquipTraverser::STATE_START;
-                walk.Current = nullptr;
-                return nullptr;
-            }
-            walk.State = EquipTraverser::STATE_INTERNAL;
-            walk.Current = nullptr;
-            break;
-        case EquipTraverser::STATE_INTERNAL:
-            break;
-        default:
-            // Returns without resetting the state.
-            return nullptr;
-        }
-
-        std::list<CEquip*> const& list = (walk.State == EquipTraverser::STATE_EXTERNAL) ? m_External : m_Internal;
-        CEquip* found = NextMatching(list, walk.Current, walk.TypeMask,
-                                     walk.IncludeDestroyed != 0);
-        if (found != nullptr)
-        {
-            walk.Current = found;
-            return found;
-        }
-
-        if (walk.State == EquipTraverser::STATE_EXTERNAL)
-        {
-            walk.State = EquipTraverser::STATE_SECOND_LIST;
-            walk.Current = nullptr;
-            continue;
-        }
-        walk.State = EquipTraverser::STATE_START;
-        walk.Current = nullptr;
-        return nullptr;
-    }
+    return WalkLists(walk, {m_External, EXTERNAL_LIST_MASK, EquipTraverser::STATE_EXTERNAL},
+                     {m_Internal, INTERNAL_LIST_MASK, EquipTraverser::STATE_INTERNAL}, false);
 }
 
-// Walk each list backwards, starting with the internal list.
+// Each list from its end, the internal list first.
 // Retail: 0x0629b540
 CEquip* EquipManager::ReverseTraverse(EquipTraverser& walk)
 {
-    // Null only when both lists are empty, as in Traverse.
-    if (m_External.empty() && m_Internal.empty())
-        return nullptr;
-
-    for (;;)
-    {
-        switch (walk.State)
-        {
-        case EquipTraverser::STATE_START:
-            if (m_Internal.empty() || (walk.TypeMask & INTERNAL_LIST_MASK) == 0)
-            {
-                walk.State = EquipTraverser::STATE_SECOND_LIST;
-                walk.Current = nullptr;
-                continue;
-            }
-            walk.State = EquipTraverser::STATE_INTERNAL;
-            walk.Current = nullptr;
-            break;
-        case EquipTraverser::STATE_INTERNAL:
-            break;
-        case EquipTraverser::STATE_SECOND_LIST:
-            if (m_External.empty() || (walk.TypeMask & EXTERNAL_LIST_MASK) == 0)
-            {
-                walk.State = EquipTraverser::STATE_START;
-                walk.Current = nullptr;
-                return nullptr;
-            }
-            walk.State = EquipTraverser::STATE_EXTERNAL;
-            walk.Current = nullptr;
-            break;
-        case EquipTraverser::STATE_EXTERNAL:
-            break;
-        default:
-            // Returns without resetting the state.
-            return nullptr;
-        }
-
-        std::list<CEquip*> const& list = (walk.State == EquipTraverser::STATE_INTERNAL) ? m_Internal : m_External;
-        CEquip* found = PrevMatching(list, walk.Current, walk.TypeMask,
-                                     walk.IncludeDestroyed != 0);
-        if (found != nullptr)
-        {
-            walk.Current = found;
-            return found;
-        }
-
-        if (walk.State == EquipTraverser::STATE_INTERNAL)
-        {
-            walk.State = EquipTraverser::STATE_SECOND_LIST;
-            walk.Current = nullptr;
-            continue;
-        }
-        walk.State = EquipTraverser::STATE_START;
-        walk.Current = nullptr;
-        return nullptr;
-    }
+    return WalkLists(walk, {m_Internal, INTERNAL_LIST_MASK, EquipTraverser::STATE_INTERNAL},
+                     {m_External, EXTERNAL_LIST_MASK, EquipTraverser::STATE_EXTERNAL}, true);
 }
 
 // Retail: 0x0629b640
