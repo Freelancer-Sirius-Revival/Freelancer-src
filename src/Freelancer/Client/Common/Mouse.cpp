@@ -37,6 +37,7 @@
 #include <dinput.h>
 
 #include <list>
+#include <vector>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -173,8 +174,7 @@ namespace
         IDirectInputDevice8A* Device;
         unsigned char Flags;
         int AbsoluteBase[3];           // set by Acquire, absolute mode only
-        unsigned BufferSize;
-        DIDEVICEOBJECTDATA* Buffer;
+        std::vector<DIDEVICEOBJECTDATA> Buffer; // DirectInput's button and axis records
         DIMOUSESTATE2 State;
         unsigned DoubleClickTime;
         unsigned LastPressTime[MOUSE_BUTTON_COUNT];
@@ -186,8 +186,6 @@ namespace
             : DirectInput(nullptr)
             , Device(nullptr)
             , Flags(0)
-            , BufferSize(0)
-            , Buffer(nullptr)
         {
             Remainder[1] = 0.0f;
             Remainder[0] = 0.0f;
@@ -230,7 +228,7 @@ namespace
         CURSOR_BLEND_SRCALPHA_INVSRCCOLOR = 5,
     };
 
-    // A named cursor of mouse.ini, allocated by LoadCursors and set up by Construct.
+    // A named cursor of mouse.ini.
     struct MouseCursor
     {
     private:
@@ -252,8 +250,7 @@ namespace
         void ReadValues(INIReader& reader);
 
     public:
-        // The constructor LoadCursors runs on the new record.
-        void Construct();
+        MouseCursor();
         // Frame, shape name and shape from the elapsed time.
         void Animate(ShapeDB* shapeDB, float time);
         // The four corners of the cursor quad at X, Y.
@@ -277,7 +274,7 @@ namespace
     // m_Fps starts at zero. It is read only after "anim" has stored it (Animate tests
     // m_AnimName first).
     // Retail: 0x0041e550
-    void MouseCursor::Construct()
+    MouseCursor::MouseCursor()
     {
         m_Name.Length = 0;
         m_Name.Data[0] = '\0';
@@ -377,7 +374,7 @@ namespace
     // Retail: 0x0041e790
     bool SetBufferSize(unsigned entries)
     {
-        if (s_Mouse.BufferSize == entries)
+        if (s_Mouse.Buffer.size() == entries)
             return false;
 
         UnacquireAndFlush();
@@ -391,14 +388,7 @@ namespace
         if (s_Mouse.Device->SetProperty(DIPROP_BUFFERSIZE, &property.diph) < 0)
             return false;
 
-        s_Mouse.BufferSize = entries;
-        operator delete(s_Mouse.Buffer);
-        s_Mouse.Buffer = nullptr;
-        if (s_Mouse.BufferSize != 0)
-        {
-            s_Mouse.Buffer = static_cast<DIDEVICEOBJECTDATA*>(
-                operator new(s_Mouse.BufferSize * sizeof(DIDEVICEOBJECTDATA)));
-        }
+        s_Mouse.Buffer.assign(entries, DIDEVICEOBJECTDATA());
         return true;
     }
 
@@ -657,15 +647,14 @@ namespace
     // Retail: 0x0041fa10
     bool ReadBuffered()
     {
-        DWORD count = s_Mouse.BufferSize;
+        DWORD count = (DWORD)s_Mouse.Buffer.size();
         HRESULT const result = s_Mouse.Device->GetDeviceData(sizeof(DIDEVICEOBJECTDATA),
-                                                             s_Mouse.Buffer, &count, 0);
+                                                             s_Mouse.Buffer.data(), &count, 0);
         bool const ok = result >= 0;
         if (!ok || count == 0)
             return ok;
 
-        DWORD index = 0;
-        for (; index < count; ++index)
+        for (DWORD index = 0; index < count; ++index)
         {
             DIDEVICEOBJECTDATA const* const entry = &s_Mouse.Buffer[index];
             bool const absolute = (s_Mouse.Flags & MOUSE_ABSOLUTE) != 0;
@@ -1110,8 +1099,7 @@ namespace
                 break;
             }
             char const* const nickname = reader.GetValueString(0);
-            MouseCursor* const cursor = static_cast<MouseCursor*>(operator new(sizeof(MouseCursor)));
-            cursor->Construct();
+            MouseCursor* const cursor = new MouseCursor;
             cursor->m_Name = nickname;
 
             s_Cursors[s_CursorCount] = cursor;
@@ -1289,7 +1277,7 @@ void MouseFrameUpdate()
             ReadBuffered();
             read = ReadImmediate();
         }
-        else if (s_Mouse.BufferSize != 0)
+        else if (!s_Mouse.Buffer.empty())
         {
             read = ReadBuffered();
         }
@@ -1369,7 +1357,7 @@ void MouseShutdown()
     unsigned index = 0;
     for (; index < s_CursorCount; ++index)
     {
-        operator delete(s_Cursors[index]);
+        delete s_Cursors[index];
         s_Cursors[index] = nullptr;
     }
     s_CursorCount = 0;
