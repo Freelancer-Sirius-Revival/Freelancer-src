@@ -147,7 +147,7 @@ tools/explorer/
 
 The workflow `.github/workflows/explorer.yml` runs full extraction in CI with per-TU caching:
 
-1. Runs on `windows-latest`, which includes MSVC STL, ATL/MFC, and Windows 10/11 SDK headers.
+1. Runs on `windows-latest`, which includes MSVC STL, ATL/MFC, and Windows SDK headers.
 2. Locates `libclang.dll` from Visual Studio (or installs the PyPI `libclang` wheel if absent) and passes MSVC/SDK include paths explicitly via `-isystem`, so extraction does not require the v145 MSBuild toolset.
 3. Restores and saves the per-TU gzipped content-hash cache (`tools/explorer/.cache/tu`) with `actions/cache`.
 4. Validates all guides under `docs/architecture/` (and copies referenced media assets), builds the UI shell, combines it with the extracted `data/` shards, and deploys to GitHub Pages with `actions/deploy-pages`.

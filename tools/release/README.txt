@@ -4,7 +4,7 @@ This archive contains the rebuilt game client, dedicated server and engine libra
 You need an installed copy of Freelancer for the game data and original text resources.
 
 Requirements
-- Windows 10 or 11
+- Windows 11
 - Microsoft Visual C++ Redistributable for x86
   https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
 - DirectPlay under Windows Features > Legacy Components for multiplayer

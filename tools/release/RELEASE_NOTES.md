@@ -1,6 +1,6 @@
 # Freelancer Decomp 1.1
 
-You need Windows 10 or 11 and an installed copy of Freelancer.
+You need Windows 11 and an installed copy of Freelancer.
 
 ## Installation
 

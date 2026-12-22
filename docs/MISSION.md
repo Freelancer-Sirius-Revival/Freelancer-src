@@ -17,7 +17,8 @@ and [server checks](security.md) have their own pages.
 
 The decomp adds features only to reach parity with what Freelancer development offered before
 the decomp existed: the fixes and options of [Freelancer: HD Edition](hd_edition.md), its single
-player console and its FLHook server extension. The console and FLHook are ported as plugins.
+player console and its FLHook server extension. The console is a [plugin](plugins.md). FLHook is not
+ported, and the decomp's server does not load it.
 
 Changes to `src` for this are kept to the minimum that parity needs: the plugin interface, the
 hooks a plugin calls and the settings it reads. Each such change is marked `Decomp-only` in a

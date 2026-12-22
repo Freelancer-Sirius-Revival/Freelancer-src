@@ -25,7 +25,8 @@ EULA.RTF      the license text the dialog shows
   You can use modded game data. The repository excludes the game data.
 - Visual Studio 2026 (platform toolset v145) with the *Desktop development with C++* workload,
   the *C++ MFC for latest v145 build tools (x86 & x64)* component (the dedicated server's window
-  uses MFC) and a Windows 10 or 11 SDK. No DirectX SDK is needed. Everything builds as 32-bit.
+  uses MFC) and a Windows SDK 10.0.x (the projects use the latest installed version). No DirectX SDK
+  is needed. Everything builds as 32-bit.
 - For the Debug and DebugASan configurations, Python 3 on the `PATH`: a build step copies the
   configuration files and the resource DLLs from `bin\` into their output folders.
 - For multiplayer and the list server, the Windows feature DirectPlay (Windows Features,
@@ -87,7 +88,7 @@ other default settings are those of Freelancer: HD Edition. The differences are 
 - **Display and interface.** Direct3D 9, a borderless window at desktop resolution,
   widescreen cameras and interface changes. [Deviations](docs/deviations.md) lists each one
   and the settings that restore the [original defaults](docs/deviations.md#defaults-that-differ-from-the-original).
-- **Bug fixes.** The [fixes](docs/retail_bugs_fixed.md) are always active, except five
+- **Bug fixes.** The [fixes](docs/retail_bugs_fixed.md) are always active, except six
   [optional fixes](docs/deviations.md#optional-fixes) under `[Fixes]`. Some original bugs are
   [kept for compatibility](docs/retail_bugs_kept.md).
 - **Features of [Freelancer: HD Edition](docs/hd_edition.md)**, rebuilt in C++ without the
