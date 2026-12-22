@@ -1,7 +1,4 @@
-// The LocationController: the registry of bases and rooms, the per-base mirror property caches
-// (mission offers, news, characters, script behaviours) and the base and location changes
-// (enter, leave, load, unload) every client state goes through. Declared in
-// LocationController.h.
+// The bases and rooms of the client and the change from one to another.
 //
 // Retail: freelancer.exe, Client\Gf\LocationController.cpp.
 
@@ -52,42 +49,25 @@
 #include <string.h>
 #include <windows.h>
 
-// Types and helpers local to this file.
 namespace
 {
-    // Raised by EnterGameflowBase; while it is set ApplyLocationAudio keeps a music / ambience
-    // whose loop flag is clear, and it clears the flag itself. No other writer.
+    // Start the sounds of the next room even when they do not loop.
     bool s_LocationKeepAudio = false;
 
-    // ------------------------------------------------------------------
-    // LocationController registry.
+    // The bases with their rooms. The maps and other code keep pointers to the entries, so they are
+    // in lists. A room id is CreateID("%X_%s", BaseID, nickname).
     //
-    // A list of per-base records, each carrying the BaseData* and a list of per-room records.
-    // Two maps index them: by BaseData::BaseID and by RoomData::RoomID, which
-    // BaseData::ReadRoomBlock fills with CreateID("%X_%s", BaseID, nickname) -- the location id
-    // ApplyLocationAudio is called with.
-    //
-    // Rooms live in a std::list, not a vector: the room map stores pointers into it.
-    // ------------------------------------------------------------------
-    // The base runtime: two MirrorDatabase caches and the market. The caches' Complete flags are
-    // the "synchronised" flags: the IClient completion handlers set them while LoadLocationBase
-    // waits on each; one still clear after the wait ends the base load (quit in single player,
-    // disconnect otherwise).
+    // What the client knows about a loaded base. Complete of each list is set when the server has
+    // sent the whole list; LoadLocationBase waits for it.
     struct LocationBaseRuntime
     {
-        // The MissionVendorProperties cache, filled by the IClient handlers through
-        // UpsertClientLocationBaseMissionOffer / EraseClientLocationBaseMissionOffer
-        // (IClientImpl.cpp). Read by NN_MissionVendor.
         MirrorPropertyBucket<MissionVendorProperties> MissionOffers;
-        // The NewsBroadcastProperties cache, filled the same way (UpsertClientLocationBaseNews /
-        // EraseClientLocationBaseNews). Read by NN_News through GetClientLocationBaseNews.
         MirrorPropertyBucket<NewsBroadcastProperties> News;
-        ClientMarket Market;     // filled by ClientMarketFill (BaseMarket.h)
-        unsigned StartLocationID; // where the base drops the player
+        ClientMarket Market;
+        unsigned StartLocationID; // start room of the server, 0 = none
     };
 
-    // The room's MirrorDatabase state: three buckets the server fills through the IClient
-    // handlers, each with its completion flag.
+    // What the server sent about a loaded room.
     struct LocationRoomState
     {
         MirrorPropertyBucket<CharacterProperties> Characters;
@@ -103,7 +83,6 @@ namespace
         int RefCount;
     };
 
-    // One base: its BaseData, runtime, reference count and rooms.
     struct LocationBaseEntry
     {
         BaseData* Base;
@@ -122,32 +101,22 @@ namespace
     void EnsureRoomRuntime(LocationRoomEntry* entry, unsigned locationID);
     IServer* GetLocationServer();
 
-    // LocationController scalars: the base the player is in and the location.
     unsigned s_LocationCurrentBase = 0;
     unsigned s_LocationCurrentRoom = 0;
-    // The base and room records of the current location, set by ChangeClientLocation and
-    // cleared with s_LocationCurrentRoom whenever the location is left. DrawClientLocation draws
-    // through the room record's runtime.
+    // The entries of the current location; null while there is none.
     LocationBaseEntry* s_LocationCurrentBaseEntry = nullptr;
     LocationRoomEntry* s_LocationCurrentRoomEntry = nullptr;
-    // A queued location change (QueueClientLocationChange): the location, whether its audio runs
-    // too, the time waited and the time to wait. TickClientLocationController counts
-    // s_LocationPendingElapsed up and makes the change once it reaches s_LocationPendingDelay.
+    // The queued change and its time in seconds.
     unsigned s_LocationPendingRoom = 0;
     bool s_LocationPendingAudio = false;
     float s_LocationPendingElapsed = 0.0f;
     float s_LocationPendingDelay = 0.0f;
-    // The loaded base's solar object id (CreateID of the nickname of the system object whose
-    // "base =" is it), written by LoadLocationBase, read through GetClientLocationBaseSolarID.
+    // CreateID of the nickname of the space object with this `base =`.
     unsigned s_LocationBaseSolarID = 0;
-    // Raised for the length of a room transition (ChangeClientLocation).
     bool s_LocationInTransition = false;
-    // Set by CIntroFocus::Init, cleared when the intro base is left.
     bool s_LocationNoServerNotify = false;
 
-    // The controller's teardown at exit: ClearClientLocationMaps first, then the base map, the
-    // room map and the base list freed. The containers above are those three; declared before
-    // this object, their destructors run after its own.
+    // Runs before the lists above are destroyed.
     struct LocationControllerTeardown
     {
         // Retail: 0x00438fd0
@@ -158,12 +127,10 @@ namespace
     };
     LocationControllerTeardown s_LocationControllerTeardown;
 
-    // Only the first room after base entry can start non-looping music and ambience.
     // Retail: 0x0043bab0
     void ApplyLocationAudio(unsigned locationID)
     {
-        // A location that is no room of any base (a hotspot's or a script's room in modded
-        // data) has no audio; the lookup has logged it.
+        // Modded data can name a room that does not exist.
         LocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
         if (entry == nullptr)
             return;
@@ -185,7 +152,7 @@ namespace
                                    MUSIC_FADE_DEFAULT);
         s_LocationKeepAudio = false;
 
-        // music_fade_time; the fades go through the GameFlow script manager.
+        // music_fade_time
         float fadeSeconds = 0.f;
         GetClientDuckingConfig(nullptr, nullptr, &fadeSeconds);
         SnapClientAudioFade(SILENCE_DB);
@@ -211,7 +178,6 @@ void SetClientLocationKeepAudio()
 // Retail: 0x004393b0
 void BuildClientLocationMaps()
 {
-    // The maps are not cleared first (ClearClientLocationMaps does that). No entry is skipped.
     BaseDataList* const baseList = BaseDataListGet();
     std::list<BaseData*>* const baseDataItems = baseList->GetBaseDataList();
     for (BaseData* const base : *baseDataItems)
@@ -233,7 +199,6 @@ void BuildClientLocationMaps()
         }
     }
 
-    // Unique-key inserts: an existing key is kept.
     for (LocationBaseEntry& base : s_LocationBases)
     {
         s_LocationBaseByID.insert(
@@ -249,7 +214,6 @@ void BuildClientLocationMaps()
 // Retail: 0x00439260
 void ClearClientLocationMaps()
 {
-    // Each base's still-referenced rooms are unloaded, then the base itself.
     for (LocationBaseEntry& base : s_LocationBases)
     {
         for (LocationRoomEntry& room : base.Rooms)
@@ -281,7 +245,7 @@ void ClearClientLocationMaps()
 
 RoomData* LookupClientLocationRoom(unsigned locationID)
 {
-    // Decomp-only: a miss returns null; the original reads through null.
+    // Decomp-only: null for an unknown room; the original crashes.
     std::map<unsigned, LocationRoomEntry*>::const_iterator it = s_LocationRooms.find(locationID);
     if (it == s_LocationRooms.end() || it->second == nullptr)
         return nullptr;
@@ -294,15 +258,9 @@ BaseData* LookupClientLocationBase(unsigned baseID)
     return FindLocationBaseEntry(baseID)->Base;
 }
 
-// ----------------------------------------------------------------------------------------
-// LocationController: base and room loading.
-// ----------------------------------------------------------------------------------------
-
-// Helpers local to this file.
 namespace
 {
-    // Whether a base entered without a start location from the server logs a warning ([Log]
-    // warn_missing_start_location).
+    // [Log] warn_missing_start_location
     bool s_WarnMissingStartLocation = false;
 
     const DecompExtended::Key LOCATION_KEYS[] = {
@@ -314,7 +272,6 @@ namespace
 
     DecompExtended::Registration s_LocationKeysRegistration(LOCATION_KEYS);
 
-    // The base map lookup; an error to the debug log on a miss.
     // Retail: 0x00439590
     LocationBaseEntry* FindLocationBaseEntry(unsigned baseID)
     {
@@ -327,8 +284,7 @@ namespace
         return nullptr;
     }
 
-    // The base the player enters. A base with no base ini file (universe.ini [Base] without
-    // file, or a base only the server knows) has no rooms to show, and the game stops.
+    // Ends the game when the base has no ini file: without rooms there is nothing to show.
     LocationBaseEntry* FindEnteredBaseEntry(unsigned baseID)
     {
         LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
@@ -342,7 +298,6 @@ namespace
         return entry;
     }
 
-    // The same on the room map.
     // Retail: 0x00439610
     LocationRoomEntry* FindLocationRoomEntry(unsigned locationID)
     {
@@ -355,23 +310,19 @@ namespace
         return nullptr;
     }
 
-    // Loads a room: its MirrorDatabase state, the server's location info, the room runtime, the
-    // sync of the state's three buckets, the scene scripts and the NavBar. The room's count must
-    // be zero, with State and Runtime clear: both are allocated unconditionally.
+    // Loads a room that is not loaded yet. Waits until the server has sent its characters,
+    // behaviours and ambient scripts.
     // Retail: 0x00439d80
     void EnsureRoomRuntime(LocationRoomEntry* entry, unsigned locationID)
     {
-        // CRoomRuntime::Create reads RoomData::BaseID itself. The lookup stays for its error on a
-        // miss; a room whose base is missing is loaded without it.
+        // Only logs an error when the base is missing.
         FindLocationBaseEntry(entry->Room->BaseID);
-        entry->State = new LocationRoomState(); // the buckets' ctors clear Complete
+        entry->State = new LocationRoomState();
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->LocationInfoRequest(locationID, GetPlayerConnectionID(), true);
         entry->Runtime = CRoomRuntime::Create(entry->Room);
-        // The three buckets are synchronized in turn. A flag still clear after the wait ends the
-        // load without the scenes: quit in single player, disconnect otherwise. A set flag stays
-        // set (the IClient completion slots wrote it).
+        // Without an answer the player leaves the game (single player) or the server.
         if (!s_LocationNoServerNotify)
         {
             bool* const syncFlags[3] = {
@@ -403,15 +354,11 @@ namespace
         CNavBar::Ensure();
     }
 
-    // Loads a base: its runtime, RoomData::Load on every room, and (with
-    // s_LocationNoServerNotify clear) the server's base info, the MirrorDatabase sync of the
-    // mission and news buckets, a rand() draw when there is news, the market, the base's solar
-    // object id and its visit flags. The base's count must be zero, with Runtime cleared by
-    // UnloadLocationBase.
+    // Loads a base that is not loaded yet. Waits until the server has sent its missions and news.
     // Retail: 0x004397a0
     void LoadLocationBase(LocationBaseEntry* entry, unsigned baseID)
     {
-        entry->Runtime = new LocationBaseRuntime(); // the buckets' ctors clear Complete
+        entry->Runtime = new LocationBaseRuntime();
         entry->Runtime->StartLocationID = 0;
 
         for (LocationRoomEntry& room : entry->Rooms)
@@ -428,7 +375,6 @@ namespace
         if (server != nullptr)
             server->BaseInfoRequest(baseID, GetPlayerConnectionID(), true);
 
-        // Same synchronisation as EnsureRoomRuntime, for the two base buckets.
         bool* const syncFlags[2] = {
             &entry->Runtime->MissionOffers.Complete,
             &entry->Runtime->News.Complete,
@@ -453,16 +399,14 @@ namespace
             return;
         }
 
-        // One rand() draw when the base has news (the original's pick of the unread news item).
+        // One random number is drawn when there is news, although nothing uses it.
         MetaNode<NewsBroadcastProperties>* firstNews = nullptr;
         if (entry->Runtime->News.List.Traverse(firstNews, true))
             rand();
 
-        // No explicit base: the current one.
         ClientMarketFill(&entry->Runtime->Market, entry->Base->PriceVariance, nullptr);
 
-        // With a server: the first object of the player's system (not null-tested) whose base
-        // is this one; none, or no server -> 0.
+        // The first object of the system that docks at this base.
         unsigned solarID = 0;
         if (GetLocalServerInterface() != nullptr)
         {
@@ -489,7 +433,7 @@ namespace
                 }
             }
         }
-        // Landing unlocks the base description and all three dealer lists on the infocard.
+        // Shows the description and the lists of the dealers in the infocard of the base.
         s_LocationBaseSolarID = solarID;
         if (solarID != 0)
         {
@@ -501,8 +445,7 @@ namespace
         StoryStarForgetLastObjective();
     }
 
-    // The IServer every LocationController notification goes to, gated at every site on
-    // s_LocationNoServerNotify being clear and the server existing.
+    // Null while the server is not told about bases and rooms.
     IServer* GetLocationServer()
     {
         if (s_LocationNoServerNotify)
@@ -510,9 +453,7 @@ namespace
         return GetLocalServerInterface();
     }
 
-    // The server told the base's info is no longer wanted and the base runtime is destroyed (room
-    // data stays loaded; room runtimes are dropped separately by UnloadClientLocationRoomState /
-    // ReleaseClientLocationRoom when their count reaches 0). A lookup miss reads through null.
+    // The base must be known. The data of its rooms stays loaded.
     // Retail: 0x00439b50
     void UnloadLocationBase(unsigned baseID)
     {
@@ -520,30 +461,23 @@ namespace
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->BaseInfoRequest(baseID, GetPlayerConnectionID(), false);
-        // The runtime's destructor is the implicit member destructors in reverse order.
         delete found->Runtime;
         found->Runtime = nullptr;
     }
 } // namespace
 
-// ----------------------------------------------------------------------------------------
-// LocationController: small field accessors. Each resolves the base / room record through
-// FindLocationBaseEntry / FindLocationRoomEntry, then reads or writes one field of the record.
-// A miss writes an error to the debug log. The setters below skip a miss (the record is
-// dropped). The getters read through the null entry.
-// ----------------------------------------------------------------------------------------
+// An unknown base or room is logged. The functions that change something then do nothing; the
+// others need a known base or room.
 
 // Retail: 0x0043a8d0
 void* GetClientLocationBaseRuntime(unsigned baseID)
 {
-    // Opaque because LocationBaseRuntime is a file-local type.
     LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     return static_cast<void*>(entry->Runtime);
 }
 
 MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffers(unsigned baseID)
 {
-    // GetClientLocationBaseRuntime as NN_MissionVendor uses it: the bucket starts the runtime.
     LocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     return &entry->Runtime->MissionOffers;
 }
@@ -572,8 +506,6 @@ BaseData* GetClientCurrentLocationBaseData()
 // Retail: 0x0043a5a0
 void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID)
 {
-    // A start location that is no room of any base is stored as none; the base's own start
-    // room is used then.
     if (locationID != 0 && LookupClientLocationRoom(locationID) == nullptr)
     {
         g_Fdump(FDUMP_ERROR,
@@ -642,11 +574,9 @@ void* GetClientLocationRoomState(unsigned locationID)
     return static_cast<void*>(entry->State);
 }
 
-// Helpers local to this file.
 namespace
 {
-    // GetClientLocationRoomState with the typed state. A miss gives no state, which the setters
-    // skip.
+    // Null for an unknown room.
     LocationRoomState* FindClientLocationRoomState(unsigned locationID)
     {
         LocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
@@ -654,7 +584,6 @@ namespace
     }
 } // namespace
 
-// Update the cache first, then look up the room again to refresh the live character.
 // Retail: 0x0043abf0
 void UpsertClientLocationRoomCharacter(CharacterProperties const& character)
 {
@@ -724,7 +653,7 @@ void SetClientLocationRoomAmbientScriptsComplete(unsigned locationID)
 
 MirrorPropertyBucket<CharacterProperties>* GetClientLocationRoomCharacters(unsigned locationID)
 {
-    // GetClientLocationRoomState, typed: the character bucket starts the state. No state check.
+    // The room must be known.
     LocationRoomState* const state = FindClientLocationRoomState(locationID);
     return &state->Characters;
 }
@@ -732,7 +661,7 @@ MirrorPropertyBucket<CharacterProperties>* GetClientLocationRoomCharacters(unsig
 // Retail: 0x0043ad50
 MirrorPropertyBucket<ScriptBehavior>* GetClientLocationRoomScriptBehaviors(unsigned locationID)
 {
-    // No state check.
+    // The room must be known.
     LocationRoomState* const state = FindClientLocationRoomState(locationID);
     return &state->ScriptBehaviors;
 }
@@ -741,7 +670,7 @@ MirrorPropertyBucket<ScriptBehavior>* GetClientLocationRoomScriptBehaviors(unsig
 MirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScripts(
     unsigned locationID)
 {
-    // No state check.
+    // The room must be known.
     LocationRoomState* const state = FindClientLocationRoomState(locationID);
     return &state->AmbientScripts;
 }
@@ -749,8 +678,7 @@ MirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScrip
 // Retail: 0x0043a340
 bool IsClientLocationRoomLoaded(unsigned locationID)
 {
-    // Loaded is set by RoomData::Load. An unknown room counts as not loaded: the room change
-    // that follows refuses it with an error.
+    // The room change that follows logs the error for an unknown room.
     LocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
     if (entry == nullptr)
         return false;
@@ -760,11 +688,8 @@ bool IsClientLocationRoomLoaded(unsigned locationID)
 // Retail: 0x0043a460
 CRoomRuntime* GetClientCurrentLocationRuntime()
 {
-    // Only the low 30 bits are tested, but the map is searched with the whole
-    // value.
     if (!IsSetID(s_LocationCurrentRoom))
         return nullptr;
-    // An unknown room has no runtime.
     LocationRoomEntry* const entry = FindLocationRoomEntry(s_LocationCurrentRoom);
     if (entry == nullptr)
         return nullptr;
@@ -789,7 +714,6 @@ void UnloadClientLocationRoomState(unsigned locationID)
 // Retail: 0x00438c90
 ICamera* GetClientRoomCamera()
 {
-    // Same low-30-bit test as GetClientCurrentLocationRuntime.
     if (!IsSetID(s_LocationCurrentRoom))
         return nullptr;
     LocationRoomEntry* const entry = FindLocationRoomEntry(s_LocationCurrentRoom);
@@ -798,10 +722,9 @@ ICamera* GetClientRoomCamera()
     return GetRoomRuntimeCamera(entry->Runtime);
 }
 
-// Helpers local to this file.
 namespace
 {
-    // NN_Inventory answers with the ship-dealer reselect block.
+    // The inventory window resets its ship dealer.
     // Retail: 0x00439220
     void NotifyInventoryLocationLeft()
     {
@@ -811,8 +734,7 @@ namespace
         static_cast<CNNInventory*>(inventory)->LocationLeft();
     }
 
-    // Leave the current location while the base changes. location is s_LocationCurrentRoom.
-    // The body re-reads it itself.
+    // Used when the base changes too.
     // Retail: 0x0043b970
     void LeaveClientLocationRoom(unsigned location)
     {
@@ -822,7 +744,6 @@ namespace
         entry->RefCount -= 1;
         if (entry->RefCount == 0)
         {
-            // The entry is looked up a second time.
             LocationRoomEntry* const again = FindLocationRoomEntry(current);
             IServer* const server = GetLocationServer();
             if (server != nullptr)
@@ -833,7 +754,6 @@ namespace
             delete again->State;
             again->State = nullptr;
         }
-        // LocationExit gets the argument, not s_LocationCurrentRoom.
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->LocationExit(location, GetPlayerConnectionID());
@@ -843,8 +763,7 @@ namespace
         NotifyInventoryLocationLeft();
     }
 
-    // Drops one reference to location; at 0 the server is told and the runtime and state are
-    // released, as UnloadClientLocationRoomState does.
+    // The last user unloads the room.
     // Retail: 0x00439690
     void ReleaseClientLocationRoom(unsigned location)
     {
@@ -863,9 +782,7 @@ namespace
         again->State = nullptr;
     }
 
-    // The base id of the base location belongs to, through Common's unloaded room data and the
-    // base map; ChangeClientLocation uses it twice. 0 when location is 0; an unknown
-    // room writes an error to the debug log and answers 0.
+    // The base of a room; 0 for no or an unknown room.
     unsigned LocationBaseOf(unsigned location)
     {
         if (location == 0)
@@ -898,14 +815,12 @@ void ResetClientLocationController()
     s_LocationInTransition = false;
 }
 
-// Apply a queued change once its delay expires, then start the new audio if requested.
 // Retail: 0x00439540
 void TickClientLocationController(float deltaSeconds)
 {
     unsigned const pending = s_LocationPendingRoom;
     if (!IsSetID(pending))
         return;
-    // x87 compare: less or unordered keeps waiting.
     s_LocationPendingElapsed += deltaSeconds;
     if (s_LocationPendingElapsed < s_LocationPendingDelay ||
         s_LocationPendingElapsed != s_LocationPendingElapsed ||
@@ -924,7 +839,6 @@ void TickClientLocationController(float deltaSeconds)
         return;
     }
     ChangeClientLocation(pending);
-    // Re-read the queued room after the change.
     if (s_LocationPendingAudio)
         ApplyLocationAudio(s_LocationPendingRoom);
     s_LocationPendingRoom = 0;
@@ -940,7 +854,6 @@ void QueueClientLocationChange(unsigned location, float delay, bool withAudio)
     s_LocationPendingDelay = delay;
 }
 
-// Use the server start room when supplied, otherwise the start room from the base file.
 // Retail: 0x0043b290
 void EnterClientLocationBase(unsigned baseID)
 {
@@ -954,7 +867,6 @@ void EnterClientLocationBase(unsigned baseID)
         LoadLocationBase(entry, baseID);
     entry->RefCount += 1;
 
-    // Look up the base again on each read.
     unsigned startLocation = FindLocationBaseEntry(baseID)->Runtime->StartLocationID;
     if (startLocation == 0)
     {
@@ -966,7 +878,6 @@ void EnterClientLocationBase(unsigned baseID)
         startLocation = FindLocationBaseEntry(baseID)->Base->StartRoomID;
     }
 
-    // A base with no room to start in cannot be shown.
     if (LookupClientLocationRoom(startLocation) == nullptr)
     {
         DACOM_FatalError(__FILE__, __LINE__,
@@ -992,19 +903,16 @@ void SetClientLocationBase(unsigned baseID)
     entry->RefCount += 1;
 }
 
-// Release the old room before entering the new one. Crossing bases also replaces the nav bar.
 // Retail: 0x0043b6b0
 void ChangeClientLocation(unsigned location)
 {
     s_LocationInTransition = true;
 
-    // The current location is tested whole here, not masked.
     unsigned const oldBase = LocationBaseOf(s_LocationCurrentRoom);
     unsigned const newBase = LocationBaseOf(location);
 
     if (oldBase != 0 && newBase != 0 && oldBase != newBase)
     {
-        // A base change.
         if (IsSetID(s_LocationCurrentRoom))
             LeaveClientLocationRoom(s_LocationCurrentRoom);
         LocationBaseEntry* const oldEntry = FindLocationBaseEntry(oldBase);
@@ -1030,7 +938,6 @@ void ChangeClientLocation(unsigned location)
     }
     else if (IsSetID(s_LocationCurrentRoom))
     {
-        // The same base: leave the current location.
         unsigned const current = s_LocationCurrentRoom;
         NNArrivalTextDestroy();
         ReleaseClientLocationRoom(s_LocationCurrentRoom);
@@ -1043,7 +950,6 @@ void ChangeClientLocation(unsigned location)
         NotifyInventoryLocationLeft();
     }
 
-    // The new location and its two records.
     s_LocationCurrentRoom = location;
     if (location != 0)
     {
@@ -1065,7 +971,7 @@ void ChangeClientLocation(unsigned location)
         s_LocationCurrentBaseEntry = nullptr;
         s_LocationCurrentRoomEntry = nullptr;
     }
-    // The queued change's timer is reset, not its target.
+    // The queued room itself stays, because TickClientLocationController still needs it.
     s_LocationPendingElapsed = 0.0f;
     s_LocationPendingDelay = 0.0f;
 
@@ -1073,8 +979,6 @@ void ChangeClientLocation(unsigned location)
     if (server != nullptr)
         server->LocationEnter(location, GetPlayerConnectionID());
 
-    // The room lookup (the room must belong to a loaded base); at a zero count
-    // EnsureRoomRuntime loads the room.
     LocationRoomEntry* const roomEntry = FindLocationRoomEntry(s_LocationCurrentRoom);
     if (roomEntry == nullptr)
     {
@@ -1089,7 +993,6 @@ void ChangeClientLocation(unsigned location)
     s_LocationInTransition = false;
 }
 
-// Release the current room before unloading its base and dropping the navigation bar.
 // Retail: 0x0043b3e0
 void LeaveClientLocationBase()
 {
@@ -1114,8 +1017,6 @@ void LeaveClientLocationBase()
         NotifyInventoryLocationLeft();
     }
 
-    // The base lookup reads through null on a miss; at a zero count the base is unloaded; then
-    // BaseExit.
     LocationBaseEntry* const entry = FindLocationBaseEntry(base);
     entry->RefCount -= 1;
     if (entry->RefCount == 0)
@@ -1152,8 +1053,7 @@ unsigned GetClientLocationBaseSolarID()
 // Retail: 0x0043bbe0
 int GetClientCurrentBaseStridName()
 {
-    // On a miss (no base entered, current base 0) the lookup writes an error to the debug log
-    // and there is no name.
+    // No base is entered.
     LocationBaseEntry* const entry = FindLocationBaseEntry(s_LocationCurrentBase);
     if (entry == nullptr)
         return 0;

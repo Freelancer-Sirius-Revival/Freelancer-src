@@ -1,15 +1,11 @@
-// CThornPsys and CThornPlayerEnginePsys: the objects PSYS entities of a Thorn script are bound
-// to.
+// The objects for the PSYS entities of a Thorn script.
 //
 // Retail: freelancer.exe, Client\GF\ScriptPsys.cpp.
 
 #pragma once
 
-// A CThornPsys plays one [VisEffect] through a LightsCamera particle holder
-// (LightsCameraParticles.h): Thorn starts it (Start), ticks it with the frame the entity sits
-// at, and ends it; the room draw hands it the camera (DrawEffects, through
-// GFScript::DrawEffects). A CThornPlayerEnginePsys drives the Gf CObjectShip's engine effects
-// instead ("PlayerShipEngines").
+// A CThornPsys plays a [VisEffect]. A CThornPlayerEnginePsys starts and stops the engine effects of
+// the player's ship ("PlayerShipEngines").
 
 #include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
@@ -22,51 +18,44 @@ struct CThornPsys : CThornComponent
 {
     CThornPsys(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
-    // The [VisEffect] named effectName into m_Vis, AddRef'd, or an FDUMP.
+    // Logs an error when no [VisEffect] has the name.
     void BindVisEffect(char const* effectName);
 
-    // ICompoundControl
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    // IGeoTransformControl
     Genresult DACOM_API SetPosition(const Vector* position) override;
     Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    // IPSysControl
     Genresult DACOM_API Start() override;
     Genresult DACOM_API StopEffect() override;
     Genresult DACOM_API Tick(int deltaMs) override;
     Genresult DACOM_API SetSparam(float value) override;
     Genresult DACOM_API GetSparam(float* outValue) override;
 
-    // CThornComponent
     void Stop() override;
     InstanceIndex GetEngineInstance() override;
     void DrawEffects(ICamera* camera) override;
 
 private:
-    LightsCameraParticles m_Particles; // the live effect and its VisEffect reference
-    VisEffectArch* m_Vis;              // the bound [VisEffect], own reference
-    Csys m_Local;                       // the entity frame Thorn set (no script-frame transform)
+    LightsCameraParticles m_Particles;
+    VisEffectArch* m_Vis;              // counted reference
+    Csys m_Local;                       // relative to the world; the script frame is not used
     float m_Sparam;
 };
 
 struct CThornPlayerEnginePsys : CThornComponent
 {
-    // Base ctor, m_Sparam = 0.
     CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript* owner,
                            ThornEntitySnap const* desc);
 
-    // IPSysControl (Tick keeps the default)
     Genresult DACOM_API Start() override;
     Genresult DACOM_API StopEffect() override;
     Genresult DACOM_API SetSparam(float value) override;
     Genresult DACOM_API GetSparam(float* outValue) override;
 
-    // CThornComponent
     void Stop() override;
     InstanceIndex GetEngineInstance() override;
 

@@ -1,6 +1,4 @@
-// CThornCompound: the object a COMPOUND entity is bound to (one engine instance with motions,
-// hardpoint connections and a transform relative to the script frame). The class is declared
-// in ThornCompound.h.
+// The object for a COMPOUND entity.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptCompound.cpp.
 
@@ -16,19 +14,15 @@
 #include <cstdint>
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
-    // IAnimation2::PlayScript's answer when no playback started, and a free slot's playback.
+    // Also the answer of PlayScript when it fails.
     unsigned long const COMPOUND_NO_PLAYBACK = 0xFFFFFFFF;
 
-    // The event id of a free motion slot.
     constexpr int NO_MOTION_EVENT = -1;
 
-    // The motion slot search found none.
     constexpr int NO_MOTION_SLOT = -1;
 
-    // The transposed copy GetPosition, GetOrientation and GetTransform build.
     Matrix Transposed(Matrix const& source)
     {
         Matrix out;
@@ -44,9 +38,6 @@ namespace
 
 } // namespace
 
-// The script-frame view of the instance, shared by GetPosition and GetTransform:
-// R = to_frame(instance orientation) * m_Offset.Orient^T, and the position
-// to_frame(instance position) - R * m_Offset.Pos.
 void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
 {
     const InstanceIndex instance = m_Instance;
@@ -65,7 +56,6 @@ void CThornCompound::LocalFromInstance(Vector& outPos, Matrix& outOrient) const
     outOrient = product;
 }
 
-// m_Local.Orient * m_Offset.Pos + m_Local.Pos (SetPosition, SetTransform).
 Vector CThornCompound::InstancePosFromLocal() const
 {
     Vector const rotated = RotateVector(m_Local.Orient, m_Offset.Pos);
@@ -76,13 +66,12 @@ Vector CThornCompound::InstancePosFromLocal() const
     return world;
 }
 
-// m_Local.Orient * m_Offset.Orient (SetOrientation, SetTransform).
 Matrix CThornCompound::InstanceOrientFromLocal() const
 {
     return MultiplyMatrices(m_Local.Orient, m_Offset.Orient);
 }
 
-// m_UseScene is not written.
+// SetUseScene must be called afterwards.
 // Retail: 0x004510f0
 CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFScript* owner,
                                ThornEntitySnap const* desc)
@@ -103,7 +92,7 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFSc
     }
 }
 
-// Reserve the event slot before starting playback. A failed start still occupies the slot.
+// A motion that does not start keeps its slot until StopMotion.
 // Retail: 0x004513b0
 Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc)
 {
@@ -121,8 +110,7 @@ Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc
         }
     }
 
-    // With all sixteen slots busy no motion starts, as for a compound without an animation
-    // script. The original goes on with the index at -1 and writes in front of the arrays.
+    // More than 16 motions at a time are ignored. The original writes in front of the arrays.
     if (slot == NO_MOTION_SLOT)
         return GR_OK;
 
@@ -141,7 +129,6 @@ Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc
     return GR_OK;
 }
 
-// Stop the first active playback matching the script event ID.
 // Retail: 0x00451450
 Genresult DACOM_API CThornCompound::StopMotion(ThornMotionEventDesc const* desc)
 {
@@ -158,8 +145,7 @@ Genresult DACOM_API CThornCompound::StopMotion(ThornMotionEventDesc const* desc)
             break;
         }
     }
-    // When no slot matches it returns GR_OK. The original goes on
-    // with the index at -1 and stops a playback whose id it reads in front of the arrays.
+    // The original stops a playback with an id that it reads in front of the arrays.
     if (slot == NO_MOTION_SLOT)
         return GR_OK;
 
@@ -171,7 +157,7 @@ Genresult DACOM_API CThornCompound::StopMotion(ThornMotionEventDesc const* desc)
     return GR_OK;
 }
 
-// Mark the primary prop detached from independent drawing even if connection fails.
+// A connected prop is not drawn on its own, also when the connection fails.
 // Retail: 0x00451e50
 Genresult DACOM_API CThornCompound::ConnectHardpoints(ThornConnectEventDesc const* desc)
 {
@@ -190,8 +176,7 @@ Genresult DACOM_API CThornCompound::DisconnectHardpoints(ThornConnectEventDesc c
     return GR_OK;
 }
 
-// A world-space answer (no script-frame conversion). The Petal-bug WARNING branch
-// is unreachable: it needs an empty name, which the second stricmp has already taken.
+// The result is in world space.
 // Retail: 0x00451b90
 Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const* name,
                                                       Transform* out)
@@ -248,7 +233,6 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
     return GR_OK;
 }
 
-// Position first, then orientation, then UpdateInstance.
 // Retail: 0x00451660
 Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
 {
@@ -312,7 +296,6 @@ Genresult DACOM_API CThornCompound::GetPosition(Vector* outPosition)
     return GR_OK;
 }
 
-// Only the orientation half: no position is read.
 // Retail: 0x00451930
 Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
 {
@@ -324,7 +307,6 @@ Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
     return GR_OK;
 }
 
-// Stop outstanding motions and restore the room object's render settings to fixed defaults.
 // Retail: 0x00451290
 void CThornCompound::Stop()
 {
@@ -353,7 +335,6 @@ InstanceIndex CThornCompound::GetEngineInstance()
     return m_Instance;
 }
 
-// Only with a room object and m_UseScene.
 // Retail: 0x00451ed0
 void CThornCompound::SetScene(CThornScene* scene)
 {
@@ -361,7 +342,6 @@ void CThornCompound::SetScene(CThornScene* scene)
         m_Object->AmbientSource = scene;
 }
 
-// Only with a room object.
 // Retail: 0x00451ef0
 void CThornCompound::SetFlags(bool litAmbient, bool litDynamic, bool fog,
                               bool runningLights)

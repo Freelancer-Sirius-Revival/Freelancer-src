@@ -1,6 +1,6 @@
-// CObjectProp: a room prop. One engine instance loaded from a PetalDB archetype, optionally
-// with the ship loadout's equipment attached and its lights blinking. Built by RoomControl per
-// room prop record and by the Thorn spawn per COMPOUND entity.
+// An object in a room: a mesh of the PetalDB or of an archetype, for a ship with its loadout and
+// running lights. The room creates one for each entry of its ini file, and a script for each
+// COMPOUND entity.
 //
 // Retail: freelancer.exe, Client\Gf\ObjectProp.cpp.
 
@@ -19,20 +19,17 @@
 
 class CHardpointSummary;
 
-// The prop description the room's prop loaders fill and CObjectProp::Load reads.
 struct PropData
 {
-    // Empty strings, Type PETAL_CATEGORY_NONE, Pos 0, Orient identity.
     PropData();
 
-    std::string TemplateObject;   // the archetype / PetalDB nickname (or a "$..." indirection)
-    std::string Name;       // the entity name (the room finds props by it)
-    // PETAL_CATEGORY_ROOM, PETAL_CATEGORY_EQUIPMENT_CART and PETAL_CATEGORY_PROP come from
-    // PetalDB, the others are archetypes.
+    std::string TemplateObject;   // nickname, or a $ name that ResolveTemplate replaces
+    std::string Name;       // the room finds the prop by it
+    // ROOM, EQUIPMENT_CART and PROP are records of the PetalDB, the others archetypes.
     PetalCategory Type;
     Vector Pos;
     Matrix Orient;
-    std::string Loadout;    // only read for PETAL_CATEGORY_SPACESHIP
+    std::string Loadout;    // ships only
 };
 
 class CObjectProp : public CRoomObject
@@ -46,33 +43,28 @@ public:
     void DrawOpaque(ICamera* camera) override;
     void DrawTranslucent(ICamera* camera) override;
 
-    // Read by the room's prop loaders.
     unsigned long GetMainScript() const { return m_Scripts.Script; }
     char const* GetName() const { return m_Name.c_str(); }
     void SetDetached(bool value) { m_Detached = value; }
 
 private:
-    InstanceIndex m_Instance;                        // -1 until a mesh loaded
-    PetalCategory m_Type;                            // PropData::Type
-    std::string m_Name;                              // PropData::Name
-    bool m_Detached;                                // gates the draws and the release
+    InstanceIndex m_Instance;                        // -1 = none
+    PetalCategory m_Type;
+    std::string m_Name;
+    bool m_Detached;                                // not drawn, and its instances are not destroyed
 public:
-    bool RoomMain;                                // RoomPropInfo::RoomMain
+    bool RoomMain;                                // from RoomPropInfo
 private:
     AnimScriptSet m_Scripts;
-    CHardpointSummary* m_Hardpoints;                  // LoadLoadout's, when a loadout loaded
-    std::list<InstanceIndex> m_Attached;             // loadout equipment instances
+    CHardpointSummary* m_Hardpoints;                  // only with a loadout
+    std::list<InstanceIndex> m_Attached;             // equipment of the loadout
     FlashLightSet m_Flashlights;
 
-    // Load the mesh the description names, place it.
     void Load(PropData const& data);
-    // Load a PetalDB record's mesh with its extra materials.
     void LoadPetal(PetalInterfaceDatabase::PetalRecord const* record, char const* templateObject);
-    // The nickname id of templateObject; "$..." names one of the
-    // current base's ship / terrain nicknames.
+    // The id of a nickname. A name that starts with $ stands for a ship or terrain that the
+    // universe entry of the current base chooses.
     unsigned ResolveTemplate(char const* templateObject);
-    // Attach a ship loadout's equipment.
     void LoadLoadout(char const* loadoutName);
-    // Attach one loadout item.
     void AttachEquipment(EquipDesc const* item, CHardpointSummary* summary);
 };

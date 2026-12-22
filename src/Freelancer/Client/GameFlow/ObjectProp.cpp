@@ -1,5 +1,4 @@
-// Gf::ObjectProp: a room prop (one engine instance from a PetalDB archetype, with optional ship
-// loadout equipment and blinking lights). The class is declared in ObjectProp.h.
+// An object in a room with its loadout and running lights.
 //
 // Retail: freelancer.exe, Client\Gf\ObjectProp.cpp.
 
@@ -28,18 +27,15 @@
 #include <stdint.h>
 #include <string.h>
 
-// Types and helpers local to this file.
 namespace
 {
-    // The CHardpointSummary LoadLoadout allocates: a subclass whose only addition is its own
-    // destructor.
     class CObjectPropHardpoints : public CHardpointSummary
     {
     public:
         ~CObjectPropHardpoints() override {}
     };
 
-    // Which options show a prop of type (inline in DrawOpaque and DrawTranslucent).
+    // By the graphics options.
     bool IsPropTypeShown(PetalCategory type)
     {
         if (type == PETAL_CATEGORY_ROOM)
@@ -73,7 +69,6 @@ CObjectProp::CObjectProp(CRoomRuntime* owner, PropData const& data)
 // Retail: 0x00446020
 CObjectProp::~CObjectProp()
 {
-    // A detached prop leaves its instances alone.
     if (!m_Detached && m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
         for (InstanceIndex const instance : m_Attached)
@@ -106,7 +101,7 @@ void CObjectProp::DrawOpaque(ICamera* /*Camera*/)
         return;
     if (m_Detached)
         return;
-    // An equipment cart prop first casts its shadow.
+    // Only an equipment cart has a shadow.
     if (m_Type == PETAL_CATEGORY_EQUIPMENT_CART)
     {
         Owner->DrawShadow((unsigned long)GetEngineInstance(), 0.0f, false);
@@ -126,7 +121,6 @@ void CObjectProp::DrawTranslucent(ICamera* camera)
     m_Flashlights.Draw(camera);
 }
 
-// Room, cart and prop meshes come from PetalDB. Other supported types use game archetypes.
 // Retail: 0x004464f0
 void CObjectProp::Load(PropData const& data)
 {
@@ -141,7 +135,6 @@ void CObjectProp::Load(PropData const& data)
     case PETAL_CATEGORY_EQUIPMENT_CART:
     case PETAL_CATEGORY_PROP:
     {
-        // The PetalDB record of that category.
         unsigned const id = ResolveTemplate(templateObject);
         PetalInterfaceDatabase::PetalRecord const* record =
             PetalDBGet()->FindRecord(data.Type, id);
@@ -173,7 +166,6 @@ void CObjectProp::Load(PropData const& data)
         }
         else
         {
-            // EnvMap = the companion's envmap material is not empty.
             Archetype::ICliObj* companion = arch->Companion;
             EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0';
             long handle = -1;
@@ -205,7 +197,6 @@ void CObjectProp::LoadPetal(PetalInterfaceDatabase::PetalRecord const* record,
         return;
     }
 
-    // The record's extra material names as {name, -1} pairs.
     std::vector<Archetype::CliMaterialPathPair> extras;
     for (char const* const material : record->Extras)
         extras.push_back({material, DEFAULT_TEXTURE_SIZE_LIMIT});
@@ -220,7 +211,6 @@ unsigned CObjectProp::ResolveTemplate(char const* templateObject)
     if (templateObject[0] != '$')
         return CreateID(templateObject);
 
-    // The current base's slot for the indirection.
     Universe::IBase* base = Universe::GetBase(Owner->GetBaseID());
     if (_stricmp(templateObject, "$ship_sml_01") == 0)
         return base->ShipSml[0];
@@ -272,7 +262,7 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
     m_Hardpoints = new CObjectPropHardpoints();
     m_Hardpoints->AnalyzeInstance(reinterpret_cast<long>(m_Instance));
 
-    // An item that names no equipment archetype is left out of the prop.
+    // Unknown equipment is left out.
     for (EquipDesc const& item : loadoutMap->Items)
     {
         if (Archetype::GetEquipment(item.GetArchID()) == nullptr)
@@ -287,14 +277,14 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
     }
 }
 
-// Register always-on lights separately. Mesh instances belong to the prop even if attachment fails.
+// The prop owns the mesh even when it cannot be connected.
 // Retail: 0x004468f0
 void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary* summary)
 {
     Archetype::CEquipmentArchetype* arch = Archetype::GetEquipment(item->GetArchID());
     Archetype::ICliObj* companion = arch->Companion;
 
-    // A light that is always on blinks on its hardpoint.
+    // Only lights that are always on are shown.
     if (arch->GetClassType() == Archetype::A_CLASS_LIGHT)
     {
         if (!static_cast<Archetype::CLightArchetype*>(arch)->AlwaysOn)
@@ -308,8 +298,7 @@ void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary* summ
 
     if (!arch->IsAttached())
         return;
-    // Armour that counts as attached ([Equipment] armor_is_attached) has no hardpoint and no
-    // HP_child: the prop leaves it out.
+    // Armour has no mesh in a room.
     if (arch->GetClassType() == Archetype::A_CLASS_ARMOR)
         return;
 
@@ -323,7 +312,7 @@ void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary* summ
                                               nullptr, false);
     DALib::g_Engine->ReleaseHandle(archHandle);
 
-    // The item's HP_child goes to the loadout hardpoint.
+    // Connects the HP_child of the equipment to the hardpoint of the loadout.
     char const* hpName = item->GetHardpoint().Value;
     char const* hpChild = static_cast<Archetype::CAttachedEquipmentArchetype*>(arch)->HPChild.Value;
     if (hpName == nullptr || hpChild == nullptr)

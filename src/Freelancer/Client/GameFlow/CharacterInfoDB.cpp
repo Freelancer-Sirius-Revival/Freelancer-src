@@ -1,6 +1,4 @@
-// The character animation script database: reads the "[Animations] anim =" files named by the
-// costume descriptions and loads a script into the shared IAnimation2 script on first acquire.
-// The class is declared in CharacterInfoDB.h.
+// The animation scripts of characters.
 //
 // Retail: freelancer.exe, Client\gf\CharacterInfo.cpp.
 
@@ -18,25 +16,22 @@
 #include <cstdint>
 #include <string.h>
 
-// Types and helpers local to this file.
 namespace
 {
     char const FAILED_TO_OPEN[] = "%s(%d) : *** WARNING: Failed to open %s\n";
 
-    // The "no script" value of m_AnimScript.
+    // The value of m_AnimScript when there is none.
     void* NoAnimScript()
     {
         return reinterpret_cast<void*>((intptr_t)(-1));
     }
 
-    // Load's record for the enumeration callback: the database and the remembered file name.
     struct ScriptEnumContext
     {
         CharacterInfoDB* DB;
         std::string const* File;
     };
 
-    // One Animation\Script directory -> AddScript(name, ctx->File).
     // Retail: 0x00434f20
     void __cdecl AddEnumeratedScript(char const* name, void* context)
     {
@@ -66,7 +61,6 @@ CharacterInfoDB::~CharacterInfoDB()
     }
 }
 
-// A known script takes a reference even if its file fails to open.
 // Retail: 0x00434d10
 void* CharacterInfoDB::AcquireScript(unsigned id)
 {
@@ -93,7 +87,6 @@ void* CharacterInfoDB::AcquireScript(unsigned id)
             g_Fdump(FDUMP_WARNING, FAILED_TO_OPEN, __FILE__, __LINE__, path);
         }
     }
-    // Counted on both paths.
     ++script.RefCount;
     return m_AnimScript;
 }
@@ -107,7 +100,6 @@ void CharacterInfoDB::ReleaseScript(unsigned id)
         return;
     }
     CharacterScript& script = it->second;
-    // Only the reference that reaches zero unloads.
     --script.RefCount;
     if (script.RefCount != 0)
     {
@@ -130,7 +122,6 @@ void CharacterInfoDB::ReleaseScriptByName(char const* name)
     ReleaseScript(CreateID(name));
 }
 
-// The first file to supply a script ID wins.
 // Retail: 0x00434f40
 void CharacterInfoDB::AddScript(char const* name, std::string const* file)
 {
@@ -146,15 +137,12 @@ void CharacterInfoDB::AddScript(char const* name, std::string const* file)
 // Retail: 0x00435100
 void CharacterInfoDB::Load(CostumeDescriptions const* descs)
 {
-    // No test of DALib::g_Anim and no release of a script already there.
     m_AnimScript = DALib::g_Anim->CreateEmptyScript();
 
-    // Every "anim =" file of the costume descriptions.
     for (std::string const& animationName : descs->AnimationNames)
     {
         char const* const fileName = animationName.c_str();
 
-        // A file already in m_ScriptFiles is skipped.
         bool known = false;
         for (std::string const& scriptFile : m_ScriptFiles)
         {
@@ -169,7 +157,7 @@ void CharacterInfoDB::Load(CostumeDescriptions const* descs)
             continue;
         }
 
-        // The scripts keep a pointer to this element (list nodes never move).
+        // The scripts keep a pointer to this element.
         m_ScriptFiles.push_back(std::string(fileName));
         std::string const* const stored = &m_ScriptFiles.back();
 
@@ -202,7 +190,6 @@ void CharacterInfoDB::QueueScript(char const* name)
     m_Queued.push_back(&it->second);
 }
 
-// Load names in batches from one file at a time. Every queued use takes a reference.
 // Retail: 0x004353a0
 void CharacterInfoDB::FlushQueuedScripts()
 {
@@ -213,7 +200,6 @@ void CharacterInfoDB::FlushQueuedScripts()
             return;
         }
 
-        // Only names that need loading count towards the batch limit.
         int const MAX_NEW_NAMES = 256;
         std::string const* file = nullptr;
         char const* names[MAX_NEW_NAMES];
@@ -244,13 +230,11 @@ void CharacterInfoDB::FlushQueuedScripts()
             it = m_Queued.erase(it);
         }
 
-        // Nothing new to load -> the next round.
         if (count <= 0)
         {
             continue;
         }
 
-        // One AddScriptNames call for the whole round.
         char const* const path = file->c_str();
         IFileSystem* fs = nullptr;
         DAEngineCreateFilesystem(path, &fs, nullptr);
@@ -301,7 +285,6 @@ void PreloadCharacterScripts()
     }
 }
 
-// Keep the file index and pending queue when discarding the loaded animations.
 // Retail: 0x00435630
 void CharacterInfoDB::ResetScripts()
 {

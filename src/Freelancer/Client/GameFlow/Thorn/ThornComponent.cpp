@@ -1,6 +1,4 @@
-// Thorn_Component: the shared behaviour of every object a Thorn script entity is bound to (the
-// QueryInterface facet table, name and entity bookkeeping, default answers of the facets).
-// The class is declared in ThornComponent.h.
+// The shared functions of the objects that a Thorn script moves.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptBase.cpp.
 
@@ -15,7 +13,6 @@
 #include <cstring>
 #include <new>
 
-// m_Name is not cleared first: MallocStrcpy overwrites it.
 // Retail: 0x0044fbe0
 CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* owner,
                                  ThornEntitySnap const* desc)
@@ -34,7 +31,6 @@ CThornComponent::~CThornComponent()
     MallocStrfree(&m_Name);
 }
 
-// All nine control interfaces use the same reference count.
 // Retail: 0x004500d0
 Genresult DACOM_API CThornComponent::QueryInterface(const char* iid, void** out)
 {
@@ -85,10 +81,6 @@ unsigned long DACOM_API CThornComponent::Release()
     delete this;
     return 0;
 }
-
-// --- defaults -------------------------------------------------------------------------------
-// Every default answers THORN_SLOT_NOT_IMPLEMENTED except SetFloorHeight, AdvanceTime and
-// GetFloorHeight, which answer GR_OK.
 
 // Retail: 0x00454190
 Genresult DACOM_API CThornComponent::StartMotion(ThornMotionEventDesc const*)
@@ -256,7 +248,6 @@ Genresult DACOM_API CThornComponent::GetReverb(unsigned int*, float*, float*, fl
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 
-// --- the base bodies of the object's own virtuals -------------------------------------------
 void CThornComponent::Stop() {}
 void CThornComponent::SetSpawnTable(CThornComponent**, int) {}
 bool CThornComponent::FindActor(char const*, void**, CCharacterObject**) { return false; }
@@ -267,7 +258,7 @@ void CThornComponent::RefreshSound() {}
 // Retail: 0x0044fd00
 bool CThornComponent::IsBackgroundSound() { return false; }
 
-// Reference entities cannot serve as targets. Entity names must match case exactly.
+// Names are compared with case.
 // Retail: 0x00450070
 bool CThornComponent::MatchesEntity(ThornEntityType type, char const* name) const
 {
@@ -278,7 +269,7 @@ bool CThornComponent::MatchesEntity(ThornEntityType type, char const* name) cons
     return std::strcmp(m_Name, name) == 0;
 }
 
-// Resolve both hardpoints before connecting A to B. The engine takes B first.
+// The engine takes B first.
 // Retail: 0x0044fdd0
 void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int indexB,
                                               char const* hpB)
@@ -313,8 +304,6 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
 
 }
 
-// Same shape; the joint goes away through DALib::g_Engine->DestroyJoint with
-// (instance B, instance A), and anything but 1 is reported.
 // Retail: 0x0044ff30
 void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB,
                                                  char const* hpB)
@@ -340,10 +329,6 @@ void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, in
     }
 
 }
-
-// ---------------------------------------------------------------------------------------
-// CThornReference: the forwarders the light, marker and sound references share
-// ---------------------------------------------------------------------------------------
 
 CThornReference::CThornReference(Csys const& scriptFrame, GFScript* owner,
                                  ThornEntitySnap const* desc)
@@ -400,7 +385,6 @@ Genresult DACOM_API CThornReference::GetOrientation(Matrix* outOrient9)
     return m_Target->GetOrientation(outOrient9);
 }
 
-// m_Target = null (also the camera reference's Stop).
 // Retail: 0x00450cd0
 void CThornReference::Stop()
 {

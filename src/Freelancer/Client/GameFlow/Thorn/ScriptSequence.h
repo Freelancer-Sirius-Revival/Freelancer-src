@@ -1,8 +1,5 @@
-// Declarations of the Gf script sequence: GFScriptEntry (one script slot), GFScriptSequence
-// (scripts played one after another), CGFScriptManager (the list of live sequences) and the
-// skip-transition option latch.
-//
-// Implemented in ScriptSequence.cpp; GFScript is declared in Script.h.
+// GFScriptSequence, which plays scripts one after another, and CGFScriptManager, which holds all
+// sequences.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptSequence.cpp.
 
@@ -17,7 +14,7 @@
 
 enum OfferAnswer : int;
 
-// One script slot of a sequence.
+// A script of a sequence.
 struct GFScriptEntry
 {
     GFScriptEntry();
@@ -25,60 +22,52 @@ struct GFScriptEntry
     GFScriptEntry(GFScriptEntry const&) = delete;
     GFScriptEntry& operator=(GFScriptEntry const&) = delete;
 
-    // A new Script bound to room / seq, framed by Frame. A
-    // second run reloads the engine from the file first.
+    // Creates the script object. A second call loads the file again.
     GFScript* Create(CRoomRuntime* room, GFScriptSequence* seq);
 
     GFScript* Script;
     IScriptEngine* Engine;
     char* ScriptFile;        // malloc'd
     Csys Frame;
-    ScriptEntryKind Kind;    // read by GFScriptSequence::NextEntryIndex
+    ScriptEntryKind Kind;
 };
 
 struct GFScriptSequence
 {
     GFScriptSequence();
-    // Stopped first unless already (StopPlayback(true)); entries, names, the pending object,
-    // props and characters deleted.
+    // Stops the sequence and deletes its props and characters.
     ~GFScriptSequence();
 
-    // m_Name = malloc copy of name.
     void SetName(char const* name);
-    // Append a script: file, kind, frame; the engine loaded from the file when none is given.
+    // Loads the script from file when scriptEngine is null. Takes the ownership of scriptEngine.
     void AddScript(char const* file, ScriptEntryKind kind, Csys const* frame, IScriptEngine* scriptEngine);
-    // m_OfferType, m_OfferID, m_OfferKind and the two text blocks.
+    // What a SCRIPT_ENTRY_OFFER or SCRIPT_ENTRY_INFO entry shows, and the offer that the player
+    // answers.
     void SetDialog(CharacterDialogType offerType, int offerID, pub::Controller::MissionOfferKind offerKind,
                    FmtStr const& dialogName, FmtStr const& dialogDescription);
-    // Play: the setup (Setup), the first script, active.
     void Play();
-    // Start entry index.
     void StartEntry(int index);
-    // The room camera saved, the scripts' animations / audio flags gathered.
+    // Saves the camera of the room, loads the animations and fades out the background sounds.
     void Setup();
-    // Restore the room only when staying there. Release animations before the stop callback.
+    // Restores the room unless the sequence moves the player to another location. param1 goes to
+    // the callback.
     void StopPlayback(bool param1);
-    // A group offer can stay open after the local player accepts it.
+    // The server has answered a group offer.
     void OnMissionOfferAnswered();
     static void __cdecl OnOfferAnswer(void* context, OfferAnswer answer);
     static void __cdecl OnInfoDialogClosed(void* context, OfferAnswer answer);
-    // Append {prop, propName}.
+    // The sequence deletes the prop. A null propName is "".
     void AddProp(CObjectProp* prop, char const* propName);
-    // Every prop deleted, the list emptied.
     void ClearProps();
-    // The first prop of m_Props whose engine instance is instance gets detached
-    // (CObjectProp::SetDetached); none, nothing.
+    // Finds the prop by its engine instance.
     void SetPropDetached(InstanceIndex instance, bool detached);
-    // Append {character, charName}.
+    // The sequence deletes the character. A null charName is "".
     void AddCharacter(CCharacterObject* character, char const* charName);
-    // The first character named charName (stricmp), or null
-    // (null for a null name).
+    // Ignores case. Null when there is none.
     CCharacterObject* FindCharacter(char const* charName) const;
-    // Advance by ms and return true once the sequence is done.
+    // Returns true when the sequence has ended.
     bool Update(int ms);
-    // The current script restarted (GFScript::Restart), playing again.
     void RestartCurrent();
-    // While playing, GFScript::Advance on the current script.
     void AdvanceCurrent(float scale);
 
     struct Prop
@@ -115,86 +104,81 @@ struct GFScriptSequence
     void SetCallbackB(void* callbackB) { m_CallbackB = callbackB; }
     void SetRTCID(unsigned rtcID) { m_RTCID = rtcID; }
     void SetLocation(unsigned location) { m_Location = location; }
-    // {Object, Name} appended to the mirror database (a null Name is "").
+    // A null objName is "".
     void AddMirror(CCharacterObject* object, char const* objName) { m_Mirror.Add(object, objName); }
 
 private:
-    // The manager creates, walks and skips its sequences.
     friend class CGFScriptManager;
 
     bool OfferHasOnlyAcceptBranch() const;
     void ShowOfferDialog(bool singleButton);
     void CloseDialog(CNNOfferDialog*& dialog, bool& shown);
     int FindNextBranchEntry(ScriptEntryKind branch) const;
-    // Repeat the current entry while waiting for a choice or the server's reply.
+    // The entry after the current one. The current one again while the player or the server has not
+    // answered.
     int NextEntryIndex() const;
 
-    ScriptBindMode m_BindMode;       // -> GFScript::m_BindMode
-    bool m_Loop;                    // -> GFScript::m_Loop
-    bool m_OwnScript;               // a character's own script -> GFScript::m_OwnScript
-    bool m_Letterbox;               // letterbox / cursor / hotspot lock around playback
-    bool m_Fade;                    // -> GFScript::m_Fade
-    bool m_ApplySpatial;            // -> GFScript::m_ApplySpatial
-    bool m_RestoreCamera;           // the room camera restored at the stop
-    bool m_DuckAmbient;             // the room ambience faded out while playing
-    bool m_DuckMusic;               // the room music faded out while playing
-    // Feature of the original that nothing switches on: a flag for a fixed ducking rate (-20 dB
-    // at 2.5 dB per second).
-    // -> GFScript::m_SoundsUseFade; CGFScriptManager::Update refreshes the sounds only when set.
+    ScriptBindMode m_BindMode;
+    bool m_Loop;
+    bool m_OwnScript;               // a character's own script
+    bool m_Letterbox;               // black bars, no cursor, no hotspots
+    bool m_Fade;                    // fade to black at the end of each script
+    bool m_ApplySpatial;
+    bool m_RestoreCamera;           // when the sequence stops
+    bool m_DuckAmbient;             // fade out the ambient sound of the room
+    bool m_DuckMusic;               // fade out the music of the room
+    // The audio fade applies to the sounds of the scripts. A flag of the original for a fixed fade
+    // rate (-20 dB at 2.5 dB per second) is left out, because nothing sets it.
     bool m_SoundsUseFade;
-    bool m_RestorePlayer;           // the player character's pose restored at the stop
-    bool m_HoldTime;                // HoldGameflowTime at each script start
-    int m_Priority;                  // -> GFScript::m_Priority
-    bool m_PropsToRoom;             // -> GFScript::m_PropsToRoom
-    // OnEvent(USER_CANCEL) sets m_Skip only when this is set, unless [Cinematics]
-    // escape_skips_all is on; CanSkipAll is false for a letterboxed sequence with it clear.
+    bool m_RestorePlayer;           // restore the player's pose when the sequence stops
+    bool m_HoldTime;                // hold the time of the game when a script starts
+    int m_Priority;                  // of the cameras
+    bool m_PropsToRoom;
+    // The player can skip the sequence. [Cinematics] escape_skips_all allows it for all.
     bool m_Skippable;
-    // Set for room-entry, launch and dealer scripts; with the skip_transition_scripts option
-    // (GFScriptSequenceSkipLatch) StartEntry starts such a skippable sequence skipped.
+    // The option skip_transition_scripts skips the sequence. Set for scripts on entering a room,
+    // launching and dealers.
     bool m_Transition;
-    // Called at the stop with (m_CallbackContext, m_CallbackB, param1).
+    // Called with m_CallbackContext, m_CallbackB and the argument of StopPlayback.
     StopCallback m_Callback;
     void* m_CallbackContext;
     void* m_CallbackB;
-    // Non-zero: IServer::RTCDone(session, it) at the stop; the character behavior's RTCID.
+    // When not 0, the server is told that this script has ended.
     unsigned m_RTCID;
-    unsigned m_Location;             // the location to move to at the stop, 0 = none
-    bool m_Stopped;                 // set until Setup, set again after StopPlayback
-    bool m_Playing;                 // Play / RestartCurrent
-    bool m_Skip;                    // run the current script out
-    // CreateSequence's flag; FindCreatedEntity searches only these.
+    unsigned m_Location;             // where the player goes at the end, 0 = nowhere
+    bool m_Stopped;
+    bool m_Playing;
+    bool m_Skip;                    // run through the remaining scripts
+    // References of other scripts can use the entities.
     bool m_Findable;
-    bool m_PlayerSaved;             // the player character's pose below was saved
-    Csys m_PlayerCsys;               // GFScript::m_PlayerCsys
-    float m_PlayerFloorHeight;       // GFScript::m_PlayerFloorHeight
-    void* m_PlayerDeformInstance;    // GFScript::m_PlayerDeformInstance
-    CCharacterObject* m_PlayerCharacter; // GFScript::m_PlayerCharacter
-    float m_CameraPos[3];            // the room camera at Setup
+    bool m_PlayerSaved;             // the members below are set
+    Csys m_PlayerCsys;
+    float m_PlayerFloorHeight;
+    void* m_PlayerDeformInstance;
+    CCharacterObject* m_PlayerCharacter;
+    float m_CameraPos[3];            // the camera of the room before the sequence
     float m_CameraOrient[9];
     float m_CameraHalfFovX;
     float m_CameraZNear;
     float m_CameraZFar;
-    bool m_HasAmbient;              // a script plays BackgroundAmbient
-    bool m_HasMusic;                // a script plays BackgroundMusic
+    bool m_HasAmbient;              // a script plays its own ambient sound
+    bool m_HasMusic;                // a script plays its own music
     CRoomRuntime* m_Room;
     std::deque<GFScriptEntry> m_Entries;
     int m_Current;                   // -1 = none
     bool m_Active;
-    // SetDialog's first argument, from the behavior: picks the CNNOfferDialog
-    // type and text (ShowOfferDialog); a mission is the multiplayer group offer (OnOfferAnswer /
-    // NextEntryIndex).
     CharacterDialogType m_OfferType;
-    int m_OfferID;                   // IServer::MissionResponse offer id (OnOfferAnswer)
+    int m_OfferID;
     pub::Controller::MissionOfferKind m_OfferKind;
-    FmtStr m_DialogName;            // the offer text of a bribe, a mission, an info offer
-    FmtStr m_DialogDescription;            // the offer text of a rumor; the info text (info entry)
-    bool m_OfferShown;              // the kind-1 CNNOfferDialog is up
-    bool m_OfferAnswered;           // the local player has made a choice
-    bool m_OfferAccepted;           // the answer was Accept
-    CNNOfferDialog* m_OfferDialog;    // ShowOfferDialog's "ScriptSequence_OfferDialog"
-    bool m_InfoShown;               // the kind-4 CNNOfferDialog is up
-    bool m_InfoClosed;              // OnInfoDialogClosed ran
-    CNNOfferDialog* m_InfoDialog;     // "ScriptSequence_InfoDialog" (StartEntry kind 4)
+    FmtStr m_DialogName;            // text of the offer
+    FmtStr m_DialogDescription;            // text of a rumor or an info dialog
+    bool m_OfferShown;              // the dialog is open
+    bool m_OfferAnswered;           // by this player
+    bool m_OfferAccepted;
+    CNNOfferDialog* m_OfferDialog;
+    bool m_InfoShown;               // the dialog is open
+    bool m_InfoClosed;
+    CNNOfferDialog* m_InfoDialog;
     GFMirrorDatabase m_Mirror;
     char* m_Name;
     std::list<Character> m_Characters;
@@ -205,38 +189,31 @@ private:
     GFScriptSequence& operator=(GFScriptSequence const&) = delete;
 };
 
-// The live script sequences. Its event handler takes USER_CANCEL.
+// All sequences. The event USER_CANCEL skips them.
 class CGFScriptManager : public CEventHandler
 {
 public:
-    // The CEventHandler base, the empty list.
     CGFScriptManager() = default;
-    // Every sequence still listed deleted, then the list and the CEventHandler base.
+    // Deletes the sequences.
     ~CGFScriptManager();
 
-    // A new sequence for room without entries, appended.
     GFScriptSequence* CreateSequence(CRoomRuntime* room, bool findable);
-    // Every sequence advanced (the finished ones deleted), then the Gf fade advanced by
-    // ms * 0.001 and, when it moved, RefreshSound on every spawned object of the current script
-    // of each sequence with m_SoundsUseFade.
+    // Advances the sequences, deletes those that have ended and applies the audio fade.
     void Update(int ms);
-    // GFScript::DrawEffects on the current script of every playing sequence of room.
     void DrawEffects(CRoomRuntime* room, ICamera* camera);
-    // The first created (not reference) entity of type named entityName among the current
-    // scripts of the findable sequences, or null.
+    // Looks in the current scripts of the findable sequences. Ignores references. Null when there
+    // is none.
     CThornComponent* FindCreatedEntity(ThornEntityType type, char const* entityName);
-    // USER_CANCEL: every letterboxed sequence is marked to skip (when playing and m_Skippable),
-    // and NNArrivalTextHurry runs when there was one; true then.
+    // USER_CANCEL skips the sequences with black bars and shortens or closes the arrival text.
+    // Returns true when there is such a sequence.
     bool OnEvent(unsigned msgID) override;
-    // False while a letterboxed sequence without m_Skippable exists.
+    // False when a sequence with black bars is not skippable.
     bool CanSkipAll() const;
-    // Sequence deleted and taken out, if listed.
+    // Does nothing when sequence is not in the list.
     void DestroySequence(GFScriptSequence* sequence);
-    // Every sequence deleted.
     void DestroyAll();
-    // Register USER_CANCEL.
     void RegisterEvents();
-    // Every sequence deleted, USER_CANCEL unregistered.
+    // Deletes all sequences.
     void Shutdown();
 
 private:
@@ -245,8 +222,7 @@ private:
 
 extern CGFScriptManager g_GFScriptManager;
 
-// The skip latch, set by the option callback GFScriptSequenceSetSkipOption (value < 0.5). Read
-// by GFScriptSequence::StartEntry.
+// Whether the option skip_transition_scripts is on.
 bool GFScriptSequenceSkipLatch();
-// The skip_transition_scripts option callback: latch = value < 0.5.
+// Callback of the option; a value below 0.5 skips the scripts.
 void GFScriptSequenceSetSkipOption(float value);

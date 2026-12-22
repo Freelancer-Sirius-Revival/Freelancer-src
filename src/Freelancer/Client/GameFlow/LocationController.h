@@ -1,5 +1,5 @@
-// The LocationController: the base / room registry, its mirror property caches and the base and
-// location changes (enter, leave, load, unload) every client state goes through. A singleton.
+// The bases and rooms of the client: their data, what the server sent about them, and the change
+// from one to another.
 //
 // Retail: freelancer.exe, Client\Gf\LocationController.cpp.
 
@@ -10,27 +10,21 @@ class BaseData;
 struct ICamera;
 struct CRoomRuntime;
 
-// The base / room registry, built once after DataConfig through the menu pre-init chain
-// (CGF::PreInit -> InitGameflowData).
+// Reads the list of bases and rooms from the base data; call after DataConfig.
 void BuildClientLocationMaps();
 void ClearClientLocationMaps();
-// The RoomData of locationID. Null when the id is unknown.
+// Null for an unknown room.
 RoomData* LookupClientLocationRoom(unsigned locationID);
-// The BaseData of baseID; an unknown id writes an error to the debug log and reads through
-// null.
+// baseID must be known.
 BaseData* LookupClientLocationBase(unsigned baseID);
 
-// LocationController field accessors (GetClientLocationBaseMarket and
-// GetClientCurrentLocationBaseData are declared in BaseMarket.h). Runtime / state pointers are
-// opaque (LocationBaseRuntime / LocationRoomState are file-local types); they are null until
-// the base / room is loaded.
+// The pointers are null until the base or room is loaded.
 void* GetClientLocationBaseRuntime(unsigned baseID);
-// The base runtime's MissionVendorProperties cache (MirrorPropertyBucket.h), which
-// NN_MissionVendor walks.
+// Mission offers of the base.
 template <class T> struct MirrorPropertyBucket;
 class MissionVendorProperties;
 MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffers(unsigned baseID);
-// The base runtime's NewsBroadcastProperties cache, which NN_News walks.
+// News of the base.
 class NewsBroadcastProperties;
 MirrorPropertyBucket<NewsBroadcastProperties>* GetClientLocationBaseNews(unsigned baseID);
 void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID);
@@ -41,7 +35,7 @@ void EraseClientLocationBaseNews(unsigned baseID, unsigned long key);
 void SetClientLocationBaseMissionListComplete(unsigned baseID);
 void SetClientLocationBaseNewsListComplete(unsigned baseID);
 void* GetClientLocationRoomState(unsigned locationID);
-// The room state's MirrorDatabase buckets (allocated at room entry).
+// Changes that the server sends about a room.
 class CharacterProperties;
 class ScriptBehavior;
 class AmbientScriptProperties;
@@ -53,66 +47,46 @@ void SetClientLocationRoomScriptBehaviorsComplete(unsigned locationID);
 void UpsertClientLocationRoomAmbientScript(AmbientScriptProperties const& script);
 void EraseClientLocationRoomAmbientScript(unsigned locationID, unsigned long key);
 void SetClientLocationRoomAmbientScriptsComplete(unsigned locationID);
-// The room state's character and script behaviour buckets.
+// Null state is not tested: the room must be loaded.
 MirrorPropertyBucket<CharacterProperties>* GetClientLocationRoomCharacters(unsigned locationID);
 MirrorPropertyBucket<ScriptBehavior>* GetClientLocationRoomScriptBehaviors(unsigned locationID);
-// The room state's ambient script bucket.
 MirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScripts(
     unsigned locationID);
-// Whether the location's RoomData is loaded (RoomData::Loaded).
 bool IsClientLocationRoomLoaded(unsigned locationID);
 CRoomRuntime* GetClientCurrentLocationRuntime();
 void UnloadClientLocationRoomState(unsigned locationID);
 
-// LocationController base and location changes. Every IServer notification (BaseEnter /
-// BaseExit / LocationEnter / LocationExit / *InfoRequest) goes to the local server with the
-// player's connection id when both the server exists and the no-notify flag is clear.
-// CIntroFocus sets the flag before entering an intro base, then clears it when leaving that
+// While disabled the server is not told about bases and rooms. The intro uses it for its background
 // base.
 void SetClientLocationNoServerNotify(bool disabled);
-//
-// The current base, location and their records, the queued change and the transition flag
-// zeroed.
 void ResetClientLocationController();
-// Counts a queued change's timer up; once it reaches the delay, changes to the queued location
-// (ChangeClientLocation), runs its audio when asked and clears the queue.
+// Makes a queued change when its delay is over.
 void TickClientLocationController(float deltaSeconds);
-// Queue a location change after delay seconds.
+// delay in seconds. withAudio also starts the music and ambience of the new room.
 void QueueClientLocationChange(unsigned location, float delay, bool withAudio);
-// Enters baseID: BaseEnter, loads it at a zero count, count + 1, then its start location (the
-// server's, else BaseData's) through ApplyClientLocationAudio and ChangeClientLocation.
+// Enters a base in its start room: the one that the server sent, otherwise the one of the base
+// file.
 void EnterClientLocationBase(unsigned baseID);
-// The base half of EnterClientLocationBase alone.
+// Enters a base without a room.
 void SetClientLocationBase(unsigned baseID);
-// Moves to location: across bases (leave the room, unload / exit the old base, enter / load the
-// new one, SetPlayerBaseID / SetPlayerLocationID / SetGameflowLocationBase) or within one (leave
-// the room), then the new location's records, LocationEnter and the room loaded at a zero
-// count, count + 1. The transition flag is set for the length of the call.
+// Leaves the current room and, when location is in another base, the current base. Loads what is
+// entered and tells the server.
 void ChangeClientLocation(unsigned location);
-// The location's music and ambience and the GameFlow audio fade.
+// Starts the music and ambience of a room.
 void ApplyClientLocationAudio(unsigned locationID);
-// The next ApplyClientLocationAudio keeps a non-looping music / ambience, then clears the flag.
+// The next ApplyClientLocationAudio also starts sounds that do not loop.
 void SetClientLocationKeepAudio();
-// Leaves the current location and base (LocationExit / BaseExit, rooms and base unloaded when
-// their counts reach 0).
 void LeaveClientLocationBase();
-// Draws the current location through its room runtime.
 void DrawClientLocation();
 unsigned GetClientLocationCurrentBase();
-// The loaded base's solar object id (set by the base load).
+// Id of the space object of the current base; 0 = none.
 unsigned GetClientLocationBaseSolarID();
-// The strid_name of the base the player is in: the current base looked up (an error to the
-// debug log on a miss), its BaseData's id through Universe::GetBase, then the IBase's
-// StridName. 0 when the entry has no BaseData or the universe has no such base.
+// 0 when no base is entered or the universe does not have it.
 int GetClientCurrentBaseStridName();
 unsigned GetClientLocationCurrentRoom();
-// Cleared by ResetClientLocationController, raised for the length of ChangeClientLocation and
-// set by EnterGameflowBase right after its reset. Readers outside the controller include
-// NN_MainButton and NN_Pause.
+// True during a room change and from the start of entering a base.
 bool IsClientLocationInTransition();
-// Sets the transition flag.
 void SetClientLocationInTransition();
 
-// The current room's camera, or null when no room is entered. The object answers position and
-// orientation, which is all the sound mixer asks of it.
+// Null when no room is entered.
 ICamera* GetClientRoomCamera();

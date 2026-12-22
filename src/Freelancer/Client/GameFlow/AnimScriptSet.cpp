@@ -1,5 +1,4 @@
-// Loading of an AnimScriptSet: copies the names and durations of the animation scripts of a .cmp
-// mesh into the set. The struct is declared in AnimScriptSet.h.
+// The scripts of a mesh's animation file.
 //
 // Retail: freelancer.exe, no source path string of its own.
 
@@ -8,10 +7,8 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 
-// Helpers local to this file.
 namespace
 {
-    // Appends the name and its duration to the set.
     // Retail: 0x00555ba0
     void __cdecl AddScriptName(char const* name, void* context)
     {

@@ -1,53 +1,36 @@
-// The room buttons CRoomRuntime builds from its RoomData hotspots: CRoomButton and its derived
-// exit door, launch, news vendor and mission vendor buttons. CNavBar tells them a tab was
-// pressed; the room update steps them every frame.
+// The buttons of a room: exits, launch, news and missions.
 //
 // Retail: freelancer.exe, Client\Gf\RoomControlHotspot.cpp.
 
 #pragma once
 
-// CRoomRuntime::BuildButtons builds the buttons from the RoomData hotspots and keeps them in
-// m_Controllers. CNavBar tells them a tab was pressed (CRoomRuntime::NotifyControllers:
-// Activate on every button whose location or behavior equals the tab's type); the room update
-// steps them every frame (CRoomRuntime::UpdateButtons); the CRoomRuntime destructor deletes
-// them (CRoomRuntime::DeleteButtons). CLaunchButton shares CExitDoorButton's functions; only
-// its constructor differs.
-//
-// The RoomButtonInfo "behavior=" value (Common.dll RoomData::ReadHotspotBlock option table)
-// picks the class in BuildButtons: HOTSPOT_EXIT_DOOR -> CExitDoorButton, HOTSPOT_NEWS_VENDOR
-// -> CNewsVendorButton, HOTSPOT_MISSION_VENDOR -> CMissionVendorButton, HOTSPOT_LAUNCH ->
-// CLaunchButton, HOTSPOT_START_DEALER / HOTSPOT_FRONT_DESK -> a plain CRoomButton, the six
-// behaviors after them -> no button, anything else -> FDUMP "Unknown button behavior type".
+// CRoomRuntime::BuildButtons creates one for each hotspot of the room's ini file; the `behavior`
+// value chooses the class. CNavBar activates them through CRoomRuntime::NotifyControllers. The
+// dealer, front desk and other behaviours are handled by CNavBar alone.
 
-class CRoomButton  // retail: RoomButton
+class CRoomButton
 {
 public:
-    // Location and behavior 0.
     CRoomButton();
     virtual ~CRoomButton();
-    // Nothing.
     virtual void Activate();
-    // Nothing.
     virtual void Update(float delta);
 
-    // m_Location = location, m_Behavior = behavior.
     void Set(unsigned location, int behavior);
 
     unsigned GetLocation() const { return m_Location; }
     int GetBehavior() const { return m_Behavior; }
 
 private:
-    // MakeLocationID(the room's base, hotspot room_switch), 0 when the hotspot has no
-    // room_switch.
+    // Id of the room that the hotspot leads to, or 0.
     unsigned m_Location;
-    // The hotspot's behavior value.
+    // HOTSPOT_* value.
     int m_Behavior;
 
     CRoomButton(CRoomButton const&) = delete;
     CRoomButton& operator=(CRoomButton const&) = delete;
 };
 
-// CExitDoorButton::m_State: the fade to black.
 enum ExitDoorState : int
 {
     EXIT_DOOR_STATE_IDLE = 0,
@@ -55,20 +38,17 @@ enum ExitDoorState : int
     EXIT_DOOR_STATE_FADED = 2,
 };
 
-// CExitDoorButton::m_Mode: what the door does once faded.
+// What happens when the fade is over.
 enum ExitDoorMode : int
 {
-    EXIT_DOOR_MODE_LOCATION = 0, // an exit door: the location changes
-    EXIT_DOOR_MODE_LAUNCH = 1,   // CLaunchButton: the player ship's launch script
+    EXIT_DOOR_MODE_LOCATION = 0, // enters another room
+    EXIT_DOOR_MODE_LAUNCH = 1,   // launches the ship
 };
 
-// An exit door: Activate fades to black and starts the location's audio; once the fade has run
-// its duration Update snaps to black and changes location (EXIT_DOOR_MODE_LOCATION) or plays
-// the player ship's launch script (EXIT_DOOR_MODE_LAUNCH, CLaunchButton).
-class CExitDoorButton : public CRoomButton  // retail: ExitDoorButton
+// Fades to black, then enters another room or launches the ship.
+class CExitDoorButton : public CRoomButton
 {
 public:
-    // m_State EXIT_DOOR_STATE_IDLE, m_Mode EXIT_DOOR_MODE_LOCATION.
     CExitDoorButton();
     ~CExitDoorButton() override;
     void Activate() override;
@@ -81,18 +61,17 @@ protected:
     ExitDoorMode m_Mode;
 
 private:
-    float m_Elapsed; // the fade time run so far (not written by the constructor)
+    float m_Elapsed; // seconds, set by Activate
 };
 
-class CLaunchButton : public CExitDoorButton  // retail: LaunchButton
+class CLaunchButton : public CExitDoorButton
 {
 public:
-    // m_Mode EXIT_DOOR_MODE_LAUNCH.
     CLaunchButton();
 };
 
-// Opens NN_News (a fresh one each time); the destructor closes it.
-class CNewsVendorButton : public CRoomButton  // retail: NewsVendorButton
+// Opens the news window. The destructor closes it.
+class CNewsVendorButton : public CRoomButton
 {
 public:
     CNewsVendorButton();
@@ -100,8 +79,8 @@ public:
     void Activate() override;
 };
 
-// Opens NN_MissionVendor; the destructor closes it.
-class CMissionVendorButton : public CRoomButton  // retail: MissionVendorButton
+// Opens the mission window. The destructor closes it.
+class CMissionVendorButton : public CRoomButton
 {
 public:
     CMissionVendorButton();

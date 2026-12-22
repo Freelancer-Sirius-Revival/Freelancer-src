@@ -1,31 +1,23 @@
-// CThornCamera and CThornCameraReference: the objects CAMERA and MONITOR entities of a Thorn
-// script are bound to.
-//
-// The Thorn camera pool (g_GFCameraPool) the cameras take their slots from is declared here too.
+// The objects for the CAMERA and MONITOR entities of a Thorn script, and the pool of their cameras.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptCamera.cpp.
 
 #pragma once
 
-// A CThornCamera owns one slot of the camera pool (g_GFCameraPool, below): its geo and camera
-// facets write the slot, and push into the slot's room camera only while the slot is the
-// active one. A CThornCameraReference holds another script's camera in m_Target and forwards
-// every facet call to it.
+// A CThornCamera has a slot of the pool. Only the active slot moves the camera of the room. A
+// CThornCameraReference forwards to a camera of another script.
 
 #include "EngBase/IEngineInstance.h"
 #include "ThornComponent.h"
 
 class CRoomCamera;
 
-// The Thorn camera pool. Every non-reference Thorn camera and monitor takes a slot
-// (CThornCamera::Register); the slot with the highest priority among those allowed to be
-// active is the one whose position, orientation, fov and clip planes are pushed into its room
-// camera (RoomCameraSet*).
+// The cameras of all scripts. Of the slots that can be active, the one with the highest priority
+// controls the camera of its room.
 
-// One pool slot.
 struct GFCameraSlot
 {
-    CRoomCamera* Camera;     // the room camera this slot drives
+    CRoomCamera* Camera;
     Vector Pos;
     Matrix Orient;
     float HalfFovXDeg;
@@ -33,37 +25,29 @@ struct GFCameraSlot
     float ZFar;
 };
 
-// The whole pool: 256 slots, their priorities and flags, and the active slot.
 struct GFCameraPool
 {
     static const int SLOT_COUNT = 256;
     static const int EMPTY_PRIORITY = -256;
-    // A slot index for none: the active slot when no slot is, Allocate's answer when all are
-    // taken.
     static const int NO_SLOT = -1;
-    // The priority of a free slot.
     static const int FREE_PRIORITY = -1;
 
     GFCameraSlot Slots[SLOT_COUNT];
-    int Priority[SLOT_COUNT];               // FREE_PRIORITY when free
+    int Priority[SLOT_COUNT];
     bool CanBeActive[SLOT_COUNT];
     bool Occupied[SLOT_COUNT];
-    int ActiveIndex;                   // NO_SLOT when none
+    int ActiveIndex;
 
-    // Every slot back to the defaults, every priority FREE_PRIORITY, both flag arrays false, no active slot
-    // (constructor and destructor alike).
+    // Empties all slots.
     GFCameraPool();
     ~GFCameraPool();
     void Reset();
 
-    // Takes the first free slot; returns NO_SLOT when all 256
-    // are taken. The new slot becomes active when it may and outranks the active one. Nothing
-    // is pushed into the camera here.
+    // Returns the slot, or NO_SLOT when all are taken. The slot becomes active when it can and its
+    // priority is higher than that of the active one. The camera does not change yet.
     int Allocate(int slotPriority, CRoomCamera* camera, bool slotCanBeActive);
 
-    // Frees the slot; when it was the active one, the highest
-    // priority occupied slot that may be active takes over and its whole state is pushed into
-    // its camera.
+    // When the slot was active, the next one takes over and its values go to its camera.
     void Free(int slot);
 };
 
@@ -71,23 +55,19 @@ extern GFCameraPool g_GFCameraPool;
 
 struct CThornCamera : CThornComponent
 {
-    // Base ctor, then m_PoolSlot = GFCameraPool::NO_SLOT (no pool slot yet).
     CThornCamera(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
-    // g_GFCameraPool.Allocate(priority, camera, canBeActive) into m_PoolSlot.
+    // Takes a slot of the pool.
     void Register(CRoomCamera* camera, int priority, bool canBeActive);
 
-    // ICompoundControl
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    // IGeoTransformControl
     Genresult DACOM_API SetPosition(const Vector* position) override;
     Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    // ICameraControl (SetAspect and GetAspect keep the defaults)
     Genresult DACOM_API SetFov(const float* fov) override;
     Genresult DACOM_API SetNear(const float* nearPlane) override;
     Genresult DACOM_API SetFar(const float* farPlane) override;
@@ -95,32 +75,27 @@ struct CThornCamera : CThornComponent
     Genresult DACOM_API GetNear(float* outNear) override;
     Genresult DACOM_API GetFar(float* outFar) override;
 
-    // CThornComponent
     void Stop() override;
     InstanceIndex GetEngineInstance() override;
 
 private:
-    int m_PoolSlot; // index into g_GFCameraPool, GFCameraPool::NO_SLOT until Register
+    int m_PoolSlot; // NO_SLOT until Register, and when the pool was full
 };
 
 struct CThornCameraReference : CThornReference
 {
-    // Base ctor, then m_Target = null. GFScript::SpawnCameraReference writes the target
-    // afterwards.
+    // The caller sets the target.
     CThornCameraReference(Csys const& scriptFrame, GFScript* owner,
                           ThornEntitySnap const* desc);
 
-    // ICompoundControl
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    // IGeoTransformControl
     Genresult DACOM_API SetPosition(const Vector* position) override;
     Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    // ICameraControl
     Genresult DACOM_API SetFov(const float* fov) override;
     Genresult DACOM_API SetNear(const float* nearPlane) override;
     Genresult DACOM_API SetFar(const float* farPlane) override;
@@ -128,8 +103,6 @@ struct CThornCameraReference : CThornReference
     Genresult DACOM_API GetNear(float* outNear) override;
     Genresult DACOM_API GetFar(float* outFar) override;
 
-    // CThornComponent (Stop: CThornReference's)
     InstanceIndex GetEngineInstance() override;
 
-    // m_Target: the referenced camera, or null.
 };

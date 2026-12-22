@@ -1,6 +1,4 @@
-// CThornSound, CThornPlayerEngineSound and CThornSoundReference: the objects SOUND entities are
-// bound to (voice lines, room music and ambience, the player ship's engine sound). The classes
-// are declared in ScriptSound.h.
+// The objects for SOUND entities.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptSound.cpp.
 
@@ -24,21 +22,13 @@
 #include <cstdlib>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
-    // A script pan unit in the pan units of the sound source, which clamps its pan to
-    // [-10000, 10000].
     constexpr float SOURCE_PAN_PER_SCRIPT_PAN = 100.0f;
 
-    // The bits of a rand() value: RAND_MAX is 2^RAND_VALUE_BITS - 1.
     constexpr int RAND_VALUE_BITS = 15;
     static_assert(RAND_MAX == (1 << RAND_VALUE_BITS) - 1, "rand() range");
 } // namespace
-
-// ---------------------------------------------------------------------------------------
-// CThornSound
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x00456d80
 CThornSound::CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
@@ -66,7 +56,7 @@ CThornSound::CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySn
     MatrixSetIdentity(m_Local.Orient);
 }
 
-// A background sound only releases the source it borrowed.
+// A background sound belongs to the room and goes on.
 // Retail: 0x00456ee0
 CThornSound::~CThornSound()
 {
@@ -89,7 +79,6 @@ CThornSound::~CThornSound()
     }
 }
 
-// The archetype is not acquired here.
 // Retail: 0x00456ff0
 void CThornSound::BindTemplate(char const* templateName, bool voice)
 {
@@ -128,7 +117,6 @@ void CThornSound::SetSpatial(bool spatial)
     m_Spatial = spatial;
 }
 
-// True only once the handle reports the sound finished, not while it plays.
 // Retail: 0x00457380
 bool CThornSound::IsHoldingScript() const
 {
@@ -137,15 +125,9 @@ bool CThornSound::IsHoldingScript() const
     return m_Handle->IsFinished();
 }
 
-// The six "$BGCS_*" context tokens go through the speaking character
-// (ResolveBgcsContextToken), and a "$BGCS_Trent_<name>_<n>" template gets a random index
-// 0..n-1 written over its last underscore and loses the leading "$B". A missing profile or
-// message is an FDUMP and m_Arch keeps its value.
-//
-// The receiver of ResolveBgcsContextToken is actor as it came back from the spawn table's
-// FindActor (only CThornDeformable answers with one: its CCharacterObject). With no actor (no
-// spawned character carries the sound's speaker name) a context token leaves the voice
-// unresolved, m_Arch keeping its value.
+// "$BGCS_..." names stand for a line that depends on the speaker: the character resolves the names
+// of bases and factions, and "$BGCS_Trent_<name>_<n>" picks a random line from 0 to n - 1. m_Arch
+// does not change when the line, the voice or the needed character is missing.
 // Retail: 0x004570a0
 void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
 {
@@ -172,8 +154,7 @@ void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
         m_HoldScript = true;
     }
 
-    // The buffer is 0x100 bytes. A longer template (a modded script) leaves the voice
-    // unresolved.
+    // A longer name (in a mod) gives no voice line.
     char scratch[0x100];
     if (_strnicmp(m_Template, "$BGCS_Trent_", strlen("$BGCS_Trent_")) == 0)
     {
@@ -183,7 +164,7 @@ void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
         char* const underscore = strrchr(scratch, '_');
         int const count = MsvcrtAtoi(underscore + 1);
         int const product = rand() * count;
-        // product / (RAND_MAX + 1), rounded toward zero: an index from 0 to count - 1.
+        // From 0 to count - 1.
         int const pick = (product + ((product >> 31) & RAND_MAX)) >> RAND_VALUE_BITS;
         _ltoa(pick, underscore, 10);
         messageName = scratch + (sizeof("$B") - 1);
@@ -225,7 +206,7 @@ Genresult DACOM_API CThornSound::GetTransform(Transform* outTransform12)
     return GR_OK;
 }
 
-// A skip stops the previous sound but keeps events in the skipped interval silent.
+// While the script is skipped no sound starts.
 // Retail: 0x004574d0
 Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, int timeMs)
 {
@@ -245,8 +226,6 @@ Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, in
         }
         else
         {
-            // PlayClientSoundArch reads bit 3 of the flag byte too (into the source's flag bit
-            // 1). The key is zeroed, so bit 3 is 0. Position and attenuation stay 0.
             SoundPlayKey key = {};
             bool const streamer = soundArch->IsStreamer();
             key.Flags = MakeSoundKeyFlags(streamer, m_Spatial, loop);
@@ -258,7 +237,6 @@ Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, in
     return GR_OK;
 }
 
-// A background sound is left alone.
 // Retail: 0x004575e0
 Genresult DACOM_API CThornSound::StopSound(ThornSoundEventDesc const*)
 {
@@ -275,7 +253,6 @@ Genresult DACOM_API CThornSound::StopSound(ThornSoundEventDesc const*)
     return GR_OK;
 }
 
-// The ambience also snaps the Gf fade to it (SnapClientAudioFade).
 // Retail: 0x004576c0
 Genresult DACOM_API CThornSound::SetAttenuation(float value)
 {
@@ -308,8 +285,7 @@ Genresult DACOM_API CThornSound::GetPan(float* outPan)
     return GR_OK;
 }
 
-// Each mask bit copies its field of props into the matching audio prop (m_Attenuation ..
-// m_ReverbMix).
+// mask has a THORN_AUDIO_BIT_* bit for each value of props to use.
 // Retail: 0x00457760
 Genresult DACOM_API CThornSound::SetAudioProps(ThornAudio8 const* props, int mask)
 {
@@ -337,7 +313,6 @@ Genresult DACOM_API CThornSound::SetAudioProps(ThornAudio8 const* props, int mas
     return GR_OK;
 }
 
-// Copy only the requested fields.
 // Retail: 0x00457810
 Genresult DACOM_API CThornSound::GetAudioProps(ThornAudio8* props, int mask)
 {
@@ -368,7 +343,6 @@ Genresult DACOM_API CThornSound::SetPosition(const Vector* position)
     return GR_OK;
 }
 
-// No RefreshSound here.
 // Retail: 0x004573e0
 Genresult DACOM_API CThornSound::SetOrientation(const Matrix* orient9)
 {
@@ -390,7 +364,6 @@ Genresult DACOM_API CThornSound::GetOrientation(Matrix* outOrient9)
     return GR_OK;
 }
 
-// ResolveVoice runs even on a miss, with the two outs still null.
 // Retail: 0x004572e0
 void CThornSound::SetSpawnTable(CThornComponent** table, int count)
 {
@@ -424,7 +397,6 @@ InstanceIndex CThornSound::GetEngineInstance()
     return INVALID_INSTANCE_INDEX;
 }
 
-// The script fade applies only to opted-in foreground sounds.
 // Retail: 0x00457630
 void CThornSound::RefreshSound()
 {
@@ -443,10 +415,6 @@ bool CThornSound::IsBackgroundSound()
 {
     return m_Music || m_Ambient;
 }
-
-// ---------------------------------------------------------------------------------------
-// CThornPlayerEngineSound
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x004578a0
 CThornPlayerEngineSound::CThornPlayerEngineSound(Csys const& scriptFrame, GFScript* owner,
@@ -491,7 +459,7 @@ Genresult DACOM_API CThornPlayerEngineSound::GetAttenuation(float* outAttenuatio
     return GR_OK;
 }
 
-// The ship accepts only attenuation from the audio block.
+// Only the attenuation applies to the ship.
 // Retail: 0x00457a30
 Genresult DACOM_API CThornPlayerEngineSound::SetAudioProps(ThornAudio8 const* props, int mask)
 {
@@ -504,7 +472,6 @@ Genresult DACOM_API CThornPlayerEngineSound::SetAudioProps(ThornAudio8 const* pr
     return GR_OK;
 }
 
-// The ship accepts only attenuation from the audio block.
 // Retail: 0x00457a60
 Genresult DACOM_API CThornPlayerEngineSound::GetAudioProps(ThornAudio8* props, int mask)
 {
@@ -527,10 +494,6 @@ InstanceIndex CThornPlayerEngineSound::GetEngineInstance()
     return INVALID_INSTANCE_INDEX;
 }
 
-// ---------------------------------------------------------------------------------------
-// CThornSoundReference
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x00457a80
 CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* owner,
                                            ThornEntitySnap const* desc)
@@ -550,21 +513,19 @@ CThornSoundReference::~CThornSoundReference()
     SetTarget(nullptr);
 }
 
-// A reference never starts its target.
+// A reference does not start or stop the sound.
 // Retail: 0x00457c40
 Genresult DACOM_API CThornSoundReference::StartSound(ThornSoundEventDesc const*, int)
 {
     return GR_OK;
 }
 
-// References leave playback under the control of the original sound entity.
 // Retail: 0x00451370
 Genresult DACOM_API CThornSoundReference::StopSound(ThornSoundEventDesc const*)
 {
     return GR_OK;
 }
 
-// Audio properties pass through to the original sound when it exists.
 // Retail: 0x00457c50
 Genresult DACOM_API CThornSoundReference::SetAttenuation(float value)
 {
@@ -573,7 +534,6 @@ Genresult DACOM_API CThornSoundReference::SetAttenuation(float value)
     return static_cast<ISoundControl*>(GetTarget())->SetAttenuation(value);
 }
 
-// The target's SetPan, or -1.
 // Retail: 0x00457ca0
 Genresult DACOM_API CThornSoundReference::SetPan(float value)
 {
@@ -582,7 +542,6 @@ Genresult DACOM_API CThornSoundReference::SetPan(float value)
     return static_cast<ISoundControl*>(GetTarget())->SetPan(value);
 }
 
-// The target's GetAttenuation, or -1.
 // Retail: 0x00457c80
 Genresult DACOM_API CThornSoundReference::GetAttenuation(float* outAttenuation)
 {
@@ -591,7 +550,6 @@ Genresult DACOM_API CThornSoundReference::GetAttenuation(float* outAttenuation)
     return static_cast<ISoundControl*>(GetTarget())->GetAttenuation(outAttenuation);
 }
 
-// The target's GetPan, or -1.
 // Retail: 0x00457cd0
 Genresult DACOM_API CThornSoundReference::GetPan(float* outPan)
 {
@@ -600,7 +558,6 @@ Genresult DACOM_API CThornSoundReference::GetPan(float* outPan)
     return static_cast<ISoundControl*>(GetTarget())->GetPan(outPan);
 }
 
-// The target's SetAudioProps, or -1.
 // Retail: 0x00457cf0
 Genresult DACOM_API CThornSoundReference::SetAudioProps(ThornAudio8 const* props, int mask)
 {
@@ -609,7 +566,6 @@ Genresult DACOM_API CThornSoundReference::SetAudioProps(ThornAudio8 const* props
     return static_cast<ISoundControl*>(GetTarget())->SetAudioProps(props, mask);
 }
 
-// The target's GetAudioProps, or -1.
 // Retail: 0x00457d10
 Genresult DACOM_API CThornSoundReference::GetAudioProps(ThornAudio8* props, int mask)
 {

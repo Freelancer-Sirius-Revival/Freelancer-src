@@ -1,14 +1,12 @@
-// The character animation script database: knows every script named in the costume
-// descriptions' "[Animations] anim =" files and loads it into one shared IAnimation2 script the
-// first time somebody acquires it, reference-counted.
+// The animation scripts of characters. All loaded scripts are in one shared animation; a script is
+// loaded when its first user acquires it.
 //
 // Retail: freelancer.exe, Client\gf\CharacterInfo.cpp.
 
 #pragma once
 
-// One global object. The "anim =" files come from bodyparts.ini through the
-// CostumeDescriptions. Users hand the returned script to IDeformable::Play: the HUD comm
-// portrait and the GameFlow character code. The class name is the decomp's.
+// The files come from the `anim =` values of [Animations] in bodyparts.ini. Users pass the shared
+// animation to IDeformable::Play.
 
 #include <list>
 #include <map>
@@ -16,67 +14,53 @@
 
 class CostumeDescriptions;
 
-// The map value, built by AddScript.
 struct CharacterScript
 {
-    std::string Name;         // the script (a directory under Animation\Script)
-    unsigned ID;              // CreateID(Name), the map key again
-    int RefCount;             // users; the script is loaded while this is non-zero
-    std::string const* File;  // the .utf the script lives in (an element of m_ScriptFiles)
+    std::string Name;         // a directory under Animation\Script
+    unsigned ID;              // CreateID(Name)
+    int RefCount;             // users; the script is loaded while there are any
+    std::string const* File;  // the file of the script, an element of m_ScriptFiles
 };
 
 class CharacterInfoDB
 {
 public:
-    // Three empty containers, m_AnimScript -1.
     CharacterInfoDB();
-    // The three containers emptied, m_AnimScript closed when it is not -1, then the containers
-    // themselves.
     ~CharacterInfoDB();
 
-    // Unknown id -> -1. Otherwise, on the first reference the script is added to m_AnimScript
-    // out of its .utf (a warning to the debug log when the file does not open; the reference is
-    // counted anyway). Returns m_AnimScript.
+    // Adds a user and returns the shared animation, or -1 for an unknown id. The user counts even
+    // when the file does not open.
     void* AcquireScript(unsigned id);
-    // A known id loses a reference; at zero the script leaves m_AnimScript.
+    // Removes a user; the last one unloads the script.
     void ReleaseScript(unsigned id);
-    // AcquireScript(CreateID(name)).
     void* AcquireScriptByName(char const* name);
-    // ReleaseScript(CreateID(name)).
     void ReleaseScriptByName(char const* name);
-    // Inserts {CreateID(name) -> {name, id, 0, file}}; an id that is already there keeps its
-    // first entry.
+    // An id that is already known keeps its first file.
     void AddScript(char const* name, std::string const* file);
-    // m_AnimScript = a new empty script, then every not-yet-seen "anim =" file of descs is
-    // remembered in m_ScriptFiles and its Animation\Script directories enumerated into
-    // AddScript; a warning to the debug log when the file does not open.
+    // Lists the scripts of every `anim =` file without loading them.
     void Load(CostumeDescriptions const* descs);
-    // A known name is queued for FlushQueuedScripts.
+    // Adds a user at the next FlushQueuedScripts.
     void QueueScript(char const* name);
-    // Each pass takes references for scripts from the first queued file until it has
-    // 256 new names to load or reaches the end. A failed open leaves the references in place.
+    // Loads the queued scripts file by file, at most 256 in one call of the animation library.
     void FlushQueuedScripts();
 
-    // The three containers of s_CharacterInfoDB emptied and m_AnimScript closed.
+    // Releases everything in the database.
     static void Shutdown();
-    // Every reference count of s_CharacterInfoDB back to 0 and, with an animation interface,
-    // m_AnimScript replaced by a new empty script.
+    // Unloads all scripts and sets their users to 0. The list of known scripts stays.
     static void ResetScripts();
 
 private:
-    std::list<std::string> m_ScriptFiles;           // each "anim =" file once
-    std::map<unsigned, CharacterScript> m_Scripts; // by CreateID(name)
-    std::list<CharacterScript*> m_Queued;          // QueueScript's entries
-    void* m_AnimScript;                             // the shared animation script, -1 = none
+    std::list<std::string> m_ScriptFiles;           // each file once
+    std::map<unsigned, CharacterScript> m_Scripts; // by id
+    std::list<CharacterScript*> m_Queued;
+    void* m_AnimScript;                             // -1 = none
 
 private:
     CharacterInfoDB(CharacterInfoDB const&) = delete;
     CharacterInfoDB& operator=(CharacterInfoDB const&) = delete;
 };
 
-// The one database.
 CharacterInfoDB* GetCharacterInfoDB();
-// Load(GetCostumeDescriptions()).
 void LoadCharacterInfo();
-// AcquireScript for every "preload =" name of the costume descriptions.
+// Loads the scripts of the `preload =` values for good.
 void PreloadCharacterScripts();

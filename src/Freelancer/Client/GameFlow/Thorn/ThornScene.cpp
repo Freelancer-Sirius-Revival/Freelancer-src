@@ -1,7 +1,4 @@
-// CThornScene: the object a SCENE entity is bound to (room ambient colour, fog and reverb
-// facets). The class is declared in ThornScene.h.
-//
-// The room ambient colour and the room fog state are defined here too.
+// The object for a SCENE entity, and the ambient colour and fog of a room.
 //
 // Retail: freelancer.exe, class Thorn_Scene.
 
@@ -34,23 +31,17 @@ void GFSetSceneAmbient(float r, float g, float b)
         EngineLightSetAmbientRGBBytes(rgb);
         return;
     }
-    // Rounded to the nearest byte value, low byte kept.
     rgb[0] = (unsigned char)(int)floorf(r * 255.0f + 0.5f);
     rgb[1] = (unsigned char)(int)floorf(g * 255.0f + 0.5f);
     rgb[2] = (unsigned char)(int)floorf(b * 255.0f + 0.5f);
     EngineLightSetAmbientRGBBytes(rgb);
 }
 
-// ---------------------------------------------------------------------------
-// The room fog state.
-// ---------------------------------------------------------------------------
-
 GFFogState g_GFFog = {};
 
 // Retail: 0x004546d0
 void GFFogReset()
 {
-    // The static initializer stores the same seven values.
     g_GFFog.On = false;
     g_GFFog.Color = 0;
     g_GFFog.Start = 0.0f;
@@ -62,16 +53,14 @@ void GFFogReset()
 
 void GFFogSetOn(bool on)
 {
-    // RtcSlider::IsEnabled("fog") is always asked first; on only when both.
     bool const slider = RtcSlider::IsEnabled("fog");
     g_GFFog.On = on && slider;
 }
 
-// Table fog additionally requires device support for W fog.
+// Fog with a table mode also needs a device with W fog.
 // Retail: 0x00454700
 bool GFFogIsActive()
 {
-    // CThornScene::GetOn hands out the same answer.
     if (!g_GFFog.On)
         return false;
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
@@ -80,7 +69,6 @@ bool GFFogIsActive()
         return false;
     if (g_GFFog.TableMode == 0)
         return true;
-    // The call's result is not looked at.
     unsigned long wFogAbility = 0;
     DALib::g_Pipeline->QueryDeviceAbility(Render::DEVICE_ABILITY_FOG_W, &wFogAbility);
     return wFogAbility != 0;
@@ -88,7 +76,6 @@ bool GFFogIsActive()
 
 void GFFogSetColor(int const* rgb3)
 {
-    // The low byte of each int, 0x00RRGGBB.
     unsigned const r = (unsigned)rgb3[0] & 0xff;
     unsigned const g = (unsigned)rgb3[1] & 0xff;
     unsigned const b = (unsigned)rgb3[2] & 0xff;
@@ -104,7 +91,6 @@ void GFFogGetColor(int* rgb3)
 
 void GFFogSetRangeValue(const float* start, const float* end, const float* density)
 {
-    // All three values are read before any is stored.
     float const newStart = *start;
     float const newEnd = *end;
     float const newDensity = *density;
@@ -122,7 +108,6 @@ void GFFogGetRange(float* start, float* end, float* density)
 
 void GFFogSetMode(bool table, unsigned mode)
 {
-    // The mode goes to the table mode or the vertex mode, the other is zeroed.
     if (table)
     {
         g_GFFog.TableMode = mode;
@@ -135,7 +120,6 @@ void GFFogSetMode(bool table, unsigned mode)
 
 void GFFogGetMode(bool* table, unsigned* mode)
 {
-    // A non-zero vertex mode wins.
     if (g_GFFog.VertexMode != 0)
     {
         *table = false;
@@ -149,7 +133,6 @@ void GFFogGetMode(bool* table, unsigned* mode)
 // Retail: 0x00454760
 void GFFogApply()
 {
-    // The gate is GFFogIsActive's.
     if (!GFFogIsActive())
     {
         Win3DDisable(WIN3D_FOG);
@@ -165,8 +148,6 @@ void GFFogApply()
     pipe->SetRenderState(D3DRS_FOGVERTEXMODE, (int)g_GFFog.VertexMode);
 }
 
-// Only the first three values of the 15-value scene blob are kept; the other twelve are never
-// read.
 // Retail: 0x00454390
 CThornScene::CThornScene(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, owner, desc)
@@ -182,7 +163,7 @@ Genresult DACOM_API CThornScene::SetOn(bool on)
     return GR_OK;
 }
 
-// The GFFogIsActive answer (the fog really in effect), not the stored flag.
+// Whether the fog is in effect, not the value of SetOn.
 // Retail: 0x00454480
 Genresult DACOM_API CThornScene::GetOn(bool* outOn)
 {
@@ -237,7 +218,6 @@ Genresult DACOM_API CThornScene::GetTableMode(bool* outTable, unsigned int* outM
     return GR_OK;
 }
 
-// Through the fog facet's virtual functions, in this order.
 // Retail: 0x00454640
 Genresult DACOM_API CThornScene::SetPacked(ThornFog8 const* packed)
 {
@@ -260,7 +240,6 @@ Genresult DACOM_API CThornScene::GetPacked(ThornFog8* out)
     return GR_OK;
 }
 
-// The four values as given.
 // Retail: 0x00454790
 Genresult DACOM_API CThornScene::SetReverb(unsigned int environment, float volume, float decay,
                                            float damping)
@@ -270,7 +249,7 @@ Genresult DACOM_API CThornScene::SetReverb(unsigned int environment, float volum
     return GR_OK;
 }
 
-// Without a sound manager this still succeeds and leaves all four outputs untouched.
+// Changes nothing without a sound manager.
 // Retail: 0x004547c0
 Genresult DACOM_API CThornScene::GetReverb(unsigned int* outEnvironment, float* outVolume,
                                            float* outDecay, float* outDamping)

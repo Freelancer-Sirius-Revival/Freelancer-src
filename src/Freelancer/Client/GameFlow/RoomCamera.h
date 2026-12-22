@@ -1,11 +1,8 @@
-// The room camera: the ICamera each CRoomRuntime owns, and the one the Thorn camera pool pushes
-// the active script camera into.
+// The camera of a room. Scripts move it too.
 //
 // Retail: freelancer.exe, the room camera class.
 
 #pragma once
-
-// SetPosition, SetOrientation and SetTransform are non-virtual.
 
 #include "Common/CmnMisc.h"
 
@@ -15,10 +12,8 @@ struct ViewRect;
 class CRoomCamera : public ICamera
 {
 public:
-    // m_RefCount = 1, identity orientation, zero position, identity view, then
-    // InitFromViewRect on the ViewRect that Create built with RectToViewRect.
+    // Identity orientation at the origin.
     explicit CRoomCamera(ViewRect const& viewport);
-    // No member teardown.
     virtual ~CRoomCamera();
 
     Genresult DACOM_API QueryInterface(char const* iid, void** out) override;
@@ -29,7 +24,7 @@ public:
     const Matrix* DACOM_API GetOrientation() override;
     int const* DACOM_API GetViewport() override;
     float DACOM_API GetHalfFovXDeg() override;
-    float DACOM_API GetFovYDeg() override; // vertical half-angle
+    float DACOM_API GetFovYDeg() override; // half of the vertical angle
     float DACOM_API GetZNear() override;
     float DACOM_API GetZFar() override;
     float DACOM_API GetAspect() override;
@@ -43,7 +38,6 @@ public:
                                  float radius) override;
     const Transform* DACOM_API GetViewTransform() override;
 
-    // The common prefix's remaining slots.
     bool DACOM_API ProjectVec(Vector* out3, const Vector* world) override;
     void GetVelocity(Vector* out3) override;
     bool SetProperty(char const* key, char const* value) override;
@@ -52,36 +46,31 @@ public:
     void SetOrientation(Matrix const* orient9);
     void SetTransform(Transform const* transform);
 
-    // Non-virtual init from a ViewRect (null selects 0,0,639,479).
+    // Null selects 0, 0, 639, 479.
     void InitFromViewRect(int const* viewRect4);
-    // Set the half-angles, the aspect (width over height), the side planes and the scales.
+    // aspect is width / height.
     void SetProjection(float halfFovXDeg, float aspect);
-    // Rebuild the X side plane and m_XScale from m_TanHalfFovX.
+    // From m_TanHalfFovX.
     void RebuildPlaneX();
-    // Rebuild the Y side plane and m_YScale from m_TanHalfFovY.
+    // From m_TanHalfFovY.
     void RebuildPlaneY();
 
-    // One edge of m_Viewport (GetViewport is the ICamera slot).
     int GetViewportEdge(int index) const { return m_Viewport[index]; }
 
     static CRoomCamera* Create(Vector const& position, Matrix const& orientation,
                                Rect const& viewport, float halfFovXDeg, float zNear,
                                float zFar);
-    // Setters for the Thorn control callbacks: the horizontal half-angle (the aspect comes
-    // from the live viewport), zNear, zFar.
+    // Used by the camera entities of scripts.
     void SetHalfFovXValue(const float* halfFovXDeg);
     void SetZNearValue(const float* zNear);
     void SetZFarValue(const float* zFar);
 
-    // The room camera's twin of UpdateLetterbox: the same amount step and bar
-    // geometry, but the room camera has no viewport setter, so its viewport, half extents,
-    // tangents, half-angles, aspect and side planes are rebuilt inline from its own
-    // GetHalfFovXDeg half-angle. A null camera advances the amount and nothing more. Defined in
-    // Letterbox.cpp.
+    // Moves the black bars and adapts the viewport of the camera to them. Without a camera only the
+    // bars move. Defined in Letterbox.cpp.
     static void UpdateLetterbox(CRoomCamera* cam, float deltaSeconds);
 
 private:
-    int m_Viewport[4];             // ViewRect: left, top, right, bottom
+    int m_Viewport[4];             // left, top, right, bottom
     float m_HalfFovXDeg;
     float m_HalfFovYDeg;
     float m_ZNear;
@@ -96,26 +85,21 @@ private:
     Vector m_PlaneX;
     Vector m_PlaneY;
     unsigned long m_RefCount;
-    Transform m_WorldXform;        // orientation, then the position
-    Transform m_View;              // GetViewTransform's output
+    Transform m_WorldXform;
+    Transform m_View;              // result of GetViewTransform
 
 };
 
-// Origin, identity, Rect {0, 0, render surface width, render surface height},
-// 35 / 0.25 / 1e6.
+// A camera for the whole surface.
 CRoomCamera* RoomCameraCreate();
 
-// Deletes a non-null camera, bypassing the ref count.
+// Ignores the reference count.
 void RoomCameraDestroy(CRoomCamera* camera);
 
-// SetPosition / SetOrientation / SetTransform on the camera.
 void RoomCameraSetPosition(CRoomCamera* camera, Vector const* pos3);
 void RoomCameraSetOrientation(CRoomCamera* camera, Matrix const* orient9);
 void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform);
 
-// Set the horizontal half-angle; the aspect comes from the live viewport.
 void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg);
-// Store ZNear.
 void RoomCameraSetZNear(CRoomCamera* camera, float zNear);
-// Store ZFar.
 void RoomCameraSetZFar(CRoomCamera* camera, float zFar);

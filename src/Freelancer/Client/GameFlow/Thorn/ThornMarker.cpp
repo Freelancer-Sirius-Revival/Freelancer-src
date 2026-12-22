@@ -1,5 +1,4 @@
-// CThornMarker and CThornMarkerReference: the objects MARKER entities are bound to. The classes
-// are declared in ThornMarker.h.
+// The objects for MARKER entities.
 //
 // Retail: freelancer.exe, classes Thorn_Marker and Thorn_MarkerReference.
 
@@ -7,10 +6,6 @@
 
 #include <cstdint>
 #include <cstring>
-
-// ---------------------------------------------------------------------------------------
-// CThornMarker
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x00453690
 CThornMarker::CThornMarker(Csys const& scriptFrame, GFScript* owner,
@@ -74,10 +69,6 @@ InstanceIndex CThornMarker::GetEngineInstance()
 {
     return INVALID_INSTANCE_INDEX;
 }
-
-// ---------------------------------------------------------------------------------------
-// CThornMarkerReference
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x00453910
 CThornMarkerReference::CThornMarkerReference(Csys const& scriptFrame, GFScript* owner,

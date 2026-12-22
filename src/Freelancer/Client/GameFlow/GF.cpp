@@ -1,6 +1,5 @@
-// The GF state of the client main loop (being docked at a base) and the Support-file functions
-// it drives: entering and leaving a base, the base frame and its tick, mouse tracking over room
-// hotspots. The class is declared in GF.h.
+// The client state for a player who is docked at a base: entering and leaving, the frame, and the
+// hotspots under the mouse.
 //
 // Retail: freelancer.exe, Client\gf\Gameflow.cpp and Client\supt\Support.cpp.
 
@@ -49,50 +48,34 @@
 #include <stddef.h>
 #include <windows.h>
 
-// This file's static initializers run before Win3D.cpp's, and the mouse depends on it: the hotspot
-// handler below registers before the Win3D input handler, and the event system calls the
-// handlers of one id in reverse registration order, so Win3D sees every mouse event first and a
-// click on a window never reaches a room hotspot. MSVC orders the user segment by link order,
-// which would put win3d.obj first and let a character's hotspot take clicks through the NeuroNet
-// windows; init_seg(lib) runs this file ahead of every user initializer. Nothing constructed here
-// reads another file's dynamic initializer: the HUD registry is a pointer allocated on first
-// insert (EnsureHUDCmdRegistry), CGF only stamps its vptr, the instance cache fills constants.
+// The hotspot handler below must register before the input handler of Win3D.cpp: handlers of one
+// event run in reverse order, so windows get a click before the hotspots of the room. init_seg(lib)
+// constructs the objects of this file before those of the other files. They must not use objects
+// that other files construct.
 #pragma warning(push)
-#pragma warning(disable : 4073) // initializers put in library initialization area
+#pragma warning(disable : 4073)
 #pragma init_seg(lib)
 #pragma warning(pop)
 
-// Types and helpers local to this file.
 namespace
 {
-    // HoldGameflowTime: the frames after the request that pass a zero frame time.
     constexpr unsigned HOLD_FRAME_COUNT = 2;
 
-    // ------------------------------------------------------------------------------------
-    // supt\Support.cpp globals.
-    // ------------------------------------------------------------------------------------
-    // the base frame answers CLIENT_STATE_MISSION_BRIEFING
+    // The next frame returns CLIENT_STATE_MISSION_BRIEFING.
     bool s_GameflowMissionBriefing = false;
-    // the base frame answers CLIENT_STATE_LAUNCHING, once
+    // The next frame returns CLIENT_STATE_LAUNCHING.
     bool s_GameflowLaunchPending = false;
-    float s_GameflowMsRemainder = 0.0f;        // the tick's sub-millisecond rest
-    // The arrival caption's delay in milliseconds. Zeroed by EnterGameflowBase before it is read
-    // there; its only other writer is GFScriptSequence::AddScript (SetGameflowArrivalDelayMs).
+    float s_GameflowMsRemainder = 0.0f;        // seconds that the last frame left over
     unsigned s_GameflowArrivalDelayMs = 0;
     unsigned s_GameflowHoldUntilFrame = 0;
 
-    // The last cursor point the tracking saw.
     int s_HotspotLastCursor[2] = {0, 0};
     bool s_HotspotTracking = false;
     CHotspot* s_HoveredHotspot = nullptr;
     bool s_HotspotInputLock = false;
 
-    // Stored by SetGameflowLocationBase; the MissionBriefing state's update reads it.
     unsigned s_GameflowLocationBase = 0;
 
-    // Finds the hotspot under point and moves the hover to it --
-    // the old one gets Hovered cleared and a leave, the new one Hovered set and an enter, both with
-    // point.
     void MoveHotspotHover(int const* point)
     {
         CHotspot* hit = nullptr;
@@ -112,8 +95,7 @@ namespace
         }
     }
 
-    // Once a frame from TickGameflow: while tracking and not locked, re-test the last cursor
-    // point (the room may have moved under a still mouse).
+    // Also without a mouse movement, because the room moves under the cursor.
     // Retail: 0x00558f80
     void RefreshHoveredHotspot()
     {
@@ -124,7 +106,6 @@ namespace
         MoveHotspotHover(s_HotspotLastCursor);
     }
 
-    // The Support file's event handler for USER_MOVE and USER_BUTTON0.
     class CGameflowHotspotHandler : public CEventHandler
     {
     public:
@@ -151,7 +132,6 @@ namespace
         }
 
     private:
-        // USER_MOVE.
         bool OnMove(int const* point)
         {
             bool hovering = false;
@@ -165,7 +145,6 @@ namespace
                 if (hovering)
                     return true;
             }
-            // A hovered hotspot (only possible here when locked) gets a leave with point {0, 0}.
             s_HotspotTracking = false;
             if (s_HoveredHotspot != nullptr)
             {
@@ -177,10 +156,8 @@ namespace
             return hovering;
         }
 
-        // USER_BUTTON0.
         bool OnButton(int const* point)
         {
-            // Only a button-down record, and not while locked.
             if (!HUDCommandRecord()->KeyDown)
                 return false;
             if (s_HotspotInputLock)
@@ -212,11 +189,9 @@ namespace
 
     CGameflowHotspotHandler s_GameflowHotspotHandler;
 
-    // The base's world tick.
     // Retail: 0x00558ac0
     void TickGameflow(double deltaSeconds)
     {
-        // The whole milliseconds are taken from the sum before it is rounded to float.
         double const sum = s_GameflowMsRemainder + deltaSeconds;
         double const milliseconds = floor(sum * 1000.0);
         s_GameflowMsRemainder = (float)((float)sum - milliseconds * 0.001);
@@ -225,7 +200,6 @@ namespace
         float const dt = (float)deltaSeconds;
         TickClientLocationController(dt);
 
-        // Update for every room object whose NoUpdate is clear.
         std::list<CRoomObject*>& objects = GetRoomObjectList();
         for (std::list<CRoomObject*>::iterator it = objects.begin(); it != objects.end(); ++it)
         {
@@ -234,15 +208,12 @@ namespace
                 object->Update(deltaSeconds);
         }
 
-        // The letterbox update for the room camera (the twin of the one the space camera uses).
         CRoomCamera::UpdateLetterbox(
             static_cast<CRoomCamera*>(GetClientRoomCamera()), dt);
         UpdateFade(dt);
         RefreshHoveredHotspot();
 
-        // With the letterbox and the fade all exactly 0.0 (x87 equality: a NaN does not pass), a
-        // current room runtime whose camera is not moving, and the software cursor not drawn:
-        // draw it again.
+        // Shows the cursor again when no black bars, no fade and no camera movement are left.
         if (!(GetLetterboxTarget() == 0.0f))
             return;
         if (!(GetLetterboxAmount() == 0.0f))
@@ -261,16 +232,15 @@ namespace
         SetClientMouseCursorDrawFlag(true);
     }
 
-    // A launch request takes precedence over a mission briefing for this frame.
+    // A launch goes before a mission briefing.
     // Retail: 0x00558c10
     ClientState UpdateGameflowBaseFrame()
     {
-        // Zeroed while the frame counter has not passed s_GameflowHoldUntilFrame (unsigned).
         double dt = GetClientFrameTimeCapped();
         if (!(GetClientFrameCount() > s_GameflowHoldUntilFrame))
             dt = 0.0;
 
-        // While the local server tick is held, only the hover is dropped.
+        // The server does not run: the room stands still.
         if (!ShouldSkipLocalServerTick())
         {
             TickGameflow(dt);
@@ -312,8 +282,7 @@ namespace
         return result;
     }
 
-    // The GF state object: the client state while docked at a base.
-    struct CGF : public IEnvironment  // retail: GF
+    struct CGF : public IEnvironment
     {
         EnvironmentType GetEnvironmentType() override;
         void PreInit() override;
@@ -324,14 +293,11 @@ namespace
         ClientState Update(float deltaSeconds) override;
 
     private:
-        // All three start at 0.
         bool m_FirstFramePending = false;
         bool m_BaseEntered = false;
         bool m_FromIntro = false;
     };
 
-    // The environment type the client and the sound frame read (CIntroFocus answers
-    // ENVIRONMENT_INTRO).
     // Retail: 0x0051ca40
     EnvironmentType CGF::GetEnvironmentType()
     {
@@ -352,7 +318,6 @@ namespace
         ShutdownGameflow();
     }
 
-    // ResetGameflowRoomLetterbox, which takes neither size.
     // Retail: 0x00437400
     void CGF::Resize(int, int)
     {
@@ -376,7 +341,6 @@ namespace
         m_FirstFramePending = false;
     }
 
-    // The first update enters the base. Frame timing comes from the client clock.
     // Retail: 0x004372e0
     ClientState CGF::Update(float)
     {
@@ -385,7 +349,6 @@ namespace
         {
             state->m_FirstFramePending = false;
             RefreshLoadingProgress();
-            // The NN system (NN_MainButton and the voice init).
             NNSystemInit(true);
             RefreshLoadingProgress();
 
@@ -397,7 +360,6 @@ namespace
                       __FILE__, __LINE__, location);
                 location = 0;
             }
-            // A location that is no room of any base gives way to the base's start room.
             if (location != 0 && LookupClientLocationRoom(location) == nullptr)
             {
                 g_Fdump(FDUMP_ERROR,
@@ -410,7 +372,7 @@ namespace
                 EnterGameflowBase(base, location, state->m_FromIntro);
             RefreshLoadingProgress();
             state->m_BaseEntered = true;
-            // Decomp-only: ChatWindowAllowed in place of multiplayer only.
+            // Decomp-only: single player gets the chat window too when ChatWindowAllowed allows it.
             if (ChatWindowAllowed() && !ClientQuitRequested())
             {
                 ChatShowMsgWin(true);
@@ -421,8 +383,7 @@ namespace
         if (!ClientQuitRequested() && state->m_BaseEntered)
             return UpdateGameflowBaseFrame();
 
-        // A black frame: cleared outside the scene, then the scene with the Win3D roots unless
-        // the client is quitting.
+        // A black frame, with the windows of the 3D interface.
         unsigned char const black[4] = {0, 0, 0, 0xff};
         ClearWin3DBuffersToColor(black);
         if (BeginClientRenderFrame())
@@ -436,10 +397,8 @@ namespace
         return CLIENT_STATE_STAY;
     }
 
-    // The GF state object GetGameflowState returns.
     CGF s_Gameflow;
 
-    // See ResetEngineInstanceCache in GF.h.
     struct EngineInstanceCache
     {
         static const int CAPACITY = 256;
@@ -455,15 +414,12 @@ namespace
             Count = 0;
         }
 
-        // Reset on this table.
         // Retail: 0x00434950
         ~EngineInstanceCache()
         {
             Reset();
         }
 
-        // Count is re-read after every release; the handle goes to ReleaseHandle without a -1
-        // test.
         // Retail: 0x004348b0
         void Reset()
         {
@@ -517,7 +473,6 @@ bool ShutdownGameflow()
     return ReportLeakedHotspots();
 }
 
-// A zero location selects the start room. Entry from the intro skips the landing and caption.
 // Retail: 0x005588a0
 bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
 {
@@ -545,8 +500,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     s_GameflowMissionBriefing = false;
     s_GameflowLaunchPending = false;
     RoomControlSetLandingPending(!fromIntro);
-    // The LocationController's keep-audio flag, which the next ApplyClientLocationAudio reads
-    // and clears.
+    // The room change below keeps the music.
     SetClientLocationKeepAudio();
     RefreshLoadingProgress();
 
@@ -562,8 +516,8 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
     }
     RefreshLoadingProgress();
 
-    // The arrival caption, unless the room runtime's start script has run or the base was
-    // entered from the intro. A runtime without a landing script zeroes the delay first.
+    // No text on arrival when the start script of the room has run. Without a landing script the
+    // text appears at once.
     CRoomRuntime* const runtime = GetClientCurrentLocationRuntime();
     bool const showCaption = !fromIntro;
     if ((runtime == nullptr || !runtime->HasStartScriptRan()) && showCaption)
@@ -573,7 +527,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
         NNArrivalTextShowBase(s_GameflowArrivalDelayMs * 0.001f);
     }
     RefreshLoadingProgress();
-    // Keep max_fps in bases and cutscenes instead of capping to 20/30 FPS via RtcSlider.
+    // Decomp-only: the frame rate in bases is limited by max_fps.
     SetClientFpsCap(RtcSlider::GetDefaultFpsCap());
     return true;
 }
@@ -606,7 +560,6 @@ void SetGameflowArrivalDelayMs(unsigned delayMs)
     s_GameflowArrivalDelayMs = delayMs;
 }
 
-// Pass zero frame time through the second frame after this request.
 // Retail: 0x00558bf0
 void HoldGameflowTime()
 {

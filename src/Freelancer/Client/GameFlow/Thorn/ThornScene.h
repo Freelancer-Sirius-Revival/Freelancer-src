@@ -1,35 +1,20 @@
-// CThornScene: the object a SCENE entity of a Thorn script is bound to.
-//
-// The room ambient colour (GFSetSceneAmbient) and the room fog state (g_GFFog, GfFog*) are
-// declared here too.
+// The object for a SCENE entity of a Thorn script: ambient colour, fog and reverb of a room.
 //
 // Retail: freelancer.exe, class Thorn_Scene.
 
 #pragma once
 
-// A scene carries the ambient colour of the room (m_Ambient, the first three values of the
-// entity's scene blob) and answers Thorn's fog and reverb facets. Neither facet looks at the
-// object: fog reads and writes the room fog state (g_GFFog, below), reverb goes straight to
-// DALib::g_Sound's reverb preview. It adds SetAmbient / GetAmbient of its own.
-//
-// The spawn (GFScript::Spawn) remembers the last scene it made and hands it to every spawned
-// object through SetScene; CRoomObject::GetAmbientOverride reads the colour of the scene it was
-// given.
-//
-// NAME. This is an exe-only class and must not be confused with thorn.dll's own scene,
-// ThornScene (src/Engine/Thorn/ThornScene.h) -- nothing crosses between the two.
+// The fog functions change g_GFFog and the reverb functions the EAX preview of DALib::g_Sound,
+// whichever scene is called. Objects of the script use the ambient colour of the last scene
+// (SetScene). thorn.dll has a different class ThornScene.
 
 #include "EngBase/IEngineInstance.h"
 #include "ThornComponent.h"
 
-// The scene ambient. With the LIGHTING game option off it is full white; otherwise each channel
-// is floor(c * 255 + 0.5) truncated to a byte. Either way the three bytes go to
-// EngineLightSetAmbientRGBBytes (D3DRS_AMBIENT).
+// r, g and b from 0 to 1. White when the option LIGHTING is off.
 void GFSetSceneAmbient(float r, float g, float b);
 
-// The room fog state. The Thorn fog facet (CThornScene) writes it, GFFogApply applies it once
-// per room draw, GFFogIsActive tells the per-object draw whether fog is on, and the RoomControl
-// constructor clears it (GFFogReset).
+// The fog of the room. GFFogApply applies it once per frame.
 struct GFFogState
 {
     bool On;
@@ -58,7 +43,6 @@ struct CThornScene : CThornComponent
 {
     CThornScene(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
-    // IFogControl (none of them reads the object)
     Genresult DACOM_API SetOn(bool on) override;
     Genresult DACOM_API GetOn(bool* outOn) override;
     Genresult DACOM_API SetColor(int const* rgb3) override;
@@ -74,23 +58,19 @@ struct CThornScene : CThornComponent
     Genresult DACOM_API SetRangeValue(const float* start, const float* end,
                                       const float* density) override;
 
-    // IReverbControl
     Genresult DACOM_API SetReverb(unsigned int environment, float volume, float decay,
                                   float damping) override;
     Genresult DACOM_API GetReverb(unsigned int* outEnvironment, float* outVolume, float* outDecay,
                                   float* outDamping) override;
 
-    // CThornComponent
     InstanceIndex GetEngineInstance() override;
 
-    // The scene's own virtual functions. The room draw reads the colour through GetAmbientRGB.
     virtual Genresult DACOM_API SetAmbient(int const* rgb3);
     virtual Genresult DACOM_API GetAmbient(int* outRGB3);
 
-    // The ambient colour, three integers 0..255 (CRoomObject::GetAmbientOverride).
     int const* GetAmbientRGB() const { return m_Ambient; }
 
 private:
-    // The first three values of the scene blob: the ambient colour as integers 0..255.
+    // 0..255 each.
     int m_Ambient[3];
 };

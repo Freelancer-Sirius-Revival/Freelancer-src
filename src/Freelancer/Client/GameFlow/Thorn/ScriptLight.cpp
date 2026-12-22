@@ -1,8 +1,5 @@
-// CThornLight and CThornLightReference: the objects LIGHT entities are bound to. The classes
-// are declared in ScriptLight.h.
-//
-// The script light registry, the engine light wrapper and the nearest-light selection are defined
-// here too.
+// The objects for LIGHT entities, the registry of script lights and the choice of the nearest
+// lights.
 //
 // Retail: freelancer.exe, Client\GF\ScriptLight.cpp.
 
@@ -19,12 +16,10 @@
 #include <cstdint>
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
     const int GF_LIGHT_REGISTRY_SIZE = 0x40;
 
-    // GFLightRegistryAdd's answer with every slot taken, and CThornLight's index without a slot.
     constexpr int NO_LIGHT_REGISTRY_SLOT = -1;
 
     GFLightWrapper* s_GFLightRegistry[GF_LIGHT_REGISTRY_SIZE] = {};
@@ -47,7 +42,6 @@ GFLightWrapper* GFLightRegistryGet(int index)
 
 int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
 {
-    // The first null slot.
     for (int index = 0; index < GF_LIGHT_REGISTRY_SIZE; ++index)
     {
         if (s_GFLightRegistry[index] == nullptr)
@@ -62,7 +56,6 @@ int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
 
 void GFLightRegistrySetEnabled(int index, bool on)
 {
-    // index must not be NO_LIGHT_REGISTRY_SLOT.
     s_GFLightEnabled[index] = on;
 }
 
@@ -82,8 +75,6 @@ GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* sourc
                                       Vector const* direction, unsigned char group)
 {
     GFLightWrapper* wrapper = new GFLightWrapper;
-    // The light, its source, position and look-at orientation, then the enable -- all of it is
-    // EngineLightCreate.
     wrapper->Light = EngineLightCreate(frame12, source, direction);
     wrapper->Group = group;
     return wrapper;
@@ -101,32 +92,24 @@ void GFLightWrapperDestroy(GFLightWrapper** field)
     *field = nullptr;
 }
 
-// Constants local to this file.
 namespace
 {
-    // The nearest-light score: a directional light always scores DIRECTIONAL_LIGHT_SCORE; a point
-    // or spot light starts at POSITIONAL_LIGHT_BASE_SCORE, less dist^2 / range^2. A spot light
-    // closer than sqrt(CONE_TEST_MIN_DIST_SQ) skips the cone test.
+    // A spot light closer than the root of CONE_TEST_MIN_DIST_SQ skips the test of its cone.
     constexpr float DIRECTIONAL_LIGHT_SCORE = 3.0f;
     constexpr float POSITIONAL_LIGHT_BASE_SCORE = 2.0f;
     constexpr float CONE_TEST_MIN_DIST_SQ = 1e-5f;
 
-    // GFLightsApplyNearest: the scratch entries of the selection, the lights applied at most,
-    // and the radius it passes (GFLightScore never reads it).
     constexpr int NEAREST_LIGHT_CANDIDATES = 64;
     constexpr int MAX_APPLIED_LIGHTS = 4;
     constexpr float NEAREST_LIGHT_RADIUS = 10000.0f;
 } // namespace
 
-// Rank directional lights first. Other lights lose score with squared distance relative to range.
 // Retail: 0x005586f0
 bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
                   float const* pos3, float /*Radius*/, float* outScore)
 {
-    // The fifth argument is never read.
     if (light->Type == LIGHT_DIRECTIONAL)
     {
-        // Directional: always taken.
         *outScore = DIRECTIONAL_LIGHT_SCORE;
         return true;
     }
@@ -142,7 +125,7 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
                              pos3[2] - lightPos3->z};
     float const distSq = Dot(toObject, toObject);
 
-    // A spot light outside its half cone starts from the cosine of the angle instead.
+    // Outside the cone.
     float base = POSITIONAL_LIGHT_BASE_SCORE;
     if (light->Type != LIGHT_POINT && distSq >= CONE_TEST_MIN_DIST_SQ)
     {
@@ -155,7 +138,7 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
     return true;
 }
 
-// Insert ties ahead of earlier lights. The limit applies only after sorting every candidate.
+// A light with the same score goes before the earlier ones.
 // Retail: 0x00557170
 void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
                            float radius, unsigned char group, int maxCount,
@@ -185,7 +168,6 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         if (!GFLightScore(&light->GetD3d(), &light->GetPosition(), dirOut, pos3, radius, &score))
             continue;
 
-        // The arrays run from the highest score down.
         int const used = *outCount;
         int slot = 0;
         while (slot < used && score < outScores[slot])
@@ -200,12 +182,10 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         ++*outCount;
     }
 
-    // The count is cut to maxCount only at the end.
     if (*outCount > maxCount)
         *outCount = maxCount;
 }
 
-// The initial count tells the selector how many scratch entries to clear.
 // Retail: 0x005572b0
 void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex instance,
                           unsigned char group, ICamera* camera)
@@ -220,7 +200,6 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
     EngineLightApplyList(lights, (unsigned)selected, camera, nullptr);
 }
 
-// Helpers local to this file.
 namespace
 {
     CEngineLight* EngineLightOf(GFLightWrapper* wrapper)
@@ -230,10 +209,6 @@ namespace
 
 } // namespace
 
-// The tail of SetOrientation, SetTransform and SetDirection: the direction carried into the
-// current orientation (RotateVector(m_Orient, m_Direction)), LookMatrixYup of it, and
-// CEngineLight::SetOrientation when the wrapper holds a light. The wrapper itself is
-// dereferenced without a test.
 void CThornLight::PushLightOrientation()
 {
     Vector look = RotateVector(m_Orient, m_Direction);
@@ -243,12 +218,6 @@ void CThornLight::PushLightOrientation()
         light->SetOrientation(&lookOrient);
 }
 
-// ---------------------------------------------------------------------------------------
-// CThornLight
-// ---------------------------------------------------------------------------------------
-
-// GFLightWrapperCreate gets the snap's frame, the light's D3DLIGHT8, its direction and the
-// light group; the registry slot is enabled when Light.On is not 0.
 // Retail: 0x00452fa0
 CThornLight::CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, owner, desc)
@@ -263,7 +232,7 @@ CThornLight::CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySn
     m_RegistryIndex = GFLightRegistryAdd(m_Wrapper, desc->Light.On != 0);
 }
 
-// No script-frame transform.
+// The script frame is not used for lights.
 // Retail: 0x004531e0
 Genresult DACOM_API CThornLight::SetTransform(const Transform* transform12)
 {
@@ -275,7 +244,6 @@ Genresult DACOM_API CThornLight::SetTransform(const Transform* transform12)
     return GR_OK;
 }
 
-// Without a light the position part of Out is not written.
 // Retail: 0x004532d0
 Genresult DACOM_API CThornLight::GetTransform(Transform* outTransform12)
 {
@@ -305,7 +273,6 @@ Genresult DACOM_API CThornLight::SetOrientation(const Matrix* orient9)
     return GR_OK;
 }
 
-// Without a light nothing is written.
 // Retail: 0x00453280
 Genresult DACOM_API CThornLight::GetPosition(Vector* outPosition)
 {
@@ -358,7 +325,6 @@ Genresult DACOM_API CThornLight::GetOn(int* outOn)
     return GR_OK;
 }
 
-// A copy of the light's D3DLIGHT8.
 // Retail: 0x00453450
 Genresult DACOM_API CThornLight::GetLight(D3DLight8* outD3DLight8)
 {
@@ -375,7 +341,6 @@ Genresult DACOM_API CThornLight::GetDirection(Vector* outDir)
     return GR_OK;
 }
 
-// No NO_LIGHT_REGISTRY_SLOT test on the registry index.
 // Retail: 0x00453100
 void CThornLight::Stop()
 {
@@ -390,11 +355,6 @@ InstanceIndex CThornLight::GetEngineInstance()
     return INVALID_INSTANCE_INDEX;
 }
 
-// ---------------------------------------------------------------------------------------
-// CThornLightReference
-// ---------------------------------------------------------------------------------------
-
-// The lookup uses the snap's name, not the malloc'd copy.
 // Retail: 0x00453480
 CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* owner,
                                            ThornEntitySnap const* desc)
@@ -406,8 +366,6 @@ CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* ow
               __FILE__, __LINE__, desc->Name);
 }
 
-// Each forwards to the target's function of the same name; THORN_REFERENCE_MISSING without
-// one.
 // Retail: 0x004535a0
 Genresult DACOM_API CThornLightReference::SetOn(int on)
 {

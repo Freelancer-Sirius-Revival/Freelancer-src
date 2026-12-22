@@ -1,5 +1,4 @@
-// CObjectShip: the player's ship as a room object in the base view, a singleton built by the
-// room's player-ship pad.
+// The player's ship in a room, and the ships that a dealer sells.
 //
 // Retail: freelancer.exe, Client\Gf\ObjectShip.cpp, class ShipObject.
 
@@ -24,49 +23,42 @@ namespace Archetype
     struct CShipArchetype;
 }
 
-// The description the room's player-ship pad builds and the ctor reads.
 struct ObjectShipDesc
 {
-    // Everything zero, the orientation identity.
     ObjectShipDesc();
-    // MallocStrfree on LaunchScript.
     ~ObjectShipDesc();
 
     Archetype::CShipArchetype* Ship;
     Vector Pos;
     Matrix Orient;
-    // MallocStrcpy'd; the pad's ShipPlaceInfo::LaunchingScript.
+    // malloc'd. From launching_script of the pad.
     char* LaunchScript;
     bool Shadow;
-    float FloorHeight;                 // the room object's floor height: the pad's y
-    EquipDescList const* Equipment;    // copied into the ship's own list
+    float FloorHeight;
+    EquipDescList const* Equipment;    // copied by the ship
 
 private:
     ObjectShipDesc(ObjectShipDesc const&) = delete;
     ObjectShipDesc& operator=(ObjectShipDesc const&) = delete;
 };
 
-// One engine flame effect, one per hardpoint of the ship model.
+// The flame of one engine hardpoint.
 struct ObjectShipEngineFX
 {
-    // Particles cleared, Instance -1, Stopping clear, Lifetime 0.
     ObjectShipEngineFX();
-    // Particles.Destroy.
     ~ObjectShipEngineFX();
 
-    // The old effect destroyed, the frame kept, and for an engine
-    // with a flame_effect whose EffectArch resolves: the effect created and, on success,
-    // Lifetime = lifetime. An unknown flame effect FDUMPs (ObjectShip.cpp 0x84).
+    // Shows the flame_effect of the engine archID for lifetime seconds. A negative lifetime never
+    // ends.
     void Start(unsigned archID, float lifetime, InstanceIndex instance, Vector const& pos,
                Matrix const& orient);
-    // With an effect: its frame placed and updated; then either the stop
-    // count-down (a negative Lifetime never ends) or, once stopping, destroyed when finished.
+    // Moves the flame with the ship. After its lifetime the remaining particles fade out.
     void Update(float delta);
 
     LightsCameraParticles Particles;
-    InstanceIndex Instance;            // the hardpoint's engine instance
-    Vector Pos;                        // the hardpoint's local position
-    Matrix Orient;                     // the hardpoint's local orientation
+    InstanceIndex Instance;            // part with the hardpoint
+    Vector Pos;                        // relative to Instance
+    Matrix Orient;                     // relative to Instance
     bool Stopping;
     float Lifetime;                    // seconds left, negative = endless
 
@@ -75,15 +67,14 @@ private:
     ObjectShipEngineFX& operator=(ObjectShipEngineFX const&) = delete;
 };
 
-// One engine sound, in m_LoopSounds / m_RumbleSounds.
+// The sound of one engine hardpoint.
 struct ObjectShipEngineSound
 {
-    // Instance -1, Source null.
     ObjectShipEngineSound();
-    // The source's looping is cleared and its reference released.
+    // The sound ends after its current pass.
     ~ObjectShipEngineSound();
 
-    InstanceIndex Instance;            // the hardpoint's engine instance
+    InstanceIndex Instance;            // part with the hardpoint
     ISoundSource* Source;
 
 private:
@@ -91,19 +82,16 @@ private:
     ObjectShipEngineSound& operator=(ObjectShipEngineSound const&) = delete;
 };
 
-// CObjectShip::m_ScriptState.
 enum ShipScriptState : int
 {
     SHIP_SCRIPT_NONE = 0,
-    SHIP_SCRIPT_LAUNCHING = 1, // PlayLaunchScript
-    SHIP_SCRIPT_LANDING = 2,   // PlayLandingScript
+    SHIP_SCRIPT_LAUNCHING = 1,
+    SHIP_SCRIPT_LANDING = 2,
 };
 
 class CObjectShip : public CRoomObject
 {
 public:
-    // The members cleared (m_Instance = -1), then Load(desc); m_Pos / m_Orient are left for
-    // Load to write.
     CObjectShip(CRoomRuntime* owner, ObjectShipDesc const& desc);
     ~CObjectShip() override;
 
@@ -116,97 +104,82 @@ public:
 
     CHardpointSummary* GetHardpointSummary() const { return m_Visuals.GetSummary(); }
 
-    // Start the engine particle effects: on each "HpEngine0<n>" hardpoint
-    // (n = 1..the ship's numExhaustNozzles) of the model, the flame effect of the first engine
-    // in the player's equipment.
+    // Shows the flame of the first engine in the player's equipment at each hardpoint HpEngine01,
+    // HpEngine02, ...
     void StartEngineEffects();
-    // Every effect told to stop.
+    // The remaining particles fade out.
     void StopEngineEffects();
-    // The sparam on every effect.
+    // Sets the parameter of every flame that stands for the throttle.
     void SetEngineSparam(float sparam);
 
-    // Start the engine sounds: on the same hardpoints, the engines'
-    // character_loop_sound (m_LoopSounds) and rumble_sound (m_RumbleSounds), looped and
-    // positioned.
+    // Plays character_loop_sound and rumble_sound of the engines at the same hardpoints.
     void StartEngineSound();
-    // Every sound's looping cleared.
+    // The sounds end after their current pass.
     void StopEngineSound();
-    // Every sound's attenuation.
+    // In dB.
     void SetEngineSoundAttenuation(float attenuation);
 
-    // Replace m_Equipment with a copy of list. The model is not rebuilt (RebuildModel does that).
+    // Copies the list. RebuildModel shows it.
     void SetEquipment(EquipDescList const* list);
     void SetShipArchetype(unsigned archID);
-    // Rebuild the ship model; the CObjectShip singleton becomes this.
     void RebuildModel();
-    // Mount a newly added item. The cargo bay (EquipDesc::CARGO_BAY_HP_NAME,
-    // by pointer) -> nothing; a hardpoint the model lacks -> FDUMP (ObjectShip.cpp 0x275);
-    // combined clear -> attached. id, count and health are not read.
+    // Shows an item that was added, unless it is in the cargo bay or was combined with an existing
+    // one.
     void MountEquipment(int combined, unsigned archID, unsigned short id,
                         CacheString const* hardpoint, int count, float health);
-    // Unmount a removed item. Cargo bay -> nothing; missing hardpoint -> FDUMP
-    // (ObjectShip.cpp 0x295); removeResult 0 (the item erased) -> detached. archID, id and
-    // count are not read.
+    // Hides an item when removeResult is 0, which means that nothing of it is left.
     void UnmountEquipment(int removeResult, unsigned archID, unsigned id,
                           CacheString const* hardpoint, unsigned count);
 
-    // With a launch script: a Gf sequence playing it, m_ScriptState = SHIP_SCRIPT_LAUNCHING,
-    // then RequestGameflowLaunch; without one RequestGameflowMissionBriefing.
+    // Starts the launch. Without a launch script the mission briefing follows at once.
     void PlayLaunchScript();
-    // Cut to black and fade in, then a Gf sequence playing script, m_ScriptState =
-    // SHIP_SCRIPT_LANDING.
     void PlayLandingScript(char const* script);
 
 private:
     Archetype::CShipArchetype* m_Ship;
     Vector m_Pos;
     Matrix m_Orient;
-    char* m_LaunchScript;                 // MallocStrcpy'd
+    char* m_LaunchScript;                 // malloc'd
     bool m_Shadow;
     EquipDescList* m_Equipment;           // owned
-    InstanceIndex m_Instance;             // -1 when no model
+    InstanceIndex m_Instance;             // -1 = none
     EquipVisualSet m_Visuals;
-    // One element per hardpoint of m_Visuals each.
+    // By hardpoint index of m_Visuals.
     std::deque<ObjectShipEngineFX> m_EngineFX;
     std::deque<ObjectShipEngineSound> m_LoopSounds;   // character_loop_sound
     std::deque<ObjectShipEngineSound> m_RumbleSounds; // rumble_sound
     ShipScriptState m_ScriptState;
 
     void Load(ObjectShipDesc const& desc);
-    // The three per-hardpoint arrays, the sounds bound to the hardpoints'
-    // instances.
+    // Creates one entry per hardpoint.
     void BuildHardpointArrays();
-    // The Gf sequence stop callback: SHIP_SCRIPT_LAUNCHING -> RequestGameflowMissionBriefing;
-    // SHIP_SCRIPT_LANDING -> SHIP_SCRIPT_NONE; SHIP_SCRIPT_NONE -> nothing.
+    // After a launch script the mission briefing follows.
     static void __cdecl OnScriptStopped(void* shipPtr, void* param2, bool param3);
 
     CObjectShip(CObjectShip const&) = delete;
     CObjectShip& operator=(CObjectShip const&) = delete;
 };
 
-// The CObjectShip singleton.
+// The ship in the current room, or null.
 CObjectShip* GFObjectShip();
 
-// The description the room's pad table builds for a ship dealer's for-sale ship.
 struct DealerShipDesc
 {
-    // Everything zero, the orientation identity.
     DealerShipDesc();
 
     Archetype::CShipArchetype* Ship;
     Vector Pos;
     Matrix Orient;
     bool Shadow;
-    float Height;                      // the pad's y
-    EquipDescList const* Loadout;      // the package's addon list (CGoodInfo)
+    float Height;                      // of the pad
+    EquipDescList const* Loadout;      // equipment of the ship package
 
 private:
     DealerShipDesc(DealerShipDesc const&) = delete;
     DealerShipDesc& operator=(DealerShipDesc const&) = delete;
 };
 
-// A ship for sale standing on a ship dealer's pad, built by the room's pad table for every
-// ship package the base's market sells.
+// The room creates one for each ship package that the dealer sells.
 class CDealerShipObject : public CRoomObject  // retail: DealerShipObject
 {
 public:
@@ -219,7 +192,7 @@ public:
     void DrawOpaque(ICamera* camera) override;
 
 private:
-    InstanceIndex m_Instance;            // -1 when no model
+    InstanceIndex m_Instance;            // -1 = none
     bool m_Shadow;
     EquipVisualSet m_Visuals;
 
@@ -229,16 +202,12 @@ private:
     CDealerShipObject& operator=(CDealerShipObject const&) = delete;
 };
 
-// The player's collision-group damage on a ship model: every part of
-// the compound whose group is destroyed (health 0) is removed, and each such group's dmg_obj
-// meshes are hung on their dmg_hp hardpoints ("DpConnect").
+// Shows the damage of the player's ship: removes the parts of the destroyed collision groups and
+// connects their dmg_obj meshes to the dmg_hp hardpoints.
 void GFShipApplyCollisionDamage(InstanceIndex instance);
 
-// Place instance so that its "HpMount" hardpoint (identity when it has
-// none) lands on frame, then the engine updates the instance.
+// Puts the hardpoint HpMount of the ship at frame, or its origin when it has none.
 void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame);
 
-// The root frame relative to hpName, from the inverse of the hardpoint's local frame times
-// the inverse of its instance's world transform times the root's world transform;
-// {0, identity} when summary does not know hpName.
+// The frame of the ship relative to its hardpoint hpName; the identity when it does not have it.
 Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, InstanceIndex rootInstance);

@@ -1,7 +1,4 @@
-// Entity spawning for a Thorn script: GFScript::Spawn and the per-entity factories it switches
-// to, each building the concrete Thorn object (camera, compound, deformable, light, marker,
-// particle system, scene, sound) from the script frame, the owning script and the entity
-// snapshot.
+// Creates the Thorn objects for the entities of a script.
 //
 // Retail: freelancer.exe, Client\Gf\Script.cpp.
 
@@ -37,14 +34,11 @@
 #include <string.h>
 #include <string>
 
-// Constants local to this file.
 namespace
 {
-    // The SetAudioProps mask with every bit set: all eight audio props of the snapshot.
     constexpr int ALL_AUDIO_PROPS = -1;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     ThornEntitySnap const* EntitySnap(IScriptEngine* engine, int index)
@@ -52,7 +46,6 @@ namespace
         return engine->GetEntityDesc(index);
     }
 
-    // SetPosition, then SetOrientation, with the snapshot's or a local's values as they are.
     void SetGeoPose(CThornComponent* object, Vector const* pos, Matrix const* orient)
     {
         object->SetPosition(pos);
@@ -61,9 +54,8 @@ namespace
 
 } // namespace
 
-// A "priority" the RtcSlider does not enable skips the entity (its entry stays
-// null). The initial writes in the last pass are skipped for a background sound
-// (IsBackgroundSound) and for a reference entity.
+// An entity whose "priority" is disabled in the graphics options gets no object. References and
+// background sounds do not get the values of the entity.
 // Retail: 0x0044ed90
 void GFScript::Spawn()
 {
@@ -93,7 +85,7 @@ void GFScript::Spawn()
         case THORN_ENTITY_SCENE:
         {
             ApplySceneUserStrings(index);
-            lastScene = SpawnScene(snap); // null or not
+            lastScene = SpawnScene(snap); // can be null
             object = lastScene;
             break;
         }
@@ -125,7 +117,7 @@ void GFScript::Spawn()
             break;
         case THORN_ENTITY_PSYS:
         {
-            // Without a "priority" the "script_particles" slider decides.
+            // Without a "priority" the option "script_particles" decides.
             if (priorityName == nullptr && !RtcSlider::IsEnabled("script_particles"))
                 break;
             char const* const templateObject = snap->TemplateName;
@@ -134,14 +126,14 @@ void GFScript::Spawn()
                 object = SpawnPlayerEnginePsys(snap);
                 break;
             }
-            // "PlayerShipHover" only while the Gf ship exists.
+            // The hover effect needs the ship.
             if (_stricmp(templateObject, "PlayerShipHover") == 0 && GFObjectShip() == nullptr)
                 break;
             object = SpawnPsys(snap);
             break;
         }
         default:
-            // HARDPOINT, SUB_SCENE, MOTION_PATH, DELETED and anything else: no object.
+            // No object for the other types.
             break;
         }
 
@@ -162,7 +154,7 @@ void GFScript::Spawn()
     {
         if (m_Spawned[index] == nullptr)
             continue;
-        // The compound control base: the object has more than one IDAComponent base.
+        // CThornComponent has several IDAComponent bases.
         m_Engine->AttachEntity(index, static_cast<ICompoundControl*>(m_Spawned[index]));
     }
 
@@ -180,7 +172,7 @@ void GFScript::Spawn()
     }
 }
 
-// Show the arrival text of a SCENE entity and take its "priority" as the script's.
+// Shows the arrival text of a SCENE entity and takes its "priority" for the cameras.
 void GFScript::ApplySceneUserStrings(int index)
 {
     float textStart = 0.0f;
@@ -194,8 +186,6 @@ void GFScript::ApplySceneUserStrings(int index)
         m_Priority = MsvcrtAtoi(scenePriority);
 }
 
-// Hand an entity the values of its snapshot: the camera or audio values, the pose when the
-// script applies it, and the setpoint or room camera a "special/" or "camera/" name selects.
 void GFScript::ApplySnapshot(ThornEntitySnap const* snap, CThornComponent* object)
 {
     int const type = snap->Type;
@@ -241,9 +231,9 @@ CThornScene* GFScript::SpawnScene(ThornEntitySnap const* snap)
     return new CThornScene(m_Frame, this, snap);
 }
 
-// A marker named "special/<segment>" is moved to the room's setpoint the script's own name
-// maps to with that segment, in the script frame. "special/p" also hands the player character
-// the local height (SetFloorHeight).
+// A marker "special/<segment>" goes to a setpoint of the room: the one whose name has the
+// properties of the script's name, with this segment. "special/p" also sets the floor height of the
+// player's character.
 // Retail: 0x0044d6a0
 void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* obj)
 {
@@ -277,8 +267,8 @@ void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* 
         player->SetFloorHeight(local.Pos.y);
 }
 
-// A reference with no created marker of that name becomes a CThornMarker at the room setpoint
-// of that name, or at the snapshot when the room has none.
+// A reference to a marker that no script created gets the setpoint of this name, or the pose of the
+// entity when the room has none.
 // Retail: 0x0044d810
 CThornComponent* GFScript::SpawnMarker(ThornEntitySnap const* snap)
 {
@@ -312,8 +302,7 @@ CThornComponent* GFScript::SpawnMarker(ThornEntitySnap const* snap)
     return marker;
 }
 
-// A MONITOR: a CThornCamera on the room camera, allowed to become the active camera (Register
-// with canBeActive set).
+// A MONITOR entity can become the active camera.
 // Retail: 0x0044d9b0
 CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
 {
@@ -324,8 +313,8 @@ CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
     return camera;
 }
 
-// A camera named "camera/<segment>" is moved to the room camera the script's own
-// name maps to with that segment, in the script frame, and takes CameraProps' fov / near / far.
+// A camera "camera/<segment>" goes to a camera of the room: the one whose name has the properties
+// of the script's name, with this segment. cameraProps3 is the field of view, near and far plane.
 // Retail: 0x0044da40
 void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj,
                                    float const* cameraProps3)
@@ -358,7 +347,7 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
     obj->SetFar(&cameraProps3[2]);
 }
 
-// A CThornCamera that never becomes the active one by itself (Register with canBeActive clear).
+// Never becomes the active camera.
 // Retail: 0x0044dba0
 CThornComponent* GFScript::SpawnCamera(ThornEntitySnap const* snap)
 {
@@ -367,9 +356,8 @@ CThornComponent* GFScript::SpawnCamera(ThornEntitySnap const* snap)
     return camera;
 }
 
-// Without a created camera of that name, the room camera of that name becomes a
-// CThornCamera posed at its frame as it is (no script-frame transform); neither gives a
-// CThornCameraReference with no target.
+// A reference to a camera that no script created gets the camera of the room with this name. Its
+// pose is used without the script frame.
 // Retail: 0x0044dc20
 CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
 {
@@ -392,7 +380,6 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
 
     CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
     camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, false);
-    // The three floats are read before the calls.
     float fov;
     float nearValue;
     float farValue;
@@ -406,7 +393,7 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
     return camera;
 }
 
-// A missing player ship skips the entity. A missing referenced prop still gets a controller.
+// No object when the player's ship is missing. A missing prop gives an object that moves nothing.
 // Retail: 0x0044dd80
 CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
 {
@@ -440,7 +427,7 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
     return compound;
 }
 
-// Save the player pose before the final spawn pass applies the script position.
+// The player's pose is saved before the script changes it.
 // Retail: 0x0044ded0
 CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* snap)
 {
@@ -473,8 +460,7 @@ CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* sna
     return deformable;
 }
 
-// A "VoiceProfile" template is a voice line: the prefix and one separator are cut off.
-// SetSpeaker is called with a null speaker too.
+// The name of a voice line comes after "VoiceProfile" and one separator.
 // Retail: 0x0044e030
 CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
 {
@@ -520,7 +506,6 @@ CThornComponent* GFScript::SpawnSoundReference(ThornEntitySnap const* snap)
     return new CThornSoundReference(m_Frame, this, snap);
 }
 
-// No reference check.
 // Retail: 0x0044e260
 CThornComponent* GFScript::SpawnLight(ThornEntitySnap const* snap)
 {
@@ -533,7 +518,6 @@ CThornComponent* GFScript::SpawnLightReference(ThornEntitySnap const* snap)
     return new CThornLightReference(m_Frame, this, snap);
 }
 
-// A CThornPsys bound to the [VisEffect] its template names.
 // Retail: 0x0044e340
 CThornComponent* GFScript::SpawnPsys(ThornEntitySnap const* snap)
 {
@@ -550,9 +534,8 @@ CThornComponent* GFScript::SpawnPlayerEnginePsys(ThornEntitySnap const* snap)
     return new CThornPlayerEnginePsys(m_Frame, this, snap);
 }
 
-// A reference takes the room prop of that name (FindProp). PETAL_CATEGORY_SPACESHIP on the
-// "PlayerShip" template takes the Gf ship and its "HpMount" offset (GFShipMountOffset).
-// Anything else creates a CObjectProp, handed to the sequence unless m_PropsToRoom sends it to the room.
+// A reference uses the prop of the room with this name, the "PlayerShip" template the player's
+// ship. Any other entity creates a prop, which the sequence or the room owns.
 // Retail: 0x0044e430
 void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* outInstance,
                                       void** outAnimScript, Csys* outOffset,
@@ -585,8 +568,6 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
     if (meshCategory == PETAL_CATEGORY_SPACESHIP && _stricmp(snap->TemplateName, "PlayerShip") == 0)
     {
         CObjectShip* const ship = GFObjectShip();
-        // A missing ship (no player ship in the room) is reported, and the target stays
-        // without an object, as for a missing referenced prop.
         if (ship == nullptr)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__, "No player ship");
@@ -619,11 +600,9 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
         m_Room->AddProp(prop);
 }
 
-// The player is the room's player character, a room role the room's character of that name.
-// Otherwise m_BindMode picks the sequence's characters, the mirror's first or the mirror's
-// of that actor; a miss falls to the sequence's, and still none creates one
-// (CreateCharacterObject). Every character found or made gets TakeOverForScript with
-// m_OwnScript.
+// The player and the dealers come from the room. Other actors come from the mirror database, as
+// m_BindMode says, or from the sequence; when both have none, a new character is created for the
+// sequence.
 // Retail: 0x0044e870
 CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char const* actor)
 {

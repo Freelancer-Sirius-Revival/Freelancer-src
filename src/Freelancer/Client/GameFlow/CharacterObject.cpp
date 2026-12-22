@@ -1,6 +1,4 @@
-// CharacterObject: a person in a base as a room object (deformable body, accessories,
-// hotspot, idle and behaviour scripts), and the character hotspot. The classes are declared
-// in CharacterObject.h.
+// A person in a base: body, accessories, hotspot and scripts.
 //
 // Retail: freelancer.exe, Client\gf\ObjectDeformable.cpp.
 
@@ -23,7 +21,7 @@
 #include "Network/ServerConnect.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
-#include "Core/Widescreen.h"      // decomp-only (Hor+)
+#include "Core/Widescreen.h"
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
 
@@ -53,10 +51,9 @@
 #include <cstring>
 #include <new>
 
-// Helpers and constants local to this file.
 namespace
 {
-    // Signed zero and NaN payloads count when deciding whether the pose changed.
+    // Compares the bits.
     bool SamePose(Vector const& a, Vector const& b, Matrix const& first, Matrix const& second)
     {
         if (BitCast<unsigned>(a.x) != BitCast<unsigned>(b.x) ||
@@ -76,37 +73,35 @@ namespace
         return true;
     }
 
-    // rand()'s range onto [0, 1).
+    // From the range of rand() to 0..1, without 1.
     constexpr float RAND_SCALE = 1.0f / (RAND_MAX + 1);
-    // DeformPartDesc::Flags bit: Deformable2 skips LOD 0.
+    // Flag of DeformPartDesc: LOD 0 is not used.
     constexpr unsigned long DEFORM_PART_SKIP_LOD0 = 0x2;
-    // DeformPartDesc::LODLimit that skins the bones of every LOD.
+    // Value of DeformPartDesc::LODLimit.
     constexpr unsigned long SKIN_ALL_LODS = 0xFFFFFFFF;
-    // DeformPartDesc::LODLimit of the head and hands: LODs below it are skinned; the second value
-    // with "low_character_lod".
+    // DeformPartDesc::LODLimit of the head and the hands, normally and with low_character_lod: the
+    // LODs below it are skinned.
     constexpr unsigned long CHILD_PART_SKINNED_LODS = 2;
     constexpr unsigned long CHILD_PART_SKINNED_LODS_LOW = 3;
-    // CCharacterHotspot::UpdateScreenRect: the world radius projected around the character's
-    // position, and the hotspot's half width and width as shares of the projected radius.
+    // Radius of the sphere around the position of the character, in world units, and the half width
+    // and width of the hotspot as shares of its radius on the screen.
     constexpr float HOTSPOT_SPHERE_RADIUS = 1.0f;
     constexpr float HOTSPOT_HALF_WIDTH_SHARE = 0.6f;
     constexpr float HOTSPOT_WIDTH_SHARE = 1.2f;
-    // The pixels the name tooltip's anchor sits above the hotspot's top-left corner.
+    // The tooltip is this far above the hotspot.
     constexpr int TOOLTIP_RAISE_PIXELS = 30;
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
 
-    // ResolveBgcsContextToken's result buffer; every exit returns its address. That function is
-    // its only reader and writer.
+    // The result of ResolveBgcsContextToken.
     char s_BgcsContextBuffer[256];
 
-    // The body every "pc" character shares; it starts zeroed.
+    // The body that all player characters share.
     CharacterLODSet s_SharedCharacterLOD;
 
-    // Factor on the level-of-detail switch distances of characters ([Graphics]
+    // Factor on the distances at which characters change their LOD ([Graphics]
     // character_detail_scale).
     float s_CharacterDetailScale = 15.0f;
 
@@ -121,8 +116,7 @@ namespace
 
     DecompExtended::Registration s_CharacterKeysRegistration(CHARACTER_KEYS);
 
-    // The dealer screen a role opens (CNavBar::OpenButton); the bartender and no role open
-    // nothing.
+    // Opens the dealer window of a role. A bartender has none.
     void OpenRoleDealer(CharacterRole role)
     {
         if (role == CHARACTER_ROLE_BARTENDER)
@@ -135,15 +129,12 @@ namespace
             CNavBar::OpenButton(HOTSPOT_START_EQUIP_DEALER);
     }
 
-    // The stop callback of a click's behaviour script: context is the
-    // character (the sequence's callback context).
     // Retail: 0x00445d30
     void __cdecl OnBehaviorScriptStopped(void* context, void* /*param2*/, bool /*param3*/)
     {
         OpenRoleDealer(static_cast<CCharacterObject*>(context)->GetRole());
     }
 
-    // The first node whose behaviour has key, or null.
     // Retail: 0x00437020
     MetaNode<ScriptBehavior>* FindBehaviorNode(MirrorPropertyBucket<ScriptBehavior>* bucket,
                                                 unsigned key)
@@ -157,13 +148,11 @@ namespace
         return nullptr;
     }
 
-    // True for a bodypart that has a mesh file.
     bool HasMesh(Bodypart const* part)
     {
         return part != nullptr && !part->Mesh.empty();
     }
 
-    // The role that the setpoint segment of a placement's name stands for.
     CharacterRole RoleFromPlacementName(char const* name)
     {
         SetpointProperties setpoint;
@@ -180,13 +169,9 @@ namespace
     }
 } // namespace
 
-// Build the deformable from the four bodyparts (0 body, 1 head,
-// 2 left hand, 3 right hand) and read back its LOD switch table.
 // Retail: 0x00443b60
 void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
 {
-    // "low_character_lod" sets DEFORM_PART_SKIP_LOD0 and raises the LOD limit of the non-first
-    // parts.
     unsigned long partFlags = 0;
     unsigned long childLODLimit = CHILD_PART_SKINNED_LODS;
     if (RtcSlider::IsEnabled("low_character_lod"))
@@ -206,8 +191,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
         entries[index].LODLimit = SKIN_ALL_LODS;
     }
 
-    // One entry per bodypart with a mesh; with FileSystem and Name zeroed Deformable2 opens
-    // the part by Path.
+    // Deformable2 opens each part by its path.
     DeformLODDesc lodSlots[BODYPART_TYPE_COUNT][MAX_LODS_PER_PART];
     char paths[BODYPART_TYPE_COUNT][0x400];
     int count = 0;
@@ -235,7 +219,7 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     table.Entries = entries;
     RefreshLoadingProgress();
 
-    // A material-library reference per bodypart mesh while the body loads.
+    // Keeps the materials of the parts loaded while the body is created.
     Archetype::CliMaterialEntry* materials[BODYPART_TYPE_COUNT];
     for (int index = 0; index < BODYPART_TYPE_COUNT; ++index)
     {
@@ -259,7 +243,6 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     }
     RefreshLoadingProgress();
 
-    // A failed body has no LOD counts or fractions to read.
     if (result != GR_OK)
     {
         Instance = nullptr;
@@ -269,10 +252,8 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
     ReadLODs(bodyParts, entries);
 }
 
-// Take the LOD count the deformable was built with and each LOD's switch distance
-// (DetailSwitchTable::GetSwitchDistance(fraction * 100.0)) per bodypart; the last one is the
-// table's distance at 0. A part without a mesh gets 0 and no table. entries holds the parts with
-// a mesh in bodypart order.
+// entries has only the parts with a mesh. The last LOD of each part stays up to the largest
+// distance of its table.
 void CharacterLODSet::ReadLODs(Bodypart const* const* bodyParts, DeformPartDesc const* entries)
 {
     int entryIndex = 0;
@@ -300,10 +281,6 @@ void CharacterLODSet::ReadLODs(Bodypart const* const* bodyParts, DeformPartDesc 
     }
 }
 
-// ============================================================================================
-// CharacterDesc
-// ============================================================================================
-
 // Retail: 0x00443a90
 CharacterDesc::CharacterDesc()
     : Placement(nullptr)
@@ -319,10 +296,6 @@ CharacterDesc::~CharacterDesc()
 {
     Props.Destroy();
 }
-
-// ============================================================================================
-// CCharacterHotspot
-// ============================================================================================
 
 CCharacterHotspot::CCharacterHotspot()
     : m_Character(nullptr)
@@ -363,10 +336,6 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
     ScreenRect.RectWidth = width;
     ScreenRect.RectHeight = height;
 }
-
-// ============================================================================================
-// CCharacterObject
-// ============================================================================================
 
 // Retail: 0x00443ed0
 CCharacterObject::CCharacterObject(CRoomRuntime* owner, CharacterDesc const& desc)
@@ -409,7 +378,7 @@ CCharacterObject::~CCharacterObject()
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", __FILE__, __LINE__,
               "Character is being destroyed while still scripted, GAME IS ABOUT TO CRASH!!!\n");
     }
-    // The own script is forgotten, not destroyed.
+    // The script manager still owns the idle script.
     if (m_OwnScript != nullptr)
         MallocStrfree(&m_OwnScriptName);
     for (int index = 0; index < m_AccessoryCount; ++index)
@@ -421,14 +390,11 @@ CCharacterObject::~CCharacterObject()
     MallocWstrfree(&m_DisplayName);
     m_Hardpoints.Clear();
     m_Props.Destroy();
-    // An own body is destroyed; the shared one is left alone.
     if (!m_SharedDeform && m_LOD.Instance != nullptr)
         DALib::g_Deform->Destroy(m_LOD.Instance);
     delete m_Hotspot;
-    // The members' destructors and ~CRoomObject follow.
 }
 
-// Load an accessory with its material entries into MaterialEntries and connect it to the body.
 void CCharacterObject::LoadAccessory(int index, Accessory const& accessory)
 {
     std::vector<Archetype::CliMaterialPathPair> paths;
@@ -443,7 +409,7 @@ void CCharacterObject::LoadAccessory(int index, Accessory const& accessory)
         ConnectAccessory(index, accessory);
 }
 
-// Connect the accessory's AccessoryHardpoint to the body's CharacterHardpoint when both exist.
+// Without the hardpoints on both sides the accessory stays unconnected.
 void CCharacterObject::ConnectAccessory(int index, Accessory const& accessory)
 {
     char const* const characterHP = accessory.CharacterHardpoint.c_str();
@@ -466,11 +432,9 @@ void CCharacterObject::ConnectAccessory(int index, Accessory const& accessory)
                                         &accessoryKey);
 }
 
-// Build the room character and advance its idle sequence by a random offset.
 // Retail: 0x00444290
 void CCharacterObject::Load(CharacterDesc const& desc)
 {
-    // A "pc" record (CharType SETPOINT_CHAR_PC) shares the one body.
     RefreshLoadingProgress();
     m_Props = desc.Props;
     m_Placement = desc.Placement;
@@ -481,7 +445,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     if (m_Placement != nullptr)
         m_Role = RoleFromPlacementName(m_Placement->Name);
 
-    // The head is costume part 0, the body part 1.
+    // The order of the parts in a costume differs from that of BodypartType.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
     Bodypart const* bodyParts[BODYPART_TYPE_COUNT];
     bodyParts[BODYPART_HEAD] =
@@ -497,7 +461,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     for (index = 0; index < (int)m_Props.Cost.AccessoryCount; ++index)
         accessories[index] = descs->FindAccessory(m_Props.Cost.AccessoryIDs[index]);
 
-    // The body -- built for this character, or the shared one (built the first time) copied in.
+    // The shared body is built on first use.
     if (!m_SharedDeform)
     {
         m_LOD.BuildDeformable(bodyParts);
@@ -519,7 +483,6 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     if (m_LOD.Instance == nullptr)
         return;
 
-    // With a root bone, the pose and the height (SetFloorHeight with the position's y).
     int bone = -1;
     DALib::g_Deform->GetFirstBone(m_LOD.Instance, &bone);
     if (bone != -1)
@@ -541,7 +504,6 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     m_AccessoryCount = (int)m_Props.Cost.AccessoryCount;
     RefreshLoadingProgress();
 
-    // The hotspot is enabled only with a behaviour or a role (UpdateHotspotEnabled).
     m_Hotspot = new CCharacterHotspot();
     m_Hotspot->SetCharacter(this);
     m_Hotspot->Enabled = true;
@@ -549,14 +511,11 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     m_Hotspot->Cookie = 0;
     UpdateHotspotEnabled();
 
-    // The record's ids, else its wide name.
     if (m_Props.NameIDs != 0)
         MiscUtilLoadIDsCopy(&m_DisplayName, m_Props.NameIDs);
     else
         MallocWstrcpy(&m_DisplayName, m_Props.NameWide);
 
-    // No self-update until the room starts it; the idle script (m_Props.Script) becomes the own
-    // script.
     NoUpdate = true;
     char const* const idleScript = m_Props.Script;
     MallocStrcpy(&m_OwnScriptName, idleScript);
@@ -567,7 +526,7 @@ void CCharacterObject::Load(CharacterDesc const& desc)
         m_OwnScriptPlaying = true;
     }
 
-    // One full step, then a random fraction when it is above 0.
+    // The idle script starts at a random time, so that characters do not move in step.
     if (m_OwnScript != nullptr)
         m_OwnScript->AdvanceCurrent(1.0f);
     float const random = (float)rand() * RAND_SCALE;
@@ -582,7 +541,6 @@ void CCharacterObject::Load(CharacterDesc const& desc)
 // Retail: 0x00444970
 InstanceIndex CCharacterObject::GetEngineInstance()
 {
-    // GetFirstBone into an int that starts at -1.
     int bone = -1;
     DALib::g_Deform->GetFirstBone(m_LOD.Instance, &bone);
     return (intptr_t)bone;
@@ -596,7 +554,6 @@ void CCharacterObject::SetFloorHeight(float value)
     m_PoseDirty = true;
 }
 
-// Resume the idle sequence after a takeover and update the pose and hover text.
 // Retail: 0x004449d0
 void CCharacterObject::Update(double deltaSeconds)
 {
@@ -605,8 +562,6 @@ void CCharacterObject::Update(double deltaSeconds)
     if (GetGameOption(GAME_OPT_CHARACTERS) == 0)
         return;
 
-    // A script let go of the character -- its own script again, and
-    // no self-update.
     if (m_ScriptState == CHARACTER_SCRIPT_RELEASED)
     {
         m_ScriptState = CHARACTER_SCRIPT_OWN;
@@ -614,7 +569,6 @@ void CCharacterObject::Update(double deltaSeconds)
         NoUpdate = true;
     }
 
-    // A pose other than last frame's (compared bitwise, dword by dword) marks the pose dirty.
     Vector pos = *DALib::g_Engine->GetInstancePosition(GetEngineInstance());
     Matrix orient = *DALib::g_Engine->GetInstanceOrientation(GetEngineInstance());
     if (!m_HasLastPose || !SamePose(m_LastPos, pos, m_LastOrient, orient))
@@ -625,7 +579,6 @@ void CCharacterObject::Update(double deltaSeconds)
     m_LastOrient = orient;
     m_HasLastPose = true;
 
-    // While anything moves, the mixer walk and the instance update.
     if (m_ActiveMotions != 0 || m_ActiveAims != 0 || m_PoseDirty)
     {
         float const time = (float)deltaSeconds;
@@ -635,16 +588,14 @@ void CCharacterObject::Update(double deltaSeconds)
         DALib::g_Engine->UpdateInstance(GetEngineInstance(), 0, time);
     }
 
-    // Over a 3D window: the arrow cursor, and no name.
+    // A window of the 3D interface is under the cursor.
     if (Win3DGetHover() != nullptr)
     {
         MouseSetCursor("arrow", false);
         m_Hovered = false;
     }
 
-    // Hovered with a name -- the name as a tooltip keyed on this
-    // object, pointing along the view ray through the hotspot's top-left corner
-    // TOOLTIP_RAISE_PIXELS up.
+    // Shows the name as a tooltip above the top left corner of the hotspot.
     if (!m_Hovered)
         return;
     if (m_DisplayName == nullptr)
@@ -655,7 +606,7 @@ void CCharacterObject::Update(double deltaSeconds)
     ToolTipHoverSetCaption(&info, m_DisplayName);
     info.IDs = (int)reinterpret_cast<intptr_t>(this);
 
-    // The corner on the Win3D camera's near plane, turned by its orientation.
+    // Direction from the camera to that corner.
     CSpaceCamera* const cam = Win3DGetCamera();
     Vector local;
     cam->ScreenToNearPlane(local, (float)m_Hotspot->ScreenRect.Left,
@@ -674,11 +625,9 @@ void CCharacterObject::Update(double deltaSeconds)
     NNToolTipFeedHover(&info);
 }
 
-// Pack LOD choices in mesh order, skipping parts with no levels.
 // Retail: 0x00444f90
 void CCharacterObject::PickLods(ICamera* camera)
 {
-    // The camera distance is 1.0 without an instance.
     float distance = 1.0f;
     const InstanceIndex instance = GetEngineInstance();
     if (instance != INVALID_INSTANCE_INDEX)
@@ -687,22 +636,20 @@ void CCharacterObject::PickLods(ICamera* camera)
         distance = Length(where - *camera->GetPosition());
     }
     float const halfFov = camera->GetHalfFovXDeg();
-    // Decomp-only Hor+: GetHalfFovXDeg is the angle on a 4:3 surface, so the LOD pairs it with
-    // the width of that surface and picks what a 4:3 screen of this height would (the original
-    // pairs it with the surface width itself).
+    // Decomp-only: GetHalfFovXDeg is the angle of a 4:3 surface, so its width is used here too. A
+    // wide screen shows the same LODs as a 4:3 screen of the same height.
     float const surfaceWidth = (float)WidescreenEquivalentSurfaceWidth();
 
-    // Per part, the first LOD whose switch distance is not below the adjusted distance (a NaN
-    // counts as a hit); none -> -1. With "low_character_lod" and the adjusted distance beyond the
-    // 100% switch distance, one LOD coarser, or past the last: the first part keeps its last LOD,
-    // the others none. The picks are packed.
+    // The first LOD whose switch distance is not below the distance. With low_character_lod a
+    // distant character gets the next LOD; after the last one the body keeps it and the other parts
+    // disappear.
     int written = 0;
     for (int part = 0; part < BODYPART_TYPE_COUNT; ++part)
     {
         int const count = m_LOD.Counts[part];
         if (count <= 0)
             continue;
-        // character_detail_scale stretches every switch distance by shortening this one.
+        // A larger character_detail_scale moves every switch further away.
         float const adjusted =
             m_LOD.Tables[part]->AdjustDistance(distance, halfFov, surfaceWidth) /
             s_CharacterDetailScale;
@@ -737,7 +684,7 @@ void CCharacterObject::PickLods(ICamera* camera)
         m_LODIDs[written] = -1;
 }
 
-// The room camera controls picking and visibility even when another camera draws the body.
+// Visibility depends on the room camera, also when another camera draws the character.
 // Retail: 0x00445150
 void CCharacterObject::DrawOpaque(ICamera* camera)
 {
@@ -748,8 +695,6 @@ void CCharacterObject::DrawOpaque(ICamera* camera)
     if (GetGameOption(GAME_OPT_LIKE_PETAL) != 0)
         return;
 
-    // The hotspot follows the room camera; the body's bounding sphere must touch the room
-    // camera's view.
     ICamera* const roomCamera = GetRoomRuntimeCamera(Owner);
     m_Hotspot->UpdateScreenRect(roomCamera);
     float radius = 0.0f;
@@ -788,10 +733,9 @@ void CCharacterObject::RestartOwnScript()
         m_OwnScriptPlaying = true;
         return;
     }
-    // The idle script, unless it already is the own one.
     char const* const idleScript = m_Props.Script;
     if (idleScript != nullptr && m_OwnScriptName != nullptr &&
-        _stricmp(idleScript, m_OwnScriptName) == 0) // DACOM stricmp
+        _stricmp(idleScript, m_OwnScriptName) == 0)
     {
         return;
     }
@@ -805,7 +749,6 @@ void CCharacterObject::RestartOwnScript()
     m_OwnScriptPlaying = true;
 }
 
-// Bind a looping idle sequence to this character in the placement frame.
 // Retail: 0x00445340
 GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool spatial)
 {
@@ -820,12 +763,9 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
         return sequence;
     }
 
-    // The play frame starts at the identity.
-    // Decomp-only: GFLoadScriptEngine refuses a path outside the data folder; the original loads
-    // any path.
+    // Decomp-only: GFLoadScriptEngine refuses a path outside the data folder.
     IScriptEngine* const engine = GFLoadScriptEngine(scriptName);
-    // Decomp-only: with a null engine no own script is made, as for an empty name. The original
-    // faults in AddScript here, or later in GFScript::Advance.
+    // Decomp-only: a script that cannot be loaded is skipped; the original crashes.
     if (engine == nullptr)
     {
         g_GFScriptManager.DestroySequence(sequence);
@@ -836,8 +776,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
     frame.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(frame.Orient);
 
-    // On a placement, the placement's frame taken back through the
-    // script's own (placementFrame * scriptFrame^-1), and its name.
+    // Moves the script so that its own origin is at the placement.
     char const* placementName = nullptr;
     if (m_Placement != nullptr)
     {
@@ -846,7 +785,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
         frame = placementFrame * scriptFrame.GetInverse();
     }
 
-    // This character in the mirror; the sequence binds the mirror's first.
+    // The script controls this character as its first entity.
     sequence->AddScript(scriptName, SCRIPT_ENTRY_PLAIN, &frame, engine);
     sequence->AddMirror(this, nullptr);
     sequence->SetBindMode(SCRIPT_BIND_MIRROR_FIRST);
@@ -869,7 +808,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, bool
 void CCharacterObject::SetOwnScript(char const* scriptName, bool spatial)
 {
     if (scriptName != nullptr && m_OwnScriptName != nullptr &&
-        _stricmp(scriptName, m_OwnScriptName) == 0) // DACOM stricmp
+        _stricmp(scriptName, m_OwnScriptName) == 0)
     {
         return;
     }
@@ -893,7 +832,6 @@ void CCharacterObject::SetOwnScript(char const* scriptName, bool spatial)
 // Retail: 0x00445a60
 void CCharacterObject::UpdateHotspotEnabled()
 {
-    // No behaviour (BehaviorID -1) and no role -> disabled.
     if (m_Props.BehaviorID == NO_BASE_DB_HANDLE && m_Role == CHARACTER_ROLE_NONE)
     {
         m_Hotspot->Enabled = false;
@@ -905,7 +843,6 @@ void CCharacterObject::UpdateHotspotEnabled()
 // Retail: 0x00445a90
 void CCharacterObject::OnHotspotEnter(unsigned long /*cookie*/, int const* /*point*/)
 {
-    // Not while a window holds the mouse.
     if (Win3DAnyCaptured())
         return;
     m_Hovered = true;
@@ -917,8 +854,7 @@ void CCharacterObject::OnHotspotEnter(unsigned long /*cookie*/, int const* /*poi
     else if (m_Role == CHARACTER_ROLE_EQUIPMENT_DEALER)
         cursor = "talk_equip_dealer";
 
-    // With a behaviour the room knows, the cursor by its kind; an unknown kind keeps the role's
-    // cursor.
+    // The behaviour chooses the cursor; an unknown kind keeps that of the role.
     unsigned const behaviorID = m_Props.BehaviorID;
     if (behaviorID != NO_BASE_DB_HANDLE)
     {
@@ -963,11 +899,9 @@ void CCharacterObject::OnHotspotLeave(unsigned long /*cookie*/, int const* /*poi
     NNToolTipHideGlobal();
 }
 
-// Record the faction visit before the navigation bar gets a chance to take the click.
 // Retail: 0x00445c10
 void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
 {
-    // Not while a window holds the mouse.
     if (Win3DAnyCaptured())
         return;
     OnHotspotLeave(cookie, point);
@@ -976,14 +910,12 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
     if (faction != NO_AFFILIATION)
         MarkFactionMet(faction);
 
-    // The NavBar may take the click; a character under a script's control does nothing.
     if (CNavBar::BarCharacterClicked(this, m_Role))
         return;
     if (m_ScriptState != CHARACTER_SCRIPT_OWN)
         return;
 
-    // With a behaviour, its script (the dealer opened when it stops) and the server told
-    // (GFObjSelect).
+    // The dealer window opens when the script stops.
     if (m_Props.BehaviorID != NO_BASE_DB_HANDLE)
     {
         StartCharacterBehaviorScript(this, Owner, m_Placement, m_Props.BehaviorID,
@@ -1012,11 +944,9 @@ void CCharacterObject::TakeOverForScript(bool keepOwnScript)
     NoUpdate = true;
 }
 
-// A temporary takeover ends here. Update restarts the idle sequence on the next active frame.
 // Retail: 0x00445540
 void CCharacterObject::ResetScriptState(bool release)
 {
-    // NoUpdate is written before the branch.
     NoUpdate = false;
     if (!release)
     {
@@ -1031,7 +961,7 @@ void CCharacterObject::ResetScriptState(bool release)
 // Retail: 0x00445620
 long CCharacterObject::FindPart(char const* partName)
 {
-    // With no unused entry the hit goes to entry 0.
+    // A full cache replaces its first entry.
     int unused = -1;
     int index = 0;
     for (; index < PART_CACHE_ENTRIES; ++index)
@@ -1091,7 +1021,6 @@ void CCharacterObject::ReplaceProps(CharacterProperties const& props)
     m_Props = props;
 }
 
-// The next voice token, even for another character, overwrites the returned name.
 // Retail: 0x00445720
 char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) const
 {
@@ -1111,7 +1040,7 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
 
     if (_stricmp(templateName, "$BGCS_Base_Name") == 0)
     {
-        // A trailing "_base" is dropped when the whole buffer is longer.
+        // Without the ending _base.
         strcat(s_BgcsContextBuffer, "W02aF_");
         strcat(s_BgcsContextBuffer, Universe::GetBase(baseID)->Nickname.Value);
         int const length = (int)strlen(s_BgcsContextBuffer);
@@ -1127,7 +1056,6 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
 
     if (_stricmp(templateName, "$BGCS_Base_Run_By") == 0)
     {
-        // An empty BGCS_base_run_by is reported with a second GetBase for the nickname.
         char const* const runBy = Universe::GetBase(baseID)->GetBgcsBaseRunBy();
         strcat(s_BgcsContextBuffer, runBy);
         if (runBy[0] != '\0')
@@ -1157,7 +1085,6 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
         return s_BgcsContextBuffer;
     }
 
-    // The faction nickname.
     strcat(s_BgcsContextBuffer, prefix);
     FixedString<16> nickname;
     nickname.Clear();
@@ -1165,10 +1092,6 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     strcat(s_BgcsContextBuffer, nickname.Data);
     return s_BgcsContextBuffer;
 }
-
-// ============================================================================================
-// Free functions
-// ============================================================================================
 
 // Retail: 0x00443e90
 void ReleaseSharedCharacterLOD()
@@ -1206,7 +1129,6 @@ CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPl
     return character;
 }
 
-// Bind the room actors to the dialogue sequence. Dealer scenes also count as transitions.
 // Retail: 0x00435dd0
 void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* room,
                                   CharPlaceInfo const* placement, unsigned behaviorKey,
@@ -1227,7 +1149,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     if (sequence == nullptr)
         return;
 
-    // Each of the behaviour's scripts with a file, at the identity.
+    // The scripts play at the origin of the room.
     Csys frame;
     frame.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(frame.Orient);
@@ -1244,8 +1166,8 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
                         (pub::Controller::MissionOfferKind)behavior->OfferKind, behavior->NameFmtStr,
                         behavior->DescFmtStr);
 
-    // BindSingleCharacter set -- this character alone, bound as the mirror's first;
-    // clear -- the listed characters by key under their names, bound by name.
+    // The script controls either this character alone or the characters that the behaviour lists by
+    // name.
     ScriptBindMode bindMode = SCRIPT_BIND_MIRROR_BY_NAME;
     if (behavior->BindSingleCharacter != 0)
     {
@@ -1263,7 +1185,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
         }
     }
 
-    // A dealer role's script (trader, ship dealer, equipment dealer) counts as a transition.
+    // The script of a dealer leads to another screen.
     sequence->SetBindMode(bindMode);
     sequence->SetLetterbox(true);
     sequence->SetApplySpatial(behavior->ApplySpatial != 0);
@@ -1292,7 +1214,7 @@ void PlacePlayerAtSetpoint(char const* setpointName)
     SetpointInfo const* found = nullptr;
     for (SetpointInfo const* const setpoint : room->Setpoints)
     {
-        if (_stricmp(setpoint->Name, setpointName) == 0) // DACOM stricmp
+        if (_stricmp(setpoint->Name, setpointName) == 0)
         {
             found = setpoint;
             break;

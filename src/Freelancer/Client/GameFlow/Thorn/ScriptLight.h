@@ -1,17 +1,12 @@
-// CThornLight and CThornLightReference: the objects LIGHT entities of a Thorn script are bound
-// to.
-//
-// The script light registry, the engine light wrapper (GFLightWrapper) and the nearest-light
-// selection the room draw uses are declared here too.
+// The objects for the LIGHT entities of a Thorn script, and the choice of the lights nearest to an
+// object.
 //
 // Retail: freelancer.exe, Client\GF\ScriptLight.cpp.
 
 #pragma once
 
-// A CThornLight owns an engine light wrapper (GFLightWrapperCreate, below) and a slot of the
-// script light registry, which the room draw enumerates. A CThornLightReference looks up a
-// created light of the same name in the running scripts (CGFScriptManager::FindCreatedEntity)
-// and forwards to it.
+// A CThornLight owns an engine light and registers it, so that the room uses it. A
+// CThornLightReference forwards to the light of the same name in a running script.
 
 #include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
@@ -19,65 +14,55 @@
 
 struct GFLightWrapper;
 
-// The script light registry: 64 engine-light wrappers and their enable flags, filled by the
-// CThornLight constructor, emptied by its Stop and enumerated by the room's per-frame light
-// list (through GFLightRegistryCount / GFLightRegistryGet).
+// The lights of all running scripts, at most 64. The room adds the enabled ones to its own lights
+// each frame.
 
-// The registry's capacity, 0x40.
+// The number of slots, used or not.
 int GFLightRegistryCount();
 
-// The wrapper in slot index when it is enabled, else null.
+// Null for an empty or disabled slot.
 GFLightWrapper* GFLightRegistryGet(int index);
 
-// The first null slot takes the wrapper and the enable flag on; returns that index, or -1
-// when all 64 are taken.
+// Returns the slot, or -1 when all are taken.
 int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on);
 
-// The enable flag of slot index, written by CThornLight::SetOn and read by CThornLight::GetOn.
 void GFLightRegistrySetEnabled(int index, bool on);
 bool GFLightRegistryIsEnabled(int index);
 
-// Clear the slot and its enable flag.
 void GFLightRegistryRemove(int index);
 
 struct CEngineLight;
 struct D3DLight8;
 class Csys;
 
-// An engine light and its light group byte. Both the script lights (CThornLight) and the
-// room's own lights (RoomControl) are these.
+// An engine light and its light group.
 struct GFLightWrapper
 {
     CEngineLight* Light;
     unsigned char Group;
 };
 
-// A new wrapper with the engine light (EngineLightCreate: frame12 = position + 3x3
-// orientation, direction = the local direction the orientation turns), then the group byte.
-// Returns the wrapper.
+// direction is relative to frame12.
 GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* source,
                                       Vector const* direction, unsigned char group);
 
-// Nothing when *field is null; otherwise the light is destroyed when present, the wrapper freed
-// and *field nulled.
+// Sets *field to null, which can be null already.
 void GFLightWrapperDestroy(GFLightWrapper** field);
 
-// How strongly a light reaches pos3, for the nearest-light pick.
-// Directional: 3.0, taken. Range 0: 0, not taken. Point: 2 - dist^2/range^2. Spot: the same,
-// unless pos3 lies outside the half cone (cos(Phi/2)), when the cosine of the angle replaces
-// the 2. radius is never read.
+// The score of a light at pos3. Returns false for a light with range 0. A directional light scores
+// 3, a point light 2 - distance^2 / range^2. A spot light that does not reach pos3 uses the cosine
+// of the angle in place of the 2. radius is not used.
 bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
                   float const* pos3, float radius, float* outScore);
 
-// Every wrapper of List that holds a light of this Group and scores,
-// inserted into OutLights / OutScores from the highest score down; *InOutCount comes in as the
-// number of entries to clear and leaves as the count, cut to MaxCount at the end.
+// Sorts the lights of group by score, best first. *outCount is the number of entries to clear at
+// the start and the number of lights, at most maxCount, at the end. The arrays need room for count
+// lights.
 void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
                            float radius, unsigned char group, int maxCount,
                            CEngineLight** outLights, float* outScores, int* outCount);
 
-// The up to four best lights of group for the engine instance's position, applied through
-// EngineLightApplyList with the camera and no position.
+// Applies the four best lights of group at the position of instance.
 struct ICamera;
 void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex instance,
                           unsigned char group, ICamera* camera);
@@ -86,17 +71,14 @@ struct CThornLight : CThornComponent
 {
     CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
-    // ICompoundControl
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    // IGeoTransformControl
     Genresult DACOM_API SetPosition(const Vector* position) override;
     Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    // ID3DLightControl
     Genresult DACOM_API SetOn(int on) override;
     Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
     Genresult DACOM_API SetDirection(Vector* dir) override;
@@ -104,18 +86,17 @@ struct CThornLight : CThornComponent
     Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
 
-    // CThornComponent
     void Stop() override;
     InstanceIndex GetEngineInstance() override;
 
 private:
-    // The direction carried into the current orientation, pushed to the engine light.
+    // Turns the engine light to m_Direction in m_Orient.
     void PushLightOrientation();
 
-    GFLightWrapper* m_Wrapper; // GFLightWrapperCreate's wrapper
-    int m_RegistryIndex;        // slot in the script light registry, -1 when none
-    Matrix m_Orient;            // the last orientation Thorn set (script frame)
-    Vector m_Direction;         // the light direction in m_Orient's frame (ThornLightProps)
+    GFLightWrapper* m_Wrapper;
+    int m_RegistryIndex;        // -1 = none
+    Matrix m_Orient;            // relative to the script frame
+    Vector m_Direction;         // relative to m_Orient
 };
 
 struct CThornLightReference : CThornReference
@@ -123,9 +104,6 @@ struct CThornLightReference : CThornReference
     CThornLightReference(Csys const& scriptFrame, GFScript* owner,
                          ThornEntitySnap const* desc);
 
-    // The transform functions, Stop and GetEngineInstance: CThornReference's.
-
-    // ID3DLightControl
     Genresult DACOM_API SetOn(int on) override;
     Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
     Genresult DACOM_API SetDirection(Vector* dir) override;
@@ -133,5 +111,4 @@ struct CThornLightReference : CThornReference
     Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
 
-    // m_Target: the created light of that name, or null.
 };

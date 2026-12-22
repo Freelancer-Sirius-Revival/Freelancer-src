@@ -1,20 +1,14 @@
-// CThornSound, CThornPlayerEngineSound and CThornSoundReference: the objects SOUND entities of
-// a Thorn script are bound to.
+// The objects for the SOUND entities of a Thorn script.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptSound.cpp.
 
 #pragma once
 
-// A CThornSound plays one sound archetype, a voice line of a speaking character
-// ("VoiceProfile..." templates) or the room's background music / ambience
-// ("BackgroundMusic" / "BackgroundAmbient"). Streamed archetypes are started by the owning
-// script's event list (GFScript::PlayStreamedSoundEvent); the others straight through the
-// client sound heap (PlayClientSoundArch). RefreshSound re-applies attenuation, pan and
-// position to the playing handle; the Gf fade (GetClientAudioFade, SoundConfig.h) is added only
-// for a non-background sound whose script asked for it (m_UseScriptFade).
-//
-// A CThornPlayerEngineSound drives the Gf CObjectShip's engine sound; a CThornSoundReference
-// forwards to a CThornSound another script created.
+// A CThornSound plays a sound, a voice line of a character (template "VoiceProfile..."), or
+// controls the background music or ambient sound of the room ("BackgroundMusic",
+// "BackgroundAmbient"). The script starts streamed sounds (GFScript::PlayStreamedSoundEvent). A
+// CThornPlayerEngineSound controls the engine sound of the player's ship. A CThornSoundReference
+// forwards to a sound of another script.
 
 #include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
@@ -32,20 +26,18 @@ struct CThornSound : CThornComponent
     CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
     ~CThornSound() override;
 
-    // The template: background music / ambience take the global source, anything else (not a
-    // voice line) its sound archetype.
+    // Finds the sound, except for a voice line, which SetSpawnTable finds.
     void BindTemplate(char const* templateName, bool voice);
-    // MallocStrcpy of the speaker unless it is null.
+    // Does nothing for null.
     void SetSpeaker(char const* speaker);
     void SetSpatial(bool spatial);
-    // True for a voice line with m_HoldScript set whose handle's IsFinished answers true.
+    // True when a voice line has finished and m_HoldScript is set. The script then skips the rest
+    // of its event.
     bool IsHoldingScript() const;
 
-    // ICompoundControl
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    // ISoundControl
     Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
     Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
@@ -55,13 +47,11 @@ struct CThornSound : CThornComponent
     Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) override;
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
-    // IGeoTransformControl
     Genresult DACOM_API SetPosition(const Vector* position) override;
     Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    // CThornComponent
     void SetSpawnTable(CThornComponent** table, int count) override;
     InstanceIndex GetEngineInstance() override;
     void RefreshSound() override;
@@ -71,44 +61,38 @@ struct CThornSound : CThornComponent
     void SetUseScriptFade(bool value) { m_UseScriptFade = value; }
 
 private:
-    char* m_Template;                // malloc'd template (the "VoiceProfile" prefix cut off)
-    char* m_Speaker;                 // malloc'd "speaker" user property of a voice line
+    char* m_Template;                // malloc'd, without "VoiceProfile"
+    char* m_Speaker;                 // malloc'd; the entity that speaks a voice line
     bool m_Voice;
-    bool m_Spatial;                 // the entity's Flags bit 1
-    bool m_Ambient;                 // "BackgroundAmbient"
-    bool m_Music;                   // "BackgroundMusic"
-    // The line's remaining time holds the script (IsHoldingScript); ResolveVoice clears it for
-    // the base / faction tokens and "$BGCS_Trent_" and sets it for "$BGCS_Faction_Rebuff_*".
+    bool m_Spatial;
+    bool m_Ambient;
+    bool m_Music;
+    // Set by ResolveVoice for the lines "$BGCS_Faction_Rebuff_ML" and "_FM".
     bool m_HoldScript;
-    Archetype::ISound* m_Arch;                    // the archetype (or CVoiceMsg) to play, or null
-    ISoundSource* m_Handle;          // the playing source, or null
-    bool m_UseScriptFade;           // the owning script's m_SoundsUseFade, set by the spawn
-    float m_Attenuation;             // audio prop 0 (dB)
-    float m_Pan;                     // audio prop 1
-    // Audio props 2..7, ThornAudio8's dmin / dmax / ain / aout / atout / rmix (the Thorn
-    // script keys). Stored and handed back only; nothing here applies them to the handle.
-    float m_MinDistance;             // dmin, 1e9
-    float m_MaxDistance;             // dmax, 1e9
-    unsigned int m_ConeInsideAngle;  // ain, integer 360
-    unsigned int m_ConeOutsideAngle; // aout, integer 360
-    float m_ConeOutsideAttenuation;  // atout, 0
-    float m_ReverbMix;               // rmix, 0
-    // Position 0, orientation identity; the handle takes the position (ISoundSource::
-    // SetPosition).
+    Archetype::ISound* m_Arch;                    // a voice line is a CVoiceMsg; can be null
+    ISoundSource* m_Handle;          // can be null
+    bool m_UseScriptFade;           // the audio fade applies
+    float m_Attenuation;             // dB
+    float m_Pan;
+    // The values of the script. They are stored, but not used.
+    float m_MinDistance;             // dmin
+    float m_MaxDistance;             // dmax
+    unsigned int m_ConeInsideAngle;  // ain, degrees
+    unsigned int m_ConeOutsideAngle; // aout, degrees
+    float m_ConeOutsideAttenuation;  // atout
+    float m_ReverbMix;               // rmix
+    // Only the position goes to the sound.
     Csys m_Local;
 
-    // Resolve the voice line for the speaking character: voiceID is the character's voice
-    // (CThornDeformable::FindActor's first out), actor the character itself.
+    // Finds the voice line for the character actor with the voice voiceID.
     void ResolveVoice(void* voiceID, CCharacterObject* actor);
 };
 
 struct CThornPlayerEngineSound : CThornComponent
 {
-    // Base ctor, m_Attenuation = 0.
     CThornPlayerEngineSound(Csys const& scriptFrame, GFScript* owner,
                             ThornEntitySnap const* desc);
 
-    // ISoundControl
     Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
     Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
@@ -116,7 +100,6 @@ struct CThornPlayerEngineSound : CThornComponent
     Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) override;
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
-    // CThornComponent
     void Stop() override;
     InstanceIndex GetEngineInstance() override;
 
@@ -128,12 +111,8 @@ struct CThornSoundReference : CThornReference
 {
     CThornSoundReference(Csys const& scriptFrame, GFScript* owner,
                          ThornEntitySnap const* desc);
-    // m_Target = null, base dtor.
     ~CThornSoundReference() override;
 
-    // The transform functions, Stop and GetEngineInstance: CThornReference's.
-
-    // ISoundControl
     Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
     Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
@@ -143,5 +122,4 @@ struct CThornSoundReference : CThornReference
     Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) override;
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
-    // m_Target: the created sound of that name, or null.
 };

@@ -1,6 +1,4 @@
-// RoomControl: the runtime of a base room. Loads the room's props, characters, flashlights and
-// ship pads, steps the camera moves and buttons every frame, and draws the room. Declared in
-// RoomControl.h.
+// A room of a base: loading, camera movements, scripts and drawing.
 //
 // Retail: freelancer.exe, Client\gf\RoomControl.cpp.
 
@@ -67,11 +65,8 @@
 #include <string.h>
 #include <windows.h>
 
-// Helpers local to this file.
 namespace
 {
-    // The RoomData camera installed on the room camera: its frame as one transform, then its
-    // half fov, near and far planes as they are.
     void InstallRoomDataCamera(CRoomCamera* camera, RoomCameraInfo const& info)
     {
         Transform transform;
@@ -85,21 +80,18 @@ namespace
 
 } // namespace
 
-// Constants local to this file.
 namespace
 {
-    // TrackCamera: the seconds a move between two RoomData cameras takes.
     constexpr float CAMERA_MOVE_SECONDS = 2.0f;
-    // LoadFlashlights: the bulb size of a light as a share of its set's scale.
+    // Size of the bulb as a share of the scale of its set.
     constexpr float FLASHLIGHT_BULB_SHARE = 0.25f;
-    // IFLAppearance::GetOverrideMaterial index of the EnvMapMaterial.
+    // Index for IFLAppearance::GetOverrideMaterial.
     constexpr unsigned long ENVMAP_OVERRIDE_MATERIAL = 4;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
-    // Every CRoomObject, in construction order.
+    // In the order of creation.
     std::list<CRoomObject*> s_RoomObjects;
 } // namespace
 
@@ -125,7 +117,6 @@ CRoomObject::CRoomObject(CRoomRuntime* owner)
       FloorHeight(0.0f),
       MaterialEntries()
 {
-    // Appended to the room-object list.
     s_RoomObjects.push_back(this);
 }
 
@@ -201,15 +192,9 @@ void CRoomObject::OnHotspotClick(unsigned long /*Cookie*/, int const* /*Point*/)
 {
 }
 
-// ---------------------------------------------------------------------------
-// The character placements (m_Placements) and the characters (m_Characters).
-// ---------------------------------------------------------------------------
-
-// Helpers local to this file.
 namespace
 {
-    // The room's placements whose posture is not SETPOINT_POSTURE_SPECIAL, counted, the vector
-    // grown to hold them, then each appended {placement, null}.
+    // Places with a special posture are for scripts and get no character.
     // Retail: 0x004356d0
     void BuildCharacterPlacements(std::vector<RoomCharPlacement>& placements,
                                   std::vector<CharPlaceInfo*> const& source)
@@ -220,7 +205,6 @@ namespace
             if (info->Posture != SETPOINT_POSTURE_SPECIAL)
                 ++wanted;
         }
-        // Reserves exactly that many.
         if (placements.capacity() < (size_t)wanted)
             placements.reserve((size_t)wanted);
         for (CharPlaceInfo* const info : source)
@@ -234,7 +218,6 @@ namespace
         }
     }
 
-    // A costume worth drawing: any of the four part ids, or accessories.
     // Retail: 0x00435b40
     bool CostumeHasParts(Costume const& cost)
     {
@@ -252,11 +235,9 @@ namespace
         return has;
     }
 
-    // A character for props on a free placement: the one named by the record, else for a pc /
-    // rpc record (a foreign session makes it SETPOINT_CHAR_RPC) the first of that char type and
-    // posture; a free placement found -> CreateCharacterObject with it (scriptSpatial clear),
-    // stored in the element. A record of another kind gets a character with no placement
-    // (index -1, identity frame, scriptSpatial set). No placement found -> null.
+    // A record with a name goes to the free place of that name, a player to the first free place
+    // for its type and posture. A player of another session counts as SETPOINT_CHAR_RPC. Any other
+    // character has no place. Returns null when no place is free.
     // Retail: 0x00435960
     CCharacterObject* CreatePlacedCharacter(std::vector<RoomCharPlacement>& placements,
                                             CharacterProperties const& props,
@@ -297,7 +278,6 @@ namespace
         }
         else
         {
-            // No placement, the identity frame.
             Csys frame;
             frame.Pos = {0.0f, 0.0f, 0.0f};
             MatrixSetIdentity(frame.Orient);
@@ -314,7 +294,6 @@ namespace
     }
 } // namespace
 
-// The buttons and their count zeroed.
 // Retail: 0x0044ceb0
 void CRoomRuntime::ClearButtons()
 {
@@ -323,8 +302,6 @@ void CRoomRuntime::ClearButtons()
     m_ControllerCount = 0;
 }
 
-// Every non-null button deleted and its slot cleared; the count (re-read each pass) is left
-// as it is.
 // Retail: 0x0044d1c0
 void CRoomRuntime::DeleteButtons()
 {
@@ -381,7 +358,6 @@ CRoomRuntime::CRoomRuntime()
 
     ClearButtons();
 
-    // One index of each array per pass.
     for (unsigned index = 0; index < ROOM_SCENE_SLOTS; ++index)
     {
         m_SceneAmbient[index] = nullptr;
@@ -399,12 +375,11 @@ CRoomRuntime::CRoomRuntime()
     m_CameraMoveSkippable = false;
 }
 
-// Stop all sequences before releasing the room objects they reference.
+// The scripts use the objects of the room, so they end first.
 // Retail: 0x00449420
 CRoomRuntime::~CRoomRuntime()
 {
-    // Every script sequence of any room is deleted. The scene counts are re-read each pass and
-    // never written.
+    // Also ends the scripts of other rooms.
     g_GFScriptManager.DestroyAll();
     for (int sceneIndex = 0; sceneIndex < m_SceneAmbientCount; ++sceneIndex)
         MallocStrfree(&m_SceneAmbient[sceneIndex]);
@@ -415,7 +390,6 @@ CRoomRuntime::~CRoomRuntime()
 
     DeleteButtons();
 
-    // Only when the RoomData has FlashLightSet records.
     if (!m_Room->FlashLightSets.empty())
     {
         for (int flashIndex = 0; flashIndex < m_FlashlightCount; ++flashIndex)
@@ -427,8 +401,7 @@ CRoomRuntime::~CRoomRuntime()
         m_FlashlightCount = 0;
     }
 
-    // Deleting the room's main prop first sets m_Scripts.Script to ANIM_SCRIPT_NONE, because the
-    // prop's own destructor closes that script.
+    // The main prop closes its own script, so m_Scripts must not close it too.
     for (int propIndex = 0; propIndex < m_PropCount; ++propIndex)
     {
         if (m_Props[propIndex]->RoomMain)
@@ -459,9 +432,7 @@ CRoomRuntime::~CRoomRuntime()
     SetFadeImmediate(FADE_LEVEL_COVERED);
 }
 
-// One CObjectProp per RoomData prop record whose priority the RtcSlider enables, its
-// CRoomObject flags copied from the record; the record marked as the room's main prop hands
-// its engine instance and main script to m_MainInstance / m_MainScript.
+// Creates the props whose priority is enabled in the graphics options.
 // Retail: 0x0044a030
 void CRoomRuntime::LoadProps()
 {
@@ -470,7 +441,7 @@ void CRoomRuntime::LoadProps()
     {
         if (!RtcSlider::IsEnabled((unsigned long)record->PriorityID))
             continue;
-        // A room with more props than the table holds (modded room data) keeps the first 0x80.
+        // A modded room can have more props than the table holds.
         if (m_PropCount >= (int)(sizeof(m_Props) / sizeof(m_Props[0])))
             break;
 
@@ -504,7 +475,6 @@ void CRoomRuntime::LoadProps()
 // Retail: 0x0044a2f0
 CObjectProp* CRoomRuntime::FindProp(char const* name)
 {
-    // The first prop whose name (null -> "") equals name byte for byte.
     for (int index = 0; index < m_PropCount; ++index)
     {
         if (strcmp(m_Props[index]->GetName(), name) == 0)
@@ -516,8 +486,7 @@ CObjectProp* CRoomRuntime::FindProp(char const* name)
 // Retail: 0x0044a380
 void CRoomRuntime::AddProp(CObjectProp* prop)
 {
-    // With the table full (a script spawning props into a room that has 0x80) the prop is
-    // left out of the room: it is neither drawn nor freed with the room.
+    // A prop that does not fit is neither drawn nor deleted with the room.
     if (m_PropCount >= (int)(sizeof(m_Props) / sizeof(m_Props[0])))
         return;
     m_Props[m_PropCount] = prop;
@@ -537,7 +506,6 @@ void CRoomRuntime::ClearCameraMoving()
     g_NNKeepPanelOpen = false;
 }
 
-// A single selection can activate multiple controllers by location or behaviour.
 // Retail: 0x0044d240
 void CRoomRuntime::NotifyControllers(int /*param1*/, int param2, int buttonType)
 {
@@ -545,7 +513,6 @@ void CRoomRuntime::NotifyControllers(int /*param1*/, int param2, int buttonType)
         return;
     if (param2 != 3)
         return;
-    // The count is re-read each pass and the entries are not null-tested.
     for (int index = 0; index < m_ControllerCount; ++index)
     {
         CRoomButton* const button = m_Controllers[index];
@@ -554,8 +521,6 @@ void CRoomRuntime::NotifyControllers(int /*param1*/, int param2, int buttonType)
     }
 }
 
-// The RoomData camera named cameraName (DACOM stricmp on the name), or null; the loop
-// SnapCamera and TrackCamera share.
 RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName)
 {
     std::vector<RoomCameraInfo*> const& cameras = m_Room->Cameras;
@@ -569,9 +534,6 @@ RoomCameraInfo const* CRoomRuntime::FindRoomDataCamera(char const* cameraName)
     return nullptr;
 }
 
-// The part SnapCamera and TrackCamera share: the destination from the RoomData camera
-// (orientation as a quaternion, position, half fov, near and far) and the start from m_Camera.
-// The start's far plane is returned for the caller to store in m_CameraFromZFar.
 float CRoomRuntime::SetCameraMoveEnds(RoomCameraInfo const* info)
 {
     m_CameraToQuat = MatrixToQuaternion(info->Frame.Orient);
@@ -588,7 +550,6 @@ float CRoomRuntime::SetCameraMoveEnds(RoomCameraInfo const* info)
     return camera->GetZFar();
 }
 
-// m_Camera set to the transform {orient, pos}, then its half fov, near and far planes.
 void CRoomRuntime::ApplyRoomCameraFrame(Matrix const& orient, Vector const* pos,
                                         float halfFovX, float zNear, float zFar)
 {
@@ -613,9 +574,7 @@ namespace
     float const CAMERA_QUAT_EPS = 1e-5f;
 } // namespace
 
-// True when a RoomData camera of that name exists and m_Camera already stands on it: the same
-// ends and tolerances TrackCamera tests, on local copies (nothing in the runtime is written).
-// No camera of that name -> false.
+// Uses the same tolerances as TrackCamera.
 // Retail: 0x0044bd50
 bool CRoomRuntime::IsCameraAt(char const* cameraName)
 {
@@ -644,7 +603,6 @@ bool CRoomRuntime::IsCameraAt(char const* cameraName)
 // Retail: 0x0044c290
 bool CRoomRuntime::SnapCamera(char const* cameraName)
 {
-    // Any move stops before the lookup.
     m_CameraMoving = false;
     g_NNKeepPanelOpen = false;
     RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
@@ -653,14 +611,13 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
 
     m_CameraFromZFar = SetCameraMoveEnds(info);
 
-    // The destination goes back through the quaternion.
     Matrix const orient = QuaternionToMatrix(m_CameraToQuat);
     ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
                          m_CameraToZNear, m_CameraToZFar);
     return true;
 }
 
-// Begin a two-second move unless another is running or the camera is already there.
+// Does nothing during another movement, or when the camera is already there.
 // Retail: 0x0044ba60
 bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback done,
                                void* doneContext, void* param4)
@@ -681,7 +638,7 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     m_CameraDoneContext = doneContext;
     m_CameraDoneB = param4;
 
-    // When the camera is already there the move is dropped again.
+    // The camera is already there.
     if (CameraMoveNear(m_CameraToPos.x, m_CameraFromPos.x, CAMERA_POS_EPS) &&
         CameraMoveNear(m_CameraToPos.y, m_CameraFromPos.y, CAMERA_POS_EPS) &&
         CameraMoveNear(m_CameraToPos.z, m_CameraFromPos.z, CAMERA_POS_EPS) &&
@@ -700,14 +657,12 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     return m_CameraMoving;
 }
 
-// Both completion and skipping install the final camera frame before invoking the callback.
 // Retail: 0x00449990
 void CRoomRuntime::UpdateCameraMove(float delta)
 {
     if (!m_CameraMoving)
         return;
 
-    // The end is decided by the sum before it is rounded to float.
     double const elapsed = (double)m_CameraMoveElapsed + delta;
     m_CameraMoveElapsed = (float)elapsed;
     bool const done = elapsed > m_CameraMoveDuration;
@@ -739,8 +694,6 @@ void CRoomRuntime::UpdateCameraMove(float delta)
     RoomCameraSetZFar(m_Camera, m_CameraFromZFar + (m_CameraToZFar - m_CameraFromZFar) * t);
 }
 
-// USER_CANCEL with a camera move running finishes the move at once, as the end of
-// UpdateCameraMove does.
 // Retail: 0x0044ad80
 bool CRoomRuntime::OnEvent(unsigned msgID)
 {
@@ -760,17 +713,13 @@ bool CRoomRuntime::OnEvent(unsigned msgID)
 bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback done,
                                      void* doneContext, void* param4, bool repeatIfThere)
 {
-    // A step along the room's numbered "Camera_Track_%d" cameras, m_TrackCameraIndex the
-    // current number (0 = none yet). stepForward set steps forward, clear
-    // backward. repeatIfThere: when the camera already stands on the chosen one (IsCameraAt),
-    // the step is repeated from there with repeatIfThere clear, and that answer is returned.
-    // Otherwise the answer is TrackCamera's move to it.
+    // Moves to the next or the previous of the cameras Camera_Track_1, Camera_Track_2, ... With
+    // repeatIfThere a camera at the current position is skipped once.
     char const* const FIRST_TRACK = "Camera_Track_1";
     char name[0x100];
 
     if (m_TrackCameraIndex == 0)
     {
-        // The first step goes to Camera_Track_1.
         m_TrackCameraIndex = 1;
         if (repeatIfThere && IsCameraAt(FIRST_TRACK))
             return TrackScriptCamera(stepForward, done, doneContext, param4, false);
@@ -785,7 +734,7 @@ bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback do
             return TrackScriptCamera(stepForward, done, doneContext, param4, false);
         if (TrackCamera(name, done, doneContext, param4))
             return true;
-        // No such camera, or already there -> back to 1.
+        // After the last camera follows the first one.
         m_TrackCameraIndex = 1;
         if (repeatIfThere && IsCameraAt(FIRST_TRACK))
             return TrackScriptCamera(stepForward, done, doneContext, param4, false);
@@ -795,8 +744,7 @@ bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback do
     m_TrackCameraIndex -= 1;
     if (m_TrackCameraIndex == 0)
     {
-        // Below 1 wraps to the highest number whose camera exists
-        // (counting up from 1 until a name has no RoomData camera; 0 when there is none).
+        // Before the first camera comes the last one.
         for (;;)
         {
             m_TrackCameraIndex += 1;
@@ -807,7 +755,6 @@ bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback do
         m_TrackCameraIndex -= 1;
     }
 
-    // The repeat passes stepForward = false (backward).
     sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
     if (repeatIfThere && IsCameraAt(name))
         return TrackScriptCamera(false, done, doneContext, param4, false);
@@ -817,14 +764,12 @@ bool CRoomRuntime::TrackScriptCamera(bool stepForward, RoomCameraDoneCallback do
 // Retail: 0x0044ad70
 void CRoomRuntime::RequestCharacterScripts()
 {
-    // Read by the room update, which then runs the room characters' start script once.
     m_SceneFlags[ROOM_START_SCRIPT_REQUESTED] = true;
 }
 
 // Retail: 0x00449c90
 CCharacterObject* CRoomRuntime::FindCharacterByKey(unsigned key)
 {
-    // The first slot whose character's record key is key.
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
@@ -837,7 +782,6 @@ CCharacterObject* CRoomRuntime::FindCharacterByKey(unsigned key)
 // Retail: 0x00449cd0
 CCharacterObject* CRoomRuntime::PlayerCharacter()
 {
-    // The first character on a placement whose char type is SETPOINT_CHAR_PC.
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
@@ -853,7 +797,6 @@ CCharacterObject* CRoomRuntime::PlayerCharacter()
 // Retail: 0x00449d10
 CCharacterObject* CRoomRuntime::FindCharacterByRole(CharacterRole role)
 {
-    // The first character whose role is role.
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
@@ -866,8 +809,6 @@ CCharacterObject* CRoomRuntime::FindCharacterByRole(CharacterRole role)
 // Retail: 0x00449d50
 CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
 {
-    // The first character on a placement whose setpoint segment
-    // (SetpointProperties::ExtractFromName) is name (DACOM stricmp).
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
@@ -884,7 +825,6 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
     return nullptr;
 }
 
-// The character in slot deleted: its placement freed, the object deleted, the slot cleared.
 // Retail: 0x00449e10
 void CRoomRuntime::DeleteCharacter(int slot)
 {
@@ -897,11 +837,9 @@ void CRoomRuntime::DeleteCharacter(int slot)
     m_Characters[slot] = nullptr;
 }
 
-// Refresh a known character in place. Only new characters need a free slot and placement lookup.
 // Retail: 0x00449e60
 void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
 {
-    // Only this room's records with a costume.
     if (props.RoomID != m_RoomID)
         return;
     if (!CostumeHasParts(props.Cost))
@@ -916,8 +854,6 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
     }
     if (slot < CHARACTER_SLOTS)
     {
-        // Updated in place: the hotspot re-gated and the record's idle script made the own one
-        // (SetOwnScript with spatial clear).
         CCharacterObject* const character = m_Characters[slot];
         character->ReplaceProps(props);
         character->UpdateHotspotEnabled();
@@ -925,7 +861,6 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
         return;
     }
 
-    // The first empty slot takes a new character (CreatePlacedCharacter).
     int freeSlot = -1;
     for (slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
@@ -935,21 +870,15 @@ void CRoomRuntime::UpdateCharacter(CharacterProperties const& props)
             break;
         }
     }
-    // With all 0x40 slots taken no character is created, and the record is left out the way a
-    // record without a costume is. The original stores it over the m_SceneFlags values in front
-    // of the array.
+    // A room with 64 characters ignores further ones. The original writes over other members.
     if (freeSlot == -1)
         return;
     CCharacterObject* const character = CreatePlacedCharacter(m_Placements, props, this);
     m_Characters[freeSlot] = character;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // StartScenes' three sequence loops: a sequence per path (findable only for the ambient
-    // ones), the script added with an identity frame and no engine (loaded from the path). The
-    // count is re-read from the room after every sequence, hence the reference.
     void PlayRoomSceneList(CRoomRuntime* runtime, char* const* paths,
                            bool const* soundsUseFade, int const& count, bool findable,
                            ScriptEntryKind kind, bool loop)
@@ -988,7 +917,6 @@ namespace
         sequence->Play();
     }
 
-    // Play the start script of the character's placement for the character.
     void PlayPlacementScript(CRoomRuntime* room, CCharacterObject* character, char const* script)
     {
         GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, false);
@@ -1013,9 +941,7 @@ namespace
     }
 } // namespace
 
-// The room character whose script behaviour is a start script. Each index gets a fresh walk to
-// it. A character whose behaviour id the room does not hold is skipped. No break: the last such
-// character wins.
+// Looks for a character with an autoplay behaviour; the last one is used.
 // Retail: 0x00449f40
 bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
 {
@@ -1060,8 +986,7 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
                 break;
             }
         }
-        // A character whose behaviour id the room does not hold is skipped, as one without a
-        // behaviour (-1) is above.
+        // The server has not sent this behaviour.
         if (behavior == nullptr)
             continue;
         if (behavior->Autoplay == 1)
@@ -1074,8 +999,6 @@ bool CRoomRuntime::FindStartScript(int* outCharacterKey, int* outBehaviorKey)
     return found;
 }
 
-// The "found" tail PlayScenes and the room update share. No live character with the key ->
-// nothing. StartCharacterBehaviorScript, then IServer::GFObjSelect.
 void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
 {
     CCharacterObject* character = nullptr;
@@ -1088,8 +1011,6 @@ void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
             break;
         }
     }
-    // With no live character of the key nothing happens: no script, no GFObjSelect, the "start
-    // script ran" flag stays clear.
     if (character == nullptr)
         return;
     StartCharacterBehaviorScript(character, this, character->GetPlacement(),
@@ -1099,8 +1020,7 @@ void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
     m_SceneFlags[ROOM_START_SCRIPT_RAN] = true;
 }
 
-// Keep a scene script for playing in the slots of its type. It is left out once those are full
-// (the original writes a 17th over the flags and the count).
+// A script that does not fit is ignored. The original writes over other members.
 void CRoomRuntime::AddSceneScript(int type, char const* path, bool soundsUseFade)
 {
     char** paths;
@@ -1134,9 +1054,6 @@ void CRoomRuntime::AddSceneScript(int type, char const* path, bool soundsUseFade
     ++*count;
 }
 
-// Start the room's scene scripts: the RoomData "scene =" records and the room state's ambient
-// scripts are collected and played. A room character with a start script (FindStartScript) skips
-// the ship, goods-cart and character scripts.
 // Retail: 0x0044a540
 void CRoomRuntime::StartScenes()
 {
@@ -1183,8 +1100,6 @@ void CRoomRuntime::StartScenes()
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = true;
     }
 
-    // ROOM_ENTRY_SCRIPT_STARTED is set after each character, even when no sequence could be
-    // made.
     for (int slot = 0; slot < CHARACTER_SLOTS; ++slot)
     {
         CCharacterObject* const character = m_Characters[slot];
@@ -1203,7 +1118,7 @@ void CRoomRuntime::StartScenes()
     RoomControlSetLandingPending(false);
 }
 
-// If an entry sequence starts, defer the next autoplay check until a script requests it.
+// When an entry script plays, the start script waits until a script requests it.
 // Retail: 0x0044aca0
 void CRoomRuntime::PlayScenes()
 {
@@ -1219,7 +1134,6 @@ void CRoomRuntime::PlayScenes()
     m_SceneFlags[ROOM_START_SCRIPT_CHECKED] = true;
 }
 
-// The count is re-read each pass and the entries are not null-tested.
 // Retail: 0x0044d200
 void CRoomRuntime::UpdateButtons(float delta)
 {
@@ -1230,13 +1144,10 @@ void CRoomRuntime::UpdateButtons(float delta)
 // Retail: 0x0044ab70
 void CRoomRuntime::Update(double deltaSeconds)
 {
-    // Called every frame by the gameflow CRoomObject walk. The double is narrowed to float once
-    // and every callee receives that float.
     float const delta = (float)deltaSeconds;
 
     UpdateCameraMove(delta);
 
-    // Honour the deferred request only if the room has yet to check for a start script.
     if (m_SceneFlags[ROOM_START_SCRIPT_REQUESTED])
     {
         if (!m_SceneFlags[ROOM_START_SCRIPT_CHECKED])
@@ -1250,7 +1161,6 @@ void CRoomRuntime::Update(double deltaSeconds)
         m_SceneFlags[ROOM_START_SCRIPT_REQUESTED] = false;
     }
 
-    // FlashLight::Update on each light; the count is re-read every iteration.
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0 && GetGameOption(GAME_OPT_FLASHLIGHTS) > 0)
     {
         for (int index = 0; index < m_FlashlightCount; ++index)
@@ -1260,11 +1170,8 @@ void CRoomRuntime::Update(double deltaSeconds)
     UpdateButtons(delta);
 }
 
-// Variables local to this file.
 namespace
 {
-    // RoomControlSetLandingPending's flag: the player's ship plays its pad's landing script in
-    // the next room that starts its scenes (RoomShipPadTable::PlayLanding).
     bool s_RoomControlLandingPending = false;
 } // namespace
 
@@ -1274,14 +1181,9 @@ void RoomControlSetLandingPending(bool value)
     s_RoomControlLandingPending = value;
 }
 
-// ---------------------------------------------------------------------------
-// The ship-pad table (m_ShipPads).
-// ---------------------------------------------------------------------------
-
 // Retail: 0x004486d0
 void RoomShipPad::Clear()
 {
-    // Ship first, then ForSale.
     if (Ship != nullptr)
     {
         delete Ship;
@@ -1301,7 +1203,7 @@ void RoomShipPad::CreatePlayerShip()
     desc.Pos = Place->Frame.Pos;
     desc.Orient = Place->Frame.Orient;
     desc.Shadow = true;
-    desc.FloorHeight = Place->Frame.Pos.y; // the pad's y
+    desc.FloorHeight = Place->Frame.Pos.y;
     MallocStrcpy(&desc.LaunchScript, Place->LaunchingScript);
     desc.Ship = Archetype::GetShip(GetPlayerShipArchetypeID());
     desc.Equipment = &GetPlayerEquipDescList();
@@ -1319,8 +1221,7 @@ void RoomShipPad::CreateForSaleShip(unsigned goodID)
     CGoodInfo const* const package = GoodList::FindByID(goodID);
     CGoodInfo const* const hull = GoodList::FindByID(package->HullGoodID);
     desc.Ship = Archetype::GetShip(hull->ShipArchID);
-    // CGoodInfo keeps the addons in a vector (GoodList.h), so they are copied into an
-    // EquipDescList first, as NN_Dealer does.
+    // The package keeps its equipment in a vector, but the ship takes an EquipDescList.
     EquipDescList addons;
     addons.Assign(package->AddonLow.begin(), package->AddonLow.end());
     desc.Loadout = &addons;
@@ -1330,7 +1231,6 @@ void RoomShipPad::CreateForSaleShip(unsigned goodID)
 RoomShipPadTable::RoomShipPadTable()
     : Count(0), PlayerPad(-1)
 {
-    // The runtime's constructor calls Init on this member; the vector starts empty.
 }
 
 // Retail: 0x004488d0
@@ -1343,13 +1243,10 @@ void RoomShipPadTable::Init()
 // Retail: 0x004488f0
 RoomShipPadTable::~RoomShipPadTable()
 {
-    // Each pad cleared. The pads have no destructor of their own (the only resize, in Build,
-    // runs on an empty table), so the clear runs here; std::vector frees the storage.
     for (RoomShipPad& pad : Pads)
         pad.Clear();
 }
 
-// Place the player first, then assign sale ships to free pads in market order.
 // Retail: 0x00448a60
 void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
 {
@@ -1384,11 +1281,10 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
         Pads[PlayerPad].CreatePlayerShip();
     }
 
-    // The market's ship packages (category 3).
     std::list<ClientMarketGood const*> packages;
     ClientMarketCollectCategory(market, &packages, GOOD_CATEGORY_SHIP);
 
-    // No free for-sale pad -> the package is skipped and the walk goes on.
+    // A package without a free pad is not shown.
     std::list<ClientMarketGood const*>::const_iterator it;
     for (it = packages.begin(); it != packages.end(); ++it)
     {
@@ -1441,13 +1337,10 @@ bool CRoomRuntime::HasLandingScript()
 // Retail: 0x00559380
 void ClearRoomObjectList()
 {
-    // Every node unlinked and freed, the size decremented per node.
     s_RoomObjects.clear();
 }
 
-// Start every RoomData animation found in the room's main script: play it on the main instance
-// into m_AnimationPlaybacks and evaluate it at -2 (looped with LOOP_FLAG_LOOP when the RoomData
-// marks it); FDUMP an error for a name the script does not have.
+// Plays the animations of the ini file on the main prop. Logs an error for an unknown name.
 // Retail: 0x004498b0
 void CRoomRuntime::StartAnimations()
 {
@@ -1470,31 +1363,26 @@ void CRoomRuntime::StartAnimations()
     }
 }
 
-// Fill the available slots in frame order. Lights in one set share a period and start
-// one gap apart.
+// The lights of a set blink one after the other.
 // Retail: 0x0044a3a0
 void CRoomRuntime::LoadFlashlights()
 {
-    // The size is re-read every iteration.
     for (int setIndex = 0; setIndex < (int)m_Room->FlashLightSets.size();
          ++setIndex)
     {
         FlashLightSetInfo* set = m_Room->FlashLightSets[setIndex];
-        // The resolved frame count.
         int const count = (int)set->GetCursor();
         if (count <= 0)
             continue;
 
-        // The lights start one after the other, gap apart; the last one is followed by endpause.
+        // The time between the lights is gap; the last one is followed by endpause.
         float const period = (count - 1) * set->GetGap() + set->GetEndPause();
         float const step = period > 0.0f ? set->GetGap() / period : 0.0f;
 
         Vector const black = {0.0f, 0.0f, 0.0f};
-        // The count is re-read after every light.
         for (int lightIndex = 0; lightIndex < (int)set->GetCursor(); ++lightIndex)
         {
-            // A room with more flashlights than the table holds (modded room data) keeps the
-            // first 0x200.
+            // A modded room can have more lights than the table holds.
             if (m_FlashlightCount >= (int)(sizeof(m_Flashlights) / sizeof(m_Flashlights[0])))
                 return;
             float const phase = -(lightIndex * step);
@@ -1502,7 +1390,6 @@ void CRoomRuntime::LoadFlashlights()
             FlashLight* light = new FlashLight(set->GetColor(),
                                                  &black, period, phase, set->GetBlink(), bulbSize,
                                                  set->GetScale());
-            // Placed on the set's resolved frame.
             m_Flashlights[m_FlashlightCount] = light;
             m_Flashlights[m_FlashlightCount]->SetFrame(set->GetFinalFrames()[lightIndex]);
             ++m_FlashlightCount;
@@ -1510,13 +1397,11 @@ void CRoomRuntime::LoadFlashlights()
     }
 }
 
-// Build the room around its main prop before resetting the fade, cursor and frame timing.
 // Retail: 0x004496b0
 CRoomRuntime* CRoomRuntime::Create(RoomData* room)
 {
     CRoomRuntime* const runtime = new CRoomRuntime();
 
-    // The room load.
     runtime->m_RoomID = room->RoomID;
     runtime->m_BaseID = room->BaseID;
     runtime->m_Room = room;
@@ -1528,8 +1413,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
         runtime->m_Scripts.Load(runtime->m_MainScript);
     runtime->StartAnimations();
 
-    // One light wrapper per RoomData light. A room with more lights than the table holds
-    // (modded room data) keeps the first 0x80.
+    // A modded room can have more lights than the table holds.
     int lightCount = (int)room->Lights.size();
     int const lightCapacity = (int)(sizeof(runtime->m_RoomLights) / sizeof(runtime->m_RoomLights[0]));
     if (lightCount > lightCapacity)
@@ -1551,12 +1435,10 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
 
     runtime->LoadFlashlights();
 
-    // The base's market is not null-tested.
     runtime->m_ShipPads.Build(runtime, GetClientLocationBaseMarket(runtime->m_BaseID));
 
     runtime->BuildButtons();
 
-    // The fade opened at the speed of its current duration.
     SetFadeTarget(FADE_LEVEL_CLEAR, 1.0f / GetFadeDuration());
     SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
     SetClientMouseCursorDrawFlag(true);
@@ -1584,8 +1466,8 @@ CRoomCamera* GetRoomRuntimeRoomCamera(CRoomRuntime* runtime)
     return runtime != nullptr ? runtime->GetCamera() : nullptr;
 }
 
-// Rebuilds the per-frame light list when the LIGHTING option is on (the camera argument is
-// never read).
+// The lights of the room and those of scripts. In single-light mode one light of the room without
+// ambient light.
 // Retail: 0x0044b450
 void CRoomRuntime::CollectLights(ICamera* /*Camera*/)
 {
@@ -1618,7 +1500,6 @@ void CRoomRuntime::CollectLights(ICamera* /*Camera*/)
         ++m_FrameLightCount;
     }
 
-    // Then every enabled script light, same filter.
     const int count = GFLightRegistryCount();
     for (int index = 0; index < count; ++index)
     {
@@ -1640,11 +1521,8 @@ int const* CRoomObject::GetAmbientOverride() const
     return AmbientSource->GetAmbientRGB();
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The Draw layer walk: every object of room in room-object-list order whose layer byte is
-    // layer.
     template <typename FVisitType>
     void ForEachRoomObjectInLayer(CRoomRuntime* room, unsigned char layer, FVisitType visit)
     {
@@ -1658,21 +1536,17 @@ namespace
         }
     }
 
-    // Light the instance with the room's directional glare light.
     void ApplyGlareLight(RoomData const& data, InstanceIndex instance)
     {
-        // The instance position.
         const Vector* instancePos = DALib::g_Engine->GetInstancePosition(instance);
         Vector pos = {instancePos->x, instancePos->y, instancePos->z};
         Vector direction;
         if (data.GlareLightWorldSpaceDir)
         {
-            // The world-space direction as it is.
             direction = data.GlareLightDirection;
         }
         else
         {
-            // From the light position to the instance, normalised.
             direction = Normalize(pos - data.GlareLightPosition);
         }
         float color[3] = {data.GlareLightColor.x, data.GlareLightColor.y,
@@ -1681,7 +1555,6 @@ namespace
         if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                           reinterpret_cast<void**>(&appearance)) >= 0)
             appearance->SetDirectionalLight(&direction.x, color);
-        // Release and clear.
         if (appearance != nullptr)
             appearance->Release();
     }
@@ -1696,8 +1569,7 @@ namespace
             appearance->Release();
     }
 
-    // The override material for a room object drawn with environment maps, null for one without.
-    // The "envmapbasic" value is set on its instance.
+    // Returns the material for drawing with an environment map, or null.
     void* ApplyEnvironmentMap(CRoomObject* object)
     {
         void* envValue = nullptr;
@@ -1727,7 +1599,6 @@ namespace
     }
 } // namespace
 
-// Apply lighting and glare for this instance, then disable the directional light after drawing.
 // Retail: 0x0044af60
 void CRoomRuntime::DrawObject(CRoomObject* object)
 {
@@ -1750,7 +1621,6 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
     }
     else if (mode == ROOM_RENDER_STARSPHERE)
     {
-        // The QI result is tested for exactly 0 here.
         IFLAppearance* appearance = nullptr;
         if (DALib::g_Engine->QueryInterface(IID_IFLAppearance,
                                           reinterpret_cast<void**>(&appearance)) == 0)
@@ -1778,7 +1648,6 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
 // Retail: 0x0044b370
 void CRoomRuntime::DrawShadow(unsigned long instance, float height, bool fixedShadow)
 {
-    // The shadow light is RoomData::ShadowLight.
     if (GetGameOption(GAME_OPT_SHADOWS) == 0)
         return;
     if (!RtcSlider::IsEnabled("shadow_glare"))
@@ -1801,7 +1670,6 @@ void CRoomRuntime::DrawShadow(unsigned long instance, float height, bool fixedSh
         appearance->Release();
 }
 
-// Thorn sets room ambient and dynamic lights independently.
 // Retail: 0x0044ae80
 void CRoomRuntime::LightObject(CRoomObject* object)
 {
@@ -1825,8 +1693,7 @@ void CRoomRuntime::LightObject(CRoomObject* object)
         }
     }
 
-    // Lit objects take the best four frame lights of their group, unlit ones clear the light
-    // list.
+    // The four best lights of the object's group.
     if (object->LitDynamic)
     {
         const InstanceIndex instance = object->GetEngineInstance();
@@ -1837,7 +1704,6 @@ void CRoomRuntime::LightObject(CRoomObject* object)
     CEngineLight::ClearRegisteredList();
 }
 
-// Only the opaque pass is batched. Translucent objects, flares and effects follow in that order.
 // Retail: 0x0044b570
 void CRoomRuntime::Draw()
 {
@@ -1855,8 +1721,7 @@ void CRoomRuntime::Draw()
     CollectLights(m_Camera);
     GFFogApply();
 
-    // The layer set's compare is signed, so negative background layers precede
-    // layer 0 in all three draw passes.
+    // Negative layers come first: the background.
     std::set<signed char> layers;
     for (CRoomObject* const object : s_RoomObjects)
     {
@@ -1864,7 +1729,6 @@ void CRoomRuntime::Draw()
             layers.insert((signed char)object->Layer);
     }
 
-    // DrawOpaque, each object tagged into the batcher records.
     for (signed char const layer : layers)
     {
         ForEachRoomObjectInLayer(this, (unsigned char)layer, [this](CRoomObject* object) {
@@ -1885,7 +1749,7 @@ void CRoomRuntime::Draw()
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0 && GetGameOption(GAME_OPT_FLASHLIGHTS) > 0)
         DrawFlashlightFlares(m_Flashlights, m_FlashlightCount, m_Camera);
 
-    // The same states again; full-white ambient, the light list cleared.
+    // The objects may have changed the states. Effects are drawn in full light.
     Win3DSetDepthFunc(D3DCMP_LESS);
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(true);
@@ -1900,7 +1764,6 @@ void CRoomRuntime::Draw()
     pipe->GetRenderState(D3DRS_DITHERENABLE, &savedDither);
     pipe->SetRenderState(D3DRS_DITHERENABLE, 0);
 
-    // DrawEffects per layer inside Alchemy BeginDraw / EndDraw.
     if (DALib::g_Alchemy->BeginDraw() >= 0)
     {
         for (signed char const layer : layers)

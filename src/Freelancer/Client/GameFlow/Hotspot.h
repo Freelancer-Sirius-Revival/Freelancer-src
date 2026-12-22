@@ -1,16 +1,11 @@
-// Hotspot: a screen rectangle a room object answers the mouse through. Every hotspot lives in
-// one global list; FindHotspotAt tells the mouse tracking which enabled one the cursor is over.
+// A rectangle on the screen through which an object of a room reacts to the mouse.
 //
 // Retail: freelancer.exe, Client\supt\Hotspot.cpp.
 
 #pragma once
 
-// Every hotspot lives in one global list: the constructor appends it, the destructor takes it
-// out again. The mouse tracking in GF.cpp asks FindHotspotAt which enabled hotspot the cursor is
-// over and sends the owner HOTSPOT_EVENT_ENTER, HOTSPOT_EVENT_LEAVE and HOTSPOT_EVENT_CLICK.
-//
-// The only class derived from it is CCharacterHotspot in CharacterObject.h, whose screen
-// rectangle follows the owning CCharacterObject's bounding sphere.
+// All hotspots are in one global list. The mouse handling in GF.cpp sends the events. Characters
+// (CCharacterHotspot) are the only users.
 
 #include "Common/RichText.h"
 
@@ -18,43 +13,36 @@
 
 struct CRoomObject;
 
-// CHotspot::SendEvent's events.
 enum HotspotEvent : int
 {
-    HOTSPOT_EVENT_NONE = -1,  // SendEvent does nothing
-    HOTSPOT_EVENT_ENTER = 1,  // CRoomObject::OnHotspotEnter
-    HOTSPOT_EVENT_LEAVE = 2,  // CRoomObject::OnHotspotLeave
-    HOTSPOT_EVENT_CLICK = 3,  // CRoomObject::OnHotspotClick
+    HOTSPOT_EVENT_NONE = -1,  // ignored by SendEvent
+    HOTSPOT_EVENT_ENTER = 1,
+    HOTSPOT_EVENT_LEAVE = 2,
+    HOTSPOT_EVENT_CLICK = 3,
 };
 
 class CHotspot
 {
 public:
-    // Zeroes the fields (Cookie -1) and appends this to the list.
+    // Adds itself to the list.
     CHotspot();
 
-    // Clears the tracker's hover when it points here, then unlinks the first list node holding
-    // this.
+    // Removes itself from the list and from the mouse handling.
     virtual ~CHotspot();
 
-    // With an owner: HOTSPOT_EVENT_ENTER calls OnHotspotEnter, HOTSPOT_EVENT_LEAVE
-    // OnHotspotLeave and HOTSPOT_EVENT_CLICK OnHotspotClick, each with (Cookie, point); any
-    // other event does nothing.
+    // Calls the function of the owner for the event.
     void SendEvent(HotspotEvent event, int const* point);
 
     CRoomObject* Owner;
-    unsigned long Cookie;   // -1 from the ctor
-    bool Enabled;          // FindHotspotAt skips a hotspot while it is clear
-    bool Hovered;          // set / cleared by the mouse tracking
-    Rect ScreenRect;        // left, top, width, height in pixels
+    unsigned long Cookie;   // passed to the owner
+    bool Enabled;
+    bool Hovered;          // the mouse is over it
+    Rect ScreenRect;        // in pixels
 };
 
-// Among the enabled hotspots whose rectangle holds point (point[0] x,
-// point[1] y), the one whose centre is nearest in rectangle-relative units
-// ((dx / width)^2 + (dy / height)^2, or 1.0 when width or height is not positive); the first
-// one wins a tie. Writes it (or null) to *outHotspot and returns whether there was one.
+// point is x, y. When several enabled hotspots contain it, the one whose centre is nearest wins,
+// relative to its size. outHotspot is null when there is none.
 bool FindHotspotAt(int const* point, CHotspot** outHotspot);
 
-// Writes a warning to the debug log for every hotspot still in the list, then returns whether
-// the list is empty. The Gameflow shutdown calls it and drops the result.
+// Logs a warning for each hotspot that still exists. True when there is none.
 bool ReportLeakedHotspots();

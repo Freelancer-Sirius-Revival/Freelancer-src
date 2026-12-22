@@ -1,13 +1,8 @@
-// CThornDeformable: the object a DEFORMABLE entity is bound to, a CCharacterObject whose
-// animations (CharacterInfo scripts through DALib::g_Deform) and IK aims the script drives.
+// The object for a DEFORMABLE entity: a character with its motions and aims (IK).
 //
 // Retail: freelancer.exe, Client\Gf\ScriptDeformable.cpp.
 
 #pragma once
-
-// Built by GFScript::SpawnDeformable (through ResolveCharacter, ScriptSpawn.cpp) with the
-// room's character, the sequence's, or a new one from the character factory
-// CreateCharacterObject (CharacterObject.h).
 
 #include "EngBase/IEngineInstance.h"
 #include "ThornComponent.h"
@@ -19,7 +14,6 @@ struct CThornDeformable : CThornComponent
 {
     CThornDeformable(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
-    // ICompoundControl
     Genresult DACOM_API StartMotion(ThornMotionEventDesc const* desc) override;
     Genresult DACOM_API StopMotion(ThornMotionEventDesc const* desc) override;
     Genresult DACOM_API SetFloorHeight(float height) override;
@@ -32,20 +26,17 @@ struct CThornDeformable : CThornComponent
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    // IIKControl
     Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector* position,
                                 Matrix* orientation) override;
     Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) override;
     Genresult DACOM_API UpdateIk(ThornStartIkDesc const* desc, Vector* position,
                                  Matrix* orientation) override;
 
-    // IGeoTransformControl
     Genresult DACOM_API SetPosition(const Vector* position) override;
     Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    // CThornComponent
     void Stop() override;
     bool FindActor(char const* actorName, void** outVoiceID,
                    CCharacterObject** outActor) override;
@@ -54,44 +45,41 @@ struct CThornDeformable : CThornComponent
     void SetFlags(bool litAmbient, bool litDynamic, bool fog,
                   bool runningLights) override;
 
-    // The character instance's frame (world).
+    // In world space.
     Csys GetCharacterCsys() const;
-    // The character's deformable instance.
     void* GetDeformInstance() const;
 
-    // One motion.
     struct MotionSlot
     {
         MotionSlot();
 
-        int Handle;           // NO_MOTION_HANDLE; IDeformable::Play's out handle
-        unsigned ScriptID;     // 0; CreateID of the animation name
-        int EventID;          // NO_MOTION_EVENT; the START_MOTION's unique id
+        int Handle;           // of IDeformable::Play
+        unsigned ScriptID;     // CreateID of the animation's name
+        int EventID;          // unique id of the START_MOTION event
         bool Active;
     };
 
-    // One IK aim.
     struct AimSlot
     {
-        AimSlot(); // Zeros, Target identity
+        AimSlot();
 
-        void* Handle;          // 0; IDeformable::StartAim's out handle
-        void const* Key;        // 0; ThornStartIkDesc::Key
-        Csys Target;            // identity; the world target the aim follows
+        void* Handle;          // of IDeformable::StartAim
+        void const* Key;        // ThornStartIkDesc::Key
+        Csys Target;            // in world space; the engine keeps pointers to it
         bool Active;
-        bool Started;          // 0; StartAim succeeded
+        bool Started;          // StartAim succeeded
     };
 
     static const int MOTION_SLOTS = 32;
     static const int AIM_SLOTS = 32;
 
     void SetCharacter(CCharacterObject* value) { m_Character = value; }
-    // m_ActorName becomes a malloc'd copy of name.
+    // Copies name.
     void SetActorName(char const* name) { MallocStrcpy(&m_ActorName, name); }
 
 private:
-    CCharacterObject* m_Character;       // 0 (written by the spawn)
-    char* m_ActorName;                   // 0 (malloc'd by the spawn)
+    CCharacterObject* m_Character;       // never null after the script created the object
+    char* m_ActorName;                   // malloc'd
     float m_FloorHeight;
     MotionSlot m_Motions[MOTION_SLOTS];
     AimSlot m_Aims[AIM_SLOTS];

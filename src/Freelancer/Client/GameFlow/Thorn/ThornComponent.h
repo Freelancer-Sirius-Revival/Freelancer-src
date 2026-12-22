@@ -1,14 +1,11 @@
-// CThornComponent: the base class of every object a Thorn script entity is bound to. Thirteen
-// classes derive from it (Thorn*.h, Script{Light,Psys,Sound}.h), the four references through
-// CThornReference.
+// CThornComponent, the base of the objects that a Thorn script moves, and CThornReference.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptBase.cpp.
 
 #pragma once
 
-// The object implements the nine Thorn control interfaces (Controls.h) and hands each of them
-// out through one QueryInterface; all nine share one reference count. The Gf script spawn
-// (GFScript::Spawn and its factories, ScriptSpawn.cpp) news the concrete class per entity type.
+// The object of an entity. It implements all control interfaces of Controls.h, with one reference
+// count, and answers THORN_SLOT_NOT_IMPLEMENTED for those that the entity type does not support.
 
 #include "EngBase/IEngineInstance.h"
 #include "Common/Csys.h"
@@ -20,10 +17,8 @@ struct CThornScene;
 struct GFScript;
 struct ICamera;
 
-// The "not implemented" answer of the default facet functions. DACOM.h has no name for it.
 static const Genresult THORN_SLOT_NOT_IMPLEMENTED = (Genresult)0xFFFFFFF9;
 
-// Result for a reference whose target is missing.
 static const Genresult THORN_REFERENCE_MISSING = (Genresult)(-1);
 
 struct CThornComponent : ICompoundControl,
@@ -36,22 +31,16 @@ struct CThornComponent : ICompoundControl,
                          IFogControl,
                          IReverbControl
 {
-    // m_RefCount 1, the script's frame copied, the owner, the entity's type,
-    // a MallocStrcpy of its name, the reference bit (Flags & 1).
     CThornComponent(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
-    // MallocStrfree(m_Name).
     virtual ~CThornComponent();
 
-    // --- IDAComponent, one body for all nine facets ---------------------------------------
-    // The facet table, exact strcmp. A hit AddRefs the facet and hands it out, GR_OK; a miss
-    // writes null and answers GR_INTERFACE_UNSUPPORTED.
+    // Finds each of the nine interfaces.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    // ++m_RefCount.
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    // --- ICompoundControl defaults -------------------------------------------------------------
+    // ICompoundControl
     Genresult DACOM_API StartMotion(ThornMotionEventDesc const* desc) override;
     Genresult DACOM_API StopMotion(ThornMotionEventDesc const* desc) override;
     Genresult DACOM_API SetFloorHeight(float height) override;
@@ -64,7 +53,7 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    // --- ISoundControl defaults ---------------------------------------------------------------
+    // ISoundControl
     Genresult DACOM_API StartSound(ThornSoundEventDesc const* desc, int timeMs) override;
     Genresult DACOM_API StopSound(ThornSoundEventDesc const* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
@@ -74,20 +63,20 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API SetAudioProps(ThornAudio8 const* props, int mask) override;
     Genresult DACOM_API GetAudioProps(ThornAudio8* props, int mask) override;
 
-    // --- IIKControl defaults ------------------------------------------------------------------
+    // IIKControl
     Genresult DACOM_API StartIk(ThornStartIkDesc const* desc, Vector* position,
                                 Matrix* orientation) override;
     Genresult DACOM_API StopIk(ThornStartIkDesc const* desc) override;
     Genresult DACOM_API UpdateIk(ThornStartIkDesc const* desc, Vector* position,
                                  Matrix* orientation) override;
 
-    // --- IGeoTransformControl defaults --------------------------------------------------------
+    // IGeoTransformControl
     Genresult DACOM_API SetPosition(const Vector* position) override;
     Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    // --- ICameraControl defaults --------------------------------------------------------------
+    // ICameraControl
     Genresult DACOM_API SetFov(const float* fov) override;
     Genresult DACOM_API SetAspect(const float* aspect) override;
     Genresult DACOM_API SetNear(const float* nearPlane) override;
@@ -97,7 +86,7 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API GetNear(float* outNear) override;
     Genresult DACOM_API GetFar(float* outFar) override;
 
-    // --- ID3DLightControl defaults ------------------------------------------------------------
+    // ID3DLightControl
     Genresult DACOM_API SetOn(int on) override;
     Genresult DACOM_API SetLight(D3DLight8 const* d3DLight8) override;
     Genresult DACOM_API SetDirection(Vector* dir) override;
@@ -105,14 +94,14 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API GetLight(D3DLight8* outD3DLight8) override;
     Genresult DACOM_API GetDirection(Vector* outDir) override;
 
-    // --- IPSysControl defaults -----------------------------------------------------------------
+    // IPSysControl
     Genresult DACOM_API Start() override;
     Genresult DACOM_API StopEffect() override;
     Genresult DACOM_API Tick(int deltaMs) override;
     Genresult DACOM_API SetSparam(float value) override;
     Genresult DACOM_API GetSparam(float* outValue) override;
 
-    // --- IFogControl defaults ------------------------------------------------------------------
+    // IFogControl
     Genresult DACOM_API SetOn(bool on) override;
     Genresult DACOM_API GetOn(bool* outOn) override;
     Genresult DACOM_API SetColor(int const* rgb3) override;
@@ -128,45 +117,37 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API SetRangeValue(const float* start, const float* end,
                                       const float* density) override;
 
-    // --- IReverbControl defaults ---------------------------------------------------------------
+    // IReverbControl
     Genresult DACOM_API SetReverb(unsigned int environment, float volume, float decay,
                                   float damping) override;
     Genresult DACOM_API GetReverb(unsigned int* outEnvironment, float* outVolume, float* outDecay,
                                   float* outDamping) override;
 
-    // --- the object's own virtuals -----------------------------------------------------------
-    // The script stops: the entity lets go of what it holds. Base: nothing.
+    // The script ends: releases what the entity uses.
     virtual void Stop();
-    // The script's spawned table. Base: nothing.
+    // Called when all objects of the script exist. table can have null entries.
     virtual void SetSpawnTable(CThornComponent** table, int count);
-    // Return the actor and its voice ID, passed through a pointer-sized slot.
+    // Only a character answers true, when actorName is its name.
     virtual bool FindActor(char const* actorName, void** outVoiceID, CCharacterObject** outActor);
-    // The engine instance the entity moves.
+    // INVALID_INSTANCE_INDEX for entities without one.
     virtual InstanceIndex GetEngineInstance() = 0;
-    // The effects pass (GFScript::DrawEffects, per spawned entity). Base: nothing.
     virtual void DrawEffects(ICamera* camera);
-    // The scene entity whose ambient override the room object takes
-    // (CRoomObject::GetAmbientOverride). Base: nothing.
+    // The scene whose ambient colour the object uses, or null.
     virtual void SetScene(CThornScene* scene);
-    // Apply the Thorn lighting and fog flags to a room object.
     virtual void SetFlags(bool litAmbient, bool litDynamic, bool fog,
                           bool runningLights);
-    // Re-apply the entity's sound state to what plays it. Only CThornSound has a body; the Gf
-    // fade tick (CGFScriptManager::Update) sends it to every spawned entity of the playing
-    // scripts. Base: nothing.
+    // Sends the values to the sound again, after a change of the audio fade.
     virtual void RefreshSound();
-    // A background (music / ambience) sound. Only CThornSound has a body; the spawn skips the
-    // initial property writes for one. Base: false.
+    // The background music or ambient sound of the room.
     virtual bool IsBackgroundSound();
 
-    // A created (not reference) entity of this type and name.
+    // False for references.
     bool MatchesEntity(ThornEntityType type, char const* name) const;
 
-    // DALib::g_Hardpoint->ConnectHardpoints from the owner's entity indexB's hardpoint hpB to
-    // entity indexA's hpA; "Cannot connect" FDUMP on failure.
+    // Connects hardpoint hpB of the entity indexB to hardpoint hpA of the entity indexA. Logs an
+    // error when it fails.
     void ConnectEntityHardpoints(int indexA, char const* hpA, int indexB, char const* hpB);
-    // DALib::g_Engine->DestroyJoint on the same pair; "Cannot
-    // disconnect" FDUMP unless it answers 1.
+    // Logs an error when it fails.
     void DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB, char const* hpB);
 
     Csys const& GetFrame() const { return m_Frame; }
@@ -175,35 +156,28 @@ struct CThornComponent : ICompoundControl,
 
 private:
     unsigned long m_RefCount;
-    Csys m_Frame;               // the owning script's frame (GFScript::m_Frame)
+    Csys m_Frame;               // of the script
     GFScript* m_Owner;
-    int m_Type;                 // a THORN_ENTITY_* type (ThornEntitySnap::Type)
-    char* m_Name;               // malloc'd copy of ThornEntitySnap::Name
-    bool m_Reference;          // ThornEntitySnap::Flags bit 0
+    int m_Type;                 // THORN_ENTITY_*
+    char* m_Name;               // malloc'd
+    bool m_Reference;          // names an entity of another script
 };
 
-// The base of the light, marker, sound and camera references: an entity that names an entity of
-// another running script and forwards to it. The light, marker and sound references share these
-// forwarders; a null target answers THORN_REFERENCE_MISSING (GetEngineInstance: -1) without a
-// message. The camera reference replaces every forwarder with its own reporting one and shares
-// only Stop.
+// Forwards to an entity of another script. Without a target the functions return
+// THORN_REFERENCE_MISSING.
 struct CThornReference : CThornComponent
 {
-    // The base constructor, m_Target = null (the derived constructors or the spawn write the
-    // target).
+    // The caller or the derived constructor sets the target.
     CThornReference(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
-    // ICompoundControl
     Genresult DACOM_API SetTransform(const Transform* transform12) override;
     Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
-    // IGeoTransformControl
     Genresult DACOM_API SetPosition(const Vector* position) override;
     Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
     Genresult DACOM_API GetPosition(Vector* outPosition) override;
     Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
-    // CThornComponent
     void Stop() override;
     InstanceIndex GetEngineInstance() override;
 
@@ -211,5 +185,5 @@ struct CThornReference : CThornComponent
     void SetTarget(CThornComponent* value) { m_Target = value; }
 
 private:
-    CThornComponent* m_Target; // the referenced entity, or null
+    CThornComponent* m_Target; // can be null
 };

@@ -1,5 +1,4 @@
-// CThornPsys and CThornPlayerEnginePsys: the objects PSYS entities are bound to, playing a
-// [VisEffect] or the player ship's engine effects. The classes are declared in ScriptPsys.h.
+// The objects for PSYS entities.
 //
 // Retail: freelancer.exe, Client\GF\ScriptPsys.cpp.
 
@@ -15,10 +14,6 @@
 #include <cstdint>
 #include <cstring>
 
-// ---------------------------------------------------------------------------------------
-// CThornPsys
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x00453d70
 CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, owner, desc),
@@ -30,7 +25,7 @@ CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap
     MatrixSetIdentity(m_Local.Orient);
 }
 
-// The StringAlloc'd copy is never freed.
+// The copy of the name is never freed.
 // Retail: 0x00453e60
 void CThornPsys::BindVisEffect(char const* effectName)
 {
@@ -44,7 +39,6 @@ void CThornPsys::BindVisEffect(char const* effectName)
           __FILE__, __LINE__, effectName);
 }
 
-// No script-frame transform.
 // Retail: 0x00453f00
 Genresult DACOM_API CThornPsys::SetTransform(const Transform* transform12)
 {
@@ -115,13 +109,13 @@ Genresult DACOM_API CThornPsys::Tick(int deltaMs)
     xform.rotation = m_Local.Orient;
     xform.translation = m_Local.Pos;
     m_Particles.GetEffect()->SetTransform(FX_TRANSFORM_LOCAL, &xform);
-    // ComposeTransforms and Update take the float dt through a pointer-sized argument.
+    // Both take the float in a pointer argument.
     m_Particles.GetEffect()->ComposeTransforms(BitCast<void*>(dt));
     m_Particles.GetEffect()->Update(BitCast<void*>(dt));
     return GR_OK;
 }
 
-// Keep the last script value even without an effect. A live effect uses it as outer time.
+// The effect uses the value as outer time.
 // Retail: 0x00454070
 Genresult DACOM_API CThornPsys::SetSparam(float value)
 {
@@ -138,7 +132,6 @@ Genresult DACOM_API CThornPsys::GetSparam(float* outValue)
     return GR_OK;
 }
 
-// StopEffect is called virtually; m_Vis keeps its value after the release.
 // Retail: 0x00453e30
 void CThornPsys::Stop()
 {
@@ -158,10 +151,6 @@ void CThornPsys::DrawEffects(ICamera* camera)
 {
     m_Particles.Draw(camera);
 }
-
-// ---------------------------------------------------------------------------------------
-// CThornPlayerEnginePsys
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x004540c0
 CThornPlayerEnginePsys::CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript* owner,
@@ -206,14 +195,12 @@ Genresult DACOM_API CThornPlayerEnginePsys::GetSparam(float* outValue)
     return GR_OK;
 }
 
-// StopEffect, called virtually.
 // Retail: 0x00454130
 void CThornPlayerEnginePsys::Stop()
 {
     static_cast<IPSysControl*>(this)->StopEffect();
 }
 
-// Answers THORN_SLOT_NOT_IMPLEMENTED, not -1.
 // Retail: 0x00454140
 InstanceIndex CThornPlayerEnginePsys::GetEngineInstance()
 {

@@ -1,9 +1,5 @@
-// GFScript (one loaded .thn script bound to its room), the Gf mirror property database, the
-// helpers the sequence runs over a loaded script's IScriptEngine, and the decomp's script load
-// that keeps a script name inside the data folder (GFLoadScriptEngine).
-//
-// The classes are declared in Script.h; the sequence and the manager are in
-// ScriptSequence.cpp, entity spawning is in ScriptSpawn.cpp.
+// GFScript, GFMirrorDatabase, functions that search a loaded script, and GFLoadScriptEngine.
+// Script.h declares them; ScriptSpawn.cpp creates the objects of a script.
 //
 // Retail: freelancer.exe, Client\Gf\Script.cpp and Client\Gf\MirrorDatabase.h.
 
@@ -47,19 +43,12 @@
 #include <math.h>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
-    // The engine runs this many milliseconds more once the script has finished.
     constexpr int SCRIPT_END_EXTRA_TICK_MS = 100;
 } // namespace
 
-// =========================================================================================
-// GFScript
-// =========================================================================================
-
-// m_Sequence, m_PropsToRoom and m_SoundsUseFade start at zero (SetRoom and Start write them
-// before anything reads them).
+// SetRoom and Start set the three members.
 // Retail: 0x0044eab0
 GFScript::GFScript()
     : m_Sequence(nullptr),
@@ -69,7 +58,6 @@ GFScript::GFScript()
     Init();
 }
 
-// Spawned objects are deleted through their virtual destructor.
 // Retail: 0x0044eb20
 GFScript::~GFScript()
 {
@@ -78,7 +66,6 @@ GFScript::~GFScript()
     m_SoundEvents.clear();
 }
 
-// m_Sequence, m_PropsToRoom and m_SoundsUseFade are not touched.
 // Retail: 0x0044ebf0
 void GFScript::Init()
 {
@@ -113,7 +100,6 @@ void GFScript::SetRoom(CRoomRuntime* room, GFScriptSequence* sequence)
     m_Sequence = sequence;
 }
 
-// The spawned objects themselves stay (the dtor deletes them).
 // Retail: 0x0044ed00
 void GFScript::Teardown()
 {
@@ -137,7 +123,7 @@ void GFScript::Teardown()
     m_TornDown = true;
 }
 
-// Collect sound starts for locally created entities. A failed lookup may still write some fields.
+// Can write a part of out even when it returns false.
 // Retail: 0x0044f270
 bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
 {
@@ -187,7 +173,6 @@ void GFScript::CollectSoundEvents()
     }
 }
 
-// A node is marked started even without an archetype.
 // Retail: 0x0044f410
 void GFScript::StartScriptSounds()
 {
@@ -215,7 +200,6 @@ void GFScript::StartScriptSounds()
     }
 }
 
-// Return the longest remaining time among sounds holding the script, in milliseconds.
 // Retail: 0x0044f500
 int GFScript::GetSoundTailMs()
 {
@@ -234,7 +218,6 @@ int GFScript::GetSoundTailMs()
     return tail;
 }
 
-// A node is marked not started even without an archetype.
 // Retail: 0x0044f550
 void GFScript::StopScriptSounds()
 {
@@ -261,7 +244,6 @@ void GFScript::StopScriptSounds()
     }
 }
 
-// Forget the first matching stream. The caller retains responsibility for the handle.
 // Retail: 0x0044f5c0
 void GFScript::RemoveSoundEvent(ISoundSource* handle)
 {
@@ -278,9 +260,7 @@ void GFScript::RemoveSoundEvent(ISoundSource* handle)
     }
 }
 
-// A held handle is restarted (RestartClientStreamedSound, result dropped). Otherwise a new
-// source is started (PlayClientSoundArch, altStart false) and returned, not stored in any
-// node.
+// The new source is not stored in the event.
 // Retail: 0x0044f610
 ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
 {
@@ -311,7 +291,6 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
     return result;
 }
 
-// The name is copied into m_Name without freeing the old one; the file is freed first.
 // Retail: 0x0044f720
 void GFScript::Start(IScriptEngine* engine, char const* scriptFile, ScriptBindMode bindMode,
                       bool loop, bool ownScript,
@@ -343,8 +322,7 @@ void GFScript::Start(IScriptEngine* engine, char const* scriptFile, ScriptBindMo
     m_Engine->TickPlayback(0);
 }
 
-// A skip advances the engine through all remaining events. Both normal playback
-// and skips give the engine another SCRIPT_END_EXTRA_TICK_MS once the script finishes.
+// After the end the engine gets SCRIPT_END_EXTRA_TICK_MS more.
 // Retail: 0x0044f7f0
 bool GFScript::Update(int ms)
 {
@@ -365,7 +343,6 @@ bool GFScript::Update(int ms)
             {
                 unsigned const remainingMs =
                     (unsigned)m_Duration - (unsigned)clock;
-                // The fade starts by the seconds before they are rounded to float.
                 double const secondsExact = remainingMs * 0.001;
                 float const seconds = (float)secondsExact;
                 if (secondsExact <= GetFadeDuration())
@@ -421,7 +398,7 @@ void GFScript::DrawEffects(ICamera* camera)
     }
 }
 
-// The entity of index and the sequence must not be null.
+// The entity must have an object.
 // Retail: 0x0044f9a0
 void GFScript::SetEntityPropDetached(int index, bool detached)
 {
@@ -429,14 +406,12 @@ void GFScript::SetEntityPropDetached(int index, bool detached)
     m_Sequence->SetPropDetached(instance, detached);
 }
 
-// The next update advances to the end of the script.
 // Retail: 0x0044f9d0
 void GFScript::SkipToEnd()
 {
     m_SkipToEnd = true;
 }
 
-// Scale the remaining time. Add a millisecond unless scale is strictly below one.
 // Retail: 0x0044f9e0
 void GFScript::Advance(float scale)
 {
@@ -466,7 +441,6 @@ InstanceIndex GFEngineInstanceAncestor(InstanceIndex instance, int levels)
     return current;
 }
 
-// Queue every motion for batch loading on entry and release each reference on exit.
 // Retail: 0x0044fa90
 void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire)
 {
@@ -514,10 +488,6 @@ void GFScriptFindBackgroundAudio(IScriptEngine* script, bool* outAmbient,
     }
 }
 
-// =========================================================================================
-// GFMirrorDatabase
-// =========================================================================================
-
 // Retail: 0x004539b0
 GFMirrorDatabase::GFMirrorDatabase()
 {
@@ -529,7 +499,6 @@ GFMirrorDatabase::~GFMirrorDatabase()
     Entries.clear();
 }
 
-// A null name is "".
 // Retail: 0x00453a40
 void GFMirrorDatabase::Add(CCharacterObject* object, char const* objName)
 {
@@ -547,7 +516,6 @@ CCharacterObject* GFMirrorDatabase::First() const
     return Entries.front().Object;
 }
 
-// A node with null string storage reads as "".
 // Retail: 0x00453b60
 CCharacterObject* GFMirrorDatabase::Find(char const* objName) const
 {
@@ -559,7 +527,6 @@ CCharacterObject* GFMirrorDatabase::Find(char const* objName) const
     return nullptr;
 }
 
-// Helpers local to this file.
 namespace
 {
     bool IsScriptPathSeparator(char value)
@@ -567,33 +534,27 @@ namespace
         return value == '\\' || value == '/';
     }
 
-    // True when Path names a file outside the data folder as ReadFile resolves it. ThornScriptLoad
-    // hands the name to the data file system (DALib::g_Data), whose root is the data folder;
-    // ReadFile joins the two: a name with a leading
-    // '\' or '/' or a ':' as its second character is used as it is; otherwise the root comes first,
-    // one leading ".\" is dropped, and every leading ".." (two dots, with or without a separator
-    // after them) removes the root's last folder; the rest is appended and Windows resolves its "."
-    // and ".." components when the file is opened.
+    // Whether ReadFile finds path outside the data folder. ReadFile uses a path with a leading
+    // separator or a drive letter as it is, drops one leading ".\", and lets every leading ".."
+    // remove a folder of the root; Windows resolves the other "." and ".." when it opens the file.
     bool ScriptPathLeavesDataFolder(char const* path)
     {
-        // A root, drive, UNC path, or a ':' anywhere (drive or stream).
+        // A root, a drive, a UNC path or an NTFS stream.
         if (IsScriptPathSeparator(path[0]) || strchr(path, ':') != nullptr)
             return true;
 
-        // ReadFile's leading "..".
         char const* rest = path;
         if (rest[0] == '.' && IsScriptPathSeparator(rest[1]))
             rest += 2;
         if (rest[0] == '.' && rest[1] == '.')
             return true;
 
-        // A ".." component that climbs above the data folder.
+        // A ".." that climbs above the data folder.
         int depth = 0;
         char const* component = path;
         for (;;)
         {
-            // On a double-byte code page the file API takes a lead byte and the byte after it as
-            // one character, also when that byte is 0x5c: it is no separator then.
+            // In a double-byte code page a trail byte can be 0x5c and is then no separator.
             char const* end = component;
             while (*end != '\0' && !IsScriptPathSeparator(*end))
             {

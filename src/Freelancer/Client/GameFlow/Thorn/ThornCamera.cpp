@@ -1,7 +1,4 @@
-// CThornCamera and CThornCameraReference: the objects CAMERA and MONITOR entities are bound
-// to, driving a slot of the Thorn camera pool. The classes are declared in ThornCamera.h.
-//
-// The Thorn camera pool (g_GFCameraPool) is defined here too.
+// The objects for CAMERA and MONITOR entities, and the pool of their cameras.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptCamera.cpp.
 
@@ -14,10 +11,8 @@
 #include <cstdint>
 #include <cstring>
 
-// Helpers local to this file.
 namespace
 {
-    // The slot defaults every writer of the pool uses (static init, Allocate, Free).
     void ResetSlot(GFCameraSlot& slot)
     {
         slot.Camera = nullptr;
@@ -29,7 +24,6 @@ namespace
     }
 } // namespace
 
-// A static object: the constructor sets the pool up at start, the destructor resets it at exit.
 GFCameraPool g_GFCameraPool;
 
 // Retail: 0x00450370
@@ -56,7 +50,6 @@ void GFCameraPool::Reset()
     ActiveIndex = NO_SLOT;
 }
 
-// A new monitor takes over only if it outranks the active one. Ties keep the current view.
 // Retail: 0x00450580
 int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, bool slotCanBeActive)
 {
@@ -83,7 +76,7 @@ int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, bool slotCanBe
     return slot;
 }
 
-// When the active slot goes away, restore the winning view immediately. Ties favour lower slots.
+// The slot with the lower index wins when priorities are equal.
 // Retail: 0x00450680
 void GFCameraPool::Free(int slot)
 {
@@ -119,14 +112,12 @@ void GFCameraPool::Free(int slot)
     RoomCameraSetZFar(next.Camera, next.ZFar);
 }
 
-// Helpers local to this file.
 namespace
 {
     char const* const INVALID_CAMERA_REFERENCE =
         "%s(%d) : *** ERROR: Using invalid camera reference %s\n";
 
-    // The pool slot of a camera. A camera has slot GFCameraPool::NO_SLOT when Allocate found the
-    // 256 slots full; its getters then read a spare slot of zeros and its setters change nothing.
+    // A camera without a slot reads zeros.
     GFCameraSlot& PoolSlotAt(int slot)
     {
         static GFCameraSlot s_NoSlot = {};
@@ -135,8 +126,7 @@ namespace
         return g_GFCameraPool.Slots[slot];
     }
 
-    // SetPosition and the head of SetTransform: to world through the script frame, into the
-    // slot, RoomCameraSetPosition when this slot is the active one.
+    // local3 is relative to the script frame.
     void StorePoolPosition(Csys const& frame, int slot, Vector const* local3)
     {
         if (slot < 0)
@@ -148,7 +138,6 @@ namespace
             RoomCameraSetPosition(target.Camera, &target.Pos);
     }
 
-    // SetOrientation and the tail of SetTransform: the same for the orientation.
     void StorePoolOrientation(Csys const& frame, int slot, Matrix const* local)
     {
         if (slot < 0)
@@ -181,10 +170,6 @@ namespace
     }
 } // namespace
 
-// ---------------------------------------------------------------------------------------
-// CThornCamera
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x004507a0
 CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* owner,
                            ThornEntitySnap const* desc)
@@ -199,7 +184,6 @@ void CThornCamera::Register(CRoomCamera* camera, int priority, bool canBeActive)
     m_PoolSlot = g_GFCameraPool.Allocate(priority, camera, canBeActive);
 }
 
-// The position first, then the rotation.
 // Retail: 0x00450940
 Genresult DACOM_API CThornCamera::SetTransform(const Transform* transform12)
 {
@@ -244,8 +228,7 @@ Genresult DACOM_API CThornCamera::GetOrientation(Matrix* outOrient9)
     return GR_OK;
 }
 
-// The room camera is updated only when the slot is the active one. A camera without a slot
-// changes nothing.
+// A camera without a slot changes nothing.
 // Retail: 0x00450b40
 Genresult DACOM_API CThornCamera::SetFov(const float* fov)
 {
@@ -309,7 +292,6 @@ Genresult DACOM_API CThornCamera::GetFar(float* outFar)
     return GR_OK;
 }
 
-// m_PoolSlot keeps its value. A camera without a slot has none to free.
 // Retail: 0x00450860
 void CThornCamera::Stop()
 {
@@ -324,10 +306,7 @@ InstanceIndex CThornCamera::GetEngineInstance()
     return INVALID_INSTANCE_INDEX;
 }
 
-// ---------------------------------------------------------------------------------------
-// CThornCameraReference -- every forwarder: no target -> the "Using invalid camera reference"
-// FDUMP and THORN_REFERENCE_MISSING; otherwise the target's function of the same name.
-// ---------------------------------------------------------------------------------------
+// Each function logs an error when the target is missing.
 
 // Retail: 0x00450c60
 CThornCameraReference::CThornCameraReference(Csys const& scriptFrame, GFScript* owner,

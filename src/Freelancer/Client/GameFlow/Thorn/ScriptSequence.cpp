@@ -1,7 +1,4 @@
-// GFScriptSequence (scripts played one after another in a room) and CGFScriptManager (every
-// live sequence), with the skip-transition latch.
-//
-// The classes are declared in ScriptSequence.h; GFScript is in Script.cpp.
+// GFScriptSequence and CGFScriptManager.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptSequence.cpp.
 
@@ -50,13 +47,11 @@
 
 CGFScriptManager g_GFScriptManager;
 
-// Variables local to this file.
 namespace
 {
     bool s_GFScriptSequenceSkipLatch = false;
 
-    // Whether Escape also skips a letterboxed sequence its script marks unskippable
-    // ([Cinematics] escape_skips_all).
+    // [Cinematics] escape_skips_all.
     bool s_EscapeSkipsAll = true;
 
     const DecompExtended::Key CINEMATICS_KEYS[] = {
@@ -69,7 +64,6 @@ namespace
     DecompExtended::Registration s_CinematicsKeysRegistration(CINEMATICS_KEYS);
 } // namespace
 
-// The skip_transition_scripts option callback. Set when value < 0.5.
 // Retail: 0x004548f0
 void GFScriptSequenceSetSkipOption(float value)
 {
@@ -82,19 +76,13 @@ bool GFScriptSequenceSkipLatch()
     return s_GFScriptSequenceSkipLatch;
 }
 
-// Constants local to this file.
 namespace
 {
-    // The level and time of Setup's and StopPlayback's ducking that mean "the ducking config".
+    // The fade functions take the values of the ducking configuration for this level or time.
     float const USE_DUCKING_CONFIG = 1.0e10f;
 
-    // GFScriptSequence::m_Current when no entry is current.
     constexpr int NO_CURRENT_ENTRY = -1;
 } // namespace
-
-// =========================================================================================
-// GFScriptEntry
-// =========================================================================================
 
 // Retail: 0x00454e20
 GFScriptEntry::GFScriptEntry()
@@ -116,7 +104,6 @@ GFScriptEntry::~GFScriptEntry()
     delete Script;
 }
 
-// A second run reloads the engine from the file before the new script.
 // Retail: 0x00454820
 GFScript* GFScriptEntry::Create(CRoomRuntime* room, GFScriptSequence* seq)
 {
@@ -125,7 +112,6 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* room, GFScriptSequence* seq)
         ThornScriptDestroy(&Engine);
         delete Script;
         Script = nullptr;
-        // A path outside the data folder is refused.
         Engine = GFLoadScriptEngine(ScriptFile);
     }
     Script = new GFScript();
@@ -134,11 +120,6 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* room, GFScriptSequence* seq)
     return Script;
 }
 
-// =========================================================================================
-// GFScriptSequence
-// =========================================================================================
-
-// m_PlayerDeformInstance starts at null.
 // Retail: 0x00454920
 GFScriptSequence::GFScriptSequence()
     : m_BindMode(SCRIPT_BIND_SEQUENCE),
@@ -197,13 +178,10 @@ GFScriptSequence::GFScriptSequence()
         m_CameraOrient[index] = 0.0f;
 }
 
-// Only the offer dialog is deleted here; the info dialog is not.
 // Retail: 0x00454bb0
 GFScriptSequence::~GFScriptSequence()
 {
-    // The mission offer sequence is cleared when it names this sequence, so that a server answer
-    // to a group offer that arrives after a room change or the end of the sequence does not run
-    // OnMissionOfferAnswered on the freed sequence.
+    // A late answer of the server to a group offer would use the deleted sequence.
     if (GetMissionOfferSequence() == this)
         SetMissionOfferSequence(nullptr);
     if (!m_Stopped)
@@ -237,7 +215,7 @@ void GFScriptSequence::SetName(char const* name)
     MallocStrcpy(&m_Name, name);
 }
 
-// The Gameflow arrival caption's delay takes the script's duration.
+// The text on arrival waits for the length of the script.
 // Retail: 0x00454eb0
 void GFScriptSequence::AddScript(char const* file, ScriptEntryKind kind, Csys const* frame,
                                   IScriptEngine* scriptEngine)
@@ -247,12 +225,10 @@ void GFScriptSequence::AddScript(char const* file, ScriptEntryKind kind, Csys co
     entry.Kind = kind;
     entry.Frame = *frame;
     IScriptEngine* engine = scriptEngine;
-    // A path outside the data folder is refused.
     if (engine == nullptr)
         engine = GFLoadScriptEngine(entry.ScriptFile);
     entry.Engine = engine;
-    // A script file that did not load leaves the arrival delay alone. The entry keeps the null
-    // engine, which GFScript treats as a script that has ended.
+    // A script that did not load stays in the list with a null engine and ends at once.
     if (engine != nullptr)
         SetGameflowArrivalDelayMs((unsigned)engine->GetScriptDuration());
 }
@@ -279,8 +255,7 @@ void GFScriptSequence::Play()
     m_Active = true;
 }
 
-// The fade is forced on when a location to move to is set and this is the last entry. An
-// offer entry opens the offer dialog (ShowOfferDialog), an info entry the info box.
+// The last script fades to black when the player goes to another location.
 // Retail: 0x00454fb0
 void GFScriptSequence::StartEntry(int index)
 {
@@ -327,7 +302,7 @@ void GFScriptSequence::StartEntry(int index)
         m_OfferAccepted = false;
     }
 
-    // Focus the nav map on the place named in the info dialog.
+    // Show the place that the text names on the nav map.
     if (m_Entries[m_Current].Kind != SCRIPT_ENTRY_INFO || m_InfoShown)
         return;
 
@@ -347,7 +322,7 @@ void GFScriptSequence::StartEntry(int index)
     m_InfoClosed = false;
 }
 
-// The room ambience / music duck by the ducking config unless a script plays its own.
+// The background sounds of the room fade out unless a script plays its own.
 // Retail: 0x00455290
 void GFScriptSequence::Setup()
 {
@@ -388,8 +363,6 @@ void GFScriptSequence::Setup()
         float downTime = 0.0f;
         GetClientDuckingConfig(&downBy, nullptr, nullptr);
         GetClientDuckingConfig(nullptr, &downTime, nullptr);
-        // Target down_by; rate |down_by - current| / down_time, or 1e6 when down_time is not
-        // above 0.
         SetClientAudioFade(downBy, downTime > 0.0f ? downTime : 0.0f);
     }
     if (m_DuckMusic && !m_HasMusic)
@@ -403,9 +376,7 @@ void GFScriptSequence::Setup()
     m_Stopped = false;
 }
 
-// Once. Moving to a location (RequestGameflowMissionBriefing for spaceflight, else
-// QueueClientLocationChange with audio unless the room is already loaded) skips every restore
-// below it.
+// When the player goes to another location, nothing of the room is restored.
 // Retail: 0x004554c0
 void GFScriptSequence::StopPlayback(bool param1)
 {
@@ -436,7 +407,6 @@ void GFScriptSequence::StopPlayback(bool param1)
 
     if (m_RestorePlayer && !moved && m_PlayerSaved)
     {
-        // Results unused; the character is not null-tested.
         DALib::g_Deform->SetPosePos(m_PlayerDeformInstance, &m_PlayerCsys.Pos);
         DALib::g_Deform->SetPoseOri(m_PlayerDeformInstance, &m_PlayerCsys.Orient);
         m_PlayerCharacter->SetFloorHeight(m_PlayerFloorHeight);
@@ -481,14 +451,13 @@ void GFScriptSequence::StopPlayback(bool param1)
         GFScriptCharacterAnimations(entry.Engine, false);
 
     m_Stopped = true;
-    // g_Server is not null-tested.
     if (m_RTCID != 0)
         g_Server->RTCDone(GetPlayerConnectionID(), m_RTCID);
     if (m_Callback != nullptr)
         m_Callback(m_CallbackContext, m_CallbackB, param1);
 }
 
-// A server reply can arrive during MissionResponse. Either path may close the dialog first.
+// The answer of the server can arrive during MissionResponse, so the dialog can be closed already.
 void GFScriptSequence::CloseDialog(CNNOfferDialog*& dialog, bool& shown)
 {
     if (!shown)
@@ -512,8 +481,7 @@ void GFScriptSequence::OnMissionOfferAnswered()
     CloseDialog(m_OfferDialog, m_OfferShown);
 }
 
-// An offer with no scripted follow-up still shows both buttons. Info entries
-// belong to the accept branch. A group offer taken by a teammate is a separate outcome.
+// Then the dialog has one button. An offer without further scripts still has two.
 bool GFScriptSequence::OfferHasOnlyAcceptBranch() const
 {
     bool hasAccept = false;
@@ -567,14 +535,14 @@ void GFScriptSequence::ShowOfferDialog(bool singleButton)
     m_OfferDialog->Open(type, &text, singleButton, &GFScriptSequence::OnOfferAnswer, this);
 }
 
-// An accepted multiplayer mission keeps its dialog open until the server answers.
+// The dialog for a group mission stays open until the server answers.
 // Retail: 0x004559b0
 void __cdecl GFScriptSequence::OnOfferAnswer(void* context, OfferAnswer answer)
 {
     GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
     if (answer == OFFER_ANSWER_ACCEPT)
     {
-        // A teammate may have taken the offer before this player clicked Accept.
+        // Another player of the group can have taken the offer.
         if (!seq->m_OfferAnswered)
         {
             seq->m_OfferAnswered = true;
@@ -588,8 +556,7 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, OfferAnswer answer)
                                           seq->m_OfferAccepted, GetPlayerConnectionID());
             }
         }
-        // A multiplayer group offer the server has not answered yet stays open
-        // (OnMissionOfferAnswered closes it later).
+        // OnMissionOfferAnswered closes it later.
         if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION && GetMissionOfferAnswered() == 0)
             return;
     }
@@ -620,7 +587,6 @@ void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, OfferAnswer)
     seq->CloseDialog(seq->m_InfoDialog, seq->m_InfoShown);
 }
 
-// A null name is "".
 // Retail: 0x00455b80
 void GFScriptSequence::AddProp(CObjectProp* prop, char const* propName)
 {
@@ -641,7 +607,6 @@ void GFScriptSequence::ClearProps()
     m_Props.clear();
 }
 
-// The props are not null-tested.
 // Retail: 0x00455d20
 void GFScriptSequence::SetPropDetached(InstanceIndex instance, bool detached)
 {
@@ -655,7 +620,6 @@ void GFScriptSequence::SetPropDetached(InstanceIndex instance, bool detached)
     }
 }
 
-// AddProp's body on m_Characters.
 // Retail: 0x00455d70
 void GFScriptSequence::AddCharacter(CCharacterObject* character, char const* charName)
 {
@@ -665,7 +629,6 @@ void GFScriptSequence::AddCharacter(CCharacterObject* character, char const* cha
     m_Characters.push_back(entry);
 }
 
-// A node with null string storage reads as "".
 // Retail: 0x00455ed0
 CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
 {
@@ -679,7 +642,7 @@ CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
     return nullptr;
 }
 
-// Skip scripts for the other outcomes. A plain entry rejoins the common sequence.
+// Skips the scripts for the other answers. A plain entry ends the branches.
 // Retail: 0x00455f50
 int GFScriptSequence::FindNextBranchEntry(ScriptEntryKind branch) const
 {
@@ -730,12 +693,11 @@ int GFScriptSequence::NextEntryIndex() const
         return FindNextBranchEntry(kind);
 
     default:
-        return m_Current;  // repeat traffic scenes and unrecognized entry kinds
+        return m_Current;  // other kinds repeat
     }
 }
 
-// While skipping, each script is run out and the next started; an offer or info
-// entry ends the skip.
+// A skip runs through the scripts and stops at an offer or info entry.
 // Retail: 0x00456150
 bool GFScriptSequence::Update(int ms)
 {
@@ -801,10 +763,6 @@ void GFScriptSequence::AdvanceCurrent(float scale)
     m_Entries[m_Current].Script->Advance(scale);
 }
 
-// =========================================================================================
-// CGFScriptManager
-// =========================================================================================
-
 // Retail: 0x00456540
 GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, bool findable)
 {
@@ -815,7 +773,6 @@ GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, bool find
     return sequence;
 }
 
-// Remove finished sequences before applying the audio fade to surviving entities.
 // Retail: 0x00456650
 void CGFScriptManager::Update(int ms)
 {
@@ -855,7 +812,7 @@ void CGFScriptManager::Update(int ms)
     }
 }
 
-// No NO_CURRENT_ENTRY test on m_Current: a playing sequence has one.
+// A playing sequence always has a current entry.
 // Retail: 0x00456740
 void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
 {
@@ -869,7 +826,6 @@ void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
     }
 }
 
-// Resolve references across the current entries of findable sequences, in creation order.
 // Retail: 0x00456790
 CThornComponent* CGFScriptManager::FindCreatedEntity(ThornEntityType type, char const* entityName)
 {
@@ -893,7 +849,6 @@ CThornComponent* CGFScriptManager::FindCreatedEntity(ThornEntityType type, char 
     return nullptr;
 }
 
-// Any letterboxed sequence consumes Cancel, even when none can skip.
 // Retail: 0x00456840
 bool CGFScriptManager::OnEvent(unsigned msgID)
 {
@@ -914,7 +869,7 @@ bool CGFScriptManager::OnEvent(unsigned msgID)
     return true;
 }
 
-// Check the script flags alone, independently of the Escape override.
+// Does not look at escape_skips_all.
 // Retail: 0x004568a0
 bool CGFScriptManager::CanSkipAll() const
 {
@@ -941,7 +896,6 @@ void CGFScriptManager::DestroySequence(GFScriptSequence* sequence)
     }
 }
 
-// The list's own destructor erases what is left and frees it.
 // Retail: 0x004563d0
 CGFScriptManager::~CGFScriptManager()
 {

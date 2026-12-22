@@ -1,13 +1,11 @@
-// A LocationController property cache for a base or room holds a CMetaList<T> of heap-owned T
-// plus a completion flag, filled by the MirrorDatabase listener.
+// A list of properties that the server sends for a base or room, and whether the list is complete.
+// It owns its elements.
 //
 // Retail: freelancer.exe, Client\Gf\MirrorDatabase.h.
 
 #pragma once
 
-// The base runtime caches mission offers and news. Each room state caches characters,
-// script behaviours and ambient scripts separately. The MirrorDatabase listener updates
-// each list through the LocationController and marks it complete after synchronisation.
+// Bases have mission offers and news; rooms have characters, script behaviours and ambient scripts.
 
 #include "Common/MetaList.h"
 #include "DACOM/DACOM.h"
@@ -21,13 +19,11 @@ struct MirrorPropertyBucket
     {
     }
 
-    // Clear, then CMetaList's destructor (Free and FreeHeap).
     ~MirrorPropertyBucket()
     {
         Clear();
     }
 
-    // Deletes every element, empties the list and clears Complete.
     void Clear()
     {
         MetaNode<T>* node = nullptr;
@@ -40,7 +36,7 @@ struct MirrorPropertyBucket
         Complete = false;
     }
 
-    // The element with value's key (GetKey) is replaced by a copy appended at the tail.
+    // Replaces the element with the same key. The copy goes to the end of the list.
     void Upsert(T const& value)
     {
         unsigned long const key = value.GetKey();
@@ -64,7 +60,7 @@ struct MirrorPropertyBucket
         List.Append(copy);
     }
 
-    // Removes the element with key. No such element: a warning to the debug log.
+    // Logs a warning for an unknown key.
     void Erase(unsigned long key)
     {
         MetaNode<T>* found = nullptr;
@@ -89,5 +85,5 @@ struct MirrorPropertyBucket
     }
 
     CMetaList<T> List;
-    bool Complete;            // set by the LocationController once the list is complete
+    bool Complete;            // the server has sent everything
 };

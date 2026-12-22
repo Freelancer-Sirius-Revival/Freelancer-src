@@ -1,5 +1,5 @@
-// NavBar: the base-side hotspot bar. The room-switch buttons along the bottom, the service tabs
-// above them (news, missions, repair, dealers, launch), the maneuver frame and tab meshes.
+// The bar at the top of a base: a button for each room, below them the tabs of the current room
+// (dealers, news, missions, repair, launch).
 //
 // Retail: freelancer.exe, Client\GF\NavBar.cpp.
 
@@ -17,22 +17,22 @@ struct RoomButtonInfo;
 struct CCharacterObject;
 enum CharacterRole : int;
 
-// One button of the bar: a room button or a service tab.
+// A room button or a tab of the bar.
 struct NavBarButton
 {
-    // Everything 0 except RoomSwitch, which is set; Position is left unwritten.
+    // Position is not set.
     NavBarButton();
 
     bool Disabled;
-    // A room button ("ButtonControlN"), else a service tab ("RoomControlN").
+    // A room button (control ButtonControlN), otherwise a tab (RoomControlN).
     bool RoomSwitch;
-    std::string Name;                // hotspot name, the m_INIValues key
-    char const* IDsName;             // the IDS_HOTSPOT_* name looked up in HOTSPOT_IDS
-    CWinControl* Control;             // the RoomControlN / ButtonControlN child
-    RoomButtonInfo const* Hotspot;   // the RoomData hotspot, null for the launch tab
-    bool Open;                      // its service window is open (slid out)
-    Vector Position;               // the laid-out offset (LayoutTabs)
-    unsigned Type;                   // a location id (room buttons) or hotspot behaviour
+    std::string Name;                // key in m_INIValues
+    char const* IDsName;             // IDS_HOTSPOT_* name of the tooltip
+    CWinControl* Control;
+    RoomButtonInfo const* Hotspot;   // null for the launch tab
+    bool Open;                      // its window is open
+    Vector Position;               // set by LayoutTabs
+    unsigned Type;                   // room id or HOTSPOT_* behaviour
 };
 
 class CNavBar : public CWinControl, public CButtonMover, public CButtonScaler  // retail: NavBar
@@ -41,97 +41,79 @@ public:
     CNavBar();
     ~CNavBar() override;
 
-    // --- CWin3D / CWinControl overrides ---
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void Draw() override;
-    // The [NavBar] section of m_INIValues written to file.
+    // Writes the [NavBar] section.
     void SaveINI(FILE* file) override;
-    // Only WIN_NOTIFY_CLICK (a button clicked, control = the control).
+    // Handles WIN_NOTIFY_CLICK of a button; control is the button's control.
     intptr_t SetProperty(int msg, uintptr_t control, uintptr_t param3) override;
 
-    // --- new virtual functions ---
-    // Rebuild the buttons for the room just entered.
+    // Creates the buttons of the room that was entered.
     virtual void OnLocationEntered();
 
-    // --- CButtonMover / CButtonScaler ---
     void OnMoveFinished() override;
     void OnScaleFinished() override;
 
-    // Per button enabled state and room highlight, then LayoutRoomButtons and LayoutTabs(true).
+    // Updates the state of every button and the layout.
     void Refresh();
-    // Lay the service tabs out above the selected room button.
+    // Places the tabs below the button of the current room.
     void LayoutTabs(bool animate);
-    // Lay the room buttons out and pick the maneuver frame mesh.
+    // Places the room buttons.
     void LayoutRoomButtons();
-    // The repair tab enabled only while the ship needs repair and force (force disabled) is
-    // clear.
+    // The repair tab is enabled while the ship needs repair, unless force is set.
     void RefreshRepairTab(bool force);
-    // CloseFromOutside() on NN_Repair, NN_ShipTrader, NN_News,
-    // NN_MissionVendor.
+    // Tells the windows of repair, ships, news and missions to close.
     static void NotifyServiceWindows();
-    // m_INIValues[name] = value (a buffer of at least 0x80 bytes, larger for a longer value).
     bool SetINIValue(char const* name, char const* value);
-    // Rebuild the button list from the current room's hotspots.
+    // Creates the buttons again from the hotspots of the room.
     void Rebuild();
-    // Push a button onto the list, bound to the next free
-    // RoomControl / ButtonControl child; null when no such child exists.
+    // Null when all controls of its kind are in use.
     NavBarButton* AddButton(unsigned type, bool param2, bool roomSwitch,
                              char const* name, char const* idsName);
-    // Fade out to button's room, or (second call) enter it.
+    // The first call starts the fade to black; the second one enters the room.
     void SelectRoomButton(NavBarButton* button);
-    // The desk camera of Current's room, then fade back in.
+    // Moves the camera to the desk of the selected room and fades in.
     void CameraToDesk();
-    // Slide a service tab out (queued while animating).
+    // Slides the tab to the window it opens. Waits for a running animation.
     void OpenService(NavBarButton* button);
-    // Shrink the service background (queued while animating).
+    // Shrinks the background of the window. Waits for a running animation.
     void CloseService(NavBarButton* button);
-    // The background scale of a service type.
+    // Scale of the background of a window.
     static float ServiceScale(unsigned type);
-    // The service type's background at scale (MakeScaledBackground).
     void MakeServiceBackground(unsigned type, float scale);
-    // A button's action.
     void OnButtonClicked(NavBarButton* button);
-    // The state transition script from -> to, or to's camera move.
+    // Plays the script that leads from one hotspot to the other, or moves the camera.
     void ActivateButton(NavBarButton* from, NavBarButton* to);
-    // Swap which of the desk / dealer tabs is shown.
+    // Shows either the desk tab or the dealer tab.
     void ToggleDealerTabs(bool showDesk);
-    // Play name as a Gf script sequence (ScriptDone at its stop).
+    // name is a script file. ScriptDone runs when it stops.
     void StartScript(char const* name, bool fade, bool letterbox);
-    // The stop callback of StartScript and of the camera tracks.
+    // Called when a script or a camera movement stops.
     static void __cdecl ScriptDone(void* bar, void* param2, bool param3);
-    // A room character was clicked; true when the bar took the click.
+    // Returns true when the bar handles the click.
     bool CharacterClicked(CCharacterObject* character, CharacterRole role);
-    // Replace the "ScaledBackground" child and scale its instance.
+    // Replaces the background of the window that opens.
     void MakeScaledBackground(float scale, char const* mesh, Vector const* position);
 
-    // --- static entry points that find the "NavBar" window ---
-    // The "NavBar" window, created when missing, told the room was entered
-    // (OnLocationEntered).
+    // Creates the bar when there is none and tells it that a room was entered.
     static void Ensure();
-    // Every "RoomControl1..9" / "ButtonControl1..9" window deleted (no Destroy).
     static void DeleteRoomControls();
-    // The "NavBar" window's background, the room controls and the bar itself
-    // destroyed.
     static void DestroyBar();
-    // The bar hands over to the ship dealer (NNInventoryOpenShipDealer).
+    // Opens the ship dealer.
     static void OpenDealer(int index);
-    // The first button of type activated (unless a repair redirect runs).
+    // Clicks the first button of this type, unless the bar is on its way to the repair window.
     static void OpenButton(unsigned type);
-    // The open service tab closed (NotifyServiceWindows first when notify).
+    // Closes the open tab. With notify the windows are told first.
     static void CloseBarService(bool notify);
-    // A NavBar and one of the four service windows exist.
+    // True while a window of repair, ships, news or missions is open.
     static bool HasServiceWindow();
-    // The NavBar's mover or scaler runs (no AsWinControl test).
     static bool IsBarAnimating();
-    // RefreshRepairTab(force) on the bar.
     static void RefreshBarRepairTab(bool force);
-    // CharacterClicked on the bar; false without one.
+    // False without a bar.
     static bool BarCharacterClicked(CCharacterObject* character, CharacterRole role);
-    // ToggleDealerTabs(false) on the bar.
     static void ShowDealerTab();
-    // Decomp-only: the bar's launch button pressed (a plugin's Launch). False without a bar, a
-    // launch button, or while the bar slides.
+    // Decomp-only: clicks the launch tab for a plugin. False when that is not possible now.
     static bool LaunchFromBar();
 
     bool IsAnimating() const { return CButtonMover::IsActive() || CButtonScaler::IsActive(); }
@@ -161,7 +143,7 @@ public:
     std::list<NavBarButton> Buttons;
 private:
     std::map<std::string, std::string> m_INIValues;
-    char const* m_DefaultMesh;                // set by Create, not by the ctor
+    char const* m_DefaultMesh;                // set by Create
     std::list<std::string> m_RoomControlNames;
     std::list<std::string> m_ButtonControlNames;
 public:

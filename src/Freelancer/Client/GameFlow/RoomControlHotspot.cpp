@@ -1,6 +1,4 @@
-// The room buttons: CRoomButton and the exit, launch, news-vendor and mission-vendor buttons
-// built from a room's hotspots, and CRoomRuntime::BuildButtons, which builds them. The classes
-// are declared in RoomControlHotspot.h, BuildButtons in RoomControl.h.
+// The buttons of a room and CRoomRuntime::BuildButtons.
 //
 // Retail: freelancer.exe, Client\Gf\RoomControlHotspot.cpp.
 
@@ -48,9 +46,6 @@ void CRoomButton::Set(unsigned location, int behavior)
     m_Behavior = behavior;
 }
 
-// One room button per RoomData hotspot (the hotspot count re-read every pass) by the hotspot's
-// behavior, appended to m_Controllers with its location (MakeLocationID(m_BaseID,
-// room_switch), 0 without a room_switch) and behavior (CRoomButton::Set).
 // Retail: 0x0044ced0
 void CRoomRuntime::BuildButtons()
 {
@@ -59,7 +54,7 @@ void CRoomRuntime::BuildButtons()
     RoomData* const room = this->m_Room;
     for (RoomButtonInfo const* const info : room->Hotspots)
     {
-        // A room with more buttons than the 0x80 slots (modded room data) keeps the first ones.
+        // A modded room can have more buttons than the table holds.
         if (m_ControllerCount >= (int)(sizeof(m_Controllers) / sizeof(m_Controllers[0])))
             break;
         int const behavior = info->Behavior;
@@ -89,7 +84,7 @@ void CRoomRuntime::BuildButtons()
         case HOTSPOT_MOVE_LEFT:
         case HOTSPOT_VIRTUAL_ROOM:
         case HOTSPOT_REPAIR:
-            // No button, the count unchanged.
+            // Handled by CNavBar.
             continue;
         default:
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown button behavior type [%d]",
@@ -110,16 +105,14 @@ CExitDoorButton::CExitDoorButton()
     : m_State(EXIT_DOOR_STATE_IDLE)
     , m_Mode(EXIT_DOOR_MODE_LOCATION)
 {
-    // m_Elapsed is left alone (Activate zeroes it before Update reads it).
 }
 
 // Retail: 0x0044d1a0
 CExitDoorButton::~CExitDoorButton()
 {
-    // Nothing of its own.
 }
 
-// Start the destination audio during the fade to black.
+// The sound of the next room starts during the fade.
 // Retail: 0x0044d330
 void CExitDoorButton::Activate()
 {
@@ -132,7 +125,6 @@ void CExitDoorButton::Activate()
     ApplyClientLocationAudio(GetLocation());
 }
 
-// Reaching black restores the cursor. The next update queues the move or starts launch.
 // Retail: 0x0044d380
 void CExitDoorButton::Update(float delta)
 {
@@ -140,7 +132,6 @@ void CExitDoorButton::Update(float delta)
         return;
     if (m_State == EXIT_DOOR_STATE_FADING)
     {
-        // The sum is compared before it is rounded to float.
         double const sum = (double)delta + m_Elapsed;
         m_Elapsed = (float)sum;
         if (sum < GetFadeDuration())
@@ -186,18 +177,15 @@ CNewsVendorButton::~CNewsVendorButton()
     }
 }
 
-// Close the old news window and its service tab before creating a fresh window.
 // Retail: 0x0044d4e0
 void CNewsVendorButton::Activate()
 {
-    // The destructor's close.
     CWin3D* const window = Win3DFindByName("NN_News");
     if (window != nullptr)
     {
         CNavBar::CloseBarService(false);
         CWin3D::DeleteTree(window);
     }
-    // The result is dropped.
     WinFactoryCreate("NN_News", "NN_News", nullptr, nullptr);
 }
 
@@ -217,7 +205,6 @@ CMissionVendorButton::~CMissionVendorButton()
 // Retail: 0x0044d5e0
 void CMissionVendorButton::Activate()
 {
-    // The result is dropped.
     WinFactoryCreate("NN_MissionVendor", "NN_MissionVendor", nullptr, nullptr);
     SetClientMouseCursorDrawFlag(true);
 }

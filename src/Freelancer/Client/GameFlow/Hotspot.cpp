@@ -10,10 +10,9 @@
 
 #include "DACOM/DACOM.h"
 
-// Helpers local to this file.
 namespace
 {
-    // The global hotspot list. Its destruction frees the nodes, not the hotspots.
+    // Does not own the hotspots.
     std::list<CHotspot*> s_Hotspots;
 } // namespace
 
@@ -34,10 +33,8 @@ CHotspot::CHotspot()
 // Retail: 0x00555ea0
 CHotspot::~CHotspot()
 {
-    // The tracker lets go of this hotspot first.
     ClearHoveredHotspotIf(this);
 
-    // The first node holding this leaves the list.
     for (std::list<CHotspot*>::iterator it = s_Hotspots.begin(); it != s_Hotspots.end(); ++it)
     {
         if (*it == this)
@@ -61,7 +58,6 @@ void CHotspot::SendEvent(HotspotEvent event, int const* point)
         Owner->OnHotspotClick(Cookie, point);
 }
 
-// Resolve overlaps by distance from the centre in units of each hotspot's width and height.
 // Retail: 0x00556090
 bool FindHotspotAt(int const* point, CHotspot** outHotspot)
 {
@@ -75,13 +71,11 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
         if (!hotspot->ScreenRect.PointIsInside(point[0], point[1]))
             continue;
 
-        // The centre of a copy of the rectangle.
         Rect const copy = hotspot->ScreenRect;
         int centerX = 0;
         int centerY = 0;
         copy.GetCenter(&centerX, &centerY);
 
-        // The score stays in double: the mouse decides by it.
         double score = 1.0;
         if (copy.RectWidth > 0 && copy.RectHeight > 0)
         {
@@ -90,7 +84,6 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
             score = dy * dy + dx * dx;
         }
 
-        // The unrounded score is compared with the stored float.
         if (best == nullptr || score < bestScore)
         {
             bestScore = (float)score;
