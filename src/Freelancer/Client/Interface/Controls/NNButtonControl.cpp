@@ -426,21 +426,15 @@ void CNNButtonControl::Update()
     }
 
     // The blink. The timer gains the frame time; every whole BUTTON_BLINK_SECONDS flips
-    // m_BlinkPhase (x87: "not above", unordered included, stops).
+    // m_BlinkPhase.
     if (!m_Blink)
         return;
-    double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
-    m_BlinkTimer = (float)timer;
-    if (!(timer > BUTTON_BLINK_SECONDS))
-        return;
-    bool phase = m_BlinkPhase;
-    do
+    m_BlinkTimer += (float)GetClientFrameTimeCapped();
+    while (m_BlinkTimer > BUTTON_BLINK_SECONDS)
     {
-        timer = timer - BUTTON_BLINK_SECONDS;
-        phase = !phase;
-    } while (timer > BUTTON_BLINK_SECONDS);
-    m_BlinkTimer = (float)timer;
-    m_BlinkPhase = phase;
+        m_BlinkTimer -= BUTTON_BLINK_SECONDS;
+        m_BlinkPhase = !m_BlinkPhase;
+    }
 }
 
 // Draw children first, then the button body and glow. A spinning button uses its mesh while
@@ -794,10 +788,7 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     Offset = *newOffset;
     if (HasInstance(this))
     {
-        Vector placed;
-        placed.x = Offset.x + Placement.translation.x;
-        placed.y = Offset.y + Placement.translation.y;
-        placed.z = Offset.z + Placement.translation.z;
+        Vector const placed = Offset + Placement.translation;
         DALib::g_Engine->SetInstancePosition(m_MeshHolder.EngineInstance, &placed);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
     }
@@ -1059,18 +1050,12 @@ void CNNToggleButtonControl::Update()
     // The blink, as CNNButtonControl's.
     if (!m_Blink)
         return;
-    double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
-    m_BlinkTimer = (float)timer;
-    if (!(timer > BUTTON_BLINK_SECONDS))
-        return;
-    bool phase = m_BlinkPhase;
-    do
+    m_BlinkTimer += (float)GetClientFrameTimeCapped();
+    while (m_BlinkTimer > BUTTON_BLINK_SECONDS)
     {
-        timer = timer - BUTTON_BLINK_SECONDS;
-        phase = !phase;
-    } while (timer > BUTTON_BLINK_SECONDS);
-    m_BlinkTimer = (float)timer;
-    m_BlinkPhase = phase;
+        m_BlinkTimer -= BUTTON_BLINK_SECONDS;
+        m_BlinkPhase = !m_BlinkPhase;
+    }
 }
 
 // Draw the current mesh through the base button and repeat its glow with a half turn about Y.

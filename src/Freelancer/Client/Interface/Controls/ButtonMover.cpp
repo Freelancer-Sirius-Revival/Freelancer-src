@@ -66,10 +66,10 @@ void CButtonMover::Update()
         return;
     }
 
-    // The snap is taken when the unrounded double sum is not below the duration.
-    double const sum = GetClientFrameTimeCapped() + (double)m_Elapsed;
+    // The end is decided by the sum before it is rounded to float.
+    double const sum = GetClientFrameTimeCapped() + m_Elapsed;
     m_Elapsed = (float)sum;
-    if (!(sum < (double)m_Duration))
+    if (sum >= m_Duration)
     {
         m_Elapsed = m_Duration;
         m_Active = false;
@@ -81,13 +81,7 @@ void CButtonMover::Update()
     for (int index = 0; index < count; ++index)
     {
         ButtonMoveEntry const& entry = m_Entries[index];
-        float const dz = entry.End.z - entry.Start.z;
-        float const dxT = (entry.End.x - entry.Start.x) * t;
-        float const dyT = (entry.End.y - entry.Start.y) * t;
-        Vector position;
-        position.x = dxT + entry.Start.x;
-        position.y = dyT + entry.Start.y;
-        position.z = dz * t + entry.Start.z;
+        Vector position = entry.Start + (entry.End - entry.Start) * t;
         if (!OnMoveStep(entry.Control, &position))
         {
             // SetOwnOffset sets the control's position.
@@ -175,17 +169,16 @@ void CButtonScaler::Update()
         return;
     }
 
-    double const sum = GetClientFrameTimeCapped() + (double)m_Elapsed;
+    double const sum = GetClientFrameTimeCapped() + m_Elapsed;
     m_Elapsed = (float)sum;
-    if (!(sum < (double)m_Duration))
+    if (sum >= m_Duration)
     {
         m_Elapsed = m_Duration;
         m_Active = false;
     }
 
     // Cosine ease from 0 to 1.
-    double const phase = (double)(m_Elapsed / m_Duration) * PI_FLOAT;
-    float const s = (float)(1.0 - (cos(phase) + 1.0) * 0.5);
+    float const s = (1.0f - cosf(m_Elapsed / m_Duration * PI_FLOAT)) * 0.5f;
 
     int const count = (int)m_Entries.size();
     for (int index = 0; index < count; ++index)

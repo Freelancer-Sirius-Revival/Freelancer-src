@@ -45,21 +45,10 @@ void CUIWinObject::SetTransform(Transform const* newXform)
     Vector const translation = block.translation;
 
     // The half extent rotated by the block, plus the block translation.
-    Vector halfExtent;
-    halfExtent.x = m_Width * 0.5f;
-    halfExtent.y = m_Height * -0.5f;
-    halfExtent.z = 0.0f;
-    Vector const rotated = RotateVector(block.rotation, halfExtent);
-    Vector center;
-    center.x = rotated.x + translation.x;
-    center.y = rotated.y + translation.y;
-    center.z = rotated.z + translation.z;
+    Vector const halfExtent = {m_Width * 0.5f, m_Height * -0.5f, 0.0f};
+    Vector const center = RotateVector(block.rotation, halfExtent) + translation;
 
-    // x87: the quotient stays double for both products.
-    double const scale = (double)m_Depth / (double)translation.z;
-    Vector position;
-    position.x = (float)((double)center.x * scale);
-    position.y = (float)((double)center.y * scale);
+    Vector position = center * (m_Depth / translation.z);
     position.z = m_Depth;
 
     Vector zero = {0.0f, 0.0f, 0.0f};

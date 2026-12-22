@@ -25,6 +25,7 @@
 #include "Render/IRenderPipeline.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,11 +53,11 @@ namespace
     int const SCROLL_STEPS_PER_PAGE = 10;
     // A control that keeps scrolled to the end follows a grown layout while the view is within
     // this many pixels of the end.
-    double const KEEP_AT_END_SLACK_PIXELS = 60.0;
+    int const KEEP_AT_END_SLACK_PIXELS = 60;
     // CRichTextWin lays its text out this many pixels in from the left and the right edge.
     int const TEXT_MARGIN_PIXELS = 2;
     // The caret line is shortened by this many pixels at each end.
-    double const CARET_INSET_PIXELS = 2.0;
+    float const CARET_INSET_PIXELS = 2.0f;
     // The seconds the caret stays shown, then hidden.
     float const CARET_BLINK_SECONDS = 0.5f;
     // The IME input size while the edit box has no maximum length.
@@ -186,21 +187,15 @@ CBaseRichTextWin::~CBaseRichTextWin()
 // Retail: 0x0057aa80
 bool CBaseRichTextWin::HitTest(Vector const* ray)
 {
-    // The y of the ray's point is rounded to float; the x difference
-    // stays double.
     if (m_NeverHit)
         return false;
     double const t = (double)Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
     double const deltaX = t * ray->x - Placement.translation.x;
-    if (deltaX < 0.0)
-        return false;
-    if (!(deltaX <= (double)m_WorldRect[2] - m_WorldRect[0]))
+    if (deltaX < 0.0 || deltaX > (double)m_WorldRect[2] - m_WorldRect[0])
         return false;
     double const deltaY = (double)Placement.translation.y - pointY;
-    if (deltaY < 0.0)
-        return false;
-    if (!(deltaY <= (double)m_WorldRect[1] - m_WorldRect[3]))
+    if (deltaY < 0.0 || deltaY > (double)m_WorldRect[1] - m_WorldRect[3])
         return false;
     return true;
 }
@@ -684,15 +679,9 @@ float CBaseRichTextWin::GetScrollBarGap()
 // Retail: 0x00579c40
 void CBaseRichTextWin::SetAttachOffset(Vector const* newOffset)
 {
-    // Move by the change of the offset. x and y stay double between the
-    // subtraction and the addition; z is rounded to float in between.
-    float const old[3] = {m_AttachOffset.x, m_AttachOffset.y, m_AttachOffset.z};
+    // Move by the change of the offset.
+    Vector const moved = Placement.translation - m_AttachOffset + *newOffset;
     m_AttachOffset = *newOffset;
-    Vector moved;
-    float const deltaZ = Placement.translation.z - old[2];
-    moved.x = (float)((double)Placement.translation.x - old[0] + m_AttachOffset.x);
-    moved.y = (float)((double)Placement.translation.y - old[1] + m_AttachOffset.y);
-    moved.z = deltaZ + m_AttachOffset.z;
     CWinControl::SetPosition(&moved);
 }
 
@@ -737,44 +726,27 @@ void CBaseRichTextWin::EnsureSurface()
 
     Transform const& xform = Placement;
 
-    // The top-left corner (0, 0, 0) into world space, then through the projection; each row sums
-    // z, y, x, then the constant.
-    Vector corner0 = {0.0f, 0.0f, 0.0f};
+    // The top-left corner (0, 0, 0) into world space, then through the projection. The sums stay
+    // in double: the pixel edges below are truncated from them.
+    Vector const corner0 = {0.0f, 0.0f, 0.0f};
     Vector const world0 = TransformPoint(xform, corner0);
     float clip0[4];
     for (int row = 0; row < 4; ++row)
-    {
-        double sum = (double)m[row * 4 + 2] * world0.z;
-        sum += (double)m[row * 4 + 1] * world0.y;
-        sum += (double)m[row * 4 + 0] * world0.x;
-        sum += m[row * 4 + 3];
-        clip0[row] = (float)sum;
-    }
+        clip0[row] = (float)((double)m[row * 4 + 2] * world0.z + m[row * 4 + 1] * world0.y +
+                             m[row * 4 + 0] * world0.x + m[row * 4 + 3]);
     if (clip0[3] == 0.0f)
         return;
     double const invW0 = 1.0 / clip0[3];
     float const ndcX0 = (float)(clip0[0] * invW0);
     float const ndcY0 = (float)(invW0 * clip0[1]);
 
-    // The bottom-right corner (w, -h, 0). The w row sums y, x, z here; the other rows z, y, x.
-    Vector corner1 = {m_NormWidth, -m_NormHeight, 0.0f};
+    // The bottom-right corner (w, -h, 0).
+    Vector const corner1 = {m_NormWidth, -m_NormHeight, 0.0f};
     Vector const world1 = TransformPoint(xform, corner1);
     float clip1[4];
-    for (int row = 0; row < 3; ++row)
-    {
-        double sum = (double)m[row * 4 + 2] * world1.z;
-        sum += (double)m[row * 4 + 1] * world1.y;
-        sum += (double)m[row * 4 + 0] * world1.x;
-        sum += m[row * 4 + 3];
-        clip1[row] = (float)sum;
-    }
-    {
-        double sum = (double)m[13] * world1.y;
-        sum += (double)m[12] * world1.x;
-        sum += (double)m[14] * world1.z;
-        sum += m[15];
-        clip1[3] = (float)sum;
-    }
+    for (int row = 0; row < 4; ++row)
+        clip1[row] = (float)((double)m[row * 4 + 2] * world1.z + m[row * 4 + 1] * world1.y +
+                             m[row * 4 + 0] * world1.x + m[row * 4 + 3]);
     if (clip1[3] == 0.0f)
         return;
     double const invW1 = 1.0 / clip1[3];
@@ -788,17 +760,13 @@ void CBaseRichTextWin::EnsureSurface()
     float const ndcY1 = (float)(invW1 * clip1[1]);
 
     // The conversions truncate.
-    double const viewportWidth = (double)viewW;
-    double const viewportLeft = (double)viewX;
-    float const heightPixels = (float)viewH;
-    float const viewportTop = (float)viewY;
-    int const left = (int)((1.0 - ndcX0) * viewportWidth * 0.5 + viewportLeft);
+    int const left = (int)((1.0 - ndcX0) * viewW * 0.5 + viewX);
     m_ScreenRect[0] = left;
-    int const top = (int)(((double)ndcY0 + 1.0) * heightPixels * 0.5 + viewportTop);
+    int const top = (int)((ndcY0 + 1.0) * viewH * 0.5 + viewY);
     m_ScreenRect[1] = top;
-    int const right = (int)((1.0 - ndcX1) * viewportWidth * 0.5 + viewportLeft);
+    int const right = (int)((1.0 - ndcX1) * viewW * 0.5 + viewX);
     m_ScreenRect[2] = right;
-    int const bottom = (int)(((double)ndcY1 + 1.0) * heightPixels * 0.5 + viewportTop);
+    int const bottom = (int)((ndcY1 + 1.0) * viewH * 0.5 + viewY);
 
     int const oldPixelWidth = m_PixelWidth;
     int const oldPixelHeight = m_PixelHeight;
@@ -949,7 +917,7 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
     {
         // Follow the end while the view is within KEEP_AT_END_SLACK_PIXELS of it.
         int const overflow = m_LayoutHeight - m_PixelHeight;
-        if ((double)overflow - m_ScrollY <= KEEP_AT_END_SLACK_PIXELS)
+        if (overflow - m_ScrollY <= KEEP_AT_END_SLACK_PIXELS)
         {
             if (m_LayoutHeight > m_PixelHeight)
                 SetScrollOrigin(m_ScrollX, overflow);
@@ -1167,22 +1135,13 @@ void CRichTextEditWin::Update()
     FeedToolTipIfHovered();
     CWin3D::Update();
 
-    // The caret blink, on a second read of the frame time. The double value is tested before
-    // it is rounded: only <= 0 goes on (unordered leaves); then the shown flag flips and a value
-    // still below zero gets the period added until it is not.
-    double remaining = (double)m_CaretTimer - GetClientFrameTimeCapped();
-    m_CaretTimer = (float)remaining;
-    if (!(remaining <= 0.0))
+    // The caret blink, on a second read of the frame time.
+    m_CaretTimer -= (float)GetClientFrameTimeCapped();
+    if (m_CaretTimer > 0.0f)
         return;
     m_CaretVisible = !m_CaretVisible;
-    if (!(remaining < 0.0))
-        return;
-    double const period = (double)m_CaretPeriod;
-    do
-    {
-        remaining += period;
-    } while (remaining < 0.0);
-    m_CaretTimer = (float)remaining;
+    while (m_CaretTimer < 0.0f)
+        m_CaretTimer += m_CaretPeriod;
 }
 
 // Size the IME box from the projected window and clip the caret to the visible text area.
@@ -1265,37 +1224,30 @@ void CRichTextEditWin::DrawCaret()
     }
 
     // Inset the caret by CARET_INSET_PIXELS at each end.
-    posH = (float)((double)posH - (double)m_ScrollX);
-    caretHeight = (float)((double)caretHeight * (double)m_CaretHeightScale -
-                               (CARET_INSET_PIXELS + CARET_INSET_PIXELS));
-    posV = (float)((double)posV - (double)offsetV + CARET_INSET_PIXELS);
+    posH -= m_ScrollX;
+    caretHeight = caretHeight * m_CaretHeightScale - CARET_INSET_PIXELS * 2.0f;
+    posV += CARET_INSET_PIXELS - offsetV;
 
-    // Inside the window; every unordered compare skips.
-    float const heightPixels = (float)m_PixelHeight;
-    if (!(posH >= 0.0f && (double)m_PixelWidth > (double)posH && posV < heightPixels &&
-          -caretHeight < posV))
+    // Inside the window.
+    if (posH < 0.0f || posH >= m_PixelWidth || posV >= m_PixelHeight || posV <= -caretHeight)
         return;
 
     // Clip the line to the window.
     if (posV < 0.0f)
     {
-        caretHeight = (float)((double)posV + (double)caretHeight);
+        caretHeight += posV;
         posV = 0.0f;
     }
-    else if (!((double)posV + (double)caretHeight < (double)heightPixels))
-    {
-        caretHeight = (float)((double)heightPixels - (double)posV);
-    }
+    caretHeight = std::min<float>(caretHeight, m_PixelHeight - posV);
 
-    posH = (float)((double)m_ScreenRect[0] + (double)posH);
-    posV = (float)((double)m_ScreenRect[1] + (double)posV);
+    posH += m_ScreenRect[0];
+    posV += m_ScreenRect[1];
 
     Win3DColor4Ubv(m_CaretColor);
     Win3DDisable(WIN3D_TEXTURE2D);
     Win3DBegin(WIN3D_LINES);
     Win3DVertex3f(posH, posV, 0.0f);
-    Win3DVertex3f(posH, (float)((double)posV + (double)caretHeight),
-                  0.0f);
+    Win3DVertex3f(posH, posV + caretHeight, 0.0f);
     Win3DEnd();
 }
 

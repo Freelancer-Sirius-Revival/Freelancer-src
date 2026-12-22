@@ -79,7 +79,7 @@ namespace
     // A flag key: GetValueFloat(0) != 0.0.
     bool ReadFlag(INIReader* reader)
     {
-        return (double)reader->GetValueFloat(0) != 0.0;
+        return reader->GetValueFloat(0) != 0.0f;
     }
 
     // The bit-trick reciprocal square root with one Newton step; the result is returned
@@ -90,7 +90,7 @@ namespace
         int bits = BitCast<int>(x);
         bits = FAST_INV_SQRT_MAGIC - (bits >> 1);
         float y = BitCast<float>(bits);
-        return (1.5 - (double)y * y * x * 0.5) * y;
+        return (1.5 - y * y * x * 0.5) * y;
     }
 
     // The same step inlined with the squared length kept double (rounded to float for the bits
@@ -101,30 +101,20 @@ namespace
         int bits = BitCast<int>(len2Float);
         bits = FAST_INV_SQRT_MAGIC - (bits >> 1);
         float y = BitCast<float>(bits);
-        return static_cast<float>((1.5 - (double)y * y * len2 * 0.5) * y * len2);
+        return (float)((1.5 - y * y * len2 * 0.5) * y * len2);
     }
 
     // The FastInvSqrt form: the squared length rounded to float first.
     float FastLengthStored(double len2)
     {
         float const len2Float = (float)len2;
-        return static_cast<float>(FastInvSqrt(len2Float) * len2Float);
+        return (float)(FastInvSqrt(len2Float) * len2Float);
     }
 
     // z * z + y * y + x * x in that order (every call site here sums from z).
     double SquaredLengthZyx(Vector const& v)
     {
-        return ((double)v.z * v.z + (double)v.y * v.y) + (double)v.x * v.x;
-    }
-
-    // Retail: 0x00423b60
-    Vector Subtract(Vector const& a, Vector const& b)
-    {
-        Vector out;
-        out.x = a.x - b.x;
-        out.y = a.y - b.y;
-        out.z = a.z - b.z;
-        return out;
+        return (double)v.z * v.z + v.y * v.y + v.x * v.x;
     }
 
     // Retail: 0x00423b30
@@ -180,31 +170,6 @@ namespace
         int y = 0;
         GetClientSoftwareCursor(&x, &y, nullptr);
         return y;
-    }
-
-    // The direction from the Win3D camera through the cursor pixel, normalised with a real
-    // sqrt (unlike the fast inverse root above).
-    Vector CursorRay()
-    {
-        CSpaceCamera* const cam = Win3DGetCamera();
-        int const cursorX = CursorPixelX();
-        int const cursorY = CursorPixelY();
-        Vector local;
-        local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
-                                     cam->XScale * cam->ZNear);
-        local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
-                                     cam->YScale * cam->ZNear);
-        local.z = -cam->ZNear;
-        Matrix camOrientation = cam->WorldXform.rotation;
-        Vector const world = RotateVector(camOrientation, local);
-        double const inv = 1.0 / sqrt(((double)world.x * world.x +
-                                       (double)world.y * world.y) +
-                                      (double)world.z * world.z);
-        Vector ray;
-        ray.x = (float)(world.x * inv);
-        ray.y = (float)(world.y * inv);
-        ray.z = (float)(world.z * inv);
-        return ray;
     }
 } // namespace
 
@@ -289,23 +254,10 @@ void CScrollControl::UpdateThumb()
         return;
     }
 
-    // Kept double.
-    double const t = (double)(m_Value - minimum) / (double)(maximum - minimum);
+    float const t = (m_Value - minimum) / (float)(maximum - minimum);
     m_ThumbValid = true;
     m_ThumbXform = m_ThumbStart;
-
-    // dz is rounded to float before its product, dx * t is rounded to float, dy * t stays double.
-    double const dx = (double)m_ThumbEnd.translation.x - m_ThumbStart.translation.x;
-    double const dy = (double)m_ThumbEnd.translation.y - m_ThumbStart.translation.y;
-    float const dz = (float)((double)m_ThumbEnd.translation.z -
-                                        m_ThumbStart.translation.z);
-    float const dxt = (float)(dx * t);
-    float const dzt = (float)((double)dz * t);
-    m_ThumbXform.translation.x = (float)((double)dxt +
-                                                  m_ThumbStart.translation.x);
-    m_ThumbXform.translation.y = (float)(dy * t + m_ThumbStart.translation.y);
-    m_ThumbXform.translation.z = (float)((double)dzt +
-                                                  m_ThumbStart.translation.z);
+    m_ThumbXform.translation += (m_ThumbEnd.translation - m_ThumbStart.translation) * t;
 
     PushInstanceMatrix(&m_ThumbHolder, &m_ThumbXform);
 }
@@ -365,9 +317,9 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
             m_PageTowardMin = true;
             return;
         }
-        Vector const track = Subtract(currentScreen, startScreen);
+        Vector const track = currentScreen - startScreen;
         float const trackLength = FastLengthExtended(SquaredLengthZyx(track));
-        Vector const toMouse = Subtract(mouse, startScreen);
+        Vector const toMouse = mouse - startScreen;
         float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
         if (trackLength == 0.0f || mouseLength == 0.0f)
         {
@@ -378,10 +330,8 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
         Vector mouseDir;
         HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
         HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
-        double const dot = ((double)mouseDir.z * trackDir.z +
-                            (double)mouseDir.y * trackDir.y) +
-                           (double)mouseDir.x * trackDir.x;
-        // Unordered gives 0.
+        double const dot = (double)mouseDir.z * trackDir.z + mouseDir.y * trackDir.y +
+                           mouseDir.x * trackDir.x;
         m_PageTowardMin = dot * mouseLength < trackLength;
         return;
     }
@@ -396,13 +346,9 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
         m_PageTowardMin = true;
         return;
     }
-    Vector const track = Subtract(currentScreen, endScreen);
+    Vector const track = currentScreen - endScreen;
     float const trackLength = FastLengthExtended(SquaredLengthZyx(track));
-    // z is the negated end z (the cursor's z is 0).
-    Vector toMouse;
-    toMouse.x = mouse.x - endScreen.x;
-    toMouse.y = mouse.y - endScreen.y;
-    toMouse.z = -endScreen.z;
+    Vector const toMouse = mouse - endScreen;
     float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
     if (trackLength == 0.0f || mouseLength == 0.0f)
     {
@@ -411,15 +357,11 @@ void CScrollControl::ChoosePageDirection(unsigned screenX, unsigned screenY)
     }
     Vector trackDir;
     HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
-    // The reciprocal stays double, the products are rounded to float.
-    double const invMouse = 1.0 / (double)mouseLength;
-    float const mouseDir[3] = {static_cast<float>(toMouse.x * invMouse),
-                               static_cast<float>(toMouse.y * invMouse),
-                               static_cast<float>(toMouse.z * invMouse)};
-    double const dot = ((double)trackDir.x * mouseDir[0] +
-                        (double)mouseDir[1] * trackDir.y) +
-                       (double)mouseDir[2] * trackDir.z;
-    // Unordered gives 1.
+    double const invMouse = 1.0 / mouseLength;
+    Vector const mouseDir = {(float)(toMouse.x * invMouse), (float)(toMouse.y * invMouse),
+                             (float)(toMouse.z * invMouse)};
+    double const dot = (double)trackDir.x * mouseDir.x + mouseDir.y * trackDir.y +
+                       mouseDir.z * trackDir.z;
     m_PageTowardMin = !(dot * mouseLength < trackLength);
 }
 
@@ -443,9 +385,9 @@ void CScrollControl::PageStep()
             return;
         if (!ProjectToScreen(start, &startScreen))
             return;
-        Vector const track = Subtract(currentScreen, startScreen);
+        Vector const track = currentScreen - startScreen;
         float const trackLength = FastLengthStored(SquaredLengthZyx(track));
-        Vector const toMouse = Subtract(mouse, startScreen);
+        Vector const toMouse = mouse - startScreen;
         float const mouseLength = FastLengthStored(SquaredLengthZyx(toMouse));
         if (trackLength == 0.0f || mouseLength == 0.0f)
             return;
@@ -453,9 +395,8 @@ void CScrollControl::PageStep()
         Vector mouseDir;
         HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
         HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
-        double const dot = ((double)trackDir.x * mouseDir.x +
-                            (double)trackDir.y * mouseDir.y) +
-                           (double)trackDir.z * mouseDir.z;
+        double const dot = (double)trackDir.x * mouseDir.x + trackDir.y * mouseDir.y +
+                           trackDir.z * mouseDir.z;
         // Only strictly below goes on.
         if (!(dot * mouseLength < trackLength))
             return;
@@ -474,9 +415,9 @@ void CScrollControl::PageStep()
             return;
         if (!ProjectToScreen(end, &endScreen))
             return;
-        Vector const track = Subtract(currentScreen, endScreen);
+        Vector const track = currentScreen - endScreen;
         float const trackLength = FastLengthStored(SquaredLengthZyx(track));
-        Vector const toMouse = Subtract(mouse, endScreen);
+        Vector const toMouse = mouse - endScreen;
         float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
         if (trackLength == 0.0f || mouseLength == 0.0f)
             return;
@@ -484,9 +425,8 @@ void CScrollControl::PageStep()
         Vector mouseDir;
         HUDVec3ScaleByInverse(&trackDir, &track, trackLength);
         HUDVec3ScaleByInverse(&mouseDir, &toMouse, mouseLength);
-        double const dot = ((double)trackDir.x * mouseDir.x +
-                            (double)trackDir.y * mouseDir.y) +
-                           (double)trackDir.z * mouseDir.z;
+        double const dot = (double)trackDir.x * mouseDir.x + trackDir.y * mouseDir.y +
+                           trackDir.z * mouseDir.z;
         if (!(dot * mouseLength < trackLength))
             return;
         m_Value += m_PageSize;
@@ -514,27 +454,24 @@ void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
         return;
 
     Vector const mouse = {(float)screenX, (float)screenY, 0.0f};
-    Vector const track = Subtract(endScreen, startScreen);
+    Vector const track = endScreen - startScreen;
     float const trackLength = FastLengthExtended(SquaredLengthZyx(track));
-    Vector const toMouse = Subtract(mouse, startScreen);
+    Vector const toMouse = mouse - startScreen;
     float const mouseLength = FastLengthExtended(SquaredLengthZyx(toMouse));
     if (trackLength == 0.0f || mouseLength == 0.0f)
         return;
 
     // Both directions through a double reciprocal; the track's reciprocal is also rounded to
     // float and that float is used again below.
-    double const invTrack = 1.0 / (double)trackLength;
+    double const invTrack = 1.0 / trackLength;
     float const invTrackFloat = (float)invTrack;
-    float const trackDir[3] = {(float)(track.x * invTrack),
-                               (float)(track.y * invTrack),
-                               (float)(track.z * invTrack)};
-    double const invMouse = 1.0 / (double)mouseLength;
-    float const mouseDir[3] = {(float)(toMouse.x * invMouse),
-                               (float)(toMouse.y * invMouse),
-                               (float)(toMouse.z * invMouse)};
-    double const dot = ((double)trackDir[0] * mouseDir[0] +
-                        (double)trackDir[1] * mouseDir[1]) +
-                       (double)trackDir[2] * mouseDir[2];
+    Vector const trackDir = {(float)(track.x * invTrack), (float)(track.y * invTrack),
+                             (float)(track.z * invTrack)};
+    double const invMouse = 1.0 / mouseLength;
+    Vector const mouseDir = {(float)(toMouse.x * invMouse), (float)(toMouse.y * invMouse),
+                             (float)(toMouse.z * invMouse)};
+    double const dot = (double)trackDir.x * mouseDir.x + trackDir.y * mouseDir.y +
+                       trackDir.z * mouseDir.z;
 
     int const minimum = MinRange;
     int const range = MaxRange - minimum;
@@ -903,7 +840,7 @@ void CScrollControl::Update()
     // Auto-repeat every SCROLL_REPEAT_SECONDS; only strictly later goes on.
     if (m_Paging)
     {
-        if (GetClientElapsedTime() - (double)m_RepeatTime > SCROLL_REPEAT_SECONDS)
+        if (GetClientElapsedTime() - m_RepeatTime > SCROLL_REPEAT_SECONDS)
         {
             PageStep();
             m_RepeatTime = (float)GetClientElapsedTime();
@@ -913,7 +850,7 @@ void CScrollControl::Update()
 
     if (m_NextPressed)
     {
-        if (!(GetClientElapsedTime() - (double)m_RepeatTime > SCROLL_REPEAT_SECONDS))
+        if (GetClientElapsedTime() - m_RepeatTime <= SCROLL_REPEAT_SECONDS)
             return;
         StepTowardMax();
         m_RepeatTime = (float)GetClientElapsedTime();
@@ -923,7 +860,7 @@ void CScrollControl::Update()
     if (!m_PrevPressed)
         return;
 
-    if (!(GetClientElapsedTime() - (double)m_RepeatTime > SCROLL_REPEAT_SECONDS))
+    if (GetClientElapsedTime() - m_RepeatTime <= SCROLL_REPEAT_SECONDS)
         return;
     StepTowardMin();
     m_RepeatTime = (float)GetClientElapsedTime();
@@ -1056,7 +993,8 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     if (event->Button != WIN3D_MOUSE_LEFT || event->Action != WIN3D_MOUSE_PRESS)
         return true;
 
-    Vector const ray = CursorRay();
+    Vector ray;
+    Win3DCursorRay(&ray);
     bool startDrag = false;
     if (RayHits(m_ThumbMouse, m_ThumbXform, &ray))
     {

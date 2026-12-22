@@ -204,22 +204,15 @@ bool CWireStaticControl::Create(CWin3D* newParent, void* /*Data*/)
 
 void CWireStaticControl::UpdateBlink()
 {
-    // Every whole WIRE_BLINK_SECONDS flips the phase. The compares are on the double sum; an
-    // unordered result stops.
+    // Every whole WIRE_BLINK_SECONDS flips the phase.
     if (!m_Blink)
         return;
-    double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
-    m_BlinkTimer = (float)timer;
-    if (!(timer > WIRE_BLINK_SECONDS))
-        return;
-    bool phase = m_BlinkPhase;
-    do
+    m_BlinkTimer += (float)GetClientFrameTimeCapped();
+    while (m_BlinkTimer > WIRE_BLINK_SECONDS)
     {
-        timer = timer - WIRE_BLINK_SECONDS;
-        phase = !phase;
-    } while (timer > WIRE_BLINK_SECONDS);
-    m_BlinkTimer = (float)timer;
-    m_BlinkPhase = phase;
+        m_BlinkTimer -= WIRE_BLINK_SECONDS;
+        m_BlinkPhase = !m_BlinkPhase;
+    }
 }
 
 // Retail: 0x005a3aa0

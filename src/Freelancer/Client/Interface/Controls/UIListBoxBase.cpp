@@ -80,21 +80,12 @@ CUIListBoxBase::~CUIListBoxBase()
 // Retail: 0x005a26a0
 bool CUIListBoxBase::HitTest(Vector const* ray)
 {
-    // The ray's point at this object's depth inside [x, x + width] and
-    // [y - height, y]. The y product is rounded to float; the x difference stays double.
+    // The ray's point at this object's depth inside [x, x + width] and [y - height, y].
     double const t = (double)Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
     double const deltaX = t * ray->x - Placement.translation.x;
-    if (!(deltaX >= 0.0))
-        return false;
-    if (!(deltaX <= Width))
-        return false;
     double const deltaY = (double)Placement.translation.y - pointY;
-    if (!(deltaY >= 0.0))
-        return false;
-    if (!(deltaY <= Height))
-        return false;
-    return true;
+    return deltaX >= 0.0 && deltaX <= Width && deltaY >= 0.0 && deltaY <= Height;
 }
 
 // Reset selection and row counts while keeping allocated rows available for reuse.
@@ -135,19 +126,12 @@ void CUIListBoxBase::Update()
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    double const pointX = (double)cursorX;
-    if (pointX < screenX)
-        return;
-    if (!(pointX <= (double)screenWidth + screenX))
-        return;
-    double const pointY = (double)cursorY;
-    if (pointY < screenY)
-        return;
-    if (!(pointY <= (double)screenHeight + screenY))
+    if (cursorX < screenX || cursorX > screenWidth + screenX || cursorY < screenY ||
+        cursorY > screenHeight + screenY)
         return;
 
     int const lineHeight = Font->GetLineHeight();
-    int const row = (int)((pointY - screenY) / lineHeight);
+    int const row = (int)((cursorY - screenY) / lineHeight);
     if (row < 0)
         return;
     // The item index is tested, so a scrolled list does not hover rows past its last item.
@@ -201,7 +185,7 @@ void CUIListBoxBase::Draw()
     float screenWidth = 0.0f;
     float screenHeight = 0.0f;
     TextWinProjectExtent(Width, Height, Placement.translation.z, &screenWidth, &screenHeight);
-    int const boxWidth = (int)floor((double)screenWidth);
+    int const boxWidth = (int)floorf(screenWidth);
 
     // The row origin lives on the stack as {x, y, x, y}; Paint reads the first two, and y
     // advances by the line height per row.
@@ -215,9 +199,7 @@ void CUIListBoxBase::Draw()
     {
         DrawRow(index, origin, boxWidth);
 
-        // The line height converts as unsigned here.
-        unsigned const lineHeight = (unsigned)Font->GetLineHeight();
-        origin[1] = (float)((double)lineHeight + origin[1]);
+        origin[1] += Font->GetLineHeight();
     }
     origin[0] = origin[2];
     origin[1] = origin[3];
@@ -230,8 +212,8 @@ void CUIListBoxBase::Draw()
     TextWinProjectExtent(Width, Height, Placement.translation.z, &frameWidth, &frameHeight);
     float const left = origin[0];
     float const top = origin[1];
-    float const right = (float)((double)frameWidth + left);
-    float bottom = (float)((double)frameHeight + top);
+    float const right = frameWidth + left;
+    float bottom = frameHeight + top;
 
     if (DrawFrame)
         DrawFrameLines(left, top, right, bottom);
@@ -248,7 +230,7 @@ void CUIListBoxBase::Draw()
             int rule = 0;
             do
             {
-                bottom = (float)((double)offset + top);
+                bottom = offset + top;
                 Win3DVertex3f(left, bottom, 0.0f);
                 Win3DVertex3f(right, bottom, 0.0f);
                 ++rule;

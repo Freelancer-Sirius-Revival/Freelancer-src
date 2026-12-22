@@ -213,13 +213,10 @@ CUIFastTable::~CUIFastTable()
 
 Vector CUIFastTable::RayToLocal(Vector const* ray) const
 {
-    // Placement.translation.z / ray->z stays in double (x87); the three products are rounded
-    // to float.
+    // The ray scaled onto the table's z plane.
     double const scale = (double)Placement.translation.z / ray->z;
-    Vector scaled;
-    scaled.x = (float)(ray->x * scale);
-    scaled.y = (float)(ray->y * scale);
-    scaled.z = (float)(ray->z * scale);
+    Vector const scaled = {(float)(ray->x * scale), (float)(ray->y * scale),
+                           (float)(ray->z * scale)};
     return TransformPoint(m_InverseTransform, scaled);
 }
 
@@ -307,19 +304,17 @@ void CUIFastTable::SetCellSpanToEnd(unsigned row, unsigned column, bool span)
 // Retail: 0x0058ceb0
 bool CUIFastTable::SetColumnEdge(unsigned index, float x)
 {
-    // Both limits are rounded to float before the tests.
     if (index == 0 || index >= m_ColEdges.size())
         return false;
-    double const minGap = (double)m_GrabDistance + m_GrabDistance;
+    float const minGap = m_GrabDistance * 2.0f;
     unsigned const prev = index - 1;
-    float const minX = (float)(minGap + m_ColEdges[prev]);
+    float const minX = m_ColEdges[prev] + minGap;
     float const next = index + 1 == m_ColEdges.size() ? m_Width : m_ColEdges[index + 1];
-    float const maxX = (float)(next - minGap);
+    float const maxX = next - minGap;
     if (x < minX)
         x = minX;
     else if (x > maxX)
         x = maxX;
-    // An unordered X is stored.
     if (x == m_ColEdges[index])
         return true;
 
@@ -334,16 +329,15 @@ bool CUIFastTable::SetRowEdge(unsigned index, float y)
 {
     if (index == 0 || index >= m_RowEdges.size())
         return false;
-    double const minGap = (double)m_GrabDistance + m_GrabDistance;
+    float const minGap = m_GrabDistance * 2.0f;
     unsigned const prev = index - 1;
-    float const maxY = (float)(m_RowEdges[prev] - minGap);
-    // The lower limit stays double. The last edge uses positive m_Height, so the lower limit
-    // can exceed the upper one. Keep the tests mutually exclusive.
-    double const minY = (double)(index + 1 == m_RowEdges.size() ? m_Height
-                                                                        : m_RowEdges[index + 1])
-                      + minGap;
+    float const maxY = m_RowEdges[prev] - minGap;
+    // The last edge uses positive m_Height, so the lower limit can exceed the upper one. Keep the
+    // tests mutually exclusive.
+    float const next = index + 1 == m_RowEdges.size() ? m_Height : m_RowEdges[index + 1];
+    float const minY = next + minGap;
     if (y < minY)
-        y = (float)minY;
+        y = minY;
     else if (y > maxY)
         y = maxY;
     if (m_RowEdges[index] == y)
@@ -671,14 +665,11 @@ void CUIFastTable::ProjectColumnEdges(float const* projection, int viewX, int vi
     {
         Vector local = {m_ColEdges[(unsigned)index], 0.0f, 0.0f};
         Vector const world = TransformPoint(Placement, local);
-        // w = (M12 x + M14 z) + M13 y + M15, rounded to float.
-        float const w = (float)(
-            ((double)projection[12] * world.x + (double)projection[14] * world.z)
-            + (double)projection[13] * world.y + projection[15]);
-        // x = (M2 z + M1 y) + M0 x + M3, kept double.
-        double const clipX =
-            ((double)projection[2] * world.z + (double)projection[1] * world.y)
-            + (double)projection[0] * world.x + projection[3];
+        // The sums stay in double: the pixel below is truncated from them.
+        float const w = (float)((double)projection[12] * world.x + projection[14] * world.z +
+                                projection[13] * world.y + projection[15]);
+        double const clipX = (double)projection[2] * world.z + projection[1] * world.y +
+                             projection[0] * world.x + projection[3];
         if (w == 0.0f)
         {
             outPixels[(unsigned)index] =
@@ -702,17 +693,12 @@ void CUIFastTable::ProjectRowEdges(float const* projection, int viewY, int viewH
     // Row edges: (0, edge, 0), the projection's y and w rows.
     for (int index = 0; index < rowCount; ++index)
     {
-        Vector local;
-        local = {0.0f, m_RowEdges[(unsigned)index], 0.0f};
+        Vector const local = {0.0f, m_RowEdges[(unsigned)index], 0.0f};
         Vector const world = TransformPoint(Placement, local);
-        // w = (M12 x + M13 y) + M14 z + M15, rounded to float (a different order from x's).
-        float const w = (float)(
-            ((double)projection[12] * world.x + (double)projection[13] * world.y)
-            + (double)projection[14] * world.z + projection[15]);
-        // y = (M4 x + M5 y) + M6 z + M7.
-        double const clipY =
-            ((double)projection[4] * world.x + (double)projection[5] * world.y)
-            + (double)projection[6] * world.z + projection[7];
+        float const w = (float)((double)projection[12] * world.x + projection[13] * world.y +
+                                projection[14] * world.z + projection[15]);
+        double const clipY = (double)projection[4] * world.x + projection[5] * world.y +
+                             projection[6] * world.z + projection[7];
         if (w == 0.0f)
         {
             outPixels[(unsigned)index] =
@@ -767,14 +753,12 @@ bool CUIFastTable::Create(CWin3D* newParent, void* data)
     // Evenly spaced edges: rows going down from 0, columns going right from 0.
     if (!m_ColEdges.empty() && !m_RowEdges.empty())
     {
-        float const rowStep = (float)(
-            m_Height / (double)(unsigned)m_RowEdges.size());
-        float const columnStep = (float)(
-            m_Width / (double)(unsigned)m_ColEdges.size());
+        float const rowStep = m_Height / (float)m_RowEdges.size();
+        float const columnStep = m_Width / (float)m_ColEdges.size();
         for (unsigned index = 0; index < m_RowEdges.size(); ++index)
-            m_RowEdges[index] = (float)(-((double)index * rowStep));
+            m_RowEdges[index] = -(index * rowStep);
         for (unsigned index = 0; index < m_ColEdges.size(); ++index)
-            m_ColEdges[index] = (float)((double)index * columnStep);
+            m_ColEdges[index] = index * columnStep;
     }
     SetNormSize(m_Width, m_Height);
     return result;
@@ -893,12 +877,12 @@ void CUIFastTable::FollowDraggedEdge()
     Vector const local = RayToLocal(&ray);
     if (m_DragColumn)
     {
-        SetColumnEdge(m_DragEdge, (float)((double)local.x + m_DragOffset));
+        SetColumnEdge(m_DragEdge, local.x + m_DragOffset);
         MouseSetCursor("Stretch", false);
     }
     else
     {
-        SetRowEdge(m_DragEdge, (float)((double)local.y + m_DragOffset));
+        SetRowEdge(m_DragEdge, local.y + m_DragOffset);
         MouseSetCursor("Arrow", false);
     }
 }
@@ -951,9 +935,9 @@ void CUIFastTable::ArmDrag(bool column, unsigned edge, float offset)
 bool CUIFastTable::ArmColumnDrag(float x, float left, float right)
 {
     unsigned const column = m_HoverColumn;
-    if (column > 0 && (double)x - left < m_GrabDistance)
+    if (column > 0 && x - left < m_GrabDistance)
     {
-        ArmDrag(true, column, (float)((double)left - x));
+        ArmDrag(true, column, left - x);
         return true;
     }
 
@@ -1306,10 +1290,7 @@ void CUIScrollTable::SetScrollBarGap(float gap)
     m_ScrollBarGap = gap;
     if (m_ScrollBar == nullptr)
         return;
-    Vector local;
-    local.x = (float)((double)gap + m_NormWidth);
-    local.y = 0.0f;
-    local.z = 0.0f;
+    Vector const local = {gap + m_NormWidth, 0.0f, 0.0f};
     Vector const offset = RotateVector(Placement.rotation, local);
     m_ScrollBar->SetOffset(offset.x, offset.y, offset.z);
     m_ScrollBar->SetTransform(&Placement);

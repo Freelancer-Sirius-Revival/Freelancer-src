@@ -29,6 +29,7 @@
 #include "X86Math/X86Math.h"
 #include "Common/EqObjArchetype.h"
 
+#include <algorithm>
 #include <math.h>
 #include <string.h>
 
@@ -88,7 +89,7 @@ namespace
     float const PREVIEW_Z_NEAR = 0.1f;
     float const PREVIEW_Z_FAR = 10000.0f;
     // The closest camera distance PlaceCamera chooses for a framed radius of 1 or more.
-    double const MIN_FRAMED_REACH = 2.0;
+    float const MIN_FRAMED_REACH = 2.0f;
     // How far along the mouse ray the point lies that HitTest and DragRotate project.
     float const MOUSE_RAY_PROJECT_DISTANCE = 1000.0f;
     // Update re-centres the hull on its longest axis while the other two extents together
@@ -630,24 +631,15 @@ void CShipViewControl::Update()
 
 void CShipViewControl::TurnShip()
 {
-    // Rotate while any rot_speed component squared is non-zero; NaN rotates.
-    double const yawSpeedSquared = (double)m_RotSpeed.x * m_RotSpeed.x;
-    double const pitchSpeedSquared = (double)m_RotSpeed.y * m_RotSpeed.y;
-    double const rollSpeedSquared = (double)m_RotSpeed.z * m_RotSpeed.z;
-    if (!(yawSpeedSquared != 0.0 || pitchSpeedSquared != 0.0 || rollSpeedSquared != 0.0))
+    // Rotate while any rot_speed component is non-zero.
+    if (m_RotSpeed.x == 0.0f && m_RotSpeed.y == 0.0f && m_RotSpeed.z == 0.0f)
     {
         DALib::g_Engine->SetInstanceOrientation(m_ShipHolder.EngineInstance, &m_ObjectOrientation);
         m_ShipHolder.Update();
         return;
     }
 
-    double const dt = GetClientFrameTimeCapped();
-    float const yawStep = (float)(dt * m_RotSpeed.x);
-    float const pitchStep = (float)(dt * m_RotSpeed.y);
-    float const rollStep = (float)(dt * m_RotSpeed.z);
-    m_RotAccum.x = yawStep + m_RotAccum.x;
-    m_RotAccum.y = pitchStep + m_RotAccum.y;
-    m_RotAccum.z = rollStep + m_RotAccum.z;
+    m_RotAccum += m_RotSpeed * (float)GetClientFrameTimeCapped();
 
     Transform turned;
     Matrix* const m = &turned.rotation;
@@ -706,16 +698,12 @@ bool CShipViewControl::HitTest(Vector const* ray)
 {
     // The ray's point at MOUSE_RAY_PROJECT_DISTANCE projected by the Win3D camera, strictly
     // inside the screen rect.
-    Vector world;
-    world.x = ray->x * MOUSE_RAY_PROJECT_DISTANCE;
-    world.y = ray->y * MOUSE_RAY_PROJECT_DISTANCE;
-    world.z = ray->z * MOUSE_RAY_PROJECT_DISTANCE;
+    Vector const world = *ray * MOUSE_RAY_PROJECT_DISTANCE;
     float x;
     float y;
     float z;
     AsCamera(Win3DGetCamera())->Project(&x, &y, &z, &world);
-    return (double)m_ScreenRect[0] < x && (double)m_ScreenRect[2] > x &&
-           (double)m_ScreenRect[1] < y && (double)m_ScreenRect[3] > y;
+    return m_ScreenRect[0] < x && m_ScreenRect[2] > x && m_ScreenRect[1] < y && m_ScreenRect[3] > y;
 }
 
 // Record the initial pointer angles or apply the change since the last sample inside the
@@ -725,25 +713,16 @@ void CShipViewControl::DragRotate(bool start)
 {
     Vector ray;
     Win3DGetMouseRay(&ray);
-    Vector world;
-    world.x = ray.x * MOUSE_RAY_PROJECT_DISTANCE;
-    world.y = ray.y * MOUSE_RAY_PROJECT_DISTANCE;
-    world.z = ray.z * MOUSE_RAY_PROJECT_DISTANCE;
+    Vector const world = ray * MOUSE_RAY_PROJECT_DISTANCE;
     float x;
     float y;
     float z;
     AsCamera(Win3DGetCamera())->Project(&x, &y, &z, &world);
 
-    // Strictly inside the rect; left / top are rounded to float first.
+    // Strictly inside the rect.
     float const left = (float)m_ScreenRect[0];
-    if (!(x > left))
-        return;
-    if (!((double)m_ScreenRect[2] > x))
-        return;
     float const top = (float)m_ScreenRect[1];
-    if (!(y > top))
-        return;
-    if (!((double)m_ScreenRect[3] > y))
+    if (x <= left || x >= m_ScreenRect[2] || y <= top || y >= m_ScreenRect[3])
         return;
 
     float const halfWidth = (float)(m_ScreenRect[2] - m_ScreenRect[0]) * 0.5f;
@@ -893,36 +872,23 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
 
     // The root sphere as a box (local is recomputed between the two halves), then every child
     // folded in.
+    Vector const extent = {radius, radius, radius};
     HUDInstanceBounds bounds;
-    bounds.Min.x = local.x - radius;
-    bounds.Min.y = local.y - radius;
-    bounds.Min.z = local.z - radius;
+    bounds.Min = local - extent;
     local = InverseTransformPoint(xform, world);
-    bounds.Max.x = local.x + radius;
-    bounds.Max.y = local.y + radius;
-    bounds.Max.z = local.z + radius;
+    bounds.Max = local + extent;
     bounds.ExpandChildren(handle, &xform, true);
 
-    // The centre, then half the wider of x and z (the half-diagonal is computed and
-    // discarded).
-    m_Center.x = (bounds.Max.x + bounds.Min.x) * 0.5f;
-    m_Center.y = (bounds.Max.y + bounds.Min.y) * 0.5f;
-    m_Center.z = (bounds.Max.z + bounds.Min.z) * 0.5f;
-    float const halfX = bounds.Max.x - m_Center.x;
-    float const halfY = bounds.Max.y - m_Center.y;
-    float const halfZ = bounds.Max.z - m_Center.z;
-    m_FramingRadius = sqrtf(halfX * halfX + halfY * halfY + halfZ * halfZ);
-    float const spanX = bounds.Max.x - bounds.Min.x;
-    float const spanZ = bounds.Max.z - bounds.Min.z;
-    m_FramingRadius = (float)((double)(spanX > spanZ ? spanX : spanZ) * 0.5);
+    // The centre, then half the wider of x and z.
+    m_Center = (bounds.Max + bounds.Min) * 0.5f;
+    m_FramingRadius =
+        std::max<float>(bounds.Max.x - bounds.Min.x, bounds.Max.z - bounds.Min.z) * 0.5f;
 
     // Plus the length of the extent centre; s_FixedCameraDistance when fixed.
     float extentRadius = m_FramingRadius;
     Vector extentCentre;
     DALib::g_Engine->GetInstanceExtent(m_Instance, INSTANCE_EXTENT_SUBTREE, &extentRadius, &extentCentre);
-    m_FramingRadius = sqrtf(extentCentre.y * extentCentre.y + extentCentre.z * extentCentre.z +
-                     extentCentre.x * extentCentre.x) +
-                      m_FramingRadius;
+    m_FramingRadius += Length(extentCentre);
     if (fixedDistance && s_UseFixedCameraDistance)
         m_FramingRadius = s_FixedCameraDistance;
 
@@ -943,18 +909,11 @@ void CShipViewControl::PlaceCamera(int placeMode)
 
     // The distance that fits the framed radius into the FOV: cot(fov * pi / 180) * radius, at
     // least MIN_FRAMED_REACH; twice the radius below 1.
-    double const cot = 1.0 / tan((double)m_FovY * (double)PI_FLOAT * (1.0 / 180.0));
-    float reach;
     if (m_FramingRadius < 1.0f)
-    {
-        reach = m_FramingRadius + m_FramingRadius;
-    }
+        m_FramedReach = m_FramingRadius * 2.0f;
     else
-    {
-        double const scaled = cot * m_FramingRadius;
-        reach = (scaled < MIN_FRAMED_REACH) ? (float)MIN_FRAMED_REACH : (float)scaled;
-    }
-    m_FramedReach = reach;
+        m_FramedReach = std::max<float>(
+            m_FramingRadius / tanf(m_FovY * DEGREES_TO_RADIANS_FLOAT), MIN_FRAMED_REACH);
 
     Transform eye;
     Vector focus;
@@ -963,14 +922,11 @@ void CShipViewControl::PlaceCamera(int placeMode)
         // The instance transform turned -pi/2 about its x axis, the focus through the untouched
         // engine transform.
         eye = *DALib::g_Engine->GetInstanceTransform(m_Instance);
-        double const cosValue = cos((double)-HALF_PI_FLOAT);
-        double const sinValue = sin((double)-HALF_PI_FLOAT);
         for (int row = 0; row < 3; ++row)
         {
-            double const m1 = eye.rotation.e[row][1];
-            double const m2 = eye.rotation.e[row][2];
-            eye.rotation.e[row][1] = (float)(sinValue * m2 + m1 * cosValue);
-            eye.rotation.e[row][2] = (float)(cosValue * m2 - m1 * sinValue);
+            float const y = eye.rotation.e[row][1];
+            eye.rotation.e[row][1] = -eye.rotation.e[row][2];
+            eye.rotation.e[row][2] = y;
         }
         Vector centerVec = m_Center;
         focus = TransformPoint(*DALib::g_Engine->GetInstanceTransform(m_Instance), centerVec);
@@ -987,12 +943,8 @@ void CShipViewControl::PlaceCamera(int placeMode)
     }
 
     // eye = focus + reach * column 2.
-    float const backX = eye.rotation.e[0][2] * reach;
-    float const backY = eye.rotation.e[1][2] * reach;
-    float const backZ = eye.rotation.e[2][2] * reach;
-    eye.translation.x = focus.x + backX;
-    eye.translation.y = focus.y + backY;
-    eye.translation.z = focus.z + backZ;
+    Vector const back = {eye.rotation.e[0][2], eye.rotation.e[1][2], eye.rotation.e[2][2]};
+    eye.translation = focus + back * m_FramedReach;
     m_Camera.MarkViewDirty();
     m_Camera.WorldXform.rotation = eye.rotation;
     m_Camera.WorldXform.translation = eye.translation;

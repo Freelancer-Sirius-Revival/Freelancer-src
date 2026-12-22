@@ -22,6 +22,7 @@
 #include "Space/Letterbox.h"
 #include "Common/Graphics/OpenGL.h"
 
+#include <algorithm>
 #include <math.h>
 #include <string.h>
 #include <wchar.h>
@@ -41,12 +42,11 @@ namespace
     constexpr float ROLLOVER_ANCHOR_Y = 0.385f;
     constexpr float ROLLOVER_ANCHOR_Z = -1.0f;
 
-    // The applied value of "enable_rollover" against 0.999 (a double): only a value below it
-    // bails (equal and unordered go on).
+    // Any applied value of "enable_rollover" below 0.999 is off.
     bool IsRolloverEnabled()
     {
         PerfOption const* const option = FindPerfOption("enable_rollover");
-        return !((double)option->Applied < 0.999);
+        return option->Applied >= 0.999;
     }
 
     // A record {ids, ids, empty caption} as NNRolloverShowIDsGlobal / NNRolloverShowIDsAtGlobal
@@ -183,16 +183,9 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
 
     if (!HasFlag(WIN3D_VISIBLE))
     {
-        // Hidden: the grace time runs down while positive and is clamped to 0 when the
-        // unrounded difference goes below 0.
+        // Hidden: the grace time runs down to 0.
         Flags &= ~WIN3D_ACTIVE;
-        if (m_HiddenGrace > 0.0f)
-        {
-            double const left = (double)m_HiddenGrace - deltaSeconds;
-            m_HiddenGrace = (float)left;
-            if (left < 0.0)
-                m_HiddenGrace = 0.0f;
-        }
+        m_HiddenGrace = std::max<float>(m_HiddenGrace - (float)deltaSeconds, 0.0f);
     }
     else
     {
@@ -207,8 +200,7 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
     GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
     if (s_RolloverCursorX == cursorX && s_RolloverCursorY == cursorY)
     {
-        m_CursorStillSeconds =
-            (float)((double)m_CursorStillSeconds + deltaSeconds);
+        m_CursorStillSeconds += (float)deltaSeconds;
     }
     else
     {
@@ -220,9 +212,8 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
     // The hold time runs down; at or below 0 the rollover hides.
     if (m_HoldSeconds > 0.0f)
     {
-        double const left = (double)m_HoldSeconds - deltaSeconds;
-        m_HoldSeconds = (float)left;
-        if (left > 0.0)
+        m_HoldSeconds -= (float)deltaSeconds;
+        if (m_HoldSeconds > 0.0f)
             return;
         m_HoldSeconds = 0.0f;
     }

@@ -60,24 +60,22 @@ namespace
     {
         Transform transform;
         TransformSetIdentity(transform);
-        transform.translation.x = self->Offset.x + self->Placement.translation.x;
-        transform.translation.y = self->Offset.y + self->Placement.translation.y;
-        transform.translation.z = self->Offset.z + self->Placement.translation.z;
+        transform.translation = self->Offset + self->Placement.translation;
         DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().EngineInstance, &transform);
         DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, 0.0f);
     }
 
-    // One plane rotation of the three rows of a 3x3, as SetOrientation and the angle
-    // properties unroll it. SetOrientation and the first turn of each property round C to a
-    // float first; the second turn of each property keeps both at full precision.
-    void RotateColumns(Matrix* m, int colA, int colB, double c, double s)
+    // One plane rotation of the three rows of a 3x3.
+    void RotateColumns(Matrix* m, int colA, int colB, float angle)
     {
+        float const c = cosf(angle);
+        float const s = sinf(angle);
         for (int row = 0; row < 3; ++row)
         {
-            double const a = m->e[row][colA];
-            double const b = m->e[row][colB];
-            m->e[row][colA] = (float)(c * a + s * b);
-            m->e[row][colB] = (float)(c * b - s * a);
+            float const a = m->e[row][colA];
+            float const b = m->e[row][colB];
+            m->e[row][colA] = c * a + s * b;
+            m->e[row][colB] = c * b - s * a;
         }
     }
 
@@ -88,10 +86,8 @@ namespace
     {
         Transform xform =
             *DALib::g_Engine->GetInstanceTransform(self->GetMeshHolder().EngineInstance);
-        double const back = -(double)oldAngle;
-        RotateColumns(&xform.rotation, colA, colB, (float)cos(back), sin(back));
-        double const forward = (double)newAngle;
-        RotateColumns(&xform.rotation, colA, colB, cos(forward), sin(forward));
+        RotateColumns(&xform.rotation, colA, colB, -oldAngle);
+        RotateColumns(&xform.rotation, colA, colB, newAngle);
         DALib::g_Engine->SetInstanceMatrix(self->GetMeshHolder().EngineInstance, &xform);
         DALib::g_Engine->UpdateInstance(self->GetMeshHolder().EngineInstance, 0, 0.0f);
     }
@@ -182,12 +178,9 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
         return;
 
     Matrix turned = result;
-    double const pitch = (double)m_CurPitch;
-    RotateColumns(&turned, 1, 2, (float)cos(pitch), sin(pitch));
-    double const yaw = (double)m_CurYaw;
-    RotateColumns(&turned, 2, 0, (float)cos(yaw), sin(yaw));
-    double const roll = (double)m_CurRoll;
-    RotateColumns(&turned, 0, 1, (float)cos(roll), sin(roll));
+    RotateColumns(&turned, 1, 2, m_CurPitch);
+    RotateColumns(&turned, 2, 0, m_CurYaw);
+    RotateColumns(&turned, 0, 1, m_CurRoll);
     DALib::g_Engine->SetInstanceOrientation(m_MeshHolder.EngineInstance, &turned);
     DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, 0.0f);
 }
@@ -319,23 +312,16 @@ void CNNStaticControl::Update()
     Matrix const identity = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
     if (m_EnableRotation)
     {
-        m_CurYaw = (float)(GetClientFrameTimeCapped() *
-                                        (double)m_RotationSpeed +
-                                    (double)m_CurYaw);
+        m_CurYaw += (float)GetClientFrameTimeCapped() * m_RotationSpeed;
         SetOrientation(&identity);
         CWin3D::Update();
         return;
     }
 
-    // Rotation off: if any angle is more than sqrt(1e-4) away from its start (or unordered),
-    // all three snap back.
-    float const pitch = m_CurPitch;
-    float const roll = m_CurRoll;
-    double const dYaw = (double)m_StartYpr.x - (double)m_CurYaw;
-    double const dPitch = (double)m_StartYpr.y - (double)pitch;
-    double const dRoll = (double)m_StartYpr.z - (double)roll;
-    double const eps = (double)ANGLE_EPSILON_SQUARED;
-    if (!(dYaw * dYaw <= eps) || !(dPitch * dPitch <= eps) || !(dRoll * dRoll <= eps))
+    // Rotation off: if any angle is more than sqrt(1e-4) away from its start, all three snap back.
+    Vector const off = m_StartYpr - Vector{m_CurYaw, m_CurPitch, m_CurRoll};
+    if (off.x * off.x > ANGLE_EPSILON_SQUARED || off.y * off.y > ANGLE_EPSILON_SQUARED ||
+        off.z * off.z > ANGLE_EPSILON_SQUARED)
     {
         m_CurPitch = m_StartYpr.y;
         m_CurYaw = m_StartYpr.x;

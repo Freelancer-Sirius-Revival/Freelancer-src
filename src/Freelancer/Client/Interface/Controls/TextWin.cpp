@@ -46,20 +46,12 @@ CTextWin::~CTextWin()
 bool CTextWin::HitTest(Vector const* ray)
 {
     // The ray's point at this object's depth must sit inside [x, x + width] and
-    // [y - height, y]. The y product is rounded to float; the x difference stays double.
+    // [y - height, y].
     double const t = (double)Placement.translation.z / ray->z;
     float const pointY = (float)(t * ray->y);
     double const deltaX = t * ray->x - Placement.translation.x;
-    if (deltaX < 0.0)
-        return false;
-    if (!(deltaX <= m_Width))
-        return false;
     double const deltaY = (double)Placement.translation.y - pointY;
-    if (deltaY < 0.0)
-        return false;
-    if (!(deltaY <= m_Height))
-        return false;
-    return true;
+    return deltaX >= 0.0 && deltaX <= m_Width && deltaY >= 0.0 && deltaY <= m_Height;
 }
 
 // Retail: 0x004b5180
@@ -127,8 +119,8 @@ void CTextWin::DrawTextBackground(float screenX, float screenY) const
     // The corner is floored to whole pixels; the box is 3 by 2 pixels larger than the text.
     float const padW = m_Width + 3.0f;
     float const padH = m_Height + 2.0f;
-    float const x0 = (float)floor((double)screenX);
-    float const y0 = (float)floor((double)screenY);
+    float const x0 = floorf(screenX);
+    float const y0 = floorf(screenY);
     float const x1 = x0 + padW;
     float const y1 = y0 + padH;
 
@@ -188,13 +180,13 @@ void TextWinProjectExtent(float width, float height, float z, float* outWidth,
                           float* outHeight)
 {
     CSpaceCamera const* const cam = Win3DGetCamera();
-    double depth = fabs((double)z);
+    double depth = fabs(z);
     if (depth < MIN_PROJECTION_DEPTH)
         depth = 1.0;
-    double const nearOverDepth = (double)cam->ZNear / depth;
-    double const invNear = 1.0 / (double)cam->ZNear;
-    *outWidth = static_cast<float>((double)cam->XScale * invNear * nearOverDepth * width);
-    *outHeight = static_cast<float>(-(invNear * cam->YScale * nearOverDepth * height));
+    double const nearOverDepth = cam->ZNear / depth;
+    double const invNear = 1.0 / cam->ZNear;
+    *outWidth = (float)(cam->XScale * invNear * nearOverDepth * width);
+    *outHeight = (float)-(cam->YScale * invNear * nearOverDepth * height);
 }
 
 // Return the screen origin if the camera cannot project the point.

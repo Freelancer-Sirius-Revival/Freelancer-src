@@ -160,44 +160,32 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     Matrix orientation = cam->WorldXform.rotation;
     Vector const topLeft = RotateVector(orientation, topLeftLocal);
 
-    // The bottom-right corner, with the other operation order, then RotateVector.
+    // The bottom-right corner.
     Vector bottomRightLocal;
-    bottomRightLocal.x = (float)(
-        ((double)cam->Viewport[2] - cam->ScreenCenterX) / cam->XScale * cam->ZNear);
-    bottomRightLocal.y = (float)(
-        ((double)cam->Viewport[3] - cam->ScreenCenterY) / cam->YScale * cam->ZNear);
-    bottomRightLocal.z = -cam->ZNear;
+    cam->ScreenToNearPlane(bottomRightLocal, (float)cam->Viewport[2], (float)cam->Viewport[3]);
     orientation = cam->WorldXform.rotation;
     Vector const bottomRight = RotateVector(orientation, bottomRightLocal);
 
     Vector ray;
     Win3DGetMouseRay(&ray);
 
-    // The ray scaled onto z = -1; the reciprocal stays unrounded for all three products.
-    double const rayScale = -1.0 / (double)ray.z;
-    float posX = (float)((double)ray.x * rayScale);
-    float posY = (float)((double)ray.y * rayScale);
-    float posZ = (float)(rayScale * (double)ray.z);
+    // The ray scaled onto z = -1.
+    Vector position = ray * (-1.0f / ray.z);
 
     // Only the left edge of the top-left corner and the right / bottom of the bottom-right
     // corner are projected.
-    float const boundLeft =
-        (float)((double)topLeft.x * (-1.0 / (double)topLeft.z));
-    double const boundScale = -1.0 / (double)bottomRight.z;
-    float const boundRight = (float)((double)bottomRight.x * boundScale);
-    float const boundBottom = (float)((double)bottomRight.y * boundScale);
+    float const boundLeft = -topLeft.x / topLeft.z;
+    float const boundRight = -bottomRight.x / bottomRight.z;
+    float const boundBottom = -bottomRight.y / bottomRight.z;
 
-    // A live hover anchors at its world box's corner instead. The reciprocal rounded to a float
-    // scales Y and Z; X uses the unrounded one.
+    // A live hover anchors at its world box's corner instead.
     if (info->Live)
     {
-        double const scale = -1.0 / info->WorldPos[2];
-        float const storedScale = (float)scale;
-        posX = (float)(((double)info->WorldPos[0] - info->HalfExtents[0]) * scale);
-        posY = (float)(((double)info->WorldPos[1] - info->HalfExtents[1]) * storedScale);
-        posZ = (float)((double)info->WorldPos[2] * storedScale);
-        posX = (float)((double)posX + TOOLTIP_MARGIN_X);
-        posY = (float)((double)posY - 0.03f);
+        Vector const corner = {info->WorldPos[0] - info->HalfExtents[0],
+                               info->WorldPos[1] - info->HalfExtents[1], info->WorldPos[2]};
+        position = corner * (-1.0f / corner.z);
+        position.x += TOOLTIP_MARGIN_X;
+        position.y -= 0.03f;
     }
 
     // The caption's font scale at the current depth, then its extent.
@@ -205,21 +193,18 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     int extent[2] = {0, 0};
     m_Text.GetExtent(extent);
 
-    // (width + 4), widened as unsigned, over (near/near)*xscale.
-    double const extentW = (unsigned)extent[0] + 4;
-    double const width = extentW / (((double)cam->ZNear / cam->ZNear) * cam->XScale);
-    // The clamps are ordered compares: unordered values pass.
-    if (posX + width > boundRight)
-        posX = (float)(boundRight - width);
-    if (posX < boundLeft)
-        posX = (float)((double)boundLeft + TOOLTIP_MARGIN_X);
+    // Four pixels wider than the text, in world units at z = -1.
+    float const width = (extent[0] + 4) / cam->XScale;
+    if (position.x + width > boundRight)
+        position.x = boundRight - width;
+    if (position.x < boundLeft)
+        position.x = boundLeft + TOOLTIP_MARGIN_X;
 
-    double const vertBias = (double)m_OffsetY * m_TextScale;
-    if (posY + vertBias < boundBottom)
-        posY = (float)(posY - vertBias * 1.5f);
+    float const vertBias = m_OffsetY * m_TextScale;
+    if (position.y + vertBias < boundBottom)
+        position.y -= vertBias * 1.5f;
 
-    Vector const newPosition = {posX, posY, posZ};
-    SetPosition(&newPosition);
+    SetPosition(&position);
 }
 
 // Flush pending draws before the overlay. The bounds retain the previous dimensions while the
@@ -357,10 +342,9 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
 
     NNRolloverFeedHoverGlobal(info);
 
-    // The applied value of "enable_tooltips" against 0.999 (a double): only a value below it
-    // bails.
+    // Any applied value of "enable_tooltips" below 0.999 is off.
     PerfOption* opt = FindPerfOption("enable_tooltips");
-    if ((double)opt->Applied < 0.999)
+    if (opt->Applied < 0.999)
         return;
 
     if (m_SuppressSameHover)

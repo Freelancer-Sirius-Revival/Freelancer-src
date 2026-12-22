@@ -78,16 +78,9 @@ void CUITextMsgButton::SetPosition(Vector const* newPosition)
 {
     // The style mesh sits at the button's centre: half the payload size along the control's
     // axes, scaled onto the z = -1 plane and written straight into CWinControl's Offset.
-    Vector half;
-    half.x = m_LocalWidth * 0.5f;
-    half.y = m_LocalHeight * -0.5f;
-    half.z = 0.0f;
-    Vector const centre = RotateVector(Placement.rotation, half);
-    double const sumX = (double)centre.x + newPosition->x;
-    double const sumY = (double)centre.y + newPosition->y;
-    double const scale = -1.0 / newPosition->z;
-    Offset.x = (float)(sumX * scale - newPosition->x);
-    Offset.y = (float)(sumY * scale - newPosition->y);
+    Vector const half = {m_LocalWidth * 0.5f, m_LocalHeight * -0.5f, 0.0f};
+    Vector const centre = RotateVector(Placement.rotation, half) + *newPosition;
+    Offset = centre * (-1.0f / newPosition->z) - *newPosition;
     Offset.z = -1.0f - newPosition->z;
     CBaseRichTextWin::SetPosition(newPosition);
 }

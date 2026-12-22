@@ -56,10 +56,7 @@ namespace
     // At t = 0 the second colour wins. Truncate the signed delta before adding it.
     unsigned char BlendByte(unsigned char from, unsigned char to, float t)
     {
-        // The x87 product is exact; double keeps it exact too.
-        int const diff = (int)from - (int)to;
-        int const delta = (int)((double)diff * (double)t);
-        return (unsigned char)(to + delta);
+        return (unsigned char)(to + (int)((from - to) * t));
     }
 
     ColorRGBA8 BlendColor(ColorRGBA8 from, ColorRGBA8 to, float t)
@@ -83,8 +80,7 @@ namespace
     // The grey's level of one channel: the channel moved half way towards the amber's.
     int MidpointByte(unsigned char baseByte, unsigned char hotByte)
     {
-        int const half = (int)((double)((int)hotByte - (int)baseByte) * -0.5);
-        return (unsigned char)((int)baseByte - half);
+        return (unsigned char)(baseByte + (hotByte - baseByte) / 2);
     }
 } // namespace
 
@@ -93,26 +89,18 @@ namespace
 void NNUIPulseReset()
 {
     s_PulseDir = false;
-    s_PulsePhase = (float)((double)PULSE_PERIOD_SECONDS * (double)0.5f);
+    s_PulsePhase = PULSE_PERIOD_SECONDS * 0.5f;
 }
 
 void NNUIPulseAdvance(double deltaSeconds)
 {
-    // The start of the per-frame window update. The sum is compared against 0.3f before it is
-    // rounded; the wrap loop keeps the unrounded value, flips the direction once per wrap and
-    // stores once at the end. "<= or unordered" leaves the loop.
-    double phase = (double)s_PulsePhase + deltaSeconds;
-    s_PulsePhase = (float)phase;
-    if (!(phase > (double)PULSE_PERIOD_SECONDS))
-        return;
-    bool dir = s_PulseDir;
-    do
+    // The start of the per-frame window update; every whole period flips the direction.
+    s_PulsePhase += (float)deltaSeconds;
+    while (s_PulsePhase > PULSE_PERIOD_SECONDS)
     {
-        phase -= (double)PULSE_PERIOD_SECONDS;
-        dir = !dir;
-    } while (phase > (double)PULSE_PERIOD_SECONDS);
-    s_PulsePhase = (float)phase;
-    s_PulseDir = dir;
+        s_PulsePhase -= PULSE_PERIOD_SECONDS;
+        s_PulseDir = !s_PulseDir;
+    }
 }
 
 ColorRGBA8 NNUIPulseIdleColor()

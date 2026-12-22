@@ -59,15 +59,13 @@ void CUITable::DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const
     Win3DEnd();
 }
 
-// The mouse ray scaled onto the table's z plane (the quotient stays double), then taken into
-// table space through m_InverseTransform.
+// The mouse ray scaled onto the table's z plane, then taken into table space through
+// m_InverseTransform.
 Vector CUITable::RayToLocal(Vector const* ray) const
 {
     double const scale = (double)Placement.translation.z / ray->z;
-    Vector scaled;
-    scaled.x = (float)(ray->x * scale);
-    scaled.y = (float)(ray->y * scale);
-    scaled.z = (float)(ray->z * scale);
+    Vector const scaled = {(float)(ray->x * scale), (float)(ray->y * scale),
+                           (float)(ray->z * scale)};
     return TransformPoint(m_InverseTransform, scaled);
 }
 
@@ -144,13 +142,12 @@ bool CUITable::SetRowEdge(unsigned index, float y)
         count = (unsigned)m_RowEdges.size() - prev;
     float const minGap = m_GrabDistance + m_GrabDistance;
     float const maxY = m_RowEdges[prev] - minGap;
-    // The lower limit stays double. The last edge uses positive m_Height, so the lower limit
-    // can exceed the upper one. Keep the tests mutually exclusive.
-    double const minY = (double)(index + 1 == m_RowEdges.size() ? m_Height
-                                                                        : m_RowEdges[index + 1])
-                      + minGap;
+    // The last edge uses positive m_Height, so the lower limit can exceed the upper one. Keep the
+    // tests mutually exclusive.
+    float const next = index + 1 == m_RowEdges.size() ? m_Height : m_RowEdges[index + 1];
+    float const minY = next + minGap;
     if (y < minY)
-        y = (float)minY;
+        y = minY;
     else if (y > maxY)
         y = maxY;
     if (m_RowEdges[index] != y)
@@ -235,14 +232,12 @@ bool CUITable::Create(CWin3D* newParent, void* data)
     if (m_ColumnEdges.empty() || m_RowEdges.empty())
         return true;
 
-    float const rowStep = (float)(
-        m_Height / (double)(unsigned)m_RowEdges.size());
-    float const columnStep = (float)(
-        m_Width / (double)(unsigned)m_ColumnEdges.size());
+    float const rowStep = m_Height / (float)m_RowEdges.size();
+    float const columnStep = m_Width / (float)m_ColumnEdges.size();
     for (unsigned i = 0; i < m_RowEdges.size(); ++i)
-        m_RowEdges[i] = (float)(-((double)i * rowStep));
+        m_RowEdges[i] = -(i * rowStep);
     for (unsigned i = 0; i < m_ColumnEdges.size(); ++i)
-        m_ColumnEdges[i] = (float)((double)i * columnStep);
+        m_ColumnEdges[i] = i * columnStep;
     return true;
 }
 

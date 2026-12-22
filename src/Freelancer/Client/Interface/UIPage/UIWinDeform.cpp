@@ -20,6 +20,7 @@
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 
+#include <algorithm>
 #include <stdio.h>
 #include <string.h>
 
@@ -142,25 +143,12 @@ void CUIWinDeform::Update()
     if (Body.GetDeformable() == nullptr)
         return;
 
-    // The frame time is kept as a float; the test is on the double (unordered -> out).
-    double const frameTime = GetClientFrameTimeCapped();
-    float remaining = (float)frameTime;
-    if (!(frameTime > 0.0))
-        return;
-
-    for (;;)
+    float remaining = (float)GetClientFrameTimeCapped();
+    while (remaining > 0.0f)
     {
-        // The step is MAX_ANIMATION_STEP_SECONDS when remaining is not below it or unordered.
-        float const step =
-            (remaining < MAX_ANIMATION_STEP_SECONDS) ? remaining : MAX_ANIMATION_STEP_SECONDS;
-
+        float const step = std::min<float>(remaining, MAX_ANIMATION_STEP_SECONDS);
         Body.Advance(step);
-
-        // Loop while the unrounded difference is > 0.
-        double const left = (double)remaining - (double)step;
-        remaining = (float)left;
-        if (!(left > 0.0))
-            break;
+        remaining -= step;
     }
 }
 

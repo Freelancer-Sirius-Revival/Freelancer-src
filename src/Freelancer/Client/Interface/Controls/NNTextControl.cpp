@@ -71,9 +71,9 @@ namespace
     // TEXT_PROP_TYPEWRITER's param3 is in milliseconds.
     constexpr float SECONDS_PER_MILLISECOND = 0.001f;
     // The colour phase of a blinking text flips once per this many seconds.
-    constexpr double TEXT_BLINK_SECONDS = 1.0;
+    constexpr float TEXT_BLINK_SECONDS = 1.0f;
     // A text nearer than this (the negated depth) is not drawn.
-    constexpr double MIN_TEXT_DEPTH = 0.001;
+    constexpr float MIN_TEXT_DEPTH = 0.001f;
     // The colour of an inactive text: bytes 80 80 80 ff.
     constexpr unsigned INACTIVE_TEXT_COLOUR = 0xff808080;
 
@@ -265,16 +265,11 @@ bool CNNTextControl::HitTest(Vector const* ray)
     if (m_TextToolTipIDs == 0 && !m_Clickable)
         return false;
 
-    // The sums Position + Offset stay at full precision; each half extent is rounded to a float
-    // first.
-    double const sumX = (double)Placement.translation.x + (double)Offset.x;
-    double const sumY = (double)Placement.translation.y + (double)Offset.y;
-    float const centreZ =
-        (float)((double)Placement.translation.z + (double)Offset.z);
     float const halfWidth = m_Width * 0.5f;
     float const halfHeight = m_Height * 0.5f;
-    float const centreX = (float)(sumX + (double)halfWidth);
-    float const centreY = (float)(sumY - (double)halfHeight);
+    float const centreX = Placement.translation.x + Offset.x + halfWidth;
+    float const centreY = Placement.translation.y + Offset.y - halfHeight;
+    float const centreZ = Placement.translation.z + Offset.z;
 
     Vector const halfExtents = {halfWidth, halfHeight, 0.0f};
     Transform xform = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
@@ -398,8 +393,7 @@ void CNNTextControl::AdvanceTypewriter()
             ++s_TextControlTypingCount;
         }
     }
-    m_TypeElapsed = (float)(GetClientFrameTimeCapped() +
-                                     (double)m_TypeElapsed);
+    m_TypeElapsed = (float)(m_TypeElapsed + GetClientFrameTimeCapped());
     int const length = (int)m_PendingText.length();
     while (m_TypeElapsed > m_TypeInterval)
     {
@@ -425,8 +419,6 @@ void CNNTextControl::EndTyping()
     StoreText(m_PendingText.c_str());
 }
 
-// The sum of the times is stored as a float but compared (with TEXT_BLINK_SECONDS) at full
-// precision.
 void CNNTextControl::UpdateBlink()
 {
     if (s_SmoothTextBlink)
@@ -435,19 +427,11 @@ void CNNTextControl::UpdateBlink()
         NNUIPulseBlendFrom(&m_OverrideColour, m_BlinkColourOff);
         return;
     }
-    double sum = GetClientFrameTimeCapped() + (double)m_BlinkElapsed;
-    m_BlinkElapsed = (float)sum;
-    if (sum > TEXT_BLINK_SECONDS)
+    m_BlinkElapsed += (float)GetClientFrameTimeCapped();
+    while (m_BlinkElapsed > TEXT_BLINK_SECONDS)
     {
-        // Whole periods subtracted, the phase toggling each time.
-        bool phase = m_BlinkPhase;
-        do
-        {
-            sum = sum - TEXT_BLINK_SECONDS;
-            phase = !phase;
-        } while (sum > TEXT_BLINK_SECONDS);
-        m_BlinkElapsed = (float)sum;
-        m_BlinkPhase = phase;
+        m_BlinkElapsed -= TEXT_BLINK_SECONDS;
+        m_BlinkPhase = !m_BlinkPhase;
     }
     if (m_BlinkPhase)
         m_OverrideColour = m_BlinkColourOn;
@@ -568,9 +552,7 @@ void CNNTextControl::Draw()
     if (m_Typewriter)
         ShowTypedText();
 
-    // Each sum rounded to a float.
-    Vector const world = {Placement.translation.x + Offset.x, Placement.translation.y + Offset.y,
-                          Placement.translation.z + Offset.z};
+    Vector const world = Placement.translation + Offset;
     m_FontString->SetScale(m_Width, world.z);
     // No line: nothing more, and no depth-test call.
     if (m_FontString->ChildCount() == 0)
@@ -583,9 +565,8 @@ void CNNTextControl::Draw()
         Win3DDisable(WIN3D_DEPTH_TEST);
         return;
     }
-    // -z against MIN_TEXT_DEPTH (a double): below returns without the depth-test call; equal or
-    // unordered go on.
-    if (-(double)world.z < MIN_TEXT_DEPTH)
+    // Too close to the camera: returns without the depth-test call.
+    if (-world.z < MIN_TEXT_DEPTH)
         return;
 
     SetDrawColour();
@@ -606,17 +587,12 @@ void CNNTextControl::Draw()
             m_CachedPlacementValid = false;
         if (!m_CachedPlacementValid)
         {
-            // x moves right by half of (box width - text width); the text width is widened as
-            // unsigned.
+            // x moves right by half of (box width - text width).
             m_CachedPlacementValid = true;
             TextWinProjectPoint(&world, &m_CachedX, &m_CachedY);
             int extent[2] = {0, 0};
             int const* const textExtent = m_FontString->GetExtent(extent);
-            double const textWidth =
-                (double)(unsigned)textExtent[0];
-            m_CachedX = (float)(
-                ((double)screenWidth - textWidth) * 0.5 +
-                (double)m_CachedX);
+            m_CachedX += (screenWidth - textExtent[0]) * 0.5f;
             m_CachedSurfaceWidth = g_RenderSurfaceWidth;
         }
         // Left-aligned at the cached point.
@@ -709,17 +685,9 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
             local.y = m_Height * 0.5f + local.y;
         }
         // Without WIN_POSITION_ADD_OFFSET, Offset itself is placed, not local.
-        Vector sum;
-        Vector const* source = &Offset;
-        if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
-        {
-            sum.x = local.x + Offset.x;
-            sum.y = local.y + Offset.y;
-            sum.z = local.z + Offset.z;
-            source = &sum;
-        }
-        Vector copy = {source->x, source->y, source->z};
-        CWinControl::SetPosition(&copy); // a direct base call
+        Vector const position =
+            (m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0 ? local + Offset : Offset;
+        CWinControl::SetPosition(&position); // a direct base call
         return 0;
     }
     case WIN_PROP_LIT:
@@ -760,8 +728,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t param2, uintptr_t param3
         if (param2 == 1)
         {
             m_Typewriter = true;
-            m_TypeInterval = (float)((double)(unsigned)param3 *
-                                              (double)SECONDS_PER_MILLISECOND);
+            m_TypeInterval = (unsigned)param3 * SECONDS_PER_MILLISECOND;
         }
         return 0;
     }
@@ -830,27 +797,21 @@ void CNNEditControl::Update()
     if (!m_Editable)
         return;
 
-    // The timer is stored as a float but compared at full precision; less or unordered skips.
-    double const sum = GetClientFrameTimeCapped() + (double)m_CursorTimer;
-    m_CursorTimer = (float)sum;
-    if (sum >= (double)EDIT_BLINK_SECONDS)
+    // One toggle per EDIT_BLINK_SECONDS owed.
+    m_CursorTimer += (float)GetClientFrameTimeCapped();
+    while (m_CursorTimer >= EDIT_BLINK_SECONDS)
     {
-        // One toggle per EDIT_BLINK_SECONDS owed.
-        do
+        m_CursorTimer -= EDIT_BLINK_SECONDS;
+        if (!m_CursorShown)
         {
-            m_CursorTimer = (float)((double)m_CursorTimer -
-                                             (double)EDIT_BLINK_SECONDS);
-            if (!m_CursorShown)
-            {
-                std::wstring const text = std::wstring(m_FontString->GetText()) + EDIT_CURSOR;
-                StoreText(text.c_str());
-                m_CursorShown = true;
-            }
-            else
-            {
-                RemoveCursor();
-            }
-        } while (m_CursorTimer >= EDIT_BLINK_SECONDS);
+            std::wstring const text = std::wstring(m_FontString->GetText()) + EDIT_CURSOR;
+            StoreText(text.c_str());
+            m_CursorShown = true;
+        }
+        else
+        {
+            RemoveCursor();
+        }
     }
 
     CNNTextControl::Update();

@@ -104,7 +104,7 @@ void LoadButtonMontage()
                 int tilesPerRow = DEFAULT_TILES_PER_ROW;
                 if (size > 0)
                     tilesPerRow = MONTAGE_TEXTURE_PIXELS / size;
-                step = (float)(1.0 / (double)tilesPerRow);
+                step = 1.0f / tilesPerRow;
                 u = 0.0f;
                 v = 0.0f;
             }
@@ -150,16 +150,13 @@ void LoadButtonMontage()
                 tile.Scale = scale;
                 g_ButtonMontageTiles.push_back(tile);
 
-                // The rounded sum is stored, the unrounded one tested against MONTAGE_ROW_END;
-                // only an ordered > moves to the next row.
-                double const nextU = (double)step + (double)u;
-                u = (float)nextU;
-                if (nextU > (double)MONTAGE_ROW_END)
+                // The next tile to the right, or the first one of the next row.
+                u += step;
+                if (u > MONTAGE_ROW_END)
                 {
                     u = 0.0f;
-                    double const nextV = (double)step + (double)v;
-                    v = (float)nextV;
-                    if (nextV > (double)MONTAGE_ROW_END)
+                    v += step;
+                    if (v > MONTAGE_ROW_END)
                         v = 0.0f;
                 }
             }
@@ -204,13 +201,10 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
     TextureFrame frame;
     DALib::g_TextureLib->GetTextureFrame(tile->Shape->Texture, 0, &frame);
 
-    double const inset = (double)s_IconTextureInset;
-    float const lowU = (float)((double)tile->u + inset);
-    float const lowV = (float)((double)tile->v + inset);
-    float const highU = (float)(
-        (double)tile->Step + (double)tile->u - inset);
-    float const highV = (float)(
-        (double)tile->Step + (double)tile->v - inset);
+    float const lowU = tile->u + s_IconTextureInset;
+    float const lowV = tile->v + s_IconTextureInset;
+    float const highU = tile->u + tile->Step - s_IconTextureInset;
+    float const highV = tile->v + tile->Step - s_IconTextureInset;
     switch (mode)
     {
     case MONTAGE_MIRROR_NONE:
