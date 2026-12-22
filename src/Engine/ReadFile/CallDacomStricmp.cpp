@@ -1,7 +1,4 @@
-// Wrapper around the stricmp that DACOM.DLL exports, kept in its own file so that the CRT's
-// declaration of stricmp does not clash with the import.
-//
-// UTFWalker.cpp calls CallDacomStricmp to reach DACOM's stricmp.
+// CallDacomStricmp, in a file of its own because the CRT also declares a stricmp.
 
 extern "C" __declspec(dllimport) int __cdecl stricmp(const char* left, const char* right);
 

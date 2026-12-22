@@ -1,6 +1,4 @@
-// CFileSystemBase: the shared part of the three file systems (reference count, root path,
-// the mapped file of an opened instance, the nested child and the IFileSystem slots they
-// share).
+// CFileSystemBase: the common part of the DOS and memory file systems and of UTF archives.
 //
 // Retail: ReadFile.dll.
 
@@ -12,8 +10,7 @@
 // Constants local to this file.
 namespace
 {
-    // m_LastError of a failure that has no Win32 error code: a short read, or a seek or position
-    // query on a file without a mapped view.
+    // The error of a short read, or of a seek or position query on a file that is not mapped.
     constexpr unsigned long UNSPECIFIED_FILE_ERROR = 0xFFFFFFFF;
 } // namespace
 
@@ -28,8 +25,7 @@ void CopyPath(char* dest, unsigned long destChars, const char* source)
     dest[destChars - 1] = '\0';
 }
 
-// Replace the last copied byte with NUL to strip the trailing separator.
-// The two-byte minimum preserves a lone root separator when space permits.
+// Copies a path without its trailing separator; "\" stays.
 int CopyClampedPathSuffix(char* out, unsigned long maxChars, const char* source)
 {
     unsigned long count = (unsigned long)(std::strlen(source));
@@ -49,14 +45,13 @@ bool IsJoinSeparator(char value)
     return value == '\\' || value == '/';
 }
 
-// Copy absolute paths directly. For relative paths, process leading dot components
-// against the root before copying the remaining text, which may be truncated.
+// Joins rel to root, unless rel is absolute. ".\" and "..\" at the start of rel are resolved. False
+// when ".." leaves the root or root is too long; a long rel is cut.
 bool JoinRoot(const char* root, const char* rel, char* out, long outChars)
 {
     if (outChars <= 2)
         return false;
 
-    // Absolute (leading separator or drive colon) -> strncpy.
     if (rel[0] != '\0' && (IsJoinSeparator(rel[0]) || rel[1] == ':'))
     {
         std::strncpy(out, rel, (size_t)outChars);
@@ -64,7 +59,6 @@ bool JoinRoot(const char* root, const char* rel, char* out, long outChars)
         return true;
     }
 
-    // Copy Root, failing once OutChars - 1 characters are used.
     long length = 0;
     char value = root[0];
     while (value != '\0')
@@ -76,7 +70,6 @@ bool JoinRoot(const char* root, const char* rel, char* out, long outChars)
         ++length;
     }
 
-    // Ensure one separator after the root (even for an empty root).
     char* cursor = out + length;
     if (cursor == out || !IsJoinSeparator(cursor[-1]))
     {
@@ -84,7 +77,6 @@ bool JoinRoot(const char* root, const char* rel, char* out, long outChars)
         cursor = cursor + 1;
     }
 
-    // Drop one leading ".\"; every leading ".." pops one directory.
     if (rel[0] == '.')
     {
         if (IsJoinSeparator(rel[1]))
@@ -104,14 +96,12 @@ bool JoinRoot(const char* root, const char* rel, char* out, long outChars)
         }
     }
 
-    // Ensure the separator again (the pop lands ON one).
     if (cursor == out || !IsJoinSeparator(cursor[-1]))
     {
         *cursor = '\\';
         cursor = cursor + 1;
     }
 
-    // strncpy the tail into what is left, or terminate here.
     const long remaining = (long)((out + outChars) - cursor);
     if (remaining > 1)
     {
@@ -143,7 +133,6 @@ CFileSystemBase::~CFileSystemBase()
     DeleteCriticalSection(&Lock);
 }
 
-// Release the previous file system before retaining its replacement.
 void CFileSystemBase::AttachNestedChild(IFileSystem* child)
 {
     if (m_NestedChild == child)
@@ -155,7 +144,7 @@ void CFileSystemBase::AttachNestedChild(IFileSystem* child)
         m_NestedChild->AddRef();
 }
 
-// Handle zero refers to the instance's own file.
+// Handle 0 is the instance's own file.
 unsigned long CFileSystemBase::NestedHandle(unsigned long handle) const
 {
     if (handle != 0)
@@ -176,7 +165,7 @@ IDAComponent* CFileSystemBase::FindInterface(const char* iid)
     return std::strcmp(iid, IID_IFileSystem) == 0 ? this : nullptr;
 }
 
-// Accept mapping tokens and separately opened files. The current file closes at teardown.
+// Closes a file or a mapping. The own file stays open until the instance is deleted.
 int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
 {
     const unsigned long current = (unsigned long)m_FileHandle;
@@ -204,8 +193,8 @@ int DACOM_API CFileSystemBase::CloseFile(unsigned long handle)
     return 1;
 }
 
-// Local short reads report the bytes copied and fail. An unknown local handle returns
-// the requested size without writing the byte count.
+// A short read copies what is there and fails. An unknown handle returns size and does not write
+// bytesRead.
 int DACOM_API CFileSystemBase::Read(unsigned long handle, void* buffer, unsigned long size,
                    unsigned long* bytesRead, const OVERLAPPED* overlapped)
 {
@@ -254,7 +243,7 @@ int DACOM_API CFileSystemBase::Write(unsigned long, const void*, unsigned long, 
     return 0;
 }
 
-// Local seeks require a mapped view. FILE_END measures the offset backwards from EOF.
+// Works only on a mapped file. With FILE_END a positive offset goes back from the end.
 int DACOM_API CFileSystemBase::SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
                      unsigned long origin)
 {
@@ -281,7 +270,6 @@ int DACOM_API CFileSystemBase::SeekFile(unsigned long handle, unsigned long offL
     }
     else if (origin == FILE_END)
     {
-        // Only a successful GetFileSize writes the high dword.
         unsigned long sizeHigh = 0;
         const unsigned long sizeLow =
             GetSize(handle, &sizeHigh);
@@ -342,7 +330,7 @@ int DACOM_API CFileSystemBase::GetFileTimes(unsigned long handle, FILETIME* crea
     return result;
 }
 
-// A local mapping token refers to an open file and can be closed separately.
+// The token is closed with CloseFile.
 int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned long security, unsigned long protect, unsigned long maxSizeHigh,
                      unsigned long maxSizeLow, unsigned long name)
 {
@@ -370,7 +358,7 @@ int DACOM_API CFileSystemBase::CreateMapping(unsigned long fileKey, unsigned lon
     return (int)token;
 }
 
-// A local token borrows the file's existing view at the low offset.
+// A pointer into the view of the whole file; offHigh is ignored.
 void* DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long access, unsigned long offHigh,
                                             unsigned long offLow, unsigned long byteCount)
 {
@@ -398,7 +386,6 @@ void* DACOM_API CFileSystemBase::MapFileView(unsigned long token, unsigned long 
     }
     if (found == nullptr)
     {
-        // An unknown token answers null like the other failures (deviations.md, guards).
         m_LastError = ERROR_INVALID_HANDLE;
         return nullptr;
     }
@@ -427,7 +414,7 @@ int DACOM_API CFileSystemBase::CreateNode(const char*, unsigned long)
     return 0;
 }
 
-// Return only the current directory suffix below the original root.
+// The path of the current folder below the folder the instance was opened with.
 int DACOM_API CFileSystemBase::GetCurrentPath(unsigned long maxChars, char* out)
 {
     if (m_FileInstance != 0)
@@ -447,7 +434,6 @@ int DACOM_API CFileSystemBase::GetCurrentPath(unsigned long maxChars, char* out)
     return 0;
 }
 
-// Replace the current directory while retaining the original root prefix length.
 int DACOM_API CFileSystemBase::OpenNode(const char* name)
 {
     if (m_FileInstance != 0)
@@ -467,7 +453,6 @@ int DACOM_API CFileSystemBase::OpenNode(const char* name)
         m_LastError = ERROR_BAD_PATHNAME;
         return 0;
     }
-    // Len >= 1: a successful join always holds one character.
     const size_t len = std::strlen(resolved);
     std::memcpy(m_RootPath, resolved, len + 1);
     if (!IsJoinSeparator(m_RootPath[len - 1]))
@@ -498,7 +483,7 @@ int DACOM_API CFileSystemBase::GetPathAttributes(const char* relPath)
     return (int)attr;
 }
 
-// A null descriptor retrieves the current handle. Otherwise open a separate file.
+// A null descriptor returns the handle of the own file.
 int DACOM_API CFileSystemBase::OpenByDesc(FileSystemDesc* desc)
 {
     if (desc == nullptr)
@@ -545,7 +530,7 @@ int DACOM_API CFileSystemBase::GetFilePosition(unsigned long handle, unsigned lo
     return (int)open->Pos;
 }
 
-// Return the path up to the original directory prefix, or the full path if unset.
+// The path of the folder the instance was opened with, or of the file.
 void DACOM_API CFileSystemBase::GetFileSysPath(char* out, unsigned long maxChars)
 {
     long count = (long)(std::strlen(m_RootPath)) + 1;
@@ -570,7 +555,7 @@ int DACOM_API CFileSystemBase::GetParentFileSystem(IFileSystem** out)
     return 0;
 }
 
-// Forward through nested file systems until the local lock protects the callback.
+// Uses the lock of the outermost file system.
 int DACOM_API CFileSystemBase::InvokeLockedCallback(unsigned long firstArgument,
                                                     unsigned long callback,
                                                     unsigned long secondArgument)
@@ -589,9 +574,7 @@ int DACOM_API CFileSystemBase::ResolvePath(char* dest, const char* src, unsigned
     return JoinRoot(m_RootPath + m_PathPrefix, src, dest, (long)destChars) ? 1 : 0;
 }
 
-// A nested instance closes its file through the parent and releases the parent twice.
-// A standalone instance closes all files and mapping tokens itself. Called only by the
-// destructor.
+// An instance in another file system closes its file there and releases both references to it.
 void CFileSystemBase::CloseMappedFile()
 {
     if (m_NestedChild != nullptr)
@@ -611,7 +594,7 @@ void CFileSystemBase::CloseMappedFile()
     }
 }
 
-// Keep the file open for ordinary reads even if the read-only mapping fails.
+// A file that cannot be mapped stays open for normal reads.
 HANDLE CFileSystemBase::InsertWin32File(const char* path, const FileSystemDesc* desc)
 {
     const HANDLE file = CreateFileA(path, desc->Access, desc->ShareMode,
@@ -648,7 +631,6 @@ bool CFileSystemBase::OpenWin32File(const char* path, const FileSystemDesc* desc
     const HANDLE opened = InsertWin32File(path, desc);
     if (opened == INVALID_HANDLE_VALUE)
         return false;
-    // The opened file becomes the instance's own file (handle 0).
     m_FileHandle = opened;
     return true;
 }
@@ -694,7 +676,7 @@ void CFileSystemBase::ReleaseOpenFile(DosOpenFile* open)
     delete open;
 }
 
-// Invalidate outstanding tokens without removing them so callers can still close them.
+// The tokens stay valid for CloseFile.
 void CFileSystemBase::DetachTokensFromOpen(const DosOpenFile* open)
 {
     const unsigned long count = (unsigned long)(m_MapTokens.size());

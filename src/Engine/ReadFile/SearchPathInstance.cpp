@@ -1,5 +1,4 @@
-// CSearchPathInstance: the SearchPath component, which tries a list of roots separated by
-// ';', and the opening of one root.
+// CSearchPathInstance: the SearchPath component, which tries a list of folders separated by ';'.
 //
 // Retail: ReadFile.dll.
 
@@ -11,7 +10,7 @@
 // Helpers local to this file.
 namespace
 {
-    // Split the path in place, keeping a UNC server and share together in the first component.
+    // Opens each folder of path in turn. "\\server\share" counts as one. Changes path.
     template <typename FFactoryType>
     bool OpenSearchPathEntry(FFactoryType* factory, char* path, IFileSystem** out)
     {
@@ -99,7 +98,7 @@ IDAComponent* CSearchPathInstance::FindInterface(const char* iid)
     return nullptr;
 }
 
-// Try nonempty slots in path order, returning the last failure if none succeeds.
+// The first folder that has the file wins.
 Genresult DACOM_API CSearchPathInstance::CreateInstance(ComponentDesc* desc, void** instance)
 {
     *instance = nullptr;
@@ -116,8 +115,7 @@ Genresult DACOM_API CSearchPathInstance::CreateInstance(ComponentDesc* desc, voi
     return result;
 }
 
-// Keep the path text for GetPath. Split a copy because opening each root
-// overwrites its separators.
+// Works on a copy, since opening a folder changes the text.
 int DACOM_API CSearchPathInstance::SetPath(const char* pathList)
 {
     if (pathList == nullptr)
@@ -131,8 +129,7 @@ int DACOM_API CSearchPathInstance::SetPath(const char* pathList)
     return 0;
 }
 
-// Skip empty segments. Allocate all slots at the end of the recursion and open
-// them in reverse order while preserving their original search order.
+// Opens the folders from the last to the first and returns their number. Empty entries are skipped.
 int CSearchPathInstance::SplitSearchPath(char* str, int depth)
 {
     char* segment = str;
@@ -159,13 +156,11 @@ int CSearchPathInstance::SplitSearchPath(char* str, int depth)
     return count;
 }
 
-// The slot is empty: SplitSearchPath fills the vector with nulls before it opens any slot.
 void CSearchPathInstance::OpenSearchPathSlot(size_t slot, char* segment)
 {
     OpenSearchPathEntry(g_Dacom, segment, &m_Children[slot]);
 }
 
-// The byte count includes the terminator even for a truncated path.
 // Retail: 0x06b77fc0
 int DACOM_API CSearchPathInstance::GetPath(char* dest, unsigned long maxChars)
 {

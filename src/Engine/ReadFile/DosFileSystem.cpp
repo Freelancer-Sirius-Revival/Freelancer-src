@@ -1,5 +1,4 @@
-// CDosFileSystem: the FileSystem component over Win32 files and directories, and its own
-// factory.
+// CDosFileSystem: the FileSystem component over Win32 files and folders.
 //
 // Retail: ReadFile.dll.
 
@@ -11,7 +10,7 @@
 // Helpers local to this file.
 namespace
 {
-    // Drop one trailing slash, write '\' there and return the prefix length.
+    // Ends path with '\' and returns the length without it.
     unsigned long SealDirectoryPathPrefix(char* path, unsigned long pathChars)
     {
         if (path == nullptr || pathChars < 2)
@@ -33,7 +32,7 @@ CDosFileSystem::CDosFileSystem()
     m_RootPath[1] = '\0';
 }
 
-// Only the singleton accepts a parent. Directory instances resolve paths under their root.
+// Only the registered factory accepts a parent. An open folder resolves paths below itself.
 // Retail: 0x06b74470
 Genresult DACOM_API CDosFileSystem::CreateInstance(ComponentDesc* desc, void** instance)
 {
@@ -48,12 +47,10 @@ Genresult DACOM_API CDosFileSystem::CreateInstance(ComponentDesc* desc, void** i
     Genresult result = GR_OK;
     void* created = nullptr;
 
-    // Only a null Path pointer is refused; "" resolves against the root.
     if (fsDesc->Path == nullptr)
         result = GR_GENERIC;
     else if (fsDesc->Access != GENERIC_READ || fsDesc->Creation != OPEN_EXISTING)
         result = GR_GENERIC;
-    // An instance already bound to a file cannot create.
     else if (m_FileInstance != 0)
         result = GR_GENERIC;
     else if (this == g_DosFactory)
@@ -73,7 +70,7 @@ void CDosFileSystem::AdoptDirectoryRoot(const char* path)
     m_PathPrefix = SealDirectoryPathPrefix(m_RootPath, sizeof(m_RootPath));
 }
 
-// Wrap the supplied parent handle or open a new file or directory by path.
+// Opens a file or folder by path, or takes over the parent's file handle in Extra.
 Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** created)
 {
     CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
@@ -81,7 +78,6 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
 
     if (fsDesc->Parent != nullptr)
     {
-        // The child is tested and gets the path.
         if (child == nullptr)
             return GR_GENERIC;
         child->AttachNestedChild(static_cast<IFileSystem*>(fsDesc->Parent));
@@ -110,14 +106,14 @@ Genresult CDosFileSystem::CreateOnSingleton(FileSystemDesc* fsDesc, void** creat
         }
     }
 
-    // GetLastError is reported on THIS, not the child.
     delete child;
     *created = nullptr;
     m_LastError = GetLastError();
     return GR_OPEN_FAILED;
 }
 
-// Open directories and explicit DOS files here. Let DACOM select the other file types.
+// Opens a folder, or a file when the descriptor asks for "DOS". Other files go back to DACOM, so
+// that the UTF factory is asked before the DOS one.
 Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
 {
     char resolved[0x105];
@@ -141,7 +137,6 @@ Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
     if (fsDesc->Implementation != nullptr && std::strcmp(fsDesc->Implementation, "DOS") == 0)
     {
         CDosFileSystem* child = new (std::nothrow) CDosFileSystem();
-        // Fails like the directory branch above.
         if (child == nullptr)
             return GR_GENERIC;
         if (!child->OpenWin32File(resolved, fsDesc))
@@ -150,7 +145,6 @@ Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
             m_LastError = GetLastError();
             return GR_OPEN_FAILED;
         }
-        // The root keeps fsDesc->Path as given, not the resolved path.
         child->SetRootFromPath(fsDesc->Path);
         child->SetAccessFlags(fsDesc->Access);
         child->SetFileInstance(1);
@@ -158,8 +152,6 @@ Genresult CDosFileSystem::CreateRelative(FileSystemDesc* fsDesc, void** created)
         return GR_OK;
     }
 
-    // Not a "DOS" file: DACOM picks another "FileSystem" factory with Parent = this;
-    // the field is cleared again afterwards.
     fsDesc->Parent = static_cast<IFileSystem*>(this);
     const Genresult result = g_Dacom->CreateInstance(fsDesc, created);
     fsDesc->Parent = nullptr;
@@ -174,8 +166,6 @@ int DACOM_API CDosFileSystem::FindFirst(const char* pattern, WIN32_FIND_DATAA* f
         return -1;
     }
     char resolved[0x105] = {};
-    // Searches when the join succeeds and treats INVALID_HANDLE_VALUE as the failure. The
-    // original inverts the join test, so a pattern that joins fails with 0xA1.
     if (!JoinRoot(m_RootPath, pattern, resolved, MAX_PATH))
     {
         m_LastError = ERROR_BAD_PATHNAME;

@@ -1,4 +1,4 @@
-// CMemFileSystem: the FileSystem component over a memory buffer, with its IDataBuffer face.
+// CMemFileSystem: the FileSystem component over a memory buffer.
 //
 // Retail: ReadFile.dll.
 
@@ -10,7 +10,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // CMemFileSystem::m_MemFlags: who owns the view and how it may grow.
     enum MemFileState
     {
         MEM_FILE_OWNS_VIEW = 0x1,     // the view is released with the file (ReleaseMemBuffer)
@@ -18,7 +17,7 @@ namespace
         MEM_FILE_VIRTUAL_ALLOC = 0x4, // the view came from VirtualAlloc (else malloc)
     };
 
-    // A growing view is rounded up to whole 4 KB pages after adding up to 64 KB of room.
+    // Added to a growing buffer before its size is cut to whole pages.
     constexpr unsigned long VIEW_GROWTH_ROOM = 0xFFFF;
     constexpr unsigned long VIEW_PAGE_MASK = 0xFFFFF000;
 } // namespace
@@ -26,8 +25,6 @@ namespace
 int InvokeDosRootLockedCall(unsigned long firstArgument, unsigned long callback,
                             unsigned long secondArgument)
 {
-    // Lock g_DosRootLock, call callback(firstArgument, secondArgument) unconditionally, unlock,
-    // return its result.
     typedef int(__stdcall* FLockedCallFn)(unsigned long, unsigned long);
     EnterCriticalSection(g_DosRootLock);
     const int result = ((FLockedCallFn)(callback))(firstArgument, secondArgument);
@@ -54,13 +51,12 @@ Genresult DACOM_API CMemFileSystem::CreateInstance(ComponentDesc*, void** instan
     return GR_GENERIC;
 }
 
-// Wrap a fixed caller buffer or copy the initial data into growable storage.
-// The creation mode decides whether the initial bytes count toward the file length.
+// Uses the caller's buffer, or copies it into one that can grow. Only with OPEN_EXISTING or
+// OPEN_ALWAYS is the data already part of the file; else the file starts empty.
 Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
 {
     if (desc->Parent != nullptr)
         return GR_INVALID_PARMS;
-    // "MEM" is compared case-sensitively.
     if (desc->Implementation == nullptr || std::strcmp(desc->Implementation, "MEM") != 0)
         return GR_GENERIC;
 
@@ -92,7 +88,6 @@ Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
 
     if (m_MappedView != nullptr)
     {
-        // OPEN_EXISTING or OPEN_ALWAYS: the initial bytes are the file's content.
         if (desc->Creation > CREATE_ALWAYS && desc->Creation < TRUNCATE_EXISTING)
             m_LogicalSize = m_AllocSize;
         if (source != nullptr && source != m_MappedView && m_AllocSize != 0)
@@ -115,8 +110,8 @@ void CMemFileSystem::ReleaseMemBuffer()
     }
 }
 
-// Consume leading dot components against the stored path. A failed parent step
-// still leaves the remaining suffix to append.
+// Joins srcArg to the stored path; ".\" and "..\" at its start are resolved. When ".." leaves the
+// path, the rest is still appended.
 int DACOM_API CMemFileSystem::ResolvePath(char* destArg, const char* srcArg,
                      unsigned long destCharsArg)
 {
@@ -183,8 +178,7 @@ int DACOM_API CMemFileSystem::GetFilePosition(unsigned long handle, unsigned lon
     return (int)m_MappedPos;
 }
 
-// A valid write returns success even if the buffer holds only part of the data.
-// bytesWritten reports how far the cursor advanced.
+// Returns 1 even when a fixed buffer or lack of memory cuts the data: check bytesWritten.
 int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, unsigned long size,
                      unsigned long* bytesWritten, const void* positionOverride)
 {
@@ -205,7 +199,6 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
         }
         else
         {
-            // Unsigned, wraps, no clamp.
             const unsigned long newSize = (end + VIEW_GROWTH_ROOM) & VIEW_PAGE_MASK;
             void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
             if (newView == nullptr)
@@ -233,7 +226,7 @@ int DACOM_API CMemFileSystem::Write(unsigned long handle, const void* buffer, un
     return 1;
 }
 
-// Set the logical length to the cursor even if allocation of a larger view fails.
+// Sets the length to the position, even when there is no memory for it.
 // Retail: 0x06b774b0
 int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
 {
@@ -243,7 +236,6 @@ int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
     {
         if ((m_MemFlags & MEM_FILE_FIXED_SIZE) != 0)
             return 0;
-        // Same round-up as Write.
         const unsigned long newSize = (m_MappedPos + VIEW_GROWTH_ROOM) & VIEW_PAGE_MASK;
         void* newView = VirtualAlloc(nullptr, newSize, MEM_COMMIT, PAGE_READWRITE);
         if (newView != nullptr)
@@ -262,7 +254,7 @@ int DACOM_API CMemFileSystem::SetEndOfFile(unsigned long)
     return 1;
 }
 
-// Clamp the cursor to the logical end. Short reads, including zero bytes, succeed.
+// A read at the end returns 1 with 0 bytes.
 int DACOM_API CMemFileSystem::Read(unsigned long handle, void* buffer, unsigned long size,
                    unsigned long* bytesRead, const OVERLAPPED* overlapped)
 {
@@ -278,7 +270,6 @@ int DACOM_API CMemFileSystem::Read(unsigned long handle, void* buffer, unsigned 
     unsigned long got = size;
     if (got > remain)
         got = remain;
-    // No checks on buffer or bytesRead.
     std::memcpy(buffer, static_cast<char*>(m_MappedView) + m_MappedPos, got);
     *bytesRead = got;
     m_MappedPos = m_MappedPos + got;
@@ -294,7 +285,7 @@ unsigned long DACOM_API CMemFileSystem::GetSize(unsigned long handle, unsigned l
     return m_LogicalSize;
 }
 
-// For FILE_END subtract the offset from capacity, even when the file is shorter.
+// With FILE_END offLow goes back from the end of the buffer, not of the file.
 // Retail: 0x06b77460
 int DACOM_API CMemFileSystem::SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
                      unsigned long origin)

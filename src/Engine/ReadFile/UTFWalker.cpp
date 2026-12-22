@@ -1,5 +1,5 @@
-// UTFWalker: reads the records of a UTF archive in place (either record layout), resolves
-// paths and handles, and runs the find slots with the archive's wildcard rules.
+// UTFWalker: reads the records of a UTF archive in place, resolves paths and handles, and
+// searches with wildcards.
 //
 // Retail: ReadFile.dll.
 
@@ -14,7 +14,8 @@
 // Helpers local to this file.
 namespace
 {
-    // Signed-byte folding also reads the 128 bytes preceding the primary table.
+    // The fold table for characters from 0x80 up; they are negative and index in front of the
+    // table.
     const unsigned char UTF_FOLD_BELOW_TABLE[128] = {
         0x62, 0x75, 0x69, 0x6C, 0x64, 0x73, 0x5C, 0x64, 0x61, 0x6C, 0x69, 0x62, 0x73, 0x5C, 0x64, 0x61,
         0x6C, 0x69, 0x62, 0x73, 0x2D, 0x62, 0x75, 0x69, 0x6C, 0x64, 0x5C, 0x62, 0x75, 0x69, 0x6C, 0x64,
@@ -38,7 +39,7 @@ namespace
         return (char)byte;
     }
 
-    // Recursive '*' / '?' matcher (UTF Find, not DOS FindFirst). No argument checks.
+    // Matches '*' and '?'.
     int MatchUTFStarQuestion(const char* name, const char* pattern)
     {
         char patternChar = *pattern;
@@ -81,8 +82,8 @@ namespace
         }
     }
 
-    // Supply an implicit .* for a pattern without a dot and a leading * for an extension
-    // alone. A name without an extension gains a trailing dot.
+    // A pattern without a dot matches every extension; one that starts with a dot matches every
+    // name.
     int MatchUTFWildcard(const char* name, const char* pattern)
     {
         char preparedPattern[264];
@@ -131,14 +132,11 @@ unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset)
 // Helpers local to this file.
 namespace
 {
-    // A packed UTF time (low word = DOS date, high word = DOS time) through
-    // DosDateTimeToFileTime; the BOOL result is ignored.
     void UTFPackedToFileTime(unsigned long packed, FILETIME* out)
     {
         DosDateTimeToFileTime((WORD)packed, (WORD)(packed >> 16), out);
     }
 
-    // The mask "*.*" with its terminator, read as one dword.
     constexpr unsigned long ALL_FILES_MASK = 0x002A2E2A;
 
     const char* FindUTFComponentEnd(const char* cursor)
@@ -171,7 +169,7 @@ UTFWalker::~UTFWalker()
     }
 }
 
-// Borrow the tree and string table in place. Small records use the archive file times.
+// Small records have no times of their own; they get those of the file.
 bool UTFWalker::InitializeArchiveView(HANDLE file, const void* mapView, unsigned long mapSize)
 {
     if (!m_LargeNodes &&
@@ -206,7 +204,6 @@ int UTFWalker::GetAttributes(const char* path, const UTFHandle* base) const
     return IsDirectoryRecord(node) ? FILE_ATTRIBUTE_DIRECTORY : 0;
 }
 
-// Check list membership only. A released handle still occupies its slot.
 // Retail: 0x06b717a0
 bool UTFWalker::IsValidHandle(unsigned long value) const
 {
@@ -230,7 +227,6 @@ UTFHandle* UTFWalker::HandleFromValue(unsigned long value)
     return reinterpret_cast<UTFHandle*>(value);
 }
 
-// A find ID selects its last match directly and bypasses path lookup.
 UTFHandle* UTFWalker::Open(const char* path, const UTFHandle* base, unsigned long findID)
 {
     const unsigned char* node = nullptr;
@@ -252,7 +248,6 @@ UTFHandle* UTFWalker::Open(const char* path, const UTFHandle* base, unsigned lon
     return AllocHandle(node);
 }
 
-// Make the entry reusable without removing it from the list.
 // Retail: 0x06b719b0
 void UTFWalker::CloseHandle(UTFHandle* handle)
 {
@@ -263,8 +258,7 @@ void UTFWalker::CloseHandle(UTFHandle* handle)
     }
 }
 
-// Only the last path component is a search mask. Resolve the directory once and keep the
-// enumeration state in a slot for subsequent matches.
+// Only the last part of pattern is a mask.
 int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHandle* base)
 {
     const unsigned char* node = base != nullptr ? base->Node : m_RootHandle->Node;
@@ -283,7 +277,6 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHa
         mask = lastSeparator + 1;
         if (lastSeparator != pattern)
         {
-            // Named UB: the directory part is cut at the buffer's end.
             char directory[MAX_PATH];
             size_t length = (size_t)(lastSeparator - pattern);
             if (length > sizeof(directory) - 1)
@@ -309,7 +302,6 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHa
         first = root + ReadUTFDword(node, UTF_LARGE_CHILD_OR_DATA);
     else
     {
-        // A zero pointer sum returns -1 without setting m_LastError.
         if ((unsigned long)root + ReadUTFDword(node, UTF_SMALL_CHILD_OR_DATA) == 0)
             return -1;
         first = root + ReadUTFDword(node, UTF_SMALL_CHILD_OR_DATA);
@@ -357,7 +349,7 @@ int UTFWalker::FindFirst(const char* pattern, WIN32_FIND_DATAA* out, const UTFHa
     return (int)id;
 }
 
-// Save the match for Open before advancing the cursor. The root marks the end of the list.
+// The match is kept for Open.
 bool UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
 {
     UTFFindSlot* slot = SlotFromID(id);
@@ -393,7 +385,6 @@ bool UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
     const unsigned char* record = slot->Next;
     if (m_LargeNodes)
     {
-        // Raw flags, the packed times and the size from the record.
         out->dwFileAttributes = ReadUTFDword(record, UTF_LARGE_FLAGS);
         UTFPackedToFileTime(ReadUTFDword(record, UTF_LARGE_CREATION_TIME), &out->ftCreationTime);
         UTFPackedToFileTime(ReadUTFDword(record, UTF_LARGE_ACCESS_TIME), &out->ftLastAccessTime);
@@ -405,8 +396,6 @@ bool UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
     }
     else
     {
-        // Directory bit << 4, the archive's times, the record's size for files and 0 for
-        // directories.
         const bool directory = (ReadUTFDword(record, UTF_SMALL_NAME) >> UTF_SMALL_DIRECTORY_SHIFT) != 0;
         out->dwFileAttributes = directory ? FILE_ATTRIBUTE_DIRECTORY : 0u;
         out->ftCreationTime = m_ArchiveTimes[ARCHIVE_TIME_CREATION];
@@ -417,7 +406,6 @@ bool UTFWalker::FindNext(unsigned long id, WIN32_FIND_DATAA* out)
         out->dwReserved0 = 0;
         out->dwReserved1 = 0;
     }
-    // Named UB: the name copy stops at MAX_PATH.
     const char* name = RecordName(record);
     unsigned long length = 0;
     while (name[length] != '\0' && length < MAX_PATH - 1)
@@ -444,7 +432,6 @@ bool UTFWalker::FindClose(unsigned long id)
     return true;
 }
 
-// Small records share the archive times. Large records carry their own packed DOS times.
 bool UTFWalker::GetFileTimes(const UTFHandle* handle, FILETIME* creation, FILETIME* access,
                              FILETIME* write) const
 {
@@ -496,7 +483,6 @@ const unsigned char* UTFWalker::ResolveBase(const UTFHandle* base) const
     return node;
 }
 
-// Large records link siblings by offset. Small records store siblings consecutively.
 const unsigned char* UTFWalker::FindChild(const char* name, const unsigned char* directory) const
 {
     const unsigned char* root = m_RootHandle->Node;
@@ -523,7 +509,7 @@ const unsigned char* UTFWalker::FindChild(const char* name, const unsigned char*
     return nullptr;
 }
 
-// Skip one leading separator and descend from the supplied node even for rooted paths.
+// Starts at node, also when path begins with a separator.
 const unsigned char* UTFWalker::WalkPath(const unsigned char* node, const char* path) const
 {
     const char* cursor = path;
@@ -553,7 +539,7 @@ const unsigned char* UTFWalker::WalkPath(const unsigned char* node, const char* 
     }
 }
 
-// Reuse a released list entry before appending a new one. Handle addresses stay stable.
+// Reuses a closed handle. The addresses of handles do not change.
 UTFHandle* UTFWalker::AllocHandle(const unsigned char* node)
 {
     if (m_FreeCount != 0)
@@ -593,7 +579,6 @@ UTFFindSlot* UTFWalker::SlotFromID(unsigned long id)
     return &block->Slots[index];
 }
 
-// Both layouts use the root as the end marker. Small records also track a remaining count.
 void UTFWalker::AdvanceSlot(UTFFindSlot* slot) const
 {
     if (m_LargeNodes)
