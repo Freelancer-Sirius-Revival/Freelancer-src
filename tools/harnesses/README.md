@@ -78,11 +78,11 @@ Times of one run of `pass full`, without the waits for locks. `smoke` has the ti
 |---|---|---|
 | `quick` | 1 | 18 s |
 | `smoke` | 6 | about 95 s |
-| `crash` | 12 | 73 s |
+| `crash` | 13 | 72 s |
 | `missions` | 16 | 106 s |
 | `settings` | 17 | 192 s |
-| `mp` | 17 | 733 s |
-| `full` | 62 | 1,014 s |
+| `mp` | 18 | 809 s |
+| `full` | 64 | about 1,100 s |
 | `engine` | 4 | 18 s |
 | `compat` | 1 | 55 to 66 s; the first run also copies the original installation |
 
@@ -509,7 +509,7 @@ The head comment of a scenario file says what it tests, what a failure means and
 | `decompext_*.ini`, `space_light_count_4.ini` | Loading of `decomp_extended.ini` (`docs/ini/decomp_extended.md`). |
 | `plugin_*.ini`, `console_*.ini` | Plugin interface (`src/include/Decomp/Plugin.h`) and single player console (`plugins/console/`). |
 | `options_timing.ini` | Time to open the Options screen and change its page. |
-| `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, report checks, ship purchases, connection limits. |
+| `mp_*.ini` | Sessions with FLServer on this machine: join, trade, launch, dock, position reports, missiles, turret fire, a gun that is shot off, report checks, ship purchases, connection limits. |
 | `compat_original_server.ini` | The decomp's client on the original game's server. |
 | `scene_*.ini`, `space_flight_video.ini`, `space_frame_dissect.ini`, `space_save_pilot.ini`, `menu_rp9_wireframe.ini` | Pictures and clips of the guides. |
 | `space_light_count.ini` | Lights per object above the original's limit of four. |
