@@ -1328,8 +1328,7 @@ StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, ch
         }
         else if (reader.IsValue("max_LOD"))
         {
-            m_MaxLOD =
-                (unsigned)reader.GetValueFloat(0);
+            m_MaxLOD = std::max<int>((int)reader.GetValueFloat(0), 0);
         }
     });
 

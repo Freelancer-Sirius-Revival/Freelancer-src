@@ -610,6 +610,14 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
         dir.z = (float)ValueNum(value, 2);
         dir.y = (float)ValueNum(value, 1);
         dir.x = (float)ValueNum(value, 0);
+        if (!(Length(dir) > 0.0f))
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: [LightSource] direction = %s has no length; the line is "
+                    "left out\n",
+                    __FILE__, __LINE__, value);
+            return true;
+        }
         dir = Normalize(dir);
         if (m_Type != LIGHT_POINT)
         {

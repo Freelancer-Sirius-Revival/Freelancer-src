@@ -358,13 +358,16 @@ bool EffectArch::ParseValue(INIReader* reader)
     if (reader->IsValue("effect_type"))
     {
         int const typeIndex = EffectTypeIndexFromName(reader->GetValueString());
-        EffectType = typeIndex;
         if (typeIndex == EFFECT_TYPE_COUNT)
         {
-            g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", __FILE__, __LINE__,
-                  "unknown effect type");
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s: [Effect] %s has the unknown effect type %s; the line "
+                    "is left out\n",
+                    __FILE__, __LINE__, reader->GetFileName(), EffectArchNickname(this),
+                    reader->GetValueString());
             return true;
         }
+        EffectType = typeIndex;
         EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
         if (info == nullptr)
         {
