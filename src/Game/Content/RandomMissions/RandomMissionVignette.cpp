@@ -127,10 +127,9 @@ namespace
     // Retail: 0x06f90b40
     bool RmHasUnspawnedGroup(std::vector<RmShipGroup> const* groups)
     {
-        for (std::vector<RmShipGroup>::const_iterator it = groups->begin(); it != groups->end();
-             ++it)
+        for (RmShipGroup const& group : *groups)
         {
-            if (it->Required && !it->Spawned)
+            if (group.Required && !group.Spawned)
                 return true;
         }
         return false;
@@ -198,10 +197,9 @@ bool CRmShipCountTrigger::OnArmed(CSMEventData const* event, int const& state)
 int CRmShipCountTrigger::CountAlive()
 {
     int count = 0;
-    for (std::list<CRmSpawnRecord*>::iterator it = m_Records->Records.begin();
-         it != m_Records->Records.end(); ++it)
+    for (CRmSpawnRecord* record : m_Records->Records)
     {
-        if ((*it)->Hostile && (*it)->State == RM_RECORD_ALIVE)
+        if (record->Hostile && record->State == RM_RECORD_ALIVE)
             ++count;
     }
     return count;
@@ -238,12 +236,11 @@ bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
     ObjectDamagedMessage const* damage =
         static_cast<ObjectDamagedMessage const*>(controller->DataPtr);
     CRmSpawnRecord* record = nullptr;
-    for (std::list<CRmSpawnRecord*>::iterator it = m_Records->Records.begin();
-         it != m_Records->Records.end(); ++it)
+    for (CRmSpawnRecord* spawnRecord : m_Records->Records)
     {
-        if ((*it)->ObjectID == damage->ObjID)
+        if (spawnRecord->ObjectID == damage->ObjID)
         {
-            record = *it;
+            record = spawnRecord;
             break;
         }
     }
@@ -276,10 +273,8 @@ bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
 int CRmShipHealthTrigger::GetLowestHealth()
 {
     int lowest = -1;
-    for (std::list<CRmSpawnRecord*>::iterator it = m_Records->Records.begin();
-         it != m_Records->Records.end(); ++it)
+    for (CRmSpawnRecord* record : m_Records->Records)
     {
-        CRmSpawnRecord* const record = *it;
         if (!record->Hostile || record->State != RM_RECORD_ALIVE)
             continue;
         if (static_cast<CRmShipRecord*>(record)->Kind != m_Kind)
@@ -308,15 +303,13 @@ void CRmVignetteMachine::ClearShipTargets()
     RemoveObjective(RM_OBJ_KILL_SHIPS);
     RemoveObjective(RM_OBJ_KILL_BIG_SHIPS);
     CRmRecordList flagged = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
-    for (std::list<CRmSpawnRecord*>::iterator it = flagged.Records.begin();
-         it != flagged.Records.end(); ++it)
+    for (CRmSpawnRecord* flaggedRecord : flagged.Records)
     {
-        CRmSpawnRecord* const record = m_Ships->Records.FindByID((*it)->ObjectID);
+        CRmSpawnRecord* const record = m_Ships->Records.FindByID(flaggedRecord->ObjectID);
         record->Flags = 0;
         std::vector<CContentPlayerState*>* players = GetMissionPlayers();
-        for (std::vector<CContentPlayerState*>::iterator player = players->begin();
-             player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), record->ObjectID, MARK_OBJ_UNMARK);
+        for (CContentPlayerState* player : *players)
+            pub::Player::MarkObj(player->GetPlayerID(), record->ObjectID, MARK_OBJ_UNMARK);
     }
 }
 
@@ -327,15 +320,13 @@ void CRmVignetteMachine::ClearSolarTargets()
     RemoveObjective(RM_OBJ_KILL_BIG_SOLAR);
     RemoveObjective(RM_OBJ_KILL_OTHER_SOLARS);
     CRmRecordList flagged = m_Solars->Query(RM_SOLAR_NONE, RM_RECORD_ALIVE, RM_RECORD_FLAG_TARGET);
-    for (std::list<CRmSpawnRecord*>::iterator it = flagged.Records.begin();
-         it != flagged.Records.end(); ++it)
+    for (CRmSpawnRecord* flaggedRecord : flagged.Records)
     {
-        CRmSpawnRecord* const record = m_Solars->Records.FindByID((*it)->ObjectID);
+        CRmSpawnRecord* const record = m_Solars->Records.FindByID(flaggedRecord->ObjectID);
         record->Flags = 0;
         std::vector<CContentPlayerState*>* players = GetMissionPlayers();
-        for (std::vector<CContentPlayerState*>::iterator player = players->begin();
-             player != players->end(); ++player)
-            pub::Player::MarkObj((*player)->GetPlayerID(), record->ObjectID, MARK_OBJ_UNMARK);
+        for (CContentPlayerState* player : *players)
+            pub::Player::MarkObj(player->GetPlayerID(), record->ObjectID, MARK_OBJ_UNMARK);
     }
 }
 
@@ -370,10 +361,9 @@ void CRmVignetteMachine::SpawnGroupWithTriggers(unsigned int serial, CRmShipComp
     {
         bool defensive = false;
         bool big = false;
-        for (std::list<CRmSpawnRecord*>::iterator it = members.Records.begin();
-             it != members.Records.end(); ++it)
+        for (CRmSpawnRecord* member : members.Records)
         {
-            RmShipKind const kind = static_cast<CRmShipRecord*>(*it)->Kind;
+            RmShipKind const kind = static_cast<CRmShipRecord*>(member)->Kind;
             if (kind == RM_SHIP_KIND_DEFENSIVE)
                 defensive = true;
             else if (kind == RM_SHIP_KIND_BIG)
@@ -477,12 +467,11 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
 
     // The first member flagged as a target (RM_RECORD_FLAG_TARGET).
     CRmShipRecord* flagged = nullptr;
-    for (std::list<CRmSpawnRecord*>::iterator it = members->Records.begin();
-         it != members->Records.end(); ++it)
+    for (CRmSpawnRecord* member : members->Records)
     {
-        if (((*it)->Flags & RM_RECORD_FLAG_TARGET) != 0)
+        if ((member->Flags & RM_RECORD_FLAG_TARGET) != 0)
         {
-            flagged = static_cast<CRmShipRecord*>(*it);
+            flagged = static_cast<CRmShipRecord*>(member);
             break;
         }
     }
@@ -951,12 +940,11 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
     }
     m_AreaRadius = g_RmCombatAreaRadius;
     std::vector<CContentPlayerState*>* players = m_Mission->GetPlayerStates();
-    for (std::vector<CContentPlayerState*>::iterator it = players->begin(); it != players->end();
-         ++it)
+    for (CContentPlayerState* player : *players)
     {
-        if ((*it)->GetShipObject() == nullptr)
+        if (player->GetShipObject() == nullptr)
             continue;
-        SendSystemConversations((*it)->GetPlayerID(), (*it)->GetSystemRecord()->GetSystemID());
+        SendSystemConversations(player->GetPlayerID(), player->GetSystemRecord()->GetSystemID());
     }
     return true;
 }
@@ -1180,10 +1168,9 @@ void CRmVignetteMachine::SendShipsToMainBattle()
         ->SetDestination(RmMainBattleCenter(m_VignetteOffer.Get()), GOTO_MAIN_BATTLE_RANGE, -1.0f, 0,
                          false, true);
     CRmRecordList alive = m_Ships->Query(RM_SHIP_KIND_NONE, RM_RECORD_ALIVE, 0);
-    for (std::list<CRmSpawnRecord*>::iterator it = alive.Records.begin();
-         it != alive.Records.end(); ++it)
+    for (CRmSpawnRecord* record : alive.Records)
     {
-        CContentNpcShip* const ship = (*it)->NpcShip;
+        CContentNpcShip* const ship = record->NpcShip;
         RemoveFromFormation(ship);
         ship->CancelDirectives();
         ship->AddDirective(stayInRange.Pointer);
@@ -1206,11 +1193,10 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
         Vector const* centerPtr = RmMainBattleCenter(m_VignetteOffer.Get());
         Vector const center = *centerPtr;
         Vector const old = m_Position;
-        for (std::vector<CRmObjective*>::iterator it = m_ActiveObjectives.begin();
-             it != m_ActiveObjectives.end(); ++it)
+        for (CRmObjective* objective : m_ActiveObjectives)
         {
             Vector at;
-            if (!(*it)->GetPosition(&at))
+            if (!objective->GetPosition(&at))
                 continue;
             double const dx = (double)at.x - (double)old.x;
             if (!(dx * dx <= 1.0))
@@ -1221,7 +1207,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
             double const dz = (double)at.z - (double)old.z;
             if (!(dz * dz <= 1.0))
                 continue;
-            (*it)->SetPosition(center);
+            objective->SetPosition(center);
         }
         m_Position = center;
         if (m_VignetteOffer->TargetShips.Active)

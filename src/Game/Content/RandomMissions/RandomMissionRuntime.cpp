@@ -179,8 +179,8 @@ FmtStr* CRmParamText::Build(IRmTextParamSource* source)
         return &m_Text;
 
     m_Text.BeginMadLib((unsigned int)StrID);
-    for (std::vector<RmTextParam>::iterator param = m_Params.begin(); param != m_Params.end(); ++param)
-        source->GetTextParam(*param, &m_Text);
+    for (RmTextParam param : m_Params)
+        source->GetTextParam(param, &m_Text);
     return &m_Text;
 }
 
@@ -290,9 +290,9 @@ CGcsCloneableLine* CRmLine::Clone()
 void CRmConversationBase::CloneLines()
 {
     std::vector<CGcsLine*> copies;
-    for (std::vector<CGcsLine*>::iterator it = m_Lines.begin(); it != m_Lines.end(); ++it)
+    for (CGcsLine* line : m_Lines)
     {
-        CGcsLine* const copy = static_cast<CGcsCloneableLine*>(*it)->Clone();
+        CGcsLine* const copy = static_cast<CGcsCloneableLine*>(line)->Clone();
         copies.insert(copies.end(), 1, copy);
     }
     m_Lines = copies;
@@ -304,9 +304,9 @@ bool CRmConversation::IsValid()
 {
     if (!m_Ready)
         return false;
-    for (std::vector<CGcsLine*>::iterator it = m_Lines.begin(); it != m_Lines.end(); ++it)
+    for (CGcsLine* line : m_Lines)
     {
-        if (!(*it)->CanPlay())
+        if (!line->CanPlay())
             return false;
     }
     return true;
@@ -354,13 +354,12 @@ void CRmConversation::SetDelay(float delay)
 // Retail: 0x06f89230
 CRmObjectiveMap::~CRmObjectiveMap()
 {
-    for (std::map<int, CRmParamText*>::iterator it = Objectives.begin(); it != Objectives.end();
-         ++it)
+    for (auto& [key, objective] : Objectives)
     {
-        if (it->second != nullptr)
+        if (objective != nullptr)
         {
-            delete it->second;
-            it->second = nullptr;
+            delete objective;
+            objective = nullptr;
         }
     }
 }
@@ -449,10 +448,9 @@ void CRmVignetteOffer::ReleaseTargetName()
         for (std::vector<RmShipGroup>::const_iterator group = groups->begin();
              group != groups->end() && !found; ++group)
         {
-            for (std::vector<CRmShipSpawn>::const_iterator ship = group->Ships.begin();
-                 ship != group->Ships.end(); ++ship)
+            for (CRmShipSpawn const& ship : group->Ships)
             {
-                if (ship->TargetName != nullptr)
+                if (ship.TargetName != nullptr)
                 {
                     keep = group->Spawned;
                     found = true;
@@ -493,19 +491,16 @@ void CRmVignetteOffer::CountCriticalLoot(std::vector<RmShipGroup> const* groups,
                                          RmCriticalLoot const** outLoot,
                                          int* outCount) const
 {
-    for (std::vector<RmShipGroup>::const_iterator group = groups->begin();
-         group != groups->end(); ++group)
+    for (RmShipGroup const& group : *groups)
     {
-        for (std::vector<CRmShipSpawn>::const_iterator ship = group->Ships.begin();
-             ship != group->Ships.end(); ++ship)
+        for (CRmShipSpawn const& ship : group.Ships)
         {
-            for (std::vector<RmLootSpawn>::const_iterator loot = ship->Loot.begin();
-                 loot != ship->Loot.end(); ++loot)
+            for (RmLootSpawn const& loot : ship.Loot)
             {
-                if (loot->Kind != RM_LOOT_CRITICAL)
+                if (loot.Kind != RM_LOOT_CRITICAL)
                     continue;
-                *outLoot = loot->CriticalLoot;
-                *outCount += loot->Info.Units;
+                *outLoot = loot.CriticalLoot;
+                *outCount += loot.Info.Units;
                 if (*outCount > 1)
                     break;
             }
@@ -526,12 +521,11 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
     {
     case RM_TEXT_PARAM_BIG_SOLAR:
     {
-        for (std::list<RmSolarSpawn>::const_iterator solar = Solars.Solars.begin();
-             solar != Solars.Solars.end(); ++solar)
+        for (RmSolarSpawn const& solar : Solars.Solars)
         {
-            if (solar->SolarType == RM_SOLAR_BIG)
+            if (solar.SolarType == RM_SOLAR_BIG)
             {
-                out->AppendInstallation(solar->Arch->StringID);
+                out->AppendInstallation(solar.Arch->StringID);
                 return true;
             }
         }
@@ -541,13 +535,13 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
     {
         int count = 0;
         RmKillableSolar const* arch = nullptr;
-        for (std::list<RmSolarSpawn>::const_iterator solar = Solars.Solars.begin();
-             solar != Solars.Solars.end(); ++solar)
+        for (RmSolarSpawn const& solar : Solars.Solars)
         {
-            if (solar->SolarType != RM_SOLAR_DEFENSIVE && solar->SolarType != RM_SOLAR_KILLABLE_NEUTRAL)
+            if (solar.SolarType != RM_SOLAR_DEFENSIVE &&
+                solar.SolarType != RM_SOLAR_KILLABLE_NEUTRAL)
                 continue;
 
-            arch = solar->Arch;
+            arch = solar.Arch;
             ++count;
             if (count > 1)
             {
@@ -570,16 +564,14 @@ bool CRmVignetteOffer::GetTextParam(RmTextParam param, FmtStr* out)
             CountCriticalLoot(&Ships.Groups, &loot, &count);
             if (count <= 1)
             {
-                for (std::list<RmSolarSpawn>::const_iterator solar = Solars.Solars.begin();
-                     solar != Solars.Solars.end(); ++solar)
+                for (RmSolarSpawn const& solar : Solars.Solars)
                 {
-                    for (std::vector<RmLootSpawn>::const_iterator it = solar->Loot.begin();
-                         it != solar->Loot.end(); ++it)
+                    for (RmLootSpawn const& lootSpawn : solar.Loot)
                     {
-                        if (it->Kind != RM_LOOT_CRITICAL)
+                        if (lootSpawn.Kind != RM_LOOT_CRITICAL)
                             continue;
-                        count += it->Info.Units;
-                        loot = it->CriticalLoot;
+                        count += lootSpawn.Info.Units;
+                        loot = lootSpawn.CriticalLoot;
                         if (count > 1)
                             break;
                     }

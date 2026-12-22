@@ -129,17 +129,15 @@ namespace
         WeightedVector<unsigned int> const* population = nullptr;
         pub::Zone::GetPopulation(zoneID, population);
         unsigned int const offerGroupID = (unsigned int)offerGroup;
-        for (std::vector<std::pair<unsigned int, float>>::const_iterator it =
-                 population->Items.begin();
-             it != population->Items.end(); ++it)
+        for (auto const& [groupID, weight] : population->Items)
         {
-            if (IsExcludedEnemyGroup(it->first))
+            if (IsExcludedEnemyGroup(groupID))
                 continue;
             // 0 when GetReputation fails (-4, unknown group).
             float feeling = 0.0f;
-            pub::Reputation::GetReputation(offerGroupID, it->first, feeling);
+            pub::Reputation::GetReputation(offerGroupID, groupID, feeling);
             if (feeling < REP_NEUTRAL_HOSTILE || feeling == REP_NEUTRAL_HOSTILE)
-                AppendUnique(outGroups, it->first);
+                AppendUnique(outGroups, groupID);
         }
     }
 
@@ -177,8 +175,8 @@ CRandomMissionData::~CRandomMissionData()
         if (it != g_RmObjectiveZones.end())
             g_RmObjectiveZones.erase(it);
     }
-    for (std::list<CRmOffer*>::iterator it = Offers.begin(); it != Offers.end(); ++it)
-        (*it)->Release();
+    for (CRmOffer* offer : Offers)
+        offer->Release();
 }
 
 // Save the seed so FinalizeMission can repeat the tree walk on load.
@@ -407,10 +405,8 @@ void CRandomMissionLoader::CollectZonesAlongTradeLanes(unsigned int playerID,
 
     std::vector<TradeLane*> lanes;
     system->FindTradeLanesNear(position, range * s_RmZoneRangeScale, &lanes);
-    for (std::vector<TradeLane*>::iterator laneIt = lanes.begin(); laneIt != lanes.end();
-         ++laneIt)
+    for (TradeLane const* lane : lanes)
     {
-        TradeLane const* lane = *laneIt;
         Vector const& start = lane->StartPosition;
         Vector const& end = lane->EndPosition;
         // Each difference is stored as a float; the sums of squares (z, y, x order) are
@@ -635,10 +631,9 @@ unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector co
         CRmZoneEnumerator enumerator;
         unsigned int systemID = system->GetSystemID();
         pub::System::EnumerateZones(systemID, enumerator);
-        for (std::vector<unsigned int>::iterator it = enumerator.Zones.begin();
-             it != enumerator.Zones.end(); ++it)
+        for (unsigned int zoneID : enumerator.Zones)
         {
-            CollectHostileGroups(*it, offerGroup, &groups);
+            CollectHostileGroups(zoneID, offerGroup, &groups);
         }
     }
 

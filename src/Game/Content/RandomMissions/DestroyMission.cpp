@@ -200,10 +200,8 @@ unsigned int CDestroyMission::GetReasonIDs(RmFailReason reason)
 // Retail: 0x06ef0100
 void CDestroyMission::CreateRuntimeMachines()
 {
-    for (std::list<CRmOffer*>::iterator it = m_MissionData->Offers.begin();
-         it != m_MissionData->Offers.end(); ++it)
+    for (CRmOffer* offer : m_MissionData->Offers)
     {
-        CRmOffer* const offer = *it;
         CRmRuntimeMachine* machine = nullptr;
         offer->Mission = this;
         CreateRmRuntimeMachine(offer, &machine);

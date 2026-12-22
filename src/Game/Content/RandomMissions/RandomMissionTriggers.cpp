@@ -183,10 +183,8 @@ bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
     if (state != RM_TRIGGER_ARMED ||
         !IsRmControllerEvent(event, pub::Controller::Message::HEARTBEAT))
         return false;
-    for (std::vector<CContentPlayerState*>::const_iterator it = m_Players->begin();
-         it != m_Players->end(); ++it)
+    for (CContentPlayerState* player : *m_Players)
     {
-        CContentPlayerState* const player = *it;
         if (player->GetShipObject() == nullptr || player->GetSystemRecord()->GetSystemID() != m_SystemID)
             continue;
         if (RmTriggerDistanceSq(player, m_Center) <= (double)m_RadiusSq)
@@ -256,10 +254,8 @@ bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& sta
     // Squared distance (100 km) within which a ship outside the radius can be the activator.
     constexpr double ACTIVATOR_RANGE_SQ = 1.0e10;
     CContentPlayerState* last = nullptr;
-    for (std::vector<CContentPlayerState*>::const_iterator it = m_Players->begin();
-         it != m_Players->end(); ++it)
+    for (CContentPlayerState* player : *m_Players)
     {
-        CContentPlayerState* const player = *it;
         if (player->GetShipObject() == nullptr || player->GetSystemRecord()->GetSystemID() != m_SystemID)
             continue;
         double const distanceSq = RmTriggerDistanceSq(player, m_Center);

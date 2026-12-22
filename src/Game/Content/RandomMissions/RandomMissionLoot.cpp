@@ -56,16 +56,15 @@ namespace
         if (it == g_RmBonusLoot.end())
             return;
         std::vector<RmBonusLootEntry> const& records = it->second;
-        for (std::vector<RmBonusLootEntry>::const_iterator record = records.begin();
-             record != records.end(); ++record)
+        for (RmBonusLootEntry const& record : records)
         {
-            if (!((record->DifficultyMin < difficulty || record->DifficultyMin == difficulty) &&
-                (difficulty < record->DifficultyMax || difficulty == record->DifficultyMax)))
+            if (!((record.DifficultyMin < difficulty || record.DifficultyMin == difficulty) &&
+                (difficulty < record.DifficultyMax || difficulty == record.DifficultyMax)))
                 continue;
 
             RmBonusLootCandidate candidate;
-            candidate.Record = &*record;
-            candidate.Weight = record->Weight;
+            candidate.Record = &record;
+            candidate.Weight = record.Weight;
             candidates->push_back(candidate);
         }
     }
@@ -136,12 +135,11 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
     }
 
     // Inserts or finds the faction entry, then appends the record.
-    for (std::vector<unsigned int>::const_iterator it = factions.begin(); it != factions.end();
-         ++it)
+    for (unsigned int faction : factions)
     {
         std::pair<std::map<unsigned int, std::vector<RmBonusLootEntry>>::iterator, bool> inserted =
             g_RmBonusLoot.insert(std::map<unsigned int, std::vector<RmBonusLootEntry>>::value_type(
-                *it, std::vector<RmBonusLootEntry>()));
+                faction, std::vector<RmBonusLootEntry>()));
         inserted.first->second.push_back(record);
     }
 }
@@ -193,10 +191,9 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
 
     // x87: the sum is kept in double, rounded to float only for the target.
     double sum = 0.0;
-    for (std::vector<RmBonusLootCandidate>::const_iterator it = candidates.begin();
-         it != candidates.end(); ++it)
+    for (RmBonusLootCandidate const& candidate : candidates)
     {
-        sum = sum + it->Weight;
+        sum = sum + candidate.Weight;
     }
     float const total = (float)sum;
 
@@ -209,13 +206,12 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
         (double)std::rand() * 3.0517578125e-05 * total);
     double accumulated = 0.0;
     // Every draw hits a candidate, because target < total.
-    for (std::vector<RmBonusLootCandidate>::const_iterator it = candidates.begin();
-         it != candidates.end(); ++it)
+    for (RmBonusLootCandidate const& candidate : candidates)
     {
-        accumulated = accumulated + it->Weight;
+        accumulated = accumulated + candidate.Weight;
         if (target < accumulated || target == accumulated)
         {
-            picked = it->Record;
+            picked = candidate.Record;
             break;
         }
     }
@@ -389,10 +385,8 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, RmSolarType sol
     };
     std::vector<Candidate> candidates;
 
-    for (std::map<unsigned int, RmKillableSolar>::iterator it = g_RmKillableSolars.begin();
-         it != g_RmKillableSolars.end(); ++it)
+    for (auto& [entryID, entry] : g_RmKillableSolars)
     {
-        RmKillableSolar& entry = it->second;
         if (!entry.AnyFaction &&
             std::find(entry.Factions.begin(), entry.Factions.end(), faction) == entry.Factions.end())
             continue;
@@ -489,15 +483,14 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
 RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, RmCriticalLootMode type)
 {
     std::vector<RmCriticalLoot*> candidates;
-    for (std::vector<RmCriticalLoot>::iterator it = g_RmCriticalLoot.begin();
-         it != g_RmCriticalLoot.end(); ++it)
+    for (RmCriticalLoot& loot : g_RmCriticalLoot)
     {
-        if (!it->AnyFaction &&
-            std::find(it->Factions.begin(), it->Factions.end(), faction) == it->Factions.end())
+        if (!loot.AnyFaction &&
+            std::find(loot.Factions.begin(), loot.Factions.end(), faction) == loot.Factions.end())
             continue;
-        if (std::find(it->Types.begin(), it->Types.end(), type) == it->Types.end())
+        if (std::find(loot.Types.begin(), loot.Types.end(), type) == loot.Types.end())
             continue;
-        candidates.insert(candidates.end(), &*it);
+        candidates.insert(candidates.end(), &loot);
     }
 
     if (candidates.empty())

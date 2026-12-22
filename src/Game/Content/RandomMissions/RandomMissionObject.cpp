@@ -310,9 +310,8 @@ void CRandomMissionObject::RemoveMissionPlayer(unsigned int playerID, RmFailReas
     RemovePlayerByID(playerID);
     m_PlayerStateMap.erase(playerID);
     m_PlayerStates.clear();
-    for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
-         it != m_PlayerStateMap.end(); ++it)
-        m_PlayerStates.push_back(it->second);
+    for (auto const& [memberID, member] : m_PlayerStateMap)
+        m_PlayerStates.push_back(member);
     if (!m_PlayerStateMap.empty())
         CMissionObject::SetPlayer(m_PlayerStateMap.begin()->first);
     else
@@ -502,17 +501,15 @@ void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int playerID, u
 // Retail: 0x06f4cf80
 void CRandomMissionObject::ChangeGroupReputation(unsigned int group, float delta, bool empathy)
 {
-    for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
-         it != m_PlayerStateMap.end(); ++it)
-        ChangePlayerReputation(it->first, group, delta, false, empathy);
+    for (auto const& [playerID, player] : m_PlayerStateMap)
+        ChangePlayerReputation(playerID, group, delta, false, empathy);
 }
 
 // Retail: 0x06f4d010
 void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float delta)
 {
-    for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
-         it != m_PlayerStateMap.end(); ++it)
-        ChangePlayerReputationAlways(it->first, group, delta);
+    for (auto const& [playerID, player] : m_PlayerStateMap)
+        ChangePlayerReputationAlways(playerID, group, delta);
 }
 
 // The walk from the name's first entry runs to the end of the multimap,
@@ -573,9 +570,8 @@ void CRandomMissionObject::RejoinPlayer(unsigned int playerID)
         std::map<unsigned int, CContentPlayerState*>::value_type(playerID, nullptr))
         .first->second = state;
     m_PlayerStates.clear();
-    for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
-         it != m_PlayerStateMap.end(); ++it)
-        m_PlayerStates.push_back(FindContentPlayerState(it->first));
+    for (auto const& [memberID, member] : m_PlayerStateMap)
+        m_PlayerStates.push_back(FindContentPlayerState(memberID));
     CMissionPlayer* record = FindPlayer(playerID);
     if (record != nullptr)
     {

@@ -228,10 +228,9 @@ std::list<unsigned int> g_RmDestSystems;
 // Retail: 0x06f4d5e0
 void __cdecl RegisterRmDestSystem(unsigned int systemID)
 {
-    for (std::list<unsigned int>::iterator it = g_RmDestSystems.begin();
-         it != g_RmDestSystems.end(); ++it)
+    for (unsigned int destSystemID : g_RmDestSystems)
     {
-        if (*it == systemID)
+        if (destSystemID == systemID)
             return;
     }
     g_RmDestSystems.push_back(systemID);
@@ -317,10 +316,9 @@ void __cdecl LoadShipClasses(INIReader* reader)
                 {
                     // A member naming an earlier class expands to its members.
                     std::vector<unsigned int> const& nested = found->second;
-                    for (std::vector<unsigned int>::const_iterator it = nested.begin();
-                         it != nested.end(); ++it)
+                    for (unsigned int member : nested)
                     {
-                        AppendUnique(&members, *it);
+                        AppendUnique(&members, member);
                     }
                 }
                 else
@@ -358,13 +356,11 @@ std::vector<unsigned int>* __cdecl FindShipClass(unsigned int const* shipClassID
 bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
                                     std::vector<unsigned int> const& members)
 {
-    for (std::map<unsigned int, std::vector<unsigned int>>::const_iterator it =
-             g_RmShipClasses.begin();
-         it != g_RmShipClasses.end(); ++it)
+    for (auto const& [shipClassID, classMembers] : g_RmShipClasses)
     {
-        if (it->second == members)
+        if (classMembers == members)
         {
-            *outShipClassID = it->first;
+            *outShipClassID = shipClassID;
             return true;
         }
     }
@@ -424,10 +420,9 @@ bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
         return false;
 
     std::vector<unsigned int> const& properties = found->second;
-    for (std::vector<unsigned int>::const_iterator it = properties.begin();
-         it != properties.end(); ++it)
+    for (unsigned int property : properties)
     {
-        AppendUnique(outProperties, *it);
+        AppendUnique(outProperties, property);
     }
     return true;
 }
