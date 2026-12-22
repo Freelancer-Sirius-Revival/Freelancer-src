@@ -125,40 +125,32 @@ HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const
 // Retail: 0x1002e100
 HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode* node, const char* childName, GunBlob** blob)
 {
-    GunBlob* created = nullptr;
     FXMLNode* child = nullptr;
     HRESULT result = document->GetChildByName(node, childName, &child);
+    if (result < 0)
+        return result;
+
+    char* name;
+    wchar_t* value;
+    result = document->GetAttrAt(child, 0, &name, &value);
+    if (result < 0)
+        return result;
+
+    const int size = (int)wcslen(value);
+    unsigned char* const bytes = static_cast<unsigned char*>(GunAlloc(size));
+    if (bytes == nullptr)
+        return E_OUTOFMEMORY;
+
+    int written = 0;
+    GunBlob* created = nullptr;
+    result = GunDecodeText(value, bytes, size, &written);
     if (result >= 0)
-    {
-        char* name;
-        wchar_t* value;
-        result = document->GetAttrAt(child, 0, &name, &value);
-        if (result >= 0)
-        {
-            const int size = (int)wcslen(value);
-            unsigned char* const bytes = static_cast<unsigned char*>(GunAlloc(size));
-            if (bytes == nullptr)
-            {
-                result = E_OUTOFMEMORY;
-            }
-            else
-            {
-                int written = 0;
-                result = GunDecodeText(value, bytes, size, &written);
-                if (result >= 0)
-                {
-                    result = GunCreateBlob(&created, written, bytes);
-                    if (result >= 0)
-                    {
-                        *blob = created;
-                        created = nullptr;
-                    }
-                }
-                GunFree(bytes);
-            }
-        }
-    }
-    GunFree(created);
+        result = GunCreateBlob(&created, written, bytes);
+    GunFree(bytes);
+    if (result < 0)
+        return result;
+
+    *blob = created;
     return result;
 }
 

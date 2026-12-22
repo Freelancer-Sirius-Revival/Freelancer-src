@@ -209,6 +209,11 @@ public:
                                  unsigned long timeout, unsigned long flags, unsigned long headerWord) override;
 
 private:
+    void HandleReceive(const void* body, unsigned long context);
+    void HandleConnectComplete(void* body, unsigned long context);
+    void HandleSendComplete(const void* body, unsigned long context);
+    void HandleTerminateSession(const void* body, unsigned long context);
+
     IDirectPlay8Client* m_DirectPlay;
     CGunAllocator* m_Allocator;
     CGunNetCallbacks* m_Callbacks;           // the glue's interface

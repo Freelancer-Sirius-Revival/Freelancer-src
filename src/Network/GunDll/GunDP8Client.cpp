@@ -198,6 +198,90 @@ HRESULT __stdcall CGunDP8Client::SendBuffer(CGunClientEndpoint* endpoint, const 
 }
 
 
+void CGunDP8Client::HandleReceive(const void* body, unsigned long context)
+{
+    const DPNMSG_RECEIVE* const receive = static_cast<const DPNMSG_RECEIVE*>(body);
+    unsigned char* data = receive->pReceiveData;
+    unsigned long size = (unsigned short)receive->dwReceiveDataSize;
+    const bool keep = m_Callbacks->OnReceiveFilter(&data, &size, context);
+    if (data != receive->pReceiveData)
+        m_DirectPlay->ReturnBuffer(receive->hBufferHandle, 0);
+    if (keep && (unsigned short)size > 0)
+    {
+        unsigned long offset = 0;
+        do
+        {
+            const unsigned char* const record = data + (unsigned short)offset;
+            unsigned long taken;
+            if (*reinterpret_cast<const unsigned short*>(record) <= GUN_LAST_TRANSPORT_RECORD)
+                taken = GunHandleTransportRecord(record, this, &m_RecordContext, receive->dpnidSender);
+            else
+                taken = m_Callbacks->OnReceive(record, this, &m_RecordContext, size - offset, context,
+                                               receive->dpnidSender);
+            // A transport record of a type from 2 to 999 takes 0 bytes, and a clock
+            // record whose two lengths add up to 0xfff8 takes 0x10000. When the 16-bit
+            // offset does not move forward, the loop ends and the rest of the buffer is
+            // dropped (the original loops forever or handles the buffer again).
+            if (!IsProgress(offset, offset + taken))
+                break;
+            offset += taken;
+        } while ((unsigned short)offset < (unsigned short)size);
+    }
+    if (data != receive->pReceiveData)
+        m_Allocator->Free(data);
+    else
+        m_DirectPlay->ReturnBuffer(receive->hBufferHandle, 0);
+}
+
+void CGunDP8Client::HandleConnectComplete(void* body, unsigned long context)
+{
+    DPNMSG_CONNECT_COMPLETE* const complete = static_cast<DPNMSG_CONNECT_COMPLETE*>(body);
+    GunConnectResult outcome = GUN_CONNECT_OK;
+    if (complete->hResultCode != S_OK)
+        outcome = complete->hResultCode == DPNERR_HOSTREJECTEDCONNECTION ? GUN_CONNECT_REJECTED : GUN_CONNECT_FAILED;
+    GunStripTransportRecords(reinterpret_cast<const unsigned char**>(const_cast<const void**>(&complete->pvApplicationReplyData)),
+                             &complete->dwApplicationReplyDataSize, this, &m_RecordContext, complete->dwSize);
+    CGunRecordReader* reader = nullptr;
+    if (complete->dwApplicationReplyDataSize > 0)
+        reader = new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(complete->pvApplicationReplyData),
+                                                     complete->dwApplicationReplyDataSize, &m_RecordContext, this);
+    m_Callbacks->OnConnectComplete(complete->hAsyncOp, outcome, reader, context);
+    delete reader;
+}
+
+void CGunDP8Client::HandleSendComplete(const void* body, unsigned long context)
+{
+    const DPNMSG_SEND_COMPLETE* const complete = static_cast<const DPNMSG_SEND_COMPLETE*>(body);
+    GunSendResult outcome;
+    if (complete->hResultCode == S_OK)
+        outcome = GUN_SEND_OK;
+    else if (complete->hResultCode == DPNERR_TIMEDOUT)
+        outcome = GUN_SEND_TIMED_OUT;
+    else
+        outcome = complete->hResultCode == DPNERR_USERCANCEL ? GUN_SEND_CANCELLED : GUN_SEND_FAILED;
+    const GunBufferHeader* const header = static_cast<const GunBufferHeader*>(complete->pvUserContext);
+    m_Callbacks->OnSendComplete(outcome, complete->hAsyncOp, complete->dwSendTime, header->HeaderWord, context);
+    m_Allocator->Free(complete->pvUserContext);
+}
+
+void CGunDP8Client::HandleTerminateSession(const void* body, unsigned long context)
+{
+    const DPNMSG_TERMINATE_SESSION* const terminate = static_cast<const DPNMSG_TERMINATE_SESSION*>(body);
+    GunTerminateReason reason;
+    if (terminate->hResultCode == DPNERR_NOCONNECTION)
+        reason = GUN_TERMINATE_NO_CONNECTION;
+    else if (terminate->hResultCode == DPNERR_HOSTTERMINATEDSESSION)
+        reason = GUN_TERMINATE_HOST;
+    else
+        reason = terminate->hResultCode != DPNERR_USERCANCEL ? GUN_TERMINATE_OTHER : GUN_TERMINATE_CANCELLED;
+    CGunRecordReader* reader = nullptr;
+    if (terminate->dwTerminateDataSize > 0)
+        reader = new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(terminate->pvTerminateData),
+                                                     terminate->dwTerminateDataSize, &m_RecordContext, this);
+    m_Callbacks->OnTerminateSession(reason, reader, context);
+    delete reader;
+}
+
 // One item of the transport queue, on the dispatching thread.
 //
 // A RECEIVE: the glue's filter may replace the data; the records are handled one after the other
@@ -216,97 +300,21 @@ HRESULT __stdcall CGunDP8Client::HandleEvent(Gun2::GUNQueueMessage* item, unsign
     HRESULT result = S_OK;
     if (item->Kind == GUN_TRANSPORT_RECEIVE)
     {
-        const DPNMSG_RECEIVE* const receive = reinterpret_cast<const DPNMSG_RECEIVE*>(item->Body);
-        unsigned char* data = receive->pReceiveData;
-        unsigned long size = (unsigned short)receive->dwReceiveDataSize;
-        const bool keep = m_Callbacks->OnReceiveFilter(&data, &size, context);
-        if (data != receive->pReceiveData)
-            m_DirectPlay->ReturnBuffer(receive->hBufferHandle, 0);
-        if (keep)
-        {
-            unsigned long offset = 0;
-            if ((unsigned short)size > 0)
-            {
-                do
-                {
-                    const unsigned char* const record = data + (unsigned short)offset;
-                    unsigned long taken;
-                    if (*reinterpret_cast<const unsigned short*>(record) <= GUN_LAST_TRANSPORT_RECORD)
-                        taken = GunHandleTransportRecord(record, this, &m_RecordContext, receive->dpnidSender);
-                    else
-                        taken = m_Callbacks->OnReceive(record, this, &m_RecordContext, size - offset, context,
-                                                     receive->dpnidSender);
-                    // A transport record of a type from 2 to 999 takes 0 bytes, and a clock
-                    // record whose two lengths add up to 0xfff8 takes 0x10000. When the 16-bit
-                    // offset does not move forward, the loop ends and the rest of the buffer is
-                    // dropped (the original loops forever or handles the buffer again).
-                    if (!IsProgress(offset, offset + taken))
-                        break;
-                    offset += taken;
-                } while ((unsigned short)offset < (unsigned short)size);
-            }
-        }
-        if (data != receive->pReceiveData)
-            m_Allocator->Free(data);
-        else
-            m_DirectPlay->ReturnBuffer(receive->hBufferHandle, 0);
+        HandleReceive(item->Body, context);
     }
     else if (item->Kind == GUN_TRANSPORT_MESSAGE)
     {
         switch (item->MessageID)
         {
         case DPN_MSGID_CONNECT_COMPLETE:
-        {
-            DPNMSG_CONNECT_COMPLETE* const complete = reinterpret_cast<DPNMSG_CONNECT_COMPLETE*>(item->Body);
-            GunConnectResult outcome = GUN_CONNECT_OK;
-            if (complete->hResultCode != S_OK)
-                outcome = complete->hResultCode == DPNERR_HOSTREJECTEDCONNECTION ? GUN_CONNECT_REJECTED : GUN_CONNECT_FAILED;
-            GunStripTransportRecords(reinterpret_cast<const unsigned char**>(const_cast<const void**>(&complete->pvApplicationReplyData)),
-                                     &complete->dwApplicationReplyDataSize, this, &m_RecordContext, complete->dwSize);
-            CGunRecordReader* reader = nullptr;
-            if (complete->dwApplicationReplyDataSize > 0)
-                reader = new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(complete->pvApplicationReplyData),
-                                                             complete->dwApplicationReplyDataSize, &m_RecordContext, this);
-            m_Callbacks->OnConnectComplete(complete->hAsyncOp, outcome, reader, context);
-            if (reader != nullptr)
-                delete reader;
+            HandleConnectComplete(item->Body, context);
             break;
-        }
-
         case DPN_MSGID_SEND_COMPLETE:
-        {
-            const DPNMSG_SEND_COMPLETE* const complete = reinterpret_cast<const DPNMSG_SEND_COMPLETE*>(item->Body);
-            GunSendResult outcome;
-            if (complete->hResultCode == S_OK)
-                outcome = GUN_SEND_OK;
-            else if (complete->hResultCode == DPNERR_TIMEDOUT)
-                outcome = GUN_SEND_TIMED_OUT;
-            else
-                outcome = complete->hResultCode == DPNERR_USERCANCEL ? GUN_SEND_CANCELLED : GUN_SEND_FAILED;
-            const GunBufferHeader* const header = static_cast<const GunBufferHeader*>(complete->pvUserContext);
-            m_Callbacks->OnSendComplete(outcome, complete->hAsyncOp, complete->dwSendTime, header->HeaderWord, context);
-            m_Allocator->Free(complete->pvUserContext);
+            HandleSendComplete(item->Body, context);
             break;
-        }
         case DPN_MSGID_TERMINATE_SESSION:
-        {
-            const DPNMSG_TERMINATE_SESSION* const terminate = reinterpret_cast<const DPNMSG_TERMINATE_SESSION*>(item->Body);
-            GunTerminateReason reason;
-            if (terminate->hResultCode == DPNERR_NOCONNECTION)
-                reason = GUN_TERMINATE_NO_CONNECTION;
-            else if (terminate->hResultCode == DPNERR_HOSTTERMINATEDSESSION)
-                reason = GUN_TERMINATE_HOST;
-            else
-                reason = terminate->hResultCode != DPNERR_USERCANCEL ? GUN_TERMINATE_OTHER : GUN_TERMINATE_CANCELLED;
-            CGunRecordReader* reader = nullptr;
-            if (terminate->dwTerminateDataSize > 0)
-                reader = new (std::nothrow) CGunRecordReader(static_cast<const unsigned char*>(terminate->pvTerminateData),
-                                                             terminate->dwTerminateDataSize, &m_RecordContext, this);
-            m_Callbacks->OnTerminateSession(reason, reader, context);
-            if (reader != nullptr)
-                delete reader;
+            HandleTerminateSession(item->Body, context);
             break;
-        }
         default:
             break;
         }

@@ -84,56 +84,56 @@ CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* docume
 // Retail: 0x10008e60
 HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMessage** message)
 {
-    wchar_t* wide = nullptr;
-    char* name = nullptr;
-    CXmlDocument* document = nullptr;
-    CGunMessage* created = nullptr;
     if (size == 0 || data == nullptr || data[size - 1] != 0)
         return E_INVALIDARG;
+
+    wchar_t* wide = nullptr;
     HRESULT result = GunUTF8ToWide(data, (int)size, &wide);
-    if (result >= 0)
+    if (result < 0)
+        return result;
+
+    const size_t converted = wcslen(wide) + 1;
+    if (converted < size)
+        memset(wide + converted, 0, (size - converted) * sizeof(wchar_t));
+
+    CXmlDocument* document = nullptr;
+    result = GunXMLParse(wide, (int)size, true, &document, nullptr, nullptr);
+    if (result < 0)
     {
-        const size_t converted = wcslen(wide) + 1;
-        if (converted < size)
-            memset(wide + converted, 0, (size - converted) * sizeof(wchar_t));
-        result = GunXMLParse(wide, (int)size, true, &document, nullptr, nullptr);
-        if (result >= 0)
-        {
-            wide = nullptr;
-            result = document->GetName(nullptr, &name);
-            if (result >= 0)
-            {
-                const unsigned long type = GunMessageCodeFromName(name);
-                if (type == 0)
-                {
-                    result = GUN_E_MISSINGOBJECT;
-                }
-                else
-                {
-                    created = GunCreateMessage(type, document);
-                    if (created == nullptr)
-                    {
-                        result = E_OUTOFMEMORY;
-                    }
-                    else
-                    {
-                        document = nullptr;
-                        result = created->Parse();
-                        if (result >= 0)
-                        {
-                            *message = created;
-                            created = nullptr;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    if (wide != nullptr)
         GunFree(wide);
-    if (document != nullptr)
+        return result;
+    }
+
+    char* name = nullptr;
+    result = document->GetName(nullptr, &name);
+    if (result < 0)
+    {
         GunXMLRelease(document);
-    delete created;
+        return result;
+    }
+
+    const unsigned long type = GunMessageCodeFromName(name);
+    if (type == 0)
+    {
+        GunXMLRelease(document);
+        return GUN_E_MISSINGOBJECT;
+    }
+
+    CGunMessage* const created = GunCreateMessage(type, document);
+    if (created == nullptr)
+    {
+        GunXMLRelease(document);
+        return E_OUTOFMEMORY;
+    }
+
+    result = created->Parse();
+    if (result < 0)
+    {
+        delete created;
+        return result;
+    }
+
+    *message = created;
     return result;
 }
 
