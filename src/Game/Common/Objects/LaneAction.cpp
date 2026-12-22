@@ -278,6 +278,178 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
     outResult->rotation = a.Orient;
 }
 
+bool CLaneAction::StepLeaving(float dt)
+{
+    // Exiting: the lane pose follows the traveller's own transform.
+    m_LanePose = TradelaneObj()->GetTransform();
+
+    if (m_ExitStartFraction == 0.0f)
+        m_ExitStartFraction = m_SpeedFraction;
+
+    if (m_TurnOnExit)
+    {
+        double const angle = (double)dt * LANE_EXIT_YAW_RATE;
+        float const cosA = X87CosF(angle);
+        double const sinA = X87Sin(angle);
+        Matrix turn(1.0f, 0.0f, 0.0f,
+                    0.0f, 1.0f, 0.0f,
+                    0.0f, 0.0f, 1.0f);
+        for (int row = 0; row < 3; ++row)
+        {
+            float const c0 = turn.e[row][0];
+            float const c2 = turn.e[row][2];
+            turn.e[row][0] = (float)((double)cosA * c0 - sinA * c2);
+            turn.e[row][2] = (float)((double)c0 * sinA + (double)cosA * c2);
+        }
+
+        Matrix turned;
+        Acquire3DMathEngine()->MulMatrix(turned, turn, m_LanePose.rotation);
+        m_LanePose.rotation = turned;
+    }
+
+    // The braking rate stays fixed even as the ship slows.
+    double const brakeRate = (double)m_ExitStartFraction - (double)m_ExitTargetFraction * s_LaneExitRampFactor;
+    double const nextSpeedFraction = (double)m_SpeedFraction - brakeRate * dt;
+    m_SpeedFraction = (float)nextSpeedFraction;
+
+    if (nextSpeedFraction <= (double)m_ExitTargetFraction)
+    {
+        m_SpeedFraction = m_ExitTargetFraction;
+        m_LaneState = LANE_DONE;
+        Stop();
+        return true;
+    }
+    return false;
+}
+
+void CLaneAction::AdvanceRingLeg(float& progress)
+{
+    CObject const* const resolved = TradelaneObj()->Cobject();
+    CSimple const* const simple = ObjectCast<CSimple>(resolved, CObject::CLASS_SIMPLE);
+    IObjDB* const objDB = simple->GetObjectDatabase();
+    if (objDB == nullptr)
+        return;
+
+    // The end frame becomes the start frame whatever the answer.
+    unsigned nextRingID = 0;
+    m_LegEndXform.Ring->TraverseRings(nextRingID, m_Forward);
+    m_LegStartXform = m_LegEndXform;
+
+    if (nextRingID != 0)
+    {
+        BuildRingTransform(objDB->FindByID(&nextRingID), m_LegEndXform);
+
+        // Carry overshoot into the new leg for this tick's braking calculation.
+        progress = (float)fmod((double)progress, 1.0);
+
+        if (m_LaneState != LANE_LAST_LEG)
+        {
+            unsigned afterNextID = nextRingID;
+            m_LegEndXform.Ring->TraverseRings(afterNextID, m_Forward);
+            if (afterNextID == 0)
+                m_LaneState = LANE_LAST_LEG;
+        }
+    }
+    else
+    {
+        m_LegEndXform.Ring = nullptr;
+        m_LaneState = LANE_LEAVING;
+    }
+}
+
+void CLaneAction::ApplyFollowerLateralOffset(IObjRW*& outFormationLeader)
+{
+    // Formation spacing takes priority over an NPC's follow offset.
+    outFormationLeader = nullptr;
+    TradelaneObj()->GetFormationLeader(outFormationLeader);
+
+    bool haveOffset = false;
+    Vector offset{ 0.0f, 0.0f, 0.0f };
+    if (outFormationLeader != nullptr && outFormationLeader != TradelaneObj())
+    {
+        TradelaneObj()->GetFormationOffset(offset);
+        haveOffset = true;
+    }
+    else if (!TradelaneObj()->IsPlayer())
+    {
+        IObjRW* followLeader = nullptr;
+        TradelaneObj()->GetFollowLeader(followLeader);
+        if (followLeader != nullptr)
+        {
+            TradelaneObj()->GetFollowOffset(offset);
+            haveOffset = true;
+        }
+    }
+
+    if (!haveOffset)
+        return;
+
+    // Preserve lateral spacing. Along the lane each ship advances at its own speed.
+    offset.z = 0.0f;
+    Vector rotated{ 0.0f, 0.0f, 0.0f };
+    Acquire3DMathEngine()->Rotate(rotated, m_LanePose, offset);
+    m_LanePose.translation.x = rotated.x + m_LanePose.translation.x;
+    m_LanePose.translation.y = rotated.y + m_LanePose.translation.y;
+    m_LanePose.translation.z = rotated.z + m_LanePose.translation.z;
+}
+
+bool CLaneAction::ShouldExitAfterLeader(Transform const& snapshot, IObjRW* formationLeader) const
+{
+    // Once the leader exits in multiplayer, leave straight ahead when the
+    // gap along our heading drops below 500 m. Lateral distance is irrelevant.
+    if (SinglePlayer() || formationLeader == nullptr || formationLeader == TradelaneObj())
+        return false;
+
+    bool leaderInLane = true;
+    formationLeader->IsUsingTradelane(&leaderInLane);
+    if (leaderInLane)
+        return false;
+
+    Vector forward{ -snapshot.rotation.e[0][2], -snapshot.rotation.e[1][2], -snapshot.rotation.e[2][2] };
+    Vector const& leaderPos = formationLeader->GetPosition();
+
+    double const invLen = 1.0 / sqrt(((double)forward.x * forward.x + (double)forward.y * forward.y)
+                                     + (double)forward.z * forward.z);
+    forward.x = (float)(forward.x * invLen);
+    forward.y = (float)(forward.y * invLen);
+    forward.z = (float)(forward.z * invLen);
+
+    double const leaderAlong = ((double)forward.y * leaderPos.y + (double)forward.z * leaderPos.z)
+                               + (double)forward.x * leaderPos.x;
+    double const selfAlong = ((double)snapshot.translation.x * forward.x
+                              + (double)forward.z * snapshot.translation.z)
+                             + (double)forward.y * snapshot.translation.y;
+
+    return leaderAlong - selfAlong < LANE_LEADER_EXIT_DISTANCE;
+}
+
+void CLaneAction::ApplyEntryAlignmentBlend()
+{
+    CI3DMathEngine* const math = Acquire3DMathEngine();
+
+    Quaternion laneQuat;
+    math->MatrixToQuaternion(laneQuat, m_LanePose.rotation);
+
+    float const blend = (float)((double)m_SecondsInLane * (1.0 / LANE_ALIGNMENT_SECONDS));
+
+    Quaternion blended;
+    math->QuatSlerp(blended, m_EntryOrient, laneQuat, blend);
+
+    Matrix blendedRotation;
+    math->QuaternionToMatrix(blendedRotation, blended);
+    m_LanePose.rotation = blendedRotation;
+
+    double const keep = 1.0 - blend;
+    double const laneX = (double)blend * m_LanePose.translation.x;
+    double const laneY = (double)blend * m_LanePose.translation.y;
+    float const laneZ = (float)((double)blend * m_LanePose.translation.z);
+    float const keepY = (float)(keep * m_EntryPathPos.y);
+    float const keepZ = (float)(keep * m_EntryPathPos.z);
+    m_LanePose.translation.x = (float)(keep * m_EntryPathPos.x + laneX);
+    m_LanePose.translation.y = (float)(keepY + laneY);
+    m_LanePose.translation.z = keepZ + laneZ;
+}
+
 // Advance one physics step along the lane, applying formation offsets and the entry blend.
 // Retail: 0x062c19d0
 void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
@@ -300,47 +472,8 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
 
     if (m_LaneState == LANE_LEAVING)
     {
-        // Exiting: the lane pose follows the traveller's own transform.
-        m_LanePose = TradelaneObj()->GetTransform();
-
-        if (m_ExitStartFraction == 0.0f)
-        {
-            m_ExitStartFraction = m_SpeedFraction;
-        }
-
-        if (m_TurnOnExit)
-        {
-            double const angle = (double)dt * LANE_EXIT_YAW_RATE;
-            float const cosA = X87CosF(angle);
-            double const sinA = X87Sin(angle);
-            Matrix turn(1.0f, 0.0f, 0.0f,
-                        0.0f, 1.0f, 0.0f,
-                        0.0f, 0.0f, 1.0f);
-            for (int row = 0; row < 3; ++row)
-            {
-                float const c0 = turn.e[row][0];
-                float const c2 = turn.e[row][2];
-                turn.e[row][0] = (float)((double)cosA * c0 - sinA * c2);
-                turn.e[row][2] = (float)((double)c0 * sinA + (double)cosA * c2);
-            }
-
-            Matrix turned;
-            Acquire3DMathEngine()->MulMatrix(turned, turn, m_LanePose.rotation);
-            m_LanePose.rotation = turned;
-        }
-
-        // The braking rate stays fixed even as the ship slows.
-        double const brakeRate = (double)m_ExitStartFraction - (double)m_ExitTargetFraction * s_LaneExitRampFactor;
-        double const nextSpeedFraction = (double)m_SpeedFraction - brakeRate * dt;
-        m_SpeedFraction = (float)nextSpeedFraction;
-
-        if (nextSpeedFraction <= (double)m_ExitTargetFraction)
-        {
-            m_SpeedFraction = m_ExitTargetFraction;
-            m_LaneState = LANE_DONE;
-            Stop();
+        if (StepLeaving(dt))
             return;
-        }
     }
     else
     {
@@ -356,9 +489,7 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         if (health != 1.0f && (double)progress >= LANE_DISRUPTION_PROGRESS)
         {
             if (TradelaneObj()->IsPlayer())
-            {
                 TradelaneObj()->PlayShipVoice(SHIP_VOICE_TRADE_LANE_DISRUPTED, 0);
-            }
 
             RequestExit();
             return;
@@ -368,104 +499,15 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     if (m_LaneState == LANE_SPIN_UP || m_LaneState == LANE_CRUISE || m_LaneState == LANE_LAST_LEG)
     {
         if (progress >= 1.0f)
-        {
-            CObject const* const resolved = TradelaneObj()->Cobject();
-            CSimple const* const simple = ObjectCast<CSimple>(resolved, CObject::CLASS_SIMPLE);
-            IObjDB* const objDB = simple->GetObjectDatabase();
+            AdvanceRingLeg(progress);
 
-            if (objDB != nullptr)
-            {
-                // The end frame becomes the start frame whatever the answer.
-                unsigned nextRingID = 0;
-                m_LegEndXform.Ring->TraverseRings(nextRingID, m_Forward);
-                m_LegStartXform = m_LegEndXform;
-
-                if (nextRingID != 0)
-                {
-                    BuildRingTransform(objDB->FindByID(&nextRingID), m_LegEndXform);
-
-                    // Carry overshoot into the new leg for this tick's braking calculation.
-                    progress = (float)fmod((double)progress, 1.0);
-
-                    if (m_LaneState != LANE_LAST_LEG)
-                    {
-                        unsigned afterNextID = nextRingID;
-                        m_LegEndXform.Ring->TraverseRings(afterNextID, m_Forward);
-                        if (afterNextID == 0)
-                            m_LaneState = LANE_LAST_LEG;
-                    }
-                }
-                else
-                {
-                    m_LegEndXform.Ring = nullptr;
-                    m_LaneState = LANE_LEAVING;
-                }
-            }
-        }
-
-        // Formation spacing takes priority over an NPC's follow offset.
         IObjRW* formationLeader = nullptr;
-        TradelaneObj()->GetFormationLeader(formationLeader);
+        ApplyFollowerLateralOffset(formationLeader);
 
-        bool haveOffset = false;
-        Vector offset{ 0.0f, 0.0f, 0.0f };
-        if (formationLeader != nullptr && formationLeader != TradelaneObj())
+        if (ShouldExitAfterLeader(snapshot, formationLeader))
         {
-            TradelaneObj()->GetFormationOffset(offset);
-            haveOffset = true;
-        }
-        else if (!TradelaneObj()->IsPlayer())
-        {
-            IObjRW* followLeader = nullptr;
-            TradelaneObj()->GetFollowLeader(followLeader);
-            if (followLeader != nullptr)
-            {
-                TradelaneObj()->GetFollowOffset(offset);
-                haveOffset = true;
-            }
-        }
-
-        if (haveOffset)
-        {
-            // Preserve lateral spacing. Along the lane each ship advances at its own speed.
-            offset.z = 0.0f;
-            Vector rotated{ 0.0f, 0.0f, 0.0f };
-            Acquire3DMathEngine()->Rotate(rotated, m_LanePose, offset);
-            m_LanePose.translation.x = rotated.x + m_LanePose.translation.x;
-            m_LanePose.translation.y = rotated.y + m_LanePose.translation.y;
-            m_LanePose.translation.z = rotated.z + m_LanePose.translation.z;
-        }
-
-        // Once the leader exits in multiplayer, leave straight ahead when the
-        // gap along our heading drops below 500 m. Lateral distance is irrelevant.
-        if (!SinglePlayer() && formationLeader != nullptr && formationLeader != TradelaneObj())
-        {
-            bool leaderInLane = true;
-            formationLeader->IsUsingTradelane(&leaderInLane);
-
-            if (!leaderInLane)
-            {
-                Vector forward{ -snapshot.rotation.e[0][2], -snapshot.rotation.e[1][2], -snapshot.rotation.e[2][2] };
-                Vector const& leaderPos = formationLeader->GetPosition();
-
-                double const invLen = 1.0 / sqrt(((double)forward.x * forward.x + (double)forward.y * forward.y)
-                                                 + (double)forward.z * forward.z);
-                forward.x = (float)(forward.x * invLen);
-                forward.y = (float)(forward.y * invLen);
-                forward.z = (float)(forward.z * invLen);
-
-                double const leaderAlong = ((double)forward.y * leaderPos.y + (double)forward.z * leaderPos.z)
-                                           + (double)forward.x * leaderPos.x;
-                double const selfAlong = ((double)snapshot.translation.x * forward.x
-                                          + (double)forward.z * snapshot.translation.z)
-                                         + (double)forward.y * snapshot.translation.y;
-
-                if (leaderAlong - selfAlong < LANE_LEADER_EXIT_DISTANCE)
-                {
-                    m_LaneState = LANE_LEAVING;
-                    return;
-                }
-            }
+            m_LaneState = LANE_LEAVING;
+            return;
         }
     }
 
@@ -506,38 +548,11 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
     // Alignment normally ends several seconds before acceleration does.
     // Reaching cruise or the last leg early ends alignment immediately.
     if (m_LaneState == LANE_SPIN_UP && m_SecondsInLane < LANE_ALIGNMENT_SECONDS)
-    {
-        CI3DMathEngine* const math = Acquire3DMathEngine();
-
-        Quaternion laneQuat;
-        math->MatrixToQuaternion(laneQuat, m_LanePose.rotation);
-
-        float const blend = (float)((double)m_SecondsInLane * (1.0 / LANE_ALIGNMENT_SECONDS));
-
-        Quaternion blended;
-        math->QuatSlerp(blended, m_EntryOrient,
-                        laneQuat, blend);
-
-        Matrix blendedRotation;
-        math->QuaternionToMatrix(blendedRotation, blended);
-        m_LanePose.rotation = blendedRotation;
-
-        double const keep = 1.0 - blend;
-        double const laneX = (double)blend * m_LanePose.translation.x;
-        double const laneY = (double)blend * m_LanePose.translation.y;
-        float const laneZ = (float)((double)blend * m_LanePose.translation.z);
-        float const keepY = (float)(keep * m_EntryPathPos.y);
-        float const keepZ = (float)(keep * m_EntryPathPos.z);
-        m_LanePose.translation.x = (float)(keep * m_EntryPathPos.x + laneX);
-        m_LanePose.translation.y = (float)(keepY + laneY);
-        m_LanePose.translation.z = keepZ + laneZ;
-    }
+        ApplyEntryAlignmentBlend();
 
     CObject* const committed = const_cast<CObject*>(TradelaneObj()->Cobject());
     if (committed != nullptr && IsObjectClass(committed, CObject::CLASS_SHIP))
-    {
         static_cast<CShip*>(committed)->SetTradelaneSpeed(laneSpeed);
-    }
 
     // BeamObject sets the pose directly. Physics velocity can stay low throughout the ride.
     const_cast<CObject*>(TradelaneObj()->Cobject())->BeamObject(m_LanePose.translation, m_LanePose.rotation, true);

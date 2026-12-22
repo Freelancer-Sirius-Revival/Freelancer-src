@@ -1062,6 +1062,42 @@ void CBspPartition::InsertWalk(SpatialNode* node, SpatialEntry const* entry)
     }
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Choose a split plane for a full leaf: centroid plane first, then every edge plane over
+    // pairs (i < j).
+    void ChooseLeafSplitPlane(SpatialNode* node)
+    {
+        node->Plane.ComputeCentroidSplit(node->Slots, BSP_LEAF_CAPACITY);
+        SpatialSplit best;
+        best.ClassifyEntries(node->Plane, node->Slots, BSP_LEAF_CAPACITY);
+        unsigned bestScore = ScoreCounts(best.Counts);
+        if (bestScore == 0)
+            return;
+
+        for (int first = 1; first - 1 < BSP_LEAF_CAPACITY; ++first)
+        {
+            for (int second = first; second < BSP_LEAF_CAPACITY; ++second)
+            {
+                if (!node->Plane.BuildFromEdge(node->Slots[first - 1], node->Slots[second]))
+                    continue;
+                SpatialSplit candidate;
+                candidate.ClassifyEntries(node->Plane, node->Slots, BSP_LEAF_CAPACITY);
+                unsigned const score = ScoreCounts(candidate.Counts);
+                if (score >= bestScore)
+                    continue;
+
+                best = candidate;
+                bestScore = score;
+                if (score == 0)
+                    break; // leaves this row only
+            }
+        }
+        node->Plane = best.Plane;
+    }
+} // namespace
+
 // Redistribute entries during a split. Full leaves here start with ComputeCentroidSplit.
 // Retail: 0x0632fbe0
 void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
@@ -1076,37 +1112,7 @@ void CBspPartition::InsertSplit(SpatialNode* node, SpatialEntry const* entry)
                 return;
             }
 
-            // A full leaf: centroid plane first, then every edge plane over pairs (i < j).
-            node->Plane.ComputeCentroidSplit(node->Slots, BSP_LEAF_CAPACITY);
-            SpatialSplit best;
-            best.ClassifyEntries(node->Plane, node->Slots, BSP_LEAF_CAPACITY);
-            unsigned bestScore = ScoreCounts(best.Counts);
-            if (bestScore != 0)
-            {
-                for (int first = 1; first - 1 < BSP_LEAF_CAPACITY; ++first)
-                {
-                    for (int second = first; second < BSP_LEAF_CAPACITY; ++second)
-                    {
-                        if (!node->Plane.BuildFromEdge(node->Slots[first - 1], node->Slots[second]))
-                        {
-                            continue;
-                        }
-                        SpatialSplit candidate;
-                        candidate.ClassifyEntries(node->Plane, node->Slots, BSP_LEAF_CAPACITY);
-                        unsigned const score = ScoreCounts(candidate.Counts);
-                        if (score >= bestScore)
-                            continue;
-
-                        best = candidate;
-                        bestScore = score;
-                        if (score == 0)
-                        {
-                            break; // leaves this row only
-                        }
-                    }
-                }
-                node->Plane = best.Plane;
-            }
+            ChooseLeafSplitPlane(node);
 
             for (int index = 0; index < BSP_LEAF_CAPACITY; ++index)
             {

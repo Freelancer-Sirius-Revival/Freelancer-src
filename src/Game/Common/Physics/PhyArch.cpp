@@ -138,6 +138,29 @@ void PhyArch::Part::Clear()
 
 // Add parts as their chunks arrive. A duplicate replaces the old part, and an error leaves
 // any parts already read in the map.
+// Helpers local to this file.
+namespace
+{
+    void ReadHardpointIDs(IFileSystem* filesys, std::vector<unsigned>& outIDs, int& hardpointCount, unsigned long& got)
+    {
+        // A count, then each id appended unless present.
+        PhyArch_Read(filesys, &hardpointCount, sizeof(hardpointCount), &got);
+        for (int index = 0; index < hardpointCount; ++index)
+        {
+            unsigned hardpointID = 0;  // zeroed before every read
+            PhyArch_Read(filesys, &hardpointID, sizeof(hardpointID), &got);
+            std::vector<unsigned>::iterator found = outIDs.begin();
+            for (; found != outIDs.end(); ++found)
+            {
+                if (*found == hardpointID)
+                    break;
+            }
+            if (found == outIDs.end())
+                outIDs.insert(outIDs.end(), hardpointID);
+        }
+    }
+} // namespace
+
 // Retail: 0x0627fc80
 bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts)
 {
@@ -239,21 +262,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
             }
             else if (CallDacomStricmp(chunkTag, "hpid") == 0)
             {
-                // A count, then each id appended unless present.
-                PhyArch_Read(filesys, &hardpointCount, sizeof(hardpointCount), &got);
-                for (int index = 0; index < hardpointCount; ++index)
-                {
-                    unsigned hardpointID = 0;  // zeroed before every read
-                    PhyArch_Read(filesys, &hardpointID, sizeof(hardpointID), &got);
-                    std::vector<unsigned>::iterator found = current.HardpointIDs.begin();
-                    for (; found != current.HardpointIDs.end(); ++found)
-                    {
-                        if (*found == hardpointID)
-                            break;
-                    }
-                    if (found == current.HardpointIDs.end())
-                        current.HardpointIDs.insert(current.HardpointIDs.end(), hardpointID);
-                }
+                ReadHardpointIDs(filesys, current.HardpointIDs, hardpointCount, got);
             }
             else
             {

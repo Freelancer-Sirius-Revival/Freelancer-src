@@ -180,19 +180,17 @@ int ScanList::AddInRange(Vector const& pos, float range, IObjDB* db, unsigned ty
             query.Capacity = sizeof(query.Items) / sizeof(query.Items[0]);
             query.Count = 0;
 
-            int result = bucket->QuerySphere(&sphere, &query);
-            if (result != 0 && query.Count != 0)
+            if (bucket->QuerySphere(&sphere, &query) != 0)
             {
                 for (unsigned index = 0; index < query.Count; ++index)
                 {
-                    IObjRW* candidate = static_cast<IObjRW*>(query.Items[index]);
                     if (m_Count >= m_Capacity)
                         break;
-                    if (filt->AddObj(candidate))
-                    {
-                        Add(candidate);
-                        ++added;
-                    }
+                    IObjRW* candidate = static_cast<IObjRW*>(query.Items[index]);
+                    if (!filt->AddObj(candidate))
+                        continue;
+                    Add(candidate);
+                    ++added;
                 }
             }
         }

@@ -77,98 +77,110 @@ namespace
     // that frame) through IEngine::CreateJoint; otherwise IHardpoint::ConnectHardpoints. Returns
     // the child's IEngine::GetInstanceRelative block, or null when either archetype or
     // hardpoint lookup fails. Both archetype handles are released, also when they are -1.
+    void CreateRevoluteAttachmentJoint(long parentInst, long childInst,
+                                       HardpointInfo parentData, HardpointInfo childData)
+    {
+        EngineJointBlock joint;
+        joint.Type = JOINT_TYPE_REV;
+        joint.Min2 = 0;  // see EngineJointBlock
+        joint.Max2 = 0;
+        joint.ParentPos = parentData.Position;
+        joint.ChildPos = childData.Position;
+        CI3DMathEngine* const math = Acquire3DMathEngine();
+        Matrix combined;
+        math->MulMatrix(combined, parentData.Orient, childData.Orient);
+        joint.Orient = combined;
+        Vector axis;
+        math->TransformMatrix(axis, joint.Orient, childData.Axis);
+        joint.Axis = axis;
+
+        // A range >= 2pi opens the limits to [-pi, pi]; a NaN range takes the wrap path.
+        double parentRange = (double)parentData.Maximum - parentData.Minimum;
+        if (parentRange >= TWO_PI_FLOAT)
+        {
+            parentData.Minimum = -PI_FLOAT;
+            parentData.Maximum = PI_FLOAT;
+        }
+        else
+        {
+            parentRange = WrapLimitRange(parentRange);
+        }
+        double childRange = (double)childData.Maximum - childData.Minimum;
+        if (childRange >= TWO_PI_FLOAT)
+        {
+            childData.Minimum = -PI_FLOAT;
+            childData.Maximum = PI_FLOAT;
+        }
+        else
+        {
+            childRange = WrapLimitRange(childRange);
+        }
+
+        // The narrower range's limits (the child's on a tie or NaN).
+        if (parentRange < childRange)
+        {
+            joint.Minimum = parentData.Minimum;
+            joint.Maximum = parentData.Maximum;
+        }
+        else
+        {
+            joint.Minimum = childData.Minimum;
+            joint.Maximum = childData.Maximum;
+        }
+        DALib::g_Engine->CreateJoint(parentInst, childInst, &joint);
+    }
+
     // Retail: 0x062940c0
     EngineJointBlock* ConnectAttachedHardpoints(long parentInst, char const* parentHP, long childInst,
                                                  char const* childHP)
     {
         EngineJointBlock* result = nullptr;
-        ArchetypeIndex parentHandle = DALib::g_Engine->GetInstanceArchetype(parentInst);
-        if (parentHandle != INVALID_ARCHETYPE_INDEX)
+        ArchetypeIndex const parentHandle = DALib::g_Engine->GetInstanceArchetype(parentInst);
+        if (parentHandle == INVALID_ARCHETYPE_INDEX)
         {
-            NameKey parentKey;
-            parentKey.Name = parentHP;
-            parentKey.CRC = DACOM_CRC::GetCRC32(parentHP);
-            HardpointInfo parentData;
-            // Only the low byte of the result is tested.
-            if (DALib::g_Hardpoint->GetHardpoint(parentHandle, &parentKey, &parentData))
-            {
-                ArchetypeIndex childHandle = DALib::g_Engine->GetInstanceArchetype(childInst);
-                if (childHandle != INVALID_ARCHETYPE_INDEX)
-                {
-                    NameKey childKey;
-                    childKey.Name = childHP;
-                    childKey.CRC = DACOM_CRC::GetCRC32(childHP);
-                    HardpointInfo childData;
-                    if (DALib::g_Hardpoint->GetHardpoint(childHandle, &childKey, &childData))
-                    {
-                        if (childData.Type == JOINT_TYPE_REV && parentData.Type == JOINT_TYPE_REV)
-                        {
-                            EngineJointBlock joint;
-                            joint.Type = JOINT_TYPE_REV;
-                            joint.Min2 = 0;  // see EngineJointBlock
-                            joint.Max2 = 0;
-                            joint.ParentPos = parentData.Position;
-                            joint.ChildPos = childData.Position;
-                            CI3DMathEngine* math = Acquire3DMathEngine();
-                            Matrix combined;
-                            math->MulMatrix(combined, parentData.Orient, childData.Orient);
-                            joint.Orient = combined;
-                            Vector axis;
-                            math->TransformMatrix(axis, joint.Orient, childData.Axis);
-                            joint.Axis = axis;
+            DALib::g_Engine->ReleaseHandle(parentHandle);
+            return nullptr;
+        }
 
-                            // A range >= 2pi opens the limits to [-pi, pi]; a NaN range takes
-                            // the wrap path.
-                            double parentRange = (double)parentData.Maximum - parentData.Minimum;
-                            if (parentRange >= TWO_PI_FLOAT)
-                            {
-                                parentData.Minimum = -PI_FLOAT;
-                                parentData.Maximum = PI_FLOAT;
-                            }
-                            else
-                            {
-                                parentRange = WrapLimitRange(parentRange);
-                            }
-                            double childRange = (double)childData.Maximum - childData.Minimum;
-                            if (childRange >= TWO_PI_FLOAT)
-                            {
-                                childData.Minimum = -PI_FLOAT;
-                                childData.Maximum = PI_FLOAT;
-                            }
-                            else
-                            {
-                                childRange = WrapLimitRange(childRange);
-                            }
-                            // The narrower range's limits (the child's on a tie or NaN).
-                            if (parentRange < childRange)
-                            {
-                                joint.Minimum = parentData.Minimum;
-                                joint.Maximum = parentData.Maximum;
-                            }
-                            else
-                            {
-                                joint.Minimum = childData.Minimum;
-                                joint.Maximum = childData.Maximum;
-                            }
-                            DALib::g_Engine->CreateJoint(parentInst, childInst, &joint);
-                        }
-                        else
-                        {
-                            NameKey childConnectKey;
-                            childConnectKey.Name = childHP;
-                            childConnectKey.CRC = DACOM_CRC::GetCRC32(childHP);
-                            NameKey parentConnectKey;
-                            parentConnectKey.Name = parentHP;
-                            parentConnectKey.CRC = DACOM_CRC::GetCRC32(parentHP);
-                            DALib::g_Hardpoint->ConnectHardpoints(parentInst, &parentConnectKey,
-                                                                childInst, &childConnectKey);
-                        }
-                        result = DALib::g_Engine->GetInstanceRelative(childInst);
-                    }
+        NameKey parentKey;
+        parentKey.Name = parentHP;
+        parentKey.CRC = DACOM_CRC::GetCRC32(parentHP);
+        HardpointInfo parentData;
+        // Only the low byte of the result is tested.
+        if (!DALib::g_Hardpoint->GetHardpoint(parentHandle, &parentKey, &parentData))
+        {
+            DALib::g_Engine->ReleaseHandle(parentHandle);
+            return nullptr;
+        }
+
+        ArchetypeIndex const childHandle = DALib::g_Engine->GetInstanceArchetype(childInst);
+        if (childHandle != INVALID_ARCHETYPE_INDEX)
+        {
+            NameKey childKey;
+            childKey.Name = childHP;
+            childKey.CRC = DACOM_CRC::GetCRC32(childHP);
+            HardpointInfo childData;
+            if (DALib::g_Hardpoint->GetHardpoint(childHandle, &childKey, &childData))
+            {
+                if (childData.Type == JOINT_TYPE_REV && parentData.Type == JOINT_TYPE_REV)
+                {
+                    CreateRevoluteAttachmentJoint(parentInst, childInst, parentData, childData);
                 }
-                DALib::g_Engine->ReleaseHandle(childHandle);
+                else
+                {
+                    NameKey childConnectKey;
+                    childConnectKey.Name = childHP;
+                    childConnectKey.CRC = DACOM_CRC::GetCRC32(childHP);
+                    NameKey parentConnectKey;
+                    parentConnectKey.Name = parentHP;
+                    parentConnectKey.CRC = DACOM_CRC::GetCRC32(parentHP);
+                    DALib::g_Hardpoint->ConnectHardpoints(parentInst, &parentConnectKey,
+                                                        childInst, &childConnectKey);
+                }
+                result = DALib::g_Engine->GetInstanceRelative(childInst);
             }
         }
+        DALib::g_Engine->ReleaseHandle(childHandle);
         DALib::g_Engine->ReleaseHandle(parentHandle);
         return result;
     }

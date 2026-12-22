@@ -42,6 +42,11 @@ private:
     void BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform);
     void ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransform const& b,
                             float* outProgress, Transform* outResult);
+    bool StepLeaving(float dt);
+    void AdvanceRingLeg(float& progress);
+    void ApplyFollowerLateralOffset(IObjRW*& outFormationLeader);
+    bool ShouldExitAfterLeader(Transform const& snapshot, IObjRW* formationLeader) const;
+    void ApplyEntryAlignmentBlend();
 
     BaseWatcher m_TradelaneObjWatcher;
     IObjInspect const* m_EntranceRing;  // stays fixed for the stop notification

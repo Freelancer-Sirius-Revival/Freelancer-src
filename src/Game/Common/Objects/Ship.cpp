@@ -457,53 +457,53 @@ StrafeDir CShip::GetStrafeDir() const
 ShipGunStats const& CShip::GetGunStats() const
 {
     // Rebuilds the cache when m_GunStatsDirty is set.
-    if (m_GunStatsDirty != 0)
+    if (m_GunStatsDirty == 0)
+        return m_GunStats;
+
+    m_GunStatsDirty = 0;
+    m_GunStats.ActiveGunCount = 0;
+    m_GunStats.AvgMuzzleVelocity = 0.0f;
+    m_GunStats.MaxMunitionRange = 0.0f;
+    m_GunStats.ActiveMissileCount = 0;
+    m_GunStats.MaxActiveMissileRange = 0.0f;
+
+    bool const playerShip = m_IsPlayer != 0;
+    EquipTraverser walk(EQUIP_TYPE_GUN);
+    for (CEquip const* equip = GetEquipManager().Traverse(walk);
+         equip != nullptr;
+         equip = GetEquipManager().Traverse(walk))
     {
-        m_GunStatsDirty = 0;
-        m_GunStats.ActiveGunCount = 0;
-        m_GunStats.AvgMuzzleVelocity = 0.0f;
-        m_GunStats.MaxMunitionRange = 0.0f;
-        m_GunStats.ActiveMissileCount = 0;
-        m_GunStats.MaxActiveMissileRange = 0.0f;
+        if (!equip->IsFunctioning())
+            continue;
 
-        bool const playerShip = m_IsPlayer != 0;
-        EquipTraverser walk(EQUIP_TYPE_GUN);
-        CEquip const* equip = GetEquipManager().Traverse(walk);
-        while (equip != nullptr)
+        // AI ships skip their auto-turret guns.
+        Archetype::CGunArchetype const* gunArch = static_cast<Archetype::CGunArchetype const*>(equip->EquipArch());
+        if (!playerShip && gunArch->AutoTurret)
+            continue;
+
+        CEGun const* const gun = static_cast<CEGun const*>(equip);
+        // The munition's Seeker tells missiles from guns.
+        if (gun->MunitionArch()->Seeker == 0)
         {
-            // AI ships skip their auto-turret guns.
-            if (equip->IsFunctioning())
-            {
-                Archetype::CGunArchetype const* gunArch = static_cast<Archetype::CGunArchetype const*>(equip->EquipArch());
-                if (playerShip || !gunArch->AutoTurret)
-                {
-                    CEGun const* const gun = static_cast<CEGun const*>(equip);
-                    // The munition's Seeker tells missiles from guns.
-                    if (gun->MunitionArch()->Seeker == 0)
-                    {
-                        ++m_GunStats.ActiveGunCount;
-                        float const range = gun->GetMunitionRange();
-                        if (m_GunStats.MaxMunitionRange < range)
-                            m_GunStats.MaxMunitionRange = range;
-                        m_GunStats.AvgMuzzleVelocity += gunArch->MuzzleVelocity;
-                    }
-                    else
-                    {
-                        ++m_GunStats.ActiveMissileCount;
-                        float const range = gun->GetMunitionRange();
-                        if (m_GunStats.MaxActiveMissileRange < range)
-                            m_GunStats.MaxActiveMissileRange = range;
-                    }
-                }
-            }
-            equip = GetEquipManager().Traverse(walk);
+            ++m_GunStats.ActiveGunCount;
+            float const range = gun->GetMunitionRange();
+            if (m_GunStats.MaxMunitionRange < range)
+                m_GunStats.MaxMunitionRange = range;
+            m_GunStats.AvgMuzzleVelocity += gunArch->MuzzleVelocity;
         }
-
-        if (m_GunStats.ActiveGunCount != 0)
-            m_GunStats.AvgMuzzleVelocity /= (float)m_GunStats.ActiveGunCount;
         else
-            m_GunStats.AvgMuzzleVelocity = 0.0f;
+        {
+            ++m_GunStats.ActiveMissileCount;
+            float const range = gun->GetMunitionRange();
+            if (m_GunStats.MaxActiveMissileRange < range)
+                m_GunStats.MaxActiveMissileRange = range;
+        }
     }
+
+    if (m_GunStats.ActiveGunCount != 0)
+        m_GunStats.AvgMuzzleVelocity /= (float)m_GunStats.ActiveGunCount;
+    else
+        m_GunStats.AvgMuzzleVelocity = 0.0f;
 
     return m_GunStats;
 }
@@ -1713,6 +1713,40 @@ void CShip::EnableControllers()
 // CShip::Update
 // ============================================================================
 
+// Helpers local to this file.
+namespace
+{
+    CSolar* FindAtmosphereSolar(IObjDB* db, Vector const& position)
+    {
+        ISpatialPartition* const bucket = db->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
+        if (bucket == nullptr)
+            return nullptr;
+
+        Geometry::Sphere query;
+        query.center = position;
+        query.radius = ATMOSPHERE_QUERY_RADIUS;
+        SpatialQueryResult found;
+        found.Capacity = sizeof(found.Items) / sizeof(found.Items[0]);
+        found.Count = 0;
+        if ((unsigned)bucket->QuerySphere(&query, &found) == 0)
+            return nullptr;
+
+        for (unsigned i = 0; i < found.Count; ++i)
+        {
+            IObjRW* const candidate = static_cast<IObjRW*>(found.Items[i]);
+            CObject const* const obj = candidate->Cobject();
+            CSolar* const solar = ObjectCast<CSolar>(const_cast<CObject*>(obj), CObject::CLASS_SOLAR);
+            // The bucket goes by type bits; an object of another class whose archetype
+            // has a solar type has no atmosphere.
+            if (solar == nullptr)
+                continue;
+            if (solar->GetAtmosphereImmersion(position) > 0.0f)
+                return solar;
+        }
+        return nullptr;
+    }
+} // namespace
+
 // Run actions and zone checks before equipment, then update damping, bay state and targeting.
 // Retail: 0x062b0e30
 int CShip::Update(float dt, unsigned flags)
@@ -1782,36 +1816,7 @@ int CShip::Update(float dt, unsigned flags)
     m_AtmosphereSolar = nullptr;
 
     if (GetObjectDatabase() != nullptr && PhySys::GetCollisionState(this))
-    {
-        ISpatialPartition* const bucket = GetObjectDatabase()->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
-        if (bucket != nullptr)
-        {
-            Geometry::Sphere query;
-            query.center = m_Transform.translation;
-            query.radius = ATMOSPHERE_QUERY_RADIUS;
-            SpatialQueryResult found;
-            found.Capacity = sizeof(found.Items) / sizeof(found.Items[0]);
-            found.Count = 0;
-            if ((unsigned)bucket->QuerySphere(&query, &found) != 0)
-            {
-                for (unsigned i = 0; i < found.Count; ++i)
-                {
-                    IObjRW* const candidate = static_cast<IObjRW*>(found.Items[i]);
-                    CObject const* const obj = candidate->Cobject();
-                    CSolar* const solar = ObjectCast<CSolar>(const_cast<CObject*>(obj), CObject::CLASS_SOLAR);
-                    // The bucket goes by type bits; an object of another class whose archetype
-                    // has a solar type has no atmosphere.
-                    if (solar == nullptr)
-                        continue;
-                    if (solar->GetAtmosphereImmersion(m_Transform.translation) > 0.0f)
-                    {
-                        m_AtmosphereSolar = solar;
-                        break;
-                    }
-                }
-            }
-        }
-    }
+        m_AtmosphereSolar = FindAtmosphereSolar(GetObjectDatabase(), m_Transform.translation);
 
     // A target that is no longer targetable is dropped.
     if (m_Target.Get() == nullptr || m_Target.Get()->IsTargetable())

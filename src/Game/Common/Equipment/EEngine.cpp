@@ -206,59 +206,53 @@ namespace
 // Retail: 0x06295fa0
 bool CEEngine::Update(float dt, unsigned flags)
 {
-    if (IsFunctioning())
-    {
-        Archetype::CEngineArchetype const* const engineArch = static_cast<Archetype::CEngineArchetype const*>(m_Arch);
-        if (m_CruiseActive)
-        {
-            if (m_CruiseChargeTimeElapsed < engineArch->CruiseChargeTime)
-            {
-                float const prev = m_CruiseChargeTimeElapsed;
-                double const next = (double)dt + prev;
-                m_CruiseChargeTimeElapsed = (float)next;
-                if (prev < 0.0f)
-                {
-                    // Leaving the disrupted state: charging, or charged when the archetype's
-                    // charge time is not positive.
-                    if (next >= 0.0)
-                    {
-                        CruiseState code = CRUISE_STATE_CHARGING;
-                        if (!(engineArch->CruiseChargeTime > 0.0f))
-                            code = CRUISE_STATE_CHARGED;
-                        Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
-                    }
-                }
-                else
-                {
-                    // Crossing the charge time.
-                    if (prev < engineArch->CruiseChargeTime &&
-                        next >= (double)engineArch->CruiseChargeTime)
-                    {
-                        CruiseState code = CRUISE_STATE_CHARGED;
-                        Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
-                    }
-                }
-            }
-        }
-        else
-        {
-            // A disruption timer recovers towards 0.
-            if (m_CruiseChargeTimeElapsed < 0.0f)
-            {
-                double const next = (double)dt + m_CruiseChargeTimeElapsed;
-                m_CruiseChargeTimeElapsed = (next < 0.0) ? (float)next : 0.0f;
-            }
-        }
+    if (!IsFunctioning())
+        return CEquip::Update(dt, flags);
 
-        // A changed, non-zero throttle wakes the controller.
-        if ((CObject::NO_DYNAMICS & flags) == 0)
+    Archetype::CEngineArchetype const* const engineArch = static_cast<Archetype::CEngineArchetype const*>(m_Arch);
+    if (m_CruiseActive)
+    {
+        if (m_CruiseChargeTimeElapsed < engineArch->CruiseChargeTime)
         {
-            float const throttle = OwnerShipOrNull(m_Owner)->GetThrottle();
-            if (throttle != m_LastWakeThrottle && throttle != 0.0f)
+            float const prev = m_CruiseChargeTimeElapsed;
+            double const next = (double)dt + prev;
+            m_CruiseChargeTimeElapsed = (float)next;
+            if (prev < 0.0f)
             {
-                Wakeup();
-                m_LastWakeThrottle = throttle;
+                // Leaving the disrupted state: charging, or charged when the archetype's
+                // charge time is not positive.
+                if (next >= 0.0)
+                {
+                    CruiseState code = CRUISE_STATE_CHARGING;
+                    if (!(engineArch->CruiseChargeTime > 0.0f))
+                        code = CRUISE_STATE_CHARGED;
+                    Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
+                }
             }
+            else if (prev < engineArch->CruiseChargeTime &&
+                     next >= (double)engineArch->CruiseChargeTime)
+            {
+                // Crossing the charge time.
+                CruiseState code = CRUISE_STATE_CHARGED;
+                Notify(INotify::ENGINE_CRUISE_STATE_CHANGED, &code);
+            }
+        }
+    }
+    else if (m_CruiseChargeTimeElapsed < 0.0f)
+    {
+        // A disruption timer recovers towards 0.
+        double const next = (double)dt + m_CruiseChargeTimeElapsed;
+        m_CruiseChargeTimeElapsed = (next < 0.0) ? (float)next : 0.0f;
+    }
+
+    // A changed, non-zero throttle wakes the controller.
+    if ((CObject::NO_DYNAMICS & flags) == 0)
+    {
+        float const throttle = OwnerShipOrNull(m_Owner)->GetThrottle();
+        if (throttle != m_LastWakeThrottle && throttle != 0.0f)
+        {
+            Wakeup();
+            m_LastWakeThrottle = throttle;
         }
     }
     return CEquip::Update(dt, flags);
