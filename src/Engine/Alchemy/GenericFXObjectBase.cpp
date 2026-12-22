@@ -44,8 +44,7 @@ namespace AlchemyImpl
     // ---- CGenericFXObjectBase ----
 
     CGenericFXObjectBase::CGenericFXObjectBase(const char* primaryIID, const char* factoryName)
-        : m_RefCount(1),
-          // The node base members.
+        : // The node base members.
           m_NodeFlags(0), m_PrimaryIID(primaryIID), m_FactoryName(factoryName),
           m_PropertySet(nullptr),
           m_AssociatedAppearance(nullptr),
@@ -141,28 +140,13 @@ namespace AlchemyImpl
 
     // Every node class's QueryInterface is the same table walk (e.g. the gravity field's
     // over "1.11_IFxField", "1.11_IFxNode", "1.11_IDAComponent").
-    Genresult DACOM_API CGenericFXObjectBase::QueryInterface(const char* iid, void** out)
+    IDAComponent* CGenericFXObjectBase::FindInterface(const char* iid)
     {
-        if (Iids::EqualNoNullTest(iid, m_PrimaryIID) || Iids::EqualNoNullTest(iid, IID_IDAComponent) ||
+        if (Iids::EqualNoNullTest(iid, m_PrimaryIID) ||
+            Iids::EqualNoNullTest(iid, IID_IDAComponent) ||
             Iids::EqualNoNullTest(iid, IID_IFxNode))
-        {
-            AddRef();
-            *out = static_cast<IGenericFx*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    unsigned long DACOM_API CGenericFXObjectBase::Release()
-    {
-        // Conditional decrement, store 1 at zero, destroy, then free the storage only
-        // when the destructor returns.
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        this->~CGenericFXObjectBase();
-        ::operator delete(this);
-        return 0;
+            return this;
+        return nullptr;
     }
 
     // Calls the virtual TickLifetime.

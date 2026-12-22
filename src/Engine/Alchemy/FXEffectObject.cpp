@@ -65,27 +65,11 @@ namespace AlchemyImpl
             m_Archetype->Release();
     }
 
-    Genresult DACOM_API CFXEffectObject::QueryInterface(const char* iid, void** out)
+    IDAComponent* CFXEffectObject::FindInterface(const char* iid)
     {
         if (Iids::EqualNoNullTest(iid, IID_IFxEffect) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            AddRef();
-            *out = static_cast<IFxEffect*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    // Retail: 0x06222810
-    unsigned long DACOM_API CFXEffectObject::Release()
-    {
-        // The decrement saturates at 0.
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        this->~CFXEffectObject();
-        ::operator delete(this);
-        return 0;
+            return this;
+        return nullptr;
     }
 
     // Retail: 0x0621f610

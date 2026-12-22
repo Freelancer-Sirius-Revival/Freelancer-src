@@ -11,27 +11,11 @@
 namespace AlchemyImpl
 {
     // Retail: 0x06222840
-    Genresult DACOM_API CFXEffectArchetype::QueryInterface(const char* iid, void** out)
+    IDAComponent* CFXEffectArchetype::FindInterface(const char* iid)
     {
         if (Iids::EqualNoNullTest(iid, IID_IFxEffectArchetype) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            AddRef();
-            *out = static_cast<IFxEffectArchetype*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    // Retail: 0x06222900
-    unsigned long DACOM_API CFXEffectArchetype::Release()
-    {
-        // The decrement saturates at 0, and the count is set back to 1 before teardown and
-        // operator delete, so a reentrant AddRef/Release during teardown does not see 0.
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        delete this;
-        return 0;
+            return this;
+        return nullptr;
     }
 
     // Clear the header and both counts while retaining the allocated record arrays.

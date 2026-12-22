@@ -279,40 +279,17 @@ namespace AlchemyImpl
     template <typename TraitsType>
     CKeyedRamp<TraitsType>::CKeyedRamp()
         : m_Mode(RAMP_MODE_EASE_IN_OUT), m_InvSpan(0.0f), m_CachedSegment(0),
-          m_Interpolator(nullptr), m_RefCount(1)
+          m_Interpolator(nullptr)
     {
     }
 
     // Retail: 0x0620a950
     template <typename TraitsType>
-    Genresult DACOM_API CKeyedRamp<TraitsType>::QueryInterface(const char* iid, void** out)
+    IDAComponent* CKeyedRamp<TraitsType>::FindInterface(const char* iid)
     {
         if (Iids::EqualNoNullTest(iid, TraitsType::IID()) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            AddRef();
-            *out = static_cast<Interface*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    // Retail: 0x0620aa00
-    template <typename TraitsType>
-    unsigned long DACOM_API CKeyedRamp<TraitsType>::AddRef()
-    {
-        ++m_RefCount;
-        return m_RefCount;
-    }
-
-    // Retail: 0x0620aa10
-    template <typename TraitsType>
-    unsigned long DACOM_API CKeyedRamp<TraitsType>::Release()
-    {
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        delete this;
-        return 0;
+            return this;
+        return nullptr;
     }
 
     // Removes the keys; the mode stays.
@@ -553,34 +530,11 @@ namespace AlchemyImpl
 
     // Retail: 0x0620ad40
     template <typename TraitsType>
-    Genresult DACOM_API CNestedRamp<TraitsType>::QueryInterface(const char* iid, void** out)
+    IDAComponent* CNestedRamp<TraitsType>::FindInterface(const char* iid)
     {
         if (Iids::EqualNoNullTest(iid, TraitsType::IID()) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            AddRef();
-            *out = static_cast<Interface*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    // Retail: 0x0620adf0
-    template <typename TraitsType>
-    unsigned long DACOM_API CNestedRamp<TraitsType>::AddRef()
-    {
-        ++m_RefCount;
-        return m_RefCount;
-    }
-
-    // Retail: 0x0620ae00
-    template <typename TraitsType>
-    unsigned long DACOM_API CNestedRamp<TraitsType>::Release()
-    {
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        delete this;
-        return 0;
+            return this;
+        return nullptr;
     }
 
     // Removes the keys; the mode stays.
@@ -840,7 +794,7 @@ namespace AlchemyImpl
 
     // ---- CFXAnimatedSingle ----------------------------------------------------------------
 
-    CFXAnimatedSingle::CFXAnimatedSingle() : m_Weight(1.0f), m_Track(nullptr), m_RefCount(1)
+    CFXAnimatedSingle::CFXAnimatedSingle() : m_Weight(1.0f), m_Track(nullptr)
     {
     }
 
@@ -856,32 +810,11 @@ namespace AlchemyImpl
 
     // {"1.11_IAnimatedSingle", "1.11_IDAComponent"}.
     // Retail: 0x0620ab50
-    Genresult DACOM_API CFXAnimatedSingle::QueryInterface(const char* iid, void** out)
+    IDAComponent* CFXAnimatedSingle::FindInterface(const char* iid)
     {
         if (Iids::EqualNoNullTest(iid, IID_IAnimatedSingle) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            AddRef();
-            *out = static_cast<IFxAnimatedSingle*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    // Retail: 0x0620ac00
-    unsigned long DACOM_API CFXAnimatedSingle::AddRef()
-    {
-        ++m_RefCount;
-        return m_RefCount;
-    }
-
-    // Retail: 0x0620ac10
-    unsigned long DACOM_API CFXAnimatedSingle::Release()
-    {
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        delete this;
-        return 0;
+            return this;
+        return nullptr;
     }
 
     // With a track, erase every key; the buffer is kept.
@@ -1241,7 +1174,7 @@ namespace AlchemyImpl
 
     // Each channel gets an empty CAnimatedSingleRamp; Reset gives each its default key.
     // Retail: 0x062434c0
-    CFXAnimatedTransform::CFXAnimatedTransform() : m_RefCount(1), m_PackedModes(DEFAULT_PACKED_MODES), m_ChannelFlags(0)
+    CFXAnimatedTransform::CFXAnimatedTransform() : m_PackedModes(DEFAULT_PACKED_MODES), m_ChannelFlags(0)
     {
         for (CAnimatedSingleRamp*& channel : m_Children)
             channel = new CAnimatedSingleRamp();
@@ -1250,25 +1183,11 @@ namespace AlchemyImpl
 
     // The QI table walk over {"1.11_IAnimatedTransform", "1.11_IDAComponent"}.
     // Retail: 0x0620b910
-    Genresult DACOM_API CFXAnimatedTransform::QueryInterface(const char* iid, void** out)
+    IDAComponent* CFXAnimatedTransform::FindInterface(const char* iid)
     {
         if (Iids::EqualNoNullTest(iid, IID_IAnimatedTransform) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            AddRef();
-            *out = static_cast<IAnimatedTransform*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    unsigned long DACOM_API CFXAnimatedTransform::Release()
-    {
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        this->~CFXAnimatedTransform();
-        ::operator delete(this);
-        return 0;
+            return this;
+        return nullptr;
     }
 
     // Retail: 0x062436a0

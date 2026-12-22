@@ -9,6 +9,7 @@
 #pragma once
 
 #include "AlchemyInternal.h"
+#include "DACOM/CountedComponent.h"
 
 namespace AlchemyImpl
 {
@@ -139,7 +140,7 @@ namespace AlchemyImpl
 
     // The base set. The beam field's set is this class as it stands; FxNode's own set is
     // CFXNodeOwnPropertySet below.
-    class CFXNodePropertySet : public IFxNodePropertySet
+    class CFXNodePropertySet : public CCountedComponent<CFXNodePropertySet, IFxNodePropertySet>
     {
     public:
         CFXNodePropertySet();
@@ -147,10 +148,8 @@ namespace AlchemyImpl
 
         // The table QueryInterface every set class has. The tables hold the class's IID
         // (PrimaryIID) then "1.11_IDAComponent", all at offset 0.
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        // Release decrements only while non-zero and destroys at 0.
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-        unsigned long DACOM_API Release() override;
+        // The set of the class (PrimaryIID).
+        IDAComponent* FindInterface(const char* iid);
 
         // The base set's bodies. See NodePropertySet.cpp.
         Genresult DACOM_API SetInstanceName(const char* text) override;
@@ -201,7 +200,6 @@ namespace AlchemyImpl
                                     void* context);
 
     private:
-        unsigned long m_RefCount;
 
         void CleanupFailedConstruction();
         CFXNodePropertySet(const CFXNodePropertySet&) = delete;

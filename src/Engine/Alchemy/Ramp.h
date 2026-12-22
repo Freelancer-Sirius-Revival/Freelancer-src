@@ -9,6 +9,7 @@
 #pragma once
 
 #include "AlchemyInternal.h"
+#include "DACOM/CountedComponent.h"
 
 #include <algorithm>
 #include <utility>
@@ -120,16 +121,16 @@ namespace AlchemyImpl
     // interpolator and the cached segment. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys
     // and one reference; SetMode and AddKey must run before the first evaluation.
     template <typename TraitsType>
-    class CKeyedRamp : public TraitsType::CInterface
+    class CKeyedRamp : public CCountedComponent<CKeyedRamp<TraitsType>, typename TraitsType::CInterface>
     {
     public:
         typedef typename TraitsType::CInterface Interface;
         typedef typename TraitsType::CValue Value;
         typedef Value (*InterpolatorFn)(Value a, Value b, float t);
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
+        virtual ~CKeyedRamp() = default;
+
+        IDAComponent* FindInterface(const char* iid);
 
         Genresult DACOM_API Reset() override;
         Genresult DACOM_API RemoveKey(int index) override;
@@ -141,7 +142,6 @@ namespace AlchemyImpl
 
     protected:
         CKeyedRamp();
-        virtual ~CKeyedRamp() = default;
 
         // Inserts after keys of the same time; returns the index.
         int InsertKey(float time, Value value);
@@ -159,7 +159,6 @@ namespace AlchemyImpl
         float m_InvSpan;
         int m_CachedSegment;
         InterpolatorFn m_Interpolator;
-        unsigned long m_RefCount;
     };
 
     struct RampSingleTraits
@@ -211,7 +210,7 @@ namespace AlchemyImpl
     // AlchemyInternal.h, IFxAnimatedSingle). The key track's methods are Track's; the
     // segment evaluator is a private static.
     // Retail: alchemy.dll, class FxAnimatedSingle.
-    class CFXAnimatedSingle final : public IFxAnimatedSingle
+    class CFXAnimatedSingle final : public CCountedComponent<CFXAnimatedSingle, IFxAnimatedSingle>
     {
     public:
         // The 16-byte key record. The value triple the key slots take and return is
@@ -249,9 +248,7 @@ namespace AlchemyImpl
         // When a track exists, its keys and the track itself are freed.
         ~CFXAnimatedSingle();
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
+        IDAComponent* FindInterface(const char* iid);
 
         Genresult DACOM_API Reset() override;
         Genresult DACOM_API CopyFrom(IFxAnimatedSingle* other) override;
@@ -278,13 +275,12 @@ namespace AlchemyImpl
 
         float m_Weight;
         Track* m_Track;
-        unsigned long m_RefCount;
     };
 
     // What the three ramps of ramps share. The value of a key is another ramp, the child. It starts with mode RAMP_MODE_EASE_IN_OUT, no keys and one
     // reference.
     template <typename TraitsType>
-    class CNestedRamp : public TraitsType::CInterface
+    class CNestedRamp : public CCountedComponent<CNestedRamp<TraitsType>, typename TraitsType::CInterface>
     {
     public:
         typedef typename TraitsType::CInterface Interface;
@@ -293,9 +289,9 @@ namespace AlchemyImpl
         typedef typename TraitsType::CKeyValue KeyValue;
         typedef typename TraitsType::CChild Child;
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override;
-        unsigned long DACOM_API Release() override;
+        virtual ~CNestedRamp() = default;
+
+        IDAComponent* FindInterface(const char* iid);
 
         Genresult DACOM_API Reset() override;
         Genresult DACOM_API CopyFrom(Source* other) override;
@@ -314,13 +310,9 @@ namespace AlchemyImpl
 
     protected:
         CNestedRamp() = default;
-        virtual ~CNestedRamp() = default;
 
         unsigned long m_Mode = RAMP_MODE_EASE_IN_OUT;
         RampKeyVector<ComReference<Child>> m_Keys;
-
-    private:
-        unsigned long m_RefCount = 1;
     };
 
     struct RampSingleRampTraits
@@ -390,7 +382,7 @@ namespace AlchemyImpl
 
     // Composes an animated Translate(3)+Rotate(3)+Scale(3) from 9 fixed per-channel
     // CAnimatedSingleRamp children (interface in AlchemyInternal.h).
-    class CFXAnimatedTransform final : public IAnimatedTransform
+    class CFXAnimatedTransform final : public CCountedComponent<CFXAnimatedTransform, IAnimatedTransform>
     {
     public:
         // The channels, each the index of its child.
@@ -439,9 +431,7 @@ namespace AlchemyImpl
             cleanup.ReleaseRemaining();
         }
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-        unsigned long DACOM_API Release() override;
+        IDAComponent* FindInterface(const char* iid);
 
         // Rebuilds every channel to a single default key and sets
         // m_ChannelFlags = CHANNEL_ALL_IDENTITY.
@@ -499,7 +489,6 @@ namespace AlchemyImpl
         // The rotation by three angles in degrees: about y first, then x, then z.
         static void BuildEulerRotation3X3(Matrix& out, float angleX, float angleY, float angleZ);
 
-        unsigned long m_RefCount;
         unsigned long m_PackedModes;
         unsigned long m_ChannelFlags;
         CAnimatedSingleRamp* m_Children[CHANNEL_COUNT];

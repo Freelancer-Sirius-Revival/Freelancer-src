@@ -6,25 +6,23 @@
 #pragma once
 
 #include "AlchemyInternal.h"
+#include "DACOM/CountedComponent.h"
 
 #include <map>
 #include <vector>
 
 namespace AlchemyImpl
 {
-    class CFXEffectLibrary final : public IFxEffectLibrary
+    class CFXEffectLibrary final : public CCountedComponent<CFXEffectLibrary, IFxEffectLibrary>
     {
     public:
         CFXEffectLibrary()
-            : m_RefCount(1)
         {
         }
         CFXEffectLibrary(const CFXEffectLibrary&) = delete;
         CFXEffectLibrary& operator=(const CFXEffectLibrary&) = delete;
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-        unsigned long DACOM_API Release() override;
+        IDAComponent* FindInterface(const char* iid);
 
         Genresult DACOM_API BindAlchemy(IAlchemy* alchemy, IFxNodeLibrary* nodeLibrary) override;
         Genresult DACOM_API InsertArchetype(IFxEffectArchetype* archetype,
@@ -48,7 +46,6 @@ namespace AlchemyImpl
         // Null when no archetype has the hash.
         IFxEffectArchetype* Find(unsigned long hash) const;
 
-        unsigned long m_RefCount;
         // By the hash of the name.
         std::map<unsigned long, ComReference<IFxEffectArchetype>> m_Archetypes;
         // The order of enumeration and of the saved file.

@@ -22,27 +22,11 @@ namespace AlchemyImpl
     static const char ALE_NODE_NAME[] = "ALEffectLib";
 
     // Retail: 0x062229f0
-    Genresult DACOM_API CFXEffectLibrary::QueryInterface(const char* iid, void** out)
+    IDAComponent* CFXEffectLibrary::FindInterface(const char* iid)
     {
         if (Iids::EqualNoNullTest(iid, IID_IFxEffectLibrary) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            AddRef();
-            *out = static_cast<IFxEffectLibrary*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    // Retail: 0x06222ab0
-    unsigned long DACOM_API CFXEffectLibrary::Release()
-    {
-        // The decrement saturates at 0, and the count is set back to 1 before the map
-        // teardown and operator delete.
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        delete this;
-        return 0;
+            return this;
+        return nullptr;
     }
 
     // Retail: 0x0621fd30

@@ -11,6 +11,7 @@
 #include "AlchemyInternal.h"
 #include "AppearancePool.h"
 #include "Shared.h"
+#include "DACOM/CountedComponent.h"
 
 #include <cstring>
 #include <vector>
@@ -81,7 +82,7 @@ namespace AlchemyImpl
         unsigned long Mask;
     };
 
-    class CGenericFXObjectBase : public IGenericFx
+    class CGenericFXObjectBase : public CCountedComponent<CGenericFXObjectBase, IGenericFx>
     {
         // IntegratePool and ApplyFieldsToPool (AppearancePool.cpp) walk the instance
         // list and IntegratePool drops m_LiveInstanceCount on expiry.
@@ -94,9 +95,7 @@ namespace AlchemyImpl
         CGenericFXObjectBase& operator=(const CGenericFXObjectBase&) = delete;
         virtual ~CGenericFXObjectBase() noexcept(false);
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-        unsigned long DACOM_API Release() override;
+        IDAComponent* FindInterface(const char* iid);
 
         // CloneNode: each leaf class overrides it with its own clone.
         // The shared node-base compose. The mesh appearance overrides it (compose, then
@@ -401,7 +400,6 @@ namespace AlchemyImpl
 
         unsigned long ResolveLiveInstanceCount() const;
 
-        unsigned long m_RefCount;
 
         // The node flags, zero at construction:
         //   NODE_FLAG_LIFETIME_OVER -- set by TickLifetime once m_Age > m_Duration,

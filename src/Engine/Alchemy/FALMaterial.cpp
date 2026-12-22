@@ -80,34 +80,13 @@ namespace AlchemyImpl
     // ---- CFALMaterial ("1.11_IMaterial") -------------------------
 
     // Retail: 0x06203350
-    Genresult DACOM_API CFALMaterial::QueryInterface(const char* iid, void** out)
+    IDAComponent* CFALMaterial::FindInterface(const char* iid)
     {
-        // A two-entry IID table walk: "1.11_IBatchedMaterial" gives the facet,
-        // "1.11_IMaterial" the object itself.
         if (Iids::EqualNoNullTest(iid, IID_IBatchedMaterial))
-        {
-            m_Facet.AddRef();
-            *out = static_cast<IBatchedMaterial*>(&m_Facet);
-            return GR_OK;
-        }
+            return &m_Facet;
         if (Iids::EqualNoNullTest(iid, IID_IMaterial))
-        {
-            AddRef();
-            *out = static_cast<IALMaterial*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    // Retail: 0x06203410
-    unsigned long DACOM_API CFALMaterial::Release()
-    {
-        // At zero the count is set back to 1 before the object is freed.
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        delete this;
-        return 0;
+            return this;
+        return nullptr;
     }
 
     // Retail: 0x062031d0

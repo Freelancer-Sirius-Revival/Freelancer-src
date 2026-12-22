@@ -243,29 +243,11 @@ namespace AlchemyImpl
     }
 
     // Retail: 0x0622afe0
-    Genresult DACOM_API CFXNodeLibrary::QueryInterface(const char* iid, void** out)
+    IDAComponent* CFXNodeLibrary::FindInterface(const char* iid)
     {
-        // A 2-entry IID table of "1.11_IFxNodeLibrary" and "1.11_IDAComponent", both at
-        // offset 0.
         if (Iids::EqualNoNullTest(iid, IID_IFxNodeLibrary) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            AddRef();
-            *out = static_cast<IFxNodeLibrary*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
-    }
-
-    // Retail: 0x0622b0a0
-    unsigned long DACOM_API CFXNodeLibrary::Release()
-    {
-        // The decrement is guarded against underflow, and the count is re-armed to 1
-        // before the teardown.
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        delete this;
-        return 0;
+            return this;
+        return nullptr;
     }
 
     // Retail: 0x06228b90

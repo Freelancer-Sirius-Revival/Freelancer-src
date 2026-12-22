@@ -6,16 +6,17 @@
 #pragma once
 
 #include "AlchemyInternal.h"
+#include "DACOM/CountedComponent.h"
 
 #include <string>
 
 namespace AlchemyImpl
 {
-    class CFXEffectArchetype final : public IFxEffectArchetype
+    class CFXEffectArchetype final : public CCountedComponent<CFXEffectArchetype, IFxEffectArchetype>
     {
     public:
         CFXEffectArchetype()
-            : m_RefCount(1), m_Header(), m_NextID(0), m_Rec16(nullptr), m_Rec16Count(0), m_Rec16Capacity(0),
+            : m_Header(), m_NextID(0), m_Rec16(nullptr), m_Rec16Count(0), m_Rec16Capacity(0),
               m_Rec8(nullptr), m_Rec8Count(0), m_Rec8Capacity(0)
         {
         }
@@ -34,9 +35,7 @@ namespace AlchemyImpl
             m_Rec16Capacity = 0;
         }
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-        unsigned long DACOM_API Release() override;
+        IDAComponent* FindInterface(const char* iid);
 
         Genresult DACOM_API ResetRecords() override;
         Genresult DACOM_API SetName(const char* name) override;
@@ -79,7 +78,6 @@ namespace AlchemyImpl
         void AppendRec16(const StoredNode& record);
         void AppendRec8(const ALERec8& record);
 
-        unsigned long m_RefCount;
         std::string m_Name;
         ALEEffectHeader m_Header;
         unsigned long m_NextID;

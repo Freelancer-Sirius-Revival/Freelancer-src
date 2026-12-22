@@ -8,6 +8,7 @@
 
 #include "AlchemyInternal.h"
 #include "Render/IBatchedMaterial.h"
+#include "DACOM/CountedComponent.h"
 
 // Alchemy creates one ALMaterial at DLL load. Its IMaterial interface is shorter
 // than FLMaterials', but the batch facet implements the shared IBatchedMaterial.
@@ -64,14 +65,12 @@ namespace AlchemyImpl
         virtual const char* __thiscall GetClassName() = 0;
     };
 
-    class CFALMaterial final : public IALMaterial
+    class CFALMaterial final : public CCountedComponent<CFALMaterial, IALMaterial>
     {
     public:
-        CFALMaterial() : m_Facet(this), m_RefCount(1) {}
+        CFALMaterial() : m_Facet(this) {}
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-        unsigned long DACOM_API Release() override;
+        IDAComponent* FindInterface(const char* iid);
 
         Genresult DACOM_API Initialize(void* outer) override;
         Genresult DACOM_API LoadFromFileSystem(void* fileSystem) override;
@@ -98,10 +97,8 @@ namespace AlchemyImpl
         static Genresult ApplyDefaultRenderPipelineState();
 
     private:
-        // Both interfaces share m_RefCount. The facet keeps an outer pointer instead of
-        // relying on the object layout.
+        // References to the facet count for the material.
         CFALBatchedMaterialFacet m_Facet;
-        unsigned long m_RefCount;
     };
 
     // The global instance built at DLL load.

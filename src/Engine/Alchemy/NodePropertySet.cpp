@@ -102,7 +102,7 @@ namespace AlchemyImpl
     // m_LifeSpan = 3.0f; a new CFXAnimatedTransform keeps its creation reference, then
     // Reset; last, the name cleared and its CRC taken.
     // Retail: 0x0623f7b0
-    CFXNodePropertySet::CFXNodePropertySet() : m_Transform(nullptr), m_LifeSpan(3.0f), m_RefCount(1)
+    CFXNodePropertySet::CFXNodePropertySet() : m_Transform(nullptr), m_LifeSpan(3.0f)
     {
         MemberCleanup<CFXNodePropertySet> constructionScope(this,
             &CFXNodePropertySet::CleanupFailedConstruction);
@@ -128,29 +128,13 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(m_Transform);
     }
 
-    // The same body in every set class: the count drops only while non-zero; at zero it is set to 1 around the destructor, then the object is freed.
-    unsigned long DACOM_API CFXNodePropertySet::Release()
-    {
-        if (!DacomReleaseReachesZero(m_RefCount))
-            return m_RefCount;
-        // Frees storage only after the virtual destructor returns successfully.
-        this->~CFXNodePropertySet();
-        ::operator delete(this);
-        return 0;
-    }
-
     // The same table walk in every set class; every row's offset is 0, so a hit returns
     // this.
-    Genresult DACOM_API CFXNodePropertySet::QueryInterface(const char* iid, void** out)
+    IDAComponent* CFXNodePropertySet::FindInterface(const char* iid)
     {
         if (Iids::EqualNoNullTest(iid, PrimaryIID()) || Iids::EqualNoNullTest(iid, IID_IDAComponent))
-        {
-            AddRef();
-            *out = static_cast<IFxNodePropertySet*>(this);
-            return GR_OK;
-        }
-        *out = nullptr;
-        return GR_INTERFACE_UNSUPPORTED;
+            return this;
+        return nullptr;
     }
 
     const char* CFXNodePropertySet::PrimaryIID() const

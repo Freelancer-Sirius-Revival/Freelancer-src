@@ -8,6 +8,7 @@
 
 #include "AlchemyInternal.h"
 #include "Shared.h"
+#include "DACOM/CountedComponent.h"
 
 #include <map>
 #include <vector>
@@ -46,19 +47,16 @@ namespace AlchemyImpl
         std::vector<IGenericFx*> m_InsertionOrder;
     };
 
-    class CFXNodeLibrary final : public IFxNodeLibrary
+    class CFXNodeLibrary final : public CCountedComponent<CFXNodeLibrary, IFxNodeLibrary>
     {
     public:
         CFXNodeLibrary()
-            : m_RefCount(1)
         {
         }
         CFXNodeLibrary(const CFXNodeLibrary&) = delete;
         CFXNodeLibrary& operator=(const CFXNodeLibrary&) = delete;
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-        unsigned long DACOM_API Release() override;
+        IDAComponent* FindInterface(const char* iid);
 
         Genresult DACOM_API LoadNodeLibrary(IFileSystem* filesys) override;
         Genresult DACOM_API SaveNodeLibrary(IFileSystem* filesys) override;
@@ -85,7 +83,6 @@ namespace AlchemyImpl
         Genresult DACOM_API FindNodeByHash(unsigned long hash, IDAComponent** out) override;
 
     private:
-        unsigned long m_RefCount;
         NodePrototypeRegistry m_NodeRegistry;
     };
 

@@ -7,16 +7,17 @@
 #pragma once
 
 #include "AlchemyInternal.h"
+#include "DACOM/CountedComponent.h"
 
 #include <vector>
 
 namespace AlchemyImpl
 {
-    class CFXEffectObject final : public IFxEffect
+    class CFXEffectObject final : public CCountedComponent<CFXEffectObject, IFxEffect>
     {
     public:
         CFXEffectObject()
-            : m_RefCount(1), m_Archetype(nullptr), m_TransformNode(nullptr), m_RootNodeCount(0)
+            : m_Archetype(nullptr), m_TransformNode(nullptr), m_RootNodeCount(0)
         {
         }
         CFXEffectObject(const CFXEffectObject&) = delete;
@@ -24,9 +25,7 @@ namespace AlchemyImpl
 
         ~CFXEffectObject() noexcept(false);
 
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
-        unsigned long DACOM_API Release() override;
+        IDAComponent* FindInterface(const char* iid);
 
         // slot is FX_TRANSFORM_WORLD or FX_TRANSFORM_LOCAL. The effect's transform node takes the
         // transform and its result is returned. Without a transform node every root node that is
@@ -128,7 +127,6 @@ namespace AlchemyImpl
 
         void ClearNodes();
 
-        unsigned long m_RefCount;
         IFxEffectArchetype* m_Archetype;
         // One of the nodes, or null (see BindTransformNode).
         IGenericFx* m_TransformNode;
