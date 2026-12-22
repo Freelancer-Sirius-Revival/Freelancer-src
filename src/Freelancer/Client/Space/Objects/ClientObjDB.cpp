@@ -312,7 +312,7 @@ namespace
 
     // Every list starts empty and the partition null; the value-initialized static object
     // starts in exactly that state.
-    static CFIObjDB s_ClientObjDB = {};
+    CFIObjDB s_ClientObjDB = {};
 
     // The list ClientObjDB_RegisterGameobj / ClientObjDB_Unregister switch m_ManagerKind into.
     GameobjList* KindList(ClientGameobjKind kind)

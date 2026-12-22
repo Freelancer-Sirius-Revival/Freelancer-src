@@ -450,8 +450,7 @@ void CNNInventory::Close()
     if (Dealer != nullptr && Dealer->HasFlag(WIN3D_VISIBLE))
     {
         Dealer->HideAndDeactivate();
-        if (Dealer->TradeMode != TRADE_MODE_NONE)
-            Dealer->TradeMode = TRADE_MODE_NONE;
+        Dealer->TradeMode = TRADE_MODE_NONE;
     }
 
     m_Ship.LoadShip(&GetPlayerEquipDescList(), true);

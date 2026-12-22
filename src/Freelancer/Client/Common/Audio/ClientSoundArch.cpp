@@ -54,15 +54,15 @@
 // Types and helpers local to this file.
 namespace
 {
-    static const float DEFAULT_RANGE_MIN = 50.f;
-    static const float DEFAULT_RANGE_MAX = 300.f;
-    static const unsigned DEFAULT_FLAGS = 0x10000000;
+    const float DEFAULT_RANGE_MIN = 50.f;
+    const float DEFAULT_RANGE_MAX = 300.f;
+    const unsigned DEFAULT_FLAGS = 0x10000000;
     // A range key with one value: the far end is this many times the near end.
-    static const float RANGE_MAX_FACTOR = 30.f;
+    const float RANGE_MAX_FACTOR = 30.f;
     // The fade time of a source or ducking fade that is not running.
-    static const float NO_FADE_TIME = -1.f;
+    const float NO_FADE_TIME = -1.f;
     // The cone angle of a source without a cone, in degrees.
-    static const float FULL_CONE_DEGREES = 360.f;
+    const float FULL_CONE_DEGREES = 360.f;
 
     // CClientSoundArch::Flags. The low word holds the attenuation byte (dB, signed) and the
     // random pitch range byte; bits 16..19 the source type (SoundSourceType), 20 / 21 the
@@ -80,14 +80,14 @@ namespace
         SOUND_ARCH2D = 0x8000000,              // Is2d, ini key is_2d
         SOUND_ARCH_LOD_RESOLVED = 0x20000000     // ResolveLOD has run
     };
-    static const unsigned SOUND_ARCH_PITCH_RANGE_SHIFT = 8;
-    static const unsigned SOUND_ARCH_PITCH_BENDABLE_SHIFT = 24;
-    static const unsigned SOUND_ARCH_STREAMER_SHIFT = 26;
-    static const unsigned SOUND_ARCH2D_SHIFT = 27;
-    static const unsigned SOUND_ARCH_TYPE_SHIFT = 16;
-    static const unsigned SOUND_ARCH_PERSIST_SHIFT = 20;
+    const unsigned SOUND_ARCH_PITCH_RANGE_SHIFT = 8;
+    const unsigned SOUND_ARCH_PITCH_BENDABLE_SHIFT = 24;
+    const unsigned SOUND_ARCH_STREAMER_SHIFT = 26;
+    const unsigned SOUND_ARCH2D_SHIFT = 27;
+    const unsigned SOUND_ARCH_TYPE_SHIFT = 16;
+    const unsigned SOUND_ARCH_PERSIST_SHIFT = 20;
     // The persistence field the category walks test, after the shift.
-    static const unsigned SOUND_ARCH_PERSIST_FIELD = 0xf;
+    const unsigned SOUND_ARCH_PERSIST_FIELD = 0xf;
 
     // A [Sound] archetype. GetSmArchID, Acquire, Release, GetUseCount and GetRandomPitch ask
     // GetLinked for the lod link and, when it is another archetype, hand the call on to that
@@ -503,34 +503,34 @@ namespace
     int s_DuckRefCount = 0;
     float s_DuckTimer = NO_FADE_TIME;
     Vector s_MixerListener = {0.f, 0.f, 0.f};
-    static const unsigned MIXER_MAX_ENTRIES = 0x80;
+    const unsigned MIXER_MAX_ENTRIES = 0x80;
     CSoundSource* s_MixerRanked[MIXER_MAX_ENTRIES] = {};
     unsigned s_MixerRankedCount = 0;
 
     // The "no value" answer of the ISoundSource getters.
-    static const Genresult GR_NO_VALUE = (Genresult)0xfffffff9;
+    const Genresult GR_NO_VALUE = (Genresult)0xfffffff9;
     // The mixer score of a source that is not ranked.
-    static const float MIXER_NO_SCORE = FLT_MAX;
+    const float MIXER_NO_SCORE = FLT_MAX;
     // The audio-mode term that mutes a source.
-    static const float AUDIO_MODE_MUTE_DB = -1e10f;
+    const float AUDIO_MODE_MUTE_DB = -1e10f;
     // The mixer score of a source without a position.
-    static const float FLAT_SOURCE_SCORE = 100.f;
+    const float FLAT_SOURCE_SCORE = 100.f;
     // SetPitch's limits, in percent.
-    static const float PITCH_MAX = 100.f;
+    const float PITCH_MAX = 100.f;
     // The sign bit of a float.
-    static const unsigned FLOAT_SIGN_BIT = 0x80000000;
+    const unsigned FLOAT_SIGN_BIT = 0x80000000;
     // exp(dB * DB_TO_LN_POWER) is the power ratio of a dB value: ln(10) / 10 as a float.
-    static const float DB_TO_LN_POWER = 0.230258509516716f;
+    const float DB_TO_LN_POWER = 0.230258509516716f;
     // 10^-9.6 as a float: the power ratio at SILENCE_DB.
-    static const float SILENCE_POWER_RATIO = 2.5118898627773945e-10f;
+    const float SILENCE_POWER_RATIO = 2.5118898627773945e-10f;
     // IStreamer2::SetVolume takes hundredths of a dB: at or below the floor the stream is
     // silent.
-    static const float STREAM_VOLUME_FLOOR = -9600.f;
-    static const long STREAM_VOLUME_SILENT = -9999;
+    const float STREAM_VOLUME_FLOOR = -9600.f;
+    const long STREAM_VOLUME_SILENT = -9999;
     // A ducking fade target or rate above this means the ducking config's value.
-    static const double DUCKING_CONFIG_THRESHOLD = 100000000.0;
+    const double DUCKING_CONFIG_THRESHOLD = 100000000.0;
     // The fewest voices max_submitted_sounds can ask for.
-    static const unsigned MIN_MIXER_VOICES = 8;
+    const unsigned MIN_MIXER_VOICES = 8;
 
     void ReleaseComponent(void* component);
 

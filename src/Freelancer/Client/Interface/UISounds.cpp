@@ -27,7 +27,7 @@ namespace
 {
     constexpr int UI_SOUND_TABLE_COUNT = UI_SOUND_HUD_COMM_WINDOW + 1;
 
-    static const char* s_UISoundNames[UI_SOUND_TABLE_COUNT] = {
+    const char* s_UISoundNames[UI_SOUND_TABLE_COUNT] = {
         "ui_select_item",                    // 0
         "ui_item_select",                    // 1
         "ui_window_open",                    // 2

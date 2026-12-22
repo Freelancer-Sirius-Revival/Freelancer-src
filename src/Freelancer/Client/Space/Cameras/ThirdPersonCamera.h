@@ -35,9 +35,7 @@ private:
 
     // The look offset vector {0, camera_offset[0], camera_offset[1]} from the ship companion
     // (ctor default {0, 7, 60}).
-    float m_LookOffsetX;                  // always 0
-    float m_LookOffsetY;                  // ICliObj camera_offset[0]
-    float m_LookOffsetZ;                  // ICliObj camera_offset[1]
+    Vector m_LookOffset;
 
     // The camera orientation as of the last solve; seeded from the target on a reset.
     Matrix m_ResetOrient;

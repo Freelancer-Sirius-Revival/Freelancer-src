@@ -33,8 +33,8 @@ EffectArch* FindEffectArch(unsigned const* nicknameID);
 // Types and helpers local to this file.
 namespace
 {
-    static const float BRIGHT_MIN = 0.01f;
-    static const float BRIGHT_MAX = 1.0f;
+    const float BRIGHT_MIN = 0.01f;
+    const float BRIGHT_MAX = 1.0f;
 
     // The characters Match5 compares, the terminator of a four-letter word included.
     const int MATCH_LENGTH = 5;

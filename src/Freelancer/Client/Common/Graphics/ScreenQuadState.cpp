@@ -33,7 +33,7 @@ TextureFrame const SCREEN_QUAD_DEFAULT_FRAME = {nullptr, 0.0f, 0.0f, 1.0f, 1.0f}
 // Types and helpers local to this file.
 namespace
 {
-    static const unsigned SCREEN_QUAD_FVF = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1;
+    const unsigned SCREEN_QUAD_FVF = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1;
 
     // How many records or rotated vertices a full node grows by beyond what it needs.
     const int BATCH_GROWTH = 0x20;

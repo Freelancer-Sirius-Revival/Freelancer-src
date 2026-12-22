@@ -49,29 +49,29 @@ namespace
 {
     // Globals touched by the spawn and the space-connect prelude.
     // The ship archetype lives in Player.cpp.
-    static unsigned s_PlayerCharacterID = 0;
-    static unsigned s_PlayerConnectionID = 0;
-    static unsigned s_PlayerShipID = 0;
+    unsigned s_PlayerCharacterID = 0;
+    unsigned s_PlayerConnectionID = 0;
+    unsigned s_PlayerShipID = 0;
     // The BaseWatcher on the player's Ship gameobj. SpawnPlayerShip points it at the gameobj it
     // builds; GetPlayerObjRW turns the watched pointer back into the IObjRW.
-    static BaseWatcher s_PlayerShipWatcher;
+    BaseWatcher s_PlayerShipWatcher;
     // See PlayerSpawn.h. The wait takes it by address.
-    static bool s_PlayerLaunchAcknowledged = false;
+    bool s_PlayerLaunchAcknowledged = false;
 
     // The player's 99 waypoint records and the count.
-    static const int MAX_PLAYER_WAYPOINTS = 99;
-    static PlayerWaypointRecord s_PlayerWaypoints[MAX_PLAYER_WAYPOINTS] = {};
-    static int s_PlayerWaypointCount = 0;
+    const int MAX_PLAYER_WAYPOINTS = 99;
+    PlayerWaypointRecord s_PlayerWaypoints[MAX_PLAYER_WAYPOINTS] = {};
+    int s_PlayerWaypointCount = 0;
     // Read by GetPlayerWaypointTailTag, written only by RequestPlayerBestPath.
-    static unsigned s_PlayerWaypointTailTag = 0;
+    unsigned s_PlayerWaypointTailTag = 0;
 
     // The points of a best-path request: from and to.
     constexpr int BEST_PATH_REQUEST_POINTS = 2;
 
     // The multiplayer group mission-offer answer (PlayerSpawn.h).
-    static unsigned s_MissionOfferAnswered = 0;
-    static unsigned s_MissionOfferAcceptorID = 0;
-    static GFScriptSequence* s_MissionOfferSequence = nullptr;
+    unsigned s_MissionOfferAnswered = 0;
+    unsigned s_MissionOfferAcceptorID = 0;
+    GFScriptSequence* s_MissionOfferSequence = nullptr;
 } // namespace
 
 // Retail: 0x004c4690

@@ -7,6 +7,9 @@
 
 class CNNNavMap;
 struct CI3DMathEngine;
+struct IRPDraw;
+struct IRPIndexBuffer;
+struct IRPVertexBuffer;
 
 // The vertex buffers of g_NavMapBufferHandles (NNNavMap.cpp).
 enum NavMapBuffer : int
@@ -16,6 +19,12 @@ enum NavMapBuffer : int
     NAV_MAP_BUFFER_TRADE_LANE = 2, // DrawTradeLanes
     NAV_MAP_BUFFERS = 3
 };
+
+// The pipeline interfaces and the buffer handles (NNNavMap.cpp).
+extern IRPVertexBuffer* g_NavMapVertexBuffer;
+extern IRPIndexBuffer* g_NavMapIndexBuffer;
+extern IRPDraw* g_NavMapDraw;
+extern void* g_NavMapBufferHandles[NAV_MAP_BUFFERS];
 
 float const NAV_MAP_COLOR_BYTE_SCALE = 255.0f;
 // The depth of the zone shading, terrain, trade lanes and group markers (one ulp above

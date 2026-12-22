@@ -57,7 +57,7 @@ namespace
 {
     // Raised by EnterGameflowBase; while it is set ApplyLocationAudio keeps a music / ambience
     // whose loop flag is clear, and it clears the flag itself. No other writer.
-    static bool s_LocationKeepAudio = false;
+    bool s_LocationKeepAudio = false;
 
     // ------------------------------------------------------------------
     // LocationController registry.
@@ -112,9 +112,9 @@ namespace
         std::list<FLocationRoomEntry> Rooms;
     };
 
-    static std::list<FLocationBaseEntry> s_LocationBases;
-    static std::map<unsigned, FLocationRoomEntry*> s_LocationRooms;
-    static std::map<unsigned, FLocationBaseEntry*> s_LocationBaseByID;
+    std::list<FLocationBaseEntry> s_LocationBases;
+    std::map<unsigned, FLocationRoomEntry*> s_LocationRooms;
+    std::map<unsigned, FLocationBaseEntry*> s_LocationBaseByID;
 
     void UnloadLocationBase(unsigned baseID);
     FLocationBaseEntry* FindLocationBaseEntry(unsigned baseID);
@@ -123,27 +123,27 @@ namespace
     IServer* GetLocationServer();
 
     // LocationController scalars: the base the player is in and the location.
-    static unsigned s_LocationCurrentBase = 0;
-    static unsigned s_LocationCurrentRoom = 0;
+    unsigned s_LocationCurrentBase = 0;
+    unsigned s_LocationCurrentRoom = 0;
     // The base and room records of the current location, set by ChangeClientLocation and
     // cleared with s_LocationCurrentRoom whenever the location is left. DrawClientLocation draws
     // through the room record's runtime.
-    static FLocationBaseEntry* s_LocationCurrentBaseEntry = nullptr;
-    static FLocationRoomEntry* s_LocationCurrentRoomEntry = nullptr;
+    FLocationBaseEntry* s_LocationCurrentBaseEntry = nullptr;
+    FLocationRoomEntry* s_LocationCurrentRoomEntry = nullptr;
     // A queued location change (QueueClientLocationChange): the location, whether its audio runs
     // too, the time waited and the time to wait. TickClientLocationController counts
     // s_LocationPendingElapsed up and makes the change once it reaches s_LocationPendingDelay.
-    static unsigned s_LocationPendingRoom = 0;
-    static bool s_LocationPendingAudio = false;
-    static float s_LocationPendingElapsed = 0.0f;
-    static float s_LocationPendingDelay = 0.0f;
+    unsigned s_LocationPendingRoom = 0;
+    bool s_LocationPendingAudio = false;
+    float s_LocationPendingElapsed = 0.0f;
+    float s_LocationPendingDelay = 0.0f;
     // The loaded base's solar object id (CreateID of the nickname of the system object whose
     // "base =" is it), written by LoadLocationBase, read through GetClientLocationBaseSolarID.
-    static unsigned s_LocationBaseSolarID = 0;
+    unsigned s_LocationBaseSolarID = 0;
     // Raised for the length of a room transition (ChangeClientLocation).
-    static bool s_LocationInTransition = false;
+    bool s_LocationInTransition = false;
     // Set by CIntroFocus::Init, cleared when the intro base is left.
-    static bool s_LocationNoServerNotify = false;
+    bool s_LocationNoServerNotify = false;
 
     // The controller's teardown at exit: ClearClientLocationMaps first, then the base map, the
     // room map and the base list freed. The containers above are those three; declared before
@@ -156,7 +156,7 @@ namespace
             ClearClientLocationMaps();
         }
     };
-    static FLocationControllerTeardown s_LocationControllerTeardown;
+    FLocationControllerTeardown s_LocationControllerTeardown;
 
     // Only the first room after base entry can start non-looping music and ambience.
     // Retail: 0x0043bab0

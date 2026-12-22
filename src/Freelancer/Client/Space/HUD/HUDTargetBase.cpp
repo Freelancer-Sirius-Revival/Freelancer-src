@@ -910,10 +910,7 @@ unsigned GetShipPilotName(CObject const* object, HUDWideText* out)
             {
                 return 0;
             }
-            if (out->Text[0] != 0)
-            {
-                out->Text[0] = 0;
-            }
+            out->Text[0] = 0;
         }
     }
     if (out->Text == nullptr)

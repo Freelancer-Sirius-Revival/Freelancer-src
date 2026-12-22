@@ -83,11 +83,11 @@ namespace
 
     // Out = A + B, z summed first, each sum rounded to float.
     // Retail: 0x00423b30
-    void Vec3AddStored(Vector* out, const float* a, const float* b)
+    void Vec3AddStored(Vector* out, Vector const& a, Vector const& b)
     {
-        const float z = (float)((double)a[2] + b[2]);
-        const float y = (float)((double)a[1] + b[1]);
-        const float x = (float)((double)a[0] + b[0]);
+        const float z = (float)((double)a.z + b.z);
+        const float y = (float)((double)a.y + b.y);
+        const float x = (float)((double)a.x + b.x);
         out->x = x;
         out->y = y;
         out->z = z;
@@ -259,9 +259,7 @@ void CThirdPersonCamera::Construct()
     m_HardpointPos = {0.0f, 0.0f, 0.0f};
 
     // The look offset {0, 7, 60}.
-    m_LookOffsetX = 0.0f;
-    m_LookOffsetY = 7.0f;
-    m_LookOffsetZ = 60.0f;
+    m_LookOffset = {0.0f, 7.0f, 60.0f};
 
     // The speed tracker.
     m_SpeedSlack = 0.0f;
@@ -329,9 +327,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
             m_VerticalTurnUpAngle = companion->CamVerticalTurnUpAngle;
             m_VerticalTurnDownAngle = companion->CamVerticalTurnDownAngle;
             m_TurnLookAheadSlerpAmount = companion->CamTurnLookAhead;
-            m_LookOffsetX = 0.0f;
-            m_LookOffsetY = companion->CameraOffsetX;
-            m_LookOffsetZ = companion->CameraOffsetY;
+            m_LookOffset = {0.0f, companion->CameraOffsetX, companion->CameraOffsetY};
         }
     }
 
@@ -444,7 +440,7 @@ bool CThirdPersonCamera::Solve(Transform* outView, float deltaSeconds, bool rese
         lookAheadOffset.z += s_SwitchOffset.z;
     }
     Vector offsetPlusLookAhead;
-    Vec3AddStored(&offsetPlusLookAhead, &m_LookOffsetX, &lookAheadOffset.x);
+    Vec3AddStored(&offsetPlusLookAhead, m_LookOffset, lookAheadOffset);
     cameraOffset.x = (float)((double)offsetPlusLookAhead.x + cameraOffset.x);
     cameraOffset.y = (float)((double)cameraOffset.y + offsetPlusLookAhead.y);
     cameraOffset.z = (float)((double)cameraOffset.z + offsetPlusLookAhead.z);

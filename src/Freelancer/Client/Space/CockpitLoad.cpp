@@ -28,7 +28,7 @@
 namespace
 {
     // The fallback when the ship archetype names no cockpit.
-    static const char DEFAULT_COCKPIT_INI_REL[] = "cockpits\\cockpit.ini";
+    const char DEFAULT_COCKPIT_INI_REL[] = "cockpits\\cockpit.ini";
 
     bool s_CockpitResourceStringLoading = false;
 

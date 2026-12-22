@@ -54,12 +54,6 @@
 #include <string.h>
 #include <wchar.h>
 
-// The pipeline interfaces and the three buffer handles (NNNavMap.cpp).
-extern IRPVertexBuffer* g_NavMapVertexBuffer;
-extern IRPIndexBuffer* g_NavMapIndexBuffer;
-extern IRPDraw* g_NavMapDraw;
-extern void* g_NavMapBufferHandles[NAV_MAP_BUFFERS];
-
 // Constants local to this file.
 namespace
 {

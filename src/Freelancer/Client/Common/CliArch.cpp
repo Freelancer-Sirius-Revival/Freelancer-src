@@ -692,8 +692,7 @@ namespace Archetype
         CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
 
         CopyLODChain(&m_LODHead, src->m_LODHead);
-        if (src->m_DistanceRender != m_DistanceRender)
-            m_DistanceRender = src->m_DistanceRender;
+        m_DistanceRender = src->m_DistanceRender;
 
         if (m_LODHead == nullptr)
         {
@@ -1132,22 +1131,14 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliShipArchetype* src = AsCliShip(donor);
-        if (src->BayDoorsOpenSnd.ID != BayDoorsOpenSnd.ID)
-            BayDoorsOpenSnd.ID = src->BayDoorsOpenSnd.ID;
-        if (src->BayDoorsCloseSnd.ID != BayDoorsCloseSnd.ID)
-            BayDoorsCloseSnd.ID = src->BayDoorsCloseSnd.ID;
-        if (src->CamAngularSlerp != CamAngularSlerp)
-            CamAngularSlerp = src->CamAngularSlerp;
-        if (src->CamAngularAccel != CamAngularAccel)
-            CamAngularAccel = src->CamAngularAccel;
-        if (src->CamHorizontalTurnAngle != CamHorizontalTurnAngle)
-            CamHorizontalTurnAngle = src->CamHorizontalTurnAngle;
-        if (src->CamVerticalTurnUpAngle != CamVerticalTurnUpAngle)
-            CamVerticalTurnUpAngle = src->CamVerticalTurnUpAngle;
-        if (src->CamVerticalTurnDownAngle != CamVerticalTurnDownAngle)
-            CamVerticalTurnDownAngle = src->CamVerticalTurnDownAngle;
-        if (src->CamTurnLookAhead != CamTurnLookAhead)
-            CamTurnLookAhead = src->CamTurnLookAhead;
+        BayDoorsOpenSnd.ID = src->BayDoorsOpenSnd.ID;
+        BayDoorsCloseSnd.ID = src->BayDoorsCloseSnd.ID;
+        CamAngularSlerp = src->CamAngularSlerp;
+        CamAngularAccel = src->CamAngularAccel;
+        CamHorizontalTurnAngle = src->CamHorizontalTurnAngle;
+        CamVerticalTurnUpAngle = src->CamVerticalTurnUpAngle;
+        CamVerticalTurnDownAngle = src->CamVerticalTurnDownAngle;
+        CamTurnLookAhead = src->CamTurnLookAhead;
         if (src->CameraOffsetX != CameraOffsetX || src->CameraOffsetY != CameraOffsetY)
         {
             CameraOffsetX = src->CameraOffsetX;
@@ -1362,10 +1353,8 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliProjArchetype* src = static_cast<CCliProjArchetype*>(donor);
-        if (src->m_ConstEffectDelay != m_ConstEffectDelay)
-            m_ConstEffectDelay = src->m_ConstEffectDelay;
-        if (src->m_ConstEffect.ID != m_ConstEffect.ID)
-            m_ConstEffect.ID = src->m_ConstEffect.ID;
+        m_ConstEffectDelay = src->m_ConstEffectDelay;
+        m_ConstEffect.ID = src->m_ConstEffect.ID;
     }
 
     // The root members (the LOD list as a copy of the donor's) and the three projectile fields
@@ -1418,10 +1407,8 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliEQAttachedFXArchetype* src = static_cast<CCliEQAttachedFXArchetype*>(donor);
-        if (src->m_Particles.ID != m_Particles.ID)
-            m_Particles.ID = src->m_Particles.ID;
-        if (src->m_UseThrottle != m_UseThrottle)
-            m_UseThrottle = src->m_UseThrottle;
+        m_Particles.ID = src->m_Particles.ID;
+        m_UseThrottle = src->m_UseThrottle;
     }
 
     // The root members, m_Particles and m_UseThrottle are copied, with m_RefCount kept.
@@ -1591,10 +1578,8 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliEQThrusterArchetype* src = static_cast<CCliEQThrusterArchetype*>(donor);
-        if (src->m_Particles.ID != m_Particles.ID)
-            m_Particles.ID = src->m_Particles.ID;
-        if (src->m_HPParticles.Value != m_HPParticles.Value)
-            m_HPParticles.Value = src->m_HPParticles.Value;
+        m_Particles.ID = src->m_Particles.ID;
+        m_HPParticles.Value = src->m_HPParticles.Value;
     }
 
     // open_sound and close_sound follow the donor; the shape name and infocard do not.
@@ -1604,10 +1589,8 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliSolarArchetype* src = static_cast<CCliSolarArchetype*>(donor);
-        if (src->m_OpenSound.ID != m_OpenSound.ID)
-            m_OpenSound.ID = src->m_OpenSound.ID;
-        if (src->m_CloseSound.ID != m_CloseSound.ID)
-            m_CloseSound.ID = src->m_CloseSound.ID;
+        m_OpenSound.ID = src->m_OpenSound.ID;
+        m_CloseSound.ID = src->m_CloseSound.ID;
     }
 
     // The root members, m_Particles and m_HPParticles are copied, with m_RefCount kept.
@@ -1848,8 +1831,7 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliInternalFXArchetype* src = static_cast<CCliInternalFXArchetype*>(donor);
-        if (src->m_UseSound.ID != m_UseSound.ID)
-            m_UseSound.ID = src->m_UseSound.ID;
+        m_UseSound.ID = src->m_UseSound.ID;
         if (!(src->m_InsideSoundCone == m_InsideSoundCone))
             m_InsideSoundCone = src->m_InsideSoundCone;
         if (!(src->m_OutsideSoundCone == m_OutsideSoundCone))
@@ -2039,16 +2021,12 @@ namespace Archetype
         CCliMunitionArchetype* src = static_cast<CCliMunitionArchetype*>(donor);
 
         CopyLODChain(&m_LODHead, src->m_LODHead);
-        if (src->m_DistanceRender != m_DistanceRender)
-            m_DistanceRender = src->m_DistanceRender;
+        m_DistanceRender = src->m_DistanceRender;
         RecomputeLODPick(nullptr);
 
-        if (src->m_ConstEffectDelay != m_ConstEffectDelay)
-            m_ConstEffectDelay = src->m_ConstEffectDelay;
-        if (src->m_ConstEffect.ID != m_ConstEffect.ID)
-            m_ConstEffect.ID = src->m_ConstEffect.ID;
-        if (src->m_HPTrailParent.Value != m_HPTrailParent.Value)
-            m_HPTrailParent.Value = src->m_HPTrailParent.Value;
+        m_ConstEffectDelay = src->m_ConstEffectDelay;
+        m_ConstEffect.ID = src->m_ConstEffect.ID;
+        m_HPTrailParent.Value = src->m_HPTrailParent.Value;
     }
 
     // AssignRootMembers, the four projectile and munition fields copied, m_HitEffectIDs
@@ -2106,8 +2084,7 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliRepairDroidArchetype* src = static_cast<CCliRepairDroidArchetype*>(donor);
-        if (src->m_ActiveEffect.ID != m_ActiveEffect.ID)
-            m_ActiveEffect.ID = src->m_ActiveEffect.ID;
+        m_ActiveEffect.ID = src->m_ActiveEffect.ID;
     }
 
     // The root members and m_ActiveEffect are copied, with m_RefCount kept.
@@ -2196,8 +2173,7 @@ namespace Archetype
         CCliObjArchetype::Redefine(donor);
 
         CCliShieldGeneratorArchetype* src = static_cast<CCliShieldGeneratorArchetype*>(donor);
-        if (src->m_CollapseParticle.ID != m_CollapseParticle.ID)
-            m_CollapseParticle.ID = src->m_CollapseParticle.ID;
+        m_CollapseParticle.ID = src->m_CollapseParticle.ID;
     }
 
     // The root members; m_CollapseParticle, m_CollapseSound and m_RebuiltSound raw; the
@@ -2316,8 +2292,7 @@ namespace Archetype
             FlashRadius = src->FlashRadius;
         if (strcmp(src->LightAnim, LightAnim) != 0)
             AssignLightAnim(src->LightAnim);
-        if (src->FlashParticle.ID != FlashParticle.ID)
-            FlashParticle.ID = src->FlashParticle.ID;
+        FlashParticle.ID = src->FlashParticle.ID;
     }
 
     // The root members, FlashParticle, FlashRadius, the light_anim string assigned from the
