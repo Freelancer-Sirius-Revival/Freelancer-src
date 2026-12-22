@@ -404,10 +404,11 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
         {
             Vector subCenter{ 0.0f, 0.0f, 0.0f };
             int const subCenterFailed =
-                sys->OwnerObject()->GetSubObjCenterOfMass(subtargetID, subCenter);
+                target->GetSubObjCenterOfMass(subtargetID, subCenter);
 
             if (subCenterFailed == 0)
             {
+                // From the subtarget to the centre: along the heading for a part on the near side.
                 Vector const targetCoM = target->GetCenterOfMass();
                 Vector toward{ targetCoM.x - subCenter.x, targetCoM.y - subCenter.y, targetCoM.z - subCenter.z };
                 NormalizeInlineX87(toward);
