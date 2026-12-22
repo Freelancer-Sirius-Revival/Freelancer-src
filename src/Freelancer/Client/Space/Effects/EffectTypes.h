@@ -9,7 +9,7 @@
 #pragma once
 
 // The [EffectType] rows, in the order of g_EffectTypeTable.
-enum EffectType
+enum EffectType : int
 {
     EFT_NONE = 0x0,
     EFT_EXPLOSION_SMALL = 0x1,

@@ -15,7 +15,6 @@
 #include "Common/Fonts/FontString.h"
 #include "HUD.h"
 #include "Interface/WinControl.h"
-#include "Space/Environment/StarSys.h"
 
 #include "Common/Equip.h"
 #include "Common/Object.h"
@@ -24,6 +23,7 @@
 #include <map>
 #include <vector>
 
+enum AttitudeClass : int;  // Environment/StarSys.h
 class INIReader;
 class IFont;
 struct IObjRW;

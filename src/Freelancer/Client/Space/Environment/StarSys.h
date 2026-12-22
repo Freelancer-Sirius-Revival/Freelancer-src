@@ -138,7 +138,7 @@ void StarSysLeave(IObjRW* player);
 // StarSysLeave(nullptr).
 void StarSysLeaveWithoutPlayer();
 
-enum AttitudeClass
+enum AttitudeClass : int
 {
     ATTITUDE_HOSTILE = -1,
     ATTITUDE_NEUTRAL = 0,

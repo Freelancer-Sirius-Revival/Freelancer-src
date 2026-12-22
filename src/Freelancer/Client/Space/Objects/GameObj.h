@@ -10,8 +10,6 @@
 #include "Common/Explosion.h"
 #include "Common/Archetype.h"
 #include "Space/Effects/EffectBase.h"
-#include "Space/Effects/EffectTypes.h"
-#include "Space/Environment/StarSys.h"
 #include "Common/Csys.h"
 #include "Common/Equip.h"
 #include "Common/Object.h"
@@ -27,6 +25,8 @@
 #include <list>
 #include <map>
 
+enum AttitudeClass : int;  // Environment/StarSys.h
+enum EffectType : int;     // Effects/EffectTypes.h
 struct SpaceCommand;       // Space/Cameras/SpaceCamera.h
 struct EffectArch;         // VisEffectArch.h
 struct CParticleEffect;
