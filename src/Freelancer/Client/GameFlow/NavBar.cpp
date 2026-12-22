@@ -1718,15 +1718,15 @@ void CNavBar::StartScript(char const* name, unsigned char fade, unsigned char le
     if (m_ScriptRunning != 0)
         return;
     m_ScriptRunning = 1;
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(CurrentRoomRuntime(), 0);
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(CurrentRoomRuntime(), false);
     Csys frame;
     frame.SetIdentity();
     sequence->AddScript(name, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
     sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
-    sequence->SetLetterbox(letterbox != 0 ? 1 : 0);
+    sequence->SetLetterbox(letterbox);
     sequence->SetFade(fade);
-    sequence->SetApplySpatial(1);
-    sequence->SetRestoreCamera(0);
+    sequence->SetApplySpatial(true);
+    sequence->SetRestoreCamera(false);
     sequence->SetPriority(1);
     sequence->SetCallback(&CNavBar::ScriptDone);
     sequence->SetCallbackContext(this);
@@ -1737,7 +1737,7 @@ void CNavBar::StartScript(char const* name, unsigned char fade, unsigned char le
 
 // Both camera moves and transition scripts resume the selected action here.
 // Retail: 0x00441c40
-void __cdecl CNavBar::ScriptDone(void* bar, void* /*param2*/, unsigned char /*param3*/)
+void __cdecl CNavBar::ScriptDone(void* bar, void* /*param2*/, bool /*param3*/)
 {
     // Only the first argument is read.
     CNavBar* const self = static_cast<CNavBar*>(bar);

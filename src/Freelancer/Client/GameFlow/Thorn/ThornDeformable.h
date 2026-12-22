@@ -51,8 +51,8 @@ struct CThornDeformable : CThornComponent
                    CCharacterObject** outActor) override;
     InstanceIndex GetEngineInstance() override;
     void SetScene(CThornScene* scene) override;
-    void SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
-                  unsigned char runningLights) override;
+    void SetFlags(bool litAmbient, bool litDynamic, bool fog,
+                  bool runningLights) override;
 
     // The character instance's frame (world).
     Csys GetCharacterCsys() const;
@@ -67,7 +67,7 @@ struct CThornDeformable : CThornComponent
         int Handle;           // NO_MOTION_HANDLE; IDeformable::Play's out handle
         unsigned ScriptID;     // 0; CreateID of the animation name
         int EventID;          // NO_MOTION_EVENT; the START_MOTION's unique id
-        unsigned char Active;
+        bool Active;
     };
 
     // One IK aim.
@@ -78,8 +78,8 @@ struct CThornDeformable : CThornComponent
         void* Handle;          // 0; IDeformable::StartAim's out handle
         void const* Key;        // 0; ThornStartIkDesc::Key
         Csys Target;            // identity; the world target the aim follows
-        unsigned char Active;
-        unsigned char Started; // 0; StartAim succeeded
+        bool Active;
+        bool Started;          // 0; StartAim succeeded
     };
 
     static const int MOTION_SLOTS = 32;

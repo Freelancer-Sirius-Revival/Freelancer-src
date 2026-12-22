@@ -151,55 +151,55 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* room, GFScriptSequence* seq)
 // Retail: 0x00454920
 GFScriptSequence::GFScriptSequence()
     : m_BindMode(SCRIPT_BIND_SEQUENCE),
-      m_Loop(0),
-      m_OwnScript(0),
-      m_Letterbox(1),
-      m_Fade(0),
-      m_ApplySpatial(1),
-      m_RestoreCamera(1),
-      m_DuckAmbient(0),
-      m_DuckMusic(0),
-      m_DuckSlow(0),
-      m_SoundsUseFade(0),
-      m_RestorePlayer(1),
-      m_HoldTime(1),
+      m_Loop(false),
+      m_OwnScript(false),
+      m_Letterbox(true),
+      m_Fade(false),
+      m_ApplySpatial(true),
+      m_RestoreCamera(true),
+      m_DuckAmbient(false),
+      m_DuckMusic(false),
+      m_DuckSlow(false),
+      m_SoundsUseFade(false),
+      m_RestorePlayer(true),
+      m_HoldTime(true),
       m_Priority(0),
-      m_PropsToRoom(0),
-      m_Skippable(1),
-      m_Transition(0),
+      m_PropsToRoom(false),
+      m_Skippable(true),
+      m_Transition(false),
       m_Callback(nullptr),
       m_CallbackContext(nullptr),
       m_CallbackB(nullptr),
       m_RTCID(0),
       m_Location(0),
-      m_Stopped(1),
-      m_Playing(0),
-      m_Skip(0),
-      m_Findable(0),
-      m_PlayerSaved(0),
+      m_Stopped(true),
+      m_Playing(false),
+      m_Skip(false),
+      m_Findable(false),
+      m_PlayerSaved(false),
       m_PlayerFloorHeight(0.0f),
       m_PlayerDeformInstance(nullptr),
       m_PlayerCharacter(nullptr),
       m_CameraHalfFovX(0.0f),
       m_CameraZNear(0.0f),
       m_CameraZFar(0.0f),
-      m_HasAmbient(0),
-      m_HasMusic(0),
+      m_HasAmbient(false),
+      m_HasMusic(false),
       m_Room(nullptr),
       m_Entries(nullptr),
       m_Capacity(0),
       m_Count(0),
       m_Current(NO_CURRENT_ENTRY),
-      m_Active(0),
+      m_Active(false),
       m_OfferType(0),
       m_OfferID(0),
-      m_OfferKind(0),
-      m_OfferShown(0),
-      m_OfferAnswered(0),
-      m_OfferAccepted(0),
+      m_OfferKind(pub::Controller::MISSION_OFFER_CONTROLLER),
+      m_OfferShown(false),
+      m_OfferAnswered(false),
+      m_OfferAccepted(false),
       m_OfferDialog(nullptr),
-      m_InfoShown(0),
-      m_InfoClosed(0),
+      m_InfoShown(false),
+      m_InfoClosed(false),
       m_InfoDialog(nullptr),
       m_Name(nullptr)
 {
@@ -219,8 +219,8 @@ GFScriptSequence::~GFScriptSequence()
     // OnMissionOfferAnswered on the freed sequence.
     if (GetMissionOfferSequence() == this)
         SetMissionOfferSequence(nullptr);
-    if (m_Stopped == 0)
-        StopPlayback(1);
+    if (!m_Stopped)
+        StopPlayback(true);
     delete[] m_Entries;
     m_Entries = nullptr;
     m_DialogName.Destroy();
@@ -274,7 +274,7 @@ void GFScriptSequence::AddScript(char const* file, int kind, Csys const* frame,
 }
 
 // Retail: 0x00454f30
-void GFScriptSequence::SetDialog(int offerType, int offerID, int offerKind,
+void GFScriptSequence::SetDialog(int offerType, int offerID, pub::Controller::MissionOfferKind offerKind,
                                  FmtStr const& dialogName,
                                   FmtStr const& dialogDescription)
 {
@@ -289,10 +289,10 @@ void GFScriptSequence::SetDialog(int offerType, int offerID, int offerKind,
 void GFScriptSequence::Play()
 {
     RefreshLoadingProgress();
-    m_Playing = 1;
+    m_Playing = true;
     Setup();
     StartEntry(0);
-    m_Active = 1;
+    m_Active = true;
 }
 
 // The fade is forced on when a location to move to is set and this is the last entry. Kind 1
@@ -306,45 +306,45 @@ void GFScriptSequence::StartEntry(int index)
     entry.Create(m_Room, this);
     m_Entries[m_Current].Script->SetMirror(&m_Mirror);
 
-    unsigned char scriptFade = m_Fade;
+    bool scriptFade = m_Fade;
     if (m_Location != 0 && NextEntryIndex() >= m_Count)
-        scriptFade = 1;
+        scriptFade = true;
 
     GFScriptEntry& started = m_Entries[m_Current];
     started.Script->Start(started.Engine, started.ScriptFile, m_BindMode, m_Loop, m_OwnScript,
                           m_ApplySpatial, m_Priority, scriptFade, m_Name, m_PropsToRoom,
                           m_SoundsUseFade);
 
-    if (m_Transition != 0 && GFScriptSequenceSkipLatch() && m_Playing != 0 && m_Skippable != 0)
-        m_Skip = 1;
-    if (m_HoldTime != 0)
+    if (m_Transition && GFScriptSequenceSkipLatch() && m_Playing && m_Skippable)
+        m_Skip = true;
+    if (m_HoldTime)
         HoldGameflowTime();
 
     GFScript* const script = m_Entries[m_Current].Script;
-    if (m_PlayerSaved == 0 && script->HasPlayerActor())
+    if (!m_PlayerSaved && script->HasPlayerActor())
     {
-        m_PlayerSaved = 1;
+        m_PlayerSaved = true;
         m_PlayerCsys = script->GetPlayerCsys();
         m_PlayerFloorHeight = script->GetPlayerFloorHeight();
         m_PlayerDeformInstance = script->GetPlayerDeformInstance();
         m_PlayerCharacter = script->GetPlayerCharacter();
     }
 
-    if (m_Entries[m_Current].Kind == SCRIPT_ENTRY_OFFER && m_OfferShown == 0)
+    if (m_Entries[m_Current].Kind == SCRIPT_ENTRY_OFFER && !m_OfferShown)
     {
         ShowOfferDialog(OfferHasOnlyAcceptBranch());
-        if (m_Letterbox != 0)
+        if (m_Letterbox)
         {
             SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
             SetClientMouseCursorDrawFlag(1);
         }
-        m_OfferShown = 1;
-        m_OfferAnswered = 0;
-        m_OfferAccepted = 0;
+        m_OfferShown = true;
+        m_OfferAnswered = false;
+        m_OfferAccepted = false;
     }
 
     // Focus the nav map on the place named in the info dialog.
-    if (m_Entries[m_Current].Kind != SCRIPT_ENTRY_INFO || m_InfoShown != 0)
+    if (m_Entries[m_Current].Kind != SCRIPT_ENTRY_INFO || m_InfoShown)
         return;
 
     unsigned id = 0;
@@ -354,13 +354,13 @@ void GFScriptSequence::StartEntry(int index)
     m_InfoDialog = static_cast<CNNOfferDialog*>(
         WinFactoryCreate("ScriptSequence_InfoDialog", "NN_OfferDialog", nullptr, nullptr));
     m_InfoDialog->Open(OFFER_DIALOG_INFO, &m_DialogDescription, true, &GFScriptSequence::OnInfoDialogClosed, this);
-    if (m_Letterbox != 0)
+    if (m_Letterbox)
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
         SetClientMouseCursorDrawFlag(1);
     }
-    m_InfoShown = 1;
-    m_InfoClosed = 0;
+    m_InfoShown = true;
+    m_InfoClosed = false;
 }
 
 // The room ambience / music duck unless a script plays its own: at the fixed rate with
@@ -380,27 +380,27 @@ void GFScriptSequence::Setup()
     m_CameraZNear = camera->GetZNear();
     m_CameraZFar = camera->GetZFar();
 
-    m_HasAmbient = 0;
-    m_HasMusic = 0;
+    m_HasAmbient = false;
+    m_HasMusic = false;
     for (int index = 0; index < m_Count; ++index)
     {
         IScriptEngine* const engine = m_Entries[index].Engine;
-        unsigned char ambient = 0;
-        unsigned char music = 0;
+        bool ambient = false;
+        bool music = false;
         GFScriptCharacterAnimations(engine, true);
         GFScriptFindBackgroundAudio(engine, &ambient, &music);
-        if (ambient != 0)
-            m_HasAmbient = 1;
-        if (music != 0)
-            m_HasMusic = 1;
+        if (ambient)
+            m_HasAmbient = true;
+        if (music)
+            m_HasMusic = true;
     }
 
     RefreshLoadingProgress();
     GetCharacterInfoDB()->FlushQueuedScripts();
 
-    if (m_DuckAmbient != 0 && m_HasAmbient == 0)
+    if (m_DuckAmbient && !m_HasAmbient)
     {
-        if (m_DuckSlow != 0)
+        if (m_DuckSlow)
         {
             FadeClientBackgroundAmbient(3, SEQUENCE_DUCK_DB, SEQUENCE_DUCK_RATE);
             SetClientAudioFadeTargetRate(SEQUENCE_DUCK_DB, SEQUENCE_DUCK_RATE);
@@ -417,29 +417,29 @@ void GFScriptSequence::Setup()
             SetClientAudioFade(downBy, downTime > 0.0f ? downTime : 0.0f);
         }
     }
-    if (m_DuckMusic != 0 && m_HasMusic == 0)
+    if (m_DuckMusic && !m_HasMusic)
     {
-        if (m_DuckSlow != 0)
+        if (m_DuckSlow)
             FadeClientBackgroundMusic(3, SEQUENCE_DUCK_DB, SEQUENCE_DUCK_RATE);
         else
             FadeClientBackgroundMusic(3, USE_DUCKING_CONFIG, USE_DUCKING_CONFIG);
     }
-    if (m_Letterbox != 0)
+    if (m_Letterbox)
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
         LockHotspotInput();
         SetClientMouseCursorDrawFlag(0);
     }
-    m_Stopped = 0;
+    m_Stopped = false;
 }
 
 // Once. Moving to a location (RequestGameflowMissionBriefing for spaceflight, else
 // QueueClientLocationChange with audio unless the room is already loaded) skips every restore
 // below it.
 // Retail: 0x004554c0
-void GFScriptSequence::StopPlayback(unsigned char param1)
+void GFScriptSequence::StopPlayback(bool param1)
 {
-    if (m_Stopped != 0)
+    if (m_Stopped)
         return;
     RefreshLoadingProgress();
 
@@ -464,7 +464,7 @@ void GFScriptSequence::StopPlayback(unsigned char param1)
         moved = true;
     }
 
-    if (m_RestorePlayer != 0 && !moved && m_PlayerSaved != 0)
+    if (m_RestorePlayer && !moved && m_PlayerSaved)
     {
         // Results unused; the character is not null-tested.
         DALib::g_Deform->SetPosePos(m_PlayerDeformInstance, &m_PlayerCsys.Pos);
@@ -472,7 +472,7 @@ void GFScriptSequence::StopPlayback(unsigned char param1)
         m_PlayerCharacter->SetFloorHeight(m_PlayerFloorHeight);
     }
 
-    if (m_Letterbox != 0 && !moved)
+    if (m_Letterbox && !moved)
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_NONE, LETTERBOX_SLIDE_SPEED);
         UnlockHotspotInput();
@@ -480,11 +480,11 @@ void GFScriptSequence::StopPlayback(unsigned char param1)
         m_Room->RequestCharacterScripts();
     }
 
-    bool const restoreAmbient = m_DuckAmbient != 0 && !moved;
-    bool const restoreMusic = m_DuckMusic != 0 && !moved;
+    bool const restoreAmbient = m_DuckAmbient && !moved;
+    bool const restoreMusic = m_DuckMusic && !moved;
     if (restoreAmbient)
     {
-        if (m_DuckSlow != 0)
+        if (m_DuckSlow)
         {
             FadeClientBackgroundAmbient(3, 0.0f, SEQUENCE_DUCK_RATE);
             SetClientAudioFadeTargetRate(0.0f, SEQUENCE_DUCK_RATE);
@@ -499,13 +499,13 @@ void GFScriptSequence::StopPlayback(unsigned char param1)
     }
     if (restoreMusic)
     {
-        if (m_DuckSlow != 0)
+        if (m_DuckSlow)
             FadeClientBackgroundMusic(3, 0.0f, SEQUENCE_DUCK_RATE);
         else
             FadeClientBackgroundMusic(3, 0.0f, USE_DUCKING_CONFIG);
     }
 
-    if (m_RestoreCamera != 0 && !moved)
+    if (m_RestoreCamera && !moved)
     {
         CRoomCamera* const camera = GetRoomRuntimeRoomCamera(m_Room);
         Transform transform;
@@ -525,7 +525,7 @@ void GFScriptSequence::StopPlayback(unsigned char param1)
         GFScriptCharacterAnimations(m_Entries[index].Engine, false);
     }
 
-    m_Stopped = 1;
+    m_Stopped = true;
     // g_Server is not null-tested.
     if (m_RTCID != 0)
         g_Server->RTCDone(GetPlayerConnectionID(), m_RTCID);
@@ -534,20 +534,20 @@ void GFScriptSequence::StopPlayback(unsigned char param1)
 }
 
 // A server reply can arrive during MissionResponse. Either path may close the dialog first.
-void GFScriptSequence::CloseDialog(CNNOfferDialog*& dialog, unsigned char& shown)
+void GFScriptSequence::CloseDialog(CNNOfferDialog*& dialog, bool& shown)
 {
-    if (shown == 0)
+    if (!shown)
         return;
 
     delete dialog;
     dialog = nullptr;
-    if (m_Letterbox != 0)
+    if (m_Letterbox)
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
         SetClientMouseCursorDrawFlag(0);
     }
     m_Entries[m_Current].Script->SkipToEnd();
-    shown = 0;
+    shown = false;
 }
 
 // Retail: 0x004557d0
@@ -617,20 +617,20 @@ void GFScriptSequence::ShowOfferDialog(bool singleButton)
 void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
 {
     GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
-    if (answer == 0)
+    if (answer == CNNOfferDialog::OFFER_ANSWER_ACCEPT)
     {
         // A teammate may have taken the offer before this player clicked Accept.
-        if (seq->m_OfferAnswered == 0)
+        if (!seq->m_OfferAnswered)
         {
-            seq->m_OfferAnswered = 1;
-            seq->m_OfferAccepted = 1;
+            seq->m_OfferAnswered = true;
+            seq->m_OfferAccepted = true;
             if (SinglePlayer() || seq->m_OfferType != DIALOG_MISSION || GetMissionOfferAnswered() == 0)
             {
                 if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION)
                     SetMissionOfferSequence(seq);
                 g_Server->MissionResponse((unsigned)seq->m_OfferID,
-                                          (pub::Controller::MissionOfferKind)seq->m_OfferKind,
-                                          seq->m_OfferAccepted != 0, GetPlayerConnectionID());
+                                          seq->m_OfferKind,
+                                          seq->m_OfferAccepted, GetPlayerConnectionID());
             }
         }
         // A multiplayer group offer the server has not answered yet stays open
@@ -638,14 +638,14 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
         if (!SinglePlayer() && seq->m_OfferType == DIALOG_MISSION && GetMissionOfferAnswered() == 0)
             return;
     }
-    else if (answer == 1)
+    else if (answer == CNNOfferDialog::OFFER_ANSWER_DECLINE)
     {
-        if (seq->m_OfferAnswered == 0)
+        if (!seq->m_OfferAnswered)
         {
-            seq->m_OfferAnswered = 1;
-            seq->m_OfferAccepted = 0;
+            seq->m_OfferAnswered = true;
+            seq->m_OfferAccepted = false;
             g_Server->MissionResponse((unsigned)seq->m_OfferID,
-                                      (pub::Controller::MissionOfferKind)seq->m_OfferKind, false,
+                                      seq->m_OfferKind, false,
                                       GetPlayerConnectionID());
         }
     }
@@ -662,7 +662,7 @@ void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, int answer)
 {
     (void)answer;
     GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
-    seq->m_InfoClosed = 1;
+    seq->m_InfoClosed = true;
     seq->CloseDialog(seq->m_InfoDialog, seq->m_InfoShown);
 }
 
@@ -690,7 +690,7 @@ void GFScriptSequence::ClearProps()
 
 // The props are not null-tested.
 // Retail: 0x00455d20
-void GFScriptSequence::SetPropDetached(InstanceIndex instance, unsigned char detached)
+void GFScriptSequence::SetPropDetached(InstanceIndex instance, bool detached)
 {
     std::list<Prop>::iterator it = m_Props.begin();
     for (; it != m_Props.end(); ++it)
@@ -753,9 +753,9 @@ int GFScriptSequence::NextEntryIndex() const
         return m_Current + 1;
 
     case SCRIPT_ENTRY_OFFER:
-        if (m_OfferAnswered == 0)
+        if (!m_OfferAnswered)
             return m_Current;
-        if (m_OfferAccepted == 0)
+        if (!m_OfferAccepted)
             return FindNextBranchEntry(SCRIPT_ENTRY_DECLINE);
 
         // Only the player who won the group offer sees the accept branch.
@@ -769,7 +769,7 @@ int GFScriptSequence::NextEntryIndex() const
         return FindNextBranchEntry(SCRIPT_ENTRY_ACCEPT);
 
     case SCRIPT_ENTRY_INFO:
-        if (m_InfoClosed == 0)
+        if (!m_InfoClosed)
             return m_Current;
         return FindNextBranchEntry(SCRIPT_ENTRY_ACCEPT);
 
@@ -788,13 +788,13 @@ int GFScriptSequence::NextEntryIndex() const
 // Retail: 0x00456150
 bool GFScriptSequence::Update(int ms)
 {
-    if (m_Playing == 0)
+    if (!m_Playing)
         return false;
-    if (m_Active == 0)
+    if (!m_Active)
         return true;
 
     bool skippedToEnd = false;
-    while (m_Skip != 0)
+    while (m_Skip)
     {
         m_Entries[m_Current].Script->SkipToEnd();
         m_Entries[m_Current].Script->Update(0);
@@ -810,42 +810,42 @@ bool GFScriptSequence::Update(int ms)
 
         int const kind = m_Entries[m_Current].Kind;
         if (kind == SCRIPT_ENTRY_OFFER || kind == SCRIPT_ENTRY_INFO)
-            m_Skip = 0;
+            m_Skip = false;
         StartEntry(m_Current);
     }
 
     if (!skippedToEnd)
     {
         if (!m_Entries[m_Current].Script->Update(ms))
-            return m_Active == 0;
+            return !m_Active;
         if (m_Entries[m_Current].Script != nullptr)
             m_Entries[m_Current].Script->Teardown();
         m_Current = NextEntryIndex();
         if (m_Current < m_Count)
         {
             StartEntry(m_Current);
-            return m_Active == 0;
+            return !m_Active;
         }
         m_Current = NO_CURRENT_ENTRY;
     }
 
-    StopPlayback(0);
+    StopPlayback(false);
     m_Current = NO_CURRENT_ENTRY;
-    m_Active = 0;
-    return m_Active == 0;
+    m_Active = false;
+    return !m_Active;
 }
 
 // Retail: 0x004562e0
 void GFScriptSequence::RestartCurrent()
 {
     m_Entries[m_Current].Script->Restart();
-    m_Playing = 1;
+    m_Playing = true;
 }
 
 // Retail: 0x00456300
 void GFScriptSequence::AdvanceCurrent(float scale)
 {
-    if (m_Playing == 0)
+    if (!m_Playing)
         return;
     m_Entries[m_Current].Script->Advance(scale);
 }
@@ -856,7 +856,7 @@ void GFScriptSequence::AdvanceCurrent(float scale)
 
 // The entries are one array of SEQUENCE_ENTRY_CAPACITY.
 // Retail: 0x00456540
-GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, unsigned char findable)
+GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, bool findable)
 {
     GFScriptSequence* const sequence = new GFScriptSequence();
     sequence->m_Entries = new GFScriptEntry[SEQUENCE_ENTRY_CAPACITY];
@@ -893,7 +893,7 @@ void CGFScriptManager::Update(int ms)
     for (it = m_Sequences.begin(); it != m_Sequences.end(); ++it)
     {
         GFScriptSequence* const sequence = *it;
-        if (sequence->m_SoundsUseFade == 0)
+        if (!sequence->m_SoundsUseFade)
             continue;
         if (sequence->m_Current == NO_CURRENT_ENTRY)
             continue;
@@ -918,7 +918,7 @@ void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
         GFScriptSequence* const sequence = *it;
         if (sequence->m_Room != room)
             continue;
-        if (sequence->m_Playing == 0)
+        if (!sequence->m_Playing)
             continue;
         sequence->m_Entries[sequence->m_Current].Script->DrawEffects(camera);
     }
@@ -926,13 +926,13 @@ void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
 
 // Resolve references across the current entries of findable sequences, in creation order.
 // Retail: 0x00456790
-CThornComponent* CGFScriptManager::FindCreatedEntity(int type, char const* entityName)
+CThornComponent* CGFScriptManager::FindCreatedEntity(ThornEntityType type, char const* entityName)
 {
     std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
     for (; it != m_Sequences.end(); ++it)
     {
         GFScriptSequence* const sequence = *it;
-        if (sequence->m_Findable == 0)
+        if (!sequence->m_Findable)
             continue;
         if (sequence->m_Current == NO_CURRENT_ENTRY)
             continue;
@@ -962,10 +962,10 @@ bool CGFScriptManager::OnEvent(unsigned msgID)
     for (; it != m_Sequences.end(); ++it)
     {
         GFScriptSequence* const sequence = *it;
-        if (sequence->m_Letterbox == 0)
+        if (!sequence->m_Letterbox)
             continue;
-        if (sequence->m_Playing != 0 && (sequence->m_Skippable != 0 || s_EscapeSkipsAll))
-            sequence->m_Skip = 1;
+        if (sequence->m_Playing && (sequence->m_Skippable || s_EscapeSkipsAll))
+            sequence->m_Skip = true;
         any = true;
     }
     if (!any)
@@ -981,7 +981,7 @@ bool CGFScriptManager::CanSkipAll() const
     std::list<GFScriptSequence*>::const_iterator it = m_Sequences.begin();
     for (; it != m_Sequences.end(); ++it)
     {
-        if ((*it)->m_Letterbox != 0 && (*it)->m_Skippable == 0)
+        if ((*it)->m_Letterbox && !(*it)->m_Skippable)
             return false;
     }
     return true;

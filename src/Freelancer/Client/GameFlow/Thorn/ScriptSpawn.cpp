@@ -76,17 +76,15 @@ void GFScript::Spawn()
     for (int index = 0; index < count; ++index)
     {
         ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
-        unsigned char const reference = (unsigned char)(snap->Flags & THORN_ENTITY_FLAG_REFERENCE);
-        unsigned char const litAmbient =
-            (unsigned char)((snap->Flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0);
-        unsigned char const litDynamic =
-            (unsigned char)((snap->Flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0);
-        unsigned char fog = 1;
+        bool const reference = (snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0;
+        bool const litAmbient = (snap->Flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0;
+        bool const litDynamic = (snap->Flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0;
+        bool fog = true;
         if (ThornGetUserString(m_Engine, index, "nofog") != nullptr)
-            fog = 0;
-        unsigned char runningLights = 0;
+            fog = false;
+        bool runningLights = false;
         if (ThornGetUserString(m_Engine, index, "running_lights") != nullptr)
-            runningLights = 1;
+            runningLights = true;
         char const* const priorityName = ThornGetUserString(m_Engine, index, "priority");
         if (priorityName != nullptr && !RtcSlider::IsEnabled(priorityName))
             continue;
@@ -114,7 +112,7 @@ void GFScript::Spawn()
             object = SpawnMarker(snap);
             break;
         case THORN_ENTITY_SOUND:
-            if (reference != 0)
+            if (reference)
                 object = SpawnSoundReference(snap);
             else if (_stricmp(snap->TemplateName, "PlayerShipSound") != 0)
                 object = SpawnSound(index, snap);
@@ -131,10 +129,10 @@ void GFScript::Spawn()
             object = SpawnMonitor(snap);
             break;
         case THORN_ENTITY_CAMERA:
-            object = reference != 0 ? SpawnCameraReference(snap) : SpawnCamera(snap);
+            object = reference ? SpawnCameraReference(snap) : SpawnCamera(snap);
             break;
         case THORN_ENTITY_LIGHT:
-            object = reference != 0 ? SpawnLightReference(snap) : SpawnLight(snap);
+            object = reference ? SpawnLightReference(snap) : SpawnLight(snap);
             break;
         case THORN_ENTITY_PSYS:
         {
@@ -185,8 +183,8 @@ void GFScript::Spawn()
         if (object == nullptr)
             continue;
         ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
-        unsigned char const reference = (unsigned char)(snap->Flags & THORN_ENTITY_FLAG_REFERENCE);
-        if (object->IsBackgroundSound() || reference != 0)
+        bool const reference = (snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0;
+        if (object->IsBackgroundSound() || reference)
             continue;
 
         int const type = snap->Type;
@@ -201,7 +199,7 @@ void GFScript::Spawn()
             object->SetAudioProps(&snap->Audio, ALL_AUDIO_PROPS);
         }
 
-        if (m_ApplySpatial != 0)
+        if (m_ApplySpatial)
         {
             if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE ||
                 type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_SOUND || type == THORN_ENTITY_PSYS)
@@ -306,14 +304,14 @@ CThornComponent* GFScript::SpawnMarker(ThornEntitySnap const* snap)
 }
 
 // A MONITOR: a CThornCamera on the room camera, allowed to become the active camera (Register
-// with 1).
+// with canBeActive set).
 // Retail: 0x0044d9b0
 CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
 {
     if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
         return nullptr;
     CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
-    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, 1);
+    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, true);
     return camera;
 }
 
@@ -351,12 +349,12 @@ void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* 
     obj->SetFar(&cameraProps3[2]);
 }
 
-// A CThornCamera that never becomes the active one by itself (Register with 0).
+// A CThornCamera that never becomes the active one by itself (Register with canBeActive clear).
 // Retail: 0x0044dba0
 CThornComponent* GFScript::SpawnCamera(ThornEntitySnap const* snap)
 {
     CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
-    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, 0);
+    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, false);
     return camera;
 }
 
@@ -384,7 +382,7 @@ CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
     }
 
     CThornCamera* const camera = new CThornCamera(m_Frame, this, snap);
-    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, 0);
+    camera->Register(GetRoomRuntimeRoomCamera(m_Room), m_Priority, false);
     // The three floats are read before the calls.
     float fov;
     float nearValue;
@@ -415,7 +413,7 @@ CThornComponent* GFScript::SpawnCompound(int index, ThornEntitySnap const* snap)
     long instance = INVALID_INSTANCE_INDEX;
     void* animScript = nullptr;
     Csys offset;
-    unsigned char useScene = 0;
+    bool useScene = false;
     ResolveCompoundTarget(index, &object, &instance, &animScript, &offset, &useScene);
 
     CThornCompound* const compound = new CThornCompound(m_Frame, offset, this, snap);
@@ -467,7 +465,7 @@ CThornComponent* GFScript::SpawnDeformable(int index, ThornEntitySnap const* sna
 
     if (_stricmp(actor, "player") == 0)
     {
-        m_PlayerActor = 1;
+        m_PlayerActor = true;
         m_PlayerCharacter = character;
         m_PlayerCsys = deformable->GetCharacterCsys();
         m_PlayerFloorHeight = character->GetFloorHeight();
@@ -486,17 +484,17 @@ CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
         return nullptr;
 
     CThornSound* const sound = new CThornSound(m_Frame, this, snap);
-    unsigned char const spatial = (unsigned char)((snap->Flags & THORN_ENTITY_FLAG_SOUND_SPATIAL) != 0);
+    bool const spatial = (snap->Flags & THORN_ENTITY_FLAG_SOUND_SPATIAL) != 0;
     char const* templateObject = snap->TemplateName;
-    unsigned char voice = 0;
+    bool voice = false;
     size_t const prefixLength = strlen("VoiceProfile");
     if (_strnicmp(templateObject, "VoiceProfile", prefixLength) == 0)
     {
-        voice = 1;
+        voice = true;
         templateObject += prefixLength + 1;
     }
     sound->BindTemplate(templateObject, voice);
-    if (voice != 0)
+    if (voice)
     {
         char const* const speaker = ThornGetUserString(m_Engine, index, "speaker");
         if (speaker == nullptr)
@@ -560,13 +558,13 @@ CThornComponent* GFScript::SpawnPlayerEnginePsys(ThornEntitySnap const* snap)
 // Retail: 0x0044e430
 void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* outInstance,
                                       void** outAnimScript, Csys* outOffset,
-                                      unsigned char* outUseScene)
+                                      bool* outUseScene)
 {
     *outObject = nullptr;
     *outInstance = INVALID_INSTANCE_INDEX;
     *outAnimScript = COMPOUND_NO_ANIM_SCRIPT;
     outOffset->SetIdentity();
-    *outUseScene = 0;
+    *outUseScene = false;
 
     ThornEntitySnap const* const snap = EntitySnap(m_Engine, index);
     if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
@@ -603,7 +601,7 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
         return;
     }
 
-    *outUseScene = 1;
+    *outUseScene = true;
     PropData data;
     data.TemplateObject = snap->TemplateName;
     data.Name = snap->Name;
@@ -617,15 +615,15 @@ void GFScript::ResolveCompoundTarget(int index, CRoomObject** outObject, long* o
     *outObject = prop;
     *outInstance = prop->GetEngineInstance();
     *outAnimScript = reinterpret_cast<void*>((uintptr_t)prop->GetMainScript());
-    if (m_PropsToRoom == 0)
+    if (!m_PropsToRoom)
         m_Sequence->AddProp(prop, data.Name.c_str());
     else
         m_Room->AddProp(prop);
 }
 
 // The player is the room's player character, a room role the room's character of that name.
-// Otherwise m_BindMode picks the sequence's characters (0), the mirror's first (1) or the
-// mirror's of that actor (2); a miss falls to the sequence's, and still none creates one
+// Otherwise m_BindMode picks the sequence's characters, the mirror's first or the mirror's
+// of that actor; a miss falls to the sequence's, and still none creates one
 // (CreateCharacterObject). Every character found or made gets TakeOverForScript with
 // m_OwnScript.
 // Retail: 0x0044e870
@@ -690,7 +688,7 @@ CCharacterObject* GFScript::ResolveCharacter(ThornEntitySnap const* snap, char c
         Csys characterFrame;
         characterFrame.Pos = snap->Pos;
         characterFrame.Orient = snap->Orient;
-        character = CreateCharacterObject(props, nullptr, NO_CHARACTER_PLACEMENT, m_Room, 1,
+        character = CreateCharacterObject(props, nullptr, NO_CHARACTER_PLACEMENT, m_Room, true,
                                           characterFrame);
         if (character == nullptr)
             return nullptr;

@@ -46,11 +46,11 @@ struct GFCameraPool
 
     GFCameraSlot Slots[SLOT_COUNT];
     int Priority[SLOT_COUNT];               // FREE_PRIORITY when free
-    unsigned char CanBeActive[SLOT_COUNT];
-    unsigned char Occupied[SLOT_COUNT];
+    bool CanBeActive[SLOT_COUNT];
+    bool Occupied[SLOT_COUNT];
     int ActiveIndex;                   // NO_SLOT when none
 
-    // Every slot back to the defaults, every priority FREE_PRIORITY, both byte arrays 0, no active slot
+    // Every slot back to the defaults, every priority FREE_PRIORITY, both flag arrays false, no active slot
     // (constructor and destructor alike).
     GFCameraPool();
     ~GFCameraPool();
@@ -59,7 +59,7 @@ struct GFCameraPool
     // Takes the first free slot; returns NO_SLOT when all 256
     // are taken. The new slot becomes active when it may and outranks the active one. Nothing
     // is pushed into the camera here.
-    int Allocate(int slotPriority, CRoomCamera* camera, unsigned char slotCanBeActive);
+    int Allocate(int slotPriority, CRoomCamera* camera, bool slotCanBeActive);
 
     // Frees the slot; when it was the active one, the highest
     // priority occupied slot that may be active takes over and its whole state is pushed into
@@ -75,7 +75,7 @@ struct CThornCamera : CThornComponent
     CThornCamera(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc);
 
     // g_GFCameraPool.Allocate(priority, camera, canBeActive) into m_PoolSlot.
-    void Register(CRoomCamera* camera, int priority, unsigned char canBeActive);
+    void Register(CRoomCamera* camera, int priority, bool canBeActive);
 
     // ICompoundControl
     Genresult DACOM_API SetTransform(const Transform* transform12) override;

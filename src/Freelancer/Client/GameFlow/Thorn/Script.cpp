@@ -63,8 +63,8 @@ namespace
 // Retail: 0x0044eab0
 GFScript::GFScript()
     : m_Sequence(nullptr),
-      m_PropsToRoom(0),
-      m_SoundsUseFade(0)
+      m_PropsToRoom(false),
+      m_SoundsUseFade(false)
 {
     Init();
 }
@@ -91,23 +91,23 @@ void GFScript::Init()
     m_Mirror = nullptr;
     m_Engine = nullptr;
     m_Duration = 0;
-    m_SkipToEnd = 0;
-    m_TornDown = 0;
+    m_SkipToEnd = false;
+    m_TornDown = false;
     m_Spawned = nullptr;
     m_SpawnedCount = 0;
-    m_Finished = 0;
-    m_PlayerActor = 0;
+    m_Finished = false;
+    m_PlayerActor = false;
     m_PlayerCharacter = nullptr;
     m_PlayerCsys.SetIdentity();
     m_PlayerFloorHeight = 0.0f;
     m_PlayerDeformInstance = nullptr;
     m_BindMode = SCRIPT_BIND_SEQUENCE;
-    m_Loop = 0;
-    m_OwnScript = 0;
-    m_ApplySpatial = 1;
+    m_Loop = false;
+    m_OwnScript = false;
+    m_ApplySpatial = true;
     m_Priority = 0;
-    m_Fade = 0;
-    m_FadeStarted = 0;
+    m_Fade = false;
+    m_FadeStarted = false;
     m_Name = nullptr;
     m_ScriptFile = nullptr;
 }
@@ -123,7 +123,7 @@ void GFScript::SetRoom(CRoomRuntime* room, GFScriptSequence* sequence)
 // Retail: 0x0044ed00
 void GFScript::Teardown()
 {
-    if (m_TornDown != 0)
+    if (m_TornDown)
         return;
     StopScriptSounds();
     for (int index = 0; index < m_SpawnedCount; ++index)
@@ -140,7 +140,7 @@ void GFScript::Teardown()
     m_Mirror = nullptr;
     MallocStrfree(&m_Name);
     MallocStrfree(&m_ScriptFile);
-    m_TornDown = 1;
+    m_TornDown = true;
 }
 
 // Collect sound starts for locally created entities. A failed lookup may still write some fields.
@@ -154,14 +154,14 @@ bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
         return false;
     out->StartMs = event->StartMs;
     out->EndMs = event->StartMs + event->DurationMs;
-    out->Loop = (unsigned char)((event->Flags & THORN_FLAG_SOUND_LOOP) != 0);
+    out->Loop = (event->Flags & THORN_FLAG_SOUND_LOOP) != 0;
     int const entityIndex = event->PrimaryIndex;
     ThornEntitySnap const* const snap = m_Engine->GetEntityDesc(entityIndex);
     if (snap->Type != THORN_ENTITY_SOUND)
         return false;
     if ((snap->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0)
         return false;
-    out->Spatial = (unsigned char)((snap->Flags & THORN_ENTITY_FLAG_SOUND_SPATIAL) != 0);
+    out->Spatial = (snap->Flags & THORN_ENTITY_FLAG_SOUND_SPATIAL) != 0;
     if (_stricmp(snap->TemplateName, "PlayerShipSound") == 0)
         return false;
     CThornComponent* const object = m_Spawned[entityIndex];
@@ -188,7 +188,7 @@ void GFScript::CollectSoundEvents()
             continue;
         local.EventID = event->UniqueID;
         local.Handle = nullptr;
-        local.Started = 0;
+        local.Started = false;
         m_SoundEvents.push_back(local);
     }
 }
@@ -201,7 +201,7 @@ void GFScript::StartScriptSounds()
     for (; it != m_SoundEvents.end(); ++it)
     {
         GFScriptSoundEvent& node = *it;
-        if (node.Started != 0)
+        if (node.Started)
             continue;
         Archetype::ISound* const arch = node.Arch;
         if (arch != nullptr)
@@ -219,7 +219,7 @@ void GFScript::StartScriptSounds()
                 node.Handle = handle;
             }
         }
-        node.Started = 1;
+        node.Started = true;
     }
 }
 
@@ -251,7 +251,7 @@ void GFScript::StopScriptSounds()
     for (; it != m_SoundEvents.end(); ++it)
     {
         GFScriptSoundEvent& node = *it;
-        if (node.Started == 0)
+        if (!node.Started)
             continue;
         Archetype::ISound* const arch = node.Arch;
         if (arch != nullptr)
@@ -268,7 +268,7 @@ void GFScript::StopScriptSounds()
                 node.Handle = nullptr;
             }
         }
-        node.Started = 0;
+        node.Started = false;
     }
 }
 
@@ -306,7 +306,7 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
 
         ISoundSource* const handle = it->Handle;
         RestartClientStreamedSound(handle, it->Arch, offset);
-        it->Started = 0;
+        it->Started = false;
         return handle;
     }
 
@@ -325,11 +325,11 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
 
 // The name is copied into m_Name without freeing the old one; the file is freed first.
 // Retail: 0x0044f720
-void GFScript::Start(IScriptEngine* engine, char const* scriptFile, int bindMode,
-                      unsigned char loop, unsigned char ownScript,
-                      unsigned char applySpatial, int priority, unsigned char fade,
-                      char const* name, unsigned char propsToRoom,
-                      unsigned char soundsUseFade)
+void GFScript::Start(IScriptEngine* engine, char const* scriptFile, ScriptBindMode bindMode,
+                      bool loop, bool ownScript,
+                      bool applySpatial, int priority, bool fade,
+                      char const* name, bool propsToRoom,
+                      bool soundsUseFade)
 {
     m_Engine = engine;
     m_BindMode = bindMode;
@@ -339,7 +339,7 @@ void GFScript::Start(IScriptEngine* engine, char const* scriptFile, int bindMode
     m_PropsToRoom = propsToRoom;
     m_Fade = fade;
     m_Priority = priority;
-    m_FadeStarted = 0;
+    m_FadeStarted = false;
     m_SoundsUseFade = soundsUseFade;
     MallocStrcpy(&m_Name, name);
     MallocStrfree(&m_ScriptFile);
@@ -362,18 +362,18 @@ bool GFScript::Update(int ms)
 {
     if (m_Engine == nullptr)
     {
-        m_Finished = 1;
-        return m_Finished != 0;
+        m_Finished = true;
+        return m_Finished;
     }
-    if (m_Finished == 0)
+    if (!m_Finished)
     {
-        if (m_SkipToEnd == 0)
+        if (!m_SkipToEnd)
         {
             m_Engine->TickPlayback(GetSoundTailMs() + ms);
             int const clock = m_Engine->GetClockMs();
-            if (m_Loop == 0 && (unsigned)clock >= (unsigned)m_Duration)
-                m_Finished = 1;
-            if (m_Fade != 0 && m_FadeStarted == 0)
+            if (!m_Loop && (unsigned)clock >= (unsigned)m_Duration)
+                m_Finished = true;
+            if (m_Fade && !m_FadeStarted)
             {
                 unsigned const remainingMs =
                     (unsigned)m_Duration - (unsigned)clock;
@@ -387,32 +387,32 @@ bool GFScript::Update(int ms)
                         SetFadeTarget(FADE_LEVEL_COVERED, (float)(1.0 / (double)seconds));
                     else
                         SetFadeImmediate(FADE_LEVEL_COVERED);
-                    m_FadeStarted = 1;
+                    m_FadeStarted = true;
                 }
             }
         }
         else
         {
             m_Engine->TickPlayback(m_Duration - m_Engine->GetClockMs());
-            if (m_Fade != 0)
+            if (m_Fade)
             {
                 SetFadeImmediate(FADE_LEVEL_COVERED);
-                m_FadeStarted = 1;
+                m_FadeStarted = true;
             }
-            m_Finished = 1;
-            m_SkipToEnd = 0;
+            m_Finished = true;
+            m_SkipToEnd = false;
         }
     }
-    if (m_Finished == 0)
-        return m_Finished != 0;
+    if (!m_Finished)
+        return m_Finished;
 
     m_Engine->TickPlayback(SCRIPT_END_EXTRA_TICK_MS);
-    if (m_Fade != 0)
+    if (m_Fade)
     {
         SetFadeImmediate(FADE_LEVEL_COVERED);
-        m_FadeStarted = 1;
+        m_FadeStarted = true;
     }
-    return m_Finished != 0;
+    return m_Finished;
 }
 
 // Retail: 0x0044f950
@@ -436,7 +436,7 @@ void GFScript::DrawEffects(ICamera* camera)
 
 // The entity of index and the sequence must not be null.
 // Retail: 0x0044f9a0
-void GFScript::SetEntityPropDetached(int index, unsigned char detached)
+void GFScript::SetEntityPropDetached(int index, bool detached)
 {
     InstanceIndex instance = m_Spawned[index]->GetEngineInstance();
     m_Sequence->SetPropDetached(instance, detached);
@@ -446,7 +446,7 @@ void GFScript::SetEntityPropDetached(int index, unsigned char detached)
 // Retail: 0x0044f9d0
 void GFScript::SkipToEnd()
 {
-    m_SkipToEnd = 1;
+    m_SkipToEnd = true;
 }
 
 // Scale the remaining time. Add a millisecond unless scale is strictly below one.
@@ -502,13 +502,13 @@ void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire)
 }
 
 // Retail: 0x0044faf0
-void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbient,
-                                 unsigned char* outMusic)
+void GFScriptFindBackgroundAudio(IScriptEngine* script, bool* outAmbient,
+                                 bool* outMusic)
 {
     if (outAmbient != nullptr)
-        *outAmbient = 0;
+        *outAmbient = false;
     if (outMusic != nullptr)
-        *outMusic = 0;
+        *outMusic = false;
     if (script == nullptr)
         return;
     int const count = (int)script->GetEntityCount();
@@ -517,7 +517,7 @@ void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbien
         ThornEntitySnap const* const entity = script->GetEntityDesc(index);
         if (entity->Type != THORN_ENTITY_SOUND)
             continue;
-        unsigned char* out = nullptr;
+        bool* out = nullptr;
         if (_stricmp(entity->TemplateName, "BackgroundAmbient") == 0)
             out = outAmbient;
         else if (_stricmp(entity->TemplateName, "BackgroundMusic") == 0)
@@ -525,7 +525,7 @@ void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbien
         else
             continue;
         if (out != nullptr)
-            *out = 1;
+            *out = true;
     }
 }
 

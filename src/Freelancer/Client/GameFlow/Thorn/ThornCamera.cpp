@@ -50,20 +50,20 @@ void GFCameraPool::Reset()
     {
         ResetSlot(Slots[index]);
         Priority[index] = FREE_PRIORITY;
-        CanBeActive[index] = 0;
-        Occupied[index] = 0;
+        CanBeActive[index] = false;
+        Occupied[index] = false;
     }
     ActiveIndex = NO_SLOT;
 }
 
 // A new monitor takes over only if it outranks the active one. Ties keep the current view.
 // Retail: 0x00450580
-int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char slotCanBeActive)
+int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, bool slotCanBeActive)
 {
     int slot = 0;
     for (slot = 0; slot < SLOT_COUNT; ++slot)
     {
-        if (Occupied[slot] == 0)
+        if (!Occupied[slot])
             break;
     }
     if (slot == SLOT_COUNT)
@@ -73,12 +73,12 @@ int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char 
     Slots[slot].Camera = camera;
     Priority[slot] = slotPriority;
     CanBeActive[slot] = slotCanBeActive;
-    Occupied[slot] = 1;
+    Occupied[slot] = true;
 
     int activePriority = EMPTY_PRIORITY;
     if (ActiveIndex != NO_SLOT)
         activePriority = Priority[ActiveIndex];
-    if (slotCanBeActive != 0 && slotPriority > activePriority)
+    if (slotCanBeActive && slotPriority > activePriority)
         ActiveIndex = slot;
     return slot;
 }
@@ -90,8 +90,8 @@ void GFCameraPool::Free(int slot)
     const bool wasActive = slot == ActiveIndex;
     ResetSlot(Slots[slot]);
     Priority[slot] = FREE_PRIORITY;
-    CanBeActive[slot] = 0;
-    Occupied[slot] = 0;
+    CanBeActive[slot] = false;
+    Occupied[slot] = false;
     if (!wasActive)
         return;
 
@@ -99,7 +99,7 @@ void GFCameraPool::Free(int slot)
     int bestPriority = EMPTY_PRIORITY;
     for (int index = 0; index < SLOT_COUNT; ++index)
     {
-        if (Occupied[index] == 0 || CanBeActive[index] == 0)
+        if (!Occupied[index] || !CanBeActive[index])
             continue;
         if (Priority[index] > bestPriority)
         {
@@ -194,7 +194,7 @@ CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* owner,
 }
 
 // Retail: 0x00450830
-void CThornCamera::Register(CRoomCamera* camera, int priority, unsigned char canBeActive)
+void CThornCamera::Register(CRoomCamera* camera, int priority, bool canBeActive)
 {
     m_PoolSlot = g_GFCameraPool.Allocate(priority, camera, canBeActive);
 }

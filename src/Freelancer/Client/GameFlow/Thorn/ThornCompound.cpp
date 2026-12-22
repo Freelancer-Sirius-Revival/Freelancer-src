@@ -115,7 +115,7 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFSc
     {
         m_Playback[slot] = COMPOUND_NO_PLAYBACK;
         m_EventID[slot] = NO_MOTION_EVENT;
-        m_Playing[slot] = 0;
+        m_Playing[slot] = false;
     }
     m_Hardpoints.Clear();
 }
@@ -131,7 +131,7 @@ Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
-        if (m_Playing[index] == 0)
+        if (!m_Playing[index])
         {
             slot = index;
             break;
@@ -144,7 +144,7 @@ Genresult DACOM_API CThornCompound::StartMotion(ThornMotionEventDesc const* desc
         return GR_OK;
 
     m_EventID[slot] = desc->UniqueID;
-    m_Playing[slot] = 1;
+    m_Playing[slot] = true;
     unsigned long const playbackID = DALib::g_Anim->PlayScript(
         m_AnimScript, m_Instance, desc->Animation, nullptr, nullptr);
     m_Playback[slot] = playbackID;
@@ -169,7 +169,7 @@ Genresult DACOM_API CThornCompound::StopMotion(ThornMotionEventDesc const* desc)
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
-        if (m_Playing[index] != 0 && m_EventID[index] == desc->UniqueID)
+        if (m_Playing[index] && m_EventID[index] == desc->UniqueID)
         {
             slot = index;
             break;
@@ -184,7 +184,7 @@ Genresult DACOM_API CThornCompound::StopMotion(ThornMotionEventDesc const* desc)
     DALib::g_Anim->DestroyScript(m_Playback[slot]);
     m_Playback[slot] = COMPOUND_NO_PLAYBACK;
     m_EventID[slot] = NO_MOTION_EVENT;
-    m_Playing[slot] = 0;
+    m_Playing[slot] = false;
     return GR_OK;
 }
 
@@ -194,7 +194,7 @@ Genresult DACOM_API CThornCompound::ConnectHardpoints(ThornConnectEventDesc cons
 {
     ConnectEntityHardpoints(desc->PrimaryIndex, desc->Hardpoint,
                             desc->SecondaryIndex, desc->ParentHardpoint);
-    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 1);
+    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, true);
     return GR_OK;
 }
 
@@ -203,7 +203,7 @@ Genresult DACOM_API CThornCompound::DisconnectHardpoints(ThornConnectEventDesc c
 {
     DisconnectEntityHardpoints(desc->PrimaryIndex, desc->Hardpoint,
                                desc->SecondaryIndex, desc->ParentHardpoint);
-    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 0);
+    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, false);
     return GR_OK;
 }
 
@@ -356,7 +356,7 @@ void CThornCompound::Stop()
     int slot = 0;
     for (; slot < MOTION_SLOTS; ++slot)
     {
-        if (m_Playing[slot] == 0)
+        if (!m_Playing[slot])
             continue;
         DALib::g_Anim->StopPlayback(m_Playback[slot]);
         DALib::g_Anim->DestroyScript(m_Playback[slot]);
@@ -368,7 +368,7 @@ void CThornCompound::Stop()
     m_Object->LightGroup = 3;
     m_Object->Layer = 0;
     m_Object->RenderMode = ROOM_RENDER_MESH;
-    m_Object->RunningLights = 0;
+    m_Object->RunningLights = false;
 }
 
 // Retail: 0x00451360
@@ -381,14 +381,14 @@ InstanceIndex CThornCompound::GetEngineInstance()
 // Retail: 0x00451ed0
 void CThornCompound::SetScene(CThornScene* scene)
 {
-    if (m_Object != nullptr && m_UseScene != 0)
+    if (m_Object != nullptr && m_UseScene)
         m_Object->AmbientSource = scene;
 }
 
 // Only with a room object.
 // Retail: 0x00451ef0
-void CThornCompound::SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
-                              unsigned char runningLights)
+void CThornCompound::SetFlags(bool litAmbient, bool litDynamic, bool fog,
+                              bool runningLights)
 {
     if (m_Object == nullptr)
         return;
@@ -414,6 +414,6 @@ void CThornCompound::ResetMotionSlots()
     {
         m_Playback[slot] = COMPOUND_NO_PLAYBACK;
         m_EventID[slot] = NO_MOTION_EVENT;
-        m_Playing[slot] = 0;
+        m_Playing[slot] = false;
     }
 }

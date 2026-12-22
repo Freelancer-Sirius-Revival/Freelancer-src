@@ -28,7 +28,7 @@ namespace
     constexpr int NO_LIGHT_REGISTRY_SLOT = -1;
 
     GFLightWrapper* s_GFLightRegistry[GF_LIGHT_REGISTRY_SIZE] = {};
-    unsigned char s_GFLightEnabled[GF_LIGHT_REGISTRY_SIZE] = {};
+    bool s_GFLightEnabled[GF_LIGHT_REGISTRY_SIZE] = {};
 } // namespace
 
 // Retail: 0x00452f70
@@ -40,8 +40,7 @@ int GFLightRegistryCount()
 // Retail: 0x00452f80
 GFLightWrapper* GFLightRegistryGet(int index)
 {
-    // Only an enable byte of exactly 1 returns the slot.
-    if (s_GFLightEnabled[index] != 1)
+    if (!s_GFLightEnabled[index])
         return nullptr;
     return s_GFLightRegistry[index];
 }
@@ -54,7 +53,7 @@ int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
         if (s_GFLightRegistry[index] == nullptr)
         {
             s_GFLightRegistry[index] = wrapper;
-            s_GFLightEnabled[index] = on ? 1 : 0;
+            s_GFLightEnabled[index] = on;
             return index;
         }
     }
@@ -64,19 +63,18 @@ int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on)
 void GFLightRegistrySetEnabled(int index, bool on)
 {
     // index must not be NO_LIGHT_REGISTRY_SLOT.
-    s_GFLightEnabled[index] = on ? 1 : 0;
+    s_GFLightEnabled[index] = on;
 }
 
 bool GFLightRegistryIsEnabled(int index)
 {
-    // The byte only ever holds 0 or 1.
-    return s_GFLightEnabled[index] != 0;
+    return s_GFLightEnabled[index];
 }
 
 void GFLightRegistryRemove(int index)
 {
     s_GFLightRegistry[index] = nullptr;
-    s_GFLightEnabled[index] = 0;
+    s_GFLightEnabled[index] = false;
 }
 
 // Retail: 0x00556fd0
@@ -276,7 +274,7 @@ void CThornLight::PushLightOrientation()
 // ---------------------------------------------------------------------------------------
 
 // GFLightWrapperCreate gets the snap's frame, the light's D3DLIGHT8, its direction and the
-// light group; the registry slot takes the enable byte Light.On != 0.
+// light group; the registry slot is enabled when Light.On is not 0.
 // Retail: 0x00452fa0
 CThornLight::CThornLight(Csys const& scriptFrame, GFScript* owner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, owner, desc)

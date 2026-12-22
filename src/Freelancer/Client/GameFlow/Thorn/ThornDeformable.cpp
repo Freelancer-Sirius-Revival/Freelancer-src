@@ -45,12 +45,12 @@ namespace
 
 // Retail: 0x00451f50
 CThornDeformable::MotionSlot::MotionSlot()
-    : Handle(NO_MOTION_HANDLE), ScriptID(0), EventID(NO_MOTION_EVENT), Active(0)
+    : Handle(NO_MOTION_HANDLE), ScriptID(0), EventID(NO_MOTION_EVENT), Active(false)
 {
 }
 
 // Retail: 0x00451f70
-CThornDeformable::AimSlot::AimSlot() : Handle(nullptr), Key(nullptr), Active(0), Started(0)
+CThornDeformable::AimSlot::AimSlot() : Handle(nullptr), Key(nullptr), Active(false), Started(false)
 {
     Target.Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Target.Orient);
@@ -79,13 +79,13 @@ Genresult DACOM_API CThornDeformable::StartMotion(ThornMotionEventDesc const* de
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
-        if (m_Motions[index].Active != 0)
+        if (m_Motions[index].Active)
             continue;
 
         slot = index;
         m_Motions[slot].EventID = eventID;
         m_Motions[slot].ScriptID = scriptID;
-        m_Motions[slot].Active = 1;
+        m_Motions[slot].Active = true;
         break;
     }
 
@@ -135,7 +135,7 @@ Genresult DACOM_API CThornDeformable::StopMotion(ThornMotionEventDesc const* des
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
-        if (m_Motions[index].Active != 0 && m_Motions[index].EventID == desc->UniqueID)
+        if (m_Motions[index].Active && m_Motions[index].EventID == desc->UniqueID)
         {
             slot = index;
             break;
@@ -160,7 +160,7 @@ Genresult DACOM_API CThornDeformable::StopMotion(ThornMotionEventDesc const* des
     motion.Handle = NO_MOTION_HANDLE;
     motion.ScriptID = 0;
     motion.EventID = NO_MOTION_EVENT;
-    motion.Active = 0;
+    motion.Active = false;
     return GR_OK;
 }
 
@@ -189,7 +189,7 @@ Genresult DACOM_API CThornDeformable::ConnectHardpoints(ThornConnectEventDesc co
 {
     ConnectEntityHardpoints(desc->SecondaryIndex, desc->ParentHardpoint,
                             desc->PrimaryIndex, desc->Hardpoint);
-    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 1);
+    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, true);
     return GR_OK;
 }
 
@@ -198,7 +198,7 @@ Genresult DACOM_API CThornDeformable::DisconnectHardpoints(ThornConnectEventDesc
 {
     DisconnectEntityHardpoints(desc->SecondaryIndex, desc->ParentHardpoint,
                                desc->PrimaryIndex, desc->Hardpoint);
-    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 0);
+    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, false);
     return GR_OK;
 }
 
@@ -305,7 +305,7 @@ Genresult DACOM_API CThornDeformable::StartIk(ThornStartIkDesc const* desc, Vect
     int index = 0;
     for (; index < AIM_SLOTS; ++index)
     {
-        if (m_Aims[index].Active == 0)
+        if (!m_Aims[index].Active)
         {
             slot = index;
             break;
@@ -317,7 +317,7 @@ Genresult DACOM_API CThornDeformable::StartIk(ThornStartIkDesc const* desc, Vect
     AimSlot& aim = m_Aims[slot];
     aim.Key = desc->Key;
     aim.Target.Pos = targetPos;
-    aim.Active = 1;
+    aim.Active = true;
     aim.Target.Orient = targetOrient;
 
     unsigned long const eventFlags = (unsigned long)desc->EventFlags;
@@ -348,12 +348,12 @@ Genresult DACOM_API CThornDeformable::StartIk(ThornStartIkDesc const* desc, Vect
     m_Character->AddAimHandle(aim.Handle);
     if (result == GR_OK)
     {
-        aim.Started = 1;
+        aim.Started = true;
         return GR_OK;
     }
     g_Fdump(FDUMP_TRACE1, "%s(%d) : TRACE_1:General:%s", __FILE__, __LINE__,
           "Invalid Deform::start_aim() command");
-    aim.Started = 0;
+    aim.Started = false;
     return GR_GENERIC;
 }
 
@@ -365,7 +365,7 @@ Genresult DACOM_API CThornDeformable::StopIk(ThornStartIkDesc const* desc)
     int index = 0;
     for (; index < AIM_SLOTS; ++index)
     {
-        if (m_Aims[index].Active != 0 && m_Aims[index].Key == desc->Key)
+        if (m_Aims[index].Active && m_Aims[index].Key == desc->Key)
         {
             slot = index;
             break;
@@ -378,9 +378,9 @@ Genresult DACOM_API CThornDeformable::StopIk(ThornStartIkDesc const* desc)
     AimSlot& aim = m_Aims[slot];
     m_Character->RemoveAimHandle(aim.Handle);
     Genresult result = GR_GENERIC;
-    if (aim.Started != 0)
+    if (aim.Started)
         result = DALib::g_Deform->StopAim(m_Character->GetLOD().Instance, aim.Handle);
-    aim.Active = 0;
+    aim.Active = false;
     return result;
 }
 
@@ -393,7 +393,7 @@ Genresult DACOM_API CThornDeformable::UpdateIk(ThornStartIkDesc const* desc, Vec
     int index = 0;
     for (; index < AIM_SLOTS; ++index)
     {
-        if (m_Aims[index].Active != 0 && m_Aims[index].Key == desc->Key)
+        if (m_Aims[index].Active && m_Aims[index].Key == desc->Key)
         {
             slot = index;
             break;
@@ -404,7 +404,7 @@ Genresult DACOM_API CThornDeformable::UpdateIk(ThornStartIkDesc const* desc, Vec
     if (slot == NO_SLOT)
         return GR_GENERIC;
     AimSlot& aim = m_Aims[slot];
-    if (aim.Started == 0)
+    if (!aim.Started)
         return GR_GENERIC;
     aim.Target.Pos = GetFrame().TransFromFrame(*position);
     aim.Target.Orient = GetFrame().TransFromFrame(*orientation);
@@ -452,23 +452,23 @@ void CThornDeformable::Stop()
     for (; index < MOTION_SLOTS; ++index)
     {
         MotionSlot& motion = m_Motions[index];
-        if (motion.Active == 0)
+        if (!motion.Active)
             continue;
         DALib::g_Deform->DestroyHandle(m_Character->GetLOD().Instance, motion.Handle);
         GetCharacterInfoDB()->ReleaseScript(motion.ScriptID);
         motion.Handle = NO_MOTION_HANDLE;
         motion.ScriptID = 0;
         motion.EventID = NO_MOTION_EVENT;
-        motion.Active = 0;
+        motion.Active = false;
     }
     for (index = 0; index < AIM_SLOTS; ++index)
     {
         AimSlot& aim = m_Aims[index];
-        if (aim.Active == 0)
+        if (!aim.Active)
             continue;
-        if (aim.Started != 0)
+        if (aim.Started)
             DALib::g_Deform->StopAim(m_Character->GetLOD().Instance, aim.Handle);
-        aim.Active = 0;
+        aim.Active = false;
     }
     if (m_Character != nullptr)
     {
@@ -508,8 +508,8 @@ void CThornDeformable::SetScene(CThornScene* scene)
 }
 
 // Retail: 0x00452ed0
-void CThornDeformable::SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
-                                unsigned char runningLights)
+void CThornDeformable::SetFlags(bool litAmbient, bool litDynamic, bool fog,
+                                bool runningLights)
 {
     m_Character->LitAmbient = litAmbient;
     m_Character->LitDynamic = litDynamic;

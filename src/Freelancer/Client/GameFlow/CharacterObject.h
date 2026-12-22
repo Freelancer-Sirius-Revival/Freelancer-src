@@ -227,7 +227,7 @@ CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPl
 // placement; callback / callbackA go to the sequence's stop callback.
 void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* room,
                                   CharPlaceInfo const* placement, unsigned behaviorKey,
-                                  void(__cdecl* callback)(void*, void*, unsigned char),
+                                  void(__cdecl* callback)(void*, void*, bool),
                                   void* callbackA);
 
 // Puts the player character of the current room at the current room's setpoint setpointName

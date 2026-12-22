@@ -138,7 +138,7 @@ namespace
     // The stop callback of a click's behaviour script: context is the
     // character (the sequence's callback context).
     // Retail: 0x00445d30
-    void __cdecl OnBehaviorScriptStopped(void* context, void* /*param2*/, unsigned char /*param3*/)
+    void __cdecl OnBehaviorScriptStopped(void* context, void* /*param2*/, bool /*param3*/)
     {
         OpenRoleDealer(static_cast<CCharacterObject*>(context)->GetRole());
     }
@@ -841,7 +841,7 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
     if (scriptName == nullptr || scriptName[0] == '\0')
         return nullptr;
 
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, 0);
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, false);
     if (sequence == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
@@ -879,12 +879,12 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
     sequence->AddScript(scriptName, SCRIPT_ENTRY_PLAIN, &frame, engine);
     sequence->AddMirror(this, nullptr);
     sequence->SetBindMode(SCRIPT_BIND_MIRROR_FIRST);
-    sequence->SetOwnScript(1);
-    sequence->SetLoop(1);
-    sequence->SetLetterbox(0);
+    sequence->SetOwnScript(true);
+    sequence->SetLoop(true);
+    sequence->SetLetterbox(false);
     sequence->SetApplySpatial(spatial);
-    sequence->SetRestoreCamera(0);
-    sequence->SetHoldTime(0);
+    sequence->SetRestoreCamera(false);
+    sequence->SetHoldTime(false);
     sequence->SetPriority(0);
     sequence->SetCallback(nullptr);
     sequence->SetCallbackContext(nullptr);
@@ -1246,7 +1246,7 @@ CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPl
 // Retail: 0x00435dd0
 void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* room,
                                   CharPlaceInfo const* placement, unsigned behaviorKey,
-                                  void(__cdecl* callback)(void*, void*, unsigned char),
+                                  void(__cdecl* callback)(void*, void*, bool),
                                   void* callbackA)
 {
     unsigned const roomID = (room != nullptr) ? room->GetRoomID() : 0;
@@ -1259,7 +1259,7 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     if (behavior == nullptr)
         return;
 
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, 0);
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(room, false);
     if (sequence == nullptr)
         return;
 
@@ -1278,12 +1278,12 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
     }
 
     sequence->SetDialog((int)behavior->DialogType, (int)behavior->OfferID,
-                        (int)behavior->OfferKind, behavior->NameFmtStr,
+                        (pub::Controller::MissionOfferKind)behavior->OfferKind, behavior->NameFmtStr,
                         behavior->DescFmtStr);
 
     // BindSingleCharacter set -- this character alone, bound as the mirror's first;
     // clear -- the listed characters by key under their names, bound by name.
-    int bindMode = SCRIPT_BIND_MIRROR_BY_NAME;
+    ScriptBindMode bindMode = SCRIPT_BIND_MIRROR_BY_NAME;
     if (behavior->BindSingleCharacter != 0)
     {
         sequence->AddMirror(character, nullptr);
@@ -1302,23 +1302,21 @@ void StartCharacterBehaviorScript(CCharacterObject* character, CRoomRuntime* roo
 
     // A dealer role's script (trader, ship dealer, equipment dealer) counts as a transition.
     sequence->SetBindMode(bindMode);
-    sequence->SetLetterbox(1);
-    sequence->SetApplySpatial(behavior->ApplySpatial);
+    sequence->SetLetterbox(true);
+    sequence->SetApplySpatial(behavior->ApplySpatial != 0);
     sequence->SetName(placementName);
     sequence->SetPriority(0);
     sequence->SetCallback(callback);
     sequence->SetCallbackB(nullptr);
-    sequence->SetDuckAmbient(1);
-    sequence->SetDuckMusic(1);
+    sequence->SetDuckAmbient(true);
+    sequence->SetDuckMusic(true);
     sequence->SetCallbackContext(callbackA);
     sequence->SetLocation(behavior->RelocateLocationID);
-    sequence->SetSkippable(behavior->GenericScript);
+    sequence->SetSkippable(behavior->GenericScript != 0);
     sequence->SetRTCID(behavior->RTCID);
     int const role = character->GetRole();
     sequence->SetTransition((role == CHARACTER_ROLE_TRADER || role == CHARACTER_ROLE_SHIP_DEALER ||
-                             role == CHARACTER_ROLE_EQUIPMENT_DEALER)
-                                ? 1
-                                : 0);
+                             role == CHARACTER_ROLE_EQUIPMENT_DEALER));
     sequence->Play();
 }
 

@@ -34,10 +34,10 @@ struct CThornSound : CThornComponent
 
     // The template: background music / ambience take the global source, anything else (not a
     // voice line) its sound archetype.
-    void BindTemplate(char const* templateName, unsigned char voice);
+    void BindTemplate(char const* templateName, bool voice);
     // MallocStrcpy of the speaker unless it is null.
     void SetSpeaker(char const* speaker);
-    void SetSpatial(unsigned char spatial);
+    void SetSpatial(bool spatial);
     // True for a voice line with m_HoldScript set whose handle's IsFinished answers true.
     bool IsHoldingScript() const;
 
@@ -68,21 +68,21 @@ struct CThornSound : CThornComponent
     bool IsBackgroundSound() override;
 
     Archetype::ISound* GetArch() const { return m_Arch; }
-    void SetUseScriptFade(unsigned char value) { m_UseScriptFade = value; }
+    void SetUseScriptFade(bool value) { m_UseScriptFade = value; }
 
 private:
     char* m_Template;                // malloc'd template (the "VoiceProfile" prefix cut off)
     char* m_Speaker;                 // malloc'd "speaker" user property of a voice line
-    unsigned char m_Voice;
-    unsigned char m_Spatial;        // the entity's Flags bit 1
-    unsigned char m_Ambient;        // "BackgroundAmbient"
-    unsigned char m_Music;          // "BackgroundMusic"
-    // The line's remaining time holds the script (IsHoldingScript); ResolveVoice writes 0 for
-    // the base / faction tokens and "$BGCS_Trent_", 1 for "$BGCS_Faction_Rebuff_*".
-    unsigned char m_HoldScript;
+    bool m_Voice;
+    bool m_Spatial;                 // the entity's Flags bit 1
+    bool m_Ambient;                 // "BackgroundAmbient"
+    bool m_Music;                   // "BackgroundMusic"
+    // The line's remaining time holds the script (IsHoldingScript); ResolveVoice clears it for
+    // the base / faction tokens and "$BGCS_Trent_" and sets it for "$BGCS_Faction_Rebuff_*".
+    bool m_HoldScript;
     Archetype::ISound* m_Arch;                    // the archetype (or CVoiceMsg) to play, or null
     ISoundSource* m_Handle;          // the playing source, or null
-    unsigned char m_UseScriptFade;  // the owning script's m_SoundsUseFade, set by the spawn
+    bool m_UseScriptFade;           // the owning script's m_SoundsUseFade, set by the spawn
     float m_Attenuation;             // audio prop 0 (dB)
     float m_Pan;                     // audio prop 1
     // Audio props 2..7, ThornAudio8's dmin / dmax / ain / aout / atout / rmix (the Thorn

@@ -149,8 +149,8 @@ struct CThornComponent : ICompoundControl,
     // (CRoomObject::GetAmbientOverride). Base: nothing.
     virtual void SetScene(CThornScene* scene);
     // Apply the Thorn lighting and fog flags to a room object.
-    virtual void SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
-                          unsigned char runningLights);
+    virtual void SetFlags(bool litAmbient, bool litDynamic, bool fog,
+                          bool runningLights);
     // Re-apply the entity's sound state to what plays it. Only CThornSound has a body; the Gf
     // fade tick (CGFScriptManager::Update) sends it to every spawned entity of the playing
     // scripts. Base: nothing.
@@ -160,7 +160,7 @@ struct CThornComponent : ICompoundControl,
     virtual bool IsBackgroundSound();
 
     // A created (not reference) entity of this type and name.
-    bool MatchesEntity(int type, char const* name) const;
+    bool MatchesEntity(ThornEntityType type, char const* name) const;
 
     // DALib::g_Hardpoint->ConnectHardpoints from the owner's entity indexB's hardpoint hpB to
     // entity indexA's hpA; "Cannot connect" FDUMP on failure.
@@ -180,7 +180,7 @@ private:
     GFScript* m_Owner;
     int m_Type;                 // a THORN_ENTITY_* type (ThornEntitySnap::Type)
     char* m_Name;               // malloc'd copy of ThornEntitySnap::Name
-    unsigned char m_Reference; // ThornEntitySnap::Flags bit 0
+    bool m_Reference;          // ThornEntitySnap::Flags bit 0
 };
 
 // The base of the light, marker, sound and camera references: an entity that names an entity of

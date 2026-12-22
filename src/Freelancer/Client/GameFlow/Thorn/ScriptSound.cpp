@@ -45,14 +45,14 @@ CThornSound::CThornSound(Csys const& scriptFrame, GFScript* owner, ThornEntitySn
     : CThornComponent(scriptFrame, owner, desc),
       m_Template(nullptr),
       m_Speaker(nullptr),
-      m_Voice(0),
-      m_Spatial(0),
-      m_Ambient(0),
-      m_Music(0),
-      m_HoldScript(0),
+      m_Voice(false),
+      m_Spatial(false),
+      m_Ambient(false),
+      m_Music(false),
+      m_HoldScript(false),
       m_Arch(nullptr),
       m_Handle(nullptr),
-      m_UseScriptFade(0),
+      m_UseScriptFade(false),
       m_Attenuation(0.0f),
       m_Pan(0.0f),
       m_MinDistance(1e9f),
@@ -72,7 +72,7 @@ CThornSound::~CThornSound()
 {
     MallocStrfree(&m_Template);
     MallocStrfree(&m_Speaker);
-    if (m_Music == 0 && m_Ambient == 0)
+    if (!m_Music && !m_Ambient)
     {
         GetOwner()->RemoveSoundEvent(m_Handle);
         if (m_Handle != nullptr)
@@ -82,7 +82,7 @@ CThornSound::~CThornSound()
             m_Handle = nullptr;
         }
     }
-    if ((m_Music != 0 || m_Ambient != 0) && m_Handle != nullptr)
+    if ((m_Music || m_Ambient) && m_Handle != nullptr)
     {
         m_Handle->Release();
         m_Handle = nullptr;
@@ -91,23 +91,23 @@ CThornSound::~CThornSound()
 
 // The archetype is not acquired here.
 // Retail: 0x00456ff0
-void CThornSound::BindTemplate(char const* templateName, unsigned char voice)
+void CThornSound::BindTemplate(char const* templateName, bool voice)
 {
     MallocStrcpy(&m_Template, templateName);
     m_Voice = voice;
     if (_stricmp(templateName, "BackgroundAmbient") == 0)
     {
-        m_Ambient = 1;
+        m_Ambient = true;
         BindClientBackgroundAmbient(&m_Handle);
         return;
     }
     if (_stricmp(templateName, "BackgroundMusic") == 0)
     {
-        m_Music = 1;
+        m_Music = true;
         BindClientBackgroundMusic(&m_Handle);
         return;
     }
-    if (m_Voice == 0 && m_Template != nullptr && m_Template[0] != '\0')
+    if (!m_Voice && m_Template != nullptr && m_Template[0] != '\0')
     {
         IDString templateID;
         templateID.ID = CreateID(m_Template);
@@ -123,7 +123,7 @@ void CThornSound::SetSpeaker(char const* speaker)
 }
 
 // Retail: 0x004572d0
-void CThornSound::SetSpatial(unsigned char spatial)
+void CThornSound::SetSpatial(bool spatial)
 {
     m_Spatial = spatial;
 }
@@ -132,9 +132,9 @@ void CThornSound::SetSpatial(unsigned char spatial)
 // Retail: 0x00457380
 bool CThornSound::IsHoldingScript() const
 {
-    if (m_Handle == nullptr || m_HoldScript == 0)
+    if (m_Handle == nullptr || !m_HoldScript)
         return false;
-    return m_Handle->IsFinished() != 0;
+    return m_Handle->IsFinished();
 }
 
 // The six "$BGCS_*" context tokens go through the speaking character
@@ -149,7 +149,7 @@ bool CThornSound::IsHoldingScript() const
 // Retail: 0x004570a0
 void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
 {
-    if (m_Voice != 1 || m_Template == nullptr || m_Template[0] == '\0')
+    if (!m_Voice || m_Template == nullptr || m_Template[0] == '\0')
         return;
 
     CCharacterObject const* const talker = actor;
@@ -161,7 +161,7 @@ void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
         if (talker == nullptr)
             return;
         messageName = talker->ResolveBgcsContextToken(m_Template);
-        m_HoldScript = 0;
+        m_HoldScript = false;
     }
     if (_stricmp(m_Template, "$BGCS_Faction_Rebuff_ML") == 0 ||
         _stricmp(m_Template, "$BGCS_Faction_Rebuff_FM") == 0)
@@ -169,7 +169,7 @@ void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
         if (talker == nullptr)
             return;
         messageName = talker->ResolveBgcsContextToken(m_Template);
-        m_HoldScript = 1;
+        m_HoldScript = true;
     }
 
     // The buffer is 0x100 bytes. A longer template (a modded script) leaves the voice
@@ -187,7 +187,7 @@ void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
         int const pick = (product + ((product >> 31) & RAND_MAX)) >> RAND_VALUE_BITS;
         _ltoa(pick, underscore, 10);
         messageName = scratch + (sizeof("$B") - 1);
-        m_HoldScript = 0;
+        m_HoldScript = false;
     }
 
     unsigned int const messageID = CreateID(messageName);
@@ -234,7 +234,7 @@ Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, in
         return GR_OK;
 
     int const offset = event->SoundStartTime - event->StartMs + timeMs;
-    unsigned char const loop = (event->Flags & THORN_FLAG_SOUND_LOOP) != 0 ? 1 : 0;
+    bool const loop = (event->Flags & THORN_FLAG_SOUND_LOOP) != 0;
 
     if (m_Arch != nullptr)
     {
@@ -262,7 +262,7 @@ Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, in
 // Retail: 0x004575e0
 Genresult DACOM_API CThornSound::StopSound(ThornSoundEventDesc const*)
 {
-    if (m_Music != 0 || m_Ambient != 0)
+    if (m_Music || m_Ambient)
         return GR_OK;
 
     GetOwner()->RemoveSoundEvent(m_Handle);
@@ -280,7 +280,7 @@ Genresult DACOM_API CThornSound::StopSound(ThornSoundEventDesc const*)
 Genresult DACOM_API CThornSound::SetAttenuation(float value)
 {
     m_Attenuation = value;
-    if (m_Ambient != 0)
+    if (m_Ambient)
         SnapClientAudioFade(value);
     RefreshSound();
     return GR_OK;
@@ -316,7 +316,7 @@ Genresult DACOM_API CThornSound::SetAudioProps(ThornAudio8 const* props, int mas
     if ((mask & THORN_AUDIO_BIT_ATTENUATION) != 0)
     {
         m_Attenuation = props->Attenuation;
-        if (m_Ambient != 0)
+        if (m_Ambient)
             SnapClientAudioFade(props->Attenuation);
     }
     if ((mask & THORN_AUDIO_BIT_PAN) != 0)
@@ -394,7 +394,7 @@ Genresult DACOM_API CThornSound::GetOrientation(Matrix* outOrient9)
 // Retail: 0x004572e0
 void CThornSound::SetSpawnTable(CThornComponent** table, int count)
 {
-    if (m_Voice != 1)
+    if (!m_Voice)
         return;
     void* voiceID = nullptr;
     CCharacterObject* actor = nullptr;
@@ -430,7 +430,7 @@ InstanceIndex CThornSound::GetEngineInstance()
 void CThornSound::RefreshSound()
 {
     float fade = GetClientAudioFade();
-    if (m_Music != 0 || m_Ambient != 0 || m_UseScriptFade == 0)
+    if (m_Music || m_Ambient || !m_UseScriptFade)
         fade = 0.0f;
     if (m_Handle == nullptr)
         return;
@@ -442,7 +442,7 @@ void CThornSound::RefreshSound()
 // Retail: 0x00456ea0
 bool CThornSound::IsBackgroundSound()
 {
-    return m_Music != 0 || m_Ambient != 0;
+    return m_Music || m_Ambient;
 }
 
 // ---------------------------------------------------------------------------------------

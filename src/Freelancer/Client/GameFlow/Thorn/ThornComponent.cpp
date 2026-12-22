@@ -25,7 +25,7 @@ CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* owner,
       m_Type(desc->Type)
 {
     MallocStrcpy(&m_Name, desc->Name);
-    m_Reference = (unsigned char)(desc->Flags & THORN_ENTITY_FLAG_REFERENCE);
+    m_Reference = (desc->Flags & THORN_ENTITY_FLAG_REFERENCE) != 0;
 }
 
 // Retail: 0x0044fd80
@@ -262,16 +262,16 @@ void CThornComponent::SetSpawnTable(CThornComponent**, int) {}
 bool CThornComponent::FindActor(char const*, void**, CCharacterObject**) { return false; }
 void CThornComponent::DrawEffects(ICamera*) {}
 void CThornComponent::SetScene(CThornScene*) {}
-void CThornComponent::SetFlags(unsigned char, unsigned char, unsigned char, unsigned char) {}
+void CThornComponent::SetFlags(bool, bool, bool, bool) {}
 void CThornComponent::RefreshSound() {}
 // Retail: 0x0044fd00
 bool CThornComponent::IsBackgroundSound() { return false; }
 
 // Reference entities cannot serve as targets. Entity names must match case exactly.
 // Retail: 0x00450070
-bool CThornComponent::MatchesEntity(int type, char const* name) const
+bool CThornComponent::MatchesEntity(ThornEntityType type, char const* name) const
 {
-    if (m_Reference != 0)
+    if (m_Reference)
         return false;
     if (m_Type != type)
         return false;

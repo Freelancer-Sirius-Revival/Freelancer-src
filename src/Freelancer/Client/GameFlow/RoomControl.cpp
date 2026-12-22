@@ -765,7 +765,7 @@ void CRoomRuntime::UpdateCameraMove(float delta)
         ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX,
                              m_CameraToZNear, m_CameraToZFar);
         if (m_CameraDone != nullptr)
-            m_CameraDone(m_CameraDoneContext, m_CameraDoneB, 0);
+            m_CameraDone(m_CameraDoneContext, m_CameraDoneB, false);
         return;
     }
 
@@ -834,7 +834,7 @@ bool CRoomRuntime::OnEvent(unsigned msgID)
     ApplyRoomCameraFrame(orient, &m_CameraToPos, m_CameraToHalfFovX, m_CameraToZNear,
                          m_CameraToZFar);
     if (m_CameraDone != nullptr)
-        m_CameraDone(m_CameraDoneContext, m_CameraDoneB, 0);
+        m_CameraDone(m_CameraDoneContext, m_CameraDoneB, false);
     return true;
 }
 
@@ -1046,9 +1046,9 @@ namespace
             sequence->AddScript(paths[index], kind, &frame, nullptr);
             sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
             sequence->SetLoop(loop);
-            sequence->SetLetterbox(0);
-            sequence->SetApplySpatial(1);
-            sequence->SetRestoreCamera(0);
+            sequence->SetLetterbox(false);
+            sequence->SetApplySpatial(true);
+            sequence->SetRestoreCamera(false);
             sequence->SetPriority(0);
             sequence->SetSoundsUseFade(soundsUseFade[index]);
             sequence->Play();
@@ -1253,17 +1253,17 @@ void CRoomRuntime::StartScenes()
     if (GFObjectShip() != nullptr && room->GoodscartScript != nullptr &&
         RtcSlider::IsEnabled((unsigned long)room->GoodscartPriorityID))
     {
-        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(this, 0);
+        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(this, false);
         Csys frame;
         frame.SetIdentity();
         sequence->AddScript(room->GoodscartScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
-        sequence->SetPropsToRoom(1);
+        sequence->SetPropsToRoom(true);
         sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
-        sequence->SetLetterbox(1);
-        sequence->SetApplySpatial(1);
-        sequence->SetRestoreCamera(1);
+        sequence->SetLetterbox(true);
+        sequence->SetApplySpatial(true);
+        sequence->SetRestoreCamera(true);
         sequence->SetPriority(0);
-        sequence->SetTransition(1);
+        sequence->SetTransition(true);
         sequence->Play();
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = 1;
     }
@@ -1281,7 +1281,7 @@ void CRoomRuntime::StartScenes()
             m_Placements[character->GetPlacementIndex()].Info->StartScript;
         if (startScript == nullptr || startScript[0] == '\0')
             continue;
-        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(this, 0);
+        GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(this, false);
         if (sequence != nullptr)
         {
             Csys frame;
@@ -1290,14 +1290,14 @@ void CRoomRuntime::StartScenes()
             sequence->AddScript(startScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
             sequence->AddMirror(m_Characters[slot], nullptr);
             sequence->SetBindMode(SCRIPT_BIND_MIRROR_FIRST);
-            sequence->SetLetterbox(1);
-            sequence->SetApplySpatial(1);
-            sequence->SetRestorePlayer(0);
-            sequence->SetRestoreCamera(1);
+            sequence->SetLetterbox(true);
+            sequence->SetApplySpatial(true);
+            sequence->SetRestorePlayer(false);
+            sequence->SetRestoreCamera(true);
             sequence->SetPriority(0);
-            sequence->SetDuckAmbient(0);
-            sequence->SetDuckMusic(0);
-            sequence->SetTransition(1);
+            sequence->SetDuckAmbient(false);
+            sequence->SetDuckMusic(false);
+            sequence->SetTransition(true);
             sequence->Play();
         }
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = 1;

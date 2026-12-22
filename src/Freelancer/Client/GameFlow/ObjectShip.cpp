@@ -672,17 +672,17 @@ void CObjectShip::PlayLaunchScript()
         RequestGameflowMissionBriefing();
         return;
     }
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, 0);
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, false);
     Csys frame;
     frame.SetIdentity();
     sequence->AddScript(m_LaunchScript, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
     sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
-    sequence->SetLetterbox(1);
-    sequence->SetFade(1);
-    sequence->SetApplySpatial(1);
-    sequence->SetRestoreCamera(0);
+    sequence->SetLetterbox(true);
+    sequence->SetFade(true);
+    sequence->SetApplySpatial(true);
+    sequence->SetRestoreCamera(false);
     sequence->SetPriority(1);
-    sequence->SetTransition(1);
+    sequence->SetTransition(true);
     sequence->SetCallback(&CObjectShip::OnScriptStopped);
     sequence->SetCallbackContext(this);
     sequence->SetCallbackB(nullptr);
@@ -697,25 +697,25 @@ void CObjectShip::PlayLandingScript(char const* script)
     SetFadeImmediate(FADE_LEVEL_COVERED);
     // 1.0 / the fade duration divided in double, then rounded to float.
     SetFadeTarget(FADE_LEVEL_CLEAR, static_cast<float>(1.0 / (double)GetFadeDuration()));
-    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, 0);
+    GFScriptSequence* const sequence = g_GFScriptManager.CreateSequence(Owner, false);
     Csys frame;
     frame.SetIdentity();
     sequence->AddScript(script, SCRIPT_ENTRY_PLAIN, &frame, nullptr);
     sequence->SetBindMode(SCRIPT_BIND_SEQUENCE);
-    sequence->SetLetterbox(1);
-    sequence->SetApplySpatial(1);
-    sequence->SetRestoreCamera(1);
+    sequence->SetLetterbox(true);
+    sequence->SetApplySpatial(true);
+    sequence->SetRestoreCamera(true);
     sequence->SetPriority(1);
     sequence->SetCallback(&CObjectShip::OnScriptStopped);
     sequence->SetCallbackContext(this);
     sequence->SetCallbackB(nullptr);
-    sequence->SetPropsToRoom(1);
+    sequence->SetPropsToRoom(true);
     sequence->Play();
     m_ScriptState = SHIP_SCRIPT_LANDING;
 }
 
 // Retail: 0x00448270
-void __cdecl CObjectShip::OnScriptStopped(void* shipPtr, void* /*param2*/, unsigned char /*param3*/)
+void __cdecl CObjectShip::OnScriptStopped(void* shipPtr, void* /*param2*/, bool /*param3*/)
 {
     CObjectShip* const ship = static_cast<CObjectShip*>(shipPtr);
     if (ship->m_ScriptState == SHIP_SCRIPT_NONE)

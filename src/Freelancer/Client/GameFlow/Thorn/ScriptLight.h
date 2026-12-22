@@ -26,10 +26,10 @@ struct GFLightWrapper;
 // The registry's capacity, 0x40.
 int GFLightRegistryCount();
 
-// The wrapper in slot index when its enable byte is exactly 1, else null.
+// The wrapper in slot index when it is enabled, else null.
 GFLightWrapper* GFLightRegistryGet(int index);
 
-// The first null slot takes the wrapper and the enable byte on != 0; returns that index, or -1
+// The first null slot takes the wrapper and the enable flag on; returns that index, or -1
 // when all 64 are taken.
 int GFLightRegistryAdd(GFLightWrapper* wrapper, bool on);
 

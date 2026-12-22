@@ -42,20 +42,20 @@ struct CThornCompound : CThornComponent
     void Stop() override;
     InstanceIndex GetEngineInstance() override;
     void SetScene(CThornScene* scene) override;
-    void SetFlags(unsigned char litAmbient, unsigned char litDynamic, unsigned char fog,
-                  unsigned char runningLights) override;
+    void SetFlags(bool litAmbient, bool litDynamic, bool fog,
+                  bool runningLights) override;
 
     // The instance, and its hardpoints re-analyzed. GFScript::SpawnCompound calls it.
     void SetInstance(long instance);
 
-    // Every motion slot back to {COMPOUND_NO_PLAYBACK, NO_MOTION_EVENT, 0}.
+    // Every motion slot back to {COMPOUND_NO_PLAYBACK, NO_MOTION_EVENT, false}.
     void ResetMotionSlots();
 
     static const int MOTION_SLOTS = 16;
 
     void SetObject(CRoomObject* value) { m_Object = value; }
     void SetAnimScript(void* value) { m_AnimScript = value; }
-    void SetUseScene(unsigned char value) { m_UseScene = value; }
+    void SetUseScene(bool value) { m_UseScene = value; }
 
 private:
     // The script-frame view of the instance: position and orientation through m_Offset.
@@ -70,11 +70,11 @@ private:
     long m_Instance;                     // INVALID_INSTANCE_INDEX until SetInstance
     void* m_AnimScript;                  // IAnimation2 script, COMPOUND_NO_ANIM_SCRIPT = none
     // The original has the Petal category of the entity here; nothing reads it.
-    unsigned char m_UseScene;           // not written by the ctor (the spawn sets it)
+    bool m_UseScene;                    // not written by the ctor (the spawn sets it)
     Csys m_Offset;                       // the instance frame relative to the entity
     Csys m_Local;                        // identity; the last frame the script set
     unsigned long m_Playback[MOTION_SLOTS]; // IAnimation2 playback ids, COMPOUND_NO_PLAYBACK
     int m_EventID[MOTION_SLOTS];         // the START_MOTION's unique id, NO_MOTION_EVENT
-    unsigned char m_Playing[MOTION_SLOTS];
+    bool m_Playing[MOTION_SLOTS];
     CHardpointSummary m_Hardpoints;       // of m_Instance
 };

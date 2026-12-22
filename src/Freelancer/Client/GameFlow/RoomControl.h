@@ -135,7 +135,7 @@ class CObjectProp;
 //                  room's "Camera_Track_%d" cameras, m_TrackCameraIndex the current number;
 //                  with repeatIfThere a camera already standing there repeats the step
 //                  (IsCameraAt). Answers TrackCamera's result.
-typedef void(__cdecl* RoomCameraDoneCallback)(void* context, void* param2, unsigned char param3);
+typedef void(__cdecl* RoomCameraDoneCallback)(void* context, void* param2, bool param3);
 
 // The player's ship lands in the next room that starts its scenes (read by
 // RoomShipPadTable::PlayLanding only). CRoomRuntime::StartScenes clears it.

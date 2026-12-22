@@ -100,7 +100,7 @@ public:
     // Play name as a Gf script sequence (ScriptDone at its stop).
     void StartScript(char const* name, unsigned char fade, unsigned char letterbox);
     // The stop callback of StartScript and of the camera tracks.
-    static void __cdecl ScriptDone(void* bar, void* param2, unsigned char param3);
+    static void __cdecl ScriptDone(void* bar, void* param2, bool param3);
     // A room character was clicked; true when the bar took the click.
     bool CharacterClicked(CCharacterObject* character, int role);
     // Replace the "ScaledBackground" child and scale its instance.

@@ -58,11 +58,11 @@ struct GFScriptSoundEvent
     CThornSound* Sound;      // the CThornSound that plays it
     int StartMs;             // the event's start
     int EndMs;               // start + duration
-    unsigned char Loop;     // event Flags THORN_FLAG_SOUND_LOOP
-    unsigned char Spatial;  // entity Flags THORN_ENTITY_FLAG_SOUND_SPATIAL
+    bool Loop;              // event Flags THORN_FLAG_SOUND_LOOP
+    bool Spatial;           // entity Flags THORN_ENTITY_FLAG_SOUND_SPATIAL
     int EventID;             // the event's unique id
     ISoundSource* Handle;    // the streamed sound's source, or null
-    unsigned char Started;
+    bool Started;
 };
 
 // Player and room roles bind directly. Other actors try the selected mirror lookup first,
@@ -113,10 +113,10 @@ struct GFScript
 
     // Bind the engine and play: spawn, the sound events, then IScriptEngine SetLooping,
     // StartPlayback and TickPlayback(0).
-    void Start(IScriptEngine* engine, char const* scriptFile, int bindMode,
-               unsigned char loop, unsigned char ownScript, unsigned char applySpatial,
-               int priority, unsigned char fade, char const* name,
-               unsigned char propsToRoom, unsigned char soundsUseFade);
+    void Start(IScriptEngine* engine, char const* scriptFile, ScriptBindMode bindMode,
+               bool loop, bool ownScript, bool applySpatial,
+               int priority, bool fade, char const* name,
+               bool propsToRoom, bool soundsUseFade);
     // Return true when playback reaches the end, including a requested skip.
     bool Update(int ms);
     // IScriptEngine StopPlayback, then StartPlayback(0).
@@ -125,7 +125,7 @@ struct GFScript
     void DrawEffects(ICamera* camera);
     // The prop behind entity index is (un)detached: its engine instance (GetEngineInstance)
     // goes to the sequence's SetPropDetached.
-    void SetEntityPropDetached(int index, unsigned char detached);
+    void SetEntityPropDetached(int index, bool detached);
     // Finish on the next update without starting sounds from the skipped interval.
     void SkipToEnd();
     // Round the scaled remaining time and add a millisecond unless scale is below one.
@@ -152,17 +152,17 @@ struct GFScript
     // What a COMPOUND entity drives.
     void ResolveCompoundTarget(int index, CRoomObject** outObject, long* outInstance,
                                void** outAnimScript, Csys* outOffset,
-                               unsigned char* outUseScene);
+                               bool* outUseScene);
     // The character a DEFORMABLE entity drives.
     CCharacterObject* ResolveCharacter(ThornEntitySnap const* snap, char const* actor);
 
     void SetFrame(Csys const& frame) { m_Frame = frame; }
     void SetMirror(GFMirrorDatabase* mirror) { m_Mirror = mirror; }
-    bool IsSkippingToEnd() const { return m_SkipToEnd != 0; }
+    bool IsSkippingToEnd() const { return m_SkipToEnd; }
     CThornComponent** GetSpawned() const { return m_Spawned; }
     int GetSpawnedCount() const { return m_SpawnedCount; }
-    unsigned char GetOwnScript() const { return m_OwnScript; }
-    bool HasPlayerActor() const { return m_PlayerActor != 0; }
+    bool GetOwnScript() const { return m_OwnScript; }
+    bool HasPlayerActor() const { return m_PlayerActor; }
     Csys const& GetPlayerCsys() const { return m_PlayerCsys; }
     float GetPlayerFloorHeight() const { return m_PlayerFloorHeight; }
     void* GetPlayerDeformInstance() const { return m_PlayerDeformInstance; }
@@ -176,24 +176,24 @@ private:
     GFMirrorDatabase* m_Mirror;        // the sequence's m_Mirror (GFScriptSequence::StartEntry)
     IScriptEngine* m_Engine;
     int m_Duration;                     // IScriptEngine::GetScriptDuration
-    unsigned char m_SkipToEnd;
-    unsigned char m_TornDown;          // Teardown ran
+    bool m_SkipToEnd;
+    bool m_TornDown;                   // Teardown ran
     CThornComponent** m_Spawned;        // one Thorn object per entity, or null
     int m_SpawnedCount;
-    int m_BindMode;                     // how a DEFORMABLE's actor is found (ResolveCharacter)
-    unsigned char m_Loop;              // IScriptEngine::SetLooping
+    ScriptBindMode m_BindMode;          // how a DEFORMABLE's actor is found (ResolveCharacter)
+    bool m_Loop;                       // IScriptEngine::SetLooping
     // A character's own script (CCharacterObject::CreateOwnScript); handed to
     // CCharacterObject::TakeOverForScript by the spawn (the own script is kept) and to
     // CCharacterObject::ResetScriptState by CThornDeformable::Stop (it is let go).
-    unsigned char m_OwnScript;
-    unsigned char m_ApplySpatial;      // 1: the spawn writes each entity's initial pose
+    bool m_OwnScript;
+    bool m_ApplySpatial;               // the spawn writes each entity's initial pose
     int m_Priority;                     // camera pool priority ("priority" of the SCENE)
-    unsigned char m_PropsToRoom;       // a spawned prop goes to the room, not the sequence
-    unsigned char m_Fade;              // fade to black at the end
-    unsigned char m_FadeStarted;
-    unsigned char m_Finished;
-    unsigned char m_SoundsUseFade;     // handed to every CThornSound (SetUseScriptFade)
-    unsigned char m_PlayerActor;       // a DEFORMABLE bound the player
+    bool m_PropsToRoom;                // a spawned prop goes to the room, not the sequence
+    bool m_Fade;                       // fade to black at the end
+    bool m_FadeStarted;
+    bool m_Finished;
+    bool m_SoundsUseFade;              // handed to every CThornSound (SetUseScriptFade)
+    bool m_PlayerActor;                // a DEFORMABLE bound the player
     Csys m_PlayerCsys;                  // that DEFORMABLE's character frame (GetCharacterCsys)
     float m_PlayerFloorHeight;          // the character's floor height
     void* m_PlayerDeformInstance;
@@ -246,8 +246,8 @@ void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire);
 // Out-bytes cleared, then among the SOUND entities a template
 // "BackgroundAmbient" sets *OutAmbient and "BackgroundMusic" sets *OutMusic (stricmp; either
 // out may be null).
-void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbient,
-                                 unsigned char* outMusic);
+void GFScriptFindBackgroundAudio(IScriptEngine* script, bool* outAmbient,
+                                 bool* outMusic);
 
 // ThornScriptLoad (Common) on path, unless path leaves the game's data folder as ReadFile
 // resolves it (a leading '\' or '/', a ':' anywhere, a leading "..", or a ".." component that
