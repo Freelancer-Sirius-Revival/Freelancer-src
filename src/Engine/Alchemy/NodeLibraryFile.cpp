@@ -98,15 +98,29 @@ namespace AlchemyImpl
             return false;
         }
 
+        // hash is the name of the property that the ramp belongs to.
+        void ReportRampWithoutTracks(IFxNodePropertySet* set, unsigned long hash)
+        {
+            const char* className = nullptr;
+            const char* nodeName = nullptr;
+            set->GetPropName(NODE_CLASS_NAME_HASH, &className);
+            set->GetInstanceName(&nodeName);
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: %s \"%s\": the ramp of the property 0x%08lx has no complete track; it "
+                    "keeps its default value\n",
+                    __FILE__, __LINE__, className != nullptr ? className : "node",
+                    nodeName != nullptr ? nodeName : "", hash);
+        }
+
         // Version 1.0 stores one track without a time, which gets the time 0; version 1.1 a mode
         // and several tracks with their times. A track without keys gets the key emptyTrackValue at
-        // time 0, unless that is null.
+        // time 0, unless that is null. The first complete track replaces the keys of the ramp, so
+        // that a ramp never loses its last key, which the evaluation needs (EN-240).
         // Retail: 0x06227c70
         template <typename TrackClass, typename RampType>
-        bool ReadNestedRamp(ALEChunk* chunk, RampType* ramp, unsigned long versionBits,
-                            const float* emptyTrackValue)
+        bool ReadTracks(ALEChunk* chunk, RampType* ramp, unsigned long versionBits,
+                        const float* emptyTrackValue, bool& replaced)
         {
-            ramp->Reset();
             unsigned char trackCount = 1;
             const bool timedTracks = versionBits == ALE_VERSION11_BITS;
             if (timedTracks)
@@ -131,13 +145,29 @@ namespace AlchemyImpl
                     return false;
                 if (emptyTrackValue != nullptr && track.Pointer->GetKeyCount() == 0)
                     track.Pointer->AddKey(0.0f, emptyTrackValue);
+                if (!replaced)
+                    ramp->Reset();
+                replaced = true;
                 ramp->AddKey(time, track.Pointer);
             }
             return true;
         }
 
+        template <typename TrackClass, typename RampType>
+        bool ReadNestedRamp(ALEChunk* chunk, RampType* ramp, unsigned long versionBits,
+                            const float* emptyTrackValue, IFxNodePropertySet* set, unsigned long hash)
+        {
+            bool replaced = false;
+            const bool complete = ReadTracks<TrackClass>(chunk, ramp, versionBits, emptyTrackValue, replaced);
+            // A ramp that only takes up the bytes of an unknown property has no keys.
+            if (!replaced && ramp->GetKeyCount() > 0)
+                ReportRampWithoutTracks(set, hash);
+            return complete;
+        }
+
         // Retail: 0x062280a0
-        bool ReadAnimatedTransform(ALEChunk* chunk, IAnimatedTransform* anim, unsigned long versionBits)
+        bool ReadAnimatedTransform(ALEChunk* chunk, IAnimatedTransform* anim, unsigned long versionBits,
+                                   IFxNodePropertySet* set, unsigned long hash)
         {
             signed char header[4];
             if (!ReadValue(chunk, header))
@@ -152,7 +182,7 @@ namespace AlchemyImpl
                 ComReference<IDAComponent> child;
                 anim->GetChild(channel, &child.Pointer);
                 if (!ReadNestedRamp<CFXAnimatedSingle>(chunk, static_cast<INestedSingleRamp*>(child.Pointer),
-                                                       versionBits, nullptr))
+                                                       versionBits, nullptr, set, hash))
                     return false;
             }
             anim->UpdateChannelFlags();
@@ -313,7 +343,7 @@ namespace AlchemyImpl
             ComReference<IAnimatedTransform> anim;
             set->GetPropTransform(hash, &anim.Pointer);
             if (anim.Pointer != nullptr)
-                ReadAnimatedTransform(chunk, anim.Pointer, versionBits);
+                ReadAnimatedTransform(chunk, anim.Pointer, versionBits, set, hash);
             break;
         }
         case FX_PROP_SINGLE_RAMP_RAMP:
@@ -322,7 +352,7 @@ namespace AlchemyImpl
             if (set->GetPropSingleRampRamp(hash, &ramp.Pointer) < 0)
                 ramp.Pointer = new CRampSingleRamp();
             const float zero = 0.0f;
-            ReadNestedRamp<CRampSingle>(chunk, ramp.Pointer, versionBits, &zero);
+            ReadNestedRamp<CRampSingle>(chunk, ramp.Pointer, versionBits, &zero, set, hash);
             break;
         }
         case FX_PROP_COLOR_RAMP_RAMP:
@@ -331,7 +361,7 @@ namespace AlchemyImpl
             set->GetPropColorRampRamp(hash, &ramp.Pointer);
             const float grey[3] = {DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY, DEFAULT_COLOR_KEY_GREY};
             if (ramp.Pointer != nullptr)
-                ReadNestedRamp<CRampColor>(chunk, ramp.Pointer, versionBits, grey);
+                ReadNestedRamp<CRampColor>(chunk, ramp.Pointer, versionBits, grey, set, hash);
             break;
         }
         case FX_PROP_ANIMATED_SINGLE_RAMP:
@@ -339,7 +369,7 @@ namespace AlchemyImpl
             ComReference<INestedSingleRamp> ramp;
             if (set->GetPropAnimatedSingleRamp(hash, &ramp.Pointer) < 0)
                 ramp.Pointer = new CAnimatedSingleRamp();
-            ReadNestedRamp<CFXAnimatedSingle>(chunk, ramp.Pointer, versionBits, nullptr);
+            ReadNestedRamp<CFXAnimatedSingle>(chunk, ramp.Pointer, versionBits, nullptr, set, hash);
             break;
         }
         default:
