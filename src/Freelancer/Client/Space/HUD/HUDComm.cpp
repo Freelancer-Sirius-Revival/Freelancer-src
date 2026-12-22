@@ -608,7 +608,6 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
             continue;
         }
         CommLine line;
-        line.MsgID = msgID;
         line.Msg = voiceMsg;
         line.Acquired = false;
         line.Source = nullptr;

@@ -63,14 +63,8 @@ namespace
 CClientSolarGameobj::CClientSolarGameobj()
     : CClientEquippedObj(ClientGameobjKind::SOLAR)
 {
-    // DockScript's buffer past the first char is not written.
     StarSphere = 0;
-    DockScript.Length = 0;
-    DockScript.Data[0] = '\0';
     TradeLaneActive = true;
-    BurnColor.r = 1.0f;
-    BurnColor.g = 1.0f;
-    BurnColor.b = 1.0f;
     JumpEffectID.Clear();
     GateEffect = nullptr;
 }
@@ -344,21 +338,6 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             }
             TexturePanelsCreate()->Load(file.Data, zone.Data);
         }
-        else if (reader.IsValue("burn_color"))
-        {
-            // The values are read in the order 1, 0, 2.
-            float const green = reader.GetValueFloat(1);
-            float const red = reader.GetValueFloat(0);
-            float const blue = reader.GetValueFloat(2);
-            float const INV255 = 1.0f / 255.0f;
-            BurnColor.r = red * INV255;
-            BurnColor.g = green * INV255;
-            BurnColor.b = blue * INV255;
-        }
-        else if (reader.IsValue("dock_script"))
-        {
-            DockScript = reader.GetValueString();
-        }
         else if (reader.IsValue("voice"))
         {
             char const* const voice = reader.GetValueString();
@@ -377,6 +356,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             GetFileSysPath(path, "solar\\stararch.ini", DALib::g_DataFileSystem);
             StarSphere->Load(path, reader.GetValueString());
         }
+        // Keys without effect: burn_color and dock_script.
     }
 
     // The nebula into m_CurrentNebula, its fog factor into m_NebulaFogFactor.

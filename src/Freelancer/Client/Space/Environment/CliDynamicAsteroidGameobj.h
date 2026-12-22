@@ -25,8 +25,7 @@ public:
     // outType = OBJ_ASTEROID, returns 0.
     int GetType(Uint& outType) const override;
 
-    // The CLASS_DYNAMIC_ASTEROID object opened on arch (no narrowing), m_Nickname = the
-    // archetype's nickname.
+    // The CLASS_DYNAMIC_ASTEROID object opened on arch (no narrowing).
     void Create(Archetype::CRootArchetype* arch) override;
     // Returns false (the same body as the beam's and the debris's).
     bool Find(unsigned const& id) override;
@@ -58,6 +57,5 @@ private:
     bool m_Active;            // set when placed; Explode clears it
     bool m_Placed;            // inside the placement sphere since the last placement
     float m_Alpha;             // the update's fade, the draw's material alpha
-    IDString m_Nickname;      // Create: the archetype's nickname
     EffectCompanion m_Companion; // effect companion {arch, ISoundSource*, particle, light}
 };

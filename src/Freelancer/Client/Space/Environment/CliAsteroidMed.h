@@ -40,7 +40,7 @@ public:
 // CCliMedAsteroidGameobj objects of its live asteroids.
 struct CliAsteroidCube
 {
-    // CubeID = 0, CubeSize = 250; Cube, Orient and Pos are left uninitialised.
+    // CubeID = 0; Orient and Pos are left uninitialised.
     CliAsteroidCube();
     // Memberwise.
     CliAsteroidCube(CliAsteroidCube const& other) = default;
@@ -55,11 +55,9 @@ struct CliAsteroidCube
     // duplicate / an unknown id).
     void ApplyEvent(CmnAsteroid::AsteroidMarker const* event);
 
-    CmnAsteroid::AsteroidCube* Cube;   // FindCube
     unsigned long CubeID;               // AsteroidCube::GetID
     Matrix Orient;                      // the cube's orientation
     Vector Pos;                         // the cube's position
-    int CubeSize;                       // the field's m_CubeSize
     // The CCliMedAsteroidGameobj objects by asteroid id.
     std::map<unsigned long, CCliMedAsteroidGameobj*> Asteroids;
 };

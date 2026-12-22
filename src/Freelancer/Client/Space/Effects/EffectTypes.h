@@ -91,7 +91,6 @@ struct EffectTypeInfo
     bool VisibilityOffscreen; // EXIST_OFFSCREEN
     bool UpdateOffscreen;     // UPDATE_OFFSCREEN
     float RunTime;            // <0 → EffectArch flags bit0
-    float Fps;
     float PbubbleNear;
     float PbubbleFar;
 };

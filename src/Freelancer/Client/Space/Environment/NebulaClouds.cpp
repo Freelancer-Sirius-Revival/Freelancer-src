@@ -442,8 +442,8 @@ void NebulaClouds::UpdatePuffLightning(NebulaCloudPuff* puff, ICamera* camera, f
         driftDir[1] = (float)(scale * driftDir[1]);
         driftDir[2] = (float)(scale * driftDir[2]);
 
-        int const rPhase = rand();
-        puff->LightningPhase = (float)((double)rPhase * RAND_SCALE);
+        // The number is not used; the call keeps the sequence of rand().
+        rand();
     }
 
     // < 0 and unordered skip.
@@ -663,7 +663,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         m_Loaded = false;
     }
 
-    // Defaults; m_LightningColor, m_LightningShapes and m_PuffShapes are left as they are.
+    // Defaults; m_LightningColor and m_PuffShapes are left as they are.
     m_DisableLightningFlash = false;
     m_Up.z = 0.0f;
     m_Up.x = 1.0f;
@@ -678,7 +678,6 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         n[1] = (float)(inv * n[1]);
         n[2] = (float)(inv * n[2]);
     }
-    m_LightningSize = 1.0f;
     m_LightningIntensity = 1.0f;
     m_PuffRadius = 50.0f;
     m_PuffMaxAlpha = 0.75f;
@@ -757,26 +756,6 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         {
             m_PuffDrift = reader.GetValueFloat(0);
         }
-        else if (reader.IsValue("lightning_shape"))
-        {
-            // Four shapes (m_LightningShapes); each value is copied into a 32-byte buffer (at
-            // most 31 characters) before the find; a miss stores null.
-            for (int i = 0; i < CLOUDS_LIGHTNING_SHAPE_COUNT; ++i)
-            {
-                char buf[0x20];
-                buf[0] = '\0';
-                char const* const src = reader.GetValueString((unsigned)i);
-                if (src != nullptr)
-                {
-                    size_t len = strlen(src);
-                    if (len >= sizeof(buf))
-                        len = sizeof(buf) - 1;
-                    memcpy(buf, src, len);
-                    buf[len] = '\0';
-                }
-                m_LightningShapes[i] = shapes->Find(buf);
-            }
-        }
         else if (reader.IsValue("lightning_color"))
         {
             m_LightningColor = ReadColor255(reader);
@@ -788,10 +767,6 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         else if (reader.IsValue("lightning_duration"))
         {
             m_LightningDuration = reader.GetValueFloat(0);
-        }
-        else if (reader.IsValue("lightning_size"))
-        {
-            m_LightningSize = reader.GetValueFloat(0);
         }
         else if (reader.IsValue("lightning_intensity"))
         {
@@ -819,8 +794,8 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         {
             m_DisableLightningFlash = (int)reader.GetValueFloat(0) != 0;
         }
-        // Keys without effect: no_cloud_blend, zwrite_clouds, disable_clouds, disable_wisps,
-        // disable_lightning_bolts and disable_batcher.
+        // Keys without effect: lightning_shape, lightning_size, no_cloud_blend, zwrite_clouds,
+        // disable_clouds, disable_wisps, disable_lightning_bolts and disable_batcher.
     }
 
     // With no puff shape no puff can be drawn.

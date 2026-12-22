@@ -175,7 +175,7 @@ enum ActivateSubOp
 };
 
 // The command record SpaceSendCommand() routes and the watched ship reads. HUD_Button's click
-// zeroes it, sets PostedFlag and the id; the other posters fill the target or equipment
+// zeroes it and sets the id; the other posters fill the target or equipment
 // fields as well.
 struct SpaceCommand
 {
@@ -200,7 +200,6 @@ struct SpaceCommand
         int ActivateSubOp;
     };
     Vector TargetPos;              // USER_USE_ITEM's fire target
-    bool PostedFlag;               // true at every poster; never read
 };
 
 // Route a command through the in-flight camera controller. False when no controller exists;
@@ -211,11 +210,11 @@ struct SpaceCommand
 bool SpaceSendCommand(SpaceCommand* command);
 
 // USER_SET_TARGET through SpaceSendCommand: a zeroed record with the target's object and
-// sub-object ids and PostedFlag set.
+// sub-object ids.
 bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID);
 
-// USER_ACTIVATE_ITEM through SpaceSendCommand: a zeroed record with the equipment id, the
-// sub-operation and PostedFlag set.
+// USER_ACTIVATE_ITEM through SpaceSendCommand: a zeroed record with the equipment id and the
+// sub-operation.
 bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp);
 
 // Is the camera GetClientSoundListenerObject() hands out the first-person camera?

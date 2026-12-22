@@ -82,8 +82,6 @@ struct HUDSpherePick
     Vector Dir;                // unit length
     int HitCount;
     float BestKey;              // -cosine of the best hit
-    Vector HitPoint;           // ray point of the best hit
-    Vector HitSurface;         // sphere point of the best hit
 
     HUDSpherePick();
 

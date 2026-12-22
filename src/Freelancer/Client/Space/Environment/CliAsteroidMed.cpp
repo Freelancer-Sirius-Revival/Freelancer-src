@@ -127,7 +127,6 @@ void CCliMedAsteroidGameobj::Explode(Vector const* pos)
 
 CliAsteroidCube::CliAsteroidCube()
     : CubeID(0)
-    , CubeSize(ASTEROID_DEFAULT_CUBE_SIZE)
 {
 }
 

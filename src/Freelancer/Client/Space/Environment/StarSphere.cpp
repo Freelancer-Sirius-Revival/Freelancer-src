@@ -221,7 +221,6 @@ namespace
 // and the padding after ShapeAlpha are not written.
 void StarGlowDesc::InitDefaults()
     {
-        ShapeLen = 0;
         ShapeName[0] = 0;
         InnerColor.r = 1.0f;
         InnerColor.g = 1.0f;
@@ -1983,7 +1982,6 @@ SunEffectBody* SunEffectBody::Init()
     }
     for (int i = 0; i < CORONA_SAMPLES_PER_RING; ++i)
         m_EdgeFlags[i] = true;
-    m_ShapeLen = 0;
     m_ShapeName[0] = 0;
     m_InnerColor.r = 1.0f;
     m_InnerColor.g = 1.0f;
@@ -2034,14 +2032,9 @@ StarSectionLoadResult StarGlowDesc::LoadFromINI(char const* iniPath, char const*
             {
                 char const* glowShape = reader.GetValueString();
                 if (glowShape == nullptr)
-                {
-                    ShapeLen = 0;
                     ShapeName[0] = '\0';
-                }
                 else
-                {
-                    ShapeLen = CopyBoundedString(ShapeName, sizeof(ShapeName), glowShape);
-                }
+                    CopyBoundedString(ShapeName, sizeof(ShapeName), glowShape);
             }
             else if (reader.IsValue("scale"))
             {
@@ -2086,16 +2079,9 @@ StarSectionLoadResult SunEffectBody::LensGlowLoadFromINI(char const* iniPath, ch
             {
                 char const* shape = reader.GetValueString();
                 if (shape == nullptr)
-                {
-                    m_ShapeLen = 0;
                     m_ShapeName[0] = 0;
-                }
                 else
-                {
-                    unsigned const len =
-                        CopyBoundedString(m_ShapeName, sizeof(m_ShapeName), shape);
-                    m_ShapeLen = len;
-                }
+                    CopyBoundedString(m_ShapeName, sizeof(m_ShapeName), shape);
             }
             else if (reader.IsValue("radius_scale"))
             {

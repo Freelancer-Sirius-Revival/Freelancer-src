@@ -41,9 +41,7 @@ namespace
 {
     float const ZERO = 0.0f;
 
-    // [Exterior] defaults of a planet ring: thickness_edge, inner_edge and outer_edge,
-    // num_segments and transition_dist.
-    constexpr float DEFAULT_RING_EDGE = 0.1f;
+    // [Exterior] defaults of a planet ring: num_segments and transition_dist.
     constexpr int DEFAULT_RING_SEGMENTS = 32;
     constexpr float DEFAULT_RING_TRANSITION_DIST = 150.0f;
 
@@ -382,9 +380,6 @@ CTexturePanels::CTexturePanels()
     sentinel->Clouds = nullptr;
     m_ListSentinel = sentinel;
     m_ListCount = 0;
-    m_ThicknessEdge = DEFAULT_RING_EDGE;
-    m_InnerEdge = DEFAULT_RING_EDGE;
-    m_OuterEdge = DEFAULT_RING_EDGE;
     m_Loaded = false;
     m_Zone = nullptr;
     m_Visibility = 0.0f;
@@ -864,16 +859,11 @@ void CTexturePanels::ParseExteriorSection(INIReader& reader)
         }
         else if (reader.IsValue("opacity"))
             m_Opacity = reader.GetValueFloat(0);
-        else if (reader.IsValue("thickness_edge"))
-            m_ThicknessEdge = reader.GetValueFloat(0);
-        else if (reader.IsValue("inner_edge"))
-            m_InnerEdge = reader.GetValueFloat(0);
-        else if (reader.IsValue("outer_edge"))
-            m_OuterEdge = reader.GetValueFloat(0);
         else if (reader.IsValue("num_segments"))
             m_NumSegments = (int)reader.GetValueFloat(0); // ftol
         else if (reader.IsValue("transition_dist"))
             m_TransitionDist = reader.GetValueFloat(0);
+        // Keys without effect: thickness_edge, inner_edge and outer_edge.
     }
 }
 
@@ -1037,9 +1027,6 @@ void CTexturePanels::Load(char const* iniPath,
     m_Zone = Universe::GetZone(QueryActiveSystemIDStarSys(), nickname);
 
     // Colour and detail_tile keep whatever they held.
-    m_OuterEdge = DEFAULT_RING_EDGE;
-    m_InnerEdge = DEFAULT_RING_EDGE;
-    m_ThicknessEdge = DEFAULT_RING_EDGE;
     m_Opacity = 1.0f;
     m_Shape = nullptr;
     m_DetailShape = nullptr;

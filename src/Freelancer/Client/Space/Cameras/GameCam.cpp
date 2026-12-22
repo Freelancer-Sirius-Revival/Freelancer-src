@@ -426,11 +426,10 @@ bool CHUDCamera::OnEvent(unsigned msgID)
     if (HUDIsMousePickBlocked())
         return false;
 
-    // A zeroed record with PostedFlag set. Only USER_RADIO stores its id into ID, which is what the
-    // send test below reads.
+    // A zeroed record. Only USER_RADIO stores its id into ID, which is what the send test below
+    // reads.
     SpaceCommand record;
     memset(&record, 0, sizeof(record));
-    record.PostedFlag = true;
 
     switch (msgID)
     {

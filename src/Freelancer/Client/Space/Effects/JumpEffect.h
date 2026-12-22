@@ -131,7 +131,6 @@ struct JumpGateEffect
     JumpEffectDesc* Desc;             // the s_JumpEffectDescs record, or null
     CClientSolarGameobj* Solar;
     float Clock;                       // Update advances it
-    Vector JumpOutPosition;            // the archetype's jumpOutHP (parent space)
     bool Firing;                       // Fire sets it
     JumpFXCompanion FX;
     JumpGateRingFX Rings[JUMP_GATE_RING_COUNT];

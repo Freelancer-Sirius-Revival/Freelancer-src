@@ -75,9 +75,6 @@ private:
     ShapeDB m_Shapes;                     // destroyed automatically on constructor failure
     Universe::IZone const* m_Zone;          // Load: Universe::GetZone(system id, nickname)
     int m_NumSegments;                      // default 32
-    float m_ThicknessEdge;                  // Exterior thickness_edge= (ctor 0.1)
-    float m_InnerEdge;
-    float m_OuterEdge;
     float m_TransitionDist;
     int m_MeshVertexCount;                          // ring mesh vertex count, 2 * m_NumSegments (Load)
     Vector* m_MeshBuffer;                   // ring mesh, m_MeshVertexCount world-space points; freed on Clear

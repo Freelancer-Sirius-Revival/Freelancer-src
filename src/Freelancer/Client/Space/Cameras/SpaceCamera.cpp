@@ -548,7 +548,6 @@ bool SpaceSendSetTarget(unsigned objectID, unsigned subObjectID)
     command.ID = USER_SET_TARGET;
     command.ObjectID = objectID;
     command.SubObjectID = subObjectID;
-    command.PostedFlag = true;
     return SpaceSendCommand(&command);
 }
 
@@ -558,7 +557,6 @@ bool SpaceSendActivateItem(unsigned short equipID, ActivateSubOp subOp)
     command.ID = USER_ACTIVATE_ITEM;
     command.EquipID = equipID;
     command.ActivateSubOp = subOp;
-    command.PostedFlag = true;
     return SpaceSendCommand(&command);
 }
 

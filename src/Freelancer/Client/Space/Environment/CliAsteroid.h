@@ -383,7 +383,6 @@ private:
     unsigned m_PrimitiveType;                      // IMeshRead::GetFaceGroupPrimitiveType
     CliDynamicAsteroidMesh* m_Mesh;               // ParseINI
     unsigned m_MeshVertTotal;
-    unsigned m_MeshIndexTotal;
     float m_TintedDiffuse0;
     float m_TintedDiffuse1;
     float m_TintedDiffuse2;

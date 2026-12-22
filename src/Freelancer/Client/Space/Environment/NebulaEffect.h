@@ -22,7 +22,6 @@ struct CSpaceCamera;
 // The most puff_shape keys of a [Clouds] block and [Exterior] shape keys of a nebula.
 constexpr int NEBULA_SHAPE_CAPACITY = 8;
 // The lightning_shape values of a [Clouds] block.
-constexpr int CLOUDS_LIGHTNING_SHAPE_COUNT = 4;
 // The bolt segments of a [Lightning] section.
 constexpr int LIGHTNING_SEGMENT_COUNT = 8;
 
@@ -38,7 +37,6 @@ struct NebulaCloudPuff
     float LightningDir[3];    // random in-plane direction, length 5
     float LightningTimer;     // negative countdown (lightning_gap), then up to the duration
     float LightningFlash;     // per-frame flash intensity
-    float LightningPhase;
     float Velocity[3];        // random within puff_drift
     bool Active;
     bool Hidden;
@@ -61,7 +59,6 @@ private:
     int m_PuffCount;                             // table size, m_PuffCountINI * m_DetailCountScale
     int m_PuffBudget;                            // puffs allowed active at this visibility
     int m_ActiveCount;
-    TexShape* m_LightningShapes[CLOUDS_LIGHTNING_SHAPE_COUNT]; // lightning_shape
     TexShape* m_PuffShapes[NEBULA_SHAPE_CAPACITY];            // puff_shape
     float m_PuffWeights[NEBULA_SHAPE_CAPACITY];               // puff_weights, normalised
     int m_PuffShapeCount;
@@ -71,7 +68,6 @@ private:
     ColorRGB m_LightningColor;                   // lightning_color
     float m_LightningGap;                        // lightning_gap
     float m_LightningDuration;                   // lightning_duration
-    float m_LightningSize;                       // lightning_size
     float m_PuffRadius;                          // puff_radius
     float m_DetailRadiusScale;                   // from the detail level (SetDetail)
     float m_PuffDrift;                           // puff_drift

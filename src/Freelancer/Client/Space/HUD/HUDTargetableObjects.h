@@ -293,7 +293,6 @@ private:
     CClientMeshHolder m_SelectedWaypoint;          // hud_selectedwaypoint.3db
     CClientMeshHolder m_NonselectedWaypoint;       // hud_nonselectedwaypoint.3db
     float m_WaypointReticleWidth;                  // maxX - minX
-    float m_WaypointReticleHeight;                 // maxY - minY
     HUDMeshRect m_ReticleRect;                    // minX, minY, width, height
     HUDMeshRect m_ReticleHealthRect;              // minX, minY, width, maxY
     HUDMeshRect m_ReticleShieldsRect;

@@ -261,7 +261,6 @@ namespace
         BatchBeginTriangles(batch);
         if (batch.VBMgr->LockVertexMemory(batch.Fvf, (unsigned int)vertexTotal, &batch.Lock) != 0)
             return false;
-        batch.LockedCount = vertexTotal;
         batch.BindCursors(static_cast<unsigned char*>(batch.Lock.Vertices),
                           (unsigned)batch.Lock.Listing.Fvf);
         return true;
@@ -329,7 +328,6 @@ AsteroidBillboardBatch::AsteroidBillboardBatch(unsigned fvf)
     , Fvf(fvf)
     , Pipeline(nullptr)
     , VBMgr(nullptr)
-    , LockedCount(0)
     , Flags(0)
     , QuadCounter(0)
     , u(0.0f)
@@ -388,7 +386,6 @@ void AsteroidBillboardBatch::SetInterfaces(IRenderPipeline* pipeline,
 // Retail: 0x0054f9c0
 void AsteroidBillboardBatch::Reset()
 {
-    LockedCount = 0;
     Count = 0;
     QuadCounter = 0;
     Flags = (unsigned char)(Flags & ~(BILLBOARD_FLAG_SAVE_FIRST | BILLBOARD_FLAG_CLOSE_LOOP | BILLBOARD_FLAG_QUADS));

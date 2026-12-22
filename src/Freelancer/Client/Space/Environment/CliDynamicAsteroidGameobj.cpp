@@ -96,7 +96,6 @@ CCliDynamicAsteroidGameobj::CCliDynamicAsteroidGameobj(CliDynamicAsteroid* owner
     m_Active = false;
     m_Placed = false;
     m_Object = nullptr;
-    m_Nickname.ID = 0;
 }
 
 // Retail: 0x00525140
@@ -132,7 +131,6 @@ void CCliDynamicAsteroidGameobj::Create(Archetype::CRootArchetype* arch)
 {
     CreateOfClass(CObject::CLASS_DYNAMIC_ASTEROID, arch);
     m_Object->Open(arch);
-    m_Nickname = arch->Nickname;
 }
 
 // Retail: 0x0053f330
@@ -392,7 +390,6 @@ void CliDynamicAsteroid::LoadMesh()
         m_Material = nullptr;
     }
     m_MeshVertTotal = 0;
-    m_MeshIndexTotal = 0;
 
     if (m_Arch == nullptr)
         return;
@@ -438,7 +435,6 @@ void CliDynamicAsteroid::LoadMesh()
     block->Indices = static_cast<unsigned short*>(
         ::operator new((unsigned)block->IndexCount * 2));
     rMesh->CopyIndices(&block->Indices, block->IndexCount);
-    m_MeshIndexTotal += (unsigned)block->IndexCount;
     if (rMesh != nullptr)
         rMesh->Release();
     if (mesh != nullptr)

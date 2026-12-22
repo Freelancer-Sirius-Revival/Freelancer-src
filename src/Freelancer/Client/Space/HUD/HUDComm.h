@@ -125,7 +125,6 @@ extern CommDuck g_CommDuck;
 // One queued voice line.
 struct CommLine
 {
-    unsigned MsgID;
     CVoiceMsg* Msg;
     bool Acquired;          // Msg->Release() is owed; Play never sets it
     ISoundSource* Source;

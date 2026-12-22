@@ -53,7 +53,6 @@ enum StarSectionLoadResult
 // and the shape resolved from the name.
 struct StarGlowDesc
 {
-    unsigned ShapeLen;      // the bounded copy's returned length
     char ShapeName[0x20];
     float Scale;
     ColorRGB InnerColor;
@@ -107,7 +106,6 @@ private:
     int m_LOD;                           // 0..m_MaxLOD, from the pixel size
     int m_MaxLOD;                        // max_LOD
     int m_LODReduction;                  // from the SunEffect perf option
-    unsigned m_ShapeLen;
     char m_ShapeName[0x20];              // shape
     TexShape const* m_Shape;            // resolved on first draw
     bool m_ShapeAlpha;

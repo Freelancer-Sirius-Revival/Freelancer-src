@@ -89,7 +89,6 @@ void CScriptCamera::TearDownScript()
     m_Script->Release();
 
     m_Script = nullptr;
-    m_NameLength = 0;
     m_Name[0] = '\0';
 
     // The watcher's stored pointer is tested, so an empty watcher is left alone.
@@ -239,7 +238,6 @@ void CScriptCamera::Construct()
     // ScriptCamera skips CHUDCamera entirely.
     CGameCamera::Construct();
 
-    m_NameLength = 0;
     m_Name[0] = '\0';
 
     SetIdentity(m_StartTransform.rotation, &m_StartTransform.translation);
@@ -301,7 +299,6 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transfor
 
     if (scriptName == nullptr)
     {
-        m_NameLength = 0;
         m_Name[0] = '\0';
     }
     else
@@ -313,7 +310,6 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transfor
 
         memcpy(m_Name, scriptName, length);
         m_Name[length] = '\0';
-        m_NameLength = (unsigned)length;
     }
 
     // A null transform leaves the stored one untouched.

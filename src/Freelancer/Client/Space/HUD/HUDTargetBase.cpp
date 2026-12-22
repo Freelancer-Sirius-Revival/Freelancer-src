@@ -494,8 +494,6 @@ bool HUDSpherePick::Test(InstanceIndex instance, float slack)
         return hit;
     }
     BestKey = key;
-    HitPoint = rayPoint;
-    HitSurface = surfacePoint;
     ++HitCount;
     return true;
 }

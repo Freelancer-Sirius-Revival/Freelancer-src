@@ -114,14 +114,13 @@ JumpGateEffect::JumpGateEffect(CClientSolarGameobj* solar)
     Clock = 0.0f;
     Firing = false;
 
-    // The position is copied whether or not the jumpOutHP lookup succeeds. A non-solar crashes
+    // The jumpOutHP position is what a ring whose hardpoint is missing gets. A non-solar crashes
     // at the archetype read.
     CSolar const* const solarObj = AsSolar(Solar != nullptr ? Solar->GetObject() : nullptr);
     Archetype::CSolarArchetype const* const arch = static_cast<Archetype::CSolarArchetype const*>(solarObj->GetArchetype());
     HardpointInfo info;
     long hpHandle = 0;
     FindHardpointPS(Solar->GetIndex(), arch->JumpOutHP.Value, hpHandle, info);
-    JumpOutPosition = info.Position;
 
     // Each descriptor ring (count re-read every lap). Without a descriptor the gate has no rings.
     for (int ring = 0; Desc != nullptr && ring < Desc->RingCount; ++ring)

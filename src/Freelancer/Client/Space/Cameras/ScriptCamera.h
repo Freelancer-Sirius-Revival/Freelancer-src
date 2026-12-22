@@ -112,7 +112,6 @@ private:
     int                        m_CameraEntity;    // script entity handle, -1 when unbound
     int                        m_ObjectEntity;    // script entity handle, -1 when unbound
 
-    unsigned                   m_NameLength;
     char                       m_Name[SCRIPT_CAMERA_NAME_BYTES];
 
     // The transform the script starts from.

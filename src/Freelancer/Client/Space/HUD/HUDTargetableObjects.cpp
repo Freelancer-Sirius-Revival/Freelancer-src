@@ -498,7 +498,6 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
 
     m_WaypointReticle.QueryAABB(&extents);
     m_WaypointReticleWidth = extents.Values[0] - extents.Values[1];
-    m_WaypointReticleHeight = extents.Values[2] - extents.Values[3];
     m_Reticle.QueryAABB(&extents);
     m_ReticleRect.Left = extents.Values[1];
     m_ReticleRect.Top = extents.Values[2] - extents.Values[3];

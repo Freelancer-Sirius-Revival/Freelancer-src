@@ -968,11 +968,9 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
                 CmnAsteroid::AsteroidCube* const cube = m_CmnField->FindCube(event->CubeID);
                 if (cube != nullptr)
                 {
-                    value.Cube = cube;
                     value.CubeID = cube->GetID();
                     value.Orient = cube->Orient;
                     value.Pos = cube->Pos;
-                    value.CubeSize = m_CubeSize;
                 }
                 else
                 {

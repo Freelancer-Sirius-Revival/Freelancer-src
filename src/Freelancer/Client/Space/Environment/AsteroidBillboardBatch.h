@@ -79,7 +79,6 @@ public:
     IRenderPipeline* Pipeline;      // AddRef'd
     IVertexBufferManager* VBMgr;    // AddRef'd
     VertexMemoryLock Lock;         // borrowed listing and locked vertices
-    int LockedCount;
     BillboardSavedVertex Saved[2];
     unsigned char Flags;            // BillboardBatchFlag bits
     unsigned QuadCounter;

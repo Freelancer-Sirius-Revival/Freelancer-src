@@ -36,19 +36,16 @@ public:
     void Explode(Vector const* pos) override;
 
     // The client half of an [Object] section, read after the spawn rewound the reader: ring,
-    // burn_color, dock_script, voice, jump_effect, star; then the nebula at the position.
+    // voice, jump_effect, star; then the nebula at the position.
     void ReadINI(INIReader& reader);
 
     // ---- data -------------------------------------------------------------------------
     // The star (CStarSphere) a sun solar gets from its "star" key; Update ticks its intensity.
     // SceneObjDraw.cpp tests it.
     CStarSphere* StarSphere;           // constructor 0
-    // "dock_script". The constructor zeroes the length and the first char only.
-    FixedString<MAX_PATH> DockScript;
     // The constructor sets it for the normal exit. A shield disruption clears it and selects the
     // disruption effect.
     bool TradeLaneActive;
-    ColorRGB BurnColor;                // constructor 1.0f x3; "burn_color" / 255 (ReadINI)
     IDString JumpEffectID;             // constructor IDString::Clear; "jump_effect" CreateID
     JumpGateEffect* GateEffect;                 // constructor 0; the destructor deletes it
 };
