@@ -5,6 +5,7 @@
 // Retail: ximage.dll, Src\ximage\bigimage.cpp.
 
 #include "DACOM/DACOM.h"
+#include "DACOM/CountedComponent.h"
 #include "DACOM/DacomComponentFactory.h"
 #include "XImage/XImage.h"
 #include "Render/FactoryNames.h"
@@ -22,7 +23,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    const unsigned long BIG_IMAGE_DESC_SIZE = sizeof(BigImageDesc);
     const unsigned int FORMAT_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
     const char WARNING_FORMAT[] = "%s(%d) : WARNING:General:%s";
     const char NOTICE_FORMAT[] = "%s(%d) : NOTICE:General:%s";
@@ -154,7 +154,7 @@ namespace
 
     // One big image: its tile textures with their UV rectangles, the tint and alpha, and the
     // caller's draw callback.
-    class CBigImage : public IBigImage2
+    class CBigImage final : public CCountedComponent<CBigImage, IBigImage2>
     {
     public:
         CBigImage()
@@ -174,7 +174,6 @@ namespace
             , m_AbilitySquareOnly(0)
             , m_AbilityMaxWidth(0)
             , m_AbilityMaxHeight(0)
-            , m_RefCount(1)
         {
         }
 
@@ -196,38 +195,13 @@ namespace
             ReleaseInterface(&m_Pipeline);
         }
 
-        // Answers IBigImage2 and IBigImage with this object.
+        // IBigImage2, also as IBigImage.
         // Retail: 0x06f82760
-        Genresult DACOM_API QueryInterface(const char* iid, void** out) override
+        IDAComponent* FindInterface(const char* iid)
         {
-            if (std::strcmp(iid, IID_IBigImage2) != 0 && std::strcmp(iid, IID_IBigImage) != 0)
-            {
-                *out = nullptr;
-                return GR_INTERFACE_UNSUPPORTED;
-            }
-
-            AddRef();
-            *out = static_cast<IBigImage2*>(this);
-            return GR_OK;
-        }
-
-        // Retail: 0x06f82810
-        unsigned long DACOM_API AddRef() override
-        {
-            ++m_RefCount;
-            return m_RefCount;
-        }
-
-        // Guarded decrement; at zero, destroy and free.
-        // Retail: 0x06f82820
-        unsigned long DACOM_API Release() override
-        {
-            if (m_RefCount != 0)
-                --m_RefCount;
-            if (m_RefCount != 0)
-                return m_RefCount;
-            delete this;
-            return 0;
+            if (std::strcmp(iid, IID_IBigImage2) == 0 || std::strcmp(iid, IID_IBigImage) == 0)
+                return this;
+            return nullptr;
         }
 
         // A null or empty source selects the whole image. Visit tiles by column and return
@@ -458,12 +432,10 @@ namespace
             return GR_OK;
         }
 
-        // The creation work after the constructor. Returns GR_GENERIC unless the tiles were
-        // created.
-        Genresult Initialize(BigImageDesc* desc)
+        // Creates and uploads all tiles. Returns GR_GENERIC unless the tiles were created.
+        Genresult InitializeFromDescriptor(BigImageDesc* desc)
         {
-            if (desc->Size <= BIG_IMAGE_DESC_SIZE)
-                m_DrawTile = desc->DrawTile;
+            m_DrawTile = desc->DrawTile;
 
             Genresult result = GR_GENERIC;
             IRenderPipeline* pipeline = desc->Pipeline;
@@ -731,57 +703,7 @@ namespace
         unsigned long m_AbilitySquareOnly;
         unsigned long m_AbilityMaxWidth;
         unsigned long m_AbilityMaxHeight;
-        unsigned long m_RefCount;
     };
-
-    // Factory of the BigImage component; QueryInterface, AddRef and Release are
-    // CDacomComponentFactory's.
-    class CBigImageFactory : public CDacomComponentFactory
-    {
-    public:
-        CBigImageFactory() : CDacomComponentFactory(Render::Factory::BIG_IMAGE) {}
-
-        // Upload all tiles before handing the image to the caller.
-        // Retail: 0x06f823f0
-        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override
-        {
-            if (desc->Size != BIG_IMAGE_DESC_SIZE || std::strcmp(desc->InterfaceName, Name) != 0)
-            {
-                *out = nullptr;
-                return GR_INTERFACE_UNSUPPORTED;
-            }
-            BigImageDesc* big = static_cast<BigImageDesc*>(desc);
-
-            CBigImage* image = new (std::nothrow) CBigImage();
-            if (image == nullptr)
-            {
-                *out = nullptr;
-                return GR_OUT_OF_MEMORY;
-            }
-
-            const Genresult result = image->Initialize(big);
-            if (result != GR_OK)
-            {
-                delete image;
-                *out = nullptr;
-                return result;
-            }
-            *out = static_cast<IBigImage2*>(image);
-            return result;
-        }
-    };
-
-    // Registers the factory under "BigImage" and drops the creation reference.
-    // Retail: 0x06f82320
-    void RegisterBigImage()
-    {
-        ICOManager* manager = DACOM_Acquire();
-        CBigImageFactory* factory = new (std::nothrow) CBigImageFactory();
-        if (factory == nullptr)
-            return;
-        manager->RegisterComponent(factory, Render::Factory::BIG_IMAGE, DACOM_REGISTER_PRIORITY_LOWER);
-        factory->Release();
-    }
 } // namespace
 
 // Always returns 1; attach registers the factory.
@@ -791,6 +713,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID Reserved)
     (void)instance;
     (void)Reserved;
     if (reason == DLL_PROCESS_ATTACH)
-        RegisterBigImage();
+        RegisterComponentFactory<CComponentFactoryOf<CBigImage, IBigImage2, BigImageDesc>>(
+            Render::Factory::BIG_IMAGE, DACOM_REGISTER_PRIORITY_LOWER);
     return TRUE;
 }
