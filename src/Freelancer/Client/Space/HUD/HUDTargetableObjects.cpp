@@ -1171,7 +1171,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
     // contact it shows the attitude towards it; otherwise the cross -- and with the fire attitude
     // latched the fire cursor of m_FireAttitude instead.
     CWin3D* const hover = Win3DGetHover();
-    int attitude = ATTITUDE_NEUTRAL;
+    AttitudeClass attitude = ATTITUDE_NEUTRAL;
     bool useAttitude = false;
     IObjInspect const* attitudeObject = nullptr;
     if (player == nullptr || hover != nullptr)

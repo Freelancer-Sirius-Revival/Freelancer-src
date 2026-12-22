@@ -1307,7 +1307,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
                 continue;
             }
 
-            int const attitude = gameobj->GetCachedAttitude();
+            AttitudeClass const attitude = gameobj->GetCachedAttitude();
             if (!ship->IsPlayer())
             {
                 // An NPC needs a faction.
@@ -1471,7 +1471,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                     continue;
                 }
             }
-            int const attitude = gameobj->GetCachedAttitude();
+            AttitudeClass const attitude = gameobj->GetCachedAttitude();
             float const dx = (float)((double)eqObj->GetPosition().x - playerPos.x);
             float const dy = (float)((double)eqObj->GetPosition().y - playerPos.y);
             float const dz = (float)((double)eqObj->GetPosition().z - playerPos.z);
@@ -1610,7 +1610,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
                         continue;
                     }
                 }
-                int const attitude = gameobj->GetCachedAttitude();
+                AttitudeClass const attitude = gameobj->GetCachedAttitude();
                 double const dx = (double)simple->GetPosition().x - playerPos.x;
                 double const dy = (double)simple->GetPosition().y - playerPos.y;
                 double const dz = (double)simple->GetPosition().z - playerPos.z;

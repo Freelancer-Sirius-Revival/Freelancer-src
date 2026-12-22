@@ -31,7 +31,7 @@ struct CWinButton : public CWinObject  // retail: WinButton
     void Draw() override;
     // m_Hover = HitTest(ray)
     void MouseOver(Vector const* ray) override;
-    // m_Hover = 0
+    // Clears m_Hover.
     void MouseLeave(Vector const* ray) override;
 
     // The transform into Placement, then the holder's instance matrix and update. The rest

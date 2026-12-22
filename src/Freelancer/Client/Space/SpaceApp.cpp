@@ -631,7 +631,7 @@ void CSpaceApp::ArmDeathCamera()
 // Retail: 0x0054bb50
 void CSpaceApp::SetStaticCameraTransform(const Transform* csys)
 {
-    // The transform and the view-dirty byte are written before the guard.
+    // The transform and the view-dirty flag are written before the guard.
     CSpaceCamera* const staticObject = &g_SpaceApp.m_Static;
     staticObject->MarkViewDirty();
     staticObject->WorldXform.rotation = csys->rotation;

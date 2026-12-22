@@ -86,7 +86,7 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     static void RequestCameraMode(const char* modeName);
 
     // The ship's docking code hands the docking camera its fixed transform (orientation then
-    // position), raises its view-dirty byte and, when the controller exists, switches to
+    // position), raises its view-dirty flag and, when the controller exists, switches to
     // "docking".
     static void SetDockingCameraTransform(const Transform* csys);
 
@@ -117,7 +117,7 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     // transform and switch to it.
     static void ArmDeathCamera();
 
-    // The static camera's Csys and view-dirty byte, then "static" when the
+    // The static camera's Csys and view-dirty flag, then "static" when the
     // controller is up.
     static void SetStaticCameraTransform(const Transform* csys);
 

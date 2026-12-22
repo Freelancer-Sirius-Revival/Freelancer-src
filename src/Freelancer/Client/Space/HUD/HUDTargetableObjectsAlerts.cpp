@@ -273,7 +273,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
     double const height = (double)(int)g_RenderSurfaceHeight;
     float bestScreenDistSq = FLT_MAX;
     float bestDepthSq = FLT_MAX;
-    int bestAttitude = ATTITUDE_NEUTRAL;
+    AttitudeClass bestAttitude = ATTITUDE_NEUTRAL;
     float const halfWidth = (float)(width * 0.5);
     float const cursorFracX =
         (float)(((double)cursorX - (double)halfWidth) / width);

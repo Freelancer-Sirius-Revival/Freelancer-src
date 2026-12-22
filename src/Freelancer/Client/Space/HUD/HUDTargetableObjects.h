@@ -15,6 +15,7 @@
 #include "Common/Fonts/FontString.h"
 #include "HUD.h"
 #include "Interface/WinControl.h"
+#include "Space/Environment/StarSys.h"
 
 #include "Common/Equip.h"
 #include "Common/Object.h"
@@ -319,7 +320,7 @@ private:
     std::list<HUDLeadMarker> m_LeadMarkers;
     Vector m_AimPoint;                             // written by UpdateAimPoint
     bool m_FireAttitudeFlag;
-    int m_FireAttitude;                            // AttitudeClass towards the player
+    AttitudeClass m_FireAttitude;                  // towards the player
     unsigned m_FireAttitudeID = 0;                 // the object m_FireAttitude is of, 0 none
     unsigned m_LastTargetID;
     float m_SelectPulse;                           // seconds since the target changed

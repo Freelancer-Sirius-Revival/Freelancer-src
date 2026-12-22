@@ -887,7 +887,7 @@ void CClientGameobj::UpdateNebula(float dt)
 
 // Reuse the first result once, then reuse each fresh result for eight calls.
 // Retail: 0x0053a960
-int CClientGameobj::GetCachedAttitude()
+AttitudeClass CClientGameobj::GetCachedAttitude()
 {
     int const countdown = m_AttitudeCountdown;
     if (countdown > 0)

@@ -11,6 +11,7 @@
 #include "Common/Archetype.h"
 #include "Space/Effects/EffectBase.h"
 #include "Space/Effects/EffectTypes.h"
+#include "Space/Environment/StarSys.h"
 #include "Common/Csys.h"
 #include "Common/Equip.h"
 #include "Common/Object.h"
@@ -267,7 +268,7 @@ public:
 
     // ---- non-virtual members --------------------------------------------------------
     // Cache the first attitude result for one more call and later results for eight more.
-    int GetCachedAttitude();
+    AttitudeClass GetCachedAttitude();
     // The radar records one attempt per ship, even when the affiliation lookup fails.
     bool HasCheckedFaction() const { return m_FactionChecked; }
     void SetFactionChecked(bool value) { m_FactionChecked = value; }
@@ -378,7 +379,7 @@ protected:
     GameobjSound* m_SoundsEnd;
     GameobjSound* m_SoundsCap;
     CParticleEffect* m_HitEffects[3];    // SpawnSurfaceHitEffect fills them
-    int m_CachedAttitude;                // GetCachedAttitude
+    AttitudeClass m_CachedAttitude;      // GetCachedAttitude
     int m_AttitudeCountdown;             // constructor -1
     bool m_FactionChecked;
 

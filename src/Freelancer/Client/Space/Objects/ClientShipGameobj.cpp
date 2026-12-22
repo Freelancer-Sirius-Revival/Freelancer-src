@@ -1611,11 +1611,11 @@ int CClientShipGameobj::ToggleThrusters(bool activate, int sourceClient)
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_SHIP)->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
     if (engine == nullptr)
         return OBJ_RESULT_REFUSED;
-    unsigned char const cruise = static_cast<CEEngine*>(engine)->GetCruiseActive();
+    bool const cruise = static_cast<CEEngine*>(engine)->GetCruiseActive() != 0;
     bool const engineActive = engine->IsActive();
     if (local)
     {
-        if (activate && cruise != 0)
+        if (activate && cruise)
             return OBJ_RESULT_REFUSED;
         if (activate && !engineActive)
         {
@@ -2155,7 +2155,6 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
 // Retail: 0x00549e30
 void CloseRearAndTurretViewsForDocking()
 {
-    // The HUD status is read twice; each byte is compared with 1.
     if (GetHUDStatus()->RearView)
         HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
     if (GetHUDStatus()->TurretView)

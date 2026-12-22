@@ -341,7 +341,7 @@ void UpdateMouseFlightDirection()
     }
 
     // The cinematic letterbox, or riding a tradelane, forces the reset path below regardless of
-    // the byte above.
+    // the flag above.
     if (IsLetterboxVisible() ||
         (shipEqObj != nullptr && static_cast<CShip*>(shipEqObj)->IsUsingTradelane()))
     {

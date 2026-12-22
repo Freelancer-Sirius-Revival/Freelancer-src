@@ -734,7 +734,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         // The object's attitude towards the player.
         if (player != nullptr && (typeBits & (OBJ_SHIP_MASK | OBJ_STATION)) != 0)
         {
-            int const attitude = GetAttitudeClass(player, object);
+            AttitudeClass const attitude = GetAttitudeClass(player, object);
             GetIDsStringWWithRawFallback(IDS_ATTITUDE, g_NNTextScratchA, capacity);
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
             unsigned attitudeIDs = 0;
