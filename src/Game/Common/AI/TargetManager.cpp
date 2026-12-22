@@ -39,11 +39,6 @@ namespace
     constexpr double MIN_TOTAL_TOUGHNESS = 0.01;
     // SelectAttackCandidate's index while no player is picked by the clamp.
     constexpr int NO_CANDIDATE_INDEX = -1;
-    // IsAggressionAboveThreshold's thresholds per JobParams.SceneToughnessThreshold
-    // (TOUGHNESS_EASIEST .. TOUGHNESS_HARDEST), and the threshold for any other value.
-    constexpr float AGGRESSION_THRESHOLDS[pub::AI::Personality::TOUGHNESS_HARDEST + 1] = {
-        0.15f, 0.35f, 0.65f, 0.85f, 1.0f };
-    constexpr float AGGRESSION_THRESHOLD_DEFAULT = 0.5f;
 } // namespace
 
 // ============================================================================
@@ -422,30 +417,8 @@ pub::AI::ScanResponse CTargetManager::GetScanResponse(Uint type)
 
     double const ratio = GetHostilePowerRatio(); // unrounded, compared below
 
-    // JobParams.LootFleeThreshold, a ToughnessType. Anything outside 0..4 takes 0.5f. The
-    // same table as Personality::GetToughnessRatio, which is not called here.
-    float threshold;
-    switch (m_Owner->PersonalityData.JobParams.LootFleeThreshold)
-    {
-    case pub::AI::Personality::TOUGHNESS_EASIEST:
-        threshold = 0.15f;
-        break;
-    case pub::AI::Personality::TOUGHNESS_EASY:
-        threshold = 0.35f;
-        break;
-    case pub::AI::Personality::TOUGHNESS_EQUAL:
-        threshold = 0.65f;
-        break;
-    case pub::AI::Personality::TOUGHNESS_HARD:
-        threshold = 0.85f;
-        break;
-    case pub::AI::Personality::TOUGHNESS_HARDEST:
-        threshold = 1.0f;
-        break;
-    default:
-        threshold = 0.5f;
-        break;
-    }
+    float const threshold = pub::AI::Personality::GetToughnessRatio(
+        m_Owner->PersonalityData.JobParams.LootFleeThreshold);
 
     // An unordered ratio also gives the friendly response.
     if (!(ratio >= (double)threshold))
@@ -842,12 +815,8 @@ float CTargetManager::CountHostileNeighbours(AITargetVector const* targets, Vect
 // threshold JobParams.SceneToughnessThreshold selects.
 bool CTargetManager::IsAggressionAboveThreshold()
 {
-    int const aggressionTierSel = m_Owner->PersonalityData.JobParams.SceneToughnessThreshold;
-    float const aggressionThreshold =
-        (aggressionTierSel >= pub::AI::Personality::TOUGHNESS_EASIEST &&
-         aggressionTierSel <= pub::AI::Personality::TOUGHNESS_HARDEST)
-            ? AGGRESSION_THRESHOLDS[aggressionTierSel]
-            : AGGRESSION_THRESHOLD_DEFAULT;
+    float const aggressionThreshold = pub::AI::Personality::GetToughnessRatio(
+        m_Owner->PersonalityData.JobParams.SceneToughnessThreshold);
 
     // The stored copy is rounded; both compares read the unrounded ratio.
     double const aggressionRatio = GetHostilePowerRatio();

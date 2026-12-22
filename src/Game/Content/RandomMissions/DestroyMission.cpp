@@ -176,21 +176,21 @@ unsigned int CDestroyMission::GetReasonIDs(RmFailReason reason)
 {
     switch (reason)
     {
-    case RM_FAIL_UNKNOWN_0: return 0x331d;
-    case RM_FAIL_LEFT_GROUP: return 0x331e;
-    case RM_FAIL_PLAYER_LOST_SP: return 0x331f;
-    case RM_FAIL_PLAYER_LOST_MP: return 0x3320;
-    case RM_FAIL_TRACTOR_LOOT_DESTROYED: return 0x3321;
-    case RM_FAIL_RETURN_LOOT_DESTROYED: return 0x3322;
-    case RM_FAIL_DESTROY_LOOT_LOST: return 0x3328;
-    case RM_FAIL_TRACTOR_LOOT_LOST: return 0x3329;
-    case RM_FAIL_RETURN_LOOT_LOST: return 0x332a;
-    case RM_FAIL_LOOT_HOLDER_DIED: return 0x3323;
-    case RM_FAIL_LOOT_DOCKED_ELSEWHERE: return 0x3324;
-    case RM_FAIL_LEFT_COMBAT_SP: return 0x3325;
-    case RM_FAIL_LEFT_COMBAT_MP: return 0x3326;
-    case RM_FAIL_DOCKED: return 0x3325;
-    case RM_FAIL_LOGGED_OUT: return 0x3327;
+    case RM_FAIL_UNKNOWN_0: return IDS_MISSION_FAILED;
+    case RM_FAIL_LEFT_GROUP: return IDS_MISSION_FAILED_ABORTED;
+    case RM_FAIL_PLAYER_LOST_SP: return IDS_MISSION_FAILED_DIED;
+    case RM_FAIL_PLAYER_LOST_MP: return IDS_MISSION_FAILED_NO_GROUP_LIVES;
+    case RM_FAIL_TRACTOR_LOOT_DESTROYED: return IDS_MISSION_FAILED_CARGO_DESTROYED;
+    case RM_FAIL_RETURN_LOOT_DESTROYED: return IDS_MISSION_FAILED_POD_DESTROYED;
+    case RM_FAIL_DESTROY_LOOT_LOST: return IDS_MISSION_FAILED_CARGO_ABANDONED;
+    case RM_FAIL_TRACTOR_LOOT_LOST: return IDS_MISSION_FAILED_CARGO_ABANDONED_2;
+    case RM_FAIL_RETURN_LOOT_LOST: return IDS_MISSION_FAILED_POD_ABANDONED;
+    case RM_FAIL_LOOT_HOLDER_DIED: return IDS_MISSION_FAILED_LOST_IN_TRANSIT;
+    case RM_FAIL_LOOT_DOCKED_ELSEWHERE: return IDS_MISSION_FAILED_POD_AT_WRONG_BASE;
+    case RM_FAIL_LEFT_COMBAT_SP: return IDS_MISSION_FAILED_RAN_FROM_BATTLE;
+    case RM_FAIL_LEFT_COMBAT_MP: return IDS_MISSION_FAILED_GROUP_LEFT_BATTLE;
+    case RM_FAIL_DOCKED: return IDS_MISSION_FAILED_RAN_FROM_BATTLE;
+    case RM_FAIL_LOGGED_OUT: return IDS_MISSION_FAILED_2;
     default: return IDS_BLANK;
     }
 }
@@ -311,7 +311,7 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
             MissionTitle = FmtStr();
             MissionOffer.Destroy();
             MissionOffer = FmtStr();
-            MissionTitle.BeginMadLib(0x32fa + m_MissionData->Offers.front()->Type);
+            MissionTitle.BeginMadLib(IDS_MISSION_TYPE_KILL_SHIPS + m_MissionData->Offers.front()->Type);
             MissionOffer = m_MissionData->Description;
             CStateMachineMessage timeout(SMM_TIMEOUT);
             SendDelayedMessageToMe(&timeout, BRIEF_SECONDS, SMMS_SELF, 0);

@@ -373,9 +373,9 @@ Personality::Personality()
 Personality& Personality::operator=(Personality const& other) = default;
 
 // Retail: 0x062a8780
-float Personality::GetToughnessRatio(ToughnessType type)
+float Personality::GetToughnessRatio(int toughness)
 {
-    switch (type)
+    switch (toughness)
     {
     case TOUGHNESS_EASIEST: return 0.15f;
     case TOUGHNESS_EASY:    return 0.35f;

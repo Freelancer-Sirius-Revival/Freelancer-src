@@ -475,7 +475,9 @@ public:
     Personality();
     Personality& operator=(Personality const& other);
 
-    float GetToughnessRatio(ToughnessType type);  // retail: get_toughness_ratio
+    // The hostile share of the nearby combat power that a ToughnessType stands for; 0.5f for
+    // any other value.
+    static float GetToughnessRatio(int toughness);  // retail: get_toughness_ratio
     // Nothing calls it.
     float GetRangeThresholdValue();  // retail: get_range_threshold_value
 

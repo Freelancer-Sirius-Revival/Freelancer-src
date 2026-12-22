@@ -111,20 +111,20 @@ void CMissionPlayer::SendObjectives()
             }
             if (known)
             {
-                // Clear 0x100 if set; else the history request, and then 0x40 if set,
-                // otherwise the pending request. 0x40 and 0x100 have no known meaning.
+                // Clear OBJECTIVE_KEEP_REQUESTS if set; else the history request, and then
+                // OBJECTIVE_KEEP_PENDING if set, otherwise the pending request.
                 unsigned int type = objective->Objective.Type;
-                if ((type & 0x100) != 0)
+                if ((type & OBJECTIVE_KEEP_REQUESTS) != 0)
                 {
-                    objective->Objective.Type = type & ~0x100u;
+                    objective->Objective.Type = type & ~(unsigned int)OBJECTIVE_KEEP_REQUESTS;
                 }
                 else
                 {
                     if ((type & OBJECTIVE_REQUEST_HISTORY) != 0)
                         objective->Objective.Type = type & ~(unsigned int)OBJECTIVE_REQUEST_HISTORY;
                     type = objective->Objective.Type;
-                    if ((type & 0x40) != 0)
-                        objective->Objective.Type = type & ~0x40u;
+                    if ((type & OBJECTIVE_KEEP_PENDING) != 0)
+                        objective->Objective.Type = type & ~(unsigned int)OBJECTIVE_KEEP_PENDING;
                     else
                         objective->Objective.Type = type & ~(unsigned int)OBJECTIVE_REQUEST_PENDING;
                 }
@@ -132,8 +132,7 @@ void CMissionPlayer::SendObjectives()
             else
             {
                 // Keep a clone in m_SentObjectives.
-                if ((objective->Objective.Type & 0x40) != 0)
-                    objective->Objective.Type = objective->Objective.Type & ~0x40u;
+                objective->Objective.Type &= ~(unsigned int)OBJECTIVE_KEEP_PENDING;
                 CMissionObjective* kept = objective->Clone();
                 m_SentObjectives.PushBack(kept);
             }

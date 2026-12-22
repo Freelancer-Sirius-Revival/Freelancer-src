@@ -837,7 +837,7 @@ void CRmVignetteMachine::OnLeftCombatArea(CRmTriggerFiredMessage const* fired,
     m_VignetteOffer->General.SendConversations(
         RM_COMM_LEFT_COMBAT_AREA, this, FindContentPlayerStateByShip(&fired->Activator));
     CRmObjectiveCountdown* countdown = new CRmObjectiveCountdown();
-    countdown->SetObjectiveType(OBJECTIVE_REQUEST_RESET | 0x40 | OBJECTIVE_REQUEST_PENDING |
+    countdown->SetObjectiveType(OBJECTIVE_REQUEST_RESET | OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING |
                                 OBJECTIVE_STATE_NUMBERED);
     countdown->StrID = 
         RmComponentObjective(&m_VignetteOffer->General, RM_OBJ_RETURN_TO_BATTLE)->StrID;

@@ -672,21 +672,45 @@ enum StringID : unsigned int
     IDS_NAV_MAP_WAYPOINT = 0x219b,                          // "Waypoint"
     IDS_TIP_UNIVERSE_MAP = 0x219c,                          // "Universe Map"
     IDS_CLEAR_ALL_WAYPOINTS = 0x219d,                       // "Clear All Waypoints"
+    IDS_MISSION_COMMISSION = 0x32d7,                        // "Mission Commission"
     IDS_MISSION_TYPE_KILL_SHIPS = 0x32fa,                   // "Kill Ships"
     IDS_MISSION_TYPE_DESTROY_INSTALLATION = 0x32fb,         // "Destroy Installation"
     IDS_MISSION_TYPE_ASSASSINATE = 0x32fc,                  // "Assassinate"
     IDS_MISSION_TYPE_DESTROY_CONTRABAND = 0x32fd,           // "Destroy Contraband"
     IDS_MISSION_TYPE_CAPTURE_PRISONER = 0x32fe,             // "Capture Prisoner"
     IDS_MISSION_TYPE_TRACTOR_LOOT = 0x32ff,                 // "Tractor Loot"
+    IDS_OBJECTIVE_LANE_TO_TARGET = 0x3304,                  // "Dock with the marked Trade Lane to reach your target." (three variants)
+    IDS_OBJECTIVE_LANE_TO_INSTALLATION = 0x3307,            // "Dock with the marked Trade Lane to reach the hostile installation." (three variants)
+    IDS_OBJECTIVE_LANE_TO_ENEMY_SHIPS = 0x330a,             // "Dock with the marked Trade Lane to reach the enemy ships." (three variants)
+    IDS_OBJECTIVE_LANE_TO_JUMPGATE = 0x330e,                // "Go to the %S0 jumpgate by docking with the marked Trade Lane." (five variants)
     IDS_OBJECTIVE_DOCK_JUMPGATE = 0x3318,                   // "Dock with the marked jumpgate to reach the %S0 system."
+    IDS_OBJECTIVE_LAUNCH_TO_SPACE = 0x3319,                 // "Launch to space"
+    IDS_GROUP_LIVES_REMAINING = 0x331a,                     // "Group lives remaining : %d0"
     IDS_SECTOR_PREFIX = 0x331b,                             // "Sector "
     IDS_OBJECTIVE_UNNUMBERED = 0x331c,                      // "": the stock file has no text for it
+    IDS_MISSION_FAILED = 0x331d,                            // "Mission Result: / Failure"
+    IDS_MISSION_FAILED_ABORTED = 0x331e,                    // "Mission Result: / Failure - (Aborted)"
+    IDS_MISSION_FAILED_DIED = 0x331f,                       // "Mission Result: / Failure - (You died in battle)"
+    IDS_MISSION_FAILED_NO_GROUP_LIVES = 0x3320,             // "Mission Result: / Failure - (Group lives exhausted)"
+    IDS_MISSION_FAILED_CARGO_DESTROYED = 0x3321,            // "Mission Result: / Failure - (Target cargo destroyed)"
+    IDS_MISSION_FAILED_POD_DESTROYED = 0x3322,              // "Mission Result: / Failure - (Target's escape pod destroyed)"
+    IDS_MISSION_FAILED_LOST_IN_TRANSIT = 0x3323,            // "Mission Result: / Failure - (Target's escape pod destroyed in transit)"
+    IDS_MISSION_FAILED_POD_AT_WRONG_BASE = 0x3324,          // "Mission Result: / Failure - (Escape pod transported to wrong base)"
+    IDS_MISSION_FAILED_RAN_FROM_BATTLE = 0x3325,            // "Mission Result: / Failure - (You ran from battle)"
+    IDS_MISSION_FAILED_GROUP_LEFT_BATTLE = 0x3326,          // "Mission Result: / Failure - (Your group failed to stay in battle)"
+    IDS_MISSION_FAILED_2 = 0x3327,                          // "Mission Result: / Failure"
+    IDS_MISSION_FAILED_CARGO_ABANDONED = 0x3328,            // "Mission Result: / Failure - (Target cargo abandoned in space)"
+    IDS_MISSION_FAILED_CARGO_ABANDONED_2 = 0x3329,          // "Mission Result: / Failure - (Target cargo abandoned in space)"
+    IDS_MISSION_FAILED_POD_ABANDONED = 0x332a,              // "Mission Result: / Failure - (Target escape pod abandoned)"
     IDS_AWAITING_MISSION_OBJECTIVE = 0x549c,                // "Awaiting Mission Objective"
     IDS_UNKNOWN_NO_FURTHER_DATA_AVAILABLE = 0xd6ef,         // "Unknown. No further data available."
 
     // nameresources.dll (0x30000 + the string's number)
     IDS_SHORT_NAME_BLANK = 0x30386,                         // " "
     IDS_SHORT_NAME_BLANK_2 = 0x303b8,                       // " "
+
+    // offerbriberesources.dll (0x50000 + the string's number)
+    IDS_LOOT_ESCAPE_POD = 0x50bb8,                          // "Escape Pod": the first name of the mission loot
 
     // misctextinfo2.dll (0x60000 + the string's number)
     IDS_MP_ACCOUNT_ID_HELP = 0x60005,                      // "Account ID / Your account ID is shown below. This ID is used to identify your chara..."

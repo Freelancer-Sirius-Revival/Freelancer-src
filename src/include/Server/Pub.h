@@ -93,8 +93,8 @@ enum MarkObjMode : int
     MARK_OBJ_MARK = 1
 };
 
-// CRmOffer::Type, the mission type shown to the player (text 0x32fa + type) and counted in
-// the rm_* statistics; named after the filter and node flags that pick it.
+// CRmOffer::Type, the mission type shown to the player (text IDS_MISSION_TYPE_KILL_SHIPS + type)
+// and counted in the rm_* statistics; named after the filter and node flags that pick it.
 enum RmMissionType : unsigned char
 {
     RM_MISSION_TYPE_ASSASSINATE_SOLAR = 0,
@@ -126,17 +126,20 @@ enum NNObjectiveState
 // pub::Player::MissionObjective::Type, which the client keeps as BestPathWaypoint::
 // ObjectiveState. The low nibble is the objective's state: an NNObjectiveState or one of the
 // two list kinds below. The OBJECTIVE_REQUEST_* bits are one-shot requests the client serves
-// and clears. Content also uses 0x40 and 0x100, which the client does not read; their meaning
-// is not known.
+// and clears. The OBJECTIVE_KEEP_* bits are Content's own: CMissionPlayer::SendObjectives sends an
+// objective again without its requests, and these hold requests back for one more send.
 enum MissionObjectiveState
 {
+    OBJECTIVE_STATE_LISTED = 8,        // in the nav map's objective list, without a stop number
     // Marked on the nav map without a stop number; left out of its objective list.
     OBJECTIVE_STATE_NO_NUMBER = 9,
     OBJECTIVE_STATE_NUMBERED = 0xa,    // a numbered stop
     OBJECTIVE_STATE_MASK = 0xf,        // the state nibble
     OBJECTIVE_REQUEST_PENDING = 0x10,  // StoryStarPushPending (mission-log queue)
     OBJECTIVE_REQUEST_HISTORY = 0x20,  // StoryStarAddHistory (mission-log history)
+    OBJECTIVE_KEEP_PENDING = 0x40,     // the next resend clears this bit, not the pending request
     OBJECTIVE_REQUEST_RESET = 0x80,    // StoryStarReset (story star reset)
+    OBJECTIVE_KEEP_REQUESTS = 0x100,   // the next resend clears this bit and no request
 };
 
 // DockHostResponse — used in pub::SpaceObj::Dock

@@ -236,16 +236,17 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
             return *changed;
 
         existing->Count = (unsigned int)(m_PlayerCount - 1);
-        existing->Objective.Type |= 0x40 | OBJECTIVE_REQUEST_PENDING;
+        existing->Objective.Type |= OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING;
         existing->BuildDescription();
         *changed = true;
         return *changed;
     }
     CNNObjectiveCount* created = static_cast<CNNObjectiveCount*>(
         player->GetObjectives().Add(NNOBJ_COUNT, this));
-    created->Objective.Type = 0x58;
+    created->Objective.Type = OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING |
+                              OBJECTIVE_STATE_LISTED;
     created->Hidden = false;
-    created->IDs = 0x331a;
+    created->IDs = IDS_GROUP_LIVES_REMAINING;
     created->Count = (unsigned int)(m_PlayerCount - 1);
     created->BuildDescription();
     *changed = true;
@@ -357,8 +358,7 @@ void CRandomMissionObject::RefreshObjectives(unsigned int playerID)
         record->SendObjectives();
 }
 
-// The "docked" objective (ids 0x3319) is shown while the player has no ship. The created
-// objective is not null-tested.
+// The "docked" objective (IDS_OBJECTIVE_LAUNCH_TO_SPACE) is shown while the player has no ship.
 // Retail: 0x06f4b870
 bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* changed)
 {
@@ -366,7 +366,7 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
     CMissionObjective* front = player->GetObjectives().GetFront();
     if (player->PlayerState->GetShipObject() == nullptr)
     {
-        if (front != nullptr && front->IDs == 0x3319)
+        if (front != nullptr && front->IDs == IDS_OBJECTIVE_LAUNCH_TO_SPACE)
             return *changed;
         CContentPlayerState* state = FindContentPlayerState(player->GetPlayerID());
         if (state == nullptr)
@@ -378,7 +378,7 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
         CMissionObjective* created = nullptr;
         CreateMissionObjective(NNOBJ_NAVMARKER, this, &created);
         created->Hidden = false;
-        created->IDs = 0x3319;
+        created->IDs = IDS_OBJECTIVE_LAUNCH_TO_SPACE;
         created->Objective.Type = OBJECTIVE_REQUEST_PENDING;
         CNNObjectiveNavMarker* marker = static_cast<CNNObjectiveNavMarker*>(created);
         marker->SetMarker(state->GetSystemID(), 0, position);
@@ -386,7 +386,7 @@ bool CRandomMissionObject::UpdateDockedObjective(CMissionPlayer* player, bool* c
         *changed = true;
         return *changed;
     }
-    if (front != nullptr && front->IDs == 0x3319)
+    if (front != nullptr && front->IDs == IDS_OBJECTIVE_LAUNCH_TO_SPACE)
     {
         player->GetObjectives().PopFront();
         *changed = true;
@@ -461,8 +461,10 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     BuildNNPath(system, &position, &jumpPosition, &legs, 0x19, &noRange, 1);
     // The first objective's text is one of five variants.
     constexpr int PATH_TEXT_VARIANTS = 5;
-    *changed = BuildPathObjectives(system, &legs, list, 0x330e + RandomIndex(PATH_TEXT_VARIANTS), IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE,
-                                    jumpObject, 0x40 | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED,
+    *changed = BuildPathObjectives(system, &legs, list,
+                                    IDS_OBJECTIVE_LANE_TO_JUMPGATE + RandomIndex(PATH_TEXT_VARIANTS),
+                                    IDS_BLANK, IDS_OBJECTIVE_DOCK_JUMPGATE, jumpObject,
+                                    OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED,
                                     OBJECTIVE_STATE_NO_NUMBER,
                                     OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED, nullptr);
     return *changed;

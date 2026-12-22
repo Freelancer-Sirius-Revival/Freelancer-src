@@ -1128,7 +1128,7 @@ bool CRmRuntimeMachine::ResolveLine(bool speaker, CRmLine* line, CContentPlayerS
             line->Speaker = 0;
             line->CostumeID = m_Offer->McCostume;
             line->VoiceID = m_Offer->VoiceID;
-            line->CaptionIDs = 0x32d7;
+            line->CaptionIDs = IDS_MISSION_COMMISSION;
             return true;
         case RM_TARGET_BIG_SOLAR:
         {
@@ -1409,7 +1409,7 @@ void CRmRuntimeMachine::UpdatePlayerObjectives(unsigned int playerID)
                 ++pathCount;
             }
             if (pathCount == 1 && it != list.end())
-                (*it)->Objective.Type |= 0x40 | OBJECTIVE_REQUEST_PENDING;
+                (*it)->Objective.Type |= OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING;
         }
     }
 
@@ -1453,11 +1453,11 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
             int ids = 0;
             RmMachineType const machineType = m_Offer->MachineType;
             if (machineType == RM_MACHINE_DESTROY_SOLARS)
-                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + 0x3307;
+                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + IDS_OBJECTIVE_LANE_TO_INSTALLATION;
             else if (machineType == RM_MACHINE_ASSASSINATE_SHIP)
-                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + 0x3304;
+                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + IDS_OBJECTIVE_LANE_TO_TARGET;
             else if (machineType == RM_MACHINE_ASSASSINATE_SOLAR)
-                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + 0x330a;
+                ids = ((std::rand() * PATH_TEXT_VARIANTS) >> 15) + IDS_OBJECTIVE_LANE_TO_ENEMY_SHIPS;
 
             bool useDockedInsertPoint = false;
             if (state->GetShipObject() == nullptr && !list->IsEmpty())
@@ -1479,7 +1479,8 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
                 targetObjectID = buffer[0];
             }
             int const firstType = state->GetShipObject() != nullptr
-                                      ? 0x40 | OBJECTIVE_REQUEST_PENDING | OBJECTIVE_STATE_NUMBERED
+                                      ? OBJECTIVE_KEEP_PENDING | OBJECTIVE_REQUEST_PENDING |
+                                            OBJECTIVE_STATE_NUMBERED
                                       : OBJECTIVE_STATE_NUMBERED;
             *changed = m_Mission->BuildPathObjectives(system, &legs, list, ids, IDS_BLANK, IDS_BLANK,
                                                      targetObjectID, firstType,
@@ -1936,7 +1937,7 @@ bool CRmRuntimeMachine::SpawnLoot(RmLootSpawn* loot)
     if (loot->Kind == RM_LOOT_CRITICAL)
         info->Mission = true;
     if (loot->CriticalLoot != nullptr)
-        info->NameID = (unsigned int)(loot->CriticalLoot->Name + 0x50bb8);
+        info->NameID = (unsigned int)(loot->CriticalLoot->Name + IDS_LOOT_ESCAPE_POD);
     if (loot->RelPos)
     {
         unsigned int const parent = info->OwnerObjID;

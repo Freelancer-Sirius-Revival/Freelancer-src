@@ -24,21 +24,6 @@ float const FLEE_DESTINATION_OFFSET_X = 10000.0f;
 
 // The arrival radius of a flee destination: the callback's default, and the fallback point's.
 constexpr float FLEE_ARRIVAL_RADIUS = 500.0f;
-
-// OnEvaluateReadiness's hostile-power-ratio thresholds, indexed by
-// JobParams.FleeSceneThreatStyle; 0.5f for any other value.
-float FleeHostileRatioThreshold(int level)
-{
-    switch (level)
-    {
-    case pub::AI::Personality::TOUGHNESS_EASIEST: return 0.15f;
-    case pub::AI::Personality::TOUGHNESS_EASY: return 0.35f;
-    case pub::AI::Personality::TOUGHNESS_EQUAL: return 0.65f;
-    case pub::AI::Personality::TOUGHNESS_HARD: return 0.85f;
-    case pub::AI::Personality::TOUGHNESS_HARDEST: return 1.0f;
-    default: return 0.5f;
-    }
-}
 } // namespace
 
 // OnEngage, OnDisengage, OnEvaluateReadiness and OnEvent load the delegates before anything
@@ -145,7 +130,7 @@ int CFleeBehavior::OnEvaluateReadiness(float elapsedTime)
 
     // The target manager's aggression ratio strictly above the per-level threshold.
     if ((double)sys->Targeting.GetAggressionRatio() >
-        (double)FleeHostileRatioThreshold(job.FleeSceneThreatStyle))
+        (double)pub::AI::Personality::GetToughnessRatio(job.FleeSceneThreatStyle))
     {
         flee = true;
         m_FleeReason = CContentCallback::FLEE_REASON_TOUGH;

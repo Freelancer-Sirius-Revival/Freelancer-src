@@ -206,8 +206,8 @@ void MissionNNPath::Load(INIReader* reader, CMissionObject* mission)
 // the destination its position (GetConnectionPosition). The path search uses the target
 // radius plus the configured margin.
 // One leg or none left in the path's system switches to m_TargetIDs and, the first time,
-// NN_PATH_ARRIVED. BuildPathObjectives builds the objectives (types 8, OBJECTIVE_STATE_NO_NUMBER,
-// 8).
+// NN_PATH_ARRIVED. BuildPathObjectives builds the objectives (types OBJECTIVE_STATE_LISTED,
+// OBJECTIVE_STATE_NO_NUMBER, OBJECTIVE_STATE_LISTED).
 // Retail: 0x06f1c530
 void MissionNNPath::Rebuild()
 {
@@ -267,8 +267,9 @@ void MissionNNPath::Rebuild()
             m_State = NN_PATH_ARRIVED;
         }
     }
-    owner->BuildPathObjectives(system, &m_Legs, &m_Objectives, m_TravelIDs, ids, ids, target, 8,
-                               OBJECTIVE_STATE_NO_NUMBER, 8, nullptr);
+    owner->BuildPathObjectives(system, &m_Legs, &m_Objectives, m_TravelIDs, ids, ids, target,
+                               OBJECTIVE_STATE_LISTED, OBJECTIVE_STATE_NO_NUMBER,
+                               OBJECTIVE_STATE_LISTED, nullptr);
 }
 
 // Send the full requested count. Failed descriptions leave active entries with empty text

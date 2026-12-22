@@ -184,7 +184,7 @@ public:
     // CanPlay needs it non-zero.
     unsigned int PermutationIDs;
     // The IDS of the comm's caption (the client's CaptionIDs; 0 here, the random
-    // mission sets 0x32d7 "Mission Commission"). Passed as SendSpaceComm's CaptionIDs.
+    // mission sets IDS_MISSION_COMMISSION). Passed as SendSpaceComm's CaptionIDs.
     unsigned int CaptionIDs;
 
 protected:
