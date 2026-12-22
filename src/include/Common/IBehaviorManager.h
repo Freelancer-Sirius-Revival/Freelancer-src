@@ -14,6 +14,7 @@
 #include "PubStateGraph.h"
 
 #include <cstddef>
+#include <list>
 
 class SystemManager;
 class PathfindManager;
@@ -30,16 +31,15 @@ class CBehavior;
 COMMON_API IBehaviorManager* __cdecl GetBehaviorManager(IObjRW* obj);
 
 // ----------------------------------------------------------------------------
-// NotificationNode — a node of IBehaviorManager's notification / delayed-callback queue, a
-// circular doubly-linked list with a sentinel head.
+// QueuedNotification — an entry of IBehaviorManager's notification / delayed-callback queue.
 //
-// Only a duration > 0.0f queues a node; a duration <= 0 acts at once. A node therefore starts
+// Only a duration > 0.0f queues an entry; a duration <= 0 acts at once. An entry therefore starts
 // with a positive Timer; UpdateNotificationQueue counts it down by dt every tick, and when it
 // runs out the op Mode names is entered again with duration 0, which is the immediate path.
 // ----------------------------------------------------------------------------
 
-// Which delayed op a queued NotificationNode re-enters when its timer runs out; each op tags
-// the nodes it queues with its own value.
+// Which delayed op a QueuedNotification re-enters when its timer runs out; each op tags
+// the entries it queues with its own value.
 enum NotificationMode : unsigned
 {
     NOTIFICATION_MODE_QUEUE = 0,   // QueueNotification: fan the code out to the target's followers
@@ -57,15 +57,13 @@ enum FormationNotification : unsigned
     FORMATION_NOTIFY_RELAY_CLEAR = 3,       // CLEAR_ATTACK queued again to the receiver's own followers
 };
 
-struct NotificationNode
+struct QueuedNotification
 {
-    NotificationNode* Next;     // intrusive list link
-    NotificationNode* Prev;     // intrusive list link
     NotificationMode Mode;
     BaseWatcher QueueTarget;
     BaseWatcher InsertTarget;
     FormationNotification Notification; // forwarded unchanged to the op Mode names
-    float Timer;                  // countdown; <= 0.0f fires Mode's op and retires the node
+    float Timer;                  // countdown; <= 0.0f fires Mode's op and retires the entry
 };
 
 // All registered behavior types, from BEHAVIOR_NULL through BEHAVIOR_DELAY.
@@ -272,11 +270,10 @@ public:
     COMMON_API void UpdateLevelCamera(bool enable);  // retail: update_level_camera
 
     // Notification / delayed-callback queue (not exported). QueueNotification and
-    // InsertNotification are the two delayed ops a node's Mode selects.
+    // InsertNotification are the two delayed ops an entry's Mode selects.
     void UpdateNotificationQueue(float dt);
     void QueueNotification(IObjRW* target, FormationNotification notification, float duration);
     void InsertNotification(IObjRW* target, FormationNotification notification, float duration);
-    void ClearNotificationQueue();
 
     // Not exported: the per-tick method -- transition dispatch, docking-target probe, 21-entry
     // re-evaluation and weighted pick, and the m_DirectiveCallbacks[] fan-out.
@@ -341,11 +338,6 @@ public:
     virtual void OnEvent(BehaviorManagerEvent const* event);
 
 private:
-    void InitNotificationQueue();
-    NotificationNode* AllocNotificationNode(NotificationNode* nextIfAny, NotificationNode* prevIfAny);
-    NotificationNode* InsertNotificationNodeBefore(NotificationNode* anchor);
-    static void ReleaseNotificationWatchers(NotificationNode* node);
-
     // The steps of UpdateBehaviorTick, in the order the tick runs them.
     // The attack-override timer, fire control on the current target and the in-sights report.
     void UpdateTargeting(float dt);
@@ -454,11 +446,9 @@ private:
     Vector m_CameraUp;
     unsigned char m_UserTurningInputState;
     IBehaviorCameraMode m_CameraLevelStatus;
-    // Notification queue (see NotificationNode), laid out as a VC6 std::list: the head and the
-    // size.
-    // Circular-list sentinel (self-referencing when empty).
-    NotificationNode* m_NotificationQueueHead;
-    int m_NotificationCount;
+    // The notifications waiting for their timer, in the order they were queued. A list, so that
+    // an entry can queue or remove others while it runs.
+    std::list<QueuedNotification> m_NotificationQueue;
     float m_TurnSensitivity;
     bool m_AllowUserSteering;
     unsigned char m_DockingPortFlag;

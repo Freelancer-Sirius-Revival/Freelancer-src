@@ -105,9 +105,6 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_DirectiveStorage.Priority = pub::AI::DIR_PRI_NONE;
     m_DirectiveStorage.BehaviorID = (unsigned int)BEHAVIOR_NONE;
 
-    // The notification queue: the self-linked sentinel node and a zero count.
-    InitNotificationQueue();
-
     m_AllowUserSteering = true;
     m_DockingPortFlag = 0;
     m_DockingPortStatus = DOCKING_PORT_STATUS_NONE;
@@ -192,9 +189,6 @@ IBehaviorManager::~IBehaviorManager()
             m_BehaviorDispatchTable[index] = nullptr;
         }
     }
-
-    // Each queued node is unlinked and freed, then the sentinel.
-    ClearNotificationQueue();
 
     // m_OwnerWatcher's destructor then unlinks this manager from the owner's chain.
 }
@@ -798,109 +792,31 @@ void IBehaviorManager::UpdateLevelCamera(bool enable)
 // IBehaviorManager — notification / delayed-callback queue
 // ============================================================================
 //
-// See NotificationNode (IBehaviorManager.h). The queue's alloc/link/unlink primitives, the
-// per-tick expiry walk, and the two delayed-op kinds (QueueNotification/InsertNotification) a
-// node's Mode selects.
+// The per-tick expiry walk and the two delayed ops (QueueNotification/InsertNotification) an
+// entry's Mode selects. See QueuedNotification (IBehaviorManager.h).
 
-void IBehaviorManager::InitNotificationQueue()
-{
-    // A self-referencing sentinel node. The teardown frees it at the end, so it is a separate
-    // heap node, not data inside the manager. The head is always dereferenceable and
-    // self-pointing when empty.
-    m_NotificationQueueHead = AllocNotificationNode(nullptr, nullptr);
-    m_NotificationCount = 0;
-}
-
-// Retail: 0x062d4cf0
-NotificationNode* IBehaviorManager::AllocNotificationNode(
-    NotificationNode* nextIfAny, NotificationNode* prevIfAny)
-{
-    // Placement-new keeps BaseWatcher's null invariant for the payload. malloc so the teardown
-    // can use free().
-    void* mem = malloc(sizeof(NotificationNode));
-    NotificationNode* node = new (mem) NotificationNode();
-    node->Next = (nextIfAny != nullptr) ? nextIfAny : node;
-    node->Prev = (prevIfAny != nullptr) ? prevIfAny : node;
-    return node;
-}
-
-NotificationNode* IBehaviorManager::InsertNotificationNodeBefore(NotificationNode* anchor)
-{
-    // AllocNotificationNode plus the linking: insert immediately before anchor.
-    NotificationNode* oldPrev = anchor->Prev;
-    NotificationNode* node = AllocNotificationNode(anchor, oldPrev);
-    anchor->Prev = node;
-    oldPrev->Next = node;
-    ++m_NotificationCount;
-    return node;
-}
-
-// Retail: 0x062d46f0
-void IBehaviorManager::ReleaseNotificationWatchers(NotificationNode* node)
-{
-    // Clears each watcher in reverse member order: InsertTarget first, then QueueTarget.
-    node->InsertTarget.Set(nullptr);
-    node->QueueTarget.Set(nullptr);
-}
-
-// Retail: 0x062d4bf0
-void IBehaviorManager::ClearNotificationQueue()
-{
-    NotificationNode* sentinel = m_NotificationQueueHead;
-    NotificationNode* cur = sentinel->Next;
-    while (cur != sentinel)
-    {
-        NotificationNode* next = cur->Next;
-        cur->Prev->Next = cur->Next;
-        cur->Next->Prev = cur->Prev;
-        ReleaseNotificationWatchers(cur);
-        free(cur);
-        --m_NotificationCount;
-        cur = next;
-    }
-    free(sentinel);
-    m_NotificationQueueHead = nullptr;
-    m_NotificationCount = 0;
-}
-
-// Dispatch expired notifications before unlinking them, since dispatch can change the queue.
+// Counts every timer down by dt. An expired entry runs its op with duration 0, which acts at once
+// instead of queueing again, and leaves the queue afterwards.
 // Retail: 0x062d4450
 void IBehaviorManager::UpdateNotificationQueue(float dt)
 {
-    // Walks every real node once, decrementing its Timer by dt; an expired node fires the op
-    // its Mode selected, then is unlinked and freed. The sentinel is dereferenced
-    // unconditionally.
-    NotificationNode* cur = m_NotificationQueueHead->Next;
-    while (cur != m_NotificationQueueHead)
+    for (auto it = m_NotificationQueue.begin(); it != m_NotificationQueue.end();)
     {
-        // Positive or unordered timers stay queued; < 0 and == 0 fire.
-        cur->Timer -= dt;
-        if (cur->Timer > 0.0f || cur->Timer != cur->Timer)
+        // A timer that is not a number stays queued.
+        it->Timer -= dt;
+        if (!(it->Timer <= 0.0f))
         {
-            cur = cur->Next;
+            ++it;
             continue;
         }
 
-        // Expired: pass the watched object and Notification with duration 0, which in both callees is
-        // the immediate path, never another queue insert.
-        if (cur->Mode == NOTIFICATION_MODE_QUEUE)
-        {
-            QueueNotification(WatchedObject(cur->QueueTarget), cur->Notification, 0.0f);
-        }
-        else if (cur->Mode == NOTIFICATION_MODE_INSERT)
-        {
-            InsertNotification(WatchedObject(cur->InsertTarget), cur->Notification, 0.0f);
-        }
-        // Mode >= 2: the node is simply retired.
+        if (it->Mode == NOTIFICATION_MODE_QUEUE)
+            QueueNotification(WatchedObject(it->QueueTarget), it->Notification, 0.0f);
+        else if (it->Mode == NOTIFICATION_MODE_INSERT)
+            InsertNotification(WatchedObject(it->InsertTarget), it->Notification, 0.0f);
 
-        // The successor is read after the dispatch, not before.
-        NotificationNode* next = cur->Next;
-        cur->Prev->Next = cur->Next;
-        cur->Next->Prev = cur->Prev;
-        ReleaseNotificationWatchers(cur);
-        free(cur);
-        --m_NotificationCount;
-        cur = next;
+        // The op may have queued more entries, so the next one is read only now.
+        it = m_NotificationQueue.erase(it);
     }
 }
 
@@ -911,12 +827,11 @@ void IBehaviorManager::QueueNotification(IObjRW* target, FormationNotification n
 {
     if (duration > 0.0f)
     {
-        NotificationNode* node = InsertNotificationNodeBefore(m_NotificationQueueHead);
-        node->Mode = NOTIFICATION_MODE_QUEUE;
-        node->QueueTarget.Set(target);
-        node->InsertTarget.Set(nullptr);
-        node->Notification = notification;
-        node->Timer = duration;
+        QueuedNotification& entry = m_NotificationQueue.emplace_back();
+        entry.Mode = NOTIFICATION_MODE_QUEUE;
+        entry.QueueTarget.Set(target);
+        entry.Notification = notification;
+        entry.Timer = duration;
         return;
     }
 
@@ -939,15 +854,14 @@ void IBehaviorManager::InsertNotification(IObjRW* target, FormationNotification 
 {
     if (duration > 0.0f)
     {
-        NotificationNode* node = InsertNotificationNodeBefore(m_NotificationQueueHead);
-        node->Mode = NOTIFICATION_MODE_INSERT;
+        QueuedNotification& entry = m_NotificationQueue.emplace_back();
+        entry.Mode = NOTIFICATION_MODE_INSERT;
         // QueueTarget watches this manager's own owner when m_OwnerWatcher holds one.
         CWatchable const* selfWatched = m_OwnerWatcher.Target();
-        bool const selfValid = (selfWatched != nullptr);
-        node->QueueTarget.Set(selfValid ? selfWatched : nullptr);
-        node->InsertTarget.Set(target);
-        node->Notification = notification;
-        node->Timer = duration;
+        entry.QueueTarget.Set(selfWatched);
+        entry.InsertTarget.Set(target);
+        entry.Notification = notification;
+        entry.Timer = duration;
         return;
     }
 
