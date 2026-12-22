@@ -123,12 +123,12 @@ CHUD_Waypoint* CHUD_Waypoint::GetInstance()
 CHUD_Waypoint::CHUD_Waypoint(INIReader& /*reader*/)
     : m_SpawnCounter(-1)
     , m_SpinAngle(0.0f)
-    , m_User(0)
+    , m_User(false)
     , m_Index(0)
     , m_Scale(1.0f)
-    , m_Reached(0)
+    , m_Reached(false)
     , m_ID(-1)
-    , m_Active(0)
+    , m_Active(false)
 {
     // Create's steps run here, with CWin3D::Create called directly.
     s_HUDWaypoint = this;
@@ -189,23 +189,23 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
         return;
     m_Scale = 1.0f;
 
-    if (WatchedObject(m_Waypoint) != nullptr && m_Active != 0)
+    if (WatchedObject(m_Waypoint) != nullptr && m_Active)
     {
         // The player must still target the waypoint Solar.
         IObjRW* target = nullptr;
         player->GetTarget(target);
         if (target == nullptr)
         {
-            m_Active = 0;
+            m_Active = false;
         }
         else if (target->GetID() != WatchedObject(m_Waypoint)->GetID())
         {
-            m_Active = 0;
+            m_Active = false;
         }
         else
         {
             bool found = false;
-            if (m_User != 0)
+            if (m_User)
             {
                 // The entry with our id is still in the player's list.
                 int const count = GetPlayerWaypointCount();
@@ -250,7 +250,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
             {
                 // Drop the waypoint; a best-path one moves on to the route's first point.
                 ReleaseWaypointObject(m_Waypoint);
-                if (m_User != 0)
+                if (m_User)
                     return;
                 SelectBestPath(0);
                 return;
@@ -269,11 +269,11 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*camera*/, float deltaSeconds)
             }
 
             // First time within s_ReachedDistance (150 m) -- reached.
-            if (m_Reached == 0 && dist < s_ReachedDistance)
+            if (!m_Reached && dist < s_ReachedDistance)
             {
-                m_Reached = 1;
+                m_Reached = true;
                 QueueWaypointVoice(VOICE_OBJECTIVE_REACHED);
-                if (m_User != 0)
+                if (m_User)
                 {
                     // Remove at the same index each time. Later entries shift into that slot.
                     if (m_Index >= 0)
@@ -346,7 +346,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     // The same entry, and its Solar strictly within 2 m on every axis -- just target it again.
     // dx stays unrounded, dy / dz are rounded to float.
     IObjRW* const current = WatchedObject(m_Waypoint);
-    if (current != nullptr && (unsigned char)newUser == m_User && newIndex == m_Index &&
+    if (current != nullptr && newUser == m_User && newIndex == m_Index &&
         newID == m_ID)
     {
         Vector const waypointPos = current->GetPosition();
@@ -356,7 +356,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
         if (fabs(dx) < SAME_SPOT_AXIS && fabs((double)dy) < SAME_SPOT_AXIS &&
             fabs((double)dz) < SAME_SPOT_AXIS)
         {
-            m_Active = 1;
+            m_Active = true;
             SpaceSendSetTarget(WatchedObject(m_Waypoint)->GetID(), SUBOBJ_ID_NONE);
             return;
         }
@@ -364,7 +364,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
 
     // Drop the old Solar, remember the entry.
     ReleaseWaypointObject(m_Waypoint);
-    m_User = (unsigned char)newUser;
+    m_User = newUser;
     m_Index = newIndex;
     m_ID = newID;
 
@@ -433,8 +433,8 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
 
     // Watch it; live, not reached yet.
     m_Waypoint.Set(static_cast<CWatchable const*>(static_cast<IObjRW*>(solar)));
-    m_Active = 1;
-    m_Reached = 0;
+    m_Active = true;
+    m_Reached = false;
 
     // Already within 100 m (at most 100) counts as reached.
     IObjRW* const player = GetPlayerObjRW();
@@ -442,14 +442,14 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     {
         Vector const& waypointPos = WatchedObject(m_Waypoint)->GetPosition();
         if (DistanceXFirst(player->GetPosition(), waypointPos) <= SCALE_FULL_DISTANCE)
-            m_Reached = 1;
+            m_Reached = true;
     }
 }
 
 // Retail: 0x004f42a0
-bool CHUD_Waypoint::GetWaypointEntry(unsigned char* outUser, int* outIndex)
+bool CHUD_Waypoint::GetWaypointEntry(bool* outUser, int* outIndex)
 {
-    if (WatchedObject(m_Waypoint) == nullptr || m_Active == 0)
+    if (WatchedObject(m_Waypoint) == nullptr || !m_Active)
         return false;
     *outUser = m_User;
     *outIndex = m_Index;
@@ -461,7 +461,7 @@ bool CHUD_Waypoint::GetWaypointEntry(unsigned char* outUser, int* outIndex)
 bool CHUD_Waypoint::IsWaypointAt(Vector const* pos)
 {
     // SetWaypoint's same-spot test.
-    if (WatchedObject(m_Waypoint) == nullptr || m_Active == 0)
+    if (WatchedObject(m_Waypoint) == nullptr || !m_Active)
         return false;
     Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
     double const dx = (double)waypointPos.x - (double)pos->x;
@@ -491,7 +491,7 @@ IObjRW* CHUD_Waypoint::GetWaypointObject() const
 // Retail: 0x004f4d20
 bool CHUD_Waypoint::IsActive() const
 {
-    return m_Active != 0;
+    return m_Active;
 }
 
 // Clear the player's target only while the HUD still has an active waypoint object.

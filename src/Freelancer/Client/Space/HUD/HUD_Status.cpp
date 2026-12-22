@@ -216,12 +216,12 @@ CHUD_Status* GetHUDStatus()
 
 bool HUDStatusIsTurretView()
 {
-    return s_HUDStatus->TurretView != 0;
+    return s_HUDStatus->TurretView;
 }
 
 bool HUDStatusIsRearView()
 {
-    return s_HUDStatus->RearView != 0;
+    return s_HUDStatus->RearView;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -276,16 +276,16 @@ HUDStatusCaption::~HUDStatusCaption()
 
 // Retail: 0x004da170
 CHUD_Status::CHUD_Status(INIReader& /*reader*/)
-    : m_PendingWeaponGroupInit(1)
+    : m_PendingWeaponGroupInit(true)
     , m_ActiveWeaponGroup(0)
     , m_RefreshTimer(s_RefreshSeconds)
-    , m_ShowWeaponList(1)
-    , m_LastShowWeaponList(1)
-    , TurretView(0)
-    , RearView(0)
+    , m_ShowWeaponList(true)
+    , m_LastShowWeaponList(true)
+    , TurretView(false)
+    , RearView(false)
     , m_WeaponTopRow(0)
-    , m_PendingExpandedSync(1)
-    , m_DockingOrTradeLaneCaption(0)
+    , m_PendingExpandedSync(true)
+    , m_DockingOrTradeLaneCaption(false)
 {
     // m_HomePosition, m_ShowWeaponList / m_LastShowWeaponList and the CHUDItem name are
     // written before the Create call; the rest after it (Create reads none of them).
@@ -317,7 +317,7 @@ CHUD_Status::~CHUD_Status()
 void CHUD_Status::HideExpandedControls(bool hideFlag)
 {
     uintptr_t const hide = (uintptr_t)(hideFlag ? 1u : 0u);
-    if (m_ShowWeaponList != 0)
+    if (m_ShowWeaponList)
     {
         for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
         {
@@ -590,7 +590,7 @@ void CHUD_Status::RebuildWeaponList()
                 HUDStatusWeapon row;
                 row.SortKey = FindHardpointRow(hardpointName);
                 row.SubID = launcher->GetID();
-                row.Active = launcher->IsActive() ? 1 : 0;
+                row.Active = launcher->IsActive();
                 row.IDsName = arch->IDsName;
                 row.AmmoCount = launcher->GetAmmoCount();
                 row.Hardpoint.assign(hardpointName, std::strlen(hardpointName));
@@ -694,7 +694,7 @@ void CHUD_Status::RefreshWeaponRows()
     for (int slot = 0;;)
     {
         ColorRGBA8 color = g_NNPaletteCyan;
-        if (m_Weapons[row].Active != 0)
+        if (m_Weapons[row].Active)
         {
             color = g_NNPaletteGreen;
         }
@@ -842,7 +842,7 @@ void CHUD_Status::ToggleExpanded()
         return;
     }
 
-    if (m_Expanded == 0)
+    if (!m_Expanded)
     {
         // Opening, stage 1 -- the minimized controls slide down to -0.4 over s_AnimationSeconds (0.3 s);
         // OnMoveFinished continues.
@@ -888,7 +888,7 @@ void CHUD_Status::OnMoveFinished()
 {
     m_RefreshTimer = s_RefreshSeconds;
 
-    if (m_Expanded == 0)
+    if (!m_Expanded)
     {
         // Opening, stage 2 -- the toggle button and the minimized frame are hidden, and the
         // background grows 0.1 -> 1.0 over s_AnimationSeconds (0.3 s).
@@ -903,7 +903,7 @@ void CHUD_Status::OnMoveFinished()
 
     // Closing, done -- collapsed, SESSION_STATUS_PANEL_EXPANDED cleared, and the minimized hit
     // box back.
-    m_Expanded = 0;
+    m_Expanded = false;
     SetGameSessionFlags(SESSION_STATUS_PANEL_EXPANDED, false);
     HalfExtents = {0.105f, 0.02f, 0.0f};
     m_HitOffset = {0.4f, -0.371f, 0.0f};
@@ -913,12 +913,12 @@ void CHUD_Status::OnMoveFinished()
 // Retail: 0x004dd080
 void CHUD_Status::OnScaleFinished()
 {
-    if (m_Expanded == 0)
+    if (!m_Expanded)
     {
         // Opening, done -- expanded, SESSION_STATUS_PANEL_EXPANDED set, the repair / battery controls placed
         // on the panel, the weapon rows and the scroll bar shown when m_ShowWeaponList is set,
         // the minimized frame hidden, and the expanded hit box.
-        m_Expanded = 1;
+        m_Expanded = true;
         SetGameSessionFlags(SESSION_STATUS_PANEL_EXPANDED, true);
         HideExpandedControls(false);
         Vector const repairPos = {0.3f, -0.171f, 0.0f};
@@ -929,7 +929,7 @@ void CHUD_Status::OnScaleFinished()
         m_UseBatteryButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&batteryPos), 0);
         Vector const batteryCountPos = {0.365f, -0.16f, 0.0f};
         m_BatteryCountText->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&batteryCountPos), 0);
-        if (m_ShowWeaponList != 0)
+        if (m_ShowWeaponList)
         {
             for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
             {
@@ -1092,8 +1092,8 @@ namespace
 {
     // The last IsMouseFlightUnlocked / IsMouseFlightHoldThresholdReached that Update saw. Only
     // Update reads or writes them.
-    unsigned char s_StatusLastMouseFlightUnlocked = 0;
-    unsigned char s_StatusLastMouseFlightHoldReached = 0;
+    bool s_StatusLastMouseFlightUnlocked = false;
+    bool s_StatusLastMouseFlightHoldReached = false;
 
     // The shared scratch buffers (TextScratch.h): the special-mode caption's format is
     // g_NNTextScratchA, its line and the weapon rows' name scratch g_NNTextScratchB. Each
@@ -1108,10 +1108,10 @@ namespace
 void CHUD_Status::Update()
 {
     // Once the view object is live, sync the panel with SESSION_STATUS_PANEL_EXPANDED.
-    if (m_PendingExpandedSync != 0 && WatchedObject(m_ViewObject) != nullptr)
+    if (m_PendingExpandedSync && WatchedObject(m_ViewObject) != nullptr)
     {
-        m_PendingExpandedSync = 0;
-        unsigned char const flag = TestGameSessionFlags(SESSION_STATUS_PANEL_EXPANDED) ? 1 : 0;
+        m_PendingExpandedSync = false;
+        bool const flag = TestGameSessionFlags(SESSION_STATUS_PANEL_EXPANDED);
         if (flag != m_Expanded)
         {
             ToggleExpanded();
@@ -1119,15 +1119,15 @@ void CHUD_Status::Update()
     }
 
     // The captions follow the mouse-flight state.
-    if ((IsMouseFlightUnlocked() ? 1 : 0) != s_StatusLastMouseFlightUnlocked)
+    if (IsMouseFlightUnlocked() != s_StatusLastMouseFlightUnlocked)
     {
         UpdateSpecialModeCaptions();
-        s_StatusLastMouseFlightUnlocked = IsMouseFlightUnlocked() ? 1 : 0;
+        s_StatusLastMouseFlightUnlocked = IsMouseFlightUnlocked();
     }
-    if ((IsMouseFlightHoldThresholdReached() ? 1 : 0) != s_StatusLastMouseFlightHoldReached)
+    if (IsMouseFlightHoldThresholdReached() != s_StatusLastMouseFlightHoldReached)
     {
         UpdateSpecialModeCaptions();
-        s_StatusLastMouseFlightHoldReached = IsMouseFlightHoldThresholdReached() ? 1 : 0;
+        s_StatusLastMouseFlightHoldReached = IsMouseFlightHoldThresholdReached();
     }
 
     // The player ship and its behaviour manager.
@@ -1145,7 +1145,7 @@ void CHUD_Status::Update()
                 m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_DOCKING, 0);
                 m_SpecialModeText->ShowAndActivate();
                 m_SpecialModeTextCancel->HideAndDeactivate();
-                m_DockingOrTradeLaneCaption = 1;
+                m_DockingOrTradeLaneCaption = true;
                 IObjRW* const shipTarget = ship->GetTarget();
                 if (shipTarget != nullptr)
                 {
@@ -1168,17 +1168,17 @@ void CHUD_Status::Update()
                     }
                 }
             }
-            else if (m_DockingOrTradeLaneCaption != 0 || ship->IsUsingTradelane())
+            else if (m_DockingOrTradeLaneCaption || ship->IsUsingTradelane())
             {
                 if (ship->IsUsingTradelane())
                 {
                     m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.Text), 0);
                     m_SpecialModeTextCancel->ShowAndActivate();
-                    m_DockingOrTradeLaneCaption = 1;
+                    m_DockingOrTradeLaneCaption = true;
                 }
                 else
                 {
-                    m_DockingOrTradeLaneCaption = 0;
+                    m_DockingOrTradeLaneCaption = false;
                     m_SpecialModeText->HideAndDeactivate();
                     m_SpecialModeTextCancel->HideAndDeactivate();
                     UpdateSpecialModeCaptions();
@@ -1197,7 +1197,7 @@ void CHUD_Status::Update()
         {
             m_LastShowWeaponList = m_ShowWeaponList;
             m_RefreshTimer = s_RefreshSeconds;
-            if (m_ShowWeaponList == 0)
+            if (!m_ShowWeaponList)
             {
                 for (int index = 0; index < HUD_WEAPON_ROWS; ++index)
                 {
@@ -1222,9 +1222,9 @@ void CHUD_Status::Update()
 
         // Launch with group 1 if it exists. In preset mode, a ship with no group 1
         // keeps its initial selection until the player chooses or assigns a group.
-        if (m_PendingWeaponGroupInit != 0 && WatchedObject(m_ViewObject) != nullptr)
+        if (m_PendingWeaponGroupInit && WatchedObject(m_ViewObject) != nullptr)
         {
-            m_PendingWeaponGroupInit = 0;
+            m_PendingWeaponGroupInit = false;
             bool const hasFirstGroup = g_WeaponGroups.FindGroupIndex(0) != NO_WEAPON_GROUP_INDEX;
             m_ActiveWeaponGroup = hasFirstGroup || !s_ExplicitGroupAssignment ? 0 : NO_CURRENT_WEAPON_GROUP;
             g_WeaponGroups.SetCurrent(m_ActiveWeaponGroup);
@@ -1255,7 +1255,7 @@ void CHUD_Status::Update()
                     {
                         m_LootButton->HideAndDeactivate();
                     }
-                    if (m_Expanded != 0)
+                    if (m_Expanded)
                     {
                         ShowWeaponRows();
                     }
@@ -1266,7 +1266,7 @@ void CHUD_Status::Update()
 
     // Also reached while an animation runs: the toggle button is hidden while the panel is open
     // and the mover is idle.
-    uintptr_t const hideToggle = (m_Expanded != 0 && !CButtonMover::IsActive()) ? 1u : 0u;
+    uintptr_t const hideToggle = (m_Expanded && !CButtonMover::IsActive()) ? 1u : 0u;
     m_ToggleButton->SetProperty(WIN_PROP_HIDE, hideToggle, 0);
 }
 
@@ -1303,10 +1303,10 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     // tradelane, the cancel caption is hidden; the text is hidden as well unless the rear view
     // is up or the mouse-flight hold has fired without BEHAVIOR_FORMATION. Otherwise both show.
     bool hideCancel = false;
-    if (TurretView == 0 && (IsMouseFlightUnlocked() || hideText) && !tradelane)
+    if (!TurretView && (IsMouseFlightUnlocked() || hideText) && !tradelane)
     {
         hideCancel = true;
-        if (RearView != 0)
+        if (RearView)
         {
             hideText = false;
         }
@@ -1332,7 +1332,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
         return;
     }
 
-    if (TurretView != 0)
+    if (TurretView)
     {
         m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IsMouseFlightUnlocked() ? IDS_TURRET_VIEW : IDS_TURRET_VIEW_MOUSE_FLIGHT, 0);
         if (tradelane)
@@ -1340,7 +1340,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
             return;
         }
     }
-    else if (RearView != 0)
+    else if (RearView)
     {
         m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, IDS_REAR_VIEW, 0);
         if (tradelane)
@@ -1367,7 +1367,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     wchar_t keyName[0x100];
     wcscpy(keyName, L"???");
     unsigned command = USER_TURN_SHIP;
-    if (TurretView != 0)
+    if (TurretView)
     {
         command = USER_AUTO_TURRET;
     }
@@ -1572,7 +1572,7 @@ namespace
     // The auto-avoidance toggle that OnEvent USER_TOGGLE_AUTO_AVOIDANCE flips. Nothing else
     // touches it. The auto-level toggle is freelancer.exe's PlayerStart::g_AutoLevel, which
     // starts as [Player] auto_level of decomp_extended.ini says.
-    unsigned char s_StatusAutoAvoidance = 0;
+    bool s_StatusAutoAvoidance = false;
 
     // The ship's first tractor pulls in every object of targets (IObjAffect::TractorAll).
     // False without a tractor. Only TractorInAllLoot calls it.
@@ -1596,7 +1596,7 @@ namespace
 // Group seeking launchers into one command. Cruise disruptors take precedence over
 // the hardpoint's torpedo classification.
 // Retail: 0x004dd4e0
-void CHUD_Status::FireSeekerGuns(int mode)
+void CHUD_Status::FireSeekerGuns(SeekerKind kind)
 {
     // The player ship and its first gun; nothing without them.
     IObjRW* const player = GetPlayerObjRW();
@@ -1663,15 +1663,15 @@ void CHUD_Status::FireSeekerGuns(int mode)
             }
 
             bool take = false;
-            if (mode == SEEKER_MISSILE)
+            if (kind == SEEKER_MISSILE)
             {
                 take = !torpedo && !cruiseDisruptor;
             }
-            else if (mode == SEEKER_TORPEDO)
+            else if (kind == SEEKER_TORPEDO)
             {
                 take = torpedo;
             }
-            else if (mode == SEEKER_CRUISE_DISRUPTOR)
+            else if (kind == SEEKER_CRUISE_DISRUPTOR)
             {
                 take = cruiseDisruptor;
             }
@@ -1887,8 +1887,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         return true;
 
     case USER_TOGGLE_AUTO_AVOIDANCE:
-        s_StatusAutoAvoidance = (s_StatusAutoAvoidance == 0) ? 1 : 0;
-        SetPlayerAutoAvoidance(s_StatusAutoAvoidance != 0);
+        s_StatusAutoAvoidance = !s_StatusAutoAvoidance;
+        SetPlayerAutoAvoidance(s_StatusAutoAvoidance);
         return true;
 
     case USER_TOGGLE_AUTO_LEVEL:
@@ -1904,11 +1904,11 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         // Open the panel when it is closed, then hide (USER_SWITCH_TO_PLAYER_SHIP) or show
         // (USER_SWITCH_TO_WEAPON_LIST) the weapon list -- m_ShowWeaponList and
         // SESSION_WEAPON_LIST.
-        if (m_Expanded == 0)
+        if (!m_Expanded)
         {
             ToggleExpanded();
         }
-        m_ShowWeaponList = (msgID == USER_SWITCH_TO_WEAPON_LIST) ? 1 : 0;
+        m_ShowWeaponList = msgID == USER_SWITCH_TO_WEAPON_LIST;
         SetGameSessionFlags(SESSION_WEAPON_LIST, msgID == USER_SWITCH_TO_WEAPON_LIST);
         return true;
 
@@ -2072,12 +2072,12 @@ bool CHUD_Status::OnEvent(unsigned msgID)
             USER_LOOK_ROTATE_CAMERA_UP, USER_LOOK_ROTATE_CAMERA_DOWN};
         static unsigned const SHIP_COMMANDS[4] = {USER_Y_ROTATE, USER_Y_UNROTATE, USER_X_ROTATE,
                                                   USER_X_UNROTATE};
-        if (RearView != 0)
+        if (RearView)
         {
             return true;
         }
         unsigned const slot = msgID - USER_REMAPPABLE_LEFT;
-        bool const turnCamera = TurretView != 0 && g_TurretViewKeysTurnCamera;
+        bool const turnCamera = TurretView && g_TurretViewKeysTurnCamera;
         HUDPostCommand(turnCamera ? TURRET_COMMANDS[slot] : SHIP_COMMANDS[slot], 1);
         return true;
     }

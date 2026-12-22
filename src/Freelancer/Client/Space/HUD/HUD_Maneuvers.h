@@ -125,7 +125,7 @@ private:
     int m_FrameButtonCount;                // SetFrameButtonCount()'s last count
     CWinControl* m_Frame;                   // "ManeuverFrame"
     CWinControl* m_Tab;                     // "ManeuverTab"
-    int m_TabMeshReset;                   // 1 once the tab carries CITY_maneuvertab1
+    bool m_TabMeshReset;                  // true once the tab carries CITY_maneuvertab1
     CWinControl* m_CruiseButton;            // "ManeuverCruiseButton"
     // The original has an int here that the constructor sets to 0x13; nothing reads it.
     // The original has two bytes here that the constructor zeroes; nothing reads them.

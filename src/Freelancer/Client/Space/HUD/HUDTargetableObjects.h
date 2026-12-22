@@ -46,14 +46,14 @@ struct HUDContactRecord
     Vector World;               // world position (GetPosition)
     unsigned ObjectID;          // GetID
     float ScreenRadius;         // the bracket's half size in pixels (ProjectContact)
-    unsigned char Hot;         // the contact under the mouse (RebuildContacts' tail)
+    bool Hot;                  // the contact under the mouse (RebuildContacts' tail)
     float Distance;             // distance to the player (ProjectContact)
-    unsigned char WatchListed; // the client gameobj's watch-listed byte
-    unsigned char OnScreen;    // ProjectContact succeeded
-    unsigned char PlayerShip;  // a player's CShip
-    unsigned char Valid;       // set for resolved waypoints and nonempty scan entries
-    unsigned char IsBestPath;  // the object is the best-path waypoint's
-    unsigned char IsWaypoint;  // the object is the nav waypoint's
+    bool WatchListed;          // the client gameobj is watch-listed
+    bool OnScreen;             // ProjectContact succeeded
+    bool PlayerShip;           // a player's CShip
+    bool Valid;                // set for resolved waypoints and nonempty scan entries
+    bool IsBestPath;           // the object is the best-path waypoint's
+    bool IsWaypoint;           // the object is the nav waypoint's
 };
 
 // The lead-fire marker DrawContactMarkers and CollectLeadMarkers append to m_LeadMarkers: a
@@ -247,17 +247,17 @@ private:
     CWinControl* m_LagAlert;
     float m_MissileBlinkTimer;
     float m_MissileBlinkPeriod;                    // 0.1f; sqrt(nearest) * 0.001, >= 0.1
-    unsigned char m_MissileBlinkOn;
+    bool m_MissileBlinkOn;
     float m_TrailBlinkTimer;
     float m_TrailBlinkPeriod;
-    unsigned char m_TrailBlinkOn;
+    bool m_TrailBlinkOn;
     float m_RadiationBlinkTimer;                   // 0.7f (Render)
-    unsigned char m_RadiationBlinkOn;
+    bool m_RadiationBlinkOn;
     float m_LagTimer;
-    unsigned char m_LagBlinkOn;
+    bool m_LagBlinkOn;
     unsigned short m_PickSubObjID;                 // SUBOBJ_ID_NONE
     unsigned m_PickID;
-    unsigned char m_MissileWarned;                // 0; the missile voice line was queued
+    bool m_MissileWarned;                         // false; the missile voice line was queued
     CClientMeshHolder m_TargetArrow;               // hud_targetarrow.3db
     CClientMeshHolder m_TargetArrowHat;            // hud_targetarrowhat.3db
     CClientMeshHolder m_TargetArrowPlayer;         // hud_targetarrowplayer.3db
@@ -318,12 +318,12 @@ private:
     std::map<unsigned, HUDNameLabel> m_NameLabels; // keyed by the ship's id
     std::list<HUDLeadMarker> m_LeadMarkers;
     Vector m_AimPoint;                             // written by UpdateAimPoint
-    unsigned char m_FireAttitudeFlag;
+    bool m_FireAttitudeFlag;
     int m_FireAttitude;                            // AttitudeClass towards the player
     unsigned m_FireAttitudeID = 0;                 // the object m_FireAttitude is of, 0 none
     unsigned m_LastTargetID;
     float m_SelectPulse;                           // seconds since the target changed
-    unsigned char m_PickPending;                  // OnEvent's deferred pick
+    bool m_PickPending;                           // OnEvent's deferred pick
 };
 
 // The live element (see the comment at the top).

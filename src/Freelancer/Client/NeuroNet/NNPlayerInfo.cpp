@@ -476,11 +476,11 @@ void CNNPlayerInfo::Draw()
         }
         m_FactionNames[row]->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
 
-        int const band = HUDReputationBand(faction.Attitude);
+        HUDReputationBandValue const band = HUDReputationBand(faction.Attitude);
         unsigned captionIDs = IDS_PLAYER_INFO_NEUTRAL;
-        if (band == 4)
+        if (band == REPUTATION_BAND_FRIEND)
             captionIDs = IDS_PLAYER_INFO_FRIENDLY;
-        else if (band == 0)
+        else if (band == REPUTATION_BAND_HOSTILE)
             captionIDs = IDS_PLAYER_INFO_HOSTILE;
         m_FactionFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, captionIDs, 0);
     }

@@ -193,7 +193,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 
     // The cursor on a waypoint marker -- the record itself, or a contact standing for it.
     HUDContactRecord const* const hover = g_HUDHoverRecord;
-    if (hover == &m_WaypointRecord || (hover != nullptr && hover->IsWaypoint != 0))
+    if (hover == &m_WaypointRecord || (hover != nullptr && hover->IsWaypoint))
     {
         m_PickID = 0;
         m_PickSubObjID = SUBOBJ_ID_NONE;
@@ -202,7 +202,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         CHUD_Waypoint::SelectPlayerWaypoint(0);
         return true;
     }
-    if (hover == &m_BestPathRecord || (hover != nullptr && hover->IsBestPath != 0))
+    if (hover == &m_BestPathRecord || (hover != nullptr && hover->IsBestPath))
     {
         m_PickID = 0;
         m_PickSubObjID = SUBOBJ_ID_NONE;
@@ -220,12 +220,12 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
     HUDContactRecord const* record = nullptr;
-    if (m_WaypointRecord.OnScreen != 0 &&
+    if (m_WaypointRecord.OnScreen &&
         CursorInBracket(m_WaypointRecord.Screen, m_WaypointRecord.ScreenRadius, cursorX, cursorY))
     {
         record = &m_WaypointRecord;
     }
-    else if (m_BestPathRecord.OnScreen != 0 &&
+    else if (m_BestPathRecord.OnScreen &&
              CursorInBracket(m_BestPathRecord.Screen, m_BestPathRecord.ScreenRadius, cursorX,
                              cursorY))
     {
@@ -527,7 +527,7 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
         if (object == nullptr)
             continue;
         HUDContactRecord const& record = m_Contacts.data()[index];
-        if (record.OnScreen == 0)
+        if (!record.OnScreen)
             continue;
         if ((record.TypeFlags & OBJ_FIGHTER) == 0)
             continue;

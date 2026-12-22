@@ -318,7 +318,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
     m_FrameButtonCount = 0;                      // Create left 9 here
     m_ThrottleRate = 0.0f;
     m_TrailDistance = DEFAULT_TRAIL_DISTANCE;
-    m_TabMeshReset = 1;
+    m_TabMeshReset = true;
 }
 
 // Retail: 0x004d7a70
@@ -853,9 +853,9 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
         anchor = m_Buttons[2];
     anchor->SetProperty(WIN_PROP_GET_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
 
-    if (m_TabMeshReset != 1)
+    if (!m_TabMeshReset)
     {
-        m_TabMeshReset = 1;
+        m_TabMeshReset = true;
         m_Tab->SetProperty(WIN_PROP_MESH, reinterpret_cast<uintptr_t>(TAB_MESH), 0);
         WinControlHalfExtentsFromMesh(&m_TabHalfExtents, &m_Tab->GetMeshHolder());
     }

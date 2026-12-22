@@ -29,7 +29,7 @@ struct IObjRW;
 
 // "Rebuild the contact list on the next Draw()". Raised by BestPathObjectivesChanged(),
 // cleared by the constructor and by Draw() when it consumes it.
-extern unsigned char g_HUDContactListRefreshRequested;
+extern bool g_HUDContactListRefreshRequested;
 
 // HUDContactEntry::Kind, the row's icon and tooltip: named after the icon mesh of each index
 // (CONTACT_ICON_PATHS).
@@ -69,7 +69,7 @@ struct HUDContactEntry
 {
     // The watcher takes obj; the "is the player's target listed" latch depends on the kind,
     // see the .cpp.
-    HUDContactEntry(int kind, IObjRW* obj, float distance, unsigned id, int index);
+    HUDContactEntry(ContactKind kind, IObjRW* obj, float distance, unsigned id, int index);
     // A fresh watcher on the other's target plus a field copy.
     HUDContactEntry(HUDContactEntry const& other);
     // The implicit destructor only releases the watcher.
@@ -77,13 +77,13 @@ struct HUDContactEntry
     // The IObjRW the watcher watches, or null: the object the row stands for.
     IObjRW* Object() const;
 
-    int Kind;                    // ContactKind (icon / tooltip row)
+    ContactKind Kind;            // the icon / tooltip row
     BaseWatcher Watcher;
     float Distance;              // sort key, the range text
     unsigned ID;                 // the watched object's GetID()
     // Waypoint / best-path index (CONTACT_PLAYER_WAYPOINT / CONTACT_BEST_PATH_WAYPOINT).
     int Index;
-    unsigned char WatchListed;  // the object is on the client watch list
+    bool WatchListed;           // the object is on the client watch list
 
 private:
     HUDContactEntry& operator=(HUDContactEntry const&) = delete;
@@ -124,7 +124,7 @@ public:
     // Rebuild m_Contacts.
     void RebuildContacts();
     // The row kind of an object, CONTACT_NONE for none. `this` is not read.
-    int ClassifyContact(CSimple const* object);
+    ContactKind ClassifyContact(CSimple const* object);
     // Push a ship row for ship / its client object gameobj.
     void AddShipEntry(CShip const* ship, CClientGameobj* gameobj);
 
@@ -143,8 +143,8 @@ private:
     CWinControl* m_SolarButton;           // "SolarFilterButton"
     CWinControl* m_LootButton;            // "LootFilterButton"
     CWinControl* m_AllButton;             // "AllFilterButton"
-    int m_FilterMode;                    // ContactFilter
-    unsigned char m_Dirty;              // rebuild on the next Draw()
+    ContactFilter m_FilterMode;
+    bool m_Dirty;                       // rebuild on the next Draw()
     CEquip* m_Scanner;                   // the player ship's scanner (EQUIP_TYPE_SCANNER)
     int m_LastPanelMode;                 // the target panel's last mode
     CWinControl* m_FormationTitle;        // "FormationTitle"

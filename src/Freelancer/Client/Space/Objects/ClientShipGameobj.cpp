@@ -2158,8 +2158,8 @@ void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
 void CloseRearAndTurretViewsForDocking()
 {
     // The HUD status is read twice; each byte is compared with 1.
-    if (GetHUDStatus()->RearView == 1)
+    if (GetHUDStatus()->RearView)
         HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
-    if (GetHUDStatus()->TurretView == 1)
+    if (GetHUDStatus()->TurretView)
         HUDPostCommand(USER_AUTO_TURRET, 0);
 }

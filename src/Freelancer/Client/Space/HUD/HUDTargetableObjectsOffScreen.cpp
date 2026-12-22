@@ -195,10 +195,10 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     bool const loot = (typeFlags & OBJ_LOOT) != 0;
     bool const dockingRing = (typeFlags & OBJ_DOCKING_RING) != 0;
     bool const jumpGate = (typeFlags & OBJ_JUMP_GATE) != 0;
-    bool const playerShip = record->PlayerShip != 0;
+    bool const playerShip = record->PlayerShip;
     bool const planet = (typeFlags & OBJ_PLANET) != 0;
     bool const watched = HUDCommIsWatchedObjectID(object->GetID());
-    bool const hat = record->WatchListed != 0 || record->IsBestPath != 0;
+    bool const hat = record->WatchListed || record->IsBestPath;
     bool waypoint = (typeFlags & OBJ_WAYPOINT) != 0;
 
     // The contact's attitude towards the player, 0 without one.
@@ -213,8 +213,8 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
         if (!hat && !playerShip && !(attitude <= REP_HOSTILE_THRESHOLD))
             return;
         // Planets, docking rings, jump gates and waypoint records never.
-        if (planet || dockingRing || jumpGate || record->IsBestPath != 0 ||
-            record->IsWaypoint != 0)
+        if (planet || dockingRing || jumpGate || record->IsBestPath ||
+            record->IsWaypoint)
         {
             return;
         }

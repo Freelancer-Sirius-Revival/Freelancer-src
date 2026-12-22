@@ -40,7 +40,7 @@ struct CWinButton : public CWinObject  // retail: WinButton
 
 protected:
     Transform m_RestPose;
-    unsigned char m_Hover;
+    bool m_Hover;
 
 private:
     float m_SpinAngle;

@@ -37,7 +37,7 @@ private:
     wchar_t m_CountdownCaption[CAPTION_CAPACITY];  // IDS_CRUISE_DISRUPTED, before the charge
     // Set while the "charging" caption is up; the first frame that sets it invalidates the
     // label's cached draw (SetCachedDraw()'s second argument).
-    unsigned char m_Charging;
+    bool m_Charging;
 
 private:
     CHUD_CruiseProgress(CHUD_CruiseProgress const&) = delete;

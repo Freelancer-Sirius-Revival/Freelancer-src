@@ -24,7 +24,7 @@ class CNNTextControl;
 // test it for null.
 CHUD_Status* GetHUDStatus();
 
-// The TurretView / RearView bytes of the one CHUD_Status.
+// TurretView / RearView of the one CHUD_Status.
 bool HUDStatusIsTurretView();
 bool HUDStatusIsRearView();
 
@@ -54,7 +54,7 @@ struct HUDStatusWeapon
     unsigned short SubID;   // the launcher's equipment id
     int AmmoCount;          // CELauncher::GetAmmoCount
     int IDsName;            // the launcher archetype's IDsName
-    unsigned char Active;  // CEquip::IsActive
+    bool Active;           // CEquip::IsActive
     std::string Hardpoint;  // the launcher's hardpoint name
     int SortKey;            // FindHardpointRow(Hardpoint): the ShipView hp-type table row
 };
@@ -135,7 +135,7 @@ public:
     // for every id of its switch.
     bool OnEvent(unsigned msgID) override;
 
-    // The Mode of FireSeekerGuns.
+    // The kind of FireSeekerGuns.
     enum SeekerKind
     {
         SEEKER_MISSILE = 0,
@@ -145,7 +145,7 @@ public:
     // Fire the player's seeker-munition guns of one kind in a single FireWeapons call at the
     // targetable-objects aim point: SEEKER_MISSILE (neither of the others), SEEKER_TORPEDO
     // (mounted on a torpedo hardpoint type), SEEKER_CRUISE_DISRUPTOR.
-    void FireSeekerGuns(int mode);
+    void FireSeekerGuns(SeekerKind kind);
 
     // Fire weapon group `group` at the aim point: every active launcher (null id list) when
     // group is m_ActiveWeaponGroup, else the group's launchers.
@@ -165,7 +165,7 @@ public:
 
 
 private:
-    unsigned char m_PendingWeaponGroupInit;
+    bool m_PendingWeaponGroupInit;
     // Selected group (0..5), or -1 for a temporary selection. Only a selected
     // group can use the ship's active launchers in place of its stored list.
     int m_ActiveWeaponGroup;
@@ -179,8 +179,8 @@ private:
     std::vector<HUDStatusWeapon> m_Weapons;
     CWinControl* m_MinimizedFrame;    // "StatusMinimizedFrame"
     // HideExpandedControls touches the weapon rows while set.
-    int m_ShowWeaponList;
-    int m_LastShowWeaponList;
+    bool m_ShowWeaponList;
+    bool m_LastShowWeaponList;
     CWinControl* m_RepairButton;      // "HudRepairButton"
     CWinControl* m_RepairCountText;   // "RepairCountText"
     CWinControl* m_UseBatteryButton;  // "UseBatteryButton"
@@ -191,17 +191,17 @@ public:
     // The turret view is up. Flipped by the space state's command switch, not by OnEvent. Read
     // by CHUD_Steer::Render, ClientShipGameobj.cpp, UpdateSpecialModeCaptions and OnEvent
     // USER_REMAPPABLE_LEFT..USER_REMAPPABLE_DOWN.
-    unsigned char TurretView;
+    bool TurretView;
     // The rear view is up -- the key-down byte of the USER_REARVIEW_CAMERA_MODE record,
     // cleared by USER_REARVIEW_CAMERA_MODE_OFF (the same switch).
-    unsigned char RearView;
+    bool RearView;
 private:
     CWinControl* m_SpecialModeText;       // "SpecialModeText"
     CWinControl* m_SpecialModeTextCancel; // "SpecialModeTextCancel"
     CUIScroll* m_WeaponListScroll;    // "WeaponListScroll"
     int m_WeaponTopRow;              // first m_Weapons row shown
-    unsigned char m_PendingExpandedSync;
-    unsigned char m_DockingOrTradeLaneCaption;
+    bool m_PendingExpandedSync;
+    bool m_DockingOrTradeLaneCaption;
     HUDStatusCaption m_Caption;     // filled by HUDBuildObjectCaption (Update)
     CWinControl* m_LootButton;        // "LootButton"
     std::vector<HUDStatusHPRow> m_HPRowCache;

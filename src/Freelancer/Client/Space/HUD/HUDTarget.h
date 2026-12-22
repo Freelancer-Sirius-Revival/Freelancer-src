@@ -43,7 +43,7 @@ public:
 
 // Set once a trade request went to the server, cleared when the request is withdrawn and by
 // the IClient trade handlers (ClientExports.cpp). Defined in HUDTarget.cpp.
-extern unsigned char g_TradeRequested;
+extern bool g_TradeRequested;
 
 // The target panel draws the target's wireframe in every mode and stays in the contact list
 // ([TargetPanel] always_show_wireframe). Defined in HUDTarget.cpp.
@@ -95,10 +95,10 @@ public:
     // --- Event::Handler ---
     bool OnEvent(unsigned msgID) override;
 
-    void SetMode(int newMode);
+    void SetMode(TargetPanelMode newMode);
     // raw: m_Mode; else m_Mode while expanded and neither animation runs,
     // otherwise TARGET_PANEL_NOT_SHOWN.
-    int GetMode(bool raw);
+    TargetPanelMode GetMode(bool raw);
     // Start a cargo scan of the player's target (see .cpp).
     void OpenScanner();
     // The RADIO key: with [Controls] radio_key_hails, hails the viewed ship as the comm button
@@ -141,18 +141,18 @@ private:
     RenderDisplayList m_StyleList;
     HUDSubTargetFlash m_SubTargetFlash;
     float m_LabelRefreshTimer;               // counts to 1.0f (UpdateButtons)
-    unsigned char m_HadViewObject;
+    bool m_HadViewObject;
     std::map<unsigned short, long> m_SubTargets; // sub id -> root instance (RebuildSubTargets)
     int m_SubTargetCursor;
     int m_SubTargetCount;
     std::vector<std::string> m_HardpointNames; // OnViewObjectChanged's hardpoint walk
     int m_HardpointCount;
     int m_HardpointCursor;
-    unsigned char m_ScannerOpen;
+    bool m_ScannerOpen;
     Vector m_SweepFrom;
     Vector m_SweepTo;
     float m_SweepTime;
-    unsigned char m_SweepRestart;
+    bool m_SweepRestart;
     enum { SWEEP_TRAIL_CAPACITY = 10 };
     Vector m_SweepTrail[SWEEP_TRAIL_CAPACITY];
     int m_SweepTrailCount;
@@ -161,16 +161,16 @@ private:
     CWinControl* m_TargetButton;              // "SwitchToTarget"
     CWinControl* m_NextEnemyButton;           // "NextEnemyButton"
     CWinControl* m_FormationButton;           // "FormationList"
-    int m_Mode;                              // TargetPanelMode
-    int m_ShownMode;
-    unsigned char m_FormationAvailable;
+    TargetPanelMode m_Mode;
+    TargetPanelMode m_ShownMode;
+    bool m_FormationAvailable;
     CWinControl* m_RankText;                  // "TargetRankText"
     float m_ShownRank;
     float m_Rank;
-    unsigned char m_ClearPlayerTarget;      // set when the new view object is hostile to the player
+    bool m_ClearPlayerTarget;               // set when the new view object is hostile to the player
     IFont* m_SmallFont;                      // "HudSmall"
     IFont* m_PlayerNameFont;                 // "PlayerName"
-    unsigned char m_FirstUpdate;
+    bool m_FirstUpdate;
 
 private:
     CHUDTarget(CHUDTarget const&) = delete;

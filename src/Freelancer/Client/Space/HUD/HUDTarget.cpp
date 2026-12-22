@@ -63,7 +63,7 @@
 #include <string.h>
 #include <wchar.h>
 
-unsigned char g_TradeRequested = 0;
+bool g_TradeRequested = false;
 
 bool g_TargetPanelAlwaysWireframe = false;
 
@@ -237,7 +237,7 @@ namespace
     {
         g_Server->StopTradeRequest(GetPlayerConnectionID());
         g_Server->TerminateTrade(GetPlayerConnectionID(), TRADE_END_CANCELLED);
-        g_TradeRequested = 0;
+        g_TradeRequested = false;
     }
 
     // |a - b|, the squares summed z, y, x.
@@ -497,14 +497,14 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     , m_CommButton(nullptr)
     , m_RequestGroupButton(nullptr)
     , m_LabelRefreshTimer(0.0f)
-    , m_HadViewObject(0)
+    , m_HadViewObject(false)
     , m_SubTargetCursor(0)
     , m_SubTargetCount(0)
     , m_HardpointCount(0)
     , m_HardpointCursor(0)
-    , m_ScannerOpen(0)
+    , m_ScannerOpen(false)
     , m_SweepTime(0.0f)
-    , m_SweepRestart(0)
+    , m_SweepRestart(false)
     , m_SweepTrailCount(0)
     , m_MinimizedFrame(nullptr)
     , m_ContactListButton(nullptr)
@@ -513,14 +513,14 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     , m_FormationButton(nullptr)
     , m_Mode(TARGET_PANEL_CONTACT_LIST)
     , m_ShownMode(TARGET_PANEL_CONTACT_LIST)
-    , m_FormationAvailable(0)
+    , m_FormationAvailable(false)
     , m_RankText(nullptr)
     , m_ShownRank(-1.0f)
     , m_Rank(0.0f)
-    , m_ClearPlayerTarget(0)
+    , m_ClearPlayerTarget(false)
     , m_SmallFont(nullptr)
     , m_PlayerNameFont(nullptr)
-    , m_FirstUpdate(0)
+    , m_FirstUpdate(false)
 {
     g_HUDTargetPanel = this;
 
@@ -539,15 +539,15 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     // Clears the watched view object (see CHUDTargetBase::~CHUDTargetBase).
     m_ViewObject.Set(nullptr);
 
-    m_HadViewObject = 0;
+    m_HadViewObject = false;
     m_LabelRefreshTimer = 0.0f;
     m_SubTargetCursor = 0;
     m_SubTargetCount = 0;
-    m_ScannerOpen = 0;
-    m_ClearPlayerTarget = 0;
+    m_ScannerOpen = false;
+    m_ClearPlayerTarget = false;
     m_ShownRank = -1.0f;
     m_Rank = 0.0f;
-    m_FormationAvailable = 0;
+    m_FormationAvailable = false;
     m_SmallFont = FindMenuFontImp("HudSmall");
     m_PlayerNameFont = FindMenuFontImp("PlayerName");
 
@@ -561,7 +561,7 @@ CHUDTarget::CHUDTarget(INIReader& /*reader*/)
     {
         RegisterEvent(EVENTS[index]);
     }
-    m_FirstUpdate = 1;
+    m_FirstUpdate = true;
 }
 
 // Retail: 0x004e0cd0
@@ -725,7 +725,7 @@ void CHUDTarget::ToggleExpanded()
         return;
     }
 
-    if (m_Expanded == 0)
+    if (!m_Expanded)
     {
         // Opening: slide the toggle from its rest spot to the panel corner and drop the bottom
         // row from y -0.37 to -0.4.
@@ -860,7 +860,7 @@ void CHUDTarget::DrawViewObject()
         where = WatchedObject(m_ViewObject)->GetPosition();
     }
     Vector screen;
-    if ((unsigned char)AsCamera(&m_ViewCamera)->ProjectVec(&screen, &where) == 0)
+    if (AsCamera(&m_ViewCamera)->ProjectVec(&screen, &where) == 0)
     {
         return;
     }
@@ -889,7 +889,7 @@ void CHUDTarget::UpdateLabels()
 
     // WIN_PROP_HIDE takes "hide", so every show below passes !show.
     bool const show =
-        m_Expanded != 0 && !CButtonMover::IsActive() && !CButtonScaler::IsActive();
+        m_Expanded && !CButtonMover::IsActive() && !CButtonScaler::IsActive();
     uintptr_t const hide = show ? 0 : 1;
 
     wchar_t idsText[0x80];
@@ -1091,14 +1091,14 @@ void CHUDTarget::OnViewObjectChanged()
         m_HardpointCount = (int)m_HardpointNames.size();
         m_HardpointCursor = 0;
 
-        m_ClearPlayerTarget = 0;
+        m_ClearPlayerTarget = false;
         IObjRW* const player = GetPlayerObjRW();
         if (WatchedObject(m_ViewObject) != nullptr && player != nullptr)
         {
             // The view's attitude towards the player.
             if (GetAttitudeClass(player, WatchedObject(m_ViewObject)) == ATTITUDE_HOSTILE)
             {
-                m_ClearPlayerTarget = 1;
+                m_ClearPlayerTarget = true;
             }
         }
         if (scanner != nullptr)
@@ -1107,7 +1107,7 @@ void CHUDTarget::OnViewObjectChanged()
         }
     }
 
-    if (g_TradeRequested != 0 || NNTradeIsOpen())
+    if (g_TradeRequested || NNTradeIsOpen())
     {
         WithdrawTrade();
     }
@@ -1232,10 +1232,10 @@ void CHUDTarget::Draw()
 // Retail: 0x004e1c20
 void CHUDTarget::Update()
 {
-    if (m_FirstUpdate != 0)
+    if (m_FirstUpdate)
     {
-        m_FirstUpdate = 0;
-        unsigned char const sessionExpanded = TestGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED) ? 1 : 0;
+        m_FirstUpdate = false;
+        bool const sessionExpanded = TestGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED);
         if (sessionExpanded != m_Expanded)
         {
             ToggleExpanded();
@@ -1281,7 +1281,7 @@ void CHUDTarget::Update()
     if (CButtonMover::IsActive() || CButtonScaler::IsActive())
     {
         // The toggle is hidden while the close (scaler) runs.
-        uintptr_t const hide = (m_Expanded != 0 && !CButtonMover::IsActive()) ? 1 : 0;
+        uintptr_t const hide = (m_Expanded && !CButtonMover::IsActive()) ? 1 : 0;
         m_ToggleButton->SetProperty(WIN_PROP_HIDE, hide, 0);
         CButtonScaler::Update();
         UpdateTradeButton();
@@ -1289,12 +1289,12 @@ void CHUDTarget::Update()
         return;
     }
 
-    if (m_Expanded != 0)
+    if (m_Expanded)
     {
         // The formation button -- in formation (BEHAVIOR_FORMATION), with followers
         // (single player) or in a group of at least two live members that holds the player
         // (multiplayer, when the player leads or is the group's first member).
-        unsigned char formation = 0;
+        bool formation = false;
         IObjRW* const player = GetPlayerObjRW();
         CObject* const playerObject = CObjectOfObjRw(player);
         if (playerObject != nullptr && IsObjectClass(playerObject, CObject::CLASS_SHIP))
@@ -1303,13 +1303,13 @@ void CHUDTarget::Update()
             IBehaviorManager* const behavior = ship->GetBehaviorInterface();
             if (behavior != nullptr)
             {
-                formation = (behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION) ? 1 : 0;
+                formation = behavior->GetCurrentBehaviorIndex() == BEHAVIOR_FORMATION;
             }
             if (SinglePlayer())
             {
-                if (formation == 0 && !ship->GetFormationFollowerSlots().empty())
+                if (!formation && !ship->GetFormationFollowerSlots().empty())
                 {
-                    formation = 1;
+                    formation = true;
                 }
             }
             else
@@ -1338,13 +1338,13 @@ void CHUDTarget::Update()
                     }
                     if (live > 1 && foundPlayer)
                     {
-                        formation = 1;
+                        formation = true;
                     }
                 }
             }
         }
-        m_FormationButton->SetProperty(WIN_PROP_HIDE, formation == 0 ? 1 : 0, 0);
-        if (formation == 0 && m_Mode == TARGET_PANEL_FORMATION)
+        m_FormationButton->SetProperty(WIN_PROP_HIDE, formation ? 0 : 1, 0);
+        if (!formation && m_Mode == TARGET_PANEL_FORMATION)
         {
             m_Mode = TARGET_PANEL_CONTACT_LIST;
         }
@@ -1359,12 +1359,12 @@ void CHUDTarget::Update()
         {
             playerShip = static_cast<CShip*>(targetObject);
             IObjRW* const current = SyncPlayerTarget();
-            if (current == nullptr && m_HadViewObject != 0 && m_Expanded != 0)
+            if (current == nullptr && m_HadViewObject && m_Expanded)
             {
                 m_Mode = TARGET_PANEL_CONTACT_LIST;
             }
             SetViewObject(current);
-            m_HadViewObject = (WatchedObject(m_ViewObject) != nullptr) ? 1 : 0;
+            m_HadViewObject = WatchedObject(m_ViewObject) != nullptr;
         }
     }
 
@@ -1377,9 +1377,9 @@ void CHUDTarget::Update()
 
     // The target was lost while flagged hostile -- post USER_CLOSEST_ENEMY and play
     // UI_SOUND_TARGET_CHANGE when that found one.
-    if (WatchedObject(m_ViewObject) == nullptr && m_ClearPlayerTarget != 0)
+    if (WatchedObject(m_ViewObject) == nullptr && m_ClearPlayerTarget)
     {
-        m_ClearPlayerTarget = 0;
+        m_ClearPlayerTarget = false;
         HUDPostCommand(USER_CLOSEST_ENEMY, 0);
         if (SyncPlayerTarget() != nullptr)
         {
@@ -1387,7 +1387,7 @@ void CHUDTarget::Update()
         }
     }
 
-    if (!g_TargetPanelAlwaysWireframe && m_Expanded != 0 && m_Mode != TARGET_PANEL_TARGET)
+    if (!g_TargetPanelAlwaysWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
     {
         if (m_ShownMode == TARGET_PANEL_TARGET)
         {
@@ -1400,7 +1400,7 @@ void CHUDTarget::Update()
             m_ContactListButton->ShowAndActivate();
             m_NextEnemyButton->ShowAndActivate();
             m_TargetButton->ShowAndActivate();
-            m_FormationButton->SetProperty(WIN_PROP_HIDE, m_FormationAvailable == 0 ? 1 : 0, 0);
+            m_FormationButton->SetProperty(WIN_PROP_HIDE, m_FormationAvailable ? 0 : 1, 0);
             m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
         }
         m_ShownMode = m_Mode;
@@ -1411,7 +1411,7 @@ void CHUDTarget::Update()
         return;
     }
 
-    if (!g_TargetPanelAlwaysWireframe && m_Expanded != 0 && m_ShownMode != TARGET_PANEL_TARGET)
+    if (!g_TargetPanelAlwaysWireframe && m_Expanded && m_ShownMode != TARGET_PANEL_TARGET)
     {
         m_ShownMode = m_Mode;
         m_ShipName->ShowAndActivate();
@@ -1433,7 +1433,7 @@ void CHUDTarget::Update()
         // With [TargetPanel] always_show_wireframe a list mode draws the list over the view.
         // The target's name lines, rank line and sub-target arrows lie in the list's rows and
         // scroll bar, so they stay hidden there and the buttons update as in a list mode.
-        if (g_TargetPanelAlwaysWireframe && m_Expanded != 0 && m_Mode != TARGET_PANEL_TARGET)
+        if (g_TargetPanelAlwaysWireframe && m_Expanded && m_Mode != TARGET_PANEL_TARGET)
         {
             m_ShipName->Hide();
             m_SubtargetName->Hide();
@@ -1443,7 +1443,7 @@ void CHUDTarget::Update()
             UpdateButtons(false);
             return;
         }
-        if (m_Expanded != 0 && changed)
+        if (m_Expanded && changed)
         {
             UpdateLabels();
             m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, s_NameTypewriter ? 1 : 0, NAME_TYPEWRITER_MS);
@@ -1487,7 +1487,7 @@ bool CHUDTarget::MouseEvent(Win3DMouseEvent const* event)
 // Retail: 0x004e3320
 void CHUDTarget::OnMoveFinished()
 {
-    if (m_Expanded == 0)
+    if (!m_Expanded)
     {
         // The slide ended: show the panel controls, hide the toggle and the minimized frame,
         // grow the view panel 0.1 -> 1.0.
@@ -1501,7 +1501,7 @@ void CHUDTarget::OnMoveFinished()
     }
 
     // The collapse ended.
-    m_Expanded = 0;
+    m_Expanded = false;
     SetGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED, false);
     m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
     m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
@@ -1515,10 +1515,10 @@ void CHUDTarget::OnMoveFinished()
 // Retail: 0x004e3480
 void CHUDTarget::OnScaleFinished()
 {
-    if (m_Expanded == 0)
+    if (!m_Expanded)
     {
         // The view panel reached full size: the panel is open.
-        m_Expanded = 1;
+        m_Expanded = true;
         SetGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED, true);
         float const topY = -0.171f;
         SetPos(m_NextEnemyButton, -0.465f, topY, 0.0f);
@@ -1563,7 +1563,7 @@ void CHUDTarget::OnScaleFinished()
             m_TargetButton->HideAndDeactivate();
         else
             m_TargetButton->ShowAndActivate();
-        m_FormationButton->SetProperty(WIN_PROP_HIDE, m_FormationAvailable == 0 ? 1 : 0, 0);
+        m_FormationButton->SetProperty(WIN_PROP_HIDE, m_FormationAvailable ? 0 : 1, 0);
         m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
         m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
         m_FormationButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_FORMATION ? 1 : 0, 0);
@@ -1689,7 +1689,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
     case USER_TARGET_CHANGED:
         m_LabelRefreshTimer = LABEL_REFRESH_SECONDS;
-        if (m_Expanded == 0)
+        if (!m_Expanded)
         {
             return false;
         }
@@ -1720,7 +1720,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
     case USER_CONTACT_LIST:
         m_Mode = TARGET_PANEL_CONTACT_LIST;
-        if (m_Expanded == 0)
+        if (!m_Expanded)
         {
             ToggleExpanded();
         }
@@ -1734,7 +1734,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         if (behavior != nullptr && behavior->GetCurrentBehaviorIndex() != BEHAVIOR_FORMATION)
             return true;
         m_Mode = TARGET_PANEL_FORMATION;
-        if (m_Expanded == 0)
+        if (!m_Expanded)
         {
             ToggleExpanded();
         }
@@ -1748,14 +1748,14 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         return true;
 
     case USER_SWITCH_TO_TARGET:
-        if (s_SwitchToTargetTogglesTopDown && m_Expanded != 0 &&
+        if (s_SwitchToTargetTogglesTopDown && m_Expanded &&
             (g_TargetPanelAlwaysWireframe || m_Mode == TARGET_PANEL_TARGET))
         {
             int const topDown = GetGameOption(GAME_OPT_TARGET_WINDOW_LOCK);
             SetGameOption(GAME_OPT_TARGET_WINDOW_LOCK, topDown != 0 ? 0 : 1);
         }
         m_Mode = TARGET_PANEL_TARGET;
-        if (m_Expanded == 0)
+        if (!m_Expanded)
         {
             ToggleExpanded();
         }
@@ -1786,7 +1786,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 
     case USER_TRADE_REQUEST:
     {
-        if (g_TradeRequested != 0)
+        if (g_TradeRequested)
         {
             return true;
         }
@@ -1801,7 +1801,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
             return true;
         }
         g_Server->RequestTrade(GetPlayerConnectionID(), simple->GetOwnerPlayer());
-        g_TradeRequested = 1;
+        g_TradeRequested = true;
         // The target owner's name RDL in the chat table.
         RenderDisplayList* const ownerName =
             ChatFindPlayerName(simple->GetOwnerPlayer() & 0xffff);
@@ -1823,7 +1823,7 @@ bool CHUDTarget::OnEvent(unsigned msgID)
         {
             ClearTargetOf(WatchedObject(CHUDItem::m_Target));
         }
-        m_ClearPlayerTarget = 0;
+        m_ClearPlayerTarget = false;
         return false;
 
     default:
@@ -1836,19 +1836,19 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 // =============================================================================================
 
 // Retail: 0x004e5460
-void CHUDTarget::SetMode(int newMode)
+void CHUDTarget::SetMode(TargetPanelMode newMode)
 {
     m_Mode = newMode;
 }
 
 // Retail: 0x004e5470
-int CHUDTarget::GetMode(bool raw)
+TargetPanelMode CHUDTarget::GetMode(bool raw)
 {
     if (raw)
     {
         return m_Mode;
     }
-    if (m_Expanded != 0 && !CButtonMover::IsActive() && !CButtonScaler::IsActive())
+    if (m_Expanded && !CButtonMover::IsActive() && !CButtonScaler::IsActive())
     {
         return m_Mode;
     }
@@ -1915,7 +1915,7 @@ void CHUDTarget::UpdateButtons(bool full)
     }
     m_LabelRefreshTimer = m_LabelRefreshTimer - LABEL_REFRESH_SECONDS;
 
-    if (m_Expanded != 0 && WatchedObject(m_ViewObject) != nullptr && full)
+    if (m_Expanded && WatchedObject(m_ViewObject) != nullptr && full)
     {
         if (WatchedObject(CHUDItem::m_Target) != nullptr && WatchedObject(m_ViewObject) != nullptr &&
             m_ShipName != nullptr && m_SubtargetName != nullptr)
@@ -1933,7 +1933,7 @@ void CHUDTarget::UpdateButtons(bool full)
 
     // The sub-target arrows: shown for any view with live sub-targets.
     bool const subTargets = WatchedObject(m_ViewObject) != nullptr && m_SubTargetCount > 0;
-    uintptr_t const arrowHide = (subTargets && m_Expanded != 0) ? 0 : 1;
+    uintptr_t const arrowHide = (subTargets && m_Expanded) ? 0 : 1;
     if (m_PreviousButton != nullptr && full)
     {
         m_PreviousButton->SetProperty(WIN_PROP_HIDE, arrowHide, 0);
@@ -1954,7 +1954,7 @@ void CHUDTarget::UpdateButtons(bool full)
     // The rank line: only for a ship view, while open and not sliding.
     if (viewShip != nullptr)
     {
-        if (m_Expanded != 0 && !CButtonMover::IsActive())
+        if (m_Expanded && !CButtonMover::IsActive())
         {
             m_RankText->ShowAndActivate();
             m_Rank = (float)WatchedObject(m_ViewObject)->GetToughness();
@@ -1994,7 +1994,7 @@ RankDone:
 
         if (m_ScanButton != nullptr)
         {
-            unsigned char hideScan = 1;
+            bool hideScan = true;
             if (!loot && viewShip != nullptr && player != nullptr)
             {
                 CObject* const playerObject = CObjectOfObjRw(player);
@@ -2007,15 +2007,15 @@ RankDone:
                     if (scanner != nullptr &&
                         distance <= scanner->ScannerArch()->CargoScanRange)
                     {
-                        hideScan = 0;
+                        hideScan = false;
                     }
                 }
             }
-            m_ScanButton->SetProperty(WIN_PROP_HIDE, hideScan, 0);
+            m_ScanButton->SetProperty(WIN_PROP_HIDE, hideScan ? 1 : 0, 0);
             CWin3D* const scannerWindow = Win3DFindByName("NN_Scanner");
-            m_ScannerOpen = (scannerWindow != nullptr) ? 1 : 0;
-            m_ScanButton->SetProperty(WIN_PROP_LIT, m_ScannerOpen, 0);
-            if (scannerWindow != nullptr && hideScan != 0)
+            m_ScannerOpen = scannerWindow != nullptr;
+            m_ScanButton->SetProperty(WIN_PROP_LIT, m_ScannerOpen ? 1 : 0, 0);
+            if (scannerWindow != nullptr && hideScan)
             {
                 scannerWindow->ProcessMessage(WIN_MSG_HIDE, 0, 0);
             }
@@ -2065,7 +2065,7 @@ void CHUDTarget::UpdateTradeButton()
         // Within range (or NaN) keeps the request.
         withdraw = distance > s_TradeRange;
     }
-    if (withdraw && (g_TradeRequested != 0 || NNTradeIsOpen()))
+    if (withdraw && (g_TradeRequested || NNTradeIsOpen()))
     {
         WithdrawTrade();
     }
@@ -2315,14 +2315,14 @@ void CHUDTarget::DrawScanSweep()
 {
     // While NN_Scanner is up, a red crosshair sweeps from hardpoint to hardpoint
     // (0.3 s each) and leaves a fading trail of its last ten positions.
-    if (m_ScannerOpen == 0 || m_HardpointCount == 0)
+    if (!m_ScannerOpen || m_HardpointCount == 0)
     {
-        m_SweepRestart = 1;
+        m_SweepRestart = true;
         return;
     }
-    if (m_SweepRestart != 0)
+    if (m_SweepRestart)
     {
-        m_SweepRestart = 0;
+        m_SweepRestart = false;
         NextHardpointScreenPos(&m_SweepFrom);
         NextHardpointScreenPos(&m_SweepTo);
         m_SweepTime = 0.0f;

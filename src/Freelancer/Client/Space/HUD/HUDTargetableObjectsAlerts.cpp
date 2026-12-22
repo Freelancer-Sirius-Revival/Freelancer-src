@@ -321,10 +321,10 @@ void CHUDTargetableObjects::UpdateAimPoint()
     // A marker latches the fire attitude; unless auto-aim is set to 5 (GAME_OPT_PLAYER_GROUP > 0
     // and GAME_OPT_AUTO_AIM == 5), a marker at squared screen distance below 0.001 puts the aim point on its
     // lead position.
-    m_FireAttitudeFlag = 0;
+    m_FireAttitudeFlag = false;
     if (best != nullptr)
     {
-        m_FireAttitudeFlag = 1;
+        m_FireAttitudeFlag = true;
         m_FireAttitude = bestAttitude;
         bool const autoAim5 =
             GetGameOption(GAME_OPT_PLAYER_GROUP) > 0 && GetGameOption(GAME_OPT_AUTO_AIM) == 5;
@@ -404,7 +404,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
         return;
     if (!(timer < (double)m_MissileBlinkPeriod))   // NaN also flips the phase
     {
-        m_MissileBlinkOn = (m_MissileBlinkOn == 0) ? 1 : 0;
+        m_MissileBlinkOn = !m_MissileBlinkOn;
         m_MissileBlinkTimer = 0.0f;
         toggled = true;
     }
@@ -443,9 +443,9 @@ void CHUDTargetableObjects::UpdateMissileAlert()
                 continue;
             nearestSq = (float)distanceSq;
             any = true;
-            if (m_MissileWarned != 0)
+            if (m_MissileWarned)
                 continue;
-            m_MissileWarned = 1;
+            m_MissileWarned = true;
             Archetype::CRootArchetype const* const arch = missile->Cobject()->GetArchetype();
             if (arch != nullptr &&
                 static_cast<Archetype::CMunitionArchetype const*>(arch)->HPType == HP_TYPE_TORPEDO)
@@ -463,9 +463,9 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     // none, the period drops back to 0.1; with one, a flip rings UI_SOUND_INCOMING_MISSILE
     // ("ui_incoming_missile") and the period becomes sqrt(nearestSq) * 0.001, at least 0.1; the
     // unrounded double is compared.
-    uintptr_t const hide = (any && m_MissileBlinkOn == 0) ? 0u : 1u;
+    uintptr_t const hide = (any && !m_MissileBlinkOn) ? 0u : 1u;
     m_MissileAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
-    m_MissileWarned = any ? 1 : 0;
+    m_MissileWarned = any;
     if (!any)
     {
         m_MissileBlinkPeriod = MISSILE_BLINK_MIN_PERIOD;
@@ -494,7 +494,7 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     {
         m_TrailBlinkTimer = 0.0f;
         m_TrailBlinkPeriod = TRAIL_BLINK_PERIOD;
-        m_TrailBlinkOn = (m_TrailBlinkOn == 0) ? 1 : 0;
+        m_TrailBlinkOn = !m_TrailBlinkOn;
     }
 
     // Shown while the player's ship has a behaviour manager whose
@@ -505,7 +505,7 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     {
         IBehaviorManager* const behavior = playerShip->GetBehaviorInterface();
         if (behavior != nullptr && behavior->GetClosestTrailingShip() < TRAIL_ALERT_RANGE &&
-            m_TrailBlinkOn == 0)
+            !m_TrailBlinkOn)
         {
             hide = 0;
         }
@@ -531,16 +531,16 @@ void CHUDTargetableObjects::UpdateLagAlert()
     bool const slow = CDPClient::GetPingDelay() > LAG_ALERT_PING_MS;
     if (CDPClient::GetPingDelay() > LAG_ALERT_SEVERE_PING_MS)
     {
-        m_LagBlinkOn = (m_LagBlinkOn == 0) ? 1 : 0;
+        m_LagBlinkOn = !m_LagBlinkOn;
         uintptr_t const red = reinterpret_cast<uintptr_t>(&g_NNPaletteRed);
         m_LagAlert->SetProperty(STATIC_PROP_COLOURS, red, red);
     }
     else
     {
         uintptr_t const amber = reinterpret_cast<uintptr_t>(&g_NNPaletteAmber);
-        m_LagBlinkOn = 0;
+        m_LagBlinkOn = false;
         m_LagAlert->SetProperty(STATIC_PROP_COLOURS, amber, amber);
     }
-    uintptr_t const hide = (slow && m_LagBlinkOn == 0) ? 0u : 1u;
+    uintptr_t const hide = (slow && !m_LagBlinkOn) ? 0u : 1u;
     m_LagAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
 }

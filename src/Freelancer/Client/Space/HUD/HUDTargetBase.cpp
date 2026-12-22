@@ -591,7 +591,7 @@ int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b)
 
     int left = 0;
     int top = 0;
-    if ((unsigned char)camera->Project(&x, &y, &z, a) != 0)
+    if (camera->Project(&x, &y, &z, a) != 0)
     {
         left = (int)x;
         top = (int)y;
@@ -599,7 +599,7 @@ int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b)
 
     int right = 0;
     int bottom = 0;
-    if ((unsigned char)camera->Project(&x, &y, &z, b) != 0)
+    if (camera->Project(&x, &y, &z, b) != 0)
     {
         right = (int)x;
         bottom = (int)y;
@@ -662,7 +662,7 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
     {
         unsigned type = 0;
         gameobj->GetType(type); // the return value is not looked at
-        if ((type & (OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_LOOT)) != 0 && gameobj->GetWatchListed() != 0)
+        if ((type & (OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_LOOT)) != 0 && gameobj->GetWatchListed())
             return false;
     }
     if (!IsObjectClass(object, CObject::CLASS_SOLAR))
@@ -686,9 +686,9 @@ unsigned HUDWaypointNameIDs(CObject const* object, unsigned name)
     if ((static_cast<CSimple const*>(object)->GetType() & OBJ_WAYPOINT) == 0)
         return name;
     CHUD_Waypoint* const waypoint = CHUD_Waypoint::GetInstance();
-    unsigned char user = 0;
+    bool user = false;
     int index = 0;
-    if (waypoint != nullptr && waypoint->GetWaypointEntry(&user, &index) && user == 0)
+    if (waypoint != nullptr && waypoint->GetWaypointEntry(&user, &index) && !user)
         return IDS_MISSION_WAYPOINT;
     return name;
 }
@@ -788,7 +788,7 @@ namespace
         wcscat(g_NNTextScratchB, count);
     }
 
-    bool HUDCaptionLocationTail(CSimple const* object, HUDWideText* out, int mode)
+    bool HUDCaptionLocationTail(CSimple const* object, HUDWideText* out, HUDCaptionMode mode)
     {
         if (mode == CAPTION_NAME_AND_LOCATION)
         {
@@ -806,7 +806,7 @@ namespace
     // line; a loot-type object (typeBits == OBJ_LOOT) answers only for CAPTION_NAME /
     // CAPTION_NAME_AND_LOCATION and takes the unit count instead of a location.
     bool HUDCaptionPlain(CSimple const* object, unsigned name, unsigned typeBits,
-                         HUDWideText* out, int mode)
+                         HUDWideText* out, HUDCaptionMode mode)
     {
         if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
         {
@@ -1065,7 +1065,7 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
 // Compose the requested caption lines in shared scratch space. For ships, the location
 // line can be the pilot or player name.
 // Retail: 0x004e8100
-bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
+bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMode mode,
                            bool factionShortName)
 {
     wchar_t* const line = g_NNTextScratchB;
@@ -1074,14 +1074,14 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
     unsigned const typeBits = object->GetType();
     unsigned const name = HUDWaypointNameIDs(object, GetObjectIDsName(object));
     line[0] = 0;
-    unsigned char watched = 0;
+    bool watched = false;
     CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), ANY_GAMEOBJ_KIND);
     if (gameobj != nullptr && (typeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
     {
         watched = gameobj->GetWatchListed();
     }
 
-    if (((typeBits & OBJ_MISSION_SATELLITE) != 0 || watched != 0) && name != 0)
+    if (((typeBits & OBJ_MISSION_SATELLITE) != 0 || watched) && name != 0)
     {
         if (mode == CAPTION_NAME || mode == CAPTION_NAME_AND_LOCATION)
         {
@@ -1374,7 +1374,7 @@ void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other)
 }
 
 // Retail: 0x0045a6e0
-int HUDReputationBand(float attitude)
+HUDReputationBandValue HUDReputationBand(float attitude)
 {
     // NaN falls through to REPUTATION_BAND_NEUTRAL.
     if (attitude <= REP_HOSTILE_THRESHOLD)
@@ -1396,9 +1396,9 @@ int HUDReputationBand(float attitude)
 CHUDTargetBase::CHUDTargetBase()
     : m_ViewObject()
     , m_PartCache()
-    , m_SubTargetPickEnabled(0)
+    , m_SubTargetPickEnabled(false)
     , m_ViewPanel(nullptr)
-    , m_Expanded(0)
+    , m_Expanded(false)
 {
     m_ViewCamera.Construct();
     m_SubTargetID = SUBOBJ_ID_NONE;
@@ -1686,7 +1686,7 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     Win3DSetViewport(AsCamera(&m_ViewCamera),
                      __FILE__, __LINE__);
     Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
-    m_SubTargetPickEnabled = 1;
+    m_SubTargetPickEnabled = true;
 }
 
 // Clear hidden parts before reactivating the groups and equipment still on the object.
@@ -1878,7 +1878,7 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
 {
     *outSubID = 0;
     *outCount = 0;
-    if (m_SubTargetPickEnabled == 0)
+    if (!m_SubTargetPickEnabled)
     {
         return 0;
     }
@@ -1978,7 +1978,7 @@ bool CHUDTargetBase::HitTest(Vector const* ray)
         return false;
     }
 
-    if (m_Expanded != 0)
+    if (m_Expanded)
     {
         // The ray scaled to the hit plane's depth, tested against the box around m_HitCenter.
         float const scale = m_HitCenter.z / ray->z;
@@ -2001,7 +2001,7 @@ void CHUDTargetBase::Update()
 {
     CWin3D::Update();
     CButtonMover::Update();
-    if (m_Expanded != 0)
+    if (m_Expanded)
     {
         UpdateSubTargetToolTip();
     }
@@ -2024,7 +2024,7 @@ void CHUDTargetBase::Draw()
         return;
     }
 
-    if (m_Expanded != 0 && !CButtonMover::IsActive())
+    if (m_Expanded && !CButtonMover::IsActive())
     {
         // Visible children (WIN3D_VISIBLE); DrawViewObject right after the view panel.
         for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -2071,11 +2071,11 @@ void CHUDTargetBase::OnMoveFinished()
 {
     // Still collapsed means the opening slide just ended, so un-hide the panel
     // controls.
-    if (m_Expanded == 0)
+    if (!m_Expanded)
     {
         HideExpandedControls(false);
     }
-    m_Expanded = (m_Expanded == 0) ? 1 : 0;
+    m_Expanded = !m_Expanded;
 }
 
 // Retail: 0x004e7e20

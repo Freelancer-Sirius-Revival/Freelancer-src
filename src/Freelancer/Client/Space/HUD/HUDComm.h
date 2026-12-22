@@ -127,7 +127,7 @@ struct CommLine
 {
     unsigned MsgID;
     CVoiceMsg* Msg;
-    unsigned char Acquired; // Msg->Release() is owed; Play never sets it
+    bool Acquired;          // Msg->Release() is owed; Play never sets it
     ISoundSource* Source;
 };
 
@@ -140,10 +140,10 @@ public:
     // dropped, the vector freed, the watcher cleared.
     ~CommVoice();
 
-    // The watcher cleared (when set), m_Static through m_DuckDB zero, m_WatchSpeaker = 1,
-    // m_Positional = 1.
+    // The watcher cleared (when set), m_Static through m_DuckDB zero, m_WatchSpeaker and
+    // m_Positional true.
     void ResetState();
-    // Per line: Msg->Release() when Acquired == 1, the source stopped and
+    // Per line: Msg->Release() when Acquired, the source stopped and
     // released; then the vector emptied.
     void StopLines();
     // The static stopped and released, StopLines, the ducking dropped, then ResetState.
@@ -169,29 +169,29 @@ public:
 
     BaseWatcher const& GetSpeaker() const { return m_Speaker; }
     BaseWatcher& GetSpeaker() { return m_Speaker; }
-    unsigned char IsSpeakerWatched() const { return m_WatchSpeaker; }
+    bool IsSpeakerWatched() const { return m_WatchSpeaker; }
     float GetAttenuation() const { return m_Attenuation; }
     float GetDuckDB() const { return m_DuckDB; }
-    unsigned char IsPositional() const { return m_Positional; }
+    bool IsPositional() const { return m_Positional; }
 
 private:
     // The receiver drives its two channels.
     friend class CHUD_Receiver;
 
     BaseWatcher m_Speaker;          // the sender's CSimple self-watchable
-    unsigned char m_WatchSpeaker;  // 1: busy only while m_Speaker lives
+    bool m_WatchSpeaker;           // busy only while m_Speaker lives
     ISoundSource* m_Static;         // "comm_static_1"
 
 protected:
     float m_Timer;                  // 3 s stand-in when a line fails to start
 
 private:
-    unsigned char m_Ducking;
+    bool m_Ducking;
     // The original has a byte here, always 0, that PlayLine() puts into bit 2 of the play key's
     // flags.
     float m_Attenuation;            // the message's Attenuation
     float m_DuckDB;                 // channel B: g_CommDuck.CurrentDB every frame
-    unsigned char m_Positional;
+    bool m_Positional;
 
 protected:
     // The queued lines and the index of the line playing.
@@ -220,7 +220,7 @@ public:
     // Ambient white, then the corner mesh drawn at each of the four transforms.
     void DrawCorners();
 
-    unsigned char Open;
+    bool Open;
     int Rect[4];                  // screen rect of corners 0 and 3 (ctor 0, 0, 1, 1)
     // The original has 0x10 bytes here that nothing writes or reads.
     Vector WinPos;               // "win_pos" (ctor 0.3, 0.3, -1)
@@ -229,9 +229,9 @@ public:
     float WinSizeY;               // (ctor 0.2)
     float OpenFraction;           // 1 open, 0 closed; nothing animates it
     float FlyTime;                // "fly_time" (ctor 0.5); read by nothing
-    unsigned char OpenRequest;
-    unsigned char CloseRequest;
-    unsigned char StaticFlag;        // "static" (ctor 1)
+    bool OpenRequest;
+    bool CloseRequest;
+    bool StaticFlag;                 // "static" (ctor true)
     CClientMeshHolder Corner;     // "corner" mesh
     Transform CornerXform[4];
 
@@ -248,8 +248,8 @@ public:
     // window's and the voice's destructors.
     ~CommChannel();
 
-    // m_CommText's tree deleted, StopVoice's body, m_Body = null and m_NoPortrait, m_WasBusy
-    // and the CommComplete ids zeroed. The window stays as it is.
+    // m_CommText's tree deleted, StopVoice's body, m_Body = null, m_NoPortrait and m_WasBusy
+    // cleared and the CommComplete ids zeroed. The window stays as it is.
     void Reset();
     // Reset, then Play(msg, false, false, positionalArg) and the message's linger.
     void PlayNoPortrait(CommMessage const* msg, bool positionalArg);
@@ -283,14 +283,14 @@ private:
 
     CommWindow m_Window;
     EngineCharacterBody* m_Body;
-    unsigned char m_NoPortrait;
+    bool m_NoPortrait;
     Matrix m_SpeakerRotate;            // "speaker_rotate"
     Vector m_MaleOffset;               // "male_speaker_offset"
     Vector m_FemaleOffset;             // "female_speaker_offset"
     unsigned m_NameIDs;
     float m_Linger;
     CNNTextControl* m_CommText;          // "CommText"
-    int m_WasBusy;
+    bool m_WasBusy;
     unsigned m_CompleteSender;          // CommComplete's three ids
     unsigned m_CompleteReceiver;
     unsigned m_CompleteMsgID;
@@ -305,8 +305,8 @@ struct CommSlot
     CommInbox* Inbox;
     CommChannel* Channel;
     int Priority;                 // of the message playing
-    unsigned char Active;
-    unsigned char Deferred;      // a conflicting message is waiting
+    bool Active;
+    bool Deferred;               // a conflicting message is waiting
 };
 
 // The [HUD] static_txm noise over Rect, blended by static_blend.

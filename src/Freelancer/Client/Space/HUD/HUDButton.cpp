@@ -50,7 +50,7 @@ CWinButton::CWinButton()
 {
     // The rest pose starts at identity.
     TransformSetIdentity(m_RestPose);
-    m_Hover = 0;
+    m_Hover = false;
     m_SpinAngle = 0.0f;
 }
 
@@ -141,7 +141,7 @@ void CWinButton::Update()
     double const dt = GetClientFrameTimeCapped();
 
     double const delta = dt * SPIN_DEGREES_PER_SECOND;
-    if (m_Hover != 0)
+    if (m_Hover)
     {
         m_SpinAngle = (float)(delta + m_SpinAngle);
     }
@@ -226,14 +226,14 @@ void CWinButton::Draw()
 // Retail: 0x004c9380
 void CWinButton::MouseOver(Vector const* ray)
 {
-    m_Hover = HitTest(ray) ? 1 : 0;
+    m_Hover = HitTest(ray);
 }
 
 // Retail: 0x004c93a0
 void CWinButton::MouseLeave(Vector const* ray)
 {
     (void)ray;
-    m_Hover = 0;
+    m_Hover = false;
 }
 
 // ============================================================================================
@@ -309,7 +309,7 @@ void CHUD_Button::Update()
                           GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0 &&
                           GetGameOption(GAME_OPT_HUD) != 0;
     Flags = (unsigned char)((Flags & ~WIN3D_VISIBLE) | (visible ? WIN3D_VISIBLE : 0));
-    if (m_Hover != 0)
+    if (m_Hover)
         CHUDItem::ShowToolTip();
     CWinButton::Update();
 }

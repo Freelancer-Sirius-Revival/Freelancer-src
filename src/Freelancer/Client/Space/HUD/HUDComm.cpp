@@ -395,11 +395,11 @@ void CommVoice::ResetState()
     }
     m_Static = nullptr;
     m_Timer = 0.0f;
-    m_Ducking = 0;
+    m_Ducking = false;
     m_Attenuation = 0.0f;
     m_DuckDB = 0.0f;
-    m_WatchSpeaker = 1;
-    m_Positional = 1;
+    m_WatchSpeaker = true;
+    m_Positional = true;
 }
 
 void CommVoice::StopStatic()
@@ -418,10 +418,10 @@ void CommVoice::StopLines()
     for (size_t index = 0; index < m_Lines.size(); ++index)
     {
         CommLine& line = m_Lines[index];
-        if (line.Msg != nullptr && line.Acquired == 1)
+        if (line.Msg != nullptr && line.Acquired)
         {
             line.Msg->Release();
-            line.Acquired = 0;
+            line.Acquired = false;
         }
         if (line.Source != nullptr)
         {
@@ -435,11 +435,11 @@ void CommVoice::StopLines()
 
 void CommVoice::DropDucking()
 {
-    if (m_Ducking != 0)
+    if (m_Ducking)
     {
         PopClientSoundDucking();
         g_CommDuck.Release();
-        m_Ducking = 0;
+        m_Ducking = false;
     }
 }
 
@@ -463,7 +463,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     *outReceiver = 0;
     *outLastMsgID = 0;
     m_Attenuation = msg->Attenuation;
-    m_Positional = positionalArg ? 1 : 0;
+    m_Positional = positionalArg;
     // msg->VoiceID must name a loaded voice profile.
     CVoiceProfile* const profile = LookupClientVoice(msg->VoiceID);
     StopLines();
@@ -548,7 +548,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
         CommLine line;
         line.MsgID = msgID;
         line.Msg = voiceMsg;
-        line.Acquired = 0;
+        line.Acquired = false;
         line.Source = nullptr;
         m_Lines.push_back(line);
         lastMsgID = msgID;
@@ -571,7 +571,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
         {
             m_Speaker.Set(watch);
         }
-        m_WatchSpeaker = 1;
+        m_WatchSpeaker = true;
     }
     else
     {
@@ -579,7 +579,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
         {
             m_Speaker.Set(nullptr);
         }
-        m_WatchSpeaker = 0;
+        m_WatchSpeaker = false;
     }
 
     // The first line.
@@ -590,7 +590,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     if (duck)
     {
         PushCommDuck();
-        m_Ducking = 1;
+        m_Ducking = true;
     }
 
     if (!staticSound)
@@ -667,12 +667,12 @@ float CommVoice::Pan(float x, float y, float z)
 // ============================================================================================
 
 CommWindow::CommWindow()
-    : Open(0),
+    : Open(false),
       OpenFraction(0.0f),
       FlyTime(0.5f),
-      OpenRequest(0),
-      CloseRequest(0),
-      StaticFlag(1)
+      OpenRequest(false),
+      CloseRequest(false),
+      StaticFlag(true)
 {
     Rect[0] = 0;
     Rect[1] = 0;
@@ -738,8 +738,8 @@ bool CommWindow::ReadINI(INIReader& reader)
     }
     if (reader.IsValue("static"))
     {
-        // 0 only when equal to zero (NaN sets it).
-        StaticFlag = (reader.GetValueFloat(0) != 0.0f) ? 1 : 0;
+        // False only when equal to zero (NaN sets it).
+        StaticFlag = reader.GetValueFloat(0) != 0.0f;
         return true;
     }
     return false;
@@ -853,11 +853,11 @@ void CommWindow::DrawCorners()
 // Retail: 0x004ca690
 CommChannel::CommChannel()
     : m_Body(nullptr),
-      m_NoPortrait(0),
+      m_NoPortrait(false),
       m_NameIDs(0),
       m_Linger(0.0f),
       m_CommText(nullptr),
-      m_WasBusy(0),
+      m_WasBusy(false),
       m_CompleteSender(0),
       m_CompleteReceiver(0),
       m_CompleteMsgID(0)
@@ -896,8 +896,8 @@ void CommChannel::Reset()
     DropDucking();
     ResetState();
     m_Body = nullptr;
-    m_NoPortrait = 0;
-    m_WasBusy = 0;
+    m_NoPortrait = false;
+    m_WasBusy = false;
     m_CompleteSender = 0;
     m_CompleteReceiver = 0;
     m_CompleteMsgID = 0;
@@ -926,9 +926,9 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
         GetSpeaker().Set(watch);
     }
     m_NameIDs = nameIDs;
-    m_Window.OpenRequest = 1;
-    m_Window.CloseRequest = 0;
-    m_Window.Open = 1;
+    m_Window.OpenRequest = true;
+    m_Window.CloseRequest = false;
+    m_Window.Open = true;
 
     // The head only above detail level 0 (NaN included goes without).
     if ((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0)
@@ -1056,7 +1056,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     else
     {
         m_Body = nullptr;
-        m_NoPortrait = 1;
+        m_NoPortrait = true;
     }
 
     // The caption control.
@@ -1156,7 +1156,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
 bool CommChannel::TickVoice(float dt)
 {
     bool const noLines = m_Lines.empty();
-    if ((IsSpeakerWatched() != 0 && SimpleOfWatchable(GetSpeaker().Target()) == nullptr) || noLines)
+    if ((IsSpeakerWatched() && SimpleOfWatchable(GetSpeaker().Target()) == nullptr) || noLines)
     {
         StopVoice();
     }
@@ -1164,7 +1164,7 @@ bool CommChannel::TickVoice(float dt)
     {
         CommLine* const current = &m_Lines[m_Cursor];
         float panValue = 0.0f;
-        if (!CSpaceApp::GetScriptCameraLatch() && IsPositional() == 1)
+        if (!CSpaceApp::GetScriptCameraLatch() && IsPositional())
         {
             ICamera* const listener = GetClientSoundListenerObject();
             CSimple const* const speakerSimple = SimpleOfWatchable(GetSpeaker().Target());
@@ -1217,8 +1217,8 @@ bool CommChannel::TickVoice(float dt)
         }
     }
 
-    bool busy = m_Window.Open != 0 && m_Window.CloseRequest == 0;
-    if (IsSpeakerWatched() == 0 || SimpleOfWatchable(GetSpeaker().Target()) != nullptr)
+    bool busy = m_Window.Open && !m_Window.CloseRequest;
+    if (!IsSpeakerWatched() || SimpleOfWatchable(GetSpeaker().Target()) != nullptr)
     {
         busy = true;
     }
@@ -1231,11 +1231,11 @@ bool CommChannel::TickVoice(float dt)
         busy = m_Linger > 0.0f;
     }
     bool const finished = !busy;
-    if (m_WasBusy == 1)
+    if (m_WasBusy)
     {
         if (!busy)
         {
-            m_WasBusy = 0;
+            m_WasBusy = false;
             if (SinglePlayer() || s_ReportCompleteInMultiplayer)
             {
                 g_Server->CommComplete(m_CompleteSender, m_CompleteReceiver, m_CompleteMsgID,
@@ -1245,15 +1245,15 @@ bool CommChannel::TickVoice(float dt)
     }
     else if (busy)
     {
-        m_WasBusy = 1;
+        m_WasBusy = true;
     }
     return finished;
 }
 
 void CommChannel::CloseWindow()
 {
-    m_Window.OpenRequest = 0;
-    m_Window.CloseRequest = 1;
+    m_Window.OpenRequest = false;
+    m_Window.CloseRequest = true;
     m_Body = nullptr;
     if (m_CommText != nullptr)
     {
@@ -1265,21 +1265,21 @@ void CommChannel::CloseWindow()
 // Retail: 0x004cc140
 void CommChannel::WindowTick(float dt, CGameCamera* cam)
 {
-    if (m_Window.Open == 0)
+    if (!m_Window.Open)
     {
         return;
     }
-    if (m_Window.OpenRequest != 0)
+    if (m_Window.OpenRequest)
     {
         m_Window.OpenFraction = 1.0f;
-        m_Window.OpenRequest = 0;
-        m_Window.Open = 1;
+        m_Window.OpenRequest = false;
+        m_Window.Open = true;
     }
-    else if (m_Window.CloseRequest != 0)
+    else if (m_Window.CloseRequest)
     {
         m_Window.OpenFraction = 0.0f;
-        m_Window.CloseRequest = 0;
-        m_Window.Open = 0;
+        m_Window.CloseRequest = false;
+        m_Window.Open = false;
     }
     m_Window.Layout(AsCamera(Win3DGetCamera()));
 
@@ -1291,7 +1291,7 @@ void CommChannel::WindowTick(float dt, CGameCamera* cam)
     int viewRect[4] = {screen[0], screen[1], screen[2], screen[3]};
     cam->SetViewportEx(viewRect, 1);
 
-    if (m_Window.Open == 0)
+    if (!m_Window.Open)
     {
         return;
     }
@@ -1307,8 +1307,8 @@ void CommChannel::WindowTick(float dt, CGameCamera* cam)
             remaining = (float)remainingExact;
         } while (remainingExact > 0.0);
     }
-    if (IsSpeakerWatched() != 0 && SimpleOfWatchable(GetSpeaker().Target()) == nullptr && m_Window.Open != 0 &&
-        m_Window.CloseRequest == 0)
+    if (IsSpeakerWatched() && SimpleOfWatchable(GetSpeaker().Target()) == nullptr && m_Window.Open &&
+        !m_Window.CloseRequest)
     {
         CloseWindow();
     }
@@ -1317,7 +1317,7 @@ void CommChannel::WindowTick(float dt, CGameCamera* cam)
 // Retail: 0x004cc2c0
 void CommChannel::Cancel()
 {
-    if (m_Window.Open != 0 && m_Window.CloseRequest == 0)
+    if (m_Window.Open && !m_Window.CloseRequest)
     {
         CloseWindow();
     }
@@ -1408,7 +1408,7 @@ void CommChannel::DrawPortrait(CGameCamera* cam, CEngineLight* light, RpTextureH
     Win3DEnable(WIN3D_CULL_FACE);
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthFunc(D3DCMP_LESSEQUAL);
-    Win3DSetDepthWrite(1);
+    Win3DSetDepthWrite(true);
 
     if (m_Body != nullptr && m_Body->GetDeformable() != nullptr)
     {
@@ -1491,8 +1491,8 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     m_PlayerSlot.Inbox = nullptr;
     m_PlayerSlot.Channel = nullptr;
     m_PlayerSlot.Priority = 0;
-    m_PlayerSlot.Active = 0;
-    m_PlayerSlot.Deferred = 0;
+    m_PlayerSlot.Active = false;
+    m_PlayerSlot.Deferred = false;
     m_OtherSlot = m_PlayerSlot;
     // Zero until the ini sets them.
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
@@ -1641,8 +1641,8 @@ void CHUD_Receiver::UpdateInactive()
 // Retail: 0x004cd9d0
 void CHUD_Receiver::Update()
 {
-    if (m_PlayerChannel.m_Window.Open != 0 &&
-        (!((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0) || m_PlayerChannel.m_NoPortrait == 1))
+    if (m_PlayerChannel.m_Window.Open &&
+        (!((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0) || m_PlayerChannel.m_NoPortrait))
     {
         m_LowEndCommButton->ShowAndActivate();
     }
@@ -1700,7 +1700,7 @@ void CHUD_Receiver::Draw()
     }
     RpTextureHandle* const backdropTexture = m_Backdrop.GetGPUHandle(0);
     CEngineLight* const portraitLight = m_Light;
-    if (m_PlayerChannel.m_Window.Open != 0)
+    if (m_PlayerChannel.m_Window.Open)
     {
         m_PlayerChannel.DrawFrame();
         if ((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0)
@@ -1715,7 +1715,7 @@ void CHUD_Receiver::Draw()
             m_PlayerChannel.m_Window.DrawCorners();
             Win3DSetOrtho2D();
             Win3DDisable(WIN3D_CULL_FACE);
-            if (m_PlayerChannel.m_Window.StaticFlag != 0)
+            if (m_PlayerChannel.m_Window.StaticFlag)
             {
                 CommDrawStatic(m_PlayerChannel.m_Window.Rect);
             }
@@ -1770,7 +1770,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     if (finished)
     {
         slot->Priority = 0;
-        slot->Active = 0;
+        slot->Active = false;
     }
     CommMessage head;
     if (!slot->Inbox->Peek(&head))
@@ -1782,7 +1782,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     // A negative-priority head drops itself when something higher is
     // playing.
     bool droppedFlag = false;
-    if (best < 0 && slot->Active != 0 && best < slot->Priority)
+    if (best < 0 && slot->Active && best < slot->Priority)
     {
         CommMessage dropped;
         slot->Inbox->Pop(&dropped);
@@ -1791,7 +1791,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
         CommCancelled(&dropped);
     }
     // A negative-priority message playing is cut by anything above it.
-    if (slot->Active != 0 && slot->Priority < 0 && best > slot->Priority)
+    if (slot->Active && slot->Priority < 0 && best > slot->Priority)
     {
         slot->Channel->Cancel();
     }
@@ -1803,13 +1803,13 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     {
         slot->Inbox->Pop(&head); // into the peek record
         Dispatch(slot, &head);
-        slot->Deferred = 0;
+        slot->Deferred = false;
     }
     else if (best > g_CommConflictPriorityCutoff)
     {
-        if (slot->Deferred == 0)
+        if (!slot->Deferred)
         {
-            slot->Deferred = 1;
+            slot->Deferred = true;
         }
     }
     else
@@ -1908,7 +1908,7 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
 
     // The priority of what is about to play.
     slot->Priority = MaxVoicePriority(msg);
-    slot->Active = 1;
+    slot->Active = true;
 
     if (!IsPlayerObjRwID(msg->Receiver) && !IsPlayerObjRwID(msg->Sender))
     {
@@ -1980,14 +1980,14 @@ bool HUDCommIsWatchedObjectID(unsigned objectID)
 // Retail: 0x004cc8d0
 bool HUDCommIsWindowOpen()
 {
-    // The window byte, masked while the letterbox is up.
+    // The window's Open, masked while the letterbox is up.
     CHUD_Receiver const* const instance = s_HUDCommInstance;
     if (instance == nullptr)
     {
         return false;
     }
-    unsigned char const open = instance->GetPlayerChannel().GetWindow().Open;
-    return !IsLetterboxVisible() && open != 0;
+    bool const open = instance->GetPlayerChannel().GetWindow().Open;
+    return !IsLetterboxVisible() && open;
 }
 
 // Retail: 0x004cc900

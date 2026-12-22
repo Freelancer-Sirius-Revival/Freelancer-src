@@ -369,9 +369,9 @@ CHUDTargetableObjects* g_HUDTargetableObjects = nullptr;
 CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
 {
     std::memset(&m_WaypointRecord, 0, sizeof(m_WaypointRecord));
-    m_WaypointRecord.Valid = 1;
+    m_WaypointRecord.Valid = true;
     std::memset(&m_BestPathRecord, 0, sizeof(m_BestPathRecord));
-    m_BestPathRecord.Valid = 1;
+    m_BestPathRecord.Valid = true;
     m_HotIndex = 0;
     m_HotScreenRadius = 0.0f;
     m_RayHit.Object = nullptr;
@@ -398,8 +398,8 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     CWin3D::SetName("Targetable_Objects");
     ClassName = "Targetable_Objects";
 
-    m_WaypointRecord.IsWaypoint = 1;
-    m_BestPathRecord.IsBestPath = 1;
+    m_WaypointRecord.IsWaypoint = true;
+    m_BestPathRecord.IsBestPath = true;
     m_Scanner = nullptr;
     m_ScanEntries = nullptr;
     m_RayObject = nullptr;
@@ -407,14 +407,14 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_BestPathRecord.TypeFlags = OBJ_WAYPOINT;
     m_MissileBlinkTimer = MISSILE_BLINK_MIN_PERIOD;
     m_MissileBlinkPeriod = MISSILE_BLINK_MIN_PERIOD;
-    m_MissileBlinkOn = 1;
+    m_MissileBlinkOn = true;
     m_TrailBlinkTimer = TRAIL_BLINK_PERIOD;
     m_TrailBlinkPeriod = TRAIL_BLINK_PERIOD;
-    m_TrailBlinkOn = 1;
+    m_TrailBlinkOn = true;
     m_RadiationBlinkTimer = RADIATION_BLINK_SECONDS;
-    m_RadiationBlinkOn = 1;
+    m_RadiationBlinkOn = true;
     m_LagTimer = LAG_CHECK_SECONDS;
-    m_LagBlinkOn = 0;
+    m_LagBlinkOn = false;
     m_PickSubObjID = SUBOBJ_ID_NONE;
     m_PickID = 0;
 
@@ -501,7 +501,7 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_ReticleShieldsRect.Top = extents.Values[2];
 
     // The ButtonMontage tiles.
-    m_MissileWarned = 0;
+    m_MissileWarned = false;
     m_CurrentTargetCorner = FindButtonMontageTile(std::string("CurrentTargetCorner"));
     m_CurrentTargetHat = FindButtonMontageTile(std::string("CurrentTargetHat"));
     m_WaypointTarget = FindButtonMontageTile(std::string("WaypointTarget"));
@@ -540,11 +540,11 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*reader*/)
     m_AimPoint.z = 0.0f;
     m_AimPoint.y = 0.0f;
     m_AimPoint.x = 0.0f;
-    m_FireAttitudeFlag = 0;
+    m_FireAttitudeFlag = false;
     m_FireAttitude = ATTITUDE_NEUTRAL;
     m_LastTargetID = 0;
     m_SelectPulse = 0.0f;
-    m_PickPending = 0;
+    m_PickPending = false;
 }
 
 // Retail: 0x004ea7b0
@@ -642,17 +642,17 @@ bool CHUDTargetableObjects::OnEvent(unsigned msgID)
     // A key-down record re-picks quietly and remembers the result.
     if (HUDCommandRecord()->KeyDown != 0)
     {
-        m_PickPending = PickUnderCursor(true) ? 1 : 0;
+        m_PickPending = PickUnderCursor(true);
         return false;
     }
     if (HUDCommandRecord()->DoubleClick != 0)
         return false;
 
-    if (m_PickID == 0 && m_PickPending == 0)
+    if (m_PickID == 0 && !m_PickPending)
         PickUnderCursor(false);
 
     // "Select target" for the picked object.
-    m_PickPending = 0;
+    m_PickPending = false;
     if (m_PickID == 0)
         return false;
     SpaceSendSetTarget(m_PickID, m_PickSubObjID);
@@ -763,8 +763,8 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
 // system. A waypoint on an object takes that object's position and radius.
 void CHUDTargetableObjects::UpdateNavWaypointRecord()
 {
-    m_WaypointRecord.OnScreen = 0;
-    m_WaypointRecord.Valid = 0;
+    m_WaypointRecord.OnScreen = false;
+    m_WaypointRecord.Valid = false;
     m_WaypointRecord.ObjectID = 0;
     if (GetPlayerWaypointCount() <= 0)
         return;
@@ -786,10 +786,10 @@ void CHUDTargetableObjects::UpdateNavWaypointRecord()
         }
     }
     m_WaypointRecord.World = pos;
-    m_WaypointRecord.Valid = 1;
+    m_WaypointRecord.Valid = true;
     m_WaypointRecord.OnScreen =
         ProjectContact(&pos, radius, &m_WaypointRecord.Screen, &m_WaypointRecord.ScreenRadius,
-                       &m_WaypointRecord.Distance) ? 1 : 0;
+                       &m_WaypointRecord.Distance);
     // Only an ordered < WAYPOINT_MIN_SCREEN_RADIUS is raised; NaN stays.
     if (m_WaypointRecord.ScreenRadius < WAYPOINT_MIN_SCREEN_RADIUS)
         m_WaypointRecord.ScreenRadius = WAYPOINT_MIN_SCREEN_RADIUS;
@@ -799,8 +799,8 @@ void CHUDTargetableObjects::UpdateNavWaypointRecord()
 // resolves to a position in the current system.
 void CHUDTargetableObjects::UpdateBestPathRecord()
 {
-    m_BestPathRecord.OnScreen = 0;
-    m_BestPathRecord.Valid = 0;
+    m_BestPathRecord.OnScreen = false;
+    m_BestPathRecord.Valid = false;
     m_BestPathRecord.ObjectID = 0;
     if (BestPathGetWaypointCount() <= 0)
         return;
@@ -813,12 +813,12 @@ void CHUDTargetableObjects::UpdateBestPathRecord()
     if (!waypoint->ResolvePosition(&pos, &system) || system != GetPlayerStarSystemID())
         return;
     m_BestPathRecord.World = pos;
-    m_BestPathRecord.Valid = 1;
+    m_BestPathRecord.Valid = true;
     IObjRW* const object = waypoint->ResolveObject();
     m_BestPathRecord.ObjectID = (object != nullptr) ? object->GetID() : 0;
     m_BestPathRecord.OnScreen =
         ProjectContact(&pos, WAYPOINT_RADIUS, &m_BestPathRecord.Screen, &m_BestPathRecord.ScreenRadius,
-                       &m_BestPathRecord.Distance) ? 1 : 0;
+                       &m_BestPathRecord.Distance);
     if (m_BestPathRecord.ScreenRadius < WAYPOINT_MIN_SCREEN_RADIUS)
         m_BestPathRecord.ScreenRadius = WAYPOINT_MIN_SCREEN_RADIUS;
 }
@@ -871,20 +871,20 @@ void CHUDTargetableObjects::RebuildContacts()
 
         HUDContactRecord blank;
         std::memset(&blank, 0, sizeof(blank));
-        blank.Valid = 1;
+        blank.Valid = true;
         m_Contacts.push_back(blank);
         HUDContactRecord& record = m_Contacts.back();
         record.TypeFlags = 0;
-        record.Hot = 0;
-        record.WatchListed = 0;
+        record.Hot = false;
+        record.WatchListed = false;
         if (playerShip == nullptr)
             continue;
 
         record.World = object->GetPosition();
         record.IsBestPath =
-            (m_BestPathRecord.Valid != 0 && object->GetID() == m_BestPathRecord.ObjectID) ? 1 : 0;
+            m_BestPathRecord.Valid && object->GetID() == m_BestPathRecord.ObjectID;
         record.IsWaypoint =
-            (m_WaypointRecord.Valid != 0 && object->GetID() == m_WaypointRecord.ObjectID) ? 1 : 0;
+            m_WaypointRecord.Valid && object->GetID() == m_WaypointRecord.ObjectID;
         record.ObjectID = object->GetID();
 
         unsigned type = 0;
@@ -894,12 +894,12 @@ void CHUDTargetableObjects::RebuildContacts()
         if (target != nullptr && IsObjectClass(target, CObject::CLASS_SHIP) &&
             static_cast<CShip const*>(target)->IsPlayer())
         {
-            record.PlayerShip = 1;
+            record.PlayerShip = true;
         }
         if (!s_MarkObjects || (type & (OBJ_NON_TARGETABLE | OBJ_ASTEROID)) != 0)
             continue;
 
-        // The client gameobj's watch-listed byte, looked up in the bucket of the type (ships,
+        // Whether the client gameobj is watch-listed, looked up in the bucket of the type (ships,
         // solars, loot).
         int kind = (int)ClientGameobjKind::NONE;
         if ((type & OBJ_SHIP_MASK) != 0)
@@ -924,7 +924,7 @@ void CHUDTargetableObjects::RebuildContacts()
         if (!ProjectContact(&center, radius, &screen, &screenRadius, &distance))
         {
             record.TypeFlags = type;
-            record.OnScreen = 0;
+            record.OnScreen = false;
             record.Distance = distance;
             continue;
         }
@@ -933,7 +933,7 @@ void CHUDTargetableObjects::RebuildContacts()
         record.Screen = screen;
         record.ScreenRadius = screenRadius;
         record.Distance = distance;
-        record.OnScreen = 1;
+        record.OnScreen = true;
 
         // The cursor inside the bracket box, edges included; the edges are computed in double.
         double const mouseX = (double)cursorX;
@@ -976,7 +976,7 @@ void CHUDTargetableObjects::RebuildContacts()
     // The scan index is also the record index (see the loop above).
     if (m_HotIndex >= 0)
     {
-        m_Contacts.data()[m_HotIndex].Hot = 1;
+        m_Contacts.data()[m_HotIndex].Hot = true;
         return;
     }
 
@@ -1037,7 +1037,7 @@ void CHUDTargetableObjects::RebuildContacts()
         if (object->GetID() == pickObjectID)
         {
             m_HotIndex = index;
-            m_Contacts.data()[index].Hot = 1;
+            m_Contacts.data()[index].Hot = true;
             return;
         }
     }
@@ -1074,7 +1074,7 @@ namespace
             NNToolTipFeedHover(info);
             return;
         }
-        int const mode = (object->GetOwnerPlayer() == 0) ? CAPTION_NAME_AND_LOCATION : CAPTION_LOCATION;
+        HUDCaptionMode const mode = (object->GetOwnerPlayer() == 0) ? CAPTION_NAME_AND_LOCATION : CAPTION_LOCATION;
         if (!HUDBuildObjectCaption(object, &info->Caption, mode, true))
         {
             return;
@@ -1146,9 +1146,9 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
     if (NotBelow(radiationTimer, RADIATION_BLINK_SECONDS))
     {
         m_RadiationBlinkTimer = (float)(radiationTimer - (double)RADIATION_BLINK_SECONDS);
-        m_RadiationBlinkOn = (m_RadiationBlinkOn == 0) ? 1 : 0;
+        m_RadiationBlinkOn = !m_RadiationBlinkOn;
         uintptr_t const hide =
-            (IsHUDRadiationZoneWarningOn() && m_RadiationBlinkOn == 0) ? 0u : 1u;
+            (IsHUDRadiationZoneWarningOn() && !m_RadiationBlinkOn) ? 0u : 1u;
         m_RadiationAlert->SetProperty(WIN_PROP_HIDE, hide, 0);
     }
 
@@ -1265,9 +1265,9 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
                 MouseSetCursor("neutral", false);
             else if (attitude == ATTITUDE_FRIENDLY)
                 MouseSetCursor("friendly", false);
-            fireCursor = m_FireAttitudeFlag != 0;
+            fireCursor = m_FireAttitudeFlag;
         }
-        else if (m_FireAttitudeFlag != 0)
+        else if (m_FireAttitudeFlag)
         {
             fireCursor = true;
         }
@@ -1292,7 +1292,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*camera*/, float /*deltaSecond
     else if (player == nullptr && hover == nullptr)
     {
         // No player and no control under the cursor.
-        if (m_FireAttitudeFlag != 0)
+        if (m_FireAttitudeFlag)
         {
             if (m_FireAttitude == ATTITUDE_HOSTILE)
                 MouseSetCursor("fire", false);
@@ -1526,7 +1526,7 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
     }
 
     // The side marks.
-    if (record->PlayerShip != 0)
+    if (record->PlayerShip)
     {
         // Watch-listed, they are blue.
         if (watchListed)
@@ -1636,7 +1636,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
             continue;
         if (contact->GetID() == targetID)
             continue;
-        if (record.IsBestPath != 0)
+        if (record.IsBestPath)
             continue;
 
         // The idle cyan; with the player in ObjDB bucket 1 its reputation colour
@@ -1658,7 +1658,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
         if (lootFlag != 0)
             color = {0xff, 0xff, 0xff, 0xff};
 
-        if (record.Hot != 0)
+        if (record.Hot)
         {
             // The contact under the mouse pulses, unless picking is blocked.
             if (!HUDIsMousePickBlocked())
@@ -1690,14 +1690,14 @@ void CHUDTargetableObjects::DrawContactMarkers()
         }
 
         // The bracket for ships and loot, the best-path object and watch-listed objects.
-        if ((typeFlags & (OBJ_SHIP_MASK | OBJ_LOOT)) != 0 || record.IsBestPath != 0 || record.WatchListed != 0)
-            DrawContactBracket(&record, color, hostile, record.WatchListed != 0);
+        if ((typeFlags & (OBJ_SHIP_MASK | OBJ_LOOT)) != 0 || record.IsBestPath || record.WatchListed)
+            DrawContactBracket(&record, color, hostile, record.WatchListed);
 
         // An on-screen contact the ship may lead: a ship only when hostile; a guided munition
         // only when its own target is the player; a mine always; and only when
         // CShip::GetTgtLeadFirePos finds a position. CONTACT_LEAD_MARKS_ALL also takes the other
         // ships and every other object, CONTACT_LEAD_MARKS_MISSILES_ONLY no ship and no mine.
-        if (record.OnScreen == 0)
+        if (!record.OnScreen)
             continue;
         if ((typeFlags & OBJ_SHIP_MASK) != 0)
         {
@@ -1891,14 +1891,14 @@ void CHUDTargetableObjects::DrawTargetReticle()
             m_SelectPulse = 0.0f;
             m_LastTargetID = targetID;
         }
-        if (m_WaypointRecord.Valid != 0 &&
+        if (m_WaypointRecord.Valid &&
             SameWorldPosition(target->GetPosition(), m_WaypointRecord.World))
         {
             waypointDone = true;
             targetSeen = true;
             targetIsWaypoint = true;
         }
-        if (m_BestPathRecord.Valid != 0 &&
+        if (m_BestPathRecord.Valid &&
             SameWorldPosition(target->GetPosition(), m_BestPathRecord.World))
         {
             targetIsBestPath = true;
@@ -1913,9 +1913,9 @@ void CHUDTargetableObjects::DrawTargetReticle()
 
     // The nav waypoint (unless it is the target): on screen its violet diamond and label 1.1
     // radii above, else its edge arrow.
-    if (!waypointDone && m_WaypointRecord.Valid != 0)
+    if (!waypointDone && m_WaypointRecord.Valid)
     {
-        if (m_WaypointRecord.OnScreen != 0)
+        if (m_WaypointRecord.OnScreen)
         {
             DrawWaypointMarker(&m_WaypointRecord, g_NNPaletteViolet);
             double const labelY = (double)m_WaypointRecord.Screen.y -
@@ -1931,9 +1931,9 @@ void CHUDTargetableObjects::DrawTargetReticle()
     }
 
     // The best-path waypoint the same way (unless it is the target).
-    if (!targetIsBestPath && m_BestPathRecord.Valid != 0)
+    if (!targetIsBestPath && m_BestPathRecord.Valid)
     {
-        if (m_BestPathRecord.OnScreen != 0)
+        if (m_BestPathRecord.OnScreen)
         {
             DrawWaypointMarker(&m_BestPathRecord, g_NNPaletteViolet);
             double const labelY = (double)m_BestPathRecord.Screen.y -
@@ -1962,7 +1962,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
             targetSeen = true;
 
         // Off screen, its edge arrow (the id is compared again).
-        if (record.OnScreen == 0)
+        if (!record.OnScreen)
         {
             DrawOffScreenContact(contact, &record, contact->GetID() == targetID);
             continue;
@@ -1977,7 +1977,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
 
         // A player ship nearer than s_PlayerNameDistance (ordered "below" only) gets its name
         // label 2 pixels above its bracket.
-        if (record.PlayerShip == 0)
+        if (!record.PlayerShip)
             continue;
         if (!(record.Distance < s_PlayerNameDistance))
             continue;
@@ -2000,7 +2000,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
         return;
     }
 
-    // A fresh record for the ship's target; the watch-list byte only for solars, ships and loot.
+    // A fresh record for the ship's target; WatchListed only for solars, ships and loot.
     IObjRW* const shipTarget = playerShip->GetTarget();
     if (shipTarget == nullptr)
     {
@@ -2009,7 +2009,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     }
     HUDContactRecord targetRecord;
     std::memset(&targetRecord, 0, sizeof(targetRecord));
-    targetRecord.Valid = 1;
+    targetRecord.Valid = true;
     shipTarget->GetType(targetRecord.TypeFlags);
     targetRecord.World = shipTarget->GetPosition();
     if ((targetRecord.TypeFlags & (OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_LOOT)) != 0)
@@ -2023,7 +2023,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
         IsObjectClass(targetObject, CObject::CLASS_SHIP) &&
         static_cast<CShip const*>(targetObject)->IsPlayer())
     {
-        targetRecord.PlayerShip = 1;
+        targetRecord.PlayerShip = true;
     }
 
     // The screen radius and distance land in locals that are copied into the record only on the
@@ -2044,12 +2044,12 @@ void CHUDTargetableObjects::DrawTargetReticle()
         targetRecord.ScreenRadius = projectedRadius;
     }
     targetRecord.Distance = distance;
-    targetRecord.IsBestPath = (unsigned char)(
-        (m_BestPathRecord.Valid != 0 &&
-         SameWorldPosition(shipTarget->GetPosition(), m_BestPathRecord.World)) ? 1 : 0);
-    targetRecord.IsWaypoint = (unsigned char)(
-        (m_WaypointRecord.Valid != 0 &&
-         SameWorldPosition(shipTarget->GetPosition(), m_WaypointRecord.World)) ? 1 : 0);
+    targetRecord.IsBestPath =
+        m_BestPathRecord.Valid &&
+        SameWorldPosition(shipTarget->GetPosition(), m_BestPathRecord.World);
+    targetRecord.IsWaypoint =
+        m_WaypointRecord.Valid &&
+        SameWorldPosition(shipTarget->GetPosition(), m_WaypointRecord.World);
     if (onScreen)
         DrawOnScreenTarget(shipTarget, &targetRecord);
     else
@@ -2274,7 +2274,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     }
     IObjRW* const player = GetPlayerObjRW();
     bool const watched = HUDCommIsWatchedObjectID(object->GetID());
-    bool const hat = record->WatchListed != 0 || record->IsBestPath != 0;
+    bool const hat = record->WatchListed || record->IsBestPath;
 
     // The reticle scale from the bracket size; the corner and hat offsets at rest.
     float scale = (float)(
@@ -2331,7 +2331,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
     // watches is amber over either.
     bool const waypoint = (typeBits & OBJ_WAYPOINT) != 0;
     ColorRGBA8 color;
-    if (waypoint || record->IsBestPath != 0)
+    if (waypoint || record->IsBestPath)
     {
         color = g_NNPaletteViolet;
     }
@@ -2447,7 +2447,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
             p, (float)(reticleHeight * (double)0.8f * (double)scale +
                                   (double)p.y));
         DrawReticleLabel(m_ReticleRangeText,
-                         (record->IsWaypoint != 0) ? &m_WaypointLabel : &m_BestPathLabel, captionPoint);
+                         record->IsWaypoint ? &m_WaypointLabel : &m_BestPathLabel, captionPoint);
         return;
     }
 
@@ -2577,7 +2577,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
         // ring or a jump gate; HUDBuildObjectCaption without the short name.
         bool const docked = IsObjectClass(simple, CObject::CLASS_EQ_OBJ) &&
                              static_cast<CEqObj const*>(simple)->GetBase() != 0;
-        int const mode =
+        HUDCaptionMode const mode =
             (ship != nullptr || docked || tradeLaneRing || jumpGate) ? CAPTION_LOCATION : CAPTION_NAME;
         if (HUDBuildObjectCaption(simple, &caption, mode, false))
         {
@@ -2668,7 +2668,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
 
     // The best-path object also gets the best-path caption, at (0.2 + 0.5) of the height or,
     // for the waypoint's object, at the height.
-    if (record->IsBestPath != 0)
+    if (record->IsBestPath)
     {
         float bestPathY;
         if (!waypointObject)

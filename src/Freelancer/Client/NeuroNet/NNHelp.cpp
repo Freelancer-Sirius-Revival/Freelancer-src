@@ -818,11 +818,11 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         // route's shows its marker.
         if ((typeBits & OBJ_WAYPOINT) != 0)
         {
-            unsigned char userWaypoint = 0;
+            bool userWaypoint = false;
             int waypointIndex = 0;
             if (CHUD_Waypoint::GetInstance()->GetWaypointEntry(&userWaypoint, &waypointIndex))
             {
-                if (userWaypoint != 0)
+                if (userWaypoint)
                 {
                     GetIDsStringWWithRawFallback((unsigned)s_PlayerWaypointLabelIDs, g_NNTextScratchA,
                                                  capacity);

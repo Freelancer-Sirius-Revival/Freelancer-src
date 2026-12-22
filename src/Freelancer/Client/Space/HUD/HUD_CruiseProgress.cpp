@@ -42,7 +42,7 @@ namespace
 // Retail: 0x004d5bd0
 CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*reader*/)
     : m_CruiseProgressText(nullptr)
-    , m_Charging(0)
+    , m_Charging(false)
 {
     // Create(nullptr, nullptr) is a direct (non-virtual) call.
     m_ChargingCaption[0] = 0;
@@ -150,7 +150,7 @@ void CHUD_CruiseProgress::Draw()
     // No cruise (or no charge text) -- the latch drops, nothing is drawn.
     if (!s_ShowChargeText || !engine->IsCruiseEngaged())
     {
-        m_Charging = 0;
+        m_Charging = false;
         return;
     }
 
@@ -171,7 +171,7 @@ void CHUD_CruiseProgress::Draw()
     if (ratio < 0.0f)
     {
         // The countdown before the charge starts.
-        m_Charging = 0;
+        m_Charging = false;
         text->SetCachedDraw(0, 0);
         text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), 1);
         int const seconds = (int)ceil(-(double)elapsed);
@@ -188,8 +188,8 @@ void CHUD_CruiseProgress::Draw()
         return;
 
     // The charge percentage.
-    text->SetCachedDraw(1, (unsigned char)(m_Charging == 0));
-    m_Charging = 1;
+    text->SetCachedDraw(1, m_Charging ? 0 : 1);
+    m_Charging = true;
     text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteCyan), 1);
     // Rounded to the nearest percent: x100, +0.5, truncated.
     int const percent = (int)((double)ratio * 100.0 + 0.5);

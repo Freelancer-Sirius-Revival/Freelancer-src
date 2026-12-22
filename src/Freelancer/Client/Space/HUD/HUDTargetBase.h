@@ -167,10 +167,10 @@ CShip* HUDShipOfObjRw(IObjRW* objRw);
 // >= 0.6 green, otherwise -- or when the query fails -- white.
 void HUDReputationColor(ColorRGBA8* outColour, IObjRW* player, IObjRW* other);
 
-// The band of a reputation attitude (HUDReputationBandValue): REPUTATION_BAND_HOSTILE at or
+// The band of a reputation attitude: REPUTATION_BAND_HOSTILE at or
 // below -0.6, REPUTATION_BAND_LEANING_HOSTILE at or below -0.2, REPUTATION_BAND_FRIEND at or
 // above 0.6, REPUTATION_BAND_LEANING_FRIEND above 0.2, otherwise REPUTATION_BAND_NEUTRAL.
-int HUDReputationBand(float attitude);
+HUDReputationBandValue HUDReputationBand(float attitude);
 
 // True for a solar the player has not visited. False when the object's client gameobj is
 // watch-listed with a solar, ship or loot type, or when the object is not a solar; otherwise
@@ -247,7 +247,7 @@ enum HUDCaptionMode : int
 // the trade-lane "A->B", the ids_name for a jump gate, trade-lane ring or jump hole, or the
 // system name, IDS_SYSTEM_COMMA and the nav-map sector. Built in g_NNTextScratchB with
 // g_NNTextScratchA as scratch.
-bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
+bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, HUDCaptionMode mode,
                            bool factionShortName);
 
 // -------------------------------------------------------------------------------------------
@@ -302,7 +302,7 @@ protected:
     // the camera stands m_ViewRadius * 1.1 / tan(35) from the object's centre, either along the
     // player-ship -> object direction (GetDirectionMatrix; four times as far for loot) or, with
     // fixedOrbit, along the object's own z axis turned -90 degrees about x. Then
-    // Win3DSetViewport, the perspective, and m_SubTargetPickEnabled = 1.
+    // Win3DSetViewport, the perspective, and m_SubTargetPickEnabled = true.
     void SetupViewCamera(bool fixedOrbit, float screenShift);
 
     // Recolour the part cache for the damage view: clear the active flag of the hidden
@@ -331,7 +331,7 @@ protected:
     CObject* GetViewCObject() const;
 
 public:
-    unsigned char GetExpanded() const { return m_Expanded; }
+    bool GetExpanded() const { return m_Expanded; }
 
 protected:
     // Picking and cycling skip the shield. The wireframe includes it.
@@ -346,13 +346,13 @@ protected:
     PartCache m_PartCache;
     unsigned short m_SubTargetID;
     CGameCamera m_ViewCamera;
-    unsigned char m_SubTargetPickEnabled;
+    bool m_SubTargetPickEnabled;
     Vector m_HitCenter;                 // derived ctors (CHUDTarget {-0.387, -0.29, -1})
     float m_HitHalfWidth;                // CHUDTarget 0.11
     float m_HitHalfHeight;               // CHUDTarget 0.11
     CWinControl* m_ToggleButton;          // SetProperty(WIN_NOTIFY_CLICK, this) -> ToggleExpanded
     CWinControl* m_ViewPanel;             // Draw -> DrawViewObject after drawing it
-    unsigned char m_Expanded;           // toggled by OnMoveFinished
+    bool m_Expanded;                    // toggled by OnMoveFinished
     Vector m_HomePosition;              // derived ctors
 
 private:

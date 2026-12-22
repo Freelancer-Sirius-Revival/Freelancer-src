@@ -40,7 +40,7 @@ public:
     // released and a new one is spawned and targeted.
     void SetWaypoint(Vector const* pos, bool user, int index, int id);
     // With a live waypoint: its list and index, true.
-    bool GetWaypointEntry(unsigned char* outUser, int* outIndex);
+    bool GetWaypointEntry(bool* outUser, int* outIndex);
     // A live waypoint within 2 m of Pos on every axis. Called by the
     // contact list.
     bool IsWaypointAt(Vector const* pos);
@@ -80,13 +80,13 @@ private:
     BaseWatcher m_Waypoint;          // the waypoint Solar
     int m_SpawnCounter;              // -1; "waypoint_target%d" uses it, then ++
     float m_SpinAngle;               // degrees, += 250 * deltaSeconds in Render
-    unsigned char m_User;           // 1: a player waypoint, 0: a best-path point
+    bool m_User;                    // true: a player waypoint, false: a best-path point
     int m_Index;                     // the entry's index in its list
     float m_Scale;                   // 1.0; 0 inside 15 m, distance / 100 inside 100 m
-    unsigned char m_Reached;        // the "objective_reached" latch
+    bool m_Reached;                 // the "objective_reached" latch
     int m_ID;                        // -1; the player waypoint's AutoID
     // The original has an int here that the constructor zeroes; nothing reads it.
-    unsigned char m_Active;         // the waypoint is targeted
+    bool m_Active;                  // the waypoint is targeted
 
 private:
     CHUD_Waypoint(CHUD_Waypoint const&) = delete;

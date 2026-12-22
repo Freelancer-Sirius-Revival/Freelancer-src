@@ -1314,13 +1314,13 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         if (m_HUDStatusWasExpanded)
         {
             CHUD_Status* const status = GetHUDStatus();
-            if (status != nullptr && status->GetExpanded() == 0)
+            if (status != nullptr && !status->GetExpanded())
                 status->ToggleExpanded();
         }
         if (m_HUDTargetWasExpanded)
         {
             CHUDTargetBase* const target = g_HUDTargetPanel;
-            if (target != nullptr && target->GetExpanded() == 0)
+            if (target != nullptr && !target->GetExpanded())
                 target->ToggleExpanded();
         }
         ChatPlaceMsgWinForTrade(false);

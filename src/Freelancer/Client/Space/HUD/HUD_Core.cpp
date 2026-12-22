@@ -307,8 +307,8 @@ bool CHUD_Core::OnEvent(unsigned msgID)
 
     CHUD_Status* const status = GetHUDStatus();
     CHUDTargetBase* target = g_HUDTargetPanel;
-    unsigned char const statusOpen = status->GetExpanded();
-    if (statusOpen == 0 && target->GetExpanded() == 0)
+    bool const statusOpen = status->GetExpanded();
+    if (!statusOpen && !target->GetExpanded())
     {
         // Both closed -- both open, the target panel read again from g_HUDTargetPanel.
         static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
@@ -319,12 +319,12 @@ bool CHUD_Core::OnEvent(unsigned msgID)
 
     // Close whichever is open (the target flag read after the status panel has handled the
     // command, from g_HUDTargetPanel again when the status panel was open).
-    if (statusOpen != 0)
+    if (statusOpen)
     {
         static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
         target = g_HUDTargetPanel;
     }
-    if (target->GetExpanded() != 0)
+    if (target->GetExpanded())
     {
         static_cast<CEventHandler*>(target)->OnEvent(USER_MINIMIZE_HUD);
     }

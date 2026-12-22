@@ -573,19 +573,19 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     (void)deltaSeconds;
 
     // Shown unless the player's ship says otherwise -- its behaviour interface's steering
-    // byte, then a tradelane ride or the letterbox hides it. Without a ship the arrow stays
+    // flag, then a tradelane ride or the letterbox hides it. Without a ship the arrow stays
     // enabled.
-    unsigned char show = 1;
+    bool show = true;
     CEqObj* const ship = HUDPlayerShip();
     if (ship != nullptr)
     {
         IBehaviorManager* const behavior = ship->GetBehaviorInterface();
         if (behavior != nullptr)
-            show = behavior->GetAllowUserSteering();
+            show = behavior->GetAllowUserSteering() != 0;
         if (static_cast<CShip*>(ship)->IsUsingTradelane())
-            show = 0;
+            show = false;
         else if (IsLetterboxVisible())
-            show = 0;
+            show = false;
     }
 
     // Under the 0.25s hold, only a locked mouse-flight draws.
@@ -595,7 +595,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
         return;
     if (ShouldSkipLocalServerTick())
         return;
-    if (show == 0)
+    if (!show)
         return;
 
     int cursorX = 0;
