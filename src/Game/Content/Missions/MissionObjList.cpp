@@ -64,6 +64,8 @@ namespace
         return system->FindObjectIDByName(name, ship->GetControllerID());
     }
 
+    // The ships of a list share its directives, so the priority of the first ship stays for all
+    // later ones (GA-213).
     void DefaultPriority(pub::AI::CBaseOp* op, CContentShipBase* ship)
     {
         if (op->Priority == 0)

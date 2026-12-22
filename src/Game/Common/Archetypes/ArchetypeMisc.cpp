@@ -230,6 +230,7 @@ namespace Archetype
             ExplosionDebrisType debris;
             debris.Debris.ID = CreateID(reader.GetValueString(0));
             debris.Count = 0.0f;
+            // Read as an integer: a weight below 1 counts as 0 (CO-075).
             if (!reader.IsValueEmpty(1))
                 debris.Count = (float)reader.GetValueInt(1);
             DebrisTypes.push_back(debris);
