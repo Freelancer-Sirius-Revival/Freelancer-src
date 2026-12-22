@@ -849,6 +849,7 @@ void CUIFastTable::FeedHoverToolTip()
     }
     if (fromTips)
     {
+        // The pointer can be in the table but in no row or column.
         if (index < m_Tips.size())
             info = &m_Tips[index].Info;
         else

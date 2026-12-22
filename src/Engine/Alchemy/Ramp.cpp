@@ -680,7 +680,8 @@ namespace AlchemyImpl
         return out;
     }
 
-    // See EN-021.
+    // The outer time, for an engine the throttle, decides the share of the two colour ramps. The
+    // age of the particle is only the time within them (EN-021).
     // Retail: 0x06241320
     unsigned long DACOM_API CRampColorRamp::EvalPacked(float outerTime, float innerTime)
     {

@@ -768,6 +768,7 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
     {
         if (!(groupState.Health == 0.0f))
             continue;
+        // A saved game can name a group that the ship does not have.
         Archetype::CollisionGroup const* const group = ship->GetGroupByID(groupState.ID);
         if (group == nullptr)
             continue;

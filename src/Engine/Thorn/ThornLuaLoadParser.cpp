@@ -1536,6 +1536,7 @@ namespace
         s_Load.Engine = engine;
         s_Load.ComContext = comContext;
         s_Load.EntityHandle = THORN_NO_ENTITY;
+        // An event must not find an entity of the scene before by its name.
         s_LuaEntityHandles.clear();
         lua_beginblock();
         if (m_EntityCount != 0)

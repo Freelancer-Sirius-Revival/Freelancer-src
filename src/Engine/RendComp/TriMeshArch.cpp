@@ -664,6 +664,7 @@ namespace
                 offset += size;
             }
         }
+        // The copied elements have no gaps, also when those of the source have.
         stream->Stride = size;
         stream->Count = count;
         stream->ByteSize = size;

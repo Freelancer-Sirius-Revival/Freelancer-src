@@ -161,6 +161,7 @@ public:
         if (mesh == m_MeshLive)
             return;
         m_MeshLive = mesh;
+        // Another level of detail can have more vertices.
         CreateUVTrack();
     }
 

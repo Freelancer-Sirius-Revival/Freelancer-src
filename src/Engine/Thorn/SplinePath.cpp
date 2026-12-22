@@ -84,6 +84,7 @@ namespace
                 *cursor = nullptr;
                 return false;
             }
+            // The last number of the text can have no separator after it.
             if (*after != '\0')
                 after += 1;
             index += 1;

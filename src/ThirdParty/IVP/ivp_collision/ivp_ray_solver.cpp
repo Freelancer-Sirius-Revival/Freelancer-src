@@ -279,6 +279,7 @@ void IVP_Ray_Solver::check_ray_against_ball(IVP_Real_Object* Ball)
 // Retail: 0x0634a7d0
 void IVP_Ray_Solver::check_ray_against_object(IVP_Real_Object* Object)
 {
+    // The caller's object can have no body.
     if (Object == nullptr)
         return;
 

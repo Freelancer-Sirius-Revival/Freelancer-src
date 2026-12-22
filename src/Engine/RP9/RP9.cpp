@@ -71,7 +71,7 @@ namespace
     constexpr unsigned long VIDMEM_MEDIUM_GRAIN = 32 * MEGABYTE;
     constexpr unsigned long VIDMEM_MEDIUM_LIMIT = 64 * MEGABYTE;
     constexpr unsigned long VIDMEM_LARGE_GRAIN = 64 * MEGABYTE;
-    constexpr unsigned long VIDMEM_LARGEST = 4032 * MEGABYTE;
+    constexpr unsigned long VIDMEM_LARGEST = 4032 * MEGABYTE; // the next step needs more than 32 bits
 } // namespace
 
 // Types and helpers local to this file.

@@ -170,6 +170,7 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
             CBaseRichTextWin** cell = nullptr;
             if (row < m_RowEdges.size() && col < m_ColumnEdges.size())
             {
+                // The number of cells is cut to 32 bits, so a huge table has fewer cells than places.
                 unsigned const flat = (unsigned)m_ColumnEdges.size() * row + col;
                 if (flat < m_Cells.size())
                     cell = &m_Cells[flat];

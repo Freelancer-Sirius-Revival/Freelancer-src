@@ -2467,6 +2467,7 @@ bool CSoundManager::SetupInstanceNotify(SoundInstance* instance)
 // Retail: 0x06ee4900
 Genresult DACOM_API CSoundManager::ShutdownDevice()
 {
+    // The thread uses the instances and their events, so it ends before they are freed.
     StopNotifyThread();
     StopAllInstances();
     CloseRetiredEvents();

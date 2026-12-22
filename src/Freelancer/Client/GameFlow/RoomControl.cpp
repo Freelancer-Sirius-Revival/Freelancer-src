@@ -1011,6 +1011,7 @@ void CRoomRuntime::RunStartScript(int characterKey, int behaviorKey)
             break;
         }
     }
+    // The room can have a record of a character that was not created.
     if (character == nullptr)
         return;
     StartCharacterBehaviorScript(character, this, character->GetPlacement(),

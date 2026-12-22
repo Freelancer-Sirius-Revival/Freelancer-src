@@ -496,6 +496,7 @@ void CDeformInstance::DrawParts(void* /*lodIDs*/, ICamera* camera, int* outLOD, 
         DeformPart* const part = &m_Parts[index];
         float radius = 0.0f;
         Vector center = {0.0f, 0.0f, 0.0f};
+        // A part without a sphere is always drawn.
         int rank = SPHERE_STRADDLING;
         if (part->BoundSphere(&radius, &center))
         {
