@@ -1352,31 +1352,11 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // Calls CCliObjArchetype::Read directly and repeats the three CCliProjArchetype keys
-    // itself.
     // Retail: 0x004083a0
     bool CCliMunitionArchetype::Read(INIReader* reader)
     {
-        if (CCliObjArchetype::Read(reader))
+        if (CCliProjArchetype::Read(reader))
             return true;
-
-        if (reader->IsValue("const_effect_delay"))
-        {
-            m_ConstEffectDelay = reader->GetValueFloat(0);
-            return true;
-        }
-
-        if (reader->IsValue("const_effect"))
-        {
-            m_ConstEffect.ID = CreateID(reader->GetValueString());
-            return true;
-        }
-
-        if (reader->IsValue("one_shot_sound"))
-        {
-            m_OneShotSound.ID = CreateID(reader->GetValueString());
-            return true;
-        }
 
         if (reader->IsValue("munition_hit_effect"))
         {
