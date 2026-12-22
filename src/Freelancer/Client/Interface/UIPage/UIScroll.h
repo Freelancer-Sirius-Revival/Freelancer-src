@@ -104,6 +104,12 @@ protected:
     void DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool left);
     // The model-view bind and the seven render states both draws open with.
     void BeginDraw();
+    // The auto-repeat of the arrow held down (m_DragPart): once m_RepeatTimer is below zero, one
+    // step per frame.
+    void RepeatHeldArrow();
+    // A press beside the thumb, at local: an arrow steps the value and starts the repeat, the
+    // track moves it by a page (in step mode by a tenth of the range).
+    void PressArrowOrTrack(Vector const& local);
     // The parent notifications every value change ends with (after ClampValues and Relayout).
     void NotifyParent();
     // The mouse ray on the scrollbar plane in local coordinates (through m_InverseLayout), with

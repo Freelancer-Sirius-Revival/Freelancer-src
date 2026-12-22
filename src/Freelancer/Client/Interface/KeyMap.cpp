@@ -649,6 +649,135 @@ namespace
         SetGameOption(GAME_OPT_INTERFACE_GROUP, s_SavedInterfaceOption);
         SetGameOption(GAME_OPT_DRAW_MOUSE, s_SavedDrawMouseOption);
     }
+
+    // A pressed key goes into s_HeldKeys with its modifiers; a released key gives the record the
+    // modifiers it was pressed with and leaves the list. Shift, Ctrl, Alt and auto-repeats are
+    // not tracked. True when the record's modifiers were replaced.
+    bool TrackHeldKey(HUDCmdRecord* record)
+    {
+        unsigned const key = record->Key;
+        if (key == VK_SHIFT || key == VK_CONTROL || key == VK_MENU || record->Repeat)
+            return false;
+
+        if (record->KeyDown)
+        {
+            KeyMapHeldKey held;
+            held.Key = key;
+            held.Modifiers = record->Modifiers;
+            s_HeldKeys.push_back(held);
+            return false;
+        }
+
+        // The walk continues past an erase, so the last match wins.
+        bool replaced = false;
+        std::list<KeyMapHeldKey>::iterator it = s_HeldKeys.begin();
+        while (it != s_HeldKeys.end())
+        {
+            if (it->Key != 0 && it->Key == record->Key)
+            {
+                record->Modifiers = it->Modifiers;
+                it = s_HeldKeys.erase(it);
+                replaced = true;
+                continue;
+            }
+            ++it;
+        }
+        return replaced;
+    }
+
+    // Every binding on the record's key, in the active groups (newest first), dispatches its
+    // KeyCmd until one is consumed; true then. The record is re-read after every dispatch.
+    bool DispatchKeyBindings(HUDCmdRecord const* record, HUDDispatchMode mode)
+    {
+        for (std::list<KeyMapGroup*>::iterator groupIt = s_ActiveGroups.begin();
+             groupIt != s_ActiveGroups.end(); ++groupIt)
+        {
+            KeyMapGroup* const group = *groupIt;
+            for (std::list<KeyCmd*>::iterator cmdIt = group->Commands.begin();
+                 cmdIt != group->Commands.end(); ++cmdIt)
+            {
+                KeyCmd* const cmd = *cmdIt;
+                unsigned bindIndex = 0;
+                for (; bindIndex < cmd->Bindings.size(); ++bindIndex)
+                {
+                    KeyBinding const* binding = &cmd->Bindings[bindIndex];
+                    if ((unsigned)binding->VirtualKey != record->Key)
+                        continue;
+                    if (!cmd->BindingMatchesState(binding, record))
+                        continue;
+                    if (DispatchKeyCommand(cmd->NicknameID, mode))
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // The name of a key on the keyboard, IDS_DASHES when Windows has none. outName must hold an
+    // empty string.
+    void GetKeyboardKeyName(unsigned vk, wchar_t (&outName)[256])
+    {
+        UINT const scan = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
+        LONG lParam = (LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT);
+        bool extended = false;
+        if (vk == VK_UP || vk == VK_END || vk == VK_HOME || vk == VK_LEFT || vk == VK_RIGHT ||
+            vk == VK_DOWN || vk == VK_INSERT || vk == VK_DELETE || vk == VK_PRIOR || vk == VK_NEXT)
+            extended = true;
+
+        if (scan != 0)
+        {
+            if (extended || GetKeyNameTextW(lParam, outName, (int)_countof(outName)) == 0)
+            {
+                lParam |= KF_EXTENDED << KEY_DATA_HIGH_WORD_SHIFT;
+                if (GetKeyNameTextW(lParam, outName, (int)_countof(outName)) == 0)
+                    outName[0] = L'\0';
+            }
+        }
+        if (outName[0] == L'\0')
+            GetIDsStringWWithRawFallback(IDS_DASHES, outName, (int)_countof(outName));
+    }
+
+    // The string ID of the name of a MOUSE_KEY_... code.
+    unsigned GetMouseKeyNameIDs(int key)
+    {
+        switch (key)
+        {
+        case MOUSE_KEY_WHEEL:
+            return IDS_MOUSE_WHEEL;
+        case MOUSE_KEY_BUTTON7:
+            return IDS_MOUSE_BUTTON7;
+        case MOUSE_KEY_BUTTON6:
+            return IDS_MOUSE_BUTTON6;
+        case MOUSE_KEY_BUTTON5:
+            return IDS_MOUSE_BUTTON5;
+        case MOUSE_KEY_BUTTON4:
+            return IDS_MOUSE_BUTTON4;
+        case MOUSE_KEY_BUTTON3:
+            return IDS_MOUSE_BUTTON3;
+        case MOUSE_KEY_BUTTON2:
+            return IDS_MOUSE_BUTTON2;
+        case MOUSE_KEY_BUTTON1:
+            return IDS_MOUSE_BUTTON1;
+        case MOUSE_KEY_BUTTON0:
+            return IDS_MOUSE_BUTTON0;
+        default:
+            return IDS_DASHES;
+        }
+    }
+
+    // Append a modifier key's name and " + ". A key without a name in Windows gets the fallback
+    // string, without the " + ".
+    void AppendModifierName(wchar_t (&prefix)[256], int key, unsigned fallbackIDs)
+    {
+        size_t const len = wcslen(prefix);
+        UINT const scan = MapVirtualKeyA(key, MAPVK_VK_TO_VSC);
+        if (GetKeyNameTextW((LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT), prefix + len,
+                            (int)(_countof(prefix) - len))
+            == 0)
+            GetIDsStringWWithRawFallback(fallbackIDs, prefix + len, (unsigned)(_countof(prefix) - len));
+        else
+            wcscat(prefix, L" + ");
+    }
 } // namespace
 
 // Retail: 0x00577490
@@ -746,14 +875,7 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
     record->WParam = wparam;
     record->LParam = lparam;
 
-    unsigned modifiers = 0;
-    if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
-        modifiers = KEY_MOD_SHIFT;
-    if ((GetKeyState(VK_CONTROL) & 0x8000) != 0)
-        modifiers = modifiers | KEY_MOD_CONTROL;
-    if ((GetKeyState(VK_MENU) & 0x8000) != 0)
-        modifiers = modifiers | KEY_MOD_ALT;
-    record->Modifiers = modifiers;
+    record->Modifiers = KeyMapGetModifierState();
 
     // USER_NONE cannot reach here; USER_KEY and USER_CHAR dispatch as HUD_DISPATCH_KEY, anything
     // else as HUD_DISPATCH_MOUSE.
@@ -780,70 +902,12 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
     if (record->Key != 0)
     {
         // The live modifiers are restored only when a held key lent its own.
-        bool restoreModifiers = false;
         unsigned const liveModifiers = record->Modifiers;
+        bool const restoreModifiers = kind == USER_KEY && TrackHeldKey(record);
 
-        // Key events that are not Shift/Ctrl/Alt themselves and not an auto-repeat.
-        unsigned const key = record->Key;
-        if (kind == USER_KEY && key != VK_SHIFT && key != VK_CONTROL && key != VK_MENU &&
-            !record->Repeat)
-        {
-            if (record->KeyDown)
-            {
-                KeyMapHeldKey held;
-                held.Key = key;
-                held.Modifiers = liveModifiers;
-                s_HeldKeys.push_back(held);
-            }
-            else
-            {
-                // Key up: every held node with this key lends its modifiers to the record and
-                // is removed; the walk continues past an erase, so the last match wins.
-                std::list<KeyMapHeldKey>::iterator it = s_HeldKeys.begin();
-                while (it != s_HeldKeys.end())
-                {
-                    if (it->Key != 0 && it->Key == record->Key)
-                    {
-                        record->Modifiers = it->Modifiers;
-                        it = s_HeldKeys.erase(it);
-                        restoreModifiers = true;
-                        continue;
-                    }
-                    ++it;
-                }
-            }
-        }
-
-        // Active groups (newest first) -> their KeyCmds -> each binding. The key is re-read
-        // from the record for every binding.
-        if (record->Key != 0)
-        {
-            for (std::list<KeyMapGroup*>::iterator groupIt = s_ActiveGroups.begin();
-                 groupIt != s_ActiveGroups.end(); ++groupIt)
-            {
-                KeyMapGroup* const group = *groupIt;
-                for (std::list<KeyCmd*>::iterator cmdIt = group->Commands.begin();
-                     cmdIt != group->Commands.end(); ++cmdIt)
-                {
-                    KeyCmd* const cmd = *cmdIt;
-                    unsigned bindIndex = 0;
-                    for (; bindIndex < cmd->Bindings.size(); ++bindIndex)
-                    {
-                        KeyBinding const* binding = &cmd->Bindings[bindIndex];
-                        if ((unsigned)binding->VirtualKey != record->Key)
-                            continue;
-                        if (!cmd->BindingMatchesState(binding, record))
-                            continue;
-                        // Consumed returns at once: the lent modifiers are NOT restored on
-                        // this path.
-                        if (DispatchKeyCommand(cmd->NicknameID, mode))
-                        {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
+        // Consumed returns at once: the lent modifiers are NOT restored on this path.
+        if (DispatchKeyBindings(record, mode))
+            return true;
 
         if (restoreModifiers)
             record->Modifiers = liveModifiers;
@@ -901,45 +965,15 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
     record->WParam = 0;
     record->LParam = 0;
 
-    unsigned modifiers = 0;
-    if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
-        modifiers = KEY_MOD_SHIFT;
-    if ((GetKeyState(VK_CONTROL) & 0x8000) != 0)
-        modifiers = modifiers | KEY_MOD_CONTROL;
-    if ((GetKeyState(VK_MENU) & 0x8000) != 0)
-        modifiers = modifiers | KEY_MOD_ALT;
-    record->Modifiers = modifiers;
+    record->Modifiers = KeyMapGetModifierState();
 
     if (DispatchKeyCommand(kind, HUD_DISPATCH_MOUSE))
         return true;
 
-    // Every binding on the key in the active groups dispatches its KeyCmd as HUD_DISPATCH_MOUSE.
-    // The record's flags are re-read after every dispatch.
     if (record->Key == 0)
         return false;
 
-    for (std::list<KeyMapGroup*>::iterator groupIt = s_ActiveGroups.begin();
-         groupIt != s_ActiveGroups.end(); ++groupIt)
-    {
-        KeyMapGroup* const group = *groupIt;
-        for (std::list<KeyCmd*>::iterator cmdIt = group->Commands.begin();
-             cmdIt != group->Commands.end(); ++cmdIt)
-        {
-            KeyCmd* const cmd = *cmdIt;
-            unsigned bindIndex = 0;
-            for (; bindIndex < cmd->Bindings.size(); ++bindIndex)
-            {
-                KeyBinding const* binding = &cmd->Bindings[bindIndex];
-                if ((unsigned)binding->VirtualKey != record->Key)
-                    continue;
-                if (!cmd->BindingMatchesState(binding, record))
-                    continue;
-                if (DispatchKeyCommand(cmd->NicknameID, HUD_DISPATCH_MOUSE))
-                    return true;
-            }
-        }
-    }
-    return false;
+    return DispatchKeyBindings(record, HUD_DISPATCH_MOUSE);
 }
 
 // Retail: 0x00577dd0
@@ -985,13 +1019,7 @@ bool KeyMapIsCommandHeld(unsigned nicknameID)
         KeyBinding const& binding = cmd->Bindings[index];
 
         // Re-read for every binding.
-        unsigned modifiers = 0;
-        if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
-            modifiers = KEY_MOD_SHIFT;
-        if ((GetKeyState(VK_CONTROL) & 0x8000) != 0)
-            modifiers = modifiers | KEY_MOD_CONTROL;
-        if ((GetKeyState(VK_MENU) & 0x8000) != 0)
-            modifiers = modifiers | KEY_MOD_ALT;
+        unsigned const modifiers = KeyMapGetModifierState();
         if ((modifiers & binding.Modifiers) != binding.Modifiers)
             continue;
 
@@ -1031,62 +1059,11 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
 
     if (vk < KEYBOARD_CODE_LIMIT)
     {
-        UINT const scan = MapVirtualKeyA(vk, MAPVK_VK_TO_VSC);
-        LONG lParam = (LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT);
-        bool extended = false;
-        if (vk == VK_UP || vk == VK_END || vk == VK_HOME || vk == VK_LEFT || vk == VK_RIGHT ||
-            vk == VK_DOWN || vk == VK_INSERT || vk == VK_DELETE || vk == VK_PRIOR || vk == VK_NEXT)
-            extended = true;
-
-        if (scan != 0)
-        {
-            if (extended || GetKeyNameTextW(lParam, keyName, (int)_countof(keyName)) == 0)
-            {
-                lParam |= KF_EXTENDED << KEY_DATA_HIGH_WORD_SHIFT;
-                if (GetKeyNameTextW(lParam, keyName, (int)_countof(keyName)) == 0)
-                    keyName[0] = L'\0';
-            }
-        }
-        if (keyName[0] == L'\0')
-            GetIDsStringWWithRawFallback(IDS_DASHES, keyName, (int)_countof(keyName));
+        GetKeyboardKeyName(vk, keyName);
     }
     else
     {
-        unsigned ids = IDS_DASHES;
-        switch ((int)binding->VirtualKey)
-        {
-        case MOUSE_KEY_WHEEL:
-            ids = IDS_MOUSE_WHEEL;
-            break;
-        case MOUSE_KEY_BUTTON7:
-            ids = IDS_MOUSE_BUTTON7;
-            break;
-        case MOUSE_KEY_BUTTON6:
-            ids = IDS_MOUSE_BUTTON6;
-            break;
-        case MOUSE_KEY_BUTTON5:
-            ids = IDS_MOUSE_BUTTON5;
-            break;
-        case MOUSE_KEY_BUTTON4:
-            ids = IDS_MOUSE_BUTTON4;
-            break;
-        case MOUSE_KEY_BUTTON3:
-            ids = IDS_MOUSE_BUTTON3;
-            break;
-        case MOUSE_KEY_BUTTON2:
-            ids = IDS_MOUSE_BUTTON2;
-            break;
-        case MOUSE_KEY_BUTTON1:
-            ids = IDS_MOUSE_BUTTON1;
-            break;
-        case MOUSE_KEY_BUTTON0:
-            ids = IDS_MOUSE_BUTTON0;
-            break;
-        default:
-            ids = IDS_DASHES;
-            break;
-        }
-        GetIDsStringWWithRawFallback(ids, keyName, (int)_countof(keyName));
+        GetIDsStringWWithRawFallback(GetMouseKeyNameIDs(binding->VirtualKey), keyName, (int)_countof(keyName));
     }
 
     if (binding->Modifiers == 0)
@@ -1100,38 +1077,11 @@ void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, uns
     wchar_t prefix[256];
     prefix[0] = L'\0';
     if ((binding->Modifiers & KEY_MOD_SHIFT) != 0)
-    {
-        size_t const len = wcslen(prefix);
-        UINT const scan = MapVirtualKeyA(VK_SHIFT, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW((LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT), prefix + len,
-                            (int)(_countof(prefix) - len))
-            == 0)
-            GetIDsStringWWithRawFallback(IDS_SHIFT, prefix + len, (unsigned)(_countof(prefix) - len));
-        else
-            wcscat(prefix, L" + ");
-    }
+        AppendModifierName(prefix, VK_SHIFT, IDS_SHIFT);
     if ((binding->Modifiers & KEY_MOD_CONTROL) != 0)
-    {
-        size_t const len = wcslen(prefix);
-        UINT const scan = MapVirtualKeyA(VK_CONTROL, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW((LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT), prefix + len,
-                            (int)(_countof(prefix) - len))
-            == 0)
-            GetIDsStringWWithRawFallback(IDS_CTRL, prefix + len, (unsigned)(_countof(prefix) - len));
-        else
-            wcscat(prefix, L" + ");
-    }
+        AppendModifierName(prefix, VK_CONTROL, IDS_CTRL);
     if ((binding->Modifiers & KEY_MOD_ALT) != 0)
-    {
-        size_t const len = wcslen(prefix);
-        UINT const scan = MapVirtualKeyA(VK_MENU, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW((LONG)(scan << KEY_DATA_HIGH_WORD_SHIFT), prefix + len,
-                            (int)(_countof(prefix) - len))
-            == 0)
-            GetIDsStringWWithRawFallback(IDS_ALT, prefix + len, (unsigned)(_countof(prefix) - len));
-        else
-            wcscat(prefix, L" + ");
-    }
+        AppendModifierName(prefix, VK_MENU, IDS_ALT);
 
     size_t const prefixLen = wcslen(prefix);
     size_t const keyLen = wcslen(keyName);

@@ -113,11 +113,20 @@ private:
     wchar_t* TrackedWiden(char const* src);
     UIWidgetEntry* NewEntry(char const* type, char const* name, float left, float top,
                              float right, float bottom);
-    // The per-type branches LoadFromFile shares between several types; null on a field-count
-    // miss.
+    // One line of a page file as an entry; type holds its first word. Null for an unknown type or
+    // a wrong number of fields. command keeps the value of the last UITextMsgButton line that
+    // had one.
+    UIWidgetEntry* ParseLine(char const* line, char* type, float& command);
+    // The lines of one type or of several types with the same fields; null on a field-count miss.
+    UIWidgetEntry* ParseTextLine(char const* line, char* type, char* name);
+    UIWidgetEntry* ParseTextMsgButtonLine(char const* line, char* type, char* name,
+                                          float& command);
+    UIWidgetEntry* ParseWinObjectLine(char const* line, char* type, char* name);
     UIWidgetEntry* ParseBoundsLine(char const* line, char* type, char* name);
     UIWidgetEntry* ParseTableLine(char const* line, char* type, char* name);
     UIWidgetEntry* ParseScrollCycleLine(char const* line, char* type, char* name);
+    // m_EntryList as the null-terminated array m_Data.Entries.
+    void PublishEntries();
 
     std::list<UIWidgetEntry*> m_EntryList;
     UIPageData m_Data;

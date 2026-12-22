@@ -1376,6 +1376,107 @@ namespace
         UnregisterAllEvents();
     }
 
+    // CharEvent to the focus object and its answer returned; without a focus, to every registered
+    // object until one returns true.
+    bool RouteCharacter()
+    {
+        unsigned const lParam = HUDCommandRecord()->LParam;
+        unsigned const wParam = HUDCommandRecord()->WParam;
+        if (s_KeyFocus != nullptr)
+            return s_KeyFocus->CharEvent(wParam, lParam);
+        bool handled = false;
+        for (Win3DListNode* node = s_Registry.Head; node != nullptr; node = node->Next)
+        {
+            CWin3D* const object = static_cast<CWin3D*>(node->Payload);
+            if (object == nullptr)
+                continue;
+            handled = object->CharEvent(wParam, lParam);
+            if (handled)
+                break;
+        }
+        return handled;
+    }
+
+    // Update s_MouseRay from the cursor and the hover object from the ray; true when there is a
+    // hover object.
+    bool RouteMouseMove()
+    {
+        // Mouse move: the cursor pixel to the Win3D camera's
+        // near plane, into world space through a copy of the camera's orientation, and
+        // normalised into the stored ray.
+        int cursorX = 0;
+        int cursorY = 0;
+        GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
+        CSpaceCamera* const cam = Win3DGetCamera();
+        Vector local;
+        cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
+        Matrix orientation = cam->WorldXform.rotation;
+        Vector world;
+        Win3DTransformByMatrix(world, orientation, local);
+        NormalizeX87(world);
+        s_MouseRay = world;
+
+        // With a capture, the pick inside it, falling back to the capture head itself;
+        // without one, the global pick. Consumed when there is a hover object.
+        CWin3D* picked = nullptr;
+        if (s_CaptureHead == nullptr)
+        {
+            picked = Win3DPick(&s_MouseRay);
+        }
+        else
+        {
+            picked = Win3DPickWithin(s_CaptureHead, &s_MouseRay);
+            if (picked == nullptr)
+                picked = s_CaptureHead;
+        }
+        Win3DSetHover(picked);
+        return picked != nullptr;
+    }
+
+    // A press, double click or release of USER_BUTTON0..7: to the capture chain, then to the
+    // object under the mouse.
+    bool RouteMouseButton(unsigned msgID)
+    {
+        // USER_BUTTON0..7. The "else 0" arm is unreachable from these ids.
+        Win3DMouseEvent event;
+        unsigned const buttonIndex = msgID - USER_BUTTON0;
+        if (buttonIndex <= USER_BUTTON7 - USER_BUTTON0)
+            event.Button = WIN3D_MOUSE_LEFT - (int)buttonIndex;
+        else
+            event.Button = 0;
+        bool const doubleClick = HUDCommandRecord()->DoubleClick;
+        if (HUDCommandRecord()->KeyDown)
+            event.Action = doubleClick ? WIN3D_MOUSE_DOUBLE_CLICK : WIN3D_MOUSE_PRESS;
+        else
+            event.Action = WIN3D_MOUSE_RELEASE;
+
+        // Walk the capture chain. For each capture object the pick inside it gets the event
+        // first; the capture object itself gets it when the pick missed or
+        // declined, unless the pick WAS the capture object. The walk stops once handled.
+        CWin3D* capture = s_CaptureHead;
+        while (capture != nullptr)
+        {
+            CWin3D* const next = capture->CaptureNext;
+            CWin3D* const hit = Win3DPickWithin(capture, &s_MouseRay);
+            bool handled = false;
+            if (hit != nullptr)
+                handled = MouseEventWidescreen(hit, &event);
+            if (!handled && hit != capture)
+                handled = MouseEventWidescreen(capture, &event);
+            if (handled)
+                return true;
+            capture = next;
+        }
+
+        // Nothing in the capture chain took it; the global pick gets it.
+        if (s_OtherButtonsThroughWindows && event.Button != WIN3D_MOUSE_LEFT)
+            return false;
+        CWin3D* const picked = Win3DPick(&s_MouseRay);
+        if (picked == nullptr)
+            return false;
+        return MouseEventWidescreen(picked, &event);
+    }
+
     // Route key and character events by focus. Try captured windows first for mouse input.
     // Retail: 0x0059d140
     bool CWin3DInputHandler::OnEvent(unsigned msgID)
@@ -1394,25 +1495,7 @@ namespace
         }
 
         if (msgID == USER_CHAR)
-        {
-            // CharEvent to the focus object and its answer returned; without a focus, to every
-            // registered object until one returns true.
-            unsigned const lParam = HUDCommandRecord()->LParam;
-            unsigned const wParam = HUDCommandRecord()->WParam;
-            if (s_KeyFocus != nullptr)
-                return s_KeyFocus->CharEvent(wParam, lParam);
-            bool handled = false;
-            for (Win3DListNode* node = s_Registry.Head; node != nullptr; node = node->Next)
-            {
-                CWin3D* const object = static_cast<CWin3D*>(node->Payload);
-                if (object == nullptr)
-                    continue;
-                handled = object->CharEvent(wParam, lParam);
-                if (handled)
-                    break;
-            }
-            return handled;
-        }
+            return RouteCharacter();
 
         if (msgID == USER_WHEEL)
         {
@@ -1428,82 +1511,9 @@ namespace
         }
 
         if (msgID == USER_MOVE)
-        {
-            // Mouse move: the cursor pixel to the Win3D camera's
-            // near plane, into world space through a copy of the camera's orientation, and
-            // normalised into the stored ray.
-            int cursorX = 0;
-            int cursorY = 0;
-            GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
-            CSpaceCamera* const cam = Win3DGetCamera();
-            Vector local;
-            cam->ScreenToNearPlane(local, (float)cursorX, (float)cursorY);
-            Matrix orientation = cam->WorldXform.rotation;
-            Vector world;
-            Win3DTransformByMatrix(world, orientation, local);
-            NormalizeX87(world);
-            s_MouseRay = world;
+            return RouteMouseMove();
 
-            // With a capture, the pick inside it, falling back to the capture head itself;
-            // without one, the global pick. Consumed when there is a hover object.
-            CWin3D* picked = nullptr;
-            if (s_CaptureHead == nullptr)
-            {
-                picked = Win3DPick(&s_MouseRay);
-            }
-            else
-            {
-                picked = Win3DPickWithin(s_CaptureHead, &s_MouseRay);
-                if (picked == nullptr)
-                    picked = s_CaptureHead;
-            }
-            Win3DSetHover(picked);
-            return picked != nullptr;
-        }
-
-        // USER_BUTTON0..7. The "else 0" arm is unreachable from these ids.
-        Win3DMouseEvent event;
-        unsigned const buttonIndex = msgID - USER_BUTTON0;
-        if (buttonIndex <= USER_BUTTON7 - USER_BUTTON0)
-            event.Button = WIN3D_MOUSE_LEFT - (int)buttonIndex;
-        else
-            event.Button = 0;
-        bool const doubleClick = HUDCommandRecord()->DoubleClick;
-        if (HUDCommandRecord()->KeyDown)
-            event.Action = doubleClick ? WIN3D_MOUSE_DOUBLE_CLICK : WIN3D_MOUSE_PRESS;
-        else
-            event.Action = WIN3D_MOUSE_RELEASE;
-
-        // Walk the capture chain. For each capture object the pick inside it gets the event
-        // first; the capture object itself gets it when the pick missed or
-        // declined, unless the pick WAS the capture object. The walk stops once handled.
-        bool handled = false;
-        CWin3D* capture = s_CaptureHead;
-        if (capture != nullptr)
-        {
-            do
-            {
-                if (handled)
-                    return handled;
-                CWin3D* const next = capture->CaptureNext;
-                CWin3D* const hit = Win3DPickWithin(capture, &s_MouseRay);
-                if (hit != nullptr)
-                    handled = MouseEventWidescreen(hit, &event);
-                if (!handled && hit != capture)
-                    handled = MouseEventWidescreen(capture, &event);
-                capture = next;
-            } while (capture != nullptr);
-            if (handled)
-                return handled;
-        }
-
-        // Nothing in the capture chain took it; the global pick gets it.
-        if (s_OtherButtonsThroughWindows && event.Button != WIN3D_MOUSE_LEFT)
-            return handled;
-        CWin3D* const picked = Win3DPick(&s_MouseRay);
-        if (picked == nullptr)
-            return handled;
-        return MouseEventWidescreen(picked, &event);
+        return RouteMouseButton(msgID);
     }
 
     CWin3DInputHandler s_Win3DInputHandler;

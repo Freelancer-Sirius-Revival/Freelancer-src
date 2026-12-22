@@ -292,6 +292,31 @@ protected:
     void DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const;
 
 private:
+    // The pixel position of every column (row) edge from the projection matrix and the
+    // viewport: the first in the viewport, the others relative to it.
+    void ProjectColumnEdges(float const* projection, int viewX, int viewW,
+                            std::vector<int>& outPixels) const;
+    void ProjectRowEdges(float const* projection, int viewY, int viewH,
+                         std::vector<int>& outPixels) const;
+    // Lay one cell's text into its pixel rectangle.
+    void LayoutCell(UIFastTableCell& cell, RECT const& rect);
+
+    // While an edge is dragged, it follows the mouse with the grab offset kept.
+    void FollowDraggedEdge();
+    // The tooltip of the hovered column, row or cell; none when nothing is hovered.
+    void FeedHoverToolTip();
+    // With the mouse within m_GrabDistance of an edge of the hovered column (row), that edge is
+    // ready to be dragged; true then.
+    bool ArmColumnDrag(float x, float left, float right);
+    bool ArmRowDrag(float y, float top, float bottom);
+    void ArmDrag(bool column, unsigned edge, float offset);
+
+    void DrawBorder() const;
+    void DrawGridLines() const;
+    // The hovered row, together with the neighbouring rows of the same non-zero group, outlined
+    // in the pulsing amber.
+    void OutlineHoveredRows() const;
+
     CUIFastTable(CUIFastTable const&) = delete;
     CUIFastTable& operator=(CUIFastTable const&) = delete;
 };

@@ -667,71 +667,14 @@ bool CUIFastTable::Relayout()
     int viewH = 0;
     DALib::g_Pipeline->GetViewportRect(&viewX, &viewY, &viewW, &viewH);
 
-    Transform const& xform = Placement;
-
-    // Column edges: (edge, 0, 0) into world space, then the projection's x and w rows.
-    for (int index = 0; index < colCount; ++index)
-    {
-        Vector local = {m_ColEdges[(unsigned)index], 0.0f, 0.0f};
-        Vector world;
-        UIFastTableMath()->TransformXform(world, xform, local);
-        // w = (M12 x + M14 z) + M13 y + M15, rounded to float.
-        float const w = (float)(
-            ((double)m[12] * world.x + (double)m[14] * world.z)
-            + (double)m[13] * world.y + m[15]);
-        // x = (M2 z + M1 y) + M0 x + M3, kept double.
-        double const clipX =
-            ((double)m[2] * world.z + (double)m[1] * world.y)
-            + (double)m[0] * world.x + m[3];
-        if (w == 0.0f)
-        {
-            pixCols[(unsigned)index] =
-                index > 0 ? pixCols[(unsigned)(index - 1)] : 0;
-            continue;
-        }
-        // Minus the first column's pixel for every later column; truncated.
-        double const ndc = clipX * (1.0 / w);
-        double pixel = (1.0 - ndc) * viewW * 0.5 + viewX;
-        if (index > 0)
-            pixel -= pixCols[0];
-        pixCols[(unsigned)index] = (int)pixel;
-    }
+    ProjectColumnEdges(m, viewX, viewW, pixCols);
     pixCols[(unsigned)colCount] = m_PixelWidth;
     pixCols[0] = 0;
 
-    // Row edges: (0, edge, 0), the projection's y and w rows.
-    for (int index = 0; index < rowCount; ++index)
-    {
-        Vector local;
-        local = {0.0f, m_RowEdges[(unsigned)index], 0.0f};
-        Vector world;
-        UIFastTableMath()->TransformXform(world, xform, local);
-        // w = (M12 x + M13 y) + M14 z + M15, rounded to float (a different order from x's).
-        float const w = (float)(
-            ((double)m[12] * world.x + (double)m[13] * world.y)
-            + (double)m[14] * world.z + m[15]);
-        // y = (M4 x + M5 y) + M6 z + M7.
-        double const clipY =
-            ((double)m[4] * world.x + (double)m[5] * world.y)
-            + (double)m[6] * world.z + m[7];
-        if (w == 0.0f)
-        {
-            pixRows[(unsigned)index] =
-                index > 0 ? pixRows[(unsigned)(index - 1)] : 0;
-            continue;
-        }
-        // Minus the first row's pixel for every later row; truncated.
-        double const ndc = clipY * (1.0 / w);
-        double pixel = (ndc + 1.0) * viewH * 0.5 + viewY;
-        if (index > 0)
-            pixel -= pixRows[0];
-        pixRows[(unsigned)index] = (int)pixel;
-    }
+    ProjectRowEdges(m, viewY, viewH, pixRows);
     pixRows[(unsigned)rowCount] = m_PixelHeight;
     pixRows[0] = 0;
 
-    // Every cell: its laid list emptied, a CClipNode for the cell rectangle inside the margins,
-    // the source laid out after it, and a reference to the laid list appended to m_LayoutList.
     // The cell is addressed straight from the vector's storage, without a range test.
     UIFastTableCell* const cellData = m_Cells.data();
     for (int row = 0; row < rowCount; ++row)
@@ -739,7 +682,6 @@ bool CUIFastTable::Relayout()
         for (int column = 0; column < colCount; ++column)
         {
             UIFastTableCell& cell = cellData[row * colCount + column];
-            RdlClear(cell.Laid);
 
             tagRECT rect;
             rect.top = pixRows[(unsigned)row] + m_CellMarginY;
@@ -749,20 +691,96 @@ bool CUIFastTable::Relayout()
                 rect.right = pixCols[(unsigned)colCount] - m_CellMarginX;
             else
                 rect.right = pixCols[(unsigned)(column + 1)] - m_CellMarginX;
-
-            {
-                CClipNode clip(rect);
-                RdlAppendNode(cell.Laid, clip.Clone());
-            }
-            LayoutRichText(m_Trc, cell.Source, rect.right - rect.left, cell.Laid, rect.left,
-                           rect.top, m_LayoutFlag, nullptr, true);
-            {
-                CRDLRefNode ref(cell.Laid);
-                RdlAppendNode(m_LayoutList, ref.Clone());
-            }
+            LayoutCell(cell, rect);
         }
     }
     return true;
+}
+
+void CUIFastTable::ProjectColumnEdges(float const* projection, int viewX, int viewW,
+                                      std::vector<int>& outPixels) const
+{
+    int const colCount = (int)m_ColEdges.size();
+
+    // Column edges: (edge, 0, 0) into world space, then the projection's x and w rows.
+    for (int index = 0; index < colCount; ++index)
+    {
+        Vector local = {m_ColEdges[(unsigned)index], 0.0f, 0.0f};
+        Vector world;
+        UIFastTableMath()->TransformXform(world, Placement, local);
+        // w = (M12 x + M14 z) + M13 y + M15, rounded to float.
+        float const w = (float)(
+            ((double)projection[12] * world.x + (double)projection[14] * world.z)
+            + (double)projection[13] * world.y + projection[15]);
+        // x = (M2 z + M1 y) + M0 x + M3, kept double.
+        double const clipX =
+            ((double)projection[2] * world.z + (double)projection[1] * world.y)
+            + (double)projection[0] * world.x + projection[3];
+        if (w == 0.0f)
+        {
+            outPixels[(unsigned)index] =
+                index > 0 ? outPixels[(unsigned)(index - 1)] : 0;
+            continue;
+        }
+        // Minus the first column's pixel for every later column; truncated.
+        double const ndc = clipX * (1.0 / w);
+        double pixel = (1.0 - ndc) * viewW * 0.5 + viewX;
+        if (index > 0)
+            pixel -= outPixels[0];
+        outPixels[(unsigned)index] = (int)pixel;
+    }
+}
+
+void CUIFastTable::ProjectRowEdges(float const* projection, int viewY, int viewH,
+                                   std::vector<int>& outPixels) const
+{
+    int const rowCount = (int)m_RowEdges.size();
+
+    // Row edges: (0, edge, 0), the projection's y and w rows.
+    for (int index = 0; index < rowCount; ++index)
+    {
+        Vector local;
+        local = {0.0f, m_RowEdges[(unsigned)index], 0.0f};
+        Vector world;
+        UIFastTableMath()->TransformXform(world, Placement, local);
+        // w = (M12 x + M13 y) + M14 z + M15, rounded to float (a different order from x's).
+        float const w = (float)(
+            ((double)projection[12] * world.x + (double)projection[13] * world.y)
+            + (double)projection[14] * world.z + projection[15]);
+        // y = (M4 x + M5 y) + M6 z + M7.
+        double const clipY =
+            ((double)projection[4] * world.x + (double)projection[5] * world.y)
+            + (double)projection[6] * world.z + projection[7];
+        if (w == 0.0f)
+        {
+            outPixels[(unsigned)index] =
+                index > 0 ? outPixels[(unsigned)(index - 1)] : 0;
+            continue;
+        }
+        // Minus the first row's pixel for every later row; truncated.
+        double const ndc = clipY * (1.0 / w);
+        double pixel = (ndc + 1.0) * viewH * 0.5 + viewY;
+        if (index > 0)
+            pixel -= outPixels[0];
+        outPixels[(unsigned)index] = (int)pixel;
+    }
+}
+
+// The laid list is emptied and gets a CClipNode for rect, then the source laid out inside it;
+// m_LayoutList gets a reference to the laid list.
+void CUIFastTable::LayoutCell(UIFastTableCell& cell, RECT const& rect)
+{
+    RdlClear(cell.Laid);
+    {
+        CClipNode clip(rect);
+        RdlAppendNode(cell.Laid, clip.Clone());
+    }
+    LayoutRichText(m_Trc, cell.Source, rect.right - rect.left, cell.Laid, rect.left,
+                   rect.top, m_LayoutFlag, nullptr, true);
+    {
+        CRDLRefNode ref(cell.Laid);
+        RdlAppendNode(m_LayoutList, ref.Clone());
+    }
 }
 
 // Size the row and cell arrays from the page and start with equally spaced edges.
@@ -833,20 +851,7 @@ void CUIFastTable::Update()
 
     if (Win3DGetCapture() == this && m_Dragging)
     {
-        // Dragging an edge: follow the mouse with the grab offset kept.
-        Vector ray;
-        Win3DGetMouseRay(&ray);
-        Vector const local = RayToLocal(&ray);
-        if (m_DragColumn)
-        {
-            SetColumnEdge(m_DragEdge, (float)((double)local.x + m_DragOffset));
-            MouseSetCursor("Stretch", false);
-        }
-        else
-        {
-            SetRowEdge(m_DragEdge, (float)((double)local.y + m_DragOffset));
-            MouseSetCursor("Arrow", false);
-        }
+        FollowDraggedEdge();
         return;
     }
     if (Win3DGetCapture() != nullptr)
@@ -903,113 +908,14 @@ void CUIFastTable::Update()
         rowPrev = rowNext;
     }
 
-    // The ToolTip record for what is under the mouse.
     if (m_ToolTipEnabled)
-    {
-        ToolTipHoverInfo* info = nullptr;
-        unsigned index = 0;
-        bool fromTips = true;
-        switch (m_TipMode)
-        {
-        case TABLE_TIP_COLUMN:
-            index = m_HoverColumn;
-            break;
-        case TABLE_TIP_ROW:
-            index = m_HoverRow;
-            break;
-        case TABLE_TIP_CELL:
-            index = m_HoverRow * (unsigned)m_ColEdges.size() + m_HoverColumn;
-            break;
-        default:
-            info = GetToolTipHoverInfo();
-            fromTips = false;
-            break;
-        }
-        if (fromTips)
-        {
-            if (index < m_Tips.size())
-                info = &m_Tips[index].Info;
-            else
-                info = nullptr;
-        }
-        // When the index is outside the tip list (no row or column under the mouse), no tooltip
-        // is fed, as for a record without text.
-        if (info != nullptr && info->IDsAlt != 0)
-            NNToolTipFeedHover(info);
-    }
+        FeedHoverToolTip();
 
     // Column edges: only in rows at or below the header rows.
-    if (m_ColumnsResizable && m_HoverRow >= m_HeaderRows)
-    {
-        unsigned const column = m_HoverColumn;
-        if (column > 0 && (double)local.x - colPrev < m_GrabDistance)
-        {
-            // The column's left edge.
-            MouseSetCursor("Stretch", false);
-            m_DragOffset = (float)((double)colPrev - local.x);
-            m_DragArmed = true;
-            m_DragEdge = column;
-            m_DragColumn = true;
-            return;
-        }
-        if (!m_DragArmed)
-        {
-            unsigned const count = (unsigned)m_ColEdges.size();
-            if (column < count - 2)
-            {
-                // The column's right edge; the offset keeps the distance rounded to float.
-                double const distance = (double)colNext - local.x;
-                if (distance < m_GrabDistance)
-                {
-                    MouseSetCursor("Stretch", false);
-                    m_DragArmed = true;
-                    m_DragEdge = column + 1;
-                    m_DragOffset = (float)distance;
-                    m_DragColumn = true;
-                    return;
-                }
-            }
-        }
-    }
-
-    if (m_RowsResizable)
-    {
-        unsigned const row = m_HoverRow;
-        if (row > 0)
-        {
-            // The row's top edge.
-            double const distance = (double)rowPrev - local.y;
-            if (distance < m_GrabDistance)
-            {
-                MouseSetCursor("Stretch", false);
-                m_DragColumn = false;
-                m_DragArmed = true;
-                m_DragEdge = row;
-                m_DragOffset = (float)distance;
-                return;
-            }
-        }
-        if (!m_DragArmed)
-        {
-            unsigned const count = (unsigned)m_RowEdges.size();
-            if (row < count - 2)
-            {
-                // The row's bottom edge. The offset is y - edge, the opposite sign of the three
-                // other cases, so a drag of this edge starts twice the grab distance away from
-                // it.
-                double const distance = (double)local.y - rowNext;
-                if (distance < m_GrabDistance)
-                {
-                    MouseSetCursor("Stretch", false);
-                    m_DragColumn = false;
-                    m_DragArmed = true;
-                    m_DragEdge = row + 1;
-                    m_DragOffset = (float)distance;
-                    return;
-                }
-            }
-        }
-    }
+    if (m_ColumnsResizable && m_HoverRow >= m_HeaderRows && ArmColumnDrag(local.x, colPrev, colNext))
+        return;
+    if (m_RowsResizable && ArmRowDrag(local.y, rowPrev, rowNext))
+        return;
 
     unsigned const row = m_HoverRow;
     if (row < m_RowEdges.size() && m_Rows[row].Hoverable)
@@ -1018,6 +924,119 @@ void CUIFastTable::Update()
         m_Hovered = true;
     }
     MouseSetCursor("Arrow", false);
+}
+
+void CUIFastTable::FollowDraggedEdge()
+{
+    Vector ray;
+    Win3DGetMouseRay(&ray);
+    Vector const local = RayToLocal(&ray);
+    if (m_DragColumn)
+    {
+        SetColumnEdge(m_DragEdge, (float)((double)local.x + m_DragOffset));
+        MouseSetCursor("Stretch", false);
+    }
+    else
+    {
+        SetRowEdge(m_DragEdge, (float)((double)local.y + m_DragOffset));
+        MouseSetCursor("Arrow", false);
+    }
+}
+
+// The TABLE_TIP_... modes take the tip of m_Tips under the mouse, the others the control's own
+// record.
+void CUIFastTable::FeedHoverToolTip()
+{
+    ToolTipHoverInfo* info = nullptr;
+    unsigned index = 0;
+    bool fromTips = true;
+    switch (m_TipMode)
+    {
+    case TABLE_TIP_COLUMN:
+        index = m_HoverColumn;
+        break;
+    case TABLE_TIP_ROW:
+        index = m_HoverRow;
+        break;
+    case TABLE_TIP_CELL:
+        index = m_HoverRow * (unsigned)m_ColEdges.size() + m_HoverColumn;
+        break;
+    default:
+        info = GetToolTipHoverInfo();
+        fromTips = false;
+        break;
+    }
+    if (fromTips)
+    {
+        if (index < m_Tips.size())
+            info = &m_Tips[index].Info;
+        else
+            info = nullptr;
+    }
+    // When the index is outside the tip list (no row or column under the mouse), no tooltip
+    // is fed, as for a record without text.
+    if (info != nullptr && info->IDsAlt != 0)
+        NNToolTipFeedHover(info);
+}
+
+void CUIFastTable::ArmDrag(bool column, unsigned edge, float offset)
+{
+    MouseSetCursor("Stretch", false);
+    m_DragArmed = true;
+    m_DragColumn = column;
+    m_DragEdge = edge;
+    m_DragOffset = offset;
+}
+
+bool CUIFastTable::ArmColumnDrag(float x, float left, float right)
+{
+    unsigned const column = m_HoverColumn;
+    if (column > 0 && (double)x - left < m_GrabDistance)
+    {
+        ArmDrag(true, column, (float)((double)left - x));
+        return true;
+    }
+
+    unsigned const count = (unsigned)m_ColEdges.size();
+    if (column < count - 2)
+    {
+        // The offset keeps the distance rounded to float.
+        double const distance = (double)right - x;
+        if (distance < m_GrabDistance)
+        {
+            ArmDrag(true, column + 1, (float)distance);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool CUIFastTable::ArmRowDrag(float y, float top, float bottom)
+{
+    unsigned const row = m_HoverRow;
+    if (row > 0)
+    {
+        double const distance = (double)top - y;
+        if (distance < m_GrabDistance)
+        {
+            ArmDrag(false, row, (float)distance);
+            return true;
+        }
+    }
+
+    unsigned const count = (unsigned)m_RowEdges.size();
+    if (row < count - 2)
+    {
+        // The offset is y - edge, the opposite sign of the three other cases, so a drag of this
+        // edge starts twice the grab distance away from it.
+        double const distance = (double)y - bottom;
+        if (distance < m_GrabDistance)
+        {
+            ArmDrag(false, row + 1, (float)distance);
+            return true;
+        }
+    }
+    return false;
 }
 
 void CUIFastTable::DrawRowQuad(ColorRGBA8 const& colour, unsigned row) const
@@ -1062,31 +1081,41 @@ void CUIFastTable::Draw()
     UIFastTableSetDrawStates();
     Win3DColor4Ubv(m_FrameRGBA);
     if (m_DrawBorder)
-    {
-        Win3DBegin(WIN3D_LINES);
-        if (m_BorderTop)
-        {
-            Win3DVertex3f(0.0f, 0.0f, 0.0f);
-            Win3DVertex3f(m_Width, 0.0f, 0.0f);
-        }
-        if (m_BorderBottom)
-        {
-            Win3DVertex3f(0.0f, -m_Height, 0.0f);
-            Win3DVertex3f(m_Width, -m_Height, 0.0f);
-        }
-        if (m_BorderLeft)
-        {
-            Win3DVertex3f(0.0f, 0.0f, 0.0f);
-            Win3DVertex3f(0.0f, -m_Height, 0.0f);
-        }
-        if (m_BorderRight)
-        {
-            Win3DVertex3f(m_Width, 0.0f, 0.0f);
-            Win3DVertex3f(m_Width, -m_Height, 0.0f);
-        }
-        Win3DEnd();
-    }
+        DrawBorder();
+    DrawGridLines();
 
+    if (!m_RowHighlights && m_Hovered)
+        OutlineHoveredRows();
+}
+
+void CUIFastTable::DrawBorder() const
+{
+    Win3DBegin(WIN3D_LINES);
+    if (m_BorderTop)
+    {
+        Win3DVertex3f(0.0f, 0.0f, 0.0f);
+        Win3DVertex3f(m_Width, 0.0f, 0.0f);
+    }
+    if (m_BorderBottom)
+    {
+        Win3DVertex3f(0.0f, -m_Height, 0.0f);
+        Win3DVertex3f(m_Width, -m_Height, 0.0f);
+    }
+    if (m_BorderLeft)
+    {
+        Win3DVertex3f(0.0f, 0.0f, 0.0f);
+        Win3DVertex3f(0.0f, -m_Height, 0.0f);
+    }
+    if (m_BorderRight)
+    {
+        Win3DVertex3f(m_Width, 0.0f, 0.0f);
+        Win3DVertex3f(m_Width, -m_Height, 0.0f);
+    }
+    Win3DEnd();
+}
+
+void CUIFastTable::DrawGridLines() const
+{
     Win3DBegin(WIN3D_LINES);
     if (m_DrawRowLines)
     {
@@ -1111,15 +1140,14 @@ void CUIFastTable::Draw()
         }
     }
     Win3DEnd();
+}
 
-    if (m_RowHighlights || !m_Hovered)
-        return;
+void CUIFastTable::OutlineHoveredRows() const
+{
     // A table without columns has no row to outline.
     if (m_ColEdges.empty())
         return;
 
-    // Without quads the hovered row is outlined -- together with the neighbouring rows of the
-    // same non-zero group -- in the pulsing amber.
     unsigned first = m_HoveredRow;
     unsigned last = m_HoveredRow;
     unsigned const group = m_Rows[m_HoveredRow].GroupID;

@@ -178,6 +178,124 @@ UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char* type, ch
     return entry;
 }
 
+UIWidgetEntry* UIPageDesc::ParseTextLine(char const* line, char* type, char* name)
+{
+    // UIStaticText / UITextEdit: the caption may be missing.
+    float left = 0.0f;
+    float top = 0.0f;
+    float right = 0.0f;
+    float bottom = 0.0f;
+    char caption[0x100];
+    caption[0] = '\0';
+    int count = sscanf(line, "%s %s %f %f %f %f \"%[^\"]", type, name, &left, &top, &right,
+                       &bottom, caption);
+    if (count != 6 && count != 7)
+        return nullptr;
+    UIWidgetEntry* entry = NewEntry(type, name, left, top, right, bottom);
+    UIPayloadText* payload =
+        static_cast<UIPayloadText*>(TrackedNew(sizeof(UIPayloadText)));
+    entry->Payload = payload;
+    payload->Right = right;
+    payload->Bottom = bottom;
+    payload->CaptionUTF16 = TrackedWiden(caption);
+    return entry;
+}
+
+UIWidgetEntry* UIPageDesc::ParseTextMsgButtonLine(char const* line, char* type, char* name,
+                                                  float& command)
+{
+    float left = 0.0f;
+    float top = 0.0f;
+    float right = 0.0f;
+    float bottom = 0.0f;
+    char caption[0x100];
+    caption[0] = '\0';
+    char style[0x100];
+    int captionID = 0;
+    style[0] = '\0';
+    int count = sscanf(line, "%s %s %f %f %f %f \"%[^\"]\" %f \"%[^\"]\" %d", type,
+                       name, &left, &top, &right, &bottom, caption, &command, style,
+                       &captionID);
+    if (count != 7 && count != 8 && count != 9 && count != 10)
+        return nullptr;
+    UIWidgetEntry* entry = NewEntry(type, name, left, top, right, bottom);
+    UIPayloadTextMsgButton* payload = static_cast<UIPayloadTextMsgButton*>(
+        TrackedNew(sizeof(UIPayloadTextMsgButton)));
+    entry->Payload = payload;
+    payload->Right = right;
+    payload->Bottom = bottom;
+    payload->CaptionUTF16 = TrackedWiden(caption);
+    payload->Command = Ftol(command);
+    payload->CaptionID = captionID;
+    // "<none>" -> null; empty or "<default>" -> g_UIPageDefaultStyle;
+    // otherwise a tracked copy.
+    if (TypeIs(style, "<none>"))
+        payload->StyleName = nullptr;
+    else if (style[0] == '\0' || strcmp(style, g_UIPageDefaultStyle) == 0)
+        payload->StyleName = g_UIPageDefaultStyle;
+    else
+        payload->StyleName = TrackedDup(style);
+    return entry;
+}
+
+UIWidgetEntry* UIPageDesc::ParseWinObjectLine(char const* line, char* type, char* name)
+{
+    float left = 0.0f;
+    float top = 0.0f;
+    float right = 0.0f;
+    float bottom = 0.0f;
+    float depth = 0.0f;
+    char meshPath[0x100];
+    int count = sscanf(line, "%s %s %f %f %f %f %f %s", type, name, &left, &top, &right,
+                       &bottom, &depth, meshPath);
+    if (count != 8)
+        return nullptr;
+    UIWidgetEntry* entry = NewEntry(type, name, left, top, right, bottom);
+    UIPayloadWinObject* payload = static_cast<UIPayloadWinObject*>(
+        TrackedNew(sizeof(UIPayloadWinObject)));
+    entry->Payload = payload;
+    payload->Right = right;
+    payload->Bottom = bottom;
+    payload->MeshPath = TrackedDup(meshPath);
+    payload->Depth = depth;
+    return entry;
+}
+
+UIWidgetEntry* UIPageDesc::ParseLine(char const* line, char* type, float& command)
+{
+    char name[0x100];
+    if (TypeIs(type, "UIStaticText") || TypeIs(type, "UITextEdit"))
+        return ParseTextLine(line, type, name);
+    if (TypeIs(type, "UITextMsgButton"))
+        return ParseTextMsgButtonLine(line, type, name, command);
+    if (TypeIs(type, "UIWinObject"))
+        return ParseWinObjectLine(line, type, name);
+    if (TypeIs(type, "UIListBox") || TypeIs(type, "UIWinDeform") ||
+        TypeIs(type, "UIRichTextWin") || TypeIs(type, "UIShipViewControl"))
+        return ParseBoundsLine(line, type, name);
+    if (TypeIs(type, "UITable") || TypeIs(type, "UIFastTable"))
+        return ParseTableLine(line, type, name);
+    if (TypeIs(type, "UIScroll") || TypeIs(type, "UICycle"))
+        return ParseScrollCycleLine(line, type, name);
+    return nullptr;
+}
+
+void UIPageDesc::PublishEntries()
+{
+    unsigned count = (unsigned)m_EntryList.size();
+    UIWidgetEntry** array =
+        static_cast<UIWidgetEntry**>(TrackedNew((count + 1) * sizeof(UIWidgetEntry*)));
+    m_Data.Entries = array;
+    unsigned index = 0;
+    for (std::list<UIWidgetEntry*>::iterator it = m_EntryList.begin(); it != m_EntryList.end();
+         ++it)
+    {
+        array[index] = *it;
+        ++index;
+    }
+    array[index] = nullptr;
+}
+
 // Discard the previous layout before opening the file. Only a complete parse publishes the
 // null-terminated widget array.
 // Retail: 0x00592230
@@ -200,14 +318,6 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
 
         char line[0x100];
         char type[0x100];
-        char name[0x100];
-        char caption[0x100];
-        char style[0x100];
-        float left = 0.0f;
-        float top = 0.0f;
-        float right = 0.0f;
-        float bottom = 0.0f;
-        float depth = 0.0f;
         // UITextMsgButton's command follows the caption. It is not reset per
         // line, so a 7-field line reuses the previous line's value. It starts at zero.
         float command = 0.0f;
@@ -223,118 +333,7 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
             if (sscanf(line, "%s", type) != 1)
                 continue;
 
-            // The caption buffer is cleared for every line that reaches the chain.
-            caption[0] = '\0';
-            UIWidgetEntry* entry = nullptr;
-
-            if (TypeIs(type, "UIStaticText"))
-            {
-                int count = sscanf(line, "%s %s %f %f %f %f \"%[^\"]", type, name, &left, &top, &right,
-                                   &bottom, caption);
-                if (count == 6 || count == 7)
-                {
-                    entry = NewEntry(type, name, left, top, right, bottom);
-                    UIPayloadText* payload =
-                        static_cast<UIPayloadText*>(TrackedNew(sizeof(UIPayloadText)));
-                    entry->Payload = payload;
-                    payload->Right = right;
-                    payload->Bottom = bottom;
-                    payload->CaptionUTF16 = TrackedWiden(caption);
-                }
-            }
-            else if (TypeIs(type, "UITextMsgButton"))
-            {
-                int captionID = 0;
-                style[0] = '\0';
-                int count = sscanf(line, "%s %s %f %f %f %f \"%[^\"]\" %f \"%[^\"]\" %d", type,
-                                   name, &left, &top, &right, &bottom, caption, &command, style,
-                                   &captionID);
-                if (count == 7 || count == 8 || count == 9 || count == 10)
-                {
-                    entry = NewEntry(type, name, left, top, right, bottom);
-                    UIPayloadTextMsgButton* payload = static_cast<UIPayloadTextMsgButton*>(
-                        TrackedNew(sizeof(UIPayloadTextMsgButton)));
-                    entry->Payload = payload;
-                    payload->Right = right;
-                    payload->Bottom = bottom;
-                    payload->CaptionUTF16 = TrackedWiden(caption);
-                    payload->Command = Ftol(command);
-                    payload->CaptionID = captionID;
-                    // "<none>" -> null; empty or "<default>" -> g_UIPageDefaultStyle;
-                    // otherwise a tracked copy.
-                    if (TypeIs(style, "<none>"))
-                        payload->StyleName = nullptr;
-                    else if (style[0] == '\0' || strcmp(style, g_UIPageDefaultStyle) == 0)
-                        payload->StyleName = g_UIPageDefaultStyle;
-                    else
-                        payload->StyleName = TrackedDup(style);
-                }
-            }
-            else if (TypeIs(type, "UITextEdit"))
-            {
-                int count = sscanf(line, "%s %s %f %f %f %f \"%[^\"]", type, name, &left, &top, &right,
-                                   &bottom, caption);
-                if (count == 6 || count == 7)
-                {
-                    entry = NewEntry(type, name, left, top, right, bottom);
-                    UIPayloadText* payload =
-                        static_cast<UIPayloadText*>(TrackedNew(sizeof(UIPayloadText)));
-                    entry->Payload = payload;
-                    payload->Right = right;
-                    payload->Bottom = bottom;
-                    payload->CaptionUTF16 = TrackedWiden(caption);
-                }
-            }
-            else if (TypeIs(type, "UIListBox"))
-            {
-                entry = ParseBoundsLine(line, type, name);
-            }
-            else if (TypeIs(type, "UIWinObject"))
-            {
-                // The trailing %s lands in the caption buffer.
-                int count = sscanf(line, "%s %s %f %f %f %f %f %s", type, name, &left, &top, &right,
-                                   &bottom, &depth, caption);
-                if (count == 8)
-                {
-                    entry = NewEntry(type, name, left, top, right, bottom);
-                    UIPayloadWinObject* payload = static_cast<UIPayloadWinObject*>(
-                        TrackedNew(sizeof(UIPayloadWinObject)));
-                    entry->Payload = payload;
-                    payload->Right = right;
-                    payload->Bottom = bottom;
-                    payload->MeshPath = TrackedDup(caption);
-                    payload->Depth = depth;
-                }
-            }
-            else if (TypeIs(type, "UIWinDeform"))
-            {
-                entry = ParseBoundsLine(line, type, name);
-            }
-            else if (TypeIs(type, "UIRichTextWin"))
-            {
-                entry = ParseBoundsLine(line, type, name);
-            }
-            else if (TypeIs(type, "UIShipViewControl"))
-            {
-                entry = ParseBoundsLine(line, type, name);
-            }
-            else if (TypeIs(type, "UITable"))
-            {
-                entry = ParseTableLine(line, type, name);
-            }
-            else if (TypeIs(type, "UIFastTable"))
-            {
-                entry = ParseTableLine(line, type, name);
-            }
-            else if (TypeIs(type, "UIScroll"))
-            {
-                entry = ParseScrollCycleLine(line, type, name);
-            }
-            else if (TypeIs(type, "UICycle"))
-            {
-                entry = ParseScrollCycleLine(line, type, name);
-            }
-
+            UIWidgetEntry* const entry = ParseLine(line, type, command);
             if (entry == nullptr)
             {
                 // Unknown type or a field-count miss: failure, and the loop ends. Entries already
@@ -349,20 +348,7 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
         fclose(file);
 
         if (ok)
-        {
-            unsigned count = (unsigned)m_EntryList.size();
-            UIWidgetEntry** array =
-                static_cast<UIWidgetEntry**>(TrackedNew((count + 1) * sizeof(UIWidgetEntry*)));
-            m_Data.Entries = array;
-            unsigned index = 0;
-            for (std::list<UIWidgetEntry*>::iterator it = m_EntryList.begin(); it != m_EntryList.end();
-                 ++it)
-            {
-                array[index] = *it;
-                ++index;
-            }
-            array[index] = nullptr;
-        }
+            PublishEntries();
     }
 
     setlocale(LC_NUMERIC, savedLocale.c_str());

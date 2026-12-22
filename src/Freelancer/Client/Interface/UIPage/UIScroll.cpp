@@ -114,6 +114,51 @@ namespace
         Win3DEnd();
     }
 
+    // The outline of the track.
+    void DrawTrackFrame(float x0, float y0, float x1, float y1)
+    {
+        Win3DBegin(WIN3D_LINE_LOOP);
+        Win3DVertex3f(x0, y0, 0.0f);
+        Win3DVertex3f(x1, y0, 0.0f);
+        Win3DVertex3f(x1, y1, 0.0f);
+        Win3DVertex3f(x0, y1, 0.0f);
+        Win3DEnd();
+    }
+
+    // The middle between the two caps, then a cap at each end, each SCROLL_THUMB_CAP long.
+    void DrawThumbHorizontal(ScrollHitRect const& thumb)
+    {
+        float const lead = static_cast<float>((double)thumb.x0 + SCROLL_THUMB_CAP);
+        float const tail = static_cast<float>((double)thumb.x1 - SCROLL_THUMB_CAP);
+
+        DrawTexturedQuad(s_ScrollMidShape, {lead, thumb.y0, 1.0f, 0.0f},
+                         {tail, thumb.y0, 1.0f, 1.0f}, {tail, thumb.y1, 0.0f, 1.0f},
+                         {lead, thumb.y1, 0.0f, 0.0f});
+        DrawTexturedQuad(s_ScrollTopBottomShape, {lead, thumb.y0, 1.0f, 1.0f},
+                         {thumb.x0, thumb.y0, 1.0f, 1.0f}, {thumb.x0, thumb.y1, 1.0f, 0.75f},
+                         {lead, thumb.y1, 1.0f, 0.75f});
+        DrawTexturedQuad(s_ScrollTopBottomShape, {tail, thumb.y0, 0.0f, 0.25f},
+                         {thumb.x1, thumb.y0, 1.0f, 0.25f}, {thumb.x1, thumb.y1, 1.0f, 0.0f},
+                         {tail, thumb.y1, 0.0f, 0.0f});
+    }
+
+    // The same three quads along -Y.
+    void DrawThumbVertical(ScrollHitRect const& thumb)
+    {
+        float const lead = static_cast<float>((double)thumb.y0 - SCROLL_THUMB_CAP);
+        float const tail = static_cast<float>((double)thumb.y1 + SCROLL_THUMB_CAP);
+
+        DrawTexturedQuad(s_ScrollMidShape, {thumb.x0, lead, 0.0f, 0.0f},
+                         {thumb.x1, lead, 1.0f, 0.0f}, {thumb.x1, tail, 1.0f, 1.0f},
+                         {thumb.x0, tail, 0.0f, 1.0f});
+        DrawTexturedQuad(s_ScrollTopBottomShape, {thumb.x0, lead, 1.0f, 1.0f},
+                         {thumb.x1, lead, 1.0f, 1.0f}, {thumb.x1, thumb.y0, 1.0f, 0.75f},
+                         {thumb.x0, thumb.y0, 1.0f, 0.75f});
+        DrawTexturedQuad(s_ScrollTopBottomShape, {thumb.x0, thumb.y1, 0.0f, 0.25f},
+                         {thumb.x1, thumb.y1, 1.0f, 0.25f}, {thumb.x1, tail, 1.0f, 0.0f},
+                         {thumb.x0, tail, 0.0f, 0.0f});
+    }
+
     // A point inside a part rect: x0 <= x <= x1 and y1 <= y <= y0, false when unordered.
     bool ScrollRectContains(ScrollHitRect const& rect, float x, float y)
     {
@@ -683,8 +728,6 @@ void CUIScroll::Draw()
     }
     BeginDraw();
 
-    ScrollHitRect const* const trackBefore = &m_TrackBefore;
-    ScrollHitRect const* const trackAfter = &m_TrackAfter;
     if (m_Horizontal)
     {
         DrawArrowHorizontal(&m_BottomArrow, true, false);
@@ -696,12 +739,7 @@ void CUIScroll::Draw()
         DrawArrowVertical(&m_TopArrow, true, true);
         // The track frame, drawn before the thumb in the vertical layout.
         Win3DColor4Ubv(m_ArrowIdleColor);
-        Win3DBegin(WIN3D_LINE_LOOP);
-        Win3DVertex3f(trackAfter->x0, trackBefore->y0, 0.0f);
-        Win3DVertex3f(trackAfter->x1, trackBefore->y0, 0.0f);
-        Win3DVertex3f(trackAfter->x1, trackAfter->y1, 0.0f);
-        Win3DVertex3f(trackAfter->x0, trackAfter->y1, 0.0f);
-        Win3DEnd();
+        DrawTrackFrame(m_TrackAfter.x0, m_TrackBefore.y0, m_TrackAfter.x1, m_TrackAfter.y1);
     }
 
     // The thumb: m_BarHotColor pulsed while hot and active, else m_ArrowHotColor.
@@ -715,66 +753,37 @@ void CUIScroll::Draw()
     {
         Win3DColor4Ubv(m_ArrowHotColor);
     }
-    ScrollHitRect const& thumb = m_Thumb;
     if (m_Horizontal)
     {
-        // The middle between the two caps, then a cap at each end, each SCROLL_THUMB_CAP long.
-        float const lead = static_cast<float>((double)thumb.x0 + SCROLL_THUMB_CAP);
-        float const tail = static_cast<float>((double)thumb.x1 - SCROLL_THUMB_CAP);
-
-        DrawTexturedQuad(s_ScrollMidShape, {lead, thumb.y0, 1.0f, 0.0f},
-                         {tail, thumb.y0, 1.0f, 1.0f}, {tail, thumb.y1, 0.0f, 1.0f},
-                         {lead, thumb.y1, 0.0f, 0.0f});
-        DrawTexturedQuad(s_ScrollTopBottomShape, {lead, thumb.y0, 1.0f, 1.0f},
-                         {thumb.x0, thumb.y0, 1.0f, 1.0f}, {thumb.x0, thumb.y1, 1.0f, 0.75f},
-                         {lead, thumb.y1, 1.0f, 0.75f});
-        DrawTexturedQuad(s_ScrollTopBottomShape, {tail, thumb.y0, 0.0f, 0.25f},
-                         {thumb.x1, thumb.y0, 1.0f, 0.25f}, {thumb.x1, thumb.y1, 1.0f, 0.0f},
-                         {tail, thumb.y1, 0.0f, 0.0f});
+        DrawThumbHorizontal(m_Thumb);
 
         // The track frame, drawn after the thumb in the horizontal layout.
         Win3DColor4Ubv(m_ArrowIdleColor);
-        Win3DBegin(WIN3D_LINE_LOOP);
-        Win3DVertex3f(trackBefore->x0, trackAfter->y0, 0.0f);
-        Win3DVertex3f(trackAfter->x1, trackAfter->y0, 0.0f);
-        Win3DVertex3f(trackAfter->x1, trackAfter->y1, 0.0f);
-        Win3DVertex3f(trackBefore->x0, trackAfter->y1, 0.0f);
-        Win3DEnd();
+        DrawTrackFrame(m_TrackBefore.x0, m_TrackAfter.y0, m_TrackAfter.x1, m_TrackAfter.y1);
     }
     else
     {
-        // The same three quads along -Y.
-        float const lead = static_cast<float>((double)thumb.y0 - SCROLL_THUMB_CAP);
-        float const tail = static_cast<float>((double)thumb.y1 + SCROLL_THUMB_CAP);
-
-        DrawTexturedQuad(s_ScrollMidShape, {thumb.x0, lead, 0.0f, 0.0f},
-                         {thumb.x1, lead, 1.0f, 0.0f}, {thumb.x1, tail, 1.0f, 1.0f},
-                         {thumb.x0, tail, 0.0f, 1.0f});
-        DrawTexturedQuad(s_ScrollTopBottomShape, {thumb.x0, lead, 1.0f, 1.0f},
-                         {thumb.x1, lead, 1.0f, 1.0f}, {thumb.x1, thumb.y0, 1.0f, 0.75f},
-                         {thumb.x0, thumb.y0, 1.0f, 0.75f});
-        DrawTexturedQuad(s_ScrollTopBottomShape, {thumb.x0, thumb.y1, 0.0f, 0.25f},
-                         {thumb.x1, thumb.y1, 1.0f, 0.25f}, {thumb.x1, tail, 1.0f, 0.0f},
-                         {thumb.x0, tail, 0.0f, 0.0f});
+        DrawThumbVertical(m_Thumb);
     }
 
-    // Auto-repeat of a held arrow. Below zero the timer steps the value once per
-    // frame (it is never re-armed here); it counts down by the frame time either way.
+    RepeatHeldArrow();
+}
+
+// The timer is never re-armed here; it counts down by the frame time either way.
+void CUIScroll::RepeatHeldArrow()
+{
     if (m_DragPart == SCROLL_PART_NONE)
         return;
     if (m_RepeatTimer < 0.0f)
     {
-        bool stepped = true;
         if (m_DragPart == SCROLL_PART_UP)
-            m_Value = static_cast<float>((double)m_Value - m_Step);
-        else if (m_DragPart == SCROLL_PART_DOWN)
-            m_Value = static_cast<float>((double)m_Step + m_Value);
-        else
-            stepped = false;
-        if (stepped)
         {
-            ClampValues();
-            Relayout();
+            SetValue(static_cast<float>((double)m_Value - m_Step));
+            NotifyParent();
+        }
+        else if (m_DragPart == SCROLL_PART_DOWN)
+        {
+            SetValue(static_cast<float>((double)m_Step + m_Value));
             NotifyParent();
         }
     }
@@ -811,9 +820,7 @@ void CUIScroll::MouseOver(Vector const* ray)
         newValue = (double)(int)newValue;
     if (newValue == (double)m_Value)
         return;
-    m_Value = (float)newValue;
-    ClampValues();
-    Relayout();
+    SetValue((float)newValue);
     NotifyParent();
 }
 
@@ -822,6 +829,64 @@ void CUIScroll::MouseLeave(Vector const* ray)
 {
     (void)ray;
     m_DragPart = SCROLL_PART_NONE;
+}
+
+void CUIScroll::PressArrowOrTrack(Vector const& local)
+{
+    double newValue = 0.0;
+    if (ScrollRectContains(m_TopArrow, local.x, local.y))
+    {
+        m_DragPart = SCROLL_PART_UP;
+        newValue = (double)m_Value - m_Step;
+        m_RepeatTimer = SCROLL_REPEAT_DELAY;
+    }
+    else if (ScrollRectContains(m_BottomArrow, local.x, local.y))
+    {
+        newValue = (double)m_Step + m_Value;
+        m_DragPart = SCROLL_PART_DOWN;
+        m_RepeatTimer = SCROLL_REPEAT_DELAY;
+    }
+    else if (ScrollRectContains(m_TrackBefore, local.x, local.y))
+    {
+        if (m_StepMode)
+        {
+            // A tenth of the range down, truncated; one step when that is no change.
+            double const jump = (double)(int)(
+                (double)m_Value -
+                ((double)m_RangeMax - m_RangeMin) * SCROLL_TRACK_STEP_FRACTION);
+            if (jump != (double)m_Value)
+                newValue = jump;
+            else
+                newValue = (double)m_Value - 1.0;
+        }
+        else
+        {
+            newValue = (double)m_Value - m_Page;
+        }
+    }
+    else if (ScrollRectContains(m_TrackAfter, local.x, local.y))
+    {
+        if (m_StepMode)
+        {
+            double const jump = (double)(int)(
+                ((double)m_RangeMax - m_RangeMin) * SCROLL_TRACK_STEP_FRACTION +
+                m_Value);
+            if (jump != (double)m_Value)
+                newValue = jump;
+            else
+                newValue = (double)m_Value + 1.0;
+        }
+        else
+        {
+            newValue = (double)m_Page + m_Value;
+        }
+    }
+    else
+    {
+        return;
+    }
+    SetValue((float)newValue);
+    NotifyParent();
 }
 
 // A double click acts as a press. Only thumb drags capture the mouse.
@@ -862,66 +927,7 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
         }
         else if (press)
         {
-            bool changed = true;
-            double newValue = 0.0;
-            if (ScrollRectContains(m_TopArrow, local.x, local.y))
-            {
-                m_DragPart = SCROLL_PART_UP;
-                newValue = (double)m_Value - m_Step;
-                m_RepeatTimer = SCROLL_REPEAT_DELAY;
-            }
-            else if (ScrollRectContains(m_BottomArrow, local.x, local.y))
-            {
-                newValue = (double)m_Step + m_Value;
-                m_DragPart = SCROLL_PART_DOWN;
-                m_RepeatTimer = SCROLL_REPEAT_DELAY;
-            }
-            else if (ScrollRectContains(m_TrackBefore, local.x, local.y))
-            {
-                if (m_StepMode)
-                {
-                    // A tenth of the range down, truncated; one step when that is no change.
-                    double const jump = (double)(int)(
-                        (double)m_Value -
-                        ((double)m_RangeMax - m_RangeMin) * SCROLL_TRACK_STEP_FRACTION);
-                    if (jump != (double)m_Value)
-                        newValue = jump;
-                    else
-                        newValue = (double)m_Value - 1.0;
-                }
-                else
-                {
-                    newValue = (double)m_Value - m_Page;
-                }
-            }
-            else if (ScrollRectContains(m_TrackAfter, local.x, local.y))
-            {
-                if (m_StepMode)
-                {
-                    double const jump = (double)(int)(
-                        ((double)m_RangeMax - m_RangeMin) * SCROLL_TRACK_STEP_FRACTION +
-                        m_Value);
-                    if (jump != (double)m_Value)
-                        newValue = jump;
-                    else
-                        newValue = (double)m_Value + 1.0;
-                }
-                else
-                {
-                    newValue = (double)m_Page + m_Value;
-                }
-            }
-            else
-            {
-                changed = false;
-            }
-            if (changed)
-            {
-                m_Value = (float)newValue;
-                ClampValues();
-                Relayout();
-                NotifyParent();
-            }
+            PressArrowOrTrack(local);
         }
         handled = true;
     }
