@@ -122,8 +122,9 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     static void SetStaticCameraTransform(const Transform* csys);
 
 private:
-    // The two-way tail of OnEvent after the rear view closes.
+    // OnEvent's rear-view release and its USER_CANCEL case.
     void RestoreViewAfterRear();
+    bool SkipToDockTarget();
 
     bool               m_CameraReady;        // set by Init, cleared by Destroy
     bool               m_PlayerLostHandled;  // the ship-lost message already posted
@@ -160,6 +161,7 @@ private:
 
     // The launch / docking camera state (m_ScriptCameraLatch..m_DockingActive).
     void UpdateSpaceDocking();
+    void BeginDocking(CEqObj* eqObj, IObjRW const* port, int portIndex);
 
     CSpaceApp(CSpaceApp const&) = delete;
     CSpaceApp& operator=(CSpaceApp const&) = delete;

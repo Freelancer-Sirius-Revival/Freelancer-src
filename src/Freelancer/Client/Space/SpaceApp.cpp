@@ -158,40 +158,7 @@ void CSpaceApp::UpdateSpaceDocking()
             int portIndex = 0;
             m_DockingPending = eqObj->GetBehaviorInterface()->GetDockingPort(port, portIndex);
             if (m_DockingPending)
-            {
-                // With the server connection shut down there is no one to tell.
-                IServer* const server = GetLocalServerInterface();
-                if (server != nullptr)
-                {
-                    server->SPRequestInvincibility(static_cast<CSimple*>(eqObj)->GetID(), true,
-                                                   INVINCIBILITY_DOCKING, GetPlayerConnectionID());
-                }
-                // The port's type (skipped without a port) tested for a docking ring or station.
-                unsigned portType = 0;
-                if (port != nullptr)
-                    port->GetType(portType);
-                if ((portType & (OBJ_DOCKING_RING | OBJ_STATION)) != 0)
-                {
-                    Transform dockCsys;
-                    TransformSetIdentity(dockCsys);
-                    if (GetDockCameraCsys(port, portIndex, &dockCsys))
-                    {
-                        // The docking camera takes the port's camera hardpoint.
-                        SetDockingCameraTransform(&dockCsys);
-                    }
-                }
-                // HUD_Status is not null-tested.
-                if (GetHUDStatus()->RearView)
-                    HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
-                if (GetHUDStatus()->TurretView)
-                    HUDPostCommand(USER_AUTO_TURRET, false);
-                if (!IsLetterboxVisible())
-                {
-                    SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
-                    SetClientMouseCursorDrawFlag(0);
-                }
-                eqObj->SetControlExclusion(CONTROL_EXCLUSION_CINEMATIC);
-            }
+                BeginDocking(eqObj, port, portIndex);
         }
     }
 
@@ -216,6 +183,45 @@ void CSpaceApp::UpdateSpaceDocking()
     {
         m_DockingActive = true;
     }
+}
+
+// The player's ship has a docking port: make it invincible, set the docking camera to the port's
+// camera hardpoint, leave the rear and turret views, show the letterbox and take control from the
+// player.
+void CSpaceApp::BeginDocking(CEqObj* eqObj, IObjRW const* port, int portIndex)
+{
+    // With the server connection shut down there is no one to tell.
+    IServer* const server = GetLocalServerInterface();
+    if (server != nullptr)
+    {
+        server->SPRequestInvincibility(static_cast<CSimple*>(eqObj)->GetID(), true,
+                                       INVINCIBILITY_DOCKING, GetPlayerConnectionID());
+    }
+    // The port's type (skipped without a port) tested for a docking ring or station.
+    unsigned portType = 0;
+    if (port != nullptr)
+        port->GetType(portType);
+    if ((portType & (OBJ_DOCKING_RING | OBJ_STATION)) != 0)
+    {
+        Transform dockCsys;
+        TransformSetIdentity(dockCsys);
+        if (GetDockCameraCsys(port, portIndex, &dockCsys))
+        {
+            // The docking camera takes the port's camera hardpoint.
+            SetDockingCameraTransform(&dockCsys);
+        }
+    }
+    // HUD_Status is not null-tested.
+    if (GetHUDStatus()->RearView)
+        HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, false);
+    if (GetHUDStatus()->TurretView)
+        HUDPostCommand(USER_AUTO_TURRET, false);
+    if (!IsLetterboxVisible())
+    {
+        SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
+        SetClientMouseCursorDrawFlag(0);
+    }
+    eqObj->SetControlExclusion(CONTROL_EXCLUSION_CINEMATIC);
 }
 
 // The in-flight client state, a global with a constructor and a destructor.
@@ -367,20 +373,23 @@ void CSpaceApp::Resize(int width, int height)
     active->ApplyViewport(viewRect);
 }
 
-// The two-way tail of OnEvent's rear-view release: back to "turret" when the turret view is
-// still up, else to "player" -- each only when m_CameraReady is up -- then
-// CHUD_Status::UpdateSpecialModeCaptions.
+// OnEvent's rear-view release. Only when the rear-view camera is the active one does the view go
+// back: to "turret" when the turret view is still up, else to "player" -- each only when
+// m_CameraReady is up. Then CHUD_Status::UpdateSpecialModeCaptions.
 void CSpaceApp::RestoreViewAfterRear()
 {
-    CHUD_Status* const status = GetHUDStatus();
-    if (status->TurretView)
+    if (m_ActiveCamera == &m_RearView)
     {
-        if (m_CameraReady)
-            SwitchCameraMode("turret", nullptr);
-    }
-    else if (m_CameraReady)
-    {
-        SwitchCameraMode("player", nullptr);
+        CHUD_Status* const status = GetHUDStatus();
+        if (status->TurretView)
+        {
+            if (m_CameraReady)
+                SwitchCameraMode("turret", nullptr);
+        }
+        else if (m_CameraReady)
+        {
+            SwitchCameraMode("player", nullptr);
+        }
     }
     GetHUDStatus()->UpdateSpecialModeCaptions();
 }
@@ -460,58 +469,48 @@ bool CSpaceApp::OnEvent(unsigned msgID)
             GetHUDStatus()->UpdateSpecialModeCaptions();
             return true;
         }
-        // Released -- only when the rear-view camera is the active one
-        // does the view go back.
-        if (m_ActiveCamera != &m_RearView)
-        {
-            GetHUDStatus()->UpdateSpecialModeCaptions();
-            return true;
-        }
         RestoreViewAfterRear();
         return true;
 
     case USER_REARVIEW_CAMERA_MODE_OFF:
-        // Rear view off; the same tail as USER_REARVIEW_CAMERA_MODE's release.
         GetHUDStatus()->RearView = false;
-        if (m_ActiveCamera != &m_RearView)
-        {
-            GetHUDStatus()->UpdateSpecialModeCaptions();
-            return true;
-        }
         RestoreViewAfterRear();
         return true;
 
     case USER_CANCEL:
-    {
-        // Single player only, while docking: the player ship's docking port (the answer of
-        // GetDockingPort unread), that port's dock target, and when it names one IServer::Dock.
-        if (!SinglePlayer())
-            return false;
-        if (!m_DockingPending)
-            return false;
-        CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
-        if (eqObj == nullptr)
-            return false;
-        IBehaviorManager* const manager = eqObj->GetBehaviorInterface();
-        if (manager == nullptr)
-            return false;
-        IObjRW const* port = nullptr;
-        int portIndex = -1;
-        manager->GetDockingPort(port, portIndex);
-        if (port == nullptr)
-            return false;
-        unsigned dockTarget = 0;
-        port->GetDockTarget(dockTarget);
-        if (dockTarget == 0)
-            return false;
-        const unsigned connection = GetPlayerConnectionID();
-        GetLocalServerInterface()->Dock(dockTarget, connection);
-        return true;
-    }
+        return SkipToDockTarget();
 
     default:
         return false;
     }
+}
+
+// Single player only, while docking: the player ship's docking port (the answer of GetDockingPort
+// unread), that port's dock target, and when it names one IServer::Dock.
+bool CSpaceApp::SkipToDockTarget()
+{
+    if (!SinglePlayer())
+        return false;
+    if (!m_DockingPending)
+        return false;
+    CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
+    if (eqObj == nullptr)
+        return false;
+    IBehaviorManager* const manager = eqObj->GetBehaviorInterface();
+    if (manager == nullptr)
+        return false;
+    IObjRW const* port = nullptr;
+    int portIndex = -1;
+    manager->GetDockingPort(port, portIndex);
+    if (port == nullptr)
+        return false;
+    unsigned dockTarget = 0;
+    port->GetDockTarget(dockTarget);
+    if (dockTarget == 0)
+        return false;
+    const unsigned connection = GetPlayerConnectionID();
+    GetLocalServerInterface()->Dock(dockTarget, connection);
+    return true;
 }
 
 // Retail: 0x00549830
@@ -795,6 +794,16 @@ namespace
 
         bool* Flag;
     };
+
+    // The server did not answer: single player raises the quit request (leave the frame loop),
+    // multiplayer g_ServerDisconnected.
+    void QuitOrDisconnect()
+    {
+        if (SinglePlayer())
+            SetClientQuitRequested(true);
+        else
+            g_ServerDisconnected = true;
+    }
 } // namespace
 
 // Wait for ship creation before loading the system and for launch after camera setup.
@@ -821,14 +830,10 @@ bool CSpaceApp::Init(int param)
     ClearPlayerCreateShipResponse();
     WaitForServerResponse(GetPlayerCreateShipAnsweredByte(), 5.0f, 60.0f);
 
-    // No answer -- single player raises the quit request (leave the frame loop), multiplayer
-    // g_ServerDisconnected; next state CLIENT_STATE_STAY, return true.
+    // No answer -- leave space; next state CLIENT_STATE_STAY, return true.
     if (!*GetPlayerCreateShipAnsweredByte())
     {
-        if (SinglePlayer())
-            SetClientQuitRequested(true);
-        else
-            g_ServerDisconnected = true;
+        QuitOrDisconnect();
         s_SpaceNextState = CLIENT_STATE_STAY;
         return true;
     }
@@ -838,10 +843,7 @@ bool CSpaceApp::Init(int param)
     // SpawnPlayerShip there.
     if (Archetype::GetShip(GetPlayerShipArchetypeID()) == nullptr)
     {
-        if (SinglePlayer())
-            SetClientQuitRequested(true);
-        else
-            g_ServerDisconnected = true;
+        QuitOrDisconnect();
         s_SpaceNextState = CLIENT_STATE_STAY;
         return true;
     }
@@ -918,15 +920,10 @@ bool CSpaceApp::Init(int param)
     if (m_ActiveCamera == nullptr)
         SwitchCameraMode("player", nullptr);
 
-    // No launch answer -> the quit request (single player) or g_ServerDisconnected.
+    // No launch answer -- leave space.
     WaitForServerResponse(GetPlayerLaunchAcknowledgedByte(), 5.0f, 60.0f);
     if (!*GetPlayerLaunchAcknowledgedByte())
-    {
-        if (SinglePlayer())
-            SetClientQuitRequested(true);
-        else
-            g_ServerDisconnected = true;
-    }
+        QuitOrDisconnect();
 
     // Outside single player, or with chat in single player (Decomp-only), the chat window is
     // shown.

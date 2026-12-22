@@ -347,33 +347,10 @@ namespace
         }
         ZItemQueuePushBucket2(node);
     }
-} // namespace
 
-// Pick a nebula to control the scene and queue the others for the distant pass.
-// A fully enclosing nebula clears the queue and ends the search.
-// Retail: 0x0051b730
-void CGameCamera::SelectFieldControllers()
-{
-    // Best score = the draw range squared (stored float).
-    s_FieldBestScore = (float)((double)s_SpaceDrawRange * s_SpaceDrawRange);
-    s_FieldController = nullptr;
-    s_FieldEnclosure = FIELD_ENCLOSURE_NONE;
-    s_FieldRadiusSq = 0.0f;
-
-    // [EFFECTS] and NEBULA.
-    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
-        return;
-    if (GetGameOption(GAME_OPT_NEBULA) == 0)
-        return;
-
-    ICamera* const camera = AsCamera(this);
-
-    // The StarSys nebula list.
-    std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
-    for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
+    // The square of the distance from the camera to the surface of the nebula's zone; 0 inside.
+    float NebulaDistanceScore(CNebulaEffect* field, ICamera* camera)
     {
-        CNebulaEffect* const field = *it;
-
         // d = zone - camera, kept unrounded.
         Universe::IZone* const zone = field->GetZone();
         const Vector* const camPos = camera->GetPosition();
@@ -403,12 +380,38 @@ void CGameCamera::SelectFieldControllers()
         // Dist beyond the zone's extent along that direction (greater or unordered) scores
         // (Dist - hit)^2, otherwise 0.
         const float zoneHit = (float)zone->GetRadiusAlong(dir);
-        float score = 0.0f;
-        if (!(dist <= zoneHit))
-        {
-            const double beyond = (double)dist - zoneHit;
-            score = (float)(beyond * beyond);
-        }
+        if (dist <= zoneHit)
+            return 0.0f;
+        const double beyond = (double)dist - zoneHit;
+        return (float)(beyond * beyond);
+    }
+} // namespace
+
+// Pick a nebula to control the scene and queue the others for the distant pass.
+// A fully enclosing nebula clears the queue and ends the search.
+// Retail: 0x0051b730
+void CGameCamera::SelectFieldControllers()
+{
+    // Best score = the draw range squared (stored float).
+    s_FieldBestScore = (float)((double)s_SpaceDrawRange * s_SpaceDrawRange);
+    s_FieldController = nullptr;
+    s_FieldEnclosure = FIELD_ENCLOSURE_NONE;
+    s_FieldRadiusSq = 0.0f;
+
+    // [EFFECTS] and NEBULA.
+    if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
+        return;
+    if (GetGameOption(GAME_OPT_NEBULA) == 0)
+        return;
+
+    ICamera* const camera = AsCamera(this);
+
+    // The StarSys nebula list.
+    std::list<CNebulaEffect*>& nebulae = StarSysNebulaList();
+    for (std::list<CNebulaEffect*>::iterator it = nebulae.begin(); it != nebulae.end(); ++it)
+    {
+        CNebulaEffect* const field = *it;
+        float const score = NebulaDistanceScore(field, camera);
 
         // Once a controller level is set, every further nebula is deferred with its score.
         if (s_FieldEnclosure != FIELD_ENCLOSURE_NONE)
@@ -558,6 +561,38 @@ namespace
         return count;
     }
 
+    // Insert the payload by binary search on the range (descending), unless a payload of the same
+    // light is already listed. The count stops at MAX_SORTED_LIGHTS; an insertion point at the full
+    // count is dropped.
+    void InsertLightByRange(FLightGridPayload** sorted, int& sortedCount, FLightGridPayload* pay)
+    {
+        for (int j = 0; j < sortedCount; ++j)
+        {
+            if (sorted[j]->Light == pay->Light)
+                return;
+        }
+
+        int lo = 0;
+        int hi = sortedCount;
+        while (lo < hi)
+        {
+            int const mid = (lo + hi) / 2;
+            if (pay->Range < sorted[mid]->Range)
+                lo = mid + 1;
+            else
+                hi = mid;
+        }
+        if (sortedCount < MAX_SORTED_LIGHTS)
+            ++sortedCount;
+        FLightGridPayload* carry = pay;
+        for (int k = hi; k < sortedCount; ++k)
+        {
+            FLightGridPayload* const next = sorted[k];
+            sorted[k] = carry;
+            carry = next;
+        }
+    }
+
     // Gather distinct lights by descending range. Apply the slot limit before the 3D test.
     // Retail: 0x00537f40
     int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
@@ -599,47 +634,13 @@ namespace
                 collected += LightTreeCollect(scratch + collected, g_LightGridRoot.Child[2], query);
         }
 
-        // Every payload of every collected node, skipped when a payload of the same light is
-        // already listed, else inserted by binary search on the range (descending). The count
-        // stops at MAX_SORTED_LIGHTS; an insertion point at the full count is dropped.
+        // Every payload of every collected node.
         FLightGridPayload* sorted[MAX_SORTED_LIGHTS];
         int sortedCount = 0;
         for (int i = 0; i < collected; ++i)
         {
             for (FLightGridPayload* pay = scratch[i]->Payload; pay != nullptr; pay = pay->Next)
-            {
-                bool listed = false;
-                for (int j = 0; j < sortedCount; ++j)
-                {
-                    if (sorted[j]->Light == pay->Light)
-                    {
-                        listed = true;
-                        break;
-                    }
-                }
-                if (listed)
-                    continue;
-
-                int lo = 0;
-                int hi = sortedCount;
-                while (lo < hi)
-                {
-                    int const mid = (lo + hi) / 2;
-                    if (pay->Range < sorted[mid]->Range)
-                        lo = mid + 1;
-                    else
-                        hi = mid;
-                }
-                if (sortedCount < MAX_SORTED_LIGHTS)
-                    ++sortedCount;
-                FLightGridPayload* carry = pay;
-                for (int k = hi; k < sortedCount; ++k)
-                {
-                    FLightGridPayload* const next = sorted[k];
-                    sorted[k] = carry;
-                    carry = next;
-                }
-            }
+                InsertLightByRange(sorted, sortedCount, pay);
         }
 
         // Skip dynamic lights unless requested. Keep lights whose squared XZ distance is below
@@ -845,6 +846,35 @@ namespace
         s_Buckets[bucket].Nodes.push_back(node);
     }
 
+    // An object beyond the draw range: only a solar outside every nebula, and only outside a
+    // field's core, goes to DRAW_BUCKET_DISTANT.
+    void EnqueueDistantSolar(CClientGameobj* go, CSpaceCamera* cam, float distSq)
+    {
+        if (go->GetManagerKind() != ClientGameobjKind::SOLAR)
+            return;
+        if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
+            return;
+
+        // The LOD pick (no cached LOD) against the distant far plane, then the plane back to
+        // the pass's far.
+        cam->SetNearFar(AsCamera(cam)->GetZNear(), g_DistantFarPlane);
+        unsigned lod = 0;
+        go->PickLOD(&lod, cam, nullptr);
+        cam->SetNearFar(AsCamera(cam)->GetZNear(), s_DrawCtxZFar);
+
+        if ((unsigned short)lod < SPHERE_STRADDLING)
+            return;
+        if ((short)(lod >> 16) >= LOD_GROUP_CULLED)
+            return;
+
+        // GetNebula must give null.
+        float fogFactor = 0.0f;
+        if (go->GetNebula(&fogFactor) != nullptr)
+            return;
+
+        PushNode(DRAW_BUCKET_DISTANT, go, distSq, lod);
+    }
+
     // Choose the draw bucket from distance, nebula enclosure and the Nomad flag.
     // Retail: 0x0051f2c0
     void EnqueueObject(CClientGameobj* go, CSpaceCamera* cam)
@@ -870,30 +900,7 @@ namespace
 
         if (distSqRaw >= rangeSq)
         {
-            // Far -- only a solar, and only outside a field's core.
-            if (go->GetManagerKind() != ClientGameobjKind::SOLAR)
-                return;
-            if (s_FieldEnclosure == FIELD_ENCLOSURE_INSIDE)
-                return;
-
-            // The LOD pick (no cached LOD) against the distant far plane, then the plane back to
-            // the pass's far.
-            cam->SetNearFar(camera->GetZNear(), g_DistantFarPlane);
-            unsigned lod = 0;
-            go->PickLOD(&lod, cam, nullptr);
-            cam->SetNearFar(camera->GetZNear(), s_DrawCtxZFar);
-
-            if ((unsigned short)lod < SPHERE_STRADDLING)
-                return;
-            if ((short)(lod >> 16) >= LOD_GROUP_CULLED)
-                return;
-
-            // GetNebula must give null.
-            float fogFactor = 0.0f;
-            if (go->GetNebula(&fogFactor) != nullptr)
-                return;
-
-            PushNode(DRAW_BUCKET_DISTANT, go, distSq, lod);
+            EnqueueDistantSolar(go, cam, distSq);
             return;
         }
 
@@ -1521,6 +1528,41 @@ namespace
     // The 3D math engine, acquired on first use, shared by EnqueueAsteroidFarHelpers and
     // EnqueueTexturePanelPieces only.
     CI3DMathEngine* s_PanelPieceMath = nullptr;
+
+    // The square of the distance from the camera to the zone's surface, at least minScore, which is
+    // also the score inside the zone. Unordered distances stay NaN.
+    float ZoneSurfaceScore(Universe::IZone const* zone, Vector const& camPos, float minScore)
+    {
+        // The difference built as a float Vector.
+        Vector const& zonePos = zone->GetPos();
+        float const dx = zonePos.x - camPos.x;
+        float const dy = zonePos.y - camPos.y;
+        float const dz = zonePos.z - camPos.z;
+
+        // The sum stays unrounded (stored as a float only for the bits); one Newton step of the
+        // fast inverse square root estimate times the sum gives the length.
+        double const sumSq = (double)dz * dz + (double)dy * dy + (double)dx * dx;
+        float const sumSqF = (float)sumSq;
+        int bits = BitCast<int>(sumSqF);
+        bits = FAST_INV_SQRT_SEED - (bits >> 1);
+        float const estimate = BitCast<float>(bits);
+        float const length =
+            (float)((1.5 - (double)estimate * estimate * sumSq * 0.5) * estimate * sumSq);
+
+        // 1 / length stays unrounded; each component is stored as a float.
+        double const invLength = 1.0 / (double)length;
+        Vector dir;
+        dir.x = (float)(dx * invLength);
+        dir.y = (float)(dy * invLength);
+        dir.z = (float)(dz * invLength);
+
+        float const surface = zone->GetRadiusAlong(dir);
+        if (length <= surface)
+            return minScore;
+        double const over = (double)length - surface;
+        float const score = (float)(over * over);
+        return score < minScore ? minScore : score;
+    }
 } // namespace
 
 // Every CliAsteroid field of the registry becomes asteroid field nodes. A one-piece field is
@@ -1558,47 +1600,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
             int const pieces = field->PieceCount();
             if (pieces == 1)
             {
-                // The difference built as a float Vector.
-                Vector const& zonePos = zone->GetPos();
-                float const zoneX = zonePos.x;
-                float const zoneY = zonePos.y;
-                float const zoneZ = zonePos.z;
-                Vector const* const camPos = localCam->GetPosition();
-                float const dz = zoneZ - camPos->z;
-                float const dy = zoneY - camPos->y;
-                float const dx = zoneX - camPos->x;
-
-                // The sum stays unrounded (stored as a float only for the bits); one Newton
-                // step of the fast inverse square root estimate times the sum gives the length.
-                double const sumSq = ((double)dy * dy +
-                                      (double)dz * dz) +
-                                     (double)dx * dx;
-                float const sumSqF = (float)sumSq;
-                int bits = BitCast<int>(sumSqF);
-                bits = FAST_INV_SQRT_SEED - (bits >> 1);
-                float estimate = BitCast<float>(bits);
-                float const length = (float)(
-                    (1.5 - (double)estimate * estimate * sumSq * 0.5) *
-                    estimate * sumSq);
-
-                // 1 / length stays unrounded; each component is stored as a float.
-                double const invLength = 1.0 / (double)length;
-                Vector dir;
-                dir.x = (float)(dx * invLength);
-                dir.y = (float)(dy * invLength);
-                dir.z = (float)(dz * invLength);
-
-                // Greater or unordered -> (length - hit)^2; otherwise NearThresh.
-                float const surface = zone->GetRadiusAlong(dir);
-                float score = c->NearThresh;
-                if (!(length <= surface))
-                {
-                    double const over = (double)length - surface;
-                    score = (float)(over * over);
-                }
-
-                if (score < c->NearThresh)
-                    score = c->NearThresh;
+                float const score = ZoneSurfaceScore(zone, *localCam->GetPosition(), c->NearThresh);
 
                 // >= RangeSq or unordered to DRAW_BUCKET_DISTANT, strictly below to
                 // DRAW_BUCKET_NEAR.
@@ -1682,41 +1684,7 @@ void CGameCamera::EnqueueTexturePanelPieces()
 
         if (pieces == 1)
         {
-            // The difference built as a float Vector.
-            Vector const* const camPos = GetPosition();
-            Vector const& zonePos = zone->GetPos();
-            float const dx = zonePos.x - camPos->x;
-            float const dy = zonePos.y - camPos->y;
-            float const dz = zonePos.z - camPos->z;
-
-            // The sum stays unrounded (stored as a float only for the bits); one Newton
-            // step of the fast inverse square root estimate times the sum gives the length.
-            double const sumSq = (double)dz * dz + (double)dy * dy +
-                                 (double)dx * dx;
-            float const sumSqF = (float)sumSq;
-            int bits = BitCast<int>(sumSqF);
-            bits = FAST_INV_SQRT_SEED - (bits >> 1);
-            float estimate = BitCast<float>(bits);
-            float const length = (float)(
-                (1.5 - (double)estimate * estimate * sumSq * 0.5) * estimate *
-                sumSq);
-            double const invLength = 1.0 / (double)length;
-            Vector dir;
-            dir.x = (float)(dx * invLength);
-            dir.y = (float)(dy * invLength);
-            dir.z = (float)(dz * invLength);
-
-            // Past the zone surface (or unordered) the score is the squared overshoot, floored
-            // at PLANET_RING_MIN_SCORE; otherwise PLANET_RING_MIN_SCORE.
-            float const surface = zone->GetRadiusAlong(dir);
-            float score = PLANET_RING_MIN_SCORE;
-            if (!(length <= surface))
-            {
-                double const over = (double)length - surface;
-                score = (float)(over * over);
-                if (score < PLANET_RING_MIN_SCORE)
-                    score = PLANET_RING_MIN_SCORE;
-            }
+            float const score = ZoneSurfaceScore(zone, *GetPosition(), PLANET_RING_MIN_SCORE);
 
             // Below the threshold -> DRAW_BUCKET_NEAR, else (or unordered) DRAW_BUCKET_DISTANT.
             if (score < thresh)
@@ -1830,6 +1798,113 @@ namespace
     {
         return jumpFX->Color;
     }
+
+    // The object DB's spatial bucket filled around the camera position out to s_ObjDBFillRange.
+    void EnqueueNearbyObjects(CSpaceCamera* cam)
+    {
+        ISpatialPartition* const bucket =
+            GetClientObjDB()->GetBucket(OBJ_DB_TYPE_MASK);
+        if (bucket != nullptr)
+        {
+            Geometry::Sphere query;
+            query.radius = s_ObjDBFillRange;
+            Vector const* const camPos = AsCamera(cam)->GetPosition();
+            query.center = {camPos->x, camPos->y, camPos->z};
+            SpatialQueryResult result;
+            result.Capacity = _countof(result.Items);
+            result.Count = 0;
+            if (SpatialFill(bucket, &query, &result) != 0 && result.Count != 0)
+            {
+                for (unsigned index = 0; index < result.Count; ++index)
+                {
+                    // A hit that is a CClientGameobj and not one of the large solars (walked
+                    // below) goes to EnqueueObject.
+                    CClientGameobj* const go = dynamic_cast<CClientGameobj*>(
+                        static_cast<IObjRW*>(result.Items[index]));
+                    if (go != nullptr && !ClientObjDB_IsLargeSolar(go))
+                        EnqueueObject(go, cam);
+                }
+            }
+        }
+
+        // Then the HUD "Waypoint" item's watched object, one at most. Reached also when the
+        // bucket or its fill came back empty.
+        int const waypointObjects = CHUD_Waypoint::GetObjectCount();
+        for (int index = 0; index < waypointObjects; ++index)
+        {
+            IObjRW* const waypointObj = CHUD_Waypoint::GetObjectAt(index);
+            EnqueueObject(static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(waypointObj)),
+                          cam);
+        }
+    }
+
+    // Every large solar; with PLANETS off, a celestial body (CELESTIAL_BODY_TYPES) is left out. The
+    // narrowed solar pointer is read without a test.
+    void EnqueueLargeSolars(CSpaceCamera* cam)
+    {
+        size_t it = 0;
+        for (CClientGameobj* go = ClientObjDB_LargeSolarFirst(&it); go != nullptr;
+             go = ClientObjDB_LargeSolarNext(&it))
+        {
+            if (GetGameOption(GAME_OPT_PLANETS) == 0)
+            {
+                CObject* const obj = go->GetObject();
+                CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
+                if (((unsigned char)solar->GetType() & CELESTIAL_BODY_TYPES) != 0)
+                    continue;
+            }
+            EnqueueObject(go, cam);
+        }
+    }
+
+    // The walks by ClientGameobjKind -- each one behind its own option read: SCENE_LAYER_SHIPS +
+    // SHIPS -> SHIP; SCENE_LAYER_PROJECTILES + PROJECTILES -> GUIDED, MINE, COUNTER_MEASURE;
+    // SCENE_LAYER_LOOT + DEBRIS -> LOOT; SCENE_LAYER_DEBRIS + DEBRIS -> DEBRIS.
+    void EnqueueObjectKinds(unsigned layerFlags, CSpaceCamera* cam)
+    {
+        if ((layerFlags & SCENE_LAYER_SHIPS) != 0 && GetGameOption(GAME_OPT_SHIPS) != 0)
+            EnqueueByManagerKind(ClientGameobjKind::SHIP, cam);
+        const unsigned projectileLayer = layerFlags & SCENE_LAYER_PROJECTILES; // kept across the calls
+        if (projectileLayer != 0 && GetGameOption(GAME_OPT_PROJECTILES) != 0)
+            EnqueueByManagerKind(ClientGameobjKind::GUIDED, cam);
+        if (projectileLayer != 0)
+        {
+            if (GetGameOption(GAME_OPT_PROJECTILES) != 0)
+                EnqueueByManagerKind(ClientGameobjKind::MINE, cam);
+            if (GetGameOption(GAME_OPT_PROJECTILES) != 0)
+                EnqueueByManagerKind(ClientGameobjKind::COUNTER_MEASURE, cam);
+        }
+        if ((layerFlags & SCENE_LAYER_LOOT) != 0 && GetGameOption(GAME_OPT_DEBRIS) != 0)
+            EnqueueByManagerKind(ClientGameobjKind::LOOT, cam);
+        if ((layerFlags & SCENE_LAYER_DEBRIS) != 0 && GetGameOption(GAME_OPT_DEBRIS) != 0)
+            EnqueueByManagerKind(ClientGameobjKind::DEBRIS, cam);
+    }
+
+    // The effects of every type out to the pass's far plane, fogged by the field controller.
+    void DrawEffectsLayer(CSpaceCamera* cam, float farValue)
+    {
+        CEngineLight::ClearRegisteredList();
+        DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+        if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
+        {
+            if (s_FieldEnclosure != FIELD_ENCLOSURE_NONE)
+            {
+                // FogApplyColorAndRange with a black fog colour; the fog end is evaluated first.
+                ColorRGB rgb = {0.0f, 0.0f, 0.0f};
+                const float fogEnd = s_FieldController->FogFactor(AsCamera(cam)->GetPosition());
+                const float fogStart = s_FieldController->GetFogStart();
+                FogApplyColorAndRange(&rgb.r, fogStart, fogEnd);
+            }
+            else
+            {
+                Win3DDisable(WIN3D_FOG);
+            }
+            // Back to the pass's far plane.
+            cam->SetNearFar(AsCamera(cam)->GetZNear(), farValue);
+            SpaceEffectsDrawFrame(cam, (float)GetClientFrameTimeCapped(), EFFECT_TYPE_ALL);
+            Win3DDisable(WIN3D_FOG);
+        }
+    }
 } // namespace
 
 // Draw the jump tunnel separately. Ordinary frames sort objects by distance within each pass.
@@ -1922,89 +1997,17 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
     cam->SetNearFar(camera->GetZNear(), farValue);
     s_DrawCtxZFar = farValue;
 
-    // [OBJECTS] and SOLAR -- the object DB's spatial bucket filled around the camera position
-    // out to s_ObjDBFillRange.
     if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0 && GetGameOption(GAME_OPT_SOLAR) != 0)
-    {
-        ISpatialPartition* const bucket =
-            GetClientObjDB()->GetBucket(OBJ_DB_TYPE_MASK);
-        if (bucket != nullptr)
-        {
-            Geometry::Sphere query;
-            query.radius = s_ObjDBFillRange;
-            Vector const* const camPos = camera->GetPosition();
-            query.center = {camPos->x, camPos->y, camPos->z};
-            SpatialQueryResult result;
-            result.Capacity = _countof(result.Items);
-            result.Count = 0;
-            if (SpatialFill(bucket, &query, &result) != 0 && result.Count != 0)
-            {
-                for (unsigned index = 0; index < result.Count; ++index)
-                {
-                    // A hit that is a CClientGameobj and not one of the large solars (walked
-                    // below) goes to EnqueueObject.
-                    CClientGameobj* const go = dynamic_cast<CClientGameobj*>(
-                        static_cast<IObjRW*>(result.Items[index]));
-                    if (go != nullptr && !ClientObjDB_IsLargeSolar(go))
-                        EnqueueObject(go, cam);
-                }
-            }
-        }
+        EnqueueNearbyObjects(cam);
 
-        // Then the HUD "Waypoint" item's watched object, one at most. Reached also when the
-        // bucket or its fill came back empty.
-        int const waypointObjects = CHUD_Waypoint::GetObjectCount();
-        for (int index = 0; index < waypointObjects; ++index)
-        {
-            IObjRW* const waypointObj = CHUD_Waypoint::GetObjectAt(index);
-            EnqueueObject(static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(waypointObj)),
-                          cam);
-        }
-    }
-
-    // SCENE_LAYER_SOLARS with SOLAR plus [OBJECTS] -- every large solar; with PLANETS off, a
-    // celestial body (CELESTIAL_BODY_TYPES) is left out. The narrowed solar pointer is read
-    // without a test.
     if ((layerFlags & SCENE_LAYER_SOLARS) != 0 && GetGameOption(GAME_OPT_SOLAR) != 0 &&
         GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0)
     {
-        size_t it = 0;
-        for (CClientGameobj* go = ClientObjDB_LargeSolarFirst(&it); go != nullptr;
-             go = ClientObjDB_LargeSolarNext(&it))
-        {
-            if (GetGameOption(GAME_OPT_PLANETS) == 0)
-            {
-                CObject* const obj = go->GetObject();
-                CSolar* const solar = ObjectCast<CSolar>(obj, CObject::CLASS_SOLAR);
-                if (((unsigned char)solar->GetType() & CELESTIAL_BODY_TYPES) != 0)
-                    continue;
-            }
-            EnqueueObject(go, cam);
-        }
+        EnqueueLargeSolars(cam);
     }
 
-    // With [OBJECTS], the walks by ClientGameobjKind -- each one behind its own option read:
-    // SCENE_LAYER_SHIPS + SHIPS -> SHIP; SCENE_LAYER_PROJECTILES + PROJECTILES -> GUIDED, MINE,
-    // COUNTER_MEASURE; SCENE_LAYER_LOOT + DEBRIS -> LOOT; SCENE_LAYER_DEBRIS + DEBRIS -> DEBRIS.
     if (GetGameOption(GAME_OPT_OBJECTS_GROUP) != 0)
-    {
-        if ((layerFlags & SCENE_LAYER_SHIPS) != 0 && GetGameOption(GAME_OPT_SHIPS) != 0)
-            EnqueueByManagerKind(ClientGameobjKind::SHIP, cam);
-        const unsigned projectileLayer = layerFlags & SCENE_LAYER_PROJECTILES; // kept across the calls
-        if (projectileLayer != 0 && GetGameOption(GAME_OPT_PROJECTILES) != 0)
-            EnqueueByManagerKind(ClientGameobjKind::GUIDED, cam);
-        if (projectileLayer != 0)
-        {
-            if (GetGameOption(GAME_OPT_PROJECTILES) != 0)
-                EnqueueByManagerKind(ClientGameobjKind::MINE, cam);
-            if (GetGameOption(GAME_OPT_PROJECTILES) != 0)
-                EnqueueByManagerKind(ClientGameobjKind::COUNTER_MEASURE, cam);
-        }
-        if ((layerFlags & SCENE_LAYER_LOOT) != 0 && GetGameOption(GAME_OPT_DEBRIS) != 0)
-            EnqueueByManagerKind(ClientGameobjKind::LOOT, cam);
-        if ((layerFlags & SCENE_LAYER_DEBRIS) != 0 && GetGameOption(GAME_OPT_DEBRIS) != 0)
-            EnqueueByManagerKind(ClientGameobjKind::DEBRIS, cam);
-    }
+        EnqueueObjectKinds(layerFlags, cam);
 
     SortBuckets();
     pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
@@ -2017,32 +2020,11 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned /*param2*/)
     DrainBucket2Special(cam);
     DrainMeshAndAsteroids(cam);
 
-    // SCENE_LAYER_EFFECTS -- the effects.
     if ((layerFlags & SCENE_LAYER_EFFECTS) != 0)
     {
-        CEngineLight::ClearRegisteredList();
-        pipe->SetRenderState(D3DRS_LIGHTING, 0);
-        if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
-        {
-            if (s_FieldEnclosure != FIELD_ENCLOSURE_NONE)
-            {
-                // FogApplyColorAndRange with a black fog colour; the fog end is evaluated first.
-                ColorRGB rgb = {0.0f, 0.0f, 0.0f};
-                const float fogEnd = s_FieldController->FogFactor(camera->GetPosition());
-                const float fogStart = s_FieldController->GetFogStart();
-                FogApplyColorAndRange(&rgb.r, fogStart, fogEnd);
-            }
-            else
-            {
-                Win3DDisable(WIN3D_FOG);
-            }
-            // Back to the pass's far plane.
-            cam->SetNearFar(camera->GetZNear(), farValue);
-            SpaceEffectsDrawFrame(cam, (float)GetClientFrameTimeCapped(), EFFECT_TYPE_ALL);
-            Win3DDisable(WIN3D_FOG);
-        }
+        DrawEffectsLayer(cam, farValue);
         // Empty on the first-person camera.
-        static_cast<CGameCamera*>(cam)->ScaleEnvironmentEffects();
+        ScaleEnvironmentEffects();
     }
 
     pipe->SetRenderState(D3DRS_AMBIENT, -1);

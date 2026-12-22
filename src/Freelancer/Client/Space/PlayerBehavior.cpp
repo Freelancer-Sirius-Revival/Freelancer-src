@@ -325,6 +325,30 @@ void OnMouseFlightRawMessage(unsigned msg)
         s_MouseFlightButtonTrigger = true;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Reset the hold; when mouse flight was steering, the ship also stops turning.
+    void ReleaseMouseFlight()
+    {
+        s_MouseFlightHoldTimer = 0.0f;
+        if (!s_MouseFlightEngaged)
+            return;
+
+        s_MouseFlightEngaged = false;
+        s_MouseFlightButtonTrigger = false;
+
+        IBehaviorManager* const manager = PlayerBehaviorManager();
+        if (manager == nullptr)
+            return;
+
+        // With roll_in_mouse_flight a held roll key keeps rolling.
+        Vector zero;
+        zero = {0.0f, 0.0f, s_RollInMouseFlight ? g_PlayerKeyRoll : 0.0f};
+        manager->UpdateCurrentBehaviorDirection(zero);
+    }
+} // namespace
+
 // Steer from the cursor after a hold. Dragging beyond the radius ends the delay early.
 // Retail: 0x004c7cb0
 void UpdateMouseFlightDirection()
@@ -352,22 +376,7 @@ void UpdateMouseFlightDirection()
 
     if ((!mouseButtonHeld && !s_MouseFlightLocked) || suppressMouseFlight)
     {
-        // Reset.
-        s_MouseFlightHoldTimer = 0.0f;
-        if (!s_MouseFlightEngaged)
-            return;
-
-        s_MouseFlightEngaged = false;
-        s_MouseFlightButtonTrigger = false;
-
-        IBehaviorManager* const manager = PlayerBehaviorManager();
-        if (manager == nullptr)
-            return;
-
-        // With roll_in_mouse_flight a held roll key keeps rolling.
-        Vector zero;
-        zero = {0.0f, 0.0f, s_RollInMouseFlight ? g_PlayerKeyRoll : 0.0f};
-        manager->UpdateCurrentBehaviorDirection(zero);
+        ReleaseMouseFlight();
         return;
     }
 
