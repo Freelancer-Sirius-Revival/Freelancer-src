@@ -869,11 +869,8 @@ unsigned int CServerMiscObjUpdatePacket::Encode(unsigned char** bufferHolder,
     return stream.FinishEncodeSuccess(outLength);
 }
 
-// The same order as Encode. The text goes through a malloc'd buffer of length + 1
-// characters and is assigned up to the first null. The length (characters counted as bytes,
-// not as wide characters) is checked without moving the cursor, a failed malloc returns PACKET_NO_MEMORY, and
-// the buffer is freed when the characters overrun the block. The ids are appended (the
-// vector is not cleared first); IDCount, re-read each pass, bounds the loop.
+// The same order as Encode. The ids are appended (the vector is not cleared first); IDCount,
+// re-read each pass, bounds the loop.
 // Retail: 0x06bfac80 (RemoteServer), 0x06b45e40 (RemoteClient)
 unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
     unsigned int size, unsigned int* outLength)
@@ -901,21 +898,10 @@ unsigned int CServerMiscObjUpdatePacket::Decode(const unsigned char* buffer,
     {
         unsigned short length = 0;
         if (!stream.Get(&length, sizeof(length))) return MarshalError;
-        // The characters are counted as bytes in this test (the read of the wide characters
-        // below fails on its own).
-        if (!RPCWireFits(*this, length)) MarshalError = PACKET_DECODE_OVERRUN;
-        if (MarshalError != 0) return MarshalError;
-        wchar_t* chars = static_cast<wchar_t*>(
-            std::malloc((unsigned int)length * sizeof(wchar_t) + sizeof(wchar_t)));
-        if (chars == nullptr) return PACKET_NO_MEMORY;
-        if (!stream.Get(chars, (unsigned int)length * sizeof(wchar_t)))
-        {
-            std::free(chars);
-            return MarshalError;
-        }
-        chars[length] = 0;
-        Text.assign(chars, std::wcslen(chars));
-        std::free(chars);
+        std::wstring text(length, L'\0');
+        if (!stream.Get(text.data(), length * sizeof(wchar_t))) return MarshalError;
+        // The text ends at its first zero character.
+        Text = text.c_str();
     }
     if ((Flags & MISC_OBJ_UPDATE_FLAG_AFFILIATION) != 0)
     {
