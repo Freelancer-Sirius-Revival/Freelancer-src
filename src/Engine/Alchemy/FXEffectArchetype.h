@@ -9,6 +9,7 @@
 #include "DACOM/CountedComponent.h"
 
 #include <string>
+#include <vector>
 
 namespace AlchemyImpl
 {
@@ -16,24 +17,11 @@ namespace AlchemyImpl
     {
     public:
         CFXEffectArchetype()
-            : m_Header(), m_NextID(0), m_Rec16(nullptr), m_Rec16Count(0), m_Rec16Capacity(0),
-              m_Rec8(nullptr), m_Rec8Count(0), m_Rec8Capacity(0)
+            : m_Header(), m_NextID(0)
         {
         }
         CFXEffectArchetype(const CFXEffectArchetype&) = delete;
         CFXEffectArchetype& operator=(const CFXEffectArchetype&) = delete;
-
-        ~CFXEffectArchetype()
-        {
-            delete[] m_Rec8;
-            m_Rec8 = nullptr;
-            m_Rec8Count = 0;
-            m_Rec8Capacity = 0;
-            delete[] m_Rec16;
-            m_Rec16 = nullptr;
-            m_Rec16Count = 0;
-            m_Rec16Capacity = 0;
-        }
 
         IDAComponent* FindInterface(const char* iid);
 
@@ -48,8 +36,8 @@ namespace AlchemyImpl
         Genresult DACOM_API AddRec8(const ALERec8* rec) override;
         Genresult DACOM_API RemoveRec8(const ALERec8* rec) override;
 
-        unsigned long DACOM_API GetRec16Count() override { return m_Rec16Count; }
-        unsigned long DACOM_API GetRec8Count() override { return m_Rec8Count; }
+        unsigned long DACOM_API GetRec16Count() override { return (unsigned long)m_Nodes.size(); }
+        unsigned long DACOM_API GetRec8Count() override { return (unsigned long)m_Pairs.size(); }
 
         Genresult DACOM_API GetRec16(unsigned long index, ALERec16* out) override;
         Genresult DACOM_API GetRec8(unsigned long index, ALERec8* out) override;
@@ -66,27 +54,17 @@ namespace AlchemyImpl
         }
 
     private:
-        // The archetype keeps the links first. AddRec16 and GetRec16 convert to and from file order.
-        struct StoredNode
-        {
-            unsigned long ParentID;
-            unsigned long ID;
-            unsigned long Kind;
-            unsigned long NameHash;
-        };
-
-        void AppendRec16(const StoredNode& record);
-        void AppendRec8(const ALERec8& record);
+        // Null when no node has the ID.
+        ALERec16* FindNode(unsigned long id);
+        // The end of m_Pairs when the pair is not in it.
+        std::vector<ALERec8>::iterator FindPair(const ALERec8& pair);
 
         std::string m_Name;
         ALEEffectHeader m_Header;
         unsigned long m_NextID;
-        StoredNode* m_Rec16;
-        unsigned long m_Rec16Count;
-        unsigned long m_Rec16Capacity;
-        ALERec8* m_Rec8;
-        unsigned long m_Rec8Count;
-        unsigned long m_Rec8Capacity;
+        std::vector<ALERec16> m_Nodes;
+        // Which appearance an emitter feeds and which fields act on an appearance.
+        std::vector<ALERec8> m_Pairs;
     };
 
 } // namespace AlchemyImpl
