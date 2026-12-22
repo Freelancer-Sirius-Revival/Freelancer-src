@@ -197,10 +197,7 @@ void CTextRenderContext::SetOriginV(int v)
 void CTextRenderContext::PushState()
 {
     State saved;
-    saved.Attributes = m_CurrentAttrs.Packed;
-    saved.PosV = m_PosV;
-    saved.PosH = m_PosH;
-    GetClipRect(saved.ClipRect);
+    GetState(saved);
     m_StateStack.push_front(saved);
 }
 
@@ -213,11 +210,7 @@ void CTextRenderContext::PopState()
     {
         return;
     }
-    const State& top = m_StateStack.front();
-    m_CurrentAttrs.Packed = top.Attributes;
-    m_PosV = top.PosV;
-    m_PosH = top.PosH;
-    SetClipRect(top.ClipRect);
+    SetState(m_StateStack.front());
     m_StateStack.pop_front();
 }
 

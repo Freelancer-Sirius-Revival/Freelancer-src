@@ -204,15 +204,13 @@ namespace CmnText
     }
 }
 
-// Lays rdl out into outRdl as lines no wider than maxWidth: every committed
-// node is cloned into outRdl behind a CPositionNode that places it. originH / originV are the
-// H/V origin, singleLine is single-line mode (truncate with a "." marker), outHeight receives
-// the laid-out height, wordWrap allows word wrap. The result is true when anything was split,
-// deferred or dropped.
+// Lays rdl out into outRdl as lines no wider than maxWidth: every committed node is cloned into
+// outRdl behind a CPositionNode that places it. originH / originV are the H/V origin, singleLine
+// is single-line mode (truncate with a "." marker), outHeight receives the laid-out height,
+// wordWrap allows word wrap. The result is true when anything was split, deferred or dropped.
 //
-// The "." is measured in the font of its CTRANode (ELLIPSIS_FONT_STYLE, mask
-// TEXT_ATTR_FONT_BYTE); in single-line mode
-// a dot narrower than maxWidth reserves its width. CRDLRefNode and CStyleNode push a frame over
+// The "." is measured in the font of its CTRANode (ELLIPSIS_FONT_STYLE); in single-line mode a
+// dot narrower than maxWidth reserves its width. CRDLRefNode and CStyleNode push a frame over
 // their list and are not laid out themselves. A node that does not fit tries, in order: a word
 // split (SPLIT_AT_WORD, only with wordWrap and not singleLine), a deferral to the next line
 // (wordWrap and the line not empty), a hard split (SPLIT_AT_CHARACTER); a node that cannot be

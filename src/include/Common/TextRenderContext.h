@@ -142,17 +142,12 @@ public:
     virtual void DestroyImage(CTextImage* img) = 0;
 
 private:
-    // State save/restore. Private; LayoutRichText calls them, so it is a friend.
-    friend COMMON_API bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl,
-                                                  int maxWidth, RenderDisplayList& outRdl,
-                                                  int originH, int originV, bool singleLine,
-                                                  int* outHeight, bool wordWrap);
+    // The state PushState saves and PopState restores.
     void GetState(State& outState);  // retail: get_state
     void SetState(const State& state);    // retail: set_state
 
     // Two stacks at the front: PushState / PushDefaultAttributes insert at the front and
     // PopState / PopDefaultAttributes / GetDefaultAttributes use the front node.
-    // LayoutRichText and RenderDisplayList::GetDimensions push onto m_StateStack directly.
     std::list<State> m_StateStack;
     std::list<TextRenderAttributes> m_AttrStack;
 
