@@ -1,5 +1,4 @@
-// MoviePlayer, the DirectShow player of movie.dll: a filter graph around the WM ASF Reader that
-// plays into a child window of the game window.
+// MoviePlayer, the DirectShow player of movie.dll.
 //
 // Retail: movie.dll, Movie\MoviePlayer.cpp.
 
@@ -9,19 +8,16 @@
 #include <dshow.h>
 #include <wrl/client.h>
 
-// Plays one movie at a time. Play subclasses the game window, so Shift, Escape and the end of the
-// movie stop it while the game's message loop runs; Stop releases the graph and restores the
-// window procedure.
+// Plays one movie at a time in a child window of the game window. Shift, Escape and the end of the
+// movie stop it while the game's message loop runs.
 class MoviePlayer
 {
 public:
-    // The player of the exports. It is never destroyed, so no COM object is released while
-    // the DLL unloads.
+    // Never destroyed, so that no COM object is released while the DLL unloads.
     static MoviePlayer& Instance();
 
-    // Builds the graph, shows the video window and runs the movie; returns while it plays. On
-    // failure the graph is released, except when the wait for the paused state fails: the
-    // graph and the window procedure then stay until Stop.
+    // Returns while the movie plays. After a failure to pause the graph, call Stop; other failures
+    // clean up.
     HRESULT Play(HWND window, bool fullscreen, const char* path);
     void Stop();
     bool IsPlaying() const { return m_Playing; }

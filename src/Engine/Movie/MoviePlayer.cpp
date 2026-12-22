@@ -1,6 +1,4 @@
-// MoviePlayer: builds a filter graph around the WM ASF Reader, subclasses the game window to end
-// playback on Shift, Escape or the end of the movie, and runs the movie. Declared in
-// MoviePlayer.h.
+// MoviePlayer: plays a movie in a DirectShow filter graph around the WM ASF Reader.
 //
 // Retail: movie.dll, Movie\MoviePlayer.cpp.
 
@@ -14,18 +12,15 @@ using Microsoft::WRL::ComPtr;
 // Constants and helpers local to this file.
 namespace
 {
-    // CLSID_FilterGraph {E436EBB3-524F-11CE-9F53-0020AF0BA770}
     const GUID CLSID_FILTER_GRAPH =
         {0xE436EBB3, 0x524F, 0x11CE, {0x9F, 0x53, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-    // CLSID_WMAsfReader {187463A0-5BB7-11D3-ACBE-0080C75E246E}
     const GUID CLSID_WM_ASF_READER =
         {0x187463A0, 0x5BB7, 0x11D3, {0xAC, 0xBE, 0x00, 0x80, 0xC7, 0x5E, 0x24, 0x6E}};
 
     // The message the graph posts to the game window when it has events.
     const UINT GRAPH_EVENT_MESSAGE = WM_APP + 1;
 
-    // WaitUntilPaused waits this long for the graph state on each pass.
     constexpr LONG PAUSE_STATE_WAIT_MS = 10;
 
     // Retail: 0x06ac16a0
@@ -35,7 +30,6 @@ namespace
         if (code >= 0)
             return false;
 
-        // Leave room for the trailing newline and terminator.
         const int written = std::snprintf(buffer, sizeof(buffer) - 1,
                                           "Error code = %08lX, file=%s, line=%d",
                                           (unsigned long)code, file, line);
@@ -59,7 +53,6 @@ MoviePlayer& MoviePlayer::Instance()
     return *s_Player;
 }
 
-// Run() is inside this function; it returns while playback continues.
 // Retail: 0x06ac1e50
 HRESULT MoviePlayer::Play(HWND window, bool fullscreen, const char* path)
 {
@@ -94,9 +87,8 @@ HRESULT MoviePlayer::Play(HWND window, bool fullscreen, const char* path)
     return hr;
 }
 
-// The graph, the file's streams rendered, and the control interfaces. The graph gets no site,
-// so the WM ASF Reader cannot ask for a certificate authorizer (see deviations.md, "movie.dll:
-// no authorizer for the Windows Media reader").
+// The graph gets no site, so the WM ASF Reader cannot ask for a certificate authorizer (see
+// deviations.md, "movie.dll: no authorizer for the Windows Media reader").
 HRESULT MoviePlayer::BuildGraph(const char* path)
 {
     HRESULT hr = CoCreateInstance(CLSID_FILTER_GRAPH, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&m_Graph));
@@ -117,8 +109,7 @@ HRESULT MoviePlayer::BuildGraph(const char* path)
     return hr;
 }
 
-// Adds the WM ASF Reader for the file and renders each of its output pins. A pin whose Render
-// returns anything but S_OK makes the result E_ABORT.
+// A pin that cannot be rendered completely makes the result E_ABORT.
 HRESULT MoviePlayer::RenderFile(const char* path)
 {
     wchar_t widePath[0x400];
@@ -178,7 +169,7 @@ HRESULT MoviePlayer::RenderFile(const char* path)
     return hr;
 }
 
-// The video window stays hidden while the graph pauses.
+// Hidden until ShowVideoWindow.
 void MoviePlayer::AttachVideoWindow()
 {
     m_VideoWindow->put_AutoShow(OAFALSE);
@@ -186,9 +177,8 @@ void MoviePlayer::AttachVideoWindow()
     m_VideoWindow->put_Owner((OAHWND)m_Window);
 }
 
-// Pauses the graph. When the pause has not completed (S_FALSE), dispatches the thread's messages
-// until the graph reports the paused state. False when the graph cannot cue, when WM_QUIT
-// arrives (it is taken from the queue), or when a key stopped the movie meanwhile.
+// Pauses the graph and handles the thread's messages until it is paused. False when that fails,
+// when WM_QUIT arrives (the message is lost), or when a key stopped the movie.
 bool MoviePlayer::WaitUntilPaused()
 {
     HRESULT hr = m_Control->Pause();
@@ -232,7 +222,6 @@ bool MoviePlayer::WaitUntilPaused()
     }
 }
 
-// Shows the video window as a child without caption or frame, in front.
 void MoviePlayer::ShowVideoWindow()
 {
     LockWindowUpdate(m_Window);
@@ -246,8 +235,8 @@ void MoviePlayer::ShowVideoWindow()
     Movie_LogNegativeCode(hr, __FILE__, __LINE__);
 }
 
-// The video window covers the client area of the game window, or of the desktop in full screen.
-// The picture keeps the largest ideal size of the stream, cut to that area, and is centred.
+// Fits the picture into the client area of the game window, or of the desktop in full screen, at
+// its largest ideal size and centred.
 void MoviePlayer::FitVideo(bool fullscreen)
 {
     HWND const frameWindow = fullscreen ? GetDesktopWindow() : m_Window;
@@ -269,7 +258,6 @@ void MoviePlayer::FitVideo(bool fullscreen)
     Movie_LogNegativeCode(hr, __FILE__, __LINE__);
 }
 
-// Disables graph notifications before stopping playback and detaching the video window.
 // Retail: 0x06ac1be0
 void MoviePlayer::Stop()
 {
@@ -306,8 +294,7 @@ LRESULT CALLBACK MoviePlayer::WindowProc(HWND window, UINT message, WPARAM wPara
     return Instance().HandleMessage(window, message, wParam, lParam);
 }
 
-// Shift and Escape stop playback; activation, painting and system commands are swallowed.
-// Other messages go to the video window and then to DefWindowProcA, not to the game.
+// Shift and Escape stop the movie. The game gets no messages while it plays.
 LRESULT MoviePlayer::HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
 {
     switch (message)
@@ -343,7 +330,6 @@ LRESULT MoviePlayer::HandleMessage(HWND window, UINT message, WPARAM wParam, LPA
     return DefWindowProcA(window, message, wParam, lParam);
 }
 
-// Reads the graph's events until none is left; the end of the movie or an abort stops it.
 void MoviePlayer::HandleGraphEvents()
 {
     if (m_Events == nullptr)

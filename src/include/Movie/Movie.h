@@ -1,7 +1,4 @@
-// The public surface of movie.dll, the startup-movie player: the exported MediaPlayer namespace.
-//
-// freelancer.exe imports PlayMovie, UpdateMovie and StopMovie. All three use MoviePlayer
-// (src/Engine/Movie/MoviePlayer.h).
+// The exports of movie.dll, which plays the startup movies.
 //
 // Retail: movie.dll, namespace MediaPlayer.
 
@@ -20,9 +17,8 @@
 
 namespace MediaPlayer
 {
-    // Wait 300 ms, then return true while playback continues.
+    // Waits 300 ms; false when the movie has ended.
     MOVIE_API bool __cdecl UpdateMovie();
-    // Release the DirectShow graph and restore the window procedure.
     MOVIE_API void __cdecl StopMovie();
     MOVIE_API long __cdecl PlayMovie(HWND hwnd, bool fullscreen, const char* path);
 }
