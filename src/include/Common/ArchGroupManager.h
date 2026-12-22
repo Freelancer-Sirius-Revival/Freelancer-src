@@ -185,7 +185,7 @@ public:
     bool DeleteArchGroup(unsigned short groupID);
     // Kills the groups that list's arch group entries name, then destroys every group left
     // in the killed state (the same sweep as DestroyDeadGroups).
-    bool DestroyGroups(DamageList const& list, bool allowSeparation);
+    bool DestroyGroups(DamageList const& list);
     ArchGroup* FindByID(unsigned short groupID);
     ArchGroup const* FindByID(unsigned short groupID) const;
     int Size() const;

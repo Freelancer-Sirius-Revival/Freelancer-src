@@ -285,7 +285,7 @@ void SrvAsteroidSystem::Load(const char* path)
 
         // A field whose zone does not exist is left out: its exclusion zones and cubes are
         // placed relative to the zone.
-        Universe::IZone const* zone = Universe::GetZone(m_SystemID, zoneName);
+        Universe::IZone const* zone = Universe::GetZone(zoneName);
         if (zone == nullptr)
         {
             g_Fdump(FDUMP_ERROR,

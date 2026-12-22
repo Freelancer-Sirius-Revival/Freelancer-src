@@ -85,11 +85,8 @@ void FlashLightSetInfo::Unfixup()
 
 // Resolve each light in world space, then copy the set or interpolate the line.
 // Retail: 0x06273db0
-void FlashLightSetInfo::Fixup(long instance, CHardpointSummary const* hpSum, RoomData const* room)
+void FlashLightSetInfo::Fixup(CHardpointSummary const* hpSum, RoomData const* room)
 {
-    // instance is never read.
-    (void)instance;
-
     m_Cursor = 0;
     for (long index = 0; index < m_NumLights; ++index)
     {

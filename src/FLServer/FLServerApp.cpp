@@ -251,11 +251,11 @@ namespace
     {
     	wchar_t title[0x100];
     	wchar_t message[0x1000];
-    	if (LoadIDsString(NULL, IDS_FREELANCER_CRITICAL_WARNING, title, _countof(title)) == 0)
+    	if (LoadIDsString(IDS_FREELANCER_CRITICAL_WARNING, title, _countof(title)) == 0)
     	{
     		wcscpy(title, L"Freelancer Critical Warning");
     	}
-    	if (LoadIDsString(NULL, code, message, _countof(message)) == 0)
+    	if (LoadIDsString(code, message, _countof(message)) == 0)
     	{
     		wcscpy(message, L"Freelancer has encountered an unknown issue.\n");
     	}

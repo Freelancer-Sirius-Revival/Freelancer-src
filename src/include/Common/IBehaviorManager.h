@@ -209,7 +209,7 @@ public:
     COMMON_API unsigned GetParentID();  // retail: get_parent_id
     // retail: get_personality
     COMMON_API void GetPersonality(pub::AI::Personality& outPersonality);
-    COMMON_API pub::AI::ScanResponse GetScanResponse(Uint type);  // retail: get_scan_response
+    COMMON_API pub::AI::ScanResponse GetScanResponse();  // retail: get_scan_response
     // Returns a const Vector by value.
     COMMON_API const Vector GetShipUpDirection();  // retail: get_ship_up_direction
     COMMON_API IStateGraph const* GetStateGraph();  // retail: get_state_graph

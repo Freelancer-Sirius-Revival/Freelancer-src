@@ -35,11 +35,10 @@ namespace
     constexpr float LAUNCH_OFFSET_RADII = 2.2f;
 } // namespace
 
-// Called only from IServerImpl::Startup. maxPlayers is not read.
+// Called only from IServerImpl::Startup.
 // Retail: 0x06cfffd0
-void Server_PlayerSubsystemInit(unsigned int maxPlayers, bool allowPvp)
+void Server_PlayerSubsystemInit(bool allowPvp)
 {
-    (void)maxPlayers;
     g_AllowPvp = allowPvp;
     SysDB_Initialize();
     ServerFuseDB::LoadAll();

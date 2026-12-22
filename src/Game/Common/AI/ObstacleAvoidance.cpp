@@ -1196,8 +1196,7 @@ bool PathfindManager::TryCelestialEscape(IObjRW* obstacle, ObstacleAvoidance::Sl
 
 // A turn over 60 degrees (DEFLECTION_CRUISE_BLOCK_COSINE) blocks cruise engagement while the
 // reaction runs.
-void PathfindManager::CommitDeflection(ObstacleAvoidance::Slot const& slot, Transform const& ship,
-                                        Vector const& point)
+void PathfindManager::CommitDeflection(Transform const& ship, Vector const& point)
 {
     m_Reaction.State = REACTION_DEFLECT;
     m_Reaction.InReaction = false;
@@ -1295,7 +1294,7 @@ PathfindManager::ObstaclePhase PathfindManager::ClassifyObstaclePhase()
     if (nudge != OBSTACLE_PHASE_COMMITTED)
         return (ObstaclePhase)nudge;
 
-    CommitDeflection(slot, *shipXform, point);
+    CommitDeflection(*shipXform, point);
     return OBSTACLE_PHASE_COMMITTED;
 }
 

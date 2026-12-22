@@ -1455,7 +1455,7 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
 void CEqObj::DestroySubObjs(DamageList const& list, bool allowSeparation)
 {
     DestroyEquipment(list, allowSeparation);
-    m_ArchGroups.DestroyGroups(list, allowSeparation);
+    m_ArchGroups.DestroyGroups(list);
 }
 
 // Connect the behavior manager to the database selected by CSimple.

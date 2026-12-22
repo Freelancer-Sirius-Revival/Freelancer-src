@@ -1024,7 +1024,7 @@ void CTexturePanels::Load(char const* iniPath,
 
     // A missing zone is reported after the parse. The original faults here first, calling
     // GetShape on the null zone and dropping the result.
-    m_Zone = Universe::GetZone(QueryActiveSystemIDStarSys(), nickname);
+    m_Zone = Universe::GetZone(nickname);
 
     // Colour and detail_tile keep whatever they held.
     m_Opacity = 1.0f;

@@ -237,26 +237,24 @@ public:
                                unsigned int listener);
 };
 
-// The combat conversation's lines (CGcsCombatConversation). Every ctor takes (system, speaker,
-// listener) and, where noted, a fourth value; the listener is 0 unless noted. Voice
-// roles: VOICE_ROLE_COMBAT_LEV_1 the chatter, VOICE_ROLE_COMBAT_LEV_2 the orders
+// The combat conversation's lines (CGcsCombatConversation). The ctors take (system, speaker,
+// listener) and, where noted, a fourth value; the listener is 0 unless noted, and two have
+// none. Voice roles: VOICE_ROLE_COMBAT_LEV_1 the chatter, VOICE_ROLE_COMBAT_LEV_2 the orders
 // (VOICE_ROLE_COMBAT_LEV_3 with the wingman roles), VOICE_ROLE_COMBAT_DOCK the station's.
 
-// "gcs_combat_deathsympathy" (the listener argument is ignored: Listener = 0).
+// "gcs_combat_deathsympathy".
 class CGcsLineCombatDeathSympathy : public CGcsLine
 {
 public:
-    CGcsLineCombatDeathSympathy(CSystemInfo* system, unsigned int speaker,
-                                unsigned int listener);
+    CGcsLineCombatDeathSympathy(CSystemInfo* system, unsigned int speaker);
 };
 
 // VOICE_ROLE_COMBAT_LEV_2; "gcs_misc_thisis+", designation, number, dash, number-,
-// "gcs_combat_takinglead" (the listener argument is ignored: Listener = 0).
+// "gcs_combat_takinglead".
 class CGcsLineCombatTakingLead : public CGcsLine
 {
 public:
-    CGcsLineCombatTakingLead(CSystemInfo* system, unsigned int speaker,
-                             unsigned int listener);
+    CGcsLineCombatTakingLead(CSystemInfo* system, unsigned int speaker);
 };
 
 // "gcs_combat_scream"; VOICE_ROLE_COMBAT_LEV_1 for a ship, VOICE_ROLE_COMBAT_DOCK otherwise.

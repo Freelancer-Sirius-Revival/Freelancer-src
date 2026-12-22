@@ -147,8 +147,8 @@ public:
     // Drop player from m_Players (when listed); in single player then
     // DestroyObjectsIfUnoccupied.
     void RemovePlayer(CContentPlayerState* player);
-    // The argument is not read: in single player, DestroyObjectsIfUnoccupied.
-    void OnPlayerChanged(CContentPlayerState* playerState);
+    // In single player, DestroyObjectsIfUnoccupied.
+    void OnPlayerChanged();
     // When no player of m_Players has a ship, destroys the space objects of m_SpaceObjs and
     // the mission objects.
     void DestroyObjectsIfUnoccupied();
@@ -180,8 +180,8 @@ public:
     // The first object of m_SpaceObjs whose nickname equals nickname, or null.
     CContentSpaceObj* FindSpaceObjByNickname(char const* nickname);
     // Every object of m_SpaceObjs, every solar NPC and every player's ship gets
-    // SendPendingComm(speakerID, key, 1).
-    void SendPendingComms(unsigned int speakerID, unsigned int listenerID, unsigned int key);
+    // SendPendingComm(key).
+    void SendPendingComms(unsigned int key);
 
     // True when the ship of a player of m_Players is within *radius
     // of point (squared distance <= radius^2, compared against the float square); then
@@ -222,10 +222,9 @@ public:
     // Seconds of lifetime consumed per second. A negative rate refills the timer.
 
     double GetNpcShipLifeRate(CContentNpcShip* ship);
-    // The argument is not read (SpaceSupport passes the tick): the ids of
-    // m_DeferredDestroyObjects with no player ship within 10000 are destroyed (DESTROY_VANISH)
-    // and removed (RemoveMissionObject).
-    void DestroyFlaggedObjectsAwayFromPlayers(float heartbeatPeriod);
+    // The ids of m_DeferredDestroyObjects with no player ship within 10000 are destroyed
+    // (DESTROY_VANISH) and removed (RemoveMissionObject).
+    void DestroyFlaggedObjectsAwayFromPlayers();
     // Per tick: runs down the remaining life of the NPC ships of
     // m_SpaceObjs. Formations expire together. In single player a player's target is spared.
     void UpdateNpcShipLives(float deltaTime);
@@ -347,9 +346,8 @@ public:
     double GetTimeSinceLaneLeave(int const* direction, unsigned int const* ringID);
 };
 
-// Forwards to pub::SpaceObj::SendComm. The first argument (a CSystemInfo) is not
-// read. Lives here with the CSystemInfo wrapper; SpaceSupport calls this one too.
-int __cdecl SendSpaceComm(void const* system, unsigned int senderID, unsigned int targetID,
+// Forwards to pub::SpaceObj::SendComm. Lives here with the CSystemInfo wrapper.
+int __cdecl SendSpaceComm(unsigned int senderID, unsigned int targetID,
                           unsigned int* textIDs, int const* textCount, unsigned int voiceID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt);

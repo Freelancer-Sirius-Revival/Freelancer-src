@@ -329,12 +329,10 @@ public:
     // Uses count of a repair kit or shield battery cargo stack.
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
     // UseItem's repair-kit branch; mends the hull and returns how many kits that took.
-    // equipID is not read.
-    int UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchetype const* kit, int count);
+    int UseRepairKits(Archetype::CRepairKitArchetype const* kit, int count);
     // UseItem's shield-battery branch; recharges the weakest shield and returns how many
-    // batteries that took. equipID is not read.
-    int UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatteryArchetype const* battery,
-                             int count);
+    // batteries that took.
+    int UseShieldBatteries(Archetype::CShieldBatteryArchetype const* battery, int count);
     bool Destroy(DestroyType kind, unsigned int objID) override;
     void DestroyNotify() override;
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
@@ -452,7 +450,7 @@ public:
     // One CServerEquip for the equip with this id, by type; other types get none.
     void CreateServerEquip(unsigned short equipID);
     // The dock-bay tick over m_DockQueue, run by Update().
-    void ProcessDockQueue(float dt);
+    void ProcessDockQueue();
     // True when an m_DockQueue node carries this ship id.
     bool IsShipQueued(unsigned int shipID) const;
     // True when the ship has a node in m_DockQueue whose port is a landing (no mooring point)
@@ -591,11 +589,11 @@ public:
     // The shot without CELauncher::Fire -- UseAmmo and, when it succeeds, the launch.
     virtual bool FireUnchecked(Vector const& target) = 0;
 
-    // The vector is not read. Refuses a destroyed equip or owner.
+    // Refuses a destroyed equip or owner.
     // Outside single player it needs CELauncher::AmmoNeedsMet and calls ConsumeFireResources,
     // and when the owner is a player's current ship and the projectile needs ammo, removes
     // one round per shot from cargo, or one per projectile with ammo_per_barrel.
-    bool UseAmmo(Vector const& target);
+    bool UseAmmo();
 
     // The original counted firing attempts here without using the count.
 

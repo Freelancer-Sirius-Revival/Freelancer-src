@@ -195,7 +195,7 @@ void RoomData::ReadSetScript(char const* relPath)
         signed char const layer = (signed char)entity->SrtGrp;
         int const type = entity->Type;
         unsigned const flags = (unsigned)entity->Flags;
-        unsigned long const renderType = ThornGetRenderType(entity, relPath);
+        unsigned long const renderType = ThornGetRenderType(entity);
         bool const litDynamic = (flags & THORN_ENTITY_FLAG_LIT_DYNAMIC) != 0;
         bool const litAmbient = (flags & THORN_ENTITY_FLAG_LIT_AMBIENT) != 0;
         char const* const categoryName = ThornGetUserString(engine, index, "category");
@@ -237,9 +237,9 @@ void RoomData::ReadSetScript(char const* relPath)
         else if (type == THORN_ENTITY_CAMERA)
         {
             // The camera (fov, near, far) and a setpoint of the same name and frame.
-            AddSetScriptCamera(0, frame, name,
-                                  static_cast<ThornCameraProperties const*>(&entity->Camera));
-            AddSetScriptSetpoint(0, frame, name, entity);
+            AddSetScriptCamera(frame, name,
+                               static_cast<ThornCameraProperties const*>(&entity->Camera));
+            AddSetScriptSetpoint(frame, name);
         }
         else if (type == THORN_ENTITY_LIGHT)
         {
@@ -276,13 +276,12 @@ void RoomData::ReadSetScript(char const* relPath)
             }
             else if (blob.On != 0)
             {
-                AddSetScriptLight(0, frame, static_cast<ThornLightProperties const*>(&blob),
-                                     lightGroup);
+                AddSetScriptLight(frame, static_cast<ThornLightProperties const*>(&blob), lightGroup);
             }
         }
         else if (type == THORN_ENTITY_MARKER)
         {
-            AddSetScriptSetpoint(0, frame, name, entity);
+            AddSetScriptSetpoint(frame, name);
         }
         else if (type == THORN_ENTITY_SCENE)
         {
@@ -591,7 +590,7 @@ void RoomData::Fixup(long instance)
     CHardpointSummary hpSum;
     if (instance != INVALID_INSTANCE_INDEX)
         hpSum.AnalyzeInstance(instance);
-    FixupFlashLightList(instance, &hpSum);
+    FixupFlashLightList(&hpSum);
     hpSum.Destroy();
 }
 
@@ -604,10 +603,10 @@ void RoomData::Unfixup()
 }
 
 // Retail: 0x06277000
-void RoomData::FixupFlashLightList(long instance, CHardpointSummary const* hpSum)
+void RoomData::FixupFlashLightList(CHardpointSummary const* hpSum)
 {
     for (size_t setIndex = 0; setIndex < FlashLightSets.size(); ++setIndex)
-        FlashLightSets[setIndex]->Fixup(instance, hpSum, this);
+        FlashLightSets[setIndex]->Fixup(hpSum, this);
 }
 
 // Retail: 0x06277050
@@ -1058,12 +1057,10 @@ void RoomData::ReadFlashLightLineBlock(INIReader* reader)
     set->ReadFlashLightKeys(*reader, true);
 }
 
-// The id is never read.
 // Retail: 0x06275960
-void RoomData::AddSetScriptLight(unsigned long id, Csys const& frame,
-                                    ThornLightProperties const* props, unsigned char type)
+void RoomData::AddSetScriptLight(Csys const& frame, ThornLightProperties const* props,
+                                 unsigned char type)
 {
-    (void)id;
     RoomLightInfo* const light = AppendRoomRecord(Lights);
     light->Frame = frame;
     light->Direction = props->Direction;
@@ -1097,10 +1094,9 @@ void RoomData::AddSetScriptProp(char const* templateObject, char const* name, Pe
 }
 
 // Retail: 0x06275a50
-void RoomData::AddSetScriptCamera(unsigned long id, Csys const& frame, char const* name,
-                                     ThornCameraProperties const* camProps)
+void RoomData::AddSetScriptCamera(Csys const& frame, char const* name,
+                                  ThornCameraProperties const* camProps)
 {
-    (void)id;
     RoomCameraInfo* const info = AppendRoomRecord(Cameras);
     MallocStrcpy(const_cast<char**>(&info->Name), name);
     info->Frame = frame;
@@ -1109,13 +1105,9 @@ void RoomData::AddSetScriptCamera(unsigned long id, Csys const& frame, char cons
     info->FarPlane = camProps->FarPlane;
 }
 
-// The id and the entity are not read.
 // Retail: 0x06276180
-void RoomData::AddSetScriptSetpoint(unsigned long id, Csys const& frame, char const* name,
-                                       ThornEntity const* entity)
+void RoomData::AddSetScriptSetpoint(Csys const& frame, char const* name)
 {
-    (void)id;
-    (void)entity;
     SetpointInfo* const setpoint = AppendRoomRecord(Setpoints);
     MallocStrcpy(const_cast<char**>(&setpoint->Name), name);
     setpoint->Frame = frame;

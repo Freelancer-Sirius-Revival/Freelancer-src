@@ -472,12 +472,12 @@ void CGcsLine::Play()
         commCostume.PartIDs[COSTUME_RIGHT_HAND] = 0;
         commCostume.AccessoryCount = 0;
         pub::GF::GetCostumeByID(CostumeID, commCostume);
-        SendSpaceComm(System, Speaker, Listener, texts, &textCount, VoiceID, CaptionIDs,
+        SendSpaceComm(Speaker, Listener, texts, &textCount, VoiceID, CaptionIDs,
                       &commCostume, PermutationIDs, 0.5f, true);
     }
     else
     {
-        SendSpaceComm(System, Speaker, Listener, texts, &textCount, VoiceID, CaptionIDs,
+        SendSpaceComm(Speaker, Listener, texts, &textCount, VoiceID, CaptionIDs,
                       nullptr, PermutationIDs, 0.5f, true);
     }
 
@@ -626,7 +626,7 @@ void CGcsPlayerListLine::Play()
         }
         System = lastState->GetSystemRecord();
         int const textCount = (int)TextIDs.size();
-        SendSpaceComm(System, Speaker, lastState->GetShipID(), texts, &textCount, VoiceID,
+        SendSpaceComm(Speaker, lastState->GetShipID(), texts, &textCount, VoiceID,
                       CaptionIDs, commCostumePtr, PermutationIDs, 0.0f, false);
     }
 
@@ -1315,22 +1315,16 @@ bool CGcsLine::HasCombatVoiceRoles()
 
 // Retail: 0x06edba90
 CGcsLineCombatDeathSympathy::CGcsLineCombatDeathSympathy(CSystemInfo* system,
-                                                         unsigned int speaker,
-                                                         unsigned int listener)
+                                                         unsigned int speaker)
     : CGcsLine(system, speaker, 0)
 {
-    // Listener = 0 (the third argument is never read).
-    (void)listener;
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_deathsympathy");
 }
 
 // Retail: 0x06edbc80
-CGcsLineCombatTakingLead::CGcsLineCombatTakingLead(CSystemInfo* system, unsigned int speaker,
-                                                   unsigned int listener)
+CGcsLineCombatTakingLead::CGcsLineCombatTakingLead(CSystemInfo* system, unsigned int speaker)
     : CGcsLine(system, speaker, 0)
 {
-    // Listener = 0 (the third argument is never read); the ship is not null-tested.
-    (void)listener;
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);

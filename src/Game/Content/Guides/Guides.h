@@ -153,15 +153,13 @@ struct CGuideDesc : public CGuideDescBase
         *outDestinationBase = DestinationBase;
     }
 
-    // The two target ids and their bases (FindTargetBase; classIDs goes to it by value).
+    // The two target ids and their bases (FindTargetBase).
     void SetTargets(unsigned int const* originID, unsigned int const* destinationID,
-                    std::vector<unsigned int> const* classIDs, int const* rep);
+                    int const* rep);
     // The base of target *objectID: through a jump object (OBJ_JUMP_GATE) a random base of
     // the destination system accepting *rep's affiliation (IsBaseOfAffiliation), else the
-    // object's docking target; FindContentBaseInfo of it. classIDs is passed by value and not
-    // read.
-    CContentBase* FindTargetBase(unsigned int const* objectID,
-                                 std::vector<unsigned int> classIDs, int const* rep);
+    // object's docking target; FindContentBaseInfo of it.
+    CContentBase* FindTargetBase(unsigned int const* objectID, int const* rep);
 };
 
 // [MetaBehavior] object. The [MetaBehavior] section loader LoadMetaBehavior builds one per

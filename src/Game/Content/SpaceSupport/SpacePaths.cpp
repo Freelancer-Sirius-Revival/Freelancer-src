@@ -706,11 +706,8 @@ bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* base
 // whether the destination is already within range.
 // Retail: 0x06f5ea40
 bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* to,
-                         std::list<NNPathLeg>* legs, int flags, float const* range,
-                         int param7)
+                         std::list<NNPathLeg>* legs, float const* range)
 {
-    (void)flags;
-    (void)param7;
     bool result = true;
 
     // The lane end nearest to the destination.
@@ -891,11 +888,11 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
 // end of the branch.
 // Retail: 0x06f60020
 void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector const* to,
-                                 std::list<CObjListDirective*>* directives, int flags,
+                                 std::list<CObjListDirective*>* directives,
                                  float const* range)
 {
     std::list<NNPathLeg> legs;
-    BuildNNPath(system, from, to, &legs, flags, range, 0);
+    BuildNNPath(system, from, to, &legs, range);
     for (std::list<NNPathLeg>::iterator leg = legs.begin(); leg != legs.end(); ++leg)
     {
         if (leg->Kind == NN_PATH_LEG_TRADE_LANE)

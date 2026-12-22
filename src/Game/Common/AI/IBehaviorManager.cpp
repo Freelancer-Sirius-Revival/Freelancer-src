@@ -339,9 +339,9 @@ void IBehaviorManager::GetPersonality(pub::AI::Personality& outPersonality)
 }
 
 // Retail: 0x062d2b00
-pub::AI::ScanResponse IBehaviorManager::GetScanResponse(Uint type)
+pub::AI::ScanResponse IBehaviorManager::GetScanResponse()
 {
-    return m_Sys->Targeting.GetScanResponse(type);
+    return m_Sys->Targeting.GetScanResponse();
 }
 
 // Retail: 0x062d4370

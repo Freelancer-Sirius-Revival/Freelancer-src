@@ -255,7 +255,7 @@ void MissionNNPath::Rebuild()
     // The BuildNNPath result is not read.
     Vector playerPosition;
     BuildNNPath(system, owner->PlayerState->GetPosition(&playerPosition), &destination, &m_Legs,
-                0x19, &radius, 0);
+                &radius);
 
     int ids = m_TravelIDs;
     if (m_Legs.size() <= 1 && system->GetSystemID() == m_SystemID)

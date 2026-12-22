@@ -328,7 +328,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             FixedString<MAX_PATH> file;
             file = reader.GetValueString(1);
             // A ring lives in its zone; one whose zone the system does not have is left out.
-            if (Universe::GetZone(StarSysGetActiveSystemID(), zone.Data) == nullptr)
+            if (Universe::GetZone(zone.Data) == nullptr)
             {
                 g_Fdump(FDUMP_ERROR,
                         "%s(%d) : *** ERROR: %s: ring %s names zone %s, which the system does not "

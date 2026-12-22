@@ -195,7 +195,7 @@ void CSolar::Init(CreateParms const& parms)
          it != parms.ContinualAnims.end(); ++it)
         InitContinualAnim(*it);
 
-    CSimple::UpdateZones(0.0f, 0);
+    CSimple::UpdateZones();
 }
 
 // Keep successful looping playbacks at the front of the list in reverse load order.

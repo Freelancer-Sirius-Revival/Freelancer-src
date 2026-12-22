@@ -1446,7 +1446,7 @@ bool CRmRuntimeMachine::UpdatePathObjectives(CMissionPlayer* player, bool* chang
             float const range = 0.1f;
             Vector from;
             state->GetPosition(&from);
-            BuildNNPath(system, &from, &target, &legs, 0x19, &range, 1);
+            BuildNNPath(system, &from, &target, &legs, &range);
 
             // A random one of the machine type's three "dock with the marked Trade Lane" texts.
             constexpr int PATH_TEXT_VARIANTS = 3;

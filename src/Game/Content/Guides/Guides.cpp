@@ -402,14 +402,14 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     {
         Vector const shipPosition = GetShipPosition(m_Ship);
         BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &originPosition,
-                            &directives.Items, 1, &range);
+                            &directives.Items, &range);
         SwapTargets();
     }
     else
     {
         Vector const shipPosition = GetShipPosition(m_Ship);
         BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &destinationPosition,
-                            &directives.Items, 1, &range);
+                            &directives.Items, &range);
     }
     if (directives.Items.empty())
         return false;
@@ -536,7 +536,7 @@ GuideRouteStatus CTradeRoute::Update(std::list<CObjListDirective*>* out)
         case TRADE_ROUTE_START:
         {
             Vector const shipPosition = GetShipPosition(m_Ship);
-            BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &m_Center, out, 1, &m_Range);
+            BuildPathDirectives(m_Ship->GetSystem(), &shipPosition, &m_Center, out, &m_Range);
             if (out->empty())
             {
                 m_State = TRADE_ROUTE_DONE;
@@ -557,7 +557,7 @@ GuideRouteStatus CTradeRoute::Update(std::list<CObjListDirective*>* out)
                 from = static_cast<CObjListGotoVec*>(*active)->Op.Destination;
             else
                 from = GetShipPosition(m_Ship);
-            BuildPathDirectives(m_Ship->GetSystem(), &from, &m_Center, out, 1, &m_Range);
+            BuildPathDirectives(m_Ship->GetSystem(), &from, &m_Center, out, &m_Range);
             if (out->empty())
             {
                 m_State = TRADE_ROUTE_DONE;
@@ -777,7 +777,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_DestinationID, targetPosition, orientation);
     float const range = 1500.0f;
-    BuildNNPath(m_Ship->GetSystem(), &shipPosition, &targetPosition, &legs, 1, &range, 1);
+    BuildNNPath(m_Ship->GetSystem(), &shipPosition, &targetPosition, &legs, &range);
 
     if (legs.empty() || legs.front().Kind == NN_PATH_LEG_FLIGHT)
     {
@@ -1029,24 +1029,21 @@ void CWanderGuide::Start()
     IssueOnlyDirective(m_Ship, m_Directive);
 }
 
-// The class list is copied for each FindTargetBase call (into the by-value argument).
 // Retail: 0x06f06260
 void CGuideDesc::SetTargets(unsigned int const* originID, unsigned int const* destinationID,
-                            std::vector<unsigned int> const* classIDs, int const* rep)
+                            int const* rep)
 {
     OriginID = *originID;
     DestinationID = *destinationID;
-    OriginBase = FindTargetBase(originID, *classIDs, rep);
-    DestinationBase = FindTargetBase(destinationID, *classIDs, rep);
+    OriginBase = FindTargetBase(originID, rep);
+    DestinationBase = FindTargetBase(destinationID, rep);
 }
 
 // A jump gate stands for a random base of the ship's affiliation in the next system.
 // For other objects use the docking target directly.
 // Retail: 0x06f06300
-CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID,
-                                         std::vector<unsigned int> classIDs, int const* rep)
+CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID, int const* rep)
 {
-    (void)classIDs;                                         // never read
     unsigned int baseID = 0;
     unsigned int objectType;
     pub::SpaceObj::GetType(*objectID, objectType);

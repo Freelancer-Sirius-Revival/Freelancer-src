@@ -364,7 +364,7 @@ private:
     void ParseBackgroundLightningSection(INIReader& reader);
     void ParseDynamicLightningSection(INIReader& reader);
     void ParseNebulaLightSection(INIReader& reader);
-    void ParseExclusionZonesSection(INIReader& reader, unsigned systemID);
+    void ParseExclusionZonesSection(INIReader& reader);
     // The light the dynamic lightning flashes.
     void CreateDynamicLight();
 };

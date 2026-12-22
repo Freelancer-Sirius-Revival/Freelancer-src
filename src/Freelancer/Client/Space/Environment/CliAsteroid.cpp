@@ -507,8 +507,7 @@ void CliAsteroid::LoadExclusionBandSection(INIReader& reader)
         if (!reader.IsValue("zone"))
             continue;
         char const* nick = reader.GetValueString();
-        Universe::IZone const* z =
-            Universe::GetZone(StarSysGetActiveSystemID(), nick);
+        Universe::IZone const* z = Universe::GetZone(nick);
         if (z == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -553,7 +552,7 @@ void CliAsteroid::LoadDynamicAsteroidsSection(INIReader& reader)
 
         char const* nick = reader.GetValueString();
         Universe::IZone* z = const_cast<Universe::IZone*>(
-            Universe::GetZone(StarSysGetActiveSystemID(), nick));
+            Universe::GetZone(nick));
         if (z == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
@@ -763,7 +762,7 @@ bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
 
     // A field lives in its zone; one whose zone the system does not have is taken off the
     // registry again and destroyed as CliAsteroidDestroyAll does.
-    Universe::IZone* zone = Universe::GetNonConstZone(StarSysGetActiveSystemID(), zoneNickname);
+    Universe::IZone* zone = Universe::GetNonConstZone(zoneNickname);
     if (zone == nullptr)
     {
         g_Fdump(FDUMP_ERROR,

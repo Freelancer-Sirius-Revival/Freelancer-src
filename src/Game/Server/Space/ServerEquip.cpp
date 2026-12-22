@@ -306,10 +306,8 @@ bool CSrvLauncher::FireForward(int sourceClient)
 }
 
 // Retail: 0x06ced840
-bool CSrvLauncher::UseAmmo(Vector const& target)
+bool CSrvLauncher::UseAmmo()
 {
-    (void)target;
-
     if (m_Equip == nullptr || m_Equip->IsDestroyed())
         return false;
     if (GetOwner()->IsDestroyed())
@@ -369,7 +367,7 @@ bool CSrvMineDropper::Fire(Vector const& target)
 // Retail: 0x06ced9a0
 bool CSrvMineDropper::FireUnchecked(Vector const& target)
 {
-    if (!UseAmmo(target))
+    if (!UseAmmo())
         return false;
     Launch(target);
     return true;
@@ -455,7 +453,7 @@ bool CSrvCounterMeasureDropper::Fire(Vector const& target)
 // Retail: 0x06cedc00
 bool CSrvCounterMeasureDropper::FireUnchecked(Vector const& target)
 {
-    if (!UseAmmo(target))
+    if (!UseAmmo())
         return false;
     Launch(target);
     return true;
@@ -569,7 +567,7 @@ bool CSrvGun::FireForward(int sourceClient)
 // Retail: 0x06cee000
 bool CSrvGun::FireUnchecked(Vector const& target)
 {
-    if (!UseAmmo(target))
+    if (!UseAmmo())
         return false;
     if (static_cast<CEGun*>(m_Equip)->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
         LaunchGuided(target);

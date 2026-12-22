@@ -356,8 +356,8 @@ struct MissionVibeInfo
 };
 
 // pub::SpaceObj::GetType(objID) succeeds and the type has a bit of OBJ_SOLAR_NO_WAYPOINT_MASK
-// set. GetSolarID passes the second argument; it is never read.
-bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* systemInfo);
+// set.
+bool __cdecl IsSpaceObjTypeSet(unsigned int objID);
 // pub::Reputation::GetAttitude of fromID's reputation towards toID's (pub::SpaceObj::GetRep of
 // each) into *outAttitude; true when GetAttitude returned 0.
 bool __cdecl GetSpaceObjAttitude(unsigned int fromID, unsigned int toID, float* outAttitude);

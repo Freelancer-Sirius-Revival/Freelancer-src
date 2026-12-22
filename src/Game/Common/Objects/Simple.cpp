@@ -277,12 +277,8 @@ void CSimple::Init(CreateParms const& parms)
 
 // Find the smallest physical zone at the local or last reported position.
 // Retail: 0x062b5d00
-void CSimple::UpdateZones(float dt, unsigned int flags)
+void CSimple::UpdateZones()
 {
-    // Neither argument is read.
-    (void)dt;
-    (void)flags;
-
     if (m_ObjectDB == nullptr)
     {
         m_ZoneImmersion = 0.0f;

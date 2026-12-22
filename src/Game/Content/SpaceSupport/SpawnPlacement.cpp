@@ -1012,7 +1012,7 @@ namespace
     // without moorings never launch. Three picks (PickDockTarget, excluding the previous pick);
     // each launcher must be outside the request's spheres and the other players' spheres. Plan kind SPAWN_PLAN_DOCK with the launcher in DockTarget.
     // Retail: 0x06f65900
-    bool PlaceAtDock(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
+    bool PlaceAtDock(SpawnRequest const* request, CSystemInfo* system,
                      ArrivalFlags const* methods, SpawnPlan* plan,
                      unsigned int faction, std::list<CContentNpcShipParams>* blocks)
     {
@@ -1020,7 +1020,6 @@ namespace
         constexpr float MOORING_DOCK_SEARCH_RANGE = 4000.0f;
         constexpr int DOCK_TARGET_PICKS = 3;
 
-        (void)zone;
         if (blocks->size() != 1)
             return false;
 
@@ -1438,7 +1437,7 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
         case ARRIVAL_OBJECT_JUMP_GATE:
         case ARRIVAL_OBJECT_STATION:
         case ARRIVAL_OBJECT_CAPITAL:
-            PlaceAtDock(request, system, zone, &methods, plan, *faction, blocks);
+            PlaceAtDock(request, system, &methods, plan, *faction, blocks);
             methods[ARRIVAL_OBJECT_CAPITAL] = false;
             methods[ARRIVAL_OBJECT_STATION] = false;
             methods[ARRIVAL_OBJECT_JUMP_GATE] = false;
@@ -1553,7 +1552,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
             target2 = PickLeaderDockTarget(system, leader, &dockTarget, &origin, -1.0f);
         }
         int const rep = leader->ReputationHandle->GetReputation();
-        desc->SetTargets(&dockTarget, &target2, &leader->ClassIDs, &rep);
+        desc->SetTargets(&dockTarget, &target2, &rep);
         return;
     }
 
@@ -1627,7 +1626,7 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                 target2 = PickLeaderDockTarget(system, leader, &target1, &origin, -1.0f);
         }
         int const rep = leader->ReputationHandle->GetReputation();
-        desc->SetTargets(&target2, &target1, &leader->ClassIDs, &rep);
+        desc->SetTargets(&target2, &target1, &rep);
         return;
     }
 
@@ -1724,5 +1723,5 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
             target1 = target2;
     }
     int const rep = leader->ReputationHandle->GetReputation();
-    desc->SetTargets(&target2, &target1, &leader->ClassIDs, &rep);
+    desc->SetTargets(&target2, &target1, &rep);
 }

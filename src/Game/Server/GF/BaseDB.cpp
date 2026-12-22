@@ -633,12 +633,10 @@ RoomEntry* BaseDB::FindLocation(unsigned int id)
     return nullptr;
 }
 
-// Called from IServerImpl::BaseEnter: RoomData::Load on every room. sessionID is never
-// read.
+// Called from IServerImpl::BaseEnter: RoomData::Load on every room.
 // Retail: 0x06d14230
-void BaseDB::LoadBase(unsigned int sessionID, unsigned int id)
+void BaseDB::LoadBase(unsigned int id)
 {
-    (void)sessionID;
     std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
     if (it == m_BaseMap.end())
     {
@@ -655,11 +653,10 @@ void BaseDB::LoadBase(unsigned int sessionID, unsigned int id)
     }
 }
 
-// Validates the base id; rooms remain loaded. sessionID is never read.
+// Validates the base id; rooms remain loaded.
 // Retail: 0x06d142c0
-void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
+void BaseDB::UnloadBase(unsigned int id)
 {
-    (void)sessionID;
     std::map<unsigned int, BaseEntry*>::iterator it = m_BaseMap.find(id);
     if (it == m_BaseMap.end())
     {

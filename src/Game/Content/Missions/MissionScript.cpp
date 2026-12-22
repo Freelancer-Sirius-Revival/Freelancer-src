@@ -1359,7 +1359,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
     if (IsSetID(liveMission) && liveMission != ControllerID)
     {
         pub::Controller::Destroy(liveMission);
-        PlayerState->EndLiveMission(liveMission, VNPC_MISSION_ABORTED, true);
+        PlayerState->EndLiveMission(VNPC_MISSION_ABORTED, true);
     }
     m_RepPopUpShown = false;
     m_RepPopUpArmed = false;

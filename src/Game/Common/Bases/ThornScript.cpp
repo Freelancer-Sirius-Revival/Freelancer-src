@@ -66,11 +66,9 @@ bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key
     return true;
 }
 
-// The second argument is ignored.
 // Retail: 0x0627bd60
-unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* scriptPath)
+unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity)
 {
-    (void)scriptPath;
     unsigned char const flags = entity->UsrFlg;
     unsigned long result =
         (flags & USER_FLAG_STARSPHERE) != 0 ? RENDER_TYPE_STARSPHERE : RENDER_TYPE_MESH;

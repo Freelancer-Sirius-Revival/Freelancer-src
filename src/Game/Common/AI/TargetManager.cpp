@@ -408,10 +408,8 @@ double CTargetManager::GetHostilePowerRatio()
 
 // Refresh the scan and compare hostile strength with the loot flee threshold.
 // Retail: 0x062eeb70
-pub::AI::ScanResponse CTargetManager::GetScanResponse(Uint type)
+pub::AI::ScanResponse CTargetManager::GetScanResponse()
 {
-    (void)type;
-
     // Drop the cached AI target list.
     GetAITargetList(m_Owner)->ResetAITargetList();
 

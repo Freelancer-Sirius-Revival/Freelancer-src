@@ -83,9 +83,9 @@ public:
     double GetHostilePowerRatio();
 
     // The body of the exported IBehaviorManager::GetScanResponse, which forwards here.
-    // Asks the object database for type, drops the AI target list, then answers 1 when
-    // GetHostilePowerRatio() is below the personality's loot-flee threshold and 0 otherwise.
-    pub::AI::ScanResponse GetScanResponse(Uint type);
+    // Drops the AI target list, then answers SCAN_RESP_FRIENDLY when GetHostilePowerRatio() is
+    // below the personality's loot-flee threshold and 0 otherwise.
+    pub::AI::ScanResponse GetScanResponse();
 
     // Walks the personality's job attack order -- the
     // {class, range, weapon flags} records of JobParams.AttackPreferences, ended by

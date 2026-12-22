@@ -780,10 +780,10 @@ namespace
     // server's transport loadout turns into a second pod + stack per cargo hardpoint,
     // and later an FLServer crash in CECargo::GetEquipDesc (stacks pointing at freed
     // pods).
-    void GenerateFormationCargo(CSystemInfo* system, std::list<CContentNpcShipParams>* blocks)
+    void GenerateFormationCargo(std::list<CContentNpcShipParams>* blocks)
     {
         std::vector<CargoPick> cargo;
-        GenerateCargo(system, &blocks->front(), &cargo);
+        GenerateCargo(&blocks->front(), &cargo);
         if (cargo.empty())
             return;
         std::list<CContentNpcShipParams>::iterator block = blocks->begin();
@@ -1052,7 +1052,7 @@ void EncounterParameters::SpawnFormation(SpawnRequest const* request, SpawnPlan*
     {
         CopyPlanToGuideDesc(plan, desc);
         if (desc->Type == GUIDE_TYPE_TRADE)
-            GenerateFormationCargo(system, blocks);
+            GenerateFormationCargo(blocks);
     }
 
     // The leader's placement.

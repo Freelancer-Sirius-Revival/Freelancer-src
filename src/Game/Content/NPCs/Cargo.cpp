@@ -476,10 +476,8 @@ CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks)
 // Only the outbound good fills the hold. A return good stays on the guide for later.
 // The loop runs once (the counter is incremented first and compared with 1).
 // Retail: 0x06f36050
-void __cdecl GenerateCargo(CSystemInfo* system, CContentNpcShipParams* params,
-                           std::vector<CargoPick>* out)
+void __cdecl GenerateCargo(CContentNpcShipParams* params, std::vector<CargoPick>* out)
 {
-    (void)system;
     out->clear();
     // params->GuideDesc taken as a CGuideDesc without a type check: this path only runs for
     // encounter ships.

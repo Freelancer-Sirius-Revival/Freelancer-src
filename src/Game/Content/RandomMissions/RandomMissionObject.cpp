@@ -297,7 +297,7 @@ void CRandomMissionObject::FailMission(RmFailReason reason)
     EndMission();
     CContentPlayerState* owner = FindContentPlayerState(PlayerID);
     if (owner != nullptr && owner->GetLiveMission() == ControllerID)
-        owner->EndLiveMission(ControllerID, VNPC_MISSION_FAILED, true);
+        owner->EndLiveMission(VNPC_MISSION_FAILED, true);
 }
 
 // Retail: 0x06f4c830
@@ -324,13 +324,13 @@ void CRandomMissionObject::RemoveMissionPlayer(unsigned int playerID, RmFailReas
     if (reason == RM_FAIL_LEFT_GROUP)
     {
         state->CountRandomMissionAborted(MissionType);
-        state->EndLiveMission(ControllerID, VNPC_MISSION_ABORTED, false);
+        state->EndLiveMission(VNPC_MISSION_ABORTED, false);
         return;
     }
     if (reason == RM_FAIL_LOGGED_OUT)
         return;
     state->CountRandomMissionFailed(MissionType);
-    state->EndLiveMission(ControllerID, VNPC_MISSION_FAILED, false);
+    state->EndLiveMission(VNPC_MISSION_FAILED, false);
 }
 
 // Retail: 0x06f4b6e0
@@ -458,7 +458,7 @@ bool CRandomMissionObject::UpdatePathObjectives(CMissionPlayer* player, bool* ch
     std::list<NNPathLeg> legs;
     // BuildNNPath's result is not read.
     float const noRange = 0.0f;
-    BuildNNPath(system, &position, &jumpPosition, &legs, 0x19, &noRange, 1);
+    BuildNNPath(system, &position, &jumpPosition, &legs, &noRange);
     // The first objective's text is one of five variants.
     constexpr int PATH_TEXT_VARIANTS = 5;
     *changed = BuildPathObjectives(system, &legs, list,

@@ -408,8 +408,8 @@ public:
     RoomEntry* FindLocation(unsigned int id);
 
     // LoadBase calls RoomData::Load on every room; UnloadBase checks the base id only.
-    void LoadBase(unsigned int sessionID, unsigned int id);
-    void UnloadBase(unsigned int sessionID, unsigned int id);
+    void LoadBase(unsigned int id);
+    void UnloadBase(unsigned int id);
     void EnterLocation(unsigned int sessionID, unsigned int id);
     void ExitLocation(unsigned int sessionID, unsigned int id);
     // A full request subscribes and sends the initial lists once. A partial request unsubscribes.

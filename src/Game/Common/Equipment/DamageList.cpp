@@ -55,14 +55,6 @@ bool DamageEntry::operator>(DamageEntry const& other) const
     return SubObjID < other.SubObjID;
 }
 
-// Retail: 0x062bbce0
-char const* DamageEntry::FateToString(SubObjFate value)
-{
-    // Returns "???" for every value.
-    (void)value;
-    return "???";
-}
-
 // ============================================================================
 // DamageList
 // ============================================================================

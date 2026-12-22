@@ -531,10 +531,10 @@ void CActNagGreet::Parse(INIReader& reader)
 
 // Keep the first greeting registered under this id.
 // Retail: 0x06ecc080
-bool CActNagGreet::Execute()
+void CActNagGreet::Execute()
 {
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
-        return true;
+        return;
     CMissionNagGreet* const nag = new CMissionNagGreet();
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
@@ -545,7 +545,6 @@ bool CActNagGreet::Execute()
     // Unlike the distance nags, an existing id keeps its nag and the new one is deleted.
     if (!m_Mission->Nags.insert(std::map<unsigned int, CMissionNag*>::value_type(m_NagID, nag)).second)
         delete nag;
-    return true;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -597,10 +596,10 @@ void CActNagDistLeaving::Parse(INIReader& reader)
 
 // An empty target or a fixed position clears the speaker, so warnings use NN messages.
 // Retail: 0x06ecb800
-bool CActNagDistLeaving::Execute()
+void CActNagDistLeaving::Execute()
 {
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
-        return true;
+        return;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
         npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
@@ -628,7 +627,6 @@ bool CActNagDistLeaving::Execute()
     if (m_HasPosition)
         nag->Position = m_Position;
     m_Mission->ReplaceNag(m_NagID, nag);
-    return true;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -682,10 +680,10 @@ void CActNagDistTowards::Parse(INIReader& reader)
 
 // Even a moving target uses position lines. Heartbeats refresh its location.
 // Retail: 0x06ecbda0
-bool CActNagDistTowards::Execute()
+void CActNagDistTowards::Execute()
 {
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
-        return true;
+        return;
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
         npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
@@ -710,7 +708,6 @@ bool CActNagDistTowards::Execute()
     nag->Distance = m_Distance;
     nag->FailMadLibID = m_FailMadLibID;
     m_Mission->ReplaceNag(m_NagID, nag);
-    return true;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -731,12 +728,11 @@ void CActNagOff::Parse(INIReader& reader)
 }
 
 // Retail: 0x06ecc370
-bool CActNagOff::Execute()
+void CActNagOff::Execute()
 {
     std::map<unsigned int, CMissionNag*>::iterator it = m_Mission->Nags.find(m_NagID);
     if (it == m_Mission->Nags.end())
-        return true;
+        return;
     delete it->second;
     m_Mission->Nags.erase(it);
-    return true;
 }

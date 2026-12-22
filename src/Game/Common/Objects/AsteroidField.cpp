@@ -237,7 +237,7 @@ namespace
         }
     }
 
-    void LoadExclusionZonesSection(INIReader& reader, unsigned systemID, Universe::IZone* fieldZone,
+    void LoadExclusionZonesSection(INIReader& reader, Universe::IZone* fieldZone,
                                    Exclusion::CAsteroidExclusionZoneMgr*& exclusionMgr)
     {
         if (exclusionMgr == nullptr)
@@ -253,7 +253,7 @@ namespace
                 // The const GetZone is used here (GetNonConstZone serves the
                 // LootableZone "zone" key below).
                 char const* name = reader.GetValueString(0);
-                Universe::IZone const* found = Universe::GetZone(systemID, name);
+                Universe::IZone const* found = Universe::GetZone(name);
                 if (found == nullptr)
                 {
                     g_Fdump(FDUMP_ERROR,
@@ -321,7 +321,7 @@ namespace
         }
     }
 
-    void LoadLootableZoneSection(INIReader& reader, unsigned systemID, Universe::IZone* fieldZone,
+    void LoadLootableZoneSection(INIReader& reader, Universe::IZone* fieldZone,
                                  std::list<Universe::IZone*>& lootZones)
     {
         // The entry is allocated before the value loop and handed to the zone below, whose
@@ -360,7 +360,7 @@ namespace
             else if (reader.IsValue("zone"))
             {
                 // A later "zone" line overwrites it, null included.
-                namedZone = Universe::GetNonConstZone(systemID, reader.GetValueString(0));
+                namedZone = Universe::GetNonConstZone(reader.GetValueString(0));
             }
             else if (reader.IsValue("dynamic_loot_count"))
             {
@@ -466,9 +466,9 @@ void AsteroidField::Load(INIReader& reader, int cubeSizeParm)
         if (reader.IsHeader("Cube"))
             LoadCubeSection(reader, ArchCubeSize, m_Rotations, ArchList);
         else if (reader.IsHeader("Exclusion Zones"))
-            LoadExclusionZonesSection(reader, m_SystemID, m_Zone, m_ExclusionMgr);
+            LoadExclusionZonesSection(reader, m_Zone, m_ExclusionMgr);
         else if (reader.IsHeader("LootableZone"))
-            LoadLootableZoneSection(reader, m_SystemID, m_Zone, m_LootZones);
+            LoadLootableZoneSection(reader, m_Zone, m_LootZones);
     } while (reader.ReadHeader());
 }
 

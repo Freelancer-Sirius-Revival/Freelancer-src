@@ -1191,11 +1191,10 @@ namespace Universe
         return &found->second;
     }
 
-    // Zone names are global. The system ID is ignored here and in both mutable lookups.
+    // Zone names are global.
     // Retail: 0x0633c380
-    IZone const* __cdecl GetZone(unsigned systemID, char const* nickname)
+    IZone const* __cdecl GetZone(char const* nickname)
     {
-        (void)systemID;
         char const* name = nickname;
         unsigned nicknameID = CreateID(nickname);
         std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
@@ -1208,9 +1207,8 @@ namespace Universe
         return &found->second;
     }
 
-    IZone* __cdecl GetNonConstZone(unsigned systemID, char const* nickname)
+    IZone* __cdecl GetNonConstZone(char const* nickname)
     {
-        (void)systemID;
         char const* name = nickname;
         unsigned nicknameID = CreateID(nickname);
         std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
@@ -1222,9 +1220,8 @@ namespace Universe
         return &found->second;
     }
 
-    IZone* __cdecl GetNonConstZone(unsigned systemID, unsigned nicknameID)
+    IZone* __cdecl GetNonConstZone(unsigned nicknameID)
     {
-        (void)systemID;
         std::map<unsigned, CZone>::iterator found = s_Zones.find(nicknameID);
         if (found == s_Zones.end())
         {

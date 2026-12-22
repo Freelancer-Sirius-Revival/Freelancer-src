@@ -55,9 +55,8 @@ namespace
 namespace pub
 {
 
-// The first argument is never read.
 // Retail: 0x06cffd10
-SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int terminalIndex)
+SERVER_API int __cdecl ReportFreeTerminal(int terminalIndex)
 {
     g_ReportedFreeTerminal = terminalIndex;
     return 0;
@@ -79,7 +78,7 @@ SERVER_API bool __cdecl VerifyID(unsigned int zoneID) // retail: VerifyId
 // Retail: 0x06cfb940
 SERVER_API unsigned int __cdecl GetID(unsigned int systemID, const char* name) // retail: GetId
 {
-    Universe::IZone const* zone = Universe::GetZone(systemID, name);
+    Universe::IZone const* zone = Universe::GetZone(name);
     if (zone != nullptr)
     {
         return zone->GetNicknameID();

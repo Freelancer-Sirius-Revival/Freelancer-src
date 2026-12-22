@@ -239,7 +239,7 @@ public:
     float GetPowerRatio() const;  // retail: get_power_ratio
     int GetVibe() const;  // retail: get_vibe
     // Forwards to the private
-    // DestroyEquipment() helper below, then ArchGroupManager::DestroyGroups(list, allowSeparation).
+    // DestroyEquipment() helper below, then ArchGroupManager::DestroyGroups(list).
     virtual void DestroySubObjs(DamageList const& list, bool allowSeparation);  // retail: destroy_sub_objs
     // Sum of external+internal
     // attached-equipment counts plus the live arch-group count -- the total number of

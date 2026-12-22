@@ -425,11 +425,9 @@ void CSystemInfo::RemovePlayer(CContentPlayerState* player)
         DestroyObjectsIfUnoccupied();
 }
 
-// The argument is never read.
 // Retail: 0x06f72c90
-void CSystemInfo::OnPlayerChanged(CContentPlayerState* playerState)
+void CSystemInfo::OnPlayerChanged()
 {
-    (void)playerState;
     if (pub::SinglePlayer())
         DestroyObjectsIfUnoccupied();
 }
@@ -601,19 +599,17 @@ CContentSpaceObj* CSystemInfo::FindSpaceObjByNickname(char const* nickname)
 }
 
 // Retail: 0x06f72980
-void CSystemInfo::SendPendingComms(unsigned int speakerID, unsigned int listenerID,
-                                   unsigned int key)
+void CSystemInfo::SendPendingComms(unsigned int key)
 {
-    (void)listenerID;
     for (std::list<CContentSpaceObj*>::iterator it = m_SpaceObjs.begin(); it != m_SpaceObjs.end(); ++it)
-        (*it)->SendPendingComm(speakerID, key, 1);
+        (*it)->SendPendingComm(key);
     for (std::vector<CSolarNpc>::iterator npc = m_SolarNpcs.begin(); npc != m_SolarNpcs.end(); ++npc)
-        npc->SendPendingComm(speakerID, key, 1);
+        npc->SendPendingComm(key);
     for (std::vector<CContentPlayerState*>::iterator it = m_Players.begin(); it != m_Players.end(); ++it)
     {
         CContentPlayerShip* ship = (*it)->GetShipObject();
         if (ship != nullptr)
-            ship->SendPendingComm(speakerID, key, 1);
+            ship->SendPendingComm(key);
     }
 }
 
@@ -893,9 +889,8 @@ double CSystemInfo::GetNpcShipLifeRate(CContentNpcShip* ship)
 
 // Destruction can change the pending list, so collect the distant IDs first.
 // Retail: 0x06f73dd0
-void CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers(float heartbeatPeriod)
+void CSystemInfo::DestroyFlaggedObjectsAwayFromPlayers()
 {
-    (void)heartbeatPeriod;
     if (m_DeferredDestroyObjects.empty())
         return;
 
@@ -1327,18 +1322,16 @@ int CSystemInfo::SendComm(unsigned int senderID, unsigned int targetID, unsigned
                           Costume const* commCostume, float duration)
 {
     int textCount = 1;
-    return SendSpaceComm(this, senderID, targetID, &textID, &textCount, voiceID, captionIDs,
+    return SendSpaceComm(senderID, targetID, &textID, &textCount, voiceID, captionIDs,
                          commCostume, 0, duration, true);
 }
 
-// The first argument is never read.
 // Retail: 0x06f60dd0
-int __cdecl SendSpaceComm(void const* system, unsigned int senderID, unsigned int targetID,
+int __cdecl SendSpaceComm(unsigned int senderID, unsigned int targetID,
                           unsigned int* textIDs, int const* textCount, unsigned int voiceID,
                           unsigned int captionIDs, Costume const* commCostume, unsigned int permutationIDs,
                           float duration, bool interrupt)
 {
-    (void)system;
     return pub::SpaceObj::SendComm(senderID, targetID, voiceID, commCostume, captionIDs,
                                    textIDs, *textCount, permutationIDs, duration, interrupt);
 }
@@ -1441,7 +1434,7 @@ unsigned int CSystemInfo::FindObjectIDByName(FixedString<0x30> const* name, unsi
     }
 
     unsigned int id = pub::GetNicknameID(name->Data);
-    if (!IsSpaceObjTypeSet(id, this))
+    if (!IsSpaceObjTypeSet(id))
         id = 0;
     return id;
 }

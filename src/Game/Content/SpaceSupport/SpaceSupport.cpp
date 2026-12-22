@@ -579,8 +579,7 @@ namespace
                 static_cast<pub::Controller::CommCompleteMessage const*>(parms);
             CSystemInfo* system = FindSystemInfo(&done->SystemID);
             if (system != nullptr)
-                system->SendPendingComms(done->SpeakerID, done->ListenerID,
-                                         done->LastTextID);
+                system->SendPendingComms(done->LastTextID);
             g_GcsConversations.OnMessage(done);
             break;
         }
@@ -742,7 +741,7 @@ namespace
                 int dockIndex = pub::SinglePlayer() ? 0 : -1;
                 if (ChooseDockTerminal(&classIDs, &request->DockTargetID, nullptr, &dockIndex) ==
                     DOCK_HOST_RESPONSE_PROCEED)
-                    pub::ReportFreeTerminal(request->DockTargetID, dockIndex);
+                    pub::ReportFreeTerminal(dockIndex);
             }
             break;
         }
@@ -759,8 +758,7 @@ namespace
                 EraseAllDockLaunchQueues();
             CSystemInfo* system = FindSystemInfo(&spaceExit->SystemID);
             if (system != nullptr)
-                system->OnPlayerChanged(
-                    FindContentPlayerState(spaceExit->PlayerID));
+                system->OnPlayerChanged();
             break;
         }
         case Message::OBJECT_DESTROYED:
@@ -870,7 +868,7 @@ namespace
         for (std::map<unsigned int, CSystemInfo>::iterator it = systems->begin();
              it != systems->end(); ++it)
         {
-            it->second.DestroyFlaggedObjectsAwayFromPlayers(s_SpaceSupportHeartbeat);
+            it->second.DestroyFlaggedObjectsAwayFromPlayers();
         }
         UpdateDockQueues();
         LaunchQueuedShips();
@@ -1127,11 +1125,10 @@ bool __cdecl TestExclusionSpheres(Vector const* position,
 
 // Supply a direct flight even when the planner returns false. Preserve its return value.
 // Retail: 0x06f5e910
-bool __cdecl BuildBestPathLegs(unsigned int /*playerID*/, CSystemInfo* system, Vector const* from,
-                               Vector const* to, std::list<NNPathLeg>* legs, int flags,
-                               float const* range, int param8)
+bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const* from, Vector const* to,
+                               std::list<NNPathLeg>* legs, float const* range)
 {
-    bool const path = BuildNNPath(system, from, to, legs, flags, range, param8);
+    bool const path = BuildNNPath(system, from, to, legs, range);
     if (path)
         return path;
 

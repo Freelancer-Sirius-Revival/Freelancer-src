@@ -65,11 +65,8 @@ CContentSpaceObj::~CContentSpaceObj() = default;
 
 // Only the first match is sent and erased.
 // Retail: 0x06eb6e00
-void CContentSpaceObj::SendPendingComm(unsigned int speakerID, unsigned int key,
-                                       unsigned int param3)
+void CContentSpaceObj::SendPendingComm(unsigned int key)
 {
-    (void)speakerID;
-    (void)param3;
     for (std::vector<SpaceObjPendingComm>::iterator it = PendingComms.begin();
          it != PendingComms.end(); ++it)
     {

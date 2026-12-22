@@ -102,7 +102,7 @@ void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 // Retail: 0x062ac680
 int CLoot::Update(float dt, unsigned flags)
 {
-    UpdateZones(dt, flags);
+    UpdateZones();
     if (m_OwnerSafeTime > 0.0f)
     {
         m_OwnerSafeTime -= dt;

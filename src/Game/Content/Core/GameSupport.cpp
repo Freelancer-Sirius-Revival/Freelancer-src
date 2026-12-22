@@ -134,9 +134,8 @@ namespace
 
             std::list<NNPathLeg> legs;
             float const range = 500.0f;
-            bool const path = BuildBestPathLegs(request->PlayerID, system, &request->FromPosition,
-                                                 &request->ToPosition, &legs, NN_PATH_FLAGS,
-                                                 &range, 1);
+            bool const path = BuildBestPathLegs(system, &request->FromPosition,
+                                                 &request->ToPosition, &legs, &range);
 
             // Two points per leg at most.
             std::vector<unsigned char> data(
@@ -266,7 +265,7 @@ namespace
             // A failed path marks the failure, and the walk goes on.
             std::list<NNPathLeg> legs;
             float const range = 1.0f;
-            if (!BuildNNPath(system, &start, &end, &legs, NN_PATH_FLAGS, &range, 0))
+            if (!BuildNNPath(system, &start, &end, &legs, &range))
             {
                 failed = true;
             }

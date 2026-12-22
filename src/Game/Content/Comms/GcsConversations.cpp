@@ -284,7 +284,7 @@ CGcsCombatConversation::CGcsCombatConversation(CGcsCombatEvent const* event)
         AddLineOrClear(new CGcsLineCombatFriendlyFire(m_System, objectB, objectA));
         return;
     case GCS_EVENT_LEADER_CHANGED:
-        AddLineOrClear(new CGcsLineCombatTakingLead(m_System, objectA, 0));
+        AddLineOrClear(new CGcsLineCombatTakingLead(m_System, objectA));
         return;
     default:
         return;
@@ -371,7 +371,7 @@ void CGcsCombatConversation::AddKilledLines(unsigned int objectA, unsigned int o
         if (leader->SpaceObjID == objectB)
             line = new CGcsLineCombatScream(m_System, objectB, 0);
         else
-            line = new CGcsLineCombatDeathSympathy(m_System, leader->SpaceObjID, objectB);
+            line = new CGcsLineCombatDeathSympathy(m_System, leader->SpaceObjID);
     }
     AddLineOrClear(line);
 }

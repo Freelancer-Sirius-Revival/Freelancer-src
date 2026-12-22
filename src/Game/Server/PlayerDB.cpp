@@ -488,7 +488,7 @@ void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID)
         {
             GetBaseDB()->ExitLocation(sessionID, slot.CurrentLocation);
         }
-        GetBaseDB()->UnloadBase(sessionID, slot.CurrentBase);
+        GetBaseDB()->UnloadBase(slot.CurrentBase);
     }
     slot.CurrentBase = 0;
     slot.CurrentLocation = 0;

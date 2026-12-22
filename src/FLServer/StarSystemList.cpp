@@ -27,7 +27,7 @@ void GetSystemName(unsigned int systemID, wchar_t* buf, int bufChars)
 	const Universe::ISystem* system = Universe::GetSystem(systemID);
 	if (SysDB::g_SysMap.find(systemID) != SysDB::g_SysMap.end())
 	{
-		LoadIDsString(nullptr, (unsigned int)system->GetStridName(), buf, bufChars);
+		LoadIDsString((unsigned int)system->GetStridName(), buf, bufChars);
 	}
 	else
 	{

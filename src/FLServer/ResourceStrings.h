@@ -22,5 +22,5 @@ unsigned int AddResourceDll(HMODULE module);
 int LoadResourceString(HMODULE module, unsigned int id, wchar_t* buf, int bufChars);
 
 // LoadResourceString on the DLL named by ids' high word. An index
-// outside g_ResourceDlls reads module NULL with the unmasked ids. param1 is never read.
-int LoadIDsString(void* param1, unsigned int ids, wchar_t* buf, int bufChars);
+// outside g_ResourceDlls reads module NULL with the unmasked ids.
+int LoadIDsString(unsigned int ids, wchar_t* buf, int bufChars);

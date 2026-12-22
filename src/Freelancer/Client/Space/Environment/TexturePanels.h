@@ -73,7 +73,7 @@ struct CTexturePanels : IPlanetRing
 
 private:
     ShapeDB m_Shapes;                     // destroyed automatically on constructor failure
-    Universe::IZone const* m_Zone;          // Load: Universe::GetZone(system id, nickname)
+    Universe::IZone const* m_Zone;          // Load: Universe::GetZone(nickname)
     int m_NumSegments;                      // default 32
     float m_TransitionDist;
     int m_MeshVertexCount;                          // ring mesh vertex count, 2 * m_NumSegments (Load)

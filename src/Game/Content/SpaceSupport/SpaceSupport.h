@@ -31,10 +31,8 @@ void __cdecl UnregisterGuidedShip(CContentNpcShip* ship);
 
 struct NNPathLeg;                 // MissionNNPath.h
 
-// Only called for GameSupport msg 0x31: BuildNNPath (SpacePaths.h) with the last seven
+// Only called for GameSupport msg 0x31: BuildNNPath (SpacePaths.h) with the same
 // arguments; when it returns false (no lane path needed) legs is emptied and receives the
-// single NN_PATH_LEG_FLIGHT leg from -> to (objects 0). Returns BuildNNPath's result. The first
-// argument is not read.
-bool __cdecl BuildBestPathLegs(unsigned int playerID, CSystemInfo* system, Vector const* from,
-                               Vector const* to, std::list<NNPathLeg>* legs, int flags,
-                               float const* range, int param8);
+// single NN_PATH_LEG_FLIGHT leg from -> to (objects 0). Returns BuildNNPath's result.
+bool __cdecl BuildBestPathLegs(CSystemInfo* system, Vector const* from, Vector const* to,
+                               std::list<NNPathLeg>* legs, float const* range);

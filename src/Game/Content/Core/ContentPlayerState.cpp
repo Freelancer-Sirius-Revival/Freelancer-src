@@ -713,11 +713,9 @@ void CContentPlayerState::LeaveLiveMission()
     pub::Player::SetMsnID(m_PlayerID, m_LiveMissionID, m_PlayerID, false, 0);
 }
 
-// The first argument is never read.
 // Retail: 0x06f48a20
-void CContentPlayerState::EndLiveMission(unsigned int missionID, VnpcMissionState vnpcState, bool group)
+void CContentPlayerState::EndLiveMission(VnpcMissionState vnpcState, bool group)
 {
-    (void)missionID;
     for (int index = 0; index < (int)m_Vnpcs.size(); ++index)
     {
         if (m_Vnpcs[index].MissionState == VNPC_MISSION_ACTIVE)

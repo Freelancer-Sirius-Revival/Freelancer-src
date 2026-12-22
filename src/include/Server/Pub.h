@@ -632,7 +632,7 @@ SERVER_API int __cdecl GetMaxHitPoints(unsigned int const& objID, int& outHP);
 SERVER_API unsigned short __cdecl MakeID(const char* nickname);  // retail: MakeId
 SERVER_API void __cdecl DebugPrint(const char* msg, PubDebugLevel level);
 SERVER_API int __cdecl GetNavMapScale(unsigned int systemID, float& outScale);
-SERVER_API int __cdecl ReportFreeTerminal(unsigned int dockTargetID, int terminalIndex);
+SERVER_API int __cdecl ReportFreeTerminal(int terminalIndex);
 SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath);  // retail: DLL_LoadLibrary
 
 namespace Market
@@ -761,7 +761,6 @@ namespace Player
                                       FmtStr const& text, unsigned int buttons);
     SERVER_API int __cdecl LoadHint(unsigned int playerID, CBaseHint* hint);
     SERVER_API int __cdecl MarkObj(unsigned int playerID, unsigned int objectID, MarkObjMode markType);
-    SERVER_API int __cdecl GetGender(const unsigned int& playerID, CostumeGender& outGender);
     SERVER_API int __cdecl SetMoneyNeededToNextRank(unsigned int playerID, int money);
     SERVER_API int __cdecl GetMoneyNeededToNextRank(const unsigned int& playerID, int& outMoney);
     SERVER_API int __cdecl ReturnPlayerStats(unsigned int playerID, unsigned char* data, int dataLen);

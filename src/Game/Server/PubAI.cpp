@@ -436,7 +436,7 @@ SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsign
     }
     IBehaviorManager* behavior = GetBehaviorManager(obj);
     if (behavior == nullptr) return SCAN_RESP_NONE;
-    return behavior->GetScanResponse(scannerFlid);
+    return behavior->GetScanResponse();
 }
 
 // No message and no flid mask. The target manager is SystemManager::Targeting

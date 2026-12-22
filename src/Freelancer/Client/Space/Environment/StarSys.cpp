@@ -359,7 +359,7 @@ namespace
             return;
         // A nebula lives in its zone; one whose zone the system does not have is left
         // out.
-        if (Universe::GetZone(StarSysGetActiveSystemID(), zone) == nullptr)
+        if (Universe::GetZone(zone) == nullptr)
         {
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: %s: [Nebula] file %s names zone %s, which the "

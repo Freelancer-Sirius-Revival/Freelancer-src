@@ -1754,7 +1754,7 @@ int CShip::Update(float dt, unsigned flags)
     // Always returns 0; CEqObj::Update's result is dropped.
     if ((flags & CObject::NO_ACTIONS) == 0)
         m_Actions.Update(dt);
-    CSimple::UpdateZones(dt, flags);
+    CSimple::UpdateZones();
     CEqObj::Update(dt, flags);
 
     if ((flags & CObject::NO_DYNAMICS) == 0)

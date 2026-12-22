@@ -90,8 +90,6 @@ struct COMMON_API DamageEntry
     bool operator<(DamageEntry const& other) const;
     bool operator>(DamageEntry const& other) const;
 
-    static char const* FateToString(SubObjFate fate);
-
     unsigned short SubObjID;
     float HitPts;              // default -1.0f
     SubObjFate Fate;           // default SubObjFate::NONE

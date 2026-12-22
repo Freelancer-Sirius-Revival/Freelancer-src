@@ -101,7 +101,7 @@ class CActNagGreet : public CAct
 public:
     explicit CActNagGreet(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Execute() override;
+    void Execute() override;
 
 private:
     unsigned int m_NagID;      // CreateID(s0)
@@ -114,7 +114,7 @@ class CActNagDistLeaving : public CAct
 public:
     explicit CActNagDistLeaving(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Execute() override;
+    void Execute() override;
 
 private:
     unsigned int m_NagID;             // CreateID(s0)
@@ -134,7 +134,7 @@ class CActNagDistTowards : public CAct
 public:
     explicit CActNagDistTowards(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Execute() override;
+    void Execute() override;
 
 private:
     unsigned int m_NagID;             // CreateID(s1)
@@ -153,7 +153,7 @@ class CActNagOff : public CAct
 public:
     explicit CActNagOff(CMissionScript* mission);
     void Parse(INIReader& reader) override;
-    bool Execute() override;
+    void Execute() override;
 
 private:
     unsigned int m_NagID; // CreateID(s0)

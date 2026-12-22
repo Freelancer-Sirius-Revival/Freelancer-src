@@ -310,10 +310,9 @@ public:
     // then room setpoints) into m_LightFrames[0..m_NumLights), then appends to m_FinalFrames:
     // FLASH_LIGHT_MODE_SET copies m_LightFrames verbatim (AddLightCsys inlined),
     // FLASH_LIGHT_MODE_LINE interpolates m_NumLineLights steps between m_LightFrames[0] and
-    // m_LightFrames[1]. Called by RoomData::FixupFlashLightList. The instance argument is not
-    // read.
+    // m_LightFrames[1]. Called by RoomData::FixupFlashLightList.
     // retail: fixup
-    void Fixup(long instance, CHardpointSummary const* hpSum, RoomData const* room);
+    void Fixup(CHardpointSummary const* hpSum, RoomData const* room);
 
 private:
     // Fixup() does the same append itself rather than calling it.
@@ -439,8 +438,7 @@ private:
     void ReadFlashLightLineBlock(INIReader* reader);  // retail: read_FlashLightLine_block
 
     // retail: add_set_script_light
-    void AddSetScriptLight(unsigned long id, Csys const& frame,
-                              ThornLightProperties const* props, unsigned char type);
+    void AddSetScriptLight(Csys const& frame, ThornLightProperties const* props, unsigned char type);
     // The parameters in RoomPropInfo field order.
     // retail: add_set_script_Prop
     void AddSetScriptProp(char const* templateObject, char const* name, PetalCategory category,
@@ -449,11 +447,9 @@ private:
                              unsigned long renderType, char const* loadout,
                              unsigned long priorityID, bool runningLights);
     // retail: add_set_script_Camera
-    void AddSetScriptCamera(unsigned long id, Csys const& frame, char const* name,
-                               ThornCameraProperties const* props);
+    void AddSetScriptCamera(Csys const& frame, char const* name, ThornCameraProperties const* props);
     // retail: add_set_script_Setpoint
-    void AddSetScriptSetpoint(unsigned long id, Csys const& frame, char const* name,
-                                 ThornEntity const* entity);
+    void AddSetScriptSetpoint(Csys const& frame, char const* name);
 
     // Called from Fixup() and Unfixup() only.
     void SetupCamera();  // retail: setup_Camera
@@ -467,7 +463,7 @@ private:
     static void __cdecl MakeSetpointNameGeneric(char const* name, char* outGeneric);
 
     // retail: fixup_FlashLight_list
-    void FixupFlashLightList(long instance, CHardpointSummary const* hpSum);
+    void FixupFlashLightList(CHardpointSummary const* hpSum);
     void UnfixupFlashLightList();  // retail: unfixup_FlashLight_list
 
 public:

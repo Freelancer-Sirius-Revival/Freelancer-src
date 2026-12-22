@@ -86,8 +86,8 @@ public:
     // The only virtual is the destructor. CContentShipBase adds IsNpcShip() and CSolarNpc
     // adds IsInCombat().
 
-    // Only the second argument is read.
-    void SendPendingComm(unsigned int speakerID, unsigned int key, unsigned int param3);
+    // Sends and drops the first of PendingComms with this key.
+    void SendPendingComm(unsigned int key);
     // -1 without a handle.
     unsigned int GetAffiliation() const;
     // -1 without a handle.

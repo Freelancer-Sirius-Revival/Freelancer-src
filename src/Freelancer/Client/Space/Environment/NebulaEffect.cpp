@@ -588,7 +588,7 @@ namespace
 // Load's [Exclusion Zones] section. Two locals carry across the keys: the number of
 // zones this section added gates every key but "exclusion", and the current zone_shell
 // receives shell_scalar / max_alpha / exclusion_tint.
-void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned systemID)
+void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader)
 {
     // The manager is created once per nebula.
     if (m_ExclusionMgr == nullptr)
@@ -602,7 +602,7 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
         {
             // An unknown zone is an FDUMP and nothing else.
             char const* const nick = reader.GetValueString();
-            Universe::IZone const* const z = Universe::GetZone(systemID, nick);
+            Universe::IZone const* const z = Universe::GetZone(nick);
             if (z == nullptr)
             {
                 g_Fdump(FDUMP_ERROR,
@@ -730,8 +730,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
 
     // A missing zone is an FDUMP error and nothing else -- the zone's GetShape is called
     // regardless.
-    unsigned const systemID = StarSysGetActiveSystemID();
-    m_Zone = const_cast<Universe::IZone*>(Universe::GetZone(systemID, zoneName));
+    m_Zone = const_cast<Universe::IZone*>(Universe::GetZone(zoneName));
     if (m_Zone == nullptr)
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Nebula linked to missing Zone (%s)",
               __FILE__, __LINE__, zoneName);
@@ -820,7 +819,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             }
             else if (reader.IsHeader("Exclusion Zones"))
             {
-                ParseExclusionZonesSection(reader, systemID);
+                ParseExclusionZonesSection(reader);
             }
         }
     }

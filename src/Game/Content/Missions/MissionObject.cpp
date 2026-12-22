@@ -65,9 +65,8 @@ extern unsigned int const ID_MISSION_RANDOM_ENCOUNTER = CreateID("Mission_Random
 
 // type starts as objID.
 // Retail: 0x06f683b0
-bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* systemInfo)
+bool __cdecl IsSpaceObjTypeSet(unsigned int objID)
 {
-    (void)systemInfo;
     unsigned int type = objID;
     if (pub::SpaceObj::GetType(objID, type) != 0)
         return false;
@@ -946,7 +945,7 @@ void CMissionObject::OnMissionSucceed()
     state->RewardGroup((int)(Reward / groupSize));
     ClearObjectives();
     EndMission();
-    state->EndLiveMission(ControllerID, VNPC_MISSION_SUCCEEDED, true);
+    state->EndLiveMission(VNPC_MISSION_SUCCEEDED, true);
 }
 
 // Always end the mission. Notify the group only if this is still the player's live mission.
@@ -958,7 +957,7 @@ void CMissionObject::OnMissionFail()
     if (state != nullptr && state->GetLiveMission() == ControllerID)
     {
         EndMission();
-        state->EndLiveMission(ControllerID, VNPC_MISSION_FAILED, true);
+        state->EndLiveMission(VNPC_MISSION_FAILED, true);
         return;
     }
     EndMission();
@@ -1135,7 +1134,7 @@ unsigned int CMissionObject::GetSolarID(FixedString<0x30> const* label)
         return solarID;
     // Else a universe object of that nickname.
     unsigned int nicknameID = pub::GetNicknameID(label->Data);
-    if (IsSpaceObjTypeSet(nicknameID, PlayerState->GetSystemRecord()))
+    if (IsSpaceObjTypeSet(nicknameID))
         return nicknameID;
     return 0;
 }

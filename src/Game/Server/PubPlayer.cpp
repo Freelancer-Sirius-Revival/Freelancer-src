@@ -753,30 +753,6 @@ SERVER_API int __cdecl ForceLand(unsigned int playerID, unsigned int baseID)
     return 0;
 }
 
-// A no-op on purpose, not unfinished code. Do not "finish" it.
-// Retail: 0x06d567c0
-SERVER_API int __cdecl SetCostume(const unsigned int& playerID, int costumeID)
-{
-    (void)playerID; (void)costumeID;
-    return 0;
-}
-
-// Always GENDER_MALE, no validation.
-// Retail: 0x06d567a0
-SERVER_API int __cdecl GetGender(const unsigned int& playerID, CostumeGender& outGender)
-{
-    outGender = GENDER_MALE;
-    return 0;
-}
-
-// Always 0, no validation.
-// Retail: 0x06d567b0
-SERVER_API int __cdecl GetBody(const unsigned int& playerID, unsigned int& outBody)
-{
-    outBody = 0;
-    return 0;
-}
-
 // Replaces the list with the group members or just the player when flying solo.
 // Retail: 0x06d561f0
 SERVER_API int __cdecl GetGroupMembers(unsigned int playerID, std::vector<unsigned int>& outMembers)

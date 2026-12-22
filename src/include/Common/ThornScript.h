@@ -42,9 +42,7 @@ COMMON_API bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char c
 COMMON_API bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key,
                                           float* out);
 // Reads the entity's UsrFlg byte: bit 0 -> 1, bit 1 -> 2 (bit 1 wins), else 0.
-// The second parameter is accepted and ignored.
-COMMON_API unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity,
-                                                    char const* scriptPath);
+COMMON_API unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity);
 // Creates the "IScriptEngine" component through DALib::g_Dacom, queries
 // "1.11_IScriptEngine" off it, then feeds it the script file opened as a "DOS" filesystem.
 COMMON_API IScriptEngine* __cdecl ThornScriptLoad(char const* path);

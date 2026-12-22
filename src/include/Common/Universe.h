@@ -388,7 +388,7 @@ namespace Universe
         int m_IDsInfo;
 
     public:
-        // (No nickname text: only the id is kept; GetZone(system, name) hashes the name it is
+        // (No nickname text: only the id is kept; GetZone(name) hashes the name it is
         // given.)
     };
 
@@ -421,14 +421,14 @@ namespace Universe
     COMMON_API IBase* __cdecl GetFirstBase();
     COMMON_API IBase* __cdecl GetNextBase();
 
-    // Global map by zone CreateID (system id unused).
+    // Global map by zone CreateID.
     COMMON_API IZone const* __cdecl GetZone(unsigned nicknameID);  // retail: get_zone
     // retail: get_zone
-    COMMON_API IZone const* __cdecl GetZone(unsigned systemID, char const* nickname);
+    COMMON_API IZone const* __cdecl GetZone(char const* nickname);
     // retail: get_non_const_zone
-    COMMON_API IZone* __cdecl GetNonConstZone(unsigned systemID, char const* nickname);
+    COMMON_API IZone* __cdecl GetNonConstZone(char const* nickname);
     // retail: get_non_const_zone
-    COMMON_API IZone* __cdecl GetNonConstZone(unsigned systemID, unsigned nicknameID);
+    COMMON_API IZone* __cdecl GetNonConstZone(unsigned nicknameID);
     // Walks one system's zones in file order, independently of the global system cursor.
     COMMON_API IZone const* __cdecl FirstZone(unsigned systemID);  // retail: first_zone
     COMMON_API IZone const* __cdecl NextZone(IZone const* current);  // retail: next_zone

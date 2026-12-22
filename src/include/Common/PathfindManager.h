@@ -192,8 +192,7 @@ private:
                                    ObstacleAvoidance::Slot& bestSlot);
     bool TryCelestialEscape(IObjRW* obstacle, ObstacleAvoidance::Slot const& slot,
                             Vector const& ship, bool lookahead, Vector& destination);
-    void CommitDeflection(ObstacleAvoidance::Slot const& slot, Transform const& ship,
-                          Vector const& point);
+    void CommitDeflection(Transform const& ship, Vector const& point);
 
     // The decomp leaves out the unused members noted below.
     // The original has zone status flags here that Update's zone probe rebuilds; nothing reads them.

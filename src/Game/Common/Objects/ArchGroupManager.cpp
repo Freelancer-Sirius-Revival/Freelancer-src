@@ -735,11 +735,8 @@ bool ArchGroupManager::DestroyDeadGroups()
 
 // Mark groups from the damage list before sweeping all pending deaths in ID order.
 // Retail: 0x062a1960
-bool ArchGroupManager::DestroyGroups(DamageList const& list, bool allowSeparation)
+bool ArchGroupManager::DestroyGroups(DamageList const& list)
 {
-    // allowSeparation has no effect.
-    (void)allowSeparation;
-
     for (std::list<DamageEntry>::const_iterator entryIt = list.Entries.begin(); entryIt != list.Entries.end(); ++entryIt)
     {
         if (!SubObjectID::IsArchGroupID(entryIt->SubObjID))

@@ -508,14 +508,13 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
     int taken;
     if (classType == Archetype::A_CLASS_REPAIR_KIT)
     {
-        taken = UseRepairKits(equipID, static_cast<Archetype::CRepairKitArchetype const*>(cargo->EquipArch()),
-                                (int)used);
+        taken = UseRepairKits(static_cast<Archetype::CRepairKitArchetype const*>(cargo->EquipArch()),
+                              (int)used);
     }
     else if (classType == Archetype::A_CLASS_SHIELD_BATTERY)
     {
-        taken = UseShieldBatteries(equipID,
-                                     static_cast<Archetype::CShieldBatteryArchetype const*>(cargo->EquipArch()),
-                                     (int)used);
+        taken = UseShieldBatteries(
+            static_cast<Archetype::CShieldBatteryArchetype const*>(cargo->EquipArch()), (int)used);
     }
     else
     {
@@ -532,10 +531,8 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
 
 // Repairs the hull and returns the number of kits to remove from cargo.
 // Retail: 0x06ce7350
-int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchetype const* kit, int count)
+int CSrvEqObj::UseRepairKits(Archetype::CRepairKitArchetype const* kit, int count)
 {
-    (void)equipID;
-
     // Only a hull below full health is mended.
     if (!(Ceqobj()->GetRelativeHealth() < 1.0f))
         return 0;
@@ -579,11 +576,8 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
 
 // Recharges only the shield with the lowest relative health and returns the battery count.
 // Retail: 0x06ce7630
-int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatteryArchetype const* battery,
-                                int count)
+int CSrvEqObj::UseShieldBatteries(Archetype::CShieldBatteryArchetype const* battery, int count)
 {
-    (void)equipID;
-
     // Over the shields: the one with the lowest relative health
     // strictly below 1.0f whose max hit points are above 0.0f.
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
@@ -682,13 +676,11 @@ bool CSrvEqObj::DequeueDockRequest(int port, unsigned int shipID)
     return false;
 }
 
-// The dock-bay tick (dt is not read): every queued {port, ship} whose ship has
+// The dock-bay tick: every queued {port, ship} whose ship has
 // reached the bay's docking sphere is handed on to the system, the rest wait.
 // Retail: 0x06ce7930
-void CSrvEqObj::ProcessDockQueue(float dt)
+void CSrvEqObj::ProcessDockQueue()
 {
-    (void)dt;
-
     // Ceqobj() once, kept for the whole walk.
     CEqObj* const ce = Ceqobj();
 
@@ -900,7 +892,7 @@ bool CSrvEqObj::Update(float dt)
             ApplyDamageList(repair);
     }
 
-    ProcessDockQueue(dt);
+    ProcessDockQueue();
 
     for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin();
          it != m_ServerEquips.end(); ++it)

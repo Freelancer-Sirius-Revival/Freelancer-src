@@ -572,12 +572,9 @@ namespace
         }
     }
 
-    // The character argument is not read.
     // Retail: 0x06f015e0
-    unsigned long CreateBarBehavior(BarCharacter const* character,
-                                    CharacterBehaviorDescription const* behavior)
+    unsigned long CreateBarBehavior(CharacterBehaviorDescription const* behavior)
     {
-        (void)character;
         if (behavior->ScriptCount == 0)
             return NO_BASE_DB_HANDLE;
         return pub::GF::CharacterBehaviorCreate(*behavior);
@@ -686,7 +683,7 @@ namespace
             if (vnpcTalkCount != 0)
             {
                 if (!BuildVnpcScripts(&behavior, character, posture, vnpcTalkCount))
-                    return CreateBarBehavior(character, &behavior);
+                    return CreateBarBehavior(&behavior);
             }
             else if (offerKind != BAR_OFFER_NONE &&
                      (unsigned int)RollPercent() < OFFER_INTRO_CHANCE_PERCENT &&
@@ -700,7 +697,7 @@ namespace
         else if (IsShopRole(character) || IsBartenderRole(character))
         {
             if (vnpcTalkCount != 0 && !BuildVnpcScripts(&behavior, character, posture, vnpcTalkCount))
-                return CreateBarBehavior(character, &behavior);
+                return CreateBarBehavior(&behavior);
             BuildOfferScripts(character, &behavior, posture, state, vnpcTalkCount != 0, offerKind);
         }
         else
@@ -714,7 +711,7 @@ namespace
                 AppendGenericScript(&behavior, GSEG_A04AG, character, posture, SCRIPT_ENTRY_PLAIN);
             }
         }
-        return CreateBarBehavior(character, &behavior);
+        return CreateBarBehavior(&behavior);
     }
 } // namespace
 

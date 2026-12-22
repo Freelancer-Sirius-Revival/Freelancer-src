@@ -76,7 +76,7 @@ public:
 
 protected:
     // Protected; called from the derived classes' Update().
-    void UpdateZones(float dt, unsigned int flags);  // retail: update_zones
+    void UpdateZones();  // retail: update_zones
 
 public:
     // m_SimpleFlags's bits.

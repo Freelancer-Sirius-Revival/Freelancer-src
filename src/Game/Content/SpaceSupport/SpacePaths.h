@@ -57,23 +57,18 @@ bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* base
 // ((1.5 - y * y * lengthSquared * 0.5) * y) * lengthSquared, all in x87 precision.
 double __cdecl FastLength(double lengthSquared);
 
-// The path flags every caller passes to BuildNNPath, BuildBestPathLegs and
-// BuildPathDirectives; the planner does not read them.
-constexpr int NN_PATH_FLAGS = 0x19;
-
-// Plan from -> to through system's trade lanes into legs, which must be empty. The planner
-// ignores flags and param7. It returns false for a direct flight
-// already within range. A successful path ends with a flight to the destination.
+// Plan from -> to through system's trade lanes into legs, which must be empty. Returns
+// false for a direct flight already within range. A successful path ends with a flight to the
+// destination.
 bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* to,
-                         std::list<NNPathLeg>* legs, int flags, float const* range,
-                         int param7);
+                         std::list<NNPathLeg>* legs, float const* range);
 
 // BuildNNPath, then one directive per leg appended to directives (the list holds one
 // reference on each): NN_PATH_LEG_TRADE_LANE -> OBJLIST_DOCK at the leg's first ring towards
 // its second, NN_PATH_LEG_FLIGHT -> OBJLIST_GOTO_VEC to the leg's end with range *range; both
 // with Op.Priority = 1.
 void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector const* to,
-                                 std::list<CObjListDirective*>* directives, int flags,
+                                 std::list<CObjListDirective*>* directives,
                                  float const* range);
 
 class CContentShipBase;       // ContentShipBase.h

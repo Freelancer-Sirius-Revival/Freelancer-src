@@ -163,7 +163,7 @@ bool IServerImpl::Startup(const StartupInfo& info)
         RefreshLoadingProgress();
         Server_InitBases();
         RefreshLoadingProgress();
-        Server_PlayerSubsystemInit(info.MaxPlayers, info.AllowPvp);
+        Server_PlayerSubsystemInit(info.AllowPvp);
         RefreshLoadingProgress();
     }
     // Session init, reached on both paths.
@@ -535,7 +535,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID)
     slot.LastBaseID = baseID;
     slot.EnteredBaseID = baseID;
 
-    GetBaseDB()->LoadBase(sessionID, baseID);
+    GetBaseDB()->LoadBase(baseID);
 
     pub::Controller::BaseMessage baseEvent = { baseID, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::BASE_ENTER, &baseEvent);
@@ -572,7 +572,7 @@ void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID)
 
     pub::Controller::BaseMessage exitEvent = { baseID, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::BASE_EXIT, &exitEvent);
-    GetBaseDB()->UnloadBase(sessionID, baseID);
+    GetBaseDB()->UnloadBase(baseID);
     g_Players[sessionID].AutoSave();
 
     g_Players[sessionID].ExitedBaseID = g_Players[sessionID].CurrentBase;
