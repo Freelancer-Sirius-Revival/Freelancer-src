@@ -2030,10 +2030,10 @@ StarSectionLoadResult StarLensFlare::LoadFromINI(char const* iniPath, char const
         if (reader.IsValue("bead"))
         {
             LensFlareBead bead;
-            bead.Along = reader.GetValueFloat(0);
-            bead.Size = reader.GetValueFloat(1);
+            bead.Along = (float)reader.GetValueFloat(0);
+            bead.Size = (float)reader.GetValueFloat(1);
             bead.Color = ReadColor(reader, 2);
-            bead.Alpha = reader.GetValueFloat(5);
+            bead.Alpha = (float)reader.GetValueFloat(5);
             m_Beads.push_back(bead);
         }
         else if (reader.IsValue("min_radius"))
