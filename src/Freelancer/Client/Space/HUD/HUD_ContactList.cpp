@@ -1,7 +1,5 @@
-// The contact list element: rows of icon, range and name for the scanner's objects, with scroll
-// bar, filter buttons and the formation list mode.
-//
-// The class is declared in HUD_ContactList.h.
+// The contact list and the formation list: rows of icon, range and name, a scroll bar and filter
+// buttons.
 //
 // Retail: freelancer.exe, Client\Space\HUD_ContactList.cpp.
 
@@ -19,7 +17,7 @@
 #include "Common/Fonts/FontString.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
-#include "Core/Widescreen.h"   // decomp-only (widescreen)
+#include "Core/Widescreen.h"   // decomp-only
 #include "HUDComm.h"
 #include "Interface/EventHandler.h"
 #include "HUD_Core.h"
@@ -75,15 +73,12 @@ double g_PlayerNameDrop = 0.004;
 namespace
 {
     // Constants local to this file.
-    // m_LastPanelMode before the first Render() and after the panel left the list modes;
-    // s_ContactListLastScroll before the first layout.
+    // No list mode, and no layout yet.
     int const NO_PANEL_MODE = -1;
     int const NOT_LAID_OUT = -1;
-    // The characters of a row's name buffer.
     int const ROW_NAME_CHARS = 0x100;
     int const METRES_PER_KILOMETRE = 1000;
 
-    // The keys of [ContactList] (and the HUD keys this file defines).
     float s_RebuildSeconds = 1.5f;
     float s_SolarQueryRadius = 14000.0f;
     int s_RangeMetresLimit = 2000;
@@ -165,38 +160,34 @@ namespace
 
     DecompExtended::Registration s_ContactListKeysRegistration(CONTACT_LIST_KEYS);
 
-    // Set while building the list once an entry for the player's target (s_ContactTargetID)
-    // has been pushed; RebuildContacts() adds the target itself when it is not.
+    // The rows contain the target of the player. Otherwise RebuildContacts adds it.
     bool s_ContactTargetListed = false;
-    // The CSimple id of the player ship's target, 0 without one.
     unsigned s_ContactTargetID = 0;
-    // The player's position at the start of the rebuild.
     Vector s_ContactPlayerPos = {0.0f, 0.0f, 0.0f};
-    // The scroll position the rows were last laid out for. Only Draw() uses it.
+    // Scroll position of the last layout.
     int s_ContactListLastScroll = NOT_LAID_OUT;
 
-    // The icon mesh of each row kind (the two waypoint kinds share one mesh).
+    // Indexed by ContactKind.
     char const* const CONTACT_ICON_PATHS[CONTACT_LIST_ICON_COUNT] = {
-        "interface\\HUD\\HUD_contactship.3db",          // 0  ship
-        "interface\\HUD\\HUD_contactplanet.3db",        // 1  planet
-        "interface\\HUD\\HUD_contactstation.3db",       // 2  station
-        "interface\\HUD\\HUD_contactwaypoint.3db",      // 3  best-path waypoint
-        "interface\\HUD\\HUD_contactwaypoint.3db",      // 4  player waypoint
-        "interface\\HUD\\HUD_contactbattleship.3db",    // 5
-        "interface\\HUD\\HUD_contactjumpgate.3db",      // 6
-        "interface\\HUD\\HUD_contacttradelane.3db",     // 7
-        "interface\\HUD\\HUD_contactfrieghter.3db",     // 8
-        "interface\\HUD\\HUD_contacttransport.3db",     // 9
-        "interface\\HUD\\HUD_contactnomad.3db",         // 10
-        "interface\\HUD\\HUD_contactloot.3db",          // 11
-        "interface\\HUD\\HUD_contactweaponplat.3db",    // 12
-        "interface\\HUD\\HUD_contactlootabledepot.3db", // 13
-        "interface\\HUD\\HUD_contactotherplayers.3db",  // 14 another player
-        "interface\\HUD\\HUD_contactgroup.3db",         // 15 a player of the own group
+        "interface\\HUD\\HUD_contactship.3db",
+        "interface\\HUD\\HUD_contactplanet.3db",
+        "interface\\HUD\\HUD_contactstation.3db",
+        "interface\\HUD\\HUD_contactwaypoint.3db",
+        "interface\\HUD\\HUD_contactwaypoint.3db",
+        "interface\\HUD\\HUD_contactbattleship.3db",
+        "interface\\HUD\\HUD_contactjumpgate.3db",
+        "interface\\HUD\\HUD_contacttradelane.3db",
+        "interface\\HUD\\HUD_contactfrieghter.3db",
+        "interface\\HUD\\HUD_contacttransport.3db",
+        "interface\\HUD\\HUD_contactnomad.3db",
+        "interface\\HUD\\HUD_contactloot.3db",
+        "interface\\HUD\\HUD_contactweaponplat.3db",
+        "interface\\HUD\\HUD_contactlootabledepot.3db",
+        "interface\\HUD\\HUD_contactotherplayers.3db",
+        "interface\\HUD\\HUD_contactgroup.3db",
     };
-    // The icon of a row whose object is on the comm list.
+    // For an object that speaks in the comm window.
     char const* const CONTACT_CHAT_ICON_PATH = "interface\\HUD\\HUD_chat.3db";
-    // The icon tooltip ids of each row kind.
     unsigned const CONTACT_TOOLTIP_IDS[CONTACT_LIST_ICON_COUNT] = {
         IDS_TIP_SHIP, IDS_PLANET, IDS_STATION, IDS_TIP_MISSION_WAYPOINT,
         IDS_TIP_PLAYER_WAYPOINT, IDS_TIP_BATTLESHIP, IDS_TIP_JUMP_GATE, IDS_TRADE_LANE_RING,
@@ -217,13 +208,11 @@ namespace
     float const NAME_ROW_OFFSET = 0.015f;
     float const ICON_ROW_TOP = 0.00100000016f;
 
-    // CWatchable is a base of IObjRW; null stays null.
     CWatchable const* WatchableOf(IObjRW* obj)
     {
         return obj;
     }
 
-    // The object's CObject through its IObjInspectImpl CBase. Null for a null object.
     CObject* InlineCObjectOf(IObjRW* rw)
     {
         if (rw == nullptr)
@@ -235,7 +224,6 @@ namespace
         return base->Cobject();
     }
 
-    // The object as a CShip (CObject::CLASS_SHIP), else null.
     CShip const* AsShip(CObject const* object)
     {
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
@@ -245,7 +233,6 @@ namespace
         return static_cast<CShip const*>(object);
     }
 
-    // The object as a CSimple (CObject::CLASS_SIMPLE), else null.
     CSimple const* AsSimple(CObject const* object)
     {
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SIMPLE))
@@ -255,7 +242,6 @@ namespace
         return static_cast<CSimple const*>(object);
     }
 
-    // A CEqObj whose archetype has Nomad set.
     bool IsNomadEqObj(CObject const* object)
     {
         if (!IsObjectClass(object, CObject::CLASS_EQ_OBJ))
@@ -266,9 +252,7 @@ namespace
         return arch != nullptr && arch->Nomad;
     }
 
-    // The same-group test every "other player" row makes: CONTACT_GROUP_MEMBER when ship is in
-    // a group (GroupID != 0) and the player ship's group is the same, CONTACT_OTHER_PLAYER
-    // otherwise.
+    // Another player: member of the player's group or not.
     ContactKind OtherPlayerKind(CShip const* ship)
     {
         unsigned const group = ship->GroupID;
@@ -290,7 +274,7 @@ namespace
                shortName != IDS_SHORT_NAME_BLANK_2;
     }
 
-    // GetIDsStringWWithRawFallback() into buf; a zero result leaves an empty string.
+    // An empty string when the text is missing.
     void IDsInto(unsigned ids, wchar_t* buf, int chars)
     {
         if (GetIDsStringWWithRawFallback(ids, buf, chars) == 0)
@@ -299,8 +283,8 @@ namespace
         }
     }
 
-    // entry stands for the object targetID, or for the waypoint the HUD waypoint sits on;
-    // byObject also accepts a waypoint whose record names targetID.
+    // The row shows the target. A waypoint row also counts when CHUD_Waypoint lies at its
+    // position, and with byObject when its object is the target.
     // Retail: 0x004d4120
     bool IsEntryTarget(HUDContactEntry const* entry, unsigned targetID, bool byObject)
     {
@@ -338,13 +322,11 @@ namespace
         {
             return true;
         }
-        // The object is resolved before byObject is looked at.
         IObjRW* const object = waypoint->ResolveObject();
         return byObject && object != nullptr && object->GetID() == targetID;
     }
 
-    // A client object that belongs in the large-solar vector: CObject radius above
-    // g_LargeSolarRadius (200; NaN is false) and OBJ_TRADELANE_RING clear.
+    // Its radius is above g_LargeSolarRadius and it is no trade lane ring.
     // Retail: 0x00540990
     bool IsLargeSolarCandidate(CClientGameobj* gameobj)
     {
@@ -357,9 +339,8 @@ namespace
         return (type & OBJ_TRADELANE_RING) == 0;
     }
 
-    // The label both name paths of the layout pass build: the client object's FontString
-    // flagged, given font, scaled, name cut from the end until its measured width is at most
-    // surface width * 125 * 0.00125, then set.
+    // Makes the label of the object. A name that is too wide loses characters at the end, in name
+    // too.
     FontString* ApplyRowLabel(CClientGameobj* gameobj, IFont* font, wchar_t* name)
     {
         gameobj->SetHUDLabelValid(true);
@@ -369,8 +350,8 @@ namespace
         IFont* const measure = label->FontIface;
         int size[2] = {0, 0};
         measure->MeasureString(size, name, -1);
-        // Decomp-only Hor+: the list is interface, sized by height; its limit follows the width
-        // of a 4:3 surface of this height (the original uses the surface width).
+        // Decomp-only: the limit follows the height on a wide screen, as the rest of the
+        // interface. Freelancer 1.1 uses the width.
         float const limit = (float)(
             WidescreenEquivalentSurfaceWidth() * LABEL_WIDTH_SCALE * LABEL_WIDTH_FACTOR);
         while ((float)(unsigned)size[0] > limit)
@@ -387,8 +368,7 @@ namespace
         return label;
     }
 
-    // The distance from the player to player waypoint index, 0 past the end of the list. For a
-    // waypoint on an object the distance is truncated and the object's physical radius taken off.
+    // Meters from the player, for an object to its surface. 0 for an index outside of the list.
     float PlayerWaypointDistance(int index)
     {
         if (index >= GetPlayerWaypointCount())
@@ -415,9 +395,8 @@ namespace
         return distance - radius;
     }
 
-    // The distance from the player to best-path point index: 0 past the end of the path, without
-    // a position or in another system. For a point on an object the distance is truncated and the
-    // object's physical radius taken off.
+    // Meters from the player, for an object to its surface. 0 for an index outside of the path,
+    // without a position or in another system.
     float BestPathPointDistance(int index)
     {
         if (index >= BestPathGetWaypointCount())
@@ -435,8 +414,6 @@ namespace
         {
             return 0.0f;
         }
-        // The differences are stored as floats; z is multiplied by its unrounded self,
-        // y and x are squared as floats.
         double const dx = (double)pos.x - s_ContactPlayerPos.x;
         double const dy = (double)pos.y - s_ContactPlayerPos.y;
         double const dz = (double)pos.z - s_ContactPlayerPos.z;
@@ -456,8 +433,7 @@ namespace
         return distance - radius;
     }
 
-    // The object's physical sphere is more than rangeLimit from pos (the distance to its surface,
-    // taken absolute). NaN counts as in range.
+    // The surface of the object is farther away than rangeLimit.
     bool IsSurfaceBeyond(CClientGameobj* gameobj, Vector const& pos, float rangeLimit)
     {
         Vector center;
@@ -465,7 +441,6 @@ namespace
         return fabs(LengthX87(center - pos) - radius) > rangeLimit;
     }
 
-    // The row kind of an NPC ship in the ship list.
     ContactKind NPCShipKind(CShip const* ship)
     {
         unsigned const typeBits = ship->GetType();
@@ -484,7 +459,6 @@ namespace
         return IsNomadEqObj(ship) ? CONTACT_NOMAD : CONTACT_SHIP;
     }
 
-    // The id of the object the first best-path point stands on, 0 without one.
     unsigned FirstBestPathObjectID()
     {
         if (BestPathGetWaypointCount() <= 0)
@@ -500,7 +474,6 @@ namespace
         return resolved != nullptr ? resolved->GetID() : 0;
     }
 
-    // The id of the target of the player's ship, 0 without one.
     unsigned ShipTargetID(IObjRW* player)
     {
         if (player == nullptr)
@@ -516,7 +489,7 @@ namespace
         return target != nullptr ? target->GetID() : 0;
     }
 
-    // The row direction (1 or -1) away from row, wrapping at the ends of a list of count rows.
+    // The next row in this direction, from one end of the list to the other.
     int StepRow(int row, int direction, int count)
     {
         int const next = row + direction;
@@ -527,8 +500,7 @@ namespace
         return next >= count ? 0 : next;
     }
 
-    // Append the short name of a faction to name. False when nothing remains to show: the short
-    // name is one of the blank ones, or name is then a single space, which is removed.
+    // False when there is nothing to show; a name of one space is then emptied.
     bool AppendFactionName(unsigned shortName, wchar_t* name)
     {
         if (!IsShortNameShown(shortName))
@@ -546,8 +518,7 @@ namespace
         return true;
     }
 
-    // The name of a row without an object: "waypoint N" (IDS_CONTACT_PLAYER_WAYPOINT_N as the
-    // format) or IDS_WAYPOINT for a player waypoint, IDS_MISSION_WAYPOINT for a best-path point.
+    // "Waypoint N" for a waypoint of the player, "mission waypoint" for a point of the route.
     void AppendWaypointName(HUDContactEntry const& entry, wchar_t* name)
     {
         if (entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
@@ -571,8 +542,8 @@ namespace
         swprintf(name, ROW_NAME_CHARS, format, record->AutoID);
     }
 
-    // The name of an NPC ship: the faction short name, then the pilot's name, or else the ship
-    // type's name. False when neither a pilot nor a faction name was found.
+    // The faction, then the name of the pilot or else the type of the ship. False without a
+    // faction and a pilot.
     bool AppendNPCShipName(CShip const* ship, wchar_t* name)
     {
         int const vibe = (int)ship->GetVibe();
@@ -612,9 +583,8 @@ namespace
         return named;
     }
 
-    // The name of a player's ship or of a watched NPC ship. The faction short name is added only
-    // on the watch list, or for every player with s_AllPlayersShowFaction. False when no name was
-    // found.
+    // A player, or an NPC on the watch list. The faction is added on the watch list, or for all
+    // players with s_AllPlayersShowFaction. False when no name was found.
     bool AppendPlayerShipName(CShip const* ship, HUDContactEntry const& entry, IObjRW* player, wchar_t* name)
     {
         int const vibe = (int)ship->GetVibe();
@@ -645,8 +615,7 @@ namespace
         return named;
     }
 
-    // The name of a visited object that is not a named ship: the location caption for a trade lane
-    // ring, else the ids_name.
+    // The caption of the lane for a trade lane ring, otherwise the name of the object.
     void AppendObjectName(CSimple const* simple, wchar_t* name)
     {
         if ((simple->GetType() & OBJ_TRADELANE_RING) == 0)
@@ -677,8 +646,8 @@ namespace
     }
 } // namespace
 
-// The swap Draw() makes around CWinControl::Draw(): every row with a label lends it to its name
-// text, the second pass puts the text's own FontString back.
+// Exchanges the labels of the rows with the strings of the name texts. Called before and after
+// the drawing.
 void CHUD_ContactList::SwapRowLabels()
 {
     for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
@@ -694,12 +663,8 @@ void CHUD_ContactList::SwapRowLabels()
     }
 }
 
-// -------------------------------------------------------------------------------------------
-// HUDContactEntry
-// -------------------------------------------------------------------------------------------
-
-// Compute the row's sort distance and remember whether it represents the current target.
-// Object waypoints truncate the centre distance before subtracting the radius.
+// Sets the distance for the sort, from the player to the surface of the object, and notes when
+// this is the target.
 // Retail: 0x004cf030
 HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW* obj, float distance, unsigned id,
                                    int index)
@@ -709,7 +674,6 @@ HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW* obj, float distance, 
     , Index(index)
     , WatchListed(false)
 {
-    // The watcher takes obj.
     Watcher.Set(WatchableOf(obj));
 
     IObjRW* const watched = Object();
@@ -720,8 +684,6 @@ HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW* obj, float distance, 
         {
             s_ContactTargetListed = true;
         }
-        // Not the player -- distance from the player to the surface of the physical sphere,
-        // z / y / x squared in that order, clamped at 0.
         if (watched != GetPlayerObjRW())
         {
             Vector center;
@@ -746,7 +708,6 @@ HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW* obj, float distance, 
     }
     else if (Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
-        // The latch first.
         if (!s_ContactTargetListed && IsEntryTarget(this, s_ContactTargetID, true))
         {
             s_ContactTargetListed = true;
@@ -754,7 +715,6 @@ HUDContactEntry::HUDContactEntry(ContactKind kind, IObjRW* obj, float distance, 
         Distance = BestPathPointDistance(Index);
     }
 
-    // Only an ordered "below zero" is clamped (NaN stays).
     if (Distance < 0.0f)
     {
         Distance = 0.0f;
@@ -769,7 +729,6 @@ HUDContactEntry::HUDContactEntry(HUDContactEntry const& other)
     , Index(other.Index)
     , WatchListed(other.WatchListed)
 {
-    // A fresh watcher on what the other one watches.
     Watcher.Set(other.Watcher.Target());
 }
 
@@ -778,15 +737,9 @@ IObjRW* HUDContactEntry::Object() const
     return WatchedObject(Watcher);
 }
 
-// -------------------------------------------------------------------------------------------
-// CHUD_ContactList
-// -------------------------------------------------------------------------------------------
-
 // Retail: 0x004cf390
 CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
 {
-    // Create(nullptr, nullptr) is a direct (non-virtual) call. m_RowLabels is not written here
-    // (Draw() zeroes it before any read).
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_ContactList");
     ClassName = "HUD_ContactList";
@@ -798,7 +751,7 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
     m_LastPanelMode = NO_PANEL_MODE;
     m_Scanner = nullptr;
 
-    // Without a player ship the list uses the default radar range.
+    // Without a scanner the list uses g_DefaultRadarRange.
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
@@ -816,17 +769,15 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*reader*/)
 // Retail: 0x004cf5d0
 CHUD_ContactList::~CHUD_ContactList()
 {
-    // Only the member and base destructors.
 }
 
 // Retail: 0x004cf6a0
 bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
 {
-    // Preload the 16 icon meshes into the Win3D model cache; the result is not looked at.
+    // Loads the icons before their first use.
     for (int index = 0; index < CONTACT_LIST_ICON_COUNT; ++index)
         Win3DModelCachePreload(CONTACT_ICON_PATHS[index], nullptr);
 
-    // The formation-list title, hidden.
     Vector const titlePos = {-0.189f, 0.043f, 0.0f};
     m_FormationTitle = CreateTextControl("FormationTitle", "PageHeader", &titlePos, nullptr, 0.269f,
                                          0.015f, 1.7f, IDS_FORMATION, FONT_ALIGN_CENTER,
@@ -893,10 +844,9 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
                                       "ui_filter_select", nullptr, &allPos, nullptr, &filterHalf,
                                       IDS_TIP_ALL, NO_TOOL_TIP, NO_COMMAND);
 
-    // The "all" button is hidden in single player.
+    // Only in multiplayer.
     m_AllButton->SetVisible(!SinglePlayer());
 
-    // The scroll bar (range 0..5, page 8, vertical).
     Vector const scrollPos3 = {-0.267f, -0.234f, -1.0f};
     m_Scroll = CreateUIScroll("ContactListScroll", &scrollPos3, 0.016f, 0.118f, 0, 5, CONTACT_LIST_ROWS,
                               WIN_VERTICAL);
@@ -905,7 +855,6 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     SetPosition(&Placement.translation);
     SetHiddenWithChildren(true);
 
-    // Previous / next contact.
     RegisterEvent(USER_NEXT_TARGET);
     RegisterEvent(USER_PREV_TARGET);
 
@@ -918,7 +867,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
-// Switch between the formation title and filter buttons. A mode change forces a rebuild.
+// Shows the filter buttons, or the title of the formation list.
 // Retail: 0x004d0170
 void CHUD_ContactList::Render(CSpaceCamera* /*camera*/, float /*deltaSeconds*/)
 {
@@ -938,7 +887,6 @@ void CHUD_ContactList::Render(CSpaceCamera* /*camera*/, float /*deltaSeconds*/)
     m_Dirty = true;
     if (mode == TARGET_PANEL_FORMATION)
     {
-        // The formation list -- no filter buttons, the title shown.
         m_ImportantButton->HideAndDeactivate();
         m_ShipsButton->HideAndDeactivate();
         m_SolarButton->HideAndDeactivate();
@@ -976,15 +924,12 @@ void CHUD_ContactList::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
-// Row clicks select the scrolled entry. Double clicks also choose the panel view
-// and bypass the normal mouse-pick check.
+// A click on a filter button or a row. A double click on a row also opens the view of the target.
 // Retail: 0x004cfdf0
 intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
 {
-    // Nothing goes on to CWinControl's handler.
     if (msg == WIN_NOTIFY_CLICK)
     {
-        // A click -- a filter button, or a row.
         if (HUDIsMousePickBlocked())
         {
             return 0;
@@ -1034,8 +979,7 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t param2, uintptr_t para
     }
     if (msg == WIN_NOTIFY_DOUBLE_CLICK)
     {
-        // A double click on a row -- select it and open the target view (with [TargetPanel]
-        // always_show_wireframe the contact list stays). No pick test here.
+        // With g_TargetPanelAlwaysWireframe the contact list stays open.
         for (int row = 0; row < CONTACT_LIST_ROWS; ++row)
         {
             if (param2 != reinterpret_cast<uintptr_t>(m_Icons[row]) &&
@@ -1062,7 +1006,7 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t param2, uintptr_t para
     return 0;
 }
 
-// Resolve waypoint rows through their source lists. Other rows target the stored object ID.
+// Selects the waypoint or the object of the row, but not the player.
 // Retail: 0x004cffa0
 void CHUD_ContactList::SelectEntry(int index)
 {
@@ -1092,7 +1036,6 @@ void CHUD_ContactList::SelectEntry(int index)
         CHUD_Waypoint::SelectBestPath(entry.Index);
         return;
     }
-    // Target the object, unless it is the player.
     IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr && player->GetID() == entry.ID)
     {
@@ -1101,8 +1044,8 @@ void CHUD_ContactList::SelectEntry(int index)
     SpaceSendSetTarget(entry.ID, SUBOBJ_ID_NONE);
 }
 
-// Cycle from the current target, wrapping past the player's own row. Both directions
-// start at the first row when the target is missing.
+// The next or previous row after the target, without the player's own row. The first row when
+// there is no target.
 // Retail: 0x004d3e30
 bool CHUD_ContactList::OnEvent(unsigned msgID)
 {
@@ -1126,7 +1069,6 @@ bool CHUD_ContactList::OnEvent(unsigned msgID)
         return false;
     }
 
-    // Without a target the first row is selected.
     IObjRW* const target = ship->GetTarget();
     if (target == nullptr)
     {
@@ -1134,7 +1076,6 @@ bool CHUD_ContactList::OnEvent(unsigned msgID)
         return true;
     }
 
-    // The row the player's target is on; the first row when it is not listed.
     unsigned const targetID = target->GetID();
     int found = 0;
     std::list<HUDContactEntry>::iterator it = m_Contacts.begin();
@@ -1153,7 +1094,7 @@ bool CHUD_ContactList::OnEvent(unsigned msgID)
     if (msgID != USER_PREV_TARGET && msgID != USER_NEXT_TARGET)
         return false;
 
-    // The previous or next row, wrapping; a row that is the player is stepped over once more.
+    // The player's own row is stepped over.
     int const direction = msgID == USER_PREV_TARGET ? -1 : 1;
     int row = StepRow(found, direction, count);
     std::list<HUDContactEntry>::iterator walk = m_Contacts.begin();
@@ -1169,7 +1110,7 @@ bool CHUD_ContactList::OnEvent(unsigned msgID)
     return true;
 }
 
-// Choose the icon for a watched or otherwise unlisted object. The first matching type wins.
+// The first type that matches wins. CONTACT_NONE when the object has no kind.
 // Retail: 0x004d3fd0
 ContactKind CHUD_ContactList::ClassifyContact(CSimple const* object)
 {
@@ -1258,8 +1199,8 @@ void CHUD_ContactList::AddShipEntry(CShip const* ship, CClientGameobj* gameobj)
     m_Contacts.push_back(HUDContactEntry(kind, gameobj, 0.0f, 0, 0));
 }
 
-// Merge filtered contacts with the watch list and any missing target. Preserve formation
-// order and sort other lists by distance.
+// Collects the contacts of the filter, the watch list and the target. The formation list keeps
+// its order, the others are sorted by distance.
 // Retail: 0x004d0490
 void CHUD_ContactList::RebuildContacts()
 {
@@ -1286,20 +1227,20 @@ void CHUD_ContactList::RebuildContacts()
     s_ContactTargetListed = false;
     unsigned excludeID = 0;
 
-    // With the "important" / "all" filter, the target's id and the id of the first best-path
-    // point's object (which is left out of the list).
+    // The object at the first waypoint of the route is left out; the waypoint has a row of its
+    // own.
     if (m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL)
     {
         IObjRW* const target = playerShip->GetTarget();
         if (target != nullptr)
         {
             CSimple const* const targetSimple = AsSimple(target->Cobject());
-            s_ContactTargetID = targetSimple->GetID();    // no test of the narrowing
+            s_ContactTargetID = targetSimple->GetID();
         }
         excludeID = FirstBestPathObjectID();
     }
 
-    // The scanner's range; under g_DefaultRadarRange it limits the search.
+    // A scanner with a shorter range than g_DefaultRadarRange limits the list.
     float range = g_DefaultRadarRange;
     if (m_Scanner != nullptr)
     {
@@ -1307,7 +1248,7 @@ void CHUD_ContactList::RebuildContacts()
     }
     bool limited = false;
     float rangeLimit = UNLIMITED_RANGE;
-    if (range < g_DefaultRadarRange)                  // ordered compare
+    if (range < g_DefaultRadarRange)
     {
         rangeLimit = range;
         limited = true;
@@ -1338,7 +1279,6 @@ void CHUD_ContactList::RebuildContacts()
         AddUnlistedTarget(playerShip);
     }
 
-    // Outside the formation list, nearest first. std::list::sort is stable.
     if (panelMode != TARGET_PANEL_FORMATION)
     {
         m_Contacts.sort([](HUDContactEntry const& left, HUDContactEntry const& right)
@@ -1346,7 +1286,7 @@ void CHUD_ContactList::RebuildContacts()
     }
 }
 
-// The player's target when no other phase listed it.
+// The target has a row with every filter.
 void CHUD_ContactList::AddUnlistedTarget(CShip const* playerShip)
 {
     IObjRW* const target = playerShip->GetTarget();
@@ -1367,7 +1307,6 @@ void CHUD_ContactList::AddUnlistedTarget(CShip const* playerShip)
     }
 }
 
-// Use the leader and follower slots in single player, and group order in multiplayer.
 void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
 {
     if (SinglePlayer())
@@ -1380,7 +1319,6 @@ void CHUD_ContactList::AddFormationContacts(CShip const* playerShip)
     }
 }
 
-// The leader of the player ship's formation, then the leader's followers.
 void CHUD_ContactList::AddLeaderAndFollowers(CShip const* playerShip)
 {
     IObjRW* const leader = WatchedObject(playerShip->GetFormationLeader());
@@ -1405,8 +1343,7 @@ void CHUD_ContactList::AddLeaderAndFollowers(CShip const* playerShip)
     }
 }
 
-// The members of the player's group. Without a formation leader the list is shown only when the
-// player heads the group.
+// Without a formation leader only the head of the group sees the list.
 void CHUD_ContactList::AddGroupMembers(CShip const* playerShip)
 {
     int const memberCount = (int)GetFormationMemberCount();
@@ -1425,7 +1362,6 @@ void CHUD_ContactList::AddGroupMembers(CShip const* playerShip)
     }
 }
 
-// Push a ship row for the client ship with this id, when there is one.
 void CHUD_ContactList::AddShipByID(unsigned shipID)
 {
     CClientGameobj* const gameobj = ClientObjDB_FindObject(shipID, ClientGameobjKind::SHIP);
@@ -1440,10 +1376,10 @@ void CHUD_ContactList::AddShipByID(unsigned shipID)
     }
 }
 
-// NPC ships need a faction and must be in scanner range. Other players can appear beyond it.
+// NPC ships need a faction and must be in the range of the scanner. Players are listed at any
+// distance.
 void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, float rangeSq, unsigned excludeID)
 {
-    // Ships (filters important, ships, all).
     if (!((m_FilterMode == CONTACT_FILTER_IMPORTANT && s_ImportantShowsShips) ||
           m_FilterMode == CONTACT_FILTER_SHIPS || m_FilterMode == CONTACT_FILTER_ALL))
     {
@@ -1458,7 +1394,6 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
         {
             continue;
         }
-        // Only a cloak factor at or above 1 (ordered) is skipped.
         if (ship->GetCloakPercentage() >= 1.0f)
         {
             continue;
@@ -1467,8 +1402,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
         {
             continue;
         }
-        // Within scanner range (float differences, y, z, x squared), or else another
-        // player's ship at any range.
+        // Players also outside of the range.
         Vector const offset = ship->GetPosition() - playerPos;
         IObjRW* const gameobjRw = gameobj;
         bool inRange = false;
@@ -1486,7 +1420,6 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
         AttitudeClass const attitude = gameobj->GetCachedAttitude();
         if (!ship->IsPlayer())
         {
-            // An NPC needs a faction.
             int const vibe = (int)ship->GetVibe();
             unsigned group = 0;
             if (Reputation::Vibe::GetAffiliation(vibe, group, false) != VIBE_RESULT_OK ||
@@ -1497,7 +1430,6 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
         }
         if (ship->IsPlayer())
         {
-            // Other players show under Important, Ships and All.
             bool const playersShown =
                 m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL ||
                 m_FilterMode == CONTACT_FILTER_SHIPS;
@@ -1509,8 +1441,8 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
             continue;
         }
         ContactKind const kind = NPCShipKind(ship);
-        // A hostile always (a freighter or a fighter only while its key allows it), any
-        // other attitude with the "ships" or "all" filter.
+        // Hostile ships are shown with every filter for ships, freighters and fighters only when
+        // their key allows it.
         bool hostileShown = attitude == ATTITUDE_HOSTILE;
         if (kind == CONTACT_FREIGHTER && !s_ImportantShowsHostileFreighters)
         {
@@ -1527,10 +1459,9 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
     }
 }
 
-// Limited scanners measure to the surface. Otherwise use the loot position and a 14 km limit.
+// Up to the limit of the scanner, measured to the surface, or else 14 km.
 void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID)
 {
-    // Loot (filters loot, all).
     if (m_FilterMode != CONTACT_FILTER_LOOT && m_FilterMode != CONTACT_FILTER_ALL)
     {
         return;
@@ -1561,11 +1492,10 @@ void CHUD_ContactList::AddLootContacts(Vector const& playerPos, bool limited, fl
     }
 }
 
-// Check large solars separately from the spatial query. The two passes differ in
-// distance precision and in which filters include depots.
+// The large solars come from a list of their own, because the spatial query does not reach their
+// centers.
 void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, float rangeLimit, unsigned excludeID)
 {
-    // Solars and everything else near (every filter but "ships").
     if (!((m_FilterMode == CONTACT_FILTER_IMPORTANT && s_ImportantShowsSolars) ||
           m_FilterMode == CONTACT_FILTER_SOLARS || m_FilterMode == CONTACT_FILTER_ALL ||
           m_FilterMode == CONTACT_FILTER_LOOT))
@@ -1576,7 +1506,6 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
     AddNearbySolars(playerPos, limited, rangeLimit, excludeID);
 }
 
-// The solars of the client's large-solar list.
 void CHUD_ContactList::AddLargeSolars(Vector const& playerPos, bool limited, float rangeLimit,
                                       unsigned excludeID)
 {
@@ -1603,7 +1532,6 @@ void CHUD_ContactList::AddLargeSolars(Vector const& playerPos, bool limited, flo
                 }
             }
         }
-        // The large-object list can contain a non-solar.
         if (solar == nullptr || solar->GetID() == excludeID)
         {
             continue;
@@ -1617,12 +1545,11 @@ void CHUD_ContactList::AddLargeSolars(Vector const& playerPos, bool limited, flo
     }
 }
 
-// Everything within s_SolarQueryRadius (14000) of the player in the object DB's spatial bucket
-// (OBJ_SOLAR_NO_WAYPOINT_MASK), large solars left out.
+// Within s_SolarQueryRadius of the player, without the large solars.
 void CHUD_ContactList::AddNearbySolars(Vector const& playerPos, bool limited, float rangeLimit,
                                        unsigned excludeID)
 {
-    // A system with no solar has no bucket.
+    // Null in a system without solars.
     ISpatialPartition* const spatial =
         GetClientObjDB()->GetBucket(OBJ_SOLAR_NO_WAYPOINT_MASK);
     Geometry::Sphere query;
@@ -1668,7 +1595,6 @@ void CHUD_ContactList::AddNearbySolars(Vector const& playerPos, bool limited, fl
         }
         if (limited)
         {
-            // The differences are not rounded to float here.
             Vector center;
             float const radius = gameobj->Cobject()->GetPhysicalRadiusR(center);
             double const dx = (double)center.x - playerPos.x;
@@ -1688,14 +1614,13 @@ void CHUD_ContactList::AddNearbySolars(Vector const& playerPos, bool limited, fl
     }
 }
 
-// Push the row of a solar, by its type bits, when the filter shows it. distSq is the squared
-// distance from the player; depotsShown says whether the filter lists destroyable depots.
+// Adds a row when the filter shows this type. distSq is the square of the distance to the player.
 void CHUD_ContactList::AddSolarByType(CSimple const* simple, CClientGameobj* gameobj, double distSq,
                                       bool depotsShown)
 {
     bool const solarsShown = m_FilterMode == CONTACT_FILTER_SOLARS || m_FilterMode == CONTACT_FILTER_ALL;
     AttitudeClass const attitude = gameobj->GetCachedAttitude();
-    // A hostile close by is shown under "important".
+    // Hostile solars within 14 km are important.
     bool const nearbyHostile = attitude == ATTITUDE_HOSTILE && m_FilterMode == CONTACT_FILTER_IMPORTANT &&
                                distSq < NEAR_RANGE_SQ;
     bool const shown = solarsShown || nearbyHostile;
@@ -1767,13 +1692,11 @@ void CHUD_ContactList::AddSolarByType(CSimple const* simple, CClientGameobj* gam
     }
 }
 
-// Search for the first local player waypoint, but consider only the first best-path point.
+// The first waypoint of the player in this system and the first point of the route.
 void CHUD_ContactList::AddWaypointContacts()
 {
-    // The waypoints (filters important, all).
     if (m_FilterMode == CONTACT_FILTER_IMPORTANT || m_FilterMode == CONTACT_FILTER_ALL)
     {
-        // The first player waypoint in the current system.
         int const waypointCount = GetPlayerWaypointCount();
         for (int waypoint = 0; waypoint < waypointCount; ++waypoint)
         {
@@ -1784,7 +1707,6 @@ void CHUD_ContactList::AddWaypointContacts()
                 break;
             }
         }
-        // The first best-path point: on an object, or at a position in this system.
         int pathCount = BestPathGetWaypointCount();
         if (pathCount > 1)
         {
@@ -1811,11 +1733,9 @@ void CHUD_ContactList::AddWaypointContacts()
     }
 }
 
-// Mark existing rows before appending missing contacts. Prune expired watchers after the walk.
+// Rows that are there already are only marked. Watchers without an object are removed.
 void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
 {
-    // The client watch list -- rows the filter allows; one already listed only gets its
-    // WatchListed set.
     bool deadWatcher = false;
     std::list<BaseWatcher> const& watchList = GameobjWatchList();
     for (BaseWatcher const& watcher : watchList)
@@ -1879,8 +1799,8 @@ void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
     }
 }
 
-// Rebuild on demand or at the configured interval. Between rebuilds a scroll change
-// still requires a full row layout.
+// Builds the list again when it is time. The rows are laid out again after that and after
+// scrolling, otherwise only their icons and colors change.
 // Retail: 0x004d24b0
 void CHUD_ContactList::Draw()
 {
@@ -1901,7 +1821,6 @@ void CHUD_ContactList::Draw()
         m_RowLabels[row] = nullptr;
     }
 
-    // The selected filter button is highlighted.
     m_ImportantButton->SetLit(m_FilterMode == CONTACT_FILTER_IMPORTANT);
     m_ShipsButton->SetLit(m_FilterMode == CONTACT_FILTER_SHIPS);
     m_SolarButton->SetLit(m_FilterMode == CONTACT_FILTER_SOLARS);
@@ -1913,7 +1832,7 @@ void CHUD_ContactList::Draw()
     IObjRW* const player = GetPlayerObjRW();
     unsigned const playerTargetID = ShipTargetID(player);
 
-    // The first visible row, clamped (unsigned) to Count - 8.
+    // The first visible row.
     unsigned const count = (unsigned)m_Contacts.size();
     unsigned maxTop = 0;
     if (count > CONTACT_LIST_ROWS)
@@ -1936,7 +1855,6 @@ void CHUD_ContactList::Draw()
 
     if (s_ContactListLastScroll == (int)m_ScrollPos && !rebuilt)
     {
-        // The same rows as last time -- labels, icons and colours only.
         int row = 0;
         while (it != m_Contacts.end())
         {
@@ -1960,7 +1878,6 @@ void CHUD_ContactList::Draw()
         return;
     }
 
-    // Lay the rows out again.
     s_ContactListLastScroll = (int)m_ScrollPos;
     bool refreshNames = false;
     if (m_NameRefreshTimer > NAME_REFRESH_SECONDS)
@@ -1985,7 +1902,6 @@ void CHUD_ContactList::Draw()
         ++it;
     }
 
-    // The rows past the end are hidden.
     for (int hidden = row; hidden < CONTACT_LIST_ROWS; ++hidden)
     {
         m_RangeTexts[hidden]->HideAndDeactivate();
@@ -2001,10 +1917,9 @@ void CHUD_ContactList::Draw()
     PostDraw();
 }
 
-// Rebuild every s_RebuildSeconds, or when dirty; true when it did.
+// True when the list was built again.
 bool CHUD_ContactList::RebuildWhenDue()
 {
-    // The sum stays unrounded for the compare and the subtraction; a NaN falls to the dirty test.
     double const timer = GetClientFrameTimeCapped() + m_RebuildTimer;
     m_RebuildTimer = (float)timer;
     if (!(timer >= s_RebuildSeconds) && !m_Dirty)
@@ -2022,12 +1937,10 @@ bool CHUD_ContactList::RebuildWhenDue()
     return true;
 }
 
-// Reuse the current layout. A rejected entry leaves the row free for the next contact.
+// False when the object is gone or is a neutral NPC without a faction. The row then takes the
+// next contact, and the list is built again in the next frame.
 bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* player, unsigned playerTargetID)
 {
-    // One row of the unchanged-rows pass: its label, icon and colour. False when the row is
-    // dropped (its object is gone, or a white NPC ship without a faction): the list is
-    // marked dirty.
     IObjRW* const obj = entry.Object();
     if (obj == nullptr)
     {
@@ -2050,8 +1963,6 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
         IsEntryTarget(&entry, playerTargetID, m_FilterMode != CONTACT_FILTER_ALL);
     SetRowIcon(row, entry.Kind, obj);
 
-    // Waypoints violet, the rest by reputation; a white NPC ship with no faction marks
-    // the list dirty and is not shown.
     ColorRGBA8 colour;
     if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
@@ -2093,13 +2004,10 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
     return true;
 }
 
-// Assign the row controls to a contact and borrow its cached label when available.
+// False when the contact is not shown. The row then takes the next one.
 bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player, unsigned playerTargetID,
                                  bool refreshNames)
 {
-    // One row of the layout pass: shown, range, name, icon, colour, tooltip. False when the
-    // row is not shown (its object is gone -- the list is marked dirty -- or SetRowName
-    // drops it).
     m_Icons[row]->ShowAndActivate();
     m_RangeTexts[row]->ShowAndActivate();
     m_NameTexts[row]->ShowAndActivate();
@@ -2114,7 +2022,6 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
 
     SetRowRange(row, entry);
 
-    // The name.
     wchar_t name[ROW_NAME_CHARS];
     name[0] = 0;
     if (!SetRowName(row, entry, obj, player, refreshNames, name))
@@ -2122,8 +2029,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
         return false;
     }
 
-    // The name text -- other players' names in PlayerName, dropped a little; everything
-    // else in HudSmall at the rest offset.
+    // Names of players have a font of their own and sit a little lower.
     CNNTextControl* const nameText = m_NameTexts[row];
     if (entry.Kind == CONTACT_OTHER_PLAYER || entry.Kind == CONTACT_GROUP_MEMBER)
     {
@@ -2151,7 +2057,6 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     bool const target = IsEntryTarget(&entry, playerTargetID, m_FilterMode != CONTACT_FILTER_ALL);
     SetRowIcon(row, entry.Kind, obj);
 
-    // The colour (no faction test in this pass).
     ColorRGBA8 colour;
     if (entry.Kind == CONTACT_PLAYER_WAYPOINT || entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
@@ -2178,7 +2083,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     return true;
 }
 
-// The icon of a row of this kind, or the chat icon when obj is on the comm list.
+// The chat icon while the object speaks in the comm window.
 void CHUD_ContactList::SetRowIcon(int row, ContactKind kind, IObjRW* obj)
 {
     ButtonMontageTile* tile = m_Tiles[kind];
@@ -2195,7 +2100,7 @@ void CHUD_ContactList::SetRowIcon(int row, ContactKind kind, IObjRW* obj)
     }
 }
 
-// Blend the pulse into colour while the cursor ray hits one of the row's controls.
+// Pulses while the mouse is over the row.
 void CHUD_ContactList::PulseRowUnderCursor(int row, Vector const& ray, ColorRGBA8& colour)
 {
     if ((m_Icons[row]->HitTest(&ray) || m_RangeTexts[row]->HitTest(&ray) ||
@@ -2208,7 +2113,6 @@ void CHUD_ContactList::PulseRowUnderCursor(int row, Vector const& ray, ColorRGBA
     }
 }
 
-// Colour the icon, the range and the name of a row.
 void CHUD_ContactList::SetRowColour(int row, ColorRGBA8 const& colour)
 {
     m_Icons[row]->SetColourOverride(colour, true);
@@ -2216,11 +2120,9 @@ void CHUD_ContactList::SetRowColour(int row, ColorRGBA8 const& colour)
     m_NameTexts[row]->SetColourOverride(colour, true);
 }
 
-// Truncate to whole metres before choosing units and decimal precision.
+// Meters, then kilometers with one decimal place, then whole kilometers.
 void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
 {
-    // The range text -- metres under s_RangeMetresLimit (2000), "N.NK" under
-    // s_RangeDecimalLimit (10000), "NK" under s_RangeFarLimit (999999), else IDS_RANGE_FAR.
     int const metres = (int)entry.Distance;
     char rangeText[0x2000];
     CNNTextControl* const rangeControl = m_RangeTexts[row];
@@ -2246,13 +2148,11 @@ void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
     }
 }
 
-// Use the object's cached label or fill the name buffer. Periodic refreshes
-// bypass the cache only for trade lane rings.
+// Uses the label of the object or makes a new one. refreshNames renews the names of trade lane
+// rings, which can change direction. False for a ship without a name.
 bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW* obj, IObjRW* player, bool refreshNames,
                                   wchar_t* name)
 {
-    // name (ROW_NAME_CHARS characters, empty on entry) and the row's label. False when the row is not
-    // shown (a nameless NPC ship or a ship-like nomad).
     if (obj == nullptr)
     {
         AppendWaypointName(entry, name);
@@ -2263,7 +2163,6 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     if (gameobj->HasValidHUDLabel() &&
         !(refreshNames && entry.Kind == CONTACT_TRADE_LANE))
     {
-        // The object's label is still good ("???" is still appended).
         m_RowLabels[row] = gameobj->GetHUDLabel();
         wcscat(name, L"???");
         return true;
@@ -2284,7 +2183,6 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
         }
     }
 
-    // Not a ship, or a ship without a name.
     if (entry.Kind == CONTACT_SHIP || entry.Kind == CONTACT_FREIGHTER || entry.Kind == CONTACT_TRANSPORT)
     {
         return false;
@@ -2301,7 +2199,6 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
     }
     if (HUDIsUnvisitedSolar(simple))
     {
-        // An unvisited solar shows its type only.
         wchar_t typeName[0x80];
         IDsInto(HUDObjectTypeIDs(simple), typeName, _countof(typeName));
         wcscat(name, typeName);
