@@ -2167,6 +2167,7 @@ void CActRelocateForm::Parse(INIReader& reader)
     ParseRelocation(reader, &m_Label, &m_Placement);
 }
 
+// Skipped while the player is between two systems.
 // Retail: 0x06ecdea0
 void CActRelocateForm::Execute()
 {
@@ -2175,6 +2176,10 @@ void CActRelocateForm::Execute()
         return;
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return;
+    CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
+    if (system == nullptr)
+        return;
+    unsigned int const systemID = system->GetSystemID();
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, npc->GetFormationID());
     Formation const* const formation = npc->GetFormation();
@@ -2188,7 +2193,6 @@ void CActRelocateForm::Execute()
         Matrix const worldRotation = MultiplyMatrices(m_Placement.rotation, slotOrientation);
         Vector position = worldPosition;
         Matrix orientation = worldRotation;
-        unsigned int const systemID = m_Mission->PlayerState->GetSystemRecord()->GetSystemID();
         unsigned int const shipID = member->SpaceObjID;
         RelocateShip(&shipID, &systemID, &position, &orientation);
     }
@@ -2208,6 +2212,7 @@ void CActRelocateShip::Parse(INIReader& reader)
     ParseRelocation(reader, &m_Label, &m_Placement);
 }
 
+// Skipped while the player is between two systems.
 // Retail: 0x06ece100
 void CActRelocateShip::Execute()
 {
@@ -2216,7 +2221,10 @@ void CActRelocateShip::Execute()
         return;
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return;
-    unsigned int const systemID = m_Mission->PlayerState->GetSystemRecord()->GetSystemID();
+    CSystemInfo* const system = m_Mission->PlayerState->GetSystemRecord();
+    if (system == nullptr)
+        return;
+    unsigned int const systemID = system->GetSystemID();
     Vector position = m_Placement.translation;
     Matrix orientation = m_Placement.rotation;
     RelocateShip(&objectID, &systemID, &position, &orientation);

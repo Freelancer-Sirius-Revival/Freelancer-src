@@ -548,14 +548,15 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
     }
 }
 
-// The ship keeps its orientation.
+// The ship keeps its orientation. Skipped while the player is between two systems.
 // Retail: 0x06ebb540
 void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
 {
     if (FindContentPlayerState(PlayerID) == nullptr)
         return;
     CContentPlayerShip* const ship = PlayerState->GetShipObject();
-    if (ship == nullptr)
+    CSystemInfo* const system = PlayerState->GetSystemRecord();
+    if (ship == nullptr || system == nullptr)
         return;
     Vector shipPosition;
     ship->GetPosition(&shipPosition);
@@ -570,8 +571,8 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
     Vector currentPosition;
     Matrix currentOrientation;
     pub::SpaceObj::GetLocation(ship->SpaceObjID, currentPosition, currentOrientation);
-    unsigned int const systemID = PlayerState->GetSystemRecord()->GetSystemID();
-    unsigned int const shipID = PlayerState->GetShipObject()->SpaceObjID;
+    unsigned int const systemID = system->GetSystemID();
+    unsigned int const shipID = ship->SpaceObjID;
     RelocateShip(&shipID, &systemID, position, &currentOrientation);
 }
 
