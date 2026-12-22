@@ -1,5 +1,4 @@
-// Loaders and lookups of the faction properties, name tables, faction goods and reputation
-// empathy declared in FactionProps.h.
+// Properties, names and goods of the factions, and how reputation changes spread between them.
 //
 // Retail: Content.dll.
 
@@ -33,18 +32,16 @@ FactionEmpathyMap g_FactionEmpathy;
 // Types and helpers local to this file.
 namespace
 {
-    // Three timer message ids drawn in this order from the module's id counter: pilot names,
-    // large ship names, formation designations.
+    // Timer ids for the release of names.
     unsigned int const FACTION_NAME_MSG_PILOT = g_ContentNextUniqueID++;
     unsigned int const FACTION_NAME_MSG_LARGE_SHIP = g_ContentNextUniqueID++;
     unsigned int const FACTION_NAME_MSG_FORMATION = g_ContentNextUniqueID++;
 
-    // The formation name words of FactionNames' per-guide-type table.
-    constexpr unsigned int PATROL_NAME_STRID = 0x4074;     // "Patrol"
-    constexpr unsigned int RAIDERS_NAME_STRID = 0x4075;    // "Raiders"
-    constexpr unsigned int CONVOY_NAME_STRID = 0x4076;     // "Convoy"
+    // Resource strings.
+    constexpr unsigned int PATROL_NAME_STRID = 0x4074;
+    constexpr unsigned int RAIDERS_NAME_STRID = 0x4075;
+    constexpr unsigned int CONVOY_NAME_STRID = 0x4076;
 
-    // Find by the pair only.
     std::vector<FactionNamePairUse>::iterator FindPairUse(std::vector<FactionNamePairUse>* uses,
                                                            int first, int second)
     {
@@ -54,7 +51,6 @@ namespace
         return it;
     }
 
-    // Find by the name.
     std::vector<FactionNameUse>::iterator FindNameUse(std::vector<FactionNameUse>* uses, int name)
     {
         std::vector<FactionNameUse>::iterator it = uses->begin();
@@ -92,7 +88,6 @@ namespace
         uses->insert(uses->end(), 1, use);
     }
 
-    // Also the immediate paths of ReleasePilotName / ReleaseFormationDesig.
     bool ReleasePairUse(std::vector<FactionNamePairUse>* uses, int first, int second,
                         int* outCount)
     {
@@ -111,7 +106,6 @@ namespace
         return true;
     }
 
-    // Also the immediate path of ReleaseLargeShipName.
     bool ReleaseNameUse(std::vector<FactionNameUse>* uses, int name, int* outCount)
     {
         std::vector<FactionNameUse>::iterator it = FindNameUse(uses, name);
@@ -129,13 +123,11 @@ namespace
         return true;
     }
 
-    // The predicate of the empathy-rate sort.
     bool EmpathyRateLess(FactionEmpathyRate const& a, FactionEmpathyRate const& b)
     {
         return a.Rate < b.Rate;
     }
 
-    // The three release timers (30 s).
     void SetFactionNameTimer(unsigned int messageID, unsigned int group)
     {
         pub::Controller::TimerExpired timer;
@@ -145,9 +137,8 @@ namespace
         pub::SetTimer(g_SpaceSupportControllerID, timer, FACTION_NAME_RELEASE_SECONDS);
     }
 
-    // A group with no [FactionProps] flies
-    // no NPC ships; it is left out, so that the faction lookups over all groups find props for
-    // every group.
+    // A group without [FactionProps] has no NPC ships and is left out of g_FactionGroups, so
+    // every group in that list has properties.
     struct CFactionGroupCollector : public pub::Reputation::CEnumerator
     {
         char const* FileName = "";
@@ -190,7 +181,6 @@ namespace
         }
     };
 
-    // The bound of ApplyFactionReputationChange: the float 1.0 less the double margin 0.1.
     double s_ReputationChangeLimit = (double)1.0f - 0.1;
 
     const DecompExtended::Key REPUTATION_LIMIT_KEYS[] = {
@@ -204,9 +194,6 @@ namespace
 
     DecompExtended::Registration s_ReputationLimitKeysRegistration(REPUTATION_LIMIT_KEYS);
 
-    // The reputation clamp of ApplyFactionReputationChange to -s_ReputationChangeLimit ..
-    // s_ReputationChangeLimit (x87). The upper bound is tested twice, once on the unrounded
-    // sum and once on the stored float.
     float ClampFactionReputation(double sum)
     {
         double const upper = s_ReputationChangeLimit;
@@ -221,10 +208,6 @@ namespace
         return sumF;
     }
 } // namespace
-
-// ---------------------------------------------------------------------------------------
-// CFactionProps
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06f4f060
 CFactionProps::CFactionProps()
@@ -269,7 +252,6 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
     int const matchCount = (int)matches.size();
     int const pick = RandomIndex(matchCount);
     Costume const& source = SpaceCostumes[matches[pick]];
-    // The count is cut to the accessory slots.
     out->CopyFrom(&source);
     return true;
 }
@@ -281,7 +263,6 @@ bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
 
     while (!candidates.empty())
     {
-        // One candidate draws index 0 without calling rand().
         int const count = (int)candidates.size();
         int pick = 0;
         if (count != 1)
@@ -312,16 +293,12 @@ bool CFactionProps::PickGender(CostumeGender* out) const
     if (Voices.empty())
         return false;
 
-    // All listed voices count in the draw, even when their properties are missing.
+    // Voices without voice_properties count as female.
     int const count = (int)Voices.size();
     unsigned int const draw = (unsigned int)(RandomIndex(count));
     *out = (draw < maleCount) ? GENDER_MALE : GENDER_FEMALE;
     return true;
 }
-
-// ---------------------------------------------------------------------------------------
-// FactionNames
-// ---------------------------------------------------------------------------------------
 
 FactionNameList::FactionNameList()
     : Count(0)
@@ -340,7 +317,7 @@ void FactionNameList::AddRange(INIReader* reader)
     Count += range.Last - range.First + 1;
 }
 
-// Treat the inclusive name ranges as a single zero-based list.
+// index counts through all ranges and must be below Count.
 // Retail: 0x06f4f020
 int FactionNameList::GetName(unsigned int index) const
 {
@@ -361,7 +338,6 @@ bool FactionNameList::IsEmpty() const
     return Count == 0;
 }
 
-// m_Group is not written.
 // Retail: 0x06f50ff0
 FactionNames::FactionNames()
     : m_LargeShipDesig(0)
@@ -445,7 +421,6 @@ unsigned int FactionNames::GetNameID(int index) const
     return m_NameIDs[index];
 }
 
-// Signed compares.
 // Retail: 0x06f52200
 unsigned int FactionNames::GetRankDesig(int const* level) const
 {
@@ -466,15 +441,12 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, CostumeGender gend
     int last = 0;
     bool result;
 
-    // Unsigned compare of the use count with the pair count.
     if ((unsigned int)m_PilotNameUses.size() <
         (unsigned int)(lastCount * firstCount))
     {
         if (outFirst != nullptr && outLast != nullptr)
         {
-            // The inner walk compares the counter before its increment, so a
-            // first name whose last names are all taken ends with the counter at
-            // lastCount + 1 and is accepted like a free pair.
+            // A first name whose last names are all taken is accepted as if it were free.
             int outer = 0;
             int const firstStart = RandomIndex(firstCount);
             if (firstCount > 0)
@@ -507,7 +479,6 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, CostumeGender gend
         }
         else if (outFirst == nullptr && outLast != nullptr)
         {
-            // Last name only, key {1, last}.
             first = 1;
             int inner = 0;
             int const start = RandomIndex(lastCount);
@@ -525,8 +496,7 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, CostumeGender gend
         }
         else
         {
-            // First name only, key {first, 1}; the draw and the modulus use the last-name
-            // count.
+            // The number of last names limits this search too.
             last = 1;
             int inner = 0;
             int const start = RandomIndex(lastCount);
@@ -546,7 +516,6 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, CostumeGender gend
     }
     else
     {
-        // Every pair is in use.
         if (outFirst != nullptr)
             first = firstNames->GetName((unsigned int)RandomIndex(firstCount));
         else
@@ -554,7 +523,7 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, CostumeGender gend
         if (outLast != nullptr)
             last = m_LastNames.GetName((unsigned int)RandomIndex(lastCount));
         else
-            first = 1;                                      // writes first, not last
+            first = 1;
         result = false;
     }
 
@@ -574,7 +543,6 @@ bool FactionNames::PickFormationDesig(int* outDesig, int* outNumber, bool reserv
     int const count = m_FormationDesigs.Count;
     if ((unsigned int)m_FormationDesigUses.size() < (unsigned int)(count * NUMBERS_PER_DESIG))
     {
-        // The counter test has the same quirk as PickPilotName.
         int outer = 0;
         int const start = RandomIndex(count);
         if (count > 0)
@@ -623,7 +591,6 @@ bool FactionNames::PickLargeShipName(int* outName, bool reserve)
 
     if ((unsigned int)m_LargeShipNameUses.size() < (unsigned int)count)
     {
-        // The first free name from a random start.
         int draw = RandomIndex(count);
         for (;;)
         {
@@ -735,14 +702,9 @@ void FactionNames::ReleaseFirstPendingFormationDesig()
     m_PendingFormationDesigs.pop_front();
 }
 
-// ---------------------------------------------------------------------------------------
-// Loaders
-// ---------------------------------------------------------------------------------------
-
 // Retail: 0x06f4f870
 void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 {
-    // Locals that outlive a section.
     unsigned int group = 0;
     unsigned int good = 0;
     unsigned int voice = 0;
@@ -754,7 +716,6 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 
         CFactionProps props;
         FactionNames names;
-        // Kept for the error lines below; the reader reuses its value buffer.
         std::string affiliationName;
 
         while (reader->ReadValue())
@@ -763,7 +724,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             {
                 affiliationName = reader->GetValueString();
                 pub::Reputation::GetReputationGroup(group, reader->GetValueString());
-                names.ReadINIValue(reader);                              // result ignored
+                names.ReadINIValue(reader);
             }
             else if (reader->IsValue("scan_announce"))
             {
@@ -771,8 +732,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("formation"))
             {
-                // A formation that formations.ini does not define is left out; the faction's
-                // ships of that guide type fly without a formation layout.
+                // An unknown formation is left out; the ships then fly without one.
                 unsigned int const key = CreateID(reader->GetValueString(0));
                 unsigned int const value = CreateID(reader->GetValueString(1));
                 if (FindFormation(&value) == nullptr)
@@ -793,7 +753,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("npc_ship"))
             {
-                // An npc_ship that the npcships files do not define is left out.
+                // An unknown ship is left out.
                 unsigned int const arch = CreateID(reader->GetValueString());
                 if (FindNpcShipArch(&arch, &g_NpcShipArchs) == nullptr)
                 {
@@ -808,7 +768,6 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("scan_for_cargo"))
             {
-                // Appended when not present.
                 FactionScanCargo cargo;
                 cargo.Archetype = 0;
                 cargo.Level = SCAN_LEVEL_LOW;
@@ -833,7 +792,6 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (props.ReadCommINIData(*reader))
             {
-                // msg_id_prefix.
             }
             else if (reader->IsValue("mc_costume"))
             {
@@ -841,7 +799,6 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("space_costume"))
             {
-                // The accessory slots are not cleared.
                 Costume appearance;
                 appearance.PartIDs[COSTUME_HEAD] = 0;
                 appearance.PartIDs[COSTUME_BODY] = 0;
@@ -861,7 +818,6 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
             else if (reader->IsValue("jump_preference"))
             {
-                // The value is compared case-sensitively.
                 char const* value = reader->GetValueString(0);
                 if (value != nullptr && strcmp(value, "jumpgate") == 0)
                     props.JumpPreference = FACTION_JUMP_GATE;
@@ -891,7 +847,6 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             }
         }
 
-        // The formation name words per guide type.
         if (props.Legality == FACTION_LEGALITY_LAWFUL || props.Legality == FACTION_LEGALITY_UNLAWFUL)
         {
             unsigned int const legalityID =
@@ -902,7 +857,6 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
             names.SetNameID(GUIDE_TYPE_WANDER, legalityID);
         }
 
-        // An existing key keeps its entry.
         g_FactionNames.insert(std::make_pair(group, names));
         g_FactionProps.insert(std::make_pair(group, props));
     }
@@ -915,7 +869,6 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 // Retail: 0x06f503d0
 void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
 {
-    // The good id outlives the section.
     unsigned int good = 0;
 
     while (reader->ReadHeader())
@@ -938,7 +891,7 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
             }
             else if (reader->IsValue("MarketGood"))
             {
-                // props is null before a known faction line; such a MarketGood is left out.
+                // A MarketGood before a known faction is left out.
                 pub::GetGoodID(good, reader->GetValueString(0));
                 if (props == nullptr)
                 {
@@ -961,11 +914,9 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
     if (!OpenContentDataINI(relativePath, &reader))
         return;
 
-    // The group count reserves every section's rate list.
     CFactionGroupCounter counter;
     pub::Reputation::EnumerateGroups(counter);
 
-    // Frame locals of the empathy_rate line.
     FactionEmpathyRate rate;
     rate.Group = 0;
     rate.Rate = 0.0f;
@@ -1013,8 +964,8 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
             }
         }
 
-        // The sort algorithm fixes the order of equal rates, which GetFactionHostileGroups
-        // exposes.
+        // The order of equal rates decides which factions GetFactionHostileGroups returns, and
+        // only this sort keeps it.
         if (!empathy.EmpathyRates.empty())
         {
             FactionEmpathyRate* first = &empathy.EmpathyRates[0];
@@ -1036,10 +987,6 @@ void __cdecl UnloadFactionEmpathy()
 {
     g_FactionEmpathy.clear();
 }
-
-// ---------------------------------------------------------------------------------------
-// Lookups
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06f50650
 CFactionProps* __cdecl GetFactionProps(unsigned int const* group)
@@ -1065,23 +1012,16 @@ std::vector<unsigned int>* __cdecl GetFactionGroups()
     return &g_FactionGroups;
 }
 
-// ---------------------------------------------------------------------------------------
-// Reputation empathy
-// ---------------------------------------------------------------------------------------
-
-// Apply each empathy rate to the original delta, even when the primary change
-// reaches a reputation limit.
+// The allies change also when the reputation itself is at its limit.
 // Retail: 0x06f50c50
 void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned int group,
                                           bool empathy)
 {
-    // x87: unordered does not return.
     if (delta == 0.0f)
         return;
     if (group == NO_AFFILIATION)
         return;
 
-    // The out value is zeroed once; later reads reuse it.
     float reputation = 0.0f;
     pub::Reputation::GetReputation(vibeHandle, group, reputation);
     float clamped = ClampFactionReputation((double)reputation +
@@ -1111,8 +1051,6 @@ void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsi
     if (entry == g_FactionEmpathy.end())
         return;
 
-    // The list position only moves past a negative rate, so the first rate at or above zero
-    // ends the run.
     std::vector<FactionEmpathyRate>::iterator it = entry->second.EmpathyRates.begin();
     for (unsigned int index = 0; index < count; ++index)
     {

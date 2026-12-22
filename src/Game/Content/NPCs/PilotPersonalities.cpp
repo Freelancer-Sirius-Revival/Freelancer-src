@@ -1,4 +1,4 @@
-// Loader and lookups of the pilot personalities declared in PilotPersonalities.h.
+// Reads the pilots and their behaviour blocks and puts personalities together.
 //
 // Retail: Content.dll.
 
@@ -18,29 +18,28 @@ namespace
 {
     typedef pub::AI::Personality Personality;
 
-    // Value of a s_Pilots node: the block references of one [Pilot], filled by LoadPilot.
+    // The blocks of a [Pilot], by nickname.
     struct PilotRefs
     {
-        IDString Inherit;           // inherit
-        IDString EvadeDodge;        // evade_dodge_id
-        IDString EvadeBreak;        // evade_break_id
-        IDString BuzzHeadToward;    // buzz_head_toward_id
-        IDString BuzzPassBy;        // buzz_pass_by_id
-        IDString Trail;             // trail_id
-        IDString Strafe;            // strafe_id
-        IDString EngineKill;        // engine_kill_id
-        IDString Repair;            // repair_id
-        IDString Gun;               // gun_id
-        IDString Mine;              // mine_id
-        IDString Missile;           // missile_id
-        IDString DamageReaction;    // damage_reaction_id
-        IDString MissileReaction;   // missile_reaction_id
-        IDString Countermeasure;    // countermeasure_id
-        IDString Formation;         // formation_id
-        IDString Job;               // job_id
+        IDString Inherit;
+        IDString EvadeDodge;
+        IDString EvadeBreak;
+        IDString BuzzHeadToward;
+        IDString BuzzPassBy;
+        IDString Trail;
+        IDString Strafe;
+        IDString EngineKill;
+        IDString Repair;
+        IDString Gun;
+        IDString Mine;
+        IDString Missile;
+        IDString DamageReaction;
+        IDString MissileReaction;
+        IDString Countermeasure;
+        IDString Formation;
+        IDString Job;
     };
 
-    // Construction order: pilots first, Job last.
     std::map<unsigned int, PilotRefs> s_Pilots;
     std::map<unsigned int, Personality::EvadeDodgeUseStruct> s_EvadeDodgeBlocks;
     std::map<unsigned int, Personality::EvadeBreakUseStruct> s_EvadeBreakBlocks;
@@ -61,8 +60,7 @@ namespace
 
     typedef Personality::JobStruct JobStruct;
 
-    // The 12 ship class names, read by attack_order (LoadJobBlock) and
-    // LoadAttackPreference.
+    // The names in attack_order and attack_preference.
     struct ShipClassName
     {
         char const* Name;
@@ -70,7 +68,7 @@ namespace
     };
 
     int const SHIP_CLASS_NAME_COUNT = 12;
-    // The range of an attack preference record.
+    // Meters.
     constexpr float DEFAULT_ATTACK_PREFERENCE_RANGE = 5000.0f;
     ShipClassName const SHIP_CLASS_NAMES[SHIP_CLASS_NAME_COUNT] = {
         { "FIGHTER", JobStruct::ATTACK_CLASS_FIGHTER },
@@ -87,11 +85,9 @@ namespace
         { "ANYTHING", JobStruct::ATTACK_CLASS_ANYTHING },
     };
 
-    // The attack preference records of a JobStruct {class, range, weapon flags},
-    // terminated by ATTACK_CLASS_END.
     typedef Personality::JobStruct::AttackPreference AttackPreference;
 
-    // Only FALSE clears the flag. Unknown values count as true.
+    // Everything but FALSE is true.
     // Retail: 0x06f3c970
     bool ParseTrueFalse(char const* text)
     {
@@ -100,7 +96,7 @@ namespace
         return _stricmp(text, "FALSE") != 0;
     }
 
-    // Unknown toughness names take the same value as EQUAL.
+    // EQUAL for an unknown name.
     int ParseToughness(char const* text)
     {
         if (_stricmp(text, "EASIEST") == 0)
@@ -115,7 +111,7 @@ namespace
                                               : Personality::TOUGHNESS_EQUAL;
     }
 
-    // One "<direction>, <weight>" line: the weight of the named direction. Other names are ignored.
+    // "<direction>, <weight>". Unknown directions are ignored.
     void ReadDirectionWeight(INIReader* reader, float& right, float& left, float& up, float& down)
     {
         float const weight = reader->GetValueFloat(1);
@@ -130,7 +126,6 @@ namespace
             down = weight;
     }
 
-    // [EvadeDodgeBlock] values.
     // Retail: 0x06f3a2d0
     void LoadEvadeDodgeBlock(INIReader* reader, Personality::EvadeDodgeUseStruct* out, IDString* outNickname)
     {
@@ -190,7 +185,6 @@ namespace
         }
     }
 
-    // [EvadeBreakBlock] values.
     // Retail: 0x06f3a690
     void LoadEvadeBreakBlock(INIReader* reader, Personality::EvadeBreakUseStruct* out, IDString* outNickname)
     {
@@ -235,7 +229,6 @@ namespace
         }
     }
 
-    // [BuzzHeadTowardBlock] values.
     // Retail: 0x06f3a940
     void LoadBuzzHeadTowardBlock(INIReader* reader, Personality::BuzzHeadTowardUseStruct* out,
                                  IDString* outNickname)
@@ -300,7 +293,6 @@ namespace
         }
     }
 
-    // [BuzzPassByBlock] values.
     // Retail: 0x06f3ad40
     void LoadBuzzPassByBlock(INIReader* reader, Personality::BuzzPassByUseStruct* out, IDString* outNickname)
     {
@@ -339,7 +331,6 @@ namespace
         }
     }
 
-    // [TrailBlock] values.
     // Retail: 0x06f3b030
     void LoadTrailBlock(INIReader* reader, Personality::TrailUseStruct* out, IDString* outNickname)
     {
@@ -364,7 +355,6 @@ namespace
         }
     }
 
-    // [StrafeBlock] values.
     // Retail: 0x06f3b190
     void LoadStrafeBlock(INIReader* reader, Personality::StrafeUseStruct* out, IDString* outNickname)
     {
@@ -381,7 +371,6 @@ namespace
         }
     }
 
-    // [EngineKillBlock] values.
     // Retail: 0x06f3b240
     void LoadEngineKillBlock(INIReader* reader, Personality::EngineKillUseStruct* out, IDString* outNickname)
     {
@@ -395,7 +384,6 @@ namespace
                 out->EngineKillFaceTime = reader->GetValueFloat(0);
             else if (reader->IsValue("engine_kill_use_afterburner"))
             {
-                // The bool is stored as a float.
                 out->EngineKillUseAfterburner = (float)(ParseTrueFalse(reader->GetValueString()) ? 1 : 0);
             }
             else if (reader->IsValue("engine_kill_afterburner_time"))
@@ -405,7 +393,6 @@ namespace
         }
     }
 
-    // [RepairBlock] values.
     // Retail: 0x06f3b370
     void LoadRepairBlock(INIReader* reader, Personality::RepairUseStruct* out, IDString* outNickname)
     {
@@ -428,7 +415,6 @@ namespace
         }
     }
 
-    // [GunBlock] values.
     // Retail: 0x06f3b470
     void LoadGunBlock(INIReader* reader, Personality::GunUseStruct* out, IDString* outNickname)
     {
@@ -468,7 +454,6 @@ namespace
                 out->AutoTurretNoBurstIntervalTime = reader->GetValueFloat(0);
             else if (reader->IsValue("fire_style"))
             {
-                // Anything but MULTIPLE is SINGLE.
                 if (_stricmp(reader->GetValueString(), "MULTIPLE") == 0)
                     out->GunFireStyle = Personality::GunUseStruct::FIRE_STYLE_MULTIPLE;
                 else
@@ -477,7 +462,6 @@ namespace
         }
     }
 
-    // [MineBlock] values.
     // Retail: 0x06f3b6c0
     void LoadMineBlock(INIReader* reader, Personality::MineUseStruct* out, IDString* outNickname)
     {
@@ -492,7 +476,6 @@ namespace
         }
     }
 
-    // [MissileBlock] values.
     // Retail: 0x06f3b770
     void LoadMissileBlock(INIReader* reader, Personality::MissileUseStruct* out, IDString* outNickname)
     {
@@ -519,7 +502,6 @@ namespace
         }
     }
 
-    // [DamageReactionBlock] values.
     // Retail: 0x06f3b900
     void LoadDamageReactionBlock(INIReader* reader, Personality::DamageReactionStruct* out,
                                  IDString* outNickname)
@@ -561,7 +543,6 @@ namespace
         }
     }
 
-    // [MissileReactionBlock] values.
     // Retail: 0x06f3bb00
     void LoadMissileReactionBlock(INIReader* reader, Personality::MissileReactionStruct* out,
                                   IDString* outNickname)
@@ -581,7 +562,6 @@ namespace
         }
     }
 
-    // [FormationBlock] values.
     // Retail: 0x06f3bbd0
     void LoadFormationBlock(INIReader* reader, Personality::FormationUseStruct* out, IDString* outNickname)
     {
@@ -631,7 +611,7 @@ namespace
                 out->RegroupFormationOnEvadeBreak = ParseTrueFalse(reader->GetValueString());
             else if (reader->IsValue("formation_exit_mode"))
             {
-                // No match leaves the field as it was.
+                // An unknown name leaves the mode as it is.
                 if (_stricmp(reader->GetValueString(), "BREAK_AWAY_FROM_CENTER") == 0)
                     out->FormationExitMode = FORMATION_EXIT_BREAK_AWAY_FROM_CENTER;
                 else if (_stricmp(reader->GetValueString(), "BREAK_AWAY_FROM_CENTER_AFTERBURNER") == 0)
@@ -654,12 +634,12 @@ namespace
         }
     }
 
-    // One attack_preference line "<class>, <range>, <weapon types>"
-    // into record index. The substring checks let UNGUIDED match GUIDED as well.
+    // "<class>, <range>, <weapon types>". UNGUIDED also sets GUIDED, because the names are
+    // searched as parts of the text.
     // Retail: 0x06f3c9b0
     void LoadAttackPreference(Personality::JobStruct* job, INIReader* reader, int index)
     {
-        // The last slot holds the terminator.
+        // The last record is kept for the end mark. More lines are ignored.
         int const MAX_PREFERENCES =
             (int)(sizeof(job->AttackPreferences) / sizeof(AttackPreference)) - 1;
         if (index == MAX_PREFERENCES)
@@ -690,11 +670,10 @@ namespace
             break;
         }
 
-        // Terminator after this record, matched or not.
         records[index + 1].ShipClass = JobStruct::ATTACK_CLASS_END;
     }
 
-    // Both attack_order and attack_preference write the same list, each starting at slot zero.
+    // attack_order and attack_preference fill the same list, each from its start.
     // Retail: 0x06f3c190
     void LoadJobBlock(INIReader* reader, Personality::JobStruct* out, IDString* outNickname)
     {
@@ -739,7 +718,6 @@ namespace
                 out->MaximumLeaderTargetDistance = reader->GetValueFloat(0);
             else if (reader->IsValue("combat_drift_distance"))
             {
-                // Key recognised, nothing stored.
             }
             else if (reader->IsValue("attack_order"))
             {
@@ -751,8 +729,7 @@ namespace
                 {
                     if (_stricmp(token, "ANYTHING") == 0)
                         records[count++].ShipClass = JobStruct::ATTACK_CLASS_ANYTHING;
-                    // The table also holds ANYTHING (11): an ANYTHING token takes
-                    // two records.
+                    // ANYTHING also stands in the table and gets two records.
                     for (int classIndex = 0; classIndex < SHIP_CLASS_NAME_COUNT; ++classIndex)
                     {
                         if (_stricmp(token, SHIP_CLASS_NAMES[classIndex].Name) != 0)
@@ -796,8 +773,8 @@ namespace
         }
     }
 
-    // Resolve inherit as it appears. Only earlier pilots can supply block references,
-    // and later keys in this section can override them.
+    // Only pilots before this one can be inherited. Keys after inherit replace the inherited
+    // blocks.
     // Retail: 0x06f3cc10
     void LoadPilot(INIReader* reader)
     {
@@ -828,8 +805,6 @@ namespace
                 nickname.ID = CreateID(reader->GetValueString());
             else if (reader->IsValue("inherit"))
             {
-                // Every non-empty reference of the (already loaded) parent
-                // overwrites ours; the parent's own inherit is not copied.
                 refs.Inherit.ID = CreateID(reader->GetValueString());
                 if (!refs.Inherit.IsEmpty())
                 {
@@ -906,7 +881,6 @@ namespace
                 refs.Job.ID = CreateID(reader->GetValueString());
         }
 
-        // Unique insert: a pilot nickname seen before keeps its first definition.
         if (!nickname.IsEmpty())
             s_Pilots.insert(std::make_pair(nickname.ID, refs));
     }
@@ -920,9 +894,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
 
     do
     {
-        // Each arm: default-construct the block, clear the nickname, read the
-        // values, and file the block under its nickname with a unique insert
-        // (a nickname already present keeps its first block).
+        // The first block with a nickname counts.
         if (reader->IsHeader("EvadeDodgeBlock"))
         {
             Personality::EvadeDodgeUseStruct block;
@@ -1042,7 +1014,6 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
         }
         else if (reader->IsHeader("CountermeasureBlock"))
         {
-            // Values read inline, no separate loader.
             Personality::CountermeasureUseStruct block;
             IDString nickname;
             nickname.Clear();
@@ -1104,7 +1075,7 @@ void __cdecl ClearPilotPersonalities()
     s_Pilots.clear();
 }
 
-// Keep the previous force_attack_formation value when this job omits the key.
+// force_attack_formation stays as it is when the job does not have the key.
 // Retail: 0x06f3df10
 bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality)
 {
@@ -1115,7 +1086,6 @@ bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality
     if (found == s_JobBlocks.end())
         return false;
 
-    // Keep the pilot's formation setting if the job leaves it unspecified.
     Personality::JobStruct job = found->second;
     if (job.ForceAttackFormationSet == 0)
         job.ForceAttackFormation = outPersonality->JobParams.ForceAttackFormation;
@@ -1123,8 +1093,8 @@ bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality
     return true;
 }
 
-// Replace only the blocks that resolve. A pilot with a job applies its parent's
-// job first, then its own.
+// Blocks that are unknown leave the personality as it is. The job of the inherited pilot comes
+// before the pilot's own.
 // Retail: 0x06f3e020
 bool __cdecl GetPilotPersonality(unsigned int* pilotID, pub::AI::Personality* outPersonality)
 {
@@ -1235,7 +1205,6 @@ bool __cdecl GetPilotPersonality(unsigned int* pilotID, pub::AI::Personality* ou
             outPersonality->FormationParams = found->second;
     }
 
-    // With a job_id, the inherited pilot's job is applied first, then our own.
     if (refs.Job.IsEmpty())
         return true;
 

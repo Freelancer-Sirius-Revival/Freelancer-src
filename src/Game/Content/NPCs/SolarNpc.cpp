@@ -1,5 +1,4 @@
-// Parsing of the solar NPC keys of an [Object] entry and the solar NPC class declared in
-// SolarNpc.h.
+// Solar NPCs and the keys of an [Object] that belong to them.
 //
 // Retail: Content.dll.
 
@@ -15,8 +14,7 @@
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 
-// "base" only takes the first one; ReadCommINIData runs before "pilot" and
-// "behavior".
+// Only the first base counts.
 // Retail: 0x06ed5590
 bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
 {
@@ -59,15 +57,13 @@ bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
     return result;
 }
 
-// Built inline by the CSolarNpc ctor.
 CSolarNpcReputation::CSolarNpcReputation(char const* nickname, unsigned int const& group)
 {
     pub::Reputation::GetReputation(m_Reputation, nickname);
     pub::Reputation::SetAffiliation(m_Reputation, group);
 }
 
-// The handle copied raw from the parameters is overwritten, never released;
-// without a reputation group it is cleared even when the parameters carried one.
+// The solar creates its own reputation. Without a reputation group it has none.
 // Retail: 0x06ed5720
 CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
     : CContentSpaceObj(desc)
@@ -97,7 +93,6 @@ bool CSolarNpc::IsInCombat()
     return m_InCombat;
 }
 
-// The system is not null-tested.
 // Retail: 0x06ed5a00
 void CSolarNpc::CombatStateNotification(CSNType type, Uint objectID, Uint targetID)
 {
@@ -118,8 +113,8 @@ void CSolarNpc::DeleteReputationHandle()
     ReputationHandle = nullptr;
 }
 
-// A solar with a reputation can install a state graph even without a pilot.
-// Passing false during unload leaves the AI untouched.
+// A solar with a reputation gets its state graph also without a pilot. With submit false nothing
+// happens.
 // Retail: 0x06ed5960
 void CSolarNpc::SubmitPersonalityState(bool submit)
 {

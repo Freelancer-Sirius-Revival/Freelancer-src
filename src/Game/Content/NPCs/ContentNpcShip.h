@@ -1,15 +1,12 @@
-// The NPC ship: every ship Content creates for a mission, an encounter or the population.
-//
-// It is the ship base plus a pub::AI::CContentCallback (the AI reports tether / lead / flee /
-// combat events there), an optional guide and its own copy of the pilot personality. The NPC
-// ship event list is in NpcShipEventList.h. The class names are the decomp's.
+// The ships that Content creates for missions, encounters and the population of the zones. The AI
+// reports tether, lead, flee and combat events to them.
 //
 // Retail: Content.dll.
 
 #pragma once
 
 #include "ContentShipBase.h"
-#include "Guides/Guides.h"             // GuideDescHandle
+#include "Guides/Guides.h"
 #include "Common/FLIDMaker.h"
 #include "Common/PubAI.h"
 #include "Common/Reputation.h"
@@ -19,57 +16,51 @@
 #include <list>
 #include <vector>
 
-class CContentGuide;            // Guides.h
-struct CGuideDesc;              // Guides.h
-class CGuideDescBase;           // Guides.h (head of CGuideDesc and of the [MetaBehavior] objects)
-struct NpcShipArch;            // NpcArchetypes.h
-struct CContentPlayerState;     // ContentPlayerState.h
+class CContentGuide;
+struct CGuideDesc;
+class CGuideDescBase;
+struct NpcShipArch;
+struct CContentPlayerState;
 class CContentNpcShip;
 
-// The call-back comm lines an NPC ship plays before its controller gets GUIDE_NOT_FOLLOWED.
+// After this many lines that call the player back, the mission fails (GUIDE_NOT_FOLLOWED).
 constexpr int NPC_COMM_LINE_LIMIT = 5;
 
-// The Longevity of a ship that gets no life time.
+// The ship does not expire.
 constexpr float NO_LONGEVITY = -1.0f;
 
-// CContentNpcShipParams::CreationType / CContentNpcShip::m_CreationKind: what created the ship
-// (GetCreationType maps it to the CContentCallback enum).
+// What created the ship.
 enum NpcCreationKind : unsigned int
 {
-    NPC_CREATION_MISSION = 0,         // a mission script ship (CMissionObject spawn)
-    NPC_CREATION_RANDOM_MISSION = 1,   // a random mission ship (the vignette machine)
-    NPC_CREATION_ENCOUNTER = 2        // the parameter block's default
+    NPC_CREATION_MISSION = 0,         // by a mission script
+    NPC_CREATION_RANDOM_MISSION = 1,   // by a random mission
+    NPC_CREATION_ENCOUNTER = 2        // by an encounter
 };
 
-// Parameter block of an NPC ship. The default ctor builds the CContentShipParams block, then
-// the members below with their ctor values.
 struct CContentNpcShipParams : public CContentShipParams
 {
-    bool ExcludeFromShipCount = false;             // -> ship m_ExcludeFromShipCount
-    unsigned int Loadout = 0;                            // ShipInfo::LoadoutID; NpcShipArch::Loadout
-    std::vector<pub::SpaceObj::CargoDesc> Cargo;         // copied into ShipInfo::Cargo
-    Matrix Orientation;                                  // identity
+    bool ExcludeFromShipCount = false;
+    unsigned int Loadout = 0;
+    std::vector<pub::SpaceObj::CargoDesc> Cargo;
+    Matrix Orientation;
     Vector Position;
-    int StateGraph = -1;                                 // NpcShipArch::StateGraph; -1 -> "NOTHING"
-    // The ctor zeroes the four parts and the count only; the accessories are copied up to
-    // AccessoryCount. Filled by ApplyNpcShipFaction.
+    int StateGraph = -1;                                 // -1 stands for "NOTHING"
+    // Only the first AccessoryCount accessories are set.
     Costume CommCostume;
-    unsigned int Voice = 0;                              // ShipInfo::VoiceID
-    // One reference held. Any guide description: a CGuideDesc from the encounter / random
-    // mission code, or a [MetaBehavior] object from the mission ship spawn; the ship ctor
-    // hands it to CreateGuide.
+    unsigned int Voice = 0;
+    // Holds a reference.
     GuideDescHandle GuideDesc;
-    IDString Pilot;                                     // cleared
-    float Longevity = NO_LONGEVITY;                      // -> ship Longevity
-    float InitialLifeTime = 24.0f;                       // -> ship LifeTime
-    int DockIndex = -1;                                // read by the dock launch queue
-    // An object id; when set, the guide starts only if the object is a jump gate, an airlock
-    // gate or a jump hole.
+    IDString Pilot;
+    float Longevity = NO_LONGEVITY;
+    float InitialLifeTime = 24.0f;
+    int DockIndex = -1;                                // the dock of Base where the ship starts
+    // When set, the guide starts only if this object is a jump gate, an airlock gate or a jump
+    // hole.
     unsigned int GuideTargetID = 0;
-    std::list<unsigned int> LabelIDs;                 // -> ship m_LabelIDs
+    std::list<unsigned int> LabelIDs;
     pub::AI::Personality PilotPersonality;
     NpcCreationKind CreationType = NPC_CREATION_ENCOUNTER;
-    int Level = 0;                                       // NpcShipArch::Level; ShipInfo::ReputationRank
+    int Level = 0;
 
     CContentNpcShipParams();
     CContentNpcShipParams(CContentNpcShipParams const& other) = default;
@@ -77,20 +68,16 @@ struct CContentNpcShipParams : public CContentShipParams
     ~CContentNpcShipParams();
 };
 
-// Fill params from an npcships.ini arch (null: nothing). pilot overrides the arch pilot and
-// job selects a JobBlock (both optional).
+// arch can be null. pilot replaces the pilot of the archetype, job its JobBlock; both can be
+// null.
 void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* arch,
                               IDString* pilot, IDString const* job);
-// The arch *archID of g_NpcShipArchs through ApplyNpcShipArch; true
-// when the arch exists.
+// False for an unknown archetype.
 bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int const* archID,
                                   IDString* pilot, IDString const* job);
-// Match the costume by skeleton gender. Choose a male voice for GENDER_MALE,
-// a female voice otherwise.
+// Sets a costume and a voice of the faction. False for an unknown faction.
 bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, CContentNpcShipParams* params);
 
-// An NPC ship: the ship base with the AI content callbacks, an optional guide, the flee
-// destination and the comm-line count.
 class CContentNpcShip : public CContentShipBase, public pub::AI::CContentCallback
 {
 public:
@@ -99,15 +86,11 @@ public:
 
     bool IsNpcShip() override;
     virtual pub::AI::Personality* GetPersonality();
-    // Up to maxCount scan_for_cargo archetypes of the faction properties
-    // into out; returns the count.
+    // Returns the number of archetypes written to out.
     virtual int GetScanForCargo(unsigned int* out, int maxCount);
 
-    // CDirectiveCallback.
     void OnDirectiveComplete(int completedBehavior, int directiveResult) override;
 
-    // CContentCallback. FollowEvent and InformationRequest keep the inline bodies of
-    // PubAI.h.
     void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status,
                              Vector const& position) override;
     void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress,
@@ -121,35 +104,28 @@ public:
     void CombatDriftEvent() override;
     CreationType GetCreationType() override;
 
-    // Owned by the SpacePop controller (GetControllerID() == g_SpacePopControllerID).
     bool IsSpacePopShip() const;
-    // Flee to a position.
+    // Where the ship flees to: a position, an object, or the dock of an object.
     void SetFleePosition(Vector const* position, float const* distance);
-    // Flee from / to an object.
     void SetFleeObject(unsigned int const* objectID, float const* distance, bool dock);
     void SetLastHailPlayer(CContentPlayerState* player);
-    // No flee destination.
+    // The guide chooses where the ship flees to.
     void ClearFlee();
-    // Muting stops the timer and suppresses tether events. Lead events still reach
-    // the controller without a voice line.
+    // A muted ship has no tether events. Lead events reach the controller without a voice line.
     void SetCommMuted(bool value);
     bool IsCommMuted() const;
-    // A comm line of this ship ended (a SpaceSupport message via the event list).
+    // A line that calls the player back has been played.
     void OnCommLineDone();
-    // Move the ship to newSystem (null: out of every system) at position /
-    // orientation (either may be null).
+    // With newSystem null the ship leaves all systems. position and orientation can be null.
     void Relocate(CSystemInfo* newSystem, Vector const* position, Matrix const* orientation);
-    // Replace the guide by one built from desc.
     void SetGuideFromDesc(CGuideDescBase* desc, bool start);
-    // Replace the guide (null: cancel and drop it).
+    // With newGuide null the old guide is cancelled.
     void SetGuide(CContentGuide* newGuide, bool start, bool reset);
-    // Forward an event to the guide's HandleEvent; drop the guide when
-    // it is done.
+    // The guide is removed when it is done.
     void ForwardToGuide(pub::Controller::Message msgID, void const* parms);
-    // The guide's type, 0 without a guide.
+    // 0 without a guide.
     GuideType GetGuideType() const;
     CContentGuide* GetGuide() const;
-    // Whether m_LabelIDs holds labelID.
     bool HasLabel(unsigned int labelID) const
     {
         std::list<unsigned int>::const_iterator it = m_LabelIDs.begin();
@@ -172,52 +148,41 @@ public:
     void SetEncounterParamsID(unsigned int id) { m_EncounterParamsID.ID = id; }
 
 private:
-    // Ref-holding; the dtor releases it after m_LabelIDs and before the ship base.
     ContentGuideHandle m_Guide;
-    std::list<unsigned int> m_LabelIDs;           // params LabelIDs; the labels HasLabel tests
-    // The flee destination kind RequestFleeDestination reads.
+    std::list<unsigned int> m_LabelIDs;
+    // Who chooses where the ship flees to.
     enum FleeState
     {
         FLEE_STATE_GUIDE = 0,
         FLEE_STATE_POSITION = 1,
-        FLEE_STATE_OBJECT = 2,        // SetFleeObject without dock: answers FLEE_DEST_OBJECT
-        FLEE_STATE_DOCK = 3           // SetFleeObject with dock: answers FLEE_DEST_DOCK
+        FLEE_STATE_OBJECT = 2,
+        FLEE_STATE_DOCK = 3
     };
     FleeState m_FleeState = FLEE_STATE_GUIDE;
-    float m_FleeDistance = 0.0f;                     // returned as outFloat
+    float m_FleeDistance = 0.0f;
     Vector m_FleePosition;
     unsigned int m_FleeObjectID = 0;
-    // The player that hailed this ship last (GCS type 5 compares it with the hailing player
-    // state); m_LastHailTime is the game time of that hail.
+    // The player who hailed the ship last, and when.
     CContentPlayerState* m_LastHailPlayer = nullptr;
     double m_LastHailTime = -1.0;
-    bool m_CommMuted = false;                      // see SetCommMuted
-    // params CreationType, mapped by GetCreationType (the name CreationType is taken by
-    // CContentCallback's enum).
+    bool m_CommMuted = false;
     NpcCreationKind m_CreationKind;
-    // NPC_COMM_LINE_LIMIT from the ctor and from the event list's timer; each call-back comm
-    // line that has played counts it down, at 0 the owning controller gets GUIDE_NOT_FOLLOWED.
+    // 0 sends GUIDE_NOT_FOLLOWED.
     int m_CommLinesLeft = NPC_COMM_LINE_LIMIT;
 public:
-    // params Longevity: the life LifeTime is refilled to while a player is near or the
-    // ship flies in a formation; -1 = never expires (CSystemInfo::UpdateNpcShipLives).
+    // Seconds. LifeTime returns to this value while a player is near or the ship flies in a
+    // formation. -1 for a ship that does not expire.
     float Longevity;
 private:
 public:
-    // params InitialLifeTime: the remaining life; run down by UpdateNpcShipLives at
-    // GetNpcShipLifeRate, the ship is destroyed when it drops below 0.
+    // Seconds left. The ship is destroyed when it falls below 0.
     float LifeTime;
 private:
-    // The ship's own pilot, which CMissionScript::SubmitNpcPersonality prefers over the pilot
-    // of its npcships entry. Cleared by the ctor and never written, so the entry's pilot is
-    // always used.
+    // Empty; the pilot of the archetype is used.
     IDString m_PilotID;
     pub::AI::Personality m_Personality;
-    // params ExcludeFromShipCount: when set, CountNpcShipsNear (the encounter density count)
-    // skips the ship. Only the params ctor writes it here (0).
+    // The ship does not count for the density of its zone.
     bool m_ExcludeFromShipCount;
-    // Cleared by the ctor; the only writer is EncounterParameters::Spawn: the
-    // [EncounterParameters] nickname id of the encounter that spawned the ship. Content has
-    // no reader.
+    // The encounter that created the ship.
     IDString m_EncounterParamsID;
 };

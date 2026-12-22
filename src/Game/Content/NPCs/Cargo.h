@@ -1,7 +1,5 @@
-// Faction, NPC ship arch and cargo helpers: which factions own a ship line, feeling masks, and
-// the cargo generator that fills an NPC ship's hold from a base market.
-//
-// Used by the encounter spawn path, the random missions and the system info.
+// Which NPC ships and factions fit an encounter, feelings between factions, and the goods in the
+// hold of an NPC ship.
 //
 // Retail: Content.dll.
 
@@ -12,21 +10,20 @@
 #include <list>
 #include <vector>
 
-struct BaseCommodity;          // BaseDB.h
-struct CContentNpcShipParams;   // ContentNpcShip.h
-struct EncounterShip;          // EncounterParameters.h
-struct NpcShipArch;            // NpcArchetypes.h
-struct CSystemInfo;             // SystemInfo.h
+struct BaseCommodity;
+struct CContentNpcShipParams;
+struct EncounterShip;
+struct NpcShipArch;
+struct CSystemInfo;
 
-// A cargo candidate of the cargo generator.
+// A good that a ship can carry.
 struct CargoPick
 {
     unsigned int GoodID;
-    unsigned int Count;     // FitCargoToHold rewrites it
-    float Weight;           // the market count (1 when 0) as a float; 1.0f for the pick
+    unsigned int Count;
+    float Weight;           // its share of the hold
 
     CargoPick() = default;
-    // The good and count of a market entry, then the weight.
     CargoPick(BaseCommodity const* entry, float const* weight);
     CargoPick(unsigned int goodID, unsigned int count, float weight)
         : GoodID(goodID)
@@ -36,74 +33,64 @@ struct CargoPick
     }
 };
 
-// Shares 80% of the cargo hold of shipArchID (pub::GetCargoHoldSize) minus the volume already
-// listed among the picks by weight, turns each share into a count (share / good volume), and
-// drops the picks left with none.
+// Divides 80 % of the hold among the goods by weight, minus the space their counts already take.
+// Goods without space for one unit are removed.
 void __cdecl FitCargoToHold(unsigned int shipArchID, std::vector<CargoPick>* cargo);
 
-// For every good of goods (outer) and every market entry of market with that good (inner),
-// out gets {good, count, count or 1 as the weight}. out is appended to.
+// Appends the goods of the faction that the market has, with their counts as weights.
 void __cdecl FilterCargoPicks(std::vector<unsigned int> const* goods,
                               std::vector<BaseCommodity> const* market,
                               std::vector<CargoPick>* out);
 
-// A pick chosen by weight (rand() / 32768 of the total).
+// Draws a good by its weight. picks must not be empty.
 CargoPick const* __cdecl PickWeightedCargo(std::vector<CargoPick> const* picks);
 
-// For trade-guided ships: picks the good an NPC ship carries from the markets of its guide's
-// two bases and the MarketGoods of its faction, stores the pick in the guide description
-// (TradeGood, ReturnGood), and fills out and params->Cargo with it fitted to the hold.
+// For ships with a CGuideDesc: draws the good the ship trades between its two bases, writes it to
+// the guide and fills the hold of the ship with it.
 void __cdecl GenerateCargo(CContentNpcShipParams* params, std::vector<CargoPick>* out);
 
-// The feeling masks GetFactionFeelingMask / GetVibeFeelingMask return.
 enum FeelingMask : unsigned int
 {
-    FEELING_FRIENDLY = 1,   // reputation >= 0.2
+    FEELING_FRIENDLY = 1,   // 0.2 or more
     FEELING_NEUTRAL = 2,    // above -0.2
-    FEELING_HOSTILE = 4     // below that (and NaN)
+    FEELING_HOSTILE = 4     // -0.2 or less
 };
 
-// pub::Reputation::GetReputation(fromGroup, toGroup) (group / group) >= 0.2 ->
-// FEELING_FRIENDLY, > -0.2 -> FEELING_NEUTRAL, else FEELING_HOSTILE.
+// How fromGroup feels towards toGroup.
 FeelingMask __cdecl GetFactionFeelingMask(unsigned int fromGroup, unsigned int toGroup);
 
-// The same thresholds over pub::Reputation::GetReputation(vibeHandle, group) (vibe / group).
+// How the reputation vibeHandle feels towards group.
 FeelingMask __cdecl GetVibeFeelingMask(unsigned int group, int vibeHandle);
 
-// Of the total weight of factions, *outHostileFrom = the share of the factions *group is
-// hostile to, *outHostileTo = the share of the factions hostile to *group; both 0 for an
-// empty list.
+// Shares of the total weight. *outHostileFrom belongs to the factions that *group is hostile to,
+// *outHostileTo to those that are hostile to *group. Both are 0 for an empty list.
 void __cdecl GetHostileFactionShares(WeightedVector<unsigned int> const* factions,
                                      unsigned int const* group, float* outHostileFrom,
                                      float* outHostileTo);
 
-// out = every faction group (GetFactionGroups order) whose CFactionProps npc_ship list holds
-// every id of npcArchs, each once.
+// The factions that have all of these archetypes.
 void __cdecl GetNpcArchFactions(std::vector<unsigned int> const* npcArchs,
                                 std::vector<unsigned int>* out);
 
-// out = every faction group (GetFactionGroups order) with an npc_ship arch whose npc classes
-// share an id with classIDs, each once.
+// The factions with an archetype of at least one of these classes.
 void __cdecl GetNpcClassFactions(std::vector<unsigned int> const* classIDs,
                                  std::vector<unsigned int>* out);
 
-// out = every faction group with an npc_ship arch that fits ship (NpcArchFitsShipLine), each
-// once.
+// The factions with an archetype that fits ship.
 void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<unsigned int>* out);
 
-// Every class of ship->ShipClasses is matched by arch: a ship class (FindShipClass) through
-// one of its members in arch->NpcClasses; any other id through arch->NpcClasses or the arch
-// ship's mission properties (g_RmShipMissionProperties).
+// True when the archetype matches every class of the line. A ship class matches through one of
+// its members, another id through the NPC classes of the archetype or the mission properties of
+// its ship.
 bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* arch);
 
-// One of group's npc_ship archs has one of classIDs among its npc classes.
 bool __cdecl FactionHasNpcClass(unsigned int group, std::vector<unsigned int> const* classIDs);
 
-// out = group's npc_ship archs that fit ship, in npc_ship order.
+// In the order of the npc_ship lines.
 void __cdecl GetFactionShipLineArchs(unsigned int group, EncounterShip const* ship,
                                      std::list<NpcShipArch*>* out);
 
-// A random npc_ship arch of group fitting ship; with level > 0 only archs within one level of
-// it, or else the closest one. Null when group has no CFactionProps or nothing fits.
+// Draws an archetype that fits ship. With level > 0 only those within one level of it are drawn,
+// or the closest one is used. Null when none fits.
 NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip const* ship,
                                               int level);

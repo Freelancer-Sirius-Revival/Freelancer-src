@@ -1,4 +1,5 @@
-// Damage, kills and nearby conflicts affect individual attitudes and faction reputation.
+// How damage, kills and nearby fights change the attitude of single objects and the reputation
+// with factions.
 // Retail: Content.dll.
 
 #pragma once
@@ -10,11 +11,11 @@ struct ObjectDamagedMessage;
 void __cdecl HandleDamageReputation(ObjectDamagedMessage const* event);
 void __cdecl OnDamageReputation(ObjectDamagedMessage const* event);
 
-// Apply the victim faction's destruction penalty and its allies' empathy changes.
-// killerID is the killer or the player who dealt the most damage.
+// The faction of the victim and its allies think less of the killer. For a kill without a killer,
+// *killerID is the player who did the most damage.
 void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int const* killerID);
 
-// On each heartbeat, inspect conflicts between nearby allies and their opponents.
-// The scan skips mission objects in single player and trade lane traffic in both modes.
+// NPCs near a player turn against the enemies of their friends. Ships in trade lanes are left
+// out, in single player also mission ships.
 void __cdecl UpdateNpcReputations(float heartbeatPeriod);
 void __cdecl OnHeartbeatReputation(float heartbeatPeriod);

@@ -1,8 +1,5 @@
-// Solar NPCs come from named system objects with a behavior, base, docking target,
-// reputation or message prefix.
-//
-// CSystemInfo's full load appends the matching objects to the system's list. The
-// code is in SolarNpc.cpp.
+// Solars with a behavior, base, docking target, reputation or message prefix. CSystemInfo creates
+// them when it loads a system.
 //
 // Retail: Content.dll.
 
@@ -15,50 +12,38 @@
 
 class INIReader;
 
-// Parameter block of one [Object], built inline by the system load: CCommReferrable (no
-// overrides), then the space object parameters. Its only cleanup is the parameters' handle
-// release.
+// From an [Object] section.
 struct CSolarNpcDesc : public CCommReferrable, public CContentSpaceObjParams
 {
-    int StateGraph = -1;                     // "behavior" (pub::StateGraph::GetStateGraph)
-    pub::AI::Personality PilotPersonality;        // "pilot"
-    bool HasPersonality = false;            // set when "pilot" resolved
-    unsigned int ReputationGroup = NO_AFFILIATION; // "reputation" (GetReputationGroup)
+    int StateGraph = -1;                     // behavior
+    pub::AI::Personality PilotPersonality;        // pilot
+    bool HasPersonality = false;            // pilot is known
+    unsigned int ReputationGroup = NO_AFFILIATION; // reputation
 };
 
-// Returns false only when no key matched (the CCommReferrable fallback
-// included).
+// False for a key that solar NPCs do not use.
 bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc);
 
-// The reputation handle a solar NPC creates for itself. No members of its own. The ctor runs
-// GetReputation and SetAffiliation inside the new-expression, so a throw from either frees
-// the block.
 struct CSolarNpcReputation : public CContentPlayerStateBase
 {
     CSolarNpcReputation(char const* nickname, unsigned int const& group);
     ~CSolarNpcReputation() override = default;
 };
 
-// A solar NPC: a space object with comm lines (CCommReferrable, no overrides) and AI content
-// callbacks (only CombatStateNotification overridden).
 class CSolarNpc : public CContentSpaceObj, public CCommReferrable, public pub::AI::CContentCallback
 {
 public:
     explicit CSolarNpc(CSolarNpcDesc const* desc);
-    // The CContentSpaceObj dtor only.
     ~CSolarNpc() override = default;
 
-    // m_InCombat.
     virtual bool IsInCombat();
 
-    // CContentCallback.
     void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) override;
 
     void DeleteReputationHandle();
     void SubmitPersonalityState(bool submit);
 
 private:
-    // False from the ctor; CombatStateNotification stores (type == CSN_ENGAGE).
     bool m_InCombat = false;
     int m_StateGraph;
     pub::AI::Personality m_Personality;

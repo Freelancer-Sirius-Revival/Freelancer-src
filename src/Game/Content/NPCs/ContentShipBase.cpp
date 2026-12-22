@@ -1,5 +1,4 @@
-// Implementation of the ship base class declared in ContentShipBase.h: the directive list (add,
-// advance, restart, follow a leader's), damage tracking, and formation and trade lane state.
+// Directives, damage, formation and trade lane of the ships that Content knows.
 //
 // Retail: Content.dll.
 
@@ -29,7 +28,6 @@ CContentShipBase::CContentShipBase(CContentShipParams const* params)
     m_CurrentDirective = m_Directives.Items.end();
 }
 
-// The members (queued directives released), then the CContentSpaceObj dtor, follow.
 // Retail: 0x06f33d20
 CContentShipBase::~CContentShipBase()
 {
@@ -68,7 +66,6 @@ void CContentShipBase::ReleaseActiveDirective()
     }
 }
 
-// Both arguments unused.
 // Retail: 0x06f57820
 void CContentShipBase::OnDirectiveComplete(int completedBehavior, int directiveResult)
 {
@@ -78,7 +75,6 @@ void CContentShipBase::OnDirectiveComplete(int completedBehavior, int directiveR
         AdvanceDirective();
 }
 
-// The handle is not null-tested; a failed GetRank leaves rank uninitialised.
 // Retail: 0x06f33e40
 int CContentShipBase::GetReputationRank() const
 {
@@ -122,7 +118,7 @@ void CContentShipBase::AddDamage(unsigned int const* attackerID, float amount)
     m_Damage.push_back(std::pair<unsigned int, float>(id, amount));
 }
 
-// The last entry with damage >= the current maximum wins (x87: unordered skips).
+// Of equal damage the last one counts.
 // Retail: 0x06f57500
 void CContentShipBase::GetTopDamagers(unsigned int* outTopPlayer, unsigned int* outTopAny) const
 {
@@ -172,7 +168,6 @@ bool CContentShipBase::IsInShipClass(unsigned int const* shipClassID) const
     return false;
 }
 
-// Used by the GCS combat conversation. The first member is read without a size test.
 // Retail: 0x06f57640
 CContentShipBase* CContentShipBase::GetFormationLeader()
 {
@@ -234,7 +229,6 @@ void CContentShipBase::AddDirective(CObjListDirective* directive)
     directive->AddRef();
 }
 
-// No SetDirectivePriority here. A second release + clear pass runs over the now empty list.
 // Retail: 0x06f57840
 void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newList, int priority)
 {
@@ -260,12 +254,11 @@ void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newLis
     AdvanceDirective();
 }
 
-// Keep a local reference through Execute. A false result advances again immediately,
-// so the recursive call can release the list and active references before we return.
+// next keeps the directive alive while it runs. When it ends at once, the function calls itself
+// and can release all other references.
 // Retail: 0x06f57b00
 void CContentShipBase::AdvanceDirective()
 {
-    // The call-back line of the directive that ends stops repeating.
     g_NpcShipEvents.EndRepeat(this);
     RefHandle<CObjListDirective> next;
     std::list<CObjListDirective*>& items = m_Directives.Items;
@@ -308,9 +301,8 @@ void CContentShipBase::RestartDirectives()
     AdvanceDirective();
 }
 
-// Same double release + clear pass as SetDirectives. A leading Dock directive gets this
-// ship's docking target written into it, although the directive object is shared with the
-// leader. Any other leading directive, an InstantTradelane included, stays as it is.
+// A first Dock directive gets the docking target of this ship, also in the list of the leader,
+// which shares the object.
 // Retail: 0x06f579c0
 void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
 {

@@ -1,14 +1,11 @@
-// Implementation of the NPC name builder declared in NpcNames.h.
-//
-// The mad-lib ids (NpcNamePattern) are the name patterns the client formats; the name value
-// readers in NpcArchetypes.h read the appended values back out of the two FmtStr.
+// Builds the names of NPC ships and pilots.
 //
 // Retail: Content.dll.
 
 #include "NpcNames.h"
 
 #include "FactionProps.h"
-#include "Core/ContentInternal.h"     // ObjectType
+#include "Core/ContentInternal.h"
 #include "NpcArchetypes.h"
 #include "Common/DecompExtended.h"
 #include "Server/Pub.h"
@@ -20,8 +17,7 @@ int g_NpcNameReputationCount = 0;
 // Helpers local to this file.
 namespace
 {
-    // BuildNpcName names freighters like fighters (else like large ships when their faction
-    // has large ship names).
+    // False names freighters like large ships, if their faction has large_ship_names.
     bool s_FreightersNamedLikeFighters = true;
 
     const DecompExtended::Key NPC_NAME_KEYS[] = {
@@ -47,7 +43,7 @@ NpcNameRequest::NpcNameRequest()
 {
 }
 
-// RankLevel and ShipArchID are left unwritten; they must be set before BuildNpcName.
+// The caller must set RankLevel and ShipArchID.
 // Retail: 0x06f31670
 NpcNameRequest::NpcNameRequest(int nameIndex, int formationSize, int escortNumber,
                                  int desig, int desigNumber)
@@ -59,7 +55,6 @@ NpcNameRequest::NpcNameRequest(int nameIndex, int formationSize, int escortNumbe
 {
 }
 
-// Built inline by CreateNpcNameReputation and CreateMsnNpcReputation.
 CNpcNameReputation::CNpcNameReputation(NpcNameParams const* params)
 {
     pub::Reputation::Alloc(m_Reputation, params->First, params->Second);
@@ -67,7 +62,7 @@ CNpcNameReputation::CNpcNameReputation(NpcNameParams const* params)
     ++g_NpcNameReputationCount;
 }
 
-// Queue the reserved names for delayed reuse before freeing the reputation.
+// The names can be used again after 30 seconds.
 // Retail: 0x06f316c0
 CNpcNameReputation::~CNpcNameReputation()
 {
@@ -81,17 +76,15 @@ CNpcNameReputation::~CNpcNameReputation()
         FmtStr second;
         pub::Reputation::GetName(m_Reputation, first, second);
         GetSecondNameValues(&first, &second, &pilotFirst, &pilotLast);
-        // The GetSecondNameThirdValue body.
         if (second.GetMadLibID() == NPC_NAME_LONE_LARGE_SHIP || second.GetMadLibID() == NPC_NAME_LARGE_SHIP)
             largeShipName = (int)second.GetHead()->Next->Next->Value;
         GetFirstNameValue(&first, &second, &desig);
-        // RollNpcNameValue rolls a value the destructor never reads (the rand() call stays).
+        // The value is not used; the call of rand is kept.
         GetFirstNameLastValue(&first, &second, &desigNumber);
         int unused;
         RollNpcNameValue(&first, &second, &unused);
     }
 
-    // The name tables are not null-tested.
     unsigned int affiliation = GetAffiliation();
     FactionNames* names = GetFactionNames(&affiliation);
     if (pilotFirst != 1 || pilotLast != 1)
@@ -139,8 +132,7 @@ bool __cdecl PickNpcNameGender(unsigned int affiliation, NpcNameParams* params)
     return GetFactionProps(&affiliation)->PickGender(&params->Gender);
 }
 
-// Reserve names as they are written. The first string identifies the formation
-// and the second identifies the pilot or ship.
+// Reserves the names it uses. The first string names the formation, the second the pilot or ship.
 // Retail: 0x06f319d0
 bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* request,
                           NpcNameParams* out, bool namedLeader)
@@ -152,13 +144,11 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
     {
         unsigned int shipType;
         pub::GetType(request->ShipArchID, shipType);
-        // The ship types named like fighters.
         unsigned int fighterNamedTypes = OBJ_FIGHTER | OBJ_FREIGHTER;
         if (!s_FreightersNamedLikeFighters && names->HasLargeShipNames())
             fighterNamedTypes = OBJ_FIGHTER;
         bool const fighterNamed = (shipType & fighterNamedTypes) != 0;
 
-        // The first name's pattern.
         unsigned int firstID;
         if (request->FormationSize == 1)
             firstID = fighterNamed ? NPC_NAME_LONE_FIGHTER_FIRST : NPC_NAME_LONE_LARGE_SHIP_FIRST;
@@ -169,7 +159,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
         out->First.BeginMadLib(firstID);
         out->First.AppendString(names->GetShortGroupName());
         out->First.AppendString(names->GetNameID(request->NameIndex));
-        // The request's own designation (counted as used) or a new reserved one.
         int desig = request->Desig;
         int desigNumber = request->DesigNumber;
         if (desig != 0)
@@ -181,7 +170,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
 
         if (fighterNamed)
         {
-            // The second name's pattern.
             unsigned int secondID;
             if (request->FormationSize == 1)
                 secondID = NPC_NAME_LONE_FIGHTER;
@@ -200,7 +188,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
                 out->Second.AppendString((unsigned int)pilotLast);
                 return true;
             }
-            // "Escort", the escort number, rank designation, a reserved last name only.
             out->Second.AppendString(NPC_NAME_ESCORT_WORD);
             out->Second.AppendInt((unsigned int)request->EscortNumber);
             out->Second.AppendString(names->GetRankDesig(&request->RankLevel));
@@ -209,8 +196,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
             return true;
         }
 
-        // Any other ship type: the ship arch's name, the faction's large ship designation, a
-        // reserved large ship name.
         out->Second.BeginMadLib(request->FormationSize == 1 ? NPC_NAME_LONE_LARGE_SHIP : NPC_NAME_LARGE_SHIP);
         unsigned int shipName;
         pub::GetShipArchSTRID(request->ShipArchID, shipName);
@@ -222,8 +207,6 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
         return true;
     }
 
-    // A formation leader also gets NPC_NAME_NAMED_LEADER_FIRST with the short group name and a
-    // designation.
     if (namedLeader)
     {
         out->First.BeginMadLib(NPC_NAME_NAMED_LEADER_FIRST);

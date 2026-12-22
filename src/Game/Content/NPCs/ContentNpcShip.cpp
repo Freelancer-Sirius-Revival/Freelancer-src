@@ -1,6 +1,4 @@
-// Implementation of the NPC ship and its creation parameters declared in ContentNpcShip.h.
-//
-// SpaceSupport's NPC ship event list is in SpaceSupport/NpcShipEventList.cpp.
+// The NPC ships that Content creates.
 //
 // Retail: Content.dll.
 
@@ -30,13 +28,9 @@
 // Constants local to this file.
 namespace
 {
-    // How long a ship's comms stay muted after a lead or tether status that sends no line.
+    // Silence after a lead or tether event without a voice line.
     constexpr float NPC_COMM_MUTE_SECONDS = 1.0f;
 } // namespace
-
-// ---------------------------------------------------------------------------------------
-// Parameters
-// ---------------------------------------------------------------------------------------
 
 // Retail: 0x06f33500
 CContentNpcShipParams::CContentNpcShipParams()
@@ -51,8 +45,6 @@ CContentNpcShipParams::CContentNpcShipParams()
     MatrixSetIdentity(Orientation);
 }
 
-// The member destructors run in reverse declaration order: LabelIDs, Pilot, GuideDesc,
-// Cargo, then the base.
 // Retail: 0x06ef4bb0
 CContentNpcShipParams::~CContentNpcShipParams() = default;
 
@@ -67,13 +59,11 @@ void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* 
     params->ShipArchID = arch->ShipArchetype;
     GetShipMissionProperties(arch->ShipArchetype, &params->ClassIDs);
 
-    // An empty nickname takes the arch's (TString assign: null -> empty, else clamped to 0x2f).
     if (params->Nickname.Length == 0)
         params->Nickname = arch->Nickname.GetString();
 
     params->StateGraph = arch->StateGraph;
 
-    // Each npc_class not yet in params->ClassIDs is appended.
     for (unsigned int classID : arch->NpcClasses)
     {
         std::vector<unsigned int>::iterator found = params->ClassIDs.begin();
@@ -103,7 +93,6 @@ void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* 
     }
 }
 
-// The arch lookup result is passed on even when null.
 // Retail: 0x06f34a40
 bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int const* archID,
                                   IDString* pilot, IDString const* job)
@@ -113,7 +102,6 @@ bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int co
     return arch != nullptr;
 }
 
-// Both pick results are ignored.
 // Retail: 0x06f34a80
 bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, CContentNpcShipParams* params)
 {
@@ -126,12 +114,7 @@ bool __cdecl ApplyNpcShipFaction(unsigned int factionID, CostumeGender gender, C
     return true;
 }
 
-// ---------------------------------------------------------------------------------------
-// The ship
-// ---------------------------------------------------------------------------------------
-
-// Create the server ship before installing AI callbacks. Initial directives take
-// precedence over starting the guide.
+// The server ship must exist before the AI gets its callbacks. Directives come before the guide.
 // Retail: 0x06f336a0
 CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     : CContentShipBase(params)
@@ -143,8 +126,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     m_PilotID.Clear();
     m_EncounterParamsID.Clear();
 
-    // The CContentSpaceObj base copied the handle raw; the NPC ship takes a reference
-    // (released by the dtor).
+    // The base class does not take a reference; the destructor of this class releases one.
     ReputationHandle->AddRef();
 
     pub::SpaceObj::ShipInfo info;
@@ -185,7 +167,6 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     else
         info.DockingBaseID = 0;
 
-    // A new CargoDesc per cargo entry.
     for (pub::SpaceObj::CargoDesc const& cargo : params->Cargo)
     {
         pub::SpaceObj::CargoDesc* copy = new pub::SpaceObj::CargoDesc(cargo);
@@ -196,7 +177,6 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     info.CostumeBody = params->CommCostume.PartIDs[COSTUME_BODY];
     info.CostumeLeftHand = params->CommCostume.PartIDs[COSTUME_LEFT_HAND];
     info.CostumeRightHand = params->CommCostume.PartIDs[COSTUME_RIGHT_HAND];
-    // A count above the accessory slots is cut to COSTUME_ACCESSORY_CAPACITY.
     info.CostumeAccessoryCount = (int)params->CommCostume.AccessoryCount;
     if (info.CostumeAccessoryCount > (int)COSTUME_ACCESSORY_CAPACITY)
         info.CostumeAccessoryCount = (int)COSTUME_ACCESSORY_CAPACITY;
@@ -216,8 +196,7 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     personalize.SetPersonality = 1;
     personalize.Value = params->PilotPersonality;
 
-    // The faction's scan_for_cargo archetypes (at most 16) go into the personality, which
-    // the copy from the parameters right after overwrites again.
+    // These values are overwritten below by the personality of params.
     unsigned int affiliation = ReputationHandle->GetAffiliation();
     CFactionProps* factionProps = GetFactionProps(&affiliation);
     m_Personality.JobParams.ScanForCargoCount = 0;
@@ -289,8 +268,6 @@ CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     m_FleeDistance = 0.0f;
 }
 
-// The reputation handle is released first, then the member destructors of m_LabelIDs and
-// m_Guide, then the base dtor.
 // Retail: 0x06f34680
 CContentNpcShip::~CContentNpcShip()
 {
@@ -325,18 +302,17 @@ int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
     return count;
 }
 
-// Advance the ship's queue first. The guide resumes only when the queue is empty.
+// The guide goes on when the list of directives is empty.
 // Retail: 0x06f33f90
 void CContentNpcShip::OnDirectiveComplete(int completedBehavior, int directiveResult)
 {
-    // Also for a directive of the guide, which is not in the directive list.
     g_NpcShipEvents.EndRepeat(this);
     CContentShipBase::OnDirectiveComplete(completedBehavior, directiveResult);
     if (HasNoDirectives() && m_Guide != nullptr)
         m_Guide->OnDirectivesDone();
 }
 
-// Unlike LeadObjectEvent, the early returns skip the controller message too.
+// A muted ship sends no controller message either.
 // Retail: 0x06f34250
 void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status,
                                           Vector const& position)
@@ -354,22 +330,21 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
     unsigned int voice = 0;
     pub::SpaceObj::GetVoiceID(shipID, voice);
 
-    // On a failed pick lineID stays 0.
     FixedString<0x40> line;
     line.Clear();
     switch (status)
     {
-    case TETHER_ENTER_NEAR:     // "bc_enter_near_teth"
+    case TETHER_ENTER_NEAR:
         if (PickVoiceLine("bc_enter_near_teth", "", voice, &line) == 0)
             lineID = pub::GetNicknameID(line.Data);
         g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
         break;
-    case TETHER_ENTER_FAR:     // "bc_enter_far_teth"
+    case TETHER_ENTER_FAR:
         if (PickVoiceLine("bc_enter_far_teth", "", voice, &line) == 0)
             lineID = pub::GetNicknameID(line.Data);
         g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
         break;
-    case TETHER_EXIT_FAR:     // "bc_exit_far_teth"
+    case TETHER_EXIT_FAR:
         if (PickVoiceLine("bc_exit_far_teth", "", voice, &line) == 0)
             lineID = pub::GetNicknameID(line.Data);
         g_NpcShipEvents.SetCommLine(this, lineID);
@@ -390,7 +365,7 @@ void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherSt
     pub::Controller::_SendMessage(controller, pub::Controller::Message::TETHER_OBJECT, &msg);
 }
 
-// The controller message goes out on every path.
+// The controller message is sent also when the ship is muted.
 // Retail: 0x06f34400
 void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress,
                                         float value, Vector const& position)
@@ -410,21 +385,21 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
             bool sendComm = true;
             switch (progress)
             {
-            case LEAD_GOTO_POS:     // "bc_goto_pos"
+            case LEAD_GOTO_POS:
                 if (PickVoiceLine("bc_goto_pos", "", voice, &line) == 0)
                     lineID = pub::GetNicknameID(line.Data);
                 g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
                 break;
-            case LEAD_GOTO_FLAT:     // "bc_goto_flat"
+            case LEAD_GOTO_FLAT:
                 if (g_NpcShipEvents.GetLastLeadProgress() == LEAD_FOLLOW_FLAT)
                     break;
                 if (PickVoiceLine("bc_goto_flat", "", voice, &line) == 0)
                     lineID = pub::GetNicknameID(line.Data);
                 g_NpcShipEvents.StartTimer(this, NPC_COMM_MUTE_SECONDS);
                 break;
-            case LEAD_GOTO_NEG:     // "bc_goto_neg"
-            case LEAD_FOLLOW_POS_APP_OFF:     // "bc_follow_pos_app_off"
-            case LEAD_FOLLOW_NEG:     // "bc_follow_neg"
+            case LEAD_GOTO_NEG:
+            case LEAD_FOLLOW_POS_APP_OFF:
+            case LEAD_FOLLOW_NEG:
             {
                 char const* const name = progress == LEAD_GOTO_NEG ? "bc_goto_neg" :
                                          progress == LEAD_FOLLOW_POS_APP_OFF ? "bc_follow_pos_app_off" :
@@ -435,7 +410,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
                 g_NpcShipEvents.QueueLeadEvent(this, objectID2, progress, value, &position);
                 break;
             }
-            case LEAD_FOLLOW_FLAT:     // "bc_follow_flat"
+            case LEAD_FOLLOW_FLAT:
                 if (g_NpcShipEvents.GetLastLeadProgress() == LEAD_GOTO_FLAT)
                     break;
                 if (PickVoiceLine("bc_follow_flat", "", voice, &line) == 0)
@@ -478,8 +453,7 @@ void CContentNpcShip::ShipInSightsEvent(Uint objectID)
                                   &msg);
 }
 
-// FLEE_STATE_GUIDE asks the guide; when it answers, a goto directive to the
-// destination becomes the active directive. objectID is not read.
+// When the guide knows a place, the ship also gets a goto directive to it.
 // Retail: 0x06f34ce0
 bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
                                                FleeDestinationType& outType,
@@ -496,7 +470,6 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
             result = m_Guide->RequestFleeDestination(outType, outPosition, outParam, outFloat);
             if (result)
             {
-                // Zero for other kinds.
                 Vector destination = {0.0f, 0.0f, 0.0f};
                 int kind = (int)outType;
                 if (kind > FLEE_DEST_NONE)
@@ -511,7 +484,6 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
                         destination = outPosition;
                     }
                 }
-                // A ref-holding local.
                 RefHandle<CObjListDirective> directive;
                 CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
                 static_cast<CObjListGotoVec*>(directive.Pointer)
@@ -568,7 +540,6 @@ void CContentNpcShip::ScanStateChange(bool scanning)
         m_Guide->OnScanStateChange(scanning);
 }
 
-// The message goes to controller 0.
 // Retail: 0x06f34090
 void CContentNpcShip::CombatStateNotification(CSNType type, Uint objectID, Uint targetID)
 {
@@ -654,11 +625,8 @@ bool CContentNpcShip::IsCommMuted() const
     return m_CommMuted;
 }
 
-// The counter starts at 5 whenever NpcShipEventList::StartTimer mutes the ship; each comm
-// line that SetCommLine registered (the tether and lead lines that call the player back)
-// counts it down when it has played. At 0 the ship's controller gets GUIDE_NOT_FOLLOWED,
-// which fails the mission, with the failure text of the first directive (its
-// GetFailTextID), or the default text without a directive.
+// Counts the lines that call the player back. After the last one the mission fails with the text
+// of the current directive.
 // Retail: 0x06f34100
 void CContentNpcShip::OnCommLineDone()
 {
@@ -675,8 +643,7 @@ void CContentNpcShip::OnCommLineDone()
     pub::Controller::_SendMessage(controller, pub::Controller::Message::GUIDE_NOT_FOLLOWED, &msg);
 }
 
-// Remove the old system entry before relocating. Only a null destination sends
-// NPC_SYSTEM_EXIT to the owning controller.
+// The controller hears about it only when the ship leaves all systems.
 // Retail: 0x06f34800
 void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
                                Matrix const* orientation)
@@ -684,7 +651,6 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
     if (System != nullptr)
         System->RemoveSpaceObj(SpaceObjID, false);
 
-    // Leaving every system reports the old system to the owning controller.
     unsigned int newSystemID = 0;
     if (newSystem != nullptr)
     {
@@ -699,10 +665,7 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
         pub::Controller::_SendMessage(controller, pub::Controller::Message::NPC_SYSTEM_EXIT, &msg);
     }
 
-    // Zero / identity when no position / orientation is given. Never read then: a null
-    // position or orientation comes with no system, and pub::SpaceObj::Relocate ignores them
-    // for system 0.
-    // RelocateShip is pub::SpaceObj::Relocate plus the dock queues.
+    // Not used when the ship leaves all systems.
     Vector localPosition = {0.0f, 0.0f, 0.0f};
     Matrix localOrientation(1.0f, 0.0f, 0.0f,
                             0.0f, 1.0f, 0.0f,
@@ -720,7 +683,8 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
         System = nullptr;
 }
 
-// Cancel the old guide's directive before replacing it. Queued directives delay startup.
+// The directives of the old guide are cancelled. A new guide waits until the list of directives
+// is empty.
 // Retail: 0x06f34af0
 void CContentNpcShip::SetGuideFromDesc(CGuideDescBase* desc, bool start)
 {

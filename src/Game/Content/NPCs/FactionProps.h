@@ -1,6 +1,6 @@
-// Per-faction data: the properties (missions\faction_prop.ini [FactionProps]), the name tables
-// read from the same sections, the goods a faction trades (equipment\commodities_per_faction.ini
-// [FactionGood]) and the reputation empathy tables (missions\empathy.ini [RepChangeEffects]).
+// What Content knows about each faction: properties and names (missions\faction_prop.ini), goods
+// (equipment\commodities_per_faction.ini) and how its reputation changes affect others
+// (missions\empathy.ini).
 //
 // Retail: Content.dll.
 
@@ -31,89 +31,84 @@ enum FactionScanLevel
     SCAN_LEVEL_HIGH = 2
 };
 
-// scan_for_cargo entry; equality compares both fields.
 struct FactionScanCargo
 {
-    unsigned int Archetype;     // pub::SpaceObj::GetArchetypeID(GetGoodID(value 0))
+    unsigned int Archetype;
     FactionScanLevel Level;
 };
 
-// jump_preference values (CFactionProps::JumpPreference). The value string is compared
-// case-sensitively.
+// jump_preference
 enum FactionJumpPreference
 {
     FACTION_JUMP_ANY = 0,
-    FACTION_JUMP_GATE = 1,        // "jumpgate"
-    FACTION_JUMP_HOLE = 2         // "jumphole"
+    FACTION_JUMP_GATE = 1,
+    FACTION_JUMP_HOLE = 2
 };
 
-// Legality values (CFactionProps::Legality).
+// legality
 enum FactionLegality
 {
     FACTION_LEGALITY_UNSET = 0,
-    FACTION_LEGALITY_LAWFUL = 1,  // "lawful"
-    FACTION_LEGALITY_UNLAWFUL = 2 // "unlawful"
+    FACTION_LEGALITY_LAWFUL = 1,
+    FACTION_LEGALITY_UNLAWFUL = 2
 };
 
-// One [FactionProps] section. Nothing of CCommReferrable is overridden.
+// A [FactionProps] section.
 struct CFactionProps : public CCommReferrable
 {
     CFactionProps();
 
-    // After the last section every group with faction properties is appended to
-    // g_FactionGroups (once each).
+    // Also fills g_FactionGroups with the groups that have a section.
     static void __cdecl LoadFactionProps(INIReader* reader);
 
     static void __cdecl LoadFactionGoods(INIReader* reader);
 
 
-    std::vector<unsigned int> NpcShips;             // npc_ship, CreateID
-    FactionJumpPreference JumpPreference;            // FACTION_JUMP_ANY
-    std::vector<FactionScanCargo> ScanForCargo;    // scan_for_cargo, each pair once
-    float ScanChance;                               // scan_chance, 1.0f
-    bool ScanAnnounce;                             // scan_announce, true
-    std::vector<unsigned int> MarketGoods;          // commodities_per_faction MarketGood
-    std::vector<unsigned int> AssassinateTargets;   // assassinate_target, CreateID
-    FactionLegality Legality;                       // FACTION_LEGALITY_UNSET
-    // nickname_plurality: singular true, plural false; true
+    std::vector<unsigned int> NpcShips;             // npc_ship
+    FactionJumpPreference JumpPreference;
+    std::vector<FactionScanCargo> ScanForCargo;    // scan_for_cargo
+    float ScanChance;
+    bool ScanAnnounce;
+    std::vector<unsigned int> MarketGoods;
+    std::vector<unsigned int> AssassinateTargets;
+    FactionLegality Legality;
+    // nickname_plurality
     bool SingularNickname;
-    // formation: CreateID(v0) -> CreateID(v1), first one kept
+    // formation: name in the encounter files, then the formation. The first line for a name
+    // counts.
     std::map<unsigned int, unsigned int> Formations;
-    std::vector<Costume> SpaceCostumes;             // space_costume
-    std::vector<unsigned int> Voices;               // voice, pub::GetVoiceID
-    int McCostume;                                  // mc_costume, pub::GetCostumeID; 0
+    std::vector<Costume> SpaceCostumes;
+    std::vector<unsigned int> Voices;
+    int McCostume;
 
     bool GetFormation(unsigned int const* key, unsigned int* out) const;
 
-    // A random space costume whose skeleton gender is gender; false when none
-    // matches.
+    // Draws a costume of this gender. False when there is none.
     bool PickSpaceCostume(int gender, Costume* out) const;
 
-    // A random voice whose voice_properties record exists and supports every
-    // bit of roles; candidates that fail are removed and the draw repeats.
+    // Draws a voice that has all bits of roles. False when there is none.
     bool PickVoice(unsigned int roles, unsigned int* out) const;
 
-    // False when there is no voice; else *out = 1 (male) with the probability
-    // of the voices supporting role 1, else 2.
+    // Draws by the number of male and female voices. False without a voice.
     bool PickGender(CostumeGender* out) const;
 };
 
-// A name range "first, last" of the name keys.
+// Resource ids, both ends included.
 struct FactionNameRange
 {
     int First;
     int Last;
 };
 
-// One name key list: the total name count, then the ranges.
+// All ranges of one key.
 struct FactionNameList
 {
     FactionNameList();
 
-    // Value 1 defaults to value 0 when empty.
+    // Without a second value the range has one name.
     void AddRange(INIReader* reader);
 
-    // No bounds check.
+    // index must be below Count.
     int GetName(unsigned int index) const;
 
     bool IsEmpty() const;
@@ -122,15 +117,13 @@ struct FactionNameList
     std::vector<FactionNameRange> Ranges;
 };
 
-// A reserved name and its use count.
 struct FactionNameUse
 {
     int Name;
     int UseCount;
 };
 
-// A reserved name pair (pilot first/last name, formation designation/number) and its use
-// count (found by the pair only).
+// A pair of names that ships use at the moment.
 struct FactionNamePairUse
 {
     int First;
@@ -138,22 +131,19 @@ struct FactionNamePairUse
     int UseCount;
 };
 
-// A name pair queued for a delayed release.
 struct FactionNamePair
 {
     int First;
     int Second;
 };
 
-// The name tables of one [FactionProps] section, keyed by the section's affiliation in
-// g_FactionNames.
+// The names a faction gives its pilots, large ships and formations.
 struct FactionNames
 {
     FactionNames();
 
-    // True only for firstname_male / firstname_female / lastname /
-    // formation_desig / large_ship_names; "affiliation", "large_ship_desig" and
-    // "rank_desig" are read but answer false, "firstname" is ignored.
+    // Returns false also for the keys affiliation, large_ship_desig and rank_desig, which it
+    // reads.
     bool ReadINIValue(INIReader* reader);
 
     int GetLargeShipDesig() const;
@@ -161,32 +151,25 @@ struct FactionNames
     unsigned int GetNameID(int index) const;
     unsigned int GetRankDesig(int const* level) const;
 
-    // First name from the male list when gender is GENDER_MALE, else the female list.
-    // A full pass over the last names can report success on a used pair. With
-    // outFirst null the key is {1, last}, with outLast null {first, 1} and the walk
-    // uses the last-name count; once every pair is used the draw is random, false, and a null
-    // outLast sets the first name to 1.
+    // outFirst or outLast can be null; 1 then stands for that name. False, with a random name,
+    // when all are in use. With reserve the name counts as used until it is released.
     bool PickPilotName(int* outFirst, int* outLast, CostumeGender gender, bool reserve);
 
-    // A designation and a number 0..19; false (and a random pair) once every
-    // pair is used.
+    // The number is 0 to 19. False, with a random pair, when all are in use.
     bool PickFormationDesig(int* outDesig, int* outNumber, bool reserve);
 
-    // False (and a random name) once every name is used.
+    // The faction must have large_ship_names. False, with a random name, when all are in use.
     bool PickLargeShipName(int* outName, bool reserve);
-    // Whether the faction has large_ship_names (PickLargeShipName needs one).
     bool HasLargeShipNames() const { return !m_LargeShipNames.IsEmpty(); }
 
     void AddFormationDesigUse(int desig, int number);
 
-    // immediate drops one use now; otherwise the name is queued and a SpaceSupport timer
-    // fires in 30 s (HandleFactionNameTimer).
+    // Without immediate the name is released after 30 seconds.
     void ReleasePilotName(int first, int last, bool immediate);
     void ReleaseLargeShipName(int name, bool immediate);
     void ReleaseFormationDesig(int desig, int number, bool immediate);
 
-    // The timer side of the three queues: the oldest queued name is released now and
-    // dropped from its queue.
+    // Release the name that waits the longest.
     void ReleaseFirstPendingPilotName();
     void ReleaseFirstPendingLargeShipName();
     void ReleaseFirstPendingFormationDesig();
@@ -195,20 +178,18 @@ struct FactionNames
     void SetNameID(int index, unsigned int value) { m_NameIDs[index] = value; }
 
 private:
-    unsigned int m_Group;                            // affiliation (not set by the ctor)
-    FactionNameList m_FemaleFirstNames;              // firstname_female
-    FactionNameList m_MaleFirstNames;                // firstname_male
-    FactionNameList m_LastNames;                     // lastname
-    FactionNameList m_FormationDesigs;               // formation_desig
-    FactionNameList m_LargeShipNames;                // large_ship_names
-    int m_LargeShipDesig;                             // large_ship_desig value 0
-    unsigned int m_ShortGroupName;                    // pub::Reputation::GetShortGroupName
-    unsigned int m_RankDesig[3];                      // rank_desig values 0..2
-    // The formation name word per guide type (GuideType, BuildNpcName's NameIndex). The loader
-    // writes "Convoy" for GUIDE_TYPE_TRADE and "Patrol" (lawful) / "Raiders" (unlawful) for
-    // GUIDE_TYPE_PATROL_PATH, GUIDE_TYPE_WANDER and GUIDE_TYPE_PATROL_GUIDE; the rest stay 0.
+    unsigned int m_Group;                            // affiliation
+    FactionNameList m_FemaleFirstNames;
+    FactionNameList m_MaleFirstNames;
+    FactionNameList m_LastNames;
+    FactionNameList m_FormationDesigs;
+    FactionNameList m_LargeShipNames;
+    int m_LargeShipDesig;
+    unsigned int m_ShortGroupName;
+    unsigned int m_RankDesig[3];
+    // By GuideType: "Convoy", "Patrol" or "Raiders", 0 for none.
     unsigned int m_NameIDs[8];
-    int m_RankThreshold[2];                           // rank_desig values 3, 4
+    int m_RankThreshold[2];                           // first level of the next designation
     std::vector<FactionNameUse> m_LargeShipNameUses;
     std::vector<FactionNamePairUse> m_PilotNameUses;
     std::vector<FactionNamePairUse> m_FormationDesigUses;
@@ -220,12 +201,11 @@ private:
 typedef std::map<unsigned int, CFactionProps> FactionPropsMap;
 typedef std::map<unsigned int, FactionNames> FactionNamesMap;
 
-// One [RepChangeEffects] section of missions\empathy.ini, the value of g_FactionEmpathy:
-// the empathy rates sorted by rate, then the four event rates.
+// empathy_rate: how much of a reputation change also applies to another group.
 struct FactionEmpathyRate
 {
-    unsigned int Group;         // empathy_rate value 0, GetReputationGroup
-    float Rate;                 // empathy_rate value 1
+    unsigned int Group;
+    float Rate;
 };
 
 enum FactionEmpathyEvent
@@ -238,8 +218,8 @@ enum FactionEmpathyEvent
 
 struct FactionEmpathy
 {
-    std::vector<FactionEmpathyRate> EmpathyRates;  // ascending Rate
-    float EventRates[4];                            // FactionEmpathyEvent
+    std::vector<FactionEmpathyRate> EmpathyRates;  // lowest rate first
+    float EventRates[4];                            // by FactionEmpathyEvent
 };
 
 typedef std::map<unsigned int, FactionEmpathy> FactionEmpathyMap;
@@ -249,33 +229,29 @@ extern FactionNamesMap g_FactionNames;
 extern FactionEmpathyMap g_FactionEmpathy;
 extern std::vector<unsigned int> g_FactionGroups;
 
-// Opens relativePath itself.
 void __cdecl LoadFactionEmpathy(char const* relativePath);
 
 void __cdecl UnloadFactionProps();
 
 void __cdecl UnloadFactionEmpathy();
 
-// Null when absent.
 CFactionProps* __cdecl GetFactionProps(unsigned int const* group);
 
-// Null when absent.
 FactionNames* __cdecl GetFactionNames(unsigned int const* group);
 
-// Called from the SpaceSupport timer case, before the message router: the group's oldest
-// queued name of that kind is released now.
+// Releases the name for which the timer was set.
 void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer);
 
 std::vector<unsigned int>* __cdecl GetFactionGroups();
 
-// Clamped to the configured limits (default -0.9 to 0.9). Also apply delta * rate to
-// each listed group when empathy is enabled. Skip zero deltas and NO_AFFILIATION.
+// The new reputation is limited (by default to -0.9 .. 0.9). With empathy, the groups in the
+// empathy list of group change too.
 void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned int group,
                                           bool empathy);
 
-// The leading groups of group's empathy list whose rate is below zero, -1 for
-// the rest of the count slots; out untouched when group has no list.
+// Groups with a negative rate, lowest first; -1 fills the rest. out stays as it is when group has
+// no list.
 void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsigned int count);
 
-// 0.0f when group has no list.
+// 0 when group has no list.
 float __cdecl GetFactionEventRate(unsigned int group, FactionEmpathyEvent event);

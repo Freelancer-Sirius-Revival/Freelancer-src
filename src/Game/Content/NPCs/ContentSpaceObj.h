@@ -1,8 +1,5 @@
-// The base class of every space object Content tracks per system: solar NPCs and the ship
-// base (NPC ships and the player ship).
-//
-// Solar NPCs are in SolarNpc.h; the ship base (ContentShipBase.h) is shared by the NPC ships
-// and the player ship. The class name is the decomp's.
+// The base class of the space objects that Content keeps for each system: NPC ships, player ships
+// and solar NPCs.
 //
 // Retail: Content.dll.
 
@@ -14,64 +11,52 @@
 
 #include <vector>
 
-struct CContentPlayerStateBase;   // ContentPlayerState.h: refcounted reputation handle
-struct CContentBase;              // BaseDB.h
-struct CSystemInfo;               // SystemInfo.h
+struct CContentPlayerStateBase;
+struct CContentBase;
+struct CSystemInfo;
 
-// Construction parameters. Derived parameter blocks embed it: CContentShipParams and
-// CSolarNpcDesc.
 struct CContentSpaceObjParams
 {
     CContentPlayerStateBase* ReputationHandle = nullptr;
     CContentBase* Base = nullptr;
-    // The ctor zeroes Length and Data[0] only.
     FixedString<0x30> Nickname;
     CSystemInfo* System = nullptr;
-    // -1 = default hit points. Written by the mission ship spawn from the slot's hit_points,
-    // read by the NPC ship create as ShipInfo::HitPts.
+    // -1 for the hit points of the archetype.
     int HitPoints = -1;
 
     CContentSpaceObjParams();
-    // Every parameter block's dtor ends with the release of ReputationHandle: it is a
-    // releasing handle; the space object copies it raw (no AddRef).
+    // Releases ReputationHandle.
     ~CContentSpaceObjParams();
-    // Runs at the head of the CContentShipParams copy.
     CContentSpaceObjParams(CContentSpaceObjParams const& other);
     CContentSpaceObjParams& operator=(CContentSpaceObjParams const&) = delete;
 };
 
-// One of the eight slots of CContentSpaceObj::Attackers. CombatReputation.cpp fills it on the
-// ATTACKING player's ship, keyed by the damaged object.
+// How much a player has provoked an object. The slots belong to the ship of the player.
 struct SpaceObjAttacker
 {
-    unsigned int VictimID;     // the damaged object's id; 0 = free slot
-    // +relativeDamage * 50 per hit, +10 when more than a second passed since
-    // HostilityTime.
+    unsigned int VictimID;     // 0 for a free slot
+    // 25 warns the player, 50 makes the victim hostile.
     float Hostility;
-    float LastTime;            // time of the latest hit; the lowest is recycled
-    float HostilityTime;       // time of the last +10 step
-    bool Warned;            // Hostility > 25 reported
-    bool Provoked;          // Hostility >= 50 reported
+    float LastTime;            // game time of the last hit
+    float HostilityTime;       // game time of the last fixed step
+    bool Warned;
+    bool Provoked;
 };
 
-// An element of CContentSpaceObj::PendingComms: one line of a mission dialog. The whole
-// vector is assigned by StartMissionDialog and the system info.
+// A line of a mission dialog that waits for another one to end.
 struct SpaceObjPendingComm
 {
-    unsigned int Key;          // the dialog line after which this one is spoken
-    unsigned int TextID;       // the line's id, SendComm's text id
-    unsigned int TargetID;     // the addressee's SpaceObj id, SendComm's target id
+    unsigned int Key;          // the line it waits for
+    unsigned int TextID;
+    unsigned int TargetID;
 };
 
-// GetPlacement's output: orientation first, then position.
 struct SpaceObjPlacement
 {
     Matrix Orientation;
     Vector Position;
 
-    // Identity orientation, the position.
     void SetAt(Vector const* atPosition);
-    // The point transformed by the placement.
     Vector TransformPoint(Vector const* point) const;
 };
 
@@ -80,14 +65,12 @@ class CContentSpaceObj
 public:
     explicit CContentSpaceObj(CContentSpaceObjParams const* params);
     virtual ~CContentSpaceObj();
-    // The only virtual is the destructor. CContentShipBase adds IsNpcShip() and CSolarNpc
-    // adds IsInCombat().
 
-    // Sends and drops the first of PendingComms with this key.
+    // Sends the first line that waits for key.
     void SendPendingComm(unsigned int key);
-    // -1 without a handle.
+    // -1 without a reputation.
     unsigned int GetAffiliation() const;
-    // -1 without a handle.
+    // -1 without a reputation.
     int GetReputation() const;
     void SetSystem(CSystemInfo* system);
     CSystemInfo* GetSystem() const
@@ -99,11 +82,11 @@ public:
     void GetOrientation(Matrix* out) const;
     void GetMotion(Vector& outLinear, Vector& outAngular) const;
     void DestroySpaceObj();
-    // Reuse a matching victim slot or clear a slot for the caller to fill. Always true.
+    // Finds the slot of the victim or clears one for it. Always true.
     bool FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out);
 
-    unsigned int SpaceObjID;                              // 0 from the ctor
-    CContentPlayerStateBase* ReputationHandle;            // not released by the dtor
+    unsigned int SpaceObjID;
+    CContentPlayerStateBase* ReputationHandle;            // the derived classes release it
 
     CContentBase* Base;
 

@@ -1,4 +1,4 @@
-// Implementation of the space object base class declared in ContentSpaceObj.h.
+// The base class of ships and solar NPCs.
 //
 // Retail: Content.dll.
 
@@ -9,14 +9,12 @@
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 
-// Nickname chars past [0] are left as they are.
 // Retail: 0x06eb7260
 CContentSpaceObjParams::CContentSpaceObjParams()
 {
     Nickname.Clear();
 }
 
-// Releases ReputationHandle.
 CContentSpaceObjParams::~CContentSpaceObjParams()
 {
     if (ReputationHandle != nullptr)
@@ -26,7 +24,6 @@ CContentSpaceObjParams::~CContentSpaceObjParams()
     }
 }
 
-// Runs at the head of the CContentShipParams copy.
 CContentSpaceObjParams::CContentSpaceObjParams(CContentSpaceObjParams const& other)
     : ReputationHandle(other.ReputationHandle)
     , Base(other.Base)
@@ -38,7 +35,6 @@ CContentSpaceObjParams::CContentSpaceObjParams(CContentSpaceObjParams const& oth
         ReputationHandle->AddRef();
 }
 
-// The attacker loop leaves each slot's padding unwritten.
 // Retail: 0x06eb7190
 CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
     : SpaceObjID(0)
@@ -59,11 +55,10 @@ CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
     }
 }
 
-// ReputationHandle is not released here.
+// The derived classes release ReputationHandle.
 // Retail: 0x06eb7230
 CContentSpaceObj::~CContentSpaceObj() = default;
 
-// Only the first match is sent and erased.
 // Retail: 0x06eb6e00
 void CContentSpaceObj::SendPendingComm(unsigned int key)
 {
@@ -101,7 +96,6 @@ void CContentSpaceObj::SetSystem(CSystemInfo* system)
     System = system;
 }
 
-// GetLocation's status is ignored here and in the two getters below.
 // Retail: 0x06eb70a0
 void CContentSpaceObj::GetPlacement(SpaceObjPlacement* out) const
 {
@@ -130,15 +124,13 @@ void CContentSpaceObj::GetOrientation(Matrix* out) const
     *out = orientation;
 }
 
-// The status is dropped.
 // Retail: 0x06eb7170
 void CContentSpaceObj::GetMotion(Vector& outLinear, Vector& outAngular) const
 {
     pub::SpaceObj::GetMotion(SpaceObjID, outLinear, outAngular);
 }
 
-// The minimum starts at FLT_MAX. The last free slot wins over the oldest; x87: unordered
-// times are skipped.
+// Without a free slot the one with the oldest hit is used again.
 // Retail: 0x06eb7280
 bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out)
 {
@@ -176,7 +168,6 @@ bool CContentSpaceObj::FindOrAllocAttacker(unsigned int victimID, SpaceObjAttack
     return true;
 }
 
-// The result is dropped.
 // Retail: 0x06f34670
 void CContentSpaceObj::DestroySpaceObj()
 {

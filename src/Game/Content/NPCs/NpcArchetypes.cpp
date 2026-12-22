@@ -1,5 +1,4 @@
-// Loaders and lookups for the NPC ship archetypes, NPC character descriptions, mission [NPC]
-// blocks and space_costume declared in NpcArchetypes.h.
+// Reads NPC ships and characters from ini files, and the values out of NPC names.
 //
 // Retail: Content.dll.
 
@@ -130,7 +129,7 @@ bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader)
         pub::GF::GetBodyPart(reader->GetValueString(0), BODYPART_HEAD);
     outCostume->PartIDs[COSTUME_BODY] =
         pub::GF::GetBodyPart(reader->GetValueString(1), BODYPART_BODY);
-    // Accessories past the costume's slots (modded data) are skipped.
+    // More accessories than a costume can have are skipped.
     for (unsigned int index = 2;
          !reader->IsValueEmpty(index) && outCostume->AccessoryCount < COSTUME_ACCESSORY_CAPACITY;
          ++index)
@@ -192,7 +191,7 @@ bool NpcCharacterDesc::ParseValue(INIReader* reader, IDString* outNickname)
     }
     if (reader->IsValue("accessory"))
     {
-        // An accessory past the costume's slots (modded data) is skipped.
+        // More accessories than a costume can have are skipped.
         if (Appearance.AccessoryCount >= COSTUME_ACCESSORY_CAPACITY)
             return true;
         Appearance.AccessoryIDs[Appearance.AccessoryCount] = pub::GF::GetAccessory(reader->GetValueString());
@@ -242,15 +241,14 @@ bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc,
 // Helpers local to this file.
 namespace
 {
-    // FmtStr::Val::Value of a value node read as an int.
     int NameValue(FmtStr::Val const* node)
     {
         return (int)node->Value;
     }
 } // namespace
 
-// Recover the reserved pilot name IDs. Escorts reserve only a surname, with 1
-// in the first-name slot.
+// The ids that BuildNpcName has reserved. An escort has only a last name, 1 stands for the first
+// one.
 // Retail: 0x06f322a0
 bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second,
                                  int* outFirst, int* outLast)
@@ -283,7 +281,7 @@ bool __cdecl GetSecondNameValues(FmtStr const* /*first*/, FmtStr const* second,
     }
 }
 
-// The third string of a large ship's nickname is the reserved hull name.
+// The name of a large ship.
 // Retail: 0x06f32320
 bool __cdecl GetSecondNameThirdValue(FmtStr const* /*first*/, FmtStr const* second, int* out)
 {
@@ -294,7 +292,7 @@ bool __cdecl GetSecondNameThirdValue(FmtStr const* /*first*/, FmtStr const* seco
     return true;
 }
 
-// Recover the formation designation. Named leaders omit the guide's name word.
+// The formation designation. A named leader has no name word before it.
 // Retail: 0x06f32350
 bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*second*/, int* out)
 {
@@ -316,7 +314,7 @@ bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*second*/, in
     }
 }
 
-// The formation number immediately follows the designation in both formats.
+// The number after the formation designation.
 // Retail: 0x06f323c0
 bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*second*/, int* out)
 {
@@ -338,7 +336,7 @@ bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*second*/
     }
 }
 
-// Consume a random draw even though the result always reports failure.
+// Always returns false, but calls rand.
 // Retail: 0x06f32420
 bool __cdecl RollNpcNameValue(FmtStr const* /*first*/, FmtStr const* /*second*/, int* out)
 {
@@ -361,14 +359,12 @@ MsnNpc::MsnNpc()
     Nickname.Clear();
 }
 
-// Mission NPCs require only a nickname. The base character completeness test
-// applies to a separate loader.
+// A mission NPC needs only a nickname.
 // Retail: 0x06f31470
 bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
 {
     npc->Voice = 0;
 
-    // The voice name is truncated to 0x4f chars.
     char voiceName[0x50];
     voiceName[0] = '\0';
 
@@ -382,7 +378,6 @@ bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
         }
         else if (reader->IsValue("space_costume"))
         {
-            // The ParseSpaceCostume body, without its result.
             npc->Appearance.PartIDs[COSTUME_HEAD] =
                 pub::GF::GetBodyPart(reader->GetValueString(0), BODYPART_HEAD);
             npc->Appearance.PartIDs[COSTUME_BODY] =

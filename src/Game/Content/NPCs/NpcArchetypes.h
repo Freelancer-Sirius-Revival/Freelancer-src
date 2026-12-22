@@ -1,8 +1,5 @@
-// NPC ship archetypes (missions\npcships.ini, missions\npcships_test.ini, mission-ini
-// [NPCShipArch]), NPC character descriptions (missions\specific_npc.ini [NPC], mbases.ini
-// [GF_NPC]), mission [NPC] blocks and the space_costume value.
-//
-// The NPC name builder is in NpcNames.h.
+// NPC ships (missions\npcships.ini, [NPCShipArch] of missions), NPC characters
+// (missions\specific_npc.ini [NPC], mbases.ini [GF_NPC]) and the [NPC] sections of missions.
 //
 // Retail: Content.dll.
 
@@ -17,18 +14,16 @@
 
 class INIReader;
 
-// Value of an npcships map node, filled by LoadNpcShipArchs.
 struct NpcShipArch
 {
-    IDString Nickname;                   // nickname (also the map key)
-    unsigned int ShipArchetype;           // ship_archetype, pub::GetShipID
-    unsigned int Loadout;                 // loadout, pub::GetLoadoutID
-    IDString Pilot;                      // pilot
-    int StateGraph;                       // state_graph, pub::StateGraph::GetStateGraph
-    std::vector<unsigned int> NpcClasses; // npc_class ids, unique, file order
-    int Level;                            // level
+    IDString Nickname;
+    unsigned int ShipArchetype;
+    unsigned int Loadout;
+    IDString Pilot;
+    int StateGraph;
+    std::vector<unsigned int> NpcClasses;
+    int Level;
 
-    // The per-section defaults.
     NpcShipArch();
 
     int GetLevel() const;
@@ -36,44 +31,33 @@ struct NpcShipArch
 
 typedef std::map<unsigned int, NpcShipArch> NpcShipArchMap;
 
-// The npcships table.
 extern NpcShipArchMap g_NpcShipArchs;
 
-// Walk every header of an opened ini; each [NPCShipArch] section is read into one
-// NpcShipArch and inserted under its nickname id (unique insert: a duplicate nickname keeps
-// the first entry). Called with &g_NpcShipArchs by LoadContentGameTables and with a
-// mission's own map by the mission loader.
+// Reads all [NPCShipArch] sections. The first one with a nickname counts.
 void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map);
 
-// Called by UnloadContentGameTables.
 void __cdecl ClearNpcShipArchs();
 
-// Null when absent.
 NpcShipArch* __cdecl FindNpcShipArch(unsigned int const* id, NpcShipArchMap* map);
 
-// The first entry, in key order, whose ShipArchetype is
-// shipArchetype; &value, or null.
+// The first archetype with this ship, by nickname id. Null when there is none.
 NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipArchMap* map);
 
-// The space_costume value "head, body, accessory..." of the
-// current INIReader line. Accessories are appended (the count is not reset). true
-// when both head and body resolved.
+// Adds the accessories to those the costume has. True when head and body are known.
 bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader);
 
-// NPC character description: a [NPC] block of missions\specific_npc.ini (StoryLauncher) or a
-// [GF_NPC] block of a base's mbases.ini.
+// A character in a base or a story mission.
 struct NpcCharacterDesc
 {
-    Costume Appearance;        // head/body/lefthand/righthand, accessories
-    unsigned int Voice;        // voice, pub::GetVoiceID
-    int IndividualName;        // individual_name
-    unsigned int Affiliation;  // affiliation, pub::Reputation::GetReputationGroup
-    IDString Nickname;        // nickname
+    Costume Appearance;
+    unsigned int Voice;
+    int IndividualName;
+    unsigned int Affiliation;
+    IDString Nickname;
 
     NpcCharacterDesc();
 
-    // One key of the current line; false for an unknown key.
-    // nickname also writes outNickname->ID.
+    // False for an unknown key.
     bool ParseValue(INIReader* reader, IDString* outNickname);
 
     bool IsComplete() const;
@@ -81,28 +65,27 @@ struct NpcCharacterDesc
 
 typedef std::map<unsigned int, NpcCharacterDesc> NpcCharacterDescMap;
 
-// The specific NPC table filled by StoryLauncher (missions\specific_npc.ini).
+// From missions\specific_npc.ini.
 extern NpcCharacterDescMap g_SpecificNpcs;
 
-// Parse the rest of the current section.
 bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc, INIReader* reader);
 
-// Mission [NPC] block (mission ini; random mission runtime).
+// An [NPC] section of a mission.
 struct MsnNpc
 {
-    unsigned int Affiliation;  // affiliation, pub::Reputation::GetReputationGroup
-    int IndividualName;        // individual_name
-    IDString NpcShipArch;     // npc_ship_arch
-    Costume Appearance;        // space_costume
-    unsigned int Voice;        // voice, pub::GetVoiceID
-    IDString Nickname;        // nickname
+    unsigned int Affiliation;
+    int IndividualName;
+    IDString NpcShipArch;
+    Costume Appearance;
+    unsigned int Voice;
+    IDString Nickname;
 
     MsnNpc();
 };
 
-// The NPC name patterns (resources.dll mad libs) BuildNpcName writes into a name's two FmtStr.
-// "Lone" is a formation of one ship, "fighter" a fighter or freighter, a "large ship" any other
-// type; FIRST patterns hold the formation name, the others the pilot or hull name.
+// The patterns of NPC names in the resource strings, with their parameters. "Lone" is a ship
+// without a formation. Fighters and freighters are named after their pilot, all others are large
+// ships. The patterns with FIRST give the name of the formation.
 enum NpcNamePattern
 {
     NPC_NAME_LONE_FIGHTER_FIRST = 0x3f17,      // group, name word, designation, number
@@ -113,7 +96,7 @@ enum NpcNamePattern
     NPC_NAME_LARGE_SHIP = 0x3f1c,              // ship name, large ship designation, name
     NPC_NAME_ESCORT_FIRST = 0x3f1d,            // group, name word, designation, number
     NPC_NAME_ESCORT = 0x3f1e,                  // NPC_NAME_ESCORT_WORD, escort number, rank, last name
-    NPC_NAME_ESCORT_WORD = 0x3f1f,             // "Escort"
+    NPC_NAME_ESCORT_WORD = 0x3f1f,
     NPC_NAME_LEADER_FIRST = 0x3f20,            // group, name word, designation, number
     NPC_NAME_LEADER = 0x3f21,                  // rank, first name, last name
     NPC_NAME_RANKED_PILOT = 0x3f22,            // rank, first name, last name
@@ -121,12 +104,9 @@ enum NpcNamePattern
     NPC_NAME_NAMED_LEADER_FIRST = 0x3f24,      // group, designation, number
 };
 
-// NPC name helpers. pub::Reputation::GetName fills two FmtStr (first, second)
-// whose mad-lib ids (NpcNamePattern) select the name pattern; these pick the
-// appended values (FmtStr::Val::Value of the Nth node) out of them.
+// Each of these reads a value from the two parts of a name. Without a value they return false.
 struct FmtStr;
 
-// Pilot names, large ship name, formation designation and formation number, respectively.
 bool __cdecl GetSecondNameValues(FmtStr const* first, FmtStr const* second,
                                  int* outFirst, int* outLast);
 
@@ -136,9 +116,8 @@ bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* second, int* o
 
 bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* second, int* out);
 
-// *out in 1..5; returns false.
+// Draws 1 to 5 and returns false.
 bool __cdecl RollNpcNameValue(FmtStr const* first, FmtStr const* second, int* out);
 
-// Read the rest of the current [NPC] section into npc. true
-// when a nickname was read.
+// True when the section has a nickname.
 bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader);

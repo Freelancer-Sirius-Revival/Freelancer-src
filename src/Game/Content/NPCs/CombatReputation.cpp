@@ -1,4 +1,4 @@
-// Implementation of the combat reputation reactions declared in CombatReputation.h.
+// How damage, kills and nearby fights change attitudes.
 //
 // Retail: Content.dll.
 
@@ -11,7 +11,7 @@
 #include "ContentSpaceObj.h"
 #include "ContentNpcShip.h"
 #include "SpaceSupport/SpacePop.h"
-#include "SpaceSupport/SpacePaths.h"           // FastLength
+#include "SpaceSupport/SpacePaths.h"
 #include "Universe/SystemInfo.h"
 #include "Common/INIReader.h"
 #include "Common/DecompExtended.h"
@@ -31,16 +31,15 @@ namespace
     int const REPUTATION_SCAN_LIMIT = 32;
 
     double const FACTION_ATTITUDE_TOLERANCE = 0.02;
-    // The hostility a player's hits build up in a victim: at most once per interval (seconds)
-    // the step, plus the relative damage times the factor. The victim is warned above the
-    // warning level and provoked at the provoking level.
+    // Each hit makes the victim more hostile by its damage times HOSTILITY_DAMAGE_FACTOR.
+    // HOSTILITY_STEP is added at most once per interval.
     constexpr double HOSTILITY_INTERVAL_SECONDS = 1.0;
     constexpr float HOSTILITY_STEP = 10.0f;
     constexpr double HOSTILITY_DAMAGE_FACTOR = 50.0;
     constexpr float HOSTILITY_WARN_LEVEL = 25.0f;
     constexpr float HOSTILITY_PROVOKE_LEVEL = 50.0f;
 
-    // Attitudes are directional. Each row describes how this object sees the others.
+    // Attitudes[i] is how this object sees object i.
     struct NpcReputationScanEntry
     {
         bool Valid;
@@ -68,10 +67,9 @@ namespace
         }
     };
 
-    // 32 entries, filled per player by UpdateNpcReputations.
     NpcReputationScanEntry s_NpcReputationScan[REPUTATION_SCAN_LIMIT];
 
-    // The reach of the ally hostility scan around each player ship and between its objects.
+    // Meters: around each player ship, and between two objects.
     float s_AllyHostilityRange = 5000.0f;
     // Minimum attitude for an ally.
     float s_AllyAttitude = 0.6f;
@@ -142,7 +140,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
 {
     ObjectDamagedMessage event = *damageMessage;
 
-    // Causes Gun..Mine only.
+    // Collisions and other causes do not provoke.
     DamageCause const cause = event.Cause;
     bool provokingCause = false;
     if (cause == DamageCause::GUN)
@@ -158,7 +156,6 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     if (cause != DamageCause::MINE && !provokingCause)
         return;
 
-    // The attacker is a player's ship and not the victim itself.
     if (FindContentPlayerStateByShip(&event.InflictorID) == nullptr)
         return;
     if (event.InflictorID == event.ObjID)
@@ -186,7 +183,6 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     unsigned int victimAffiliation = NO_AFFILIATION;
     pub::Reputation::GetAffiliation(victimRep, victimAffiliation);
 
-    // Destroying a depot pod also affects the owning faction and its allies.
     if (victimType == OBJ_DESTROYABLE_DEPOT && event.RelativeHealth <= 0.0f && event.DamagedEquipType == EQUIP_TYPE_CARGO_POD)
         ApplyFactionReputationChange(attackerRep, s_DepotDestroyedChange, victimAffiliation, true);
 
@@ -197,7 +193,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     if (attackerAffiliation == NO_AFFILIATION && victimAffiliation == NO_AFFILIATION)
         return;
 
-    // A hit can provoke the victim only while neither side is already hostile.
+    // Only when neither side is hostile yet.
     float attackerAttitude = 0.0f;
     pub::Reputation::GetAttitude(attackerRep, victimRep, attackerAttitude);
     float victimAttitude = 0.0f;
@@ -216,7 +212,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     if (attackerShip == nullptr)
         return;
 
-    // The mission handles friendly fire while the player is in combat.
+    // During a mission fight in single player, friendly fire has no effect.
     if (pub::SinglePlayer())
     {
         CContentPlayerState* first = GetFirstContentPlayerState();
@@ -227,12 +223,10 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
         }
     }
 
-    // The attacker ship's slot for this victim.
     SpaceObjAttacker* slot = nullptr;
     if (!attackerShip->FindOrAllocAttacker(event.ObjID, &slot))
         return;
 
-    // Missiles and cruise disruptors provoke at once.
     if (cause == DamageCause::MISSILE_TORPEDO || cause == DamageCause::CRUISE_DISRUPTER)
     {
         SendDamageReputation(true, event, system);
@@ -240,7 +234,6 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
         return;
     }
 
-    // A new victim restarts the slot.
     double elapsed = now - slot->LastTime;
     slot->LastTime = (float)now;
     if (slot->VictimID != event.ObjID)
@@ -252,7 +245,6 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     if (elapsed > HOSTILITY_INTERVAL_SECONDS)
         slot->HostilityTime = (float)now;
 
-    // +10 at most once a second, plus 50 times the relative damage.
     if (now - slot->HostilityTime > HOSTILITY_INTERVAL_SECONDS)
     {
         slot->HostilityTime = (float)now;
@@ -261,7 +253,6 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
     slot->Hostility =
         (float)((double)event.RelativeDamage * HOSTILITY_DAMAGE_FACTOR + slot->Hostility);
 
-    // At 50 the victim and its formation turn hostile together.
     if (slot->Hostility >= HOSTILITY_PROVOKE_LEVEL && !slot->Provoked)
     {
         slot->Provoked = true;
@@ -284,7 +275,6 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* damageMessage)
         return;
     }
 
-    // Above 25 warns once.
     if (!(slot->Hostility > HOSTILITY_WARN_LEVEL))
         return;
     if (slot->Warned)
@@ -302,7 +292,6 @@ void __cdecl OnDamageReputation(ObjectDamagedMessage const* event)
 // Retail: 0x06f704a0
 void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int const* killerID)
 {
-    // The random-population attack clamp.
     if (g_SpacePopAttackClamp == 1)
         return;
     CContentPlayerState* killer = FindContentPlayerStateByShip(killerID);
@@ -312,7 +301,6 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int cons
     pub::SpaceObj::GetRep(ship->SpaceObjID, shipRep);
     unsigned int affiliation;
     pub::Reputation::GetAffiliation(shipRep, affiliation);
-    // An unordered destruction rate passes the zero test.
     float const rate = GetFactionEventRate(affiliation, FACTION_EVENT_OBJECT_DESTRUCTION);
     if (rate == 0.0f)
         return;
@@ -321,8 +309,7 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int cons
 
 namespace
 {
-    // Single-player missions control their own hostilities. Ships in a trade lane
-    // are excluded in both modes.
+    // In single player, missions control the attitude of their ships.
     bool ExcludedFromReputationScan(CSystemInfo& system, unsigned int id, bool multiplayer,
                                     std::vector<unsigned int> const& missionObjects)
     {
@@ -377,7 +364,7 @@ namespace
             entry.Type = 0;
             pub::SpaceObj::GetType(entry.SpaceObjID, entry.Type);
 
-            // Prefer a solar's own reputation and fall back to the ordinary object lookup.
+            // A solar has its own reputation.
             int repResult = -1;
             if ((entry.Type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
                 repResult = pub::SpaceObj::GetSolarRep(entry.SpaceObjID, entry.Reputation);
@@ -393,7 +380,7 @@ namespace
         }
     }
 
-    // A change during this scan must not influence the next pair in the same scan.
+    // A copy, so that a change does not influence the next pair of the same scan.
     void SnapshotAttitudes(unsigned int count)
     {
         for (unsigned int from = 0; from < count; ++from)
@@ -414,8 +401,7 @@ namespace
         }
     }
 
-    // The second ID in NPC_TURNED_HOSTILE is the contact for the help conversation.
-    // It can differ from the target of the observer's hostility.
+    // The other NPCs talk about contact, who needs help. This is not always the target.
     void TurnHostile(CSystemInfo const& system, NpcReputationScanEntry const& observer,
                      NpcReputationScanEntry const& target, NpcReputationScanEntry const& contact)
     {
@@ -448,7 +434,6 @@ namespace
         if (towardRival < REP_HOSTILE_THRESHOLD)
             return;
 
-        // Test the rival's hostility to the ally unless the rival has no faction.
         float const allyToRival = ally.Attitudes[rivalIndex];
         float const rivalToAlly = rival.Attitudes[allyIndex];
         if (rival.Affiliation == NO_AFFILIATION)
@@ -463,8 +448,7 @@ namespace
         bool const likesRival = towardRival >= s_AllyAttitude;
         if (ally.Affiliation == NO_AFFILIATION)
         {
-            // When both are friends, compare the ally's faction standing with the
-            // rival's personal attitude to decide which friend to support.
+            // When both are friends, the faction standing of the ally decides whom to support.
             if (!likesRival)
                 return;
             float standing = 0.0f;
@@ -489,14 +473,13 @@ namespace
         {
             if (likesRival || towardRival >= s_AllyHostilityImmuneAttitude)
                 return;
-            // The earlier lower bound and this upper bound admit exactly -0.6.
+            // Together with the test above, only an attitude of exactly -0.6 passes.
             if (!(towardRival <= REP_HOSTILE_THRESHOLD))
                 return;
             TurnHostile(system, observer, rival, ally);
         }
         else
         {
-            // An unordered attitude can pass the outer scan's lower bound but fail >=.
             if (towardAlly >= s_AllyHostilityImmuneAttitude ||
                 !(towardAlly <= REP_HOSTILE_THRESHOLD))
                 return;
@@ -534,7 +517,7 @@ namespace
     }
 } // namespace
 
-// Each player ship starts a separate scan, even when two players can see the same objects.
+// Each player ship has its own scan, also when two players see the same objects.
 // Retail: 0x06f70580
 void __cdecl UpdateNpcReputations(float /*heartbeatPeriod*/)
 {

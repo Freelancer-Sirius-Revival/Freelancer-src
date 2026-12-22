@@ -1,9 +1,5 @@
-// The ship base class shared by NPC ships and the player ship: it runs a list of [ObjList]
-// directives (ObjListDirective.h) one after the other.
-//
-// Shared by NPC ships and the player ship. It derives from the space object
-// (ContentSpaceObj.h) and from pub::AI::CDirectiveCallback; the player ship overrides only
-// the dtor.
+// The base class of NPC ships and player ships: runs a list of directives (ObjListDirective.h)
+// one after the other.
 //
 // Retail: Content.dll.
 
@@ -17,27 +13,24 @@
 #include <utility>
 #include <vector>
 
-struct Formation;         // Formations.h (a formations.ini record)
+struct Formation;
 
-// CContentShipBase::m_FormationID of a ship in no formation group; AllocateFormationID hands
-// out the others.
+// No formation.
 unsigned int const NO_FORMATION_ID = 0xffffffff;
-// CContentShipBase::m_FormationSlot of a ship that holds no slot.
+// No place in a formation.
 unsigned int const NO_FORMATION_SLOT = 0xffffffff;
 
-// Parameter block read by the CContentShipBase ctor. No constructor of its own: the NPC ship
-// parameters' ctor and the player ship's setup in GameSupport initialise it inline.
 struct CContentShipParams : public CContentSpaceObjParams
 {
-    Formation* FormationArch = nullptr;       // -> ship m_Formation
-    unsigned int FormationSlot = NO_FORMATION_SLOT; // -> ship m_FormationSlot
-    unsigned int FormationID = NO_FORMATION_ID; // -> ship m_FormationID
-    std::vector<unsigned int> ClassIDs;    // -> ship m_ClassIDs
-    // The directives the NPC ship starts with (handed to SetDirectives).
+    Formation* FormationArch = nullptr;
+    unsigned int FormationSlot = NO_FORMATION_SLOT;
+    unsigned int FormationID = NO_FORMATION_ID;
+    std::vector<unsigned int> ClassIDs;
+    // The directives the ship starts with.
     MissionDirectiveList Directives;
-    unsigned int ControllerID = 0;         // -> ship m_ControllerID
-    int Priority = 0;                      // -> ship m_Priority
-    unsigned int ShipArchID = 0;           // -> ship m_ShipArchID
+    unsigned int ControllerID = 0;
+    int Priority = 0;
+    unsigned int ShipArchID = 0;
 
     CContentShipParams() = default;
     CContentShipParams(CContentShipParams const& other) = default;
@@ -45,57 +38,45 @@ struct CContentShipParams : public CContentSpaceObjParams
     ~CContentShipParams() = default;
 };
 
-// A ship that runs [ObjList] directives. Common's IBehaviorManager calls the
-// pub::AI::CDirectiveCallback base when a queued AI directive ends.
 class CContentShipBase : public CContentSpaceObj, public pub::AI::CDirectiveCallback
 {
 public:
     explicit CContentShipBase(CContentShipParams const* params);
     ~CContentShipBase() override;
 
-    // Only CContentNpcShip answers true, so true allows the cast to it.
+    // True only for a CContentNpcShip.
     virtual bool IsNpcShip();
-    // m_InCombat.
     virtual bool IsInCombat();
-    // &m_ActiveDirective.
     virtual CObjListDirective** GetActiveDirectiveSlot();
-    // Release and clear m_ActiveDirective.
     virtual void ReleaseActiveDirective();
 
-    // CDirectiveCallback: if the directive list is not empty, advance it.
     void OnDirectiveComplete(int completedBehavior, int directiveResult) override;
 
-    // The reputation rank, truncated.
+    // Rounded towards zero.
     int GetReputationRank() const;
     unsigned int GetCargoHoldSize() const;
     unsigned int GetCargoSpaceOccupied() const;
     void AddDamage(unsigned int const* attackerID, float amount);
     void GetTopDamagers(unsigned int* outTopPlayer, unsigned int* outTopAny) const;
     bool HasClassID(unsigned int const* classID) const;
-    // Any member of the ship class is in m_ClassIDs.
+    // True when the ship has a class of the ship class.
     bool IsInShipClass(unsigned int const* shipClassID) const;
-    // The first member of this ship's formation when it is a wingman, else this ship.
     CContentShipBase* GetFormationLeader();
     void SetFormation(unsigned int formationID, unsigned int formationSlot,
                       Formation* formation);
-    // TRADELANE_ENTER records the entry and the last ring in the travel direction.
-    // TRADELANE_EXIT clears both.
+    // The rings where the ship enters the lane and where the lane ends in its direction.
     void SetTradeLaneRings(unsigned int const* entryRing, unsigned int const* endRing);
     bool IsInTradeLane() const;
     void GetTradeLaneRings(unsigned int* entryRing, unsigned int* endRing) const;
-    // Cancel the AI directive, release and drop every queued directive.
     void CancelDirectives();
     void AddDirective(CObjListDirective* directive);
-    // Replace the directive list and the priority, then start it.
     void SetDirectives(std::list<CObjListDirective*> const* newList, int priority);
-    // Drop the current directive and start the next one.
     void AdvanceDirective();
     void RestartDirectives();
-    // Cancel the AI directive, take leader's directive list (shared) and start it; a leading
-    // Dock directive is pointed at this ship's own docking terminal when it is in the docking
-    // list.
+    // The two ships share the directives. A first Dock directive gets the docking target of this
+    // ship.
     void FollowDirectivesOf(CContentShipBase* leader);
-    // Each copied directive AddRef'ed; the receiver releases them.
+    // The caller must release each directive.
     std::list<CObjListDirective*> CopyDirectives() const;
     bool HasNoDirectives() const;
     bool SubmitDirective(pub::AI::CBaseOp* op);
@@ -114,28 +95,24 @@ public:
     unsigned int GetControllerID() const { return m_ControllerID; }
 
 protected:
-    // NPC: set from CombatStateNotification; player: set while hostile contacts exist.
+    // NPC ship: the AI reports a fight. Player ship: hostile objects are near.
     bool m_InCombat = false;
 
 private:
-    // The ship (formation leader) is claimed as a patrol cargo-scan target; cleared for a
-    // player entering a system.
+    // A patrol has chosen the ship for a cargo scan.
     bool m_ScanTarget = false;
-    unsigned int m_TradeLaneEntryRing = 0;                          // 0 = not in a lane
+    unsigned int m_TradeLaneEntryRing = 0;
     unsigned int m_TradeLaneEndRing = 0;
     std::vector<unsigned int> m_ClassIDs;
     unsigned int m_ShipArchID;
     std::vector<std::pair<unsigned int, float>> m_Damage;
-    // The ship's slot in m_Formation, 0 = the leader (CollectFormationMembers sorts by it).
+    // 0 for the leader.
     unsigned int m_FormationSlot;
     Formation* m_Formation;
-    // The id of the formation group, NO_FORMATION_ID = none (from AllocateFormationID;
-    // CollectFormationMembers gathers a group by it).
+    // Ships with the same id fly together.
     unsigned int m_FormationID;
-    // The queued directives, one reference held on each. Torn down after the dtor body's
-    // m_ActiveDirective release, before m_Damage / m_ClassIDs.
+    // Holds a reference to each directive.
     MissionDirectiveList m_Directives;
-    // Starts at end() so the iterator is never singular.
     std::list<CObjListDirective*>::iterator m_CurrentDirective;
     int m_Priority;
 
@@ -143,7 +120,6 @@ protected:
     CObjListDirective* m_ActiveDirective = nullptr;
 
 private:
-    // The owning controller (mission, SpacePop, ...), the target of the NPC ship's tether,
-    // lead and guide messages.
+    // The mission or population controller that owns the ship.
     unsigned int m_ControllerID;
 };
