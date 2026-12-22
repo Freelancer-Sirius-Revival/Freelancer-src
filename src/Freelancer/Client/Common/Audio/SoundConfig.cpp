@@ -202,19 +202,16 @@ void SnapClientAudioFade(float value)
 // Retail: 0x004569d0
 void SetClientAudioFade(float target, float seconds)
 {
-    // A negative seconds takes the ducking down_time; NaN keeps seconds.
+    // A negative seconds takes the ducking down_time.
     if (seconds < 0.f)
         GetClientDuckingConfig(nullptr, &seconds, nullptr);
 
     s_AudioFade.Target = target;
-    // At or below 0, or unordered, the rate is INSTANT_FADE_RATE; otherwise computed on the x87 and stored
-    // as a float once.
-    if (!(seconds > 0.f))
+    // At or below 0 the rate is INSTANT_FADE_RATE.
+    if (seconds <= 0.f)
         s_AudioFade.Rate = INSTANT_FADE_RATE;
     else
-        s_AudioFade.Rate = (float)(
-            fabs((double)target - (double)s_AudioFade.Current) /
-            (double)seconds);
+        s_AudioFade.Rate = fabsf(target - s_AudioFade.Current) / seconds;
 }
 
 void SetClientAudioFadeTargetRate(float target, float rate)
@@ -227,22 +224,17 @@ void SetClientAudioFadeTargetRate(float target, float rate)
 // Retail: 0x00456a40
 bool TickClientAudioFade(float deltaSeconds)
 {
-    // Unordered compares go on.
     if (s_AudioFade.Current != s_AudioFade.Target && s_AudioFade.Rate != 0.f)
     {
         if (s_AudioFade.Target < s_AudioFade.Current)
         {
-            s_AudioFade.Current = (float)(
-                (double)s_AudioFade.Current -
-                (double)deltaSeconds * (double)s_AudioFade.Rate);
+            s_AudioFade.Current -= deltaSeconds * s_AudioFade.Rate;
             if (s_AudioFade.Current < s_AudioFade.Target)
                 s_AudioFade.Current = s_AudioFade.Target;
         }
         else if (s_AudioFade.Target > s_AudioFade.Current)
         {
-            s_AudioFade.Current = (float)(
-                (double)deltaSeconds * (double)s_AudioFade.Rate +
-                (double)s_AudioFade.Current);
+            s_AudioFade.Current += deltaSeconds * s_AudioFade.Rate;
             if (s_AudioFade.Target < s_AudioFade.Current)
                 s_AudioFade.Current = s_AudioFade.Target;
         }

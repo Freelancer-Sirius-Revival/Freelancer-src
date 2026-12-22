@@ -36,6 +36,7 @@
 #include "Core/GameOptions.h"
 #include "ISound.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <float.h>
 #include <math.h>
@@ -465,8 +466,6 @@ namespace
     const float FLAT_SOURCE_SCORE = 100.f;
     // SetPitch's limits, in percent.
     const float PITCH_MAX = 100.f;
-    // The sign bit of a float.
-    const unsigned FLOAT_SIGN_BIT = 0x80000000;
     // exp(dB * DB_TO_LN_POWER) is the power ratio of a dB value: ln(10) / 10 as a float.
     const float DB_TO_LN_POWER = 0.230258509516716f;
     // 10^-9.6 as a float: the power ratio at SILENCE_DB.
@@ -476,7 +475,7 @@ namespace
     const float STREAM_VOLUME_FLOOR = -9600.f;
     const long STREAM_VOLUME_SILENT = -9999;
     // A ducking fade target or rate above this means the ducking config's value.
-    const double DUCKING_CONFIG_THRESHOLD = 100000000.0;
+    const float DUCKING_CONFIG_THRESHOLD = 100000000.0f;
     // The fewest voices max_submitted_sounds can ask for.
     const unsigned MIN_MIXER_VOICES = 8;
 
@@ -600,16 +599,15 @@ namespace
 
     // The category terms of a source's dB, shared by GetAttenuation, ApplyVolume and
     // ComputeMixerScore. Type picks the audio_* master volume; sfx / music / ambient / ducked
-    // voice add the ducking offset s_DuckCurrentDB at x87 precision (double here), interface and
-    // plain voice do not. The audio-mode term is 0, the cockpit attenuation or -1e10: HUD mode
-    // without SOURCE_COCKPIT / space mode with it for sfx and ambient; space mode alone for
-    // interface, where it also drops the master volume. Types past SOUND_SOURCE_VOICE_DUCKED
-    // contribute nothing.
-    void SourceCategoryDB(CSoundSource const* source, double* outBase, double* outMode)
+    // voice add the ducking offset s_DuckCurrentDB, interface and plain voice do not. The
+    // audio-mode term is 0, the cockpit attenuation or -1e10: HUD mode without SOURCE_COCKPIT /
+    // space mode with it for sfx and ambient; space mode alone for interface, where it also
+    // drops the master volume. Types past SOUND_SOURCE_VOICE_DUCKED contribute nothing.
+    float SourceCategoryDB(CSoundSource const* source)
     {
         int const mode = GetClientAudioMode();
-        double base = 0.0;
-        double modeDB = 0.0;
+        float base = 0.0f;
+        float modeDB = 0.0f;
         bool duck = false;
         switch (source->Type)
         {
@@ -644,18 +642,8 @@ namespace
             break;
         }
         if (duck)
-            base = base + (double)s_DuckCurrentDB;
-        *outBase = base;
-        *outMode = modeDB;
-    }
-
-    // The low dword of MSVCRT ftol's 64-bit truncation: a value outside the int64 range (NaN
-    // included) is the integer indefinite 0x8000000000000000, whose low dword is 0.
-    long FtolLow32(double value)
-    {
-        if (value >= -9223372036854775808.0 && value < 9223372036854775808.0)
-            return (long)(long long)value;
-        return 0;
+            base += s_DuckCurrentDB;
+        return base + modeDB;
     }
 
     // A source answers no interface query and writes nothing to the out pointer.
@@ -720,9 +708,8 @@ namespace
         return m_Arch->GetSmArchID();
     }
 
-    // The volume DALib::g_Sound applies to the instance, in dB. No archetype: *out = 0 and
-    // GR_NO_VALUE. Summed on the x87; only "greater" clamps to 0.0 and only "less" to -96, so
-    // NaN passes.
+    // The volume DALib::g_Sound applies to the instance, in dB, clamped to -96.0 .. 0.0. No
+    // archetype: *out = 0 and GR_NO_VALUE.
     // Retail: 0x004299e0
     Genresult DACOM_API CSoundSource::GetAttenuation(float* out)
     {
@@ -732,19 +719,8 @@ namespace
             return GR_NO_VALUE;
         }
 
-        double const archAndSource = (double)m_Arch->GetAttenuation() +
-                                     (double)m_AttenuationDB;
-        double base = 0.0;
-        double modeDB = 0.0;
-        SourceCategoryDB(this, &base, &modeDB);
-
-        double const total = archAndSource + (base + modeDB);
-        if (total > 0.0)
-            *out = 0.f;
-        else if (total < (double)SILENCE_DB)
-            *out = SILENCE_DB;
-        else
-            *out = (float)total;
+        float const total = m_Arch->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
+        *out = std::clamp(total, SILENCE_DB, 0.0f);
         return GR_OK;
     }
 
@@ -1120,28 +1096,10 @@ namespace
         return m_Linked;
     }
 
-    // The power-ratio fade step shared by the ducking fade of TickClientSoundMixer and the
-    // streamed fade of CStreamedSource::Update, the same arithmetic as ClientSoundFadeDB: both
-    // ends to power ratios through exp(dB * ln(10) / 10) (a float constant), moved
-    // dt / (remaining + dt) of the way on the x87; at or below 10^-9.6 (a float) -96 dB, above
-    // it 10 * log10. The result stays on the FPU for the caller, so it is returned as a double.
-    double DBBlend(float fromDB, float toDB, float dt, double remaining)
-    {
-        double const k = (double)DB_TO_LN_POWER;
-        double const from = exp((double)fromDB * k);
-        double const to = exp((double)toDB * k);
-        double const value =
-            (to - from) * ((double)dt / (remaining + (double)dt)) + from;
-        if (!(value > (double)SILENCE_POWER_RATIO))
-            return (double)SILENCE_DB;
-        return log10(value) * 10.0;
-    }
-
     // The length of the sound in ms. No archetype, DALib::g_Sound id -1 or no ISoundArchetype
     // (QueryArchetype) -> 0. Otherwise the ISoundArchetype's duration, and when GetPitch hands
-    // out a pitch, that pitch clamped to [-100, 100] divides it by pow(2.0, pitch * 0.01f) (the
-    // length loaded as an unsigned qword), truncated by ftol. The archetype reference is
-    // released on every path.
+    // out a pitch, that pitch clamped to [-100, 100] divides it by pow(2.0, pitch * 0.01f). The
+    // archetype reference is released on every path.
     // Retail: 0x00429730
     unsigned long __thiscall CSoundSource::GetDurationMs()
     {
@@ -1165,11 +1123,7 @@ namespace
             pitch = -PITCH_MAX;
         else if (pitch > PITCH_MAX)
             pitch = PITCH_MAX;
-        double const adjusted = (double)result /
-            pow(2.0, (double)pitch * (double)0.01f);
-        // ftol's low dword of a signed 64-bit truncation.
-        result = (unsigned long)FtolLow32(adjusted);
-        return result;
+        return (unsigned long)(result / pow(2.0, (double)pitch * 0.01f));
     }
 
     // Looping -> not finished. No archetype, or no DALib::g_Sound for a SOURCE_PLAYED source ->
@@ -1221,15 +1175,8 @@ namespace
     {
         if (m_Arch != nullptr)
         {
-            int const archDB = m_Arch->GetAttenuation();
-            float sourceDB = m_AttenuationDB;
-            // This sum is rounded to float; the following category sum stays in x87.
-            const float combinedDB = (float)((double)archDB + sourceDB);
-            double base = 0.0;
-            double modeDB = 0.0;
-            SourceCategoryDB(this, &base, &modeDB);
-            // The sum stays in the x87 register; "<=" is false for NaN.
-            if (base + modeDB + combinedDB <= SILENCE_DB)
+            float const totalDB = m_Arch->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
+            if (totalDB <= SILENCE_DB)
             {
                 m_MixerScale = MIXER_NO_SCORE;
                 return;
@@ -1244,115 +1191,56 @@ namespace
 
         Vector pos;
         GetPosition(&pos);
-        // No intermediate float stores; Z squared, Y squared, then X squared.
-        const float distSq = (listener->z - pos.z) * (listener->z - pos.z) +
-                             (listener->y - pos.y) * (listener->y - pos.y) +
-                             (listener->x - pos.x) * (listener->x - pos.x);
+        Vector const offset = *listener - pos;
+        float const distSq = Dot(offset, offset);
 
         float maxRange;
-        if (GetMaxDistance(&maxRange) == GR_OK)
+        if (GetMaxDistance(&maxRange) == GR_OK && maxRange * maxRange < distSq)
         {
-            // The square stays in the x87 register.
-            if (maxRange * maxRange < distSq)
-            {
-                m_MixerScale = MIXER_NO_SCORE;
-                return;
-            }
+            m_MixerScale = MIXER_NO_SCORE;
+            return;
         }
 
         float minRange;
         if (GetMinDistance(&minRange) != GR_OK)
             minRange = 1.f;
-        unsigned bits = BitCast<unsigned>(distSq);
-        bits = FAST_INV_SQRT_SEED - ((bits >> 1) | (bits & FLOAT_SIGN_BIT));
-        float guess = BitCast<float>(bits);
-        float const half = 0.5f;
-        float const threeHalves = 1.5f;
-        double const ten = 10.0;
-        float score;
-        // A float inverse-sqrt intermediate or libm log10 changes the final rounding.
-        __asm
-        {
-            fld minRange
-            fld guess
-            fmul guess
-            fmul distSq
-            fmul half
-            fsubr threeHalves
-            fmul guess
-            fmul st(0), st(1)
-            fldlg2
-            fxch st(1)
-            fyl2x
-            fmul ten
-            fstp st(1)
-            fstp score
-        }
-        m_MixerScale = score;
+        float const guess = BitCast<float>(FAST_INV_SQRT_SEED - (BitCast<int>(distSq) >> 1));
+        float const inverseDistance = (1.5f - guess * guess * distSq * 0.5f) * guess;
+        m_MixerScale = 10.0f * log10f(minRange * inverseDistance);
     }
 
-    // Push a streamed source's volume to its stream. Nothing while the handle is 0 (only 0 is
-    // tested here) or the archetype is null. The sum is GetAttenuation's, computed inline and
-    // not clamped to [-96, 0]: the category term (master [+ duck]) + mode, + the archetype's
-    // attenuation, + m_AttenuationDB (read before the archetype call), all on the x87, times
-    // 100.0 and stored as a float. Below -9600 it is -9999, above 0 it is 0, otherwise ftol (NaN
-    // takes ftol). Then IStreamer2::SetVolume.
+    // Push a streamed source's volume to its stream, in hundredths of a dB. Nothing while the
+    // handle is 0 (only 0 is tested here) or the archetype is null. The sum is GetAttenuation's,
+    // not clamped to [-96, 0].
     // Retail: 0x0042a420
     void CStreamedSource::ApplyVolume()
     {
         if (m_StreamHandle == nullptr)
             return;
-        float const sourceDB = m_AttenuationDB;
         if (GetArch() == nullptr)
             return;
-        double const archDB = (double)GetArch()->GetAttenuation();
-        double base = 0.0;
-        double modeDB = 0.0;
-        SourceCategoryDB(this, &base, &modeDB);
-        double const sum = ((base + modeDB) + archDB) + (double)sourceDB;
-        float const hundredths = (float)(sum * 100.0);
+        float const totalDB = GetArch()->GetAttenuation() + m_AttenuationDB + SourceCategoryDB(this);
+        float const hundredths = totalDB * 100.0f;
         long volume = 0;
         if (hundredths < STREAM_VOLUME_FLOOR)
             volume = STREAM_VOLUME_SILENT;
         else if (hundredths > 0.f)
             volume = 0;
         else
-            volume = FtolLow32(hundredths);
+            volume = (long)hundredths;
         DALib::g_Streamer->SetVolume(m_StreamHandle, volume);
     }
 
-    // Score before fading. An expired or unordered timer takes the target immediately.
-    // Otherwise blend in power ratios using the unrounded time left.
+    // Score before fading.
     // Retail: 0x0042a6b0
     bool __thiscall CStreamedSource::Update(const Vector* listener, float deltaSeconds)
     {
         ComputeMixerScore(listener);
         if (IsFinished())
             return false;
-        float const fromDB = m_AttenuationDB;
-        float const toDB = m_FadeTargetDB;
-        if (!(m_FadeTime < 0.f))
-        {
-            double const newFade =
-                (double)m_FadeTime - (double)deltaSeconds;
-            m_FadeTime = (float)newFade;
-            double result = 0.0;
-            if (!(newFade > 0.0))
-            {
-                m_FadeTime = NO_FADE_TIME;
-                result = (double)toDB;
-            }
-            else
-            {
-                result = DBBlend(fromDB, toDB, deltaSeconds, newFade);
-            }
-            if (result < SILENCE_DB)
-                m_AttenuationDB = SILENCE_DB;
-            else if (result > 0.0)
-                m_AttenuationDB = 0.f;
-            else
-                m_AttenuationDB = (float)result;
-        }
+        float fadedDB;
+        if (ClientSoundFadeDB(m_AttenuationDB, m_FadeTargetDB, deltaSeconds, &m_FadeTime, &fadedDB))
+            m_AttenuationDB = std::clamp(fadedDB, SILENCE_DB, 0.0f);
         ApplyVolume();
         return true;
     }
@@ -2223,9 +2111,7 @@ void CThrusterSoundSource::Tick()
 
     // Every functioning thruster that could thrust (the ship's equip-FX wrapper list, equipment
     // type exactly EQUIP_TYPE_THRUSTER) adds its thrust and its connection position.
-    float sumX = 0.0f;
-    float sumY = 0.0f;
-    float sumZ = 0.0f;
+    Vector positionSum = {0.0f, 0.0f, 0.0f};
     float sumThrust = 0.0f;
     int count = 0;
     for (CClientEquip* const wrapper : m_Ship->EquipFX)
@@ -2238,46 +2124,37 @@ void CThrusterSoundSource::Tick()
         CEThruster* const thruster = static_cast<CEThruster*>(equip);
         if (!thruster->CouldThrust())
             continue;
-        float const thrust = thruster->GetThrust();
         Vector where;
         equip->GetConnectionPosition(&where, nullptr);
         ++count;
-        sumX = where.x + sumX;
-        sumY = sumY + where.y;
-        sumZ = sumZ + where.z;
-        sumThrust = thrust + sumThrust;
+        positionSum += where;
+        sumThrust += thruster->GetThrust();
     }
 
-    // Nothing thrusting (NaN sum included): stop when playing.
-    if (count == 0 || !(sumThrust > 0.0f))
+    // Nothing thrusting: stop when playing.
+    if (count == 0 || sumThrust <= 0.0f)
     {
         if (IsActive() != 0)
             Stop();
         return;
     }
 
-    // 1/count stays on the FPU.
-    double const invCount = 1.0 / (double)count;
-    m_ThrusterPosition.x = (float)((double)sumX * invCount);
-    m_ThrusterPosition.y = (float)((double)sumY * invCount);
-    m_ThrusterPosition.z = (float)((double)sumZ * invCount);
+    m_ThrusterPosition = positionSum * (1.0f / count);
 
     if (IsActive() == 0)
         Start(CurrentArch(), 0);
 
     // The level: a linear ramp between g_MinVolumeForce and g_MaxVolumeForce, then
     // 10*log10(level*0.8 + 0.2) dB.
-    double level = 0.0;
+    float const rampLength = ThrusterEquipConsts::g_MaxVolumeForce - ThrusterEquipConsts::g_MinVolumeForce;
+    float level;
     if (sumThrust < ThrusterEquipConsts::g_MinVolumeForce)
-        level = 0.0;
+        level = 0.0f;
     else if (sumThrust > ThrusterEquipConsts::g_MaxVolumeForce)
-        level = 1.0;
+        level = 1.0f;
     else
-        level = ((double)sumThrust -
-                 (double)ThrusterEquipConsts::g_MinVolumeForce) /
-                ((double)ThrusterEquipConsts::g_MaxVolumeForce -
-                 (double)ThrusterEquipConsts::g_MinVolumeForce);
-    SetAttenuation((float)(log10(level * 0.8 + 0.2) * 10.0));
+        level = (sumThrust - ThrusterEquipConsts::g_MinVolumeForce) / rampLength;
+    SetAttenuation(10.0f * log10f(level * 0.8f + 0.2f));
 
     // The player's own character in the first-person camera hears the interior sound.
     if (m_Ship->GetID() == GetPlayerCharacterID() && IsFirstPersonCameraCurrent())
@@ -2345,27 +2222,18 @@ int LoadClientSoundArchINI(char const* fullPath, bool force)
             }
             else
             {
-                // The attenuation (signed low byte of Flags) clamped to [-96, 0]; an unordered
-                // compare keeps the value.
-                double const atten =
-                    (double)(signed char)(scratch.Flags & SOUND_ARCH_ATTENUATION_MASK);
-                float clamped;
-                if (atten > 0.0)
-                    clamped = 0.0f;
-                else if (atten < SILENCE_DB)
-                    clamped = SILENCE_DB;
-                else
-                    clamped = (float)atten;
-                if (!((double)clamped == atten))
+                // The attenuation (signed low byte of Flags) clamped to [-96, 0].
+                int const atten = (signed char)(scratch.Flags & SOUND_ARCH_ATTENUATION_MASK);
+                int const clamped = std::clamp(atten, (int)SILENCE_DB, 0);
+                if (clamped != atten)
                 {
                     g_Fdump(FDUMP_WARNING,
                           "%s(%d) : *** WARNING: sound \"%s\" has attenuation out of valid range "
                           "(0, -96)\n",
                           __FILE__, __LINE__, TextOrEmpty(scratch.GetFile()));
                 }
-                int const clampedInt = (int)clamped;
                 scratch.Flags = (scratch.Flags & ~SOUND_ARCH_ATTENUATION_MASK) |
-                                ((unsigned)clampedInt & SOUND_ARCH_ATTENUATION_MASK);
+                                ((unsigned)clamped & SOUND_ARCH_ATTENUATION_MASK);
 
                 if (scratch.GetStoredRangeMin() < 0.0f)
                 {
@@ -2711,9 +2579,9 @@ namespace
         float downTime = 0.f;
         GetClientDuckingConfig(&downBy, &downTime, nullptr);
         float target = targetDB;
-        if ((double)targetDB > DUCKING_CONFIG_THRESHOLD)
+        if (targetDB > DUCKING_CONFIG_THRESHOLD)
             target = downBy;
-        if ((double)rate > DUCKING_CONFIG_THRESHOLD)
+        if (rate > DUCKING_CONFIG_THRESHOLD)
         {
             source->SetFadeTime(downTime);
             source->SetFadeTargetDB(target);
@@ -2721,7 +2589,7 @@ namespace
         }
         float current = 0.f;
         source->GetAttenuation(&current);
-        source->SetFade(target, (float)fabs((target - current) / rate));
+        source->SetFade(target, fabsf((target - current) / rate));
     }
 } // namespace
 
@@ -2825,24 +2693,9 @@ void SetClientSoundListenerObject(ICamera* cameraOrNull)
 // Helpers local to this file.
 namespace
 {
-    // An expired or unordered timer takes the target immediately. The blend uses
-    // the time left rounded to float, unlike the streamed source fade.
     void UpdateDuckingFade(float deltaSeconds)
     {
-        if (s_DuckTimer < 0.f)
-            return;
-        double const newTimer = (double)s_DuckTimer - (double)deltaSeconds;
-        s_DuckTimer = (float)newTimer;
-        if (!(newTimer > 0.0))
-        {
-            s_DuckTimer = NO_FADE_TIME;
-            s_DuckCurrentDB = s_DuckTargetDB;
-        }
-        else
-        {
-            s_DuckCurrentDB = (float)DBBlend(s_DuckCurrentDB, s_DuckTargetDB, deltaSeconds,
-                                             (double)s_DuckTimer);
-        }
+        ClientSoundFadeDB(s_DuckCurrentDB, s_DuckTargetDB, deltaSeconds, &s_DuckTimer, &s_DuckCurrentDB);
     }
 
     // The listener. s_MixerListener is zero until first written. The velocity comes from
@@ -3032,17 +2885,14 @@ namespace
 {
     // The slider value at SILENCE_DB, about 2^-9.6.
     const float SILENCE_LINEAR_RATIO = 0.0012886f;
-    // 10 / ln 2: ln(x) times this is 10 * log2(x).
-    const double LN_TO_TEN_LOG2 = 14.426950454711914;
 
     // The shared body of the audio_* option callbacks: a 0..1 slider becomes 10*log2(x),
     // floored at SILENCE_DB (the threshold approximates 2^-9.6).
     float LinearToOptionDB(float linear)
     {
-        // Unordered takes SILENCE_DB too.
-        if (!(linear > SILENCE_LINEAR_RATIO))
+        if (linear <= SILENCE_LINEAR_RATIO)
             return SILENCE_DB;
-        return (float)(log((double)linear) * LN_TO_TEN_LOG2);
+        return 10.0f * log2f(linear);
     }
 } // namespace
 
@@ -3139,28 +2989,19 @@ bool ClientSoundFadeDB(float fromDB, float toDB, float dt, float* remaining, flo
     if (*remaining < 0.0f)
         return false;
 
-    // Stored as a float, the x87 value kept for the test.
-    double const newRemaining = (double)(*remaining) - (double)dt;
-    *remaining = (float)newRemaining;
-    if (!(newRemaining > 0.0))
+    *remaining -= dt;
+    // Also when the time is NaN, from a fade of 0 dB at the rate 0 (FadeBackgroundSource).
+    if (!(*remaining > 0.0f))
     {
         *remaining = NO_FADE_TIME;
         *outDB = toDB;
         return true;
     }
 
-    double const k = (double)DB_TO_LN_POWER;
-    double const from = exp((double)fromDB * k);
-    double const to = exp((double)toDB * k);
-    double const linear =
-        from + (to - from) * ((double)dt / (newRemaining + (double)dt));
-
-    // NaN takes SILENCE_DB too.
-    if (!(linear > (double)SILENCE_POWER_RATIO))
-    {
-        *outDB = SILENCE_DB;
-        return true;
-    }
-    *outDB = (float)(log10(linear) * 10.0);
+    // Double, because the powers of the two ends can be nine orders of magnitude apart.
+    double const from = exp(fromDB * DB_TO_LN_POWER);
+    double const to = exp(toDB * DB_TO_LN_POWER);
+    double const power = from + (to - from) * (dt / (*remaining + dt));
+    *outDB = power > SILENCE_POWER_RATIO ? (float)(10.0 * log10(power)) : SILENCE_DB;
     return true;
 }
