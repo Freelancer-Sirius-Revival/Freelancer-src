@@ -30,7 +30,6 @@ public:
     unsigned long DACOM_API ConnectHardpoints(InstanceIndex instA, NameKey const* keyA, InstanceIndex instB,
                                               NameKey const* keyB) override;
     char const* DACOM_API FindHardpoint(ArchetypeIndex handle, unsigned long const* crc) override;
-    // IEngineComponent.
     int DACOM_API Initialize() override;
     int DACOM_API CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem) override;
     int DACOM_API DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype) override;

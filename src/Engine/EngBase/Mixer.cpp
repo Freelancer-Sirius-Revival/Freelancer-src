@@ -18,24 +18,22 @@ namespace
 static_assert(sizeof(Quaternion) == 4 * sizeof(float), "quaternion transport is four floats");
 static_assert(sizeof(Matrix) == 9 * sizeof(float), "matrix transport is nine floats");
 
-// 3.14159 / 255.
+// Pi / 255, with 3.14159 for pi.
 const double MIXER_EASE_STEP = 0x1.93B352540C735p-7;
 
 constexpr int MIXER_EASE_COUNT = 256;
 constexpr int MIXER_EASE_LAST = MIXER_EASE_COUNT - 1;
 
-// The ease table and its ready byte.
 float s_MixerEaseTable[MIXER_EASE_COUNT];
 bool s_MixerEaseReady = false;
 
-// Truncation to a 64-bit integer; returns the low 32 bits.
 long MixerFtol(double value)
 {
     return (long)((long long)value);
 }
 
 
-// The ease table, built on first use, indexed without a range check.
+// Built at the first call. The index must be below MIXER_EASE_COUNT.
 // Retail: 0x0661d050
 float MixerEase(long index)
 {
@@ -52,7 +50,6 @@ float MixerEase(long index)
     return s_MixerEaseTable[index];
 }
 
-// Both quaternions go through locals before the slerp.
 // Retail: 0x0661d510
 void MixerSlerpQuat(float* out, const float* a, const float* b, float t)
 {
@@ -64,7 +61,7 @@ void MixerSlerpQuat(float* out, const float* a, const float* b, float t)
     std::memcpy(out, &result, sizeof(result));
 }
 
-// Call Function on every overlay in the mixer list of an object-bound channel.
+// Calls the function for every overlay in the list of an object channel.
 template<typename FunctionType>
 void ForEachObjectOverlay(MixerDescMap* inner, CTypedChannel* typed, FunctionType function)
 {
@@ -80,7 +77,7 @@ void ForEachObjectOverlay(MixerDescMap* inner, CTypedChannel* typed, FunctionTyp
     }
 }
 
-// Sets CHANNEL_STATE_AT_END in PlayFlags on a leaf that is about to be dropped.
+// Tells the channel of a leaf that it has left the mixer.
 void MixerMarkDropped(CMixerNode* node)
 {
     if (node->Type == CMixerNode::LEAF_NODE)
@@ -88,7 +85,6 @@ void MixerMarkDropped(CMixerNode* node)
 }
 } // namespace
 
-// Tail append, used by MixerBlendAttach and MixerWalkPlayback.
 void MixerList::Append(CMixerNode* node)
 {
     CMixerNode* tail = Tail;
@@ -102,8 +98,7 @@ void MixerList::Append(CMixerNode* node)
     Count += 1;
 }
 
-// Insert before Where, used by MixerWalkPlayback and MixerUnbindTyped. A null Where makes the
-// node the tail.
+// Without where the node becomes the tail.
 void MixerList::InsertBefore(CMixerNode* where, CMixerNode* node)
 {
     CMixerNode* before = nullptr;
@@ -126,14 +121,13 @@ void MixerList::InsertBefore(CMixerNode* where, CMixerNode* node)
     Count += 1;
 }
 
-// The stack grows with the list (docs/deviations.md, guards).
 // Retail: 0x0661d0b0
 void MixerStack::Push(CMixerNode* node)
 {
     m_Nodes.push_back(node);
 }
 
-// 0 when empty.
+// Null when the stack is empty.
 // Retail: 0x0661d0d0
 CMixerNode* MixerStack::Pop()
 {
@@ -144,7 +138,6 @@ CMixerNode* MixerStack::Pop()
     return node;
 }
 
-// Pop, then the node's Evaluate on this stack.
 // Retail: 0x0661d0f0
 void MixerStack::Evaluate(float* out)
 {
@@ -154,18 +147,12 @@ void MixerStack::Evaluate(float* out)
     node->Evaluate(out, this);
 }
 
-// ---------------------------------------------------------------------------------------------
-// Node methods
-// ---------------------------------------------------------------------------------------------
-
-// CTypedChannel::Tick.
 // Retail: 0x0661d110
 bool CMixerLeaf::Tick(float dt)
 {
     return Typed->Tick(dt) == 1;
 }
 
-// CTypedChannel::CopySampled. The stack argument is not read.
 // Retail: 0x0661d120
 void CMixerLeaf::Evaluate(float* out, MixerStack* stack)
 {
@@ -173,7 +160,6 @@ void CMixerLeaf::Evaluate(float* out, MixerStack* stack)
     Typed->CopySampled(out);
 }
 
-// CTypedChannel::Step.
 // Retail: 0x06616410
 Vector* CMixerLeaf::SampleDisplacement(Vector* out, float dt)
 {
@@ -181,8 +167,6 @@ Vector* CMixerLeaf::SampleDisplacement(Vector* out, float dt)
     return out;
 }
 
-// The unrounded sum is compared; "less" and unordered answer 0, so only
-// Sum >= Duration answers 1.
 // Retail: 0x0661d130
 bool CMixerBlend::Tick(float dt)
 {
@@ -191,8 +175,8 @@ bool CMixerBlend::Tick(float dt)
     return sum >= (double)Duration;
 }
 
-// Pop the newer input first but evaluate the older one first. If either input is a
-// leaf, its channel interpolates the two values.
+// The newer input is on top of the stack, but the older one is evaluated first. If one of them is a
+// leaf, its channel interpolates the values.
 // Retail: 0x0661d160
 void CMixerBlend::Evaluate(float* out, MixerStack* stack)
 {
@@ -203,7 +187,7 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
     left->Evaluate(leftValue, stack);
     right->Evaluate(rightValue, stack);
 
-    // "Equal", "less" and unordered all keep 0xFF; only Duration > 0 computes an index.
+    // A blend without a duration shows only the newer value.
     long weightIndex = MIXER_EASE_LAST;
     if (Duration > 0.0f)
     {
@@ -211,7 +195,6 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
     }
     const float weight = MixerEase(weightIndex);
 
-    // The right-hand node if it is a leaf, else the left-hand one if that is.
     CMixerNode* leaf = nullptr;
     if (right->Type == CMixerNode::LEAF_NODE)
         leaf = right;
@@ -227,15 +210,14 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
         return;
     }
 
-    // Two overlays, switched on the left one's value count.
     if (left->Type != CMixerNode::OVERLAY_NODE || right->Type != CMixerNode::OVERLAY_NODE)
         return;
     BlendOverlays(out, static_cast<const CMixerOverlay*>(left),
                   static_cast<const CMixerOverlay*>(right), weight);
 }
 
-// Replaces the position in Out by the pose curve at Time. One axis of the interpolated result
-// survives, picked by the channel's LoopFlags bits 3/4/5.
+// Replaces the position in out by the pose curve. With one of the LOOP_FLAG_POSE_AXIS bits, that
+// axis keeps its interpolated value.
 void CMixerBlend::ApplyPoseCurve(float* out, unsigned long axis) const
 {
     float kept = 0.0f;
@@ -246,8 +228,6 @@ void CMixerBlend::ApplyPoseCurve(float* out, unsigned long axis) const
     else if ((axis & LOOP_FLAG_POSE_AXIS_Z) != 0)
         kept = out[2];
 
-    // The float/double split keeps the rounding points: float locals are rounded to
-    // float, double ones stay in double.
     const double inv = (double)InvDuration;
     const double now = (double)Time;
     const double ctrl0 = (double)PoseCtrl.x * 0.5;
@@ -268,7 +248,6 @@ void CMixerBlend::ApplyPoseCurve(float* out, unsigned long axis) const
     out[1] = (float)(pos1 + PoseStart.y);
     out[2] = (float)((double)pos2 + PoseStart.z);
 
-    // Put the kept axis back. With none of the three bits set it is discarded.
     if ((axis & LOOP_FLAG_POSE_AXIS_X) != 0)
         out[0] = kept;
     else if ((axis & LOOP_FLAG_POSE_AXIS_Y) != 0)
@@ -277,7 +256,7 @@ void CMixerBlend::ApplyPoseCurve(float* out, unsigned long axis) const
         out[2] = kept;
 }
 
-// Blends two overlays by Weight, switched on the left one's value count.
+// The left overlay's number of values decides the kind of blend.
 void CMixerBlend::BlendOverlays(float* out, const CMixerOverlay* leftOverlay,
                                 const CMixerOverlay* rightOverlay, float weight)
 {
@@ -312,12 +291,11 @@ void CMixerBlend::BlendOverlays(float* out, const CMixerOverlay* leftOverlay,
     case MIX_KIND_POS_QUAT:
         MixerBlendPosQuat(out, leftOverlay->GetValues(), rightOverlay->GetValues(), weight);
         break;
-    default:                                                     // 2, 5, 6 and out of range
+    default:                                                     // no blend for other numbers of values
         break;
     }
 }
 
-// Forwards to the predecessor.
 // Retail: 0x066156d0
 Vector* CMixerBlend::SampleDisplacement(Vector* out, float dt)
 {
@@ -325,12 +303,10 @@ Vector* CMixerBlend::SampleDisplacement(Vector* out, float dt)
     return out;
 }
 
-// Convert the two displacements to a starting velocity and a change in velocity.
 void CMixerBlend::SetPoseCurve(const Vector* rate, const Vector& predicted)
 {
     PoseRate = *rate;
 
-    // scaled1 and scaled2 are rounded to float; component 0 stays in double.
     const double inv = (double)InvDuration;
     PoseRate.x = (float)(inv * PoseRate.x);
     PoseRate.y = (float)(inv * PoseRate.y);
@@ -342,7 +318,7 @@ void CMixerBlend::SetPoseCurve(const Vector* rate, const Vector& predicted)
     PoseCtrl.z = (float)((double)scaled2 - PoseRate.z);
 }
 
-// Capture the joint parameters or object pose to use as a fixed blend input.
+// Stores the target's current joint parameters or pose.
 // Retail: 0x0661d5b0
 CMixerOverlay::CMixerOverlay(const ChannelBinding* desc)
     : CMixerNode(OVERLAY_NODE)
@@ -357,7 +333,7 @@ CMixerOverlay::CMixerOverlay(const ChannelBinding* desc)
         }
         else
         {
-            // A detached instance has no joint parameters to copy during a blend.
+            // An instance without a parent has no joint parameters.
             m_Count = 0;
         }
         return;
@@ -380,7 +356,6 @@ CMixerOverlay::CMixerOverlay(const ChannelBinding* desc)
     m_Count = 0;
 }
 
-// Returns 0.
 // Retail: 0x0661d700
 bool CMixerOverlay::Tick(float dt)
 {
@@ -388,7 +363,6 @@ bool CMixerOverlay::Tick(float dt)
     return false;
 }
 
-// Copies m_Count floats from m_Values.
 // Retail: 0x0661d710
 void CMixerOverlay::Evaluate(float* out, MixerStack* stack)
 {
@@ -397,7 +371,6 @@ void CMixerOverlay::Evaluate(float* out, MixerStack* stack)
         std::memcpy(out, m_Values, m_Count * sizeof(float));
 }
 
-// Zero three floats.
 // Retail: 0x06612170
 Vector* CMixerOverlay::SampleDisplacement(Vector* out, float dt)
 {
@@ -406,7 +379,6 @@ Vector* CMixerOverlay::SampleDisplacement(Vector* out, float dt)
     return out;
 }
 
-// Kind and Instance compare signed, Sink unsigned.
 // Retail: 0x06612b20
 bool AnimBindLess::operator()(const ChannelBinding& left, const ChannelBinding& right) const
 {
@@ -418,10 +390,6 @@ bool AnimBindLess::operator()(const ChannelBinding& left, const ChannelBinding& 
         return (size_t)left.Sink < (size_t)right.Sink;
     return false;
 }
-
-// ---------------------------------------------------------------------------------------------
-// List primitives
-// ---------------------------------------------------------------------------------------------
 
 // Retail: 0x06617220
 void MixerList::Unlink(CMixerNode* node)
@@ -444,7 +412,6 @@ void MixerList::Remove(CMixerNode* node)
     delete node;
 }
 
-// The head is read once, then each successor is taken before its node goes.
 // Retail: 0x066172c0
 void MixerList::FreeList()
 {
@@ -457,8 +424,8 @@ void MixerList::FreeList()
     }
 }
 
-// Drop the blend, what it was fading from and, with OuterFlag, what it was fading
-// to. A blend two back is unwound the same way, recursively.
+// Removes the blend, what it faded from and, with outerFlag, what it faded to. An earlier blend is
+// dissolved in the same way.
 // Retail: 0x066156f0
 void MixerList::UnlinkParentBlend(CMixerNode* node, bool outerFlag)
 {
@@ -493,11 +460,6 @@ void MixerList::DropOutgoing(CMixerNode* outer)
     Remove(outer);
 }
 
-// ---------------------------------------------------------------------------------------------
-// Maps
-// ---------------------------------------------------------------------------------------------
-
-// lower_bound on the signed key plus the equality check; null on a miss.
 // Retail: 0x06614f70
 MixerDescMap* CAnimationObject::MixerFindKey(long key)
 {
@@ -507,14 +469,12 @@ MixerDescMap* CAnimationObject::MixerFindKey(long key)
     return &it->second;
 }
 
-// Find-or-insert, returns the inner map.
 // Retail: 0x06614e20
 MixerDescMap* CAnimationObject::MixerFindOrAddKey(long key)
 {
     return &m_Mixers[key];
 }
 
-// Every mixer list is freed; the map itself goes with the object.
 void CAnimationObject::MixerDestroyAll()
 {
     MixerKeyMap::iterator outer = m_Mixers.begin();
@@ -530,11 +490,10 @@ void CAnimationObject::MixerDestroyAll()
     }
 }
 
-// The parts of MixerWalkPlayback.
 namespace
 {
-    // A finished blend: with MIXER_FLAG_POSE the leaf before it takes the instance's position as
-    // its overlay; with MIXER_FLAG_DROP_OUTGOING what it faded from goes; then the blend goes.
+    // With MIXER_FLAG_POSE the leaf before the blend takes over the instance's position. With
+    // MIXER_FLAG_DROP_OUTGOING what the blend faded from is removed. Then the blend is removed.
     void FinishBlend(const ChannelBinding* desc, MixerList* list, CMixerBlend* blend)
     {
         if ((blend->Flags & MIXER_FLAG_POSE) != 0)
@@ -548,9 +507,9 @@ namespace
         list->Remove(blend);
     }
 
-    // A finished leaf. One that a blend still reads applies its archetype value and stays;
-    // one followed by other nodes goes. The tail leaf alone in the list is flagged for
-    // removal after the evaluation; a tail leaf after other nodes gets a blend back to them.
+    // A leaf that a blend still reads stays with its last value; a leaf before other nodes is
+    // removed. The only leaf of a list is removed after the evaluation. The last of several leaves
+    // blends back to the nodes before it.
     void FinishLeaf(MixerList* list, CMixerLeaf* leaf)
     {
         CMixerNode* next = leaf->Next;
@@ -569,7 +528,6 @@ namespace
             leaf->Remove = true;
             return;
         }
-        // A blend back from this leaf to what precedes it.
         CMixerBlend* back = new CMixerBlend(list->BlendDuration, MIXER_FLAG_DROP_OUTGOING);
         leaf->Typed->ApplyFromArchetype();
         list->Unlink(leaf);
@@ -577,7 +535,6 @@ namespace
         list->Append(back);
     }
 
-    // Evaluates the list head to tail and writes the result to the joint or the object.
     void WriteMixedValue(const ChannelBinding* desc, MixerList* list)
     {
         MixerStack stack;
@@ -625,12 +582,12 @@ void MixerList::RemoveFlagged()
     }
 }
 
-// Ticks every node of one bind key's list, finishes the blends and leaves that complete, writes
-// the mixed value and drops the flagged nodes.
+// Advances all nodes of the list, finishes blends and leaves that end, writes the mixed value and
+// removes the flagged nodes.
 // Retail: 0x066152d0
 void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* list, float dt)
 {
-    // The ticks may restructure the list, so they run over a copy of its nodes.
+    // The nodes can change the list while they are advanced, so the loop runs over a copy.
     const std::vector<CMixerNode*> nodes = list->Snapshot();
     for (CMixerNode* node : nodes)
     {
@@ -645,10 +602,8 @@ void CAnimationObject::MixerWalkPlayback(const ChannelBinding* desc, MixerList* 
     list->RemoveFlagged();
 }
 
-// The parts of MixerBlendAttach.
 namespace
 {
-    // Every node is marked as dropped, then the list is freed.
     void ClearList(MixerList* list)
     {
         for (CMixerNode* walk = list->Head; walk != nullptr; walk = walk->Next)
@@ -656,9 +611,9 @@ namespace
         list->FreeList();
     }
 
-    // Appends the leaf and a blend to it over Duration. The blend fades from the list's tail,
-    // or from an overlay of the target's current value when the list is empty. Object
-    // bindings with a pose axis in Flags carry the instance's position through the blend.
+    // Appends the leaf and a blend to it. The blend fades from the last node, or, in an empty
+    // list, from an overlay with the target's current value. With a pose axis in flags, an object
+    // keeps moving through the blend.
     void AttachBlend(const ChannelBinding* key, MixerList* list, CTypedChannel* typed,
                      float duration, unsigned long flags)
     {
@@ -695,7 +650,6 @@ namespace
     }
 } // namespace
 
-// The list of the channel's binding under its mixer key, created empty when missing.
 MixerDescMap::iterator CAnimationObject::FindOrAddList(CTypedChannel* typed)
 {
     MixerDescMap* inner = MixerFindOrAddKey(typed->MixerKey());
@@ -703,7 +657,6 @@ MixerDescMap::iterator CAnimationObject::FindOrAddList(CTypedChannel* typed)
     MixerDescMap::iterator entry = inner->find(*desc);
     if (entry == inner->end())
     {
-        // The list's BlendDuration starts at 0.
         MixerList empty;
         empty.Reset();
         entry = inner->insert(MixerDescMap::value_type(*desc, empty)).first;
@@ -711,8 +664,7 @@ MixerDescMap::iterator CAnimationObject::FindOrAddList(CTypedChannel* typed)
     return entry;
 }
 
-// Attach a channel once per target. A positive duration blends from the previous
-// value. Otherwise the new leaf replaces the list.
+// A channel is attached only once. Without a duration the new leaf replaces the whole list.
 // Retail: 0x06616090
 void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, unsigned long flags)
 {
@@ -721,7 +673,6 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     if (list->FindLeaf(typed) != nullptr)
         return;
 
-    // "Equal", "less" and unordered skip the blend; only Duration > 0 blends.
     if (duration > 0.0f)
     {
         AttachBlend(&entry->first, list, typed, duration, flags);
@@ -731,7 +682,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     list->Append(new CMixerLeaf(typed));
 }
 
-// Remove a channel while preserving the pose needed by any later blend.
+// A later blend that uses the channel gets an overlay with the current value instead.
 // Retail: 0x06615ec0
 void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
 {
@@ -749,15 +700,15 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
         CMixerNode* after = leaf->Next;
         if (after != nullptr && after->Next != nullptr && after->Next->Type == CMixerNode::BLEND_NODE)
         {
-            // The leaf is what a later blend fades FROM. Freeze its value in an overlay where
-            // the leaf was and let that blend drop the overlay when done.
+            // A later blend fades from this leaf. The overlay takes its place until that blend
+            // ends.
             CMixerOverlay* overlay = new CMixerOverlay(&entry->first);
             list->InsertBefore(leaf->Next, overlay);
             static_cast<CMixerBlend*>(after->Next)->Flags |= MIXER_FLAG_DROP_OUTGOING;
         }
         else if (after != nullptr && after->Type == CMixerNode::BLEND_NODE)
         {
-            // The leaf is what After fades TO.
+            // The blend after it fades to this leaf.
             CMixerNode* afterNext = after->Next;
             if (afterNext != nullptr && afterNext->Next != nullptr && afterNext->Next->Type == CMixerNode::BLEND_NODE)
             {
@@ -774,7 +725,7 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
         inner->erase(entry);
 }
 
-// MixerWalkPlayback on every list of one bind key; lists that emptied are erased.
+// Removes the lists that became empty.
 void CAnimationObject::WalkDescMap(MixerDescMap* inner, float dt)
 {
     MixerDescMap::iterator entry = inner->begin();
@@ -788,8 +739,8 @@ void CAnimationObject::WalkDescMap(MixerDescMap* inner, float dt)
     }
 }
 
-// Walk every mixer list under one bind key -- a playback's root, or the cookie an IChannel
-// caller bound with. Not a playback id.
+// The key is the root instance of a playback, or the mixer key that IChannel was given. It is not a
+// playback id.
 // Retail: 0x06616800
 void DACOM_API CAnimationObject::MixerWalk(unsigned long keyValue, float dt)
 {
@@ -804,11 +755,10 @@ void DACOM_API CAnimationObject::MixerWalk(unsigned long keyValue, float dt)
         m_Mixers.erase(key);
 }
 
-// Every mixer list, then every playing channel no mixer leaf ticked.
 // Retail: 0x066157f0
 unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
 {
-    // Mixer leaves mark the channels they tick. The standalone pass skips these channels.
+    // Mixer leaves mark the channels they advance; the loop over the other channels skips those.
     TypedChannelSet::iterator channel = m_Channels.begin();
     while (channel != m_Channels.end())
     {
@@ -816,7 +766,7 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
         ++channel;
     }
 
-    // Walk every list; drop lists that emptied, then roots with no lists left.
+    // Removes empty lists, then roots without lists.
     MixerKeyMap::iterator outer = m_Mixers.begin();
     while (outer != m_Mixers.end())
     {
@@ -827,8 +777,7 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
             ++outer;
     }
 
-    // Tick every playing channel no mixer leaf ticked; a channel that runs out stops playing
-    // and leaves its mixer.
+    // A channel outside the mixer that reaches its end stops and leaves its mixer.
     channel = m_Channels.begin();
     while (channel != m_Channels.end())
     {
@@ -846,7 +795,7 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
     return 0;
 }
 
-// Set the position on the channels and on every matching object overlay.
+// Changes the channels and the overlays of the same objects.
 // Retail: 0x06612a70
 void AnimPlayback::WriteOverlayPos(const Vector* pos, MixerDescMap* inner)
 {
@@ -860,8 +809,6 @@ void AnimPlayback::WriteOverlayPos(const Vector* pos, MixerDescMap* inner)
     }
 }
 
-// The orientation goes to the channels as the matrix it came in as and to the
-// overlays as a quaternion, converted once up front.
 // Retail: 0x06612b80
 void AnimPlayback::WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner)
 {
@@ -876,7 +823,6 @@ void AnimPlayback::WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner)
     }
 }
 
-// Offset both the channels and the saved poses of their object overlays.
 // Retail: 0x06612c60
 void AnimPlayback::AddOverlayPos(const Vector* delta, MixerDescMap* inner)
 {

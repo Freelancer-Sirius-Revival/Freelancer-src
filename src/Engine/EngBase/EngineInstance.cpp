@@ -20,7 +20,7 @@
 #include <map>
 #include <new>
 
-// The instance pool; instance ids are addresses of its blocks.
+// An instance id is the address of a block of this pool.
 EngBaseFreeList g_InstancePool = {sizeof(EngineInstance), nullptr, FREE_BLOCK_LIMIT, 0};
 
 // Helpers local to this file.
@@ -34,8 +34,6 @@ namespace
     void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState);
     void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState);
 
-    // A pool block, then Init. A null allocation yields null, which the callers dereference
-    // with no failure branch.
     EngineInstance* AllocEngineInstance(ArchetypeHandle* handle)
     {
         EngineInstance* instance = static_cast<EngineInstance*>(g_InstancePool.Alloc());
@@ -80,7 +78,6 @@ void EngineInstance::UnlinkChild(EngineInstance* node)
     node->PrevSibling = nullptr;
 }
 
-// Copy the joint block into the child's Relative, then link it as the last child.
 // Retail: 0x0661ec90
 void EngineInstance::ConnectChild(EngineInstance* child, const EngineJointBlock* joint)
 {
@@ -99,8 +96,8 @@ void EngineInstance::ConnectChild(EngineInstance* child, const EngineJointBlock*
     InvalidateExtentChain(true);
 }
 
-// Changing a part invalidates its whole subtree sphere. Replacing the cached subtree
-// sphere invalidates only its ancestors.
+// With selfOnly the instance's own sphere changes, which invalidates its subtree sphere. Otherwise
+// the cached subtree sphere changes, which invalidates only the spheres of the ancestors.
 // Retail: 0x0661ece0
 void EngineInstance::SetExtentAndInvalidate(float extent, const Vector* center, bool selfOnly)
 {
@@ -121,8 +118,7 @@ void EngineInstance::GetOwnExtent(float* outExtent, Vector* outVec)
     Callbacks->GetCenteredRadius(ToIndex(this), outExtent, outVec);
 }
 
-// Walk up the parents, writing -1 to Extent until one already holds -1 (compared bit for
-// bit). No test of this.
+// Marks the cached spheres of the ancestors as invalid (-1), up to the first invalid one.
 // Retail: 0x0661ed60
 void EngineInstance::InvalidateExtentChain(bool fromThis)
 {
@@ -141,8 +137,6 @@ void EngineInstance::InvalidateExtentChain(bool fromThis)
 // Helpers local to this file.
 namespace
 {
-    // Distance in double for ComputeInstanceExtent: the three differences stay unrounded and
-    // the squares are summed z, y, x.
     double ExtentDistance(const Vector& a, const Vector& b)
     {
         const double dx = (double)a.x - (double)b.x;
@@ -162,8 +156,7 @@ namespace
     }
 } // namespace
 
-// The bounding sphere of the instance and its children: its radius, and its centre in world
-// space.
+// The bounding sphere of the instance and its children in world space.
 void EngineInstance::WorldSphere(float* radius, Vector& world)
 {
     const Transform& xf = Callbacks->GetTransform(ToIndex(this));
@@ -172,7 +165,7 @@ void EngineInstance::WorldSphere(float* radius, Vector& world)
     world = TransformPoint(xf, local);
 }
 
-// The bounding sphere of the instance and its children, cached in Extent.
+// The recursive result is cached in Extent.
 // Retail: 0x0661ed90
 void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
                                             Vector* outVec)
@@ -246,13 +239,13 @@ void EngineInstance::ComputeInstanceExtent(bool recursive, float* outExtent,
 // Helpers local to this file.
 namespace
 {
-    // The transform's JointChanged; its result decides whether EngineWalkDirtyChildren recurses.
+    // True when the change must also reach the instance's children.
     bool MarkInstanceWorldDirty(EngineInstance* instance)
     {
         return instance->Callbacks->JointChanged(ToIndex(instance)) != 0;
     }
 
-    // Recurse only into branches whose callback requests propagation.
+    // Only branches whose callback asks for it are walked further.
     // Retail: 0x0661f210
     void EngineWalkDirtyChildren(EngineInstance* instance)
     {
@@ -265,7 +258,7 @@ namespace
 
 } // namespace
 
-// Compose the local joint transform with the parent before notifying descendants.
+// The world transform must be complete before the descendants are marked.
 // Retail: 0x0661f250
 bool EngineInstance::ComposeWorld()
 {
@@ -284,7 +277,6 @@ bool EngineInstance::ComposeWorld()
     return false;
 }
 
-// CreateArchetypeHandle, CreateInstance, ReleaseHandle.
 // Retail: 0x066215d0
 InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* nameKey,
                                                               IFileSystem* fileSystem,
@@ -299,7 +291,7 @@ InstanceIndex DACOM_API CEngineObject::CreateInstanceFromName(NameKey* nameKey,
     return instance;
 }
 
-// A leaf holds its own archetype reference. Only compound roots enter the update list.
+// Holds its own reference to the archetype. Only compound roots join the update list.
 EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngineInstance* callbacks)
 {
     AddRefHandle(ToIndex(handle));
@@ -311,7 +303,7 @@ EngineInstance* CEngineObject::CreateLeafInstance(ArchetypeHandle* handle, IEngi
     return instance;
 }
 
-// A compound root receives a second creation callback once all its joints are in place.
+// A compound root gets a second creation callback when all its joints are in place.
 // Retail: 0x06621630
 InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex archetypeIndex,
                                                       IEngineInstance* transform)
@@ -328,7 +320,7 @@ InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex archetypeIn
     return ToIndex(root);
 }
 
-// Destroy children first. Notify callbacks before unlinking and releasing the instance.
+// The children are destroyed first. The callback runs while the instance is still linked.
 // Retail: 0x06621710
 void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
 {
@@ -349,14 +341,14 @@ void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
     g_InstancePool.Free(instance);
 }
 
-// Preserve the caller's sentinel as the result for a missing instance.
+// Returns the id itself when there is no instance.
 // Retail: 0x06621830
 Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex instanceIndex)
 {
     EngineInstance* instance = InstanceFromIndex(instanceIndex);
     if (instance == nullptr)
         return (Genresult)instanceIndex;
-    // A second destroy is detectable until the pool reuses this slot.
+    // A second destroy is noticed only until the pool reuses the block.
     if (instance->Callbacks == nullptr)
     {
         char message[0x100];
@@ -371,14 +363,13 @@ Genresult DACOM_API CEngineObject::DestroyInstance(InstanceIndex instanceIndex)
     return GR_OK;
 }
 
-// UpdateInstance on every engine component, no tests.
 void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, float deltaSeconds)
 {
     ForEachEngineComponent([&](IEngineComponent* component)
     { component->UpdateInstance(ToIndex(instance), deltaSeconds); });
 }
 
-// Components see the updated parent before its children receive their world transforms.
+// Components see the updated parent before its children get their world transforms.
 // Retail: 0x06621ea0
 void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long flags,
                                        float deltaSeconds)
@@ -390,14 +381,14 @@ void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long f
     EngineInstance* child = instance->FirstChild;
     while (child != nullptr)
     {
-        // Skipping the ancestor pass still updates each descendant.
+        // The descendants are updated also when the ancestors are not.
         child->ComposeWorld();
         UpdateInstanceTree(child, flags, deltaSeconds);
         child = child->NextSibling;
     }
 }
 
-// Notify components before recomputing descendant transforms for every registered root.
+// Every component is notified before the transforms of any instance are computed.
 // Retail: 0x06621de0
 Genresult DACOM_API CEngineObject::NotifyEngineComponents(float deltaSeconds)
 {
@@ -409,7 +400,6 @@ Genresult DACOM_API CEngineObject::NotifyEngineComponents(float deltaSeconds)
     return GR_OK;
 }
 
-// Compose the ancestors, then UpdateInstanceTree.
 // Retail: 0x06621e60
 Genresult DACOM_API CEngineObject::UpdateInstance(InstanceIndex instanceIndex, unsigned long flags,
                                                   float deltaSeconds)
@@ -426,7 +416,6 @@ Genresult DACOM_API CEngineObject::UpdateInstance(InstanceIndex instanceIndex, u
 // Helpers local to this file.
 namespace
 {
-    // Compose the chain from the root down to this instance.
     // Retail: 0x06621f20
     void EngineComposeAncestors(EngineInstance* instance)
     {
@@ -437,7 +426,7 @@ namespace
     }
 } // namespace
 
-// Attach a previously unparented subtree, update the root map and recompute its transforms.
+// The child must be a root. It leaves the root map, and its subtree gets new transforms.
 // Retail: 0x06621f90
 bool DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
                                           InstanceIndex childIndex,
@@ -476,7 +465,6 @@ bool DACOM_API CEngineObject::CreateJoint(InstanceIndex parentIndex,
     return true;
 }
 
-// The instance acted on is Child; Parent only feeds the messages.
 // Retail: 0x06622140
 bool DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
                                            InstanceIndex childIndex)
@@ -515,14 +503,14 @@ bool DACOM_API CEngineObject::DestroyJoint(InstanceIndex parentIndex,
 // Helpers local to this file.
 namespace
 {
-    // The instance-root map key: the instance pointer as a signed int, compared signed.
+    // The root map sorts by this signed key.
     long EngineInstanceKey(EngineInstance* instance)
     {
         return (long)((intptr_t)instance);
     }
 } // namespace
 
-// INVALID_INSTANCE starts the walk. Otherwise return the root following the given key.
+// INVALID_INSTANCE returns the first root, any other id the root after it.
 // Retail: 0x066222a0
 InstanceIndex DACOM_API CEngineObject::FindMappedInstance(InstanceIndex instanceIndex)
 {
@@ -550,7 +538,7 @@ EngineInstance* EngineInstance::Root()
     return root;
 }
 
-// Index zero selects the joint-specific values. Other indices return all seven floats.
+// Index 0 returns the values the joint type uses, any other index all seven floats.
 // Retail: 0x066225b0
 bool DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceIndex,
                                              unsigned long index, float* out)
@@ -564,7 +552,6 @@ bool DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceIndex,
         return true;
     }
 
-    // A fixed joint copies nothing.
     const JointStateRange range = JointStateOf(instance->Relative.Type);
     if (range.First == JOINT_QUAT_OFFSET)
         std::memmove(out, &instance->JointState.Quat, sizeof(Quaternion));
@@ -573,8 +560,8 @@ bool DACOM_API CEngineObject::GetJointParams(InstanceIndex instanceIndex,
     return true;
 }
 
-// Index zero updates the joint's active parameters and marks the transform dirty.
-// Other indices replace all seven values without clamping or marking the transform.
+// Index 0 sets the values the joint type uses, within the joint's limits, and marks the transform
+// as changed. Any other index replaces all seven values without limits and without the mark.
 // Retail: 0x066226e0
 bool DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceIndex,
                                              unsigned long index,
@@ -585,7 +572,6 @@ bool DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceIndex,
         return false;
     if (index != 0)
     {
-        // All 7 floats (the Loose case); only the Index == 0 path sets WorldDirty.
         std::memmove(&instance->JointState, values, sizeof(instance->JointState));
         return true;
     }
@@ -605,7 +591,6 @@ bool DACOM_API CEngineObject::SetJointParams(InstanceIndex instanceIndex,
             instance->JointState.Pos.x = input;
         return true;
     }
-    // A fixed joint stores nothing.
     const JointStateRange range = JointStateOf(type);
     if (range.First == JOINT_QUAT_OFFSET)
         std::memmove(&instance->JointState.Quat, values, sizeof(Quaternion));
@@ -624,7 +609,7 @@ void CEngineObject::ReportMissingPart(ArchetypeHandle* handle, const char* role,
     FdumpAt(FDUMP_WARNING, __FILE__, line, message);
 }
 
-// Constraints can refer to later parts, so create every instance before linking any joints.
+// Constraints can name later parts, so every instance exists before the first joint.
 // Retail: 0x06622860
 EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle, IEngineInstance* callbacks)
 {
@@ -645,7 +630,7 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle, IEngi
         parts[part.CRC] = instance;
         AddRefHandle(ToIndex(handle));
 
-        // Only the first successful part borrows the caller's transform.
+        // Only the first part that is created uses the caller's transform.
         callbacks = nullptr;
     }
 
@@ -671,7 +656,7 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle, IEngi
         lastParent->ConnectChild(child->second, &constraint.Joint);
     }
 
-    // Without a resolved joint, the part with the lowest CRC acts as the root.
+    // Without a joint, the part with the lowest CRC is the root.
     if (parts.empty())
         return INVALID_INSTANCE;
     EngineInstance* root = lastParent != nullptr ? lastParent->Root() : parts.begin()->second;
@@ -722,11 +707,9 @@ namespace
     }
 
 
-    // The half-angle factor of the joint helpers below. They use only the matrix and
-    // quaternion functions of X86Math.h; there is no IK.
     const float JOINT_HALF_ANGLE = 0.5f;
 
-    // Quaternion order is W, X, Y, Z; the float roundings are kept.
+    // The rounding to float decides the last bit of the joint transform.
     void AxisAngleToQuat(Quaternion* outQuat, const Vector* axis, float angle)
     {
         const double half = (double)angle * (double)JOINT_HALF_ANGLE;
@@ -749,14 +732,13 @@ namespace
         dest->z = a->z - b->z;
     }
 
-    // Rev / Sphere tail: T = parentPos - Dest 3x3 * childPos, float subtractions.
     void ApplyRestTranslation(Transform* dest, const EngineJointBlock* rel)
     {
         Vector rotated = RotateVector(dest->rotation, rel->ChildPos);
         SubVec3(&dest->translation, &rel->ParentPos, &rotated);
     }
 
-    // Rev: the joint rotation multiplies on the LEFT of the rest 3x3.
+    // The joint rotation is applied after the rest orientation.
     void ApplyRevJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         Quaternion quat;
@@ -766,7 +748,7 @@ namespace
         ApplyRestTranslation(dest, rel);
     }
 
-    // Preserve separate float rounding for Y/Z translation intermediates.
+    // The rounding of y and z to float decides the last bit of the translation.
     void SlideTranslation(Vector* outT, const EngineJointBlock* rel, float slide, const Vector* v)
     {
         const double s = slide;
@@ -779,7 +761,7 @@ namespace
         outT->z = (float)((double)pz - (double)v->z);
     }
 
-    // Slide along the axis while keeping the rest orientation.
+    // The part keeps its rest orientation.
     void ApplyPrisJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         CopyRelative3X3(dest, rel);
@@ -787,7 +769,7 @@ namespace
         SlideTranslation(&dest->translation, rel, jointState.Pos.x, &rotated);
     }
 
-    // A cylindrical joint stores the slide in x and the rotation angle in y.
+    // The slide is in x and the angle in y of the joint state.
     void ApplyCylJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         Quaternion quat;
@@ -798,7 +780,6 @@ namespace
         SlideTranslation(&dest->translation, rel, jointState.Pos.x, &rotated);
     }
 
-    // Rotate around the joint.
     void ApplySphereJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         Matrix const rot = QuaternionToMatrix(jointState.Quat);
@@ -806,7 +787,6 @@ namespace
         ApplyRestTranslation(dest, rel);
     }
 
-    // Apply the rotation and add the translation to the child position.
     void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const PosQuatSample& jointState)
     {
         Matrix const rot = QuaternionToMatrix(jointState.Quat);
@@ -815,7 +795,6 @@ namespace
     }
 } // namespace
 
-// Consume the dirty flag and rebuild the local transform for a recognized joint type.
 // Retail: 0x06625560
 bool EngineInstance::ApplyJointToLocal()
 {

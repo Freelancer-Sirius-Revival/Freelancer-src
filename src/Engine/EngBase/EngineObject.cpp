@@ -31,7 +31,6 @@ CEngineObject::CEngineObject()
 {
 }
 
-// The pools are drained, then each aggregated component is released in list order.
 // Retail: 0x0661f750
 CEngineObject::~CEngineObject()
 {
@@ -43,7 +42,7 @@ CEngineObject::~CEngineObject()
     m_Instances.clear();
     m_Archetypes.clear();
 
-    // Each component leaves the list right after its release.
+    // A component is still in the list while it is released.
     while (!m_Components.empty())
     {
         m_Components.front().Object->Release();
@@ -55,12 +54,11 @@ CEngineObject::~CEngineObject()
 // Helpers local to this file.
 namespace
 {
-    // The status word of the load_engine_components aggregation NOTICE.
     const char* const STATUS_OK_TEXT = "[OK]";
     const char* const STATUS_FAILED_TEXT = "[FAILED]";
 
-    // Keep the first token as the name and the last token after '=' as the value.
-    // A token starting with a semicolon ends the line.
+    // The name is the first word and the value the last word after '='. A word that starts with a
+    // semicolon ends the line.
     void ParseEngineProfileLine(char* line, char** nameOut, const char** valueOut)
     {
         char* name = nullptr;
@@ -84,8 +82,8 @@ namespace
     }
 } // namespace
 
-// Each "name = value" line of [Engine] creates a component aggregated into the engine; the
-// created ones join m_Components. Every line gets a NOTICE with the result.
+// Each "name = value" line of [Engine] creates a component aggregated into the engine and logs the
+// result.
 void CEngineObject::AggregateEngineSection(ICOManager* dacom, IProfileParser* parser,
                                            void* section, IDAComponent* systemContainer)
 {
@@ -123,8 +121,8 @@ void CEngineObject::AggregateEngineSection(ICOManager* dacom, IProfileParser* pa
     }
 }
 
-// Initializes each component through IAggregateComponent. A component that fails is removed
-// with a WARNING, not released, and the walk restarts at the head.
+// A component that fails is taken off the list but not released, and the loop starts again at the
+// first component.
 void CEngineObject::InitializeAggregates()
 {
     IAggregateComponent* aggregate = nullptr;
@@ -157,8 +155,7 @@ void CEngineObject::InitializeAggregates()
         aggregate->Release();
 }
 
-// The components with an IEngineComponent facet join m_EngineComponents. The aggregate keeps
-// each component alive after the query reference is released.
+// The list holds borrowed facets; m_Components keeps the components alive.
 void CEngineObject::CollectEngineComponents()
 {
     for (EngineComponentEntry& entry : m_Components)
@@ -172,7 +169,7 @@ void CEngineObject::CollectEngineComponents()
     }
 }
 
-// Aggregate all entries before initialization, then collect the engine component interfaces.
+// Every component exists before the first one is initialised.
 // Retail: 0x0661f930
 Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemContainer)
 {
@@ -209,7 +206,7 @@ Genresult DACOM_API CEngineObject::LoadEngineComponents(IDAComponent* systemCont
     return GR_OK;
 }
 
-// Only the callback's low byte is tested.
+// The callback's result is tested as a byte.
 // Retail: 0x0661fda0
 unsigned long DACOM_API CEngineObject::EnumerateEngineComponents(
     int(__cdecl* callback)(const char*, void*))
@@ -255,8 +252,6 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
     return GR_OK;
 }
 
-// The smart-pointer assignment into m_SearchPath that SetFilesystem, SetSearchPath and
-// CreateFileSystem share.
 void CEngineObject::ReplaceSearchPath(IDAComponent* newPath)
 {
     if (m_SearchPath == newPath)
@@ -271,7 +266,6 @@ void CEngineObject::ReplaceSearchPath(IDAComponent* newPath)
         newPath->AddRef();
 }
 
-// Returns 0.
 // Retail: 0x0661fee0
 Genresult DACOM_API CEngineObject::SetFilesystem(IDAComponent* newPath)
 {
@@ -298,7 +292,7 @@ Genresult DACOM_API CEngineObject::QuerySearchPath(char* dest, unsigned long max
     return GR_OK;
 }
 
-// Return a reference to the search path or to the component manager as a fallback.
+// The search path with a new reference, or the component manager when there is none.
 // Retail: 0x0661ff90
 Genresult DACOM_API CEngineObject::GetSearchPath(IDAComponent** out)
 {
@@ -311,7 +305,6 @@ Genresult DACOM_API CEngineObject::GetSearchPath(IDAComponent** out)
 // Helpers local to this file.
 namespace
 {
-    // Only these two forms count.
     bool IsAbsoluteFilePath(const char* path)
     {
         if (path[1] == ':')
@@ -322,7 +315,7 @@ namespace
     }
 } // namespace
 
-// An explicit factory takes precedence. Otherwise absolute paths bypass the search path.
+// A factory from the caller is used first. An absolute path does not use the search path.
 // Retail: 0x0661ffc0
 Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSystem** out, IComponentFactory* factory)
 {
@@ -332,8 +325,6 @@ Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSyste
     FileSystemDesc desc;
     desc.Init(path, NAME_FILE_SYSTEM);
 
-    // Every candidate is called through CreateInstance: a component factory, the COManager, or
-    // whatever m_SearchPath holds.
     IComponentFactory* creator = factory;
     if (creator == nullptr)
     {
@@ -351,7 +342,7 @@ Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSyste
     return creator->CreateInstance(&desc, (void**)out);
 }
 
-// QueryArchetype on every engine component; the first result >= 0 wins.
+// The first component that answers wins.
 // Retail: 0x06621560
 Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype,
                                                          const char* iid, void** out)
@@ -370,7 +361,7 @@ Genresult DACOM_API CEngineObject::QueryEngineComponent(ArchetypeIndex archetype
     return GR_GENERIC;
 }
 
-// The instance's Archetype, AddRef'd.
+// With a new reference.
 // Retail: 0x066218a0
 ArchetypeIndex DACOM_API CEngineObject::GetInstanceArchetype(InstanceIndex instanceIndex)
 {
@@ -381,7 +372,6 @@ ArchetypeIndex DACOM_API CEngineObject::GetInstanceArchetype(InstanceIndex insta
     return ToIndex(instance->Archetype);
 }
 
-// Only INVALID_INSTANCE is tested. Returns 0.
 // Retail: 0x066219b0
 Genresult DACOM_API CEngineObject::GetInstanceTransformObject(InstanceIndex instanceIndex,
                                                               IEngineInstance** out)
@@ -392,7 +382,6 @@ Genresult DACOM_API CEngineObject::GetInstanceTransformObject(InstanceIndex inst
     return GR_OK;
 }
 
-// QueryInstance on every engine component. Only INVALID_INSTANCE is rejected.
 // Retail: 0x066219d0
 Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex instanceIndex, const char* iid,
                                                  void** out)
@@ -409,7 +398,6 @@ Genresult DACOM_API CEngineObject::QueryInstance(InstanceIndex instanceIndex, co
     return GR_GENERIC;
 }
 
-// Returns 0.
 // Retail: 0x06621a40
 Genresult DACOM_API CEngineObject::SetInstanceUserData(InstanceIndex instanceIndex, void* value)
 {
@@ -428,7 +416,6 @@ void* DACOM_API CEngineObject::GetInstanceUserData(InstanceIndex instanceIndex)
     return instance->UserData;
 }
 
-// SetExtentAndInvalidate. Returns 0.
 // Retail: 0x06621a80
 Genresult DACOM_API CEngineObject::SetInstanceExtent(InstanceIndex instanceIndex,
                                                      unsigned long flags, float extent,
@@ -441,7 +428,7 @@ Genresult DACOM_API CEngineObject::SetInstanceExtent(InstanceIndex instanceIndex
     return GR_OK;
 }
 
-// Bit 0 requests the instance alone. Otherwise include its descendants in the sphere.
+// Bit 0 of flags asks for the instance alone; otherwise the sphere includes its descendants.
 // Retail: 0x06621ab0
 Genresult DACOM_API CEngineObject::GetInstanceExtent(InstanceIndex instanceIndex,
                                                      unsigned long flags,
@@ -474,7 +461,6 @@ void DACOM_API CEngineObject::SetInstancePosition(InstanceIndex instanceIndex,
     instance->Callbacks->SetPosition(ToIndex(instance), *position);
 }
 
-// The transform's GetPosition; the identity's translation for an invalid instance.
 // Retail: 0x06621b40
 const Vector* DACOM_API CEngineObject::GetInstancePosition(InstanceIndex instanceIndex)
 {
@@ -484,7 +470,6 @@ const Vector* DACOM_API CEngineObject::GetInstancePosition(InstanceIndex instanc
     return &instance->Callbacks->GetPosition(ToIndex(instance));
 }
 
-// The transform's SetOrientation.
 // Retail: 0x06621b70
 void DACOM_API CEngineObject::SetInstanceOrientation(InstanceIndex instanceIndex,
                                                      const Matrix* rows)
@@ -495,7 +480,6 @@ void DACOM_API CEngineObject::SetInstanceOrientation(InstanceIndex instanceIndex
     instance->Callbacks->SetOrientation(ToIndex(instance), *rows);
 }
 
-// The transform's GetOrientation; the identity rotation for an invalid instance.
 // Retail: 0x06621ba0
 const Matrix* DACOM_API CEngineObject::GetInstanceOrientation(InstanceIndex instanceIndex)
 {
@@ -505,7 +489,6 @@ const Matrix* DACOM_API CEngineObject::GetInstanceOrientation(InstanceIndex inst
     return &instance->Callbacks->GetOrientation(ToIndex(instance));
 }
 
-// The transform's SetTransform.
 // Retail: 0x06621bd0
 void DACOM_API CEngineObject::SetInstanceMatrix(InstanceIndex instanceIndex, const Transform* xform)
 {
@@ -515,7 +498,6 @@ void DACOM_API CEngineObject::SetInstanceMatrix(InstanceIndex instanceIndex, con
     instance->Callbacks->SetTransform(ToIndex(instance), *xform);
 }
 
-// The transform's GetTransform; the identity itself for an invalid instance.
 // Retail: 0x06621c00
 const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex instanceIndex)
 {
@@ -525,8 +507,7 @@ const Transform* DACOM_API CEngineObject::GetInstanceTransform(InstanceIndex ins
     return &instance->Callbacks->GetTransform(ToIndex(instance));
 }
 
-// Returns the zero translation of the identity, not the matrix. GetIdentityMatrix2 has the
-// same body and shares its address.
+// Returns the translation of the identity transform, not its matrix.
 // Retail: 0x06621c30
 float* DACOM_API CEngineObject::GetIdentityMatrix(void* param1)
 {
@@ -541,7 +522,6 @@ float* DACOM_API CEngineObject::GetIdentityMatrix2(void* param1)
     return &g_IdentityTransform.translation.x;
 }
 
-// The transform's SetInstanceFlags.
 // Retail: 0x06621c40
 void DACOM_API CEngineObject::SetTransformUser(InstanceIndex instanceIndex, unsigned long userValue)
 {
@@ -551,7 +531,6 @@ void DACOM_API CEngineObject::SetTransformUser(InstanceIndex instanceIndex, unsi
     instance->Callbacks->SetInstanceFlags(ToIndex(instance), userValue);
 }
 
-// The transform's GetInstanceFlags.
 // Retail: 0x06621c70
 unsigned long DACOM_API CEngineObject::GetTransformUser(InstanceIndex instanceIndex)
 {
@@ -601,7 +580,8 @@ InstanceIndex DACOM_API CEngineObject::GetInstanceParent(InstanceIndex instanceI
     return ToIndex(instance->Parent);
 }
 
-// Start at the first child. RELATED_CHILDREN follows siblings only. Otherwise walk depth first.
+// Starts at the first child. RELATED_CHILDREN visits the children only, otherwise the walk visits
+// all descendants depth first.
 // Retail: 0x066224d0
 InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex fromIndex,
                                                           unsigned long flags,
@@ -628,7 +608,7 @@ InstanceIndex DACOM_API CEngineObject::GetRelatedInstance(InstanceIndex fromInde
     return INVALID_INSTANCE_INDEX;
 }
 
-// The part's name and CRC. A root instance (no ParentArchetype) gets the empty name.
+// A root has no part and gets an empty name.
 // Retail: 0x06622530
 NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex instanceIndex)
 {
@@ -647,7 +627,7 @@ NameKey* DACOM_API CEngineObject::GetInstanceName(NameKey* out, InstanceIndex in
     return out;
 }
 
-// Relative, or null for a root.
+// Null for a root.
 // Retail: 0x06622580
 EngineJointBlock* DACOM_API CEngineObject::GetInstanceRelative(InstanceIndex instanceIndex)
 {

@@ -24,8 +24,7 @@ EngBaseFreeList g_TransformPool = {sizeof(CInstanceTransform), nullptr, FREE_BLO
 // Helpers local to this file.
 namespace
 {
-    // A pool block, then the constructor. The rest of the block is left as the allocator hands
-    // it out (InitializeInstance fills it).
+    // InitializeInstance sets the members.
     CInstanceTransform* AllocInstanceTransform()
     {
         void* block = g_TransformPool.Alloc();
@@ -35,7 +34,6 @@ namespace
     }
 } // namespace
 
-// Returns 0.
 // Retail: 0x0661f320
 bool DACOM_API CInstanceTransform::JointChanged(long inst)
 {
@@ -43,7 +41,6 @@ bool DACOM_API CInstanceTransform::JointChanged(long inst)
     return false;
 }
 
-// The destructor, then the block goes back to g_TransformPool.
 // Retail: 0x0661f330
 void CInstanceTransform::Free()
 {
@@ -51,7 +48,7 @@ void CInstanceTransform::Free()
     g_TransformPool.Free(this);
 }
 
-// m_InstanceFlags is not touched.
+// m_InstanceFlags keeps its value.
 // Retail: 0x0661f340
 void DACOM_API CInstanceTransform::InitializeInstance(long inst)
 {
@@ -61,7 +58,6 @@ void DACOM_API CInstanceTransform::InitializeInstance(long inst)
     m_Center = {0.0f, 0.0f, 0.0f};
 }
 
-// No body; DestroyInstance shares it.
 // Retail: 0x06612160
 void DACOM_API CInstanceTransform::CreateInstance(long inst)
 {
@@ -95,7 +91,6 @@ void DACOM_API CInstanceTransform::SetOrientation(long inst, Matrix const& orien
     m_Xform.rotation = orient;
 }
 
-// Shares its body with GetTransform.
 // Retail: 0x0661f3d0
 Matrix const& DACOM_API CInstanceTransform::GetOrientation(long inst) const
 {
@@ -155,8 +150,6 @@ namespace
     void CopyTransformState(IEngineInstance* dest, IEngineInstance* source,
                             EngineInstance* instance)
     {
-        // Always through the interface on both sides. The two locals of the centered radius
-        // pair start at zero.
         dest->SetTransform(ToIndex(instance), source->GetTransform(ToIndex(instance)));
         float radius = 0.0f;
         Vector center = {0.0f, 0.0f, 0.0f};
@@ -167,8 +160,8 @@ namespace
     }
 } // namespace
 
-// Caller callbacks are borrowed. Install the new ownership flag before checking for reuse,
-// but free the old storage according to the saved flag after its final callback.
+// Borrows the caller's transform. The old transform is freed, if the engine owns it, only after its
+// last callback.
 // Retail: 0x066218d0
 Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex instanceIndex,
                                                         IEngineInstance* transform)
@@ -204,7 +197,6 @@ Genresult DACOM_API CEngineObject::SetInstanceTransform(InstanceIndex instanceIn
     return GR_OK;
 }
 
-// An element's first word is the next link. The memory is not cleared.
 // Retail: 0x06625bd0
 void* EngBaseFreeList::Alloc()
 {
@@ -218,7 +210,7 @@ void* EngBaseFreeList::Alloc()
     return std::malloc(ElementSize);
 }
 
-// A negative limit means unbounded.
+// A negative limit means no limit.
 // Retail: 0x06625c00
 void EngBaseFreeList::Free(void* element)
 {
@@ -232,7 +224,7 @@ void EngBaseFreeList::Free(void* element)
     std::free(element);
 }
 
-// Live elements are not tracked and are not touched.
+// Frees only the unused blocks.
 // Retail: 0x06625c40
 void EngBaseFreeList::Drain()
 {

@@ -60,7 +60,7 @@ static const char* const NAME_PARENT_DOT = "..";
 static const char* const NAME_FRAMES = "Frames";
 static const char* const NAME_CHANNEL = "Channel";
 static const char* const NAME_HEADER = "Header";
-// The implementation name CChannelArchetypeObject::Load puts in its FileSystem open descriptor.
+// The type name in the open request of CChannelArchetypeObject::Load.
 static const char* const NAME_DOS = "DOS";
 static const char* const NAME_JOINT_MAP = "Joint map";
 static const char* const NAME_OBJECT_MAP = "Object map";
@@ -69,7 +69,7 @@ static const char* const NAME_PARENT_NAME = "Parent name";
 static const char* const NAME_CHILD_NAME = "Child name";
 static const char* const NAME_ROOT_HEIGHT = "Root height";
 
-// Channel archetype Header flags; they decide the frame stride.
+// Flags in the channel Header file; they decide the frame stride.
 static const unsigned long CHANNEL_FLAG_SCALAR = 0x1;
 static const unsigned long CHANNEL_FLAG_POSITION = 0x2;
 static const unsigned long CHANNEL_FLAG_QUAT = 0x4;
@@ -90,7 +90,7 @@ static const unsigned long CHANNEL_LOOP_FLAGS_MASK = 0xfe;
 constexpr unsigned long PACKED_TRIPLE_BYTES = 3 * sizeof(short);
 constexpr unsigned long PACKED_QUAT_BYTES = 4 * sizeof(short);
 
-// The bytes of one frame's values under the Header flags, without the key time.
+// Without the key time.
 inline unsigned long ChannelFrameBytes(unsigned long flags)
 {
     unsigned long bytes = 0;
@@ -111,12 +111,12 @@ inline unsigned long ChannelFrameBytes(unsigned long flags)
     return bytes;
 }
 
-// The full joint state stores translation followed by a quaternion.
+// Order of a full joint state: translation, then a quaternion.
 constexpr unsigned long JOINT_QUAT_OFFSET = 3;
 constexpr unsigned long JOINT_STATE_FLOATS = JOINT_QUAT_OFFSET + 4;
 
-// Where a joint type's parameters lie in EngineInstance::JointState, and how many floats a
-// joint channel of that type samples (BindMap, the mixer).
+// Position and number of the floats a joint type uses in EngineInstance::JointState and in the
+// samples of a joint channel.
 struct JointStateRange
 {
     unsigned long First;
@@ -143,19 +143,17 @@ inline JointStateRange JointStateOf(unsigned long jointType)
     }
 }
 
-// CTypedChannel::PlayState bit 0: the channel is playing (IChannel::Play sets it, StopGraph
-// and the mixer pass clear it).
+// A bit of CTypedChannel::PlayState.
 static const unsigned long PLAY_STATE_PLAYING = 0x1;
 static const float SHORT_TO_UNIT = 3.051851e-05f;
 static const unsigned long MIXER_FLAG_DROP_OUTGOING = 0x1;
 static const unsigned long MIXER_FLAG_POSE = 0x2;
 
-// PlayState controls standalone playback. These flags describe the current pose and tick.
-static const unsigned long CHANNEL_STATE_POSE_APPLIED = 0x1; // ApplyFromArchetype froze the pose
+// Bits of CTypedChannel::PlayFlags.
+static const unsigned long CHANNEL_STATE_POSE_APPLIED = 0x1; // the pose was set by ApplyFromArchetype
 static const unsigned long CHANNEL_STATE_AT_END = 0x2;       // sample the endpoint in the direction of play
-static const unsigned long CHANNEL_STATE_TICKED = 0x4;       // skip the standalone pass this frame
+static const unsigned long CHANNEL_STATE_TICKED = 0x4;       // the mixer already advanced the channel this frame
 
-// The first playback id IAnimation2::PlayScript hands out.
 static const unsigned long ANIM_FIRST_PLAYBACK_ID = 0xED;
 
 static const unsigned long INSTANCE_FLAG_OWNED_TRANSFORM = 2;
@@ -192,11 +190,9 @@ void RegisterEngBaseComponents();
 struct IFileSystem;
 
 
-// The result of an IAnimation2 or IChannel call that failed.
 const unsigned long ANIM_FAILED = 0xFFFFFFFF;
-// The key of no channel, as IChannel hands out and takes channel keys.
 const unsigned long INVALID_CHANNEL_KEY = 0xFFFFFFFF;
-// EngineJointBlock::Type of an instance without a joint, and the joint type of no type name.
+// EngineJointBlock::Type without a joint, and the type for an unknown joint name.
 const unsigned long JOINT_TYPE_NONE = 0xFFFFFFFF;
 
 // TypedChannel.cpp
@@ -215,7 +211,4 @@ unsigned long RegisterAnimHandle(unsigned long key);
 void UnregisterAnimHandle(unsigned long key);
 void ClearAnimHandles();
 
-// ---- Shared with Mixer.cpp -------------------------------------------------------------
-
-// The IEngine the Animation component queries in CAnimationObject::Initialize.
 extern IEngine* g_AnimEngine;

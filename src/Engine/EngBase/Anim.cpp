@@ -23,7 +23,7 @@
 // Helpers local to this file.
 namespace
 {
-    // From itself, then its descendants through IEngine GetRelatedInstance.
+    // The instance itself or the first of its descendants with this name.
     // Retail: 0x06611190
     EngineInstance* AnimEngineFindInstanceByName(EngineInstance* from, const char* name)
     {
@@ -48,8 +48,8 @@ namespace
         return INVALID_INSTANCE;
     }
 
-    // The track owns the allocated name. If the file cannot be opened, hash the
-    // previous value of *out instead.
+    // The CRC of the text in the file. *out receives the text, which the caller frees; without the
+    // file it stays as it is and gives the CRC.
     // Retail: 0x06611290
     unsigned long ReadUTFNameCRC(IFileSystem* fileSystem, const char* name, char** out)
     {
@@ -69,7 +69,7 @@ namespace
     }
 } // namespace
 
-// Replace the track's archetype only if the Channel node opens.
+// The track gives up its channel only if the Channel node opens.
 // Retail: 0x06611350
 void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
 {
@@ -108,13 +108,11 @@ AnimNameEntry::~AnimNameEntry()
 // Constants local to this file.
 namespace
 {
-    // The map directory names are compared by these prefixes.
     const size_t JOINT_MAP_LENGTH = sizeof("Joint map") - 1;
     const size_t OBJECT_MAP_LENGTH = sizeof("Object map") - 1;
     const size_t EVENT_MAP_LENGTH = sizeof("Event map") - 1;
 } // namespace
 
-// The "Root height" file of the script: one float.
 void AnimNameEntry::ReadRootHeight(IFileSystem* fileSystem, int findHandle, const char* fileName)
 {
     FileSystemDesc desc;
@@ -129,8 +127,8 @@ void AnimNameEntry::ReadRootHeight(IFileSystem* fileSystem, int findHandle, cons
     HasRootHeight = true;
 }
 
-// A Joint map or Object map directory becomes a track; any other name gives a track without a
-// channel. The track's channel becomes the longest if it is longer than BestDuration.
+// Adds a track. Only a Joint map or Object map directory gives it a channel. The channel becomes
+// the longest if it is longer than *bestDuration.
 void AnimNameEntry::LoadMapTrack(IFileSystem* mapFs, const char* mapName, float* bestDuration)
 {
     Tracks.resize(Tracks.size() + 1, AnimTrack());
@@ -162,7 +160,7 @@ void AnimNameEntry::LoadMapTrack(IFileSystem* mapFs, const char* mapName, float*
     }
 }
 
-// Retain the longest channel for duration queries. The first channel wins ties.
+// Among channels of equal length the first is the longest one.
 // Retail: 0x06611440
 void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSystem)
 {
@@ -245,8 +243,8 @@ unsigned long LoadAnimScriptNames(CAnimScript* script, IFileSystem* fileSystem)
 // Helpers local to this file.
 namespace
 {
-    // A playback whose animation bound none of its channels to the object has no longest
-    // channel to read the time or the play state from. Reported once per animation.
+    // Logs, once per animation, that none of its channels is bound to the object. Such a playback
+    // has no longest channel to read the time or the play state from.
     void ReportNoBoundChannel(const AnimPlayback* playback)
     {
         static std::set<std::string> s_Reported;
@@ -271,7 +269,7 @@ AnimNameEntry* FindAnimName(CAnimScript* script, unsigned long crc)
     return &it->second;
 }
 
-// Skip names already loaded and stop the subset at the first null name.
+// Names that are already loaded are skipped. A null name ends the list.
 unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSystem,
                                        const char** names, int count)
 {
@@ -315,8 +313,8 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
     return 0;
 }
 
-// Create a stopped playback channel for each track, sharing its archetype. A track without a
-// channel, or with a channel of an unknown type, gets a null slot, which BindTracks drops
+// Creates a stopped channel for each track, sharing the track's archetype. A track without a
+// channel, or with a channel of an unknown type, gets a null slot, which BindTracks removes
 // (docs/deviations.md, guards).
 // Retail: 0x06611f90
 void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
@@ -342,7 +340,6 @@ void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
     }
 }
 
-// True if no non-base channel in this playback belongs to a mixer.
 // Retail: 0x06612250
 bool AnimPlayback::FilterTyped(IChannel* filter)
 {
@@ -374,7 +371,7 @@ bool AnimPlayback::HasTyped(void* object)
     return false;
 }
 
-// Use the first vector or position-quaternion channel in track order.
+// Reads the first vector or position-quaternion channel in track order.
 // Retail: 0x066122d0
 bool AnimPlayback::TouchMappedTyped(Vector* outPos, Vector* outSampledPos)
 {
@@ -409,8 +406,8 @@ bool FindAnimHandle(unsigned long key)
 // Helpers local to this file.
 namespace
 {
-    // Match joints by child name and parent CRC. Object tracks fall back to the root.
-    // Set already when a registered handle prevents binding.
+    // Joints match by child name and the CRC of the parent's name. An object track whose object is
+    // not found is bound to the root. *outAlready is true when a registered handle prevents binding.
     // Retail: 0x06612320
     bool BindTrackTarget(ChannelBinding* out, EngineInstance* root, AnimTrack* track,
                                  void* sink, void* sinkContext, bool* outAlready)
@@ -462,7 +459,7 @@ namespace
     }
 } // namespace
 
-// Discard unbound channels and use the longest surviving one for playback time.
+// Deletes the channels that cannot be bound. The longest remaining one gives the playback time.
 // Retail: 0x066124e0
 void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContext)
 {
@@ -472,8 +469,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
     if (this->Typed.empty())
         return;
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
-    // The track cursor walks Name->Tracks alongside, advancing once per iteration whether or
-    // not the channel was kept.
+    // Advances with every channel, also with the removed ones.
     AnimTrack* track = Name->Tracks.data();
     while (cursor != this->Typed.end())
     {
@@ -538,7 +534,7 @@ void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContex
 // Helpers local to this file.
 namespace
 {
-    // Rebind every channel with one play header (shared by EvalTyped and EvalStoredTyped).
+    // Rebinds every channel, also after one of them fails.
     unsigned long PlaybackBindAll(AnimPlayback* playback, const ChannelPlayHeader* header,
                                   unsigned long result)
     {
@@ -546,13 +542,13 @@ namespace
         while (index < playback->Typed.size())
         {
             if (playback->Typed[index]->TryBindIfTimeValid(header) == 0)
-                result = ANIM_FAILED;                                 // no break
+                result = ANIM_FAILED;
             index += 1;
         }
         return result;
     }
 
-    // Reverse playback requires compatible track durations.
+    // Returns 1 when the channels differ in duration, 0 otherwise.
     unsigned long PlaybackDurationsDiffer(AnimPlayback* playback)
     {
         unsigned long result = 0;
@@ -576,7 +572,6 @@ namespace
     }
 } // namespace
 
-// Build the play header and bind every channel with it.
 // Retail: 0x066126e0
 unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float speed,
                                        float blendDuration, float scale,
@@ -598,7 +593,7 @@ unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float sp
     return PlaybackBindAll(this, &header, result);
 }
 
-// Rebind every channel from the longest one's own state.
+// Rebinds every channel with the play state of the longest one, at its current time.
 // Retail: 0x066127e0
 unsigned long AnimPlayback::EvalStoredTyped()
 {
@@ -619,7 +614,7 @@ unsigned long AnimPlayback::EvalStoredTyped()
     return PlaybackBindAll(this, &header, 0);
 }
 
-// Clear the play bit first, then pose (unlike CAnimationChannelFacet::StopGraph).
+// The play bit is cleared before the pose is applied, unlike in CAnimationChannelFacet::StopGraph.
 // Retail: 0x066128f0
 void AnimPlayback::StopTyped()
 {
@@ -644,8 +639,7 @@ void AnimPlayback::ApplyTyped()
     }
 }
 
-// Match on the bind descriptor (CTypedChannel::BindOut). BIND_KIND_JOINT and BIND_KIND_OBJECT
-// compare the instance, BIND_KIND_ROOT the sink; other kinds never match.
+// Joint and object channels match by instance, root channels by sink.
 // Retail: 0x06612940
 CTypedChannel* AnimPlayback::FindTypedByBinding(const ChannelBinding* binding)
 {
@@ -684,11 +678,10 @@ void AnimPlayback::SetTypedTime(float time)
     }
 }
 
-// The longest channel's current Time, despite the caller's name.
+// The current time of the longest channel, or -1 without one. Not a duration.
 // Retail: 0x066129f0
 float AnimPlayback::StoredDuration()
 {
-    // -1, the answer for an unknown playback.
     if (LongestTyped == nullptr)
     {
         ReportNoBoundChannel(this);
@@ -697,7 +690,7 @@ float AnimPlayback::StoredDuration()
     return LongestTyped->Time;
 }
 
-// Exclude the instance from later track binding. Repeated registration succeeds.
+// Excludes the instance from later track binding. A repeated registration succeeds.
 unsigned long RegisterAnimHandle(unsigned long key)
 {
     if ((InstanceIndex)key == INVALID_INSTANCE_INDEX)

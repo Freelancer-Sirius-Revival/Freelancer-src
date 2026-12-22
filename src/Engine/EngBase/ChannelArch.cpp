@@ -26,11 +26,9 @@ namespace
 // Variables local to this file.
 namespace
 {
-    // The live channel archetype count (the constructor counts up, the destructor down).
     unsigned long s_ChannelArchetypeLive = 0;
 } // namespace
 
-// Counts the archetype.
 // Retail: 0x0661d730
 CChannelArchetypeObject::CChannelArchetypeObject()
 {
@@ -40,12 +38,12 @@ CChannelArchetypeObject::CChannelArchetypeObject()
 // Variables local to this file.
 namespace
 {
-    // Shared compressed-frame scratch; freed with the last channel archetype.
+    // Holds the packed frames of a channel while Load unpacks them. Freed with the last archetype.
     unsigned char* s_ChannelFramePool = nullptr;
     unsigned long s_ChannelFramePoolSize = 0;
 } // namespace
 
-// The last live archetype also frees the shared frame pool.
+// The last archetype also frees the shared frame pool.
 // Retail: 0x0661d750
 CChannelArchetypeObject::~CChannelArchetypeObject()
 {
@@ -60,7 +58,7 @@ CChannelArchetypeObject::~CChannelArchetypeObject()
     }
 }
 
-// Time-stamped frames skip their leading time.
+// Time-stamped frames begin with their time, which is skipped.
 // Retail: 0x0661d7a0
 const unsigned char* CChannelArchetypeObject::FramePayload(unsigned long index) const
 {
@@ -68,7 +66,6 @@ const unsigned char* CChannelArchetypeObject::FramePayload(unsigned long index) 
     return m_Frames + m_Stride * index + skip;
 }
 
-// No checks.
 // Retail: 0x0661d7e0
 Genresult DACOM_API CChannelArchetypeObject::GetFlags(unsigned long* out)
 {
@@ -76,7 +73,6 @@ Genresult DACOM_API CChannelArchetypeObject::GetFlags(unsigned long* out)
     return GR_OK;
 }
 
-// No checks.
 // Retail: 0x0661d800
 Genresult DACOM_API CChannelArchetypeObject::GetDuration(float* out)
 {
@@ -84,7 +80,7 @@ Genresult DACOM_API CChannelArchetypeObject::GetDuration(float* out)
     return GR_OK;
 }
 
-// A negative m_SampleRate means each frame carries its own timestamp.
+// With a negative m_SampleRate each frame stores its own time.
 double CChannelArchetypeObject::FrameTime(unsigned long index) const
 {
     if (!((double)m_SampleRate >= 0.0))
@@ -96,7 +92,7 @@ double CChannelArchetypeObject::FrameTime(unsigned long index) const
     return (double)((unsigned long long)index) * (double)m_SampleRate;
 }
 
-// Find the upper frame for interpolation, stopping at the last frame.
+// The upper frame for the interpolation at the given time, at most the last frame.
 // Retail: 0x0661d820
 unsigned long CChannelArchetypeObject::FrameIndexAt(float time) const
 {
@@ -137,7 +133,6 @@ namespace
 
     unsigned long ChannelStrideFromHeader(unsigned long flags, float sampleRate)
     {
-        // A negative sample rate stores a key time with each frame.
         unsigned long stride = ChannelFrameBytes(flags);
         if (sampleRate < 0.0f)
             stride += sizeof(float);
@@ -145,7 +140,7 @@ namespace
     }
 } // namespace
 
-// Read the packed frame block and expand it before computing the last frame's time.
+// Expands packed frames before the last frame's time gives the duration.
 // Retail: 0x0661d8d0
 Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
 {
@@ -185,12 +180,12 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
         return GR_GENERIC;
     }
 
-    // Only the unpacked block belongs to the channel, including after a short read.
+    // The pool keeps the packed frames; the channel owns only the unpacked block.
     const bool packed = (m_Flags & CHANNEL_COMPRESS_MASK) != 0;
     unsigned char* frames;
     if (packed)
     {
-        // Constant channels can store all values in the flags.
+        // Channels with constant values can have an empty frame file.
         const unsigned long capacity = fileSize == 0 ? 1 : fileSize;
         if (capacity > s_ChannelFramePoolSize)
         {
@@ -246,7 +241,6 @@ Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
 // Helpers local to this file.
 namespace
 {
-    // One output dword of DecompressFrames.
     void ChannelPutDword(unsigned char*& dst, const void* value)
     {
         std::memcpy(dst, value, sizeof(float));
@@ -258,8 +252,7 @@ namespace
         ChannelPutDword(dst, &value);
     }
 
-    // A packed quaternion component times SHORT_TO_UNIT (1/32767). A 16-bit integer times a float
-    // is exact in a double, so nothing is rounded here.
+    // A packed quaternion component as a fraction of 1.
     double ChannelUnpackShort(const unsigned char* src)
     {
         short packed = 0;
@@ -268,10 +261,8 @@ namespace
     }
 } // namespace
 
-// The parts of DecompressFrames.
 namespace
 {
-    // The frame layout a channel's flags describe.
     struct PackedLayout
     {
         bool Position;   // three floats
@@ -297,8 +288,8 @@ namespace
         bool HasQuat() const { return Quat || Ident || Comp3 || Axis || Comp4; }
     };
 
-    // FATAL and false for flags the unpacker cannot expand: scalar data, or more than one form
-    // of the position or of the orientation.
+    // Logs an error and returns false for scalar data and for flags with more than one form of the
+    // position or of the orientation.
     bool CheckPackedFlags(unsigned long flags, const PackedLayout& layout)
     {
         if ((flags & (CHANNEL_FLAG_SCALAR | CHANNEL_FLAG_SCALAR_ONLY)) != 0)
@@ -332,7 +323,6 @@ namespace
     // Three shorts: W follows from the unit length.
     void UnpackQuat3(const unsigned char*& src, unsigned char*& dst)
     {
-        // X and Y stay on the FPU, Z is rounded to float.
         const double x = ChannelUnpackShort(src);
         const double y = ChannelUnpackShort(src + sizeof(short));
         const float z = (float)(ChannelUnpackShort(src + 2 * sizeof(short)));
@@ -351,7 +341,6 @@ namespace
     // Three shorts: the rotation axis times the angle in half turns.
     void UnpackAxis(const unsigned char*& src, unsigned char*& dst)
     {
-        // Z is stored as float and the FPU value multiplied by it.
         const double x = ChannelUnpackShort(src);
         const double y = ChannelUnpackShort(src + sizeof(short));
         const double zFull = ChannelUnpackShort(src + 2 * sizeof(short));
@@ -384,8 +373,6 @@ namespace
     // Four shorts, brought to unit length by one Newton step.
     void UnpackQuat4(const unsigned char*& src, unsigned char*& dst)
     {
-        // X and Y stay on the FPU, Z is rounded to float, W is stored as float and the FPU
-        // value multiplied by it. Only the first output uses the unrounded mid.
         const double x = ChannelUnpackShort(src);
         const double y = ChannelUnpackShort(src + sizeof(short));
         const float z = (float)(ChannelUnpackShort(src + 2 * sizeof(short)));
@@ -405,14 +392,14 @@ namespace
     }
 } // namespace
 
-// Expand the shared scratch data into a private block and update the flags and stride.
+// Expands the packed frames into a block of their own and updates the flags and the stride.
 // Retail: 0x0661db70
 unsigned char* CChannelArchetypeObject::DecompressFrames(const unsigned char* src)
 {
     const PackedLayout layout(m_Flags);
     if (!CheckPackedFlags(m_Flags, layout))
     {
-        // Keep invalid packed frames in a private block (docs/deviations.md, guards).
+        // Packed frames with invalid flags are kept as they are (docs/deviations.md, guards).
         const unsigned long size = m_FrameCount * m_Stride;
         auto* frames = static_cast<unsigned char*>(std::malloc(size));
         if (frames != nullptr)
@@ -428,7 +415,7 @@ unsigned char* CChannelArchetypeObject::DecompressFrames(const unsigned char* sr
         m_Flags |= CHANNEL_FLAG_QUAT;
     m_Stride = ChannelStrideFromHeader(m_Flags, m_SampleRate);
 
-    // Expanding constant or packed values can exceed the addressable size.
+    // The unpacked size of constant or packed values can exceed the addressable size.
     const unsigned long long size = (unsigned long long)m_FrameCount * m_Stride;
     if (size > SIZE_MAX)
         return nullptr;
@@ -482,8 +469,8 @@ unsigned char* CChannelArchetypeObject::DecompressFrames(const unsigned char* sr
     return out;
 }
 
-// Return borrowed frame payloads and the fraction between them. At the end both
-// pointers refer to the last frame.
+// Returns the frames before and after the time, borrowed, and the fraction between them. At the
+// end both are the last frame.
 // Retail: 0x0661e1a0
 Genresult DACOM_API CChannelArchetypeObject::Sample(float time, const unsigned char** outA,
                                                      const unsigned char** outB, float* alpha)
@@ -512,7 +499,6 @@ Genresult DACOM_API CChannelArchetypeObject::Sample(float time, const unsigned c
     return GR_OK;
 }
 
-// The first or the last frame.
 // Retail: 0x0661e2e0
 Genresult DACOM_API CChannelArchetypeObject::GetFrame(bool last, const unsigned char** out)
 {
@@ -527,7 +513,7 @@ Genresult DACOM_API CChannelArchetypeObject::GetFrame(bool last, const unsigned 
     return GR_OK;
 }
 
-// Count all exact matches. Report overflow if the time and key pairs exceed capacity.
+// Counts all keys at exactly this time. The result is an overflow when they do not fit.
 // Retail: 0x0661e310
 Genresult DACOM_API CChannelArchetypeObject::CollectAt(float time, ChannelEventKey* outKeys,
                                                         unsigned long capacity, unsigned long* count)
@@ -566,13 +552,12 @@ const unsigned char* CChannelArchetypeObject::RelocatedKey(unsigned long index) 
 // Constants local to this file.
 namespace
 {
-    // -1e-7f and +1e-7f.
     const float CHANNEL_TIME_EPS_NEG = -1.0000000116860974e-07f;
     const float CHANNEL_TIME_EPS_POS = 1.0000000116860974e-07f;
 } // namespace
 
-// Collect keys strictly between the endpoints in playback order. Count every key
-// even when only the first capacity pairs fit.
+// Collects the keys strictly between the two times, in playback order. All keys are counted, also
+// those that do not fit.
 // Retail: 0x0661e400
 Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float time1, ChannelEventKey* outKeys,
                                                           unsigned long capacity, unsigned long* count)
@@ -590,8 +575,8 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     if (time0 == time1)
         return GR_INVALID_PARMS;
 
-    // A range can start or end before the first timestamp. Both boundaries then start
-    // just outside the frame array, on the side from which playback enters it.
+    // When the first time is before the first key, both ends start just outside the frame array,
+    // on the side from which playback enters it.
     long start = time0 < time1 ? -1 : (long)m_FrameCount;
     long stop = start;
     long step = 1;
@@ -638,8 +623,7 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     return GR_OK;
 }
 
-// Also return the frame times. The fraction uses the rounded lower time and the
-// full upper time.
+// Also returns the times of both frames. The fraction uses the lower time rounded to float.
 // Retail: 0x0661e670
 Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsigned char** outLo,
                                                          const unsigned char** outHi, float* timeLo,

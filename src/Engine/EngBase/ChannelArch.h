@@ -14,10 +14,10 @@ struct CChannelArchetypeObject : CCountedComponent<CChannelArchetypeObject, ICha
 {
 private:
     unsigned long m_FrameCount = 0;
-    float m_SampleRate = 0.0f;      // Time between frames, negative for explicit timestamps.
+    float m_SampleRate = 0.0f;      // time between frames; negative: each frame stores its time
     unsigned long m_Flags = 0;
     unsigned char* m_Frames = nullptr;
-    unsigned long m_Stride = 0;  // Bytes per frame, including any timestamp.
+    unsigned long m_Stride = 0;  // bytes per frame, with the time
     float m_Duration = 0.0f;
 
 public:
@@ -41,18 +41,13 @@ public:
     Genresult DACOM_API CollectAt(float time, ChannelEventKey* outKeys, unsigned long capacity,
                                      unsigned long* count) override;
 
-    // Defined in ChannelArch.cpp.
     const unsigned char* FramePayload(unsigned long index) const;
 
-    // Defined in ChannelArch.cpp.
     double FrameTime(unsigned long index) const;
 
-    // Defined in ChannelArch.cpp.
     unsigned long FrameIndexAt(float time) const;
 
-    // Defined in ChannelArch.cpp.
     unsigned char* DecompressFrames(const unsigned char* src);
 
-    // Defined in ChannelArch.cpp.
     const unsigned char* RelocatedKey(unsigned long index) const;
 };

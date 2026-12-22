@@ -11,13 +11,13 @@
 
 #include "EngBaseInternal.h"
 
-// Track copies retain the channel and duplicate names; destruction releases them.
+// A copy adds a reference to the channel and duplicates the names.
 struct AnimTrack
 {
     struct CChannelArchetypeObject* Channel = nullptr;
     unsigned long ParentCRC = 0;
     unsigned long ChildCRC = 0;
-    char* ParentName = nullptr;                        // malloc'd by ReadUTFNameCRC
+    char* ParentName = nullptr;                        // allocated with malloc
     char* ChildName = nullptr;
 
     AnimTrack() = default;
@@ -25,68 +25,57 @@ struct AnimTrack
     ~AnimTrack();
     AnimTrack& operator=(const AnimTrack&) = delete;
 
-    // Defined in Anim.cpp.
     void LoadChannelNode(IFileSystem* fileSystem);
 };
 
-// Script animation value owns tracks and retains its longest channel.
+// One animation of a script.
 struct AnimNameEntry
 {
-    // The channel archetype with the longest duration, AddRef'd. Read by GetNamedDuration and
-    // GetScriptDuration.
+    // The channel archetype with the longest duration, with a reference.
     struct CChannelArchetypeObject* LongestChannel = nullptr;
-    // Set to 1 once a "Root height" file was read.
     bool HasRootHeight = false;
-    // The "Root height" float, read back by GetNamedRootHeight and GetPlaybackRootHeight.
+    // In the "Root height" file; valid when HasRootHeight is set.
     float RootHeight = 0.0f;
-    char* Name = nullptr;                    // _strdup'd
+    char* Name = nullptr;                    // allocated with _strdup
     std::vector<AnimTrack> Tracks;          // in file order
 
     AnimNameEntry() = default;
-    ~AnimNameEntry();                       // Anim.cpp
+    ~AnimNameEntry();
     AnimNameEntry(const AnimNameEntry&) = delete;
     AnimNameEntry& operator=(const AnimNameEntry&) = delete;
 
-    // Defined in Anim.cpp.
     void LoadScriptMaps(const char* name, IFileSystem* fileSystem);
 
 private:
-    // The steps of LoadScriptMaps (Anim.cpp).
     void ReadRootHeight(IFileSystem* fileSystem, int findHandle, const char* fileName);
     void LoadMapTrack(IFileSystem* mapFs, const char* mapName, float* bestDuration);
 };
 
-// The script's name map, keyed by CRC32 of the name and compared unsigned; every walk over it
-// (EnumScriptNames, GetFirstInstanceField) visits the keys in ascending order.
+// The key is the CRC of the name. Enumeration visits the keys in ascending unsigned order.
 using AnimNameMap = std::map<unsigned long, AnimNameEntry>;
 
-// Private reference-counted script handle; public callers use it opaquely.
+// An IAnimation script handle.
 class CAnimScript
 {
 public:
     virtual unsigned long DACOM_API AddRef();
-    // Deletes the script at zero.
     virtual unsigned long DACOM_API Release();
 
     AnimNameMap Names;
     unsigned long RefCount = 1;
 
 protected:
-    // Only Release destroys a script.
     ~CAnimScript() = default;
 };
 
-// The invalid script handle as a script pointer.
 CAnimScript* const INVALID_ANIM_SCRIPT = reinterpret_cast<CAnimScript*>((ptrdiff_t)-1);
 
-#include "TypedChannel.h"  // the mixer below needs CTypedChannel
-
-// Animation mixer: bind-key and descriptor maps hold linked evaluation nodes.
+#include "TypedChannel.h"
 
 struct CMixerNode;
 struct CMixerLeaf;
 
-// The evaluation stack of MixerWalkPlayback: the nodes of one mixer list, head first.
+// The nodes of one mixer list during its evaluation, head first.
 struct MixerStack
 {
 private:
@@ -95,16 +84,12 @@ private:
 public:
     unsigned long GetCount() const { return (unsigned long)m_Nodes.size(); }
 
-    // Defined in Mixer.cpp.
     void Push(CMixerNode* node);
-    // Defined in Mixer.cpp.
     CMixerNode* Pop();
-    // Defined in Mixer.cpp.
     void Evaluate(float* out);
 };
 
-// The value of the inner map: head, tail, count, and the blend duration MixerBlendAttach
-// records and MixerWalkPlayback reads back.
+// The nodes that play on one bind target, oldest first.
 struct MixerList
 {
     CMixerNode* Head;
@@ -112,7 +97,6 @@ struct MixerList
     unsigned long Count;
     float BlendDuration;
 
-    // The empty list.
     void Reset()
     {
         Head = nullptr;
@@ -121,29 +105,26 @@ struct MixerList
         BlendDuration = 0.0f;
     }
 
-    // Mixer list primitives (Mixer.cpp).
     void Append(CMixerNode* node);
     void InsertBefore(CMixerNode* where, CMixerNode* node);
     void Unlink(CMixerNode* node);
-    // Unlinks the node, then deletes it.
+    // Unlinks and deletes the node.
     void Remove(CMixerNode* node);
     void FreeList();
     void UnlinkParentBlend(CMixerNode* node, bool outer);
-    // The leaf that plays Typed, or null.
+    // The leaf that plays typed, or null.
     CMixerLeaf* FindLeaf(const CTypedChannel* typed) const;
-    // Drops what a finished blend faded from. A blend there is unwound (UnlinkParentBlend); a
-    // leaf is marked CHANNEL_STATE_AT_END, leaves the list and is deleted.
+    // Removes what a finished blend faded from. A leaf there is marked CHANNEL_STATE_AT_END and
+    // deleted; a blend is dissolved (UnlinkParentBlend).
     void DropOutgoing(CMixerNode* outer);
-    // The nodes head to tail, as a copy that survives changes to the list.
+    // A copy of the list, head to tail, for loops that change the list.
     std::vector<CMixerNode*> Snapshot() const;
-    // Removes the nodes flagged with Remove.
+    // Removes the nodes with Remove set.
     void RemoveFlagged();
 };
 
-// A node of a mixer list; a new node is unlinked and kept.
 struct CMixerNode
 {
-    // The kind of node, in Type.
     enum NodeType : unsigned long
     {
         LEAF_NODE = 0,
@@ -154,11 +135,11 @@ struct CMixerNode
     explicit CMixerNode(NodeType type) : Type(type) {}
     virtual ~CMixerNode() = default;
 
-    // Advance by Dt; true when finished.
+    // Advances by dt; true when finished.
     virtual bool Tick(float dt) = 0;
-    // Write this node's value into Out, popping any inputs it needs from Stack.
+    // Writes the node's value to out. Inputs are popped from the stack.
     virtual void Evaluate(float* out, MixerStack* stack) = 0;
-    // Sample displacement into Out and return its address.
+    // Writes the displacement over dt to out and returns out.
     virtual Vector* SampleDisplacement(Vector* out, float dt) = 0;
 
     bool IsRemove() const { return Remove; }
@@ -166,10 +147,10 @@ struct CMixerNode
     NodeType Type;
     CMixerNode* Prev = nullptr;
     CMixerNode* Next = nullptr;
-    bool Remove = false;  // MixerWalkPlayback's third pass unlinks and frees these
+    bool Remove = false;  // deleted at the end of MixerWalkPlayback
 };
 
-// A typed channel in a mixer list, built by MixerBlendAttach.
+// Plays a typed channel.
 struct CMixerLeaf : CMixerNode
 {
     explicit CMixerLeaf(CTypedChannel* typed) : CMixerNode(LEAF_NODE), Typed(typed) {}
@@ -181,11 +162,10 @@ struct CMixerLeaf : CMixerNode
     Vector* SampleDisplacement(Vector* out, float dt) override;
 };
 
-// A fade between the two nodes before it, from the older to the newer, built by
-// MixerBlendAttach and MixerWalkPlayback.
+// A fade between the two nodes before it, from the older to the newer.
 struct CMixerBlend : CMixerNode
 {
-    // A blend at time 0 over Duration. The pose members stay unset until SetPoseCurve.
+    // The pose members stay unset until SetPoseCurve.
     CMixerBlend(float duration, unsigned char flags)
         : CMixerNode(BLEND_NODE)
         , Time(0.0f)
@@ -198,18 +178,17 @@ struct CMixerBlend : CMixerNode
     float Time;
     float Duration;
     float InvDuration;
-    // MIXER_FLAG_DROP_OUTGOING: drop the outgoing side when done (MixerWalkPlayback);
+    // MIXER_FLAG_DROP_OUTGOING: remove the outgoing side when done.
     // MIXER_FLAG_POSE: carry the root's position through the blend.
     unsigned char Flags;
-    // The bound instance's position when the blend was attached
+    // The bound instance's position when the blend was attached.
     Vector PoseStart;
-    // The predecessor's SampleDisplacement over the duration, times InvDuration
+    // The predecessor's displacement over the blend, per unit of time.
     Vector PoseRate;
-    // The new leaf's SampleDisplacement times InvDuration, minus PoseRate
+    // The new leaf's displacement over the blend, per unit of time, minus PoseRate.
     Vector PoseCtrl;
 
-    // Rate and Predicted are displacements over the blend; both become per-unit-time rates, the
-    // predicted one relative to Rate. Defined in Mixer.cpp.
+    // Both arguments are displacements over the whole blend.
     void SetPoseCurve(const Vector* rate, const Vector& predicted);
 
     bool Tick(float dt) override;
@@ -217,18 +196,16 @@ struct CMixerBlend : CMixerNode
     Vector* SampleDisplacement(Vector* out, float dt) override;
 
 private:
-    // The two parts of Evaluate (Mixer.cpp).
     void ApplyPoseCurve(float* out, unsigned long axis) const;
     static void BlendOverlays(float* out, const struct CMixerOverlay* leftOverlay,
                               const struct CMixerOverlay* rightOverlay, float weight);
 };
 
-// The value the target had when the first blend was attached, replayed as the bottom of the
-// stack.
+// The target's value when the first blend was attached. The bottom of the stack.
 struct CMixerOverlay : CMixerNode
 {
 private:
-    unsigned long m_Count;    // floats Evaluate copies (1, 2, 3, 4 or 7; 0 = none)
+    unsigned long m_Count;    // number of floats in use: 1, 2, 3, 4 or 7; 0 = none
     float m_Values[MIX_KIND_POS_QUAT];
 
 public:
@@ -237,8 +214,7 @@ public:
     unsigned long GetCount() const { return m_Count; }
     const float* GetValues() const { return m_Values; }
 
-    // The position (values 0..2) and the orientation (values 3..6, w first) of a
-    // position-quaternion overlay.
+    // A position-quaternion overlay holds the position in 0..2 and the orientation in 3..6, w first.
     void SetOverlayPos(const Vector* pos)
     {
         m_Values[0] = pos->x;
@@ -264,77 +240,64 @@ public:
     Vector* SampleDisplacement(Vector* out, float dt) override;
 };
 
-// The inner map's ordering.
 struct AnimBindLess
 {
     bool operator()(const ChannelBinding& left, const ChannelBinding& right) const;
 };
 
 using MixerDescMap = std::map<ChannelBinding, MixerList, AnimBindLess>;
-// The outer key compares as a signed int.
+// Sorted by the key as a signed number.
 using MixerKeyMap = std::map<long, MixerDescMap>;
 
-// Playback value: track channels, root instance, longest channel and retained script.
+// One playing instance of an animation.
 struct AnimPlayback
 {
-    AnimNameEntry* Name;                 // set by CloneTypedChannels
-    EngineInstance* Root;                // INVALID_INSTANCE until BindTracks binds it
-    // The channels CloneTypedChannels created, one per track, minus the ones BindTracks failed
-    // to bind.
+    AnimNameEntry* Name;
+    EngineInstance* Root;                // INVALID_INSTANCE until BindTracks
+    // Owned. One per track, without those that BindTracks could not bind.
     std::vector<CTypedChannel*> Typed;
-    CTypedChannel* LongestTyped;          // set by BindTracks, null when none bound
-    CAnimScript* Script;                  // set by PlayScript
+    CTypedChannel* LongestTyped;          // null when no channel is bound
+    CAnimScript* Script;                  // with a reference
 
-    // Playback overlay writers (Mixer.cpp). Inner is the playback root's entry in the
-    // mixer map (MixerFindKey on Root).
+    // Inner is the entry of Root in the mixer map (MixerFindKey).
     void WriteOverlayPos(const Vector* pos, MixerDescMap* inner);
     void AddOverlayPos(const Vector* delta, MixerDescMap* inner);
 
-    // Defined in Anim.cpp.
     void FreeTyped();
 
-    // Defined in Anim.cpp.
     void CloneTypedChannels(AnimNameEntry* entry);
 
     // True when none of the sampled channels belongs to a mixer.
     bool FilterTyped(IChannel* filter);
 
-    // Defined in Anim.cpp.
     bool HasTyped(void* object);
 
-    // Defined in Anim.cpp.
     bool TouchMappedTyped(Vector* outPos, Vector* outSampledPos);
 
-    // Defined in Anim.cpp.
     void StopTyped();
 
-    // Defined in Anim.cpp.
     void ApplyTyped();
 
-    // Defined in Anim.cpp.
     unsigned long EvalTyped(unsigned long flags, float start, float speed,
                             float blendDuration, float scale,
                             float translationScale, const ::Transform* transform);
 
-    // Defined in Anim.cpp.
     unsigned long EvalStoredTyped();
 
-    // Defined in Anim.cpp.
     CTypedChannel* FindTypedByBinding(const ChannelBinding* binding);
 
-    // Defined in Anim.cpp.
     void SetTypedTime(float time);
 
-    // Current time of the longest bound channel, or -1 if none bound.
+    // The current time of the longest bound channel, or -1 when none is bound.
     float StoredDuration();
 
     void WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner);
 
-    // Discard the channels that cannot bind to the target.
+    // Deletes the channels that cannot be bound.
     void BindTracks(EngineInstance* root, void* sink, void* sinkContext);
 };
 
-// Playback id -> record. The key compares signed.
+// Sorted by the playback id as a signed number.
 using AnimPlaybackMap = std::map<long, AnimPlayback>;
 
 // The IAnimation2 facet of CAnimationObject.
@@ -345,7 +308,6 @@ struct CAnimation2Facet : IAnimation2
     unsigned long DACOM_API AddOverlayPos(unsigned long playbackID, const Vector* delta) override;
 };
 
-// The IChannel facet of CAnimationObject.
 struct CAnimationChannelFacet : IChannel
 {
     unsigned long DACOM_API CreateTyped(void* owner, unsigned long type,
@@ -371,9 +333,8 @@ struct CAnimationObject : CAggregatedComponent<CAnimationObject, CAnimation2Face
                                                CAnimationChannelFacet, IRootData>
 {
 private:
-    // The next playback id, starting at ANIM_FIRST_PLAYBACK_ID.
     unsigned long m_NextPlaybackID = ANIM_FIRST_PLAYBACK_ID;
-    // Destroyed in reverse order: the mixers, then the channels, then the playbacks.
+    // The order matters for destruction: first the mixers, then the channels, then the playbacks.
     AnimPlaybackMap m_Playbacks;
     TypedChannelSet m_Channels;
     MixerKeyMap m_Mixers;
@@ -412,8 +373,8 @@ public:
     bool DACOM_API GetPlaybackRootHeight(unsigned long playbackID, float* out) override;
     bool DACOM_API GetNamedRootHeight(void* script, const char* name, float* out) override;
     unsigned long DACOM_API FindObject(unsigned long playbackID, const ChannelBinding* binding) override;
-    void DACOM_API MixerWalk(unsigned long key, float dt) override;  // Mixer.cpp
-    unsigned long DACOM_API MixerWalkAll(float dt) override;                  // Mixer.cpp
+    void DACOM_API MixerWalk(unsigned long key, float dt) override;
+    unsigned long DACOM_API MixerWalkAll(float dt) override;
     void* DACOM_API CreateEmptyScript() override;
     unsigned long DACOM_API AddScriptNames(void* script, IFileSystem* fileSystem, const char** names,
                                            int count) override;
@@ -427,32 +388,24 @@ public:
     unsigned long DACOM_API HasHandle(unsigned long key, bool* out) override;
     unsigned long DACOM_API UnregisterHandle(unsigned long key) override;
 
-    // IAggregateComponent.
     Genresult DACOM_API Initialize() override;
-    // IRootData.
     bool DACOM_API Eval(unsigned long playbackID, Vector* outSampledPos, unsigned long flags,
                         float time, float speed, float blendDuration, float scale,
                         float translationScale) override;
 
-    // Mixer maps on the Animation object (Mixer.cpp).
     MixerDescMap* MixerFindKey(long key);
     MixerDescMap* MixerFindOrAddKey(long key);
-    void MixerDestroyAll();                           // the mixer nodes, for the destructor
-    // Does not read this.
+    void MixerDestroyAll();                           // deletes the mixer nodes
     void MixerWalkPlayback(const ChannelBinding* desc, MixerList* list, float dt);
     void WalkDescMap(MixerDescMap* inner, float dt);
     MixerDescMap::iterator FindOrAddList(CTypedChannel* typed);
     void MixerBlendAttach(CTypedChannel* typed, float duration, unsigned long flags);
     void MixerUnbindTyped(CTypedChannel* typed);
 
-    // Playbacks and channels (AnimationObject.cpp). The facet classes call them, so they
-    // are public.
-    // Borrowed from m_Playbacks until DestroyScript removes the entry.
+    // The result is valid until DestroyScript removes the playback.
     AnimPlayback* FindPlayback(unsigned long playbackID);
-    // The shared tail IChannel::CreateTyped and CreateFromObject inline.
     unsigned long BindAndInsertChannel(CTypedChannel* typed, const ChannelBinding* binding, long mixerKey,
                                        bool freeOnRefusal);
-    // The channel-set lookup the IChannel methods inline: the channel whose pointer is Key, or
-    // null for INVALID_CHANNEL_KEY or a key not in the set.
+    // The channel whose pointer is key, or null.
     CTypedChannel* FindTypedChannel(unsigned long key);
 };

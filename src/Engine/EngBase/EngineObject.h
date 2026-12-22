@@ -11,10 +11,10 @@
 
 #include "EngBaseInternal.h"
 
-// Caller name wrapper: the name text and its CRC; LookupArchetype reads the CRC.
+// Only the CRC is used for lookups.
 using ArchetypeName = NameKey;
 
-// Compound child value; its archetype handle is managed by the engine.
+// A part of a compound archetype. The engine manages the reference to Handle.
 struct ArchetypeChild
 {
     char Name[0x40];
@@ -22,8 +22,7 @@ struct ArchetypeChild
     struct ArchetypeHandle* Handle;
 };
 
-// An element of ArchetypeHandle::Constraints: the two parts and the joint block read from their
-// Cons record.
+// A joint between two parts, read from their Cons record.
 struct ConstraintRecord
 {
     ArchetypeChild* ChildPart;
@@ -31,7 +30,7 @@ struct ConstraintRecord
     EngineJointBlock Joint;
 };
 
-// Pooled archetype handle; destroy members before returning storage.
+// Lives in a block of g_ArchetypeHandlePool.
 struct ArchetypeHandle
 {
     std::string Name;
@@ -47,10 +46,10 @@ struct ArchetypeHandle
     ArchetypeChild* FindChildByCRC(unsigned long crc);
 };
 
-// Archetype handles indexed by name CRC.
+// The key is the CRC of the name.
 typedef std::map<unsigned long, ArchetypeHandle*> ArchetypeMap;
 
-// Cached blocks are uninitialized; the first word links free entries.
+// Free blocks are linked through their first word. A block's contents are not cleared.
 struct EngBaseFreeList
 {
     unsigned long ElementSize;
@@ -64,10 +63,10 @@ struct EngBaseFreeList
 
 struct EngineInstance;
 
-// Root instances indexed by signed pointer keys.
+// The key is the instance's address as a signed number.
 typedef std::map<long, EngineInstance*> EngineInstanceMap;
 
-// Owns a lowercase name and the hardpoint's 0x48-byte payload.
+// Owns its lower-case name.
 struct HardpointRecord
 {
     unsigned long CRC;
@@ -80,15 +79,14 @@ struct HardpointRecord
     HardpointRecord& operator=(HardpointRecord const& other) = delete;
 };
 
-// One list of records per archetype, in a map keyed by the archetype id (the destructor prints
-// it with %d).
+// The key is the archetype id.
 typedef std::list<HardpointRecord> HardpointList;
 typedef std::map<long, HardpointList> HardpointMap;
 
-// Engine-owned IEngineInstance; only m_InstanceFlags is initialized by the constructor.
+// The transform of an instance whose creator does not supply one.
 struct CInstanceTransform : IEngineInstance
 {
-    CInstanceTransform() { m_InstanceFlags = 0; } // Every other member keeps the block's bytes
+    CInstanceTransform() { m_InstanceFlags = 0; } // InitializeInstance sets the rest
 
     void DACOM_API InitializeInstance(long inst) override;
     void DACOM_API CreateInstance(long inst) override;
@@ -117,15 +115,13 @@ public:
     void Free();
 };
 
-// One instance in the engine's instance tree: its parent and sibling links, children, local
-// transform, joint, extent and the compound part it was created for.
 struct EngineInstance
 {
     unsigned long Flags;
-    // Only INSTANCE_FLAG_OWNED_TRANSFORM permits the engine to free these callbacks.
+    // The engine frees them only with INSTANCE_FLAG_OWNED_TRANSFORM.
     IEngineInstance* Callbacks;
     ArchetypeHandle* Archetype;
-    ArchetypeHandle* ParentArchetype;  // Keeps PartChild alive even after the joint is detached.
+    ArchetypeHandle* ParentArchetype;  // with a reference; keeps PartChild valid
     EngineInstance* Parent;
     EngineInstance* NextSibling;
     EngineInstance* PrevSibling;
@@ -134,12 +130,11 @@ struct EngineInstance
     unsigned long ChildCount;
     void* UserData;
     Transform LocalTransform;
-    // ApplyJointToLocal applies it to LocalTransform.
     EngineJointBlock Relative;
     PosQuatSample JointState;
     bool WorldDirty;
-    float Extent;       // Cached subtree radius, -1 when invalidated.
-    Vector ExtentVec;   // Sphere center in local coordinates.
+    float Extent;       // cached subtree radius, -1 when invalid
+    Vector ExtentVec;   // centre of the subtree sphere in local coordinates
     ArchetypeChild* PartChild;
 
 private:
@@ -148,7 +143,7 @@ private:
 
 public:
 
-    // Read the instance's own bounding sphere through its callbacks.
+    // The instance's own bounding sphere.
     void GetOwnExtent(float* outExtent, Vector* outVec);
     void ConnectChild(EngineInstance* child, const EngineJointBlock* joint);
     void InvalidateExtentChain(bool fromThis);
@@ -157,16 +152,15 @@ public:
     EngineInstance* Root();
     bool ComposeWorld();
     void ComputeInstanceExtent(bool recursive, float* outExtent, Vector* outVec);
-    // The subtree sphere's radius and its centre in world space (EngineInstance.cpp).
+    // The subtree's bounding sphere in world space.
     void WorldSphere(float* radius, Vector& world);
     EngineInstance* Init(ArchetypeHandle* handle);
 };
 
-// The invalid archetype and instance handles as record pointers.
 ArchetypeHandle* const INVALID_ARCHETYPE = reinterpret_cast<ArchetypeHandle*>(INVALID_ARCHETYPE_INDEX);
 EngineInstance* const INVALID_INSTANCE = reinterpret_cast<EngineInstance*>(INVALID_INSTANCE_INDEX);
 
-// The record behind an id; null for the invalid id. An id is the record's address.
+// Null for the invalid id. An id is the record's address.
 inline EngineInstance* InstanceFromIndex(InstanceIndex index)
 {
     if (index == INVALID_INSTANCE_INDEX)
@@ -181,7 +175,6 @@ inline ArchetypeHandle* ArchetypeFromIndex(ArchetypeIndex index)
     return reinterpret_cast<ArchetypeHandle*>(index);
 }
 
-// The id of a record; a null record gives the id 0.
 inline InstanceIndex ToIndex(const EngineInstance* instance)
 {
     return (InstanceIndex)instance;
@@ -192,17 +185,13 @@ inline ArchetypeIndex ToIndex(const ArchetypeHandle* handle)
     return (ArchetypeIndex)handle;
 }
 
-// The pools of instances (EngineInstance.cpp), engine-owned transforms (InstanceTransform.cpp)
-// and archetype handles (EngineArchetype.cpp). Each starts empty with a limit of 0x40 cached
-// blocks.
 extern EngBaseFreeList g_InstancePool;
 extern EngBaseFreeList g_TransformPool;
 extern EngBaseFreeList g_ArchetypeHandlePool;
 
-// Packed 3x3 orientation followed by translation (12 floats). Defined in EngineObject.cpp.
 extern Transform g_IdentityTransform;
 
-// These checks only reject the two sentinel values. A pool slot can be reused after destruction.
+// The block of a destroyed instance can be in use again, which these tests do not notice.
 inline bool IsValidInstance(EngineInstance const* instance)
 {
     return instance != INVALID_INSTANCE && instance != nullptr;
@@ -226,12 +215,11 @@ private:
     EngineInstanceMap m_Instances;
     ArchetypeMap m_Archetypes;
     bool m_Initialized = false;
-    // The aggregated components in [Engine] order; the engine holds a reference to each.
+    // In the order of [Engine], each with a reference.
     std::list<EngineComponentEntry> m_Components;
-    // Their IEngineComponent facets, borrowed.
+    // The components that have an IEngineComponent facet; borrowed.
     std::list<EngineComponentEntry> m_EngineComponents;
 
-    // Call Function on every engine component, in list order.
     template<typename FunctionType>
     void ForEachEngineComponent(FunctionType function)
     {
@@ -239,7 +227,6 @@ private:
             function(AsEngineComponent(entry.Object));
     }
 
-    // The steps of LoadEngineComponents (EngineObject.cpp).
     void AggregateEngineSection(ICOManager* dacom, IProfileParser* parser, void* section,
                                 IDAComponent* systemContainer);
     void InitializeAggregates();
@@ -329,7 +316,6 @@ private:
     void ReportMissingPart(ArchetypeHandle* handle, const char* role, const char* part, int line);
     void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, float deltaSeconds);
 
-    // Steps shared by several methods.
     void ReplaceSearchPath(IDAComponent* newPath);
     void FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* fileSystem);
     void FanoutDuplicateArchetype(ArchetypeHandle* newHandle, ArchetypeHandle* oldHandle);

@@ -34,7 +34,7 @@ namespace
     Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 } // namespace
 
-// Reports each archetype still in the map, in ascending key order.
+// Logs each archetype that was not destroyed.
 // Retail: 0x06625d00
 CHardpointObject::~CHardpointObject()
 {
@@ -49,7 +49,7 @@ CHardpointObject::~CHardpointObject()
     }
 }
 
-// Queries IEngine through the object's QueryInterface, which goes to the controlling unknown.
+// The engine is found through the aggregate's QueryInterface.
 // Retail: 0x06625e00
 int DACOM_API CHardpointObject::Initialize()
 {
@@ -66,8 +66,7 @@ int DACOM_API CHardpointObject::Initialize()
 // Helpers local to this file.
 namespace
 {
-    // The fixed-size field read CreateArchetype makes four times. Dest is written only on a full
-    // read.
+    // dest is written only after a complete read.
     void ReadHardpointField(IFileSystem* fs, const char* name, void* dest, unsigned long size)
     {
         FileSystemDesc desc;
@@ -83,13 +82,11 @@ namespace
         fs->CloseFile((unsigned long)fileHandle);
     }
 
-    // The fields of one hardpoint node, by the joint type its folder names. A movable hardpoint
-    // has an axis and limits; every known type has a position and an orientation.
+    // The folder name gives the joint type. Only a movable hardpoint has an axis and limits.
     void ReadHardpointRecord(IFileSystem* fileSystem, const char* typeFolder, HardpointInfo* data)
     {
         const long type = ParseHardpointJointType(typeFolder);
         data->Type = (unsigned long)type;
-        // Signed compares against 0 and 2.
         if (type < JOINT_TYPE_FIX || type > JOINT_TYPE_REV)
         {
             FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
@@ -108,7 +105,7 @@ namespace
     }
 } // namespace
 
-// Group hardpoints by joint type and add them to the archetype in file order.
+// The hardpoints are stored in file order.
 // Retail: 0x06625e60
 int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem)
 {
@@ -169,7 +166,6 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
 // Helpers local to this file.
 namespace
 {
-    // _strdup + _strlwr, the pair every hardpoint-record builder calls.
     char* DuplicateLoweredName(char const* name)
     {
         char* copy = _strdup(name);
@@ -178,7 +174,6 @@ namespace
     }
 } // namespace
 
-// Used by CreateArchetype and AddHardpoint.
 // Retail: 0x06626310
 HardpointRecord::HardpointRecord(unsigned long crc, char const* name)
     : CRC(crc)
@@ -187,7 +182,7 @@ HardpointRecord::HardpointRecord(unsigned long crc, char const* name)
     std::memset(&Data, 0, sizeof(Data));
 }
 
-// Copy the first record with a matching CRC. A miss leaves the output unchanged.
+// The first record with the CRC counts. Without one the output is unchanged.
 // Retail: 0x06626350
 bool DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex archetype,
                                               NameKey const* key,
@@ -208,7 +203,7 @@ bool DACOM_API CHardpointObject::GetHardpoint(ArchetypeIndex archetype,
     return false;
 }
 
-// Replace the first matching payload without changing its name or position in the list.
+// Replaces the data of an existing hardpoint, which keeps its name and its place in the list.
 // Retail: 0x066263e0
 bool DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex archetype,
                                               NameKey const* key,
@@ -232,7 +227,7 @@ bool DACOM_API CHardpointObject::AddHardpoint(ArchetypeIndex archetype,
     return true;
 }
 
-// Visit the lowercase names in insertion order.
+// Visits the lower-case names in the order of the list.
 // Retail: 0x06626610
 Genresult DACOM_API CHardpointObject::EnumerateHardpoints(HardpointEnumProc callback,
                                                           ArchetypeIndex archetype,
@@ -247,7 +242,7 @@ Genresult DACOM_API CHardpointObject::EnumerateHardpoints(HardpointEnumProc call
     return GR_OK;
 }
 
-// Attach B to A using B's joint type and limits.
+// Attaches B to A with B's joint type and limits.
 // Retail: 0x06626690
 unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAIndex,
                                                             NameKey const* nameA,
@@ -297,7 +292,6 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
                 Vector const axisXformed = RotateVector(outMat, *axisB);
                 block.Orient = outMat;
                 block.Axis = axisXformed;
-                // File values passed on to CreateJoint: copied as stored.
                 BitCopy(block.Minimum, hardpointB.Minimum);
                 BitCopy(block.Maximum, hardpointB.Maximum);
             }
@@ -312,7 +306,7 @@ unsigned long DACOM_API CHardpointObject::ConnectHardpoints(InstanceIndex instAI
     return status;
 }
 
-// The returned lowercase name belongs to the archetype's hardpoint list.
+// The name belongs to the archetype's hardpoint list.
 // Retail: 0x066269b0
 char const* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex archetype,
                                                       unsigned long const* crc)
@@ -329,7 +323,6 @@ char const* DACOM_API CHardpointObject::FindHardpoint(ArchetypeIndex archetype,
     return nullptr;
 }
 
-// Invalidate the cached iterator before removing its hardpoints.
 // Retail: 0x06626a30
 int DACOM_API CHardpointObject::DestroyArchetype(ArchetypeIndex archetype)
 {
@@ -350,7 +343,6 @@ int DACOM_API CHardpointObject::DuplicateArchetype(ArchetypeIndex newArchetype, 
     return GR_OK;
 }
 
-// Returns 0.
 // Retail: 0x06626cd0
 int DACOM_API CHardpointObject::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
@@ -359,7 +351,6 @@ int DACOM_API CHardpointObject::CreateInstance(InstanceIndex instance, Archetype
     return GR_OK;
 }
 
-// Returns -1. QueryInstance has the same body and shares its address.
 // Retail: 0x06626cf0
 int DACOM_API CHardpointObject::QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out)
 {
@@ -378,8 +369,6 @@ int DACOM_API CHardpointObject::QueryInstance(InstanceIndex instance, const char
     return GR_GENERIC;
 }
 
-// Empty, like Notify and UpdateInstance; returns GR_GENERIC. Notify shares this address with
-// many other empty methods.
 // Retail: 0x06612160
 int DACOM_API CHardpointObject::DestroyInstance(InstanceIndex instance)
 {
@@ -405,7 +394,7 @@ int DACOM_API CHardpointObject::Notify(float deltaSeconds)
 // Helpers local to this file.
 namespace
 {
-    // Unknown folder names warn and fall back to a fixed joint.
+    // An unknown name gives a fixed joint and a warning.
     // Retail: 0x06626d00
     long ParseHardpointJointType(const char* name)
     {
@@ -420,7 +409,6 @@ namespace
         return JOINT_TYPE_FIX;
     }
 
-    // The same open as ReadHardpointField, a 0x24-byte read.
     // Retail: 0x06627b30
     Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out)
     {
@@ -457,7 +445,6 @@ IDAComponent* CHardpointObject::FindInterface(const char* iid)
     return nullptr;
 }
 
-// CRC and Data copied, the name duplicated and lowercased only when the source has one.
 // Retail: 0x06627f70
 HardpointRecord::HardpointRecord(HardpointRecord const& other)
     : CRC(other.CRC)
@@ -468,7 +455,6 @@ HardpointRecord::HardpointRecord(HardpointRecord const& other)
         Name = DuplicateLoweredName(other.Name);
 }
 
-// Frees the name when there is one.
 HardpointRecord::~HardpointRecord()
 {
     if (Name != nullptr)

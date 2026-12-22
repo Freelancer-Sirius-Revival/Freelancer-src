@@ -27,7 +27,6 @@ namespace
     unsigned long JointUTFRecordSize(unsigned long type);
 } // namespace
 
-// Built on a block from g_ArchetypeHandlePool.
 // Retail: 0x0661ea00
 ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
     : Name(TextOrEmpty(source->Name))
@@ -36,7 +35,7 @@ ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
 {
 }
 
-// Every child's handle goes through IEngine::AddRefHandle. No tests.
+// Every child also gets a reference.
 // Retail: 0x0661eab0
 unsigned long ArchetypeHandle::AddRef(CEngineObject* engine)
 {
@@ -66,7 +65,6 @@ ArchetypeChild* ArchetypeHandle::FindChildByCRC(unsigned long childCRC)
     return nullptr;
 }
 
-// Find by CRC in m_Archetypes.
 // Retail: 0x0661f8b0
 ArchetypeHandle* CEngineObject::LookupArchetype(ArchetypeName* name)
 {
@@ -119,7 +117,6 @@ ArchetypeIndex DACOM_API CEngineObject::CreateCompoundArchetype(NameKey* nameKey
 // Helpers local to this file.
 namespace
 {
-    // Shrink back to the size before a failed LinkCmpndPartHandle.
     void ShrinkArchetypeChildren(ArchetypeHandle* handle, std::size_t count)
     {
         handle->Children.erase(handle->Children.begin() + count, handle->Children.end());
@@ -127,7 +124,7 @@ namespace
 
     constexpr unsigned long PART_NAME_MAX = sizeof(ArchetypeChild::Name) - 1;
 
-    // Leave room for the terminator in both the object name and the file name.
+    // Leaves room for the terminator in both the object name and the file name.
     bool ReadPartNameField(IFileSystem* fs, const char* field, char* buffer)
     {
         FileSystemDesc desc;
@@ -151,7 +148,7 @@ namespace
     }
 } // namespace
 
-// Retries CreateFileSystem without the parent FS when the first attempt fails.
+// Tries once more without the parent file when the first attempt fails.
 // Retail: 0x066201b0
 Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs,
                                              unsigned long findHandle, IFileSystem* parentFs,
@@ -213,7 +210,6 @@ Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpn
 // Helpers local to this file.
 namespace
 {
-    // The child vector's resize(size + 1, element) in ParseCmpndChildren.
     ArchetypeChild* AppendArchetypeChild(ArchetypeHandle* handle)
     {
         const std::size_t count = handle->Children.size();
@@ -221,7 +217,7 @@ namespace
         return handle->Children.data() + count;
     }
 
-    // A record of a Cmpnd\Cons\<Type> file: the two part names, then the joint fields as stored.
+    // A record of a Cmpnd\Cons\<Type> file: the names of the two parts, then the joint.
     struct ConsRecordHeader
     {
         char ParentName[0x40];
@@ -271,7 +267,6 @@ namespace
     static_assert(sizeof(ConsCylRecord) == 0xD8, "Cons Cyl record");
     static_assert(sizeof(ConsSphereRecord) == 0xD4, "Cons Sphere record");
 
-    // One record of any joint type, as read from the file.
     union ConsRecord
     {
         ConsRecordHeader Header;
@@ -281,7 +276,6 @@ namespace
         ConsSphereRecord Sphere;
     };
 
-    // The fields Pris, Rev and Cyl records share.
     void ReadRevFields(const ConsRevRecord& record, EngineJointBlock& joint)
     {
         joint.ParentPos = record.ParentPos;
@@ -292,7 +286,7 @@ namespace
         BitCopy(joint.Maximum, record.Maximum);
     }
 
-    // The joint block of a record of the given type. Fields the type does not store stay zero.
+    // Fields that the type does not store stay zero.
     void ReadJointBlock(unsigned long type, const ConsRecord& record, EngineJointBlock& joint)
     {
         switch (type)
@@ -328,7 +322,6 @@ namespace
         }
     }
 
-    // The record loop of ParseCmpndChildren for one open Cons file.
     void ApplyConsFileRecords(ArchetypeHandle* handle, IFileSystem* fs, int file,
                               unsigned long type, unsigned long recordSize, unsigned long fileSize)
     {
@@ -388,7 +381,6 @@ namespace
         return JOINT_TYPE_NONE;
     }
 
-    // The Cons pass of ParseCmpndChildren.
     void ParseConsConstraints(ArchetypeHandle* handle, IFileSystem* fs)
     {
         if (fs->OpenNode(NAME_CONS) == 0)
@@ -414,8 +406,7 @@ namespace
                 {
                     FdumpAt(FDUMP_WARNING, __FILE__, __LINE__,
                             "Engine: unknown joint type, probably random garbage");
-                    // The file is skipped after the warning. The original goes on with
-                    // RecordSize 0 and divides the file size by it.
+                    // The file is skipped.
                     fs->CloseFile((unsigned long)file);
                     continue;
                 }
@@ -427,12 +418,11 @@ namespace
         fs->OpenNode(NAME_PARENT_DOT);
     }
 
-    // The text both part failures of ParseCmpndChildren report.
     const char* const CMPND_PART_FAIL_TEXT =
         "Engine: create_compound_archetype: unable to create part archetype, ignoring...";
 } // namespace
 
-// Load all parts before resolving constraints, which store pointers into the child array.
+// All parts are loaded before the constraints, which store pointers into the child array.
 // Retail: 0x06620500
 Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem* cmpndFs,
                                             IFileSystem* parentFs)
@@ -470,15 +460,14 @@ Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem
     return GR_OK;
 }
 
-// The engine-component walk of CreateArchetypeHandle: CreateArchetype on every engine
-// component. No checks.
 void CEngineObject::FanoutCreateArchetype(ArchetypeHandle* handle, IFileSystem* fileSystem)
 {
     ForEachEngineComponent([&](IEngineComponent* component)
     { component->CreateArchetype(ToIndex(handle), fileSystem); });
 }
 
-// Reuse a known CRC. For new names, try compound parts before calling the components.
+// A known CRC gives the existing archetype. A new name is loaded as a compound file first, then by
+// the components.
 // Retail: 0x06621150
 ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey* name, IFileSystem* fileSystem)
 {
@@ -509,12 +498,11 @@ ArchetypeIndex DACOM_API CEngineObject::CreateArchetypeHandle(NameKey* name, IFi
 
 void CEngineObject::FanoutDuplicateArchetype(ArchetypeHandle* newHandle, ArchetypeHandle* oldHandle)
 {
-    // DuplicateArchetype on every engine component, no tests.
     ForEachEngineComponent([&](IEngineComponent* component)
     { component->DuplicateArchetype(ToIndex(newHandle), ToIndex(oldHandle)); });
 }
 
-// Only a leaf can be duplicated, and the destination name must be unused.
+// Only an archetype without children can be duplicated, and the new name must be unused.
 // Retail: 0x066212c0
 ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex archetypeIndex,
                                                            NameKey* nameKey)
@@ -541,7 +529,6 @@ ArchetypeIndex DACOM_API CEngineObject::DuplicateArchetype(ArchetypeIndex archet
     return ToIndex(newHandle);
 }
 
-// An invalid handle returns 0.
 // Retail: 0x066213b0
 unsigned long DACOM_API CEngineObject::AddRefHandle(ArchetypeIndex archetypeIndex)
 {
@@ -551,7 +538,7 @@ unsigned long DACOM_API CEngineObject::AddRefHandle(ArchetypeIndex archetypeInde
     return handle->AddRef(this);
 }
 
-// Release child handles before notifying components of the final release.
+// The children are released before the components hear of the final release.
 // Retail: 0x066213d0
 unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex archetypeIndex)
 {
@@ -572,13 +559,12 @@ unsigned long DACOM_API CEngineObject::ReleaseHandle(ArchetypeIndex archetypeInd
         FdumpAt(FDUMP_ERROR, __FILE__, __LINE__, message);
     }
 
-    // Destroy the handle and return its block to the pool.
     handle->~ArchetypeHandle();
     g_ArchetypeHandlePool.Free(handle);
     return 0;
 }
 
-// LookupArchetype, then AddRefHandle.
+// Returns the archetype with a new reference.
 // Retail: 0x06621530
 ArchetypeIndex DACOM_API CEngineObject::FindArchetype(NameKey* nameKey)
 {
@@ -604,7 +590,6 @@ NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex 
     return out;
 }
 
-// The argument is an archetype handle; only INVALID_ARCHETYPE is tested.
 // Retail: 0x06622360
 Genresult DACOM_API CEngineObject::EnumerateArchetypeConstraints(
     ArchetypeIndex archetypeIndex, ConstraintEnumProc callback, void* context)
@@ -621,7 +606,6 @@ Genresult DACOM_API CEngineObject::EnumerateArchetypeConstraints(
     return GR_OK;
 }
 
-// Only INVALID_ARCHETYPE is tested.
 // Retail: 0x066223b0
 Genresult DACOM_API CEngineObject::EnumerateArchetypeChildren(
     ArchetypeIndex archetypeIndex, int(__cdecl* callback)(ArchetypeIndex, ArchetypeIndex, int,
@@ -645,7 +629,7 @@ bool DACOM_API CEngineObject::IsCompoundArchetype(ArchetypeIndex archetypeIndex)
     return handle != nullptr && !handle->Children.empty();
 }
 
-// Find the part name by nested handle.
+// The part name of a child archetype.
 // Retail: 0x06622450
 const char* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex archetypeIndex,
                                                         ArchetypeIndex childArchetypeIndex)
@@ -664,7 +648,6 @@ const char* DACOM_API CEngineObject::FindArchetypeChild(ArchetypeIndex archetype
 // Helpers local to this file.
 namespace
 {
-    // Joint type to Cons record size.
     unsigned long JointUTFRecordSize(unsigned long type)
     {
         if (type == JOINT_TYPE_FIX || type == JOINT_TYPE_TRANS || type == JOINT_TYPE_LOOSE)

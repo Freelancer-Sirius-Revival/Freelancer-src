@@ -10,7 +10,7 @@
 
 #include "AnimationObject.h"
 
-// Constructors leave unspecified members uninitialized.
+// An animation channel bound to a joint, an object or the root of an instance tree.
 struct CTypedChannel
 {
     explicit CTypedChannel(IChannelOwner* newOwner);
@@ -30,34 +30,31 @@ struct CTypedChannel
     virtual float* GetSampled();
     virtual void TouchMapped(Vector* outPos, Vector* outSampledPos);
     virtual void Step(Vector* out, float dt);
-    // Releases the archetype. Last, so the slots above keep their places.
     virtual ~CTypedChannel();
 
-    IChannelOwner* Owner;                      // borrowed, drives channels without an archetype
+    IChannelOwner* Owner;                      // borrowed; drives a channel without an archetype
     ChannelBinding BindOut;
-    long MixerRoot;                            // groups channels under one mixer key
+    long MixerRoot;                            // key of the mixer the channel joins
     float Time;
-    unsigned long LoopFlags;                   // loop and mixer options from ChannelPlayHeader
-    struct CChannelArchetypeObject* Archetype; // held until the destructor
+    unsigned long LoopFlags;                   // LOOP_FLAG_* bits of ChannelPlayHeader
+    struct CChannelArchetypeObject* Archetype; // with a reference
     float Rate;                                // negative for reverse playback
     float Scale;
     float TranslationScale;                    // additional scale for translations
     unsigned long PlayFlags = 0;               // CHANNEL_STATE_* bits
-    unsigned char PlayState = 0;               // PLAY_STATE_PLAYING controls standalone playback
+    unsigned char PlayState = 0;               // PLAY_STATE_PLAYING
 
-    // A failed bind clears the playing bit without disturbing the rest of the state.
+    // Only the lowest bit of bound counts.
     void StorePlayingBit(unsigned long bound)
     {
         PlayState = (unsigned char)((PlayState & ~PLAY_STATE_PLAYING) | (bound & PLAY_STATE_PLAYING));
     }
     void StopPlaying() { PlayState &= ~PLAY_STATE_PLAYING; }
 
-    // Typed-channel members the mixer drives (TypedChannel.cpp).
     void ApplyFromArchetype();
     unsigned long Tick(float dt);
 
 private:
-    // The steps of Tick (TypedChannel.cpp).
     unsigned long TickOwner(float newTime);
     unsigned long DeliverEventKeys(float oldTime);
     void WrapLoop(float dt, float duration, float frac, unsigned long loop);
@@ -66,16 +63,13 @@ private:
 
 public:
 
-    // Defined in TypedChannel.cpp.
     unsigned long DACOM_API TimePlayable(const float* time);
 
-    // Defined in TypedChannel.cpp.
     unsigned long DACOM_API TryBindIfTimeValid(const ChannelPlayHeader* header);
 
-    // Append event keys in playback order and advance Time across loop boundaries.
+    // Collects the event keys from t0 to t1 in playback order and advances Time past loop ends.
     unsigned long Collect(float t0, float t1, ChannelKeyBatch& batch);
 
-    // The 16-byte bind descriptor.
     ChannelBinding* BindDesc()
     {
         return &BindOut;
@@ -84,14 +78,11 @@ public:
     long MixerKey() const { return MixerRoot; }
 
 private:
-    // Called by both constructors. Defined in TypedChannel.cpp.
     void ResetPlayState();
 };
 
-// The invalid channel handle as a channel pointer.
 CTypedChannel* const INVALID_TYPED_CHANNEL = reinterpret_cast<CTypedChannel*>((ptrdiff_t)-1);
 
-// TYPED_TYPE_SCALAR: one sampled float.
 struct CScalarTypedChannel : CTypedChannel
 {
     explicit CScalarTypedChannel(IChannelOwner* newOwner);
@@ -106,12 +97,10 @@ struct CScalarTypedChannel : CTypedChannel
 
 private:
     float m_Sampled[1];
-    // JOINT_TYPE_NONE at construction, the bound instance's joint type (GetInstanceRelative) after
-    // BindMap; InterpolatePose wraps the lerp for JOINT_TYPE_REV.
+    // Set by BindMap. The interpolation of a JOINT_TYPE_REV angle takes the shorter way.
     unsigned long m_JointType;
 };
 
-// TYPED_TYPE_VECTOR: a sampled three-float vector.
 struct CVectorTypedChannel : CTypedChannel
 {
     explicit CVectorTypedChannel(IChannelOwner* newOwner);
@@ -127,7 +116,6 @@ private:
     Vector m_Sampled;
 };
 
-// TYPED_TYPE_QUAT: a sampled quaternion.
 struct CQuatTypedChannel : CTypedChannel
 {
     explicit CQuatTypedChannel(IChannelOwner* newOwner);
@@ -143,7 +131,6 @@ private:
     Quaternion m_Sampled;
 };
 
-// TYPED_TYPE_POS_QUAT: position + orientation.
 struct CPosQuatTypedChannel : CTypedChannel
 {
     explicit CPosQuatTypedChannel(IChannelOwner* newOwner);
@@ -175,5 +162,4 @@ private:
     void ScaledFrame(bool last, Vector* out);
 };
 
-// Live typed channels keyed by pointer, also shared by playback records.
 using TypedChannelSet = std::set<CTypedChannel*>;
