@@ -41,9 +41,9 @@ namespace Archetype
         // CClientSoundArch: its `file =`; CVoiceMsg: the file its profile names for its id.
         virtual char const* GetFileName() = 0;
         // CClientSoundArch: the type bits of its flags; CVoiceMsg: SOUND_SOURCE_VOICE.
-        virtual unsigned GetSourceType() = 0;
+        virtual SoundSourceType GetSourceType() = 0;
         // Count a use even if wav creation fails. An LOD of NONE succeeds without a wav.
-        virtual unsigned char Acquire() = 0;
+        virtual bool Acquire() = 0;
         // Both implementations return the remaining count sign-extended from its 16-bit word.
         virtual int Release() = 0;
         // The reference count.
@@ -55,15 +55,15 @@ namespace Archetype
         // The far end of the range; CVoiceMsg answers SOUND_NO_RANGE.
         virtual float GetRangeMax() = 0;
         // CClientSoundArch: flag bit 26 (`streamer =`); CVoiceMsg: false.
-        virtual unsigned char IsStreamer() = 0;
+        virtual bool IsStreamer() = 0;
         // CClientSoundArch: flag bit 27 (`is_2d =`); CVoiceMsg: true.
-        virtual unsigned char Is2d() = 0;
+        virtual bool Is2d() = 0;
         // CClientSoundArch: a random pitch offset; CVoiceMsg: 0.0f.
         virtual float GetRandomPitch() = 0;
         // CClientSoundArch: resolves the lod link; CVoiceMsg: itself.
         virtual ISound* GetLinked() = 0;
         // CClientSoundArch: flag bit 24 (`pitch_bendable =`); CVoiceMsg: false.
-        virtual unsigned char IsPitchBendable() = 0;
+        virtual bool IsPitchBendable() = 0;
         // CClientSoundArch: 0; CVoiceMsg: its signed `priority =`.
         virtual int GetPriority() = 0;
         // CClientSoundArch: CreateID of its nickname; CVoiceMsg: CreateID of its message name.

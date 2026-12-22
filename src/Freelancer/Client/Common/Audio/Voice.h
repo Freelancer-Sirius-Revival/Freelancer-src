@@ -38,9 +38,9 @@ public:
     int GetSmArchID() override { return m_SmArchID; }
     // m_Owner->GetSoundFile(m_ID).
     char const* GetFileName() override;
-    unsigned GetSourceType() override { return SOUND_SOURCE_VOICE; }
+    SoundSourceType GetSourceType() override { return SOUND_SOURCE_VOICE; }
     // Create the wav archetype on first use, ++m_RefCount.
-    unsigned char Acquire() override;
+    bool Acquire() override;
     // --m_RefCount, destroy the archetype at 0; returns the signed count.
     int Release() override;
     int GetUseCount() override { return m_RefCount; }
@@ -48,11 +48,11 @@ public:
     // A voice line has no range.
     float GetRangeMin() override { return SOUND_NO_RANGE; }
     float GetRangeMax() override { return SOUND_NO_RANGE; }
-    unsigned char IsStreamer() override { return 0; }
-    unsigned char Is2d() override { return 1; }
+    bool IsStreamer() override { return false; }
+    bool Is2d() override { return true; }
     float GetRandomPitch() override { return 0.f; }
     Archetype::ISound* GetLinked() override { return this; }
-    unsigned char IsPitchBendable() override { return 0; }
+    bool IsPitchBendable() override { return false; }
     int GetPriority() override { return m_Priority; }
     unsigned GetID() override { return m_ID.ID; }
 };

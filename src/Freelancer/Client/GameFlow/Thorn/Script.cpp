@@ -206,7 +206,7 @@ void GFScript::StartScriptSounds()
         Archetype::ISound* const arch = node.Arch;
         if (arch != nullptr)
         {
-            if (arch->IsStreamer() == 0)
+            if (!arch->IsStreamer())
             {
                 arch->Acquire();
             }
@@ -215,7 +215,7 @@ void GFScript::StartScriptSounds()
                 SoundPlayKey key = {};
                 key.Flags = MakeSoundKeyFlags(arch->IsStreamer(), node.Spatial, node.Loop);
                 ISoundSource* handle = nullptr;
-                PlayClientSoundArch(arch, &key, &handle, 1);
+                PlayClientSoundArch(arch, &key, &handle, true);
                 node.Handle = handle;
             }
         }
@@ -256,7 +256,7 @@ void GFScript::StopScriptSounds()
         Archetype::ISound* const arch = node.Arch;
         if (arch != nullptr)
         {
-            if (arch->IsStreamer() == 0)
+            if (!arch->IsStreamer())
             {
                 arch->Release();
             }
@@ -319,7 +319,7 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
     SoundPlayKey key = {};
     key.Flags = MakeSoundKeyFlags(arch->IsStreamer(), local.Spatial, local.Loop);
     key.Offset = (unsigned)offset;
-    PlayClientSoundArch(arch, &key, &result, 0);
+    PlayClientSoundArch(arch, &key, &result, false);
     return result;
 }
 

@@ -41,12 +41,12 @@ void ShutdownClientSoundArch();
 
 // Archetype::ISound::Acquire / Release on arch: create the wav if needed and count the use, or
 // drop it.
-unsigned char AcquireClientSoundArch(Archetype::ISound* arch);
+bool AcquireClientSoundArch(Archetype::ISound* arch);
 unsigned char ReleaseClientSoundArch(Archetype::ISound* arch);
 
-// Look the archetype up by IDString (LookupClientSoundArch) and acquire it. Returns 0 for an
+// Look the archetype up by IDString (LookupClientSoundArch) and acquire it. Returns false for an
 // empty id or an unknown archetype.
-unsigned char PreloadClientSoundArch(struct IDString const* id);
+bool PreloadClientSoundArch(struct IDString const* id);
 // The matching release.
 void UnloadClientSoundArch(struct IDString const* id);
 
@@ -101,15 +101,15 @@ inline unsigned MakeSoundKeyFlags(unsigned streamer, unsigned spatial, unsigned 
 }
 
 // A null key plays unpositioned from offset 0 with the source's own flags.
-unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
-                                  ISoundSource** outHandle, unsigned char altStart);
+bool PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
+                         ISoundSource** outHandle, bool altStart);
 // Restart a streamed source on arch at offset and kick its stream. The answer is only whether
 // the source holds a stream handle.
-unsigned char RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound* arch, int offset);
-// If any live source already plays arch, return 0; otherwise
-// PlayClientSoundArch(arch, playKey, outHandle, 0).
-unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* playKey,
-                                        ISoundSource** outHandle);
+bool RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound* arch, int offset);
+// If any live source already plays arch, return false; otherwise
+// PlayClientSoundArch(arch, playKey, outHandle, false).
+bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* playKey,
+                               ISoundSource** outHandle);
 // The first live source playing arch is rewound through SetStartOffset(0); with none,
 // PlayClientSoundArch(arch, playKey, outHandle, 0).
 void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey, ISoundSource** outHandle);
@@ -128,16 +128,16 @@ void ResumePausedClientSounds();
 int CountClientSoundArchSources(Archetype::ISound* arch);
 
 // Hand out the background music / ambience source with a reference added.
-unsigned char BindClientBackgroundMusic(ISoundSource** outSource);
-unsigned char BindClientBackgroundAmbient(ISoundSource** outSource);
+bool BindClientBackgroundMusic(ISoundSource** outSource);
+bool BindClientBackgroundAmbient(ISoundSource** outSource);
 // A background music source is bound, has its stream and is not paused; music that has
 // played to its end answers false.
 bool IsClientBackgroundMusicPlaying();
 // Start nicknameID as the background music / ambience, fading the previous source out. flags:
 // SOUND_KEY_LOOP; a negative fade (MUSIC_FADE_DEFAULT) uses music_fade_time.
 constexpr float MUSIC_FADE_DEFAULT = -1.f;
-unsigned char SetClientBackgroundMusic(unsigned nicknameID, unsigned flags, float fade);
-unsigned char SetClientBackgroundAmbient(unsigned nicknameID, unsigned flags, float fade);
+bool SetClientBackgroundMusic(unsigned nicknameID, unsigned flags, float fade);
+bool SetClientBackgroundAmbient(unsigned nicknameID, unsigned flags, float fade);
 // Fade the background music / ambience source to targetDB at rate dB per second (the fade
 // time is |target - current| / rate). A target above 1e8 means the ducking down_by, a rate
 // above 1e8 the ducking down_time as the time. param1 is never read.
@@ -159,7 +159,7 @@ void SetClientSoundSourceCone(ISoundSource* sourcePtr, float innerAngle, float o
 void SetClientSoundSourceConeOutsideVolume(ISoundSource* sourcePtr, float volume);
 
 // The source's Type (a SoundSourceType), written after PlayClientSoundArch.
-void SetClientSoundSourceType(ISoundSource* sourcePtr, int type);
+void SetClientSoundSourceType(ISoundSource* sourcePtr, SoundSourceType type);
 
 // One step of a dB fade. False when *remaining < 0 (no fade running).
 // Otherwise *remaining -= dt; at or below zero *remaining = -1 (no fade) and *outDB = toDB;

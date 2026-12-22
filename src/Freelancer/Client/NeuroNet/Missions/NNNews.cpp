@@ -342,7 +342,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
         StopClientSoundArch(LookupClientSoundArch(&m_OpenSound));
     m_OpenSound.ID = CreateID("news_vendor_open");
     PlayClientSoundArch(LookupClientSoundArch(&m_OpenSound), nullptr,
-                        nullptr, 0);
+                        nullptr, false);
     m_OpenSoundPlaying = 1;
 
     return CWin3D::Create(newParent, data);

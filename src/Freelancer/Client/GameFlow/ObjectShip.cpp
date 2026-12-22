@@ -566,7 +566,7 @@ void CObjectShip::StartEngineSound()
                 loop.Source = nullptr;
             }
             PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineCharacterLoopSound(companion)),
-                                &loopKey, &loop.Source, 0);
+                                &loopKey, &loop.Source, false);
 
             // rumble_sound, the same way.
             ObjectShipEngineSound& rumble = m_RumbleSounds[index];
@@ -582,7 +582,7 @@ void CObjectShip::StartEngineSound()
                 rumble.Source = nullptr;
             }
             PlayClientSoundArch(LookupClientSoundArch(Archetype::CliEngineRumbleSound(companion)),
-                                &rumbleKey, &rumble.Source, 0);
+                                &rumbleKey, &rumble.Source, false);
         }
     }
 }

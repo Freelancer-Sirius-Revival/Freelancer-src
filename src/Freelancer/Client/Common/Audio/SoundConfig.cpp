@@ -43,10 +43,10 @@ namespace
         float Last;
         float Target;
         float Rate;
-        unsigned char Dirty;
+        bool Dirty;
     };
 
-    AudioFade s_AudioFade = {0.f, 0.f, 0.f, 0.f, 0};
+    AudioFade s_AudioFade = {0.f, 0.f, 0.f, 0.f, false};
 
 } // namespace
 
@@ -196,7 +196,7 @@ void SnapClientAudioFade(float value)
     s_AudioFade.Current = value;
     s_AudioFade.Target = value;
     s_AudioFade.Rate = 0.f;
-    s_AudioFade.Dirty = 1;
+    s_AudioFade.Dirty = true;
 }
 
 // Retail: 0x004569d0
@@ -249,10 +249,10 @@ bool TickClientAudioFade(float deltaSeconds)
     }
 
     bool const changed = s_AudioFade.Current != s_AudioFade.Last;
-    unsigned char const wasDirty = s_AudioFade.Dirty;
+    bool const wasDirty = s_AudioFade.Dirty;
     s_AudioFade.Last = s_AudioFade.Current;
-    s_AudioFade.Dirty = 0;
-    return changed || wasDirty != 0;
+    s_AudioFade.Dirty = false;
+    return changed || wasDirty;
 }
 
 float GetClientAudioFade()

@@ -2023,5 +2023,5 @@ void IClientImpl::SendServerPlaySoundEffect(unsigned int /*clientID*/, unsigned 
 {
     IDString sound;
     sound.ID = soundID;
-    PlayClientSoundArch(LookupClientSoundArch(&sound), nullptr, nullptr, 0);
+    PlayClientSoundArch(LookupClientSoundArch(&sound), nullptr, nullptr, false);
 }

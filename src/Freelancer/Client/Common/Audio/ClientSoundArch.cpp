@@ -98,18 +98,18 @@ namespace
 
         int GetSmArchID() override;
         char const* GetFileName() override;
-        unsigned GetSourceType() override;
-        unsigned char Acquire() override;
+        SoundSourceType GetSourceType() override;
+        bool Acquire() override;
         int Release() override;
         int GetUseCount() override;
         int GetAttenuation() override;
         float GetRangeMin() override;
         float GetRangeMax() override;
-        unsigned char IsStreamer() override;
-        unsigned char Is2d() override;
+        bool IsStreamer() override;
+        bool Is2d() override;
         float GetRandomPitch() override;
         Archetype::ISound* GetLinked() override;
-        unsigned char IsPitchBendable() override;
+        bool IsPitchBendable() override;
         // Retail: 0x004b5010
         int GetPriority() override { return 0; }
         unsigned GetID() override { return m_NicknameID; }
@@ -231,7 +231,7 @@ namespace
     {
         // The original kept the top three bits of the flag byte the uncleared allocation already
         // held; nothing reads them.
-        explicit CSoundSource(unsigned char useSoundManager);
+        explicit CSoundSource(bool useSoundManager);
 
         // The ISoundSource interface, src/include/SoundManager/SoundManager.h.
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -316,7 +316,7 @@ namespace
         void SetAttenuationDBBits(float const& bits) { BitCopy(m_AttenuationDB, bits); }
         float GetMixerScale() const { return m_MixerScale; }
 
-        int Type;                     // SoundSourceType, the mixer's volume category
+        SoundSourceType Type;         // the mixer's volume category
 
     protected:
         int m_PauseTick;                // 0 = running; Pause stores the tick, Resume clears it
@@ -384,7 +384,7 @@ namespace
         // The stream's volume from the dB terms.
         void ApplyVolume();
         // Start arch on the open stream at offset.
-        unsigned char Restart(Archetype::ISound* arch, int offset);
+        bool Restart(Archetype::ISound* arch, int offset);
 
         void SetFadeTargetDB(float value) { m_FadeTargetDB = value; }
         void SetFadeTime(float value) { m_FadeTime = value; }
@@ -400,7 +400,7 @@ namespace
         {
             m_FadeTargetDB = targetDB;
             m_FadeTime = time;
-            m_FadeOut = 1;
+            m_FadeOut = true;
         }
         // The source has its stream (it has not stopped playing).
         bool HasStream() const { return IsStreamHandle(m_StreamHandle); }
@@ -409,7 +409,7 @@ namespace
         void* m_StreamHandle;     // IStreamer2 handle (0 / -1 = none)
         float m_FadeTargetDB;     // the dB the fade runs to
         float m_FadeTime;         // seconds left of the fade, NO_FADE_TIME = no fade
-        unsigned char m_FadeOut; // set when the background slot let go of this source
+        bool m_FadeOut;           // set when the background slot let go of this source
     };
 
     // The background music and ambience. WriteBackgroundSource stores its play handle here.
@@ -565,9 +565,9 @@ namespace
     }
 
     // Retail: 0x0042add0
-    unsigned CClientSoundArch::GetSourceType()
+    SoundSourceType CClientSoundArch::GetSourceType()
     {
-        return (Flags & SOUND_ARCH_TYPE_MASK) >> SOUND_ARCH_TYPE_SHIFT;
+        return (SoundSourceType)((Flags & SOUND_ARCH_TYPE_MASK) >> SOUND_ARCH_TYPE_SHIFT);
     }
 
     // The own count when GetLinked is this, the link's count when linked, else the signed
@@ -602,15 +602,15 @@ namespace
     }
 
     // Retail: 0x0042ae10
-    unsigned char CClientSoundArch::IsStreamer()
+    bool CClientSoundArch::IsStreamer()
     {
-        return (unsigned char)((Flags & SOUND_ARCH_STREAMER) != 0);
+        return (Flags & SOUND_ARCH_STREAMER) != 0;
     }
 
     // Retail: 0x0042ae20
-    unsigned char CClientSoundArch::Is2d()
+    bool CClientSoundArch::Is2d()
     {
-        return (unsigned char)((Flags & SOUND_ARCH2D) != 0);
+        return (Flags & SOUND_ARCH2D) != 0;
     }
 
     // A random pitch offset: with SOUND_ARCH_RANDOM_PITCH set and a positive pitch byte
@@ -635,9 +635,9 @@ namespace
     }
 
     // Retail: 0x0042ae30
-    unsigned char CClientSoundArch::IsPitchBendable()
+    bool CClientSoundArch::IsPitchBendable()
     {
-        return (unsigned char)((Flags & SOUND_ARCH_PITCH_BENDABLE) != 0);
+        return (Flags & SOUND_ARCH_PITCH_BENDABLE) != 0;
     }
 
     // Extra attenuation from the current audio mode. SOURCE_COCKPIT marks a source of the
@@ -1585,7 +1585,7 @@ namespace
         this->m_Arch = linked;
         if (linked == nullptr)
             return false;
-        Type = (int)linked->GetSourceType();
+        Type = linked->GetSourceType();
         m_StartTick = extra;
         Flags = (unsigned char)(Flags & ~(SOURCE_STARTED | SOURCE_TICK_LATCHED));
         // SOURCE_PLAYED first needs DALib::g_Sound and the archetype's Acquire; either failing
@@ -1594,7 +1594,7 @@ namespace
         {
             if (DALib::g_Sound == nullptr)
                 return false;
-            if (this->m_Arch->Acquire() == 0)
+            if (!this->m_Arch->Acquire())
                 return false;
         }
         // AddRef for the list, then the push_back; m_ListNode = the new node. Playing it is the
@@ -1606,9 +1606,9 @@ namespace
 
     // m_MixerScale = MIXER_NO_SCORE, then s_AliveSoundSourceCount counts it.
     // Retail: 0x00429040
-    CSoundSource::CSoundSource(unsigned char useSoundManager)
+    CSoundSource::CSoundSource(bool useSoundManager)
         : Type(SOUND_SOURCE_SFX), m_PauseTick(0),
-          Flags((unsigned char)((useSoundManager & 1u) * SOURCE_PLAYED)),
+          Flags((unsigned char)(useSoundManager ? SOURCE_PLAYED : 0u)),
           m_Pitch(0.f), m_StartTick(0), m_Arch(nullptr), m_AttenuationDB(0.f), m_Pan(0.f), m_RefCount(1),
           m_MixerScale(MIXER_NO_SCORE), m_ListNode(nullptr)
     {
@@ -1617,14 +1617,14 @@ namespace
 
     // Retail: 0x00428850
     CStreamedSource::CStreamedSource()
-        : CSoundSource(0), m_StreamHandle(nullptr), m_FadeTargetDB(0.f), m_FadeTime(NO_FADE_TIME),
-          m_FadeOut(0)
+        : CSoundSource(false), m_StreamHandle(nullptr), m_FadeTargetDB(0.f), m_FadeTime(NO_FADE_TIME),
+          m_FadeOut(false)
     {
     }
 
     // Retail: 0x00428790
     CSpatialSource::CSpatialSource()
-        : CSoundSource(1), m_Position{}, m_ConeDirection{0.f, 0.f, 1.f}, m_Velocity{},
+        : CSoundSource(true), m_Position{}, m_ConeDirection{0.f, 0.f, 1.f}, m_Velocity{},
           m_ConeInnerAngle(0.f), m_ConeOuterAngle(FULL_CONE_DEGREES), m_ConeOutsideVolume(0.f),
           m_Source3DID(INVALID_INSTANCE_INDEX)
     {
@@ -1677,7 +1677,7 @@ namespace
     // offset), called directly, not virtually; on success ApplyVolume, StartStream and
     // QueryStatus (an invalid status warns). The answer is only whether the handle is set.
     // Retail: 0x0042a2a0
-    unsigned char CStreamedSource::Restart(Archetype::ISound* arch, int offset)
+    bool CStreamedSource::Restart(Archetype::ISound* arch, int offset)
     {
         if (DALib::g_Streamer != nullptr && IsStreamHandle(m_StreamHandle))
         {
@@ -1693,7 +1693,7 @@ namespace
                 }
             }
         }
-        return IsStreamHandle(m_StreamHandle) ? 1u : 0u;
+        return IsStreamHandle(m_StreamHandle);
     }
 
     // AltStart (open the stream), then Restart.
@@ -1849,7 +1849,7 @@ namespace
     // Retail: 0x0042a0a0
     bool __thiscall CStreamedSource::IsFadedOut()
     {
-        if (m_FadeOut == 0)
+        if (!m_FadeOut)
             return false;
         return m_AttenuationDB <= m_FadeTargetDB;
     }
@@ -1883,20 +1883,20 @@ namespace
 
     // Count even a failed wav creation. A link to NONE counts as a successful silent use.
     // Retail: 0x0042b840
-    unsigned char CClientSoundArch::Acquire()
+    bool CClientSoundArch::Acquire()
     {
         if (GetLinked() == this)
         {
             if (m_SmArchID == NO_SM_ARCH_ID && DALib::g_Sound != nullptr)
                 m_SmArchID = CreateSoundArchWav(this, nullptr);
             ++m_UseCount;
-            return m_SmArchID != NO_SM_ARCH_ID ? 1 : 0;
+            return m_SmArchID != NO_SM_ARCH_ID;
         }
         if (m_Linked != nullptr)
             return m_Linked->Acquire();
         // Lod resolved to NONE: the uses are counted in m_UnlinkedUseCount.
         ++m_UnlinkedUseCount;
-        return 1;
+        return true;
     }
 
     // Returns the remaining count sign-extended from its word, not a flag.
@@ -2021,7 +2021,7 @@ namespace
         // The ids follow SoundSourceType: normal is SOUND_SOURCE_SFX, ambience
         // SOUND_SOURCE_AMBIENT.
         static const char* const TYPES[] = {"normal", "interface", "voice", "music", "ambience"};
-        static const unsigned TYPE_IDS[] = {
+        static const SoundSourceType TYPE_IDS[] = {
             SOUND_SOURCE_SFX, SOUND_SOURCE_INTERFACE, SOUND_SOURCE_VOICE,
             SOUND_SOURCE_MUSIC, SOUND_SOURCE_AMBIENT
         };
@@ -2029,7 +2029,7 @@ namespace
         {
             if (_stricmp(value, TYPES[index]) == 0)
             {
-                Flags = ((TYPE_IDS[index] << SOUND_ARCH_TYPE_SHIFT) ^ Flags) &
+                Flags = (((unsigned)TYPE_IDS[index] << SOUND_ARCH_TYPE_SHIFT) ^ Flags) &
                         SOUND_ARCH_TYPE_MASK ^ Flags;
                 return true;
             }
@@ -2139,21 +2139,21 @@ namespace
     }
 
     // The caller owns the AddRef'd reference (the star system tick releases it).
-    unsigned char BindSource(CStreamedSource* source, ISoundSource** outSource)
+    bool BindSource(CStreamedSource* source, ISoundSource** outSource)
     {
         if (source == nullptr)
-            return 0;
+            return false;
         *outSource = source;
         source->AddRef();
-        return 1;
+        return true;
     }
 
     // The shared body of SetClientBackgroundMusic / SetClientBackgroundAmbient. The fade time
     // is `music_fade_time` unless fade >= 0 (NaN keeps the default); the fade-out target is
     // `cross_fade_silence`. The same archetype already in the slot keeps playing; otherwise the
     // current source fades out and is released. Key bit 2 always yields a CStreamedSource.
-    unsigned char WriteBackgroundSource(CStreamedSource** slot, unsigned nicknameID,
-                                        unsigned flags, float fade, int sourceType)
+    bool WriteBackgroundSource(CStreamedSource** slot, unsigned nicknameID,
+                               unsigned flags, float fade, SoundSourceType sourceType)
     {
         IDString id;
         id.ID = nicknameID;
@@ -2169,14 +2169,14 @@ namespace
             {
                 Archetype::ISound* const current = LookupClientSoundArch(&id);
                 if ((*slot)->GetArch() == current)
-                    return 1;
+                    return true;
             }
             (*slot)->BeginFadeOut(silenceFloat, fadeTime);
             (*slot)->Release();
             *slot = nullptr;
         }
         if (id.IsEmpty())
-            return 0;
+            return false;
 
         SoundPlayKey playKey = {};
         playKey.Flags = SOUND_KEY_STREAMER | (flags & SOUND_KEY_LOOP);
@@ -2184,14 +2184,14 @@ namespace
 
         ISoundSource* handle = nullptr;
         Archetype::ISound* const arch = LookupClientSoundArch(&id);
-        if (PlayClientSoundArch(arch, &playKey, &handle, 0) == 0)
-            return 0;
+        if (!PlayClientSoundArch(arch, &playKey, &handle, false))
+            return false;
         CStreamedSource* const source =
             static_cast<CStreamedSource*>(handle);
         *slot = source;
         source->Type = sourceType;
         source->SetFade(0.f, fadeTime);
-        return 1;
+        return true;
     }
 
     // The engine equipment's sound emitter: a CSpatialSource that holds a reference on its
@@ -2227,7 +2227,7 @@ namespace
     struct CThrusterSoundSource : CSoundSource
     {
         // Retail: 0x0052f3d0
-        bool DACOM_API Is3d() override { return m_Exterior != 0; }
+        bool DACOM_API Is3d() override { return m_Exterior; }
         // Retail: 0x0052f3e0
         Genresult DACOM_API GetPosition(Vector* out) override
         {
@@ -2276,7 +2276,7 @@ namespace
 
         // The field stores; the archetype lookups that follow are in Create.
         explicit CThrusterSoundSource(CClientEquippedObj* ship)
-            : CSoundSource(1), m_Ship(ship), m_Exterior(1),
+            : CSoundSource(true), m_Ship(ship), m_Exterior(true),
               m_InteriorArch(nullptr), m_ExteriorArch(nullptr)
         {
             m_ThrusterPosition = {0.0f, 0.0f, 0.0f};
@@ -2297,7 +2297,7 @@ namespace
         CClientEquippedObj* m_Ship;        // the ship (constructor argument)
         Vector m_ThrusterPosition;       // written by Tick
         // The original also has a dword here that only the constructor zeroes; it is left out.
-        unsigned char m_Exterior;        // 1 = exterior (3D), 0 = interior
+        bool m_Exterior;                 // true = exterior (3D), false = interior
         Archetype::ISound* m_InteriorArch; // g_InteriorSoundName, player ship only
         Archetype::ISound* m_ExteriorArch; // g_ExteriorSoundName
     };
@@ -2310,7 +2310,7 @@ namespace
 
     Archetype::ISound* CThrusterSoundSource::CurrentArch() const
     {
-        if (m_Exterior != 0)
+        if (m_Exterior)
             return m_ExteriorArch != nullptr ? m_ExteriorArch : m_InteriorArch;
         return m_InteriorArch != nullptr ? m_InteriorArch : m_ExteriorArch;
     }
@@ -2318,7 +2318,7 @@ namespace
     void CThrusterSoundSource::SwitchToInterior()
     {
         Archetype::ISound* const interior = m_InteriorArch;
-        m_Exterior = 0;
+        m_Exterior = false;
         if (interior == nullptr)
         {
             m_InteriorArch = ThrusterLookupArch(ThrusterEquipConsts::g_InteriorSoundName);
@@ -2439,16 +2439,16 @@ void CThrusterSoundSource::Tick()
     // The player's own character in the first-person camera hears the interior sound.
     if (m_Ship->GetID() == GetPlayerCharacterID() && IsFirstPersonCameraCurrent())
     {
-        if (m_Exterior == 0)
+        if (!m_Exterior)
             return;
         SwitchToInterior();
         return;
     }
 
     // Back to exterior: an interior sound flips and stops.
-    if (m_Exterior == 0)
+    if (!m_Exterior)
     {
-        m_Exterior = 1;
+        m_Exterior = true;
         Stop();
     }
 }
@@ -2614,11 +2614,11 @@ void ShutdownClientSoundArch()
     s_SoundArchs.clear();
 }
 
-unsigned char AcquireClientSoundArch(Archetype::ISound* arch)
+bool AcquireClientSoundArch(Archetype::ISound* arch)
 {
-    // A null arch answers 0.
+    // A null arch answers false.
     if (arch == nullptr)
-        return 0;
+        return false;
     return arch->Acquire();
 }
 
@@ -2631,13 +2631,13 @@ unsigned char ReleaseClientSoundArch(Archetype::ISound* arch)
 }
 
 // Retail: 0x00427a10
-unsigned char PreloadClientSoundArch(IDString const* id)
+bool PreloadClientSoundArch(IDString const* id)
 {
     if (id->IsEmpty())
-        return 0;
+        return false;
     Archetype::ISound* const arch = LookupClientSoundArch(id);
     if (arch == nullptr)
-        return 0;
+        return false;
     return AcquireClientSoundArch(arch);
 }
 
@@ -2667,7 +2667,7 @@ ISoundSource* CreateClientSoundSource()
     void* const block = SoundSourceAlloc(sizeof(CSoundSource));
     if (block == nullptr)
         return nullptr;
-    return static_cast<ISoundSource*>(new (block) CSoundSource(1));
+    return static_cast<ISoundSource*>(new (block) CSoundSource(true));
 }
 
 ISoundSource* CreateClientEquipSoundEmitter(Archetype::ISound* arch)
@@ -2689,36 +2689,36 @@ Archetype::ISound* GetClientEquipSoundEmitterArch(ISoundSource* emitter)
 // Streaming takes precedence over positioning. On success a requested handle
 // carries a reference for the caller.
 // Retail: 0x00428680
-unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
-                                  ISoundSource** outHandle, unsigned char altStart)
+bool PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
+                         ISoundSource** outHandle, bool altStart)
 {
     // arch is a CClientSoundArch or a CVoiceMsg (the comm HUD): Archetype::ISound calls only.
     Archetype::ISound* const soundArch = arch;
     if (soundArch == nullptr)
-        return 0;
+        return false;
 
     // Each source comes from its Heap pool. If allocation fails, the sound does not play.
     CSoundSource* source = nullptr;
-    if (soundArch->IsStreamer() != 0 || (playKey != nullptr && (playKey->Flags & SOUND_KEY_STREAMER) != 0))
+    if (soundArch->IsStreamer() || (playKey != nullptr && (playKey->Flags & SOUND_KEY_STREAMER) != 0))
     {
         void* const block = s_StreamedHeap.Malloc();
         if (block == nullptr)
-            return 0;
+            return false;
         source = new (block) CStreamedSource();
     }
     else if (playKey != nullptr && (playKey->Flags & SOUND_KEY_SPATIAL) != 0)
     {
         void* const block = s_Source3DHeap.Malloc();
         if (block == nullptr)
-            return 0;
+            return false;
         source = new (block) CSpatialSource();
     }
     else
     {
         void* const block = s_SourceHeap.Malloc();
         if (block == nullptr)
-            return 0;
-        source = new (block) CSoundSource(1);
+            return false;
+        source = new (block) CSoundSource(true);
     }
 
     // Only CSpatialSource uses the key's world position. SetPosition takes a non-const
@@ -2735,14 +2735,14 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
     source->StorePitch(soundArch->GetRandomPitch());
 
     int const extra = playKey != nullptr ? (int)playKey->Offset : 0;
-    unsigned char ok = 0;
-    if (altStart == 0)
+    bool ok = false;
+    if (!altStart)
         ok = source->Start(soundArch, extra);
     else
         ok = source->AltStart(soundArch);
 
     // The creation reference is released either way.
-    if (ok != 0 && outHandle != nullptr)
+    if (ok && outHandle != nullptr)
     {
         source->AddRef();
         *outHandle = source;
@@ -2751,15 +2751,15 @@ unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* p
     return ok;
 }
 
-unsigned char RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound* arch, int offset)
+bool RestartClientStreamedSound(ISoundSource* handle, Archetype::ISound* arch, int offset)
 {
     // CStreamedSource::Restart on a source the Gf script started.
     return static_cast<CStreamedSource*>(handle)->Restart(arch, offset);
 }
 
 // Retail: 0x004285f0
-unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* playKey,
-                                        ISoundSource** outHandle)
+bool PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey const* playKey,
+                               ISoundSource** outHandle)
 {
     int count = 0;
     for (CSoundSource* const source : s_PlayingSources)
@@ -2768,8 +2768,8 @@ unsigned char PlayClientSoundArchIfIdle(Archetype::ISound* arch, SoundPlayKey co
             ++count;
     }
     if (count != 0)
-        return 0;
-    return PlayClientSoundArch(arch, playKey, outHandle, 0);
+        return false;
+    return PlayClientSoundArch(arch, playKey, outHandle, false);
 }
 
 // Retail: 0x00428640
@@ -2783,7 +2783,7 @@ void PlayOrRewindClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* pl
             return;
         }
     }
-    PlayClientSoundArch(arch, playKey, outHandle, 0);
+    PlayClientSoundArch(arch, playKey, outHandle, false);
 }
 
 // Retail: 0x004285c0
@@ -2833,7 +2833,7 @@ void ResumePausedClientSounds()
 }
 
 // Retail: 0x00428ba0
-unsigned char BindClientBackgroundMusic(ISoundSource** outSource)
+bool BindClientBackgroundMusic(ISoundSource** outSource)
 {
     return BindSource(s_BackgroundMusic, outSource);
 }
@@ -2841,23 +2841,23 @@ unsigned char BindClientBackgroundMusic(ISoundSource** outSource)
 bool IsClientBackgroundMusicPlaying()
 {
     return s_BackgroundMusic != nullptr && s_BackgroundMusic->HasStream() &&
-           s_BackgroundMusic->IsPaused() == 0;
+           !s_BackgroundMusic->IsPaused();
 }
 
 // Retail: 0x00428bc0
-unsigned char BindClientBackgroundAmbient(ISoundSource** outSource)
+bool BindClientBackgroundAmbient(ISoundSource** outSource)
 {
     return BindSource(s_BackgroundAmbient, outSource);
 }
 
 // Retail: 0x004288e0
-unsigned char SetClientBackgroundMusic(unsigned nicknameID, unsigned flags, float fade)
+bool SetClientBackgroundMusic(unsigned nicknameID, unsigned flags, float fade)
 {
     return WriteBackgroundSource(&s_BackgroundMusic, nicknameID, flags, fade, SOUND_SOURCE_MUSIC);
 }
 
 // Retail: 0x00428a40
-unsigned char SetClientBackgroundAmbient(unsigned nicknameID, unsigned flags, float fade)
+bool SetClientBackgroundAmbient(unsigned nicknameID, unsigned flags, float fade)
 {
     return WriteBackgroundSource(&s_BackgroundAmbient, nicknameID, flags, fade, SOUND_SOURCE_AMBIENT);
 }
@@ -3298,7 +3298,7 @@ void SetClientSoundSourceConeOutsideVolume(ISoundSource* sourcePtr, float volume
     source->SetConeOutsideVolume(volume);
 }
 
-void SetClientSoundSourceType(ISoundSource* sourcePtr, int type)
+void SetClientSoundSourceType(ISoundSource* sourcePtr, SoundSourceType type)
 {
     // A plain store into the source's Type. sourcePtr must not be null.
     static_cast<CSoundSource*>(sourcePtr)->Type = type;

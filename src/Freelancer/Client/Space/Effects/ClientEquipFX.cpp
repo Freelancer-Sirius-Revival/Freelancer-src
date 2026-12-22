@@ -923,7 +923,7 @@ namespace
         SoundPlayKey key = {};
         key.Flags = MakeSoundKeyFlags(0, 1, 0);
         key.Position = pos;
-        PlayClientSoundArch(sound, &key, nullptr, 0);
+        PlayClientSoundArch(sound, &key, nullptr, false);
     }
 
     // The shield's world frame: its root part's engine transform.
@@ -1918,7 +1918,7 @@ namespace
             SoundPlayKey key = {};
             key.Flags = MakeSoundKeyFlags(0, 1, 0);
             key.Position = source;
-            PlayClientSoundArch(m_CompleteSound, &key, nullptr, 0);
+            PlayClientSoundArch(m_CompleteSound, &key, nullptr, false);
             m_Host->RemoveEffect(&m_BeamCompanion);
             m_Host->RemoveEffect(&m_OperatingCompanion);
             break;

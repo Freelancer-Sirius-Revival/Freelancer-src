@@ -59,7 +59,7 @@ char const* CVoiceMsg::GetFileName()
 
 // Count the use even if the manager cannot create the wav.
 // Retail: 0x00431220
-unsigned char CVoiceMsg::Acquire()
+bool CVoiceMsg::Acquire()
 {
     if (m_SmArchID == NO_SM_ARCH_ID)
     {
@@ -70,7 +70,7 @@ unsigned char CVoiceMsg::Acquire()
             ReleaseFileSystem(scriptFs);
     }
     ++m_RefCount;
-    return m_SmArchID != NO_SM_ARCH_ID ? 1 : 0;
+    return m_SmArchID != NO_SM_ARCH_ID;
 }
 
 // Retail: 0x00431260

@@ -171,7 +171,7 @@ void PlayUIRolloverSound()
         s_UISoundTable[slot] = LookupClientSoundArch(&nicknameID);
         AcquireClientSoundArch(s_UISoundTable[slot]);
     }
-    PlayClientSoundArch(s_UISoundTable[slot], nullptr, nullptr, 0);
+    PlayClientSoundArch(s_UISoundTable[slot], nullptr, nullptr, false);
 }
 
 // Retail: 0x00564760

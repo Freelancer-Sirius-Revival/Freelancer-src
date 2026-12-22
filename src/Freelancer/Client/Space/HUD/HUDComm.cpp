@@ -195,11 +195,11 @@ namespace
     }
 
     // PlayClientSoundArch on a voice message: the CVoiceMsg itself (an Archetype::ISound) is
-    // the sound archetype, with the alternate-start byte 0.
-    unsigned char PlayVoiceMsgArch(CVoiceMsg* msg, SoundPlayKey const* playKey, ISoundSource** outSource)
+    // the sound archetype, with altStart false.
+    bool PlayVoiceMsgArch(CVoiceMsg* msg, SoundPlayKey const* playKey, ISoundSource** outSource)
     {
         ISoundSource* handle = nullptr;
-        unsigned char const ok = PlayClientSoundArch(msg, playKey, &handle, 0);
+        bool const ok = PlayClientSoundArch(msg, playKey, &handle, false);
         *outSource = handle;
         return ok;
     }
@@ -600,9 +600,9 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     staticID.ID = CreateID("comm_static_1");
     Archetype::ISound* const staticArch = LookupClientSoundArch(&staticID);
     ISoundSource* handle = nullptr;
-    unsigned char const started = PlayClientSoundArch(staticArch, nullptr, &handle, 0);
+    bool const started = PlayClientSoundArch(staticArch, nullptr, &handle, false);
     m_Static = handle;
-    if (started != 0)
+    if (started)
     {
         SetClientSoundSourceType(m_Static, SOUND_SOURCE_VOICE);
     }
@@ -615,7 +615,7 @@ bool CommVoice::PlayLine(CommLine* line)
     // The play key: the attenuation, everything else 0.
     SoundPlayKey playKey = {};
     playKey.AttenuationDB = (float)((double)m_Attenuation + m_DuckDB);
-    if (PlayVoiceMsgArch(line->Msg, &playKey, &line->Source) != 0)
+    if (PlayVoiceMsgArch(line->Msg, &playKey, &line->Source))
     {
         SetClientSoundSourceType(line->Source, SOUND_SOURCE_VOICE);
         line->Source->SetAttenuation(

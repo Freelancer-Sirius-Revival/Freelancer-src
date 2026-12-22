@@ -1400,7 +1400,7 @@ void CClientShipGameobj::PlayFireFailedSound()
         if (m_FireFailedSound == nullptr)
         {
             // PlayClientSoundArch creates the source.
-            PlayClientSoundArch(m_FireFailedSoundArch, nullptr, &m_FireFailedSound, 0);
+            PlayClientSoundArch(m_FireFailedSoundArch, nullptr, &m_FireFailedSound, false);
             m_FireFailedCooldown = g_FireFailedDelay;
             return;
         }

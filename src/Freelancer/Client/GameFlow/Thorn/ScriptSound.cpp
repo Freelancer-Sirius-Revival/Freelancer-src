@@ -251,7 +251,7 @@ Genresult DACOM_API CThornSound::StartSound(ThornSoundEventDesc const* event, in
             unsigned char const streamer = soundArch->IsStreamer();
             key.Flags = MakeSoundKeyFlags(streamer, m_Spatial, loop);
             key.Offset = (unsigned)offset;
-            PlayClientSoundArch(m_Arch, &key, &m_Handle, 0);
+            PlayClientSoundArch(m_Arch, &key, &m_Handle, false);
         }
     }
     RefreshSound();

@@ -160,7 +160,7 @@ unsigned char CCliLauncherFX::TryFire(Vector const* target)
         if (static_cast<IObjRW*>(m_Host) == GetPlayerObjRW() &&
             IsFirstPersonCameraCurrent())
         {
-            PlayClientSoundArch(m_DryFireSoundArch, nullptr, nullptr, 0);
+            PlayClientSoundArch(m_DryFireSoundArch, nullptr, nullptr, false);
         }
         return 0;
     }
