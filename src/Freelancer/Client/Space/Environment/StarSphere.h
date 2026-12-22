@@ -55,7 +55,7 @@ struct StarGlowDesc
     StarSectionLoadResult LoadFromINI(char const* iniPath, char const* nickname);
 
     // The camera-basis oriented glow triangle fan (world vertices).
-    void DrawBillboard(Vector const* pos, float scale, Vector const* right, Vector const* up,
+    void DrawBillboard(Vector const& pos, float scale, Vector const& right, Vector const& up,
                        float alpha);
 };
 
@@ -115,10 +115,8 @@ public:
     float GetGlowFadeOut() const { return m_GlowFadeOut; }
     float GetInteriorTween() const { return m_InteriorTween; }
 
-    // ApproachAlpha(1.0f, stepUp, stepDown, 1.0f) on every rim slot, then every interior slot.
-    void ApproachSlotAlphas(float stepUp, float stepDown);
     // Every rim and interior slot's alpha fades toward 0 with the two steps.
-    void FadeSlotsToZero(double stepUp, double stepDown);
+    void FadeSlotsToZero(float stepUp, float stepDown);
 
     // Parse [lens_glow] into m_SunBody.
     StarSectionLoadResult LensGlowLoadFromINI(char const* iniPath, char const* nickname);
@@ -185,7 +183,7 @@ public:
     StarSectionLoadResult LoadFromINI(char const* iniPath, char const* nickname);
     void Draw(CStarSphere* sphere, float intensityMul);
     // The length of the longest spine, 0 without spines.
-    double GetMaxLength() const;
+    float GetMaxLength() const;
 
 private:
     std::vector<StarSpine> m_Spines;

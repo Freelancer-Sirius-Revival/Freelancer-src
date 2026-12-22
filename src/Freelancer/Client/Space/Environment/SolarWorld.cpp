@@ -17,6 +17,7 @@
 #include "EngBase/EngBase.h"
 #include "RendComp/RendComp.h"
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstdint>
 
@@ -95,13 +96,8 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
 // Retail: 0x005488a0
 void SolarSpheresApplyDetail(float detail)
 {
-    // The whole computation stays on the x87 stack (extended precision), so it is done in
-    // double here. An unordered t passes both clamps.
-    double t = (double)detail + (double)detail - 1.0;
-    if (t > 1.0)
-        t = 1.0;
-    else if (t < 0.0)
-        t = 0.0;
+    // In double: both results are truncated to an integer.
+    double const t = std::clamp(detail * 2.0 - 1.0, 0.0, 1.0);
 
     int const tessellation = (int)(SPHERE_TESSELLATION_SPAN * t + SPHERE_TESSELLATION_MIN);
     int const level = (int)(SPHERE_LOD_SCALE_BASE - (t + t));

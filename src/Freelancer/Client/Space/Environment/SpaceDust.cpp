@@ -27,10 +27,8 @@ namespace
 {
     float const DUST_DETAIL_THRESHOLD = 0.75f;
     float const DUST_INTENSITY_PER_PARTICLE = 0.002f;
-    float const ONE_F = 1.0f;
-    double const FADE_CUTOFF = 1e-5;
-    double const ONE_D = 1.0;
-    double const SYSTEM_DUST_INTENSITY_SCALE = 0.002;
+    float const FADE_CUTOFF = 1e-5f;
+    float const SYSTEM_DUST_INTENSITY_SCALE = 0.002f;
     int const DEFAULT_ZONE_DUST_PARTICLES = 50;
     unsigned const PROP_DUST_ZONE_MASK = Universe::ZONE_PROP_SPACEDUST;
 
@@ -170,14 +168,11 @@ namespace
         s_ZoneDustParticles = particles;
         if (s_FadingDustEffect != nullptr)
         {
-            double const fade =
-                ((double)s_FadingDustParticles *
-                 (double)DUST_INTENSITY_PER_PARTICLE) *
-                ((double)ONE_F - (double)blend);
-            // It stays when fade > 1e-5 or unordered.
-            if (!(fade <= FADE_CUTOFF))
+            float const fade =
+                (float)s_FadingDustParticles * DUST_INTENSITY_PER_PARTICLE * (1.0f - blend);
+            if (fade > FADE_CUTOFF)
             {
-                PlaceDustEffect(s_FadingDustEffect, dustXform, (float)fade);
+                PlaceDustEffect(s_FadingDustEffect, dustXform, fade);
             }
             else
             {
@@ -189,11 +184,8 @@ namespace
 
         if (s_ZoneDustEffect != nullptr)
         {
-            float const level = (float)(
-                ((double)s_ZoneDustParticles *
-                 (double)DUST_INTENSITY_PER_PARTICLE) *
-                (double)blend);
-            PlaceDustEffect(s_ZoneDustEffect, dustXform, level);
+            PlaceDustEffect(s_ZoneDustEffect, dustXform,
+                            (float)s_ZoneDustParticles * DUST_INTENSITY_PER_PARTICLE * blend);
         }
     }
 } // namespace
@@ -250,12 +242,10 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
     // The system's own dust.
     if (s_SystemDustEffect != nullptr)
     {
-        double const detail = (double)GetPerfSpaceDustDetail();
-        float const level = (float)(
-            ((ONE_D - detail) * (double)s_SystemDustAtZeroDetail +
-             (double)s_SystemDustAtFullDetail * detail) *
-            SYSTEM_DUST_INTENSITY_SCALE);
-        PlaceDustEffect(s_SystemDustEffect, dustXform, level);
+        float const detail = GetPerfSpaceDustDetail();
+        float const particles = (1.0f - detail) * (float)s_SystemDustAtZeroDetail +
+                                detail * (float)s_SystemDustAtFullDetail;
+        PlaceDustEffect(s_SystemDustEffect, dustXform, particles * SYSTEM_DUST_INTENSITY_SCALE);
         return;
     }
     if (s_SystemDust.Value[0] != '\0')

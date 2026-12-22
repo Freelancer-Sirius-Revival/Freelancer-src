@@ -57,14 +57,14 @@ namespace
     constexpr float MUSIC_DEFAULT_FADE = -1.0f;
     // The hostile scan for the danger music runs every MUSIC_DANGER_SCAN_SECONDS; storing
     // MUSIC_DANGER_SCAN_NOW in the timer makes the next update scan.
-    constexpr double MUSIC_DANGER_SCAN_SECONDS = 2.0;
+    constexpr float MUSIC_DANGER_SCAN_SECONDS = 2.0f;
     constexpr float MUSIC_DANGER_SCAN_NOW = 1000.0f;
 
     // Background detail above which the star sphere shows complex stars, basic stars, or
     // only nebulae; at or below the last it is off.
-    constexpr double STAR_SPHERE_COMPLEX_STARS_DETAIL = 0.75;
-    constexpr double STAR_SPHERE_BASIC_STARS_DETAIL = 0.5;
-    constexpr double STAR_SPHERE_NEBULAE_DETAIL = 0.001;
+    constexpr float STAR_SPHERE_COMPLEX_STARS_DETAIL = 0.75f;
+    constexpr float STAR_SPHERE_BASIC_STARS_DETAIL = 0.5f;
+    constexpr float STAR_SPHERE_NEBULAE_DETAIL = 0.001f;
 
     // GetAttitudeClass: an attitude at or below the first is hostile, at or above the second
     // friendly.
@@ -756,20 +756,18 @@ void StarSphereDraw(CSpaceCamera* camera)
 // Retail: 0x00552cd0
 void StarSphereApplyDetail(float value)
 {
-    // The thresholds are doubles; every step is strictly greater.
-    double const v = (double)value;
-    if (v > STAR_SPHERE_COMPLEX_STARS_DETAIL)
+    if (value > STAR_SPHERE_COMPLEX_STARS_DETAIL)
     {
         g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_COMPLEX_STARS;
         return;
     }
-    if (v > STAR_SPHERE_BASIC_STARS_DETAIL)
+    if (value > STAR_SPHERE_BASIC_STARS_DETAIL)
     {
         g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_BASIC_STARS;
         return;
     }
     g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_NEBULAE;
-    if (!(v > STAR_SPHERE_NEBULAE_DETAIL))
+    if (!(value > STAR_SPHERE_NEBULAE_DETAIL))
         g_StarSphereBackground.DesiredQuality = STAR_SPHERE_QUALITY_OFF;
 }
 
@@ -1048,25 +1046,15 @@ namespace
                 playerJumping = static_cast<CClientShipGameobj const*>(player)->GetJumpState() != JUMP_STATE_NONE;
         }
 
-        // x87: the sum is stored as a float but the unrounded value is compared with
-        // g_MusicCrossFadeDelay; below, or unordered, keeps fading.
-        bool timeCrossFade = false;
-        double crossFade = 0.0;
         if (wasBattle && battleHit)
         {
             s_MusicCrossFading = true;
-            crossFade = (double)dt;
-            timeCrossFade = true;
+            s_MusicCrossFadeTime = 0.0f;
         }
-        else if (s_MusicCrossFading)
+        if (s_MusicCrossFading)
         {
-            crossFade = (double)s_MusicCrossFadeTime + (double)dt;
-            timeCrossFade = true;
-        }
-        if (timeCrossFade)
-        {
-            s_MusicCrossFadeTime = (float)crossFade;
-            if (crossFade >= (double)g_MusicCrossFadeDelay)
+            s_MusicCrossFadeTime += dt;
+            if (s_MusicCrossFadeTime >= g_MusicCrossFadeDelay)
             {
                 s_MusicCrossFading = false;
                 s_MusicCrossFadeTime = 0.0f;
@@ -1079,10 +1067,8 @@ namespace
         else if (s_MusicCrossFading)
             return;
 
-        // The unrounded sum is compared.
-        double const scanTime = (double)s_MusicDangerScanTime + (double)dt;
-        s_MusicDangerScanTime = (float)scanTime;
-        if (scanTime >= MUSIC_DANGER_SCAN_SECONDS)
+        s_MusicDangerScanTime += dt;
+        if (s_MusicDangerScanTime >= MUSIC_DANGER_SCAN_SECONDS)
         {
             s_MusicDanger = ScannerSeesHostile();
             s_MusicDangerScanTime = 0.0f;
