@@ -130,7 +130,10 @@ namespace
         return adjusted < DSBVOLUME_MIN ? DSBVOLUME_MIN : adjusted;
     }
 
-    // The playing sounds.
+    // The playing sounds. Two threads use the list: the client's thread, which makes every call to ISoundManager,
+    // and the notify thread (NotifyThreadProc). Only the client's thread adds and removes instances. It holds
+    // s_InstanceLock while it does, and walks the list without the lock. The notify thread holds the lock for
+    // every access. Both threads write NotifyEvent, always under the lock.
     SoundInstanceList s_Instances;
     HANDLE s_MixerEvent = nullptr;   // created in the constructor, closed in the destructor
     HANDLE s_NotifyThread = nullptr;
@@ -2357,6 +2360,39 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long flags)
     return GR_OK;
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Gives the instance a new event that DirectSound sets at the loop end. The caller holds s_InstanceLock.
+    bool ArmNotifyEvent(SoundInstance* instance)
+    {
+        if (instance->NotifyEvent != nullptr)
+        {
+            CloseHandle(instance->NotifyEvent);
+            instance->NotifyEvent = nullptr;
+        }
+        instance->NotifyEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+        if (instance->NotifyEvent == nullptr)
+            return false;
+        IDirectSoundNotify* notify = nullptr;
+        if (instance->Buffer->QueryInterface(IID_DIRECT_SOUND_NOTIFY, reinterpret_cast<void**>(&notify)) < 0)
+        {
+            CloseHandle(instance->NotifyEvent);
+            instance->NotifyEvent = nullptr;
+            return false;
+        }
+        DSBPOSITIONNOTIFY pos;
+        pos.dwOffset = instance->LoopEndBytes;
+        pos.hEventNotify = instance->NotifyEvent;
+        const HRESULT hr = notify->SetNotificationPositions(1, &pos);
+        notify->Release();
+        if (hr < 0)
+            return false;
+        instance->StatusFlags |= INSTANCE_NOTIFY;
+        return true;
+    }
+} // namespace
+
 // Start the shared notification thread on first use and arm an event at the loop end.
 // Retail: 0x06ee1a40
 bool CSoundManager::SetupInstanceNotify(SoundInstance* instance)
@@ -2371,30 +2407,10 @@ bool CSoundManager::SetupInstanceNotify(SoundInstance* instance)
             return false;
         }
     }
-    if (instance->NotifyEvent != nullptr)
-    {
-        CloseHandle(instance->NotifyEvent);
-        instance->NotifyEvent = nullptr;
-    }
-    instance->NotifyEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
-    if (instance->NotifyEvent == nullptr)
-        return false;
-    IDirectSoundNotify* notify = nullptr;
-    if (instance->Buffer->QueryInterface(IID_DIRECT_SOUND_NOTIFY, reinterpret_cast<void**>(&notify)) < 0)
-    {
-        CloseHandle(instance->NotifyEvent);
-        instance->NotifyEvent = nullptr;
-        return false;
-    }
-    DSBPOSITIONNOTIFY pos;
-    pos.dwOffset = instance->LoopEndBytes;
-    pos.hEventNotify = instance->NotifyEvent;
-    const HRESULT hr = notify->SetNotificationPositions(1, &pos);
-    notify->Release();
-    if (hr < 0)
-        return false;
-    instance->StatusFlags |= INSTANCE_NOTIFY;
-    return true;
+    EnterCriticalSection(&s_InstanceLock);
+    const bool armed = ArmNotifyEvent(instance);
+    LeaveCriticalSection(&s_InstanceLock);
+    return armed;
 }
 
 // Retail: 0x06ee4900
@@ -2408,8 +2424,9 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
         CloseHandle(s_NotifyThread);
         s_NotifyThread = nullptr;
     }
-    // Drain the global list without taking the instance lock.
+    EnterCriticalSection(&s_InstanceLock);
     s_Instances.clear();
+    LeaveCriticalSection(&s_InstanceLock);
     // Shutdown drops the attached sources without releasing them.
     m_AttachedSources.clear();
     DestroyAllArchetypes();
