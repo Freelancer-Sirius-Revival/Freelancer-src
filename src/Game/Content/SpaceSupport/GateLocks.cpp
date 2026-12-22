@@ -263,11 +263,10 @@ void SaveContentGateLocks(FILE* file)
     CollectContentGateLocks(EVERY_PLAYER, gates);
     if (!s_ContentNpcGateLocks.empty() || !gates.empty())
         fprintf(file, "[%s]\n", "locked_gates");
-    for (std::vector<unsigned int>::iterator it = s_ContentNpcGateLocks.begin();
-         it != s_ContentNpcGateLocks.end(); ++it)
+    for (unsigned int gate : s_ContentNpcGateLocks)
     {
-        fprintf(file, "%s = %u\n", "npc_locked_gate", *it);
+        fprintf(file, "%s = %u\n", "npc_locked_gate", gate);
     }
-    for (std::vector<unsigned int>::iterator it = gates.begin(); it != gates.end(); ++it)
-        fprintf(file, "%s = %u\n", "locked_gate", *it);
+    for (unsigned int gate : gates)
+        fprintf(file, "%s = %u\n", "locked_gate", gate);
 }

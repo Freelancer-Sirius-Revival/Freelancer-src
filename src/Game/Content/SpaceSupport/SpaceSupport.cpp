@@ -246,10 +246,8 @@ namespace
         CollectFormationMembers(&members, ship->GetFormationID());
 
         // The wingmen, split by whether a player flies them.
-        for (std::vector<CContentShipBase*>::iterator it = members.begin(); it != members.end();
-             ++it)
+        for (CContentShipBase* member : members)
         {
-            CContentShipBase* member = *it;
             if (member->GetFormationSlot() == 0 || member->GetFormationID() == NO_FORMATION_ID)
                 continue;
             unsigned int memberID = member->SpaceObjID;
@@ -263,11 +261,10 @@ namespace
         {
             // No NPC wingman: every player wingman (looked up again in its system) still in
             // a formation stops docking behind the leader and leaves the formation.
-            for (std::list<CContentShipBase*>::iterator it = playerWingmen.begin();
-                 it != playerWingmen.end(); ++it)
+            for (CContentShipBase* playerWingman : playerWingmen)
             {
-                CContentShipBase* wingman =
-                    static_cast<CContentShipBase*>((*it)->GetSystem()->FindShip((*it)->SpaceObjID));
+                CContentShipBase* wingman = static_cast<CContentShipBase*>(
+                    playerWingman->GetSystem()->FindShip(playerWingman->SpaceObjID));
                 if (wingman == nullptr || wingman->GetFormationID() == NO_FORMATION_ID)
                     continue;
                 CancelDockingBehindLeader(wingman, wingman->GetFormationID());
@@ -277,9 +274,8 @@ namespace
         }
 
         // The player wingmen go after the NPC ones.
-        for (std::list<CContentShipBase*>::iterator it = playerWingmen.begin();
-             it != playerWingmen.end(); ++it)
-            npcWingmen.push_back(*it);
+        for (CContentShipBase* playerWingman : playerWingmen)
+            npcWingmen.push_back(playerWingman);
 
         CContentShipBase* newLeader = PickFormationLeader(&npcWingmen);
         FormFormation(&npcWingmen, ship->GetFormation(), false);
@@ -382,21 +378,19 @@ namespace
 
         // Their worth summed in a float (rounded per player).
         float worth = 0.0f;
-        for (std::vector<CContentPlayerState*>::iterator it = players.begin();
-             it != players.end(); ++it)
-            worth = (float)((*it)->GetWorth() + (double)worth);
+        for (CContentPlayerState* player : players)
+            worth = (float)(player->GetWorth() + (double)worth);
 
         if (!items->empty())
         {
             int const worthValue = (int)worth;
 
-            for (std::vector<EquipDesc>::iterator item = items->begin(); item != items->end();
-                 ++item)
+            for (EquipDesc& item : *items)
             {
                 // The loot properties of the item's good, else the default commodity /
                 // equipment record. With neither, the item is not dropped.
                 // Each item starts at good 0, not a commodity.
-                unsigned int const archID = item->ArchID;
+                unsigned int const archID = item.ArchID;
                 unsigned int goodID = 0;
                 bool commodity = false;
                 pub::TranslateArchToGood(archID, goodID);
@@ -420,7 +414,7 @@ namespace
                     }
                 }
 
-                int const count = item->Count;
+                int const count = item.Count;
                 int newCount = 0;
                 // Worth below drop_properties[1] (signed) -> 0.
                 if (props != nullptr && worthValue >= props->MinWorth)
@@ -470,8 +464,8 @@ namespace
                     (double)rand() * (double)(1.0f / 32768.0f) *
                         (double)LOOT_HEALTH_RANGE +
                     LOOT_HEALTH_MIN);
-                item->SetStatus(status);
-                item->SetCount(newCount);
+                item.SetStatus(status);
+                item.SetCount(newCount);
             }
         }
 
@@ -485,20 +479,19 @@ namespace
         std::vector<PhantomLoot const*> phantoms;
         int const rank = ship->GetReputationRank();
         CollectPhantomLoot(&rank, &phantoms);
-        for (std::vector<PhantomLoot const*>::iterator it = phantoms.begin();
-             it != phantoms.end(); ++it)
+        for (PhantomLoot const* loot : phantoms)
         {
             // Ignore differences of 0.01 or less and unordered comparisons.
-            float const chance = (*it)->PercentChance;
+            float const chance = loot->PercentChance;
             if (!((double)rand() * (double)(1.0f / 32768.0f) <
                   (double)chance))
                 continue;
 
             // Signed division.
             EquipDesc desc;
-            desc.SetArchID((*it)->Nickname.ID);
-            int const range = (*it)->NumToDropMax - (*it)->NumToDropMin + 1;
-            desc.SetCount(rand() * range / 32768 + (*it)->NumToDropMin);
+            desc.SetArchID(loot->Nickname.ID);
+            int const range = loot->NumToDropMax - loot->NumToDropMin + 1;
+            desc.SetCount(rand() * range / 32768 + loot->NumToDropMin);
 
             items->push_back(desc);
         }
@@ -815,11 +808,10 @@ namespace
         if (messageID != Message::JUMPGATE_ACT)
             ApplyDockTerminalStates();
 
-        for (std::list<CContentNpcShip*>::iterator it = g_SpaceSupportGuidedShips.begin();
-             it != g_SpaceSupportGuidedShips.end(); ++it)
+        for (CContentNpcShip* guidedShip : g_SpaceSupportGuidedShips)
         {
-            if (*it != nullptr)
-                (*it)->ForwardToGuide(messageID, parms);
+            if (guidedShip != nullptr)
+                guidedShip->ForwardToGuide(messageID, parms);
         }
         std::list<CContentNpcShip*>::iterator it = g_SpaceSupportGuidedShips.begin();
         while (it != g_SpaceSupportGuidedShips.end())
@@ -860,15 +852,13 @@ namespace
         // objects (both with the heartbeat period s_SpaceSupportHeartbeat, not the elapsed
         // time).
         std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
-        for (std::map<unsigned int, CSystemInfo>::iterator it = systems->begin();
-             it != systems->end(); ++it)
+        for (auto& [systemID, system] : *systems)
         {
-            it->second.UpdateNpcShipLives(s_SpaceSupportHeartbeat);
+            system.UpdateNpcShipLives(s_SpaceSupportHeartbeat);
         }
-        for (std::map<unsigned int, CSystemInfo>::iterator it = systems->begin();
-             it != systems->end(); ++it)
+        for (auto& [systemID, system] : *systems)
         {
-            it->second.DestroyFlaggedObjectsAwayFromPlayers();
+            system.DestroyFlaggedObjectsAwayFromPlayers();
         }
         UpdateDockQueues();
         LaunchQueuedShips();
@@ -876,11 +866,9 @@ namespace
         float deltaTime = *elapsed;
         std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
             GetContentPlayerStates();
-        for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator it =
-                 players.begin();
-             it != players.end(); ++it)
+        for (auto const& [playerID, player] : players)
         {
-            CContentPlayerShip* ship = it->second->GetShipObject();
+            CContentPlayerShip* ship = player->GetShipObject();
             if (ship != nullptr)
                 ship->UpdateHostileContacts(deltaTime);
         }
@@ -1001,12 +989,10 @@ namespace
         // Players whose maneuver target is the object clear it.
         std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& players =
             GetContentPlayerStates();
-        for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator it =
-                 players.begin();
-             it != players.end(); ++it)
+        for (auto const& [playerID, player] : players)
         {
-            if (it->second->GetManeuverTargetID() == objectID)
-                it->second->SetManeuverTargetID(0);
+            if (player->GetManeuverTargetID() == objectID)
+                player->SetManeuverTargetID(0);
         }
 
         CSystemInfo* system = FindSystemInfo(&event->SystemID);
@@ -1099,19 +1085,18 @@ bool __cdecl TestExclusionSpheres(Vector const* position,
 
     int inside = 0;
     int outside = 0;
-    for (std::vector<SpacePopExclusionSphere>::const_iterator it = spheres->begin();
-         it != spheres->end(); ++it)
+    for (SpacePopExclusionSphere const& sphere : *spheres)
     {
-        double dx = (double)position->x - it->x;
-        double dy = (double)position->y - it->y;
-        double dz = (double)position->z - it->z;
+        double dx = (double)position->x - sphere.x;
+        double dy = (double)position->y - sphere.y;
+        double dz = (double)position->z - sphere.z;
         double square = dz * dz + dy * dy + dx * dx;
         float storedSquare = (float)square;
         int const bits = 0x5f3759df - (BitCast<int>(storedSquare) >> 1);
         float const guess = BitCast<float>(bits);
         double distance =
             (1.5f - (double)guess * guess * square * 0.5f) * guess * square;
-        if (s_ExclusionSpheresActive && distance < it->Radius)
+        if (s_ExclusionSpheresActive && distance < sphere.Radius)
             ++inside;
         else
             ++outside;

@@ -243,10 +243,9 @@ namespace
                                std::vector<SpacePopExclusionSphere>* spheres)
     {
         std::vector<CContentPlayerState*>* players = system->GetPlayers();
-        for (std::vector<CContentPlayerState*>::iterator player = players->begin();
-             player != players->end(); ++player)
+        for (CContentPlayerState* player : *players)
         {
-            CContentPlayerShip* ship = (*player)->GetShipObject();
+            CContentPlayerShip* ship = player->GetShipObject();
             if (ship == nullptr || ship->SpaceObjID == request->PlayerShip->SpaceObjID)
                 continue;
             Vector position;
@@ -426,13 +425,12 @@ namespace
                 bool zoneFailed = false;
                 if (nearZones != nullptr)
                 {
-                    for (std::vector<SystemZone*>::const_iterator zone = nearZones->begin();
-                         zone != nearZones->end(); ++zone)
+                    for (SystemZone* zone : *nearZones)
                     {
                         // -1 turns the distance test off.
                         if (maxZoneDistance == NO_ZONE_DISTANCE_LIMIT)
                             continue;
-                        if (pub::Zone::GetDistance((*zone)->ZoneID, *outPosition) > maxZoneDistance)
+                        if (pub::Zone::GetDistance(zone->ZoneID, *outPosition) > maxZoneDistance)
                         {
                             zoneFailed = true;
                             break;
@@ -443,11 +441,11 @@ namespace
                     continue;
                 if (avoidZones != nullptr)
                 {
-                    for (std::vector<SystemZone*>::const_iterator zone = avoidZones->begin();
-                         zone != avoidZones->end(); ++zone)
+                    for (SystemZone* zone : *avoidZones)
                     {
                         // Inside or on the zone.
-                        if (pub::Zone::ClassifyPoint((*zone)->ZoneID, *outPosition) <= ZONE_CLASSIFY_INSIDE)
+                        if (pub::Zone::ClassifyPoint(zone->ZoneID, *outPosition) <=
+                            ZONE_CLASSIFY_INSIDE)
                         {
                             zoneFailed = true;
                             break;
@@ -537,12 +535,11 @@ namespace
             bool zoneFailed = false;
             if (nearZones != nullptr)
             {
-                for (std::vector<SystemZone*>::const_iterator zone = nearZones->begin();
-                     zone != nearZones->end(); ++zone)
+                for (SystemZone* zone : *nearZones)
                 {
                     if (maxZoneDistance == NO_ZONE_DISTANCE_LIMIT)
                         continue;
-                    if (pub::Zone::GetDistance((*zone)->ZoneID, *outPosition) > maxZoneDistance)
+                    if (pub::Zone::GetDistance(zone->ZoneID, *outPosition) > maxZoneDistance)
                     {
                         zoneFailed = true;
                         break;
@@ -554,10 +551,10 @@ namespace
             if (avoidZones != nullptr)
             {
                 // Both exits of this loop continue the same way.
-                for (std::vector<SystemZone*>::const_iterator zone = avoidZones->begin();
-                     zone != avoidZones->end(); ++zone)
+                for (SystemZone* zone : *avoidZones)
                 {
-                    if (pub::Zone::ClassifyPoint((*zone)->ZoneID, *outPosition) <= ZONE_CLASSIFY_INSIDE)
+                    if (pub::Zone::ClassifyPoint(zone->ZoneID, *outPosition) <=
+                        ZONE_CLASSIFY_INSIDE)
                         break;
                 }
             }
@@ -956,10 +953,9 @@ namespace
     // Every block of the formation gets orientation.
     void SetBlocksOrientation(std::list<CContentNpcShipParams>* blocks, Matrix const& orientation)
     {
-        for (std::list<CContentNpcShipParams>::iterator block = blocks->begin();
-             block != blocks->end(); ++block)
+        for (CContentNpcShipParams& block : *blocks)
         {
-            block->Orientation = orientation;
+            block.Orientation = orientation;
         }
     }
 

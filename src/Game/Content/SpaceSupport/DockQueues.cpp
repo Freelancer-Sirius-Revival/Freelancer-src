@@ -93,10 +93,9 @@ namespace
     // Whether a ship in the docking list holds the terminal.
     bool IsDockTerminalInUse(unsigned int dockTargetID, int dockIndex)
     {
-        for (std::list<DockQueueEntry>::iterator it = g_DockingShips.begin();
-             it != g_DockingShips.end(); ++it)
+        for (DockQueueEntry const& entry : g_DockingShips)
         {
-            if (it->DockIndex == dockIndex && it->DockTargetID == dockTargetID)
+            if (entry.DockIndex == dockIndex && entry.DockTargetID == dockTargetID)
                 return true;
         }
         return false;
@@ -137,13 +136,12 @@ namespace
 // Retail: 0x06f6e530
 void __cdecl MarkDockTerminal(unsigned int dockTargetID, int dockIndex, bool occupied)
 {
-    for (std::vector<DockTerminal>::iterator it = g_DockTerminals.begin();
-         it != g_DockTerminals.end(); ++it)
+    for (DockTerminal& terminal : g_DockTerminals)
     {
-        if (it->DockTargetID == dockTargetID && it->DockIndex == dockIndex)
+        if (terminal.DockTargetID == dockTargetID && terminal.DockIndex == dockIndex)
         {
-            if (!it->Occupied)
-                it->Occupied = occupied;
+            if (!terminal.Occupied)
+                terminal.Occupied = occupied;
             return;
         }
     }
@@ -205,17 +203,16 @@ void __cdecl CancelDockingBehindLeader(CContentShipBase* ship, unsigned int form
 bool __cdecl GetShipDockingTarget(unsigned int const* shipID, unsigned int* dockTargetID,
                                   int* dockIndex, TerminalType* outTerminalType)
 {
-    for (std::list<DockQueueEntry>::iterator it = g_DockingShips.begin(); it != g_DockingShips.end();
-         ++it)
+    for (DockQueueEntry const& entry : g_DockingShips)
     {
-        if (it->ShipID != *shipID)
+        if (entry.ShipID != *shipID)
             continue;
-        *dockIndex = it->DockIndex;
-        *dockTargetID = it->DockTargetID;
+        *dockIndex = entry.DockIndex;
+        *dockTargetID = entry.DockTargetID;
         if (outTerminalType != nullptr)
         {
             pub::SpaceObj::TerminalInfo info;
-            pub::SpaceObj::GetTerminalInfo(it->DockTargetID, *dockIndex, info);
+            pub::SpaceObj::GetTerminalInfo(entry.DockTargetID, *dockIndex, info);
             *outTerminalType = info.Type;
         }
         return true;
@@ -643,9 +640,9 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* cla
         // One local is kept across the loop and overwritten with the difference; a failed
         // GetHardpoint writes nothing and leaves the previous difference (zero at first) in it.
         Vector work = {0.0f, 0.0f, 0.0f};
-        for (std::list<int>::iterator it = candidates.begin(); it != candidates.end(); ++it)
+        for (int candidate : candidates)
         {
-            pub::SpaceObj::GetTerminalInfo(*dockTargetID, *it, info);
+            pub::SpaceObj::GetTerminalInfo(*dockTargetID, candidate, info);
             pub::SpaceObj::GetHardpoint(*dockTargetID, info.Name, &work, nullptr);
             work.x = work.x - position->x;
             work.y = work.y - position->y;
@@ -656,7 +653,7 @@ DockHostResponse __cdecl ChooseDockTerminal(std::vector<unsigned int> const* cla
                                      (double)work.y * work.y;
             if (distanceSquared < bestDistanceSquared)
             {
-                bestIndex = *it;
+                bestIndex = candidate;
                 bestDistanceSquared = (float)distanceSquared;
             }
         }
@@ -820,9 +817,9 @@ bool __cdecl IsPlayerInShipFormation(CSystemInfo* system, unsigned int shipID)
     std::vector<CContentShipBase*> members;
     CContentShipBase* ship = static_cast<CContentShipBase*>(system->FindShip(shipID));
     CollectFormationMembers(&members, ship->GetFormationID());
-    for (std::vector<CContentShipBase*>::iterator it = members.begin(); it != members.end(); ++it)
+    for (CContentShipBase* member : members)
     {
-        unsigned int memberID = (*it)->SpaceObjID;
+        unsigned int memberID = member->SpaceObjID;
         if (FindContentPlayerStateByShip(&memberID) != nullptr)
             return true;
     }
@@ -1167,35 +1164,34 @@ bool __cdecl CanUseDockTarget(std::vector<unsigned int> const* classIDs, int con
 void __cdecl ApplyDockTerminalStates()
 {
     std::vector<unsigned int> occupiedTargets;
-    for (std::vector<DockTerminal>::iterator pending = g_DockTerminals.begin();
-         pending != g_DockTerminals.end(); ++pending)
+    for (DockTerminal const& pending : g_DockTerminals)
     {
         std::vector<DockTerminal>::iterator applied = g_DockTerminalsApplied.begin();
         for (; applied != g_DockTerminalsApplied.end(); ++applied)
         {
-            if (applied->DockTargetID == pending->DockTargetID &&
-                applied->DockIndex == pending->DockIndex)
+            if (applied->DockTargetID == pending.DockTargetID &&
+                applied->DockIndex == pending.DockIndex)
                 break;
         }
 
         if (applied != g_DockTerminalsApplied.end())
         {
-            if (applied->Occupied == pending->Occupied)
+            if (applied->Occupied == pending.Occupied)
                 continue;
-            if (pub::SpaceObj::Activate(pending->DockTargetID, pending->Occupied,
-                                        pending->DockIndex) != 0)
+            if (pub::SpaceObj::Activate(pending.DockTargetID, pending.Occupied,
+                                        pending.DockIndex) != 0)
                 continue;
-            applied->Occupied = pending->Occupied;
+            applied->Occupied = pending.Occupied;
         }
         else
         {
-            if (pub::SpaceObj::Activate(pending->DockTargetID, pending->Occupied,
-                                        pending->DockIndex) != 0)
+            if (pub::SpaceObj::Activate(pending.DockTargetID, pending.Occupied,
+                                        pending.DockIndex) != 0)
                 continue;
-            g_DockTerminalsApplied.push_back(*pending);
+            g_DockTerminalsApplied.push_back(pending);
         }
-        if (pending->Occupied)
-            occupiedTargets.push_back(pending->DockTargetID);
+        if (pending.Occupied)
+            occupiedTargets.push_back(pending.DockTargetID);
     }
     g_DockTerminals.clear();
 

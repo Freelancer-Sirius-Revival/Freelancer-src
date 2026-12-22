@@ -67,12 +67,12 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
     {
         pub::Controller::CommCompleteMessage const* done =
             static_cast<pub::Controller::CommCompleteMessage const*>(parms);
-        for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
+        for (NpcShipEvent const& event : m_Events)
         {
-            if (it->Ship->SpaceObjID == done->SpeakerID && it->CommLineID == done->LastTextID &&
+            if (event.Ship->SpaceObjID == done->SpeakerID && event.CommLineID == done->LastTextID &&
                 done->Result == CommResult::SUCCESS)
             {
-                it->Ship->OnCommLineDone();
+                event.Ship->OnCommLineDone();
                 return;
             }
         }
@@ -96,36 +96,36 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
 
     pub::Controller::TimerExpired const* timer =
         static_cast<pub::Controller::TimerExpired const*>(parms);
-    for (std::list<NpcShipEvent>::iterator it = m_Events.begin(); it != m_Events.end(); ++it)
+    for (NpcShipEvent& event : m_Events)
     {
-        if (it->TimerID != timer->TimerID)
+        if (event.TimerID != timer->TimerID)
             continue;
-        CContentNpcShip* ship = it->Ship;
+        CContentNpcShip* ship = event.Ship;
         // A lead or tether event function sends its line again and queues the next repeat,
         // which gives the record a new timer id; while the status does not change the line
         // comes back every 30 s. A function that queues nothing leaves the repeat ended.
-        it->TimerID = 0;
+        event.TimerID = 0;
         // In combat the AI reports no lead or tether change, so the status may no longer
         // hold: the repeat ends.
-        if (it->Kind != NPC_SHIP_EVENT_UNMUTE_COMM && ship->IsInCombat())
+        if (event.Kind != NPC_SHIP_EVENT_UNMUTE_COMM && ship->IsInCombat())
             return;
-        switch (it->Kind)
+        switch (event.Kind)
         {
         case NPC_SHIP_EVENT_UNMUTE_COMM:
             ship->SetCommMuted(false);
             break;
         case NPC_SHIP_EVENT_LEAD:
             m_LastLeadProgress = {};
-            ship->LeadObjectEvent(ship->SpaceObjID, it->ObjectID, it->LeadProgress,
-                                  it->Value, it->Position);
+            ship->LeadObjectEvent(ship->SpaceObjID, event.ObjectID, event.LeadProgress,
+                                  event.Value, event.Position);
             break;
         case NPC_SHIP_EVENT_FOLLOW:
-            ship->FollowEvent(ship->SpaceObjID, it->ObjectID, it->FollowStatus, it->Value);
+            ship->FollowEvent(ship->SpaceObjID, event.ObjectID, event.FollowStatus, event.Value);
             break;
         case NPC_SHIP_EVENT_TETHER:
             m_LastTetherStatus = {};
-            ship->TetherObjectEvent(ship->SpaceObjID, it->ObjectID, it->TetherStatus,
-                                    it->Position);
+            ship->TetherObjectEvent(ship->SpaceObjID, event.ObjectID, event.TetherStatus,
+                                    event.Position);
             break;
         default:
             break;

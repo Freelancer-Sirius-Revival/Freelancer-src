@@ -106,13 +106,12 @@ namespace
     void GetLaneRingsOf(CSystemInfo* system, unsigned int ringID, std::vector<TradeLaneRing>* out)
     {
         std::vector<TradeLane>* lanes = system->GetTradeLanes();
-        for (std::vector<TradeLane>::iterator lane = lanes->begin(); lane != lanes->end(); ++lane)
+        for (TradeLane const& lane : *lanes)
         {
-            std::vector<TradeLaneRing> rings(lane->Rings);
-            for (std::vector<TradeLaneRing>::iterator ring = rings.begin(); ring != rings.end();
-                 ++ring)
+            std::vector<TradeLaneRing> rings(lane.Rings);
+            for (TradeLaneRing const& ring : rings)
             {
-                if (ring->ObjectID == ringID)
+                if (ring.ObjectID == ringID)
                 {
                     *out = rings;
                     return;
@@ -127,11 +126,11 @@ namespace
     {
         std::vector<TradeLaneRing> rings;
         GetLaneRingsOf(system, *ringID, &rings);
-        for (std::vector<TradeLaneRing>::iterator ring = rings.begin(); ring != rings.end(); ++ring)
+        for (TradeLaneRing const& ring : rings)
         {
-            if (ring->ObjectID == *ringID)
+            if (ring.ObjectID == *ringID)
             {
-                *out = *ring;
+                *out = ring;
                 return;
             }
         }
@@ -149,10 +148,10 @@ namespace
         float best = -1.0f;
 
         std::vector<TradeLane>* lanes = system->GetTradeLanes();
-        for (std::vector<TradeLane>::iterator lane = lanes->begin(); lane != lanes->end(); ++lane)
+        for (TradeLane const& lane : *lanes)
         {
-            TradeLaneRing const& first = lane->Rings.front();
-            TradeLaneRing const& last = lane->Rings.back();
+            TradeLaneRing const& first = lane.Rings.front();
+            TradeLaneRing const& last = lane.Rings.back();
 
             double const dx = (double)first.Position.x - position->x;
             double const dy = (double)first.Position.y - position->y;
@@ -190,10 +189,10 @@ namespace
         float best = -1.0f;
 
         std::vector<TradeLane>* lanes = system->GetTradeLanes();
-        for (std::vector<TradeLane>::iterator lane = lanes->begin(); lane != lanes->end(); ++lane)
+        for (TradeLane const& lane : *lanes)
         {
             TradeLaneRing ring;
-            FindEntryRing(&ring, position, &lane->Rings, nullptr);
+            FindEntryRing(&ring, position, &lane.Rings, nullptr);
             double const dx = (double)ring.Position.x - position->x;
             double const dy = (double)ring.Position.y - position->y;
             double const dz = (double)ring.Position.z - position->z;
@@ -282,18 +281,17 @@ namespace
     void NNPathPlanner::PickBestRoute(CSystemInfo* system, TradeLaneRing* current)
     {
         float best = -1.0f;
-        for (std::list<std::list<NNPathLeg>>::iterator route = Routes.begin();
-             route != Routes.end(); ++route)
+        for (std::list<NNPathLeg> const& route : Routes)
         {
             float sum = 0.0f;
-            for (std::list<NNPathLeg>::iterator leg = route->begin(); leg != route->end(); ++leg)
+            for (NNPathLeg const& leg : route)
             {
-                Vector const aStart = SubtractVectors(leg->PointA, Start);
-                Vector const aEnd = Subtract(leg->PointA, End);
-                Vector const bStart = Subtract(leg->PointB, Start);
-                double const bx = (double)leg->PointB.x - End.x;
-                double const by = (double)leg->PointB.y - End.y;
-                double const bz = (double)leg->PointB.z - End.z;
+                Vector const aStart = SubtractVectors(leg.PointA, Start);
+                Vector const aEnd = Subtract(leg.PointA, End);
+                Vector const bStart = Subtract(leg.PointB, Start);
+                double const bx = (double)leg.PointB.x - End.x;
+                double const by = (double)leg.PointB.y - End.y;
+                double const bz = (double)leg.PointB.z - End.z;
                 double const bEnd = (bz * bz + by * by) + bx * bx;
                 double const pointBCost = bEnd + LengthSquaredZyx(bStart);
                 double const aEndSquared = LengthSquaredZyx(aEnd);
@@ -303,7 +301,7 @@ namespace
             if (sum < best || best < 0.0f)
             {
                 best = sum;
-                FindRing(system, &route->back().ObjectB, current);
+                FindRing(system, &route.back().ObjectB, current);
             }
         }
     }
@@ -341,21 +339,21 @@ namespace
             }
         }
 
-        for (std::list<NNPathLeg>::iterator lane = Lanes.begin(); lane != Lanes.end(); ++lane)
+        for (NNPathLeg const& lane : Lanes)
         {
             // Skipped when greater (or unordered).
-            Vector const toA = SubtractVectors(lane->PointA, current->Position);
+            Vector const toA = SubtractVectors(lane.PointA, current->Position);
             double const distanceA = ((double)toA.z * toA.z +
                                       (double)toA.y * toA.y) +
                                      (double)toA.x * toA.x;
             if (distanceA <= LANE_JOIN_RANGE_SQUARED)
             {
                 std::list<NNPathLeg> route(base);
-                route.push_back(*lane);
+                route.push_back(lane);
                 Routes.push_back(route);
                 continue;
             }
-            Vector const toB = SubtractVectors(lane->PointB, current->Position);
+            Vector const toB = SubtractVectors(lane.PointB, current->Position);
             double const distanceB = ((double)toB.z * toB.z +
                                       (double)toB.y * toB.y) +
                                      (double)toB.x * toB.x;
@@ -365,10 +363,10 @@ namespace
             std::list<NNPathLeg> route(base);
             NNPathLeg reversed;
             reversed.Kind = NN_PATH_LEG_TRADE_LANE;
-            reversed.PointA = lane->PointB;
-            reversed.PointB = lane->PointA;
-            reversed.ObjectA = lane->ObjectB;
-            reversed.ObjectB = lane->ObjectA;
+            reversed.PointA = lane.PointB;
+            reversed.PointB = lane.PointA;
+            reversed.ObjectA = lane.ObjectB;
+            reversed.ObjectB = lane.ObjectA;
             route.push_back(reversed);
             Routes.push_back(route);
         }
@@ -465,12 +463,11 @@ void __cdecl RegisterGuidedShip(CContentNpcShip* ship)
 // Retail: 0x06f60da0
 void __cdecl UnregisterGuidedShip(CContentNpcShip* ship)
 {
-    for (std::list<CContentNpcShip*>::iterator it = g_SpaceSupportGuidedShips.begin();
-         it != g_SpaceSupportGuidedShips.end(); ++it)
+    for (CContentNpcShip*& guidedShip : g_SpaceSupportGuidedShips)
     {
-        if (*it == ship)
+        if (guidedShip == ship)
         {
-            *it = nullptr;
+            guidedShip = nullptr;
             return;
         }
     }
@@ -644,16 +641,15 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
     crossing.InitEmpty();
     float crossingDistance = -1.0f;
 
-    for (std::vector<TradeLaneRing>::const_iterator ring = rings->begin(); ring != rings->end();
-         ++ring)
+    for (TradeLaneRing const& ring : *rings)
     {
-        Vector const diff = Subtract(ring->Position, *position);
+        Vector const diff = Subtract(ring.Position, *position);
         double const wideDistance = LengthSquaredZyx(diff);
         float const distance = (float)wideDistance;
         // The unrounded value is compared; the float is stored.
         if (wideDistance < nearestDistance || nearestDistance == -1.0f)
         {
-            nearest = *ring;
+            nearest = ring;
             nearestDistance = distance;
         }
         if (target == nullptr)
@@ -662,7 +658,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
         // The ring's -z axis through its rotation, normalised with 1 / sqrt((x*x + y*y) + z*z).
         Vector const back = {0.0f, 0.0f, -1.0f};
         Vector axis;
-        GetSpaceMathEngine()->TransformMatrix(axis, ring->Placement.rotation, back);
+        GetSpaceMathEngine()->TransformMatrix(axis, ring.Placement.rotation, back);
         double const inverse = 1.0 / std::sqrt(((double)axis.x * axis.x +
                                                 (double)axis.y * axis.y) +
                                                (double)axis.z * axis.z);
@@ -671,8 +667,8 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
         double const nz = inverse * axis.z;
         // The plane's offset, then the signed distances of target and position; the ring
         // counts when their product is below 0 (the ring plane lies between them).
-        double const offset = -((ring->Position.z * nz + ring->Position.x * nx) +
-                                ring->Position.y * ny);
+        double const offset = -((ring.Position.z * nz + ring.Position.x * nx) +
+                                ring.Position.y * ny);
         double const targetSide = ((nz * target->z + ny * target->y) + nx * target->x) + offset;
         double const positionSide =
             ((nz * position->z + ny * position->y) + nx * position->x) + offset;
@@ -680,7 +676,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
             continue;
         if (distance < crossingDistance || crossingDistance == -1.0f)
         {
-            crossing = *ring;
+            crossing = ring;
             crossingDistance = distance;
         }
     }
@@ -720,12 +716,12 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
 
     // Every lane as a trade lane leg between its end rings.
     std::vector<TradeLane>* lanes = system->GetTradeLanes();
-    for (std::vector<TradeLane>::iterator lane = lanes->begin(); lane != lanes->end(); ++lane)
+    for (TradeLane const& lane : *lanes)
     {
-        NNPathLeg leg = MakeFreeLeg(lane->StartPosition, lane->EndPosition);
+        NNPathLeg leg = MakeFreeLeg(lane.StartPosition, lane.EndPosition);
         leg.Kind = NN_PATH_LEG_TRADE_LANE;
-        leg.ObjectA = lane->Rings.empty() ? 0 : lane->Rings.front().ObjectID;
-        leg.ObjectB = lane->Rings.empty() ? 0 : lane->Rings.back().ObjectID;
+        leg.ObjectA = lane.Rings.empty() ? 0 : lane.Rings.front().ObjectID;
+        leg.ObjectB = lane.Rings.empty() ? 0 : lane.Rings.back().ObjectID;
         planner.Lanes.push_back(leg);
     }
 
@@ -893,24 +889,24 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector
 {
     std::list<NNPathLeg> legs;
     BuildNNPath(system, from, to, &legs, range);
-    for (std::list<NNPathLeg>::iterator leg = legs.begin(); leg != legs.end(); ++leg)
+    for (NNPathLeg const& leg : legs)
     {
-        if (leg->Kind == NN_PATH_LEG_TRADE_LANE)
+        if (leg.Kind == NN_PATH_LEG_TRADE_LANE)
         {
             RefHandle<CObjListDirective> directive;
             CreateObjListDirective(OBJLIST_DOCK, &directive.Pointer);
             CObjListDock* dock = static_cast<CObjListDock*>(directive.Pointer);
-            dock->SetTarget(&leg->ObjectA, &leg->ObjectB);
+            dock->SetTarget(&leg.ObjectA, &leg.ObjectB);
             dock->Op.Priority = pub::AI::DIR_PRI_LOW;
             directives->push_back(directive.Pointer);
             directive->AddRef();
         }
-        else if (leg->Kind == NN_PATH_LEG_FLIGHT)
+        else if (leg.Kind == NN_PATH_LEG_FLIGHT)
         {
             RefHandle<CObjListDirective> directive;
             CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
             CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-            objListGotoVec->SetDestination(&leg->PointB, *range, -1.0f, 0, false, false);
+            objListGotoVec->SetDestination(&leg.PointB, *range, -1.0f, 0, false, false);
             objListGotoVec->Op.Priority = pub::AI::DIR_PRI_LOW;
             directives->push_back(directive.Pointer);
             directive->AddRef();
@@ -985,23 +981,22 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
         int otherRep;
         if (pub::SpaceObj::GetRep(otherID, otherRep) != 0)
             return;
-        for (std::vector<CContentShipBase*>::iterator member = shipMembers.begin();
-             member != shipMembers.end(); ++member)
+        for (CContentShipBase* member : shipMembers)
         {
-            if ((*member)->IsNpcShip())
+            if (member->IsNpcShip())
             {
-                int memberRep = (*member)->ReputationHandle->GetReputation();
+                int memberRep = member->ReputationHandle->GetReputation();
                 pub::Reputation::SetAttitude(memberRep, otherRep, attitude);
                 if (mutual)
                 {
-                    int memberRepAgain = (*member)->ReputationHandle->GetReputation();
+                    int memberRepAgain = member->ReputationHandle->GetReputation();
                     pub::Reputation::SetAttitude(otherRep, memberRepAgain, attitude);
                 }
             }
             else if (mutual)
             {
                 int memberRep;
-                pub::SpaceObj::GetRep((*member)->SpaceObjID, memberRep);
+                pub::SpaceObj::GetRep(member->SpaceObjID, memberRep);
                 pub::Reputation::SetAttitude(otherRep, memberRep, attitude);
             }
         }
@@ -1012,23 +1007,21 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
     CollectAttitudeMembers(&otherMembers,
                            static_cast<CContentShipBase*>(system->FindShip(otherID)));
 
-    for (std::vector<CContentShipBase*>::iterator member = shipMembers.begin();
-         member != shipMembers.end(); ++member)
+    for (CContentShipBase* member : shipMembers)
     {
-        if ((*member)->IsNpcShip())
+        if (member->IsNpcShip())
         {
-            for (std::vector<CContentShipBase*>::iterator target = otherMembers.begin();
-                 target != otherMembers.end(); ++target)
+            for (CContentShipBase* target : otherMembers)
             {
-                if ((*target)->IsNpcShip())
+                if (target->IsNpcShip())
                 {
-                    int targetRep = (*target)->ReputationHandle->GetReputation();
-                    int memberRep = (*member)->ReputationHandle->GetReputation();
+                    int targetRep = target->ReputationHandle->GetReputation();
+                    int memberRep = member->ReputationHandle->GetReputation();
                     pub::Reputation::SetAttitude(memberRep, targetRep, attitude);
                     if (mutual)
                     {
-                        int memberRepAgain = (*member)->ReputationHandle->GetReputation();
-                        int targetRepAgain = (*target)->ReputationHandle->GetReputation();
+                        int memberRepAgain = member->ReputationHandle->GetReputation();
+                        int targetRepAgain = target->ReputationHandle->GetReputation();
                         pub::Reputation::SetAttitude(targetRepAgain, memberRepAgain, attitude);
                     }
                 }
@@ -1036,8 +1029,8 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
                 {
                     // Towards a player's ship, one way only.
                     int targetRep;
-                    pub::SpaceObj::GetRep((*target)->SpaceObjID, targetRep);
-                    int memberRep = (*member)->ReputationHandle->GetReputation();
+                    pub::SpaceObj::GetRep(target->SpaceObjID, targetRep);
+                    int memberRep = member->ReputationHandle->GetReputation();
                     pub::Reputation::SetAttitude(memberRep, targetRep, attitude);
                 }
             }
@@ -1045,14 +1038,13 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
         else if (mutual)
         {
             // A player's ship: only the NPC targets towards it.
-            for (std::vector<CContentShipBase*>::iterator target = otherMembers.begin();
-                 target != otherMembers.end(); ++target)
+            for (CContentShipBase* target : otherMembers)
             {
-                if (!(*target)->IsNpcShip())
+                if (!target->IsNpcShip())
                     continue;
                 int memberRep;
-                pub::SpaceObj::GetRep((*member)->SpaceObjID, memberRep);
-                int targetRep = (*target)->ReputationHandle->GetReputation();
+                pub::SpaceObj::GetRep(member->SpaceObjID, memberRep);
+                int targetRep = target->ReputationHandle->GetReputation();
                 pub::Reputation::SetAttitude(targetRep, memberRep, attitude);
             }
         }

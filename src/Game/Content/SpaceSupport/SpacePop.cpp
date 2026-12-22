@@ -167,18 +167,18 @@ namespace
     {
         float repopSum = 0.0f;
         unsigned int maxDensity = 0;
-        for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
+        for (SystemZone* zone : *atShip)
         {
-            repopSum = (*it)->Population.RepopTime + repopSum;
-            unsigned int const density = (*it)->Population.GetDensity();
+            repopSum = zone->Population.RepopTime + repopSum;
+            unsigned int const density = zone->Population.GetDensity();
             if (density > maxDensity)
                 maxDensity = density;
         }
-        for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
+        for (SystemZone* zone : *nearObject)
         {
-            repopSum = (*it)->Population.RepopTime + repopSum;
+            repopSum = zone->Population.RepopTime + repopSum;
             unsigned int const density = (unsigned int)(__int64)(
-                (double)(*it)->Population.GetDensity() * (double)NEAR_ZONE_DENSITY_FACTOR);
+                (double)zone->Population.GetDensity() * (double)NEAR_ZONE_DENSITY_FACTOR);
             if (density > maxDensity)
                 maxDensity = density;
         }
@@ -193,17 +193,17 @@ namespace
         weights.reserve(count);
         float weightSum = 0.0f;
         float const maxDensityF = (float)(double)maxDensity;
-        for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
+        for (SystemZone* zone : *atShip)
         {
             float const weight = (float)((double)maxDensityF /
-                (double)(*it)->Population.RepopTime * (double)average);
+                (double)zone->Population.RepopTime * (double)average);
             weights.push_back(weight);
             weightSum = weight + weightSum;
         }
-        for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
+        for (SystemZone* zone : *nearObject)
         {
             float const weight = (float)((double)maxDensityF /
-                (double)(*it)->Population.RepopTime * (double)average);
+                (double)zone->Population.RepopTime * (double)average);
             weights.insert(weights.end(), 1, weight);
             weightSum = weight + weightSum;
         }
@@ -319,10 +319,9 @@ namespace
     {
         // The player states in key order.
         std::map<unsigned int, std::unique_ptr<CContentPlayerState>>& states = GetContentPlayerStates();
-        for (std::map<unsigned int, std::unique_ptr<CContentPlayerState>>::iterator it = states.begin();
-             it != states.end(); ++it)
+        for (auto const& [playerID, player] : states)
         {
-            CContentPlayerState* state = it->second.get();
+            CContentPlayerState* state = player.get();
             CContentPlayerShip* ship = state->GetShipObject();
             if (ship == nullptr || ship->IsInTradeLane())
                 continue;
@@ -357,15 +356,15 @@ namespace
         // The largest density of the zones at the ship; a near zone takes over with its own
         // density when the maximum is below 0.6 of it (compared in floating point).
         unsigned int maxDensity = 0;
-        for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
+        for (SystemZone* zone : *atShip)
         {
-            unsigned int const density = (*it)->Population.GetDensity();
+            unsigned int const density = zone->Population.GetDensity();
             if (density > maxDensity)
                 maxDensity = density;
         }
-        for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
+        for (SystemZone* zone : *nearObject)
         {
-            unsigned int const density = (*it)->Population.GetDensity();
+            unsigned int const density = zone->Population.GetDensity();
             if (!((double)maxDensity >=
                   (double)density * (double)NEAR_ZONE_DENSITY_FACTOR))
                 maxDensity = density;
@@ -431,16 +430,16 @@ namespace
         // The density budget -- the largest density at the ship or 0.6 * density (truncated)
         // of a near zone.
         unsigned int maxDensity = 0;
-        for (std::vector<SystemZone*>::const_iterator it = atShip->begin(); it != atShip->end(); ++it)
+        for (SystemZone* zone : *atShip)
         {
-            unsigned int const density = (*it)->Population.GetDensity();
+            unsigned int const density = zone->Population.GetDensity();
             if (density > maxDensity)
                 maxDensity = density;
         }
-        for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
+        for (SystemZone* zone : *nearObject)
         {
             unsigned int const density = (unsigned int)(__int64)(
-                (double)(*it)->Population.GetDensity() * (double)NEAR_ZONE_DENSITY_FACTOR);
+                (double)zone->Population.GetDensity() * (double)NEAR_ZONE_DENSITY_FACTOR);
             if (density > maxDensity)
                 maxDensity = density;
         }
@@ -720,9 +719,9 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
 
     // A zone at the ship with density 0 blocks the population.
     *outBlocked = false;
-    for (std::vector<SystemZone*>::iterator it = outAtShip->begin(); it != outAtShip->end(); ++it)
+    for (SystemZone* zone : *outAtShip)
     {
-        if ((*it)->Population.GetDensity() == 0)
+        if (zone->Population.GetDensity() == 0)
         {
             *outBlocked = true;
             return;
