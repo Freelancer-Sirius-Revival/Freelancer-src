@@ -84,7 +84,7 @@ struct EngineCharacterAccessoryLink
     // The vector's buffer freed.
     ~EngineCharacterAccessoryLink();
 
-    // MiscUtilLoadEngineInstance(Mesh, DALib::g_DataFileSystem, 0, 0,
+    // MiscUtilLoadEngineInstance(Mesh, 0,
     // &MaterialPaths, 0, 0), FindHardpoint(bone, CharacterHardpoint), then
     // IHardpoint::ConnectHardpoints(hardpoint, {CharacterHardpoint, crc}, instance,
     // {AccessoryHardpoint, crc}); either failure FDUMPs. Returns the instance whatever happened.

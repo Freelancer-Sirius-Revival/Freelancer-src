@@ -395,7 +395,7 @@ void GFScriptSequence::Setup()
 
     if (m_DuckAmbient && !m_HasAmbient)
     {
-        FadeClientBackgroundAmbient(3, USE_DUCKING_CONFIG, USE_DUCKING_CONFIG);
+        FadeClientBackgroundAmbient(USE_DUCKING_CONFIG, USE_DUCKING_CONFIG);
         float downBy = 0.0f;
         float downTime = 0.0f;
         GetClientDuckingConfig(&downBy, nullptr, nullptr);
@@ -405,7 +405,7 @@ void GFScriptSequence::Setup()
         SetClientAudioFade(downBy, downTime > 0.0f ? downTime : 0.0f);
     }
     if (m_DuckMusic && !m_HasMusic)
-        FadeClientBackgroundMusic(3, USE_DUCKING_CONFIG, USE_DUCKING_CONFIG);
+        FadeClientBackgroundMusic(USE_DUCKING_CONFIG, USE_DUCKING_CONFIG);
     if (m_Letterbox)
     {
         SetLetterboxTarget(LETTERBOX_AMOUNT_FULL, LETTERBOX_SLIDE_SPEED);
@@ -466,13 +466,13 @@ void GFScriptSequence::StopPlayback(bool param1)
     bool const restoreMusic = m_DuckMusic && !moved;
     if (restoreAmbient)
     {
-        FadeClientBackgroundAmbient(3, 0.0f, USE_DUCKING_CONFIG);
+        FadeClientBackgroundAmbient(0.0f, USE_DUCKING_CONFIG);
         float downTime = 0.0f;
         GetClientDuckingConfig(nullptr, &downTime, nullptr);
         SetClientAudioFade(0.0f, downTime > 0.0f ? downTime : 0.0f);
     }
     if (restoreMusic)
-        FadeClientBackgroundMusic(3, 0.0f, USE_DUCKING_CONFIG);
+        FadeClientBackgroundMusic(0.0f, USE_DUCKING_CONFIG);
 
     if (m_RestoreCamera && !moved)
     {

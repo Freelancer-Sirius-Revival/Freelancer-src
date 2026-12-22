@@ -533,12 +533,10 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 // Reuse a loaded archetype without touching the material list. For a new mesh,
 // transfer material references to entries on success or release them if entries is null.
 // Retail: 0x0041c540
-InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/, AnimScriptSet* scripts,
-                                 void* /*param4*/,
-                                 Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const*
-                                     materialPaths,
-                                 std::vector<Archetype::CliMaterialEntry*>* entries,
-                                 long* outHandle)
+InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* scripts,
+                                         Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const* materialPaths,
+                                         std::vector<Archetype::CliMaterialEntry*>* entries,
+                                         long* outHandle)
 {
     InstanceIndex instance = INVALID_INSTANCE_INDEX;
     NameKey key;

@@ -837,7 +837,7 @@ namespace
                 if (ammoEntry->Stock < ammoCount)
                     ammoCount = ammoEntry->Stock;
                 ammoEntry->Stock -= ammoCount;
-                ClientMarketRequestBuy(market, GetClientLocationCurrentBase(), ammoGood, ammoCount);
+                ClientMarketRequestBuy(GetClientLocationCurrentBase(), ammoGood, ammoCount);
             }
             else
                 ammoCount = 0;
@@ -892,7 +892,7 @@ void CNNInventory::BuyFromDealer(int count)
             count = entry->Stock;
         entry->Stock -= count;
         Dealer->NoteBought(entry->Stock == 0);
-        ClientMarketRequestBuy(market, GetClientLocationCurrentBase(), goodID, count);
+        ClientMarketRequestBuy(GetClientLocationCurrentBase(), goodID, count);
 
         if (entry->Stock == 0 && m_InfoCardFacts != nullptr)
             ClearInfoCard();
@@ -966,7 +966,7 @@ void CNNInventory::SellSelected(int count)
 
         unsigned short const itemID = item->ID;
         m_TradePending = true;
-        ClientMarketRequestSell(market, GetClientLocationCurrentBase(), goodID, count);
+        ClientMarketRequestSell(GetClientLocationCurrentBase(), goodID, count);
         ReqRemovePlayerEquip(itemID, count);
         m_Ship.LoadShip(&GetPlayerEquipDescList(), true);
         m_NoTransaction = false;

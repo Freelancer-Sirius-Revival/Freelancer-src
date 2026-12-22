@@ -193,7 +193,7 @@ ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID)
 }
 
 // Retail: 0x00438220
-void ClientMarketRequestBuy(ClientMarket const*, unsigned baseID, unsigned goodID, int count)
+void ClientMarketRequestBuy(unsigned baseID, unsigned goodID, int count)
 {
     GFGoodBuyInfo info;
     info.BaseID = baseID;
@@ -204,7 +204,7 @@ void ClientMarketRequestBuy(ClientMarket const*, unsigned baseID, unsigned goodI
 }
 
 // Retail: 0x00438270
-void ClientMarketRequestSell(ClientMarket const*, unsigned baseID, unsigned goodID, int count)
+void ClientMarketRequestSell(unsigned baseID, unsigned goodID, int count)
 {
     GFGoodSellInfo info;
     info.BaseID = baseID;

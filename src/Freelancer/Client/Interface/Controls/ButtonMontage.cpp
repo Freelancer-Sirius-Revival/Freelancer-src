@@ -248,7 +248,7 @@ bool NNMontageDrawTileAt(ButtonMontageTile const* tile, Vector const* position,
                                ((unsigned long)colour.r << 16) |
                                ((unsigned long)colour.g << 8) |
                                (unsigned long)colour.b;
-    ScreenQuadEnqueueIcon(AsCamera(Win3DGetCamera()), position, argb, size, angle, 0);
+    ScreenQuadEnqueueIcon(AsCamera(Win3DGetCamera()), position, argb, size, angle);
     return true;
 }
 

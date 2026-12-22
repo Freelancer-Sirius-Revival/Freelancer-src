@@ -128,9 +128,9 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     if (!good->HasVisualAttachment())
         return false;
 
-    m_Instances[hpIndex] = MiscUtilLoadEngineInstance(
-        good->AttachmentArchetype.Value, DALib::g_DataFileSystem, nullptr, nullptr,
-        Archetype::CliObjMaterialPaths(companion), &m_MaterialEntries, nullptr);
+    m_Instances[hpIndex] = MiscUtilLoadEngineInstance(good->AttachmentArchetype.Value, nullptr,
+                                                      Archetype::CliObjMaterialPaths(companion),
+                                                      &m_MaterialEntries, nullptr);
 
     char const* const hpChild = good->HPChild.Value;
     if (hpChild != nullptr)

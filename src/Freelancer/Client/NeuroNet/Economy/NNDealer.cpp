@@ -1504,12 +1504,8 @@ void CNNDealer::BuyShip()
         return;
     }
 
-    // The market is not null-tested; the server is asked to sell the player the package.
-    {
-        unsigned const baseID = GetClientLocationCurrentBase();
-        ClientMarketRequestBuy(GetClientLocationBaseMarket(baseID), baseID,
-                               (unsigned)m_ShipPackageGoodID, 1);
-    }
+    // The server is asked to sell the player the package.
+    ClientMarketRequestBuy(GetClientLocationCurrentBase(), (unsigned)m_ShipPackageGoodID, 1);
 
     // The new loadout is the partner's (it shows the new ship); the ship
     // archetype is this window's.

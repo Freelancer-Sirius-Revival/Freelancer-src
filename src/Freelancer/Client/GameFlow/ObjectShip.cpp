@@ -349,9 +349,9 @@ void CObjectShip::RebuildModel()
     // The material entries go into the room object's MaterialEntries.
     Archetype::ICliObj* const companion = m_Ship->Companion;
     long handle = -1;
-    m_Instance = MiscUtilLoadEngineInstance(m_Ship->DAArchetype.Value, DALib::g_DataFileSystem, nullptr, nullptr,
-                                          Archetype::CliObjMaterialPaths(companion),
-                                          &MaterialEntries, &handle);
+    m_Instance = MiscUtilLoadEngineInstance(m_Ship->DAArchetype.Value, nullptr,
+                                            Archetype::CliObjMaterialPaths(companion),
+                                            &MaterialEntries, &handle);
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
         GFShipApplyCollisionDamage(m_Instance);
@@ -773,9 +773,9 @@ void CDealerShipObject::Load(DealerShipDesc const& desc)
     // The material entries go into the room object's MaterialEntries.
     Archetype::ICliObj* const companion = desc.Ship->Companion;
     long handle = -1;
-    m_Instance = MiscUtilLoadEngineInstance(desc.Ship->DAArchetype.Value, DALib::g_DataFileSystem, nullptr,
-                                          nullptr, Archetype::CliObjMaterialPaths(companion),
-                                          &MaterialEntries, &handle);
+    m_Instance = MiscUtilLoadEngineInstance(desc.Ship->DAArchetype.Value, nullptr,
+                                            Archetype::CliObjMaterialPaths(companion),
+                                            &MaterialEntries, &handle);
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
     {
         Csys frame;
@@ -877,8 +877,8 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
             char const* const hpName = dmg->Hardpoint.Value;
             Archetype::CRootArchetype* const arch = Archetype::GetSimple(dmg->Arch.ID);
             const InstanceIndex child = MiscUtilLoadEngineInstance(
-                arch->DAArchetype.Value, DALib::g_DataFileSystem, nullptr, nullptr,
-                Archetype::CliObjMaterialPaths(arch->Companion), nullptr, nullptr);
+                arch->DAArchetype.Value, nullptr, Archetype::CliObjMaterialPaths(arch->Companion),
+                nullptr, nullptr);
             NameKey childKey;
             childKey.Name = "DpConnect";
             childKey.CRC = DACOM_CRC::GetCRC32("DpConnect");

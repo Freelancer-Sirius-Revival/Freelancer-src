@@ -27,13 +27,13 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
 // The first entry of the equipment list with this archetype id whose Mission flag is clear;
 // null when there is none.
 EquipDesc* FindPlayerNonMissionEquip(unsigned archID);
-// (The first argument is never read.) Remove count of the player's item id from the equipment
-// list (EquipDescList::RemoveEquipmentItem), bumping the equipment revision; false when there is
-// no such item, then the GF ObjectShip unmount notify.
-bool RemovePlayerEquip(unsigned char param1, unsigned short id, int count);
-// (The first argument is never read.) Bump the equipment revision, add desc to the equipment
-// list (combined when ArchIsCombinable), then the GF ObjectShip mount notify.
-void AddPlayerEquip(unsigned char param1, EquipDesc const* desc);
+// Remove count of the player's item id from the equipment list
+// (EquipDescList::RemoveEquipmentItem), bumping the equipment revision, then the GF ObjectShip
+// unmount notify; false when there is no such item.
+bool RemovePlayerEquip(unsigned short id, int count);
+// Bump the equipment revision, add desc to the equipment list (combined when ArchIsCombinable),
+// then the GF ObjectShip mount notify.
+void AddPlayerEquip(EquipDesc const* desc);
 std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList();
 // The comm costume (GetPlayerComCostumeParts hands out its address): the four part ids, the
 // accessory count and the accessory ids.

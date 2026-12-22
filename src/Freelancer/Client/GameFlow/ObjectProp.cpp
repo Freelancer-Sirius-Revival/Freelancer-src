@@ -180,9 +180,9 @@ void CObjectProp::Load(PropData const& data)
             Archetype::ICliObj* companion = arch->Companion;
             EnvMap = Archetype::CliObjEnvmapMaterial(companion)[0] != '\0';
             long handle = -1;
-            m_Instance = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_DataFileSystem, &m_Scripts,
-                                                  nullptr, Archetype::CliObjMaterialPaths(companion),
-                                                  &MaterialEntries, &handle);
+            m_Instance = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, &m_Scripts,
+                                                    Archetype::CliObjMaterialPaths(companion),
+                                                    &MaterialEntries, &handle);
             Archetype::CliObjRecomputeInstanceLODPick(companion, handle);
         }
     }
@@ -221,8 +221,7 @@ void CObjectProp::LoadPetal(PetalInterfaceDatabase::PetalRecord const* record,
     }
 
     char const* mesh = record->Mesh.c_str();
-    m_Instance = MiscUtilLoadEngineInstance(mesh, DALib::g_DataFileSystem, &m_Scripts, nullptr, &extras,
-                                          &MaterialEntries, nullptr);
+    m_Instance = MiscUtilLoadEngineInstance(mesh, &m_Scripts, &extras, &MaterialEntries, nullptr);
     delete[] extras.Begin;
 }
 
@@ -326,9 +325,9 @@ void CObjectProp::AttachEquipment(EquipDesc const* item, CHardpointSummary* summ
     if (arch->GetClassType() == Archetype::A_CLASS_ARMOR)
         return;
 
-    InstanceIndex child = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, DALib::g_DataFileSystem, nullptr,
-                                             nullptr, Archetype::CliObjMaterialPaths(companion),
-                                             &MaterialEntries, nullptr);
+    InstanceIndex child = MiscUtilLoadEngineInstance(arch->DAArchetype.Value, nullptr,
+                                                     Archetype::CliObjMaterialPaths(companion),
+                                                     &MaterialEntries, nullptr);
     m_Attached.push_back(child);
 
     ArchetypeIndex archHandle = DALib::g_Engine->GetInstanceArchetype(child);

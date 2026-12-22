@@ -243,8 +243,8 @@ EngineCharacterAccessoryLink::~EngineCharacterAccessoryLink()
 // Retail: 0x004c9e20
 InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
 {
-    const InstanceIndex instance = MiscUtilLoadEngineInstance(Mesh.Data, DALib::g_DataFileSystem, nullptr, nullptr,
-                                                      &MaterialPaths, nullptr, nullptr);
+    const InstanceIndex instance = MiscUtilLoadEngineInstance(
+        Mesh.Data, nullptr, &MaterialPaths, nullptr, nullptr);
     long hardpoint = INVALID_INSTANCE_INDEX;
     bool failed = true;
     if (FindHardpoint(bone, CharacterHardpoint.Data, hardpoint))

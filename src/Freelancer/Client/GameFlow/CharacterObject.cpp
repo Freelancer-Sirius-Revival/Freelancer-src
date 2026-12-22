@@ -469,9 +469,8 @@ void CCharacterObject::LoadAccessory(int index, Accessory const& accessory)
                                         DEFAULT_TEXTURE_SIZE_LIMIT);
     }
 
-    const InstanceIndex instance = MiscUtilLoadEngineInstance(accessory.Mesh.c_str(), DALib::g_DataFileSystem,
-                                                      nullptr, nullptr, &paths,
-                                                      &MaterialEntries, nullptr);
+    const InstanceIndex instance = MiscUtilLoadEngineInstance(
+        accessory.Mesh.c_str(), nullptr, &paths, &MaterialEntries, nullptr);
     m_AccessoryInstances[index] = reinterpret_cast<long>(instance);
     m_AccessoryHardpoints[index].AnalyzeInstance(m_AccessoryInstances[index]);
     if (m_AccessoryInstances[index] != -1)

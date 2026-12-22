@@ -135,7 +135,7 @@ bool CCliLauncherFX::TryFire(Vector const* target)
         PlayMuzzleFX();
         launch->ConsumeFireResources();
         // The player's ship firing a munition that requires ammo takes the per-fire rounds out
-        // of its inventory item (count > per-fire is a signed compare).
+        // of its inventory item.
         if (IsPlayerShipID(m_Host->GetID()))
         {
             Archetype::CProjectileArchetype const* const munition =
@@ -146,8 +146,7 @@ bool CCliLauncherFX::TryFire(Vector const* target)
                 if (item != nullptr)
                 {
                     int const perFire = (int)launch->GetProjectilesPerFire();
-                    bool const moreThanOneShot = item->GetCount() > perFire;
-                    RemovePlayerEquip(moreThanOneShot, item->GetID(), perFire);
+                    RemovePlayerEquip(item->GetID(), perFire);
                 }
             }
         }

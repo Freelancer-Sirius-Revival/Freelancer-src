@@ -140,9 +140,9 @@ bool SetClientBackgroundMusic(unsigned nicknameID, unsigned flags, float fade);
 bool SetClientBackgroundAmbient(unsigned nicknameID, unsigned flags, float fade);
 // Fade the background music / ambience source to targetDB at rate dB per second (the fade
 // time is |target - current| / rate). A target above 1e8 means the ducking down_by, a rate
-// above 1e8 the ducking down_time as the time. param1 is never read.
-void FadeClientBackgroundMusic(int param1, float targetDB, float rate);
-void FadeClientBackgroundAmbient(int param1, float targetDB, float rate);
+// above 1e8 the ducking down_time as the time.
+void FadeClientBackgroundMusic(float targetDB, float rate);
+void FadeClientBackgroundAmbient(float targetDB, float rate);
 
 // The per-frame client sound mixer: global ducking fade, listener update, audible-source
 // collection, ranking by mixer score and the hand-over to ISoundManager. camera is the

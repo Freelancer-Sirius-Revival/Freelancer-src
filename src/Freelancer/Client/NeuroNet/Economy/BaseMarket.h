@@ -59,12 +59,11 @@ float ClientMarketGetMinRep(ClientMarket const* market, unsigned goodID);
 ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID);
 
 // Ask the server to sell the player count of goodID at baseID: IServer::GFGoodBuy({baseID, 0,
-// goodID, count}) with the player's connection id. The market itself is not read.
-void ClientMarketRequestBuy(ClientMarket const* market, unsigned baseID, unsigned goodID, int count);
+// goodID, count}) with the player's connection id.
+void ClientMarketRequestBuy(unsigned baseID, unsigned goodID, int count);
 
-// Sell via IServer::GFGoodSell({baseID, goodID, count}) with the player's connection id. The
-// market itself is not read.
-void ClientMarketRequestSell(ClientMarket const* market, unsigned baseID, unsigned goodID, int count);
+// Sell via IServer::GFGoodSell({baseID, goodID, count}) with the player's connection id.
+void ClientMarketRequestSell(unsigned baseID, unsigned goodID, int count);
 
 // The market of baseID's runtime. On a miss the lookup reads through the null entry.
 ClientMarket* GetClientLocationBaseMarket(unsigned baseID);

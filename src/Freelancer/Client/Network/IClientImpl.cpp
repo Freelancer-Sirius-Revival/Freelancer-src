@@ -173,19 +173,19 @@ void IClientImpl::SendServerSetEquipment(unsigned int /*clientID*/, const EquipD
     SyncPlayerEquipDescList(received);
 }
 
-// FLPACKET_SERVER_SETADDITEM; the callee reads only the EquipDesc.
+// FLPACKET_SERVER_SETADDITEM. The result is not used.
 // Retail: 0x004375e0
-void IClientImpl::SendServerSetAddItem(unsigned int /*clientID*/, int addResult, const EquipDesc& item)
+void IClientImpl::SendServerSetAddItem(unsigned int /*clientID*/, int /*addResult*/, const EquipDesc& item)
 {
-    AddPlayerEquip((unsigned char)addResult, &item);
+    AddPlayerEquip(&item);
 }
 
-// FLPACKET_SERVER_SETREMOVEITEM. The callee never reads its first argument.
+// FLPACKET_SERVER_SETREMOVEITEM. The result is not used.
 // Retail: 0x00437600
-void IClientImpl::SendServerSetRemoveItem(unsigned int /*clientID*/, int removeResult, unsigned short itemID,
+void IClientImpl::SendServerSetRemoveItem(unsigned int /*clientID*/, int /*removeResult*/, unsigned short itemID,
                                           int count)
 {
-    RemovePlayerEquip((unsigned char)removeResult, itemID, count);
+    RemovePlayerEquip(itemID, count);
 }
 
 // FLPACKET_SERVER_SETSTARTROOM.

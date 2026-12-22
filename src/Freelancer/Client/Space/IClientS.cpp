@@ -321,7 +321,7 @@ void IClientImpl::SendCommonJettisonCargo(unsigned int /*clientID*/, const Jetti
     }
     if (IsPlayerShipID(info.ObjectID))
     {
-        RemovePlayerEquip(0, info.ItemID, (int)info.Count);
+        RemovePlayerEquip(info.ItemID, (int)info.Count);
     }
 }
 
@@ -1328,13 +1328,13 @@ void IClientImpl::SendServerDamageObject(unsigned int /*clientID*/, unsigned int
         {
             if (it->Fate != DamageEntry::SubObjFate::NONE)
             {
-                RemovePlayerEquip(0, id, REMOVE_WHOLE_STACK);
+                RemovePlayerEquip(id, REMOVE_WHOLE_STACK);
                 continue;
             }
             CEquip* const equip = eq->GetEquipManager().FindByID(id);
             if (equip == nullptr)
             {
-                RemovePlayerEquip(0, id, REMOVE_WHOLE_STACK);
+                RemovePlayerEquip(id, REMOVE_WHOLE_STACK);
                 continue;
             }
             EquipDesc desc;
@@ -1424,10 +1424,10 @@ void IClientImpl::SendServerUseItem(unsigned int /*clientID*/, const PayloadServ
     int const count = (int)info.Count;
     if (desc->Count > count)
     {
-        RemovePlayerEquip(1, desc->ID, count);
+        RemovePlayerEquip(desc->ID, count);
         return;
     }
-    RemovePlayerEquip(0, desc->ID, count);
+    RemovePlayerEquip(desc->ID, count);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1560,7 +1560,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*clientID*/, 
     }
     if (GetPlayerEquipDescList().FindEquipmentItem(desc->ID) == nullptr)
     {
-        AddPlayerEquip(0, desc);
+        AddPlayerEquip(desc);
         return;
     }
     if (desc->Count > 0)
@@ -1568,7 +1568,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*clientID*/, 
         ModifyPlayerEquip(desc->ID, &desc->GetHardpoint(), desc->Count, desc->Health, false);
         return;
     }
-    RemovePlayerEquip(0, desc->ID, REMOVE_WHOLE_STACK);
+    RemovePlayerEquip(desc->ID, REMOVE_WHOLE_STACK);
 }
 
 // ch2 BURNFUSE: the fuse is ignored for a gameobj that is not a CClientEquippedObj. Lit:

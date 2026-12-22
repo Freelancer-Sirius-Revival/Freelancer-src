@@ -59,14 +59,11 @@ int MiscUtilLoadMaterialLibrary(char const* file);
 // (ResolveMaterialEntryList), load the archetype (FDUMP and return -1 on failure), instance it,
 // read the animation scripts into scripts, and hand the material entries to entries -- or
 // release them when entries is null. When it does: instance it, and read scripts from a fresh
-// file system. *outHandle receives the archetype handle when outHandle is not null. data is
-// never read.
-InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* data, AnimScriptSet* scripts,
-                                 void* param4,
-                                 Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const*
-                                     materialPaths,
-                                 std::vector<Archetype::CliMaterialEntry*>* entries,
-                                 long* outHandle);
+// file system. *outHandle receives the archetype handle when outHandle is not null.
+InstanceIndex MiscUtilLoadEngineInstance(char const* file, AnimScriptSet* scripts,
+                                         Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const* materialPaths,
+                                         std::vector<Archetype::CliMaterialEntry*>* entries,
+                                         long* outHandle);
 
 struct ICamera;
 

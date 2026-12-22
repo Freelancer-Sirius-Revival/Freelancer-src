@@ -207,9 +207,8 @@ EquipDesc* FindPlayerNonMissionEquip(unsigned archID)
 }
 
 // Retail: 0x004c4170
-void AddPlayerEquip(unsigned char, EquipDesc const* desc)
+void AddPlayerEquip(EquipDesc const* desc)
 {
-    // The first argument is never read.
     // Bumped before anything else.
     ++s_EquipListGeneration;
     int const added = s_PlayerEquipDescList.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
@@ -224,9 +223,8 @@ void AddPlayerEquip(unsigned char, EquipDesc const* desc)
 }
 
 // Retail: 0x004c4320
-bool RemovePlayerEquip(unsigned char, unsigned short id, int count)
+bool RemovePlayerEquip(unsigned short id, int count)
 {
-    // The first argument is never read.
     EquipDesc* const item = s_PlayerEquipDescList.FindEquipmentItem(id);
     if (item == nullptr)
         return false;
@@ -340,7 +338,7 @@ void ReqAddPlayerCargo(unsigned archID, int count, float health)
 bool ReqRemovePlayerEquip(unsigned short id, int count)
 {
     g_Server->ReqRemoveItem(id, count, GetPlayerConnectionID());
-    return RemovePlayerEquip(0, id, count);
+    return RemovePlayerEquip(id, count);
 }
 
 // Retail: 0x004c3f00
