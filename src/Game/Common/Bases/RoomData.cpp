@@ -589,7 +589,6 @@ void RoomData::Fixup(long instance)
     if (instance != INVALID_INSTANCE_INDEX)
         hpSum.AnalyzeInstance(instance);
     FixupFlashLightList(&hpSum);
-    hpSum.Destroy();
 }
 
 // Release the selected camera and discard the resolved lights. Keep the room data.

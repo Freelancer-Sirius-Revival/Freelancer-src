@@ -13,6 +13,9 @@
 #include "EngBase/IEngineInstance.h"
 #include "Csys.h"
 
+#include <string>
+#include <vector>
+
 // ---------------------------------------------------------------------------
 // Hardpoint lookup.
 // The shared core walks the engine instance tree: the engine turns the handle into an
@@ -44,12 +47,9 @@ class COMMON_API CHardpointSummary  // retail: HardpointSummary
 {
 public:
     CHardpointSummary();
-    CHardpointSummary(CHardpointSummary const& other);
     virtual ~CHardpointSummary();
-    CHardpointSummary& operator=(CHardpointSummary const& other);
 
-    void Clear();  // retail: clear
-    void Destroy();  // retail: destroy
+    void Clear();  // retail: destroy
     int AnalyzeInstance(long instance);  // retail: analyze_instance
     // Invalidates instance handles but keeps the names and hardpoint frames.
     void ExpireInstance();  // retail: expire_instance
@@ -64,26 +64,18 @@ public:
     HardpointInfo const* GetInfoByName(char const* name) const;  // retail: get_info_by_name
 
 private:
-    void CountHardpoints(long instance);  // retail: count_hardpoints
-    void FillHardpoints(long instance);  // retail: fill_hardpoints
-    // retail: count_hardpoints_callback
-    static void __cdecl CountHardpointsCallback(long instance, void* context);
+    struct Entry
+    {
+        std::string Name;
+        HardpointInfo Info;
+        long Instance;      // the part that carries the hardpoint
+    };
+
+    struct FillContext;
     // retail: fill_hardpoints_callback
     static void __cdecl FillHardpointsCallback(long instance, void* context);
-    // retail: hardpoint_callback1
-    static void __cdecl CountHardpointNameCallback(char const* name, void* context);
     // retail: hardpoint_callback2
     static void __cdecl FillHardpointNameCallback(char const* name, void* context);
 
-    int m_Count;
-    char const** m_Names;         // array[m_Count] of malloc'd strings
-    HardpointInfo* m_Infos;       // array[m_Count] of HardpointInfo
-    long* m_Instances;            // array[m_Count] of instance handles
-    // Scratch of FillHardpoints()'s walk. FillHardpointsCallback stores the current instance
-    // and its archetype (part) handle; FillHardpointNameCallback records the instance in
-    // m_Instances[cursor] and queries the part's hardpoints. Both are -1 whenever no fill is
-    // running (constructor, Clear, the end of AnalyzeInstance).
-    long m_FillInstance;
-    ArchetypeIndex m_FillPart;     // IEngine archetype handle
-    int m_FillCursor;              // array-fill cursor, 0..m_Count-1
+    std::vector<Entry> m_Entries;
 };

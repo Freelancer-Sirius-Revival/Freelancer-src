@@ -10,6 +10,8 @@
 #include "Exports.h"
 #include "Csys.h"
 
+#include <vector>
+
 struct CObject;
 
 // Walks the engine parent chain from the object's own instance up to the top, then hands
@@ -39,9 +41,8 @@ COMMON_API bool __cdecl HardpointPositionLocal(long instance, char const* hpName
 COMMON_API void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(long, void*), void* context);
 COMMON_API int __cdecl CompoundInstanceCount(long instance);
 
-// Writes the instance and every descendant into a freshly allocated array (raw operator new,
-// count * sizeof(long)), with the count in outCount. The caller owns the array.
-COMMON_API void __cdecl CompoundInstanceList(long instance, int* outCount, long** outArray);
+// The instance and every descendant, in the order CompoundInstanceAnalyze visits them.
+COMMON_API std::vector<long> __cdecl CompoundInstanceList(long instance);
 
 // First instance in the compound (the root included) whose engine name matches name
 // case-insensitively, or -1.

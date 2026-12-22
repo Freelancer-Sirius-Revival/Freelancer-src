@@ -394,12 +394,10 @@ CCharacterObject::CCharacterObject(CRoomRuntime* owner, CharacterDesc const& des
     for (int index = 0; index < MAX_ACCESSORIES; ++index)
     {
         m_AccessoryInstances[index] = -1;
-        m_AccessoryHardpoints[index].Clear();
     }
     m_AccessoryCount = 0;
     m_Hovered = false;
     m_DisplayName = nullptr;
-    m_Hardpoints.Clear();
     m_OwnScript = nullptr;
     m_OwnScriptName = nullptr;
     m_OwnScriptPlaying = false;
@@ -426,10 +424,10 @@ CCharacterObject::~CCharacterObject()
     {
         if (m_AccessoryInstances[index] != -1)
             DALib::g_Engine->DestroyInstance(m_AccessoryInstances[index]);
-        m_AccessoryHardpoints[index].Destroy();
+        m_AccessoryHardpoints[index].Clear();
     }
     MallocWstrfree(&m_DisplayName);
-    m_Hardpoints.Destroy();
+    m_Hardpoints.Clear();
     m_Props.Destroy();
     // An own body is destroyed; the shared one is left alone.
     if (!m_SharedDeform && m_LOD.Instance != nullptr)

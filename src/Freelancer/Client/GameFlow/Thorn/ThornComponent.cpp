@@ -311,8 +311,6 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
               __FILE__, __LINE__, hpB, entityB->m_Name, hpA, entityA->m_Name);
     }
 
-    summaryA.Destroy();
-    summaryB.Destroy();
 }
 
 // Same shape; the joint goes away through DALib::g_Engine->DestroyJoint with
@@ -341,8 +339,6 @@ void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, in
               __FILE__, __LINE__, hpB, entityB->m_Name, hpA, entityA->m_Name);
     }
 
-    summaryA.Destroy();
-    summaryB.Destroy();
 }
 
 // ---------------------------------------------------------------------------------------

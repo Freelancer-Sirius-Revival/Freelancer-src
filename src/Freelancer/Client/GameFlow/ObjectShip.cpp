@@ -804,43 +804,40 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
     long const instance = instancePtr;
     Archetype::CShipArchetype* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
     std::list<CollisionGroupDesc>& groups = GetPlayerCollisionGroupList();
-    int partCount = 0;
-    long* parts = nullptr;
-    CompoundInstanceList(instance, &partCount, &parts);
+    std::vector<long> parts = CompoundInstanceList(instance);
 
     // A destroyed group (health exactly 0; a NaN does not count) removes every part whose
     // engine name is the group's obj.
-    for (CollisionGroupDesc const& desc : groups)
+    for (CollisionGroupDesc const& groupState : groups)
     {
-        if (!(desc.Health == 0.0f))
+        if (!(groupState.Health == 0.0f))
             continue;
-        for (int partIndex = 0; partIndex < partCount; ++partIndex)
+        for (long& part : parts)
         {
-            const InstanceIndex part = parts[partIndex];
             NameKey nameOut;
             char const* name = DALib::g_Engine->GetInstanceName(&nameOut, part)->Name;
             if (name == nullptr)
                 name = "";
-            Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.ID);
+            Archetype::CollisionGroup const* const group = ship->GetGroupByID(groupState.ID);
             // The name is tested again after being forced to "".
             if (name == nullptr || group == nullptr)
                 continue;
             if (_stricmp(name, group->ObjName.Value) != 0) // DACOM stricmp
                 continue;
             DALib::g_Engine->DestroyInstance(part);
-            parts[partIndex] = -1;
+            part = -1;
         }
     }
 
     CHardpointSummary summary;
     summary.AnalyzeInstance(instance);
     // Each destroyed group's dmg_obj meshes hang by "DpConnect" on the dmg_hp hardpoint.
-    for (CollisionGroupDesc const& desc : groups)
+    for (CollisionGroupDesc const& groupState : groups)
     {
-        if (!(desc.Health == 0.0f))
+        if (!(groupState.Health == 0.0f))
             continue;
         // A group id the ship archetype does not have is skipped, as the loop above does.
-        Archetype::CollisionGroup const* const group = ship->GetGroupByID(desc.ID);
+        Archetype::CollisionGroup const* const group = ship->GetGroupByID(groupState.ID);
         if (group == nullptr)
             continue;
         for (Archetype::DamageObjInfo const& damageObj : *group->DmgObjs.Items)
@@ -861,9 +858,6 @@ void GFShipApplyCollisionDamage(InstanceIndex instancePtr)
                                                 &parentKey, child, &childKey);
         }
     }
-
-    summary.Destroy();
-    ::operator delete(parts);
 }
 
 // Retail: 0x00448c40

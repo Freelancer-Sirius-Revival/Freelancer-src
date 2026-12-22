@@ -101,7 +101,6 @@ CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& offset, GFSc
         m_EventID[slot] = NO_MOTION_EVENT;
         m_Playing[slot] = false;
     }
-    m_Hardpoints.Clear();
 }
 
 // Reserve the event slot before starting playback. A failed start still occupies the slot.
@@ -329,7 +328,7 @@ Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
 // Retail: 0x00451290
 void CThornCompound::Stop()
 {
-    m_Hardpoints.Destroy();
+    m_Hardpoints.Clear();
     int slot = 0;
     for (; slot < MOTION_SLOTS; ++slot)
     {
@@ -379,7 +378,7 @@ void CThornCompound::SetFlags(bool litAmbient, bool litDynamic, bool fog,
 void CThornCompound::SetInstance(long instance)
 {
     m_Instance = instance;
-    m_Hardpoints.Destroy();
+    m_Hardpoints.Clear();
     m_Hardpoints.AnalyzeInstance(instance);
 }
 

@@ -2,7 +2,7 @@
 //
 // Hierarchy::GetDepth, IsDescendant, GetRoot and FindChild, the CompoundInstance walkers,
 // hardpoint queries (HardpointPosition, HardpointPositionLocal, HardpointToObject,
-// NumHardpoints) and JointEnumCallback. Engine instance handles are long (InstanceIndex, -1 = none).
+// NumHardpoints). Engine instance handles are long (InstanceIndex, -1 = none).
 //
 // FindHardpoint, FindHardpointOS and FindHardpointPS resolve a named hardpoint of an instance
 // (the OS and PS forms also return its frame, in object space or in the space of the instance
@@ -23,8 +23,8 @@
 #include "DACOM/CallDacomStricmp.h"
 
 #include <cstring>
-#include <new>
 #include <string.h>
+#include <vector>
 
 // Count parent links up to parentInst. Return -1 if the chain ends first.
 // Retail: 0x0630e6d0
@@ -92,8 +92,6 @@ bool __cdecl HardpointPosition(long instance, char const* hpName, Vector* outPos
     return true;
 }
 
-// HardpointPositionLocal is defined after JointEnumCallback, whose list it walks.
-
 // Helpers local to this file.
 namespace
 {
@@ -158,122 +156,43 @@ namespace
         return CallDacomStricmp(found, name) == 0;
     }
 
-    // CompoundInstanceFindFirstName's context: the match counter on the first walk and the
-    // write cursor on the second, the predicate (always CompoundInstanceNameMatches), and its
-    // name.
-    struct NameScan
+    // CompoundInstanceFindFirstName's context.
+    struct NameSearch
     {
-        union
-        {
-            int* MatchCount;
-            long* Cursor;
-        };
-        bool (__cdecl* Predicate)(long, char const*);
         char const* Name;
+        long Match;
     };
 
-    // Retail: 0x06303680
-    void __cdecl CountMatchingName(long instance, void* context)
-    {
-        NameScan* const scan = static_cast<NameScan*>(context);
-        if (scan->Predicate(instance, scan->Name))
-            *scan->MatchCount += 1;
-    }
-
     // Retail: 0x063036a0
-    void __cdecl AppendMatchingName(long instance, void* context)
+    void __cdecl MatchInstanceName(long instance, void* context)
     {
-        NameScan* const scan = static_cast<NameScan*>(context);
-        if (!scan->Predicate(instance, scan->Name))
-            return;
-        *scan->Cursor = instance;
-        scan->Cursor += 1;
+        NameSearch* const search = static_cast<NameSearch*>(context);
+        if (search->Match == INVALID_INSTANCE_INDEX && CompoundInstanceNameMatches(instance, search->Name))
+            search->Match = instance;
     }
 
     // Retail: 0x063035b0
     void __cdecl AppendInstance(long instance, void* context)
     {
-        long** const cursor = static_cast<long**>(context);
-        **cursor = instance;
-        *cursor += 1;
+        static_cast<std::vector<long>*>(context)->push_back(instance);
     }
 } // namespace
 
-// Return a root-first array that the caller releases with operator delete.
 // Retail: 0x063035c0
-void __cdecl CompoundInstanceList(long instance, int* outCount, long** outArray)
+std::vector<long> __cdecl CompoundInstanceList(long instance)
 {
-    int count = 1;
-    long child = INVALID_INSTANCE_INDEX;
-    do
-    {
-        child = NextChildInstance(instance, child);
-        if (child != INVALID_INSTANCE_INDEX)
-            CompoundInstanceAnalyze(child, CompoundInstanceCountAnalyzeCallback, &count);
-    } while (child != INVALID_INSTANCE_INDEX);
-
-    *outCount = count;
-    long* const array = static_cast<long*>(::operator new((size_t)count * sizeof(long)));
-    *outArray = array;
-    array[0] = instance;
-
-    long* cursor = array + 1;
-    child = INVALID_INSTANCE_INDEX;
-    do
-    {
-        child = NextChildInstance(instance, child);
-        if (child != INVALID_INSTANCE_INDEX)
-            CompoundInstanceAnalyze(child, AppendInstance, &cursor);
-    } while (child != INVALID_INSTANCE_INDEX);
+    std::vector<long> instances;
+    CompoundInstanceAnalyze(instance, AppendInstance, &instances);
+    return instances;
 }
 
 // Search the root as well as its descendants, in the same order as CompoundInstanceList.
 // Retail: 0x06303720
 long __cdecl CompoundInstanceFindFirstName(long instance, char const* name)
 {
-    // Counts the matches, allocates, collects them in a second walk and returns the first;
-    // with none it returns the child walk's final value (-1).
-    NameScan scan;
-    int count = 0;
-    scan.MatchCount = &count;
-    scan.Predicate = CompoundInstanceNameMatches;
-    scan.Name = name;
-    if (CompoundInstanceNameMatches(instance, name))
-        ++count;
-    long child = INVALID_INSTANCE_INDEX;
-    do
-    {
-        child = NextChildInstance(instance, child);
-        if (child != INVALID_INSTANCE_INDEX)
-            CompoundInstanceAnalyze(child, CountMatchingName, &scan);
-    } while (child != INVALID_INSTANCE_INDEX);
-
-    long* const array = new long[count];
-    NameScan fill;
-    fill.Cursor = array;
-    fill.Predicate = CompoundInstanceNameMatches;
-    fill.Name = name;
-    if (CompoundInstanceNameMatches(instance, name))
-    {
-        *fill.Cursor = instance;
-        fill.Cursor += 1;
-    }
-    child = INVALID_INSTANCE_INDEX;
-    do
-    {
-        child = NextChildInstance(instance, child);
-        if (child != INVALID_INSTANCE_INDEX)
-            CompoundInstanceAnalyze(child, AppendMatchingName, &fill);
-    } while (child != INVALID_INSTANCE_INDEX);
-
-    if (count == 0)
-    {
-        delete[] array;
-        return child;
-    }
-    long const result = array[0];
-    delete[] array;
-    return result;
+    NameSearch search = {name, INVALID_INSTANCE_INDEX};
+    CompoundInstanceAnalyze(instance, MatchInstanceName, &search);
+    return search.Match;
 }
 
 // Depth-first search for the first descendant named name (CRT _stricmp, null name read as
@@ -400,81 +319,31 @@ COMMON_API int __cdecl NumHardpoints(long inst, bool includeDescendants)
     return count;
 }
 
-struct JointInfo;
-
-// Types and helpers local to this file.
+// Helpers local to this file.
 namespace
 {
-    // JointEnumCallback is push_back on a circular list of child handles that
-    // HardpointPositionLocal builds on its stack.
-    struct JointEnumNode
+    // Retail: 0x0630e7f0
+    int __cdecl AppendArchetypeChild(ArchetypeIndex /*parent*/, ArchetypeIndex child, int /*joint*/, void* context)
     {
-        JointEnumNode* Next;
-        JointEnumNode* Prev;
-        long Child;                     // the child handle
-    };
-
-    struct JointEnumContext
-    {
-        JointEnumNode* Head;            // sentinel
-    };
+        static_cast<std::vector<ArchetypeIndex>*>(context)->push_back(child);
+        return 1; // go on enumerating
+    }
 } // namespace
-
-// Record each child and a copy of its joint for the local hardpoint search.
-// Retail: 0x0630e7f0
-COMMON_API bool __cdecl JointEnumCallback(long parent, long child, struct JointInfo const* joint, void* context)
-{
-    (void)parent;
-    (void)joint;
-
-    JointEnumContext* const ctx = static_cast<JointEnumContext*>(context);
-    JointEnumNode* const headNode = ctx->Head;
-    JointEnumNode* const oldPrev = headNode->Prev;
-    JointEnumNode* const newNode = new JointEnumNode;
-    newNode->Next = headNode;
-    newNode->Prev = (oldPrev != nullptr) ? oldPrev : newNode;
-    headNode->Prev = newNode;
-    newNode->Prev->Next = newNode;
-    newNode->Child = child;
-    return true;
-}
 
 // Search the archetype tree and return the frame local to the matching part.
 // Retail: 0x0630eda0
 bool __cdecl HardpointPositionLocal(long instance, char const* hpName, Vector* outPos, Matrix* outOrient)
 {
-    bool found = false;
     if (DALib::g_Engine->IsCompoundArchetype(instance))
     {
-        JointEnumContext children;
-        children.Head = new JointEnumNode;
-        children.Head->Next = children.Head;
-        children.Head->Prev = children.Head;
-        // JointEnumCallback's exported signature differs from the engine's callback type only
-        // in parameter and return types of the same width, so the cast is safe.
-        DALib::g_Engine->EnumerateArchetypeChildren(
-            instance, (int(__cdecl*)(ArchetypeIndex, ArchetypeIndex, int, void*))&JointEnumCallback, &children);
-
-        for (JointEnumNode* node = children.Head->Next; node != children.Head; node = node->Next)
+        std::vector<ArchetypeIndex> children;
+        DALib::g_Engine->EnumerateArchetypeChildren(instance, &AppendArchetypeChild, &children);
+        for (ArchetypeIndex child : children)
         {
-            if (HardpointPositionLocal(node->Child, hpName, outPos, outOrient))
-            {
-                found = true;
-                break;
-            }
+            if (HardpointPositionLocal(child, hpName, outPos, outOrient))
+                return true;
         }
-
-        JointEnumNode* node = children.Head->Next;
-        while (node != children.Head)
-        {
-            JointEnumNode* const nextNode = node->Next;
-            node->Prev->Next = node->Next;
-            node->Next->Prev = node->Prev;
-            delete node;
-            node = nextNode;
-        }
-        delete children.Head;
-        return found;
+        return false;
     }
 
     NameKey key;
@@ -618,237 +487,131 @@ void __cdecl HardpointToWorld(long handle, HardpointInfo& info)
 
 // Retail: 0x063345c0
 CHardpointSummary::CHardpointSummary()
-    : m_Count(0)
-    , m_Names(nullptr)
-    , m_Infos(nullptr)
-    , m_Instances(nullptr)
-    , m_FillInstance(INVALID_INSTANCE_INDEX)
-    , m_FillPart(INVALID_ARCHETYPE_INDEX)
-    , m_FillCursor(0)
-{
-}
-
-// A shallow copy -- the three array pointers are shared, so destroying both copies
-// frees them twice.
-// Retail: 0x06273150
-CHardpointSummary::CHardpointSummary(CHardpointSummary const& other)
-    : m_Count(other.m_Count)
-    , m_Names(other.m_Names)
-    , m_Infos(other.m_Infos)
-    , m_Instances(other.m_Instances)
-    , m_FillInstance(other.m_FillInstance)
-    , m_FillPart(other.m_FillPart)
-    , m_FillCursor(other.m_FillCursor)
 {
 }
 
 // Retail: 0x063345f0
 CHardpointSummary::~CHardpointSummary()
 {
-    Destroy();
 }
 
-// Shallow; no self test, nothing freed.
-// Retail: 0x06273190
-CHardpointSummary& CHardpointSummary::operator=(CHardpointSummary const& other)
-{
-    m_Count = other.m_Count;
-    m_Names = other.m_Names;
-    m_Infos = other.m_Infos;
-    m_Instances = other.m_Instances;
-    m_FillInstance = other.m_FillInstance;
-    m_FillPart = other.m_FillPart;
-    m_FillCursor = other.m_FillCursor;
-    return *this;
-}
-
-// Nothing freed.
-// Retail: 0x06334660
+// Retail: 0x06334680
 void CHardpointSummary::Clear()
 {
-    m_Count = 0;
-    m_Names = nullptr;
-    m_Infos = nullptr;
-    m_Instances = nullptr;
-    m_FillInstance = INVALID_INSTANCE_INDEX;
-    m_FillPart = INVALID_ARCHETYPE_INDEX;
-    m_FillCursor = 0;
-}
-
-// Count > 0 implies the name array exists.
-// Retail: 0x06334680
-void CHardpointSummary::Destroy()
-{
-    for (int index = 0; index < m_Count; ++index)
-        MallocStrfree(const_cast<char**>(&m_Names[index]));
-    delete[] m_Names;
-    m_Names = nullptr;
-    delete[] m_Infos;
-    m_Infos = nullptr;
-    delete[] m_Instances;
-    Clear();
+    m_Entries.clear();
 }
 
 int CHardpointSummary::GetCount() const
 {
-    return m_Count;
+    return (int)m_Entries.size();
 }
 
-// m_Names[index], unchecked.
+// Unchecked.
 // Retail: 0x063346f0
 char const* CHardpointSummary::GetName(int index) const
 {
-    return m_Names[index];
+    return m_Entries[index].Name.c_str();
 }
 
-// m_Infos[index], unchecked.
+// Unchecked.
 // Retail: 0x06334700
 HardpointInfo const& CHardpointSummary::GetInfo(int index) const
 {
-    return m_Infos[index];
+    return m_Entries[index].Info;
 }
 
-// m_Instances[index], unchecked.
+// Unchecked.
 // Retail: 0x06334710
 long CHardpointSummary::GetInstance(int index) const
 {
-    return m_Instances[index];
+    return m_Entries[index].Instance;
 }
 
-// Whole scan with MSVCRT _stricmp, the LAST match wins; -1 when none.
+// The last match wins; NO_HARDPOINT when none.
 // Retail: 0x06334720
 int CHardpointSummary::FindName(char const* name) const
 {
-    int result = -1;
-    for (int index = 0; index < m_Count; ++index)
+    for (int index = GetCount() - 1; index >= 0; --index)
     {
-        if (_stricmp(m_Names[index], name) == 0)
-            result = index;
+        if (_stricmp(GetName(index), name) == 0)
+            return index;
     }
-    return result;
+    return NO_HARDPOINT;
 }
 
-// The same scan (MSVCRT _stricmp, last match wins); m_Instances[match] or -1.
 // Retail: 0x06334770
 long CHardpointSummary::FindNameInstance(char const* name) const
 {
-    int result = -1;
-    for (int index = 0; index < m_Count; ++index)
-    {
-        if (_stricmp(m_Names[index], name) == 0)
-            result = index;
-    }
-    if (result == -1)
-        return INVALID_INSTANCE_INDEX;
-    return m_Instances[result];
+    int const index = FindName(name);
+    return index != NO_HARDPOINT ? GetInstance(index) : INVALID_INSTANCE_INDEX;
 }
 
-// The same scan with DACOM.DLL's stricmp; &m_Infos[last match] or null.
+// Null when no hardpoint has the name.
 // Retail: 0x063347c0
 HardpointInfo const* CHardpointSummary::GetInfoByName(char const* name) const
 {
-    HardpointInfo const* result = nullptr;
-    for (int index = 0; index < m_Count; ++index)
-    {
-        if (CallDacomStricmp(m_Names[index], name) == 0)
-            result = &m_Infos[index];
-    }
-    return result;
+    int const index = FindName(name);
+    return index != NO_HARDPOINT ? &GetInfo(index) : nullptr;
 }
 
-// Retail: 0x06334810
-void CHardpointSummary::CountHardpointNameCallback(char const* name, void* context)
+// What the walk of AnalyzeInstance hands to its callbacks: the entries to fill and the part whose
+// hardpoints are being enumerated.
+struct CHardpointSummary::FillContext
 {
-    (void)name;
-    CHardpointSummary* const self = static_cast<CHardpointSummary*>(context);
-    self->m_Count++;
-}
+    std::vector<Entry>* Entries;
+    long Instance;
+    ArchetypeIndex Part;
+};
 
-// Retail: 0x06334820
-void CHardpointSummary::CountHardpointsCallback(long instance, void* context)
-{
-    const ArchetypeIndex part = DALib::g_Engine->GetInstanceArchetype(instance);
-    DALib::g_Hardpoint->EnumerateHardpoints(&CountHardpointNameCallback, part, context);
-    DALib::g_Engine->ReleaseHandle(part);
-}
-
-// Retail: 0x06334860
-void CHardpointSummary::CountHardpoints(long instance)
-{
-    m_Count = 0;
-    CompoundInstanceAnalyze(instance, CountHardpointsCallback, this);
-}
-
-// The info is copied only when the low byte of the lookup result is non-zero. No
-// bounds tests.
 // Retail: 0x06334880
 void CHardpointSummary::FillHardpointNameCallback(char const* name, void* context)
 {
-    CHardpointSummary* const self = static_cast<CHardpointSummary*>(context);
-    MallocStrcpy(const_cast<char**>(&self->m_Names[self->m_FillCursor]), name);
+    FillContext const* const fill = static_cast<FillContext const*>(context);
+
+    // The info stays zeroed when the part does not answer for the name.
+    Entry entry = {};
+    entry.Name = name;
+    entry.Instance = fill->Instance;
 
     NameKey query;
     query.Name = name;
     query.CRC = DACOM_CRC::GetCRC32(name);
     HardpointInfo found;
-    if (DALib::g_Hardpoint->GetHardpoint(self->m_FillPart, &query, &found))
-        self->m_Infos[self->m_FillCursor] = found;
+    if (DALib::g_Hardpoint->GetHardpoint(fill->Part, &query, &found))
+        entry.Info = found;
 
-    self->m_Instances[self->m_FillCursor] = self->m_FillInstance;
-    self->m_FillCursor++;
+    fill->Entries->push_back(entry);
 }
 
 // Retail: 0x06334900
 void CHardpointSummary::FillHardpointsCallback(long instance, void* context)
 {
     const ArchetypeIndex part = DALib::g_Engine->GetInstanceArchetype(instance);
-    CHardpointSummary* const self = static_cast<CHardpointSummary*>(context);
-    self->m_FillInstance = instance;
-    self->m_FillPart = part;
+    FillContext* const fill = static_cast<FillContext*>(context);
+    fill->Instance = instance;
+    fill->Part = part;
     DALib::g_Hardpoint->EnumerateHardpoints(&FillHardpointNameCallback, part, context);
     DALib::g_Engine->ReleaseHandle(part);
 }
 
-// Retail: 0x06334950
-void CHardpointSummary::FillHardpoints(long instance)
-{
-    m_FillCursor = 0;
-    CompoundInstanceAnalyze(instance, FillHardpointsCallback, this);
-}
-
-// Destroy, count and fill in one. The m_Infos array is left uninitialised.
+// Lists the hardpoints of the instance and of every part below it, replacing the previous list.
 // Retail: 0x06334970
 int CHardpointSummary::AnalyzeInstance(long instance)
 {
-    Destroy();
+    Clear();
 
     if (instance != INVALID_INSTANCE_INDEX)
     {
-        CountHardpoints(instance);
-
-        m_Names = new char const*[m_Count];
-        m_Infos = new HardpointInfo[m_Count];
-        m_Instances = new long[m_Count];
-
-        for (int index = 0; index < m_Count; ++index)
-        {
-            m_Names[index] = nullptr;
-            m_Instances[index] = INVALID_INSTANCE_INDEX;
-        }
-
-        FillHardpoints(instance);
+        FillContext fill = {&m_Entries, INVALID_INSTANCE_INDEX, INVALID_ARCHETYPE_INDEX};
+        CompoundInstanceAnalyze(instance, FillHardpointsCallback, &fill);
     }
-
-    m_FillCursor = 0;
-    m_FillInstance = INVALID_INSTANCE_INDEX;
-    m_FillPart = INVALID_ARCHETYPE_INDEX;
-    return m_Count;
+    return GetCount();
 }
 
 // Invalidate instance handles while retaining names and hardpoint frames.
 // Retail: 0x06334a60
 void CHardpointSummary::ExpireInstance()
 {
-    for (int index = 0; index < m_Count; ++index)
-        m_Instances[index] = INVALID_INSTANCE_INDEX;
+    for (Entry& entry : m_Entries)
+        entry.Instance = INVALID_INSTANCE_INDEX;
 }
