@@ -785,9 +785,9 @@ void ClientObjDB_UpdateRemotePhysics(float dt)
 
     for (RemotePhysBlock* const block : s_RemotePhysBlocks)
     {
-        block->ElapsedTime = (double)dt + block->ElapsedTime;
+        block->ElapsedTime += dt;
         CShip* const ship = block->Ship;
-        block->Simulation.Doit((double)dt);
+        block->Simulation.Doit(dt);
 
         Quaternion const orientation = MatrixToQuaternion(ship->GetOrientation());
 

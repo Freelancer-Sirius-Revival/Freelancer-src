@@ -551,7 +551,7 @@ namespace
                           "(8 on most). The client takes nearby system and effect lights by "
                           "range, longest first, so the light of shots and explosions is dropped "
                           "first.")
-            .Range(1.0, (double)MAX_OBJECT_LIGHTS),
+            .Range(1.0, MAX_OBJECT_LIGHTS),
     };
 
     DecompExtended::Registration s_LightingKeysRegistration(LIGHTING_KEYS);

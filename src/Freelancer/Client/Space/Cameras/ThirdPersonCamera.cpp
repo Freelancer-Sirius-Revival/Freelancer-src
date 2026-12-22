@@ -465,7 +465,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
             if (dot < 0.0f)
                 dot = 0.0f;
             float const t =
-                (float)(((double)dot + 1.0) * m_TurnRateScale * deltaSeconds * 0.5);
+                (float)((dot + 1.0) * m_TurnRateScale * deltaSeconds * 0.5);
             levelled = QuaternionToMatrix(BlendQuaternions(qFrom, qTowards, t));
             levelUp = GetMatrixColumn(levelled, 1);
         }
@@ -474,7 +474,7 @@ void CThirdPersonCamera::AutoLevel(Matrix& m, Matrix const* shipRot, IBehaviorMa
         m = levelled;
         manager->SubmitCameraUp(GetMatrixColumn(levelled, 1));
     }
-    else if ((double)upAgree > LEVEL_UP_AGREE_DOT)
+    else if (upAgree > LEVEL_UP_AGREE_DOT)
     {
         // Almost opposite, but the ship's own up agrees: taken over without a turn.
         m_UpAxis = levelUp;
@@ -509,13 +509,13 @@ float CThirdPersonCamera::LimitTurn(float angle, float deltaSeconds)
     const float frameScale = TURN_LIMIT_FRAME_RATE * deltaSeconds;
     const float angularAcceleration = m_AngularAcceleration * frameScale;
     const float angularSlerpMultiplier = m_AngularSlerpMultiplier * frameScale;
-    const double invDt = 1.0f / (double)deltaSeconds;
+    const double invDt = 1.0 / deltaSeconds;
     const float invDtStored = (float)invDt;
     double rate = invDt * angle;
     if (rate - m_PrevAngularRate > angularAcceleration)
         rate = (double)angularAcceleration + m_PrevAngularRate;
     float fraction = 1.0f;
-    if ((double)angle > MIN_TURN_ANGLE)
+    if (angle > MIN_TURN_ANGLE)
         fraction = (float)((double)deltaSeconds / angle * rate);
     if (fraction > angularSlerpMultiplier)
     {

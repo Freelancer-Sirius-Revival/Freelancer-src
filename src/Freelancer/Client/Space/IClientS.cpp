@@ -851,7 +851,7 @@ void IClientImpl::SendCommonUpdateObject(unsigned int /*clientID*/, const Common
         return;
     }
     CSimple* const simple = ObjectCast<CSimple>(go->GetObject(), CObject::CLASS_SIMPLE);
-    PhySys::RCSet(simple, info.Position, info.Orientation, (double)info.Timestamp);
+    PhySys::RCSet(simple, info.Position, info.Orientation, info.Timestamp);
     CShip* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
     if (ship == nullptr)
     {

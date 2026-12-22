@@ -163,7 +163,7 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* contac
 
     // 1 of dynamic_loot_difficulty hits.
     double const roll = (double)rand() * RAND_SCALE;
-    double const chance = 1.0 / (double)loot->DynamicLootDifficulty;
+    double const chance = 1.0 / loot->DynamicLootDifficulty;
     if (!(chance > roll))
         return;
 

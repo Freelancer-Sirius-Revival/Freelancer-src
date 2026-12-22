@@ -761,7 +761,7 @@ namespace
                            (double)nose.y * dir.y +
                            (double)nose.x * dir.x;
 
-        double scale = (1.0 - pow(dot, (double)s_HUDShiftSteerExponent)) * SHIFT_STEER_GAIN;
+        double scale = (1.0 - pow(dot, s_HUDShiftSteerExponent)) * SHIFT_STEER_GAIN;
         if (scale < SHIFT_STEER_MIN_SCALE)
             scale = (float)SHIFT_STEER_MIN_SCALE;
         if (scale > 1.0)

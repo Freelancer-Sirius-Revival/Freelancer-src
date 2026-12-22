@@ -330,7 +330,7 @@ void CScriptCamera::Update(float deltaSeconds)
     if (m_Script == nullptr)
         return;
 
-    const int deltaMs = (int)((double)deltaSeconds * SECONDS_TO_MILLISECONDS);
+    const int deltaMs = (int)(deltaSeconds * SECONDS_TO_MILLISECONDS);
     m_Script->TickPlayback(deltaMs);
 
     Vector localPosition;

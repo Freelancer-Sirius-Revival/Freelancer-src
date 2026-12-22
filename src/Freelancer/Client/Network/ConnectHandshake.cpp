@@ -60,9 +60,9 @@ namespace
                 break;
             }
             g_Server->Update();
-            // x87, against the float start: equal or unordered goes on.
-            double const elapsed = Timing::Read() - (double)startTime;
-            if ((double)timeout < elapsed)
+            // Goes on when both are equal.
+            double const elapsed = Timing::Read() - startTime;
+            if (timeout < elapsed)
             {
                 result = SERVER_WAIT_FAILED;
                 break;
@@ -96,12 +96,12 @@ ServerWaitResult WaitForServerResponse(bool* response, float mpTimeout, float sp
         BlockingDialogOpen();
     }
 
-    // x87: the loop ends only when Timeout < Elapsed; equal or unordered keeps pumping.
+    // Goes on when the timeout and the elapsed time are equal.
     while (!*response && !g_ServerDisconnected && g_ConnectResult == 0 && g_Server != nullptr)
     {
         g_Server->Update();
-        double const elapsed = Timing::Read() - (double)startTime;
-        double const timeout = (double)(SinglePlayer() ? spTimeout : mpTimeout);
+        double const elapsed = Timing::Read() - startTime;
+        float const timeout = SinglePlayer() ? spTimeout : mpTimeout;
         if (timeout < elapsed)
         {
             break;
