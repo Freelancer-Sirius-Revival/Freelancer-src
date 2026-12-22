@@ -689,6 +689,9 @@ int CNNShipTrader::FindRow(CWinControl const* sender) const
 {
     for (int row = 0; row < m_RowCount; ++row)
     {
+        // A row without a ship cannot be selected or bought.
+        if (m_RowPackages[row] == nullptr)
+            continue;
         if (m_NameFrames[row] == sender || m_NameIconFrames[row] == sender)
             return row;
     }

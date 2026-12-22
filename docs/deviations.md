@@ -438,7 +438,7 @@ Guards of this kind, one row per fix:
 | freelancer.exe, the system switch | A jump into a system missing from the client's data crashes the client. | The client leaves space as on a lost connection, with an error. |
 | freelancer.exe, `JumpGateEffect` | A gate whose jump effect is missing from the jump effect INI crashes the client. | The gate has no ring effects. |
 | freelancer.exe, `CCliEquipLight::Init` | Effect shapes without `shine` crash the client at the first light. | The light has no flare. |
-| freelancer.exe, ship dealer and base infocard | A ship package whose hull good or ship archetype is missing crashes the client. | The dealer row stays empty and the infocard leaves the ship out, with a warning. |
+| freelancer.exe, ship dealer and base infocard | A ship package whose hull good or ship archetype is missing crashes the client. | The dealer row stays empty and cannot be selected, and the infocard leaves the ship out, with a warning. |
 | freelancer.exe, `CHUD_Maneuvers` | A `hud.ini` with fewer than four `maneuver` lines reads past the list. | Unavailable empty buttons fill the panel, with a warning. |
 | freelancer.exe, `EnsureUserKeyMapPath` | A user data path of more than about 244 characters overruns the path buffer. | The user key map is neither read nor written, with an error. |
 | Content.dll, `BreakFormationAtDock` | A formation member that is neither in the system nor a player's ship crashes the server. | The member stays in the formation, with a warning. |
