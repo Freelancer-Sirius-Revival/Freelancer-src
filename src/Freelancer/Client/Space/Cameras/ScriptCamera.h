@@ -40,17 +40,16 @@ public:
     unsigned long DACOM_API Release();
 };
 
-// The camera's own transform sink. Its constructor sets only the reference count; the position
-// and orientation are left uninitialised because the script writes them before anything reads
-// them.
+// The camera's own transform sink. The script writes the position and the orientation before
+// anything reads them.
 //
 // Position comes first and orientation second -- the reverse of the nine-then-three order the
 // camera and Transform use.
 struct CScriptCamTransform : CScriptCamSink
 {
 private:
-    Vector          m_Position;     // SetPosition() writes it, GetPosition() reads it
-    Matrix         m_Orientation;     // SetOrientation() writes it, GetOrientation() reads it
+    Vector          m_Position = {}; // SetPosition() writes it, GetPosition() reads it
+    Matrix         m_Orientation = {}; // SetOrientation() writes it, GetOrientation() reads it
 
 public:
     Genresult DACOM_API SetPosition(const Vector* position3);
@@ -61,7 +60,7 @@ public:
 
 // The transform sink for `main_object`. Unlike the camera's, this one is fully initialised by
 // the constructor (two identity transforms) and carries a watcher on the object it tracks,
-// which is why the destructor has to unhook it.
+// which the destructor of the watcher unhooks.
 struct CScriptCamObjectTransform : CScriptCamSink
 {
 private:
@@ -91,8 +90,8 @@ enum { SCRIPT_CAMERA_NAME_MAX = 0x103, SCRIPT_CAMERA_NAME_BYTES = 0x104 };
 
 struct CScriptCamera : CGameCamera
 {
-    // Releases the two sinks and unhooks both watchers. The destructor does NOT release the
-    // script engine (Deactivate() is expected to have).
+    // Unhooks both watchers. The destructor does NOT release the script engine (Deactivate() is
+    // expected to have).
     ~CScriptCamera();
     char const* GetName() override;
     bool IsFinished() override;
@@ -106,8 +105,8 @@ private:
     // two entity handles below are handed back through DetachEntity() first.
     IScriptEngine*             m_Script;
 
-    CScriptCamTransform*       m_CameraTransform; // the camera's transform sink
-    CScriptCamObjectTransform* m_ObjectTransform; // the `main_object` transform sink
+    CScriptCamTransform        m_CameraTransform; // the camera's transform sink
+    CScriptCamObjectTransform  m_ObjectTransform; // the `main_object` transform sink
 
     int                        m_CameraEntity;    // script entity handle, -1 when unbound
     int                        m_ObjectEntity;    // script entity handle, -1 when unbound
@@ -118,8 +117,7 @@ private:
     Transform                  m_StartTransform;
 
 public:
-    // Runs the CGameCamera constructor, then allocates the two transform sinks. Either
-    // allocation may fail and the null is stored.
+    // Runs the CGameCamera constructor, then sets the camera to no script.
     void Construct();
 
     // Points the camera at an object, under a script name, from a starting transform.
@@ -146,7 +144,7 @@ const char* ScriptCameraName();
 //
 //   QueryInterface -- shared; answers only "1.11_IGeoTransformControl"
 //   AddRef         -- shared
-//   Release        -- shared; frees the object when the count hits zero
+//   Release        -- shared; only counts, the sinks are members of the camera
 //   SetPosition
 //   SetOrientation
 //   GetPosition

@@ -20,8 +20,6 @@
 #include "Thorn/Thorn.h"
 #include "X86Math/X86Math.h"
 
-#include <new>
-#include <stdlib.h>
 #include <string.h>
 
 // Helpers local to this file.
@@ -84,8 +82,8 @@ void CScriptCamera::TearDownScript()
     m_Name[0] = '\0';
 
     // The watcher's stored pointer is tested, so an empty watcher is left alone.
-    if (m_ObjectTransform->GetWatched().Target() != nullptr)
-        m_ObjectTransform->GetWatched().Set(nullptr);
+    if (m_ObjectTransform.GetWatched().Target() != nullptr)
+        m_ObjectTransform.GetWatched().Set(nullptr);
 }
 
 // ---------------------------------------------------------------- the two transform sinks
@@ -115,19 +113,10 @@ unsigned long DACOM_API CScriptCamSink::AddRef()
 // Retail: 0x0041a800
 unsigned long DACOM_API CScriptCamSink::Release()
 {
-    // The same code as CRoomBatcherSink::Release (MaterialLib.cpp). An UNSIGNED compare: only
-    // an exact zero skips the decrement.
+    // The sinks are members of the camera, which deletes them.
     if (m_RefCount != 0)
         --m_RefCount;
-
-    if (m_RefCount != 0)
-        return (unsigned long)m_RefCount;
-
-    // The count is put back to 1 before the free, so a re-entrant release cannot free twice;
-    // zero comes back. The sinks here are malloc'd (see CScriptCamera::Construct).
-    m_RefCount = 1;
-    free(this);
-    return 0;
+    return (unsigned long)m_RefCount;
 }
 
 // ------------------------------------------------------------------ camera sink slots
@@ -232,41 +221,13 @@ void CScriptCamera::Construct()
 
     m_Script = nullptr;
 
-    // A failed allocation stores null rather than throwing. malloc + placement new, because
-    // Release() frees with free(). The position and orientation are left uninitialised (the
-    // script writes them before the camera reads them).
-    m_CameraTransform = static_cast<CScriptCamTransform*>(malloc(sizeof(CScriptCamTransform)));
-    if (m_CameraTransform != nullptr)
-        new (m_CameraTransform) CScriptCamTransform();
-
-    m_ObjectTransform =
-        static_cast<CScriptCamObjectTransform*>(malloc(sizeof(CScriptCamObjectTransform)));
-    if (m_ObjectTransform != nullptr)
-        new (m_ObjectTransform) CScriptCamObjectTransform();
-
     m_CameraEntity = NO_SCRIPT_ENTITY;
     m_ObjectEntity = NO_SCRIPT_ENTITY;
 }
 
-// Free both sinks here. Deactivate owns the script engine release.
 // Retail: 0x0051dfc0
 CScriptCamera::~CScriptCamera()
 {
-    // The camera's own sink: the sinks are malloc'd, so free(). The member is not cleared
-    // afterwards.
-    if (m_CameraTransform != nullptr)
-        free(m_CameraTransform);
-
-    // The object sink: its watcher is unhooked first, THEN the object is deleted.
-    if (m_ObjectTransform != nullptr)
-    {
-        if (m_ObjectTransform->GetWatched().Target() != nullptr)
-            m_ObjectTransform->GetWatched().Set(nullptr);
-        free(m_ObjectTransform);
-    }
-
-    // The CGameCamera and CSpaceCamera destructors only unhook the camera's own watcher.
-
     // The destructor never releases m_Script -- it relies on Deactivate()
     // having run. Releasing here would change the timing of IsFinished and the release order.
 }
@@ -282,8 +243,8 @@ void CScriptCamera::Setup(const char* scriptName, IObjRW* object, const Transfor
     // CGameCamera::Attach).
     CWatchable const* const target = object;
 
-    if (target != m_ObjectTransform->GetWatched().Target())
-        m_ObjectTransform->GetWatched().Set(target);
+    if (target != m_ObjectTransform.GetWatched().Target())
+        m_ObjectTransform.GetWatched().Set(target);
 
     if (scriptName == nullptr)
     {
@@ -354,8 +315,8 @@ bool CScriptCamera::Activate(int const* viewRect4)
 
     // The starting transform goes into the OBJECT sink's first Csys before the script loads, so
     // the script sees the frame `main_object` is placed relative to.
-    m_ObjectTransform->SetReferenceOrientation(m_StartTransform.rotation);
-    m_ObjectTransform->SetReferencePosition(m_StartTransform.translation);
+    m_ObjectTransform.SetReferenceOrientation(m_StartTransform.rotation);
+    m_ObjectTransform.SetReferencePosition(m_StartTransform.translation);
 
     // The stored name is a DATA-relative path.
     const char* const fullPath = GetFullFilename(m_Name);
@@ -380,7 +341,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
 
         if (entity->Type == THORN_ENTITY_MONITOR)
         {
-            m_Script->AttachEntity(index, m_CameraTransform);
+            m_Script->AttachEntity(index, &m_CameraTransform);
             m_CameraEntity = index;
         }
 
@@ -389,7 +350,7 @@ bool CScriptCamera::Activate(int const* viewRect4)
         const char* const mainObject = ThornGetUserString(m_Script, index, MAIN_OBJECT_PROPERTY);
         if (mainObject != nullptr)
         {
-            m_Script->AttachEntity(index, m_ObjectTransform);
+            m_Script->AttachEntity(index, &m_ObjectTransform);
             m_ObjectEntity = index;
         }
     }
@@ -436,8 +397,8 @@ void CScriptCamera::Update(float deltaSeconds)
     // The camera sink is read back through its getters, not off the fields.
     Vector localPosition;
     Matrix localOrientation;
-    m_CameraTransform->GetPosition(&localPosition);
-    m_CameraTransform->GetOrientation(&localOrientation);
+    m_CameraTransform.GetPosition(&localPosition);
+    m_CameraTransform.GetOrientation(&localOrientation);
 
     // The script's transform is composed ONTO the stored starting one, so a script written
     // around the origin lands wherever the setup put the camera.
