@@ -127,6 +127,9 @@ public:
     // called).
     intptr_t SetProperty(int msg, uintptr_t param2, uintptr_t param3) override;
 
+    // Set Quantity and show it on the quantity slider and in the edit box.
+    void SetQuantity(int count);
+
     // Show m_ErrorHelp and hide the buy / sell and
     // quantity controls; the text is the ids itself when formatValue is 0, otherwise the ids'
     // string used as a swprintf format with formatValue.
@@ -200,7 +203,6 @@ public:
 
     bool IsPreviewingShip() const { return m_PreviewingShip; }
     CUIScroll* GetQuantitySlider() const { return m_QuantitySlider; }
-    CWinControl* GetQuantityEdit() const { return m_QuantityEdit; }
 
     // The original's members that nothing uses are left out; notes mark where they sat.
     CNNInventory* Inventory;         // the inventory this dealer sits next to
@@ -251,13 +253,25 @@ private:
     int m_SoldOutCardRefreshes = 0;
     int m_MarketRefreshDepth = 0;
 
-    // The steps of CreateControls, Update and GetMaxBuyCount.
+    // The steps of CreateControls, Update, SetProperty, RefreshMarketList and GetMaxBuyCount.
     void CreateItemRow(int row, float priceX);
     void ShowWelcomeText(wchar_t const* title);
     void CreateTransferPanel(float priceColumn, Vector const& zeroVector);
+    int CapToConsumableLimit(int maxCount, unsigned archID, Archetype::CShipArchetype const& ship,
+                             BuyLimitReason* outReason);
     int CapToPartnerShip(int maxCount, BuyLimitReason* outReason);
     void ShowBuyRefusal(BuyLimitReason reason, float rankRequired, float feelingRequired);
     void UpdateShipDealerPrice();
+    void ShowQuantityText();
+    void ShowSelectionControls(bool ownSelection, bool partnerSelection, bool anySelection);
+    BuyLimitReason FindMarketRefusal(unsigned goodID, int maxCount, float* outRankRequired,
+                                     float* outFeelingRequired);
+    int UpdateBuyPanel();
+    void UpdateSellPanel();
+    void DropOnShipView(char const* name);
+    void TakePartnerSelection();
+    void TradeSelection();
+    NNItemFilter MarketGoodFilter(unsigned archID) const;
     void RefreshPartnerMountHardpoint();
 
     CNNDealer(CNNDealer const&) = delete;

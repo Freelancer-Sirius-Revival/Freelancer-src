@@ -123,6 +123,25 @@ namespace
     // ([Inventory] cargo_space_decimals).
     bool s_CargoSpaceDecimals = false;
 
+    // A gun just mounted on hardpoint joins the first weapon group when its projectile does not
+    // require ammo; with ammo_guns_join_on_mount any gun does.
+    void JoinFirstWeaponGroup(unsigned archID, char const* hardpoint)
+    {
+        Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(archID);
+        if (equip == nullptr || equip->GetClassType() != Archetype::A_CLASS_GUN)
+            return;
+        IDString const& projectileName =
+            static_cast<Archetype::CLauncherArchetype const*>(equip)->ProjectileArchetype;
+        if (projectileName.IsEmpty())
+            return;
+        Archetype::CEquipmentArchetype const* const projectile =
+            Archetype::GetEquipmentByName(projectileName);
+        if (projectile != nullptr &&
+            (s_AmmoGunsJoinOnMount ||
+             !static_cast<Archetype::CProjectileArchetype const*>(projectile)->RequiresAmmo))
+            g_WeaponGroups.AddHardpoint(0, hardpoint);
+    }
+
     // Turns each "%d" of format into "%g" in place (same length), for double arguments.
     void IntegerConversionsToDecimal(wchar_t* format)
     {
@@ -603,7 +622,86 @@ namespace
         unsigned short ID;
         float Price;
     };
+
+    // Bubble sort, most expensive first. Equal and unordered prices keep their order.
+    void SortByPriceDescending(std::vector<TransferRecord>& records)
+    {
+        int const last = (int)records.size() - 1;
+        bool sorted = false;
+        while (!sorted)
+        {
+            sorted = true;
+            for (int index = 0; index < last; ++index)
+            {
+                TransferRecord& a = records[(size_t)index];
+                TransferRecord& b = records[(size_t)index + 1];
+                if (!(a.Price < b.Price))
+                    continue;
+
+                TransferRecord const swapped = a;
+                a = b;
+                b = swapped;
+                sorted = false;
+            }
+        }
+    }
 } // namespace
+
+// Move desc from the dealer's model onto this window's ship, whose archetype is shipArch: on a free
+// hardpoint that takes it, else into the hold. A stack the hold cannot take whole moves in part.
+void CNNInventory::MoveDealerItem(EquipDesc* desc, Archetype::CShipArchetype const& shipArch)
+{
+    CacheString hardpoint;
+    hardpoint.Value = StringAlloc(m_Ship.ShipView->FindHardpointForEquipDesc(desc, false), false);
+    if (hardpoint.Value[0] == '\0')
+        hardpoint.Value = EquipDesc::CARGO_BAY_HP_NAME.Value;
+
+    // Nanobots and shield batteries are capped at the hull's limit (a negative limit caps
+    // nothing).
+    int mount = desc->Count;
+    int limit = 0;
+    bool limited = false;
+    if (desc->ArchID == g_NanobotArchID)
+    {
+        limit = shipArch.NanobotLimit;
+        limited = true;
+    }
+    else if (desc->ArchID == g_ShieldBatteryArchID)
+    {
+        limit = shipArch.ShieldBatteryLimit;
+        limited = true;
+    }
+    if (limited && mount > limit && limit >= 0)
+        mount = limit;
+
+    if (m_Ship.MountItem(desc, &hardpoint, mount, false))
+    {
+        Dealer->m_Ship.RemoveItem(desc, mount);
+        return;
+    }
+
+    // A stack that did not fit moves as many units as the hold takes.
+    if (desc->Count <= 1)
+        return;
+    float capacity = 0.0f;
+    float used = 0.0f;
+    m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
+    float const free = capacity - used;
+    if (desc->ArchID == 0)
+        return;
+    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->ArchID);
+    if (arch == nullptr)
+        return;
+    if (!(arch->Volume > 0.0f))
+        return;
+    int fit = (int)((double)free / arch->Volume);
+    if (fit > mount)
+        fit = mount;
+    if (fit <= 0)
+        return;
+    if (m_Ship.MountItem(desc, &hardpoint, fit, false))
+        Dealer->m_Ship.RemoveItem(desc, fit);
+}
 
 // Fit the old loadout to the prospective ship, giving more expensive items first choice.
 // Retail: 0x0047af30
@@ -651,27 +749,7 @@ void CNNInventory::TransferEquipmentFromDealer()
         record.Price = (double)price == 0.0 ? UNPRICED_TRANSFER_PRICE : price;
     }
 
-    // Bubble sort, most expensive first; >= and unordered do not swap.
-    int const last = count - 1;
-    bool sorted = true;
-    do
-    {
-        sorted = true;
-        if (last <= 0)
-            break;
-        for (int index = 0; index < last; ++index)
-        {
-            TransferRecord& a = records[(size_t)index];
-            TransferRecord& b = records[(size_t)index + 1];
-            if (!(a.Price < b.Price))
-                continue;
-
-            TransferRecord const swapped = a;
-            a = b;
-            b = swapped;
-            sorted = false;
-        }
-    } while (!sorted);
+    SortByPriceDescending(records);
 
     for (int index = 0; index < count; ++index)
     {
@@ -679,59 +757,8 @@ void CNNInventory::TransferEquipmentFromDealer()
         if (id == 0)
             continue;
         EquipDesc* const desc = source.FindEquipmentItem(id);
-        if (desc == nullptr)
-            continue;
-
-        CacheString hardpoint;
-        hardpoint.Value = StringAlloc(m_Ship.ShipView->FindHardpointForEquipDesc(desc, false), false);
-        if (hardpoint.Value[0] == '\0')
-            hardpoint.Value = EquipDesc::CARGO_BAY_HP_NAME.Value;
-
-        // Nanobots and shield batteries are capped at the hull's limit (a negative limit caps
-        // nothing).
-        int mount = desc->Count;
-        int limit = 0;
-        bool limited = false;
-        if (desc->ArchID == g_NanobotArchID)
-        {
-            limit = shipArch->NanobotLimit;
-            limited = true;
-        }
-        else if (desc->ArchID == g_ShieldBatteryArchID)
-        {
-            limit = shipArch->ShieldBatteryLimit;
-            limited = true;
-        }
-        if (limited && mount > limit && limit >= 0)
-            mount = limit;
-
-        if (m_Ship.MountItem(desc, &hardpoint, mount, false))
-        {
-            Dealer->m_Ship.RemoveItem(desc, mount);
-            continue;
-        }
-
-        // A stack that did not fit moves as many units as the hold takes.
-        if (desc->Count <= 1)
-            continue;
-        float capacity = 0.0f;
-        float used = 0.0f;
-        m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
-        float const free = capacity - used;
-        if (desc->ArchID == 0)
-            continue;
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->ArchID);
-        if (arch == nullptr)
-            continue;
-        if (!(arch->Volume > 0.0f))
-            continue;
-        int fit = (int)((double)free / arch->Volume);
-        if (fit > mount)
-            fit = mount;
-        if (fit <= 0)
-            continue;
-        if (m_Ship.MountItem(desc, &hardpoint, fit, false))
-            Dealer->m_Ship.RemoveItem(desc, fit);
+        if (desc != nullptr)
+            MoveDealerItem(desc, *shipArch);
     }
 
     CNNDealer* const partner = Dealer;
@@ -769,6 +796,100 @@ void CNNInventory::TakeDealerSelection()
     Dealer->m_SelectedItem = nullptr;
 }
 
+// Ask the server for count bought items of archID. An equipment dealer's go on the pending
+// hardpoint, or in mounted for a single cargo-bay item with nothing of its class equipped, or into
+// the hold; every other dealer's go into the hold without a voice line. Returns whether the items
+// take up hold space for the ammo that comes with them: not on a hardpoint.
+bool CNNInventory::AddPurchase(unsigned archID, int count)
+{
+    if (Dealer->TradeMode != TRADE_MODE_EQUIPMENT)
+    {
+        ReqAddPlayerCargo(archID, count, 1.0f);
+        return true;
+    }
+
+    if (m_PendingMountHardpoint.Value[0] != '\0')
+    {
+        // Onto the pending hardpoint, one, at full health.
+        ReqAddPlayerItemOnHardpoint(archID, &m_PendingMountHardpoint, 1.0f);
+        JoinFirstWeaponGroup(archID, m_PendingMountHardpoint.Value);
+        NNVoiceEnqueue(g_NNVoiceMountedID, false);
+        InventoryShipModel::PlayMountSound(archID);
+        return false;
+    }
+
+    if (s_MountInternalOnBuy && NNItemFilterMode(archID) == NN_FILTER_CARGO_BAY && count == 1 &&
+        archID != g_NanobotArchID && archID != g_ShieldBatteryArchID && !HasEquippedOfClass(archID))
+    {
+        ReqAddPlayerMountedCargo(archID, 1.0f);
+        NNVoiceEnqueue(g_NNVoiceMountedID, false);
+        return true;
+    }
+
+    ReqAddPlayerCargo(archID, count, 1.0f);
+    NNVoiceEnqueue(g_NNVoiceLoadedIntoCargoHoldID, false);
+    return true;
+}
+
+// Helpers local to this file.
+namespace
+{
+    // The ammo that comes with the bought gun good: ordered from the market, then as much of it
+    // added to the player's cargo as the hold and the player's ammo limit take. gunsInHold is how
+    // many of the guns just bought went into the hold; loadout has the ammo carried already.
+    void BuyFreeAmmo(CGoodInfo const& good, ClientMarket* market, EquipDescList const& loadout,
+                     int gunsInHold)
+    {
+        float gunVolume = 0.0f;
+        Archetype::CEquipmentArchetype const* const gun = Archetype::GetEquipment(good.ArchID);
+        if (gun != nullptr)
+            gunVolume = gun->Volume;
+
+        // Without an ammo archetype the package count stands and the market is not asked.
+        float ammoVolume = 0.0f;
+        int ammoCount = good.FreeAmmoCount;
+        Archetype::CEquipmentArchetype const* const ammo = Archetype::GetEquipment(good.FreeAmmoArchID);
+        if (ammo != nullptr)
+        {
+            ammoVolume = ammo->Volume;
+            unsigned const ammoGood = Arch2Good(good.FreeAmmoArchID);
+            ClientMarketGood* const ammoEntry = ClientMarketFindEntry(market, ammoGood);
+            if (ammoEntry != nullptr && ammoEntry->Stock > 0)
+            {
+                if (ammoEntry->Stock < ammoCount)
+                    ammoCount = ammoEntry->Stock;
+                ammoEntry->Stock -= ammoCount;
+                ClientMarketRequestBuy(market, GetClientLocationCurrentBase(), ammoGood, ammoCount);
+            }
+            else
+                ammoCount = 0;
+        }
+
+        // gunsInHold is widened as unsigned; the result is not clamped at 0. An ammo volume of
+        // exactly 0.0 leaves the ammo bought.
+        float const holdSize = GetPlayerShipHoldSize();
+        float const used = GetPlayerEquipDescList().GetCargoSpaceOccupied();
+        double const free =
+            (double)holdSize - (double)used - (double)(unsigned)gunsInHold * (double)gunVolume;
+        int take = ammoCount;
+        if ((double)ammoVolume != 0.0)
+        {
+            take = (int)(free / (double)ammoVolume);
+            if (take > ammoCount)
+                take = ammoCount;
+        }
+
+        int room = g_MaxPlayerAmmo;
+        EquipDesc const* const carried = loadout.FindMatchingCargo(good.FreeAmmoArchID, 0, 1.0f);
+        if (carried != nullptr)
+            room -= carried->Count;
+        if (take > room)
+            take = room;
+        if (take > 0)
+            ReqAddPlayerCargo(good.FreeAmmoArchID, take, 1.0f);
+    }
+} // namespace
+
 // Order bundled ammo from the market before limiting how many units enter the hold.
 // Retail: 0x0047eab0
 void CNNInventory::BuyFromDealer(int count)
@@ -798,53 +919,7 @@ void CNNInventory::BuyFromDealer(int count)
         if (entry->Stock == 0 && m_InfoCardFacts != nullptr)
             ClearInfoCard();
 
-        bool inHold = true;
-        if (Dealer->TradeMode == TRADE_MODE_EQUIPMENT)
-        {
-            if (m_PendingMountHardpoint.Value[0] != '\0')
-            {
-                // Onto the pending hardpoint, one, at full health. A gun whose projectile does not
-                // require ammo (with ammo_guns_join_on_mount any gun) joins weapon group 0.
-                ReqAddPlayerItemOnHardpoint(good->ArchID, &m_PendingMountHardpoint, 1.0f);
-                char const* const hardpoint = m_PendingMountHardpoint.Value;
-                inHold = false;
-                Archetype::CEquipmentArchetype const* const equip = Archetype::GetEquipment(good->ArchID);
-                if (equip != nullptr && equip->GetClassType() == Archetype::A_CLASS_GUN)
-                {
-                    IDString const& projectileName =
-                        static_cast<Archetype::CLauncherArchetype const*>(equip)->ProjectileArchetype;
-                    if (!projectileName.IsEmpty())
-                    {
-                        Archetype::CEquipmentArchetype const* const projectile =
-                            Archetype::GetEquipmentByName(projectileName);
-                        if (projectile != nullptr &&
-                            (s_AmmoGunsJoinOnMount ||
-                             !static_cast<Archetype::CProjectileArchetype const*>(projectile)->RequiresAmmo))
-                            g_WeaponGroups.AddHardpoint(0, hardpoint);
-                    }
-                }
-                NNVoiceEnqueue(g_NNVoiceMountedID, false);
-                InventoryShipModel::PlayMountSound(good->ArchID);
-            }
-            else if (s_MountInternalOnBuy && NNItemFilterMode(good->ArchID) == NN_FILTER_CARGO_BAY && count == 1 &&
-                     good->ArchID != g_NanobotArchID && good->ArchID != g_ShieldBatteryArchID &&
-                     !HasEquippedOfClass(good->ArchID))
-            {
-                // A single cargo-bay item with nothing of its class equipped goes in mounted.
-                ReqAddPlayerMountedCargo(good->ArchID, 1.0f);
-                NNVoiceEnqueue(g_NNVoiceMountedID, false);
-            }
-            else
-            {
-                ReqAddPlayerCargo(good->ArchID, count, 1.0f);
-                NNVoiceEnqueue(g_NNVoiceLoadedIntoCargoHoldID, false);
-            }
-        }
-        else
-        {
-            // The other dealers: into the hold, no voice.
-            ReqAddPlayerCargo(good->ArchID, count, 1.0f);
-        }
+        bool const inHold = AddPurchase(good->ArchID, count);
 
         ReqPlayerSpendCash(GetMarketPackagePrice(entry->Info.GoodID) * count);
         m_NoTransaction = false;
@@ -852,61 +927,7 @@ void CNNInventory::BuyFromDealer(int count)
 
         // A good with an ammo package (FreeAmmoArchID / FreeAmmoCount).
         if (good->FreeAmmoArchID != 0 && good->FreeAmmoCount > 0)
-        {
-            // The gun's volume counts only when it went into the hold.
-            float gunVolume = 0.0f;
-            Archetype::CEquipmentArchetype const* const gun = Archetype::GetEquipment(good->ArchID);
-            if (gun != nullptr)
-                gunVolume = gun->Volume;
-            if (!inHold)
-                gunVolume = 0.0f;
-
-            // Without an ammo archetype the package count stands and the market is not asked.
-            float ammoVolume = 0.0f;
-            int ammoCount = good->FreeAmmoCount;
-            Archetype::CEquipmentArchetype const* const ammo = Archetype::GetEquipment(good->FreeAmmoArchID);
-            if (ammo != nullptr)
-            {
-                ammoVolume = ammo->Volume;
-                unsigned const ammoGood = Arch2Good(good->FreeAmmoArchID);
-                ClientMarketGood* const ammoEntry = ClientMarketFindEntry(market, ammoGood);
-                if (ammoEntry != nullptr && ammoEntry->Stock > 0)
-                {
-                    if (ammoEntry->Stock < ammoCount)
-                        ammoCount = ammoEntry->Stock;
-                    ammoEntry->Stock -= ammoCount;
-                    ClientMarketRequestBuy(market, GetClientLocationCurrentBase(), ammoGood,
-                                           ammoCount);
-                }
-                else
-                    ammoCount = 0;
-            }
-
-            // count is widened as unsigned; the result is not clamped at 0. An ammo volume of
-            // exactly 0.0 leaves the ammo bought.
-            float const holdSize = GetPlayerShipHoldSize();
-            float const used = GetPlayerEquipDescList().GetCargoSpaceOccupied();
-            double const free = (double)holdSize - (double)used -
-                                (double)(unsigned)count *
-                                    (double)gunVolume;
-            int take = ammoCount;
-            if ((double)ammoVolume != 0.0)
-            {
-                take = (int)(free / (double)ammoVolume);
-                if (take > ammoCount)
-                    take = ammoCount;
-            }
-
-            int room = g_MaxPlayerAmmo;
-            EquipDesc const* const carried =
-                m_Ship.Loadout.FindMatchingCargo(good->FreeAmmoArchID, 0, 1.0f);
-            if (carried != nullptr)
-                room -= carried->Count;
-            if (take > room)
-                take = room;
-            if (take > 0)
-                ReqAddPlayerCargo(good->FreeAmmoArchID, take, 1.0f);
-        }
+            BuyFreeAmmo(*good, market, m_Ship.Loadout, inHold ? count : 0);
     }
 
     // Remember the good for the next list refresh (not for ships).
@@ -1495,96 +1516,57 @@ namespace
     }
 } // namespace
 
-// Draw selected rows above hovered rows, then overlay the change in occupied hold space.
-// Retail: 0x00479700
-void CNNInventory::Draw()
+// The page row that shows list index listIndex, NO_ROW when the page does not show it.
+int CNNInventory::VisibleRow(int listIndex) const
 {
-    if (GetGameOption(GAME_OPT_HUD) == 0)
-        return;
-    if (m_NeedBind)
-        return;
+    if (listIndex < 0)
+        return NO_ROW;
+    int const row = listIndex - m_FirstRow;
+    return row >= 0 && row < NN_INVENTORY_ROWS ? row : NO_ROW;
+}
 
-    int hoverRow = NO_ROW;
-    if (m_HoverIndex >= 0)
+// Whether control is one of the controls of page row that Draw puts on another draw layer.
+bool CNNInventory::IsRowControl(int row, CWinControl const* control) const
+{
+    return control == m_ItemButton[row] || control == m_ItemView[row] ||
+           control == m_ItemDamage[row] || control == m_EquipToggle[row] ||
+           control == m_ItemMesh[row];
+}
+
+// The volume of the item in the dealer's transfer panel times the dealer's quantity: with a row
+// selected here it is what the hold would lose and goes into m_HoveredCargoVolume unless that is
+// set already; without one it is what the hold would gain and is returned. An item on a hardpoint
+// counts as 0.
+int CNNInventory::UpdateCargoVolumeChange()
+{
+    if (m_HoveredCargoVolume != 0 || Dealer == nullptr || Dealer->m_TransferItemArchID == 0)
+        return 0;
+    Archetype::CEquipmentArchetype* const offer = Archetype::GetEquipment(Dealer->m_TransferItemArchID);
+    if (offer == nullptr)
+        return 0;
+
+    int const volume = (int)((double)Dealer->Quantity * (double)offer->Volume);
+    bool const hardpointFilter = m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT;
+    if (m_SelectedIndex == NO_ROW)
+        return m_PendingMountHardpoint.Value[0] == '\0' && !hardpointFilter ? volume : 0;
+
+    m_HoveredCargoVolume = volume;
+    if (hardpointFilter)
     {
-        hoverRow = m_HoverIndex - m_FirstRow;
-        if (hoverRow < 0 || hoverRow >= NN_INVENTORY_ROWS)
-            hoverRow = NO_ROW;
+        EquipDesc* const item = GetSelectedItem();
+        if (m_DealerMode || (item != nullptr && item->Equipped))
+            m_HoveredCargoVolume = 0;
     }
-    int selectedRow = NO_ROW;
-    if (m_SelectedIndex >= 0)
-    {
-        selectedRow = m_SelectedIndex - m_FirstRow;
-        if (selectedRow < 0 || selectedRow >= NN_INVENTORY_ROWS)
-            selectedRow = NO_ROW;
-    }
+    return 0;
+}
 
-    // The draw layer of the hovered and the selected row's controls.
-    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
-    {
-        child->DrawLayer = 0;
-        if (hoverRow >= 0)
-        {
-            CWinControl* const asControl = child->AsWinControl();
-            if (asControl == m_ItemButton[hoverRow] || asControl == m_ItemView[hoverRow]
-                || asControl == m_ItemDamage[hoverRow] || asControl == m_EquipToggle[hoverRow]
-                || asControl == m_ItemMesh[hoverRow])
-            {
-                child->DrawLayer = HOVERED_ROW_DRAW_LAYER;
-            }
-        }
-        if (selectedRow < 0)
-            continue;
-
-        CWinControl* const asControl = child->AsWinControl();
-        if (asControl == m_ItemButton[selectedRow] || asControl == m_ItemView[selectedRow]
-            || asControl == m_ItemDamage[selectedRow] || asControl == m_EquipToggle[selectedRow]
-            || asControl == m_ItemMesh[selectedRow])
-        {
-            child->DrawLayer = SELECTED_ROW_DRAW_LAYER;
-        }
-    }
-
-    CWireStaticControl::JoinColumn(m_ItemButton, NN_INVENTORY_ROWS);
-    CWireStaticControl::JoinColumn(m_ItemView, NN_INVENTORY_ROWS);
-    CWinControl::Draw();
-
+// The bar of the used hold space with the change a trade of the selected item would make.
+void CNNInventory::DrawCargoBar()
+{
     if (m_EmptyCargoBar == nullptr || m_FullCargoBar == nullptr || m_SelectedCargoBar == nullptr)
         return;
 
-    // The volume the dealer's offer (the volume of its m_TransferItemArchID times its Quantity)
-    // frees (m_HoveredCargoVolume) or, with nothing selected, would take.
-    int offerVolume = 0;
-    if (m_HoveredCargoVolume == 0 && Dealer != nullptr && Dealer->m_TransferItemArchID != 0)
-    {
-        Archetype::CEquipmentArchetype* const offer = Archetype::GetEquipment(Dealer->m_TransferItemArchID);
-        if (offer != nullptr)
-        {
-            if (m_SelectedIndex != NO_ROW)
-            {
-                // The extended-precision product truncated; formed in double here.
-                m_HoveredCargoVolume = (int)((double)Dealer->Quantity *
-                                            (double)offer->Volume);
-                if (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT)
-                {
-                    EquipDesc* const item = GetSelectedItem();
-                    if (m_DealerMode || (item != nullptr && item->Equipped))
-                        m_HoveredCargoVolume = 0;
-                }
-            }
-            else
-            {
-                m_HoveredCargoVolume = 0;
-                if (m_PendingMountHardpoint.Value[0] == '\0')
-                {
-                    offerVolume = (int)((double)Dealer->Quantity *
-                                                   (double)offer->Volume);
-                }
-                if (m_Mode == NN_FILTER_WEAPONS || m_Mode == NN_FILTER_EQUIPMENT)
-                    offerVolume = 0;
-            }
-        }
-    }
+    int const offerVolume = UpdateCargoVolumeChange();
 
     // The free fraction stays on the x87 stack for the next block, hence double.
     float capacity = 0.0f;
@@ -1654,6 +1636,36 @@ void CNNInventory::Draw()
                            nullptr, nullptr);
 }
 
+// Draw selected rows above hovered rows, then overlay the change in occupied hold space.
+// Retail: 0x00479700
+void CNNInventory::Draw()
+{
+    if (GetGameOption(GAME_OPT_HUD) == 0)
+        return;
+    if (m_NeedBind)
+        return;
+
+    int const hoverRow = VisibleRow(m_HoverIndex);
+    int const selectedRow = VisibleRow(m_SelectedIndex);
+
+    // The draw layer of the hovered and the selected row's controls.
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
+    {
+        CWinControl* const control = child->AsWinControl();
+        child->DrawLayer = 0;
+        if (hoverRow != NO_ROW && IsRowControl(hoverRow, control))
+            child->DrawLayer = HOVERED_ROW_DRAW_LAYER;
+        if (selectedRow != NO_ROW && IsRowControl(selectedRow, control))
+            child->DrawLayer = SELECTED_ROW_DRAW_LAYER;
+    }
+
+    CWireStaticControl::JoinColumn(m_ItemButton, NN_INVENTORY_ROWS);
+    CWireStaticControl::JoinColumn(m_ItemView, NN_INVENTORY_ROWS);
+    CWinControl::Draw();
+
+    DrawCargoBar();
+}
+
 // Helpers local to this file.
 namespace
 {
@@ -1664,6 +1676,31 @@ namespace
         return dealer == nullptr || dealer->TradeMode == TRADE_MODE_SHIP || dealer->TradeMode == TRADE_MODE_EQUIPMENT;
     }
 } // namespace
+
+// Whether item may be dropped on hardpoint of this window's ship: a weapon on a hardpoint of the
+// weapon group, equipment on one of the equipment group.
+bool CNNInventory::HardpointTakesItem(EquipDesc const& item, char const* hardpoint)
+{
+    m_Ship.ShipView->CollectHPTypes(hardpoint);
+    NNItemFilter const filter = NNItemFilterMode(item.ArchID);
+    if (filter == NN_FILTER_WEAPONS)
+        return m_Ship.ShipView->HasHPTypeGroup(SHIP_VIEW_HP_WEAPONS);
+    if (filter == NN_FILTER_EQUIPMENT)
+        return m_Ship.ShipView->HasHPTypeGroup(SHIP_VIEW_HP_EQUIPMENT);
+    return false;
+}
+
+// Send the loadout to the server and put it on the ship object of the room.
+void CNNInventory::SendLoadout()
+{
+    ReqPlayerEquipment(&m_Ship.Loadout);
+    CObjectShip* const gfShip = GFObjectShip();
+    if (gfShip != nullptr)
+    {
+        gfShip->SetEquipment(&m_Ship.Loadout);
+        gfShip->RebuildModel();
+    }
+}
 
 // The selected item dropped on hardpoint name of the ship view: the partner dealer's
 // selected item is mounted straight from the dealer, otherwise this window's selected item
@@ -1677,18 +1714,7 @@ void CNNInventory::DropOnHardpoint(char const* name)
     {
         // The dealer's selected item, mounted straight from the dealer.
         EquipDesc* const item = Dealer->GetSelectedItem();
-        if (item == nullptr)
-            return;
-        m_Ship.ShipView->CollectHPTypes(hardpoint.Value);
-        NNItemFilter const filter = NNItemFilterMode(item->ArchID);
-        ShipViewHPGroup group = SHIP_VIEW_HP_WEAPONS;
-        if (filter == NN_FILTER_WEAPONS)
-            group = SHIP_VIEW_HP_WEAPONS;
-        else if (filter == NN_FILTER_EQUIPMENT)
-            group = SHIP_VIEW_HP_EQUIPMENT;
-        else
-            return;
-        if (!m_Ship.ShipView->HasHPTypeGroup(group))
+        if (item == nullptr || !HardpointTakesItem(*item, hardpoint.Value))
             return;
         if (m_Ship.MountItem(item, &hardpoint, 0, true))
             Dealer->m_Ship.RemoveItem(item, 0);
@@ -1698,33 +1724,12 @@ void CNNInventory::DropOnHardpoint(char const* name)
     }
 
     // This window's selected item moves to the hardpoint.
-    if (GetSelectedItem() == nullptr)
-        return;
     EquipDesc* const item = GetSelectedItem();
-    if (item == nullptr)
-        return;
-    m_Ship.ShipView->CollectHPTypes(hardpoint.Value);
-    NNItemFilter const filter = NNItemFilterMode(item->ArchID);
-    ShipViewHPGroup group = SHIP_VIEW_HP_WEAPONS;
-    if (filter == NN_FILTER_WEAPONS)
-        group = SHIP_VIEW_HP_WEAPONS;
-    else if (filter == NN_FILTER_EQUIPMENT)
-        group = SHIP_VIEW_HP_EQUIPMENT;
-    else
-        return;
-    if (!m_Ship.ShipView->HasHPTypeGroup(group))
+    if (item == nullptr || !HardpointTakesItem(*item, hardpoint.Value))
         return;
     m_Ship.SetItemHardpoint(item, hardpoint.Value);
     if ((Dealer == nullptr || Dealer->TradeMode != TRADE_MODE_SHIP) && IsPlayerDocked())
-    {
-        ReqPlayerEquipment(&m_Ship.Loadout);
-        CObjectShip* const gfShip = GFObjectShip();
-        if (gfShip != nullptr)
-        {
-            gfShip->SetEquipment(&m_Ship.Loadout);
-            gfShip->RebuildModel();
-        }
-    }
+        SendLoadout();
     ClearSelection();
 }
 
@@ -1793,6 +1798,88 @@ void CNNInventory::JettisonChosenQuantity()
     NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, false);
 }
 
+// The cargo bar's tool tip: the free and the total hold space.
+void CNNInventory::ShowCargoBarToolTip()
+{
+    float capacity = 0.0f;
+    float used = 0.0f;
+    m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
+    GetIDsStringWWithRawFallback(IDS_CARGO_SPACE_AVAILABLE_FORMAT, m_ToolTipFormat,
+                                 (int)_countof(m_ToolTipFormat));
+    if (s_CargoSpaceDecimals)
+    {
+        IntegerConversionsToDecimal(m_ToolTipFormat);
+        swprintf(m_TextScratch, _countof(m_TextScratch), m_ToolTipFormat, (double)capacity - used,
+                 (double)capacity);
+    }
+    else
+    {
+        int const free = (int)((double)capacity - used);
+        int const total = (int)capacity;
+        swprintf(m_TextScratch, _countof(m_TextScratch), m_ToolTipFormat, free, total);
+    }
+
+    ToolTipHoverInfo info;
+    ToolTipHoverInit(&info);
+    ToolTipHoverSetCaption(&info, m_TextScratch);
+    info.IDsAlt = IDS_CARGO_SPACE;
+    info.IDs = IDS_CARGO_SPACE;
+    const Transform* const transform =
+        DALib::g_Engine->GetInstanceTransform(m_FullCargoBar->GetMeshHolder().EngineInstance);
+    info.WorldPos[0] = transform->translation.x;
+    info.WorldPos[1] = transform->translation.y;
+    info.WorldPos[2] = transform->translation.z;
+    info.HalfExtents[0] = m_FullCargoBar->HalfExtents.x;
+    info.HalfExtents[1] = m_FullCargoBar->HalfExtents.y;
+    info.HalfExtents[2] = m_FullCargoBar->HalfExtents.z;
+    info.Live = true;
+    NNToolTipFeedHover(&info);
+}
+
+// The tool tip of an item button, with whether the item is mounted. False for any other control, a
+// button without a tool tip and a row without an equip toggle.
+bool CNNInventory::ShowItemToolTip(CWinControl* control)
+{
+    int row = 0;
+    for (; row < NN_INVENTORY_ROWS; ++row)
+    {
+        if (control == m_ItemButton[row])
+            break;
+    }
+    if (row == NN_INVENTORY_ROWS)
+        return false;
+    CWinControl* const toggle = m_EquipToggle[row];
+    if (toggle == nullptr || !toggle->HasFlag(WIN3D_VISIBLE))
+        return false;
+    if (control->GetToolTipIDs() == 0)
+        return false;
+
+    int state = 0;
+    toggle->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
+    GetIDsStringWWithRawFallback((unsigned)control->GetToolTipIDs(), g_NNTextScratchB,
+                                 g_NNTextScratchCapacity);
+    GetIDsStringWWithRawFallback(state != 0 ? IDS_MOUNTED : IDS_CARGO, g_NNTextScratchA,
+                                 g_NNTextScratchCapacity);
+    wcscat(g_NNTextScratchB, g_NNTextScratchA);
+
+    // Keyed by the button, at its wire centre.
+    ToolTipHoverInfo info;
+    ToolTipHoverInit(&info);
+    ToolTipHoverSetCaption(&info, g_NNTextScratchB);
+    info.IDsAlt = (int)reinterpret_cast<intptr_t>(control);
+    info.IDs = 0;
+    CWireStaticControl const* const wire = static_cast<CWireStaticControl const*>(m_ItemButton[row]);
+    info.WorldPos[0] = wire->GetWireCenter().x;
+    info.WorldPos[1] = wire->GetWireCenter().y;
+    info.WorldPos[2] = wire->GetWireCenter().z;
+    info.HalfExtents[0] = m_ItemButton[row]->HalfExtents.x;
+    info.HalfExtents[1] = m_ItemButton[row]->HalfExtents.y;
+    info.HalfExtents[2] = m_ItemButton[row]->HalfExtents.z;
+    info.Live = true;
+    NNToolTipFeedHover(&info);
+    return true;
+}
+
 // Handlers that reach the end also update the selection on the ship dealer.
 // Retail: 0x00479d10
 intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
@@ -1807,81 +1894,11 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t param2, uintptr_t param3)
         CWinControl* const control = reinterpret_cast<CWinControl*>(param2);
         if (control == m_FullCargoBar)
         {
-            float capacity = 0.0f;
-            float used = 0.0f;
-            m_Ship.GetCargoCapacityAndUsed(&capacity, &used);
-            GetIDsStringWWithRawFallback(IDS_CARGO_SPACE_AVAILABLE_FORMAT, m_ToolTipFormat,
-                                         (int)_countof(m_ToolTipFormat));
-            if (s_CargoSpaceDecimals)
-            {
-                IntegerConversionsToDecimal(m_ToolTipFormat);
-                swprintf(m_TextScratch, _countof(m_TextScratch), m_ToolTipFormat, (double)capacity - used,
-                         (double)capacity);
-            }
-            else
-            {
-                int const free = (int)((double)capacity - used);
-                int const total = (int)capacity;
-                swprintf(m_TextScratch, _countof(m_TextScratch), m_ToolTipFormat, free, total);
-            }
-
-            ToolTipHoverInfo info;
-            ToolTipHoverInit(&info);
-            ToolTipHoverSetCaption(&info, m_TextScratch);
-            info.IDsAlt = IDS_CARGO_SPACE;
-            info.IDs = IDS_CARGO_SPACE;
-            const Transform* const transform =
-                DALib::g_Engine->GetInstanceTransform(m_FullCargoBar->GetMeshHolder().EngineInstance);
-            info.WorldPos[0] = transform->translation.x;
-            info.WorldPos[1] = transform->translation.y;
-            info.WorldPos[2] = transform->translation.z;
-            info.HalfExtents[0] = m_FullCargoBar->HalfExtents.x;
-            info.HalfExtents[1] = m_FullCargoBar->HalfExtents.y;
-            info.HalfExtents[2] = m_FullCargoBar->HalfExtents.z;
-            info.Live = true;
-            NNToolTipFeedHover(&info);
-            return 1; // ~ToolTipHoverInfo
+            ShowCargoBarToolTip();
+            return 1;
         }
-
         // An item button; anything else returns 0 without the dealer block.
-        int row = 0;
-        for (; row < NN_INVENTORY_ROWS; ++row)
-        {
-            if (control == m_ItemButton[row])
-                break;
-        }
-        if (row == NN_INVENTORY_ROWS)
-            return 0;
-        CWinControl* const toggle = m_EquipToggle[row];
-        if (toggle == nullptr || !toggle->HasFlag(WIN3D_VISIBLE))
-            return 0;
-        if (control->GetToolTipIDs() == 0)
-            return 0;
-
-        int state = 0;
-        toggle->SetProperty(BUTTON_TOGGLE_PROP_GET_STATE, reinterpret_cast<uintptr_t>(&state), 0);
-        GetIDsStringWWithRawFallback((unsigned)control->GetToolTipIDs(), g_NNTextScratchB,
-                                     g_NNTextScratchCapacity);
-        GetIDsStringWWithRawFallback(state != 0 ? IDS_MOUNTED : IDS_CARGO, g_NNTextScratchA,
-                                     g_NNTextScratchCapacity);
-        wcscat(g_NNTextScratchB, g_NNTextScratchA);
-
-        // Keyed by the button, at its wire centre.
-        ToolTipHoverInfo info;
-        ToolTipHoverInit(&info);
-        ToolTipHoverSetCaption(&info, g_NNTextScratchB);
-        info.IDsAlt = (int)reinterpret_cast<intptr_t>(control);
-        info.IDs = 0;
-        CWireStaticControl const* const wire = static_cast<CWireStaticControl const*>(m_ItemButton[row]);
-        info.WorldPos[0] = wire->GetWireCenter().x;
-        info.WorldPos[1] = wire->GetWireCenter().y;
-        info.WorldPos[2] = wire->GetWireCenter().z;
-        info.HalfExtents[0] = m_ItemButton[row]->HalfExtents.x;
-        info.HalfExtents[1] = m_ItemButton[row]->HalfExtents.y;
-        info.HalfExtents[2] = m_ItemButton[row]->HalfExtents.z;
-        info.Live = true;
-        NNToolTipFeedHover(&info);
-        return 1; // ~ToolTipHoverInfo
+        return ShowItemToolTip(control) ? 1 : 0;
     }
 
     case WIN_NOTIFY_HIGHLIGHT:
@@ -2115,10 +2132,7 @@ void CNNInventory::SelectRow(int row)
         CNNDealer* const partner = Dealer;
         if (count > 1)
             partner->GetQuantitySlider()->SetProperty(SCROLL_PROP_SET_RANGE, 1, (uintptr_t)count);
-        partner->Quantity = count;
-        partner->GetQuantitySlider()->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)count, 0);
-        swprintf(partner->m_TextScratch, _countof(partner->m_TextScratch), L"%d", partner->Quantity);
-        partner->GetQuantityEdit()->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(partner->m_TextScratch), 0);
+        partner->SetQuantity(count);
     }
 
     EquipDesc* const item = GetSelectedItem();
@@ -2216,81 +2230,58 @@ void CNNInventory::JettisonSelected()
         return;
     }
 
-    // A single item goes at once (the conditions are tested again).
-    ShowQuantityControls(false);
-    if (m_SelectedIndex == NO_ROW)
+    // A single item goes at once.
+    JettisonChosenQuantity();
+}
+
+// Next to an equipment dealer the change goes through the server.
+void CNNInventory::SetItemEquipped(EquipDesc* item, bool equipped)
+{
+    if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_EQUIPMENT)
+        ReqModifyPlayerEquip(item->ID, &item->GetHardpoint(), item->Count, item->Health, equipped);
+    else
+        item->SetEquipped(equipped);
+}
+
+// ToggleEquip for an item without a hardpoint, which is not null-tested here.
+void CNNInventory::ToggleInternalItem(EquipDesc* item, bool state)
+{
+    if (state)
+    {
+        SetItemEquipped(item, false);
         return;
-    item = GetSelectedItem();
-    if (item == nullptr || item->Equipped)
-        return;
-    IObjRW* const player = GetPlayerObjRW();
-    if (player == nullptr)
-        return;
-    static_cast<IObjAffect*>(player)->JettisonCargo(item->ID, m_JettisonQuantity,
-                                              (int)GetPlayerConnectionID());
-    m_JettisonCooldown = JETTISON_COOLDOWN_SECONDS;
-    NNVoiceEnqueue(g_NNVoiceCargoJettisonedID, false);
+    }
+
+    // Equip item alone: every other item of its class comes off.
+    Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
+    if (arch != nullptr)
+    {
+        Archetype::AClassType const aClassType = arch->GetClassType();
+        for (std::list<EquipDesc>::iterator it = m_Ship.Loadout.begin();
+             it != m_Ship.Loadout.end(); ++it)
+        {
+            EquipDesc* const other = &*it;
+            if (other == item)
+                continue;
+            Archetype::CEquipmentArchetype* const otherArch = Archetype::GetEquipment(other->ArchID);
+            if (otherArch == nullptr)
+                continue;
+            if (otherArch->GetClassType() != aClassType)
+                continue;
+            SetItemEquipped(other, false);
+        }
+    }
+    SetItemEquipped(item, true);
 }
 
 // A set state unequips the item. Equipping an internal item replaces others of its class.
 // Retail: 0x0047f720
 void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
 {
-    NNItemFilter filter = NN_FILTER_WEAPONS; // only read on the hardpoint path
-    bool hardpointItem = false;
-    if (item != nullptr)
+    NNItemFilter const filter = GetItemFilterMode(item);
+    if (filter != NN_FILTER_WEAPONS && filter != NN_FILTER_EQUIPMENT)
     {
-        filter = NNItemFilterMode(item->ArchID);
-        hardpointItem = (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT);
-    }
-
-    if (!hardpointItem)
-    {
-        // An item without a hardpoint (item is not null-tested here). Next to an equipment
-        // dealer every change goes through the server.
-        bool const throughServer = Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_EQUIPMENT;
-        if (state)
-        {
-            if (throughServer)
-            {
-                ReqModifyPlayerEquip(item->ID, &item->GetHardpoint(), item->Count,
-                                           item->Health, false);
-                return;
-            }
-            item->SetEquipped(false);
-            return;
-        }
-
-        // Equip item alone: every other item of its class comes off.
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
-        if (arch != nullptr)
-        {
-            Archetype::AClassType const aClassType = arch->GetClassType();
-            for (std::list<EquipDesc>::iterator it = m_Ship.Loadout.begin();
-                 it != m_Ship.Loadout.end(); ++it)
-            {
-                EquipDesc* const other = &*it;
-                if (other == item)
-                    continue;
-                Archetype::CEquipmentArchetype* const otherArch = Archetype::GetEquipment(other->ArchID);
-                if (otherArch == nullptr)
-                    continue;
-                if (otherArch->GetClassType() != aClassType)
-                    continue;
-                if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_EQUIPMENT)
-                    ReqModifyPlayerEquip(other->ID, &other->GetHardpoint(), other->Count,
-                                               other->Health, false);
-                else
-                    other->SetEquipped(false);
-            }
-        }
-        if (Dealer != nullptr && Dealer->TradeMode == TRADE_MODE_EQUIPMENT)
-        {
-            ReqModifyPlayerEquip(item->ID, &item->GetHardpoint(), item->Count, item->Health,
-                                       true);
-            return;
-        }
-        item->SetEquipped(true);
+        ToggleInternalItem(item, state);
         return;
     }
 
@@ -2366,21 +2357,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         // PlayMountSound is handed the good id rather than the archetype id.
         InventoryShipModel::PlayMountSound(Arch2Good(item->ArchID));
 
-        // A gun whose projectile needs no ammo (with ammo_guns_join_on_mount any gun) joins
-        // weapon group 0.
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(item->ArchID);
-        if (arch != nullptr && arch->GetClassType() == Archetype::A_CLASS_GUN)
-        {
-            IDString const& projectileName = static_cast<Archetype::CLauncherArchetype*>(arch)->ProjectileArchetype;
-            if (!projectileName.IsEmpty())
-            {
-                Archetype::CEquipmentArchetype* const ammoArch = Archetype::GetEquipmentByName(projectileName);
-                if (ammoArch != nullptr &&
-                    (s_AmmoGunsJoinOnMount ||
-                     !static_cast<Archetype::CProjectileArchetype*>(ammoArch)->RequiresAmmo))
-                    g_WeaponGroups.AddHardpoint(0, hardpoint);
-            }
-        }
+        JoinFirstWeaponGroup(item->ArchID, hardpoint);
 
         m_Ship.ShowItem(item, NNInventoryShowFlag(Dealer), NNItemFilterMode(item->ArchID));
         if (Dealer != nullptr && Dealer->TradeMode != TRADE_MODE_EQUIPMENT)
@@ -2390,16 +2367,8 @@ void CNNInventory::ToggleEquip(EquipDesc* item, bool state)
         }
     }
 
-    if (!IsPlayerDocked())
-        return;
-
-    ReqPlayerEquipment(&m_Ship.Loadout);
-    CObjectShip* const gfShip = GFObjectShip();
-    if (gfShip != nullptr)
-    {
-        gfShip->SetEquipment(&m_Ship.Loadout);
-        gfShip->RebuildModel();
-    }
+    if (IsPlayerDocked())
+        SendLoadout();
 }
 
 // Helpers local to this file.
@@ -2905,6 +2874,155 @@ void CNNInventory::ClearInfoCard()
         Dealer->m_ShownInfoArchID = 0;
 }
 
+// Helpers local to this file.
+namespace
+{
+    void AppendStyle(RenderDisplayList& text, unsigned short styleID)
+    {
+        CStyleNode style(styleID);
+        RdlAppendNode(text, style.Clone());
+    }
+
+    // Appends string ids to text in the body style.
+    void AppendBodyIDs(RenderDisplayList& text, unsigned ids)
+    {
+        AppendStyle(text, TEXT_STYLE_BODY);
+        LoadIDsIntoRdl(ids, text);
+    }
+
+    // Replaces what pane shows by content, scrolled to the top.
+    void SetPaneContent(CRichTextWin* pane, RenderDisplayList const& content)
+    {
+        pane->SetScrollOrigin(0, 0);
+        pane->ClearContent();
+        pane->AppendContent(content);
+    }
+
+    // Whether the info card of an item of this class is the three panes with the stat table.
+    bool HasStatTable(Archetype::AClassType classType)
+    {
+        switch (classType)
+        {
+        case Archetype::A_CLASS_SHIELD_GENERATOR:
+        case Archetype::A_CLASS_THRUSTER:
+        case Archetype::A_CLASS_GUN:
+        case Archetype::A_CLASS_MINE_DROPPER:
+        case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER:
+        case Archetype::A_CLASS_REPAIR_KIT:
+        case Archetype::A_CLASS_SHIELD_BATTERY:
+        case Archetype::A_CLASS_MUNITION:
+        case Archetype::A_CLASS_MINE:
+        case Archetype::A_CLASS_COUNTER_MEASURE:
+            return true;
+        default:
+            return false;
+        }
+    }
+} // namespace
+
+// Forget what the partner windows show in the shared info card, so that they fill it again.
+void CNNInventory::ClearPartnerShownInfo()
+{
+    if (Dealer != nullptr)
+    {
+        Dealer->m_ShownInfoArchID = 0;
+        Dealer->m_ShownInfoIDs = 0;
+    }
+    if (m_DealerMode)
+    {
+        CNNInventory* const partner = static_cast<CNNDealer*>(this)->Inventory;
+        partner->m_ShownInfoArchID = 0;
+        partner->m_ShownInfoIDs = 0;
+    }
+}
+
+// Show the single card instead of the dealer panes. A window without panes relabels its title
+// with titleIDs; one built while the player had no ship has no title and relabels nothing.
+void CNNInventory::ShowSingleInfoCard(unsigned titleIDs)
+{
+    if (m_InfoCardFacts != nullptr)
+    {
+        m_InfoCardFacts->HideAndDeactivate();
+        m_InfoCardStats->HideAndDeactivate();
+        m_InfoCardValues->HideAndDeactivate();
+        m_InfoCardInfo->ShowAndActivate();
+    }
+    else if (m_InfoCardTitle != nullptr)
+    {
+        m_InfoCardTitle->SetProperty(TEXT_PROP_SET_IDS, titleIDs, 0);
+    }
+}
+
+// Show the dealer panes instead of the single card, which not every window has.
+void CNNInventory::ShowInfoCardPanes()
+{
+    m_InfoCardFacts->ShowAndActivate();
+    m_InfoCardStats->ShowAndActivate();
+    m_InfoCardValues->ShowAndActivate();
+    if (m_InfoCardInfo != nullptr)
+        m_InfoCardInfo->HideAndDeactivate();
+}
+
+// Show the plain text ids in the single card (0: only forget what was shown).
+void CNNInventory::ShowTextInfoCard(unsigned ids)
+{
+    ClearPartnerShownInfo();
+    if (m_ShownInfoIDs == ids)
+        return;
+    m_ShownInfoIDs = ids;
+    if (ids == 0)
+        return;
+
+    // LoadIDsIntoRdl's result is not read.
+    RenderDisplayList text;
+    AppendBodyIDs(text, m_ShownInfoIDs);
+
+    // Without a card (neither the window nor a partner dealer has an InfoCard_Info) the
+    // text is not shown, as on ShowInfoCard's item path.
+    if (m_InfoCardInfo == nullptr)
+        return;
+    ShowSingleInfoCard(IDS_ITEM_INFOCARD);
+    SetPaneContent(m_InfoCardInfo, text);
+}
+
+// A ship's three info texts in the three panes.
+void CNNInventory::ShowShipPanes(Archetype::CShipArchetype const& shipArch)
+{
+    RenderDisplayList facts;
+    AppendBodyIDs(facts, (unsigned)shipArch.IDsInfo1);
+    ShowInfoCardPanes();
+    SetPaneContent(m_InfoCardFacts, facts);
+
+    RenderDisplayList stats;
+    AppendBodyIDs(stats, (unsigned)shipArch.IDsInfo2);
+    SetPaneContent(m_InfoCardStats, stats);
+
+    RenderDisplayList values;
+    AppendBodyIDs(values, (unsigned)shipArch.IDsInfo3);
+    SetPaneContent(m_InfoCardValues, values);
+}
+
+// An item's info text, the labels of its stat table and the values in the three panes.
+void CNNInventory::ShowEquipmentPanes(unsigned archID, RenderDisplayList const& info)
+{
+    ShowInfoCardPanes();
+    SetPaneContent(m_InfoCardFacts, info);
+
+    RenderDisplayList labels;
+    AppendStyle(labels, TEXT_STYLE_CARD_TITLE);
+    LoadIDsIntoRdl(IDS_INVENTORY_STATS, labels);
+    AppendTextMaybeXMLRdl(L"\n", (unsigned)wcslen(L"\n"), labels, false);
+    AppendStyle(labels, TEXT_STYLE_BODY);
+    BuildDealerEquipmentStatText(labels, archID, true, false);
+    SetPaneContent(m_InfoCardStats, labels);
+
+    RenderDisplayList values;
+    AppendStyle(values, TEXT_STYLE_BODY);
+    AppendTextMaybeXMLRdl(L"\n", (unsigned)wcslen(L"\n"), values, false);
+    BuildDealerEquipmentStatText(values, archID, false, true);
+    SetPaneContent(m_InfoCardValues, values);
+}
+
 // The inventory and dealer share the card. Updating one side invalidates the cached IDs on the other.
 // Retail: 0x0047ba90
 void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
@@ -2919,69 +3037,7 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
     if (archID == 0)
     {
         m_ShownInfoArchID = 0;
-        if (ids == 0)
-        {
-            m_ShownInfoIDs = 0;
-            if (Dealer != nullptr)
-            {
-                Dealer->m_ShownInfoArchID = 0;
-                Dealer->m_ShownInfoIDs = 0;
-            }
-            if (m_DealerMode)
-            {
-                CNNInventory* const partner = static_cast<CNNDealer*>(this)->Inventory;
-                partner->m_ShownInfoArchID = 0;
-                partner->m_ShownInfoIDs = 0;
-            }
-            return;
-        }
-
-        if (Dealer != nullptr)
-        {
-            Dealer->m_ShownInfoArchID = 0;
-            Dealer->m_ShownInfoIDs = 0;
-        }
-        if (m_DealerMode)
-        {
-            CNNInventory* const partner = static_cast<CNNDealer*>(this)->Inventory;
-            partner->m_ShownInfoArchID = 0;
-            partner->m_ShownInfoIDs = 0;
-        }
-
-        if (m_ShownInfoIDs == ids)
-            return;
-        m_ShownInfoIDs = ids;
-
-        // LoadIDsIntoRdl's result is not read.
-        RenderDisplayList text;
-        {
-            CStyleNode style(TEXT_STYLE_BODY);
-            RdlAppendNode(text, style.Clone());
-        }
-        LoadIDsIntoRdl(m_ShownInfoIDs, text);
-
-        // Without a card (neither the window nor a partner dealer has an InfoCard_Info) the
-        // text is not shown, as on the item path below.
-        if (m_InfoCardInfo == nullptr)
-            return;
-
-        // The dealer panes give way to the single card; a window without them relabels its
-        // title (m_InfoCardTitle).
-        if (m_InfoCardFacts != nullptr)
-        {
-            m_InfoCardFacts->HideAndDeactivate();
-            m_InfoCardStats->HideAndDeactivate();
-            m_InfoCardValues->HideAndDeactivate();
-            m_InfoCardInfo->ShowAndActivate();
-        }
-        else if (m_InfoCardTitle != nullptr)
-        {
-            m_InfoCardTitle->SetProperty(TEXT_PROP_SET_IDS, IDS_ITEM_INFOCARD, 0);
-        }
-
-        m_InfoCardInfo->SetScrollOrigin(0, 0);
-        m_InfoCardInfo->ClearContent();
-        m_InfoCardInfo->AppendContent(text);
+        ShowTextInfoCard(ids);
         return;
     }
 
@@ -2989,17 +3045,7 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
         return;
     m_ShownInfoArchID = archID;
     m_ShownInfoIDs = 0;
-    if (Dealer != nullptr)
-    {
-        Dealer->m_ShownInfoArchID = 0;
-        Dealer->m_ShownInfoIDs = 0;
-    }
-    if (m_DealerMode)
-    {
-        CNNInventory* const partner = static_cast<CNNDealer*>(this)->Inventory;
-        partner->m_ShownInfoArchID = 0;
-        partner->m_ShownInfoIDs = 0;
-    }
+    ClearPartnerShownInfo();
 
     int idsName = 0;
     int idsFirst = 0;
@@ -3017,46 +3063,8 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
 
             if ((m_DealerMode || Dealer != nullptr) && m_InfoCardFacts != nullptr)
             {
-                // Panes 1..3: IDsInfo1..3.
-                RenderDisplayList facts;
-                {
-                    CStyleNode style(TEXT_STYLE_BODY);
-                    RdlAppendNode(facts, style.Clone());
-                }
-                LoadIDsIntoRdl((unsigned)shipArch->IDsInfo1, facts);
-
-                // The single card is hidden when the window has one.
-                m_InfoCardFacts->ShowAndActivate();
-                m_InfoCardStats->ShowAndActivate();
-                m_InfoCardValues->ShowAndActivate();
-                if (m_InfoCardInfo != nullptr)
-                    m_InfoCardInfo->HideAndDeactivate();
-
-                m_InfoCardFacts->SetScrollOrigin(0, 0);
-                m_InfoCardFacts->ClearContent();
-                m_InfoCardFacts->AppendContent(facts);
-
-                RenderDisplayList stats;
-                {
-                    CStyleNode style(TEXT_STYLE_BODY);
-                    RdlAppendNode(stats, style.Clone());
-                }
-                LoadIDsIntoRdl((unsigned)shipArch->IDsInfo2, stats);
-                m_InfoCardStats->SetScrollOrigin(0, 0);
-                m_InfoCardStats->ClearContent();
-                m_InfoCardStats->AppendContent(stats);
-
-                RenderDisplayList values;
-                {
-                    CStyleNode style(TEXT_STYLE_BODY);
-                    RdlAppendNode(values, style.Clone());
-                }
-                LoadIDsIntoRdl((unsigned)shipArch->IDsInfo3, values);
-                m_InfoCardValues->SetScrollOrigin(0, 0);
-                m_InfoCardValues->ClearContent();
-                m_InfoCardValues->AppendContent(values);
-
                 // The name label is not set on this path.
+                ShowShipPanes(*shipArch);
                 return;
             }
         }
@@ -3087,10 +3095,7 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
         return;
 
     RenderDisplayList card;
-    {
-        CStyleNode style(TEXT_STYLE_BODY);
-        RdlAppendNode(card, style.Clone());
-    }
+    AppendStyle(card, TEXT_STYLE_BODY);
     if (idsFirst != 0)
         LoadIDsIntoRdl((unsigned)idsFirst, card);
     if (idsSecond != 0)
@@ -3100,87 +3105,14 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
     if (!m_ShowShipInfoCard && m_InfoCardFacts != nullptr)
     {
         Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
-        if (equip != nullptr)
+        if (equip != nullptr && HasStatTable(equip->GetClassType()))
         {
-            int const classValue = (int)equip->GetClassType();
-            bool twoColumn = false;
-            switch (classValue)
-            {
-            case Archetype::A_CLASS_SHIELD_GENERATOR:
-            case Archetype::A_CLASS_THRUSTER:
-            case Archetype::A_CLASS_GUN:
-            case Archetype::A_CLASS_MINE_DROPPER:
-            case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER:
-            case Archetype::A_CLASS_REPAIR_KIT:
-            case Archetype::A_CLASS_SHIELD_BATTERY:
-            case Archetype::A_CLASS_MUNITION:
-            case Archetype::A_CLASS_MINE:
-            case Archetype::A_CLASS_COUNTER_MEASURE:
-                twoColumn = true;
-                break;
-            default:
-                break;
-            }
-
-            if (twoColumn)
-            {
-                // The info text goes to pane 1.
-                m_InfoCardFacts->ShowAndActivate();
-                m_InfoCardStats->ShowAndActivate();
-                m_InfoCardValues->ShowAndActivate();
-                m_InfoCardInfo->HideAndDeactivate();
-                m_InfoCardFacts->SetScrollOrigin(0, 0);
-                m_InfoCardFacts->ClearContent();
-                m_InfoCardFacts->AppendContent(card);
-
-                // Pane 2: the stat labels.
-                RenderDisplayList labels;
-                {
-                    CStyleNode style(TEXT_STYLE_CARD_TITLE);
-                    RdlAppendNode(labels, style.Clone());
-                }
-                LoadIDsIntoRdl(IDS_INVENTORY_STATS, labels);
-                AppendTextMaybeXMLRdl(L"\n", (unsigned)wcslen(L"\n"), labels, false);
-                {
-                    CStyleNode style(TEXT_STYLE_BODY);
-                    RdlAppendNode(labels, style.Clone());
-                }
-                BuildDealerEquipmentStatText(labels, archID, true, false);
-                m_InfoCardStats->SetScrollOrigin(0, 0);
-                m_InfoCardStats->ClearContent();
-                m_InfoCardStats->AppendContent(labels);
-
-                // Pane 3: the stat values.
-                RenderDisplayList values;
-                {
-                    CStyleNode style(TEXT_STYLE_BODY);
-                    RdlAppendNode(values, style.Clone());
-                }
-                AppendTextMaybeXMLRdl(L"\n", (unsigned)wcslen(L"\n"), values, false);
-                BuildDealerEquipmentStatText(values, archID, false, true);
-                m_InfoCardValues->SetScrollOrigin(0, 0);
-                m_InfoCardValues->ClearContent();
-                m_InfoCardValues->AppendContent(values);
-
-                return;
-            }
+            ShowEquipmentPanes(archID, card);
+            return;
         }
     }
 
-    // The single card; a window without panes relabels its title (m_InfoCardTitle). A window
-    // built while the player had no ship has no title and relabels nothing.
-    if (m_InfoCardFacts != nullptr)
-    {
-        m_InfoCardFacts->HideAndDeactivate();
-        m_InfoCardStats->HideAndDeactivate();
-        m_InfoCardValues->HideAndDeactivate();
-        m_InfoCardInfo->ShowAndActivate();
-    }
-    else if (m_InfoCardTitle != nullptr)
-    {
-        m_InfoCardTitle->SetProperty(TEXT_PROP_SET_IDS,
-                                     m_ShowShipInfoCard ? IDS_SHIP_INFOCARD : IDS_ITEM_INFOCARD, 0);
-    }
+    ShowSingleInfoCard(m_ShowShipInfoCard ? IDS_SHIP_INFOCARD : IDS_ITEM_INFOCARD);
 
     if (tradeText && (m_DealerMode || Dealer != nullptr))
     {
@@ -3192,9 +3124,31 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
         BuildDealerEquipmentStatText(card, archID, true, true);
     }
 
-    m_InfoCardInfo->SetScrollOrigin(0, 0);
-    m_InfoCardInfo->ClearContent();
-    m_InfoCardInfo->AppendContent(card);
+    SetPaneContent(m_InfoCardInfo, card);
+}
+
+// Whether the price and good-deal columns apply: always on a dealer, on the player's inventory next
+// to a visible dealer that trades the items of the current filter.
+bool CNNInventory::ShowsPrices() const
+{
+    if (Dealer != nullptr && !Dealer->HasFlag(WIN3D_VISIBLE))
+        return false;
+    if (m_DealerMode)
+        return true;
+    if (Dealer == nullptr)
+        return false;
+
+    switch (Dealer->TradeMode)
+    {
+    case TRADE_MODE_SHIP:
+        return true;
+    case TRADE_MODE_EQUIPMENT:
+        return m_Mode != NN_FILTER_COMMODITY;
+    case TRADE_MODE_COMMODITY:
+        return m_Mode == NN_FILTER_COMMODITY;
+    default:
+        return false;
+    }
 }
 
 // Retail: 0x0047f3e0
@@ -3210,34 +3164,7 @@ void CNNInventory::UpdateRowVisibility(int count)
         bool const hide =
             (unsigned)(m_FirstRow + row) >= (unsigned)count || hideAll;
 
-        // The price columns also hide while the partner dealer is hidden.
-        bool hidePrice = hide;
-        if (Dealer != nullptr && !Dealer->HasFlag(WIN3D_VISIBLE))
-            hidePrice = true;
-
-        // ...and when no price applies: an own inventory next to no dealer, a commodity trader
-        // (1) outside the commodity filter, an equipment dealer (3) on the commodity filter.
-        bool noPrice = true;
-        if (Dealer != nullptr)
-        {
-            NNTradeMode const tradeMode = Dealer->TradeMode;
-            if (tradeMode == TRADE_MODE_EQUIPMENT)
-            {
-                if (m_Mode != NN_FILTER_COMMODITY)
-                    noPrice = false;
-            }
-            else if (tradeMode == TRADE_MODE_COMMODITY)
-            {
-                if (m_Mode == NN_FILTER_COMMODITY)
-                    noPrice = false;
-            }
-            if (tradeMode == TRADE_MODE_SHIP)
-                noPrice = false;
-        }
-        if (m_DealerMode)
-            noPrice = false;
-
-        bool const hidePriceValue = hidePrice || noPrice;
+        bool const hidePriceValue = hide || !ShowsPrices();
 
         if (m_ItemName[row] != nullptr)
             m_ItemName[row]->SetProperty(WIN_PROP_HIDE, hide, 0);
@@ -3282,6 +3209,13 @@ void CNNInventory::UpdateRowVisibility(int count)
         }
     }
 
+    UpdateTradeRouteButton();
+}
+
+// The trade-route button and its text show with a commodity selected that is no mission cargo, not
+// on a scanner and not over the quantity controls.
+void CNNInventory::UpdateTradeRouteButton()
+{
     if (m_TradeRouteButton == nullptr || m_TradeRouteText == nullptr)
         return;
 
@@ -3644,6 +3578,21 @@ void CNNInventory::UpdateSelectionControls(ItemListState const& rows)
     }
 }
 
+// Scroll the page back when it would show empty rows below the last of the rowCount list rows.
+void CNNInventory::CloseScrollGap(int rowCount)
+{
+    if (m_FirstRow == 0 ||
+        (unsigned)(m_FirstRow + NN_INVENTORY_ROWS) <= (unsigned)rowCount)
+        return;
+
+    if ((unsigned)rowCount > NN_INVENTORY_ROWS)
+        m_FirstRow = rowCount - NN_INVENTORY_ROWS;
+    else
+        m_FirstRow = 0;
+    if (m_InventoryScroll != nullptr)
+        m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_FirstRow, 0);
+}
+
 void CNNInventory::AdjustItemScroll(int rowCount, int focusIndex)
 {
     m_SelectedIndex = focusIndex;
@@ -3661,17 +3610,7 @@ void CNNInventory::AdjustItemScroll(int rowCount, int focusIndex)
             m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_FirstRow, 0);
     }
 
-    // No gap below the last row.
-    if (m_FirstRow != 0 &&
-        (unsigned)(m_FirstRow + NN_INVENTORY_ROWS) > (unsigned)rowCount)
-    {
-        if ((unsigned)rowCount > NN_INVENTORY_ROWS)
-            m_FirstRow = rowCount - NN_INVENTORY_ROWS;
-        else
-            m_FirstRow = 0;
-        if (m_InventoryScroll != nullptr)
-            m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_FirstRow, 0);
-    }
+    CloseScrollGap(rowCount);
 
     m_LastRowCount = rowCount;
 }

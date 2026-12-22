@@ -153,28 +153,18 @@ bool InventoryShipModel::AddItem(EquipDesc* desc, int count, bool playSound)
     return true;
 }
 
-// Only cargo must fit in the hold. A successful mount also changes the source descriptor.
-// Retail: 0x004c6530
-bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint, int count,
-                                    bool playSound)
+// Whether the hold has room for count units of desc, at least one; both volumes are truncated and
+// compared unsigned.
+bool InventoryShipModel::HasRoomFor(EquipDesc const& desc, int count) const
 {
-    if (desc == nullptr || ShipView == nullptr)
-        return false;
-
-    // Hold check: the volume is taken for at least one unit; both sides are truncated and
-    // compared unsigned.
-    bool noRoom = false;
-    int mount = count;
-    if (mount == 0)
-        mount = desc->Count;
     float volume = 0.0f;
-    if (desc->ArchID != 0)
+    if (desc.ArchID != 0)
     {
-        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc->ArchID);
+        Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
         if (arch != nullptr)
             volume = arch->Volume;
     }
-    int const units = mount < 1 ? 1 : mount;
+    int const units = count < 1 ? 1 : count;
     unsigned const need =
         (unsigned)(int)((double)units * volume);
     float capacity = 0.0f;
@@ -185,8 +175,33 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
         used = Loadout.GetCargoSpaceOccupied();
     }
     unsigned const free = (unsigned)(int)(capacity - used);
-    if (need > free)
-        noRoom = true;
+    return need <= free;
+}
+
+// Helpers local to this file.
+namespace
+{
+    // MountItem gives up: desc gets its count back, with the "insufficient_cargo_space" voice line.
+    void RefuseMount(EquipDesc* desc, int savedCount, bool playSound)
+    {
+        desc->SetCount(savedCount);
+        if (playSound)
+            NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, false);
+    }
+} // namespace
+
+// Only cargo must fit in the hold. A successful mount also changes the source descriptor.
+// Retail: 0x004c6530
+bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint, int count,
+                                    bool playSound)
+{
+    if (desc == nullptr || ShipView == nullptr)
+        return false;
+
+    int mount = count;
+    if (mount == 0)
+        mount = desc->Count;
+    bool const hasRoom = HasRoomFor(*desc, mount);
 
     int const saved = desc->Count;
     desc->SetCount(mount);
@@ -194,14 +209,9 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
     if (desc->IsInternal() && hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
     {
         // Cargo into the cargo bay.
-        if (noRoom)
+        if (!hasRoom)
         {
-            desc->SetCount(saved);
-            if (playSound)
-            {
-                // "insufficient_cargo_space" voice line.
-                NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, false);
-            }
+            RefuseMount(desc, saved, playSound);
             return false;
         }
         desc->SetEquipped(false);
@@ -217,13 +227,9 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
         if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
         {
             // Equipment into the cargo bay.
-            if (noRoom)
+            if (!hasRoom)
             {
-                desc->SetCount(saved);
-                if (playSound)
-                {
-                    NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, false);
-                }
+                RefuseMount(desc, saved, playSound);
                 return false;
             }
             desc->MakeInternal();
@@ -234,11 +240,7 @@ bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint
             // Onto a hardpoint; a missing hardpoint also plays the cargo-space line.
             if (summary.FindName(hardpoint->Value) == -1)
             {
-                desc->SetCount(saved);
-                if (playSound)
-                {
-                    NNVoiceEnqueue(g_NNInsufficientCargoSpaceID, false);
-                }
+                RefuseMount(desc, saved, playSound);
                 return false;
             }
             desc->SetHardpoint(*hardpoint);
@@ -372,6 +374,26 @@ namespace
         bool HasName;
         wchar_t Name[0x40];
     };
+
+    // Whether a is listed after b. Named items follow the others, by name; the others go usable
+    // before unusable, mission items before the rest, then by class and by archetype id.
+    bool IsListedAfter(InventorySortRecord const& a, InventorySortRecord const& b)
+    {
+        if (a.HasName != b.HasName)
+            return a.HasName;
+        if (a.HasName)
+            return _wcsicmp(a.Name, b.Name) > 0;
+        if (a.Usable != b.Usable)
+            return b.Usable;
+        if (a.Desc->Mission != b.Desc->Mission)
+            return b.Desc->Mission;
+
+        int const classA = a.Arch != nullptr ? (int)a.Arch->GetClassType() : 0;
+        int const classB = b.Arch != nullptr ? (int)b.Arch->GetClassType() : 0;
+        if (classA != classB)
+            return classA > classB;
+        return a.Desc->ArchID > b.Desc->ArchID;
+    }
 } // namespace
 
 // Sort named commodities last, alphabetically. Other items sort by usability first.
@@ -429,42 +451,7 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         {
             InventorySortRecord& a = records[(size_t)index];
             InventorySortRecord& b = records[(size_t)index + 1];
-            bool swap = false;
-            if (a.HasName)
-            {
-                if (!b.HasName)
-                    swap = true;
-                else if (_wcsicmp(a.Name, b.Name) > 0)
-                    swap = true;
-            }
-            else if (!b.HasName)
-            {
-                // Unusable ones last, then mission ones, then by class, then by archetype id
-                // (unsigned).
-                if (!a.Usable && b.Usable)
-                    swap = true;
-                else if (a.Usable == b.Usable)
-                {
-                    bool const missionA = a.Desc->Mission;
-                    bool const missionB = b.Desc->Mission;
-                    if (!missionA && missionB)
-                        swap = true;
-                    else if (missionA == missionB)
-                    {
-                        int classA = 0;
-                        int classB = 0;
-                        if (a.Arch != nullptr)
-                            classA = (int)a.Arch->GetClassType();
-                        if (b.Arch != nullptr)
-                            classB = (int)b.Arch->GetClassType();
-                        if (classA > classB)
-                            swap = true;
-                        else if (classA == classB && a.Desc->ArchID > b.Desc->ArchID)
-                            swap = true;
-                    }
-                }
-            }
-            if (!swap)
+            if (!IsListedAfter(a, b))
                 continue;
 
             InventorySortRecord const swapped = a;

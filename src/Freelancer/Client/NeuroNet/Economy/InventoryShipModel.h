@@ -59,6 +59,8 @@ struct InventoryShipModel
     bool DPConnect;            // LoadShip's flag for the view's LoadShip
 
 private:
+    bool HasRoomFor(EquipDesc const& desc, int count) const;
+
     InventoryShipModel(InventoryShipModel const&) = delete;
     InventoryShipModel& operator=(InventoryShipModel const&) = delete;
 };

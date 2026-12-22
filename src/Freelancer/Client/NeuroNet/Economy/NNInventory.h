@@ -18,6 +18,8 @@ struct CGoodInfo;
 class CShipViewControl;
 class CNNDealer;
 class CRichTextWin;
+class RenderDisplayList;
+namespace Archetype { struct CShipArchetype; }   // Common/Archetype.h
 
 // CNNDealer::TradeMode, NNInventoryOpenDealer's first argument: what the dealer trades.
 enum NNTradeMode : int
@@ -313,8 +315,12 @@ protected:
     CWinControl* m_TradeRouteText;       // "TradeRouteText" (CreateControls stores it)
     CWinControl* m_TradeRouteButton;     // "TradeRouteButton" (CreateControls stores it)
 
+    // Steps CNNDealer shares.
+    bool HardpointTakesItem(EquipDesc const& item, char const* hardpoint);
+    void CloseScrollGap(int rowCount);
+
 private:
-    // The steps of CreateControls, RefreshItemList and SetProperty.
+    // The steps of the longer methods.
     void CreateItemRow(int row, float const base[3], float priceX);
     void CreateJettisonControls(float const base[3]);
     struct ItemListState;
@@ -331,9 +337,28 @@ private:
     void SetItemMesh(unsigned row, CGoodInfo const* good, bool selected, bool transfer);
     void AdjustItemScroll(int rowCount, int focusIndex);
     void UpdateSelectionInfo(ItemListState const& rows, bool rebuilt);
+    void SendLoadout();
     void DropOnHardpoint(char const* name);
     void Open(void* resultArg, NNInventoryResultFn resultFn);
     void JettisonChosenQuantity();
+    void MoveDealerItem(EquipDesc* desc, Archetype::CShipArchetype const& shipArch);
+    bool AddPurchase(unsigned archID, int count);
+    int VisibleRow(int listIndex) const;
+    bool IsRowControl(int row, CWinControl const* control) const;
+    int UpdateCargoVolumeChange();
+    void DrawCargoBar();
+    void ShowCargoBarToolTip();
+    bool ShowItemToolTip(CWinControl* control);
+    void SetItemEquipped(EquipDesc* item, bool equipped);
+    void ToggleInternalItem(EquipDesc* item, bool state);
+    void ClearPartnerShownInfo();
+    void ShowSingleInfoCard(unsigned titleIDs);
+    void ShowInfoCardPanes();
+    void ShowTextInfoCard(unsigned ids);
+    void ShowShipPanes(Archetype::CShipArchetype const& shipArch);
+    void ShowEquipmentPanes(unsigned archID, RenderDisplayList const& info);
+    bool ShowsPrices() const;
+    void UpdateTradeRouteButton();
 
     CNNInventory(CNNInventory const&) = delete;
     CNNInventory& operator=(CNNInventory const&) = delete;
