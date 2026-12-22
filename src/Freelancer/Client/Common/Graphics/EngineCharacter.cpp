@@ -349,11 +349,8 @@ bool EngineCharacterBody::Build(Costume const& key)
     }
 
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
-    CMeshHolder* holder = &m_Accessories[0];
-    for (int index = 0; index < (int)key.AccessoryCount; ++index, ++holder)
+    for (int index = 0; index < (int)key.AccessoryCount && index < ACCESSORY_HOLDER_COUNT; ++index)
     {
-        if (index >= EngineCharacterBody::ACCESSORY_HOLDER_COUNT)
-            break;
         Accessory const* const found = descs->FindAccessory(key.AccessoryIDs[index]);
         if (found == nullptr)
             continue;
@@ -362,7 +359,7 @@ bool EngineCharacterBody::Build(Costume const& key)
         link.Mesh = CStrOrEmpty(found->Mesh);
         link.CharacterHardpoint = CStrOrEmpty(found->CharacterHardpoint);
         link.AccessoryHardpoint = CStrOrEmpty(found->AccessoryHardpoint);
-        holder->EngineInstance = link.Connect(GetRootBone());
+        m_Accessories[index].EngineInstance = link.Connect(GetRootBone());
 
         // Only the first material library is used.
         if (found->Materials.empty())
@@ -371,7 +368,7 @@ bool EngineCharacterBody::Build(Costume const& key)
         char const* const first = CStrOrEmpty(found->Materials.front());
         CacheString material;
         material.Value = StringAlloc(first, true);
-        holder->SetMaterials(material.Value, nullptr);
+        m_Accessories[index].SetMaterials(material.Value, nullptr);
     }
 
     return m_Deformable != nullptr;
@@ -436,16 +433,7 @@ EngineCharacterCache::EngineCharacterCache()
 // Retail: 0x004c9900
 EngineCharacterCache::~EngineCharacterCache()
 {
-    std::list<EngineCharacterCacheNode>::iterator it = m_Nodes.begin();
-    while (it != m_Nodes.end())
-    {
-        EngineCharacterBody* const body = it->Body;
-        if (body != nullptr)
-        {
-            delete body;
-        }
-        it = m_Nodes.erase(it);
-    }
+    DeleteAll();
 }
 
 // A costume whose load failed is kept too and gives null from then on.
@@ -462,50 +450,10 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
     }
 
     EngineCharacterCacheNode node;
-    node.CostumeKey.PartIDs[COSTUME_HEAD] = key.PartIDs[COSTUME_HEAD];
-    node.CostumeKey.PartIDs[COSTUME_BODY] = key.PartIDs[COSTUME_BODY];
-    node.CostumeKey.PartIDs[COSTUME_LEFT_HAND] = key.PartIDs[COSTUME_LEFT_HAND];
-    node.CostumeKey.PartIDs[COSTUME_RIGHT_HAND] = key.PartIDs[COSTUME_RIGHT_HAND];
-    node.CostumeKey.AccessoryCount = key.AccessoryCount;
-    for (unsigned index = 0; (int)index < (int)key.AccessoryCount;
-         ++index)
-        node.CostumeKey.AccessoryIDs[index] = key.AccessoryIDs[index];
+    node.CostumeKey.CopyFrom(&key);
 
     EngineCharacterBody* body = new EngineCharacterBody();
-    {
-        EngineCharacterBodyDesc desc(key);
-        body->m_Deformable = desc.CreateDeformable();
-    }
-
-    // More accessories than holders are possible with a mod's costume or in a packet; the rest is
-    // left out.
-    CostumeDescriptions const* const descs = GetCostumeDescriptions();
-    CMeshHolder* holder = &body->m_Accessories[0];
-    for (int index = 0; index < (int)key.AccessoryCount; ++index, ++holder)
-    {
-        if (index >= EngineCharacterBody::ACCESSORY_HOLDER_COUNT)
-            break;
-        Accessory const* const found = descs->FindAccessory(key.AccessoryIDs[index]);
-        if (found == nullptr)
-            continue;
-
-        EngineCharacterAccessoryLink link;
-        link.Mesh = CStrOrEmpty(found->Mesh);
-        link.CharacterHardpoint = CStrOrEmpty(found->CharacterHardpoint);
-        link.AccessoryHardpoint = CStrOrEmpty(found->AccessoryHardpoint);
-        holder->EngineInstance = link.Connect(body->GetRootBone());
-
-        // Only the first material library is used.
-        if (found->Materials.empty())
-            continue;
-
-        char const* const first = CStrOrEmpty(found->Materials.front());
-        CacheString material;
-        material.Value = StringAlloc(first, true);
-        holder->SetMaterials(material.Value, nullptr);
-    }
-
-    if (body->m_Deformable == nullptr)
+    if (!body->Build(key))
     {
         delete body;
         body = nullptr;

@@ -103,11 +103,10 @@ struct EngineCharacterBody
     void SetRootTransform(Transform const& rootTransform) { m_RootTransform = rootTransform; }
 
 private:
-    friend class EngineCharacterCache;
+    static const int ACCESSORY_HOLDER_COUNT = COSTUME_ACCESSORY_CAPACITY;
+    static const int PLAYBACK_SLOT_COUNT = 4;
 
     void* m_Deformable;                // from IDeformable
-    static const int ACCESSORY_HOLDER_COUNT = 4;
-    static const int PLAYBACK_SLOT_COUNT = 4;
     CMeshHolder m_Accessories[ACCESSORY_HOLDER_COUNT];
     FixedString<0x80> m_AnimNames[PLAYBACK_SLOT_COUNT];        // the animation in each slot
     int m_AnimIDs[PLAYBACK_SLOT_COUNT];                    // PLAYBACK_SLOT_FREE for a free slot
