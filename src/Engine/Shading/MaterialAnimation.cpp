@@ -51,7 +51,8 @@ void CImaInstance::UnlinkInstance()
 // Helpers local to this file.
 namespace
 {
-    // MAKeys has one record less than MADeltas, because the first step starts from 0.
+    // MAKeys has one record less than MADeltas, because the first step starts from 0. The pointer
+    // of a list that is shorter than MACount says stays null.
     // Retail: 0x06ec6a60
     void ParseMaKeys(IFileSystem* fs, MaKeyBlock* block)
     {
@@ -88,10 +89,10 @@ namespace
         {
             if (deltaCount == 0)
                 deltaCount = fs->GetSize(handle, 0) / sizeof(MaDelta);
-            const unsigned long deltaBytes = deltaCount * sizeof(MaDelta);
-            MaDelta* deltas = static_cast<MaDelta*>(operator new(deltaBytes));
-            if (deltas != nullptr)
+            if (fs->GetSize(handle, 0) / sizeof(MaDelta) >= deltaCount)
             {
+                const unsigned long deltaBytes = deltaCount * sizeof(MaDelta);
+                MaDelta* deltas = static_cast<MaDelta*>(operator new(deltaBytes));
                 block->Deltas = deltas;
                 fs->Read(handle, deltas, deltaBytes, &bytesRead, 0);
             }
@@ -108,14 +109,33 @@ namespace
 
         if (keyCount == 0)
             keyCount = fs->GetSize(handle, 0) / sizeof(MaKey);
-        const unsigned long keyBytes = keyCount * sizeof(MaKey);
-        MaKey* keys = static_cast<MaKey*>(operator new(keyBytes));
-        if (keys != nullptr)
+        if (fs->GetSize(handle, 0) / sizeof(MaKey) >= keyCount)
         {
+            const unsigned long keyBytes = keyCount * sizeof(MaKey);
+            MaKey* keys = static_cast<MaKey*>(operator new(keyBytes));
             block->Keys = keys;
             fs->Read(handle, keys, keyBytes, &bytesRead, 0);
         }
         fs->CloseFile(handle);
+    }
+
+    // In seconds. A shorter animation would take many steps in a frame.
+    constexpr float MIN_ANIMATION_LENGTH = 0.0001f;
+
+    // False without steps, when a step or its start values are missing, or when the animation takes
+    // no time.
+    bool IsAnimationUsable(const MaKeyBlock& block)
+    {
+        if (block.Count == 0 || block.Deltas == nullptr || (block.Count > 1 && block.Keys == nullptr))
+            return false;
+        float length = 0.0f;
+        for (unsigned long index = 0; index < block.Count; ++index)
+        {
+            if (!(block.Deltas[index].Duration >= 0.0f))
+                return false;
+            length += block.Deltas[index].Duration;
+        }
+        return length >= MIN_ANIMATION_LENGTH;
     }
 } // namespace
 
@@ -363,8 +383,18 @@ void* DACOM_API CMaterialAnimation::LoadAnimationGroup(IFileSystem* fileSystem)
             const Genresult result = fs->CreateInstance(
                 &desc, (void**)&childFs);
             if (result >= 0)
-            {
                 ParseMaKeys(childFs, data->KeyBlock());
+            if (result >= 0 && !IsAnimationUsable(*data->KeyBlock()))
+            {
+                char path[MAX_PATH] = {};
+                fs->GetFileSysPath(path, sizeof(path) - 1);
+                g_Fdump(FDUMP_WARNING,
+                        "%s(%d) : WARNING:General:%s: the material animation '%s' is incomplete and is "
+                        "skipped\n",
+                        __FILE__, __LINE__, path, childName);
+            }
+            else if (result >= 0)
+            {
                 if (group == nullptr)
                     group = new MatAnimLoadGroup();
                 StoreData(data->NameCRC, data);
