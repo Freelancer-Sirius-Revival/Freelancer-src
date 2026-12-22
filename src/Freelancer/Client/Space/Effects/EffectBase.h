@@ -1,7 +1,4 @@
-// The effect base class CEffectBase and the effect companion records.
-//
-// CBeamEffect, CParticleEffect and CCliEquipLight share the CEffectBase head. An
-// EffectCompanion bundles an effect (particle, beam or CCliEquipLight) with its light.
+// The base class of all effects: particle effects, beams and lights.
 //
 // Retail: freelancer.exe, Client\space\Effect.cpp.
 
@@ -16,17 +13,16 @@
 struct EffectArch;
 struct VisEffectArch;
 struct CSpaceCamera;
-struct CGameLight;   // Common/Graphics/GameLight.h
-struct ISoundSource; // SoundManager.h
-class CClientGameobj; // Space/Objects/GameObj.h
+struct CGameLight;
+struct ISoundSource;
+class CClientGameobj;
 
-// CEffectBase::EffectFlags.
+// CEffectBase::EffectFlags
 enum EffectFlag
 {
-    // CCliEquipLight: set by the owner's effect-list sweep (GameobjEffectList::Sweep), cleared
-    // by UpdateVisibility; IsAlive is this bit.
+    // Lights only: set by GameobjEffectList::Sweep, cleared by UpdateVisibility.
     EFFECT_FLAG_LIVE = 0x1,
-    EFFECT_FLAG_DEACTIVATED = 0x2  // the effect is dead: Start failed, the run time elapsed, or it was frozen to the world
+    EFFECT_FLAG_DEACTIVATED = 0x2  // has ended
 };
 
 struct CEffectBase
@@ -44,75 +40,57 @@ struct CEffectBase
     virtual bool TickDraw(float dt, CSpaceCamera* cam) = 0;
     virtual bool BuildGeometry(CSpaceCamera* cam) = 0;
     virtual ~CEffectBase();
-    // Effects of the size of CParticleEffect come from a pool, others from malloc. Null when there
-    // is no memory.
+    // Null without memory.
     static void* operator new(size_t size) noexcept;
     static void operator delete(void* memory, size_t size);
 
-    // The translation moved by dt times the frozen velocity (the bucket walk
-    // SpaceEffectsDrawFrame runs it while EngineIndex is -1).
+    // For an effect that has left its owner.
     void ApplyFrozenVelocity(float dt);
 
-    // The unlink-and-release: linked only;
-    // TypeLink.Owner = null, node out of the bucket, count--, then RefCount-- and, at <= 0,
-    // the deleting destructor. Defined in EffectTypeBucket.cpp.
+    // Can delete the effect.
     void UnlinkFromTypeListAndRelease();
 
     VisEffectArch* Vis;
 
-    unsigned char EffectFlags;     // bit0 live (light), bit1 deactivated
+    unsigned char EffectFlags;     // EffectFlag
 
-    float Priority;                // 1.0, or the type info's priority
+    float Priority;                // effects with a low priority are hidden first
     Transform LocalXform;
 
-    int EngineIndex;               // = -1
+    int EngineIndex;               // the engine instance, INVALID_INSTANCE_INDEX in the world
     BaseWatcher Watcher;
-    // The freeze stores the instance's velocity; added to the translation while EngineIndex
-    // is -1 (SpaceEffectsDrawFrame).
+    // Metres per second, for an effect that has left its owner.
     Vector FrozenVelocity;
-    unsigned RefCount;             // AddRef / Release
+    unsigned RefCount;
 
     unsigned EffectTypeID;
 
-    EffectTypeLink TypeLink;       // node of its type bucket's list
+    EffectTypeLink TypeLink;       // in the list of its type
 
-    // Detaches the effect from its engine instance and keeps it where it is. Nothing when
-    // EngineIndex is -1. When the watcher is empty: link into the type bucket if needed, then
-    // EffectFlags |= EFFECT_FLAG_DEACTIVATED (the original calls itself first and recurses
-    // without end). Otherwise: FrozenVelocity = the velocity of the instance's CObject, or
-    // zero; LocalXform = GetInstanceTransform(index) × local;
-    // EngineIndex = -1.
+    // Leaves the owner and stays in the world, with the speed of the owner. An effect whose owner
+    // is gone ends.
     void FreezeToWorld();
-    // The effect's own GetWorldPos (world position and radius), the camera's view transform
-    // applied, then the camera's ClassifySphere with the view-space centre and the radius:
-    // true when the class is SPHERE_STRADDLING or more (straddling or inside), a signed
-    // compare.
+    // True when a part of the effect is in view.
     bool InCameraView(CSpaceCamera* cam);
 
-    // The world transform (instance × local when watched and attached, else the local
-    // transform) copied into *out.
+    // At the owner while attached.
     void GetWorldTransform(Transform* out) const;
 
-    // The object the watcher holds, or null.
+    // Null without an owner.
     IObjRW* WatchedObject() const;
 
-    // Link the effect into g_EffectTypeBuckets[EffectTypeID] unless it is linked
-    // (TypeLink.Owner) or dead (EffectFlags bit 1); the link holds a reference (RefCount + 1).
-    // Defined in EffectTypeBucket.cpp.
+    // The list holds a reference. An effect that has ended is not linked.
     void LinkToTypeList();
 
-    // Points the owner watcher at owner's CWatchable (null stays null).
+    // Null is allowed.
     void SetOwner(CClientGameobj* owner);
 
 private:
-    // The body FreezeToWorld runs once the index is set and the watcher holds an object;
-    // CEffectBase::Kill and CParticleEffect::Kill run the same steps.
+    // Must have an instance and an owner.
     void BakeInstance();
 };
 
-// The effect companion every client object keeps its live effects in (filled by Init,
-// cleared by Clear): the effect's arch, its sound, the effect itself (a particle, a beam or a
-// CCliEquipLight) and its light.
+// An effect with its sound and its light.
 struct EffectCompanion
 {
     EffectArch* EffectArchetype;
@@ -120,16 +98,15 @@ struct EffectCompanion
     CEffectBase* Effect;
     CGameLight* Light;
 
-    // Borrow the archetype and take a reference to each supplied effect, sound and light.
+    // Holds a reference to all but the archetype. Null is allowed.
     void Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound, CGameLight* newLight);
-    // Releases the effect, the sound and the light, and clears the arch.
+    // Releases all of them.
     void Clear();
-    // The stop sequence of CliEffectCompanionArmStop, then Clear's.
+    // The effect and the sound end first.
     void StopAndClear();
 };
 
-// Client teardown: kill and release every live effect (EffectTypeListKillAll), release the
-// FLFxMeshFactory, clear g_EffectShapeDB, shrink both effect heaps.
+// When the client ends. All effects are gone afterwards.
 void EffectSystemShutdown();
 
 struct CSpaceCamera;

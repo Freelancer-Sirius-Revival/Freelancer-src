@@ -1,6 +1,4 @@
-// The tractor beam effect: construction, visibility test and the beam geometry draw.
-//
-// The class is declared in CliTractorBeam.h.
+// The picture of the tractor beam.
 //
 // Retail: freelancer.exe, the tractor beam effect (Client\space; no source path survives).
 
@@ -25,39 +23,33 @@
 #include <cstdlib>
 #include <vector>
 
-// Helpers local to this file.
 namespace
 {
     constexpr float BYTE_TO_UNIT = 1.0f / 255.0f;
 
-    // The tractor effect's type bucket, EFT_TRACTORBEAM.
     constexpr unsigned TRACTOR_BEAM_EFFECT_TYPE = EFT_TRACTORBEAM;
 
-    // The beam draw's constants.
     constexpr float LINE_JITTER_SCALE = 0.2f;
     constexpr float BEAM_WIDTH = 5.0f;
     constexpr float LOOT_RADIUS_SCALE = 0.2f;
     constexpr float END_JITTER = 0.5f;
     constexpr float SPARK_SPREAD_SCALE = 0.8f * PI_FLOAT;
     constexpr float SPARK_PULL_BACK = 0.3f;
-    // The sparks drawn where an arm meets the loot, and their width.
+    // Where a beam reaches the loot.
     constexpr int SPARKS_PER_ARM = 5;
     constexpr float SPARK_WIDTH = 1.0f;
-    // The drawn-arm count past which the draw stops; it is tested before each arm, so one more
-    // arm than this is drawn at most.
+    // Further beams are not drawn. The test runs before a beam, so there can be one more.
     constexpr int ARM_DRAW_LIMIT = 10;
 
-    // 1/RAND_MAX as a float.
     constexpr float RAND_UNIT = 1.0f / RAND_MAX;
 
-    // A random number between 0 and scale.
     // Retail: 0x0053ebe0
     float RandomScaled(float scale)
     {
         return (float)rand() * RAND_UNIT * scale;
     }
 
-    // The wrapper's equipment, used as the CETractor without a type test.
+    // The owner is always a tractor.
     CETractor* BeamTractor(CCliTractorBeam const* self)
     {
         return static_cast<CETractor*>(self->GetOwner()->GetEquip());
@@ -68,7 +60,7 @@ namespace
 float CCliTractorBeam::GetWorldPos(Vector* out)
 {
     CCliTractorBeam* const self = this;
-    // The source position; the radius is the arch's max_length.
+    // The radius is max_length.
     CETractor* const tractor = BeamTractor(self);
     Vector const source = tractor->GetSourcePos();
     *out = source;
@@ -82,7 +74,7 @@ bool CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
     return self->InCameraView(cam);
 }
 
-// Draw one beam per tracked arm and add five curved sparks when its tip passes the loot shell.
+// A beam to every piece of loot, with sparks when it reaches the loot.
 // Retail: 0x00512da0
 bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
 {
@@ -91,8 +83,6 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
     if (!tractor->IsFunctioning())
         return false;
 
-    // The line record's fixed fields. The rest of the record is value-initialised; each draw
-    // fills it.
     Vector const source = tractor->GetSourcePos();
     Win3DFuzzyLine line = {};
     line.Color.r = self->m_Color.r;
@@ -108,15 +98,13 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DApplyCamera(AsCamera(cam));
 
-    // The drawn-arm count is tested against ARM_DRAW_LIMIT before every arm.
     int drawn = 0;
     for (TractorArm const& arm : tractor->GetTractorArms())
     {
         if (drawn > ARM_DRAW_LIMIT)
             break;
 
-        // The watcher's target and the CLoot that holds it (GetTarget); either null skips the
-        // arm without counting it.
+        // The loot is gone.
         if (arm.TargetWatch.Target() == nullptr)
             continue;
         CLoot* const loot = arm.GetTarget();
@@ -128,43 +116,39 @@ bool CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
         Vector const lootPos = loot->GetPosition();
         Vector const toLoot = lootPos - source;
 
-        // reach = distance to the loot's shell (0.2 x its physical radius), excess = how far the
-        // tip is beyond it.
+        // The beam ends on a sphere around the loot. excess: how far it would go beyond.
         Vector radiusCentre;
         float const radius = loot->GetPhysicalRadiusR(radiusCentre) * LOOT_RADIUS_SCALE;
         float const reach = Length(toLoot) - radius;
         float const excess = Length(toTip) - reach;
 
-        // Past the shell the end stops on it.
+        // Trembles a little.
         Vector endPoint = excess > 0.0f ? source + Normalize(toLoot) * reach : tip;
         endPoint.x += RandomScaled(END_JITTER);
         endPoint.y += RandomScaled(END_JITTER);
 
-        // The straight beam, source -> end.
         line.Curved = false;
         line.Start = source;
         line.End = endPoint;
         line.Width = BEAM_WIDTH;
         Win3DDrawFuzzyLine(&line);
 
-        // The same excess test again for the sparks.
         if (excess > 0.0f)
         {
-            // The angle of the sparks to the beam grows with the excess.
+            // Wider the longer the beam holds the loot.
             float const spread = excess / radius * SPARK_SPREAD_SCALE;
             Matrix const look = LookMatrixYup(toLoot);
 
-            // The spark centre, 0.3f back along the beam from the loot.
             Vector const centre = lootPos - Normalize(toTip) * SPARK_PULL_BACK;
 
             for (int spark = 0; spark < SPARKS_PER_ARM; ++spark)
             {
-                // A direction on the cone about the look axis.
+                // On a cone around the beam.
                 float const theta = RandomScaled(TWO_PI_FLOAT);
                 Vector const local = RotateVector(
                     look, {cosf(theta) * sinf(spread), sinf(theta) * sinf(spread), cosf(spread)});
 
-                // The arc from the beam end to centre + local, bent about centre.
+                // A curve from the end of the beam around the loot.
                 line.End = centre + local;
                 line.Control = centre;
                 line.Start = endPoint;
@@ -197,7 +181,7 @@ bool CCliTractorBeam::Init(CClientEquip* owner)
 {
     this->m_Owner = owner;
 
-    // The tractor companion's colour bytes (no tests), scaled by 1/255.
+    // In bytes.
     unsigned char const* const color =
         static_cast<Archetype::CCliTractorArchetype const*>(owner->GetEquip()->EquipArch()->Companion)
             ->GetColor();
@@ -205,12 +189,11 @@ bool CCliTractorBeam::Init(CClientEquip* owner)
     m_Color.g = (float)color[1] * BYTE_TO_UNIT;
     m_Color.b = (float)color[2] * BYTE_TO_UNIT;
 
-    // The ShapeDB find FDUMPs a miss.
     m_LineShape = g_EffectShapeDB.Find("line");
     if (m_LineShape == nullptr)
         return false;
 
-    // The "bulb" record is only required.
+    // Only tested, not used.
     if (g_EffectShapeDB.Find("bulb") == nullptr)
         return false;
 

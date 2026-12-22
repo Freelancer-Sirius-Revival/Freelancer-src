@@ -1,7 +1,4 @@
-// The tractor beam effect, an effect of type EFT_TRACTORBEAM that draws the beam between a
-// tractor equipment item and its target.
-//
-// Built only by the tractor equipment-FX wrapper's activation.
+// The picture of the tractor beam from the ship to the loot.
 //
 // Retail: freelancer.exe, the tractor beam effect (Client\space; no source path survives).
 
@@ -23,13 +20,12 @@ struct CCliTractorBeam : CEffectBase
     bool BuildGeometry(CSpaceCamera* cam) override;
 
 private:
-    CClientEquip* m_Owner;   // the tractor's equipment-FX wrapper (Init)
-    ColorRGB m_Color;        // the tractor companion's colour bytes / 255
-    TexShape* m_LineShape;  // g_EffectShapeDB "line" record
+    CClientEquip* m_Owner;   // not owned
+    ColorRGB m_Color;        // 0 to 1
+    TexShape* m_LineShape;
 
 public:
-    // Owner, colour, "line" / "bulb" shapes (each a ShapeDB find, FDUMP on a miss, false when
-    // missing), then the type-bucket link (LinkToTypeList). True on success.
+    // False when a shape is missing.
     bool Init(CClientEquip* owner);
 
     CClientEquip* GetOwner() const { return m_Owner; }

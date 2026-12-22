@@ -1,14 +1,8 @@
-// The effect type table (EffectType and the [EffectType] rows) and the effect LOD screen-size
-// table.
-//
-// The type rows are an initialised table that [EffectType] sections overlay; the LOD table
-// starts at -1 and [EffectLOD] sections fill it.
-//
-// Retail: freelancer.exe, Client\Space\EffectTypes.cpp.
+// The effect types ([EffectType]) and the sizes on the screen at which effects fade ([EffectLOD]).
 
 #pragma once
 
-// The [EffectType] rows, in the order of g_EffectTypeTable.
+// The order of g_EffectTypeTable.
 enum EffectType : int
 {
     EFT_NONE = 0x0,
@@ -61,10 +55,9 @@ enum EffectType : int
     EFT_NUMTYPES = 0x2f,
 };
 
-constexpr int EFFECT_TYPE_COUNT = EFT_NUMTYPES; // EFT_NONE..EFT_FLASHLIGHT; EFT_NUMTYPES = unknown
+constexpr int EFFECT_TYPE_COUNT = EFT_NUMTYPES;
 
-// EffectTypeInfo::LODType, the [EffectType] lod_type names; each but EFT_LOD_NONE selects the
-// g_EffectLODTable row of the [EffectLOD] section of the same order.
+// lod_type of [EffectType] and type of [EffectLOD]. The index of the row in g_EffectLODTable.
 enum EffectLODType
 {
     EFT_LOD_NONE = 0,
@@ -76,67 +69,61 @@ enum EffectLODType
     EFT_LOD_SMALL_DISTANT
 };
 
-constexpr int EFFECT_LOD_TYPE_COUNT = EFT_LOD_SMALL_DISTANT + 1; // the names LoadEffectLODSection matches
-// The LOD table holds 8 rows, all starting at (-1, -1, -1); only rows 1..6 are ever filled by
-// LoadEffectLODSection.
+constexpr int EFFECT_LOD_TYPE_COUNT = EFT_LOD_SMALL_DISTANT + 1;
+// Rows 0 and 7 are not used.
 constexpr int EFFECT_LOD_TABLE_ROWS = 8;
 
 struct EffectTypeInfo
 {
-    char const* Nickname;     // "EFT_*"
+    char const* Nickname;
     float Priority;
     float GenericPriority;
-    EffectLODType LODType;    // index into EFT_LOD_* / EffectLOD row
+    EffectLODType LODType;    // lod_type
     float Radius;
-    bool VisibilityOffscreen; // EXIST_OFFSCREEN
-    bool UpdateOffscreen;     // UPDATE_OFFSCREEN
-    float RunTime;            // <0 → EffectArch flags bit0
+    bool VisibilityOffscreen;
+    bool UpdateOffscreen;
+    float RunTime;            // run_time in seconds; negative: until it is ended
     float PbubbleNear;
     float PbubbleFar;
 };
 
-// The EffectTypeInfo::RunTime of a type without a run time: its effects run until killed and its
-// archetypes loop (any negative value does).
+// Effects of such a type run until they are ended, and their archetypes loop.
 constexpr float EFFECT_RUN_TIME_UNLIMITED = -1.0f;
 
 struct ICamera;
 
-// One EffectLOD row: max_lod_screen_size / min_lod_screen_size / min_screen_size.
 struct EffectLODSizes
 {
     float MaxLODScreenSize;
     float MinLODScreenSize;
     float MinScreenSize;
 
-    // Screen size = radius / distance * ZNear * XScaleOverNear; at or below min_screen_size
-    // -> *outBlend = 0, false; else the blend (size - min_lod) / (max_lod - min_lod) clamped to
-    // [0, 1], true. A distance below 1e-5 gives 1.0 without asking the camera.
+    // False when the effect is too small on the screen to be drawn. outBlend: 0 at MinLODScreenSize
+    // to 1 at MaxLODScreenSize.
     bool RowBlend(ICamera* cam, float distance, float radius, float* outBlend) const;
 };
 
 extern EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT];
 
-// Factor on both pbubble distances of every effect type where the particle and beam effects
-// test them ([Effects] distance_scale of decomp_extended.ini, default 15).
+// [Effects] distance_scale of decomp_extended.ini: a factor for the pbubble distances of particle
+// and beam effects.
 extern float g_EffectDistanceScale;
 extern EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS];
 
-// Name → index; returns EFFECT_TYPE_COUNT if unknown.
+// EFFECT_TYPE_COUNT for an unknown name.
 int EffectTypeIndexFromName(char const* nickname);
 
-// Index → row, no range test. It never returns null.
+// index must be valid.
 EffectTypeInfo* EffectTypeInfoByIndex(int index);
 
-// The perf level is at or below the type's Priority. No range test on index.
+// False when the effects option leaves out this type. index must be valid.
 bool EffectTypeWithinPerf(int index);
 
-// Parse one [EffectType] section into g_EffectTypeTable.
+// Reads one [EffectType] section.
 bool LoadEffectTypeSection(class INIReader* reader);
 
-// Parse one [EffectLOD] section into g_EffectLODTable.
+// Reads one [EffectLOD] section.
 bool LoadEffectLODSection(class INIReader* reader);
 
-// The type's lod_type 1..6 selects the g_EffectLODTable row for RowBlend with the type's
-// radius; any other type (or no row) gives *outBlend = 1.0, true.
+// EffectLODSizes::RowBlend for the type. Always true with 1 for a type without lod_type.
 bool EffectTypeLODBlend(int typeIndex, ICamera* cam, float distance, float* outBlend);
-

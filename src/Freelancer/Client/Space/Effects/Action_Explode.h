@@ -1,12 +1,8 @@
-// Action_Explode: the IAction a game object's action list runs while its [Explosion] archetype
-// plays out (effects on their delays, the innards debris, the death, the shatter into Debris
-// game objects), plus the impulse and camera flash it applies when it starts.
+// The action of an exploding game object, from [Explosion].
 //
 // Retail: freelancer.exe, Client\space\explosion.cpp.
 
 #pragma once
-
-// ExplosionArchAddRef / ExplosionArchRelease live in GameObj.cpp.
 
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
@@ -16,60 +12,51 @@
 #include <vector>
 
 class CClientGameobj;
-enum class ClientGameobjKind : int; // GameObj.h
+enum class ClientGameobjKind : int;
 struct CObject;
 struct DebrisArch;
-namespace Archetype { struct ExplosionDebrisType; }  // Explosion.h
+namespace Archetype { struct ExplosionDebrisType; }
 
-class CAction_Explode : public IAction  // retail: Action_Explode
+class CAction_Explode : public IAction
 {
 public:
-    // A new action: the fields, the lifetime roll, the impulse on the player and on every
-    // Debris and dynamic asteroid Gameobj, the damage flash on the player's HUD, then
-    // Update(0). Called by the explode code of game objects, debris and equipped objects.
+    // Starts the explosion: pushes the objects around it, flashes the damage indicator and starts
+    // the first effects.
     static CAction_Explode* Create(Archetype::Explosion* arch, CClientGameobj* gameobj,
                                   Vector const* pos);
 
-    // False once the explosion is over (the action list drops it).
+    // False when the explosion is over.
     bool Update(float dt) override;
-    // Nothing beyond IAction's destructor.
     ~CAction_Explode() override;
 
 private:
-    // The fields and the lifetime roll of Create().
     CAction_Explode(Archetype::Explosion* arch, CClientGameobj* gameobj, Vector const& pos);
 
-    // The two tick tests Update() uses (see the .cpp): the lifetime ran out
-    // during this tick; a delay (>= 0: from the start; < 0 or NaN: the lifetime running out)
-    // was reached during this tick.
+    // A negative delay means the end of the lifetime.
     bool LifetimeEndedThisTick() const;
     bool DelayReachedThisTick(float delay) const;
 
-    // Push the target's object away from m_Pos when its centre of mass is
-    // inside the explosion radius.
+    // Only when the centre of mass is inside the radius.
     void ApplyImpulse(CClientGameobj* target);
-    // Create()'s steps: the impulse on every object it reaches, and the HUD flash.
+    // The steps of Create.
     void ApplyImpulses();
     void ApplyImpulseToKind(ClientGameobjKind kind);
     void FlashDamageIndicator() const;
-    // Split the Gameobj's engine instance tree into pieces and fly each one off
-    // as a Debris gameobj (PROCESS_SHATTER).
+    // PROCESS_SHATTER: breaks the object into debris.
     void Shatter();
-    // Collect the pieces of instance's subtree, at most maxPieces.
+    // instance and everything below it.
     void CollectChildPieces(long instance, int maxPieces, std::vector<CObject*>& pieces);
-    // Throw innards_debris_num Debris gameobjs out of the Gameobj.
+    // innards_debris_num pieces.
     void SpawnInnardsDebris();
 
     Archetype::Explosion* m_Arch;
     CClientGameobj* m_Gameobj;
     Vector m_Pos;
-    // A random value between m_Arch->Lifetime and m_Arch->LifetimeMax.
+    // Seconds, a random value between the lifetimes of the archetype.
     float m_Lifetime;
-    float m_Elapsed;                // EXPLODE_NOT_UPDATED until the first update
-    float m_PrevElapsed;            // EXPLODE_NOT_UPDATED until the second update
+    float m_Elapsed;                // seconds; EXPLODE_NOT_UPDATED before the first update
+    float m_PrevElapsed;            // one update earlier
 };
 
-// A debris_type drawn by weight (rand()/(RAND_MAX + 1) against the running sum of the
-// counts), looked up in the [Debris] table; the default record (GetDefaultDebrisArch) when the
-// draw falls past the end or the name is not in the table (FDUMP warning).
+// By weight. An unknown name gives the default debris with a warning.
 DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> const* types);

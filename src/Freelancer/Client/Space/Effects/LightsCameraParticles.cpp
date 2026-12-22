@@ -1,9 +1,4 @@
-// Creation, destruction and camera-relative drawing of the Alchemy particle effect that a
-// LightsCamera holder keeps.
-//
-// The holder is described in LightsCameraParticles.h.
-//
-// Retail: freelancer.exe, Client\supt\LightsCamera.cpp.
+// A particle effect in a scene.
 
 #include "LightsCameraParticles.h"
 
@@ -14,7 +9,6 @@
 #include "Common/MiscUtil.h"
 #include "Common/Graphics/VisEffectArch.h"
 
-// Attach the effect under the Alchemy root and retain its visual archetype until Destroy.
 // Retail: 0x00557360
 bool LightsCameraParticles::Create(VisEffectArch* vis)
 {
@@ -63,7 +57,6 @@ void LightsCameraParticles::Destroy()
     m_Vis = nullptr;
 }
 
-// The transform pointer GetTransform returns is not read.
 // Retail: 0x005574d0
 void LightsCameraParticles::Draw(ICamera* camera)
 {

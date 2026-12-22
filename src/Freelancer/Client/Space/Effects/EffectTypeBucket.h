@@ -1,10 +1,5 @@
-// The live per-type effect instance lists, walked by the effect draw frame
-// (SpaceEffectsDrawFrame).
-//
-// Filled by CEffectBase::LinkToTypeList when an effect instance activates, not by the
-// [EffectType] ini data. A live effect is linked with CEffectBase::LinkToTypeList so the
-// bucket walk sees it, through its TypeLink; its EffectTypeID must be in
-// [0, EFFECT_TYPE_COUNT).
+// The lists of the live effects, one for every type. SpaceEffectsDrawFrame updates and draws them.
+// An effect is linked with CEffectBase::LinkToTypeList; its EffectTypeID must be valid.
 //
 // Retail: freelancer.exe, Client\space\Effect.cpp.
 
@@ -14,28 +9,24 @@
 
 struct CEffectBase;
 
-// A bucket node: an effect's TypeLink. The bucket's head and tail and the node links point at
-// this node, not at the effect.
+// The place of an effect in its list. Part of the effect.
 struct EffectTypeLink
 {
-    EffectTypeLink* Prev;  // the previous node, null at the head
-    EffectTypeLink* Next;  // the next node, null at the tail
-    CEffectBase* Owner;    // the effect itself while linked
+    EffectTypeLink* Prev;
+    EffectTypeLink* Next;
+    CEffectBase* Owner;    // null while the effect is not linked
 };
 
-// One bucket: count, head and tail.
 struct EffectTypeBucket
 {
     int Count;
-    EffectTypeLink* Head;   // an effect's TypeLink
+    EffectTypeLink* Head;
     EffectTypeLink* Tail;
 
-    // Prepend node (an effect's TypeLink) into the bucket.
     void PushFront(EffectTypeLink* node);
 };
 
-// One bucket per effect type; the startup clear and the teardown walk cover exactly this many.
 extern EffectTypeBucket g_EffectTypeBuckets[EFFECT_TYPE_COUNT];
 
-// Every live effect in every bucket: Kill, then unlink-and-release.
+// Ends and unlinks all effects.
 void EffectTypeListKillAll();

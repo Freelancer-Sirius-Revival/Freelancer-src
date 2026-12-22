@@ -1,9 +1,4 @@
-// The equipment-visual set: attach, detach and populate the engine instances for the equipment
-// on a ship's hardpoints, and run its flash lights.
-//
-// The class is declared in EquipVisualSet.h.
-//
-// Retail: freelancer.exe (class name unknown).
+// The models and flash lights of the equipment on the hardpoints of a ship.
 
 #include "EquipVisualSet.h"
 
@@ -20,10 +15,9 @@
 #include <stdint.h>
 #include <string.h>
 
-// Variables local to this file.
 namespace
 {
-    // The archetype ids FindEquipment has reported.
+    // Logged by FindEquipment.
     std::set<unsigned> s_ReportedMissingEquipment;
 } // namespace
 
@@ -89,14 +83,12 @@ Archetype::CEquipmentArchetype* EquipVisualSet::FindEquipment(unsigned archID,
     return nullptr;
 }
 
-// Mount the good of the equipment on the hardpoint when it has a visual.
 // Retail: 0x00457fe0
 bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip)
 {
     if (m_Instances[hpIndex] != INVALID_INSTANCE_INDEX)
         return false;
 
-    // An archetype the client does not have mounts nothing, as a good without a visual.
     if (equip == nullptr)
         return false;
 
@@ -116,7 +108,7 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     char const* const hpChild = good->HPChild.Value;
     if (hpChild != nullptr)
     {
-        // The attachment's HPChild hardpoint is connected to the ship's hardpoint.
+        // The hardpoint HPChild of the model is connected to the ship's hardpoint.
         NameKey childKey;
         childKey.Name = hpChild;
         childKey.CRC = DACOM_CRC::GetCRC32(hpChild);
@@ -129,9 +121,8 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
         return true;
     }
 
-    // A fixed joint (type 0) at the hardpoint's position and orientation. The payload is the
-    // engine's full joint block (EngBase copies all of it): the type, the child position and
-    // the orientation are written, the parent position and the tail are zeroed.
+    // A fixed joint at the place of the hardpoint. The engine copies the whole block, so all of it
+    // must be set.
     EngineJointBlock joint;
     memset(&joint, 0, sizeof(joint));
     HardpointInfo const& info = m_Summary->GetInfo(hpIndex);
@@ -178,8 +169,7 @@ void EquipVisualSet::AddFlashLights(EquipDescList const* list)
         int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
         if (hpIndex == -1)
             continue;
-        // Always-on lights only (A_CLASS_LIGHT). An archetype the client does not have is
-        // skipped; AttachAll has logged it.
+        // AttachAll has logged a missing archetype.
         if (equip == nullptr)
             continue;
         Archetype::ICliObj* const companion = equip->Companion;

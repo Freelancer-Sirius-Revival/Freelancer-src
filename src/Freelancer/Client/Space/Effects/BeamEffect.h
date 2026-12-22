@@ -1,8 +1,4 @@
-// The beam effect: a laser beam drawn as camera-facing cross-billboard geometry.
-//
-// Declares the beam archetype (BeamEffectArch, read from the effect ini) and CBeamEffect. The
-// geometry goes into g_EffectVertexBatch (EffectVertexBatch.h); the texture nickname is
-// "code_beam".
+// The picture of a laser shot, from the sections [BeamSpear] and [BeamBolt].
 //
 // Retail: freelancer.exe, Client\space\Effect.cpp (class BeamEffect).
 
@@ -16,35 +12,34 @@
 
 class INIReader;
 
-// The beam archetype that CBeamEffect::m_Arch points to, one per BeamSpear / BeamBolt section
-// of the effect ini. Each member names its INI key.
+// A section [BeamSpear] or [BeamBolt].
 struct BeamEffectArch
 {
-    // The section a beam comes from, which picks its geometry builder.
+    // The section, which decides about the shape.
     enum SegmentModeType : int
     {
-        SEGMENT_SPEAR = 0,     // [BeamSpear]: a single segment
-        SEGMENT_BOLT = 1,      // [BeamBolt]: several segments
+        SEGMENT_SPEAR = 0,     // a cross with a head
+        SEGMENT_BOLT = 1,      // a tube with a head
     };
 
-    // UVModeV, the head_texture value: "ball", else the star.
+    // head_texture
     enum HeadTexture : int
     {
         HEAD_TEXTURE_STAR = 0,
         HEAD_TEXTURE_BALL = 1,
     };
 
-    // UVModeU, the trail_texture value: "thin", else the wide trail.
+    // trail_texture
     enum TrailTexture : int
     {
         TRAIL_TEXTURE_WIDE = 0,
         TRAIL_TEXTURE_THIN = 1,
     };
 
-    char* Nickname;            // StringAlloc'd
+    char* Nickname;            // from StringAlloc
     SegmentModeType SegmentMode;
-    HeadTexture UVModeV;       // head_texture: ball → head V∈{0,.5}, else {.5,1}
-    TrailTexture UVModeU;      // trail_texture: thin → trail V∈{0,.45}, else {.55,1}
+    HeadTexture UVModeV;       // head_texture
+    TrailTexture UVModeU;      // trail_texture
     ColorRGB ColorCore;        // tip_color
     ColorRGB ColorMid;         // tail_color
     ColorRGB ColorOuter;       // core_color
@@ -57,30 +52,29 @@ struct BeamEffectArch
     float Radius1;             // tail_length
     float RadiusMid;           // core_length
     float RadiusNear;          // core_width
-    float SecCoreWidth;        // sec_core_width (clamped for BeamBolt)
+    float SecCoreWidth;        // sec_core_width
     float RadiusTip;           // head_width
     float RadiusNearAlt;       // flash_size
 
-    // Default TrailAppearance / BeamEffectArch (all 1.0f).
+    // All numbers 1.
     void InitDefaults();
-    // Clamp lengths vs core_width and brightness to [0.01, 1].
+    // The lengths are at least core_width, the brightness is between 0.01 and 1.
     void Clamp();
-    // One INI value into an open BeamSpear/Bolt arch.
+    // False for an unknown key.
     bool ParseValue(INIReader* reader);
 };
 
-// The bits of CBeamEffect::m_BeamFlags.
+// CBeamEffect::m_BeamFlags
 enum BeamEffectFlag
 {
-    BEAM_FLAG_VISIBLE = 0x1,     // frustum / pbubble visibility (UpdateVisibility)
-    BEAM_FLAG_HIT = 0x2,         // CBeamEffect::SetHitFlags hit
-    BEAM_FLAG_HIT_PLAYER = 0x4,   // CBeamEffect::SetHitFlags hitPlayer
-    BEAM_FLAG_USE_LOOK_DIR = 0x8   // the projectile effect's use-look-dir flag
+    BEAM_FLAG_VISIBLE = 0x1,
+    BEAM_FLAG_HIT = 0x2,         // the shot hit something
+    BEAM_FLAG_HIT_PLAYER = 0x4,   // the shot hit the player
+    BEAM_FLAG_USE_LOOK_DIR = 0x8   // a shot of the player
 };
 
 struct CBeamEffect : CEffectBase
 {
-    // Increments g_BeamEffectLiveCount.
     explicit CBeamEffect(unsigned typeID);
     bool Start(EffectArch* effectArch) override;
     void Kill() override;
@@ -92,27 +86,25 @@ struct CBeamEffect : CEffectBase
     ~CBeamEffect() override;
 
 private:
-    BeamEffectArch* m_Arch;         // from EffectArch.VisBeam
-    // BeamEffectFlag bits: visible, hit, hit the player, use look dir.
+    BeamEffectArch* m_Arch;         // not owned
+    // BeamEffectFlag
     unsigned char m_BeamFlags;
-    float m_CullRadius;              // = 50.0; GetWorldPos hands it out as the sphere radius
-    float m_Age;                     // = -1.0; restarts at 0, then grows by dt per tick
-    float m_FadeTimeLeft;            // = -1.0 (none); the kill sets 0.3, intensity / 0.3
-    float m_ExtendTime;              // = 0.1; the beam reaches full length at m_Age == this
+    float m_CullRadius;              // metres, for the visibility test
+    float m_Age;                     // seconds, BEAM_AGE_NOT_STARTED before the first tick
+    float m_FadeTimeLeft;            // seconds, BEAM_NO_FADE while the beam does not end
+    float m_ExtendTime;              // seconds until the beam has its full length
 
 public:
-    // Single-segment cross-billboard builder.
+    // [BeamSpear]. t: 0 to 1, how far the beam has grown.
     void BuildSingleSegment(Transform const* worldXform, float t, float intensity);
 
-    // Multi-segment builder.
+    // [BeamBolt]. t: 0 to 1, how far the beam has grown.
     void BuildMultiSegment(Transform const* worldXform, float t, float intensity);
 
     void SetProgressFromSpeed(float speed);
 
-    // m_BeamFlags bit 1 = hit, bit 2 = hitPlayer (the other bits kept).
     void SetHitFlags(bool hit, bool hitPlayer);
 
-    // m_BeamFlags bit 3 = useLookDir (the other bits kept).
     void SetUseLookDir(bool useLookDir)
     {
         if (useLookDir)
@@ -122,10 +114,10 @@ public:
     }
 };
 
-struct EffectArch; // VisEffectArch.h
-struct CSpaceCamera; // SpaceCamera.h
+struct EffectArch;
+struct CSpaceCamera;
 
 extern int g_BeamEffectLiveCount;
-// Borrowed from g_EffectShapeDB on the first successful "code_beam" lookup.
+// Null until the first beam.
 struct TexShape;
 extern TexShape const* g_BeamEffectTexture;

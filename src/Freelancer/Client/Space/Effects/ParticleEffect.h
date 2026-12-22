@@ -1,7 +1,5 @@
-// Declarations of the particle effect family: CParticleEffect and its cruise, jump and tunnel
-// variants, CCameraParticles, and the effect factories.
-//
-// Retail: freelancer.exe, Client\space\Effect.cpp and Client\Space\createeffect.h.
+// The particle effects of space (CParticleEffect and its variants), the white flash
+// CCameraParticles, and the factories that create an effect with its sound and light.
 
 #pragma once
 
@@ -15,24 +13,23 @@
 
 #include <cstddef>
 
-struct CGameLight; // GameLight.h
-class CClientGameobj; // Objects/GameObj.h
+struct CGameLight;
+class CClientGameobj;
 
-// The bits of CParticleEffect::m_ParticleFlags.
+// CParticleEffect::m_ParticleFlags.
 enum ParticleEffectFlag
 {
-    PARTICLE_FLAG_VISIBLE = 0x1,   // the result of UpdateVisibility
-    // The alchemy effect exists (FxNode / FxEffect), made by CreateAlchemyNodes.
+    PARTICLE_FLAG_VISIBLE = 0x1,   // in this frame
+    // CreateAlchemyNodes has worked.
     PARTICLE_FLAG_FX_CREATED = 0x4,
-    PARTICLE_FLAG_ARCH_REF = 0x8,   // holds a reference on the VisEffect archetype; the destructor releases it
-    PARTICLE_FLAG_STARTED = 0x10   // Start succeeded (the effect runs)
+    PARTICLE_FLAG_ARCH_REF = 0x8,   // holds a reference to Vis
+    PARTICLE_FLAG_STARTED = 0x10   // Start has worked
 };
 
-// An alchemy particle effect: an FxNode with its IFxEffect, run for the type's run time and
-// culled by distance, field and level of detail.
+// A particle effect of Alchemy. It ends after the run time of its effect type.
 struct CParticleEffect : CEffectBase
 {
-    // typeID is the initial EffectTypeID (0 from the factory).
+    // 0: Start takes the effect type of the archetype.
     explicit CParticleEffect(unsigned typeID);
     bool Start(EffectArch* effectArch) override;
     void Kill() override;
@@ -53,30 +50,29 @@ protected:
 private:
     IDAComponent* m_FXNode;
 
-    // A step of UpdateVisibility().
+    // A step of UpdateVisibility.
     bool HiddenWithWatchedObject(ICamera* camera) const;
 
 protected:
-    float m_Radius;              // from EffectTypeInfo.Radius
+    float m_Radius;              // metres
 
 private:
-    float m_RunTime;               // from EffectTypeInfo.RunTime
+    float m_RunTime;               // seconds that are left; negative: until Kill
 
 protected:
-    unsigned char m_ParticleFlags;   // ParticleEffectFlag bits
-    // 1.0 at construction; the ALCHEMY_LOD level (EffectTypeLODBlend), handed to SetLOD each tick.
+    unsigned char m_ParticleFlags;   // ParticleEffectFlag
+    // The level of detail, 0 to 1.
     float m_LOD;
 
 public:
-    // Destroy and release the IFxEffect, detach and release the FxNode.
+    // Releases the effect and its node.
     void CleanupAlchemy();
 
-    // CreateInstance FxNode + LoadALE + CreateEffect + AttachNode(root).
+    // Creates the effect when it does not exist yet. False when it cannot be created.
     bool CreateAlchemyNodes();
 };
 
-// NPC cruise exhaust: a particle effect with a scale of its own. The radius, intensity and
-// visibility overrides use the scale.
+// The exhaust of the ships of others. It fades out when it is hidden.
 struct CParticleEffectCruise : CParticleEffect
 {
     CParticleEffectCruise();
@@ -85,18 +81,18 @@ struct CParticleEffectCruise : CParticleEffect
     bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
 
 private:
-    float m_CruiseScale;         // 1.0f at construction; SetIntensity stores it
+    float m_CruiseScale;         // the last intensity
 };
 
-// The particle of the jump-effect factory. It raises its visibility bit and is never culled.
+// The effect of a jump. It is always visible.
 struct CJumpParticleEffect : CParticleEffect
 {
     CJumpParticleEffect() : CParticleEffect(EFT_JUMP_EFFECTS) {}
     bool UpdateVisibility(float dt, CSpaceCamera* cam) override;
 };
 
-// The particle of the tunnel factory, visible only to a first-person, third-person or turret
-// camera. It follows the camera's position before the particle tick.
+// The tunnel around the player's ship in a trade lane. It stays at the camera and is only visible
+// in the cockpit, chase and turret views.
 struct CParticleTunnel : CParticleEffect
 {
     CParticleTunnel() : CParticleEffect(0) {}
@@ -106,9 +102,8 @@ struct CParticleTunnel : CParticleEffect
 
 struct CSpaceCamera;
 
-// The particle of the camera-particles factory. No Alchemy: it is a white screen flash. Start
-// fades the screen out to white when the listener camera is near the effect; the draw tick
-// counts the timer down, fades back in and kills the effect.
+// A white flash over the whole screen, without particles. Farther than 3000 metres from the camera
+// there is none.
 struct CCameraParticles : CEffectBase
 {
     CCameraParticles();
@@ -120,54 +115,45 @@ struct CCameraParticles : CEffectBase
     bool BuildGeometry(CSpaceCamera* cam) override { return true; }
 
 private:
-    float m_Timer;                   // constructor: twice the fade time (0.4f + 0.4f)
-    bool m_StartOpaque;              // constructor true; Start: distance factor <= 0.0f
-    CSpaceCamera* m_Camera;          // constructor null; Start: the listener camera
+    float m_Timer;                   // seconds until the screen fades back
+    bool m_StartOpaque;              // the camera is within 2000 metres
+    CSpaceCamera* m_Camera;          // null: no camera in space at Start
 };
 
-// Whether the companion is alive: a particle not deactivated, an active sound, or a light
-// without animation keys.
+// The effect, the sound or the light still runs. A light without an animation runs until it is
+// released.
 bool CreateEffectCompanionAlive(EffectCompanion const* companion);
 
-// The createeffect one-shot (particle, sound and light) on CLI_EFFECT_FACTORY_STANDARD. A
-// non-null listOwner gets the companion inserted into its effect list.
+// Starts effect, sound and light at a part of listOwner, which keeps them in its effect list.
+// listOwner can be null. companionOut can be null.
 bool CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* listOwner,
                             int engineIndex, Transform const* localXform,
                             EffectCompanion* companionOut);
 
 struct CCliEffectFactory;
 
-// The effect factories the one-shot creators are called on: objects holding only a vtable,
-// whose three slots make the particle, the sound and the light. The particle slot is the
-// generic CEffectBase* slot: the one-shot
-// creators touch the object only through the shared head, so a CCameraParticles goes through
-// it as well.
+// The factories differ in the class of the particle effect.
 struct ISoundSource;
-struct IDString; // FLIDMaker.h
+struct IDString;
 struct CCliEffectFactory
 {
     virtual CEffectBase* CreateParticle() const = 0;
     virtual ISoundSource* CreateSound() const = 0;
     virtual CGameLight* CreateLight() const = 0;
 
-    // CliCreateEffectOneShot with its factory explicit.
+    // Like CliCreateEffectOneShot.
     bool CreateEffectOneShotOn(EffectArch* effectArch, CClientGameobj* listOwner, int engineIndex,
                                Transform const* localXform, EffectCompanion* companionOut) const;
 
-    // The world-space one-shot (no list owner, no list insert). Copies localXform into the
-    // particle's LocalXform and the light's local transform (or CEngineLight::SetTransform when
-    // the light has no engine index); velocity goes to the particle's FrozenVelocity, the
-    // sound's SetVelocity and the light's free-motion offset. companionOut may be null
-    // (tradelane player leave/approach).
+    // Starts effect, sound and light at a place in the world, moving with velocity. companionOut
+    // can be null.
     bool CreateEffectWorldOneShotOn(EffectArch* effectArch, Transform const* localXform,
                                     Vector const* velocity, EffectCompanion* companionOut) const;
 
-    // An empty id gives false, else CreateEffectOneShotOn on this factory with
-    // FindEffectArch(id).
+    // False for an empty id.
     bool CreateEffectFromID(IDString const* id, CClientGameobj* listOwner, int engineIndex,
                             Transform const* xform, EffectCompanion* companionOut) const;
-    // The world-space twin of CreateEffectFromID: CreateEffectWorldOneShotOn with
-    // FindEffectArch(id).
+    // False for an empty id.
     bool CreateWorldEffectFromID(IDString const* id, Transform const* xform,
                                  Vector const* velocity, EffectCompanion* companionOut) const;
 
@@ -209,8 +195,6 @@ extern CJumpCliEffectFactory const CLI_EFFECT_FACTORY_JUMP;
 extern CCameraCliEffectFactory const CLI_EFFECT_FACTORY_CAMERA_PARTICLES;
 extern CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
 
-// CreateEffectWorldOneShotOn on CLI_EFFECT_FACTORY_STANDARD (the explosion's factory, among others).
-// Camera particles go through CCliEffectFactory::CreateEffectWorldOneShotOn with
-// CLI_EFFECT_FACTORY_CAMERA_PARTICLES.
+// CreateEffectWorldOneShotOn with CLI_EFFECT_FACTORY_STANDARD.
 bool CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localXform,
                                  Vector const* velocity, EffectCompanion* companionOut);

@@ -1,8 +1,4 @@
-// The growable vertex and index batch the effect draw code fills, and its flush to the renderer.
-//
-// The batch is declared in EffectVertexBatch.h.
-//
-// Retail: freelancer.exe, Client\space\Effect.cpp.
+// The vertices and indices of the effects of one frame, and how they are drawn.
 
 #include "EffectVertexBatch.h"
 
@@ -10,7 +6,7 @@
 #include "BeamEffect.h"
 #include "Common/Csys.h"
 #include "Common/CmnMisc.h"
-#include "Common/Fuse.h" // extern template of std::vector<unsigned short>, which Common.dll exports
+#include "Common/Fuse.h" // before any use of std::vector<unsigned short>, which Common.dll exports
 #include "Shading/Shading.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "X86Math/X86Math.h"
@@ -19,12 +15,11 @@
 
 EffectVertexBatch g_EffectVertexBatch;
 
-// Types and helpers local to this file.
 namespace
 {
     constexpr unsigned EFFECT_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
 
-    // SetTextureStageState stage 0: (type, value) pairs, ended by a 0 type.
+    // Pairs of a type and a value, up to a type of 0.
     int const TSS_STAGE0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE,
         D3DTSS_COLORARG1, D3DTA_TEXTURE,
@@ -35,7 +30,6 @@ namespace
         0
     };
 
-    // Stage 1.
     int const TSS_STAGE1[] = {
         D3DTSS_COLOROP, D3DTOP_DISABLE,
         D3DTSS_COLORARG1, D3DTA_TEXTURE,
@@ -46,14 +40,13 @@ namespace
         0
     };
 
-    // SetRenderState (state, value) pairs, ended by a 0 state.
+    // Pairs of a state and a value, up to a state of 0.
     int const RS_SETUP[] = {
         D3DRS_COLORVERTEX, 1,
         D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1,
         0
     };
 
-    // Restore.
     int const RS_RESTORE[] = {
         D3DRS_COLORVERTEX, 0,
         0
@@ -61,7 +54,6 @@ namespace
 
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
     void ApplyTssTable(IRenderPipeline* pipe, int stage, int const* table)
@@ -90,7 +82,7 @@ namespace
         }
     }
 
-    // The shape's GPU texture handle for a frame, or null without a texture.
+    // Null without a texture.
     RpTextureHandle* ResolveBeamTextureHandle(TexShape const* shape, int frame)
     {
         return shape->GetGPUHandle(frame);
@@ -125,7 +117,6 @@ void EffectVertexBatch::Reset()
     m_StripCounter = 0;
 }
 
-// In strip mode, duplicate the first and third vertices before each fourth vertex.
 // Retail: 0x0046eab0
 int EffectVertexBatch::Append(float x, float y, float z)
 {
@@ -165,7 +156,6 @@ void EffectVertexBatch::PushQuad(unsigned short i0, unsigned short i1, unsigned 
 // Retail: 0x004fc950
 void EffectVertexBatch::SetColor(float r, float g, float b)
 {
-    // Each argument * 255 truncated, the low byte stored.
     m_ColorR = (unsigned char)(long)(r * 255.0f);
     m_ColorG = (unsigned char)(long)(g * 255.0f);
     m_ColorB = (unsigned char)(long)(b * 255.0f);
@@ -193,7 +183,6 @@ void EffectVertexBatch::DrawPrimitive()
     DALib::g_Pipeline->DrawPrimitive(m_Type, EFFECT_FVF, m_Vertices.data(), (unsigned)m_Vertices.size(), nullptr);
 }
 
-// Works on g_EffectVertexBatch directly; DALib::g_Pipeline is re-read for every call.
 // Retail: 0x004f9de0
 void EffectVertexBatch::Flush(ICamera* cam)
 {
@@ -204,16 +193,15 @@ void EffectVertexBatch::Flush(ICamera* cam)
     ApplyTssTable(DALib::g_Pipeline, 1, TSS_STAGE1);
     ApplyRsTable(DALib::g_Pipeline, RS_SETUP);
 
-    // The code_beam texture, frame 0.
     DALib::g_Pipeline->SetTextureStageTexture(0, ResolveBeamTextureHandle(g_BeamEffectTexture, 0));
 
-    DALib::g_Pipeline->SetRenderState(D3DRS_CLIPPING, 1);  // CLIPPING
-    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);  // CULLMODE = NONE
-    DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 1);   // ZENABLE
-    DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);   // ZWRITEENABLE
-    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);  // ALPHABLENDENABLE
-    DALib::g_Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);  // SRCBLEND = ONE
-    DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);  // DESTBLEND = ONE
+    DALib::g_Pipeline->SetRenderState(D3DRS_CLIPPING, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
 
     int savedLighting = 0;
     DALib::g_Pipeline->GetRenderState(D3DRS_LIGHTING, &savedLighting);

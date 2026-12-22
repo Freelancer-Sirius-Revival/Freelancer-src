@@ -1,7 +1,4 @@
-// The blinking light ("FlashLight") a light equipment item on a room prop carries, and the set
-// of them a room object prop keeps.
-//
-// Retail: freelancer.exe, beside Client\supt\LightsCamera.cpp (no path string of its own).
+// The blinking lights of equipment in rooms.
 
 #pragma once
 
@@ -17,44 +14,37 @@ namespace Archetype
     struct ICliObj;
 }
 
-// Built from a light equipment item's client companion (CCliEQLightArchetype).
+// A light with a glow (texture "shine") and a bulb (texture "bulb").
 struct FlashLight
 {
     explicit FlashLight(Archetype::ICliObj* companion);
 
-    // The explicit form the room flashlights use: m_Color / m_MinColor by pointer, then
-    // period, starting phase, blink duration, bulb size and glow size. The flare cone is left
-    // 0.
+    // A light without a flare cone. The period is in seconds, phase is 0 to 1.
     FlashLight(Vector const* color, Vector const* minColor, float period, float phase,
                 float blinkDuration, float bulbSize, float glowSize);
 
-    // m_Orient = frame's matrix, m_Pos its position.
     void SetFrame(Csys const& frame);
 
-    // Advance the blink phase by delta * m_Rate (wrapped into
-    // [0, 1)) and rebuild both colours from it.
+    // delta is in seconds.
     void Update(float delta);
 
-    // The first flare pass (the "shine" texture): a camera-facing quad of half-size
-    // m_GlowSize in m_GlowColor, scaled by the flare cone term when m_FlareConeOuterCos >
-    // m_FlareConeInnerCos. Nothing for a black m_GlowColor.
+    // The glow. It gets weaker outside the flare cone.
     void DrawShine(ICamera* camera);
-    // The second pass (the "bulb" texture): a camera-facing quad
-    // of half-size m_BulbSize in m_BlendColor. Nothing for a black m_BlendColor.
+    // The bulb.
     void DrawBulb(ICamera* camera);
 
 private:
-    Vector m_Color;              // companion "color"
-    Vector m_MinColor;           // companion "min_color"
-    Vector m_BlendColor;         // m_MinColor + t * (m_Color - m_MinColor)
-    Vector m_GlowColor;          // t * m_Color
-    float m_Rate;                // 1 / (avg_delay jittered by rand to 0.9 .. 1.1)
-    float m_Phase;               // rand() / 32768 at construction
-    float m_BulbSize;            // companion "bulb_size"
-    float m_GlowSize;            // companion "glow_size"
-    float m_BlinkFraction;       // min(blink_duration, period) / period, 1 when no period
-    float m_FlareConeOuterCos;   // companion "flare_cone" (second value)
-    float m_FlareConeInnerCos;   // companion "flare_cone" (first value)
+    Vector m_Color;
+    Vector m_MinColor;
+    Vector m_BlendColor;         // of the bulb, between m_MinColor and m_Color
+    Vector m_GlowColor;          // of the glow, between black and m_Color
+    float m_Rate;                // periods per second
+    float m_Phase;               // 0 to 1
+    float m_BulbSize;            // half the side of the square, metres
+    float m_GlowSize;            // half the side of the square, metres
+    float m_BlinkFraction;       // the part of the period in which the light is lit
+    float m_FlareConeOuterCos;   // flare_cone, second value
+    float m_FlareConeInnerCos;   // flare_cone, first value
     Matrix m_Orient;
     Vector m_Pos;
 
@@ -63,40 +53,32 @@ public:
     void SetPos(Vector const& pos) { m_Pos = pos; }
 };
 
-// The flash lights of one owner, each bound to a hardpoint.
+// The lights of one object, each at a hardpoint.
 struct FlashLightSet
 {
     void Clear() { m_Lights.clear(); }
-    // A new light for companion bound to hardpointIndex.
     void Add(Archetype::ICliObj* companion, int hardpointIndex);
-    // Place every light on its hardpoint's current world
-    // frame and advance it by delta.
+    // Moves the lights to their hardpoints. delta is in seconds.
     void Update(CHardpointSummary const* hardpoints, float delta);
-    // The first lights, as many as the draw batch holds, into DrawFlashlightFlares.
+    // Draws at most FLASHLIGHT_DRAW_MAX lights.
     void Draw(ICamera* camera);
 
 private:
     struct PlacedLight
     {
         FlashLight Light;
-        int HardpointIndex;        // index into the owner's CHardpointSummary
+        int HardpointIndex;
     };
 
     std::list<PlacedLight> m_Lights;
 };
 
-// The flashlight flares: the GAME_OPT_EFFECTS_GROUP and GAME_OPT_FLASHLIGHTS options and a
-// non-empty list, then two quad passes over it (DrawShine with the "shine" texture, then
-// DrawBulb with the "bulb" texture) between the viewport, camera and state setup and the state
-// restore.
+// Draws nothing when the options for effects or flash lights are off.
 void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera);
 
-// The flare textures ("bulb" and "shine" in fx\efx.txm), texture records from
-// ITextureLibrary2's FindTextureByCRC. Null outside a base.
+// Textures of fx\efx.txm. Null outside a base.
 extern void* g_FlashlightBulbTexture;
 extern void* g_FlashlightShineTexture;
 
-// Load both flare textures. Called on entering a base.
 void LoadFlashlightTextures();
-// Release them (ReleaseTextureRecord) and clear the globals.
 void ReleaseFlashlightTextures();

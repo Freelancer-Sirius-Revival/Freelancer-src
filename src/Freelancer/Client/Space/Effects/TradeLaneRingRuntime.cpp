@@ -1,10 +1,4 @@
-// The client trade lane ring runtime: ships riding a lane, the ring glow and lane effects, and
-// the IClient entry points that drive them.
-//
-// The solar activate hook is CClientGameobj::TradeLaneSolarActivate. The structures are
-// declared in TradeLaneRingRuntime.h.
-//
-// Retail: freelancer.exe, Client\Space\tradelane.cpp.
+// The effects of ships in trade lanes and the glow of the rings.
 
 #include "TradeLaneRingRuntime.h"
 #include "Common/Solar.h"
@@ -36,21 +30,20 @@
 #include <cmath>
 #include <cstdint>
 
-// Types and helpers local to this file.
 namespace
 {
-    // Riders move via BeamObject. Effect timing assumes a fixed speed even
-    // during acceleration or when [TradeLane] travel_speed differs.
+    // Metres per second. The times of the effects assume this speed, also while the ship gets
+    // faster and when travel_speed of [TradeLane] differs.
     constexpr float TRADE_LANE_EFFECT_SPEED = 2500.0f;
     constexpr float TRADE_LANE_IDLE_ETA = 100.0f;
-    // Only a ship faster than this has an arrival time other than TRADE_LANE_IDLE_ETA.
+    // A slower ship has the time TRADE_LANE_IDLE_ETA.
     constexpr float TRADE_LANE_MIN_ETA_SPEED = 1.0f;
-    // UpdateShips starts the nearest approach beyond every ship it compares.
     constexpr float TRADE_LANE_NO_APPROACH_DIST = 1.0e7f;
-    // A shipless ring record lives on while its glow is above this.
+    // A ring without ships is kept until its glow is below this.
     constexpr float TRADE_LANE_GLOW_ALIVE = 0.001f;
 
-    // Effects already played for this ship. Entering and leaving also suppress a splash.
+    // The effects that a ship has played at the current ring. Entering and leaving also prevent the
+    // splash.
     enum TradeLaneOneShotFlag
     {
         TRADE_LANE_PLAYED_SPLASH = 1,
@@ -58,31 +51,26 @@ namespace
         TRADE_LANE_PLAYED_EXIT = 4
     };
 
-    // The records of the rings that ships use, the newest first, and the records to use again.
+    // In use, and free to use again.
     std::list<TradeLaneRingRuntime*> s_LiveRings;
     std::list<TradeLaneRingRuntime*> s_FreeRings;
 
-    // TradeLaneRingLaneHardpoint's cache: the HpRightLane and HpLeftLane positions, looked up
-    // once.
+    // The hardpoints HpRightLane and HpLeftLane.
     bool s_TlHPCached = false;
     Vector s_TlHPRight = {};
     Vector s_TlHPLeft = {};
 
-    // Feature of the original that nothing switches on: a flag that starts the travel effect with
-    // the enter effect. Only AssignShipToRing and TradeLaneStartCommand start the travel effect.
 } // namespace
 
-// The watched ring gameobj, or null.
+// Null when the ring is gone.
 CClientGameobj* TradeLaneRingRuntime::GetRingGameobj() const
 {
     return static_cast<CClientGameobj*>(WatchedObject(RingWatcher));
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The CSolar narrowing every function here uses: null gameobj, null object or a class that
-    // is not CLASS_SOLAR gives null.
+    // Null when the object is not a solar.
     CSolar* TlNarrowSolar(CClientGameobj* gameobj)
     {
         if (gameobj == nullptr)
@@ -93,8 +81,7 @@ namespace
         return static_cast<CSolar*>(obj);
     }
 
-    // The ring solar's TradeLane equipment (EQUIP_TYPE_TRADE_LANE) companion: the
-    // CCliTradeLaneArchetype.
+    // Null for a ring without trade lane equipment.
     // Retail: 0x005140c0
     Archetype::CCliTradeLaneArchetype* TlTradeLaneCompanion(CClientGameobj* ringGameobj)
     {
@@ -108,7 +95,6 @@ namespace
         return static_cast<Archetype::CCliTradeLaneArchetype*>(arch->Companion);
     }
 
-    // The player's gameobj or null.
     CClientGameobj* TlPlayerGameobj()
     {
         return static_cast<CClientGameobj*>(GetPlayerObjRW());
@@ -116,12 +102,9 @@ namespace
 
 } // namespace
 
-// Helpers local to this file.
 namespace
 {
-    // The camera-space player one-shot of the splash, exit and disrupt effects: identity
-    // orientation at (0, 0, -radius) (GetPhysicalRadius), a zero velocity, on
-    // CLI_EFFECT_FACTORY_CAMERA_PARTICLES with no companion out.
+    // An effect in front of the camera of the player.
     void TlPlayerCameraOneShot(CClientGameobj* ship, IDString const* id)
     {
         float radius = 0.0f;
@@ -136,7 +119,7 @@ namespace
     }
 } // namespace
 
-// Sort the activation distances and keep only a positive fade rate. FindOrCreate passes zero.
+// A rate of 0 or less stops the glow from changing. FindOrCreate passes 0 (CB-205).
 // Retail: 0x004fcbf0
 void TradeLaneRingRuntime::SetGlowRange(float rate, float a, float b)
 {
@@ -153,8 +136,7 @@ void TradeLaneRingRuntime::SetGlowRange(float rate, float a, float b)
         GlowRate = 0.0f;
 }
 
-// The glow moves towards its target at GlowRate per second: 0 with no ship probe or the probe
-// outside GlowMax, 1 inside GlowMin, a linear ramp in between.
+// 1 inside GlowMin, 0 beyond GlowMax. Changes by GlowRate per second.
 // Retail: 0x004fcc40
 float TradeLaneRingRuntime::UpdateGlow(float dt, Vector const* ringPosition, Vector const* shipPosition)
 {
@@ -176,7 +158,6 @@ float TradeLaneRingRuntime::UpdateGlow(float dt, Vector const* ringPosition, Vec
     return GlowScale;
 }
 
-// The companion's particle, when there is one, gets SetIntensity with the glow.
 // Retail: 0x00514050
 void TradeLaneRingRuntime::NotifyGlowScale(float glow)
 {
@@ -186,8 +167,8 @@ void TradeLaneRingRuntime::NotifyGlowScale(float glow)
     effect->SetIntensity(glow);
 }
 
-// The next ring of the lane in the record's direction (TraverseRings with the travel direction) while the
-// current ring's health is not exactly 0.0f (NaN goes on), from the ObjDB solar bucket.
+// The next ring in the direction of travel. Null at the end of the lane and when this ring is
+// destroyed.
 // Retail: 0x00514260
 CClientGameobj* TradeLaneRingRuntime::NextRingGameobj()
 {
@@ -201,9 +182,7 @@ CClientGameobj* TradeLaneRingRuntime::NextRingGameobj()
     return ClientObjDB_FindObject(nextID, ClientGameobjKind::SOLAR);
 }
 
-// The record is never read: the player's tunnel companion stopped and cleared
-// (TRADE_LANE_FLAG_TUNNEL_FX dropped), a live lane companion taken off the ship's effect list,
-// then flags and the record pointer zeroed.
+// Ends the travel effects of the ship and forgets its ring.
 // Retail: 0x005139d0
 void TradeLaneRingRuntime::ShipLeaveRingEffects(CClientGameobj* ship)
 {
@@ -220,9 +199,8 @@ void TradeLaneRingRuntime::ShipLeaveRingEffects(CClientGameobj* ship)
     shipGameobj->TradeLaneRing = nullptr;
 }
 
-// Entering suppresses the splash at the first ring. Use tl_player_enter for the player
-// when it names one, else tl_ship_enter; identity at the ship's engine index,
-// CLI_EFFECT_FACTORY_STANDARD, no companion out.
+// tl_player_enter, or tl_ship_enter for other ships and without the first. A ship that enters has
+// no splash at the first ring.
 // Retail: 0x005145a0
 void TradeLaneRingRuntime::PlayEnterEffect(CClientGameobj* ship)
 {
@@ -244,7 +222,7 @@ void TradeLaneRingRuntime::PlayEnterEffect(CClientGameobj* ship)
                                                 (int)index, &xform, nullptr);
 }
 
-// Orient the player tunnel along the lane. Other ships carry a local travel effect.
+// The player sees a tunnel along the lane, other ships carry an effect.
 // Retail: 0x00514750
 void TradeLaneRingRuntime::PlayTravelEffect(CClientGameobj* ship)
 {
@@ -279,7 +257,7 @@ void TradeLaneRingRuntime::PlayTravelEffect(CClientGameobj* ship)
                                               &shipGameobj->TradeLaneShipCompanion);
 }
 
-// Prefer a camera splash for the player. Otherwise use the lane hardpoint in world space.
+// tl_player_splash in front of the camera, or tl_ship_splash at the ring.
 // Retail: 0x00514960
 void TradeLaneRingRuntime::PlaySplashEffect(CClientGameobj* ship)
 {
@@ -311,11 +289,8 @@ void TradeLaneRingRuntime::PlaySplashEffect(CClientGameobj* ship)
                                                      &velocity, nullptr);
 }
 
-// Exiting also suppresses the splash. The player: with announce, the lane's
-// space name (CSolar::GetTradelaneSpaceName) through NNArrivalTextShowNamed; the tunnel
-// companion stopped and cleared (TRADE_LANE_FLAG_TUNNEL_FX dropped). A live lane companion
-// leaves the ship's effect list. Then tl_player_exit in camera space for the player when it
-// names one, else tl_ship_exit at the ship on CLI_EFFECT_FACTORY_STANDARD.
+// tl_player_exit in front of the camera, or tl_ship_exit at the ship. announce: the player also
+// reads where the lane has ended.
 // Retail: 0x00514bf0
 void TradeLaneRingRuntime::PlayExitEffects(CClientGameobj* ship, bool announce)
 {
@@ -358,22 +333,15 @@ void TradeLaneRingRuntime::PlayExitEffects(CClientGameobj* ship, bool announce)
                                                 (int)index, &xform, nullptr);
 }
 
-// Leaving a lane early, unless the exit already ran. The player's tunnel
-// companion stopped and cleared (TRADE_LANE_FLAG_TUNNEL_FX dropped first), a live lane
-// companion off the effect list. When the ring gameobj of the ship's record has TradeLaneActive
-// set (no disruption, TradeLaneSolarLaneSwitch) it is a normal exit:
-// PlayExitEffects with no announcement. Otherwise the disrupt effect: tl_player_disrupt in
-// camera space for the player when it names one, else tl_ship_disrupt at the ship. One-shot
-// flags suppress both the splash and any further exit either way.
+// The ship leaves the lane early. While the lane works this is a normal exit, otherwise
+// tl_player_disrupt or tl_ship_disrupt is played.
 // Retail: 0x00514f20
 void TradeLaneRingRuntime::PlayLeaveEffects(CClientGameobj* ship)
 {
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     if ((shipGameobj->GetTradeLaneOneshotFlags() & TRADE_LANE_PLAYED_EXIT) != 0)
         return;
-    // When the ring's gameobj is gone (a DESTROYOBJECT before the next detach tick recycles the
-    // record) the effect is left out, as that tick does for the ships of such a record. The original
-    // reads the TradeLane equipment of the ring through a null pointer here.
+    // The ring can be deleted before the ship leaves it.
     if (GetRingGameobj() == nullptr)
         return;
     bool const player = ship == TlPlayerGameobj();
@@ -426,7 +394,7 @@ bool TradeLaneRingRuntime::RemoveShip(CClientGameobj* ship)
     return true;
 }
 
-// A new ring resets splash and exit cues. The travel effect continues between rings.
+// The travel effect continues from ring to ring.
 // Retail: 0x005142e0
 void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
 {
@@ -449,12 +417,11 @@ void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
     ShipIDs.push_back(ship->GetID());
 }
 
-// Hand a rider that passed this ring to the record of nextRing, or end its ride. nextRing is null at
-// the end of the lane.
+// nextRing is null at the end of the lane, where the ride ends.
 void TradeLaneRingRuntime::MoveShipToNextRing(CClientShipGameobj* ship, CClientGameobj* nextRing)
 {
     ship->TradeLaneRing = nullptr;
-    // Treat a missing lane effect on the next ring as the end of the lane.
+    // A ring without trade lane equipment ends the lane too.
     TradeLaneRingRuntime* const newRing =
         (nextRing != nullptr) ? FindOrCreate(nextRing, Forward, true) : nullptr;
     if (newRing != nullptr)
@@ -465,7 +432,7 @@ void TradeLaneRingRuntime::MoveShipToNextRing(CClientShipGameobj* ship, CClientG
     }
     else if (nextRing != nullptr)
     {
-        // A splash played instead of an exit cue, so stop the travel effects here.
+        // The splash was played instead of an exit effect.
         ShipLeaveRingEffects(ship);
     }
     else
@@ -474,8 +441,7 @@ void TradeLaneRingRuntime::MoveShipToNextRing(CClientShipGameobj* ship, CClientG
     }
 }
 
-// Approaching ships light the ring. Riders trigger splash or exit cues and change
-// records when they cross the ring plane.
+// A ship that has crossed the plane of the ring goes on to the next one.
 // Retail: 0x005163e0
 CClientGameobj* TradeLaneRingRuntime::UpdateShips()
 {
@@ -509,8 +475,8 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         if (speed > TRADE_LANE_MIN_ETA_SPEED)
             secondsToRing = dist / speed;
 
-        // Distance over speed includes sideways motion. A nearby player can meet the
-        // time threshold during alignment, before TradeLaneStartCommand starts travel.
+        // The distance includes the sideways one. The player's ship can be this close while it
+        // still lines up, before the ride starts.
         if (secondsToRing < companion->SecsBeforeEnter &&
             (riding || ship != TlPlayerGameobj()))
         {
@@ -538,8 +504,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
             PlayExitEffects(ship, true);
         }
 
-        // Each ring has its own origin. Once the ship is on the other side
-        // of this plane, use the next ring for timing.
+        // Ships behind the ring belong to the next one.
         bool positiveZ = true;
         GetRingGameobj()->GetRingSide(ship->GetTransform(), &positiveZ);
         bool const approachPositiveZ = (ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_APPROACH_POSITIVE_Z) != 0;
@@ -552,8 +517,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
     return nearestApproach;
 }
 
-// Only approaching ships can restart the ring glow. Keep an empty record
-// alive while its existing effect fades.
+// Only a ship that comes closer lights the ring again.
 bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float dt)
 {
     CClientGameobj* const ringGo = GetRingGameobj();
@@ -586,7 +550,6 @@ bool TradeLaneRingRuntime::UpdateRingGlow(CClientGameobj* nearestApproach, float
     return true;
 }
 
-// Release the record when its solar disappears or its last effect fades.
 // Retail: 0x00513b40
 bool TradeLaneRingRuntime::KeepAlive(float dt)
 {
@@ -615,11 +578,9 @@ TradeLaneRingRuntime::~TradeLaneRingRuntime()
     ResetForReuse();
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The trade lane event (EVENT_TRADELANE) to the player's CEqObj behavior manager, when the
-    // player has one.
+    // Tells the autopilot of the player's ship.
     void TlNotifyPlayerBehavior(BehaviorTradelaneEvent* block)
     {
         CClientGameobj* const player = TlPlayerGameobj();
@@ -636,7 +597,7 @@ namespace
         behavior->OnEvent(&event);
     }
 
-    // The CShip narrowing of the IClient handlers: null unless the object is of CLASS_SHIP.
+    // Null when the object is not a ship.
     CShip* TlNarrowShip(CClientGameobj* gameobj)
     {
         CObject* const obj = gameobj->GetObject();
@@ -653,11 +614,10 @@ void TradeLaneRingMakeTranslationXform(Transform* out, Vector const* translation
     out->translation = *translation;
 }
 
-// The first ring supplies the local hardpoint positions for every ring in the process.
+// The first ring gives the positions for all rings.
 // Retail: 0x00514110
 void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, bool forward)
 {
-    // The hardpoints are looked up once for the process, on the ring's engine index.
     if (!s_TlHPCached)
     {
         s_TlHPCached = true;
@@ -674,13 +634,12 @@ void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, bool f
         *out = s_TlHPLeft;
 }
 
-// Look up one side of the ring and reuse a free record before allocating a new one.
+// A new ring reuses a free one when there is one.
 // Retail: 0x00515200
 TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGameobj,
                                                          bool forward,
                                                          bool create)
 {
-    // IsLaneRing on the narrowed solar.
     if (!TlNarrowSolar(ringGameobj)->IsLaneRing())
         return nullptr;
 
@@ -692,9 +651,7 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     if (!create)
         return nullptr;
 
-    // A lane ring without TradeLane equipment gets no record, and the answer is as for a solar
-    // that is no lane ring. The original reads the missing equipment's companion through a
-    // null pointer.
+    // A ring without trade lane equipment has no effects.
     if (TlTradeLaneCompanion(ringGameobj) == nullptr)
         return nullptr;
 
@@ -710,15 +667,13 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     }
 
     ring->Active = true;
-    // The ring gameobj's Watchable; null stays null.
     CWatchable const* const watchTarget = ringGameobj;
     ring->RingWatcher.Set(watchTarget);
     ring->Forward = forward;
 
     Archetype::CCliTradeLaneArchetype* const companion = TlTradeLaneCompanion(ring->GetRingGameobj());
 
-    // The lane hardpoint in world space made into a transform nothing reads
-    // (TradeLaneRingLaneHardpoint fills its cache as a side effect).
+    // Fills the positions of the hardpoints; the result is not used.
     Vector hpLocal;
     TradeLaneRingLaneHardpoint(&hpLocal, ring->GetRingGameobj(), ring->Forward);
     Vector hpWorld = TransformPoint(ring->GetRingGameobj()->GetTransform(), hpLocal);
@@ -732,7 +687,8 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     return ring;
 }
 
-// Instant entry starts at the second ring and suppresses the entrance cue.
+// A ship that starts in the middle of the lane begins at the second ring, without the effect of
+// entering.
 // Retail: 0x00515890
 bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondRing,
                            CClientGameobj* ship, bool midLane)
@@ -753,7 +709,7 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondR
 
     CClientGameobj* const anchor = midLane ? secondRing : entranceRing;
     TradeLaneRingRuntime* const newRing = TradeLaneRingRuntime::FindOrCreate(anchor, forward, true);
-    // Ignore a start command for a solar without trade lane equipment.
+    // A ring without trade lane equipment.
     if (newRing == nullptr)
         return false;
 
@@ -763,8 +719,8 @@ bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* secondR
         old->RemoveShip(ship);
     }
 
-    // Direction picks a hardpoint. The ship's side of the second ring supplies
-    // a separate reference sign for detecting crossings throughout the ride.
+    // The side of the second ring on which the ship is now. When this changes at a later ring, the
+    // ship has crossed it.
     bool approachPositiveZ = false;
     secondRing->GetRingSide(ship->GetTransform(), &approachPositiveZ);
     unsigned char flags = shipGameobj->GetTradeLaneShipFlags();
@@ -809,11 +765,9 @@ void TradeLaneShipStop(CClientGameobj* ship)
 bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj* ringA,
                             CClientGameobj* ringB)
 {
-    // The tail of the CShip client's go-tradelane handler.
     return TradeLaneStartCommand(ringA, ringB, ship, false);
 }
 
-// Detach the player after leaving the lane and recycle ring records as their glow expires.
 // Retail: 0x005135b0
 void TradeLaneDetachTick(float dt)
 {
@@ -856,7 +810,7 @@ void TradeLaneShutdown()
     s_FreeRings.clear();
 }
 
-// Assign the ship by direction on activation. On release, refresh the old ring without advancing time.
+// A ship that is released updates the glow of its old ring at once.
 // Retail: 0x00516060
 void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool activate)
 {
@@ -883,7 +837,7 @@ void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool
               "tradelane activate: server activating a tradelane twice for the same ship. ignoring. ");
         TradeLaneRingRuntime* const old = ship->TradeLaneRing;
         if (old->RemoveShip(ship))
-            old->KeepAlive(0.0f); // the answer is not used
+            old->KeepAlive(0.0f);
     }
 
     bool direction = false;
@@ -910,10 +864,9 @@ void CClientGameobj::TradeLaneSolarActivate(bool activate, unsigned shipID)
         solar->Activate(activate, shipID);
 }
 
-// Helpers local to this file.
 namespace
 {
-    // Switches every light of a lane ring (its CELightEquip) on or off.
+    // The light equipment of the ring.
     void SetLaneRingLights(CClientGameobj* solarGo, bool on)
     {
         CEqObj* const eqObj = solarGo->GetEqObject();
@@ -930,11 +883,9 @@ namespace
     }
 } // namespace
 
-// Called when the ring's shield goes offline (the lane is disrupted) or back online.
 // Retail: 0x00516910
 bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline)
 {
-    // The first equip-FX wrapper (the EquipFX list) whose equipment is a CETradeLaneEquip.
     CClientEquip* wrapper = nullptr;
     for (CClientEquip* const candidate : static_cast<CClientEquippedObj*>(solarGo)->EquipFX)
     {
@@ -945,21 +896,16 @@ bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline)
         }
     }
 
-    // A ring without TradeLane equipment has no wrapper: the lane and its count are left as they
-    // are and the ring's current flag is returned. The original reads the disruption count
-    // through the null wrapper.
+    // Without trade lane equipment nothing changes.
     if (wrapper == nullptr)
         return static_cast<CClientSolarGameobj*>(solarGo)->TradeLaneActive;
 
-    // CEShield sends its online flag with SHIELD_ONLINE_STATE_CHANGED.
     CliTradeLaneEquipFXStepDisruptionCount(wrapper, shieldOnline);
 
-    // Switch the ring's lights off while the lane is disrupted and on again when restored
-    // (CB-140; the original calls ClearEffects(EFT_LANE_TUBE), which removes the lights
-    // permanently).
+    // The lights are off while a shield is offline, and on again afterwards (CB-140).
     SetLaneRingLights(solarGo, CliTradeLaneEquipFXDisruptionCount(wrapper) == 0);
 
-    // Check existing forward and reverse records without creating either.
+    // Both directions, when ships use them.
     bool const laneActive = CliTradeLaneEquipFXDisruptionCount(wrapper) == 0;
     bool const directions[2] = {true, false};
     for (int index = 0; index < 2; ++index)
@@ -979,7 +925,7 @@ bool TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, bool shieldOnline)
 // Retail: 0x0053d940
 void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
 {
-    CClientGameobj* const go = ClientObjDB_FindObject(objectID, ClientGameobjKind::NONE);      // any kind
+    CClientGameobj* const go = ClientObjDB_FindObject(objectID, ClientGameobjKind::NONE);
     if (go == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", __FILE__, __LINE__,
@@ -1000,7 +946,7 @@ void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
 
 void TradeLaneIClientGoTradelane(GoTradelaneInfo const* info)
 {
-    // IClient GoTradelane.
+    // For the autopilot.
     BehaviorTradelaneEvent block;
     block.EnteringLane = 1;
     block.ExitRequested = 0;
@@ -1027,7 +973,7 @@ void TradeLaneIClientGoTradelane(GoTradelaneInfo const* info)
 
 void TradeLaneIClientStopTradelane(unsigned shipID, unsigned entranceID)
 {
-    // IClient StopTradelane.
+    // For the autopilot.
     BehaviorTradelaneEvent block;
     block.EnteringLane = 0;
     block.ExitRequested = 0;

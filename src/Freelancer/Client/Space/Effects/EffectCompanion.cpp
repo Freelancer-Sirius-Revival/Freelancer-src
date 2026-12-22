@@ -1,9 +1,5 @@
-// The effect companion (an effect, its sound and its light kept as one record) and the game
-// object's effect list of companions: insert, remove, sweep, clear, the part detach and the stop
-// helper.
-//
-// EffectCompanion is declared in EffectBase.h, the list in Objects/GameObj.h, the two Cli*
-// helpers in CliLauncher.h.
+// An effect with its sound and light (EffectCompanion), and the list of them that a game object
+// keeps.
 //
 // Retail: freelancer.exe, no single file (the list functions follow Effect.cpp's beam effect,
 // Init and StopAndClear lie among tradelane.cpp's functions, the list destructors and Erase
@@ -69,11 +65,11 @@ void GameobjEffectList::Sweep()
     }
 }
 
-// The type filter controls which effects stop. Every entry leaves the list.
+// effectType: only effects of this type end, the others are released and run on. All of them leave
+// the list.
 // Retail: 0x004fd0d0
 void GameobjEffectList::Clear(EffectType effectType)
 {
-    // With a filter, an effect without an arch or of another type is not stopped, only released.
     for (Entry& entry : m_Entries)
     {
         EffectArch const* const arch = entry.Companion.EffectArchetype;
@@ -83,7 +79,7 @@ void GameobjEffectList::Clear(EffectType effectType)
     m_Entries.clear();
 }
 
-// Transfer live effects on the detached subtree to the new owner or stop them in place.
+// The part has left the ship. Its effects go to newOwner, or end without one.
 // Retail: 0x004fd230
 void GameobjEffectList::DetachPart(long partIndex, CClientGameobj* newOwner)
 {
@@ -92,9 +88,7 @@ void GameobjEffectList::DetachPart(long partIndex, CClientGameobj* newOwner)
     {
         EffectCompanion& companion = it->Companion;
 
-        // The engine instance: the particle's EngineIndex, else the sound's attach handle. An
-        // entry with neither, or with INVALID_INSTANCE_INDEX, stays; so does one that holds only
-        // a light.
+        // An entry without an instance stays, for example one with only a light.
         long instIndex = INVALID_INSTANCE_INDEX;
         if (companion.Effect != nullptr)
             instIndex = companion.Effect->EngineIndex;
@@ -146,7 +140,6 @@ void EffectCompanion::Clear()
 void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound,
                            CGameLight* newLight)
 {
-    // Sound from the third argument, Effect from the second; then AddRef each non-null one.
     Sound = newSound;
     EffectArchetype = arch;
     Effect = particle;
@@ -159,7 +152,6 @@ void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource
         newLight->AddRef();
 }
 
-// The stop sequence, then Clear.
 // Retail: 0x00515640
 void EffectCompanion::StopAndClear()
 {
@@ -175,8 +167,6 @@ GameobjEffectList::~GameobjEffectList()
 
 void CliEffectCompanionArmStop(EffectCompanion* companion)
 {
-    // The effect's own Kill (dispatched): the slot holds a particle, a beam or a
-    // CCliEquipLight.
     if (companion->Effect != nullptr)
     {
         companion->Effect->Kill();
@@ -189,8 +179,6 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
         sound->SetPose(INVALID_INSTANCE_INDEX, &ident);
         companion->Sound->Stop();
     }
-    // AnimDetach, then the light's own disable, the same on a CGameLight and a CCliEquipLight
-    // but dispatched.
     if (companion->Light != nullptr)
     {
         CGameLight* const light = companion->Light;

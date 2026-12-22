@@ -1,19 +1,11 @@
-// The client fuse database and fuse-action classes: CClientFuse, CClientFuseAction,
-// CStartExplosionAction, CStartCameraParticlesAction, CStartEffectAction, CClientImpulseAction
-// and CClientIgniteFuseAction.
+// The fuses on the client and their actions.
 //
 // Retail: freelancer.exe, Client\Space.
 
 #pragma once
 
-// Common.dll only owns the CFuse / CFuseAction base classes and the list of fuse INI paths
-// (FuseDB::s_FuseINIFiles, filled by FuseDB::AddFuseINIFile). The exe reads those files itself
-// (ClientFuseDB::LoadAll) into its own map of CClientFuse prototypes, creating one exe
-// CFuseAction subclass per action section. A ship ignites a fuse by copy-constructing the
-// prototype into its own burn list (CClientEquippedObj::LightFuse, ClientEquipFX.cpp).
-//
-// Virtual functions a class here does not override fall through to the Common.dll CFuseAction
-// bodies.
+// The client reads the fuse files (FuseDB::s_FuseINIFiles) into its own list with its own action
+// classes. A ship lights a fuse by copying it (CClientEquippedObj::LightFuse).
 
 #include "Common/Archetype.h"
 #include "Common/Explosion.h"
@@ -27,40 +19,31 @@
 class CClientGameobj;
 class INIReader;
 struct CObject;
-struct EffectArch; // VisEffectArch.h
+struct EffectArch;
 
-// ---------------------------------------------------------------------------
-// CClientFuse: a fuse prototype or a burning copy of one, with the host game object it burns
-// on.
-// ---------------------------------------------------------------------------
-class CClientFuse : public CFuse  // retail: ClientFuse
+// A fuse from the file, or a burning copy of it on an object.
+class CClientFuse : public CFuse
 {
 public:
     CClientFuse(IDString const& nickname = IDString{CreateID("")}, float lifetime = FUSE_NO_LIFETIME);
-    // The Common copy constructor (which clones every action through CFuseAction::Clone), then
-    // m_Host copied.
+    // Copies the actions too.
     CClientFuse(CClientFuse const& other);
-    // CFuse::~CFuse only.
     ~CClientFuse() override;
 
-    // Reads one [fuse] section and the action sections that follow it.
+    // [fuse] and the sections of its actions.
     bool Read(INIReader& reader);
-    // Stores the host game object in the fuse and in every action.
+    // For the fuse and all its actions.
     void BindHost(CClientGameobj* newHost);
 
 private:
     CClientGameobj* m_Host;
 };
 
-// ---------------------------------------------------------------------------
-// CClientFuseAction: the base of the exe's fuse actions. Only adds the host pointer; abstract,
-// like CFuseAction.
-// ---------------------------------------------------------------------------
-class CClientFuseAction : public CFuseAction  // retail: ClientFuseAction
+// The base class of the actions.
+class CClientFuseAction : public CFuseAction
 {
 public:
     CClientFuseAction();
-    // Nothing beyond ~CFuseAction (which frees the sub-object vector).
     ~CClientFuseAction() override;
 
     CClientGameobj* GetHost() const { return m_Host; }
@@ -70,34 +53,24 @@ private:
     CClientGameobj* m_Host;
 
 protected:
-    // The UnTrigger body CStartExplosionAction and CStartCameraParticlesAction share. Unlike
-    // Common's CFuseAction::UnTrigger it also clears m_Triggered once the sub-object list is
-    // empty.
+    // A sub-object is gone. The action can trigger again when none is left.
     void UnTriggerAndSettle(unsigned short subObjID);
 };
 
-// Every action subclass below adds a virtual CopyArchProperties overload that copies the
-// archetype part of another instance of the same class (CFuseAction::CopyArchProperties + the
-// subclass fields); Clone calls it on the fresh object.
+// CopyArchProperties copies the values from the file, for Clone.
 
-// ---------------------------------------------------------------------------
-// CStartExplosionAction: the [start_explosion] action.
-// ---------------------------------------------------------------------------
-class CStartExplosionAction : public CClientFuseAction  // retail: StartExplosionAction
+// [start_explosion]
+class CStartExplosionAction : public CClientFuseAction
 {
 public:
     CStartExplosionAction();
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    // The explosion archetype resolved into m_ExplosionArch and AddRef'd
-    // (ExplosionArchAddRef), then CFuseAction::Load.
+    // Holds a reference to the explosion.
     int Load() override;
-    // The archetype released (ExplosionArchRelease) when set, then CFuseAction::UnLoad.
     int UnLoad() override;
-    // Unless already triggered, a PROCESS_NONE explosion starts at the host's hardpoint plus
-    // pos_offset as a CAction_Explode on the host's action list; then the CFuseAction::Trigger
-    // tail.
+    // Once, at the hardpoint plus pos_offset. The explosion must have the process PROCESS_NONE.
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
     void UnTrigger(unsigned short subObjID) override;
 
@@ -106,29 +79,24 @@ protected:
     virtual void CopyArchProperties(CStartExplosionAction const& other);
 
 private:
-    IDString m_Explosion;                      // "explosion"
-    CacheString m_Hardpoint;                    // "hardpoint"
-    Vector m_PosOffset;                         // "pos_offset"
-    Archetype::Explosion* m_ExplosionArch;      // set by Load
+    IDString m_Explosion;
+    CacheString m_Hardpoint;
+    Vector m_PosOffset;
+    Archetype::Explosion* m_ExplosionArch;      // null until Load
 };
 
-// ---------------------------------------------------------------------------
-// CStartCameraParticlesAction: the [start_cam_particles] action.
-// ---------------------------------------------------------------------------
-class CStartCameraParticlesAction : public CClientFuseAction  // retail: StartCameraParticlesAction
+// [start_cam_particles]
+class CStartCameraParticlesAction : public CClientFuseAction
 {
 public:
     CStartCameraParticlesAction();
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    // m_EffectArch = FindEffectArch(m_Effect), a found arch referenced (AddRef(0)); then
-    // CFuseAction::Load.
+    // Holds a reference to the effect.
     int Load() override;
-    // m_EffectArch released when set, the pointer left as it is; then CFuseAction::UnLoad.
     int UnLoad() override;
-    // Unless already triggered, a named effect is started as a world one-shot on the camera
-    // particles factory at the host's transform; then the CFuseAction::Trigger tail.
+    // Once: particles around the camera.
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
     void UnTrigger(unsigned short subObjID) override;
 
@@ -137,40 +105,32 @@ protected:
     virtual void CopyArchProperties(CStartCameraParticlesAction const& other);
 
 private:
-    IDString m_Effect;         // "effect"
-    EffectArch* m_EffectArch;  // set by Load; Trigger looks the id up again
+    IDString m_Effect;
+    EffectArch* m_EffectArch;  // null until Load
 };
 
-// One [start_effect] "hardpoint" entry of CStartEffectAction::m_Hardpoints.
+// hardpoint of [start_effect], with its offsets.
 struct StartEffectHardpoint
 {
     CacheString Hardpoint;
-    Matrix Orientation;    // "ori_offset" (identity by default)
-    Vector PosOffset;      // "pos_offset"
+    Matrix Orientation;    // ori_offset
+    Vector PosOffset;      // pos_offset
 };
 
-// ---------------------------------------------------------------------------
-// CStartEffectAction: the [start_effect] action.
-// ---------------------------------------------------------------------------
-class CStartEffectAction : public CClientFuseAction  // retail: StartEffectAction
+// [start_effect]
+class CStartEffectAction : public CClientFuseAction
 {
 public:
     CStartEffectAction();
-    // The effect companion released (twice: the class body's release, then the companion
-    // member's own destructor), the hardpoint vector freed, then ~CFuseAction.
+    // Ends the effect.
     ~CStartEffectAction() override;
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    // m_EffectArch = FindEffectArch(m_Effect), a found arch referenced (AddRef(0)); then
-    // CFuseAction::Load.
+    // Holds a reference to the effect.
     int Load() override;
-    // m_EffectArch released when set, the pointer left as it is; then CFuseAction::UnLoad.
     int UnLoad() override;
-    // Unless already triggered, the effect starts at the host's root or at one of the listed
-    // hardpoints (random start, first that resolves) -- attached to the host's effect list
-    // (CliCreateEffectOneShot) or as a world one-shot (CliCreateEffectWorldOneShot); then the
-    // CFuseAction::Trigger tail.
+    // Once, at a random hardpoint of the list that the host has.
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
     void UnTrigger(unsigned short subObjID) override;
 
@@ -179,34 +139,29 @@ protected:
     virtual void CopyArchProperties(CStartEffectAction const& other);
 
 private:
-    IDString m_Effect;                               // "effect"
-    bool m_Attached;                                 // "attached"
+    IDString m_Effect;
+    bool m_Attached;                                 // the effect moves with the host
     std::vector<StartEffectHardpoint> m_Hardpoints;
-    EffectArch* m_EffectArch;                        // set by Load
-    // The effect companion {archetype, sound, effect, light} that CliCreateEffectOneShot fills
-    // and the host's RemoveEffect / EffectCompanion::Clear release. Constructed zero.
+    EffectArch* m_EffectArch;                        // null until Load
+    // Empty without an attached effect.
     EffectCompanion m_Companion;
 
-    // Trigger()'s steps.
+    // The steps of Trigger.
     bool ResolveHardpoint(StartEffectHardpoint const& entry, long& outEngineIndex,
                           Transform& outLocal) const;
     bool PickHardpoint(long& outEngineIndex, Transform& outLocal) const;
     void StartOnHost();
 };
 
-// ---------------------------------------------------------------------------
-// CClientImpulseAction: the [impulse] action.
-// ---------------------------------------------------------------------------
-class CClientImpulseAction : public CClientFuseAction  // retail: ClientImpulseAction
+// [impulse]
+class CClientImpulseAction : public CClientFuseAction
 {
 public:
     CClientImpulseAction();
 
     CFuseAction* Clone() const override;
     bool Read(INIReader& reader) override;
-    // Unless already triggered, every Debris game object within radius of the host's
-    // hardpoint (+ pos_offset) gets a linear impulse (PhySys::LinearImpulse); then the
-    // CFuseAction::Trigger tail.
+    // Once: pushes the debris around the hardpoint away.
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
 protected:
@@ -214,21 +169,19 @@ protected:
     virtual void CopyArchProperties(CClientImpulseAction const& other);
 
 private:
-    // "hardpoint" (NOT copied by CopyArchProperties)
+    // Not copied by CopyArchProperties.
     CacheString m_Hardpoint;
-    float m_Force;           // "force"
-    float m_Radius;          // "radius"
-    Vector m_PosOffset;      // "pos_offset"
+    float m_Force;
+    float m_Radius;          // metres
+    Vector m_PosOffset;
 
-    // Trigger()'s steps.
+    // The steps of Trigger.
     void PushAway(CObject* obj, Vector const& pos) const;
     void PushNearbyDebris() const;
 };
 
-// ---------------------------------------------------------------------------
-// CClientIgniteFuseAction: the [ignite_fuse] action.
-// ---------------------------------------------------------------------------
-class CClientIgniteFuseAction : public CClientFuseAction  // retail: ClientIgniteFuseAction
+// [ignite_fuse]
+class CClientIgniteFuseAction : public CClientFuseAction
 {
 public:
     CClientIgniteFuseAction();
@@ -243,14 +196,11 @@ protected:
     virtual void CopyArchProperties(CClientIgniteFuseAction const& other);
 
 private:
-    IDString m_FuseID;  // "fuse"
+    IDString m_FuseID;  // fuse
     bool m_FuseLoaded;
 };
 
-// ---------------------------------------------------------------------------
-// The exe's fuse prototype database: CClientFuse prototypes keyed by the fuse nickname id.
-// Derives from FuseDB to read the protected path list.
-// ---------------------------------------------------------------------------
+// The fuses of the fuse files by nickname id. Derives from FuseDB for the list of the files.
 class ClientFuseDB : public FuseDB
 {
 public:
@@ -258,8 +208,7 @@ public:
     static void Clear();
     static void LoadAll();
 
-    // The `find` + `->second` lookup. A miss returns nullptr (the original reads the
-    // uninitialised value slot of the tree's head node).
+    // Null for an unknown fuse.
     static CClientFuse* Find(unsigned fuseID);
 
 private:

@@ -1,10 +1,4 @@
-// Loader and lookup for the [EffectType] and effect LOD ini sections.
-//
-// EffectTypeIndexFromName / EffectTypeInfoByIndex serve the type table; EffectTypeLODBlend turns
-// a distance into a fade amount from the LOD screen-size table. The tables are declared in
-// EffectTypes.h.
-//
-// Retail: freelancer.exe, Client\Space\EffectTypes.cpp and Client\cmn\VisEffectArch.cpp.
+// The sections [EffectType] and [EffectLOD] and the fading of effects with distance.
 
 #include "EffectTypes.h"
 
@@ -17,7 +11,6 @@
 #include <algorithm>
 #include <string.h>
 
-// Constants local to this file.
 namespace
 {
     char const* const EFFECT_LOD_INI_NAMES[EFFECT_LOD_TYPE_COUNT] = {
@@ -30,7 +23,7 @@ namespace
         "lod_type_small_distant",
     };
 
-    // Names matched by [EffectType] lod_type=.
+    // lod_type of [EffectType].
     char const* const EFFECT_LOD_TYPE_NAMES[EFFECT_LOD_TYPE_COUNT] = {
         "EFT_LOD_NONE",
         "EFT_LOD_TRAIL",
@@ -53,17 +46,17 @@ namespace
 
     DecompExtended::Registration s_EffectTypeKeysRegistration(EFFECT_TYPE_KEYS);
 
-    // The radius a negative [EffectType] radius is replaced with.
+    // For a negative radius in [EffectType].
     constexpr float NEGATIVE_RADIUS_REPLACEMENT = 1.0f;
-    // Below this distance RowBlend gives full detail without asking the camera.
+    // Closer than this an effect always has full detail.
     constexpr float LOD_MIN_DISTANCE = 1e-05f;
-    // An [EffectLOD] size no section has set.
+    // A size that no section has set.
     constexpr float LOD_SIZE_UNSET = -1.0f;
 } // namespace
 
 float g_EffectDistanceScale = 15.0f;
 
-// An initialised table, no run-time seeding; [EffectType] sections overlay it in place.
+// [EffectType] sections change these values.
 EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT] = {
         {"EFT_NONE", 0.f, 0.f, EFT_LOD_NONE, 10.f, false, false, 15.f, 100.f, 500.f},
         {"EFT_EXPLOSION_SMALL", 1.f, 0.5f, EFT_LOD_SMALL, 10.f, false, false, 15.f, 100.f, 500.f},
@@ -114,7 +107,6 @@ EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT] = {
         {"EFT_FLASHLIGHT", 1.f, 1.f, EFT_LOD_NONE, -1.f, true, false, EFFECT_RUN_TIME_UNLIMITED, 100.f, 500.f},
     };
 
-// Every size of every row starts unset.
 EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS] = {
     {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
     {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET}, {LOD_SIZE_UNSET, LOD_SIZE_UNSET, LOD_SIZE_UNSET},
@@ -125,7 +117,6 @@ EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS] = {
 // Retail: 0x004fd500
 int EffectTypeIndexFromName(char const* nickname)
 {
-    // EFFECT_TYPE_COUNT when nothing matched.
     int index = 0;
     for (; index < EFFECT_TYPE_COUNT; ++index)
     {
@@ -138,21 +129,18 @@ int EffectTypeIndexFromName(char const* nickname)
 // Retail: 0x004fd560
 EffectTypeInfo* EffectTypeInfoByIndex(int index)
 {
-    // No range test.
     return &g_EffectTypeTable[index];
 }
 
 // Retail: 0x004fd570
 bool EffectTypeWithinPerf(int index)
 {
-    // The row's Priority (no range test) against the perf level;
-    // true when perf is below or equal, never when unordered.
     float const perf = GetPerfGenericEffectPerf();
     float const priority = g_EffectTypeTable[index].Priority;
     return perf < priority || perf == priority;
 }
 
-// Overlay the defaults in place. An unknown nickname leaves the last valid row selected.
+// Changes a row of the table. The keys that follow an unknown nickname change the type before it.
 // Retail: 0x004fd5a0
 bool LoadEffectTypeSection(INIReader* reader)
 {
@@ -183,7 +171,6 @@ bool LoadEffectTypeSection(INIReader* reader)
                 current->GenericPriority = reader->GetValueFloat(0);
             else if (reader->IsValue("lod_type"))
             {
-                // GetValueString() is re-read every pass.
                 for (int lod = EFT_LOD_TRAIL; lod < EFFECT_LOD_TYPE_COUNT; ++lod)
                 {
                     if (_stricmp(reader->GetValueString(), EFFECT_LOD_TYPE_NAMES[lod]) == 0)
@@ -195,8 +182,6 @@ bool LoadEffectTypeSection(INIReader* reader)
             }
             else if (reader->IsValue("radius"))
             {
-                // Only a strictly negative value is reported and replaced with 1.0; NaN is
-                // stored as read.
                 float radius = reader->GetValueFloat(0);
                 if (radius < 0.0f)
                 {
@@ -220,11 +205,9 @@ bool LoadEffectTypeSection(INIReader* reader)
                 current->RunTime = reader->GetValueFloat(0);
             else if (reader->IsValue("fps"))
             {
-                // A known key without effect.
             }
             else if (reader->IsValue("pbubble"))
             {
-                // Warns only when far is strictly below near.
                 current->PbubbleNear = reader->GetValueFloat(0);
                 current->PbubbleFar = reader->GetValueFloat(1);
                 if (current->PbubbleFar < current->PbubbleNear)
@@ -244,11 +227,10 @@ bool LoadEffectTypeSection(INIReader* reader)
     return current != nullptr;
 }
 
-// The first value selects the LOD row. Missing size values keep their previous settings.
+// Sizes that are missing in the line keep their values.
 // Retail: 0x0042dae0
 bool LoadEffectLODSection(INIReader* reader)
 {
-    // The table's -1.0 defaults are set at its definition (see above).
     bool haveValue = reader->ReadValue();
     if (!haveValue || !reader->IsValue("type"))
         return false;
@@ -284,11 +266,10 @@ bool LoadEffectLODSection(INIReader* reader)
     return true;
 }
 
-// Test the minimum visible size separately so a visible effect can still have zero blend.
+// An effect can be drawn with a blend of 0.
 // Retail: 0x0042da00
 bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float* outBlend) const
 {
-    // Only a distance strictly below LOD_MIN_DISTANCE gives 1.0 straight away.
     if (distance < LOD_MIN_DISTANCE)
     {
         *outBlend = 1.0f;
@@ -298,7 +279,7 @@ bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float*
     float const screenSize =
         radius / distance * cam->GetZNear() * (float)cam->GetXScaleOverNear();
 
-    // At or below min_screen_size the effect is not drawn.
+    // Too small to be drawn.
     if (!(screenSize > MinScreenSize))
     {
         *outBlend = 0.0f;
@@ -313,7 +294,6 @@ bool EffectLODSizes::RowBlend(ICamera* cam, float distance, float radius, float*
 // Retail: 0x0042dcd0
 bool EffectTypeLODBlend(int typeIndex, ICamera* cam, float distance, float* outBlend)
 {
-    // lod_type must be 1..6 (signed).
     EffectTypeInfo const* const info = EffectTypeInfoByIndex(typeIndex);
     if (info->LODType > EFT_LOD_NONE && info->LODType < EFFECT_LOD_TYPE_COUNT)
         return g_EffectLODTable[info->LODType].RowBlend(cam, distance, info->Radius,

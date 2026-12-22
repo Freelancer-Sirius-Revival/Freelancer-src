@@ -1,9 +1,4 @@
-// The particle effect family: alchemy particle effects, cruise, jump and tunnel variants, camera
-// particles, and the factories that create them.
-//
-// The classes are declared in ParticleEffect.h.
-//
-// Retail: freelancer.exe, Client\space\Effect.cpp and Client\Space\createeffect.h.
+// The particle effects of space and the factories that create an effect with its sound and light.
 
 #include "ParticleEffect.h"
 
@@ -37,10 +32,9 @@
 #include <cmath>
 #include <cstdint>
 
-// Helpers local to this file.
 namespace
 {
-    // The longest remaining run time Kill() leaves a particle effect for its live particles.
+    // [Effects] max_time_after_stop: the seconds in which the particles of an ended effect fade.
     float s_KillRunTime = 1.0f;
 
     const DecompExtended::Key PARTICLE_EFFECT_KEYS[] = {
@@ -54,16 +48,15 @@ namespace
 
     DecompExtended::Registration s_ParticleEffectKeysRegistration(PARTICLE_EFFECT_KEYS);
 
-    // The smallest sphere radius of a cruise exhaust.
+    // Metres.
     constexpr float CRUISE_MIN_RADIUS = 10.0f;
-    // The level of detail a hidden cruise exhaust loses per second.
+    // Per second.
     constexpr float CRUISE_LOD_FADE_RATE = 0.5f;
 } // namespace
 
 // Retail: 0x005033e0
 bool CJumpParticleEffect::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
 {
-    // The visibility bit is raised, and that bit is the result. Neither argument is read.
     m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_VISIBLE);
     return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 }
@@ -71,8 +64,6 @@ bool CJumpParticleEffect::UpdateVisibility(float /*Dt*/, CSpaceCamera* /*Cam*/)
 // Retail: 0x005134c0
 bool CParticleTunnel::UpdateVisibility(float /*Dt*/, CSpaceCamera* cam)
 {
-    // The visibility bit = cam is the first-person, third-person or turret camera (tested in
-    // that order); that bit is the result. dt is not read.
     bool const cockpitView = cam == GetFirstPersonSpaceCamera() || cam == GetThirdPersonSpaceCamera() ||
                              cam == GetTurretSpaceCamera();
     if (cockpitView)
@@ -85,8 +76,7 @@ bool CParticleTunnel::UpdateVisibility(float /*Dt*/, CSpaceCamera* cam)
 // Retail: 0x00513510
 bool CParticleTunnel::TickDraw(float dt, CSpaceCamera* cam)
 {
-    // The world orientation with the camera's position becomes the local
-    // transform; then the particle's own tick, whose answer is returned.
+    // The effect stays at the camera.
     Transform world;
     GetWorldTransform(&world);
     const Vector* const camPos = AsCamera(cam)->GetPosition();
@@ -94,8 +84,6 @@ bool CParticleTunnel::TickDraw(float dt, CSpaceCamera* cam)
     local.rotation = world.rotation;
     local.translation = *camPos;
     LocalXform = local;
-    // The particle's own tick: run-time countdown / ale-finished test (dead on either), then
-    // CreateAlchemyNodes and, with an IFxEffect, SetLOD(m_LOD), transform, update and tick by dt.
     return CParticleEffect::TickDraw(dt, cam);
 }
 
@@ -122,11 +110,9 @@ float CParticleEffect::GetWorldPos(Vector* out)
     return m_Radius;
 }
 
-
 // Retail: 0x004f8110
 void CParticleEffect::CleanupAlchemy()
 {
-    // Tear down the tree before detaching and releasing its transform node.
     if (m_FXEffect != nullptr)
     {
         m_FXEffect->DestroyNodes(FX_NODE_CLASS_ALL);
@@ -141,11 +127,9 @@ void CParticleEffect::CleanupAlchemy()
     }
 }
 
-// Create the Alchemy tree on demand. The visual reference is taken before effect creation.
 // Retail: 0x004f8360
 bool CParticleEffect::CreateAlchemyNodes()
 {
-    // Already created -> true; not started (bit 4 clear) -> false.
     if ((m_ParticleFlags & PARTICLE_FLAG_FX_CREATED) != 0)
         return true;
     if ((m_ParticleFlags & PARTICLE_FLAG_STARTED) == 0)
@@ -164,12 +148,9 @@ bool CParticleEffect::CreateAlchemyNodes()
         return false;
     }
 
-    // The AddRef answer is not read. Bit 3 records that this effect holds a reference
-    // (released by the destructor).
     Vis->AddRef();
     m_ParticleFlags = (unsigned char)(m_ParticleFlags | PARTICLE_FLAG_ARCH_REF);
 
-    // The out pointer is the member itself.
     unsigned long const key = Vis->EffectCRC;
     Genresult const hr = DALib::g_FxEffectLibrary->CreateEffect(
         m_FXNode, reinterpret_cast<void*>(key), &m_FXEffect);
@@ -177,7 +158,6 @@ bool CParticleEffect::CreateAlchemyNodes()
     {
         if (hr == GR_NOT_FOUND)
         {
-            // No flag change.
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: could not find alchemy effect (%s) in file (%s)",
                   __FILE__, __LINE__, Vis->Nickname,
                   Vis->AlchemyPath);
@@ -201,11 +181,11 @@ bool CParticleEffect::CreateAlchemyNodes()
     return true;
 }
 
-// Choose the full or generic visual and link the effect. The first eligible tick builds its nodes.
+// The particles are created at the first tick that needs them.
 // Retail: 0x004f8160
 bool CParticleEffect::Start(EffectArch* effectArch)
 {
-    // Every failure calls the virtual Kill.
+    // A failed Start ends the effect.
     EffectFlags |= EFFECT_FLAG_DEACTIVATED;
     m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_STARTED);
 
@@ -229,15 +209,13 @@ bool CParticleEffect::Start(EffectArch* effectArch)
         return false;
     }
 
-    // Signed: a positive id is kept, zero or negative takes the arch's.
     if ((int)EffectTypeID <= 0)
         EffectTypeID = (unsigned)effectArch->EffectType;
 
     EffectTypeInfo const* const typeInfo =
         EffectTypeInfoByIndex((int)EffectTypeID);
 
-    // The full effect unless the priority is strictly (ordered) below the perf level and the
-    // generic priority reaches it (ordered); the generic one only if the arch has one.
+    // The generic version is for a performance level that leaves out the full one.
     float const perf = GetPerfGenericEffectPerf();
     if (!(typeInfo->Priority < perf) || !(typeInfo->GenericPriority >= perf) ||
         effectArch->VisGeneric == nullptr)
@@ -264,14 +242,14 @@ bool CParticleEffect::Start(EffectArch* effectArch)
     m_RunTime = typeInfo->RunTime;
     m_Radius = typeInfo->Radius;
 
-    // LinkToTypeList is where the one RefCount increment happens.
+    // The list holds the reference.
     if (IsAlive())
         LinkToTypeList();
 
     return (m_ParticleFlags & PARTICLE_FLAG_STARTED) != 0;
 }
 
-// Stop emission immediately and give existing particles a limited time to finish.
+// The particles that exist fade out.
 // Retail: 0x004f84d0
 void CParticleEffect::Kill()
 {
@@ -281,15 +259,13 @@ void CParticleEffect::Kill()
         return;
     }
 
-    // Detach from the owner while particles fade. FreezeToWorld also deactivates
-    // an attached effect if its owner has already disappeared.
+    // The effect stays in the world. Without its owner FreezeToWorld ends it.
     LinkToTypeList();
     FreezeToWorld();
 
     if (m_RunTime < 0.0f || m_RunTime > s_KillRunTime)
         m_RunTime = s_KillRunTime;
 
-    // Stop emitting, let the live particles finish.
     m_FXEffect->DestroyNodes(FX_NODE_CLASS_EMITTER);
 }
 
@@ -300,23 +276,19 @@ void CParticleEffect::SetIntensity(float intensity)
         m_FXEffect->SetOuterTime(std::clamp(intensity, 0.0f, 1.0f));
 }
 
-// Whether the watched ship or solar hides the effect: it is fully cloaked, or another nebula
-// than the camera's (or the fog between them) lies in between.
+// The ship or solar of the effect is cloaked, or fog lies between it and the camera.
 bool CParticleEffect::HiddenWithWatchedObject(ICamera* camera) const
 {
-    // A watched ship or solar gameobj.
     CClientGameobj* const watched = static_cast<CClientGameobj*>(WatchedObject());
     if (watched == nullptr || (watched->GetManagerKind() != ClientGameobjKind::SHIP &&
                                watched->GetManagerKind() != ClientGameobjKind::SOLAR))
         return false;
 
-    // A fully cloaked equipped object hides the effect (NaN does not).
     CObject const* const obj = watched->Cobject();
     if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ) &&
         static_cast<CEqObj const*>(obj)->GetCloakPercentage() >= 1.0f)
         return true;
 
-    // Only with a field controller.
     CNebulaEffect* const field = GetSpaceFieldController();
     if (field == nullptr)
         return false;
@@ -324,20 +296,20 @@ bool CParticleEffect::HiddenWithWatchedObject(ICamera* camera) const
     CNebulaEffect* const nebula = watched->GetNebula(&fogFactor);
     if (nebula == nullptr)
     {
-        // Outside every field while the camera is fully inside one.
+        // The object is outside of all nebulae and the camera inside of one.
         if (GetSpaceFieldEnclosure() == FIELD_ENCLOSURE_INSIDE)
             return true;
     }
     else
     {
-        // Inside another field than the camera's.
+        // In another nebula.
         if (nebula != field)
             return true;
 
         Transform world;
         GetWorldTransform(&world);
 
-        // Beyond the field radius the effect is hidden.
+        // Behind the fog.
         Vector const toEffect = world.translation - *camera->GetPosition();
         if (Dot(toEffect, toEffect) > GetSpaceFieldRadiusSq())
             return true;
@@ -345,11 +317,11 @@ bool CParticleEffect::HiddenWithWatchedObject(ICamera* camera) const
     return false;
 }
 
-// Cloak and nebula checks can hide an effect before the camera and LOD tests run.
+// BuildGeometry clears the bit PARTICLE_FLAG_VISIBLE, so every early return means hidden after a
+// draw.
 // Retail: 0x004f86c0
 bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
-    // dt is not read.
     if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return false;
 
@@ -358,7 +330,7 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     if (HiddenWithWatchedObject(camIface))
         return false;
 
-    // Below the perf level (or unordered) returns the visibility bit untouched.
+    // Left out by the effects option.
     if (!(Priority >= GetPerfGenericEffectPerf()))
         return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 
@@ -369,13 +341,13 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
         camIface->GetViewTransform();
     Vector const viewPos = TransformPoint(*viewXform, worldPos);
 
-    // On only when ZNear is strictly (ordered) below the far edge.
+    // Behind the camera.
     float const negZ = -viewPos.z;
     float const farEdge = negZ + radius;
     if (!(camIface->GetZNear() < farEdge))
         return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 
-    // The pbubble threshold must be greater than the near distance.
+    // Too far away. The limit is pbubble far at the performance level 0 and pbubble near at 1.
     EffectTypeInfo const* const typeInfo =
         EffectTypeInfoByIndex((int)EffectTypeID);
     float const nearDistance = negZ - radius;
@@ -386,7 +358,7 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     if (!(threshold > nearDistance))
         return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 
-    // ALCHEMY_LOD: a false LOD blend zeroes m_LOD and leaves the visibility bit as it is.
+    // Too small on the screen.
     if (GetGameOption(GAME_OPT_ALCHEMY_LOD) != 0)
     {
         if (!EffectTypeLODBlend((int)EffectTypeID, camIface, negZ,
@@ -397,7 +369,7 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
         }
     }
 
-    // The two side planes against the radius; inside only when the distance is below or equal.
+    // The sides of the view.
     float const distX = fabsf(viewPos.x) * cam->PlaneX.x + viewPos.z * cam->PlaneX.z;
     float const distY = fabsf(viewPos.y) * cam->PlaneY.y + viewPos.z * cam->PlaneY.z;
     if (distX <= radius && distY <= radius)
@@ -407,31 +379,28 @@ bool CParticleEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     return (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) != 0;
 }
 
-// Check for expiry even when offscreen updates are disabled.
+// An effect that is not visible can expire too.
 // Retail: 0x004f8a20
 bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
 {
-    // cam is not read.
     if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return false;
 
     if (ShouldSkipLocalServerTick())
         return true;
 
-    // m_ParticleFlags is read once. Without the start bit (0x10) the effect is finished.
     unsigned char const flags = m_ParticleFlags;
     bool finished = true;
     if ((flags & PARTICLE_FLAG_STARTED) != 0)
     {
         finished = false;
-        // A run time above zero counts down by Dt; at or below zero it finishes the effect.
         if (m_RunTime > 0.0f)
         {
             m_RunTime -= dt;
             if (m_RunTime <= 0.0f)
                 finished = true;
         }
-        // Only appearances need to be gone for the effect to stop drawing.
+        // An effect ends when its particles are gone, although its emitters may still exist.
         if (!finished && (flags & PARTICLE_FLAG_FX_CREATED) != 0 &&
             (unsigned char)m_FXEffect->IsFinished(FX_NODE_CLASS_APPEARANCE) != 0)
             finished = true;
@@ -445,7 +414,6 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
     EffectTypeInfo const* const typeInfo =
         EffectTypeInfoByIndex((int)EffectTypeID);
 
-    // Neither UPDATE_OFFSCREEN nor visible (the flags re-read) -> false.
     if (!typeInfo->UpdateOffscreen && (m_ParticleFlags & PARTICLE_FLAG_VISIBLE) == 0)
         return false;
 
@@ -464,7 +432,7 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
     IFxEffect* const fx = m_FXEffect;
     fx->SetTransform(0, &world);
     fx->ComposeTransforms(nullptr);
-    // IFxEffect slots take their float argument as the raw dword.
+    // Update takes the bits of the float as a pointer.
     fx->Update(BitCast<void*>(dt));
     return true;
 }
@@ -472,7 +440,7 @@ bool CParticleEffect::TickDraw(float dt, CSpaceCamera* cam)
 // Retail: 0x004f8be0
 bool CParticleEffect::BuildGeometry(CSpaceCamera* cam)
 {
-    // The visibility bit is cleared first, before the option test.
+    // UpdateVisibility must set the bit again for the next frame.
     m_ParticleFlags = (unsigned char)(m_ParticleFlags & ~PARTICLE_FLAG_VISIBLE);
     if (GetGameOption(GAME_OPT_PARTICLES) == 0)
         return false;
@@ -505,18 +473,16 @@ float CParticleEffectCruise::GetWorldPos(Vector* out)
 // Retail: 0x004f92f0
 void CParticleEffectCruise::SetIntensity(float scale)
 {
-    // The scale is stored unclamped; the effect gets SetIntensity's clamp.
+    // GetWorldPos also uses the value without the limits.
     m_CruiseScale = scale;
     if (m_FXEffect != nullptr)
         m_FXEffect->SetOuterTime(std::clamp(scale, 0.0f, 1.0f));
 }
 
-// Keep hidden exhaust visible for the fade, losing half a level of detail per second.
+// A hidden exhaust stays visible until its level of detail has faded to 0.
 // Retail: 0x004f9270
 bool CParticleEffectCruise::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
-    // m_LOD saved first, then the base visibility (a direct call). A hidden effect whose saved
-    // m_LOD was above zero stays visible while m_LOD fades out, clamped at 0.
     float const savedLOD = m_LOD;
     bool const visible = CParticleEffect::UpdateVisibility(dt, cam);
     if (visible)
@@ -539,30 +505,26 @@ CParticleEffect::~CParticleEffect()
         Vis->Release();
 }
 
-// Constants local to this file.
 namespace
 {
-    // The fade duration both halves pass, and the timer's seed twice.
+    // Seconds.
     constexpr float CAMERA_PARTICLES_FADE_TIME = 0.4f;
-    // The near and far distances of Start's fade factor.
+    // Metres.
     constexpr float CAMERA_PARTICLES_NEAR_DISTANCE = 2000.0f;
     constexpr float CAMERA_PARTICLES_FAR_DISTANCE = 3000.0f;
-    // The colour both fades are given.
     float const CAMERA_PARTICLES_WHITE[3] = {1.0f, 1.0f, 1.0f};
-    // The sphere radius GetWorldPos gives, about the origin.
+    // Metres, about the origin.
     constexpr float CAMERA_PARTICLES_RADIUS = 100.0f;
-
 
 } // namespace
 
-// Start the white flash only within range of the listener camera when one is available.
+// Without a camera in space the flash has its full length.
 // Retail: 0x004f8e10
 bool CCameraParticles::Start(EffectArch* arch)
 {
     Transform world;
     GetWorldTransform(&world);
 
-    // Stored before the test.
     CSpaceCamera* const camera = static_cast<CSpaceCamera*>(GetClientSoundListenerObject());
     this->m_Camera = camera;
     if (camera != nullptr)
@@ -571,11 +533,10 @@ bool CCameraParticles::Start(EffectArch* arch)
         float const factor = (distance - CAMERA_PARTICLES_NEAR_DISTANCE) /
                              (CAMERA_PARTICLES_FAR_DISTANCE - CAMERA_PARTICLES_NEAR_DISTANCE);
 
-        // A NaN factor gives false.
         m_StartOpaque = factor <= 0.0f;
         if (!m_StartOpaque)
         {
-            // Strictly greater returns false before anything is linked or faded.
+            // Too far away.
             if (factor > 1.0f)
                 return false;
             m_Timer = factor * m_Timer;
@@ -586,7 +547,6 @@ bool CCameraParticles::Start(EffectArch* arch)
 
     FadeOutColoured(CAMERA_PARTICLES_WHITE, CAMERA_PARTICLES_FADE_TIME);
 
-    // The base Start; returns true.
     return CEffectBase::Start(arch);
 }
 
@@ -597,20 +557,18 @@ float CCameraParticles::GetWorldPos(Vector* out)
     return CAMERA_PARTICLES_RADIUS;
 }
 
-// Fade back from white when the screen is opaque or the timer expires.
 // Retail: 0x004f8fd0
 bool CCameraParticles::TickDraw(float dt, CSpaceCamera* cam)
 {
-    // A Start camera that is not the one drawing re-seeds the timer.
+    // The player has changed the view: the time starts again.
     if (m_Camera != nullptr && m_Camera != cam)
         m_Timer = CAMERA_PARTICLES_FADE_TIME + CAMERA_PARTICLES_FADE_TIME;
 
     if (!IsFadeOpaque())
     {
-        // A timer that is not above zero (or NaN) keeps the effect alive and does nothing.
+        // The time is over, but the screen is not white yet.
         if (!(m_Timer > 0.0f))
             return true;
-        // NaN also returns true.
         m_Timer = m_Timer - dt;
         if (!(m_Timer <= 0.0f))
             return true;
@@ -618,7 +576,6 @@ bool CCameraParticles::TickDraw(float dt, CSpaceCamera* cam)
 
     FadeInColoured(CAMERA_PARTICLES_WHITE, CAMERA_PARTICLES_FADE_TIME, m_StartOpaque);
 
-    // The base Kill.
     CEffectBase::Kill();
     return false;
 }
@@ -631,10 +588,8 @@ CCameraParticles::CCameraParticles() : CEffectBase(EFT_CODE_PROJ_EFFECT)
     m_Timer = CAMERA_PARTICLES_FADE_TIME + CAMERA_PARTICLES_FADE_TIME;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // The light slot of every factory.
     // Retail: 0x00513480
     CGameLight* CreateEffectGameLight()
     {
@@ -667,7 +622,6 @@ CTunnelCliEffectFactory const CLI_EFFECT_FACTORY_TUNNEL;
 // Retail: 0x00503330
 bool CreateEffectCompanionAlive(EffectCompanion const* companion)
 {
-    // companion must not be null.
     CEffectBase* particle = companion->Effect;
     if (particle != nullptr && (particle->EffectFlags & EFFECT_FLAG_DEACTIVATED) == 0)
         return true;
@@ -677,18 +631,16 @@ bool CreateEffectCompanionAlive(EffectCompanion const* companion)
     CGameLight* light = companion->Light;
     if (light != nullptr)
     {
-        // No animation keys → alive.
+        // A light without an animation runs until it is released.
         if (light->GetAnim().Keys == nullptr)
             return true;
     }
     return false;
 }
 
-// Helpers local to this file.
 namespace
 {
-    // Start each part with the archetype's settings. A part that does not start is released and
-    // set to null.
+    // A part that does not start is released and set to null.
     void StartParts(EffectArch* effectArch, CEffectBase*& particle, ISoundSource*& sound,
                     CGameLight*& light)
     {
@@ -732,7 +684,6 @@ namespace
         }
     }
 
-    // Release the parts that exist.
     void ReleaseParts(CEffectBase* particle, ISoundSource* sound, CGameLight* light)
     {
         if (particle != nullptr)
@@ -744,7 +695,7 @@ namespace
     }
 } // namespace
 
-// Create the parts the archetype and the options call for; the others stay null.
+// The archetype and the options can leave out parts, which then are null.
 void CCliEffectFactory::CreateParts(EffectArch const* effectArch, CEffectBase*& outParticle,
                                     ISoundSource*& outSound, CGameLight*& outLight) const
 {
@@ -767,7 +718,6 @@ bool CliCreateEffectOneShot(EffectArch* effectArch, CClientGameobj* listOwner,
                                                        localXform, companionOut);
 }
 
-// The owner list and optional output each take their own references before the factory releases its copies.
 // Retail: 0x00503070
 bool CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGameobj* listOwner,
                                               int engineIndex, Transform const* localXform,
@@ -781,7 +731,6 @@ bool CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, CClientGam
     CGameLight* light = nullptr;
     CreateParts(effectArch, particle, sound, light);
 
-    // listOwner is a CliProjectile or a CClientGameobj.
     if (particle != nullptr)
         particle->Attach(listOwner, engineIndex, localXform);
     if (sound != nullptr && localXform != nullptr)
@@ -820,15 +769,12 @@ bool CliCreateEffectWorldOneShot(EffectArch* effectArch, Transform const* localX
                                                             companionOut);
 }
 
-// Start a moving world effect without inserting it into a game object's list.
 // Retail: 0x00503f40
 bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
                                                    Transform const* localXform,
                                                    Vector const* velocity,
                                                    EffectCompanion* companionOut) const
 {
-    // The effects option off and a null EffectArch return false; neither pointer
-    // argument is tested.
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0 || effectArch == nullptr)
         return false;
 
@@ -840,7 +786,7 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
     if (particle != nullptr)
         particle->LocalXform = *localXform;
 
-    // A plain (non-3D) source from the camera-particles factory ignores the position.
+    // A sound of the camera effects has no place.
     if (sound != nullptr)
     {
         sound->SetPosition(const_cast<float*>(&localXform->translation.x));
@@ -860,13 +806,11 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
         light->SetFreeMotionOffset(&velocity->x);
     }
 
-    // Velocity is the particle's frozen velocity.
     if (particle != nullptr)
     {
         particle->FrozenVelocity = {velocity->x, velocity->y, velocity->z};
     }
 
-    // The factory's class decides (a CCameraParticles for the camera-particles factory).
     StartParts(effectArch, particle, sound, light);
 
     EffectCompanion localCompanion;
@@ -884,13 +828,10 @@ bool CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectArch,
     if (companionOut != nullptr)
         companionOut->Init(effectArch, particle, sound, light);
 
-    // No list insert (unlike CreateEffectOneShotOn).
     ReleaseParts(particle, sound, light);
     return true;
 }
 
-// An empty id gives false; else CreateEffectOneShotOn on the same factory with
-// FindEffectArch(id).
 // Retail: 0x00514070
 bool CCliEffectFactory::CreateEffectFromID(IDString const* id, CClientGameobj* listOwner,
                                             int engineIndex, Transform const* xform,
@@ -902,8 +843,6 @@ bool CCliEffectFactory::CreateEffectFromID(IDString const* id, CClientGameobj* l
                                  companionOut);
 }
 
-// The world-space twin of CreateEffectFromID: an empty id gives false, else
-// CreateEffectWorldOneShotOn with FindEffectArch(id).
 // Retail: 0x00515dd0
 bool CCliEffectFactory::CreateWorldEffectFromID(IDString const* id, Transform const* xform,
                                                  Vector const* velocity,

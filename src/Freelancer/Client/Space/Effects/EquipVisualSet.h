@@ -1,9 +1,4 @@
-// The equipment-visual set: the engine instances that show the equipment mounted on a ship's
-// hardpoints (guns, thrusters, lights), plus the blinking lights of the light items.
-//
-// ShipViewControl and two other owners create one.
-//
-// Retail: freelancer.exe (class name unknown).
+// The models and flash lights of the equipment on the hardpoints of a ship.
 
 #pragma once
 
@@ -25,36 +20,25 @@ namespace Archetype
 struct EquipVisualSet
 {
     EquipVisualSet();
-    // Clear().
     ~EquipVisualSet();
 
-    // Release every material entry and empty the vector, destroy every item
-    // instance, empty the flashlight set and the instance list and delete the summary.
+    // Removes all models, lights and materials.
     void Clear();
-    // m_Instances[index], no range check.
+    // index must be valid. INVALID_INSTANCE_INDEX for an empty hardpoint.
     long GetInstance(int index) const;
-    // A new CHardpointSummary analysed on rootInstance, and the instance list sized to its
-    // count (INVALID_INSTANCE_INDEX each).
+    // Reads the hardpoints of the ship. All are empty afterwards.
     void Populate(long rootInstance);
-    // The equipment archetype of archID; null, logged once per id, when there is none.
-    // hardpoint names the item's hardpoint in the log line.
+    // Null for an unknown archetype, logged once with the name of the hardpoint.
     static Archetype::CEquipmentArchetype* FindEquipment(unsigned archID, char const* hardpoint);
-    // Put equip's visual attachment on hardpoint hpIndex: either connect the attachment's
-    // HPChild hardpoint to it (DALib::g_Hardpoint's ConnectHardpoints) or join it to the
-    // hardpoint's frame (IEngine::CreateJoint). False when equip is null, the hardpoint is
-    // taken, the good is unknown or has no visual attachment.
+    // Puts the model of equip on a hardpoint. False when the hardpoint is taken or equip is null or
+    // has no model.
     bool Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip);
-    // Destroy the instance on hpIndex when there is one.
     void Detach(int hpIndex);
-    // Attach every non-internal item of list whose hardpoint the
-    // summary knows.
+    // Internal equipment and unknown hardpoints are left out.
     void AttachAll(EquipDescList const* list);
-    // A flashlight for every non-internal always-on light item of list
-    // whose hardpoint the summary knows.
+    // A flash light for every light in list that is always on.
     void AddFlashLights(EquipDescList const* list);
-    // FlashLightSet::Draw on the flash lights.
     void DrawFlashLights(ICamera* camera);
-    // FlashLightSet::Update on the flash lights with the summary.
     void UpdateFlashLights(float delta);
 
     CHardpointSummary* GetSummary() const { return m_Summary; }
@@ -62,10 +46,10 @@ struct EquipVisualSet
 
 private:
     CHardpointSummary* m_Summary;
-    // The engine instance of the item on each hardpoint, INVALID_INSTANCE_INDEX when empty.
+    // One for every hardpoint, INVALID_INSTANCE_INDEX when it is empty.
     std::vector<long> m_Instances;
 
-    // The material-library entries loaded for the attached meshes.
+    // The materials of the models. Holds references.
     std::vector<Archetype::CliMaterialEntry*> m_MaterialEntries;
     FlashLightSet m_FlashLights;
 

@@ -11,20 +11,16 @@
 class CClientGameobj;
 struct ClientCollisionRecord; // Objects/GameObj.h
 
-// The base of every equip-FX wrapper in the equipped object's EquipFX list. The equipped
-// object's update calls Update with dt and deletes the wrapper when that returns false.
+// One equipment of a ship or solar with its effects and sounds, in CClientEquippedObj::EquipFX.
 struct CClientEquip : INotify
 {
-    // Connects to equip. The separation explosion of an attached equipment is resolved and
-    // referenced when found.
+    // Connects to equip. An attached equipment also gets its separation explosion.
     CClientEquip(CEquip* equip, CClientGameobj* host);
-    // A non-null m_Equip is told to drop this notify, a non-null m_SeparationExplosion is
-    // released (ExplosionArchRelease).
+    // Disconnects from the equipment and releases the explosion.
     virtual ~CClientEquip();
-    // `return m_Equip != nullptr`. Overridden by the engine, launcher (also mine and
-    // countermeasure dropper), gun, attached-FX and trade lane wrappers.
+    // False when the equipment is gone; the owner then deletes this.
     virtual bool Update(float dt);
-    // EQUIP_DESTROYING -> CEquip::NotifyDisconnecting(this) (no test), m_Equip = 0.
+    // EQUIP_DESTROYING clears m_Equip.
     void Notify(Event code, void* param) override;
 
     CClientEquip(CClientEquip const&) = delete;
@@ -40,36 +36,25 @@ public:
     CClientGameobj* GetHost() const { return m_Host; }
 };
 
-// IFLAppearance from DALib::g_Engine, RemoveInstanceValue(key) when the query succeeded,
-// released either way; answers whether the removal succeeded.
+// Undoes the appearance that was set for the engine instance key. False when there was none.
 bool RemoveAppearanceInstanceValue(int key);
 
-// The ITEMTRACTORED handler's second step. wrapper must be the tractor's (looked up by the
-// tractor's equipment id). An intact tractor whose arm holds lootID drops it
-// (CETractor::RemoveTarget) unless the loot keeps more than units units; outside the player's
-// own host that happens only in multiplayer.
+// The loot lootID loses units; the tractor lets go of it when nothing is left. In single player
+// only for the player's ship. wrapper can belong to other equipment, then nothing happens.
 void CliTractorEquipFXDropLoot(CClientEquip* wrapper, unsigned lootID, int units);
 
-// The shield wrapper's OnCollisionHit and OnMunitionHit, virtual calls on wrapper. wrapper
-// must be a shield's (the equipped object's hit handlers look it up and require a shield
-// equipment). hitInfo gives the hit point and the surface normal.
-// Collision: the hit effect by other's mass * COLLISION_DAMAGE_FACTOR * closing speed;
-// otherSubObjID is not read.
+// Something hits a shield. wrapper must belong to a shield. The effect depends on the mass of other
+// times COLLISION_DAMAGE_FACTOR times the closing speed. otherSubObjID is not used.
 void CliShieldEquipFXCollisionHit(CClientEquip* wrapper, ClientCollisionRecord const* hitInfo,
                                   CClientGameobj* other, void const* otherSubObjID);
-// Munition: the hit effect by hull_damage * ShieldEquipConsts::HULL_DAMAGE_FACTOR +
-// energy_damage, then the munition's splash effect.
+// A shot hits a shield. The effect depends on hull_damage * ShieldEquipConsts::HULL_DAMAGE_FACTOR +
+// energy_damage.
 void CliShieldEquipFXMunitionHit(CClientEquip* wrapper, ClientCollisionRecord const* hitInfo,
                                  CClientGameobj* munition);
 
-// The trade lane ring wrapper as the solar's lane switch uses it. wrapper must be that type
-// (the lane switch picks it with CETradeLaneEquip::cast on wrapper->m_Equip).
-// The balance of offline and online notifications for the ring's shields.
+// wrapper must belong to a trade lane ring. How many shields of the ring are offline.
 int CliTradeLaneEquipFXDisruptionCount(CClientEquip* wrapper);
-// A shield going offline adds one disruption. Coming online removes one.
+// A shield of the ring went offline or online.
 void CliTradeLaneEquipFXStepDisruptionCount(CClientEquip* wrapper, bool shieldOnline);
-// The lane / shield one-shot effects on the ring's hardpoints.
+// Starts the effects of the lane and of the shield again.
 void CliTradeLaneEquipFXAttachLaneEffects(CClientEquip* wrapper);
-
-// The CCliEquipLight flares have no entry point of their own: the lights run through the
-// EFT_FLASHLIGHT effect type bucket (the owner's effect list sweep, then the bucket walk).

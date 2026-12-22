@@ -1,8 +1,4 @@
-// LightsCameraParticles, the holder of an Alchemy particle effect: the two words (visual
-// effect archetype and effect) that the Thorn_Psys script object and the engine effects of a
-// Gf ship keep. Its three functions are the whole interface.
-//
-// Retail: freelancer.exe, Client\supt\LightsCamera.cpp.
+// A particle effect in a scene, for Thorn scripts and ships in rooms.
 
 #pragma once
 
@@ -12,24 +8,16 @@ struct IFxEffect;
 
 struct LightsCameraParticles
 {
-    // Without DALib::g_Alchemy: false, nothing touched. Otherwise vis is kept and AddRef'd,
-    // an "FxNode" is created through DALib::g_Dacom, DALib::g_FxEffectLibrary's CreateEffect
-    // builds the effect for the arch's EffectCRC into m_Effect, and the node is attached under
-    // Alchemy's root node. Any failure FDUMPs "ParticleEffect could not create Alchemy effect"
-    // and drops the arch again. The node reference is released on both paths. True only on
-    // success.
+    // False when Alchemy is missing or does not know the effect. Holds a reference to vis.
     bool Create(VisEffectArch* vis);
 
-    // Stop all nodes before releasing the effect and its visual archetype.
     void Destroy();
 
-    // With an effect and both the GAME_OPT_EFFECTS_GROUP and GAME_OPT_PARTICLES game options
-    // on: the effect's GetTransform, then its GetBoundingSphere; when that succeeds and the
-    // sphere is in camera's view (MiscUtilSphereInView), the effect draws with camera.
+    // Only when the options for effects and particles are on and the effect is in view.
     void Draw(ICamera* camera);
 
     IFxEffect* GetEffect() const { return m_Effect; }
-    // Both words zeroed; nothing is released.
+    // Releases nothing.
     void Clear()
     {
         m_Effect = nullptr;

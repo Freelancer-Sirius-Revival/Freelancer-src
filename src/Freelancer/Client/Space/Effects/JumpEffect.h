@@ -1,12 +1,5 @@
-// The JumpShipEffect, the object a client ship keeps while it jumps
-// (CClientShipGameobj::m_JumpEffect), and the JumpGateEffect a gate solar keeps.
-//
-// The ship's jump code builds it (the gate constructor for a jump through a gate, the no-gate
-// constructor otherwise) and deletes it (SetJumpState's idle case, the jump code and the ship's
-// destructor). Also declares the [JumpGateEffect] / [JumpShipEffect] loader and the
-// descriptor records it builds.
-//
-// Retail: freelancer.exe, Client\Space\JumpEffect.cpp.
+// The effects of a jump: JumpShipEffect of the ship and JumpGateEffect of the jump gate, with the
+// records of the sections [JumpShipEffect] and [JumpGateEffect].
 
 #pragma once
 
@@ -17,18 +10,16 @@
 
 #include <cstddef>
 
-struct ISoundSource;          // SoundManager.h
-struct CParticleEffect;       // ParticleEffect.h
-struct CGameLight;            // GameLight.h
-struct CGateTunnel;           // GateTunnel.h
-class CClientShipGameobj;     // Objects/ClientShipGameobj.h
+struct ISoundSource;
+struct CParticleEffect;
+struct CGameLight;
+struct CGateTunnel;
+class CClientShipGameobj;
 
-// The glow rings of a [JumpGateEffect] section and of a jump gate.
+// The most rings of a jump gate.
 constexpr int JUMP_GATE_RING_COUNT = 5;
 
-// One glow ring of a [JumpGateEffect] section (JUMP_GATE_RING_COUNT of them). The constructor
-// clears both strings. Keys: glow_ring_effect (Effect, CreateID), glow_ring_hp (HP,
-// StringAlloc), glow_create_time (CreateTime).
+// One ring of a [JumpGateEffect] section: glow_ring_effect, glow_ring_hp and glow_create_time.
 struct JumpGateGlowRing
 {
     IDString Effect;
@@ -42,25 +33,24 @@ struct JumpGateGlowRing
     }
 };
 
-// The payload of one s_JumpEffectDescs node, filled by JumpEffectINILoad from a
-// [JumpGateEffect] section and copied in memberwise.
+// [JumpGateEffect]. Times are in seconds.
 struct JumpEffectDesc
 {
     IDString Nickname;               // nickname
     JumpGateGlowRing Rings[JUMP_GATE_RING_COUNT];
-    int RingCount;                    // min of the three per-ring key counts
+    int RingCount;                    // rings with all three keys
     float JumpOutTime;                // jump_out_time
     float JumpOutTunnelTime;          // jump_out_tunnel_time
     float JumpInTunnelTime;           // jump_in_tunnel_time
     float JumpInTime;                 // jump_in_time
     float KillTimeBeforeDone;         // kill_time_before_done
     IDString JumpTunnelEffect;       // jump_tunnel_effect
-    IDString JumpTunnel;             // jump_tunnel (a CGateTunnel id)
-    unsigned char JumpAmbient[3];     // jump_ambient (three truncated floats)
+    IDString JumpTunnel;             // id of a CGateTunnel
+    unsigned char JumpAmbient[3];     // jump_ambient, red, green, blue
     unsigned char JumpBackgroundColor[3]; // jump_background_color
 };
 
-// Slots in the [JumpShipEffect] descriptor. The constructor also clears the unused first ID.
+// The index 0 is not used.
 enum JumpShipEffectSlot
 {
     JUMP_EFFECT_OUT = 1,
@@ -74,7 +64,6 @@ struct JumpShipEffectDesc
 {
     IDString IDs[JUMP_EFFECT_SLOT_COUNT];
 
-    // Clears all 5 ids explicitly rather than relying on IDString's (trivial) default state.
     JumpShipEffectDesc()
     {
         for (int index = 0; index < JUMP_EFFECT_SLOT_COUNT; ++index)
@@ -82,8 +71,7 @@ struct JumpShipEffectDesc
     }
 };
 
-// The effect companion {arch, sound source, particle, light}. Its destructor is
-// EffectCompanion::Clear.
+// Releases its effect when it is destroyed.
 struct JumpFXCompanion : EffectCompanion
 {
     JumpFXCompanion()
@@ -99,120 +87,102 @@ struct JumpFXCompanion : EffectCompanion
     JumpFXCompanion& operator=(JumpFXCompanion const&) = delete;
 };
 
-// One glow ring of a JumpGateEffect; its destructor is the companion's.
+// One ring of a jump gate.
 struct JumpGateRingFX
 {
-    bool Created;            // set before the single attempt to start the ring's effect
-    float CreateTime;        // the descriptor ring's CreateTime
-    Vector Position;         // the ring hardpoint (FindHardpointPS, parent space)
+    bool Created;            // the effect was tried
+    float CreateTime;        // seconds of JumpGateEffect::Clock
+    Vector Position;         // in the frame of the gate
     JumpFXCompanion FX;
 
     JumpGateRingFX();
 };
 
-class CClientSolarGameobj; // Objects/ClientSolarGameobj.h
+class CClientSolarGameobj;
 
-// The GateEffect a jump gate / hole solar keeps: built by the solar notify or, as a
-// temporary, by the JumpShipEffect gate constructor.
+// The effect of a jump gate or jump hole: its rings start one after the other.
 struct JumpGateEffect
 {
-    // Looks up its descriptor by the solar's jump effect id (default "jump_effect_default") in
-    // the list JumpEffectINILoad builds, then resolves the hardpoints via FindHardpointPS.
+    // The effect that the solar names, or jump_effect_default.
     explicit JumpGateEffect(CClientSolarGameobj* solar);
     ~JumpGateEffect();
 
     JumpGateEffect(JumpGateEffect const&) = delete;
     JumpGateEffect& operator=(JumpGateEffect const&) = delete;
 
-    // The per-frame update. The clock runs until fire; each ring whose create time the clock
-    // has passed starts its effect once, at its hardpoint.
+    // Starts the rings whose time has come.
     void Update(float dt);
 
-    JumpEffectDesc* Desc;             // the s_JumpEffectDescs record, or null
+    JumpEffectDesc* Desc;             // null for an unknown effect
     CClientSolarGameobj* Solar;
-    float Clock;                       // Update advances it
-    bool Firing;                       // Fire sets it
+    float Clock;                       // seconds
+    bool Firing;                       // the clock has stopped
     JumpFXCompanion FX;
     JumpGateRingFX Rings[JUMP_GATE_RING_COUNT];
 
-    // Freeze the ring creation clock when the solar fires.
+    // Stops the clock, so no more rings start.
     void Fire();
 };
 
 struct JumpShipEffect
 {
-    // The no-gate constructor.
+    // A jump without a gate.
     explicit JumpShipEffect(CClientShipGameobj* ship);
-    // The constructor for a jump through gateSolar (a jump gate / hole solar gameobj).
+    // A jump through a gate or jump hole.
     JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* gateSolar);
     ~JumpShipEffect();
 
     JumpShipEffect(JumpShipEffect const&) = delete;
     JumpShipEffect& operator=(JumpShipEffect const&) = delete;
 
-    // The camera-shake amplitude for the ship's jump state.
+    // How far the camera shakes in the state of the jump that the ship is in.
     float ShakeAmplitude() const;
 
-    // The four state hooks CClientShipGameobj::SetJumpState calls. Its case 3 has nothing to
-    // do here.
-    // State 1: with a tunnel, tunnel state 1 and the tunnel effect (TunnelEffect) started at
-    // GateHardpointFrame into TunnelFX.
+    // Called when the ship changes its jump state. Starts the tunnel and its effect at the gate;
+    // nothing without a tunnel.
     void StartJumpOut();
-    // State 2: tunnel state 2; TunnelFX moved onto the ship, and the
-    // descriptor's jump_out_effect started at the ship into JumpOutFX and moved onto the ship too.
+    // The tunnel effect moves to the ship, and jump_out_effect starts.
     void EnterTunnel();
-    // State 4: tunnel state 3; the descriptor's jump_in_effect
-    // started at the ship into JumpInFX and moved onto it; SkipFirstJumpInTick set.
+    // Starts jump_in_effect.
     void StartJumpIn();
-    // State 5: tunnel state 0; the descriptor's jump done
-    // effect (player or non-player) started on the ship into JumpDoneFX.
+    // Ends the tunnel and starts jump_done_effect_player or jump_done_effect_nonplayer.
     void FinishJump();
 
-    // The per-frame update; dt is the ship update's clamped step. States 2/3 advance the
-    // tunnel; in state 4, once the clock passes
-    // JumpInTime - KillTimeBeforeDone, the tunnel effect TunnelFX is stopped and released and
-    // TunnelEffectKilled latches.
+    // dt is in seconds. Moves the ship through the tunnel, and ends the tunnel effect shortly
+    // before the end of the jump.
     void Update(float dt);
 
     JumpShipEffectDesc* Desc;
-    // The gate constructor copies these from the gate's JumpEffectDesc (JumpOutTime is 0 when
-    // the gate's type includes OBJ_JUMP_HOLE). ShakeAmplitude divides by JumpOutTime in state 1 and by
-    // JumpInTime in state 4, against Clock.
-    float JumpOutTime;                 // constructor 0
-    float JumpOutTunnelTime;           // constructor 5.0f
-    float JumpInTunnelTime;            // constructor 5.0f
+    // In seconds. The gate sets these times; the jump-out time of a jump hole is 0.
+    float JumpOutTime;
+    float JumpOutTunnelTime;
+    float JumpInTunnelTime;
     float JumpInTime;
-    float KillTimeBeforeDone;          // constructor 0.5f
-    IDString TunnelEffect;            // cleared; the gate constructor: jump_tunnel_effect
-    unsigned char const* Ambient;      // &desc jump_ambient (the gate constructor), else null
-    unsigned char const* Color;        // &desc jump_background_color, else null
-    CGateTunnel* Tunnel;               // the CGateTunnel (GateTunnelFind), player only
+    float KillTimeBeforeDone;
+    IDString TunnelEffect;            // jump_tunnel_effect
+    unsigned char const* Ambient;      // jump_ambient; null without a gate
+    unsigned char const* Color;        // jump_background_color; null without a gate
+    CGateTunnel* Tunnel;               // null for other ships than the player's
     JumpFXCompanion JumpOutFX;
     JumpFXCompanion TunnelFX;
     JumpFXCompanion JumpInFX;
-    JumpFXCompanion JumpDoneFX;              // also linked into the ship's effect list
+    JumpFXCompanion JumpDoneFX;              // also in the effect list of the ship
     CClientShipGameobj* Ship;
-    bool TunnelEffectKilled;                   // constructor false; Update sets it, StartJumpOut clears it
-    float Clock;                  // constructor 0; the effect's clock (ShakeAmplitude)
-    // Where the ship comes out of the jump: the ship's no-gate jump code copies its Vector and
-    // Matrix arguments here; SetJumpState's jump-in case hands both to CShip::JumpIn /
-    // CObject::BeamObject.
+    bool TunnelEffectKilled;
+    float Clock;                  // seconds in the current jump state
+    // Where the ship comes out of the jump.
     Vector JumpInPosition;
     Matrix JumpInOrientation;
-    unsigned DestSystem;               // the gate constructor: the gate CSolar's destination (player)
-    Transform GateHardpointFrame;              // identity; the gate constructor: the gate hardpoint
-    bool SkipFirstJumpInTick;                   // constructor false; Update clears it
+    unsigned DestSystem;               // of the player's ship
+    Transform GateHardpointFrame;              // the hardpoint of the gate, in the world
+    bool SkipFirstJumpInTick;
 };
 
-// The JumpShipEffectDesc the [JumpShipEffect] section of the jump-effect INI
-// (JumpEffectINILoad) loads; the first call without one warns and news a default (five
-// cleared ids).
+// The section [JumpShipEffect]. Without one: a default without effects, with a warning.
 JumpShipEffectDesc* JumpShipEffectDescGet();
 
-// Reads the [Data] m_JumpEffect INI: every [JumpGateEffect] section
-// is appended to the s_JumpEffectDescs record list, a [JumpShipEffect] section replaces the
-// JumpShipEffectDesc.
+// Reads the file jump_effect of [Data] in freelancer.ini.
 void JumpEffectINILoad();
 
-// Empties the s_JumpEffectDescs list and frees the JumpShipEffectDesc.
+// Frees what JumpEffectINILoad has read.
 void JumpEffectDescsClear();

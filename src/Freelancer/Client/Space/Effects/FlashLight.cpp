@@ -1,9 +1,4 @@
-// The blinking light a light equipment item carries: update, shine and bulb draw, and the set
-// of lights on an object.
-//
-// The classes are declared in FlashLight.h.
-//
-// Retail: freelancer.exe, Client\supt\LightsCamera.cpp (neighbourhood).
+// The blinking lights of equipment in rooms.
 
 #include "FlashLight.h"
 
@@ -26,24 +21,20 @@
 #include <string.h>
 #include <windows.h>
 
-// The "bulb" and "shine" textures of fx\efx.txm, the ITextureLibrary2 records
-// FindTextureByCRC hands out. Written by LoadFlashlightTextures / ReleaseFlashlightTextures,
-// read by the flare passes of DrawFlashlightFlares.
+// Textures of fx\efx.txm, null while they are not loaded.
 void* g_FlashlightBulbTexture = nullptr;
 void* g_FlashlightShineTexture = nullptr;
 
-// Helpers local to this file.
 namespace
 {
-    // The most lights FlashLightSet::Draw hands to DrawFlashlightFlares.
+    // A set draws no more lights than this.
     constexpr int FLASHLIGHT_DRAW_MAX = 32;
 
-    // 1/(RAND_MAX + 1), the rand() scale.
     float const RAND_SCALE = 1.0f / (RAND_MAX + 1);
     float const JITTER_SPAN = 0.2f;
     float const JITTER_BASE = 0.9f;
 
-    // The camera-facing quad both flare passes emit.
+    // A square that faces the camera.
     void EmitFlareQuad(ICamera* camera, Vector const& center, float halfSize)
     {
         Matrix const& view = *camera->GetOrientation();
@@ -67,7 +58,6 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
     MatrixSetIdentity(m_Orient);
     m_Pos = {0.0f, 0.0f, 0.0f};
 
-    // The CliEQLight companion's colours, sizes and cone.
     Archetype::CCliEQLightArchetype const* const light =
         static_cast<Archetype::CCliEQLightArchetype const*>(companion);
     m_Color = {light->Color.r, light->Color.g, light->Color.b};
@@ -79,10 +69,10 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
     m_Rate = 0.0f;
     m_BlinkFraction = 1.0f;
 
-    // Randomize the interval from 90% to 110% of avg_delay.
+    // 10% shorter to 10% longer than avg_delay.
     float const period =
         ((float)rand() * RAND_SCALE * JITTER_SPAN + JITTER_BASE) * light->AvgDelay;
-    // Only a positive period sets the rate and the lit fraction (blink_duration).
+    // Without a period the light is always on.
     if (period > 0.0f)
     {
         m_Rate = 1.0f / period;
@@ -91,8 +81,6 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
 
     m_Phase = (float)rand() * RAND_SCALE;
 
-    // m_BlendColor / m_GlowColor are not written by the constructor; Update sets both before
-    // anything reads them.
 }
 
 // Retail: 0x00557630
@@ -118,7 +106,6 @@ FlashLight::FlashLight(Vector const* color, Vector const* minColor, float period
         m_BlinkFraction = std::min<float>(blinkDuration, period) / period;
     }
 
-    // m_BlendColor / m_GlowColor are not written, as in the companion constructor.
 }
 
 // Retail: 0x00557810
@@ -128,7 +115,7 @@ void FlashLight::SetFrame(Csys const& frame)
     m_Pos = frame.Pos;
 }
 
-// Blink the glow down to black while the bulb fades only to its minimum colour.
+// The glow goes down to black, the bulb to its minimum colour.
 // Retail: 0x00557860
 void FlashLight::Update(float delta)
 {
@@ -140,7 +127,7 @@ void FlashLight::Update(float delta)
     m_Phase += delta * m_Rate;
     m_Phase -= floorf(m_Phase);
 
-    // A triangle over the lit fraction of the period, 0 outside it.
+    // Rises to 1 and falls back to 0 while the light is lit.
     float level = 0.0f;
     if (m_Phase <= m_BlinkFraction)
     {
@@ -156,11 +143,10 @@ void FlashLight::Update(float delta)
 // Retail: 0x005579b0
 void FlashLight::DrawShine(ICamera* camera)
 {
-    // Nothing for a black m_GlowColor.
     if (m_GlowColor.x == 0.0f && m_GlowColor.y == 0.0f && m_GlowColor.z == 0.0f)
         return;
 
-    // The cone fades the flare as the camera leaves the light's axis.
+    // The shine fades as the camera leaves the axis of the light.
     float level = 1.0f;
     if (m_FlareConeOuterCos > m_FlareConeInnerCos)
     {
@@ -178,7 +164,6 @@ void FlashLight::DrawShine(ICamera* camera)
 // Retail: 0x00557d70
 void FlashLight::DrawBulb(ICamera* camera)
 {
-    // Nothing for a black m_BlendColor.
     if (m_BlendColor.x == 0.0f && m_BlendColor.y == 0.0f && m_BlendColor.z == 0.0f)
         return;
 
@@ -189,7 +174,6 @@ void FlashLight::DrawBulb(ICamera* camera)
 // Retail: 0x00558310
 void FlashLightSet::Add(Archetype::ICliObj* companion, int hardpointIndex)
 {
-    // The constructor leaves the light on an identity frame.
     m_Lights.push_back({FlashLight(companion), hardpointIndex});
 }
 
@@ -213,7 +197,6 @@ void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
 // Retail: 0x00558580
 void FlashLightSet::Draw(ICamera* camera)
 {
-    // At most FLASHLIGHT_DRAW_MAX lights in a local array; the rest are not drawn.
     FlashLight* batch[FLASHLIGHT_DRAW_MAX];
     int count = 0;
     for (PlacedLight& placedLight : m_Lights)
@@ -227,7 +210,7 @@ void FlashLightSet::Draw(ICamera* camera)
         DrawFlashlightFlares(batch, count, camera);
 }
 
-// Draw all glows before the bulbs so each pass binds its texture only once.
+// First all glows, then all bulbs, so each texture is set once.
 // Retail: 0x00558000
 void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
 {
@@ -240,7 +223,6 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
 
     Win3DSetViewport(camera, __FILE__, __LINE__);
     Win3DApplyCamera(camera);
-    // Additive, depth-tested (LESSEQUAL) without depth write, no culling, no fog.
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DEnable(WIN3D_BLEND);
     Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
@@ -249,7 +231,6 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
     Win3DSetDepthFunc(D3DCMP_LESSEQUAL);
     Win3DDisable(WIN3D_FOG);
 
-    // The "shine" frame is bound without testing the result; its out buffer starts zeroed.
     TextureFrame shineFrame = {};
     DALib::g_TextureLib->GetTextureFrame(g_FlashlightShineTexture, 0, &shineFrame);
     Win3DBindTexture(shineFrame.Handle);
@@ -277,8 +258,7 @@ void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
 // Retail: 0x00557550
 void LoadFlashlightTextures()
 {
-    // The texture group is loaded, the two records taken by {name, CRC} through
-    // FindTextureByCRC, and the group released straight away with GarbageCollect.
+    // The two records keep their textures, so the group can go.
     int const group = MiscUtilLoadTextureLibrary("fx\\efx.txm");
 
     NameKey query;
@@ -296,7 +276,6 @@ void LoadFlashlightTextures()
 // Retail: 0x005575e0
 void ReleaseFlashlightTextures()
 {
-    // ReleaseTextureRecord on each record that is set, then clear it.
     if (g_FlashlightBulbTexture != nullptr)
     {
         DALib::g_TextureLib->ReleaseTextureRecord(g_FlashlightBulbTexture);

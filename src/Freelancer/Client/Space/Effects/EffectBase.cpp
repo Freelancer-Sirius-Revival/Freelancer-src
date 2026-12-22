@@ -1,7 +1,4 @@
-// The effect base class: reference counting, attach to a watched object, freeze to world, world
-// transform, camera test, and the effect pool allocator.
-//
-// The class is declared in EffectBase.h.
+// The base class of all effects.
 //
 // Retail: freelancer.exe, Client\space\Effect.cpp.
 
@@ -32,32 +29,25 @@
 #include <cstdlib>
 #include <cstring>
 
-// Constants local to this file.
 namespace
 {
-    // The block size of the effect pool: a particle effect (a beam has the same size). Every
-    // other size goes to malloc.
+    // The size of a particle effect. Beams have the same size.
     constexpr unsigned EFFECT_POOL_BLOCK_SIZE = sizeof(CParticleEffect);
-    // Heap's maxFreeCount: a negative count keeps every freed block for reuse.
+    // Freed blocks are kept for the next effect.
     constexpr int HEAP_NO_FREE_LIMIT = -1;
 } // namespace
 
-// Variables local to this file.
 namespace
 {
-    // The Common.dll Heap pool for particle-sized effects, without a free-count limit.
-    // CEffectBase allocates and frees through it, EffectSystemShutdown shrinks it.
+    // For particle effects and beams.
     Heap s_EffectHeap(EFFECT_POOL_BLOCK_SIZE, HEAP_NO_FREE_LIMIT);
 } // namespace
 
 // Retail: 0x004f7140
 void EffectSystemShutdown()
 {
-    // Called from the client teardown.
-    // Every effect in every bucket is killed and released.
     EffectTypeListKillAll();
 
-    // The FLFxMeshFactory.
     if (g_FLFXMeshFactory != nullptr)
     {
         g_FLFXMeshFactory->Release();
@@ -105,7 +95,6 @@ void CEffectBase::AddRef()
 // Retail: 0x004f7a90
 int CEffectBase::Release()
 {
-    // A signed count below 1 runs the deleting destructor.
     int const next = (int)RefCount - 1;
     RefCount = (unsigned)next;
     if (next < 1)
@@ -115,14 +104,13 @@ int CEffectBase::Release()
     return next;
 }
 
-// Use the archetype's type only when the effect has no positive type ID of its own.
+// A type that the effect has already stays.
 // Retail: 0x004f7ab0
 bool CEffectBase::Start(EffectArch* arch)
 {
     if (arch == nullptr)
         return true;
 
-    // A signed test on the type id.
     if ((int)EffectTypeID <= 0)
         EffectTypeID = (unsigned)arch->EffectType;
     Priority = EffectTypeInfoByIndex((int)EffectTypeID)->Priority;
@@ -132,21 +120,19 @@ bool CEffectBase::Start(EffectArch* arch)
 // Retail: 0x004f8dd0
 CEffectBase::~CEffectBase()
 {
-    // Only a non-empty watcher is reset.
+    // Set(nullptr) needs a target.
     if (Watcher.Target() != nullptr)
         Watcher.Set(nullptr);
 }
 
 void CEffectBase::SetIntensity(float /*Intensity*/)
 {
-    // Empty.
 }
 
-// Replace the attachment and clear any drift inherited from an earlier instance.
+// The speed of an earlier attachment is removed.
 // Retail: 0x004f7d20
 void CEffectBase::Attach(IObjRW* owner, int engineIndex, Transform const* localXform)
 {
-    // The owner's CWatchable; null stays null.
     CWatchable const* const watchablePtr = owner;
     if (watchablePtr != Watcher.Target())
         Watcher.Set(watchablePtr);
@@ -160,13 +146,11 @@ IObjRW* CEffectBase::WatchedObject() const
     return ::WatchedObject(Watcher);
 }
 
-// The body FreezeToWorld runs once it knows the index is set and the watcher holds an
-// object; CEffectBase::Kill and CParticleEffect::Kill run the same steps.
+// Must have an instance and an owner.
 void CEffectBase::BakeInstance()
 {
     const InstanceIndex instance = EngineIndex;
 
-    // The instance's CObject velocity.
     Vector* const velocity = &FrozenVelocity;
     CObject* const object = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(instance));
     if (object != nullptr)
@@ -181,8 +165,7 @@ void CEffectBase::BakeInstance()
         velocity->x = 0.0f;
     }
 
-    // The watcher and the index are tested again (the object may have been the one the
-    // velocity call just touched); only then is the instance transform multiplied in.
+    // GetVelocity can remove the object, so it is tested again.
     if (WatchedObject() != nullptr && EngineIndex != INVALID_INSTANCE_INDEX)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(
@@ -206,7 +189,7 @@ void CEffectBase::ApplyFrozenVelocity(float dt)
     LocalXform.translation += FrozenVelocity * dt;
 }
 
-// Carry the instance velocity into world space. A lost owner deactivates an attached effect.
+// The effect keeps the speed of its owner. Without an owner it ends.
 // Retail: 0x004f7db0
 void CEffectBase::FreezeToWorld()
 {
@@ -216,8 +199,7 @@ void CEffectBase::FreezeToWorld()
     if (WatchedObject() == nullptr)
     {
         LinkToTypeList();
-        // The effect is marked dead. The original calls itself here with the index still set
-        // and the watcher still empty, and recurses until the stack runs out.
+        // Freelancer 1.1 crashes here.
         EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
         return;
     }
@@ -225,7 +207,7 @@ void CEffectBase::FreezeToWorld()
     BakeInstance();
 }
 
-// Link before marking the effect dead so the bucket walk can release it.
+// Linked first, because the draw of the list releases dead effects.
 // Retail: 0x004f7bd0
 void CEffectBase::Kill()
 {
@@ -235,8 +217,7 @@ void CEffectBase::Kill()
     {
         if (WatchedObject() == nullptr)
         {
-            // The effect is marked dead. The original calls itself here with nothing changed and
-            // recurses until the stack runs out.
+            // Freelancer 1.1 crashes here.
             EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
             return;
         }
@@ -262,7 +243,6 @@ void CEffectBase::GetWorldTransform(Transform* out) const
 // Retail: 0x004f7b50
 bool CEffectBase::InCameraView(CSpaceCamera* cam)
 {
-    // The effect's own GetWorldPos gives the world position and radius.
     Vector worldPos;
     float const radius = GetWorldPos(&worldPos);
 
@@ -271,7 +251,6 @@ bool CEffectBase::InCameraView(CSpaceCamera* cam)
         camIface->GetViewTransform();
     Vector const viewPos = TransformPoint(*viewXform, worldPos);
 
-    // The camera's sphere classification; SPHERE_STRADDLING and up is visible.
     Vector centre = viewPos;
     int const classValue = camIface->ClassifySphere(&centre, radius);
     return classValue >= SPHERE_STRADDLING;
