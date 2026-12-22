@@ -1,5 +1,5 @@
-// The functions of x86math.dll, which do the vector, matrix and quaternion work of all modules.
-// The types are in Math3D.h.
+// The functions of x86math.dll: vector, matrix and quaternion maths for all modules. The types are
+// in Math3D.h.
 //
 // Retail: x86math.dll.
 
@@ -13,11 +13,10 @@
 #define X86MATH_API __declspec(dllimport)
 #endif
 
-// Matrix is 3x3 row-major, a Transform is a Matrix and a translation, a Quaternion is
-// (w, x, y, z). A matrix acts on a column vector.
-//
-// The functions stay in x86math.dll and are never inlined into the caller, because the place
-// where a value is rounded to float is part of the result.
+// A Matrix is 3x3 in row order and acts on a column vector. A Transform is a Matrix and a
+// translation, a Quaternion is (w, x, y, z).
+// The functions must not be inlined into the callers: results reach physics, and the place where a
+// value is rounded to float changes them.
 
 // Vectors and points.
 
@@ -28,8 +27,7 @@ X86MATH_API Vector InverseRotateVector(Matrix const& rotation, Vector const& vec
 X86MATH_API Vector RotateVectorByQuaternion(Quaternion const& rotation, Vector const& vector);
 // Rotation, then translation.
 X86MATH_API Vector TransformPoint(Transform const& transform, Vector const& point);
-// Minus the translation, then the transposed rotation. Undoes TransformPoint when the transform
-// has no scale.
+// Undoes TransformPoint when the transform has no scale.
 X86MATH_API Vector InverseTransformPoint(Transform const& transform, Vector const& point);
 
 // The same four functions for count vectors. results may be the same array as the input.
@@ -45,10 +43,9 @@ X86MATH_API Matrix MultiplyMatrices(Matrix const& a, Matrix const& b);
 X86MATH_API Transform MultiplyTransforms(Transform const& a, Transform const& b);
 X86MATH_API Matrix ScaleMatrix(Matrix const& matrix, float scale);
 X86MATH_API float Determinant(Matrix const& matrix);
-// The inverse, also of a matrix with scale. False when the determinant is almost zero: inverse is
-// then the adjugate, not divided by the determinant.
+// Also for a matrix with scale. False when the determinant is almost zero; inverse is then not
+// divided by the determinant.
 X86MATH_API bool InvertMatrix(Matrix const& matrix, Matrix& inverse);
-// The same for a transform. When it returns false, the translation is not divided either.
 X86MATH_API bool InvertAffineTransform(Transform const& transform, Transform& inverse);
 
 // Quaternions.
@@ -56,12 +53,12 @@ X86MATH_API bool InvertAffineTransform(Transform const& transform, Transform& in
 // Applies b first and then a.
 X86MATH_API Quaternion MultiplyQuaternions(Quaternion const& a, Quaternion const& b);
 X86MATH_API Quaternion MatrixToQuaternion(Matrix const& rotation);
-// The quaternion needs no unit length.
+// The quaternion does not need unit length.
 X86MATH_API Matrix QuaternionToMatrix(Quaternion const& rotation);
-// The normalized linear blend from a (t = 0) to b (t = 1) on the shorter way round.
+// Blends from a (t = 0) to b (t = 1) the shorter way round. The result has unit length.
 X86MATH_API Quaternion BlendQuaternions(Quaternion const& a, Quaternion const& b, float t);
 
-// Fast square roots with an error in the last bits, from a table and two Newton steps.
+// Fast square roots, exact except for the last bits.
 
 X86MATH_API float FastInverseSqrt(float x);
 X86MATH_API float FastSqrt(float x);

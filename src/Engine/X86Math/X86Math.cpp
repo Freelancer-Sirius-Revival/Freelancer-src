@@ -1,8 +1,7 @@
-// The functions of x86math.dll: matrix, transform, quaternion and vector operations, with a
-// fast reciprocal square root table.
-//
-// The module is compiled for the x87 unit, and the results reach physics: the order of the
-// products and sums and the places where a value is rounded to float are part of the result.
+// The functions of x86math.dll: matrix, transform, quaternion and vector operations and a fast
+// reciprocal square root.
+// The results reach physics: do not change the order of the products and sums, nor the places where
+// a value is rounded to float.
 //
 // Retail: x86math.dll.
 
@@ -16,33 +15,28 @@ namespace
 {
     const float MIN_DETERMINANT = 1e-8f;
 
-    // The fields of a float's bits.
     constexpr unsigned int FLOAT_EXPONENT_SHIFT = 23;
     constexpr unsigned int FLOAT_EXPONENT_MASK = 0xFF;
     constexpr unsigned int FLOAT_SIGN_EXPONENT_MASK = 0xFF800000;
 
-    // The table has one entry per value of a float's lowest exponent bit and top nine
-    // mantissa bits: (bits >> INV_SQRT_INDEX_SHIFT) & INV_SQRT_INDEX_MASK.
+    // One entry for each value of a float's lowest exponent bit and top nine mantissa bits.
     constexpr unsigned int INV_SQRT_TABLE_SIZE = 0x400;
     constexpr unsigned int INV_SQRT_INDEX_SHIFT = 14;
     constexpr unsigned int INV_SQRT_INDEX_MASK = INV_SQRT_TABLE_SIZE - 1;
 
-    // OR'd onto an index before the shift, these bits give the float in [0.5, 2) that the entry
-    // stands for (0xFC00 << 14 is 0x3F000000, the bits of 0.5f).
+    // Together with an index, the bits of a float in [0.5, 2) that the entry stands for.
     constexpr unsigned int INV_SQRT_SAMPLE_HIGH_BITS = 0xFC00;
 
-    // An entry is the reciprocal root's mantissa from bit 15 up, rounded with the bias.
+    // An entry holds the mantissa of the reciprocal root from bit 15 up, rounded.
     constexpr unsigned int INV_SQRT_BYTE_SHIFT = 15;
     constexpr unsigned int INV_SQRT_BYTE_ROUNDING = 0x2000;
 
-    // The entry of mantissa 1.0 with an odd exponent field (X = 1.0, 4.0, ...).
+    // The entry for 1.0, 4.0 and so on.
     constexpr unsigned int INV_SQRT_ONE_INDEX = 0x200;
 
-    // The first guess's sign and exponent field: 0x5F000000 (biased exponent 190, that is
-    // 127 + 127 / 2) minus half the input's biased exponent.
+    // The exponent of the first guess is this minus half the exponent of the input.
     constexpr unsigned int INV_SQRT_GUESS_EXPONENT_BASE = 0x5F000000;
 
-    // Reciprocal square root mantissa bytes, filled when the DLL loads.
     struct InvSqrtTable
     {
         unsigned char Entries[INV_SQRT_TABLE_SIZE];
@@ -50,8 +44,6 @@ namespace
         InvSqrtTable();
     };
 
-    // Every entry: 1.0 divided by the square root in double, rounded to float, then
-    // (bits + INV_SQRT_BYTE_ROUNDING) >> INV_SQRT_BYTE_SHIFT.
     // Retail: 0x06f71010
     InvSqrtTable::InvSqrtTable()
     {
@@ -63,13 +55,13 @@ namespace
             Entries[index] =
                 (unsigned char)((recipBits + INV_SQRT_BYTE_ROUNDING) >> INV_SQRT_BYTE_SHIFT);
         }
-        // The computed byte of the mantissa-1.0 entry wraps to 0x00 and is patched to 0xFF.
+        // The entry for 1.0 would wrap to 0.
         Entries[INV_SQRT_ONE_INDEX] = 0xFF;
     }
 
     InvSqrtTable const s_InvSqrtTable;
 
-    // a0 * b0 + a1 * b1 + a2 * b2, added from the left and not rounded to float.
+    // Added from the left, not rounded to float.
     inline double SumOfProducts(float a0, float b0, float a1, float b1, float a2, float b2)
     {
         return ((double)a0 * b0 + (double)a1 * b1) + (double)a2 * b2;
@@ -115,7 +107,6 @@ Vector InverseRotateVector(Matrix const& rotation, Vector const& vector)
     return result;
 }
 
-// The vector times the quaternion on the left and its conjugate on the right.
 Vector RotateVectorByQuaternion(Quaternion const& rotation, Vector const& vector)
 {
     Quaternion const& q = rotation;
@@ -132,7 +123,6 @@ Vector RotateVectorByQuaternion(Quaternion const& rotation, Vector const& vector
     return result;
 }
 
-// The translation is added before the sum is rounded.
 // Retail: 0x06f71890
 Vector TransformPoint(Transform const& transform, Vector const& point)
 {
@@ -190,7 +180,6 @@ Matrix MultiplyMatrices(Matrix const& a, Matrix const& b)
     return result;
 }
 
-// Each element has its own order of the three products.
 // Retail: 0x06f716f0
 Transform MultiplyTransforms(Transform const& a, Transform const& b)
 {
@@ -244,7 +233,6 @@ bool InvertMatrix(Matrix const& matrix, Matrix& inverse)
     return invertible;
 }
 
-// The determinant is expanded by the first row, not in the order of Determinant.
 bool InvertAffineTransform(Transform const& transform, Transform& inverse)
 {
     Matrix const& m = transform.rotation;
@@ -280,9 +268,7 @@ Quaternion MultiplyQuaternions(Quaternion const& a, Quaternion const& b)
     return result;
 }
 
-// A positive trace gives the scalar component first. Otherwise start with the largest
-// diagonal entry to avoid dividing by a near-zero scalar for a half turn. A NaN fails each of
-// the three comparisons. Only the four components of the result round to float.
+// Starts with the largest component, so that a half turn does not divide by almost zero.
 // Retail: 0x06f72290
 Quaternion MatrixToQuaternion(Matrix const& rotation)
 {
@@ -317,8 +303,6 @@ Quaternion MatrixToQuaternion(Matrix const& rotation)
     return result;
 }
 
-// The products are scaled by two divided by the squared length of the quaternion. The products
-// held as float are rounded, the others are not.
 // Retail: 0x06f723c0
 Matrix QuaternionToMatrix(Quaternion const& rotation)
 {
@@ -350,8 +334,7 @@ Matrix QuaternionToMatrix(Quaternion const& rotation)
     return result;
 }
 
-// Blends toward b or -b according to the dot product, then normalizes. A NaN dot product blends
-// toward b. A zero length is not tested.
+// Blends towards -b when the dot product is negative.
 // Retail: 0x06f724d0
 Quaternion BlendQuaternions(Quaternion const& a, Quaternion const& b, float t)
 {
@@ -383,7 +366,7 @@ Quaternion BlendQuaternions(Quaternion const& a, Quaternion const& b, float t)
     return result;
 }
 
-// Two Newton steps from a first guess made of the exponent and a table byte.
+// A first guess from the table, then two Newton steps.
 float FastInverseSqrt(float x)
 {
     unsigned int const bits = BitCast<unsigned int>(x);
