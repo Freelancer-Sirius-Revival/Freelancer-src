@@ -76,8 +76,8 @@ static Vector s_CachedBasePos = { 0, 0, 0 };
 // Retail: 0x06d17d20
 SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsigned int& baseID, Vector& outPos)
 {
-    if ((baseID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_NOT_FOUND;
-    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_NOT_FOUND;
+    if (!IsSetID(baseID)) return PUB_RESULT_NOT_FOUND;
+    if (!IsSetID(systemID)) return PUB_RESULT_NOT_FOUND;
 
     if (baseID == s_CachedBasePosID)
     {
@@ -146,7 +146,7 @@ SERVER_API unsigned int __cdecl CharacterCreate(const CharacterDescription& desc
 // Retail: 0x06d17fb0
 SERVER_API void __cdecl CharacterDestroy(unsigned int* handle)
 {
-    if ((*handle & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(*handle))
     {
         GetBaseDB()->DestroyCharacter(*handle);
         *handle = 0;

@@ -707,7 +707,7 @@ void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
             break;
         }
     }
-    if ((handle & FLIDMaker::ID_VALUE_MASK) == 0)
+    if (!IsSetID(handle))
         return;
 
     node = nullptr;

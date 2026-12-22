@@ -817,7 +817,7 @@ bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned 
     // server moved the player (a forced landing in another system) still name the old system
     // for a few seconds; they are handled as before, in the system they name.
     bool const settled = LocationSettled(*state, player);
-    bool const inSpaceHere = (player.CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0 && systemID == player.SystemID;
+    bool const inSpaceHere = !IsSetID(player.CurrentBase) && systemID == player.SystemID;
     bool const lateReport = !settled && systemID == state->PreviousSystemID && systemID != 0;
     if (!inSpaceHere && !lateReport)
     {
@@ -833,7 +833,7 @@ bool AcceptMineAsteroid(unsigned int systemID, Vector const& position, unsigned 
     }
 
     // The mined asteroid flies near the camera, so near the ship.
-    CSrvGameObject const* const ship = (player.ShipObjectID & FLIDMaker::ID_VALUE_MASK) != 0
+    CSrvGameObject const* const ship = IsSetID(player.ShipObjectID)
                                            ? Server_LookupGameObject(player.ShipObjectID)
                                            : nullptr;
     CObject const* const shipObj = ship != nullptr ? ship->Cobj() : nullptr;
@@ -982,7 +982,7 @@ unsigned int QueuedDockBase(unsigned int baseID, unsigned int sessionID)
     PlayerData& player = g_Players[sessionID];
     unsigned int const shipID = player.ShipObjectID;
     CStarSystem* const system =
-        (shipID & FLIDMaker::ID_VALUE_MASK) != 0 ? SysDB_LookupSystem(player.SystemID) : nullptr;
+        IsSetID(shipID) ? SysDB_LookupSystem(player.SystemID) : nullptr;
     if (system != nullptr)
     {
         // The dock queue of a solar holds the ship from the dock request until it lands; the

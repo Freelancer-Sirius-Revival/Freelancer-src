@@ -865,7 +865,7 @@ bool PlayerData::AutoSave()
 
     // Single player.
     bool allowed = true;
-    if ((CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(CurrentBase))
     {
         Universe::IBase const* base = Universe::GetBase(CurrentBase);
         if (base->AutosaveForbidden)
@@ -1080,7 +1080,7 @@ namespace
 // In space, save the latest client sample when the remote controller has one.
 void PlayerData::WriteSaveLocation(FILE* out, Vector& savedPos, Matrix& savedOrient)
 {
-    if (ShipObjectID == 0 && (CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0)
+    if (ShipObjectID == 0 && !IsSetID(CurrentBase))
         CurrentBase = LastBaseID;
 
     Universe::IBase* base = Universe::GetBase(CurrentBase);
@@ -1418,7 +1418,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
                                        unsigned int sessionID)
 {
     CurrentBase = record.BaseID;
-    if ((record.BaseID & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(record.BaseID))
     {
         LastBaseID = record.BaseID;
         SystemID = Universe::GetBase(record.BaseID)->SystemID;

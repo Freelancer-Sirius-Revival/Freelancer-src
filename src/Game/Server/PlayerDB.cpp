@@ -482,9 +482,9 @@ PlayerDB& PlayerDB::operator=(const PlayerDB& other)
 // Retail: 0x06d18880
 void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID)
 {
-    if ((slot.CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(slot.CurrentBase))
     {
-        if ((slot.CurrentLocation & FLIDMaker::ID_VALUE_MASK) != 0)
+        if (IsSetID(slot.CurrentLocation))
         {
             GetBaseDB()->ExitLocation(sessionID, slot.CurrentLocation);
         }
@@ -1669,7 +1669,7 @@ void PlayerDB::Cleanup(unsigned int sessionID)
     // Vestigial: leaving the system has already zeroed SystemID, so
     // this guard cannot pass in a normal teardown.
     unsigned int systemField = slot.SystemID;
-    if ((systemField & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(systemField))
     {
         pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
@@ -1702,7 +1702,7 @@ void PlayerDB::Logout(unsigned int sessionID)
 
     // (3) SYSTEM_EXIT, vestigial as in Cleanup.
     unsigned int systemField = slot.SystemID;
-    if ((systemField & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(systemField))
     {
         pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);

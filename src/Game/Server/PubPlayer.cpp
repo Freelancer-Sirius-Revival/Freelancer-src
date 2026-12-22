@@ -333,7 +333,7 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outVal
     if (!player) return PUB_RESULT_NOT_FOUND;
 
     unsigned int const shipArch = player->GetShipArchetype();
-    if ((shipArch & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_NOT_FOUND;
+    if (!IsSetID(shipArch)) return PUB_RESULT_NOT_FOUND;
 
     GoodInfoList* goodList = GoodListGet();
     if (!goodList) return PUB_RESULT_NOT_FOUND;
@@ -347,7 +347,7 @@ SERVER_API int __cdecl GetAssetValue(const unsigned int& playerID, float& outVal
          it != player->GetEquipment().end(); ++it)
     {
         EquipDesc const& item = *it;
-        if ((item.ArchID & FLIDMaker::ID_VALUE_MASK) == 0) continue;
+        if (!IsSetID(item.ArchID)) continue;
         const CGoodInfo* itemGood = GoodList::FindByArchetype(item.ArchID);
         if (!itemGood) continue;
 

@@ -432,7 +432,7 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
 {
     bool noSender = false;
     Vector senderPos = {};
-    if ((senderID & FLIDMaker::ID_VALUE_MASK) == 0)
+    if (!IsSetID(senderID))
     {
         noSender = true;
     }

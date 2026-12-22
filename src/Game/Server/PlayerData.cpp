@@ -408,7 +408,7 @@ void PlayerData::BuildCharacterSet(CharacterSet& out)
         PlayerDB_LeaveBase(owner, sessionID);
 
         unsigned int const systemField = owner.SystemID;
-        if ((systemField & FLIDMaker::ID_VALUE_MASK) != 0)
+        if (IsSetID(systemField))
         {
             pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
             Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
@@ -645,7 +645,7 @@ void PlayerData::DeselectCharacter(unsigned int sessionID)
 
     // Vestigial, as in Cleanup / Logout.
     unsigned int const systemField = owner.SystemID;
-    if ((systemField & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(systemField))
     {
         pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
@@ -700,7 +700,7 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID)
             PlayerDB_LeaveBase(owner, sessionID);
 
             unsigned int const systemField = owner.SystemID;
-            if ((systemField & FLIDMaker::ID_VALUE_MASK) != 0)
+            if (IsSetID(systemField))
             {
                 pub::Controller::SystemExitMessage payload = { systemField, 0, sessionID };
                 Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, &payload);
@@ -1026,7 +1026,7 @@ int PlayerData::TotalEquipmentValue() const
     }
 
     int hullValue = 0;
-    if ((ShipArchetype & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(ShipArchetype))
     {
         GoodInfoList* goods = GoodListGet();
         CGoodInfo const* shipGood = (goods != nullptr)
@@ -1290,7 +1290,7 @@ void PlayerData::SetShipArch(unsigned int shipArch)
         CollisionGroups.clear();
 
         // The low 30 bits, not the whole dword.
-        if ((shipArch & FLIDMaker::ID_VALUE_MASK) != 0)
+        if (IsSetID(shipArch))
         {
             Archetype::CShipArchetype* const arch = Archetype::GetShip(shipArch);
             if (arch != nullptr)

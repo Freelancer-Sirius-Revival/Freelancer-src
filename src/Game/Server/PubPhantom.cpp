@@ -161,7 +161,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, const Vector& size, const V
     if (!(size.x > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if (!(size.y > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
     if (!(size.z > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
-    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    if (!IsSetID(systemID)) return PUB_RESULT_INVALID_ARGUMENT;
 
     CServerPhantom* const phantom = new CServerPhantom();
     PhySys::PhantomParms parms;
@@ -187,7 +187,7 @@ SERVER_API int __cdecl Create(unsigned int systemID, float radius, const Vector&
 {
     if (s_PhantomPumpBusy) return PUB_RESULT_BUSY;
     if (!(radius > 0.0f)) return PUB_RESULT_INVALID_ARGUMENT;
-    if ((systemID & FLIDMaker::ID_VALUE_MASK) == 0) return PUB_RESULT_INVALID_ARGUMENT;
+    if (!IsSetID(systemID)) return PUB_RESULT_INVALID_ARGUMENT;
 
     CServerPhantom* const phantom = new CServerPhantom();
     PhySys::PhantomParms parms;

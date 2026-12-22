@@ -78,7 +78,7 @@ static IDirectiveInfo Server_MakeDirectiveInfo(DirectiveInfoKind kind, unsigned 
 // Retail: 0x06d5c8d0
 SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op)
 {
-    if ((flid & FLIDMaker::ID_VALUE_MASK) == 0) return (OpRtype)4;
+    if (!IsSetID(flid)) return (OpRtype)4;
     CSrvGameObject* obj = Server_LookupLiveObject(flid);
     if (obj == nullptr) return (OpRtype)4;
     IBehaviorManager* behavior = GetBehaviorManager(obj);
@@ -205,7 +205,7 @@ static const SubmitDirectiveBehavior SUBMIT_DIRECTIVE_BEHAVIORS[] = {
 // Retail: 0x06d5cbb0
 SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op)
 {
-    if ((flid & FLIDMaker::ID_VALUE_MASK) == 0) return (OpRtype)4;
+    if (!IsSetID(flid)) return (OpRtype)4;
     if (!op->Validate()) return OP_R_TYPE_INVALID;
 
     CSrvGameObject* obj = Server_LookupLiveObject(flid);

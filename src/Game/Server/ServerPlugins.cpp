@@ -106,7 +106,7 @@ namespace
         DecompPlayerInfo result = {sizeof(DecompPlayerInfo)};
         result.ClientID = clientID;
         result.SystemID = player.SystemID;
-        result.BaseID = (player.CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0 ? player.CurrentBase : 0;
+        result.BaseID = IsSetID(player.CurrentBase) ? player.CurrentBase : 0;
         result.ShipID = result.BaseID == 0 ? player.ShipObjectID : 0;
         result.GroupID = g_Players.GetGroupID(clientID);
         result.Admin = SinglePlayer() || (player.Account != nullptr && player.Account->Admin) ? 1 : 0;

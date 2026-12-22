@@ -397,8 +397,8 @@ private:
 
 public:
     // There is no "active" flag and no in-room / in-base flag: occupancy is ClientID != 0
-    // (PlayerDB::IsValid) and the room / base tests are the masked ids themselves
-    // (FLIDMaker::ID_VALUE_MASK).
+    // (PlayerDB::IsValid) and the room / base tests are IsSetID of the ids
+    // themselves.
     unsigned int CurrentLocation;     // location ID
     unsigned int CurrentBase;         // base ID
 

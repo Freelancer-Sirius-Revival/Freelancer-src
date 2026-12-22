@@ -126,7 +126,7 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, LootCreateKind mode, FLoo
 
             lootObject->Init(parms);
 
-            if ((record->MarkForPlayer & FLIDMaker::ID_VALUE_MASK) != 0)
+            if (IsSetID(record->MarkForPlayer))
                 obj->MarkForPlayer(record->MarkForPlayer, MARK_OBJ_MARK);
 
             obj->EnterSystem(this, nullptr);
@@ -184,7 +184,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     CMine::CreateParms parms;
 
     parms.ID = maker->AllocateObjectID();
-    if ((parms.ID & FLIDMaker::ID_VALUE_MASK) == 0)
+    if (!IsSetID(parms.ID))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               __FILE__, __LINE__,
@@ -268,7 +268,7 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
     CCounterMeasure::CreateParms parms;
 
     parms.ID = maker->AllocateObjectID();
-    if ((parms.ID & FLIDMaker::ID_VALUE_MASK) == 0)
+    if (!IsSetID(parms.ID))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               __FILE__, __LINE__,
@@ -327,7 +327,7 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     }
 
     unsigned int const id = maker->AllocateObjectID();
-    if ((id & FLIDMaker::ID_VALUE_MASK) == 0)
+    if (!IsSetID(id))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
               __FILE__, __LINE__,
@@ -594,7 +594,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.Dynamic = req.Dynamic;
     cs->Init(parms);
 
-    if ((req.MarkPlayerID & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(req.MarkPlayerID))
         wrapper->MarkForPlayer(req.MarkPlayerID, MARK_OBJ_MARK);
 
     wrapper->EnterSystem(this, nullptr);
@@ -719,7 +719,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     state.EquipIDs = req.EquipIDs;
     state.Data = req.EquipStateData;
 
-    if ((req.MarkPlayerID & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(req.MarkPlayerID))
         wrapper->MarkForPlayer(req.MarkPlayerID, MARK_OBJ_MARK);
 
     wrapper->EnterSystem(this, nullptr);

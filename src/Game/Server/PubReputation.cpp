@@ -284,7 +284,7 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank)
     if (!SinglePlayer())
     {
         clientID = GlobalReputation::Vibe::GetClientID(vibeHandle);
-        if ((clientID & FLIDMaker::ID_VALUE_MASK) != 0)
+        if (IsSetID(clientID))
         {
             int rankLookupID = (int)clientID;
             GlobalReputation::Vibe::GetRank(rankLookupID, oldRank);
@@ -293,7 +293,7 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank)
     unsigned newRank = (unsigned)(int)rank;                             // truncated
     VibeResult const result = GlobalReputation::Vibe::SetRank(vibeHandle, newRank);
     if (result != VIBE_RESULT_OK) return PUB_RESULT_NOT_FOUND;
-    if ((clientID & FLIDMaker::ID_VALUE_MASK) == 0 || newRank == oldRank)
+    if (!IsSetID(clientID) || newRank == oldRank)
         return 0;
     for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
          active = g_Players.TraverseActive(active))

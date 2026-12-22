@@ -179,8 +179,8 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     // Not in a base, in a ship.
-    if ((player->CurrentBase & FLIDMaker::ID_VALUE_MASK) != 0) return;
-    if ((player->ShipObjectID & FLIDMaker::ID_VALUE_MASK) == 0) return;
+    if (IsSetID(player->CurrentBase)) return;
+    if (!IsSetID(player->ShipObjectID)) return;
     // Only the session's own ship is taken. The original reads any object the session owns
     // as a ship, its mines, missiles and countermeasures included.
     if (shipID != player->ShipObjectID) return;
@@ -275,7 +275,7 @@ void IServerImpl::RequestCreateShip(unsigned int sessionID)
 {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
-    if ((player->CreatedShipID & FLIDMaker::ID_VALUE_MASK) != 0)
+    if (IsSetID(player->CreatedShipID))
     {
         g_ClientInterface->SendServerRequestCreateShipResp(sessionID, true, player->CreatedShipID);
         return;
@@ -328,8 +328,8 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID)
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
     // Not in a ship, and shipID must be the ship RequestCreateShip reserved.
-    if ((player->ShipObjectID & FLIDMaker::ID_VALUE_MASK) != 0) return; // Already in ship
-    if ((player->CreatedShipID & FLIDMaker::ID_VALUE_MASK) == 0) return; // No ship reserved
+    if (IsSetID(player->ShipObjectID)) return; // Already in ship
+    if (!IsSetID(player->CreatedShipID)) return; // No ship reserved
     if (shipID != player->CreatedShipID) return; // Ship ID mismatch
 
     CStarSystem* const sys = SysDB_LookupSystem(player->SystemID);
@@ -482,7 +482,7 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsig
 {
     PlayerSlot* player = PlayerDB_GetPlayer(sessionID);
     if (!player) return;
-    if ((player->ShipObjectID & FLIDMaker::ID_VALUE_MASK) == 0) return;
+    if (!IsSetID(player->ShipObjectID)) return;
     double const health = (double)player->GetRelativeHealth();
     // x87 compare against 0.0001: an unordered health continues.
     if (health < MIN_MUNITION_HIT_HEALTH || health == MIN_MUNITION_HIT_HEALTH) return;
@@ -1588,8 +1588,8 @@ bool Server_MovePlayerShip(unsigned int playerID, Vector const& position, Matrix
     unsigned int const shipID = player.ShipObjectID;
     CSrvGameObject* ship = nullptr;
     CStarSystem* system = nullptr;
-    bool const inSpace = (shipID & FLIDMaker::ID_VALUE_MASK) != 0 &&
-                         (player.CurrentBase & FLIDMaker::ID_VALUE_MASK) == 0 &&
+    bool const inSpace = IsSetID(shipID) &&
+                         !IsSetID(player.CurrentBase) &&
                          Server_FindLiveObject(shipID, ship, system) && system != nullptr &&
                          system == SysDB_LookupSystem(player.SystemID) && ship->Cobj() != nullptr;
     if (!inSpace)

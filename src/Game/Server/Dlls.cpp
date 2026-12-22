@@ -407,7 +407,7 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
                                                  const void* msgData)
 {
     RefreshLoadingProgress();
-    if ((flid & FLIDMaker::ID_VALUE_MASK) == 0)
+    if (!IsSetID(flid))
     {
         s_ReentrancyGuard++;
         ControllerNode* cur = s_ControllerListSentinel.Next;
