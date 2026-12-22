@@ -11,7 +11,6 @@
 #include "Common/INIReader.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
-#include "Common/ClientMath.h"
 #include "Math/VectorX87.h"
 #include "Space/HUD/HUDTarget.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -22,6 +21,7 @@
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <new>
@@ -38,8 +38,8 @@ namespace
     float const RAND_HALF_UNIT = 1.0f / (RAND_MAX + 1);
     // 1/255 as a float, the loader's byte-to-colour scale.
     float const INV255 = 1.0f / 255.0f;
-    // The path step BuildFrame looks ahead by (a double).
-    double const FRAME_EPS = 5e-6;
+    // The path step BuildFrame looks ahead by.
+    float const FRAME_EPS = 5e-6f;
 
     // Update and RebuildColorOffsets add them (+1) into the scroll shift (8); Update subtracts
     // the first and third (+1) from the control-point count for the scroll limit.
@@ -76,27 +76,24 @@ namespace
     // The draw `rand() * RAND_UNIT * (maximum - minimum) + minimum`, rounded to float.
     float RandomInRange(float minimum, float maximum)
     {
-        return (float)((double)rand() * RAND_UNIT *
-                                      ((double)maximum - minimum) +
-                                  minimum);
+        return (float)((double)rand() * RAND_UNIT * ((double)maximum - minimum) + minimum);
     }
 
-    // The normalise the light code does twice.
-    void NormalizeInPlace(Vector* v, double lengthSq)
+    // A vector with random components in [-1, 1).
+    Vector RandomInCube()
     {
-        double const invLength = 1.0 / sqrt(lengthSq);
-        v->x = (float)(invLength * v->x);
-        v->y = (float)(invLength * v->y);
-        v->z = (float)(invLength * v->z);
+        Vector v;
+        v.x = (float)rand() * RAND_HALF_UNIT * 2.0f - 1.0f;
+        v.y = (float)rand() * RAND_HALF_UNIT * 2.0f - 1.0f;
+        v.z = (float)rand() * RAND_HALF_UNIT * 2.0f - 1.0f;
+        return v;
     }
 
-    // The line's three byte values as a colour, read index 2, 1, 0, each times 1/255.
+    // The line's three byte values as a colour, each times 1/255.
     Vector ReadByteColor(INIReader& reader)
     {
-        float const blue = (float)((double)reader.GetValueInt(2) * INV255);
-        float const green = (float)((double)reader.GetValueInt(1) * INV255);
-        float const red = (float)((double)reader.GetValueInt(0) * INV255);
-        return {red, green, blue};
+        return Vector{(float)reader.GetValueInt(0), (float)reader.GetValueInt(1),
+                      (float)reader.GetValueInt(2)} * INV255;
     }
 } // namespace
 
@@ -118,10 +115,10 @@ GateTunnelList::~GateTunnelList()
 // The spline
 
 // Retail: 0x00501c40
-double GateTunnelCoeff::Eval(float t) const
+double GateTunnelCoeff::Eval(double t) const
 {
     // Horner form, unrounded.
-    return (((double)t * c3 + c2) * t + c1) * t + c0;
+    return ((t * c3 + c2) * t + c1) * t + c0;
 }
 
 // Retail: 0x005018a0
@@ -190,9 +187,8 @@ double GateTunnelCurve::Sample(float t) const
     if (t == 1.0f)
         return m_Samples.data()[count];
     double intPart = 0.0;
-    double const frac = modf((double)count * (double)t, &intPart);
-    GateTunnelCoeff const* const coeff = m_Coeffs.data() + (int)intPart;
-    return ((frac * coeff->c3 + coeff->c2) * frac + coeff->c1) * frac + coeff->c0;
+    double const frac = modf((double)count * t, &intPart);
+    return m_Coeffs[(int)intPart].Eval(frac);
 }
 
 // Retail: 0x005012e0
@@ -350,15 +346,9 @@ void CGateTunnel::EnterJumpOutState()
     m_Light->SetColorBytes(white);
     m_Light->SetRangeRaw(LIGHT_RANGE);
 
-    // The first rand() is kept as a double for z; the second becomes x.
-    double const randZ = (double)rand() * RAND_HALF_UNIT;
-    m_LightDirection.y = LIGHT_DIR_Y;
-    m_LightDirection.x = (float)((double)rand() * RAND_HALF_UNIT * 2.0 - 1.0);
-    m_LightDirection.z = (float)(randZ * 2.0 - 1.0);
-    NormalizeInPlace(&m_LightDirection,
-                     (double)m_LightDirection.y * m_LightDirection.y +
-                         (double)m_LightDirection.z * m_LightDirection.z +
-                         (double)m_LightDirection.x * m_LightDirection.x);
+    m_LightDirection = {(float)rand() * RAND_HALF_UNIT * 2.0f - 1.0f, LIGHT_DIR_Y,
+                        (float)rand() * RAND_HALF_UNIT * 2.0f - 1.0f};
+    m_LightDirection = Normalize(m_LightDirection);
     m_Light->SetDirection(&m_LightDirection);
 
     // A refused enable releases it; an accepted light is switched off again until Draw needs it.
@@ -433,15 +423,15 @@ void CGateTunnel::RebuildPath(int shift)
     std::vector<float> xStore;
     xStore.resize((size_t)count, 0.0f);
     float* const xValues = xStore.data();
-    m_PathX.SetRange((float)((double)m_XRange * -0.5), (float)((double)m_XRange * 0.5));
+    m_PathX.SetRange(m_XRange * -0.5f, m_XRange * 0.5f);
     for (int index = 0; index < count; ++index)
         xValues[index] = RandomInRange(m_PathX.GetMinimum(), m_PathX.GetMaximum());
     for (int index = 0; index < PATH_ZEROED_HEAD; ++index)
         xValues[index] = 0.0f;
     m_PathX.SetFromSamples(count, xValues, 1);
 
-    m_PathY.Randomize(m_NumSplineControlPoints, (float)((double)m_YRange * -0.5),
-                    (float)((double)m_YRange * 0.5), PATH_ZEROED_HEAD, 0);
+    m_PathY.Randomize(m_NumSplineControlPoints, m_YRange * -0.5f, m_YRange * 0.5f,
+                      PATH_ZEROED_HEAD, 0);
 
     // Z falls away linearly.
     int const zCount = m_NumSplineControlPoints;
@@ -474,21 +464,25 @@ void CGateTunnel::RebuildColorOffsets(int shift)
     m_ColorOffsetB.Randomize(m_NumSplineControlPoints, m_MinRGB.z, m_MaxRGB.z, 0, 0);
 }
 
-// Advance m_Phase by the ramped speed and place the ship on the path, turned along it.
+Vector CGateTunnel::PointOnPath(float t) const
+{
+    return TransformPoint(m_Frame, {(float)m_PathX.Sample(t), (float)m_PathY.Sample(t),
+                                    (float)m_PathZ.Sample(t)});
+}
+
+// Advance m_Phase by the ramped speed and place the ship on the path, turned along it. In double
+// because the ship's physics object is moved to the result.
 void CGateTunnel::MoveShipAlongPath(float dt)
 {
-    // The speed ramp, capped at 1 (NaN kept); the divide uses the unrounded clock.
+    // The speed ramp, capped at 1.
     double const clock = (double)dt + m_SpeedClock;
     m_SpeedClock = (float)clock;
-    double ratio = clock / m_TimeToMaxSpeed;
-    if (1.0 < ratio)
-        ratio = 1.0;
+    double const ratio = std::min<double>(clock / m_TimeToMaxSpeed, 1.0);
 
-    // The segment index truncates the unrounded phase times (Count - 1).
     double const newPhase =
         (ratio * ((double)m_MaxSpeed - m_MinSpeed) + m_MinSpeed) * dt + m_Phase;
     m_Phase = (float)newPhase;
-    int const segmentIndex = (int)((double)(m_NumSplineControlPoints - 1) * newPhase);
+    int const segmentIndex = (int)((m_NumSplineControlPoints - 1) * newPhase);
 
     // Near the end of the path everything scrolls and the ship moves back three segments.
     int const limit = m_NumSplineControlPoints - SCROLL_PAD - SCROLL_HEAD - 1;
@@ -500,75 +494,23 @@ void CGateTunnel::MoveShipAlongPath(float dt)
         RebuildColorOffsets(SCROLL_SHIFT);
         m_Brightness.Scroll(SCROLL_SHIFT);
 
-        double const segments = (double)(m_NumSplineControlPoints - 1);
-        m_Phase = (float)(m_Phase - (double)limit / segments +
-                                   3.0 / segments);
+        double const segments = m_NumSplineControlPoints - 1;
+        m_Phase = (float)(m_Phase - limit / segments + 3.0 / segments);
     }
 
-    Transform const* const world = &m_Frame;
-
-    // The ship's point on the path (sampled Z, Y, X).
-    float const ahead = (float)((double)SHIP_LOOK_AHEAD + m_Phase);
-    float const here = m_Phase;
-    Vector local;
-    local.z = (float)m_PathZ.Sample(here);
-    local.y = (float)m_PathY.Sample(here);
-    local.x = (float)m_PathX.Sample(here);
-    m_ShipPosition = TransformPoint(*world, local);
-
-    local.z = (float)m_PathZ.Sample(ahead);
-    local.y = (float)m_PathY.Sample(ahead);
-    local.x = (float)m_PathX.Sample(ahead);
-    Vector const aheadPoint = TransformPoint(*world, local);
-
-    Vector dir;
-    dir.x = aheadPoint.x - m_ShipPosition.x;
-    dir.y = aheadPoint.y - m_ShipPosition.y;
-    dir.z = aheadPoint.z - m_ShipPosition.z;
-    double const invDirLength = 1.0 / LengthX87(dir);
-    dir.x = (float)(dir.x * invDirLength);
-    dir.y = (float)(dir.y * invDirLength);
-    dir.z = (float)(dir.z * invDirLength);
-
-    // The back axis n = -dir.
-    Vector back;
-    back.x = -dir.x;
-    back.y = -dir.y;
-    back.z = -dir.z;
-
-    // n x (0, 1, 0), negated -- the right axis (the zero products are kept).
-    Vector cross;
-    cross.x = (float)((double)back.y * 0.0 - back.z);
-    cross.y = (float)((double)back.z * 0.0 -
-                                 (double)back.x * 0.0);
-    cross.z = (float)(back.x - (double)back.y * 0.0);
-    Vector right;
-    right.x = -cross.x;
-    right.y = -cross.y;
-    right.z = -cross.z;
-
-    // up = n x right.
-    Vector up;
-    up.x = (float)((double)right.z * back.y -
-                              (double)right.y * back.z);
-    up.y = (float)((double)back.z * right.x -
-                              (double)right.z * back.x);
-    up.z = (float)((double)right.y * back.x -
-                              (double)back.y * right.x);
-
-    // The columns of m_ShipOrientation, each normalised.
-    double const invRight = 1.0 / LengthX87(right);
-    m_ShipOrientation.e[0][0] = (float)(right.x * invRight);
-    m_ShipOrientation.e[1][0] = (float)(right.y * invRight);
-    m_ShipOrientation.e[2][0] = (float)(right.z * invRight);
-    double const invUp = 1.0 / LengthX87(up);
-    m_ShipOrientation.e[0][1] = (float)(up.x * invUp);
-    m_ShipOrientation.e[1][1] = (float)(up.y * invUp);
-    m_ShipOrientation.e[2][1] = (float)(up.z * invUp);
-    double const invBack = 1.0 / LengthX87(back);
-    m_ShipOrientation.e[0][2] = (float)(back.x * invBack);
-    m_ShipOrientation.e[1][2] = (float)(back.y * invBack);
-    m_ShipOrientation.e[2][2] = (float)(back.z * invBack);
+    // The ship looks along the path, its right axis level in the world.
+    m_ShipPosition = PointOnPath(m_Phase);
+    Vector back = m_ShipPosition - PointOnPath(m_Phase + SHIP_LOOK_AHEAD);
+    NormalizeX87(back);
+    Vector right = {back.z, 0.0f, -back.x};
+    Vector up = {-back.x * back.y, (float)((double)back.z * back.z + (double)back.x * back.x),
+                 -back.y * back.z};
+    NormalizeX87(right);
+    NormalizeX87(up);
+    NormalizeX87(back);
+    SetMatrixColumn(m_ShipOrientation, 0, right);
+    SetMatrixColumn(m_ShipOrientation, 1, up);
+    SetMatrixColumn(m_ShipOrientation, 2, back);
 
     // The ship's CObject is beamed there when it is a CLASS_SHIP. The original calls
     // through null for any other object.
@@ -583,55 +525,14 @@ void CGateTunnel::MoveShipAlongPath(float dt)
 // Give the enabled tunnel light a random brightness and a jittered direction.
 void CGateTunnel::FlickerLight()
 {
-    ColorRGB colour = {0.8f, 0.8f, 1.0f};
-    float const randA = (float)((double)rand() * RAND_HALF_UNIT);
-    double const dim =
-        1.0 - (double)rand() * randA * (double)RAND_HALF_UNIT;
-    colour.r = (float)(colour.r * dim);
-    colour.g = (float)(colour.g * dim);
-    colour.b = (float)(colour.b * dim);
-
-    // Truncated and clamped to [0, 255], packed with alpha 0xff.
-    ColorRGB scaled;
-    ScaleVec3(&scaled.r, &colour.r, 255.0f);
-    int blue = (int)scaled.b;
-    if (blue < 0)
-        blue = 0;
-    else if (blue > 0xff)
-        blue = 0xff;
-    int green = (int)scaled.g;
-    if (green < 0)
-        green = 0;
-    else if (green > 0xff)
-        green = 0xff;
-    int red = (int)scaled.r;
-    if (red < 0)
-        red = 0;
-    else if (red > 0xff)
-        red = 0xff;
-    unsigned char const packed[4] = {(unsigned char)red,
-                                     (unsigned char)green,
-                                     (unsigned char)blue, 0xff};
+    float const dim =
+        1.0f - (float)rand() * RAND_HALF_UNIT * ((float)rand() * RAND_HALF_UNIT);
+    ColorRGB const colour = ColorRGB{0.8f, 0.8f, 1.0f} * (dim * 255.0f);
+    unsigned char const packed[4] = {(unsigned char)colour.r, (unsigned char)colour.g,
+                                     (unsigned char)colour.b, 0xff};
     m_Light->SetColorBytes(packed);
 
-    // Direction weighted by LIGHT_DIR_WEIGHT plus three fresh
-    // [-1, 1) draws (the first goes to z, rounded to a float, the second to y, the third
-    // to x), normalised as (x*x + y*y) + z*z.
-    m_LightDirection.x = (float)((double)LIGHT_DIR_WEIGHT * m_LightDirection.x);
-    m_LightDirection.y = (float)((double)LIGHT_DIR_WEIGHT * m_LightDirection.y);
-    m_LightDirection.z = (float)((double)LIGHT_DIR_WEIGHT * m_LightDirection.z);
-    double const randZ = (double)rand() * RAND_HALF_UNIT;
-    double const randY = (double)rand() * RAND_HALF_UNIT;
-    double const jitterX = (double)rand() * RAND_HALF_UNIT * 2.0 - 1.0;
-    double const jitterY = randY * 2.0 - 1.0;
-    float const jitterZ = (float)(randZ * 2.0 - 1.0);
-    m_LightDirection.x = (float)(jitterX + m_LightDirection.x);
-    m_LightDirection.y = (float)(jitterY + m_LightDirection.y);
-    m_LightDirection.z = (float)((double)jitterZ + m_LightDirection.z);
-    NormalizeInPlace(&m_LightDirection,
-                     (double)m_LightDirection.x * m_LightDirection.x +
-                         (double)m_LightDirection.y * m_LightDirection.y +
-                         (double)m_LightDirection.z * m_LightDirection.z);
+    m_LightDirection = Normalize(m_LightDirection * LIGHT_DIR_WEIGHT + RandomInCube());
     m_Light->SetDirection(&m_LightDirection);
 }
 
@@ -652,8 +553,8 @@ void CGateTunnel::Update(float dt)
     for (int index = 0; index < m_LayerCount; ++index)
     {
         GateTunnelLayer* const layer = &m_Layers[index];
-        layer->UOffset = (float)((double)dt * layer->Du + layer->UOffset);
-        layer->VOffset = (float)((double)dt * layer->Dv + layer->VOffset);
+        layer->UOffset += dt * layer->Du;
+        layer->VOffset += dt * layer->Dv;
     }
 }
 
@@ -693,68 +594,15 @@ void CGateTunnel::Draw(CSpaceCamera* camera)
 // Retail: 0x004ffbb0
 void CGateTunnel::BuildFrame(Transform* out, float t) const
 {
-    // The look-ahead parameter steps back when stepping forward passes 1 (tested
-    // on the unrounded sum; NaN keeps it).
-    double const aheadSum = (double)t + FRAME_EPS;
-    float ahead = (float)aheadSum;
-    if (aheadSum > 1.0)
-        ahead = (float)((double)t - FRAME_EPS);
-
-    Transform const* const world = &m_Frame;
-
-    // The point at t (sampled Z, Y, X), then at the look-ahead.
-    Vector local;
-    local.z = (float)m_PathZ.Sample(t);
-    local.y = (float)m_PathY.Sample(t);
-    local.x = (float)m_PathX.Sample(t);
-    Vector const point = TransformPoint(*world, local);
-
-    local.z = (float)m_PathZ.Sample(ahead);
-    local.y = (float)m_PathY.Sample(ahead);
-    local.x = (float)m_PathX.Sample(ahead);
-    Vector const aheadPoint = TransformPoint(*world, local);
-
-    // forward = -(aheadPoint - point) / |aheadPoint - point|.
-    Vector delta;
-    delta.x = aheadPoint.x - point.x;
-    delta.y = aheadPoint.y - point.y;
-    delta.z = aheadPoint.z - point.z;
-    double const invLength = 1.0 / LengthX87(delta);
-    Vector forward;
-    forward.x = (float)(-(delta.x * invLength));
-    forward.y = (float)(-(delta.y * invLength));
-    forward.z = (float)(-(delta.z * invLength));
-
-    // forward x (0, 1, 0), negated -- the left axis (not normalised).
-    Vector cross;
-    cross.x = (float)((double)forward.y * 0.0 - forward.z);
-    cross.y = (float)((double)forward.z * 0.0 -
-                                 (double)forward.x * 0.0);
-    cross.z = (float)(forward.x - (double)forward.y * 0.0);
-    Vector left;
-    left.x = -cross.x;
-    left.y = -cross.y;
-    left.z = -cross.z;
-
-    // up = forward x left.
-    Vector up;
-    up.x = (float)((double)left.z * forward.y -
-                              (double)left.y * forward.z);
-    up.y = (float)((double)forward.z * left.x -
-                              (double)left.z * forward.x);
-    up.z = (float)((double)left.y * forward.x -
-                              (double)forward.y * left.x);
-
-    // Columns (left, up, forward), the point as translation.
-    out->rotation.e[0][0] = left.x;
-    out->rotation.e[0][1] = up.x;
-    out->rotation.e[0][2] = forward.x;
-    out->rotation.e[1][0] = left.y;
-    out->rotation.e[1][1] = up.y;
-    out->rotation.e[1][2] = forward.y;
-    out->rotation.e[2][0] = left.z;
-    out->rotation.e[2][1] = up.z;
-    out->rotation.e[2][2] = forward.z;
+    // The look-ahead parameter steps back when stepping forward passes 1.
+    float const ahead = t + FRAME_EPS > 1.0f ? t - FRAME_EPS : t + FRAME_EPS;
+    Vector const point = PointOnPath(t);
+    Vector const forward = Normalize(point - PointOnPath(ahead));
+    // Level in the world, not normalised.
+    Vector const left = {forward.z, 0.0f, -forward.x};
+    SetMatrixColumn(out->rotation, 0, left);
+    SetMatrixColumn(out->rotation, 1, Cross(forward, left));
+    SetMatrixColumn(out->rotation, 2, forward);
     out->translation = point;
 }
 
@@ -762,9 +610,6 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
 // Retail: 0x004ffe50
 void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int layerIndex)
 {
-    float step = (float)(1.0 / m_NumTSteps);
-    float const ringStep = (float)(1.0 / m_NumSSteps);
-
     // Layer 0 blends by alpha, layer 1 additively.
     if (layerIndex == 0)
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
@@ -780,192 +625,78 @@ void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int laye
     TextureFrame textureFrame;
     DALib::g_TextureLib->GetTextureFrame(layer->Texture.Texture, 0, &textureFrame);
 
-    // The window [t0, t1] around the ship, clamped to [0, 1] (NaN
-    // kept); the span is measured against the unrounded start.
-    double startSum = (double)t0 + m_Phase;
-    if (1.0 < startSum)
-        startSum = 1.0;
-    else if (0.0 > startSum)
-        startSum = 0.0;
-    float const start = (float)startSum;
-    double endSum = (double)t1 + m_Phase;
-    if (1.0 < endSum)
-        endSum = 1.0;
-    else if (0.0 > endSum)
-        endSum = 0.0;
-    float const end = (float)endSum;
-    float const span = (float)fabs((double)end - startSum);
+    // The window [t0, t1] around the ship, clamped to the path.
+    float const start = std::clamp(m_Phase + t0, 0.0f, 1.0f);
+    float const end = std::clamp(m_Phase + t1, 0.0f, 1.0f);
+    float const span = fabsf(end - start);
+    float step = 1.0f / m_NumTSteps;
 
-    // Sample the blue offset curve for blue (CB-016); the original samples m_ColorOffsetR.
-    GateTunnelCurve const& blueOffsetCurve = m_ColorOffsetB;
+    // The alpha goes from near to far, for a backward step from far to near.
+    float const fromAlpha = step < 0.0f ? layer->FarAlpha : layer->NearAlpha;
+    float const toAlpha = step < 0.0f ? layer->NearAlpha : layer->FarAlpha;
 
-    float t = start;
-    for (;;)
+    struct Ring
     {
-        // Forward steps run while t < end, backward ones while t > end.
-        if (step > 0.0f)
-        {
-            if (!(t < end))
-                break;
-        }
-        else if (!(t > end))
-            break;
+        Transform Frame;
+        float Radius;
+        float V;
+        ColorRGB Color;
+        float Alpha;
+    };
+    auto const ringAt = [&](float t)
+    {
+        Ring ring;
+        BuildFrame(&ring.Frame, t);
+        ring.V = t * layer->VScale + layer->VOffset;
 
-        // The step grows by STEP_GROWTH; the next t is clamped to 0 below
-        // and to end in the step's direction.
-        double const grownStep = (double)STEP_GROWTH * step;
-        step = (float)grownStep;
-        float const unclamped = (float)((double)t + grownStep);
-        float next = unclamped;
-        if (0.0f > unclamped)
-            next = 0.0f;
-        if (grownStep > 0.0)
-        {
-            if (end < next)
-                next = end;
-        }
-        else if (end > next)
-            next = end;
+        // The radius goes towards m_FarRadiusFactor with the distance from the ship.
+        float const distance = std::clamp(fabsf(t - m_Phase) / span, 0.0f, 1.0f);
+        ring.Radius = (float)m_Radius.Sample(t) * layer->RadiusFactor *
+                      (1.0f + (m_FarRadiusFactor - 1.0f) * distance);
 
-        // How far each end is from the ship, as a [0, 1] fraction.
-        double nearFraction = fabs((double)t - m_Phase) / span;
-        if (0.0 > nearFraction)
-            nearFraction = 0.0;
-        else if (nearFraction > 1.0)
-            nearFraction = 1.0;
-        float const fraction0 = (float)nearFraction;
-        double farFraction = fabs((double)next - m_Phase) / span;
-        if (0.0 > farFraction)
-            farFraction = 0.0;
-        else if (farFraction > 1.0)
-            farFraction = 1.0;
-        float const fraction1 = (float)farFraction;
+        float const progress = std::min<float>(fabsf(t - start) / span + ALPHA_BIAS, 1.0f);
+        float const alpha = fromAlpha + (toAlpha - fromAlpha) * progress;
+        ring.Alpha = alpha * alpha * alpha;
 
-        // The ring radius, blended toward m_FarRadiusFactor with distance.
-        double const radius0 = m_Radius.Sample(t) * layer->RadiusFactor;
-        float const size0 =
-            (float)((radius0 * m_FarRadiusFactor - radius0) * fraction0 + radius0);
-        double const radius1 = m_Radius.Sample(next) * layer->RadiusFactor;
-        float const size1 =
-            (float)((radius1 * m_FarRadiusFactor - radius1) * fraction1 + radius1);
+        // Sample the blue offset curve for blue (CB-016); the original samples m_ColorOffsetR.
+        ColorRGB const color = {layer->Color.x + (float)m_ColorOffsetR.Sample(t),
+                                layer->Color.y + (float)m_ColorOffsetG.Sample(t),
+                                layer->Color.z + (float)m_ColorOffsetB.Sample(t)};
+        ring.Color = color * (float)m_Brightness.Sample(t);
+        return ring;
+    };
 
-        Transform frame0;
-        BuildFrame(&frame0, t);
-        Transform frame1;
-        BuildFrame(&frame1, next);
-
-        // Alpha from near to far (swapped for a backward step), cubed.
-        float fromAlpha = layer->NearAlpha;
-        float toAlpha = layer->FarAlpha;
-        if (step < 0.0f)
-        {
-            float const swap = fromAlpha;
-            fromAlpha = toAlpha;
-            toAlpha = swap;
-        }
-        double progress0 = fabs((double)t - start) / span + ALPHA_BIAS;
-        if (!(progress0 < 1.0))
-            progress0 = 1.0;
-        double progress1 = fabs((double)next - start) / span + ALPHA_BIAS;
-        if (!(progress1 < 1.0))
-            progress1 = 1.0;
-        double const alphaRange = (double)toAlpha - fromAlpha;
-        float const alphaRangeStored = (float)alphaRange;
-        float const alphaBase0 = (float)(alphaRange * progress0 + fromAlpha);
-        float const alpha0 =
-            (float)((double)alphaBase0 * alphaBase0 * alphaBase0);
-        double const alphaBase1 = progress1 * alphaRangeStored + fromAlpha;
-        float const alpha1 = (float)(alphaBase1 * alphaBase1 * alphaBase1);
-
-        // The colour offsets; the last sample stays unrounded.
-        float const offsetR0 = (float)m_ColorOffsetR.Sample(t);
-        float const offsetR1 = (float)m_ColorOffsetR.Sample(next);
-        float const offsetG0 = (float)m_ColorOffsetG.Sample(t);
-        float const offsetG1 = (float)m_ColorOffsetG.Sample(next);
-        float const offsetB0 = (float)blueOffsetCurve.Sample(t);
-        double const offsetB1 = blueOffsetCurve.Sample(next);
-        ColorRGB colour0;
-        ColorRGB colour1;
-        colour0.r = (float)((double)layer->Color.x + offsetR0);
-        colour0.g = (float)((double)layer->Color.y + offsetG0);
-        colour0.b = (float)((double)layer->Color.z + offsetB0);
-        colour1.r = (float)((double)layer->Color.x + offsetR1);
-        colour1.g = (float)((double)layer->Color.y + offsetG1);
-        colour1.b = (float)((double)layer->Color.z + offsetB1);
-
-        // Scaled by the brightness curve.
-        double const brightness0 = m_Brightness.SampleWithFloatFraction(t);
-        colour0.r = (float)(colour0.r * brightness0);
-        colour0.g = (float)(colour0.g * brightness0);
-        colour0.b = (float)(brightness0 * colour0.b);
-        double const brightness1 = m_Brightness.SampleWithFloatFraction(next);
-        colour1.r = (float)(colour1.r * brightness1);
-        colour1.g = (float)(colour1.g * brightness1);
-        colour1.b = (float)(brightness1 * colour1.b);
+    int const segments = (int)m_NumSSteps;
+    float t = start;
+    // Forward steps run while t < end, backward ones while t > end.
+    while (step > 0.0f ? t < end : t > end)
+    {
+        // The step grows by STEP_GROWTH.
+        step *= STEP_GROWTH;
+        float const stepEnd = t + step;
+        float const next = step > 0.0f ? std::min<float>(stepEnd, end)
+                                       : std::max<float>(stepEnd, end);
+        Ring const rings[2] = {ringAt(t), ringAt(next)};
 
         Win3DBindTexture(textureFrame.Handle);
         Win3DBegin(WIN3D_TRIANGLE_STRIP);
-
-        // One strip around the ring, while the (unrounded) angle stays <= 1 (NaN stops).
-        float angle = 0.0f;
-        for (;;)
+        for (int segment = 0; segment <= segments; ++segment)
         {
-            double const radians = (double)angle * TWO_PI_FLOAT;
-            double const cosA = cos(radians);
-            double const sinA = sin(radians);
-            Vector ring0;
-            ring0.x = (float)(size0 * cosA);
-            ring0.y = (float)(size0 * sinA);
-            ring0.z = 0.0f;
-            Vector ring1;
-            ring1.x = (float)(size1 * cosA);
-            ring1.y = (float)(size1 * sinA);
-            ring1.z = 0.0f;
-
-            // Each site acquires the engine when null.
-            Vector const rotated0 = RotateVector(frame0.rotation, ring0);
-            Vector const rotated1 = RotateVector(frame1.rotation, ring1);
-
-            Win3DTexCoord2f((float)((double)angle + layer->UOffset),
-                            (float)((double)t * layer->VScale +
-                                               layer->VOffset));
-            Win3DColor4f(colour0.r, colour0.g, colour0.b, alpha0);
-            Win3DVertex3f((float)((double)frame0.translation.x + rotated0.x),
-                          (float)((double)frame0.translation.y + rotated0.y),
-                          (float)((double)frame0.translation.z + rotated0.z));
-
-            Win3DTexCoord2f((float)((double)angle + layer->UOffset),
-                            (float)((double)next * layer->VScale +
-                                               layer->VOffset));
-            Win3DColor4f(colour1.r, colour1.g, colour1.b, alpha1);
-            Win3DVertex3f((float)((double)frame1.translation.x + rotated1.x),
-                          (float)((double)frame1.translation.y + rotated1.y),
-                          (float)((double)frame1.translation.z + rotated1.z));
-
-            double const angleSum = (double)angle + ringStep;
-            angle = (float)angleSum;
-            if (!(angleSum <= 1.0))
-                break;
+            float const turn = (float)segment / (float)segments;
+            Vector const direction = {cosf(turn * TWO_PI_FLOAT), sinf(turn * TWO_PI_FLOAT), 0.0f};
+            for (Ring const& ring : rings)
+            {
+                Vector const vertex = TransformPoint(ring.Frame, direction * ring.Radius);
+                Win3DTexCoord2f(turn + layer->UOffset, ring.V);
+                Win3DColor4f(ring.Color.r, ring.Color.g, ring.Color.b, ring.Alpha);
+                Win3DVertex3f(vertex.x, vertex.y, vertex.z);
+            }
         }
         Win3DEnd();
 
         // The next strip starts at the unclamped step end.
-        t = unclamped;
+        t = stepEnd;
     }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Brightness uses a float fraction even when the other curves retain the full fraction.
-
-double GateTunnelCurve::SampleWithFloatFraction(float t) const
-{
-    int const count = (int)m_Coeffs.size();
-    if (t == 1.0f)
-        return m_Samples.data()[count];
-    double intPart = 0.0;
-    float const frac =
-        (float)modf((double)count * (double)t, &intPart);
-    return (m_Coeffs.data() + (int)intPart)->Eval(frac);
 }
 
 // Retail: 0x004fedd0

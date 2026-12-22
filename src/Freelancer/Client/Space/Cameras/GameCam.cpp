@@ -974,7 +974,7 @@ void CHUDCamera::UpdateShake()
     if (ship->GetJumpState() != JUMP_STATE_NONE && ship->GetJumpEffect() != nullptr)
     {
         s_CameraShakeAmount =
-            std::max<float>(s_CameraShakeAmount, (float)ship->GetJumpEffect()->ShakeAmplitude());
+            std::max<float>(s_CameraShakeAmount, ship->GetJumpEffect()->ShakeAmplitude());
     }
 }
 

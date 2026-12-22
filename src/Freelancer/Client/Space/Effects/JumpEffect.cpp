@@ -565,26 +565,26 @@ JumpShipEffect::~JumpShipEffect()
 }
 
 // Retail: 0x00503e20
-double JumpShipEffect::ShakeAmplitude() const
+float JumpShipEffect::ShakeAmplitude() const
 {
     // On the ship's jump state.
     switch (Ship->GetJumpState())
     {
     case JUMP_STATE_JUMP_OUT:
-        // A JumpOutTime not above 0 (NaN included) returns the amplitude itself.
+        // A JumpOutTime not above 0 returns the amplitude itself.
         if (JumpOutTime > 0.0f)
-            return (double)s_JumpShakeAmplitude / JumpOutTime * Clock;
+            return s_JumpShakeAmplitude * Clock / JumpOutTime;
         return s_JumpShakeAmplitude;
     case JUMP_STATE_JUMP_OUT_TUNNEL:
     case JUMP_STATE_JUMP_IN_TUNNEL:
         return s_JumpShakeAmplitude;
     case JUMP_STATE_JUMP_IN:
-        // A JumpInTime not above 0 (NaN included) gives 0.
+        // A JumpInTime not above 0 gives 0.
         if (JumpInTime > 0.0f)
-            return (1.0 - (double)Clock / JumpInTime) * s_JumpShakeAmplitude;
-        return 0.0;
+            return s_JumpShakeAmplitude * (1.0f - Clock / JumpInTime);
+        return 0.0f;
     default:
-        return 0.0;
+        return 0.0f;
     }
 }
 
@@ -756,12 +756,10 @@ void JumpShipEffect::Update(float dt)
         return;
     }
 
-    // Once only, and only when JumpInTime - KillTimeBeforeDone < clock (ordered). The
-    // difference is unrounded, hence the double arithmetic.
+    // Once only, KillTimeBeforeDone seconds before the jump in is over.
     if (TunnelEffectKilled)
         return;
-    if (!((double)JumpInTime - (double)KillTimeBeforeDone <
-          (double)Clock))
+    if (!(Clock > JumpInTime - KillTimeBeforeDone))
         return;
 
     // The tunnel effect companion is stopped and released.

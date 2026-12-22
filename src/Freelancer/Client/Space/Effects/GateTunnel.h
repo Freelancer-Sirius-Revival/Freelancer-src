@@ -32,7 +32,7 @@ struct GateTunnelCoeff
     float c3;
 
     // The cubic at t, unrounded.
-    double Eval(float t) const;
+    double Eval(double t) const;
 };
 
 // The natural-end cubic spline through y[0..n] (tridiagonal solve for
@@ -64,10 +64,6 @@ struct GateTunnelCurve
     // count control values read from source with a stride
     // of floats, then the spline.
     void SetFromSamples(int count, float const* source, int stride);
-
-    // EmitLayer's m_Brightness sample: the curve at t as Sample computes it, except that the
-    // fraction is rounded to a float and evaluated through GateTunnelCoeff::Eval.
-    double SampleWithFloatFraction(float t) const;
 
     float GetMinimum() const { return m_Minimum; }
     float GetMaximum() const { return m_Maximum; }
@@ -180,6 +176,9 @@ private:
     GateTunnelState m_State;
     CGameLight* m_Light;
     Vector m_LightDirection;
+
+    // The point on the path at t in the world.
+    Vector PointOnPath(float t) const;
 
     // Update()'s steps.
     void MoveShipAlongPath(float dt);

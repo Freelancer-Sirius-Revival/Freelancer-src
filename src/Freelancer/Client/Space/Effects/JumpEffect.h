@@ -150,8 +150,8 @@ struct JumpShipEffect
     JumpShipEffect(JumpShipEffect const&) = delete;
     JumpShipEffect& operator=(JumpShipEffect const&) = delete;
 
-    // The camera-shake amplitude for the ship's jump state, unrounded.
-    double ShakeAmplitude() const;
+    // The camera-shake amplitude for the ship's jump state.
+    float ShakeAmplitude() const;
 
     // The four state hooks CClientShipGameobj::SetJumpState calls. Its case 3 has nothing to
     // do here.
