@@ -172,15 +172,6 @@ FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix
     return result;
 }
 
-// Retail: 0x06eec1f0
-FixedString<0x40> MakeTString64(char const* str)
-{
-    // The clamped copy (FixedString::operator= semantics).
-    FixedString<0x40> result;
-    result = str;
-    return result;
-}
-
 // Retail: 0x06eeb110
 int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out)
 {
@@ -524,13 +515,6 @@ float CGcsLine::GetDuration()
     return sum;
 }
 
-// Retail: 0x06ed6800
-void CGcsLine::AddText(FixedString<0x40> name)
-{
-    unsigned int const textID = pub::GetNicknameID(name.Data);
-    TextIDs.insert(TextIDs.end(), 1, textID);
-}
-
 // Cache the speaker's voice. A missing role invalidates the line for CanPlay.
 bool CGcsLine::HasVoiceRoles(unsigned int roles)
 {
@@ -544,21 +528,43 @@ bool CGcsLine::HasVoiceRoles(unsigned int roles)
     return true;
 }
 
+// Stands for a chance that the pilot stays silent, which never happens: the limit is above every
+// value of rand(). The draw is made because the random numbers after it depend on it.
+void CGcsLine::DrawSpeakChance()
+{
+    rand();
+}
+
+bool CGcsLine::CanSpeak(unsigned int roles)
+{
+    if (!HasVoiceRoles(roles))
+        return false;
+    DrawSpeakChance();
+    return true;
+}
+
 void CGcsLine::PushText(char const* name)
 {
-    unsigned int const textID = pub::GetNicknameID(name);
-    TextIDs.insert(TextIDs.end(), 1, textID);
+    TextIDs.push_back(pub::GetNicknameID(name));
+}
+
+// Retail: 0x06ed6800
+void CGcsLine::PushText(FixedString<0x40> const& name)
+{
+    PushText(name.Data);
+}
+
+void CGcsLine::PushVoiceLine(char const* name, char const* suffix)
+{
+    PushText(MakeVoiceLineName(name, suffix, VoiceID));
 }
 
 void CGcsLine::BuildSingleVoiceLine(unsigned int roles, char const* name)
 {
-    // rand() / 32768 is always 0 for the CRT's 15-bit rand, but the draw is made.
-    if (!HasVoiceRoles(roles))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(roles))
         return;
     BeginText(1);
-    PushText(MakeVoiceLineName(MakeTString64(name).Data, "-", VoiceID).Data);
+    PushVoiceLine(name, "-");
 }
 
 // =======================================================================================
@@ -690,18 +696,6 @@ namespace
         return name;
     }
 
-    // The singular / plural step of the guide lines: "_p" with formation wingmen, else "_s";
-    // the third "%s" is "".
-    FixedString<0x40> MakeFormationVoiceLineName(CContentSpaceObj* ship, char const* name,
-                                             char const* suffix, unsigned int voiceID)
-    {
-        bool const plural = HasFormationWingmen(ship);
-        FixedString<0x40> format;
-        format.Clear();
-        FormatTString64(&format, "%s%s%s", name, plural ? "_p" : "_s", "");
-        return MakeVoiceLineName(format.Data, suffix, voiceID);
-    }
-
     // The system step of the jump gate lines; the prefix status is ignored.
     FixedString<0x40> MakeSystemPrefixName(unsigned int systemID)
     {
@@ -711,7 +705,89 @@ namespace
         name.Append("-");
         return name;
     }
+
+    // The good's voice prefix, empty for an unknown good.
+    FixedString<0x40> MakeGoodName(unsigned int goodID)
+    {
+        FixedString<0x40> name;
+        name.Clear();
+        pub::TranslateGoodToMsgIDPrefix(goodID, name);
+        return name;
+    }
+
+    // The voice role of a speaker in combat: a ship chats, anything else is a station.
+    VoiceRole GetCombatVoiceRole(unsigned int speaker)
+    {
+        unsigned int type = 0;
+        pub::SpaceObj::GetType(speaker, type);
+        return (type & OBJ_SHIP_MASK) != 0 ? VOICE_ROLE_COMBAT_LEV_1 : VOICE_ROLE_COMBAT_DOCK;
+    }
+
+    // The object the guide's route starts at.
+    unsigned int GetRouteOrigin(CContentGuide* guide)
+    {
+        unsigned int originID = 0;
+        unsigned int destinationID = 0;
+        guide->GetTargets(&originID, &destinationID, nullptr, nullptr);
+        return originID;
+    }
+
+    // The object the guide's route leads to.
+    unsigned int GetRouteDestination(CContentGuide* guide)
+    {
+        unsigned int originID = 0;
+        unsigned int destinationID = 0;
+        guide->GetTargets(&originID, &destinationID, nullptr, nullptr);
+        return destinationID;
+    }
 } // namespace
+
+void CGcsLine::PushShipName(CContentSpaceObj* ship)
+{
+    PushText(MakeShortFactionName(ship));
+    PushCallSign(ship);
+}
+
+void CGcsLine::PushShortShipName(CContentSpaceObj* ship, char const* suffix)
+{
+    PushText(MakeShortFactionName(ship));
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr));
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, suffix));
+}
+
+void CGcsLine::PushCallSign(CContentSpaceObj* ship)
+{
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr));
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr));
+    PushText("gcs_misc_dash");
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr));
+}
+
+void CGcsLine::PushShipType(CContentShipBase* ship)
+{
+    FixedString<0x40> shipPrefix;
+    shipPrefix.Clear();
+    pub::TranslateShipToMsgIDPrefix(ship->GetShipArchID(), shipPrefix);
+    PushText(shipPrefix);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr));
+}
+
+void CGcsLine::PushFormationVoiceLine(CContentSpaceObj* ship, char const* name,
+                                      char const* suffix)
+{
+    FixedString<0x40> formationName;
+    formationName.Clear();
+    FormatTString64(&formationName, "%s%s", name, HasFormationWingmen(ship) ? "_p" : "_s");
+    PushVoiceLine(formationName.Data, suffix);
+}
+
+void CGcsLine::PushNumber(int number, char const* suffix)
+{
+    FixedString<0x40> name;
+    name.Clear();
+    FormatTString64(&name, "gcs_misc_number_%d%s", number, suffix);
+    PushText(name);
+}
 
 // The ship owns its guide. A former wingman can have no guide.
 CContentGuide* GetShipGuide(CContentSpaceObj* ship)
@@ -729,23 +805,16 @@ CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* system, unsigned i
                                                  TerminalType terminalType)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
+    if (!CanSpeak(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
-    // The listener's ship is not null-tested; rand() / 32768 is always 0 (15-bit CRT rand).
     CContentSpaceObj* const ship = System->FindShip(Listener);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(9);
 
-    PushText(MakeShortFactionName(ship).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
-    PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
+    PushShipName(ship);
     PushText("gcs_misc_thisis+");
 
-    // The dock's own place (MakeObjectLocationName): an empty name's id is still added.
-    PushText(MakeObjectLocationName(Speaker).Data);
+    // The dock's own place; an empty name is added too.
+    PushText(MakeObjectLocationName(Speaker));
 
     // Any other terminal type leaves the clearance name empty.
     char const* clearance = "";
@@ -765,9 +834,9 @@ CGcsLineLaunchClearance::CGcsLineLaunchClearance(CSystemInfo* system, unsigned i
     default:
         break;
     }
-    PushText(MakeVoiceLineName(clearance, "-", VoiceID).Data);
+    PushVoiceLine(clearance, "-");
 
-    AddText(MakeVoiceLineName(MakeTString64("gcs_misc_wellwish").Data, "-", VoiceID));
+    PushVoiceLine("gcs_misc_wellwish", "-");
 }
 
 // Retail: 0x06edf7a0
@@ -775,12 +844,7 @@ CGcsLineAck::CGcsLineAck(CSystemInfo* system, unsigned int speaker,
                          unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_MISC_CHATTER))
-        return;
-    if (rand() / 32768 != 0)
-        return;
-    BeginText(1);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceID).Data);
+    BuildSingleVoiceLine(VOICE_ROLE_MISC_CHATTER, "gcs_misc_ack");
 }
 
 // Retail: 0x06ed6dd0
@@ -788,25 +852,17 @@ CGcsLineDockRequest::CGcsLineDockRequest(CSystemInfo* system, unsigned int speak
                                          unsigned int listener, TerminalType dockType)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
+    if (!CanSpeak(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
-    // The speaker's own ship (not null-tested).
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(10);
 
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(ship).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
-    PushText("gcs_misc_dash");
-    // The member number after the dash is rolled, as in the other lines that name the ship.
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
+    PushShipName(ship);
     PushText("gcs_misc_to");
-    PushText(MakeObjectLocationName(Listener).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_request", "+", VoiceID).Data);
-    AddText(MakeDockApproachName(dockType, "-"));
+    PushText(MakeObjectLocationName(Listener));
+    PushVoiceLine("gcs_dockrequest_request", "+");
+    PushText(MakeDockApproachName(dockType, "-"));
 }
 
 // Retail: 0x06ed72e0
@@ -814,12 +870,7 @@ CGcsLineDockHostile::CGcsLineDockHostile(CSystemInfo* system, unsigned int speak
                                          unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
-        return;
-    if (rand() / 32768 != 0)
-        return;
-    BeginText(1);
-    PushText(MakeVoiceLineName("gcs_dockrequest_responsehostile", "-", VoiceID).Data);
+    BuildSingleVoiceLine(VOICE_ROLE_DOCKREQUEST_DOCK, "gcs_dockrequest_responsehostile");
 }
 
 // Speak the one-based terminal number. The cutoff for speaking separate digits uses
@@ -832,18 +883,17 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speak
 {
     // The highest terminal index whose number is spoken as one name.
     constexpr int MAX_ONE_NAME_TERMINAL_INDEX = 20;
-    // No rand() test.
     if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
     if (dockType == TERM_RING)
     {
         // Landing.
         BeginText(6);
-        PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceID).Data);
+        PushVoiceLine("gcs_misc_ack", "-");
         PushText("gcs_dockrequest_yourrequest+");
         PushText("gcs_dockrequest_toland");
-        PushText(MakeVoiceLineName("gcs_dockrequest_granted", "-", VoiceID).Data);
-        PushText(MakeVoiceLineName("gcs_dockrequest_proceed", "+", VoiceID).Data);
+        PushVoiceLine("gcs_dockrequest_granted", "-");
+        PushVoiceLine("gcs_dockrequest_proceed", "+");
         PushText("gcs_dockrequest_toland-");
         return;
     }
@@ -851,32 +901,28 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* system, unsigned int speak
     {
         // Its number (DockIndex + 1) at the end.
         BeginText(7);
-        PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceID).Data);
+        PushVoiceLine("gcs_misc_ack", "-");
         PushText("gcs_dockrequest_yourrequest+");
-        PushText(MakeDockApproachName(dockType, "").Data);
-        PushText(MakeVoiceLineName("gcs_dockrequest_granted", "-", VoiceID).Data);
-        PushText(MakeVoiceLineName("gcs_dockrequest_proceed", "+", VoiceID).Data);
-        PushText(MakeDockApproachName(dockType, "_number").Data);
-        FixedString<0x40> number;
-        number.Clear();
-        FormatTString64(&number, "gcs_misc_number_%d%s", dockIndex + 1, "-");
-        PushText(number.Data);
+        PushText(MakeDockApproachName(dockType, ""));
+        PushVoiceLine("gcs_dockrequest_granted", "-");
+        PushVoiceLine("gcs_dockrequest_proceed", "+");
+        PushText(MakeDockApproachName(dockType, "_number"));
+        PushNumber(dockIndex + 1, "-");
         return;
     }
     // A higher terminal, its number digit by digit (two digits).
     BeginText(8);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceID).Data);
+    PushVoiceLine("gcs_misc_ack", "-");
     PushText("gcs_dockrequest_yourrequest+");
-    PushText(MakeDockApproachName(dockType, "").Data);
-    AddText(MakeVoiceLineName(MakeTString64("gcs_dockrequest_granted").Data, "-", VoiceID));
-    AddText(MakeVoiceLineName(MakeTString64("gcs_dockrequest_proceed").Data, "+", VoiceID));
-    AddText(MakeDockApproachName(dockType, "_number"));
-    // The first two names are read without a size test (DockIndex + 1 > 21 has two digits
-    // or more).
+    PushText(MakeDockApproachName(dockType, ""));
+    PushVoiceLine("gcs_dockrequest_granted", "-");
+    PushVoiceLine("gcs_dockrequest_proceed", "+");
+    PushText(MakeDockApproachName(dockType, "_number"));
+    // The number is above 21, so it has at least two digits.
     std::vector<FixedString<0x40>> digits;
     MakeNumberNames(dockIndex + 1, "-", &digits);
-    AddText(digits[0]);
-    AddText(digits[1]);
+    PushText(digits[0]);
+    PushText(digits[1]);
 }
 
 // Retail: 0x06ed7dc0
@@ -884,15 +930,13 @@ CGcsLineDockStandby::CGcsLineDockStandby(CSystemInfo* system, unsigned int speak
                                          unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
     BeginText(4);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceID).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_standby", "-", VoiceID).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_delayedreason", "-", VoiceID).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_willbecleared", "-", VoiceID).Data);
+    PushVoiceLine("gcs_misc_ack", "-");
+    PushVoiceLine("gcs_dockrequest_standby", "-");
+    PushVoiceLine("gcs_dockrequest_delayedreason", "-");
+    PushVoiceLine("gcs_dockrequest_willbecleared", "-");
 }
 
 // Retail: 0x06ed80d0
@@ -900,16 +944,14 @@ CGcsLineDockDenied::CGcsLineDockDenied(CSystemInfo* system, unsigned int speaker
                                        unsigned int listener, TerminalType dockType)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
     BeginText(5);
-    PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceID).Data);
+    PushVoiceLine("gcs_misc_ack", "-");
     PushText("gcs_dockrequest_yourrequest+");
-    PushText(MakeDockApproachName(dockType, "").Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_denied", "-", VoiceID).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_nofit", "-", VoiceID).Data);
+    PushText(MakeDockApproachName(dockType, ""));
+    PushVoiceLine("gcs_dockrequest_denied", "-");
+    PushVoiceLine("gcs_dockrequest_nofit", "-");
 }
 
 // Retail: 0x06ed8450
@@ -917,20 +959,13 @@ CGcsLineDockNowCleared::CGcsLineDockNowCleared(CSystemInfo* system, unsigned int
                                                unsigned int listener, TerminalType dockType)
     : CGcsLine(system, speaker, listener)
 {
-    // The ship is not null-tested.
-    if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCK))
+    if (!CanSpeak(VOICE_ROLE_DOCKREQUEST_DOCK))
         return;
     CContentSpaceObj* const ship = System->FindShip(Listener);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(7);
-    PushText(MakeShortFactionName(ship).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
-    PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_nowcleared", "+", VoiceID).Data);
-    AddText(MakeDockApproachName(dockType, "-"));
+    PushShipName(ship);
+    PushVoiceLine("gcs_dockrequest_nowcleared", "+");
+    PushText(MakeDockApproachName(dockType, "-"));
 }
 
 // Retail: 0x06ed8810
@@ -938,14 +973,12 @@ CGcsLineJumpGateOpen::CGcsLineJumpGateOpen(CSystemInfo* system, unsigned int spe
                                            unsigned int listener, unsigned int targetSystem)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
     BeginText(3);
-    PushText(MakeVoiceLineName("gcs_dockrequest_jumpgateopen", "-", VoiceID).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_goingto", "+", VoiceID).Data);
-    PushText(MakeSystemPrefixName(targetSystem).Data);
+    PushVoiceLine("gcs_dockrequest_jumpgateopen", "-");
+    PushVoiceLine("gcs_dockrequest_goingto", "+");
+    PushText(MakeSystemPrefixName(targetSystem));
 }
 
 // Retail: 0x06ed8ac0
@@ -954,13 +987,11 @@ CGcsLineJumpGateDelayed::CGcsLineJumpGateDelayed(CSystemInfo* system, unsigned i
                                                  unsigned int targetSystem)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName("gcs_dockrequest_jumpgatedelayed", "-", VoiceID).Data);
-    PushText(MakeSystemPrefixName(targetSystem).Data);
+    PushVoiceLine("gcs_dockrequest_jumpgatedelayed", "-");
+    PushText(MakeSystemPrefixName(targetSystem));
 }
 
 // Retail: 0x06ed8d20
@@ -985,13 +1016,11 @@ CGcsLineThisOurStop::CGcsLineThisOurStop(CSystemInfo* system, unsigned int speak
                                          unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_DOCKREQUEST_DOCKER))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(VOICE_ROLE_DOCKREQUEST_DOCKER))
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName("gcs_dockrequest_thisourstop", "-", VoiceID).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_thankshelp", "-", VoiceID).Data);
+    PushVoiceLine("gcs_dockrequest_thisourstop", "-");
+    PushVoiceLine("gcs_dockrequest_thankshelp", "-");
 }
 
 // Retail: 0x06ed97e0
@@ -999,22 +1028,17 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* system, unsigned int speaker,
                                    unsigned int listener, float attitude)
     : CGcsLine(system, speaker, listener)
 {
-    // The ship is not null-tested.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_DOCK))
         return;
     CContentShipBase* const ship = static_cast<CContentShipBase*>(System->FindShip(Listener));
 
-    // An attitude at or below -0.6, or unordered, refuses; no rand() test on that side.
+    // An attitude at or below -0.6, or unordered, refuses.
     if (!(attitude > REP_HOSTILE_THRESHOLD))
     {
         BeginText(4);
         PushText("gcs_dockhail_dock_incoming+");
-        FixedString<0x40> shipPrefix;
-        shipPrefix.Clear();
-        pub::TranslateShipToMsgIDPrefix(ship->GetShipArchID(), shipPrefix);
-        AddText(shipPrefix);
-        AddText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr));
-        AddText(MakeVoiceLineName(MakeTString64("gcs_dhail_nopermission").Data, "-", VoiceID));
+        PushShipType(ship);
+        PushVoiceLine("gcs_dhail_nopermission", "-");
         return;
     }
 
@@ -1023,29 +1047,21 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* system, unsigned int speaker,
     {
         BeginText(7);
         PushText("gcs_dockhail_dock_incoming+");
-        FixedString<0x40> shipPrefix;
-        shipPrefix.Clear();
-        pub::TranslateShipToMsgIDPrefix(ship->GetShipArchID(), shipPrefix);
-        PushText(shipPrefix.Data);
-        PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr).Data);
+        PushShipType(ship);
         PushText("gcs_misc_thisis+");
-        PushText(MakeObjectLocationName(Speaker).Data);
-        PushText(MakeVoiceLineName("gcs_dockhail_dock_hailmethod", "-", VoiceID).Data);
-        PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", VoiceID).Data);
+        PushText(MakeObjectLocationName(Speaker));
+        PushVoiceLine("gcs_dockhail_dock_hailmethod", "-");
+        PushVoiceLine("gcs_dockhail_dock_idreq", "-");
         return;
     }
     if (pick != 0)
         return;
     BeginText(6);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectLocationName(Speaker).Data);
+    PushText(MakeObjectLocationName(Speaker));
     PushText("gcs_misc_to");
-    FixedString<0x40> shipPrefix;
-    shipPrefix.Clear();
-    pub::TranslateShipToMsgIDPrefix(ship->GetShipArchID(), shipPrefix);
-    PushText(shipPrefix.Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr).Data);
-    PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", VoiceID).Data);
+    PushShipType(ship);
+    PushVoiceLine("gcs_dockhail_dock_idreq", "-");
 }
 
 // Retail: 0x06ed9f70
@@ -1053,16 +1069,13 @@ CGcsLineDockHailReceived::CGcsLineDockHailReceived(CSystemInfo* system, unsigned
                                                    unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The ship is not null-tested; no rand() test.
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_DOCK))
         return;
     CContentSpaceObj* const ship = System->FindShip(Listener);
     BeginText(5);
-    PushText(MakeVoiceLineName("gcs_dockhail_dock_transreceived", "+", VoiceID).Data);
-    PushText(MakeShortFactionName(ship).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);
-    PushText(MakeVoiceLineName("gcs_dockhail_dock_whereheaded", "+", VoiceID).Data);
+    PushVoiceLine("gcs_dockhail_dock_transreceived", "+");
+    PushShortShipName(ship, "-");
+    PushVoiceLine("gcs_dockhail_dock_whereheaded", "+");
 }
 
 // Retail: 0x06eda290
@@ -1070,18 +1083,13 @@ CGcsLineHaileeDataSubmit::CGcsLineHaileeDataSubmit(CSystemInfo* system, unsigned
                                                    unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The speaker's own ship.
-    if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
+    if (!CanSpeak(VOICE_ROLE_HAIL_HAILEE))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(5);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(ship).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);
-    PushText(MakeVoiceLineName("gcs_dockhail_hailee_datasubmit", "-", VoiceID).Data);
+    PushShortShipName(ship, "-");
+    PushVoiceLine("gcs_dockhail_hailee_datasubmit", "-");
 }
 
 // Retail: 0x06eda5a0
@@ -1097,21 +1105,12 @@ CGcsLineGoingTo::CGcsLineGoingTo(CSystemInfo* system, unsigned int speaker,
                                  unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The speaker's ship.
-    if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
+    if (!CanSpeak(VOICE_ROLE_HAIL_HAILEE))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(2);
-    PushText(MakeFormationVoiceLineName(ship, "gcs_misc_goingto", "+", VoiceID).Data);
-    // The guide's second target (GetTargets), its place.
-    unsigned int originID = 0;
-    unsigned int destinationID = 0;
-    CContentBase* originBase = nullptr;
-    CContentBase* destinationBase = nullptr;
-    GetShipGuide(ship)->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
-    PushText(MakeObjectLocationName(destinationID).Data);
+    PushFormationVoiceLine(ship, "gcs_misc_goingto", "+");
+    PushText(MakeObjectLocationName(GetRouteDestination(GetShipGuide(ship))));
 }
 
 // Retail: 0x06edab00
@@ -1119,21 +1118,12 @@ CGcsLinePatrolIDHome::CGcsLinePatrolIDHome(CSystemInfo* system, unsigned int spe
                                            unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The speaker's ship.
-    if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
+    if (!CanSpeak(VOICE_ROLE_HAIL_HAILEE))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(2);
-    PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_idhome", "+", VoiceID).Data);
-    // The guide's first target (GetTargets), its place.
-    unsigned int originID = 0;
-    unsigned int destinationID = 0;
-    CContentBase* originBase = nullptr;
-    CContentBase* destinationBase = nullptr;
-    GetShipGuide(ship)->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
-    PushText(MakeObjectLocationName(originID).Data);
+    PushFormationVoiceLine(ship, "gcs_patrol_idhome", "+");
+    PushText(MakeObjectLocationName(GetRouteOrigin(GetShipGuide(ship))));
 }
 
 // Retail: 0x06edae70
@@ -1143,14 +1133,13 @@ CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* system, unsigned int spe
 {
     if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
         return;
-    // The speaker must be a ship with a GUIDE_TYPE_PATROL_PATH guide. No rand() test in either
-    // branch.
+    // The speaker must be a ship with a GUIDE_TYPE_PATROL_PATH guide.
     CContentSpaceObj* const ship = System->FindShip(Speaker);
     int const pointsToGo = static_cast<CPatrolGuide*>(GetShipGuide(ship))->GetPathPointsToGo();
     if (pointsToGo == 0)
     {
         BeginText(1);
-        PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_finished", "-", VoiceID).Data);
+        PushFormationVoiceLine(ship, "gcs_patrol_finished", "-");
         return;
     }
     BeginText(3);
@@ -1160,10 +1149,7 @@ CGcsLinePatrolStatus::CGcsLinePatrolStatus(CSystemInfo* system, unsigned int spe
     else
         have = pointsToGo == 1 ? "gcs_patrol_ihaveonly+" : "gcs_patrol_ihave+";
     PushText(have);
-    FixedString<0x40> number;
-    number.Clear();
-    FormatTString64(&number, "gcs_misc_number_%d%s", pointsToGo, "");
-    PushText(number.Data);
+    PushNumber(pointsToGo, "");
     PushText(pointsToGo == 1 ? "gcs_patrol_morewptogo-" : "gcs_patrol_morewpstogo-");
 }
 
@@ -1174,25 +1160,19 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* system, unsigned int speak
                                          unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The speaker's ship.
-    if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
+    if (!CanSpeak(VOICE_ROLE_HAIL_HAILEE))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(4);
 
     // The trade guide's trade good, else its return good.
     CTradeGuide* const guide = static_cast<CTradeGuide*>(GetShipGuide(ship));
     unsigned int const tradeGood = guide->GetTradeGood();
     char const* preposition = nullptr;
-    FixedString<0x40> goodPrefix;
     if (tradeGood != 0)
     {
-        PushText(MakeFormationVoiceLineName(ship, "gcs_trade_carrying", "+", VoiceID).Data);
-        goodPrefix.Clear();
-        pub::TranslateGoodToMsgIDPrefix(tradeGood, goodPrefix);
-        PushText(goodPrefix.Data);
+        PushFormationVoiceLine(ship, "gcs_trade_carrying", "+");
+        PushText(MakeGoodName(tradeGood));
         preposition = "gcs_misc_to";
     }
     else
@@ -1203,21 +1183,13 @@ CGcsLineTradeStatus::CGcsLineTradeStatus(CSystemInfo* system, unsigned int speak
             System = nullptr;
             return;
         }
-        PushText(MakeFormationVoiceLineName(ship, "gcs_trade_wanttoget", "+", VoiceID).Data);
-        goodPrefix.Clear();
-        pub::TranslateGoodToMsgIDPrefix(returnGood, goodPrefix);
-        PushText(goodPrefix.Data);
+        PushFormationVoiceLine(ship, "gcs_trade_wanttoget", "+");
+        PushText(MakeGoodName(returnGood));
         preposition = "gcs_misc_from";
     }
     PushText(preposition);
 
-    // The guide's second target (GetTargets).
-    unsigned int originID = 0;
-    unsigned int destinationID = 0;
-    CContentBase* originBase = nullptr;
-    CContentBase* destinationBase = nullptr;
-    GetShipGuide(ship)->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
-    AddText(MakeObjectLocationName(destinationID));
+    PushText(MakeObjectLocationName(GetRouteDestination(guide)));
 }
 
 // Retail: 0x06edb720
@@ -1225,21 +1197,12 @@ CGcsLineTradeIDHome::CGcsLineTradeIDHome(CSystemInfo* system, unsigned int speak
                                          unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The speaker's ship.
-    if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
+    if (!CanSpeak(VOICE_ROLE_HAIL_HAILEE))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(2);
-    PushText(MakeFormationVoiceLineName(ship, "gcs_trade_idhome", "+", VoiceID).Data);
-    // The guide's first target (GetTargets), its place.
-    unsigned int originID = 0;
-    unsigned int destinationID = 0;
-    CContentBase* originBase = nullptr;
-    CContentBase* destinationBase = nullptr;
-    GetShipGuide(ship)->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
-    PushText(MakeObjectLocationName(originID).Data);
+    PushFormationVoiceLine(ship, "gcs_trade_idhome", "+");
+    PushText(MakeObjectLocationName(GetRouteOrigin(GetShipGuide(ship))));
 }
 
 // Retail: 0x06ee11c0
@@ -1248,12 +1211,7 @@ CGcsLinePlayerHailBlowOff::CGcsLinePlayerHailBlowOff(CSystemInfo* system,
                                                      unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
-        return;
-    if (rand() / 32768 != 0)
-        return;
-    BeginText(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_phail_blowoff").Data, "-", VoiceID).Data);
+    BuildSingleVoiceLine(VOICE_ROLE_HAIL_HAILEE, "gcs_phail_blowoff");
 }
 
 // Retail: 0x06ee13b0
@@ -1262,13 +1220,7 @@ CGcsLinePlayerHailCombatBlowOff::CGcsLinePlayerHailCombatBlowOff(CSystemInfo* sy
                                                                  unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // CGcsLinePlayerHailBlowOff with its own name.
-    if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
-        return;
-    if (rand() / 32768 != 0)
-        return;
-    BeginText(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_phail_combatblowoff").Data, "-", VoiceID).Data);
+    BuildSingleVoiceLine(VOICE_ROLE_HAIL_HAILEE, "gcs_phail_combatblowoff");
 }
 
 // Retail: 0x06ee15a0
@@ -1277,41 +1229,17 @@ CGcsLinePlayerHailIdentify::CGcsLinePlayerHailIdentify(CSystemInfo* system,
                                                        unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The ship is not null-tested.
-    if (!HasVoiceRoles(VOICE_ROLE_HAIL_HAILEE))
+    if (!CanSpeak(VOICE_ROLE_HAIL_HAILEE))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(4);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(ship).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);
+    PushShortShipName(ship, "-");
 }
 
 // ---------------------------------------------------------------------------------------
 // Combat lines (CGcsCombatConversation)
 // ---------------------------------------------------------------------------------------
-
-// The voice test of CGcsLineCombatScream / CGcsLineCombatTakingDamage:
-// VOICE_ROLE_COMBAT_LEV_1 for a ship, VOICE_ROLE_COMBAT_DOCK for anything else. A failed
-// GetType gives type 0.
-bool CGcsLine::HasCombatVoiceRoles()
-{
-    pub::SpaceObj::GetVoiceID(Speaker, VoiceID);
-    VoiceProperties* const voice = FindVoiceProperties(&VoiceID);
-    unsigned int type = 0;
-    pub::SpaceObj::GetType(Speaker, type);
-    unsigned int const roles = (type & OBJ_SHIP_MASK) != 0 ? VOICE_ROLE_COMBAT_LEV_1
-                                                         : VOICE_ROLE_COMBAT_DOCK;
-    if (voice == nullptr || !voice->SupportsRoles(roles))
-    {
-        System = nullptr;
-        return false;
-    }
-    return true;
-}
 
 // Retail: 0x06edba90
 CGcsLineCombatDeathSympathy::CGcsLineCombatDeathSympathy(CSystemInfo* system,
@@ -1325,18 +1253,13 @@ CGcsLineCombatDeathSympathy::CGcsLineCombatDeathSympathy(CSystemInfo* system,
 CGcsLineCombatTakingLead::CGcsLineCombatTakingLead(CSystemInfo* system, unsigned int speaker)
     : CGcsLine(system, speaker, 0)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
+    if (!CanSpeak(VOICE_ROLE_COMBAT_LEV_2))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(6);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
-    PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_takinglead").Data, "-", VoiceID).Data);
+    PushCallSign(ship);
+    PushVoiceLine("gcs_combat_takinglead", "-");
 }
 
 // Retail: 0x06edbf60
@@ -1344,12 +1267,7 @@ CGcsLineCombatScream::CGcsLineCombatScream(CSystemInfo* system, unsigned int spe
                                            unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasCombatVoiceRoles())
-        return;
-    if (rand() / 32768 != 0)
-        return;
-    BeginText(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_scream").Data, "-", VoiceID).Data);
+    BuildSingleVoiceLine(GetCombatVoiceRole(Speaker), "gcs_combat_scream");
 }
 
 // Retail: 0x06edc180
@@ -1366,18 +1284,13 @@ CGcsLineCombatTakingDamage::CGcsLineCombatTakingDamage(CSystemInfo* system,
                                                        unsigned int listener, float health)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasCombatVoiceRoles())
-        return;
-    if (rand() / 32768 != 0)
-        return;
-    BeginText(1);
     // The relative health below which the speaker takes its worst damage (double); unordered
     // is not "below".
     constexpr double WORST_DAMAGE_TAKEN_HEALTH = 0.49;
-    char const* const name = (double)health < WORST_DAMAGE_TAKEN_HEALTH
-                                 ? "gcs_combat_taking_damage_worst"
-                                 : "gcs_combat_taking_damage";
-    PushText(MakeVoiceLineName(MakeTString64(name).Data, "-", VoiceID).Data);
+    BuildSingleVoiceLine(GetCombatVoiceRole(Speaker),
+                         (double)health < WORST_DAMAGE_TAKEN_HEALTH
+                             ? "gcs_combat_taking_damage_worst"
+                             : "gcs_combat_taking_damage");
 }
 
 // Retail: 0x06edc5d0
@@ -1387,18 +1300,13 @@ CGcsLineCombatInflictingDamage::CGcsLineCombatInflictingDamage(CSystemInfo* syst
                                                                float health)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_1))
-        return;
-    if (rand() / 32768 != 0)
-        return;
-    BeginText(1);
     // The victim's relative health below which the speaker inflicts its worst damage
     // (double); unordered is not "below".
     constexpr double WORST_DAMAGE_INFLICTED_HEALTH = 0.33;
-    char const* const name = (double)health < WORST_DAMAGE_INFLICTED_HEALTH
-                                 ? "gcs_combat_inflicting_damage_worst"
-                                 : "gcs_combat_inflicting_damage";
-    PushText(MakeVoiceLineName(MakeTString64(name).Data, "-", VoiceID).Data);
+    BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1,
+                         (double)health < WORST_DAMAGE_INFLICTED_HEALTH
+                             ? "gcs_combat_inflicting_damage_worst"
+                             : "gcs_combat_inflicting_damage");
 }
 
 // Retail: 0x06edc800
@@ -1433,15 +1341,11 @@ CGcsLineCombatOrderDisengage::CGcsLineCombatOrderDisengage(CSystemInfo* system,
                                                            unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_1))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(VOICE_ROLE_COMBAT_LEV_1))
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_disengage").Data, "-",
-                               VoiceID).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_allclear").Data, "-",
-                               VoiceID).Data);
+    PushVoiceLine("gcs_combat_order_disengage", "-");
+    PushVoiceLine("gcs_combat_announce_allclear", "-");
 }
 
 // Retail: 0x06edd000
@@ -1459,23 +1363,13 @@ CGcsLineCombatResumeTrade::CGcsLineCombatResumeTrade(CSystemInfo* system,
                                                      unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The ship is not null-tested.
-    if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_3))
+    if (!CanSpeak(VOICE_ROLE_COMBAT_LEV_3))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(3);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_resume_trade").Data, "+",
-                               VoiceID).Data);
+    PushVoiceLine("gcs_combat_resume_trade", "+");
     PushText("gcs_misc_to");
-    // The guide's first target (GetTargets), its place.
-    unsigned int originID = 0;
-    unsigned int destinationID = 0;
-    CContentBase* originBase = nullptr;
-    CContentBase* destinationBase = nullptr;
-    GetShipGuide(ship)->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
-    PushText(MakeObjectLocationName(originID).Data);
+    PushText(MakeObjectLocationName(GetRouteOrigin(GetShipGuide(ship))));
 }
 
 // Retail: 0x06edd500
@@ -1504,23 +1398,22 @@ CGcsLineCombatEngaging::CGcsLineCombatEngaging(CSystemInfo* system, unsigned int
         System = nullptr;
         return;
     }
-    if (rand() / 32768 != 0)
-        return;
+    DrawSpeakChance();
     BeginText(4);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_engaging").Data, "+", VoiceID).Data);
-    PushText(MakeShortFactionName(target).Data);
+    PushVoiceLine("gcs_combat_engaging", "+");
+    PushText(MakeShortFactionName(target));
     if (TextIDs.back() == 0)
     {
         System = nullptr;
         return;
     }
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, target, nullptr).Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, target, nullptr));
     if (TextIDs.back() == 0)
     {
         System = nullptr;
         return;
     }
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, target, "-").Data);
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, target, "-"));
     if (TextIDs.back() == 0)
         System = nullptr;
 }
@@ -1532,12 +1425,10 @@ CGcsLineCombatNoEngaging::CGcsLineCombatNoEngaging(CSystemInfo* system,
                                                    pub::AI::CContentCallback::CSNType reason)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(VOICE_ROLE_COMBAT_LEV_2))
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_noengaging").Data, "+", VoiceID).Data);
+    PushVoiceLine("gcs_combat_noengaging", "+");
     PushText(reason == pub::AI::CContentCallback::CSN_NO_ENGAGE
                  ? "gcs_combat_noengagereason_tootough_01-"
                  : "gcs_combat_noengagereason_toofar_01-");
@@ -1567,14 +1458,10 @@ CGcsLineCombatOrderNoEngage::CGcsLineCombatOrderNoEngage(CSystemInfo* system,
                                                          pub::AI::CContentCallback::CSNType reason)
     : CGcsLine(system, speaker, listener)
 {
-    // CGcsLineCombatNoEngaging with "gcs_combat_order_noengage" and "-".
-    if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(VOICE_ROLE_COMBAT_LEV_2))
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_noengage").Data, "-",
-                               VoiceID).Data);
+    PushVoiceLine("gcs_combat_order_noengage", "-");
     PushText(reason == pub::AI::CContentCallback::CSN_NO_ENGAGE
                  ? "gcs_combat_noengagereason_tootough_01-"
                  : "gcs_combat_noengagereason_toofar_01-");
@@ -1595,17 +1482,12 @@ CGcsLineCombatAskForHelp::CGcsLineCombatAskForHelp(CSystemInfo* system,
                                                    unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The listener's ship is not null-tested.
-    if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
+    if (!CanSpeak(VOICE_ROLE_COMBAT_LEV_2))
         return;
     CContentSpaceObj* const ship = System->FindShip(Listener);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(4);
-    PushText(MakeShortFactionName(ship).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_askforhelp").Data, "-", VoiceID).Data);
+    PushShortShipName(ship, "-");
+    PushVoiceLine("gcs_combat_askforhelp", "-");
 }
 
 // Retail: 0x06ede6c0
@@ -1613,15 +1495,12 @@ CGcsLineCombatComingIn::CGcsLineCombatComingIn(CSystemInfo* system, unsigned int
                                                unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The ship is not null-tested.
-    if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
+    if (!CanSpeak(VOICE_ROLE_COMBAT_LEV_2))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_ack").Data, "-", VoiceID).Data);
-    PushText(MakeFormationVoiceLineName(ship, "gcs_combat_comingin", "-", VoiceID).Data);
+    PushVoiceLine("gcs_misc_ack", "-");
+    PushFormationVoiceLine(ship, "gcs_combat_comingin", "-");
 }
 
 // Retail: 0x06ede9b0
@@ -1629,23 +1508,16 @@ CGcsLineCombatOfferHelp::CGcsLineCombatOfferHelp(CSystemInfo* system, unsigned i
                                                  unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // Neither ship is null-tested.
-    if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
+    if (!CanSpeak(VOICE_ROLE_COMBAT_LEV_2))
         return;
     CContentSpaceObj* const speakerShip = System->FindShip(Speaker);
     CContentSpaceObj* const listenerShip = System->FindShip(Listener);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(9);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(speakerShip).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, speakerShip, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, speakerShip, nullptr).Data);
+    PushShortShipName(speakerShip, nullptr);
     PushText("gcs_misc_to");
-    PushText(MakeShortFactionName(listenerShip).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, listenerShip, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, listenerShip, "-").Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_offerhelp").Data, "-", VoiceID).Data);
+    PushShortShipName(listenerShip, "-");
+    PushVoiceLine("gcs_combat_offerhelp", "-");
 }
 
 // Retail: 0x06ededd0
@@ -1666,21 +1538,12 @@ CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* system,
         System = nullptr;
         return;
     }
-    if (rand() / 32768 != 0)
-        return;
+    DrawSpeakChance();
     BeginText(4);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_attentionallwingmen").Data, "+",
-                               VoiceID).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_order_retreattowards").Data, "+",
-                               VoiceID).Data);
-    // The guide's first target (GetTargets), its place.
-    unsigned int originID = 0;
-    unsigned int destinationID = 0;
-    CContentBase* originBase = nullptr;
-    CContentBase* destinationBase = nullptr;
-    guide->GetTargets(&originID, &destinationID, &originBase, &destinationBase);
-    PushText(MakeObjectLocationName(originID).Data);
-    PushText(MakeFleeReasonName(reason, VoiceID).Data);
+    PushVoiceLine("gcs_misc_attentionallwingmen", "+");
+    PushVoiceLine("gcs_combat_order_retreattowards", "+");
+    PushText(MakeObjectLocationName(GetRouteOrigin(guide)));
+    PushText(MakeFleeReasonName(reason, VoiceID));
 }
 
 // Retail: 0x06edf160
@@ -1690,14 +1553,11 @@ CGcsLineCombatAnnounceFlee::CGcsLineCombatAnnounceFlee(CSystemInfo* system,
                                                        pub::AI::CContentCallback::FleeReason reason)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_2))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(VOICE_ROLE_COMBAT_LEV_2))
         return;
     BeginText(2);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_flee").Data, "-",
-                               VoiceID).Data);
-    PushText(MakeFleeReasonName(reason, VoiceID).Data);
+    PushVoiceLine("gcs_combat_announce_flee", "-");
+    PushText(MakeFleeReasonName(reason, VoiceID));
 }
 
 // Retail: 0x06edf3c0
@@ -1722,17 +1582,13 @@ CGcsLineStationAllClear::CGcsLineStationAllClear(CSystemInfo* system, unsigned i
                                                  unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_COMBAT_DOCK))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(VOICE_ROLE_COMBAT_DOCK))
         return;
     BeginText(4);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_attentionallunits").Data, "-",
-                               VoiceID).Data);
+    PushVoiceLine("gcs_combat_attentionallunits", "-");
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectLocationName(Speaker).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_allclear").Data, "-",
-                               VoiceID).Data);
+    PushText(MakeObjectLocationName(Speaker));
+    PushVoiceLine("gcs_combat_announce_allclear", "-");
 }
 
 // Retail: 0x06ee1b50
@@ -1750,18 +1606,16 @@ CGcsLineStationEngage::CGcsLineStationEngage(CSystemInfo* system, unsigned int s
     if (pick == 1)
     {
         BeginText(4);
-        PushText(MakeVoiceLineName(MakeTString64("gcs_combat_attentionallunits").Data, "-",
-                                   VoiceID).Data);
+        PushVoiceLine("gcs_combat_attentionallunits", "-");
         PushText("gcs_misc_thisis+");
-        PushText(place.Data);
-        PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_engage").Data, "-",
-                                   VoiceID).Data);
+        PushText(place);
+        PushVoiceLine("gcs_combat_announce_engage", "-");
         return;
     }
     if (pick != 0)
         return;
     BeginText(1);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_combat_manturrets").Data, "-", VoiceID).Data);
+    PushVoiceLine("gcs_combat_manturrets", "-");
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1773,25 +1627,16 @@ CGcsLineScanAnnounce::CGcsLineScanAnnounce(CSystemInfo* system, unsigned int spe
                                            unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // Neither ship is null-tested.
-    if (!HasVoiceRoles(VOICE_ROLE_SCAN))
+    if (!CanSpeak(VOICE_ROLE_SCAN))
         return;
     CContentSpaceObj* const speakerShip = System->FindShip(Speaker);
     CContentSpaceObj* const listenerShip = System->FindShip(Listener);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(11);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(speakerShip).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, speakerShip, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, speakerShip, nullptr).Data);
+    PushShortShipName(speakerShip, nullptr);
     PushText("gcs_misc_to");
-    PushText(MakeShortFactionName(listenerShip).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, listenerShip, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, listenerShip, nullptr).Data);
-    PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, listenerShip, nullptr).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_scan_announce").Data, "-", VoiceID).Data);
+    PushShipName(listenerShip);
+    PushVoiceLine("gcs_scan_announce", "-");
 }
 
 // Retail: 0x06ee6090
@@ -1869,18 +1714,12 @@ CGcsLineFidgetTradeIHear::CGcsLineFidgetTradeIHear(CSystemInfo* system, unsigned
                                                    unsigned int listener, unsigned int good)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
-        return;
-    if (rand() / 32768 != 0)
+    if (!CanSpeak(VOICE_ROLE_FIDGET))
         return;
     BeginText(3);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_trade_ihear").Data, "+", VoiceID).Data);
-    // The prefix status is ignored.
-    FixedString<0x40> goodPrefix;
-    goodPrefix.Clear();
-    pub::TranslateGoodToMsgIDPrefix(good, goodPrefix);
-    PushText(goodPrefix.Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_talkcargo").Data, "-", VoiceID).Data);
+    PushVoiceLine("gcs_fidget_trade_ihear", "+");
+    PushText(MakeGoodName(good));
+    PushVoiceLine("gcs_fidget_talkcargo", "-");
 }
 
 // Retail: 0x06edfde0
@@ -1898,22 +1737,14 @@ CGcsLineFidgetStatusQuery::CGcsLineFidgetStatusQuery(CSystemInfo* system,
                                                      unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The ship is not null-tested.
-    if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
+    if (!CanSpeak(VOICE_ROLE_FIDGET))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(8);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_misc_attentionallwingmen").Data, "+", VoiceID)
-                 .Data);
+    PushVoiceLine("gcs_misc_attentionallwingmen", "+");
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(ship).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
-    PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_whatstatus").Data, "-", VoiceID).Data);
+    PushShipName(ship);
+    PushVoiceLine("gcs_fidget_whatstatus", "-");
 }
 
 // Retail: 0x06ee0390
@@ -1922,18 +1753,12 @@ CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* system,
                                                        unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The ship is not null-tested.
-    if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
+    if (!CanSpeak(VOICE_ROLE_FIDGET))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(6);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
-    PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
+    PushCallSign(ship);
     // The health (GetRelativeHealth writes 0 first, so a failure gives 0).
     float health = 0.0f;
     pub::SpaceObj::GetRelativeHealth(ship->SpaceObjID, health);
@@ -1948,7 +1773,7 @@ CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* system,
         name = "gcs_fidget_saystatus_damagemedium";
     else if ((double)health < 1.0)
         name = "gcs_fidget_saystatus_damagesmall";
-    PushText(MakeVoiceLineName(name, "-", VoiceID).Data);
+    PushVoiceLine(name, "-");
 }
 
 // Retail: 0x06ee06d0
@@ -1975,21 +1800,13 @@ CGcsLineFidgetWaypointQuery::CGcsLineFidgetWaypointQuery(CSystemInfo* system,
                                                          unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
+    if (!CanSpeak(VOICE_ROLE_FIDGET))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
-    if (rand() / 32768 != 0)
-        return;
     BeginText(7);
     PushText("gcs_misc_thisis+");
-    PushText(MakeShortFactionName(ship).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
-    PushText("gcs_misc_dash");
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_ROLLED_NUMBER, ship, nullptr).Data);
-    PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_patrol_wpremainquery").Data, "-",
-                               VoiceID)
-                 .Data);
+    PushShipName(ship);
+    PushVoiceLine("gcs_fidget_patrol_wpremainquery", "-");
 }
 
 // Retail: 0x06ee0e10
@@ -1998,25 +1815,19 @@ CGcsLineFidgetPatrolStatus::CGcsLineFidgetPatrolStatus(CSystemInfo* system,
                                                        unsigned int listener)
     : CGcsLine(system, speaker, listener)
 {
-    // The ship lookup is moved after the voice test as in CGcsLineFidgetWaypointQuery.
     if (!HasVoiceRoles(VOICE_ROLE_FIDGET))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
     int const pointsToGo = static_cast<CPatrolGuide*>(GetShipGuide(ship))->GetPathPointsToGo();
     if (pointsToGo == 0)
     {
-        // No rand() test on this branch.
         BeginText(1);
-        PushText(MakeFormationVoiceLineName(ship, "gcs_patrol_finished", "-", VoiceID).Data);
+        PushFormationVoiceLine(ship, "gcs_patrol_finished", "-");
         return;
     }
-    if (rand() / 32768 != 0)
-        return;
+    DrawSpeakChance();
     BeginText(3);
     PushText(pointsToGo == 1 ? "gcs_patrol_wehaveonly+" : "gcs_patrol_wehave+");
-    FixedString<0x40> number;
-    number.Clear();
-    FormatTString64(&number, "gcs_misc_number_%d%s", pointsToGo, "");
-    PushText(number.Data);
+    PushNumber(pointsToGo, "");
     PushText(pointsToGo == 1 ? "gcs_patrol_morewptogo-" : "gcs_patrol_morewpstogo-");
 }

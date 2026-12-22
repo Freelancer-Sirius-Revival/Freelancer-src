@@ -58,9 +58,6 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
 FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix,
                                         unsigned int voiceID);
 
-// The FixedString copy of str (null -> empty, clamped to 63 characters).
-FixedString<0x40> MakeTString64(char const* str);
-
 // *out = the msg_id_prefix of the base (FindContentBaseInfo, then GetMsgIDPrefix),
 // GCS_NAME_OK; GCS_NAME_NO_RECORD without the base (out untouched).
 int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out);
@@ -166,12 +163,8 @@ public:
     // QueueConversation returns it for event type 7.
     virtual float GetDuration();
 
-    // push_back GetNicknameID(name.Data).
-    void AddText(FixedString<0x40> name);
-
     // pub::SpaceObj::GetVoiceID of the speaker into VoiceID.
     void FetchSpeakerVoiceID() { pub::SpaceObj::GetVoiceID(Speaker, VoiceID); }
-
 
     unsigned int Speaker;
     unsigned int Listener;
@@ -188,10 +181,6 @@ public:
     unsigned int CaptionIDs;
 
 protected:
-    // The voice test of the combat line ctors: VOICE_ROLE_COMBAT_LEV_1 for a ship,
-    // VOICE_ROLE_COMBAT_DOCK for anything else; without them System = null and false.
-    bool HasCombatVoiceRoles();
-
     // The base part of every line ctor: VoiceID, CostumeID, PermutationIDs and CaptionIDs
     // zero, no texts.
     CGcsLine(CSystemInfo* system, unsigned int speaker, unsigned int listener);
@@ -199,8 +188,10 @@ protected:
     // The voice test of the line ctors: GetVoiceID(speaker) into VoiceID; without voice
     // properties or without every bit of roles, System = null and false.
     bool HasVoiceRoles(unsigned int roles);
-    // Appends the text id of name.
-    void PushText(char const* name);
+    // HasVoiceRoles for a line with a speak chance, and the random draw of the chance.
+    bool CanSpeak(unsigned int roles);
+    // The draw alone, for a line that has another condition before it.
+    static void DrawSpeakChance();
     // Opens a line of count texts: PermutationIDs = IDS_COMM_ORDER_<count>, then room for
     // count texts.
     void BeginText(unsigned int count)
@@ -208,10 +199,24 @@ protected:
         PermutationIDs = IDS_COMM_ORDER_1 - 1 + count;
         TextIDs.reserve(count);
     }
-    // The one-name ctor body shared by the lines that differ only in the role mask and the
-    // name: HasVoiceRoles(roles); rand() / 32768 == 0; BeginText(1); the voice line of name
-    // (copied to a FixedString first) with "-". The single-text ctors
-    // that pass the literal straight to the name builder (e.g. CGcsLineAck) are written out.
+    // Appends a text. PushText takes its full name, PushVoiceLine picks one of the voice's
+    // recordings "<name>_NN<suffix>". A suffix of "-" ends the phrase, "+" leaves it open.
+    void PushText(char const* name);
+    void PushText(FixedString<0x40> const& name);
+    void PushVoiceLine(char const* name, char const* suffix);
+    // PushVoiceLine with "_p" after the name for a ship with formation wingmen, else "_s".
+    void PushFormationVoiceLine(CContentSpaceObj* ship, char const* name, char const* suffix);
+    // The ship as "Liberty Alpha 1-1": its faction and its call sign, five texts.
+    void PushShipName(CContentSpaceObj* ship);
+    // The ship as "Liberty Alpha 1", three texts; suffix follows the number.
+    void PushShortShipName(CContentSpaceObj* ship, char const* suffix);
+    // The ship as "Alpha 1-1": formation designation, number, dash and number, four texts.
+    void PushCallSign(CContentSpaceObj* ship);
+    // The ship's model and its line of business, two texts.
+    void PushShipType(CContentShipBase* ship);
+    // number as one text.
+    void PushNumber(int number, char const* suffix);
+    // A whole line of one voice line, spoken when CanSpeak(roles).
     void BuildSingleVoiceLine(unsigned int roles, char const* name);
 };
 
