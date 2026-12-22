@@ -161,6 +161,29 @@ float CClientSolarGameobj::GetPhysicalRadiusAndCenter(Vector& center)
     return CClientGameobj::GetPhysicalRadiusAndCenter(center);
 }
 
+// Helpers local to this file.
+namespace
+{
+    // Beyond WAYPOINT_SCALE_START_DISTANCE from the player the waypoint marker grows with the full
+    // distance, capped; 1 without a player.
+    float WaypointMarkerSize(CClientGameobj* waypoint)
+    {
+        IObjRW* const player = GetPlayerObjRW();
+        if (player == nullptr)
+            return 1.0f;
+        Vector const& playerPos = player->GetPosition();
+        Vector const& pos = waypoint->GetPosition();
+        double const dx = (double)pos.x - playerPos.x;
+        double const dy = (double)pos.y - playerPos.y;
+        double const dz = (double)pos.z - playerPos.z;
+        double const distance = std::sqrt((dy * dy + dx * dx) + dz * dz);
+        if (!(distance > WAYPOINT_SCALE_START_DISTANCE))
+            return 1.0f;
+        double const scaled = distance * (double)WAYPOINT_SCALE_PER_METRE;
+        return scaled > WAYPOINT_MAX_SCALE ? (float)WAYPOINT_MAX_SCALE : (float)scaled;
+    }
+} // namespace
+
 // Draw stars and waypoints separately. A skipped draw returns LOD {0, LOD_GROUP_NONE}.
 // Retail: 0x00548220
 unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
@@ -236,26 +259,8 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         return outLOD;
     }
 
-    // Beyond WAYPOINT_SCALE_START_DISTANCE, scale by the full distance, capped.
     ColorRGBA8 color = g_NNPaletteViolet;
-    float size = 1.0f;
-    IObjRW* const player = GetPlayerObjRW();
-    if (player != nullptr)
-    {
-        Vector const& playerPos = player->GetPosition();
-        Vector const& pos = GetPosition();
-        double const dx = (double)pos.x - playerPos.x;
-        double const dy = (double)pos.y - playerPos.y;
-        double const dz = (double)pos.z - playerPos.z;
-        double const distance = std::sqrt((dy * dy + dx * dx) + dz * dz);
-        if (distance > WAYPOINT_SCALE_START_DISTANCE)
-        {
-            double const scaled = distance * (double)WAYPOINT_SCALE_PER_METRE;
-            size = (float)scaled;
-            if (scaled > WAYPOINT_MAX_SCALE)
-                size = (float)WAYPOINT_MAX_SCALE;
-        }
-    }
+    float const size = WaypointMarkerSize(this);
 
     // SubmitWin3DMaterialEngineInstance's answer (a sphere class) is the new LOD
     // {answer, LOD_GROUP_NONE}.

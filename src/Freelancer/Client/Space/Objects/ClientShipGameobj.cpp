@@ -681,35 +681,8 @@ void CClientShipGameobj::Update(float dt)
     // Kept for the whole function.
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
 
-    // The player's ship follows the GAME_OPT_DISABLE_COLLIDE option, latched on first use.
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
-    {
-        static int s_DisableCollide = GetGameOption(GAME_OPT_DISABLE_COLLIDE);
-        if (s_DisableCollide != GetGameOption(GAME_OPT_DISABLE_COLLIDE))
-        {
-            s_DisableCollide = GetGameOption(GAME_OPT_DISABLE_COLLIDE);
-            ship->EnableCollisionsR(s_DisableCollide == 0);
-        }
-
-        // For `option = DISABLE_COLLIDE` of freelancer.ini [Developer]: the latch above acts
-        // only on a change after the first update, so a value set at start-up never reaches it.
-        // While the option is non-zero, collisions of the player's current ship are switched off
-        // whenever they are on. The shield is tested as well:
-        // CEShield::ActivateInternal switches the collisions of the shield's attachment alone
-        // back on when the shield comes online again.
-        if (GetGameOption(GAME_OPT_DISABLE_COLLIDE) != 0)
-        {
-            CEShield const* const shield =
-                CEShield::Cast(ship->GetEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
-            CObject const* const shieldObject =
-                (shield != nullptr && shield->GetAttachment() != nullptr)
-                    ? shield->GetAttachment()->GetPhysicsOwner()
-                    : nullptr;
-            if (PhySys::GetCollisionState(ship) ||
-                (shieldObject != nullptr && PhySys::GetCollisionState(shieldObject)))
-                ship->EnableCollisionsR(false);
-        }
-    }
+        ApplyCollisionOption(ship);
 
     // The local player's objects run the full CObject::Update; others, in multiplayer only,
     // the dumb one; in single player a foreign object is not updated here at all.
@@ -724,85 +697,139 @@ void CClientShipGameobj::Update(float dt)
 
     CClientEquippedObj::Update(dt);
 
-    // The bay-close countdown: a NaN goes on; the unrounded difference is compared; the CShip
-    // is narrowed again for each close.
-    if (m_BayCloseTimer != 0.0f)
+    UpdateBayClose(dt);
+    UpdateJump(dt);
+    UpdateAtmosphereBurn(ship);
+
+    // The thruster sound (CliThrusterSound, ClientSoundArch.cpp) is
+    // created the first time the CShip carries a thruster; a failed allocation stores null.
+    if (m_ThrusterSound == nullptr && ship->GetEquipManager().FindFirst(EQUIP_TYPE_THRUSTER) != nullptr)
+        m_ThrusterSound = CreateClientThrusterSound(this);
+    if (m_ThrusterSound != nullptr)
+        TickClientThrusterSound(m_ThrusterSound, dt);
+
+    if (m_FireFailedCooldown > 0.0f)
+        m_FireFailedCooldown = m_FireFailedCooldown - dt;
+}
+
+// The player's ship follows the GAME_OPT_DISABLE_COLLIDE option, latched on first use.
+void CClientShipGameobj::ApplyCollisionOption(CShip* ship)
+{
+    static int s_DisableCollide = GetGameOption(GAME_OPT_DISABLE_COLLIDE);
+    if (s_DisableCollide != GetGameOption(GAME_OPT_DISABLE_COLLIDE))
     {
-        double const remaining = (double)m_BayCloseTimer - (double)dt;
-        m_BayCloseTimer = (float)remaining;
-        if (remaining <= 0.0)
-        {
-            while (m_BayCloseCount > 0)
-            {
-                ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->CloseBay();
-                --m_BayCloseCount;
-            }
-            m_BayCloseTimer = 0.0f;
-        }
+        s_DisableCollide = GetGameOption(GAME_OPT_DISABLE_COLLIDE);
+        ship->EnableCollisionsR(s_DisableCollide == 0);
     }
 
-    // The jump.
-    if (m_JumpState != JUMP_STATE_NONE && m_JumpEffect != nullptr)
+    // For `option = DISABLE_COLLIDE` of freelancer.ini [Developer]: the latch above acts
+    // only on a change after the first update, so a value set at start-up never reaches it.
+    // While the option is non-zero, collisions of the player's current ship are switched off
+    // whenever they are on. The shield is tested as well:
+    // CEShield::ActivateInternal switches the collisions of the shield's attachment alone
+    // back on when the shield comes online again.
+    if (GetGameOption(GAME_OPT_DISABLE_COLLIDE) != 0)
     {
-        JumpShipEffect* const jumpFX = m_JumpEffect;
-        // The step is clamped to JUMP_MAX_STEP_SECONDS; a NaN dt is kept.
-        float jumpDt = dt;
-        if (dt > JUMP_MAX_STEP_SECONDS)
-            jumpDt = JUMP_MAX_STEP_SECONDS;
-        jumpFX->Clock += jumpDt;
+        CEShield const* const shield =
+            CEShield::Cast(ship->GetEquipManager().FindFirst(EQUIP_TYPE_SHIELD));
+        CObject const* const shieldObject =
+            (shield != nullptr && shield->GetAttachment() != nullptr)
+                ? shield->GetAttachment()->GetPhysicsOwner()
+                : nullptr;
+        if (PhySys::GetCollisionState(ship) ||
+            (shieldObject != nullptr && PhySys::GetCollisionState(shieldObject)))
+            ship->EnableCollisionsR(false);
+    }
+}
 
-        // In the tunnel, once, when no more than 1.5 s of JumpOutTunnelTime remain (greater
-        // and NaN skip), the screen fades out to white.
-        if (g_JumpTunnelFadeOutPending && m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL &&
-            (double)jumpFX->JumpOutTunnelTime -
-                    (double)jumpFX->Clock <=
-                (double)g_JumpTunnelFadeOutTime)
+// The bay-close countdown: a NaN goes on; the unrounded difference is compared; the CShip is
+// narrowed again for each close.
+void CClientShipGameobj::UpdateBayClose(float dt)
+{
+    if (m_BayCloseTimer == 0.0f)
+        return;
+    double const remaining = (double)m_BayCloseTimer - (double)dt;
+    m_BayCloseTimer = (float)remaining;
+    if (remaining <= 0.0)
+    {
+        while (m_BayCloseCount > 0)
         {
-            g_JumpTunnelFadeOutPending = false;
+            ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->CloseBay();
+            --m_BayCloseCount;
+        }
+        m_BayCloseTimer = 0.0f;
+    }
+}
+
+// Advance the jump effect's clock, move the jump state on when its time is over, and update the
+// effect.
+void CClientShipGameobj::UpdateJump(float dt)
+{
+    if (m_JumpState == JUMP_STATE_NONE || m_JumpEffect == nullptr)
+        return;
+    JumpShipEffect* const jumpFX = m_JumpEffect;
+    // The step is clamped to JUMP_MAX_STEP_SECONDS; a NaN dt is kept.
+    float jumpDt = dt;
+    if (dt > JUMP_MAX_STEP_SECONDS)
+        jumpDt = JUMP_MAX_STEP_SECONDS;
+    jumpFX->Clock += jumpDt;
+
+    // In the tunnel, once, when no more than 1.5 s of JumpOutTunnelTime remain (greater
+    // and NaN skip), the screen fades out to white.
+    if (g_JumpTunnelFadeOutPending && m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL &&
+        (double)jumpFX->JumpOutTunnelTime -
+                (double)jumpFX->Clock <=
+            (double)g_JumpTunnelFadeOutTime)
+    {
+        g_JumpTunnelFadeOutPending = false;
+        float const white[3] = {1.0f, 1.0f, 1.0f};
+        FadeOutColoured(white, g_JumpTunnelFadeOutTime);
+    }
+
+    // Each state moves on once its time is below the clock (ordered "less" only).
+    switch (m_JumpState)
+    {
+    case JUMP_STATE_JUMP_OUT:
+        if (jumpFX->JumpOutTime < jumpFX->Clock)
+            SetJumpState(JUMP_STATE_JUMP_OUT_TUNNEL);
+        break;
+    case JUMP_STATE_JUMP_OUT_TUNNEL:
+        // The screen fades back in from white (starting opaque).
+        if (jumpFX->JumpOutTunnelTime < jumpFX->Clock)
+        {
+            g_JumpTunnelFadeOutPending = true;
+            SetJumpState(JUMP_STATE_JUMP_IN_TUNNEL);
             float const white[3] = {1.0f, 1.0f, 1.0f};
-            FadeOutColoured(white, g_JumpTunnelFadeOutTime);
+            FadeInColoured(white, g_JumpTunnelFadeInTime, true);
         }
-
-        // Each state moves on once its time is below the clock (ordered "less" only).
-        switch (m_JumpState)
-        {
-        case JUMP_STATE_JUMP_OUT:
-            if (jumpFX->JumpOutTime < jumpFX->Clock)
-                SetJumpState(JUMP_STATE_JUMP_OUT_TUNNEL);
-            break;
-        case JUMP_STATE_JUMP_OUT_TUNNEL:
-            // The screen fades back in from white (starting opaque).
-            if (jumpFX->JumpOutTunnelTime < jumpFX->Clock)
-            {
-                g_JumpTunnelFadeOutPending = true;
-                SetJumpState(JUMP_STATE_JUMP_IN_TUNNEL);
-                float const white[3] = {1.0f, 1.0f, 1.0f};
-                FadeInColoured(white, g_JumpTunnelFadeInTime, true);
-            }
-            break;
-        case JUMP_STATE_JUMP_IN_TUNNEL:
-            // Only once the jump in was ordered.
-            if (jumpFX->JumpInTunnelTime < jumpFX->Clock && m_JumpInReady)
-                SetJumpState(JUMP_STATE_JUMP_IN);
-            break;
-        case JUMP_STATE_JUMP_IN:
-            if (jumpFX->JumpInTime < jumpFX->Clock)
-                SetJumpState(JUMP_STATE_ARRIVED);
-            break;
-        case JUMP_STATE_ARRIVED:
-            if (jumpFX->Clock > JUMP_ARRIVED_END_CLOCK)
-                SetJumpState(JUMP_STATE_NONE);
-            break;
-        default:
-            break;
-        }
-
-        // The effect, when it survived the switch (JUMP_STATE_NONE frees it), gets the same
-        // clamped step.
-        if (m_JumpEffect != nullptr)
-            m_JumpEffect->Update(jumpDt);
+        break;
+    case JUMP_STATE_JUMP_IN_TUNNEL:
+        // Only once the jump in was ordered.
+        if (jumpFX->JumpInTunnelTime < jumpFX->Clock && m_JumpInReady)
+            SetJumpState(JUMP_STATE_JUMP_IN);
+        break;
+    case JUMP_STATE_JUMP_IN:
+        if (jumpFX->JumpInTime < jumpFX->Clock)
+            SetJumpState(JUMP_STATE_ARRIVED);
+        break;
+    case JUMP_STATE_ARRIVED:
+        if (jumpFX->Clock > JUMP_ARRIVED_END_CLOCK)
+            SetJumpState(JUMP_STATE_NONE);
+        break;
+    default:
+        break;
     }
 
+    // The effect, when it survived the switch (JUMP_STATE_NONE frees it), gets the same
+    // clamped step.
+    if (m_JumpEffect != nullptr)
+        m_JumpEffect->Update(jumpDt);
+}
+
+// Start the burn effect when the ship enters an atmosphere, with the voice warning for the
+// player's ship, and stop it when the ship leaves.
+void CClientShipGameobj::UpdateAtmosphereBurn(CShip* ship)
+{
     // The object is not narrowed here.
     bool const collides = PhySys::GetCollisionState(m_Object);
     // The CSolar the ship is inside (CShip::Update keeps it); its type bits OBJ_PLANET and
@@ -847,16 +874,6 @@ void CClientShipGameobj::Update(float dt)
             }
         }
     }
-
-    // The thruster sound (CliThrusterSound, ClientSoundArch.cpp) is
-    // created the first time the CShip carries a thruster; a failed allocation stores null.
-    if (m_ThrusterSound == nullptr && ship->GetEquipManager().FindFirst(EQUIP_TYPE_THRUSTER) != nullptr)
-        m_ThrusterSound = CreateClientThrusterSound(this);
-    if (m_ThrusterSound != nullptr)
-        TickClientThrusterSound(m_ThrusterSound, dt);
-
-    if (m_FireFailedCooldown > 0.0f)
-        m_FireFailedCooldown = m_FireFailedCooldown - dt;
 }
 
 // Use tunnel lighting in place of system lights for the player during transit.

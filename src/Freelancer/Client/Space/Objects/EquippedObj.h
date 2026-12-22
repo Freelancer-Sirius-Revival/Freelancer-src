@@ -12,6 +12,7 @@
 
 #include <map>
 
+struct CCliLauncherFX;  // Space/Effects/CliLauncher.h
 struct SetTargetInfo;  // Server/IServerTypes.h
 
 // The list of equipment-effect wrappers (a list of CClientEquip pointers). Its destructor frees
@@ -124,8 +125,9 @@ public:
     int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
     int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
 
-
 private:
+    CCliLauncherFX* FindLauncherFX(unsigned short equipID);
+
     // ---- data -------------------------------------------------------------------------
     // The original has a byte here whose bit 0 the constructor clears; nothing reads it.
 public:

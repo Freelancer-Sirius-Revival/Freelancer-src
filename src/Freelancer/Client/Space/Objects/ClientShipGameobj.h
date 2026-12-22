@@ -165,6 +165,12 @@ public:
     void ClearShipFlags(unsigned char flags) { m_ShipFlags = (unsigned char)(m_ShipFlags & ~flags); }
 
 private:
+    // Update's steps.
+    void ApplyCollisionOption(CShip* ship);
+    void UpdateBayClose(float dt);
+    void UpdateJump(float dt);
+    void UpdateAtmosphereBurn(CShip* ship);
+
     // ---- data -------------------------------------------------------------------------
     // While the countdown is non-zero the update runs it down by dt; once it reaches 0,
     // CShip::CloseBay runs m_BayCloseCount times and both return to 0. The writer is the

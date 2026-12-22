@@ -65,6 +65,54 @@ namespace
     {
         return launch->GetProjectilesPerFire() != 0 ? 1 : 0;
     }
+
+    // Fire at the target when there is one and the projectile has no force_gun_ori, otherwise
+    // along the barrels. A shot fired at the target adds the launcher's id to the record.
+    bool FireLauncher(CCliLauncherFX* launcher, Vector const* targetPos, FireWeaponInfo& info)
+    {
+        CELauncher* const launch = launcher->LaunchEquip();
+        if (targetPos == nullptr || launch->ProjectileArch()->ForceGunOri)
+            return launcher->FireBarrelAim();
+        if (!launcher->TryFire(targetPos))
+            return false;
+        info.Hardpoints.insert(info.Hardpoints.end(), 1u, launch->GetID());
+        return true;
+    }
+
+    // Every launcher, in order, gathers the later ones that share its one-shot sound: their shares
+    // (OneShotSoundShare) and barrel-0 positions add up and they drop out of the array; the summed
+    // position times 1.0 / the summed count is where the sound plays once.
+    void PlaySharedFireSounds(CCliLauncherFX** fired, unsigned firedCount)
+    {
+        for (unsigned i = 0; i < firedCount; ++i)
+        {
+            CCliLauncherFX* const launcher = fired[i];
+            if (launcher == nullptr)
+                continue;
+            CELauncher* const launch = launcher->LaunchEquip();
+            int shotCount = OneShotSoundShare(launch);
+            Vector pos = launch->GetBarrelPosWS(0);
+            IDString const soundID = launcher->OneShotSoundID();
+            for (unsigned j = i + 1; j < firedCount; ++j)
+            {
+                CCliLauncherFX* const other = fired[j];
+                if (other == nullptr || other->OneShotSoundID().ID != soundID.ID)
+                    continue;
+                CELauncher* const otherLaunch = other->LaunchEquip();
+                shotCount = shotCount + OneShotSoundShare(otherLaunch);
+                Vector const otherPos = otherLaunch->GetBarrelPosWS(0);
+                fired[j] = nullptr;
+                pos.x = pos.x + otherPos.x;
+                pos.y = pos.y + otherPos.y;
+                pos.z = pos.z + otherPos.z;
+            }
+            double const scale = 1.0 / (double)shotCount;
+            pos.x = (float)(pos.x * scale);
+            pos.y = (float)(pos.y * scale);
+            pos.z = (float)(pos.z * scale);
+            launcher->PlayFireSound(&pos, shotCount);
+        }
+    }
 } // namespace
 
 // ===========================================================================
@@ -782,10 +830,6 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                                     Vector const* targetPos, int sourceClient)
 {
     // The limit applies only to sound playback.
-    EquipFXListNode* const listHead = static_cast<EquipFXListNode*>(EquipFX.Head);
-    // An equipped object's object always is a CEqObj.
-    CEqObj* const ship = static_cast<CEqObj*>(m_Object);
-
     constexpr unsigned MAX_SOUND_LAUNCHERS = 10;
     CCliLauncherFX* fired[MAX_SOUND_LAUNCHERS];
     unsigned firedCount = 0;
@@ -801,38 +845,13 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
 
         if (count != 0)
         {
-            // Each requested id -> its CEquip -> the equip-FX wrapper holding it (EquipFX); a
-            // launcher with a target and no force_gun_ori takes TryFire and, when it fires, adds
-            // the id to the record; otherwise FireBarrelAim. No IsActive test on this path.
+            // The launcher of each requested id. No IsActive test on this path.
             for (unsigned i = 0; i < count; ++i)
             {
-                CEquip* const equip = ship->GetEquipManager().FindByID(equipIDs[i]);
-                EquipFXListNode* node = listHead->Next;
-                while (node != listHead && node->Wrapper->GetEquip() != equip)
-                    node = node->Next;
-                if (node == listHead)
+                CCliLauncherFX* const launcher = FindLauncherFX(equipIDs[i]);
+                if (launcher == nullptr)
                     continue;
-                CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->Wrapper);
-                if (launcher == nullptr || launcher->GetEquip() == nullptr)
-                    continue;
-                CELauncher* const launch = CELauncher::Cast(launcher->GetEquip());
-                // Only launchers fire (the original calls TryFire / FireBarrelAim on any
-                // wrapper). A FIREWEAPON from the server takes this branch while the connection
-                // id is 0.
-                if (launch == nullptr)
-                    continue;
-                bool firedFlag = false;
-                if (targetPos != nullptr &&
-                    !launch->ProjectileArch()->ForceGunOri)
-                {
-                    firedFlag = launcher->TryFire(targetPos);
-                    if (firedFlag)
-                        info.Hardpoints.insert(info.Hardpoints.end(), 1u, equipIDs[i]);
-                }
-                else
-                {
-                    firedFlag = launcher->FireBarrelAim();
-                }
+                bool const firedFlag = FireLauncher(launcher, targetPos, info);
                 if (firedFlag && firedCount < MAX_SOUND_LAUNCHERS)
                 {
                     fired[firedCount] = launcher;
@@ -842,8 +861,8 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         }
         else
         {
-            // No ids: every wrapper whose equipment is an active launcher, the same TryFire /
-            // FireBarrelAim choice, the launcher's own id recorded.
+            // No ids: every wrapper whose equipment is an active launcher.
+            EquipFXListNode* const listHead = static_cast<EquipFXListNode*>(EquipFX.Head);
             for (EquipFXListNode* node = listHead->Next; node != listHead; node = node->Next)
             {
                 CELauncher* const launch = CELauncher::Cast(node->Wrapper->GetEquip());
@@ -853,18 +872,7 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
                     launch->GetType() == (unsigned)EQUIP_TYPE_CM_DROPPER)
                     continue;
                 CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->Wrapper);
-                bool firedFlag = false;
-                if (targetPos != nullptr &&
-                    !launch->ProjectileArch()->ForceGunOri)
-                {
-                    firedFlag = launcher->TryFire(targetPos);
-                    if (firedFlag)
-                        info.Hardpoints.insert(info.Hardpoints.end(), 1u, launch->GetID());
-                }
-                else
-                {
-                    firedFlag = launcher->FireBarrelAim();
-                }
+                bool const firedFlag = FireLauncher(launcher, targetPos, info);
                 if (firedFlag && firedCount < MAX_SOUND_LAUNCHERS)
                 {
                     fired[firedCount] = launcher;
@@ -888,18 +896,8 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         bool leadAimed = false;
         for (unsigned i = 0; i < count; ++i)
         {
-            CEquip* const equip = ship->GetEquipManager().FindByID(equipIDs[i]);
-            EquipFXListNode* node = listHead->Next;
-            while (node != listHead && node->Wrapper->GetEquip() != equip)
-                node = node->Next;
-            if (node == listHead)
-                continue;
-            CCliLauncherFX* const launcher = static_cast<CCliLauncherFX*>(node->Wrapper);
-            if (launcher == nullptr || launcher->GetEquip() == nullptr)
-                continue;
-            // Only launchers fire (the original calls FireDirect on the wrapper of whatever
-            // equipment the id names).
-            if (CELauncher::Cast(launcher->GetEquip()) == nullptr)
+            CCliLauncherFX* const launcher = FindLauncherFX(equipIDs[i]);
+            if (launcher == nullptr)
                 continue;
             if (SinglePlayer())
             {
@@ -951,38 +949,25 @@ int CClientEquippedObj::FireWeapons(unsigned short const* equipIDs, unsigned cou
         }
     }
 
-    // Every remembered launcher, in order, gathers the later ones that share its one-shot
-    // sound: their shares (OneShotSoundShare) and barrel-0 positions add up and they drop out;
-    // the summed position times 1.0 / the summed count is where the sound plays once.
-    for (unsigned i = 0; i < firedCount; ++i)
-    {
-        CCliLauncherFX* const launcher = fired[i];
-        if (launcher == nullptr)
-            continue;
-        CELauncher* const launch = launcher->LaunchEquip();
-        int shotCount = OneShotSoundShare(launch);
-        Vector pos = launch->GetBarrelPosWS(0);
-        IDString const soundID = launcher->OneShotSoundID();
-        for (unsigned j = i + 1; j < firedCount; ++j)
-        {
-            CCliLauncherFX* const other = fired[j];
-            if (other == nullptr || other->OneShotSoundID().ID != soundID.ID)
-                continue;
-            CELauncher* const otherLaunch = other->LaunchEquip();
-            shotCount = shotCount + OneShotSoundShare(otherLaunch);
-            Vector const otherPos = otherLaunch->GetBarrelPosWS(0);
-            fired[j] = nullptr;
-            pos.x = pos.x + otherPos.x;
-            pos.y = pos.y + otherPos.y;
-            pos.z = pos.z + otherPos.z;
-        }
-        double const scale = 1.0 / (double)shotCount;
-        pos.x = (float)(pos.x * scale);
-        pos.y = (float)(pos.y * scale);
-        pos.z = (float)(pos.z * scale);
-        launcher->PlayFireSound(&pos, shotCount);
-    }
+    PlaySharedFireSounds(fired, firedCount);
     return 0;
+}
+
+// The equipment id, then the wrapper that holds the equipment. Null when there is none or the
+// equipment is not a launcher.
+CCliLauncherFX* CClientEquippedObj::FindLauncherFX(unsigned short equipID)
+{
+    // An equipped object's object always is a CEqObj.
+    CEquip* const equip = static_cast<CEqObj*>(m_Object)->GetEquipManager().FindByID(equipID);
+    if (CELauncher::Cast(equip) == nullptr)
+        return nullptr;
+    EquipFXListNode* const listHead = static_cast<EquipFXListNode*>(EquipFX.Head);
+    for (EquipFXListNode* node = listHead->Next; node != listHead; node = node->Next)
+    {
+        if (node->Wrapper->GetEquip() == equip)
+            return static_cast<CCliLauncherFX*>(node->Wrapper);
+    }
+    return nullptr;
 }
 
 // Helpers local to this file.
