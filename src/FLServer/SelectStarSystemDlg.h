@@ -1,9 +1,8 @@
-// The "Select A Star System" dialog (dialog 0x96 in ServerResources.dll): lists the star
-// systems that have at least one player in them; OK (or a double click) opens the
-// CChatSystemDlg of the selected system.
+// The "Select A Star System" dialog (dialog 0x96 in ServerResources.dll): lists the star systems
+// that have at least one player; OK or a double click opens the CChatSystemDlg of the selected
+// system.
 //
-// Modeless: one static instance (g_SelectStarSystemDlg) that CFLServerApp's Chat > Star System
-// command creates or brings to front.
+// Modeless, one static instance (g_SelectStarSystemDlg).
 //
 // Retail: FLServer.exe, class CSelectStarSystemDlg (the name follows the dialog caption).
 
@@ -29,8 +28,7 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-	CFLListBox m_SystemList;   // control 1040; item data = system id
+	CFLListBox m_SystemList;   // item data = system id
 };
 
-// The one instance, constructed at startup.
 extern CSelectStarSystemDlg g_SelectStarSystemDlg;

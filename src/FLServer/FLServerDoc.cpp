@@ -1,7 +1,5 @@
-// Implementation of the server's document: the load figures (current and averaged) and the
-// ServerStats snapshot that the views read.
-//
-// The class is declared in FLServerDoc.h.
+// The server's document: the load figures (current and averaged) and the ServerStats snapshot
+// that the views read.
 //
 // Retail: FLServer.exe, class CFLServerDoc.
 
@@ -14,13 +12,13 @@
 // Constants local to this file.
 namespace
 {
-	// The load before the first frame is measured: one frame at 30 Hz, in milliseconds.
+	// The load before the first frame is measured: one frame at 30 Hz.
 	constexpr int INITIAL_LOAD_MILLISECONDS = 33;
 } // namespace
 
 IMPLEMENT_DYNCREATE(CFLServerDoc, CRichEditDoc)
 
-// The base map is COleServerDoc's because CRichEditDoc declares none of its own.
+// CRichEditDoc declares no message map entries for these commands.
 BEGIN_MESSAGE_MAP(CFLServerDoc, CRichEditDoc)
 	ON_UPDATE_COMMAND_UI(ID_OLE_EDIT_LINKS, &CRichEditDoc::OnUpdateEditLinksMenu)
 	ON_COMMAND(ID_OLE_EDIT_LINKS, &CRichEditDoc::OnEditLinks)
@@ -58,7 +56,7 @@ CRichEditCntrItem* CFLServerDoc::CreateClientItem(REOBJECT* richEditObject) cons
 	return new CFLServerCntrItem(richEditObject, (CFLServerDoc*)this);
 }
 
-// Plain text, not RTF.
+// The console is saved as plain text.
 // Retail: 0x0040da40
 void CFLServerDoc::Serialize(CArchive& ar)
 {
@@ -66,14 +64,14 @@ void CFLServerDoc::Serialize(CArchive& ar)
 	CRichEditDoc::Serialize(ar);
 }
 
-// Allow the console to close without prompting to save its contents.
+// The console closes without asking to save.
 // Retail: 0x0040da70
 BOOL CFLServerDoc::SaveModified()
 {
 	return TRUE;
 }
 
-// The document title is always the server's title string.
+// The title argument is ignored.
 // Retail: 0x0040da80
 void CFLServerDoc::SetTitle(LPCTSTR title)
 {
@@ -96,7 +94,7 @@ int CFLServerDoc::GetLoad()
 	return result;
 }
 
-// The mean includes the INITIAL_LOAD_MILLISECONDS samples until the history has filled.
+// Until the history is full, the mean includes samples of INITIAL_LOAD_MILLISECONDS.
 // Retail: 0x0040dae0
 int CFLServerDoc::GetAverageLoad()
 {
@@ -119,7 +117,6 @@ int CFLServerDoc::GetAverageLoad()
 	return result;
 }
 
-// Skip a busy sample. Without a mutex, update only the current frame time.
 // Retail: 0x0040db50
 bool CFLServerDoc::SetLoad(int newLoad)
 {
@@ -176,7 +173,6 @@ void CFLServerDoc::GetStats(ServerStats* outStats)
 	*outStats = m_Stats;
 }
 
-// The rich-edit selection always comes from the app's main view.
 // Retail: 0x0040dcb0
 COleClientItem* CFLServerDoc::GetPrimarySelectedItem(CView*)
 {

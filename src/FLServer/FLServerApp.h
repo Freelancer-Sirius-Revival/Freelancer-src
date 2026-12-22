@@ -1,8 +1,6 @@
-// The FLServer.exe application object (CFLServerApp, a CWinApp): starts and stops the server
-// threads, owns the server-host settings (ServerControl), the summary form and the shutdown
-// dialog, and handles the menu commands.
-//
-// Code all over the exe reaches the app through the g_App pointer; the single object is g_TheApp.
+// The FLServer.exe application object: starts and stops the server threads, owns the server-host
+// settings (ServerControl), the summary form and the shutdown dialog, and handles the menu
+// commands.
 //
 // Retail: FLServer.exe, class CFLServerApp.
 
@@ -25,29 +23,27 @@ public:
 	CFLServerApp();
 	virtual ~CFLServerApp();
 
-	// CWinApp overrides.
 	virtual BOOL InitInstance();
 	virtual BOOL OnIdle(LONG count);
 	virtual int ExitInstance();
 
-	// Stops the server and gun threads, starts the Server.dll shutdown thread and runs the
-	// shutdown dialog until it has finished.
+	// Stops the server and gun threads, shuts Server.dll down on another thread and shows the
+	// shutdown dialog until that is done.
 	bool BeginShutdown();
-	// True once the shutdown thread has finished (or none is running).
+	// True when no shutdown thread runs any more.
 	bool PollShutdownThread();
-	// True once the startup thread has finished (or none is running); on completion runs
-	// OnServerStartupFinished and returns its result.
+	// True when no startup thread runs any more. The call that finds it finished returns the
+	// result of OnServerStartupFinished.
 	bool PollStartupThread();
 	bool IsShuttingDown() const { return m_ShuttingDown; }
-	// While the startup thread runs, closing the frame waits for it in the shutdown dialog.
+	// Waits in the shutdown dialog.
 	void WaitForStartupThread();
 	bool IsStartupPending() const { return m_StartupPending; }
 
 	CView* GetMainView() const { return m_MainView; }
 	CFLSummaryForm* GetSummaryForm() const { return m_SummaryForm; }
 
-	// The window/document title kept by m_ServerControl (set from "FLServer -" by InitInstance
-	// through ServerControl::SetTitle); CFLServerDoc::SetTitle always uses it.
+	// The title made by ServerControl::SetTitle.
 	LPCTSTR GetServerTitle() const;
 
 	CGunWrapper* GetGunWrapper() const { return m_GunWrapper; }
@@ -56,21 +52,19 @@ public:
 	ServerControl& GetServerControl() { return m_ServerControl; }
 	CDocument* GetMainDocument() const { return m_MainDocument; }
 
-	// Toggles the frame between the console view and the summary form; returns the view that
-	// was active before.
+	// Changes between the console view and the summary form and returns the old view.
 	CView* SwitchView();
 
 protected:
 	bool OnServerStartupFinished(bool started);
-	// Reads [Freelancer] / [ListServer] / [Server] / [Resources] of an ini file; returns true
-	// if a "Data path" was passed to DALib::OpenData.
+	// Reads [Freelancer], [ListServer], [Server] and [Resources]. True when a "Data path" was
+	// given to DALib::OpenData.
 	bool ReadFreelancerINI(const char* path);
 public:
-	// Refreshes the gun (matchmaking) report; called by the gun thread.
+	// Runs on the gun thread.
 	bool UpdateGunReport();
 
 protected:
-	// Message handlers.
 	afx_msg void OnAppAbout();
 	afx_msg void OnDebugDebug();
 	afx_msg void OnDebugAIDebugger();
@@ -91,13 +85,13 @@ protected:
 private:
 	void WaitForServerThread();
 
-	CGunWrapper* m_GunWrapper = nullptr;      // DALib gun (matchmaking) reporter
+	CGunWrapper* m_GunWrapper = nullptr;      // connection to the list server
 	ServerControl m_ServerControl;
 
-	RECT m_ConsoleFrameRect = {};             // frame rect saved when leaving the console
-	CView* m_MainView = nullptr;              // main frame's active view after startup
+	RECT m_ConsoleFrameRect = {};             // frame rect of the console while the summary is shown
+	CView* m_MainView = nullptr;
 	CFLSummaryForm* m_SummaryForm = nullptr;
-	CDocument* m_MainDocument = nullptr;      // main frame's active document
+	CDocument* m_MainDocument = nullptr;
 	HMODULE m_RichEditModule = nullptr;       // RICHED20.DLL
 	CWinThread* m_StartupThread = nullptr;    // runs IServerImpl::Startup
 	CWinThread* m_ShutdownThread = nullptr;   // runs IServerImpl::Shutdown
@@ -107,7 +101,7 @@ private:
 };
 
 extern CFLServerApp g_TheApp;
-// Set by the constructor, cleared by the destructor.
+// Null before the constructor and after the destructor.
 extern CFLServerApp* g_App;
 
 extern HANDLE g_AppMutex;

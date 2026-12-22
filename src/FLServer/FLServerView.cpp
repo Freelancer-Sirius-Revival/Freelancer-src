@@ -1,8 +1,5 @@
-// Implementation of the server console view, and ServerLogf, the server's log function: it
-// filters by log level and category, and writes colour-coded lines to the console view and the
-// log file.
-//
-// The class is declared in FLServerView.h.
+// The server console view, and ServerLogf, the server's log function: it filters by level and
+// category and writes to the console view and the log file.
 //
 // Retail: FLServer.exe, class CFLServerView.
 
@@ -21,33 +18,31 @@
 #include <cstdarg>
 #include <cstdio>
 
-// Guards the console view pointer, the FDUMP swap and the log buffer.
+// Guards the console view pointer, the change of FDUMP and the log buffer.
 HANDLE g_LogMutex = CreateMutexA(NULL, FALSE, NULL);
 
 // Constants local to this file.
 namespace
 {
-    // The bytes the formatter writes to s_LogBuffer.
     constexpr size_t LOG_LINE_CHARS = 0x400;
-    // Moves the level bits of a log code to the top of an int, so the shift back extends the sign.
+    // Moves the level bits of a log code to the top of an int, so that the shift back extends the
+    // sign.
     constexpr int LOG_LEVEL_SIGN_SHIFT = 32 - LOG_LEVEL_BITS;
-    // The print margins on every side: half an inch (1440 twips to the inch).
+    // Half an inch (1440 twips to the inch).
     constexpr int PRINT_MARGIN_TWIPS = 720;
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-    // The view ServerLogf writes to (set by the view ctor, cleared by its dtor).
+    // The console view while it exists.
     CFLServerView* s_LogView = NULL;
-    // DACOM's FDUMP before the view replaced it.
+    // FDUMP before the view replaced it.
     void(__cdecl* s_PrevFdump)(int, const char*, ...) = NULL;
-    // The formatted line. The '\n' append can store its terminator one byte past the
-    // LOG_LINE_CHARS the formatter fills; the extra byte keeps that store inside the array.
+    // One byte more than the formatter fills, for the terminator after an added '\n'.
     char s_LogBuffer[LOG_LINE_CHARS + 1];
 
-    // Each line of the console view and of the log file starts with the local date and time
-    // ([FLServer] log_timestamps of decomp_extended.ini).
+    // [FLServer] log_timestamps of decomp_extended.ini.
     bool s_LogTimestamps = true;
 
     const DecompExtended::Key SERVER_LOG_KEYS[] = {
@@ -58,19 +53,16 @@ namespace
     };
 
     DecompExtended::Registration s_ServerLogKeysRegistration(SERVER_LOG_KEYS);
-    // Running line number of c:\fl-server-errors.log (starts at 1).
+    // Next line number of c:\fl-server-errors.log.
     int s_ErrorLogLine = 1;
 
-    // Text colours (COLORREF 0x00bbggrr).
-    const COLORREF COLOR_ERROR = 0x000000ff;     // LOG_LEVEL_FATAL and LOG_LEVEL_ERROR
+    const COLORREF COLOR_ERROR = 0x000000ff;     // fatal and error
     const COLORREF COLOR_DEFAULT = 0x0000ff00;
-    const COLORREF COLOR_WARNING = 0x0000ffff;   // LOG_LEVEL_WARNING
+    const COLORREF COLOR_WARNING = 0x0000ffff;
     const COLORREF COLOR_PROMPT = 0x00ffff00;    // lines with '>' at [5]
-    const COLORREF COLOR_TEXT = 0x00ffffff;      // OnInitialUpdate
+    const COLORREF COLOR_TEXT = 0x00ffffff;
     const COLORREF COLOR_CONSOLE_BACKGROUND = 0x00000000;
 
-    // The CHARFORMAT every call site builds on the stack: zeroed, cbSize = sizeof(CHARFORMATA)
-    // (0x3c), dwMask = CFM_COLOR, crTextColor = color.
     void SetViewTextColor(CRichEditView* view, COLORREF color)
     {
     	CHARFORMAT2 format;
@@ -92,7 +84,7 @@ BEGIN_MESSAGE_MAP(CFLServerView, CRichEditView)
 	ON_COMMAND(ID_FILE_PRINT_PREVIEW, &CRichEditView::OnFilePrintPreview)
 END_MESSAGE_MAP()
 
-// Redirect DACOM output to the console until the view is destroyed.
+// DACOM output goes to the console until the view is destroyed.
 // Retail: 0x0040ded0
 CFLServerView::CFLServerView()
 {
@@ -135,12 +127,9 @@ BOOL CFLServerView::OnPreparePrinting(CPrintInfo* info)
 	return DoPreparePrinting(info);
 }
 
-// Deactivates an in-place item that belongs to this view. The base
-// OnDestroy runs first; it Release()s m_lpRichEditOle without clearing it, and
-// GetInPlaceActiveItem then calls IRichEditOle::GetObject through that pointer. The 2003
-// riched20 still held the object; the MFC 14 / msftedit control frees it on that Release, so
-// here one extra reference keeps it alive across the query (deviations.md: "FLServer:
-// IRichEditOle reference across OnDestroy").
+// Deactivates an in-place item of this view. The base OnDestroy releases m_lpRichEditOle without
+// clearing it, and GetInPlaceActiveItem then calls through that pointer, so one more reference
+// keeps the object alive (deviations.md: "FLServer: IRichEditOle reference across OnDestroy").
 // Retail: 0x0040e170
 void CFLServerView::OnDestroy()
 {
@@ -161,15 +150,13 @@ void CFLServerView::OnDestroy()
 	}
 }
 
-// The map entry gives the view CRichEditView's Shift+F10 context menu, which the base's own
-// message map does not route.
 // Retail: 0x0040e680
 void CFLServerView::OnKeyDown(UINT charValue, UINT repCnt, UINT flags)
 {
 	CRichEditView::OnKeyDown(charValue, repCnt, flags);
 }
 
-// Temporarily allow edits to clear the oldest lines. ServerLogf adjusts the count.
+// Deletes the oldest lines. ServerLogf corrects the line count.
 // Retail: 0x0040e280
 bool CFLServerView::TrimLines()
 {
@@ -192,8 +179,8 @@ bool CFLServerView::TrimLines()
 	return true;
 }
 
-// Level zero bypasses the category filter. Without a console view, accepted lines reach the
-// debugger alone, even when the log file is open.
+// Level 0 is written whatever its category. Without a console view the line goes to the debugger
+// only, not to the log file.
 // Retail: 0x0040e330
 int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 {
@@ -224,7 +211,6 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	s_LogBuffer[sizeof(s_LogBuffer) - 1] = '\0';
 	TrimLogSourcePath(s_LogBuffer);
 	size_t length = strlen(s_LogBuffer);
-	// An empty line gets the '\n' too.
 	if ((length == 0 || s_LogBuffer[length - 1] != '\n') && length < LOG_LINE_CHARS)
 	{
 		s_LogBuffer[length] = '\n';

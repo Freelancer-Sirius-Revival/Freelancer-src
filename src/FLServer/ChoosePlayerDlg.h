@@ -1,9 +1,8 @@
-// The "Choose A Player" dialog (dialog 0x97 in ServerResources.dll): lists the characters
-// logged in right now; OK (or a double click) opens the CChatAccountDlg of the selected
-// character's account.
+// The "Choose A Player" dialog (dialog 0x97 in ServerResources.dll): lists the characters logged
+// in right now; OK or a double click opens the CChatAccountDlg of the selected character's
+// account.
 //
-// Modeless: one static instance (g_ChoosePlayerDlg) that CFLServerApp's Chat > Player command
-// creates or brings to front.
+// Modeless, one static instance (g_ChoosePlayerDlg).
 //
 // Retail: FLServer.exe, class CChoosePlayerDlg (the name follows the dialog caption).
 
@@ -29,8 +28,7 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-	CFLListBox m_PlayerList;   // control 1057
+	CFLListBox m_PlayerList;
 };
 
-// The one instance, constructed at startup.
 extern CChoosePlayerDlg g_ChoosePlayerDlg;

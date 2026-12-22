@@ -1,7 +1,5 @@
-// Implementation of the "Edit Server News" dialog: edits the message of the day, saves it and
-// passes it to g_Players.SetMOTD.
-//
-// The class is declared in ServerNewsDlg.h.
+// The "Edit Server News" dialog: edits the message of the day, saves it and passes it to
+// g_Players.SetMOTD.
 //
 // Retail: FLServer.exe, class CServerNewsDlg.
 
@@ -15,7 +13,6 @@
 // Constants local to this file.
 namespace
 {
-	// EM_EXLIMITTEXT limit and EM_GETTEXTEX byte count used by the dialog (0x1400).
 	const int NEWS_TEXT_BYTES = 0x1400;
 } // namespace
 
@@ -45,7 +42,8 @@ BOOL CServerNewsDlg::OnInitDialog()
 	return TRUE;
 }
 
-// The edit limit is used as a character count for storage and a byte count for retrieval.
+// The box takes NEWS_TEXT_BYTES characters, but only the first NEWS_TEXT_BYTES bytes, half of
+// them, are read.
 // Retail: 0x00413620
 void CServerNewsDlg::OnOK()
 {

@@ -1,22 +1,20 @@
 // The modal "Please wait while the server shuts down..." box (dialog 0xa0 in
-// ServerResources.dll). It polls a worker thread of the app once a second until it has
-// finished, then closes itself.
+// ServerResources.dll). It polls a worker thread of the app once a second and closes when that
+// has finished.
 //
 // Retail: FLServer.exe, class CShutdownDlg.
 
 #pragma once
 
-// CFLServerApp keeps one by value.
 class CShutdownDlg : public CDialog
 {
 public:
 	enum { IDD = 0xa0 };
 
-	// Which app worker thread the timer waits for (m_WaitThread).
 	enum WaitThread
 	{
-		WAIT_STARTUP_THREAD = 0,  // CFLServerApp::PollStartupThread
-		WAIT_SHUTDOWN_THREAD = 1, // CFLServerApp::PollShutdownThread
+		WAIT_STARTUP_THREAD = 0,
+		WAIT_SHUTDOWN_THREAD = 1,
 	};
 
 	explicit CShutdownDlg(CWnd* parent = nullptr);

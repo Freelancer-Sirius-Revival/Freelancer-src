@@ -1,6 +1,4 @@
-// String-table access through FLServer's list of resource DLLs (declared in ResourceStrings.h).
-//
-// Plain C++ translation unit (no MFC): only Win32 resource calls and the std::vector of modules.
+// String-table access through FLServer's list of resource DLLs. This file does not use MFC.
 //
 // Retail: FLServer.exe.
 
@@ -13,17 +11,14 @@ std::vector<HMODULE> g_ResourceDlls;
 // Constants local to this file.
 namespace
 {
-	// An ids value: the DLL index above IDS_DLL_SHIFT, the string id in the low word.
 	constexpr unsigned int IDS_DLL_SHIFT = 16;
 	constexpr unsigned int IDS_STRING_MASK = 0xffff;
-	// A string table block holds 16 strings: the id's low four bits pick the string, the
-	// rest the block (numbered from 1).
+	// A string table block holds 16 strings: the id's low four bits pick the string, the rest the
+	// block (numbered from 1).
 	constexpr unsigned int STRING_BLOCK_SHIFT = 4;
 	constexpr unsigned int STRING_IN_BLOCK_MASK = 0xf;
 } // namespace
 
-// The returned base is computed before the push_back (size 0 when the vector
-// has no storage yet).
 // Retail: 0x00417480
 unsigned int AddResourceDll(HMODULE module)
 {

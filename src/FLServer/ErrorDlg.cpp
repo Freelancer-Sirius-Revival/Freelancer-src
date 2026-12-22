@@ -1,4 +1,4 @@
-// Implementation of the "Error" message dialog (declared in ErrorDlg.h).
+// The "Error" message dialog.
 //
 // Retail: FLServer.exe, class CErrorDlg.
 

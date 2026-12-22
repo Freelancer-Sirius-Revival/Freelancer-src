@@ -1,9 +1,8 @@
 // FLServer's owner-draw list box: Arial Unicode MS, with per-item colour, italic and bold keyed
 // by the item data.
 //
-// Item text is stored hex-encoded (Common's WideToHex) so the ANSI list box can carry wide
-// strings; DrawItem decodes it and draws with TextOutW. The accounts, chat and player-pick
-// dialogs use it.
+// Item text is stored hex-encoded (Common's WideToHex) so that the ANSI list box can carry wide
+// strings.
 //
 // Retail: FLServer.exe, class CFLListBox.
 
@@ -30,7 +29,6 @@ public:
 	virtual void SetItemBold(DWORD_PTR data, bool bold);
 	virtual bool IsItemBold(DWORD_PTR data);
 
-	// CListBox owner-draw overrides.
 	virtual void DrawItem(LPDRAWITEMSTRUCT drawInfo);
 	virtual void DeleteItem(LPDELETEITEMSTRUCT deleteInfo);
 
@@ -41,11 +39,10 @@ public:
 	CFont& GetRegularFont() { return m_RegularFont; }
 
 private:
-	// The dialogs measure their rows with m_RegularFont.
-	CFont m_RegularFont;    // weight 400
-	CFont m_ItalicFont;     // weight 400, italic
-	CFont m_BoldFont;       // weight 700
-	CFont m_BoldItalicFont; // weight 700, italic
+	CFont m_RegularFont;
+	CFont m_ItalicFont;
+	CFont m_BoldFont;
+	CFont m_BoldItalicFont;
 
 	std::map<DWORD_PTR, COLORREF> m_ItemColors;
 	std::map<DWORD_PTR, bool> m_ItalicItems;

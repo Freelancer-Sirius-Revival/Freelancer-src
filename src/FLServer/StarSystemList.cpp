@@ -1,9 +1,7 @@
-// Star-system name lookup and list filling for the star-system dialogs (declared in
-// StarSystemList.h).
+// Star-system names and lists for the star-system dialogs.
 //
-// Non-MFC translation unit on purpose: SysDB::g_SysMap needs StarSystem.h, whose closure
-// declares Freelancer's CObject (clashes with MFC CObject). So no StdAfx.h and no afx headers
-// here.
+// This file must not include StdAfx.h or MFC headers: StarSystem.h declares a CObject that
+// clashes with MFC's.
 //
 // Retail: FLServer.exe (the resource-strings translation unit).
 

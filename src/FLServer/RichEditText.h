@@ -1,19 +1,15 @@
-// Rich-edit text helpers shared by the FLServer dialogs (UTF-16 through code page 1200): read,
-// replace and append the text of a rich-edit control.
+// Text of rich-edit controls as UTF-16 (code page 1200).
 //
 // Retail: FLServer.exe.
 
 #pragma once
 
-// The buffer capacity is in bytes, including room for the UTF-16 terminator.
+// bufBytes is in bytes and includes the terminator.
 int GetRichEditText(HWND window, wchar_t* buf, int bufBytes);
 
-// Replaces the whole text.
 void SetRichEditText(HWND window, const wchar_t* text);
 
-// Appends at the end through the selection.
 void AppendRichEditText(HWND window, const wchar_t* text);
 
-// The chat hooks' log line: the text and a line break appended to the log, which scrolls to
-// the new lines only when it does not have the focus.
+// Adds the text and a line break. The log scrolls to them only when it does not have the focus.
 void AppendChatLogLine(CRichEditCtrl& log, const wchar_t* text);

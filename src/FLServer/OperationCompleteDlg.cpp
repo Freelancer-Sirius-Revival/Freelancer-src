@@ -1,5 +1,4 @@
-// Implementation of the "Operation Complete" message dialog (declared in
-// OperationCompleteDlg.h).
+// The "Operation Complete" message dialog.
 //
 // Retail: FLServer.exe, class COperationCompleteDlg.
 

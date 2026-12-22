@@ -1,7 +1,4 @@
-// Implementation of the "Star System Chat" dialog: sends typed text as system chat and shows
-// the system's chat, received through Server.dll's g_SystemChatHook.
-//
-// The class is declared in ChatSystemDlg.h.
+// The "Star System Chat" dialog: sends typed text as system chat and shows the system's chat.
 //
 // Retail: FLServer.exe, class CChatSystemDlg.
 
@@ -18,21 +15,18 @@
 // Helpers local to this file.
 namespace
 {
-	// The open system chat windows by system id. The keys compare signed, so the key type is int.
 	std::map<int, CChatSystemDlg*> s_ChatSystemDialogs;
 
-	// The encoded outgoing message.
 	char s_ChatSystemBuffer[0x800];
 
-	// The shared chat-id header's "system" id: the target of every message this dialog
-	// submits; the sender is a zero id built on the stack.
+	// The target of every message of this dialog.
 	const ChatID CHAT_ID_SYSTEM(ChatAddress::SYSTEM);
 
 	const int INPUT_LIMIT_CHARS = 0x200;
 	const int INPUT_TEXT_BYTES = 0x800;
 	const int TITLE_CHARS = 0x400;
 
-	// m_SystemID before the creator sets it.
+	// m_SystemID before SetSystemID.
 	const unsigned int NO_CHAT_SYSTEM = 0xffffffff;
 } // namespace
 
@@ -43,7 +37,6 @@ CChatSystemDlg::CChatSystemDlg(CWnd* parent)
 {
 }
 
-// While m_SystemID is set, erases its map entry.
 // Retail: 0x00416290
 CChatSystemDlg::~CChatSystemDlg()
 {
@@ -77,7 +70,6 @@ CChatSystemDlg* CChatSystemDlg::FindBySystem(unsigned int systemID)
 	return it->second;
 }
 
-// Register this window by system ID and install the shared system chat hook.
 // Retail: 0x00416480
 BOOL CChatSystemDlg::OnInitDialog()
 {
@@ -94,13 +86,13 @@ BOOL CChatSystemDlg::OnInitDialog()
 	return TRUE;
 }
 
-// empty: Enter in the input box must not close the window.
+// Enter in the input box must not close the window.
 // Retail: 0x00416750
 void CChatSystemDlg::OnOK()
 {
 }
 
-// Modeless and self-owned.
+// The window is modeless and owns itself.
 // Retail: 0x00416730
 void CChatSystemDlg::OnCancel()
 {
@@ -108,15 +100,13 @@ void CChatSystemDlg::OnCancel()
 	delete this;
 }
 
-// Calls the virtual OnCancel.
 // Retail: 0x004169e0
 void CChatSystemDlg::OnCloseButton()
 {
 	OnCancel();
 }
 
-// As CChatAccountDlg::OnMsgFilterInput, with ChatStyle::SYSTEM, sender 0,
-// target the "system" id and this window's system id.
+// Enter in the input box sends the text to the system and clears the box.
 // Retail: 0x00416760
 void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 {
@@ -143,7 +133,6 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 				const ChatID sender(ChatAddress::CONSOLE);
 				g_Server.SubmitChat(sender, size, s_ChatSystemBuffer, CHAT_ID_SYSTEM, (int)m_SystemID);
 			}
-			// The server lock is released before the list is destroyed.
 			UnlockServer();
 		}
 	}
@@ -153,8 +142,7 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 	*result = 1;
 }
 
-// The window is looked up before the server lock is taken; with no window
-// the hook returns without locking.
+// Called inside IServerImpl::SubmitChat, on the server thread or on the UI thread.
 // Retail: 0x00416670
 void __cdecl CChatSystemDlg::OnSystemChat(wchar_t* text, int systemID)
 {

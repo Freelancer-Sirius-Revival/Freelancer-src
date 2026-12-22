@@ -1,7 +1,5 @@
 // The "Create Account" dialog (dialog 0x8a in ServerResources.dll): creates an account with a
-// password through g_Players.CreateAccount / SetAccountPassword.
-//
-// Nothing creates it.
+// password. Nothing opens it.
 //
 // Retail: FLServer.exe, class CCreateAccountDlg (the name follows the dialog caption).
 
@@ -11,7 +9,6 @@ class CCreateAccountDlg : public CDialog
 {
 public:
 	enum { IDD = 0x8a };
-	// Control ids of the dialog template.
 	enum Control
 	{
 		CONTROL_NAME = 1037,
@@ -21,8 +18,8 @@ public:
 	explicit CCreateAccountDlg(CWnd* parent = nullptr);
 
 private:
-	CRichEditCtrl m_NameEdit;       // CONTROL_NAME
-	CRichEditCtrl m_PasswordEdit;   // CONTROL_PASSWORD
+	CRichEditCtrl m_NameEdit;
+	CRichEditCtrl m_PasswordEdit;
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);

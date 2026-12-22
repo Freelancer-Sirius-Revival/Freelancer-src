@@ -1,7 +1,4 @@
-// Implementation of the FLServer.exe command-line parser: each switch fills a setting of
-// g_App->m_ServerControl, and unknown parameters are logged.
-//
-// The class is declared in FLServerCommandLineInfo.h.
+// The FLServer.exe command-line parser: each switch fills a setting of the app's ServerControl.
 //
 // Retail: FLServer.exe, class CFLServerCommandLineInfo.
 
@@ -17,10 +14,8 @@
 // Helpers local to this file.
 namespace
 {
-	// ServerLogf code of every message ParseParam writes.
 	const ErrorCode COMMAND_LINE_LOG_CODE = { 0x100052 };
 
-	// Message strings of the server resources.
 	constexpr UINT IDS_BAD_SERVER_PORT = 0xf01f;       // "Could not set the server port: %u"
 	constexpr UINT IDS_LOG_OPEN_FAILED = 0xf020;       // "Could not open the log file: %s"
 	constexpr UINT IDS_BAD_LOG_LEVEL = 0xf021;         // "Could not set the log severity: %d (bad value)"
@@ -29,7 +24,6 @@ namespace
 	constexpr UINT IDS_BAD_UPDATE_RATE = 0xf024;       // "Could not set refresh rate: %f (bad value?)"
 	constexpr UINT IDS_UNKNOWN_PARAMETER = 0xf025;     // "Unknown command line parameter: %s. ..."
 
-	// Logs string resource id formatted with one argument (CString destroyed after the log).
 	template <typename ArgType>
 	void LogCommandLineError(UINT id, ArgType formatValue)
 	{
@@ -39,11 +33,7 @@ namespace
 	}
 } // namespace
 
-// Only flags are parsed, and only once the app pointer exists; everything
-// else goes to CCommandLineInfo::ParseParam. Integer switches use MsvcrtAtoi. A rejected
-// value is logged with the matching IDS_ message. 'C' falls through into the unknown-switch path:
-// it sets m_ServerControl's flag, logs IDS_UNKNOWN_PARAMETER and hands the parameter to MFC as
-// well.
+// 'C' sets its flag and is still logged as an unknown switch and passed to MFC.
 // Retail: 0x00413880
 void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL last)
 {
@@ -126,7 +116,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 	case 'H':
 	case 'h':
 	{
-		// rate is left unset when sscanf matches nothing.
+		// rate stays uninitialised when sscanf matches nothing.
 		float rate;
 		sscanf(param + 1, "%f", &rate);
 		if (!ServerControl::IsValidUpdateRate(rate))
@@ -156,7 +146,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 	case 'C':
 	case 'c':
 		control.SetAutoAcceptConfig(true);
-		// fall through into the unknown-switch path.
+		// Falls through.
 	default:
 	{
 		CString format;

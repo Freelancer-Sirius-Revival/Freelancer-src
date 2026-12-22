@@ -16,7 +16,6 @@ class CAccountsDlg : public CDialog
 {
 public:
 	enum { IDD = 0x93 };
-	// Control ids of the dialog template.
 	enum Control
 	{
 		CONTROL_DELETE_CHARACTER = 2,
@@ -28,9 +27,8 @@ public:
 
 	explicit CAccountsDlg(CWnd* parent = nullptr);
 
-	// Refills the list from g_Players' account map.
 	void RefreshAccountList();
-	// Colour (banned red / admin green), bold and italic (logged in) of a row.
+	// Red: banned, green: admin, italic: logged in.
 	void UpdateAccountStyle(CAccount* account);
 
 protected:
@@ -47,9 +45,9 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-	CButton m_DeleteAccountButton;   // CONTROL_DELETE_ACCOUNT
-	CButton m_DeleteCharacterButton; // CONTROL_DELETE_CHARACTER
-	CStatic m_BannedLabel;           // CONTROL_BANNED_LABEL
-	CButton m_EditAccountButton;     // CONTROL_EDIT_ACCOUNT
-	CFLListBox m_AccountList;        // CONTROL_ACCOUNT_LIST
+	CButton m_DeleteAccountButton;
+	CButton m_DeleteCharacterButton;
+	CStatic m_BannedLabel;
+	CButton m_EditAccountButton;
+	CFLListBox m_AccountList;
 };

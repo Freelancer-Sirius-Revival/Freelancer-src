@@ -1,7 +1,5 @@
-// Implementation of the "Edit Account" dialog: shows one account's characters, deletes them and
-// bans or unbans the account.
-//
-// The class is declared in EditAccountDlg.h.
+// The "Edit Account" dialog: shows one account's characters, deletes them and bans or unbans the
+// account.
 //
 // Retail: FLServer.exe, class CEditAccountDlg.
 
@@ -12,7 +10,6 @@
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 
-// m_Account is not written.
 // Retail: 0x00409200
 CEditAccountDlg::CEditAccountDlg(CWnd* parent)
 	: CDialog(IDD, parent)
@@ -65,7 +62,7 @@ void CEditAccountDlg::OnSelCancelCharacterList()
 	m_DeleteCharacterButton.EnableWindow(FALSE);
 }
 
-// Deletion takes effect immediately, even if the operator later cancels the dialog.
+// The character is deleted at once, even if the dialog is cancelled later.
 // Retail: 0x004094e0
 void CEditAccountDlg::OnDeleteCharacter()
 {
@@ -89,7 +86,6 @@ void CEditAccountDlg::OnDeleteCharacter()
 	m_DeleteCharacterButton.EnableWindow(FALSE);
 }
 
-// Rows are as tall as the list box's regular font.
 // Retail: 0x00409610
 void CEditAccountDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {
@@ -107,8 +103,7 @@ void CEditAccountDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 	measureInfo->itemHeight = metrics.tmHeight;
 }
 
-// The "Banned" box is applied only when it differs from the account's state
-// (NotBanned equal to the check state means they disagree).
+// NotBanned equal to the check state means that the two disagree.
 // Retail: 0x004096e0
 void CEditAccountDlg::OnOK()
 {
@@ -124,9 +119,8 @@ void CEditAccountDlg::OnOK()
 	CDialog::OnOK();
 }
 
-// "Kick Account From Server": applies the "Banned" box like OnOK, but with the
-// account access lock taken unconditionally, then closes the dialog with IDCANCEL. It makes no
-// logout call of its own.
+// "Kick Account From Server" applies the "Banned" box and closes the dialog. It does not log the
+// account out.
 // Retail: 0x00409770
 void CEditAccountDlg::OnKickAccount()
 {

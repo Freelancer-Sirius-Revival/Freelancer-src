@@ -1,9 +1,8 @@
 // FLServer.exe crash reporting: the unhandled-exception filter. It closes a hosted DirectPlay
 // session (CDPServer::CrashCleanup) and hands the crash report to Dr. Watson.
 //
-// Non-MFC translation unit on purpose: no StdAfx.h, so Net.h and ErrorHandler.h
-// can be included without the MFC CObject clash. InstallCrashHandler is declared in
-// CrashReport.h.
+// This file must not include StdAfx.h: Net.h and ErrorHandler.h declare a CObject that clashes
+// with MFC's.
 //
 // Retail: FLServer.exe. freelancer.exe has the same code.
 
@@ -21,21 +20,18 @@
 // Helpers local to this file.
 namespace
 {
-	// The application name handed to Dr. Watson (the last character forced to zero).
 	wchar_t s_CrashAppName[0x80];
 
-	// How long the filter waits for dw15's alive signal and for the mutex shared with it.
+	// The wait for dw15's alive signal and for the mutex shared with it.
 	DWORD const CRASH_REPORTER_WAIT_MILLISECONDS = 20000;
 
-	// The shared block the crash reporter reads, in bytes.
 	DWORD const CRASH_BLOCK_BYTES = sizeof(DwSharedMem);
 	// PROCESS_ALL_ACCESS as the SDKs before Windows Vista define it.
 	DWORD const PROCESS_ALL_ACCESS_XP = STANDARD_RIGHTS_REQUIRED | SYNCHRONIZE | 0xfff;
 
-	// Waits until dw15 is done: it signals done after an alive signal, the mutex wait times
-	// out or is abandoned, or dw15 no longer signals alive while the mutex is held (done is
-	// then set here). Returns EXCEPTION_CONTINUE_SEARCH when dw15 says the process may continue
-	// (Result 0x10), else EXCEPTION_EXECUTE_HANDLER.
+	// Waits until dw15 signals done, stops signalling alive, or the wait for the mutex fails.
+	// Returns EXCEPTION_CONTINUE_SEARCH when dw15 says the process may continue (Result 0x10),
+	// else EXCEPTION_EXECUTE_HANDLER.
 	LONG WaitForCrashReporter(DwSharedMem* block, HANDLE eventAlive, HANDLE eventDone,
 		HANDLE mutex)
 	{
@@ -84,10 +80,8 @@ namespace
 		return result;
 	}
 
-	// The last stage of CrashFilter: a process handle for dw15 in the block, the block's
-	// fields, then "dw15.exe -x -s <mapping>" with inherited handles and the wait for it.
-	// Returns EXCEPTION_EXECUTE_HANDLER when the process handle cannot be duplicated,
-	// EXCEPTION_CONTINUE_SEARCH when dw15 does not start, else the result of the wait.
+	// Fills the shared block, starts "dw15.exe -x -s <mapping>" with inherited handles and waits
+	// for it. Returns EXCEPTION_CONTINUE_SEARCH when dw15 does not start.
 	LONG RunCrashReporter(EXCEPTION_POINTERS* info, HANDLE mapping, DwSharedMem* block,
 		HANDLE eventAlive, HANDLE eventDone, HANDLE mutex)
 	{
@@ -133,7 +127,7 @@ namespace
 		GetModuleFileNameA(NULL, modulePath, MAX_PATH);
 		MultiByteToWideChar(CP_UTF8, 0, modulePath, -1, block->ModuleFileName, MAX_PATH);
 
-		// dxdiag.exe is not run here, so a crash exits without waiting up to 60 s on dxdiag.
+		// dxdiag.exe is not run here: it can take up to 60 s.
 		block->AdditionalFiles[0] = L'\0';
 
 		ErrorHandler::Deactivate();
@@ -158,9 +152,7 @@ namespace
 		return WaitForCrashReporter(block, eventAlive, eventDone, mutex);
 	}
 
-	// A stage of CrashFilter: the mutex shared with dw15, held while the filter checks on
-	// dw15. Returns EXCEPTION_EXECUTE_HANDLER without it, else RunCrashReporter's result; the
-	// mutex is closed after.
+	// The mutex is shared with dw15.
 	LONG ReportWithMutex(EXCEPTION_POINTERS* info, SECURITY_ATTRIBUTES* security, HANDLE mapping,
 		DwSharedMem* block, HANDLE eventAlive, HANDLE eventDone)
 	{
@@ -174,8 +166,7 @@ namespace
 		return result;
 	}
 
-	// A stage of CrashFilter: the event dw15 sets when it is done. Returns
-	// EXCEPTION_EXECUTE_HANDLER without it, else the next stage's result; the event is closed after.
+	// dw15 sets the event when it is done.
 	LONG ReportWithDoneEvent(EXCEPTION_POINTERS* info, SECURITY_ATTRIBUTES* security,
 		HANDLE mapping, DwSharedMem* block, HANDLE eventAlive)
 	{
@@ -189,8 +180,7 @@ namespace
 		return result;
 	}
 
-	// A stage of CrashFilter: the event dw15 sets while it is alive. Returns
-	// EXCEPTION_EXECUTE_HANDLER without it, else the next stage's result; the event is closed after.
+	// dw15 sets the event while it is alive.
 	LONG ReportWithAliveEvent(EXCEPTION_POINTERS* info, SECURITY_ATTRIBUTES* security,
 		HANDLE mapping, DwSharedMem* block)
 	{
@@ -204,8 +194,6 @@ namespace
 		return result;
 	}
 
-	// A stage of CrashFilter: the view of the shared block, zeroed. Returns
-	// EXCEPTION_EXECUTE_HANDLER without it, else the next stage's result; the view is unmapped after.
 	LONG ReportInSharedBlock(EXCEPTION_POINTERS* info, SECURITY_ATTRIBUTES* security,
 		HANDLE mapping)
 	{
@@ -221,12 +209,11 @@ namespace
 		return result;
 	}
 
-	// The unhandled-exception filter. Breakpoint (0x80000003) and
-	// single-step (0x80000004) go to the next handler. Everything else: close a hosted
-	// DirectPlay session, then hand the crash to Dr. Watson (dw15.exe) through a 0x1c50-byte
-	// shared block and wait for it. Returns EXCEPTION_EXECUTE_HANDLER unless dw15 says the
-	// process may continue. The shared objects are acquired in stages (the mapping here, then
-	// ReportInSharedBlock and the stages it calls) and released in reverse order.
+	// The unhandled-exception filter. Breakpoints and single steps go to the next handler. Any
+	// other exception closes a hosted DirectPlay session, then hands the crash to Dr. Watson
+	// (dw15.exe) through a shared block of 0x1c50 bytes and waits for it. Each stage from here to
+	// RunCrashReporter acquires one shared object and returns EXCEPTION_EXECUTE_HANDLER when it
+	// cannot.
 	// Retail: 0x00408cc0
 	LONG WINAPI CrashFilter(EXCEPTION_POINTERS* info)
 	{

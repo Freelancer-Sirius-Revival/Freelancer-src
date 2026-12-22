@@ -1,7 +1,4 @@
-// Implementation of the server-host settings object: the setters for the ini and module paths,
-// log file and levels, console limits, list-server address and server name, and the log writer.
-//
-// The class is declared in ServerControl.h.
+// The server-host settings: setters with range checks, and the log file.
 //
 // Retail: FLServer.exe, class ServerControl.
 
@@ -21,18 +18,15 @@ namespace
 {
     const char* s_LocalServerPrefix = "SrvLocal-";
 
-    // An empty wide string the ctor assigns to ServerName / ServerDescription.
     const wchar_t EMPTY_WIDE[1] = { 0 };
 } // namespace
 
 // Constants local to this file.
 namespace
 {
-    // The largest console line limit SetMaxConsoleLines takes, also the default.
     constexpr unsigned int MAX_CONSOLE_LINES = 100000;
-    // [ListServer] port before freelancer.ini is read.
     constexpr int DEFAULT_LIST_SERVER_PORT = 0x9988;
-    // The server update rates IsValidUpdateRate takes, in hertz.
+    // In hertz.
     constexpr double MIN_UPDATE_RATE = 1.0;
     constexpr double MAX_UPDATE_RATE = 60.0;
 } // namespace
@@ -108,7 +102,7 @@ bool ServerControl::SetAppGUID(const GUID* guid)
 	return true;
 }
 
-// Build both INI paths beside the executable. Only the main path goes into StartupParams.
+// Both files are beside the executable. Only the main path goes into StartupParams.
 // Retail: 0x004018e0
 bool ServerControl::SetINIPath(const char* path)
 {
@@ -132,8 +126,8 @@ bool ServerControl::SetINIPath(const char* path)
 	return true;
 }
 
-// A 0x104-character path passes the length test, so the copy writes its terminator into
-// StartupParams.INIPath[0]. The copy goes through the struct base to keep that.
+// A path of 0x104 characters passes the length test; its terminator then clears
+// StartupParams.INIPath.
 // Retail: 0x00401a20
 bool ServerControl::SetClientModulePath(const char* modulePath)
 {
@@ -161,8 +155,7 @@ bool ServerControl::SetMaxPlayers(unsigned int maxPlayers)
 	return true;
 }
 
-// The new stream is stored even when the open failed (failbit set). LogOpen only tracks
-// that the allocation succeeded.
+// LogOpen is true even when the file could not be opened.
 // Retail: 0x00401a90
 bool ServerControl::OpenLog(const char* fileName)
 {
@@ -194,7 +187,7 @@ bool ServerControl::CloseLog()
 	return true;
 }
 
-// Flush each write. The return value reports whether a stream was available.
+// False without a stream; a failed write is not reported.
 // Retail: 0x00401cb0
 bool ServerControl::WriteLog(const char* data, int count)
 {
@@ -247,7 +240,6 @@ bool ServerControl::SetConsoleTrimLines(unsigned int value)
 	return false;
 }
 
-// x87 compares: a NaN rate passes both range tests.
 // Retail: 0x00401f70
 bool ServerControl::IsValidUpdateRate(float rate)
 {
@@ -262,7 +254,6 @@ bool ServerControl::IsValidUpdateRate(float rate)
 	return true;
 }
 
-// Title cut to sizeof(Title) - 1 bytes.
 // Retail: 0x00401fc0
 bool ServerControl::SetTitle(const char* prefix)
 {
@@ -336,7 +327,6 @@ void ServerControl::SetAllowNewPlayers(bool value)
 	StartupParams.AllowNewPlayers = value;
 }
 
-// Returns the raw byte.
 // Retail: 0x00402380
 bool ServerControl::GetAllowNewPlayers() const
 {

@@ -1,7 +1,5 @@
-// Implementation of the "Manage Accounts & Characters" dialog: fills the list from g_Players'
-// account map, styles the rows (banned, admin, logged in) and handles edit and delete.
-//
-// The class is declared in AccountsDlg.h.
+// The "Manage Accounts & Characters" dialog: fills and styles the account list (banned, admin,
+// logged in), edits and deletes.
 //
 // Retail: FLServer.exe, class CAccountsDlg.
 
@@ -15,11 +13,10 @@
 // Constants local to this file.
 namespace
 {
-	// Character rows store their distance below the account row (1, 2, ...); account rows
-	// store the CAccount pointer. They are told apart with an unsigned `<= 0x80`.
+	// Item data up to this value is a character row's distance below its account row; larger
+	// values are CAccount pointers.
 	const DWORD_PTR MAX_CHARACTER_ROW_DATA = 0x80;
 
-	// Banned accounts and the "* Red accounts are banned" label are red, admin accounts green.
 	const COLORREF COLOR_BANNED = RGB(0xff, 0, 0);
 	const COLORREF COLOR_ADMIN = RGB(0, 0x80, 0);
 } // namespace
@@ -58,7 +55,6 @@ BOOL CAccountsDlg::OnInitDialog()
 	return TRUE;
 }
 
-// Rows are as tall as the list box's regular font.
 // Retail: 0x00412c50
 void CAccountsDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {
@@ -100,13 +96,13 @@ void CAccountsDlg::UpdateAccountStyle(CAccount* account)
 	::InvalidateRect(m_hWnd, nullptr, TRUE);
 }
 
-// After rebuilding the rows, use the old selection as both the top row and the selection.
+// The old selection also becomes the top row.
 // Retail: 0x00412d90
 void CAccountsDlg::RefreshAccountList()
 {
 	const HWND list = m_AccountList.m_hWnd;
 	const LRESULT selection = ::SendMessageA(list, LB_GETCURSEL, 0, 0);
-	::SendMessageA(list, LB_GETTOPINDEX, 0, 0); // result unused
+	::SendMessageA(list, LB_GETTOPINDEX, 0, 0);
 	::SendMessageA(list, LB_RESETCONTENT, 0, 0);
 	LockServer();
 	std::map<CaseInsensitiveWString, CAccount*>::const_iterator it = g_Players.GetAccountNameMap().begin();
@@ -132,8 +128,7 @@ void CAccountsDlg::RefreshAccountList()
 	UnlockServer();
 }
 
-// Resolve the owning account before adjusting the selection after a list refresh.
-// The original row type determines which delete button is enabled.
+// The type of the selected row decides which delete button is enabled.
 // Retail: 0x00412f00
 void CAccountsDlg::OnSelChangeList()
 {
@@ -185,7 +180,7 @@ void CAccountsDlg::OnSelChangeList()
 	}
 }
 
-// Editing a character row opens its account. Refresh even if the editor returns IDCANCEL.
+// A character row opens its account.
 // Retail: 0x00413030
 void CAccountsDlg::OnEditAccount()
 {
@@ -275,7 +270,6 @@ void CAccountsDlg::OnDeleteAccount()
 	OnSelChangeList();
 }
 
-// The "* Red accounts are banned" label is drawn red.
 // Retail: 0x00413440
 HBRUSH CAccountsDlg::OnCtlColor(CDC* dc, CWnd* wnd, UINT ctlColor)
 {

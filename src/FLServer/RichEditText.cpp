@@ -1,5 +1,4 @@
-// Rich-edit text helpers: get, set and append the text of a rich-edit control as UTF-16
-// (declared in RichEditText.h).
+// Text of rich-edit controls as UTF-16.
 //
 // Retail: FLServer.exe.
 

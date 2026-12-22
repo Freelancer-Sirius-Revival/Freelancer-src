@@ -1,7 +1,5 @@
-// Implementation of the "Choose A Player" dialog: lists the logged-in characters and opens the
-// chat window of the selected one's account.
-//
-// The class is declared in ChoosePlayerDlg.h.
+// The "Choose A Player" dialog: lists the logged-in characters and opens the chat window of the
+// selected one's account.
 //
 // Retail: FLServer.exe, class CChoosePlayerDlg.
 
@@ -15,11 +13,9 @@
 // Constants local to this file.
 namespace
 {
-	// Control id of the list box (ServerResources.dll dialog 151).
 	const int PLAYER_LIST_ID = 1057;
 } // namespace
 
-// Constructed at startup with a null parent.
 CChoosePlayerDlg g_ChoosePlayerDlg;
 
 // Retail: 0x00403850
@@ -39,15 +35,12 @@ BEGIN_MESSAGE_MAP(CChoosePlayerDlg, CDialog)
 	ON_WM_MEASUREITEM()
 END_MESSAGE_MAP()
 
-// A double click is the virtual OnOK.
 // Retail: 0x00403930
 void CChoosePlayerDlg::OnDblClkPlayerList()
 {
 	OnOK();
 }
 
-// Under the server lock, adds the active character name of every player
-// session 1..maxPlayers (the maximum is read again on every iteration) to the list.
 // Retail: 0x00403940
 BOOL CChoosePlayerDlg::OnInitDialog()
 {
@@ -72,8 +65,7 @@ void CChoosePlayerDlg::OnCancel()
 	DestroyWindow();
 }
 
-// Opens (or brings to front) the chat window of the selected character's
-// account, then destroys this window; with no selection only the window is destroyed.
+// Opens the chat window of the selected character's account, or brings it to the front.
 // Retail: 0x004039a0
 void CChoosePlayerDlg::OnOK()
 {
@@ -105,7 +97,6 @@ void CChoosePlayerDlg::OnOK()
 	DestroyWindow();
 }
 
-// List rows are as tall as the list's regular font.
 // Retail: 0x00403b00
 void CChoosePlayerDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {

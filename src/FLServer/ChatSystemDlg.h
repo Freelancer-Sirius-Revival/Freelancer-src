@@ -1,8 +1,7 @@
-// The "Star System Chat" dialog (dialog 0x95): one modeless window per star system, registered
-// in a global map keyed by system id while it exists. Text typed into the input box goes out as
-// system chat; the system's chat arrives through Server.dll's g_SystemChatHook.
+// The "Star System Chat" dialog (dialog 0x95): one modeless window per star system, found by
+// system id while it exists. It sends system chat and shows the system's chat.
 //
-// Created by CSelectStarSystemDlg::OnOK, which calls SetSystemID before Create.
+// The creator calls SetSystemID before Create.
 //
 // Retail: FLServer.exe, class CChatSystemDlg.
 
@@ -12,7 +11,6 @@ class CChatSystemDlg : public CDialog
 {
 public:
 	enum { IDD = 0x95 };
-	// Control ids of the dialog template.
 	enum Control
 	{
 		CONTROL_INPUT = 1047,
@@ -24,13 +22,13 @@ public:
 	explicit CChatSystemDlg(CWnd* parent = nullptr);
 	virtual ~CChatSystemDlg();
 
-	// The open chat window of a system, or null.
+	// Null when the system has no open window.
 	static CChatSystemDlg* FindBySystem(unsigned int systemID);
 
 	void SetSystemID(unsigned int value) { m_SystemID = value; }
 
 private:
-	unsigned int m_SystemID;       // NO_CHAT_SYSTEM (ChatSystemDlg.cpp) until the creator sets it
+	unsigned int m_SystemID;
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);
@@ -41,14 +39,13 @@ protected:
 	afx_msg void OnMsgFilterInput(NMHDR* header, LRESULT* result);
 	afx_msg void OnCloseButton();
 
-	// Server.dll's g_SystemChatHook, installed by OnInitDialog:
-	// appends a system's chat to the log of that system's chat window, if open.
+	// Server.dll's g_SystemChatHook: adds a system's chat to the window of that system, if open.
 	static void __cdecl OnSystemChat(wchar_t* text, int systemID);
 
 	DECLARE_MESSAGE_MAP()
 
 private:
-	CRichEditCtrl m_InputEdit;     // CONTROL_INPUT
-	CRichEditCtrl m_LogEdit;       // CONTROL_LOG
-	CRichEditCtrl m_TitleEdit;     // CONTROL_TITLE
+	CRichEditCtrl m_InputEdit;
+	CRichEditCtrl m_LogEdit;
+	CRichEditCtrl m_TitleEdit;
 };

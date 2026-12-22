@@ -1,4 +1,4 @@
-// Implementation of the document's rich-edit container item (declared in FLServerCntrItem.h).
+// The rich-edit container item of the server's document.
 //
 // Retail: FLServer.exe, class CFLServerCntrItem.
 
@@ -15,7 +15,6 @@ CFLServerCntrItem::CFLServerCntrItem(REOBJECT* richEditObject, CFLServerDoc* con
 {
 }
 
-// Empty; the work is CRichEditCntrItem's destructor.
 // Retail: 0x004066e0
 CFLServerCntrItem::~CFLServerCntrItem()
 {

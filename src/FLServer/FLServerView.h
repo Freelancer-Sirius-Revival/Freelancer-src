@@ -1,6 +1,4 @@
-// The server console view (a CRichEditView) that shows the server log.
-//
-// While it exists it is the target of ServerLogf, which it installs as DACOM's FDUMP hook.
+// The server console view (a CRichEditView), the target of ServerLogf while it exists.
 //
 // Retail: FLServer.exe, class CFLServerView.
 
@@ -24,7 +22,7 @@ public:
 
 	virtual ~CFLServerView();
 
-	// Deletes the oldest m_ServerControl.ConsoleTrimLines lines.
+	// Deletes the oldest ConsoleTrimLines lines.
 	bool TrimLines();
 
 	unsigned int GetLineCount() const { return m_LineCount; }
@@ -32,7 +30,7 @@ public:
 	void SubtractLineCount(unsigned int lines) { m_LineCount -= lines; }
 
 private:
-	unsigned int m_LineCount;   // lines appended by ServerLogf minus lines trimmed
+	unsigned int m_LineCount;   // lines in the console
 
 protected:
 	afx_msg void OnDestroy();
@@ -41,7 +39,6 @@ protected:
 	DECLARE_MESSAGE_MAP()
 };
 
-// Exported through FLServer.def; also DACOM's FDUMP while the view lives
-// and RemoteClient's log function (SetServerLogFunction). Must stay
-// ?ServerLogf@@YAHUErrorCode@@PBDZZ.
+// Any thread. Also DACOM's FDUMP while the view exists and RemoteClient's log function. Exported
+// by FLServer.def under its decorated name, so the signature is fixed.
 int __cdecl ServerLogf(ErrorCode code, const char* format, ...);

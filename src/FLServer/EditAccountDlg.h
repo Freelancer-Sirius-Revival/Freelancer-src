@@ -1,8 +1,6 @@
 // The "Edit Account" dialog (dialog 141): shows one account's name and characters, deletes
 // characters and bans or unbans the account.
 //
-// Opened modally by CAccountsDlg::OnEditAccount, which calls SetAccount before DoModal.
-//
 // Retail: FLServer.exe, class CEditAccountDlg.
 
 #pragma once
@@ -15,7 +13,6 @@ class CEditAccountDlg : public CDialog
 {
 public:
 	enum { IDD = 141 };
-	// Control ids of the dialog template.
 	enum Control
 	{
 		CONTROL_ACCOUNT_NAME = 1037,
@@ -41,12 +38,12 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
-	CButton m_BannedCheck;          // CONTROL_BANNED, "Banned"
-	CFLListBox m_CharacterList;      // CONTROL_CHARACTER_LIST
-	CButton m_DeleteCharacterButton; // CONTROL_DELETE_CHARACTER
-	CRichEditCtrl m_AccountNameEdit; // CONTROL_ACCOUNT_NAME
+	CButton m_BannedCheck;
+	CFLListBox m_CharacterList;
+	CButton m_DeleteCharacterButton;
+	CRichEditCtrl m_AccountNameEdit;
 
-	// Set by the creator before DoModal; the constructor leaves it uninitialised.
+	// Set with SetAccount before DoModal.
 	CAccount* m_Account;
 
 public:

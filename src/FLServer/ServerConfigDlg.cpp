@@ -1,7 +1,5 @@
-// Implementation of the "Server Configuration" dialog: loads and saves FLServer.cfg and hands
-// the settings to the app's ServerControl.
-//
-// The class is declared in ServerConfigDlg.h.
+// The "Server Configuration" dialog: loads and saves FLServer.cfg and hands the settings to the
+// app's ServerControl.
 //
 // Retail: FLServer.exe, class CServerConfigDlg.
 
@@ -21,11 +19,10 @@
 // Types and helpers local to this file.
 namespace
 {
-	// ServerResources.dll string table.
 	const UINT IDS_BAD_MAX_PLAYERS = 0xf006;   // "...That number must be between 1 and 128."
 	const UINT IDS_NO_SERVER_NAME = 0xf007;    // "You must provide a name for your server."
 
-	// The string of the dialog's legal notice ([FLServer] legal_notice_ids).
+	// [FLServer] legal_notice_ids of decomp_extended.ini.
 	int s_LegalNoticeIds = IDS_LEGAL_NOTICE;
 
 	const DecompExtended::Key SERVER_CONFIG_KEYS[] = {
@@ -38,34 +35,33 @@ namespace
 
 	DecompExtended::Registration s_ServerConfigKeysRegistration(SERVER_CONFIG_KEYS);
 
-	// FLServer.cfg — written and read field by field in this order (binary, "wb" / "rb").
-	// Version 2 files lack the trailing AllowPvp byte.
+	// FLServer.cfg is written and read field by field in the order of ServerConfigFile (binary).
+	// Version 2 files have no AllowPvp byte at the end.
 	enum ConfigVersion
 	{
 		CONFIG_VERSION_NO_PVP = 2,
-		CONFIG_VERSION_PVP = 3,         // the one written
+		CONFIG_VERSION_PVP = 3,
 	};
 
-	// The longest texts of the dialog, in characters.
+	// In characters.
 	const int SERVER_NAME_CHARS = 0x20;
 	const int DESCRIPTION_CHARS = 0x80;
 	const int PASSWORD_CHARS = 0x10;
 
 	struct ServerConfigFile
 	{
-		int Version;                   // 3 when written
+		int Version;
 		wchar_t ServerName[SERVER_NAME_CHARS + 1];
 		wchar_t Description[DESCRIPTION_CHARS + 1];
 		wchar_t Password[PASSWORD_CHARS + 1];
-		bool AllowNewPlayers;         // 1 byte
-		bool InternetAccessible;      // 1 byte
-		int MaxPlayers;                // 4 bytes
-		bool AllowPvp;                // 1 byte, version 3 only
+		bool AllowNewPlayers;
+		bool InternetAccessible;
+		int MaxPlayers;
+		bool AllowPvp;                // version 3 only
 	};
 
 	const int MIN_SERVER_PLAYERS = 1;
 	const int MAX_SERVER_PLAYERS = 128;
-	// The digits of MAX_SERVER_PLAYERS.
 	const int MAX_PLAYERS_DIGITS = 3;
 	const char* const CONFIG_FILE_NAME = "FLServer.cfg";
 } // namespace
@@ -73,18 +69,15 @@ namespace
 CServerConfigDlg::CServerConfigDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
-	// The control pointers stay unset; OnInitDialog assigns them before anything reads them.
 }
 
-// Binds no controls.
 // Retail: 0x00407040
 void CServerConfigDlg::DoDataExchange(CDataExchange* dx)
 {
 	CDialog::DoDataExchange(dx);
 }
 
-// Overlay the saved settings on the defaults. With /C, opening the file triggers OnOK
-// even if the file version is unknown.
+// Shows the saved settings, or the defaults.
 // Retail: 0x004067f0
 BOOL CServerConfigDlg::OnInitDialog()
 {
@@ -148,8 +141,8 @@ BOOL CServerConfigDlg::OnInitDialog()
 		m_LegalNotice->SetWindowText(legalText);
 	}
 
-	// Command-line /C switch: with a saved configuration,
-	// accept it without showing the dialog. The test is on the (already closed) FILE pointer.
+	// /C accepts a saved configuration without showing the dialog, also when the file has an
+	// unknown version. file is closed here; only the pointer is tested.
 	if (g_App->GetServerControl().AutoAcceptConfig && file != nullptr)
 	{
 		OnOK();
@@ -157,7 +150,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 	return TRUE;
 }
 
-// Apply valid settings before saving version 3. Failure to open the file still closes the dialog.
+// The settings are applied first; the dialog closes even when the file cannot be written.
 // Retail: 0x00406b70
 void CServerConfigDlg::OnOK()
 {
@@ -191,10 +184,10 @@ void CServerConfigDlg::OnOK()
 	control.SetMaxPlayers(config.MaxPlayers);
 	control.SetServerDescription(config.Description);
 	control.SetServerName(config.ServerName);
-	control.SetAllowNewPlayers(config.AllowNewPlayers);    // StartupInfo byte
+	control.SetAllowNewPlayers(config.AllowNewPlayers);
 	control.ListServerReporting = config.InternetAccessible;
 	control.ServerPassword.assign(config.Password, wcslen(config.Password));
-	control.SetAllowPvp(config.AllowPvp);                  // StartupInfo byte
+	control.SetAllowPvp(config.AllowPvp);
 
 	g_Players.BuildLocalUserDir();
 	char path[0x400] = "";

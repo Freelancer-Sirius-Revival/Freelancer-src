@@ -1,7 +1,5 @@
-// Implementation of the "Select A Star System" dialog: lists the systems with players and
-// opens the chat window of the selected one.
-//
-// The class is declared in SelectStarSystemDlg.h.
+// The "Select A Star System" dialog: lists the systems with players and opens the chat window of
+// the selected one.
 //
 // Retail: FLServer.exe, class CSelectStarSystemDlg.
 
@@ -14,11 +12,9 @@
 // Constants local to this file.
 namespace
 {
-	// Control id of the list box (ServerResources.dll dialog 150).
 	const int SYSTEM_LIST_ID = 1040;
 } // namespace
 
-// Constructed at startup with a null parent.
 CSelectStarSystemDlg g_SelectStarSystemDlg;
 
 // Retail: 0x00406260
@@ -38,14 +34,12 @@ BEGIN_MESSAGE_MAP(CSelectStarSystemDlg, CDialog)
 	ON_WM_MEASUREITEM()
 END_MESSAGE_MAP()
 
-// A double click is the virtual OnOK.
 // Retail: 0x00406450
 void CSelectStarSystemDlg::OnDblClkSystemList()
 {
 	OnOK();
 }
 
-// Fills the list with every system that has at least one player.
 // Retail: 0x00406340
 BOOL CSelectStarSystemDlg::OnInitDialog()
 {
@@ -61,9 +55,7 @@ void CSelectStarSystemDlg::OnCancel()
 	DestroyWindow();
 }
 
-// Opens (or brings to front) the chat window of the selected system (the
-// row's item data), then destroys this window; with no selection only the window is destroyed.
-// No server lock is taken here.
+// Opens the chat window of the selected system, or brings it to the front.
 // Retail: 0x00406370
 void CSelectStarSystemDlg::OnOK()
 {
@@ -89,7 +81,6 @@ void CSelectStarSystemDlg::OnOK()
 	DestroyWindow();
 }
 
-// List rows are as tall as the list's regular font.
 // Retail: 0x00406460
 void CSelectStarSystemDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {

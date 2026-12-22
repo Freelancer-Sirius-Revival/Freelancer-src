@@ -9,18 +9,15 @@
 #include <windows.h>
 #include <vector>
 
-// The loaded resource DLLs in load order.
+// In load order.
 extern std::vector<HMODULE> g_ResourceDlls;
 
-// Appends module and returns its ids base, (index << 16).
+// Returns the module's ids base, (index << 16).
 unsigned int AddResourceDll(HMODULE module);
 
-// Reads string id of module's RT_STRING table (block (id >> 4) + 1,
-// language 0) into buf. Returns the copied length (at most bufChars - 1, terminated), or the
-// string's length when buf is null; 0 when the resource is missing (buf[0] = 0 then) or when
-// bufChars < 1 with a buffer.
+// Returns the copied length (at most bufChars - 1, terminated), or the length of the string when
+// buf is null. A missing string gives 0 and an empty buf.
 int LoadResourceString(HMODULE module, unsigned int id, wchar_t* buf, int bufChars);
 
-// LoadResourceString on the DLL named by ids' high word. An index
-// outside g_ResourceDlls reads module NULL with the unmasked ids.
+// An ids value whose DLL index is not in g_ResourceDlls reads from the EXE.
 int LoadIDsString(unsigned int ids, wchar_t* buf, int bufChars);

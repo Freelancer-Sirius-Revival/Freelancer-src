@@ -1,13 +1,11 @@
-// The list insert shared by the chat send handlers (see ChatRdlNodeHolder.h): links one node into a
-// RenderDisplayList; and the style + text message the handlers build with it.
+// The rich-text list helpers of the chat dialogs.
 //
 // Retail: FLServer.exe, the RenderDisplayList header's list insert.
 
 #include "StdAfx.h"
 #include "ChatRdlNodeHolder.h"
 
-// Inserts the cell before the sentinel. A null tail links the cell to itself (as VC6's
-// _Buynode does). Cells are malloc'd because Common's ~RenderDisplayList frees them with free().
+// The cells come from malloc because Common's ~RenderDisplayList frees them with free().
 // Retail: 0x004149a0
 void AppendChatRdlNode(RenderDisplayList& rdl, const ChatRdlNodeHolder& value)
 {

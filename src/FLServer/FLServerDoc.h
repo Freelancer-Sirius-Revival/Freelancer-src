@@ -1,5 +1,5 @@
-// The server's document (a CRichEditDoc) that also carries the server load figures and the
-// last ServerStats snapshot; the console view, the summary form and the main frame read them.
+// The server's document: the console text, the server load figures and the last ServerStats
+// snapshot.
 //
 // Retail: FLServer.exe, class CFLServerDoc.
 
@@ -17,17 +17,14 @@ protected:
 public:
 	enum { LOAD_HISTORY_SIZE = 64 };
 
-	// Last recorded frame time in milliseconds.
+	// Last frame time in milliseconds.
 	int GetLoad();
-	// Mean of the LOAD_HISTORY_SIZE history slots; recomputed only when a SetLoad happened since
-	// the last call.
+	// Mean of the last LOAD_HISTORY_SIZE frame times.
 	int GetAverageLoad();
-	// Records a load sample; fails (returns false) without blocking when the mutex is held
-	// elsewhere.
+	// SetLoad and SetStats return false without waiting when another thread holds the mutex.
 	bool SetLoad(int load);
-	// Stores a ServerStats snapshot; fails without blocking like SetLoad.
 	bool SetStats(const ServerStats* stats);
-	// Copies the snapshot out (blocks on the mutex).
+	// Waits for the mutex.
 	void GetStats(ServerStats* stats);
 
 	virtual CRichEditCntrItem* CreateClientItem(REOBJECT* richEditObject) const;

@@ -1,4 +1,4 @@
-// Implementation of the "Are you sure?" confirmation dialog (declared in AreYouSureDlg.h).
+// The "Are you sure?" confirmation dialog.
 //
 // Retail: FLServer.exe, class CAreYouSureDlg.
 

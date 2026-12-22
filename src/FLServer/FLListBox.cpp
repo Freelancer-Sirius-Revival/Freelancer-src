@@ -1,7 +1,5 @@
-// Implementation of FLServer's owner-draw list box: creates the fonts, measures and draws
-// rows, and decodes the hex-encoded item text.
-//
-// The class is declared in FLListBox.h.
+// FLServer's owner-draw list box: creates the fonts, measures and draws rows, and decodes the
+// hex-encoded item text.
 //
 // Retail: FLServer.exe, class CFLListBox.
 
@@ -9,8 +7,6 @@
 #include "FLListBox.h"
 #include "Common/CmnMisc.h"
 
-// Four 12-point "Arial Unicode MS" fonts (regular, bold, bold italic, italic,
-// created in that order).
 // Retail: 0x0040fad0
 CFLListBox::CFLListBox()
 {
@@ -50,10 +46,8 @@ CFLListBox::~CFLListBox()
 	m_BoldItalicFont.DeleteObject();
 }
 
-// Reflects WM_DRAWITEM to the virtual DrawItem. Written out by hand because
-// ON_WM_DRAWITEM_REFLECT would take &CFLListBox::DrawItem, whose member-pointer representation
-// (CWnd is not the first base) does not convert to a CWnd member pointer; the entry holds
-// &CListBox::DrawItem, which dispatches virtually.
+// Reflects WM_DRAWITEM to the virtual DrawItem. ON_WM_DRAWITEM_REFLECT does not compile here,
+// because CWnd is not the first base of CFLListBox.
 BEGIN_MESSAGE_MAP(CFLListBox, CListBox)
 	{ WM_DRAWITEM + WM_REFLECT_BASE, 0, 0, 0, AfxSig_vs,
 		(AFX_PMSG)(AFX_PMSGW)(static_cast<void (AFX_MSG_CALL CWnd::*)(LPDRAWITEMSTRUCT)>(&CListBox::DrawItem)) },
@@ -120,7 +114,6 @@ void CFLListBox::SetItemItalic(DWORD_PTR data, bool italic)
 	m_ItalicItems[data] = true;
 }
 
-// Presence only; the stored bool is never read.
 // Retail: 0x004103d0
 bool CFLListBox::IsItemItalic(DWORD_PTR data)
 {
@@ -144,7 +137,7 @@ bool CFLListBox::IsItemBold(DWORD_PTR data)
 	return m_BoldItems.find(data) != m_BoldItems.end();
 }
 
-// Selection replaces only the default text colour. Account status colours stay visible.
+// A selected row keeps its own colour; only the default text colour changes.
 // Retail: 0x004106b0
 void CFLListBox::DrawItem(LPDRAWITEMSTRUCT drawInfo)
 {
@@ -197,7 +190,7 @@ void CFLListBox::DrawItem(LPDRAWITEMSTRUCT drawInfo)
 	dc->SelectObject(oldFont);
 }
 
-// Removing a row leaves its bold and italic entries in the maps.
+// The bold and italic entries of the row stay in the maps.
 // Retail: 0x004108f0
 void CFLListBox::DeleteItem(LPDELETEITEMSTRUCT deleteInfo)
 {

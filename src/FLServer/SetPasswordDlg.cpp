@@ -1,4 +1,4 @@
-// Implementation of the "Set Password" dialog (declared in SetPasswordDlg.h).
+// The "Set Password" dialog (unused).
 //
 // Retail: FLServer.exe, class CSetPasswordDlg.
 

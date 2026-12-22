@@ -1,4 +1,4 @@
-// The server's message of the day: the g_Motd string and SaveMotd, which writes it to motd.dat.
+// The server's message of the day.
 //
 // Retail: FLServer.exe.
 

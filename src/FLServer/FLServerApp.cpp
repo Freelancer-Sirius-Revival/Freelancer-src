@@ -1,10 +1,6 @@
-// The FLServer.exe application: InitInstance parses the command line, loads freelancer.ini and
-// the resource DLLs, creates the frame, document and views, and starts the startup thread;
-// ExitInstance and BeginShutdown stop the server.
-//
-// Also here: the server thread (IServerImpl::Update / ElapseTime at 30 Hz), the list-server
-// ("gun") thread, the startup and shutdown threads, the server and app locks, and the menu
-// command handlers. The class is declared in FLServerApp.h.
+// The FLServer.exe application: start-up and shutdown, the server thread (IServerImpl::Update /
+// ElapseTime at 30 Hz), the list-server ("gun") thread, the server and app locks, and the menu
+// commands.
 //
 // Retail: FLServer.exe, class CFLServerApp.
 
@@ -48,17 +44,14 @@
 #include <mmsystem.h>
 #include <vector>
 
-// FLServer.exe application TU.
-
 CFLServerApp g_TheApp;
 CFLServerApp* g_App = NULL;
 
 // Guards m_GunWrapper and the gun thread's work.
 HANDLE g_AppMutex = CreateMutexA(NULL, FALSE, NULL);
-// The named "FreelancerCoopMutex". Nothing reads the handle; holding the named mutex for the
-// process lifetime is its only effect.
+// Nothing reads the handle; the named mutex only has to exist while the process runs.
 HANDLE g_CoopMutex = CreateMutexA(NULL, FALSE, "FreelancerCoopMutex");
-// Held by the server thread around IServerImpl::Update; LockServer / UnlockServer below.
+// Held by the server thread around IServerImpl::Update.
 HANDLE g_ServerMutex = CreateMutexA(NULL, FALSE, NULL);
 
 HANDLE g_ServerThread = NULL;
@@ -68,30 +61,25 @@ HANDLE g_GunThread = NULL;
 // Constants local to this file.
 namespace
 {
-    // The resource ids of ServerResources.dll the AppWizard names: the main frame's menu and
-    // icon, the in-place container menu and the "OLE initialization failed" string.
+    // Ids of ServerResources.dll.
     constexpr UINT IDR_MAINFRAME = 128;
     constexpr UINT IDR_CNTR_INPLACE = 6;
     constexpr UINT IDP_OLE_INIT_FAILED = 100;
 
-    // The exit code of StartupThreadProc when IServerImpl::Startup succeeded.
+    // Exit codes of StartupThreadProc.
     constexpr UINT STARTUP_SUCCEEDED = 1;
     constexpr UINT STARTUP_FAILED = 0;
 
-    // The gun thread runs once a second and re-makes a list server connection after 13 hours.
+    // A list server connection is made again after 13 hours.
     constexpr DWORD GUN_THREAD_PERIOD_MILLISECONDS = 1000;
     constexpr unsigned int GUN_RECONNECT_SECONDS = 13 * 60 * 60;
-    // The gun host's item of the session.
     constexpr unsigned long GUN_SESSION_ITEM = 0;
 
-    // The server thread's frame period in seconds: 30 frames a second.
     constexpr float SERVER_FRAME_PERIOD = 1.0f / 30.0f;
 
-    // The control word bits _control87 sets without unmasked exceptions: every bit below the
-    // denormal control.
+    // Every control word bit below the denormal control.
     constexpr unsigned int FPU_CONTROL_LOW_BITS = 0xfffff;
 
-    // BeginShutdown waits for the server thread at most this many times this long.
     constexpr int SHUTDOWN_WAIT_TRIES = 600;
     constexpr DWORD SHUTDOWN_WAIT_MILLISECONDS = 100;
 } // namespace
@@ -99,14 +87,12 @@ namespace
 // Variables local to this file.
 namespace
 {
-    // The UI thread clears this flag to stop the server and gun threads.
+    // Cleared by the UI thread to stop the server and gun threads.
     std::atomic<bool> s_ServerRunning{false};
 
-    // The CGunWrapper status the gun thread last logged.
     IGunConnection::ConnectStatus s_LastGunStatus = IGunConnection::STATUS_NONE;
 } // namespace
 
-// The loading screen InitInstance registers with Common: both functions are empty, so
 // Common's progress refreshes do nothing in the server.
 class CServerLoadingScreen : public ILoadingScreen
 {
@@ -114,7 +100,7 @@ public:
 	// Retail: 0x0040b350
 	virtual void Refresh() override {}
 	// Retail: 0x0040b360
-	virtual void Start() override {}    // never called
+	virtual void Start() override {}
 };
 // Variables local to this file.
 namespace
@@ -134,8 +120,7 @@ void UnlockApp()
 	ReleaseMutex(g_AppMutex);
 }
 
-// Takes the server mutex; a thread other than the server thread keeps its
-// message queue pumped while it waits.
+// Every thread but the server thread keeps its message queue pumped while it waits.
 // Retail: 0x0040cf90
 void LockServer()
 {
@@ -163,7 +148,6 @@ void UnlockServer()
 	ReleaseMutex(g_ServerMutex);
 }
 
-// The wizard's About box, with an empty DoDataExchange and an empty message map.
 class CAboutDlg : public CDialog
 {
 public:
@@ -181,7 +165,7 @@ protected:
 BEGIN_MESSAGE_MAP(CAboutDlg, CDialog)
 END_MESSAGE_MAP()
 
-// The menu command ids of ServerResources.dll's menu 128 that have no MFC name.
+// Commands of ServerResources.dll's menu 128 that have no MFC name.
 enum MenuCommand
 {
 	CMD_DEBUG_DEBUG = 32771,
@@ -196,7 +180,6 @@ enum MenuCommand
 	CMD_VIEW_CONSOLE = 32781,
 };
 
-// Ids from ServerResources.dll's menu 128.
 BEGIN_MESSAGE_MAP(CFLServerApp, CWinApp)
 	ON_COMMAND(ID_APP_ABOUT, &CFLServerApp::OnAppAbout)
 	ON_COMMAND(CMD_DEBUG_DEBUG, &CFLServerApp::OnDebugDebug)
@@ -244,8 +227,7 @@ CFLServerApp::~CFLServerApp()
 // Helpers local to this file.
 namespace
 {
-    // Installed as DALib's g_CriticalWarningFn by InitInstance. Shows the warning
-    // with Yes/No; anything but Yes ends the process.
+    // DALib's g_CriticalWarningFn. Any answer but Yes ends the process.
     // Retail: 0x0040b740
     bool __cdecl CriticalWarning(unsigned int code, const char* text)
     {
@@ -272,7 +254,6 @@ namespace
     	return true;
     }
 
-    // Runs IServerImpl::Startup; exit code STARTUP_SUCCEEDED when it succeeded.
     // Retail: 0x0040be90
     UINT __cdecl StartupThreadProc(LPVOID)
     {
@@ -285,7 +266,6 @@ namespace
     	return started;
     }
 
-    // Runs IServerImpl::Shutdown.
     // Retail: 0x0040b710
     UINT __cdecl ShutdownThreadProc(LPVOID)
     {
@@ -298,8 +278,8 @@ namespace
     	return 1;
     }
 
-    // The list-server (gun) thread: once a second, under g_AppMutex, creates the
-    // CGunWrapper when there is none, pumps it and logs its status changes.
+    // Once a second, under g_AppMutex: creates the CGunWrapper when there is none, pumps it and
+    // logs its status changes.
     // Retail: 0x0040afc0
     DWORD WINAPI GunThreadProc(LPVOID)
     {
@@ -372,9 +352,8 @@ namespace
     	return 0;
     }
 
-    // The FPU setup of InitInstance and the server thread:
-    // "unmask FPU exceptions" clears the zero-divide / overflow / invalid masks of the current
-    // control word, otherwise every exception is masked with 53-bit precision.
+    // With unmaskExceptions, zero-divide, overflow and invalid raise; otherwise every exception
+    // is masked and the precision is 53 bits.
     void SetupServerFpu(bool unmaskExceptions)
     {
     	if (unmaskExceptions)
@@ -420,7 +399,7 @@ namespace
         return static_cast<CFLServerDoc*>(g_App->GetMainDocument());
     }
 
-    // Sample before sleeping. Time spent asleep contributes to the next tick.
+    // The time is read before the sleep, so the time asleep counts for the next tick.
     // Retail: 0x0040cb40
     DWORD WINAPI ServerThreadProc(LPVOID)
     {
@@ -435,7 +414,7 @@ namespace
             if ((double)SERVER_FRAME_PERIOD > elapsed)
                 SleepEx((DWORD)(long)(((double)SERVER_FRAME_PERIOD - elapsed) * 1000.0), FALSE);
 
-            // The load display includes the permission wait, but excludes the frame cap.
+            // The displayed load includes the wait for the permission to run, but not the sleep.
             DWORD const frameStart = timeGetTime();
             WaitForServerRunPermission();
             lastTicks = ticks;
@@ -465,7 +444,8 @@ namespace
 } // namespace
 
 
-// Show the frame before loading game data. Start the server asynchronously after configuration.
+// The frame is shown before the game data loads. The server starts on its own thread after the
+// configuration dialog.
 // Retail: 0x0040b840
 BOOL CFLServerApp::InitInstance()
 {
@@ -513,10 +493,9 @@ BOOL CFLServerApp::InitInstance()
 	}
 	g_ServerVersion = (((minor & 0xff) | (major << 8)) << 16) | (build & 0xffff);
 
-	// Decomp-only: the decomp's own texts, then the test for the two resource DLLs the server
-	// loads below, which are taken from the game installation. Without
-	// ServerResources.dll the window has no menus and dialogs, without resources.dll the game
-	// texts the server shows are empty; the start ends here with a message that names the file.
+	// Decomp-only: the decomp's own texts, then a test for the two resource DLLs of the game
+	// installation. Without them the window has no menus and the game texts are empty, so the
+	// start ends here with a message that names the file.
 	DecompStrings::LoadAtStart();
 	if (!DecompStrings::RequireResourceDll(L"ServerResources.dll") ||
 		!DecompStrings::RequireResourceDll(L"resources.dll"))
@@ -585,8 +564,7 @@ BOOL CFLServerApp::InitInstance()
 	{
 		CString name;
 		LoadStringChecked(name, IDS_FREELANCER_SERVER);
-		// CFormView::Create is protected in MFC 14, so the call goes through the public virtual
-		// CWnd::Create.
+		// CFormView::Create is protected, the virtual CWnd::Create is not.
 		static_cast<CWnd*>(m_SummaryForm)->Create(NULL, name, WS_CHILD, rect, m_pMainWnd, AFX_IDW_PANE_FIRST + 1, &context);
 		SendMessageA(m_SummaryForm->m_hWnd, WM_INITIALUPDATE, 0, 0);
 	}
@@ -609,7 +587,6 @@ BOOL CFLServerApp::InitInstance()
 		ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
 		m_ServerControl.SetLogLevel(savedLevel);
 	}
-	// The notice of [Developer] server_traffic_panes, read by the frame's OnCreate.
 	WriteServerTrafficPanesNotice();
 
 	UpdateWindow(m_pMainWnd->m_hWnd);
@@ -622,9 +599,8 @@ BOOL CFLServerApp::InitInstance()
 	}
 	ReadFreelancerINI(m_ServerControl.INIPath);
 	ReadFreelancerINI(m_ServerControl.LocalServerINIPath);
-	// Decomp-only: decomp_extended.ini in the data folder just opened and beside the EXE, or the
-	// file [Data] decomp_extended names; its keys hold their values from here on. Its log lines
-	// wait for DataConfig.
+	// Decomp-only: decomp_extended.ini from the data folder just opened and from beside the EXE,
+	// or the file that [Data] decomp_extended names.
 	DecompExtended::LoadAtStart(m_ServerControl.INIPath, nullptr);
 
 	CServerConfigDlg configDlg(NULL);
@@ -653,7 +629,6 @@ int CFLServerApp::ExitInstance()
 	return 0;
 }
 
-// Runs PollStartupThread and ignores its result.
 // Retail: 0x0040d670
 BOOL CFLServerApp::OnIdle(LONG count)
 {
@@ -661,8 +636,8 @@ BOOL CFLServerApp::OnIdle(LONG count)
 	return CWinApp::OnIdle(count);
 }
 
-// Up to SHUTDOWN_WAIT_TRIES waits, pumping the UI between them; a failed pump breaks the
-// message pump loop and kills the server thread, and the last wait kills the server thread.
+// Handles window messages between the waits. After SHUTDOWN_WAIT_TRIES waits, or when the message
+// pump fails, the server thread is killed.
 void CFLServerApp::WaitForServerThread()
 {
 	int tries = SHUTDOWN_WAIT_TRIES;
@@ -694,8 +669,8 @@ void CFLServerApp::WaitForServerThread()
 	g_ServerThread = NULL;
 }
 
-// Pumping messages while waiting for the server can reenter shutdown. Mark it in progress before
-// the first wait.
+// Messages handled during the wait can call this function again, so the flag is set before the
+// first wait.
 // Retail: 0x0040b510
 bool CFLServerApp::BeginShutdown()
 {
@@ -740,7 +715,6 @@ bool CFLServerApp::BeginShutdown()
 	return true;
 }
 
-// Release the worker and clear the shutdown flag once the wait stops timing out.
 // Retail: 0x0040b6a0
 bool CFLServerApp::PollShutdownThread()
 {
@@ -757,7 +731,6 @@ bool CFLServerApp::PollShutdownThread()
 	return true;
 }
 
-// Both the idle loop and the shutdown dialog can finish startup and launch the worker threads.
 // Retail: 0x0040c100
 bool CFLServerApp::PollStartupThread()
 {
@@ -792,8 +765,7 @@ void CFLServerApp::WaitForStartupThread()
 	}
 }
 
-// Only a successful startup launches the workers. Even a failed startup sets the session
-// information and opens the bandwidth log.
+// A failed start-up also sets the session information and opens the bandwidth log.
 // Retail: 0x0040bf50
 bool CFLServerApp::OnServerStartupFinished(bool started)
 {
@@ -808,7 +780,7 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
 			ServerLogf(ErrorCode{ FDUMP_TRACE1 }, (LPCTSTR)text);
 		}
 		m_ServerControl.SetLogLevel(savedLevel);
-		// KERNEL32 CreateThread; the CWinThread member hides the name here.
+		// CWinThread has a CreateThread of its own.
 		g_ServerThread = ::CreateThread(NULL, 0, ServerThreadProc, NULL, 0, &g_ServerThreadID);
 		if (g_ServerThread == NULL)
 		{
@@ -827,7 +799,6 @@ bool CFLServerApp::OnServerStartupFinished(bool started)
 	return true;
 }
 
-// Returns whether a [Freelancer] "Data path" was found and passed to DALib::OpenData.
 // Retail: 0x0040c190
 bool CFLServerApp::ReadFreelancerINI(const char* path)
 {
@@ -882,9 +853,9 @@ bool CFLServerApp::ReadFreelancerINI(const char* path)
 	return dataPath;
 }
 
-// Publishes the session description to the list server through the gun
-// host: the session name, then "GameOpts" (ports, max players, password flag, PvP, new
-// players, signature, server id) and "GameDesc" (the description).
+// Publishes the session to the list server: the session name, then "GameOpts" (ports, max
+// players, password flag, PvP, new players, signature, server id) and "GameDesc" (the
+// description).
 // Retail: 0x0040c6f0
 bool CFLServerApp::UpdateGunReport()
 {
@@ -933,7 +904,8 @@ LPCTSTR CFLServerApp::GetServerTitle() const
 	return m_ServerControl.Title;
 }
 
-// Save the console frame size while the fixed-size summary is visible. Return the old view.
+// Saves the frame size of the console, because the summary has a fixed size. Returns the old
+// view.
 // Retail: 0x0040d420
 CView* CFLServerApp::SwitchView()
 {
@@ -946,7 +918,7 @@ CView* CFLServerApp::SwitchView()
 		newView = m_SummaryForm;
 	}
 
-	// The two views swap control ids so the active one is always AFX_IDW_PANE_FIRST.
+	// The active view must have the id AFX_IDW_PANE_FIRST.
 	LONG oldID = GetWindowLongA(oldView->m_hWnd, GWL_ID);
 	LONG newID = GetWindowLongA(newView->m_hWnd, GWL_ID);
 	SetWindowLongA(oldView->m_hWnd, GWL_ID, newID);
@@ -1001,14 +973,12 @@ void CFLServerApp::OnUpdateDisabled(CCmdUI* cmdUI)
 	cmdUI->Enable(FALSE);
 }
 
-// Enabled once the startup thread has finished.
 // Retail: 0x0040d050
 void CFLServerApp::OnUpdateNeedsServer(CCmdUI* cmdUI)
 {
 	cmdUI->Enable(m_StartupThread == NULL);
 }
 
-// Modal "Manage Accounts & Characters".
 // Retail: 0x0040d070
 void CFLServerApp::OnEditAccounts()
 {
@@ -1016,8 +986,6 @@ void CFLServerApp::OnEditAccounts()
 	accountsDlg.DoModal();
 }
 
-// The modeless "Choose A Player" box: brought to the front when it already
-// exists, created otherwise.
 // Retail: 0x0040d1f0
 void CFLServerApp::OnChatPlayer()
 {
@@ -1031,7 +999,6 @@ void CFLServerApp::OnChatPlayer()
 	g_ChoosePlayerDlg.ShowWindow(SW_SHOW);
 }
 
-// The modeless "Select A Star System" box, as OnChatPlayer.
 // Retail: 0x0040d250
 void CFLServerApp::OnChatStarSystem()
 {
@@ -1045,7 +1012,6 @@ void CFLServerApp::OnChatStarSystem()
 	g_SelectStarSystemDlg.ShowWindow(SW_SHOW);
 }
 
-// The modeless universe chat box (dialog 0x92), as OnChatPlayer.
 // Retail: 0x0040d2b0
 void CFLServerApp::OnChatUniverse()
 {
@@ -1059,7 +1025,6 @@ void CFLServerApp::OnChatUniverse()
 	g_UniverseChatDlg.ShowWindow(SW_SHOW);
 }
 
-// Modal "Edit Server News".
 // Retail: 0x0040d310
 void CFLServerApp::OnServerNews()
 {
@@ -1067,7 +1032,6 @@ void CFLServerApp::OnServerNews()
 	newsDlg.DoModal();
 }
 
-// "Crash Me": a deliberate write through a null pointer.
 // Retail: 0x0040d400
 void CFLServerApp::OnDebugCrashMe()
 {

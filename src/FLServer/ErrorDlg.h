@@ -1,5 +1,4 @@
-// The "Error" message dialog (dialog 145 in ServerResources.dll). It has no members past
-// CDialog and an empty message map.
+// The "Error" message dialog (dialog 145 in ServerResources.dll).
 //
 // Retail: FLServer.exe, class CErrorDlg.
 

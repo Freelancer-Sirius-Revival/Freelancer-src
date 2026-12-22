@@ -1,10 +1,8 @@
-// The "Chat With Account" dialog (dialog 0x94): one modeless window per account, registered in
-// a global map keyed by account name while it exists. Text typed into the input box is sent to
-// the account's client as console chat; the account's private chat to the server arrives
-// through Server.dll's g_PrivateChatHook.
+// The "Chat With Account" dialog (dialog 0x94): one modeless window per account, found by account
+// name while it exists. It sends console chat to the account's client and shows the account's
+// private chat to the server.
 //
-// Created by CChoosePlayerDlg::OnOK, which sets the account name with AssignAccountName before
-// Create.
+// The creator calls AssignAccountName before Create.
 //
 // Retail: FLServer.exe, class CChatAccountDlg.
 
@@ -16,7 +14,6 @@ class CChatAccountDlg : public CDialog
 {
 public:
 	enum { IDD = 0x94 };
-	// Control ids of the dialog template.
 	enum Control
 	{
 		CONTROL_INPUT = 1047,
@@ -28,7 +25,7 @@ public:
 	explicit CChatAccountDlg(CWnd* parent = nullptr);
 	virtual ~CChatAccountDlg();
 
-	// The open chat window of an account, or null.
+	// Null when the account has no open window.
 	static CChatAccountDlg* FindByName(CaseInsensitiveWString& name);
 
 	void AssignAccountName(CaseInsensitiveWString const& name) { m_AccountName.assign(name, 0, CaseInsensitiveWString::npos); }
@@ -45,14 +42,14 @@ protected:
 	afx_msg void OnMsgFilterInput(NMHDR* header, LRESULT* result);
 	afx_msg void OnCloseButton();
 
-	// Server.dll's g_PrivateChatHook, installed by OnInitDialog:
-	// appends a player's private chat to the log of that account's chat window, if open.
+	// Server.dll's g_PrivateChatHook: adds a player's private chat to the window of that account,
+	// if open.
 	static void __cdecl OnPrivateChat(wchar_t* text, int clientID);
 
 	DECLARE_MESSAGE_MAP()
 
 private:
-	CRichEditCtrl m_InputEdit;     // CONTROL_INPUT
-	CRichEditCtrl m_LogEdit;       // CONTROL_LOG
-	CRichEditCtrl m_TitleEdit;     // CONTROL_TITLE
+	CRichEditCtrl m_InputEdit;
+	CRichEditCtrl m_LogEdit;
+	CRichEditCtrl m_TitleEdit;
 };

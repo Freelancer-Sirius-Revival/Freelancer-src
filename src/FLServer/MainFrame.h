@@ -1,6 +1,5 @@
 // The server's main frame window: status bar with the uptime pane (and the traffic panes with
-// the [Developer] switch server_traffic_panes), a 1 s timer that samples RemoteClient's
-// per-client traffic counters, and the optional bandwidth CSV log.
+// [Developer] server_traffic_panes), and the optional bandwidth CSV log.
 //
 // Retail: FLServer.exe, class CMainFrame. The original has no such switch.
 
@@ -17,17 +16,14 @@ protected:
 public:
 	virtual ~CMainFrame();
 
-	// Clears WS_THICKFRAME from the default style, then the base.
+	// Makes a frame that cannot be resized.
 	virtual BOOL LoadFrame(UINT idResource, DWORD defaultStyle = WS_OVERLAPPEDWINDOW | FWS_ADDTOTITLE,
 		CWnd* parentWnd = NULL, CCreateContext* context = NULL) override;
 
-	// (Re)opens the bandwidth CSV log; called by CFLServerApp::OnServerStartupFinished.
+	// Closes an open log first.
 	void OpenBandwidthLog(const char* path);
-	// Closes the bandwidth log.
 	void CloseBandwidthLog();
 
-	// CCmdUI handlers (strings 0xf028..0xf02c) that drive the traffic panes when [Developer]
-	// server_traffic_panes is on.
 	void OnUpdateTraffic(CCmdUI* cmdUI);
 	void OnUpdateConnects(CCmdUI* cmdUI);
 	void OnUpdateThroughput(CCmdUI* cmdUI);
@@ -44,27 +40,25 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
-	// Status bar layout of the traffic panes ([Developer] server_traffic_panes).
 	void SizeTrafficPanes();
 	int StatusTextWidth(const char* text);
 	void SetPaneWidthToText(int pane, const char* text);
 
-	CTime m_StartTime;                 // CTime::GetCurrentTime() in the ctor
+	CTime m_StartTime;
 	CStatusBar m_StatusBar;
-	// Traffic summed over every client at the last 1 s sample (OnTimer).
+	// Traffic of every client together at the last sample.
 	unsigned int m_TotalBytes;         // sent + received
 	unsigned int m_BytesReceived;
 	unsigned int m_BytesSent;
-	unsigned int m_PrevTotalBytes;     // m_TotalBytes of the previous sample
+	unsigned int m_PrevTotalBytes;
 	unsigned int m_ThroughputBits;     // bits per second between the last two samples
 	unsigned int m_PacketsSent;
 	unsigned int m_PacketsReceived;
-	unsigned int m_PrevSampleTime;     // timeGetTime of the previous sample
-	unsigned int m_SampleTime;         // timeGetTime of the last sample
-	int m_ClientCount;                 // GetNumClients at the last sample
+	unsigned int m_PrevSampleTime;     // timeGetTime
+	unsigned int m_SampleTime;         // timeGetTime
+	int m_ClientCount;
 	FILE* m_BandwidthLog;
 };
 
-// Writes the notice of [Developer] server_traffic_panes to the server's log when the frame
-// found the switch on.
+// Writes a notice to the server's log when server_traffic_panes is on.
 void WriteServerTrafficPanesNotice();

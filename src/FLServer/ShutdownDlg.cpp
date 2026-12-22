@@ -1,7 +1,5 @@
-// Implementation of the "Please wait while the server shuts down..." dialog: polls the app's
-// worker thread with a timer and closes when it has finished.
-//
-// The class is declared in ShutdownDlg.h.
+// The "Please wait while the server shuts down..." dialog: polls a worker thread of the app with
+// a timer and closes when it has finished.
 //
 // Retail: FLServer.exe, class CShutdownDlg.
 
@@ -12,7 +10,6 @@
 // Constants local to this file.
 namespace
 {
-	// SetTimer id used by OnInitDialog and tested by OnTimer.
 	const UINT_PTR SHUTDOWN_POLL_TIMER_ID = 0x3001;
 } // namespace
 
@@ -34,7 +31,6 @@ BEGIN_MESSAGE_MAP(CShutdownDlg, CDialog)
 	ON_WM_TIMER()
 END_MESSAGE_MAP()
 
-// Starts the one-second poll timer and centres the box over the main window.
 // Retail: 0x00415ee0
 BOOL CShutdownDlg::OnInitDialog()
 {
@@ -51,19 +47,17 @@ BOOL CShutdownDlg::OnInitDialog()
 	return TRUE;
 }
 
-// Swallows WM_TCARD.
 // Retail: 0x00415f80
 void CShutdownDlg::OnTCard(UINT action, DWORD actionData)
 {
 }
 
-// Closing during startup uses the same dialog to wait for startup before shutdown.
 // Retail: 0x00415f90
 void CShutdownDlg::OnTimer(UINT_PTR idEvent)
 {
 	if (idEvent != SHUTDOWN_POLL_TIMER_ID)
 	{
-		Default(); // CWnd::OnTimer inline
+		Default();
 		return;
 	}
 

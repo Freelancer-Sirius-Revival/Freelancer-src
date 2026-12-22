@@ -1,8 +1,5 @@
-// The universe chat dialog (dialog 0x92): a single modeless instance (g_UniverseChatDlg). Text
-// typed into the input box goes out as universe chat; universe chat arrives through
-// Server.dll's g_UniverseChatHook while the window exists.
-//
-// Opened by the app's universe chat command (FLServerApp.cpp).
+// The universe chat dialog (dialog 0x92), one modeless instance (g_UniverseChatDlg). It sends
+// universe chat and shows the universe chat while the window exists.
 //
 // Retail: FLServer.exe, class CUniverseChatDlg.
 
@@ -12,7 +9,6 @@ class CUniverseChatDlg : public CDialog
 {
 public:
 	enum { IDD = 0x92 };
-	// Control ids of the dialog template.
 	enum Control
 	{
 		CONTROL_INPUT = 1047,
@@ -33,14 +29,13 @@ protected:
 	afx_msg void OnClose();
 	afx_msg void OnDestroy();
 
-	// Server.dll's g_UniverseChatHook, installed by OnInitDialog and
-	// cleared by OnDestroy: appends universe chat to g_UniverseChatDlg's log.
+	// Server.dll's g_UniverseChatHook.
 	static void __cdecl OnUniverseChat(wchar_t* text, int playerID);
 
 	DECLARE_MESSAGE_MAP()
 
-	CRichEditCtrl m_InputEdit;     // CONTROL_INPUT
-	CRichEditCtrl m_LogEdit;       // CONTROL_LOG
+	CRichEditCtrl m_InputEdit;
+	CRichEditCtrl m_LogEdit;
 };
 
 extern CUniverseChatDlg g_UniverseChatDlg;

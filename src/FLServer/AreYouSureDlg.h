@@ -1,5 +1,4 @@
-// The "Are you sure?" confirmation dialog (dialog 142 in ServerResources.dll). It has no
-// members past CDialog and an empty message map.
+// The "Are you sure?" confirmation dialog (dialog 142 in ServerResources.dll).
 //
 // Retail: FLServer.exe, class CAreYouSureDlg.
 

@@ -1,6 +1,5 @@
-// FLServer.exe common header: the MFC configuration. Each MFC translation unit includes
-// this file first, because MFC must see its own windows.h configuration before any project
-// header pulls windows.h in.
+// FLServer.exe common header: the MFC configuration. Each MFC file includes it first, because MFC
+// must see its own windows.h configuration before a project header includes windows.h.
 
 #pragma once
 

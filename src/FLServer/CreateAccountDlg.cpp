@@ -1,4 +1,4 @@
-// Implementation of the "Create Account" dialog (declared in CreateAccountDlg.h; unused).
+// The "Create Account" dialog (unused).
 //
 // Retail: FLServer.exe, class CCreateAccountDlg.
 
@@ -28,9 +28,8 @@ void CCreateAccountDlg::DoDataExchange(CDataExchange* dx)
 BEGIN_MESSAGE_MAP(CCreateAccountDlg, CDialog)
 END_MESSAGE_MAP()
 
-// An empty name just closes the dialog. Otherwise the name is lower-cased and the account
-// created under the server lock; on success the password is set and the dialog closes (still
-// inside the lock), on failure CErrorDlg is shown and the dialog stays open.
+// An empty name only closes the dialog. When the account cannot be created, CErrorDlg is shown
+// and the dialog stays open.
 // Retail: 0x00407140
 void CCreateAccountDlg::OnOK()
 {

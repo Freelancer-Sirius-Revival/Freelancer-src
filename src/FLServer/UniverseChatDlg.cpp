@@ -1,7 +1,4 @@
-// Implementation of the universe chat dialog: sends typed text as universe chat and shows the
-// universe chat received through Server.dll's g_UniverseChatHook.
-//
-// The class is declared in UniverseChatDlg.h.
+// The universe chat dialog: sends typed text as universe chat and shows the universe chat.
 //
 // Retail: FLServer.exe, class CUniverseChatDlg.
 
@@ -15,18 +12,15 @@
 // Helpers local to this file.
 namespace
 {
-	// The encoded outgoing message.
 	char s_ChatUniverseBuffer[0x800];
 
-	// The shared chat-id header's "universe" id: the target of every message this dialog
-	// submits; the sender is a zero id built on the stack.
+	// The target of every message of this dialog.
 	const ChatID CHAT_ID_UNIVERSE(ChatAddress::UNIVERSE);
 
 	const int INPUT_LIMIT_CHARS = 0x200;
 	const int INPUT_TEXT_BYTES = 0x800;
 } // namespace
 
-// The one universe chat window, constructed at startup with a null parent.
 CUniverseChatDlg g_UniverseChatDlg;
 
 // Retail: 0x00418120
@@ -49,7 +43,6 @@ BEGIN_MESSAGE_MAP(CUniverseChatDlg, CDialog)
 	ON_WM_DESTROY()
 END_MESSAGE_MAP()
 
-// Install the chat hook for the lifetime of the window. The dialog object outlives it.
 // Retail: 0x00418210
 BOOL CUniverseChatDlg::OnInitDialog()
 {
@@ -62,13 +55,12 @@ BOOL CUniverseChatDlg::OnInitDialog()
 	return TRUE;
 }
 
-// empty: Enter in the input box must not close the window.
+// Enter in the input box must not close the window.
 // Retail: 0x00418580
 void CUniverseChatDlg::OnOK()
 {
 }
 
-// DestroyWindow only (the object is a global).
 // Retail: 0x00418570
 void CUniverseChatDlg::OnCancel()
 {
@@ -95,8 +87,7 @@ void CUniverseChatDlg::OnDestroy()
 	g_UniverseChatHook = nullptr;
 }
 
-// As CChatAccountDlg::OnMsgFilterInput, with ChatStyle::UNIVERSE, sender 0,
-// target the "universe" id, system -1.
+// Enter in the input box sends the text to everyone and clears the box.
 // Retail: 0x004182f0
 void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 {
@@ -123,7 +114,6 @@ void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 				const ChatID sender(ChatAddress::CONSOLE);
 				g_Server.SubmitChat(sender, size, s_ChatUniverseBuffer, CHAT_ID_UNIVERSE, NO_CHAT_SYSTEM_ID);
 			}
-			// The server lock is released before the list is destroyed.
 			UnlockServer();
 		}
 	}
@@ -133,8 +123,9 @@ void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 	*result = 1;
 }
 
-// Writes to the global window's log with no window test (the hook is only
-// installed while the window exists).
+// Called inside IServerImpl::SubmitChat, on the server thread or on the UI thread.
+// The hook is installed only while the
+// window exists.
 // Retail: 0x00418270
 void __cdecl CUniverseChatDlg::OnUniverseChat(wchar_t* text, int playerID)
 {

@@ -1,7 +1,5 @@
-// Implementation of the status summary form: the "LOADING..." marquee, the server name banner,
-// the load bar and the ServerStats list.
-//
-// The class is declared in FLSummaryForm.h.
+// The status summary form: the "LOADING..." marquee, the server name banner, the load bar and the
+// ServerStats list.
 //
 // Retail: FLServer.exe, class FLSummaryForm.
 
@@ -20,22 +18,20 @@
 // Constants local to this file.
 namespace
 {
-	// The timer periods: the marquee scrolls ten times a second until startup ends, then the
-	// form refreshes once a second.
 	constexpr UINT MARQUEE_PERIOD_MILLISECONDS = 100;
 	constexpr UINT REFRESH_PERIOD_MILLISECONDS = 1000;
 
-	// The load bar shows the average frame time up to two 30 Hz frames; green up to one frame,
+	// The load bar shows the average frame time up to two 30 Hz frames: green up to one frame,
 	// yellow up to LOAD_SLOW_MILLISECONDS, red above.
 	constexpr unsigned int LOAD_GOOD_MILLISECONDS = 33;
 	constexpr unsigned int LOAD_SLOW_MILLISECONDS = 49;
 	constexpr int LOAD_BAR_MAX_MILLISECONDS = 66;
-	constexpr COLORREF LOAD_GOOD_COLOR = RGB(0x3b, 0xbf, 0x1d);   // green
-	constexpr COLORREF LOAD_SLOW_COLOR = RGB(0xf5, 0xea, 0x52);   // yellow
-	constexpr COLORREF LOAD_OVER_COLOR = RGB(0xbf, 0x1d, 0x1d);   // red
+	constexpr COLORREF LOAD_GOOD_COLOR = RGB(0x3b, 0xbf, 0x1d);
+	constexpr COLORREF LOAD_SLOW_COLOR = RGB(0xf5, 0xea, 0x52);
+	constexpr COLORREF LOAD_OVER_COLOR = RGB(0xbf, 0x1d, 0x1d);
 
-	// The rows of the statistics list, in the order of their label strings from
-	// IDS_STATS_PLAYER_COUNT on, and its two columns.
+	// Rows of the statistics list, in the order of their label strings from
+	// IDS_STATS_PLAYER_COUNT on.
 	enum StatRow
 	{
 		STAT_ROW_PLAYERS = 0,
@@ -50,26 +46,21 @@ namespace
 	constexpr int VALUE_COLUMN = 1;
 	constexpr unsigned int STAT_NOT_SHOWN = 0xffffffff;
 
-	// The form's background: the pattern of ServerResources.dll's bitmap 0x9f, or a solid
-	// dark blue.
+	// The background is ServerResources.dll's bitmap 0x9f, or this dark blue.
 	constexpr UINT BACKGROUND_BITMAP_ID = 0x9f;
 	constexpr COLORREF BACKGROUND_FALLBACK_COLOR = RGB(0x00, 0x0a, 0x64);
 
-	// The title font size in tenths of a point: 48 pt.
+	// In tenths of a point.
 	constexpr int TITLE_FONT_SIZE = 480;
 
-	// The banner's background colour (red).
 	constexpr COLORREF BANNER_BACKGROUND_COLOR = RGB(0xff, 0, 0);
 } // namespace
 
 // Helpers local to this file.
 namespace
 {
-	// The banner's text colour.
 	const COLORREF BANNER_TEXT_COLOR = 0xe0c387;
 
-	// Puts text into the banner, then invalidates the banner's rectangle in the form and the
-	// banner itself and updates both. ScrollMarquee and Refresh both use it.
 	void ShowBannerText(CWnd* form, CRichEditCtrl& banner, const wchar_t* text)
 	{
 		SetRichEditText(banner.m_hWnd, text);
@@ -83,8 +74,7 @@ namespace
 	}
 } // namespace
 
-// IMPLEMENT_DYNCREATE(CFLSummaryForm, CFormView) spelled out, because the runtime class name
-// is "FLSummaryForm" (no C).
+// IMPLEMENT_DYNCREATE written out, because the runtime class name is "FLSummaryForm" (no C).
 // Retail: 0x0040e8b0
 CObject* PASCAL CFLSummaryForm::CreateObject()
 {
@@ -113,8 +103,7 @@ BEGIN_MESSAGE_MAP(CFLSummaryForm, CFormView)
 	ON_WM_CTLCOLOR()
 END_MESSAGE_MAP()
 
-// m_ShownStats and the two resource handles stay unwritten until OnInitialUpdate. m_Initialized
-// starts false so the timer and OnUpdate paths never read an indeterminate bool.
+// The timer and OnUpdate do nothing until OnInitialUpdate sets m_Initialized.
 // Retail: 0x0040e930
 CFLSummaryForm::CFLSummaryForm()
 	: CFormView(IDD)
@@ -122,8 +111,6 @@ CFLSummaryForm::CFLSummaryForm()
 	m_Initialized = false;
 }
 
-// The strings, the font and the brush, then the controls, are released by
-// their destructors in reverse declaration order.
 // Retail: 0x0040ec60
 CFLSummaryForm::~CFLSummaryForm()
 {
@@ -139,7 +126,7 @@ void CFLSummaryForm::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, CONTROL_LOAD_BAR, m_LoadBar);
 }
 
-// Once startup finishes, replace the scrolling banner timer with the one-second refresh.
+// After start-up the one-second refresh replaces the marquee.
 // Retail: 0x0040ee50
 void CFLSummaryForm::ScrollMarquee()
 {
@@ -153,14 +140,12 @@ void CFLSummaryForm::ScrollMarquee()
 		::SetTimer(m_hWnd, TIMER_REFRESH, REFRESH_PERIOD_MILLISECONDS, NULL);
 		return;
 	}
-	// Rotate left by one character.
 	wchar_t first = m_Marquee.at(0);
 	m_Marquee.erase(0, 1);
 	m_Marquee.append(1, first);
 	ShowBannerText(this, m_Banner, m_Marquee.c_str());
 }
 
-// Show the average frame time in milliseconds and redraw only the changed counters.
 // Retail: 0x0040f030
 void CFLSummaryForm::Refresh()
 {
@@ -188,7 +173,7 @@ void CFLSummaryForm::Refresh()
 	{
 		::SendMessageA(m_LoadBar.m_hWnd, PBM_SETPOS, load, 0);
 		COLORREF color;
-		// Unsigned compares: a negative load takes the red arm.
+		// A negative load counts as too high.
 		if ((unsigned int)load <= LOAD_GOOD_MILLISECONDS)
 		{
 			color = LOAD_GOOD_COLOR;
@@ -219,7 +204,6 @@ void CFLSummaryForm::Refresh()
 	m_ShownStats = stats;
 }
 
-// Writes value into the value column of the list's row when it differs from the shown value.
 void CFLSummaryForm::UpdateStatRow(int row, unsigned int value, unsigned int shownValue)
 {
 	if (value == shownValue)
@@ -231,8 +215,8 @@ void CFLSummaryForm::UpdateStatRow(int row, unsigned int value, unsigned int sho
 	m_StatsList.SetItem(row, VALUE_COLUMN, LVIF_TEXT, text, 0, 0, 0, 0);
 }
 
-// Background: a DIB pattern brush of BACKGROUND_BITMAP_ID; a solid brush only when attaching the
-// pattern brush fails. Without the bitmap or the pattern brush the brush stays empty.
+// A solid brush is used only when attaching the pattern brush fails. Without the bitmap the brush
+// stays empty.
 void CFLSummaryForm::CreateBackgroundBrush()
 {
 	HRSRC resource = FindResourceA(AfxGetResourceHandle(), MAKEINTRESOURCEA(BACKGROUND_BITMAP_ID), RT_BITMAP);
@@ -261,7 +245,7 @@ void CFLSummaryForm::CreateBackgroundBrush()
 	}
 }
 
-// Build the statistic rows in resource order and mark every counter unseen for the first refresh.
+// The rows are created in the order of the label strings.
 // Retail: 0x0040f3d0
 void CFLSummaryForm::OnInitialUpdate()
 {
@@ -313,7 +297,6 @@ void CFLSummaryForm::OnInitialUpdate()
 	m_ShownStats.PlayerDeathCount = STAT_NOT_SHOWN;
 	m_ShownStats.AbortMissionCount = STAT_NOT_SHOWN;
 
-	// The default format is a CHARFORMAT2 carrying only the text colour.
 	CHARFORMAT2A format;
 	memset(&format, 0, sizeof(format));
 	format.cbSize = sizeof(format);
@@ -353,9 +336,6 @@ void CFLSummaryForm::OnUpdate(CView* sender, LPARAM hint, CObject* hintObject)
 	Refresh();
 }
 
-// Statics get the banner colour on a transparent background; statics, the
-// dialog, edits and message boxes paint with the background brush; everything else keeps the
-// base brush.
 // Retail: 0x0040f990
 HBRUSH CFLSummaryForm::OnCtlColor(CDC* dc, CWnd* wnd, UINT ctlColor)
 {
